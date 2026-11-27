@@ -970,3 +970,18 @@ reservations:
   uldaman_items:
     spell: {start: 214680, end: 214719}
     creature: {start: 301200, end: 301204}
+  # Uldaman build (WP-0, 2026-11-27; .agents/plans/uldaman-build/uldaman-build.HANDOFF.md s3.3). Sits after the gear
+  # stage's uldaman_items (214680-214719, 301200-301204). Checked free 2026-11-27: no live spell_dbc row in
+  # 214720-215199, creature_template row in 301205-301299, gameobject_template row in 301400-301419, spellvisual row in
+  # 90800-90849 or creaturedisplayinfo / creaturemodeldata row in 90870-90899, and no other worktree's ids.yaml names
+  # them. Slices in the handoff s3.3. Shared heroic ids (no separate reservation): mapdifficulty 1010, dungeon_access
+  # 132, dungeonencounter 1114-1124, lfgdungeons 323-327, creature_heroic lock lines from 310585.
+  uldaman:
+    spell: {start: 214720, end: 215199}
+    creature: {start: 301205, end: 301299}
+    gameobject: {start: 301400, end: 301419}
+    spellvisual: {start: 90800, end: 90849}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90870, end: 90899}
+    creaturemodeldata: {start: 90870, end: 90899}
+    soundentries: {start: 90161, end: 90165}
+    gameobjectdisplayinfo: {start: 90080, end: 90084}

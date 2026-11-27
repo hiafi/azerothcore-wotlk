@@ -21,6 +21,10 @@
  *                                 the least floor under pools (LanePoolArea), so a gap is always placed
  *   WallCarrierSlots              lateral spots for visual carriers along a wall, none in a gap
  *   RingCarrierBearings           bearings for visual carriers over a ring's band (none in the slice)
+ *   PlanColorSegments, GapsOfColor, ColorCarrierSlots
+ *                                 (Uldaman WP-KT-U, F58) a two-colored wall: the wall cut into segments of two colors
+ *                                 in turn (a random phase and first color per wall), the gaps of one color's front
+ *                                 (its own segments), carrier spots per segment with the segment's color
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_FRONT_LOGIC_H
@@ -580,6 +584,127 @@ namespace DungeonKit::Fronts
         float const from = sliceBearing + DegToRad(sliceDeg) * 0.5f;
         for (std::uint32_t i = 0; i < n; ++i)
             out.push_back(WrapPi(from + arc * (static_cast<float>(i) + 0.5f) / static_cast<float>(n)));
+        return out;
+    }
+
+    // ---- two-colored walls (Uldaman WP-KT-U, F58: the Wall of Stone) ------------------------------------------------
+
+    // One colored segment of a wall: lateral [from, to] (t, left of the facing positive), color 0 or 1.
+    struct ColorSegment
+    {
+        float from = 0.f;
+        float to = 0.f;
+        std::uint8_t color = 0;
+
+        float Centre() const { return (from + to) * 0.5f; }
+        float Width() const { return to - from; }
+    };
+
+    // A wall of `widthYd` (centred on 0) cut into segments of `segmentYd`, colors 0 and 1 in turn from `firstColor`.
+    // `phase` in [0, 1) shifts the cuts by phase x segmentYd, so the segments sit somewhere new each wall; an end
+    // piece narrower than `minYd` (default half a segment) joins its neighbor. Always at least two segments (a narrow
+    // wall is cut in half), so each color has at least one: each color's front has a gap. Adjacent segments never
+    // share a color.
+    inline std::vector<ColorSegment> PlanColorSegments(float widthYd, float segmentYd, std::uint8_t firstColor,
+        float phase, float minYd = -1.f)
+    {
+        std::vector<ColorSegment> out;
+        if (widthYd <= 0.f || segmentYd <= 0.f)
+            return out;
+        float const half = widthYd * 0.5f;
+        if (minYd < 0.f)
+            minYd = segmentYd * 0.5f;
+        phase = std::clamp(phase, 0.f, 0.999f);
+        std::vector<float> cuts{ -half };
+        for (float c = -half + segmentYd * (1.f - phase); c < half - 0.001f; c += segmentYd)
+            cuts.push_back(c);
+        cuts.push_back(half);
+        // End pieces too narrow join their neighbor (the cut between them goes).
+        if (cuts.size() > 2 && cuts[1] - cuts[0] < minYd)
+            cuts.erase(cuts.begin() + 1);
+        if (cuts.size() > 2 && cuts[cuts.size() - 1] - cuts[cuts.size() - 2] < minYd)
+            cuts.erase(cuts.end() - 2);
+        if (cuts.size() == 2)
+            cuts.insert(cuts.begin() + 1, 0.f);
+        std::uint8_t color = firstColor ? 1 : 0;
+        for (std::size_t i = 0; i + 1 < cuts.size(); ++i)
+        {
+            out.push_back({ cuts[i], cuts[i + 1], color });
+            color = static_cast<std::uint8_t>(1 - color);
+        }
+        return out;
+    }
+
+    // The gaps ({ centre, width }) of color `color`'s front: its own segments (a player of that color walks through
+    // them; the other color's segments are its wall).
+    inline std::vector<std::pair<float, float>> GapsOfColor(std::span<ColorSegment const> segments, std::uint8_t color)
+    {
+        std::vector<std::pair<float, float>> out;
+        for (ColorSegment const& s : segments)
+            if (s.color == color && s.Width() > 0.f)
+                out.push_back({ s.Centre(), s.Width() });
+        return out;
+    }
+
+    struct ColorSlot
+    {
+        float t = 0.f;
+        std::uint8_t color = 0;
+    };
+
+    // Carrier spots along a two-colored wall: each segment gets ceil(width / spacing) spots spread evenly over it,
+    // each with its segment's color. At most `maxCount` in all (thinned evenly, every segment keeping at least one
+    // while the cap allows; 0: no cap).
+    inline std::vector<ColorSlot> ColorCarrierSlots(std::span<ColorSegment const> segments, float spacingYd,
+        std::uint32_t maxCount = 0)
+    {
+        std::vector<ColorSlot> out;
+        if (spacingYd <= 0.f)
+            return out;
+        std::vector<std::vector<ColorSlot>> per;
+        for (ColorSegment const& s : segments)
+        {
+            std::vector<ColorSlot> seg;
+            float const len = s.Width();
+            if (len <= 0.f)
+                continue;
+            std::uint32_t const n = std::max<std::uint32_t>(1, static_cast<std::uint32_t>(std::ceil(len / spacingYd)));
+            for (std::uint32_t i = 0; i < n; ++i)
+                seg.push_back({ s.from + len * (static_cast<float>(i) + 0.5f) / static_cast<float>(n), s.color });
+            per.push_back(std::move(seg));
+        }
+        std::size_t total = 0;
+        for (auto const& seg : per)
+            total += seg.size();
+        if (!maxCount || total <= maxCount)
+        {
+            for (auto const& seg : per)
+                out.insert(out.end(), seg.begin(), seg.end());
+            return out;
+        }
+        // Over the cap: one per segment first (its middle spot), then the rest round-robin.
+        std::vector<std::size_t> keep(per.size(), 0);
+        std::uint32_t left = maxCount;
+        for (std::size_t i = 0; i < per.size() && left; ++i, --left)
+            keep[i] = 1;
+        for (bool any = true; left && any;)
+        {
+            any = false;
+            for (std::size_t i = 0; i < per.size() && left; ++i)
+                if (keep[i] && keep[i] < per[i].size())
+                {
+                    ++keep[i];
+                    --left;
+                    any = true;
+                }
+        }
+        for (std::size_t i = 0; i < per.size(); ++i)
+        {
+            std::size_t const n = per[i].size();
+            std::size_t const k = keep[i];
+            for (std::size_t j = 0; j < k; ++j)
+                out.push_back(per[i][std::min(n - 1, (2 * j + 1) * n / (2 * k))]);
+        }
         return out;
     }
 }

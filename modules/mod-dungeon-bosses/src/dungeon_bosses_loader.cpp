@@ -208,6 +208,22 @@ void AddSC_thermaplugg_hard_mode();             // D6Ha: the Whole Workshop, par
 void AddSC_thermaplugg_hard_mode_machines();    // D6Hb: the Whole Workshop, part b (`.dbtest gnomer schematics`)
 void AddSC_instance_gnomeregan_rework();        // S0: the instance, go_gnomer_workshop_door
 void AddSC_dungeon_bosses_gnomer_commandscript();
+// Uldaman (map 70): the Uldaman skeleton (WP-S0): the bosses (one file per WP; sections 2 and 3 registered, bound by
+// their WPs), the hard mode package, the Makers' Lights helper (no AddSC_: Ironaya and the hard mode call it), the
+// instance (registered under the stock name instance_uldaman, replacing the stock one; the three stock spell scripts
+// stay) and the `.dbtest uldaman` shell
+void AddSC_boss_revelosh_rework();              // D1: boss_revelosh_rework
+void AddSC_boss_lost_dwarves_rework();          // D2: boss_baelog_rework, boss_eric_rework, boss_olaf_rework
+void AddSC_boss_ironaya_rework();               // D3: boss_ironaya_rework
+void AddSC_boss_obsidian_sentinel_rework();     // D4: boss_obsidian_sentinel_rework
+void AddSC_boss_ancient_stone_keeper_rework();  // D5: boss_ancient_stone_keeper_rework
+void AddSC_boss_galgann_firehammer_rework();    // D6: boss_galgann_firehammer_rework
+void AddSC_boss_grimlok_rework();               // D7: boss_grimlok_rework
+void AddSC_boss_stone_keepers_rework();         // D8: boss_stone_keeper_rework
+void AddSC_boss_archaedas_rework();             // D9: boss_archaedas_rework (ArchaedasFight.h's registry)
+void AddSC_archaedas_hard_mode();               // D9H: The Makers' Lights (`.dbtest uldaman makers`)
+void AddSC_instance_uldaman_rework();           // S0: the instance
+void AddSC_dungeon_bosses_uldaman_commandscript();
 // Stratholme hard mode items (wave 1 dungeon items): the Balnazzar and Baron Rivendare hard mode item effects
 void AddSC_strat_hard_mode_items();         // spell_strat_dust_of_the_nathrezim, spell_strat_two_faced_tome,
                                             // spell_strat_ysidas_locket, spell_strat_blade_of_the_condemned,
@@ -413,6 +429,17 @@ void Addmod_dungeon_bossesScripts()
     AddSC_thermaplugg_hard_mode();
     AddSC_thermaplugg_hard_mode_machines();
     AddSC_instance_gnomeregan_rework();
+    AddSC_boss_revelosh_rework();
+    AddSC_boss_lost_dwarves_rework();
+    AddSC_boss_ironaya_rework();
+    AddSC_boss_obsidian_sentinel_rework();
+    AddSC_boss_ancient_stone_keeper_rework();
+    AddSC_boss_galgann_firehammer_rework();
+    AddSC_boss_grimlok_rework();
+    AddSC_boss_stone_keepers_rework();
+    AddSC_boss_archaedas_rework();
+    AddSC_archaedas_hard_mode();
+    AddSC_instance_uldaman_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
     AddSC_brs_hard_mode_items();
@@ -427,8 +454,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
-    // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` tables from
-    // their AddSC_ functions
+    // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
+    // `.dbtest uldaman` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -439,4 +466,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_rfc_commandscript();
     AddSC_dungeon_bosses_zf_commandscript();
     AddSC_dungeon_bosses_gnomer_commandscript();
+    AddSC_dungeon_bosses_uldaman_commandscript();
 }

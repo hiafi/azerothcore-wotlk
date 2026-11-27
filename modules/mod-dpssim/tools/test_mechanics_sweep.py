@@ -301,6 +301,38 @@ class SweepIndexTests(unittest.TestCase):
             self.assertEqual([f.split(" ", 1)[1] for f in fails_live], [f.split(" ", 1)[1] for f in fails_drill])
             self.assertEqual(len(fails_live), 1)
 
+    def test_uldaman_shapes_bars_and_groups(self):
+        # Uldaman WP-G1: rows 1-4 over three 60 s cycles (180 s) of the nine planned, four group tags, every gated tag
+        # barred on the reference members too
+        e = self.entry("uldaman-shapes:3",
+                       actor_failures={"Hit": {"Zone/4": 3, "Zone/22": 2, "Zone/23": 7, "Spread/1": 1},
+                                       "OffSpot": {"Zone/20": 3, "Zone/45": 1}},
+                       ref_failures={"ProtWarriorTankSim": {"OffSpot": {"Zone/20": 3}},
+                                     "FireMageSim": {"Hit": {"Zone/29": 1}}},
+                       group={"MissedSoak": {"Soak/5": 2, "Soak/6": 1, "Soak/40": 2}},
+                       config={"durationMs": 180000})
+        self.assertEqual(self.bar_problems(e), ["bar: Zone/20 x3 (bar 2), Zone/4 x3 (bar 2)",
+                                                "reference ProtWarriorTankSim bar: Zone/20 x3 (bar 2)",
+                                                "group bar: Soak/5 x2 (bar 1)"])
+        self.assertEqual(e["reportedHits"], {"Zone/23": 7})
+        self.assertEqual(ms.program_length_ms("uldaman-shapes"), (180000, [("uldaman-shapes", 0)]))
+        self.assertEqual(ms.program_warnings("uldaman-shapes:3", 180000), [])
+        self.assertEqual(len(ms.program_warnings("uldaman-shapes:3", 120000)), 1)
+        bar = ms.DRILL_BARS["uldaman-shapes"]
+        self.assertEqual(set(bar["references"]), set(bar["gated"]))
+        self.assertFalse(set(bar["group"]) & (set(bar["gated"]) | bar["reported"]))
+        self.assertFalse(set(bar["gated"]) & bar["reported"])
+        # each boss's block (Revelosh 1-19, the Lost Dwarves 20-39, Ironaya 40-59) is gated by at least one tag
+        for lo, hi in ((1, 20), (20, 40), (40, 60)):
+            self.assertTrue({t for t in bar["gated"] if lo <= t < hi})
+        # a live RunOut/<tag> (Wrath of Light, the Guard as a RegistryHit) is judged like the drill's kind
+        live_bar = ms.program_bar("uldaman-shapes:3")
+        for live, drill in (("RunOut/44", "Spread/44"), ("RunOut/22", "Zone/22")):
+            fails_live = ms.judge_against_bar(live_bar, {"Hit": {live: 3}})[0]
+            fails_drill = ms.judge_against_bar(live_bar, {"Hit": {drill: 3}})[0]
+            self.assertEqual([f.split(" ", 1)[1] for f in fails_live], [f.split(" ", 1)[1] for f in fails_drill])
+            self.assertEqual(len(fails_live), 1)
+
     def test_comma_program_length_and_late_entries(self):
         length, starts = ms.program_length_ms("deadmines-followups,sfk-hunt,scholomance-shapes")
         self.assertEqual(length, 248000)
@@ -396,7 +428,8 @@ class BarTableMatchesTheModule(unittest.TestCase):
                              ("scarlet-monastery-shapes-2", "kSm2BarTags"),
                              ("ragefire-chasm-shapes", "kRfcBarTags"),
                              ("zul-farrak-shapes", "kZfBarTags"),
-                             ("gnomeregan-shapes", "kGnBarTags")):
+                             ("gnomeregan-shapes", "kGnBarTags"),
+                             ("uldaman-shapes", "kUlBarTags")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["gated"]), self.array(array), drill)
         self.assertEqual(set(ms.DRILL_BARS["blackrock-depths-shapes-2"]["group"]), self.array("kBrd2GroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["scarlet-monastery-shapes"]["group"]), self.array("kSmGroupTags"))
@@ -413,6 +446,9 @@ class BarTableMatchesTheModule(unittest.TestCase):
         self.assertEqual(set(ms.DRILL_BARS["gnomeregan-shapes"]["group"]), self.array("kGnGroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["gnomeregan-shapes"]["references"]), self.array("kGnReferenceTags"))
         self.assertEqual(ms.DRILL_BARS["gnomeregan-shapes"]["reported"], self.array("kGnReportedTags"))
+        self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["group"]), self.array("kUlGroupTags"))
+        self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["references"]), self.array("kUlReferenceTags"))
+        self.assertEqual(ms.DRILL_BARS["uldaman-shapes"]["reported"], self.array("kUlReportedTags"))
 
     def test_every_tag_and_cycle(self):
         seen = set()

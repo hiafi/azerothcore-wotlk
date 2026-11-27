@@ -455,10 +455,89 @@ namespace
         }
         CHECK(struck);
     }
+
+    // Uldaman WP-KT-U (F58, SP HM4): the Wall of Stone's two colors.
+    void TestColorSegments()
+    {
+        std::mt19937 rng(58);
+        std::uniform_real_distribution<float> U(0.f, 1.f);
+        for (int i = 0; i < 5000; ++i)
+        {
+            float const width = 2.f + U(rng) * 70.f;
+            float const seg = 2.f + U(rng) * 6.f;
+            std::uint8_t const first = U(rng) < 0.5f ? 0 : 1;
+            float const phase = U(rng);
+            std::vector<Fronts::ColorSegment> const s = Fronts::PlanColorSegments(width, seg, first, phase);
+            CHECK(s.size() >= 2);
+            CHECK(std::fabs(s.front().from + width * 0.5f) < 1e-3f && std::fabs(s.back().to - width * 0.5f) < 1e-3f);
+            CHECK(s.front().color == first);
+            bool contiguous = true, alternate = true, wide = true;
+            for (std::size_t k = 0; k < s.size(); ++k)
+            {
+                if (k && std::fabs(s[k].from - s[k - 1].to) > 1e-4f)
+                    contiguous = false;
+                if (k && s[k].color == s[k - 1].color)
+                    alternate = false;
+                // inner segments are a full segment; the ends at least half of one (or half a narrow wall)
+                if (s[k].Width() < std::min(seg * 0.5f, width * 0.5f) - 1e-3f || s[k].Width() > seg * 1.5f + 1e-3f)
+                    wide = false;
+            }
+            CHECK(contiguous && alternate && wide);
+            // each color's gaps are its own segments, and the two sets cover the wall between them
+            std::vector<std::pair<float, float>> const g0 = Fronts::GapsOfColor(s, 0);
+            std::vector<std::pair<float, float>> const g1 = Fronts::GapsOfColor(s, 1);
+            CHECK(!g0.empty() && !g1.empty());
+            float covered = 0.f;
+            for (auto const& [c, w] : g0)
+                covered += w;
+            for (auto const& [c, w] : g1)
+                covered += w;
+            CHECK(std::fabs(covered - width) < 1e-2f);
+        }
+        // a 40 yd wall, 4 yd segments, phase 0: ten segments 0 1 0 1 ...
+        std::vector<Fronts::ColorSegment> const s = Fronts::PlanColorSegments(40.f, 4.f, 0, 0.f);
+        CHECK(s.size() == 10 && s[0].color == 0 && s[1].color == 1 && s[9].color == 1);
+        CHECK(std::fabs(s[0].from + 20.f) < 1e-4f && std::fabs(s[0].to + 16.f) < 1e-4f);
+        // phase 0.25: the first piece is 3 yd (kept: at least half a segment), the last 1 yd joins its neighbor (5 yd)
+        std::vector<Fronts::ColorSegment> const q = Fronts::PlanColorSegments(40.f, 4.f, 1, 0.25f);
+        CHECK(q.size() == 10 && q[0].color == 1 && std::fabs(q[0].Width() - 3.f) < 1e-3f
+            && std::fabs(q.back().Width() - 5.f) < 1e-3f);
+        // a wall narrower than a segment: two halves
+        std::vector<Fronts::ColorSegment> const n = Fronts::PlanColorSegments(3.f, 4.f, 0, 0.5f);
+        CHECK(n.size() == 2 && n[0].color == 0 && n[1].color == 1 && std::fabs(n[0].to) < 1e-4f);
+        CHECK(Fronts::PlanColorSegments(0.f, 4.f, 0, 0.f).empty());
+        CHECK(Fronts::PlanColorSegments(10.f, 0.f, 0, 0.f).empty());
+
+        // carriers: each in its segment with its color; the cap keeps one per segment first
+        std::vector<Fronts::ColorSlot> const all = Fronts::ColorCarrierSlots(s, 3.f);
+        CHECK(all.size() == 20);
+        for (Fronts::ColorSlot const& c : all)
+        {
+            bool inOwn = false;
+            for (Fronts::ColorSegment const& seg : s)
+                if (c.t > seg.from && c.t < seg.to && seg.color == c.color)
+                    inOwn = true;
+            CHECK(inOwn);
+        }
+        std::vector<Fronts::ColorSlot> const capped = Fronts::ColorCarrierSlots(s, 3.f, 12);
+        CHECK(capped.size() == 12);
+        std::vector<int> per(s.size(), 0);
+        for (Fronts::ColorSlot const& c : capped)
+            for (std::size_t k = 0; k < s.size(); ++k)
+                if (c.t > s[k].from && c.t < s[k].to)
+                    ++per[k];
+        bool everySegment = true;
+        for (int v : per)
+            everySegment = everySegment && v >= 1;
+        CHECK(everySegment);
+        CHECK(Fronts::ColorCarrierSlots(s, 3.f, 4).size() == 4);
+        CHECK(Fronts::ColorCarrierSlots(s, 0.f).empty());
+    }
 }
 
 int main()
 {
+    TestColorSegments();
     TestTiming();
     TestSlices();
     TestRingPlan();

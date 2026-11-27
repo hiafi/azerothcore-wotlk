@@ -4,6 +4,7 @@
 #include "check.h"
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 using namespace DungeonKit;
 
@@ -177,10 +178,121 @@ namespace
         l.Clear();
         CHECK(l.Try(7, 3001, 3000) && l.Size() == 1);
     }
+
+    // Uldaman WP-KT-U (F14, SP LD4): Olaf's Guard, a cone that stands and turns in 2 s steps.
+    void TestTurnTo()
+    {
+        LightClock c(Rad(10.f), 0.f, 1);
+        CHECK(!c.Turning() && !c.Stepping());
+        float const by = c.TurnTo(Rad(70.f), 2000);
+        CHECK(Near(Deg(by), 60.f, 0.05f) && c.Stepping() && c.Turning() && c.StepLeftMs() == 2000);
+        c.Advance(1000);
+        CHECK(Gap(c.Bearing(), Rad(40.f)) < 0.05f);                   // halfway
+        c.Advance(1500);                                              // past the end: lands exactly, then stands
+        CHECK(Gap(c.Bearing(), Rad(70.f)) < 0.01f && !c.Stepping() && !c.Turning());
+        CHECK(Near(c.TurnedDeg(), 60.f, 0.05f));
+        // the shortest way across 0: 350 -> 20 turns +30, 20 -> 300 turns -80
+        LightClock w(Rad(350.f), 0.f, 1);
+        CHECK(Near(Deg(w.TurnTo(Rad(20.f), 1000)), 30.f, 0.05f));
+        w.Advance(1000);
+        CHECK(Gap(w.Bearing(), Rad(20.f)) < 0.01f);
+        CHECK(Near(Deg(w.TurnTo(Rad(300.f), 2000)), -80.f, 0.05f));
+        w.Advance(500);
+        CHECK(Gap(w.Bearing(), Rad(0.f)) < 0.05f);                    // -20 after a quarter
+        // a hold first (the delay), then the step
+        LightClock h(0.f, 0.f, 1);
+        h.Hold(1000);
+        h.TurnTo(Rad(90.f), 2000);
+        h.Advance(1000);
+        CHECK(Gap(h.Bearing(), 0.f) < 0.01f && h.StepLeftMs() == 2000);
+        h.Advance(1000);
+        CHECK(Gap(h.Bearing(), Rad(45.f)) < 0.05f);
+        // instant
+        LightClock i(0.f, 0.f, 2);
+        i.TurnTo(Rad(100.f), 0);
+        CHECK(Gap(i.Bearing(), Rad(100.f)) < 0.01f && Gap(i.BearingOf(1), Rad(280.f)) < 0.01f && !i.Stepping());
+        // a new TurnTo replaces the running one from where the light is
+        LightClock r(0.f, 0.f, 1);
+        r.TurnTo(Rad(90.f), 2000);
+        r.Advance(1000);
+        CHECK(Near(Deg(r.TurnTo(Rad(0.f), 1000)), -45.f, 0.1f));
+        r.Advance(1000);
+        CHECK(Gap(r.Bearing(), 0.f) < 0.01f);
+        // Reverse drops a running step where it is
+        LightClock v(0.f, 0.f, 1);
+        v.TurnTo(Rad(90.f), 2000);
+        v.Advance(1000);
+        v.Reverse(0);
+        CHECK(!v.Stepping());
+        v.Advance(1000);
+        CHECK(Gap(v.Bearing(), Rad(45.f)) < 0.05f);
+        // the continuous rate resumes after the step
+        LightClock k(0.f, 10.f, 1);
+        k.TurnTo(Rad(-30.f), 1000);
+        k.Advance(2000);                                              // -30 by step, then +10 by turn
+        CHECK(Gap(k.Bearing(), Rad(-20.f)) < 0.05f);
+    }
+
+    // The look ahead covers the step's arc (the bots leave the floor the cone is about to cross).
+    void TestTurnToAhead()
+    {
+        LightClock c(Rad(10.f), 0.f, 1);
+        LightArc a = c.Ahead(0, 3000);
+        CHECK(Near(a.sweep, 0.f));
+        c.TurnTo(Rad(70.f), 2000);
+        a = c.Ahead(0, 3000);
+        CHECK(Gap(a.from, Rad(10.f)) < 0.01f && Near(Deg(a.sweep), 60.f, 0.05f));
+        LightSector s = SweptSector(a, 120.f);
+        CHECK(Near(s.angleDeg, 180.f, 0.1f) && Gap(s.bearing, Rad(40.f)) < 0.05f);
+        a = c.Ahead(0, 1000);                                         // a short horizon: half the step
+        CHECK(Near(Deg(a.sweep), 30.f, 0.05f));
+        c.Hold(500);
+        a = c.Ahead(0, 1000);                                         // the hold first
+        CHECK(Near(Deg(a.sweep), 15.f, 0.05f));
+        // a step one way, the continuous turn the other: the arc covers both ends
+        LightClock m(0.f, 20.f, 1, 1);
+        m.TurnTo(Rad(-40.f), 1000);
+        a = m.Ahead(0, 4000);                                         // -40, then +60 by turn: from -40 to +20
+        CHECK(Gap(a.from, Rad(-40.f)) < 0.05f && Near(Deg(a.sweep), 60.f, 0.1f));
+        a = m.Ahead(0, 2000);                                         // -40, then +20: from -40 to 0
+        CHECK(Gap(a.from, Rad(-40.f)) < 0.05f && Near(Deg(a.sweep), 40.f, 0.1f));
+        // no step: the old shape (from = the bearing, a signed sweep)
+        LightClock n(Rad(30.f), 12.f, 1, -1);
+        a = n.Ahead(0, 5000);
+        CHECK(Gap(a.from, Rad(30.f)) < 0.01f && Near(Deg(a.sweep), -60.f, 0.05f));
+    }
+
+    // Olaf turns toward the most players: 120 degrees, 10 yd.
+    void TestBestCover()
+    {
+        Vec2 const olaf{ 0.f, 0.f };
+        std::vector<Vec2> players{ { 5.f, 0.5f }, { 4.f, 2.f }, { 6.f, -1.f }, { -5.f, 0.f } };
+        CoverPick p = BestCover(olaf, players, 120.f, 10.f, kPi);
+        CHECK(p.count == 3);
+        CHECK(InLight(olaf, p.bearing, 120.f, 10.f, players[0]) && InLight(olaf, p.bearing, 120.f, 10.f, players[1])
+            && InLight(olaf, p.bearing, 120.f, 10.f, players[2]));
+        // out of reach players do not count; none in reach keeps the bearing
+        std::vector<Vec2> far{ { 30.f, 0.f }, { 0.f, 40.f } };
+        p = BestCover(olaf, far, 120.f, 10.f, Rad(33.f));
+        CHECK(p.count == 0 && Gap(p.bearing, Rad(33.f)) < 0.01f);
+        // a tie goes to the smallest turn: one player east, one west, the cone at 20 degrees: the east player's edge
+        // candidate (30 degrees, a 10 degree turn) beats its middle (20) and the west player (160)
+        std::vector<Vec2> two{ { 5.f, 0.f }, { -5.f, 0.f } };
+        p = BestCover(olaf, two, 60.f, 10.f, Rad(20.f));
+        CHECK(p.count == 1 && Gap(p.bearing, Rad(30.f)) < 0.1f && InLight(olaf, p.bearing, 60.f, 10.f, two[0]));
+        // two players 100 degrees apart fit one 120 degree cone (the edge candidates find it)
+        std::vector<Vec2> wide{ { 5.f * std::cos(Rad(0.f)), 5.f * std::sin(Rad(0.f)) },
+            { 5.f * std::cos(Rad(100.f)), 5.f * std::sin(Rad(100.f)) } };
+        p = BestCover(olaf, wide, 120.f, 10.f, Rad(200.f));
+        CHECK(p.count == 2);
+    }
 }
 
 int main()
 {
+    TestTurnTo();
+    TestTurnToAhead();
+    TestBestCover();
     TestClock();
     TestAhead();
     TestSector();

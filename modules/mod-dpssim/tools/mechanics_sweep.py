@@ -279,6 +279,28 @@ DRILL_BARS: dict[str, dict] = {
         "group": {10: 2, 11: 1, 12: 0, 43: 1, 71: 2, 77: 1},
         "cycle_ms": 60000, "default_cycles": 6,
     },
+    "uldaman-shapes": {
+        # Uldaman WP-G1, rows 1-4 this half (HANDOFF §3.9: each row gates its own boss's heroic sign-off); laid out for
+        # nine 60 s cycles, one boss a cycle, of which three run now (`--programs uldaman-shapes:3 --duration 180`);
+        # G2 (rows 5-8) and the second half (rows 9-11) add theirs and raise default_cycles. Cycle 0, Revelosh (D1):
+        # Spread/1 the Blue lattice, Zone/2 the Gold runes, Zone/3 the Red recoil, Zone/4 a drifting Wild Spark (row 2,
+        # 25-31 live: 2, to be set on the first sweep), Soak/5 Command the Shaft not kicked (2 a run: at most 1),
+        # Soak/6 a Shaft arc nobody took (6 a run: at most 1). Cycle 1, the Lost Dwarves (D2): Zone/20 the tank on the
+        # outgoing dwarf (OffSpot a tick: 2), Zone/22 in Olaf's Guard at a Shield Bash (a 2 s latch: 2), Zone/23 its
+        # swept floor reported, Zone/24 Volley, Zone/25 Laps, Soak/26 a play call not kicked (2 a run: at most 1),
+        # Zone/27 Shield Bounce, Stack/28 out of Over the Top's shadow, Zone/29 its outside hit reported. Cycle 2,
+        # Ironaya (D3): Soak/40 a hammer its color did not fill (7 a run: at most 2), Zone/41 the other color in a
+        # hammer, Stack/42 a carrier out of its own rune, Zone/43 the stone reported, Spread/44 Wrath of Light,
+        # Zone/45 a DPS on the unmarked Conduit (OffSpot a tick: 2). Every gated tag takes any member, the tank
+        # included (the swap the tank): all barred on the reference members too.
+        "gated": {1: 1, 2: 1, 3: 1, 4: 2, 20: 2, 22: 2, 24: 1, 25: 1, 27: 1, 28: 1, 41: 1, 42: 1, 44: 1, 45: 2},
+        "reported": {23, 29, 43},
+        "cross_specs": 3,
+        "references": {1: 1, 2: 1, 3: 1, 4: 2, 20: 2, 22: 2, 24: 1, 25: 1, 27: 1, 28: 1, 41: 1, 42: 1, 44: 1,
+                       45: 2},
+        "group": {5: 1, 6: 1, 26: 1, 40: 2},
+        "cycle_ms": 60000, "default_cycles": 3,
+    },
 }
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
