@@ -1086,16 +1086,18 @@ namespace Warlock
                 kind == DemonKind::ImpGangBoss || kind == DemonKind::Dreadstalker || kind == DemonKind::Doomguard ||
                 kind == DemonKind::Infernal;
 
+            // Unholy Power r3 and Metamorphosis capstones: 150% of Mastery (GS5 M3).
+            float const capstoneMastery = mastery * DEMONOLOGY_MASTERY_PCT / 100.0f;
             float sum = 0.0f;
             if (unholyPowerKind)
             {
                 sum += float(GetHighestRankAmount(owner, RANKS_UNHOLY_POWER, EFFECT_0));
                 if (owner->HasAura(RANKS_UNHOLY_POWER[2]))
-                    sum += mastery;
+                    sum += capstoneMastery;
             }
 
             if (IsInMetamorphosis(owner))
-                sum += 15.0f + mastery + float(GetHighestRankAmount(owner, RANKS_DEMONIC_FORM, EFFECT_0));
+                sum += 15.0f + capstoneMastery + float(GetHighestRankAmount(owner, RANKS_DEMONIC_FORM, EFFECT_0));
 
             if (owner->HasAura(SPELL_FEL_CRUELTY_BUFF))
                 sum += 10.0f;

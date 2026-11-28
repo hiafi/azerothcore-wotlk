@@ -749,7 +749,8 @@ class spell_hun_bestial_wrath_bm : public AuraScript
     }
 };
 
-// 201812 The Beast Within (Mastery) - Kill Command gains Mastery % damage, refreshed every second (A7)
+// 201812 The Beast Within (Mastery) - Kill Command gains Mastery x eff1 % damage, refreshed every second (A7; GS5 M3:
+// the factor, 150%, is eff1's amount, applied before rounding)
 class spell_hun_tbw_mastery : public AuraScript
 {
     PrepareAuraScript(spell_hun_tbw_mastery);
@@ -757,7 +758,7 @@ class spell_hun_tbw_mastery : public AuraScript
     static int32 GetMasteryAmount(Unit const* owner)
     {
         Player const* player = owner ? owner->ToPlayer() : nullptr;
-        return player ? int32(std::lround(player->GetMasteryPercentage())) : 0;
+        return player ? int32(std::lround(Hunter::GetBeastMasteryPetMasteryPct(player))) : 0;
     }
 
     void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)

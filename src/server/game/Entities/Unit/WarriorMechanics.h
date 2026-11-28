@@ -200,7 +200,7 @@ namespace Warrior
     std::vector<Unit*> SelectSweepingTargets(Player* warrior, Unit* mainTarget);
 
     // ---- Deep Wounds (D5) ----
-    // total = basis x rank% (11/22/33) x (1 + Trauma 15/30%) -> ApplyPercentBleed(...,
+    // total = basis x rank% (10/20/30) x (1 + Trauma 15/30%) -> ApplyPercentBleed(...,
     // DEEP_WOUNDS holder 204496, accumulate = true). basis = the crit weapon's average damage (attType: MH, or OH) +
     // AP x weapon speed / 14, with neither the two-hander talents' percent nor Versatility. Players only (the stock
     // rank spells are also cast by NPCs).

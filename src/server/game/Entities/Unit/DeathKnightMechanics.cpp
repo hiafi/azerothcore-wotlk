@@ -2132,7 +2132,7 @@ namespace DeathKnight
             return 0;
 
         // Rage of Rivendare eff0 DUMMY 3/6/9; rank 3 (50119) is the capstone: + Mastery x the rank's eff1 percent
-        // (150, undead minions) or eff2 percent (200, diseases and Festering Wounds), GS5 M1 strength groups.
+        // (150, undead minions) or eff2 percent (250, diseases and Festering Wounds), GS5 M1 / M3 strength groups.
         int32 pct = RankAmount(dk, { DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119,
             DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50118, DeathKnightData::SPELL_RAGE_OF_RIVENDARE }, EFFECT_0);
         SpellEffIndex const factorIndex = source == DreadHostSource::Minion ? EFFECT_1 : EFFECT_2;

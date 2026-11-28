@@ -374,7 +374,7 @@ class spell_warl_shadow_bolt_demonology : public SpellScript
         {
             float bonusPct = float(perImp);
             if (player->HasAura(Warlock::RANKS_LEGION_STRENGTH[2]))
-                bonusPct *= 1.0f + player->GetMasteryPercentage() / 100.0f;
+                bonusPct *= 1.0f + player->GetMasteryPercentage() * Warlock::DEMONOLOGY_MASTERY_PCT / 10000.0f;
 
             uint32 const n = Warlock::CountWildImps(player);
             if (n)

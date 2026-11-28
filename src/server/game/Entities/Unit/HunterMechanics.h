@@ -219,7 +219,7 @@ namespace Hunter
     constexpr uint32 SPELL_COBRA_SHOT_TRANSFORM = HunterData::SPELL_COBRA_SHOT_TRANSFORM;  // 201811
     constexpr uint32 SPELL_COBRA_SHOT_RANK3 = HunterData::SPELL_COBRA_SHOT_201851;         // 201851
 
-    float GetBeastMasteryPetMasteryPct(Player const* owner);     // Mastery % with The Beast Within 3/3 (201857), else 0
+    float GetBeastMasteryPetMasteryPct(Player const* owner);     // Mastery x 201812 eff1 % with The Beast Within 3/3
     // hunter-pet-families F0: by rule (an area or chain effect, or a TRIGGER_SPELL to one; a command helper, i.e. a
     // commanded-spell carrier no kit slots), plus the Spiked Collar / Beast Cleave copies
     bool  IsBeastCleaveExcluded(SpellInfo const* spellInfo);

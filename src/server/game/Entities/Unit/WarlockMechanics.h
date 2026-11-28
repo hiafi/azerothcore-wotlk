@@ -142,6 +142,14 @@ namespace Warlock
     // percent of the warlock's Mastery. Both tooltips state "200% of your Mastery" (GS5 M1 strength group x2).
     constexpr float AFFLICTION_MASTERY_PCT = 200.0f;
 
+    // Demonology capstones (Unholy Power r3, Metamorphosis, Legion Strength r3): each Mastery bonus is this percent of
+    // the warlock's Mastery. All three tooltips state "150% of your Mastery" (GS5 M3 x1.5).
+    constexpr float DEMONOLOGY_MASTERY_PCT = 150.0f;
+
+    // Destruction capstones (Conflagrate, Chaos Bolt): damage is increased by this percent of the warlock's Mastery.
+    // Both tooltips state "75% of your Mastery" (GS5 M3 x0.75).
+    constexpr float DESTRUCTION_MASTERY_PCT = 75.0f;
+
     constexpr uint32 SPELL_INEVITABLE_DEMISE_CAPSTONE = WarlockData::SPELL_INEVITABLE_DEMISE_CAPSTONE;         // hidden passive, linked from 18372
     constexpr uint32 SPELL_FEL_CONCENTRATION_HEAL = WarlockData::SPELL_FEL_CONCENTRATION_HEAL;             // Fel Concentration r3 capstone
     constexpr uint32 SPELL_IMPROVED_FELHUNTER_PET_BUFF = WarlockData::SPELL_IMPROVED_FELHUNTER_PET_BUFF;        // MOD_DAMAGE_PERCENT_DONE on the pet

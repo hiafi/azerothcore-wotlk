@@ -1263,14 +1263,15 @@ divine_storm_53385 = spell(
     effects=[
         Effect(type=EffectType.DUMMY, base_points=149, implicit_target_a=1),
         Effect(type=EffectType.DUMMY, base_points=24, implicit_target_a=1),
-        Effect(type=31, weapon_potency=120, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
+        Effect(type=31, weapon_potency=110, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
     ],
     spell_icon_id=3027,
     notes='pulled from existing data'
           ' Effect 3 weapon_potency 150 -> 180 (2026-10-08, DPS balance pass, user ruling: Retribution x1.20).'
           ' Effect 3 weapon_potency 180 -> 126 (2026-10-31, DPS balance pass 1031, user ruling: Retribution damage -30%).'
           ' Effect 3 weapon_potency 126 -> 140 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Retribution-only x1.13 = 142.38, shown as a multiple of 5: x1.111).'
-          ' Effect 3 weapon_potency 140 -> 120 (x0.857, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 3 weapon_potency 140 -> 120 (x0.857, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 3 weapon_potency 120 -> 110 (x0.917, nearest 5 to the x0.932 group factor) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides={'AttributesEx': 16, 'AttributesEx5': 32768, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant weapon attack that causes $s3% of weapon damage to up to 5 enemies within $a3 yards.  The Divine Storm heals up to 3 injured party or raid members for a total of $s2% of the damage caused.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'MaxTargets': 5, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 131072, 'SpellClassSet': 10, 'SpellLevel': 40, 'SpellVisualID_1': 12006, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1606,7 +1607,7 @@ blade_of_justice_201400 = spell(
     mana_cost_pct=4,
     range_yards=20.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=58.2348, ap_potency=58.2348, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=54.2748, ap_potency=54.2748, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.1: 100 / 100 potency, 10 s cooldown (< 30 s: no Cooldown Haste), BoJ bit d2 0x800, learn 30. Visual = Crusader Strike SV 8316 placeholder (VFX follow-up). '
@@ -1616,7 +1617,8 @@ blade_of_justice_201400 = spell(
           ' sp_potency 48.75 -> 55.575; ap_potency 48.75 -> 55.575 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Retribution x1.14 on Judgement of Vengeance, Blade of Justice, Wake of Ashes and Execution Sentence).'
           ' sp_potency 55.575 -> 62.7997; ap_potency 55.575 -> 62.7997 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 62.7997 -> 69.0797; ap_potency 62.7997 -> 69.0797 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
-          ' Effect 1 sp_potency and ap_potency 69.0797 -> 58.2348 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 sp_potency and ap_potency 69.0797 -> 58.2348 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 sp_potency and ap_potency 58.2348 -> 54.2748 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         SpellClassMask_3=m.BLADE_OF_JUSTICE,
@@ -1644,7 +1646,7 @@ execution_sentence_burst_201411 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=156.5361, ap_potency=156.5361, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=145.8916, ap_potency=145.8916, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90212,
     notes='paladin-rework S1 RETRIBUTION §4.3: the hammer\'s main-target strike, 180 / 180, triggered only. Range 50000 (the hammer can expire with the paladin far away). '
@@ -1655,7 +1657,8 @@ execution_sentence_burst_201411 = spell(
           ' sp_potency 131.04 -> 149.3856; ap_potency 131.04 -> 149.3856 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Retribution x1.14 on Judgement of Vengeance, Blade of Justice, Wake of Ashes and Execution Sentence).'
           ' sp_potency 149.3856 -> 168.8057; ap_potency 149.3856 -> 168.8057 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 168.8057 -> 185.6863; ap_potency 168.8057 -> 185.6863 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
-          ' Effect 1 sp_potency and ap_potency 185.6863 -> 156.5361 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 sp_potency and ap_potency 185.6863 -> 156.5361 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 sp_potency and ap_potency 156.5361 -> 145.8916 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         AttributesEx2=0x4,  # SPELL_ATTR2_IGNORE_LINE_OF_SIGHT: script-cast at a target / dest the paladin may not see
         SpellClassMask_3=m.EXECUTION_SENTENCE,
@@ -1716,7 +1719,7 @@ execution_sentence_201410 = spell(
     duration_ms=10000,
     effects=[
         Effect(
-            type=EffectType.APPLY_AURA, sp_potency=31.3072, ap_potency=31.3072, potency_kind='periodic', implicit_target_a=6,
+            type=EffectType.APPLY_AURA, sp_potency=29.1783, ap_potency=29.1783, potency_kind='periodic', implicit_target_a=6,
             apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000,
         ),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.MOD_DAMAGE_FROM_CASTER),
@@ -1730,7 +1733,8 @@ execution_sentence_201410 = spell(
           ' sp_potency 26.208 -> 29.8771; ap_potency 26.208 -> 29.8771 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Retribution x1.14 on Judgement of Vengeance, Blade of Justice, Wake of Ashes and Execution Sentence).'
           ' Effect 1 (periodic) sp_potency 29.8771 -> 33.7611; ap_potency 29.8771 -> 33.7611 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' Effect 1 (periodic) sp_potency 33.7611 -> 37.1372; ap_potency 33.7611 -> 37.1372 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.10).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 37.1372 -> 31.3072 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 37.1372 -> 31.3072 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 31.3072 -> 29.1783 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         AuraDescription_Lang_Mask=16712190,
@@ -1768,7 +1772,7 @@ wake_of_ashes_201413 = spell(
     range_yards=RANGE_SELF,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, sp_potency=244.8845, ap_potency=244.8845, potency_kind='direct',
+            type=EffectType.SCHOOL_DAMAGE, sp_potency=228.2324, ap_potency=228.2324, potency_kind='direct',
             implicit_target_a=104, radius_yards=12.0,
         ),
     ],
@@ -1778,7 +1782,8 @@ wake_of_ashes_201413 = spell(
           ' sp_potency 205.0 -> 233.7; ap_potency 205.0 -> 233.7 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Retribution x1.14 on Judgement of Vengeance, Blade of Justice, Wake of Ashes and Execution Sentence).'
           ' sp_potency 233.7 -> 264.081; ap_potency 233.7 -> 264.081 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 264.081 -> 290.4891; ap_potency 264.081 -> 290.4891 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
-          ' Effect 1 sp_potency and ap_potency 290.4891 -> 244.8845 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 sp_potency and ap_potency 290.4891 -> 244.8845 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 sp_potency and ap_potency 244.8845 -> 228.2324 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         MaxTargets=5,

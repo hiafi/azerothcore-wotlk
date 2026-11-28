@@ -257,7 +257,7 @@ unleash_vengeance_201071 = spell(
     id=201071, name='Judgement of Vengeance', school=_HOLY_SHADOW,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0, duration_ms=15000,
-    effects=[_unleash_dot(12.064)],
+    effects=[_unleash_dot(11.2436)],
     spell_icon_id=_ICON_SOV_DOT_ALIAS,
     notes='paladin-rework SHARED B4.1: Vengeance unleash DoT, 9/9 per 3 s tick over 15 s (snapshots natively). Icon 90182 (alias of the 2292 texture) and no d1 0x400000, so the JoV +10%/stack hardcode never fires. The script sets canBeRecalculated = false.'
           ' Effect 1 (periodic) potency per tick 9.0 -> 10.8 (2026-10-08, DPS balance pass, user ruling: Retribution x1.20).'
@@ -266,7 +266,8 @@ unleash_vengeance_201071 = spell(
           ' Effect 1 (periodic) potency per tick 10.58 -> 12.0612 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Retribution x1.14 on Judgement of Vengeance, Blade of Justice, Wake of Ashes and Execution Sentence).'
           ' Effect 1 (periodic) potency per tick 12.0612 -> 13.6292 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' Effect 1 (periodic) potency per tick 13.6292 -> 14.3107 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.05).'
-          ' Effect 1 (periodic) potency per tick 14.3107 -> 12.064 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 (periodic) potency per tick 14.3107 -> 12.064 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 (periodic) potency per tick 12.064 -> 11.2436 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_unleash_raw('Afflicts the target with Twilight damage over time.', '{pot1} Twilight damage every $t1 sec.'),
 )
 

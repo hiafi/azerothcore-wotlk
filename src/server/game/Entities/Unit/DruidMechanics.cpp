@@ -160,8 +160,11 @@ namespace Druid
         }
 
         // Mastery gate: only 3/3 Eclipse (48525) benefits, and only the side(s) currently active.
-        // Additive, like every other spec's mastery: 30% Eclipse + 10% Mastery = 40% (GS5 ruling).
-        float const mastery = player->HasAura(SPELL_ECLIPSE_R3) ? player->GetMasteryPercentage() : 0.0f;
+        // Additive, like every other spec's mastery, scaled by the r3 eff3 DUMMY (200 = "200% of your
+        // Mastery", GS5 M3): 30% Eclipse + 2 x 10% Mastery = 50%.
+        float mastery = 0.0f;
+        if (AuraEffect const* eclipseMastery = player->GetAuraEffect(SPELL_ECLIPSE_R3, EFFECT_2))
+            mastery = CalculatePct(player->GetMasteryPercentage(), eclipseMastery->GetAmount());
         if (s > 0.0f)
             s += mastery;
         if (l > 0.0f)

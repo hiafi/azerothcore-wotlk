@@ -333,11 +333,14 @@ _TBW = (
     "While your pet is under the effects of Bestial Wrath, you also go into a rage, dealing $s1% additional damage "
     "and paying ${$34471m1*-1}% less mana for $34471d."
 )
-_TBW_CAP = "Your pets and your Kill Command deal additional damage equal to your Mastery."
+_TBW_CAP = "Your pets and your Kill Command deal additional damage equal to $201812s2% of your Mastery."
 
 
 def _tbw(spell_id, rank, bp, last):
-    return _rank(spell_id, 'The Beast Within', rank, [_dummy(bp)], 2229, _desc(_TBW, _TBW_CAP, last=last))
+    return _rank(spell_id, 'The Beast Within', rank, [_dummy(bp)], 2229, _desc(_TBW, _TBW_CAP, last=last),
+                 notes=f"{_NOTE} Capstone clause 'equal to your Mastery' -> 'equal to $201812s2% of your Mastery' "
+                       f"(150%, stored in 201812 eff2) (2026-11-28, gear-scaling GS5 M3, user ruling: Beast Mastery "
+                       f"mastery x1.5).")
 
 
 the_beast_within_201855 = _tbw(201855, 1, 4, False)

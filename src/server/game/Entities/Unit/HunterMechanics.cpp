@@ -1568,12 +1568,20 @@ namespace Hunter
     }
 
     // ---- S1a: Beast Mastery (BEAST-MASTERY.md §8.4; S1a-HANDOFF A7, A8, A13) ----
+    // GS5 M3 (user ruling 2026-11-28, BM mastery x1.5): Mastery x the factor in 201812 eff1 (150 = 150%), the value
+    // The Beast Within's capstone clause quotes as $201812s2. Feeds the pet term and Kill Command
+    // (spell_hun_tbw_mastery).
     float GetBeastMasteryPetMasteryPct(Player const* owner)
     {
         if (!owner || !owner->HasAura(HunterData::SPELL_THE_BEAST_WITHIN_201857))
             return 0.0f;
 
-        return owner->GetMasteryPercentage();
+        SpellInfo const* passive = sSpellMgr->GetSpellInfo(HunterData::SPELL_BEAST_WITHIN_MASTERY);
+        if (!passive)
+            return 0.0f;
+
+        float const factorPct = float(passive->Effects[EFFECT_1].CalcValue(owner));
+        return std::max(0.0f, owner->GetMasteryPercentage()) * factorPct / 100.0f;
     }
 
     bool IsBeastCleaveExcluded(SpellInfo const* spellInfo)

@@ -267,7 +267,7 @@ namespace DeathKnight
     enum class DreadHostSource : uint8
     {
         Minion,     // undead minions and Corpse Explosion: 150% of Mastery
-        Plague      // diseases, Festering Wound bursts and Boiling Blight: 200% of Mastery
+        Plague      // diseases, Festering Wound bursts and Boiling Blight: 250% of Mastery
     };
     // Rage of Rivendare rank 3/6/9 + Mastery x the source's factor with the capstone
     int32 GetDreadHostPct(Player const* dk, DreadHostSource source);

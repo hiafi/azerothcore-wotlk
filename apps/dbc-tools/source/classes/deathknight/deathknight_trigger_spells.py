@@ -940,7 +940,7 @@ scourge_strike_55090 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=80, implicit_target_a=6),
         Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=-1, implicit_target_a=6),
         Effect(type=EffectType.DUMMY, base_points=11, implicit_target_a=6),
     ],
@@ -963,6 +963,7 @@ scourge_strike_55090 = spell(
         'weapon_potency 77 -> 89 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Scourge Strike +15%; 77 x 1.15 = 88.55 rounded to the whole number 89, so +15.6%; the Shadow part 70890 is a percent of the dealt damage and follows). '
         'weapon_potency 89 -> 93 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05 = 93.45), then 93 -> 95 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: multiples of 5 for visible weapon percents: x1.067 on 89; the Shadow part 70890 follows).'
         ' weapon_potency 95 -> 90 (x0.947, a multiple of 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy shared x0.95 on Scourge Strike (Plague and Minion)).'
+        ' weapon_potency 90 -> 80 (x0.889, a multiple of 5; the Shadow part 70890 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'CumulativeAura': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An unholy strike that deals ${$s1*$<outbreak>}% weapon damage as Physical damage, plus $s3% of that damage as Shadow damage for each of your diseases on the target. Bursts half the Festering Wounds on the target, rounded down, minimum 2. Each rune it spends has a 33% chance to return as a Death Rune.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 2602, 'SpellClassMask_2': m.SCOURGE_STRIKE, 'SpellClassSet': 15, 'SpellLevel': 15, 'SpellPriority': 50, 'SpellVisualID_1': 11832, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -2589,7 +2590,7 @@ rage_of_rivendare_50117 = _frost_rank(
     ],
     description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2601,7 +2602,7 @@ rage_of_rivendare_50118 = _frost_rank(
     ],
     description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2611,11 +2612,11 @@ rage_of_rivendare_50119 = _frost_rank(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
         Effect(type=EffectType.APPLY_AURA, base_points=149, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=199, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=249, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
     description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone. Effect 2 DUMMY stored 199 -> 249 (Plague part 200% -> 250% of Mastery; minion part eff1 150% unchanged) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague mastery x2.5).'
     ),
 )
 
@@ -4368,10 +4369,10 @@ gargoyle_strike_51963 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=65.0, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=60.0, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=213,
-    notes="Effect 1 sp_potency 60.0 -> 63.0 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05), then 63.0 -> 65.0 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: visible number to a multiple of 5, x1.083 on 60). RETUNE 2026-10-25: sp_potency 100 -> 60 [tune] (Unholy U36 TUNE on the re-anchored footing). "
+    notes="Effect 1 sp_potency 60.0 -> 63.0 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05), then 63.0 -> 65.0 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: visible number to a multiple of 5, x1.083 on 60). Effect 1 sp_potency 65.0 -> 60.0 (x0.923, a multiple of 5) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut). RETUNE 2026-10-25: sp_potency 100 -> 60 [tune] (Unholy U36 TUNE on the re-anchored footing). "
           "pulled from existing data. Potency system P8: Ebon Gargoyle's own attack (DoCastVictim, "
           "no custom bp). Base-implied sp_potency=16.8 from the flat (no RealPointsPerLevel) V60 "
           "average of 60 (50 base + die_sides=19 mean 10); the live EffectBonusMultiplier_1 (0.453) "

@@ -151,7 +151,7 @@ SPECS: dict[str, tuple] = {
     "Impale": (IMPALE, [(0, AURA_SPELLMOD_PCT, OP_CRIT_DAMAGE_BONUS, (9, 19), (0x26604CEE, 0xC745, 0xF))],
                PASSIVE_ROW, {}),
     "Deep Wounds": ((12834, 12849, 12867),
-                    [(0, AURA_PROC_TRIGGER, 0, (0, 0, 0), Z), (1, AURA_DUMMY, 0, (10, 21, 32), Z)], PASSIVE_ROW,
+                    [(0, AURA_PROC_TRIGGER, 0, (0, 0, 0), Z), (1, AURA_DUMMY, 0, (9, 19, 29), Z)], PASSIVE_ROW,
                     {"EffectTriggerSpell_1": (12162, 12850, 12868)}),
     "Improved Overpower": ((12290, 12963), [(0, AURA_SPELLMOD_FLAT, OP_CRIT, (19, 39), (0x4, 0, 0))],
                            PASSIVE_ROW, {}),
@@ -237,7 +237,7 @@ NEW_ROW_PINS: dict[int, dict] = {
                 "EquippedItemSubclass": 173555, "SpellLevel": 40, "BaseLevel": 40, "RecoveryTime": 20000,
                 "Category": 0, "CategoryRecoveryTime": 0, "ManaCost": 200, "StartRecoveryCategory": 133,
                 "StartRecoveryTime": 1500, "DefenseType": 2, "Effect_1": EFF_WEAPON_PERCENT,
-                "EffectBasePoints_1": 364, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
+                "EffectBasePoints_1": 334, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
     # ... and its debuff: a visible DUMMY (never aura 271), per caster, d2 0x2
     CS_DEBUFF: {"Name_Lang_enUS": "Colossus Smash", "Attributes": 0, "AttributesEx3": ATTR3_ONE_INSTANCE_PER_CASTER,
                 "SpellClassSet": 4, "SpellClassMask_3": 0x2, "DurationIndex": DUR["6s"], "EquippedItemClass": -1,
@@ -407,8 +407,8 @@ TOOLTIP_FRAGMENTS = {
     204541: ("Generates 4 rage every 3 sec", "Charge by 10"), 204542: ("Generates 6 rage every 3 sec", "Charge by 15"),
     16493: ("critical strike damage bonus of your Warrior abilities by 10%",),
     16494: ("critical strike damage bonus of your Warrior abilities by 20%",),
-    12834: ("bleed for 11% of your melee weapon's average damage over 6 sec",),
-    12849: ("22% of your melee weapon's average damage",), 12867: ("33% of your melee weapon's average damage",),
+    12834: ("bleed for 10% of your melee weapon's average damage over 6 sec",),
+    12849: ("20% of your melee weapon's average damage",), 12867: ("30% of your melee weapon's average damage",),
     12290: ("critical strike chance of your Overpower by 20%",), 12963: ("Overpower by 40%",),
     12163: ("two-handed melee weapons by 1%", "critical strike chance by 1%"),
     12711: ("two-handed melee weapons by 2%", "critical strike chance by 2%"),
@@ -432,7 +432,7 @@ TOOLTIP_FRAGMENTS = {
     46854: ("damage of your Deep Wounds by 15%",), 46855: ("damage of your Deep Wounds by 30%",),
     29834: ("heal you for 2% of the damage they deal", "doubled while you are below 35% health"),
     29838: ("heal you for 4% of the damage they deal",),
-    204490: ("365% weapon damage", "for 6 sec", "damage it takes from you by 15%",
+    204490: ("335% weapon damage", "for 6 sec", "damage it takes from you by 15%",
              "damage bonus is increased by 200% of your Mastery",
              "reduces the remaining cooldown of Colossus Smash by 2 sec"),
     46865: ("total Strength by 2% and Stamina by 1%", "next Mortal Strike deals 5% more damage",
@@ -727,11 +727,11 @@ def check_mortal_strike_and_rend(rows: dict) -> list[str]:
     if (_i(ms, "RecoveryTime"), _i(ms, "ManaCost")) != (6000, 250):
         bad.append(f"{MORTAL_STRIKE}: cooldown / cost {(_i(ms, 'RecoveryTime'), _i(ms, 'ManaCost'))}, "
                    "expected (6000, 250) (Q2: row unchanged)")
-    if _i(ms, "EffectBasePoints_2") != 169:
-        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 169 "
+    if _i(ms, "EffectBasePoints_2") != 154:
+        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 154 "
                    "(D29 130%, balance 2026-10-30 x1.5 x1.4 x0.8 x1.1 x0.95: 228%, "
                    "DPS balance pass 1031 Arms x0.75: 171%, BAL1 2026-11-15 +10%: 188%, BAL2 +10%: 207%, BAL4 -5%: 197%, "
-                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%)")
+                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%)")
     # Q9 (user ruling 2026-10-30): Rend needs any melee weapon (the stock gate); the weapon talents fold into it
     # through the core's normal item-gated aura-79 path (second ruling 2026-10-30: no divide-out hook)
     if (_i(rend, "EquippedItemClass"), _i(rend, "EquippedItemSubclass")) != (2, 173555):

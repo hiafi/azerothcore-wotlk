@@ -156,12 +156,13 @@ echoing_vengeance_201407 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0, duration_ms=5000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=5.1438, ap_potency=5.1438, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=4.794, ap_potency=4.794, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.2: DoT of the Vengeance echo, 5 s, 36 total; icon 90210 (never 2292) and no d1 bits (JoV hardcode); a new application from the same caster replaces the old one.'
           ' Effect 1 (periodic) sp_potency/ap_potency 5.4 -> 6.102 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 6.102 -> 5.1438 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 6.102 -> 5.1438 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 5.1438 -> 4.794 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Burns the target with twilight fire.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking {pot1} Twilight damage every $t1 sec.", 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'SpellClassMask_3': m.SEAL_PASSIVE, 'DefenseType': 1, 'AttributesEx2': 4, 'SpellLevel': 30},
 )
 
@@ -197,12 +198,13 @@ vindication_strike_201420 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=19.0518, ap_potency=19.0518, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=17.7563, ap_potency=17.7563, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1798,
     notes='paladin-rework S1 RETRIBUTION §4.5: the Vindication proc hit (rank eff0 triggers it), no family bits. Never use 26017/67 (C12 key).'
           ' Effect 1 sp_potency/ap_potency 20.0 -> 22.6 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13; the rank tooltips quote it through pot_text).'
-          ' Effect 1 sp_potency and ap_potency 22.6 -> 19.0518 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 sp_potency and ap_potency 22.6 -> 19.0518 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 sp_potency and ap_potency 19.0518 -> 17.7563 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot1} Holy damage.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'DefenseType': 1, 'SpellLevel': 25},
 )
 
@@ -4334,8 +4336,9 @@ sanctified_seals_201454 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 200% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 12.5% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4348,8 +4351,9 @@ sanctified_seals_201455 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 200% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 12.5% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4362,8 +4366,9 @@ sanctified_seals_201456 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by 200% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 12.5% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 

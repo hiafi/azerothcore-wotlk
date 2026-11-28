@@ -2252,7 +2252,7 @@ unholy_power_18769 = spell(
     ],
     spell_icon_id=235,
     notes='warlock-rework DEMONOLOGY §6 (3,1): same cell, ranks trimmed 5->3 (18772/18773 orphaned, character_talent cleanup). eff0 (107 pet passives) -> DUMMY stored 9 (10% live, demon damage via Potency); A_1 cleared. New eff1 ADD_FLAT_MODIFIER CRITICAL_CHANCE stored 4 (5% live), B_3=HAND_OF_GULDAN. Capstone clause added (talent-tooltip-audit finding, 2026-09-28).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage done by your demons and your Implosion.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\n|cFF9D9D9DCapstone Bonus: 150% of your Mastery further increases the damage done by your demons and your Implosion.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2274,7 +2274,7 @@ unholy_power_18770 = spell(
     ],
     spell_icon_id=235,
     notes='warlock-rework DEMONOLOGY §6 (3,1): see rank 1 note (20%/10% live). Capstone clause added (talent-tooltip-audit finding, 2026-09-28).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage done by your demons and your Implosion.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\n|cFF9D9D9DCapstone Bonus: 150% of your Mastery further increases the damage done by your demons and your Implosion.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2296,8 +2296,9 @@ unholy_power_18771 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=235,
-    notes='warlock-rework DEMONOLOGY §6 (3,1): see rank 1 note (30%/15% live); r3 eff2 DUMMY 0 = Mastery capstone marker.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\nCapstone Bonus: Your Mastery further increases the damage done by your demons and your Implosion.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework DEMONOLOGY §6 (3,1): see rank 1 note (30%/15% live); r3 eff2 DUMMY 0 = Mastery capstone marker.'
+          ' Capstone Mastery factor 100% -> 150% (const Warlock::DEMONOLOGY_MASTERY_PCT, Warlock::ComputeDemonAuraAmount) (2026-11-28, gear-scaling GS5 M3, user ruling: Demonology mastery x1.5).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Imp, Voidwalker, Felhunter, Felguard, Wild Imps, Dreadstalkers, Doomguard and Infernal, and by your Implosion, by $s1%. Increases the critical strike chance of your Hand of Gul'dan by $s2%.\n\nCapstone Bonus: 150% of your Mastery further increases the damage done by your demons and your Implosion.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskB_3': m.HAND_OF_GULDAN, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -4248,8 +4249,9 @@ metamorphosis_59672 = spell(
         Effect(type=EffectType.LEARN_SPELL, base_points=-1, implicit_target_a=1, trigger_spell=59673),
     ],
     spell_icon_id=3314,
-    notes='warlock-rework DEMONOLOGY §5.2/§6 (6,1): talent rank, same cell. eff1 (LEARN 50581 Shadow Cleave) neutralized in place (APPLY_AURA DUMMY bp0/die0, trigger_spell=0) - a LEARN rank is never cast, so the slot is inert; eff0 (LEARN 47241) and eff2 (LEARN 59673) kept.',
-    raw_overrides={'AttributesEx': 2147483648, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "You transform into a Demon for 20 sec. While transformed, your Shadow Bolt is instant and extends your Bane of Doom on the target by 3 sec, to at most 30 sec remaining, and your Hand of Gul'dan also damages all other enemies within 8 yards of the target. You may use Immolation Aura and Demonic Leap, and all of your other warlock spells remain usable. Increases your armor from cloth and leather items by $47241s2% and your damage by $47241s3%, reduces the chance you are critically hit by melee attacks by 6%, and reduces the duration of stun and snare effects by $54817s1%. Your demons deal 15% more damage while you are transformed. Cannot be used with Dark Apotheosis. 3 min cooldown.\n\nCapstone Bonus: Your Mastery increases the damage bonus your demons gain while you are transformed.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 67108864, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework DEMONOLOGY §5.2/§6 (6,1): talent rank, same cell. eff1 (LEARN 50581 Shadow Cleave) neutralized in place (APPLY_AURA DUMMY bp0/die0, trigger_spell=0) - a LEARN rank is never cast, so the slot is inert; eff0 (LEARN 47241) and eff2 (LEARN 59673) kept.'
+          ' Capstone Mastery factor 100% -> 150% (const Warlock::DEMONOLOGY_MASTERY_PCT, Warlock::ComputeDemonAuraAmount) (2026-11-28, gear-scaling GS5 M3, user ruling: Demonology mastery x1.5).',
+    raw_overrides={'AttributesEx': 2147483648, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "You transform into a Demon for 20 sec. While transformed, your Shadow Bolt is instant and extends your Bane of Doom on the target by 3 sec, to at most 30 sec remaining, and your Hand of Gul'dan also damages all other enemies within 8 yards of the target. You may use Immolation Aura and Demonic Leap, and all of your other warlock spells remain usable. Increases your armor from cloth and leather items by $47241s2% and your damage by $47241s3%, reduces the chance you are critically hit by melee attacks by 6%, and reduces the duration of stun and snare effects by $54817s1%. Your demons deal 15% more damage while you are transformed. Cannot be used with Dark Apotheosis. 3 min cooldown.\n\nCapstone Bonus: 150% of your Mastery increases the damage bonus your demons gain while you are transformed.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 67108864, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -8033,7 +8035,7 @@ legion_strength_200871 = spell(
     ],
     spell_icon_id=2366,
     notes='warlock-rework DEMONOLOGY §6 (3,0): new talent 60082. eff0 DUMMY stored 1 (2% live), read by spell_warl_shadow_bolt_demonology OnHit x Wild Imp count. Capstone clause added on this non-final rank (talent-tooltip-audit finding, 2026-09-28): PLAN §2 capstone format requires it gray-wrapped at every rank, not just the final one.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery increases the bonus per Wild Imp by a percentage equal to your Mastery.|r', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\n|cFF9D9D9DCapstone Bonus: The bonus per Wild Imp is increased by 150% of your Mastery.|r', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
 )
 
 
@@ -8053,7 +8055,7 @@ legion_strength_200872 = spell(
     ],
     spell_icon_id=2366,
     notes='warlock-rework DEMONOLOGY §6 (3,0): see rank 1 note (3% live). Capstone clause added (talent-tooltip-audit finding, 2026-09-28).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery increases the bonus per Wild Imp by a percentage equal to your Mastery.|r', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\n|cFF9D9D9DCapstone Bonus: The bonus per Wild Imp is increased by 150% of your Mastery.|r', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
 )
 
 
@@ -8073,8 +8075,9 @@ legion_strength_200873 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2366,
-    notes='warlock-rework DEMONOLOGY §6 (3,0): see rank 1 note (5% live); r3 eff1 DUMMY 0 = Mastery capstone marker.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\nCapstone Bonus: Your Mastery increases the bonus per Wild Imp by a percentage equal to your Mastery.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
+    notes='warlock-rework DEMONOLOGY §6 (3,0): see rank 1 note (5% live); r3 eff1 DUMMY 0 = Mastery capstone marker.'
+          ' Capstone Mastery factor 100% -> 150% (const Warlock::DEMONOLOGY_MASTERY_PCT, spell_warl_shadow_bolt_demonology) (2026-11-28, gear-scaling GS5 M3, user ruling: Demonology mastery x1.5).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Bolt deals $s1% more damage for each Wild Imp you control.\n\nCapstone Bonus: The bonus per Wild Imp is increased by 150% of your Mastery.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 
 

@@ -1022,7 +1022,7 @@ namespace Warrior
         if (!warrior || !target || target == warrior || !target->IsAlive())
             return;
 
-        // R17: rank carrier on effect 1 (bp 10/21/32, value 11/22/33%).
+        // R17: rank carrier on effect 1 (bp 9/19/29, value 10/20/30%; GS5 M3 trim, was 11/22/33).
         int32 const rankPct = GetRankCarrier(warrior, { WarriorData::SPELL_DEEP_WOUNDS_12867,
             WarriorData::SPELL_DEEP_WOUNDS_12849, WarriorData::SPELL_DEEP_WOUNDS }, EFFECT_1);
         if (rankPct <= 0)
