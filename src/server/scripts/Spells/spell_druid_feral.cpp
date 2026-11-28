@@ -1046,8 +1046,9 @@ class spell_dru_splintering_blows : public AuraScript
 };
 
 // 200456, 200457, 200458 - Bonebreaker (5,3): +P crit damage points per Swell stack on the 200% base,
-// scaled by 150% of Mastery at rank 3 (CORE-AUDIT row 25, FERAL §0.16). Aura 163 multiplies the whole
-// crit, so P points on the total are P / 2 on the aura: rank 3, 5 stacks, no Mastery -> 100 -> 400%.
+// scaled by EFFECT_1's percent of Mastery at rank 3 (300 since GS5 M1, was 150; CORE-AUDIT row 25, FERAL
+// §0.16). Aura 163 multiplies the whole crit, so P points on the total are P / 2 on the aura: rank 3, 5 stacks,
+// no Mastery -> 100 -> 400%.
 // Recalculated by Druid::OnSwellChanged whenever the stack count changes.
 class spell_dru_bonebreaker : public AuraScript
 {

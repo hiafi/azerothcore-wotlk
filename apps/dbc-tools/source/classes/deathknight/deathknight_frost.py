@@ -656,7 +656,10 @@ seal_of_necrofantasia_203301 = _seal_rank(203301, 3, -60001, 60)
 # Frostwyrm's Wrath (203302-203303, talent 60357, row 9), its energize (203304) and the Breath ramp buff (203305)
 # =====================================================================================================================
 
-_FROSTWYRMS_CAPSTONE = 'Breath of Sindragosa deals 15% more damage for every 5 sec it remains active.'
+_FROSTWYRMS_CAPSTONE = (
+    'Breath of Sindragosa deals 15% more damage for every 5 sec it remains active, and its Mastery bonus is '
+    'increased to $203303s3% of your Mastery.'
+)
 _FROSTWYRMS_NOTE = (
     'death-knight-rework S2a, Frost doc "Frostwyrm\'s Wrath" (9,3), U19 / L3: hidden passive, eff0 '
     'PROC_TRIGGER_SPELL_WITH_VALUE (231) -> 203304 with the Runic Power as the aura amount (stored 49 / 99 = 5 / 10 '
@@ -665,6 +668,8 @@ _FROSTWYRMS_NOTE = (
     'positive magic-class done-spell flag, Chance 100, once per cast; the energize helper targets the caster because '
     'the CAST-phase proc has no victim. Rank 2 (203303) adds eff1 DUMMY stored 14 (value 15 = FROSTWYRM_RAMP_PCT; was stored 9 / 10, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B)): the '
     'capstone flag (APPLY_AURA on a passive, L4), the Breath script tests HasAura(203303) and stacks the ramp 203305. '
+    'Rank 2 eff2 DUMMY stored 299 (value 300): the Breath tick\'s Mastery factor, read by GetFrostDamageMultiplier '
+    '(GS5 M1, Frost DK Breath strength group x3; the Obliteration build skips this talent and keeps Breath at x1). '
     'SpellLevel 9 + 5 x 9 + rank.'
 )
 frostwyrms_wrath_203302 = _passive_rank(
@@ -676,7 +681,8 @@ frostwyrms_wrath_203302 = _passive_rank(
 )
 frostwyrms_wrath_203303 = _passive_rank(
     203303, "Frostwyrm's Wrath",
-    [_aura(AuraType.PROC_TRIGGER_SPELL_WITH_VALUE, base_points=99, trigger_spell=203304), _dummy_aura(14)],
+    [_aura(AuraType.PROC_TRIGGER_SPELL_WITH_VALUE, base_points=99, trigger_spell=203304), _dummy_aura(14),
+     _dummy_aura(299)],
     _ICON_FROSTWYRMS_WRATH, _ROW_FROSTWYRMS_WRATH, 2,
     _capstone_text('Your Horn of Winter generates 10 additional Runic Power.', _FROSTWYRMS_CAPSTONE, True),
     _FROSTWYRMS_NOTE,

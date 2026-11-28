@@ -1482,10 +1482,14 @@ namespace DeathKnight
 
         // Breath of Sindragosa (a 1-rank talent: its capstone is always on): Mastery, then Frostwyrm's Wrath's ramp
         // (203305 is only ever applied with the r2 capstone). Every tick target; the caller applies
-        // BREATH_SECONDARY_PCT to the secondaries.
+        // BREATH_SECONDARY_PCT to the secondaries. GS5 M1: the Frostwyrm's Wrath r2 capstone (Breath build only) raises
+        // the Mastery term to its eff2 percent of Mastery (300); without it Breath takes Mastery 1:1 (Obliteration).
         if (breathTick)
         {
-            multiplier *= MasteryMultiplier(dk);
+            float masteryPct = std::max(0.0f, dk->GetMasteryPercentage());
+            if (AuraEffect const* factor = dk->GetAuraEffect(DeathKnightData::SPELL_FROSTWYRMS_WRATH_203303, EFFECT_2))
+                masteryPct *= float(factor->GetAmount()) / 100.0f;
+            multiplier *= 1.0f + masteryPct / 100.0f;
             if (Aura const* ramp = dk->GetAura(DeathKnightData::SPELL_FROSTWYRMS_WRATH_RAMP, dk->GetGUID()))
                 AddPct(multiplier, float(ramp->GetStackAmount()) * float(DeathKnightData::FROSTWYRM_RAMP_PCT));
         }
@@ -2122,16 +2126,19 @@ namespace DeathKnight
     }
 
     // ---- Mastery and multipliers ----
-    int32 GetDreadHostPct(Player const* dk)
+    int32 GetDreadHostPct(Player const* dk, DreadHostSource source)
     {
         if (!dk)
             return 0;
 
-        // Rage of Rivendare eff0 DUMMY 3/6/9; rank 3 (50119) is the capstone: + Mastery.
+        // Rage of Rivendare eff0 DUMMY 3/6/9; rank 3 (50119) is the capstone: + Mastery x the rank's eff1 percent
+        // (150, undead minions) or eff2 percent (200, diseases and Festering Wounds), GS5 M1 strength groups.
         int32 pct = RankAmount(dk, { DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119,
             DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50118, DeathKnightData::SPELL_RAGE_OF_RIVENDARE }, EFFECT_0);
-        if (dk->HasAura(DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119))
-            pct += int32(std::lround(std::max(0.0f, dk->GetMasteryPercentage())));
+        SpellEffIndex const factorIndex = source == DreadHostSource::Minion ? EFFECT_1 : EFFECT_2;
+        if (AuraEffect const* factor = dk->GetAuraEffect(DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119, factorIndex))
+            pct += int32(std::lround(std::max(0.0f, dk->GetMasteryPercentage()) * float(factor->GetAmount()) /
+                100.0f));
 
         return std::max<int32>(0, pct);
     }
@@ -2250,7 +2257,7 @@ namespace DeathKnight
             return 1.0f;
 
         float multiplier = 1.0f;
-        AddPct(multiplier, GetDreadHostPct(owner));
+        AddPct(multiplier, GetDreadHostPct(owner, DreadHostSource::Minion));
         multiplier *= 1.0f + float(GetAllWillServePct(owner)) / 100.0f;
 
         if (Aura const* necromancy = owner->GetAura(DeathKnightData::SPELL_GARGOYLE_NECROMANCY, owner->GetGUID()))

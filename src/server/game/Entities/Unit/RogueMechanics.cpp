@@ -2143,9 +2143,10 @@ namespace Rogue
         if (pct <= 0)
             return 0;
 
-        // Capstone: Mastery is added 1:1 into the bonus (not a separate multiplier).
+        // Capstone: MASTER_OF_SUBTLETY_MASTERY_PCT % of Mastery is added into the bonus (not a separate multiplier).
         if (rogue->HasAura(RogueData::SPELL_MASTER_OF_SUBTLETY_204151))
-            pct += int32(std::lround(rogue->GetMasteryPercentage()));
+            pct += int32(std::lround(rogue->GetMasteryPercentage() *
+                float(RogueData::MASTER_OF_SUBTLETY_MASTERY_PCT) / 100.0f));
 
         return std::max<int32>(pct, 0);
     }

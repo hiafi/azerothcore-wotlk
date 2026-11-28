@@ -804,8 +804,8 @@ class spell_rog_focused_attacks_rework : public AuraScript
     }
 };
 
-// 13218 - Wound Poison's debuff: Improved Poisons' capstone adds half of the rogue's Mastery to the bleed damage
-// bonus (aura 271). Computed when applied.
+// 13218 - Wound Poison's debuff: Improved Poisons' capstone adds WOUND_MASTERY_PCT % of the rogue's Mastery to the
+// bleed damage bonus (aura 271). Computed when applied.
 class spell_rog_wound_poison_mastery : public AuraScript
 {
     PrepareAuraScript(spell_rog_wound_poison_mastery);
@@ -822,7 +822,7 @@ class spell_rog_wound_poison_mastery : public AuraScript
             return;
 
         float const mastery = std::max(0.0f, rogue->GetMasteryPercentage());
-        amount += int32(std::lround(mastery / float(RogueData::WOUND_MASTERY_DIVISOR)));
+        amount += int32(std::lround(mastery * float(RogueData::WOUND_MASTERY_PCT) / 100.0f));
     }
 
     void Register() override
@@ -832,9 +832,9 @@ class spell_rog_wound_poison_mastery : public AuraScript
     }
 };
 
-// 203846 - Vile Poisons helper (rank 3, linked to 16515): the capstone adds the rogue's Mastery to the poison and
-// Envenom damage bonus. Mastery is not an aura amount, so a 1 s poll moves both modifiers when it changes
-// (the Heart of the Wild mastery precedent); a modifier is only rewritten when its value moved.
+// 203846 - Vile Poisons helper (rank 3, linked to 16515): the capstone adds VILE_POISONS_MASTERY_PCT % of the rogue's
+// Mastery to the poison and Envenom damage bonus. Mastery is not an aura amount, so a 1 s poll moves both modifiers
+// when it changes (the Heart of the Wild mastery precedent); a modifier is only rewritten when its value moved.
 class spell_rog_vile_poisons_mastery : public AuraScript
 {
     PrepareAuraScript(spell_rog_vile_poisons_mastery);
@@ -851,7 +851,8 @@ class spell_rog_vile_poisons_mastery : public AuraScript
         if (!vilePoisons)
             return;
 
-        int32 const mastery = int32(std::lround(std::max(0.0f, rogue->GetMasteryPercentage())));
+        int32 const mastery = int32(std::lround(std::max(0.0f, rogue->GetMasteryPercentage()) *
+            float(RogueData::VILE_POISONS_MASTERY_PCT) / 100.0f));
         for (uint8 index : { EFFECT_0, EFFECT_1 })
         {
             AuraEffect* effect = vilePoisons->GetEffect(index);

@@ -273,8 +273,9 @@ namespace Shaman
     void CastAscendanceVisual(Player* player, EnhElement element);
 
     // Live Mastery amounts (Ascendance talent's capstone; integer percent, rounded to MASTERY_ROUND_PCT): every
-    // SPELLMOD_DAMAGE / SPELLMOD_DOT percent effect of the singles takes base + Mastery, of Elemental Ascendance base +
-    // 2 x Mastery (speed effects are left alone); Stoneskin's MOD_DAMAGE_PERCENT_TAKEN takes GetStoneskinAmount.
+    // SPELLMOD_DAMAGE / SPELLMOD_DOT percent effect of the singles takes base + 300% of Mastery, of Elemental
+    // Ascendance base + 600% of Mastery (the talent's E1 / E2; speed effects are left alone); Stoneskin's
+    // MOD_DAMAGE_PERCENT_TAKEN takes GetStoneskinAmount.
     // Changes an effect only when it moved. Also adds banked charges once no Ascendance holds them. Call on apply, from
     // a periodic refresh and after a stat change (RefreshEmpowerment precedent).
     void RefreshAscendance(Player* player);

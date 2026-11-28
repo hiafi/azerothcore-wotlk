@@ -280,15 +280,16 @@ namespace Priest
         // Mind Flay
         if (spellProto->SpellFamilyFlags[0] & PRIEST_MASK_DW1_MIND_FLAY_TICK)
         {
-            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by your Mastery.
-            // This does not affect Tentacles of Madness" (design doc sec 6's Mastery table - 1.0x on
-            // personal Mind Flay; the tentacle's 1.5x half belongs to Writhing Agony and is applied
-            // in the isTentacleMindFlay block further down). The exclusion needs no explicit guard:
-            // a tentacle's clone (200246) never reaches this dword1 branch, and `caster` is the
-            // guardian rather than a Player - either condition alone already excludes it.
+            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by 300% of your
+            // Mastery. This does not affect Tentacles of Madness" (GS5 M1: the factor is rank 3's
+            // eff3 DUMMY amount, 300, shown in the tooltip as $200255s3; was 1.0x). The tentacle's
+            // share belongs to Writhing Agony and is applied in the isTentacleMindFlay block further
+            // down. The exclusion needs no explicit guard: a tentacle's clone (200246) never reaches
+            // this dword1 branch, and `caster` is the guardian rather than a Player - either
+            // condition alone already excludes it.
             if (Player* player = caster->ToPlayer())
-                if (player->HasAura(SPELL_PRIEST_LASH_OF_INSANITY_R3))
-                    AddPct(doneTotalMod, player->GetMasteryPercentage());
+                if (AuraEffect const* lash = player->GetAuraEffect(SPELL_PRIEST_LASH_OF_INSANITY_R3, EFFECT_2))
+                    AddPct(doneTotalMod, CalculatePct(player->GetMasteryPercentage(), lash->GetAmount()));
 
             // Glyph of Shadow Word: Pain
             if (AuraEffect* aurEff = caster->GetAuraEffect(55687, 0))
@@ -416,10 +417,12 @@ namespace Priest
                     AddPct(doneTotalMod, vtBonus);
                 }
 
-                // (3) Writhing Agony (8,0) capstone: "+150% of your Mastery." Player-only stat, so
-                // `owner->GetMasteryPercentage()` (not the tentacle's own, which doesn't exist).
-                if (owner->HasAura(SPELL_PRIEST_WRITHING_AGONY_R3))
-                    AddPct(doneTotalMod, 1.5f * owner->GetMasteryPercentage());
+                // (3) Writhing Agony (8,0) capstone: "+450% of your Mastery" (GS5 M1: rank 3's eff3
+                // DUMMY amount, 450, shown in the tooltip as $200265s3; was a 1.5 literal).
+                // Player-only stat, so `owner->GetMasteryPercentage()` (not the tentacle's own,
+                // which doesn't exist).
+                if (AuraEffect const* agony = owner->GetAuraEffect(SPELL_PRIEST_WRITHING_AGONY_R3, EFFECT_2))
+                    AddPct(doneTotalMod, CalculatePct(owner->GetMasteryPercentage(), agony->GetAmount()));
 
                 // (4) Call of the Void's own damage buff (200249) - read live off the owner so every
                 // tentacle summoned during its 15 s window benefits, including ones summoned after

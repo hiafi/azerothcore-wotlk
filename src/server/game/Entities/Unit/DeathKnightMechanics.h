@@ -263,7 +263,14 @@ namespace DeathKnight
     void ScheduleWoundExplosion(Player* dk, Unit* corpse, uint8 stacks);
 
     // Mastery and multipliers.
-    int32 GetDreadHostPct(Player const* dk);             // Rage of Rivendare rank 3/6/9 + Mastery with the capstone
+    // Which Dread Host Mastery factor applies (Rage of Rivendare rank 3 eff1 / eff2, GS5 M1).
+    enum class DreadHostSource : uint8
+    {
+        Minion,     // undead minions and Corpse Explosion: 150% of Mastery
+        Plague      // diseases, Festering Wound bursts and Boiling Blight: 200% of Mastery
+    };
+    // Rage of Rivendare rank 3/6/9 + Mastery x the source's factor with the capstone
+    int32 GetDreadHostPct(Player const* dk, DreadHostSource source);
     int32 GetAllWillServePct(Player const* dk);          // 5/10
     bool HasNecromancy(Unit const* dk);                  // All Will Serve rank 2 aura
     int32 GetCryptFeverPct(Unit const* dk);              // 10/20/30 by Crypt Fever rank

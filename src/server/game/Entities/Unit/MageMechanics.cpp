@@ -49,9 +49,14 @@ namespace Mage
         constexpr uint32 SPELL_ARCANE_MASTERY = 200085;
         constexpr uint32 SPELL_CLEARCASTING = 12536;
         constexpr uint32 SPELL_ARCANE_MISSILES_R1 = 5143;
-        // System Rulings: each Arcane Mastery hook carries "roughly half the coefficient of Fire's or
-        // Frost's single hook" (both apply the Mastery percentage at full weight).
-        constexpr float ARCANE_MASTERY_FACTOR = 0.5f;
+        // Arcane Concentration's final rank: the Clearcasting half of the Mastery clause is its
+        // capstone (GS5 M1, 2026-11-28). Missile Barrage's half is gated where the marker is granted
+        // (spell_mage.cpp GrantArcaneMasteryMarker, Missile Barrage rank 3 54488).
+        constexpr uint32 SPELL_ARCANE_CONCENTRATION_R3 = 200076;
+        // Mastery factor of the shared Arcane hook. Was 0.5 (System Rulings' "roughly half the
+        // coefficient of Fire's or Frost's single hook"); GS5 M1 strength group x2 (2026-11-28) makes
+        // it 1.0, which both capstone clauses state as "by your Mastery".
+        constexpr float ARCANE_MASTERY_FACTOR = 1.0f;
 
         // Fire Mage rework (docs/reworks/fire-mage-rework.md) - keep in sync with spell_mage.cpp's
         // SPELL_MAGE_IGNITE / SPELL_MAGE_IGNITE_TICK / SPELL_MAGE_KINDLING.
@@ -110,6 +115,9 @@ namespace Mage
                 if (Aura const* channel = player->GetAuraOfRankedSpell(SPELL_ARCANE_MISSILES_R1, player->GetGUID()))
                     if (channel->GetSpellInfo()->Effects[EFFECT_1].TriggerSpell == spellProto->Id)
                         return true;
+
+            if (!player->HasAura(SPELL_ARCANE_CONCENTRATION_R3))
+                return false;
 
             Spell* spell = player->m_spellModTakingSpell;
             if (!spell || spell->getState() == SPELL_STATE_DELAYED || spell->GetSpellInfo()->Id != spellProto->Id
@@ -223,15 +231,17 @@ namespace Mage
                     AddPct(doneTotalMod, aurEff->GetAmount());
 
         // Frostbite capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 1, rank 3) -
-        // "Increases the damage of your Frost spells against frozen targets by Mastery." First
-        // real GetMasteryPercentage() consumer. Player-only per the redesign's Mastery section
-        // ("Guardians do not inherit it") - a Water Elemental dealing its own Frost damage is a
-        // separate caster, so ToPlayer() already excludes it here.
+        // "Increases the damage of your Frost spells against frozen targets by 150% of your
+        // Mastery." The factor is rank 3's EFFECT_1 DUMMY amount (150, shown as $12497s2 in the
+        // clause; GS5 M1 2026-11-28, strength group x1.5 - it was 1.0x). Player-only per the
+        // redesign's Mastery section ("Guardians do not inherit it") - a Water Elemental dealing its
+        // own Frost damage is a separate caster, so ToPlayer() already excludes it here.
         if (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST)
             if (Player* player = caster->ToPlayer())
-                if (caster->GetAuraEffect(SPELL_AURA_DUMMY, SPELLFAMILY_MAGE, 119, EFFECT_1))
+                if (AuraEffect const* frostbite =
+                    caster->GetAuraEffect(SPELL_AURA_DUMMY, SPELLFAMILY_MAGE, 119, EFFECT_1))
                     if (IsFrozenTarget(caster, victim))
-                        AddPct(doneTotalMod, player->GetMasteryPercentage());
+                        AddPct(doneTotalMod, CalculatePct(player->GetMasteryPercentage(), frostbite->GetAmount()));
 
         // Ice Shards capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 5, rank 3)
         // - "Increases damage against frozen targets by 6%."
@@ -292,7 +302,8 @@ namespace Mage
                 AddPct(doneTotalMod, aurEff->GetAmount());
 
         // Arcane Concentration (Row 2) / Missile Barrage (Row 5) shared Mastery clause, Phase 3
-        // Batch C - "+damage by your Mastery" at half weight, see IsArcaneMasteryEmpowered for how
+        // Batch C - "+damage by your Mastery" (capstone-only and full weight since GS5 M1), see
+        // IsArcaneMasteryEmpowered for how
         // the bonus is bound to the empowered cast. Mastery is read live here (no integer
         // snapshot in the marker's amount, which truncated anything below 2% Mastery to zero).
         if (Player* player = caster->ToPlayer())

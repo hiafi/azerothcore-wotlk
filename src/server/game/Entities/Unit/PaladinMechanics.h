@@ -232,8 +232,9 @@ namespace Paladin
     int32     ComputeShockValue(Player* caster, Unit* target, ShockType type, bool crit);
     // Engine-equivalent crit roll for a script-valued Shock (Divine Toll, H2).
     bool      RollShockCrit(Player* caster, Unit* target, ShockType type);
-    // 1 + (15 + Mastery%)/100 with Glimmer r3 (201270), else 1. Mastery read live (CORE-AUDIT S8).
-    float     GetGlimmerShockMultiplier(Player const* player);
+    // 1 + (15 + k x Mastery%)/100 with Glimmer r3 (201270), else 1; k = 1.5 for damage (r3 eff2, GS5 M1), 1 for
+    // healing. Mastery read live (CORE-AUDIT S8).
+    float     GetGlimmerShockMultiplier(Player const* player, ShockType type);
 
     // Pulse every owned Glimmer once at pctOfShock% of ComputeShockValue(target's own type, crit); stores
     // the latest heal and damage pulse value (HOLY §2.8: no combat / CC filter, fixed reference victim).

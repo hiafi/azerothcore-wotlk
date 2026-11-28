@@ -87,7 +87,11 @@ namespace Paladin
         // Ret numbers the spec writes into the C++ (RETRIBUTION §6.12)
         constexpr int32 CRUSADE_RAMP_PER_STACK = 2;
         constexpr int32 CRUSADE_RAMP_CAP = 15;
-        constexpr float SANCTIFIED_SEALS_LIGHT_PER_MASTERY = 0.0625f;
+        // GS5 M1 (2026-11-28, strength group x2): the capstone adds 200% of Mastery to the unleash bonus and 12.5%
+        // of Mastery per stack to the Light buff (was 100% and 6.25%); the tooltip states both
+        // (paladin_trigger_spells.py Sanctified Seals 201454-201456), change them together.
+        constexpr float SANCTIFIED_SEALS_MASTERY_FACTOR = 2.0f;
+        constexpr float SANCTIFIED_SEALS_LIGHT_PER_MASTERY = 0.125f;
 
         constexpr std::array<uint32, size_t(SealType::Count)> SEAL_SPELLS =
         {
@@ -875,7 +879,7 @@ namespace Paladin
             {
                 float pct = float(effect->GetAmount());
                 if (rankId == SPELL_SANCTIFIED_SEALS_RANK3)
-                    pct += player->GetMasteryPercentage();   // additive, read live (R "Mastery hook")
+                    pct += SANCTIFIED_SEALS_MASTERY_FACTOR * player->GetMasteryPercentage();   // additive, live
 
                 return pct;
             }
@@ -981,6 +985,9 @@ namespace Paladin
         using GlimmerEntry = std::pair<ObjectGuid, uint32>;
 
         constexpr float SHOCK_GLIMMER_R3_FALLBACK_PCT = 15.0f;   // r3's DUMMY live value (bp 14), used if unreadable
+        // GS5 M1 (2026-11-28): percent of Mastery the capstone adds to Holy Shock damage, r3 eff2 DUMMY (bp 149),
+        // used if unreadable; healing adds 100% (the Holy healer shares the hook). Tooltip "150% of your Mastery".
+        constexpr float SHOCK_GLIMMER_R3_DAMAGE_MASTERY_FALLBACK_PCT = 150.0f;
         constexpr float AWE_CHANCE_PCT = 25.0f;                  // Shock and Awe r3 capstone (HOLY §5 row 7,3)
         constexpr float MERCIFUL_RANGE = 40.0f;                  // HOLY §6.4 item 3
         constexpr uint8 MERCIFUL_MAX_TARGETS = 3;
@@ -1148,7 +1155,7 @@ namespace Paladin
         return itr != holyStates.end() ? uint8(itr->second.glimmers.size()) : 0;
     }
 
-    float GetGlimmerShockMultiplier(Player const* player)
+    float GetGlimmerShockMultiplier(Player const* player, ShockType type)
     {
         if (!player)
             return 1.0f;
@@ -1158,7 +1165,17 @@ namespace Paladin
             return 1.0f;
 
         float const bonusPct = r3->GetAmount() > 0 ? float(r3->GetAmount()) : SHOCK_GLIMMER_R3_FALLBACK_PCT;
-        return 1.0f + (bonusPct + player->GetMasteryPercentage()) / 100.0f;
+
+        // GS5 M1: damage adds 150% of Mastery (r3 eff2), healing 100%.
+        float masteryPct = 100.0f;
+        if (type == ShockType::Damage)
+        {
+            AuraEffect const* factor = player->GetAuraEffect(PaladinData::SPELL_GLIMMER_OF_LIGHT_TALENT_R3, EFFECT_1);
+            masteryPct = factor && factor->GetAmount() > 0 ? float(factor->GetAmount())
+                                                           : SHOCK_GLIMMER_R3_DAMAGE_MASTERY_FALLBACK_PCT;
+        }
+
+        return 1.0f + (bonusPct + player->GetMasteryPercentage() * masteryPct / 100.0f) / 100.0f;
     }
 
     int32 ComputeShockValue(Player* caster, Unit* target, ShockType type, bool crit)
@@ -1176,7 +1193,7 @@ namespace Paladin
             : caster->SpellDamageBonusDone(target, spellInfo, uint32(std::max(base, 0)), SPELL_DIRECT_DAMAGE,
                 EFFECT_0);
 
-        value = uint32(float(value) * GetGlimmerShockMultiplier(caster));
+        value = uint32(float(value) * GetGlimmerShockMultiplier(caster, type));
 
         if (crit)
             value = type == ShockType::Heal ? Unit::SpellCriticalHealingBonus(caster, spellInfo, value, target)

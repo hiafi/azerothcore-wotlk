@@ -134,9 +134,12 @@ QUICK_RECOVERY_ENERGY = const(
 VENOMOUS_FAN_POISON_MULT = const(
     'VENOMOUS_FAN_POISON_MULT', 2, 'Venomous Fan capstone: Fan of Knives poison chance multiplier, after Proc Chance, '
     'capped at 100% [fixed].')
-WOUND_MASTERY_DIVISOR = const(
-    'WOUND_MASTERY_DIVISOR', 2, 'Improved Poisons capstone: Mastery / this goes into Wound Poison\'s bleed bonus '
-    '[fixed].')
+WOUND_MASTERY_PCT = const(
+    'WOUND_MASTERY_PCT', 100, 'Improved Poisons capstone: this % of Mastery goes into Wound Poison\'s bleed bonus; the '
+    'tooltip states it (GS5 M1 strength x2: was Mastery / 2) [fixed].')
+VILE_POISONS_MASTERY_PCT = const(
+    'VILE_POISONS_MASTERY_PCT', 200, 'Vile Poisons capstone: this % of Mastery is added into the poison and Envenom '
+    'damage bonus; the tooltip states it (GS5 M1 strength x2) [fixed].')
 
 
 def _c(row):
@@ -525,7 +528,8 @@ overkill_buff_203843 = spell(
 # ---- Vile Poisons helpers 203844-203846 (section 13) ----
 # Hidden passives linked to the rank spells (type 2: applied and removed with the rank). eff0 flat DURATION +1000 /
 # +2000 / +3000 ms on Wound Poison's d0 b28; 203846 (the capstone rank's) also has a 1 s PERIODIC_DUMMY:
-# spell_rog_vile_poisons_mastery keeps rank 3's damage amounts at 30 + Mastery from it.
+# spell_rog_vile_poisons_mastery keeps rank 3's damage amounts at 30 + VILE_POISONS_MASTERY_PCT % of Mastery
+# from it (GS5 M1).
 def _vile_helper(spell_id, rank, poll):
     effects = [_flat(SpellModOp.DURATION, 1000 * rank - 1)]
     if poll:

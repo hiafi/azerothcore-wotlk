@@ -1745,8 +1745,8 @@ glacier_rot_49471 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial '
-        'Advance.|r'
+        'Blast.\n\n|cFF9D9D9DCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your '
+        'Mastery.|r'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 1. eff0 DUMMY stored 5 = '
@@ -2387,8 +2387,8 @@ glacier_rot_49790 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial '
-        'Advance.|r'
+        'Blast.\n\n|cFF9D9D9DCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your '
+        'Mastery.|r'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 2. eff0 DUMMY stored 12 = '
@@ -2407,7 +2407,7 @@ glacier_rot_49791 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\nCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial Advance.'
+        'Blast.\n\nCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your Mastery.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 3. eff0 DUMMY stored 19 = '
@@ -2587,9 +2587,9 @@ rage_of_rivendare_50117 = _frost_rank(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery.|r',
+    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2599,9 +2599,9 @@ rage_of_rivendare_50118 = _frost_rank(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery.|r',
+    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2610,10 +2610,12 @@ rage_of_rivendare_50119 = _frost_rank(
     50119, 'Rage of Rivendare', rank=3, row=6, icon=2675,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=149, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=199, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by your Mastery.',
+    description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 199 = 200%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 

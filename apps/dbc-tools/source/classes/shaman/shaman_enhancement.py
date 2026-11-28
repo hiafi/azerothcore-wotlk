@@ -218,6 +218,10 @@ BURST_TARGETS = const('BURST_TARGETS', 5, 'Elemental Burst: enemies hit, nearest
 BURST_RADIUS_YD = const('BURST_RADIUS_YD', 5.0, 'Elemental Burst: radius around the target (the shaman with no target), yd [fixed].')
 ASC_DURATION_EA_MS = const('ASC_DURATION_EA_MS', 20000, 'Elemental Ascendance: duration, ms [fixed].')
 ASC_OOC_MS = const('ASC_OOC_MS', 120000, 'Ascendance: out-of-combat time before a held single Ascendance falls off, ms [fixed].')
+# Ascendance capstone (GS5 M1, x3 strength group): percent of Mastery on the singles' / Elemental Ascendance's damage
+# bonuses; tooltip-visible, so they live in the talent's E1 / E2 DUMMY base points (tier 2), not in a const().
+ASC_MASTERY_PCT_SINGLE = 300
+ASC_MASTERY_PCT_ELEMENTAL = 600
 LE_STONESKIN = const('LE_STONESKIN', 10, 'Living Earth: Stoneskin stacks granted [fixed].')
 LE_EARTH_CHARGE_COST = const('LE_EARTH_CHARGE_COST', 30, 'Living Earth: Earth Charge spent for Earthen Ascendance [fixed].')
 EARTHEN_ASC_DURATION_MS = const('EARTHEN_ASC_DURATION_MS', 10000, 'Earthen Ascendance: duration, ms [fixed].')
@@ -616,7 +620,7 @@ wind_ascendance_202389 = _buff(
     'Movement speed increased and your melee attacks can unleash a Gust.',
     'Movement speed increased by 15% and your melee attacks have a 15% chance to unleash a Gust.',
     'Wind Ascendance (single): E0 MOD_SPEED_ALWAYS (aura 129, stacks with Ghost Wolf\'s aura 31) +15 % (stored 14, does not scale), E1 SPELLMOD_DAMAGE pct on Gust (d2 b18): '
-    'placeholder 0 % (stored -1), the script sets it to Mastery % (Gust x(1 + M)). The Gust roll is the spell_proc row '
+    'placeholder 0 % (stored -1), the script sets it to 300% of Mastery (Ascendance talent E1; GS5 M1, was 100%). The Gust roll is the spell_proc row '
     'below (non-triggered melee hits: auto attacks and the Stormstrike / Lava Lash casts, HIT phase; Windfury Attacks, the cleave and '
     'the splash are triggered and never match). ' + _ASC_NOTE_COMMON + 'State indicator: non-passive, visible, no consolidation flag, '
     'ATTR0 0x80000000, infinite.',
@@ -634,7 +638,7 @@ elemental_ascendance_202390 = _buff(
     'E1 SPELLMOD_DOT pct +60 % on Flame Shock, E2 SPELLMOD_DAMAGE pct +100 % (stored 99, Gust x2) on Gust (d2 b18; the splash carries the '
     'same bit). NO transform. The +30 % speed is the hidden '
     'aura 202414, linked in lockstep (spell_linked_spell type 2; it does not scale with Mastery). The Gust roll is the spell_proc row '
-    'below. Shaman::RefreshAscendance adds round(2 x M) to E0 / E1 / E2 (60 + 200 M, 60 + 200 M, 100 + 200 M). Visible, '
+    'below. Shaman::RefreshAscendance adds round(6 x M) to E0 / E1 / E2 (60 + 600 M, 60 + 600 M, 100 + 600 M; the Ascendance talent E2, GS5 M1 x3, was 2 x M). Visible, '
     'non-passive, no consolidation flag. The three singles are consumed by Shaman::GrantAscendance. Playtest fix pass 2 / P8: '
     'SpellVisualID_1 = SV_ELEMENTAL_STORM_CLOUD 12914 (stock "Arcane Surge" 61272, user pick: state kit 11998, a '
     'Lightning_PreCast_Low_Hand ChestEffect at scale 3.0; its cast/channel kits never fire through AddAura): lightning crackling on the shaman\'s body for the whole 20 s; the aura is added by AddAura (no spell '
@@ -1076,16 +1080,21 @@ volcanic_eruption_rank2_202363 = _rank(
 
 # ---- Ascendance (60298, row 6): single-rank marker --------------------------------------------------------------------------------
 ascendance_202364 = _rank(
-    202364, 'Ascendance', [_dummy()], ICON_ASCENDANCE, 40,
+    202364, 'Ascendance', [_dummy(), _dummy(ASC_MASTERY_PCT_SINGLE - 1), _dummy(ASC_MASTERY_PCT_ELEMENTAL - 1)],
+    ICON_ASCENDANCE, 40,
     'Transforming 10 Elemental Charge grants that element\'s Ascendance until you gain Elemental Ascendance. Fire Ascendance: your '
     'Flame Shock deals 30% more damage. Frost Ascendance: your Stormstrike deals 30% more damage and strikes 1 additional nearby '
     'enemy. Wind Ascendance: your movement speed is increased by 15%, and your melee attacks have a 15% chance to unleash a Gust, '
     'dealing ' + pot_text(gust_202391) + ' Physical damage to the target and to up to 5 enemies near it. Holding all '
     'three consumes them and grants Elemental Ascendance for 20 sec: Flame Shock and Stormstrike deal 60% more damage, Stormstrike '
-    'strikes 2 additional nearby enemies, Gusts deal double damage and your movement speed is increased by 30%.\n\nCapstone Bonus: Your '
-    'Mastery increases the damage bonuses of your Ascendances and the damage reduction of each Stoneskin stack.',
-    'Ascendance (talent 60298, learned at 40): marker, E0 DUMMY. The transform and the grants are Shaman::OnImbueChanged / '
-    'GrantAscendance; the capstone (live Mastery) is always on with this rank. Tooltips show base values only. Gust splash text: half '
+    'strikes 2 additional nearby enemies, Gusts deal double damage and your movement speed is increased by 30%.\n\nCapstone Bonus: The '
+    'damage bonuses of your Fire and Frost Ascendance and your Wind Ascendance Gusts\' damage are increased by $s2% of '
+    'your Mastery, the damage bonuses of Elemental Ascendance by $s3% of your Mastery, and the damage reduction of each '
+    'Stoneskin stack by your Mastery.',
+    'Ascendance (talent 60298, learned at 40): marker, E0 DUMMY; E1 DUMMY = percent of Mastery the singles\' damage bonuses take '
+    '(300, stored 299), E2 DUMMY = Elemental Ascendance\'s (600, stored 599): GS5 M1 (2026-11-28, x3 strength group; were 100 / 200 '
+    'as C++ literals), read by Shaman::RefreshAscendance, shown as $s2 / $s3. Stoneskin stays x(1 + M) (tank, no group). The transform and the grants are Shaman::OnImbueChanged / '
+    'GrantAscendance; the capstone (live Mastery) is always on with this single rank. Tooltips show base values only. Gust splash text: half '
     'as much -> the same damage, as S17 set it (2026-11-24, docs audit).',
 )
 

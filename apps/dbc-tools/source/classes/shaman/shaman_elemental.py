@@ -324,7 +324,7 @@ power_of_the_elements_202526 = _rank(
 conduit_of_the_elements_202527 = _rank(
     202527, 'Conduit of the Elements', [_dummy()], ICON_CONDUIT, 45,
     _desc('Reduces the shared lockout between your elementals to 30 sec.',
-          'Your Mastery increases your Elemental Empowerment.', True),
+          'Your Elemental Empowerment\'s damage bonus is increased by your Mastery.', True),
     'marker (DUMMY): Shaman::GetElementalLockoutBaseMs returns CONDUIT_LOCKOUT_MS with it; the capstone (Empowerment '
     '= 20% + Mastery) is part of the same marker (single rank, so the capstone line is plain).',
 )

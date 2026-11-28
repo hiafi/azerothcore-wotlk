@@ -399,8 +399,8 @@ class spell_rog_grappling_hook : public SpellScript
 };
 
 // 203969 - En Garde's aura: the damage-taken reduction is -4% per combo point spent (the row's per-point amount, read
-// here already included); Coup de Grace's capstone multiplies it by 1 + Mastery. Fixed at cast: a recalculation
-// (stack change) would drop the per-point part, which is not recomputed.
+// here already included); Coup de Grace's capstone multiplies it by 1 + COUP_DE_GRACE_MASTERY_PCT % of Mastery. Fixed
+// at cast: a recalculation (stack change) would drop the per-point part, which is not recomputed.
 class spell_rog_en_garde : public AuraScript
 {
     PrepareAuraScript(spell_rog_en_garde);
@@ -413,7 +413,8 @@ class spell_rog_en_garde : public AuraScript
         if (!rogue || !rogue->HasAura(RogueData::SPELL_COUP_DE_GRACE_203972))
             return;
 
-        float const mastery = std::max(0.0f, rogue->GetMasteryPercentage());
+        float const mastery = std::max(0.0f, rogue->GetMasteryPercentage()) *
+            float(RogueData::COUP_DE_GRACE_MASTERY_PCT) / 100.0f;
         amount = int32(std::lround(float(amount) * (1.0f + mastery / 100.0f)));
     }
 
@@ -424,8 +425,9 @@ class spell_rog_en_garde : public AuraScript
     }
 };
 
-// 203972 - Coup de Grace rank 3: Mastery adds into the damage bonus. Mastery is not an aura amount, so a 1 s poll
-// moves effect 0 when it changes (the Vile Poisons precedent); the modifier is only rewritten when its value moved.
+// 203972 - Coup de Grace rank 3: COUP_DE_GRACE_MASTERY_PCT % of Mastery adds into the damage bonus. Mastery is not an
+// aura amount, so a 1 s poll moves effect 0 when it changes (the Vile Poisons precedent); the modifier is only
+// rewritten when its value moved.
 class spell_rog_coup_de_grace_mastery : public AuraScript
 {
     PrepareAuraScript(spell_rog_coup_de_grace_mastery);
@@ -440,7 +442,8 @@ class spell_rog_coup_de_grace_mastery : public AuraScript
         if (!bonus)
             return;
 
-        int32 const mastery = int32(std::lround(std::max(0.0f, rogue->GetMasteryPercentage())));
+        int32 const mastery = int32(std::lround(std::max(0.0f, rogue->GetMasteryPercentage()) *
+            float(RogueData::COUP_DE_GRACE_MASTERY_PCT) / 100.0f));
         int32 const wanted = bonus->GetSpellInfo()->Effects[EFFECT_0].CalcValue() + mastery;
         if (bonus->GetAmount() != wanted)
             bonus->ChangeAmount(wanted);

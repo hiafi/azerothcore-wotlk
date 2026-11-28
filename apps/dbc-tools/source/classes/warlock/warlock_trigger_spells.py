@@ -2359,8 +2359,8 @@ improved_bane_of_agony_18827 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=544,
-    notes='warlock-rework AFFLICTION §6 (0,2): renamed from Improved Curse of Agony; bp raised 4->9 (10%). Capstone (r2): Bane of Agonys damage is increased by Mastery - script only (spell_warl_bane_of_agony DoEffectCalcAmount, HasAura(18829)).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Bane of Agony's damage is increased by your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework AFFLICTION §6 (0,2): renamed from Improved Curse of Agony; bp raised 4->9 (10%). Capstone (r2): Bane of Agonys damage is increased by 200% of Mastery - script only (spell_warl_bane_of_agony DoEffectCalcAmount, HasAura(18829), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Bane of Agony's damage is increased by 200% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2381,7 +2381,7 @@ improved_bane_of_agony_18829 = spell(
     ],
     spell_icon_id=544,
     notes='warlock-rework AFFLICTION §6 (0,2): bp raised 9->19 (20%).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\nCapstone Bonus: Your Bane of Agony's damage is increased by your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\nCapstone Bonus: Your Bane of Agony's damage is increased by 200% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -4207,7 +4207,7 @@ pandemic_58435 = spell(
     ],
     spell_icon_id=2042,
     notes='warlock-rework AFFLICTION §6 (8,2): rewritten - stock periodic-crit (eff1) and crit-damage SpellMod (eff2, SYSTEM §14) both removed; single new eff1 is a flat +5% Unstable Affliction damage SpellMod (talent rank count 1->2, new rank 200768 below adds the carry-duration capstone).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\n|cFF9D9D9DCapstone Bonus: Your Unstable Affliction's damage is increased by your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\n|cFF9D9D9DCapstone Bonus: Your Unstable Affliction's damage is increased by 200% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -4226,8 +4226,8 @@ pandemic_200768 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=22),
     ],
     spell_icon_id=2042,
-    notes='warlock-rework AFFLICTION §6 (8,2): new rank 2 (bp 4->9, 5%->10%); capstone: Unstable Afflictions damage is increased by Mastery (script only, spell_warl_unstable_affliction_affliction DoEffectCalcAmount, HasAura(200768)).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\nCapstone Bonus: Your Unstable Affliction's damage is increased by your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework AFFLICTION §6 (8,2): new rank 2 (bp 4->9, 5%->10%); capstone: Unstable Afflictions damage is increased by 200% of Mastery (script only, spell_warl_unstable_affliction_affliction DoEffectCalcAmount, HasAura(200768), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\nCapstone Bonus: Your Unstable Affliction's damage is increased by 200% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 

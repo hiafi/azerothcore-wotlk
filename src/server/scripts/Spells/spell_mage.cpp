@@ -219,7 +219,12 @@ enum MageSpells
     SPELL_MAGE_DRAGONS_BREATH                    = 31661,
     SPELL_MAGE_FIRESTARTER_BUFF                  = 54741,
     SPELL_MAGE_HOT_STREAK_R1                     = 44445,
-    SPELL_MAGE_CLEARCASTING                      = 12536
+    SPELL_MAGE_CLEARCASTING                      = 12536,
+
+    // GS5 M1 (2026-11-28): Mastery hooks are capstone-only, gated on these final ranks.
+    SPELL_MAGE_HOT_STREAK_R3                     = 44448,
+    SPELL_MAGE_ARCANE_CONCENTRATION_R3           = 200076,
+    SPELL_MAGE_MISSILE_BARRAGE_R3                = 54488
 };
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
@@ -3359,8 +3364,9 @@ class spell_mage_pyroblast : public SpellScript
         return ValidateSpellInfo({ SPELL_MAGE_HOT_STREAK_PROC, SPELL_MAGE_HOT_STREAK_R1 });
     }
 
-    // Hot Streak talent rank's EFFECT_0 DUMMY is the Mastery share (33/66/100, apps/dbc-tools
-    // mage_trigger_spells.py). No talent (respec with the buff up) means crit only, no bonus.
+    // Hot Streak capstone (GS5 M1, 2026-11-28): only rank 3 carries the Mastery share, its EFFECT_0
+    // DUMMY (200, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
+    // mage_trigger_spells.py). Ranks 1-2 (and no talent, a respec with the buff up) mean crit only.
     void SnapshotHotStreakMastery()
     {
         _masteryBonusPct = 0.0f;
@@ -3368,7 +3374,7 @@ class spell_mage_pyroblast : public SpellScript
         if (!player || !player->HasAura(SPELL_MAGE_HOT_STREAK_PROC))
             return;
 
-        if (AuraEffect const* talent = player->GetAuraEffectOfRankedSpell(SPELL_MAGE_HOT_STREAK_R1, EFFECT_0))
+        if (AuraEffect const* talent = player->GetAuraEffect(SPELL_MAGE_HOT_STREAK_R3, EFFECT_0))
             _masteryBonusPct = CalculatePct(player->GetMasteryPercentage(), talent->GetAmount());
     }
 
@@ -3480,7 +3486,8 @@ namespace
     // Arcane Mage rework (docs/arcane-mage-rework-design.md), Phase 3 Batch C - shared by
     // spell_mage_clearcasting and spell_mage_missile_barrage_proc below (System Rulings: "Mastery
     // for Arcane scales Missile Barrage's empowered Arcane Missiles and Clearcasting-buffed spells"
-    // - one shared hook at half weight, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp).
+    // - one shared hook, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp; full weight and
+    // capstone-only since GS5 M1, 2026-11-28).
     // The marker (200085, "Arcane Mastery") flags an empowered Arcane Missiles *channel*: both
     // buffs are consumed at channel start (Clearcasting in the CAST phase, Missile Barrage in the
     // FINISH phase), before any missile's damage calc runs, so the empowerment has to outlive the
@@ -3506,9 +3513,11 @@ namespace
         marker->SetDuration(duration);
     }
 
-    void GrantArcaneMasteryMarker(Unit* caster)
+    // GS5 M1 (2026-11-28): the Mastery clause is each talent's capstone, so the marker is granted
+    // only when the consuming proc's talent is at its final rank (`capstoneRank`).
+    void GrantArcaneMasteryMarker(Unit* caster, uint32 capstoneRank)
     {
-        if (!caster->IsPlayer())
+        if (!caster->IsPlayer() || !caster->HasAura(capstoneRank))
             return;
 
         caster->CastSpell(caster, SPELL_MAGE_ARCANE_MASTERY, true);
@@ -3776,7 +3785,7 @@ class spell_mage_clearcasting : public AuraScript
         // Missile Barrage's own Mastery clause below); any other spell this charge buffs already
         // got the bonus at its launch, read live in MageMechanics (this proc runs after launch).
         if (spellInfo->SpellFamilyName == SPELLFAMILY_MAGE && (spellInfo->SpellFamilyFlags[0] & 0x800))
-            GrantArcaneMasteryMarker(GetTarget());
+            GrantArcaneMasteryMarker(GetTarget(), SPELL_MAGE_ARCANE_CONCENTRATION_R3);
 
         return true;
     }
@@ -3870,7 +3879,7 @@ class spell_mage_missile_barrage_proc : public AuraScript
         // your Mastery." Granted here (this cast is genuinely being empowered) regardless of
         // whether the T8 4P roll below preserves the charge - that roll only decides whether the
         // buff is *consumed*, not whether this cast is empowered.
-        GrantArcaneMasteryMarker(caster);
+        GrantArcaneMasteryMarker(caster, SPELL_MAGE_MISSILE_BARRAGE_R3);
 
         // T8 4P bonus: chance to not consume the proc
         if (AuraEffect const* aurEff = caster->GetAuraEffect(SPELL_MAGE_T8_4P_BONUS, EFFECT_0))

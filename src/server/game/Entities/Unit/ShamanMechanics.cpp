@@ -2020,6 +2020,20 @@ namespace
         return std::max(0.0f, player->GetMasteryPercentage());
     }
 
+    // Percent of Mastery an Ascendance damage bonus takes: the Ascendance talent's DUMMY value in `effIndex` (E1 the
+    // singles, E2 Elemental Ascendance; GS5 M1). 0 without the talent or the row.
+    int32 GetAscendanceMasteryShare(Player const* player, SpellEffIndex effIndex)
+    {
+        if (!Shaman::GetTalentRank(player, ASCENDANCE_RANKS))
+            return 0;
+
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(ShamanData::SPELL_ASCENDANCE);
+        if (!info || !info->Effects[effIndex].IsAura(SPELL_AURA_DUMMY))
+            return 0;
+
+        return info->Effects[effIndex].CalcValue(player);
+    }
+
     // Integer percent, rounded to MASTERY_ROUND_PCT steps.
     int32 RoundMasteryPct(float pct)
     {
@@ -2634,10 +2648,13 @@ namespace Shaman
         if (!IsUsablePlayer(player))
             return;
 
-        // Singles x(1.3 + M): +M; Elemental Ascendance x(1 + 2(0.3 + M)) and Gust x2(1 + M): +2M on top of the row.
+        // Singles: row + E1% of Mastery; Elemental Ascendance (and its Gust x2): row + E2% of Mastery. E1 / E2 are the
+        // Ascendance talent's DUMMY values (300 / 600, the tooltip's $s2 / $s3; GS5 M1 x3 strength group).
         float const mastery = GetAscendanceMasteryPct(player);
-        int32 const singleBonus = RoundMasteryPct(mastery);
-        int32 const elementalBonus = RoundMasteryPct(2.0f * mastery);
+        int32 const singleBonus =
+            RoundMasteryPct(mastery * float(GetAscendanceMasteryShare(player, EFFECT_1)) / 100.0f);
+        int32 const elementalBonus =
+            RoundMasteryPct(mastery * float(GetAscendanceMasteryShare(player, EFFECT_2)) / 100.0f);
         ObjectGuid const guid = player->GetGUID();
 
         for (uint32 const spellId : SINGLE_ASCENDANCES)

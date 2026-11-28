@@ -432,7 +432,8 @@ TOOLTIP_FRAGMENTS = {
     46854: ("damage of your Deep Wounds by 15%",), 46855: ("damage of your Deep Wounds by 30%",),
     29834: ("heal you for 2% of the damage they deal", "doubled while you are below 35% health"),
     29838: ("heal you for 4% of the damage they deal",),
-    204490: ("365% weapon damage", "for 6 sec", "damage it takes from you by 15% plus your Mastery",
+    204490: ("365% weapon damage", "for 6 sec", "damage it takes from you by 15%",
+             "damage bonus is increased by 200% of your Mastery",
              "reduces the remaining cooldown of Colossus Smash by 2 sec"),
     46865: ("total Strength by 2% and Stamina by 1%", "next Mortal Strike deals 5% more damage",
             "stacking up to 2 times"),
@@ -473,8 +474,10 @@ TOOLTIP_FRAGMENTS = {
     BLADESTORM: ("striking up to 5 nearby enemies",),
     WHIRL: ("up to 5 nearby enemies",),
 }
-# the capstones (D26): name -> rank spells. Colossus Smash dropped 2026-10-30 (user: its Mastery line is main text)
+# the capstones (D26): name -> rank spells. Colossus Smash dropped 2026-10-30 (user: its Mastery line is main text) and
+# back 2026-11-28 (GS5 M1, user ruling: Mastery applies only through a capstone bonus)
 CAPSTONE_RANKS = {
+    "Colossus Smash": (204490,),
     "Improved Charge": (12285, 12697), "Anger Management": (12296, 204541, 204542),
     "Taste for Blood": (56636, 56637, 56638), "Endless Rage": (29623, 204544),
 }

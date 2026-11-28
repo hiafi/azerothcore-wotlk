@@ -186,6 +186,10 @@ DFA_FLIGHT_MS = 2500
 DFA_UNREACHABLE_Z_YD = const(
     'DFA_UNREACHABLE_Z_YD', 5.0, 'Death from Above: landing z vs target z beyond this = unreachable, yards [tune].')
 
+MASTER_OF_SUBTLETY_MASTERY_PCT = const(
+    'MASTER_OF_SUBTLETY_MASTERY_PCT', 150, 'Master of Subtlety capstone: this % of Mastery is added into the Hidden '
+    'damage bonus; the tooltip states it (GS5 M1 strength x1.5) [fixed].')
+
 
 def _c(row):
     """A const() row's value as tooltip text (8.0 -> '8')."""
@@ -875,7 +879,7 @@ mark_of_the_master_assassin_204147 = _moma(204147, 2)
 # ---- (6,1) Master of Subtlety (fresh ids, 1C.27): DUMMY 4 / 8 / 12 (%); the capstone adds Mastery ----
 _MOS_TEXT = (f'Physical attacks made while Hidden, and for {_sec(MASTER_OF_SUBTLETY_TAIL_MS)} sec after leaving '
              'Stealth, deal $s1% more damage.')
-_MOS_CAP = 'Capstone Bonus: This damage bonus is increased by your Mastery.'
+_MOS_CAP = f'Capstone Bonus: This damage bonus is increased by {_c(MASTER_OF_SUBTLETY_MASTERY_PCT)}% of your Mastery.'
 
 
 def _master_of_subtlety(spell_id, rank):
@@ -883,7 +887,7 @@ def _master_of_subtlety(spell_id, rank):
         spell_id, 'Master of Subtlety', rank, _ROW_MASTER_OF_SUBTLETY, [_dummy(4 * rank - 1)],
         _ICON_MASTER_OF_SUBTLETY, _with_cap(_MOS_TEXT, _MOS_CAP, rank == 3),
         notes=f'DUMMY {4 * rank} (%; Rogue::GetMasterOfSubtletyPct)'
-              + ('; the capstone (Mastery added 1:1) is HasAura(204151).' if rank == 3 else '.'))
+              + ('; the capstone (MASTER_OF_SUBTLETY_MASTERY_PCT % of Mastery added) is HasAura(204151).' if rank == 3 else '.'))
 
 
 master_of_subtlety_204149 = _master_of_subtlety(204149, 1)

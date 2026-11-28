@@ -469,7 +469,7 @@ TOOLTIP_FRAGMENTS = {
     46908: ("cooldown of your Recklessness and Death Wish abilities by 11%", "health cost of your Bloodrage by 25%",
             "successful interrupts with Pummel silence the target for 3 sec"),
     46909: ("by 22%", "Bloodrage by 50%"), 56924: ("by 33%", "Bloodrage by 75%"),
-    204668: ("physical damage bonus of your Enrage by 2%", "Mastery further increases"),
+    204668: ("physical damage bonus of your Enrage by 2%", "further increased by your Mastery"),
     204669: ("Enrage by 4%",), 204670: ("Enrage by 6%",),
     29721: ("damage of your Whirlwind ability by 3%", "reduces its cooldown by 1 sec"),
     29776: ("Whirlwind ability by 6%", "cooldown by 2 sec"),

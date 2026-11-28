@@ -308,7 +308,9 @@ improved_bloodthirst_204667 = _improved_bloodthirst(204667, 2, 6)
 # =====================================================================================================================
 # eff0 DUMMY carrier +2 / 4 / 6% Enrage bonus (bp 1 / 3 / 5), read by Warrior::GetEnrageBonusPct; rank 3 also adds
 # Mastery 1:1 (the capstone, same function). No proc.
-_UNSHACKLED_FURY_CAPSTONE = 'Mastery further increases the physical damage bonus of your Enrage.'
+# GS5 M1 (2026-11-28): strength group x1, clause worded to the 'your Mastery' convention (was 'Mastery further
+# increases the physical damage bonus of your Enrage.').
+_UNSHACKLED_FURY_CAPSTONE = 'The physical damage bonus of your Enrage is further increased by your Mastery.'
 
 
 def _unshackled_fury(spell_id, rank):

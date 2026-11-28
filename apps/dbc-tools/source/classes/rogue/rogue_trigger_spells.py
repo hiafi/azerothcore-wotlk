@@ -217,7 +217,7 @@ wound_poison_13218 = spell(
         'payload is range-checked even when triggered, handoff C4); SpellClassMask_2 keeps d1 b19. '
         'rogue-rework S2a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S2 (S1\'s + Hemorrhage d2 b12: the bleed 204160 and its tick 204161). '
         'rogue-rework S1a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S1 (Rupture + Garrote d0, Doomblade d2 b11: '
-        'the Doomblade bleed 203829 and its tick 203830 take the bonus); spell_rog_wound_poison_mastery adds Mastery / 2 '
+        'the Doomblade bleed 203829 and its tick 203830 take the bonus); spell_rog_wound_poison_mastery adds WOUND_MASTERY_PCT % of Mastery '
         'to eff0 when the caster holds the Improved Poisons capstone 14115.'
     ),
     raw_overrides={'AttributesEx': 136, 'AttributesEx2': 16777216, 'AttributesEx3': 131200, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking more damage from the rogue's bleeds.", 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot2} Nature damage and wounds the target for $13218d, causing the rogue's bleeds to deal $13218s1% more damage to it.", **m.read_mask_keys(0, m.WOUND_BLEED_READ_S2), 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 32768, 'SpellClassMask_1': m.WOUND_POISON, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassSet': 8, 'SpellLevel': 32, 'SpellVisualID_1': 5100},
@@ -1687,13 +1687,13 @@ improved_poisons_14113 = spell(
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1725,13 +1725,13 @@ improved_poisons_14114 = spell(
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1763,13 +1763,13 @@ improved_poisons_14115 = spell(
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2838,13 +2838,13 @@ vile_poisons_16513 = spell(
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203844 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203844 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2880,13 +2880,13 @@ vile_poisons_16514 = spell(
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203845 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203845 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2922,13 +2922,13 @@ vile_poisons_16515 = spell(
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203846 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203846 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -5549,7 +5549,7 @@ focused_attacks_energize_51637 = spell(
 # =====================================================================================================================
 # rogue-rework S1a A2: script bindings, proc rows and the retired talents' leftovers (WP-BRIEF section 8, U20, R8)
 # =====================================================================================================================
-# Wound Poison payload (spell_rog_wound_poison_mastery): eff0's aura 271 amount += Mastery / 2 with the Improved Poisons
+# Wound Poison payload (spell_rog_wound_poison_mastery): eff0's aura 271 amount += WOUND_MASTERY_PCT % of Mastery with the Improved Poisons
 # capstone 14115. Applied through the payload's own aura, so it reaches bleeds already running.
 scripted_by(wound_poison_13218, 'spell_rog_wound_poison_mastery')
 

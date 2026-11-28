@@ -158,7 +158,8 @@ namespace
     // percent-done auras (Desolation) already ride a player cast.
     float GetCorpseExplosionMinionTerms(Player* dk)
     {
-        float multiplier = (1.0f + float(DeathKnight::GetDreadHostPct(dk)) / 100.0f) *
+        int32 const dreadHost = DeathKnight::GetDreadHostPct(dk, DeathKnight::DreadHostSource::Minion);
+        float multiplier = (1.0f + float(dreadHost) / 100.0f) *
             (1.0f + float(DeathKnight::GetAllWillServePct(dk)) / 100.0f);
         if (Aura const* necromancy = dk->GetAura(DeathKnightData::SPELL_GARGOYLE_NECROMANCY))
             multiplier *= 1.0f +
@@ -582,7 +583,7 @@ class spell_dk_dread_host_disease : public AuraScript
         if (!dk)
             return;
 
-        int32 const pct = DeathKnight::GetDreadHostPct(dk);
+        int32 const pct = DeathKnight::GetDreadHostPct(dk, DeathKnight::DreadHostSource::Plague);
         if (pct > 0)
             amount = int32(float(amount) * (1.0f + float(pct) / 100.0f));
     }
@@ -660,7 +661,8 @@ class spell_dk_festering_wound_damage : public SpellScript
         if (GetSpellInfo()->Id != DeathKnightData::SPELL_BOILING_BLIGHT)
             wounds = std::max(1, GetSpell()->CalculateSpellDamage(EFFECT_1, target));
 
-        float multiplier = float(wounds) * (1.0f + float(DeathKnight::GetDreadHostPct(dk)) / 100.0f);
+        float multiplier = float(wounds) *
+            (1.0f + float(DeathKnight::GetDreadHostPct(dk, DeathKnight::DreadHostSource::Plague)) / 100.0f);
 
         // A burst / overflow on an enemy other than the primary deals WOUND_SECONDARY_PCT%: the Pestilence, Abomination
         // and Gargoyle wounds that overflow or burst on the pack. Without a primary it stays full (single target).

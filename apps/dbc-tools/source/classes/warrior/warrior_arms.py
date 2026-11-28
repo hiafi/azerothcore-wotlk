@@ -214,6 +214,10 @@ def _weapon_strike(percent, target=_TARGET_UNIT_TARGET_ENEMY, **kwargs):
 # Weapon Mastery) | b3 (the R1 damaging-ability group, Impale and Recklessness read it). eff0 WEAPON_PERCENT_DAMAGE 150%
 # [tune], eff1 TRIGGER_SPELL -> 204491 on the target (the hit lands before the debuff: the multiplier hook skips the
 # button's own id as well, D3). Icon 90421 (patch-I, playtest 2026-10-30; was Slam's 559). Visual 39.
+# GS5 M1 (2026-11-28, user ruling: Mastery only through a capstone bonus; strength group x2): the Mastery term moved
+# out of the main text into a Capstone Bonus clause on the single rank. The 200% is COLOSSUS_SMASH_MASTERY_FACTOR in
+# WarriorMechanics.cpp (change both together).
+_COLOSSUS_SMASH_CAPSTONE = "Colossus Smash's damage bonus is increased by 200% of your Mastery."
 colossus_smash_204490 = _arms(
     204490, 'Colossus Smash',
     [_weapon_strike(365),
@@ -226,9 +230,11 @@ colossus_smash_204490 = _arms(
     'gain it), SpellLevel = BaseLevel 40, SpellClassMask_3 = 0xA (d2 b1 Colossus Smash | b3 damaging-ability group). '
     'eff0 WEAPON_PERCENT_DAMAGE 150% [tune], eff1 TRIGGER_SPELL -> 204491 on the target. Icon 90421 (patch-I; was '
     'Slam\'s 559), visual 39 (Mortal Strike\'s swing). Effect 1 weapon_potency 420 -> 315 '
-    '(2026-10-31, DPS balance pass 1031, user ruling: Arms damage -25%). Effect 1 weapon_potency 315 -> 378 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Colossus Smash +20%). Effect 1 weapon_potency 378 -> 455 (457.38 rounded to the nearest 5, so x1.204; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5), tooltip 378% -> 455% (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 455 -> 365 (x0.802, nearest 5), tooltip 455% -> 365% (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).',
-    _raw('Smash the target for 365% weapon damage and expose it for 6 sec, increasing the damage it takes from you by '
-         '15% plus your Mastery. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
+    '(2026-10-31, DPS balance pass 1031, user ruling: Arms damage -25%). Effect 1 weapon_potency 315 -> 378 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Colossus Smash +20%). Effect 1 weapon_potency 378 -> 455 (457.38 rounded to the nearest 5, so x1.204; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5), tooltip 378% -> 455% (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 455 -> 365 (x0.802, nearest 5), tooltip 455% -> 365% (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80). GS5 M1 (2026-11-28): '
+    'the Mastery term is a Capstone Bonus clause at 200% of Mastery (was "15% plus your Mastery" in the main text).',
+    _raw(_desc('Smash the target for 365% weapon damage and expose it for 6 sec, increasing the damage it takes from '
+               'you by 15%. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
+               _COLOSSUS_SMASH_CAPSTONE, last=True),
          level=40, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
          AttributesEx=_ATTR_EX_STRIKE, AttributesEx3=_ATTR3_STRIKE_FRAME, SpellPriority=50,

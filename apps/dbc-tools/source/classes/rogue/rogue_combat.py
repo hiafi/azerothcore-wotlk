@@ -212,6 +212,9 @@ UNFAIR_ADVANTAGE_ICD_MS = const(
 EN_GARDE_PCT_PER_CP = const(
     'EN_GARDE_PCT_PER_CP', 4, 'En Garde: damage reduction per combo point, % (EffectPointsPerCombo and the tooltip '
     'table) [fixed].')
+COUP_DE_GRACE_MASTERY_PCT = const(
+    'COUP_DE_GRACE_MASTERY_PCT', 150, 'Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus '
+    'and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5) [fixed].')
 
 
 def _c(row):
@@ -751,10 +754,11 @@ improved_riposte_203968 = _improved_riposte(203968, 3)
 # ---- (6,0) Coup de Grace 60414: pct DAMAGE +10 / +20 / +30% on Eviscerate | Between the Eyes | Killing Spree's
 # strikes;
 # rank 3's eff1 is the Mastery poll (PERIODIC_DUMMY 1 s: spell_rog_coup_de_grace_mastery rewrites eff0 = 30 +
-# Mastery) ----
+# COUP_DE_GRACE_MASTERY_PCT % of Mastery) ----
 _COUP_DE_GRACE_TEXT = 'Increases the damage of your Eviscerate, Between the Eyes and Killing Spree by $s1%.'
-_COUP_DE_GRACE_CAP = ('Capstone Bonus: The damage bonus is increased by your Mastery, and the damage reduction of your En '
-                      'Garde is increased by your Mastery.')
+_COUP_DE_GRACE_CAP = (f'Capstone Bonus: The damage bonus is increased by {_c(COUP_DE_GRACE_MASTERY_PCT)}% of your '
+                      f'Mastery, and the damage reduction of your En Garde is increased by '
+                      f'{_c(COUP_DE_GRACE_MASTERY_PCT)}% of your Mastery.')
 
 
 def _coup_de_grace(spell_id, rank):
@@ -768,7 +772,7 @@ def _coup_de_grace(spell_id, rank):
         notes=f'eff0 pct DAMAGE +{10 * rank}% (stored {10 * rank - 1}) on m.COUP_DE_GRACE_READ (Eviscerate d0 b17, '
               'Between the Eyes d2 b5, Killing Spree\'s strikes d1 b23)'
               + ('; eff1 PERIODIC_DUMMY 1000 ms is the Mastery poll (the S1 spell_rog_vile_poisons_mastery shape: '
-                 'eff0 = 30 + lround(Mastery)); the capstone also multiplies En Garde at cast (HasAura(203972)).'
+                 'eff0 = 30 + lround(1.5 x Mastery)); the capstone also multiplies En Garde at cast (HasAura(203972)).'
                  if rank == 3 else '.'))
 
 
@@ -914,7 +918,7 @@ en_garde_203969 = spell(
           'canBeRecalculated = false). 15 s fixed (idx 8, not 5171\'s 185), no cost, no cooldown, GCD 133 / 1000, '
           'SpellLevel / BaseLevel 35, visible "Damage taken reduced.". d2 b6 | d2 b18 (m.EN_GARDE_CLASS). '
           'spell_custom_attr 0x6000000 (R14: the enemy-targeted DUMMY frame plus a self aura must read as a buff). '
-          'spell_rog_en_garde multiplies the amount by (1 + Mastery) with Coup de Grace rank 3. SkillLineAbility 30813 '
+          'spell_rog_en_garde multiplies the amount by (1 + 1.5 x Mastery) with Coup de Grace rank 3. SkillLineAbility 30813 '
           'via the talent bundling.',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.EN_GARDE_CLASS), 'EquippedItemClass': -1,

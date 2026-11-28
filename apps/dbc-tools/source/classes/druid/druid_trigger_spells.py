@@ -7296,8 +7296,8 @@ bloodletting_200455 = spell(
 
 
 # (5,3) Bonebreaker - talent 797 (was Brutal Impact), capstone r3. CORE-AUDIT row 25 (C2 accepted): aura 163
-# multiplies the whole 200% crit, so spell_dru_bonebreaker sets the amount to P/2 x Swell stacks (x (1 + 1.5 x
-# Mastery%) with the capstone); the stored value is P = 14/27/40 points per stack.
+# multiplies the whole 200% crit, so spell_dru_bonebreaker sets the amount to P/2 x Swell stacks (x (1 + 3.0 x
+# Mastery%) with the capstone, eff1 300 since GS5 M1); the stored value is P = 14/27/40 points per stack.
 _BONEBREAKER_TEXT = "Your Swell also increases your critical strike damage by $s1% per stack."
 _BONEBREAKER_CLAUSE = "The critical strike damage per stack is increased by $200458s2% of your Mastery."
 _BONEBREAKER_NOTES = ("NEW (druid-rework FERAL §7 (5,3) + §0.16 Q1/Q15, WP-BRIEF §3), talent 797: eff0 aura 163 misc 1 "
@@ -7326,9 +7326,9 @@ bonebreaker_200458 = spell(
     id=200458, name='Bonebreaker', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 39, 1),
-        _aura(AuraType.DUMMY, 149),
+        _aura(AuraType.DUMMY, 299),
     ],
-    spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 3/3 (capstone): eff1 DUMMY 150 = % of Mastery.",
+    spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 3/3 (capstone): eff1 DUMMY 300 = % of Mastery (GS5 M1: 150 -> 300, group x2).",
     raw_overrides=_feral_talent_raw(_cap_final(_BONEBREAKER_TEXT, _BONEBREAKER_CLAUSE)),
 )
 
@@ -7503,9 +7503,9 @@ primal_gore_200471 = spell(
     id=200471, name='Primal Gore', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_PCT_MODIFIER, 99, SpellModOp.CRIT_DAMAGE_BONUS),
-        _aura(AuraType.DUMMY, 99),
+        _aura(AuraType.DUMMY, 199),
     ],
-    spell_icon_id=262, notes=_PRIMAL_GORE_NOTES + " Rank 3/3 (capstone, +100% of the extra = x1.50): eff1 DUMMY 100 = % of Mastery added to cat-form bleed damage (Druid::ApplyDoneDamagePctMods).",
+    spell_icon_id=262, notes=_PRIMAL_GORE_NOTES + " Rank 3/3 (capstone, +100% of the extra = x1.50): eff1 DUMMY 200 = % of Mastery (GS5 M1: 100 -> 200, group x2) added to cat-form bleed damage (Druid::ApplyDoneDamagePctMods).",
     raw_overrides=_feral_talent_raw(_cap_final(_PRIMAL_GORE_TEXT, _PRIMAL_GORE_CLAUSE), EffectSpellClassMaskA_1=FERAL_BLEEDS[0], EffectSpellClassMaskA_2=FERAL_BLEEDS[1], EffectSpellClassMaskA_3=FERAL_BLEEDS[2]),
 )
 

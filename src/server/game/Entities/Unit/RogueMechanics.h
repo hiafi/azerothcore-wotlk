@@ -193,8 +193,9 @@ namespace Rogue
     // Stealth 1784, Vanish's aura 11327 or Shadowed 51713.
     bool IsHidden(Unit const* unit);
 
-    // Master of Subtlety's amount: the held rank's EFFECT_0 (4 / 8 / 12), + lround(Mastery) with rank 3 (204151); 0
-    // without a rank. Read by UpdateHiddenBuffs and the buff's own AuraScript (one formula).
+    // Master of Subtlety's amount: the held rank's EFFECT_0 (4 / 8 / 12), + lround(MASTER_OF_SUBTLETY_MASTERY_PCT % of
+    // Mastery) with rank 3 (204151); 0 without a rank. Read by UpdateHiddenBuffs and the buff's own AuraScript (one
+    // formula).
     int32 GetMasterOfSubtletyPct(Player const* rogue);
 
     // After any 1784 / 11327 / 51713 apply or remove (idempotent; the hooks run twice per sweep). Master of Subtlety

@@ -139,8 +139,7 @@ namespace Druid
         if (player->getClass() == CLASS_DRUID)
             doneTotalMod *= GetFeralDamageDoneMultiplier(player, victim, spellProto, spellProto->GetSchoolMask());
 
-        // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse" (§0.13's
-        // AddPct correction already folded into the Mastery step below).
+        // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse".
         SpellSchoolMask const schoolMask = spellProto->GetSchoolMask();
         bool const nature = (schoolMask & SPELL_SCHOOL_MASK_NATURE) != 0;
         bool const arcane = (schoolMask & SPELL_SCHOOL_MASK_ARCANE) != 0;
@@ -161,11 +160,12 @@ namespace Druid
         }
 
         // Mastery gate: only 3/3 Eclipse (48525) benefits, and only the side(s) currently active.
+        // Additive, like every other spec's mastery: 30% Eclipse + 10% Mastery = 40% (GS5 ruling).
         float const mastery = player->HasAura(SPELL_ECLIPSE_R3) ? player->GetMasteryPercentage() : 0.0f;
         if (s > 0.0f)
-            AddPct(s, mastery);
+            s += mastery;
         if (l > 0.0f)
-            AddPct(l, mastery);
+            l += mastery;
 
         float pct = 0.0f;
         if (nature && arcane)

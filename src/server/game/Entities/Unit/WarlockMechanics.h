@@ -138,6 +138,10 @@ namespace Warlock
     constexpr uint32 SPELL_SIPHON_LIFE_R2 = WarlockData::SPELL_SIPHON_LIFE_200767;                     // talent 1041, clone of 63108
     constexpr uint32 SPELL_PANDEMIC_R2 = WarlockData::SPELL_PANDEMIC_200768;                        // talent 2245, clone of 58435
 
+    // Potent Afflictions (Improved Bane of Agony r2 and Pandemic r2 capstones): the DoT's damage is increased by this
+    // percent of the warlock's Mastery. Both tooltips state "200% of your Mastery" (GS5 M1 strength group x2).
+    constexpr float AFFLICTION_MASTERY_PCT = 200.0f;
+
     constexpr uint32 SPELL_INEVITABLE_DEMISE_CAPSTONE = WarlockData::SPELL_INEVITABLE_DEMISE_CAPSTONE;         // hidden passive, linked from 18372
     constexpr uint32 SPELL_FEL_CONCENTRATION_HEAL = WarlockData::SPELL_FEL_CONCENTRATION_HEAL;             // Fel Concentration r3 capstone
     constexpr uint32 SPELL_IMPROVED_FELHUNTER_PET_BUFF = WarlockData::SPELL_IMPROVED_FELHUNTER_PET_BUFF;        // MOD_DAMAGE_PERCENT_DONE on the pet

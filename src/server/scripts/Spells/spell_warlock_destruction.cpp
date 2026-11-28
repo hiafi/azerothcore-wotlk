@@ -476,8 +476,11 @@ class spell_warl_conflagrate : public SpellScript
             return;
         }
 
+        // Mastery only through Conflagrate's own capstone bonus (GS5 M1 ruling: mastery applies only through a
+        // capstone): the 1-point talent is its final rank, so a caster without the talent (a triggered copy) gets none.
         Player* player = caster->ToPlayer();
-        float mult = player ? 1.0f + player->GetMasteryPercentage() / 100.0f : 1.0f;
+        float mult = (player && player->HasSpell(Warlock::SPELL_CONFLAGRATE))
+            ? 1.0f + player->GetMasteryPercentage() / 100.0f : 1.0f;
         // Chaotic Burn read at cast (QA #14/#22): a live aura-271 read would drop the +20% from
         // ticks landing after Chaotic Burn's own 6 s window expires.
         if (target->HasAura(Warlock::SPELL_CHAOTIC_BURN, caster->GetGUID()))

@@ -967,10 +967,11 @@ class spell_hun_mm_mastery : public AuraScript
         return GetOwner() && GetOwner()->IsPlayer();
     }
 
+    // GS5 M1: Mastery x the eff2 factor (300%, Marked for Death's capstone clause), rounded after the factor
     static int32 GetMasteryAmount(Unit const* owner)
     {
         Player const* player = owner ? owner->ToPlayer() : nullptr;
-        return player ? int32(std::lround(player->GetMasteryPercentage())) : 0;
+        return player ? int32(std::lround(Hunter::GetMarksmanshipMasteryPct(player))) : 0;
     }
 
     // eff0 / eff1 start at the live Mastery on apply and on any engine recalculation (R-cpp S2), not at the DBC 0

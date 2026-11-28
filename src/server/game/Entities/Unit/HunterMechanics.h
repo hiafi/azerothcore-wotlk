@@ -291,6 +291,7 @@ namespace Hunter
     void   RefreshFalconHaste(Player* player);                // §4.5
     void   SetSniperCritHelper(Player* player, uint32 helperId, int32 critChance, int32 critDamagePct);
     float  GetSniperPayoffMultiplier(Player const* player);   // §4.7
+    float  GetMarksmanshipMasteryPct(Player const* player);   // Mastery x 201951 eff2 % with Marked for Death 3/3
     float  GetTriangulationMultiplier(Player const* player, uint8 marksConsumed);   // 1.0 without a rank
     float  GetRapidKillingExecutePct(Player const* player);   // §6 row (2,3): known rank's eff0, 0 without a rank
     // §10.4 / S2b B8: Rapid Killing's execute clause, from HunterUnitScript::ModifySpellDamageTaken (every spell hit).

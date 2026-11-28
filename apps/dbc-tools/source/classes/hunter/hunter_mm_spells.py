@@ -560,14 +560,16 @@ marksmanship_mastery_201951 = _buff(
     201951, 'Marksmanship Mastery',
     [_self_aura(AuraType.ADD_PCT_MODIFIER, -1, SpellModOp.DAMAGE),
      _self_aura(AuraType.ADD_PCT_MODIFIER, -1, SpellModOp.DOT),
-     _self_aura(AuraType.PERIODIC_DUMMY, 0, amplitude=1000)],
+     _self_aura(AuraType.PERIODIC_DUMMY, 299, amplitude=1000)],
     3410, -1,
     'S2a A16 / MM 5.7 + 7: hidden Mastery passive (Marked for Death r3, linked_spell type 2). eff0 SPELLMOD_DAMAGE on '
     'the mark presses (d2 b27), eff1 SPELLMOD_DOT on the mark DoTs (d2 b28), both bp -1 (0) set by '
-    'spell_hun_mm_mastery from eff2 PERIODIC_DUMMY (1 s).',
+    'spell_hun_mm_mastery from eff2 PERIODIC_DUMMY (1 s). GS5 M1 (2026-11-28, strength group x3): eff2 amount 300 '
+    '(bp 299) is the Mastery factor in percent, read by spell_hun_mm_mastery and Hunter::GetSniperPayoffMultiplier '
+    'and quoted by Marked for Death\'s capstone clause as $201951s3.',
     masks={1: (0, 0, m.MARK_PRESS), 2: (0, 0, m.MARK_DOT)},
-    raw={**_FAMILY, 'Description_Lang_enUS': 'Your Mastery increases the damage of your marks and their damage over '
-                                             'time effects.'},
+    raw={**_FAMILY, 'Description_Lang_enUS': 'Your marks and their damage over time effects deal additional damage '
+                                             'equal to $s3% of your Mastery.'},
     attributes=_HIDDEN,
 )
 

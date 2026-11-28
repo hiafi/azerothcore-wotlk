@@ -2257,9 +2257,24 @@ namespace Hunter
 
         float multiplier = 1.0f + rank->Effects[EFFECT_0].CalcValue(player) / 100.0f;
         if (rank->Id == HunterData::SPELL_MARKED_FOR_DEATH_53244)
-            multiplier *= 1.0f + player->GetMasteryPercentage() / 100.0f;
+            multiplier *= 1.0f + GetMarksmanshipMasteryPct(player) / 100.0f;
 
         return multiplier;
+    }
+
+    // GS5 M1 (strength group x3): the capstone's Mastery term is Mastery x the factor in 201951 eff2 (300 = 300%),
+    // the same value Marked for Death's capstone clause quotes as $201951s3. Rank 3 (53244) only.
+    float GetMarksmanshipMasteryPct(Player const* player)
+    {
+        if (!player || !player->HasAura(HunterData::SPELL_MARKED_FOR_DEATH_53244))
+            return 0.0f;
+
+        SpellInfo const* passive = sSpellMgr->GetSpellInfo(HunterData::SPELL_MARKSMANSHIP_MASTERY);
+        if (!passive)
+            return 0.0f;
+
+        float const factorPct = float(passive->Effects[EFFECT_2].CalcValue(player));
+        return std::max(0.0f, player->GetMasteryPercentage()) * factorPct / 100.0f;
     }
 
     float GetTriangulationMultiplier(Player const* player, uint8 marksConsumed)

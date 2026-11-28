@@ -178,7 +178,7 @@ namespace Warrior
     // stamp (D10), Seismic sums for 1680 / 44949 (D19), Second Wind on the Deep Wounds tick (D18).
 
     // ---- Colossus Smash (D3) ----
-    // 1 + (15 + Mastery% if the attacker knows talent 60456's rank spell 204490) / 100 when `target` carries the
+    // 1 + (15 + 2 x Mastery% if the attacker knows talent 60456's rank spell 204490) / 100 when `target` carries the
     // attacker's own debuff 204491, else 1.0f. spellInfo null = a white swing. Returns 1.0f for the button's own id
     // (204490) and for stored-share ids (Seismic echo 204509, Bloodstorm tick 204775).
     float GetColossusSmashMultiplier(Unit const* attacker, Unit const* target, SpellInfo const* spellInfo);

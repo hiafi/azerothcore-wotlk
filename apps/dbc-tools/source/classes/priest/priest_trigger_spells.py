@@ -8157,7 +8157,7 @@ lash_of_insanity_200253 = spell(
           'chance 5/10/15%. Tooltip capstone line (final rank only): Mastery bonus to personal Mind '
           'Flay only - Priest::ApplyDoneDamagePctMods applies it inside the dword1 Mind Flay branch, '
           'which a tentacle never enters, so it cannot double-dip.',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Mind Flay damage is increased by your Mastery. This does not affect Tentacles of Madness.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Mind Flay damage is increased by $200255s3% of your Mastery. This does not affect Tentacles of Madness.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 procs_on(lash_of_insanity_200253, PROC_FLAG_DONE_PERIODIC | PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG,
          family_name=6, family_mask=(_masks.MIND_FLAY_TICK, 0, _masks.MIND_FLAY),
@@ -8177,7 +8177,7 @@ lash_of_insanity_200254 = spell(
     ],
     spell_icon_id=548,
     notes='Priest Shadow rework (SHADOW.md (5,0)): Lash of Insanity rank 2 - see lash_of_insanity_200253.',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Mind Flay damage is increased by your Mastery. This does not affect Tentacles of Madness.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Mind Flay damage is increased by $200255s3% of your Mastery. This does not affect Tentacles of Madness.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 procs_on(lash_of_insanity_200254, PROC_FLAG_DONE_PERIODIC | PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG,
          family_name=6, family_mask=(_masks.MIND_FLAY_TICK, 0, _masks.MIND_FLAY),
@@ -8194,15 +8194,16 @@ lash_of_insanity_200255 = spell(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=1, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=299, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=548,
     notes='Priest Shadow rework (SHADOW.md (5,0)): Lash of Insanity rank 3 - see lash_of_insanity_200253. '
-          'Final rank only: eff3 capstone marker (literal 1) - Priest::ApplyDoneDamagePctMods checks '
-          'HasAura(200255) on the caster (Player only) to grant +Mastery% to personal Mind Flay '
-          '(matched on the dword1 MIND_FLAY_TICK bit, i.e. the 58381 tick - see '
-          'lash_of_insanity_200253\'s notes).',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\nCapstone Bonus: Your Mind Flay damage is increased by your Mastery. This does not affect Tentacles of Madness.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+          'Final rank only: eff3 capstone DUMMY = the Mastery factor in percent - Priest::ApplyDoneDamagePctMods '
+          'reads GetAuraEffect(200255, EFFECT_2) on the caster (Player only) and grants eff3% of Mastery to '
+          'personal Mind Flay (matched on the dword1 MIND_FLAY_TICK bit, i.e. the 58381 tick - see '
+          'lash_of_insanity_200253\'s notes). GS5 M1 (2026-11-28, strength group x3): was a literal-1 marker '
+          '(1.0x Mastery), now 300 (bp 299 + die 1); every rank\'s clause shows it as $200255s3.',
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.MIND_FLAY_TICK, 'EffectSpellClassMaskA_3': _masks.MIND_FLAY, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Mind Flay deals $s1% additional damage. Your Mind Flay damage has a $s2% chance to summon a Tentacle of Madness.\n\nCapstone Bonus: Your Mind Flay damage is increased by $200255s3% of your Mastery. This does not affect Tentacles of Madness.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 procs_on(lash_of_insanity_200255, PROC_FLAG_DONE_PERIODIC | PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG,
          family_name=6, family_mask=(_masks.MIND_FLAY_TICK, 0, _masks.MIND_FLAY),
@@ -8358,9 +8359,9 @@ writhing_agony_200263 = spell(
     notes='Priest Shadow rework (SHADOW.md (8,0) / ID map): NEW talent, minted id 60023. eff1 '
           'SPELLMOD_DAMAGE scoped to Shadow Word: Pain (dword1 SWP) +6/12/20%. eff2 DUMMY = tentacle '
           'spawn roll chance 5/10/15% (procs_on below). Tooltip capstone line (final rank only): '
-          "150% of Mastery to the tentacle's damage only (spell_pri_writhing_agony marker read in "
-          'the tentacle damage path, Priest::ApplyDoneDamagePctMods).',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Tentacles of Madness deal damage increased by 150% of your Mastery.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
+          "450% of Mastery ($200265s3, GS5 M1; was 150%) to the tentacle's damage only (rank 3's eff3 "
+          'read in the tentacle damage path, Priest::ApplyDoneDamagePctMods).',
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Tentacles of Madness deal damage increased by $200265s3% of your Mastery.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 procs_on(writhing_agony_200263, PROC_FLAG_DONE_PERIODIC, family_name=6, family_mask=(_masks.SWP, 0, 0),
          spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=5)
@@ -8379,7 +8380,7 @@ writhing_agony_200264 = spell(
     ],
     spell_icon_id=234,
     notes='Priest Shadow rework (SHADOW.md (8,0)): Writhing Agony rank 2 - see writhing_agony_200263.',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Tentacles of Madness deal damage increased by 150% of your Mastery.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\n|cFF9D9D9DCapstone Bonus: Your Tentacles of Madness deal damage increased by $200265s3% of your Mastery.|r', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 procs_on(writhing_agony_200264, PROC_FLAG_DONE_PERIODIC, family_name=6, family_mask=(_masks.SWP, 0, 0),
          spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=10)
@@ -8395,13 +8396,15 @@ writhing_agony_200265 = spell(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=1, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=449, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=234,
     notes='Priest Shadow rework (SHADOW.md (8,0)): Writhing Agony rank 3 - see writhing_agony_200263. '
-          'Final rank only: eff3 capstone marker (literal 1) - read in the tentacle damage path '
-          '(Priest::ApplyDoneDamagePctMods, HasAura(200265) on the owner) for the x1.5 Mastery bonus.',
-    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\nCapstone Bonus: Your Tentacles of Madness deal damage increased by 150% of your Mastery.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+          'Final rank only: eff3 capstone DUMMY = the Mastery factor in percent - read in the tentacle damage '
+          'path (Priest::ApplyDoneDamagePctMods, GetAuraEffect(200265, EFFECT_2) on the owner). GS5 M1 '
+          '(2026-11-28, strength group x3): was a literal-1 marker with a 1.5 C++ literal, now 450 (bp 449 + '
+          'die 1); every rank\'s clause shows it as $200265s3.',
+    raw_overrides={'EffectSpellClassMaskA_1': _masks.SWP, 'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Shadow Word: Pain deals $s1% additional damage. Your Shadow Word: Pain damage has a $s2% chance to summon a Tentacle of Madness.\n\nCapstone Bonus: Your Tentacles of Madness deal damage increased by $200265s3% of your Mastery.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 procs_on(writhing_agony_200265, PROC_FLAG_DONE_PERIODIC, family_name=6, family_mask=(_masks.SWP, 0, 0),
          spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=15)
