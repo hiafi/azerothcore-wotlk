@@ -101,6 +101,11 @@ namespace SpellPotency
     /// split dbc-tools bakes (lib/potency.py: a_ap x P_ap over a_sp x P_sp + a_ap x P_ap).
     float ApFlatShare(float spCoefficient, float apCoefficient);
 
+    /// ApFlatShare for one effect, given its spell_bonus_data pair (0, 0 with no row) and its potency row's cp_ap
+    /// (gear-scaling GS5 P1b): ApFlatShare when the pair has attack power, else 1 when cp_ap is above 0 (a combo-point
+    /// finisher effect whose attack power coefficient lives only in cp_ap, such as Envenom), else 0.
+    float ApFlatShareForEffect(float spCoefficient, float apCoefficient, float cpApCoefficient);
+
     /// The multiplier on the whole flat part: 1 + share x (weapon DPS / reference DPS - 1). 1 when either DPS is 0.
     float ApWeaponFlatMultiplier(float share, float weaponDps, float referenceDps);
 }

@@ -1518,11 +1518,12 @@ wandering_plague_49217 = _frost_rank(
     49217, 'Wandering Plague', rank=1, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=32, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
     description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 1. eff0 DUMMY 33% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 33% -> 30% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 
@@ -2270,11 +2271,12 @@ wandering_plague_49654 = _frost_rank(
     49654, 'Wandering Plague', rank=2, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=65, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=54, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
     description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 2. eff0 DUMMY 66% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 66% -> 55% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 
@@ -2283,11 +2285,12 @@ wandering_plague_49655 = _frost_rank(
     49655, 'Wandering Plague', rank=3, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=84, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
     description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 3. eff0 DUMMY 100% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 100% -> 85% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 

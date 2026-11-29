@@ -294,7 +294,7 @@ death_from_above_area_204169 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
     range_yards=None, radius_yards=8.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_ap_potency=29.0359, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_ap_potency=28.2508, potency_kind='direct',
                implicit_target_a=_TARGET_DEST_TARGET_ENEMY, implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY,
                radius_yards=8.0),
     ],
@@ -309,7 +309,8 @@ death_from_above_area_204169 = spell(
           'cp_ap_potency 27.6 -> 38.64 (2026-11-01, DPS balance pass 1031, user ruling: Death from Above +40%). The castable tooltip '
           '_DFA_CP was still the original 8.0 (stale since M2a) and is now 38.64 too; '
           'cp_ap_potency 38.64 -> 46.368 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Death from Above +20%) (the tooltip _DFA_CP follows); cp_ap_potency 46.368 -> 35.70336 (2026-11-26, raid-buff-sets retune R1, user ruling: Subtlety x0.77; _DFA_CP follows).'
-          ' cp_ap_potency 35.70336 -> 29.0359 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety, the Death from Above landing keeps its ratio to Eviscerate at a round 50% stronger; _DFA_CP follows).',
+          ' cp_ap_potency 35.70336 -> 29.0359 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety, the Death from Above landing keeps its ratio to Eviscerate at a round 50% stronger; _DFA_CP follows).'
+          ' cp_ap_potency 29.0359 -> 28.2508 (x0.973) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps the area hit DPS-neutral there; _DFA_CP follows).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.DEATH_FROM_ABOVE_CLASS), 'EquippedItemClass': -1,
         'CastingTimeIndex': 1, 'SpellLevel': 60, 'DefenseType': 2, 'PreventionType': 0, 'RangeIndex': _RANGE_100_YD,
@@ -371,7 +372,7 @@ death_from_above_flight_204171 = _buff(
 # Death from Above 204148: the castable
 # ---------------------------------------------------------------------------------------------------------------------
 _DFA_CP = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=29.0359, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=60)
+    _potency.PotencyEffect(ap_potency=28.2508, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=60)
 # The 5-combo-point area damage (193.2 potency, 38.64 per point after the DPS balance pass 1031; was 8.0 / 40 here, stale since M2a): 5 x the level-60 line + 5 x the AP coefficient x AP, inside one `$max()`
 # (a top-level `+` outside it is dropped by the client; potency.md "Tooltips").
 _DFA_AREA_5CP = ('${$max(0,' + _potency._fmt(5 * _DFA_CP.level60_value) + '+'

@@ -1328,7 +1328,7 @@ envenom_32645 = spell(
     range_yards=5.0,
     duration_ms=1000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=39.1874, cp_ap_potency=18.6645, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=37.427, cp_ap_potency=17.826, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER,
                misc_value=SpellModOp.CRITICAL_CHANCE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
@@ -1359,6 +1359,7 @@ envenom_32645 = spell(
         " Effect 1 cp_base_potency 50.44 -> 47.918 and cp_ap_potency 24.024 -> 22.8228 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95)."
         " cp_base_potency 47.918 -> 41.6887 and cp_ap_potency 22.8228 -> 19.8558 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.87, Assassination 1,684 -> ~1,520)."
         " Effect 1 cp_base_potency 41.6887 -> 39.1874 and cp_ap_potency 19.8558 -> 18.6645 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim)."
+        " Effect 1 cp_base_potency 39.1874 -> 37.427 and cp_ap_potency 18.6645 -> 17.826 (x0.955) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps Envenom DPS-neutral there)."
     ),
     raw_overrides={'AttributesEx': 1049088, 'AttributesEx3': 1024, 'AttributesEx4': 9, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '$?s203821[Your poisons are applied more often and are more likely to critically strike.]'
                                       '?s203820[Your poisons are applied more often and are more likely to critically strike.]'
