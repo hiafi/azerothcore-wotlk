@@ -69,14 +69,16 @@ aspect_of_the_viper_poison_201602 = spell(
 )
 
 aspect_of_the_beast_pet_buff_201603 = spell(
-    id=201603, name='Aspect of the Beast', duration_ms=10000, range_yards=50000.0,
+    id=201603, name='Aspect of the Beast', duration_ms=15000, range_yards=50000.0,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127,
                     base_points=24, implicit_target_a=5)],   # live +25%
     spell_icon_id=1510,
     notes='Effect 1 base_points 14 -> 24 (live +15% -> +25%), SpellClassSet 9 + d2 b10 (BEAST_PET_BUFF, so Improved '
           'Aspect of the Beast eff1 adds +8/16/25% to it; the hunter casts it, so the hunter\'s mods apply) '
           '(2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: Aspect of the '
-          'Beast 20 s internal cooldown with a bigger buff).',
+          'Beast 20 s internal cooldown with a bigger buff). Duration 10 -> 15 sec (2026-11-29, gear-scaling GS5 P4, user '
+          'ruling: BM A, more uptime for Proc Chance to reach; the 20 s ICD is kept; Kill Command, Lunge, Rip Throat and '
+          'Stomp lose the P2 x1.075 to pay for it).',
     raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1, 'AuraDescription_Lang_enUS': 'Damage increased by $s1%.',
                    'SpellClassSet': 9, 'SpellClassMask_3': m.BEAST_PET_BUFF},
 )
@@ -84,13 +86,13 @@ aspect_of_the_beast_pet_buff_201603 = spell(
 # S1b-FIX F-2: the hunter-side marker of a Beast proc (visible, no effect). Applied and removed with 201603 by
 # spell_hun_aspect_beast_pet_buff; the tooltip reads 201603's own value. ID from the BM block (PLAN 4.1), after the PT-5 display passives (201858-201874: 201874 is the reserved splash display).
 aspect_of_the_beast_marker_201875 = spell(
-    id=201875, name='Aspect of the Beast', duration_ms=10000,
+    id=201875, name='Aspect of the Beast', duration_ms=15000,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0, implicit_target_a=1)],
     spell_icon_id=1510,
     raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1,
                    'AuraDescription_Lang_enUS': 'Your pet deals $201603s1% more damage.',
                    'Description_Lang_enUS': 'Your pet deals $201603s1% more damage.'},
-    notes='S1b-FIX F-2: visible hunter marker of the Beast proc. DUMMY, not passive, no consolidate flag, 10 s as 201603.',
+    notes='S1b-FIX F-2: visible hunter marker of the Beast proc. DUMMY, not passive, no consolidate flag, 15 s as 201603 (10 -> 15 s, GS5 P4 2026-11-29).',
 )
 
 aspect_of_the_monkey_versatility_201604 = spell(

@@ -209,7 +209,7 @@ SPECS: dict[str, tuple] = {
 S2_SPELLMOD_RANK_IDS = tuple(sid for name, spec in SPECS.items() for sid in spec[0])
 
 # Sudden Death keeps the stock lookup shape (Execute's rage-kept clause reads effect index 1)
-SUDDEN_DEATH_E0_BP, SUDDEN_DEATH_E1_BP, SUDDEN_DEATH_CHANCE = (9, 19, 29), (2, 6, 9), (10, 20, 30)  # GS5 P2
+SUDDEN_DEATH_E0_BP, SUDDEN_DEATH_E1_BP, SUDDEN_DEATH_CHANCE = (4, 9, 14), (2, 6, 9), (5, 10, 15)  # GS5 P4 (P2: 10/20/30)
 
 # ---- the new ids: exact column pins ------------------------------------------------------------------------------
 # durations by index (R21)
@@ -451,10 +451,10 @@ TOOLTIP_FRAGMENTS = {
     204538: ("strikes 3 or more enemies", "again 0.5 sec later for 25% of its damage"),
     204539: ("again 0.5 sec later for 50% of its damage",),
     # 2026-11-22 S22: Sudden Death ICD 6 -> 3 sec. GS5 P2 2026-11-29: chance 10/20/30%.
-    29723: ("10% chance to reset the cooldown of your Mortal Strike", "more than once every 3 sec",
+    29723: ("5% chance to reset the cooldown of your Mortal Strike", "more than once every 3 sec",
             "Mortal Strike cannot trigger this effect", "keep at least 3 rage after using Execute"),
-    29725: ("20% chance to reset the cooldown", "keep at least 7 rage"),
-    29724: ("30% chance to reset the cooldown", "keep at least 10 rage"),
+    29725: ("10% chance to reset the cooldown", "keep at least 7 rage"),
+    29724: ("15% chance to reset the cooldown", "keep at least 10 rage"),
     29836: ("melee attack speed by 2%", "increase all physical damage the target takes by 2%"),
     29859: ("melee attack speed by 4%", "increase all physical damage the target takes by 4%"),
     29623: ("maximum rage by 10", "Rage you would gain above your maximum instead increases the damage of your next "

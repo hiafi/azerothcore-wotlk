@@ -5242,7 +5242,7 @@ insect_swarm_200352 = spell(
     range_yards=50000.0,  # script-cast on a unit: RangeIndex 0 = 0yd, fails CheckRange
     duration_ms=14000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=8.80358, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=7.48304, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=1771,
     notes="NEW (druid-rework BALANCE §6 row 3,1 capstone copy): clone of 5570's eff1 only (same base/ppl/coefficient), shares Insect Swarm's family bit (INSECT_SWARM), no script binding - propagation is linear only (spell_dru_swarming_rot never re-triggers off a copy). Potency system P5 (druid pass): converted to sp_potency=34.8, same as 5570 (not mismatched; potency-report base-damage default). sp_potency 34.8 -> 17.3 (2026-11-02, DPS balance pass 1031 round R5, user ruling: the copy must be identical to Insect Swarm 5570; it never took the 2026-10-08 Balance cuts 5570 got, so it was about 2x). Effect 1 sp_potency 17.3 -> 15.224 (2026-11-15, AoE round 2 on the Normal-tier kits, user ruling: the propagation copy equals Insect Swarm 5570, which is 15.224 after the round-2 -20%). Effect 1 sp_potency 15.224 -> 12.45323 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818)."
@@ -5250,7 +5250,8 @@ insect_swarm_200352 = spell(
           ' Effect 1 sp_potency 11.2079 -> 10.1992 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 10.1992 -> 10.40318 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
           ' sp_potency 10.40318 -> 8.94673 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
-          ' sp_potency 8.94673 -> 8.80358 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).',
+          ' sp_potency 8.94673 -> 8.80358 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          ' sp_potency 8.80358 -> 7.48304 (x0.85) (2026-11-29, gear-scaling GS5 P4, user ruling: Balance DPS trim after Shooting Stars overshot; the capstone copy stays identical to Insect Swarm 5570).',
     raw_overrides={'BaseLevel': 20, 'SpellLevel': 20, 'MaxLevel': 80, 'DefenseType': 1, 'SpellClassSet': 7, 'ProcChance': 101, 'SpellClassMask_1': INSECT_SWARM, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The enemy target is swarmed by insects, causing {pot1.total} Nature damage over $d.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Nature damage every $t1 sec.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
@@ -6939,10 +6940,13 @@ fury_swipe_200429 = spell(
           ' weapon_potency 225 -> 180 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.80; shared with Feral Cat, which also takes x0.80 here).'
           ' GS5 P2 (2026-11-29, PC-PROPOSALS Feral A, user ruling): new eff2 ADD_COMBO_POINTS 1 on the target, prevented '
           'outside Cat Form by spell_dru_fury_swipe (mirrors the Bear-only rage). Fury Swipe has no family bit, so no '
-          'builder script (Berserk +4) reads it.',
+          'builder script (Berserk +4) reads it.'
+          ' GS5 P4 (2026-11-29, P4-PROPOSALS Feral A, user ruling): in Cat Form eff1 restores 20 energy instead of the '
+          'rage (spell_dru_fury_swipe energizes $s2 / 10 energy; the cat was energy-bound, so the combo point alone was '
+          'worth ~120 damage). Paid by Rip/Rake x0.84 -> x0.82.',
     raw_overrides=_feral_raw(
-        "Deals $s1% weapon damage.  In Bear Form, also generates $/10;s2 rage.  In Cat Form, also awards $s3 combo "
-        "point.",
+        "Deals $s1% weapon damage.  In Bear Form, also generates $/10;s2 rage.  In Cat Form, also restores $/10;s2 "
+        "energy and awards $s3 combo point.",
         DefenseType=2, PreventionType=2, RangeIndex=2, AttributesEx3=_SPELL_ATTR3_NOT_A_PROC, SpellVisualID_1=189,
         SpellLevel=0,
         EffectBonusMultiplier_1=1.0, DurationIndex=0,
@@ -7250,11 +7254,12 @@ rending_swipes_200450 = spell(
 # SpellAuras.cpp); raw ProcChance only feeds the tooltip's $h.
 _FURY_SWIPES_TEXT = ("Your autoattacks in Cat Form or Bear Form have a $h% chance to cause a Fury Swipe, dealing "
                      "$200429s1% weapon damage.  In Bear Form, Fury Swipe also generates $/10;200429s2 rage.  In Cat "
-                     "Form, it also awards $200429s3 combo point.  Cannot occur more than once every 1.5 sec.  Chance "
-                     "is modified by Proc Chance.")
+                     "Form, it restores $/10;200429s2 energy and awards $200429s3 combo point.  Cannot occur more "
+                     "than once every 1.5 sec.  Chance is modified by Proc Chance.")
 _FURY_SWIPES_NOTES = ("NEW (druid-rework FERAL §7 (4,1), WP-BRIEF §3), talent 60043: autoattacks proc Fury Swipe 200429 "
                       "5/10/15% (1.5 sec ICD; S22 2026-11-22: was 3 sec; GS5 P2 2026-11-29: chance was 3/5/8%, and "
-                      "the Cat Form combo point is new), cat/bear/dire bear only (ShapeshiftMask 145).")
+                      "the Cat Form combo point is new; GS5 P4 2026-11-29: Cat Form also restores 20 energy), "
+                      "cat/bear/dire bear only (ShapeshiftMask 145).")
 
 fury_swipes_200451 = spell(
     id=200451, name='Fury Swipes', **_dru_passive_talent_kwargs(),

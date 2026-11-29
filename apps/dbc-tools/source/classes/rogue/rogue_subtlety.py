@@ -142,8 +142,9 @@ THROWING_SPEC_RADIUS_YD = const(
 AKAARI_ECHO_DELAY_MS = const(
     'AKAARI_ECHO_DELAY_MS', 2000, 'Akaari\'s Echo: delay before the echo strikes, ms [fixed].')
 AKAARI_ECHO_SHARE_PCT = const(
-    'AKAARI_ECHO_SHARE_PCT', 100, 'Akaari\'s Echo: share of the Ambush\'s damage the echo deals, % [tune] (50 -> 100, '
-    '2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A).')
+    'AKAARI_ECHO_SHARE_PCT', 75, 'Akaari\'s Echo: share of the Ambush\'s (or Death from Above landing\'s) damage the '
+    'echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option '
+    'A; 100 -> 75, 2026-11-29, GS5 P4, user ruling: Subtlety option B, the echo also follows the landing).')
 AKAARI_CLONE_DESPAWN_MS = const(
     'AKAARI_CLONE_DESPAWN_MS', 1500, 'Akaari\'s Echo: clone lifetime, ms [fixed].')
 AKAARI_CLONE_BEHIND_YD = const(
@@ -546,7 +547,8 @@ akaaris_echo_strike_204162 = spell(
     ],
     spell_icon_id=_ICON_AKAARIS_ECHO,
     notes='rogue-rework S2a A3, subtlety doc "Akaari\'s Echo" (Known-hard 9, R11): the hidden echo strike cast by '
-          'Rogue::ScheduleAkaariEcho with bp0 = 50% of the Ambush. Physical SCHOOL_DAMAGE, SpellClassSet 8 with NO '
+          'Rogue::ScheduleAkaariEcho with bp0 = AKAARI_ECHO_SHARE_PCT (75% since GS5 P4) of the Ambush or of the Death from '
+          'Above landing. Physical SCHOOL_DAMAGE, SpellClassSet 8 with NO '
           'family bits (no reader reaches it; no d0 b9), Ex3 IGNORE_CASTER_MODIFIERS + ALWAYS_HIT + '
           'SUPPRESS_CASTER_PROCS, Ex2 CANT_CRIT, DefenseType 0, RangeIndex 2 (melee: lost when the rogue moved out of '
           'range), FacingCasterFlags 0, custom attr 0x8000. potency_excluded. Executioner excludes it by id (R3).',
@@ -856,10 +858,12 @@ executioner_204143 = _executioner(204143, 2)
 def _akaaris_echo(spell_id, rank):
     return _rank(
         spell_id, 'Akaari\'s Echo', rank, _ROW_AKAARIS_ECHO, [_dummy(25 * rank - 1)], _ICON_AKAARIS_ECHO,
-        'Your Ambush has a $s1% chance to strike the target again from the shadows '
-        f'{_sec(AKAARI_ECHO_DELAY_MS)} sec later, for {_c(AKAARI_ECHO_SHARE_PCT)}% of the damage it dealt.',
-        notes=f'DUMMY {25 * rank} (% chance per Ambush, x Proc Chance; read by GetRankAmount EFFECT_0; M2a [tune], was '
-              f'{15 * rank}).')
+        'Your Ambush and Death from Above\'s landing have a $s1% chance to strike the target again from the shadows '
+        f'{_sec(AKAARI_ECHO_DELAY_MS)} sec later, for {_c(AKAARI_ECHO_SHARE_PCT)}% of the damage they dealt.',
+        notes=f'DUMMY {25 * rank} (% chance per Ambush or Death from Above landing, x Proc Chance; read by GetRankAmount '
+              f'EFFECT_0; M2a [tune], was {15 * rank}). GS5 P4 (2026-11-29, user ruling: Subtlety option B): the echo '
+              'also follows the Death from Above landing (Rogue::TryAkaariEcho from OnEviscerateHit); Proc Chance '
+              'reaches only the echo\'s chance, not Death from Above itself.')
 
 
 akaaris_echo_204144 = _akaaris_echo(204144, 1)
@@ -896,13 +900,14 @@ master_of_subtlety_204149 = _master_of_subtlety(204149, 1)
 master_of_subtlety_204150 = _master_of_subtlety(204150, 2)
 master_of_subtlety_204151 = _master_of_subtlety(204151, 3)
 
-# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 25 (% share of the Eviscerate / landing damage; GS5 P2: was 30) ----
+# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 20 (% share of the Eviscerate / landing damage; GS5 P2 25, was 30;
+# GS5 P4 20) ----
 hemorrhage_204152 = _rank(
-    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(24)], _ICON_HEMORRHAGE,
+    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(19)], _ICON_HEMORRHAGE,
     'Your Eviscerate also causes the target to hemorrhage, dealing $s1% of the Eviscerate\'s damage as a bleed over '
     '$204160d.',
     notes='DUMMY 30 (% share; read by GetRankAmount EFFECT_0 in Rogue::OnEviscerateHit). The talent has flags 0 (a '
-          'passive rank). DUMMY 30 -> 25 (stored 29 -> 24) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share).')
+          'passive rank). DUMMY 30 -> 25 (stored 29 -> 24) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). DUMMY 25 -> 20 (stored 24 -> 19) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari\'s Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades\' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%).')
 
 # ---- (6,0) Premeditation rank 204153 (U38): DUMMY 2 (combo points) ----
 premeditation_204153 = _rank(

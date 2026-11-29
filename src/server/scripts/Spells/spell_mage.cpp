@@ -3710,7 +3710,8 @@ class spell_mage_arcane_missiles : public AuraScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_T10_2P_BONUS, SPELL_MAGE_T10_2P_BONUS_EFFECT });
+        return ValidateSpellInfo({ SPELL_MAGE_T10_2P_BONUS, SPELL_MAGE_T10_2P_BONUS_EFFECT,
+            SPELL_MAGE_ARCANE_POTENCY_RANK_1, SPELL_MAGE_ARCANE_POTENCY_RANK_2 });
     }
 
     // Arcane Mastery marker (see GrantArcaneMasteryMarker): Clearcasting grants it in the CAST
@@ -3718,7 +3719,15 @@ class spell_mage_arcane_missiles : public AuraScript
     // channel here (REAL for a fresh aura, REAPPLY for a refreshed lingering one).
     void OnApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        SyncArcaneMasteryMarker(GetTarget());
+        Unit* target = GetTarget();
+        SyncArcaneMasteryMarker(target);
+
+        // GS5 P4 (MISSILES-MASK-AUDIT finding 2, design System Rulings: "Arcane Potency ... is consumed by the
+        // empowered Missiles"): the buff's spell_proc mask reaches neither the channel nor the missile, so it
+        // survived the channel and also crit-buffed the next Blast. A Potency up when the channel starts now
+        // ends with it; one gained mid-channel is left for the next spell.
+        if (target->HasAura(SPELL_MAGE_ARCANE_POTENCY_RANK_1) || target->HasAura(SPELL_MAGE_ARCANE_POTENCY_RANK_2))
+            _consumesPotency = true;
     }
 
     void OnRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
@@ -3727,6 +3736,13 @@ class spell_mage_arcane_missiles : public AuraScript
         // The empowerment belongs to this channel only; every missile's damage was computed at its
         // own launch, before the channel aura goes away.
         target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_MASTERY);
+
+        // Arcane Potency: every missile of this channel kept the crit; the spell after it does not.
+        if (_consumesPotency)
+        {
+            target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_POTENCY_RANK_1);
+            target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_POTENCY_RANK_2);
+        }
 
         if (target->HasAura(SPELL_MAGE_T10_2P_BONUS) && _canProcT10)
             target->CastSpell(target, SPELL_MAGE_T10_2P_BONUS_EFFECT, true, nullptr, aurEff);
@@ -3744,6 +3760,7 @@ public:
 
 private:
     bool _canProcT10 = false;
+    bool _consumesPotency = false;
 };
 
 // -31661 - Dragon's Breath

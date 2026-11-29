@@ -1395,8 +1395,9 @@ S11_PET_TRIM = {201720: 0.96, 201721: 0.96}
 # Kill Command are not in these tables), on top of S11.
 R1_PET_TRIM = {201720: 0.931, 201721: 0.931}
 # raid-buff-sets retune R3 (user ruling 2026-11-26): BM x0.935 more on the same abilities, on top of R1.
-R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962 * 1.075, 201721: 0.95 * 0.8 * 0.962 * 1.075}  # R4: 0.95 replaces R3's
-# 0.935; GS3 (2026-11-27) x0.80 on top; GS5 M3 (2026-11-28) x0.962 on top; GS5 P2 (2026-11-29) x1.075 on top
+R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962, 201721: 0.95 * 0.8 * 0.962}  # R4: 0.95 replaces R3's
+# 0.935; GS3 (2026-11-27) x0.80 on top; GS5 M3 (2026-11-28) x0.962 on top; GS5 P2 (2026-11-29) x1.075 on top; GS5 P4
+# (2026-11-29) undid the x1.075
 
 
 def check_f1_potency(entries_by_id: dict[int, dict], table=F1_POTENCY, extra_scale: float = 1.0,

@@ -2279,6 +2279,11 @@ namespace Rogue
 
     void OnAmbushHit(Player* rogue, Unit* target, uint32 damage)
     {
+        TryAkaariEcho(rogue, target, damage);
+    }
+
+    void TryAkaariEcho(Player* rogue, Unit* target, uint32 damage)
+    {
         if (!rogue || !target || !damage)
             return;
 
@@ -2349,12 +2354,12 @@ namespace Rogue
         }, Milliseconds(RogueData::AKAARI_ECHO_DELAY_MS));
     }
 
-    void OnEviscerateHit(Player* rogue, Unit* target, uint32 damage, uint32 /*spellId*/)
+    void OnEviscerateHit(Player* rogue, Unit* target, uint32 damage, uint32 spellId)
     {
         if (!rogue)
             return;
 
-        // Hemorrhage: a stored bleed of the rank % (25) of the hit (ApplyStoredBleed guards a dead target).
+        // Hemorrhage: a stored bleed of the rank % (20) of the hit (ApplyStoredBleed guards a dead target).
         if (target && damage && rogue->HasAura(RogueData::SPELL_HEMORRHAGE_204152))
         {
             int32 const sharePct = GetRankAmount(rogue, { RogueData::SPELL_HEMORRHAGE_204152 }, EFFECT_0);
@@ -2362,6 +2367,11 @@ namespace Rogue
             if (share)
                 ApplyStoredBleed(rogue, target, RogueData::SPELL_HEMORRHAGE_BLEED, share);
         }
+
+        // GS5 P4 (Subtlety option B): Akaari's Echo also follows the landing. Proc Chance reaches the echo's chance
+        // only; Death from Above itself rolls nothing.
+        if (spellId == RogueData::SPELL_DEATH_FROM_ABOVE_LANDING)
+            TryAkaariEcho(rogue, target, damage);
 
         // Eviscerate and Death from Above's landing share Finality's Eviscerate key.
         ResolveFinality(rogue, RogueData::SPELL_EVISCERATE);

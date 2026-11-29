@@ -453,7 +453,7 @@ namespace RogueData
     constexpr int32 AKAARI_CLONE_DESPAWN_MS = 1500; // Akaari's Echo: clone lifetime, ms [fixed].
     constexpr int32 AKAARI_CLONE_SWING_DELAY_MS = 200; // Akaari's Echo: clone swing emote delay, ms [fixed].
     constexpr int32 AKAARI_ECHO_DELAY_MS = 2000; // Akaari's Echo: delay before the echo strikes, ms [fixed].
-    constexpr int32 AKAARI_ECHO_SHARE_PCT = 100; // Akaari's Echo: share of the Ambush's damage the echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A).
+    constexpr int32 AKAARI_ECHO_SHARE_PCT = 75; // Akaari's Echo: share of the Ambush's (or Death from Above landing's) damage the echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A; 100 -> 75, 2026-11-29, GS5 P4, user ruling: Subtlety option B, the echo also follows the landing).
     constexpr int32 ANTICIPATION_MAX_STACKS = 2; // Anticipation: stored combo points, = the buff 203997's stack count [fixed].
     constexpr int32 ANTICIPATION_MISSILE_WAIT_MS = 1500; // Anticipation: Deadly Throw's release poll limit, ms [fixed].
     constexpr int32 ANTICIPATION_POLL_MS = 100; // Anticipation: Deadly Throw's release poll step, ms [fixed].

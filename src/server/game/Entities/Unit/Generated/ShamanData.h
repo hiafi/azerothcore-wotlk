@@ -711,9 +711,9 @@ namespace ShamanData
     constexpr int32 LE_EARTH_CHARGE_COST = 30; // Living Earth: Earth Charge spent for Earthen Ascendance [fixed].
     constexpr int32 LE_STONESKIN = 10; // Living Earth: Stoneskin stacks granted [fixed].
     constexpr int32 LM_CHANCE_PER_STACK = 7; // Lightning Mastery chance per Raw Power stack, percent [tune] (5 until the 2026-10-20 smoke-test fix pass).
-    constexpr int32 LO_CHANCE_R1 = 10; // Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%).
-    constexpr int32 LO_CHANCE_R2 = 20; // Lightning Overload rank 2 chance, percent [fixed].
-    constexpr int32 LO_CHANCE_R3 = 30; // Lightning Overload rank 3 chance, percent [fixed].
+    constexpr int32 LO_CHANCE_R1 = 15; // Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%). 10 -> 15 (2026-11-29, gear-scaling GS5 P4, user ruling: 10/20/30% -> 15/30/45%, Elemental Blast x0.80).
+    constexpr int32 LO_CHANCE_R2 = 30; // Lightning Overload rank 2 chance, percent [fixed].
+    constexpr int32 LO_CHANCE_R3 = 45; // Lightning Overload rank 3 chance, percent [fixed].
     constexpr int32 LO_CRIT_MULT = 3; // Lightning Overload chance multiplier on a critical hit [fixed].
     constexpr int32 MANA_TIDE_PARTY_PCT_X10 = 25; // Mana Tide Totem: party mana per pulse, tenths of a percent of maximum mana (2.5%) [fixed].
     constexpr int32 MANA_TIDE_SELF_PCT = 5; // Mana Tide Totem: shaman mana per pulse, percent of maximum mana [fixed].

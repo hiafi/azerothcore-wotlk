@@ -391,8 +391,8 @@ class spell_dru_swell : public AuraScript
     }
 };
 
-// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury; the combo point (GS5 P2,
-// effect 2) only in Cat Form.
+// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury; in Cat Form the same
+// effect restores 20 energy instead (GS5 P4) and effect 2 awards the combo point (GS5 P2).
 class spell_dru_fury_swipe : public SpellScript
 {
     PrepareSpellScript(spell_dru_fury_swipe);
@@ -400,8 +400,13 @@ class spell_dru_fury_swipe : public SpellScript
     void HandleEnergize(SpellEffIndex effIndex)
     {
         Unit* caster = GetCaster();
-        if (!caster || !Druid::IsInBearForm(caster))
-            PreventHitDefaultEffect(effIndex);
+        if (caster && Druid::IsInBearForm(caster))
+            return;
+
+        PreventHitDefaultEffect(effIndex);
+        // The effect amount is rage in tenths (200 = 20 rage); Cat Form gets the same number as energy.
+        if (caster && caster->GetShapeshiftForm() == FORM_CAT)
+            caster->EnergizeBySpell(caster, GetSpellInfo()->Id, uint32(GetEffectValue() / 10), POWER_ENERGY);
     }
 
     void HandleComboPoint(SpellEffIndex effIndex)

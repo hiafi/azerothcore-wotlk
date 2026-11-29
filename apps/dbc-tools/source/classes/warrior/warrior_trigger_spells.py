@@ -3726,7 +3726,7 @@ whirlwind_44949 = spell(
     duration_ms=-1,
     effects=[
         Effect(type=121, base_points=-1, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=185, implicit_target_a=22, implicit_target_b=15,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=160, implicit_target_a=22, implicit_target_b=15,
                radius_yards=8.0),
     ],
     spell_icon_id=83,
@@ -3735,7 +3735,8 @@ whirlwind_44949 = spell(
           'MaxTargets 4 -> 5 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: the off-hand pass follows '
           'the main Whirlwind 1680 to 5 enemies).'
           ' Effect 2 weapon_potency 156 -> 185 (187.2 rounded to the nearest 5, so x1.186; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20; '
-          'kept equal to the main-hand Whirlwind 1680).',
+          'kept equal to the main-hand Whirlwind 1680).'
+          ' Effect 2 weapon_potency 185 -> 160 (x0.865) (2026-11-29, gear-scaling GS5 P4, user ruling: Fury DPS trim; kept equal to the main-hand Whirlwind 1680).',
     raw_overrides={'AttributesEx': 16, 'AttributesEx3': 16777216, 'AttributesEx4': 128, 'AttributesEx5': 32768, 'CastingTimeIndex': 1, 'BaseLevel': 36, 'SpellLevel': 36, 'RangeIndex': 1, 'EquippedItemClass': 2, 'EquippedItemSubclass': 41395, 'SpellVisualID_1': 223, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712172, 'Description_Lang_Mask': 16712188, 'AuraDescription_Lang_Mask': 16712188, 'SpellClassSet': 4, 'SpellClassMask_2': 4, 'SpellClassMask_3': 8, 'MaxTargets': 5, 'DefenseType': 2, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectBonusMultiplier_1': 1.0},
 )
 

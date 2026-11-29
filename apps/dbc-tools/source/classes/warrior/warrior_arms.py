@@ -1125,7 +1125,8 @@ strength_of_arms_46866 = _strength_of_arms(46866, 2, 3, 1, 204502, 4, 2, 10)
 
 # Sudden Death 29723 / 29725 (rank 2) / 29724 (rank 3) (D9, R15): SpellClassSet 0 and icon 1989 and eff0 aura 42 and
 # eff1 bp 2 / 6 / 9 stay (stock Execute's rage-kept lookup, spell_warrior.cpp, needs exactly that). eff0 bp 9 / 19 / 29
-# (the tooltip's $s1 = 10 / 20 / 30; GS5 P2, was 5 / 10 / 15), DBC ProcChance 10 / 20 / 30, ProcTypeMask 0x14. Stale masks cleared. The trigger
+# (the tooltip's $s1 = 5 / 10 / 15; GS5 P2 raised it to 10 / 20 / 30, GS5 P4 put it back), DBC ProcChance 5 / 10 / 15,
+# ProcTypeMask 0x14. Stale masks cleared. The trigger
 # 52437 stays a valid id; spell_warr_sudden_death_reset prevents the default action.
 def _sudden_death(spell_id, rank, chance, rage_kept):
     return spell(
@@ -1164,9 +1165,12 @@ def _sudden_death(spell_id, rank, chance, rage_kept):
 
 # GS5 P2 (2026-11-29, PC-PROPOSALS Arms A, user ruling): chance 5/10/15% -> 10/20/30%, the 3 s ICD kept (Proc Chance
 # shortens it); paid for by the shared Slam trim (weapon 150 -> 130%, warrior_spells.py).
-sudden_death_29723 = _sudden_death(29723, 1, 10, 3)
-sudden_death_29725 = _sudden_death(29725, 2, 20, 7)
-sudden_death_29724 = _sudden_death(29724, 3, 30, 10)
+# GS5 P4 (2026-11-29, P4-PROPOSALS Arms A, user ruling): back to 5/10/15%. At 10/20/30% the extra Mortal Strikes
+# filled the GCDs Overpower's Taste for Blood charges used, so Proc Chance lost value; Overpower 135 -> 165% weapon
+# and Rend x0.80 carry the change. The Slam trim stays (shared with Fury).
+sudden_death_29723 = _sudden_death(29723, 1, 5, 3)
+sudden_death_29725 = _sudden_death(29725, 2, 10, 7)
+sudden_death_29724 = _sudden_death(29724, 3, 15, 10)
 
 
 # Wrecking Crew 46867 / 56611 / 56612 (D22): eff0 PROC_TRIGGER_SPELL retargeted from the stock Enrage 57518-57520 to the

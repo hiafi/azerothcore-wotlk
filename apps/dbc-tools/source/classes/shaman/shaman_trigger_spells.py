@@ -2347,32 +2347,32 @@ elemental_precision_30674 = _talent(
 
 lightning_overload_30675 = _talent(
     30675, 'Lightning Overload', 'Rank 1',
-    [_dummy(9)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 10% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(14)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 15% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.'),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: DUMMY proc carrier (amount = the rank chance, 10 live; was 6 until 2026-11-26, raid-buff-sets retune R1, user ruling: Lightning Overload chance 6/13/20% -> 10/20/30%, copy damage 50% -> 75%). spell_proc -30675 now procs at 100% (the scripted roll is the only one) on Lightning Bolt, Chain Lightning and Lava Burst; spell_sha_ele_lightning_overload.',
+    notes='S1a A2: DUMMY proc carrier (amount = the rank chance, 10 live; was 6 until 2026-11-26, raid-buff-sets retune R1, user ruling: Lightning Overload chance 6/13/20% -> 10/20/30%, copy damage 50% -> 75%). spell_proc -30675 now procs at 100% (the scripted roll is the only one) on Lightning Bolt, Chain Lightning and Lava Burst; spell_sha_ele_lightning_overload. GS5 P4 (2026-11-29, user ruling): chance 10% -> 15% (stored 9 -> 14); Elemental Blast x0.80 pays for it.',
 )
 
 
 lightning_overload_30678 = _talent(
     30678, 'Lightning Overload', 'Rank 2',
-    [_dummy(19)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 20% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(29)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 30% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.'),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: see lightning_overload_30675. Chance 13% -> 20% (stored 12 -> 19) (2026-11-26, raid-buff-sets retune R1, user ruling).',
+    notes='S1a A2: see lightning_overload_30675. Chance 13% -> 20% (stored 12 -> 19) (2026-11-26, raid-buff-sets retune R1, user ruling). GS5 P4 (2026-11-29, user ruling): chance 20% -> 30% (stored 19 -> 29); Elemental Blast x0.80 pays for it.',
 )
 
 
 lightning_overload_30679 = _talent(
     30679, 'Lightning Overload', 'Rank 3',
-    [_dummy(29)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 30% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(44)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 45% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.',
           last=True),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: see lightning_overload_30675. Chance 20% -> 30% (stored 19 -> 29) (2026-11-26, raid-buff-sets retune R1, user ruling).',
+    notes='S1a A2: see lightning_overload_30675. Chance 20% -> 30% (stored 19 -> 29) (2026-11-26, raid-buff-sets retune R1, user ruling). GS5 P4 (2026-11-29, user ruling): chance 30% -> 45% (stored 29 -> 44); Elemental Blast x0.80 pays for it.',
 )
 
 

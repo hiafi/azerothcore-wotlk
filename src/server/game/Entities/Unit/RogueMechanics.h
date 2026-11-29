@@ -213,14 +213,17 @@ namespace Rogue
     // (GainComboPoints(target, 1), one stack dropped).
     void OnBackstabHit(Player* rogue, Unit* target);
 
-    // Ambush hit (player, non-triggered; damage = GetHitDamage()): Akaari's Echo's roll, then ScheduleAkaariEcho.
+    // Ambush hit (player, non-triggered; damage = GetHitDamage()): TryAkaariEcho.
     void OnAmbushHit(Player* rogue, Unit* target, uint32 damage);
+    // Akaari's Echo's roll (the rank's 25 / 50% x Proc Chance), then ScheduleAkaariEcho with AKAARI_ECHO_SHARE_PCT of
+    // the damage. Called for an Ambush hit and, since GS5 P4, for Death from Above's landing.
+    void TryAkaariEcho(Player* rogue, Unit* target, uint32 damage);
     // +2 s (rogue->m_Events, guids re-resolved): target alive -> the clone behind it and
-    // CastCustomSpell(target, 204162, 50% x damage, true) (its own range check is "lost out of range").
+    // CastCustomSpell(target, 204162, damage, true) (its own range check is "lost out of range").
     void ScheduleAkaariEcho(Player* rogue, Unit* target, uint32 damage);
 
     // An Eviscerate hit (2098) or Death from Above's landing (204170); damage = GetHitDamage(). Hemorrhage (204152
-    // held: ApplyStoredBleed(204160, 30% x damage)) and ResolveFinality(rogue, 2098).
+    // held: ApplyStoredBleed(204160, rank % x damage)), the landing's TryAkaariEcho, and ResolveFinality(rogue, 2098).
     void OnEviscerateHit(Player* rogue, Unit* target, uint32 damage, uint32 spellId);
 
     // Finality (U43): reads the dispatcher's stamp for that finisher (was its buff held at cast?) and consumes it
