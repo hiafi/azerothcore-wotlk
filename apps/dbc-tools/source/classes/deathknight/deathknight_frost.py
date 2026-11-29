@@ -285,13 +285,13 @@ glacial_advance_203273 = spell(
 scripted_by(glacial_advance_203273, 'spell_dk_glacial_advance')
 
 # =====================================================================================================================
-# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +20/40/60% (was 5/10/15, R2: 20/40/60, R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75, GS5 M3: 20/40/60); rank 3 = Shadowfrost
+# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +25/50/75% (was 5/10/15, R2: 20/40/60, R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75); rank 3 = Shadowfrost
 # =====================================================================================================================
 
 _GRAVEFROST_CAPSTONE = 'Heart Strike and Plague Strike deal Shadowfrost damage.'
 _GRAVEFROST_NOTE = (
     'death-knight-rework S2a, Frost doc "Gravefrost" (4,2), U15: hidden passive, eff0 ADD_PCT_MODIFIER SPELLMOD_DAMAGE '
-    'stored 19 / 39 / 59 (= +20 / 40 / 60%; Effect 1 stored 24 / 49 / 74 -> 19 / 39 / 59, +25/50/75% -> +20/40/60%, x0.914 on Heart Strike / Plague Strike at rank 3 (2026-11-28, gear-scaling GS5 M3, user ruling: Frost DK Breath -2% DPS-neutral trim, Breath-only talent); was 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
+    'stored 24 / 49 / 74 (= +25 / 50 / 75%; back to 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
     'Strike off-hand copy 203322 carries b24 too). Rank 3 (203277) is the capstone marker: the Heart Strike / Plague '
     'Strike scripts test HasAura(203277) and switch the cast school to Shadowfrost (U5). SpellLevel 9 + 5 x 4 + rank.'
 )
@@ -308,9 +308,9 @@ def _gravefrost_rank(spell_id, rank, stored, percent):
     )
 
 
-gravefrost_203275 = _gravefrost_rank(203275, 1, 19, 20)
-gravefrost_203276 = _gravefrost_rank(203276, 2, 39, 40)
-gravefrost_203277 = _gravefrost_rank(203277, 3, 59, 60)
+gravefrost_203275 = _gravefrost_rank(203275, 1, 24, 25)
+gravefrost_203276 = _gravefrost_rank(203276, 2, 49, 50)
+gravefrost_203277 = _gravefrost_rank(203277, 3, 74, 75)
 
 # =====================================================================================================================
 # Koltira's Favor (203278-203279, talent 60348, row 5): Obliterate +5/10% (GS3; R3 had 10/20) and a 5/10% Frost Rune refund
@@ -472,7 +472,7 @@ toravons_whiteout_buff_203288 = _buff(
 # =====================================================================================================================
 
 _FINAL_ROAR_CAPSTONE = (
-    'When Breath of Sindragosa ends, Sindragosa unleashes a final roar, dealing Frost damage equal to 10% of the '
+    'When Breath of Sindragosa ends, Sindragosa unleashes a final roar, dealing Frost damage equal to 15% of the '
     'damage '
     'your Breath dealt, split among enemies in a cone in front of you.'
 )
@@ -480,7 +480,7 @@ _FINAL_ROAR_NOTE = (
     'death-knight-rework S2a, Frost doc "Final Roar" (7,3), U12 / U19: hidden passive. eff0 ADD_FLAT_MODIFIER '
     'SPELLMOD_EFFECT1 stored 99 / 199 (= +100 / +200 internal = +10 / +20 RP) on Rune Tap (EffectSpellClassMaskA_1 = '
     'm.RUNE_TAP, d0 b27); Rune Tap\'s ENERGIZE is its effect index 0 (DK0a seam). Rank 2 (203290) adds eff1 DUMMY '
-    'stored 9 (value 10 = FINAL_ROAR_SHARE_PCT, informational; was stored 9 / 10, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B) to stored 14 / 15; Effect 2 stored 14 -> 9 and FINAL_ROAR_SHARE_PCT 15 -> 10, x0.667 on Final Roar (2026-11-28, gear-scaling GS5 M3, user ruling: Frost DK Breath -2% DPS-neutral trim, Breath-only capstone)): the capstone flag, an APPLY_AURA on a passive so '
+    'stored 14 (value 15 = FINAL_ROAR_SHARE_PCT, informational; was stored 9 / 10, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B)): the capstone flag, an APPLY_AURA on a passive so '
     'spell_dk_breath_of_sindragosa tests HasAura(203290) (L4). SpellLevel 9 + 5 x 7 + rank.'
 )
 final_roar_203289 = _passive_rank(
@@ -492,7 +492,7 @@ final_roar_203289 = _passive_rank(
 )
 final_roar_203290 = _passive_rank(
     203290, 'Final Roar',
-    [_aura(AuraType.ADD_FLAT_MODIFIER, base_points=199, misc_value=int(SpellModOp.EFFECT1)), _dummy_aura(9)],
+    [_aura(AuraType.ADD_FLAT_MODIFIER, base_points=199, misc_value=int(SpellModOp.EFFECT1)), _dummy_aura(14)],
     _ICON_FINAL_ROAR, _ROW_FINAL_ROAR, 2,
     _capstone_text('Your Rune Tap generates 20 additional Runic Power.', _FINAL_ROAR_CAPSTONE, True),
     _FINAL_ROAR_NOTE, masks={1: (m.RUNE_TAP, 0, 0)},
@@ -513,7 +513,7 @@ final_roar_burst_203291 = spell(
     spell_icon_id=_ICON_FINAL_ROAR,
     notes=(
         'death-knight-rework S2a (U12 / D2), Frost doc "Final Roar": the capstone burst. SCHOOL_DAMAGE value 0 '
-        '(potency_excluded: spell_dk_final_roar OnHit SetHitDamage(store x 10% / n)), cone TARGET_UNIT_CONE_ENEMY_104 '
+        '(potency_excluded: spell_dk_final_roar OnHit SetHitDamage(store x 15% / n)), cone TARGET_UNIT_CONE_ENEMY_104 '
         '(104 degree total arc) radius 12 yd, self range, Frost, magic class, visual 14711. Family 15 with NO bits. '
         'AttributesEx3 IGNORE_CASTER_MODIFIERS (0x20000000) | SUPPRESS_CASTER_PROCS (0x10000), AttributesEx2 '
         'CANT_CRIT. '
@@ -812,8 +812,7 @@ _C = [
      "BREATH_SECONDARY_PCT 40 -> 25 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost DK Breath build, secondaries 25% plus Breath x0.70)."),
     ("FROSTWYRM_RAMP_PCT", 15, "Frostwyrm's Wrath ramp: Breath damage percent per stack; 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B."),
     ("FROSTWYRM_RAMP_TICKS", 5, "Frostwyrm's Wrath ramp: ticks per stack."),
-    ("FINAL_ROAR_SHARE_PCT", 10, "Final Roar: share of Breath damage dealt (stored, split among the cone); 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; "
-     "15 -> 10 (x0.667) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost DK Breath -2% DPS-neutral trim)."),
+    ("FINAL_ROAR_SHARE_PCT", 15, "Final Roar: share of Breath damage dealt (stored, split among the cone); 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B."),
     ("RIME_AVALANCHE_TARGETS", 5, "Avalanche icicle target cap."),
     ("RAGE_FROZEN_CHAMPION_RIME_PCT", 8, "Rage of the Frozen Champion capstone: Rime chance percent per Breath tick."),
     ("MERCILESS_COMBAT_HP_PCT", 35, "Merciless Combat threshold: target health percent."),

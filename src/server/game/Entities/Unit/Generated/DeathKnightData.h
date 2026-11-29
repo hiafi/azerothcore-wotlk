@@ -500,7 +500,7 @@ namespace DeathKnightData
     constexpr int32 FESTERING_PLAGUE_PLUS2_PCT = 5; // Festering Plague: chance percent of +2 wounds on Plague Strike (x Proc Chance).
     constexpr int32 FESTERING_WOUND_MAX_STACKS = 10; // Festering Wound stack cap; a wound past it bursts at once (overflow).
     constexpr int32 FESTERING_WOUND_RP_PER_WOUND = 3; // Runic Power per burst wound (own-cast sources only).
-    constexpr int32 FINAL_ROAR_SHARE_PCT = 10; // Final Roar: share of Breath damage dealt (stored, split among the cone); 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 15 -> 10 (x0.667) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost DK Breath -2% DPS-neutral trim).
+    constexpr int32 FINAL_ROAR_SHARE_PCT = 15; // Final Roar: share of Breath damage dealt (stored, split among the cone); 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B.
     constexpr int32 FROSTWYRM_RAMP_PCT = 15; // Frostwyrm's Wrath ramp: Breath damage percent per stack; 10 -> 15 on 2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B.
     constexpr int32 FROSTWYRM_RAMP_TICKS = 5; // Frostwyrm's Wrath ramp: ticks per stack.
     constexpr int32 GARGOYLE_NECROMANCY_MAX_STACKS = 10; // Gargoyle Necromancy stack cap.

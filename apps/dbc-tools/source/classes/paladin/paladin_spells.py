@@ -1607,7 +1607,7 @@ blade_of_justice_201400 = spell(
     mana_cost_pct=4,
     range_yards=20.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=54.2748, ap_potency=54.2748, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=52.819, ap_potency=52.819, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.1: 100 / 100 potency, 10 s cooldown (< 30 s: no Cooldown Haste), BoJ bit d2 0x800, learn 30. Visual = Crusader Strike SV 8316 placeholder (VFX follow-up). '
@@ -1618,7 +1618,7 @@ blade_of_justice_201400 = spell(
           ' sp_potency 55.575 -> 62.7997; ap_potency 55.575 -> 62.7997 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 62.7997 -> 69.0797; ap_potency 62.7997 -> 69.0797 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 69.0797 -> 58.2348 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
-          ' Effect 1 sp_potency and ap_potency 58.2348 -> 54.2748 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
+          ' Effect 1 sp_potency and ap_potency 58.2348 -> 52.819 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         SpellClassMask_3=m.BLADE_OF_JUSTICE,
@@ -1646,7 +1646,7 @@ execution_sentence_burst_201411 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=145.8916, ap_potency=145.8916, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=141.9782, ap_potency=141.9782, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90212,
     notes='paladin-rework S1 RETRIBUTION §4.3: the hammer\'s main-target strike, 180 / 180, triggered only. Range 50000 (the hammer can expire with the paladin far away). '
@@ -1658,7 +1658,7 @@ execution_sentence_burst_201411 = spell(
           ' sp_potency 149.3856 -> 168.8057; ap_potency 149.3856 -> 168.8057 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 168.8057 -> 185.6863; ap_potency 168.8057 -> 185.6863 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 185.6863 -> 156.5361 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
-          ' Effect 1 sp_potency and ap_potency 156.5361 -> 145.8916 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
+          ' Effect 1 sp_potency and ap_potency 156.5361 -> 141.9782 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         AttributesEx2=0x4,  # SPELL_ATTR2_IGNORE_LINE_OF_SIGHT: script-cast at a target / dest the paladin may not see
         SpellClassMask_3=m.EXECUTION_SENTENCE,
@@ -1719,7 +1719,7 @@ execution_sentence_201410 = spell(
     duration_ms=10000,
     effects=[
         Effect(
-            type=EffectType.APPLY_AURA, sp_potency=29.1783, ap_potency=29.1783, potency_kind='periodic', implicit_target_a=6,
+            type=EffectType.APPLY_AURA, sp_potency=28.3956, ap_potency=28.3956, potency_kind='periodic', implicit_target_a=6,
             apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000,
         ),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.MOD_DAMAGE_FROM_CASTER),
@@ -1734,7 +1734,7 @@ execution_sentence_201410 = spell(
           ' Effect 1 (periodic) sp_potency 29.8771 -> 33.7611; ap_potency 29.8771 -> 33.7611 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' Effect 1 (periodic) sp_potency 33.7611 -> 37.1372; ap_potency 33.7611 -> 37.1372 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.10).'
           ' Effect 1 (periodic) sp_potency and ap_potency 37.1372 -> 31.3072 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 31.3072 -> 29.1783 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 31.3072 -> 28.3956 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         AuraDescription_Lang_Mask=16712190,
@@ -1772,7 +1772,7 @@ wake_of_ashes_201413 = spell(
     range_yards=RANGE_SELF,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, sp_potency=228.2324, ap_potency=228.2324, potency_kind='direct',
+            type=EffectType.SCHOOL_DAMAGE, sp_potency=222.1102, ap_potency=222.1102, potency_kind='direct',
             implicit_target_a=104, radius_yards=12.0,
         ),
     ],
@@ -1783,7 +1783,7 @@ wake_of_ashes_201413 = spell(
           ' sp_potency 233.7 -> 264.081; ap_potency 233.7 -> 264.081 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' sp_potency 264.081 -> 290.4891; ap_potency 264.081 -> 290.4891 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 290.4891 -> 244.8845 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
-          ' Effect 1 sp_potency and ap_potency 244.8845 -> 228.2324 (x0.932) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
+          ' Effect 1 sp_potency and ap_potency 244.8845 -> 222.1102 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
     raw_overrides=_raw(
         castable=True,
         MaxTargets=5,
