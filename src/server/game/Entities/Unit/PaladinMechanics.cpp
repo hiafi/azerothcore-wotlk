@@ -90,9 +90,10 @@ namespace Paladin
         // GS5 M1 (2026-11-28, strength group x2): the capstone adds 200% of Mastery to the unleash bonus and 12.5%
         // of Mastery per stack to the Light buff (was 100% and 6.25%); the tooltip states both
         // (paladin_trigger_spells.py Sanctified Seals 201454-201456), change them together.
-        // GS5 M3 (2026-11-28, user ruling: Retribution mastery x2.5): 250% and 15.625% (the Light part kept x1.25).
+        // GS5 M3 (2026-11-28, user ruling: Retribution mastery x2.5): 250% and 15% (the Light part x1.25 is
+        // 15.625%, rounded to 15% by user ruling).
         constexpr float SANCTIFIED_SEALS_MASTERY_FACTOR = 2.5f;
-        constexpr float SANCTIFIED_SEALS_LIGHT_PER_MASTERY = 0.15625f;
+        constexpr float SANCTIFIED_SEALS_LIGHT_PER_MASTERY = 0.15f;
 
         constexpr std::array<uint32, size_t(SealType::Count)> SEAL_SPELLS =
         {

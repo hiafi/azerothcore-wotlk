@@ -4337,8 +4337,8 @@ sanctified_seals_201454 = spell(
     ],
     spell_icon_id=90213,
     notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
-          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4352,8 +4352,8 @@ sanctified_seals_201455 = spell(
     ],
     spell_icon_id=90213,
     notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
-          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4367,8 +4367,8 @@ sanctified_seals_201456 = spell(
     ],
     spell_icon_id=90213,
     notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
-          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15.625% of Mastery per stack (x1.25 each) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15.625% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by 250% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
