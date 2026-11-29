@@ -1609,7 +1609,7 @@ chaos_bolt_50796 = spell(
     mana_cost_pct=7,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=140.4974, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes="warlock-rework DESTRUCTION §4.1 (B3 rebase, moved (10,1)->(6,1), learn level 60->40). School Fire (4) -> 36 (Fire|Shadow, Shadowflame per §0.2.5; crit still reads GetFirstSchoolInMask=Fire, unchanged). Description names Chaotic Burn and Soulburn: Chaos Bolt/Soul Fire (§6.1); Mastery capstone is spell_warl_chaos_bolt_mastery (WP-B). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row)."
@@ -1621,7 +1621,8 @@ chaos_bolt_50796 = spell(
           ' Effect 1 sp_potency 176.7549 -> 182.4641 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
           ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Capstone Mastery factor 100% -> 75% (const Warlock::DESTRUCTION_MASTERY_PCT, spell_warl_chaos_bolt_mastery) (2026-11-28, gear-scaling GS5 M3, user ruling: Destruction mastery x0.75).'
-          ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
+          ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
     raw_overrides={'AttributesEx3': 262144, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Sends a bolt of chaotic fire at the enemy, dealing {pot1} Shadowflame damage and leaving Chaotic Burn on the target. Chaos Bolt cannot be resisted, and pierces through all absorption effects. Learning Chaos Bolt also grants Soulburn: Chaos Bolt and Soulburn: Soul Fire.\n\nChaotic Burn: deals 25% of Chaos Bolt's damage as Shadowflame damage over 6 sec, ticking every 2 sec. Your Conflagrate deals 20% more damage to targets afflicted by your Chaotic Burn.\n\nCapstone Bonus: Chaos Bolt's damage is increased by 75% of your Mastery.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMultipleValue_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': 131072, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(chaos_bolt_50796, 'spell_warl_chaos_bolt', 'spell_warl_chaos_bolt_mastery')

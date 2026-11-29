@@ -6160,7 +6160,7 @@ chaos_bolt_copy_200980 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=140.4974, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.5/§7.6: Cast for the Havoc duplicate and Soulburn: Chaos Bolts extra targets (WP-B); range_yards 30 so Destructive Reach and the engine range check enforce "within range". Shares Chaos Bolts d2 0x20000; triggered + SUPPRESS_CASTER_PROCS so it never re-rolls Soulburn/Chaotic Inferno/Intensity/Soul Leech/Chaos Echo (G3). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row) - same value as Chaos Bolt 50796 by design. Effect 1 sp_potency 213.0 -> 170.4 (2026-11-01, DPS balance pass 1031, user ruling: Chaos Bolt -20%).'
@@ -6170,7 +6170,8 @@ chaos_bolt_copy_200980 = spell(
           ' Effect 1 sp_potency 149.7923 -> 176.7549 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 176.7549 -> 182.4641 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
-          ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
+          ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_bolt_copy_200980, 'spell_warl_chaos_bolt_copy', 'spell_warl_chaos_bolt_mastery')
@@ -6188,7 +6189,7 @@ chaos_echo_200981 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=157.0293, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.7 (Chaotic Resonance r3 200977): full-Chaos-Bolt-strength echo (range widened to 100 since the echo re-targets the same unit, not a fresh cast). Shares Chaos Bolts d2 0x20000; SUPPRESS_CASTER_PROCS + triggered - never applies Chaotic Burn, never re-rolls Chaos Echo, never consumes Soulburn/Chaotic Inferno, never starts Chaos Bolts cooldown (QA #28). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row).'
@@ -6196,7 +6197,8 @@ chaos_echo_200981 = spell(
           ' Effect 1 sp_potency 167.418 -> 197.5532 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 197.5532 -> 203.9342 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 203.9342 -> 179.4621 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
-          ' Effect 1 sp_potency 179.4621 -> 157.0293 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
+          ' Effect 1 sp_potency 179.4621 -> 157.0293 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200981, 'spell_warl_chaos_bolt_mastery')
