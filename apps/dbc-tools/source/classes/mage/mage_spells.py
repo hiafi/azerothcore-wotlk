@@ -72,7 +72,7 @@ frostbolt_116 = spell(
     duration_ms=5000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-41, mechanic=Mechanic.SNARE, implicit_target_a=6, apply_aura=AuraType.MOD_DECREASE_SPEED),
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=61.3337, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=60.4137, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.MOD_HEALING_PCT, misc_value=127),
     ],
     spell_icon_id=188,
@@ -83,7 +83,8 @@ frostbolt_116 = spell(
           ' Effect 2 sp_potency 65.9736 -> 68.6125 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 2 sp_potency 68.6125 -> 66.6913 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 66.6913 -> 63.6902 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
-          ' Effect 2 sp_potency 63.6902 -> 61.3337 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).',
+          ' Effect 2 sp_potency 63.6902 -> 61.3337 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 2 sp_potency 61.3337 -> 60.4137 (x0.985; 2026-11-29, gear-scaling GS5 P2, user ruling: Brain Freeze 5/10/15% -> 10/20/30%, net of the x0.89 Fire trim on Frost\'s Brain Freeze Fireballs).',
     tooltip_vars=frost_talent_tooltip,
     raw_overrides={'AttributesEx6': 2097152, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Movement slowed by $s1%.', 'BaseLevel': 4, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Launches a bolt of frost at the enemy, causing {pot2*fbmult} Frost damage and slowing movement speed by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 28.0, 'SpellClassMask_1': 32, 'SpellClassSet': 3, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 13, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -201,8 +202,8 @@ fireball_133 = spell(
     range_yards=35.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=49.0702, potency_kind='direct', implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=11.1011, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=43.6725, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=9.88, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=185,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): eff1 converted to sp_potency=126.7 (mage-potency-proposals.txt), eff2 to sp_potency=4.8 (potency-report default, base/coef already agreed). 2026-10-07: mana_cost_pct 19 -> 15 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 15 -> 13 (2026-10-08, DPS balance pass, user ruling: Fire mana). mana_cost_pct 13 -> 11 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 1 sp_potency 126.7 -> 101.4 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 2 sp_potency 4.8 -> 3.8 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana).'
@@ -221,7 +222,8 @@ fireball_133 = spell(
           ' Potency unchanged (2026-11-22, level60-stat-curve round S23, user ruling 18: Fire x0.96): Frost also casts it, so Fire takes its -4% from the hidden passive 205101, linked from Fanned Flames rank 3; the tooltip reads it through `fire` in tooltip variables 1000.'
           ' Effect 1 sp_potency 56.13 -> 52.4254 Effect 2 sp_potency 12.6982 -> 11.8601 (2026-11-26, raid-buff-sets retune R1, user ruling: Fire x0.934; Frost also casts it, intended).'
           ' Fire Tuning 205101 retired (2026-11-26, raid-buff-sets retune R1, user ruling: no hidden tuning passives): its -4% on Fireball and Blizzard, the `fire` tooltip variable and its Fanned Flames rank 3 link are gone, so Fireball carries only its potency (x0.934 above) for Fire and Frost alike; the id stays unused (clients may have cached it).'
-          ' Effect 1 sp_potency 52.4254 -> 49.0702 Effect 2 sp_potency 11.8601 -> 11.1011 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).',
+          ' Effect 1 sp_potency 52.4254 -> 49.0702 Effect 2 sp_potency 11.8601 -> 11.1011 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
+          ' Effect 1 sp_potency 49.0702 -> 43.6725, effect 2 sp_potency 11.1011 -> 9.88 (2026-11-29, gear-scaling GS5 P2, user ruling: Fanned Flames back to 15/30/45%, paid for by Fireball and Pyroblast x0.89; Frost\'s Brain Freeze Fireballs take the same cut, offset inside Frost\'s own Frostbolt trim).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 seconds.', 'BaseLevel': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls a fiery ball that causes {pot1} Fire damage and an additional {pot2.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_1': 1, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 67, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
     tooltip_vars=frost_talent_tooltip,
 )
@@ -1491,7 +1493,7 @@ ice_lance_30455 = spell(
     mana_cost_pct=6,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.4453, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=39.3128, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=186,
     notes='EDITED for docs/frost-mage-redesign.md sec 2 (Ice Lance): "Now learnable at level 15, will need to create scaling for it." BaseLevel/SpellLevel 66->15; base_points/points_per_level rescaled to keep the same level-80 ceiling the old 66-anchored single-rank bootstrap landed on (~217 before spell power) - a real balance pass should replace this placeholder slope. single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 66); RealPointsPerLevel from rank1→top rank\'s own top level (82, chain has a gap at 60) slope (anchor rank 42914, rank 3); coefficient/cast_time_ms/mana_cost_pct from max rank (42914, rank 3); MaxLevel set to 80 | potency system P5 (Mage pass): converted to sp_potency=60.7 (mage-potency-proposals.txt). Effect 1 sp_potency 60.7 -> 72.8 (2026-10-08, DPS balance pass, user ruling: Frost burst +20%). Effect 1 sp_potency 72.8 -> 87.4 (2026-10-08, DPS balance pass, user ruling: Frost damage and mana). Effect 1 sp_potency 87.4 -> 91.8 (2026-10-08, DPS balance pass, user ruling: Frost +5%).'
@@ -1502,7 +1504,8 @@ ice_lance_30455 = spell(
           ' Effect 1 sp_potency 43.505 -> 45.2452 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 1 sp_potency 45.2452 -> 43.9783 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 43.9783 -> 41.9993 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
-          ' Effect 1 sp_potency 41.9993 -> 40.4453 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).',
+          ' Effect 1 sp_potency 41.9993 -> 40.4453 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 40.4453 -> 39.3128 (x0.972; 2026-11-29, gear-scaling GS5 P2, user ruling: pays for the Brain Freeze Fireball\'s +10/20/30% direct damage).',
     tooltip_vars=frost_talent_tooltip,
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 15, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1*mult} Frost damage to an enemy target.  Causes triple damage against Frozen targets.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 38.0, 'SpellClassMask_1': 131072, 'SpellClassSet': 3, 'SpellLevel': 15, 'SpellVisualID_1': 7906, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -2249,8 +2252,8 @@ pyroblast_11366 = spell(
     range_yards=35.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=43.58, potency_kind='direct', implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=12.523, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=38.7862, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=11.1455, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     spell_icon_id=184,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): eff1 converted to sp_potency=72.7, eff2 to sp_potency=10.7 (both mage-potency-proposals.txt). 2026-10-07: mana_cost_pct 22 -> 18 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 18 -> 15 (2026-10-08, DPS balance pass, user ruling: Fire mana). Effect 1 sp_potency 72.7 -> 58.2 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 2 sp_potency 10.7 -> 8.6 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana).'
@@ -2268,7 +2271,8 @@ pyroblast_11366 = spell(
           ' Effect 1 sp_potency 50.3671 -> 47.3451 Effect 2 sp_potency 14.4733 -> 13.6049 (2026-11-26, raid-buff-sets retune R3, user ruling: Fire x0.94).'
           ' Effect 1 sp_potency 50.3671 -> 48.8561 Effect 2 sp_potency 14.4733 -> 14.0391 (2026-11-26, raid-buff-sets retune R4: Fire x0.97 instead of x0.94, R3 measured 1,448).'
           ' Effect 1 sp_potency 48.8561 -> 45.7293 Effect 2 sp_potency 14.0391 -> 13.1406 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
-          ' sp_potency 45.7293 -> 43.58 sp_potency 13.1406 -> 12.523 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).',
+          ' sp_potency 45.7293 -> 43.58 sp_potency 13.1406 -> 12.523 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
+          ' Effect 1 sp_potency 43.58 -> 38.7862, effect 2 sp_potency 12.523 -> 11.1455 (2026-11-29, gear-scaling GS5 P2, user ruling: Fanned Flames back to 15/30/45%, paid for by Fireball and Pyroblast x0.89).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 seconds.', 'BaseLevel': 20, 'CastingTimeIndex': 6, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls an immense fiery boulder that causes {pot1} Fire damage and an additional {pot2.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_1': 4194304, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 2253, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

@@ -218,3 +218,11 @@ TAMED_PET_PASSIVE_01_MASK = (TAMED_PET_PASSIVE_01, 0, 0)                        
 # Earthen Bulwark carry PET_ABILITY only (ruling 10: Mobility does not reach them).
 PET_UTILITY_CARRIER = (0, PET_ABILITY | PET_UTILITY, 0)
 PET_UTILITY_READER = (0, PET_UTILITY, 0)
+
+# --- gear-scaling GS5 P2 (2026-11-29): the Aspect of the Beast pet buff 201603 on d2 b10 ---
+# d2 b10 was CHIMERA_TRIGGERS, a backup bit since S2a stripped it from Chimera Shot - Serpent 53353. Its only other
+# carriers are the stock Chimera Shot - Viper / Scorpid / Wyvern 53358 / 53359 / 53366, which nothing casts (the stock
+# spell_hun_chimera_shot is unbound from 53209). Reader: Improved Aspect of the Beast eff1 (the buff's EFFECT1 bonus).
+# Never an aspect bit (ASPECT_SPECIFIC): 201603 must not count as an aspect.
+BEAST_PET_BUFF = CHIMERA_TRIGGERS                                                # d2 0x400
+BEAST_PET_BUFF_READER = (0, 0, BEAST_PET_BUFF)

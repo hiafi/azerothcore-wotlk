@@ -552,8 +552,8 @@ aspect_of_the_beast_13161 = spell(
         Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=-1, implicit_target_a=1, trigger_spell=0),
     ],
     spell_icon_id=1510,
-    notes='pulled from existing data',
-    raw_overrides={'ActiveIconID': 122, 'AttributesEx': 131072, 'AttributesEx3': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Ranged attacks may increase your pet\'s damage.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The hunter takes on the aspects of a beast. Your ranged attacks have a $h% chance to send your pet into a rage, increasing the damage it deals by $201603s1% for $201603d. This effect cannot occur more than once every 10 sec. Only one Aspect can be active at a time.', 'EffectBasePoints_3': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_3': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 5, 'ProcTypeMask': 0x140, 'RangeIndex': 1, 'SpellClassMask_3': 16, 'SpellClassSet': 9, 'SpellDescriptionVariableID': 4294967295, 'SpellLevel': 20, 'SpellVisualID_1': 3139},
+    notes='pulled from existing data. Description: internal cooldown 10 -> 20 sec (the spell_proc row in hunter_shared_spells.py) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B).',
+    raw_overrides={'ActiveIconID': 122, 'AttributesEx': 131072, 'AttributesEx3': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Ranged attacks may increase your pet\'s damage.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The hunter takes on the aspects of a beast. Your ranged attacks have a $h% chance to send your pet into a rage, increasing the damage it deals by $201603s1% for $201603d. This effect cannot occur more than once every 20 sec. Only one Aspect can be active at a time.', 'EffectBasePoints_3': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_3': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 5, 'ProcTypeMask': 0x140, 'RangeIndex': 1, 'SpellClassMask_3': 16, 'SpellClassSet': 9, 'SpellDescriptionVariableID': 4294967295, 'SpellLevel': 20, 'SpellVisualID_1': 3139},
 )
 
 
@@ -1173,7 +1173,7 @@ kill_command_34026 = spell(
     mana_cost_pct=3,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=44.4016, potency_kind='direct', implicit_target_a=6),  # GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=47.7317, potency_kind='direct', implicit_target_a=6),  # GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
         Effect(type=EffectType.DUMMY, implicit_target_a=6),
     ],
     spell_icon_id=2226,
@@ -1192,6 +1192,7 @@ kill_command_34026 = spell(
         ' Effect 1 ap_potency 56.7835 -> 57.6944 (2026-11-26, raid-buff-sets retune R4: x0.95 instead of x0.935, R3 measured 1,491).'
         ' Effect 1 ap_potency 57.6944 -> 46.1555 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: BM x0.80 on its BM-only abilities, BM 1,732 -> ~1,520).'
         ' Effect 1 ap_potency 46.1555 -> 44.4016 (x0.962) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% DPS-neutral trim, x0.962 on its BM-only abilities).'
+        ' Effect 1 ap_potency 44.4016 -> 47.7317 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2136,7 +2137,7 @@ explosive_shot_53301 = spell(
     duration_ms=2000,
     effects=[
         # The hit (SURVIVAL 5.5, V2): the only 53301 potency.
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=35.2475, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=28.903, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
         # A bare 1 s timer (live 0, no potency, no potency_excluded): its d1 b31 hardcode (cast 53352 with BP0 =
         # m_amount, SpellAuraEffects.cpp) is prevented by spell_hun_explosive_shot_rework, which casts 53352 with no bp.
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DUMMY,
@@ -2157,7 +2158,8 @@ explosive_shot_53301 = spell(
           ' Effect 1 ap_potency 64.3 -> 44.303 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
           ' Effect 1 ap_potency 44.303 -> 39.8727 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 39.8727 -> 41.4676 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 41.4676 -> 35.2475 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 41.4676 -> 35.2475 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
+    ' Effect 1 ap_potency 35.2475 -> 28.903 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Taking Fire damage every second.', 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You fire an explosive charge into the enemy target, dealing {pot1*tntdemo} Fire damage. The charge blasts the target every second for an additional $d, dealing ' + pot_text(explosive_shot_53352, var='tntdemo') + ' Fire damage each time. Nearby enemies take $202054s2% of the damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 35, 'Speed': 40.0, 'SpellClassMask_2': 2147483648, 'SpellClassSet': 9, 'SpellLevel': 30, 'SpellVisualID_1': 11828, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2331,13 +2333,14 @@ chimera_shot_53209 = spell(
     effects=[
         Effect(type=77, die_sides=0, implicit_target_a=6),
         Effect(type=121, base_points=-1, implicit_target_a=6),
-        Effect(type=31, weapon_potency=85, implicit_target_a=6),   # R2-15 (user 2026-10-13); placeholder, M; 2026-11-01 pass 1031: 135 -> 122; 2026-11-15: 122 -> 159; 2026-11-16 ST1000: 159 -> 183
+        Effect(type=31, weapon_potency=80, implicit_target_a=6),   # R2-15 (user 2026-10-13); placeholder, M; 2026-11-01 pass 1031: 135 -> 122; 2026-11-15: 122 -> 159; 2026-11-16 ST1000: 159 -> 183
     ],
     spell_icon_id=3412,
     notes='pulled from existing data. Effect 3 weapon_potency 135 -> 122 (2026-11-01, DPS balance pass 1031, user ruling: Chimera Shot -10%; 135 x 0.9 = 121.5, weapon_potency must be whole, rounded up). Effect 3 weapon_potency 122 -> 159 (2026-11-15, balance on the Normal-tier kits, user ruling: Chimera Shot +30%; 122 x 1.3 = 158.6, weapon_potency must be whole, rounded up). Effect 3 weapon_potency 159 -> 183 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Chimera Shot +15%; 159 x 1.15 = 182.85, weapon_potency must be whole, rounded up, so +15.1%).'
     ' Effect 3 weapon_potency 183 -> 122 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
     ' Effect 3 weapon_potency 122 -> 99 (122 x 0.81 = 98.82, weapon_potency must be whole, so x0.8115; Chimera Shot - Serpent 53353 is 40% of the Serpent Sting total, so it follows Serpent Sting at x0.90) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: MM-only x0.81).'
-    ' Effect 3 weapon_potency 99 -> 85 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Marksmanship x0.85 on its MM-only abilities, MM 1,682 -> ~1,520).',
+    ' Effect 3 weapon_potency 99 -> 85 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Marksmanship x0.85 on its MM-only abilities, MM 1,682 -> ~1,520).'
+    ' Effect 3 weapon_potency 85 -> 80 (x0.941, multiple of 5) (2026-11-29, gear-scaling GS5 P2, user ruling: Marksmanship Proc Chance lever (Wild Quiver 15/30/45%), DPS-neutral trim on its MM-only abilities: x0.85 on Viper\'s Bite, Viper\'s Venom and Convergence; Chimera Shot, Sniper\'s Mark and Viper\'s Mark -5 / -10 weapon %).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "You deal $s3% weapon damage, refreshing your Serpent Sting on the target and instantly dealing " + _c(CHIMERA_SERPENT_BURST_PCT) + "% of its total damage. Each of your marks on the target also triggers, without being consumed: Sniper's Mark makes this a critical strike with " + _c(CHIMERA_SNIPER_CRIT_DAMAGE) + "% more critical strike damage; Viper's Mark adds a stack and applies Viper's Venom; Falcon's Mark increases your attack power by $201947s1% for $201947d.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_3': 1, 'SpellClassSet': 9, 'SpellLevel': 60, 'SpellVisualID_1': 11725, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

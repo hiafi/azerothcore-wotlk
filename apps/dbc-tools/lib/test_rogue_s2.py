@@ -185,7 +185,7 @@ AMOUNTS = (
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(SV, (20, 40))]                                   # Second Volley
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(LS, (1, 2))]                                     # Lingering Shadow
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(FIN, (20, 40))]                                  # Finality (M2a)
-    + [(HEM_R, 1, AURA_DUMMY, 30)]                                                             # Hemorrhage
+    + [(HEM_R, 1, AURA_DUMMY, 25)]                                                             # Hemorrhage (P2: was 30)
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(EXE, (10, 20))]                                  # Executioner
     + [(PRE_R, 1, AURA_DUMMY, 2)]                                                              # Premeditation
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(MOS_R, (4, 8, 12))]                              # Master of Subtlety
@@ -255,7 +255,7 @@ CONSTS = {   # name -> (value, cpp type), brief section 6
     "SINISTER_CALLING_PCT_PER_CP": (4, "int32"), "SINISTER_CALLING_MAX_TARGETS": (3, "int32"),
     "SECOND_VOLLEY_DELAY_MS": (300, "int32"), "THROWING_SPEC_EXTRA_TARGETS": (2, "int32"),
     "THROWING_SPEC_RADIUS_YD": (8.0, "float"), "AKAARI_ECHO_DELAY_MS": (2000, "int32"),
-    "AKAARI_ECHO_SHARE_PCT": (50, "int32"), "AKAARI_CLONE_DESPAWN_MS": (1500, "int32"),
+    "AKAARI_ECHO_SHARE_PCT": (100, "int32"), "AKAARI_CLONE_DESPAWN_MS": (1500, "int32"),
     "AKAARI_CLONE_BEHIND_YD": (1.5, "float"), "AKAARI_CLONE_SWING_DELAY_MS": (200, "int32"),
     "MASTER_OF_SUBTLETY_TAIL_MS": (8000, "int32"), "MOMA_TAIL_MS": (3000, "int32"),
     "HONOR_AMONG_THIEVES_ALLY_RANGE_YD": (40.0, "float"), "CHEAT_DEATH_CAP_MAX_HEALTH_PCT": (15, "int32"),

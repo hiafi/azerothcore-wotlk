@@ -199,20 +199,28 @@ arcane_attunement_201832 = _attunement(201832, 1, 9)
 arcane_attunement_201833 = _attunement(201833, 2, 19)
 arcane_attunement_201834 = _attunement(201834, 3, 29)
 
-# ---- (3,3) Improved Aspect of the Beast 1397: Beast trigger chance and pet damage.
+# ---- (3,3) Improved Aspect of the Beast 1397: Beast trigger chance and the Beast buff's damage.
+# GS5 P2 2026-11-29 (user ruling: Proc Chance reach, Beast Mastery option B): eff1 was a flat pet damage +3/6/9%
+# (ALL_EFFECTS on TAMED_PET_PASSIVE_01, stored 2 / 5 / 8); now a flat EFFECT1 +8/16/25% on the Beast pet buff 201603
+# (stored 7 / 15 / 24, BEAST_PET_BUFF_READER), so the buff is +50% at rank 3. Same average pet bonus at 0 Proc Chance
+# (1.09 x (1 + 0.15 x 55% uptime) = 1.18 before, 1 + 0.50 x 35% uptime = 1.175 after); the 20 s ICD leaves uptime for
+# Proc Chance to reach.
 def _aotb(spell_id, rank, chance, damage):
     return _rank(
         spell_id, 'Improved Aspect of the Beast', rank,
-        [_flat(SpellModOp.CHANCE_OF_SUCCESS, chance), _flat(SpellModOp.ALL_EFFECTS, damage)], 1562,
-        "Increases the chance for your Aspect of the Beast to send your pet into a rage by $s1%, and increases the "
-        "damage done by your pet by $s2%.",
-        masks={1: (0, 0, m.ASPECT_OF_THE_BEAST), 2: (m.TAMED_PET_PASSIVE_01, 0, 0)},
+        [_flat(SpellModOp.CHANCE_OF_SUCCESS, chance), _flat(SpellModOp.EFFECT1, damage)], 1562,
+        "Increases the chance for your Aspect of the Beast to send your pet into a rage by $s1%, and the damage "
+        "bonus of that rage by $s2%.",
+        masks={1: (0, 0, m.ASPECT_OF_THE_BEAST), 2: m.BEAST_PET_BUFF_READER},
+        notes=f"{_NOTE} Effect 2 ALL_EFFECTS on TAMED_PET_PASSIVE_01 (pet damage) -> EFFECT1 on BEAST_PET_BUFF_READER "
+              f"(the Beast buff 201603), live +{damage + 1}% (2026-11-29, gear-scaling GS5 P2, user ruling: Proc "
+              f"Chance reach, Beast Mastery option B).",
     )
 
 
-improved_aspect_of_the_beast_201835 = _aotb(201835, 1, 1, 2)
-improved_aspect_of_the_beast_201836 = _aotb(201836, 2, 3, 5)
-improved_aspect_of_the_beast_201837 = _aotb(201837, 3, 5, 8)
+improved_aspect_of_the_beast_201835 = _aotb(201835, 1, 1, 7)
+improved_aspect_of_the_beast_201836 = _aotb(201836, 2, 3, 15)
+improved_aspect_of_the_beast_201837 = _aotb(201837, 3, 5, 24)
 
 # ---- (4,0) Stomp 1390: one-rank DUMMY marker; the text shows 201804's potency value times Earthshaker (tooltip var 1161).
 stomp_talent_201838 = _rank(

@@ -9,7 +9,7 @@ from lib.dsl.registry import leave_spell_group, pot_text, procs_on, remove_spell
 
 from . import _masks as m
 from .rogue_combat import (DEFLECTION_CAP, ENDURANCE_CAP, HACK_AND_SLASH_CHANCE_PCT, PREY_CRIT_HEALTH_PCT,
-                           PREY_DAMAGE_HEALTH_PCT, SURPRISE_ATTACKS_EXTRA_SHOTS, UNFAIR_ADVANTAGE_ICD_MS, _c, _sec)
+                           PREY_DAMAGE_HEALTH_PCT, UNFAIR_ADVANTAGE_ICD_MS, _SURPRISE_CAP, _c, _sec)
 from .rogue_subtlety import (CHEAT_DEATH_CAP_MAX_HEALTH_PCT, SINISTER_CALLING_MAX_TARGETS, SINISTER_CALLING_PCT_PER_CP,
                              SLAUGHTER_CDR_MS, THROWING_SPEC_EXTRA_TARGETS, sinister_calling_volley_204165)
 
@@ -413,11 +413,11 @@ improved_sinister_strike_13732 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=59, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +5% -> +60% (stored 4 -> 59) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -802,11 +802,11 @@ improved_sinister_strike_13863 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=119, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +10% -> +120% (stored 9 -> 119) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2386,13 +2386,14 @@ serrated_blades_14171 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +10% -> +5% (stored 9 -> 4) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2427,13 +2428,14 @@ serrated_blades_14172 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +20% -> +10% (stored 19 -> 9) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2468,13 +2470,14 @@ serrated_blades_14173 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +30% -> +15% (stored 29 -> 14) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -3899,7 +3902,7 @@ surprise_attacks_32601 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': _with_cap('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush and Shiv by $s1%.', 'Capstone Bonus: When your Sinister Strike strikes an additional time, you have a $203982s2% chance that your next Pistol Shot fires ' + _c(SURPRISE_ATTACKS_EXTRA_SHOTS) + ' additional times.', False),
+        'Description_Lang_enUS': _with_cap('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush and Shiv by $s1%.', _SURPRISE_CAP, False),
         'EffectBonusMultiplier_1': 1.0,
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,

@@ -458,8 +458,8 @@ slam_1464 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=150, implicit_target_a=6),
-        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=13.4825, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=130, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=11.685, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=slam_tooltip,
@@ -478,6 +478,9 @@ slam_1464 = spell(
           ' Effect 1 weapon_potency 150 -> 165 (2026-11-15, balance on the Normal-tier kits, user ruling: Slam +10%). Effect 2 sp_potency 13.5 -> 14.85 (2026-11-15, balance on the Normal-tier kits, user ruling: Slam +10%).'
           ' Effect 1 weapon_potency 165 -> 190 (189.75 rounded to a whole number, so x1.152); Effect 2 sp_potency 14.85 -> 17.0775 (2026-11-26, raid-buff-sets retune R1, user ruling: Arms and Fury, Slam x1.15).'
           ' Effect 1 weapon_potency 190 -> 150 (x0.789, nearest 5); Effect 2 sp_potency 17.0775 -> 13.4825 (x0.789) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms and Fury, Slam about x0.79).'
+          ' Effect 1 weapon_potency 150 -> 130 (x0.867, nearest 5); Effect 2 sp_potency 13.4825 -> 11.685 (x0.867) '
+          '(2026-11-29, GS5 P2 Proc Chance levers: pays for Bloodsurge +60% (Fury) and Sudden Death 10/20/30% (Arms), '
+          'DPS-neutral at ilvl 66).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 131072, 'AttributesEx3': 1024, 'AttributesEx6': 32, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant strike that deals ${$m1*$<mult>}% weapon damage plus {pot2.avg*mult}.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'InterruptFlags': 0, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 2097152, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellVisualID_1': 1165, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

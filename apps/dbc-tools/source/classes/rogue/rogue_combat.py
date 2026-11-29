@@ -163,7 +163,9 @@ OPPORTUNITY_EMPOWER_PCT = const(
     'OPPORTUNITY_EMPOWER_PCT', 50, 'Opportunity: Pistol Shot bonus damage, % (203984 eff1, the extra shots\' stamp) '
     '[fixed].')
 SURPRISE_ATTACKS_EXTRA_SHOTS = const(
-    'SURPRISE_ATTACKS_EXTRA_SHOTS', 2, 'Surprise Attacks capstone: extra Pistol Shots [fixed].')
+    'SURPRISE_ATTACKS_EXTRA_SHOTS', 1, 'Surprise Attacks capstone: extra Pistol Shots [fixed] (2 -> 1 with the '
+    'chance 40% -> 100%, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: Proc '
+    'Chance counted once).')
 SURPRISE_SHOT_DELAY_MS = const(
     'SURPRISE_SHOT_DELAY_MS', 200, 'Surprise Attacks capstone: delay between the shots, ms [tune].')
 IMPROVED_RIPOSTE_EXTRA_TARGETS = const(
@@ -534,16 +536,20 @@ between_the_eyes_203959 = spell(
 scripted_by(between_the_eyes_203959, 'spell_rog_between_the_eyes')
 
 # ---- the Between the Eyes talent: marker 203957 and the learn rank 203956 (C7, item 3) ----
-# The marker: hidden passive DUMMY 25 (the second strike's % chance; its presence also gates Eviscerate's Opportunity),
+# The marker: hidden passive DUMMY 10 (the second strike's % chance, 25 -> 10 on 2026-11-29; its presence also gates
+# Eviscerate's Opportunity),
 # learned by the rank. The rank: eff0 LEARN_SPELL Pistol Shot, eff1 LEARN_SPELL Between the Eyes, eff2 LEARN_SPELL the
 # marker (the DK 61154 shape: `_addTalentAurasAndSpells` learns the targets as temporary spells and never casts a learn
 # rank as an aura; resetTalents unlearns them), SpellLevel 20, hidden.
 between_the_eyes_marker_203957 = _rank(
-    203957, 'Between the Eyes', None, _ROW_BETWEEN_THE_EYES, [_dummy(24)], _ICON_BETWEEN_THE_EYES,
+    203957, 'Between the Eyes', None, _ROW_BETWEEN_THE_EYES, [_dummy(9)], _ICON_BETWEEN_THE_EYES,
     'Your Sinister Strike has a $s1% chance to strike a second time and grant Opportunity.',
     notes='The talent\'s marker (C7): DUMMY 25 (the % chance of Sinister Strike\'s second strike, read by '
           'GetRankAmount EFFECT_0 in Rogue::OnSinisterStrikeHit; presence also gates Eviscerate\'s Opportunity). '
-          'Taught by the learn rank 203956 (LEARN_SPELL eff2) and checked with HasAura / known.')
+          'Taught by the learn rank 203956 (LEARN_SPELL eff2) and checked with HasAura / known. '
+          'DUMMY 25 -> 10 (stored 24 -> 9) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, '
+          'Combat option A: the roll carried most of Combat\'s Proc Chance value; Improved Sinister Strike +5/10% -> '
+          '+60/120% keeps Combat DPS-neutral).')
 
 between_the_eyes_learn_203956 = _rank(
     203956, 'Between the Eyes', 1, _ROW_BETWEEN_THE_EYES,
@@ -653,10 +659,11 @@ scripted_by(pistol_shot_extra_203988, 'spell_rog_pistol_shot_extra')
 # ---- Surprise Attacks buff 203989 (capstone) ----
 surprise_attacks_buff_203989 = _buff(
     203989, 'Surprise Attacks', [_dummy(0)], _ICON_SURPRISE_BUFF, 20000,
-    'Your next Pistol Shot fires additional times.',
+    'Your next Pistol Shot fires an additional time.',
     notes='rogue-rework S3a A3, combat doc "Surprise Attacks": DUMMY, 20 s (idx 18), visible, number-free text, Ex1 '
-          '0x20. Cast by Rogue::OnSinisterStrikeHit when the second strike fires and the roll passes; consumed by '
-          'the next Pistol Shot (two extra shots at +SURPRISE_SHOT_DELAY_MS).',
+          '0x20. Cast by Rogue::OnSinisterStrikeHit when the second strike fires (100% since GS5 P2); consumed by '
+          'the next Pistol Shot (SURPRISE_ATTACKS_EXTRA_SHOTS extra shots at +SURPRISE_SHOT_DELAY_MS steps; one since '
+          'GS5 P2 2026-11-29, was two). Text "fires additional times" -> "fires an additional time".',
 )
 
 
@@ -835,22 +842,25 @@ improved_feint_203979 = _rank(
 # the capstone chance (DUMMY 40 %) ----
 _SURPRISE_TEXT = ('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, '
                   'Backstab, Ambush and Shiv by $s1%.')
-_SURPRISE_CAP = ('Capstone Bonus: When your Sinister Strike strikes an additional time, you have a $203982s2% chance that '
-                 f'your next Pistol Shot fires {_c(SURPRISE_ATTACKS_EXTRA_SHOTS)} additional times.')
+_SURPRISE_SHOTS = int(SURPRISE_ATTACKS_EXTRA_SHOTS['value'])
+_SURPRISE_CAP = ('Capstone Bonus: When your Sinister Strike strikes an additional time, your next Pistol Shot fires '
+                 + ('an additional time.' if _SURPRISE_SHOTS == 1 else f'{_SURPRISE_SHOTS} additional times.'))
 
 
 def _surprise_attacks(spell_id, rank):
     effects = [_pct(SpellModOp.DAMAGE, 2 * rank - 1)]
     if rank == 3:
-        effects.append(_dummy(39))
+        effects.append(_dummy(99))
     return _rank(
         spell_id, 'Surprise Attacks', rank, _ROW_SURPRISE_ATTACKS, effects, _ICON_SURPRISE_ATTACKS,
         _with_cap(_SURPRISE_TEXT, _SURPRISE_CAP, rank == 3), raw=_reads(eff0=m.SURPRISE_ATTACKS_READ),
         notes=f'eff0 pct DAMAGE +{2 * rank}% (stored {2 * rank - 1}) on m.SURPRISE_ATTACKS_READ (Sinister '
               'Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush, Shiv, the second strike and the '
               'extra shots)'
-              + ('; eff1 DUMMY 40 is the capstone chance (read by GetRankAmount EFFECT_1 in '
-                 'Rogue::OnSinisterStrikeHit; $203982s2).' if rank == 3 else '.'))
+              + ('; eff1 DUMMY 100 is the capstone chance (read by GetRankAmount EFFECT_1 in '
+                 'Rogue::OnSinisterStrikeHit; 40 -> 100 with the extra shots 2 -> 1, 2026-11-29, gear-scaling GS5 '
+                 'P2, user ruling: Proc Chance reach, Combat option A: Proc Chance no longer multiplies the capstone '
+                 'a second time).' if rank == 3 else '.'))
 
 
 surprise_attacks_203981 = _surprise_attacks(203981, 2)

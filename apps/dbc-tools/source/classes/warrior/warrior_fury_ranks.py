@@ -408,7 +408,8 @@ def _blood_rush(spell_id, rank, chance):
         f'warrior-rework S3 A2b (D14, doc "Blood Rush"): rank {rank}. eff0 PROC_TRIGGER_SPELL -> 204637, DBC '
         f'ProcTypeMask 0x10, ProcChance {chance} [tune]; spell_proc: flags 0x10, family 4, Bloodthirst d1 0x400, CAST '
         f'phase.',
-        _raw(f'After you use Bloodthirst, your next Rampage within 5 sec has a {chance}% chance to cost no rage.',
+        _raw(f'After you use Bloodthirst, your next Rampage within 10 sec has a {chance}% chance to cost no rage and '
+             f'deal 50% more damage.',
              ProcTypeMask=_PROC_MELEE_ABILITY, ProcChance=chance),
     )
 
@@ -608,7 +609,7 @@ def _enrage(spell_id, rank):
         f'{percent}% (bp {percent - 1}): eff0 physical damage, eff1 melee haste, read through GetRankCarrier by '
         f'Warrior::GetEnrageBonusPct and the Enrage buff 204636. ProcTypeMask / ProcChance 0, spell_proc -12317 '
         f'removed (its script binding is unbound in warrior_fury.py).',
-        _stock_raw(rank, f'Every 200 rage you spend Enrages you, increasing your physical damage by {percent}% and '
+        _stock_raw(rank, f'Every 250 rage you spend Enrages you, increasing your physical damage by {percent}% and '
                          f'your melee haste by {percent}% for 12 sec. Recklessness also Enrages you.',
                    ProcTypeMask=0, ProcChance=0, SpellLevel=1, DurationIndex=0),
         attributes=262352,

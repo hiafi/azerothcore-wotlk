@@ -2800,13 +2800,12 @@ arcane_empowerment_31579 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108),
         Effect(type=65, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31579s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31579s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31579s1% and the damage of your Arcane Missiles by $31579s3%. In addition, increases the damage of all party and raid members within 100 yds by $31579s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31579s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 5% -> 15%, effect3 (Missiles +10%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66.',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31579s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31579s1%. In addition, increases the damage of all party and raid members within 100 yds by $31579s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2822,13 +2821,12 @@ arcane_empowerment_31582 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=24, implicit_target_a=1, apply_aura=108),
         Effect(type=65, base_points=1, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31582s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31582s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31582s1% and the damage of your Arcane Missiles by $31582s3%. In addition, increases the damage of all party and raid members within 100 yds by $31582s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31582s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 10% -> 25%, effect3 (Missiles +20%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66.',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31582s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31582s1%. In addition, increases the damage of all party and raid members within 100 yds by $31582s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2844,13 +2842,12 @@ arcane_empowerment_31583 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=108),
         Effect(type=65, base_points=2, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31583s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31583s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31583s1% and the damage of your Arcane Missiles by $31583s3%. In addition, increases the damage of all party and raid members within 100 yds by $31583s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31583s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 15% -> 40%, effect3 (Missiles +30%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66.',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31583s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31583s1%. In addition, increases the damage of all party and raid members within 100 yds by $31583s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3936,10 +3933,11 @@ brain_freeze_44546 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 5, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 5 -> 10; new EFFECT_1 DUMMY = the direct damage bonus (+10%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3956,10 +3954,11 @@ brain_freeze_44548 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 10 -> 20; new EFFECT_1 DUMMY = the direct damage bonus (+20%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 20, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3976,10 +3975,11 @@ brain_freeze_44549 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 15 -> 30; new EFFECT_1 DUMMY = the direct damage bonus (+30%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 30, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -5783,10 +5783,10 @@ fanned_flames_200108 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=5, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=15, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 1: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (15) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 1: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (15) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 5 -> 15, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
     raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 1', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 15% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 
@@ -5803,10 +5803,10 @@ fanned_flames_200109 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=10, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=30, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 2: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (30) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 2: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (30) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 10 -> 30, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
     raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 2', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 30% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 
@@ -5823,10 +5823,10 @@ fanned_flames_200110 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=15, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=45, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 3: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (45) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 3: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (45) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 15 -> 45, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
     raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 3', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 45% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 

@@ -411,8 +411,8 @@ namespace WarriorData
     constexpr float CHARGE_COMBAT_MIN_YD = 8.0f; // Charge in combat: the distance at which the in-combat rage is lowest (5 rage), the spell minimum range [fixed].
     constexpr int32 COMMANDING_PRESENCE_AT_60 = 30; // Commanding Presence: Strength (Battle Shout) / Stamina (Commanding Shout) at rank 2 and level 60, scaled linearly with the warrior's level, half at rank 1 (handoff Q6) [tune].
     constexpr uint32 DANCE_OF_DEATH_HEAL_ICD_MS = 5000; // Dance of Death capstone: internal cooldown of the heal in milliseconds (the crit buff has none) [fixed].
-    constexpr int32 ENRAGE_METER_FILL = 200; // Enrage meter: rage points paid per fill (doc "Enrage" 190; user 2026-10-30: 200; the C++ multiplies by 10 for power units) [tune].
-    constexpr int32 ENRAGE_METER_STACK = 10; // Enrage meter: rage points per displayed stack (at most 19 shown: the 200th rage fires Enrage) [fixed].
+    constexpr int32 ENRAGE_METER_FILL = 250; // Enrage meter: rage points per fill (doc "Enrage" 190; user 2026-10-30: 200; GS5 P2 2026-11-29: 250, since free casts now count their base cost; the C++ multiplies by 10 for power units) [tune].
+    constexpr int32 ENRAGE_METER_STACK = 10; // Enrage meter: rage points per displayed stack (at most 24 shown: the 250th rage fires Enrage) [fixed].
     constexpr uint32 HEROIC_LEAP_AIR_MS = 1000; // Heroic Leap: air time of the leap in milliseconds, whatever the distance (P0 proven shape) [tune].
     constexpr float HEROIC_LEAP_APEX_YD = 5.0f; // Heroic Leap: apex height of the jump arc in yards (MoveJump speedZ = sqrt(2 g apex)) [tune].
     constexpr int32 IMPROVED_EXECUTE_HEALTH_PCT = 20; // Improved Execute: the target health below which the bonus is doubled and the capstone stacks [tune].

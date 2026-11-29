@@ -117,7 +117,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
         # ---- reworked stock rows: costs, effect order (percent first), levels
         SS: {"ManaCost": 40, "SpellLevel": 1, "BaseLevel": 1, "Effect_1": 31, "EffectBasePoints_1": 184,   # raid-buff-sets R1 2026-11-26: 220% (x0.85; BAL1 2026-11-15: 260% (1031: 200%, M2a 250%)
              "Effect_2": 121, "Effect_3": 80, "MaxLevel": 0, "StartRecoveryCategory": 133, "StartRecoveryTime": 1000},
-        BS: {"ManaCost": 45, "SpellLevel": 4, "BaseLevel": 4, "Effect_1": 31, "EffectBasePoints_1": 369,   # raid-buff-sets R1 2026-11-26: 460% (Subtlety x0.77; BAL2 round 2: 600% (DPS balance pass 1031 500%, M2a 250%)
+        BS: {"ManaCost": 45, "SpellLevel": 4, "BaseLevel": 4, "Effect_1": 31, "EffectBasePoints_1": 324,   # GS5 P2 2026-11-29: 325% (Subtlety Akaari trade); raid-buff-sets R1 2026-11-26: 460% (Subtlety x0.77; BAL2 round 2: 600% (DPS balance pass 1031 500%, M2a 250%)
              "Effect_2": 121, "Effect_3": 80},
         AMBUSH: {"ManaCost": 45, "SpellLevel": 18, "BaseLevel": 18, "Effect_1": 31, "EffectBasePoints_1": 229,   # raid-buff-sets R1 2026-11-26: 290% (Subtlety x0.77; BAL2 round 2: 378% (R4 315%, M2a 350%)
                  "Effect_2": 121, "Effect_3": 80, "EffectBasePoints_3": 1, "RangeIndex": idx["r25"],

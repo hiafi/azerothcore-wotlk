@@ -331,7 +331,7 @@ rip_1079 = spell(
     range_yards=5.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=1.35513, cp_ap_potency=2.49628, potency_kind='periodic'),
+        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=1.13831, cp_ap_potency=2.09688, potency_kind='periodic'),
     ],
     spell_icon_id=108,
     notes=(
@@ -350,8 +350,9 @@ rip_1079 = spell(
         ' ap_potency 1.7329 -> 1.47297; cp_ap_potency 3.19218 -> 2.71335 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85). Tooltip AP terms rewritten for 1.47297 + n*2.71335: 0.0281/0.0464/0.0646/0.0829/0.1011 -> 0.0239/0.0394/0.0549/0.0704/0.0859.'
         ' Tooltip AP terms 0.0239/0.0394/0.0549/0.0704/0.0859 -> 0.0277/0.0457/0.0636/0.0816/0.0995 (2026-11-27, gear-scaling GS3 review fix, added the AP_COEF_SCALE / DEFAULT_R factor 2.49 / 2.15 = 1.158 the old terms left out, so Rip agrees with Ferocious Bite and the generated spell_bonus_data).'
         ' ap_potency 1.47297 -> 1.35513; cp_ap_potency 2.71335 -> 2.49628 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim) Tooltip AP terms 0.0277/0.0457/0.0636/0.0816/0.0995 -> 0.0255/0.0420/0.0585/0.0750/0.0916 (same formula on 1.35513 + n*2.49628).'
+        ' ap_potency 1.35513 -> 1.13831; cp_ap_potency 2.49628 -> 2.09688 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point, DPS-neutral at ilvl 66) Tooltip AP terms 0.0255/0.0420/0.0585/0.0750/0.0916 -> 0.0214/0.0353/0.0492/0.0631/0.0769 (same formula on 1.13831 + n*2.09688).'
     ),
-    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0255*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0420*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0585*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0750*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0916*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0214*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0353*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0492*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0631*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0769*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -420,8 +421,8 @@ rake_1822 = spell(
     range_yards=5.0,
     duration_ms=9000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=24.4367, potency_kind='direct', mechanic=15, implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, ap_potency=7.90234, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=20.52683, potency_kind='direct', mechanic=15, implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=6.63797, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=494,
@@ -439,6 +440,7 @@ rake_1822 = spell(
           ' ap_potency 33.06764 -> 31.24892; 10.69344 -> 10.1053 (2026-11-26, raid-buff-sets retune R3, user ruling: Feral Rake x0.945).'
         ' ap_potency 31.24892 -> 26.56158; ap_potency 10.1053 -> 8.5895 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).'
         ' ap_potency 26.56158 -> 24.4367; ap_potency 8.5895 -> 7.90234 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim).'
+        ' ap_potency 24.4367 -> 20.52683; ap_potency 7.90234 -> 6.63797 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 8, 'AttributesEx4': 1048576, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} damage every $t2 seconds.', 'BaseLevel': 24, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Rake the target, causing {pot1} damage and an additional {pot2.total} damage over $d.  Awards $s3 combo $lpoint:points;.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 4096, 'SpellClassSet': 7, 'SpellLevel': 24, 'SpellVisualID_1': 750, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
@@ -566,7 +568,7 @@ starfire_2912 = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=41.7916, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=33.43328, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1485,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1->covers-60 (anchor rank 7 @ level 60); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §0.13 (A9): cast 3.5s->2.5s (Starlight Wrath's stock cast-cut is gone, §6 row 0,1), raw CastingTimeIndex dropped (resolves via the plain 2500ms row, 30002); now cleaves (spell_dru_starfire_cleave AfterHit casts 200337, WP-B). Potency system P5 (druid pass): converted to sp_potency=158.6 (potency-report default, base/coef already agreed). mana_cost_pct 16 -> 12 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 sp_potency 158.6 -> 95.2 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 95.2 -> 87.6 (2026-10-08, DPS balance pass, user ruling: Balance -8%). Effect 1 sp_potency 87.6 -> 96.36 (2026-11-15, balance on the Normal-tier kits, user ruling: Starfire +10%). Effect 1 sp_potency 96.36 -> 72.27 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Starfire -25%) Effect 1 sp_potency 72.27 -> 59.11686 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818)."
@@ -574,7 +576,8 @@ starfire_2912 = spell(
           ' Effect 1 sp_potency 53.2052 -> 48.4167 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 48.4167 -> 49.38503 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
           ' sp_potency 49.38503 -> 42.47113 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
-          ' sp_potency 42.47113 -> 41.7916 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).',
+          ' sp_potency 42.47113 -> 41.7916 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          ' sp_potency 41.7916 -> 33.43328 (x0.80) (2026-11-29, GS5 P2 Proc Chance levers: pays for Shooting Stars 10% and Celestial Focus 2/2 in the Balance build).',
     raw_overrides={'AttributesEx2': 524288, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Arcane damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': 0, 'ShapeshiftMask': 1073741824, 'SpellClassMask_1': 4, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 1264, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(starfire_2912, 'spell_dru_starfire_cleave')
@@ -592,7 +595,7 @@ wrath_5176 = spell(
     mana_cost_pct=8,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=56.0987, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=44.87896, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=263,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1->covers-60 (anchor rank 8 @ level 60); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §0.13 (A9): cast_time_ms now says the 1500ms it already resolved to; raw CastingTimeIndex dropped (resolves via the plain 1500ms row, 30004). Potency system P5 (druid pass): converted to sp_potency=119.3 (potency-report default, base/coef already agreed). mana_cost_pct 11 -> 8 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 sp_potency 119.3 -> 71.6 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 71.6 -> 78.76 (2026-10-08, DPS balance pass, user ruling: Balance Wrath x1.10, round 10). Effect 1 sp_potency 78.76 -> 86.636 (2026-11-15, balance on the Normal-tier kits, user ruling: Wrath +10%). Effect 1 sp_potency 86.636 -> 121.29 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Balance option A, Wrath +40%; real ratio 1.39999). Effect 1 sp_potency 121.29 -> 97.032 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Wrath -20%) Effect 1 sp_potency 97.032 -> 79.37218 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818).'
@@ -600,7 +603,8 @@ wrath_5176 = spell(
           ' Potency unchanged (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91): Restoration also casts it, so Balance took its -9% from the hidden passive 200606, linked from Eclipse rank 3; tooltip variables 1010 showed it.'
           ' sp_potency 71.435 -> 66.29168 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x0.928 from the pre-R1 values; Balance Tuning 200606 stays retired).'
           ' sp_potency 66.29168 -> 57.01084 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged); Wrath is shared with Restoration).'
-          ' sp_potency 57.01084 -> 56.0987 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim; Wrath is shared with Restoration (damage only)).',
+          ' sp_potency 57.01084 -> 56.0987 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim; Wrath is shared with Restoration (damage only)).'
+          ' sp_potency 56.0987 -> 44.87896 (x0.80) (2026-11-29, GS5 P2 Proc Chance levers: pays for Shooting Stars 10% and Celestial Focus 2/2 in the Balance build; Wrath is shared with Restoration (damage only)).',
     raw_overrides={'AttributesEx2': 524288, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Nature damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': 0, 'ShapeshiftMask': 1073741824, 'Speed': 20.0, 'SpellClassMask_1': 1, 'SpellClassSet': 7, 'SpellLevel': 1, 'SpellVisualID_1': 3860, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -879,7 +883,7 @@ maul_6807 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=39.03737, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=32.59621, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=261,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 10); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 10 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework FERAL §5: no longer on-next-swing (attributes 1044 -> 262160: drops ON_NEXT_SWING/ON_NEXT_SWING_NO_DAMAGE, adds DO_NOT_SHEATH), bear GCD, 5 sec cooldown (below 30 sec, so no Cooldown Haste), 25 rage; spell_dru_maul grants Swell in Bestial Fury. '
@@ -901,7 +905,8 @@ maul_6807 = spell(
           ' ap_potency 65.8312 -> 57.27314 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Bear DPS and Bear tank shared x0.87 from the pre-R1 values).'
           ' ap_potency 57.27314 -> 54.12312 (2026-11-26, raid-buff-sets retune R3, user ruling: Bear DPS and Bear tank shared x0.945).'
           'ap_potency 54.12312 -> 54.98221 (2026-11-26, raid-buff-sets retune R4: x0.96 instead of x0.945, R3 measured 1,485).'
-          ' ap_potency 54.98221 -> 39.03737 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).',
+          ' ap_potency 54.98221 -> 39.03737 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).'
+          ' ap_potency 39.03737 -> 32.59621 (x0.835) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% on Bear DPS; shared with the Bear tank, which does not take Fury Swipes).',
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 4096, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 10, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A strong attack that deals {pot1} damage and causes a high amount of threat.  While Bestial Fury is active, Maul grants 1 stack of Swell and has a 15% chance to grant Tooth and Claw.  Effects which increase Bleed damage also increase Maul damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 144, 'SpellClassMask_1': 2048, 'SpellClassSet': 7, 'SpellLevel': 10, 'SpellVisualID_1': 166, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(maul_6807, 'spell_dru_maul')  # druid-rework FERAL §5: AfterCast AddSwell(1) in Bestial Fury
@@ -1538,8 +1543,8 @@ lacerate_33745 = spell(
     range_yards=5.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, ap_potency=1.59906, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=13.00753, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=1.33522, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=10.86129, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2246,
     notes=(
@@ -1564,6 +1569,7 @@ lacerate_33745 = spell(
           ' ap_potency 2.34604 -> 2.21701; 19.08382 -> 18.03421 (2026-11-26, raid-buff-sets retune R3, user ruling: Bear DPS and Bear tank shared x0.945).'
           '2.21701 -> 2.2522; 18.03421 -> 18.32047 (2026-11-26, raid-buff-sets retune R4: x0.96 instead of x0.945, R3 measured 1,485).'
         ' ap_potency 2.2522 -> 1.59906; ap_potency 18.32047 -> 13.00753 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).'
+        ' ap_potency 1.59906 -> 1.33522; ap_potency 13.00753 -> 10.86129 (x0.835) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% on Bear DPS; shared with the Bear tank, which does not take Fury Swipes).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 128, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} damage every $t sec', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'CumulativeAura': 3, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Lacerates the enemy target, dealing {pot2} damage and making them bleed for {pot1.total} damage over $d and causing a high amount of threat.  This effect stacks up to $u times on the same target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 144, 'SpellClassMask_2': 256, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 8146, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

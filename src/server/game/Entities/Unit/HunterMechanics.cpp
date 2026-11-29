@@ -2717,7 +2717,7 @@ namespace Hunter
         hunter->CastSpell(hunter, SPELL_LOCK_AND_LOAD_BUFF, TRIGGERED_FULL_MASK);
         hunter->CastSpell(hunter, SPELL_LOCK_AND_LOAD_MARKER, TRIGGERED_FULL_MASK);
         // gear-scaling GS2 (Systems.md section 5): the 3 s ICD marker lasts 3 s / (1 + Proc Chance) when the roll that
-        // granted it was under 100% (the fire pulse's 3/6/10%; rank 3's 100% Frost Trap clause keeps 3 s).
+        // granted it was under 100% (the fire pulse's 5/10/15%; rank 3's 100% Frost Trap clause keeps 3 s).
         ProcChanceCooldown::ScaleMarkerAura(hunter->GetAura(SPELL_LOCK_AND_LOAD_MARKER), listedChancePct);
         hunter->RemoveCategoryCooldown(CATEGORY_ARCANE_EXPLOSIVE);
 
@@ -2734,7 +2734,7 @@ namespace Hunter
         if (!hunter || !primary || !hunter->IsInWorld() || !primary->IsInWorld())
             return;
 
-        // The known rank's eff0 (10 / 20%), live through its SpellInfo, scaled by Proc Chance.
+        // The known rank's eff0 (25 / 50%), live through its SpellInfo, scaled by Proc Chance.
         SpellInfo const* rank = GetKnownRank(hunter, SHRAPNEL_RANKS);
         if (!rank || !RollProcChance(hunter, float(rank->Effects[EFFECT_0].CalcValue(hunter))))
             return;

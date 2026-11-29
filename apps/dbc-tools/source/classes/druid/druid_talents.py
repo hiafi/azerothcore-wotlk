@@ -1211,8 +1211,10 @@ procs_on(nature_s_reach_16820, proc_flags=0x10000, school_mask=64,
 # (3,2) Celestial Focus capstone (Shooting Stars) - final rank only. PROC_FLAG_DONE_PERIODIC is in
 # both SPELL_PROC_FLAG_MASK and DONE_HIT_PROC_FLAG_MASK (SpellMgr.h), so REQ_SPELL_PHASE_PROC_FLAG_MASK
 # requires spell_phase_mask here or the proc is silently never triggered (SpellMgr.cpp:2112/917-921).
+# GS5 P2 (2026-11-29, PC-PROPOSALS Balance A, user ruling): chance 5% -> 10%, the 10 s ICD kept (Proc Chance
+# shortens it); the 15 s window outlasts Starsurge's 10 s cooldown (Systems.md section 5).
 procs_on(celestial_focus_16923, proc_flags=0x40000, family_name=7, family_mask=(0x200002, 0, 0),
-         spell_type_mask=PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=5,
+         spell_type_mask=PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=10,
          cooldown_ms=10000, disable_effects_mask=0x3)
 
 # (3,1) Swarming Rot capstone - final rank only. Same PROC_FLAG_DONE_PERIODIC phase requirement as

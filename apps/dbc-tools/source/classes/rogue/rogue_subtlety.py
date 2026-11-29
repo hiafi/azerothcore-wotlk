@@ -142,7 +142,8 @@ THROWING_SPEC_RADIUS_YD = const(
 AKAARI_ECHO_DELAY_MS = const(
     'AKAARI_ECHO_DELAY_MS', 2000, 'Akaari\'s Echo: delay before the echo strikes, ms [fixed].')
 AKAARI_ECHO_SHARE_PCT = const(
-    'AKAARI_ECHO_SHARE_PCT', 50, 'Akaari\'s Echo: share of the Ambush\'s damage the echo deals, % [tune].')
+    'AKAARI_ECHO_SHARE_PCT', 100, 'Akaari\'s Echo: share of the Ambush\'s damage the echo deals, % [tune] (50 -> 100, '
+    '2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A).')
 AKAARI_CLONE_DESPAWN_MS = const(
     'AKAARI_CLONE_DESPAWN_MS', 1500, 'Akaari\'s Echo: clone lifetime, ms [fixed].')
 AKAARI_CLONE_BEHIND_YD = const(
@@ -508,7 +509,7 @@ hemorrhage_tick_204161 = spell(
     range_yards=None,
     effects=[
         Effect(type=EffectType.SCHOOL_DAMAGE, mechanic=_MECHANIC_BLEED, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY,
-               potency_excluded='the amount is the stored tick a script passes as bp0 (30% of an Eviscerate or landing '
+               potency_excluded='the amount is the stored tick a script passes as bp0 (25% of an Eviscerate or landing '
                                 'hit that already carried every modifier); percent-of-other-damage, no potency of its '
                                 'own'),
     ],
@@ -895,13 +896,13 @@ master_of_subtlety_204149 = _master_of_subtlety(204149, 1)
 master_of_subtlety_204150 = _master_of_subtlety(204150, 2)
 master_of_subtlety_204151 = _master_of_subtlety(204151, 3)
 
-# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 30 (% share of the Eviscerate / landing damage) ----
+# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 25 (% share of the Eviscerate / landing damage; GS5 P2: was 30) ----
 hemorrhage_204152 = _rank(
-    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(29)], _ICON_HEMORRHAGE,
+    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(24)], _ICON_HEMORRHAGE,
     'Your Eviscerate also causes the target to hemorrhage, dealing $s1% of the Eviscerate\'s damage as a bleed over '
     '$204160d.',
     notes='DUMMY 30 (% share; read by GetRankAmount EFFECT_0 in Rogue::OnEviscerateHit). The talent has flags 0 (a '
-          'passive rank).')
+          'passive rank). DUMMY 30 -> 25 (stored 29 -> 24) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share).')
 
 # ---- (6,0) Premeditation rank 204153 (U38): DUMMY 2 (combo points) ----
 premeditation_204153 = _rank(

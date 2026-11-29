@@ -911,7 +911,7 @@ class spell_hun_steady_shot_nature : public AuraScript
     }
 };
 
-// 53256/53259/53260 Cobra Strikes - a Steady Shot cast (CAST row, 5/10/15% x Proc Chance) resets Arcane Shot only;
+// 53256/53259/53260 Cobra Strikes - a Steady Shot cast (CAST row, 10/20/30% x Proc Chance) resets Arcane Shot only;
 // Explosive Shot keeps its shared category entry (S1b B2, BEAST-MASTERY §0.11, §7.1)
 class spell_hun_cobra_strikes_bm : public AuraScript
 {

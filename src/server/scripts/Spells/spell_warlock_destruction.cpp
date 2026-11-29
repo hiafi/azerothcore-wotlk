@@ -405,7 +405,7 @@ private:
         {
             Player* player = owner->ToPlayer();
             float const mult = player ? 1.0f + player->GetProcChancePercentage() / 100.0f : 1.0f;
-            if (roll_chance_f(5.0f * mult))
+            if (roll_chance_f(Warlock::CHAOS_ECHO_CHANCE_PCT * mult))
             {
                 me->CastSpell(target, Warlock::SPELL_CHAOS_ECHO_RIFT, TRIGGERED_FULL_MASK, nullptr, nullptr,
                     owner->GetGUID());
@@ -701,7 +701,7 @@ class spell_warl_chaos_bolt : public SpellScript
         {
             Player* player = caster->ToPlayer();
             float const mult = player ? 1.0f + player->GetProcChancePercentage() / 100.0f : 1.0f;
-            if (roll_chance_f(5.0f * mult))
+            if (roll_chance_f(Warlock::CHAOS_ECHO_CHANCE_PCT * mult))
             {
                 caster->CastSpell(primary, Warlock::SPELL_CHAOS_ECHO_BOLT, TRIGGERED_FULL_MASK);
                 if (havocValid)

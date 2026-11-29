@@ -940,7 +940,7 @@ scourge_strike_55090 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=80, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=65, implicit_target_a=6),
         Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=-1, implicit_target_a=6),
         Effect(type=EffectType.DUMMY, base_points=11, implicit_target_a=6),
     ],
@@ -964,6 +964,8 @@ scourge_strike_55090 = spell(
         'weapon_potency 89 -> 93 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05 = 93.45), then 93 -> 95 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: multiples of 5 for visible weapon percents: x1.067 on 89; the Shadow part 70890 follows).'
         ' weapon_potency 95 -> 90 (x0.947, a multiple of 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy shared x0.95 on Scourge Strike (Plague and Minion)).'
         ' weapon_potency 90 -> 80 (x0.889, a multiple of 5; the Shadow part 70890 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut).'
+        ' weapon_potency 80 -> 65 (x0.8125, a multiple of 5; the Shadow part 70890 follows) (2026-11-29, GS5 P2 Proc '
+        'Chance levers: pays for Boiling Blight +50% (Unholy Minion A, shared with Plague)).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'CumulativeAura': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An unholy strike that deals ${$s1*$<outbreak>}% weapon damage as Physical damage, plus $s3% of that damage as Shadow damage for each of your diseases on the target. Bursts half the Festering Wounds on the target, rounded down, minimum 2. Each rune it spends has a 33% chance to return as a Death Rune.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 2602, 'SpellClassMask_2': m.SCOURGE_STRIKE, 'SpellClassSet': 15, 'SpellLevel': 15, 'SpellPriority': 50, 'SpellVisualID_1': 11832, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

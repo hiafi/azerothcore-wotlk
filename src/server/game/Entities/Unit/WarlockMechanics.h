@@ -150,6 +150,10 @@ namespace Warlock
     // Both tooltips state "75% of your Mastery" (GS5 M3 x0.75).
     constexpr float DESTRUCTION_MASTERY_PCT = 75.0f;
 
+    // Chaotic Resonance r3 capstone: chance per Chaos Bolt cast and per Chaos Rift bolt to fire a Chaos Echo, before
+    // Proc Chance. The tooltip states "30% chance" (GS5 P2, was 5%).
+    constexpr float CHAOS_ECHO_CHANCE_PCT = 30.0f;
+
     constexpr uint32 SPELL_INEVITABLE_DEMISE_CAPSTONE = WarlockData::SPELL_INEVITABLE_DEMISE_CAPSTONE;         // hidden passive, linked from 18372
     constexpr uint32 SPELL_FEL_CONCENTRATION_HEAL = WarlockData::SPELL_FEL_CONCENTRATION_HEAL;             // Fel Concentration r3 capstone
     constexpr uint32 SPELL_IMPROVED_FELHUNTER_PET_BUFF = WarlockData::SPELL_IMPROVED_FELHUNTER_PET_BUFF;        // MOD_DAMAGE_PERCENT_DONE on the pet

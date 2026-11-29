@@ -1050,11 +1050,18 @@ namespace DeathKnight
 
         // GetPowerCost is in the internal unit (x10 the displayed runic power); a free cast (Sudden Doom) costs 0.
         int32 const cost = spell->GetPowerCost();
+
+        // S3 (U18, D10): the Gargoyle's ramp comes first, before the Red Thirst gates below. GS5 P2 (user ruling
+        // 2026-11-29): a free cast (Harbinger / Sudden Doom Death Coil) ramps at its base cost (ManaCost, before COST
+        // mods), so Proc Chance on the free-Coil procs no longer starves the ramp.
+        if (cost > 0)
+            RampGargoyle(dk, cost);
+        else
+            RampGargoyle(dk, int32(spellInfo->ManaCost));
+
+        // Red Thirst counts Runic Power actually paid.
         if (cost <= 0)
             return;
-
-        // S3 (U18, D10): the Gargoyle's ramp comes first, before the Red Thirst gates below.
-        RampGargoyle(dk, cost);
 
         // Thick Blood rank 3 (203126) is Red Thirst; talent ranks are auras.
         if (!dk->HasAura(DeathKnightData::SPELL_THICK_BLOOD_203126))

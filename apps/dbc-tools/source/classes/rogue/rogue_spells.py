@@ -101,8 +101,8 @@ backstab_53 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=370, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=14.784, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=325, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=12.986, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
@@ -119,6 +119,7 @@ backstab_53 = spell(
         'weapon_potency 250 -> 500 and sp_potency 10 -> 20 (2026-11-01, DPS balance pass 1031, user ruling: Backstab +100%); '
         'weapon_potency 500 -> 600 and sp_potency 20 -> 24 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Backstab +20%). weapon_potency 600 -> 460 (462 rounded to a multiple of 5) and sp_potency 24 -> 18.48 (2026-11-26, raid-buff-sets retune R1, user ruling: Subtlety x0.77).'
         ' weapon_potency 460 -> 370 and sp_potency 18.48 -> 14.784 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety x0.80, Subtlety 1,761 -> ~1,520).'
+        ' weapon_potency 370 -> 325 (multiple of 5, x0.878) and sp_potency 14.784 -> 12.986 (x0.878) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 1048576, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Backstab the target, causing ${$s1*$<bsall>}% weapon damage plus {pot2.avg*bsall}. Awards 1 combo point. Requires a dagger in the main hand. Must be behind the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 32768, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 8388612, 'SpellClassMask_3': m.DIRECT_BUILDER_GROUP, 'SpellClassSet': 8, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 155, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )

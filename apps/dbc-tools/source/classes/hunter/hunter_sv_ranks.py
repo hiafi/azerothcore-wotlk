@@ -251,12 +251,13 @@ demolitions_202095 = _demolitions(202095, 1, 4, False)
 demolitions_202096 = _demolitions(202096, 2, 9, False)
 demolitions_202097 = _demolitions(202097, 3, 14, True)
 
-# ---- (5,1) Shrapnel 60253, learn 35: eff0 DUMMY chance 10 / 20% read by Hunter::TryShrapnel through SpellInfo (no row,
-# ProcTypeMask 0). "Each blast" includes the initial hit (SV WP3).
+# ---- (5,1) Shrapnel 60253, learn 35: eff0 DUMMY chance 25 / 50% read by Hunter::TryShrapnel through SpellInfo (no row,
+# ProcTypeMask 0). "Each blast" includes the initial hit (SV WP3). 2026-11-29 (gear-scaling GS5 P2, user ruling: Proc
+# Chance reach, Survival option A): 10 / 20% -> 25 / 50% (bp 9 / 19 -> 24 / 49).
 _SHRAPNEL = ("Each blast of your Explosive Shot has a $s1% chance to fling shrapnel at a random enemy near the "
              "target, dealing " + pot_text(shrapnel_hit_202053) + " Fire damage.")
-shrapnel_202098 = _rank(202098, 'Shrapnel', 1, _level(5), [_dummy(9)], 90234, _SHRAPNEL)
-shrapnel_202099 = _rank(202099, 'Shrapnel', 2, _level(5), [_dummy(19)], 90234, _SHRAPNEL)
+shrapnel_202098 = _rank(202098, 'Shrapnel', 1, _level(5), [_dummy(24)], 90234, _SHRAPNEL)
+shrapnel_202099 = _rank(202099, 'Shrapnel', 2, _level(5), [_dummy(49)], 90234, _SHRAPNEL)
 
 # ---- (6,0) Improved Mantis Strike 60254, learn 40: Mantis Strike damage +5/10/15%. r3 eff1 DUMMY bp 2999 (3000 ms
 # Wildfire Bomb cut, read by spell_hun_mantis_strike AfterCast; no row, ProcTypeMask 0).

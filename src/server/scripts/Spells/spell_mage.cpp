@@ -224,7 +224,13 @@ enum MageSpells
     // GS5 M1 (2026-11-28): Mastery hooks are capstone-only, gated on these final ranks.
     SPELL_MAGE_HOT_STREAK_R3                     = 44448,
     SPELL_MAGE_ARCANE_CONCENTRATION_R3           = 200076,
-    SPELL_MAGE_MISSILE_BARRAGE_R3                = 54488
+    SPELL_MAGE_MISSILE_BARRAGE_R3                = 54488,
+
+    // Custom: GS5 P2 (2026-11-29): a Fireball that consumes Brain Freeze's Fireball! deals the rank's EFFECT_1 % more.
+    SPELL_MAGE_FIREBALL_PROC                     = 57761,
+    SPELL_MAGE_BRAIN_FREEZE_R1                   = 44546,
+    SPELL_MAGE_BRAIN_FREEZE_R2                   = 44548,
+    SPELL_MAGE_BRAIN_FREEZE_R3                   = 44549
 };
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
@@ -2283,7 +2289,9 @@ class spell_mage_fireball : public SpellScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_FLAME_THROWING_R2, SPELL_MAGE_FLAME_THROWING_LOCKOUT });
+        return ValidateSpellInfo({ SPELL_MAGE_FLAME_THROWING_R2, SPELL_MAGE_FLAME_THROWING_LOCKOUT,
+            SPELL_MAGE_FIREBALL_PROC, SPELL_MAGE_BRAIN_FREEZE_R1, SPELL_MAGE_BRAIN_FREEZE_R2,
+            SPELL_MAGE_BRAIN_FREEZE_R3 });
     }
 
     // AfterCast (not OnCast/before-cast) - m_casttime for THIS cast was already fixed at
@@ -2303,10 +2311,54 @@ class spell_mage_fireball : public SpellScript
                 castTimeEffect->RecalculateAmount();
     }
 
+    // Custom: GS5 P2 (2026-11-29) Brain Freeze - "A Fireball cast this way deals 10/20/30% more direct damage." OnCast
+    // runs before Spell::_cast drops the applied spell mods, so m_appliedMods still says whether this Fireball consumed
+    // Fireball! (57761). The percent is the Brain Freeze rank's own EFFECT_1 (tooltip $s2), read once here.
+    void CheckBrainFreeze()
+    {
+        _brainFreezePct = 0;
+        Unit* caster = GetCaster();
+        if (!caster)
+            return;
+
+        bool consumed = false;
+        for (Aura const* aura : GetSpell()->m_appliedMods)
+        {
+            if (aura->GetId() == SPELL_MAGE_FIREBALL_PROC)
+            {
+                consumed = true;
+                break;
+            }
+        }
+
+        if (!consumed)
+            return;
+
+        for (uint32 rank : { SPELL_MAGE_BRAIN_FREEZE_R3, SPELL_MAGE_BRAIN_FREEZE_R2, SPELL_MAGE_BRAIN_FREEZE_R1 })
+        {
+            if (AuraEffect const* bonus = caster->GetAuraEffect(rank, EFFECT_1))
+            {
+                _brainFreezePct = bonus->GetAmount();
+                return;
+            }
+        }
+    }
+
+    void ApplyBrainFreezeBonus()
+    {
+        if (_brainFreezePct > 0)
+            SetHitDamage(AddPct(GetHitDamage(), _brainFreezePct));
+    }
+
     void Register() override
     {
         AfterCast += SpellCastFn(spell_mage_fireball::ApplyFlameThrowingLockout);
+        OnCast += SpellCastFn(spell_mage_fireball::CheckBrainFreeze);
+        OnHit += SpellHitFn(spell_mage_fireball::ApplyBrainFreezeBonus);
     }
+
+private:
+    int32 _brainFreezePct = 0;
 };
 
 // 200112 - Flame Throwing Lockout

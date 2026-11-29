@@ -172,7 +172,7 @@ TAB_RANK_CAP = 200000
 
 LONGEVITY = (53262, 53263, 53264)
 LONGEVITY_MASK = (0, 0x02000000, 0x00200000)
-COBRA_STRIKES = {53256: 5, 53259: 10, 53260: 15}
+COBRA_STRIKES = {53256: 10, 53259: 20, 53260: 30}   # GS5 P2 2026-11-29: was 5 / 10 / 15
 INERT_FOUR = (34027, 58914, 60110, 60113)
 KINDRED_LINK = (56316, 53270, 2)
 LINKS = ((201820, 201813, 2), (201851, 201811, 2), (201857, 201812, 2), KINDRED_LINK)
@@ -551,7 +551,7 @@ def check_longevity(rows_by_id: dict[int, dict]) -> list[str]:
 
 
 def check_cobra_strikes(rows_by_id: dict[int, dict]) -> list[str]:
-    """(h) Cobra Strikes ranks: eff0 aura DUMMY, trigger_spell 0, ProcChance 5/10/15, ProcTypeMask 0x100."""
+    """(h) Cobra Strikes ranks: eff0 aura DUMMY, trigger_spell 0, ProcChance 10/20/30, ProcTypeMask 0x100."""
     bad = []
     for spell_id, chance in COBRA_STRIKES.items():
         row = rows_by_id.get(spell_id)
@@ -1395,8 +1395,8 @@ S11_PET_TRIM = {201720: 0.96, 201721: 0.96}
 # Kill Command are not in these tables), on top of S11.
 R1_PET_TRIM = {201720: 0.931, 201721: 0.931}
 # raid-buff-sets retune R3 (user ruling 2026-11-26): BM x0.935 more on the same abilities, on top of R1.
-R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962, 201721: 0.95 * 0.8 * 0.962}  # R4: 0.95 replaces R3's 0.935; GS3
-# (2026-11-27) x0.80 on top; GS5 M3 (2026-11-28) x0.962 on top
+R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962 * 1.075, 201721: 0.95 * 0.8 * 0.962 * 1.075}  # R4: 0.95 replaces R3's
+# 0.935; GS3 (2026-11-27) x0.80 on top; GS5 M3 (2026-11-28) x0.962 on top; GS5 P2 (2026-11-29) x1.075 on top
 
 
 def check_f1_potency(entries_by_id: dict[int, dict], table=F1_POTENCY, extra_scale: float = 1.0,
@@ -2667,10 +2667,10 @@ class HunterBmDataNegativeTest(unittest.TestCase):
             return {"Effect_1": 6, "EffectAura_1": 4, "ProcChance": chance, "ProcTypeMask": 0x100}
         rows = {i: {"ID": i, **row(c)} for i, c in COBRA_STRIKES.items()}
         self.assertEqual(check_cobra_strikes(rows), [])
-        self.assertEqual(len(check_cobra_strikes({**rows, 53256: {"ID": 53256, **row(20)}})), 1)
-        self.assertEqual(len(check_cobra_strikes({**rows, 53259: {"ID": 53259, **row(10), "EffectAura_1": 42}})), 1)
-        self.assertEqual(len(check_cobra_strikes({**rows, 53259: {"ID": 53259, **row(10), "EffectTriggerSpell_1": 53257}})), 1)
-        self.assertEqual(len(check_cobra_strikes({**rows, 53260: {"ID": 53260, **row(15), "ProcTypeMask": 0x11140}})), 1)
+        self.assertEqual(len(check_cobra_strikes({**rows, 53256: {"ID": 53256, **row(5)}})), 1)
+        self.assertEqual(len(check_cobra_strikes({**rows, 53259: {"ID": 53259, **row(20), "EffectAura_1": 42}})), 1)
+        self.assertEqual(len(check_cobra_strikes({**rows, 53259: {"ID": 53259, **row(20), "EffectTriggerSpell_1": 53257}})), 1)
+        self.assertEqual(len(check_cobra_strikes({**rows, 53260: {"ID": 53260, **row(30), "ProcTypeMask": 0x11140}})), 1)
 
     def test_beast_within_buff_guard(self):
         good = {"ID": 34471, "Effect_1": 6, "Effect_2": 6, "DurationIndex": 77}

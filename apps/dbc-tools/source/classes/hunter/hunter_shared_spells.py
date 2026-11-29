@@ -71,8 +71,14 @@ aspect_of_the_viper_poison_201602 = spell(
 aspect_of_the_beast_pet_buff_201603 = spell(
     id=201603, name='Aspect of the Beast', duration_ms=10000, range_yards=50000.0,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127,
-                    base_points=14, implicit_target_a=5)],   # live +15%
-    spell_icon_id=1510, raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1, 'AuraDescription_Lang_enUS': 'Damage increased by $s1%.'},
+                    base_points=24, implicit_target_a=5)],   # live +25%
+    spell_icon_id=1510,
+    notes='Effect 1 base_points 14 -> 24 (live +15% -> +25%), SpellClassSet 9 + d2 b10 (BEAST_PET_BUFF, so Improved '
+          'Aspect of the Beast eff1 adds +8/16/25% to it; the hunter casts it, so the hunter\'s mods apply) '
+          '(2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: Aspect of the '
+          'Beast 20 s internal cooldown with a bigger buff).',
+    raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1, 'AuraDescription_Lang_enUS': 'Damage increased by $s1%.',
+                   'SpellClassSet': 9, 'SpellClassMask_3': m.BEAST_PET_BUFF},
 )
 
 # S1b-FIX F-2: the hunter-side marker of a Beast proc (visible, no effect). Applied and removed with 201603 by
@@ -158,9 +164,11 @@ skill_line_ability(id=30540, skill_line=51, spell_id=201600, class_mask=4)
 
 # --- Aspect spell_proc rows (B6.1) ---
 # S22 2026-11-22: Hawk and Beast ICD 30 -> 10 s, the length of the buff each one grants (ICD report candidates 2, 3).
+# GS5 P2 2026-11-29 (user ruling: Beast Mastery option B): Beast 10 -> 20 s with a bigger buff (201603 +25%, Improved
+# Aspect of the Beast up to +50%), so Proc Chance (chance x (1 + PC), ICD / (1 + PC)) has uptime left to reach.
 procs_on(-13165, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, hit_mask=0x2, cooldown_ms=10000)   # Hawk
 procs_on(-61846, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=3000)    # Dragonhawk
-procs_on(13161, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=10000)    # Beast
+procs_on(13161, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=20000)    # Beast
 procs_on(34074, proc_flags=0x140, family_name=9, spell_phase_mask=0x3)                       # Viper (was type 1 / HIT)
 procs_on(13163, proc_flags=0x100000, cooldown_ms=20000)   # Monkey (was HitMask DODGE)
 procs_on(aspect_of_the_monkey_pet_201605, proc_flags=0x100000, chance=100.0)   # the real roll is scripted

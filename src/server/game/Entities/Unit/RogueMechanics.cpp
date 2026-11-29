@@ -2354,7 +2354,7 @@ namespace Rogue
         if (!rogue)
             return;
 
-        // Hemorrhage: a stored bleed of 30% of the hit (ApplyStoredBleed guards a dead target).
+        // Hemorrhage: a stored bleed of the rank % (25) of the hit (ApplyStoredBleed guards a dead target).
         if (target && damage && rogue->HasAura(RogueData::SPELL_HEMORRHAGE_204152))
         {
             int32 const sharePct = GetRankAmount(rogue, { RogueData::SPELL_HEMORRHAGE_204152 }, EFFECT_0);

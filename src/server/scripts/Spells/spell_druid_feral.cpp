@@ -391,7 +391,8 @@ class spell_dru_swell : public AuraScript
     }
 };
 
-// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury.
+// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury; the combo point (GS5 P2,
+// effect 2) only in Cat Form.
 class spell_dru_fury_swipe : public SpellScript
 {
     PrepareSpellScript(spell_dru_fury_swipe);
@@ -403,9 +404,18 @@ class spell_dru_fury_swipe : public SpellScript
             PreventHitDefaultEffect(effIndex);
     }
 
+    void HandleComboPoint(SpellEffIndex effIndex)
+    {
+        Unit* caster = GetCaster();
+        if (!caster || caster->GetShapeshiftForm() != FORM_CAT)
+            PreventHitDefaultEffect(effIndex);
+    }
+
     void Register() override
     {
         OnEffectHitTarget += SpellEffectFn(spell_dru_fury_swipe::HandleEnergize, EFFECT_1, SPELL_EFFECT_ENERGIZE);
+        OnEffectHitTarget += SpellEffectFn(spell_dru_fury_swipe::HandleComboPoint, EFFECT_2,
+            SPELL_EFFECT_ADD_COMBO_POINTS);
     }
 };
 

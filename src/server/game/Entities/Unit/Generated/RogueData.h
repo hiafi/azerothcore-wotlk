@@ -453,7 +453,7 @@ namespace RogueData
     constexpr int32 AKAARI_CLONE_DESPAWN_MS = 1500; // Akaari's Echo: clone lifetime, ms [fixed].
     constexpr int32 AKAARI_CLONE_SWING_DELAY_MS = 200; // Akaari's Echo: clone swing emote delay, ms [fixed].
     constexpr int32 AKAARI_ECHO_DELAY_MS = 2000; // Akaari's Echo: delay before the echo strikes, ms [fixed].
-    constexpr int32 AKAARI_ECHO_SHARE_PCT = 50; // Akaari's Echo: share of the Ambush's damage the echo deals, % [tune].
+    constexpr int32 AKAARI_ECHO_SHARE_PCT = 100; // Akaari's Echo: share of the Ambush's damage the echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A).
     constexpr int32 ANTICIPATION_MAX_STACKS = 2; // Anticipation: stored combo points, = the buff 203997's stack count [fixed].
     constexpr int32 ANTICIPATION_MISSILE_WAIT_MS = 1500; // Anticipation: Deadly Throw's release poll limit, ms [fixed].
     constexpr int32 ANTICIPATION_POLL_MS = 100; // Anticipation: Deadly Throw's release poll step, ms [fixed].
@@ -526,7 +526,7 @@ namespace RogueData
     constexpr int32 SINISTER_CALLING_MAX_TARGETS = 3; // Sinister Calling volley: the target plus 2 others [fixed].
     constexpr int32 SINISTER_CALLING_PCT_PER_CP = 4; // Sinister Calling capstone: volley chance per combo point spent, % [fixed].
     constexpr int32 SLAUGHTER_CDR_MS = 500; // Slaughter from the Shadows: Shadow Dance cooldown taken off per proc (Backstab), ms [fixed].
-    constexpr int32 SURPRISE_ATTACKS_EXTRA_SHOTS = 2; // Surprise Attacks capstone: extra Pistol Shots [fixed].
+    constexpr int32 SURPRISE_ATTACKS_EXTRA_SHOTS = 1; // Surprise Attacks capstone: extra Pistol Shots [fixed] (2 -> 1 with the chance 40% -> 100%, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: Proc Chance counted once).
     constexpr int32 SURPRISE_SHOT_DELAY_MS = 200; // Surprise Attacks capstone: delay between the shots, ms [tune].
     constexpr int32 THROWING_SPEC_EXTRA_TARGETS = 2; // Throwing Specialization capstone: Deadly Throw copies [fixed].
     constexpr float THROWING_SPEC_RADIUS_YD = 8.0f; // Throwing Specialization capstone: copies' search radius around the primary, yards [tune].

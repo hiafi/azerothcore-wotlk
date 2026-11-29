@@ -235,9 +235,9 @@ NEW_ROW_PINS: dict[int, dict] = {
     # round R5 2026-11-02 157 -> 173; 208 -> 177 level60-stat-curve S9 2026-11-21 x0.85; 177 -> 210 RBS R1 x1.20, nearest 5), hidden,
     # triggered-only, suppress, 50000 yd, no facing
     STRIKE_MH: {**STRIKE_BASE, "Name_Lang_enUS": "Rampage", "SpellClassMask_1": 0, "SpellClassMask_2": 0,
-                "SpellClassMask_3": 0x4, "EffectBasePoints_1": 209, "Effect_2": 0},
+                "SpellClassMask_3": 0x4, "EffectBasePoints_1": 159, "Effect_2": 0},
     STRIKE_OH: {**STRIKE_BASE, **OFFHAND_STRIKE, "Name_Lang_enUS": "Rampage", "SpellClassMask_1": 0,
-                "SpellClassMask_2": 0, "SpellClassMask_3": 0x4, "EffectBasePoints_1": 209, "Effect_2": 0},
+                "SpellClassMask_2": 0, "SpellClassMask_3": 0x4, "EffectBasePoints_1": 159, "Effect_2": 0},
     # D19 Frenzied Blows strikes: copies of the Heroic Strike / Cleave damage rows, d0 b6 / b22 + d2 b3, chain 0
     FB_HS: {**STRIKE_BASE, **OFFHAND_STRIKE, "Name_Lang_enUS": "Frenzied Blows", "SpellClassMask_1": 0x40,
             "SpellClassMask_2": 0, "SpellClassMask_3": 0x8, "EffectBasePoints_1": 214,
@@ -246,17 +246,19 @@ NEW_ROW_PINS: dict[int, dict] = {
                 "SpellClassMask_2": 0, "SpellClassMask_3": 0x8, "EffectBasePoints_1": 143,
                 "Effect_2": EFF_WEAPON_DAMAGE_FLAT, "EffectBasePoints_2": -1},
     # D3 the meter: visible DUMMY, 20 stacks (user 2026-10-30, was 19), permanent, survives death
-    METER: _buff("Rage Meter", "inf", Attributes=0, AttributesEx3=ATTR3_ALLOW_AURA_WHILE_DEAD, CumulativeAura=20,
+    METER: _buff("Rage Meter", "inf", Attributes=0, AttributesEx3=ATTR3_ALLOW_AURA_WHILE_DEAD, CumulativeAura=25,
                  Effect_1=EFF_APPLY_AURA, EffectAura_1=AURA_DUMMY, Effect_2=0, ProcTypeMask=0),
     # D4 Enrage: no dispel / mechanic, 12 s, e0 79 physical, e1 138 attack speed (never 193), e2 the 1 s Mastery poll
     ENRAGE: _buff("Enrage", "12s", Attributes=0, DispelType=0, Mechanic=0, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
                   EffectAura_1=AURA_DMG_DONE_PCT, EffectMiscValue_1=1, Effect_2=EFF_APPLY_AURA,
                   EffectAura_2=AURA_MELEE_HASTE, Effect_3=EFF_APPLY_AURA, EffectAura_3=AURA_PERIODIC_DUMMY,
                   EffectAuraPeriod_3=1000),
-    # D14 Blood Rush: next Rampage free (-100% cost on d2 0x4), one charge, 5 s, no spell_proc
-    BLOOD_RUSH_BUFF: _buff("Blood Rush", "5s", Attributes=0, ProcCharges=1, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
+    # D14 Blood Rush: next Rampage free (-100% cost on d2 0x4), one charge, 10 s (GS5 P2), no spell_proc; e1 the +50%
+    # damage carrier (bp 49) the Rampage snapshot reads
+    BLOOD_RUSH_BUFF: _buff("Blood Rush", "10s", Attributes=0, ProcCharges=1, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
                            EffectAura_1=AURA_SPELLMOD_PCT, EffectMiscValue_1=OP_COST, EffectBasePoints_1=-101,
-                           EffectSpellClassMaskA_1=0, EffectSpellClassMaskA_2=0, EffectSpellClassMaskA_3=0x4),
+                           EffectSpellClassMaskA_1=0, EffectSpellClassMaskA_2=0, EffectSpellClassMaskA_3=0x4,
+                           Effect_2=EFF_APPLY_AURA, EffectAura_2=AURA_DUMMY, EffectBasePoints_2=49),
     # D16 Deathmaker: aura 262 on Execute's d0 0x20000000, 10 s, no charges, no spell_proc, set 4 (load-bearing)
     DEATHMAKER_BUFF: _buff("Deathmaker", "10s", Attributes=0, ProcCharges=0, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
                            EffectAura_1=AURA_IGNORE_AURASTATE, EffectSpellClassMaskA_1=0x20000000,
@@ -296,12 +298,12 @@ NEW_ROW_PINS: dict[int, dict] = {
     TG_PENALTY: _buff("Titan's Grip", "inf", Attributes=0, Effect_1=EFF_APPLY_AURA, EffectAura_1=AURA_DMG_DONE_PCT,
                       EffectMiscValue_1=127, EffectBasePoints_1=-11, Effect_2=EFF_APPLY_AURA,
                       EffectAura_2=AURA_HEAL_DONE_PCT, EffectBasePoints_2=-11, Effect_3=0),
-    # D15 Bloodsurge buff: next Slam | Cleave free (e0 d0 0x600000) and +20% damage (e1), 15 s, one charge,
+    # D15 Bloodsurge buff: next Slam | Cleave free (e0 d0 0x600000) and +60% damage (e1, GS5 P2), 15 s, one charge,
     # no spell_proc
     BLOODSURGE_BUFF: _buff("Bloodsurge", "15s", Attributes=0, ProcCharges=1, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
                            EffectAura_1=AURA_SPELLMOD_PCT, EffectMiscValue_1=OP_COST, EffectBasePoints_1=-101,
                            EffectSpellClassMaskA_1=0x600000, Effect_2=EFF_APPLY_AURA, EffectAura_2=AURA_SPELLMOD_PCT,
-                           EffectMiscValue_2=OP_DAMAGE, EffectBasePoints_2=19, EffectSpellClassMaskB_1=0x600000),
+                           EffectMiscValue_2=OP_DAMAGE, EffectBasePoints_2=59, EffectSpellClassMaskB_1=0x600000),
     # D7 the press snapshot: +100 flat crit on d2 b2 only (the four strikes), no charges, 2 s, hidden
     SNAPSHOT: _buff("Rampage", "2s", Attributes=0x80, ProcCharges=0, ProcTypeMask=0, Effect_1=EFF_APPLY_AURA,
                     EffectAura_1=AURA_SPELLMOD_FLAT, EffectMiscValue_1=OP_CRIT, EffectBasePoints_1=99,
@@ -343,7 +345,7 @@ SPELL_LEVELS = {BLOODTHIRST: 20, RAMPAGE: 50}
 AURA_TEXTS = {
     METER: "Spending rage builds toward Enrage.",
     ENRAGE: "Your physical damage and attack speed are increased.",
-    BLOOD_RUSH_BUFF: "Your next Rampage costs no rage.",
+    BLOOD_RUSH_BUFF: "Your next Rampage costs no rage and deals 50% more damage.",
     DEATHMAKER_BUFF: "Execute is usable on any target.",
     DOD_CRIT: "Critical strike chance increased.",
     IE_STACK: "Critical strike chance increased.",
@@ -419,7 +421,7 @@ SDV_KEPT = (1385,)
 
 # const() rows (brief section 2): name -> (value, cpp type)
 CONSTS = {
-    "ENRAGE_METER_FILL": (200, "int32"), "ENRAGE_METER_STACK": (10, "int32"),
+    "ENRAGE_METER_FILL": (250, "int32"), "ENRAGE_METER_STACK": (10, "int32"),
     "COMMANDING_PRESENCE_AT_60": (30, "int32"), "RAMPAGE_STRIKE_2_MS": (330, "uint32"),
     "RAMPAGE_STRIKE_3_MS": (660, "uint32"), "RAMPAGE_STRIKE_4_MS": (1000, "uint32"),
     "WILL_OF_THE_BERSERKER_CDR_MS": (2000, "uint32"), "DANCE_OF_DEATH_HEAL_ICD_MS": (5000, "uint32"),
@@ -455,7 +457,7 @@ TOOLTIP_FRAGMENTS = {
     20502: ("damage of your Execute ability by 8%", "doubled against targets below 20% health",
             "increases your melee critical strike chance by 10% for 5 sec, stacking up to 3 times"),
     20503: ("Execute ability by 16%",),
-    12317: ("Every 200 rage you spend Enrages you", "physical damage by 2%", "melee haste by 2%", "for 12 sec",
+    12317: ("Every 250 rage you spend Enrages you", "physical damage by 2%", "melee haste by 2%", "for 12 sec",
             "Recklessness also Enrages you"),
     13045: ("physical damage by 4%", "melee haste by 4%"), 13046: ("by 6%", "haste by 6%"),
     13047: ("by 8%", "haste by 8%"), 13048: ("by 10%", "haste by 10%"),
@@ -480,15 +482,16 @@ TOOLTIP_FRAGMENTS = {
     204674: ("ignore 8% of the target's armor",), 204675: ("ignore 12% of the target's armor",),
     204676: ("Each Rampage reduces the remaining cooldown of Recklessness by 2 sec",
              "critical strike chance is increased by 10% for 12 sec"),
-    204677: ("After you use Bloodthirst, your next Rampage within 5 sec has a 20% chance to cost no rage",),
+    204677: ("After you use Bloodthirst, your next Rampage within 10 sec has a 20% chance to cost no rage",
+             "deal 50% more damage"),
     204678: ("has a 40% chance to cost no rage",),
     46913: ("Your Bloodthirst and Whirlwind hits have a 10% chance",
-            "next Slam or Cleave cost no rage and deal 20% more damage"),
+            "next Slam or Cleave cost no rage and deal 60% more damage"),
     46914: ("20% chance",), 46915: ("30% chance",),
     56927: ("damage done by your Bloodthirst, Whirlwind, Slam, Heroic Strike and Cleave by 5%",
             "Each Cleave reduces the remaining cooldown of your Whirlwind by 1.5 sec"),
     56929: ("Cleave by 10%",), 56930: ("Cleave by 15%",),
-    RAMPAGE: ("Strike the target 4 times", "alternating main hand and off hand", "210% weapon damage",
+    RAMPAGE: ("Strike the target 4 times", "alternating main hand and off hand", "160% weapon damage",
               "increased by your Enrage bonus a second time"),
     BLOODTHIRST: ("generating 10 rage",
                   "Each bleed applied by you increases the damage of Bloodthirst by 8%, up to 40%",
@@ -497,7 +500,7 @@ TOOLTIP_FRAGMENTS = {
                  "Wish is active", "take $s3% more damage"),
     BT_HEAL_BUFF: ("next melee attack restores health", "Lasts 8 sec"),
     DOD_CRIT: ("Critical strike chance increased",), METER: ("Spending rage builds toward Enrage",),
-    BLOOD_RUSH_BUFF: ("Your next Rampage costs no rage",), BLOODSURGE_BUFF: ("Your next Slam or Cleave costs no rage",),
+    BLOOD_RUSH_BUFF: ("Your next Rampage costs no rage", "deals 50% more damage"), BLOODSURGE_BUFF: ("Your next Slam or Cleave costs no rage",),
     TG_PENALTY: ("Your damage and healing are reduced",),
 }
 # the nine capstones (D36): name -> rank spells

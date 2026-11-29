@@ -468,6 +468,7 @@ namespace Warrior
             bool running = false;
             ObjectGuid target;
             float enrageSnapPct = 0.0f;
+            float bloodRushPct = 0.0f;
         };
 
         // The Enrage talent ranks (155), highest first. e0 = damage carrier, e1 = haste carrier.
@@ -694,9 +695,14 @@ namespace Warrior
 
         // (0) S3 D3 / R1: the Enrage meter, first, so a fill Enrages this same cast (the Rampage snapshot, Frenzied
         // Blows' Enraged check). Every rage-cost cast of any family (a Classless bear's Maul too); GetPowerCost is
-        // the cost after COST mods, so free casts add nothing; Bloodrage costs health. AddRagePaid needs a rank.
-        if (spellInfo->PowerType == POWER_RAGE && spell->GetPowerCost() > 0)
-            AddRagePaid(warrior, spell->GetPowerCost());
+        // the cost after COST mods; Bloodrage costs health. AddRagePaid needs a rank. GS5 P2 (user ruling
+        // 2026-11-29): a free cast (Blood Rush, Bloodsurge, Merciless) counts its base cost (ManaCost, before COST
+        // mods), so Proc Chance on the free-cast procs no longer starves Enrage.
+        if (spellInfo->PowerType == POWER_RAGE)
+        {
+            int32 const paid = spell->GetPowerCost();
+            AddRagePaid(warrior, paid > 0 ? paid : int32(spellInfo->ManaCost));
+        }
 
         // R1: the hook lets every rage-cost cast through for the meter; every branch below keeps the S1 filter
         // (Warrior family, Bloodrage, Last Stand).
@@ -1844,6 +1850,11 @@ namespace Warrior
         RampageState* state = warrior->CustomData.GetDefault<RampageState>(RAMPAGE_KEY);
         state->enrageSnapPct = IsEnraged(warrior) ? float(std::lround(GetEnrageBonusPct(warrior))) : 0.0f;
 
+        // GS5 P2: Blood Rush's damage half (204637 eff1 carrier, +50%), read before the buff is consumed below.
+        state->bloodRushPct = 0.0f;
+        if (AuraEffect const* bloodRush = warrior->GetAuraEffect(WarriorData::SPELL_BLOOD_RUSH_BUFF, EFFECT_1))
+            state->bloodRushPct = float(std::max<int32>(0, bloodRush->GetAmount()));
+
         // Recklessness: exactly one charge (B-R1: the Rampage parent takes no Recklessness mod, this is its only
         // consumer) and the hidden crit snapshot for the four strikes. DEFAULT on the last charge gives Will of the
         // Berserker's buff (OnRecklessnessRemove).
@@ -1906,16 +1917,17 @@ namespace Warrior
             return 1.0f;
 
         // The strike damage already holds the live Enrage aura 79 (TOTAL_PCT): swap it for the press snapshot and
-        // apply the snapshot a second time, (1 + snap)^2 / (1 + live).
+        // apply the snapshot a second time, (1 + snap)^2 / (1 + live). GS5 P2: times the press's Blood Rush bonus.
         float const snap = state->enrageSnapPct / 100.0f;
+        float const bloodRush = 1.0f + state->bloodRushPct / 100.0f;
         float live = 0.0f;
         if (AuraEffect const* effect = warrior->GetAuraEffect(WarriorData::SPELL_ENRAGE_BUFF, EFFECT_0))
             live = float(effect->GetAmount()) / 100.0f;
 
         if (snap <= 0.0f && live <= 0.0f)
-            return 1.0f;
+            return bloodRush;
 
-        return (1.0f + snap) * (1.0f + snap) / (1.0f + live);
+        return bloodRush * (1.0f + snap) * (1.0f + snap) / (1.0f + live);
     }
 
     void RefreshCritChargeBuffs(Player* warrior)

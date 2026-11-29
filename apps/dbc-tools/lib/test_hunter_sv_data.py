@@ -262,7 +262,7 @@ EXPLOSIVE_SHOT_FIELDS = {
     "EffectBasePoints_2": -1, "Effect_3": 0, "SpellDescriptionVariableID": 1180,
 }
 # S9 2026-11-21 (SV x0.90): were 44.303 and 15.02; WSH2 2026-11-17: were 64.3 and 21.8
-EXPLOSIVE_SHOT_AP, BLAST_AP, BLAST_STALE_AP_BONUS = 35.2475, 11.9499, 0.16   # R1 x1.04, GS3 x0.85
+EXPLOSIVE_SHOT_AP, BLAST_AP, BLAST_STALE_AP_BONUS = 28.903, 9.7989, 0.16   # R1 x1.04, GS3 x0.85, GS5 P2 x0.82
 EXPLOSIVE_SHOT_DURATION_MS = 2000
 SPLASH_PCT = 40
 
@@ -1166,9 +1166,10 @@ def check_ruling_6(rows_by_id: dict[int, dict]) -> list[str]:
     return bad
 
 
-# 56342-56344 (SURVIVAL 6.1, B4): eff0 trigger bp, eff1 DUMMY bp (live 3 / 6 / 10 %), eff2 DUMMY bp
+# 56342-56344 (SURVIVAL 6.1, B4): eff0 trigger bp, eff1 DUMMY bp (live 5 / 10 / 15 %; GS5 P2 2026-11-29: was
+# 3 / 6 / 10), eff2 DUMMY bp
 LOCK_AND_LOAD_VALUES = {
-    56342: (32, 2, 0), 56343: (65, 5, 0), 56344: (99, 9, 1999),     # 56344 eff2 = Chain Reaction 2000 ms (0-verify 4l)
+    56342: (32, 4, 0), 56343: (65, 9, 0), 56344: (99, 14, 1999),    # 56344 eff2 = Chain Reaction 2000 ms (0-verify 4l)
 }
 LOCK_AND_LOAD_MARKER_MS = 3000   # 2026-11-22 (S22): 5 s -> 3 s, the ICD with one roll per fire pulse
 ATTR_EX3_SUPPRESS_AND_IGNORE = ATTR_EX3_IGNORE_CASTER_MODIFIERS | ATTR_EX3_SUPPRESS_CASTER_PROCS
@@ -1176,7 +1177,7 @@ ATTR_EX3_SUPPRESS_AND_IGNORE = ATTR_EX3_IGNORE_CASTER_MODIFIERS | ATTR_EX3_SUPPR
 
 def check_lock_and_load(rows_by_id: dict[int, dict], marker_duration_index: int) -> list[str]:
     """(q) B4 + 0-verify binding decision 1: the three ranks keep the stock DBC ProcTypeMask 0x240000 / chance 100, the
-    trigger eff0 (-> 56453) with bp 32 / 65 / 99, the DUMMY eff1 bp 2 / 5 / 9, and an aura eff2 on EVERY rank (inert
+    trigger eff0 (-> 56453) with bp 32 / 65 / 99, the DUMMY eff1 bp 4 / 9 / 14, and an aura eff2 on EVERY rank (inert
     DUMMY bp 0 on 56342 / 56343, Chain Reaction bp 1999 on 56344) so -56342's disable_effects_mask 0x4 is valid; no
     SpellMod mask on any of them. 56453 is the one-charge, free-shot buff with the new text; 67544 lasts 3000 ms and has
     no stale reader masks."""
@@ -1529,7 +1530,7 @@ def good_explosive() -> tuple[dict, dict, str]:
     row = {"ID": EXPLOSIVE_SHOT, **EXPLOSIVE_SHOT_FIELDS, "Speed": 40.0, "SpellClassSet": 9,
            "SpellClassMask_2": D1_EXPLOSIVE_SHOT, "DurationIndex": DUR2000, "AttributesEx5": 0,
            "AttributesEx2": 0x20000}
-    entry = {"id": EXPLOSIVE_SHOT, "effect1": {"_potency": {"kind": "direct", "total_potency": 35.2475,
+    entry = {"id": EXPLOSIVE_SHOT, "effect1": {"_potency": {"kind": "direct", "total_potency": 28.903,
                                                             "ap_coefficient": 0.43}},
              "effect2": {}}
     source = ("explosive_shot_53301 = spell(\n    id=53301,\n    raw_overrides={'SpellLevel': 30, "
@@ -1540,7 +1541,7 @@ def good_explosive() -> tuple[dict, dict, str]:
 def good_blast() -> tuple[dict, dict, list[dict]]:
     row = {"ID": EXPLOSIVE_BLAST, "Effect_1": EFFECT_SCHOOL_DAMAGE, "SpellLevel": 30, "BaseLevel": 30, "MaxLevel": 0,
            "EquippedItemClass": -1, "SpellClassMask_3": D2_EXPLOSIVE_SHOT_TICK, "AttributesEx2": 0x4}
-    entry = {"id": EXPLOSIVE_BLAST, "effect1": {"_potency": {"kind": "direct", "total_potency": 11.9499,
+    entry = {"id": EXPLOSIVE_BLAST, "effect1": {"_potency": {"kind": "direct", "total_potency": 9.7989,
                                                              "ap_coefficient": 0.1429}}}
     return row, entry, [{"entry": EXPLOSIVE_BLAST, "ap_bonus": 0.1429}]
 

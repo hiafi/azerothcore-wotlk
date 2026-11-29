@@ -1106,7 +1106,7 @@ class spell_hun_frost_trap_aura_sv : public AuraScript
 
 // 56342 / 56343 / 56344 Lock and Load (SURVIVAL §5.12, §6 (3,2), §8.1, S3b B4; replaces stock
 // spell_hun_lock_and_load, unbound from -56342). Built on every rank: eff0 PROC_TRIGGER_SPELL (56453; the trap chance
-// 33 / 66 / 100), eff1 DUMMY (the periodic chance 3 / 6 / 10); eff2 is an inert DUMMY (56344's carries Chain Reaction)
+// 33 / 66 / 100), eff1 DUMMY (the periodic chance 5 / 10 / 15); eff2 is an inert DUMMY (56344's carries Chain Reaction)
 // that the -56342 row's disable_effects_mask 0x4 keeps out of every proc. The row's chance is 0, so the DBC
 // ProcChance 100 (x Proc Chance) is a sure pass and the script's one RollProcChance per effect is the only roll. The
 // trap clause skips a target immune to the stock Frost Trap slow (bosses, WotLK 3.2); the periodic clause takes

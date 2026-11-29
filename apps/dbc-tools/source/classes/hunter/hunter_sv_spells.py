@@ -249,9 +249,9 @@ scavenger_energize_202044 = _helper(
 # ---- 5.3 Wildfire Bomb 202045 (talent (2,1), learn 20; impact + burn in one spell, d1 b6) ----
 wildfire_bomb_202045 = _castable(
     202045, 'Wildfire Bomb', School.FIRE, 2505, 20,
-    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.5207, potency_kind='direct', implicit_target_a=53,
+    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=33.227, potency_kind='direct', implicit_target_a=53,
             implicit_target_b=16, radius_yards=8.0),
-     Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, ap_potency=7.7181,
+     Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, ap_potency=6.3288,
             potency_kind='periodic', implicit_target_a=53, implicit_target_b=16, radius_yards=8.0)],
     'S3a A1 / SV 5.3 + A4: Wildfire Bomb. Fire instant, unit-targeted, 15 yd, 18 s cooldown (< 30 s: no Cooldown '
     'Haste), category 0, 6% base mana (placeholder, M), eff0 impact 120 AP potency (T 1.5), eff1 burn 23 AP potency '
@@ -266,7 +266,8 @@ wildfire_bomb_202045 = _castable(
     ' Effect 1 ap_potency 50.931 -> 45.8379 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 2 ap_potency 9.701 -> 8.7309 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 45.8379 -> 47.6714, Effect 2 ap_potency 8.7309 -> 9.0801 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 47.6714 -> 40.5207, Effect 2 ap_potency 9.0801 -> 7.7181 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 47.6714 -> 40.5207, Effect 2 ap_potency 9.0801 -> 7.7181 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
+    ' Effect 1 ap_potency 40.5207 -> 33.227, Effect 2 ap_potency 7.7181 -> 6.3288 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).',
     bit=(2, m.WILDFIRE_BOMB), cooldown_ms=18000, mana_pct=6, range_yards=15.0, duration_ms=6000,
     dispel=DispelType.MAGIC, tooltip_vars=sv_explosive_1180,
     raw={'Description_Lang_enUS': 'Hurl a bomb at an enemy. It explodes for {pot1*tntdemo} Fire damage to the target '
@@ -344,7 +345,7 @@ tar_bomb_202047 = _castable(
 # ---- 5.8 Cluster Bombs 202051 / 202052 (talent (10,1), learn 60; d2 b5 on both) ----
 cluster_bombs_blast_202052 = _helper(
     202052, 'Cluster Bombs', School.FIRE, 2499, 60,
-    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=41.9345, potency_kind='direct', implicit_target_a=87,
+    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=34.3863, potency_kind='direct', implicit_target_a=87,
             implicit_target_b=16, radius_yards=5.0)],
     'S3a A1 / SV 5.8: a Cluster Bombs follow-up blast, Fire 90 AP potency (T 1.5) at TARGET_DEST_DEST (87) + '
     'TARGET_UNIT_DEST_AREA_ENEMY (16) 5 yd, cast at a scripted position by spell_hun_cluster_bombs (SpellCastTargets '
@@ -353,14 +354,15 @@ cluster_bombs_blast_202052 = _helper(
     ' Effect 1 ap_potency 76.5 -> 52.708 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
     ' Effect 1 ap_potency 52.708 -> 47.4372 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 47.4372 -> 49.3347 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 49.3347 -> 41.9345 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 49.3347 -> 41.9345 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
+    ' Effect 1 ap_potency 41.9345 -> 34.3863 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).',
     raw={'SpellClassMask_3': m.CLUSTER_BOMBS, 'DefenseType': 3, 'AttributesEx3': _SUPPRESS_CASTER_PROCS,
          'SpellVisualID_1': 90091,   # patch_hunter_vfx_models.py: stock dynamite explosion, one per blast
          'Description_Lang_enUS': 'Deals {pot1} Fire damage to all enemies within $a1 yards.'},
 )
 cluster_bombs_202051 = _castable(
     202051, 'Cluster Bombs', School.FIRE, 2499, 60,
-    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=39.4681, potency_kind='direct', implicit_target_a=87,
+    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=32.3638, potency_kind='direct', implicit_target_a=87,
             implicit_target_b=16, radius_yards=5.0),
      Effect(type=EffectType.DUMMY, implicit_target_a=87)],
     'S3a A1 / SV 5.8 + A4: Cluster Bombs. The cast is the first blast (eff0 Fire 90 AP potency, T 1.5, A 87 / B 16 5 '
@@ -371,7 +373,8 @@ cluster_bombs_202051 = _castable(
     ' Effect 1 ap_potency 72.0 -> 49.608 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
     ' Effect 1 ap_potency 49.608 -> 44.6472 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 44.6472 -> 46.4331 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 46.4331 -> 39.4681 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 46.4331 -> 39.4681 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
+    ' Effect 1 ap_potency 39.4681 -> 32.3638 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).',
     bit=(3, m.CLUSTER_BOMBS), cooldown_ms=50000, mana_pct=10, range_yards=30.0, tooltip_vars=sv_explosive_1180,
     raw={'Targets': _TARGETS_DEST_LOCATION, 'FacingCasterFlags': 0,
          'SpellVisualID_1': 90091,   # patch_hunter_vfx_models.py: the first of the five explosions

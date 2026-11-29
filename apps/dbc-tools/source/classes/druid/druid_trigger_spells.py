@@ -6926,6 +6926,7 @@ fury_swipe_200429 = spell(
     effects=[
         Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=180, implicit_target_a=6),
         Effect(type=EffectType.ENERGIZE, base_points=199, implicit_target_a=1, misc_value=1),
+        Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=4114,
     notes="NEW (druid-rework FERAL §7 (4,1), WP-BRIEF §3): 310% weapon damage, non-normalized (uses the actual "
@@ -6935,9 +6936,13 @@ fury_swipe_200429 = spell(
           "Swipe (Bear)'s. Eff0 base_points 309 -> weapon_potency 310 (the same 310% weapon hit; SpellLevel 0 declared "
           "as the potency system requires, as before) (2026-11-01, potency audit fix F14). Effect 1 weapon_potency 310 -> 240 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Bear DPS x0.774)."
           ' weapon_potency 240 -> 225 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Feral x0.934 = 224.16, rounded to a multiple of 5 so the visible percent is round).'
-          ' weapon_potency 225 -> 180 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.80; shared with Feral Cat, which also takes x0.80 here).',
+          ' weapon_potency 225 -> 180 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.80; shared with Feral Cat, which also takes x0.80 here).'
+          ' GS5 P2 (2026-11-29, PC-PROPOSALS Feral A, user ruling): new eff2 ADD_COMBO_POINTS 1 on the target, prevented '
+          'outside Cat Form by spell_dru_fury_swipe (mirrors the Bear-only rage). Fury Swipe has no family bit, so no '
+          'builder script (Berserk +4) reads it.',
     raw_overrides=_feral_raw(
-        "Deals $s1% weapon damage.  In Bear Form, also generates $/10;s2 rage.",
+        "Deals $s1% weapon damage.  In Bear Form, also generates $/10;s2 rage.  In Cat Form, also awards $s3 combo "
+        "point.",
         DefenseType=2, PreventionType=2, RangeIndex=2, AttributesEx3=_SPELL_ATTR3_NOT_A_PROC, SpellVisualID_1=189,
         SpellLevel=0,
         EffectBonusMultiplier_1=1.0, DurationIndex=0,
@@ -7244,10 +7249,12 @@ rending_swipes_200450 = spell(
 # (4,1) Fury Swipes - minted talent 60043. The chance lives in procs_on (Proc Chance applies automatically,
 # SpellAuras.cpp); raw ProcChance only feeds the tooltip's $h.
 _FURY_SWIPES_TEXT = ("Your autoattacks in Cat Form or Bear Form have a $h% chance to cause a Fury Swipe, dealing "
-                     "$200429s1% weapon damage.  In Bear Form, Fury Swipe also generates $/10;200429s2 rage.  Cannot "
-                     "occur more than once every 1.5 sec.  Chance is modified by Proc Chance.")
+                     "$200429s1% weapon damage.  In Bear Form, Fury Swipe also generates $/10;200429s2 rage.  In Cat "
+                     "Form, it also awards $200429s3 combo point.  Cannot occur more than once every 1.5 sec.  Chance "
+                     "is modified by Proc Chance.")
 _FURY_SWIPES_NOTES = ("NEW (druid-rework FERAL §7 (4,1), WP-BRIEF §3), talent 60043: autoattacks proc Fury Swipe 200429 "
-                      "3/5/8% (1.5 sec ICD; S22 2026-11-22: was 3 sec), cat/bear/dire bear only (ShapeshiftMask 145).")
+                      "5/10/15% (1.5 sec ICD; S22 2026-11-22: was 3 sec; GS5 P2 2026-11-29: chance was 3/5/8%, and "
+                      "the Cat Form combo point is new), cat/bear/dire bear only (ShapeshiftMask 145).")
 
 fury_swipes_200451 = spell(
     id=200451, name='Fury Swipes', **_dru_passive_talent_kwargs(),
@@ -7255,11 +7262,11 @@ fury_swipes_200451 = spell(
         _aura(AuraType.PROC_TRIGGER_SPELL, -1, trigger_spell=fury_swipe_200429.id),
     ],
     spell_icon_id=4114, notes=_FURY_SWIPES_NOTES + " Rank 1/3.",
-    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=3),
+    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=5),
 )
 
 procs_on(fury_swipes_200451, proc_flags=PROC_FLAG_DONE_MELEE_AUTO_ATTACK,
-         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=3, cooldown_ms=1500)
+         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=5, cooldown_ms=1500)
 
 fury_swipes_200452 = spell(
     id=200452, name='Fury Swipes', **_dru_passive_talent_kwargs(),
@@ -7267,11 +7274,11 @@ fury_swipes_200452 = spell(
         _aura(AuraType.PROC_TRIGGER_SPELL, -1, trigger_spell=fury_swipe_200429.id),
     ],
     spell_icon_id=4114, notes=_FURY_SWIPES_NOTES + " Rank 2/3.",
-    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=5),
+    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=10),
 )
 
 procs_on(fury_swipes_200452, proc_flags=PROC_FLAG_DONE_MELEE_AUTO_ATTACK,
-         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=5, cooldown_ms=1500)
+         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=10, cooldown_ms=1500)
 
 fury_swipes_200453 = spell(
     id=200453, name='Fury Swipes', **_dru_passive_talent_kwargs(),
@@ -7279,11 +7286,11 @@ fury_swipes_200453 = spell(
         _aura(AuraType.PROC_TRIGGER_SPELL, -1, trigger_spell=fury_swipe_200429.id),
     ],
     spell_icon_id=4114, notes=_FURY_SWIPES_NOTES + " Rank 3/3.",
-    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=8),
+    raw_overrides=_feral_talent_raw(_FURY_SWIPES_TEXT, ShapeshiftMask=SS_FERAL, ProcChance=15),
 )
 
 procs_on(fury_swipes_200453, proc_flags=PROC_FLAG_DONE_MELEE_AUTO_ATTACK,
-         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=8, cooldown_ms=1500)
+         hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=15, cooldown_ms=1500)
 
 
 

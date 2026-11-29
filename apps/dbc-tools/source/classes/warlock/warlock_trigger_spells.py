@@ -1615,7 +1615,7 @@ grim_reach_18218 = spell(
     ],
     spell_icon_id=1614,
     notes='warlock-rework AFFLICTION §6 (3,1) / A3: range SpellMod removed from this rank (a range aura 107 cannot be spell_group-gated) - eff1 is now an inert DUMMY marker, the real +3 yd effect lives on the hidden shared passive 200707, joined via linked_spell below (type=2).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the range of your damaging spells by $s1 yards.\n\n|cFF9D9D9DCapstone Bonus: Your periodic Shadow damage has a 5% chance to deal additional Shadow damage and increase the Shadow damage the target takes from you by 3% for 6 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the range of your damaging spells by $s1 yards.\n\n|cFF9D9D9DCapstone Bonus: Your periodic Shadow damage has a 10% chance to deal additional Shadow damage and increase the Shadow damage the target takes from you by 3% for 6 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 linked_spell(grim_reach_18218.id, 200707, type=2)
 
@@ -1635,14 +1635,14 @@ grim_reach_18219 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=1614,
-    notes='warlock-rework AFFLICTION §6 (3,1) capstone: rank 2 links to the shared +6 yd passive 200708 and carries the "periodic Shadow damage has a 5% chance to bolt+debuff" capstone proc (spell_warl_grim_reach_capstone, procs_on below).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the range of your damaging spells by $s1 yards.\n\nCapstone Bonus: Your periodic Shadow damage has a 5% chance to deal additional Shadow damage and increase the Shadow damage the target takes from you by 3% for 6 sec. This effect cannot occur more than once every 1 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework AFFLICTION §6 (3,1) capstone: rank 2 links to the shared +6 yd passive 200708 and carries the "periodic Shadow damage has a 10% chance to bolt+debuff" capstone proc (5% -> 10% 2026-11-29, gear-scaling GS5 P2) (spell_warl_grim_reach_capstone, procs_on below).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the range of your damaging spells by $s1 yards.\n\nCapstone Bonus: Your periodic Shadow damage has a 10% chance to deal additional Shadow damage and increase the Shadow damage the target takes from you by 3% for 6 sec. This effect cannot occur more than once every 1 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 linked_spell(grim_reach_18219.id, 200708, type=2)
 scripted_by(grim_reach_18219, 'spell_warl_grim_reach_capstone')
 # S22 2026-11-22 (user ruling 3, Systems.md section 5 AoE throttle): a 1 s ICD. Periodic ticks scale with the number
 # of dotted targets; at ~1.7 single-target attempts per second the ICD keeps ~90% of the ICD-free rate.
-procs_on(grim_reach_18219, proc_flags=m.PROC_FLAG_DONE_PERIODIC, school_mask=32, spell_type_mask=1, spell_phase_mask=m.PROC_SPELL_PHASE_HIT, chance=5, cooldown_ms=1000)
+procs_on(grim_reach_18219, proc_flags=m.PROC_FLAG_DONE_PERIODIC, school_mask=32, spell_type_mask=1, spell_phase_mask=m.PROC_SPELL_PHASE_HIT, chance=10, cooldown_ms=1000)
 
 
 shadow_mastery_18271 = spell(
@@ -5867,7 +5867,7 @@ kindling_200963 = spell(
     ],
     spell_icon_id=2298,
     notes='warlock-rework DESTRUCTION §6 (0,3) NEW talent 60100: ADD_FLAT_MODIFIER DURATION (+1/2/3s), A_1 = IMMOLATE (0x4).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 10% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 20% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -5888,7 +5888,7 @@ kindling_200964 = spell(
     ],
     spell_icon_id=2298,
     notes='warlock-rework DESTRUCTION §6 (0,3): r2, see r1s note.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 10% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 20% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -5909,10 +5909,10 @@ kindling_200965 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=200984),
     ],
     spell_icon_id=2298,
-    notes='warlock-rework DESTRUCTION §6 (0,3): r3 final rank, new eff1 PROC_TRIGGER_SPELL -> 200984 Molten Bolts (§8: fam 5 (0x1, 0x40, 0), HIT, chance 10, disable 0x1).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\nCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 10% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework DESTRUCTION §6 (0,3): r3 final rank, new eff1 PROC_TRIGGER_SPELL -> 200984 Molten Bolts (§8: fam 5 (0x1, 0x40, 0), HIT, chance 10 -> 20 (2026-11-29, gear-scaling GS5 P2, user ruling), disable 0x1).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Immolate duration increased by $/1000;s1 sec.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Immolate by $/1000;s1 sec.\n\nCapstone Bonus: Your Shadow Bolt and Incinerate casts have a 20% chance to fire 4 Molten Bolts at the target, one every 0.5 sec, each dealing $200985s1 Fire damage.', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': m.IMMOLATE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
-procs_on(kindling_200965, proc_flags=m.PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG, family_name=5, family_mask=(m.SHADOW_BOLT, m.INCINERATE, 0), spell_type_mask=m.PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=m.PROC_SPELL_PHASE_HIT, chance=10, cooldown_ms=0, disable_effects_mask=0x1)
+procs_on(kindling_200965, proc_flags=m.PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG, family_name=5, family_mask=(m.SHADOW_BOLT, m.INCINERATE, 0), spell_type_mask=m.PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=m.PROC_SPELL_PHASE_HIT, chance=20, cooldown_ms=0, disable_effects_mask=0x1)
 
 
 hellstorm_200966 = spell(
@@ -6070,7 +6070,7 @@ chaotic_resonance_200975 = spell(
     ],
     spell_icon_id=2352,
     notes='warlock-rework DESTRUCTION §6 (9,2) NEW talent 60103: ADD_PCT_MODIFIER DAMAGE (+2/4/6%), A_2 = CHAOS_BOLT (0x20000, reaches Rift Bolt + copies + echoes via shared family flags, G3).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 5% chance to fire a Chaos Echo, a copy of themselves, at the same target.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 30% chance to fire a Chaos Echo, a copy of themselves, at the same target.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -6091,7 +6091,7 @@ chaotic_resonance_200976 = spell(
     ],
     spell_icon_id=2352,
     notes='warlock-rework DESTRUCTION §6 (9,2): r2, see r1s note.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 5% chance to fire a Chaos Echo, a copy of themselves, at the same target.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 30% chance to fire a Chaos Echo, a copy of themselves, at the same target.|r', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -6112,7 +6112,7 @@ chaotic_resonance_200977 = spell(
     ],
     spell_icon_id=2352,
     notes='warlock-rework DESTRUCTION §6 (9,2): r3 final rank, see r1s note. Chaos Echo roll happens in spell_warl_chaos_bolt (WP-B, §7.7) and the Rift AI (§7.2), reading this rank id.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\nCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 5% chance to fire a Chaos Echo, a copy of themselves, at the same target.', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Chaos Bolt damage increased by $s1%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Chaos Bolt by $s1%.\n\nCapstone Bonus: Your Chaos Bolts and Chaos Rift Bolts have a 30% chance to fire a Chaos Echo, a copy of themselves, at the same target.', 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_2': m.CHAOS_BOLT, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -6134,14 +6134,15 @@ rift_bolt_200979 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=89.731, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=78.5146, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2: Cast by npc_warl_chaos_rift with the warlock as original caster (WP-B) - F8/research-confirmed: SP/level resolve via original-caster, same mechanism as a guardian/totem crediting its owner. range_yards 100 - the AI pre-filters to 40yd. Shares Chaos Bolts d2 0x20000 so Bane/Chaotic Resonance/Mastery reach it (G3); AttributesEx3 ALWAYS_HIT|SUPPRESS_CASTER_PROCS, AttributesEx4 as 50796 (absorb-pierce/resist-ignore inherited via 58284s SpellInfoCorrections). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 106.5 -> 83.709 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
           ' Effect 1 sp_potency 83.709 -> 98.7766 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
-          ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(rift_bolt_200979, 'spell_warl_chaos_bolt_mastery')
@@ -6159,7 +6160,7 @@ chaos_bolt_copy_200980 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=160.5684, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=140.4974, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.5/§7.6: Cast for the Havoc duplicate and Soulburn: Chaos Bolts extra targets (WP-B); range_yards 30 so Destructive Reach and the engine range check enforce "within range". Shares Chaos Bolts d2 0x20000; triggered + SUPPRESS_CASTER_PROCS so it never re-rolls Soulburn/Chaotic Inferno/Intensity/Soul Leech/Chaos Echo (G3). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row) - same value as Chaos Bolt 50796 by design. Effect 1 sp_potency 213.0 -> 170.4 (2026-11-01, DPS balance pass 1031, user ruling: Chaos Bolt -20%).'
@@ -6168,7 +6169,8 @@ chaos_bolt_copy_200980 = spell(
           ' Effect 1 sp_potency 160.7213 -> 149.7923 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Destruction x0.932 on Chaos Bolt, Incinerate and Immolate; the Havoc/Soulburn copy follows its parent).'
           ' Effect 1 sp_potency 149.7923 -> 176.7549 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 176.7549 -> 182.4641 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
-          ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_bolt_copy_200980, 'spell_warl_chaos_bolt_copy', 'spell_warl_chaos_bolt_mastery')
@@ -6186,14 +6188,15 @@ chaos_echo_200981 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=179.4621, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=157.0293, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.7 (Chaotic Resonance r3 200977): full-Chaos-Bolt-strength echo (range widened to 100 since the echo re-targets the same unit, not a fresh cast). Shares Chaos Bolts d2 0x20000; SUPPRESS_CASTER_PROCS + triggered - never applies Chaotic Burn, never re-rolls Chaos Echo, never consumes Soulburn/Chaotic Inferno, never starts Chaos Bolts cooldown (QA #28). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 213.0 -> 167.418 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
           ' Effect 1 sp_potency 167.418 -> 197.5532 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 197.5532 -> 203.9342 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
-          ' Effect 1 sp_potency 203.9342 -> 179.4621 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 203.9342 -> 179.4621 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 179.4621 -> 157.0293 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200981, 'spell_warl_chaos_bolt_mastery')
@@ -6211,14 +6214,15 @@ chaos_echo_200982 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=89.731, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=78.5146, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2/§7.7: Rift-Bolt-strength echo (range_yards 100). Fired by npc_warl_chaos_rift for every bolt when the caster has Chaotic Resonance r3 (WP-B). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 106.5 -> 83.709 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
           ' Effect 1 sp_potency 83.709 -> 98.7766 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
-          ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200982, 'spell_warl_chaos_bolt_mastery')
