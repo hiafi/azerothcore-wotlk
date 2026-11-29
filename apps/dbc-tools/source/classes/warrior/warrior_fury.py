@@ -190,8 +190,9 @@ rampage_fury_204630 = _fury(
     ' Tooltip 210% -> 160% (2026-11-29, GS5 P2 Proc Chance levers: pays for Blood Rush +50% damage and its 10 s '
     'window, x0.762).'
     ' Tooltip 160% -> 130% (2026-11-29, gear-scaling GS5 C1, user ruling: pays for Death Wish 1 min and its Enrage '
-    'bonus +100%).',
-    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 130% '
+    'bonus +100%).'
+    ' Tooltip 130% -> 110% (2026-11-29, gear-scaling GS5 C3 Fury trim to ~1,520).',
+    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 110% '
          'weapon damage. While you are Enraged, Rampage\'s damage is increased by your Enrage bonus a second time.',
          level=50, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
@@ -214,7 +215,7 @@ rampage_fury_204630 = _fury(
 def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
     return _fury(
         spell_id, 'Rampage',
-        [_weapon_strike(130)],
+        [_weapon_strike(110)],
         _ICON_RAMPAGE,
         'warrior-rework S3 A2a (D7 / D8): the Rampage ' + hand + ' strike, cast triggered by spell_warr_rampage_fury '
         '(0 / 330 / 660 / 1000 ms). WEAPON_PERCENT_DAMAGE 180% [tune], ' + notes_hand + ' DmgClass melee, hidden '
@@ -230,7 +231,9 @@ def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
         'Blood Rush +50% damage and its 10 s window, DPS-neutral at ilvl 66).'
         ' Effect 1 weapon_potency 160 -> 130 (x0.8125, nearest 5 to x0.80) (2026-11-29, gear-scaling GS5 C1, user ruling: '
         'pays for Death Wish 1 min and its Enrage bonus +100%, the Fury Cooldown Haste lever; gs5p5 Rampage 414.7 DPS '
-        'x 0.1875 = -78 against ~+70-85).',
+        'x 0.1875 = -78 against ~+70-85).'
+        ' Effect 1 weapon_potency 130 -> 110 (x0.846, multiple of 5) (2026-11-29, gear-scaling GS5 C3 Fury trim: C2 1,581 at '
+        '120 s, the Rampage strikes 204631 / 204632 hold 383 DPS, x 0.154 = -59 -> ~1,522).',
         _raw('Strike the target with your ' + hand + ' weapon.', level=1, DefenseType=_DMG_CLASS_MELEE,
              PreventionType=_PREVENTION_PACIFY, AttributesEx3=extra_ex3[0], AttributesEx4=_ATTR4_SUPPRESS_WEAPON_PROCS,
              SpellClassMask_3=_masks.RAMPAGE, SpellVisualID_1=_SV_BLOODTHIRST, DurationIndex=_DURATION_INFINITE),

@@ -205,7 +205,7 @@ AMOUNTS = (
     + [(i, 1, 166, v) for i, v in zip((30902, 30903, 30904), (2, 4, 6))]                      # Deadliness
     + [(i, 2, AURA_PCT, v) for i, v in zip((30902, 30903, 30904), (2, 4, 6))]
     + [(i, 1, 137, v) for i, v in zip((31216, 31217, 31218), (1, 2, 3))]                      # Sinister Calling
-    + [(SHADOW_DANCE, 2, 110, 75), (SHADOW_DANCE, 3, 36, 0)]                                   # Shadowed
+    + [(SHADOW_DANCE, 2, 110, 50), (SHADOW_DANCE, 3, 36, 0)]                                   # Shadowed  # GS5 C3: Shadow Dance energy +75% -> +50%
     + [(CHEATING_DEATH, 1, 87, -90), (HAT_BUFF, 1, 79, 3), (RS_BUFF, 1, 280, 10)]
 )
 # rank frames: id -> (tier row, rank); hidden passives, attributes 464 (brief section 10.15)

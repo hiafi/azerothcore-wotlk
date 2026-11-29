@@ -331,7 +331,7 @@ rip_1079 = spell(
     range_yards=5.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=0.9223, cp_ap_potency=1.69897, potency_kind='periodic'),
+        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=0.91119, cp_ap_potency=1.6785, potency_kind='periodic'),
     ],
     spell_icon_id=108,
     notes=(
@@ -353,8 +353,9 @@ rip_1079 = spell(
         ' ap_potency 1.35513 -> 1.13831; cp_ap_potency 2.49628 -> 2.09688 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point, DPS-neutral at ilvl 66) Tooltip AP terms 0.0255/0.0420/0.0585/0.0750/0.0916 -> 0.0214/0.0353/0.0492/0.0631/0.0769 (same formula on 1.13831 + n*2.09688).'
         ' ap_potency 1.13831 -> 1.11121; cp_ap_potency 2.09688 -> 2.04695 (x0.82 of the pre-P2 values, was x0.84) (2026-11-29, GS5 P4, user ruling: pays for the Cat Fury Swipe 20 energy) Tooltip AP terms 0.0214/0.0353/0.0492/0.0631/0.0769 -> 0.0209/0.0344/0.0480/0.0615/0.0751 (same formula on 1.11121 + n*2.04695).'
         ' ap_potency 1.11121 -> 0.9223; cp_ap_potency 2.04695 -> 1.69897 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool). Tooltip AP terms 0.0209/0.0344/0.0480/0.0615/0.0751 -> 0.0174/0.0286/0.0398/0.0511/0.0623 (same formula).'
+        ' ap_potency 0.9223 -> 0.91119; cp_ap_potency 1.69897 -> 1.6785 (x0.82 of the pre-C1 1.11121 / 2.04695) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82). Tooltip AP terms -> 0.0171/0.0282/0.0394/0.0504/0.0616 (pre-C1 x0.82).'
     ),
-    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0174*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0286*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0398*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0511*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0623*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0171*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0282*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0394*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0504*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0616*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -423,8 +424,8 @@ rake_1822 = spell(
     range_yards=5.0,
     duration_ms=9000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=16.63161, potency_kind='direct', mechanic=15, implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, ap_potency=5.37833, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=16.43123, potency_kind='direct', mechanic=15, implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=5.31353, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=494,
@@ -445,6 +446,7 @@ rake_1822 = spell(
         ' ap_potency 24.4367 -> 20.52683; ap_potency 7.90234 -> 6.63797 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point).'
         ' ap_potency 20.52683 -> 20.03809; ap_potency 6.63797 -> 6.47992 (x0.82 of the pre-P2 values, was x0.84) (2026-11-29, GS5 P4, user ruling: pays for the Cat Fury Swipe 20 energy).'
         ' direct ap_potency 20.03809 -> 16.63161, periodic 6.47992 -> 5.37833 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool).'
+        ' direct ap_potency 16.63161 -> 16.43123, periodic 5.37833 -> 5.31353 (x0.82 of the pre-C1 20.03809 / 6.47992) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 8, 'AttributesEx4': 1048576, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} damage every $t2 seconds.', 'BaseLevel': 24, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Rake the target, causing {pot1} damage and an additional {pot2.total} damage over $d.  Awards $s3 combo $lpoint:points;.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 4096, 'SpellClassSet': 7, 'SpellLevel': 24, 'SpellVisualID_1': 750, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
@@ -743,7 +745,7 @@ shred_5221 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=59.27229, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=58.55817, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=147,
@@ -761,7 +763,8 @@ shred_5221 = spell(
           ' ap_potency 97.77323 -> 91.3202 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934).'
           ' ap_potency 91.3202 -> 77.62217 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).'
           ' ap_potency 77.62217 -> 71.4124 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim).'
-        ' ap_potency 71.4124 -> 59.27229 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool).',
+        ' ap_potency 71.4124 -> 59.27229 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool).'
+        ' ap_potency 59.27229 -> 58.55817 (x0.82 of the pre-C1 71.4124) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82).',
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 1048576, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Shred the target, causing {pot1} damage.  Awards $s2 combo $lpoint:points;.  Effects which increase Bleed damage also increase Shred damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 32768, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 3950, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
@@ -1228,7 +1231,7 @@ ferocious_bite_22568 = spell(
     range_yards=5.0,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, base_potency=41.14277, cp_ap_potency=21.67993, cp_base_potency=17.86077,
+            type=EffectType.SCHOOL_DAMAGE, base_potency=40.64707, cp_ap_potency=21.41873, cp_base_potency=17.64558,
             potency_kind='direct', implicit_target_a=6,
         ),
     ],
@@ -1271,8 +1274,9 @@ ferocious_bite_22568 = spell(
         ' base_potency 63.38827 -> 53.88003; cp_ap_potency 33.40206 -> 28.39175; cp_base_potency 27.51788 -> 23.3902 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85). Tooltip per-point term 52.263+0.1658*$AP -> 44.423+0.1409*$AP (x0.85; re-derive from the generated spell_potency_correction after the write run if it differs).'
         ' base_potency 53.88003 -> 49.5696; cp_ap_potency 28.39175 -> 26.1204; cp_base_potency 23.3902 -> 21.519 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim) Tooltip per-point term 44.423+0.1409*$AP -> 40.869+0.1296*$AP (x0.92).'
         ' base_potency 49.5696 -> 41.14277; cp_ap_potency 26.1204 -> 21.67993; cp_base_potency 21.519 -> 17.86077 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool). Tooltip per-point term 40.869+0.1296*$AP -> 33.921+0.1076*$AP (x0.83).'
+        ' base_potency 41.14277 -> 40.64707; cp_ap_potency 21.67993 -> 21.41873; cp_base_potency 17.86077 -> 17.64558 (x0.82 of the pre-C1 49.5696 / 26.1204 / 21.519) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82). Tooltip per-point term 33.921+0.1076*$AP -> 33.513+0.1063*$AP (pre-C1 40.869+0.1296*$AP x0.82). The extra-energy sentence: $f1 (EffectChainAmplitude_1, the effect\'s DamageMultiplier) 0.7 -> 2.0, read by SpellEffects.cpp as a percent per extra energy point for the potency-converted Bite; the text quotes it as a literal 2%.'
     ),
-    raw_overrides={'AttributesEx': 1049088, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage per combo point and converts each extra point of energy (up to a maximum of $s2 extra energy) into $f1.1 additional damage.  Damage is increased by your attack power.\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,33.921+0.1076*$AP)} per combo point', 'EffectBasePoints_2': 29, 'EffectBonusMultiplier_1': 0.0, 'EffectChainAmplitude_1': 0.699999988079071, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassSet': 7, 'SpellLevel': 32, 'SpellVisualID_1': 6587, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 1049088, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage per combo point and consumes up to $s2 extra energy, increasing its damage by 2% for each extra point of energy consumed.  Damage is increased by your attack power.\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,33.513+0.1063*$AP)} per combo point', 'EffectBasePoints_2': 29, 'EffectBonusMultiplier_1': 0.0, 'EffectChainAmplitude_1': 2.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassSet': 7, 'SpellLevel': 32, 'SpellVisualID_1': 6587, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -2543,7 +2547,7 @@ pulverize_200421 = spell(
     notes="NEW (druid-rework FERAL §4 'Pulverize', §11.4, WP-BRIEF §3): physical SCHOOL_DAMAGE, not a weapon attack "
           "(60 + 5/level from level 22, ~350 at 80, +0.30 AP - 2.5x Upheaval, keeping Upheaval at 40% of Pulverize), "
           "eff1 20 = +% damage per Lacerate application consumed; spell_dru_pulverize requires 3 Lacerate "
-          "stacks, multiplies by (1 + 0.20 x stacks) x (1 + 0.25 x Swell), then resets Lacerate to 1 and consumes up to 2 "
+          "stacks, multiplies by (1 + 0.20 x stacks) x (1 + 0.10 x Swell; 0.25 before GS5 C3), then resets Lacerate to 1 and consumes up to 2 "
           "Swell. Learned at 22 (§13 Q11). Visual: Mangle (Bear)'s. potency-system (PLAN P6 step 5, Feral pass): "
           "eff0 is ap-only (old coefficient 0/0.30) - ap_potency=93.5 is druid-potency-report.md's base-implied "
           "default, matching the P5 convention; AP coefficient moves 0.30 -> 0.401, base V60 250 -> ~250 "
@@ -2566,7 +2570,7 @@ pulverize_200421 = spell(
         "Requires 3 applications of Lacerate on the target.  Deals {pot1} damage, increased by $s2% "
         "for each application of your Lacerate on the target, then consumes Lacerate and reapplies it with 1 "
         "application.  "
-        "Consumes up to 2 stacks of Swell, increasing damage by 25% per stack consumed.",
+        "Consumes up to 2 stacks of Swell, increasing damage by 10% per stack consumed.",
         **_BEAR_ATTACK_RAW, BaseLevel=22, SpellLevel=22, MaxLevel=80, SpellClassMask_3=PULVERIZE,
         SpellVisualID_1=6586, DurationIndex=0,
     ),
@@ -2594,7 +2598,7 @@ upheaval_200422 = spell(
     spell_icon_id=66,
     notes="NEW (druid-rework FERAL §4 'Upheaval', §11.4, WP-BRIEF §3): physical SCHOOL_DAMAGE, not a weapon attack "
           "to up to 10 enemies within 8 yd; spell_dru_upheaval keeps the 10 closest, applies "
-          "sqrt(5/N) past 5 and (1 + 0.25 x Swell), consumes up to 2 Swell once per cast. Upheaval-only family bit "
+          "sqrt(5/N) past 5 and (1 + 0.10 x Swell since GS5 C3, was 0.25), consumes up to 2 Swell once per cast. Upheaval-only family bit "
           "(reclaimed dword 3 0x20000, CORE-AUDIT row 23). Learned at 34. Visual: Swipe (Bear)'s. "
           "potency-system (PLAN P6 step 5 follow-up, 2026-10-01): ap-only (old coefficient 0/0.12, via the removed "
           "bonus_coefficients() below) - ap_potency=33.6 is druid-potency-report.md's base-implied default, matching "
@@ -2604,7 +2608,7 @@ upheaval_200422 = spell(
           "tank wave on the Normal-tier kits, user ruling: Bear tank option A, the hidden form-8 aura 200473). Effect 1 ap_potency 33.6 -> 25.536 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Bear DPS and Bear tank shared x0.76).",
     raw_overrides=_feral_new_raw(
         "Slams the ground, dealing {pot1} damage to up to $i enemies within $a1 yards.  "
-        "When more than 5 enemies are hit, the damage to each is reduced.  Consumes up to 2 stacks of Swell, increasing damage by 25% per "
+        "When more than 5 enemies are hit, the damage to each is reduced.  Consumes up to 2 stacks of Swell, increasing damage by 10% per "
         "stack consumed.  Deals $200473s1% more damage in Bear Form.",
         **_BEAR_ATTACK_RAW, BaseLevel=34, SpellLevel=34, MaxLevel=80, MaxTargets=10, SpellClassMask_3=UPHEAVAL,
         SpellVisualID_1=189, DurationIndex=0,
@@ -2719,7 +2723,7 @@ savage_bite_200439 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.22254, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=22.1224, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90122,  # spell_druid_bearhug, build_patch_i.py
     notes="NEW (docs/reworks/druid-feral.md §2, FERAL-ADDENDUM §3.3): physical SCHOOL_DAMAGE, not a weapon "
@@ -2746,7 +2750,10 @@ savage_bite_200439 = spell(
           ' Effect 1 ap_potency 93.06 -> 71.66 (2026-10-08, DPS balance pass, user ruling: Bear DPS Savage Bite x0.77, round 10).'
           ' Effect 1 ap_potency 71.66 -> 57.33 (2026-10-12, melee-haste-gcd T4, user ruling: Bear DPS Savage Bite x0.80). Effect 1 ap_potency 57.33 -> 84.13 (2026-10-12, melee-haste-gcd T4-FIX, Predatory Strikes leak removed). Effect 1 ap_potency 84.13 -> 65.11662 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Bear DPS x0.774).'
           ' ap_potency 65.11662 -> 56.65146 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Bear DPS x0.87 from the pre-R1 values).'
-          ' ap_potency 56.65146 -> 40.22254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.71).',
+          ' ap_potency 56.65146 -> 40.22254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.71).'
+          ' ap_potency 40.22254 -> 22.1224 (x0.55) (2026-11-29, gear-scaling GS5 C3 Bear DPS trim, C2 1,632 -> ~1,520 on'
+          ' Bestial-Fury-only lines: Savage Bite 151 DPS x0.45 = -68 and Swell spenders +25% -> +10% per stack, Pulverize'
+          ' 189 DPS x0.8 = -38; C1 Bear B doubled the Tooth and Claw rolls under Berserk, so Savage Bite carries the gain).',
     raw_overrides=_feral_new_raw(
         "Requires Tooth and Claw.  Deals {pot1} damage.  Consumes 1 charge of Tooth and "
         "Claw.",

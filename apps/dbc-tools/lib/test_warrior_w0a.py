@@ -69,12 +69,12 @@ W0A_IDS = (HS, CLEAVE, SLAM, OVERPOWER, MS, BT, REVENGE, REND, THUNDER_CLAP, COM
 # MS x1.5 x1.4 x0.8 x1.1 x0.95, Overpower x1.5 x1.4 x0.8, on both parts
 # DPS balance pass 1031 (2026-10-31, user): HS x0.85 (Fury -15%), Slam / MS / Overpower x0.75 (Arms -25%), both parts
 # Round R5 (2026-11-02, user): HS weapon percent 156 -> 172 (about +10%), the flat part unchanged
-PERCENTS = {HS: 180, CLEAVE: 144, SLAM: 130, MS: 155, OVERPOWER: 165}  # GS5 P4 OP 165; GS5 P2 Slam 130; 2026-11-15 BAL1/2/4 (MS -5%); S9 MS x0.85; S13 x1.08; S19 x1.044; RBS R1 Slam x1.15, MS/OP x1.21; R2 MS x0.956, OP x0.973; GS3 HS 180, Slam 150, MS 170, OP 145; GS5 M3 MS 155, OP 135
+PERCENTS = {HS: 180, CLEAVE: 144, SLAM: 130, MS: 140, OVERPOWER: 165}  # GS5 P4 OP 165; GS5 P2 Slam 130; 2026-11-15 BAL1/2/4 (MS -5%); S9 MS x0.85; S13 x1.08; S19 x1.044; RBS R1 Slam x1.15, MS/OP x1.21; R2 MS x0.956, OP x0.973; GS3 HS 180, Slam 150, MS 170, OP 145; GS5 M3 MS 155, OP 135; GS5 C3 MS 140
 # strike -> (percent effect index, flat effect index, flat carrier type)
 STRIKE_SHAPE = {HS: (1, 2, WEAPON_DAMAGE), CLEAVE: (1, 2, WEAPON_DAMAGE), SLAM: (1, 2, WEAPON_DAMAGE),
                 MS: (2, 3, NORMALIZED_WEAPON), OVERPOWER: (1, 2, NORMALIZED_WEAPON)}
-FLAT_POT = {HS: 10.686, CLEAVE: 12, SLAM: 11.685, OVERPOWER: 16.6502, MS: 12.4094}  # GS5 P4 OP x1.222; BAL1/2/4; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1
-FLAT_L60 = {HS: 27, CLEAVE: 31, SLAM: 30, OVERPOWER: 42, MS: 32}  # GS5 P4 OP x1.222; GS5 M3 OP x0.931, MS x0.912; BAL1, BAL2 (flat +10%), BAL4 MS -5%; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1
+FLAT_POT = {HS: 10.686, CLEAVE: 12, SLAM: 11.685, OVERPOWER: 16.6502, MS: 11.2085}  # GS5 P4 OP x1.222; BAL1/2/4; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1; GS5 C3 MS x0.903
+FLAT_L60 = {HS: 27, CLEAVE: 31, SLAM: 30, OVERPOWER: 42, MS: 29}  # GS5 P4 OP x1.222; GS5 M3 OP x0.931, MS x0.912; BAL1, BAL2 (flat +10%), BAL4 MS -5%; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1; GS5 C3 MS x0.903
 FLAT_L22 = {HS: 3, CLEAVE: 5, SLAM: 10, OVERPOWER: 6, MS: 5}  # GS5 P4 OP 6; GS3 ilvl 66 retune: HS x0.95, Slam / OP / MS about x0.79 (2026-11-27)
 
 # WP-BRIEF ruling 2 / 0VERIFY 2e: ShapeshiftMask -> 0
@@ -700,7 +700,7 @@ def _strike_rows() -> dict[int, dict]:
                        EffectChainTargets_2=2),
         SLAM: strike(SLAM, 1, 2, WEAPON_DAMAGE, 130, 30, 9, 4.674 / 7),
         OVERPOWER: strike(OVERPOWER, 1, 2, NORMALIZED_WEAPON, 165, 12, -4, 0.95144),   # GS5 P4
-        MS: strike(MS, 2, 3, NORMALIZED_WEAPON, 155, 20, 3, 4.96376 / 7, Effect_1=APPLY_AURA, EffectAura_1=118),
+        MS: strike(MS, 2, 3, NORMALIZED_WEAPON, 140, 20, 3, 4.48327 / 7, Effect_1=APPLY_AURA, EffectAura_1=118),
     }
 
 

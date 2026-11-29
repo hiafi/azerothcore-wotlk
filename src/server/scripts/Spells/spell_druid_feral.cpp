@@ -68,7 +68,8 @@ namespace
     constexpr uint8 SWELL_FROM_MAUL = 1;
     constexpr uint8 SWELL_FROM_THRASH = 1;
     constexpr uint32 THRASH_SWELL_MIN_TARGETS = 3;
-    constexpr float SWELL_SPENDER_DAMAGE_PER_STACK = 0.25f;  // +25% damage per Swell consumed
+    // Custom: gear-scaling GS5 C3 - 0.25 -> 0.10 (Bear DPS trim; Pulverize / Upheaval tooltips quote 10%)
+    constexpr float SWELL_SPENDER_DAMAGE_PER_STACK = 0.10f;  // +10% damage per Swell consumed
     constexpr uint32 UPHEAVAL_SOFT_CAP_TARGETS = 5;          // sqrt(5 / N) past this
     constexpr uint32 UPHEAVAL_MAX_TARGETS = 10;
 
@@ -164,7 +165,7 @@ class spell_dru_ironfur_aura : public AuraScript
 };
 
 // 200421 - Pulverize: needs the caster's Lacerate at full stacks; +eff1% per Lacerate application and
-// +25% per Swell consumed (separate multiplicative factors, FERAL §13 Q10). The crit roll and crit
+// +10% per Swell consumed (25% before GS5 C3) (separate multiplicative factors, FERAL §13 Q10). The crit roll and crit
 // damage both happen before AfterHit, so they see Swell before it is consumed (spec §8.1).
 class spell_dru_pulverize : public SpellScript
 {
@@ -234,7 +235,7 @@ class spell_dru_pulverize : public SpellScript
     }
 };
 
-// 200422 - Upheaval: the 10 closest enemies, sqrt(5 / N) falloff past 5, +25% per Swell consumed.
+// 200422 - Upheaval: the 10 closest enemies, sqrt(5 / N) falloff past 5, +10% per Swell consumed.
 class spell_dru_upheaval : public SpellScript
 {
     PrepareSpellScript(spell_dru_upheaval);
