@@ -2082,13 +2082,16 @@ namespace DeathKnight
             dk->CastCustomSpell(DeathKnightData::SPELL_UNHOLY_RP_ENERGIZE, SPELLVALUE_BASE_POINT0, rp, dk,
                 TRIGGERED_FULL_MASK);
 
-        // Wandering Plague: one roll per burst event at the DK's melee crit chance against the target.
+        // Wandering Plague: one roll per burst event at the DK's melee crit chance against the target, multiplied by
+        // Proc Chance (Systems.md section 5: a script that rolls its own chance multiplies by it itself).
         int32 const pct = RankAmount(dk, { DeathKnightData::SPELL_WANDERING_PLAGUE_49655,
             DeathKnightData::SPELL_WANDERING_PLAGUE_49654, DeathKnightData::SPELL_WANDERING_PLAGUE }, EFFECT_0);
         if (pct <= 0 || !damage || !target->IsAlive())
             return;
 
-        if (!roll_chance_f(dk->GetUnitCriticalChance(BASE_ATTACK, target)))
+        float const chance = dk->GetUnitCriticalChance(BASE_ATTACK, target) *
+            (1.0f + dk->GetProcChancePercentage() / 100.0f);
+        if (!roll_chance_f(std::min(chance, 100.0f)))
             return;
 
         int32 const bp = ClampToInt32(uint64(damage) * uint64(pct) / 100);

@@ -1237,7 +1237,8 @@ def check_lock_and_load(rows_by_id: dict[int, dict], marker_duration_index: int)
 
 # 13812 eff1 (aura 3 -> 226 keeps the amplitude); bp stock 14 x0.8 (TUNE1) = 11, then 10 (S9 2026-11-21, SV x0.90 on the
 # ground fire 202057, with points_per_level 1.3043478 -> 1.1662207)
-TRAP_EFFECT_STOCK_BP, TRAP_EFFECT_STOCK_AMPLITUDE = 10, 2000
+TRAP_EFFECT_STOCK_AMPLITUDE = 2000
+TRAP_EFFECT_FIXTURE_BP = 2  # potency-generated since GS5 P1; any positive value
 EFFECT_PERSISTENT_AREA_AURA = 27
 WYVERN_DURATION_MS = 2000
 WYVERN_FIELDS = {"Effect_1": EFFECT_APPLY_AURA, "EffectAura_1": 79, "EffectMiscValue_1": 127, "EffectBasePoints_1": -31,
@@ -1246,17 +1247,19 @@ WYVERN_FIELDS = {"Effect_1": EFFECT_APPLY_AURA, "EffectAura_1": 79, "EffectMiscV
 
 
 def check_explosive_trap_effect(row: dict | None) -> list[str]:
-    """(q) B5: 13812 eff1 becomes the PERIODIC_DUMMY (aura 226) persistent area aura with the stock bp / amplitude (the
-    script pays the tick; a stock aura 3 would double-damage); eff0 stays the SCHOOL_DAMAGE blast."""
+    """(q) B5: 13812 eff1 becomes the PERIODIC_DUMMY (aura 226) persistent area aura with the stock amplitude and a
+    potency bp (the script pays the tick; a stock aura 3 would double-damage); eff0 stays the SCHOOL_DAMAGE blast."""
     if row is None:
         return [f"{EXPLOSIVE_TRAP_EFFECT}: not declared"]
     bad = []
     if (_i(row, "Effect_2"), _i(row, "EffectAura_2")) != (EFFECT_PERSISTENT_AREA_AURA, AURA_PERIODIC_DUMMY):
         bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 {row.get('Effect_2')}/{row.get('EffectAura_2')}, expected "
                    f"PERSISTENT_AREA_AURA / PERIODIC_DUMMY ({EFFECT_PERSISTENT_AREA_AURA}/{AURA_PERIODIC_DUMMY})")
-    if _i(row, "EffectBasePoints_2") != TRAP_EFFECT_STOCK_BP:
-        bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 bp {row.get('EffectBasePoints_2')}, expected the stock "
-                   f"{TRAP_EFFECT_STOCK_BP}")
+    # eff1's bp is potency-generated since GS5 P1 (ap_potency, 2026-11-28); the aura script skips an amount <= 0, so
+    # the stored base (plus DieSides 1) must stay positive.
+    if _i(row, "EffectBasePoints_2") < 1:
+        bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 bp {row.get('EffectBasePoints_2')}, expected a positive "
+                   f"potency base (the fire script skips an amount <= 0)")
     if _i(row, "EffectAuraPeriod_2") != TRAP_EFFECT_STOCK_AMPLITUDE:
         bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 amplitude {row.get('EffectAuraPeriod_2')}, expected the stock "
                    f"{TRAP_EFFECT_STOCK_AMPLITUDE}")
@@ -1650,7 +1653,7 @@ def good_lnl_rows() -> dict[int, dict]:
 def good_trap_effect_row() -> dict:
     return {"ID": EXPLOSIVE_TRAP_EFFECT, "Effect_1": EFFECT_SCHOOL_DAMAGE, "EffectAura_1": 0,
             "Effect_2": EFFECT_PERSISTENT_AREA_AURA, "EffectAura_2": AURA_PERIODIC_DUMMY,
-            "EffectBasePoints_2": TRAP_EFFECT_STOCK_BP, "EffectAuraPeriod_2": TRAP_EFFECT_STOCK_AMPLITUDE}
+            "EffectBasePoints_2": TRAP_EFFECT_FIXTURE_BP, "EffectAuraPeriod_2": TRAP_EFFECT_STOCK_AMPLITUDE}
 
 
 def good_trap_fire_tick() -> tuple[dict, dict]:
@@ -2139,7 +2142,7 @@ class HunterSvDataNegativeTest(unittest.TestCase):
         row = good_trap_effect_row()
         self.assertEqual(check_explosive_trap_effect(row), [])
         self.assertTrue(check_explosive_trap_effect(None))
-        for cols in ({"EffectAura_2": 3}, {"EffectAura_2": 0}, {"Effect_2": 6}, {"EffectBasePoints_2": 15},
+        for cols in ({"EffectAura_2": 3}, {"EffectAura_2": 0}, {"Effect_2": 6}, {"EffectBasePoints_2": -5},
                      {"EffectBasePoints_2": 0}, {"EffectAuraPeriod_2": 1000}, {"EffectAuraPeriod_2": 0},
                      {"Effect_1": 6}, {"EffectAura_1": 3}, {"Effect_1": 0}):
             self.assertTrue(check_explosive_trap_effect(changed(row, **cols)), cols)

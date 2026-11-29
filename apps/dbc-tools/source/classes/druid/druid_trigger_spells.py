@@ -3615,6 +3615,52 @@ rend_and_tear_48434 = spell(
 )
 
 
+infected_wound_200427 = spell(
+    id=200427,
+    name='Infected Wound',
+    school=School.NATURE,
+    dispel=DispelType.DISEASE,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=50000.0,
+    duration_ms=4000,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, ap_potency=33.8, potency_kind='periodic', implicit_target_a=6,
+               apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
+    ],
+    spell_icon_id=2857,
+    notes="NEW (druid-rework FERAL §11.3 with §0.16 Q9, WP-BRIEF §3): Infected Wounds' proc - one full Rake (the "
+          "level-24 Rake hit + 3 ticks = 107 -> 4 ticks of ~27, ppl = Rake's (2.839 + 3 x 5.857)/4 = 5.105; stored 26 "
+          "-> 27 at level 24, ~313 per tick at 80) over 4 sec as 4 Nature ticks, +0.0475 AP per tick (0.19 total). "
+          "Disease, melee DefenseType, no bleed mechanic (excluded from Primal Gore's Mastery), no family bit. Icon "
+          "2857 like the talent (note: spell_gen_black_magic_enchant's stock icon-2857 check lets it proc Black Magic, "
+          "the same as the stock Infected Wounds slow). "
+          "Effect 1 base_points 26 -> 20 (stored; 27 -> 21 at level 24), points_per_level 5.105 -> 3.956 (2026-11-17, "
+          "weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775; hand-authored, not potency, so the "
+          "level line is scaled by hand; shared with the Bear tank, which uses it about as much, so the Cat factor "
+          "stands). bonus_coefficients ap_dot 0.0475 -> 0.0368 (2026-11-17, weapon scaling WS2 Normal trim, user "
+          "ruling: Feral Cat x0.775). "
+          "Converted to potency (2026-11-28, gear-scaling GS5 step 2 P1, user ruling: everything on potency): "
+          "base_points 20 / points_per_level 3.956 / ap_dot 0.0368 (163 + 0.0368 x AP per tick at 60, ~73% flat at "
+          "the ilvl 66 kit) -> ap_potency 33.8 periodic (1 s basis): 43 + 0.1118 x AP per tick at 60 (~19% flat), "
+          "221 per tick at the FeralCatSim ilvl 66 kit's 1600 in-combat attack power, the same as before (DPS-neutral "
+          "there). The Bear tank's share now follows its own attack power. BaseLevel / MaxLevel are generated from "
+          "SpellLevel 24. Moved above Infected Wounds 48483 so the talent tooltips can read pot_text().",
+    raw_overrides={
+        'CastingTimeIndex': 1, 'ProcChance': 101, 'RangeIndex': 13, 'SpellClassSet': 7, 'EquippedItemClass': -1,
+        'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '',
+        'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot1.total} Nature damage over $d.",
+        'AuraDescription_Lang_Mask': 16712190,
+        'AuraDescription_Lang_enUS': "Taking {pot1} Nature damage every $t1 sec.",
+        'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
+        'SpellLevel': 24, 'DefenseType': 2,
+    },
+)
+
+
 infected_wounds_48483 = spell(
     id=48483,
     name='Infected Wounds',
@@ -3632,7 +3678,7 @@ infected_wounds_48483 = spell(
     ],
     spell_icon_id=2857,
     notes='druid-rework FERAL §7 (7,3): rank 1/3 - eff0 now procs Infected Wound 200427 on every rank (the 58179 attack-speed slow is cast by spell_dru_mangle instead); new eff1 +3/6/9% DOT on the feral bleeds (Rake, Lacerate, Rip, Thrash). Proc conditions come from procs_on(-48483) in druid_talents.py (10%, negative id - a positive rank row would be dropped, FERAL §10); raw ProcChance 10 only feeds $h.',
-    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58179s2% for $58179d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing $200427o1 Nature damage plus 19% of your attack power over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
+    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58179s2% for $58179d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing " + pot_text(infected_wound_200427, variant="total") + " Nature damage over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
 )
 
 
@@ -3653,7 +3699,7 @@ infected_wounds_48484 = spell(
     ],
     spell_icon_id=2857,
     notes='druid-rework FERAL §7 (7,3): rank 2/3 - eff0 now procs Infected Wound 200427 on every rank (the 58180 attack-speed slow is cast by spell_dru_mangle instead); new eff1 +3/6/9% DOT on the feral bleeds (Rake, Lacerate, Rip, Thrash). Proc conditions come from procs_on(-48483) in druid_talents.py (10%, negative id - a positive rank row would be dropped, FERAL §10); raw ProcChance 10 only feeds $h.',
-    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58180s2% for $58180d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing $200427o1 Nature damage plus 19% of your attack power over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
+    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58180s2% for $58180d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing " + pot_text(infected_wound_200427, variant="total") + " Nature damage over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
 )
 
 
@@ -3674,7 +3720,7 @@ infected_wounds_48485 = spell(
     ],
     spell_icon_id=2857,
     notes='druid-rework FERAL §7 (7,3): rank 3/3 - eff0 now procs Infected Wound 200427 on every rank (the 58181 attack-speed slow is cast by spell_dru_mangle instead); new eff1 +3/6/9% DOT on the feral bleeds (Rake, Lacerate, Rip, Thrash). Proc conditions come from procs_on(-48483) in druid_talents.py (10%, negative id - a positive rank row would be dropped, FERAL §10); raw ProcChance 10 only feeds $h.',
-    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58181s2% for $58181d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing $200427o1 Nature damage plus 19% of your attack power over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
+    raw_overrides={'AttributesEx3': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your feral bleeds by $s2%. Your Mangle also reduces the target's attack speed by $58181s2% for $58181d. Your Shred, Maul, Swipe and Mangle attacks have a $h% chance to cause an Infected Wound, dealing " + pot_text(infected_wound_200427, variant="total") + " Nature damage over $200427d. Chance is modified by Proc Chance. The Infected Wound does not count as a bleed.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 16, 'RangeIndex': 1, 'SpellClassSet': 7, 'EffectSpellClassMaskB_1': FERAL_BLEEDS[0], 'EffectSpellClassMaskB_2': FERAL_BLEEDS[1], 'EffectSpellClassMaskB_3': FERAL_BLEEDS[2]},
 )
 
 
@@ -6837,42 +6883,6 @@ swell_200426 = spell(
     ),
 )
 scripted_by(swell_200426, 'spell_dru_swell')
-
-
-infected_wound_200427 = spell(
-    id=200427,
-    name='Infected Wound',
-    school=School.NATURE,
-    dispel=DispelType.DISEASE,
-    cast_time_ms=0,
-    cooldown_ms=0,
-    category_cooldown_ms=0,
-    mana_cost=0,
-    mana_cost_pct=0,
-    range_yards=50000.0,
-    duration_ms=4000,
-    effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=20, points_per_level=3.956, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
-    ],
-    spell_icon_id=2857,
-    notes="NEW (druid-rework FERAL §11.3 with §0.16 Q9, WP-BRIEF §3): Infected Wounds' proc - one full Rake (the "
-          "level-24 Rake hit + 3 ticks = 107 -> 4 ticks of ~27, ppl = Rake's (2.839 + 3 x 5.857)/4 = 5.105; stored 26 "
-          "-> 27 at level 24, ~313 per tick at 80) over 4 sec as 4 Nature ticks, +0.0475 AP per tick (0.19 total). "
-          "Disease, melee DefenseType, no bleed mechanic (excluded from Primal Gore's Mastery), no family bit. Icon "
-          "2857 like the talent (note: spell_gen_black_magic_enchant's stock icon-2857 check lets it proc Black Magic, "
-          "the same as the stock Infected Wounds slow). "
-          "Effect 1 base_points 26 -> 20 (stored; 27 -> 21 at level 24), points_per_level 5.105 -> 3.956 (2026-11-17, "
-          "weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775; hand-authored, not potency, so the "
-          "level line is scaled by hand; shared with the Bear tank, which uses it about as much, so the Cat factor "
-          "stands). bonus_coefficients ap_dot 0.0475 -> 0.0368 (2026-11-17, weapon scaling WS2 Normal trim, user "
-          "ruling: Feral Cat x0.775).",
-    raw_overrides=_feral_raw(
-        "Deals $o1 Nature damage over $d.",
-        "Taking $s1 Nature damage every $t1 sec.",
-        BaseLevel=24, SpellLevel=24, MaxLevel=80, DefenseType=2, RangeIndex=13,
-    ),
-)
-bonus_coefficients(infected_wound_200427, ap_dot=0.0368)
 
 
 shredded_defense_200428 = spell(
