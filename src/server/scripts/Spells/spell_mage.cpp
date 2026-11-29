@@ -2347,7 +2347,7 @@ class spell_mage_fireball : public SpellScript
     void ApplyBrainFreezeBonus()
     {
         if (_brainFreezePct > 0)
-            SetHitDamage(AddPct(GetHitDamage(), _brainFreezePct));
+            SetHitDamage(CalculatePct(GetHitDamage(), 100 + _brainFreezePct));
     }
 
     void Register() override
