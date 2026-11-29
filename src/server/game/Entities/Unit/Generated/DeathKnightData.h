@@ -469,7 +469,7 @@ namespace DeathKnightData
     constexpr uint32 NPC_ABOMINATION = 300321; // abomination_300321
 
     // const() - hidden script numbers (tier 3)
-    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 3; // Putrid Cloud: a wound every this many ticks per target.
+    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 2; // Putrid Cloud: a wound every this many ticks per target. ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever B).
     constexpr int32 AMZ_SPELL_REDUCTION_PCT = 75; // Percent of spell damage the Anti-Magic Zone absorbs while its shared pool lasts (stock 75) [fixed].
     constexpr uint8 BLOODWORM_CAP = 8; // Bloodworms alive per Death Knight; the oldest are replaced past it [fixed].
     constexpr int32 BLOODWORM_HEAL_PCT = 100; // Percent of a Bloodworm's damage that heals its owner (stock 150) [tune].
@@ -506,6 +506,7 @@ namespace DeathKnightData
     constexpr int32 GARGOYLE_NECROMANCY_MAX_STACKS = 10; // Gargoyle Necromancy stack cap.
     constexpr int32 GARGOYLE_NECROMANCY_PCT = 3; // Gargoyle Necromancy: minion damage percent per stack.
     constexpr int32 GARGOYLE_RP_PER_RAMP_STACK = 10; // Gargoyle ramp: Runic Power spent per +1% stack.
+    constexpr int32 GARGOYLE_STRIKE_WOUNDS = 2; // Gargoyle Strike: Festering Wounds per hit (not under Necromancy). Added 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A; was a literal 1).
     constexpr int32 GARGOYLE_WINDOW_MS = 20000; // Gargoyle strike window before it flies away.
     constexpr int32 GLACIAL_ADVANCE_ERUPTIONS = 5; // Glacial Advance eruption count.
     constexpr int32 GLACIAL_ADVANCE_STEP_MS = 150; // Glacial Advance delay between eruptions.

@@ -36,6 +36,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ProcChanceCooldown.h"
+#include "Random.h"
 #include "ScriptMgr.h"
 #include "ShamanMechanics.h"
 #include "Spell.h"
@@ -307,8 +308,10 @@ namespace
 }
 
 // -30675 Lightning Overload (replaces spell_sha_lightning_overload). Rolls per target hit (Chain Lightning per
-// jump): rank chance 6/13/20%, x3 on a crit, x Proc Chance, capped at 100%. A success casts the parent's copy at
-// that target (triggered, no NOT_A_PROC, so the copy rolls nothing) and grants 1 Echo with Booming Echoes rank 3.
+// jump): rank chance 15/30/45%, x3 on a crit, x Proc Chance. A success casts the parent's copy at that target
+// (triggered, no NOT_A_PROC, so the copy rolls nothing) and grants 1 Echo with Booming Echoes rank 3. GS5 C1: the
+// chance past 100% is the chance of a second copy (one roll, capped at two copies), so Proc Chance still reaches a
+// critical hit, whose tripled chance is already over 100%.
 // Rank 3 capstone: Lava Burst also overloads while the Fire Elemental is active. The spell_proc row must proc at
 // 100% (the scripted roll is the only one).
 class spell_sha_ele_lightning_overload : public AuraScript
@@ -367,8 +370,12 @@ class spell_sha_ele_lightning_overload : public AuraScript
         if (eventInfo.GetHitMask() & PROC_HIT_CRITICAL)
             chance *= float(ShamanData::LO_CRIT_MULT);
 
-        // Proc Chance multiplies the base; anything at or above 100% always succeeds (cap 100%)
-        return Shaman::RollProcChance(player, std::min(chance, 100.0f));
+        // Proc Chance multiplies the base. One roll: under the total is one copy, under the total minus 100 a second
+        // one (GS5 C1), so the part of the chance past 100% is not lost (cap: two copies).
+        float const total = std::min(chance * Shaman::GetProcChanceMultiplier(player), 200.0f);
+        float const roll = frand(0.0f, 100.0f);
+        _copies = roll < total ? (roll < total - 100.0f ? 2 : 1) : 0;
+        return _copies > 0;
     }
 
     void HandleProc(ProcEventInfo& eventInfo)
@@ -385,13 +392,18 @@ class spell_sha_ele_lightning_overload : public AuraScript
         if (!copy)
             return;
 
-        // A copy that fails its cast (target gone, line of sight) grants nothing
-        if (player->CastSpell(target, copy, true) != SPELL_CAST_OK)
-            return;
+        uint8 const copies = _copies;
+        _copies = 0;
+        for (uint8 i = 0; i < copies; ++i)
+        {
+            // A copy that fails its cast (target gone, line of sight) grants nothing
+            if (player->CastSpell(target, copy, true) != SPELL_CAST_OK)
+                return;
 
-        // Booming Echoes capstone: 1 Echo per copy (per target for Chain Lightning), refreshed to ECHO_DURATION_MS
-        if (player->HasAura(ShamanData::SPELL_BOOMING_ECHOES_RANK3))
-            Shaman::AddEcho(player, 1);
+            // Booming Echoes capstone: 1 Echo per copy (per target for Chain Lightning), refreshed to ECHO_DURATION_MS
+            if (player->HasAura(ShamanData::SPELL_BOOMING_ECHOES_RANK3))
+                Shaman::AddEcho(player, 1);
+        }
     }
 
     void Register() override
@@ -399,6 +411,9 @@ class spell_sha_ele_lightning_overload : public AuraScript
         DoCheckProc += AuraCheckProcFn(spell_sha_ele_lightning_overload::CheckProc);
         OnProc += AuraProcFn(spell_sha_ele_lightning_overload::HandleProc);
     }
+
+private:
+    uint8 _copies = 0;  // CheckProc's result for the HandleProc that follows it in the same event
 };
 
 // 202591 Lightning Bolt overload, 202592 Chain Lightning overload, 202593 Lava Burst overload - the copies roll no

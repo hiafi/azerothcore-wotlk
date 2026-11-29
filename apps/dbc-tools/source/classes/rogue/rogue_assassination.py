@@ -242,9 +242,9 @@ def _mutilate_hand(spell_id, offhand):
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0,
         mana_cost_pct=0, range_yards=None,
         effects=[
-            Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=115,
+            Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90,
                    implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
-            Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.8037, potency_kind='direct', time_basis_ms=1500,
+            Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=6.1072, potency_kind='direct', time_basis_ms=1500,
                    implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
         ],
         spell_icon_id=533,
@@ -256,7 +256,8 @@ def _mutilate_hand(spell_id, offhand):
               'direct T 1500 second (SS shape). SpellLevel 20. d2 b20 only (m.MUTILATE_HANDS). script '
               'spell_rog_dual_strike_hand: B13 rescale to a 1.7 weapon + 15% per own poison. weapon_potency 145 -> 140 (137.75 rounded to a multiple of 5) and sp_potency 10 -> 9.5 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95).'
               ' weapon_potency 140 -> 120 and sp_potency 9.5 -> 8.143 (both hands; 2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination, Assassination 1,684 -> ~1,520).'
-              ' weapon_potency 120 -> 115 and sp_potency 8.143 -> 7.8037 (x0.958, both hands; 2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim).',
+              ' weapon_potency 120 -> 115 and sp_potency 8.143 -> 7.8037 (x0.958, both hands; 2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim).'
+              ' weapon_potency 115 -> 90 and sp_potency 7.8037 -> 6.1072 (x0.783, the nearest multiple of 5 to x0.80, both hands; 2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).',
         raw_overrides={
             'SpellClassSet': _SPELLFAMILY_ROGUE, 'EquippedItemClass': _ITEM_CLASS_WEAPON,
             'EquippedItemSubclass': _ONE_HAND_WEAPONS, 'SpellLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 2,
@@ -441,14 +442,15 @@ scripted_by(shattering_vial_splash_203836, 'spell_rog_shattering_vial')
 toxic_blade_debuff_203837 = spell(
     id=203837, name='Toxic Blade', school=School.NATURE, attributes=0,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
-    range_yards=_SCRIPT_CAST_RANGE, duration_ms=8000,
-    effects=[_aura(_AURA_MOD_DAMAGE_FROM_CASTER, 9, target=_TARGET_UNIT_TARGET_ENEMY)],
+    range_yards=_SCRIPT_CAST_RANGE, duration_ms=10000,
+    effects=[_aura(_AURA_MOD_DAMAGE_FROM_CASTER, 29, target=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_TOXIC_BLADE,
     notes='rogue-rework S1a A3, assassination doc "Toxic Blade" capstone: aura 271 MOD_DAMAGE_FROM_CASTER +10 '
           '(stored 9) '
           'on the target, read by caster guid + class mask (m.POISON_DAMAGE_READ: d1 b19), 8 s (idx 31), Ex3 0x80 (a '
           'second rogue\'s does not replace this one\'s), DefenseType 0 (a Shiv that hit never misses its debuff). '
-          'Visible debuff, number-free text; cast on the Shiv\'s hit target by spell_rogue_shared.cpp\'s Shiv script.',
+          'Visible debuff, number-free text; cast on the Shiv\'s hit target by spell_rogue_shared.cpp\'s Shiv script. '
+          '+10% for 8 s -> +30% for 10 s (stored 29) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, 'EquippedItemClass': -1, 'CastingTimeIndex': 1,
         'AttributesEx3': _ATTR3_STACK_PER_CASTER, **_masks(1, m.POISON_DAMAGE_READ),
@@ -529,8 +531,8 @@ overkill_buff_203843 = spell(
 # ---- Vile Poisons helpers 203844-203846 (section 13) ----
 # Hidden passives linked to the rank spells (type 2: applied and removed with the rank). eff0 flat DURATION +1000 /
 # +2000 / +3000 ms on Wound Poison's d0 b28; 203846 (the capstone rank's) also has a 1 s PERIODIC_DUMMY:
-# spell_rog_vile_poisons_mastery keeps rank 3's damage amounts at 30 + VILE_POISONS_MASTERY_PCT % of Mastery
-# from it (GS5 M1).
+# spell_rog_vile_poisons_mastery keeps rank 3's damage amounts at 20 (GS5 C1, was 30) + VILE_POISONS_MASTERY_PCT %
+# of Mastery from it (GS5 M1).
 def _vile_helper(spell_id, rank, poll):
     effects = [_flat(SpellModOp.DURATION, 1000 * rank - 1)]
     if poll:
@@ -588,7 +590,7 @@ kingsbane_dot_203842 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
     range_yards=_SCRIPT_CAST_RANGE, duration_ms=14000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=17.4582,
+        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=26.1873,
                potency_kind='periodic', implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_KINGSBANE,
@@ -598,7 +600,8 @@ kingsbane_dot_203842 = spell(
           '(m.KINGSBANE_DOT: Hunger for Blood and Find Weakness read it). Visible debuff, the doc\'s text. '
           'spell_rog_kingsbane_dot fixes the base once and ChangeAmounts per stack; the stack count shows as charges. ap_potency 23 -> 21.85 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95).'
           ' ap_potency 21.85 -> 18.5725 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.85, Assassination 1,684 -> ~1,520).'
-          ' ap_potency 18.5725 -> 17.4582 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim).',
+          ' ap_potency 18.5725 -> 17.4582 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim).'
+          ' ap_potency 17.4582 -> 26.1873 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassMask_3': m.KINGSBANE_DOT,
         'EquippedItemClass': -1, 'CastingTimeIndex': 1, 'SpellLevel': 60, 'DefenseType': 0,
@@ -622,7 +625,7 @@ def _kingsbane_hand(spell_id, offhand):
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0,
         mana_cost_pct=0, range_yards=None,
         effects=[
-            Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=80.0,
+            Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=120.0,
                    implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
         ],
         spell_icon_id=_ICON_KINGSBANE,
@@ -631,7 +634,8 @@ def _kingsbane_hand(spell_id, offhand):
               f'frame (Ex3 {"0x1000200" if offhand else "0x600"}), one-hand weapon mask 41105, DefenseType 2, '
               'raw RangeIndex 2, SpellLevel 60, hidden. d1 b19 + d2 b10 (m.POISON_STRIKE). No script (the hook '
               'records it, the parent resolves once). weapon_potency 100 -> 95 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95).'
-              ' weapon_potency 95 -> 80 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.85, Assassination 1,684 -> ~1,520).',
+              ' weapon_potency 95 -> 80 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.85, Assassination 1,684 -> ~1,520).'
+              ' weapon_potency 80 -> 120 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).',
         raw_overrides={
             'SpellClassSet': _SPELLFAMILY_ROGUE, 'SpellClassMask_2': m.POISON_GROUP,
             'SpellClassMask_3': m.POISON_STRIKE, 'EquippedItemClass': _ITEM_CLASS_WEAPON,

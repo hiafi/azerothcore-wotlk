@@ -178,8 +178,11 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // (6 s), Stormstrike 17364 (8 s) and Hand of Gul'dan 200820 (12 s). Only the cast id is hasted: the stale ranks
 // sharing categories 892 / 19 (Holy Shock 20929 ... 48825, Exorcism 5614 ... 48801) keep the full category cooldown.
 // Not mirrored by the Molten set's cooldown hooks: MoltenSetLogic.h keeps its own kMoltenCooldownTriggerAllowList.
-static constexpr std::array<uint32, 10> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
-    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820 };
+// Custom: gear-scaling GS5 C1 (2026-11-29, C1-PROPOSALS) - the locked signature cooldowns of the specs under the
+// 40%-of-crit Cooldown Haste floor: Haunt 48181 (Affliction, 8 s), Wildfire Bomb 202045 (Survival, 18 s), Shadowfury
+// 30283 (Destruction, category 250, 20 s) and Colossus Smash 204490 (Arms, 20 s). All single-rank talent spells.
+static constexpr std::array<uint32, 14> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
+    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490 };
 
 // Custom: paladin-rework A7 (PLAN §1A, SHARED B5.12) - never Cooldown Haste eligible, whatever the base
 // cooldown or the allow list says: every player seal (30/60 s base would pass the >= 30 s rule). Talent

@@ -513,14 +513,15 @@ putrid_cloud_203472 = spell(
     effects=_cloud_effects, spell_icon_id=_ICON_RAISE_ABOMINATION,
     notes=(
         'S3a Unholy (U21): the Abomination\'s cloud. eff0 APPLY_AURA PERIODIC_DUMMY amplitude 1000, no '
-        'SPELL_HASTE_AFFECTS_PERIODIC (fixed cadence), permanent (the Abomination leaves at 20 s). Aura '
+        'SPELL_HASTE_AFFECTS_PERIODIC (fixed cadence), permanent (the Abomination leaves at 30 s). Aura '
         'on the unit so AttributesEx NO_AURA_ICON (client-only: no buff-bar icon; the aura keeps its slot so the visual should still attach, UNTESTED in the client; fall back to dropping the flag if the cloud vanishes), no aura text. SpellVisualID_1 8132 (StateKit 6742 = Poison_Cloud_Grobbulus.mdx, attached to the unit and following '
         'it; 0-verify A item 4) shows. spell_dk_putrid_cloud OnEffectPeriodic casts the tick 203473 from the Abomination at '
-        'each engaged enemy within 8 yd and adds a wound every 3rd tick per enemy (not under Necromancy). Family 0.'
+        'each engaged enemy within 8 yd and adds a wound every 2nd tick per enemy (not under Necromancy). Family 0. '
+        'Every 3rd -> every 2nd tick (2026-11-29, gear-scaling GS5 C1, ABOMINATION_WOUND_EVERY_TICKS 3 -> 2).'
     ),
     raw_overrides=_raw(
         'A putrid cloud deals ' + pot_text(putrid_cloud_tick_203473) + ' Shadow damage every 1 sec to all enemies within '
-        '8 yards, and infects each enemy inside with a Festering Wound every 3 sec.',
+        '8 yards, and infects each enemy inside with a Festering Wound every 2 sec.',
         None,
         SpellClassSet=0, SpellVisualID_1=_SV_PUTRID_CLOUD, AttributesEx=_ATTR1_NO_AURA_ICON, **_chain(_cloud_effects),
     ),

@@ -1218,7 +1218,7 @@ incinerate_29722 = spell(
     mana_cost_pct=14,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=45.7026, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.6753, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90170,
     notes='warlock-rework DESTRUCTION §4.1 (B3 rebase, learn level 64->24). Icon moved off 2128 to 90170 (B17(b)/C11 - makes the stock "+25% vs Immolate" hardcode inert; Fire and Brimstone (9,1) owns that bonus now via Immolate eff2). Description drops the stock $/4;s1 Immolate clause. Potency system P4 (warlock pilot): converted to sp_potency=97.6 (potency-report default, base/coef already agreed). Effect 1 sp_potency 97.6 -> 63.4 (2026-10-08, DPS balance pass, user ruling: Destruction damage). Effect 1 sp_potency 63.4 -> 57.06 (2026-10-08, DPS balance pass, user ruling: Destruction Incinerate x0.90, round 10). Effect 1 sp_potency 57.06 -> 48.501 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Incinerate -15%). Effect 1 sp_potency 48.501 -> 60.62625 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Incinerate +25%, exactly x1.25).'
@@ -1227,7 +1227,8 @@ incinerate_29722 = spell(
           ' Effect 1 sp_potency 44.4119 -> 52.406 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 52.406 -> 54.0987 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
           ' Effect 1 sp_potency 54.0987 -> 47.6069 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
-          ' Effect 1 sp_potency 47.6069 -> 45.7026 (2026-11-29, gear-scaling GS5 P2, user ruling: Molten Bolts 10% -> 20%, paid for by Incinerate x0.96).',
+          ' Effect 1 sp_potency 47.6069 -> 45.7026 (2026-11-29, gear-scaling GS5 P2, user ruling: Molten Bolts 10% -> 20%, paid for by Incinerate x0.96).'
+          ' Effect 1 sp_potency 45.7026 -> 40.6753 (x0.89) (2026-11-29, gear-scaling GS5 C1, user ruling: Destruction Cooldown Haste levers: Rift Bolt and its echo 200982 x1.25 (+30 DPS at 120 s, gs5p3b 91.3 + 30.8) paid for by Incinerate x0.89 (269.6 x 0.11 = -30)).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'CumulativeAura': 5, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to your target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 4, 'EffectSpellClassMaskC_1': 4, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 100, 'ProcCharges': 1, 'Speed': 20.0, 'SpellClassMask_2': 64, 'SpellClassSet': 5, 'SpellLevel': 24, 'SpellVisualID_1': 7675, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 trained_by(incinerate_29722, trainer_id=214, req_level=24, money_cost=3000)
@@ -1521,7 +1522,7 @@ unstable_affliction_30108 = spell(
     range_yards=30.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=19.1863, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=16.1165, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=77, die_sides=0, implicit_target_a=6),
     ],
     spell_icon_id=2039,
@@ -1530,7 +1531,8 @@ unstable_affliction_30108 = spell(
           ' Effect 1 sp_potency 16.592 -> 15.2646 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Affliction x0.92 on Bane of Agony, Unstable Affliction, Corruption, Shadow Bolt and Haunt).'
           ' Effect 1 sp_potency 15.2646 -> 18.0122 (2026-11-22, level60-stat-curve round S23, user ruling 14: Affliction x1.18).'
           ' Effect 1 sp_potency 18.0122 -> 21.3499 (2026-11-26, raid-buff-sets retune R1, user ruling: Affliction x1.1853). Effect 1 sp_potency 21.3499 -> 20.7308 (2026-11-26, raid-buff-sets retune R3, user ruling: Affliction x0.971). Effect 1 sp_potency 20.7308 -> 20.9229 (2026-11-26, raid-buff-sets retune R4: x0.98 instead of x0.971, R3 measured 1,498).'
-          ' Effect 1 sp_potency 20.9229 -> 19.1863 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).',
+          ' Effect 1 sp_potency 20.9229 -> 19.1863 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).'
+          ' Effect 1 sp_potency 19.1863 -> 16.1165 (x0.84) (2026-11-29, gear-scaling GS5 C1, user ruling: Affliction Cooldown Haste levers: Phantom Singularity x1.5 (+45 DPS at 120 s, gs5p3b 90.1) paid for by Unstable Affliction x0.84 (277.7 x 0.16 = -44)).',
     raw_overrides={'AttributesEx4': 1048576, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.', 'CastingTimeIndex': 16, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Shadow energy slowly destroys the target, causing {pot1.total} damage over $d.  In addition, if the Unstable Affliction is dispelled it will cause $*9;s1 damage to the dispeller and silence them for $31117d. Only one Unstable Affliction or Immolate per Warlock can be active on any one target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_2': 256, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 8141, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(unstable_affliction_30108, 'spell_warl_unstable_affliction_affliction')

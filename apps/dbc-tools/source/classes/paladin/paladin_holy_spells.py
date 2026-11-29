@@ -292,13 +292,15 @@ divine_toll_damage_shock_201205 = spell(
 
 divine_toll_201203 = spell(
     id=201203, name='Divine Toll', school=_HOLY, attributes=65536,
-    cast_time_ms=0, cooldown_ms=60000, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=30,
+    cast_time_ms=0, cooldown_ms=90000, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=30,
     range_yards=RANGE_SELF,
     effects=[Effect(type=EffectType.DUMMY, implicit_target_a=1)],
     spell_icon_id=2845,
     notes="paladin-rework HOLY §4.4: talent-taught (1433, A3 declares the talent + SLA 30511), learn 60, 30% mana, 60 s "
           "(Cooldown-Haste eligible), GCD, self-target dummy so it casts with any or no target. No family bits. "
-          "Visual 90041 (patch_paladin_vfx_models.py): Holy Nova cast + Kyrian bell.",
+          "Visual 90041 (patch_paladin_vfx_models.py): Holy Nova cast + Kyrian bell. "
+          "Cooldown 60 s -> 90 s (2026-11-29, gear-scaling GS5 C1, user ruling: Shockadin Cooldown Haste 157% -> ~105%; "
+          "still two casts in a 120 s fight, so no trim; Holy Paladin's heal side shares it).",
     raw_overrides=_raw(
         "Instantly casts Holy Shock 10 times, divided among up to 5 targets within 30 yards. Each target's first "
         "Holy Shock is at full strength and places Glimmer of Light on it; the others are at 50% strength. Heals "

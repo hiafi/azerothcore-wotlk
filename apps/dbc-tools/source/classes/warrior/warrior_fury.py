@@ -188,8 +188,10 @@ rampage_fury_204630 = _fury(
     ' Tooltip 208% -> 177% (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Fury, Rampage x0.85).'
     ' Tooltip 177% -> 210% (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20; R1 revision: nearest multiple of 5).'
     ' Tooltip 210% -> 160% (2026-11-29, GS5 P2 Proc Chance levers: pays for Blood Rush +50% damage and its 10 s '
-    'window, x0.762).',
-    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 160% '
+    'window, x0.762).'
+    ' Tooltip 160% -> 130% (2026-11-29, gear-scaling GS5 C1, user ruling: pays for Death Wish 1 min and its Enrage '
+    'bonus +100%).',
+    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 130% '
          'weapon damage. While you are Enraged, Rampage\'s damage is increased by your Enrage bonus a second time.',
          level=50, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
@@ -212,7 +214,7 @@ rampage_fury_204630 = _fury(
 def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
     return _fury(
         spell_id, 'Rampage',
-        [_weapon_strike(160)],
+        [_weapon_strike(130)],
         _ICON_RAMPAGE,
         'warrior-rework S3 A2a (D7 / D8): the Rampage ' + hand + ' strike, cast triggered by spell_warr_rampage_fury '
         '(0 / 330 / 660 / 1000 ms). WEAPON_PERCENT_DAMAGE 180% [tune], ' + notes_hand + ' DmgClass melee, hidden '
@@ -225,7 +227,10 @@ def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
         ' Effect 1 weapon_potency 208 -> 177 (176.8 rounded to a whole number) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Fury, Rampage x0.85).'
         ' Effect 1 weapon_potency 177 -> 210 (212.4 rounded to the nearest 5, so x1.186; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20).'
         ' Effect 1 weapon_potency 210 -> 160 (x0.762, nearest 5) (2026-11-29, GS5 P2 Proc Chance levers: pays for '
-        'Blood Rush +50% damage and its 10 s window, DPS-neutral at ilvl 66).',
+        'Blood Rush +50% damage and its 10 s window, DPS-neutral at ilvl 66).'
+        ' Effect 1 weapon_potency 160 -> 130 (x0.8125, nearest 5 to x0.80) (2026-11-29, gear-scaling GS5 C1, user ruling: '
+        'pays for Death Wish 1 min and its Enrage bonus +100%, the Fury Cooldown Haste lever; gs5p5 Rampage 414.7 DPS '
+        'x 0.1875 = -78 against ~+70-85).',
         _raw('Strike the target with your ' + hand + ' weapon.', level=1, DefenseType=_DMG_CLASS_MELEE,
              PreventionType=_PREVENTION_PACIFY, AttributesEx3=extra_ex3[0], AttributesEx4=_ATTR4_SUPPRESS_WEAPON_PROCS,
              SpellClassMask_3=_masks.RAMPAGE, SpellVisualID_1=_SV_BLOODTHIRST, DurationIndex=_DURATION_INFINITE),

@@ -2842,6 +2842,7 @@ vile_poisons_16513 = spell(
     spell_icon_id=857,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203844 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2877,13 +2878,14 @@ vile_poisons_16514 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=0),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=3),
     ],
     spell_icon_id=857,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203845 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2919,13 +2921,14 @@ vile_poisons_16515 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=0),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=3),
     ],
     spell_icon_id=857,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203846 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,

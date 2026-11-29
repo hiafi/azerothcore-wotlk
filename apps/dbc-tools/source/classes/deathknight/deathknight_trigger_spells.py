@@ -122,7 +122,7 @@ plague_strike_45462 = spell(
     range_yards=5.0,
     effects=[
         Effect(type=121, sp_potency=56.4, potency_kind='direct', time_basis_ms=1500, implicit_target_a=6),
-        Effect(type=31, weapon_potency=62, implicit_target_a=6),
+        Effect(type=31, weapon_potency=35, implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=6, trigger_spell=55078),
     ],
     spell_icon_id=2719,
@@ -151,7 +151,8 @@ plague_strike_45462 = spell(
         'audit fix F14). The off-hand copy 66216 keeps its hand-set flat (37 at 60), which already follows this flat at '
         '0.245 x. '
         'weapon_potency 49 -> 54 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Plague Strike +10%; 49 x 1.1 = 53.9 rounded to the whole number 54, so +10.2%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows). '
-        'weapon_potency 54 -> 62 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Plague Strike +15%; 54 x 1.15 = 62.1 rounded to the whole number 62, so +14.8%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows).'
+        'weapon_potency 54 -> 62 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Plague Strike +15%; 54 x 1.15 = 62.1 rounded to the whole number 62, so +14.8%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows). '
+        'weapon_potency 62 -> 35 (x0.565) (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Cooldown Haste levers (Raise Abomination 30 s, 2 wounds per Gargoyle Strike, a cloud wound every 2 sec); the one trim that keeps both Unholy builds neutral at 120 s (gs5p3b: Minion +35 vs Plague Strike 75.6 x 0.435 = -33; Plague ~+67-106 vs 176.1 x 0.435 = -77); the flat eff0 and the off-hand copy 66216 follow).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712190, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A vicious strike that deals ${$m2*$<plague>}% weapon damage plus {pot1*plagueflat} and infects the target with Blood Plague, a disease dealing Shadow damage over time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 221, 'SpellClassMask_1': 1, 'SpellClassSet': 15, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 11624, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

@@ -170,8 +170,8 @@ plague_strike_66216 = spell(
     range_yards=100.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=62, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=1, points_per_level=0.7547, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=35, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=1, points_per_level=0.426, implicit_target_a=6),
     ],
     spell_icon_id=2719,
     notes=(
@@ -182,6 +182,7 @@ plague_strike_66216 = spell(
         'EFFECT_2 empty (stale E2 twins deleted), cast-triggered. '
         'weapon_potency 49 -> 54 and flat points_per_level 0.5933 -> 0.6573 (37 -> 40.8 at 60, x 54/49) (2026-11-01, DPS balance pass 1031 round B3, user ruling: Plague Strike +10%, the Threat of Thassarian off-hand copy follows the main hand 45462). '
         'weapon_potency 54 -> 62 and flat points_per_level 0.6573 -> 0.7547 (40.8 -> 46.8 at 60, x 62/54) (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Plague Strike +15%, the Threat of Thassarian off-hand copy follows the main hand 45462).'
+        ' weapon_potency 62 -> 35 and flat points_per_level 0.7547 -> 0.426 (x 35/62) (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Cooldown Haste levers, the Plague Strike 62% -> 35% trim; the Threat of Thassarian off-hand copy follows the main hand 45462).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'CastingTimeIndex': 1, 'SpellLevel': 1, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'SpellVisualID_1': 11624, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A vicious strike that deals offhand weapon damage plus a bonus and infects the target with Blood Plague, a disease dealing Shadow damage over time.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 15, 'SpellClassMask_1': 1, 'DefenseType': 2, 'PreventionType': 2, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'RuneCostID': 1845},
 )

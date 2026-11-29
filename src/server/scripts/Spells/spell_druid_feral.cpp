@@ -74,7 +74,6 @@ namespace
 
     constexpr int8 BERSERK_BONUS_COMBO_POINTS = 4;           // CORE-AUDIT row 33
     constexpr int32 SAVAGE_DEFENSE_BERSERK_MULTIPLIER = 2;
-    constexpr int32 KING_OF_THE_JUNGLE_ENERGY_TICKS = 10;    // 200432: 1 s amplitude over 10 s
 
     // Internal cooldowns and fixed cooldown reductions (FERAL-WP-BRIEF §5)
     constexpr uint32 IRON_HIDE_ICD_MS = 1000;
@@ -1164,7 +1163,8 @@ class spell_dru_frenzied_regeneration_feral : public SpellScript
 };
 
 // 5217 - Tiger's Fury - replaces stock spell_dru_tiger_s_fury: Feral Instinct (1,0) damage buff for
-// Tiger's Fury's duration, and King of the Jungle (8,0) energy over 10 sec instead of instantly.
+// Tiger's Fury's duration, and King of the Jungle (8,0)'s energy regeneration window (GS5 C1: +40/80/120% energy
+// regeneration for 15 sec, was 20/40/60 energy over 10 sec).
 class spell_dru_tiger_s_fury_feral : public SpellScript
 {
     PrepareSpellScript(spell_dru_tiger_s_fury_feral);
@@ -1197,12 +1197,11 @@ class spell_dru_tiger_s_fury_feral : public SpellScript
             caster->CastCustomSpell(Druid::SPELL_FERAL_INSTINCT_BUFF, values, caster, TRIGGERED_FULL_MASK);
         }
 
-        int32 const energy = Druid::GetRankAmount(caster,
+        int32 const regenPct = Druid::GetRankAmount(caster,
             { Druid::SPELL_KING_OF_THE_JUNGLE_R3, Druid::SPELL_KING_OF_THE_JUNGLE_R2,
               Druid::SPELL_KING_OF_THE_JUNGLE_R1 }, EFFECT_1);
-        if (energy > 0)
-            caster->CastCustomSpell(Druid::SPELL_KOTJ_ENERGY, SPELLVALUE_BASE_POINT0,
-                                     energy / KING_OF_THE_JUNGLE_ENERGY_TICKS, caster, true);
+        if (regenPct > 0)
+            caster->CastCustomSpell(Druid::SPELL_KOTJ_ENERGY, SPELLVALUE_BASE_POINT0, regenPct, caster, true);
     }
 
     void Register() override
@@ -1237,6 +1236,35 @@ class spell_dru_berserk_feral : public SpellScript
     void Register() override
     {
         AfterCast += SpellCastFn(spell_dru_berserk_feral::HandleAfterCast);
+    }
+};
+
+// 50334 - Berserk (aura side). GS5 C1 (FERAL-ASSA-CDH option B): when Berserk ends (expires or is cancelled) while the
+// druid is in Cat Form, Berserk Afterglow 200476: +100% energy regeneration for 15 sec. Not on death.
+class spell_dru_berserk_afterglow : public AuraScript
+{
+    PrepareAuraScript(spell_dru_berserk_afterglow);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ Druid::SPELL_BERSERK_AFTERGLOW });
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        AuraRemoveMode const mode = GetTargetApplication()->GetRemoveMode();
+        if (mode != AURA_REMOVE_BY_EXPIRE && mode != AURA_REMOVE_BY_CANCEL)
+            return;
+
+        Unit* target = GetTarget();
+        if (target && target->IsAlive() && target->GetShapeshiftForm() == FORM_CAT)
+            target->CastSpell(target, Druid::SPELL_BERSERK_AFTERGLOW, TRIGGERED_FULL_MASK);
+    }
+
+    void Register() override
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_dru_berserk_afterglow::HandleRemove, EFFECT_0,
+            SPELL_AURA_ADD_PCT_MODIFIER, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -1337,6 +1365,7 @@ void AddSC_druid_feral_spell_scripts()
     RegisterSpellScript(spell_dru_frenzied_regeneration_feral);
     RegisterSpellScript(spell_dru_tiger_s_fury_feral);
     RegisterSpellScript(spell_dru_berserk_feral);
+    RegisterSpellScript(spell_dru_berserk_afterglow);
     RegisterSpellScript(spell_dru_leader_of_the_pack_feral);
     RegisterSpellScript(spell_dru_barkskin_floor);
 }

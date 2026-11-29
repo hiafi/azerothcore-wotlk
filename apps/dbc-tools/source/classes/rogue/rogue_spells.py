@@ -1330,7 +1330,7 @@ envenom_32645 = spell(
     range_yards=5.0,
     duration_ms=1000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=37.427, cp_ap_potency=17.826, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=28.0703, cp_ap_potency=13.3695, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER,
                misc_value=SpellModOp.CRITICAL_CHANCE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
@@ -1362,6 +1362,7 @@ envenom_32645 = spell(
         " cp_base_potency 47.918 -> 41.6887 and cp_ap_potency 22.8228 -> 19.8558 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.87, Assassination 1,684 -> ~1,520)."
         " Effect 1 cp_base_potency 41.6887 -> 39.1874 and cp_ap_potency 19.8558 -> 18.6645 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim)."
         " Effect 1 cp_base_potency 39.1874 -> 37.427 and cp_ap_potency 18.6645 -> 17.826 (x0.955) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps Envenom DPS-neutral there)."
+        " Effect 1 cp_base_potency 37.427 -> 28.0703 and cp_ap_potency 17.826 -> 13.3695 (x0.75) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
     ),
     raw_overrides={'AttributesEx': 1049088, 'AttributesEx3': 1024, 'AttributesEx4': 9, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '$?s203821[Your poisons are applied more often and are more likely to critically strike.]'
                                       '?s203820[Your poisons are applied more often and are more likely to critically strike.]'
@@ -1952,7 +1953,7 @@ hunger_for_blood_51662 = spell(
     mana_cost_pct=0,
     range_yards=RANGE_SELF,
     cooldown_ms=120000,
-    duration_ms=10000,
+    duration_ms=20000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-51, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER,
                misc_value=SpellModOp.ACTIVATION_TIME),
@@ -1962,6 +1963,7 @@ hunger_for_blood_51662 = spell(
         'pulled from existing data'
         "rogue-rework S1a A4 (section 10.5): self buff 10 s, pct ACTIVATION_TIME -50 on HUNGER_FOR_BLOOD_READ, Dispel Enrage kept, off the GCD (0 / 0), no cost, 120 s cooldown, no DUMMY, no TargetAuraState, visible with the doc's aura text. "
         "S2a A4 (R7): reader mask = HUNGER_FOR_BLOOD_READ_S2 (d2 += b12, the Hemorrhage bleed) through m.read_mask_keys(0, ...)."
+        " Duration 10 s -> 20 s (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
     ),
     raw_overrides={'AttributesEx': 1056, 'AttributesEx3': 64, 'AttributesEx6': 4, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Enraged. Your poisons and bleeds deal damage faster.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you, causing the periodic damage of your poisons and bleeds to tick twice as fast for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.HUNGER_FOR_BLOOD_READ_S2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712172, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 16777216, 'SpellClassSet': 8, 'SpellVisualID_1': 11821, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )

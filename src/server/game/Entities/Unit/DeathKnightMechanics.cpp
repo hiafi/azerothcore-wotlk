@@ -2477,9 +2477,10 @@ namespace DeathKnight
         if (!gargoyle)
             return;
 
+        // GS5 C1: GARGOYLE_STRIKE_WOUNDS (2) wounds per strike outside Necromancy.
         if (!HasNecromancy(dk))
         {
-            AddFesteringWounds(dk, target, 1, WoundSource::Gargoyle);
+            AddFesteringWounds(dk, target, uint8(DeathKnightData::GARGOYLE_STRIKE_WOUNDS), WoundSource::Gargoyle);
             return;
         }
 

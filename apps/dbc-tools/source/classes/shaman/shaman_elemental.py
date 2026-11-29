@@ -784,14 +784,14 @@ astral_shift_empowered_202595 = _buff(
 # parent's own LoS filtering stands in for it.
 def _overload_copy(spell_id: int, name: str, school, parent, parent_t_ms: int, mask_d0: int, mask_d1: int, level: int,
                    icon: int, speed: float, visual: int, description: str, chain_amp: float = 1.0, extra_note: str = ''):
-    potency = parent.effects[0].sp_potency * 0.75
+    potency = parent.effects[0].sp_potency * 0.65   # GS5 C1: 75% -> 65% (pays for the second copy past 100%)
     return spell(
         id=spell_id, name=name, school=school, attributes=0,
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
         effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=potency, potency_kind='direct',
                         time_basis_ms=parent_t_ms, implicit_target_a=TARGET_UNIT_TARGET_ENEMY)],
         spell_icon_id=icon,
-        notes=NOTE + f'{name} Lightning Overload copy: potency {potency:g} = 75% of the parent ({parent.id}; half until the 2026-11-26 raid-buff-sets retune R1 ruling) at T '
+        notes=NOTE + f'{name} Lightning Overload copy: potency {potency:g} = 65% of the parent ({parent.id}; half until the 2026-11-26 raid-buff-sets retune R1 ruling, 75% until GS5 C1 2026-11-29) at T '
               f'{parent_t_ms}; AttributesEx NO_THREAT (0x400), AttributesEx2 IGNORE_LINE_OF_SIGHT (0x4: a Chain Lightning jump target is '
               f'LoS-checked from the previous target, not the shaman; the copy is only cast at a target the parent '
               f'just hit); parent bits d0 {mask_d0:#x} / d1 {mask_d1:#x}; no '

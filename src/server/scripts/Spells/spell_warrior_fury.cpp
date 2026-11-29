@@ -324,9 +324,10 @@ class spell_warr_enrage_fury : public AuraScript
 };
 
 // 12292 - Death Wish (D5, the P0 shape). Effect 1 is the 1 s PERIODIC_DUMMY. On apply it Enrages (with an Enrage rank)
-// at the x1.5 amount; every tick holds Enrage at its full duration whatever the meter does; at the end Enrage is held
-// once more (a full 12 s) and drops to the plain amount (Death Wish has already left the applied list). Logout / map
-// removal unapplies auras outside the world and death clears IsAlive first: nothing is granted then.
+// at the x2 amount (GS5 C1, was x1.5); every tick holds Enrage at its full duration whatever the meter does; at the
+// end Enrage is held once more (a full 12 s) and drops to the plain amount (Death Wish has already left the applied
+// list). Logout / map removal unapplies auras outside the world and death clears IsAlive first: nothing is granted
+// then.
 class spell_warr_death_wish_fury : public AuraScript
 {
     PrepareAuraScript(spell_warr_death_wish_fury);

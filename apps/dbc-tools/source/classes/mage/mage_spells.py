@@ -1466,7 +1466,7 @@ arcane_blast = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=57.8196, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=51.4594, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=1, trigger_spell=arcane_blast_debuff.id),
     ],
     spell_icon_id=2294,
@@ -1478,7 +1478,8 @@ arcane_blast = spell(
           ' Effect 1 sp_potency 58.0612 -> 57.1902 (2026-11-26, raid-buff-sets retune R3, user ruling: Arcane x0.985).'
           ' Effect 1 sp_potency 57.1902 -> 52.9581 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arcane x0.926).'
           ' sp_potency 52.9581 -> 54.5468 (2026-11-27, gear-scaling GS3 R2, user ruling: Arcane x1.03; Arcane 1,481 -> ~1,520).'
-          ' sp_potency 54.5468 -> 57.8196 (x1.06) (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Blast x1.02 with Arcane Missile x0.60 and Arcane Empowerment 20/40/60%, plus x1.04 for Arcane Potency now ending with the Missiles channel it was up for (MISSILES-MASK-AUDIT finding 2: the following Blast no longer keeps the +30% crit, about -36 DPS)).',
+          ' sp_potency 54.5468 -> 57.8196 (x1.06) (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Blast x1.02 with Arcane Missile x0.60 and Arcane Empowerment 20/40/60%, plus x1.04 for Arcane Potency now ending with the Missiles channel it was up for (MISSILES-MASK-AUDIT finding 2: the following Blast no longer keeps the +30% crit, about -36 DPS)).'
+          ' sp_potency 57.8196 -> 51.4594 (x0.89) (2026-11-29, gear-scaling GS5 C1, user ruling: Arcane Overload 90/90% and Arcane Power 25%, the Cooldown Haste levers; +69 and +31 DPS at 120 s from the gs5p5 baseline, Blast ~936 x 0.107 = -100).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 10, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with energy, dealing {pot1} Arcane damage.  Each time you cast Arcane Blast, the damage of all Arcane spells is increased by $36032s1% and mana cost of Arcane Blast is increased by $36032s2%.  Effect stacks up to $36032u times and lasts $36032d or until any Arcane damage spell except Arcane Blast is cast.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 536870912, 'EffectSpellClassMaskC_1': 536870912, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 536870912, 'SpellClassSet': 3, 'SpellLevel': 10, 'SpellVisualID_1': 7749, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2254,8 +2255,8 @@ pyroblast_11366 = spell(
     range_yards=35.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=36.0712, potency_kind='direct', implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=10.3653, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=34.8809, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=10.0232, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     spell_icon_id=184,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): eff1 converted to sp_potency=72.7, eff2 to sp_potency=10.7 (both mage-potency-proposals.txt). 2026-10-07: mana_cost_pct 22 -> 18 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 18 -> 15 (2026-10-08, DPS balance pass, user ruling: Fire mana). Effect 1 sp_potency 72.7 -> 58.2 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 2 sp_potency 10.7 -> 8.6 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana).'
@@ -2275,7 +2276,8 @@ pyroblast_11366 = spell(
           ' Effect 1 sp_potency 48.8561 -> 45.7293 Effect 2 sp_potency 14.0391 -> 13.1406 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
           ' sp_potency 45.7293 -> 43.58 sp_potency 13.1406 -> 12.523 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
           ' Effect 1 sp_potency 43.58 -> 38.7862, effect 2 sp_potency 12.523 -> 11.1455 (2026-11-29, gear-scaling GS5 P2, user ruling: Fanned Flames back to 15/30/45%, paid for by Fireball and Pyroblast x0.89).'
-          ' Effect 1 sp_potency 38.7862 -> 36.0712, effect 2 sp_potency 11.1455 -> 10.3653 (x0.93; 2026-11-29, gear-scaling GS5 P4, user ruling: pays for Fanned Flames\' Scorch +100% -> +200%).',
+          ' Effect 1 sp_potency 38.7862 -> 36.0712, effect 2 sp_potency 11.1455 -> 10.3653 (x0.93; 2026-11-29, gear-scaling GS5 P4, user ruling: pays for Fanned Flames\' Scorch +100% -> +200%).'
+          ' Effect 1 sp_potency 36.0712 -> 34.8809, effect 2 sp_potency 10.3653 -> 10.0232 (x0.967; 2026-11-29, gear-scaling GS5 C1, user ruling: Fire measured 1,550 at gs5p5, trim about -0.7%: Pyroblast 334.2 DPS x 0.033 = -11; Pyroblast is Fire-only, so Frost\'s Brain Freeze Fireball is untouched).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 seconds.', 'BaseLevel': 20, 'CastingTimeIndex': 6, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls an immense fiery boulder that causes {pot1} Fire damage and an additional {pot2.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_1': 4194304, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 2253, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2477,12 +2479,15 @@ arcane_power_12042 = spell(
     range_yards=0.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=24, implicit_target_a=1, apply_aura=108),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=14),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=24, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=62,
-    notes='pulled from existing data',
+    notes='pulled from existing data.'
+          ' Effect 1 (SPELLMOD_DAMAGE) base_points 14 -> 24 and effect 3 (SPELLMOD_DOT) 19 -> 24 (2026-11-29, gear-scaling GS5'
+          ' C1, user ruling: Arcane Power 15% -> 25% damage, the Cooldown Haste lever; the periodic mod follows so the'
+          ' tooltip "$s1% more damage" is true for periodic damage too). Effect 2 (SPELLMOD_COST, +15% mana) unchanged.',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increased damage and mana cost for your spells.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, your spells deal $s1% more damage while costing $s2% more mana to cast.  This effect lasts $D.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 685904631, 'EffectSpellClassMaskA_2': 102472, 'EffectSpellClassMaskB_1': 549591799, 'EffectSpellClassMaskB_2': 168000, 'EffectSpellClassMaskC_1': 4194437, 'EffectSpellClassMaskC_2': 4096, 'EquippedItemClass': -1, 'ExcludeCasterAuraSpell': 12043, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 524288, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 4370},
 )
 

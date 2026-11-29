@@ -2298,6 +2298,66 @@ namespace Rogue
             ScheduleAkaariEcho(rogue, target, share);
     }
 
+    // GS5 C1: how often an echo that came due during the Death from Above flight checks for the landing.
+    static constexpr Milliseconds AKAARI_ECHO_FLIGHT_POLL = Milliseconds(100);
+
+    // The echo strike and clone at the scheduled time (guids re-resolved). GS5 C1: while the rogue is in the Death from
+    // Above flight (204171: off the ground and pacified, where the strike was lost), the echo waits for the landing.
+    static void FireAkaariEcho(ObjectGuid rogueGuid, ObjectGuid targetGuid, uint32 mapId, uint32 instanceId,
+        int32 echoDamage)
+    {
+        Player* player = ObjectAccessor::FindPlayer(rogueGuid);
+        if (!player || !player->IsInWorld() || !player->IsAlive() || player->GetMapId() != mapId ||
+            player->GetInstanceId() != instanceId)
+            return;
+
+        Unit* victim = ObjectAccessor::GetUnit(*player, targetGuid);
+        if (!victim || !victim->IsAlive())
+            return;
+
+        if (player->HasAura(RogueData::SPELL_DEATH_FROM_ABOVE_FLIGHT))
+        {
+            player->m_Events.AddEventAtOffset([rogueGuid, targetGuid, mapId, instanceId, echoDamage]()
+            {
+                FireAkaariEcho(rogueGuid, targetGuid, mapId, instanceId, echoDamage);
+            }, AKAARI_ECHO_FLIGHT_POLL);
+            return;
+        }
+
+        // The strike first: its own melee range check is "lost out of range" (0-verify item 12), and a lost echo
+        // shows no clone either.
+        if (player->CastCustomSpell(victim, RogueData::SPELL_AKAARIS_ECHO_STRIKE, &echoDamage, nullptr, nullptr,
+            true) != SPELL_CAST_OK)
+            return;
+
+        // The clone (P0 shape): behind the target, the rogue's look and weapons, the shadow tint, one swing.
+        float const angle = victim->GetOrientation() + float(M_PI);
+        float const x = victim->GetPositionX() + RogueData::AKAARI_CLONE_BEHIND_YD * std::cos(angle);
+        float const y = victim->GetPositionY() + RogueData::AKAARI_CLONE_BEHIND_YD * std::sin(angle);
+        float z = victim->GetPositionZ();
+        victim->UpdateAllowedPositionZ(x, y, z);
+
+        TempSummon* clone = player->SummonCreature(RogueData::NPC_AKAARI_CLONE, x, y, z, victim->GetOrientation(),
+            TEMPSUMMON_TIMED_DESPAWN, uint32(std::max<int32>(RogueData::AKAARI_CLONE_DESPAWN_MS, 1)));
+        if (!clone)
+            return;
+
+        clone->SetFaction(player->GetFaction());
+        clone->SetReactState(REACT_PASSIVE);
+        clone->SetFacingToObject(victim);
+        player->CastSpell(clone, CLONE_ME_SPELL_ID, true);
+        player->AddAura(COPY_WEAPON_SPELL_ID, clone);
+        player->AddAura(COPY_OFF_HAND_SPELL_ID, clone);
+        clone->SetSheath(SHEATH_STATE_MELEE);
+        player->AddAura(RogueData::SPELL_AKAARIS_ECHO_TINT, clone);
+
+        // The clone's own event list dies with the clone, so capturing it is safe (Mirror Image precedent).
+        clone->m_Events.AddEventAtOffset([clone]()
+        {
+            clone->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
+        }, Milliseconds(RogueData::AKAARI_CLONE_SWING_DELAY_MS));
+    }
+
     void ScheduleAkaariEcho(Player* rogue, Unit* target, uint32 damage)
     {
         if (!rogue || !target || !damage)
@@ -2310,47 +2370,7 @@ namespace Rogue
         int32 const echoDamage = int32(std::min<uint32>(damage, uint32(std::numeric_limits<int32>::max())));
         rogue->m_Events.AddEventAtOffset([rogueGuid, targetGuid, mapId, instanceId, echoDamage]()
         {
-            Player* player = ObjectAccessor::FindPlayer(rogueGuid);
-            if (!player || !player->IsInWorld() || !player->IsAlive() || player->GetMapId() != mapId ||
-                player->GetInstanceId() != instanceId)
-                return;
-
-            Unit* victim = ObjectAccessor::GetUnit(*player, targetGuid);
-            if (!victim || !victim->IsAlive())
-                return;
-
-            // The strike first: its own melee range check is "lost out of range" (0-verify item 12), and a lost echo
-            // shows no clone either.
-            if (player->CastCustomSpell(victim, RogueData::SPELL_AKAARIS_ECHO_STRIKE, &echoDamage, nullptr, nullptr,
-                true) != SPELL_CAST_OK)
-                return;
-
-            // The clone (P0 shape): behind the target, the rogue's look and weapons, the shadow tint, one swing.
-            float const angle = victim->GetOrientation() + float(M_PI);
-            float const x = victim->GetPositionX() + RogueData::AKAARI_CLONE_BEHIND_YD * std::cos(angle);
-            float const y = victim->GetPositionY() + RogueData::AKAARI_CLONE_BEHIND_YD * std::sin(angle);
-            float z = victim->GetPositionZ();
-            victim->UpdateAllowedPositionZ(x, y, z);
-
-            TempSummon* clone = player->SummonCreature(RogueData::NPC_AKAARI_CLONE, x, y, z, victim->GetOrientation(),
-                TEMPSUMMON_TIMED_DESPAWN, uint32(std::max<int32>(RogueData::AKAARI_CLONE_DESPAWN_MS, 1)));
-            if (!clone)
-                return;
-
-            clone->SetFaction(player->GetFaction());
-            clone->SetReactState(REACT_PASSIVE);
-            clone->SetFacingToObject(victim);
-            player->CastSpell(clone, CLONE_ME_SPELL_ID, true);
-            player->AddAura(COPY_WEAPON_SPELL_ID, clone);
-            player->AddAura(COPY_OFF_HAND_SPELL_ID, clone);
-            clone->SetSheath(SHEATH_STATE_MELEE);
-            player->AddAura(RogueData::SPELL_AKAARIS_ECHO_TINT, clone);
-
-            // The clone's own event list dies with the clone, so capturing it is safe (Mirror Image precedent).
-            clone->m_Events.AddEventAtOffset([clone]()
-            {
-                clone->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
-            }, Milliseconds(RogueData::AKAARI_CLONE_SWING_DELAY_MS));
+            FireAkaariEcho(rogueGuid, targetGuid, mapId, instanceId, echoDamage);
         }, Milliseconds(RogueData::AKAARI_ECHO_DELAY_MS));
     }
 

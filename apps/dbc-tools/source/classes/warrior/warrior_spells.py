@@ -1280,7 +1280,7 @@ death_wish_12292 = spell(
     mechanic=31,
     attributes=134479888,
     cast_time_ms=0,
-    cooldown_ms=120000,
+    cooldown_ms=60000,
     category_cooldown_ms=0,
     power_type=PowerType.RAGE,
     mana_cost=100,
@@ -1300,9 +1300,12 @@ death_wish_12292 = spell(
         'hold never depends on the meter); e2 +5% damage taken kept. Duration 30 s -> 15 s (idx 8), RecoveryTime 180000 '
         '-> 120000 (Cooldown Haste applies; Intensify Rage cuts it first), off the GCD (StartRecovery 0/0), 10 rage '
         '(stock, counts toward the Enrage meter through the dispatcher), stock Dispel 9 / Mechanic 31 kept (Q9). Aura '
-        'group 1107 membership removed below (its aura 79 is gone). Tooltip from the Fury doc.'
+        'group 1107 membership removed below (its aura 79 is gone). Tooltip from the Fury doc. '
+        'RecoveryTime 120000 -> 60000 and the Enrage bonus +50% -> +100% (WarriorMechanics DEATH_WISH_ENRAGE_FACTOR '
+        '1.5 -> 2.0) (2026-11-29, gear-scaling GS5 C1, user ruling: the Fury Cooldown Haste lever, paid for by '
+        'Rampage 160% -> 130%).'
     ),
-    raw_overrides={'AttributesEx': 98304, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Your Enrage is stronger and will not fade. You take more damage.', 'BaseLevel': 30, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you and increases the physical damage bonus of your Enrage by 50% for $d. Your Enrage cannot expire while Death Wish is active. You take $s3% more damage for the duration.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 1048576, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellPriority': 50, 'SpellVisualID_1': 4599, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
+    raw_overrides={'AttributesEx': 98304, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Your Enrage is stronger and will not fade. You take more damage.', 'BaseLevel': 30, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you and increases the physical damage bonus of your Enrage by 100% for $d. Your Enrage cannot expire while Death Wish is active. You take $s3% more damage for the duration.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 1048576, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellPriority': 50, 'SpellVisualID_1': 4599, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 leave_spell_group(1107, death_wish_12292)   # S3 D5: the temporary-damage group's aura 79 is gone with e0
 

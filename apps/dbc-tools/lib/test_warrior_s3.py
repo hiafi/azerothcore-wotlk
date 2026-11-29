@@ -235,9 +235,9 @@ NEW_ROW_PINS: dict[int, dict] = {
     # round R5 2026-11-02 157 -> 173; 208 -> 177 level60-stat-curve S9 2026-11-21 x0.85; 177 -> 210 RBS R1 x1.20, nearest 5), hidden,
     # triggered-only, suppress, 50000 yd, no facing
     STRIKE_MH: {**STRIKE_BASE, "Name_Lang_enUS": "Rampage", "SpellClassMask_1": 0, "SpellClassMask_2": 0,
-                "SpellClassMask_3": 0x4, "EffectBasePoints_1": 159, "Effect_2": 0},
+                "SpellClassMask_3": 0x4, "EffectBasePoints_1": 129, "Effect_2": 0},
     STRIKE_OH: {**STRIKE_BASE, **OFFHAND_STRIKE, "Name_Lang_enUS": "Rampage", "SpellClassMask_1": 0,
-                "SpellClassMask_2": 0, "SpellClassMask_3": 0x4, "EffectBasePoints_1": 159, "Effect_2": 0},
+                "SpellClassMask_2": 0, "SpellClassMask_3": 0x4, "EffectBasePoints_1": 129, "Effect_2": 0},
     # D19 Frenzied Blows strikes: copies of the Heroic Strike / Cleave damage rows, d0 b6 / b22 + d2 b3, chain 0
     FB_HS: {**STRIKE_BASE, **OFFHAND_STRIKE, "Name_Lang_enUS": "Frenzied Blows", "SpellClassMask_1": 0x40,
             "SpellClassMask_2": 0, "SpellClassMask_3": 0x8, "EffectBasePoints_1": 214,
@@ -491,12 +491,12 @@ TOOLTIP_FRAGMENTS = {
     56927: ("damage done by your Bloodthirst, Whirlwind, Slam, Heroic Strike and Cleave by 5%",
             "Each Cleave reduces the remaining cooldown of your Whirlwind by 1.5 sec"),
     56929: ("Cleave by 10%",), 56930: ("Cleave by 15%",),
-    RAMPAGE: ("Strike the target 4 times", "alternating main hand and off hand", "160% weapon damage",
+    RAMPAGE: ("Strike the target 4 times", "alternating main hand and off hand", "130% weapon damage",
               "increased by your Enrage bonus a second time"),
     BLOODTHIRST: ("generating 10 rage",
                   "Each bleed applied by you increases the damage of Bloodthirst by 8%, up to 40%",
                   "next successful melee attack restores $m2% of your maximum health"),
-    DEATH_WISH: ("Enrages you", "physical damage bonus of your Enrage by 50%", "Your Enrage cannot expire while Death "
+    DEATH_WISH: ("Enrages you", "physical damage bonus of your Enrage by 100%", "Your Enrage cannot expire while Death "
                  "Wish is active", "take $s3% more damage"),
     BT_HEAL_BUFF: ("next melee attack restores health", "Lasts 8 sec"),
     DOD_CRIT: ("Critical strike chance increased",), METER: ("Spending rage builds toward Enrage",),
@@ -849,8 +849,8 @@ def check_death_wish(rows: dict, group_removals: list[dict], groups: list[dict])
     bad += _aura_effect(r, 2, AURA_DMG_TAKEN_PCT, 127, 4, Z, DEATH_WISH, "Death Wish")
     if _i(r, "DurationIndex") != DUR["15s"]:
         bad.append(f"{DEATH_WISH}: duration index {r.get('DurationIndex')!r}, expected {DUR['15s']} (15 s)")
-    if _i(r, "RecoveryTime") != 120000:
-        bad.append(f"{DEATH_WISH}: RecoveryTime {r.get('RecoveryTime')!r}, expected 120000")
+    if _i(r, "RecoveryTime") != 60000:   # GS5 C1: 2 min -> 1 min
+        bad.append(f"{DEATH_WISH}: RecoveryTime {r.get('RecoveryTime')!r}, expected 60000")
     if (_i(r, "StartRecoveryCategory"), _i(r, "StartRecoveryTime")) != (0, 0):
         bad.append(f"{DEATH_WISH}: GCD {(r.get('StartRecoveryCategory'), r.get('StartRecoveryTime'))!r}, expected "
                    "(0, 0) (off the GCD)")

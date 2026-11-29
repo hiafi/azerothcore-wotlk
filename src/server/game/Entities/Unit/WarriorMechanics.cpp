@@ -443,8 +443,8 @@ namespace Warrior
         // D16: the Heroic Leap button (d2 b0) and the Rampage cast + strikes (d2 b2, _masks.RAMPAGE).
         constexpr uint32 HEROIC_LEAP_FAMILY_FLAG_2 = 0x1;
         constexpr uint32 RAMPAGE_FAMILY_FLAG_2 = 0x4;
-        // D4: Death Wish raises the summed Enrage bonus by half [fixed].
-        constexpr float DEATH_WISH_ENRAGE_FACTOR = 1.5f;
+        // D4: Death Wish doubles the summed Enrage bonus (GS5 C1: was x1.5, the Fury Cooldown Haste lever).
+        constexpr float DEATH_WISH_ENRAGE_FACTOR = 2.0f;
         // D30: Commanding Presence scales linearly with the caster's level up to this one.
         constexpr uint8 COMMANDING_PRESENCE_FULL_LEVEL = 60;
         // Power units per displayed rage point (spell costs and ModifyPower amounts are tenths).

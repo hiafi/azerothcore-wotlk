@@ -167,7 +167,7 @@ PERCENTS = {
     "warlock": {30213: [(0, 95)]},  # 110 -> 95 (2026-11-27, gear-scaling GS3, Demonology x0.871); 100 -> 109 (2026-11-22, level60-stat-curve S23, Demonology x1.09) -> 110 (2026-11-26, raid-buff-sets R1, Demonology x1.02)
     "warrior": {20240: [(0, 100)]},
     "rogue": {14251: [(0, 500)], 51675: [(1, 50)], 51677: [(1, 100)], 51723: [(0, 250)], 52874: [(0, 250)]},
-    "deathknight": {45462: [(1, 62)]},
+    "deathknight": {45462: [(1, 35)]},   # GS5 C1: Plague Strike 62% -> 35%
 }
 
 

@@ -1077,7 +1077,13 @@ namespace Druid
 
     void OnSwellSpent(Player* caster, uint8 consumed)
     {
-        if (!caster || !consumed)
+        if (!caster)
+            return;
+
+        // GS5 C1 (BEAR-CDH-REPORT fix B, user ruling 2026-11-29): under Berserk the spender consumes nothing but
+        // rolls as though it consumed what it deals damage for (Berserk's 2), matching the damage clause.
+        uint8 const rolled = caster->HasAura(SPELL_BERSERK) ? GetSwellStacksForDamage(caster) : consumed;
+        if (!rolled)
             return;
 
         // Predatory Strikes' bear clause (FERAL-ADDENDUM §3.4): rankTenths/10 x stacks consumed,
@@ -1085,7 +1091,7 @@ namespace Druid
         int32 const tenths = GetRankAmount(caster,
             { SPELL_PREDATORY_STRIKES_R3, SPELL_PREDATORY_STRIKES_R2, SPELL_PREDATORY_STRIKES_R1 }, EFFECT_1);
         if (tenths > 0)
-            TryGrantToothAndClaw(caster, float(tenths) * float(consumed) / 10.0f);
+            TryGrantToothAndClaw(caster, float(tenths) * float(rolled) / 10.0f);
     }
 
     void TryPrimalPrecisionBearReduction(Player* caster, uint32 reductionMs)

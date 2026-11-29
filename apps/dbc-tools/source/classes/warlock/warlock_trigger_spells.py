@@ -4937,13 +4937,14 @@ phantom_singularity_damage_200730 = spell(
     id=200730, name='Phantom Singularity', school=School.SHADOW,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0, radius_yards=10.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=24.3527, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0)],
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=36.529, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0)],
     spell_icon_id=173,
     notes='warlock-rework AFFLICTION §5/§7.17: NOT SUPPRESS_CASTER_PROCS (must feed Shadow Pacts Tainted Soul proc, §7.15); each tick is a fresh cast (live SP/crit, not snapshotted). Potency system P4 (warlock pilot): converted to sp_potency=25.0 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 25.0 -> 19.375 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Affliction x0.775).'
           ' Effect 1 sp_potency 19.375 -> 22.8625 (2026-11-22, level60-stat-curve round S23, user ruling 14: Affliction x1.18).'
           ' Effect 1 sp_potency 22.8625 -> 27.0989 (2026-11-26, raid-buff-sets retune R1, user ruling: Affliction x1.1853). Effect 1 sp_potency 27.0989 -> 26.313 (2026-11-26, raid-buff-sets retune R3, user ruling: Affliction x0.971). Effect 1 sp_potency 26.313 -> 26.5569 (2026-11-26, raid-buff-sets retune R4: x0.98 instead of x0.971, R3 measured 1,498).'
-          ' Effect 1 sp_potency 26.5569 -> 24.3527 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).',
+          ' Effect 1 sp_potency 26.5569 -> 24.3527 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).'
+          ' Effect 1 sp_potency 24.3527 -> 36.529 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Phantom Singularity x1.5, the Affliction Cooldown Haste lever with Haunt on the allow list, paid for by Unstable Affliction x0.84).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Phantom Singularity damage.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_3': m.PHANTOM_SINGULARITY, 'SpellClassSet': 5, 'SpellLevel': 30, 'SpellVisualID_1': 8339},
 )
 scripted_by(phantom_singularity_damage_200730, 'spell_warl_phantom_singularity_damage')
@@ -6134,7 +6135,7 @@ rift_bolt_200979 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=78.5146, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=98.1432, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2: Cast by npc_warl_chaos_rift with the warlock as original caster (WP-B) - F8/research-confirmed: SP/level resolve via original-caster, same mechanism as a guardian/totem crediting its owner. range_yards 100 - the AI pre-filters to 40yd. Shares Chaos Bolts d2 0x20000 so Bane/Chaotic Resonance/Mastery reach it (G3); AttributesEx3 ALWAYS_HIT|SUPPRESS_CASTER_PROCS, AttributesEx4 as 50796 (absorb-pierce/resist-ignore inherited via 58284s SpellInfoCorrections). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
@@ -6142,7 +6143,8 @@ rift_bolt_200979 = spell(
           ' Effect 1 sp_potency 83.709 -> 98.7766 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
           ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
-          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
+          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
+          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(rift_bolt_200979, 'spell_warl_chaos_bolt_mastery')
@@ -6216,7 +6218,7 @@ chaos_echo_200982 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=78.5146, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=98.1432, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2/§7.7: Rift-Bolt-strength echo (range_yards 100). Fired by npc_warl_chaos_rift for every bolt when the caster has Chaotic Resonance r3 (WP-B). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
@@ -6224,7 +6226,8 @@ chaos_echo_200982 = spell(
           ' Effect 1 sp_potency 83.709 -> 98.7766 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
-          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).',
+          ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
+          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25 with its Rift-Bolt-strength echo, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200982, 'spell_warl_chaos_bolt_mastery')

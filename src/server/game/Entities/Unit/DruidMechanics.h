@@ -484,7 +484,7 @@ namespace Druid
     constexpr uint32 SPELL_FURY_SWIPE = 200429;
     constexpr uint32 SPELL_NI_EMPOWER = 200430;               // Nurturing Instinct buff, 2 charges
     constexpr uint32 SPELL_FERAL_INSTINCT_BUFF = 200431;
-    constexpr uint32 SPELL_KOTJ_ENERGY = 200432;              // King of the Jungle energy over 10 s
+    constexpr uint32 SPELL_KOTJ_ENERGY = 200432;              // King of the Jungle energy regen window, 15 s (GS5 C1)
     constexpr uint32 SPELL_STAMPEDE_BEAR = 200433;
     constexpr uint32 SPELL_STAMPEDE_CAT = 200434;
     constexpr uint32 SPELL_IMP_MANGLE_RAGE = 200435;
@@ -537,6 +537,7 @@ namespace Druid
     constexpr uint32 SPELL_PRIMAL_GORE_R1 = 63503;
     constexpr uint32 SPELL_PRIMAL_GORE_R2 = 200470;
     constexpr uint32 SPELL_PRIMAL_GORE_R3 = 200471;           // capstone: Mastery
+    constexpr uint32 SPELL_BERSERK_AFTERGLOW = 200476;        // GS5 C1: +100% energy regen 15 s after Berserk
 
     // Repurposed/reused stock talent ranks read at runtime
     constexpr uint32 SPELL_FERAL_INSTINCT_R1 = 16947;
@@ -666,14 +667,15 @@ namespace Druid
 
     // Grants a Tooth and Claw (200438) charge/refresh if `caster` is in Bestial Fury and the roll
     // (scaled and capped by Proc Chance) succeeds. A no-op with chancePct <= 0 (e.g. no Predatory
-    // Strikes rank, or a Swell spender that consumed 0 stacks under Berserk). Callers: Maul and
+    // Strikes rank, or a Swell spender that consumed 0 stacks outside Berserk). Callers: Maul and
     // Mangle (Bear)'s AfterCast (flat 15%, only when the cast actually hit something), and
     // OnSwellSpent below (the Predatory Strikes bear clause).
     void TryGrantToothAndClaw(Player* caster, float chancePct);
 
     // Predatory Strikes' bear clause, keyed on Swell stacks actually spent by Pulverize/Upheaval
-    // (FERAL-ADDENDUM §3.4/§3.6). No-op when consumed == 0 (Berserk: nothing is consumed -
-    // addendum decision 2).
+    // (FERAL-ADDENDUM §3.4/§3.6). No-op when consumed == 0, except under Berserk: nothing is consumed
+    // there, and the roll counts GetSwellStacksForDamage (2) like the damage does (GS5 C1, BEAR-CDH fix B;
+    // was addendum decision 2, no roll).
     void OnSwellSpent(Player* caster, uint8 consumed);
 
     // Primal Precision's bear clause (FERAL-ADDENDUM §3.7, playtest revision): Pulverize takes

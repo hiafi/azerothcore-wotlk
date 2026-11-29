@@ -3801,11 +3801,11 @@ king_of_the_jungle_48492 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=126),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=1),
+        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=1),
     ],
     spell_icon_id=2850,
-    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 1/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury restores $s2 energy over $200432d.", 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
+    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 1/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone. eff1 20/40/60 energy over 10 sec -> +40/80/120% energy regeneration for 15 sec (bp 39/79/119; spell_dru_tiger_s_fury_feral casts 200432 with the value as BP0) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste lever A, FERAL-ASSA-CDH.md).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury increases your energy regeneration rate by $s2% for $200432d.", 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
 )
 
 
@@ -3822,11 +3822,11 @@ king_of_the_jungle_48494 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=126),
-        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=1),
+        Effect(type=EffectType.APPLY_AURA, base_points=79, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=1),
     ],
     spell_icon_id=2850,
-    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 2/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury restores $s2 energy over $200432d.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
+    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 2/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone. eff1 20/40/60 energy over 10 sec -> +40/80/120% energy regeneration for 15 sec (bp 39/79/119; spell_dru_tiger_s_fury_feral casts 200432 with the value as BP0) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste lever A, FERAL-ASSA-CDH.md).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury increases your energy regeneration rate by $s2% for $200432d.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
 )
 
 
@@ -3843,11 +3843,11 @@ king_of_the_jungle_48495 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=126),
-        Effect(type=EffectType.APPLY_AURA, base_points=59, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=119, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2850,
-    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 3/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury restores $s2 energy over $200432d.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
+    notes='druid-rework FERAL §7 (8,0) + §0.16 Q3: rank 3/3 - eff0 (Enrage damage 5/10/15%, BP of 51185) and eff1 (20/40/60 energy, spell_dru_tiger_s_fury_feral casts 200432 with value/10 per tick) unchanged; eff2 (form mana cost) removed on every rank - no capstone. eff1 20/40/60 energy over 10 sec -> +40/80/120% energy regeneration for 15 sec (bp 39/79/119; spell_dru_tiger_s_fury_feral casts 200432 with the value as BP0) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste lever A, FERAL-ASSA-CDH.md).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "While in Bear Form or Dire Bear Form, Enrage increases physical damage done by $s1%. While in Cat Form, casting Tiger's Fury increases your energy regeneration rate by $s2% for $200432d.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 7},
 )
 
 
@@ -6990,14 +6990,32 @@ feral_instinct_buff_200431 = spell(
 
 
 king_of_the_jungle_energy_200432 = spell(
-    id=200432, name='King of the Jungle', **_feral_buff_kwargs(10000),
+    id=200432, name='King of the Jungle', **_feral_buff_kwargs(15000),
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.PERIODIC_ENERGIZE, amplitude=1000, misc_value=3),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.MOD_POWER_REGEN_PERCENT, misc_value=3),
     ],
     spell_icon_id=2850,
     notes="NEW (druid-rework FERAL §7 (8,0), WP-BRIEF §3): energy over 10 sec after Tiger's Fury - BP-driven energy per "
-          "tick (King of the Jungle eff1 / 10: 2/4/6 per sec = 20/40/60 total).",
-    raw_overrides=_feral_raw("Restores energy over $d.", "Restoring energy."),
+          "tick (King of the Jungle eff1 / 10: 2/4/6 per sec = 20/40/60 total). "
+          "GS5 C1 (2026-11-29, user ruling: Feral Cooldown Haste lever A, FERAL-ASSA-CDH.md): now a 15 sec energy "
+          "regeneration window, MOD_POWER_REGEN_PERCENT (110) misc 3 (energy), BP-driven from King of the Jungle eff1 "
+          "(+40/80/120%).",
+    raw_overrides=_feral_raw("Increases energy regeneration after Tiger's Fury.", "Energy regeneration increased by $s1%."),
+)
+
+
+# GS5 C1 (2026-11-29, user ruling: Feral Cooldown Haste lever B, FERAL-ASSA-CDH.md): Berserk's afterglow. Cast by
+# spell_dru_berserk_afterglow when Berserk 50334 ends (expires or is cancelled) in Cat Form: +100% energy regeneration
+# (aura 110 misc 3, stored 99) for 15 sec, the energy Berserk's GCD-capped window could not spend.
+berserk_afterglow_200476 = spell(
+    id=200476, name='Berserk Afterglow', **_feral_buff_kwargs(15000),
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=1, apply_aura=AuraType.MOD_POWER_REGEN_PERCENT, misc_value=3),
+    ],
+    spell_icon_id=2852,
+    notes="NEW (GS5 C1, FERAL-ASSA-CDH.md option B): visible 15 sec buff after Berserk ends in Cat Form, +100% energy "
+          "regeneration; Berserk's icon 2852.",
+    raw_overrides=_feral_raw("Increases energy regeneration by $s1% for $d.", "Energy regeneration increased by $s1%."),
 )
 
 

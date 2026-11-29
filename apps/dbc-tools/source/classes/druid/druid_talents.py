@@ -1421,6 +1421,7 @@ unbind_script(-5217, 'spell_dru_tiger_s_fury')
 scripted_by(tiger_s_fury_5217, 'spell_dru_tiger_s_fury_feral')
 unbind_script(berserk_50334, 'spell_dru_berserk')
 scripted_by(berserk_50334, 'spell_dru_berserk_feral')
+scripted_by(berserk_50334, 'spell_dru_berserk_afterglow')  # GS5 C1: Berserk Afterglow 200476 on removal
 unbind_script(leader_of_the_pack_24932, 'spell_dru_leader_of_the_pack')
 scripted_by(leader_of_the_pack_24932, 'spell_dru_leader_of_the_pack_feral')
 unbind_script(savage_defense_62606, 'spell_dru_savage_defense')  # 62606 is now a plain absorb, no script

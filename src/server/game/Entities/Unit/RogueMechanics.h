@@ -219,7 +219,8 @@ namespace Rogue
     // the damage. Called for an Ambush hit and, since GS5 P4, for Death from Above's landing.
     void TryAkaariEcho(Player* rogue, Unit* target, uint32 damage);
     // +2 s (rogue->m_Events, guids re-resolved): target alive -> the clone behind it and
-    // CastCustomSpell(target, 204162, damage, true) (its own range check is "lost out of range").
+    // CastCustomSpell(target, 204162, damage, true) (its own range check is "lost out of range"). An echo due while the
+    // rogue is in the Death from Above flight waits for the landing (GS5 C1).
     void ScheduleAkaariEcho(Player* rogue, Unit* target, uint32 damage);
 
     // An Eviscerate hit (2098) or Death from Above's landing (204170); damage = GetHitDamage(). Hemorrhage (204152

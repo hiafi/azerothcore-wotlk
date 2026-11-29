@@ -302,7 +302,7 @@ procs_on(
 )
 
 # =====================================================================================================================
-# Raise Abomination (203452, talent 60371, row 8): 40 Runic Power, 1 min, a 20 s guardian wreathed in a putrid cloud
+# Raise Abomination (203452, talent 60371, row 8): 40 Runic Power, 1 min, a 30 s guardian wreathed in a putrid cloud
 # =====================================================================================================================
 
 # SUMMON of creature 300321 (props 61: ALLY / GUARDIAN, one summon) at TARGET_DEST_CASTER_SUMMON (beside the Death
@@ -314,7 +314,7 @@ procs_on(
 raise_abomination_203452 = spell(
     id=203452, name='Raise Abomination', school=School.SHADOW, attributes=0, cast_time_ms=0, cooldown_ms=60000,
     category_cooldown_ms=0, power_type=PowerType.RUNIC_POWER, mana_cost=400, mana_cost_pct=0,
-    range_yards=RANGE_SELF, duration_ms=20000,
+    range_yards=RANGE_SELF, duration_ms=30000,
     effects=[
         Effect(type=EffectType.SUMMON, implicit_target_a=_TARGET_DEST_CASTER_SUMMON, misc_value=300321),
     ],
@@ -326,11 +326,14 @@ raise_abomination_203452 = spell(
         'bits. A summon-only cast (no TargetInfo): scripts use AfterCast, never AfterHit (D3). Tooltip = the doc text '
         'minus the cost and cooldown sentences, the cloud number from the tick 203473 potency. SpellLevel 50 = 9 + '
         '5 x 8 + 1. SLA 30761 / talent 60371 are deathknight_talents.py\'s.'
+        ' Duration 20 s -> 30 s and the cloud wound every 3 sec -> every 2 sec (2026-11-29, gear-scaling GS5 C1, user '
+        'ruling: Unholy Cooldown Haste levers, both Unholy builds; paid for by Scourge Strike / Death Coil (Minion) and '
+        'Plague Strike (Plague) trims).'
     ),
     raw_overrides=_raw(
         'Raise an Abomination to fight at your side for $d. It is wreathed in a putrid cloud that deals '
         + pot_text(putrid_cloud_tick_203473) + ' Shadow damage every 1 sec to all enemies within 8 yards, and infects '
-        'each enemy inside with a Festering Wound every 3 sec. If you know Necromancy, the cloud applies no wounds.',
+        'each enemy inside with a Festering Wound every 2 sec. If you know Necromancy, the cloud applies no wounds.',
         level=50, gcd=True, magic=True, EffectMiscValueB_1=_SUMMON_PROPS_GUARDIAN, **_chain_amplitudes([None]),
     ),
 )
@@ -390,7 +393,11 @@ _C = [
     ('SHADOW_INFUSION_STACKS', 5, 'Shadow Infusion stacks needed for Dark Transformation.'),
     ('DARK_TRANSFORMATION_CLEAVE_PCT', 100, 'Dark Transformation cleave: percent of the unmitigated hit. '
      'DARK_TRANSFORMATION_CLEAVE_PCT 50 -> 100 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Dark Transformation cleave 100%).'),
-    ('ABOMINATION_WOUND_EVERY_TICKS', 3, 'Putrid Cloud: a wound every this many ticks per target.'),
+    ('ABOMINATION_WOUND_EVERY_TICKS', 2, 'Putrid Cloud: a wound every this many ticks per target. '
+     'ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown '
+     'Haste lever B).'),
+    ('GARGOYLE_STRIKE_WOUNDS', 2, 'Gargoyle Strike: Festering Wounds per hit (not under Necromancy). Added 2 '
+     '(2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A; was a literal 1).'),
     ('GARGOYLE_NECROMANCY_PCT', 3, 'Gargoyle Necromancy: minion damage percent per stack.'),
     ('GARGOYLE_NECROMANCY_MAX_STACKS', 10, 'Gargoyle Necromancy stack cap.'),
     ('GARGOYLE_RP_PER_RAMP_STACK', 10, 'Gargoyle ramp: Runic Power spent per +1% stack.'),
