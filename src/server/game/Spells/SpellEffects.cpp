@@ -535,7 +535,8 @@ void Spell::EffectSchoolDMG(SpellEffIndex effIndex)
                         // Custom: gear-scaling GS5 C3 - the converted Bite's flat $f1 (0.7 damage per energy) made the up
                         // to 30 extra energy it drains worthless, and Feral's King of the Jungle / Berserk Afterglow
                         // windows leave the pool high at every Bite. $f1 is now a percent: each extra point of energy
-                        // increases the whole hit (flat + per-combo-point) by $f1% (2%, up to 60% at 30 energy).
+                        // increases the whole hit (flat + per-combo-point) by $f1% (3% since GS5 C5, up to 90% at 30
+                        // energy).
                         if (potencyConverted)
                             AddPct(damage, float(energy) * m_spellInfo->Effects[effIndex].DamageMultiplier);
                         else

@@ -1466,7 +1466,7 @@ arcane_blast = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=48.6291, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=51.4594, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=1, trigger_spell=arcane_blast_debuff.id),
     ],
     spell_icon_id=2294,
@@ -1480,7 +1480,10 @@ arcane_blast = spell(
           ' sp_potency 52.9581 -> 54.5468 (2026-11-27, gear-scaling GS3 R2, user ruling: Arcane x1.03; Arcane 1,481 -> ~1,520).'
           ' sp_potency 54.5468 -> 57.8196 (x1.06) (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Blast x1.02 with Arcane Missile x0.60 and Arcane Empowerment 20/40/60%, plus x1.04 for Arcane Potency now ending with the Missiles channel it was up for (MISSILES-MASK-AUDIT finding 2: the following Blast no longer keeps the +30% crit, about -36 DPS)).'
           ' sp_potency 57.8196 -> 51.4594 (x0.89) (2026-11-29, gear-scaling GS5 C1, user ruling: Arcane Overload 90/90% and Arcane Power 25%, the Cooldown Haste levers; +69 and +31 DPS at 120 s from the gs5p5 baseline, Blast ~936 x 0.107 = -100).'
-          ' sp_potency 51.4594 -> 48.6291 (x0.945) (2026-11-29, gear-scaling GS5 C3, the Arcane fix: C2 found the Arcane Power window no stronger than the rest of the fight, 1,530 against 1,538 DPS, because the bot opened it on a fresh Arcane Blast ramp and its damage mod missed Arcane Overload 200092; the mod now reaches Overload and the bot waits for 3 stacks: ~+45 DPS at 120 s against the 834 DPS Blast pool).',
+          ' sp_potency 51.4594 -> 48.6291 (x0.945) (2026-11-29, gear-scaling GS5 C3, the Arcane fix: C2 found the Arcane Power window no stronger than the rest of the fight, 1,530 against 1,538 DPS, because the bot opened it on a fresh Arcane Blast ramp and its damage mod missed Arcane Overload 200092; the mod now reaches Overload and the bot waits for 3 stacks: ~+45 DPS at 120 s against the 834 DPS Blast pool).'
+          ' sp_potency 48.6291 -> 51.4594 (the C3 x0.945 undone) (2026-11-29, gear-scaling GS5 C5, user ruling: Arcane A:'
+          ' C4 fell 59 DPS; the C3 trim paid for an Overload gain that did not appear (the in-window Overload hit stayed'
+          ' 6,945 in C2 and C4) while the stack gate added only ~+15).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 10, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with energy, dealing {pot1} Arcane damage.  Each time you cast Arcane Blast, the damage of all Arcane spells is increased by $36032s1% and mana cost of Arcane Blast is increased by $36032s2%.  Effect stacks up to $36032u times and lasts $36032d or until any Arcane damage spell except Arcane Blast is cast.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 536870912, 'EffectSpellClassMaskC_1': 536870912, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 536870912, 'SpellClassSet': 3, 'SpellLevel': 10, 'SpellVisualID_1': 7749, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2480,9 +2483,9 @@ arcane_power_12042 = spell(
     range_yards=0.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=24, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=14),
-        Effect(type=EffectType.APPLY_AURA, base_points=24, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=62,
     notes='pulled from existing data.'
@@ -2492,7 +2495,9 @@ arcane_power_12042 = spell(
           ' Effect 1 (SPELLMOD_DAMAGE) EffectSpellClassMaskC_1 0x400085 -> 0x400087: adds d2 b1, Arcane Overload\'s identity'
           ' bit (200079 / 200092; also stock Fingers of Frost 44544 / 74396, auras with no damage), so "your spells deal $s1%'
           ' more damage" reaches the Overload burst too (2026-11-29, gear-scaling GS5 C3, the Arcane fix: the C2 Arcane Power'
-          ' window held 45% of the Overload damage and none of it was raised). The cost mod (effect 2) keeps its mask.',
+          ' window held 45% of the Overload damage and none of it was raised). The cost mod (effect 2) keeps its mask.'
+          ' Effects 1 and 3 base_points 24 -> 29 (25% -> 30%) (2026-11-29, gear-scaling GS5 C5, user ruling: Arcane A; C4'
+          ' measured Arcane 1,468 at 120 s and Cooldown Haste 34% of crit).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increased damage and mana cost for your spells.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, your spells deal $s1% more damage while costing $s2% more mana to cast.  This effect lasts $D.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 685904631, 'EffectSpellClassMaskA_2': 102472, 'EffectSpellClassMaskB_1': 549591799, 'EffectSpellClassMaskB_2': 168000, 'EffectSpellClassMaskC_1': 4194439, 'EffectSpellClassMaskC_2': 4096, 'EquippedItemClass': -1, 'ExcludeCasterAuraSpell': 12043, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 524288, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 4370},
 )
 

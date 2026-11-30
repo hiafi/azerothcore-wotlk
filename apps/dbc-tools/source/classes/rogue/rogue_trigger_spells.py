@@ -2386,7 +2386,7 @@ serrated_blades_14171 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
@@ -2394,6 +2394,7 @@ serrated_blades_14171 = spell(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
         "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
         "eff0 Rupture +10% -> +5% (stored 9 -> 4) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +5% -> +3% (stored 4 -> 2) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +3% -> +10% (stored 2 -> 9) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2428,7 +2429,7 @@ serrated_blades_14172 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
@@ -2436,6 +2437,7 @@ serrated_blades_14172 = spell(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
         "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
         "eff0 Rupture +20% -> +10% (stored 19 -> 9) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +10% -> +6% (stored 9 -> 5) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +6% -> +20% (stored 5 -> 19) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2470,7 +2472,7 @@ serrated_blades_14173 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=1, apply_aura=280, misc_value=1),
     ],
     spell_icon_id=2004,
@@ -2478,6 +2480,7 @@ serrated_blades_14173 = spell(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
         "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
         "eff0 Rupture +30% -> +15% (stored 29 -> 14) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +15% -> +9% (stored 14 -> 8) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +9% -> +30% (stored 8 -> 29) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
