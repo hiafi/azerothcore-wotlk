@@ -330,7 +330,7 @@ SPELL_LEVELS = {12294: 20, 204493: 30, 204490: 40, 46924: 50, 204495: 50, 204492
 # aura texts of the visible buffs ("Shows a buff" lines of docs/reworks/warrior-arms-rework.md)
 AURA_TEXTS = {
     CS_DEBUFF: "Taking more damage from the warrior who smashed it.",
-    AVATAR: "Your attacks smash through enemy defenses.",
+    AVATAR: "Damage dealt increased by 20%. Your attacks smash through enemy defenses.",  # GS5 C6
     SWEEPING: "Your melee abilities strike nearby enemies.",
     DW_HOLDER: "Bleeding.",
     MOMENTUM_BUFF: "Your next Slam is free and stronger.",
@@ -727,11 +727,11 @@ def check_mortal_strike_and_rend(rows: dict) -> list[str]:
     if (_i(ms, "RecoveryTime"), _i(ms, "ManaCost")) != (6000, 250):
         bad.append(f"{MORTAL_STRIKE}: cooldown / cost {(_i(ms, 'RecoveryTime'), _i(ms, 'ManaCost'))}, "
                    "expected (6000, 250) (Q2: row unchanged)")
-    if _i(ms, "EffectBasePoints_2") != 139:
-        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 139 "
+    if _i(ms, "EffectBasePoints_2") != 119:
+        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 119 "
                    "(D29 130%, balance 2026-10-30 x1.5 x1.4 x0.8 x1.1 x0.95: 228%, "
                    "DPS balance pass 1031 Arms x0.75: 171%, BAL1 2026-11-15 +10%: 188%, BAL2 +10%: 207%, BAL4 -5%: 197%, "
-                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%, GS5 C3: 140%)")
+                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%, GS5 C3: 140%, GS5 C6: 120%)")
     # Q9 (user ruling 2026-10-30): Rend needs any melee weapon (the stock gate); the weapon talents fold into it
     # through the core's normal item-gated aura-79 path (second ruling 2026-10-30: no divide-out hook)
     if (_i(rend, "EquippedItemClass"), _i(rend, "EquippedItemSubclass")) != (2, 173555):

@@ -178,23 +178,25 @@ def _wound_burst(spell_id, name_note, role, ap_potency=25.0, potency_note=''):
 festering_wound_burst_203457 = _wound_burst(
     203457, 'RP (3 per wound) and Wandering Plague are granted in the script AfterHit, by source.',
     'wound burst (Scourge Strike, Rotten Touch, Pestilence overflow rules in the script)',
-    ap_potency=15.2315,
+    ap_potency=14.4699,
     potency_note=' ap_potency 25 -> 26.8 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: '
                  'Festering Wound burst 203457 +7%; 25 x 1.07 = 26.75, kept to one decimal, x1.072; the overflow 203458 '
                  'and the death explosion 203459 keep their values). ap_potency 26.8 -> 28.408 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06). ap_potency 28.408 -> 29.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 29.83 -> 29.12 (2026-11-26, raid-buff-sets retune R4: Plague measured 1,548 after R3, x1.025 of the pre-R3 28.408)). ap_potency 29.12 -> 21.69 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745; Wandering Plague follows the burst). Effect 1 ap_potency 21.69 -> 20.58 (x0.949; Wandering Plague follows the burst) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague -3% DPS-neutral trim, Plague-only make-up). Effect 1 ap_potency 20.58 -> 19.9 (x0.967; Wandering Plague follows the burst) (2026-11-29, GS5 P2: Plague-only make-up for the shared Boiling Blight +50% net of the Scourge Strike trim).'
                  ' ap_potency 19.9 -> 17.711 (x0.89) (2026-11-29, gear-scaling GS5 C3 Unholy Plague trim: C2 1,586 at 120 s; the Plague-only wound bursts 203457 / 203458 hold 448 DPS and Wandering Plague 123 follows them, x 0.11 = -63 -> ~1,523; Minion casts no wound and keeps its 1,511).'
                  ' ap_potency 17.711 -> 13.514 (x0.763) (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, Putrid Cloud wound every 1 sec: +30 wounds per 120 s at ~630 each with Wandering Plague = +158 DPS against the 509 DPS wound pool (burst + overflow + Wandering Plague after C3), x 509 / 667; Minion has Necromancy, no cloud wounds).'
-                 ' ap_potency 13.514 -> 15.2315 (x0.86 of the C3 17.711, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).')
+                 ' ap_potency 13.514 -> 15.2315 (x0.86 of the C3 17.711, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).'
+                 ' ap_potency 15.2315 -> 14.4699 (x0.95) (2026-11-29, gear-scaling GS5 C6, Unholy Plague -1.5%: C5 1,547 at 120 s, wound pool (burst 200.4 + overflow 210.5 + Wandering Plague 95.9 = 506.8) x 0.05 = -25 -> ~1,522; Minion has no wounds).')
 scripted_by(festering_wound_burst_203457, 'spell_dk_festering_wound_damage')
 
 festering_wound_overflow_203458 = _wound_burst(
     203458, 'Its own id so the combat log and the sim tell an overflow from a burst; damage only.',
     'overflow burst (a wound added at 10 stacks bursts at once)',
-    ap_potency=14.2058,
+    ap_potency=13.4955,
     potency_note=' ap_potency 25.0 -> 26.5 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06; the death explosion 203459 keeps its value). ap_potency 26.5 -> 27.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 27.83 -> 27.16 (2026-11-26, raid-buff-sets retune R4: x1.025 of the pre-R3 26.5)). ap_potency 27.16 -> 20.23 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745). Effect 1 ap_potency 20.23 -> 19.19 (x0.949) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague -3% DPS-neutral trim, Plague-only make-up). Effect 1 ap_potency 19.19 -> 18.56 (x0.967) (2026-11-29, GS5 P2: Plague-only make-up for Boiling Blight +50%).'
                  ' ap_potency 18.56 -> 16.5184 (x0.89) (2026-11-29, gear-scaling GS5 C3 Unholy Plague trim: C2 1,586 at 120 s; the Plague-only wound bursts 203457 / 203458 hold 448 DPS and Wandering Plague 123 follows them, x 0.11 = -63 -> ~1,523; Minion casts no wound and keeps its 1,511).'
                  ' ap_potency 16.5184 -> 12.6036 (x0.763) (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, Putrid Cloud wound every 1 sec: +30 wounds per 120 s at ~630 each with Wandering Plague = +158 DPS against the 509 DPS wound pool (burst + overflow + Wandering Plague after C3), x 509 / 667; Minion has Necromancy, no cloud wounds).'
-                 ' ap_potency 12.6036 -> 14.2058 (x0.86 of the C3 16.5184, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).')
+                 ' ap_potency 12.6036 -> 14.2058 (x0.86 of the C3 16.5184, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).'
+                 ' ap_potency 14.2058 -> 13.4955 (x0.95) (2026-11-29, gear-scaling GS5 C6, Unholy Plague -1.5%: C5 1,547 at 120 s, wound pool (burst 200.4 + overflow 210.5 + Wandering Plague 95.9 = 506.8) x 0.05 = -25 -> ~1,522; Minion has no wounds).')
 scripted_by(festering_wound_overflow_203458, 'spell_dk_festering_wound_damage')
 
 # The explosion: cast by the Death Knight at the dying enemy's position (an explicit dest captured at death), 8 yd around

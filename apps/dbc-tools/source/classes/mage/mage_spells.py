@@ -1483,7 +1483,9 @@ arcane_blast = spell(
           ' sp_potency 51.4594 -> 48.6291 (x0.945) (2026-11-29, gear-scaling GS5 C3, the Arcane fix: C2 found the Arcane Power window no stronger than the rest of the fight, 1,530 against 1,538 DPS, because the bot opened it on a fresh Arcane Blast ramp and its damage mod missed Arcane Overload 200092; the mod now reaches Overload and the bot waits for 3 stacks: ~+45 DPS at 120 s against the 834 DPS Blast pool).'
           ' sp_potency 48.6291 -> 51.4594 (the C3 x0.945 undone) (2026-11-29, gear-scaling GS5 C5, user ruling: Arcane A:'
           ' C4 fell 59 DPS; the C3 trim paid for an Overload gain that did not appear (the in-window Overload hit stayed'
-          ' 6,945 in C2 and C4) while the stack gate added only ~+15).',
+          ' 6,945 in C2 and C4) while the stack gate added only ~+15).'
+          ' sp_potency 51.4594 -> 49.1437 (x0.955) (2026-11-29, gear-scaling GS5 C6, the Arcane Overload mask fix: the'
+          ' Overload damage inside Arcane Power, 14,797 per 120 s in C5, gains 30% = +37 DPS; Blast ~830 x 0.045 = -37).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 10, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with energy, dealing {pot1} Arcane damage.  Each time you cast Arcane Blast, the damage of all Arcane spells is increased by $36032s1% and mana cost of Arcane Blast is increased by $36032s2%.  Effect stacks up to $36032u times and lasts $36032d or until any Arcane damage spell except Arcane Blast is cast.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 536870912, 'EffectSpellClassMaskC_1': 536870912, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 536870912, 'SpellClassSet': 3, 'SpellLevel': 10, 'SpellVisualID_1': 7749, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2497,8 +2499,13 @@ arcane_power_12042 = spell(
           ' more damage" reaches the Overload burst too (2026-11-29, gear-scaling GS5 C3, the Arcane fix: the C2 Arcane Power'
           ' window held 45% of the Overload damage and none of it was raised). The cost mod (effect 2) keeps its mask.'
           ' Effects 1 and 3 base_points 24 -> 29 (25% -> 30%) (2026-11-29, gear-scaling GS5 C5, user ruling: Arcane A; C4'
-          ' measured Arcane 1,468 at 120 s and Cooldown Haste 34% of crit).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increased damage and mana cost for your spells.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, your spells deal $s1% more damage while costing $s2% more mana to cast.  This effect lasts $D.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 685904631, 'EffectSpellClassMaskA_2': 102472, 'EffectSpellClassMaskB_1': 549591799, 'EffectSpellClassMaskB_2': 168000, 'EffectSpellClassMaskC_1': 4194439, 'EffectSpellClassMaskC_2': 4096, 'EquippedItemClass': -1, 'ExcludeCasterAuraSpell': 12043, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 524288, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 4370},
+          ' measured Arcane 1,468 at 120 s and Cooldown Haste 34% of crit).'
+          ' The C3 mask fix was on the wrong column: EffectSpellClassMask<L>_<n> is letter = effect, number = dword, so'
+          ' C3 put d0 b1 on effect 3 (SPELLMOD_DOT) instead of d2 b1 on effect 1. EffectSpellClassMaskC_1 back to'
+          ' 0x400085, EffectSpellClassMaskA_3 0 -> 0x2 (Arcane Overload 200079 / 200092 and stock Fingers of Frost'
+          ' 44544 / 74396, auras with no damage) (2026-11-29, gear-scaling GS5 C6: C5 still measured the in-window'
+          ' Overload hit at a flat 6,945).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increased damage and mana cost for your spells.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, your spells deal $s1% more damage while costing $s2% more mana to cast.  This effect lasts $D.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 685904631, 'EffectSpellClassMaskA_2': 102472, 'EffectSpellClassMaskB_1': 549591799, 'EffectSpellClassMaskB_2': 168000, 'EffectSpellClassMaskC_1': 4194437, 'EffectSpellClassMaskC_2': 4096, 'EffectSpellClassMaskA_3': 2, 'EquippedItemClass': -1, 'ExcludeCasterAuraSpell': 12043, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 524288, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 4370},
 )
 
 

@@ -271,14 +271,18 @@ colossus_smash_debuff_204491 = _arms(
 # hook that applies the Colossus Smash debuff while the aura is up is WarriorUnitScript's (OnSpellDamageTakenFinal).
 avatar_204492 = _arms(
     204492, 'Avatar',
-    [_self_aura(AuraType.MOD_SCALE, base_points=29)],
+    [_self_aura(AuraType.MOD_SCALE, base_points=29),
+     _self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, base_points=19, misc_value=127)],
     _ICON_AVATAR,
     'warrior-rework S2 A2 (D7, doc "Avatar"): off the GCD (no StartRecoveryTime), no cost, 90 s cooldown (Cooldown '
     'Haste applies), 20 s (DurationIndex 18), eff0 MOD_SCALE (61) +30% [tune] (bp 29 + die 1) on the caster, visible, '
     'SpellLevel = BaseLevel 60, no family bit. Icon 90420 (patch-I, playtest 2026-10-30), visual 236 is '
-    'Recklessness\'s.',
-    _raw('You grow larger for 20 sec. Each of your melee abilities applies your Colossus Smash to every enemy it '
-         'strikes.', 'Your attacks smash through enemy defenses.', level=60, SpellVisualID_1=_SV_RECKLESSNESS,
+    'Recklessness\'s.'
+    ' eff1 MOD_DAMAGE_PERCENT_DONE (79) misc 127 +20% (bp 19) added (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, '
+    'the Cooldown Haste lever: Avatar was the one Arms cooldown whose window was not already saturated, 1,621 DPS against '
+    '1,492 outside in C4; paid for by Mortal Strike 140% -> 120% and Overpower 165% -> 140%).',
+    _raw('You grow larger for 20 sec and deal 20% more damage. Each of your melee abilities applies your Colossus '
+         'Smash to every enemy it strikes.', 'Damage dealt increased by 20%. Your attacks smash through enemy defenses.', level=60, SpellVisualID_1=_SV_RECKLESSNESS,
          SpellPriority=50),
     attributes=_ATTR0_IS_ABILITY, range_yards=RANGE_SELF, cooldown_ms=90000, duration_ms=20000,
 )
