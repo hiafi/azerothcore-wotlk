@@ -345,7 +345,7 @@ tar_bomb_202047 = _castable(
 # ---- 5.8 Cluster Bombs 202051 / 202052 (talent (10,1), learn 60; d2 b5 on both) ----
 cluster_bombs_blast_202052 = _helper(
     202052, 'Cluster Bombs', School.FIRE, 2499, 60,
-    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=51.5794, potency_kind='direct', implicit_target_a=87,
+    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=77.3691, potency_kind='direct', implicit_target_a=87,
             implicit_target_b=16, radius_yards=5.0)],
     'S3a A1 / SV 5.8: a Cluster Bombs follow-up blast, Fire 90 AP potency (T 1.5) at TARGET_DEST_DEST (87) + '
     'TARGET_UNIT_DEST_AREA_ENEMY (16) 5 yd, cast at a scripted position by spell_hun_cluster_bombs (SpellCastTargets '
@@ -356,14 +356,15 @@ cluster_bombs_blast_202052 = _helper(
     ' Effect 1 ap_potency 47.4372 -> 49.3347 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
     ' Effect 1 ap_potency 49.3347 -> 41.9345 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
     ' Effect 1 ap_potency 41.9345 -> 34.3863 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
-    ' Effect 1 ap_potency 34.3863 -> 51.5794 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Cluster Bombs x1.5, the Survival Cooldown Haste lever with Wildfire Bomb on the allow list, paid for by Explosive Shot x0.87).',
+    ' Effect 1 ap_potency 34.3863 -> 51.5794 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Cluster Bombs x1.5, the Survival Cooldown Haste lever with Wildfire Bomb on the allow list, paid for by Explosive Shot x0.87).'
+    ' Effect 1 ap_potency 51.5794 -> 77.3691 (x1.5) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72).',
     raw={'SpellClassMask_3': m.CLUSTER_BOMBS, 'DefenseType': 3, 'AttributesEx3': _SUPPRESS_CASTER_PROCS,
          'SpellVisualID_1': 90091,   # patch_hunter_vfx_models.py: stock dynamite explosion, one per blast
          'Description_Lang_enUS': 'Deals {pot1} Fire damage to all enemies within $a1 yards.'},
 )
 cluster_bombs_202051 = _castable(
     202051, 'Cluster Bombs', School.FIRE, 2499, 60,
-    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=48.5457, potency_kind='direct', implicit_target_a=87,
+    [Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=72.8186, potency_kind='direct', implicit_target_a=87,
             implicit_target_b=16, radius_yards=5.0),
      Effect(type=EffectType.DUMMY, implicit_target_a=87)],
     'S3a A1 / SV 5.8 + A4: Cluster Bombs. The cast is the first blast (eff0 Fire 90 AP potency, T 1.5, A 87 / B 16 5 '
@@ -376,7 +377,8 @@ cluster_bombs_202051 = _castable(
     ' Effect 1 ap_potency 44.6472 -> 46.4331 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
     ' Effect 1 ap_potency 46.4331 -> 39.4681 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
     ' Effect 1 ap_potency 39.4681 -> 32.3638 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
-    ' Effect 1 ap_potency 32.3638 -> 48.5457 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Cluster Bombs x1.5, the Survival Cooldown Haste lever with Wildfire Bomb on the allow list, paid for by Explosive Shot x0.87).',
+    ' Effect 1 ap_potency 32.3638 -> 48.5457 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Cluster Bombs x1.5, the Survival Cooldown Haste lever with Wildfire Bomb on the allow list, paid for by Explosive Shot x0.87).'
+    ' Effect 1 ap_potency 48.5457 -> 72.8186 (x1.5) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72).',
     bit=(3, m.CLUSTER_BOMBS), cooldown_ms=50000, mana_pct=10, range_yards=30.0, tooltip_vars=sv_explosive_1180,
     raw={'Targets': _TARGETS_DEST_LOCATION, 'FacingCasterFlags': 0,
          'SpellVisualID_1': 90091,   # patch_hunter_vfx_models.py: the first of the five explosions

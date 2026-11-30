@@ -7569,7 +7569,7 @@ explosive_shot_53352 = spell(
     range_yards=50000.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, implicit_target_a=6, ap_potency=8.525, potency_kind='direct'),
+        Effect(type=EffectType.SCHOOL_DAMAGE, implicit_target_a=6, ap_potency=6.5216, potency_kind='direct'),
     ],
     spell_icon_id=3407,
     notes=(
@@ -7585,6 +7585,7 @@ explosive_shot_53352 = spell(
         ' Effect 1 ap_potency 14.0587 -> 11.9499 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
         ' Effect 1 ap_potency 11.9499 -> 9.7989 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
         ' Effect 1 ap_potency 9.7989 -> 8.525 (x0.87) (2026-11-29, gear-scaling GS5 C1, user ruling: Survival Cooldown Haste levers: Cluster Bombs x1.5 paid for by Explosive Shot x0.87 (hit and blast)).'
+        ' Effect 1 ap_potency 8.525 -> 6.5216 (x0.765) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72).'
     ),
     raw_overrides={
         'AttributesEx2': 4,

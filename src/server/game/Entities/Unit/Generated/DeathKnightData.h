@@ -469,7 +469,7 @@ namespace DeathKnightData
     constexpr uint32 NPC_ABOMINATION = 300321; // abomination_300321
 
     // const() - hidden script numbers (tier 3)
-    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 2; // Putrid Cloud: a wound every this many ticks per target. ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever B).
+    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 1; // Putrid Cloud: a wound every this many ticks per target. ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever B). 2 -> 1 (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A).
     constexpr int32 AMZ_SPELL_REDUCTION_PCT = 75; // Percent of spell damage the Anti-Magic Zone absorbs while its shared pool lasts (stock 75) [fixed].
     constexpr uint8 BLOODWORM_CAP = 8; // Bloodworms alive per Death Knight; the oldest are replaced past it [fixed].
     constexpr int32 BLOODWORM_HEAL_PCT = 100; // Percent of a Bloodworm's damage that heals its owner (stock 150) [tune].

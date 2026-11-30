@@ -329,11 +329,12 @@ raise_abomination_203452 = spell(
         ' Duration 20 s -> 30 s and the cloud wound every 3 sec -> every 2 sec (2026-11-29, gear-scaling GS5 C1, user '
         'ruling: Unholy Cooldown Haste levers, both Unholy builds; paid for by Scourge Strike / Death Coil (Minion) and '
         'Plague Strike (Plague) trims).'
+        ' Cloud wound every 2 sec -> every 1 sec (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, the Cooldown Haste floor).'
     ),
     raw_overrides=_raw(
         'Raise an Abomination to fight at your side for $d. It is wreathed in a putrid cloud that deals '
         + pot_text(putrid_cloud_tick_203473) + ' Shadow damage every 1 sec to all enemies within 8 yards, and infects '
-        'each enemy inside with a Festering Wound every 2 sec. If you know Necromancy, the cloud applies no wounds.',
+        'each enemy inside with a Festering Wound every 1 sec. If you know Necromancy, the cloud applies no wounds.',
         level=50, gcd=True, magic=True, EffectMiscValueB_1=_SUMMON_PROPS_GUARDIAN, **_chain_amplitudes([None]),
     ),
 )
@@ -393,9 +394,9 @@ _C = [
     ('SHADOW_INFUSION_STACKS', 5, 'Shadow Infusion stacks needed for Dark Transformation.'),
     ('DARK_TRANSFORMATION_CLEAVE_PCT', 100, 'Dark Transformation cleave: percent of the unmitigated hit. '
      'DARK_TRANSFORMATION_CLEAVE_PCT 50 -> 100 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Dark Transformation cleave 100%).'),
-    ('ABOMINATION_WOUND_EVERY_TICKS', 2, 'Putrid Cloud: a wound every this many ticks per target. '
+    ('ABOMINATION_WOUND_EVERY_TICKS', 1, 'Putrid Cloud: a wound every this many ticks per target. '
      'ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown '
-     'Haste lever B).'),
+     'Haste lever B). 2 -> 1 (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A).'),
     ('GARGOYLE_STRIKE_WOUNDS', 2, 'Gargoyle Strike: Festering Wounds per hit (not under Necromancy). Added 2 '
      '(2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A; was a literal 1).'),
     ('GARGOYLE_NECROMANCY_PCT', 3, 'Gargoyle Necromancy: minion damage percent per stack.'),

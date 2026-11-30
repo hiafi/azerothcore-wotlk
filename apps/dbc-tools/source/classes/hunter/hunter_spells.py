@@ -2138,7 +2138,7 @@ explosive_shot_53301 = spell(
     duration_ms=2000,
     effects=[
         # The hit (SURVIVAL 5.5, V2): the only 53301 potency.
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=25.1456, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=19.2364, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
         # A bare 1 s timer (live 0, no potency, no potency_excluded): its d1 b31 hardcode (cast 53352 with BP0 =
         # m_amount, SpellAuraEffects.cpp) is prevented by spell_hun_explosive_shot_rework, which casts 53352 with no bp.
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DUMMY,
@@ -2161,7 +2161,8 @@ explosive_shot_53301 = spell(
     ' Effect 1 ap_potency 39.8727 -> 41.4676 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
     ' Effect 1 ap_potency 41.4676 -> 35.2475 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
     ' Effect 1 ap_potency 35.2475 -> 28.903 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
-    ' Effect 1 ap_potency 28.903 -> 25.1456 (x0.87) (2026-11-29, gear-scaling GS5 C1, user ruling: Survival Cooldown Haste levers: Cluster Bombs x1.5 (+48 DPS at 120 s, gs5p3b 202052 76.9 + 202051 19.6) paid for by Explosive Shot x0.87 (53301 215.2 + 53352 144.1 = 359.3 x 0.13 = -47)).',
+    ' Effect 1 ap_potency 28.903 -> 25.1456 (x0.87) (2026-11-29, gear-scaling GS5 C1, user ruling: Survival Cooldown Haste levers: Cluster Bombs x1.5 (+48 DPS at 120 s, gs5p3b 202052 76.9 + 202051 19.6) paid for by Explosive Shot x0.87 (53301 215.2 + 53352 144.1 = 359.3 x 0.13 = -47)).'
+    ' Effect 1 ap_potency 25.1456 -> 19.2364 (x0.765) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Taking Fire damage every second.', 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You fire an explosive charge into the enemy target, dealing {pot1*tntdemo} Fire damage. The charge blasts the target every second for an additional $d, dealing ' + pot_text(explosive_shot_53352, var='tntdemo') + ' Fire damage each time. Nearby enemies take $202054s2% of the damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 35, 'Speed': 40.0, 'SpellClassMask_2': 2147483648, 'SpellClassSet': 9, 'SpellLevel': 30, 'SpellVisualID_1': 11828, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
