@@ -2321,17 +2321,11 @@ class spell_mage_fireball : public SpellScript
         if (!caster)
             return;
 
-        bool consumed = false;
-        for (Aura const* aura : GetSpell()->m_appliedMods)
-        {
-            if (aura->GetId() == SPELL_MAGE_FIREBALL_PROC)
-            {
-                consumed = true;
-                break;
-            }
-        }
-
-        if (!consumed)
+        // Match by pointer only: m_appliedMods can hold auras that were removed (and freed) during the cast time, so
+        // dereferencing its entries crashes (GS5 C4 Fire sim segfault). The live Fireball! aura is still on the caster
+        // here when this cast consumes it.
+        Aura* proc = caster->GetAura(SPELL_MAGE_FIREBALL_PROC);
+        if (!proc || !GetSpell()->m_appliedMods.count(proc))
             return;
 
         for (uint32 rank : { SPELL_MAGE_BRAIN_FREEZE_R3, SPELL_MAGE_BRAIN_FREEZE_R2, SPELL_MAGE_BRAIN_FREEZE_R1 })
