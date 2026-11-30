@@ -3941,10 +3941,10 @@ brain_freeze_44546 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 5 -> 10; new EFFECT_1 DUMMY = the direct damage bonus (+10%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 5 -> 10; new EFFECT_1 DUMMY = the direct damage bonus (+10%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +10% -> +15% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
     raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3962,10 +3962,10 @@ brain_freeze_44548 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 10 -> 20; new EFFECT_1 DUMMY = the direct damage bonus (+20%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 10 -> 20; new EFFECT_1 DUMMY = the direct damage bonus (+20%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +20% -> +30% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
     raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 20, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3983,10 +3983,10 @@ brain_freeze_44549 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=44, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 15 -> 30; new EFFECT_1 DUMMY = the direct damage bonus (+30%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball.',
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 15 -> 30; new EFFECT_1 DUMMY = the direct damage bonus (+30%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +30% -> +45% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
     raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 30, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 

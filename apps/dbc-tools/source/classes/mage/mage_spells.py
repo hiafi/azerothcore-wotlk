@@ -202,8 +202,8 @@ fireball_133 = spell(
     range_yards=35.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.6154, potency_kind='direct', implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=9.1884, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=34.9292, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=7.902, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=185,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): eff1 converted to sp_potency=126.7 (mage-potency-proposals.txt), eff2 to sp_potency=4.8 (potency-report default, base/coef already agreed). 2026-10-07: mana_cost_pct 19 -> 15 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 15 -> 13 (2026-10-08, DPS balance pass, user ruling: Fire mana). mana_cost_pct 13 -> 11 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 1 sp_potency 126.7 -> 101.4 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 2 sp_potency 4.8 -> 3.8 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana).'
@@ -224,7 +224,8 @@ fireball_133 = spell(
           ' Fire Tuning 205101 retired (2026-11-26, raid-buff-sets retune R1, user ruling: no hidden tuning passives): its -4% on Fireball and Blizzard, the `fire` tooltip variable and its Fanned Flames rank 3 link are gone, so Fireball carries only its potency (x0.934 above) for Fire and Frost alike; the id stays unused (clients may have cached it).'
           ' Effect 1 sp_potency 52.4254 -> 49.0702 Effect 2 sp_potency 11.8601 -> 11.1011 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
           ' Effect 1 sp_potency 49.0702 -> 43.6725, effect 2 sp_potency 11.1011 -> 9.88 (2026-11-29, gear-scaling GS5 P2, user ruling: Fanned Flames back to 15/30/45%, paid for by Fireball and Pyroblast x0.89; Frost\'s Brain Freeze Fireballs take the same cut, offset inside Frost\'s own Frostbolt trim).'
-          ' Effect 1 sp_potency 43.6725 -> 40.6154, effect 2 sp_potency 9.88 -> 9.1884 (x0.93; 2026-11-29, gear-scaling GS5 P4, user ruling: pays for Fanned Flames\' Scorch +100% -> +200%; Frost\'s Brain Freeze Fireballs take the same cut, about -2 DPS).',
+          ' Effect 1 sp_potency 43.6725 -> 40.6154, effect 2 sp_potency 9.88 -> 9.1884 (x0.93; 2026-11-29, gear-scaling GS5 P4, user ruling: pays for Fanned Flames\' Scorch +100% -> +200%; Frost\'s Brain Freeze Fireballs take the same cut, about -2 DPS).'
+          ' Effect 1 sp_potency 40.6154 -> 34.9292, effect 2 sp_potency 9.1884 -> 7.902 (x0.86) (2026-11-29, gear-scaling GS5 C7, user ruling: Fire A, pays for Combustion +20% Fire damage; C5 120 s: Combustion window ~1,350 DPS x 0.2 x 10 s + its move off the pull ~+5 = ~+28 against Fireball 250.4 x 0.14 = -35, Fire 1,528 -> ~1,521. Frost\'s Brain Freeze Fireballs take the cut too, offset by Brain Freeze 10/20/30% -> 15/30/45%: about -4 DPS on Frost).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 seconds.', 'BaseLevel': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls a fiery ball that causes {pot1} Fire damage and an additional {pot2.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_1': 1, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 67, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
     tooltip_vars=frost_talent_tooltip,
 )
@@ -1466,7 +1467,7 @@ arcane_blast = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=51.4594, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=49.1437, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=1, trigger_spell=arcane_blast_debuff.id),
     ],
     spell_icon_id=2294,
@@ -1485,7 +1486,9 @@ arcane_blast = spell(
           ' C4 fell 59 DPS; the C3 trim paid for an Overload gain that did not appear (the in-window Overload hit stayed'
           ' 6,945 in C2 and C4) while the stack gate added only ~+15).'
           ' sp_potency 51.4594 -> 49.1437 (x0.955) (2026-11-29, gear-scaling GS5 C6, the Arcane Overload mask fix: the'
-          ' Overload damage inside Arcane Power, 14,797 per 120 s in C5, gains 30% = +37 DPS; Blast ~830 x 0.045 = -37).',
+          ' Overload damage inside Arcane Power, 14,797 per 120 s in C5, gains 30% = +37 DPS; Blast ~830 x 0.045 = -37).'
+          ' The C6 commit carried this note but left the value at 51.4594; it lands in GS5 C7 (2026-11-29). C6 measured'
+          ' Arcane 1,554 at 120 s untrimmed: Blast 831 DPS (73% outside Arcane Power) x 0.045 = -37 -> ~1,517.',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 10, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with energy, dealing {pot1} Arcane damage.  Each time you cast Arcane Blast, the damage of all Arcane spells is increased by $36032s1% and mana cost of Arcane Blast is increased by $36032s2%.  Effect stacks up to $36032u times and lasts $36032d or until any Arcane damage spell except Arcane Blast is cast.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 536870912, 'EffectSpellClassMaskC_1': 536870912, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 536870912, 'SpellClassSet': 3, 'SpellLevel': 10, 'SpellVisualID_1': 7749, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2442,11 +2445,16 @@ combustion_11129 = spell(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=49, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.CRIT_DAMAGE_BONUS),
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER, misc_value=SpellModOp.CRITICAL_CHANCE),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=4),
     ],
     spell_icon_id=33,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (6,1): fully replaces the stock charge-based version - fixed 10 sec duration (was until 3 crits), Effect_2 is a flat +10% crit SpellMod on the same Fire classmask Effect_1's crit-damage bonus already used (EffectSpellClassMaskB_* = A_*), no more 28682 stacking trigger / ProcCharges. spell_mage_combustion (the 3-crit remover) is unbound in Phase 3. 2 min RecoveryTime -> Cooldown Haste applies. Bugfix (talent-tooltip-audit, 2026-09-17): base_points was 10, displaying as 11% ($s2 = base_points+1) against the design doc's 10% - dropped to 9."
-          ' Effect 2 die_sides 0 -> 1: the crit is +10%, was +9% (user ruling 34, 2026-11-24, docs audit).',
-    raw_overrides={'AttributesEx': 268435456, 'AttributesEx3': 67108864, 'AttributesEx4': 524352, 'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 40, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, increases your critical strike chance with Fire spells by $s2% and your critical strike damage bonus with Fire spells by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 146800663, 'EffectSpellClassMaskA_2': 200776, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 67108864, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 7634, 'StanceBarOrder': 4294967295, 'EffectSpellClassMaskB_1': 146800663, 'EffectSpellClassMaskB_2': 200776, 'AuraDescription_Lang_enUS': 'Critical strike chance with Fire spells increased by $s2%, critical strike damage bonus with Fire spells increased by $s1%.'},
+          ' Effect 2 die_sides 0 -> 1: the crit is +10%, was +9% (user ruling 34, 2026-11-24, docs audit).'
+          ' New effect 3 MOD_DAMAGE_PERCENT_DONE (79) misc 4 (Fire school) +20% (bp 19), shown in the tooltip and the buff'
+          ' text as $s3 (2026-11-29, gear-scaling GS5 C7, user ruling: Fire A, the Cooldown Haste lever; Combustion doubles'
+          ' its casts under +300 rating but its window held no damage of its own; the bot now holds it for the first Meteor'
+          ' or Hot Streak). Paid for by Fireball x0.86.',
+    raw_overrides={'AttributesEx': 268435456, 'AttributesEx3': 67108864, 'AttributesEx4': 524352, 'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 40, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'When activated, increases your Fire damage by $s3%, your critical strike chance with Fire spells by $s2% and your critical strike damage bonus with Fire spells by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 146800663, 'EffectSpellClassMaskA_2': 200776, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 67108864, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 7634, 'StanceBarOrder': 4294967295, 'EffectSpellClassMaskB_1': 146800663, 'EffectSpellClassMaskB_2': 200776, 'AuraDescription_Lang_enUS': 'Fire damage increased by $s3%, critical strike chance with Fire spells increased by $s2%, critical strike damage bonus with Fire spells increased by $s1%.'},
 )
 
 
