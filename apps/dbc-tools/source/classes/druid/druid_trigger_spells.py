@@ -7555,9 +7555,9 @@ primal_gore_200471 = spell(
     id=200471, name='Primal Gore', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_PCT_MODIFIER, 99, SpellModOp.CRIT_DAMAGE_BONUS),
-        _aura(AuraType.DUMMY, 199),
+        _aura(AuraType.DUMMY, 349),
     ],
-    spell_icon_id=262, notes=_PRIMAL_GORE_NOTES + " Rank 3/3 (capstone, +100% of the extra = x1.50): eff1 DUMMY 200 = % of Mastery (GS5 M1: 100 -> 200, group x2) added to cat-form bleed damage (Druid::ApplyDoneDamagePctMods).",
+    spell_icon_id=262, notes=_PRIMAL_GORE_NOTES + " Rank 3/3 (capstone, +100% of the extra = x1.50): eff1 DUMMY 350 = % of Mastery (GS5 M1: 100 -> 200, group x2; GS5 S5a 2026-11-30, user ruling Feral A: 200 -> 350) added to cat-form bleed damage (Druid::ApplyDoneDamagePctMods).",
     raw_overrides=_feral_talent_raw(_cap_final(_PRIMAL_GORE_TEXT, _PRIMAL_GORE_CLAUSE), EffectSpellClassMaskA_1=FERAL_BLEEDS[0], EffectSpellClassMaskA_2=FERAL_BLEEDS[1], EffectSpellClassMaskA_3=FERAL_BLEEDS[2]),
 )
 

@@ -1300,8 +1300,8 @@ public:
 };
 
 // 202560-202563 Elemental Empowerment (Earth, Fire, Water, Storm) - the buff's periodic dummy keeps the amount live
-// (Conduit of the Elements capstone: 10% + Mastery) through Shaman::RefreshEmpowerment, which changes an effect only
-// when the value moved.
+// (Conduit of the Elements capstone: 20% + 150% of Mastery) through Shaman::RefreshEmpowerment, which changes an
+// effect only when the value moved.
 class spell_sha_ele_empowerment : public AuraScript
 {
     PrepareAuraScript(spell_sha_ele_empowerment);

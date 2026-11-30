@@ -280,9 +280,9 @@ namespace Priest
         // Mind Flay
         if (spellProto->SpellFamilyFlags[0] & PRIEST_MASK_DW1_MIND_FLAY_TICK)
         {
-            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by 300% of your
+            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by 100% of your
             // Mastery. This does not affect Tentacles of Madness" (GS5 M1: the factor is rank 3's
-            // eff3 DUMMY amount, 300, shown in the tooltip as $200255s3; was 1.0x). The tentacle's
+            // eff3 DUMMY amount, 100 (300 until GS5 S5a), shown in the tooltip as $200255s3). The tentacle's
             // share belongs to Writhing Agony and is applied in the isTentacleMindFlay block further
             // down. The exclusion needs no explicit guard: a tentacle's clone (200246) never reaches
             // this dword1 branch, and `caster` is the guardian rather than a Player - either
@@ -417,8 +417,8 @@ namespace Priest
                     AddPct(doneTotalMod, vtBonus);
                 }
 
-                // (3) Writhing Agony (8,0) capstone: "+450% of your Mastery" (GS5 M1: rank 3's eff3
-                // DUMMY amount, 450, shown in the tooltip as $200265s3; was a 1.5 literal).
+                // (3) Writhing Agony (8,0) capstone: "+150% of your Mastery" (GS5 M1: rank 3's eff3
+                // DUMMY amount, 150 (450 until GS5 S5a), shown in the tooltip as $200265s3).
                 // Player-only stat, so `owner->GetMasteryPercentage()` (not the tentacle's own,
                 // which doesn't exist).
                 if (AuraEffect const* agony = owner->GetAuraEffect(SPELL_PRIEST_WRITHING_AGONY_R3, EFFECT_2))

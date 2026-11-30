@@ -1328,9 +1328,10 @@ namespace
         return spellId == DeathKnightData::SPELL_FROST_STRIKE || spellId == DeathKnightData::SPELL_FROST_STRIKE_66196;
     }
 
-    float MasteryMultiplier(Player const* dk)
+    // 1 + factorPct % of Mastery (as a percent).
+    float MasteryMultiplier(Player const* dk, float factorPct)
     {
-        return 1.0f + std::max(0.0f, dk->GetMasteryPercentage()) / 100.0f;
+        return 1.0f + std::max(0.0f, dk->GetMasteryPercentage()) * factorPct / 10000.0f;
     }
 }
 
@@ -1483,9 +1484,11 @@ namespace DeathKnight
                         float(DeathKnightData::RAZORICE_PCT_PER_STACK));
         }
 
-        // Obliteration capstone (the 1-rank talent's passive 203292): Killing Machine Obliterates x (1 + Mastery%).
-        if ((flags & FROST_MULT_KM_OBLITERATE) && dk->HasAura(DeathKnightData::SPELL_OBLITERATION))
-            multiplier *= MasteryMultiplier(dk);
+        // Obliteration capstone (the 1-rank talent's passive 203292): Killing Machine Obliterates x (1 + its EFFECT_1
+        // percent of Mastery; 75 since GS5 S5a, was 100).
+        if (flags & FROST_MULT_KM_OBLITERATE)
+            if (AuraEffect const* capstone = dk->GetAuraEffect(DeathKnightData::SPELL_OBLITERATION, EFFECT_1))
+                multiplier *= MasteryMultiplier(dk, float(capstone->GetAmount()));
 
         // Breath of Sindragosa (a 1-rank talent: its capstone is always on): Mastery, then Frostwyrm's Wrath's ramp
         // (203305 is only ever applied with the r2 capstone). Every tick target; the caller applies

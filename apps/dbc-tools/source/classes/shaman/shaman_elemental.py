@@ -322,11 +322,13 @@ power_of_the_elements_202526 = _rank(
 
 # ---- Conduit of the Elements (60283, row 7): marker -------------------------------------------------------------------
 conduit_of_the_elements_202527 = _rank(
-    202527, 'Conduit of the Elements', [_dummy()], ICON_CONDUIT, 45,
+    202527, 'Conduit of the Elements', [_dummy(), _dummy(149)], ICON_CONDUIT, 45,
     _desc('Reduces the shared lockout between your elementals to 30 sec.',
-          'Your Elemental Empowerment\'s damage bonus is increased by your Mastery.', True),
+          'Your Elemental Empowerment\'s damage bonus is increased by $s2% of your Mastery.', True),
     'marker (DUMMY): Shaman::GetElementalLockoutBaseMs returns CONDUIT_LOCKOUT_MS with it; the capstone (Empowerment '
-    '= 20% + Mastery) is part of the same marker (single rank, so the capstone line is plain).',
+    '= 20% + Mastery) is part of the same marker (single rank, so the capstone line is plain). eff1 DUMMY 150 (stored '
+    '149) = % of Mastery added to the Empowerment, read live in Shaman::GetEmpowermentAmount (2026-11-30, gear-scaling '
+    'GS5 S5a, user ruling Elemental A: was 100%).',
 )
 
 # ---- Icefury (60284, row 8): marker; charge buff 202566 ----------------------------------------------------------------

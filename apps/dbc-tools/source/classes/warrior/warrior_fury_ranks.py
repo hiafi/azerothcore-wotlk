@@ -306,20 +306,26 @@ improved_bloodthirst_204667 = _improved_bloodthirst(204667, 2, 6)
 # =====================================================================================================================
 # Unshackled Fury 204668-204670  -- doc "Unshackled Fury" (capstone on rank 3)
 # =====================================================================================================================
-# eff0 DUMMY carrier +2 / 4 / 6% Enrage bonus (bp 1 / 3 / 5), read by Warrior::GetEnrageBonusPct; rank 3 also adds
-# Mastery 1:1 (the capstone, same function). No proc.
+# eff0 DUMMY carrier +3 / 6 / 9% Enrage bonus (bp 2 / 5 / 8), read by Warrior::GetEnrageBonusPct; rank 3's eff1
+# DUMMY carrier (75, bp 74) is the % of Mastery the capstone adds (same function). No proc.
 # GS5 M1 (2026-11-28): strength group x1, clause worded to the 'your Mastery' convention (was 'Mastery further
 # increases the physical damage bonus of your Enrage.').
-_UNSHACKLED_FURY_CAPSTONE = 'The physical damage bonus of your Enrage is further increased by your Mastery.'
+# GS5 S5a (2026-11-30, user ruling Fury A): Mastery 100% -> 75% (new rank 3 eff1 carrier), ranks 2/4/6% -> 3/6/9%.
+UNSHACKLED_FURY_MASTERY_PCT = 75
+_UNSHACKLED_FURY_CAPSTONE = (f'The physical damage bonus of your Enrage is further increased by '
+                             f'{UNSHACKLED_FURY_MASTERY_PCT}% of your Mastery.')
 
 
 def _unshackled_fury(spell_id, rank):
-    percent = rank * 2
+    percent = rank * 3
+    effects = [_carrier(percent - 1)]
+    if rank == 3:
+        effects.append(_carrier(UNSHACKLED_FURY_MASTERY_PCT - 1))
     return _talent_rank(
-        spell_id, 'Unshackled Fury', [_carrier(percent - 1)], _ICON_UNSHACKLED_FURY,
+        spell_id, 'Unshackled Fury', effects, _ICON_UNSHACKLED_FURY,
         f'warrior-rework S3 A2b (doc "Unshackled Fury"): rank {rank}. eff0 DUMMY carrier +{percent}% Enrage bonus (bp '
-        f'{percent - 1}), read by Warrior::GetEnrageBonusPct (rank 3 adds Mastery). ProcTypeMask / ProcChance 0. '
-        f'Capstone via _desc.',
+        f'{percent - 1}), read by Warrior::GetEnrageBonusPct (rank 3 adds its eff1 carrier % of Mastery). ProcTypeMask '
+        f'/ ProcChance 0. Capstone via _desc. GS5 S5a: 2/4/6% -> 3/6/9%, Mastery 100% -> 75%.',
         _raw(_desc(f'Increases the physical damage bonus of your Enrage by {percent}%.', _UNSHACKLED_FURY_CAPSTONE,
                    last=(rank == 3))),
     )

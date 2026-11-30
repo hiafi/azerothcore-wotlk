@@ -861,13 +861,14 @@ namespace
                 target->GetGUID().ToString(), ownerGuid.ToString());
     }
 
-    // Empowerment: EMPOWERMENT_PCT, plus the live Mastery with Conduit of the Elements' capstone (rounded). Scripts
-    // pass live values (SKILL "Sign convention").
+    // Empowerment: EMPOWERMENT_PCT, plus Conduit of the Elements' capstone: its EFFECT_1 DUMMY (150 since GS5 S5a) % of
+    // the live Mastery (rounded). Scripts pass live values (SKILL "Sign convention").
     int32 GetEmpowermentAmount(Player const* player)
     {
         int32 amount = int32(ShamanData::EMPOWERMENT_PCT);
-        if (Shaman::GetTalentRank(player, { ShamanData::SPELL_CONDUIT_OF_THE_ELEMENTS }))
-            amount += std::max<int32>(0, int32(std::lround(player->GetMasteryPercentage())));
+        if (AuraEffect const* conduit = player->GetAuraEffect(ShamanData::SPELL_CONDUIT_OF_THE_ELEMENTS, EFFECT_1))
+            amount += std::max<int32>(0, int32(std::lround(
+                CalculatePct(player->GetMasteryPercentage(), conduit->GetAmount()))));
 
         return amount;
     }

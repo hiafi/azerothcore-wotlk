@@ -463,7 +463,7 @@ namespace RogueData
     constexpr float BLADE_FLURRY_RADIUS_YD = 8.0f; // Blade Flurry: copy radius around the hit target, yards [tune].
     constexpr int32 CELERITY_DURATION_MS = 4000; // Celerity: the granted Adrenaline Rush lasts this long, = 203996's duration, ms [fixed].
     constexpr int32 CHEAT_DEATH_CAP_MAX_HEALTH_PCT = 15; // Cheat Death: a lethal blow is absorbed up to current health plus this % of maximum health [fixed].
-    constexpr int32 COUP_DE_GRACE_MASTERY_PCT = 150; // Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5) [fixed].
+    constexpr int32 COUP_DE_GRACE_MASTERY_PCT = 300; // Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5; GS5 S5a 150 -> 300, user ruling Combat A) [fixed].
     constexpr int32 DASHING_SCOUNDREL_ICD_MS = 1000; // Dashing Scoundrel: per-rogue energy cap interval, ms [fixed].
     constexpr int32 DEADLY_BREW_ICD_MS = 4000; // Deadly Brew: per-rogue internal cooldown, ms [fixed].
     constexpr int32 DEFT_MANEUVERS_MAX_POINTS = 5; // Deft Maneuvers: point cap of the one grant [fixed].

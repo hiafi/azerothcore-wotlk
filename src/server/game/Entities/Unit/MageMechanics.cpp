@@ -55,8 +55,9 @@ namespace Mage
         constexpr uint32 SPELL_ARCANE_CONCENTRATION_R3 = 200076;
         // Mastery factor of the shared Arcane hook. Was 0.5 (System Rulings' "roughly half the
         // coefficient of Fire's or Frost's single hook"); GS5 M1 strength group x2 (2026-11-28) makes
-        // it 1.0, which both capstone clauses state as "by your Mastery".
-        constexpr float ARCANE_MASTERY_FACTOR = 1.0f;
+        // it 1.0; GS5 S5a (2026-11-30, user ruling Arcane A) makes it 1.5, which both capstone
+        // clauses state as "150% of your Mastery".
+        constexpr float ARCANE_MASTERY_FACTOR = 1.5f;
 
         // Fire Mage rework (docs/reworks/fire-mage-rework.md) - keep in sync with spell_mage.cpp's
         // SPELL_MAGE_IGNITE / SPELL_MAGE_IGNITE_TICK / SPELL_MAGE_KINDLING.
@@ -302,7 +303,7 @@ namespace Mage
                 AddPct(doneTotalMod, aurEff->GetAmount());
 
         // Arcane Concentration (Row 2) / Missile Barrage (Row 5) shared Mastery clause, Phase 3
-        // Batch C - "+damage by your Mastery" (capstone-only and full weight since GS5 M1), see
+        // Batch C - "+damage by 150% of your Mastery" (capstone-only since GS5 M1, 150% since S5a), see
         // IsArcaneMasteryEmpowered for how
         // the bonus is bound to the empowered cast. Mastery is read live here (no integer
         // snapshot in the marker's amount, which truncated anything below 2% Mastery to zero).

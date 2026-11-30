@@ -413,11 +413,11 @@ improved_sinister_strike_13732 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=59, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=44, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +5% -> +60% (stored 4 -> 59) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +5% -> +60% (stored 4 -> 59) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only). eff0 +60% -> +45% (stored 59 -> 44) (2026-11-30, gear-scaling GS5 S5a, user ruling Combat A: Coup de Grace mastery 150% -> 300% of Mastery, paid back here).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -802,11 +802,11 @@ improved_sinister_strike_13863 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=119, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=89, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +10% -> +120% (stored 9 -> 119) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +10% -> +120% (stored 9 -> 119) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only). eff0 +120% -> +90% (stored 119 -> 89) (2026-11-30, gear-scaling GS5 S5a, user ruling Combat A: Coup de Grace mastery 150% -> 300% of Mastery, paid back here).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,

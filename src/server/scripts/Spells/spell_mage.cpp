@@ -3411,7 +3411,7 @@ class spell_mage_pyroblast : public SpellScript
     }
 
     // Hot Streak capstone (GS5 M1, 2026-11-28): only rank 3 carries the Mastery share, its EFFECT_0
-    // DUMMY (200, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
+    // DUMMY (300 since GS5 S5a, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
     // mage_trigger_spells.py). Ranks 1-2 (and no talent, a respec with the buff up) mean crit only.
     void SnapshotHotStreakMastery()
     {
@@ -3533,7 +3533,7 @@ namespace
     // spell_mage_clearcasting and spell_mage_missile_barrage_proc below (System Rulings: "Mastery
     // for Arcane scales Missile Barrage's empowered Arcane Missiles and Clearcasting-buffed spells"
     // - one shared hook, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp; full weight and
-    // capstone-only since GS5 M1, 2026-11-28).
+    // capstone-only since GS5 M1, 2026-11-28; ARCANE_MASTERY_FACTOR 150% since GS5 S5a).
     // The marker (200085, "Arcane Mastery") flags an empowered Arcane Missiles *channel*: both
     // buffs are consumed at channel start (Clearcasting in the CAST phase, Missile Barrage in the
     // FINISH phase), before any missile's damage calc runs, so the empowerment has to outlive the

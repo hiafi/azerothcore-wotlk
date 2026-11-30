@@ -145,18 +145,19 @@ _NECROMANCY_CAPSTONE = (
     'Lesser Ghoul, and no longer creates Death Runes.'
 )
 _ALL_WILL_SERVE_NOTE = (
-    'death-knight-rework S3a, Unholy doc "All Will Serve" (2,3), U14 / U16: hidden passive, eff0 DUMMY stored 4 / 9 '
-    '(value 5 / 10 = the minion damage percent, read with GetAmount() by GetAllWillServePct and the minion damage '
-    'seam). Rank 2 (203442) is the Necromancy capstone: an APPLY_AURA passive so HasAura(203442) gates it (L4). '
+    'death-knight-rework S3a, Unholy doc "All Will Serve" (2,3), U14 / U16: hidden passive, eff0 DUMMY stored 5 / 11 '
+    '(value 6 / 12 = the minion damage percent; 5 / 10 until GS5 S5a 2026-11-30, user ruling Unholy Minion A, '
+    'paying back Rage of Rivendare\'s minion Mastery 150% -> 100%; read with GetAmount() by GetAllWillServePct and '
+    'the minion damage seam). Rank 2 (203442) is the Necromancy capstone: an APPLY_AURA passive so HasAura(203442) gates it (L4). '
     'SpellLevel 9 + 5 x 2 + rank.'
 )
 all_will_serve_203441 = _passive_rank(
-    203441, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=4)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 1,
-    _capstone_text('Your undead minions deal 5% more damage.', _NECROMANCY_CAPSTONE, False), _ALL_WILL_SERVE_NOTE,
+    203441, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=5)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 1,
+    _capstone_text('Your undead minions deal 6% more damage.', _NECROMANCY_CAPSTONE, False), _ALL_WILL_SERVE_NOTE,
 )
 all_will_serve_203442 = _passive_rank(
-    203442, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=9)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 2,
-    _capstone_text('Your undead minions deal 10% more damage.', _NECROMANCY_CAPSTONE, True), _ALL_WILL_SERVE_NOTE,
+    203442, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=11)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 2,
+    _capstone_text('Your undead minions deal 12% more damage.', _NECROMANCY_CAPSTONE, True), _ALL_WILL_SERVE_NOTE,
 )
 
 # =====================================================================================================================

@@ -2617,12 +2617,12 @@ rage_of_rivendare_50119 = _frost_rank(
     50119, 'Rage of Rivendare', rank=3, row=6, icon=2675,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=149, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
         Effect(type=EffectType.APPLY_AURA, base_points=249, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
     description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone. Effect 2 DUMMY stored 199 -> 249 (Plague part 200% -> 250% of Mastery; minion part eff1 150% unchanged) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague mastery x2.5).'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 99 = 100%, undead minions and Corpse Explosion; 150% until GS5 S5a 2026-11-30, user ruling Unholy Minion A, paid back by All Will Serve 5/10% -> 6/12%) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone. Effect 2 DUMMY stored 199 -> 249 (Plague part 200% -> 250% of Mastery; minion part eff1 150% unchanged) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague mastery x2.5).'
     ),
 )
 

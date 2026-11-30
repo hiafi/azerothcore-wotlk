@@ -259,7 +259,7 @@ shadow_word_pain_589 = spell(
     range_yards=30.0,
     duration_ms=18000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=16.75972, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=17.99994, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     spell_icon_id=234,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 4); RealPointsPerLevel from rank1→level-60 slope (anchor rank 10894, rank 8); coefficient/cast_time_ms/mana_cost_pct from max rank (48125, rank 12); MaxLevel set to 80. '
@@ -267,7 +267,8 @@ shadow_word_pain_589 = spell(
           ' sp_potency 21.33 -> 25.596 (2026-11-15, balance on the Normal-tier kits, user ruling: Shadow Word: Pain +20%).'
           ' sp_potency 25.596 -> 19.274 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753).'
           ' Effect 1 sp_potency 19.274 -> 18.0212 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' sp_potency 18.0212 -> 16.75972 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow x0.93 on spells shared with Disc and Holy).',
+          ' sp_potency 18.0212 -> 16.75972 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow x0.93 on spells shared with Disc and Holy).'
+          ' sp_potency 16.75972 -> 17.99994 (x1.074) (2026-11-30, gear-scaling GS5 S5a, user ruling Shadow A: Writhing Agony 450% -> 150% and Lash of Insanity 300% -> 100% of Mastery, paid back on the Shadow DoTs at ilvl 66).',
     raw_overrides={'AttributesEx2': 524288, 'AttributesEx4': 1048576, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Shadow damage every $t1 seconds.', 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A word of darkness that causes {pot1.total} Shadow damage over $d.', 'EffectBasePoints_2': -1, 'EffectBasePoints_3': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectDieSides_3': 1, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 100, 'ShapeshiftMask': 134217728, 'SpellClassMask_1': 32768, 'SpellClassMask_3': 1024, 'SpellClassSet': 6, 'SpellLevel': 4, 'SpellVisualID_1': 71, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 unbind_bonus_coefficients(shadow_word_pain_589)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -635,7 +636,7 @@ devouring_plague_2944 = spell(
     range_yards=30.0,
     duration_ms=24000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=17.69102, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_LEECH, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=19.00016, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_LEECH, amplitude=3000),
     ],
     spell_icon_id=3789,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1→level-60 slope (anchor rank 19280, rank 6); coefficient/cast_time_ms/mana_cost_pct from max rank (48300, rank 9); MaxLevel set to 80. '
@@ -644,7 +645,8 @@ devouring_plague_2944 = spell(
           ' sp_potency 22.515 -> 27.018 (2026-11-15, balance on the Normal-tier kits, user ruling: Devouring Plague +20%).'
           ' sp_potency 27.018 -> 20.345 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753).'
           ' Effect 1 sp_potency 20.345 -> 19.0226 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' sp_potency 19.0226 -> 17.69102 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow x0.93 on spells shared with Disc and Holy).',
+          ' sp_potency 19.0226 -> 17.69102 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow x0.93 on spells shared with Disc and Holy).'
+          ' sp_potency 17.69102 -> 19.00016 (x1.074) (2026-11-30, gear-scaling GS5 S5a, user ruling Shadow A: Writhing Agony 450% -> 150% and Lash of Insanity 300% -> 100% of Mastery, paid back on the Shadow DoTs at ilvl 66).',
     raw_overrides={'AttributesEx2': 524288, 'AttributesEx5': 32, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Causes {pot1} damage every $t1 seconds, healing the caster.', 'BaseLevel': 14, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Afflicts the target with a disease that causes {pot1.total} Shadow damage over $d. 15% of damage caused by the Devouring Plague heals the caster. This spell can only affect one target at a time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMultipleValue_1': 0.15000000596046448, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftMask': 134217728, 'SpellClassMask_1': 33554432, 'SpellClassMask_2': 4096, 'SpellClassMask_3': 1024, 'SpellClassSet': 6, 'SpellLevel': 14, 'SpellPriority': 50, 'SpellVisualID_1': 346, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 # TrainerId 208 is the live Priest trainer (confirmed via lib/trainer_state.py's
@@ -1512,7 +1514,7 @@ vampiric_touch_34914 = spell(
     duration_ms=15000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=6, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=14.03583, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=15.07448, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2213,
@@ -1520,7 +1522,8 @@ vampiric_touch_34914 = spell(
           'Potency system P5-Priest: eff1 (periodic) converted to sp_potency=22.4 (user-reviewed, mismatched row); eff0/eff2 (mana-regen proc marker, dispel-punish marker) are flat DUMMY auras, untouched by the spell-wide BaseLevel/MaxLevel potency now manages. mana_cost_pct 16 -> 12 (2026-10-08, DPS balance pass, user ruling: Shadow mana). mana_cost_pct 12 -> 9 (2026-10-08, DPS balance pass, user ruling: Shadow mana).'
           ' sp_potency 22.4 -> 16.867 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753).'
           ' Effect 2 sp_potency 16.867 -> 15.7706 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' sp_potency 15.7706 -> 14.03583 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).',
+          ' sp_potency 15.7706 -> 14.03583 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).'
+          ' sp_potency 14.03583 -> 15.07448 (x1.074) (2026-11-30, gear-scaling GS5 S5a, user ruling Shadow A: Writhing Agony 450% -> 150% and Lash of Insanity 300% -> 100% of Mastery, paid back on the Shadow DoTs at ilvl 66).',
     raw_overrides={'AttributesEx3': 67108864, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "{pot2} Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.", 'BaseLevel': 50, 'CastingTimeIndex': 16, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot2.total} Shadow damage over $d to your target and causes up to 10 party or raid members to gain 1% of their maximum mana per 5 sec when you deal damage from Mind Blast. In addition, if the Vampiric Touch is dispelled it will cause $*8;s2 damage to the afflicted target.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 100, 'ProcTypeMask': 131072, 'SpellClassMask_2': 1024, 'SpellClassMask_3': 1024, 'SpellClassSet': 6, 'SpellLevel': 50, 'SpellVisualID_1': 3582, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

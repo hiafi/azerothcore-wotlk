@@ -215,8 +215,9 @@ EN_GARDE_PCT_PER_CP = const(
     'EN_GARDE_PCT_PER_CP', 4, 'En Garde: damage reduction per combo point, % (EffectPointsPerCombo and the tooltip '
     'table) [fixed].')
 COUP_DE_GRACE_MASTERY_PCT = const(
-    'COUP_DE_GRACE_MASTERY_PCT', 150, 'Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus '
-    'and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5) [fixed].')
+    'COUP_DE_GRACE_MASTERY_PCT', 300, 'Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus '
+    'and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5; GS5 S5a 150 -> 300, user ruling Combat A) '
+    '[fixed].')
 
 
 def _c(row):
