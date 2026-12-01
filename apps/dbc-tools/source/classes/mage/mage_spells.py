@@ -1467,7 +1467,7 @@ arcane_blast = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=49.1437, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=46.4408, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=1, trigger_spell=arcane_blast_debuff.id),
     ],
     spell_icon_id=2294,
@@ -1488,7 +1488,10 @@ arcane_blast = spell(
           ' sp_potency 51.4594 -> 49.1437 (x0.955) (2026-11-29, gear-scaling GS5 C6, the Arcane Overload mask fix: the'
           ' Overload damage inside Arcane Power, 14,797 per 120 s in C5, gains 30% = +37 DPS; Blast ~830 x 0.045 = -37).'
           ' The C6 commit carried this note but left the value at 51.4594; it lands in GS5 C7 (2026-11-29). C6 measured'
-          ' Arcane 1,554 at 120 s untrimmed: Blast 831 DPS (73% outside Arcane Power) x 0.045 = -37 -> ~1,517.',
+          ' Arcane 1,554 at 120 s untrimmed: Blast 831 DPS (73% outside Arcane Power) x 0.045 = -37 -> ~1,517.'
+          ' sp_potency 49.1437 -> 46.4408 (x0.945) (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: holds ilvl 66'
+          ' against the Arcane Echo capstone and the 175% Clearcasting / Missile Barrage Mastery clause, est. +4.5% at 66'
+          ' before the trim (S13-ARCANE-TALENTS); Arcane Missile 7268 takes the same x0.945).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'BaseLevel': 10, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with energy, dealing {pot1} Arcane damage.  Each time you cast Arcane Blast, the damage of all Arcane spells is increased by $36032s1% and mana cost of Arcane Blast is increased by $36032s2%.  Effect stacks up to $36032u times and lasts $36032d or until any Arcane damage spell except Arcane Blast is cast.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 536870912, 'EffectSpellClassMaskC_1': 536870912, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 536870912, 'SpellClassSet': 3, 'SpellLevel': 10, 'SpellVisualID_1': 7749, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

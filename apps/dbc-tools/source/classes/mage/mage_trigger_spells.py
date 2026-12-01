@@ -45,7 +45,7 @@ arcane_missile_7268 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=44.4944, potency_kind='direct', implicit_target_a=77),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=42.0472, potency_kind='direct', implicit_target_a=77),
     ],
     spell_icon_id=225,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 8); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | Bugfix (playtest report, 2026-09-08): SpellVisualID_1 was left at rank 1\'s own value (268) instead of being carried over from the max rank\'s damage sub-spell (25346, mage.csv/npc.csv - SpellVisualID_1 270) like every other field in this bootstrap was - "arcane missiles has the rank 1 model instead of the max rank model for its missiles". Fixed to 270. Potency system P5 (Mage pass): converted to sp_potency=72.9 (potency-report default, base/coef already agreed). Effect 1 sp_potency 72.9 -> 94.8 (2026-10-08, DPS balance pass, user ruling: Arcane Missiles +30%).'
@@ -59,7 +59,8 @@ arcane_missile_7268 = spell(
           ' sp_potency 62.6065 -> 64.4847 (2026-11-27, gear-scaling GS3 R2, user ruling: Arcane x1.03; Arcane 1,481 -> ~1,520).'
           ' sp_potency 64.4847 -> 80.6059 (2026-11-27, gear-scaling channel haste fix, user ruling: Arcane Missiles x1.25; the channel now keeps its base tick count under haste, Arcane 1,387 -> ~1,515).'
           ' sp_potency 80.6059 -> 74.1574 (2026-11-28, same pass, user ruling Arcane Missiles x1.25 overshot: Arcane 1,567 x60; Missiles net x1.15 vs GS3 R2, aiming ~1,520).'
-          ' sp_potency 74.1574 -> 44.4944 (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Missile x0.60 to move damage off the Missile Barrage roll; paid back on Arcane Blast/Barrage via Arcane Empowerment 20/40/60% and Arcane Blast x1.02).',
+          ' sp_potency 74.1574 -> 44.4944 (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Missile x0.60 to move damage off the Missile Barrage roll; paid back on Arcane Blast/Barrage via Arcane Empowerment 20/40/60% and Arcane Blast x1.02).'
+          ' sp_potency 44.4944 -> 42.0472 (x0.945) (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: holds ilvl 66 with Arcane Blast 30451, est. +4.5% at 66 before the trim).',
     raw_overrides={'AttributesEx2': 4, 'AttributesEx3': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 8, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Launches Arcane Missiles at the enemy, causing {pot1} Arcane damage every $5143t2 sec for $5143d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_1': 2097152, 'SpellClassSet': 3, 'SpellLevel': 8, 'SpellPriority': 50, 'SpellVisualID_1': 270},
 )
 
@@ -1083,7 +1084,7 @@ arcane_concentration_11247 = spell(
     notes='Arcane Mage rework (docs/reworks/arcane-mage-rework-design.md, Row 2): repoints stock Magic Attunement\'s slot (id 82) to (2,0). "Gives you a 5/10/15% chance of entering a Clearcasting state after casting a damaging spell." effect1 SPELL_AURA_PROC_TRIGGER_SPELL (42) triggering the real stock Clearcasting buff (12536), ProcTypeMask 87376 ("damaging spell hits", same as the real stock Arcane Concentration talent) - proc chance is the spell\'s own ProcChance column, not an effect value. No classmask on the trigger itself (ProcTypeMask already scopes it; the real talent\'s own classmask appears to be additional narrowing not needed here). "...and increases its damage by your Mastery" NOT built this phase - needs a live Player::GetMasteryPercentage() read when Clearcasting is consumed, likely extending spell_mage_clearcasting; deferred to Phase 3. raw_overrides/effects fully replaced (not merged) - the earlier version left stale classmask fields from Magic Attunement; caught and fixed.'
           ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40). GS5 M1 (2026-11-28):'
           ' Mastery moved into a capstone clause, rank 3 (200076) only (MageMechanics gates it), factor 0.5 -> 1.0.',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 12% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 150% of your Mastery, and your Arcane Overload\'s damage is increased by 500% of your Mastery.|r', 'ProcChance': 12, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 12% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.|r', 'ProcChance': 12, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
 )
 
 
@@ -1950,7 +1951,7 @@ arcane_concentration_12606 = spell(
     notes='Arcane Mage rework (docs/reworks/arcane-mage-rework-design.md, Row 2): repoints stock Magic Attunement\'s slot (id 82) to (2,0). "Gives you a 5/10/15% chance of entering a Clearcasting state after casting a damaging spell." effect1 SPELL_AURA_PROC_TRIGGER_SPELL (42) triggering the real stock Clearcasting buff (12536), ProcTypeMask 87376 ("damaging spell hits", same as the real stock Arcane Concentration talent) - proc chance is the spell\'s own ProcChance column, not an effect value. No classmask on the trigger itself (ProcTypeMask already scopes it; the real talent\'s own classmask appears to be additional narrowing not needed here). "...and increases its damage by your Mastery" NOT built this phase - needs a live Player::GetMasteryPercentage() read when Clearcasting is consumed, likely extending spell_mage_clearcasting; deferred to Phase 3. raw_overrides/effects fully replaced (not merged) - the earlier version left stale classmask fields from Magic Attunement; caught and fixed.'
           ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40). GS5 M1 (2026-11-28):'
           ' Mastery moved into a capstone clause, rank 3 (200076) only (MageMechanics gates it), factor 0.5 -> 1.0.',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 24% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 150% of your Mastery, and your Arcane Overload\'s damage is increased by 500% of your Mastery.|r', 'ProcChance': 24, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 24% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.|r', 'ProcChance': 24, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
 )
 
 
@@ -2724,8 +2725,11 @@ arcane_potency_31571 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=12),
     ],
     spell_icon_id=2120,
-    notes='pulled from existing data',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data'
+          ' GS5 S14 (2026-12-01, user ruling Arcane A): Capstone Bonus Arcane Echo on rank 2 (grey on rank 1): an Arcane'
+          ' Blast critical strike has a 30% chance (x Proc Chance) to cast Arcane Echo 205103 for 50% of the hit'
+          ' (spell_mage_arcane_blast::HandleAfterHit, gated on HasAura(31572)).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.\n\n|cFF9D9D9DCapstone Bonus: Your Arcane Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2744,8 +2748,11 @@ arcane_potency_31572 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=12),
     ],
     spell_icon_id=2120,
-    notes='pulled from existing data',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data'
+          ' GS5 S14 (2026-12-01, user ruling Arcane A): Capstone Bonus Arcane Echo on rank 2 (grey on rank 1): an Arcane'
+          ' Blast critical strike has a 30% chance (x Proc Chance) to cast Arcane Echo 205103 for 50% of the hit'
+          ' (spell_mage_arcane_blast::HandleAfterHit, gated on HasAura(31572)).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.\n\nCapstone Bonus: Your Arcane Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3663,7 +3670,7 @@ missile_barrage_44404 = spell(
     spell_icon_id=3261,
     notes='pulled from existing data'
           ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 150% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 12, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 12, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -4181,7 +4188,7 @@ missile_barrage_54486 = spell(
     spell_icon_id=3261,
     notes='pulled from existing data'
           ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 150% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 23, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 23, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -4201,8 +4208,9 @@ missile_barrage_54488 = spell(
     ],
     spell_icon_id=3261,
     notes='pulled from existing data'
-          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\nCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 150% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 35, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.'
+          ' GS5 S14 (2026-12-01, user ruling Arcane C): the clause 150% -> 175% of Mastery (ARCANE_MASTERY_FACTOR 1.75).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\nCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 35, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -4811,8 +4819,10 @@ arcane_concentration_200076 = spell(
           ' (spell_mage_arcane_overload, ARCANE_OVERLOAD_MASTERY_PCT, gated on HasAura(200076)); the 200092 shares'
           ' 90/90% -> 85/85% pay for it at ilvl 66. GS5 S13 (2026-12-01, user ruling Arcane: no haste on Overload,'
           ' more Mastery instead): Overload 150% -> 500% of Mastery, the 200092 shares 85/85% -> 70/70%; the'
-          ' Clearcasting half stays 150%.',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 36% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\nCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 150% of your Mastery, and your Arcane Overload\'s damage is increased by 500% of your Mastery.', 'ProcChance': 36, 'ProcTypeMask': 87376, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+          ' Clearcasting half stays 150%. GS5 S14 (2026-12-01, user ruling Arcane A + C): Overload back to 150% and'
+          ' shares 85/85%; the Clearcasting half 150% -> 175% (MageMechanics ARCANE_MASTERY_FACTOR 1.75, shared with'
+          ' Missile Barrage rank 3).',
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 36% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\nCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.', 'ProcChance': 36, 'ProcTypeMask': 87376, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -5304,8 +5314,9 @@ arcane_mastery_200085 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=1976,
-    notes='Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch C) - shared marker for Arcane Concentration\'s (2,0) and Missile Barrage\'s (5,0) Mastery clause (System Rulings: one shared hook). base_points computed live at grant time (player->GetMasteryPercentage() * 0.5, matching System Rulings\' "roughly half the coefficient of Fire\'s/Frost\'s single hook" - Frost\'s own Frostbite capstone applies GetMasteryPercentage() at full weight, unscaled), read in MageMechanics.cpp::ApplyDoneDamagePctMods. die_sides=0 so the CastCustomSpell-injected value is used exactly as passed. GS5 M1 (2026-11-28): the amount is unused (Mastery is read live), the factor is now 1.0 (ARCANE_MASTERY_FACTOR) and the marker is granted only with Arcane Concentration 3/3 (Clearcasting) or Missile Barrage 3/3 (the capstone clauses).',
-    raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Damage of your next spell increased by 150% of your Mastery.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Empowered by Mastery.'},
+    notes='Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch C) - shared marker for Arcane Concentration\'s (2,0) and Missile Barrage\'s (5,0) Mastery clause (System Rulings: one shared hook). base_points computed live at grant time (player->GetMasteryPercentage() * 0.5, matching System Rulings\' "roughly half the coefficient of Fire\'s/Frost\'s single hook" - Frost\'s own Frostbite capstone applies GetMasteryPercentage() at full weight, unscaled), read in MageMechanics.cpp::ApplyDoneDamagePctMods. die_sides=0 so the CastCustomSpell-injected value is used exactly as passed. GS5 M1 (2026-11-28): the amount is unused (Mastery is read live), the factor is now 1.0 (ARCANE_MASTERY_FACTOR) and the marker is granted only with Arcane Concentration 3/3 (Clearcasting) or Missile Barrage 3/3 (the capstone clauses).'
+          ' Tooltip 150% -> 175% (2026-12-01, gear-scaling GS5 S14, user ruling Arcane C: ARCANE_MASTERY_FACTOR 1.75).',
+    raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Damage of your next spell increased by 175% of your Mastery.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Empowered by Mastery.'},
 )
 
 
@@ -5434,12 +5445,13 @@ arcane_overload_200092 = spell(
     range_yards=30.0,
     effects=[
         Effect(type=EffectType.SCHOOL_DAMAGE, die_sides=0, implicit_target_a=6, misc_value=6),
-        Effect(type=EffectType.DUMMY, base_points=70, die_sides=0, implicit_target_a=6),
+        Effect(type=EffectType.DUMMY, base_points=85, die_sides=0, implicit_target_a=6),
         # Both shares are shown in 200079's tooltip ($200092s2% / $200092s3%), so they are round numbers (GS3 review fix,
         # 2026-11-27): 60% of the mana spent and 60% of spell power (was 62 and round(34 x 0.975 x 0.926 x SP_COEF_SCALE) = 59).
         # GS5 C1 (2026-11-29): both 60 -> 90. GS5 S12 (2026-12-01): both 90 -> 85 (Overload +150% of Mastery).
-        # GS5 S13 (2026-12-01): both 85 -> 70 (Overload +500% of Mastery).
-        Effect(type=EffectType.DUMMY, base_points=70, die_sides=0, implicit_target_a=6),
+        # GS5 S13 (2026-12-01): both 85 -> 70 (Overload +500% of Mastery). GS5 S14 (2026-12-01): back to 85 (Overload
+        # +150% of Mastery again; the Arcane Echo capstone and the 175% Clearcasting / Missile Barrage clause instead).
+        Effect(type=EffectType.DUMMY, base_points=85, die_sides=0, implicit_target_a=6),
     ],
     spell_icon_id=2210,
     notes="Bugfix (playtest report, 2026-09-08) - implicit_target_a was 1 (TARGET_UNIT_CASTER), a leftover default that made this sub-spell always hit the caster instead of the passed CastCustomSpell target ('Arcane Overload deals damage to you and not the target'); fixed to 6 (TARGET_UNIT_TARGET_ENEMY). misc_value (the SPELL_EFFECT_SCHOOL_DAMAGE school index, 0=Physical/6=Arcane - distinct from the row's own SchoolMask column, which was already 64/Arcane) was left at its 0 default, so the hit rolled as Physical damage ('needs to be in the Arcane School'); fixed to 6. Original note: Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch D) - Arcane Overload's (10,1) actual damage-dealing sub-spell, hit once per target (primary + AoE-around-caster, apps/dbc-tools' own 200079 effect2) by spell_mage_arcane_overload. die_sides=0 so the CastCustomSpell-injected value (mana spent + placeholder spell power coefficient, with falloff beyond 5 targets) is used exactly as passed."
@@ -5451,8 +5463,38 @@ arcane_overload_200092 = spell(
           ' Effect 2 base_points 62 -> 60 and effect 3 base_points 59 -> 60 (2026-11-27, gear-scaling GS3 review fix, both shares are now shown in 200079\'s tooltip as $200092s2% / $200092s3%, so they are round numbers; effect 3 is now a literal, no longer round(34 x 0.975 x 0.926 x SP_COEF_SCALE)).'
           ' Effects 2 and 3 base_points 60 -> 90 (2026-11-29, gear-scaling GS5 C1, user ruling: Arcane Overload 60/60% -> 90/90%, the Cooldown Haste lever, paid for by Arcane Blast x0.89 with Arcane Power 25%).'
           ' Effects 2 and 3 base_points 90 -> 85 (2026-12-01, gear-scaling GS5 S12, user ruling Arcane: Overload\'s damage +150% of Mastery as Arcane Concentration r3\'s Capstone Bonus; the shares hold ilvl 66).'
-          ' Effects 2 and 3 base_points 85 -> 70 (2026-12-01, gear-scaling GS5 S13, user ruling Arcane: no haste on Overload; its Mastery clause 150% -> 500% instead, the shares hold ilvl 66 (est. -0.4%)).',
+          ' Effects 2 and 3 base_points 85 -> 70 (2026-12-01, gear-scaling GS5 S13, user ruling Arcane: no haste on Overload; its Mastery clause 150% -> 500% instead, the shares hold ilvl 66 (est. -0.4%)).'
+          ' Effects 2 and 3 base_points 70 -> 85 (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: S13\'s Overload raise reverted, Overload back to +150% of Mastery; growth moves to the Arcane Echo capstone on Arcane Potency and the Clearcasting / Missile Barrage clause at 175%).',
     raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 6, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Arcane damage.', 'SpellClassMask_3': 2},
+)
+
+# GS5 S14 (2026-12-01, user ruling Arcane A): Arcane Potency rank 2's Capstone Bonus, Arcane Echo. Id 205103 from the
+# mage slice (ids.yaml `mage`).
+arcane_echo_205103 = spell(
+    id=205103,
+    name='Arcane Echo',
+    school=School.ARCANE,
+    attributes=0,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=50000.0,
+    effects=[
+        Effect(type=EffectType.SCHOOL_DAMAGE, die_sides=0, implicit_target_a=6, misc_value=6),
+    ],
+    spell_icon_id=2294,
+    notes="GS5 S14 (2026-12-01, user ruling Arcane A, gear-scaling.S13-ARCANE-TALENTS.md option A): Arcane Potency"
+          " rank 2's (31572) Capstone Bonus. spell_mage_arcane_blast::HandleAfterHit rolls 30% x Proc Chance on each"
+          " Arcane Blast critical strike on its enemy target and casts this with bp0 = 50% of the crit's dealt damage"
+          " (CastCustomSpell, TRIGGERED_FULL_MASK). No potency of its own (the amount is bp0 only; the Chaos Echo time"
+          " basis bug cannot apply). AttributesEx2 CANT_CRIT; AttributesEx3 ALWAYS_HIT | SUPPRESS_CASTER_PROCS |"
+          " IGNORE_CASTER_MODIFIERS (the Blast hit already carried every caster-side modifier, Mastery and Versatility"
+          " included, and the echo triggers nothing: no Clearcasting, Missile Barrage or Netherwind Presence);"
+          " AttributesEx5 NO_PARTIAL_RESISTS. Target-side taken modifiers still apply, as on the Ignite tick 200098."
+          " No family mask, so no mage SpellMod reaches it. Arcane Blast's icon and visual.",
+    raw_overrides={'AttributesEx2': 536870912, 'AttributesEx3': 537198592, 'AttributesEx5': 8388608, 'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellPriority': 50, 'SpellVisualID_1': 7749, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Echoes an Arcane Blast critical strike, dealing 50% of its damage again as Arcane damage.', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 

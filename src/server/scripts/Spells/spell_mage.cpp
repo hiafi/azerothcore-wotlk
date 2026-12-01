@@ -232,15 +232,24 @@ enum MageSpells
     SPELL_MAGE_FIREBALL_PROC                     = 57761,
     SPELL_MAGE_BRAIN_FREEZE_R1                   = 44546,
     SPELL_MAGE_BRAIN_FREEZE_R2                   = 44548,
-    SPELL_MAGE_BRAIN_FREEZE_R3                   = 44549
+    SPELL_MAGE_BRAIN_FREEZE_R3                   = 44549,
+
+    // Custom: GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus, Arcane Echo.
+    SPELL_MAGE_ARCANE_POTENCY_TALENT_R2          = 31572,
+    SPELL_MAGE_ARCANE_ECHO                       = 205103
 };
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
 constexpr Milliseconds METEOR_IMPACT_DELAY = 3s;
 // Gear-scaling GS5 S12 (2026-12-01, user ruling Arcane) - Arcane Concentration rank 3's Capstone Bonus: Arcane
-// Overload's damage is increased by this % of Mastery (the tooltip states "500% of your Mastery"; 150 -> 500 in
-// GS5 S13, user ruling Arcane: no haste on Overload, more Mastery instead).
-constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 500.0f;
+// Overload's damage is increased by this % of Mastery (the tooltip states "150% of your Mastery"; 150 -> 500 in
+// GS5 S13, back to 150 in GS5 S14, user ruling Arcane A + C: the growth moved to the Arcane Echo capstone and the
+// 175% Clearcasting / Missile Barrage clause).
+constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 150.0f;
+// Gear-scaling GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus: an Arcane Blast
+// critical strike has this % chance (x Proc Chance) to echo for ARCANE_ECHO_DAMAGE_PCT % of its damage.
+constexpr float ARCANE_ECHO_CHANCE_PCT = 30.0f;
+constexpr uint32 ARCANE_ECHO_DAMAGE_PCT = 50;
 // How high above the impact point the falling-meteor visual
 // creature (NPC_MAGE_METEOR_MISSILE) spawns - purely cosmetic, chosen only so its fall (timed to
 // take exactly METEOR_IMPACT_DELAY - see npc_mage_meteor_missile) reads as "dropping from the sky"
@@ -1351,11 +1360,41 @@ class spell_mage_arcane_blast : public SpellScript
         GetCaster()->CastSpell(GetCaster(), _triggerSpellId, TRIGGERED_FULL_MASK);
     }
 
+    bool DidHitCrit(Unit const* target)
+    {
+        for (TargetInfo const& info : *GetSpell()->GetUniqueTargetInfo())
+            if (info.targetGUID == target->GetGUID())
+                return info.crit;
+        return false;
+    }
+
+    // GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus, Arcane Echo: "Your Arcane
+    // Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage." One roll
+    // per enemy hit (the self target is cleared above), chance x Proc Chance. 31572 is a passive talent rank, so it is
+    // checked with HasAura (Player::HasSpell is false for passive talent ranks). The echo (205103) cannot crit, takes
+    // no caster-side modifiers and triggers no procs (its own attributes); its amount is bp0 only.
+    void HandleAfterHit()
+    {
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        if (!caster || !target || target == caster || !caster->HasAura(SPELL_MAGE_ARCANE_POTENCY_TALENT_R2))
+            return;
+
+        int32 const damage = GetHitDamage();
+        if (damage <= 0 || !DidHitCrit(target) || !RollMageProcChance(caster, ARCANE_ECHO_CHANCE_PCT))
+            return;
+
+        int32 const echo = int32(CalculatePct(uint32(damage), ARCANE_ECHO_DAMAGE_PCT));
+        if (echo > 0)
+            caster->CastCustomSpell(SPELL_MAGE_ARCANE_ECHO, SPELLVALUE_BASE_POINT0, echo, target, TRIGGERED_FULL_MASK);
+    }
+
     void Register() override
     {
         OnObjectTargetSelect += SpellObjectTargetSelectFn(spell_mage_arcane_blast::ClearSelfTarget, EFFECT_1, TARGET_UNIT_CASTER);
         OnEffectLaunch += SpellEffectFn(spell_mage_arcane_blast::HandleTriggerSpell, EFFECT_1, SPELL_EFFECT_TRIGGER_SPELL);
         AfterCast += SpellCastFn(spell_mage_arcane_blast::HandleAfterCast);
+        AfterHit += SpellHitFn(spell_mage_arcane_blast::HandleAfterHit);
     }
 
 private:
@@ -3567,7 +3606,7 @@ namespace
     // spell_mage_clearcasting and spell_mage_missile_barrage_proc below (System Rulings: "Mastery
     // for Arcane scales Missile Barrage's empowered Arcane Missiles and Clearcasting-buffed spells"
     // - one shared hook, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp; full weight and
-    // capstone-only since GS5 M1, 2026-11-28; ARCANE_MASTERY_FACTOR 150% since GS5 S5a).
+    // capstone-only since GS5 M1, 2026-11-28; ARCANE_MASTERY_FACTOR 150% since GS5 S5a, 175% since S14).
     // The marker (200085, "Arcane Mastery") flags an empowered Arcane Missiles *channel*: both
     // buffs are consumed at channel start (Clearcasting in the CAST phase, Missile Barrage in the
     // FINISH phase), before any missile's damage calc runs, so the empowerment has to outlive the
