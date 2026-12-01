@@ -388,7 +388,8 @@ _DEATH_FROM_ABOVE_TEXT = (
 
 # Eviscerate's frame (R15): typed Attributes 327696, raw AttributesEx 0x100200, Ex3 0x400, weapon requirement 2 / 173555,
 # PreventionType 2, FacingCasterFlags 1, but DefenseType 0 (the DUMMY never misses; the two hits roll their own), 25 energy
-# [tune], 15 yd (RangeIndex 11), 20 s (no Cooldown Haste since GS5 S12: off the Player.cpp allow list), GCD 133 / 1000, SpellLevel /
+# [tune], 15 yd (RangeIndex 11), 20 s (the Player.cpp allow list makes Cooldown Haste apply; off in GS5 S12, back in
+# S13), GCD 133 / 1000, SpellLevel /
 # BaseLevel 60, eff0 DUMMY on the target (A 6). The only row that carries the finisher attributes (R12).
 death_from_above_204148 = spell(
     id=204148, name='Death from Above', school=School.NORMAL, attributes=_ATTR0_FINISHER,
@@ -400,7 +401,8 @@ death_from_above_204148 = spell(
           'Ability 30825 via the talent bundling). Eviscerate 2098\'s frame (typed Attributes 327696, Ex 0x100200, Ex3 '
           '0x400, EquippedItemClass 2 / 173555, PreventionType 2, FacingCasterFlags 1) with DefenseType 0, 25 energy '
           '[tune], RangeIndex 11 (15 yd), 20 s (Cooldown Haste through the Player.cpp allow list until GS5 S12, 2026-12-01, '
-          'user ruling Subtlety A: removed from it), GCD 133 / 1000, '
+          'user ruling Subtlety A: removed from it; back on it in GS5 S13, 2026-12-01, user ruling Subtlety B, with '
+          'Shadow Dance taking half Cooldown Haste instead), GCD 133 / 1000, '
           'SpellLevel / BaseLevel 60. eff0 DUMMY on the target. d2 b7 | d2 b18 (m.DEATH_FROM_ABOVE_CLASS). '
           'spell_rog_death_from_above: snapshot + area hit + Rogue::LaunchDeathFromAbove. The tooltip quotes the area '
           'hit at 5 combo points (40 potency).',

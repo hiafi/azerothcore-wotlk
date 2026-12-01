@@ -172,8 +172,9 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // Custom: druid-rework A3 (PLAN §1A, BALANCE.md §9) - spells on this list are always Cooldown
 // Haste eligible regardless of their base cooldown (Starsurge 200333, whose 10 s base cooldown
 // would otherwise fail CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS), + Call Dreadstalkers 200829
-// (warlock-rework Demonology, 20 s base cooldown, DEMONOLOGY.md §7.12). Death from Above 204148 (rogue-rework S2
-// Subtlety capstone, 20 s) was on it until gear-scaling GS5 S12 (2026-12-01, user ruling Subtlety A).
+// (warlock-rework Demonology, 20 s base cooldown, DEMONOLOGY.md §7.12), + Death from Above 204148
+// (rogue-rework S2 Subtlety capstone, 20 s base cooldown, DOCFIX U31; off the list in gear-scaling GS5 S12, back in
+// S13 2026-12-01, user ruling Subtlety B, when Shadow Dance took half Cooldown Haste instead).
 // Custom: gear-scaling GS2 (lever A, Systems.md section 4) - the short damage cooldowns of the specs that gained too
 // little from gear, keyed by the id the player casts: Holy Shock 20473 (category 892, 6 s; its heal side scales too),
 // Exorcism 879 (category 19, 15 s), Blade of Justice 201400 (10 s), Divine Storm 53385 (10 s), Lava Lash 60103
@@ -185,8 +186,13 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // 30283 (Destruction, category 250, 20 s) and Colossus Smash 204490 (Arms, 20 s). All single-rank talent spells.
 // Custom: gear-scaling GS5 S7 (2026-12-01, user ruling BM B) - Kill Command 34026 (6 s). Command I 201800 (Lunge's
 // press) needs no entry: its 30 s base cooldown already passes the floor.
-static constexpr std::array<uint32, 14> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
-    { 200333, 200829, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
+static constexpr std::array<uint32, 15> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
+    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
+
+// Custom: gear-scaling GS5 S13 (2026-12-01, user ruling Subtlety B, Systems.md section 4) - Cooldown Haste counts at
+// half strength on these spells: the divisor is 1 + CDH / 200 instead of 1 + CDH / 100 (same eligibility and the same
+// deferred correction). Shadow Dance 51713 (Subtlety, 30 s); its tooltip says so.
+static constexpr std::array<uint32, 1> CUSTOM_COOLDOWN_HASTE_HALF_LIST = { 51713 };
 
 // Custom: paladin-rework A7 (PLAN §1A, SHARED B5.12) - never Cooldown Haste eligible, whatever the base
 // cooldown or the allow list says: every player seal (30/60 s base would pass the >= 30 s rule). Talent
@@ -11331,7 +11337,10 @@ void Player::AddSpellAndCategoryCooldowns(SpellInfo const* spellInfo, uint32 ite
             std::find(CUSTOM_COOLDOWN_HASTE_DENY_LIST.begin(), CUSTOM_COOLDOWN_HASTE_DENY_LIST.end(), spellInfo->Id) ==
                 CUSTOM_COOLDOWN_HASTE_DENY_LIST.end())
         {
-            float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / 100.0f;
+            // Custom: gear-scaling GS5 S13 - half strength on CUSTOM_COOLDOWN_HASTE_HALF_LIST (Shadow Dance).
+            bool const halfCooldownHaste = std::find(CUSTOM_COOLDOWN_HASTE_HALF_LIST.begin(),
+                CUSTOM_COOLDOWN_HASTE_HALF_LIST.end(), spellInfo->Id) != CUSTOM_COOLDOWN_HASTE_HALF_LIST.end();
+            float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / (halfCooldownHaste ? 200.0f : 100.0f);
             // Custom: druid-rework A3 (PLAN §1A row A3, BALANCE.md §9) - an allow-listed spell is
             // always eligible; otherwise eligibility compares only the base, unaltered
             // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:

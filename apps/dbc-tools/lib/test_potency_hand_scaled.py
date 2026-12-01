@@ -36,8 +36,9 @@ MANA_SHIELD_PER_LEVEL = 11.25  # ... and points per level
 INCANTERS_SP = 0.15            # spell_mage_incanters_absorption_shield's placeholder spell power factor
 INFERNAL_BASE = 166.0          # Infernal melee: two Immolation ticks at 80 (DEMONOLOGY.md 4.0: 83 + 0.1114 x SP)
 INFERNAL_SP = 0.2228
-ARCANE_OVERLOAD_SP_SHARE = 90  # Arcane Overload 200092 effect 3: spell power share, percent. Shown in 200079's tooltip
+ARCANE_OVERLOAD_SP_SHARE = 70  # Arcane Overload 200092 effect 3: spell power share, percent. Shown in 200079's tooltip
                                # ($200092s3%), so a round literal since the GS3 review fix (was round(34 x 0.975 x 0.926 x b) = 59)
+                               # GS5 S12 90 -> 85, GS5 S13 85 -> 70
 GARGOYLE_SP_SHARE_PCT = 100    # Ebon Gargoyle spell power per owner attack power, percent
 
 

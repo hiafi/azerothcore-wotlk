@@ -238,8 +238,9 @@ enum MageSpells
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
 constexpr Milliseconds METEOR_IMPACT_DELAY = 3s;
 // Gear-scaling GS5 S12 (2026-12-01, user ruling Arcane) - Arcane Concentration rank 3's Capstone Bonus: Arcane
-// Overload's damage is increased by this % of Mastery (the tooltip states "150% of your Mastery").
-constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 150.0f;
+// Overload's damage is increased by this % of Mastery (the tooltip states "500% of your Mastery"; 150 -> 500 in
+// GS5 S13, user ruling Arcane: no haste on Overload, more Mastery instead).
+constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 500.0f;
 // How high above the impact point the falling-meteor visual
 // creature (NPC_MAGE_METEOR_MISSILE) spawns - purely cosmetic, chosen only so its fall (timed to
 // take exactly METEOR_IMPACT_DELAY - see npc_mage_meteor_missile) reads as "dropping from the sky"

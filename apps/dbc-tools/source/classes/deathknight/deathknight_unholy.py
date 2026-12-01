@@ -142,8 +142,8 @@ festering_plague_203440 = _passive_rank(
 _NECROMANCY_CAPSTONE = (
     'Necromancy. Your Plague Strike no longer applies Festering Wounds and instead grants you 3 Necromantic Energy, up '
     'to 6, and its Unholy Rune returns as a Death Rune. Your Scourge Strike consumes 1 Necromantic Energy to raise a '
-    'Lesser Ghoul, and no longer creates Death Runes. Your Lesser Ghouls gain 10% of your attack power plus 400% of '
-    'your main-hand weapon\'s damage per second as attack power. Does not work with caster weapons.'
+    'Lesser Ghoul, and no longer creates Death Runes. Your Lesser Ghouls gain 750% of your main-hand weapon\'s '
+    'damage per second as attack power. Does not work with caster weapons.'
 )
 _ALL_WILL_SERVE_NOTE = (
     'death-knight-rework S3a, Unholy doc "All Will Serve" (2,3), U14 / U16: hidden passive, eff0 DUMMY stored 5 / 11 '
