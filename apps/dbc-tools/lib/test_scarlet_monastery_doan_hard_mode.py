@@ -185,7 +185,7 @@ class DoanHardModeTest(unittest.TestCase):
         self.assertEqual(c["ScriptName"], "npc_sm_phylactery_shard")
         self.assertEqual(c["AIName"], "")
         self.assertEqual((c["minlevel"], c["maxlevel"], c["unit_class"], c["faction"]), (60, 60, 1, 67))
-        self.assertAlmostEqual(c["HealthModifier"] * 3052, 15625, delta=5)     # HANDOFF s10 option D (spec 25k)
+        self.assertAlmostEqual(c["HealthModifier"] * 3052, 19533, delta=5)     # HANDOFF s10 option D, x 1.25
         self.assertEqual(c["DamageModifier"], 0.0)
         self.assertEqual(c["CreatureImmunitiesId"], 1972)
         self.assertEqual(c["unit_flags"], 0)
@@ -196,18 +196,19 @@ class DoanHardModeTest(unittest.TestCase):
         self.assertIn("creature_template(300920, ", self.dt)        # H finds the kit adds by this literal pattern
         self.assertRegex(self.script, r"RegisterDungeonReworkCreatureAI\(npc_sm_phylactery_shard, "
                                       r"ScarletMonasteryRework::kInstanceScriptName\)")
-        # relative to D8's heroic anchor (5k, HANDOFF s10 option D): 1.25 x and 2.5 x
+        # relative to D8's heroic anchor (6.25k, HANDOFF s10 option D x 1.25): 1.25 x and 2.5 x, each step rounded as
+        # DoanHardModeLogic.h rounds it
         self.assertEqual(self._const("kAnchorScale"), "1.25f")
         self.assertEqual(self._const("kShardToAnchor"), "2.5f")
         heroic_anchor = int(self._const("kAnchorHealthHeroic", self.doan_logic))
-        self.assertEqual(heroic_anchor * 1.25 * 2.5, self._dt_int("SHARD_HEALTH"))
+        self.assertEqual(int(int(heroic_anchor * 1.25 + 0.5) * 2.5 + 0.5), self._dt_int("SHARD_HEALTH"))
 
     def test_the_risen_purged(self):
         c = self.creatures[RISEN]
         self.assertEqual(c["name"], "Risen Purged")
         self.assertEqual(c["ScriptName"], "npc_sm_risen_purged")
         self.assertEqual((c["minlevel"], c["maxlevel"], c["faction"], c["type"]), (60, 60, 67, 6))
-        self.assertAlmostEqual(c["HealthModifier"] * 3052, 6000, delta=5)
+        self.assertAlmostEqual(c["HealthModifier"] * 3052, 7500, delta=5)
         self.assertEqual(int(self._const("kRisenHealth")), self._dt_int("RISEN_HEALTH"))
         self.assertEqual(c["CreatureImmunitiesId"], 0)                              # a slow or a root holds them
         self.assertEqual((c["lootid"], c["flags_extra"]), (0, 0x40))

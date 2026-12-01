@@ -7,11 +7,11 @@ IronspineLogic.h names the same ids).
 
 - 6489 Ironspine: boss_ironspine_rework (SmartAI off: WP-S0's rev dropped the rows, the 90% despawn on AI init, Curse
   of Weakness 702 and Poison Cloud 3815 with them), normal HealthModifier 34.059 (36k on the level 32 warrior base
-  1,057), stun immune (1972), INSTANCE_BIND, DamageModifier 2.4 (the stock base value). Heroic 240k and the tier's melee
+  1,057), stun immune (1972), INSTANCE_BIND, DamageModifier 2.4 (the stock base value). Heroic 300k and the tier's melee
   are WP-H's heroic template (source/world/dungeons/scarlet_monastery.py). His spawn (guid 12164) moves to the lawn in
   data/sql/updates/pending_db_world/rev_ironspine_scarlet_monastery.sql (s7 #24 A), with the texts.
 - 300900 Ironspine's Fist, 300901 Ironspine's Ribcage, 300902 Ironspine's Eye (IR2): the three parts, each 3,000
-  health on normal (HealthModifier 2.83823 on the level 32 warrior base 1,057; heroic 20,000 through WP-H's overrides
+  health on normal (HealthModifier 2.83823 on the level 32 warrior base 1,057; heroic 25,000 through WP-H's overrides
   on their heroic templates, the mint order of heroic_ids.lock: `difficulty_entry_1` below once H has minted them).
   Undead (faction 21, type 6), level 32, stun immune like him (1972: only killing a part stops it), no melee, no loot,
   no XP. npc_sm_ironspine_part (a passive NullCreatureAI): the boss throws, moves, reattaches and despawns them. Models
@@ -91,7 +91,7 @@ creature_template_columns(6489, **boss_columns(
 # the D2 report).
 PART_HEROIC_ENTRIES: dict[int, int] = {300900: 310458, 300901: 310459, 300902: 310460}
 
-# Level 32 warrior base 1,057: ceil(1,057 x 2.83823) = 3,000 (GY "Each part": 3k normal, 20k heroic).
+# Level 32 warrior base 1,057: ceil(1,057 x 2.83823) = 3,000 (GY "Each part": 3k normal, 25k heroic).
 PART_HEALTH_MODIFIER = 2.83823
 _PART_SCRIPT = 'npc_sm_ironspine_part'
 _FLAGS_EXTRA_NO_XP = 0x40

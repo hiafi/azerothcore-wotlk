@@ -653,7 +653,7 @@ class WaveTwoLootTest(unittest.TestCase):
                 m = re.search(rf"^\s*{normal}: _boss\([\d_]+, {heroic}[,)]", text, re.M)
                 self.assertIsNotNone(m, f"{normal} -> lootid {heroic} in scarlet_monastery.py")
         # Mograine's heroic body states no heroic lootid: it shares 3976 (no corpse, his real death drops cloth)
-        self.assertRegex(text, r"3976: _boss\(250_000\)")
+        self.assertRegex(text, r"3976: _boss\(312_500\)")
 
     def test_every_heroic_boss_with_its_own_lootid_is_declared(self):
         # lib/loot_tables.py `_check_creatures`: a heroic boss on its own lootid with no declaration drops nothing

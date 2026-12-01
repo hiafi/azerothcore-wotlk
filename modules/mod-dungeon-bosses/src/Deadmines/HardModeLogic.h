@@ -58,7 +58,7 @@ namespace HardMode
     // ----------------------------------------------------------------------------------------------------------------
     // Tuning (DM Build spec VC10-VC13; handoff section 3.8 stripe depth, decided by section 7 #10)
     // ----------------------------------------------------------------------------------------------------------------
-    inline constexpr std::uint32_t kFuseHealth = 500000;            // VanCleef's health while lit (heroic: 340k)
+    inline constexpr std::uint32_t kFuseHealth = 625000;            // VanCleef's health while lit (heroic: 425k)
     inline constexpr std::uint32_t kTimerMs = 180000;               // VC13: the ship blows at 3:00
 
     // VC10 Fire front: a stripe every 10 s from 5 s, 2 s marker, 30% Fire + 1 Weakened on landing, then the deck
@@ -509,7 +509,7 @@ namespace HardMode
         bool mastFalling = false;               // from MastWarn: `mast` holds its strip
         bool mastDown = false;                  // from MastLanded
         Strip mast;
-        std::uint32_t baseCreateHealth = 0;     // his health before the fuse (heroic 340k), restored on reset
+        std::uint32_t baseCreateHealth = 0;     // his health before the fuse (heroic 425k), restored on reset
     };
 }
 
@@ -523,7 +523,7 @@ class Player;
 
 namespace HardMode::Script
 {
-    // The fuse is lit (DoAction ACTION_HARD_MODE_LIT): 500k, yell 7, the clock aura on the players, the 3:00 clock.
+    // The fuse is lit (DoAction ACTION_HARD_MODE_LIT): 625k, yell 7, the clock aura on the players, the 3:00 clock.
     void OnLit(Creature* vanCleef, State& state);
     // Every UpdateAI while lit, before anything else (it runs while he is in the rigging too). True when the run
     // ended inside the call (the explosion evaded him): the caller returns at once.

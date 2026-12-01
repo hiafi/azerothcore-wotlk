@@ -203,8 +203,8 @@ namespace
         CHECK(!MayAct(Phase::Rising));
         CHECK(MayAct(Phase::Two));
 
-        // heroic 259,420 rises with 103,768 (SK tuning, handoff s3.7)
-        CHECK(PhaseTwoHealth(259420) == 103768);
+        // heroic 323,512 rises with 129,404 (SK tuning, handoff s3.7; the doc rounds it to 129,405)
+        CHECK(PhaseTwoHealth(323512) == 129404);
         CHECK(PhaseTwoHealth(11462) == 4584);
         CHECK(PhaseTwoHealth(1) == 1);
         CHECK(PhaseTwoHealth(0) == 1);

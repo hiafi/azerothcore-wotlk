@@ -212,7 +212,7 @@ class HerodHardModeTest(unittest.TestCase):
         self.assertEqual(c["ScriptName"], "npc_sm_garrison_trainee" if common.BIND_WAVE_2 else "")
         self.assertEqual(c["AIName"], "")
         self.assertEqual((c["minlevel"], c["maxlevel"], c["unit_class"], c["faction"]), (60, 60, 1, 67))
-        self.assertAlmostEqual(c["HealthModifier"] * 3052, 5000, delta=5)
+        self.assertAlmostEqual(c["HealthModifier"] * 3052, 6250, delta=5)
         self.assertEqual(c["DamageModifier"], 0.0)                                 # marches only
         self.assertEqual(c["CreatureImmunitiesId"], 0)                             # stops and roots are rewards
         self.assertEqual(c["unit_flags"], 0)

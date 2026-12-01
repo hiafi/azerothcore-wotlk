@@ -226,8 +226,8 @@ namespace SmWhitemane
     // Tuning (CATH "Tuning starting points" and "Build spec"; damage in percent of the reference row, "N / H")
     // ----------------------------------------------------------------------------------------------------------------
 
-    inline constexpr NH<std::uint32_t> kWhitemaneHealth{ 50000, 220000 };      // handoff 3.6 (heroic: WP-H's override)
-    inline constexpr NH<std::uint32_t> kMograineRisenHealth{ 45000, 200000 };  // at the rising (MograineFight::Rise)
+    inline constexpr NH<std::uint32_t> kWhitemaneHealth{ 50000, 275000 };      // handoff 3.6 (heroic: WP-H's override)
+    inline constexpr NH<std::uint32_t> kMograineRisenHealth{ 45000, 250000 };  // at the rising (MograineFight::Rise)
     inline constexpr float kSaveReturnPct = 50.f;                               // a save returns the fallen at 50%
 
     // Times from the pull (P) or from the rising (R = P + 15 s).

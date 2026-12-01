@@ -7,14 +7,14 @@ modules/mod-dungeon-bosses src/Stratholme/StratholmeRework.h; NerubenkanLogic.h 
 - 10437 Nerub'enkan: boss_nerubenkan_rework (SmartAI off; WP-S11's SQL rev rev_nerubenkan_stratholme.sql drops stock
   rows 10437 Encasing Webs 4962, Pierce Armor 6016, Crypt Scarabs 31602, Raise Undead Scarab 17235 and the ziggurat
   write, which the rework instance now makes), normal HealthModifier 55.701 (170k on the level 60 warrior base 3,052),
-  stun immune (1972), INSTANCE_BIND, DamageModifier 7.5 (the stock value; WP-T tunes it). Heroic health 200k and the
+  stun immune (1972), INSTANCE_BIND, DamageModifier 7.5 (the stock value; WP-T tunes it). Heroic health 250k and the
   tier's melee are WP-H's heroic template (source/world/dungeons/stratholme.py). Pierce Armor 6016 stays (cast by the
   script; DD scales it on heroic).
 - 10876 Undead Scarab (stock, his alone): normal health 2,000 (HealthModifier 0.93633 on the level 60 mage base 2,136;
-  heroic 2,500 is WP-H's override). It keeps its stock SmartAI reset row (Poison Proc 13299); the SQL rev drops its
+  heroic 3,125 is WP-H's override). It keeps its stock SmartAI reset row (Poison Proc 13299); the SQL rev drops its
   out-of-combat attack row (the script sends each new scarab at the nearest player).
 - 300582 Web Cocoon (NE4): a rooted, attackable shell, 8,000 health (HealthModifier 2.62123 on the level 60 warrior
-  base 3,052; heroic 12,000 through WP-H's `_KIT_ADD_HEROIC` on its heroic template 310189, the mint order of
+  base 3,052; heroic 15,000 through WP-H's `_KIT_ADD_HEROIC` on its heroic template 310189, the mint order of
   heroic_ids.lock: the first wave 1 kit add after the extraction set). Maexxna's Web Wrap display 16213 at 0.8 (WP-V).
   npc_st_web_cocoon (a NullCreatureAI): never fights, never moves.
 - 300583 Web Patch (NE3): the invisible patch stalker that carries the web's look (206651 / 206652); not selectable or

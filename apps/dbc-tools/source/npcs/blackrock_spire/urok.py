@@ -8,7 +8,7 @@ WT10, with Stolen Power 210151 and the Overcharge spells 210160-210162: src/Blac
 
 - 10584 Urok Doomhowl: boss_urok_doomhowl_rework (SmartAI off), normal 150k at 5 players (HealthModifier 61.425 on the
   level 60 paladin base 2,442; the flex scaler multiplies it at the pull), stun immune (1972), INSTANCE_BIND,
-  DamageModifier 3.5 (the stock value; Stolen Power adds +5% a stack to his melee, Rend and Strike). Heroic 195k is
+  DamageModifier 3.5 (the stock value; Stolen Power adds +5% a stack to his melee, Rend and Strike). Heroic 243.75k is
   WP-H's override (source/world/dungeons/blackrock_spire.py). Summoned only, by the tribute pile (C++), hidden through
   the prelude.
 - 10601 Urok Enforcer and 10602 Urok Ogre Magus: unchanged here (stock health and SmartAI combat rows; WP-B5's SQL rev

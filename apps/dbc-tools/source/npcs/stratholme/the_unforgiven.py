@@ -10,10 +10,10 @@ footman's sword and shield) are data/sql/updates/pending_db_world/rev_the_unforg
 - 10516 The Unforgiven: boss_the_unforgiven_rework (SmartAI off: no invisibility roll, no Incorporeal Defense, no
   phantoms on aggro), the build spec's normal health (185k: HealthModifier 66.451 on the level 57 warrior class base
   2,784), stun immunity 1972 (his own set: stun immune; nothing of his is an interrupt check), INSTANCE_BIND
-  (flags_extra 1), DamageModifier 3.7 (the stock value: base SQL; also the live one). Heroic 250k is WP-H's override
+  (flags_extra 1), DamageModifier 3.7 (the stock value: base SQL; also the live one). Heroic 312.5k is WP-H's override
   (source/world/dungeons/stratholme.py).
 - 10387 Vengeful Phantom (his alone, summoned only by his script): npc_st_vengeful_phantom (SmartAI off: no Frost
-  Shock), level 57, HealthModifier 2.155172: ceil(2,784 x 2.155172) = 6,000 (heroic 9,000 is WP-H's override, heroic
+  Shock), level 57, HealthModifier 2.155172: ceil(2,784 x 2.155172) = 6,000 (heroic 11,250 is WP-H's override, heroic
   entry 310126). The Spectral Citizen models 10483-10486 (ST "Stock kit") replace display 146.
 - 300600 Spectral Footman (the rank and the cordon): display 30978 (the Halls of Reflection Spectral Footman: a
   translucent soldier at 1.4 scale), not attackable (UNIT_FLAG_NON_ATTACKABLE | IMMUNE_TO_PC | IMMUNE_TO_NPC),
@@ -151,7 +151,7 @@ if BIND_WAVE_2:
     ))
 
     # --- 10387 Vengeful Phantom ---------------------------------------------------------------------------------------
-    # Level 57: ceil(2,784 x 2.155172) = 6,000 (heroic 9,000: stratholme.py). The Spectral Citizen models (ST "Stock
+    # Level 57: ceil(2,784 x 2.155172) = 6,000 (heroic 11,250: stratholme.py). The Spectral Citizen models (ST "Stock
     # kit"): human male and female ghosts at alpha 128, one at random.
     creature_template_columns(10387, ScriptName='npc_st_vengeful_phantom', AIName='', minlevel=57, maxlevel=57,
                               HealthModifier=2.155172)
@@ -334,7 +334,7 @@ freed_206428 = spell(
                     potency_excluded=_SCRIPT_EXACT)],
     spell_icon_id=_ICON_FREED,
     notes=f'{_UF}, UF6: a Vengeful Phantom killed in the firelight is freed and tears 2% of his maximum health away '
-          '(3,700 on normal, 5,000 on heroic; never his last point: the tear is not a kill). Never cast: the script '
+          '(3,700 on normal, 6,250 on heroic; never his last point: the tear is not a kill). Never cast: the script '
           'takes the exact amount off his health (ModifyHealth) and sends the combat log line under this spell, so no '
           'damage-taken debuff on him scales it and it cannot kill him (R-2-A A-4). The attributes stay for a stray '
           'cast: ignores his modifiers, always hits, cannot crit, no threat.',

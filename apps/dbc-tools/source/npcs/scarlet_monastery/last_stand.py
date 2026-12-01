@@ -9,7 +9,7 @@ rev_last_stand_scarlet_monastery.sql).
 - 3976 Scarlet Commander Mograine: boss_mograine_rework (SmartAI off: W2-SETUP's rev drops rows 0-28 and the lists
   397600-397602), the build spec's normal health (55k = HealthModifier 44.861 on the level 40 paladin class base 1,226),
   stun immunity 1972, no INSTANCE_BIND (_common.py NO_INSTANCE_BIND: the Last Stand credits by spell 212301, which the
-  instance sends), the stock DamageModifier 2.6. Held back until wave 2 binds him (BIND_WAVE_2). Heroic 250k is WP-H's
+  instance sends), the stock DamageModifier 2.6. Held back until wave 2 binds him (BIND_WAVE_2). Heroic 312.5k is WP-H's
   override (source/world/dungeons/scarlet_monastery.py).
 - 300950-300955 the companies (CATH "Build spec": the nave's stock entries spawn outside the nave too, so the companies
   have their own): level 40 elites (heroic 60: WP-H's copies), the stock trash's classes and displays (V's picks),

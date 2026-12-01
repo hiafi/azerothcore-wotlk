@@ -132,7 +132,7 @@ class MaliciaDeclarationTest(unittest.TestCase):
         self.assertEqual(shade["rank"], 1)
         self.assertEqual(shade["minlevel"], 60)
         self.assertEqual(shade["unit_class"], 1)
-        # 12k at level 60: the warrior base 3,052 (heroic 18k is WP-H's override on 310114).
+        # 12k at level 60: the warrior base 3,052 (heroic 22.5k is WP-H's override on 310114).
         self.assertEqual(-(-3052 * shade["HealthModifier"] // 1), _header_nh("kShadeHealth")[0])
         self.assertEqual(shade["difficulty_entry_1"], 310114)
         self.assertEqual(shade["lootid"], 0)

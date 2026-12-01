@@ -154,7 +154,7 @@ namespace
         CHECK(kBroodlingsPerEgg == 3);
         // 2,000 health (heroic 3,000): three of them are 6,000 and 9,000 (the SP's failing path checks).
         CHECK(kBroodlingHealth * kBroodlingsPerEgg == 6000);
-        CHECK(kBroodlingHealthHeroic * kBroodlingsPerEgg == 9000);
+        CHECK(kBroodlingHealthHeroic * kBroodlingsPerEgg == 11250);
 
         // The pick: the most Venom; a tie goes to the hatcher, else the nearest, else the lower guid.
         std::vector<BroodlingCandidate> players{ { 1, 0, 10.f }, { 2, 3, 30.f }, { 3, 5, 25.f }, { 4, 5, 8.f } };

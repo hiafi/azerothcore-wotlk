@@ -216,13 +216,15 @@ namespace
         CHECK(ArrivalMs(0, 30.f, false) == 21500 && ArrivalMs(2, 30.f, false) == 61500);
         CHECK(ArrivalMs(0, 30.f, true) == 28000 && ArrivalMs(1, 30.f, true) == 48000);
         // section 3.6 at the built health: a bot group (2,500) still rises him at 2 on normal, the design's own target
-        // (1,431) at 4; heroic at 5,000 bot DPS at 4, the target (3,145) at 6
+        // (1,431) at 4; heroic at 6,250 bot DPS at 4, the target (3,931) at 6 (both x 1.25 with the health)
         CHECK(StacksAtRising(Phase1Ms(Health::kTheka(false), 2500.f), 30.f, false) == 2);
         CHECK(StacksAtRising(Phase1Ms(Health::kTheka(false), 1431.f), 30.f, false) == 4);
-        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 5000.f), 30.f, true) == 4);
-        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 3145.f), 30.f, true) == 6);
-        // the edge the report names: at 5,500 phase 1 ends at 47.5 s, half a second before the second pair (48 s)
-        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 5500.f), 30.f, true) == 2);
+        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 6250.f), 30.f, true) == 4);
+        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 3931.f), 30.f, true) == 6);
+        // the edge the report named: at 6,875 phase 1 ends at 47.5 s, half a second before the second pair (48 s);
+        // the bots' measured 5,500 now (heroic-health-25) runs to about 59 s, so they face the second pair
+        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 6875.f), 30.f, true) == 2);
+        CHECK(StacksAtRising(Phase1Ms(Health::kTheka(true), 5500.f), 30.f, true) == 4);
         // normal's cap holds a slow group at 5
         CHECK(StacksAtRising(Phase1Ms(Health::kTheka(false), 600.f), 30.f, false) == 5);
     }

@@ -225,7 +225,7 @@ namespace
         CHECK(Near(SaturatedFactor(false), 1.f) && Near(SaturatedFactor(true), 1.5f));
         // Half-Life: 0.5% of his maximum health per dose shed.
         CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 0) == 0);
-        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 23333);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 29167);
         CHECK(HalfLifeHeal(Health::kViscousFallout.normal, 1) == 330);
         // RF-1 Minor-2: the bots' shapes warn for the bar's real length (a slowed 3 s bar runs about 4.8 s).
         CHECK(HalfLifeBarMs(4800) == 4800);

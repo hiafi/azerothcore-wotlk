@@ -9,7 +9,7 @@ names the same ids).
   stays registered and is unbound by this edit), the build spec's normal health (170k: HealthModifier 71.76 on the level
   59 paladin class base 2,369), DamageModifier 3.5 (the stock value: base SQL and the 2026_09_27_06 sniff update; the
   live 7.25 is a mod-progression leftover), stun immunity 1972 (ST says -273, handoff s7 #3 rules 1972: stun immune,
-  interrupts and silences not), INSTANCE_BIND (flags_extra 1). Heroic 220k is WP-H's override
+  interrupts and silences not), INSTANCE_BIND (flags_extra 1). Heroic 275k is WP-H's override
   (source/world/dungeons/stratholme.py). No boss-kit units (ST: no adds, no stalkers).
 - Retired with the possession loop: Banshee Curse 16867, Silence 18327, Possess 17244, Possessed 17246, Possess 17250.
   Kept: Banshee Wail 16565 on the tank (DD scales it on heroic).

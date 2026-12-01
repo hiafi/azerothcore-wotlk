@@ -21,7 +21,7 @@
  *                    (5%) Shadow and 1 Doubt. A registry RunOut tells the bots; the script ticks
  *   GE6 Lingering    heroic: a 5 yd pool for 8 s where a dispelled Shadow Word: Pain's player stood; each second
  *       Doubt        inside adds a Doubt (a telegraph-only persistent Zone; the script reads who is inside)
- *   GE7 Shadow Shield at 8 s then every 25 s on herself: absorbs about 4,000 (6,500), a small Shadow hit on melee
+ *   GE7 Shadow Shield at 8 s then every 25 s on herself: absorbs about 4,000 (8,125), a small Shadow hit on melee
  *                    attackers; Magic, a purge is a reward
  *
  * Doubt replaces Weakened on every mechanic (ruling 11). Her spells ignore caster modifiers (rule 2): Knowledge

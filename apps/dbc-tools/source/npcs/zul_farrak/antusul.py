@@ -8,9 +8,9 @@ data/sql/updates/pending_db_world/rev_antusul_zul_farrak.sql.
 
 - 8127 Antu'sul: boss_antusul_rework (SmartAI off: rev_skeleton_zul_farrak.sql drops his rows), normal health 159,947 =
   104.2 on the level 46 paladin base 1,535 (s3.6, s7 #1 A x1.6), stock DamageModifier 4.25, immunity 1972,
-  INSTANCE_BIND with both assist flags, detection 12 (WP-S0's boss_columns). Heroic 266,666 is WP-H's override.
+  INSTANCE_BIND with both assist flags, detection 12 (WP-S0's boss_columns). Heroic 333,333 is WP-H's override.
 - 8156 Servant of Antu'sul (stock entry, no spawns: his summons): npc_antusul_servant_rework (SmartAI off: the S0 rev),
-  stock health (5,757; heroic 15,000 is WP-H's). Type 1 (beast, was 10 "not specified") so that every crowd control the
+  stock health (5,757; heroic 18,750 is WP-H's). Type 1 (beast, was 10 "not specified") so that every crowd control the
   spec names works on it: a polymorph, a fear, a hibernate (SP AS2: "a stun, fear or polymorph on a Servant stops its
   gaze"). Immunity 0 (stock).
 

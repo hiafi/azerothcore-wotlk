@@ -96,24 +96,24 @@ deadmines = dungeon(
         normal_only_creatures=(300431, 300432),
         # Heroic health from the dungeon doc's build specs (approved; its "Unit | Entry | Normal | Heroic" tables).
         # The doc names no heroic melee, so every creature takes the tier's. The boss-kit adds (Watchman and Evoker
-        # 80k, Working Miner 30k, Blackguard 40k) are the `extra=` entries above. The reworked bosses' heroic rows take
-        # the new stun immunity set (-229 + STUN, id 1972, core pending SQL) like their normal rows (handoff s7 #5);
-        # Rhahk'Zor keeps -159.
+        # 100k, Working Miner 37.5k, Blackguard 50k) are the `extra=` entries above. The reworked bosses' heroic rows
+        # take the new stun immunity set (-229 + STUN, id 1972, core pending SQL) like their normal rows (handoff s7
+        # #5); Rhahk'Zor keeps -159.
         overrides={
-            # Edwin VanCleef (hard mode's 500k: his script)
-            639: dict(health=340_000, columns=_heroic_loot(310004, _STUN_IMMUNE)),
-            642: dict(health=220_000, columns=_STUN_IMMUNE),  # Sneed's Shredder
-            643: dict(health=142_000, columns=_heroic_loot(310007, _STUN_IMMUNE)),  # Sneed
-            644: dict(health=320_000, columns=_heroic_loot(310008)),  # Rhahk'Zor
-            645: dict(health=330_000, columns=_heroic_loot(310009, _STUN_IMMUNE)),  # Cookie
-            646: dict(health=472_000, columns=_heroic_loot(310010, _STUN_IMMUNE)),  # Mr. Smite
-            647: dict(health=377_000, columns=_heroic_loot(310011, _STUN_IMMUNE)),  # Captain Greenskin
-            1763: dict(health=311_000, columns=_heroic_loot(310017, _STUN_IMMUNE)),  # Gilnid
-            3586: dict(health=240_000, columns=_heroic_loot(310020, _STUN_IMMUNE)),  # Miner Johnson
-            300420: dict(health=80_000),  # Defias Watchman (boss kit)
-            300421: dict(health=80_000),  # Defias Evoker (boss kit)
-            300422: dict(health=30_000),  # Working Miner (boss kit)
-            300426: dict(health=40_000),  # Defias Blackguard (boss kit)
+            # Edwin VanCleef (hard mode's 625k: his script)
+            639: dict(health=425_000, columns=_heroic_loot(310004, _STUN_IMMUNE)),
+            642: dict(health=275_000, columns=_STUN_IMMUNE),  # Sneed's Shredder
+            643: dict(health=177_500, columns=_heroic_loot(310007, _STUN_IMMUNE)),  # Sneed
+            644: dict(health=400_000, columns=_heroic_loot(310008)),  # Rhahk'Zor
+            645: dict(health=413_000, columns=_heroic_loot(310009, _STUN_IMMUNE)),  # Cookie
+            646: dict(health=590_000, columns=_heroic_loot(310010, _STUN_IMMUNE)),  # Mr. Smite
+            647: dict(health=472_000, columns=_heroic_loot(310011, _STUN_IMMUNE)),  # Captain Greenskin
+            1763: dict(health=389_000, columns=_heroic_loot(310017, _STUN_IMMUNE)),  # Gilnid
+            3586: dict(health=300_000, columns=_heroic_loot(310020, _STUN_IMMUNE)),  # Miner Johnson
+            300420: dict(health=100_000),  # Defias Watchman (boss kit)
+            300421: dict(health=100_000),  # Defias Evoker (boss kit)
+            300422: dict(health=37_500),  # Working Miner (boss kit)
+            300426: dict(health=50_000),  # Defias Blackguard (boss kit)
         },
     ),
 )

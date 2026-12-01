@@ -4,7 +4,7 @@
  * bar), the truth roll, the Sacred Ground and Judgment picks, the transform, the Carrion Swarm's carriers, the
  * Infernal's stoking Immolation, the Vampiric Aura and the chamber's bounds. Build spec: ST 2077-2166 (build spec), ST
  * 1769-2076 (design: pitch A "The Mask Slips", pitch B "The Dreadlord", rulings 27, 28 and 31); handoff section 3.4
- * rows DB and BZ, section 3.5 row S7, section 3.6 (normal 250k / 220k, heroic 340k / 300k), section 3.8 (the chamber).
+ * rows DB and BZ, section 3.5 row S7, section 3.6 (normal 250k / 220k, heroic 425k / 375k), section 3.8 (the chamber).
  * The hard mode (the Grand Lie, S8) fights on this AI through DathrohanFight.h.
  *
  * Damage percentages are of the reference health row (normal 3,670 non-tank / 3,710 tank, heroic 4,120 / 4,110 at
@@ -170,11 +170,11 @@ namespace StratDathrohan
     float constexpr kInfernoRadius = 8.f;
     float constexpr kInfernoPct = 50.f;
 
-    // BZ3 the Infernal (300608): 12k / 18k (template and heroic copy), 25k in the hard mode (S8's tune). It goes for
-    // the nearest player, strikes its victim every 2 s (4% / 5%: the kit's percent spell), and burns everyone within
-    // 5 yd every second: 5%, on heroic +1% every 5 s it lives, to 12% at 35 s. It crumbles at 45 s; at most 2 stand at
-    // once (a third rising takes the oldest's place).
-    inline constexpr NH<std::uint32_t> kInfernalHealth{ 12000, 18000 };     // mirrored for the tests (the data sets it)
+    // BZ3 the Infernal (300608): 12k / 22.5k (template and heroic copy), 31.25k in the hard mode (S8's tune). It goes
+    // for the nearest player, strikes its victim every 2 s (4% / 5%: the kit's percent spell), and burns everyone
+    // within 5 yd every second: 5%, on heroic +1% every 5 s it lives, to 12% at 35 s. It crumbles at 45 s; at most 2
+    // stand at once (a third rising takes the oldest's place).
+    inline constexpr NH<std::uint32_t> kInfernalHealth{ 12000, 22500 };     // mirrored for the tests (the data sets it)
     std::uint32_t constexpr kInfernalLifeMs = 45000;
     std::uint32_t constexpr kInfernalCap = 2;
     float constexpr kImmolationRadius = 5.f;

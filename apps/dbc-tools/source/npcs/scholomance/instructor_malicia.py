@@ -8,10 +8,10 @@ its creatures: Malicia's Shade 300536 and Loose Soul 300537).
 - 10505 Instructor Malicia: boss_instructor_malicia_rework (src/Scholomance/boss_instructor_malicia_rework.cpp), SmartAI
   off (the WP-S5 SQL rev drops the seven stock rows and adds her emotes), the build spec's normal health (160k:
   HealthModifier 65.52 on the level 60 class base 2,442), DamageModifier 3.5 (the AC base value; the live 5 is the
-  retired mod-progression's leftover, handoff s2.3), stun immunity 1972, INSTANCE_BIND. Heroic 250k is WP-H's override
+  retired mod-progression's leftover, handoff s2.3), stun immunity 1972, INSTANCE_BIND. Heroic 312.5k is WP-H's override
   (source/world/dungeons/scholomance.py).
 - 300536 Malicia's Shade (MA4): a copy of the Occultists' Dark Shade 11284 (display 4629) on its own entry (11284 is the
-  trash's UpdateEntry form): level 60 elite undead, warrior base 3,052 x 3.9318 = 12,000 (heroic 18,000 is WP-H's
+  trash's UpdateEntry form): level 60 elite undead, warrior base 3,052 x 3.9318 = 12,000 (heroic 22,500 is WP-H's
   `_KIT_ADD_HEROIC`; its row names its heroic entry, difficulty_entry_1 310114, STAGE-H report s4).
   npc_sc_malicias_shade stands where it rose and casts its Volley; after 20 s it walks into her. DamageModifier 1.0
   (it is a caster; the stock shade's 7.5 is trash tuning).

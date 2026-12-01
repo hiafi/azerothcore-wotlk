@@ -128,7 +128,7 @@ namespace BrsDrakkisath
     public:
         virtual ~DrakkisathHardMode() = default;
 
-        // The pull (B15: the 240k phase 2 health through DungeonKit::Flex::SetHealth, the Muster, the Guards' hold, the
+        // The pull (B15: the 300k phase 2 health through DungeonKit::Flex::SetHealth, the Muster, the Guards' hold, the
         // descriptor edits).
         virtual void OnEngage(DrakkisathFight& /*fight*/) { }
         virtual void OnUpdate(DrakkisathFight& /*fight*/, uint32 /*diff*/) { }

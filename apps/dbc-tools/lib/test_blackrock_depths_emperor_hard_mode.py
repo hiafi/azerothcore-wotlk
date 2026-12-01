@@ -164,7 +164,7 @@ class EmperorHardModeTest(unittest.TestCase):
 
     def test_the_avatar(self):
         self.assertEqual(self._const("kAvatarDisplay"), str(visuals.DISPLAY_AVATAR_OF_RAGNAROS))
-        self.assertEqual(self._const("kAvatarHealth"), "260000")
+        self.assertEqual(self._const("kAvatarHealth"), "325000")
         low, high = visuals.AVATAR_SCALE_RANGE
         self.assertEqual(float(self._const("kAvatarScaleMin").rstrip("f")), low)
         self.assertEqual(float(self._const("kAvatarScaleMax").rstrip("f")), high)

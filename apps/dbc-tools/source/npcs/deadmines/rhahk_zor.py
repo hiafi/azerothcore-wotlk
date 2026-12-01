@@ -5,9 +5,9 @@ docs/dungeons/deadmines-rework.md "Rhahk'Zor"). WP-B1 owns this file (its spells
 modules/mod-dungeon-bosses RhahkZorLogic.h names the same ids).
 
 - 644 Rhahk'Zor: bound to boss_rhahk_zor_rework (SmartAI off), normal health 14.2k (HealthModifier 31.5); keeps
-  his stock immunities -159 (handoff s7 #5). Heroic 320k is deadmines.py's override.
+  his stock immunities -159 (handoff s7 #5). Heroic 400k is deadmines.py's override.
 - 300420 Watchman, 300421 Evoker: elite copies of 1725 / 1729 at level 19, about 2.4k on normal (warrior base 449 x
-  5.35 = 2,402; mage base 379 x 6.35 = 2,407; the build spec's "about 5.3" is the warrior base), heroic 80k
+  5.35 = 2,402; mage base 379 x 6.35 = 2,407; the build spec's "about 5.3" is the warrior base), heroic 100k
   (deadmines.py `extra=` + `overrides`). Stock loot, gold, models and flags copied; DamageModifier 1.7 (the stock
   Defias elites'). WP-B1's SQL points spawns 79165 and 79167 at them; equipment rows are in WP-K's SQL rev.
 

@@ -3,7 +3,7 @@
  * spell ids, the per-difficulty tuning, the never-paused fight timeline, the Raise Dead walls and cap, the Unholy Aura
  * percent, the bone pile rules (the rot's raise reach, the bot tank's reposition) and the stock leash. Build spec: ST
  * 3842-3906 (build spec), ST 3487-3841 (design: pitch B "Lord of the Dead", the core loop "pick a graveyard", rulings
- * 55-59); handoff section 3.4 rows BR, section 3.5 row S14, section 3.6 (normal 250k, heroic 300k), section 3.8 (the
+ * 55-59); handoff section 3.4 rows BR, section 3.5 row S14, section 3.6 (normal 250k, heroic 375k), section 3.8 (the
  * room). The hard mode (the Ultimatum, HM1-HM4) is WP-S15's, on top of this AI through BaronFight.h.
  *
  * Damage percentages are of the reference health row (normal 3,670 non-tank / 3,710 tank, heroic 4,120 / 4,110 at
@@ -67,12 +67,12 @@ namespace StratBaron
 
     // BR1 Raise Dead: 3 Mindless Skeletons 11197 at the three stock points of one wall, walls alternating; first at
     // 6 s, then every 20 s. Normal caps the living pile at 6 (a wave that would pass it rises short); heroic has no
-    // cap (the soft enrage). Health: normal 6,000 (the DT file's HealthModifier), heroic 7,500 (WP-H's heroic copy).
+    // cap (the soft enrage). Health: normal 6,000 (the DT file's HealthModifier), heroic 9,375 (WP-H's heroic copy).
     std::uint32_t constexpr kRaiseDeadFirstMs = 6000;
     std::uint32_t constexpr kRaiseDeadEveryMs = 20000;
     std::uint32_t constexpr kWaveSize = 3;
     inline constexpr NH<std::uint32_t> kSkeletonCap{ 6, 0 };            // 0: no cap
-    inline constexpr NH<std::uint32_t> kSkeletonHealth{ 6000, 7500 };   // mirrored for the tests (the data sets it)
+    inline constexpr NH<std::uint32_t> kSkeletonHealth{ 6000, 9375 };   // mirrored for the tests (the data sets it)
     // The skeletons' melee: about 1% / 1.25% of the tank reference row per second on their victim, as one strike every
     // 2 s (SPELL_BR_SKELETON_STRIKE: 2% / 2.5%, hundredths in the spell's value and MiscValueB, the kit's
     // spell_dungeon_refflat_damage). No auto attack: the strike is the swing, so both difficulties are exact.

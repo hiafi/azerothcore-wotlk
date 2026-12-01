@@ -96,11 +96,11 @@ namespace BrdAngerforge
     inline constexpr NH<float> kCleavePct{ 12.f, 15.f };
     inline constexpr std::uint32_t kCleaveMaxTargets = 5;       // the stock chain of 5
 
-    // Health at 5 players (handoff 3.6). Angerforge's own is the S0 boss column (150k normal, WP-H's 210k heroic); the
-    // squad's heroic health is WP-H's kit table.
-    inline constexpr NH<std::uint32_t> kOfficerHealth{ 10000, 15000 };
-    inline constexpr NH<std::uint32_t> kReservistHealth{ 3000, 4500 };
-    inline constexpr NH<std::uint32_t> kMedicHealth{ 5000, 7500 };
+    // Health at 5 players (handoff 3.6). Angerforge's own is the S0 boss column (150k normal, WP-H's 262.5k heroic);
+    // the squad's heroic health is WP-H's kit table.
+    inline constexpr NH<std::uint32_t> kOfficerHealth{ 10000, 18750 };
+    inline constexpr NH<std::uint32_t> kReservistHealth{ 3000, 5625 };
+    inline constexpr NH<std::uint32_t> kMedicHealth{ 5000, 9375 };
 
     // ----------------------------------------------------------------------------------------------------------------
     // Timers (ms). The pull is t = 0.

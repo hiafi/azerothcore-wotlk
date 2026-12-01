@@ -12,7 +12,7 @@
  *   Tuning     the hard mode's numbers as ratios of D11's heroic values (HerodLogic.h), so a retune of D11's heroic
  *              cadence carries over: spins and throws every 28.16 s (32 x 0.88), the lap at 14 yd/s (12 x 7 / 6), two
  *              blades every 1.5 s (heroic's cadence before Frenzy, two at once), the 6 s whirl (5 x 1.2), 60% hits (45
- *              x 4 / 3), the beams at heroic's 45%, 400k (320k x 1.25)
+ *              x 4 / 3), the beams at heroic's 45%, 500k (400k x 1.25)
  *   HM2        the prayer (20 s, unharmable, heals to full), three squads of four Garrison Trainees at 0, 5 and 10 s
  *              marching the section 7 #31 A line (HerodLogic.h kGarrisonMarch) at 2.5 yd/s, the door sealed again at
  *              12 s (it shuts 3 s later, about 15 s in), Zeal per arrival (six at most)
@@ -104,7 +104,7 @@ namespace SmCallToArms
     // Tuning: ratios of D11's heroic values (HerodLogic.h), the build spec's numbers today
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health from the pull: 400k = D11's heroic 320k x 1.25 (set by script at the pull, his template back on a wipe).
+    // Health from the pull: 500k = D11's heroic 400k x 1.25 (set by script at the pull, his template back on a wipe).
     inline constexpr float kHealthRatio = 1.25f;
     constexpr std::uint32_t HardModeHealth(std::uint32_t heroicHealth)
     {

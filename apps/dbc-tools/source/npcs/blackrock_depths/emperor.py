@@ -17,17 +17,17 @@ are declared either way: nothing spawns them until the C++ binds.
 - 9019 Dagran: boss_emperor_dagran_thaurissan_rework, SmartAI off (he has none: live SELECT 2026-11-17), 160k normal
   (HealthModifier 59.281 on the level 56 warrior base 2,699), the kit's stun set 1972 (the stock -251 immunity to every
   school but Physical belonged to the retired Avatar of Flame), INSTANCE_BIND, DamageModifier 3.5 (the stock base
-  value; the live 7.25 is a leftover). Heroic 220k is WP-H's override.
+  value; the live 7.25 is a leftover). Heroic 275k is WP-H's override.
 - 8929 Moira / 10076 the High Priestess: boss_moira_bronzebeard_rework on both, 50k normal (27.322 on the level 55 mage
-  base 1,830), 1972, no INSTANCE_BIND (no credit of their own), DamageModifier 3.5 / 7.5 (stock). Heroic 70k is WP-H's.
-  Their shared lootid 8929 is emptied into Dagran's list by L-2 (not here).
+  base 1,830), 1972, no INSTANCE_BIND (no credit of their own), DamageModifier 3.5 / 7.5 (stock). Heroic 87.5k is
+  WP-H's. Their shared lootid 8929 is emptied into Dagran's list by L-2 (not here).
 - 300843 Imperial Guard: level 55 elite warrior (rank 1), 8,000 health (3.060443 on the warrior base 2,614), the
   Anvilrage Guardsman look (CDI 8750, VR gap 37), DamageModifier 2.5 (this WP's default, gap 36: about 4% of the level
-  56 tank row a swing; designer question), no loot, no XP, C++ npc_brd_imperial_guard. Heroic 12k: difficulty_entry_1
+  56 tank row a swing; designer question), no loot, no XP, C++ npc_brd_imperial_guard. Heroic 15k: difficulty_entry_1
   310417 (WP-H's lock line).
 - 300844 Twilight's Hammer Ambassador: level 55 elite paladin (rank 1), 10,000 health (4.782400 on the paladin base
   2,091), the human male look (CDI 8778), DamageModifier 1.0 (it never swings: it channels), no loot, no XP, C++
-  npc_brd_twilight_ambassador. Heroic only (the normal row is never summoned); heroic 10k: difficulty_entry_1 310418.
+  npc_brd_twilight_ambassador. Heroic only (the normal row is never summoned); heroic 12.5k: difficulty_entry_1 310418.
   Its own entry: the room's ten stock 8915 Ambassadors stay trash.
 
 Spells (looks from ._visuals, WP-V-2's EM_ / MO_ picks, or the copied stock spell's own SpellVisual where V-2 named
@@ -427,7 +427,7 @@ twilight_burn_211617 = _hit(
 tether_heal_211618 = _heal(
     211618, 'Twilight Tether', School.SHADOW, _ICON_TWILIGHT, 'Twilight mends the Emperor.',
     f'{_D23}, EM6 (heroic): an open tether tick: the Ambassador casts it on Dagran, exact from the script, 0.5% of his '
-    'maximum health (heroic 220k: 1,100).',
+    'maximum health (heroic 275k: 1,375).',
 )
 
 # --- EM7 Flamestrike (heroic) -----------------------------------------------------------------------------------------

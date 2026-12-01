@@ -149,14 +149,14 @@ namespace
 
     void TestNumbers()
     {
-        CHECK(kFinalHealth == 200000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_MALICIA) == 80000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_KRASTINOV) == 80000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_POLKELT) == 80000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_RAVENIAN) == 60000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_CORVANE) == 20000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_ALEXEI) == 80000);
-        CHECK(ExaminerHealth(NPC_SC_EXAMINER_ILLUCIA) == 80000);
+        CHECK(kFinalHealth == 250000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_MALICIA) == 100000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_KRASTINOV) == 100000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_POLKELT) == 100000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_RAVENIAN) == 75000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_CORVANE) == 25000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_ALEXEI) == 100000);
+        CHECK(ExaminerHealth(NPC_SC_EXAMINER_ILLUCIA) == 100000);
         CHECK(ExaminerHealth(NPC_GANDLING) == 0);
         // The instructors' own examiner numbers agree.
         CHECK(ScholoPolkelt::kExaminerHealth == kExaminerHealth);

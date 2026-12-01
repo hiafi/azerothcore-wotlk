@@ -196,7 +196,7 @@ namespace
         CHECK(kFairbanksHealKickPriority == 3 && kCurseDispelPriority == 2 && kShieldPurgePriority == 2);
 
         // The health of the three.
-        CHECK(kWhitemaneHealth == 340000 && kMograineHealth == 280000 && kFairbanksHealth == 130000);
+        CHECK(kWhitemaneHealth == 425000 && kMograineHealth == 350000 && kFairbanksHealth == 162500);
         CHECK(kWhitemaneHealth > SmWhitemane::kWhitemaneHealth.heroic);
         CHECK(kMograineHealth > SmWhitemane::kMograineRisenHealth.heroic);
 
@@ -317,7 +317,8 @@ namespace
 
     void TestRule20()
     {
-        // Fairbanks 130k: about 34 s at the spec's 3,774 (the hard mode math), about 69 s at the bots' half.
+        // Fairbanks 162.5k: about 34 s at the spec's 4,718 (3,774 x 1.25, the hard mode math), about 69 s at the bots'
+        // half.
         CHECK(Near(KillSeconds(kFairbanksHealth, kSpecGroupDps), 34.4f, 0.2f));
         CHECK(Near(KillSeconds(kFairbanksHealth, kBotGroupDps), 68.9f, 0.3f));
         // Phase 2 windows (ruling 53): her 6 s channel asks her under about 6.7%; his 4 s, him under about 5.4%.
@@ -326,8 +327,8 @@ namespace
         // Bots at about half: 3.3% and 2.7% (the kill-together's 10% band is wide for them: designer question).
         CHECK(Near(SmWhitemane::WindowPct(kWhitemaneHealth, kHerSavePhaseTwoMs, kBotGroupDps), 3.33f, 0.05f));
         CHECK(Near(SmWhitemane::WindowPct(kMograineHealth, kHisSavePhaseTwoMs, kBotGroupDps), 2.70f, 0.05f));
-        // Phase 2 at the spec's DPS (468k of player damage needed, ruling 53): about 125 s.
-        CHECK(Near(KillSeconds(468000, kSpecGroupDps), 124.f, 1.f));
+        // Phase 2 at the spec's DPS (585k of player damage needed, ruling 53's 468k x 1.25): about 125 s.
+        CHECK(Near(KillSeconds(585000, kSpecGroupDps), 124.f, 1.f));
     }
 }
 

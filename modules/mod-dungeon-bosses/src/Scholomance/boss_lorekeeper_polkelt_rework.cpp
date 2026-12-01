@@ -31,7 +31,7 @@
  *   Bots                   DPS hold fire on the specimens (priority -1) until one is within 6 yd of him or ripe in
  *                          under 3 s (priority 2)
  *   Examiner (S13)         npc_sc_examiner_polkelt (PolkeltLogic.h kExaminerScriptName, registered once wave C
- *                          binds: kWaveCBound) on the Graduate Examiner 300550: this AI in examiner mode (80k, heroic
+ *                          binds: kWaveCBound) on the Graduate Examiner 300550: this AI in examiner mode (100k, heroic
  *                          values for both mechanics, no enrage, texts, grades or boss state)
  *
  * The specimens' chain is the SpecimenLab below, one per fight (the boss, the examiner, a detention lesson): it runs
@@ -1118,9 +1118,9 @@ private:
     uint64 _nextVolatileMs = 0;
 };
 
-// The Graduate Examiner 300550 (S13 binds it in wave C): Polkelt's AI in examiner mode (PolkeltLogic.h ProfileFor: 80k,
-// heroic values for both mechanics, no enrage, texts, grades or boss state). Its own ScriptName, so S13 only binds a
-// template (the user's examiner convention, 2026-11-08); the logic stays shared.
+// The Graduate Examiner 300550 (S13 binds it in wave C): Polkelt's AI in examiner mode (PolkeltLogic.h ProfileFor:
+// 100k, heroic values for both mechanics, no enrage, texts, grades or boss state). Its own ScriptName, so S13 only
+// binds a template (the user's examiner convention, 2026-11-08); the logic stays shared.
 struct npc_sc_examiner_polkelt : public boss_lorekeeper_polkelt_rework
 {
     explicit npc_sc_examiner_polkelt(Creature* creature) : boss_lorekeeper_polkelt_rework(creature, true) { }

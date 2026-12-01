@@ -9,12 +9,12 @@ src/BlackrockSpire/boss_pyroguard_emberseer_rework.cpp.
 - 9816 Pyroguard Emberseer: boss_pyroguard_emberseer_rework (no SmartAI: the stock boss is C++ only), the build spec's
   normal health (175k = HealthModifier 57.339 on the level 60 warrior class base 3,052), the immunity set 1973 (1972 +
   the Fire school, handoff s7 #16), INSTANCE_BIND, the stock DamageModifier 3.5 (the live 6 is a mod-progression
-  leftover). Heroic 225k is WP-H's override. The stock Fire Nova 23462, Flame Buffet 23341, Pyroblast 17274 and the
+  leftover). Heroic 281.25k is WP-H's override. The stock Fire Nova 23462, Flame Buffet 23341, Pyroblast 17274 and the
   growth trigger 16048 are no longer cast; the growth is the stock 16049 aura (+5% size a stack) stacked by the
   script, the cage keeps the stock Encaged Emberseer 15282, Freeze Anim 16245 and the Incarcerators' channel 15281.
   His loot is L-2's (the world drop tree 1000260 stays).
 - 10316 Blackhand Incarcerator: rebound to npc_blackhand_incarcerator_rework (the stock prelude without the flee at
-  30%), stock health 7,500 (HealthModifier 2.5; heroic 9,500 is WP-H's override), Strike 15580 kept.
+  30%), stock health 7,500 (HealthModifier 2.5; heroic 11,875 is WP-H's override), Strike 15580 kept.
 - 300730 Binding Post: an invisible, unselectable prop (KIT_HELPER, no heroic template), seven of them summoned at the
   Incarcerators' spawn spots when he breaks free; it carries the smolder, the flare column, the Encage beam and the
   eruption. npc_brs_binding_post (a NullCreatureAI).

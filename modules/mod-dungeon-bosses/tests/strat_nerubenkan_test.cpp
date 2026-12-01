@@ -48,8 +48,8 @@ int main()
     CHECK(kSkitterPct(false) == 30.f && kSkitterPct(true) == 40.f);
     CHECK(kWebRadius(false) == 5.f && kWebRadius(true) == 7.f);
     CHECK(kCocoonHoldMs(false) == 8000 && kCocoonHoldMs(true) == 6000);
-    CHECK(kCocoonHealth(false) == 8000 && kCocoonHealth(true) == 12000);
-    CHECK(kScarabHealth(false) == 2000 && kScarabHealth(true) == 2500);
+    CHECK(kCocoonHealth(false) == 8000 && kCocoonHealth(true) == 15000);
+    CHECK(kScarabHealth(false) == 2000 && kScarabHealth(true) == 3125);
     CHECK(kWebSprayFirstMs == 8000 && kWebSprayEveryMs == 15000 && kWebSprayWarnMs == 3000);
     CHECK(kCocoonFirstMs == 15000 && kCocoonEveryMs == 25000 && kCocoonCastMs == 2000);
     CHECK(kSkitterFirstMs == 22000 && kSkitterEveryMs == 30000 && kSkitterWarnMs == 2000);

@@ -8,9 +8,9 @@ src/Scholomance/ScholomanceRework.h only; RavenianLogic.h names the same ids; it
 - 10507 The Ravenian: boss_the_ravenian_rework (src/Scholomance/boss_the_ravenian_rework.cpp), SmartAI off (the WP-S8
   SQL rev drops the five stock rows and adds the texts), the build spec's normal health (160k: HealthModifier 52.425 on
   the level 60 warrior base 3,052), DamageModifier 3.5 (the AzerothCore base value; the live 7 is the retired
-  mod-progression's leftover, handoff s2.3), stun immunity 1972, INSTANCE_BIND. Heroic 210k is WP-H's override
+  mod-progression's leftover, handoff s2.3), stun immunity 1972, INSTANCE_BIND. Heroic 262.5k is WP-H's override
   (source/world/dungeons/scholomance.py).
-- 300542 Master Corvane (new, SC "Encounter"): class mage (base 2,136 x 23.4082 = 50,000; heroic 65,000 is WP-H's
+- 300542 Master Corvane (new, SC "Encounter"): class mage (base 2,136 x 23.4082 = 50,000; heroic 81,250 is WP-H's
   `_KIT_ADD_HEROIC`, and his row names its heroic entry, difficulty_entry_1 310118, STAGE-H report s4), the Necromancer
   model 23277 (WP-V DISPLAY_CORVANE), stun immune (1972, handoff s7 #9: silence and interrupts work), elite, humanoid,
   no loot. Not selectable and not attackable as he spawns (unit_flags 0x02000002): the Ravenian's script seats him
@@ -18,7 +18,7 @@ src/Scholomance/ScholomanceRework.h only; RavenianLogic.h names the same ids; it
   npc_sc_master_corvane only reports his casts and death to the Ravenian's script (and fights on alone while the
   Ravenian lies collapsed at 1 HP: user ruling 1, 2026-11-08). He never melees (passive, rooted on the floor).
 - The two Graduate Examiners (S13, 300551 / 300552) run the same C++ in examiner mode (npc_sc_examiner_ravenian,
-  npc_sc_examiner_corvane: 60k / 20k by script); WP-S13 declares the entries. The detention lesson (the Vault of the
+  npc_sc_examiner_corvane: 75k / 25k by script); WP-S13 declares the entries. The detention lesson (the Vault of the
   Ravenian) is C++ too and uses 206271-206276; its echo 300545 is WP-S11's entry.
 
 Spells (Spell.dbc 3.3.5 for every stock id quoted; looks from WP-V's ._visuals and the stock order moves, all stock):

@@ -286,14 +286,14 @@ namespace SmHerod
     inline constexpr float kFrenzyHastePct = 30.f;
     inline constexpr float kFrenzyDamagePct = 20.f;
 
-    // HB5 the trainees: 20 x 400 on normal (level 30 mage, HealthModifier 0.5427 on the base 737), 20 x 2.5k on
+    // HB5 the trainees: 20 x 400 on normal (level 30 mage, HealthModifier 0.5427 on the base 737), 20 x 3,125 on
     // heroic (WP-H's override).
-    inline constexpr NH<std::uint32_t> kTraineeHealth{ 400, 2500 };
+    inline constexpr NH<std::uint32_t> kTraineeHealth{ 400, 3125 };
     inline constexpr std::uint32_t kTraineeBaseHealthL30Mage = 737;
 
-    // Health (section 3.6): 66k normal (49.401 on the level 37 warrior base 1,336), 320k heroic (WP-H), the hard mode
-    // 400k from the pull (D11H).
-    inline constexpr NH<std::uint32_t> kHerodHealth{ 66000, 320000 };
+    // Health (section 3.6): 66k normal (49.401 on the level 37 warrior base 1,336), 400k heroic (WP-H), the hard mode
+    // 500k from the pull (D11H).
+    inline constexpr NH<std::uint32_t> kHerodHealth{ 66000, 400000 };
     inline constexpr std::uint32_t kHerodBaseHealthL37Warrior = 1336;
 
     // ----------------------------------------------------------------------------------------------------------------

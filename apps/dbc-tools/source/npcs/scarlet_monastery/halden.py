@@ -6,7 +6,7 @@ file; WP-S0 wrote the skeleton. His texts and his spawn are data/sql/updates/pen
 rev_halden_scarlet_monastery.sql.
 
 Wave 2: the two creatures and the spells are declared now, so FD-SM's credit_creature(300942) (encounter 1079) has a
-template and WP-H's heroic override (300k, heroic entry 310477) applies; only his ScriptName waits for the wave switch
+template and WP-H's heroic override (375k, heroic entry 310477) applies; only his ScriptName waits for the wave switch
 (BIND_WAVE_2, flipped with kWave2Bound by W2-SETUP). While wave 2 is unbound he is a plain melee elite mid-hall
 (ScriptName '': the AI is not registered, so naming it would log "not assigned" at boot) and no recruit stands with
 him (the AI summons them).
@@ -18,7 +18,7 @@ him (the AI summons them).
   the squad is his kit), stun immunity 1972, INSTANCE_BIND (the encounter row's credit creature), display 2514 (the
   Scarlet Myrmidon: V's pick, gap 15), SmartAI off, lootid 300942 (L-2's lists). detection_range 10: five stock
   soldiers stand 11 to 18 yd from his spot in the same chamber (a Protector, three Defenders, a Myrmidon), so the
-  group can pull them without him. Heroic health (300k) and the tier's melee are WP-H's overrides.
+  group can pull them without him. Heroic health (375k) and the tier's melee are WP-H's overrides.
 - 300943 Drill Recruit (MA0-MA4, Crell's recruits, hub ruling 34): not selectable, cannot be harmed, never fights
   (KIT_HELPER with the Scarlet faction, IMMUNE_TO_PC | IMMUNE_TO_NPC), display 2522 (the Scarlet Soldier), a spear in
   hand (the AI sets the virtual item, HaldenLogic.h kItemRecruitSpear), runs at 8 yd/s (the rank re-forms in about

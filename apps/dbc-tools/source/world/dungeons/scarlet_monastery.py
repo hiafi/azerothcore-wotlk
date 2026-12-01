@@ -193,12 +193,13 @@ def _boss(health: int, heroic_entry: int | None = None, immunity: dict | None = 
 
 
 # The boss kit's units that fight on heroic (handoff 3.3 ids; heroic health at 5 players from handoff 3.6). Applied to
-# the ones whose creature_template a source file declares. Wave 1: Ironspine's three parts 20k each, the four risen
-# heroes 20k each (hard mode), the Tracking Hound 15k and Kennel Pup 4k (Loksey), Kell 240k and the Gallery Skeleton
-# 6k, Hollis Grey 220k with the Cursed Book 15k, the Infernal 20k and the Spiderling 2.5k, the Arcane Anchor 5k, the
-# Phylactery Shard 15.6k and the Risen Purged 6k (the Heresy). Wave 2: Crell 270k, Halden 300k, the Garrison Trainee 5k
-# (Call to Arms), Thorne 300k with the Blessed Bramble 8k, the Last Stand's company (Champion, Captain, Monk, Abbot
-# 15k; Chaplain, Wizard 12k) and the vigil Fairbanks 130k (the Truth). Not listed on purpose: the units that run on
+# the ones whose creature_template a source file declares (all +25% on 2026-11-30, heroic-health-25). Wave 1:
+# Ironspine's three parts 25k each, the four risen heroes 25k each (hard mode), the Tracking Hound 18.75k and Kennel
+# Pup 5k (Loksey), Kell 300k and the Gallery Skeleton 7.5k, Hollis Grey 275k with the Cursed Book 18.75k, the Infernal
+# 25k and the Spiderling 3,125, the Arcane Anchor 6,250, the Phylactery Shard 19,533 and the Risen Purged 7.5k (the
+# Heresy). Wave 2: Crell 337.5k, Halden 375k, the Garrison Trainee 6,250 (Call to Arms), Thorne 375k with the Blessed
+# Bramble 10k, the Last Stand's company (Champion, Captain, Monk, Abbot 18.75k; Chaplain, Wizard 15k) and the vigil
+# Fairbanks 162.5k (the Truth). Not listed on purpose: the units that run on
 # their normal entry and get no heroic template (handoff 3.3): the Rallying Banner 300907, the relic trigger 300911,
 # the Spectral Troll 300917, the Phantom Grunt 300918, the generic stalkers 300922 and 300958, the two recruits
 # 300941 and 300943, the planted Ravager 300945, the Seedling 300947, the Briar 300948 and the spirit 300957.
@@ -210,36 +211,36 @@ def _boss(health: int, heroic_entry: int | None = None, immunity: dict | None = 
 # unit). A unit with a lower entry than one already minted (a spare id given a template later) must not join a later
 # mint, or the ids shift. --check and the test catch a drift.
 _KIT_ADD_HEROIC_WAVE_1 = {
-    **{entry: dict(health=20_000) for entry in range(300900, 300903)},  # Ironspine's Fist, Ribcage, Eye
+    **{entry: dict(health=25_000) for entry in range(300900, 300903)},  # Ironspine's Fist, Ribcage, Eye
     # Galvar, Fairbell, Voss, Goodchilde (the Desecration's risen): about 600 a swing (D4H, sized against the tank row)
-    **{entry: dict(health=20_000, melee=600) for entry in range(300903, 300907)},
-    300908: dict(health=15_000),  # Loksey's Tracking Hound
-    300909: dict(health=4_000),  # Kennel Pup
-    300910: _boss(240_000, 310467),  # Ambrose Kell
-    300912: dict(health=6_000),  # Gallery Skeleton (Kell)
-    300913: _boss(220_000, 310469),  # Lector Hollis Grey
-    300914: dict(health=15_000),  # Cursed Book (Hollis Grey)
-    300915: dict(health=20_000),  # Infernal
-    300916: dict(health=2_500),  # Spiderling
+    **{entry: dict(health=25_000, melee=600) for entry in range(300903, 300907)},
+    300908: dict(health=18_750),  # Loksey's Tracking Hound
+    300909: dict(health=5_000),  # Kennel Pup
+    300910: _boss(300_000, 310467),  # Ambrose Kell
+    300912: dict(health=7_500),  # Gallery Skeleton (Kell)
+    300913: _boss(275_000, 310469),  # Lector Hollis Grey
+    300914: dict(health=18_750),  # Cursed Book (Hollis Grey)
+    300915: dict(health=25_000),  # Infernal
+    300916: dict(health=3_125),  # Spiderling
     # Arcane Anchor (Doan): level 60 by the tier; no melee by its AI (npc_sm_arcane_anchor never attacks; the tier solve
     # owns DamageModifier).
-    300919: dict(health=5_000),  # Arcane Anchor (HANDOFF s10 balance default D, 2026-11-20)
-    300920: dict(health=15_625),  # Phylactery Shard (the Heresy)
-    300921: dict(health=6_000),  # Risen Purged (the Heresy)
+    300919: dict(health=6_250),  # Arcane Anchor (HANDOFF s10 balance default D, 2026-11-20)
+    300920: dict(health=19_533),  # Phylactery Shard (the Heresy)
+    300921: dict(health=7_500),  # Risen Purged (the Heresy)
 }
 _KIT_ADD_HEROIC_WAVE_2 = {
-    300940: _boss(270_000, 310476),  # Forgemaster Gideon Crell
-    300942: _boss(300_000, 310477),  # Drillmaster Corin Halden
-    300944: dict(health=5_000),  # Scarlet Garrison Trainee (Call to Arms)
-    300946: _boss(300_000, 310479),  # Brother Aldous Thorne
-    300949: dict(health=8_000),  # Blessed Bramble (Thorne; HANDOFF s10 balance default C)
-    300950: dict(health=15_000),  # Chapel Guard Champion (the Last Stand)
-    300951: dict(health=15_000),  # Captain of the Guard
-    300952: dict(health=12_000),  # Company Chaplain
-    300953: dict(health=15_000),  # Company Monk
-    300954: dict(health=12_000),  # Company Wizard
-    300955: dict(health=15_000),  # Company Abbot
-    300956: _boss(130_000),  # Fairbanks at the vigil (no loot of his own, no bind: _HEROIC_EXTRA)
+    300940: _boss(337_500, 310476),  # Forgemaster Gideon Crell
+    300942: _boss(375_000, 310477),  # Drillmaster Corin Halden
+    300944: dict(health=6_250),  # Scarlet Garrison Trainee (Call to Arms)
+    300946: _boss(375_000, 310479),  # Brother Aldous Thorne
+    300949: dict(health=10_000),  # Blessed Bramble (Thorne; HANDOFF s10 balance default C)
+    300950: dict(health=18_750),  # Chapel Guard Champion (the Last Stand)
+    300951: dict(health=18_750),  # Captain of the Guard
+    300952: dict(health=15_000),  # Company Chaplain
+    300953: dict(health=18_750),  # Company Monk
+    300954: dict(health=15_000),  # Company Wizard
+    300955: dict(health=18_750),  # Company Abbot
+    300956: _boss(162_500),  # Fairbanks at the vigil (no loot of his own, no bind: _HEROIC_EXTRA)
 }
 _KIT_ADD_HEROIC = {**_KIT_ADD_HEROIC_WAVE_1, **_KIT_ADD_HEROIC_WAVE_2}
 
@@ -384,24 +385,25 @@ scarlet_monastery = dungeon(
         normal_only_creatures=(300923, 300924, 300925, 300926),
         overrides=_with_extra({
             # Wave 1: the Graveyard and the Library.
-            3983: _boss(280_000, 310424),  # Interrogator Vishas
-            6489: _boss(240_000, 310453),  # Ironspine
-            6488: _boss(170_000, 310452),  # the Fallen Champion (council, no bind: _HEROIC_EXTRA)
-            6490: _boss(130_000, 310454),  # Azshir the Sleepless (council, no bind: _HEROIC_EXTRA)
-            4543: _boss(300_000, 310448),  # Bloodmage Thalnos (hard mode 360k by script)
-            3974: _boss(210_000, 310420),  # Houndmaster Loksey
-            6487: _boss(230_000, 310451),  # Arcanist Doan (hard mode 400k by script)
+            3983: _boss(350_000, 310424),  # Interrogator Vishas
+            6489: _boss(300_000, 310453),  # Ironspine
+            6488: _boss(212_500, 310452),  # the Fallen Champion (council, no bind: _HEROIC_EXTRA)
+            6490: _boss(162_500, 310454),  # Azshir the Sleepless (council, no bind: _HEROIC_EXTRA)
+            4543: _boss(375_000, 310448),  # Bloodmage Thalnos (hard mode 450k by script)
+            3974: _boss(262_500, 310420),  # Houndmaster Loksey
+            6487: _boss(287_500, 310451),  # Arcanist Doan (hard mode 500k by script)
             # Wave 2: the Armory and the Cathedral (stock heroic copies until BIND_WAVE_2 flips)
             **_wave("2", {
-                3975: _boss(320_000, 310421),  # Herod (hard mode 400k from the pull by script)
-                # Scarlet Trainee (his death summons): 2.5k each (the Build spec). Melee sized against the tank row
-                # (handoff rule 19, balance default C), not the normal tier's 200: 20 x 100 a 2.0 s swing = 1,000 DPS,
-                # 24% of the 4,110 tank row a second with all twenty up (D4H's four risen: 29%). 50k in all goes in
+                3975: _boss(400_000, 310421),  # Herod (hard mode 500k from the pull by script)
+                # Scarlet Trainee (his death summons): 2.5k each (the Build spec; 3,125 since heroic-health-25). Melee
+                # sized against the tank row (handoff rule 19, balance default C), not the normal tier's 200: 20 x 100 a
+                # 2.0 s swing = 1,000 DPS, 24% of the 4,110 tank row a second with all twenty up (D4H's four risen:
+                # 29%). 50k in all (62.5k since the raise) goes in
                 # about 10-12 s to a bot group's AoE (3 DPS x ~1.3k at 5 targets plus the tank), so the group takes
                 # about 6k spread before the swarm is down; single target (~700 DPS) it falls off linearly.
-                6575: dict(health=2_500, melee=100),
-                3976: _boss(250_000),  # Scarlet Commander Mograine (no bind: _HEROIC_EXTRA)
-                3977: _boss(220_000, 310423),  # High Inquisitor Whitemane (hard mode 340k by script)
+                6575: dict(health=3_125, melee=100),
+                3976: _boss(312_500),  # Scarlet Commander Mograine (no bind: _HEROIC_EXTRA)
+                3977: _boss(275_000, 310423),  # High Inquisitor Whitemane (hard mode 425k by script)
                 4542: dict(columns=_NO_BIND),  # High Inquisitor Fairbanks: the tier's health, no credit so no bind
             }),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},

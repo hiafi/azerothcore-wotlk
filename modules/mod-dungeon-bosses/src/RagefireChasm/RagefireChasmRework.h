@@ -749,7 +749,7 @@ namespace RagefireChasmRework
 
     namespace Oggleflint
     {
-        NH<std::uint32_t> constexpr kHealth{ 21360, 317408 };           // HealthModifier 60 on 356; WP-H's override
+        NH<std::uint32_t> constexpr kHealth{ 21360, 396760 };           // HealthModifier 60 on 356; WP-H's override
 
         // OG1 Borer Hunt, the chase (marks nothing: no damage, no telegraph)
         NH<std::uint32_t> constexpr kHuntFirstMs{ 10000, 10000 };
@@ -789,7 +789,7 @@ namespace RagefireChasmRework
 
     namespace Jergosh
     {
-        NH<std::uint32_t> constexpr kHealth{ 21490, 335352 };           // HealthModifier 70 on 307; WP-H's override
+        NH<std::uint32_t> constexpr kHealth{ 21490, 419190 };           // HealthModifier 70 on 307; WP-H's override
 
         // JR1 Immolate (kickable; never one already burning; none while kImmolateMaxBurning players burn)
         NH<std::uint32_t> constexpr kImmolateFirstMs{ 3000, 3000 };
@@ -837,7 +837,7 @@ namespace RagefireChasmRework
 
     namespace Bazzalan
     {
-        NH<std::uint32_t> constexpr kHealth{ 23140, 332668 };           // HealthModifier 65 on 356; WP-H's override
+        NH<std::uint32_t> constexpr kHealth{ 23140, 415835 };           // HealthModifier 65 on 356; WP-H's override
 
         // BZ1 Sinister Strike and combo points, BZ2 the finisher bag
         std::uint32_t constexpr kStrikeFirstMs = 2000;
@@ -894,7 +894,7 @@ namespace RagefireChasmRework
 
     namespace Taragaman
     {
-        Tri<std::uint32_t> constexpr kHealth{ 24351, 418124, 814884 };  // HealthModifier 68.4 on 356; WP-H; the pour
+        Tri<std::uint32_t> constexpr kHealth{ 24351, 522655, 1018605 }; // HealthModifier 68.4 on 356; WP-H; the pour
 
         // TG1 Feast (section 7 #30 A)
         Tri<std::uint32_t> constexpr kFeastFirstMs{ 18000, 16000, 15000 };
@@ -966,7 +966,7 @@ namespace RagefireChasmRework
         std::uint32_t constexpr kComboEveryMs = 25000;
         std::uint32_t constexpr kComboNovaAfterSpinMs = 2000;
         std::uint32_t constexpr kGlobuleEveryMs = 20000;                    // the first wave at the phase's start
-        std::uint32_t constexpr kGlobuleHealth = 6000;
+        std::uint32_t constexpr kGlobuleHealth = 7500;
         float constexpr kGlobuleSpeed = 2.5f;
         float constexpr kGlobuleReachYd = 2.f;
         float constexpr kGlobuleDrunkHealPct = 2.f;                         // of his max health, plus a Gorged stack

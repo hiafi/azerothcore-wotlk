@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Stratholme S15: Baron Rivendare's hard mode, the Ultimatum (heroic only). WP-S15 owns this file.
  * Build spec: docs/dungeons/stratholme-rework.md ST 3709-3747 (Hard mode), ST 3807-3828 (Implementation), ST 3868-3871
- * (the HM rows); handoff section 3.7, section 3.5 row S15, section 3.6 (500k), section 11 #1 (two "Condemned" names
+ * (the HM rows); handoff section 3.7, section 3.5 row S15, section 3.6 (625k), section 11 #1 (two "Condemned" names
  * kept; the boss's is its own id in 206720-206734). Pure part: BaronHardModeLogic.h (tests/strat_ultimatum_test.cpp).
  * Data: apps/dbc-tools source/npcs/stratholme/baron_hard_mode.py (spells 206720-206734, Ysida, Risen 300589) and
  * WP-S15's SQL rev (Ysida's gossip option and its conditions, her SmartAI select row, texts 11-14 and her line 2).
@@ -13,7 +13,7 @@
  *
  * The fight (UltimatumFight, a BaronHardMode on S14's AI through BaronFight.h; S14 makes one per heroic pull with the
  * flag lit):
- *   pull             500k (create health, restored on a wipe), mounted on the Deathcharger (display 10718), yell 11,
+ *   pull             625k (create health, restored on a wipe), mounted on the Deathcharger (display 10718), yell 11,
  *                    the loot bit, Ysida, Risen above the skeletons in the kill order.
  *   HM1 Execution    first at 15 s, then every 25 s on a fixed cadence (S14's cast queue; the charge waits for it
  *                    and it for the charge, the Shadow Bolt for both; a late start never pushes the next one):
@@ -22,7 +22,7 @@
  *                    distance from him) takes 30% Shadow x (1 + their Condemned stacks) (206721) and a Condemned
  *                    stack. Nobody: Ysida loses a third of her life (206722's look). The third miss and she falls:
  *                    she is hidden (alive, out of sight: never killed mid-attempt, so a wipe needs no corpse and no
- *                    respawn), her cage opens, Ysida, Risen (300589, 40k) rises at her spot (yell 14) and he gains
+ *                    respawn), her cage opens, Ysida, Risen (300589, 50k) rises at her spot (yell 14) and he gains
  *                    the Price of Defiance (+200% damage, 206725). No executions after that.
  *   HM2 Condemned    206723, a stack per execution taken, the whole fight, no cap; 206724, 1% Shadow a second, 10 s.
  *   HM3 Deathcharger first at 22 s, then every 30 s (a fixed cadence): the farthest non-tank is marked (206726,
@@ -39,7 +39,7 @@
  *   HM4 rot          Death and Decay lasts 45 s (DeathAndDecayLifeMs); every live rot (Death and Decay's and the
  *                    trail's) heals him 1% of his maximum health and each undead of his (skeletons, Ysida, Risen) 5%
  *                    of theirs a second while they stand inside, once a second per unit (206731).
- *   cleanup          death, evade, reset: the Price, the mount, the 500k (a wipe only), Condemned on every player; on
+ *   cleanup          death, evade, reset: the Price, the mount, the 625k (a wipe only), Condemned on every player; on
  *                    a wipe a fallen Ysida shows again in her closed cage at full health (S14 despawns Ysida, Risen,
  *                    the piles, the rots and the skeletons); on a kill a fallen Ysida dies before the instance reads
  *                    her (the exit gate). The flag stays with the instance (ruling 60).

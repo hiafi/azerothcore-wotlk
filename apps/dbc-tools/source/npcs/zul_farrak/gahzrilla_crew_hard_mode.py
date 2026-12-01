@@ -10,8 +10,8 @@ PoolFight.h and a PoolAlly handler on CR's crew.
 
 - 301031 the Wellspring (npc_zf_wellspring), GZ15: a spring that feeds its own puddle (the 6 yd water sheet that
   cannot freeze and grows 2 yd every 5 s is D7's water field's; its disc is D7's water display). Attackable, hostile
-  (Gahz'rilla's beast faction 107), passive, never moves, no loot, no XP. 40,000 health on heroic (WP-H's kit
-  override; the hard mode is heroic only, the normal row is the same 40,012 at 13.11 on the level 60 warrior base
+  (Gahz'rilla's beast faction 107), passive, never moves, no loot, no XP. 50,000 health on heroic (WP-H's kit
+  override; the hard mode is heroic only, the normal row is the same 49,992 at 16.38 on the level 60 warrior base
   3,052). It wears the invisible stalker display 11686 (no lasting geyser model exists, VISUALS C4 #4): the one-shot
   geyser 214150 repeats on it every 4 s over its water disc, and its nameplate shows it. Its heroic template is
   WP-H's predicted 310542 (difficulty_entry_1, the lock's next kit line after the Pyramid's three specialists).
@@ -93,7 +93,7 @@ _SCRIPT_BP = ("Zul'Farrak pool hard mode: the script's base point (a percent of 
 
 # --- constants (GahzrillaCrewHardModeLogic.h; lib/test_zul_farrak_crew_hard_mode.py pins each) ------------------------
 
-WELLSPRING_HEALTH = 40_000          # SP Build spec; WP-H's kit override on the heroic copy (zul_farrak.py)
+WELLSPRING_HEALTH = 50_000          # SP Build spec, +25%; WP-H's kit override on the heroic copy (zul_farrak.py)
 WELLSPRING_HEROIC = 310542          # WP-H's predicted heroic entry (s4 "kit adds' difficulty_entry_1")
 PLANT_MS = 5000                     # Tune::kPlantMs
 CHOSEN_MARK_MS = 4000               # Tune::kChosenMarkMs

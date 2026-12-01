@@ -8,12 +8,12 @@ SmolderwebLogic.h names the same ids).
 - 10596 Mother Smolderweb: boss_mother_smolderweb_rework (SmartAI off: the S0 SQL rev dropped her Mother's Milk,
   Crystallize and death-spiderling rows), the build spec's normal health (165k = HealthModifier 55.724 on the level 59
   warrior class base 2,961), DamageModifier 5.75 (the upstream sniff value, S0's), stun immunity 1972 (SP: stun immune;
-  it adds the sleep immunity the stock -250 lacked), INSTANCE_BIND. Heroic 218k is WP-H's override. Stock Mother's Milk
+  it adds the sleep immunity the stock -250 lacked), INSTANCE_BIND. Heroic 272.5k: WP-H's override. Stock Mother's Milk
   16468 is cast on nobody in the fight (Last Milk gives it to the quest holders at her death), Crystallize 16104 is
   retired from her kit, the stock death spiderlings (16103) are cast again from C++. Her loot is untouched.
 - 300705 Smolderweb Broodling: her own entry (not the stock Spire Spiderling 10375, trash in the cave), a beast of
   the stock spiderling's display, 2,000 health at 5 players (HealthModifier 0.6553 on the level 60 warrior base 3,052;
-  heroic 3,000 is WP-H's override, difficulty_entry_1 310289: the second wave 1 kit add of heroic_ids.lock's order),
+  heroic 3,750 is WP-H's override, difficulty_entry_1 310289: the second wave 1 kit add of heroic_ids.lock's order),
   a weak bite (DamageModifier 1.0, the Mojo Mystic's), no loot, no XP. npc_brs_broodling (a ScriptedAI) goes for the
   player with the most Venom, else the player who hatched its egg. The ladder applies at its pull (the DD summoner
   rule).

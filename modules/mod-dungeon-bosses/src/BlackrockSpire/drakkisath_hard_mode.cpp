@@ -12,20 +12,20 @@
  *                        (the option's `conditions` mirror the rule) lights DATA_GENERALS_ARMY (the instance refuses it
  *                        otherwise), the herald's line 0, his line 9, and the herald runs to the alcove. It comes back
  *                        to the entrance when the attempt ends (the instance clears the flag; DR19).
- *   DR12 The Muster      1:30 on a timer: he stays rooted in his alcove (240k x the ladder for the whole fight), his
- *                        brands as heroic and his blade on whoever reaches him; the Elite Guards (30k each) hold the
+ *   DR12 The Muster      1:30 on a timer: he stays rooted in his alcove (300k x the ladder for the whole fight), his
+ *                        brands as heroic and his blade on whoever reaches him; the Elite Guards (37.5k each) hold the
  *                        alcove's mouth and strike anyone within 8 yd; the side gates open and a squad marches in every
  *                        20 s (alternating gates): Vanguard, Fire Line, Shield Wall, then one soldier larger. Anyone
  *                        who hurts him from beyond 10 yd is answered with a Fire Blast circle (no free damage window).
- *   DR13 Vanguard        Dragonspawn (17k) fixate a random player (the kit's Chaser) and wind up Cleaving Charge (90
- *                        degrees, 8 yd, 35%, Weakened; the fixated player aims it and is spared); a Captain (23k):
+ *   DR13 Vanguard        Dragonspawn (21.25k) fixate a random player (the kit's Chaser) and wind up Cleaving Charge (90
+ *                        degrees, 8 yd, 35%, Weakened; the fixated player aims it and is spared); a Captain (28.75k):
  *                        +25% damage to soldiers within 10 yd (the aura on their melee and stock spells, the percent on
  *                        their registry hits), Arcing Smash and Mortal Strike.
- *   DR14 Fire Line       Fire Tongues (13k): Scattering Flame (2 / 4 marks, 6 yd, 3 s, 30%, Weakened to others inside)
- *                        and Fireball Volley (2 s, interruptible; landed 20% to everyone); a Dragon Guard.
- *   DR15 Shield Wall     Dragon Guards (21k): 50% less damage from the front; in turn, a Shield Charge every 10 s (2 s
- *                        wind-up, a 4 yd lane 25 yd at a random player, 30%, Weakened, 5 yd knockback aside); Shield
- *                        Slam.
+ *   DR14 Fire Line       Fire Tongues (16.25k): Scattering Flame (2 / 4 marks, 6 yd, 3 s, 30%, Weakened to others
+ *                        inside) and Fireball Volley (2 s, interruptible; landed 20% to everyone); a Dragon Guard.
+ *   DR15 Shield Wall     Dragon Guards (26.25k): 50% less damage from the front; in turn, a Shield Charge every 10 s
+ *                        (2 s wind-up, a 4 yd lane 25 yd at a random player, 30%, Weakened, 5 yd knockback aside);
+ *                        Shield Slam.
  *   DR16 The field       at 1:30: line 3, he steps down (unrooted) with the living Guards (released), his whole kit
  *                        starts over (Seared Flesh at 10 too); a squad every 45 s, each with the Champion's Call.
  *   DR17 The Call        line 4, a 4 yd circle 8 yd in front of him for 5 s (a Soak: no bot may claim it for the first
@@ -35,7 +35,7 @@
  *                        round him and the challenger (pushes everyone else out; pets spared, the challenger dies
  *                        stepping out: the defaults pending the user), six blows 2 s apart at the challenger only (1.5
  *                        s telegraphs, the bots kept inside the ring by RingInside); each avoided blow +1 Finesse;
- *                        18,000 damage by the challenger wins at once (Humbled 10 s, line 6); time up or a dead
+ *                        22,500 damage by the challenger wins at once (Humbled 10 s, line 6); time up or a dead
  *                        challenger: a Trophy (+10% his damage; line 7). An early end interrupts the bar (B14 ends the
  *                        hold).
  *   DR19 Reset           OnEnd ends the Call and the Challenge, cancels every mechanic, removes the auras (Trophy,

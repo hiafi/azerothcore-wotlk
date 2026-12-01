@@ -4,7 +4,7 @@ build spec docs/dungeons/deadmines-rework.md "Mr. Smite" SM1-SM13). WP-B5 owns t
 only; C++ names in modules/mod-dungeon-bosses/src/Deadmines/MrSmiteLogic.h).
 
 - 646 Mr. Smite: rebound from core's boss_mr_smite (untouched) to boss_mr_smite_rework, normal 17.0k
-  (HealthModifier 35.1), the new stun immunity set. Heroic 472k is deadmines.py's override. The harpoon
+  (HealthModifier 35.1), the new stun immunity set. Heroic 590k is deadmines.py's override. The harpoon
   (creature_equip_template 646 id 4, item 44236), texts 4-5 and the Blackguard removal are WP-B5's SQL rev.
 
 Spells. Every registry mechanic (Sweeping Slash, Backswing, Reckless Charge, Hammer Drop, debris, Shockwave,

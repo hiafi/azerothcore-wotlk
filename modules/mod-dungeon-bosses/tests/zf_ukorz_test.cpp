@@ -198,10 +198,11 @@ namespace
         float const botPctPerSec = 2500.f / static_cast<float>(Health::kRuuzlu.normal) * 100.f;
         float const botFillSec = Tune::kFuryMaxStacks * Tune::kFuryPartnerPctPerStack.normal / botPctPerSec;
         CHECK(botFillSec > 18.f && botFillSec < 24.f);
-        // Heroic bots at 5,500 on 233,478: 2.36% a second, 3% a stack: full in about 13 s (switch every 8 s).
+        // Heroic bots at their measured 5,500 on 291,848 (x 1.25 since heroic-health-25): 1.88% a second, 3% a
+        // stack: full in about 16.3 s (13 s before; switch every 8 s).
         float const hPctPerSec = 5500.f / static_cast<float>(Health::kRuuzlu.heroic) * 100.f;
         float const hFillSec = Tune::kFuryMaxStacks * Tune::kFuryPartnerPctPerStack.heroic / hPctPerSec;
-        CHECK(hFillSec > 11.f && hFillSec < 15.f);
+        CHECK(hFillSec > 15.f && hFillSec < 18.f);
     }
 
     void TestFavored()
@@ -273,21 +274,21 @@ namespace
     {
         std::uint32_t const max = Health::kUkorz.heroic;
         std::uint32_t const line = HoldHealth(max, Tune::kHoldPct);
-        CHECK(line == 80024);           // ceil(266,745 x 0.3)
+        CHECK(line == 100030);          // ceil(333,431 x 0.3)
         CHECK(static_cast<double>(line) >= max * 0.3);
         // A hit that would cross the line stops on it; once there, nothing gets through.
-        CHECK(HoldDamage(100000, max, 50000, Tune::kHoldPct) == 100000 - line);
-        CHECK(HoldDamage(100000, max, 5000, Tune::kHoldPct) == 5000);
+        CHECK(HoldDamage(120000, max, 50000, Tune::kHoldPct) == 120000 - line);
+        CHECK(HoldDamage(120000, max, 5000, Tune::kHoldPct) == 5000);
         CHECK(HoldDamage(line, max, 5000, Tune::kHoldPct) == 0);
         CHECK(AtHold(line, max, Tune::kHoldPct));
         CHECK(!AtHold(line + 1, max, Tune::kHoldPct));
         CHECK(!AtHold(0, max, Tune::kHoldPct));
-        // UK10: Ukorz takes Ruuzlu's remaining life: about 150k in all at the built heroic health (SP: about 112k on
-        // its own numbers), never past his maximum.
+        // UK10: Ukorz takes Ruuzlu's remaining life: about 188k in all at the built heroic health (150k before
+        // heroic-health-25; SP: about 112k on its own numbers), never past his maximum.
         std::uint32_t const ruuzluLine = HoldHealth(Health::kRuuzlu.heroic, Tune::kHoldPct);
         std::uint32_t const called = CalledHealth(line, ruuzluLine, max);
         CHECK(called == line + ruuzluLine);
-        CHECK(called > 145000 && called < 155000);
+        CHECK(called > 185000 && called < 190000);
         CHECK(CalledHealth(max - 10, 1000, max) == max);
     }
 

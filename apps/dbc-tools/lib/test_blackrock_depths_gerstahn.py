@@ -249,7 +249,7 @@ class GerstahnDeclarationTest(unittest.TestCase):
             self.assertEqual(int(shield["effect1"]["base_points"]) + 1, int(absorb[i]))
             self.assertEqual(shield["effect2"]["apply_aura"], AURA_DAMAGE_SHIELD)
             self.assertEqual(int(shield["effect2"]["base_points"]) + 1, int(reflect[i]))
-        self.assertEqual(absorb, (4000, 6500))
+        self.assertEqual(absorb, (4000, 8125))
         knowledge = self.spells[KNOWLEDGE]
         self.assertEqual(knowledge["effect1"]["apply_aura"], AURA_MOD_DAMAGE_PERCENT_DONE)
         self.assertEqual(int(knowledge["effect1"]["base_points"]), int(_header_value("kKnowledgePctPerStack")))

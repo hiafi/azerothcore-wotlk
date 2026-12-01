@@ -42,7 +42,7 @@ namespace
 
     void TestRise()
     {
-        CHECK(kAvatarHealth == 260000);
+        CHECK(kAvatarHealth == 325000);
         CHECK(kAvatarDisplay == 11121);
         CHECK(kAvatarScale >= 0.12f && kAvatarScale <= 0.18f);
         // 58 yd tall at 1.0: 7-10 yd on the dais.

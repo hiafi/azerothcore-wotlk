@@ -90,7 +90,7 @@ namespace ZfAntusul
     namespace Tune
     {
         // AS1 Servants: one on the pull, then one every 25 s (heroic 20 s), at most 3 alive. A rise due with 3 alive
-        // is skipped (the next one stays on its grid). Stationary, no melee; stock 5,757 health (heroic 15,000: WP-H).
+        // is skipped (the next one stays on its grid). Stationary, no melee; stock 5,757 health (heroic 18,750: WP-H).
         std::uint32_t constexpr kRiseFirstMs = 0;
         inline constexpr NH<std::uint32_t> kRiseEveryMs{ 25000, 20000 };
         std::uint32_t constexpr kServantCap = 3;

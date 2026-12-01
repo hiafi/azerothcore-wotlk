@@ -8,9 +8,9 @@ names the same ids).
 - 10502 Lady Illucia Barov: boss_lady_illucia_barov_rework (SmartAI off; WP-S10's SQL rev drops the five stock rows),
   the build spec's normal health (160k: HealthModifier 65.52 on the level 60 class base 2,442), DamageModifier 3.5 (the
   stock value: SC "Sets its own DamageModifier", the live 6.5 is a mod-progression leftover), stun immunity 1972,
-  INSTANCE_BIND. Heroic 250k is WP-H's override (source/world/dungeons/scholomance.py). No boss-kit units (SC: the four
-  Risen Bonewarders stay trash).
-- Her Graduate Examiner (S13, 300554) runs the same C++ in examiner mode (npc_sc_examiner_illucia, 80k by script);
+  INSTANCE_BIND. Heroic 312.5k is WP-H's override (source/world/dungeons/scholomance.py). No boss-kit units (SC: the
+  four Risen Bonewarders stay trash).
+- Her Graduate Examiner (S13, 300554) runs the same C++ in examiner mode (npc_sc_examiner_illucia, 100k by script);
   WP-S13 declares the entry. The Shadow Vault's solo lesson (detention) is C++ too and uses 206316 / 206317.
 
 Spells. The Foresight markers, the Memory trail and the Fear's end marker deal their damage through dungeon copies of

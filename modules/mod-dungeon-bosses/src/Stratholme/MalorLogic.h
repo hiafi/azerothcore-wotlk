@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Stratholme S4: Malor the Zealous (11032), the pure, host-testable part (no engine headers).
  * Build spec ST 1239-1289 (docs/dungeons/stratholme-rework.md), design ST 1150-1238, handoff section 3.4 rows MZ,
- * section 3.5 row S4, section 3.6 (normal 175k, heroic 230k), section 3.8 (his arena and the tank spots). Tested by
+ * section 3.5 row S4, section 3.6 (normal 175k, heroic 287.5k), section 3.8 (his arena and the tank spots). Tested by
  * tests/strat_malor_test.cpp.
  *
  *   Spells         the WP's ids, inside kSpellsMalor (206480-206499), declared in apps/dbc-tools

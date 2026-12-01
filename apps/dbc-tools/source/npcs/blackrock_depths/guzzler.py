@@ -16,15 +16,15 @@ Creature templates (held back until wave 2 binds, `_common.py` BIND_WAVE_2: stoc
   9543 Ribbly Screwspigot   40,000 (HealthModifier 16.307 on the level 53 warrior base 2,453), DamageModifier 3.5 (the
                             stock value), the stock immunity -251 (a non-boss: the spec's text; the heroic copy
                             states -251 too), no INSTANCE_BIND (credit 240 dropped; the stock flags_extra 0),
-                            SmartAI kept. Heroic 60,000 is WP-H's override.
+                            SmartAI kept. Heroic 75,000 is WP-H's override.
   10043 Ribbly's Crony (x3) 6,000 (HealthModifier 2.709 on the level 50 warrior base 2,215, the middle of the 48-52
                             range: 5,586 to 6,423 at the ends), DamageModifier 3.5, stock kit (Eviscerate 15692,
-                            Sinister Strike 15581). Heroic 9,000 is WP-H's.
+                            Sinister Strike 15581). Heroic 11,250 is WP-H's.
   9499 Plugger Spazzring    40,000 (HealthModifier 19.13 on the level 55 paladin base 2,091), DamageModifier 3.5, 1972
                             (stock -324 held every CC mechanic AND the interrupt: his Shadow Bolts and Immolates can
                             now be interrupted, a reward, and he is still stun immune), no INSTANCE_BIND (credit 241
                             dropped; the stock flags_extra 0), SmartAI kept.
-                            Heroic 60,000 is WP-H's.
+                            Heroic 75,000 is WP-H's.
   9545 Grim Patron          HealthModifier 0.6 (about 1,300 at level 50), DamageModifier 3.5 -> 1.5
   9547 Guzzling Patron      HealthModifier 0.6 (about 930), DamageModifier 1.5
   9554 Hammered Patron      HealthModifier 1.5 (about 3,300), DamageModifier 1.5

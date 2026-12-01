@@ -5,7 +5,7 @@
  * the book and the alchemy table show or can be used). WP-S12 owns this file; tests/scholo_keepsake_test.cpp tests it.
  *
  * Build spec: docs/dungeons/scholomance-rework.md SC 1087-1121 (Hard mode, approved 2026-10-30), SC 1122-1134 (tuning),
- * SC 1207-1209 (RF9-RF11); handoff section 3.5 row S12, section 3.6 (lich 400k, human 400k, tomb 12k) and section 10
+ * SC 1207-1209 (RF9-RF11); handoff section 3.5 row S12, section 3.6 (lich 500k, human 500k, tomb 15k) and section 10
  * (the user's page, book and alchemy table spots: the table starts the hard mode, not the Embalming Fluid). The fight
  * runs on S4's AI (boss_ras_frostwhisper_rework) through RasFight.h; ras_hard_mode.cpp is the engine side.
  *
@@ -58,15 +58,15 @@ namespace ScholoRasHardMode
     // Tuning (SC "Tuning starting points" and the build spec table, approved 2026-10-30)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health: the lich 400k (set at the pull, by script), then the human form back to the same 400k.
-    std::uint32_t constexpr kLichHealth = 400000;
-    std::uint32_t constexpr kHumanHealth = 400000;
+    // Health: the lich 500k (set at the pull, by script), then the human form back to the same 500k.
+    std::uint32_t constexpr kLichHealth = 500000;
+    std::uint32_t constexpr kHumanHealth = 500000;
 
-    // RF3 HM: the permanent tomb, a 12k unit on the frozen player. At zero it cracks (not selectable, a 1.5 s cast
+    // RF3 HM: the permanent tomb, a 15k unit on the frozen player. At zero it cracks (not selectable, a 1.5 s cast
     // bar and the 6 yd thaw circle on the floor), then bursts and lets the player go: the thaw's numbers are S4's
     // (RasLogic.h kThawRadius, kThawPct 45% heroic, Weakened, +3 Chill). The crack is this WP's call: S4's 250 ms
     // thaw would hit every melee player breaking the tomb with no chance to step out.
-    std::uint32_t constexpr kTombHealth = 12000;
+    std::uint32_t constexpr kTombHealth = 15000;
     std::uint32_t constexpr kTombCrackMs = 1500;
 
     // RF9 the transition: 3 s untargetable, the yell, the human form, healing to full over the 3 s.

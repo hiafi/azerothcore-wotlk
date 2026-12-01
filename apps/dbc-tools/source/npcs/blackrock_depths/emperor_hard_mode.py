@@ -7,7 +7,7 @@ src/BlackrockDepths/BlackrockDepthsRework.h only; EmperorHardModeLogic.h names t
 src/BlackrockDepths/emperor_hard_mode.cpp, on D23's hooks (EmperorFight.h).
 
 No creature or object of its own: the Avatar is Dagran (9019, heroic 310344) with display 11121 at a creature scale
-set by the script (0.15, _visuals.py AVATAR_SCALE_RANGE), 260,000 health set by the script, rooted on the throne; Moira
+set by the script (0.15, _visuals.py AVATAR_SCALE_RANGE), 325,000 health set by the script, rooted on the throne; Moira
 (8929) is caged by D23 (211630 / 211631). The stones are the shared generic stalker 300796 with a state aura. The
 texts are D23's (9019 groups 11 and 12, rev_emperor_blackrock_depths.sql); no SQL rev of its own (no text, spawn or
 SmartAI row to write). The hard mode loot list and the Dark Keeper Key at 100% are L-2's (the loot bit rides the kill).

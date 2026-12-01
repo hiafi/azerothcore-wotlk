@@ -96,11 +96,11 @@ namespace
         CHECK(TaragamanArena().Contains(kTaragamanSpawn.XY(), kTaragamanSpawn.z));
         CHECK(ArenaFor(BOSS_TARAGAMAN).Contains(kTaragamanSpawn.XY(), kTaragamanSpawn.z));
         CHECK(TaragamanArena().Contains(kHub.XY(), kHub.z));
-        // Health (user 2026-11-25): HealthModifier 68.4 on the level 16 warrior base 356 (rounded up); heroic 137 and
-        // the hard mode 267 on 3,052.
+        // Health (user 2026-11-25, heroic and hard mode +25% 2026-11-30): HealthModifier 68.4 on the level 16 warrior base
+        // 356 (rounded up); heroic 171.25 and the hard mode 333.75 on 3,052.
         CHECK(Tune::kHealth.normal == (684 * 356 + 9) / 10);
-        CHECK(Tune::kHealth.heroic == 137 * 3052);
-        CHECK(Tune::kHealth.hardMode == 267 * 3052);
+        CHECK(Tune::kHealth.heroic == 17125 * 3052 / 100);
+        CHECK(Tune::kHealth.hardMode == 33375 * 3052 / 100);
         // The floor band holds every measured floor point of the plateau and no lava.
         CHECK(OnFloorBand(kHub.z));
         for (Point3 const& p : kSpikePoints)
@@ -151,8 +151,8 @@ namespace
         CHECK(Tune::kGorgedCap(Mode::Normal) == 3 && Tune::kGorgedCap(Mode::Heroic) == 0
             && Tune::kGorgedCap(Mode::HardMode) == 0);
         CHECK(PctOfHealth(24351, Tune::kGorgeHealPct) == 730);
-        CHECK(PctOfHealth(418124, Tune::kDevourHealPct) == 4181);
-        CHECK(PctOfHealth(814884, Tune::kGlobuleDrunkHealPct) == 16297);
+        CHECK(PctOfHealth(522655, Tune::kDevourHealPct) == 5226);
+        CHECK(PctOfHealth(1018605, Tune::kGlobuleDrunkHealPct) == 20372);
 
         CHECK(!HasDevour(Mode::Normal) && HasDevour(Mode::Heroic) && HasDevour(Mode::HardMode));
         CHECK(std::fabs(Tune::kDevourTickPct(Mode::Heroic) * Tune::kDevourTicks - 70.f) < 1e-4f);

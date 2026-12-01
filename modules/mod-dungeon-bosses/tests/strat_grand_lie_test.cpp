@@ -126,7 +126,7 @@ int main()
     CHECK(SwarmCap(Act::Lies) == 2 && SwarmCap(Act::LiesUponLies) == 3 && SwarmCap(Act::GrandLie) == 4);
     CHECK(CallEveryMs(Act::Lies) == 10000 && CallEveryMs(Act::LiesUponLies) == 12000);
     CHECK(CallEveryMs(Act::GrandLie) == 15000);
-    CHECK(kHardModeHealth == 600000);
+    CHECK(kHardModeHealth == 750000);
 
     // ---- Calls: one twin in turn, pairs, all three ------------------------------------------------------------------
     {
@@ -411,7 +411,7 @@ int main()
     // ---- Numbers (ST HM rows) ---------------------------------------------------------------------------------------
     CHECK(kTwinPct == 50.f && kMarkSplitPct == 100.f && kSwarmTickPct == 10.f);
     CHECK(kConeCount == 2 && kConeTargetPct == 25.f && kConeOthersPct == 50.f && kConeEveryMs == 20000);
-    CHECK(kInfernalHealth == 25000 && kInfernoEveryMs == 30000 && kVampiricPct == 3.f);
+    CHECK(kInfernalHealth == 31250 && kInfernoEveryMs == 30000 && kVampiricPct == 3.f);
     CHECK(kSwarmFirstMs == 15000 && kSwarmEveryMs == 20000 && kSwarmLifeMs == 30000 && kSwarmSpeed == 3.f);
     CHECK(kRingRadius == 10.f && kMarkStackRadius == 6.f && kMarkSpreadRadius == 7.f);
 

@@ -59,7 +59,7 @@ int main()
         }
         CHECK((starts == std::vector<std::uint32_t>{ 10, 28, 44, 58, 70, 80, 88, 94, 99, 104 }));
     }
-    // Handoff 3.6's timelines: normal 136,058 at 2,500 bot DPS dies near 54 s (3 Blocks); heroic 226,764 at 5,500 near
+    // Handoff 3.6's timelines: normal 136,058 at 2,500 bot DPS dies near 54 s (3 Blocks); heroic 283,455 at 6,875 near
     // 41 s (2 Blocks; the third at 44 s for a slower group).
     CHECK(BlocksBy(9999, false) == 0);
     CHECK(BlocksBy(10000, false) == 1);

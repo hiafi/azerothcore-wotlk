@@ -9,7 +9,7 @@
  *                      a random non-tank (healer included) and throws them into a random cell; its door slams shut.
  *                      A teleport, not crowd control. The jailed unit is confined to the cell and everyone else is kept
  *                      out of every closed cell (server movement ignores closed doors: DungeonKit::Confinement).
- *   RG2 Cell Door      an invisible stand-in on the door line (720 / 12,000), attackable from both sides; its death
+ *   RG2 Cell Door      an invisible stand-in on the door line (720 / 15,000), attackable from both sides; its death
  *                      opens the door. Bots: kill order (TargetEntry 300500, priority 2, BreakOut)
  *   RG3 Cell Key       one at 66% and one at 33%: a walk-over pickup (keyless players) along the corridor; the carrier
  *                      gets the Cell Key buff, and a carrier-only pickup at a closed occupied door opens it. A jailed

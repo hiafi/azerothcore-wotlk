@@ -191,7 +191,7 @@ namespace FaceHimAlone
     // The build spec's hard mode budget (SK 1500-1509) on Arugal's heroic numbers (ArugalLogic.h). Every heroic number
     // holds on hard mode (Moonrise's +2 per second included); the only change is that no ward takes 10 stacks off.
     // ----------------------------------------------------------------------------------------------------------------
-    std::uint32_t constexpr kArugalHeroicHealth = 405840;   // shadowfang_keep.py's heroic override (handoff s7 #7)
+    std::uint32_t constexpr kArugalHeroicHealth = 508368;   // shadowfang_keep.py's heroic override (handoff s7 #7)
 
     // Health left when the moon rises (30%).
     constexpr std::uint32_t MoonHealth()

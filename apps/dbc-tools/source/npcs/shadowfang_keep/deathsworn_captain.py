@@ -6,7 +6,7 @@ modules/mod-dungeon-bosses src/ShadowfangKeep/ShadowfangKeepRework.h; Deathsworn
 
 - 3872 Deathsworn Captain: bound to boss_deathsworn_captain_rework (SmartAI off; WP-S6's SQL rev drops the stock rows:
   the despawn roll, now the instance's, Battle Stance 7165, Cleave 15496, Hamstring 9080), normal 8,857 health
-  (HealthModifier 17, s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8; stock -114). Heroic 244,160 at boss tier is
+  (HealthModifier 17, s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8; stock -114). Heroic 305,200 at boss tier is
   WP-H's override in source/world/dungeons/shadowfang_keep.py (roles={3872: "boss"}, s7 #14). Melee stays stock
   (DamageModifier 1.7, 2.0 s).
 

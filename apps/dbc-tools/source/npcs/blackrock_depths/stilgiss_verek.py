@@ -8,13 +8,13 @@ src/BlackrockDepths/BlackrockDepthsRework.h only; StilgissVerekLogic.h names the
 - 9041 Warder Stilgiss: boss_warder_stilgiss_rework (SmartAI off: the S0 SQL rev dropped his five rows, Frost Armor
   included, which the script casts out of combat now), the build spec's normal health (110k = HealthModifier 54.294 on
   the level 54 paladin class base 2,026), DamageModifier 3.5 (the stock value: the live one is a mod-progression
-  leftover; he never melees), stun immunity 1972, INSTANCE_BIND. Heroic 180k is WP-H's override. His stock Frost Ward
+  leftover; he never melees), stun immunity 1972, INSTANCE_BIND. Heroic 225k is WP-H's override. His stock Frost Ward
   15044 and the flee for assist at 15% are retired; Frostbolt and Frost Nova are his own copies below.
 - 9042 Verek: npc_verek_rework (SmartAI off, his two rows dropped by S0's rev), 50k = HealthModifier 20.383 on the level
   53 warrior class base 2,453, DamageModifier 3.5, stun immunity 1972 (the "-251" of the stock row; handoff section
   7 #10 and STAGE-H report 7 item 3: D8 sets his normal row, the heroic copy states 1972 too), no INSTANCE_BIND (row
   233 credits the pair by spell 211066; only Stilgiss binds, _common.py NO_INSTANCE_BIND). Heroic
-  85k is WP-H's. His display (9019, the red hound), his model rows and his Enrage 8599 are the stock ones.
+  106.25k is WP-H's. His display (9019, the red hound), his model rows and his Enrage 8599 are the stock ones.
 - No boss-kit creature of its own: the Bindings chain and the Black Blood patch ride on the shared generic stalker
   NPC_BRD_STALKER (300796, a shared-file request: the orchestrator declares it, like Blackrock Spire's 300713). The
   script summons it when it exists and the fight plays without the look when it does not. No heroic template for it.

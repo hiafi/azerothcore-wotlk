@@ -87,9 +87,9 @@ namespace
         CHECK(kOfficerCap == 2);
         CHECK(kCommandingRadiusYd == 15.f && kCommandedDamageTakenPct == -50);
         CHECK(kHealCastMs == 3000 && kHealFirstMs == 6000 && kHealEveryMs == 12000 && kHealPctOfBoss == 5);
-        CHECK(kOfficerHealth.normal == 10000 && kOfficerHealth.heroic == 15000);
-        CHECK(kReservistHealth.normal == 3000 && kReservistHealth.heroic == 4500);
-        CHECK(kMedicHealth.normal == 5000 && kMedicHealth.heroic == 7500);
+        CHECK(kOfficerHealth.normal == 10000 && kOfficerHealth.heroic == 18750);
+        CHECK(kReservistHealth.normal == 3000 && kReservistHealth.heroic == 5625);
+        CHECK(kMedicHealth.normal == 5000 && kMedicHealth.heroic == 9375);
         // The stock timers of the kept spells.
         CHECK(kMightyBlowFirstMs == 8000 && kMightyBlowEveryMs == 18000);
         CHECK(kCleaveFirstMs == 16000 && kCleaveEveryMs == 9000);

@@ -184,7 +184,7 @@ namespace
         // Health: 66k = 49.401 x 1,336; the trainees 400 = 0.5427 x 737.
         CHECK(std::lround(49.401 * kHerodBaseHealthL37Warrior) == 65999 || std::lround(49.401 * 1336) == 66000);
         CHECK(std::abs(std::lround(0.5427 * kTraineeBaseHealthL30Mage) - long(kTraineeHealth(false))) <= 1);
-        CHECK(kTraineeHealth(true) == 2500u && kHerodHealth(true) == 320000u);
+        CHECK(kTraineeHealth(true) == 3125u && kHerodHealth(true) == 400000u);
         CHECK(kTraineeCount == 20u && kTraineeSummonGroup == 1u);
         // A spin from the yell to his return, normal: about 2.5 + 0.7 + 12.1 + 1.5 + 0.7 s (spec "about 16 s").
         std::uint32_t const spinMs = kOutWarnMs + TravelMs(17.f, kDashSpeedYd) + LapMs(kLapSpeedYd(false)) + kHomeWarnMs

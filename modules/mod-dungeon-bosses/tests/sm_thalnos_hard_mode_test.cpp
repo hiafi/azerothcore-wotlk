@@ -357,8 +357,8 @@ namespace
 
     void TestNumbers()
     {
-        CHECK(kThalnosHardModeHealth == 360000);
-        CHECK(kRisenHealth == 20000);
+        CHECK(kThalnosHardModeHealth == 450000);
+        CHECK(kRisenHealth == 25000);
         CHECK(kBannerBeat.firstMs == 5000 && kBannerBeat.everyMs == 25000);
         CHECK(kChargeBeat.firstMs == 8000 && kChargeBeat.everyMs == 15000);
         CHECK(kRepentBeat.firstMs == 6000 && kRepentBeat.everyMs == 12000);

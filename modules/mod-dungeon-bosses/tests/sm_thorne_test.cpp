@@ -170,7 +170,7 @@ int main()
     CHECK(Near(kHolyWaterRadiusYd(false), 10.f) && Near(kHolyWaterRadiusYd(true), 12.f));
     CHECK(Near(kHolyWaterPct(false), 30.f) && Near(kHolyWaterPct(true), 45.f));
     CHECK(Near(kBlessedGroundRadiusYd, 8.f) && kBlessedGroundMs == 8000 && Near(kBlessedGroundHealPct, 1.f));
-    CHECK(kThorneHealthNormal == 60000 && kThorneHealthHeroic == 300000 && kBrambleHealthHeroic == 8000);
+    CHECK(kThorneHealthNormal == 60000 && kThorneHealthHeroic == 375000 && kBrambleHealthHeroic == 10000);
     CHECK(std::lround(48.940 * 1226) == 60000);
     // Weakened only below 50% (every hit that applies it).
     CHECK(kPrunePct(true) < 50.f && kBloomPct(true) < 50.f && kHolyWaterPct(true) < 50.f);
@@ -196,13 +196,14 @@ int main()
     CHECK(Near(PollenTotalPct(10), 55.f));
     CHECK(Near(PollenPct(15), 15.f));
     CHECK(20u * kPollenEveryMs == 40000u);
-    // The bramble at 8k (section 10 add sizing C, was 15k): two spec DPS (1,700) kill one in about 4.7 s, 2 pulses
-    // (3% to everyone); the bots' 700 in about 11.4 s, 5 pulses (15%; at 15k it was 10 pulses, 55%: the one-mistake
-    // wipe). The ramp still reads: every 2 s more of it, a bramble left alone 20 s still 55%.
+    // The bramble at 10k (section 10 add sizing C, was 15k; 8k, both x 1.25 in heroic-health-25 with the DPS): two
+    // spec DPS (2,125) kill one in about 4.7 s, 2 pulses (3% to everyone); the bots' measured 700 in about 14.3 s, 7 pulses
+    // (28%; 5 pulses and 15% at 8k before heroic-health-25; at 15k it was 10 pulses, 55%: the one-mistake wipe). The ramp still reads: every 2 s more of it, a bramble
+    // left alone 20 s still 55%.
     CHECK(PulsesBeforeKill(kSpecTwoDps) == 2);
     CHECK(Near(PollenTotalPct(PulsesBeforeKill(kSpecTwoDps)), 3.f));
-    CHECK(PulsesBeforeKill(kBotAddDps) == 5);
-    CHECK(Near(PollenTotalPct(PulsesBeforeKill(kBotAddDps)), 15.f));
+    CHECK(PulsesBeforeKill(kBotAddDps) == 7);
+    CHECK(Near(PollenTotalPct(PulsesBeforeKill(kBotAddDps)), 28.f));
     CHECK(PollenTotalPct(PulsesBeforeKill(kBotAddDps)) < 50.f);
     CHECK(PulsesBeforeKill(0.f) == 0);
     CHECK(PulsesBeforeKill(100000.f) == 0);

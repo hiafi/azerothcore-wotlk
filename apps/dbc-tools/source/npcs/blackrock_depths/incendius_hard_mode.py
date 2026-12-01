@@ -11,7 +11,7 @@ Cinder of the Firelord (item 70621, use spell 211260) is IT's (event_items.py); 
 (spell_brd_cinder_of_the_firelord).
 
 - 300795 Lava Spawn (IN12): a boss-kit add, a fire elemental (type 4, faction 91 like him), level 53 elite warrior class
-  on the normal row (the hard mode is heroic only, so the heroic template is the one that fights: 6,000 health, WP-H's
+  on the normal row (the hard mode is heroic only, so the heroic template is the one that fights: 7,500 health, WP-H's
   `extra=`, difficulty_entry_1 310406, STAGE-H-REPORT section 3); no melee worth the name (it never attacks, it walks),
   no loot, no XP, no immunities (slows, roots and stuns hold it back: a reward), the Molten Core Lava Spawn's display
   2172 on a new entry (12265 is Molten Core trash). npc_brd_lava_spawn.
@@ -110,7 +110,7 @@ _WILL_PCT = 10                      # kWillPctPerStack
 _WILL_MAX = 10                      # kWillMaxStacks
 _SWEEP_CAST_MS = 4000               # kSweepCastMs
 _CINDER_TOSS_SPEED = 20.0           # kCinderTossSpeed, yd/s (a look)
-_SPAWN_HEALTH_MODIFIER = 2.4459     # ceil(2,453 x 2.4459) = 6,000 at level 53 (the normal row; heroic is WP-H's 6k)
+_SPAWN_HEALTH_MODIFIER = 3.05748    # ceil(2,453 x 3.05748) = 7,500 at level 53 (the normal row; heroic is WP-H's 7.5k)
 LAVA_SPAWN_HEROIC_ENTRY = 310406    # heroic_ids.lock: Lava Spawn (STAGE-H-REPORT section 3)
 
 # The scripted hit: no threat, no crit, always hits, ignores his modifiers (a percent of the reference row).

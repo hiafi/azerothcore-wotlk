@@ -30,7 +30,7 @@
  *   HB4 Frenzy            once at 50%: yell 2 and emote 4, +30% attack speed and +20% Physical damage for the rest of
  *                         the fight; the blades quicken (the hard mode replaces it with its prayer)
  *   HB5 The Trainees      on his death his stock summon group 1: twenty Scarlet Trainees (6575: 400 each, heroic
- *                         2.5k) behind the door, 60 s summons that fight to the last; the closest one yells
+ *                         3,125) behind the door, 60 s summons that fight to the last; the closest one yells
  *
  * A wipe resets him to his spawn with Ravager in hand, opens the door, removes the cyclone and Frenzy and despawns his
  * stalkers (and the hard mode's units); the encounter completes on his death (the instance stands portal P3 on DONE).
@@ -313,7 +313,7 @@ public:
                 me->GetPositionX(), me->GetPositionY(), me->GetPositionZ()));
         if (_hardMode)
             _hardMode->OnEngage(*this);
-        // The rule-23 pull line last: a hard mode pull logs the health its OnEngage set (400k, not the heroic 320k).
+        // The rule-23 pull line last: a hard mode pull logs the health its OnEngage set (500k, not the heroic 400k).
         OnBossPull(me, kBossLogName, _hardModeLit);
     }
 

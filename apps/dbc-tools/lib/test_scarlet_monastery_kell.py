@@ -216,9 +216,9 @@ class KellTest(unittest.TestCase):
         self.assertEqual(self.models[SKELETON]["CreatureDisplayID"], 9786)
         self.assertEqual(visuals.DISPLAY_KELL_SKELETON, 9786)
         self.assertEqual(int(self._const("kSkeletonHealthNormal")), 1200)
-        self.assertEqual(int(self._const("kSkeletonHealthHeroic")), 6000)
+        self.assertEqual(int(self._const("kSkeletonHealthHeroic")), 7500)
         self.assertEqual(int(self._const("kKellHealthNormal")), 44000)
-        self.assertEqual(int(self._const("kKellHealthHeroic")), 240000)
+        self.assertEqual(int(self._const("kKellHealthHeroic")), 300000)
 
     def test_ids_sit_in_the_reservation_and_match_the_header(self):
         self.assertEqual(id_blocks.out_of_reservation("scarlet_monastery",

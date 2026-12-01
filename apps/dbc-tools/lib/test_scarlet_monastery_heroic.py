@@ -81,18 +81,19 @@ KIT_BOSS_CREDIT = {1076: (1086, 300910), 1077: (1087, 300913), 1078: (1089, 3009
 SECTION_END = {1084: 314, 1088: 315, 1091: 316, 1094: 317}  # heroic encounter -> heroic Finder entry
 NORMAL_LFG = {314: 18, 315: 165, 316: 163, 317: 164}
 
-# Heroic health at 5 players from the build spec (handoff 3.6) and the wave each stock unit binds in. Wave 1 is the
-# Graveyard and the Library (always bound), wave 2 the Armory and the Cathedral (behind BIND_WAVE_2).
-WAVE_1_HEALTH = {3983: 280_000, 6489: 240_000, 6488: 170_000, 6490: 130_000, 4543: 300_000, 3974: 210_000,
-                 6487: 230_000}
-WAVE_2_HEALTH = {3975: 320_000, 6575: 2_500, 3976: 250_000, 3977: 220_000}
+# Heroic health at 5 players from the build spec (handoff 3.6; +25% in heroic-health-25) and the wave each stock unit
+# binds in. Wave 1 is the Graveyard and the Library (always bound), wave 2 the Armory and the Cathedral (behind
+# BIND_WAVE_2).
+WAVE_1_HEALTH = {3983: 350_000, 6489: 300_000, 6488: 212_500, 6490: 162_500, 4543: 375_000, 3974: 262_500,
+                 6487: 287_500}
+WAVE_2_HEALTH = {3975: 400_000, 6575: 3_125, 3976: 312_500, 3977: 275_000}
 WAVE_2_COLUMNS_ONLY = (4542,)  # Fairbanks: the tier's health, flags_extra 0 (no credit of his own)
 KIT_HEALTH = {
-    300900: 20_000, 300901: 20_000, 300902: 20_000, 300903: 20_000, 300904: 20_000, 300905: 20_000, 300906: 20_000,
-    300908: 15_000, 300909: 4_000, 300910: 240_000, 300912: 6_000, 300913: 220_000, 300914: 15_000, 300915: 20_000,
-    300916: 2_500, 300919: 5_000, 300920: 15_625, 300921: 6_000,
-    300940: 270_000, 300942: 300_000, 300944: 5_000, 300946: 300_000, 300949: 8_000, 300950: 15_000, 300951: 15_000,
-    300952: 12_000, 300953: 15_000, 300954: 12_000, 300955: 15_000, 300956: 130_000,
+    300900: 25_000, 300901: 25_000, 300902: 25_000, 300903: 25_000, 300904: 25_000, 300905: 25_000, 300906: 25_000,
+    300908: 18_750, 300909: 5_000, 300910: 300_000, 300912: 7_500, 300913: 275_000, 300914: 18_750, 300915: 25_000,
+    300916: 3_125, 300919: 6_250, 300920: 19_533, 300921: 7_500,
+    300940: 337_500, 300942: 375_000, 300944: 6_250, 300946: 375_000, 300949: 10_000, 300950: 18_750, 300951: 18_750,
+    300952: 15_000, 300953: 18_750, 300954: 15_000, 300955: 18_750, 300956: 162_500,
 }
 KIT_BOSSES = (300910, 300913, 300940, 300942, 300946, 300956)
 # Units that run on their normal entry and get no heroic template (handoff 3.3)
@@ -352,7 +353,7 @@ class DeclarationTest(unittest.TestCase):
             root = _fixture(Path(d), kit_text={"risen.py": text})
             entry, _reg = _sm_entry(root)
         overrides = {e: dict(p) for e, p in entry["heroic"]["overrides"]}
-        self.assertEqual(overrides[300903]["health"], 20_000)
+        self.assertEqual(overrides[300903]["health"], 25_000)
         self.assertEqual(overrides[300903]["melee"], 600)
         self.assertNotIn(300905, overrides)  # a comment does not declare
         # the real package: the risen and the generic stalkers are declared (the stalkers get no heroic template)
@@ -688,7 +689,7 @@ class ExpansionTest(unittest.TestCase):
             if boss == 300956 and boss not in heroic_entry:
                 continue
             self.assertEqual(int(rows[heroic_entry[boss]]["flags_extra"]) & 1, 0, boss)
-        self.assertEqual(self.reports[4283].solved.health, 37_000)  # elite trash: the tier
+        self.assertEqual(self.reports[4283].solved.health, 46_250)  # elite trash: the tier
 
     def test_the_credit_carrying_bosses_bind(self):
         rows = {int(r["entry"]): r for r in self.dsl["creature_templates"] if r.get(dungeon_heroic.DERIVED)}

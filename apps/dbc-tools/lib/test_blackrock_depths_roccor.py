@@ -162,7 +162,7 @@ class RoccorDeclarationTest(unittest.TestCase):
         self.assertEqual(float(add["ExperienceModifier"]), 0.0)
         normal, heroic = _header_nh("kLoosedHealth")
         self.assertEqual(math.ceil(WARRIOR_51_BASE * float(add["HealthModifier"])), int(normal))
-        self.assertEqual(int(heroic), 12_000)
+        self.assertEqual(int(heroic), 15_000)
         self.assertEqual(add["difficulty_entry_1"], LOOSED_HEROIC_ENTRY)
         self.assertEqual([m["CreatureDisplayID"] for m in self.models], [DISPLAY_LOOSED_EARTH])
 

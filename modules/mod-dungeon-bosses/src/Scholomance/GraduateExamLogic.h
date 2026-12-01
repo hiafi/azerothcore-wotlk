@@ -132,10 +132,10 @@ namespace ScholoGraduateExam
     }
 
     // ---- Numbers (SC "Hard mode, the gauntlet" and its approved answers; handoff 3.6) -------------------------------
-    std::uint32_t constexpr kExaminerHealth = 80000;            // each examiner; SC 2997
-    std::uint32_t constexpr kExaminerRavenianHealth = 60000;    // the Ravenian 60k and Corvane 20k (his 50% drop stays)
-    std::uint32_t constexpr kExaminerCorvaneHealth = 20000;
-    std::uint32_t constexpr kFinalHealth = 200000;              // Gandling in the final phase (approved answers)
+    std::uint32_t constexpr kExaminerHealth = 100000;           // each examiner; SC 2997
+    std::uint32_t constexpr kExaminerRavenianHealth = 75000;    // the Ravenian 75k and Corvane 25k (his 50% drop stays)
+    std::uint32_t constexpr kExaminerCorvaneHealth = 25000;
+    std::uint32_t constexpr kFinalHealth = 250000;              // Gandling in the final phase (approved answers)
 
     // The health of each examiner entry (the DT test checks HealthModifier x class base against it).
     constexpr std::uint32_t ExaminerHealth(std::uint32_t entry)
@@ -329,7 +329,7 @@ namespace ScholoGraduateExam
         PullExaminer,   // raise Room()'s examiner and pull it; Gandling's lanes and swaps reach in (GauntletMode)
         RetryPull,      // the examiner (Examining) or Gandling (Final) was never engaged yet: pull the arena again
         RoomCleared,    // Gandling stops (IdleMode); the portal opens
-        ReturnToStudy,  // teleport the group back; Gandling at 200k, attackable, yell line 5
+        ReturnToStudy,  // teleport the group back; Gandling at 250k, attackable, yell line 5
         StartFinal,     // pull Gandling (FinalExamMode)
         Wipe,           // everything back as before the paper; the grades stay; the paper can be signed again
         Passed,         // the Graduate Exam is over (his own death ran the kill flag and the loot)

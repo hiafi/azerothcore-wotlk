@@ -80,7 +80,7 @@ int main()
     // The skeleton strike: 2 s at 2% / 2.5% is the build spec's 1% / 1.25% a second.
     CHECK(Near(kSkeletonStrikePct.normal * 1000.f / float(kSkeletonSwingMs), 1.f));
     CHECK(Near(kSkeletonStrikePct.heroic * 1000.f / float(kSkeletonSwingMs), 1.25f));
-    CHECK(kSkeletonHealth.normal == 6000 && kSkeletonHealth.heroic == 7500);
+    CHECK(kSkeletonHealth.normal == 6000 && kSkeletonHealth.heroic == 9375);
 
     // BR4: 1% / 1.5% base, +0.5% per living servant; six adds on normal make it 4%.
     CHECK(Near(UnholyAuraPct(false, 0), 1.f));

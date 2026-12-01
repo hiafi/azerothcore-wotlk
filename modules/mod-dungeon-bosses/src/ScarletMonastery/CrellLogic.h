@@ -433,13 +433,14 @@ namespace SmCrell
         return 1 + (bladeMs - kStrikeFirstMs - 1) / kStrikeEveryMs;
     }
 
-    // AR-Pl Red-Hot Plate: absorbs 5k (heroic 25k; flawed 12.5k, masterwork 50k) until broken; 20% of each absorbed
-    // hit burns its attacker back as Fire. Sunder Armor, Expose Armor and Faerie Fire tear off 500 more (no burn).
+    // AR-Pl Red-Hot Plate: absorbs 5k (heroic 31.25k; flawed 15,625, masterwork 62.5k) until broken; 20% of each
+    // absorbed hit burns its attacker back as Fire. Sunder Armor, Expose Armor and Faerie Fire tear off 500 more (no
+    // burn).
     constexpr std::uint32_t PlateAbsorb(bool heroic, Quality quality)
     {
         if (!heroic)
             return 5000;
-        return quality == Quality::Flawed ? 12500 : quality == Quality::Masterwork ? 50000 : 25000;
+        return quality == Quality::Flawed ? 15625 : quality == Quality::Masterwork ? 62500 : 31250;
     }
     inline constexpr float kBurnBackPct = 20.f;
     inline constexpr std::uint32_t kArmorTear = 500;
@@ -449,10 +450,11 @@ namespace SmCrell
         return static_cast<std::uint32_t>(static_cast<float>(absorbed) * kBurnBackPct / 100.f + 0.5f);
     }
 
-    // AR8 Popping Rivets: one per quarter of the normal plate (1,250), per eighth of the heroic one (3,125: a flawed
-    // plate pops 4, a masterwork 16); a 4 yd circle at a random floor spot within 8 yd of a random player, the tank
-    // included, a 2 s marker (the rivet's flight), 30% (45%) Fire and Weakened.
-    inline constexpr NH<std::uint32_t> kRivetStep{ 1250, 3125 };
+    // AR8 Popping Rivets: one per quarter of the normal plate (1,250), per eighth of the heroic one (3,906, the plate's
+    // 31,250 / 8 rounded down since heroic-health-25, was 3,125: a flawed plate pops 4, a masterwork 16); a 4 yd
+    // circle at a random floor spot within 8 yd of a random player, the tank included, a 2 s marker (the rivet's
+    // flight), 30% (45%) Fire and Weakened.
+    inline constexpr NH<std::uint32_t> kRivetStep{ 1250, 3906 };
     inline constexpr float kRivetRadiusYd = 4.f;
     inline constexpr float kRivetScatterYd = 8.f;
     inline constexpr std::uint32_t kRivetWarnMs = 2000;
@@ -496,11 +498,12 @@ namespace SmCrell
         return false;
     }
 
-    // The fight's length (Build spec "Tuning": effective group DPS 768 N / 3,145 H; the bots do about half).
+    // The fight's length (Build spec "Tuning": effective group DPS 768 N / 3,145 H, 3,931 H
+    // since heroic-health-25; the bots do about half).
     inline constexpr std::uint32_t kEffectiveDpsNormal = 768;
-    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3145;
+    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3931;
     inline constexpr std::uint32_t kCrellHealthNormal = 54000;
-    inline constexpr std::uint32_t kCrellHealthHeroic = 270000;
+    inline constexpr std::uint32_t kCrellHealthHeroic = 337500;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Pure picks

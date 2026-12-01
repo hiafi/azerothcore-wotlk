@@ -84,24 +84,24 @@ namespace
 
     void TestHealth()
     {
-        // Section 7 #22: the hard mode numbers x the ladder (SP: 900,000 / 225,000 / 13,500 at 10).
-        CHECK(DungeonKit::Flex::HealthAt(5, kBossHealthAt5) == 400000);
-        CHECK(DungeonKit::Flex::HealthAt(10, kBossHealthAt5) == 900000);
-        CHECK(DungeonKit::Flex::HealthAt(10, kChampionHealthAt5) == 225000);
-        CHECK(DungeonKit::Flex::HealthAt(10, kRiderHealthAt5) == 13500);
-        CHECK(DungeonKit::Flex::HealthAt(7, kBossHealthAt5) == 600000);
-        // SP tuning: 700,000 at 5 (400k + 3 x 100k), about 3:05 at 4,440 x 0.85.
+        // Section 7 #22: the hard mode numbers x the ladder (SP: 1,125,000 / 281,250 / 16,875 at 10).
+        CHECK(DungeonKit::Flex::HealthAt(5, kBossHealthAt5) == 500000);
+        CHECK(DungeonKit::Flex::HealthAt(10, kBossHealthAt5) == 1125000);
+        CHECK(DungeonKit::Flex::HealthAt(10, kChampionHealthAt5) == 281250);
+        CHECK(DungeonKit::Flex::HealthAt(10, kRiderHealthAt5) == 16875);
+        CHECK(DungeonKit::Flex::HealthAt(7, kBossHealthAt5) == 750000);
+        // SP tuning: 875,000 at 5 (500k + 3 x 125k), about 3:05 at 5,550 x 0.85.
         std::uint32_t const total = kBossHealthAt5 + 3 * kChampionHealthAt5;
-        CHECK(total == 700000);
-        CHECK(Near(total / (4440. * 0.85), 185.5, 1.0));
-        // His heroic base comes back on a reset: the held max over the ladder (260k at 5, every count).
+        CHECK(total == 875000);
+        CHECK(Near(total / (5550. * 0.85), 185.5, 1.0));
+        // His heroic base comes back on a reset: the held max over the ladder (325k at 5, every count).
         for (std::uint32_t n = 5; n <= 10; ++n)
         {
-            std::uint32_t const held = DungeonKit::Flex::HealthAt(n, 260000);
-            CHECK(BaseBeforeHardMode(held, n) == 260000);
+            std::uint32_t const held = DungeonKit::Flex::HealthAt(n, 325000);
+            CHECK(BaseBeforeHardMode(held, n) == 325000);
         }
-        CHECK(BaseBeforeHardMode(260000, 0) == 260000);      // not held: the ladder of 5
-        CHECK(BaseBeforeHardMode(260000, 3) == 260000);      // clamped to 5
+        CHECK(BaseBeforeHardMode(325000, 0) == 325000);      // not held: the ladder of 5
+        CHECK(BaseBeforeHardMode(325000, 3) == 325000);      // clamped to 5
     }
 
     void TestTribalWard()

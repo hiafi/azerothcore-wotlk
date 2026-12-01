@@ -70,8 +70,8 @@ int main()
     CHECK(TAG_SIPHON != ScholoRas::TAG_BLIZZARD);
 
     // ---- The build spec's numbers (SC 1122-1134, 1207-1209; handoff section 3.6) ------------------------------------
-    CHECK(kLichHealth == 400000 && kHumanHealth == 400000);
-    CHECK(kTombHealth == 12000);
+    CHECK(kLichHealth == 500000 && kHumanHealth == 500000);
+    CHECK(kTombHealth == 15000);
     CHECK(kTransitionMs == 3000);
     CHECK(kHumanDisplay == 3975);
     CHECK(kSiphonFirstMs == 10000 && kSiphonEveryMs == 30000);
@@ -114,11 +114,11 @@ int main()
     }
 
     // ---- The transition heals to full over the bar ------------------------------------------------------------------
-    CHECK(TransitionHealth(400000, 0) == 1);
-    CHECK(TransitionHealth(400000, 1500) == 200000);
-    CHECK(TransitionHealth(400000, 3000) == 400000);
-    CHECK(TransitionHealth(400000, 9999) == 400000);
-    CHECK(TransitionHealth(400000, 750) < TransitionHealth(400000, 2250));
+    CHECK(TransitionHealth(500000, 0) == 1);
+    CHECK(TransitionHealth(500000, 1500) == 250000);
+    CHECK(TransitionHealth(500000, 3000) == 500000);
+    CHECK(TransitionHealth(500000, 9999) == 500000);
+    CHECK(TransitionHealth(500000, 750) < TransitionHealth(500000, 2250));
 
     // ---- Phase 2: Siphons at 10 s and 40 s, each a 2 s warning then 5 ticks in 5 s ---------------------------------
     {
@@ -219,11 +219,11 @@ int main()
     }
     // All five cold for the full 5 s: about 32% of his bar (SC RF10).
     CHECK(Near(SiphonBackfirePct() * 5.f * float(kSiphonTicks), 32.5f));
-    CHECK(PctOf(400000, 1.3f) == 5200);
-    CHECK(PctOf(400000, 1.f) == 4000);
-    CHECK(PctOf(400000, 0.f) == 0);
-    // Two clean Siphons take about 260k of the 400k human bar (SC tuning): all cold twice.
-    CHECK(PctOf(kHumanHealth, SiphonBackfirePct() * 5.f * float(kSiphonTicks)) * 2 == 260000);
+    CHECK(PctOf(500000, 1.3f) == 6500);
+    CHECK(PctOf(500000, 1.f) == 5000);
+    CHECK(PctOf(500000, 0.f) == 0);
+    // Two clean Siphons take about 325k of the 500k human bar (SC tuning): all cold twice.
+    CHECK(PctOf(kHumanHealth, SiphonBackfirePct() * 5.f * float(kSiphonTicks)) * 2 == 325000);
 
     // ---- The pages: each spawn spot names its page; nothing else does --------------------------------------------
     for (std::size_t i = 0; i < kKeepsakePageCount; ++i)

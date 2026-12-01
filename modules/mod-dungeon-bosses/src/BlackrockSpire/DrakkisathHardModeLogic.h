@@ -184,13 +184,13 @@ namespace BrsGeneralsArmy
     // ----------------------------------------------------------------------------------------------------------------
     // Health (ruling 72; x the flex ladder through DungeonKit::Flex::SetHealth)
     // ----------------------------------------------------------------------------------------------------------------
-    std::uint32_t constexpr kBossHealthAt5 = 240000;            // phase 2 (540,000 at 10)
-    std::uint32_t constexpr kEliteGuardHealthAt5 = 30000;       // each
-    std::uint32_t constexpr kEliteGuardHeroicHealthAt5 = 32000; // WP-H's heroic 10814: put back when the pull ends
-    std::uint32_t constexpr kDragonspawnHealthAt5 = 17000;
-    std::uint32_t constexpr kCaptainHealthAt5 = 23000;
-    std::uint32_t constexpr kFireTongueHealthAt5 = 13000;
-    std::uint32_t constexpr kDragonGuardHealthAt5 = 21000;
+    std::uint32_t constexpr kBossHealthAt5 = 300000;            // phase 2 (675,000 at 10)
+    std::uint32_t constexpr kEliteGuardHealthAt5 = 37500;       // each
+    std::uint32_t constexpr kEliteGuardHeroicHealthAt5 = 40000; // WP-H's heroic 10814: put back when the pull ends
+    std::uint32_t constexpr kDragonspawnHealthAt5 = 21250;
+    std::uint32_t constexpr kCaptainHealthAt5 = 28750;
+    std::uint32_t constexpr kFireTongueHealthAt5 = 16250;
+    std::uint32_t constexpr kDragonGuardHealthAt5 = 26250;
 
     // The base (5-player) health a held boss had before the hard mode set his: max health over the ladder (B9's rule).
     inline std::uint32_t BaseBeforeHardMode(std::uint32_t maxHealth, std::uint32_t players)
@@ -508,9 +508,9 @@ namespace BrsGeneralsArmy
     std::uint8_t constexpr kFinesseMax = 6;
     std::uint32_t constexpr kFinesseMs = kChallengeMs + 1000;   // removed at the end; a safety past it
 
-    // Win: 18,000 damage by the challenger inside the ring, the same at every size (ruling 72), x the empowered level's
+    // Win: 22,500 damage by the challenger inside the ring, the same at every size (ruling 72), x the empowered level's
     // health multiplier in empowered heroic (no API for it yet: 1.0; the B15 report).
-    std::uint32_t constexpr kWinDamage = 18000;
+    std::uint32_t constexpr kWinDamage = 22500;
 
     inline std::uint32_t WinDamage(double empoweredHealthMultiplier = 1.0)
     {

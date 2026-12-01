@@ -357,7 +357,7 @@ namespace ScholoMardukVectus
 
     // ----------------------------------------------------------------------------------------------------------------
     // MV3 Pop Quiz: one student stands and casts a 5 s Shadow Bolt Volley (interruptible): 30% / 50% to everyone if it
-    // finishes, and the student graduates (cap 3). Stop it by an interrupt or by killing the student (8k / 12k).
+    // finishes, and the student graduates (cap 3). Stop it by an interrupt or by killing the student (8k / 15k).
     // ----------------------------------------------------------------------------------------------------------------
     inline constexpr std::uint32_t kQuizCastMs = 5000;
     inline constexpr NH<float> kQuizPct{ 30.f, 50.f };
@@ -394,7 +394,7 @@ namespace ScholoMardukVectus
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // The Graduate (300533): 15k / 22k, a caster add that stays at its desk and casts Shadow Bolt at random players.
+    // The Graduate (300533): 15k / 27.5k, a caster add that stays at its desk and casts Shadow Bolt at random players.
     // The build spec gives no bolt number: 10% of the reference row, a 2 s cast every 3.5 to 5 s (WP-T tunes it).
     // ----------------------------------------------------------------------------------------------------------------
     inline constexpr float kGraduateBoltPct = 10.f;

@@ -135,9 +135,9 @@ namespace SmLoksey
     inline constexpr std::int32_t kLokseyFrenzyHastePct = 30;       // LK4: his own frenzy when no dog lives
 
     // Health at 5 players (handoff 3.6; heroic by WP-H's overrides). Loksey's own is the S0 boss column.
-    inline constexpr NH<std::uint32_t> kBossHealth{ 38000, 210000 };
-    inline constexpr NH<std::uint32_t> kHoundHealth{ 3000, 15000 };
-    inline constexpr NH<std::uint32_t> kPupHealth{ 800, 4000 };
+    inline constexpr NH<std::uint32_t> kBossHealth{ 38000, 262500 };
+    inline constexpr NH<std::uint32_t> kHoundHealth{ 3000, 18750 };
+    inline constexpr NH<std::uint32_t> kPupHealth{ 800, 5000 };
 
     // Kill order (the descriptor): the frenzied dog, the pups (cleaved), the hounds, then Loksey (0).
     inline constexpr std::int8_t kFrenziedKillPriority = 3;

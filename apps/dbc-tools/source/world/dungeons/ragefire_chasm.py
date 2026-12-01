@@ -24,15 +24,15 @@ Zelemar the Wrathful 17830 (the Blood Filled Orb's quest summon, ruling 5: stock
 The boss kit's Borer 300985, Soul Wisp 300986, the stalker 300988 and the entrance orc 300989 run on their normal
 entry (scripted health, helpers, a friendly NPC); the Blood Globule 300987 (Starving, heroic only) is `extra=`.
 
-**Trash** takes the tier as it is: elite 37,000 health and 550 a 2.0 s swing, as Deadmines, Shadowfang Keep and Scarlet
+**Trash** takes the tier as it is: elite 46,250 health and 550 a 2.0 s swing, as Deadmines, Shadowfang Keep and Scarlet
 Monastery do (handoff 2.7 / 3.6: "Heroic trash comes from the extraction as it is"), no override.
 
-**Bosses** (handoff 3.6): heroic health 317,408 / 335,352 / 332,668 / 418,124, the tier's melee (2,500 a 2.0 s
+**Bosses** (handoff 3.6): heroic health 396,760 / 419,190 / 415,835 / 522,655, the tier's melee (2,500 a 2.0 s
 swing, tuned in T through `melee=`; Bazzalan half of it, see `_BAZZALAN_MELEE`), the stun immunity set 1972 and the
 same `flags_extra` (INSTANCE_BIND, DONT_CALL_ASSISTANCE, IGNORE_ALL_ASSISTANCE_CALLS = 0x06000001) and detection range
 12 as the normal rows (section 7 #12 A): the heroic copy reads the live normal row, so the columns are stated here
 (source/npcs/ragefire_chasm/_common.py holds the same numbers; lib/test_ragefire_chasm_heroic.py pins the two
-together). Taragaman's hard mode (814,884) is set by script.
+together). Taragaman's hard mode (1,018,605) is set by script.
 
 **The heroic ids a boss WP needs** (the mint order, handoff 3.3; the write run mints in normal-entry order, the kit
 unit last): 8996 -> 310488, 11318-11324 -> 310489-310495, 11517 -> 310496, 11518 -> 310497, 11519 -> 310498, 11520 ->
@@ -107,7 +107,7 @@ def _boss(entry: int, health: int, **more) -> dict:
 # (310500, the docstring). Not listed on purpose (they run on their normal entry): the Borer 300985, the Soul Wisp
 # 300986, the stalker 300988 and the entrance orc 300989.
 _KIT_ADD_HEROIC = {
-    300987: dict(health=6_000),  # Blood Globule (Starving: 24,000 across four, 6,000 each)
+    300987: dict(health=7_500),  # Blood Globule (Starving: 30,000 across four, 7,500 each)
 }
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "ragefire_chasm"
@@ -168,10 +168,11 @@ ragefire_chasm = dungeon(
         # quests. Listing it before it exists is harmless; its `extra=` line is the quests WP's.
         normal_only_creatures=(300989,),
         overrides={
-            11517: _boss(11517, 317_408),  # Oggleflint (HealthModifier 104 x warrior 3,052)
-            11518: _boss(11518, 335_352),  # Jergosh the Invoker (157 x mage 2,136)
-            11519: _boss(11519, 332_668, melee=_BAZZALAN_MELEE),  # Bazzalan (109 x warrior 3,052)
-            11520: _boss(11520, 418_124),  # Taragaman the Hungerer (137 x warrior 3,052; hard mode 814,884 by script)
+            11517: _boss(11517, 396_760),  # Oggleflint (HealthModifier 130 x warrior 3,052)
+            11518: _boss(11518, 419_190),  # Jergosh the Invoker (196.25 x mage 2,136)
+            11519: _boss(11519, 415_835, melee=_BAZZALAN_MELEE),  # Bazzalan (136.25 x warrior 3,052)
+            # Taragaman the Hungerer (171.25 x warrior 3,052; hard mode 1,018,605 by script)
+            11520: _boss(11520, 522_655),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),

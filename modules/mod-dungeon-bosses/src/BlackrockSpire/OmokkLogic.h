@@ -379,7 +379,7 @@ namespace BrsOmokk
     inline constexpr std::uint32_t kMojoEveryMs = 25000;
     inline constexpr std::uint32_t kMojoCastMs = 3000;
     inline constexpr FlexAB kMojoTargets{ 1, 2 };
-    inline constexpr std::uint32_t kMojoMysticHealth = 12000;      // the template's 5-player value (DT, WP-H heroic)
+    inline constexpr std::uint32_t kMojoMysticHealth = 12000;      // the template's 5-player value (DT; heroic 15k)
     inline constexpr std::uint32_t kMojoFrenzyMs = 15000;
     inline constexpr std::int32_t kMojoFrenzyDamagePct = 50;        // the stock Frenzy 8269 values
     inline constexpr std::int32_t kMojoFrenzyHastePct = 60;

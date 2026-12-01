@@ -11,14 +11,14 @@ are data/sql/updates/pending_db_world/rev_kell_scarlet_monastery.sql.
   50.749 on the level 34 mage base 867), DamageModifier 2.0 (Doan's stock 2.4 and Vishas's 2.0: a mage's melee is a
   filler, the Cane is his swing), stun immunity 1972, INSTANCE_BIND (the encounter row's credit creature: FD-SM's
   dungeon_encounter(1076, ..., credit_creature(300910))), display 2524 (Scarlet Sorcerer, designer 2026-11-18),
-  SmartAI off, lootid 300910 (L-1's lists). Heroic health (240k) and the tier's melee are WP-H's overrides.
+  SmartAI off, lootid 300910 (L-1's lists). Heroic health (300k) and the tier's melee are WP-H's overrides.
 - 300911 the relic trigger: an invisible, unselectable helper (KIT_HELPER, no script). One stands on each case and
   plays its looks (the shatter, the staff's missiles, the skeleton's climb), plus one under each cloud and each flask
   pool; the boss despawns them all. Level 34 (a caster level 0 spell needs none). No heroic template (a stalker).
 - 300912 Gallery Skeleton: a level 33 warrior (1.2k = HealthModifier 1.0811 on the base 1,110), undead (faction 21),
   display 9786 (SkeletonNaked, black skin), DamageModifier 1.5 (the Angerforge-officer add level: about 2% of the tank
   row a swing at 2.0 s, four alive about 9% per 2 s; rule 19), no loot, no XP, no script (the stock AI; Kell sends it
-  at the tank). Its heroic template (6k, level 60) is WP-H's.
+  at the tank). Its heroic template (7.5k, level 60) is WP-H's.
 - GOs 301315 pedestal (GODI 7695), 301316 cask (288), 301317 staff (1708), 301318 skull (217): in the rev.
 
 Spells (kSpellsKell 212570-212609; KellLogic.h names the same ids; looks from ._visuals, WP-V's AN_* picks, every look

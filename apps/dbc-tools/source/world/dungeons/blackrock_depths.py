@@ -223,14 +223,15 @@ _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 _STUN_FIRE_IMMUNE = {"CreatureImmunitiesId": 1973}
 
 # The boss kit's combat adds (handoff 3.3 ids; heroic health at 5 players from handoff 3.6). Applied to the ones whose
-# creature_template a source file declares. Wave 1: Loosed Earth 12k (Roccor), Kennel Hound 9k (Grebmar), the six Risen
-# beasts 10k and the Risen Champion 40k (Anub'shiah), Defiling Totem 7k (Loregrain), Vault Sentinel 28k (Doomgrip),
-# Ember of Incendius 9k, Lava Spawn 6k (Lord of the Lake). Wave 2: the Angerforge squad (Officer 15k, Reservist 4.5k,
-# Medic 7.5k), the three golems 37k (Toxitron, Electron, Arcanoton) and Magmatron 100k (hard mode only), the keg 9k,
-# Rowdy Patron 8k, Portal Anchor 12k, Imperial Guard 12k, the Ambassador 10k. Not listed on purpose: Korv's three
-# totems 300789-300791 ("one hit": no designer health, the tier's template; D6 sets their health by script), and the
-# units that run on their normal entry and get no heroic template (handoff 7 #2): the generic stalkers 300796 and
-# 300845, the Arcane Orb 300837, the Salvaged Core 300838, the Lager Puddle 300840.
+# creature_template a source file declares (heroic and hard mode health +25% on 2026-11-30). Wave 1: Loosed Earth 15k
+# (Roccor), Kennel Hound 11.25k (Grebmar), the six Risen beasts 12.5k and the Risen Champion 50k (Anub'shiah), Defiling
+# Totem 8.75k (Loregrain), Vault Sentinel 35k (Doomgrip), Ember of Incendius 11.25k, Lava Spawn 7.5k (Lord of the
+# Lake). Wave 2: the Angerforge squad (Officer 18.75k, Reservist 5.625k, Medic 9.375k), the three golems 46.25k
+# (Toxitron, Electron, Arcanoton) and Magmatron 125k (hard mode only), the keg 7.5k, Rowdy Patron 10k, Portal Anchor
+# 15k, Imperial Guard 15k, the Ambassador 12.5k. Not listed on purpose: Korv's three totems 300789-300791 ("one hit":
+# no designer health, the tier's template; D6 sets their health by script), and the units that run on their normal
+# entry and get no heroic template (handoff 7 #2): the generic stalkers 300796 and 300845, the Arcane Orb 300837, the
+# Salvaged Core 300838, the Lager Puddle 300840.
 #
 # Mint order (Scholomance R-A N-2, the BRS note): a write run mints the creatures it finds next-after-highest, in
 # normal-entry order. The predicted ids (lib/test_blackrock_depths_heroic.py) hold only if every wave mints its own adds
@@ -239,28 +240,28 @@ _STUN_FIRE_IMMUNE = {"CreatureImmunitiesId": 1973}
 # every wave 1 add). An add with a lower entry than one already minted (a spare id given a template later) must not
 # join a later mint, or the ids shift. --check and the test catch a drift.
 _KIT_ADD_HEROIC_WAVE_1 = {
-    300780: dict(health=12_000),  # Loosed Earth (Roccor, heroic only; melee: _HEROIC_EXTRA)
-    300781: dict(health=9_000),  # Kennel Hound (Grebmar)
-    **{entry: dict(health=10_000) for entry in range(300782, 300788)},  # Risen beasts (Anub'shiah)
-    300788: dict(health=40_000),  # Risen Champion (Anub'shiah, heroic only)
-    300792: dict(health=7_000),  # Defiling Totem (Loregrain)
-    300793: dict(health=28_000),  # Vault Sentinel (Doomgrip)
-    300794: dict(health=9_000),  # Ember of Incendius
-    300795: dict(health=6_000),  # Lava Spawn (Lord of the Lake)
+    300780: dict(health=15_000),  # Loosed Earth (Roccor, heroic only; melee: _HEROIC_EXTRA)
+    300781: dict(health=11_250),  # Kennel Hound (Grebmar)
+    **{entry: dict(health=12_500) for entry in range(300782, 300788)},  # Risen beasts (Anub'shiah)
+    300788: dict(health=50_000),  # Risen Champion (Anub'shiah, heroic only)
+    300792: dict(health=8_750),  # Defiling Totem (Loregrain)
+    300793: dict(health=35_000),  # Vault Sentinel (Doomgrip)
+    300794: dict(health=11_250),  # Ember of Incendius
+    300795: dict(health=7_500),  # Lava Spawn (Lord of the Lake)
 }
 _KIT_ADD_HEROIC_WAVE_2 = {
-    300830: dict(health=15_000),  # Anvilrage Squad Officer (Angerforge)
-    300831: dict(health=4_500),  # Anvilrage Squad Reservist
-    300832: dict(health=7_500),  # Anvilrage Squad Medic
-    300833: dict(health=37_000),  # Toxitron
-    300834: dict(health=37_000),  # Electron
-    300835: dict(health=37_000),  # Arcanoton
-    300836: dict(health=100_000),  # Magmatron (the Prototype, hard mode only)
-    300839: dict(health=6_000),  # Thunderbrew Lager Keg (Hurley)
-    300841: dict(health=8_000),  # Rowdy Patron (Phalanx, heroic only)
-    300842: dict(health=12_000),  # Portal Anchor (Flamelash)
-    300843: dict(health=12_000),  # Imperial Guard (the Emperor)
-    300844: dict(health=10_000),  # Twilight's Hammer Ambassador (the Emperor)
+    300830: dict(health=18_750),  # Anvilrage Squad Officer (Angerforge)
+    300831: dict(health=5_625),  # Anvilrage Squad Reservist
+    300832: dict(health=9_375),  # Anvilrage Squad Medic
+    300833: dict(health=46_250),  # Toxitron
+    300834: dict(health=46_250),  # Electron
+    300835: dict(health=46_250),  # Arcanoton
+    300836: dict(health=125_000),  # Magmatron (the Prototype, hard mode only)
+    300839: dict(health=7_500),  # Thunderbrew Lager Keg (Hurley)
+    300841: dict(health=10_000),  # Rowdy Patron (Phalanx, heroic only)
+    300842: dict(health=15_000),  # Portal Anchor (Flamelash)
+    300843: dict(health=15_000),  # Imperial Guard (the Emperor)
+    300844: dict(health=12_500),  # Twilight's Hammer Ambassador (the Emperor)
 }
 _KIT_ADD_HEROIC = {**_KIT_ADD_HEROIC_WAVE_1, **_KIT_ADD_HEROIC_WAVE_2}
 
@@ -381,7 +382,7 @@ blackrock_depths = dungeon(
         # a boss of a credit entry only, so a rerun after that rev would turn them into trash. Stated here so they stay
         # `boss` (boss tier and INSTANCE_BIND on heroic) whatever the block says.
         9056: "boss", 9543: "boss", 9499: "boss",
-        8929: "trash",  # Princess Moira Bronzebeard (the Emperor fight, 70k on heroic)
+        8929: "trash",  # Princess Moira Bronzebeard (the Emperor fight, 87.5k on heroic)
         9034: "trash", 9036: "trash", 9037: "trash", 9038: "trash", 9039: "trash", 9040: "trash",  # the Seven
         9042: "boss",  # Verek
         10043: "trash",  # Ribbly's Crony
@@ -471,53 +472,53 @@ blackrock_depths = dungeon(
         normal_only_creatures=(300797, 300798),
         overrides=_with_extra({
             # Wave 1: Detention Block and Shadowforge City.
-            9018: _boss(230_000, 310343),  # High Interrogator Gerstahn
-            9025: _boss(190_000, 310346),  # Lord Roccor (speed_walk: _HEROIC_EXTRA)
-            9319: _boss(150_000, 310366),  # Houndmaster Grebmar
-            9024: _boss(220_000, 310345),  # Pyromancer Loregrain
-            9041: _boss(180_000, 310361),  # Warder Stilgiss
-            9042: _boss(85_000),  # Verek
-            9476: _boss(170_000, 310375),  # Watchman Doomgrip
-            9056: _boss(80_000, 310363),  # Fineous Darkvire
-            9017: _boss(160_000, 310342, _STUN_FIRE_IMMUNE),  # Lord Incendius (two rebirths)
-            9016: _boss(320_000, 310341, _STUN_FIRE_IMMUNE),  # Bael'Gar
+            9018: _boss(287_500, 310343),  # High Interrogator Gerstahn
+            9025: _boss(237_500, 310346),  # Lord Roccor (speed_walk: _HEROIC_EXTRA)
+            9319: _boss(187_500, 310366),  # Houndmaster Grebmar
+            9024: _boss(275_000, 310345),  # Pyromancer Loregrain
+            9041: _boss(225_000, 310361),  # Warder Stilgiss
+            9042: _boss(106_250),  # Verek
+            9476: _boss(212_500, 310375),  # Watchman Doomgrip
+            9056: _boss(100_000, 310363),  # Fineous Darkvire
+            9017: _boss(200_000, 310342, _STUN_FIRE_IMMUNE),  # Lord Incendius (two rebirths)
+            9016: _boss(400_000, 310341, _STUN_FIRE_IMMUNE),  # Bael'Gar
             # The Ring of Law: six champions, the wave mobs, the Encore team (hard mode health)
-            9027: _boss(150_000, 310347),  # Gorosh the Dervish
-            9028: _boss(150_000, 310348),  # Grizzle
-            9029: _boss(150_000, 310349),  # Eviscerator
-            9030: _boss(150_000, 310350),  # Ok'thor the Breaker
-            9031: _boss(150_000, 310351),  # Anub'shiah
-            9032: _boss(150_000, 310352),  # Hedrum the Creeper
-            8925: dict(health=28_000),  # Dredge Worm (3-mob waves)
-            8926: dict(health=28_000),  # Deep Stinger
-            8927: dict(health=28_000),  # Dark Screecher
-            8933: dict(health=28_000),  # Cave Creeper
-            8928: dict(health=42_000),  # Burrowing Thundersnout
-            8932: dict(health=14_000),  # Borer Beetle
-            16059: _boss(160_000, 310390),  # Theldren
-            16053: dict(health=80_000),  # Korv
-            16049: dict(health=100_000),  # Lefty
-            16058: dict(health=100_000),  # Volida
-            16052: dict(health=100_000),  # Malgen Longspear
+            9027: _boss(187_500, 310347),  # Gorosh the Dervish
+            9028: _boss(187_500, 310348),  # Grizzle
+            9029: _boss(187_500, 310349),  # Eviscerator
+            9030: _boss(187_500, 310350),  # Ok'thor the Breaker
+            9031: _boss(187_500, 310351),  # Anub'shiah
+            9032: _boss(187_500, 310352),  # Hedrum the Creeper
+            8925: dict(health=35_000),  # Dredge Worm (3-mob waves)
+            8926: dict(health=35_000),  # Deep Stinger
+            8927: dict(health=35_000),  # Dark Screecher
+            8933: dict(health=35_000),  # Cave Creeper
+            8928: dict(health=52_500),  # Burrowing Thundersnout
+            8932: dict(health=17_500),  # Borer Beetle
+            16059: _boss(200_000, 310390),  # Theldren
+            16053: dict(health=100_000),  # Korv
+            16049: dict(health=125_000),  # Lefty
+            16058: dict(health=125_000),  # Volida
+            16052: dict(health=125_000),  # Malgen Longspear
             # Wave 2: Manufactory and Imperial Seat (stock heroic copies until BIND_WAVE_2 flips)
             **_wave("2", {
-                9033: _boss(210_000, 310353),  # General Angerforge
-                8983: _boss(220_000, 310340),  # Golem Lord Argelmach
-                9537: _boss(200_000, 310378),  # Hurley Blackbreath
-                9541: dict(health=12_000),  # Blackbreath Crony
-                9543: _boss(60_000, 310380),  # Ribbly Screwspigot (immunity -251, no bind: _HEROIC_EXTRA)
-                10043: dict(health=9_000),  # Ribbly's Crony
-                9502: _boss(230_000, 310377),  # Phalanx (faction, npcflag, gossip: _HEROIC_EXTRA)
-                9499: _boss(60_000, 310376),  # Plugger Spazzring (no bind: _HEROIC_EXTRA)
-                9156: _boss(210_000, 310364),  # Ambassador Flamelash
-                9178: dict(health=4_500),  # Burning Spirit (immunity 0: _HEROIC_EXTRA)
-                # The Seven: one shared pool of 450k, mirrored on every ghost (D21 tunes the per-ghost value)
-                9034: _boss(450_000), 9035: _boss(450_000), 9036: _boss(450_000), 9037: _boss(450_000),
-                9038: _boss(450_000), 9039: _boss(450_000), 9040: _boss(450_000),
-                9938: _boss(240_000, 310382),  # Magmus
-                9019: _boss(220_000, 310344),  # Emperor Dagran Thaurissan
-                8929: _boss(70_000),  # Princess Moira Bronzebeard (no bind: _HEROIC_EXTRA)
-                10076: _boss(70_000),  # High Priestess of Thaurissan (no bind: _HEROIC_EXTRA)
+                9033: _boss(262_500, 310353),  # General Angerforge
+                8983: _boss(275_000, 310340),  # Golem Lord Argelmach
+                9537: _boss(250_000, 310378),  # Hurley Blackbreath
+                9541: dict(health=15_000),  # Blackbreath Crony
+                9543: _boss(75_000, 310380),  # Ribbly Screwspigot (immunity -251, no bind: _HEROIC_EXTRA)
+                10043: dict(health=11_250),  # Ribbly's Crony
+                9502: _boss(287_500, 310377),  # Phalanx (faction, npcflag, gossip: _HEROIC_EXTRA)
+                9499: _boss(75_000, 310376),  # Plugger Spazzring (no bind: _HEROIC_EXTRA)
+                9156: _boss(262_500, 310364),  # Ambassador Flamelash
+                9178: dict(health=5_625),  # Burning Spirit (immunity 0: _HEROIC_EXTRA)
+                # The Seven: one shared pool of 562.5k, mirrored on every ghost (D21 tunes the per-ghost value)
+                9034: _boss(562_500), 9035: _boss(562_500), 9036: _boss(562_500), 9037: _boss(562_500),
+                9038: _boss(562_500), 9039: _boss(562_500), 9040: _boss(562_500),
+                9938: _boss(300_000, 310382),  # Magmus
+                9019: _boss(275_000, 310344),  # Emperor Dagran Thaurissan
+                8929: _boss(87_500),  # Princess Moira Bronzebeard (no bind: _HEROIC_EXTRA)
+                10076: _boss(87_500),  # High Priestess of Thaurissan (no bind: _HEROIC_EXTRA)
             }),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         }),

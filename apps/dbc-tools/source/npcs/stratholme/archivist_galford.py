@@ -9,7 +9,7 @@ its creatures: 300606-300607). The engine side is src/Stratholme/boss_archivist_
   rev_archivist_galford_stratholme.sql drops the three stock rows and adds his texts), the build spec's normal health
   (170k: HealthModifier 69.615 on the level 60 paladin class base 2,442), stun immunity 1972 (the build spec's "own
   immunity set, stun immune"; Pyroblast stays kickable), INSTANCE_BIND (flags_extra 1), DamageModifier 3.5 (the stock
-  value: base SQL; the live 6.5 is a mod-progression leftover; WP-T tunes it). Heroic 220k is WP-H's override
+  value: base SQL; the live 6.5 is a mod-progression leftover; WP-T tunes it). Heroic 275k is WP-H's override
   (source/world/dungeons/stratholme.py). He keeps his book (creature_equip_template 12742). Retired: Burning Winds
   17293 (the 8 s stun), Pyroblast 17274 (6 s) and Fire Nova 17366 (instant); his own spells below replace them.
 - 300606 Holy Fire (the build spec's holy fire puddle stalker): an invisible, unselectable prop (KIT_HELPER) the script

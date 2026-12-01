@@ -251,7 +251,7 @@ namespace StratholmeRework
         NPC_ST_HALF_DIGESTED_CORPSE = 300586,   // S13: crawler, combat add
         NPC_ST_GUT_PUDDLE           = 300587,   // S13: gut puddle stalker
         NPC_ST_ROT                  = 300588,   // S14 / S15: rot stalker (Death and Decay, the Deathcharger trail)
-        NPC_ST_YSIDA_RISEN          = 300589,   // S15: Ysida, Risen (40k, hard mode only, no heroic template)
+        NPC_ST_YSIDA_RISEN          = 300589,   // S15: Ysida, Risen (50k, hard mode only, no heroic template)
         NPC_ST_SPECTRAL_FOOTMAN     = 300600,   // S1: rank and cordon (display 30978, unattackable)
         NPC_ST_HOUSE_FIRE           = 300601,   // S1: house fire stalker
         NPC_ST_GUTTER_RAT           = 300602,   // S2: Gutter Rat, combat add

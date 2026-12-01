@@ -73,7 +73,7 @@ int main()
     // A full channel: 40% normal, 80% heroic (ST TC6, ruling 16).
     CHECK(kClapPct(false) * kClaps == 40.f && kClapPct(true) * kClaps == 80.f);
     CHECK(kPlaymates(false) == 3 && kPlaymates(true) == 4);
-    CHECK(kPlaymateHealth(false) == 5000 && kPlaymateHealth(true) == 7000);
+    CHECK(kPlaymateHealth(false) == 5000 && kPlaymateHealth(true) == 8750);
     CHECK(kTripPct == 25.f && kTrippedMs == 1000);
     CHECK(kClawMinMs == 10000 && kClawMaxMs == 15000 && kEnrageAtPct == 50.f);
     // The stock gate and emerge.

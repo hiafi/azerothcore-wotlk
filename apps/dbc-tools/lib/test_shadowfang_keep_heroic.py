@@ -40,12 +40,12 @@ NORMAL_ENCOUNTERS = {464: 3914, 465: 3886, 466: 3887, 467: 4278, 468: 4279, 469:
 HEROIC_ENCOUNTERS = dict(zip(range(1007, 1015), NORMAL_ENCOUNTERS.values()))
 # Heroic health from the build spec (docs/dungeons/shadowfang-keep-rework.md, handoff 3.7).
 BOSS_HEALTH = {
-    3914: 265_524, 3886: 350_980, 3887: 305_200, 4278: 305_250, 4279: 320_460, 3872: 244_160, 4274: 259_420,
-    3927: 244_160, 4275: 405_840,
+    3914: 332_668, 3886: 439_488, 3887: 381_500, 4278: 380_952, 4279: 399_812, 3872: 305_200, 4274: 323_512,
+    3927: 305_200, 4275: 508_368,
 }
 KIT_HEALTH = {
-    300500: 12_000, 300503: 20_000, 300504: 20_000, 300505: 20_000, 300506: 15_000, 300507: 15_000, 300508: 15_000,
-    300509: 30_000, 300510: 30_000, 300511: 30_000, 300512: 30_000,
+    300500: 15_000, 300503: 25_000, 300504: 25_000, 300505: 25_000, 300506: 18_750, 300507: 18_750, 300508: 18_750,
+    300509: 37_500, 300510: 37_500, 300511: 37_500, 300512: 37_500,
 }
 HUMMEL_GUID, SEVER_GUID = 146623, 248653  # game event 8 (Love is in the Air) and 120 (Scourge Invasion)
 
@@ -106,7 +106,7 @@ class DeclarationTest(unittest.TestCase):
                 self.assertEqual(overrides[entry]["health"], health)
                 self.assertEqual(dict(overrides[entry]["columns"]),
                                  {"CreatureImmunitiesId": 1972, "lootid": HEROIC_LOOTID[entry]})
-        self.assertEqual(overrides[4627]["health"], 12_000)  # Arugal's Voidwalker
+        self.assertEqual(overrides[4627]["health"], 15_000)  # Arugal's Voidwalker
 
     def test_kit_add_overrides_follow_the_declared_templates(self):
         overrides = {entry: dict(pairs) for entry, pairs in self.heroic["overrides"]}
@@ -127,7 +127,7 @@ class DeclarationTest(unittest.TestCase):
         overrides = {entry: dict(pairs) for entry, pairs in {e["map_id"]: e for e in reg.dungeons}[33]["heroic"][
             "overrides"]}
         self.assertEqual(sorted(e for e in overrides if e >= 300500), [300503])
-        self.assertEqual(overrides[300503]["health"], 20_000)
+        self.assertEqual(overrides[300503]["health"], 25_000)
 
     def test_every_override_names_a_listed_creature(self):
         listed = {c["entry"] for c in self.entry["creatures"]}
@@ -222,9 +222,9 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(int(row["flags_extra"]) & 1, 1)  # INSTANCE_BIND
                 self.assertEqual(int(row["CreatureImmunitiesId"]), 1972)
         self.assertEqual(self.reports[3872].role, "boss")  # the Captain, by role
-        self.assertEqual(self.reports[4275].solved.health, 405_840)
-        self.assertEqual(self.reports[2529].solved.health, 37_000)  # elite trash: the tier
-        self.assertEqual(self.reports[4627].solved.health, 12_000)
+        self.assertEqual(self.reports[4275].solved.health, 508_368)
+        self.assertEqual(self.reports[2529].solved.health, 46_250)  # elite trash: the tier
+        self.assertEqual(self.reports[4627].solved.health, 15_000)
         for kit, health in KIT_HEALTH.items():
             if kit in self.reports:
                 self.assertEqual(self.reports[kit].solved.health, health, kit)

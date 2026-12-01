@@ -7,7 +7,7 @@ spells: kSpellsArugal 206060-206084 in modules/mod-dungeon-bosses src/Shadowfang
 
 - 4275 Archmage Arugal: bound to boss_archmage_arugal_rework (SmartAI off; WP-S9's SQL rev drops all the stock rows),
   normal 17,284 (HealthModifier 37.25 on the paladin base 464 at 21: SK's 17,280, handoff s7 #7), stun immune
-  (IMMUNITY_BOSS_STUN 1972). Stock melee (DamageModifier 5.7). Heroic 405,840 is WP-H's override in
+  (IMMUNITY_BOSS_STUN 1972). Stock melee (DamageModifier 5.7). Heroic 508,368 is WP-H's override in
   source/world/dungeons/shadowfang_keep.py.
 - 300513 Sorcerer Ashcrombe / 300514 Deathstalker Adamant, the lair prisoners (declared by WP-K, handoff s7 #9; scripted
   by npc_sfk_lair_prisoner): their gossip menus 300513 / 300514 (WP-S9's SQL rev: the SK body texts, no option; S10's

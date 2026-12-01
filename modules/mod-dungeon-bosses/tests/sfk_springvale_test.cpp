@@ -273,13 +273,13 @@ namespace
         CHECK(OathTriggers(25.f, tooLate.Used()));
     }
 
-    // SK's heroic DPS check (approved): 3 x 15k guardsmen inside 28 s is under half of the full group's 3,700 DPS.
+    // SK's heroic DPS check (approved): 3 x 18.75k guardsmen inside 28 s is under half of the full group's 4,625 DPS.
     void TestHeroicWindow()
     {
         Ms const window = kWrathOfGodCast - kGuardsmanRise;
         CHECK(window == Ms(28000));
-        float const neededDps = 45000.f / 28.f;
-        CHECK(neededDps < 3700.f * 0.45f);
+        float const neededDps = 56250.f / 28.f;
+        CHECK(neededDps < 4625.f * 0.45f);
     }
 }
 

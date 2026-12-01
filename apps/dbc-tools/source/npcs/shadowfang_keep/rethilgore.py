@@ -6,11 +6,11 @@ SK 310-353 (normal and heroic), SK 191-309 (design)). WP-S1 owns this file (its 
 `RethilgoreSpells` names the same ids; creatures 300500-300502).
 
 - 3914 Rethilgore: bound to boss_rethilgore_rework (SmartAI off; WP-S1's core rev drops the stock rows), normal 12.1k
-  (HealthModifier 25, handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic 265,524 is WP-H's override in
+  (HealthModifier 25, handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic 332,668 is WP-H's override in
   source/world/dungeons/shadowfang_keep.py.
 - 300500 Cell Door (RG2): the invisible stand-in on a jailed cell's door line, attackable from both sides, never moves
   or attacks (npc_sfk_cell_door, DungeonKit::BreakableDoorAI); 720 on normal (HealthModifier on the level 20 warrior
-  base 484; the script sets it exactly), 12,000 on heroic (its heroic template 310057, WP-H's `_KIT_ADD_HEROIC`). No
+  base 484; the script sets it exactly), 15,000 on heroic (its heroic template 310057, WP-H's `_KIT_ADD_HEROIC`). No
   armor (ArmorModifier 0) so the build spec's "6 s of two DPS players" holds; no XP, no loot, no avoidance.
 - 300501 Soul Fragment (RG5) and 300502 Tainted Fragment (RG6, heroic): the wisp looks (npc_sfk_soul_fragment,
   passive), not selectable. Triggers: no heroic template.

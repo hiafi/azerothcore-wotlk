@@ -4,7 +4,7 @@ docs/dungeons/deadmines-rework.md "Captain Greenskin"). WP-B7 owns this file (it
 
 - 647 Captain Greenskin: bound to boss_captain_greenskin_rework (SmartAI off; since playtest 1 he stands still:
   the core pending SQL clears spawn 79333's patrol 793330, his two formation followers stay), normal 14.2k
-  (HealthModifier 29.2), the new stun immunity set. Heroic 377k is deadmines.py's override. The harpoon rope is
+  (HealthModifier 29.2), the new stun immunity set. Heroic 472k is deadmines.py's override. The harpoon rope is
   gameobject 301001 (core pending SQL, WP-K's rev; script go_dm_harpoon_rope).
 - 300425 Harpoon Rope: the invisible unit the rope beam is channeled from (it follows Greenskin while a rope is out;
   the handoff's "harpoon rope unit" slot). The mod-boss-mechanics stalker display 11686 WITHOUT the trigger bit

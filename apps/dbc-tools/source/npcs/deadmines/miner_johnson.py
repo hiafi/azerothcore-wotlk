@@ -4,8 +4,8 @@ s3.5; build spec docs/dungeons/deadmines-rework.md "Miner Johnson"). Skeleton fr
 spells: 205230-205239 only; modules/mod-dungeon-bosses MinerJohnsonLogic.h names the same ids).
 
 - 3586 Miner Johnson: bound to boss_miner_johnson_rework (SmartAI off), normal 8.5k (HealthModifier 19), the new
-  stun immunity set (handoff s7 #5). Heroic 240k is deadmines.py's override. His 40% spawn roll is the instance's.
-- 300422 Working Miner: a copy of 598 at level 18, 1.0k when paid (warrior base 417 x 2.4 = 1,001), heroic 30k.
+  stun immunity set (handoff s7 #5). Heroic 300k is deadmines.py's override. His 40% spawn roll is the instance's.
+- 300422 Working Miner: a copy of 598 at level 18, 1.0k when paid (warrior base 417 x 2.4 = 1,001), heroic 37.5k.
   Unselectable and passive with emote 233 until paid: WP-B2's script sets those (the template stays plain). Stock
   loot, gold, models copied; WP-B2's SQL deletes stock spawns 79194, 79190, 79191 and 79185.
 

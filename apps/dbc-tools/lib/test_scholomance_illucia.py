@@ -156,7 +156,7 @@ class IlluciaDeclarationTest(unittest.TestCase):
         name = re.search(r'kExaminerScriptName\[\]\s*=\s*"(\w+)"', self.header).group(1)
         self.assertIn(f"struct {name} : public ScriptedAI", self.cpp)
         self.assertRegex(self.cpp, rf"if \(kWaveCBound\)\s*\n\s*RegisterDungeonReworkCreatureAI\({name},")
-        self.assertEqual(_header_int("kExaminerHealth"), 80000)
+        self.assertEqual(_header_int("kExaminerHealth"), 100000)
 
     def test_the_lesson_is_registered(self):
         self.assertIn("RegisterSoloLesson(Classroom::ShadowVault,", self.cpp)

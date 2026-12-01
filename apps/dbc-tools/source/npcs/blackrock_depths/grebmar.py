@@ -9,13 +9,13 @@ rev_grebmar_blackrock_depths.sql).
 - 9319 Houndmaster Grebmar: bound to boss_houndmaster_grebmar_rework (SmartAI off: WP-S0's rev drops his three stock
   rows; Demoralizing Shout retired), normal 95k (HealthModifier 40.067 on the level 52 warrior class base 2,371),
   stun immune (1972: silence and kicks work, the whistle is a kick), INSTANCE_BIND, DamageModifier the stock 3.5. His
-  loot is kept. Heroic 150k and the tier's melee are WP-H's (source/world/dungeons/blackrock_depths.py).
+  loot is kept. Heroic 187.5k and the tier's melee are WP-H's (source/world/dungeons/blackrock_depths.py).
 - 300781 Kennel Hound: the boss-kit add (S1 "The Pack"), its own entry on the stock Bloodhound's DarkHound display
   (CDI 8180), a demon like the stock Bloodhound 8921 (type 3: Soothe Animal does not work, Tranquilizing Shot does),
   level 52, rank 0, 5,000 health (HealthModifier 2.108814 on 2,371), no stun immunity (an AoE stun stops Lick Wounds),
   DamageModifier 1.5 (this WP's default: about 90 a 2 s swing on a level 52 tank, 3% of the reference tank row; the
   stock Bloodhound's 3.5 at four hounds on the tank is too much), no loot, no XP (the horn brings more for ever).
-  Summoned only (npc_brd_kennel_hound): four at his feet, two / three a horn. Heroic 9k: `difficulty_entry_1` 310392
+  Summoned only (npc_brd_kennel_hound): four at his feet, two / three a horn. Heroic 11.25k: `difficulty_entry_1` 310392
   (WP-H's predicted lock line).
 
 Spells (looks from ._visuals, WP-V-1's GR_* picks; every look unconfirmed until seen in game):

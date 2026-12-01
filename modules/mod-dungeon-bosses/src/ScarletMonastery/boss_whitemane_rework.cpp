@@ -18,7 +18,7 @@
  *                       attackable: damage or a hostile cast on her pulls her (rule 10: no free damage window)
  *   WM1  The rising     P + 15 s: Deep Sleep on every player within 100 yd (3 s, damage wakes), she runs to his body,
  *                       line 2 and a 2 s raise (Physical: a Smite kick never locks it); he rises at the finale's
- *                       health (45k / 200k) and says his line 2. R = the Deep Sleep: every risen timer counts from it
+ *                       health (45k / 250k) and says his line 2. R = the Deep Sleep: every risen timer counts from it
  *   WM1a Her save       a lethal hit on him while she stands and has a save left (2 normal, uncapped heroic): he is
  *                       held at 1 health and goes down (MograineFight::Down); line 4, she runs to him, kneels and
  *                       channels 10 s / 8 s (not interruptible; she takes damage as normal); at the end he rises at

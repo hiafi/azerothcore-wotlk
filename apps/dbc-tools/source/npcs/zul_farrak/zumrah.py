@@ -8,7 +8,7 @@ rev_zumrah_zul_farrak.sql).
 
 - 7271 Witch Doctor Zum'rah: boss_zumrah_rework (SmartAI off: rev_skeleton_zul_farrak.sql drops its rows), normal
   health 176,065 = 114.7 on the level 46 paladin base 1,535 (s3.6, s7 #1 A), the stock DamageModifier 2.4, stun
-  immunity 1972, INSTANCE_BIND with both assist flags, detection range 12. Heroic 293,284 is WP-H's override
+  immunity 1972, INSTANCE_BIND with both assist flags, detection range 12. Heroic 366,605 is WP-H's override
   (source/world/dungeons/zul_farrak.py). Faction 35 until area trigger 962 (stock, kept).
 - 7786 Skeleton of Zum'rah (stock entry; Zum'rah raises four beside each Ward of Zum'rah 7785, wild, by script:
   the ward's stock 11087 / 11088 is cleared, R-1-A M1): bound to npc_zf_zumrah_skeleton (it had no script). Stock

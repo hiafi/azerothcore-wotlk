@@ -15,17 +15,17 @@ nothing spawns them until the C++ binds.
   src/BlackrockDepths/boss_hurley_blackbreath_rework.cpp), SmartAI off (the rev drops his 20 rows), normal 140k at 5
   players (HealthModifier 53.558 on the level 55 warrior class base 2,614, the S0 skeleton's value), stun immune
   (1972), INSTANCE_BIND, DamageModifier the stock 7.5 (base SQL: about 475-590 a swing; Liquid Courage adds 15% a
-  stack). Hamstring, Drunken Rage and the stock Flame Breath 9573 are retired (nothing casts them). Heroic 200k and the
+  stack). Hamstring, Drunken Rage and the stock Flame Breath 9573 are retired (nothing casts them). Heroic 250k and the
   tier's melee are WP-H's (source/world/dungeons/blackrock_depths.py). His loot is kept.
 - 9541 Blackbreath Crony: bound to npc_blackbreath_crony_rework (s7 #13: C++ for the heroic Bottle Toss; the rev drops
   the three spawns' per-guid SmartAI), 8,000 at 5 players (HealthModifier 3.261312 on the level 53 warrior base
   2,453), DamageModifier 3.0 (stock 7.5; lowered 2026-11-19, D18 question 5), immunities kept (none). Sinister
-  Strike 15581 and the heroic Rupture 15583 are the stock spells (kept, not rescaled). Heroic 12k: WP-H's override.
+  Strike 15581 and the heroic Rupture 15583 are the stock spells (kept, not rescaled). Heroic 15k: WP-H's override.
 - 300839 Thunderbrew Lager Keg: the boss-kit target (S4 "Build spec"), level 55, rank 0, 4,000 health (HealthModifier
   1.530222 on 2,614; 6,000 until a 2026-11-19 bot run showed short keg runs), not selectable until Hurley marks it
   (unit_flags NOT_SELECTABLE; the script clears it), no melee,
   rooted and passive (npc_brd_lager_keg), immunity 1972 (no fear, no stun: it never moves), no loot, no XP. On V-1's
-  minted keg display CDI 90770 (`G_Keg.mdx`; the spec's 24860 is an invisible stalker, never wired). Heroic 9k:
+  minted keg display CDI 90770 (`G_Keg.mdx`; the spec's 24860 is an invisible stalker, never wired). Heroic 7.5k:
   `difficulty_entry_1` 310414 (WP-H's predicted lock line).
 - 300840 Lager Puddle: a kit helper (not selectable, not attackable, no XP) on the invisible stalker skin that carries
   the puddle's look (SV 90650, then the burning lava rung on heroic). No script, no heroic template (s7 #2).

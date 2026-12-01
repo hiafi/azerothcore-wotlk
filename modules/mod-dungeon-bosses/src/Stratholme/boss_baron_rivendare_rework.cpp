@@ -653,7 +653,7 @@ private:
     }
 
     // Skeletons at `at` (a wave or risen piles): each runs at his victim with a little threat on it and rises with
-    // the Raise Dead look. Health is the template's (normal 6,000, the heroic copy 7,500).
+    // the Raise Dead look. Health is the template's (normal 6,000, the heroic copy 9,375).
     std::vector<Creature*> SummonSkeletons(std::vector<Position> const& at)
     {
         DungeonKit::WaveSpec spec;

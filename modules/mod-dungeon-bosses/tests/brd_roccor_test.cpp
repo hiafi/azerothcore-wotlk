@@ -183,7 +183,7 @@ namespace
         // heroic: 45 s over 20 s would be three waves; the cap holds two
         CHECK(kLoosedLifeMs / kLoosedEveryMs(true) + 1 == 3);
         CHECK(kLoosedFirstMs == 18000 && kTremorCastMs == 2000);
-        CHECK(kLoosedHealth(false) == 7000 && kLoosedHealth(true) == 12000);
+        CHECK(kLoosedHealth(false) == 7000 && kLoosedHealth(true) == 15000);
         // Flame Shock 8-18 s
         CHECK(FlameShockDelay(0.f) == 8000 && FlameShockDelay(1.f) == 18000 && FlameShockDelay(0.5f) == 13000);
         CHECK(FlameShockDelay(-1.f) == 8000 && FlameShockDelay(7.f) == 18000);

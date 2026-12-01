@@ -203,12 +203,12 @@ namespace BrdEncore
         return "?";
     }
 
-    // Health (ruling 30; handoff 3.6): the heroic templates (WP-H's overrides of the summon-only units) carry it. The
-    // HUB's "about 560,000" sums to 540,000 (section 8 #10); the parts are the rule. A totem dies in one hit: the
-    // script sets its health to 1 (WP-H section 7 item 3: no designer value; the tier template is its heroic row).
-    inline constexpr std::uint32_t kTheldrenHealth = 160000;
-    inline constexpr std::uint32_t kKorvHealth = 80000;
-    inline constexpr std::uint32_t kMemberHealth = 100000;      // Lefty, Volida, Malgen
+    // Health (ruling 30; handoff 3.6; +25% on 2026-11-30): the heroic templates (WP-H's overrides of the summon-only
+    // units) carry it. The parts sum to 675,000 (S1: about 700,000); the parts are the rule. A totem dies in one hit:
+    // the script sets its health to 1 (WP-H section 7 item 3: no designer value; the tier template is its heroic row).
+    inline constexpr std::uint32_t kTheldrenHealth = 200000;
+    inline constexpr std::uint32_t kKorvHealth = 100000;
+    inline constexpr std::uint32_t kMemberHealth = 125000;      // Lefty, Volida, Malgen
     inline constexpr std::uint32_t kTotemHealth = 1;
 
     inline constexpr std::uint32_t HealthOf(Member m)

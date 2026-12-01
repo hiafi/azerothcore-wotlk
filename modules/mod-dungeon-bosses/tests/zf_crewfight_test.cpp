@@ -225,7 +225,7 @@ namespace
         // Ruling 29 / FF 2.5: KillTogether takes a percent
         CHECK(Near(Tune::kKillTogetherPct, 10.f));
         // crew health stays in the header (never restated)
-        CHECK(Health::kBly.normal == 63941 && Health::kMurta.heroic == 73260);
+        CHECK(Health::kBly.normal == 63941 && Health::kMurta.heroic == 91575);
     }
 
     void TestStash()

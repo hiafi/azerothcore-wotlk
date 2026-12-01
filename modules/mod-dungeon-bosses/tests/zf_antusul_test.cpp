@@ -100,7 +100,7 @@ int main()
 
     // AS9: 4% / 8% of his health.
     CHECK(PctOf(Health::kAntusul(false), Tune::kHealPct(false)) == 6398);
-    CHECK(PctOf(Health::kAntusul(true), Tune::kHealPct(true)) == 21333);
+    CHECK(PctOf(Health::kAntusul(true), Tune::kHealPct(true)) == 26667);
     CHECK(kWakeDataId == 1 && kWakeDataValue == 1);
 
     // ---- AS10 ----
@@ -233,7 +233,7 @@ int main()
     CHECK(Tune::kCalcifyMaxStacks == 6);
     // Health is the header's (section 3.6), never restated here.
     CHECK(Health::kAntusul(false) == 159947);
-    CHECK(Health::kAntusul(true) == 266666);
+    CHECK(Health::kAntusul(true) == 333333);
 
     return Report("zf_antusul_test");
 }

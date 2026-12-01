@@ -37,15 +37,16 @@ build leaves out (Cretin 7789, Acolyte 8876, Zealot 8877) have no spawns and are
 **Trash** takes the tier as it is (handoff 7 #6 A: elite 37,000 health and 550 a 2.0 s swing, normal 12,000 and 200,
 as Deadmines, Shadowfang Keep, Scarlet Monastery and Ragefire Chasm do): no override, except the units below.
 
-**Health and melee** (handoff 3.6, 7 #1 A heroic x4/3, 7 #44 A): the bosses' heroic health is the header's `Health`
-table (ZulFarrakRework.h, the heroic column of `NH<T>`); `lib/test_zul_farrak_heroic.py` pins the two together. The
-tier's melee (2,500 a 2.0 s swing) holds, except half of it (1,250) for each of Ukorz and Ruuzlu, Nekrum and Sezz'ziz;
-the crew's hits are small: Bly 1,250, Raven 800, Oro and Murta 400 (Weegli 400: the handoff names no number, the
-default of the same rule). Unscaled units (handoff 3.6): the Servant of Antu'sul 15,000 (stock 5,757), the Skeleton of
-Zum'rah 1,526 (stock 960), the Wellspring 40,000, the wave trolls on the tier's cheap side (fodder 4,000: Slave 7787
-and Drudge 7788; specialists 9,000: Berserker 301015, Hexmaster 301016, Witch Doctor 301017 instead of the 12,000 /
-37,000 tier, which would make a wave 576,000). The hard mode's 200,000 / 500,000 are set by script. A boss's columns
-(`_BOSS_COLUMNS`) state the stun immunity set 1972, INSTANCE_BIND | DONT_CALL_ASSISTANCE | IGNORE_ALL_ASSISTANCE_CALLS
+**Health and melee** (handoff 3.6, 7 #1 A heroic x4/3, 7 #44 A; every heroic and hard mode health x1.25 on 2026-11-30,
+heroic-health-25): the bosses' heroic health is the header's `Health` table (ZulFarrakRework.h, the heroic column of
+`NH<T>`); `lib/test_zul_farrak_heroic.py` pins the two together. The tier's melee (2,500 a 2.0 s swing) holds, except
+half of it (1,250) for each of Ukorz and Ruuzlu, Nekrum and Sezz'ziz; the crew's hits are small: Bly 1,250, Raven 800,
+Oro and Murta 400 (Weegli 400: the handoff names no number, the default of the same rule). Unscaled units (handoff 3.6,
+then x1.25): the Servant of Antu'sul 18,750 (stock 5,757), the Skeleton of Zum'rah 1,908 (stock 960), the Wellspring
+50,000, the wave trolls on the tier's cheap side (fodder 5,000: Slave 7787 and Drudge 7788; specialists 11,250:
+Berserker 301015, Hexmaster 301016, Witch Doctor 301017 instead of the elite tier, which would make a wave several times
+larger). The hard mode's 250,000 / 625,000 are set by script. A boss's columns (`_BOSS_COLUMNS`) state the stun
+immunity set 1972, INSTANCE_BIND | DONT_CALL_ASSISTANCE | IGNORE_ALL_ASSISTANCE_CALLS
 (0x06000001) and detection range 12, the same three values as `boss_columns()` of source/npcs/zul_farrak/_common.py (the
 heroic copy reads the live normal row, so a declared edit is not trusted to reach it; the test pins the two together).
 The crew's rows are the live normal rows as they stand when the write run replays (no boss columns: "no IGNORE flag on
@@ -175,10 +176,10 @@ def _crew(health: int, melee: int) -> dict:
 # lane stalker 301018-301019, Quicksand and Creeping Sands 301025-301026, the puddle 301030, the second head and the
 # strike stalker 301032-301033 and the entrance goblin 301090.
 _KIT_ADD_HEROIC = {
-    301015: dict(health=9_000),  # Sandfury Berserker (the Stair's specialists: 9,000, handoff 7 #44 A)
-    301016: dict(health=9_000),  # Sandfury Hexmaster
-    301017: dict(health=9_000),  # Sandfury Witch Doctor
-    301031: dict(health=40_000),  # Wellspring (the hard mode)
+    301015: dict(health=11_250),  # Sandfury Berserker (the Stair's specialists: 9,000 +25%, handoff 7 #44 A)
+    301016: dict(health=11_250),  # Sandfury Hexmaster
+    301017: dict(health=11_250),  # Sandfury Witch Doctor
+    301031: dict(health=50_000),  # Wellspring (the hard mode)
 }
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "zul_farrak"
@@ -260,30 +261,30 @@ zul_farrak = dungeon(
         overrides={
             # Bosses: the header's `Health` heroic column (x4/3 of the spec; hard mode by script), the tier's melee
             # except half of it for the pairs.
-            7272: _boss(7272, 373_260),  # Theka the Martyr (122.3 x warrior 3,052)
-            8127: _boss(8127, 266_666),  # Antu'sul (109.2 x paladin 2,442)
-            7271: _boss(7271, 293_284),  # Witch Doctor Zum'rah (120.1 x paladin 2,442)
-            7274: _boss(7274, 226_764),  # Sandfury Executioner (74.3 x warrior 3,052)
-            7275: _boss(7275, 159_951, melee=1_250),  # Shadowpriest Sezz'ziz (65.5 x paladin 2,442)
-            7796: _boss(7796, 79_962, melee=1_250),  # Nekrum Gutchewer (26.2 x warrior 3,052)
-            7267: _boss(7267, 266_745, melee=1_250),  # Chief Ukorz Sandscalp (87.4 x warrior 3,052)
-            7797: _boss(7797, 233_478, melee=1_250),  # Ruuzlu (76.5 x warrior 3,052)
-            7795: _boss(7795, 199_930),  # Hydromancer Velratha (93.6 x mage 2,136)
-            7273: _boss(7273, 386_688),  # Gahz'rilla (126.7 x warrior 3,052)
+            7272: _boss(7272, 466_575),  # Theka the Martyr (152.9 x warrior 3,052)
+            8127: _boss(8127, 333_333),  # Antu'sul (136.5 x paladin 2,442)
+            7271: _boss(7271, 366_605),  # Witch Doctor Zum'rah (150.1 x paladin 2,442)
+            7274: _boss(7274, 283_455),  # Sandfury Executioner (92.9 x warrior 3,052)
+            7275: _boss(7275, 199_939, melee=1_250),  # Shadowpriest Sezz'ziz (81.9 x paladin 2,442)
+            7796: _boss(7796, 99_953, melee=1_250),  # Nekrum Gutchewer (32.8 x warrior 3,052)
+            7267: _boss(7267, 333_431, melee=1_250),  # Chief Ukorz Sandscalp (109.2 x warrior 3,052)
+            7797: _boss(7797, 291_848, melee=1_250),  # Ruuzlu (95.6 x warrior 3,052)
+            7795: _boss(7795, 249_913),  # Hydromancer Velratha (117.0 x mage 2,136)
+            7273: _boss(7273, 483_360),  # Gahz'rilla (158.4 x warrior 3,052)
             # The rares drop the Heroic tier on heroic (L-1): their heroic body's own lootid.
             **{entry: dict(columns={"lootid": _HEROIC_ID[entry]}) for entry in (10080, 10081, 10082)},
             # The crew (their own heroic health; also the pool allies of the hard mode).
-            7604: _crew(113_229, 1_250),  # Sergeant Bly (37.1 x warrior 3,052)
-            7605: _crew(73_248, 800),  # Raven (24.0 x warrior 3,052)
-            7606: _crew(73_265, 400),  # Oro Eyegouge (34.3 x mage 2,136)
-            7607: _crew(55_000, 400),  # Weegli Blastfuse (kWeegliPoolAlly; melee: the handoff names none)
-            7608: _crew(73_260, 400),  # Murta Grimgut (30.0 x paladin 2,442)
+            7604: _crew(141_536, 1_250),  # Sergeant Bly (46.4 x warrior 3,052)
+            7605: _crew(91_560, 800),  # Raven (30.0 x warrior 3,052)
+            7606: _crew(91_581, 400),  # Oro Eyegouge (42.9 x mage 2,136)
+            7607: _crew(68_750, 400),  # Weegli Blastfuse (kWeegliPoolAlly; melee: the handoff names none)
+            7608: _crew(91_575, 400),  # Murta Grimgut (37.5 x paladin 2,442)
             # Unscaled adds (handoff 3.6 "Unscaled")
-            8156: dict(health=15_000, columns=dict(type=1)),  # Servant of Antu'sul (stock 5,757; a beast, D2)
-            7785: dict(health=305),  # Ward of Zum'rah (SP 305: one hit's worth; D3)
-            7786: dict(health=1_526),  # Skeleton of Zum'rah (stock 960)
-            7787: dict(health=4_000),  # Sandfury Slave (wave fodder, 7 #44 A)
-            7788: dict(health=4_000),  # Sandfury Drudge (wave fodder)
+            8156: dict(health=18_750, columns=dict(type=1)),  # Servant of Antu'sul (stock 5,757; a beast, D2)
+            7785: dict(health=381),  # Ward of Zum'rah (SP 305 +25%: one hit's worth; D3)
+            7786: dict(health=1_908),  # Skeleton of Zum'rah (stock 960)
+            7787: dict(health=5_000),  # Sandfury Slave (wave fodder, 7 #44 A)
+            7788: dict(health=5_000),  # Sandfury Drudge (wave fodder)
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),

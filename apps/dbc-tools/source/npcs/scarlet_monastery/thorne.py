@@ -6,7 +6,7 @@ WP-D12 owns this file; WP-S0 wrote the skeleton. His texts, his spawn, his scyth
 moved Centurion are data/sql/updates/pending_db_world/rev_thorne_scarlet_monastery.sql.
 
 Wave 2: the four creatures and the spells are declared now, so FD-SM's credit_creature(300946) (encounter 1080) has a
-template and WP-H's heroic overrides (Thorne 300k, the bramble 8k; heroic entries THORNE_HEROIC / BRAMBLE_HEROIC once
+template and WP-H's heroic overrides (Thorne 375k, the bramble 10k; heroic entries THORNE_HEROIC / BRAMBLE_HEROIC once
 set) apply; only the ScriptNames wait for the wave switch (BIND_WAVE_2, flipped with kWave2Bound by W2-SETUP). While
 wave 2 is unbound he is a plain melee elite in the garden (ScriptName '': the AI is not registered, so naming it would
 log "not assigned" at boot).
@@ -17,7 +17,7 @@ log "not assigned" at boot).
   DamageModifier 2.4 (Doan's and Loksey's: a teaching boss, his sweep is the heavy hit), stun immunity 1972,
   INSTANCE_BIND (the encounter row's credit creature), display 2502 (the male Scarlet Chaplain: V's pick, s7 #34; the
   doc's 2501 is female), Soul Harvester (item 20536) in hand by the SQL rev's equipment, SmartAI off, lootid 300946
-  (L-2's lists). Heroic health (300k) and the tier's melee are WP-H's overrides.
+  (L-2's lists). Heroic health (375k) and the tier's melee are WP-H's overrides.
 - 300947 Seedling (GD1): not selectable, cannot be harmed, never fights (KIT_HELPER), the Thornling's display 14392 at
   scale 0.5, grown to 1.0 by the script as it buds. Summoned at each planted seed; runs on its normal entry on heroic
   (no heroic template: WP-H's no-heroic list).
@@ -26,7 +26,7 @@ log "not assigned" at boot).
 - 300949 Blessed Bramble (GD1e, heroic): a rooted add that never swings (DamageModifier 0, npc_sm_blessed_bramble keeps
   it passive and rooted), Barbed Lasher's display 12347 at scale 0.7, elemental like the lashers, NO immunity set (it
   can be stunned and crowd controlled: nothing stops its pollen; taunt does nothing to a unit that never swings).
-  Normal row level 40 (never summoned on normal); WP-H's heroic copy is 8k at 60 (in `extra=`; section 10 sizing C).
+  Normal row level 40 (never summoned on normal); WP-H's heroic copy is 10k at 60 (in `extra=`; section 10 sizing C).
 
 Spells (kSpellsThorne 213060-213099; ThorneLogic.h names the same ids; looks from ._visuals, WP-V's GD_* picks, every
 look unconfirmed until seen in game). His damage is a percent of the reference row (the tank row on the tank): the

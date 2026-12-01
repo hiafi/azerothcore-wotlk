@@ -5,7 +5,7 @@ ras_hard_mode.cpp).
 
 Checks:
   - the spells sit in S12's slice (206190-206204) and RasHardModeLogic.h names the same ids;
-  - the Ice Tomb 300535 is a 12k, attackable, script-bound unit in the `scholomance` creature reservation, heroic only
+  - the Ice Tomb 300535 is a 15k, attackable, script-bound unit in the `scholomance` creature reservation, heroic only
     with no heroic template (the wave C mint rule) and the visual pick;
   - Mortal Decay is a stacking, undispellable DoT bound to its AuraScript; the Siphon's heal and backfire carry their
     amounts in base point 0 and ignore caster modifiers; the bars and the channel cannot be interrupted;

@@ -50,13 +50,13 @@ AURA_DUMMY = 4
 
 # Examiner entry: (ScriptName, the instructor file registering it, ExaminerHealth).
 EXAMINERS = {
-    300548: ("npc_sc_examiner_malicia", "boss_instructor_malicia_rework.cpp", 80000),
-    300549: ("npc_sc_examiner_krastinov", "boss_doctor_theolen_krastinov_rework.cpp", 80000),
-    300550: ("npc_sc_examiner_polkelt", "boss_lorekeeper_polkelt_rework.cpp", 80000),
-    300551: ("npc_sc_examiner_ravenian", "boss_the_ravenian_rework.cpp", 60000),
-    300552: ("npc_sc_examiner_corvane", "boss_the_ravenian_rework.cpp", 20000),
-    300553: ("npc_sc_examiner_alexei", "boss_lord_alexei_barov_rework.cpp", 80000),
-    300554: ("npc_sc_examiner_illucia", "boss_lady_illucia_barov_rework.cpp", 80000),
+    300548: ("npc_sc_examiner_malicia", "boss_instructor_malicia_rework.cpp", 100000),
+    300549: ("npc_sc_examiner_krastinov", "boss_doctor_theolen_krastinov_rework.cpp", 100000),
+    300550: ("npc_sc_examiner_polkelt", "boss_lorekeeper_polkelt_rework.cpp", 100000),
+    300551: ("npc_sc_examiner_ravenian", "boss_the_ravenian_rework.cpp", 75000),
+    300552: ("npc_sc_examiner_corvane", "boss_the_ravenian_rework.cpp", 25000),
+    300553: ("npc_sc_examiner_alexei", "boss_lord_alexei_barov_rework.cpp", 100000),
+    300554: ("npc_sc_examiner_illucia", "boss_lady_illucia_barov_rework.cpp", 100000),
 }
 
 

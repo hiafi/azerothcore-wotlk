@@ -7,7 +7,7 @@ docs/dungeons/scholomance-rework.md SC 2460-2533, design SC 2275-2459). WP-S9 ow
 - 10504 Lord Alexei Barov: boss_lord_alexei_barov_rework (SmartAI off; WP-S9's SQL rev drops the four stock rows and
   his formation), the build spec's normal health (160k: HealthModifier 52.425 on the level 60 warrior base 3,052),
   DamageModifier 6.0 (the live 6 was a mod-progression leftover; his own now, WP-T tunes it), stun immunity 1972,
-  INSTANCE_BIND. Heroic 250k and the tier's melee are WP-H's heroic template 310094 (source/world/dungeons/
+  INSTANCE_BIND. Heroic 312.5k and the tier's melee are WP-H's heroic template 310094 (source/world/dungeons/
   scholomance.py). His Graduate Examiner (300553, S13's template) gets its own script, npc_sc_examiner_alexei.
 - 300543 The Barov Fortune: an invisible, unselectable prop (KIT_HELPER, the Blizzard anchor's shape) the rule book
   summons under each gold pile for the window: the summoner of the pile's look, the stock "Gold Coins" chest 186634

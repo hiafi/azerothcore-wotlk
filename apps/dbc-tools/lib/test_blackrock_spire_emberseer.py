@@ -139,7 +139,7 @@ class EmberseerDeclarationTest(unittest.TestCase):
         incarcerator = self.edits[INCARCERATOR]
         self.assertEqual(incarcerator["ScriptName"], "npc_blackhand_incarcerator_rework")
         self.assertEqual(incarcerator["AIName"], "")
-        self.assertNotIn("HealthModifier", incarcerator)        # stock 7,500 (heroic 9,500 is WP-H's)
+        self.assertNotIn("HealthModifier", incarcerator)        # stock 7,500 (heroic 11,875 is WP-H's)
         for name in ("boss_pyroguard_emberseer_rework", "npc_blackhand_incarcerator_rework", "npc_brs_binding_post"):
             self.assertIn(f"RegisterDungeonReworkCreatureAI({name},", self.cpp)
         # The boss and the Incarcerators bind with wave 2 only.

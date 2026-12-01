@@ -186,11 +186,11 @@ namespace
             signatures.insert(w.signature);
             // Health: the template's level 51 value is the build spec's (ceil, as the core rounds).
             CHECK(static_cast<std::uint32_t>(std::ceil(kWaveBaseHealth * w.healthModifier)) == w.normalHealth);
-            // Sized for a 25 s clear: about 53,000 a wave on normal, 83,000 on heroic (S1 Build spec).
+            // Sized for a 25 s clear: about 53,000 a wave on normal, 104,000 on heroic (S1 Build spec).
             std::uint32_t const total = w.normalHealth * w.count;
             CHECK(total >= 50000 && total <= 56000);
             std::uint32_t const heroicTotal = w.heroicHealth * w.count;
-            CHECK(heroicTotal >= 80000 && heroicTotal <= 86000);
+            CHECK(heroicTotal >= 100000 && heroicTotal <= 108000);
             // The opening debuff is the stock one (none for a Trial by Beasts add: the script's rule).
             CHECK(w.openingDebuff != 0);
             // Every stock cast kept is a copy in the slice or one of the stock ids kept as is.
@@ -200,10 +200,10 @@ namespace
         }
         CHECK(signatures.size() == 6);
         CHECK(!WaveIndexOf(NPC_GRIMSTONE));
-        // Per S1: 3-mob waves 18k, Thundersnouts 26k, Beetles 9k (heroic 28k / 42k / 14k).
+        // Per S1: 3-mob waves 18k, Thundersnouts 26k, Beetles 9k (heroic 35k / 52.5k / 17.5k).
         CHECK(kWaveTypes[0].normalHealth == 18000 && kWaveTypes[3].normalHealth == 26000);
-        CHECK(kWaveTypes[5].normalHealth == 9000 && kWaveTypes[5].heroicHealth == 14000);
-        CHECK(kWaveTypes[3].heroicHealth == 42000 && kWaveTypes[1].heroicHealth == 28000);
+        CHECK(kWaveTypes[5].normalHealth == 9000 && kWaveTypes[5].heroicHealth == 17500);
+        CHECK(kWaveTypes[3].heroicHealth == 52500 && kWaveTypes[1].heroicHealth == 35000);
         // Group signatures (one beast at a time, Grimstone's clock) and per-beast ones; first casts at half the cooldown.
         CHECK(kWaveTypes[0].signature == Signature::Burrow && !kWaveTypes[0].perBeast);
         CHECK(kWaveTypes[0].everyMs == 12000 && kWaveTypes[0].firstMs == 6000);

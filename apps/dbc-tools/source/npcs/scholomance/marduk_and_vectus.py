@@ -10,16 +10,16 @@ same ids; its creature: the Graduate 300533; the students 10475's columns).
   rows), stun immunity 1972, flags_extra 1 (INSTANCE_BIND). Both rows carry the pool's normal health (300k, handoff
   s3.6): HealthModifier 130.605 on Marduk's level 58 class base 2,297 and 122.85 on Vectus's level 60 base 2,442.
   DamageModifier back to the stock 3.5 on both (the live 6.25 on Marduk is the retired mod-progression's leftover,
-  handoff s2.3; WP-T tunes melee). Vectus never swings (the script). Heroic health 425k and its overrides are WP-H's
+  handoff s2.3; WP-T tunes melee). Vectus never swings (the script). Heroic health 531.25k and its overrides are WP-H's
   (source/world/dungeons/scholomance.py).
 - 10475 Scholomance Student (32 spawns, all in the Viewing Room): props at their desks (npc_sc_student). Not selectable
   and not attackable (unit_flags 64 | NON_ATTACKABLE 0x2 | NOT_SELECTABLE 0x02000000; the script sets the same flags,
   since a heroic template copies the replayed stock row), except the Pop Quiz student, who stands and becomes
   attackable for the quiz. Level 59, HealthModifier 2.70178: ceil(2,961 x 2.70178) = 8,000 (the quiz student's
-  normal health). Heroic 12,000 is WP-H's override (310075).
+  normal health). Heroic 15,000 is WP-H's override (310075).
 - 300533 Scholomance Graduate (boss-kit add, SC "Encounter"): a student whose quiz finished, summoned by Vectus at the
   student's desk; npc_sc_graduate casts Shadow Bolt (206166) at random players and never moves or swings. Level 60
-  elite humanoid, warrior base 3,052 x 4.9148 = 15,000; heroic 22,000 is WP-H's `_KIT_ADD_HEROIC` (applied because
+  elite humanoid, warrior base 3,052 x 4.9148 = 15,000; heroic 27,500 is WP-H's `_KIT_ADD_HEROIC` (applied because
   this file declares it), and its row names its heroic entry (difficulty_entry_1 310113, STAGE-H report s4). The four
   student models and the student's black book (creature_equip_template, WP-S3 SQL rev).
 

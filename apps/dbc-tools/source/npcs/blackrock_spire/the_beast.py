@@ -7,7 +7,7 @@ BeastLogic.h names the same ids). The engine side is src/BlackrockSpire/boss_the
 
 - 10430 The Beast: boss_the_beast_rework (no SmartAI: the stock boss is C++ only), the build spec's normal health (220k
   = HealthModifier 67.964 on the level 62 warrior class base 3,237), stun immunity 1972, INSTANCE_BIND, the stock
-  DamageModifier 3.5 (the live 10 is a mod-progression leftover; WP-T tunes it). Heroic 235k is WP-H's override. The
+  DamageModifier 3.5 (the live 10 is a mod-progression leftover; WP-T tunes it). Heroic 293.75k is WP-H's override. The
   stock Flamebreak 16785, Terrifying Roar 14100, Berserker Charge 16636 and Fireball 16788 are no longer cast (the
   script is new); Immolate 15570 and Fire Blast 16144 stay. His loot is L-2's.
 - 300735 Molten Blood: an invisible, unselectable prop (KIT_HELPER, no heroic template) the script summons on each pool

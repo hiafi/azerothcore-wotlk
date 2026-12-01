@@ -214,8 +214,8 @@ class RavenianDeclarationTest(unittest.TestCase):
         wave_c = self.cpp.index("if (kWaveCBound)")
         self.assertGreater(self.cpp.index("RegisterDungeonReworkCreatureAI(npc_sc_examiner_ravenian"), wave_c)
         self.assertGreater(self.cpp.index("RegisterDungeonReworkCreatureAI(npc_sc_examiner_corvane"), wave_c)
-        self.assertIn("kExaminerRavenianHealth = 60000", self.header)
-        self.assertIn("kExaminerCorvaneHealth = 20000", self.header)
+        self.assertIn("kExaminerRavenianHealth = 75000", self.header)
+        self.assertIn("kExaminerCorvaneHealth = 25000", self.header)
 
 
 if __name__ == "__main__":

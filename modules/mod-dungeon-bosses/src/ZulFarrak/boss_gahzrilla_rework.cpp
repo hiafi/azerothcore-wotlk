@@ -20,7 +20,7 @@
  *                       strip: F-1 DQ-2; she cannot die on the way), strikes the gong (the instance arms the hard mode
  *                       and summons Gahz'rilla) and fights on from there, standing
  *   The rise            Gahz'rilla, untargetable, walks from the stock summon point to (1677, 1167) (section 7 #35 A),
- *                       then fights: Velratha's target first, else the nearest player (rule 19). Hard mode: 500,000
+ *                       then fights: Velratha's target first, else the nearest player (rule 19). Hard mode: 625,000
  *   GZ3 Static Discharge  Storm Builds' clock from his arrival (normal every 30 s; heroic 20, 20, then 1.5 s sooner,
  *                       never under the bar): the meter (Static Charge, 10 stacks at the bar), emote line 0, a 3 s
  *                       Nature bar (never kickable; nothing a player does moves it) with every water sheet a zone for
@@ -871,7 +871,7 @@ struct boss_velratha_rework : public BossAI
         Cleanup();
         _heroic = IsHeroicMap(me);
         _hardMode = _heroic && HardModeNow();
-        // Section 7 #1 A: 200,000 on the hard mode (S0 Q3: the key at her pull); else the template's own health.
+        // Section 7 #1 A: 250,000 on the hard mode (S0 Q3: the key at her pull); else the template's own health.
         SetCreatureHealth(me, _hardMode ? Health::kHardModeVelratha : _baseHealth);
         BossMechanics::EncounterOptions options;
         options.bossStateId = BOSS_VELRATHA;
@@ -1370,7 +1370,7 @@ struct boss_gahzrilla_rework : public BossAI
         InstanceScript const* script = me->GetInstanceScript();
         _hardMode = _heroic && script && script->GetData(DATA_HARD_MODE);
         if (_hardMode)
-            SetCreatureHealth(me, Health::kHardModeGahzrilla);       // section 3.7: 500,000 as he comes ashore
+            SetCreatureHealth(me, Health::kHardModeGahzrilla);       // section 3.7: 625,000 as he comes ashore
         BossMechanics::EncounterOptions options;
         options.bossStateId = BOSS_GAHZRILLA;
         Mechanic::BeginEncounter(me, options);

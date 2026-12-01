@@ -1145,9 +1145,9 @@ namespace ZulFarrakRework
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Health (section 3.6, section 7 #1 A: normal x1.6, heroic x4/3; hard mode 200,000 / 500,000). Normal = the
-    // engine's ceil(base x HealthModifier) of the DT rows (S0 stubs, the boss WPs own them now); heroic = WP-H's
-    // overrides. A boss WP reads these and never restates one.
+    // Health (section 3.6, section 7 #1 A: normal x1.6, heroic x4/3; heroic and hard mode x1.25 on 2026-11-30,
+    // heroic-health-25; hard mode 250,000 / 625,000). Normal = the engine's ceil(base x HealthModifier) of the DT rows
+    // (S0 stubs, the boss WPs own them now); heroic = WP-H's overrides. A boss WP reads these and never restates one.
     // ----------------------------------------------------------------------------------------------------------------
     struct ReferenceRow
     {
@@ -1160,23 +1160,23 @@ namespace ZulFarrakRework
 
     namespace Health
     {
-        NH<std::uint32_t> constexpr kTheka{ 175973, 373260 };           // 91.7 on 1,919 / 122.3 on 3,052
-        NH<std::uint32_t> constexpr kAntusul{ 159947, 266666 };         // 104.2 on 1,535 / 109.2 on 2,442
-        NH<std::uint32_t> constexpr kZumrah{ 176065, 293284 };          // 114.7 on 1,535 / 120.1 on 2,442
-        NH<std::uint32_t> constexpr kExecutioner{ 136058, 226764 };     // 70.9 on 1,919 / 74.3 on 3,052
-        NH<std::uint32_t> constexpr kSezzziz{ 95938, 159951 };          // 62.5 on 1,535 / 65.5 on 2,442
-        NH<std::uint32_t> constexpr kNekrum{ 48048, 79962 };            // 26.0 on 1,848 / 26.2 on 3,052
-        NH<std::uint32_t> constexpr kBly{ 63941, 113229 };              // 34.6 on 1,848 / 37.1 on 3,052
-        NH<std::uint32_t> constexpr kRaven{ 39917, 73248 };             // 22.4 on 1,782 / 24.0 on 3,052
-        NH<std::uint32_t> constexpr kOro{ 40029, 73265 };               // 32.1 on 1,247 / 34.3 on 2,136
-        NH<std::uint32_t> constexpr kMurta{ 40071, 73260 };             // 28.1 on 1,426 / 30.0 on 2,442
-        NH<std::uint32_t> constexpr kUkorz{ 143925, 266745 };           // 75.0 on 1,919 / 87.4 on 3,052
-        NH<std::uint32_t> constexpr kRuuzlu{ 128067, 233478 };          // 69.3 on 1,848 / 76.5 on 3,052
-        NH<std::uint32_t> constexpr kVelratha{ 112007, 199930 };        // 83.4 on 1,343 / 93.6 on 2,136
-        NH<std::uint32_t> constexpr kGahzrilla{ 208020, 386688 };       // 108.4 on 1,919 / 126.7 on 3,052
-        std::uint32_t constexpr kHardModeVelratha = 200000;             // section 7 #1 A (SP 180,000 raised)
-        std::uint32_t constexpr kHardModeGahzrilla = 500000;            // section 3.7's enrage arithmetic
-        std::uint32_t constexpr kWeegliPoolAlly = 55000;                // the crew as pool allies: heroic boss health
+        NH<std::uint32_t> constexpr kTheka{ 175973, 466575 };           // 91.7 on 1,919 / 152.9 on 3,052
+        NH<std::uint32_t> constexpr kAntusul{ 159947, 333333 };         // 104.2 on 1,535 / 136.5 on 2,442
+        NH<std::uint32_t> constexpr kZumrah{ 176065, 366605 };          // 114.7 on 1,535 / 150.1 on 2,442
+        NH<std::uint32_t> constexpr kExecutioner{ 136058, 283455 };     // 70.9 on 1,919 / 92.9 on 3,052
+        NH<std::uint32_t> constexpr kSezzziz{ 95938, 199939 };          // 62.5 on 1,535 / 81.9 on 2,442
+        NH<std::uint32_t> constexpr kNekrum{ 48048, 99953 };            // 26.0 on 1,848 / 32.8 on 3,052
+        NH<std::uint32_t> constexpr kBly{ 63941, 141536 };              // 34.6 on 1,848 / 46.4 on 3,052
+        NH<std::uint32_t> constexpr kRaven{ 39917, 91560 };             // 22.4 on 1,782 / 30.0 on 3,052
+        NH<std::uint32_t> constexpr kOro{ 40029, 91581 };               // 32.1 on 1,247 / 42.9 on 2,136
+        NH<std::uint32_t> constexpr kMurta{ 40071, 91575 };             // 28.1 on 1,426 / 37.5 on 2,442
+        NH<std::uint32_t> constexpr kUkorz{ 143925, 333431 };           // 75.0 on 1,919 / 109.2 on 3,052
+        NH<std::uint32_t> constexpr kRuuzlu{ 128067, 291848 };          // 69.3 on 1,848 / 95.6 on 3,052
+        NH<std::uint32_t> constexpr kVelratha{ 112007, 249913 };        // 83.4 on 1,343 / 117.0 on 2,136
+        NH<std::uint32_t> constexpr kGahzrilla{ 208020, 483360 };       // 108.4 on 1,919 / 158.4 on 3,052
+        std::uint32_t constexpr kHardModeVelratha = 250000;             // section 7 #1 A (SP 180,000 raised, then +25%)
+        std::uint32_t constexpr kHardModeGahzrilla = 625000;            // section 3.7's enrage (500,000, then +25%)
+        std::uint32_t constexpr kWeegliPoolAlly = 68750;                // the crew as pool allies: heroic boss health
     }
 
     // Section 3.5 rule 32: no hit under a 1.5 s warning on normal (SYS 4).

@@ -143,7 +143,7 @@ namespace StratBaron
     public:
         virtual ~BaronHardMode() = default;
 
-        // The pull (S15: the 500k health, the Deathcharger display, yell 11, its first casts on the queue).
+        // The pull (S15: the 625k health, the Deathcharger display, yell 11, its first casts on the queue).
         virtual void OnEngage(BaronFight& /*fight*/) { }
         virtual void OnUpdate(BaronFight& /*fight*/, uint32 /*diff*/) { }
         virtual void OnDamageTaken(BaronFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/) { }

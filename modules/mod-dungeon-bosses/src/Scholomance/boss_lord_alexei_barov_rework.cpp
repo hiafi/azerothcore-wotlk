@@ -28,7 +28,7 @@
  *   Arena                ScholomanceRework::LeashOptions on AlexeiArena() (no grips; the gate is the instance's)
  *   Detention            the Barov Family Vault's solo lesson (BarovVaultLesson, SoloLesson.h; S11 runs it)
  *   Examiner             npc_sc_examiner_alexei (S13 binds 300553 to it; registered once wave C binds, kWaveCBound):
- *                        the same rule book at heroic values, 80k, no boss state, no Veil or aura, no Passing Grade
+ *                        the same rule book at heroic values, 100k, no boss state, no Veil or aura, no Passing Grade
  *
  * Every timer runs on the rule book's own clock, never on BossAI's scheduler (the Veil's cast bar pauses that one):
  * the rules, the windows and the fortunes keep running through the cast. Every firing logs one INFO line
@@ -790,7 +790,7 @@ private:
 };
 
 // The Graduate Examiner, Alexei (300553, S13's gauntlet; ScriptName kExaminerScriptName, registered once wave C binds):
-// the Code of Conduct and the Bargain at heroic values on any map, 80k. No boss state, no Veil, no Unholy Aura, no
+// the Code of Conduct and the Bargain at heroic values on any map, 100k. No boss state, no Veil, no Unholy Aura, no
 // Passing Grade, no lines unless S13 copies them; its own registry encounter, ended at its evade and death.
 struct npc_sc_examiner_alexei : public ScriptedAI, public BarovRulesHost
 {

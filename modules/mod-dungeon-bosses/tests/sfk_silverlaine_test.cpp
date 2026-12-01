@@ -79,9 +79,9 @@ namespace
         CHECK(YELL_SILVERLAINE_NIGHT_ENDS == 4);
         CHECK((Bit(EchoKind::Rethilgore) | Bit(EchoKind::Razorclaw) | Bit(EchoKind::Odo)) == 0x7);
 
-        // Health: 1,200 on normal (warrior base 484 x the modifier, rounded up by the core), 20,000 on heroic.
+        // Health: 1,200 on normal (warrior base 484 x the modifier, rounded up by the core), 25,000 on heroic.
         CHECK(std::ceil(static_cast<float>(kWarriorBaseHealthL20) * kEchoHealthModifier) == 1200.f);
-        CHECK(kEchoHealth(false) == 1200 && kEchoHealth(true) == 20000);
+        CHECK(kEchoHealth(false) == 1200 && kEchoHealth(true) == 25000);
     }
 
     // The ruling: first at 15 s, then every 25 s; nothing on health.

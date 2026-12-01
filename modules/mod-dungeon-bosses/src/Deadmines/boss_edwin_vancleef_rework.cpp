@@ -490,9 +490,9 @@ private:
     // Hard mode hooks (B9: vancleef_hard_mode.cpp, HardMode::Script in HardModeLogic.h). The keg (go_dm_powder_keg)
     // calls HardMode::Script::Light: instance->SetData(DATA_HARD_MODE, 1), engage the user (JustEngagedWith reads the
     // flag: PlanFor(heroic, true), no gun lanes), then DoAction(ACTION_HARD_MODE_LIT):
-    //   OnHardModeLit()     500k, yell 7, the clock aura, the 3:00 clock (_hardMode; ticked first thing in UpdateAI:
+    //   OnHardModeLit()     625k, yell 7, the clock aura, the 3:00 clock (_hardMode; ticked first thing in UpdateAI:
     //                       fire front, powder, mast, yell 9, the explosion, which evades him).
-    //   OnEncounterReset()  (Reset: evade, wipe, the explosion) his health back (340k), DATA_HARD_MODE 0, the keg
+    //   OnEncounterReset()  (Reset: evade, wipe, the explosion) his health back (425k), DATA_HARD_MODE 0, the keg
     //                       re-armed, the burning looks and the mast gone.
     //   JustDied            HardMode::Script::OnDied: the looks and the clock auras go (the kill flag is the
     //                       instance's).

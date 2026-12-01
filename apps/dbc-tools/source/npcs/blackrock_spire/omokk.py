@@ -9,7 +9,7 @@ engine side is src/BlackrockSpire/boss_highlord_omokk_rework.cpp; lib/test_black
 - 9196 Highlord Omokk: boss_highlord_omokk_rework (SmartAI off; he never had any), the build spec's normal health at 5
   players (175k = HealthModifier 62.859 on the level 57 warrior class base 2,784; the flex scaler multiplies it at the
   pull: 393,750 at 10), DamageModifier 3.5 (the stock value; the live 5 is a mod-progression leftover; his melee grows
-  with Crowd's Roar instead), stun immunity 1972, INSTANCE_BIND. Heroic 230k is WP-H's override
+  with Crowd's Roar instead), stun immunity 1972, INSTANCE_BIND. Heroic 287.5k is WP-H's override
   (source/world/dungeons/blackrock_spire.py). Retired: Frenzy 8269 and Knock Away 10101 (the stock C++ script; it stays
   registered, unbound). Omokk's Head 12534 is L-1's cut (loot).
 - 300700 Spirestone Brawl Fan: the crowd (OM1). Summoned on the pull into the stands (18 in the hall; 10 at the bridge
@@ -19,8 +19,8 @@ engine side is src/BlackrockSpire/boss_highlord_omokk_rework.cpp; lib/test_black
 - 300701 Spirestone Brawler: Bull Rush's charger (OM9, heroic showdown): paws at a door (2 s bar), charges its lane,
   gone 6 s after it appears. Not selectable, not attackable. The Spirestone Reaver look, a size bigger. npc_brs_brawler.
 - 300702 Spirestone Mojo Mystic (OM6, heroic only): a level 60 elite caster, 12,000 health at 5 players (HealthModifier
-  5.618 on the level 60 mage class base 2,136; 27,000 at 10 through the flex scaler at its pull), faction 40, no melee
-  (the script keeps it passive), stun and silence work on it (no immunity set: the chant is the expected interrupt).
+  5.618 on the level 60 mage class base 2,136; heroic 15,000, 33,750 at 10 through the flex scaler), faction 40, no
+  melee (the script keeps it passive), stun and silence work on it (no immunity set: the chant is the expected interrupt).
   The Spirestone Mystic look. npc_brs_mojo_mystic. Its heroic entry is 310288 (heroic_ids.lock prediction, STAGE-H
   report; WP-H's override sets 12k).
 
@@ -175,7 +175,7 @@ brawler_300701 = creature_template(
 )
 creature_model(300701, display_id=_DISPLAY_REAVER, scale=1.15)
 
-# Level 60 elite mage: 2,136 x 5.618 = 12,000 (heroic: WP-H's override, the same 12k; 310288 its heroic entry).
+# Level 60 elite mage: 2,136 x 5.618 = 12,000 (heroic: WP-H's override, 15k; 310288 its heroic entry).
 mojo_mystic_300702 = creature_template(
     300702, 'Spirestone Mojo Mystic', **{
         **KIT_CREATURE, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'unit_class': 8, 'unit_flags': 0,

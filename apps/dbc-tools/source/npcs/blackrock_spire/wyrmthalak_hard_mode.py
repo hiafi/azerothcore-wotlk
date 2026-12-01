@@ -8,7 +8,7 @@ The engine side is src/BlackrockSpire/wyrmthalak_hard_mode.cpp on B8's hooks (Wy
 Horn gameobject 301255 (template and spawn) is the core SQL rev rev_wyrmthalak_hard_mode_blackrock_spire.sql; his
 texts 7-9 are B8's rev.
 
-It declares no creature: the hard mode reuses B8's champions 300708-300710 and rider 300711 (100k / 6k by script
+It declares no creature: the hard mode reuses B8's champions 300708-300710 and rider 300711 (125k / 7.5k by script
 through DungeonKit::Flex::SetHealth, x the flex ladder), Urok's Stolen Magic Shard 300706 and Stolen Power /
 Overcharge spells 210151, 210152, 210160-210162 (B5, UrokShards.h), Voone's Chain Anchor 300704, Stuck Axe 301250 and
 chain beam 210097 (B3), and B8's black flame patch 210253 and Throw Axe 210260. The hard mode runs on heroic only.

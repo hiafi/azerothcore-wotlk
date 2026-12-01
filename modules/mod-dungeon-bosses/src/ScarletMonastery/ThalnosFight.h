@@ -23,7 +23,7 @@
  * casting his full kit in the yard"): Blood Nova hits every player on his ground, Blood Lance reaches 30 yd there,
  * Flame Spike's drop room and every bot bound follow the ground; the crypt's pools stay behind and burn out.
  *
- * Hook order: OnEngage after D4's own engage (encounter begun, descriptor set, beats started; D4H: 360k, the red aura,
+ * Hook order: OnEngage after D4's own engage (encounter begun, descriptor set, beats started; D4H: 450k, the red aura,
  * Blood Pact's ward). ThresholdPct read once at the pull. OnThreshold once, the first tick his health is at or below
  * it (D4H: line 1, the 3 s teleport: HoldBeats / StopCasting, NearTeleportTo, SetGround(Ground::Lawn) in the tick he
  * moves, then the risen). OnUpdate every AI tick in combat, after D4's beats. OnDamageTaken from DamageTaken (Blood

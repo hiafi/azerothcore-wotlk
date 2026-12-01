@@ -56,11 +56,11 @@ ENCOUNTER_NAMES = {1095: "Oggleflint", 1096: "Jergosh the Invoker", 1097: "Bazza
 ENCOUNTER_BITS = {1095: (0, 0), 1096: (2, 2000), 1097: (3, 3000), 1098: (1, 4000)}  # heroic id -> (Bit, OrderIndex)
 
 # Heroic health (handoff 3.6): HealthModifier x the level 60 class base (warrior 3,052, mage 2,136).
-BOSS_HEALTH = {11517: 317_408, 11518: 335_352, 11519: 332_668, 11520: 418_124}
-BOSS_MODIFIER = {11517: 104, 11518: 157, 11519: 109, 11520: 137}
+BOSS_HEALTH = {11517: 396_760, 11518: 419_190, 11519: 415_835, 11520: 522_655}
+BOSS_MODIFIER = {11517: 130, 11518: 196.25, 11519: 136.25, 11520: 171.25}
 BOSS_CLASS_BASE = {11517: 3_052, 11518: 2_136, 11519: 3_052, 11520: 3_052}
 BLOOD_GLOBULE = 300987
-GLOBULE_HEALTH = 6_000
+GLOBULE_HEALTH = 7_500
 NORMAL_ONLY_ORC = 300989
 SKIPPED = (17830, 11834)  # Zelemar the Wrathful (ruling 5), Maur Grimtotem (the quest corpse)
 # The kit units that run on their normal entry (no heroic template)
@@ -445,7 +445,8 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(report.solved.tier_row, "boss")
                 row = rows[heroic_entry[boss]]
                 self.assertEqual((row["minlevel"], row["maxlevel"], row["exp"]), (60, 60, 0))
-                # 104 / 157 / 109 / 137: the generator stores the modifier a hair under (it rounds the health up)
+                # 130 / 196.25 / 136.25 / 171.25: the generator stores the modifier a hair under (it rounds the health
+                # up)
                 self.assertAlmostEqual(float(row["HealthModifier"]), BOSS_MODIFIER[boss], delta=0.001, msg=boss)
                 self.assertEqual(int(row["CreatureImmunitiesId"]), common.IMMUNITY_BOSS_STUN)
                 self.assertEqual(int(row["flags_extra"]), common.BOSS_FLAGS_EXTRA)  # bind + both assist flags
@@ -469,7 +470,7 @@ class ExpansionTest(unittest.TestCase):
             with self.subTest(entry=entry):
                 report = self.reports[entry]
                 self.assertEqual((report.role, report.solved.tier_row, report.solved.health),
-                                 ("trash", "elite", 37_000))
+                                 ("trash", "elite", 46_250))
                 swing = (report.solved.min_damage + report.solved.max_damage) / 2 * 2000 / report.solved.swing_ms
                 self.assertAlmostEqual(swing, 550, delta=5)
                 row = rows[heroic_entry[entry]]
@@ -477,7 +478,7 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(int(row["flags_extra"]) & 1, 0)  # no bind on trash
         # the Warlock's Voidwalker (a level 42-56 stock unit) gets its own level 60 copy: a normal-rank minion
         minion = self.reports[8996]
-        self.assertEqual((minion.role, minion.solved.tier_row, minion.solved.health), ("trash", "normal", 12_000))
+        self.assertEqual((minion.role, minion.solved.tier_row, minion.solved.health), ("trash", "normal", 15_000))
         # the quest-only and skipped creatures are not on heroic as templates (Zelemar runs as its stock row)
         for entry in SKIPPED:
             self.assertNotIn(entry, self.reports)

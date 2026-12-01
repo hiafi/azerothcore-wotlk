@@ -120,10 +120,10 @@ namespace StratTimmy
     static_assert(kClaps == 4, "four claps (ST TC6)");
     inline constexpr NH<float> kClapPct{ 10.f, 20.f };
 
-    // TC7 Guess Who: 3 playmates at 5,000 (heroic 4 at 7,000: the heroic template's health); they burst up with his
+    // TC7 Guess Who: 3 playmates at 5,000 (heroic 4 at 8,750: the heroic template's health); they burst up with his
     // emerge emote and fight after it.
     inline constexpr NH<std::uint32_t> kPlaymates{ 3, 4 };
-    inline constexpr NH<std::uint32_t> kPlaymateHealth{ 5000, 7000 };
+    inline constexpr NH<std::uint32_t> kPlaymateHealth{ 5000, 8750 };
     inline constexpr std::uint32_t kPlaymateEmergeMs = 2500;
     inline constexpr std::uint32_t kPlaymateFocusMs = 1000;
     inline constexpr std::uint32_t kPlaymateCap = 16;          // safety valve against a wipe loop (ST has no cap)

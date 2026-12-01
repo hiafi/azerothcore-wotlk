@@ -19,7 +19,7 @@
  *     fight->SetEngageMode(FinalExamMode());                      // GD6 at his pull: lanes through everyone, swaps
  *                                                                 // raise GD3 (or SetMode once he fights)
  *
- * Gandling's own health (200k in the final phase), visibility, flags, his yells 4 and 5, the examiners, the gauntlet
+ * Gandling's own health (250k in the final phase), visibility, flags, his yells 4 and 5, the examiners, the gauntlet
  * portals and the reset of all of it on a wipe are S13's. Abort() ends every running detention, Volley and Transfer
  * now (a wipe, a phase change); his evade and death call it too.
  */

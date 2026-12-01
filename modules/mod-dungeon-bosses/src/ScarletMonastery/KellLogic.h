@@ -293,13 +293,14 @@ namespace SmKell
     inline constexpr std::uint32_t kCurseMs = 8000;
     inline constexpr float kBurstPct = 25.f;
 
-    // The fight's length (Build spec "Tuning": effective group DPS 623 N / 3,145 H; the bots do about half of it).
+    // The fight's length (Build spec "Tuning": effective group DPS 623 N / 3,145 H, 3,931 H
+    // since heroic-health-25; the bots do about half of it).
     inline constexpr std::uint32_t kEffectiveDpsNormal = 623;
-    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3145;
+    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3931;
     inline constexpr std::uint32_t kKellHealthNormal = 44000;
-    inline constexpr std::uint32_t kKellHealthHeroic = 240000;
+    inline constexpr std::uint32_t kKellHealthHeroic = 300000;
     inline constexpr std::uint32_t kSkeletonHealthNormal = 1200;
-    inline constexpr std::uint32_t kSkeletonHealthHeroic = 6000;
+    inline constexpr std::uint32_t kSkeletonHealthHeroic = 7500;
     inline constexpr std::uint32_t kSkeletonsInFightNormal = 4;
     inline constexpr std::uint32_t kSkeletonsInFightHeroic = 8;
 

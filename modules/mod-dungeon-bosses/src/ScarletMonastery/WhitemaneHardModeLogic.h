@@ -147,9 +147,9 @@ namespace SmTheTruth
     // The units and their places (section 7 #33 A)
     // ----------------------------------------------------------------------------------------------------------------
 
-    inline constexpr std::uint32_t kWhitemaneHealth = 340000;   // hard mode, set at the Torch and at every pull
-    inline constexpr std::uint32_t kMograineHealth = 280000;    // at the rising (D14's RisenMaxHealth hook)
-    inline constexpr std::uint32_t kFairbanksHealth = 130000;   // the vigil Fairbanks (his template; H's override)
+    inline constexpr std::uint32_t kWhitemaneHealth = 425000;   // hard mode, set at the Torch and at every pull
+    inline constexpr std::uint32_t kMograineHealth = 350000;    // at the rising (D14's RisenMaxHealth hook)
+    inline constexpr std::uint32_t kFairbanksHealth = 162500;   // the vigil Fairbanks (his template; H's override)
 
     // The vigil Fairbanks kneels 4 yd beside her at the vigil, on the Secret Door's side (toward the south arm, his
     // room), facing Mograine's body as she does.
@@ -438,7 +438,7 @@ namespace SmTheTruth
     // Rule 20 (bot throughput, LESSONS 4.2-4.3): the hard mode's numbers at the spec's and the bots' group DPS
     // ----------------------------------------------------------------------------------------------------------------
 
-    inline constexpr float kSpecGroupDps = 3774.f;              // hard mode effective (handoff 3.6)
+    inline constexpr float kSpecGroupDps = 4718.f;              // hard mode effective (3,774 x 1.25)
     inline constexpr float kBotGroupDps = kSpecGroupDps / 2.f;  // about half the spec (LESSONS 4.2)
 
     // Seconds a group at `groupDps` needs for `health`.

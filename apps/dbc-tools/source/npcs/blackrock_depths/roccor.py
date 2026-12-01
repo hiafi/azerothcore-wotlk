@@ -10,7 +10,7 @@ data/sql/updates/pending_db_world/rev_roccor_blackrock_depths.sql.
 - 9025 Lord Roccor: boss_lord_roccor_rework (SmartAI off: the S0 SQL rev drops his three stock rows), the build spec's
   normal health (110k: HealthModifier 47.993 on the level 51 warrior class base 2,292), stun immunity 1972 (the build
   spec's "stun immune"; stock -248 left him stunnable), INSTANCE_BIND (flags_extra 1), DamageModifier 3.5 (the stock
-  value), and speed_walk 0.6 (1.5 yd/s, the build spec's Restless March; stock 1.556). Heroic 190k is WP-H's override
+  value), and speed_walk 0.6 (1.5 yd/s, the build spec's Restless March; stock 1.556). Heroic 237.5k is WP-H's override
   (source/world/dungeons/blackrock_depths.py); the script walks him at 1.5 yd/s itself in combat and the waypoint path
   carries the speed out of combat, so the heroic row's speed_walk does not matter. He keeps his loot (lootid 9025).
   Retired: Ground Tremor 6524 (the 2 s AoE stun: the Loosed Earth cue now); Flame Shock 13729 and Earth Shock 13728 are
@@ -19,7 +19,7 @@ data/sql/updates/pending_db_world/rev_roccor_blackrock_depths.sql.
   warrior class, 7,000 health (HealthModifier 3.0541 on 2,292), DamageModifier 3.9 (about 8% of the level 52
   reference row a swing: a 2.0 s swing of about 256 against Roccor's 228 at 3.5), no loot, no XP, stunnable (section 8
   #4: no shared-doc rule; built stunnable), the Lesser Rock Elemental's display 1161. npc_brd_loosed_earth. Heroic
-  12,000 is WP-H's `_KIT_ADD_HEROIC` (difficulty_entry_1 310391, the first wave 1 kit add of heroic_ids.lock's order,
+  15,000 is WP-H's `_KIT_ADD_HEROIC` (difficulty_entry_1 310391, the first wave 1 kit add of heroic_ids.lock's order,
   STAGE-H-REPORT section 3).
 
 Spells. The registry hits (Rampage's lane, Flung Boulders' circles) deal their damage through dungeon copies of the
@@ -232,9 +232,9 @@ earthen_merge_210756 = spell(
                                      '(CastCustomSpell), not a spell power value')],
     spell_icon_id=_ICON_GROUND_TREMOR,
     notes=f'{_RO}, heroic ("the mountain takes back its own"): a Loosed Earth caught in the Rampage lane merges back '
-          'into Roccor: he casts this on himself (triggered) for 3% of his maximum health (5,700 on 190k), the amount '
-          'set by the script. Cannot crit, ignores his modifiers, no threat. Heal 2060\'s SV 135 (the Heal_Low_Base '
-          'flash on him); the add\'s own dirt burst is 210755.',
+          'into Roccor: he casts this on himself (triggered) for 3% of his maximum health (7,125 on 237.5k), the '
+          'amount set by the script. Cannot crit, ignores his modifiers, no threat. Heal 2060\'s SV 135 (the '
+          'Heal_Low_Base flash on him); the add\'s own dirt burst is 210755.',
     raw_overrides=kit_raw('The stone returns to the mountain.', instant=True, SpellVisualID_1=RO_MERGE_HEAL,
                           AttributesEx=ATTR1_NO_THREAT, AttributesEx2=ATTR2_CANT_CRIT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS),

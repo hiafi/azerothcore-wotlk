@@ -15,9 +15,9 @@ data/sql/updates/pending_db_world/rev_the_seven_blackrock_depths.sql.
   live 5.6 is a leftover). Health: one shared pool of 320k (s3.6). Every ghost's template carries the WHOLE pool as its
   own max health (HealthModifier = 320,000 / its class base at its level, creature_classlevelstats basehp0), so the
   kit's SharedHealthPool mirrors the pool's percent onto seven frames that all read the pool's number (KT-D2 "absolute
-  numbers on frames"). Heroic 450k each is WP-H's override (source/world/dungeons/blackrock_depths.py, `_boss(450_000)`
-  behind wave 2). The bindings are held back until wave 2 binds (_common.py BIND_WAVE_2); the spells are declared
-  regardless (inert until a script casts them).
+  numbers on frames"). Heroic 562.5k each is WP-H's override (source/world/dungeons/blackrock_depths.py,
+  `_boss(562_500)` behind wave 2). The bindings are held back until wave 2 binds (_common.py BIND_WAVE_2); the spells
+  are declared regardless (inert until a script casts them).
 
 Spells. Registry hits (the charge lines, Hatred, Doom's blast on the others) deal their damage through dungeon copies of
 the mod-boss-mechanics resolve spell. Script hits are a percent of the reference row on the kit's generic scripts
@@ -133,7 +133,7 @@ _SCRIPT_REFFLAT_TICK = ('Blackrock Depths: a percent of reference health in hund
 # The shared pool on every frame (TheSevenLogic.h kPoolHealth, PoolHealthModifier): 320,000 / the class base at the
 # ghost's level (creature_classlevelstats basehp0, live 2026-11-17: level 55 warrior 2,614, level 55 paladin 2,091,
 # level 56 warrior 2,699, level 56 paladin 2,159), rounded to 3 decimals (within 2 health of 320,000).
-POOL_HEALTH = (320_000, 450_000)    # kPoolHealth; the heroic value is WP-H's override, pinned by the test
+POOL_HEALTH = (320_000, 562_500)    # kPoolHealth; the heroic value is WP-H's override, pinned by the test
 GHOSTS = {
     # entry: (name, level, unit_class, class base)
     9035: ("Anger'rel", 55, 1, 2614),

@@ -99,9 +99,9 @@ namespace BrdIncendius
     // ----------------------------------------------------------------------------------------------------------------
 
     // Health (handoff section 3.6): normal 100k (HealthModifier 40.766 on the level 53 warrior base 2,453, the DT
-    // stub), heroic 160k (WP-H's override). The Ember: 6k / 9k (its heroic template is WP-H's extra=).
-    inline constexpr NH<std::uint32_t> kBossHealth{ 100000, 160000 };
-    inline constexpr NH<std::uint32_t> kEmberHealth{ 6000, 9000 };
+    // stub), heroic 200k (WP-H's override). The Ember: 6k / 11.25k (its heroic template is WP-H's extra=).
+    inline constexpr NH<std::uint32_t> kBossHealth{ 100000, 200000 };
+    inline constexpr NH<std::uint32_t> kEmberHealth{ 6000, 11250 };
     inline constexpr std::uint32_t kWarrior53Base = 2453;
     inline constexpr std::uint32_t kEmberLevel = 53;
 

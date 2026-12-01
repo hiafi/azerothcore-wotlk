@@ -8,14 +8,14 @@ modules/mod-dungeon-bosses src/Scholomance/ScholomanceRework.h only; KrastinovLo
   11261: Backhand 18103, Rend 16509, Frenzy 8269 and the Talk rows, now in C++), normal HealthModifier 52.425 (160k on
   the level 60 warrior base 3,052), stun immune (1972), flags_extra 3 (INSTANCE_BIND | CIVILIAN: he fights only when
   attacked). DamageModifier 6.0: his own now (the live 11 is a mod-progression leftover); WP-T tunes it. Heroic health
-  240k and the tier's melee are WP-H's heroic template 310103 (source/world/dungeons/scholomance.py).
+  300k and the tier's melee are WP-H's heroic template 310103 (source/world/dungeons/scholomance.py).
 - 300538 Work Bench: the vehicle (VehicleId 6: one seat, VehicleSeat 441, control and cast, no exit by the player). A
   prop, not selectable or attackable (KIT_HELPER), the room's own bench model (CDI 30297 undead_alchemy_table, scale
   0.7, the model of the static GO 176561 it stands on). npc_sc_work_bench (a NullCreatureAI). Its spell slot 0 is
   Wrench Free: the passenger's one button. Summoned by the fight on the pull (and by the detention lesson), never
   spawned. No heroic template (handoff s3.3).
 - 300539 Failed Patient: a combat add (Diseased Ghoul display 519), 6,000 health on normal (warrior base 3,052 x
-  1.96593), heroic 9,000 via WP-H's heroic template 310115 (_KIT_ADD_HEROIC; it copies the speeds); run speed
+  1.96593), heroic 11,250 via WP-H's heroic template 310115 (_KIT_ADD_HEROIC; it copies the speeds); run speed
   0.514286 (3.6 yd/s: about 6 s from the south alcove to the bench; their chase runs, so speed_run sets the pace, not
   speed_walk). npc_sc_failed_patient.
 
@@ -276,7 +276,7 @@ scalpel_stab_206232 = spell(
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY, potency_excluded=_SCRIPT_EXACT)],
     spell_icon_id=_ICON_KNIFE,
     notes=f'{_S6} KR4 Escape: the straps snap and the patient drives the scalpel into him: 5% of his maximum health '
-          '(8,000 normal, 12,000 heroic), base point 0 set by the operation, cast triggered by the patient on him '
+          '(8,000 normal, 15,000 heroic), base point 0 set by the operation, cast triggered by the patient on him '
           'right after the eject. Exact: ignores caster modifiers, a bleed (no armor), cannot crit, always hits; no '
           "threat (the patient must not pull him off the tank). Kick 1766's SpellVisual 90 on him.",
     raw_overrides=kit_raw('Drives the scalpel into the surgeon.', instant=True, DefenseType=_DEFENSE_MELEE,
@@ -339,7 +339,7 @@ grafted_heart_heal_206236 = spell(
                     potency_excluded=_SCRIPT_EXACT)],
     spell_icon_id=_ICON_HEART,
     notes=f'{_S6} KR6 the heart graft (the third success and every one after it): heals him 10% (heroic 15%) of his '
-          'maximum health (16,000 / 36,000), base point 0 from the script, cast triggered on himself. Emote line 7. '
+          'maximum health (16,000 / 45,000), base point 0 from the script, cast triggered on himself. Emote line 7. '
           'The look is the heart aura (206237) beside it.',
     raw_overrides=kit_raw('Sews in a fresh heart.', instant=True, InterruptFlags=0, PreventionType=0,
                           AttributesEx=_ATTR1_NO_THREAT,

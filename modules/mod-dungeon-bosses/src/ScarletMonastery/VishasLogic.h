@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Scarlet Monastery D1:
  * Interrogator Vishas (3983), the pure, host-testable part (no engine headers). Build spec:
  * docs/dungeons/scarlet-monastery-1-graveyard.md "Interrogator Vishas" (VI1-VI4), handoff section 3.5 row D1, 3.6
- * (40k normal, 280k heroic), 3.8 (his H-shaped hall), 3.10 (VR). Tested by tests/sm_vishas_test.cpp.
+ * (40k normal, 350k heroic), 3.8 (his H-shaped hall), 3.10 (VR). Tested by tests/sm_vishas_test.cpp.
  *
  *   Spells         the WP's ids, inside kSpellsVishas (212320-212349), declared in apps/dbc-tools
  *                  source/npcs/scarlet_monastery/vishas.py

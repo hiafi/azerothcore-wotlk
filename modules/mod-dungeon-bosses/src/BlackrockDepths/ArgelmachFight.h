@@ -22,8 +22,8 @@
  * clears the flag when the attempt ends (a wipe: the console is usable again). A dead golem stays on its pedestal as a
  * wreck (a corpse) for the rest of the pull: the Salvaged Core's spot (AR13).
  *
- * Hook order: OnEngage after D15's own engage (encounter begun, descriptor set, beats started; D16: 500k, Magmatron).
- * WakePct when the pull reads the thresholds (once, at the pull). OnGolemWoken right after a golem wakes (D16: 50k).
+ * Hook order: OnEngage after D15's own engage (encounter begun, descriptor set, beats started; D16: 625k, Magmatron).
+ * WakePct when the pull reads the thresholds (once, at the pull). OnGolemWoken right after a golem wakes (D16: 62.5k).
  * OnGolemDied once, the tick D15 sees a golem dead (D16: the Salvaged Core). OnUpdate every AI tick in combat, after
  * D15's beats. OnDamageTaken from DamageTaken. ConfigureDescriptor before D15's descriptor is set (D16: Magmatron in
  * the kill order). OnEnd from D15's cleanup (death, evade, reset; `died` on the death), before it
@@ -108,11 +108,11 @@ namespace BrdArgelmach
     public:
         virtual ~ArgelmachHardMode() = default;
 
-        // The pull (D16: 500k health, Magmatron awake on the fourth pedestal).
+        // The pull (D16: 625k health, Magmatron awake on the fourth pedestal).
         virtual void OnEngage(ArgelmachFight& /*fight*/) { }
         // AR4: the health percent at which `g` wakes (D16: Toxitron 80, Electron 60, Arcanoton 40).
         virtual float WakePct(ArgelmachFight const& /*fight*/, Golem /*g*/, float base) const { return base; }
-        // Right after a golem woke (D16: its 50k health).
+        // Right after a golem woke (D16: its 62.5k health).
         virtual void OnGolemWoken(ArgelmachFight& /*fight*/, Golem /*g*/, Creature* /*golem*/) { }
         // Once, the tick D15 sees the golem dead; `wreck` is its corpse on the pedestal (nullptr when it is gone; the
         // spot is PedestalOf(g)). D16: the Salvaged Core.

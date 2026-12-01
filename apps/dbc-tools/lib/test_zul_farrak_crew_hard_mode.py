@@ -220,7 +220,7 @@ class CrewHardModeDataTest(unittest.TestCase):
                 self.assertRegex(self.script, rf"RegisterDungeonReworkCreatureAI\({script},")
         spring = self.rows[SPRING]
         self.assertEqual(int(spring["difficulty_entry_1"]), int(heroic.group(1)))
-        self.assertAlmostEqual(float(spring["HealthModifier"]) * 3052, 40_000, delta=20)
+        self.assertAlmostEqual(float(spring["HealthModifier"]) * 3052, 50_000, delta=20)
         self.assertEqual(int(self.rows[HEAD].get("difficulty_entry_1") or 0), 0)
 
     def test_script(self):

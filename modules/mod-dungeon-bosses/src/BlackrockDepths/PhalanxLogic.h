@@ -194,7 +194,8 @@ namespace BrdPhalanx
 
     // PH6 Property Damage (heroic): a player knocked (Last Call or Mighty Blow) to within about 2 yd of a table
     // smashes it: 25% + Weakened to that player, one Outrage stack on Phalanx (+15% damage for the fight, 5 at most),
-    // two Rowdy Patrons (8,000) at the table, the table's chairs gone until the fight ends. Each table breaks once.
+    // two Rowdy Patrons (heroic 10,000) at the table, the table's chairs gone until the fight ends. Each table breaks
+    // once.
     inline constexpr float kSmashPct = 25.f;
     inline constexpr float kTableRadiusYd = 1.5f;              // a table's top around its spot
     inline constexpr float kSmashReachYd = 2.f;                // "within about 2 yd of a table"
@@ -204,7 +205,7 @@ namespace BrdPhalanx
     inline constexpr std::int32_t kOutragePctPerStack = 15;
     inline constexpr std::uint32_t kOutrageCap = 5;
     inline constexpr std::uint32_t kPatronsPerTable = 2;
-    inline constexpr NH<std::uint32_t> kPatronHealth{ 8000, 8000 };    // spawned on heroic only; the normal row too
+    inline constexpr NH<std::uint32_t> kPatronHealth{ 8000, 10000 };   // spawned on heroic only; the normal row 8,000
     inline constexpr std::uint32_t kPatronDespawnMs = 10000;   // a dead patron's corpse
     inline constexpr std::uint32_t kSplintersLookMs = 3000;    // the stalker that carries the wood chips
 

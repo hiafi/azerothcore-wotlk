@@ -116,8 +116,8 @@ namespace
         CHECK(Near(4.f * kSiphonHealPct(false), 8.f));
         CHECK(Near(4.f * kSiphonDrainPct(false), 24.f));
         CHECK(PctOf(170000, kSiphonHealPct(false)) == 3400);
-        CHECK(PctOf(210000, kTombHealPct(true)) == 3150);
-        CHECK(kTombHealth(false) == 8000 && kTombHealth(true) == 12000);
+        CHECK(PctOf(262500, kTombHealPct(true)) == 3938);
+        CHECK(kTombHealth(false) == 8000 && kTombHealth(true) == 15000);
         CHECK(kTombMaxMs == 8000);
     }
 

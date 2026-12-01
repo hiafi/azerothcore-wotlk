@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Scholomance S9: Lord Alexei Barov (10504), "the Code of Conduct", the pure, host-testable part
  * (no engine headers). Build spec SC 2460-2533 (design SC 2275-2459), AB1-AB12; handoff section 3.4 rows AB, 3.5 row
- * S9, 3.6 (normal 160k, heroic 250k, examiner 80k), 3.7 (the Barov Family Vault's solo lesson), 3.8 (the vault's
+ * S9, 3.6 (normal 160k, heroic 312.5k, examiner 100k), 3.7 (the Barov Family Vault's solo lesson), 3.8 (the vault's
  * thirds, lane and desks, every number [navmesh estimate]). Tested by tests/scholo_alexei_test.cpp.
  *
  *   Rules              AB1 the rule pool (normal singles; heroic: a single first, then the approved pairs, AB8), never
@@ -12,7 +12,7 @@
  *   Desks              AB7 the desk grid, 8 yd apart, and the assignment (nearest free desk)
  *   Fortune            AB10 where a fortune may lie: 8-12 yd from the nearest player, where taking it breaks the rule
  *   Lesson             the Barov Family Vault's detention lesson (SC 2960-2971): Out of bounds, then No running
- *   Examiner           S13's Graduate Examiner (300553): heroic rules and fortunes at 80k health
+ *   Examiner           S13's Graduate Examiner (300553): heroic rules and fortunes at 100k health
  *
  * Axes (ScholomanceRework.h): +x north, +y west. The vault is 29 x 58 yd, x 168-197, y -35 to -93: the gate third
  * (y -34 to -53.5, z 75), the middle third (the ramps and the pit's north end) and Alexei's third (y -73.5 to -94,
@@ -313,9 +313,9 @@ namespace ScholoAlexei
     // His own melee (the live 6 was a mod-progression leftover; set explicitly, WP-T tunes it). Heroic is WP-H's.
     float constexpr kDamageModifier = 6.f;
 
-    // Health (handoff section 3.6): normal 160k (the dbc-tools HealthModifier), heroic 250k (WP-H).
+    // Health (handoff section 3.6): normal 160k (the dbc-tools HealthModifier), heroic 312.5k (WP-H).
     std::uint32_t constexpr kNormalHealth = 160000;
-    std::uint32_t constexpr kHeroicHealth = 250000;
+    std::uint32_t constexpr kHeroicHealth = 312500;
 
     // ----------------------------------------------------------------------------------------------------------------
     // The vault [navmesh estimate] (ScholomanceRework.h kBarovVault, kBarovThirdsY, kBarovLane*, kBarovDesks)
@@ -678,11 +678,11 @@ namespace ScholoAlexei
 
     // The examiner (NPC_SC_EXAMINER_ALEXEI 300553, declared by S13, ScriptName kExaminerScriptName: its own AI,
     // registered once wave C binds, kWaveCBound) runs the Code of Conduct and the Bargain on the heroic numbers
-    // whatever the map: rules (a single first, then pairs), 4 s warnings, two fortunes, the heroic Rod ladder, at 80k
+    // whatever the map: rules (a single first, then pairs), 4 s warnings, two fortunes, the heroic Rod ladder, at 100k
     // health. No Veil, no Unholy Aura, no boss state, no Passing Grade. A gauntlet room lasts about 22 s (SC), so the
     // first rule comes at 6 s and the next 18 s later (S9's reading).
     char constexpr kExaminerScriptName[] = "npc_sc_examiner_alexei";
-    std::uint32_t constexpr kExaminerHealth = 80000;
+    std::uint32_t constexpr kExaminerHealth = 100000;
     std::uint32_t constexpr kExaminerFirstRuleMs = 6000;
     std::uint32_t constexpr kExaminerRuleEveryMs = 18000;
     bool constexpr kExaminerHeroic = true;

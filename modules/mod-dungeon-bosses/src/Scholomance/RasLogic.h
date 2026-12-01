@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Scholomance S4: Ras Frostwhisper (10508), the pure, host-testable part (no engine headers): the
  * spell ids, the per-difficulty tuning, the Chill meter and warmth rules, the never-paused fight timeline and the
  * heroic Blizzard drift. Build spec: SC 1171-1230 (build spec), SC 1000-1170 (design), RF1-RF8; handoff section 3.4
- * rows RF, section 3.5 row S4, section 3.6 (normal 195k, heroic 270k). The hard mode (RF3's permanent tomb, RF9-RF11)
+ * rows RF, section 3.5 row S4, section 3.6 (normal 195k, heroic 337.5k). The hard mode (RF3's permanent tomb, RF9-RF11)
  * is WP-S12's, on top of this AI through RasFight.h.
  *
  * Damage percentages are of the reference health row (normal 3,670 / heroic 4,120 non-tank at level 60): the build

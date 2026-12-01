@@ -25,7 +25,7 @@
  *
  * What D11 already does on a hard mode pull: reads the flag at the pull (heroic only) and logs the pull with
  * hardmode=1 (OnBossPull); the instance keeps the hard mode loot bit, records BOSS_CALL_TO_ARMS on the kill and opens
- * the door on his death. D11 does NOT set his 400k: D11H does it in OnEngage (SetCreateHealth + UpdateMaxHealth +
+ * the door on his death. D11 does NOT set his 500k: D11H does it in OnEngage (SetCreateHealth + UpdateMaxHealth +
  * SetFullHealth, the Baron / Ras precedent) and puts the template value back in OnEnd.
  *
  * Hook order: OnEngage after D11's own engage (encounter begun, descriptor set (ConfigureDescriptor first), the door's
@@ -155,7 +155,7 @@ namespace SmHerod
     public:
         virtual ~HerodHardMode() = default;
 
-        // After D11's engage (the hard mode's 400k, the red aura).
+        // After D11's engage (the hard mode's 500k, the red aura).
         virtual void OnEngage(HerodFight& /*fight*/) { }
         // The transition point, read once at the pull. nullopt: D11's Frenzy at 50% (HB4). A value: OnThreshold there
         // instead of Frenzy (HM2 the Garrison Answers, at 50%).

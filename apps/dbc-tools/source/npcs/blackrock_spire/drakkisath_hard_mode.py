@@ -11,11 +11,11 @@ Drakkisath's line 9 and the herald's line 0 (the insult's Nefarius lines 18-19 a
 Creatures (all hard mode only; the squads are summoned on heroic, so their normal rows only exist for the heroic
 copies; health is set by the script at the summon, x the flex ladder):
 
-- 300736 Rage Talon Dragonspawn (squad copy of 9096, display 2554, level 60): 17,000 at 5 (HealthModifier 5.570118 on
+- 300736 Rage Talon Dragonspawn (squad copy of 9096, display 2554, level 60): 21,250 at 5 (HealthModifier 6.962647 on
   the level 60 warrior base 3,052), npc_brs_army_soldier; heroic copy 310297 (WP-H's predicted lock line).
-- 300737 Rage Talon Captain (copy of 10371, display 8310): 23,000 (7.536042); heroic 310298.
-- 300738 Rage Talon Fire Tongue (copy of 10372, display 8309): 13,000 (4.259502); heroic 310299.
-- 300739 Rage Talon Dragon Guard (copy of 10366, display 9753): 21,000 (6.880734); heroic 310300.
+- 300737 Rage Talon Captain (copy of 10371, display 8310): 28,750 (9.420052); heroic 310298.
+- 300738 Rage Talon Fire Tongue (copy of 10372, display 8309): 16,250 (5.324377); heroic 310299.
+- 300739 Rage Talon Dragon Guard (copy of 10366, display 9753): 26,250 (8.600917); heroic 310300.
 - 300740 Black Dragonkin Herald (DR11): npc_brs_generals_herald, V-2's DISPLAY_BLACK_DRAKONID, faction 35 (it never
   fights), gossip menu 300740 (npcflag 1: the heroic rollout's "npc" role, no heroic template), civilian, no XP.
 - 300741 Challenge Ring (DR17): npc_brs_challenge_ring, the invisible stalker the kit's LethalRing summons on the ring's
@@ -155,10 +155,10 @@ _VOLLEY_CAST_MS = 2000              # kVolleyCastMs
 _SHIELD_CHARGE_CAST_MS = 2000       # kShieldChargeCastMs
 
 # Fixed level 60 for exact health at 5 players (creature_classlevelstats, exp 0: warrior 3,052).
-_DRAGONSPAWN_HEALTH_MODIFIER = 5.570118     # 17,000
-_CAPTAIN_HEALTH_MODIFIER = 7.536042         # 23,000
-_FIRE_TONGUE_HEALTH_MODIFIER = 4.259502     # 13,000
-_DRAGON_GUARD_HEALTH_MODIFIER = 6.880734    # 21,000
+_DRAGONSPAWN_HEALTH_MODIFIER = 6.962647     # 21,250
+_CAPTAIN_HEALTH_MODIFIER = 9.420052         # 28,750
+_FIRE_TONGUE_HEALTH_MODIFIER = 5.324377     # 16,250
+_DRAGON_GUARD_HEALTH_MODIFIER = 8.600917    # 26,250
 # WP-H's predicted heroic lock lines (lib/test_blackrock_spire_heroic.py KIT_HEROIC_ID): the wave 2 kit adds in entry
 # order after 300731 and 300733.
 _HEROIC_ENTRY = {300736: 310297, 300737: 310298, 300738: 310299, 300739: 310300}
@@ -378,7 +378,7 @@ humbled_210573 = _aura(
     target=TARGET_UNIT_CASTER, debuff=True, icon=_ICON_DEMORALIZING_SHOUT, visual=DR_HUMBLED,
     desc='Beaten in single combat.', aura_desc='Damage taken increased by $s1%.',
     excluded='Humbled: a flat +30% damage taken, not a damage or heal value',
-    notes=f'{_B15}, DR18: the Challenge won (18,000 damage by the challenger inside the ring at every size, ruling '
+    notes=f'{_B15}, DR18: the Challenge won (22,500 damage by the challenger inside the ring at every size, ruling '
           '72): he staggers, +30% damage taken for 10 s (line 6). He casts it on himself (triggered). Demoralizing '
           'Shout 1160\'s ring and squiggle (SV 210).',
 )

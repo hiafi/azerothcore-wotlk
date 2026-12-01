@@ -96,20 +96,20 @@ CREATURES = (
 # The reworked bosses' stun immunity set (source/npcs/deadmines/_common.py IMMUNITY_BOSS_STUN): -229 + STUN.
 _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 
-# The boss kit's adds (handoff 3.4 ids). Heroic health from the build spec (handoff 3.7): door stand-in 12k, echoes 20k,
-# risen guardsmen 15k, pack wolves 30k. Applied to the ones whose creature_template a source file declares.
+# The boss kit's adds (handoff 3.4 ids). Heroic health from the build spec (handoff 3.7): door stand-in 15k, echoes 25k,
+# risen guardsmen 18.75k, pack wolves 37.5k. Applied to the ones whose creature_template a source file declares.
 _KIT_ADD_HEROIC = {
-    300500: dict(health=12_000),  # Cell Door stand-in (Rethilgore)
-    300503: dict(health=20_000),  # Echo of Rethilgore (Silverlaine)
-    300504: dict(health=20_000),  # Echo of Razorclaw
-    300505: dict(health=20_000),  # Echo of Odo
-    300506: dict(health=15_000),  # Risen Guardsman of the Light (Springvale)
-    300507: dict(health=15_000),  # Risen Guardsman of the Hammer
-    300508: dict(health=15_000),  # Risen Guardsman of the Altar
-    300509: dict(health=30_000),  # Bleak Worg (Nandos's pack, copy of 3861)
-    300510: dict(health=30_000),  # Lupine Horror (copy of 3863)
-    300511: dict(health=30_000),  # Slavering Worg (copy of 3862)
-    300512: dict(health=30_000),  # Wolfguard Worg (copy of 5058)
+    300500: dict(health=15_000),  # Cell Door stand-in (Rethilgore)
+    300503: dict(health=25_000),  # Echo of Rethilgore (Silverlaine)
+    300504: dict(health=25_000),  # Echo of Razorclaw
+    300505: dict(health=25_000),  # Echo of Odo
+    300506: dict(health=18_750),  # Risen Guardsman of the Light (Springvale)
+    300507: dict(health=18_750),  # Risen Guardsman of the Hammer
+    300508: dict(health=18_750),  # Risen Guardsman of the Altar
+    300509: dict(health=37_500),  # Bleak Worg (Nandos's pack, copy of 3861)
+    300510: dict(health=37_500),  # Lupine Horror (copy of 3863)
+    300511: dict(health=37_500),  # Slavering Worg (copy of 3862)
+    300512: dict(health=37_500),  # Wolfguard Worg (copy of 5058)
 }
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "shadowfang_keep"
@@ -177,16 +177,16 @@ shadowfang_keep = dungeon(
         # rev_dungeon_quests_shadowfang_keep.sql) stands on normal only: heroic is level 60 and has no dungeon quests.
         normal_only_creatures=(300517,),
         overrides={
-            3914: _boss(265_524, 310048),  # Rethilgore (HealthModifier 87 x warrior 3,052)
-            3886: _boss(350_980, 310046),  # Razorclaw the Butcher (115)
-            3887: _boss(305_200, 310047),  # Baron Silverlaine (100)
-            4278: _boss(305_250, 310052),  # Commander Springvale (125 x paladin 2,442)
-            4279: _boss(320_460, 310053),  # Odo the Blindwatcher (105)
-            3872: _boss(244_160, 310042),  # Deathsworn Captain (80)
-            4274: _boss(259_420, 310050),  # Fenrus the Devourer (85; phase 2 at 40% is the script's)
-            3927: _boss(244_160, 310049),  # Wolf Master Nandos (80)
-            4275: _boss(405_840, 310051),  # Archmage Arugal (handoff s7 #7: SK's 190 x 2,136; hard mode shares it)
-            4627: dict(health=12_000),  # Arugal's Voidwalker (Fenrus's summon)
+            3914: _boss(332_668, 310048),  # Rethilgore (HealthModifier 109 x warrior 3,052)
+            3886: _boss(439_488, 310046),  # Razorclaw the Butcher (144)
+            3887: _boss(381_500, 310047),  # Baron Silverlaine (125)
+            4278: _boss(380_952, 310052),  # Commander Springvale (156 x paladin 2,442)
+            4279: _boss(399_812, 310053),  # Odo the Blindwatcher (131)
+            3872: _boss(305_200, 310042),  # Deathsworn Captain (100)
+            4274: _boss(323_512, 310050),  # Fenrus the Devourer (106; phase 2 at 40% is the script's)
+            3927: _boss(305_200, 310049),  # Wolf Master Nandos (100)
+            4275: _boss(508_368, 310051),  # Archmage Arugal (handoff s7 #7: SK's 238 x 2,136; hard mode shares it)
+            4627: dict(health=15_000),  # Arugal's Voidwalker (Fenrus's summon)
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),

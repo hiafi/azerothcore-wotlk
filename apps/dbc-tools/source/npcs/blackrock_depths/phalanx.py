@@ -15,10 +15,10 @@ are declared either way: nothing spawns the patron until the C++ binds.
   class base 2,614), the kit's stun immunity set 1972 (s7 #10: stock -248 lets stuns land, ruling 64 asks for -251's
   stun immunity), INSTANCE_BIND, DamageModifier
   3.5 (the stock base value; the live 7 is a leftover). His template keeps faction 35, npcflag 1 and gossip_menu_id
-  2283 (the dormant state and the new gossip start need them). Heroic 230k is WP-H's override
+  2283 (the dormant state and the new gossip start need them). Heroic 287.5k is WP-H's override
   (source/world/dungeons/blackrock_depths.py). Display 8177 (Toxitron wears it too) is the stock one and stays.
 - 300841 Rowdy Patron: the boss-kit add of PH6 (heroic only: two per smashed table), its own entry (the bar's stock
-  patrons are the room's crowd), level 55, 8,000 health (heroic 8k: `difficulty_entry_1` 310415, WP-H's lock line),
+  patrons are the room's crowd), level 55, 8,000 health (heroic 10k: `difficulty_entry_1` 310415, WP-H's lock line),
   melee only (C++ npc_brd_rowdy_patron: its hits count for Phalanx's Throw Out ledger), the Hammered Patron look (CDI
   8681 at 1.2), Dark Iron faction, no loot, no XP. DamageModifier 2.0 is this WP's default (gap 36; designer question):
   about 4% of the level 55 tank row a swing; the heroic melee is WP-H's.
@@ -128,7 +128,7 @@ OUTRAGE_CAP = 5                     # kOutrageCap
 PATRON = 300841
 PATRON_HEROIC = 310415              # WP-H's lock line (STAGE-H-REPORT s3)
 PATRON_LEVEL = 55                   # the section's one number (ruling 5); heroic is WP-H's
-PATRON_HEALTH = 8_000               # kPatronHealth (heroic 8k is WP-H's `extra=` row)
+PATRON_HEALTH = 8_000               # kPatronHealth (heroic 10k is WP-H's `extra=` row)
 PATRON_DAMAGE_MODIFIER = 2.0
 PATRON_SCALE = 1.2                  # the Hammered Patron look at 1.2 (V-1: DISPLAY_ROWDY_PATRON)
 WARRIOR_55_BASE = 2614              # creature_classlevelstats basehp0, class 1 level 55 (live 2026-11-17)

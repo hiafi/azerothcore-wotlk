@@ -271,14 +271,14 @@ namespace SmHollisGrey
     // Health (handoff section 3.6; the templates carry the normal values, WP-H's overrides the heroic ones). Every
     // combat unit of the fight is level 35, his level, so a percent hit cast by a book or an Infernal reads the same
     // reference row as his own (rule 2); the HealthModifiers are on the level 35 bases (mage 902, warrior 1,220).
-    inline constexpr NH<std::uint32_t> kBossHealth{ 36000, 220000 };
-    inline constexpr NH<std::uint32_t> kBookHealth{ 3500, 15000 };
-    inline constexpr NH<std::uint32_t> kInfernalHealth{ 4000, 20000 };
-    inline constexpr NH<std::uint32_t> kSpiderlingHealth{ 500, 2500 };
+    inline constexpr NH<std::uint32_t> kBossHealth{ 36000, 275000 };
+    inline constexpr NH<std::uint32_t> kBookHealth{ 3500, 18750 };
+    inline constexpr NH<std::uint32_t> kInfernalHealth{ 4000, 25000 };
+    inline constexpr NH<std::uint32_t> kSpiderlingHealth{ 500, 3125 };
 
     // Rule 20 (LS 4.2): the book window against the spec's effective group DPS and the measured bot throughput
     // (about half of it).
-    inline constexpr NH<std::uint32_t> kSpecGroupDps{ 666, 3145 };
+    inline constexpr NH<std::uint32_t> kSpecGroupDps{ 666, 3931 };   // heroic 3,145 x 1.25 (heroic-health-25)
 
     constexpr float BookCloseSeconds(std::uint32_t bookHealth, std::uint32_t dps)
     {

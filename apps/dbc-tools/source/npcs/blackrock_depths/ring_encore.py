@@ -10,7 +10,7 @@ rev_ring_encore_blackrock_depths.sql.
 
 - The five: bound to ring_encore_hard_mode.cpp's AIs (AIName ''; the rev drops their SmartAI). They exist on heroic only
   (Grimstone summons them after the title holder when the banner burned), so their health is WP-H's heroic overrides
-  (source/world/dungeons/blackrock_depths.py: 160k / 80k / 100k, ruling 30); the normal rows keep their stock
+  (source/world/dungeons/blackrock_depths.py: 200k / 100k / 125k, ruling 30); the normal rows keep their stock
   HealthModifier and DamageModifier. Theldren is stun immune (S1: the kit set 1972, stock -93 fear and horror) with
   no INSTANCE_BIND (boss_columns instance_bind=False: the Ring's credit is Grimstone's); the other four
   keep no immunities (S1: "taunt and crowd control work").

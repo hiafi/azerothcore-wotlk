@@ -44,8 +44,8 @@ NORMAL_ENCOUNTERS = {
 HEROIC_ENCOUNTERS = dict(zip(range(1015, 1028), NORMAL_ENCOUNTERS.values()))
 # Heroic health from the build spec (docs/dungeons/scholomance-rework.md, handoff 3.6).
 BOSS_HEALTH = {
-    10503: 265_000, 11622: 280_000, 10433: 425_000, 10432: 425_000, 10508: 270_000, 10505: 250_000, 11261: 240_000,
-    10901: 360_000, 10507: 210_000, 10504: 250_000, 10502: 250_000, 1853: 400_000,
+    10503: 331_250, 11622: 350_000, 10433: 531_250, 10432: 531_250, 10508: 337_500, 10505: 312_500, 11261: 300_000,
+    10901: 450_000, 10507: 262_500, 10504: 312_500, 10502: 312_500, 1853: 500_000,
 }
 # The predicted heroic ids: the lock mints in normal-entry order from 310068 (45 entries today, the kit adds after).
 HEROIC_LOOTID = {
@@ -56,7 +56,7 @@ HEROIC_LOOTID = {
 # his group 0) and his stock gold, as does Vectus, so no boss overrides a column besides its lootid.
 HEROIC_COLUMNS: dict[int, dict] = {}
 KIT_HEALTH = {
-    300533: 22_000, 300536: 18_000, 300539: 9_000, 300540: 9_000, 300541: 9_000, 300542: 65_000, 300544: 25_000,
+    300533: 27_500, 300536: 22_500, 300539: 11_250, 300540: 11_250, 300541: 11_250, 300542: 81_250, 300544: 31_250,
 }
 KIT_HEROIC_ID = {
     300533: 310113, 300536: 310114, 300539: 310115, 300540: 310116, 300541: 310117, 300542: 310118, 300544: 310119,
@@ -149,7 +149,7 @@ class DeclarationTest(unittest.TestCase):
                 expected.update(HEROIC_COLUMNS.get(entry, {}))
                 self.assertEqual(dict(overrides[entry]["columns"]), expected)
         self.assertNotIn(10506, overrides)  # Kirtonos stays stock, loot included
-        self.assertEqual(overrides[QUIZ_STUDENT]["health"], 12_000)  # the quiz student
+        self.assertEqual(overrides[QUIZ_STUDENT]["health"], 15_000)  # the quiz student
         self.assertEqual(dict(overrides[QUIZ_STUDENT]["columns"]), {"unit_flags": 0x2000042})  # a prop (R-A S-1)
         copy = overrides[SHELL_GAME_COPY]
         self.assertEqual(copy["health"], BOSS_HEALTH[10503])  # her health
@@ -179,7 +179,7 @@ class DeclarationTest(unittest.TestCase):
         overrides = {entry: dict(pairs) for entry, pairs in {e["map_id"]: e for e in reg.dungeons}[289]["heroic"][
             "overrides"]}
         self.assertEqual(sorted(e for e in overrides if e >= 300000), [300542])
-        self.assertEqual(overrides[300542]["health"], 65_000)
+        self.assertEqual(overrides[300542]["health"], 81_250)
         # Master Corvane is stun immune like the bosses (handoff s7 #9) and has no loot
         self.assertEqual(dict(overrides[300542]["columns"]), {"CreatureImmunitiesId": 1972})
 
@@ -308,8 +308,8 @@ class ExpansionTest(unittest.TestCase):
         self.assertEqual(self.reports[10506].role, "boss")
         self.assertEqual(int(kirtonos["flags_extra"]) & 1, 1)
         self.assertNotEqual(int(kirtonos["CreatureImmunitiesId"]), 1972)  # stock: the override leaves him alone
-        self.assertEqual(self.reports[10475].solved.health, 12_000)  # the quiz student
-        self.assertEqual(self.reports[10469].solved.health, 37_000)  # elite trash: the tier
+        self.assertEqual(self.reports[10475].solved.health, 15_000)  # the quiz student
+        self.assertEqual(self.reports[10469].solved.health, 46_250)  # elite trash: the tier
         for kit, health in KIT_HEALTH.items():
             if kit in self.reports:
                 self.assertEqual(self.reports[kit].solved.health, health, kit)

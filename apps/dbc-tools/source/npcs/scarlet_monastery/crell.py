@@ -6,7 +6,7 @@ the Armorer", AR1-AR8). WP-D9 owns this file; WP-S0 wrote the skeleton. The GO t
 spawn are data/sql/updates/pending_db_world/rev_crell_scarlet_monastery.sql.
 
 Wave 2: the two creatures and the spells are declared now, so FD-SM's credit_creature(300940) (encounter 1078) has a
-template and WP-H's heroic override (270k, heroic entry 310476 once set: CRELL_HEROIC) applies; only his ScriptName
+template and WP-H's heroic override (337.5k, heroic entry 310476 once set: CRELL_HEROIC) applies; only his ScriptName
 waits for the wave switch (BIND_WAVE_2, flipped with kWave2Bound by W2-SETUP). While wave 2 is unbound he is a plain
 melee elite at the anvil (ScriptName '': the AI is not registered, so naming it would log "not assigned" at boot).
 
@@ -15,7 +15,7 @@ melee elite at the anvil (ScriptName '': the AI is not registered, so naming it 
   Scarlet Crusade (faction 67), elite, the build spec's normal health (54k = HealthModifier 40.419 on the level 37
   warrior base 1,336), DamageModifier 2.6 (between Doan's 2.4 and Herod's 3.8: the Blade's cleave is his heavy hit),
   stun immunity 1972, INSTANCE_BIND (the encounter row's credit creature), display 3278 (Godric Rothgar, Armorer: V's
-  pick, section 7 #34), SmartAI off, lootid 300940 (L-2's lists). Heroic health (270k) and the tier's melee are
+  pick, section 7 #34), SmartAI off, lootid 300940 (L-2's lists). Heroic health (337.5k) and the tier's melee are
   WP-H's overrides.
 - 300941 Scarlet Recruit (heroic set dressing, AR6): not selectable, cannot be harmed, never fights (KIT_HELPER with
   the Scarlet faction and IMMUNE_TO_PC | IMMUNE_TO_NPC), display 2467 (the Scarlet Trainee, unarmed), walks at 1.5 yd/s
@@ -25,7 +25,7 @@ Spells (kSpellsCrell 212900-212949; CrellLogic.h names the same ids; looks from 
 look unconfirmed until seen in game). His damage is a percent of the reference row (the tank row on the tank): the
 registry lands the sparks, the slag, the Hammer, the steam, the bursts, the cleave on others, the dash lines and the
 rivets through resolve copies; the cleave's tank hit binds the kit's spell_dungeon_refflat_damage (the percent in
-hundredths in the effect, EffectMiscValueB on heroic). The plate's absorb and burn-back are absolute (5k / 25k, 20%):
+hundredths in the effect, EffectMiscValueB on heroic). The plate's absorb and burn-back are absolute (5k / 31.25k, 20%):
 
   212900  Heat              AR2 a spark's hit: resolve copy, Fire, 30% / 45% and Weakened
   212901  Heat              AR2 the spark's burst at its spot (Molten Metal's SV 380, a look at the point)
@@ -435,10 +435,11 @@ red_hot_plate_212920 = spell(
                     potency_excluded=_SCRIPT_PLATE)],
     spell_icon_id=_ICON_MOLTEN_ARMOR,
     notes=f'{_D9}, AR-Pl Red-Hot Plate: the armor fresh from the forge, cast by Crell on himself (triggered) at a '
-          'Plate Issue (normal even orders, heroic every order) with the absorb as its custom value: 5k (heroic 25k; '
-          'flawed 12.5k, masterwork 50k), every school, until broken. spell_sm_crell_red_hot_plate burns 20% of each '
-          'absorbed hit back on its attacker (212921) and tells the AI the plate broken (a rivet per quarter, heroic '
-          'eighth). Sunder Armor, Expose Armor and Faerie Fire tear 500 more off by the AI\'s SpellHit (no burn). Not '
+          'Plate Issue (normal even orders, heroic every order) with the absorb as its custom value: 5k (heroic '
+          '31.25k; flawed 15,625, masterwork 62.5k), every school, until broken. spell_sm_crell_red_hot_plate burns '
+          '20% of each absorbed hit back on its attacker (212921) and tells the AI the plate broken (a rivet per '
+          'quarter, heroic eighth). Sunder Armor, Expose Armor and Faerie Fire tear 500 more off by the AI\'s SpellHit '
+          '(no burn). Not '
           'dispellable or stealable. Burning Brand 29618\'s lasting state SV 1946 (`Immolate_State_Base`; Molten '
           'Armor\'s 7757 and Fire Shield\'s 289 are one-shot head impacts).',
     raw_overrides=kit_raw('Red-hot armor absorbs damage and burns its attackers.',

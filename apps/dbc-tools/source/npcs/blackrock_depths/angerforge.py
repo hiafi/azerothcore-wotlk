@@ -15,7 +15,7 @@ them until the C++ binds.
   boss_general_angerforge_rework.cpp), SmartAI off (the stock boss has none), normal 150k at 5 players
   (HealthModifier 57.383 on the level 55 warrior class base 2,614), stun immune (1972; the stock -251 already held it:
   "add stun immunity if missing" is a no-op), INSTANCE_BIND, DamageModifier the stock 3.5 (the live 6.5 is a
-  leftover). Hamstring and the 21% reinforcement call are retired (nothing casts them). Heroic 210k and the tier's
+  leftover). Hamstring and the 21% reinforcement call are retired (nothing casts them). Heroic 262.5k and the tier's
   melee are WP-H's (source/world/dungeons/blackrock_depths.py). His loot is kept.
 - 300830 Anvilrage Squad Officer, 300831 Squad Reservist, 300832 Squad Medic: the boss-kit adds (S3 "Build spec"),
   each its own entry (the stock 8895, 8901 and 8894 are trash across the dungeon), level 55 (the section's one
@@ -24,8 +24,8 @@ them until the C++ binds.
   health, the stock Reservist look (CDI 8755 at 0.9), rank 0, SmartAI (the stock 8901 kit, rev rows). Medic: mage
   class, 5,000 health, the stock Medic look (CDI 8752), rank 1, C++ npc_brd_squad_medic (Heal, Mind Blast).
   DamageModifier is this WP's default (gap 36; designer question): Officer 3.0, Reservist 1.5, Medic 1.0, about 5%,
-  3% and 2% of the level 55 tank row a swing; the heroic melee is WP-H's. Heroic 15k / 4.5k / 7.5k: `difficulty_entry_1`
-  310407-310409 (WP-H's predicted lock lines).
+  3% and 2% of the level 55 tank row a swing; the heroic melee is WP-H's. Heroic 18,750 / 5,625 / 9,375:
+  `difficulty_entry_1` 310407-310409 (WP-H's predicted lock lines).
 
 Spells (looks from ._visuals, WP-V-2's AF_* picks; every look unconfirmed until seen in game):
 

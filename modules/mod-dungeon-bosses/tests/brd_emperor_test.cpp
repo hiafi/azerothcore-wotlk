@@ -51,9 +51,9 @@ namespace
 
     void TestSpecNumbers()
     {
-        CHECK(kDagranHealth(false) == 160000 && kDagranHealth(true) == 220000);
-        CHECK(kMoiraHealth(false) == 50000 && kMoiraHealth(true) == 70000);
-        CHECK(kGuardHealth(false) == 8000 && kGuardHealth(true) == 12000 && kAmbassadorHealth == 10000);
+        CHECK(kDagranHealth(false) == 160000 && kDagranHealth(true) == 275000);
+        CHECK(kMoiraHealth(false) == 50000 && kMoiraHealth(true) == 87500);
+        CHECK(kGuardHealth(false) == 8000 && kGuardHealth(true) == 15000 && kAmbassadorHealth == 12500);
         CHECK(kHandStunMs == 2000 && kHandFirstMs == 4000 && kHandEveryMinMs == 12000 && kHandEveryMaxMs == 15000);
         CHECK(kNemesisFirstMs == 12000 && kNemesisEveryMs(false) == 25000 && kNemesisEveryMs(true) == 20000);
         CHECK(kNemesisChannelMs == 8000 && kNemesisTicks == 8);

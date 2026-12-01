@@ -6,7 +6,7 @@ spells: 205240-205269 only).
 - 642 Sneed's Shredder: bound to boss_sneeds_shredder_rework (SmartAI off; its patrol 792230 is creature_addon data
   and stays), normal 8.5k (HealthModifier 17.5).
 - 643 Sneed: bound to boss_sneed_rework (SmartAI off), normal 5.7k (HealthModifier 11.7).
-Both take the new stun immunity set (handoff s7 #5); heroic 220k / 142k are deadmines.py's overrides.
+Both take the new stun immunity set (handoff s7 #5); heroic 275k / 177.5k are deadmines.py's overrides.
 
 Spells (modules/mod-dungeon-bosses/src/Deadmines/SneedLogic.h `SneedSpells` names the same ids):
 

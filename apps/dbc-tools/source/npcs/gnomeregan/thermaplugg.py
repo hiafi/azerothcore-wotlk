@@ -8,11 +8,11 @@ file; WP-S0 wrote the skeleton.
   SmartAI off (rev_skeleton_gnomeregan.sql drops the rows), normal health 80,003 = 93.79 on 853 (spec 40,000 x2.0,
   s7 #1 A), DamageModifier 1.7 (until T), immunity 1972 (stun immune; the stock taunt immunity -230 is gone, s7 #11 A),
   INSTANCE_BIND with both assist flags, detection range 12. Heroic health and its overrides are WP-H's
-  (source/world/dungeons/gnomeregan.py); the hard mode's 800,000 is the script's (GnomereganRework.h Health).
+  (source/world/dungeons/gnomeregan.py); the hard mode's 1,000,000 is the script's (GnomereganRework.h Health).
 - The boss kit (rule 32: every rule keys by entry; never the gear's 301100, s7 #40 A): 301120 Walking Bomb (normal
   and heroic face 01), 301121 Incendiary, 301122 Frost and 301123 Radioactive Bombs (heroic faces 02-04), 301124 The
   Big One (heroic face 06; not attackable), all npc_gnomer_walking_bomb (passive bodies the boss walks; their health is
-  the script's, ThermapluggLogic.h ValuesFor: 400 / 5,000 / 7,000); the stalkers npc_gnomer_thermaplugg_stalker:
+  the script's, ThermapluggLogic.h ValuesFor: 400 / 6,250 / 8,750); the stalkers npc_gnomer_thermaplugg_stalker:
   301125 the face stalker at each alcove mouth (the beam's end), 301126 the mine body, 301127 the zone stalker (the
   plates' anchors, the fire patch's look, the blasts' looks). The bombs keep the stock bomb's faction 63 and type.
 - Texts 7800 4-8 (and the stock groups re-cut to SP's table) are hand SQL:
@@ -440,7 +440,7 @@ resolve_copy(
 def _bomb(entry: int, name: str, display: int, *, scale: float = BOMB_SCALE, flags: int = 0):
     """A walking bomb: the stock Walking Bomb 7915's shape (faction 63, mechanical, level 28 normal, no melee, no
     loot) under its own entry (s7 #40 A: never the gear's 301100); passive, walked by the boss. HealthModifier 0.469
-    gives about 400 on 853; the script sets the mode's health anyway (400 / 5,000 / 7,000)."""
+    gives about 400 on 853; the script sets the mode's health anyway (400 / 6,250 / 8,750)."""
     columns = {
         **KIT_CREATURE, 'faction': FACTION_GNOMEREGAN_MECHANICAL, 'minlevel': 28, 'maxlevel': 28, 'rank': 0,
         'unit_class': 1, 'unit_flags': flags, 'HealthModifier': 0.469, 'DamageModifier': 0.0,

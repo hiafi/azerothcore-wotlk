@@ -12,11 +12,11 @@ Army) is WP-B15's drakkisath_hard_mode.py.
   registered, unbound by this data: Conflagration, Pierce Armor and the plain Cleave are retired), normal 260k at 5
   players (HealthModifier 80.321 on the level 62 warrior class base 3,237; the flex scaler multiplies it at the pull),
   stun immune (1972), INSTANCE_BIND, DamageModifier 3.5 (the stock value; the live 10 is a mod-progression leftover).
-  Heroic 310k is WP-H's; the hard mode's 240k is B15's script. His loot rows are L-2's.
+  Heroic 387.5k is WP-H's; the hard mode's 300k is B15's script. His loot rows are L-2's.
 - 10814 Chromatic Elite Guard (DR1, DR8; boss-kit only, his two formation spawns): bound to
   npc_brs_chromatic_elite_guard (SmartAI off; the rev drops its three rows, Knockdown 16790 retired, Mortal Strike 15708
   and Strike 15580 kept in C++), level 60 (stock 59-60), 25,000 at 5 players (HealthModifier 8.191349 on the level 60
-  warrior base 3,052; heroic 32,000 is WP-H's, the hard mode's 30,000 B15's), DamageModifier 3.5 (the base SQL value;
+  warrior base 3,052; heroic 40,000 is WP-H's, the hard mode's 37,500 B15's), DamageModifier 3.5 (the base SQL value;
   the live 9.1 is a leftover). Its stock immunity row stays (stunnable: stops are an add tool).
 
 Spells (looks from ._visuals, WP-V-2's DR_* and SV_BRAND_* picks; every look unconfirmed until seen in game):

@@ -50,8 +50,8 @@ namespace
     void TestTuning()
     {
         // Section 3.6 / the build spec.
-        CHECK(kBossHealth.normal == 100000 && kBossHealth.heroic == 160000);
-        CHECK(kEmberHealth.normal == 6000 && kEmberHealth.heroic == 9000);
+        CHECK(kBossHealth.normal == 100000 && kBossHealth.heroic == 200000);
+        CHECK(kEmberHealth.normal == 6000 && kEmberHealth.heroic == 11250);
         CHECK(RebirthsFor(false) == 1 && RebirthsFor(true) == 2);
         CHECK(EmbersFor(false) == 4 && EmbersFor(true) == 5);
         CHECK(kCurseFirstMs == 16000 && kCurseEveryMs == 22000 && Near(kCurseFirePct, 10.f) && kCurseMs == 60000);

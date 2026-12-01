@@ -9,7 +9,7 @@ modules/mod-dungeon-bosses src/Stratholme/StratholmeRework.h only; BarthilasLogi
   Blow 14099, Draining Blow 16793 and the Transformation 16794 look move into the C++), normal HealthModifier 62.696
   (180k on the level 58 warrior base 2,871), stun immune (1972; the orchestrator's ruling, handoff s7 #3: ST's -273
   differs only by its silence immunity, and Bedlam must stay kickable), INSTANCE_BIND. DamageModifier 3.5: the stock
-  value (WP-S0's skeleton), now his own; WP-T tunes it. Heroic health 235k and the tier's melee are WP-H's heroic
+  value (WP-S0's skeleton), now his own; WP-T tunes it. Heroic health 293.75k and the tier's melee are WP-H's heroic
   template (source/world/dungeons/stratholme.py).
 - 300580 Plagued Grain: the grain pile / cough puddle stalker (BT5, BT10). Invisible (11686), not selectable or
   attackable, a trigger (NullCreatureAI). Summoned on a pile or puddle for its life (30 s / 45 s / 20 s) and casts the

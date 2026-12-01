@@ -117,10 +117,10 @@ namespace StratNerubenkan
     inline constexpr std::uint32_t kCocoonEveryMs = 25000;
     inline constexpr std::uint32_t kCocoonCastMs = 2000;            // 206653's cast time
     inline constexpr NH<std::uint32_t> kCocoonHoldMs{ 8000, 6000 }; // unbroken this long: it hatches
-    inline constexpr NH<std::uint32_t> kCocoonHealth{ 8000, 12000 };    // data: 300582's normal row / heroic template
+    inline constexpr NH<std::uint32_t> kCocoonHealth{ 8000, 15000 };    // data: 300582's normal row / heroic template
     inline constexpr std::uint32_t kHatchCount = 3;
     inline constexpr NH<std::uint32_t> kHatchCap{ 6, 0 };           // live scarabs on normal; heroic: no cap
-    inline constexpr NH<std::uint32_t> kScarabHealth{ 2000, 2500 }; // data: 10876's normal row / heroic template
+    inline constexpr NH<std::uint32_t> kScarabHealth{ 2000, 3125 }; // data: 10876's normal row / heroic template
 
     // NE6 Skitter
     inline constexpr std::uint32_t kSkitterFirstMs = 22000;

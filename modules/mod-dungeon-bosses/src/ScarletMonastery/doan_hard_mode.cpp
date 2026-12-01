@@ -9,7 +9,7 @@
  *                    4)."; the fourth lights DATA_HARD_MODE_DOAN (the instance's flag, saved; it also sets the loot
  *                    bit), Doan yells line 2 across the Library and takes the hard mode's red aura (it holds a wipe:
  *                    AURA_STAYS_AFTER_COMBAT). He stays where he is; the group pulls him when ready
- *   The pull         400k (back to his heroic health on a wipe); every DoanFight tuning query: the bubble every 35 s,
+ *   The pull         500k (back to his heroic health on a wipe); every DoanFight tuning query: the bubble every 35 s,
  *                    Marks every 30 s (3 players, D8's heroic count), the pools for the rest of the fight, Detonation
  *                    200%
  *   HM1 Icy Death    a Curse (8 s, refreshed, 60% slower, Frost a second) riding Arcane Explosion, the Mark's burst
@@ -220,7 +220,7 @@ public:
         RaiseShard(fight, index);
     }
 
-    // The hard mode's anchors: 1.25 x the heroic anchor (6.25k on H's 5k template, HANDOFF s10 option D).
+    // The hard mode's anchors: 1.25 x the heroic anchor (7,813 on H's 6.25k template, HANDOFF s10 option D).
     void OnAnchorRaised(DoanFight& /*fight*/, Creature* anchor) override
     {
         if (!anchor)

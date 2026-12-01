@@ -7,11 +7,11 @@ ids). User ruling (handoff s10, s7 #20): the Unbreakable Oath is damage taken -9
 
 - 4278 Commander Springvale: bound to boss_commander_springvale_rework (SmartAI off; WP-S4's SQL rev drops the stock
   rows 5588 / 1026 / 33581), normal health 12,124 (paladin base 433 x HealthModifier 28, s3.7), stun immune
-  (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic 305,250 is WP-H's override in source/world/dungeons/shadowfang_keep.py.
+  (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic 380,952 is WP-H's override in source/world/dungeons/shadowfang_keep.py.
 - 300506 / 300507 / 300508 Risen Guardsman of the Light / of the Hammer / of the Altar (npc_sfk_risen_guardsman):
   boss-kit adds the Oath summons, copies of the Wailing Guardsman 3877 (undead, warrior, elite, faction 24, display
   3226, unit_flags 32832, DamageModifier 1.7 on a 2.0 s swing; its equipment row is WP-S4's SQL rev) at Springvale's
-  level 20, normal health 1,000 (warrior base 484 x 2.0661, SK "1,000"), heroic 15,000 (WP-H's `_KIT_ADD_HEROIC`);
+  level 20, normal health 1,000 (warrior base 484 x 2.0661, SK "1,000"), heroic 18,750 (WP-H's `_KIT_ADD_HEROIC`);
   no loot or gold (summoned adds), stunnable (no immunity set, s6 "kit adds stay stunnable"). Each names its heroic
   entry (STAGE-H s4: 310061-310063). Their heroic melee is the damage hook's tier swing (SK SP10); their heroic
   abilities are the script's (SP9, SP1, SP3), so this file has no other heroic number.

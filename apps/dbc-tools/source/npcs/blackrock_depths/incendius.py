@@ -11,12 +11,12 @@ incendius_hard_mode.py.
 - 9017 Lord Incendius: boss_lord_incendius_rework (SmartAI off: the S0 SQL rev drops his five stock rows), the build
   spec's normal health (100k first life: HealthModifier 40.766 on the level 53 warrior class base 2,453), the fire
   giants' immunity set 1973 (1972 + Fire school, s7 #10: stun immune, not interrupt immune), INSTANCE_BIND (flags_extra
-  1), DamageModifier 3.5 (the stock base value; the live 5 is a leftover). Heroic 160k is WP-H's override
+  1), DamageModifier 3.5 (the stock base value; the live 5 is a leftover). Heroic 200k is WP-H's override
   (source/world/dungeons/blackrock_depths.py). His patrol (path 477330) and his loot are the stock rows'.
 - 300794 Ember of Incendius (IN6): a boss-kit add, a fire elemental (type 4, faction 91 like him), level 53 elite
   warrior class, 6,000 health (HealthModifier 2.4459 on 2,453), no melee worth the name (DamageModifier 1.0: it never
   attacks, it rolls), no loot, no XP, no immunities (slows, roots and stuns hold it back: a reward), the fire elemental
-  display 1405 (V-1's DISPLAY_EMBER_OF_INCENDIUS). npc_brd_ember_of_incendius. Heroic 9,000 is WP-H's `extra=`
+  display 1405 (V-1's DISPLAY_EMBER_OF_INCENDIUS). npc_brd_ember_of_incendius. Heroic 11,250 is WP-H's `extra=`
   (difficulty_entry_1 310405, STAGE-H-REPORT section 3).
 
 Spells. The registry hits (Fire Storm's ticks, Magma Fist, Lava Surge) deal their damage through dungeon copies of the

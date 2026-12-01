@@ -187,13 +187,13 @@ _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 # normal row, so the column is stated here rather than trusted to a later edit of the normal row.
 _BARON_IMMUNITY = {"CreatureImmunitiesId": -419}
 
-# The boss kit's combat adds (handoff 3.3 ids; heroic health from handoff 3.6). Applied to the ones whose
-# creature_template a source file declares. Wave 1: Web Cocoon 12k (Nerub'enkan), Ice Tomb 12k (Maleki),
-# Half-Digested Corpse 4k (Ramstein). Wave 2 (behind the switch): Gutter Rat 1.5k (Forresten), Playmate 7k (Timmy),
-# Infernal 18k (Dathrohan and Balnazzar). Not listed on purpose (no heroic template; they run on their normal entry,
-# handoff 7 #15): the stalkers (grain pile 300580, ward 300581, web patch 300583, eye stalker 300585, gut puddle
-# 300587, rot stalker 300588, and wave 2's), Ysida, Risen 300589, the Spectral Footman 300600 and the moving swarm
-# 300609.
+# The boss kit's combat adds (handoff 3.3 ids; heroic health from handoff 3.6, +25% 2026-11-30). Applied to the ones
+# whose creature_template a source file declares. Wave 1: Web Cocoon 15k (Nerub'enkan), Ice Tomb 15k (Maleki),
+# Half-Digested Corpse 5k (Ramstein). Wave 2 (behind the switch): Gutter Rat 1,875 (Forresten), Playmate 8.75k
+# (Timmy), Infernal 22.5k (Dathrohan and Balnazzar). Not listed on purpose (no heroic template; they run on their
+# normal entry, handoff 7 #15): the stalkers (grain pile 300580, ward 300581, web patch 300583, eye stalker 300585,
+# gut puddle 300587, rot stalker 300588, and wave 2's), Ysida, Risen 300589, the Spectral Footman 300600 and the
+# moving swarm 300609.
 #
 # Mint order (Scholomance R-A N-2): a scoped write run mints the creatures it finds next-after-highest, in normal-entry
 # order. The predicted ids (lib/test_stratholme_heroic.py) hold only if every wave mints its own adds in entry order
@@ -203,14 +203,14 @@ _BARON_IMMUNITY = {"CreatureImmunitiesId": -419}
 # lower entry than one already minted (a spare id 300590-300599 given a template later) must not join a later mint, or
 # the ids shift. --check and the test catch a drift.
 _KIT_ADD_HEROIC_WAVE_1 = {
-    300582: dict(health=12_000),  # Web Cocoon (Nerub'enkan)
-    300584: dict(health=12_000),  # Ice Tomb (Maleki)
-    300586: dict(health=4_000),  # Half-Digested Corpse (Ramstein)
+    300582: dict(health=15_000),  # Web Cocoon (Nerub'enkan)
+    300584: dict(health=15_000),  # Ice Tomb (Maleki)
+    300586: dict(health=5_000),  # Half-Digested Corpse (Ramstein)
 }
 _KIT_ADD_HEROIC_WAVE_2 = {
-    300602: dict(health=1_500),  # Gutter Rat (Forresten)
-    300604: dict(health=7_000),  # Playmate (Timmy)
-    300608: dict(health=18_000),  # Infernal (Dathrohan and Balnazzar)
+    300602: dict(health=1_875),  # Gutter Rat (Forresten)
+    300604: dict(health=8_750),  # Playmate (Timmy)
+    300608: dict(health=22_500),  # Infernal (Dathrohan and Balnazzar)
 }
 _KIT_ADD_HEROIC = {**_KIT_ADD_HEROIC_WAVE_1, **_KIT_ADD_HEROIC_WAVE_2}
 
@@ -292,27 +292,27 @@ stratholme = dungeon(
         event_spawns=False,
         overrides={
             # Wave 1: the Service Entrance (health from handoff 3.6; lootids are the predicted heroic entries)
-            10435: _boss(235_000, 310155),  # Magistrate Barthilas
-            10436: _boss(220_000, 310156),  # Baroness Anastari
-            10437: _boss(200_000, 310157),  # Nerub'enkan
-            10438: _boss(210_000, 310158),  # Maleki the Pallid
-            10439: _boss(230_000, 310159),  # Ramstein the Gorger
-            10440: _boss(300_000, 310160, **_BARON_IMMUNITY),  # Baron Rivendare
-            11030: dict(health=5_000),  # Mindless Undead (Ramstein's meat)
-            11197: dict(health=7_500),  # Mindless Skeleton (the Baron's)
-            10876: dict(health=2_500),  # Undead Scarab (Nerub'enkan's)
+            10435: _boss(293_750, 310155),  # Magistrate Barthilas
+            10436: _boss(275_000, 310156),  # Baroness Anastari
+            10437: _boss(250_000, 310157),  # Nerub'enkan
+            10438: _boss(262_500, 310158),  # Maleki the Pallid
+            10439: _boss(287_500, 310159),  # Ramstein the Gorger
+            10440: _boss(375_000, 310160, **_BARON_IMMUNITY),  # Baron Rivendare
+            11030: dict(health=6_250),  # Mindless Undead (Ramstein's meat)
+            11197: dict(health=9_375),  # Mindless Skeleton (the Baron's)
+            10876: dict(health=3_125),  # Undead Scarab (Nerub'enkan's)
             # Wave 2: the Main Gate (stock heroic copies until BIND_WAVE_2 flips)
             **_wave("2", {
-                10516: _boss(250_000, 310163),  # The Unforgiven
-                10558: _boss(240_000, 310164),  # Hearthsinger Forresten
-                10808: _boss(225_000, 310166),  # Timmy the Cruel
-                11032: _boss(230_000, 310175),  # Malor the Zealous
-                10997: _boss(230_000, 310173),  # Cannon Master Willey
-                10811: _boss(220_000, 310168),  # Archivist Galford
-                10812: _boss(340_000),  # Grand Crusader Dathrohan (no loot: Balnazzar's kill drops it)
-                10813: _boss(300_000, 310170),  # Balnazzar
-                10387: dict(health=9_000),  # Vengeful Phantom (The Unforgiven's)
-                11054: dict(health=7_000),  # Crimson Rifleman (Willey's)
+                10516: _boss(312_500, 310163),  # The Unforgiven
+                10558: _boss(300_000, 310164),  # Hearthsinger Forresten
+                10808: _boss(281_250, 310166),  # Timmy the Cruel
+                11032: _boss(287_500, 310175),  # Malor the Zealous
+                10997: _boss(287_500, 310173),  # Cannon Master Willey
+                10811: _boss(275_000, 310168),  # Archivist Galford
+                10812: _boss(425_000),  # Grand Crusader Dathrohan (no loot: Balnazzar's kill drops it)
+                10813: _boss(375_000, 310170),  # Balnazzar
+                10387: dict(health=11_250),  # Vengeful Phantom (The Unforgiven's)
+                11054: dict(health=8_750),  # Crimson Rifleman (Willey's)
             }),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },

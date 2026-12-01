@@ -269,16 +269,16 @@ namespace SmDoan
     // ----------------------------------------------------------------------------------------------------------------
 
     inline constexpr std::uint32_t kEffectiveDpsNormal = 666;      // level 35
-    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3145;
-    inline constexpr std::uint32_t kBotAddDpsHeroic = 700;         // LESSONS 4.2: a 3-DPS bot group on adds at 60
+    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3931;    // 3,145 x 1.25 (heroic-health-25)
+    inline constexpr std::uint32_t kBotAddDpsHeroic = 700;         // LESSONS 4.2: a measured bot figure (not raised with health)
     inline constexpr std::uint32_t kDoanHealthNormal = 46000;
-    inline constexpr std::uint32_t kDoanHealthHeroic = 230000;
+    inline constexpr std::uint32_t kDoanHealthHeroic = 287500;
     // The anchors' health (the templates': doan.py normal, H's heroic table; the host and DT tests pin both). The
     // spec's 1.7k / 8k were cut by the orchestrator's balance default (HANDOFF s10, D8 question 1 option D, 2026-11-20,
     // pending the user's confirmation; revert: 1700 / 8000 here, in doan.py and in H's table): normal 3 x 1.2k = 3.6k
-    // in the 10 s bar, heroic 4 x 5k = 20k in the 14 s bar.
+    // in the 10 s bar, heroic 4 x 5k = 20k in the 14 s bar (6.25k, 25k since heroic-health-25, 2026-11-30).
     inline constexpr std::uint32_t kAnchorHealthNormal = 1200;
-    inline constexpr std::uint32_t kAnchorHealthHeroic = 5000;
+    inline constexpr std::uint32_t kAnchorHealthHeroic = 6250;
 
     // Seconds of `dps` to break a first bubble's anchors (no walking between them counted).
     constexpr float AnchorSeconds(bool heroic, std::uint32_t dps)

@@ -12,16 +12,16 @@ SmartAI rows and Father Flame's ScriptName are the core SQL rev rev_solakar_flam
 - 10264 Solakar Flamewreath: bound to boss_solakar_flamewreath_rework (the stock C++ boss_solakar_flamewreath stays
   registered, unbound by this data: its War Stomp 16727 is retired), normal 175k at 5 players (HealthModifier 57.339
   on the level 60 warrior class base 3,052; the flex scaler multiplies it at the pull), stun immune (1972),
-  INSTANCE_BIND, DamageModifier 3.5 (the stock value). Heroic 220k is WP-H's.
+  INSTANCE_BIND, DamageModifier 3.5 (the stock value). Heroic 275k is WP-H's.
 - 10258 Rookery Guardian (SK3; boss-kit only, summoned by the instance's event): npc_brs_rookery_guardian (SmartAI off:
   the rev drops its three rows; Strike 15580 and Sunder Armor 15572 keep their SmartAI timers in C++, the "start
   attacking" row is the AI's zone-in), level 60 (stock 58-59), 30,000 at 5 players (HealthModifier 9.82962), the base
-  SQL DamageModifier 7.5. Heroic 38,000 is WP-H's.
+  SQL DamageModifier 7.5. Heroic 47,500 is WP-H's.
 - 10683 Rookery Hatcher (SK2): npc_brs_rookery_hatcher (the stock C++ npc_rookery_hatcher and its SmartAI retired: no
   timed Hatch Rookery Egg 15746, no uncapped whelps), level 60, 25,000 at 5 players (HealthModifier 8.191349),
-  DamageModifier 7.5. Stunnable, snareable, rootable (SP: stops are a reward). Heroic 32,000 is WP-H's.
+  DamageModifier 7.5. Stunnable, snareable, rootable (SP: stops are a reward). Heroic 40,000 is WP-H's.
 - 300731 Flame whelp (SK6): a copy of the stock Rookery Whelp 10161 (display 397; the stock whelp stays with the egg
-  traps), a dragonkin of faction 16, level 60, 3,000 at 5 players (HealthModifier 0.982962; heroic 4,000 is WP-H's
+  traps), a dragonkin of faction 16, level 60, 3,000 at 5 players (HealthModifier 0.982962; heroic 5,000 is WP-H's
   override, difficulty_entry_1 310295: the first wave 2 kit add of heroic_ids.lock's order), a light bite
   (DamageModifier 1.0, the Broodling's), no loot, no XP. npc_brs_flame_whelp: hatched by the flame (at most 6 alive, 12
   at 6 or more); on heroic it chases the holder.

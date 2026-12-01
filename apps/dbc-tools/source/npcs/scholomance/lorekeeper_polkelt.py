@@ -7,11 +7,11 @@ modules/mod-dungeon-bosses src/Scholomance/ScholomanceRework.h only; PolkeltLogi
 - 10901 Lorekeeper Polkelt: boss_lorekeeper_polkelt_rework (SmartAI off; WP-S7's SQL rev drops the four stock rows:
   Volatile Infection 18149 moves into the C++, Corrosive Acid 8245 and Noxious Catalyst 18151 leave his kit), normal
   HealthModifier 57.339 (175k on the level 60 warrior base 3,052), stun immune (1972), INSTANCE_BIND. DamageModifier
-  3.5: the stock value (base SQL), now his own; WP-T tunes it. Heroic health 360k and the tier's melee are WP-H's
+  3.5: the stock value (base SQL), now his own; WP-T tunes it. Heroic health 450k and the tier's melee are WP-H's
   heroic template 310100 (source/world/dungeons/scholomance.py).
 - 300540 Unstable Specimen (PK1, a walker) and 300541 Rooted Specimen (PK1, rooted where it rises; heroic: Hardened):
   boss-kit combat adds, the stock Unstable Corpse 10480's models (10978, 10972) and run speed (0.571429), level 60
-  elite warriors, 6,000 health (HealthModifier 1.9659 on 3,052: ceil = 6,000); heroic 9,000 is WP-H's
+  elite warriors, 6,000 health (HealthModifier 1.9659 on 3,052: ceil = 6,000); heroic 11,250 is WP-H's
   `_KIT_ADD_HEROIC` (applied because this file declares them). No loot, no XP (flags_extra 0x40). Melee
   DamageModifier 3.5 (the stock corpse's; WP-T tunes it). Both run npc_sc_polkelt_specimen: a lethal hit never kills
   one, it drops it at 1 health into its fuse (the boss script owns the rest). Each row names its heroic entry
@@ -133,7 +133,7 @@ def _declare():
 
     # --- Boss-kit creatures -----------------------------------------------------------------------------------------
     # Literal creature_template(<entry>, ...) calls: source/world/dungeons/scholomance.py finds the declared kit adds
-    # by that text and gives them their heroic health (9k).
+    # by that text and gives them their heroic health (11.25k).
     creature_template(300540, 'Unstable Specimen', **_specimen_columns(_HEROIC_UNSTABLE))       # PK1 a walker
     creature_template(300541, 'Rooted Specimen', **_specimen_columns(_HEROIC_ROOTED))           # PK1 rooted
     for entry in (300540, 300541):
@@ -200,7 +200,7 @@ def _declare():
         spell_icon_id=_ICON_CORROSIVE_ACID,
         notes=f'{_PK} PK3: his own Corrosive Acid (8245 leaves his kit and becomes this): +5% damage taken from every '
               'school per stack (BasePoints 4 + DieSides 1), 20 s, refreshed by each reaction, up to 10 (+50%; the '
-              'heroic health of 360k assumes it is kept up). Added by the script (DungeonKit::AddStacks). Dispel none. '
+              'heroic health of 450k assumes it is kept up). Added by the script (DungeonKit::AddStacks). Dispel none. '
               "Corrosive Acid 8245's SpellVisual 856 and icon 636.",
         raw_overrides=kit_raw('Damage taken increased by $s1%.', 'Damage taken increased by $s1%.', instant=True,
                               CumulativeAura=10, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG,

@@ -17,11 +17,11 @@
  *                          ZfPool::RegisterPoolHardMode(ZfPool::PoolPackage::Crew,
  *                              [](ZfPool::PoolFight& fight) { return std::make_unique<X>(fight); });
  *                      At Velratha's pull, on heroic with the hard mode flag or its key (DATA_HARD_MODE ||
- *                      DATA_HARD_MODE_KEY: S0 Q3, her 200,000 is set then), D7 asks every registered factory for one
+ *                      DATA_HARD_MODE_KEY: S0 Q3, her 250,000 is set then), D7 asks every registered factory for one
  *                      (Crew first, then Deluge) and calls their hooks in that order; with neither, none is made
  *                      (the pull is plain heroic, logged). At the gong, if the flag did not arm (a crew member died
  *                      during her phase: the key is gone), every object gets OnGongStruck(false) and then
- *                      OnEnd(false) and is dropped: Gahz'rilla is plain heroic. Armed, Gahz'rilla's 500,000 is set as
+ *                      OnEnd(false) and is dropped: Gahz'rilla is plain heroic. Armed, Gahz'rilla's 625,000 is set as
  *                      he comes ashore. The strike tells the instance whether the packages exist (F-1 MA-1:
  *                      DATA_GONG_STRUCK 2 with them, 1 without, GahzrillaLogic.h GongStruckData): it arms only on 2.
  *
@@ -30,7 +30,7 @@
  *                        DescribeExtra), then her pull line (so it logs the health D7 set).
  *   every pool tick      D7's clocks (thaw, Charged, Conductive), then OnUpdate.
  *   the gong             OnGongStruck(armed) right after the instance's summon; OnVelrathaDied when she dies.
- *   his arrival          his 500,000, his clock, then OnGahzrillaArrive, then the descriptors.
+ *   his arrival          his 625,000, his clock, then OnGahzrillaArrive, then the descriptors.
  *   a Discharge          OnDischargeBar at the bar's start (D7 has registered the water's zones); at its landing D7
  *                        hits the players (DischargeHit list), applies Static Shock and, on heroic, Conductive (to
  *                        everyone when a package's ConductiveOnEveryone says so), then OnDischargeLand, then Rising

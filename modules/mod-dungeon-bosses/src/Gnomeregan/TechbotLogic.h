@@ -200,7 +200,7 @@ namespace GnomerTechbot
         inline constexpr std::uint32_t kEchoDespawnPadMs = 600;         // an after-image outlives its circle by this
         inline constexpr std::uint32_t kLandingLookLeadMs = 100;        // the landing look this early (the after-image)
 
-        // The Dupe Bug: 300 / 4,000 (GnomereganRework.h Health::kDupeBug); melee about 3% of the tank row a swing
+        // The Dupe Bug: 300 / 5,000 (GnomereganRework.h Health::kDupeBug); melee about 3% of the tank row a swing
         // (DamageModifier 1.7 on the level 28 warrior row: 26.5-32.9 x 1.7, about 50 before armor; the DT pins it).
         inline constexpr float kBugMeleeTankPct = 3.f;
     }

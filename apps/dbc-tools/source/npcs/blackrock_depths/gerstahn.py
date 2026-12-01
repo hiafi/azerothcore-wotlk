@@ -8,7 +8,7 @@ only; GerstahnLogic.h names the same ids).
 - 9018 High Interrogator Gerstahn: boss_high_interrogator_gerstahn_rework (SmartAI off: she had no rows; the stock C++
   boss_high_interrogator_gerstahn stays registered, unbound), the build spec's normal health (140k = HealthModifier
   73.801 on the level 52 paladin class base 1,897), DamageModifier 3.5 (the stock base value), stun immunity 1972,
-  INSTANCE_BIND. Heroic 230k is WP-H's override (source/world/dungeons/blackrock_depths.py). Her loot (the Prison Cell
+  INSTANCE_BIND. Heroic 287.5k is WP-H's override (source/world/dungeons/blackrock_depths.py). Her loot (the Prison Cell
   Key 11140 at 100%, A Crumpled Up Note 11446 at 25%) is untouched; L-1 adds the Dark Keeper Key. Mana Burn 14033 and
   Psychic Scream 13704 are retired; Shadow Word: Pain 14032 (a SpellDifficulty row: 14032 -> 15654) and Shadow Shield
   12040 are copies in the slice (rule 15).
@@ -32,7 +32,7 @@ Knowledge aura raises only her melee by itself:
   210729  Mind Sear            GE5 the 5 s look on its target (a lasting aura; the script ticks)
   210730  Mind Sear            GE5 a tick on each other player within 8 yd: 3% / 5% Shadow, 1 Doubt (the script)
   210731  Shadow Shield        GE7 normal: absorbs 4,000 of every school, 50 Shadow to melee attackers; Magic
-  210732  Shadow Shield        GE7 heroic: absorbs 6,500, 60 Shadow to melee attackers; Magic
+  210732  Shadow Shield        GE7 heroic: absorbs 8,125, 60 Shadow to melee attackers; Magic
   210733  Lingering Doubt      GE6 (heroic) the 5 yd pool's look on a stalker, 8 s
   210734-210749 spare.
 
@@ -125,7 +125,7 @@ CIRCLE_CAST_MS = 2500
 SEAR_MS = 5000
 SEAR_TICK = (300, 500)
 SHIELD_MS = 30000
-SHIELD_ABSORB = (4000, 6500)
+SHIELD_ABSORB = (4000, 8125)
 SHIELD_REFLECT = (50, 60)
 POOL_MS = 8000
 

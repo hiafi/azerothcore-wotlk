@@ -13,7 +13,7 @@ data/sql/updates/pending_db_world/rev_herod_hard_mode_scarlet_monastery.sql.
   (npc_sm_garrison_trainee: passive marchers), no immunity set (stuns, slows, roots, knockbacks and crowd control all
   buy time: the build spec's rewards), no loot or XP. Display 2467 / 2478 (the Scarlet Trainee, V's
   DISPLAY_GARRISON_TRAINEE); the script hands it the trainee's mace. Heroic entry 310478 once H's mint order settles
-  (5k: H's _KIT_ADD_HEROIC_WAVE_2).
+  (6,250: H's _KIT_ADD_HEROIC_WAVE_2).
 - 300945 Ravager (planted, HM3): the axe in the floor at the pit's center from his prayer to the end: not selectable,
   never fights (KIT_HELPER), an invisible stalker (display 11686) that carries the glow, the consecrated floor's look
   and the beams' chains. The axe itself is the stock stuck-axe model, gameobject 301329 (GODI 8494, V's
@@ -105,9 +105,10 @@ _CREATURE_TYPE_HUMANOID = 7
 _FLAGS_EXTRA_NO_XP = 0x40
 _LEVEL = 60
 
-# The garrison's health at level 60 (section 3.6: 12 x 5k; the warrior base 3,052, creature_classlevelstats basehp0,
-# live 2026-11-20): 5k = 1.6383 x 3,052. No melee: they march only (rule 19 does not apply).
-GARRISON_HEALTH = 5000
+# The garrison's health at level 60 (section 3.6: 12 x 6,250, 5k until heroic-health-25; the warrior base 3,052,
+# creature_classlevelstats basehp0, live 2026-11-20): 6,250 = 2.0478 x 3,052. No melee: they march only (rule 19
+# does not apply).
+GARRISON_HEALTH = 6250
 _BASE_HP_60_WARRIOR = 3052
 GARRISON_HEALTH_MODIFIER = round(GARRISON_HEALTH / _BASE_HP_60_WARRIOR, 4)
 

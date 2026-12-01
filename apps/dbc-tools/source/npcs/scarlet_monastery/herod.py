@@ -13,10 +13,10 @@ then both keep their stock rows and SmartAI (W2-SETUP's rev drops SmartAI 3975 r
 - 3975 Herod: boss_herod_rework (modules/mod-dungeon-bosses src/ScarletMonastery/boss_herod_rework.cpp), SmartAI off,
   the build spec's normal health (66k = HealthModifier 49.401 on the level 37 warrior base 1,336), his stock
   DamageModifier 3.8, stun immunity 1972 (s7 #10: the stock set -273 and the stock Whirlwind's magic immunity are gone),
-  INSTANCE_BIND (his stock encounter 448 credits him). Heroic 320k is WP-H's override; the hard mode's 400k is D11H's
+  INSTANCE_BIND (his stock encounter 448 credits him). Heroic 400k is WP-H's override; the hard mode's 500k is D11H's
   (at the pull, by script).
 - 6575 Scarlet Trainee (stock, boss-kit only: no spawns of its own): 20 x 400 on normal = HealthModifier 0.5427 on the
-  level 30 mage base 737 (stock 0.15, about 111). Its heroic copy (2.5k, level 60) is WP-H's (`extra=`).
+  level 30 mage base 737 (stock 0.15, about 111). Its heroic copy (3,125, level 60) is WP-H's (`extra=`).
 
 Spells (kSpellsHerod 212980-213019; HerodLogic.h names the same ids; looks from ._visuals, WP-V's HB_* picks, every
 look unconfirmed until seen in game). His damage is a percent of the reference row (the tank row on the tank): the

@@ -14,12 +14,12 @@
  *   AR4 Quench          steam 10 yd round the trough for 8 s, 8% (12%) Fire a second. Heroic: every slag pool swells
  *                       2.5 s and bursts, 5 yd, 45% Fire and Weakened (AR4a)
  *   AR5 Temper          (heroic) a 2.5 s interruptible cast before the Issue: kicked, the piece is flawed (Blade 8 s,
- *                       plate 12.5k); missed, masterwork (Blade 25 s, plate 50k)
+ *                       plate 15,625); missed, masterwork (Blade 25 s, plate 62.5k)
  *   AR-Bl Forged Blade  15 s: a 90 degree cleave 8 yd in front of him every 6 s (the tank 15% (25%) of the tank row,
  *                       anyone else 30% (45%) and Weakened); a 6 yd spread lasts the window
  *   AR7 Proving Strike  2 s after the Blade's Issue (heroic: every 10 s while held) he dashes through every player in a
  *                       random order: a 3 yd line to 5 yd past each, 2 s then 1 s markers, 30% (45%) then 20% (30%)
- *   AR-Pl Red-Hot Plate absorbs 5k (heroic 25k); 20% of each absorbed hit burns its attacker back as Fire; Sunder,
+ *   AR-Pl Red-Hot Plate absorbs 5k (heroic 31.25k); 20% of each absorbed hit burns its attacker back as Fire; Sunder,
  *                       Expose Armor and Faerie Fire tear off 500 (no burn)
  *   AR8 Popping Rivets  each quarter (heroic eighth) of the plate broken: a 4 yd circle near a random player, a 2 s
  *                       marker, 30% (45%) Fire and Weakened
@@ -816,8 +816,8 @@ struct boss_forgemaster_gideon_crell_rework : public BossAI
     // AR-Pl Red-Hot Plate, AR8 Popping Rivets
     // ----------------------------------------------------------------------------------------------------------------
 
-    // He straps on the plate: an absorb of 5k (heroic 25k; flawed 12.5k, masterwork 50k). A new plate replaces the old
-    // (its unpopped rivets are lost).
+    // He straps on the plate: an absorb of 5k (heroic 31.25k; flawed 15,625, masterwork 62.5k). A new plate replaces
+    // the old (its unpopped rivets are lost).
     void GivePlate(Quality quality)
     {
         uint32 const amount = PlateAbsorb(_heroic, quality);

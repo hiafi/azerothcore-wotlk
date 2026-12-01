@@ -7,7 +7,7 @@ VishasLogic.h names the same ids).
 
 - 3983 Interrogator Vishas: boss_interrogator_vishas_rework (SmartAI off: WP-S0's rev drops rows 0-5; the C++ keeps
   the kill line and Vorrel's death line), the build spec's normal health (40k = HealthModifier 45.045 on the level 32
-  paladin class base 888), DamageModifier 2.0 (the stock base value), stun immunity 1972, INSTANCE_BIND. Heroic 280k
+  paladin class base 888), DamageModifier 2.0 (the stock base value), stun immunity 1972, INSTANCE_BIND. Heroic 350k
   is WP-H's override (source/world/dungeons/scarlet_monastery.py). Shadow Word: Pain 2767 (a live spell_dbc player
   override) is retired as his cast: Pain is a copy in the slice (rule 15). He starts unarmed and takes his stock Hot
   Iron Poker 5532 at 70% (the script; creature_equip_template is untouched).

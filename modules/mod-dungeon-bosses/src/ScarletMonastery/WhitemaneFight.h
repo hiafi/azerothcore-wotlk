@@ -21,9 +21,9 @@
  *
  * What D14 already does on a hard mode pull: logs the pull with hardmode=1 (OnBossPull); the instance keeps the loot
  * bit (DungeonKit::SetHardModeLoot at the Torch and at the pull) and records BOSS_THE_TRUTH when she dies. D14 does NOT
- * set her 340k: D14H sets it (at the Torch, HM0, and again in OnEngage: SetCreateHealth + UpdateMaxHealth +
+ * set her 425k: D14H sets it (at the Torch, HM0, and again in OnEngage: SetCreateHealth + UpdateMaxHealth +
  * SetFullHealth, the Herod / Baron precedent) and puts the template value back in OnEnd and after a wipe. Mograine's
- * 280k comes through RisenMaxHealth (D14 passes it to MograineFight::Rise at the rising).
+ * 350k comes through RisenMaxHealth (D14 passes it to MograineFight::Rise at the rising).
  *
  * Hook order: OnEngage after D14's own engage (the encounter begun, the descriptor set: ConfigureDescriptor first, the
  * timeline armed). OnUpdate every AI tick in combat, before D14's timeline (also while she lies as a body).
@@ -169,7 +169,7 @@ namespace SmWhitemane
     public:
         virtual ~WhitemaneHardMode() = default;
 
-        // After D14's engage (her 340k, the vigil Fairbanks into the fight).
+        // After D14's engage (her 425k, the vigil Fairbanks into the fight).
         virtual void OnEngage(WhitemaneFight& /*fight*/) { }
         // Every AI tick in combat, before D14's timeline.
         virtual void OnUpdate(WhitemaneFight& /*fight*/, uint32 /*diff*/) { }
@@ -200,7 +200,7 @@ namespace SmWhitemane
         // WM5: the flare's cadence (heroic 10 s; HM1 8 s) and Seared's length (19 s; the hard mode's 15 s).
         virtual std::optional<uint32> FlameEveryMs(WhitemaneFight const& /*fight*/) const { return std::nullopt; }
         virtual std::optional<uint32> SearedMs(WhitemaneFight const& /*fight*/) const { return std::nullopt; }
-        // WM1: Mograine's maximum health at the rising (heroic 200k; the hard mode 280k).
+        // WM1: Mograine's maximum health at the rising (heroic 250k; the hard mode 350k).
         virtual std::optional<uint32> RisenMaxHealth(WhitemaneFight const& /*fight*/) const { return std::nullopt; }
     };
 

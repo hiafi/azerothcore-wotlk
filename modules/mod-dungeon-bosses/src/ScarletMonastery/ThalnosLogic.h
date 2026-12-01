@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Scarlet Monastery D4:
  * Bloodmage Thalnos (4543), the pure, host-testable part (no engine headers). Build spec:
  * docs/dungeons/scarlet-monastery-1-graveyard.md "Bloodmage Thalnos" (TH1-TH6; TH7 / TH8 and the risen are the hard
- * mode's, WP-D4H, on the hooks of ThalnosFight.h), handoff section 3.5 row D4, 3.6 (48k normal, 300k heroic), 3.8
+ * mode's, WP-D4H, on the hooks of ThalnosFight.h), handoff section 3.5 row D4, 3.6 (48k normal, 375k heroic), 3.8
  * (the crypt: NAVMESH-REPORT "Thalnos"), 3.10 (VR). Tested by tests/sm_thalnos_test.cpp.
  *
  *   Spells         the WP's ids, inside kSpellsThalnos (212440-212479), declared in apps/dbc-tools

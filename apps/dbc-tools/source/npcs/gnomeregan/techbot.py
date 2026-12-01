@@ -18,7 +18,7 @@ data/sql/updates/pending_db_world/rev_techbot_gnomeregan.sql.
   494: it is hostile to Techbot's own faction, FACTS-STOCK flag 20), mechanical, not stun immune (a stun stops a
   Duplication: the reward), health 300 (HealthModifier 0.35169 on 853), melee about 3% of the tank row a swing
   (DamageModifier 1.7), the stock crawl (walk 0.4, run 0.286). No loot and no XP (an endless heroic supply). Its heroic
-  template (4,000 health, H's override) is `difficulty_entry_1` = _common.heroic_entry (the lock's line, else H's
+  template (5,000 health, H's override) is `difficulty_entry_1` = _common.heroic_entry (the lock's line, else H's
   predicted 310576).
 - 301107 After-Image: the lagging player's ghost (aura 247 cast by the player: their look and gear) where they stood
   (TB1) or at the save point (TB6): a helper nobody targets (the invisible stalker skin under the clone). No heroic

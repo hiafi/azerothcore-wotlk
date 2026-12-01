@@ -18,8 +18,8 @@
  * Hook order: OnEngage after D8's own engage (encounter begun, descriptor set (DescribeExtra first), seal engaged,
  * clocks started); OnUpdate every AI tick in combat after the seal and the arena guard, before D8's beats;
  * OnDamageTaken before D8's own; OnBubbleStart once a bubble's own anchors stand (add the shard here, AddBubbleAnchor);
- * OnAnchorRaised for each of D8's anchors as it is summoned (the hard mode's 10k health); OnBubbleEnd when the bubble
- * breaks (`broken`) or Detonation lands; OnEnd from D8's cleanup (death, evade, reset; `died` on the death).
+ * OnAnchorRaised for each of D8's anchors as it is summoned (the hard mode's health, 1.25 x heroic); OnBubbleEnd when
+ * the bubble breaks (`broken`) or Detonation lands; OnEnd from D8's cleanup (death, evade, reset; `died` on the death).
  * The tuning queries are read at the moment D8 needs them (a nullopt keeps D8's normal / heroic value).
  * DoanIdleHook (RegisterDoanIdleHook): every AI tick out of combat while he is alive and not evading (the red aura
  * after a cold load or a respawn, when no pull has made a DoanHardMode yet).

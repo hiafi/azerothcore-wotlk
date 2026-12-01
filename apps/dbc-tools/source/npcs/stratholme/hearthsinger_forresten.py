@@ -9,11 +9,11 @@ ids; its creatures: the Gutter Rat 300602 and the hearth stalker 300603).
   rows: Incorporeal Defense on reset, Shoot, Multi-Shot, Demoralizing Shout and Enchanting Lullaby), the build spec's
   normal health (175k: HealthModifier 62.859 on the level 57 warrior class base 2,784), DamageModifier 3.5 (the stock
   value, base SQL; the live 5.4 is a mod-progression leftover), stun immunity 1972 (the build spec asked for his own
-  set, stun immune and interruptible: handoff s7 #3 rules 1972), INSTANCE_BIND. Heroic health 240k and the tier's melee
+  set, stun immune and interruptible: handoff s7 #3 rules 1972), INSTANCE_BIND. Heroic health 300k and the tier's melee
   are WP-H's (source/world/dungeons/stratholme.py). Shoot 16100 and Multi-Shot 14443 stay stock (DD scales them on
   heroic).
 - 300602 Gutter Rat (HF2, HF3, HF7): the three Plagued Rat displays 1141, 1418 and 2176 (10441 itself stays the gate
-  trap's), level 57 beast, faction 7 (his), HealthModifier 0.35918: ceil(2,784 x 0.35918) = 1,000 (heroic 1,500 is
+  trap's), level 57 beast, faction 7 (his), HealthModifier 0.35918: ceil(2,784 x 0.35918) = 1,000 (heroic 1,875 is
   WP-H's `_KIT_ADD_HEROIC`, applied because this file declares it; the heroic row is 310192, the lock's predicted id
   after wave 1's three adds). DamageModifier 0.4 (the stock rat's). Melee on the players; Plague Bite rides its bites.
   npc_st_gutter_rat.
@@ -98,7 +98,7 @@ if BIND_WAVE_2:
 
 # --- Boss-kit creatures ----------------------------------------------------------------------------------------------
 
-# Level 57 beast: ceil(2,784 x 0.35918) = 1,000 (heroic 1,500: stratholme.py `_KIT_ADD_HEROIC`).
+# Level 57 beast: ceil(2,784 x 0.35918) = 1,000 (heroic 1,875: stratholme.py `_KIT_ADD_HEROIC`).
 gutter_rat_300602 = creature_template(
     300602, 'Gutter Rat', **{
         **KIT_CREATURE, 'faction': _FACTION_FORRESTEN, 'type': 1, 'minlevel': 57, 'maxlevel': 57, 'rank': 0,

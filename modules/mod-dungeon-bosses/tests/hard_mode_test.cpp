@@ -310,7 +310,7 @@ namespace
 
     void TestTuning()
     {
-        CHECK(kFuseHealth == 500000u);
+        CHECK(kFuseHealth == 625000u);
         CHECK(kTimerMs == 180000u);
         CHECK(kFrontPct == 30.f && kBurnPct == 10.f && kPowderPct == 40.f && kMastPct == 60.f);
         CHECK(kPowderRadius == 6.f && kPowderBurnMs == 15000u && kMastWarnMs == 4000u && kMastWidth == 6.f);

@@ -319,7 +319,7 @@ class FlamelashTest(unittest.TestCase):
             self.assertEqual(self._const(name), expected, name)
 
     def test_the_spirit_boss_and_anchor_healths_match_the_build_spec(self):
-        # 150k boss / 8k anchor / 3k spirit (handoff 3.6), heroic 210k / 12k / 4.5k are WP-H's overrides
+        # 150k boss / 8k anchor / 3k spirit (handoff 3.6), heroic 262.5k / 15k / 5.625k are WP-H's overrides
         self.assertAlmostEqual(self.edits[FLAMELASH]["HealthModifier"] * 2614, 150000, delta=10)
         self.assertAlmostEqual(self.creatures[ANCHOR]["HealthModifier"] * 2614, 4000, delta=3)
         self.assertAlmostEqual(self.edits[SPIRIT]["HealthModifier"] * 955, 1500, delta=1)

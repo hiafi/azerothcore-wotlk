@@ -210,7 +210,7 @@ class AngerforgeDeclarationTest(unittest.TestCase):
         self.assertEqual([int(r["difficulty_entry_1"]) for r in (officer, reservist, medic)],
                          [OFFICER_HEROIC, RESERVIST_HEROIC, MEDIC_HEROIC])
         self.assertEqual([int(_header_nh(n)[1]) for n in ("kOfficerHealth", "kReservistHealth", "kMedicHealth")],
-                         [15_000, 4_500, 7_500])
+                         [18_750, 5_625, 9_375])
 
     def test_the_squads_scripts(self):
         # the Officer and the Medic run C++, the Reservist the stock kit's SmartAI (the rev's rows); the ScriptNames are

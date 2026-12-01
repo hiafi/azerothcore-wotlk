@@ -18,7 +18,7 @@
  *                       fills the share of them it would of a player (their hits are percents too). A member who
  *                       dies stays dead for the attempt (the instance; a pool wipe brings all five back, 7 #16 A):
  *                       Gahz'rilla heals 5% and emotes line 2, and its answer falls back on the group
- *   GZ15 Wellspring     20 s, then every 40 s, phases 1 and 2: a spring (301031, 40,000 health on heroic) bursts at a
+ *   GZ15 Wellspring     20 s, then every 40 s, phases 1 and 2: a spring (301031, 50,000 health on heroic) bursts at a
  *                       random shore point at least 15 yd from every player, with a 6 yd puddle that cannot freeze and
  *                       grows 2 yd every 5 s. Weegli dead: the spring tops the bots' kill order
  *   GZ16 Blasting Charge Weegli runs to the newest spring (water on his path costs him Charged), plants for 5 s (a stun

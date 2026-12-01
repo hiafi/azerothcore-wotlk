@@ -288,8 +288,8 @@ namespace
         CHECK(Near(HolyLightHealPct(true, 0), 3.f));
         CHECK(Near(HolyLightHealPct(true, 10), 13.f));
         CHECK(HealAmount(175000, HolyLightHealPct(false, 6)) == 10500);
-        CHECK(HealAmount(230000, HolyLightHealPct(true, 0)) == 6900);
-        CHECK(HealAmount(230000, HolyLightHealPct(true, 10)) == 29900);
+        CHECK(HealAmount(287500, HolyLightHealPct(true, 0)) == 8625);
+        CHECK(HealAmount(287500, HolyLightHealPct(true, 10)) == 37375);
         // Miracle: 8% a stack: nothing at 0, 80% at 10.
         CHECK(Near(MiracleHealPct(0), 0.f));
         CHECK(Near(MiracleHealPct(10), 80.f));

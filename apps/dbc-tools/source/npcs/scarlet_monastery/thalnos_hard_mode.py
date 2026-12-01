@@ -10,8 +10,8 @@ data/sql/updates/pending_db_world/rev_thalnos_hard_mode_scarlet_monastery.sql (r
 
 - 300903 High Commander Galvar Pureblood, 300904 Inquisitor Fairbell, 300905 Benedictus Voss, 300906 High Commander
   Goodchilde: the risen heroes, Thalnos's summons on the lawn (npc_sm_risen_hero; the hard mode drives their
-  abilities). Undead (type 6) of Thalnos's faction 21, level 60 elites, 20k (HealthModifier on the level 60 base; their
-  heroic copies 310461-310464 are WP-H's, 20k too), the spectre displays (V's 90800-90803, alpha 128), no loot, no XP,
+  abilities). Undead (type 6) of Thalnos's faction 21, level 60 elites, 25k (HealthModifier on the level 60 base; their
+  heroic copies 310461-310464 are WP-H's, 25k too), the spectre displays (V's 90800-90803, alpha 128), no loot, no XP,
   no immunity set (players' crowd control works on them). Galvar and Goodchilde warriors, Fairbell and Voss paladins
   (mana: the build spec's "mana for his casts"; their casts cost none). Normal threat: the tank picks them up.
 - 300907 the Rallying Banner (RH1): untargetable scenery for 30 s (BattleStandard_Alliance 14541), Thalnos's summon;
@@ -35,7 +35,7 @@ registry (resolve copies):
   212490  Crusader's Charge    RH2 the landing's hit: 30% and Weakened (resolve copy, Physical)
   212491  Repent               RH3 Fairbell's 2 s Holy cast, a 2 s incapacitate (kickable; Repentance's SV 5539)
   212492  Greater Heal         RH4 Voss's 3 s Holy cast, 10% of the ally's health (kickable; SV 57)
-  212493  Power Word: Shield   RH5 Voss's 5k absorb, 20 s, Magic (a purge reward; SV 784)
+  212493  Power Word: Shield   RH5 Voss's 6.25k absorb, 20 s, Magic (a purge reward; SV 784)
   212494  Whirlwind            RH6 Goodchilde's 2 s wind-up bar (Physical, not interruptible)
   212495  Whirlwind            RH6 the 4 s spin's look on him (Whirlwind 26083's SV 7428)
   212496  Whirlwind            RH6 a spin tick's hit: 30% and Weakened (resolve copy, Physical)
@@ -100,9 +100,10 @@ RALLYING_BANNER = 300907
 # every lower kit unit is declared (the STAGE-H note).
 RISEN_HEROIC = {GALVAR: 310461, FAIRBELL: 310462, VOSS: 310463, GOODCHILDE: 310464}
 
-# Section 3.6: 20k each (the normal row too: the units only ever stand on heroic; WP-H's heroic copies say 20k).
+# Section 3.6: 25k each (the normal row too: the units only ever stand on heroic; WP-H's heroic copies say 25k).
+# 20k until heroic-health-25 (2026-11-30).
 # creature_classlevelstats level 60 basehp0 (live 2026-11-20): warrior 3,052, paladin 2,442.
-RISEN_HEALTH = 20000
+RISEN_HEALTH = 25000
 _BASE_HP_60 = {1: 3052, 2: 2442}
 _CLASS_WARRIOR = 1
 _CLASS_PALADIN = 2
@@ -154,7 +155,7 @@ BANNER_BOOST_PCT = 25           # kBannerBoostPct
 REPENT_CAST_MS = 2000           # kRepentCastMs
 REPENT_MS = 2000                # kRepentMs
 HEAL_CAST_MS = 3000             # kHealCastMs
-SHIELD_ABSORB = 5000            # kShieldAbsorb (designer gap 9: a starting guess)
+SHIELD_ABSORB = 6250            # kShieldAbsorb (designer gap 9: a starting guess, 5k x 1.25)
 SHIELD_MS = 20000               # kShieldMs
 WHIRLWIND_WINDUP_MS = 2000      # kWhirlwindWindupMs
 WHIRLWIND_SPIN_MS = 4000        # kWhirlwindSpinMs
@@ -371,8 +372,8 @@ greater_heal_212492 = spell(
                                      'at the cast (CastSpellExtraArgs BP0, ThalnosHardModeLogic.h HealAmount)')],
     spell_icon_id=_ICON_GREATER_HEAL,
     notes=f'{_D4H}, RH4: Voss\'s 3 s Holy cast on the most wounded ally within 40 yd (Thalnos included, his first on a '
-          'tie), every 12 s from 4 s after he rises: 10% of its maximum health (the script sets the value: 36k on a '
-          'hard mode Thalnos, 2k on a risen). Ignores caster modifiers. Kickable (InterruptFlags 4, PreventionType '
+          'tie), every 12 s from 4 s after he rises: 10% of its maximum health (the script sets the value: 45k on a '
+          'hard mode Thalnos, 2.5k on a risen). Ignores caster modifiers. Kickable (InterruptFlags 4, PreventionType '
           '1; the interrupt list, priority 3: expected, a missed heal on Thalnos is a lasting setback). Greater Heal '
           '10963\'s SV 57 (V RH_GREATER_HEAL).',
     raw_overrides=kit_raw('Heals an ally of the Crusade for 10% of its health.',
@@ -388,13 +389,14 @@ power_word_shield_212493 = spell(
     range_yards=40.0, duration_ms=SHIELD_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.SCHOOL_ABSORB, base_points=SHIELD_ABSORB,
                     die_sides=0, misc_value=_SCHOOL_MASK_ALL, implicit_target_a=_TARGET_UNIT_TARGET_ALLY,
-                    potency_excluded='Scarlet Monastery D4H: a flat 5k boss-kit absorb (heroic only; designer gap '
+                    potency_excluded='Scarlet Monastery D4H: a flat 6.25k boss-kit absorb (heroic only; designer gap '
                                      '9), never scaled')],
     spell_icon_id=_ICON_PWS,
     notes=f'{_D4H}, RH5: Voss\'s instant shield (triggered) on the most wounded ally without one within 40 yd, every '
-          '20 s from 10 s after he rises: absorbs 5,000 damage of any school for 20 s (designer gap 9: "starting '
-          'guess 5k, about 1.3 s of hard mode group damage"). Magic: a purge or an offensive dispel (the purge list, '
-          'priority 1, a reward). Power Word: Shield 600\'s SV 784 (V RH_PWS: HolyDivineShield_State, lasting).',
+          '20 s from 10 s after he rises: absorbs 6,250 damage of any school for 20 s (designer gap 9: "starting '
+          'guess 5k, about 1.3 s of hard mode group damage", x 1.25 in heroic-health-25). Magic: a purge or an '
+          'offensive dispel (the purge list, priority 1, a reward). Power Word: Shield 600\'s SV 784 (V RH_PWS: '
+          'HolyDivineShield_State, lasting).',
     raw_overrides=kit_raw('Shields an ally of the Crusade, absorbing $s1 damage.', 'Absorbs $s1 damage.',
                           CastingTimeIndex=1, DefenseType=_DEFENSE_MAGIC, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS,

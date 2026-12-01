@@ -7,7 +7,7 @@ modules/mod-dungeon-bosses src/Scholomance/ScholomanceRework.h only; RattlegoreL
 - 11622 Rattlegore: boss_rattlegore_rework (SmartAI off; WP-S2's SQL rev drops stock rows 11622 Knock Away 10101,
   Strike 18368 and War Stomp 16727), normal HealthModifier 73.559 (185k on the level 61 paladin base 2,515), stun
   immune (1972), INSTANCE_BIND. DamageModifier 7.0: his own now (the live 7 was a mod-progression leftover; SC "hits
-  extremely hard", the highest in the dungeon with the Ravenian); WP-T tunes it. Heroic health 280k and the tier's melee
+  extremely hard", the highest in the dungeon with the Ravenian); WP-T tunes it. Heroic health 350k and the tier's melee
   are WP-H's heroic template 310110 (source/world/dungeons/scholomance.py).
 - 300531 Loose Part (the bone pile): a prop, not selectable or attackable (KIT_HELPER), Bone Spider display 27976 at
   scale 0.4 (WP-V). npc_sc_loose_part (a NullCreatureAI): boss_rattlegore_rework moves it (the crawl) and despawns it.
@@ -185,7 +185,7 @@ def _self_heal(spell_id: int, name: str, visual: int, notes: str, desc: str):
 bolted_back_on_206133 = _self_heal(
     206133, 'Bolted Back On', RG_PILE_BOLTS_BACK_ON,
     f'{_S2} RG3 Pile returns: a bone pile that reaches him bolts back on and heals him 8% (heroic 10%) of his maximum '
-    'health (14,800 / 28,000), plus 5 Frenzy stacks (the script). Cast triggered on himself with base point 0. '
+    'health (14,800 / 35,000), plus 5 Frenzy stacks (the script). Cast triggered on himself with base point 0. '
     "Reconstruct 10260's SpellVisual 163 (SkullBalls chest).",
     'A loose part bolts back on.',
 )

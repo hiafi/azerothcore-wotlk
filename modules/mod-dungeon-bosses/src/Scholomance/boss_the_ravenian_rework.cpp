@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Scholomance S8: The Ravenian (10507) and Master Corvane (300542), normal and heroic, their
  * Graduate Examiner mode and the Vault of the Ravenian's solo lesson. Build spec: SC 2193-2259 (build spec), SC
  * 2052-2192 (design: pitch A "The Leash"), RV1-RV11; handoff section 3.4 rows RV, section 3.5 row S8, section 3.6
- * (normal 160k / 50k, heroic 210k / 65k, examiners 60k / 20k), section 3.7, section 3.8 and the user ruling of
+ * (normal 160k / 50k, heroic 262.5k / 81.25k, examiners 75k / 25k), section 3.7, section 3.8 and the user ruling of
  * 2026-11-08 (Corvane's phase 1 seat is kRavenianUserSpot, right behind the Ravenian; landing (128, -1)). Replaces
  * SmartAI 10507 (WP-S8's SQL rev drops the five rows: Cleave 20691, Trample 15550 and Knock Away 10101 retired,
  * Sundering Cleave 25174 copied for one target, the death's SetData(1,1) replaced by the boss state). Bound by
@@ -39,8 +39,8 @@
  * left), or Corvane gone without a death, makes the Ravenian evade: both reset, nothing respawns. A forced death (a GM
  * kill past the collapse) ends the encounter as it stands and sends Corvane away.
  *
- * Examiner mode (S13, the Graduate Exam): npc_sc_examiner_ravenian (300551, 60k) runs the same fight at heroic values
- * on any map and summons its own examiner Corvane npc_sc_examiner_corvane (300552, 20k); no boss state, no Passing
+ * Examiner mode (S13, the Graduate Exam): npc_sc_examiner_ravenian (300551, 75k) runs the same fight at heroic values
+ * on any map and summons its own examiner Corvane npc_sc_examiner_corvane (300552, 25k); no boss state, no Passing
  * Grade, no text; the same collapse, and its registry encounter ends at its evade and death. Registered once wave C
  * binds (kWaveCBound).
  *
@@ -1208,7 +1208,7 @@ private:
     bool _wiping = false;
 };
 
-// The Graduate Examiner, Corvane (S13's gauntlet): 20k, heroic values, summoned by his examiner Ravenian.
+// The Graduate Examiner, Corvane (S13's gauntlet): 25k, heroic values, summoned by his examiner Ravenian.
 struct npc_sc_examiner_corvane : public npc_sc_master_corvane
 {
     explicit npc_sc_examiner_corvane(Creature* creature) : npc_sc_master_corvane(creature, true) { }
@@ -1401,8 +1401,8 @@ private:
     std::unique_ptr<SoloLesson> _testLesson;
 };
 
-// The Graduate Examiner, the Ravenian (S13's gauntlet, heroic hard mode): the fight at heroic values, 60k, his own
-// examiner Corvane (20k), no boss state, no Passing Grade, no text.
+// The Graduate Examiner, the Ravenian (S13's gauntlet, heroic hard mode): the fight at heroic values, 75k, his own
+// examiner Corvane (25k), no boss state, no Passing Grade, no text.
 struct npc_sc_examiner_ravenian : public ScriptedAI, public RavenianDirector
 {
     explicit npc_sc_examiner_ravenian(Creature* creature)

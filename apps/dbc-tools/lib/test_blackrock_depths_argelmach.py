@@ -150,7 +150,7 @@ class ArgelmachDeclarationTest(unittest.TestCase):
         self.assertEqual(match.group(1), "boss_golem_lord_argelmach_rework")
         normal, heroic = _header_nh("kBossHealth")
         self.assertLessEqual(abs(math.ceil(PALADIN_55_BASE * float(match.group(2))) - int(normal)), 2)
-        self.assertEqual(int(heroic), 220_000)
+        self.assertEqual(int(heroic), 275_000)
         self.assertEqual(float(match.group(3)), 3.5)
         if ARGELMACH in self.edits:     # wave 2 bound
             row = self.edits[ARGELMACH]
@@ -193,7 +193,7 @@ class ArgelmachDeclarationTest(unittest.TestCase):
 
     def test_golems(self):
         normal, heroic = _header_nh("kGolemHealth")
-        self.assertEqual(int(heroic), 37_000)
+        self.assertEqual(int(heroic), 46_250)
         for entry, (name, display, heroic_entry) in GOLEMS.items():
             golem = self.creatures[entry]
             self.assertEqual(golem["name"], name)

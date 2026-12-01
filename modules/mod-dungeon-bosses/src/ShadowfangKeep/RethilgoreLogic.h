@@ -72,8 +72,8 @@ namespace Rethilgore
     inline constexpr std::uint32_t kThrowAfterLandingMs = 250;  // the throw follows his landing by this much
     inline constexpr std::uint32_t kThrowMinDelayMs = 400;
 
-    // RG2 Cell Door stand-in: about 6 s of two DPS players (60 / 1,000 DPS each).
-    inline constexpr NH<std::uint32_t> kDoorHealth{ 720, 12000 };
+    // RG2 Cell Door stand-in: about 6 s of two DPS players (60 / 1,250 DPS each).
+    inline constexpr NH<std::uint32_t> kDoorHealth{ 720, 15000 };
 
     // RG3 Cell Key: he fumbles one at 66% and one at 33% (two per fight); it lies on the floor until picked up.
     inline constexpr std::array<float, 2> kKeyThresholdsPct{ { 66.f, 33.f } };

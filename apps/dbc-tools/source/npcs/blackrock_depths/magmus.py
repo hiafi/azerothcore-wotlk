@@ -9,7 +9,7 @@ boss_magmus_rework.cpp; his three new texts are data/sql/updates/pending_db_worl
 - 9938 Magmus: boss_magmus_rework (SmartAI off: he has none in the live DB, so no row to drop), the build spec's normal
   health (170k: HealthModifier 62.986 on the level 56 warrior class base 2,699), the kit's stun immunity set 1972 (s7
   #10; he is not a fire giant: the stock -251 set has no school immunity), INSTANCE_BIND (flags_extra 1),
-  DamageModifier 3.5 (the stock base value; the live 7 is a leftover). Heroic 240k is WP-H's override
+  DamageModifier 3.5 (the stock base value; the live 7 is a leftover). Heroic 300k is WP-H's override
   (source/world/dungeons/blackrock_depths.py). Display 12162 (Bael'Gar wears it too) is the stock one and stays.
 - 8982 Ironhand Guardian: npc_ironhand_guardian_rework (stock brd_ironhand_guardian retired: its Gout of Flame timer is
   gone, the statues breathe on his order). Template, flags and spawns stay stock (unselectable scenery, rooted).

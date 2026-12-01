@@ -11,7 +11,7 @@
  *                lockout) on a player casting within 5 yd, checked at 12 s and every 7 s after; Seal of Reckoning
  *                once at 20%. All stock spells, kept as they were.
  *   FD2 Holy    twice, once at 60% and once at 40% health: a 2.5 s interruptible cast (211121, a copy of the stock
- *       Light   heal: 4% of his health, so it scales with the 50,000 / 80,000). Neither repeats, so a kick that lands
+ *       Light   heal: 4% of his health, so it scales with the 50,000 / 100,000). Neither repeats, so a kick that lands
  *                is a real gain; a descriptor entry names it for the bots.
  *   FD1 Shoddy   at 8 s (heroic 6 s), then every 15 s (heroic 12 s): a pillar goes into the ramp at a random
  *       Construc-  player's spot (the tank too, ruling 88; never one on the two narrow corners, 3-6 yd wide), and 3 s

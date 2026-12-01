@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Scarlet Monastery D4: Bloodmage Thalnos (4543), "Blood Ritual". Build spec:
  * docs/dungeons/scarlet-monastery-1-graveyard.md "Bloodmage Thalnos" (TH1-TH6), handoff section 3.5 row D4, 3.6 (48k
- * normal, 300k heroic), 3.8 (the crypt: NAVMESH "Thalnos"), 3.10 (VR). Replaces SmartAI 4543 (rows 0-7, dropped by
+ * normal, 375k heroic), 3.8 (the crypt: NAVMESH "Thalnos"), 3.10 (VR). Replaces SmartAI 4543 (rows 0-7, dropped by
  * WP-S0's rev; the template is bound by apps/dbc-tools source/npcs/scarlet_monastery/thalnos.py); Shadow Bolt 9613,
  * Flame Spike 8814, Flame Shock 8053 and Fire Nova 12470 are retired as his casts (his versions are copies in his
  * slice, rule 15). Pure rules: ThalnosLogic.h. The hard mode (the Desecration, WP-D4H) fights on this AI through

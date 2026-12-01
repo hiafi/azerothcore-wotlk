@@ -12,10 +12,10 @@ data/sql/updates/pending_db_world/rev_pyramid_stair_zul_farrak.sql. The lane sta
 
 - 7275 Shadowpriest Sezz'ziz: boss_sezzziz_rework (the S0 rev replaces npc_shadowpriest_sezziz), normal health 95,938 =
   62.5 on the level 46 paladin base 1,535 (s3.6, s7 #1 A x1.6), DamageModifier 2.4 from 7.5 (s7 #44 A), immunity
-  1972, INSTANCE_BIND with both assist flags, detection 12 (WP-S0's boss_columns). Heroic 159,951 and his melee are
+  1972, INSTANCE_BIND with both assist flags, detection 12 (WP-S0's boss_columns). Heroic 199,939 and his melee are
   WP-H's overrides. He carries the Pyramid's loot list (L-1).
 - 7796 Nekrum Gutchewer: boss_nekrum_rework (SmartAI off), 48,048 = 26.0 on the level 45 warrior base 1,848,
-  DamageModifier 3.0 from 7.5 (s7 #44 A), the same columns. Heroic 79,962 is WP-H's.
+  DamageModifier 3.0 from 7.5 (s7 #44 A), the same columns. Heroic 99,953 is WP-H's.
 - 301015 Sandfury Berserker (Blood Drinker 5649's look and loot), 301016 Sandfury Hexmaster (Shadowcaster 5648's),
   301017 Sandfury Witch Doctor (Witch Doctor 5650's): copies, since their sources stand all over the city (55, 26 and
   39 spawns). Elite as their sources, HealthModifier 3 on their sources' lowest level: 5,346 / 3,603 / 4,278 (SP).

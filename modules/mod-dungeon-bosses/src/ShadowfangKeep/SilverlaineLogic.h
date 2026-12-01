@@ -132,8 +132,8 @@ namespace Silverlaine
     inline constexpr std::uint32_t kEchoEveryMs = 25000;
     inline constexpr NH<std::uint32_t> kEchoLifeMs{ 12000, 0 };        // 0: until killed
     inline constexpr NH<bool> kEchoesTogether{ false, true };
-    // Health (normal: HealthModifier 2.4793 on the level 20 warrior base 484 = 1,200; heroic: WP-H's 20,000 override).
-    inline constexpr NH<std::uint32_t> kEchoHealth{ 1200, 20000 };
+    // Health (normal: HealthModifier 2.4793 on the level 20 warrior base 484 = 1,200; heroic: WP-H's 25,000 override).
+    inline constexpr NH<std::uint32_t> kEchoHealth{ 1200, 25000 };
     inline constexpr float kEchoHealthModifier = 2.4793f;
     inline constexpr std::uint32_t kWarriorBaseHealthL20 = 484;
 

@@ -220,7 +220,7 @@ namespace
         CHECK(JergoshArena().Contains(kHallDisc.XY(), kHallDisc.z));
         // The build spec's health and the wisp's walk (50 yd, 16.5 s: section 7 #21 A).
         CHECK(Tune::kHealth.normal == 70 * 307);
-        CHECK(Tune::kHealth.heroic == 157 * 2136);
+        CHECK(Tune::kHealth.heroic == 19625 * 2136 / 100);
         float const walk = DungeonKit::Distance(kJergoshSpawn.XY(), kOfferingSpot.XY());
         CHECK(std::fabs(walk - 50.f) < 1.f);
         CHECK(std::fabs(walk / Tune::kWispSpeed - 16.5f) < 0.3f);

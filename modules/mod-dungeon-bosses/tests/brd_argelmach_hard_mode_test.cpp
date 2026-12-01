@@ -55,7 +55,7 @@ int main()
     CHECK(kTagIncineration == 6 && kTagFlamethrower == 7);
 
     // ---- The spec's numbers (S3 "Hard mode", the tuning table, handoff 3.6 / 7 #21). ----
-    CHECK(kBossHealth == 500000 && kGolemHealth == 50000 && kMagmatronHealth == 100000);
+    CHECK(kBossHealth == 625000 && kGolemHealth == 62500 && kMagmatronHealth == 125000);
     CHECK(kIncinerationFirstMs == 10000 && kIncinerationEveryMs == 25000 && kIncinerationCastMs == 3000);
     CHECK(Near(kIncinerationPct, 15.f) && Near(kBurstPct, 30.f) && Near(kBurstRadiusYd, 8.f));
     CHECK(kFlameFirstMs == 6000 && kFlameEveryMs == 15000 && kFlameWarnMs == 2000);
@@ -78,9 +78,9 @@ int main()
         auto big = BrdArgelmach::GolemsToWake(39.f, kWakePct, woken);
         CHECK(big.size() == 2 && big[0] == Golem::Electron && big[1] == Golem::Arcanoton);
     }
-    // About 26 s between wakes at the hard mode's 4,440 DPS (S3: "about 26 s on hard mode (20%)").
+    // About 26 s between wakes at the hard mode's 5,550 DPS (S3: "about 26 s on hard mode (20%)").
     {
-        float const gapS = (WakePct(Golem::Toxitron) - WakePct(Golem::Electron)) / 100.f * kBossHealth / 4440.f
+        float const gapS = (WakePct(Golem::Toxitron) - WakePct(Golem::Electron)) / 100.f * kBossHealth / 5550.f
             / 0.85f;
         CHECK(gapS > 24.f && gapS < 29.f);
     }

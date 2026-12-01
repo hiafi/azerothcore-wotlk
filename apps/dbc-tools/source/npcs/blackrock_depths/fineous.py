@@ -9,14 +9,14 @@ Blackrock Depths build WP-D10: Fineous Darkvire (9056; GOs 301282 (hanging rope)
   (HealthModifier 25.484 on the level 53 paladin class base 1,962 = 50,000), stun immunity 1972 (section 7 #10),
   no INSTANCE_BIND (flags_extra 0: credit 234 dropped), the stock DamageModifier. His patrol
   (path 476310, creature_addon) is the stock row's.
-  Heroic health (80,000) and its overrides are WP-H's (source/world/dungeons/blackrock_depths.py).
+  Heroic health (100,000) and its overrides are WP-H's (source/world/dungeons/blackrock_depths.py).
 
 Spells (kSpellsFineous 211120-211139, FineousLogic.h names the same ids):
 
   211120  Shoddy Construction  FD1 the pillar's collapse: 6 yd circle, 3 s after it goes in, 25% (heroic 40%) of the
                                non-tank row + Weakened (the registry; a copy of the resolve spell 205001, Physical).
   211121  Holy Light           FD2 his 2.5 s self-heal, interruptible (a copy of the stock 15493 in the slice: the heal
-                               is a percent of his health, 4% = 2,000 / 3,200, so it scales with his 50,000 / 80,000;
+                               is a percent of his health, 4% = 2,000 / 4,000, so it scales with his 50,000 / 100,000;
                                the stock 467-541 on 13,734 was 3.4-3.9%). Cast once at 60% and once at 40%.
   211122  Shoddy Construction  FD1 the pillar goes in (look only): Ground Spike 59750's SV 12718 at the spot.
   211123  Shoddy Construction  FD1 the pillar collapses (look only): Rock Shower 60919's SV 12855, a dust plume.

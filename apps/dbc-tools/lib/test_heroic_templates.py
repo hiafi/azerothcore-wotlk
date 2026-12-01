@@ -344,10 +344,10 @@ class BuildTest(unittest.TestCase):
         self.assertEqual((cookie["lootid"], cookie["KillCredit1"]), (645, 9999))
         self.assertEqual(cookie["flags_extra"], 1)  # boss: INSTANCE_BIND
         self.assertEqual(rows[310000]["flags_extra"], 0)  # trash
-        self.assertEqual(cookie["HealthModifier"], HT.health_modifier(3052, 300_000))  # the boss row
-        self.assertEqual(rows[310000]["HealthModifier"], HT.health_modifier(3052, 12_000))  # rank 0 normal
-        self.assertEqual(rows[310006]["HealthModifier"], HT.health_modifier(3052, 300_000))  # roles= boss (rank 2)
-        self.assertEqual(rows[310004]["HealthModifier"], HT.health_modifier(2136, 37_000))  # mage elite
+        self.assertEqual(cookie["HealthModifier"], HT.health_modifier(3052, 375_000))  # the boss row
+        self.assertEqual(rows[310000]["HealthModifier"], HT.health_modifier(3052, 15_000))  # rank 0 normal
+        self.assertEqual(rows[310006]["HealthModifier"], HT.health_modifier(3052, 375_000))  # roles= boss (rank 2)
+        self.assertEqual(rows[310004]["HealthModifier"], HT.health_modifier(2136, 46_250))  # mage elite
         self.assertEqual(rows[310004]["ManaModifier"], 2)
 
     def test_overrides_and_tier_values(self):
@@ -360,7 +360,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(rows[mapping[644]]["HealthModifier"], HT.health_modifier(3052, 320_000))
         rz = next(r for r in out.heroic_reports if r.normal == 644)
         self.assertAlmostEqual((rz.solved.min_damage + rz.solved.max_damage) / 2, 3_000 * 3.5 / 2, delta=3)
-        self.assertEqual(rows[mapping[598]]["HealthModifier"], HT.health_modifier(3052, 74_000))
+        self.assertEqual(rows[mapping[598]]["HealthModifier"], HT.health_modifier(3052, 92_500))
         self.assertEqual(rows[mapping[5003]]["HealthModifier"], HT.health_modifier(3052, 40_000))
         self.assertEqual((rows[mapping[1729]]["speed_run"], rows[mapping[1729]]["ArmorModifier"]), (1.4, 2))
         self.assertEqual(rows[mapping[1729]]["HealthModifier"], HT.health_modifier(2136, 40_000))
@@ -787,16 +787,16 @@ class DeadminesTest(unittest.TestCase):
 
     def test_bosses_and_overrides(self):
         reports = {r.normal: r for r in self.out.heroic_reports}
-        for entry, health in ((639, 340_000), (642, 220_000), (643, 142_000), (644, 320_000), (645, 330_000),
-                              (646, 472_000), (647, 377_000), (1763, 311_000), (3586, 240_000)):
+        for entry, health in ((639, 425_000), (642, 275_000), (643, 177_500), (644, 400_000), (645, 413_000),
+                              (646, 590_000), (647, 472_000), (1763, 389_000), (3586, 300_000)):
             with self.subTest(entry=entry):
                 self.assertEqual(reports[entry].role, "boss")
                 self.assertEqual(reports[entry].solved.health, health)
         rows = _rows(self.dsl)
         self.assertEqual({e for e, r in rows.items() if int(r["flags_extra"]) & 1},
                          {reports[e].heroic for e in (639, 642, 643, 644, 645, 646, 647, 1763, 3586)})
-        self.assertEqual(reports[622].solved.health, 37_000)  # elite trash
-        self.assertEqual(reports[598].solved.health, 12_000)  # normal trash
+        self.assertEqual(reports[622].solved.health, 46_250)  # elite trash
+        self.assertEqual(reports[598].solved.health, 15_000)  # normal trash
 
     def test_normal_rows_only_get_difficulty_entry_1(self):
         # E2 writes only difficulty_entry_1 on a stock normal row. The Deadmines Pilot's boss package

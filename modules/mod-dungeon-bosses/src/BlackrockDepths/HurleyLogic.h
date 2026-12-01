@@ -108,10 +108,11 @@ namespace BrdHurley
     inline constexpr std::int32_t kTipsyPct = 30;                   // HU5 movement speed
     inline constexpr std::int32_t kMortalStrikeHealingPct = 50;     // HU1 healing taken
 
-    // Health at 5 players (handoff 3.6; heroic by WP-H's overrides and the keg's heroic template).
-    inline constexpr NH<std::uint32_t> kHurleyHealth{ 140000, 200000 };
-    inline constexpr NH<std::uint32_t> kCronyHealth{ 8000, 12000 };
-    inline constexpr NH<std::uint32_t> kKegHealth{ 4000, 6000 };   // was 6k / 9k (user 2026-11-19: short keg runs)
+    // Health at 5 players (handoff 3.6; heroic by WP-H's overrides and the keg's heroic template). The keg was 6k / 9k
+    // until the user's short keg runs (2026-11-19: 4k / 6k); heroic +25% on 2026-11-30.
+    inline constexpr NH<std::uint32_t> kHurleyHealth{ 140000, 250000 };
+    inline constexpr NH<std::uint32_t> kCronyHealth{ 8000, 15000 };
+    inline constexpr NH<std::uint32_t> kKegHealth{ 4000, 7500 };
 
     // ----------------------------------------------------------------------------------------------------------------
     // Timers (ms). The pull is t = 0.

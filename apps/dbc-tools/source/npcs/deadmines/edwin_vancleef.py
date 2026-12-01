@@ -4,8 +4,8 @@ Deadmines Pilot WP-B8: Edwin VanCleef, the Blackguards and the shadow image
 VanCleef"). Skeleton from WP-K; WP-B8 owns this file (its spells: 205360-205379 only).
 
 - 639 Edwin VanCleef: bound to boss_edwin_vancleef_rework (SmartAI off), normal 13.6k (HealthModifier 28.1), the
-  new stun immunity set. Heroic 340k is deadmines.py's override (hard mode 500k is set by the script).
-- 300426 Blackguard: an elite copy of 636 at level 19, 2.4k on normal (449 x 5.35 = 2,402), heroic 40k. Stock
+  new stun immunity set. Heroic 425k is deadmines.py's override (hard mode 625k is set by the script).
+- 300426 Blackguard: an elite copy of 636 at level 19, 2.4k on normal (449 x 5.35 = 2,402), heroic 50k. Stock
   loot, gold, models and flags copied (no stealth aura on the template: the script summons it in the open).
 - 300427 shadow image: VanCleef's display 2029, a summoned helper (not selectable, not attackable, no loot or XP).
 """

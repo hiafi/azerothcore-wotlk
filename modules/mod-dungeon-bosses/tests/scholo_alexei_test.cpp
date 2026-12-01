@@ -350,14 +350,14 @@ int main()
     }
 
     // ---- The Graduate Examiner (S13) --------------------------------------------------------------------------------
-    CHECK(kExaminerHealth == 80000);
+    CHECK(kExaminerHealth == 100000);
     CHECK(std::string(kExaminerScriptName) == "npc_sc_examiner_alexei");     // its own script (user ruling 5)
     CHECK(kExaminerHeroic);
     CHECK(kExaminerFirstRuleMs < 22000);            // a gauntlet room lasts about 22 s
     CHECK(kExaminerFirstRuleMs + kRuleWarnMs(true) + kRuleWindowMs <= kExaminerRuleEveryMs + kExaminerFirstRuleMs);
 
     // ---- Numbers (handoff section 3.6) ------------------------------------------------------------------------------
-    CHECK(kNormalHealth == 160000 && kHeroicHealth == 250000);
+    CHECK(kNormalHealth == 160000 && kHeroicHealth == 312500);
     CHECK(std::lround(52.425 * 3052) == 160001);    // the dbc-tools HealthModifier on the warrior base
 
     return Report("scholo_alexei_test");
