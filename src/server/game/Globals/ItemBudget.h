@@ -160,6 +160,11 @@ namespace ItemBudget
     // was materialized with, 0 for every other item. Read by the hybrid spell power conversions (SpellPotency).
     int32 GetWeaponSpellPower(uint32 entry);
 
+    // Custom: gear-scaling GS5 S9 (user ruling "main-hand only") - true for the weapon Spell Power line itself: stat
+    // index statIndex of a weapon materialized with one (the line is always written last, after Stamina; a weapon
+    // with that line carries no other Spell Power). Player::_ApplyItemBonuses applies nothing for it in the off hand.
+    bool IsWeaponSpellPowerLine(ItemTemplate const* proto, uint8 statIndex);
+
     // Custom: gear-scaling GS2 D - item_weapon_dps_curve at (item level, quality, hand type), 0 when the row is
     // missing, and the hand type of an inventory type (two-hand, ranged, thrown and relic are single slot). Read by
     // SpellPotency's attack power weapon factor.

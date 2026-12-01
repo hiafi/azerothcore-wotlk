@@ -19,7 +19,7 @@ LS4 (secondary stat curve, handoff 1.8): a caster Main Hand / One-Hand / Two-Han
 budget_mult and dps_delta 0 (declared tiers, a live first tier, undeclared rows); a declared budget_mult= / extra_dps=
 wins; a melee physical weapon, a wand and a thrown weapon are unchanged; a bow, gun and crossbow get dps_delta 0 and
 keep their budget_mult; a missing or `none` physical cell falls back (same slot, nearest bucket, then the other
-Quality) and the fallback is reported; the lock is never appended to; the staff factor is 0.835.
+Quality) and the fallback is reported; the lock is never appended to; the staff factor is 0.840.
 
 Run directly:
 
@@ -128,24 +128,24 @@ class ConstantsTest(unittest.TestCase):
     def test_shipped_constants(self):
         self.assertEqual(W.ONE_HAND_K, 3.75)  # user ruling 2026-11-20 (level60-stat-curve 1.9)
         self.assertEqual(W.K_SP, W.k_table(3.75))
-        self.assertAlmostEqual(W.K_SP["two_hand"], 3.75 * 0.835)
+        self.assertAlmostEqual(W.K_SP["two_hand"], 3.75 * 0.840)
         self.assertEqual(W.K_SP["ranged"], 0.0)
         self.assertTrue(W.enabled())
-        self.assertEqual(W.SLOT_FACTORS, {"one_hand": 1.0, "two_hand": 0.835, "ranged": 0.0})
-        self.assertEqual(W.k_table(4.0), {"one_hand": 4.0, "two_hand": 4.0 * 0.835, "ranged": 0.0})
+        self.assertEqual(W.SLOT_FACTORS, {"one_hand": 1.0, "two_hand": 0.840, "ranged": 0.0})
+        self.assertEqual(W.k_table(4.0), {"one_hand": 4.0, "two_hand": 4.0 * 0.840, "ranged": 0.0})
         self.assertTrue(W.enabled(K))
 
     def test_coefficient(self):
         self.assertEqual(W.coefficient(2, 13, 1.0, K), 3.0)
         self.assertEqual(W.coefficient(2, 21, 1.0, K), 3.0)
-        self.assertEqual(W.coefficient(2, 17, 0.5, K), round(3.0 * 0.835 * 0.5, 4))
+        self.assertEqual(W.coefficient(2, 17, 0.5, K), round(3.0 * 0.840 * 0.5, 4))
         self.assertEqual(W.coefficient(2, 26, 1.0, K), 0.0)  # a wand gets none
         self.assertEqual(W.coefficient(4, 13, 1.0, K), 0.0)  # not a weapon
         self.assertEqual(W.coefficient(2, 13, 0.0, K), 0.0)
         self.assertEqual(W.coefficient(2, 13, 1.0), 3.75)  # the shipped constants
         self.assertEqual(W.coefficient(2, 13, 1.0, OFF), 0.0)
-        # Rounded to 4 decimals (a FLOAT column read back as text): 3.4567 x 0.835 = 2.88634 -> 2.8863.
-        self.assertEqual(W.coefficient(2, 17, 1.0, W.k_table(3.4567)), 2.8863)
+        # Rounded to 4 decimals (a FLOAT column read back as text): 3.4567 x 0.840 = 2.903628 -> 2.9036.
+        self.assertEqual(W.coefficient(2, 17, 1.0, W.k_table(3.4567)), 2.9036)
 
     def test_no_item_level_limit(self):
         # User ruling 2026-11-20 (Scarlet gear review M2): no upper item level bound, so no constant and no argument.
@@ -188,7 +188,7 @@ class RoleTest(unittest.TestCase):
         mults = {t.key: t.spell_power_mult for item in exp.items for t in item.tiers}
         self.assertEqual(mults, {"scholo_witchblade": 0.0, "dm_hammer": 0.5})
         hammer = next(t for item in exp.items for t in item.tiers if t.key == "dm_hammer")
-        self.assertEqual(hammer.itemization["spell_power_per_dps"], round(3.0 * 0.835 * 0.5, 4))  # a two-hand
+        self.assertEqual(hammer.itemization["spell_power_per_dps"], round(3.0 * 0.840 * 0.5, 4))  # a two-hand
         exp, _ = run([caster(weapon_role="physical")], k=K)
         self.assertTrue(all(t.spell_power_mult == 0.0 for item in exp.items for t in item.tiers))
 

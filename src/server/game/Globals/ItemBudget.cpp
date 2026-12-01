@@ -1312,6 +1312,15 @@ namespace ItemBudget
         return itr != _weaponSpellPower.end() ? itr->second : 0;
     }
 
+    bool IsWeaponSpellPowerLine(ItemTemplate const* proto, uint8 statIndex)
+    {
+        if (!proto || proto->Class != ITEM_CLASS_WEAPON || statIndex + 1u != proto->StatsCount
+            || statIndex >= MAX_ITEM_PROTO_STATS || proto->ItemStat[statIndex].ItemStatType != ITEM_MOD_SPELL_POWER)
+            return false;
+
+        return GetWeaponSpellPower(proto->ItemId) > 0;
+    }
+
     // Custom: gear-scaling GS2 D - the reference weapon DPS for attack power potency (SpellPotency).
     float GetWeaponDpsCurve(uint32 itemLevel, uint32 quality, bool singleSlot)
     {

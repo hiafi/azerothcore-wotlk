@@ -54,6 +54,7 @@
 #include "GuildMgr.h"
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
+#include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
 #include "LFGMgr.h"
 #include "Log.h"
 #include "LootItemStorage.h"
@@ -6925,6 +6926,10 @@ void Player::_ApplyItemBonuses(ItemTemplate const* proto, uint8 slot, bool apply
             val = proto->ItemStat[i].ItemStatValue;
 
             sScriptMgr->OnPlayerApplyItemModsBefore(this, slot, apply, i, statType, val);
+
+            // Custom: gear-scaling GS5 S9 - weapon Spell Power counts from the main hand only.
+            if (slot == EQUIPMENT_SLOT_OFFHAND && ItemBudget::IsWeaponSpellPowerLine(proto, i))
+                val = 0;
         }
 
         if (val == 0)

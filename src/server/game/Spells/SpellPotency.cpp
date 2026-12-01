@@ -426,13 +426,9 @@ int32 SpellPotency::GetAppliedWeaponSpellPower(Player const* player)
     if (!player)
         return 0;
 
-    int32 total = 0;
-    for (uint8 slot : { EQUIPMENT_SLOT_MAINHAND, EQUIPMENT_SLOT_OFFHAND })
-        if (Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
-            if (!item->IsBroken())
-                total += ItemBudget::GetWeaponSpellPower(item->GetEntry());
-
-    return total;
+    // GS5 S9 (main-hand only): an off-hand weapon's line applies nothing (Player::_ApplyItemBonuses).
+    Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    return item && !item->IsBroken() ? ItemBudget::GetWeaponSpellPower(item->GetEntry()) : 0;
 }
 
 float SpellPotency::GetHybridConversionWeaponDps(Player const* player)

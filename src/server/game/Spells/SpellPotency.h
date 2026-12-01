@@ -116,9 +116,9 @@ namespace SpellPotency
 
     /// Gear-scaling GS5 S8 (user ruling 2026-12-01): the weapon Spell Power lines (ItemBudget's off-budget
     /// ITEM_MOD_SPELL_POWER from item_itemization.spell_power_per_dps) the player's equipped weapons apply right now:
-    /// main hand plus off hand, a broken weapon applies none. A hybrid spell power conversion (Mental Quickness,
-    /// Sheath of Light) subtracts this from its own amount, so it replaces the weapon line. When the main-hand-only
-    /// rule lands (an off-hand weapon's line ignored in the off-hand slot), drop the off-hand term here and only here.
+    /// the main hand's only (GS5 S9 main-hand-only rule: Player::_ApplyItemBonuses ignores an off-hand weapon's
+    /// line), a broken weapon applies none. A hybrid spell power conversion (Mental Quickness, Sheath of Light)
+    /// subtracts this from its own amount, so it replaces the weapon line.
     int32 GetAppliedWeaponSpellPower(Player const* player);
 
     /// The main-hand DPS a hybrid conversion reads (user ruling 2026-12-01, tooltips "Does not work with caster
