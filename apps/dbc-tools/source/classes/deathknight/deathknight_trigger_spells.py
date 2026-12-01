@@ -3262,8 +3262,8 @@ killing_machine_51123 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 2% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 2% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
@@ -3285,8 +3285,8 @@ killing_machine_51127 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 3% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 3% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
@@ -3308,8 +3308,8 @@ killing_machine_51128 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 5% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 5% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '

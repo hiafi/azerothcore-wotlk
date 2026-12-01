@@ -108,7 +108,8 @@ DOOMBLADE_CAPSTONE_PCT_PER_BLEED = const(
 KINGSBANE_STACK_PCT = const(
     'KINGSBANE_STACK_PCT', 5, 'Kingsbane: +% damage per stack [fixed].')
 KINGSBANE_MAX_STACKS = const(
-    'KINGSBANE_MAX_STACKS', 50, 'Kingsbane: stack cap [fixed].')
+    'KINGSBANE_MAX_STACKS', 30, 'Kingsbane: stack cap [fixed]. 50 -> 30 (2026-12-01, gear-scaling GS5 S12, user '
+    'ruling Assassination B: the stack ramp scaled 66 -> 96; the DoT x1.10 pays it back at ilvl 66).')
 KINGSBANE_ENVENOM_STACKS = const(
     'KINGSBANE_ENVENOM_STACKS', 2, 'Kingsbane: stacks per Lethal poison application while Envenom is up (1 otherwise) '
     '[fixed].')
@@ -138,8 +139,9 @@ WOUND_MASTERY_PCT = const(
     'WOUND_MASTERY_PCT', 100, 'Improved Poisons capstone: this % of Mastery goes into Wound Poison\'s bleed bonus; the '
     'tooltip states it (GS5 M1 strength x2: was Mastery / 2) [fixed].')
 VILE_POISONS_MASTERY_PCT = const(
-    'VILE_POISONS_MASTERY_PCT', 200, 'Vile Poisons capstone: this % of Mastery is added into the poison and Envenom '
-    'damage bonus; the tooltip states it (GS5 M1 strength x2) [fixed].')
+    'VILE_POISONS_MASTERY_PCT', 150, 'Vile Poisons capstone: this % of Mastery is added into the poison and Envenom '
+    'damage bonus; the tooltip states it (GS5 M1 strength x2; 200 -> 150 on 2026-12-01, gear-scaling GS5 S12, user '
+    'ruling Assassination A) [fixed].')
 
 
 def _c(row):
@@ -590,7 +592,7 @@ kingsbane_dot_203842 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
     range_yards=_SCRIPT_CAST_RANGE, duration_ms=14000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=26.1873,
+        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=28.8060,
                potency_kind='periodic', implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_KINGSBANE,
@@ -601,7 +603,8 @@ kingsbane_dot_203842 = spell(
           'spell_rog_kingsbane_dot fixes the base once and ChangeAmounts per stack; the stack count shows as charges. ap_potency 23 -> 21.85 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95).'
           ' ap_potency 21.85 -> 18.5725 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.85, Assassination 1,684 -> ~1,520).'
           ' ap_potency 18.5725 -> 17.4582 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim).'
-          ' ap_potency 17.4582 -> 26.1873 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).',
+          ' ap_potency 17.4582 -> 26.1873 (x1.5) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
+          ' ap_potency 26.1873 -> 28.8060 (x1.10) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination B: stack cap 50 -> 30, the DoT x1.10 holds ilvl 66).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassMask_3': m.KINGSBANE_DOT,
         'EquippedItemClass': -1, 'CastingTimeIndex': 1, 'SpellLevel': 60, 'DefenseType': 0,

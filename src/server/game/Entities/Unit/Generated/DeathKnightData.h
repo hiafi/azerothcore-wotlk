@@ -514,6 +514,7 @@ namespace DeathKnightData
     constexpr int32 GOREFIENDS_GRASP_RADIUS = 15; // Yards around Gorefiend's Grasp's target inside which engaged enemies are pulled; the spell effect's radius_yards is the same number [tune].
     constexpr int32 HUNGERING_COLD_SLOW_STACKS_TO_FREEZE = 2; // Slow stacks that trigger the Hungering Cold freeze.
     constexpr int32 HUNGERING_COLD_STORM_MS = 10000; // Hungering Cold storm duration (a new Howling Blast resets it to this).
+    constexpr int32 KILLING_MACHINE_CRIT_OVERFLOW_PCT = 2; // Killing Machine: a Killing Machine Obliterate's crit chance above 100% adds this % critical strike damage per 1% (GS5 S12, 2026-12-01, user ruling Obliteration A; the buff text states it).
     constexpr int32 KILLING_MACHINE_MAX_STACKS = 2; // Killing Machine stack cap (buff 203320).
     constexpr int32 LESSER_GHOUL_CAP = 8; // Lesser Ghoul cap; the oldest is replaced.
     constexpr int32 LESSER_GHOUL_RANGE_YARDS = 40; // Corpse Explosion: Lesser Ghoul search range.
@@ -527,7 +528,8 @@ namespace DeathKnightData
     constexpr int32 MINION_CRIT_SHARE_PCT = 100; // Share of owner crit the minion inherits, percent (DK0b U8).
     constexpr int32 MINION_GHOUL_AP_SHARE_PCT = 60; // Permanent ghoul (Raise Dead) attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 90).
     constexpr int32 MINION_HASTE_SHARE_PCT = 100; // Share of owner spell haste the minion inherits, percent (DK0b U8).
-    constexpr int32 MINION_LESSER_GHOUL_AP_SHARE_PCT = 27; // Lesser Ghoul attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 50; 25 -> 32 on 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Minion pet melee, only the Minion build (Necromancy) summons Lesser Ghouls; 32 -> 36 in R2 after the R1 sim, Minion 1,473 vs 1,520; 36 -> 30 on 2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Minion 1,590 -> 1,520; 30 -> 27 in GS3 R2, Minion 1,548 vs 1,520).
+    constexpr int32 MINION_LESSER_GHOUL_AP_SHARE_PCT = 10; // Lesser Ghoul attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 50; 25 -> 32 on 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Minion pet melee, only the Minion build (Necromancy) summons Lesser Ghouls; 32 -> 36 in R2 after the R1 sim, Minion 1,473 vs 1,520; 36 -> 30 on 2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Minion 1,590 -> 1,520; 30 -> 27 in GS3 R2, Minion 1,548 vs 1,520).; 27 -> 10 on 2026-12-01, gear-scaling GS5 S12, user ruling Unholy Minion A: plus MINION_LESSER_GHOUL_WEAPON_DPS_PCT of the main-hand weapon DPS, stated in the Necromancy capstone).
+    constexpr int32 MINION_LESSER_GHOUL_WEAPON_DPS_PCT = 400; // Lesser Ghoul attack power per point of the owner's main-hand weapon DPS, percent (2026-12-01, gear-scaling GS5 S12, user ruling Unholy Minion A; the Mental Quickness shape: SpellPotency::GetHybridConversionWeaponDps, 0 for a caster weapon; stated in the Necromancy capstone) [tune].
     constexpr int32 MINION_SP_SHARE_PCT = 47; // Minion spell power per owner attack power, percent (DK0b U8, Gargoyle; 100 / potency R).
     constexpr int32 MINION_STAMINA_SHARE_PCT = 30; // Minion stamina inherited from owner stamina, percent, computed live (DK0b U9).
     constexpr int32 MINION_VERSATILITY_SHARE_PCT = 100; // Share of owner versatility the minion inherits, percent (DK0b U8).

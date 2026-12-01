@@ -308,10 +308,10 @@ namespace
 }
 
 // -30675 Lightning Overload (replaces spell_sha_lightning_overload). Rolls per target hit (Chain Lightning per
-// jump): rank chance 15/30/45%, x3 on a crit, x Proc Chance. A success casts the parent's copy at that target
-// (triggered, no NOT_A_PROC, so the copy rolls nothing) and grants 1 Echo with Booming Echoes rank 3. GS5 C1: the
-// chance past 100% is the chance of a second copy (one roll, capped at two copies), so Proc Chance still reaches a
-// critical hit, whose tripled chance is already over 100%.
+// jump): rank chance 20/40/60%, x1.5 on a crit (LO_CRIT_MULT; x3 until GS5 S12), x Proc Chance. A success casts the
+// parent's copy at that target (triggered, no NOT_A_PROC, so the copy rolls nothing) and grants 1 Echo with Booming
+// Echoes rank 3. GS5 C1: the chance past 100% is the chance of a second copy (one roll, capped at two copies), so Proc
+// Chance still counts once a critical hit's chance is past 100%.
 // Rank 3 capstone: Lava Burst also overloads while the Fire Elemental is active. The spell_proc row must proc at
 // 100% (the scripted roll is the only one).
 class spell_sha_ele_lightning_overload : public AuraScript

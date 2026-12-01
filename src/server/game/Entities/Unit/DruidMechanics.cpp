@@ -26,6 +26,7 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CritOverflow.h"
 #include "DataMap.h"
 #include "Duration.h"
 #include "GameTime.h"
@@ -1064,13 +1065,9 @@ namespace Druid
         if (!clause || clause->GetAmount() <= 0)
             return 1.0f;
 
-        SpellSchoolMask const schoolMask = spellInfo->GetSchoolMask();
-        float chance = caster->SpellDoneCritChance(target, spellInfo, schoolMask, BASE_ATTACK, false);
-        chance = target->SpellTakenCritChance(caster, spellInfo, schoolMask, chance, BASE_ATTACK, false);
-        if (chance <= 100.0f)
-            return 1.0f;
-
-        return 1.0f + float(clause->GetAmount()) / 100.0f * (chance - 100.0f);
+        // The shared rule (CritOverflow.h; Killing Machine Obliterates use it too).
+        return CritOverflow::GetDamageMult(caster, target, spellInfo, spellInfo->GetSchoolMask(), BASE_ATTACK,
+            float(clause->GetAmount()));
     }
 
     void OnSwellChanged(Unit* unit)

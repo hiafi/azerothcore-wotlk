@@ -349,7 +349,7 @@ killing_machine_buff_203320 = spell(
     id=203320, name='Killing Machine', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=30000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.ADD_FLAT_MODIFIER, base_points=99,
+        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.ADD_FLAT_MODIFIER, base_points=79,
                misc_value=int(SpellModOp.CRITICAL_CHANCE), implicit_target_a=_TARGET_UNIT_CASTER),
     ],
     spell_icon_id=_ICON_KILLING_MACHINE,
@@ -357,18 +357,25 @@ killing_machine_buff_203320 = spell(
         'S2a Frost (3,0) U6: the Killing Machine buff (stock 51124 stays bound and inert: SpellInfoCorrections.cpp:268 '
         'forces its ProcCharges to 1 and spell_dk.cpp:2778 forces its mask). Visible self buff (not passive, no '
         'consolidation flag), 30 s, CumulativeAura 2 (two stacks), NO ProcCharges, NO spell_proc row. eff0 '
-        'ADD_FLAT_MODIFIER SPELLMOD_CRITICAL_CHANCE stored 99 = +100 on m.KILLING_MACHINE_READ = Obliterate d1 b17 '
+        'ADD_FLAT_MODIFIER SPELLMOD_CRITICAL_CHANCE stored 79 = +80 on m.KILLING_MACHINE_READ = Obliterate d1 b17 '
         '(EffectSpellClassMaskA_2), which reaches 203054 and the off-hand copy 66198. The Obliterate script consumes one '
         'stack in AfterCast (ModStackAmount(-1)) and switches the school to Frost in OnCast (U5). SpellVisual 11801 '
-        '(stock Killing Machine). Number-free aura text (doc). SpellLevel 0 (no potency).'
+        '(stock Killing Machine). Number-free aura text (doc). SpellLevel 0 (no potency). '
+        'GS5 S12 (2026-12-01, user ruling Obliteration A): stored 99 -> 79 (+100 -> +80% crit chance); crit chance '
+        'above 100% becomes +KILLING_MACHINE_CRIT_OVERFLOW_PCT% critical strike damage per 1% (the Obliterate scripts, '
+        'DeathKnight::GetKillingMachineCritOverflowMult, the Splintering Blows rule). spell_dk_killing_machine_buff '
+        'holds eff0 at +80 per buff (the engine multiplies an aura amount by its stacks; two stacks were +200 / +160).'
     ),
     raw_overrides=_base_raw(
-        0, 'Your next Obliterate is a critical strike and deals Frost damage.',
-        AuraDescription_Lang_enUS='Your next Obliterate is a critical strike and deals Frost damage.',
+        0, 'Your next Obliterate has 80% increased critical strike chance and deals Frost damage. Critical strike '
+        'chance above 100% increases its critical strike damage by 2% for each 1%.',
+        AuraDescription_Lang_enUS='Your next Obliterate has 80% increased critical strike chance and deals Frost '
+        'damage. Critical strike chance above 100% increases its critical strike damage by 2% for each 1%.',
         SpellVisualID_1=_SV_KILLING_MACHINE, CumulativeAura=2, ProcChance=101, EffectChainAmplitude_1=1.0,
         EffectSpellClassMaskA_1=m.KILLING_MACHINE_READ[0], EffectSpellClassMaskA_2=m.KILLING_MACHINE_READ[1],
     ),
 )
+scripted_by(killing_machine_buff_203320, 'spell_dk_killing_machine_buff')
 
 # =====================================================================================================================
 # Avalanche 203321 (Rime rank 3 capstone): an icicle per enemy a Rime Howling Blast hit, up to 5, triggered.

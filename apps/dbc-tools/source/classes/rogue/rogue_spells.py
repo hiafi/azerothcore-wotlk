@@ -1330,7 +1330,7 @@ envenom_32645 = spell(
     range_yards=5.0,
     duration_ms=1000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=28.0703, cp_ap_potency=13.3695, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=11.2281, cp_ap_potency=5.3478, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER,
                misc_value=SpellModOp.CRITICAL_CHANCE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
@@ -1363,6 +1363,7 @@ envenom_32645 = spell(
         " Effect 1 cp_base_potency 41.6887 -> 39.1874 and cp_ap_potency 19.8558 -> 18.6645 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim)."
         " Effect 1 cp_base_potency 39.1874 -> 37.427 and cp_ap_potency 18.6645 -> 17.826 (x0.955) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps Envenom DPS-neutral there)."
         " Effect 1 cp_base_potency 37.427 -> 28.0703 and cp_ap_potency 17.826 -> 13.3695 (x0.75) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
+        " Effect 1 cp_base_potency 28.0703 -> 11.2281 and cp_ap_potency 13.3695 -> 5.3478 (x0.40) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom's damage moves into Instant Poison through Improved Poisons +15/30/40%; Envenom scaled x2.27 from ilvl 66 to 96 on energy)."
     ),
     raw_overrides={'AttributesEx': 1049088, 'AttributesEx3': 1024, 'AttributesEx4': 9, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '$?s203821[Your poisons are applied more often and are more likely to critically strike.]'
                                       '?s203820[Your poisons are applied more often and are more likely to critically strike.]'

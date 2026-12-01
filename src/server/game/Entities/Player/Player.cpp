@@ -172,8 +172,8 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // Custom: druid-rework A3 (PLAN §1A, BALANCE.md §9) - spells on this list are always Cooldown
 // Haste eligible regardless of their base cooldown (Starsurge 200333, whose 10 s base cooldown
 // would otherwise fail CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS), + Call Dreadstalkers 200829
-// (warlock-rework Demonology, 20 s base cooldown, DEMONOLOGY.md §7.12), + Death from Above 204148
-// (rogue-rework S2 Subtlety capstone, 20 s base cooldown, DOCFIX U31).
+// (warlock-rework Demonology, 20 s base cooldown, DEMONOLOGY.md §7.12). Death from Above 204148 (rogue-rework S2
+// Subtlety capstone, 20 s) was on it until gear-scaling GS5 S12 (2026-12-01, user ruling Subtlety A).
 // Custom: gear-scaling GS2 (lever A, Systems.md section 4) - the short damage cooldowns of the specs that gained too
 // little from gear, keyed by the id the player casts: Holy Shock 20473 (category 892, 6 s; its heal side scales too),
 // Exorcism 879 (category 19, 15 s), Blade of Justice 201400 (10 s), Divine Storm 53385 (10 s), Lava Lash 60103
@@ -185,8 +185,8 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // 30283 (Destruction, category 250, 20 s) and Colossus Smash 204490 (Arms, 20 s). All single-rank talent spells.
 // Custom: gear-scaling GS5 S7 (2026-12-01, user ruling BM B) - Kill Command 34026 (6 s). Command I 201800 (Lunge's
 // press) needs no entry: its 30 s base cooldown already passes the floor.
-static constexpr std::array<uint32, 15> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
-    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
+static constexpr std::array<uint32, 14> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
+    { 200333, 200829, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
 
 // Custom: paladin-rework A7 (PLAN §1A, SHARED B5.12) - never Cooldown Haste eligible, whatever the base
 // cooldown or the allow list says: every player seal (30/60 s base would pass the >= 30 s rule). Talent

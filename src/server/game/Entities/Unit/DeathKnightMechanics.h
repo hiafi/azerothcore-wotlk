@@ -182,6 +182,11 @@ namespace DeathKnight
     bool HasKillingMachine(Unit const* dk);
     void ConsumeKillingMachine(Player* dk);   // one stack, then Enduring Strength extends Pillar if it was up
     void GrantKillingMachine(Player* dk);     // +1 stack, cap KILLING_MACHINE_MAX_STACKS, refresh
+    // GS5 S12 (2026-12-01, user ruling Obliteration A): a Killing Machine Obliterate (main hand or the 66198 copy)
+    // gives +80% crit chance; the chance above 100% adds KILLING_MACHINE_CRIT_OVERFLOW_PCT % critical strike damage
+    // per 1% (CritOverflow::GetDamageMult with the cast's school and melee attack type). Applied in their OnHit, while
+    // the buff (consumed in AfterCast) still counts in the chance. 1 for a missing argument or at or below 100%.
+    float GetKillingMachineCritOverflowMult(Player const* dk, Unit const* target, Spell const* spell);
 
     // Rime: casts Freezing Fog 59052 and resets Howling Blast's cooldown (Rage of the Frozen Champion capstone).
     void GrantRime(Player* dk);

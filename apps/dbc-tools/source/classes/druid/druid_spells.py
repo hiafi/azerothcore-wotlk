@@ -2705,16 +2705,19 @@ bestial_fury_200425 = spell(
           "3.5 sec swing is spellshapeshiftform_dbc form 5 (druid_talents.py). Clicking it again cancels the form; "
           "spell_dru_bestial_fury then recasts Bear Form 5487 keeping rage. spell_custom_attr POSITIVE (druid_talents.py) "
           "so the armor/threat penalties don't make it a debuff. No family bit. Form-spell layout and shift visual "
-          "copied from Bear Form 5487; StanceBarOrder left 0 (same as Bear Form - the plan names no slot).",
+          "copied from Bear Form 5487; StanceBarOrder left 0 (same as Bear Form - the plan names no slot). "
+          "+20% physical damage done rides on the hidden linked aura 200475 (2026-12-01, gear-scaling GS5 S12, user "
+          "ruling Bear B; tooltip $200475s1%).",
     raw_overrides=_feral_new_raw(
         "Toggle.  Enter a Bestial Fury while in Bear Form, reducing your armor by $s2% and the threat you generate by "
         "$s3%.  Your attack speed becomes 3.5 sec, increasing the damage of each swing, and rage generated from damage "
-        "dealt is increased by $200437s1%.  While active, Maul grants Swell, increasing your physical damage by "
+        "dealt is increased by $200437s1%.  Your physical damage is increased by $200475s1%.  While active, Maul "
+        "grants Swell, increasing your physical damage by "
         "$200426s1% per stack, stacking up to $200426u times.  Ironfur, Savage Defense and Survival Instincts cannot be "
         "used while active and are removed when it begins.  Leaving Bear Form ends Bestial Fury; toggling it off "
         "removes all Swell and returns you to Bear Form.",
         "Armor reduced by $s2%.  Threat generated reduced by $s3%.  Attack speed slowed to 3.5 sec.  Rage from damage "
-        "dealt increased by $200437s1%.",
+        "dealt increased by $200437s1%.  Physical damage done increased by $200475s1%.",
         AttributesEx=98304, AttributesEx4=2097152, ActiveIconID=122, RangeIndex=1, ShapeshiftMask=SS_ANY_BEAR,
         StartRecoveryCategory=0, StartRecoveryTime=0, SpellVisualID_1=653,
     ),

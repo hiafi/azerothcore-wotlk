@@ -7097,6 +7097,27 @@ bestial_fury_rage_200437 = spell(
 )
 
 
+# Bestial Fury's physical damage bonus (2026-12-01, gear-scaling GS5 S12, user ruling Bear B): a hidden aura linked to
+# Bestial Fury 200425 (linked_spell type 2, druid_talents.py; 200425 and 200437 have no free effect slot). It pays back
+# the smaller Bonebreaker (7/14/20 per Swell stack, was 14/27/40) and the Splintering Blows clause 2% -> 1%. Form 5
+# only: the tank bear (form 8) keeps Bear Form's own +BEAR_FORM_DAMAGE_PCT% and never carries it.
+BESTIAL_FURY_DAMAGE_PCT = 20
+
+bestial_fury_damage_200475 = spell(
+    id=200475, name='Bestial Fury', **_feral_buff_kwargs(-1, attributes=_HIDDEN_AURA_ATTRIBUTES),
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=BESTIAL_FURY_DAMAGE_PCT - 1, implicit_target_a=1,
+               apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=1),
+    ],
+    spell_icon_id=2229,
+    notes="NEW (2026-12-01, gear-scaling GS5 S12, user ruling Bear B): hidden aura linked to Bestial Fury 200425 "
+          "(linked_spell type 2, the 200437 / 200473 precedent). eff0 MOD_DAMAGE_PERCENT_DONE physical (misc 1) "
+          "+BESTIAL_FURY_DAMAGE_PCT%, stated in Bestial Fury's tooltip as $200475s1%. Form 5 only; the tank bear "
+          "(form 8) never carries it.",
+    raw_overrides=_feral_raw("Physical damage done increased by $s1%."),
+)
+
+
 # Upheaval in the everyday bear (form 8) only: a hidden aura linked from Bear Form 5487 / Dire Bear Form 9634
 # (linked_spell type 2, druid_talents.py; 5487 has no free effect slot, its eff2 is the +45% physical). Bestial Fury
 # (form 5, 200425) never carries it, so Bear DPS is unchanged. 2026-11-16, AoE round 3 tank wave on the Normal-tier
@@ -7351,18 +7372,21 @@ bloodletting_200455 = spell(
 
 
 # (5,3) Bonebreaker - talent 797 (was Brutal Impact), capstone r3. CORE-AUDIT row 25 (C2 accepted): aura 163
-# multiplies the whole 200% crit, so spell_dru_bonebreaker sets the amount to P/2 x Swell stacks (x (1 + 3.0 x
-# Mastery%) with the capstone, eff1 300 since GS5 M1); the stored value is P = 14/27/40 points per stack.
+# multiplies the whole 200% crit, so spell_dru_bonebreaker sets the amount to P/2 x Swell stacks (x (1 + 5.0 x
+# Mastery%) with the capstone, eff1 500 since GS5 S12, 300 since GS5 M1); the stored value is P = 7/14/20 points per
+# stack (14/27/40 until GS5 S12).
 _BONEBREAKER_TEXT = "Your Swell also increases your critical strike damage by $s1% per stack."
 _BONEBREAKER_CLAUSE = "The critical strike damage per stack is increased by $200458s2% of your Mastery."
 _BONEBREAKER_NOTES = ("NEW (druid-rework FERAL §7 (5,3) + §0.16 Q1/Q15, WP-BRIEF §3), talent 797: eff0 aura 163 misc 1 "
-                      "(physical) P = 14/27/40 points per Swell stack, recalculated by spell_dru_bonebreaker on every "
-                      "Swell change; every crit incl. periodic while Swell is up.")
+                      "(physical) P = 7/14/20 points per Swell stack, recalculated by spell_dru_bonebreaker on every "
+                      "Swell change; every crit incl. periodic while Swell is up. P 14/27/40 -> 7/14/20 (stored "
+                      "13/26/39 -> 6/13/19) and the capstone 300% -> 500% of Mastery (2026-12-01, gear-scaling GS5 "
+                      "S12, user ruling Bear B, paid back by Bestial Fury +20% physical damage, 200475).")
 
 bonebreaker_200456 = spell(
     id=200456, name='Bonebreaker', **_dru_passive_talent_kwargs(),
     effects=[
-        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 13, 1),
+        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 6, 1),
     ],
     spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 1/3.",
     raw_overrides=_feral_talent_raw(_cap_lower(_BONEBREAKER_TEXT, _BONEBREAKER_CLAUSE)),
@@ -7371,7 +7395,7 @@ bonebreaker_200456 = spell(
 bonebreaker_200457 = spell(
     id=200457, name='Bonebreaker', **_dru_passive_talent_kwargs(),
     effects=[
-        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 26, 1),
+        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 13, 1),
     ],
     spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 2/3.",
     raw_overrides=_feral_talent_raw(_cap_lower(_BONEBREAKER_TEXT, _BONEBREAKER_CLAUSE)),
@@ -7380,10 +7404,10 @@ bonebreaker_200457 = spell(
 bonebreaker_200458 = spell(
     id=200458, name='Bonebreaker', **_dru_passive_talent_kwargs(),
     effects=[
-        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 39, 1),
-        _aura(AuraType.DUMMY, 299),
+        _aura(AuraType.MOD_CRIT_DAMAGE_BONUS, 19, 1),
+        _aura(AuraType.DUMMY, 499),
     ],
-    spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 3/3 (capstone): eff1 DUMMY 300 = % of Mastery (GS5 M1: 150 -> 300, group x2).",
+    spell_icon_id=599, notes=_BONEBREAKER_NOTES + " Rank 3/3 (capstone): eff1 DUMMY 500 = % of Mastery (GS5 M1: 150 -> 300, group x2; GS5 S12: 300 -> 500).",
     raw_overrides=_feral_talent_raw(_cap_final(_BONEBREAKER_TEXT, _BONEBREAKER_CLAUSE)),
 )
 
@@ -7475,13 +7499,16 @@ _SPLINTERING_BLOWS_NOTES = ("NEW (druid-rework FERAL §7 (8,3), WP-BRIEF §3), t
                             "Swell stack (amount x stacks, recalculated on every Swell change). eff1 DUMMY 2 (stored 1) "
                             "at every rank: crit chance above 100% on Pulverize and Savage Bite becomes +2% critical "
                             "strike damage per 1% over (Druid::GetCritOverflowDamageMult, their OnHit) (2026-12-01, "
-                            "gear-scaling GS5 S6, user ruling: Bear crit chance past 100% is no longer wasted).")
+                            "gear-scaling GS5 S6, user ruling: Bear crit chance past 100% is no longer wasted). "
+                            "eff1 2 -> 1 (stored 1 -> 0): +1% critical strike damage per 1% over (2026-12-01, "
+                            "gear-scaling GS5 S12, user ruling Bear A: an over-cap crit point is worth an under-cap "
+                            "one).")
 
 splintering_blows_200464 = spell(
     id=200464, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 3, SpellModOp.CRITICAL_CHANCE),
-        _aura(AuraType.DUMMY, 1),
+        _aura(AuraType.DUMMY, 0),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 1/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),
@@ -7491,7 +7518,7 @@ splintering_blows_200465 = spell(
     id=200465, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 7, SpellModOp.CRITICAL_CHANCE),
-        _aura(AuraType.DUMMY, 1),
+        _aura(AuraType.DUMMY, 0),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 2/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),
@@ -7501,7 +7528,7 @@ splintering_blows_200466 = spell(
     id=200466, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 11, SpellModOp.CRITICAL_CHANCE),
-        _aura(AuraType.DUMMY, 1),
+        _aura(AuraType.DUMMY, 0),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 3/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),

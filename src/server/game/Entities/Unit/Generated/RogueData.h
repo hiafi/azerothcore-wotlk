@@ -496,7 +496,7 @@ namespace RogueData
     constexpr float KILLING_SPREE_HOP_RANGE_YD = 10.0f; // Killing Spree: hop range, yards [fixed].
     constexpr int32 KILLING_SPREE_STRIKE_INTERVAL_MS = 500; // Killing Spree: strike cadence, = 51690's amplitude, ms [fixed].
     constexpr int32 KINGSBANE_ENVENOM_STACKS = 2; // Kingsbane: stacks per Lethal poison application while Envenom is up (1 otherwise) [fixed].
-    constexpr int32 KINGSBANE_MAX_STACKS = 50; // Kingsbane: stack cap [fixed].
+    constexpr int32 KINGSBANE_MAX_STACKS = 30; // Kingsbane: stack cap [fixed]. 50 -> 30 (2026-12-01, gear-scaling GS5 S12, user ruling Assassination B: the stack ramp scaled 66 -> 96; the DoT x1.10 pays it back at ilvl 66).
     constexpr int32 KINGSBANE_STACK_PCT = 5; // Kingsbane: +% damage per stack [fixed].
     constexpr int32 MASTER_OF_SUBTLETY_MASTERY_PCT = 150; // Master of Subtlety capstone: this % of Mastery is added into the Hidden damage bonus; the tooltip states it (GS5 M1 strength x1.5) [fixed].
     constexpr int32 MASTER_OF_SUBTLETY_TAIL_MS = 8000; // Master of Subtlety: buff duration after leaving true Stealth, ms [fixed].
@@ -532,7 +532,7 @@ namespace RogueData
     constexpr float THROWING_SPEC_RADIUS_YD = 8.0f; // Throwing Specialization capstone: copies' search radius around the primary, yards [tune].
     constexpr int32 UNFAIR_ADVANTAGE_ICD_MS = 2000; // Unfair Advantage: the proc row's cooldown and the tooltip's 2 sec, ms [fixed].
     constexpr int32 VENOMOUS_FAN_POISON_MULT = 2; // Venomous Fan capstone: Fan of Knives poison chance multiplier, after Proc Chance, capped at 100% [fixed].
-    constexpr int32 VILE_POISONS_MASTERY_PCT = 200; // Vile Poisons capstone: this % of Mastery is added into the poison and Envenom damage bonus; the tooltip states it (GS5 M1 strength x2) [fixed].
+    constexpr int32 VILE_POISONS_MASTERY_PCT = 150; // Vile Poisons capstone: this % of Mastery is added into the poison and Envenom damage bonus; the tooltip states it (GS5 M1 strength x2; 200 -> 150 on 2026-12-01, gear-scaling GS5 S12, user ruling Assassination A) [fixed].
     constexpr int32 WOUND_MASTERY_PCT = 100; // Improved Poisons capstone: this % of Mastery goes into Wound Poison's bleed bonus; the tooltip states it (GS5 M1 strength x2: was Mastery / 2) [fixed].
     constexpr int32 ZOLDYCK_HEALTH_PCT = 30; // Zoldyck Recipe: live target health threshold, % [fixed].
 }

@@ -17,6 +17,7 @@
 
 #include "DeathKnightMechanics.h"
 #include "Creature.h"
+#include "CritOverflow.h"
 #include "DataMap.h"
 #include "GameTime.h"
 #include "Item.h"
@@ -30,6 +31,7 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "SpellPotency.h"
 #include "TemporarySummon.h"
 #include "Unit.h"
 #include <algorithm>
@@ -1485,7 +1487,7 @@ namespace DeathKnight
         }
 
         // Obliteration capstone (the 1-rank talent's passive 203292): Killing Machine Obliterates x (1 + its EFFECT_1
-        // percent of Mastery; 75 since GS5 S5a, was 100).
+        // percent of Mastery; 250 since GS5 S12, 75 since GS5 S5a, was 100).
         if (flags & FROST_MULT_KM_OBLITERATE)
             if (AuraEffect const* capstone = dk->GetAuraEffect(DeathKnightData::SPELL_OBLITERATION, EFFECT_1))
                 multiplier *= MasteryMultiplier(dk, float(capstone->GetAmount()));
@@ -1538,6 +1540,19 @@ namespace DeathKnight
             DeathKnightData::SPELL_ENDURING_STRENGTH }, EFFECT_0);
         if (extension > 0)
             ExtendPillar(dk, extension);
+    }
+
+    float GetKillingMachineCritOverflowMult(Player const* dk, Unit const* target, Spell const* spell)
+    {
+        SpellInfo const* spellInfo = spell ? spell->GetSpellInfo() : nullptr;
+        if (!dk || !target || !spellInfo)
+            return 1.0f;
+
+        // The melee attack type the Spell picked (Spell::Spell): the off-hand copy 66198 requires the off hand.
+        WeaponAttackType const attackType = spellInfo->HasAttribute(SPELL_ATTR3_REQUIRES_OFF_HAND_WEAPON) ?
+            OFF_ATTACK : BASE_ATTACK;
+        return CritOverflow::GetDamageMult(dk, target, spellInfo, spell->GetSpellSchoolMask(), attackType,
+            float(DeathKnightData::KILLING_MACHINE_CRIT_OVERFLOW_PCT));
     }
 
     void GrantKillingMachine(Player* dk)
@@ -2254,7 +2269,14 @@ namespace DeathKnight
         MinionKind const kind = GetMinionKind(minion);
         float const ownerAp = std::max(0.0f, owner->GetTotalAttackPowerValue(BASE_ATTACK) -
             GetSharedAttackPowerBonus(owner, minion));
-        int32 const share = SharePct(ownerAp, GetMinionApSharePct(kind));
+        int32 share = SharePct(ownerAp, GetMinionApSharePct(kind));
+        // GS5 S12 (2026-12-01, user ruling Unholy Minion A): Lesser Ghouls also take MINION_LESSER_GHOUL_WEAPON_DPS_PCT
+        // of the owner's main-hand weapon DPS as attack power (the Mental Quickness shape: 0 for a caster weapon), the
+        // Necromancy capstone's "10% of your attack power plus 400% of your main-hand weapon's damage per second".
+        if (kind == MinionKind::LesserGhoul)
+            share += int32(std::lround(SpellPotency::GetHybridConversionWeaponDps(owner) *
+                float(DeathKnightData::MINION_LESSER_GHOUL_WEAPON_DPS_PCT) / 100.0f));
+
         if (!SubtractsMinionBaseAp(kind))
             return std::max<int32>(0, share);
 

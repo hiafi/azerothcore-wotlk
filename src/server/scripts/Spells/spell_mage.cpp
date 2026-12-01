@@ -237,6 +237,9 @@ enum MageSpells
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
 constexpr Milliseconds METEOR_IMPACT_DELAY = 3s;
+// Gear-scaling GS5 S12 (2026-12-01, user ruling Arcane) - Arcane Concentration rank 3's Capstone Bonus: Arcane
+// Overload's damage is increased by this % of Mastery (the tooltip states "150% of your Mastery").
+constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 150.0f;
 // How high above the impact point the falling-meteor visual
 // creature (NPC_MAGE_METEOR_MISSILE) spawns - purely cosmetic, chosen only so its fall (timed to
 // take exactly METEOR_IMPACT_DELAY - see npc_mage_meteor_missile) reads as "dropping from the sky"
@@ -4665,6 +4668,14 @@ class spell_mage_arcane_overload : public SpellScript
 
         int32 spellPower = caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_ARCANE);
         int32 damage = int32(float(_manaSpent) * manaPct / 100.0f) + int32(float(spellPower) * spellPowerPct / 100.0f);
+
+        // GS5 S12: Arcane Concentration rank 3's Capstone Bonus - +ARCANE_OVERLOAD_MASTERY_PCT % of Mastery. Applied
+        // to the injected base, so the damage spell's own done/taken mods (Arcane Power, Versatility, crit) stack on
+        // top as before. Overload costs no mana, so the Clearcasting half of the clause never reaches it (no double).
+        if (Player const* player = caster->ToPlayer())
+            if (player->HasAura(SPELL_MAGE_ARCANE_CONCENTRATION_R3))
+                damage = int32(float(damage) * (1.0f + std::max(0.0f, player->GetMasteryPercentage()) *
+                    ARCANE_OVERLOAD_MASTERY_PCT / 10000.0f));
 
         if (_targetIndex >= 5)
             damage = int32(damage * std::max(0.5f, 1.0f - 0.1f * float(_targetIndex - 4)));

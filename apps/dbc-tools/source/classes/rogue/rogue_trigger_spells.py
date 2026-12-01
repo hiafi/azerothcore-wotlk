@@ -4,7 +4,7 @@ Rogue - spells that are never directly cast - proc/periodic-tick effects, trigge
 Split from a single source/classes/rogue.py via split_class_file.py (.agents/plans/spell-source-dsl/spell-source-dsl.PLAN.md) - see source/classes/README.md for the multi-file layout and lib/dsl/registry.py's load_class_package for how cross-file references (`from .rogue_...` below) resolve.
 """
 
-from lib.dsl import AuraType, DispelType, Effect, EffectType, PowerType, School
+from lib.dsl import AuraType, DispelType, Effect, EffectType, PowerType, School, SpellModOp
 from lib.dsl.registry import leave_spell_group, pot_text, procs_on, remove_spell_proc, scripted_by, spell, unbind_script
 
 from . import _masks as m
@@ -1684,17 +1684,22 @@ improved_poisons_14113 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +15% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
         ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1706,6 +1711,7 @@ improved_poisons_14113 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -1723,17 +1729,22 @@ improved_poisons_14114 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +30% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
         ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1745,6 +1756,7 @@ improved_poisons_14114 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -1762,17 +1774,22 @@ improved_poisons_14115 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +40% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
         ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1784,6 +1801,7 @@ improved_poisons_14115 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -2854,7 +2872,7 @@ vile_poisons_16513 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2897,7 +2915,7 @@ vile_poisons_16514 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2940,7 +2958,7 @@ vile_poisons_16515 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by 200% of your Mastery.',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,

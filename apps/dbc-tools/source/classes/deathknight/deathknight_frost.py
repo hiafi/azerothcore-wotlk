@@ -534,7 +534,7 @@ scripted_by(final_roar_burst_203291, 'spell_dk_final_roar')
 # =====================================================================================================================
 
 obliteration_203292 = _passive_rank(
-    203292, 'Obliteration', [_dummy_aura(), _dummy_aura(74)], _ICON_OBLITERATION, _ROW_OBLITERATION, 1,
+    203292, 'Obliteration', [_dummy_aura(), _dummy_aura(249)], _ICON_OBLITERATION, _ROW_OBLITERATION, 1,
     _capstone_text(
         'While Pillar of Frost is active, your Frost Strike, Howling Blast and Glacial Advance always grant Killing '
         'Machine and have a 30% chance to activate a depleted Frost Rune.',
@@ -547,8 +547,10 @@ obliteration_203292 = _passive_rank(
     '(see Unleashed Frenzy). spell_dk_obliteration: CheckProc HasAura(Pillar of Frost), OnProc grants a Killing '
     'Machine '
     'stack, then rolls OBLITERATION_RUNE_PCT x Proc Chance for the Frost Rune helper 203293. The capstone (eff1 DUMMY '
-    '75, stored 74: that % of Mastery added to a Killing Machine Obliterate) reads GetAuraEffect(203292, EFFECT_1); '
-    'GS5 S5a 2026-11-30, user ruling Frost DK Obliteration A: was 100% via HasAura(203292). Icon 4157 (not 2639). '
+    '250, stored 249: that % of Mastery added to a Killing Machine Obliterate) reads GetAuraEffect(203292, EFFECT_1); '
+    'GS5 S5a 2026-11-30, user ruling Frost DK Obliteration A: was 100% via HasAura(203292). 75 -> 250 (stored 74 -> '
+    '249; 2026-12-01, gear-scaling GS5 S12, user ruling Obliteration B, the Frostwyrm\'s Wrath number). Icon 4157 '
+    '(not 2639). '
     'SpellLevel 9 + 5 x 8 + 1.',
 )
 procs_on(
@@ -805,6 +807,9 @@ custom_attr(breath_of_sindragosa_203306, attributes=_CU_AURA_CANNOT_BE_SAVED)
 # ---- S2a script numbers (S2-HANDOFF section 3 "New DeathKnightData consts"; header names are the first argument) ----
 _C = [
     ("KILLING_MACHINE_MAX_STACKS", 2, "Killing Machine stack cap (buff 203320)."),
+    ("KILLING_MACHINE_CRIT_OVERFLOW_PCT", 2, "Killing Machine: a Killing Machine Obliterate's crit chance above 100% "
+     "adds this % critical strike damage per 1% (GS5 S12, 2026-12-01, user ruling Obliteration A; the buff text "
+     "states it)."),
     ("DEATHCHILL_DAMAGE_PCT", 20, "Deathchill direct-damage bonus percent."),
     ("HUNGERING_COLD_SLOW_STACKS_TO_FREEZE", 2, "Slow stacks that trigger the Hungering Cold freeze."),
     ("HUNGERING_COLD_STORM_MS", 10000, "Hungering Cold storm duration (a new Howling Blast resets it to this)."),

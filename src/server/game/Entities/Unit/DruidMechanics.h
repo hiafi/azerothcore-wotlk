@@ -632,10 +632,10 @@ namespace Druid
     // The Swell count a Pulverize/Upheaval hit deals damage for: Berserk's EFFECT_1 value (2)
     // while Berserk is up, otherwise min(2, stacks).
     uint8 GetSwellStacksForDamage(Unit const* unit);
-    // GS5 S6 (2026-12-01, user ruling): Splintering Blows' clause (eff1 DUMMY, 2 = % per point, at every rank). The
-    // damage multiplier for a Pulverize or Savage Bite hit: 1 + eff1 / 100 x (crit chance - 100), the chance as the
-    // engine rolls it (SpellDoneCritChance then the target's SpellTakenCritChance). 1 without a rank or at or
-    // below 100%. Applied in their OnHit (before the crit bonus), so a crit's damage gains it.
+    // GS5 S6 (2026-12-01, user ruling): Splintering Blows' clause (eff1 DUMMY = % per point, at every rank; 1 since
+    // GS5 S12, was 2). The damage multiplier for a Pulverize or Savage Bite hit: 1 + eff1 / 100 x (crit chance - 100),
+    // the chance as the engine rolls it (CritOverflow::GetDamageMult). 1 without a rank or at or below 100%. Applied
+    // in their OnHit (before the crit bonus), so a crit's damage gains it.
     float GetCritOverflowDamageMult(Unit const* caster, Unit const* target, SpellInfo const* spellInfo);
     void AddSwell(Unit* unit, uint8 count);
     // Returns the stacks actually removed (0 under Berserk or with no Swell up) - FERAL-ADDENDUM
