@@ -697,7 +697,7 @@ claw_16827 = spell(
         ' Ruling 23 (user 2026-11-13, hunter-pet-families): ap_potency 25.5 -> x1.5 (kits.basic_potency, Ferocity/Tenacity basic scale).'
         ' Effect 1 ap_potency 38.25 -> 26.5455 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).'
     ),
-    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Claw the enemy, causing {pot1} Physical damage.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 6762, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Claw the enemy, causing {pot1} Physical damage. Its cooldown recovers faster with the hunter\'s haste.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 6762, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -731,7 +731,7 @@ bite_17253 = spell(
         ' Effect 1 ap_potency 61.2 -> 42.4728 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).'
         ' Effect 1 ap_potency 42.4728 -> 38.2255 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM / SV x0.90 (the pet basic attack, shared)).'
     ),
-    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Bite the enemy, causing {pot1} Physical damage.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 376, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Bite the enemy, causing {pot1} Physical damage. Its cooldown recovers faster with the hunter\'s haste.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 376, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -1173,7 +1173,7 @@ kill_command_34026 = spell(
     mana_cost_pct=3,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=44.4016, potency_kind='direct', implicit_target_a=6),  # GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=39.9614, potency_kind='direct', implicit_target_a=6),  # GS5 S7 x0.90 (was 44.4016); GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
         Effect(type=EffectType.DUMMY, implicit_target_a=6),
     ],
     spell_icon_id=2226,
@@ -1194,6 +1194,7 @@ kill_command_34026 = spell(
         ' Effect 1 ap_potency 46.1555 -> 44.4016 (x0.962) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% DPS-neutral trim, x0.962 on its BM-only abilities).'
         ' Effect 1 ap_potency 44.4016 -> 47.7317 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
         ' Effect 1 ap_potency 47.7317 -> 44.4016 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it).'
+        ' Effect 1 ap_potency 44.4016 -> 39.9614 (x0.90) (2026-12-01, gear-scaling GS5 S7, user ruling BM B: Kill Command joins the Cooldown Haste allow list (Player.cpp); the ilvl 66 kit carries 66 Cooldown Haste rating = 11%, so ~+11% casts).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -1386,7 +1387,7 @@ smack_49966 = spell(
     spell_icon_id=473,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 11 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P8 (hunter exotic-pet pass): converted to sp_potency=21.2/ap_potency=12.4 (33.6 total, potency-report base-implied default), split 0.6316/0.3684 to match the live SP/AP coefficient ratio (0.120/0.070), same family-sibling treatment P7 used for Claw/Smack.. H0-P1 (PET.md 4.3): 0 Focus, RecoveryTime 4000, pure AP ap_potency 25.5 (sp_potency removed, pet SP is 0), d2 b23 PET_BASIC_ATTACK added (SpellClassMask_3), pet_owner_scaling so the tooltip reads $RAP and $SP (4.3a). Ruling 23 (user 2026-11-13, hunter-pet-families): ap_potency 25.5 -> x1.5 (kits.basic_potency, Ferocity/Tenacity basic scale).'
     ' Effect 1 ap_potency 38.25 -> 26.5455 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).',
-    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Smack the enemy, causing {pot1} Physical damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 6762, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Smack the enemy, causing {pot1} Physical damage. Its cooldown recovers faster with the hunter\'s haste.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 6762, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 

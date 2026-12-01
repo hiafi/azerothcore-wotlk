@@ -27,6 +27,7 @@
 #include <vector>
 
 class AuraEffect;
+class Creature;
 class Guardian;
 class ObjectGuid;
 class Pet;
@@ -180,6 +181,10 @@ namespace Hunter
 
     PetType GetPetType(Unit const* petOrGuardian);            // CreatureFamilyEntry::petTalentType
     PetKit const& GetPetKit(uint32 creatureFamily);           // PET 4.2 + 4.9; unknown family -> its type's default
+    // Gear-scaling GS5 S7 (user ruling BM A): a hunter pet's family basic attack (Bite, Claw, Smack, Venom Spit,
+    // Cunning Spit, any rank) recovers faster with its owner's spell haste: `cooldown` / (1 + spell haste). Any other
+    // creature or spell gets `cooldown` back unchanged. Called from Creature::AddSpellCooldown.
+    uint32 GetPetBasicAttackCooldown(Creature const* creature, SpellInfo const* spellInfo, uint32 cooldown);
     uint32 GetCommandSpell(Unit const* pet, uint8 slot);      // slot 0 = Command I, 1 = Command II (BM S1)
     bool HasActivePet(Player const* owner);                   // pet exists, alive, in world (MM Lone Survivor)
     SpellCastResult CheckPetCanAct(Player* owner, Unit* target, SpellInfo const* petSpell);

@@ -215,10 +215,10 @@ def _weapon_strike(percent, target=_TARGET_UNIT_TARGET_ENEMY, **kwargs):
 # [tune], eff1 TRIGGER_SPELL -> 204491 on the target (the hit lands before the debuff: the multiplier hook skips the
 # button's own id as well, D3). Icon 90421 (patch-I, playtest 2026-10-30; was Slam's 559). Visual 39.
 # GS5 M1 (2026-11-28, user ruling: Mastery only through a capstone bonus; strength group x2): the Mastery term moved
-# out of the main text into a Capstone Bonus clause on the single rank. The 150% (200% until GS5 S5a, 2026-11-30, user
-# ruling Arms A, with the base 15% -> 20%) is COLOSSUS_SMASH_MASTERY_FACTOR and the 20% COLOSSUS_SMASH_PCT in
-# WarriorMechanics.cpp (change both together).
-_COLOSSUS_SMASH_CAPSTONE = "Colossus Smash's damage bonus is increased by 150% of your Mastery."
+# out of the main text into a Capstone Bonus clause on the single rank. The 125% (200% until GS5 S5a, 2026-11-30, user
+# ruling Arms A, with the base 15% -> 20%; 150% until GS5 S7, 2026-12-01, user ruling Arms B, with the base 20% -> 22%)
+# is COLOSSUS_SMASH_MASTERY_FACTOR and the 22% COLOSSUS_SMASH_PCT in WarriorMechanics.cpp (change both together).
+_COLOSSUS_SMASH_CAPSTONE = "Colossus Smash's damage bonus is increased by 125% of your Mastery."
 colossus_smash_204490 = _arms(
     204490, 'Colossus Smash',
     [_weapon_strike(335),
@@ -234,9 +234,10 @@ colossus_smash_204490 = _arms(
     '(2026-10-31, DPS balance pass 1031, user ruling: Arms damage -25%). Effect 1 weapon_potency 315 -> 378 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Colossus Smash +20%). Effect 1 weapon_potency 378 -> 455 (457.38 rounded to the nearest 5, so x1.204; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5), tooltip 378% -> 455% (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 455 -> 365 (x0.802, nearest 5), tooltip 455% -> 365% (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80). GS5 M1 (2026-11-28): '
     'the Mastery term is a Capstone Bonus clause at 200% of Mastery (was "15% plus your Mastery" in the main text). '
     'Effect 1 weapon_potency 365 -> 335 (x0.918, nearest 5), tooltip 365% -> 335% (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim). '
-    'Tooltip "by 15%" -> "by 20%" and the capstone 200% -> 150% of Mastery (2026-11-30, gear-scaling GS5 S5a, user ruling Arms A).',
+    'Tooltip "by 15%" -> "by 20%" and the capstone 200% -> 150% of Mastery (2026-11-30, gear-scaling GS5 S5a, user ruling Arms A). '
+    'Tooltip "by 20%" -> "by 22%" and the capstone 150% -> 125% of Mastery (2026-12-01, gear-scaling GS5 S7, user ruling Arms B).',
     _raw(_desc('Smash the target for 335% weapon damage and expose it for 6 sec, increasing the damage it takes from '
-               'you by 20%. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
+               'you by 22%. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
                _COLOSSUS_SMASH_CAPSTONE, last=True),
          level=40, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
@@ -257,7 +258,7 @@ colossus_smash_debuff_204491 = _arms(
     'warrior-rework S2 A2 (D3): the debuff 204490 triggers, Avatar / Weight of the Earth / the Sweeping copy cast. '
     'Visible APPLY_AURA DUMMY (never aura 271, handoff C1) on the target, 6 s (DurationIndex 32), AttributesEx3 0x80 '
     '(DOT_STACKING_RULE: one instance per caster), SpellClassMask_3 = 0x2 (d2 b1; Two-Handed Weapon Mastery\'s '
-    'DURATION mod reads it), 50000 yd. The caster-only +20% (15% until GS5 S5a) is WarriorUnitScript\'s, not an aura.',
+    'DURATION mod reads it), 50000 yd. The caster-only +22% (15% until GS5 S5a, 20% until GS5 S7) is WarriorUnitScript\'s, not an aura.',
     _raw('Taking more damage from the warrior who smashed it.', 'Taking more damage from the warrior who smashed it.',
          AttributesEx3=_ATTR3_DOT_STACKING_RULE, SpellClassMask_3=_masks.COLOSSUS_SMASH, SpellVisualID_1=_SV_SUNDER,
          SpellPriority=50),

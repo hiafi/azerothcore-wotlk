@@ -822,8 +822,8 @@ obliterate_66198 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=98, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=4.125, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=107, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=4.4963, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2639,
@@ -838,6 +838,7 @@ obliterate_66198 = spell(
         'flag the main hand sets (spell_dk_frost_offhand), and the helper adds the missing half flat back. SpellLevel 20 = the '
         'main hand\'s. d1 b17 is kept: the Killing Machine crit mod (203320) reaches the copy. '
         'weapon_potency 118 -> 130 and sp_potency 5 -> 5.5 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%; mirrors 203054).'
+        ' weapon_potency 98 -> 107 (x1.092, whole number) and sp_potency 4.125 -> 4.4963 (x1.09) (2026-12-01, gear-scaling GS5 S7, user ruling Obliteration A: Killing Machine chance halved, Obliterate x1.09).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A brutal instant attack with your off-hand weapon that deals $s1% weapon damage plus {pot2.avg}.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RuneCostID': 2330, 'SpellClassMask_2': 131072, 'SpellClassSet': 15, 'SpellLevel': 20, 'SpellVisualID_1': 11613, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -3261,16 +3262,17 @@ killing_machine_51123 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 3% chance to make your next Obliterate a critical strike that deals Frost '
+        'Your auto attacks have a 2% chance to make your next Obliterate a critical strike that deals Frost '
         'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 6 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 3% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 4 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 2% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 6 -> 4, text 3% -> 2% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -3283,16 +3285,17 @@ killing_machine_51127 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 6% chance to make your next Obliterate a critical strike that deals Frost '
+        'Your auto attacks have a 3% chance to make your next Obliterate a critical strike that deals Frost '
         'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 12 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 6% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 6 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 3% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 12 -> 6, text 6% -> 3% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -3305,16 +3308,17 @@ killing_machine_51128 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 10% chance to make your next Obliterate a critical strike that deals Frost '
+        'Your auto attacks have a 5% chance to make your next Obliterate a critical strike that deals Frost '
         'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 20 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 10% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 10 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 5% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 20 -> 10, text 10% -> 5% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -4762,10 +4766,11 @@ _PROC_HIT_THREAT_OF_THASSARIAN = 0x477       # NORMAL | CRITICAL | MISS | DODGE 
 # rows are live would shadow them, lint check_shadowed_spell_procs). DONE_MELEE_AUTO_ATTACK covers both hands; the Chance is the
 # two-hander value, spell_dk_killing_machine_talent (CheckProc: owner, not triggered, one-hander) halves it. The auto attack flag
 # carries no spell phase, so SpellPhaseMask stays 0 (a phase on a non-spell flag logs "won't be used" at boot and fails the lint).
-# Ranks 4 / 5 (51129 / 51130) are no longer granted: their stock PPM rows go.
-procs_on(killing_machine_51123, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=6.0)
-procs_on(killing_machine_51127, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=12.0)
-procs_on(killing_machine_51128, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=20.0)
+# Ranks 4 / 5 (51129 / 51130) are no longer granted: their stock PPM rows go. GS5 S7 (2026-12-01, user ruling Obliteration A):
+# chances halved, 6 / 12 / 20 -> 4 / 6 / 10 (one-hander display 3 / 6 / 10% -> 2 / 3 / 5%).
+procs_on(killing_machine_51123, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=4.0)
+procs_on(killing_machine_51127, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=6.0)
+procs_on(killing_machine_51128, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=10.0)
 remove_spell_proc(51129)
 remove_spell_proc(51130)
 unbind_script(-51123, 'spell_gen_no_offhand_proc')       # it blocks off-hand procs (spell_generic.cpp:815-829); off-hand swings roll too

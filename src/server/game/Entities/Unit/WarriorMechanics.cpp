@@ -214,12 +214,14 @@ namespace Warrior
 
         // ---- S2: Arms (S2 handoff D3-D25, WP brief R1-R21) ----
         // D3: Colossus Smash's damage-taken bonus before Mastery [fixed]. 15 -> 20 (GS5 S5a 2026-11-30, user ruling
-        // Arms A; tooltip "by 20%" in warrior_arms.py, change both together).
-        constexpr float COLOSSUS_SMASH_PCT = 20.0f;
+        // Arms A), 20 -> 22 (GS5 S7 2026-12-01, user ruling Arms B); tooltip "by 22%" in warrior_arms.py, change
+        // both together.
+        constexpr float COLOSSUS_SMASH_PCT = 22.0f;
         // GS5 M1 (2026-11-28, strength group x2): the Capstone Bonus adds 200% of Mastery to the 15%; GS5 S5a
-        // (2026-11-30, user ruling Arms A): 150% of Mastery on 20% (tooltip "increased by 150% of your Mastery",
-        // warrior_arms.py _COLOSSUS_SMASH_CAPSTONE; change both together).
-        constexpr float COLOSSUS_SMASH_MASTERY_FACTOR = 1.5f;
+        // (2026-11-30, user ruling Arms A): 150% of Mastery on 20%; GS5 S7 (2026-12-01, user ruling Arms B): 125% of
+        // Mastery on 22% (tooltip "increased by 125% of your Mastery", warrior_arms.py _COLOSSUS_SMASH_CAPSTONE;
+        // change both together).
+        constexpr float COLOSSUS_SMASH_MASTERY_FACTOR = 1.25f;
         // D3: each Mortal Strike hit cuts Colossus Smash's cooldown by this much (real time).
         constexpr Milliseconds COLOSSUS_SMASH_MORTAL_STRIKE_CUT = 2s;
         // D4: the copy's share of the main hit without Improved Sweeping Strikes (60/65% from its DUMMY carrier).
@@ -942,7 +944,7 @@ namespace Warrior
             return 1.0f;
 
         // Q7: Mastery only with the Colossus Smash talent (its castable single rank 204490, so HasSpell works; its
-        // Capstone Bonus), at 150% (GS5 S5a); Avatar / Weight of the Earth debuffs without it are the flat 20%.
+        // Capstone Bonus), at 125% (GS5 S7); Avatar / Weight of the Earth debuffs without it are the flat 22%.
         float pct = COLOSSUS_SMASH_PCT;
         if (Player const* warrior = attacker->ToPlayer())
             if (warrior->HasSpell(WarriorData::SPELL_COLOSSUS_SMASH))

@@ -2555,8 +2555,8 @@ summon_water_elemental_31687 = spell(
         Effect(type=EffectType.DUMMY, implicit_target_a=47),
     ],
     spell_icon_id=2134,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx': 1, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summon a Water Elemental to fight for the caster$?(s70937)[][ for $70907d].', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 2048, 'SpellClassSet': 3, 'SpellLevel': 50, 'SpellVisualID_1': 7866, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='pulled from existing data. Tooltip: "It shares your critical strike chance, haste and Versatility." (2026-12-01, gear-scaling GS5 S7: the Water Elemental gets the shaman Elemental Mirror pair 202285 / 202286 through spell_mage_water_elemental_mirror on Mage Pet Scaling 35657).',
+    raw_overrides={'AttributesEx': 1, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summon a Water Elemental to fight for the caster$?(s70937)[][ for $70907d]. It shares your critical strike chance, haste and Versatility.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 2048, 'SpellClassSet': 3, 'SpellLevel': 50, 'SpellVisualID_1': 7866, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -2659,6 +2659,9 @@ meteor_200095 = spell(
     raw_overrides={'BaseLevel': 58, 'SpellLevel': 58, 'MaxLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 0, 'InterruptFlags': 8, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellClassMask_3': 32, 'SpellPriority': 50, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Targets': 64, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Calls down a meteor which lands at the target location after 3 sec, dealing $200096s1 Fire damage to all enemies within $200096a1 yards, and burns the ground, dealing $200096o2 Fire damage over $200096d to all enemies in the area.', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellVisualID_1': 90002},
 )
 scripted_by(meteor_200095, 'spell_mage_meteor')
+# GS5 S7: Mage Pet Scaling 01 (on the Water Elemental) adds the owner-stat mirror pair; a second script next to the
+# stock spell_mage_pet_scaling binding.
+scripted_by(35657, 'spell_mage_water_elemental_mirror')
 # First real user of trained_by() - 212 is the TrainerId every other level-58+ Mage spell on this
 # deployment is taught from (data/sql/updates/db_world/2026_09_10_13.sql). Cost matches
 # Invisibility's (66) level-58 row.

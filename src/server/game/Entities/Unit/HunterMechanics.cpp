@@ -896,6 +896,31 @@ namespace Hunter
         return GetTypeDefaultKit(GetFamilyPetType(creatureFamily));
     }
 
+    uint32 GetPetBasicAttackCooldown(Creature const* creature, SpellInfo const* spellInfo, uint32 cooldown)
+    {
+        if (!cooldown || !creature || !spellInfo || !creature->IsPet())
+            return cooldown;
+
+        Pet const* pet = static_cast<Pet const*>(creature);
+        if (pet->getPetType() != HUNTER_PET)
+            return cooldown;
+
+        Player const* owner = pet->GetOwner();
+        CreatureTemplate const* creatureTemplate = pet->GetCreatureTemplate();
+        if (!owner || !creatureTemplate)
+            return cooldown;
+
+        uint32 const basic = GetPetKit(creatureTemplate->family).basic;
+        if (!basic || sSpellMgr->GetFirstSpellInChain(spellInfo->Id) != sSpellMgr->GetFirstSpellInChain(basic))
+            return cooldown;
+
+        // Spell haste, the one haste (Systems.md section 3; Paladin::GetCooldownSpellHasteDivisor's shape): lower
+        // UNIT_MOD_CAST_SPEED = faster; a net slow never lengthens the cooldown.
+        float const castSpeed = owner->GetFloatValue(UNIT_MOD_CAST_SPEED);
+        float const divisor = castSpeed > 0.0f ? std::max(1.0f, 1.0f / castSpeed) : 1.0f;
+        return uint32(float(cooldown) / divisor);
+    }
+
     uint32 GetCommandDisplaySpell(uint32 commandedSpellId)
     {
         for (CommandDisplay const& row : COMMAND_DISPLAYS)

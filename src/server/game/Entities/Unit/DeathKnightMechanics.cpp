@@ -1493,7 +1493,8 @@ namespace DeathKnight
         // Breath of Sindragosa (a 1-rank talent: its capstone is always on): Mastery, then Frostwyrm's Wrath's ramp
         // (203305 is only ever applied with the r2 capstone). Every tick target; the caller applies
         // BREATH_SECONDARY_PCT to the secondaries. GS5 M1: the Frostwyrm's Wrath r2 capstone (Breath build only) raises
-        // the Mastery term to its eff2 percent of Mastery (300); without it Breath takes Mastery 1:1 (Obliteration).
+        // the Mastery term to its eff2 percent of Mastery (250 since GS5 S7); without it Breath takes Mastery 1:1
+        // (Obliteration).
         if (breathTick)
         {
             float masteryPct = std::max(0.0f, dk->GetMasteryPercentage());

@@ -514,6 +514,7 @@ namespace ShamanData
     constexpr uint32 SPELL_SPIRIT_GUARD_STORMSTRIKE_R2 = 202452; // spirit_guard_stormstrike_r2_202452
     constexpr uint32 SPELL_SPIRIT_GUARD_STORMSTRIKE_R3 = 202453; // spirit_guard_stormstrike_r3_202453
     constexpr uint32 SPELL_TOUGHNESS_SHIELD = 202454; // toughness_shield_202454
+    constexpr uint32 SPELL_MENTAL_QUICKNESS_WEAPON = 202456; // mental_quickness_weapon_202456
     constexpr uint32 SPELL_RAZE_RANK1 = 202520; // raze_rank1_202520
     constexpr uint32 SPELL_RAZE_RANK2 = 202521; // raze_rank2_202521
     constexpr uint32 SPELL_RAZE_RANK3 = 202522; // raze_rank3_202522
@@ -724,6 +725,9 @@ namespace ShamanData
     constexpr int32 MOLTEN_FURY_RAMP_PCT = 10; // Molten Fury capstone: Magma Totem damage bonus per pulse already fired, percent [fixed].
     constexpr int32 MQ_MELEE_PCT = 5; // Mental Quickness capstone: melee ability damage bonus after a damaging spell, percent [fixed].
     constexpr int32 MQ_SPELLS_PCT = 10; // Mental Quickness capstone: spell damage bonus after a direct melee ability, percent [fixed].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R1 = 200; // Mental Quickness rank 1: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R2 = 400; // Mental Quickness rank 2: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R3 = 600; // Mental Quickness rank 3: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
     constexpr int32 MW_CHANCE_STEP = 7; // Maelstrom Weapon: chance per rank, percent (7 / 14 / 21; Proc Chance applies) [tune].
     constexpr int32 NG_ICD_MS = 30000; // Nature's Guardian capstone: internal cooldown, ms [tune] (the stock cooldown).
     constexpr int32 NG_THRESHOLD_PCT = 30; // Nature's Guardian capstone: health percent a damaging attack must bring the shaman below [fixed].
@@ -825,4 +829,5 @@ namespace ShamanData
     constexpr int32 WATER_ELEMENTAL_BONUS_PCT = 50; // Water Elemental damage bonus (Power of the Elements), percent [fixed]. 30 -> 50 (2026-11-26, raid-buff-sets retune R1, user ruling).
     constexpr int32 WOLF_DURATION_MS = 20000; // Elemental Spirits: wolf duration, ms [fixed]; also 51533's and the timer 202407's duration.
     constexpr int32 WOLF_FS_POTENCY = 25; // Spirit Flame Shock: potency per 3 s tick [tune]; also the 202408 row.
+    constexpr int32 WOLF_MELEE_DAMAGE_PCT = 67; // Elemental Spirit wolves: melee damage multiplier, percent (GS5 S7 counter for the owner-stat mirror) [tune].
 }

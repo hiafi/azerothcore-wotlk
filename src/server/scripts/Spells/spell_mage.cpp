@@ -21,6 +21,7 @@
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "GameTime.h"
+#include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MageMechanics.h"
@@ -1649,6 +1650,44 @@ class spell_mage_pet_scaling : public AuraScript
         OnEffectApply += AuraEffectApplyFn(spell_mage_pet_scaling::HandleEffectApply, EFFECT_ALL, SPELL_AURA_ANY, AURA_EFFECT_HANDLE_REAL);
         DoEffectCalcPeriodic += AuraEffectCalcPeriodicFn(spell_mage_pet_scaling::CalcPeriodic, EFFECT_ALL, SPELL_AURA_ANY);
         OnEffectPeriodic += AuraEffectPeriodicFn(spell_mage_pet_scaling::HandlePeriodic, EFFECT_ALL, SPELL_AURA_ANY);
+    }
+};
+
+// Custom: gear-scaling GS5 S7 (user ruling 2026-12-01) - 35657 Mage Pet Scaling 01, a second script next to the stock
+// spell_mage_pet_scaling: on the Water Elemental (510 temporary, 37994 Glyph of Eternal Water) the mage adds the
+// shaman's Elemental Mirror pair (202285 / 202286), so it inherits the mage's crit, haste and Versatility;
+// spell_gen_owner_stat_mirror sets and refreshes the amounts (the treant / elemental precedent, S6). Other mage
+// summons that carry 35657 (Mirror Image) are left alone.
+class spell_mage_water_elemental_mirror : public AuraScript
+{
+    PrepareAuraScript(spell_mage_water_elemental_mirror);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo(
+            { ShamanData::SPELL_ELEMENTAL_MIRROR, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* elemental = GetUnitOwner();
+        if (elemental->GetEntry() != NPC_WATER_ELEMENTAL_TEMP && elemental->GetEntry() != NPC_WATER_ELEMENTAL_PERM)
+            return;
+
+        Unit* ownerUnit = elemental->GetOwner();
+        Player* owner = ownerUnit ? ownerUnit->ToPlayer() : nullptr;
+        if (!owner)
+            return;
+
+        for (uint32 spellId : { ShamanData::SPELL_ELEMENTAL_MIRROR, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY })
+            if (!elemental->HasAura(spellId, owner->GetGUID()))
+                owner->AddAura(spellId, elemental);
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_mage_water_elemental_mirror::HandleApply, EFFECT_0, SPELL_AURA_ANY,
+            AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -4698,6 +4737,7 @@ void AddSC_mage_spell_scripts()
     RegisterSpellScript(spell_mage_burnout);
     RegisterSpellScript(spell_mage_burnout_trigger);
     RegisterSpellScript(spell_mage_pet_scaling);
+    RegisterSpellScript(spell_mage_water_elemental_mirror); // Custom: gear-scaling GS5 S7
     RegisterSpellScript(spell_mage_brain_freeze);
     RegisterSpellScript(spell_mage_glyph_of_eternal_water);
     RegisterSpellScript(spell_mage_dragon_breath);

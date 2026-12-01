@@ -469,8 +469,8 @@ obliterate_203054 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=130, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=11, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=140, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=11.99, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=2639,
@@ -484,7 +484,9 @@ obliterate_203054 = spell(
         'NORMALIZED_WEAPON_DMG sp_potency 10 direct T 1500; no EFFECT_2 (the core\'s per-disease value reads 0). '
         'RuneCostID 2600 = 1 Frost + 15 RP. d1 b17 (m.OBLITERATE) is the only family bit. Disease consumption is '
         'suppressed by the always-100 guard 203055. weapon_potency 118 -> 130 (weapon_potency must be whole: 118 x 1.1 = '
-        '129.8, rounded) and sp_potency 10 -> 11 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%).'
+        '129.8, rounded) and sp_potency 10 -> 11 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%). '
+        'weapon_potency 130 -> 140 (x1.077; 141.7 to the nearest 5) and sp_potency 11 -> 11.99 (x1.09) (2026-12-01, '
+        'gear-scaling GS5 S7, user ruling Obliteration A: Killing Machine chance halved, Obliterate x1.09).'
     ),
     raw_overrides={
         'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1,

@@ -2378,34 +2378,37 @@ lightning_overload_30679 = _talent(
 
 mental_quickness_30812 = _talent(
     30812, 'Mental Quickness', 'Rank 1',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 16, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 16, 127)], 2022,
-    _cap('Increases your spell power by 17% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 7, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 7, 127)], 2022,
+    _cap('Increases your spell power by 8% of your attack power plus 200% of your main-hand weapon\'s damage per second.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 25% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
-          ' Spell power 25% -> 17% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 25% -> 17% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 17% of attack power -> 8% of attack power (eff0 / eff1 stored 7) plus 200% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R1, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
 )
 
 
 mental_quickness_30813 = _talent(
     30813, 'Mental Quickness', 'Rank 2',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 32, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 32, 127)], 2022,
-    _cap('Increases your spell power by 33% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 16, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 16, 127)], 2022,
+    _cap('Increases your spell power by 17% of your attack power plus 400% of your main-hand weapon\'s damage per second.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 50% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
-          ' Spell power 50% -> 33% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 50% -> 33% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 33% of attack power -> 17% of attack power (eff0 / eff1 stored 16) plus 400% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R2, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
 )
 
 
 mental_quickness_30814 = _talent(
     30814, 'Mental Quickness', 'Rank 3',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 49, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 49, 127), _dummy(0)], 2022,
-    _cap('Increases your spell power by 50% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 24, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 24, 127), _dummy(0)], 2022,
+    _cap('Increases your spell power by 25% of your attack power plus 600% of your main-hand weapon\'s damage per second.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=True),
     EffectMiscValueB_1=1, ProcChance=100, ProcTypeMask=0x10010,
     notes="S3a A2: spell power 75% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone. Rank 3 eff3 DUMMY carrier for spell_sha_enh_mental_quickness (spell_proc 30814: melee spell / magic damage hits, PROC_ATTR_TRIGGERED_CAN_PROC because Stormstrike's hits are the triggered 32175 / 32176; the script dedupes once per cast)."
-          ' Spell power 75% -> 50% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 75% -> 50% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 50% of attack power -> 25% of attack power (eff0 / eff1 stored 24) plus 600% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R3, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
 )
 
 

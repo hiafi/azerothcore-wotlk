@@ -336,7 +336,9 @@ elemental_mirror_202285 = spell(
     notes=NOTE + 'gear-scaling S6: hidden mirror aura on an elemental, owner-added. eff0 MOD_CRIT_PCT (290) = owner '
           'crit (the higher of spell and melee crit) - 5 - crit auras the elemental shares with the owner, eff1 '
           'HASTE_ALL (193) = owner spell haste (bolt casts and melee swings), eff2 +V damage done (Versatility). '
-          'Amounts stored 0, set live by spell_gen_owner_stat_mirror. Family 0 (no SpellMods on it).',
+          'Amounts stored 0, set live by spell_gen_owner_stat_mirror. Family 0 (no SpellMods on it). GS5 S7 '
+          '(2026-12-01): the mage\'s Water Elemental (510 / 37994, spell_mage_water_elemental_mirror) and the Elemental Spirit wolves '
+          '(300262-300265, ShamanSpiritWolfAI::IsSummonedBy) get this pair too.',
     raw_overrides=dict(_MIRROR_RAW),
 )
 scripted_by(elemental_mirror_202285, 'spell_gen_owner_stat_mirror')

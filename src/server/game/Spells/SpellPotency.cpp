@@ -407,3 +407,12 @@ float SpellPotency::ApWeaponFlatMultiplier(float share, float weaponDps, float r
 
     return 1.0f + share * (weaponDps / referenceDps - 1.0f);
 }
+
+float SpellPotency::GetMainHandWeaponDps(Player const* player)
+{
+    if (!player)
+        return 0.0f;
+
+    Item const* weapon = player->GetWeaponForAttack(BASE_ATTACK);
+    return weapon ? MainHandWeaponDps(player, weapon->GetTemplate()) : 0.0f;
+}

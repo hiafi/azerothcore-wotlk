@@ -153,7 +153,7 @@ SPECS: dict[str, tuple] = {
     "Deep Wounds": ((12834, 12849, 12867),
                     [(0, AURA_PROC_TRIGGER, 0, (0, 0, 0), Z), (1, AURA_DUMMY, 0, (9, 19, 29), Z)], PASSIVE_ROW,
                     {"EffectTriggerSpell_1": (12162, 12850, 12868)}),
-    "Improved Overpower": ((12290, 12963), [(0, AURA_SPELLMOD_FLAT, OP_CRIT, (19, 39), (0x4, 0, 0))],
+    "Improved Overpower": ((12290, 12963), [(0, AURA_SPELLMOD_FLAT, OP_CRIT, (29, 59), (0x4, 0, 0))],  # GS5 S7
                            PASSIVE_ROW, {}),
     "Two-Handed Weapon Specialization": ((12163, 12711, 12712),
                                          [(0, AURA_DMG_DONE_PCT, 1, (0, 1, 2), Z),
@@ -409,7 +409,7 @@ TOOLTIP_FRAGMENTS = {
     16494: ("critical strike damage bonus of your Warrior abilities by 20%",),
     12834: ("bleed for 10% of your melee weapon's average damage over 6 sec",),
     12849: ("20% of your melee weapon's average damage",), 12867: ("30% of your melee weapon's average damage",),
-    12290: ("critical strike chance of your Overpower by 20%",), 12963: ("Overpower by 40%",),
+    12290: ("critical strike chance of your Overpower by 30%",), 12963: ("Overpower by 60%",),  # GS5 S7
     12163: ("two-handed melee weapons by 1%", "critical strike chance by 1%"),
     12711: ("two-handed melee weapons by 2%", "critical strike chance by 2%"),
     12712: ("two-handed melee weapons by 3%", "critical strike chance by 3%"),
@@ -432,8 +432,8 @@ TOOLTIP_FRAGMENTS = {
     46854: ("damage of your Deep Wounds by 15%",), 46855: ("damage of your Deep Wounds by 30%",),
     29834: ("heal you for 2% of the damage they deal", "doubled while you are below 35% health"),
     29838: ("heal you for 4% of the damage they deal",),
-    204490: ("335% weapon damage", "for 6 sec", "damage it takes from you by 20%",
-             "damage bonus is increased by 150% of your Mastery",
+    204490: ("335% weapon damage", "for 6 sec", "damage it takes from you by 22%",
+             "damage bonus is increased by 125% of your Mastery",  # GS5 S7
              "reduces the remaining cooldown of Colossus Smash by 2 sec"),
     46865: ("total Strength by 2% and Stamina by 1%", "next Mortal Strike deals 5% more damage",
             "stacking up to 2 times"),

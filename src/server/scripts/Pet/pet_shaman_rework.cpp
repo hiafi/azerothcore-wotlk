@@ -876,6 +876,11 @@ public:
         guardian->SetAttackTime(BASE_ATTACK, WOLF_ATTACK_TIME_MS);
         guardian->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(petlevel) * WOLF_DAMAGE_MIN_PER_LEVEL);
         guardian->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, float(petlevel) * WOLF_DAMAGE_MAX_PER_LEVEL);
+        // Gear-scaling GS5 S7: the whole swing (weapon and attack power parts) x WOLF_MELEE_DAMAGE_PCT, the counter for
+        // the owner-stat mirror the wolf gets in IsSummonedBy. Set (not applied) before any aura, so a re-init never
+        // compounds it and the Versatility / Command auras multiply on top.
+        guardian->SetStatPctModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT,
+            float(ShamanData::WOLF_MELEE_DAMAGE_PCT) / 100.0f);
 
         guardian->AddAura(SPELL_PET_AVOIDANCE, guardian);
         guardian->AddAura(SPELL_HUNTER_PET_SCALING_04, guardian);
@@ -912,6 +917,14 @@ public:
 
     void IsSummonedBy(WorldObject* /*summoner*/) override
     {
+        // Gear-scaling GS5 S7 (user ruling 2026-12-01): the wolves share the owner's crit, haste and Versatility
+        // through the elementals' owner-stat mirror pair (spell_gen_owner_stat_mirror sets and refreshes it).
+        if (Player* owner = GetOwnerPlayer(me))
+            for (uint32 spellId :
+                { ShamanData::SPELL_ELEMENTAL_MIRROR, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY })
+                if (!me->HasAura(spellId, owner->GetGUID()))
+                    owner->AddAura(spellId, me);
+
         _hits.clear();
         scheduler.CancelAll();
         scheduler.Schedule(0ms, [this](TaskContext context)

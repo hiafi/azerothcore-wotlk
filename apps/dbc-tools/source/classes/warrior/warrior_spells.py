@@ -847,8 +847,8 @@ overpower_7384 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=140, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=14.1275, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=125, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=12.6138, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=battlelord_tooltip,
@@ -870,6 +870,7 @@ overpower_7384 = spell(
           ' Effect 1 weapon_potency 145 -> 135 (x0.931, nearest 5); Effect 2 sp_potency 14.632 -> 13.6229 (x0.931) (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim).'
           ' Effect 1 weapon_potency 135 -> 165 (x1.222); Effect 2 sp_potency 13.6229 -> 16.6502 (x1.222) (2026-11-29, gear-scaling GS5 P4, user ruling: Arms A, Overpower is the Taste for Blood proc payoff; Sudden Death back to 5/10/15%, Rend x0.80).'
           ' Effect 1 weapon_potency 165 -> 140; Effect 2 sp_potency 16.6502 -> 14.1275 (x0.848) (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, pays for Avatar +20% damage; C4 120 s Avatar uptime 32.4% x 1,621 DPS x 0.2 = +105 against Mortal Strike 285.8 x 0.143 = -41 and Overpower 387.0 x 0.152 = -59, both raised 6.5% by Avatar themselves: net ~-2).'
+          ' Effect 1 weapon_potency 140 -> 125; Effect 2 sp_potency 14.1275 -> 12.6138 (x0.893) (2026-12-01, gear-scaling GS5 S7, user ruling Arms A: pays for Improved Overpower +30/60% crit; 66 Overpower damage x1.784/1.984 = 0.899).'
     ),
     raw_overrides={'AttributesEx': 1476395520, 'AttributesEx3': 1024, 'AttributesEx4': 512, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CasterAuraSpell': 204403, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly overpower the enemy, dealing ${$m1*$<bl>}% weapon damage plus {pot2.avg*bl}. Usable only with an Overpower charge. Parrying an attack grants a charge.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 0, 'SpellClassMask_1': 4, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 12, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

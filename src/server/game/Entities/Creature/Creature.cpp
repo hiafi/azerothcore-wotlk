@@ -30,6 +30,7 @@
 #include "GridNotifiers.h"
 #include "Group.h"
 #include "GroupMgr.h"
+#include "HunterMechanics.h" // Custom: gear-scaling GS5 S7 - hunter pet basic attack cooldown
 #include "Log.h"
 #include "LootMgr.h"
 #include "ObjectMgr.h"
@@ -3031,6 +3032,10 @@ void Creature::AddSpellCooldown(uint32 spell_id, uint32 /*itemid*/, uint32 end_t
         modOwner->ApplySpellMod(spellInfo->Id, SPELLMOD_COOLDOWN, spellcooldown);
         modOwner->ApplySpellMod(spellInfo->Id, SPELLMOD_COOLDOWN, categorycooldown);
     }
+
+    // Custom: gear-scaling GS5 S7 - a hunter pet's basic attack recovers faster with its owner's spell haste
+    spellcooldown = Hunter::GetPetBasicAttackCooldown(this, spellInfo, spellcooldown);
+    categorycooldown = Hunter::GetPetBasicAttackCooldown(this, spellInfo, categorycooldown);
 
     SpellCategoryStore::const_iterator i_scstore = sSpellsByCategoryStore.find(categoryId);
     bool const hasCategoryCooldown = categorycooldown && i_scstore != sSpellsByCategoryStore.end();

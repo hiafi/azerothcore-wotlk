@@ -27,7 +27,9 @@ Ids (Enhancement block 202360-202519):
     202451-202453  [balance round 5 on the Normal-tier kits, 2026-11-15] Spirit Guard's Stormstrike damage children, one per
                    rank (33 / 66 / 100 %).
     202454         [gear-scaling tank survival pass round 3, 2026-11-28] Toughness's shield clause child (block +10%, Stoneskin
-                   cap -5 with a shield); 202455-202519 stay spare.
+                   cap -5 with a shield); 202455 stays spare.
+    202456         [gear-scaling GS5 S7, 2026-12-01] Mental Quickness's hidden weapon spell power helper (here).
+    202457-202519  spare.
 SkillLineAbility 30680 (Living Earth), creatures 300262-300265 (the four Elemental Spirit wolves), tooltip entries 1217-1219,
 spell_group 1259.
 
@@ -249,6 +251,10 @@ TS_CHANCE = const('TS_CHANCE', 10, 'Thundering Strikes capstone: chance per spel
 TS_ICD_MS = const('TS_ICD_MS', 6000, 'Thundering Strikes capstone: internal cooldown, ms [fixed].')
 MQ_SPELLS_PCT = const('MQ_SPELLS_PCT', 10, 'Mental Quickness capstone: spell damage bonus after a direct melee ability, percent [fixed].')
 MQ_MELEE_PCT = const('MQ_MELEE_PCT', 5, 'Mental Quickness capstone: melee ability damage bonus after a damaging spell, percent [fixed].')
+MQ_WEAPON_DPS_PCT_R1 = const('MQ_WEAPON_DPS_PCT_R1', 200, 'Mental Quickness rank 1: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+MQ_WEAPON_DPS_PCT_R2 = const('MQ_WEAPON_DPS_PCT_R2', 400, 'Mental Quickness rank 2: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+MQ_WEAPON_DPS_PCT_R3 = const('MQ_WEAPON_DPS_PCT_R3', 600, 'Mental Quickness rank 3: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+WOLF_MELEE_DAMAGE_PCT = const('WOLF_MELEE_DAMAGE_PCT', 67, 'Elemental Spirit wolves: melee damage multiplier, percent (GS5 S7 counter for the owner-stat mirror) [tune].')
 VE_CHANCE_R1 = const('VE_CHANCE_R1', 5, 'Volcanic Eruption rank 1: chance per Flametongue Attack, percent (Proc Chance applies) [fixed].')
 VE_CHANCE_R2 = const('VE_CHANCE_R2', 10, 'Volcanic Eruption rank 2: chance per Flametongue Attack, percent (Proc Chance applies) [fixed].')
 FP_BLIZZARD_DURATION_MS = const('FP_BLIZZARD_DURATION_MS', 8000, 'Frozen Power capstone: Blizzard duration, ms [fixed]; also 202404\'s duration.')
@@ -905,6 +911,19 @@ mental_quickness_melee_202400 = _buff(
     level=1, **_emask(1, (0, 0, MQ_MELEE_D2)),
 )
 spell_group(1259, mental_quickness_spells_202399, mental_quickness_melee_202400)
+
+# GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): the weapon part of Mental Quickness' spell power. Hidden
+# passive on the shaman while any rank is known (spell_sha_enh_mental_quickness_power adds and removes it with the rank
+# aura); eff0 MOD_DAMAGE_DONE non-physical, eff1 MOD_HEALING_DONE, stored 0, set by spell_sha_enh_mental_quickness_weapon
+# to MQ_WEAPON_DPS_PCT_R1 / R2 / R3 (200 / 400 / 600 %) of the main-hand weapon's DPS, recalculated on equip / unequip.
+mental_quickness_weapon_202456 = _hidden_child(
+    202456, 'Mental Quickness', [_aura(AuraType.MOD_DAMAGE_DONE, 0, 126), _aura(AuraType.MOD_HEALING_DONE, 0, 127)],
+    ICON_MENTAL_QUICKNESS, School.NATURE, '',
+    'Mental Quickness weapon spell power helper (GS5 S7): hidden passive, eff0 MOD_DAMAGE_DONE misc 126, eff1 '
+    'MOD_HEALING_DONE misc 127, amounts stored 0 and set live from the main-hand weapon DPS x the known rank\'s '
+    'MQ_WEAPON_DPS_PCT_R1 / R2 / R3. Added and removed with the rank aura by spell_sha_enh_mental_quickness_power.',
+)
+scripted_by(mental_quickness_weapon_202456, 'spell_sha_enh_mental_quickness_weapon')
 spell_group_rule(1259, stack_rule=1, description='Mental Quickness buffs: one at a time, the latest replaces')
 
 dual_wield_spec_buff_202401 = _buff(
@@ -1491,6 +1510,9 @@ scripted_by(-51528, 'spell_sha_enh_maelstrom_weapon')
 scripted_by(16287, 'spell_sha_enh_improved_ghost_wolf')
 scripted_by(29080, 'spell_sha_enh_elemental_weapons')
 scripted_by(30814, 'spell_sha_enh_mental_quickness')
+# GS5 S7: every Mental Quickness rank keeps the weapon spell power helper 202456 on the shaman.
+for _mq_rank in (30812, 30813, 30814):
+    scripted_by(_mq_rank, 'spell_sha_enh_mental_quickness_power')
 scripted_by(16303, 'spell_sha_enh_thundering_strikes')   # S3a code review m1: the capstone roll once per cast
 scripted_by(17364, 'spell_sha_enh_stormstrike')
 scripted_by(30823, 'spell_sha_enh_shamanistic_rage')

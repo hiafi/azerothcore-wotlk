@@ -670,7 +670,8 @@ _FROSTWYRMS_NOTE = (
     'positive magic-class done-spell flag, Chance 100, once per cast; the energize helper targets the caster because '
     'the CAST-phase proc has no victim. Rank 2 (203303) adds eff1 DUMMY stored 14 (value 15 = FROSTWYRM_RAMP_PCT; was stored 9 / 10, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B)): the '
     'capstone flag (APPLY_AURA on a passive, L4), the Breath script tests HasAura(203303) and stacks the ramp 203305. '
-    'Rank 2 eff2 DUMMY stored 299 (value 300): the Breath tick\'s Mastery factor, read by GetFrostDamageMultiplier '
+    'Rank 2 eff2 DUMMY stored 249 (value 250; stored 299 / 300 until GS5 S7, 2026-12-01, user ruling Breath A): the '
+    'Breath tick\'s Mastery factor, read by GetFrostDamageMultiplier '
     '(GS5 M1, Frost DK Breath strength group x3; the Obliteration build skips this talent and keeps Breath at x1). '
     'SpellLevel 9 + 5 x 9 + rank.'
 )
@@ -684,7 +685,7 @@ frostwyrms_wrath_203302 = _passive_rank(
 frostwyrms_wrath_203303 = _passive_rank(
     203303, "Frostwyrm's Wrath",
     [_aura(AuraType.PROC_TRIGGER_SPELL_WITH_VALUE, base_points=99, trigger_spell=203304), _dummy_aura(14),
-     _dummy_aura(299)],
+     _dummy_aura(249)],
     _ICON_FROSTWYRMS_WRATH, _ROW_FROSTWYRMS_WRATH, 2,
     _capstone_text('Your Horn of Winter generates 10 additional Runic Power.', _FROSTWYRMS_CAPSTONE, True),
     _FROSTWYRMS_NOTE,
@@ -735,7 +736,7 @@ breath_of_sindragosa_tick_203307 = spell(
     id=203307, name='Breath of Sindragosa', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, radius_yards=12.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.1254, potency_kind='direct', time_basis_ms=1000,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.8509, potency_kind='direct', time_basis_ms=1000,
                implicit_target_a=_TARGET_UNIT_CONE_ENEMY_104, radius_yards=12.0),
     ],
     spell_icon_id=_ICON_BREATH_OF_SINDRAGOSA,
@@ -752,6 +753,7 @@ breath_of_sindragosa_tick_203307 = spell(
         'ap_potency 77.74 -> 101.062 (2026-11-01, DPS balance pass 1031 round R4, user ruling: Breath of Sindragosa +30%).'
         ' ap_potency 96.009 -> 67.2063 (96.009 x 0.70) (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost DK Breath build, Breath damage x0.70 with secondaries 40% -> 25%, to ~114% at 60 s 5 targets; Final Roar follows, it stores a share of Breath\'s damage).'
         ' ap_potency 67.2063 -> 57.1254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' ap_potency 57.1254 -> 57.8509 (x1.0127) (2026-12-01, gear-scaling GS5 S7, user ruling Breath A: Frostwyrm\'s Wrath mastery 300% -> 250%; ilvl 66 counter, Breath tick x1.0678/1.0813 = 0.9875 at 2.7% mastery).'
     ),
     raw_overrides=_raw(
         'Deals {pot1.avg} Frost damage to enemies in a cone in front of you.', level=60, magic=True,

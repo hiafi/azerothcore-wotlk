@@ -6319,7 +6319,7 @@ waterbolt_31707 = spell(
     range_yards=45.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=47.1358, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=41.4795, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=176,
     notes="pulled from existing data. Potency system P8: Water Elemental's own spellbook cast (no "
@@ -6332,7 +6332,8 @@ waterbolt_31707 = spell(
           ' Effect 1 sp_potency 68.48 -> 52.7296 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 52.7296 -> 51.2532 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 51.2532 -> 48.9468 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
-          ' Effect 1 sp_potency 48.9468 -> 47.1358 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).',
+          ' Effect 1 sp_potency 48.9468 -> 47.1358 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 47.1358 -> 41.4795 (x0.88) (2026-12-01, gear-scaling GS5 S7, user ruling: the Water Elemental inherits the mage\'s crit, haste and Versatility (Elemental Mirror 202285 / 202286); ilvl 66 counter: crit 11.6% -> 27% at 150% = x1.073, haste 48 rating = x1.048, Versatility 38 / 28 = x1.014, x1.140 -> x0.877).',
     raw_overrides={'CastingTimeIndex': 20, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 50, 'SpellLevel': 50, 'Speed': 16.0, 'EquippedItemClass': -1, 'SpellVisualID_1': 7875, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Frost damage to the target.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 4096, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 unbind_bonus_coefficients(waterbolt_31707)  # stale spell_bonus_data row overrode the potency coefficient (D1)

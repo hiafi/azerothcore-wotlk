@@ -182,8 +182,10 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // Custom: gear-scaling GS5 C1 (2026-11-29, C1-PROPOSALS) - the locked signature cooldowns of the specs under the
 // 40%-of-crit Cooldown Haste floor: Haunt 48181 (Affliction, 8 s), Wildfire Bomb 202045 (Survival, 18 s), Shadowfury
 // 30283 (Destruction, category 250, 20 s) and Colossus Smash 204490 (Arms, 20 s). All single-rank talent spells.
-static constexpr std::array<uint32, 14> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
-    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490 };
+// Custom: gear-scaling GS5 S7 (2026-12-01, user ruling BM B) - Kill Command 34026 (6 s). Command I 201800 (Lunge's
+// press) needs no entry: its 30 s base cooldown already passes the floor.
+static constexpr std::array<uint32, 15> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
+    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
 
 // Custom: paladin-rework A7 (PLAN §1A, SHARED B5.12) - never Cooldown Haste eligible, whatever the base
 // cooldown or the allow list says: every player seal (30/60 s base would pass the >= 30 s rule). Talent

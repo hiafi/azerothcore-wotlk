@@ -20,6 +20,7 @@
 
 #include "Define.h"
 
+class Player;
 class Unit;
 
 /**
@@ -108,6 +109,10 @@ namespace SpellPotency
 
     /// The multiplier on the whole flat part: 1 + share x (weapon DPS / reference DPS - 1). 1 when either DPS is 0.
     float ApWeaponFlatMultiplier(float share, float weaponDps, float referenceDps);
+
+    /// The DPS of the weapon in the player's main-hand slot (broken or disarmed included), with the heirloom
+    /// ScalingStatValues DPS added; 0 without a weapon there. Gear-scaling GS5 S7: Mental Quickness spell power.
+    float GetMainHandWeaponDps(Player const* player);
 }
 
 #endif
