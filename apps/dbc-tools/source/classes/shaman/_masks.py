@@ -86,3 +86,8 @@ TIDAL_FORCE_CAST = 0x10000000                    # d2 b28, the Tidal Force casta
 LIVING_EARTH = LIVING_EARTH_RESERVED             # d2 b16, Living Earth castable 202361 (Guardian Totems absorb mod)
 GUST = GUST_RESERVED                             # d2 b18, Gust 202391 / splash 202392 (Improved Windfury)
 ENH_SPELL_HIT = 0x20000000                       # d2 b29, Flame Burst / Storm Burst / Blizzard tick (Improved Stormstrike aura 271 mask)
+# Maelstrom Weapon capstone (GS5 S8): every magic-class (DmgClass 1) shaman damage spell - Elemental Fury's stock mask
+# (Lightning Bolt, Chain Lightning, the shocks, Flametongue / Frostbrand Attack, Searing / Magma, Lava Burst,
+# Thunderstorm, Fire Nova, Earthquake, Elemental Blast) plus Lightning Shield d0 b10 and the Elemental Bursts d2 b29. No
+# melee-class hit (Stormstrike, Lava Lash, Windfury, Gust) carries any of these bits.
+ENH_SPELL_CRIT_DAMAGE = (0xD1300403, 0x43000, EARTHQUAKE | ELEMENTAL_BLAST | ENH_SPELL_HIT)

@@ -447,7 +447,7 @@ TOOLTIP_FRAGMENTS = {
     12329: ("damage done by your Cleave ability by 5%", "Your Cleave strikes 1 additional target"),
     12950: ("Cleave ability by 10%",), 20496: ("Cleave ability by 15%",),
     204659: ("damage of your Heroic Strike and Cleave by 5%",
-             "While you are Enraged, your Heroic Strike and Cleave also strike with your off-hand weapon"),
+             "While you are Enraged, your Bloodthirst and Cleave also strike with your off-hand weapon"),
     204660: ("Heroic Strike and Cleave by 10%",),
     12322: ("auto attacks, Heroic Strike and Cleave have a 15% chance to generate 4 additional rage",),
     12999: ("30% chance to generate 4 additional rage",),

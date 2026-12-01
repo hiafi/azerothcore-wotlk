@@ -126,6 +126,7 @@ enum MageSpells
     SPELL_MAGE_ICE_LANCE                          = 30455,
     SPELL_MAGE_ICE_BARRIER                        = 11426,
     SPELL_MAGE_FROZEN_CORE_R3                     = 31669,
+    SPELL_MAGE_ENDURING_WINTER_R3                 = 44561,
     SPELL_MAGE_WATER_ELEMENTAL_FREEZE             = 33395,
     // Not a new spell - naming the existing "Fingers of Frost" charge buff (already scripted
     // below as spell_mage_fingers_of_frost) for use by the frozen-state helpers.
@@ -401,13 +402,19 @@ namespace
 }
 
 // 116 - Frostbolt
+// Also carries the Enduring Winter capstone (44561, rank 3): "While your Water Elemental is active, each Frostbolt
+// you cast extends its duration by 2 sec." GS5 S8 (2026-12-01) moved it here from the talent aura's proc: that proc
+// shares the -44557 spell_proc row's 6 s Replenishment cooldown, and it moved the TempSummon timer, which a Pet never
+// reads (Pet::Update counts down m_duration), so the elemental always left at its base duration.
 class spell_mage_frostbolt_icicles : public SpellScript
 {
     PrepareSpellScript(spell_mage_frostbolt_icicles);
 
+    static constexpr Milliseconds ENDURING_WINTER_EXTEND = 2s;
+
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_ICICLES, SPELL_MAGE_GLACIAL_SPIKE });
+        return ValidateSpellInfo({ SPELL_MAGE_ICICLES, SPELL_MAGE_GLACIAL_SPIKE, SPELL_MAGE_ENDURING_WINTER_R3 });
     }
 
     void GrantIcicle()
@@ -415,9 +422,24 @@ class spell_mage_frostbolt_icicles : public SpellScript
         GrantIcicleIfGlacialSpikeKnown(GetCaster());
     }
 
+    void ExtendWaterElemental()
+    {
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!caster || !caster->HasAura(SPELL_MAGE_ENDURING_WINTER_R3))
+            return;
+
+        // The permanent (Glyph of Eternal Water) elemental has no duration to extend.
+        Pet* pet = caster->GetPet();
+        if (!pet || pet->GetEntry() != NPC_WATER_ELEMENTAL_TEMP || pet->GetDuration() <= 0ms)
+            return;
+
+        pet->SetDuration(pet->GetDuration() + ENDURING_WINTER_EXTEND);
+    }
+
     void Register() override
     {
         AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::GrantIcicle);
+        AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::ExtendWaterElemental);
     }
 };
 
@@ -1287,37 +1309,6 @@ class spell_mage_frozen_core : public AuraScript
     {
         OnEffectProc += AuraEffectProcFn(spell_mage_frozen_core::HandleBuffProc, EFFECT_1, SPELL_AURA_PROC_TRIGGER_SPELL);
         OnEffectProc += AuraEffectProcFn(spell_mage_frozen_core::HandleCapstoneProc, EFFECT_2, SPELL_AURA_PROC_TRIGGER_SPELL);
-    }
-};
-
-// 44561 - Enduring Winter (rank 3 capstone only; effect1's duration bonus and effect2's
-// Replenishment proc, all 3 ranks, are unchanged native data). docs/frost-mage-redesign.md sec 4
-// Row 9: "While your Water Elemental is active, each Frostbolt you cast extends its duration by
-// 2 sec." effect3 is a plain SPELL_AURA_DUMMY sharing effect2's existing scope (this spell's base
-// spell_proc row, -44557, already Frostbolt-only - confirmed in data/sql/base/db_world/
-// spell_proc.sql, not something this migration touches), so no new spell_proc row is needed.
-// Pet inherits TempSummon's timer API directly (Pet -> Guardian -> Minion -> TempSummon); no-ops
-// for the permanent (Glyph of Eternal Water) variant, which has nothing to extend.
-class spell_mage_enduring_winter : public AuraScript
-{
-    PrepareAuraScript(spell_mage_enduring_winter);
-
-    void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
-    {
-        Player* caster = GetTarget()->ToPlayer();
-        if (!caster)
-            return;
-
-        Pet* pet = caster->GetPet();
-        if (!pet || pet->GetEntry() != NPC_WATER_ELEMENTAL_TEMP)
-            return;
-
-        pet->SetTimer(pet->GetTimer() + 2000);
-    }
-
-    void Register() override
-    {
-        OnEffectProc += AuraEffectProcFn(spell_mage_enduring_winter::HandleProc, EFFECT_2, SPELL_AURA_DUMMY);
     }
 };
 
@@ -4788,7 +4779,6 @@ void AddSC_mage_spell_scripts()
     RegisterSpellScript(spell_mage_ice_lance);
     RegisterSpellScript(spell_mage_chilled);
     RegisterSpellScript(spell_mage_frozen_core);
-    RegisterSpellScript(spell_mage_enduring_winter);
     RegisterCreatureAI(npc_mage_frozen_orb);
     new FrostMageIcicleCombatReset();
 

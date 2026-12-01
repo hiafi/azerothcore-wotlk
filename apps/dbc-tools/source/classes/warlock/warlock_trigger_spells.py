@@ -2360,8 +2360,8 @@ improved_bane_of_agony_18827 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=544,
-    notes='warlock-rework AFFLICTION §6 (0,2): renamed from Improved Curse of Agony; bp raised 4->9 (10%). Capstone (r2): Bane of Agonys damage is increased by 200% of Mastery - script only (spell_warl_bane_of_agony DoEffectCalcAmount, HasAura(18829), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Bane of Agony's damage is increased by 200% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework AFFLICTION §6 (0,2): renamed from Improved Curse of Agony; bp raised 4->9 (10%). Capstone (r2): Bane of Agonys damage is increased by 300% of Mastery - script only (spell_warl_bane_of_agony DoEffectCalcAmount, HasAura(18829), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28; GS5 S8 200 -> 300% 2026-12-01).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Your Bane of Agony's damage is increased by 300% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2382,7 +2382,7 @@ improved_bane_of_agony_18829 = spell(
     ],
     spell_icon_id=544,
     notes='warlock-rework AFFLICTION §6 (0,2): bp raised 9->19 (20%).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\nCapstone Bonus: Your Bane of Agony's damage is increased by 200% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage done by your Bane of Agony by $s1%.\n\nCapstone Bonus: Your Bane of Agony's damage is increased by 300% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectSpellClassMaskA_1': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -4208,7 +4208,7 @@ pandemic_58435 = spell(
     ],
     spell_icon_id=2042,
     notes='warlock-rework AFFLICTION §6 (8,2): rewritten - stock periodic-crit (eff1) and crit-damage SpellMod (eff2, SYSTEM §14) both removed; single new eff1 is a flat +5% Unstable Affliction damage SpellMod (talent rank count 1->2, new rank 200768 below adds the carry-duration capstone).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\n|cFF9D9D9DCapstone Bonus: Your Unstable Affliction's damage is increased by 200% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\n|cFF9D9D9DCapstone Bonus: Your Unstable Affliction's damage is increased by 300% of your Mastery.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -4227,8 +4227,8 @@ pandemic_200768 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=22),
     ],
     spell_icon_id=2042,
-    notes='warlock-rework AFFLICTION §6 (8,2): new rank 2 (bp 4->9, 5%->10%); capstone: Unstable Afflictions damage is increased by 200% of Mastery (script only, spell_warl_unstable_affliction_affliction DoEffectCalcAmount, HasAura(200768), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\nCapstone Bonus: Your Unstable Affliction's damage is increased by 200% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework AFFLICTION §6 (8,2): new rank 2 (bp 4->9, 5%->10%); capstone: Unstable Afflictions damage is increased by 300% of Mastery (script only, spell_warl_unstable_affliction_affliction DoEffectCalcAmount, HasAura(200768), Warlock::AFFLICTION_MASTERY_PCT; GS5 M1 x2 2026-11-28; GS5 S8 200 -> 300% 2026-12-01).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage of your Unstable Affliction by $s1%.  Applying Unstable Affliction during its final 5 sec adds the remaining time to its new duration.\n\nCapstone Bonus: Your Unstable Affliction's damage is increased by 300% of your Mastery.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 0, 'EffectSpellClassMaskA_2': 256, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -6692,7 +6692,7 @@ fel_firebolt_200824 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=9.593, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=11.5116, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2298,
     notes="warlock-rework DEMONOLOGY §5.0/§0.1.6: cast by the Wild Imp (npc_warl_wild_imp). SpellClassSet 0, no bits (guardian leak rule); Demonic Power +7/14% is applied on the HIT in spell_warl_guardian_hit_mods, never the base points (§4.0). AttributesEx=1024 (NO_THREAT). Speed=20 (missile); SpellVisualID_1=67 = stock Firebolt 3110's visual (was 3110 - the spell id pasted as a visual id, so no missile showed). Potency system P8 (warlock guardians, user-approved 2026-10-02): moved from the bespoke Warlock::ComputeGuardianBasePoints(guardian, spellId, spCoefficient) owner-SP-coefficient formula (eff0 was previously via _scaling.sb_units(0.12, 10, 58, 58)) to the standard potency curve - converted to sp_potency=19.1 (potency-report base-implied default, T=2s cast, no mismatch). pet_warlock_rework.cpp's call site switched from me->CastCustomSpell(target, ..., &bp0, ...) to a plain me->CastSpell(target, ..., false) so the generated EffectBonusMultiplier_1/correction row apply through the normal CalcValue hook with the Wild Imp as caster (its level is owner-synced at summon, Spell::SummonGuardian). This is a real rebalance, not a preserved total - SpellLevel=1 (no player learn level; pure guardian-cast). Effect 1 sp_potency 19.1 -> 15.3 (2026-10-08, DPS balance pass, user ruling: Demonology damage)."
@@ -6702,7 +6702,8 @@ fel_firebolt_200824 = spell(
           ' Effect 1 sp_potency 10.5386 -> 11.4871 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
           ' Effect 1 sp_potency 11.4871 -> 11.7168 (2026-11-26, raid-buff-sets retune R1, user ruling: Demonology x1.02).'
           ' Effect 1 sp_potency 11.7168 -> 10.2053 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
-          " Effect 1 sp_potency 10.2053 -> 9.593 (x0.94) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Demonology kit: Wild Imp crit 5.0% -> 17.1% (owner spell crit) at 150% crits = x1.059; a Wild Imp's casts are energy-bound (5 per imp), so haste adds none).",
+          " Effect 1 sp_potency 10.2053 -> 9.593 (x0.94) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Demonology kit: Wild Imp crit 5.0% -> 17.1% (owner spell crit) at 150% crits = x1.059; a Wild Imp's casts are energy-bound (5 per imp), so haste adds none)."
+          ' Effect 1 sp_potency 9.593 -> 11.5116 (x1.20) (2026-12-01, gear-scaling GS5 S8, user ruling Demonology B: damage moved from the flat owner spells into the Wild Imps, which grow with the demon mirror: Fel Firebolt x1.20, Bane of Doom x0.80, Soul Fire x0.92).',
     raw_overrides={'AttributesEx': 1024, 'ProcChance': 101, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1, 'Speed': 20.0, 'SpellVisualID_1': 67, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Fire damage.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellLevel': 1},
 )
 
@@ -6777,13 +6778,14 @@ doom_bolt_200832 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=163.7978, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=32.7596, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=99,
     notes="warlock-rework DEMONOLOGY §5.0: cast by the Doomguard (npc_warl_doomguard_guardian). SpellClassSet 0, no bits. AttributesEx=1024 (NO_THREAT). Speed=20; visual from Shadow Bolt 686 (SpellVisualID 64). Potency system P8 (warlock guardians, user-approved 2026-10-02): moved from the bespoke Warlock::ComputeGuardianBasePoints owner-SP-coefficient formula (eff0 was previously via _scaling.sb_units(1.00, 60, 482, 486)) to the standard potency curve - converted to sp_potency=215.6 (potency-report base-implied default, T=2.5s cast, no mismatch). pet_warlock_rework.cpp's DoCastDoomBolt() switched from me->CastCustomSpell(target, ..., &bp0, ...) to a plain me->CastSpell(target, ..., false) so the generated EffectBonusMultiplier_1/correction row apply through the normal CalcValue hook with the Doomguard as caster. This is a real rebalance, not a preserved total - SpellLevel=1 (no player learn level; pure guardian-cast)."
           ' Effect 1 sp_potency 215.6 -> 176.792 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 sp_potency 176.792 -> 192.7033 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
-          " Effect 1 sp_potency 192.7033 -> 163.7978 (x0.85) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; the Dreadstalker's crit + haste factor at the ilvl 66 Demonology kit: 5% -> 17.1% crit at 150% = x1.058, the 2.5 s cast interval hasted = x1.119; not in a sim rotation).",
+          " Effect 1 sp_potency 192.7033 -> 163.7978 (x0.85) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; the Dreadstalker's crit + haste factor at the ilvl 66 Demonology kit: 5% -> 17.1% crit at 150% = x1.058, the 2.5 s cast interval hasted = x1.119; not in a sim rotation)."
+          ' Effect 1 sp_potency 163.7978 -> 32.7596 (x0.20) (2026-12-01, gear-scaling GS5 S8, user ruling: fix the Doomguard, which never cast in a sim, and keep Demonology\'s ilvl 66 DPS near where it was. At the old potency a Doom Bolt hits ~2,900 at the 66 kit (334 + 2.258 x 645 SP, x1.6 demon auras, crit, Versatility) and ~16 land in the Doomguard\'s ~40 s per 120 s fight (26 s, then 13.5 s of a second summon cut by the fight end): ~385 DPS, +25%. x0.20 leaves ~77 DPS, ~+5% at 66, for the final 66 retune).',
     raw_overrides={'AttributesEx': 1024, 'ProcChance': 101, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1, 'Speed': 20.0, 'SpellVisualID_1': 64, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Shadow damage.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellLevel': 1},
 )
 

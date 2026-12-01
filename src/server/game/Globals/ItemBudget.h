@@ -156,6 +156,10 @@ namespace ItemBudget
     // (ItemEnchantmentMgr.cpp) then sizes the suffix from RandPropPoints as stock does.
     uint32 GetSuffixFactor(uint32 entry);
 
+    // Custom: gear-scaling GS5 S8 - the off-budget weapon Spell Power line (Breakdown::WeaponSpellPower) this entry
+    // was materialized with, 0 for every other item. Read by the hybrid spell power conversions (SpellPotency).
+    int32 GetWeaponSpellPower(uint32 entry);
+
     // Custom: gear-scaling GS2 D - item_weapon_dps_curve at (item level, quality, hand type), 0 when the row is
     // missing, and the hand type of an inventory type (two-hand, ranged, thrown and relic are single slot). Read by
     // SpellPotency's attack power weapon factor.

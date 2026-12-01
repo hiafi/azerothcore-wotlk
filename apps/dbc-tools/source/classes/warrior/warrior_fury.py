@@ -264,8 +264,11 @@ frenzied_blows_heroic_strike_204633 = _fury(
     204633, 'Frenzied Blows',
     [_weapon_strike(215), _weapon_flat(12.867)],
     _ICON_HEROIC_STRIKE,
-    'warrior-rework S3 A2a (D19): the off-hand Heroic Strike, cast by spell_warr_hs_cleave_fury (AfterHit, per landed '
-    'target, triggered, synchronous). Copy of 78\'s damage rows: eff0 WEAPON_PERCENT_DAMAGE 150%, eff1 WEAPON_DAMAGE '
+    'warrior-rework S3 A2a (D19): the off-hand Heroic Strike, cast by spell_warr_bloodthirst_fury since GS5 S8 '
+    '(2026-12-01, user ruling Fury A: the Frenzied Blows capstone strikes off Bloodthirst, no longer Heroic Strike; '
+    'AfterHit, landed main target, triggered, synchronous, under Warrior::PressChargeGuard; its Heroic Strike carriers '
+    'stay, so Heavy Blows / Frenzied Blows ranks keep reaching it). Before: spell_warr_hs_cleave_fury (AfterHit, per '
+    'landed target, triggered, synchronous). Copy of 78\'s damage rows: eff0 WEAPON_PERCENT_DAMAGE 150%, eff1 WEAPON_DAMAGE '
     'sp_potency 10 direct T 1500, single target (no chain). DmgClass melee, AttributesEx3 REQUIRES_OFF_HAND_WEAPON + '
     'SUPPRESS_CASTER_PROCS, AttributesEx4 SUPPRESS_WEAPON_PROCS, EquippedItemClass -1 (script guard), 50000 yd, no '
     'facing flag, cost 0, carriers d0 0x40 + d2 0x8, hidden (0x80), SpellLevel 1, visual 39. Effect 1 weapon_potency '

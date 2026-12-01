@@ -956,7 +956,7 @@ ice_shards_11207 = spell(
     ],
     spell_icon_id=1236,
     notes='warlock-rework AFFLICTION §4.8 (A1/A2): crit-damage SpellMod zeroed, masks cleared; linked to hidden passive 200683 (165%). The max-rank "damage against frozen targets" sentence is kept verbatim (mage owner call).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 165% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 6%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 165% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 8%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_11207.id, 200683, type=2)
 
@@ -1687,7 +1687,7 @@ frostbite_12497 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=12494),
-        Effect(type=EffectType.APPLY_AURA, base_points=174, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=149, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=119,
     notes='pulled from existing data'
@@ -1695,8 +1695,9 @@ frostbite_12497 = spell(
           ' GS5 M1 (2026-11-28, strength group x1.5): eff2 DUMMY (the capstone marker MageMechanics reads) now carries the'
           ' Mastery factor, 150 (bp 149 + die 1), shown on every rank as $12497s2.'
           ' Effect 2 DUMMY 150 -> 200 (bp 149 -> 199) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage mastery x2).'
-          ' Effect 2 DUMMY 200 -> 175 (bp 199 -> 174) (2026-11-29, GS5 M3b, user ruling: Frost Mage mastery x1.75, option A).',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.', 'EffectBasePoints_2': 174, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+          ' Effect 2 DUMMY 200 -> 175 (bp 199 -> 174) (2026-11-29, GS5 M3b, user ruling: Frost Mage mastery x1.75, option A).'
+          ' Effect 2 DUMMY 175 -> 150 (bp 174 -> 149) (2026-12-01, gear-scaling GS5 S8, user ruling Frost A: Frostbite capstone 175% -> 150% of Mastery, paired with the Ice Shards capstone 6% -> 8%).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.', 'EffectBasePoints_2': 149, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -1969,7 +1970,7 @@ ice_shards_12672 = spell(
     ],
     spell_icon_id=1236,
     notes='warlock-rework AFFLICTION §4.8 (A1/A2): linked to hidden passive 200684 (180%).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 180% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 6%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 180% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 8%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_12672.id, 200684, type=2)
 
@@ -2233,11 +2234,12 @@ ice_shards_15047 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=1236,
-    notes='warlock-rework AFFLICTION §4.8 (A1/A2): eff1 crit-damage SpellMod zeroed, linked to hidden passive 200685 (199.5%); eff2 (real +6% vs frozen) untouched.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 200% damage. This does not stack with other similar effects.\n\nCapstone Bonus: Increases damage against frozen targets by 6%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='warlock-rework AFFLICTION §4.8 (A1/A2): eff1 crit-damage SpellMod zeroed, linked to hidden passive 200685 (199.5%); eff2 (real +6% vs frozen) untouched.'
+          ' Effect 2 DUMMY 6 -> 8% (bp 5 -> 7) (2026-12-01, gear-scaling GS5 S8, user ruling Frost A: paired with the Frostbite capstone 175% -> 150% of Mastery).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 200% damage. This does not stack with other similar effects.\n\nCapstone Bonus: Increases damage against frozen targets by 8%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_15047.id, 200685, type=2)
 
@@ -4050,9 +4052,11 @@ enduring_winter_44561 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90455,
-    notes="Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 9, Enduring Winter). effect1's duration bonus (5/10/15s) already matched spec exactly but was completely unscoped in the pulled data (no EffectSpellClassMask at all on this effect) -- SpellInfo::IsAffected treats an all-zero classmask as matching every spell in the family, which would have extended the duration of every Mage aura-bearing spell, not just Summon Water Elemental. Scoped explicitly to word B = 2048, Summon Water Elemental's (31687) own identity flag. effect2 (Replenishment proc) needed zero changes -- matches spec exactly already, including the existing base spell_proc row's 6-sec ICE (confirmed pre-existing, not part of this migration). effect3 (rank 3 only, capstone): new SPELL_AURA_DUMMY read by spell_mage_enduring_winter (OnEffectProc, spell_mage.cpp) -- extends the caster's active Water Elemental's despawn timer by 2 sec per qualifying Frostbolt cast (TempSummon::SetTimer; Pet inherits this directly through Guardian/Minion/TempSummon). No-ops if the pet is the permanent-glyph variant (no despawn timer to extend) or not summoned at all.",
+    notes="Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 9, Enduring Winter). effect1's duration bonus (5/10/15s) already matched spec exactly but was completely unscoped in the pulled data (no EffectSpellClassMask at all on this effect) -- SpellInfo::IsAffected treats an all-zero classmask as matching every spell in the family, which would have extended the duration of every Mage aura-bearing spell, not just Summon Water Elemental. Scoped explicitly to word B = 2048, Summon Water Elemental's (31687) own identity flag. effect2 (Replenishment proc) needed zero changes -- matches spec exactly already, including the existing base spell_proc row's 6-sec ICE (confirmed pre-existing, not part of this migration). effect3 (rank 3 only, capstone): new SPELL_AURA_DUMMY read by spell_mage_enduring_winter (OnEffectProc, spell_mage.cpp) -- extends the caster's active Water Elemental's despawn timer by 2 sec per qualifying Frostbolt cast (TempSummon::SetTimer; Pet inherits this directly through Guardian/Minion/TempSummon). No-ops if the pet is the permanent-glyph variant (no despawn timer to extend) or not summoned at all."
+          ' GS5 S8 (2026-12-01, bug fix): the capstone never extended the elemental - the talent aura proc shares the -44557 spell_proc row 6 s Replenishment cooldown, and it moved the TempSummon timer a Pet never reads. The extension moved to spell_mage_frostbolt_icicles (116 AfterCast: HasAura(44561), Pet::SetDuration +2 s); the spell_mage_enduring_winter binding is retired, effect3 stays as the capstone marker.',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Summon Water Elemental spell by $/1000;s1 sec and your Frostbolt spell has a $h% chance to grant up to 10 party or raid members mana regeneration equal to 1% of their maximum mana per 5 sec for $57669d.  This effect cannot occur more often than once every $m2 sec.\n\nCapstone Bonus: While your Water Elemental is active, each Frostbolt you cast extends its duration by 2 sec.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskA_2': 2048, 'EffectSpellClassMaskB_2': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'EffectSpellClassMaskB_1': 2048},
 )
+unbind_script(enduring_winter_44561, 'spell_mage_enduring_winter')
 
 
 chilled_to_the_bone_44566 = spell(

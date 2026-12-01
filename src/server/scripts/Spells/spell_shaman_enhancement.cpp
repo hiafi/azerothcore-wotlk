@@ -1711,7 +1711,11 @@ class spell_sha_enh_mental_quickness_power : public AuraScript
     {
         Unit* target = GetTarget();
         if (!target->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target->GetGUID()))
+        {
             target->AddAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target);
+            // GS5 S8: the helper now takes the weapon Spell Power line, so Sheath of Light (Classless) gives it up.
+            SpellPotency::RecalculateHybridSpellPowerConversions(target);
+        }
         else
             RecalculateMentalQuicknessWeapon(target);
     }
@@ -1727,6 +1731,7 @@ class spell_sha_enh_mental_quickness_power : public AuraScript
             }
 
         target->RemoveAurasDueToSpell(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target->GetGUID());
+        SpellPotency::RecalculateHybridSpellPowerConversions(target);
     }
 
     void Register() override
@@ -1763,9 +1768,15 @@ class spell_sha_enh_mental_quickness_weapon : public AuraScript
         else if (player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS))
             pct = float(ShamanData::MQ_WEAPON_DPS_PCT_R1);
 
-        float const dps = SpellPotency::GetMainHandWeaponDps(player);
-        if (pct > 0.0f && dps > 0.0f)
-            amount = int32(std::lround(CalculatePct(dps, pct)));
+        float const dps = SpellPotency::GetHybridConversionWeaponDps(player);
+        if (pct <= 0.0f)
+            return;
+
+        // GS5 S8 (user ruling 2026-12-01, "Does not work with caster weapons."): a caster main hand counts 0 DPS and
+        // the helper gives back what the equipped weapons' ItemBudget Spell Power line adds, so a caster weapon gives
+        // an Enhancement no spell power.
+        int32 const conversion = dps > 0.0f ? int32(std::lround(CalculatePct(dps, pct))) : 0;
+        amount = conversion - SpellPotency::GetHybridWeaponSpellPowerRefund(player, true);
     }
 
     void Register() override

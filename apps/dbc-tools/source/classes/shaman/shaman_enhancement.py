@@ -445,7 +445,7 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
            notes: str, magic: bool, **raw_extra):
     """An Elemental Burst: SCHOOL_DAMAGE 150 potency per target on the area around a destination (Fire Nova 8349's A 87 /
     B 16 shape, 5 yd), triggered by Shaman::CastElementalBurst at the shaman's target (or the shaman), range 50000 (L6)."""
-    sp = 195.239 if magic else 0.0
+    sp = 142.5245 if magic else 0.0
     ap = 0.0 if magic else 195.239
     raw = _raw(spell_description, '', 15, family=magic, DefenseType=1 if magic else 2, PreventionType=1 if magic else 0,
                AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, **raw_extra)
@@ -460,6 +460,7 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
         notes=NOTE + notes + ' Potency 225 direct, T 1500, SpellLevel 15 (Elemental Charge\'s row). sp_potency / ap_potency 150 -> 225 (2026-11-15, balance on the Normal-tier kits, user ruling: Flame Burst / Storm Burst / Wind Burst +50%). sp_potency / ap_potency 225 -> 272.25 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). sp_potency / ap_potency 272.25 -> 284.5013 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; each of the three Bursts). SchoolMask ' + effect_description +
               ' sp_potency / ap_potency 284.5013 -> 213.376 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.75).'
               ' sp_potency / ap_potency 213.376 -> 195.239 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
+              ' Magic bursts only (Flame / Storm Burst): sp_potency 195.239 -> 142.5245 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73); Wind Burst keeps ap_potency 195.239.'
               '. Area targets as Fire Nova 8349 (A 87 DEST_DEST, B 16, radius 5 yd = BURST_RADIUS_YD) so the caster picks the '
               'centre by the cast target (the shaman\'s current target, else the shaman); spell_sha_enh_burst filters to '
               'enemies in combat with the shaman or the group and keeps the BURST_TARGETS nearest (Q16). Triggered with no '

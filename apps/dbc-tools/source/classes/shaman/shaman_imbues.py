@@ -161,7 +161,7 @@ flametongue_attack_202202 = spell(
     id=202202, name='Flametongue Attack', school=School.FIRE, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=6.4513, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=4.7094, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
         Effect(type=EffectType.DUMMY, base_points=999, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
@@ -177,7 +177,8 @@ flametongue_attack_202202 = spell(
           ' sp_potency 6.8 -> 8.228 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21).'
           ' sp_potency 8.228 -> 8.5983 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the per-hit weapon-speed scaling is unchanged).'
           ' sp_potency 8.5983 -> 7.0506. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82).'
-          ' Effect 1 sp_potency 7.0506 -> 6.4513 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).',
+          ' Effect 1 sp_potency 7.0506 -> 6.4513 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
+          ' Effect 1 sp_potency 6.4513 -> 4.7094 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.FLAMETONGUE_ATTACK, 'DefenseType': _DMG_MAGIC,
         'EquippedItemClass': -1, 'SpellLevel': 10, 'CastingTimeIndex': 1, 'AttributesEx': 0x88,
@@ -191,7 +192,7 @@ flametongue_attack_202202 = spell(
 frostbrand_attack_202203 = spell(
     id=202203, name='Frostbrand Attack', school=School.FROST, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=18.9744, potency_kind='direct', time_basis_ms=1500,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.8513, potency_kind='direct', time_basis_ms=1500,
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_FROSTBRAND,
     tooltip_vars=shaman_imbuehits_1218,   # S3a A4: Elemental Weapons (`mult`) on the hit number
@@ -202,7 +203,8 @@ frostbrand_attack_202203 = spell(
           ' sp_potency 20.0 -> 24.2 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21).'
           ' sp_potency 24.2 -> 25.289 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045).'
           ' sp_potency 25.289 -> 20.737. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82).'
-          ' Effect 1 sp_potency 20.737 -> 18.9744 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).',
+          ' Effect 1 sp_potency 20.737 -> 18.9744 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
+          ' Effect 1 sp_potency 18.9744 -> 13.8513 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.FROSTBRAND_ATTACK, 'DefenseType': _DMG_MAGIC,
         'EquippedItemClass': -1, 'SpellLevel': 20, 'CastingTimeIndex': 1, 'AttributesEx': 0x88,

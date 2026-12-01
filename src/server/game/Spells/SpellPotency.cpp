@@ -18,11 +18,15 @@
 #include "SpellPotency.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "Generated/PaladinData.h"
+#include "Generated/ShamanData.h"
 #include "ItemBudget.h"
 #include "Log.h"
 #include "Player.h"
 #include "QueryResult.h"
 #include "Random.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
@@ -415,4 +419,59 @@ float SpellPotency::GetMainHandWeaponDps(Player const* player)
 
     Item const* weapon = player->GetWeaponForAttack(BASE_ATTACK);
     return weapon ? MainHandWeaponDps(player, weapon->GetTemplate()) : 0.0f;
+}
+
+int32 SpellPotency::GetAppliedWeaponSpellPower(Player const* player)
+{
+    if (!player)
+        return 0;
+
+    int32 total = 0;
+    for (uint8 slot : { EQUIPMENT_SLOT_MAINHAND, EQUIPMENT_SLOT_OFFHAND })
+        if (Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            if (!item->IsBroken())
+                total += ItemBudget::GetWeaponSpellPower(item->GetEntry());
+
+    return total;
+}
+
+float SpellPotency::GetHybridConversionWeaponDps(Player const* player)
+{
+    if (!player)
+        return 0.0f;
+
+    Item const* weapon = player->GetWeaponForAttack(BASE_ATTACK);
+    if (!weapon || ItemBudget::GetWeaponSpellPower(weapon->GetEntry()) > 0)
+        return 0.0f;
+
+    return GetMainHandWeaponDps(player);
+}
+
+int32 SpellPotency::GetHybridWeaponSpellPowerRefund(Player const* player, bool mentalQuickness)
+{
+    if (!player)
+        return 0;
+
+    if (!mentalQuickness && player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, player->GetGUID()))
+        return 0;
+
+    return GetAppliedWeaponSpellPower(player);
+}
+
+void SpellPotency::RecalculateHybridSpellPowerConversions(Unit* unit)
+{
+    if (!unit)
+        return;
+
+    for (uint32 rank : { PaladinData::SPELL_SHEATH_OF_LIGHT, PaladinData::SPELL_SHEATH_OF_LIGHT_53502,
+        PaladinData::SPELL_SHEATH_OF_LIGHT_53503 })
+        if (Aura* aura = unit->GetAura(rank))
+            for (uint8 i : { EFFECT_0, EFFECT_2 })
+                if (AuraEffect* effect = aura->GetEffect(i))
+                    effect->RecalculateAmount();
+
+    if (Aura* helper = unit->GetAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, unit->GetGUID()))
+        for (uint8 i : { EFFECT_0, EFFECT_1 })
+            if (AuraEffect* effect = helper->GetEffect(i))
+                effect->RecalculateAmount();
 }

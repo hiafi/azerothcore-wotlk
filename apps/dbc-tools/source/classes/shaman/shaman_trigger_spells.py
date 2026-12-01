@@ -2379,36 +2379,39 @@ lightning_overload_30679 = _talent(
 mental_quickness_30812 = _talent(
     30812, 'Mental Quickness', 'Rank 1',
     [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 7, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 7, 127)], 2022,
-    _cap('Increases your spell power by 8% of your attack power plus 200% of your main-hand weapon\'s damage per second.',
+    _cap('Increases your spell power by 8% of your attack power plus 200% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 25% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
           ' Spell power 25% -> 17% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
-          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 17% of attack power -> 8% of attack power (eff0 / eff1 stored 7) plus 200% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R1, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 17% of attack power -> 8% of attack power (eff0 / eff1 stored 7) plus 200% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R1, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
 mental_quickness_30813 = _talent(
     30813, 'Mental Quickness', 'Rank 2',
     [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 16, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 16, 127)], 2022,
-    _cap('Increases your spell power by 17% of your attack power plus 400% of your main-hand weapon\'s damage per second.',
+    _cap('Increases your spell power by 17% of your attack power plus 400% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 50% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
           ' Spell power 50% -> 33% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
-          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 33% of attack power -> 17% of attack power (eff0 / eff1 stored 16) plus 400% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R2, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 33% of attack power -> 17% of attack power (eff0 / eff1 stored 16) plus 400% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R2, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
 mental_quickness_30814 = _talent(
     30814, 'Mental Quickness', 'Rank 3',
     [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 24, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 24, 127), _dummy(0)], 2022,
-    _cap('Increases your spell power by 25% of your attack power plus 600% of your main-hand weapon\'s damage per second.',
+    _cap('Increases your spell power by 25% of your attack power plus 600% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=True),
     EffectMiscValueB_1=1, ProcChance=100, ProcTypeMask=0x10010,
     notes="S3a A2: spell power 75% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone. Rank 3 eff3 DUMMY carrier for spell_sha_enh_mental_quickness (spell_proc 30814: melee spell / magic damage hits, PROC_ATTR_TRIGGERED_CAN_PROC because Stormstrike's hits are the triggered 32175 / 32176; the script dedupes once per cast)."
           ' Spell power 75% -> 50% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
-          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 50% of attack power -> 25% of attack power (eff0 / eff1 stored 24) plus 600% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R3, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).',
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 50% of attack power -> 25% of attack power (eff0 / eff1 stored 24) plus 600% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R3, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
@@ -2773,7 +2776,8 @@ static_shock_51527 = _talent(
 maelstrom_weapon_51528 = _talent(
     51528, 'Maelstrom Weapon', 'Rank 1',
     [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 7% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    _cap('When you deal damage with a melee weapon, you have a 7% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.'),
     ProcChance=7, ProcTypeMask=0x14, SpellPriority=50,
     notes='S3a A2: pulled stock rank, rewritten (chance 10% -> 7% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 7% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
 )
@@ -2782,7 +2786,8 @@ maelstrom_weapon_51528 = _talent(
 maelstrom_weapon_51529 = _talent(
     51529, 'Maelstrom Weapon', 'Rank 2',
     [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 14% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    _cap('When you deal damage with a melee weapon, you have a 14% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.'),
     ProcChance=14, ProcTypeMask=0x14, SpellPriority=50,
     notes='S3a A2: pulled stock rank, rewritten (chance 20% -> 14% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 14% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
 )
@@ -2790,10 +2795,14 @@ maelstrom_weapon_51529 = _talent(
 
 maelstrom_weapon_51530 = _talent(
     51530, 'Maelstrom Weapon', 'Rank 3',
-    [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 21% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817),
+     _mod(SpellModOp.CRIT_DAMAGE_BONUS, 99)], 3156,
+    _cap('When you deal damage with a melee weapon, you have a 21% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.', last=True),
+    masks={2: m.ENH_SPELL_CRIT_DAMAGE},
     ProcChance=21, ProcTypeMask=0x14, SpellPriority=50,
-    notes='S3a A2: pulled stock rank, rewritten (chance 30% -> 21% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 21% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
+    notes='S3a A2: pulled stock rank, rewritten (chance 30% -> 21% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 21% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.'
+          ' GS5 S8 capstone (2026-12-01, user ruling Enhancement: "Your spell critical strikes deal 200% damage" on an existing Enhancement talent): new eff2 SPELLMOD_CRIT_DAMAGE_BONUS +100% (stored 99) of the 50% spell crit bonus, Elemental Fury 60185 shape, on m.ENH_SPELL_CRIT_DAMAGE (magic-class hits only; stacks with Elemental Fury on a Classless character). Paid for at the ilvl 66 kit by the Enhancement-only spell rows x0.73 (Flametongue / Frostbrand Attack, Flame Burst / Storm Burst).',
 )
 
 

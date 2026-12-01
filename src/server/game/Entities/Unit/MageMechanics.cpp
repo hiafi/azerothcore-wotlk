@@ -232,11 +232,11 @@ namespace Mage
                     AddPct(doneTotalMod, aurEff->GetAmount());
 
         // Frostbite capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 1, rank 3) -
-        // "Increases the damage of your Frost spells against frozen targets by 200% of your
-        // Mastery." The factor is rank 3's EFFECT_1 DUMMY amount (175, shown as $12497s2 in the
-        // clause; GS5 M1 2026-11-28 x1.5, M3 x2, M3b 2026-11-29 x1.75 - it was 1.0x). Player-only per the
-        // redesign's Mastery section ("Guardians do not inherit it") - a Water Elemental dealing its
-        // own Frost damage is a separate caster, so ToPlayer() already excludes it here.
+        // "Increases the damage of your Frost spells against frozen targets by 150% of your
+        // Mastery." The factor is rank 3's EFFECT_1 DUMMY amount (150, shown as $12497s2 in the
+        // clause; GS5 M1 2026-11-28 x1.5, M3 x2, M3b 2026-11-29 x1.75, S8 2026-12-01 x1.5 - it was 1.0x).
+        // Player-only per the redesign's Mastery section ("Guardians do not inherit it") - a Water Elemental
+        // dealing its own Frost damage is a separate caster, so ToPlayer() already excludes it here.
         if (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST)
             if (Player* player = caster->ToPlayer())
                 if (AuraEffect const* frostbite =
@@ -245,7 +245,7 @@ namespace Mage
                         AddPct(doneTotalMod, CalculatePct(player->GetMasteryPercentage(), frostbite->GetAmount()));
 
         // Ice Shards capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 5, rank 3)
-        // - "Increases damage against frozen targets by 6%."
+        // - "Increases damage against frozen targets by 8%." (GS5 S8 2026-12-01: 6 -> 8%, rank 3 EFFECT_1 amount)
         if (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST)
             if (AuraEffect* aurEff = caster->GetAuraEffect(SPELL_AURA_DUMMY, SPELLFAMILY_MAGE, 1236, EFFECT_1))
                 if (IsFrozenTarget(caster, victim))

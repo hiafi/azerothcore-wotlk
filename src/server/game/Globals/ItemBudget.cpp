@@ -114,6 +114,8 @@ namespace
     // Crafting rework C4 (A1): entry -> suffix factor of every materialized item whose suffix carries its
     // secondaries (secondary_shape_id 0 + item_template.RandomSuffix). Filled once by the apply pass, read-only after.
     std::unordered_map<uint32, uint32> _suffixFactor;
+    // Custom: gear-scaling GS5 S8 - entry -> its materialized weapon Spell Power line (WeaponSpellPower > 0 only).
+    std::unordered_map<uint32, int32> _weaponSpellPower;
 
     // Level 60 secondary stat curve (LS1b): random suffix pool (item_enchantment_template.entry, rows with chance > 0)
     // -> the stat types its suffixes grant (ItemRandomSuffix -> SpellItemEnchantment, ITEM_ENCHANTMENT_TYPE_STAT
@@ -1196,6 +1198,7 @@ namespace
                 tpl.ItemStat[slot].ItemStatType = ITEM_MOD_SPELL_POWER;
                 tpl.ItemStat[slot].ItemStatValue = b.WeaponSpellPower;
                 ++slot;
+                _weaponSpellPower[entry] = b.WeaponSpellPower;
             }
 
             for (uint32 clear = slot; clear < static_cast<uint32>(MAX_ITEM_PROTO_STATS); ++clear)
@@ -1263,6 +1266,7 @@ namespace ItemBudget
         uint32 oldMSTime = getMSTime();
 
         _suffixFactor.clear();
+        _weaponSpellPower.clear();
         LoadItemizationData();
         ValidateItemizationData(itemTemplateStore);
         ApplyItemizationAllocation(itemTemplateStore);
@@ -1299,6 +1303,13 @@ namespace ItemBudget
     {
         auto itr = _suffixFactor.find(entry);
         return itr != _suffixFactor.end() ? itr->second : 0;
+    }
+
+    // Custom: gear-scaling GS5 S8 - the hybrid spell power conversions' weapon line (SpellPotency).
+    int32 GetWeaponSpellPower(uint32 entry)
+    {
+        auto itr = _weaponSpellPower.find(entry);
+        return itr != _weaponSpellPower.end() ? itr->second : 0;
     }
 
     // Custom: gear-scaling GS2 D - the reference weapon DPS for attack power potency (SpellPotency).

@@ -139,8 +139,9 @@ namespace Warlock
     constexpr uint32 SPELL_PANDEMIC_R2 = WarlockData::SPELL_PANDEMIC_200768;                        // talent 2245, clone of 58435
 
     // Potent Afflictions (Improved Bane of Agony r2 and Pandemic r2 capstones): the DoT's damage is increased by this
-    // percent of the warlock's Mastery. Both tooltips state "200% of your Mastery" (GS5 M1 strength group x2).
-    constexpr float AFFLICTION_MASTERY_PCT = 200.0f;
+    // percent of the warlock's Mastery. Both tooltips state "300% of your Mastery" (GS5 M1 strength group x2; GS5 S8
+    // 200 -> 300, Bane of Agony and Unstable Affliction x0.92).
+    constexpr float AFFLICTION_MASTERY_PCT = 300.0f;
 
     // Demonology capstones (Unholy Power r3, Metamorphosis, Legion Strength r3): each Mastery bonus is this percent of
     // the warlock's Mastery. All three tooltips state "150% of your Mastery" (GS5 M3 x1.5).

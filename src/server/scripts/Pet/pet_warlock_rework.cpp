@@ -38,6 +38,7 @@
  * scripts: prefer RegisterCreatureAI for new code").
  */
 
+#include "CombatManager.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "EventMap.h"
@@ -191,11 +192,43 @@ namespace
         return selected && owner->IsValidAttackTarget(selected) ? selected->GetGUID() : ObjectGuid::Empty;
     }
 
+    // Custom: gear-scaling GS5 S8 (2026-12-01, Doomguard bug) - the owner's current victim, else the nearest living
+    // enemy the owner is already in PvE combat with (still no pulling, §11 Q10). The selection-based picks above miss
+    // whenever the owner's selection is not a hostile unit: a self-target cast (Summon Doomguard / Infernal) moves a
+    // playerbot's selection to itself, and the bot restores that same self-selection after every later cast, so a bot's
+    // Doomguard never found a target and never cast Doom Bolt (no hit in any DPS sim since the rework).
+    Unit* SelectOwnerCombatEnemy(Creature* guardian, Player* owner)
+    {
+        if (Unit* victim = owner->GetVictim())
+            if (victim->IsAlive() && guardian->IsValidAttackTarget(victim) && victim->IsInCombatWith(owner))
+                return victim;
+
+        Unit* nearest = nullptr;
+        float nearestDist = 0.0f;
+        for (auto const& refPair : owner->GetCombatManager().GetPvECombatRefs())
+        {
+            Unit* enemy = refPair.second->GetOther(owner);
+            if (!enemy || !enemy->IsAlive() || enemy->GetMap() != guardian->GetMap() ||
+                !guardian->IsValidAttackTarget(enemy))
+                continue;
+
+            float const dist = guardian->GetExactDist2dSq(*enemy);
+            if (!nearest || dist < nearestDist)
+            {
+                nearest = enemy;
+                nearestDist = dist;
+            }
+        }
+        return nearest;
+    }
+
     Unit* SelectOwnerOrSummonTarget(Creature* guardian, Player* owner, ObjectGuid summonTarget)
     {
         if (Unit* target = Warlock::SelectGuardianTarget(guardian, owner, ObjectGuid::Empty))
             return target;
-        return Warlock::SelectGuardianTarget(guardian, owner, summonTarget);
+        if (Unit* target = Warlock::SelectGuardianTarget(guardian, owner, summonTarget))
+            return target;
+        return SelectOwnerCombatEnemy(guardian, owner);
     }
 }
 

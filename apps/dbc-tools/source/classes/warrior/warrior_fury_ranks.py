@@ -212,8 +212,9 @@ merciless_204658 = _merciless(204658, 3, 9)
 # Frenzied Blows 204659-204660  -- D19, doc "Frenzied Blows" (capstone on rank 2)
 # =====================================================================================================================
 # eff0 ADD_PCT_MODIFIER DAMAGE +5 / 10% (bp 4 / 9) on Heroic Strike (d0 0x40) | Cleave (d0 0x400000), named dword
-# EffectSpellClassMaskA_1. The capstone off-hand strike is spell_warr_hs_cleave_fury's (strikes 204633 / 204634).
-_FRENZIED_BLOWS_CAPSTONE = 'While you are Enraged, your Heroic Strike and Cleave also strike with your off-hand weapon.'
+# EffectSpellClassMaskA_1. The capstone off-hand strike: Bloodthirst's (spell_warr_bloodthirst_fury, strike 204633;
+# Heroic Strike's until GS5 S8, 2026-12-01, user ruling Fury A) and Cleave's (spell_warr_hs_cleave_fury, 204634).
+_FRENZIED_BLOWS_CAPSTONE = 'While you are Enraged, your Bloodthirst and Cleave also strike with your off-hand weapon.'
 
 
 def _frenzied_blows(spell_id, rank, percent):

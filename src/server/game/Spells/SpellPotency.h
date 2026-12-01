@@ -113,6 +113,26 @@ namespace SpellPotency
     /// The DPS of the weapon in the player's main-hand slot (broken or disarmed included), with the heirloom
     /// ScalingStatValues DPS added; 0 without a weapon there. Gear-scaling GS5 S7: Mental Quickness spell power.
     float GetMainHandWeaponDps(Player const* player);
+
+    /// Gear-scaling GS5 S8 (user ruling 2026-12-01): the weapon Spell Power lines (ItemBudget's off-budget
+    /// ITEM_MOD_SPELL_POWER from item_itemization.spell_power_per_dps) the player's equipped weapons apply right now:
+    /// main hand plus off hand, a broken weapon applies none. A hybrid spell power conversion (Mental Quickness,
+    /// Sheath of Light) subtracts this from its own amount, so it replaces the weapon line. When the main-hand-only
+    /// rule lands (an off-hand weapon's line ignored in the off-hand slot), drop the off-hand term here and only here.
+    int32 GetAppliedWeaponSpellPower(Player const* player);
+
+    /// The main-hand DPS a hybrid conversion reads (user ruling 2026-12-01, tooltips "Does not work with caster
+    /// weapons."): GetMainHandWeaponDps, or 0 when that weapon is a caster weapon (it carries an ItemBudget weapon
+    /// Spell Power line, i.e. item_itemization.spell_power_per_dps > 0).
+    float GetHybridConversionWeaponDps(Player const* player);
+
+    /// The weapon line a conversion aura replaces: Mental Quickness' helper 202456 always takes it; Sheath of Light
+    /// takes it only without that helper (a Classless character with both must not lose it twice).
+    int32 GetHybridWeaponSpellPowerRefund(Player const* player, bool mentalQuickness);
+
+    /// Recalculates every hybrid conversion amount on the unit (Sheath of Light ranks eff0 / eff2, the Mental
+    /// Quickness helper eff0 / eff1): on equip changes and when either conversion is gained or lost.
+    void RecalculateHybridSpellPowerConversions(Unit* unit);
 }
 
 #endif

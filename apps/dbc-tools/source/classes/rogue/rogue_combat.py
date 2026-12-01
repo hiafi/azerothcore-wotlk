@@ -389,14 +389,18 @@ tooltip_between_the_eyes_1352 = tooltip_vars(
 # =====================================================================================================================
 
 # ---- Primed Powder 203985 (U61) ----
-# pct DAMAGE +20 per stack on Between the Eyes (d2 b5), CumulativeAura 5 (stacks multiply on purpose: 5 stacks = +100%),
+# pct DAMAGE +30 per stack on Between the Eyes (d2 b5), CumulativeAura 3 (stacks multiply on purpose: 3 stacks = +90%;
+# +20 x 5 until GS5 S8),
 # 30 s (idx 9), visible; Between the Eyes' script removes it on the hit.
 primed_powder_203985 = _buff(
-    203985, 'Primed Powder', [_pct(SpellModOp.DAMAGE, 19)], _ICON_PRIMED_POWDER, 30000,
-    'Your next Between the Eyes deals more damage.', raw={'CumulativeAura': 5, **_reads(eff0=m.PRIMED_POWDER_READ)},
+    203985, 'Primed Powder', [_pct(SpellModOp.DAMAGE, 29)], _ICON_PRIMED_POWDER, 30000,
+    'Your next Between the Eyes deals more damage.', raw={'CumulativeAura': 3, **_reads(eff0=m.PRIMED_POWDER_READ)},
     notes='rogue-rework S3a A3, combat doc "Primed Powder" (U61): pct DAMAGE +20% per stack (stored 19) on '
           'm.PRIMED_POWDER_READ (Between the Eyes d2 b5), CumulativeAura 5 (the 5 stacks multiply on purpose), 30 s '
-          '(idx 9), visible, number-free text, Ex1 0x20. No spell_proc row; spell_rog_between_the_eyes removes it.',
+          '(idx 9), visible, number-free text, Ex1 0x20. No spell_proc row; spell_rog_between_the_eyes removes it.'
+          ' +20% x 5 stacks -> +30% x 3 stacks (stored 19 -> 29, CumulativeAura 5 -> 3) (2026-12-01, gear-scaling GS5 S8, '
+          'user ruling Combat A: Between the Eyes lands ~2.4 times per 120 s at 66 instead of 0-2, paid for by Between '
+          'the Eyes x0.60).',
 )
 
 # ---- Opportunity 203983 + companion 203984 (U61, item 6) ----
@@ -475,9 +479,9 @@ scripted_by(pistol_shot_203958, 'spell_rog_pistol_shot')
 # 20.475 / 32.34, which were 75% of Eviscerate; now ~104% of Eviscerate's 35.49 / 56.056, the ratio is no longer fixed), SpellLevel 20, 35 energy, 20 yd, Speed 0, no stun, GCD 133 / 1000, SV 90252. d2 b5 | d2 b18, never
 # d0 b17 (m.BETWEEN_THE_EYES_CLASS).
 _BTE_FLAT = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=57.0827, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=20)
+    _potency.PotencyEffect(ap_potency=34.2496, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=20)
 _BTE_CP = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=90.0619, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=20)
+    _potency.PotencyEffect(ap_potency=54.0371, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=20)
 
 
 def _expr_plus(resolved, extra, *, ticks=1.0, scale=1.0):
@@ -507,7 +511,7 @@ between_the_eyes_203959 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=35, mana_cost_pct=0,
     range_yards=None,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.0827, cp_ap_potency=90.0619, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=34.2496, cp_ap_potency=54.0371, potency_kind='direct',
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_BETWEEN_THE_EYES,
@@ -522,7 +526,9 @@ between_the_eyes_203959 = spell(
           'spell_rog_between_the_eyes: removes Primed Powder, ConsumeBladeRush on the hit.'
           ' ap_potency 66.62304 -> 55.9634 and cp_ap_potency 105.11424 -> 88.296 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Combat x0.84, Combat 1,733 -> ~1,520; tooltip constants _BTE_FLAT / _BTE_CP follow).'
           ' ap_potency 55.9634 -> 59.8808 and cp_ap_potency 88.296 -> 94.4767 (2026-11-27, gear-scaling GS3 R2, user ruling: Combat x1.07 on Between the Eyes; Combat 1,479 -> ~1,520; tooltip constants _BTE_FLAT / _BTE_CP follow).'
-          ' (R3 2026-11-27: R2 overshot to 1,601; back to x1.02 of the R1 values: 57.0827 / 90.0619).',
+          ' (R3 2026-11-27: R2 overshot to 1,601; back to x1.02 of the R1 values: 57.0827 / 90.0619).'
+          ' ap_potency 57.0827 -> 34.2496 and cp_ap_potency 90.0619 -> 54.0371 (x0.60) (2026-12-01, gear-scaling GS5 '
+          'S8, user ruling Combat A: Primed Powder 3 stacks at +30%; tooltip constants _BTE_FLAT / _BTE_CP follow).',
     tooltip_vars=tooltip_between_the_eyes_1352,
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.BETWEEN_THE_EYES_CLASS), 'EquippedItemClass': -1,
@@ -565,7 +571,7 @@ between_the_eyes_learn_203956 = _rank(
     'and grant Opportunity, and your Eviscerate always grants Opportunity. Opportunity makes your next Pistol Shot '
     f'cost no energy, deal {_c(OPPORTUNITY_EMPOWER_PCT)}% more damage and grant a stack of Primed Powder. Each stack '
     f'of '
-    'Primed Powder increases the damage of your next Between the Eyes by $203985s1%.',
+    'Primed Powder increases the damage of your next Between the Eyes by $203985s1%, stacking up to 3 times.',
     notes='The talent rank (C7): three LEARN_SPELL effects (Pistol Shot 203958, Between the Eyes 203959, the marker '
           '203957). SpellLevel 20 (row 2 rank 1), hidden. Tooltip = the doc\'s; 25 / 20 come from the marker\'s and '
           'Primed Powder\'s own rows, 50 from OPPORTUNITY_EMPOWER_PCT.')

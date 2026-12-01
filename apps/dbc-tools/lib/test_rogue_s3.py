@@ -397,7 +397,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
         # ---- Opportunity / Primed Powder / Hair Trigger / Surprise Attacks buffs
         OPP: {"CumulativeAura": 3, "DurationIndex": idx["d20000"], "SpellIconID": 1631, "EquippedItemClass": -1},
         OPP_COMP: {"CumulativeAura": 0, "DurationIndex": idx["d20000"], "EquippedItemClass": -1},
-        PRIMED: {"CumulativeAura": 5, "SpellIconID": 1196, "EquippedItemClass": -1},
+        PRIMED: {"CumulativeAura": 3, "SpellIconID": 1196, "EquippedItemClass": -1},
         HT_BUFF: {"ProcCharges": 1, "DurationIndex": idx["d15000"], "SpellIconID": 351, "EquippedItemClass": -1},
         SA_BUFF: {"Effect_1": APPLY_AURA, "EffectAura_1": AURA_DUMMY, "DurationIndex": idx["d20000"],
                   "SpellIconID": 2334, "EquippedItemClass": -1},

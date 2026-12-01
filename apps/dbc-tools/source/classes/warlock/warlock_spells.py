@@ -394,7 +394,7 @@ bane_of_agony_980 = spell(
     range_yards=30.0,
     duration_ms=24000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=8.09, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=7.4428, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=544,
     notes="warlock-rework AFFLICTION §4.5 B14: renamed from Curse of Agony (banes stay Dispel=Curse but leave the curse slot - B14); the stack ramp lives on this aura itself (CumulativeAura 15 = max cap with Improved Curses r2; live cap via Warlock::GetAgonyStackCap) so the target shows one debuff with a stack count - spell_warl_bane_of_agony_aura keeps its own 1-stack snapshot and writes snapshot x (1 + 0.1 x stacks) before each tick (F8: multiplies the already-potency-scaled amount, doesn't discard it), and the SpellScript undoes the +1 stack a recast adds (recast still re-snapshots, R2). Replaces the old separate 200720 tracker. Potency system P4 (warlock pilot): converted to sp_potency=24.0 (user-reviewed, mismatched row). Effect 1 sp_potency 24.0 -> 19.2 (2026-10-08, DPS balance pass, user ruling: Bane of Agony -20%). Effect 1 sp_potency 19.2 -> 9.6 (2026-10-08, DPS balance pass, user ruling: Affliction damage). Effect 1 sp_potency 9.6 -> 8.4 (2026-10-08, DPS balance pass, user ruling: Affliction -12%). Effect 1 sp_potency 8.4 -> 8.82 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Bane of Agony +5%). Effect 1 sp_potency 8.82 -> 10.143 (2026-11-15, balance on the Normal-tier kits, user ruling: Bane of Agony +15%)."
@@ -403,7 +403,8 @@ bane_of_agony_980 = spell(
           ' Effect 1 sp_potency 7.2319 -> 8.5336 (2026-11-22, level60-stat-curve round S23, user ruling 14: Affliction x1.18).'
           ' Effect 1 sp_potency 8.5336 -> 10.1149 (2026-11-26, raid-buff-sets retune R1, user ruling: Affliction x1.1853). Effect 1 sp_potency 10.1149 -> 9.8216 (2026-11-26, raid-buff-sets retune R3, user ruling: Affliction x0.971). Effect 1 sp_potency 9.8216 -> 9.9126 (2026-11-26, raid-buff-sets retune R4: x0.98 instead of x0.971, R3 measured 1,498).'
           ' Effect 1 sp_potency 9.9126 -> 9.0899 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).'
-          ' Effect 1 sp_potency 9.0899 -> 8.09 (2026-11-29, gear-scaling GS5 P2, user ruling: Grim Reach capstone 5% -> 10%, paid for by Corruption and Bane of Agony x0.89).',
+          ' Effect 1 sp_potency 9.0899 -> 8.09 (2026-11-29, gear-scaling GS5 P2, user ruling: Grim Reach capstone 5% -> 10%, paid for by Corruption and Bane of Agony x0.89).'
+          ' Effect 1 sp_potency 8.09 -> 7.4428 (2026-12-01, gear-scaling GS5 S8, user ruling Affliction A: Potent Afflictions 200% -> 300% of Mastery, paid for by Bane of Agony and Unstable Affliction x0.92).',
     raw_overrides={'AttributesEx3': 128, 'AttributesEx4': 1048576, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Shadow damage every $t1 sec, increased by 10% per stack.', 'CastingTimeIndex': 1, 'CumulativeAura': 15, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Afflicts the target with agony, causing {pot1.total} Shadow damage over $d.  Each tick adds a stack that increases its damage by 10%, up to 10 stacks.  Only one Bane per Warlock can be active on any one target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 1024, 'SpellClassSet': 5, 'SpellLevel': 8, 'SpellVisualID_1': 824, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(bane_of_agony_980, 'spell_warl_bane_of_agony')
@@ -837,7 +838,7 @@ soul_fire_6353 = spell(
     mana_cost_pct=4,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=29.2093, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=26.8726, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=184,
     notes="warlock-rework DEMONOLOGY §4.4/§0.1.7: learn level 48 -> 30. Cast time/mana_cost_pct unchanged (3.3.5 values). trained_by replaces the old 48/14000 row below. Potency system P4 (warlock pilot): converted to sp_potency=85.0 (user-reviewed, mismatched row) - replaces the old _scaling.sb_units(1.8, 30, 868, 875) SB-units derivation. mana_cost_pct 9 -> 6 (2026-10-08, DPS balance pass, user ruling: Demonology mana). Effect 1 sp_potency 85.0 -> 59.5 (2026-10-08, DPS balance pass, user ruling: Demonology damage). Effect 1 sp_potency 59.5 -> 53.6 (2026-10-08, DPS balance pass, user ruling: Demonology -10%)."
@@ -846,7 +847,8 @@ soul_fire_6353 = spell(
           ' Effect 1 sp_potency 37.52 -> 30.7664 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 sp_potency 30.7664 -> 33.5354 (2026-11-22, level60-stat-curve round S23, user ruling 14: x1.09, the Demonology multiplier, on this spell shared by the specs; Affliction and Destruction get their x1.18 from the hidden passive 200992 (+8%, linked from Malediction and Shadow and Flame rank 3)).'
           ' No change to the potency (2026-11-26, raid-buff-sets retune R1, user ruling: no hidden tuning passives; 200992 is retired, the potency stays as it is and the tooltip no longer multiplies by the passive).'
-          ' Effect 1 sp_potency 33.5354 -> 29.2093 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).',
+          ' Effect 1 sp_potency 33.5354 -> 29.2093 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
+          ' Effect 1 sp_potency 29.2093 -> 26.8726 (x0.92) (2026-12-01, gear-scaling GS5 S8, user ruling Demonology B: damage moved from the flat owner spells into the Wild Imps, which grow with the demon mirror: Fel Firebolt x1.20, Bane of Doom x0.80, Soul Fire x0.92); shared with Destruction, whose sim rotation casts none.',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 30, 'CastingTimeIndex': 171, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Burn the enemy's soul, causing {pot1} Fire damage.", 'EffectBonusMultiplier_1': 1.5426, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'Speed': 24.0, 'SpellClassMask_2': 128, 'SpellClassSet': 5, 'SpellLevel': 30, 'SpellVisualID_1': 2253, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(soul_fire_6353, 'spell_warl_soul_fire_destruction', 'spell_warl_soul_fire_demonology')
@@ -1529,7 +1531,7 @@ unstable_affliction_30108 = spell(
     range_yards=30.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=16.1165, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=14.8272, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=77, die_sides=0, implicit_target_a=6),
     ],
     spell_icon_id=2039,
@@ -1539,7 +1541,8 @@ unstable_affliction_30108 = spell(
           ' Effect 1 sp_potency 15.2646 -> 18.0122 (2026-11-22, level60-stat-curve round S23, user ruling 14: Affliction x1.18).'
           ' Effect 1 sp_potency 18.0122 -> 21.3499 (2026-11-26, raid-buff-sets retune R1, user ruling: Affliction x1.1853). Effect 1 sp_potency 21.3499 -> 20.7308 (2026-11-26, raid-buff-sets retune R3, user ruling: Affliction x0.971). Effect 1 sp_potency 20.7308 -> 20.9229 (2026-11-26, raid-buff-sets retune R4: x0.98 instead of x0.971, R3 measured 1,498).'
           ' Effect 1 sp_potency 20.9229 -> 19.1863 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).'
-          ' Effect 1 sp_potency 19.1863 -> 16.1165 (x0.84) (2026-11-29, gear-scaling GS5 C1, user ruling: Affliction Cooldown Haste levers: Phantom Singularity x1.5 (+45 DPS at 120 s, gs5p3b 90.1) paid for by Unstable Affliction x0.84 (277.7 x 0.16 = -44)).',
+          ' Effect 1 sp_potency 19.1863 -> 16.1165 (x0.84) (2026-11-29, gear-scaling GS5 C1, user ruling: Affliction Cooldown Haste levers: Phantom Singularity x1.5 (+45 DPS at 120 s, gs5p3b 90.1) paid for by Unstable Affliction x0.84 (277.7 x 0.16 = -44)).'
+          ' Effect 1 sp_potency 16.1165 -> 14.8272 (2026-12-01, gear-scaling GS5 S8, user ruling Affliction A: Potent Afflictions 200% -> 300% of Mastery, paid for by Bane of Agony and Unstable Affliction x0.92).',
     raw_overrides={'AttributesEx4': 1048576, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Shadow damage every $t1 sec.  If dispelled, will cause $*9;s1 damage to the dispeller and silence them for $31117d.', 'CastingTimeIndex': 16, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Shadow energy slowly destroys the target, causing {pot1.total} damage over $d.  In addition, if the Unstable Affliction is dispelled it will cause $*9;s1 damage to the dispeller and silence them for $31117d. Only one Unstable Affliction or Immolate per Warlock can be active on any one target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_2': 256, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 8141, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(unstable_affliction_30108, 'spell_warl_unstable_affliction_affliction')
@@ -2537,7 +2540,7 @@ bane_of_doom_200825 = spell(
     range_yards=30.0,
     duration_ms=30000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=19.0577, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=6000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=15.2462, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=6000),
     ],
     spell_icon_id=91,
     notes="warlock-rework DEMONOLOGY §4.2 (B14/B15): baseline castable, learn 20. Bane, not a curse-slot curse - dispel=CURSE, category 0 (not stock Curse of Doom's 1179, C27), joins spell_group 1202 (bane slot) below, Warlock::IsBane extended by WP-0. amplitude 6000 (haste adds ticks automatically). AttributesEx6 copied from Curse of Agony/Doom's. Potency system P4 (warlock pilot): converted to sp_potency=40.0 (user-reviewed, mismatched row) - replaces the old _scaling.sb_units(0.80, 20, 386, 389) SB-units derivation. Effect 1 sp_potency 40.0 -> 32.0 (2026-10-08, DPS balance pass, user ruling: Demonology damage)."
@@ -2546,7 +2549,8 @@ bane_of_doom_200825 = spell(
           ' Effect 1 sp_potency 24.0 -> 19.68 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 sp_potency 19.68 -> 21.4512 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
           ' Effect 1 sp_potency 21.4512 -> 21.8802 (2026-11-26, raid-buff-sets retune R1, user ruling: Demonology x1.02).'
-          ' Effect 1 sp_potency 21.8802 -> 19.0577 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).',
+          ' Effect 1 sp_potency 21.8802 -> 19.0577 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
+          ' Effect 1 sp_potency 19.0577 -> 15.2462 (x0.80) (2026-12-01, gear-scaling GS5 S8, user ruling Demonology B: damage moved from the flat owner spells into the Wild Imps, which grow with the demon mirror: Fel Firebolt x1.20, Bane of Doom x0.80, Soul Fire x0.92).',
     raw_overrides={'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Suffering Shadow damage over time.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Inflicts impending doom on the target, causing {pot1.total} Shadow damage over $d. Bane of Doom does not occupy your curse slot and can be active on several targets at once. Only one Bane per target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_3': m.BANE_OF_DOOM, 'SpellClassSet': 5, 'SpellLevel': 20, 'SpellVisualID_1': 5019, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 trained_by(bane_of_doom_200825, 214, 20, 2000)
