@@ -102,8 +102,8 @@ immolate_348 = spell(
     range_yards=30.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=13.899, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=50.2561, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=10.9802, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=39.7023, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.MOD_DAMAGE_FROM_CASTER),
     ],
     spell_icon_id=31,
@@ -113,7 +113,8 @@ immolate_348 = spell(
           ' Effect 1 sp_potency 13.9122 -> 12.9662 and Effect 2 sp_potency 50.304 -> 46.8833 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Destruction x0.932 on Chaos Bolt, Incinerate and Immolate; Conflagrate copies the DoT total, so it follows).'
           ' Effect 1 sp_potency 12.9662 -> 15.3001, Effect 2 sp_potency 46.8833 -> 55.3223 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 15.3001 -> 15.7943, Effect 2 sp_potency 55.3223 -> 57.1092 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
-          ' Effect 1 sp_potency 15.7943 -> 13.899 Effect 2 sp_potency 57.1092 -> 50.2561 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 15.7943 -> 13.899 Effect 2 sp_potency 57.1092 -> 50.2561 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 13.899 -> 10.9802, Effect 2 sp_potency 50.2561 -> 39.7023 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx4': 1048576, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Fire damage every $t1 seconds.', 'CastingTimeIndex': 5, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Burns the enemy for {pot2} Fire damage and then an additional {pot1.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskC_1': m.FNB_IMMOLATE_BONUS[0], 'EffectSpellClassMaskC_2': m.FNB_IMMOLATE_BONUS[1], 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 4, 'SpellClassSet': 5, 'SpellLevel': 1, 'SpellVisualID_1': 46, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -209,7 +210,7 @@ summon_imp_688 = spell(
     ],
     spell_icon_id=215,
     notes='pulled from existing data',
-    raw_overrides={'AttributesEx': 131073, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 7, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons an Imp under the command of the Warlock.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 536870912, 'SpellClassSet': 5, 'SpellLevel': 1, 'SpellVisualID_1': 4043, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    raw_overrides={'AttributesEx': 131073, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 7, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons an Imp under the command of the Warlock. Your demons share your critical strike chance, haste and Versatility.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 536870912, 'SpellClassSet': 5, 'SpellLevel': 1, 'SpellVisualID_1': 4043, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -603,7 +604,7 @@ firebolt_3110 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.2862, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=10.4961, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=18,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 9 @ level 80); coefficient/mana_cost_pct from max rank; MaxLevel set to 80. PLAN A9 (druid-rework code review finding #9): keeps its live cast time - cast_time_ms=2000, raw CastingTimeIndex (5, 2000ms) dropped; no behaviour change. Potency system P8 (warlock pets): cast by the Imp (pet AI, stock spellbook path, no custom base points - the hook applies naturally). Converted to sp_potency=43.0, the user's own pre-set warlock-potency-proposals.txt value (recorded 2026-10-01, held for P8 since this is pet-cast) - not the plain report default (43.2, effectively the same number, rounding only)."
@@ -611,7 +612,8 @@ firebolt_3110 = spell(
           ' Effect 1 sp_potency 33.798 -> 12.3945 (x0.3667: the pet now gets 100% of the owner\'s spell power instead of 15% (spell_warl_generic_scaling, user ruling 1A); sized so the Destruction Normal-kit hit stays the same at owner spell power 453.6: (1 + 0.006442 x 0.15 x 453.6) / (1 + 0.006442 x 453.6)) (2026-11-21, level60-stat-curve round S9: targeted trims after S8).'
           ' Effect 1 sp_potency 12.3945 -> 14.6255 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18 (the Imp, the Destruction pet)).'
           ' Effect 1 sp_potency 14.6255 -> 15.0979 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
-          ' Effect 1 sp_potency 15.0979 -> 13.2862 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 15.0979 -> 13.2862 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          " Effect 1 sp_potency 13.2862 -> 10.4961 (x0.79) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Destruction kit: Imp crit 15.5% -> about 31% (owner spell crit plus the Imp's own) at 150% crits = x1.074, owner haste 17.6% (Firebolt is cast-bound) = x1.176, x1.263 -> x0.79).",
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to a target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 16.0, 'SpellClassMask_1': 4096, 'SpellClassSet': 5, 'SpellLevel': 1, 'SpellVisualID_1': 67, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
@@ -956,11 +958,12 @@ lash_of_pain_7814 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=25.1699, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=24.1631, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=596,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 9 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P8 (warlock pets): cast by the Succubus (pet AI, stock spellbook path, no custom base points - the hook applies naturally). Converted to sp_potency=70.0, the user's own pre-set warlock-potency-proposals.txt value (recorded 2026-10-01, held for P8 since this is pet-cast) - not the plain report default (63.2); the live SP coefficient (0.429) implied 100.1, so the user's own reviewed number sits between the two."
-          ' Effect 1 sp_potency 70.0 -> 25.1699 (x0.3596: the pet now gets 100% of the owner\'s spell power instead of 15% (spell_warl_generic_scaling, user ruling 1A); sized so the Demonology (no Succubus kit; the median warlock kit) Normal-kit hit stays the same at owner spell power 474.4: (1 + 0.006442 x 0.15 x 474.4) / (1 + 0.006442 x 474.4)) (2026-11-21, level60-stat-curve round S9: targeted trims after S8).',
+          ' Effect 1 sp_potency 70.0 -> 25.1699 (x0.3596: the pet now gets 100% of the owner\'s spell power instead of 15% (spell_warl_generic_scaling, user ruling 1A); sized so the Demonology (no Succubus kit; the median warlock kit) Normal-kit hit stays the same at owner spell power 474.4: (1 + 0.006442 x 0.15 x 474.4) / (1 + 0.006442 x 474.4)) (2026-11-21, level60-stat-curve round S9: targeted trims after S8).'
+          " Effect 1 sp_potency 25.1699 -> 24.1631 (x0.96) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; the Shadow Bite crit-only trim, Lash of Pain is cooldown-bound; no DPS spec runs a Succubus).",
     raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant attack that lashes the target, causing {pot1} Shadow damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 8192, 'SpellClassSet': 5, 'SpellLevel': 20, 'SpellVisualID_1': 792, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1218,7 +1221,7 @@ incinerate_29722 = spell(
     mana_cost_pct=14,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.6753, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=32.1335, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90170,
     notes='warlock-rework DESTRUCTION §4.1 (B3 rebase, learn level 64->24). Icon moved off 2128 to 90170 (B17(b)/C11 - makes the stock "+25% vs Immolate" hardcode inert; Fire and Brimstone (9,1) owns that bonus now via Immolate eff2). Description drops the stock $/4;s1 Immolate clause. Potency system P4 (warlock pilot): converted to sp_potency=97.6 (potency-report default, base/coef already agreed). Effect 1 sp_potency 97.6 -> 63.4 (2026-10-08, DPS balance pass, user ruling: Destruction damage). Effect 1 sp_potency 63.4 -> 57.06 (2026-10-08, DPS balance pass, user ruling: Destruction Incinerate x0.90, round 10). Effect 1 sp_potency 57.06 -> 48.501 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Incinerate -15%). Effect 1 sp_potency 48.501 -> 60.62625 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Incinerate +25%, exactly x1.25).'
@@ -1228,7 +1231,8 @@ incinerate_29722 = spell(
           ' Effect 1 sp_potency 52.406 -> 54.0987 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
           ' Effect 1 sp_potency 54.0987 -> 47.6069 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Effect 1 sp_potency 47.6069 -> 45.7026 (2026-11-29, gear-scaling GS5 P2, user ruling: Molten Bolts 10% -> 20%, paid for by Incinerate x0.96).'
-          ' Effect 1 sp_potency 45.7026 -> 40.6753 (x0.89) (2026-11-29, gear-scaling GS5 C1, user ruling: Destruction Cooldown Haste levers: Rift Bolt and its echo 200982 x1.25 (+30 DPS at 120 s, gs5p3b 91.3 + 30.8) paid for by Incinerate x0.89 (269.6 x 0.11 = -30)).',
+          ' Effect 1 sp_potency 45.7026 -> 40.6753 (x0.89) (2026-11-29, gear-scaling GS5 C1, user ruling: Destruction Cooldown Haste levers: Rift Bolt and its echo 200982 x1.25 (+30 DPS at 120 s, gs5p3b 91.3 + 30.8) paid for by Incinerate x0.89 (269.6 x 0.11 = -30)).'
+          ' Effect 1 sp_potency 40.6753 -> 32.1335 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'CumulativeAura': 5, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to your target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 4, 'EffectSpellClassMaskC_1': 4, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 100, 'ProcCharges': 1, 'Speed': 20.0, 'SpellClassMask_2': 64, 'SpellClassSet': 5, 'SpellLevel': 24, 'SpellVisualID_1': 7675, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 trained_by(incinerate_29722, trainer_id=214, req_level=24, money_cost=3000)
@@ -1356,8 +1360,8 @@ felguard_cleave_30213 = spell(
     mana_cost_pct=10,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=95, implicit_target_a=6, chain_targets=2),
-        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=18.4226, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6, chain_targets=2),
+        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=17.453, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6, chain_targets=2),
     ],
     spell_icon_id=277,
@@ -1375,7 +1379,8 @@ felguard_cleave_30213 = spell(
           ' Effect 2 sp_potency 23.2 -> 19.024 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 weapon_potency 100 -> 109, Effect 2 sp_potency 19.024 -> 20.7362 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
           ' Effect 1 weapon_potency 109 -> 110, Effect 2 sp_potency 20.7362 -> 21.1509 (2026-11-26, raid-buff-sets retune R1, user ruling: Demonology x1.02; weapon potency set to a round 110, a visible percent (109 x 1.02 = 111.18; user ruling 2026-11-26)).'
-          ' Effect 1 weapon_potency 110 -> 95 (the visible percent, a multiple of 5; x0.864); Effect 2 sp_potency 21.1509 -> 18.4226 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).',
+          ' Effect 1 weapon_potency 110 -> 95 (the visible percent, a multiple of 5; x0.864); Effect 2 sp_potency 21.1509 -> 18.4226 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
+          " Effect 1 weapon_potency 95 -> 90 and effect 2 sp_potency 18.4226 -> 17.453 (both x90/95 = x0.947) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; counter-trim at the ilvl 66 Demonology kit: Felguard crit 10.3% -> 17.1% at 200% crits = x1.062; Cleave is cooldown-bound, so haste adds nothing; weapon percent kept a multiple of 5).",
     raw_overrides={'AttributesEx': 512, 'AttributesEx2': 4096, 'AttributesEx5': 32768, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "A sweeping attack that does the Felguard's weapon damage plus {pot2.avg} to the target and his nearest ally.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 4194304, 'SpellClassSet': 4, 'SpellLevel': 50, 'SpellPriority': 50, 'SpellVisualID_1': 219, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 unbind_bonus_coefficients(felguard_cleave_30213)  # stray stock spell_bonus_data ap 0.1429 (D1)
@@ -1463,7 +1468,7 @@ shadow_bite_54049 = spell(
     mana_cost_pct=3,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=20.5817, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=19.7584, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2027,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 42); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 5 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P8 (warlock pets): cast by the Felhunter (pet AI, stock spellbook path, no custom base points - the hook applies naturally). eff0 converted to sp_potency=60.0, the user's own pre-set warlock-potency-proposals.txt value (recorded 2026-10-01, held for P8 since this is pet-cast) - not the plain report default (26.2); the live SP coefficient (0.429) implied 100.1, so the user's own reviewed number sits between the two. eff1/eff2 (the per-DoT percent bonus, read via GetAmount()/CalcValue() by spell_warl_shadow_bite_improved_felhunter) are flat tier-2 constants, untouched."
@@ -1471,7 +1476,8 @@ shadow_bite_54049 = spell(
           ' Effect 1 sp_potency 46.5 -> 16.3748 (x0.3521: the pet now gets 100% of the owner\'s spell power instead of 15% (spell_warl_generic_scaling, user ruling 1A); sized so the Affliction Normal-kit hit stays the same at owner spell power 497.5: (1 + 0.006442 x 0.15 x 497.5) / (1 + 0.006442 x 497.5)) (2026-11-21, level60-stat-curve round S9: targeted trims after S8).'
           ' Effect 1 sp_potency 16.3748 -> 19.3223 (2026-11-22, level60-stat-curve round S23, user ruling 14: Affliction x1.18 (the Felhunter, the Affliction pet)).'
           ' Effect 1 sp_potency 19.3223 -> 22.9027 (2026-11-26, raid-buff-sets retune R1, user ruling: Affliction x1.1853). Effect 1 sp_potency 22.9027 -> 22.2385 (2026-11-26, raid-buff-sets retune R3, user ruling: Affliction x0.971). Effect 1 sp_potency 22.2385 -> 22.4446 (2026-11-26, raid-buff-sets retune R4: x0.98 instead of x0.971, R3 measured 1,498).'
-          ' Effect 1 sp_potency 22.4446 -> 20.5817 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).',
+          ' Effect 1 sp_potency 22.4446 -> 20.5817 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Affliction x0.917).'
+          " Effect 1 sp_potency 20.5817 -> 19.7584 (x0.96) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; counter-trim at the ilvl 66 Affliction kit: Felhunter spell crit 10.1% -> 19.5% at 150% crits = x1.045; Shadow Bite is cooldown-bound, so haste adds nothing).",
     raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Bite the enemy, causing {pot1} Shadow damage plus an additional $s3% damage for each of your damage over time effects on the target.', 'EffectBasePoints_2': -1, 'EffectBasePoints_3': 14, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectDieSides_3': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': 4194304, 'SpellClassSet': 5, 'SpellLevel': 42, 'SpellVisualID_1': 11837, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(shadow_bite_54049, 'spell_warl_shadow_bite_improved_felhunter')
@@ -1495,12 +1501,13 @@ shadowburn_17877 = spell(
     range_yards=20.0,
     effects=[
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=6, trigger_spell=29341),
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=191.0609, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=150.9381, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1590,
     notes="warlock-rework DESTRUCTION §0.2.6/§4.1/§9: school Shadow(32)->36 (Fire|Shadow, Shadowflame). TargetAuraState 13 (AURA_STATE_HEALTHLESS_35_PERCENT, Unit.cpp:644) added - client-visible, greys out above 35% health, DESTRUCTION.md §0.2.6. Reagent already stripped by Affliction's B9. Description matches the new <35% clause; spell_warl_shadowburn_destruction (WP-B) is bound additively on debuff 29341 alongside Affliction's shard-generation replacement. Potency system P4 (warlock pilot): eff1 (direct) converted to sp_potency=206.0 (user-reviewed, mismatched row)."
           ' Effect 2 sp_potency 206.0 -> 161.916 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
-          ' Effect 2 sp_potency 161.916 -> 191.0609 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).',
+          ' Effect 2 sp_potency 161.916 -> 191.0609 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
+          ' Effect 2 sp_potency 191.0609 -> 150.9381 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Instantly blasts the target for {pot2} Shadowflame damage. Only usable against enemies below 35% health. If the target dies within $29341d and yields experience or honor, Shadowburn's cooldown is reset.", 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassMask_1': 128, 'SpellClassSet': 5, 'SpellLevel': 20, 'SpellVisualID_1': 3057, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'TargetAuraState': 13},
 )
 # WP brief §6.2: the script binds the debuff 29341 (bare id), additively alongside Affliction's
@@ -1553,7 +1560,7 @@ shadowfury_30283 = spell(
     range_yards=30.0,
     duration_ms=3000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=165.2315, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=130.5329, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, mechanic=Mechanic.STUN, implicit_target_a=16, apply_aura=AuraType.MOD_STUN, radius_yards=8.0),
     ],
     spell_icon_id=1988,
@@ -1561,7 +1568,8 @@ shadowfury_30283 = spell(
           ' Effect 1 sp_potency 196.11 -> 154.1425 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
           ' Effect 1 sp_potency 154.1425 -> 181.8881 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 181.8881 -> 187.7631 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
-          ' Effect 1 sp_potency 187.7631 -> 165.2315 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 187.7631 -> 165.2315 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 165.2315 -> 130.5329 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx': 136, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Stunned.', 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Shadowfury is unleashed, causing {pot1} Shadow damage and stunning all enemies within $a1 yds for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_2': 4096, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 7732, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 500, 'Targets': 64},
 )
 scripted_by(shadowfury_30283, 'spell_warl_fury_of_the_void')
@@ -1611,7 +1619,7 @@ chaos_bolt_50796 = spell(
     mana_cost_pct=7,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=103.7784, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes="warlock-rework DESTRUCTION §4.1 (B3 rebase, moved (10,1)->(6,1), learn level 60->40). School Fire (4) -> 36 (Fire|Shadow, Shadowflame per §0.2.5; crit still reads GetFirstSchoolInMask=Fire, unchanged). Description names Chaotic Burn and Soulburn: Chaos Bolt/Soul Fire (§6.1); Mastery capstone is spell_warl_chaos_bolt_mastery (WP-B). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row)."
@@ -1624,7 +1632,8 @@ chaos_bolt_50796 = spell(
           ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Capstone Mastery factor 100% -> 75% (const Warlock::DESTRUCTION_MASTERY_PCT, spell_warl_chaos_bolt_mastery) (2026-11-28, gear-scaling GS5 M3, user ruling: Destruction mastery x0.75).'
           ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
-          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).'
+          ' Effect 1 sp_potency 131.3651 -> 103.7784 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx3': 262144, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Sends a bolt of chaotic fire at the enemy, dealing {pot1} Shadowflame damage and leaving Chaotic Burn on the target. Chaos Bolt cannot be resisted, and pierces through all absorption effects. Learning Chaos Bolt also grants Soulburn: Chaos Bolt and Soulburn: Soul Fire.\n\nChaotic Burn: deals 25% of Chaos Bolt's damage as Shadowflame damage over 6 sec, ticking every 2 sec. Your Conflagrate deals 20% more damage to targets afflicted by your Chaotic Burn.\n\nCapstone Bonus: Chaos Bolt's damage is increased by 75% of your Mastery.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMultipleValue_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': 131072, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(chaos_bolt_50796, 'spell_warl_chaos_bolt', 'spell_warl_chaos_bolt_mastery')
@@ -1780,8 +1789,9 @@ summon_felguard_30146 = spell(
     ],
     spell_icon_id=1983,
     notes='warlock-rework DEMONOLOGY §6 (2,1): BaseLevel/SpellLevel 50 -> 20 (B3, no scaling values to change). Stage MI (2026-10-08): EffectBasePoints_2 89 + EffectDieSides_2 1 = 90, the percentage of normal white-hit damage for a player\'s Felguard, read by warlock_felguard_melee_unit_script via Effects[EFFECT_1].CalcValue(); Effect_2 stays 0 (inert).'
-          ' Felguard white-hit percentage EffectBasePoints_2 89 -> 99, so CalcValue() = 100 and warlock_felguard_melee_unit_script becomes a no-op (2026-10-08, DPS balance pass, user ruling: Felguard auto-attacks back to 100%).',
-    raw_overrides={'EffectBasePoints_2': 99, 'EffectDieSides_2': 1, 'AttributesEx': 131073, 'AttributesEx5': 2, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'CastingTimeIndex': 7, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Felguard under the command of the Warlock.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassMask_1': 536870912, 'SpellClassSet': 5, 'SpellLevel': 20, 'SpellVisualID_1': 8360, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+          ' Felguard white-hit percentage EffectBasePoints_2 89 -> 99, so CalcValue() = 100 and warlock_felguard_melee_unit_script becomes a no-op (2026-10-08, DPS balance pass, user ruling: Felguard auto-attacks back to 100%).'
+          ' Felguard white-hit percentage EffectBasePoints_2 99 -> 83 (CalcValue 100 -> 84; 2026-11-30, gear-scaling S6, user ruling: demons inherit the owner\'s crit and haste; counter-trim at the ilvl 66 Demonology kit: Felguard melee crit 10.3% -> 17.1% (owner spell crit; the Pack scroll stays on top) = x1.062, owner haste 11.9% = x1.119, x1.188 -> x0.84; read by warlock_demon_melee_unit_script).',
+    raw_overrides={'EffectBasePoints_2': 83, 'EffectDieSides_2': 1, 'AttributesEx': 131073, 'AttributesEx5': 2, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'CastingTimeIndex': 7, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Felguard under the command of the Warlock. Your demons share your critical strike chance, haste and Versatility.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassMask_1': 536870912, 'SpellClassSet': 5, 'SpellLevel': 20, 'SpellVisualID_1': 8360, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -1824,8 +1834,9 @@ summon_felhunter_691 = spell(
         Effect(type=56, implicit_target_a=32, misc_value=417),
     ],
     spell_icon_id=214,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 30, 'SpellLevel': 30, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 7313, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Felhunter under the command of the Warlock.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    notes='pulled from existing data.'
+          ' Effect 2 white-hit percentage 0 -> 80 (EffectBasePoints_2 79 + EffectDieSides_2 1; Effect_2 stays 0, inert), read by warlock_demon_melee_unit_script (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner\'s crit and haste; counter-trim at the ilvl 66 Affliction kit: Felhunter melee crit 9.7% -> 19.5% (owner spell crit) = x1.089, owner haste 14.8% = x1.148, x1.250 -> x0.80).',
+    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 30, 'SpellLevel': 30, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 7313, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Felhunter under the command of the Warlock. Your demons share your critical strike chance, haste and Versatility.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectBasePoints_2': 79, 'EffectDieSides_2': 1},
 )
 
 
@@ -1845,8 +1856,9 @@ summon_voidwalker_697 = spell(
         Effect(type=56, implicit_target_a=32, misc_value=1860),
     ],
     spell_icon_id=217,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 10, 'SpellLevel': 10, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4054, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Voidwalker under the command of the Warlock.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    notes='pulled from existing data.'
+          ' Effect 2 white-hit percentage 0 -> 80 (EffectBasePoints_2 79 + EffectDieSides_2 1; Effect_2 stays 0, inert), read by warlock_demon_melee_unit_script (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner\'s crit and haste; the Felhunter\'s x0.80, no DPS spec runs a Voidwalker).',
+    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 10, 'SpellLevel': 10, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4054, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Voidwalker under the command of the Warlock. Your demons share your critical strike chance, haste and Versatility.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectBasePoints_2': 79, 'EffectDieSides_2': 1},
 )
 
 
@@ -1866,8 +1878,9 @@ summon_succubus_712 = spell(
         Effect(type=56, implicit_target_a=32, misc_value=1863),
     ],
     spell_icon_id=216,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 20, 'SpellLevel': 20, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4055, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Succubus under the command of the Warlock.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    notes='pulled from existing data.'
+          ' Effect 2 white-hit percentage 0 -> 80 (EffectBasePoints_2 79 + EffectDieSides_2 1; Effect_2 stays 0, inert), read by warlock_demon_melee_unit_script (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner\'s crit and haste; the Felhunter\'s x0.80, no DPS spec runs a Succubus).',
+    raw_overrides={'AttributesEx': 131073, 'AttributesEx5': 2, 'CastingTimeIndex': 7, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 20, 'SpellLevel': 20, 'RangeIndex': 1, 'Reagent_1': 0, 'ReagentCount_1': 0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4055, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Summon', 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons a Succubus under the command of the Warlock. Your demons share your critical strike chance, haste and Versatility.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 536870912, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectBasePoints_2': 79, 'EffectDieSides_2': 1},
 )
 
 
@@ -2404,7 +2417,7 @@ call_dreadstalkers_200829 = spell(
     spell_icon_id=4062,
     notes='warlock-rework DEMONOLOGY §5.1/§6 (4,1): rank spell of new talent 60083. Two SUMMON effects (props 1021 always summons exactly 1 per effect, SpellEffects.cpp:2501-2522) -> two Dreadstalkers, target 32 (DEST_CASTER_SUMMON, Summon Felguard pattern). eff2 DUMMY target 6 requires an enemy target. Cooldown Haste allow list already widened by WP-0 (Player.cpp:160). No NOT_SHAPESHIFTED. SpellClassSet 5, no family bits.'
           ' ManaCostPct 10 -> 7 (2026-10-08, DPS balance pass, user ruling: Demonology mana relief, round 9).',
-    raw_overrides={'ProcChance': 101, 'EquippedItemClass': -1, 'EffectMiscValueB_1': 1021, 'EffectMiscValueB_2': 1021, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': "Summons 2 Dreadstalkers to attack your target for 12 sec, each biting for $200830s1 Shadow damage every 2 sec. When they depart, you gain Molten Core. Molten Core: Your next Soul Fire is instant. Stacks up to 4 times. Lasts 30 sec.", 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'SpellClassSet': 5, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'DefenseType': 1, 'PreventionType': 1, 'InterruptFlags': 15, 'FacingCasterFlags': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    raw_overrides={'ProcChance': 101, 'EquippedItemClass': -1, 'EffectMiscValueB_1': 1021, 'EffectMiscValueB_2': 1021, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_enUS': "Summons 2 Dreadstalkers to attack your target for 12 sec, each biting for $200830s1 Shadow damage every 2 sec, faster with your haste. When they depart, you gain Molten Core. Molten Core: Your next Soul Fire is instant. Stacks up to 4 times. Lasts 30 sec.", 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'SpellClassSet': 5, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'DefenseType': 1, 'PreventionType': 1, 'InterruptFlags': 15, 'FacingCasterFlags': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 scripted_by(call_dreadstalkers_200829, 'spell_warl_call_dreadstalkers')
 

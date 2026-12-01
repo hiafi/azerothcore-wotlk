@@ -35,8 +35,8 @@ Script bindings (brief script table; B3 writes them in spell_shaman_totems.cpp):
 
 from lib.dsl import AuraType, Effect, EffectType, RANGE_SELF, School
 from lib.dsl.registry import (
-    const, creature_model, creature_spell, creature_template, pot_text, scripted_by, skill_line_ability, spell,
-    trained_by,
+    const, creature_model, creature_spell, creature_template, custom_attr, pot_text, scripted_by, skill_line_ability,
+    spell, trained_by,
 )
 
 from . import _masks as m
@@ -158,7 +158,7 @@ storm_elemental_totem_202273 = spell(
     raw_overrides=_summon_raw(
         56, SUMMON_PROPS_AIR,
         'Calls forth a greater storm elemental for $d that strikes your enemies with lightning that chains to up to 2 '
-        'additional nearby enemies. 2 min cooldown.',
+        'additional nearby enemies. It shares your critical strike chance, haste and Versatility. 2 min cooldown.',
         m.STORM_ELEMENTAL_SUMMON),
 )
 
@@ -215,7 +215,7 @@ water_bolt_202276 = spell(
     id=202276, name='Water Bolt', school=School.FROST, attributes=0, cast_time_ms=2000, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=45.0,
     effects=[Effect(
-        type=EffectType.SCHOOL_DAMAGE, sp_potency=33.97, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
+        type=EffectType.SCHOOL_DAMAGE, sp_potency=25.8172, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
     )],
     spell_icon_id=ICON_WATERBOLT,
     notes=NOTE + 'the Water Elemental\'s only ability (shared doc "Water Elemental"): 2 s cast, 43 potency Frost damage '
@@ -225,7 +225,8 @@ water_bolt_202276 = spell(
           'visual). Family d2 b25. '
           '2026-11-01 sp_potency 43.0 -> 21.5 (2026-11-01, DPS balance pass 1031, user ruling: Greater Water Elemental Water Bolt -50%). '
           'sp_potency 21.5 -> 43.0 (2026-11-15, balance on the Normal-tier kits, user ruling: Water Bolt damage +100%).'
-          ' sp_potency 43.0 -> 33.97 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).',
+          ' sp_potency 43.0 -> 33.97 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
+          ' sp_potency 33.97 -> 25.8172 (x0.76) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 5.0% -> 31% (owner spell crit) at 150% = x1.127, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.321 -> x0.76).',
     raw_overrides={
         'SpellClassSet': SPELLFAMILY_SHAMAN, 'SpellClassMask_3': m.WATER_BOLT_DAMAGE, 'EquippedItemClass': -1,
         'DefenseType': 1, 'PreventionType': 1, 'SpellLevel': 1, 'Speed': 16.0, 'SpellVisualID_1': SV_WATERBOLT,
@@ -252,7 +253,7 @@ water_elemental_totem_202272 = spell(
     raw_overrides=_summon_raw(
         46, SUMMON_PROPS_WATER,
         'Calls forth a greater water elemental for $d. Its Water Bolt damages an enemy and heals your 3 most injured '
-        'allies for ' + pot_text(water_bolt_heal_202277, var='wel') + ' each. 2 min cooldown.',
+        'allies for ' + pot_text(water_bolt_heal_202277, var='wel') + ' each. It shares your critical strike chance, haste and Versatility. 2 min cooldown.',
         m.WATER_ELEMENTAL_SUMMON),
     tooltip_vars=shaman_healtotems_1224,   # S2a WP-R L4: the heal number (Tidecaller, Purification) on the tooltip the player reads
 )
@@ -262,7 +263,7 @@ storm_bolt_202278 = spell(
     id=202278, name='Storm Bolt', school=School.NATURE, attributes=0, cast_time_ms=2000, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=45.0,
     effects=[Effect(
-        type=EffectType.SCHOOL_DAMAGE, sp_potency=40.764, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
+        type=EffectType.SCHOOL_DAMAGE, sp_potency=30.573, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
         chain_targets=3,
     )],
     spell_icon_id=ICON_LIGHTNING_BOLT,
@@ -274,7 +275,8 @@ storm_bolt_202278 = spell(
           'Revision 4 lever 5a (elementals that cleave), kept by Revision 5. The AI already casts it at its victim, so the chain '
           'comes from the row. The jump search is the engine\'s (nearby enemies of the previous target, magic-class radius).'
           ' sp_potency 51.6 -> 40.764 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
-          ' EffectChainTargets_1 5 -> 3 (2026-11-22, level60-stat-curve round S19: AoE rule A, user ruling: Elemental AoE 122% at 60 s, chains to 2 more enemies).',
+          ' EffectChainTargets_1 5 -> 3 (2026-11-22, level60-stat-curve round S19: AoE rule A, user ruling: Elemental AoE 122% at 60 s, chains to 2 more enemies).'
+          ' sp_potency 40.764 -> 30.573 (x0.75) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 3.8% -> 31% at 150% = x1.134, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.329 -> x0.75).',
     raw_overrides={
         'SpellClassSet': SPELLFAMILY_SHAMAN, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1,
         'SpellLevel': 1, 'Speed': 20.0, 'SpellVisualID_1': SV_LIGHTNING_BOLT,
@@ -301,12 +303,64 @@ elemental_owner_stats_202279 = spell(
           '127); stored base points -1 = live 0 until spell_sha_elemental_owner_stats sets both amounts to the owner\'s spell '
           'power (aura script, refreshed every ELEMENTAL_STAT_REFRESH_MS; the damage amount is the owner\'s spell power in the guardian\'s own bolt school only: Frost for Water, Nature for Storm). Added by the owner in IsSummonedBy through '
           'Shaman::RefreshElementalAuras (L5: owner-cast auras on a guardian are added by the owner). Hidden passive, '
-          'infinite (ends with the guardian), no family bits, nothing else inherited (versatility / crit / haste stay 0).',
+          'infinite (ends with the guardian), no family bits. Crit, haste and Versatility come from the owner-stat mirror 202285 / 202286 (gear-scaling S6).',
     raw_overrides={
         'SpellClassSet': SPELLFAMILY_SHAMAN, 'EquippedItemClass': -1, 'SpellLevel': 1, 'CastingTimeIndex': 1,
         'Description_Lang_enUS': 'The elemental deals and heals for the strength of its summoner\'s spell power.',
     },
 )
+
+# ---- Owner-stat mirror (gear-scaling S6): the owner's crit, spell haste and Versatility on all four elementals ----
+# User ruling 2026-11-30 (docs/Systems.md section 5 "What they inherit"). Owner-added by Shaman::SyncGuardianAuras on
+# every elemental (Earth, Fire, Water, Storm; Enhancement's Fire Elemental included). Amounts stored 0, set live by
+# spell_gen_owner_stat_mirror (OwnerStatMirror) and refreshed by 202286's 1 s tick. ALWAYS_HIT (AttributesEx3 0x40000)
+# lets them past a guardian's stock IMMUNITY_STATE (DK 203056-203058 shape). Ids 202285 / 202286: the first two of the
+# shared block's free 202285-202359.
+_MIRROR_RAW = {'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712188,
+               'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'EquippedItemClass': -1,
+               'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
+               'AttributesEx3': 0x40000}
+
+elemental_mirror_202285 = spell(
+    id=202285, name='Elemental Mirror', school=School.NORMAL, attributes=0x1D0, cast_time_ms=0, cooldown_ms=0,
+    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=0.0, duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.MOD_CRIT_PCT),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.HASTE_ALL),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127),
+    ],
+    spell_icon_id=0,
+    notes=NOTE + 'gear-scaling S6: hidden mirror aura on an elemental, owner-added. eff0 MOD_CRIT_PCT (290) = owner '
+          'crit (the higher of spell and melee crit) - 5 - crit auras the elemental shares with the owner, eff1 '
+          'HASTE_ALL (193) = owner spell haste (bolt casts and melee swings), eff2 +V damage done (Versatility). '
+          'Amounts stored 0, set live by spell_gen_owner_stat_mirror. Family 0 (no SpellMods on it).',
+    raw_overrides=dict(_MIRROR_RAW),
+)
+scripted_by(elemental_mirror_202285, 'spell_gen_owner_stat_mirror')
+
+elemental_mirror_versatility_202286 = spell(
+    id=202286, name='Elemental Mirror: Versatility', school=School.NORMAL, attributes=0x1D0, cast_time_ms=0,
+    cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=0.0, duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.MOD_DAMAGE_PERCENT_TAKEN, misc_value=127),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.MOD_HEALING_DONE_PERCENT),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=TARGET_UNIT_CASTER,
+               apply_aura=AuraType.PERIODIC_DUMMY, amplitude=1000),
+    ],
+    spell_icon_id=0,
+    notes=NOTE + 'gear-scaling S6: hidden mirror aura on an elemental, owner-added next to 202285. eff0 -V/2 damage '
+          'taken, eff1 +V healing done (Water Bolt\'s heal), eff2 1 s PERIODIC_DUMMY that recalculates both mirror '
+          'auras (spell_gen_owner_stat_mirror). Amounts stored 0. Family 0. custom_attr POSITIVE (eff0 negative would '
+          'classify it negative, warlock 200854 precedent).',
+    raw_overrides=dict(_MIRROR_RAW),
+)
+custom_attr(elemental_mirror_versatility_202286, attributes=0x0E000000)
+scripted_by(elemental_mirror_versatility_202286, 'spell_gen_owner_stat_mirror')
 
 # =====================================================================================================================
 # Creatures
@@ -368,7 +422,7 @@ creature_spell(300261, 0, storm_bolt_202278)
 # applied in SyncGuardianAuras); DamageModifier stays at the stock 1.5. Fire Blast, Fire Nova and Angered Earth are not
 # melee and are untouched either way.
 greater_fire_elemental_15438 = creature_template(15438, 'Greater Fire Elemental', ScriptName='npc_sha_fire_elemental_rework',
-                                                 DamageModifier=0.474)   # 0.4 -> 0.6 (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Fire Elemental melee +50%); DamageModifier 0.6 -> 0.474 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790 (shared with Enhancement))
+                                                 DamageModifier=0.327)   # DamageModifier 0.474 -> 0.327 (x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Elemental kit: melee crit 5.5% -> 31% at 200% = x1.242, swings hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.456 -> x0.69; shared with Enhancement, whose owner crit/haste/Versatility land within 3% of these); 0.4 -> 0.6 (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Fire Elemental melee +50%); DamageModifier 0.6 -> 0.474 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790 (shared with Enhancement))
 greater_earth_elemental_15352 = creature_template(15352, 'Greater Earth Elemental', ScriptName='npc_sha_earth_elemental_rework',
                                                   DamageModifier=1.5)
 

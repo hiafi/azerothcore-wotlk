@@ -441,6 +441,8 @@ namespace ShamanData
     constexpr uint32 SPELL_ELEMENTAL_BLAST = 202282; // elemental_blast_202282
     constexpr uint32 SPELL_HEALING_RAIN = 202283; // healing_rain_202283
     constexpr uint32 SPELL_HEALING_RAIN_HEAL = 202284; // healing_rain_heal_202284
+    constexpr uint32 SPELL_ELEMENTAL_MIRROR = 202285; // elemental_mirror_202285
+    constexpr uint32 SPELL_ELEMENTAL_MIRROR_VERSATILITY = 202286; // elemental_mirror_versatility_202286
     constexpr uint32 SPELL_ELEMENTAL_CHARGE = 202360; // elemental_charge_202360
     constexpr uint32 SPELL_LIVING_EARTH = 202361; // living_earth_202361
     constexpr uint32 SPELL_VOLCANIC_ERUPTION_RANK1 = 202362; // volcanic_eruption_rank1_202362
@@ -706,6 +708,7 @@ namespace ShamanData
     constexpr int32 IWS_CAPSTONE_MANA_PCT = 1; // Improved Water Shield capstone: percent of maximum mana per direct-heal critical strike [fixed].
     constexpr int32 KINDLING_CDR_MS = 3000; // Kindling capstone: real-time cooldown reduction of the Undulating Currents Totem, ms [fixed].
     constexpr int32 KINDLING_CHANCE = 15; // Kindling capstone: chance a Chain Heal cast cuts the Undulating Currents Totem cooldown, percent (Proc Chance applies) [fixed].
+    constexpr int32 LAVA_BURST_CRIT_DAMAGE_PCT = 100; // Lava Burst and its overload: extra damage, percent of the shaman's critical strike chance (gear-scaling S6, user ruling 2026-11-30) [fixed].
     constexpr int32 LAVA_SURGE_CHANCE = 11; // Lava Surge chance per tick of the most recently cast Flame Shock, percent [fixed].
     constexpr int32 LAVA_SURGE_ICD_MS = 0; // Lava Surge internal cooldown, ms (none since S22) [fixed].
     constexpr int32 LE_EARTH_CHARGE_COST = 30; // Living Earth: Earth Charge spent for Earthen Ascendance [fixed].

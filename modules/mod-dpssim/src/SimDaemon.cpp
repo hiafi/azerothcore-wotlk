@@ -569,7 +569,11 @@ namespace
                 break;
             }
 
-            bot.UpdateAI(config.StepMs);
+            // One AI tick per step, as live (GS5 S6, user 2026-12-01): mod-playerbots' OnPlayerAfterUpdate() already
+            // ticks the bot inside Map::Update(); a second UpdateAI() here made DPS bots think at twice the live rate
+            // (their combat react delay ran out on a 300 ms grid). Only the near-teleport ack is left, as in the
+            // mechanics mode.
+            bot.AckNearTeleport();
             MaybeSampleMana(player, clock.GetElapsedMs(), lastManaSampleMs, sampledManaOnce, manaSamples);
             MaybeSamplePower(player, clock.GetElapsedMs(), lastPowerSampleMs, sampledPowerOnce, powerSamples);
             MaybeSampleMinions(player, clock.GetElapsedMs(), lastMinionSampleMs, sampledMinionsOnce, minionSamples);
@@ -2409,8 +2413,9 @@ namespace
 
             // One AI tick per step, as live (STAGE-M4-R-REPORT M-4): mod-playerbots' OnPlayerAfterUpdate() ticks every
             // bot inside Map::Update() (the sim bots are registered with PlayerbotsMgr). Only the near-teleport ack a
-            // live bot's PlayerbotHolder would send is left here. The DPS, heal and tank modes still tick twice per
-            // step (their calibration assumes it), and so does the group buff phase above.
+            // live bot's PlayerbotHolder would send is left here. The heal and tank modes still tick twice per step
+            // (their calibration assumes it; the DPS mode dropped its second tick in GS5 S6), and so does the group
+            // buff phase above.
             for (size_t i = 0; i < size; ++i)
                 scenario.GetBot(i).AckNearTeleport();
 

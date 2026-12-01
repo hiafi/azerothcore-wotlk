@@ -72,8 +72,9 @@ namespace Warrior
         float m;
     };
 
-    // D13: one table keyed on level; the level-60 bracket applies at every level until 70/80 open.
-    RageConstants GetRageConstants(uint8 level);
+    // D13: one table keyed on level; the level-60 bracket applies at every level until 70/80 open. GS5 S6: keyed on
+    // class too - warriors RAGE_K_60 / RAGE_M_60, every other player rage user (bears) RAGE_K_60_OTHER / _OTHER.
+    RageConstants GetRageConstants(Unit const* unit);
 
     // ---- W0b: Charge in combat (D4, user 2026-10-29) ----
     // Rage an in-combat Charge grants, in power units (tenths of a rage point, the unit spell base points use):

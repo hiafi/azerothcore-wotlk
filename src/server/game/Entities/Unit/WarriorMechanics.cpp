@@ -563,6 +563,10 @@ namespace Warrior
 
     // ---- W0a rage model (docs/reworks/warrior-shared-rework.md "Rage generation", W0a D11-D14), W0b spell haste ----
     //
+    // GS5 S6 (2026-12-01, user ruling): warriors use k 0.30, m 1.68 (less rage from weapon damage, Fury's white rage at
+    // the ilvl 66 kit unchanged); every other player rage user (Bear and Dire Bear Form) keeps k 0.43, m 1.35
+    // (RAGE_K_60_OTHER / RAGE_M_60_OTHER). The example below uses the old pair, which is still the bears' pair.
+    //
     // Worked example (level 60, 3.6 s two-hander, non-crit white hit 450, Battle Stance aura 213 +10%, k 0.43, m 1.35):
     //   c(60) = 230.60; damage term 7.5 * 450 / 230.60 = 14.64 -> * k = 6.29
     //   speed part 3.6 * 3.5 * 1.35 = 17.01 (factor 1701 in hundredths)
@@ -585,11 +589,14 @@ namespace Warrior
         return conversion;
     }
 
-    RageConstants GetRageConstants(uint8 /*level*/)
+    RageConstants GetRageConstants(Unit const* unit)
     {
         // D13: one table keyed on level; only the level-60 bracket is set, so it applies at every level until the
-        // 70/80 brackets open.
-        return { WarriorData::RAGE_K_60, WarriorData::RAGE_M_60 };
+        // 70/80 brackets open. GS5 S6: warriors have their own pair; bears keep the old one.
+        if (unit->IsClass(CLASS_WARRIOR))
+            return { WarriorData::RAGE_K_60, WarriorData::RAGE_M_60 };
+
+        return { WarriorData::RAGE_K_60_OTHER, WarriorData::RAGE_M_60_OTHER };
     }
 
     uint32 RageSpeedFactor(Unit const* attacker, WeaponAttackType attType)
@@ -610,7 +617,7 @@ namespace Warrior
         float const spellHasteFactor = castSpeed > 0.0f ? std::max(1.0f, 1.0f / castSpeed) : 1.0f;
 
         float const handFactor = attType == BASE_ATTACK
-            ? WarriorData::RAGE_MH_SPEED_FACTOR * GetRageConstants(attacker->GetLevel()).m
+            ? WarriorData::RAGE_MH_SPEED_FACTOR * GetRageConstants(attacker).m
             : WarriorData::RAGE_OH_SPEED_FACTOR;
 
         // In hundredths (RAGE_SPEED_FIXED_POINT) so m's decimals survive the uint32 the callers carry.
@@ -648,7 +655,7 @@ namespace Warrior
         if (!weaponSpeedHitFactor)
             return true;
 
-        RageConstants const constants = GetRageConstants(unit->GetLevel());
+        RageConstants const constants = GetRageConstants(unit);
         float const conversion = RageConversion(unit->GetLevel());
 
         float const stockDamageTerm = damage / conversion * 7.5f;

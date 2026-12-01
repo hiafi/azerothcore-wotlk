@@ -118,8 +118,8 @@ _ROW_MASTER_OF_SUBTLETY, _ROW_HEMORRHAGE, _ROW_PREMEDITATION = 6, 4, 6
 # S2 scripts). Every [tune] number changes here, never in C++.
 # =====================================================================================================================
 SHADOW_DANCE_CDR_PER_CP_MS = const(
-    'SHADOW_DANCE_CDR_PER_CP_MS', 1000, 'Shadow Dance: cooldown taken off per combo point a finisher spends, ms '
-    '[fixed].')
+    'SHADOW_DANCE_CDR_PER_CP_MS', 500, 'Shadow Dance: cooldown taken off per combo point a finisher spends, ms '
+    '(1000 -> 500, 2026-12-01 gear-scaling GS5 S6, user ruling; Shadow Dance 8 -> 10 s pays for it) [tune].')
 EXECUTIONER_CDR_PER_CP_MS = const(
     'EXECUTIONER_CDR_PER_CP_MS', 500, 'Executioner capstone: extra Shadow Dance cooldown taken off per combo point '
     'below the health threshold, ms [fixed].')

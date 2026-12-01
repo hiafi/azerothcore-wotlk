@@ -192,6 +192,13 @@ namespace Paladin
     void   OnJudgementCastRet(JudgementCastInfo const& info);
     float  GetSanctifiedSealsPct(Player const* player);
     float  GetSanctifiedSealsLightBuffPerStackPct(Player const* player);
+    // GS5 S6 (2026-12-01, user ruling): Improved Crusader Strike's clause - with any rank, Crusader Strike's
+    // cooldown is divided by (1 + spell haste). Returns that divisor (>= 1), 1 for every other spell or without the
+    // talent. Read by Player::AddSpellAndCategoryCooldowns next to Cooldown Haste (same deferred correction).
+    float  GetCooldownSpellHasteDivisor(Player const* player, SpellInfo const* spellInfo);
+    // GS5 S6: Crusader Strike under Cooldown Haste too (allow-list eligible), when
+    // CRUSADER_STRIKE_COOLDOWN_HASTE is on. Player.cpp ORs it into its allow-list check.
+    bool   IsCooldownHasteEligible(Player const* player, SpellInfo const* spellInfo);
     void   RegisterRetributionHooks();
     // RETRIBUTION §11 R1: one boot-time LOG_INFO with the registry sizes, called from AddSC_paladin_hooks()
     // (the loader runs it after AddSC_paladin_retribution_spell_scripts()).

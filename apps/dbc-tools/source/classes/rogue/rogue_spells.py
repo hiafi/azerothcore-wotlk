@@ -2022,7 +2022,7 @@ shadow_dance_51713 = spell(
     mana_cost=0,
     mana_cost_pct=0,
     range_yards=0.0,
-    duration_ms=8000,
+    duration_ms=10000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=275),
         Effect(type=EffectType.APPLY_AURA, base_points=49, implicit_target_a=1, apply_aura=AuraType.MOD_POWER_REGEN_PERCENT,
@@ -2047,6 +2047,9 @@ shadow_dance_51713 = spell(
         ' user ruling A: Subtlety Cooldown Haste 172% of crit -> ~120% by weakening the cooldown that gained most from'
         ' C1, Shadow Dance (19 -> 30 casts per 300 s at +300 rating, from 17 -> 18 at C0); also the Subtlety trim, about'
         ' -77 DPS at 120 s. Death from Above stays on the Cooldown Haste allow list: user ruling B, C3b).'
+        ' Duration 8 s -> 10 s and the finisher reduction 1 sec -> 0.5 sec per combo point (SHADOW_DANCE_CDR_PER_CP_MS'
+        ' 1000 -> 500, rogue_subtlety.py) (2026-12-01, gear-scaling GS5 S6, user ruling: Subtlety Shadow Dance'
+        ' gains less from finishers; the longer Dance keeps the ilvl 66 kit near neutral).'
     ),
-    raw_overrides={'AttributesEx': 132096, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Shadowed. You are Hidden and regenerate energy faster.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enter the Shadow Dance for $d, becoming Shadowed. While Shadowed you are Hidden, so you can use Ambush, Garrote and Cheap Shot, and your energy regenerates $s2% faster. Your finishing moves reduce the remaining cooldown of Shadow Dance by 1 sec per combo point spent.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.SHADOWED_HIDDEN_READ), **m.clear_mask_keys(1, 2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 33554432, 'SpellClassSet': 8, 'SpellLevel': 20, 'SpellVisualID_1': 11827, 'StanceBarOrder': 1},
+    raw_overrides={'AttributesEx': 132096, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Shadowed. You are Hidden and regenerate energy faster.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enter the Shadow Dance for $d, becoming Shadowed. While Shadowed you are Hidden, so you can use Ambush, Garrote and Cheap Shot, and your energy regenerates $s2% faster. Your finishing moves reduce the remaining cooldown of Shadow Dance by 0.5 sec per combo point spent.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.SHADOWED_HIDDEN_READ), **m.clear_mask_keys(1, 2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 33554432, 'SpellClassSet': 8, 'SpellLevel': 20, 'SpellVisualID_1': 11827, 'StanceBarOrder': 1},
 )

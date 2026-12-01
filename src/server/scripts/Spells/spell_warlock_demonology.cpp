@@ -79,6 +79,8 @@ namespace
     constexpr uint32 SPELL_DESTRO_DEMONIC_POWER_R2 = 18127;   // r2
     constexpr std::array<uint32, 3> RANKS_CATACLYSM = { 17778, 17779, 17780 }; // Destruction (§0.2 item 5)
     constexpr uint32 NPC_DEMON_VOIDWALKER = 1860;
+    constexpr uint32 NPC_DEMON_SUCCUBUS = 1863;
+    constexpr uint32 NPC_DEMON_FELHUNTER = 417;
     constexpr uint32 NPC_DEMON_FELGUARD = 17252;
     constexpr uint32 SPELL_WARLOCK_SUMMON_FELGUARD = 30146;
 
@@ -736,7 +738,7 @@ class spell_warl_immolation_aura_tick : public SpellScript
 };
 
 // ===========================================================================================
-// 200840, 200844, 200850, 200851, 200852, 200854 - hidden demon auras - DEMONOLOGY.md §7.1
+// 200840, 200844, 200850, 200851, 200852, 200854, 200859 - hidden demon auras - DEMONOLOGY.md §7.1
 // ===========================================================================================
 class spell_warl_demon_aura : public AuraScript
 {
@@ -777,12 +779,14 @@ class spell_warl_demon_aura : public AuraScript
                 if (AuraEffect* eff = aura->GetEffect(i))
                     eff->RecalculateAmount();
 
-        // §7.1(b): also keeps 200854 (a separate aura on the same demon) in sync.
+        // §7.1(b): also keeps 200854 (a separate aura on the same demon) in sync, and the haste mirror 200859
+        // (gear-scaling S6).
         if (target && casterUnit)
-            if (Aura* versatility = target->GetAura(Warlock::SPELL_DEMONIC_VERSATILITY, casterUnit->GetGUID()))
-                for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
-                    if (AuraEffect* eff = versatility->GetEffect(i))
-                        eff->RecalculateAmount();
+            for (uint32 spellId : { Warlock::SPELL_DEMONIC_VERSATILITY, Warlock::SPELL_DEMONIC_HASTE })
+                if (Aura* aura = target->GetAura(spellId, casterUnit->GetGUID()))
+                    for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+                        if (AuraEffect* eff = aura->GetEffect(i))
+                            eff->RecalculateAmount();
     }
 
     void Register() override
@@ -1534,28 +1538,49 @@ public:
     }
 };
 
-// UnitScript: Felguard auto-attacks -10% (user ruling 2026-10-08, DPS balance pass). White hits only; Cleave and
-// Legion Strike are spells and do not pass through UNITHOOK_MODIFY_MELEE_DAMAGE.
-class warlock_felguard_melee_unit_script : public UnitScript
+// UnitScript: a main demon's white hits, in percent of normal (user ruling 2026-10-08, DPS balance pass: the Felguard;
+// gear-scaling S6, user ruling 2026-11-30: the Felhunter, Voidwalker and Succubus too, the counter-trim for the owner's
+// crit and haste they now inherit). The percentage is dbc-tools data in the demon's summon spell effect 2 (EFFECT_1,
+// Effect_2 left 0 so it stays inert). White hits only; Cleave, Shadow Bite and the other demon abilities are spells
+// and do not pass through UNITHOOK_MODIFY_MELEE_DAMAGE.
+class warlock_demon_melee_unit_script : public UnitScript
 {
 public:
-    warlock_felguard_melee_unit_script()
-        : UnitScript("warlock_felguard_melee_unit_script", true, { UNITHOOK_MODIFY_MELEE_DAMAGE })
+    warlock_demon_melee_unit_script()
+        : UnitScript("warlock_demon_melee_unit_script", true, { UNITHOOK_MODIFY_MELEE_DAMAGE })
     {
     }
 
     void ModifyMeleeDamage(Unit* /*target*/, Unit* attacker, uint32& damage) override
     {
-        if (!attacker || !damage || attacker->GetEntry() != NPC_DEMON_FELGUARD)
+        if (!attacker || !damage)
             return;
+
+        uint32 summonSpellId;
+        switch (attacker->GetEntry())
+        {
+            case NPC_DEMON_FELGUARD:
+                summonSpellId = SPELL_WARLOCK_SUMMON_FELGUARD;
+                break;
+            case NPC_DEMON_FELHUNTER:
+                summonSpellId = WarlockData::SPELL_SUMMON_FELHUNTER;
+                break;
+            case NPC_DEMON_VOIDWALKER:
+                summonSpellId = WarlockData::SPELL_SUMMON_VOIDWALKER;
+                break;
+            case NPC_DEMON_SUCCUBUS:
+                summonSpellId = WarlockData::SPELL_SUMMON_SUCCUBUS;
+                break;
+            default:
+                return;
+        }
 
         Unit* owner = attacker->GetOwner();
         if (!owner || !owner->IsPlayer())
             return;
 
-        // Felguard white-hit damage, in percent: dbc-tools data in Summon Felguard 30146 effect 2 (EFFECT_1)
-        // (user ruling 2026-10-08, DPS balance pass). Unchanged if the spell is missing.
-        if (SpellInfo const* summonInfo = sSpellMgr->GetSpellInfo(SPELL_WARLOCK_SUMMON_FELGUARD))
+        // Unchanged if the spell is missing.
+        if (SpellInfo const* summonInfo = sSpellMgr->GetSpellInfo(summonSpellId))
             damage = uint32(float(damage) * float(summonInfo->Effects[EFFECT_1].CalcValue()) / 100.0f);
     }
 };
@@ -1603,5 +1628,5 @@ void AddSC_warlock_demonology_spell_scripts()
 
     new warlock_demonology_player_script();
     new warlock_demonology_unit_script();
-    new warlock_felguard_melee_unit_script();
+    new warlock_demon_melee_unit_script();
 }

@@ -92,7 +92,8 @@ namespace Paladin
         // (paladin_trigger_spells.py Sanctified Seals 201454-201456), change them together.
         // GS5 M3 (2026-11-28, user ruling: Retribution mastery x2.5): 250% and 15% (the Light part x1.25 is
         // 15.625%, rounded to 15% by user ruling).
-        constexpr float SANCTIFIED_SEALS_MASTERY_FACTOR = 2.5f;
+        // GS5 S6 (2026-12-01, user ruling: Ret mastery above the band): 300% (x1.2); the Light part stays 15%.
+        constexpr float SANCTIFIED_SEALS_MASTERY_FACTOR = 3.0f;
         constexpr float SANCTIFIED_SEALS_LIGHT_PER_MASTERY = 0.15f;
 
         constexpr std::array<uint32, size_t(SealType::Count)> SEAL_SPELLS =
@@ -896,6 +897,35 @@ namespace Paladin
             return 0.0f;
 
         return SANCTIFIED_SEALS_LIGHT_PER_MASTERY * player->GetMasteryPercentage();
+    }
+
+    // GS5 S6 (2026-12-01): which haste shortens Crusader Strike's cooldown (with Improved Crusader Strike) is not
+    // ruled yet. Spell haste only for now; CDH-only = flip both, both = set CRUSADER_STRIKE_COOLDOWN_HASTE true. The
+    // Improved Crusader Strike tooltip (paladin_trigger_spells.py 201449/201450) must follow.
+    constexpr bool CRUSADER_STRIKE_SPELL_HASTE_COOLDOWN = true;
+    constexpr bool CRUSADER_STRIKE_COOLDOWN_HASTE = false;
+
+    static bool HasImprovedCrusaderStrikeClause(Player const* player, SpellInfo const* spellInfo)
+    {
+        return player && spellInfo && spellInfo->Id == PaladinData::SPELL_CRUSADER_STRIKE &&
+            (player->HasAura(PaladinData::SPELL_IMPROVED_CRUSADER_STRIKE) ||
+                player->HasAura(PaladinData::SPELL_IMPROVED_CRUSADER_STRIKE_201450));
+    }
+
+    bool IsCooldownHasteEligible(Player const* player, SpellInfo const* spellInfo)
+    {
+        return CRUSADER_STRIKE_COOLDOWN_HASTE && HasImprovedCrusaderStrikeClause(player, spellInfo);
+    }
+
+    float GetCooldownSpellHasteDivisor(Player const* player, SpellInfo const* spellInfo)
+    {
+        if (!CRUSADER_STRIKE_SPELL_HASTE_COOLDOWN || !HasImprovedCrusaderStrikeClause(player, spellInfo))
+            return 1.0f;
+
+        // Spell haste, the one haste (Systems.md section 3): UNIT_MOD_CAST_SPEED holds haste rating, casting-speed and
+        // combat-speed auras; lower = faster. A net slow never lengthens the cooldown.
+        float const castSpeed = player->GetFloatValue(UNIT_MOD_CAST_SPEED);
+        return castSpeed > 0.0f ? std::max(1.0f, 1.0f / castSpeed) : 1.0f;
     }
 
     void RegisterRetributionHooks()

@@ -605,7 +605,9 @@ namespace Warlock
     constexpr uint32 SPELL_DEMONIC_VERSATILITY = WarlockData::SPELL_DEMONIC_VERSATILITY;                // hidden aura on every demon
     // hidden owner spell power share on every guardian (potency audit fix F1)
     constexpr uint32 SPELL_DEMONIC_GUARDIAN_POWER = WarlockData::SPELL_DEMONIC_GUARDIAN_POWER;
-    // 200856-200859 spare
+    // 200856-200858 spare
+    // hidden aura on every demon: the owner's spell haste (gear-scaling S6)
+    constexpr uint32 SPELL_DEMONIC_HASTE = WarlockData::SPELL_DEMONIC_HASTE;
 
     // Talent rank spells (200860-200905, DEMONOLOGY.md §2.1/§6)
     constexpr uint32 SPELL_DEMONIC_RESOLVE_R1 = WarlockData::SPELL_DEMONIC_RESOLVE;                 // talent 1224 (repurposed), (0,1)
@@ -822,7 +824,8 @@ namespace Warlock
 
     // Demonic Potency and the other hidden demon auras (§7.1)
     int32 ComputeDemonAuraAmount(Player const* owner, Unit const* target, uint32 spellId, uint8 effIndex);
-    void RefreshDemonAuras(Player* owner, Unit* demon);                  // add/remove 200840/200844/200850/200851/200852/200854
+    // add/remove 200840/200844/200850/200851/200852/200854/200859
+    void RefreshDemonAuras(Player* owner, Unit* demon);
     void RefreshDemonicPotency(Player* owner);                           // RecalculateAmount on every demon's 200840 + 200854
 
     void SyncLegionsCall(Player* player, bool losingTalent = false);     // §7.11

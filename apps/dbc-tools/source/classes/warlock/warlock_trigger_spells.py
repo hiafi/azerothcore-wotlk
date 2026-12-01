@@ -2615,7 +2615,7 @@ demonic_tactics_30242 = spell(
     ],
     spell_icon_id=1981,
     notes='warlock-rework DEMONOLOGY §6 (7,1): same cell, ranks trimmed 5->3 (30247/30248 orphaned, character_talent cleanup in pending_db_characters). eff0 (107 pet passive) -> MOD_CRIT_PCT (290) stored 0 (1% live, all spells/attacks). eff1 (57) -> DUMMY 4 (5% live, demon crit via Potency eff2). eff2 (52) removed. Masks cleared.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%, on top of the critical strike chance they inherit from you.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2636,7 +2636,7 @@ demonic_tactics_30245 = spell(
     ],
     spell_icon_id=1981,
     notes='warlock-rework DEMONOLOGY §6 (7,1): see rank 1 note (2%/10% live).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%, on top of the critical strike chance they inherit from you.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2657,7 +2657,7 @@ demonic_tactics_30246 = spell(
     ],
     spell_icon_id=1981,
     notes='warlock-rework DEMONOLOGY §6 (7,1): see rank 1 note (3%/15% live).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases your critical strike chance with all spells and attacks by $s1%, and the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by $s2%, on top of the critical strike chance they inherit from you.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -6135,7 +6135,7 @@ rift_bolt_200979 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=98.1432, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=77.5331, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2: Cast by npc_warl_chaos_rift with the warlock as original caster (WP-B) - F8/research-confirmed: SP/level resolve via original-caster, same mechanism as a guardian/totem crediting its owner. range_yards 100 - the AI pre-filters to 40yd. Shares Chaos Bolts d2 0x20000 so Bane/Chaotic Resonance/Mastery reach it (G3); AttributesEx3 ALWAYS_HIT|SUPPRESS_CASTER_PROCS, AttributesEx4 as 50796 (absorb-pierce/resist-ignore inherited via 58284s SpellInfoCorrections). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
@@ -6144,7 +6144,8 @@ rift_bolt_200979 = spell(
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
           ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
-          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).',
+          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).'
+          ' Effect 1 sp_potency 98.1432 -> 77.5331 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(rift_bolt_200979, 'spell_warl_chaos_bolt_mastery')
@@ -6162,7 +6163,7 @@ chaos_bolt_copy_200980 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=103.7784, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.5/§7.6: Cast for the Havoc duplicate and Soulburn: Chaos Bolts extra targets (WP-B); range_yards 30 so Destructive Reach and the engine range check enforce "within range". Shares Chaos Bolts d2 0x20000; triggered + SUPPRESS_CASTER_PROCS so it never re-rolls Soulburn/Chaotic Inferno/Intensity/Soul Leech/Chaos Echo (G3). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row) - same value as Chaos Bolt 50796 by design. Effect 1 sp_potency 213.0 -> 170.4 (2026-11-01, DPS balance pass 1031, user ruling: Chaos Bolt -20%).'
@@ -6173,7 +6174,8 @@ chaos_bolt_copy_200980 = spell(
           ' Effect 1 sp_potency 176.7549 -> 182.4641 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 182.4641 -> 160.5684 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Effect 1 sp_potency 160.5684 -> 140.4974 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
-          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).'
+          ' Effect 1 sp_potency 131.3651 -> 103.7784 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_bolt_copy_200980, 'spell_warl_chaos_bolt_copy', 'spell_warl_chaos_bolt_mastery')
@@ -6191,7 +6193,7 @@ chaos_echo_200981 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.3651, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=103.7784, potency_kind='direct', time_basis_ms=2500, implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.7 (Chaotic Resonance r3 200977): full-Chaos-Bolt-strength echo (range widened to 100 since the echo re-targets the same unit, not a fresh cast). Shares Chaos Bolts d2 0x20000; SUPPRESS_CASTER_PROCS + triggered - never applies Chaotic Burn, never re-rolls Chaos Echo, never consumes Soulburn/Chaotic Inferno, never starts Chaos Bolts cooldown (QA #28). Potency system P4 (warlock pilot): converted to sp_potency=213.0 (user-reviewed, mismatched row).'
@@ -6200,7 +6202,8 @@ chaos_echo_200981 = spell(
           ' Effect 1 sp_potency 197.5532 -> 203.9342 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 203.9342 -> 179.4621 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Effect 1 sp_potency 179.4621 -> 157.0293 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
-          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).',
+          ' (2026-11-29, GS5 P2b, Chaos Echo fix: the echo and Havoc/Soulburn copy are instants, so they took the 1.5 s default time basis and dealt 0.60x a Chaos Bolt; time_basis_ms=2500 makes them true copies. Chaos Bolt family x0.935 keeps ilvl 66 neutral; CHAOS-ECHO-REPORT.md).'
+          ' Effect 1 sp_potency 131.3651 -> 103.7784 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 40, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200981, 'spell_warl_chaos_bolt_mastery')
@@ -6218,7 +6221,7 @@ chaos_echo_200982 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=98.1432, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=77.5331, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=3178,
     notes='warlock-rework DESTRUCTION §5/§7.2/§7.7: Rift-Bolt-strength echo (range_yards 100). Fired by npc_warl_chaos_rift for every bolt when the caster has Chaotic Resonance r3 (WP-B). Potency system P4 (warlock pilot): converted to sp_potency=106.5 (user-reviewed, mismatched row).'
@@ -6227,7 +6230,8 @@ chaos_echo_200982 = spell(
           ' Effect 1 sp_potency 98.7766 -> 101.9671 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323; own potency of the same ability as its parent).'
           ' Effect 1 sp_potency 101.9671 -> 89.731 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
           ' Effect 1 sp_potency 89.731 -> 78.5146 (2026-11-29, gear-scaling GS5 P2, user ruling: Chaos Echo 5% -> 30%, paid for by Chaos Bolt and Rift Bolt x0.875).'
-          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25 with its Rift-Bolt-strength echo, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).',
+          ' Effect 1 sp_potency 78.5146 -> 98.1432 (x1.25) (2026-11-29, gear-scaling GS5 C1, user ruling: Rift Bolt x1.25 with its Rift-Bolt-strength echo, the Destruction Cooldown Haste lever with Shadowfury on the allow list, paid for by Incinerate x0.89).'
+          ' Effect 1 sp_potency 98.1432 -> 77.5331 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AttributesEx3': 327680, 'AttributesEx4': 2048, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 19, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Shadowflame damage. Cannot be resisted, and pierces through all absorption effects.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_2': m.CHAOS_BOLT, 'SpellClassSet': 5, 'SpellLevel': 60, 'SpellVisualID_1': 11240, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 scripted_by(chaos_echo_200982, 'spell_warl_chaos_bolt_mastery')
@@ -6294,14 +6298,15 @@ molten_bolt_200985 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=12.6382, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=9.9842, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2298,
     notes='warlock-rework DESTRUCTION §5: originally derived as 10% of the rebased Incinerate, but baked as its own static DBC fields (no runtime script override) - safe to convert like any other direct effect. Speed 16 + SpellVisualID_1 67 = Firebolt 3110 of the Imp (small fire missile 365 from the warlock to the target; was Speed 0/no visual, so the volley was invisible). Triggered by the Molten Bolts aura on the target, cast by the warlock (target 6 -> NeedsExplicitUnitTarget -> NeedsToBeTriggeredByCaster), no family bit so it never rolls procs itself. Potency system P4 (warlock pilot): converted to sp_potency=15.0 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 15.0 -> 11.79 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
           ' Effect 1 sp_potency 11.79 -> 13.9122 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
           ' Effect 1 sp_potency 13.9122 -> 14.3616 (2026-11-26, raid-buff-sets retune R1, user ruling: Destruction x1.0323).'
-          ' Effect 1 sp_potency 14.3616 -> 12.6382 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).',
+          ' Effect 1 sp_potency 14.3616 -> 12.6382 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Destruction x0.88).'
+          ' Effect 1 sp_potency 12.6382 -> 9.9842 (x0.79) (2026-12-01, gear-scaling GS5 S6, user ruling: Destruction A, Ruin 3/3 instead of Volatility 3/3 in the sim and bot build; one uniform Destruction trim, Imp excluded).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage.', 'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 16.0, 'SpellVisualID_1': 67, 'SpellClassMask_3': m.MOLTEN_BOLT, 'SpellClassSet': 5, 'SpellLevel': 10, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 
@@ -6687,7 +6692,7 @@ fel_firebolt_200824 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=10.2053, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=9.593, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2298,
     notes="warlock-rework DEMONOLOGY §5.0/§0.1.6: cast by the Wild Imp (npc_warl_wild_imp). SpellClassSet 0, no bits (guardian leak rule); Demonic Power +7/14% is applied on the HIT in spell_warl_guardian_hit_mods, never the base points (§4.0). AttributesEx=1024 (NO_THREAT). Speed=20 (missile); SpellVisualID_1=67 = stock Firebolt 3110's visual (was 3110 - the spell id pasted as a visual id, so no missile showed). Potency system P8 (warlock guardians, user-approved 2026-10-02): moved from the bespoke Warlock::ComputeGuardianBasePoints(guardian, spellId, spCoefficient) owner-SP-coefficient formula (eff0 was previously via _scaling.sb_units(0.12, 10, 58, 58)) to the standard potency curve - converted to sp_potency=19.1 (potency-report base-implied default, T=2s cast, no mismatch). pet_warlock_rework.cpp's call site switched from me->CastCustomSpell(target, ..., &bp0, ...) to a plain me->CastSpell(target, ..., false) so the generated EffectBonusMultiplier_1/correction row apply through the normal CalcValue hook with the Wild Imp as caster (its level is owner-synced at summon, Spell::SummonGuardian). This is a real rebalance, not a preserved total - SpellLevel=1 (no player learn level; pure guardian-cast). Effect 1 sp_potency 19.1 -> 15.3 (2026-10-08, DPS balance pass, user ruling: Demonology damage)."
@@ -6696,7 +6701,8 @@ fel_firebolt_200824 = spell(
           ' Effect 1 sp_potency 12.852 -> 10.5386 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 sp_potency 10.5386 -> 11.4871 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
           ' Effect 1 sp_potency 11.4871 -> 11.7168 (2026-11-26, raid-buff-sets retune R1, user ruling: Demonology x1.02).'
-          ' Effect 1 sp_potency 11.7168 -> 10.2053 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).',
+          ' Effect 1 sp_potency 11.7168 -> 10.2053 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
+          " Effect 1 sp_potency 10.2053 -> 9.593 (x0.94) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Demonology kit: Wild Imp crit 5.0% -> 17.1% (owner spell crit) at 150% crits = x1.059; a Wild Imp's casts are energy-bound (5 per imp), so haste adds none).",
     raw_overrides={'AttributesEx': 1024, 'ProcChance': 101, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1, 'Speed': 20.0, 'SpellVisualID_1': 67, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Fire damage.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellLevel': 1},
 )
 
@@ -6745,7 +6751,7 @@ dreadstalker_bite_200830 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=37.7342, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=32.0741, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=4062,
     notes="warlock-rework DEMONOLOGY §5.0: cast by each Dreadstalker every 2 s (npc_warl_dreadstalker). SpellClassSet 0, no bits. AttributesEx=1024 (NO_THREAT). Potency system P8 (warlock guardians, user-approved 2026-10-02): moved from the bespoke Warlock::ComputeGuardianBasePoints owner-SP-coefficient formula (eff0 was previously via _scaling.sb_units(0.183, 30, 88, 89)) to the standard potency curve - converted to sp_potency=49.5 (potency-report base-implied default, T=1.5s instant floor, no mismatch). pet_warlock_rework.cpp's DoBite() switched from me->CastCustomSpell(target, ..., &bp0, ...) to a plain me->CastSpell(target, ..., true) so the generated EffectBonusMultiplier_1/correction row apply through the normal CalcValue hook with the Dreadstalker as caster. This is a real rebalance, not a preserved total - SpellLevel=1 (no player learn level; pure guardian-cast). Effect 1 sp_potency 49.5 -> 39.6 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Dreadstalker Bite -20%)."
@@ -6753,7 +6759,8 @@ dreadstalker_bite_200830 = spell(
           ' Effect 1 sp_potency 47.52 -> 38.9664 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
           ' Effect 1 sp_potency 38.9664 -> 42.4734 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
           ' Effect 1 sp_potency 42.4734 -> 43.3229 (2026-11-26, raid-buff-sets retune R1, user ruling: Demonology x1.02).'
-          ' Effect 1 sp_potency 43.3229 -> 37.7342 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).',
+          ' Effect 1 sp_potency 43.3229 -> 37.7342 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Demonology x0.871).'
+          " Effect 1 sp_potency 37.7342 -> 32.0741 (x0.85) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Demonology kit: Dreadstalker crit 5.3% -> 17.1% at 150% crits = x1.058, the 2 s bite interval hasted by the owner's 11.9% = x1.119, x1.183 -> x0.85).",
     raw_overrides={'AttributesEx': 1024, 'CastingTimeIndex': 1, 'ProcChance': 101, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Shadow damage.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellLevel': 1},
 )
 
@@ -6770,12 +6777,13 @@ doom_bolt_200832 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=192.7033, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=163.7978, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=99,
     notes="warlock-rework DEMONOLOGY §5.0: cast by the Doomguard (npc_warl_doomguard_guardian). SpellClassSet 0, no bits. AttributesEx=1024 (NO_THREAT). Speed=20; visual from Shadow Bolt 686 (SpellVisualID 64). Potency system P8 (warlock guardians, user-approved 2026-10-02): moved from the bespoke Warlock::ComputeGuardianBasePoints owner-SP-coefficient formula (eff0 was previously via _scaling.sb_units(1.00, 60, 482, 486)) to the standard potency curve - converted to sp_potency=215.6 (potency-report base-implied default, T=2.5s cast, no mismatch). pet_warlock_rework.cpp's DoCastDoomBolt() switched from me->CastCustomSpell(target, ..., &bp0, ...) to a plain me->CastSpell(target, ..., false) so the generated EffectBonusMultiplier_1/correction row apply through the normal CalcValue hook with the Doomguard as caster. This is a real rebalance, not a preserved total - SpellLevel=1 (no player learn level; pure guardian-cast)."
           ' Effect 1 sp_potency 215.6 -> 176.792 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Demonology x0.820).'
-          ' Effect 1 sp_potency 176.792 -> 192.7033 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).',
+          ' Effect 1 sp_potency 176.792 -> 192.7033 (2026-11-22, level60-stat-curve round S23, user ruling 14: Demonology x1.09).'
+          " Effect 1 sp_potency 192.7033 -> 163.7978 (x0.85) (2026-11-30, gear-scaling S6, user ruling: demons inherit the owner's crit and haste; the Dreadstalker's crit + haste factor at the ilvl 66 Demonology kit: 5% -> 17.1% crit at 150% = x1.058, the 2.5 s cast interval hasted = x1.119; not in a sim rotation).",
     raw_overrides={'AttributesEx': 1024, 'ProcChance': 101, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1, 'Speed': 20.0, 'SpellVisualID_1': 64, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Shadow damage.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'SpellLevel': 1},
 )
 
@@ -6939,7 +6947,8 @@ demonic_potency_200840 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=290),
     ],
     spell_icon_id=0,
-    notes="warlock-rework DEMONOLOGY §5.3/§7.1: hidden aura on every demon, applied via owner->AddAura(200840, demon) so the aura caster is the warlock. eff0 physical damage done, eff1 magic damage done, eff2 MOD_CRIT_PCT(290) crit. All stored 0, amounts from spell_warl_demon_aura's DoEffectCalcAmount (Warlock::ComputeDemonAuraAmount), canBeRecalculated=true, 5s periodic recalc + event pushes (§7.1).",
+    notes="gear-scaling S6 (2026-11-30, user ruling: every warlock demon inherits the owner's crit): eff2 is now the owner-crit mirror for every demon kind (OwnerStatMirror::GetCritAmount: owner crit - 5 - crit auras the demon shares with the owner) plus Demonic Tactics and Improved Demonic Tactics on top (Wild Imps, Dreadstalkers and the main demon); haste is 200859. "
+          "warlock-rework DEMONOLOGY §5.3/§7.1: hidden aura on every demon, applied via owner->AddAura(200840, demon) so the aura caster is the warlock. eff0 physical damage done, eff1 magic damage done, eff2 MOD_CRIT_PCT(290) crit. All stored 0, amounts from spell_warl_demon_aura's DoEffectCalcAmount (Warlock::ComputeDemonAuraAmount), canBeRecalculated=true, 5s periodic recalc + event pushes (§7.1).",
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 scripted_by(demonic_potency_200840, 'spell_warl_demon_aura')
@@ -7269,6 +7278,28 @@ scripted_by(200850, 'spell_warl_demon_aura')
 scripted_by(200851, 'spell_warl_demon_aura')
 scripted_by(200852, 'spell_warl_demon_aura')
 scripted_by(200854, 'spell_warl_demon_aura')
+
+
+demonic_haste_200859 = spell(
+    id=200859,
+    name='Demonic Haste',
+    school=School.NORMAL,
+    attributes=464,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=0.0,
+    duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.HASTE_ALL),
+    ],
+    spell_icon_id=0,
+    notes="gear-scaling S6 (2026-11-30, user ruling: every warlock demon inherits the owner's crit, haste and Versatility; docs/Systems.md section 5): hidden aura on every demon next to 200840 / 200854, applied via owner->AddAura so the aura caster is the warlock. eff0 HASTE_ALL (193) = the owner's spell haste (UNIT_MOD_CAST_SPEED) less the casting speed auras the demon already shares with the owner (OwnerStatMirror::GetHasteAmount): attack speed and cast speed. Stored 0, amount from spell_warl_demon_aura (Warlock::ComputeDemonAuraAmount), refreshed with 200840's 5 s tick. The crit half is 200840 eff2; Versatility is 200854. Id 200859 = the last of the 200856-200859 spare block (WarlockMechanics.h).",
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+)
+scripted_by(demonic_haste_200859, 'spell_warl_demon_aura')
 scripted_by(200842, 'spell_warl_demonic_potency_input')
 scripted_by(200845, 'spell_warl_demonic_potency_input')
 
@@ -8576,7 +8607,7 @@ improved_demonic_tactics_200896 = spell(
     ],
     spell_icon_id=3177,
     notes='warlock-rework DEMONOLOGY §6 (8,0)/PLAN §3.4: replaces stock 54347-9 with new ids (load-time rewrite) - 54347-9 stay unedited/orphaned. eff0 DUMMY stored 9 (10% live), read by Potency eff2 x owner Shadow spell crit (§11 Q18).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance, on top of the critical strike chance they inherit from you.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
 )
 
 
@@ -8596,7 +8627,7 @@ improved_demonic_tactics_200897 = spell(
     ],
     spell_icon_id=3177,
     notes='warlock-rework DEMONOLOGY §6 (8,0): see rank 1 note (20% live).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance, on top of the critical strike chance they inherit from you.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
 )
 
 
@@ -8616,7 +8647,7 @@ improved_demonic_tactics_200898 = spell(
     ],
     spell_icon_id=3177,
     notes='warlock-rework DEMONOLOGY §6 (8,0): see rank 1 note (30% live).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your Wild Imps, Dreadstalkers, summoned demon and tamed pet by an amount equal to $s1% of your spell critical strike chance, on top of the critical strike chance they inherit from you.', 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5, 'EffectChainAmplitude_1': 1.0},
 )
 
 

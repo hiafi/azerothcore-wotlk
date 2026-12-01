@@ -42,6 +42,7 @@
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "Unit.h"
+#include <algorithm>
 #include <array>
 #include <list>
 #include <unordered_set>
@@ -878,6 +879,33 @@ class spell_sha_attunement : public AuraScript
     }
 };
 
+// 51505 Lava Burst, 202593 its Lightning Overload copy - gear-scaling S6 (user ruling 2026-11-30): Lava Burst keeps its
+// guaranteed critical strike on a Flame Shocked target, and its damage is increased by LAVA_BURST_CRIT_DAMAGE_PCT% of
+// the shaman's critical strike chance (the sheet's Fire spell crit), so crit gear reaches it as it reaches a spell
+// that crits normally: (1 + c) per hit, against 1 + c x (200% - 100%). Every shaman, every spec (Lava Burst is
+// baseline); only a player caster.
+class spell_sha_lava_burst_crit_damage : public SpellScript
+{
+    PrepareSpellScript(spell_sha_lava_burst_crit_damage);
+
+    void HandleHit()
+    {
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!caster || !GetHitDamage())
+            return;
+
+        float const crit = std::max(0.0f, caster->GetFloatValue(
+            static_cast<uint16>(PLAYER_SPELL_CRIT_PERCENTAGE1) + SPELL_SCHOOL_FIRE));
+        float const factor = 1.0f + crit * float(ShamanData::LAVA_BURST_CRIT_DAMAGE_PCT) / 10000.0f;
+        SetHitDamage(int32(float(GetHitDamage()) * factor));
+    }
+
+    void Register() override
+    {
+        OnHit += SpellHitFn(spell_sha_lava_burst_crit_damage::HandleHit);
+    }
+};
+
 void AddSC_shaman_shared_spell_scripts()
 {
     RegisterSpellScript(spell_sha_imbue);
@@ -893,4 +921,5 @@ void AddSC_shaman_shared_spell_scripts()
     RegisterSpellScript(spell_sha_stoneskin);
     RegisterSpellScript(spell_sha_enh_lightning_shield);
     RegisterSpellScript(spell_sha_attunement);
+    RegisterSpellScript(spell_sha_lava_burst_crit_damage);
 }

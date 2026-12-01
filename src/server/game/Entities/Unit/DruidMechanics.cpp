@@ -1051,6 +1051,28 @@ namespace Druid
         return removed;
     }
 
+    float GetCritOverflowDamageMult(Unit const* caster, Unit const* target, SpellInfo const* spellInfo)
+    {
+        if (!caster || !target || !spellInfo)
+            return 1.0f;
+
+        AuraEffect const* clause = nullptr;
+        for (uint32 rankId : { SPELL_SPLINTERING_BLOWS_R3, SPELL_SPLINTERING_BLOWS_R2, SPELL_SPLINTERING_BLOWS_R1 })
+            if ((clause = caster->GetAuraEffect(rankId, EFFECT_1)))
+                break;
+
+        if (!clause || clause->GetAmount() <= 0)
+            return 1.0f;
+
+        SpellSchoolMask const schoolMask = spellInfo->GetSchoolMask();
+        float chance = caster->SpellDoneCritChance(target, spellInfo, schoolMask, BASE_ATTACK, false);
+        chance = target->SpellTakenCritChance(caster, spellInfo, schoolMask, chance, BASE_ATTACK, false);
+        if (chance <= 100.0f)
+            return 1.0f;
+
+        return 1.0f + float(clause->GetAmount()) / 100.0f * (chance - 100.0f);
+    }
+
     void OnSwellChanged(Unit* unit)
     {
         if (!unit)

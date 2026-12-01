@@ -1683,17 +1683,18 @@ improved_poisons_14113 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=107, misc_value=18),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1721,17 +1722,18 @@ improved_poisons_14114 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=107, misc_value=18),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1759,17 +1761,18 @@ improved_poisons_14115 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
     ],
     spell_icon_id=247,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,

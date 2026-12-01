@@ -95,7 +95,8 @@ UNTRAINED = {(200, 694), (200, 750), (200, 20230), (200, 20252), (201, 20252)}
 # moved SpellLevel (== BaseLevel for the potency / modified rows)
 MOVED_LEVELS = {845: 14, 6552: 16, 23920: 44, 64382: 52, 57755: 60, 469: 22, 2458: 16, 12294: 20}
 
-CONSTS = {"RAGE_K_60": (0.43, "float"), "RAGE_M_60": (1.35, "float"), "RAGE_MH_SPEED_FACTOR": (3.5, "float"),
+CONSTS = {"RAGE_K_60": (0.30, "float"), "RAGE_M_60": (1.68, "float"), "RAGE_K_60_OTHER": (0.43, "float"),
+          "RAGE_M_60_OTHER": (1.35, "float"), "RAGE_MH_SPEED_FACTOR": (3.5, "float"),
           "RAGE_OH_SPEED_FACTOR": (0.875, "float"), "RAGE_SPEED_FIXED_POINT": (100, "uint32"),
           "RAGE_STANCE_MASTERY_POINTS": (149, "int32")}
 # declarations only (`id=204880`, `spell_id=`, `entry=`): a comment such as "the P0 204875 shape" is not a declaration
@@ -679,8 +680,10 @@ class WarriorW0aRageReferenceTest(unittest.TestCase):
                                rage_dealt(60, 200, 2.6, main_hand=False, stance_pct=0), delta=0.01)
 
     def test_built_constants(self):
-        # the built pair is the user's pick from the W0a sweep (k 0.43, m 1.35)
-        self.assertEqual((CONSTS["RAGE_K_60"][0], CONSTS["RAGE_M_60"][0]), (0.43, 1.35))
+        # warriors: GS5 S6 (k 0.30, m 1.68); every other rage user (bears) keeps the W0a sweep pick (k 0.43, m 1.35),
+        # which the worked examples above use
+        self.assertEqual((CONSTS["RAGE_K_60"][0], CONSTS["RAGE_M_60"][0]), (0.30, 1.68))
+        self.assertEqual((CONSTS["RAGE_K_60_OTHER"][0], CONSTS["RAGE_M_60_OTHER"][0]), (0.43, 1.35))
 
 
 # ---- negative fixtures: every check must fire on a minimal bad mutation of a built-row shape -----------------------

@@ -906,9 +906,9 @@ namespace
         }
     }
 
-    // Guardian auras added by the owner (L5): the guardian-side Empowerment on every elemental and the Water
-    // Elemental's bonus damage and the Earth Elemental's no-threat aura (Power of the Elements); the Earth Elemental's
-    // bonus damage (Elemental Warding capstone) and its always-on melee bonus.
+    // Guardian auras added by the owner (L5): the owner-stat mirror (gear-scaling S6) and the guardian-side Empowerment
+    // on every elemental, the Water Elemental's bonus damage and the Earth Elemental's no-threat aura (Power of the
+    // Elements); the Earth Elemental's bonus damage (Elemental Warding capstone) and its always-on melee bonus.
     void SyncGuardianAuras(Player* player)
     {
         bool const powerOfTheElements = Shaman::GetTalentRank(player,
@@ -925,6 +925,11 @@ namespace
             {
                 if (!guardian || !guardian->IsInWorld() || !guardian->IsAlive())
                     continue;
+
+                // Custom: gear-scaling S6 (user ruling 2026-11-30): every elemental inherits the shaman's crit, haste
+                // and Versatility (spell_gen_owner_stat_mirror sets and refreshes the amounts).
+                SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_MIRROR, true);
+                SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY, true);
 
                 SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_EMPOWERED, powerOfTheElements);
                 if (powerOfTheElements)

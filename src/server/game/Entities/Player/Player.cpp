@@ -63,6 +63,7 @@
 #include "ObjectMgr.h"
 #include "OutdoorPvP.h"
 #include "OutdoorPvPMgr.h"
+#include "PaladinMechanics.h" // Custom: gear-scaling GS5 S6 - Paladin::GetCooldownSpellHasteDivisor
 #include "Pet.h"
 #include "PetitionMgr.h"
 #include "QuestDef.h"
@@ -11315,21 +11316,28 @@ void Player::AddSpellAndCategoryCooldowns(SpellInfo const* spellInfo, uint32 ite
         // Custom: paladin-rework A7 - seals are on CUSTOM_COOLDOWN_HASTE_DENY_LIST (SHARED B5.12)
         // Custom: 10-31 bug F (Systems.md section 4) - never on a cooldown started from an item (itemId set:
         // on-use trinkets, potions, item spells whose cooldown comes from item_template).
-        if (float const cdh = GetCooldownHastePercentage(); cdh > 0.0f && !itemId &&
+        // Custom: gear-scaling GS5 S6 - Improved Crusader Strike's clause: Crusader Strike's cooldown is also divided
+        // by (1 + spell haste), through the same deferred correction (Paladin::GetCooldownSpellHasteDivisor, else 1).
+        float const spellHasteCooldownDivisor = Paladin::GetCooldownSpellHasteDivisor(this, spellInfo);
+        if (float const cdh = GetCooldownHastePercentage();
+            (cdh > 0.0f || spellHasteCooldownDivisor > 1.0f) && !itemId &&
             std::find(CUSTOM_COOLDOWN_HASTE_DENY_LIST.begin(), CUSTOM_COOLDOWN_HASTE_DENY_LIST.end(), spellInfo->Id) ==
                 CUSTOM_COOLDOWN_HASTE_DENY_LIST.end())
         {
-            float const cooldownHasteDivisor = 1.0f + cdh / 100.0f;
+            float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / 100.0f;
             // Custom: druid-rework A3 (PLAN §1A row A3, BALANCE.md §9) - an allow-listed spell is
             // always eligible; otherwise eligibility compares only the base, unaltered
             // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:
             // a talent that cuts a cooldown below 30 s no longer removes eligibility).
             auto const& allowList = CUSTOM_COOLDOWN_HASTE_ALLOW_LIST;
-            bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end();
+            bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end() ||
+                Paladin::IsCooldownHasteEligible(this, spellInfo); // Custom: gear-scaling GS5 S6
             int32 hastedRec = (allowListed || spellInfo->RecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
                 ? int32(rec / cooldownHasteDivisor) : rec;
             int32 hastedCatrec = (allowListed || spellInfo->CategoryRecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
                 ? int32(catrec / cooldownHasteDivisor) : catrec;
+            hastedRec = int32(hastedRec / spellHasteCooldownDivisor);       // Custom: gear-scaling GS5 S6
+            hastedCatrec = int32(hastedCatrec / spellHasteCooldownDivisor); // Custom: gear-scaling GS5 S6
             int32 const hastedCatrecTime = hastedCatrec ? hastedCatrec : 0;
             int32 const hastedRecTime    = hastedRec ? hastedRec : hastedCatrecTime;
             cooldownHasteDeltaMs = hastedRecTime - int32(recTime); // <= 0

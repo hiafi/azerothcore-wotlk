@@ -7,8 +7,8 @@ Split from a single source/classes/druid.py via split_class_file.py (.agents/pla
 from lib.dsl import RANGE_SELF, AuraType, CombatRating, DispelType, Effect, EffectType, Mechanic, PowerType, School, SpellModOp
 from lib.dsl.constants import ShapeshiftForm
 from lib.dsl.registry import (
-    bonus_coefficients, knows, linked_spell, pot_text, procs_on, scripted_by, skill_line_ability, spell,
-    tooltip_vars,
+    bonus_coefficients, custom_attr, knows, linked_spell, pot_text, procs_on, scripted_by, skill_line_ability, spell,
+    tooltip_vars, unbind_script,
 )
 from ._masks import (
     BLOOM, CENARION_WARD, CENARION_WARD_HOT, CORE_HOT_CAST, CULTIVATION, DIRECT_NATURE_HEAL,
@@ -220,7 +220,7 @@ starfall_50288 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=33.7132, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=32.3647, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=6, trigger_spell=50294),
     ],
     spell_icon_id=2854,
@@ -229,7 +229,8 @@ starfall_50288 = spell(
           ' Effect 1 sp_potency 42.9205 -> 39.0577 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 39.0577 -> 39.83885 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
           ' sp_potency 39.83885 -> 34.26141 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
-          ' sp_potency 34.26141 -> 33.7132 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).',
+          ' sp_potency 34.26141 -> 33.7132 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          " sp_potency 33.7132 -> 32.3647 (x0.96) (2026-11-30, gear-scaling S6, user ruling: Starfall's pulses gain haste; counter-trim at the ilvl 66 Balance kit: 4% haste = 4% more stars per cast, x1/1.04 -> x0.96).",
     raw_overrides={'AttributesEx': 128, 'AttributesEx2': 1073741828, 'AttributesEx3': 1049089, 'AttributesEx4': 128, 'AttributesEx5': 67108864, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'You summon a flurry of stars from the sky on all targets within 30 yards of the caster, each dealing {pot1} Arcane damage. Also causes $50294s1 Arcane damage to all other enemies within $50294a1 yards of the enemy target. Maximum 20 stars. Lasts $48505d.', 'BaseLevel': 60, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You summon a flurry of stars from the sky on all targets within 30 yards of the caster, each dealing {pot1} Arcane damage. Also causes $50294s1 Arcane damage to all other enemies within $50294a1 yards of the enemy target. Maximum 20 stars. Lasts $48505d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 8388608, 'SpellClassSet': 7, 'SpellLevel': 60, 'SpellVisualID_1': 11040},
 )
 
@@ -5595,7 +5596,7 @@ fury_of_elune_beam_200338 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,  # script-cast on a unit: RangeIndex 0 = 0yd, fails CheckRange
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.0111, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=12.4907, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90111,
     notes='NEW (druid-rework BALANCE §5 "Fury of Elune"): live damage every 0.5s tick, scales with level (learn 60, level-60 value 40 -> ppl 40/60); cast by the 200336 AuraScript\'s OnEffectPeriodic (WP-B); SpellVisualID_1 90020 (patch_druid_vfx_models.py): stock Moonfire impact + Fury of Elune damage-impact sound on every tick, under the beam 200336 carries. Potency system P5 (druid pass): converted to sp_potency=15.0 (potency-report default, base/coef already agreed); the old bonus_coefficients(direct=0.1) spell_bonus_data override is retired in favor of the generated DBC coefficient. Effect 1 sp_potency 15.0 -> 22.5 (2026-11-15, balance on the Normal-tier kits, user ruling: Fury of Elune +50%) Effect 1 sp_potency 22.5 -> 18.405 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818).'
@@ -5603,7 +5604,8 @@ fury_of_elune_beam_200338 = spell(
           ' Effect 1 sp_potency 16.5645 -> 15.0737 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 15.0737 -> 15.37517 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
           ' sp_potency 15.37517 -> 13.22265 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
-          ' sp_potency 13.22265 -> 13.0111 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).',
+          ' sp_potency 13.22265 -> 13.0111 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          " Effect 1 sp_potency 13.0111 -> 12.4907 (x0.96) (2026-11-30, gear-scaling S6, user ruling: Fury of Elune's pulses gain haste; counter-trim at the ilvl 66 Balance kit: 4% haste = 4% more pulses per cast, x1/1.04 -> x0.96).",
     raw_overrides={'BaseLevel': 60, 'SpellLevel': 60, 'MaxLevel': 80, 'DefenseType': 1, 'SpellClassSet': 7, 'ProcChance': 101, 'SpellClassMask_3': FURY_OF_ELUNE, 'SpellVisualID_1': 90020, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Astral damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
@@ -5620,7 +5622,7 @@ fury_of_elune_splash_200339 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,  # script-cast on a unit: RangeIndex 0 = 0yd, fails CheckRange
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=6.50559, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=6.24537, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=8.0),
     ],
     spell_icon_id=90111,
     notes='NEW (druid-rework BALANCE §5): half of 200338, scripted_by(spell_dru_starfall_aoe) filters the primary target out (see druid_talents.py). Potency system P5 (druid pass): converted to sp_potency=7.5 (potency-report default, base/coef already agreed); the old bonus_coefficients(direct=0.05) spell_bonus_data override is retired in favor of the generated DBC coefficient. Effect 1 sp_potency 7.5 -> 11.25 (2026-11-15, balance on the Normal-tier kits, user ruling: Fury of Elune +50%, splash half kept at half of 200338) Effect 1 sp_potency 11.25 -> 9.2025 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818).'
@@ -5628,7 +5630,8 @@ fury_of_elune_splash_200339 = spell(
           ' Effect 1 sp_potency 8.2823 -> 7.5369 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 7.5369 -> 7.68764 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
           ' sp_potency 7.68764 -> 6.61137 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
-          ' sp_potency 6.61137 -> 6.50559 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).',
+          ' sp_potency 6.61137 -> 6.50559 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          " Effect 1 sp_potency 6.50559 -> 6.24537 (x0.96, half of 200338 kept) (2026-11-30, gear-scaling S6, user ruling: Fury of Elune's pulses gain haste; counter-trim at the ilvl 66 Balance kit).",
     raw_overrides={'BaseLevel': 60, 'SpellLevel': 60, 'MaxLevel': 80, 'DefenseType': 1, 'SpellClassSet': 7, 'ProcChance': 101, 'SpellClassMask_3': FURY_OF_ELUNE, 'EquippedItemClass': -1, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Astral damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
@@ -7465,15 +7468,20 @@ sabertooth_200463 = spell(
 # §3.3 (user decision): Savage Bite 200439 shares this same bit, so it reaches Savage Bite too with
 # no extra mask - Savage Bite never consumes Swell, so it always reads the full current stack count.
 _SPLINTERING_BLOWS_TEXT = ("Your Swell also increases the critical strike chance of your Pulverize and Savage Bite "
-                           "by $s1% per stack.")
+                           "by $s1% per stack. Their critical strike chance above 100% increases their critical strike "
+                           "damage by $s2% per 1%.")
 _SPLINTERING_BLOWS_NOTES = ("NEW (druid-rework FERAL §7 (8,3), WP-BRIEF §3), talent 1796: eff0 flat CRITICAL_CHANCE on "
                             "Pulverize (and Savage Bite, FERAL-ADDENDUM §3.3, sharing the PULVERIZE bit) 4/8/12 per "
-                            "Swell stack (amount x stacks, recalculated on every Swell change).")
+                            "Swell stack (amount x stacks, recalculated on every Swell change). eff1 DUMMY 2 (stored 1) "
+                            "at every rank: crit chance above 100% on Pulverize and Savage Bite becomes +2% critical "
+                            "strike damage per 1% over (Druid::GetCritOverflowDamageMult, their OnHit) (2026-12-01, "
+                            "gear-scaling GS5 S6, user ruling: Bear crit chance past 100% is no longer wasted).")
 
 splintering_blows_200464 = spell(
     id=200464, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 3, SpellModOp.CRITICAL_CHANCE),
+        _aura(AuraType.DUMMY, 1),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 1/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),
@@ -7483,6 +7491,7 @@ splintering_blows_200465 = spell(
     id=200465, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 7, SpellModOp.CRITICAL_CHANCE),
+        _aura(AuraType.DUMMY, 1),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 2/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),
@@ -7492,6 +7501,7 @@ splintering_blows_200466 = spell(
     id=200466, name='Splintering Blows', **_dru_passive_talent_kwargs(),
     effects=[
         _aura(AuraType.ADD_FLAT_MODIFIER, 11, SpellModOp.CRITICAL_CHANCE),
+        _aura(AuraType.DUMMY, 1),
     ],
     spell_icon_id=3998, notes=_SPLINTERING_BLOWS_NOTES + " Rank 3/3.",
     raw_overrides=_feral_talent_raw(_SPLINTERING_BLOWS_TEXT, EffectSpellClassMaskA_3=PULVERIZE),
@@ -7594,3 +7604,62 @@ vengeance_crit_200697 = _crit_damage_passive_200695(200697, 32)
 # R1 revision (x0.928 of the pre-R1 value, user ruling: Restoration does not cast them enough to matter). The id stays unused (clients may have cached it).
 # ---------------------------------------------------------------------------
 
+
+# ---------------------------------------------------------------------------
+# gear-scaling S6 (2026-11-30, user ruling: Balance treants inherit the owner's crit, haste and Versatility;
+# docs/Systems.md section 5 "What they inherit"). Two hidden mirror auras the druid adds to every Force of Nature
+# treant (spell_dru_treant_scaling_balance, on 35669's apply). Amounts stored 0, set by spell_gen_owner_stat_mirror
+# (OwnerStatMirror) and refreshed by 200619's 1 s tick. ALWAYS_HIT (AttributesEx3 0x40000) lets them past the
+# treant's stock IMMUNITY_STATE (DK 203056-203058 shape). Ids: the last two of the free 200606-200619 gap.
+# ---------------------------------------------------------------------------
+_TREANT_MIRROR_RAW = {'AuraDescription_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712188,
+                      'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'EquippedItemClass': -1,
+                      'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
+                      'AttributesEx3': 0x40000}
+
+treant_mirror_200618 = spell(
+    id=200618, name='Treant Mirror', school=School.NORMAL, attributes=464, cast_time_ms=0, cooldown_ms=0,
+    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=0.0, duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.MOD_CRIT_PCT),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.HASTE_ALL),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1,
+               apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127),
+    ],
+    spell_icon_id=0,
+    notes='gear-scaling S6: hidden mirror aura on a Force of Nature treant (creature 1964), owner-added. eff0 MOD_CRIT_PCT '
+          '(290) = owner crit - 5 - crit auras the treant shares with the owner, eff1 HASTE_ALL (193) = owner spell haste, '
+          'eff2 +V damage done (Versatility). Amounts stored 0, set live by spell_gen_owner_stat_mirror. Family 0.',
+    raw_overrides=dict(_TREANT_MIRROR_RAW),
+)
+scripted_by(treant_mirror_200618, 'spell_gen_owner_stat_mirror')
+
+treant_mirror_versatility_200619 = spell(
+    id=200619, name='Treant Mirror: Versatility', school=School.NORMAL, attributes=464, cast_time_ms=0,
+    cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=0.0, duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1,
+               apply_aura=AuraType.MOD_DAMAGE_PERCENT_TAKEN, misc_value=127),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1,
+               apply_aura=AuraType.MOD_HEALING_DONE_PERCENT),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.PERIODIC_DUMMY,
+               amplitude=1000),
+    ],
+    spell_icon_id=0,
+    notes='gear-scaling S6: hidden mirror aura on a Force of Nature treant, owner-added next to 200618. eff0 -V/2 damage '
+          'taken, eff1 +V healing done (Versatility), eff2 1 s PERIODIC_DUMMY that recalculates both mirror auras '
+          '(spell_gen_owner_stat_mirror). Amounts stored 0. Family 0. custom_attr POSITIVE (eff0 negative would classify '
+          'it negative, warlock 200854 precedent).',
+    raw_overrides=dict(_TREANT_MIRROR_RAW),
+)
+custom_attr(treant_mirror_versatility_200619, attributes=0x0E000000)
+scripted_by(treant_mirror_versatility_200619, 'spell_gen_owner_stat_mirror')
+
+# gear-scaling S6 (2026-11-30): hasted Starfall / Fury of Elune pulses (spell_druid_balance.cpp). The stock star dummy
+# is replaced by the rewrite that spends Starfall's charges (the 20-star cap) and passes the final-tick bonus on; the
+# stock class stays registered.
+scripted_by(48505, 'spell_dru_starfall_hasted')
+unbind_script(-50286, 'spell_dru_starfall_dummy')
+scripted_by(50286, 'spell_dru_starfall_dummy_balance')
+for _final_tick_spell in (starfall_50288, fury_of_elune_beam_200338, fury_of_elune_splash_200339):
+    scripted_by(_final_tick_spell, 'spell_dru_hasted_pulse_final_tick')

@@ -206,7 +206,9 @@ class spell_dru_pulverize : public SpellScript
         float const swell = float(Druid::GetSwellStacksForDamage(caster));
         float const lacerateMult = 1.0f + perLacerate * float(lacerateStacks);
         float const swellMult = 1.0f + SWELL_SPENDER_DAMAGE_PER_STACK * swell;
-        SetHitDamage(int32(float(damage) * lacerateMult * swellMult));
+        // GS5 S6: Splintering Blows' clause - crit chance above 100% becomes crit damage (before the crit bonus).
+        float const overflowMult = Druid::GetCritOverflowDamageMult(caster, target, GetSpellInfo());
+        SetHitDamage(int32(float(damage) * lacerateMult * swellMult * overflowMult));
     }
 
     void HandleAfterHit()
@@ -472,6 +474,21 @@ class spell_dru_savage_bite : public SpellScript
         return ValidateSpellInfo({ Druid::SPELL_TOOTH_AND_CLAW });
     }
 
+    // GS5 S6: Splintering Blows' clause - crit chance above 100% becomes crit damage (OnHit runs before the crit
+    // bonus is applied, so a crit's damage gains it).
+    void HandleOnHit()
+    {
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        int32 const damage = GetHitDamage();
+        if (!caster || !target || damage <= 0)
+            return;
+
+        float const overflowMult = Druid::GetCritOverflowDamageMult(caster, target, GetSpellInfo());
+        if (overflowMult > 1.0f)
+            SetHitDamage(int32(float(damage) * overflowMult));
+    }
+
     void HandleAfterHit()
     {
         Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
@@ -487,6 +504,7 @@ class spell_dru_savage_bite : public SpellScript
 
     void Register() override
     {
+        OnHit += SpellHitFn(spell_dru_savage_bite::HandleOnHit);
         AfterHit += SpellHitFn(spell_dru_savage_bite::HandleAfterHit);
     }
 };

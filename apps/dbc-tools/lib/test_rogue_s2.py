@@ -250,7 +250,7 @@ SDV_VARS = {   # variable names that must be defined by the entry (brief section
 TOOLTIP_TOKENS = {BACKSTAB: "bsall", AMBUSH: "amall", GARROTE: "garmult", RUPTURE: "rupmult", DEADLY_THROW: "dtmult",
                   FOK: "fanmult"}
 CONSTS = {   # name -> (value, cpp type), brief section 6
-    "SHADOW_DANCE_CDR_PER_CP_MS": (1000, "int32"), "EXECUTIONER_CDR_PER_CP_MS": (500, "int32"),
+    "SHADOW_DANCE_CDR_PER_CP_MS": (500, "int32"), "EXECUTIONER_CDR_PER_CP_MS": (500, "int32"),
     "SLAUGHTER_CDR_MS": (500, "int32"), "EXECUTIONER_HEALTH_PCT": (35, "int32"),
     "SINISTER_CALLING_PCT_PER_CP": (4, "int32"), "SINISTER_CALLING_MAX_TARGETS": (3, "int32"),
     "SECOND_VOLLEY_DELAY_MS": (300, "int32"), "THROWING_SPEC_EXTRA_TARGETS": (2, "int32"),
@@ -370,7 +370,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
                   "Effect_2": APPLY_AURA, "EffectAura_2": 33, "Effect_3": 0,
                   "SpellClassMask_1": 0, "SpellClassMask_2": 0x1, "SpellClassMask_3": 0},
         # ---- stock rows edited
-        SHADOW_DANCE: {"DurationIndex": idx["d8000"], "RecoveryTime": 30000, "StartRecoveryCategory": 0, "ManaCost": 0,
+        SHADOW_DANCE: {"DurationIndex": idx["d10000"], "RecoveryTime": 30000, "StartRecoveryCategory": 0, "ManaCost": 0,
                        "BaseLevel": 20, "SpellLevel": 20, "AttributesEx": 0x20400, "StanceBarOrder": 1,
                        "Effect_1": APPLY_AURA, "EffectAura_1": 275, "Effect_2": APPLY_AURA, "EffectAura_2": 110,
                        "EffectMiscValue_2": 3, "Effect_3": APPLY_AURA, "EffectAura_3": 36, "EffectMiscValue_3": 30},

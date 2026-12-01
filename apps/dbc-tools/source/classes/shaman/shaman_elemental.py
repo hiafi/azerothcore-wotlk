@@ -746,11 +746,11 @@ earth_elemental_no_threat_202589 = _buff(
 # reaches a physical guardian's swing (Guardian::UpdateDamagePhysical has no DamageModifier term), so the +200% is this
 # aura: aura 79 physical (misc 1) feeds the guardian's TOTAL_PCT. Always on (not talent-gated); SyncGuardianAuras adds it.
 earth_elemental_melee_202596 = _buff(
-    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 255, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
-    'Increases the physical damage dealt by your Earth Elemental by 256%.',
+    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 145, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
+    'Increases the physical damage dealt by your Earth Elemental by 146%.',
     'Earth Elemental melee +200% (DPS balance pass 1031): aura 79 physical (stored 199, misc 1), owner-added on the '
     'guardian (L5), replaces the no-op DamageModifier 4.5 on 15352. EquippedItemClass -1 (from _raw). Id 202596 is '
-    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power).',
+    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power). Aura stored 255 -> 145 (x3.56 -> x2.46, +256% -> +146%, x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility; the Fire Elemental\'s melee counter-trim, x1.456 -> x0.69).',
     hidden=True, guardian=True,
 )
 
@@ -825,13 +825,19 @@ chain_lightning_overload_202592 = _overload_copy(
 lava_burst_overload_202593 = _overload_copy(
     202593, 'Lava Burst', School.FIRE, lava_burst_51505, 2000, 0, LAVA_BURST, 42, ICON_LAVA_BURST, 24.0, 11565,
     'You hurl molten lava at the target, dealing {pot1} Fire damage. If your Flame Shock is on the target, Lava Burst '
-    'will deal a critical strike.',
+    'will deal a critical strike. Lava Burst\'s damage is increased by a percentage equal to your critical strike chance.',
     extra_note=' 2026-11-01 sp_potency 28.8 -> 23.04 (2026-11-01, DPS balance pass 1031, user ruling: Lava Burst -20%; '
                'follows the parent 51505 at half). sp_potency 23.04 -> 16.13 (2026-11-16, single-target pass to 1,000 on the '
                'Normal-tier kits, user ruling: Lava Burst -30%; follows the parent 51505 (46.08 -> 32.26) at half).',
 )
 for _copy in (lightning_bolt_overload_202591, chain_lightning_overload_202592, lava_burst_overload_202593):
     scripted_by(_copy, 'spell_sha_ele_overload_copy')
+# gear-scaling S6 (2026-11-30, user ruling): Lava Burst and its overload copy (which copies the guaranteed crit) deal
+# LAVA_BURST_CRIT_DAMAGE_PCT % of the shaman's critical strike chance as extra damage; every shaman (Lava Burst is
+# baseline). 100: (1 + c) per hit grows with crit exactly like a spell that crits normally for 200% (1 + c x 1).
+LAVA_BURST_CRIT_DAMAGE_PCT = const('LAVA_BURST_CRIT_DAMAGE_PCT', 100, 'Lava Burst and its overload: extra damage, percent of the shaman\'s critical strike chance (gear-scaling S6, user ruling 2026-11-30) [fixed].')
+for _lava_burst in (lava_burst_51505, lava_burst_overload_202593):
+    scripted_by(_lava_burst, 'spell_sha_lava_burst_crit_damage')
 
 
 # SkillLineAbility: CotE (talent-granted, so the spell is learned with the talent).

@@ -21,6 +21,7 @@
 #include "GameTime.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
+#include "OwnerStatMirror.h"
 #include "Pet.h"
 #include "Player.h"
 #include "Random.h"
@@ -1121,21 +1122,35 @@ namespace Warlock
                 }
                 case EFFECT_2:
                 {
+                    // Custom: gear-scaling S6 (user ruling 2026-11-30): every demon inherits the owner's crit. The
+                    // Demonic Tactics talents stay a bonus on top for the kinds their tooltips name.
+                    int32 const mirror = OwnerStatMirror::GetCritAmount(owner, target, SPELL_DEMONIC_POTENCY);
+
                     bool const critKind = kind == DemonKind::Imp || kind == DemonKind::Voidwalker ||
                         kind == DemonKind::Succubus || kind == DemonKind::Felhunter || kind == DemonKind::Felguard ||
                         kind == DemonKind::WildImp || kind == DemonKind::ImpGangBoss || kind == DemonKind::Dreadstalker;
                     if (!critKind)
-                        return 0;
+                        return mirror;
 
                     float const dt = float(GetHighestRankAmount(owner, RANKS_DEMONIC_TACTICS, EFFECT_1));
                     float const idtPct = float(GetHighestRankAmount(owner, RANKS_IMPROVED_DEMONIC_TACTICS, EFFECT_0));
                     float const shadowCrit =
                         owner->GetFloatValue(PLAYER_SPELL_CRIT_PERCENTAGE1 + uint32(SPELL_SCHOOL_SHADOW));
-                    return int32(std::lround(dt + idtPct / 100.0f * shadowCrit));
+                    return mirror + int32(std::lround(dt + idtPct / 100.0f * shadowCrit));
                 }
                 default:
                     return 0;
             }
+        }
+
+        // Custom: gear-scaling S6 (user ruling 2026-11-30): every demon inherits the owner's spell haste (attack speed
+        // and cast speed, aura 193).
+        if (spellId == SPELL_DEMONIC_HASTE)
+        {
+            if (kind == DemonKind::None || effIndex != EFFECT_0)
+                return 0;
+
+            return OwnerStatMirror::GetHasteAmount(owner, target, SPELL_DEMONIC_HASTE);
         }
 
         if (spellId == SPELL_DEMONIC_VERSATILITY)
@@ -1237,6 +1252,9 @@ namespace Warlock
             owner->AddAura(SPELL_DEMONIC_POTENCY, demon);
         if (!demon->HasAura(SPELL_DEMONIC_VERSATILITY, owner->GetGUID()))
             owner->AddAura(SPELL_DEMONIC_VERSATILITY, demon);
+        // Custom: gear-scaling S6 - the owner's spell haste on every demon, refreshed with Potency's 5 s tick.
+        if (!demon->HasAura(SPELL_DEMONIC_HASTE, owner->GetGUID()))
+            owner->AddAura(SPELL_DEMONIC_HASTE, demon);
 
         bool const wantsGrimoire =
             kind == DemonKind::Felguard && GetHighestKnownRank(owner, RANKS_GRIMOIRE_OF_SYNERGY) != 0;
@@ -1305,8 +1323,9 @@ namespace Warlock
         if (!owner)
             return;
 
-        constexpr std::array<uint32, 6> demonAuraIds = { SPELL_DEMONIC_POTENCY, SPELL_GRIMOIRE_OF_SYNERGY_PET_AURA,
-            SPELL_FEL_VITALITY_DEMON, SPELL_FEL_BOND_AURA, SPELL_BRUTALITY_VOIDWALKER, SPELL_DEMONIC_VERSATILITY };
+        constexpr std::array<uint32, 7> demonAuraIds = { SPELL_DEMONIC_POTENCY, SPELL_GRIMOIRE_OF_SYNERGY_PET_AURA,
+            SPELL_FEL_VITALITY_DEMON, SPELL_FEL_BOND_AURA, SPELL_BRUTALITY_VOIDWALKER, SPELL_DEMONIC_VERSATILITY,
+            SPELL_DEMONIC_HASTE };
 
         for (Unit* controlled : owner->m_Controlled)
         {

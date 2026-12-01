@@ -417,9 +417,11 @@ namespace WarriorData
     constexpr float HEROIC_LEAP_APEX_YD = 5.0f; // Heroic Leap: apex height of the jump arc in yards (MoveJump speedZ = sqrt(2 g apex)) [tune].
     constexpr int32 IMPROVED_EXECUTE_HEALTH_PCT = 20; // Improved Execute: the target health below which the bonus is doubled and the capstone stacks [tune].
     constexpr int32 MERCILESS_HEALTH_PCT = 35; // Merciless: the target health below which the bonus applies [fixed].
-    constexpr float RAGE_K_60 = 0.43f; // Rage: level-60 bracket, multiplier on the damage term of rage dealt (stock 1.0) [tune].
+    constexpr float RAGE_K_60 = 0.3f; // Rage: level-60 bracket, warriors, multiplier on the damage term of rage dealt (stock 1.0); 0.43 -> 0.30 (2026-12-01, gear-scaling GS5 S6, user ruling: Fury rage takes less from weapon damage) [tune].
+    constexpr float RAGE_K_60_OTHER = 0.43f; // Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the damage term of rage dealt (the pre-GS5 S6 warrior value) [tune].
     constexpr float RAGE_MH_SPEED_FACTOR = 3.5f; // Rage: main-hand weapon-speed factor, rage per second of hasted swing time before m (stock 3.5) [fixed].
-    constexpr float RAGE_M_60 = 1.35f; // Rage: level-60 bracket, multiplier on the weapon-speed term of rage dealt (stock 1.0); user pick 2026-10-29 from the W0a rage sweep (two-hander = stock at bracket start, dual-wield advantage halved) [tune].
+    constexpr float RAGE_M_60 = 1.68f; // Rage: level-60 bracket, warriors, multiplier on the weapon-speed term of rage dealt (stock 1.0); 1.35 -> 1.68 (GS5 S6: keeps Fury's white rage at the ilvl 66 kit, measured white damage and crits) [tune].
+    constexpr float RAGE_M_60_OTHER = 1.35f; // Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the weapon-speed term; user pick 2026-10-29 from the W0a rage sweep (two-hander = stock at bracket start) [tune].
     constexpr float RAGE_OH_SPEED_FACTOR = 0.875f; // Rage: off-hand weapon-speed factor, rage per second of hasted swing time (stock 1.75, halved) [fixed].
     constexpr uint32 RAGE_SPEED_FIXED_POINT = 100; // Rage: the speed factor handed to Unit::RewardRage is in hundredths so m's decimals survive [fixed].
     constexpr int32 RAGE_STANCE_MASTERY_POINTS = 149; // Stance Mastery 12678: effect base points (x10 = 1,500 retained rage, above any max rage) [fixed].

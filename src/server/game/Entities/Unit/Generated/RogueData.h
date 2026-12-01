@@ -522,7 +522,7 @@ namespace RogueData
     constexpr int32 RUTHLESSNESS_ICD_MS = 9000; // Ruthlessness: per-rogue internal cooldown, ms [fixed].
     constexpr int32 SEAL_FATE_CAPSTONE_PCT_PER_CP = 20; // Seal Fate capstone: chance per combo point when a finisher consumes Cold Blood, % [fixed].
     constexpr int32 SECOND_VOLLEY_DELAY_MS = 300; // Second Volley: delay of the second Fan of Knives, ms [tune].
-    constexpr int32 SHADOW_DANCE_CDR_PER_CP_MS = 1000; // Shadow Dance: cooldown taken off per combo point a finisher spends, ms [fixed].
+    constexpr int32 SHADOW_DANCE_CDR_PER_CP_MS = 500; // Shadow Dance: cooldown taken off per combo point a finisher spends, ms (1000 -> 500, 2026-12-01 gear-scaling GS5 S6, user ruling; Shadow Dance 8 -> 10 s pays for it) [tune].
     constexpr int32 SINISTER_CALLING_MAX_TARGETS = 3; // Sinister Calling volley: the target plus 2 others [fixed].
     constexpr int32 SINISTER_CALLING_PCT_PER_CP = 4; // Sinister Calling capstone: volley chance per combo point spent, % [fixed].
     constexpr int32 SLAUGHTER_CDR_MS = 500; // Slaughter from the Shadows: Shadow Dance cooldown taken off per proc (Backstab), ms [fixed].

@@ -746,7 +746,7 @@ namespace
         if (!rogue->IsAlive())
             return;
 
-        // Shadow Dance (every finisher, any spec: S2-HANDOFF section 7): 1 s per point off its cooldown.
+        // Shadow Dance (every finisher, any spec: S2-HANDOFF section 7): 0.5 s per point off its cooldown (GS5 S6).
         if (danceCoolingAtCast)
             Rogue::ReduceCooldown(rogue, RogueData::SPELL_SHADOW_DANCE,
                 uint32(std::max<int32>(RogueData::SHADOW_DANCE_CDR_PER_CP_MS, 0)) * comboPoints);
@@ -1249,6 +1249,19 @@ namespace Rogue
             WeaponAttackType const attType = damageInfo ? damageInfo->GetAttackType() : BASE_ATTACK;
             int32 const referenceMs = std::max<int32>(RogueData::POISON_REFERENCE_WEAPON_SPEED_MS, 1);
             chance *= float(rogue->GetAttackTime(attType)) / float(referenceMs);
+        }
+
+        // GS5 S6 (2026-12-01, user ruling): Improved Poisons' clause - with any rank, a Lethal poison's chance is
+        // divided by (1 + spell haste) on every roll, auto attack or ability, so haste (more swings, more energy, more
+        // casts) no longer raises Lethal applications per second. Spell haste as in GetEnergyHastePct
+        // (UNIT_MOD_CAST_SPEED, uncapped here); attack-speed-only auras (Slice and Dice) still add swings.
+        if (GetPoisonSlot(auraId) == PoisonSlot::Lethal && (rogue->HasAura(RogueData::SPELL_IMPROVED_POISONS) ||
+            rogue->HasAura(RogueData::SPELL_IMPROVED_POISONS_14114) ||
+            rogue->HasAura(RogueData::SPELL_IMPROVED_POISONS_14115)))
+        {
+            float const castSpeed = rogue->GetFloatValue(UNIT_MOD_CAST_SPEED);
+            if (castSpeed > 0.0f && castSpeed < 1.0f)
+                chance *= castSpeed;
         }
 
         // Then Proc Chance (the native roll's multiplier never matters: spell_proc Chance 100 always passes it).
