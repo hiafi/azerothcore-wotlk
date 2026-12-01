@@ -7982,7 +7982,7 @@ tentacle_mind_flay_200246 = spell(
     mana_cost=0,
     mana_cost_pct=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=25.88868, base_potency=0.0, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=29.77198, base_potency=0.0, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
     ],
     spell_icon_id=548,
     notes="Priest Shadow rework (SHADOW.md (3,0) / ID map): the tentacle's own channeled Mind Flay "
@@ -8018,7 +8018,9 @@ tentacle_mind_flay_200246 = spell(
           ' sp_potency 51.851 -> 25.9255 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Shadow, Tentacle of Madness Mind Flay x0.50).'
           ' sp_potency 25.9255 -> 31.1106 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Shadow, Tentacle of Madness Mind Flay x0.60 of the S8 value instead of x0.50).'
           ' Effect 1 sp_potency 31.1106 -> 29.0884 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' sp_potency 29.0884 -> 25.88868 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).',
+          ' sp_potency 29.0884 -> 25.88868 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).'
+          ' sp_potency 25.88868 -> 29.77198 (2026-11-30, gear-scaling GS5 S5d, user ruling Shadow D: the tentacle no longer copies the'
+          " owner's haste, so this ticks once per second at any haste; x1.15 keeps the ilvl 66 kit's 14.6% haste neutral).",
     raw_overrides={'AttributesEx': 67126276, 'AttributesEx2': 524288, 'AttributesEx5': 134225920, 'AttributesEx6': 8388608, 'SpellVisualID_1': 12637, 'ChannelInterruptFlags': 31756, 'DefenseType': 1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'CastingTimeIndex': 1, 'SpellClassSet': 6, 'SpellLevel': 0, 'SpellClassMask_3': _masks.MIND_FLAY, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Assaults the target's mind with Shadow energy, causing Shadow damage over 3 sec.", 'EquippedItemClass': -1, 'ProcChance': 101, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0},
 )
 # SpellVisualID_1 12637 is stock Mind Flay's own channel visual (shared by 15407/17313/17314).
@@ -8538,7 +8540,6 @@ tentacle_scaling_200272 = spell(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_DONE, misc_value=int(School.SHADOW)),
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.MOD_CRIT_PCT),
-        Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.HASTE_ALL),
     ],
     spell_icon_id=2296,
     notes="Priest Shadow rework (SHADOW.md (3,0) / ID map): the tentacle's own owner-stat snapshot "
@@ -8560,8 +8561,11 @@ tentacle_scaling_200272 = spell(
           "server (PLAN sec 3.8/6's custom stats) and are captured separately into "
           "Priest::TentacleSnapshot's manual backing map by the same AuraScript's OnEffectApply "
           '(EFFECT_0/SPELL_AURA_ANY, unaffected by this fix either way), read later from the '
-          "tentacle's own damage path in Priest::ApplyDoneDamagePctMods.",
-    raw_overrides={'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Snapshot of the owning priest\'s spell power, critical strike and haste.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Inherited caster stats.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+          "tentacle's own damage path in Priest::ApplyDoneDamagePctMods. "
+          "Third effect (HASTE_ALL, the owner's haste copied by CalculateHaste) removed 2026-11-30 "
+          "(gear-scaling GS5 S5d, user ruling Shadow D): the tentacle's Mind Flay no longer scales "
+          "with haste; 200246's sp_potency rose x1.15 to compensate.",
+    raw_overrides={'SpellClassSet': 6, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Snapshot of the owning priest\'s spell power and critical strike.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Inherited caster stats.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0},
 )
 scripted_by(tentacle_scaling_200272, 'spell_pri_tentacle_scaling')
 
