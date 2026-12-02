@@ -245,7 +245,7 @@ namespace UldamanGrimlok
         std::uint32_t constexpr kHumanCallTargetMs = 3000;
         std::uint32_t constexpr kHumanCallPollMs = 500;
         std::uint32_t constexpr kTotemHealthNormal = 2000;  // the template (HealthModifier on the level 40 base)
-        std::uint32_t constexpr kTotemHealthHeroic = 10000; // WP-H's override
+        std::uint32_t constexpr kTotemHealthHeroic = 12500; // WP-H's override
         // A field's registry zones are cancelled with their totem; this is only their safety duration.
         std::uint32_t constexpr kFieldSafetyMs = 300000;
         // The field auras: refreshed on everyone inside every poll, each lasting a little longer than two polls.

@@ -104,7 +104,7 @@ BOSS_MELEE = 411
 OBSIDIAN_SHARD = 7209
 KIT_HEADER = {301225: "kReforgingShard", 301240: "kTotem", 301241: "kTotem", 301242: "kTotem", 301243: "kTotem",
               301244: "kGrimloksBasilisk"}
-KIT_HEALTH = {301225: 10_000, 301240: 10_000, 301241: 10_000, 301242: 10_000, 301243: 10_000, 301244: 146_667}
+KIT_HEALTH = {301225: 12_500, 301240: 12_500, 301241: 12_500, 301242: 12_500, 301243: 12_500, 301244: 183_333}
 # the kit units that get a heroic template (the extra= creatures bar the quest NPC), in entry order
 KIT_EXTRA = (301225, 301240, 301241, 301242, 301243, 301244)
 BASILISK = 301244
@@ -127,8 +127,8 @@ FIRST_HEROIC_ID = 310585
 STOCK_SET_COUNT = 36
 HEROIC_LOOT_BOSSES = (6910, 6906, 7228, 7023, 7206, 7291, 4854, 2748)
 # stock trash ranks and the tier's heroic rows (health, melee per 2.0 s swing)
-TIER_BY_RANK = {0: ("normal", 12_000, 200), 1: ("elite", 37_000, 550), 2: ("rare", 74_000, 900),
-                4: ("rare", 74_000, 900)}
+TIER_BY_RANK = {0: ("normal", 15_000, 200), 1: ("elite", 46_250, 550), 2: ("rare", 92_500, 900),
+                4: ("rare", 92_500, 900)}
 D8_FILE = KIT_DIR / "stone_keepers.py"
 
 
@@ -322,17 +322,17 @@ class DeclarationTest(unittest.TestCase):
         # the Obsidian Shard (a stock entry) takes the header's heroic value
         overrides = {entry: dict(pairs) for entry, pairs in self.heroic["overrides"]}
         self.assertEqual(overrides[OBSIDIAN_SHARD], {"health": header["kObsidianShard"][1]})
-        self.assertEqual(header["kObsidianShard"][1], 16_000)
-        # the hard mode (by script, 4/3 of the spec's 640,000) and the Conduit (its own level 60 normal row)
-        self.assertEqual(_header_constant("kMakersLights"), round(640_000 * 4 / 3))
-        self.assertEqual(_header_constant("kKeepersConduit"), 16_000)
+        self.assertEqual(header["kObsidianShard"][1], 20_000)
+        # the hard mode (by script, 4/3 of the spec's 800,000; HP25) and the Conduit (its own level 60 normal row)
+        self.assertEqual(_header_constant("kMakersLights"), round(800_000 * 4 / 3))
+        self.assertEqual(_header_constant("kKeepersConduit"), 20_000)
         self.assertGreater(_header_constant("kMakersLights"), header["kArchaedas"][1])
         # the hard mode is no override: Archaedas keeps the heroic number, the script sets the hard mode's
         self.assertEqual(dict(overrides[2748])["health"], header["kArchaedas"][1])
 
     def test_the_conduit_has_no_heroic_template(self):
         """The Keeper's Conduit 301220 exists on heroic only (D3 summons it when the heroic fight arms its hard mode):
-        its normal row is the level 60 unit with the header's 16,000, so it is in neither list."""
+        its normal row is the level 60 unit with the header's 20,000, so it is in neither list."""
         text = (KIT_DIR / "ironaya.py").read_text(encoding="utf-8")
         modifier = re.search(r"^CONDUIT_HEALTH_MODIFIER = ([\d.]+)", text, re.M)
         self.assertIsNotNone(modifier)
@@ -690,7 +690,7 @@ class ExpansionTest(unittest.TestCase):
 
     def test_the_lost_dwarves_carry_the_pools_heroic_health_each(self):
         header = _header_health()["kLostDwarvesPool"]
-        self.assertEqual(header[1], 400_000)
+        self.assertEqual(header[1], 500_000)
         for entry in (6906, 6907, 6908):
             self.assertAlmostEqual(self.reports[entry].solved.health, header[1], delta=1, msg=entry)
 
@@ -735,7 +735,7 @@ class ExpansionTest(unittest.TestCase):
                                      (60, 60))
         self.assertEqual(sorted(e for e in KIT_HEALTH if e in heroic_entry), sorted(e for e in KIT_HEALTH
                                                                                      if e in self.declared))
-        # the Obsidian Shard: a stock entry, the header's 16,000, the tier's melee
+        # the Obsidian Shard: a stock entry, the header's 20,000, the tier's melee
         shard = self.reports[OBSIDIAN_SHARD]
         self.assertEqual(shard.solved.health, _header_health()["kObsidianShard"][1])
         self.assertEqual(shard.role, "trash")

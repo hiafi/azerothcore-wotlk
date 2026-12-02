@@ -213,9 +213,9 @@ namespace
         CHECK(Tune::kRestlessFirstMs == 7000 && Tune::kRestlessEveryMs == 20000);
         // s3.6: x1.5 normal, x4/3 heroic; the shells by the same factor
         CHECK(UldamanRework::Health::kStoneKeeper(false) == 30008
-            && UldamanRework::Health::kStoneKeeper(true) == 100000);
+            && UldamanRework::Health::kStoneKeeper(true) == 125000);
         CHECK(UldamanRework::Health::kGraniteShell(false) == 6000
-            && UldamanRework::Health::kGraniteShell(true) == 20000);
+            && UldamanRework::Health::kGraniteShell(true) == 25000);
         CHECK(std::lround(std::ceil(1524.f * UldamanRework::HealthModifier::kStoneKeeper)) == 30008);
         // every first cast in a wake is staggered: no two powers start together
         std::set<std::uint32_t> firsts(kFirstMs.begin(), kFirstMs.end());

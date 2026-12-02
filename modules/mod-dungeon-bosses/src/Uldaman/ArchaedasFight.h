@@ -16,7 +16,7 @@
  * Arming (RB-24, section 3.7). At his pull on heroic with the committed flag (DATA_HARD_MODE), D9 asks the registered
  * factory for one object. With one made the pull is The Makers' Lights: D9 sends DATA_HARD_MODE_VERDICT kVerdictArmed
  * (the instance lights the loot bit and writes slot 9 at the kill), sets his health to
- * UldamanRework::Health::kMakersLights (853,333), yells line 6 in place of line 0 and runs Mode::HardMode
+ * UldamanRework::Health::kMakersLights (1,066,667), yells line 6 in place of line 0 and runs Mode::HardMode
  * (ArchaedasLogic.h MarchersPerWake: twice heroic's, 6 marchers from the pull, two more at every 20%, so each color's
  * half is heroic's count, ruling 37 and user decision 2 A; heroic's 9 s wakes, Shatterpoints and values). With none
  * made (no package, a normal or unflagged pull, a factory that returns nullptr) the verdict is kVerdictPlain.
@@ -29,7 +29,7 @@
  *   the pull          BossAI's engage (slot 7 is IN_PROGRESS from the altar), D9's encounter, the package made, the
  *                     verdict, the health, the walkers collected (statues, Guardians, Warders: Marchers() is empty
  *                     until the first wake at 8 s), then OnEngage, then the descriptors (D9's, then DescribeExtra),
- *                     then the pull yell and the pull line ("uldaman-build archaedas pull health=853333 heroic=1
+ *                     then the pull yell and the pull line ("uldaman-build archaedas pull health=1066667 heroic=1
  *                     hardmode=1").
  *   every tick        D9's clocks (the wakes, the marchers' steps and arrivals, the touch poll, the Shatterpoints, the
  *                     Guardians, the Warders and their cracks, Tremor, Hardening), then OnUpdate, then the health marks

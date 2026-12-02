@@ -12,7 +12,7 @@ rev_galgann_firehammer_uldaman.sql).
   health of s3.6, 105,000 = HealthModifier 85.64 on the level 40 paladin base 1,226 (UldamanRework.h
   HealthModifier::kGalgann), stun immunity
   1972 (stock -93), INSTANCE_BIND with both assist flags, detection range 12, the stock DamageModifier 2.4 (GF0: stock
-  melee on normal). Heroic 346,667 and its melee (about 10% of the tank row a hit) are WP-H's overrides. His loot is
+  melee on normal). Heroic 433,333 and its melee (about 10% of the tank row a hit) are WP-H's overrides. His loot is
   untouched (L-1).
 - 301235 Blasting Charge: a passive helper (KIT_HELPER: not attackable, not selectable) on the Dark Iron keg (V: CDI
   90875 at scale 0.55, GF_KEG; blown, the script swaps it to the broken keg CDI 90876 at 0.4). The boss summons four at

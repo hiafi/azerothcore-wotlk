@@ -64,7 +64,7 @@ namespace
         CHECK(Tune::kPlantFirstMs == 6000 && Tune::kPlantEveryMs(false) == 20000 && Tune::kPlantEveryMs(true) == 18000);
         CHECK(Tune::kPlantCastMs == 1500 && Near(Tune::kFieldYd, 8.f) && Near(Tune::kThrownMagmaYd, 6.f));
         CHECK(Tune::kHeroicTotemLifeMs == 36000);
-        CHECK(Tune::kTotemHealthNormal == 2000 && Tune::kTotemHealthHeroic == 10000);
+        CHECK(Tune::kTotemHealthNormal == 2000 && Tune::kTotemHealthHeroic == 12500);
         CHECK(Near(Tune::kStoneskinTakenPct, -50.f) && Near(Tune::kWindfuryHastePct, 30.f));
         CHECK(Near(Tune::kHealingPctPerSec, 1.f) && Tune::kHealingTickMs == 1000);
         CHECK(Near(Tune::kMagmaPct(false), 8.f) && Near(Tune::kMagmaPct(true), 12.f));

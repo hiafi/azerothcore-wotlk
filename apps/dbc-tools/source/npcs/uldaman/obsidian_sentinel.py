@@ -10,13 +10,13 @@ rev_obsidian_sentinel_uldaman.sql).
   spawn of 7023 anywhere, SELECT 2026-11-27). Bound here (boss_obsidian_sentinel_rework, SmartAI off: the rev drops his
   three rows; the normal health of s3.6, 105,000 = HealthModifier 68.90 on the level 40 warrior base 1,524; stun
   immunity 1972; INSTANCE_BIND with both assist flags; detection range 12; the stock DamageModifier 2.4). Heroic
-  346,667 is WP-H's override; encounter 1114 (kill credit 7023) is WP-H's row. His loot is WP-L-1's.
+  433,333 is WP-H's override; encounter 1114 (kill credit 7023) is WP-H's row. His loot is WP-L-1's.
 - 7209 Obsidian Shard: the stock shard, summoned only (by 7023's dropped Summon Obsidian Shard 10061; no spawn and no
   other summoner, SELECT 2026-11-27), so its template is the Sentinel's alone: level 40 (stock 35), HealthModifier
-  2.6246 (4,000 on the level 40 base; the script sets the same and heroic's 16,000), its script
+  2.6246 (4,000 on the level 40 base; the script sets the same and heroic's 20,000), its script
   npc_uldaman_obsidian_shard. Its template addon keeps Spell Reflection 9941 (20%; never edited, rule 40).
 - 301225 Reforging Shard: a new combat add on the shard's display 3731 (no reflect, does not attack, rooted), 2,500
-  (heroic 10,000, set by the script), faction 54 like the Sentinel, mechanical; its script channels Reforge.
+  (heroic 12,500, set by the script), faction 54 like the Sentinel, mechanical; its script channels Reforge.
   Heroic template: WP-H's `extra=`; its `difficulty_entry_1` is _common.heroic_entry (H's prediction; INT
   reconciles).
 - 301226 Obsidian Scar (requested id, report): a passive helper on the invisible stalker skin for the looks (Rubble and

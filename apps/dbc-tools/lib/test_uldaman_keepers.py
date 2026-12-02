@@ -207,7 +207,7 @@ class StoneKeepersTest(unittest.TestCase):
         self.assertGreater(shell["duration_ms"], sk.SHELL_HOLD_MS)
         self.assertEqual(self._tune("kShellHoldMs"), str(sk.SHELL_HOLD_MS))
         self.assertEqual(shell["raw_overrides"]["SpellVisualID_1"], visuals.SK_SHELL)
-        self.assertIn("NH<std::uint32_t> constexpr kGraniteShell{ 6000, 20000 };", self.header)
+        self.assertIn("NH<std::uint32_t> constexpr kGraniteShell{ 6000, 25000 };", self.header)
         self.assertIn("Health::kGraniteShell(_heroic)", self.script)
         normal, heroic = self.spells[215045], self.spells[215046]
         self.assertEqual(normal["effect1"]["apply_aura"], AURA_DUMMY)
@@ -245,7 +245,7 @@ class StoneKeepersTest(unittest.TestCase):
         self.assertNotIn("lootid", row, "s7 #29 A: the stones and trash rows stay on the bodies")
         self.assertEqual(float(row["HealthModifier"]), sk.HEALTH_MODIFIER)
         self.assertEqual(math.ceil(skeleton.BASE_HEALTH[(1, 40)] * float(row["HealthModifier"])), 30008)
-        self.assertIn("kStoneKeeper{ 30008, 100000 }", self.header)
+        self.assertIn("kStoneKeeper{ 30008, 125000 }", self.header)
         self.assertIn("float constexpr kStoneKeeper = 19.69f;", self.header)
         # flipped with the binding (STAGE-F-1a m-4)
         self.assertIn("bool constexpr kBound = true;", self.script)

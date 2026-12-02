@@ -208,18 +208,18 @@ namespace
         std::uint32_t const n = UldamanRework::Health::kObsidianSentinel(false);
         std::uint32_t const h = UldamanRework::Health::kObsidianSentinel(true);
         CHECK(PctOf(n, Tune::kReforgePctPerSec(false)) == 1050);
-        CHECK(PctOf(h, Tune::kReforgePctPerSec(true)) == 5200);
+        CHECK(PctOf(h, Tune::kReforgePctPerSec(true)) == 6500);
         CHECK(PctOf(n, Tune::kReconstitutePct(false)) == 8400);
-        CHECK(PctOf(h, Tune::kReconstitutePct(true)) == 41600);
+        CHECK(PctOf(h, Tune::kReconstitutePct(true)) == 52000);
         // The whole Reforge at most 15% / 22.5% back (SP: up to N 15%, H 22%).
         CHECK(Tune::kReforgeMs / Tune::kReforgeTickMs * Tune::kReforgePctPerSec(false) == 15.f);
         CHECK(ReforgingShardFate(false) == ShardFate::Crumble);
         CHECK(ReforgingShardFate(true) == ShardFate::Mirror);
         // The shards at the spec's numbers (s3.6: kit adds unscaled).
         CHECK(UldamanRework::Health::kObsidianShard(false) == 4000);
-        CHECK(UldamanRework::Health::kObsidianShard(true) == 16000);
+        CHECK(UldamanRework::Health::kObsidianShard(true) == 20000);
         CHECK(UldamanRework::Health::kReforgingShard(false) == 2500);
-        CHECK(UldamanRework::Health::kReforgingShard(true) == 10000);
+        CHECK(UldamanRework::Health::kReforgingShard(true) == 12500);
         // Rule 44: a ceiling, not a cap.
         CHECK(ShardCanSpawn(0) && ShardCanSpawn(Tune::kShardCeiling - 1) && !ShardCanSpawn(Tune::kShardCeiling));
         CHECK(Tune::kMirrorCeiling >= 2);   // SP: two at once is the designed case

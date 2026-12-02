@@ -11,17 +11,17 @@ core SQL rev rev_grimlok_uldaman.sql).
   retired as casts, Bloodlust 6742 replaced by the copy 215005, lines 0 and 1 said by the script), the normal health
   of s3.6, 112,500 = HealthModifier 91.76 on the level 40 paladin base 1,226 (UldamanRework.h HealthModifier::kGrimlok),
   stun immunity 1972 (stock -93), INSTANCE_BIND with both assist flags, detection range 12, the stock DamageModifier
-  2.4 ("his melee small"). Heroic 373,333 is WP-H's override. His loot is untouched (L-1).
+  2.4 ("his melee small"). Heroic 466,667 is WP-H's override. His loot is untouched (L-1).
 - 301240-301243 the totems (Stoneskin, Windfury, Healing Spring, Magma): attackable combat units on the Troll totem
   clones (V: CDI 90878-90881, own model info 0.7 / 1.5, s7 #28 A), faction 59 (the troggs), 2,000 health (HealthModifier
   1.3123 on the level 40 warrior base 1,524), no melee, no XP, no loot, rooted and passive by npc_uldaman_grimlok_totem.
-  Heroic 10,000 is WP-H's `_KIT_ADD_HEROIC`; each row names its heroic entry (heroic_entry, H's `extra=`).
+  Heroic 12,500 is WP-H's `_KIT_ADD_HEROIC`; each row names its heroic entry (heroic_entry, H's `extra=`).
 - 301244 Grimlok's basilisk: a copy of the Jadespine Basilisk 4863 for guid 27529 only (s7 #26 (g) A: the three trash
   basilisks keep 4863 and its SmartAI, Reflection 9906 and Crystalline Slumber 3636): level 37 elite warrior, the
   normal health of s3.6, 45,000 = HealthModifier 33.68 on the level 37 warrior base 1,336, the stock DamageModifier 2.4,
   stun immunity 1972, both assist flags (no bind: it is not a boss), faction 59 (its king's: the totems' fields and his
   Bloodlust land on a friend), detection range 12, no loot or gold (s7 #29 A: "his basilisk carries nothing"; its stock
-  skinning stays), npc_uldaman_grimloks_basilisk. Heroic 146,667 is WP-H's.
+  skinning stays), npc_uldaman_grimloks_basilisk. Heroic 183,333 is WP-H's.
 - 301245 Totem Field: a passive helper (the invisible stalker skin; KIT_HELPER) under each field's ring (the earth and
   water discs, the magma floor), each heroic arc's channel and each thrown totem's and spike's landing. A spare of the
   build's creature block (requested in the WP-D7 report). No script, no heroic template.

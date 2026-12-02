@@ -1639,7 +1639,7 @@ private:
     uint32 _touchPollMs = 0;
     uint32 _steps = 0;                      // the 20% marks crossed (heroic, the hard mode)
     uint32 _laneSeq = 0;
-    uint32 _baseHealth = 0;                 // his template health (the hard mode's 853,333 is undone to it)
+    uint32 _baseHealth = 0;                 // his template health (the hard mode's 1,066,667 is undone to it)
     uint32 _wakes = 0;
     uint32 _marchersWoken = 0;
     uint32 _shatters = 0;

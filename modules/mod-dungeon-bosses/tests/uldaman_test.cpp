@@ -436,10 +436,10 @@ namespace
         CHECK(near(Health::kRevelosh.normal, 70000) && near(Health::kIronaya.normal, 55000));
         CHECK(near(Health::kGrimlok.normal, 75000) && near(Health::kArchaedas.normal, 90000));
         CHECK(near(Health::kStoneKeeper.normal, 20000) && near(Health::kGrimloksBasilisk.normal, 30000));
-        CHECK(Health::kIronaya.heroic == 320000 && Health::kArchaedas.heroic == 440000);
-        CHECK(Health::kMakersLights == 853333 && Health::kMakersLights > Health::kArchaedas.heroic);
-        CHECK(Health::kShieldOfTheMakers.normal == 10500 && Health::kShieldOfTheMakers.heroic == 37333);
-        CHECK(Health::kKeepersConduit == 16000);
+        CHECK(Health::kIronaya.heroic == 400000 && Health::kArchaedas.heroic == 550000);
+        CHECK(Health::kMakersLights == 1066667 && Health::kMakersLights > Health::kArchaedas.heroic);
+        CHECK(Health::kShieldOfTheMakers.normal == 10500 && Health::kShieldOfTheMakers.heroic == 46667);
+        CHECK(Health::kKeepersConduit == 20000);
         CHECK(kReferenceNormal39.nonTank == 2230 && kReferenceNormal40.tank == 2307);
         CHECK(kReferenceHeroic.nonTank == 4120);
         CHECK(kWarningFloorMs == 1500);

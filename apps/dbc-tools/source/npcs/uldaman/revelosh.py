@@ -8,7 +8,7 @@ his texts and his held stave are the core SQL rev rev_revelosh_uldaman.sql).
 - 6910 Revelosh: S0's binding kept as it is (boss_revelosh_rework, SmartAI off: rev_skeleton_uldaman.sql drops his
   Lightning Bolt 15801 and Chain Lightning 16006; the normal health of s3.6, 105,000 = HealthModifier 88.98 on the level
   39 paladin base 1,180; stun immunity 1972; INSTANCE_BIND with both assist flags; detection range 12; the stock
-  DamageModifier 2.4). Heroic 400,000 is WP-H's override. His loot (the Shaft of Tsol 7741 at 100%) is untouched.
+  DamageModifier 2.4). Heroic 500,000 is WP-H's override. His loot (the Shaft of Tsol 7741 at 100%) is untouched.
 - 301210 Grounded Shaft: a passive helper (KIT_HELPER, the invisible stalker skin, attachments for the arc beam) the
   boss summons where he plants the Shaft (RV6), wearing the blue Shaft glow; it casts the arc's beam. No script, no
   heroic template.

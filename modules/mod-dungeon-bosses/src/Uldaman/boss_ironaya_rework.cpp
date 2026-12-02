@@ -15,7 +15,7 @@
  *              alternating colors (heroic both colors from the second hammer, on two players 16 yd apart when it can),
  *              at a random player's spot, tank included: its color splits 75% / 100%, the other color inside takes
  *              40% / 45% and Weakened, nobody of its color inside: 25% / 40% to everyone. Paused during Judgment.
- *   IR3        Judgment every 45 s (heroic 40 s), first at 30 s: yell 3, the Shield of the Makers (10,500 / 37,333
+ *   IR3        Judgment every 45 s (heroic 40 s), first at 30 s: yell 3, the Shield of the Makers (10,500 / 46,667
  *              absorb, s3.6), a 12 s channel, four runes beside the pillars (5 yd, heroic 4 yd; Holy on one diagonal,
  *              Arcane on the other, s7 #26 e), one registry Stack per rune for its carriers (s7 #11 A). At 3 s Judgment
  *              falls: a player inside a rune of their color is Sanctified; everyone else is turned to stone 2 s and
@@ -29,7 +29,7 @@
  *              takes its first target's color and a player of the other color takes 60% (ruling 36). Never within 6 s
  *              of a hammer's start nor running into the next; not during Judgment (a switch).
  *   IR6        Heroic, the Keeper's Conduit 301220: with every shield it rises 12 yd from her on the floor (emote 5),
- *              16,000 health, still and harmless; the shield's end sinks it. Killed while the shield holds, by a human
+ *              20,000 health, still and harmless; the shield's end sinks it. Killed while the shield holds, by a human
  *              call (humans dealt it 10% of its health, a human kept it targeted 3 s, or a human group's skull is on
  *              it at death: rule 45, ruling 16), and then the shield broken (SP "kill the Conduit, then break the
  *              shield"), it sets the instance's Conduit latch (yell 6); the instance commits the hard mode flag at her
@@ -1051,7 +1051,7 @@ private:
 };
 
 // The Keeper's Conduit 301220 (IR6, heroic): summoned by Ironaya with each Judgment shield, 12 yd from her. Still,
-// passive, harmless; 16,000 health (UldamanRework.h Health::kKeepersConduit, set at the summon). It sums the damage
+// passive, harmless; 20,000 health (UldamanRework.h Health::kKeepersConduit, set at the summon). It sums the damage
 // humans (and their pets) deal it and the longest unbroken run a human kept it targeted (polled), and at its death
 // tells her whether that was a human call (HumanCallCounts: 10% of its health, 3 s targeted, or the skull). Her
 // Judgment's end despawns it (it sinks).

@@ -14,7 +14,7 @@ number; their texts and Baelog's start gossip are the core SQL rev rev_lost_dwar
   Medallion." (gossip 5300023, npc_text 900030: Baelog's npcflag 3 = gossip and quest giver, his quests 2398 / 2240
   kept); the script turns them hostile (faction 14) for the fight and friendly again at a wipe. Eric and Olaf keep the
   stock npcflag 2 (the heroic copy must match the normal row's npcflag; WP-H's roles= makes them bosses). Heroic
-  400,000 per body is WP-H's override.
+  500,000 per body is WP-H's override.
 - 301205 Olaf's Guard Stalker: the Guard cone's own invisible stalker (TurningLights summons it; the registry cone is
   the look), a passive helper on the stalker skin like D1's 301211, no script; from the shared spare creatures
   301205-301209 (F-1 queue: no other boss's helper is reused). boss_lost_dwarves_rework.cpp kGuardStalkerEntry.

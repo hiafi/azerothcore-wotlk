@@ -9,7 +9,7 @@
  * Arming (read only here, never set): Ironaya's Keeper's Conduit killed before a Judgment shield breaks latches the
  * pull, her death commits DATA_HARD_MODE (S0, D3; bots never do it), D9 asks this package's factory at his heroic pull
  * with the flag. D9 then sends the armed verdict (the instance lights the loot bit at the pull, never at his death),
- * sets 853,333 health, yells line 6 and runs Mode::HardMode (twice heroic's marchers: 6 from the pull, two more at
+ * sets 1,066,667 health, yells line 6 and runs Mode::HardMode (twice heroic's marchers: 6 from the pull, two more at
  * every 20%, no cap, so each color's half is heroic's count: ruling 37, user decision 2 A). One log line on arming
  * ("uldaman-build archaedas hardmode ...").
  *

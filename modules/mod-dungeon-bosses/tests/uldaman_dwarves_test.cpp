@@ -108,7 +108,7 @@ namespace
             UldamanRework::kBaseHealthWarrior39 * UldamanRework::HealthModifier::kLostDwarves));
         CHECK(engine == UldamanRework::Health::kLostDwarvesPool.normal);
         CHECK(UldamanRework::Health::kLostDwarvesPool.normal == 105005);
-        CHECK(UldamanRework::Health::kLostDwarvesPool.heroic == 400000);
+        CHECK(UldamanRework::Health::kLostDwarvesPool.heroic == 500000);
     }
 
     // LD4: the cone (120 degrees, 10 yd) turns toward the most players within its reach (KT-U BestCover).

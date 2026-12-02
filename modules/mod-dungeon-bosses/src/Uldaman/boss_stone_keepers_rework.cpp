@@ -19,11 +19,11 @@
  *              10 s), Fault Line the east (2.5 s bar at a random player, tank included, a 4 x 30 yd line from the
  *              Keeper through them, 40% / 60%, first 6 s, every 12 s, emote 2), Boulder the west (an 8 yd Stack at a
  *              random player's spot, a 3 s flight, 100% / 140% split evenly, alone 75% / 140%, first 8 s, every
- *              15 s, emote 3), Granite Shell the north (an absorb of 6,000 / 20,000 for 8 s, first 10 s, every 20 s,
+ *              15 s, emote 3), Granite Shell the north (an absorb of 6,000 / 25,000 for 8 s, first 10 s, every 20 s,
  *              emote 4; broken: gone; held: 25% / 35% to everyone). One cast at a time, each power on its own clock.
  *   SK5        Heroic, the Restless Ring: the three other pedestals (sleepers, and the dead Keepers' pedestals as
  *              echoes, s7 #26 (j) A) each use their own power every 20 s from 7 s, staggered; the Shell pedestal
- *              wards the awake Keeper (20,000).
+ *              wards the awake Keeper (25,000).
  *   SK6        Heroic, Inherited Core: +15% damage done per core; the heir's own Trample and Fault Line hit 15%
  *              harder per core.
  *   The end    The fourth death (emote 5): Set(DATA_TRIAL_STATE, TRIAL_DONE): the instance writes slot 8 DONE,

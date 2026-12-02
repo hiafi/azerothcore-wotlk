@@ -11,7 +11,7 @@ stock aura are the core SQL rev rev_ancient_stone_keeper_uldaman.sql).
   10094 retired as casts, the storm's random move is the script's), the normal health of s3.6, 105,000 =
   HealthModifier 68.90 on the level 40 warrior base 1,524 (UldamanRework.h HealthModifier::kAncientStoneKeeper), stun
   immunity 1972 (stock -93), INSTANCE_BIND with both assist flags, detection range 12, the stock DamageModifier 2.4
-  (AK0: stock melee on normal). His patrol (path 275530 on guid 27553) stays out of combat. Heroic 346,667 and its
+  (AK0: stock melee on normal). His patrol (path 275530 on guid 27553) stays out of combat. Heroic 433,333 and its
   melee (about 10% of the tank row a hit) are WP-H's overrides. His loot is untouched (L-1).
 - 7226 Sand Storm (stock, summoned only by him: 0 spawns; the SmartAI casts this rev drops were its only source): not
   attackable and not selectable (SP: "Bots should not spend DPS on weather"). Its stock aura 10092 (Harsh Winds 10093

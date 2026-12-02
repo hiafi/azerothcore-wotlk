@@ -9,10 +9,10 @@ the core SQL rev rev_ironaya_uldaman.sql; line 0 stays the Keystone's).
 - 7228 Ironaya: boss_ironaya_rework (WP-S0's binding, kept: SmartAI off, the S0 rev drops her rows; the normal health
   of s3.6, 82,500 = HealthModifier 56.55 on the level 39 warrior base 1,459; the stun immunity set 1972 in place of her
   stock -273; INSTANCE_BIND with both assist flags; detection range 12; DamageModifier stock 4.5). Her held unit_flags
-  (33554434) stay: the Keystone's timer removes them, the instance again after a reload (s7 #14 A). Heroic 320,000 is
+  (33554434) stay: the Keystone's timer removes them, the instance again after a reload (s7 #14 A). Heroic 400,000 is
   WP-H's override.
 - 301220 the Keeper's Conduit (npc_uldaman_keepers_conduit), IR6, heroic only (summoned only on heroic, so its normal
-  row is its heroic body: level 60, 16,000 health = UldamanRework.h Health::kKeepersConduit, HealthModifier 5.2424 on
+  row is its heroic body: level 60, 20,000 health = UldamanRework.h Health::kKeepersConduit, HealthModifier 6.553 on
   the level 60 warrior base 3,052, the script sets the same at the summon): a titan pylon, attackable, hostile (14),
   still, harmless (no melee), no loot, no XP, stun immunity set 1972. V's CDI 90877 (UL_TitanEnergy_02, model info
   0.9 / 1.5) at scale 2.5. No heroic template (heroic only; WP-H: do not list it in `extra=`).
@@ -106,9 +106,9 @@ IRONAYA = 7228
 KEEPERS_CONDUIT = 301220            # UldamanRework.h NPC_KEEPERS_CONDUIT
 RUNE_STALKER = 301221               # UldamanRework.h NPC_RUNE_STALKER
 HEALTH_MODIFIER = 56.55             # UldamanRework.h HealthModifier::kIronaya
-CONDUIT_HEALTH = 16000              # UldamanRework.h Health::kKeepersConduit
+CONDUIT_HEALTH = 20000              # UldamanRework.h Health::kKeepersConduit
 BASE_HEALTH_WARRIOR_60 = 3052       # creature_classlevelstats class 1 level 60 basehp0 (SELECT 2026-11-27)
-CONDUIT_HEALTH_MODIFIER = 5.2424    # 16,000 / 3,052 = 5.24246: the engine's ceil(base x mod) is 16,000
+CONDUIT_HEALTH_MODIFIER = 6.553     # 20,000 / 3,052 = 6.55308: the engine's ceil(base x mod) is 20,000
 CONDUIT_SCALE = 2.5                 # IronayaLogic.h Tune::kConduitScale (V: CONDUIT_SCALE_RANGE 2 to 3)
 HAMMER_CAST_MS = 3000               # Tune::kHammerCastMs
 JUDGMENT_CHANNEL_MS = 12000         # Tune::kJudgmentChannelMs
@@ -318,7 +318,7 @@ shield_214825 = spell(
                     potency_excluded=_SCRIPT_ABSORB)],
     spell_icon_id=_ICON_SHIELD_OF_RUNES,
     notes=f'{_D3}, IR3a: the shield she raises with each Judgment, cast on herself (triggered) with the absorb as its '
-          'custom value: 10,500 (heroic 37,333; s3.6, the spec x1.5 / x4/3), every school; she takes no health damage '
+          'custom value: 10,500 (heroic 46,667; s3.6, the spec x1.5 / x4/3), every school; she takes no health damage '
           'while it holds. Broken: the channel stops and she is Exposed (214837); the channel\'s end removes it. Not '
           'dispellable or stealable (Dispel 0). HolyDivineShield_State\'s SV 784, a gold bubble (SV 13128 is red).',
     raw_overrides=kit_raw('A shield of the Makers\' light.', 'Absorbs damage. Break it to stop the Judgment.',

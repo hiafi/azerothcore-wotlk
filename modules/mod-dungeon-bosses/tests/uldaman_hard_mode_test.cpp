@@ -119,7 +119,7 @@ namespace
         CHECK(UldamanArchaedas::ModeFor(false, true) == Mode::Normal);      // never off heroic
         // the hard mode adds a 25% mark to D9's (the walls) and keeps every heroic mark
         CHECK(UldamanArchaedas::MarksFor(Mode::HardMode).size() == UldamanArchaedas::MarksFor(Mode::Heroic).size());
-        // health: 853,333 above heroic's 440,000 (s3.6)
+        // health: 1,066,667 above heroic's 550,000 (s3.6)
         CHECK(UldamanRework::Health::kMakersLights > UldamanRework::Health::kArchaedas(true));
     }
 

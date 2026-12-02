@@ -74,8 +74,8 @@ namespace
         CHECK(kSmashFirstMinMs == 7000 && kSmashFirstMaxMs == 9000 && kSmashMinMs == 6000 && kSmashMaxMs == 10000);
         // s3.6: the absorbs and the Conduit by the build's factors (S0's header; RB-16: never restated here).
         CHECK(UldamanRework::Health::kShieldOfTheMakers.normal == 10500);
-        CHECK(UldamanRework::Health::kShieldOfTheMakers.heroic == 37333);
-        CHECK(UldamanRework::Health::kKeepersConduit == 16000);
+        CHECK(UldamanRework::Health::kShieldOfTheMakers.heroic == 46667);
+        CHECK(UldamanRework::Health::kKeepersConduit == 20000);
         // The warning floor (SYS 4): every bar and the fall.
         CHECK(kHammerCastMs >= kWarningFloorMs && kJudgmentFallMs >= kWarningFloorMs
             && kWrathCastMs >= kWarningFloorMs);

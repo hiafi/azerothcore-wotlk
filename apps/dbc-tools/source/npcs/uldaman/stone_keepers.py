@@ -11,7 +11,7 @@ SQL rev rev_stone_keepers_uldaman.sql).
   off (the rev drops the per-guid blocks; the entry has none), the normal health of s3.6, 30,008 = HealthModifier 19.69
   on the level 40 warrior base 1,524 (spec 20,000 x1.5), the stun immunity set 1972 in place of the stock 0 (s7 #10 A),
   INSTANCE_BIND with both assist flags, detection range 12, DamageModifier stock 2.4. Loot and gold stay (s7 #29 A: the
-  stones and trash rows kept; the Keepers' list is the chest's). Heroic 100,000 is WP-H's override (roles 4857 boss).
+  stones and trash rows kept; the Keepers' list is the chest's). Heroic 125,000 is WP-H's override (roles 4857 boss).
 - 301250 the trial controller (npc_uldaman_trial_controller): an invisible passive helper the instance summons at the
   altar at the first wake; the registry owner and the descriptor (rule 31). Level 40 (the normal reference row of the
   Keepers' level). No heroic template (a helper).
@@ -315,7 +315,7 @@ granite_shell_215040 = spell(
     spell_icon_id=_ICON_STONEFORM,
     notes=f'{_D8}, SK4: the north Keeper\'s power (and every heir\'s after it; first 10 s, every 20 s; emote 4), and '
           'on heroic the north pedestal\'s ward on the awake Keeper (SK5): cast by the Keeper on itself (triggered) '
-          'with the absorb as its custom value: 6,000 (heroic 20,000; s3.6, the spec x1.5 / x4/3), every school; it '
+          'with the absorb as its custom value: 6,000 (heroic 25,000; s3.6, the spec x1.5 / x4/3), every school; it '
           'takes no health damage while it holds. Broken: gone. Held 8 s: the controller removes it and 215041 bursts '
           'on everyone (the aura lasts 10 s so the 8 s check sees it). Not dispellable, purgeable or stealable '
           '(Dispel 0). Stoneform\'s SV 5787 (a tinted State; SV 8024 the bubble alternate).',

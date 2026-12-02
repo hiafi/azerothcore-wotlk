@@ -9,7 +9,7 @@ the hard mode's, D9H).
 
 - 2748 Archaedas: boss_archaedas_rework (SmartAI off; the normal health of s3.6, 135,000 = HealthModifier 88.58 on the
   level 40 warrior base 1,524; the stun immunity set 1972 in place of his stock -93; INSTANCE_BIND with both assist
-  flags; detection range 12; DamageModifier stock 2.7). Heroic 440,000 and the hard mode's 853,333 are WP-H's override
+  flags; detection range 12; DamageModifier stock 2.7). Heroic 550,000 and the hard mode's 1,066,667 are WP-H's override
   and the script's (ArchaedasFight.h). His Stoned at reset is the script's (the stock row 0): the shared slice's copy
   214721 (instance.py), since stock 10255's FREEZE mechanic is in the 1972 set and AddAura refused it (R-2-S3).
 - 7309 Earthen Custodian (32), 7077 Earthen Hallshaper (12), 7076 Earthen Guardian (6), 10120 Vault Warder (4):

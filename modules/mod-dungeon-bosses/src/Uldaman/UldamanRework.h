@@ -663,7 +663,7 @@ namespace UldamanRework
     // DATA_HARD_MODE_VERDICT values (RB-24: the pull passes its decision as data).
     std::uint32_t constexpr kVerdictNone = 0;
     std::uint32_t constexpr kVerdictPlain = 1;      // a heroic pull with no package (or no flag)
-    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the package: 853,333, the loot bit, slot 9
+    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the package: 1,066,667, the loot bit, slot 9
 
     constexpr bool HardModeArmed(bool heroic, std::uint32_t flag, std::uint32_t verdict)
     {
@@ -792,10 +792,11 @@ namespace UldamanRework
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Health (section 3.6, s7 #1 A, CAL B: normal x1.5 of the spec, heroic and hard mode x4/3). Normal = the engine's
-    // ceil(base x HealthModifier) of the DT rows on creature_classlevelstats' base (warrior class 1: 1,336 at 37, 1,459
-    // at 39, 1,524 at 40; paladin class 2 (the "casters"): 1,180 at 39, 1,226 at 40); heroic = WP-H's overrides. A boss
-    // WP reads these and never restates one.
+    // Health (section 3.6, s7 #1 A, CAL B: normal x1.5 of the spec, heroic and hard mode x4/3; heroic and hard mode
+    // then x1.25 for the level 60 DPS target rise, #168 / HP25: the "spec" heroic numbers below already carry it).
+    // Normal = the engine's ceil(base x HealthModifier) of the DT rows on creature_classlevelstats' base (warrior class
+    // 1: 1,336 at 37, 1,459 at 39, 1,524 at 40; paladin class 2 (the "casters"): 1,180 at 39, 1,226 at 40); heroic =
+    // WP-H's overrides. A boss WP reads these and never restates one.
     // ----------------------------------------------------------------------------------------------------------------
     struct ReferenceRow
     {
@@ -816,27 +817,27 @@ namespace UldamanRework
 
     namespace Health
     {
-        NH<std::uint32_t> constexpr kRevelosh{ 104997, 400000 };            // 88.98 on 1,180 (spec 70,000 / 300,000)
-        NH<std::uint32_t> constexpr kLostDwarvesPool{ 105005, 400000 };     // 71.97 on 1,459, each body (70,000 / 300k)
-        NH<std::uint32_t> constexpr kIronaya{ 82507, 320000 };              // 56.55 on 1,459 (55,000 / 240,000)
-        NH<std::uint32_t> constexpr kObsidianSentinel{ 105004, 346667 };    // 68.90 on 1,524 (70,000 / 260,000)
-        NH<std::uint32_t> constexpr kAncientStoneKeeper{ 105004, 346667 };  // 68.90 on 1,524 (70,000 / 260,000)
-        NH<std::uint32_t> constexpr kGalgann{ 104995, 346667 };             // 85.64 on 1,226 (70,000 / 260,000)
-        NH<std::uint32_t> constexpr kGrimlok{ 112498, 373333 };             // 91.76 on 1,226 (75,000 / 280,000)
-        NH<std::uint32_t> constexpr kGrimloksBasilisk{ 44997, 146667 };     // 33.68 on 1,336 (30,000 / 110,000)
-        NH<std::uint32_t> constexpr kStoneKeeper{ 30008, 100000 };          // 19.69 on 1,524, each (20,000 / 75,000)
-        NH<std::uint32_t> constexpr kArchaedas{ 134996, 440000 };           // 88.58 on 1,524 (90,000 / 330,000)
-        std::uint32_t constexpr kMakersLights = 853333;                     // s7 #1 A (spec 640,000 x4/3)
+        NH<std::uint32_t> constexpr kRevelosh{ 104997, 500000 };            // 88.98 on 1,180 (spec 70,000 / 375,000)
+        NH<std::uint32_t> constexpr kLostDwarvesPool{ 105005, 500000 };     // 71.97 on 1,459, each body (70,000 / 375k)
+        NH<std::uint32_t> constexpr kIronaya{ 82507, 400000 };              // 56.55 on 1,459 (55,000 / 300,000)
+        NH<std::uint32_t> constexpr kObsidianSentinel{ 105004, 433333 };    // 68.90 on 1,524 (70,000 / 325,000)
+        NH<std::uint32_t> constexpr kAncientStoneKeeper{ 105004, 433333 };  // 68.90 on 1,524 (70,000 / 325,000)
+        NH<std::uint32_t> constexpr kGalgann{ 104995, 433333 };             // 85.64 on 1,226 (70,000 / 325,000)
+        NH<std::uint32_t> constexpr kGrimlok{ 112498, 466667 };             // 91.76 on 1,226 (75,000 / 350,000)
+        NH<std::uint32_t> constexpr kGrimloksBasilisk{ 44997, 183333 };     // 33.68 on 1,336 (30,000 / 137,500)
+        NH<std::uint32_t> constexpr kStoneKeeper{ 30008, 125000 };          // 19.69 on 1,524, each (20,000 / 93,750)
+        NH<std::uint32_t> constexpr kArchaedas{ 134996, 550000 };           // 88.58 on 1,524 (90,000 / 412,500)
+        std::uint32_t constexpr kMakersLights = 1066667;                    // s7 #1 A (spec 800,000 x4/3)
 
         // Absorbs and the DPS-check unit, by the same factors (s7 #1 A).
-        NH<std::uint32_t> constexpr kShieldOfTheMakers{ 10500, 37333 };
-        std::uint32_t constexpr kKeepersConduit = 16000;                    // heroic only (spec 12,000)
-        NH<std::uint32_t> constexpr kGraniteShell{ 6000, 20000 };
+        NH<std::uint32_t> constexpr kShieldOfTheMakers{ 10500, 46667 };     // heroic spec 35,000 x4/3
+        std::uint32_t constexpr kKeepersConduit = 20000;                    // heroic only (spec 15,000)
+        NH<std::uint32_t> constexpr kGraniteShell{ 6000, 25000 };
 
         // Unscaled kit adds (s3.6: boss-kit adds at the spec's numbers).
-        NH<std::uint32_t> constexpr kObsidianShard{ 4000, 16000 };
-        NH<std::uint32_t> constexpr kReforgingShard{ 2500, 10000 };
-        NH<std::uint32_t> constexpr kTotem{ 2000, 10000 };
+        NH<std::uint32_t> constexpr kObsidianShard{ 4000, 20000 };
+        NH<std::uint32_t> constexpr kReforgingShard{ 2500, 12500 };
+        NH<std::uint32_t> constexpr kTotem{ 2000, 12500 };
     }
 
     // The normal HealthModifier of each boss's DT row (S0 binds section 1's; sections 2 and 3 bind their own).

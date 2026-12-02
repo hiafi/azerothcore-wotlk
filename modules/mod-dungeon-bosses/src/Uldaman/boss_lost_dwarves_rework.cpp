@@ -130,7 +130,7 @@ namespace
     }
 
     // The pool (KT-D2's SharedHealthPool): sized by the members' own max health (every body carries the whole pool:
-    // 105,005 normal by lost_dwarves.py, 400,000 heroic by WP-H's override), a cleave counted once per cast, the
+    // 105,005 normal by lost_dwarves.py, 500,000 heroic by WP-H's override), a cleave counted once per cast, the
     // threat of a merged hit kept, logged as "uldaman-build dwarves pool-*".
     DungeonKit::SharedHealthPoolSpec PoolSpec()
     {

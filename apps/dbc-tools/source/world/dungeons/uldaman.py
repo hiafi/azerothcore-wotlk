@@ -54,17 +54,17 @@ Totem Field look 301245, the Blasting Charge 301235 and fuse head
 301236 (not attackable), the trial controller 301250 and the lane and wall stalkers 301255 / 301256. A kit unit with
 no `creature_template()` yet gets no heroic row (see `_KIT_ADD_HEROIC`).
 
-**Trash** takes the tier as it is (handoff 7 #6 A: elite 37,000 health and 550 a 2.0 s swing, normal 12,000 and 200,
-rare 74,000 and 900), as every earlier dungeon: no override, except the units below.
+**Trash** takes the tier as it is (handoff 7 #6 A: elite 46,250 health and 550 a 2.0 s swing, normal 15,000 and 200,
+rare 92,500 and 900; #168 raised the tier's health 25%), as every earlier dungeon: no override, except the units below.
 
-**Health and melee** (handoff 3.6, 7 #1 A heroic x4/3): the bosses' heroic health is the header's `Health` table
-(UldamanRework.h, the heroic column of `NH<T>`); `lib/test_uldaman_heroic.py` pins the two together. Every boss and
-boss-role body (Grimlok's basilisk included) swings about 10% of the tank reference a hit: 411 a 2.0 s swing
-(`_HEROIC_BOSS_MELEE`, 10% of the `70h:60` tank row 4,110; HANDOFF s10 second-half decision 4 B, the spec's GF0 and
-GK0), not the tier's 2,500. The Lost Dwarves carry the pool's heroic 400,000 on each body (they
-share one pool: the script syncs them). Unscaled units (handoff 3.6): the Obsidian Shard 7209 16,000, the Reforging
-Shard 301225 10,000 and the four totems 10,000 (the rest of the kit is by script). The hard mode's 853,333 (Archaedas,
-The Makers' Lights) and the Conduit's 16,000 are not templates: the first is set by script on the heroic Archaedas,
+**Health and melee** (handoff 3.6, 7 #1 A heroic x4/3, then x1.25 with #168 / HP25): the bosses' heroic health is the
+header's `Health` table (UldamanRework.h, the heroic column of `NH<T>`); `lib/test_uldaman_heroic.py` pins the two
+together. Every boss and boss-role body (Grimlok's basilisk included) swings about 10% of the tank reference a hit: 411
+a 2.0 s swing (`_HEROIC_BOSS_MELEE`, 10% of the `70h:60` tank row 4,110; HANDOFF s10 second-half decision 4 B, the
+spec's GF0 and GK0), not the tier's 2,500. The Lost Dwarves carry the pool's heroic 500,000 on each body (they share
+one pool: the script syncs them). Unscaled units (handoff 3.6): the Obsidian Shard 7209 20,000, the Reforging
+Shard 301225 12,500 and the four totems 12,500 (the rest of the kit is by script). The hard mode's 1,066,667 (Archaedas,
+The Makers' Lights) and the Conduit's 20,000 are not templates: the first is set by script on the heroic Archaedas,
 the second is the Conduit's own normal row. A boss's columns (`_BOSS_COLUMNS`) state the stun immunity set 1972 (no
 silence, no interrupt), INSTANCE_BIND | DONT_CALL_ASSISTANCE | IGNORE_ALL_ASSISTANCE_CALLS (0x06000001) and detection
 range 12, the same three values as `boss_columns()` of source/npcs/uldaman/_common.py (the test pins the two
@@ -218,16 +218,16 @@ def _boss(entry: int, health: int, **more) -> dict:
 # RECONCILE: a boss WP that needs a number for a new add asks for a line here. The Obsidian Shard 7209 is a stock
 # entry (the overrides below).
 _KIT_ADD_HEROIC = {
-    301225: dict(health=10_000),  # Reforging Shard (D4; normal 2,500)
-    301240: dict(health=10_000),  # Stoneskin Totem (D7; normal 2,000)
-    301241: dict(health=10_000),  # Windfury Totem (D7)
-    301242: dict(health=10_000),  # Healing Spring Totem (D7)
-    301243: dict(health=10_000),  # Magma Totem (D7)
+    301225: dict(health=12_500),  # Reforging Shard (D4; normal 2,500)
+    301240: dict(health=12_500),  # Stoneskin Totem (D7; normal 2,000)
+    301241: dict(health=12_500),  # Windfury Totem (D7)
+    301242: dict(health=12_500),  # Healing Spring Totem (D7)
+    301243: dict(health=12_500),  # Magma Totem (D7)
     # Grimlok's basilisk (D7, a copy of 4863 on guid 27529; role boss, the bosses' heroic melee: decision 4 B, SP GK0's
-    # "about 411 a hit"), 33.68 on the level 37 warrior base 1,336 normal, 146,667 heroic. The boss columns without
+    # "about 411 a hit"), 33.68 on the level 37 warrior base 1,336 normal, 183,333 heroic. The boss columns without
     # INSTANCE_BIND (R-2-S2B, F-2a): its normal row has none, it dies with Grimlok, and only an encounter's kill binds;
     # the role's bind is cleared by the columns.
-    301244: dict(health=146_667, melee=_HEROIC_BOSS_MELEE,
+    301244: dict(health=183_333, melee=_HEROIC_BOSS_MELEE,
                  columns={**_BOSS_COLUMNS, "flags_extra": _BOSS_COLUMNS["flags_extra"] & ~0x00000001}),
 }
 
@@ -307,23 +307,23 @@ uldaman = dungeon(
         # has no dungeon quests.
         normal_only_creatures=(301290,),
         overrides={
-            # Bosses: the header's `Health` heroic column (x4/3 of the spec), about 10% of the tank reference a swing
-            # (decision 4 B, `_HEROIC_BOSS_MELEE`). The Lost Dwarves share one pool (each body carries the pool's
-            # value; the script syncs them).
-            6910: _boss(6910, 400_000, melee=_HEROIC_BOSS_MELEE),  # Revelosh
-            6906: _boss(6906, 400_000, melee=_HEROIC_BOSS_MELEE),  # Baelog
-            6907: _boss(6907, 400_000, melee=_HEROIC_BOSS_MELEE),  # Eric "The Swift"
-            6908: _boss(6908, 400_000, melee=_HEROIC_BOSS_MELEE),  # Olaf
-            7228: _boss(7228, 320_000, melee=_HEROIC_BOSS_MELEE),  # Ironaya
-            7023: _boss(7023, 346_667, melee=_HEROIC_BOSS_MELEE),  # Obsidian Sentinel
-            7206: _boss(7206, 346_667, melee=_HEROIC_BOSS_MELEE),  # Ancient Stone Keeper
-            7291: _boss(7291, 346_667, melee=_HEROIC_BOSS_MELEE),  # Galgann Firehammer
-            4854: _boss(4854, 373_333, melee=_HEROIC_BOSS_MELEE),  # Grimlok
+            # Bosses: the header's `Health` heroic column (x4/3 of the spec, then x1.25), about 10% of the tank
+            # reference a swing (decision 4 B, `_HEROIC_BOSS_MELEE`). The Lost Dwarves share one pool (each body
+            # carries the pool's value; the script syncs them).
+            6910: _boss(6910, 500_000, melee=_HEROIC_BOSS_MELEE),  # Revelosh
+            6906: _boss(6906, 500_000, melee=_HEROIC_BOSS_MELEE),  # Baelog
+            6907: _boss(6907, 500_000, melee=_HEROIC_BOSS_MELEE),  # Eric "The Swift"
+            6908: _boss(6908, 500_000, melee=_HEROIC_BOSS_MELEE),  # Olaf
+            7228: _boss(7228, 400_000, melee=_HEROIC_BOSS_MELEE),  # Ironaya
+            7023: _boss(7023, 433_333, melee=_HEROIC_BOSS_MELEE),  # Obsidian Sentinel
+            7206: _boss(7206, 433_333, melee=_HEROIC_BOSS_MELEE),  # Ancient Stone Keeper
+            7291: _boss(7291, 433_333, melee=_HEROIC_BOSS_MELEE),  # Galgann Firehammer
+            4854: _boss(4854, 466_667, melee=_HEROIC_BOSS_MELEE),  # Grimlok
             # Stone Keeper (each of the four; no own loot: the chest holds it)
-            4857: _boss(4857, 100_000, melee=_HEROIC_BOSS_MELEE),
-            2748: _boss(2748, 440_000, melee=_HEROIC_BOSS_MELEE),  # Archaedas (the hard mode's 853,333: by script)
+            4857: _boss(4857, 125_000, melee=_HEROIC_BOSS_MELEE),
+            2748: _boss(2748, 550_000, melee=_HEROIC_BOSS_MELEE),  # Archaedas (the hard mode's 1,066,667: by script)
             # The Obsidian Shard Splinter summons: stock entry, the unscaled add (normal 4,000)
-            7209: dict(health=16_000),
+            7209: dict(health=20_000),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),
