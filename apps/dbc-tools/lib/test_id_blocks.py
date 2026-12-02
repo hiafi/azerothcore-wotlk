@@ -117,6 +117,7 @@ DUNGEON_VFX_SCRIPTS = {
     "scholomance": "patch_scholomance_vfx_models.py",
     "stratholme": "patch_stratholme_vfx_models.py",
     "gnomeregan": "patch_gnomeregan_vfx_models.py",
+    "uldaman": "patch_uldaman_vfx_models.py",
 }
 
 
@@ -1606,6 +1607,30 @@ class UldamanGearIdsTest(unittest.TestCase):
         for table, cfg in RESERVATIONS["uldaman_items"].items():
             for owner, tables in RESERVATIONS.items():
                 if owner != "uldaman_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+
+class UldamanIdsTest(unittest.TestCase):
+    """Uldaman build WP-0 (2026-11-27): the dungeon's reservation, pinned exactly
+    (uldaman-build.HANDOFF.md s3.3)."""
+
+    def test_uldaman_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["uldaman"].items()}
+        self.assertEqual(got, {
+            "spell": (214720, 215199),
+            "creature": (301205, 301299),
+            "gameobject": (301400, 301419),
+            "spellvisual": (90800, 90849),
+            "creaturedisplayinfo": (90870, 90899),
+            "creaturemodeldata": (90870, 90899),
+            "soundentries": (90161, 90165),
+            "gameobjectdisplayinfo": (90080, 90084),
+        })
+
+    def test_uldaman_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["uldaman"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "uldaman" and table in tables:
                     self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
 
 

@@ -13,6 +13,8 @@
  *   InPickupRange      a pickup's reach: 2D radius plus a z band
  *   LineStrikePath     a line from the source through the target, `overrun` past it, clipped to the arena walls
  *   DwellTracker       who has stood in a pickup for how long (Pickups: the first eligible player inside for `dwell`)
+ *   RetakeGuard        who took one of a set of pickups and when (CrawlPickups' retakeGap: one per taker per gap)
+ *   DefersToOwnClaim   with a gap, a bot claiming another live pickup of the set leaves an unclaimed one (RF-2 m-1)
  *   MotionTrack        a mover's recent positions, sampled by the caller (handoff kit #5, MotionSampler; Illucia S10)
  *   PredictSpot        where a tracked mover will be `aheadMs` from now at its heading and speed; on it when still
  *   TrailRecorder      a mover's path cut into pieces, each released once the mover is clear of it (kit #6)
@@ -326,6 +328,46 @@ namespace DungeonKit
         std::uint32_t _dwellMs;
         std::vector<std::pair<std::uint64_t, std::uint32_t>> _inside;
     };
+
+    // Who last took one of a set of pickups, and when (an owner's own clock). With a gap, a player who took one cannot
+    // take another for `gapMs`, the same poll included (Galgann's heroic fuse heads: two heads need two stompers).
+    class RetakeGuard
+    {
+    public:
+        bool Blocked(std::uint64_t id, std::uint32_t nowMs, std::uint32_t gapMs) const
+        {
+            if (!gapMs)
+                return false;
+            for (auto const& [who, at] : _taken)
+                if (who == id)
+                    return nowMs - at < gapMs;
+            return false;
+        }
+
+        void Took(std::uint64_t id, std::uint32_t nowMs)
+        {
+            for (auto& [who, at] : _taken)
+                if (who == id)
+                {
+                    at = nowMs;
+                    return;
+                }
+            _taken.emplace_back(id, nowMs);
+        }
+
+        void Clear() { _taken.clear(); }
+
+    private:
+        std::vector<std::pair<std::uint64_t, std::uint32_t>> _taken;
+    };
+
+    // RF-2 m-1: with a gap, a player who holds a claim on another live pickup of the set (a bot's Soak claim) does not
+    // take one they did not claim. The take would block them from their own pickup for the gap, while their claim
+    // still keeps every other bot off it, so it would arrive. Humans hold no claims and keep the plain gap.
+    inline bool DefersToOwnClaim(std::uint32_t gapMs, bool claimsThis, bool claimsAnother)
+    {
+        return gapMs && !claimsThis && claimsAnother;
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // Motion tracks (handoff section 3.2 kit #5, MotionSampler; moved from Scholomance's IlluciaLogic.h). The caller

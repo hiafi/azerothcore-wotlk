@@ -771,10 +771,9 @@ class UldamanItemsTest(unittest.TestCase):
                 self.assertEqual(spells, ((ABSORBED[key], 1),), key)  # absorbed by the budget (the default)
             else:
                 self.assertEqual(spells, (), key)  # nothing to absorb or keep
-        for key in USE_COOLDOWNS:  # the stock cooldowns are the long ones (30 and 60 minutes)
-            self.assertEqual(int(self.rows[self.decls[key].base]["spellcooldown_1"]),
-                             {"uldaman_horned_viking_helmet": 1800000,
-                              "uldaman_olafs_all_purpose_shield": 3600000}[key], key)
+        for key in USE_COOLDOWNS:  # live since the gear deploy (2026-11-27): the 3 min item cooldown (G2 A); the stock
+            # rows had 30 and 60 minutes
+            self.assertEqual(int(self.rows[self.decls[key].base]["spellcooldown_1"]), 180000, key)
         # the new items carry no effect (stat-only trinket and relics included)
         for key, decl in self.decls.items():
             if decl.base is None:

@@ -3,9 +3,10 @@
 # Pure headers only (src/<Dungeon>/*Logic.h, src/DungeonSets/*Logic.h, DeadminesKitMath.h, DeadminesRework.h,
 # ShadowfangKeepRework.h, ScholomanceRework.h, SoloLessonLogic.h, StratholmeRework.h, BlackrockSpireRework.h,
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
+# UldamanRework.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
-# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic}.h, the
+# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic}.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -102,6 +103,7 @@ tests=(
   kit_lights_test
   kit_mines_test
   kit_combo_test
+  kit_swap_test
   blackrock_spire_test
   brs_omokk_test
   brs_voshgajin_test
@@ -189,6 +191,18 @@ tests=(
   gnomer_thermaplugg_test
   gnomer_hard_mode_test
   gnomer_hard_mode_machines_test
+  uldaman_test
+  uldaman_revelosh_test
+  uldaman_dwarves_test
+  uldaman_makers_lights_test
+  uldaman_ironaya_test
+  uldaman_sentinel_test
+  uldaman_keeper_test
+  uldaman_galgann_test
+  uldaman_grimlok_test
+  uldaman_keepers_test
+  uldaman_archaedas_test
+  uldaman_hard_mode_test
 )
 
 status=0
@@ -198,7 +212,8 @@ for cxx in "${compilers[@]}"; do
     "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Deadmines" \
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
-      -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$here" \
+      -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
+      -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1

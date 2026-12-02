@@ -137,6 +137,11 @@ namespace DungeonKit
         std::optional<BossMechanics::Ordering> order;
         uint8 count = 1;                    // bodies the bots send (the Soak's count)
         bool oneClaimPerBot = true;         // among this tag's live pickups, a bot claims one (Malicia's souls)
+        // A player who took one of this owner's pickups cannot take another (of any spec with a gap) for this long, the
+        // same poll included (0: no limit). Galgann's heroic heads: one player at his feet never snuffs both. With a
+        // gap, a bot that holds a Soak claim on another live pickup with a gap never takes one it did not claim
+        // (DefersToOwnClaim, RF-2 m-1), so brushing a second head on the way never locks it out of its own.
+        Milliseconds retakeGap{ 0 };
         // Only while a walker exists (Zul'Farrak WP-KT, F8: Zum'rah's souls go to the walkers alone): the takers are
         // the pickups' SetCarriers set, not who.carriers (which an empty set would turn into "everyone"). While that
         // set is empty the pickup is dormant: no Soak (no bot goes for it) and no touch takes it; it still waits,
@@ -202,11 +207,15 @@ namespace DungeonKit
         void Remove(Creature* owner, Entry& e);
         void RegisterSoak(Creature* owner, Entry& e, Creature* unit = nullptr);
         bool GoalPosition(Map* map, CrawlGoal const& goal, Position& out) const;
+        // RF-2 m-1: the player holds a claim on the Soak of a live pickup with a retakeGap other than `id`.
+        bool ClaimsAnother(BossMechanics::Registry const* reg, uint32 id, ObjectGuid player) const;
 
         std::vector<Entry> _pickups;
         GuidSet _carriers;
         uint32 _nextId = 1;
         uint32 _pollMs = 0;
+        uint32 _clockMs = 0;                // the polls' own clock (retakeGap)
+        RetakeGuard _retake;
     };
 
     // ----------------------------------------------------------------------------------------------------------------

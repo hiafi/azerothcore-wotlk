@@ -93,3 +93,13 @@ lfg_heroic(319, normal=24, group=CLASSIC_HEROIC)  # Zul'Farrak
 # heroic lock for both (a player who ran section 1 heroic today is bound to the same instance for section 2).
 lfg_heroic(321, normal=14, group=CLASSIC_HEROIC)  # Gnomeregan
 lfg_heroic(322, normal=320, group=CLASSIC_HEROIC)  # Gnomeregan - The Workshop
+
+# Uldaman (map 70, the Uldaman build, WP-H): three sections of one 5-player heroic map, each a heroic entry of its
+# normal row (22 is stock, 323 and 324 are declared in source/world/lfg_classic_sections.py) that copies the normal
+# row's start and completes on the heroic copy of the section's last boss: 1118 Ironaya (the section 1 end, entry 22
+# after `lfg_override(22, last_encounter=549)`), 1122 Grimlok (entry 323) and 1124 Archaedas (entry 324). One map, one
+# instance, one heroic lock for all three (a player who ran section 1 heroic today is bound to the same instance for
+# sections 2 and 3).
+lfg_heroic(325, normal=22, group=CLASSIC_HEROIC)  # Uldaman
+lfg_heroic(326, normal=323, group=CLASSIC_HEROIC)  # Uldaman - Stonevault
+lfg_heroic(327, normal=324, group=CLASSIC_HEROIC)  # Uldaman - Temple of the Keepers

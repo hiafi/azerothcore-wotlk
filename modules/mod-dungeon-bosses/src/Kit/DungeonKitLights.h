@@ -20,6 +20,11 @@
  * Heroic (MA2, MA4): count 2, litAfter 3000, degPerSec 12, life 0; Reverse(2000) every 15-25 s; SetSpeed(+10%) in
  * onSpotted. The Whole Workshop (MT23): anchorUnit = Thermaplugg, lengthYd to the wall.
  *
+ * Olaf's Guard (Uldaman LD4, WP-KT-U, F14): count 1, anchorUnit = Olaf, degPerSec 0 (it stands), angleDeg 120,
+ * lengthYd 10, latch 2000 (the Shield Bash every 2 s from onSpotted), lookAheadStep 0; every 8 s TurnTo(BestCover(...)
+ * .bearing, 2000ms): the look ahead shows the step's swept sector at once and goes back to the cone when it ends.
+ * Covers(owner, who) answers "inside the cone now" for the 75% damage-done cut.
+ *
  * Owned by one AI: Update from UpdateAI, Stop from Reset, JustDied and EnterEvadeMode (the registry also ends the
  * cones of an owner that dies or evades; the kit then despawns the stalkers). Lambdas capture guids only.
  *
@@ -44,6 +49,7 @@
 
 class Creature;
 class Player;
+class WorldObject;
 
 namespace DungeonKit
 {
@@ -104,6 +110,13 @@ namespace DungeonKit
         // The lights stand still for `hold` (not reversed).
         void Hold(Creature* owner, Milliseconds hold);
         void SetSpeed(Creature* owner, float degPerSec);
+        // F14, a step turn: after `delay` (the lights stand still), light 0 turns the shortest way to `bearing` over
+        // `turn` and the others with it, then the continuous rate resumes (0: they stand). The look ahead is
+        // registered anew at once (the swept sector) and again when the step ends.
+        void TurnTo(Creature* owner, float bearing, Milliseconds turn, Milliseconds delay = Milliseconds(0));
+        // Is `who` inside a light now (2D cone and the zBand; the kit's own clock bearing, as the judge reads it)?
+        // `light` gets the first light that covers it. False while dark or inactive.
+        bool Covers(Creature* owner, WorldObject const* who, uint8* light = nullptr) const;
         // Spots `who` through the shared latch (the 30 yd cameras, a netted player): onSpotted runs now when the latch
         // lets it. True when it did.
         bool TrySpot(Creature* owner, Player* who, uint8 light = kNoLight);
@@ -145,6 +158,7 @@ namespace DungeonKit
         uint32 _spotted = 0;
         bool _lit = false;
         bool _active = false;
+        bool _stepping = false;             // a TurnTo ran last tick: its end re-registers the look ahead
     };
 }
 

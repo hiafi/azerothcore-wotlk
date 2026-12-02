@@ -54,6 +54,15 @@ namespace DungeonKit
                 || chaser->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) == EFFECT_MOTION_TYPE;
         }
 
+        // The player holds a live claim (a bot's Soak claimer reservation) on this mechanic.
+        bool HoldsClaim(BossMechanics::ActiveMechanic const& m, ObjectGuid player)
+        {
+            for (BossMechanics::Reservation const& r : m.reservations)
+                if (r.claim && r.bot == player)
+                    return true;
+            return false;
+        }
+
         void StopPointMove(Unit* unit)
         {
             if (unit->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE)
@@ -396,6 +405,21 @@ namespace DungeonKit
             unit->DespawnOrUnsummon();
     }
 
+    bool CrawlPickups::ClaimsAnother(BossMechanics::Registry const* reg, uint32 id, ObjectGuid player) const
+    {
+        if (!reg)
+            return false;
+        for (Entry const& e : _pickups)
+        {
+            if (e.id == id || !Ms(e.spec.retakeGap))
+                continue;
+            if (BossMechanics::ActiveMechanic const* m = reg->Find(e.soak.id))
+                if (HoldsClaim(*m, player))
+                    return true;
+        }
+        return false;
+    }
+
     void CrawlPickups::Update(Creature* owner, uint32 diff)
     {
         if (!owner || !owner->IsInWorld() || _pickups.empty())
@@ -405,6 +429,7 @@ namespace DungeonKit
             return;
         uint32 const elapsed = _pollMs;
         _pollMs = 0;
+        _clockMs += elapsed;
 
         Map* map = owner->GetMap();
         BossMechanics::Registry const* reg = BossMechanics::Registry::Get(map);
@@ -440,6 +465,12 @@ namespace DungeonKit
                 if (!InPickupRange(player->GetExactDist2d(pos), player->GetPositionZ() - pos.GetPositionZ(),
                         it->spec.radius, it->spec.zBand))
                     continue;
+                if (_retake.Blocked(player->GetGUID().GetRawValue(), _clockMs, Ms(it->spec.retakeGap)))
+                    continue;   // took one of these within the gap (two heads need two stompers)
+                if (Ms(it->spec.retakeGap) && soak
+                    && DefersToOwnClaim(Ms(it->spec.retakeGap), HoldsClaim(*soak, player->GetGUID()),
+                        ClaimsAnother(reg, it->id, player->GetGUID())))
+                    continue;   // RF-2 m-1: a bot on its way to its own claimed head leaves this one to its claimer
                 if (soak)
                 {
                     if (!reg->IsEligible(*soak, player))
@@ -465,6 +496,7 @@ namespace DungeonKit
                 for (Player* p : players)
                     if (p->GetGUID().GetRawValue() == taker)
                         player = p;
+                _retake.Took(taker, _clockMs);
                 Entry e = std::move(*it);
                 _pickups.erase(it);
                 Remove(owner, e);
@@ -539,6 +571,8 @@ namespace DungeonKit
         std::vector<Entry> all = std::move(_pickups);
         _pickups.clear();
         _pollMs = 0;
+        _clockMs = 0;
+        _retake.Clear();
         if (owner && owner->IsInWorld())
             for (Entry& e : all)
                 Remove(owner, e);

@@ -10,6 +10,9 @@
  *   FrontDirector::StartWalls   a wall sequence (Rend RG6): Mechanic::LineFront per wall, each gap placed off the live
  *                               pools inside the usable span, a later wall's gap on the other side near the previous
  *                               one (a fallback chain always places one), carriers along the wall moving with it
+ *                               Two-colored walls (Uldaman WP-KT-U, F58, the Wall of Stone): WallSequence::colors
+ *                               makes every wall two LineFronts, one per color, each hitting only its color's players
+ *                               and gapped where its own color's segments are; the colored carriers are the look
  *   Update / Cancel / Clear     from UpdateAI / Reset, JustDied, EnterEvadeMode (Clear cancels the registered fronts
  *                               and their safe slots and despawns every carrier)
  *
@@ -27,6 +30,7 @@
 #include "DungeonKitFrontLogic.h"
 #include "ObjectGuid.h"
 #include "Position.h"
+#include <array>
 #include <functional>
 #include <optional>
 #include <vector>
@@ -77,6 +81,23 @@ namespace DungeonKit
         char const* boss = "front";
     };
 
+    // Uldaman WP-KT-U (F58, SP HM4 the Wall of Stone): a wall made of two colors. Each wall is two LineFronts on the
+    // same start and timing: front c is for the players of color c (decorate gives it Eligible on the color's aura,
+    // damage, rider) and its gaps are the color-c segments, so each player walks through a segment of their own color
+    // and the other color's segments hit them. The segments (Fronts::PlanColorSegments, a random first color and
+    // phase per wall) replace WallSequence::gaps, pools and the safe slot. The look: both fronts NoTelegraph (two
+    // overlaid front drawings would mix both colors' gaps) unless drawFronts; each segment's carriers wear its color
+    // (carriers[c]: entry and the color's look aura), stand on the start line from the registration (the segments
+    // drawn ahead: SP 3 s, firstWarnMs 3000) and roll with the wall at the launch.
+    struct ColorWallSpec
+    {
+        float segmentYd = 4.f;              // SP: "a few yards each"
+        std::array<FrontCarrierSpec, 2> carriers;
+        // Each color's front (after WallSequence::decorate): Eligible(color), Damage, School, Weakened, Rider, Tag.
+        std::function<void(BossMechanics::MechanicRef& ref, uint32 index, uint8 color)> decorate;
+        bool drawFronts = false;
+    };
+
     struct WallSequence
     {
         float facing = 0.f;                 // radians: the way the walls travel
@@ -102,6 +123,8 @@ namespace DungeonKit
         float safeUntilYd = 0.f;
         FrontCarrierSpec carriers;
         FrontLaunched onLaunch;
+        // Set: two-colored walls (ColorWallSpec above); `gaps`, `pools`, `safeSlot` and `carriers` are not used.
+        std::optional<ColorWallSpec> colors;
         char const* dungeon = "kit";
         char const* boss = "front";
     };
@@ -131,6 +154,8 @@ namespace DungeonKit
         std::vector<Fronts::RingStep> const* RingPlan(uint32 id) const;
         // A wall sequence's gaps placed so far, in wall order.
         std::vector<Fronts::GapPick> Gaps(uint32 id) const;
+        // A two-colored wall sequence's segments, per wall registered so far, in wall order.
+        std::vector<std::vector<Fronts::ColorSegment>> ColorSegments(uint32 id) const;
         // ms since a sequence started (0: none).
         uint32 ElapsedMs(uint32 id) const;
 
@@ -149,6 +174,10 @@ namespace DungeonKit
             BossMechanics::MechanicHandle front;
             BossMechanics::MechanicHandle safe;
             std::vector<ObjectGuid> carriers;
+            // Two-colored walls: front is color 0's, front2 color 1's; the segments; each carrier's t (same order).
+            BossMechanics::MechanicHandle front2;
+            std::vector<Fronts::ColorSegment> segments;
+            std::vector<float> carrierT;
         };
 
         struct Sequence
@@ -167,6 +196,8 @@ namespace DungeonKit
         Sequence const* Find(uint32 id) const;
         void Tick(Unit* owner, Sequence& s);
         void Register(Unit* owner, Sequence& s, Step& step, uint32 elapsed);
+        void RegisterColored(Unit* owner, Sequence& s, Step& step, Milliseconds warn);
+        void LaunchColored(Unit* owner, Sequence& s, Step& step);
         void Launch(Unit* owner, Sequence& s, Step& step);
         static void Despawn(Unit* owner, Step& step);
         static void CancelStep(Unit* owner, Step& step);

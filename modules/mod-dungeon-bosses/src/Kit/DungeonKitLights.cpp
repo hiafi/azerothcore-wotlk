@@ -137,6 +137,8 @@ namespace DungeonKit
         }
 
         _clock.Advance(diff);
+        bool const stepEnded = _stepping && !_clock.Stepping();
+        _stepping = _clock.Stepping();
         if (!_lit)
         {
             if (diff >= _darkLeftMs)
@@ -171,7 +173,13 @@ namespace DungeonKit
             Judge(owner, at, spotted);
 
         uint32 const step = MsOf(_spec.lookAheadStep);
-        if (step)
+        if (stepEnded)
+        {
+            Say(_spec, "turned", Acore::StringFormat("bearing={:.0f}deg", _clock.Bearing() * 180.f / kPi));
+            RegisterLookAhead(owner);
+            _aheadLeftMs = step;
+        }
+        else if (step)
         {
             if (diff >= _aheadLeftMs)
             {
@@ -361,6 +369,45 @@ namespace DungeonKit
         }
     }
 
+    void TurningLights::TurnTo(Creature* owner, float bearing, Milliseconds turn, Milliseconds delay)
+    {
+        if (!_active)
+            return;
+        if (MsOf(delay))
+            _clock.Hold(MsOf(delay));
+        float const from = _clock.Bearing();
+        float const delta = _clock.TurnTo(bearing, MsOf(turn));
+        _stepping = _clock.Stepping();
+        Say(_spec, "turn", Acore::StringFormat("from={:.0f}deg to={:.0f}deg by={:.0f}deg over={}ms after={}ms",
+            from * 180.f / kPi, BeamClock::Wrap(bearing) * 180.f / kPi, delta * 180.f / kPi, MsOf(turn),
+            _clock.HoldLeftMs()));
+        if (owner && owner->IsInWorld())
+        {
+            RegisterLookAhead(owner);
+            _aheadLeftMs = MsOf(_spec.lookAheadStep);
+        }
+    }
+
+    bool TurningLights::Covers(Creature* owner, WorldObject const* who, uint8* light) const
+    {
+        if (!_active || !_lit || !owner || !who || !who->IsInWorld())
+            return false;
+        Position at;
+        if (!AnchorAt(owner, at) || std::fabs(who->GetPositionZ() - at.GetPositionZ()) > _spec.zBand)
+            return false;
+        Vec2 const apex{ at.GetPositionX(), at.GetPositionY() };
+        Vec2 const p{ who->GetPositionX(), who->GetPositionY() };
+        for (uint8 i = 0; i < _clock.Count(); ++i)
+        {
+            if (!InLight(apex, _clock.BearingOf(i), _spec.angleDeg, _spec.lengthYd, p))
+                continue;
+            if (light)
+                *light = i;
+            return true;
+        }
+        return false;
+    }
+
     void TurningLights::Stop(Creature* owner)
     {
         if (owner)
@@ -379,6 +426,7 @@ namespace DungeonKit
                 _clock.Reversals()));
         _active = false;
         _lit = false;
+        _stepping = false;
         _latch.Clear();
     }
 }

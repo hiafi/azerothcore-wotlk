@@ -554,6 +554,14 @@ GN_CREDITS = {380: (6235, 0), 382: (7800, 14)}  # normal id -> (credit creature,
 GN_HEROIC = {1110: (380, 0), 1113: (382, 14)}  # heroic id -> (normal, stock lfg of the normal row)
 GN_START_14 = {"dungeonId": 14, "name": "Gnomeregan", "position_x": -332.22, "position_y": -2.28,
                "position_z": -150.86, "orientation": 2.77, "VerifiedBuild": 0}
+# Uldaman (the Uldaman build): stock entry 22 ended at Archaedas (554); the build moves its end to Ironaya (549), ends
+# the new entry 323 at Grimlok (553) and the new entry 324 at Archaedas. The heroic copies 1118, 1122 and 1124 complete
+# 325, 326 and 327.
+UL_ENCOUNTERS = {549: "Ironaya", 553: "Grimlok", 554: "Archaedas"}
+UL_CREDITS = {549: (7228, 0), 553: (4854, 0), 554: (2748, 22)}  # normal id -> (credit creature, stock lastEncounter)
+UL_HEROIC = {1118: (549, 0), 1122: (553, 0), 1124: (554, 22)}  # heroic id -> (normal, stock lfg of the normal row)
+UL_START_22 = {"dungeonId": 22, "name": "Uldaman", "position_x": -226.8, "position_y": 49.09,
+               "position_z": -46.03, "orientation": 1.39, "VerifiedBuild": 0}
 
 
 def _gn_normal_credits() -> dict:
@@ -565,6 +573,20 @@ def _gn_heroic_credits() -> list[dict]:
     rows = []
     for heroic_id, (normal, lfg) in GN_HEROIC.items():
         row = _credit(heroic_id, lfg, GN_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
+def _ul_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": UL_ENCOUNTERS[e]} for e, (c, lfg) in UL_CREDITS.items()}
+
+
+def _ul_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in UL_HEROIC.items():
+        row = _credit(heroic_id, lfg, UL_CREDITS[normal][0])
         row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
         rows.append(row)
     return rows
@@ -997,9 +1019,13 @@ class RealSourceTest(unittest.TestCase):
             (319, "heroic", 24),
             # Gnomeregan: the two heroic entries (321 of the stock entry 14, 322 of the new 320)
             (321, "heroic", 14), (322, "heroic", 320),
+            # Uldaman: the three heroic entries (325 of the stock entry 22, 326 of the new 323, 327 of the new 324)
+            (325, "heroic", 22), (326, "heroic", 323), (327, "heroic", 324),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
+            # Uldaman: entry 22 now ends at Ironaya, the new 323 at Grimlok and the new 324 at Archaedas
+            (22, "override", None), (323, "dungeon", None), (324, "dungeon", None),
         ])
         random = self.dsl["lfg_dungeon_declarations"][0]
         self.assertEqual((random["min_level"], random["max_level"], random["group"]), (60, 62, 12))
@@ -1017,15 +1043,16 @@ class RealSourceTest(unittest.TestCase):
                                                                (189, "Scarlet Monastery"),
                                                                (389, "Ragefire Chasm"),
                                                                (209, "Zul'Farrak"),
-                                                               (90, "Gnomeregan"))]
+                                                               (90, "Gnomeregan"),
+                                                               (70, "Uldaman"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
-                                      *_zf_heroic_credits(), *_gn_heroic_credits()]
+                                      *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
-            positions={**POSITIONS, **_sm_positions(), 14: GN_START_14,
+            positions={**POSITIONS, **_sm_positions(), 14: GN_START_14, 22: UL_START_22,
                        32: {"dungeonId": 32, "name": "Lower Blackrock Spire", "position_x": 78.5083,
                                          "position_y": -225.044, "position_z": 49.839, "orientation": 5.1,
                                          "VerifiedBuild": 0},
@@ -1040,11 +1067,13 @@ class RealSourceTest(unittest.TestCase):
                         **{e: {"ID": e, "MapID": 209, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in ZF_ENCOUNTERS.items()},
                         **{e: {"ID": e, "MapID": 90, "Difficulty": 0, "Name_Lang_enUS": n}
-                           for e, n in GN_ENCOUNTERS.items()}},
+                           for e, n in GN_ENCOUNTERS.items()},
+                        **{e: {"ID": e, "MapID": 70, "Difficulty": 0, "Name_Lang_enUS": n}
+                           for e, n in UL_ENCOUNTERS.items()}},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
-                     **_gn_normal_credits()},
+                     **_gn_normal_credits(), **_ul_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
-                          **_zf_normal_credits(), **_gn_normal_credits()},
+                          **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1077,6 +1106,12 @@ class RealSourceTest(unittest.TestCase):
             320: ("Gnomeregan - The Workshop", 90, 1, 0, 1),
             321: ("Gnomeregan", 90, 5, 1, 12),
             322: ("Gnomeregan - The Workshop", 90, 5, 1, 12),
+            # Uldaman: the two new sections and the three heroic entries (the Uldaman build)
+            323: ("Uldaman - Stonevault", 70, 1, 0, 1),
+            324: ("Uldaman - Temple of the Keepers", 70, 1, 0, 1),
+            325: ("Uldaman", 70, 5, 1, 12),
+            326: ("Uldaman - Stonevault", 70, 5, 1, 12),
+            327: ("Uldaman - Temple of the Keepers", 70, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1085,7 +1120,9 @@ class RealSourceTest(unittest.TestCase):
         # 237 -> 309, 245 stays 276)
         self.assertEqual(_heroic_links(dsl), {227: 0, 230: 310, 234: 0, 235: 311, 237: 312, 245: 313})
         # Gnomeregan: entry 14 now ends at Electrocutioner (380), the new 320 at Thermaplugg (382)
-        self.assertEqual(_links(dsl), {227: 0, 230: 30, 235: 308, 237: 309, 380: 14, 382: 320})
+        # Uldaman: entry 22 now ends at Ironaya (549), the new 323 at Grimlok (553), the new 324 at Archaedas (554)
+        self.assertEqual(_links(dsl), {227: 0, 230: 30, 235: 308, 237: 309, 380: 14, 382: 320, 549: 22, 553: 323,
+                                       554: 324})
         # Scarlet Monastery: each heroic section completes on the heroic copy of its stock last boss (Thalnos 1084 ends
         # 314, Doan 1088 ends 315, Herod 1091 ends 316, Whitemane 1094 ends 317); the four normal rows are untouched
         self.assertEqual(_sm_heroic_links(dsl), {1084: 314, 1088: 315, 1091: 316, 1094: 317})
@@ -1098,6 +1135,10 @@ class RealSourceTest(unittest.TestCase):
         # Gnomeregan: the heroic Electrocutioner (1110) completes 321, the heroic Thermaplugg (1113) completes 322
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in GN_HEROIC}, {1110: 321, 1113: 322})
+        # Uldaman: the heroic Ironaya (1118) completes 325, Grimlok (1122) 326, Archaedas (1124) 327
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in UL_HEROIC},
+                         {1118: 325, 1122: 326, 1124: 327})
         # row 44: a dungeon entry (Flags 3, levels 55-65), the rest of the stock row kept; row 307 copies it
         edited = next(r for r in dsl["lfg_dungeons"] if r["ID"] == 44)
         stock_44 = next(r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS) if r["ID"] == 44)
@@ -1127,6 +1168,11 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual(positions[320], (-736.51, 2.71, -249.99, 3.14))
         self.assertEqual(positions[321], (-332.22, -2.28, -150.86, 2.77))
         self.assertEqual(positions[322], positions[320])
+        # Uldaman: 323 and 324 start at the back door and the West Temple Door; 325 copies the stock start of 22
+        self.assertEqual(positions[323], (-214.02, 383.61, -38.77, 0.5))
+        self.assertEqual(positions[324], (50.04, 247.25, -26.52, 0.2))
+        self.assertEqual(positions[325], (-226.8, 49.09, -46.03, 1.39))
+        self.assertEqual((positions[326], positions[327]), (positions[323], positions[324]))
         # Scarlet Monastery: each heroic entry copies the stock start of its normal entry
         for heroic, normal in ((314, 18), (315, 165), (316, 163), (317, 164)):
             self.assertEqual(positions[heroic], SM_STARTS[normal], heroic)
@@ -1149,7 +1195,7 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        self.assertEqual(len(back), len(base) + 23)  # twenty-three new ids (300-322); row 44 replaces a stock row
+        self.assertEqual(len(back), len(base) + 28)  # twenty-eight new ids (300-327); row 44 replaces a stock row
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 
 

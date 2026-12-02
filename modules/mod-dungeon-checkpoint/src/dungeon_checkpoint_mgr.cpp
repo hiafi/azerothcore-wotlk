@@ -28,9 +28,11 @@ void DungeonCheckpointMgr::LoadLocationsFromDB()
     _reachMaps.clear();
 
     // Fields: 0 map_id, 1 creature_entry, 2 location_index, 3 checkpoint_order, 4-7 position_x/y/z and orientation,
-    // 8 reach_radius (u_dungeon_checkpoint_2026_11_17_01.sql; the boot fails to load any row without it).
+    // 8 reach_radius (u_dungeon_checkpoint_2026_11_17_01.sql), 9 reach_advances
+    // (u_dungeon_checkpoint_2026_11_27_01.sql); the boot fails to load any row without either.
     QueryResult result = WorldDatabase.Query("SELECT map_id, creature_entry, location_index, checkpoint_order, "
-        "position_x, position_y, position_z, orientation, reach_radius FROM dungeon_checkpoint_location");
+        "position_x, position_y, position_z, orientation, reach_radius, reach_advances "
+        "FROM dungeon_checkpoint_location");
     if (!result)
     {
         LOG_INFO("server.loading", ">> Loaded 0 dungeon checkpoint locations. Table is empty!");
@@ -51,6 +53,14 @@ void DungeonCheckpointMgr::LoadLocationsFromDB()
         location.loc = WorldLocation(mapId, fields[4].Get<float>(), fields[5].Get<float>(), fields[6].Get<float>(),
             fields[7].Get<float>());
         location.reachRadius = fields[8].Get<float>();
+        location.reachAdvances = fields[9].Get<uint8>() != 0;
+
+        if (location.reachAdvances && location.reachRadius <= 0.0f)
+        {
+            LOG_ERROR("sql.sql", "dungeon_checkpoint_location map {} creature {} index {} has reach_advances without a "
+                "reach_radius; the flag is ignored", mapId, location.creatureEntry, location.locationIndex);
+            location.reachAdvances = false;
+        }
 
         if (location.reachRadius > 0.0f)
             _reachMaps.insert(mapId);
@@ -236,6 +246,8 @@ void DungeonCheckpointMgr::OnMapUpdate(Map* map, uint32 diff)
             if (player && player->IsAlive() && location.loc.GetExactDistSq(*player) <= radiusSq)
             {
                 MarkReached(map->GetInstanceId(), map->GetId(), state, location);
+                if (location.reachAdvances)
+                    Advance(map->GetInstanceId(), map->GetId(), &state, location);
                 break;
             }
         }
@@ -268,13 +280,18 @@ void DungeonCheckpointMgr::OnBossDeath(Creature* boss)
         return; // this creature isn't a checkpoint boss
 
     uint32 instanceId = map->GetInstanceId();
-    DungeonCheckpointState* state = GetOrLoadState(instanceId, mapId);
-    if (state && state->checkpointOrder >= location->checkpointOrder)
+    Advance(instanceId, mapId, GetOrLoadState(instanceId, mapId), *location);
+}
+
+void DungeonCheckpointMgr::Advance(uint32 instanceId, uint32 mapId, DungeonCheckpointState const* state,
+    DungeonCheckpointLocation const& location)
+{
+    if (state && state->checkpointOrder >= location.checkpointOrder)
         return; // already at or past this checkpoint
 
     DungeonCheckpointState newState;
-    newState.checkpointOrder = location->checkpointOrder;
-    newState.loc = location->loc;
+    newState.checkpointOrder = location.checkpointOrder;
+    newState.loc = location.loc;
     SaveState(instanceId, mapId, newState);
 }
 

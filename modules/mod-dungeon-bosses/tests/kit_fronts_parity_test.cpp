@@ -161,10 +161,51 @@ namespace
                 CHECK(!BM::Geo::Contains(shape, apex, mid));
             }
     }
+
+    // Uldaman WP-KT-U (F58): a two-colored wall as two BM line fronts. Front c's wall (BM Front::Segments with its
+    // gaps = the color-c segments) is exactly the other color's segments, so a point in a color-c segment is safe
+    // from front c and inside front 1 - c's hitbox.
+    void TestColorWallParity()
+    {
+        std::mt19937 rng(59);
+        std::uniform_real_distribution<float> U(0.f, 1.f);
+        for (int i = 0; i < 3000; ++i)
+        {
+            Kit::WallFrame const f{ { -330.f, 260.f }, U(rng) * 6.28f, 50.f, 10.f + U(rng) * 40.f };
+            float const seg = 3.f + U(rng) * 3.f;          // one draw per statement: the same on every compiler
+            std::uint8_t const first = U(rng) < 0.5f ? 0 : 1;
+            float const phase = U(rng);
+            std::vector<Kit::ColorSegment> const segs = Kit::PlanColorSegments(f.widthYd, seg, first, phase);
+            for (std::uint8_t c = 0; c < 2; ++c)
+            {
+                BM::LineFrontSpec spec{ f.facing, f.travelYd, f.widthYd, 4.f, 8.f, {} };
+                for (auto const& [centre, width] : Kit::GapsOfColor(segs, c))
+                    spec.gaps.push_back({ centre, width });
+                CHECK(BM::Front::Valid(spec) && !spec.gaps.empty());
+                BM::Shape const line = BM::Front::LineShape(spec);
+                BM::Geo::Pose const pose{ f.start.x, f.start.y, 0.f, f.facing };
+                std::vector<BM::Front::Segment> const wall = BM::Front::Segments(line, pose, spec.gaps);
+                std::vector<Kit::ColorSegment> other;
+                for (Kit::ColorSegment const& s : segs)
+                    if (s.color != c)
+                        other.push_back(s);
+                CHECK(wall.size() == other.size());
+                for (std::size_t k = 0; k < wall.size() && k < other.size(); ++k)
+                    CHECK(Near(wall[k].lo, other[k].from, 1e-3f) && Near(wall[k].hi, other[k].to, 1e-3f));
+                for (Kit::ColorSegment const& s : segs)
+                {
+                    DungeonKit::Vec2 const q = Kit::FromWallCoords(f, 20.f, s.Centre());
+                    bool const hit = BM::Front::Contains(line, pose, spec.gaps, { q.x, q.y, 0.f });
+                    CHECK(hit == (s.color != c));
+                }
+            }
+        }
+    }
 }
 
 int main()
 {
+    TestColorWallParity();
     TestPlacementParity();
     TestTimingParity();
     TestFrameParity();

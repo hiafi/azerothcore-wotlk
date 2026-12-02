@@ -426,6 +426,26 @@ namespace
         CHECK(broken.Update({}, 250) == 0u);            // stepped out: starts again
         CHECK(broken.Update({ 1 }, 500) == 0u);
         CHECK(broken.Update({ 1 }, 500) == 1u);
+
+        // F-2c (R-2-S2B M1): a taker cannot take a second pickup of the set within the gap, the same poll included
+        RetakeGuard guard;
+        CHECK(!guard.Blocked(7, 1000, 4000));
+        guard.Took(7, 1000);
+        CHECK(guard.Blocked(7, 1000, 4000));            // the same poll
+        CHECK(guard.Blocked(7, 4999, 4000));
+        CHECK(!guard.Blocked(7, 5000, 4000));           // the gap is over
+        CHECK(!guard.Blocked(8, 1000, 4000));           // another player
+        CHECK(!guard.Blocked(7, 1000, 0));              // no gap: no limit (every other pickup)
+        guard.Took(7, 6000);
+        CHECK(guard.Blocked(7, 9000, 4000));
+        guard.Clear();
+        CHECK(!guard.Blocked(7, 9000, 4000));
+
+        // RF-2 m-1: with a gap, a bot that claims another live pickup leaves an unclaimed one to its claimer
+        CHECK(DefersToOwnClaim(4000, false, true));     // brushes head B on the way to its own head A
+        CHECK(!DefersToOwnClaim(4000, true, true));     // its own claim: it takes it
+        CHECK(!DefersToOwnClaim(4000, false, false));   // no claim anywhere (a human, an idle bot): the touch rule
+        CHECK(!DefersToOwnClaim(0, false, true));       // no gap: every other dungeon's pickups are unchanged
     }
     // ---- R-K0 review fixes ----------------------------------------------------------------------------------------
 
