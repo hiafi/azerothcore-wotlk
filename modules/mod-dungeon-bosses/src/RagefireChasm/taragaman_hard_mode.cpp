@@ -11,7 +11,7 @@
  *                    the lava, every other carrier's aura gone, Taragaman's line 9. Out of combat, never once he
  *                    fights or is dead. Both objects are heroic spawns and not selectable while the trigger is
  *                    closed. Bots never use them, and their use is refused (a bot's session is headless)
- *   From the pour    814,884 health and the red aura, through wipes and reloads (the idle hook: idempotent)
+ *   From the pour    1,018,605 health and the red aura, through wipes and reloads (the idle hook: idempotent)
  *   Phase 1          the hunt: polled 4 times a second, the moment anyone is under 30% he marks the lowest, at least 6
  *                    s after the last mark; nobody: the lowest anyway every 15 s (D4's Feast timer, at heroic's pace).
  *                    The Felstorm's ring drifts 3 yd/s toward a random player, its center within 8 yd of his spawn (he
@@ -20,7 +20,7 @@
  *     TG7 the combo  Felstorm every 25 s and the Nova 2 s after each spin (D4's timers held, the Feast's
  *                    hold after it 2 s)
  *     TG8 globules   every 20 s four Blood Globules (300987) crawl from the arm ends (32 yd) to him at 2.5 yd/s,
- *                    harmless, 6,000 health; one that reaches him is drunk: +2% health and a Gorged stack
+ *                    harmless, 7,500 health; one that reaches him is drunk: +2% health and a Gorged stack
  *     TG9 the burst  a globule that dies (it never bursts when drunk) marks a 6 yd circle where it died: 1.5 s, 30%
  *                    Shadow and Weakened
  *

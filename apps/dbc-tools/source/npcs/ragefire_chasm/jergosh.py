@@ -7,7 +7,7 @@ JergoshLogic.h names the same ids; the texts are the core SQL rev rev_jergosh_ra
 
 - 11518 Jergosh the Invoker: boss_jergosh_rework (SmartAI off: rev_skeleton_ragefire_chasm.sql drops its rows), the
   build spec's normal health (21,490 = HealthModifier 70 on the level 16 mage base 307), the stock DamageModifier (until
-  T), stun immunity 1972, INSTANCE_BIND with both assist flags, detection range 12 (s7 #12 A). Heroic 335,352 is WP-H's
+  T), stun immunity 1972, INSTANCE_BIND with both assist flags, detection range 12 (s7 #12 A). Heroic 419,190 is WP-H's
   override (source/world/dungeons/ragefire_chasm.py).
 - 300986 Soul Wisp (JR5, heroic): npc_rfc_soul_wisp, the Wisp display 12432 at scale 1.75, not selectable, not
   attackable; the boss's CrawlPickups moves and removes it. No heroic template.

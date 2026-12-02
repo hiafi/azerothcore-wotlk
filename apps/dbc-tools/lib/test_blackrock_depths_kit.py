@@ -54,7 +54,7 @@ FIRE_GIANTS = {9017, 9016}
 
 # entry: (script name, normal health at 5 players or None (stock), level, class base basehp0 at that level and
 # unit_class, wave, stock DamageModifier (base SQL); live 2026-11-17). The Seven: every ghost carries the pool's normal
-# 320k (D21: the shared pool, mirrored per ghost; heroic 450k).
+# 320k (D21: the shared pool, mirrored per ghost; heroic 562.5k).
 BOSSES = {
     9018: ("boss_high_interrogator_gerstahn_rework", 140_000, 52, 1897, 1, 3.5),
     9025: ("boss_lord_roccor_rework", 110_000, 51, 2292, 1, 3.5),

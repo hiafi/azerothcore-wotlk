@@ -111,9 +111,9 @@ namespace
     void TestTuning()
     {
         // CATH "Tuning starting points" / "Build spec" (and handoff 3.6).
-        CHECK(kMograineHealth.normal == 55000 && kMograineHealth.heroic == 250000);
-        CHECK(kBigMemberHealth.normal == 4000 && kBigMemberHealth.heroic == 15000);
-        CHECK(kSmallMemberHealth.normal == 3000 && kSmallMemberHealth.heroic == 12000);
+        CHECK(kMograineHealth.normal == 55000 && kMograineHealth.heroic == 312500);
+        CHECK(kBigMemberHealth.normal == 4000 && kBigMemberHealth.heroic == 18750);
+        CHECK(kSmallMemberHealth.normal == 3000 && kSmallMemberHealth.heroic == 15000);
         CHECK(kCallEveryMs.normal == 30000 && kCallEveryMs.heroic == 25000);
         CHECK(kDevotionPct.normal == 30 && kDevotionPct.heroic == 40 && kDevotionRadiusYd == 15.f);
         CHECK(kDevotionAuraMs > kDevotionPulseMs);      // the buff never lapses between pulses
@@ -221,14 +221,15 @@ namespace
                     ++perArm[static_cast<int>(m.arm)];
                 CHECK(perArm[0] <= 5 && perArm[1] <= 5);
             }
-        // The total health (CATH "Tuning": Guard 15k, Pyre 14k, Clergy 15k = 44k; heroic 72k / 66k / 72k / 72k).
+        // The total health (CATH "Tuning": Guard 15k, Pyre 14k, Clergy 15k = 44k; heroic 90k / 82.5k / 90k / 90k since
+        // heroic-health-25).
         CHECK(CompanyHealth(Company::ChapelGuard, false) == 15000);
         CHECK(CompanyHealth(Company::PyreBrethren, false) == 14000);
         CHECK(CompanyHealth(Company::Clergy, false) == 15000);
-        CHECK(CompanyHealth(Company::ChapelGuard, true) == 72000);
-        CHECK(CompanyHealth(Company::PyreBrethren, true) == 66000);
-        CHECK(CompanyHealth(Company::Clergy, true) == 72000);
-        CHECK(CompanyHealth(Company::LastReserve, true) == 72000);
+        CHECK(CompanyHealth(Company::ChapelGuard, true) == 90000);
+        CHECK(CompanyHealth(Company::PyreBrethren, true) == 82500);
+        CHECK(CompanyHealth(Company::Clergy, true) == 90000);
+        CHECK(CompanyHealth(Company::LastReserve, true) == 90000);
         // LS6: only the heroic Chapel Guard's and the Reserve's Champions charge.
         CHECK(ChargesOnArrival(Company::ChapelGuard, NPC_SM_CHAPEL_GUARD_CHAMPION, true));
         CHECK(ChargesOnArrival(Company::LastReserve, NPC_SM_CHAPEL_GUARD_CHAMPION, true));

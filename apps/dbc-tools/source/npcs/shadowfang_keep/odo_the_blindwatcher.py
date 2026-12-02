@@ -7,7 +7,7 @@ src/ShadowfangKeep/ShadowfangKeepRework.h only; OdoLogic.h names the same ids).
 - 4279 Odo the Blindwatcher: boss_odo_the_blindwatcher_rework (SmartAI off; WP-S5's SQL rev drops the stock rows: Call
   for Help gone, Howling Rage 7481 / 7483 / 7484 kept in C++), normal HealthModifier 28 (14,588 at level 21, warrior;
   handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Stock melee (DamageModifier 1.7, 2.0 s) and stock run
-  rate 1.14 out of the Hunt; the script sets MOVE_RUN 0.8 / 0.95 while hunting (handoff s8 #11). Heroic health 320,460
+  rate 1.14 out of the Hunt; the script sets MOVE_RUN 0.8 / 0.95 while hunting (handoff s8 #11). Heroic health 399,812
   is WP-H's override in source/world/dungeons/shadowfang_keep.py. No kit adds; the three Alarm Bells are gameobjects
   (301101, WP-K's template, WP-S5's spawns).
 

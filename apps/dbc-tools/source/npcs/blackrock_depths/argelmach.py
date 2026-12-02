@@ -11,11 +11,11 @@ hard mode (the Prototype) is WP-D16's argelmach_hard_mode.py.
 - 8983 Golem Lord Argelmach: bound once wave 2 binds (BIND_WAVE_2, _common.py): boss_golem_lord_argelmach_rework
   (SmartAI off: this WP's rev drops his 14 rows), 150k at 5 players (HealthModifier 71.736 on the level 55 paladin base
   2,091), stun immunity 1972, INSTANCE_BIND, DamageModifier 3.5 (the stock base value; the live 6.25 is a leftover).
-  Heroic 220k is WP-H's override (source/world/dungeons/blackrock_depths.py).
+  Heroic 275k is WP-H's override (source/world/dungeons/blackrock_depths.py).
 - 300833 Toxitron, 300834 Electron, 300835 Arcanoton (AR4): boss-kit adds, level 55 elite mechanical golems of his
   faction, 25,000 health (HealthModifier 9.56388 on the warrior base 2,614), no loot or XP, stun immunity 1972 (they
   stand still and cast: a stun would stop Poison Mist), bound to npc_brd_argelmach_golem (they never move or melee; he
-  summons them dormant on their pedestals and wakes them at 90 / 65 / 40%). Heroic 37k is WP-H's `extra=`
+  summons them dormant on their pedestals and wakes them at 90 / 65 / 40%). Heroic 46.25k is WP-H's `extra=`
   (difficulty_entry_1 310410-310412, STAGE-H-REPORT section 3). Displays: Toxitron 8177 (GolemCannonStone, shared with
   Phalanx), Electron 8178, Arcanoton 8289 (GolemStone, shared with the Vault Sentinels): V-1's approved defaults.
 - 300837 Arcane Orb (AR9): a helper the players walk into (not selectable, not attackable), the PowerSparkCreature

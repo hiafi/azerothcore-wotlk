@@ -8,16 +8,16 @@ src/ScarletMonastery/doan_hard_mode.cpp (on D8's DoanFight.h hooks), the pure ru
 data/sql/updates/pending_db_world/rev_doan_hard_mode_scarlet_monastery.sql.
 
 - 300920 Phylactery Shard (HM3): one more anchor of every hard mode bubble, on the next free anchor spot; warded
-  (immune) while another anchor stands, then a kill target. Level 60, 15.6k (the script sets 2.5 x a hard mode
-  anchor: 15,625 on D8's 5k heroic anchor, HANDOFF s10 option D; the spec's 25k on the old 8k), no melee, never moves
+  (immune) while another anchor stands, then a kill target. Level 60, 19.5k (the script sets 2.5 x a hard mode
+  anchor: 19,533 on D8's 6.25k heroic anchor, HANDOFF s10 option D; the spec's 25k on the old 8k), no melee, never moves
   (npc_sm_phylactery_shard: passive, no combat movement, its beam into the bubble), immunity 1972 like the anchors, no
   loot or XP, display 24889 (Thel'zan's Phylactery 27868's Lichcontainer01, V's DISPLAY_PHYLACTERY_SHARD). Heroic
-  entry 310474 once H's mint order settles (H's table: 15,625).
+  entry 310474 once H's mint order settles (H's table: 19,533).
 - 300921 Risen Purged (HM5): six rise along the chamber's south wall after his second bubble and walk to him (about
-  10 s); each that reaches him is one more anchor next bubble. Level 60, 6k, undead, Scarlet Crusade (they serve
+  10 s); each that reaches him is one more anchor next bubble. Level 60, 7.5k, undead, Scarlet Crusade (they serve
   him), passive walkers (npc_sm_risen_purged: they never stop to fight), no immunity set (a slow, a root or a stun holds
   them back), no loot or XP. Display 23887 / 23888 (the Scourged Scarlet Footman, male and female; V). Heroic entry
-  310475 once H's mint order settles (6k).
+  310475 once H's mint order settles (7.5k).
 
 Both exist only on heroic (the hard mode is heroic only): their normal rows carry the hard mode's level and health too.
 
@@ -92,10 +92,11 @@ _FLAGS_EXTRA_NO_XP = 0x40
 _LEVEL = 60
 
 # The hard mode's health at level 60 (the warrior base 3,052, creature_classlevelstats basehp0, live 2026-11-20):
-# shard 15,625 = 5.1196 x 3,052 (2.5 x 1.25 x D8's 5k heroic anchor, HANDOFF s10 option D; revert: 25000 with D8's
-# 8k), Risen Purged 6k = 1.9659 x 3,052. The script sets the shard's own number at the raise.
-SHARD_HEALTH = 15625
-RISEN_HEALTH = 6000
+# shard 19,533 = 2.5 x the 7,813 hard mode anchor (1.25 x D8's 6,250 heroic anchor, HANDOFF s10 option D, +25% in
+# heroic-health-25; the C++ rounds each step; revert: 25000 with D8's 8k), Risen Purged 7.5k. The script sets the
+# shard's own number at the raise.
+SHARD_HEALTH = 19533
+RISEN_HEALTH = 7500
 _BASE_HP_60_WARRIOR = 3052
 SHARD_HEALTH_MODIFIER = round(SHARD_HEALTH / _BASE_HP_60_WARRIOR, 4)
 RISEN_HEALTH_MODIFIER = round(RISEN_HEALTH / _BASE_HP_60_WARRIOR, 4)

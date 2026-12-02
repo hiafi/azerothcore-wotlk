@@ -8,13 +8,13 @@ ZigrisLogic.h names the same ids).
 - 9736 Quartermaster Zigris: boss_quartermaster_zigris_rework (SmartAI off: the stock boss is C++ only, there are no
   rows to drop), normal HealthModifier 47.281 (140k at 5 players on the level 59 warrior base 2,961), stun immune
   (1972), INSTANCE_BIND, the stock DamageModifier 3.5 (the live 5 is a mod-progression leftover; WP-T tunes melee).
-  Heroic health 185k and the tier's melee are WP-H's heroic template (source/world/dungeons/blackrock_spire.py). The
+  Heroic health 231.25k and the tier's melee are WP-H's heroic template (source/world/dungeons/blackrock_spire.py). The
   stock Stun Bomb 16497, Hooked Net 15609 and healing potion 15504 are no longer cast (the script is new); Shoot 16496
   stays. His loot (two potions, the Blackrock Bracer of quest 8994) is untouched.
 - 300707 Clockwork Sheep (ZG6, heroic only): the Explosive Sheep, 3,000 health (HealthModifier 0.98296:
   ceil(3,052 x 0.98296) = 3,000 on the level 60 warrior base), display 3886 (the SheepRobo skin, not the engineering
   2675), passive and harmless to touch: Zigris drives it with the kit Chaser and blows it up. npc_brs_clockwork_sheep
-  (a NullCreatureAI). Its heroic template is WP-H's `_KIT_ADD_HEROIC` (3,000 as well; difficulty_entry_1 310290, the
+  (a NullCreatureAI). Its heroic template is WP-H's `_KIT_ADD_HEROIC` (3,750; difficulty_entry_1 310290, the
   third wave 1 kit add of heroic_ids.lock's order).
 - The Supply Crate 301252, Net Trap 301253 and Powder Keg 301254 gameobjects, the crates' spawns and his six texts are
   the core SQL rev rev_quartermaster_zigris_blackrock_spire.sql (dbc-tools has no gameobject_template declaration).

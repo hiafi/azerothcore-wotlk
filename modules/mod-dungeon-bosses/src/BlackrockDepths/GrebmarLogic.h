@@ -169,7 +169,7 @@ namespace BrdGrebmar
     inline constexpr float kFinalePct = 30.f;                   // GR8: at 30% health
 
     // Health at 5 players (handoff 3.6; heroic by WP-H's overrides). Grebmar's own are the S0 boss columns.
-    inline constexpr NH<std::uint32_t> kHoundHealth{ 5000, 9000 };
+    inline constexpr NH<std::uint32_t> kHoundHealth{ 5000, 11250 };
 
     // Kick priorities (the interrupt list): the whistle is a reward on normal, expected on heroic (S1 Heroic). Lick
     // Wounds is the stop list's (a reward on both).

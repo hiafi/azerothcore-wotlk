@@ -10,7 +10,7 @@ SQL rev rev_warmaster_voone_blackrock_spire.sql).
   boss_warmaster_voone stays registered, unbound by this data), normal 174k at 5 players (HealthModifier 60.606 on the
   level 58 warrior class base 2,871; the flex scaler multiplies it at the pull), stun immune (1972: stun, no silence, so
   the heroic War Cry can be silenced, handoff s7 #16), INSTANCE_BIND. DamageModifier 3.5, the stock value (the live 7.5
-  is a mod-progression leftover; WP-T tunes melee). Heroic health 230k and the tier's melee are WP-H's
+  is a mod-progression leftover; WP-T tunes melee). Heroic health 287.5k and the tier's melee are WP-H's
   (source/world/dungeons/blackrock_spire.py). The Mor Grayhoof trigger 45841 and the brazier are untouched, and so are
   his loot rows (L-1's).
 - 300704 Chain Anchor: the invisible unit that stands on each stuck axe. It throws the axe's flight home (the Recall's

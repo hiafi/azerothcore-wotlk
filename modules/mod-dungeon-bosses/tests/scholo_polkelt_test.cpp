@@ -56,7 +56,7 @@ namespace
         CHECK(kFirstBatchMs == 10000 && kBatchEveryMs == 15000);
         CHECK(kWalkersPerBatch(false) == 2 && kRootedPerBatch(false) == 1);
         CHECK(kWalkersPerBatch(true) == 3 && kRootedPerBatch(true) == 3);
-        CHECK(kSpecimenHealth(false) == 6000 && kSpecimenHealth(true) == 9000);
+        CHECK(kSpecimenHealth(false) == 6000 && kSpecimenHealth(true) == 11250);
         CHECK(kFuseMs == 2000 && kChainedFuseMs == 1000 && Near(kBurstRadius, 6.f));
         CHECK(Near(kBurstPct(false), 30.f) && Near(kBurstPct(true), 40.f));
         CHECK(kRipeAfterMs == 30000 && kRipeWarnMs == 3000 && Near(kRipeRadius, 12.f));
@@ -155,8 +155,8 @@ namespace
         // The reaction's hit: 1.5% of his health, divided by his Corroded so the hit lands at 1.5%.
         CHECK(CatalystBasePoints(175000, 0) == 2625);
         CHECK(CatalystBasePoints(175000, 10) == 1750);
-        CHECK(CatalystBasePoints(360000, 0) == 5400);
-        CHECK(CatalystBasePoints(360000, 20) == 3600);      // capped at 10 stacks (+50%)
+        CHECK(CatalystBasePoints(450000, 0) == 6750);
+        CHECK(CatalystBasePoints(450000, 20) == 4500);      // capped at 10 stacks (+50%)
         CHECK(CorrodedAfterReaction(0) == 1 && CorrodedAfterReaction(9) == 10 && CorrodedAfterReaction(10) == 10);
     }
 
@@ -367,10 +367,10 @@ namespace
         FightProfile const h = ProfileFor(true, false);
         CHECK(h.heroic && h.hardened && h.noxious && h.grades && h.bossState);
         CHECK(h.walkers == 3 && h.rooted == 3 && h.poolCap == 8);
-        // The Graduate Examiner: heroic values for both mechanics, 80k, no enrage, no texts, no grades, no boss state.
+        // The Graduate Examiner: heroic values for both mechanics, 100k, no enrage, no texts, no grades, no boss state.
         FightProfile const e = ProfileFor(false, true);
         CHECK(e.heroic && e.hardened && !e.noxious && !e.talks && !e.grades && !e.bossState);
-        CHECK(e.walkers == 3 && e.rooted == 3 && e.poolCap == 8 && e.maxHealth == 80000);
+        CHECK(e.walkers == 3 && e.rooted == 3 && e.poolCap == 8 && e.maxHealth == 100000);
         CHECK(ProfileFor(true, true).maxHealth == kExaminerHealth);
     }
 

@@ -3,7 +3,7 @@
  * spell ids, the per-difficulty tuning, the Soul meter's rules, the never-paused fight timeline, the Soulstorm waves,
  * the floor picks of the Coven and the numbers of her detention lesson and her examiner mode. Build spec: SC 1431-1488
  * (build spec), SC 1250-1430 (design: pitch B "Soul stacks", approved 2026-10-31), MA1-MA9; handoff section 3.4 rows
- * MA, section 3.5 row S5, section 3.6 (normal 160k, heroic 250k, examiner 80k), section 3.7 (the Coven's lesson).
+ * MA, section 3.5 row S5, section 3.6 (normal 160k, heroic 312.5k, examiner 100k), section 3.7 (the Coven's lesson).
  *
  * Damage percentages are of the reference health row (normal 3,670 / heroic 4,120 non-tank at level 60).
  */
@@ -169,7 +169,7 @@ namespace ScholoMalicia
     }
 
     // MA4 Call a Student: 15 s, then every 25 s; 1 shade (normal) / 2 (heroic), 15 to 25 yd from her. Killed: 4 souls
-    // where it dies. Alive 20 s: it walks into her (+4 Bound Soul). 12k / 18k health (the template, WP-H's override).
+    // where it dies. Alive 20 s: it walks into her (+4 Bound Soul). 12k / 22.5k health (the template, WP-H's override).
     std::uint32_t constexpr kCallFirstMs = 15000;
     std::uint32_t constexpr kCallEveryMs = 25000;
     inline constexpr NH<std::uint32_t> kShadeCount{ 1, 2 };
@@ -180,7 +180,7 @@ namespace ScholoMalicia
     std::uint32_t constexpr kShadeWalkInMs = 20000;
     float constexpr kShadeBindYd = 3.f;                 // this close to her, the shade is bound (+4)
     std::uint32_t constexpr kShadeRepathMs = 1000;
-    inline constexpr NH<std::uint32_t> kShadeHealth{ 12000, 18000 };
+    inline constexpr NH<std::uint32_t> kShadeHealth{ 12000, 22500 };
     // The shades' Volley (the stock 17228 behind a 2 s kickable cast): first after 4 s, then every 8 s while it stands.
     std::uint32_t constexpr kShadeVolleyFirstMs = 4000;
     std::uint32_t constexpr kShadeVolleyEveryMs = 8000;
@@ -482,10 +482,10 @@ namespace ScholoMalicia
 
     // ----------------------------------------------------------------------------------------------------------------
     // Examiner mode (S13, the Graduate Exam; SC 3046): the same fight at heroic values on the examiner entry
-    // (NPC_SC_EXAMINER_MALICIA 300548), 80k, with no boss state, gates or grades.
+    // (NPC_SC_EXAMINER_MALICIA 300548), 100k, with no boss state, gates or grades.
     // ----------------------------------------------------------------------------------------------------------------
 
-    std::uint32_t constexpr kExaminerHealth = 80000;
+    std::uint32_t constexpr kExaminerHealth = 100000;
 }
 
 #endif

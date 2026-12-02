@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Stratholme S1: The Unforgiven (10516), the pure, host-testable part (no engine headers).
  * Build spec ST 616-676 (docs/dungeons/stratholme-rework.md), design ST 441-615, handoff section 3.4 rows UF, section
- * 3.5 row S1, section 3.6 (normal 185k, heroic 250k), section 3.8 #1 (the plaza: two march lanes, two cordons, five
+ * 3.5 row S1, section 3.6 (normal 185k, heroic 312.5k), section 3.8 #1 (the plaza: two march lanes, two cordons, five
  * bays). Tested by tests/strat_unforgiven_test.cpp.
  *
  *   Spells         the WP's ids, inside kSpellsUnforgiven (206420-206439), declared in apps/dbc-tools
@@ -126,10 +126,10 @@ namespace StratUnforgiven
     inline constexpr std::uint32_t kFirelightSoakWarnMs = 500;
 
     // UF5 The Accusation: first at 15 s, every 35 s, until the Last Soul. Yell line 2; Accused on a random non-tank; 3
-    // phantoms (heroic 4) rise around him (6,000 / 9,000 health: the templates) and drift to the accused.
+    // phantoms (heroic 4) rise around him (6,000 / 11,250 health: the templates) and drift to the accused.
     inline constexpr Cadence kAccusation{ 15000, 35000 };
     inline constexpr NH<std::uint32_t> kPhantomCount{ 3, 4 };
-    inline constexpr NH<std::uint32_t> kPhantomHealth{ 6000, 9000 };
+    inline constexpr NH<std::uint32_t> kPhantomHealth{ 6000, 11250 };
     inline constexpr std::uint32_t kPhantomLifeMs = 20000;
     // A phantom rises (stands still) this long before it drifts.
     inline constexpr std::uint32_t kPhantomRiseMs = 1500;

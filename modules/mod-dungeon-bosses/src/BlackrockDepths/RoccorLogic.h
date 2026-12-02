@@ -127,7 +127,7 @@ namespace BrdRoccor
     inline constexpr std::uint32_t kLoosedFadeMs = 1500;    // the crumble or merge look before the despawn
     inline constexpr float kLoosedSpawnYd = 3.f;
     inline constexpr float kLoosedOpeningThreat = 100.f;    // on its pick: any tank's first hits take it back
-    inline constexpr NH<std::uint32_t> kLoosedHealth{ 7000, 12000 };    // the templates (dbc-tools, WP-H's heroic)
+    inline constexpr NH<std::uint32_t> kLoosedHealth{ 7000, 15000 };    // the templates (dbc-tools, WP-H's heroic)
 
     // Heroic: a Loosed Earth caught in the Rampage lane merges back into him for 3% of his health.
     inline constexpr float kMergeHealPct = 3.f;

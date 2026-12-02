@@ -402,9 +402,9 @@ int main()
     CHECK(kKillingFrenzyPct(false) == 25 && kKillingFrenzyPct(true) == 40);
     CHECK(kHeartHealPct(false) == 10.f && kHeartHealPct(true) == 15.f);
     CHECK(kFailedPatientsPerOperation(false) == 2 && kFailedPatientsPerOperation(true) == 3);
-    CHECK(kFailedPatientHealth(false) == 6000 && kFailedPatientHealth(true) == 9000);
+    CHECK(kFailedPatientHealth(false) == 6000 && kFailedPatientHealth(true) == 11250);
     CHECK(kScalpelStabPct == 5.f && kStitchedWoundPct == 15);
-    CHECK(kExaminerHealth == 80000);
+    CHECK(kExaminerHealth == 100000);
 
     // ---- KR1 / KR8 timing -------------------------------------------------------------------------------------------
     CHECK(NextOperationAt(15000, 30000) == 45000);              // operations at 15, 45, 75 s

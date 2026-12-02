@@ -15,7 +15,7 @@
  *                       it on normal, one on heroic): a 2 s marker, 6 yd, 20% (30%) Holy and Weakened
  *   GD1d Briar          (normal) the bloom leaves a 4 yd briar for the fight, 10% Nature a second, slowed 50% inside;
  *                       at most six, a seventh withers the oldest
- *   GD1e Bramble        (heroic) the bloom grows a rooted 8k Blessed Bramble with a 5 yd briar (15% a second,
+ *   GD1e Bramble        (heroic) the bloom grows a rooted 10k Blessed Bramble with a 5 yd briar (15% a second,
  *                       slowed) until it dies
  *   GD1f Pollen         (heroic) every bramble pulses Blessed Pollen to everyone every 2 s: 1%, then 1% more a pulse,
  *                       up to 20%

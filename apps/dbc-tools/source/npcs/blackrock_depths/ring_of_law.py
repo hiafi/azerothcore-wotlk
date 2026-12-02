@@ -12,7 +12,7 @@ the same change (lib/test_blackrock_depths_ring_of_law.py pins the three togethe
 - The six wave mobs: bound to npc_ring_beast_rework (SmartAI off: the rev drops their 14 rows), the build spec's normal
   health at the level 51 warrior base 2,292 (3-mob waves 18,000 each, Thundersnouts 26,000, Borer Beetles 9,000; level
   50 ones 3.4% less), their stock levels, faction, DamageModifier 1 and loot. Heroic health is WP-H's
-  (source/world/dungeons/blackrock_depths.py: 28k, 42k, 14k).
+  (source/world/dungeons/blackrock_depths.py: 35k, 52.5k, 17.5k).
 
 Spells (looks from ._visuals, WP-V-1's RL_* / RW_* picks; every look unconfirmed until seen in game):
 

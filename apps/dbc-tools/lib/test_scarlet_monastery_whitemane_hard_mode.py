@@ -229,7 +229,7 @@ class WhitemaneHardModeTest(unittest.TestCase):
         self.assertEqual(c["ScriptName"], "npc_sm_vigil_fairbanks" if common.BIND_WAVE_2 else "")
         self.assertEqual(c["AIName"], "")
         self.assertEqual((c["minlevel"], c["maxlevel"], c["rank"], c["unit_class"], c["faction"]), (60, 60, 1, 2, 67))
-        self.assertAlmostEqual(c["HealthModifier"] * 2442, 130000, delta=10)
+        self.assertAlmostEqual(c["HealthModifier"] * 2442, 162500, delta=10)
         self.assertEqual(c["CreatureImmunitiesId"], 1972)                               # stun immune
         self.assertEqual((c["lootid"], c["flags_extra"] & 1), (0, 0))                   # no loot, no bind
         self.assertEqual(c["unit_flags"], 0)                                            # attackable (rule 10)

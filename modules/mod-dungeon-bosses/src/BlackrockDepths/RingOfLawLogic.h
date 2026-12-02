@@ -474,21 +474,21 @@ namespace BrdRingOfLaw
     // Index = the stock RingMobs order (BlackrockDepthsRework::kRingWaveMobs, the saved roll DATA_RING_WAVE).
     inline constexpr std::array<WaveKind, 6> kWaveTypes{ {
         { BlackrockDepthsRework::NPC_DREDGE_WORM, 3, Signature::Burrow, false, 6000, 12000,
-            SPELL_STOCK_DREDGE_SICKNESS, 18000, 28000, 7.853403f,
+            SPELL_STOCK_DREDGE_SICKNESS, 18000, 35000, 7.853403f,
             { { { SPELL_RW_WORM_POISON, CastTarget::Random, 4000, 8000 },
                 { SPELL_RW_WORM_VENOM_SPIT, CastTarget::Random, 6000, 6000 } } } },
         { BlackrockDepthsRework::NPC_DEEP_STINGER, 3, Signature::TailSting, false, 5000, 10000,
-            SPELL_STOCK_BARBED_STING, 18000, 28000, 7.853403f,
+            SPELL_STOCK_BARBED_STING, 18000, 35000, 7.853403f,
             { { { SPELL_STOCK_CLEAVE, CastTarget::Victim, 4000, 5000 }, {} } } },
         { BlackrockDepthsRework::NPC_DARK_SCREECHER, 3, Signature::Screech, true, 4000, 18000,
-            SPELL_STOCK_AURAL_SHOCK, 18000, 28000, 7.853403f, { { {}, {} } } },
+            SPELL_STOCK_AURAL_SHOCK, 18000, 35000, 7.853403f, { { {}, {} } } },
         { BlackrockDepthsRework::NPC_THUNDERSNOUT, 2, Signature::Thunderclap, true, 4000, 8000,
-            SPELL_STOCK_DISJUNCTION, 26000, 42000, 11.343804f,
+            SPELL_STOCK_DISJUNCTION, 26000, 52500, 11.343804f,
             { { { SPELL_RW_LIZARD_BOLT, CastTarget::Random, 5000, 6000 }, {} } } },
         { BlackrockDepthsRework::NPC_CAVE_CREEPER, 3, Signature::VenomSpit, false, 5000, 10000,
-            SPELL_STOCK_CREEPER_VENOM, 18000, 28000, 7.853403f, { { {}, {} } } },
+            SPELL_STOCK_CREEPER_VENOM, 18000, 35000, 7.853403f, { { {}, {} } } },
         { BlackrockDepthsRework::NPC_BORER_BEETLE, 6, Signature::AcidBurst, true, 0, 0,
-            SPELL_STOCK_PUTRID_ENZYME, 9000, 14000, 3.926701f,
+            SPELL_STOCK_PUTRID_ENZYME, 9000, 17500, 3.926701f,
             { { { SPELL_STOCK_PIERCE_ARMOR, CastTarget::Random, 4000, 45000 }, {} } } },
     } };
 

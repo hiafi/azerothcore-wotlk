@@ -585,7 +585,7 @@ namespace GnomereganRework
     // DATA_HARD_MODE_VERDICT values (RB-24: the pull passes its decision as data).
     std::uint32_t constexpr kVerdictNone = 0;
     std::uint32_t constexpr kVerdictPlain = 1;      // a pull with no hard mode packages (plain heroic)
-    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the packages: 800,000, the loot bit, slot 6
+    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the packages: 1,000,000, the loot bit, slot 6
 
     // The pull arms only on an armed verdict with the flag set on heroic.
     constexpr bool HardModeArmed(bool heroic, std::uint32_t flag, std::uint32_t verdict)
@@ -780,21 +780,21 @@ namespace GnomereganRework
 
     namespace Health
     {
-        NH<std::uint32_t> constexpr kTechbot{ 60001, 333333 };          // 70.34 on 853 (spec 30,000 / 250,000)
-        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 466667 };   // 77.37 (spec 33,000 / 350,000)
-        NH<std::uint32_t> constexpr kElectrocutioner{ 68002, 400000 };  // 79.72 (spec 34,000 / 300,000)
-        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 333333 };      // 65.65 (spec 28,000 / 250,000)
-        NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 373333 };    // 70.34 (spec 30,000 / 280,000)
-        NH<std::uint32_t> constexpr kThermaplugg{ 80003, 466667 };      // 93.79 (spec 40,000 / 350,000)
-        std::uint32_t constexpr kWholeWorkshop = 800000;                // section 7 #1 A (spec 600,000 x4/3)
-        NH<std::uint32_t> constexpr kDarkIronAmbassador{ 42017, 260000 };   // 57.4 on 732 (section 7 #41 A; WP-H)
+        NH<std::uint32_t> constexpr kTechbot{ 60001, 416667 };          // 70.34 on 853 (spec 30,000 / 312,500)
+        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 583333 };   // 77.37 (spec 33,000 / 437,500)
+        NH<std::uint32_t> constexpr kElectrocutioner{ 68002, 500000 };  // 79.72 (spec 34,000 / 375,000)
+        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 416667 };      // 65.65 (spec 28,000 / 312,500)
+        NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 466667 };    // 70.34 (spec 30,000 / 350,000)
+        NH<std::uint32_t> constexpr kThermaplugg{ 80003, 583333 };      // 93.79 (spec 40,000 / 437,500)
+        std::uint32_t constexpr kWholeWorkshop = 1000000;               // section 7 #1 A (spec 750,000 x4/3)
+        NH<std::uint32_t> constexpr kDarkIronAmbassador{ 42017, 325000 };   // 57.4 on 732 (section 7 #41 A; WP-H)
 
         // Unscaled kit units (LESSONS 1 #5): the spec's numbers.
-        NH<std::uint32_t> constexpr kDupeBug{ 300, 4000 };
-        NH<std::uint32_t> constexpr kSecurityAssistant{ 450, 6000 };
-        NH<std::uint32_t> constexpr kSecurityDefender{ 1200, 12000 };
-        NH<std::uint32_t> constexpr kWalkingBomb{ 400, 5000 };
-        std::uint32_t constexpr kWalkingBombHardMode = 7000;
+        NH<std::uint32_t> constexpr kDupeBug{ 300, 5000 };
+        NH<std::uint32_t> constexpr kSecurityAssistant{ 450, 7500 };
+        NH<std::uint32_t> constexpr kSecurityDefender{ 1200, 15000 };
+        NH<std::uint32_t> constexpr kWalkingBomb{ 400, 6250 };
+        std::uint32_t constexpr kWalkingBombHardMode = 8750;
     }
 
     // The normal HealthModifier of each slot's DT row (S0's stubs; the boss WPs own the rows now).

@@ -10,7 +10,7 @@ spawn masks, no event spawns, the exile normal-only), the two declared encounter
 Techbot, 1107 the Alert System; both credit by kill), the roles / skip / extra declarations, the boss overrides against
 the build spec's numbers (handoff 3.6, pinned to the header's `Health` table) with the stun immunity set, flags_extra
 and detection range pinned to the normal rows' `boss_columns()`, the Ambassador's numbers (normal 42,017, heroic
-260,000), the unscaled adds, the kit units' overrides following their `creature_template()` declarations (a docstring
+325,000), the unscaled adds, the kit units' overrides following their `creature_template()` declarations (a docstring
 or comment naming the entry does not count; the text scan agrees with the real npc package), the predicted heroic ids
 (`_HEROIC_ID`), and the expansion against the live replay: no ERROR or WARNING (bar the two that only the boss WPs'
 `difficulty_entry_1` clears), the six heroic encounters paired with the normal rows in OrderIndex order and their
@@ -95,8 +95,8 @@ KIT_HEADER = {
     301106: "kDupeBug", 301111: "kSecurityAssistant", 301112: "kSecurityDefender", 301120: "kWalkingBomb",
     301121: "kWalkingBomb", 301122: "kWalkingBomb", 301123: "kWalkingBomb",
 }
-KIT_HEALTH = {301106: 4_000, 301111: 6_000, 301112: 12_000, 301120: 5_000, 301121: 5_000, 301122: 5_000,
-              301123: 5_000}
+KIT_HEALTH = {301106: 5_000, 301111: 7_500, 301112: 15_000, 301120: 6_250, 301121: 6_250, 301122: 6_250,
+              301123: 6_250}
 # the kit units that get a heroic template (the extra= creatures bar the exile), in entry order
 # (INT reconcile: the hard mode's puddle 301135 and fist 301136 are unselectable helpers and run on their normal entry)
 KIT_EXTRA = (301105, 301106, 301110, 301111, 301112, 301120, 301121, 301122, 301123, 301124)
@@ -113,8 +113,8 @@ FIRST_HEROIC_ID = 310543
 STOCK_SET_COUNT = 32
 HEROIC_LOOT_BOSSES = (301105, 7079, 6235, 301110, 7800, 6228)
 # stock trash ranks and the tier's heroic rows (health, melee per 2.0 s swing)
-TIER_BY_RANK = {0: ("normal", 12_000, 200), 1: ("elite", 37_000, 550), 2: ("rare", 74_000, 900),
-                4: ("rare", 74_000, 900)}
+TIER_BY_RANK = {0: ("normal", 15_000, 200), 1: ("elite", 46_250, 550), 2: ("rare", 92_500, 900),
+                4: ("rare", 92_500, 900)}
 
 
 def _load_common():
@@ -280,7 +280,7 @@ class DeclarationTest(unittest.TestCase):
     def test_the_header_health_table_has_no_unpinned_unit(self):
         header = _header_health()
         self.assertEqual(set(header), HEADER_NAMES)
-        self.assertEqual(_header_constant("kWholeWorkshop"), 800_000)  # the hard mode: by script, not a template
+        self.assertEqual(_header_constant("kWholeWorkshop"), 1_000_000)  # the hard mode: by script, not a template
 
     def test_the_ambassador_is_the_headers_row_on_both_difficulties(self):
         header = _header_health()["kDarkIronAmbassador"]
@@ -290,7 +290,7 @@ class DeclarationTest(unittest.TestCase):
             expected["columns"] = {"lootid": _source_table("_HEROIC_ID")[AMBASSADOR]}
         got = {k: (dict(v) if k == "columns" else v) for k, v in overrides[AMBASSADOR].items()}
         self.assertEqual(got, expected)
-        self.assertEqual(header, (42_017, 260_000))
+        self.assertEqual(header, (42_017, 325_000))
         # normal: HealthModifier 57.4 on the level 28 paladin base 732, DamageModifier 3.0 (stock 7.5)
         text = (KIT_DIR / "dark_iron_ambassador.py").read_text(encoding="utf-8")
         self.assertIn("creature_template_columns(6228, HealthModifier=57.4, DamageModifier=3.0)", text)

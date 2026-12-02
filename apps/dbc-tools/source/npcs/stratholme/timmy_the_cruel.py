@@ -10,11 +10,11 @@ its creature: the Playmate 300604).
   2472270), the build spec's normal health (170k: HealthModifier 59.213 on the level 58 warrior class base 2,871),
   DamageModifier 13 (the stock value, base SQL: "the hardest raw melee on the Scarlet side"), stun immunity 1972 (the
   build spec's "own set, stun immune, interruptible": handoff s7 #3 rules 1972, which holds no SILENCE or INTERRUPT, so
-  Patty Cake can be kicked), INSTANCE_BIND. Heroic health 225k and the tier's melee are WP-H's
+  Patty Cake can be kicked), INSTANCE_BIND. Heroic health 281.25k and the tier's melee are WP-H's
   (source/world/dungeons/stratholme.py). Thrash 12787 (his creature_addon aura), Ravenous Claw 17470 and Enrage 8599
   stay stock (DD scales them on heroic).
 - 300604 Playmate (TC7): his look (the white ghoul, display 571) a little smaller (model scale 0.8), level 58 undead,
-  faction 21 (his), HealthModifier 1.74155: ceil(2,871 x 1.74155) = 5,000 (heroic 7,000 is WP-H's `_KIT_ADD_HEROIC`,
+  faction 21 (his), HealthModifier 1.74155: ceil(2,871 x 1.74155) = 5,000 (heroic 8,750 is WP-H's `_KIT_ADD_HEROIC`,
   applied because this file declares it; the heroic row is 310193, the lock's id after the Gutter Rat 310192 and before
   S7's Infernal 310194). DamageModifier 2 (a third of a Gutter Rat volley's bite rate on the frozen: three playmates on
   one frozen player are about 350 a second). npc_st_playmate: emerge emote 449, yells "TIMMY!", goes for frozen
@@ -113,7 +113,7 @@ if BIND_WAVE_2:
 
     # --- 300604 Playmate (TC7) ----------------------------------------------------------------------------------------
 
-    # Level 58 warrior class: ceil(2,871 x 1.74155) = 5,000 (heroic 7,000: stratholme.py `_KIT_ADD_HEROIC`).
+    # Level 58 warrior class: ceil(2,871 x 1.74155) = 5,000 (heroic 8,750: stratholme.py `_KIT_ADD_HEROIC`).
     playmate_300604 = creature_template(
         300604, 'Playmate', **{
             **KIT_CREATURE, 'minlevel': 58, 'maxlevel': 58, 'rank': 0, 'unit_class': 1, 'unit_flags': 0,

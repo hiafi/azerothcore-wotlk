@@ -24,7 +24,7 @@
  * Hook order: OnEngage after B8's own engage (encounter begun, descriptor set, timeline started; B8 says its pull yell
  * on every pull: the horn emote, line 7, is B9's when the horn is blown). OnUpdate every AI tick in combat, before
  * B8's beats. OnOrder before an order's tribes are called. OnChampionSummoned right after a champion appears at the
- * ramp foot (B9: the 100k health, Flex::SetHealth); OnChampionDied after B8's own bookkeeping. OnBoulderLanded per
+ * ramp foot (B9: the 125k health, Flex::SetHealth); OnChampionDied after B8's own bookkeeping. OnBoulderLanded per
  * boulder after its hit. OnAxesLanded with the marked players' spots after the axes' hit. OnRiderCharged when a rider
  * reaches its lane's end (return true to keep it: B8 then never moves or despawns it again; B9 owns it). OnAbilityHit
  * for every player his own abilities hit (Cleave, Black Dragonfire, Tail Swipe; never a burn tick): WT14's Caustic
@@ -155,7 +155,7 @@ namespace BrsWyrmthalak
     public:
         virtual ~WyrmthalakHardMode() = default;
 
-        // The pull (B9: the 400k health through DungeonKit::Flex::SetHealth, Tribal Ward, the descriptor edits).
+        // The pull (B9: the 500k health through DungeonKit::Flex::SetHealth, Tribal Ward, the descriptor edits).
         virtual void OnEngage(WyrmthalakFight& /*fight*/) { }
         virtual void OnUpdate(WyrmthalakFight& /*fight*/, uint32 /*diff*/) { }
         virtual void OnDamageTaken(WyrmthalakFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/) { }

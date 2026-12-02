@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Stratholme S8: Balnazzar's hard mode, the Grand Lie (heroic only), the pure, host-testable part
  * (no engine headers): the spell ids, the tuning, the acts, the calls and their twins, the room's halves, the moving
  * swarms' straight lines, the meteor and Dread Slumber timing, the relic spots and the Letter's refusals. Build spec:
- * ST 1920-1999 (Hard mode), ST 2107-2120 (the HM rows); handoff section 3.7, section 3.5 row S8, section 3.6 (600k),
+ * ST 1920-1999 (Hard mode), ST 2107-2120 (the HM rows); handoff section 3.7, section 3.5 row S8, section 3.6 (750k),
  * section 3.8 (the chamber's halves). Tested by tests/strat_grand_lie_test.cpp. The engine side is
  * balnazzar_hard_mode.cpp, on S7's AI through DathrohanFight.h.
  *
@@ -73,9 +73,9 @@ namespace StratGrandLie
     // Tuning (ST "Hard mode" and the HM rows, approved 2026-11-03, rulings 29-33)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health (section 3.6): 600k from the pull, set by the script (create health); a wipe's revert to Dathrohan
+    // Health (section 3.6): 750k from the pull, set by the script (create health); a wipe's revert to Dathrohan
     // restores the template's.
-    std::uint32_t constexpr kHardModeHealth = 600000;
+    std::uint32_t constexpr kHardModeHealth = 750000;
 
     // The acts by health (100-70-40%). An act never goes back.
     enum class Act : std::uint8_t
@@ -500,9 +500,9 @@ namespace StratGrandLie
     std::uint32_t constexpr kConeEveryMs = 20000;
     std::uint32_t constexpr kConeFirstInActMs = 5000;       // after act 2 begins (ST sets only the cadence)
 
-    // HM7 (act 2 on): S7's Inferno every 30 s; the meteor's 3.5 s, 50%; the Infernal 25k and stoking. It never lands
+    // HM7 (act 2 on): S7's Inferno every 30 s; the meteor's 3.5 s, 50%; the Infernal 31.25k and stoking. It never lands
     // in a call's last 4 s.
-    std::uint32_t constexpr kInfernalHealth = 25000;
+    std::uint32_t constexpr kInfernalHealth = 31250;
     std::uint32_t constexpr kInfernoEveryMs = 30000;
     std::uint32_t constexpr kInfernoFirstInActMs = 12000;
     std::uint32_t constexpr kInfernoCastMs = 3500;          // S7's kInfernoCastMs (the meteor lands then)

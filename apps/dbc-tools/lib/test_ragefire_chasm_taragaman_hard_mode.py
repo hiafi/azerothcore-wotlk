@@ -9,7 +9,7 @@ Checks:
   - the six spells sit in the D4H slice and the C++ names the same ids; the burst is a Shadow resolve copy; the
     carrier's aura is 10 min, dropped on a map change and not dispellable; the red aura holds a wipe; the looks use the
     V constants;
-  - the globule: level 60, 6,000 health, its heroic entry the last of WP-H's mint order, no taunt, no knockback, no
+  - the globule: level 60, 7,500 health, its heroic entry the last of WP-H's mint order, no taunt, no knockback, no
     assistance calls, no loot, the stock crimson slime;
   - the SQL: three texts (8 a boss emote), two goobers with the V displays and the scripts the C++ registers, heroic
     spawns only, at the header's spots;

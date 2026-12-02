@@ -194,10 +194,10 @@ namespace BrdRingChampions
     }
 
     // Health (S1 Build spec, rulings 24-25: one shared baseline, two champions back to back): 90k normal on the
-    // template (HealthModifier on the level 52 class base), 150k heroic (WP-H's overrides). Warriors (Gorosh, Grizzle,
-    // Hedrum) on 2,371, paladins (Eviscerator, Ok'thor, Anub'shiah) on 1,897 [db creature_classlevelstats].
+    // template (HealthModifier on the level 52 class base), 187.5k heroic (WP-H's overrides). Warriors (Gorosh,
+    // Grizzle, Hedrum) on 2,371, paladins (Eviscerator, Ok'thor, Anub'shiah) on 1,897 [db creature_classlevelstats].
     inline constexpr std::uint32_t kChampionNormalHealth = 90000;
-    inline constexpr std::uint32_t kChampionHeroicHealth = 150000;
+    inline constexpr std::uint32_t kChampionHeroicHealth = 187500;
     inline constexpr std::uint32_t kWarriorBaseHealth = 2371;
     inline constexpr std::uint32_t kPaladinBaseHealth = 1897;
     inline constexpr float kWarriorHealthModifier = 37.959f;
@@ -434,13 +434,13 @@ namespace BrdRingChampions
         return heroic && order == 2 && !done && healthPct < kRisenChampionAtPct;
     }
 
-    // The Risen (S1 Build spec: 6k normal, 10k heroic; the Risen Champion heroic only, 40k): level 51 / 52 bodies.
+    // The Risen (S1 Build spec: 6k normal, 12.5k heroic; the Risen Champion heroic only, 50k): level 51 / 52 bodies.
     inline constexpr std::uint32_t kRisenNormalHealth = 6000;
-    inline constexpr std::uint32_t kRisenHeroicHealth = 10000;
+    inline constexpr std::uint32_t kRisenHeroicHealth = 12500;
     inline constexpr std::uint32_t kRisenBaseHealth = 2292;    // level 51, class 1 (the wave mobs' base)
     inline constexpr float kRisenHealthModifier = 2.617801f;
     inline constexpr std::uint32_t kRisenChampionNormalHealth = 24000;     // never spawned on normal
-    inline constexpr std::uint32_t kRisenChampionHeroicHealth = 40000;
+    inline constexpr std::uint32_t kRisenChampionHeroicHealth = 50000;
     inline constexpr float kRisenChampionHealthModifier = 10.122f;        // on 2,371 (level 52, class 1)
     // Heroic, the Risen keep their wave mechanic (ruling 20): the group signatures (Burrow, Tail Sting, Venom Spit)
     // run on Anub'shiah's clock, one Risen at a time; Screech and Thunderclap on each Risen's own; Acid Burst on death.

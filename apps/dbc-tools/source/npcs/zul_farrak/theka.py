@@ -9,7 +9,7 @@ patrol are the core SQL rev rev_theka_zul_farrak.sql).
   8600 and Theka Transform 11089), the normal health of s3.6 (175,973 = HealthModifier 91.7 on the level 46 warrior
   base 1,919, s7 #1 A), the stock DamageModifier 2.4, stun immunity 1972 (no interrupt or silence immunity, so the
   plague can be kicked; it holds root immunity, so his hold under the swarm is the script's), INSTANCE_BIND with both
-  assist flags, detection range 12. Heroic 373,260 is WP-H's override (source/world/dungeons/zul_farrak.py).
+  assist flags, detection range 12. Heroic 466,575 is WP-H's override (source/world/dungeons/zul_farrak.py).
 - 301005 Persecutor Swarm (TK1, TK2) and 301006 Penitent Swarm (TK6, TK7): npc_zf_persecutor_swarm and
   npc_zf_penitent_swarm, the stock Scarab's model (display 7470) at object scale 1.3 wearing the swarm cloud 213870,
   not selectable, not attackable (the swarms cannot be fought, designer 2026-11-22); Theka's script moves them. No

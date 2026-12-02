@@ -61,7 +61,7 @@ namespace
     void TestTuning()
     {
         // Section 3.6 / the build spec.
-        CHECK(kLakeHealth == 340000 && kLavaSpawnHealth == 6000 && kRebirths == 0);
+        CHECK(kLakeHealth == 425000 && kLavaSpawnHealth == 7500 && kRebirths == 0);
         CHECK(kFireStormEveryMs == 10000 && kFireStormLifeMs == 20000);
         CHECK(kFireStormLifeMs < BrdIncendius::kFireStormLifeMs);
         CHECK(!kMagmaFistOnTank && !kLavaSurge);
@@ -81,9 +81,9 @@ namespace
         // The 3 s grace covers a sweep slide only if it is shorter than the cast: the tank must not be breathed on
         // for stepping out late.
         CHECK(kBreathGraceMs < kSweepCastMs);
-        // The kill target (S2 tuning): 340k + 60k of spawns at 3,774 effective DPS is about 106 s, ahead of the last
+        // The kill target (S2 tuning): 425k + 75k of spawns at 4,717 effective DPS is about 106 s, ahead of the last
         // crumble at 120 s.
-        CHECK((kLakeHealth + 10 * kLavaSpawnHealth) / 3774 < kCrumbleAtMs.back() / 1000);
+        CHECK((kLakeHealth + 10 * kLavaSpawnHealth) / 4717 < kCrumbleAtMs.back() / 1000);
     }
 
     void TestCrumbleTimer()

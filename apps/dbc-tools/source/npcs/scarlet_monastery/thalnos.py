@@ -9,7 +9,7 @@ ThalnosLogic.h names the same ids). The hard mode (the Desecration: TH7, TH8, th
 - 4543 Bloodmage Thalnos: boss_bloodmage_thalnos_rework (SmartAI off: WP-S0's rev drops rows 0-7; the C++ keeps the
   aggro and kill lines and Scorn's summon under game event 120 on normal), the build spec's normal health (48k =
   HealthModifier 54.054 on the level 32 paladin class base 888), DamageModifier 1.7 (the stock base value), stun
-  immunity 1972, INSTANCE_BIND. Heroic 300k is WP-H's override (source/world/dungeons/scarlet_monastery.py). Shadow
+  immunity 1972, INSTANCE_BIND. Heroic 375k is WP-H's override (source/world/dungeons/scarlet_monastery.py). Shadow
   Bolt 9613, Flame Spike 8814, Flame Shock 8053 and Fire Nova 12470 are retired as his casts (8053 and 12470 carry
   live spell_dbc player overrides: his versions are copies here, rule 15).
 - No boss-kit adds, no new creatures. The pool looks use the shared stalker 300922 (NPC_SM_STALKER, the

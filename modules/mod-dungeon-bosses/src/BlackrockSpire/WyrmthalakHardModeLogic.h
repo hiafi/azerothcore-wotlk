@@ -124,9 +124,9 @@ namespace BrsWarHorn
     // ----------------------------------------------------------------------------------------------------------------
     // Health (ruling 49; section 7 #22: x the flex ladder at the pull, applied through DungeonKit::Flex::SetHealth)
     // ----------------------------------------------------------------------------------------------------------------
-    std::uint32_t constexpr kBossHealthAt5 = 400000;     // 900,000 at 10
-    std::uint32_t constexpr kChampionHealthAt5 = 100000; // 225,000 at 10
-    std::uint32_t constexpr kRiderHealthAt5 = 6000;      // 13,500 at 10
+    std::uint32_t constexpr kBossHealthAt5 = 500000;     // 1,125,000 at 10
+    std::uint32_t constexpr kChampionHealthAt5 = 125000; // 281,250 at 10
+    std::uint32_t constexpr kRiderHealthAt5 = 7500;      // 16,875 at 10
 
     // The base (5-player) health a held boss had before the hard mode raised it: his max health over the ladder of the
     // held count. Put back on an evade or a reset (DD keeps the base a script sets and restores that base on evade).

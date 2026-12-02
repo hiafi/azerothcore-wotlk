@@ -107,7 +107,7 @@ namespace ZfPoolCrew
     namespace Tune
     {
         // GZ15 Wellspring: 20 s, then every 40 s, phases 1 and 2 only; a 6 yd puddle that cannot freeze and grows 2 yd
-        // every 5 s (no cap: rule 23); a random shore point at least 15 yd from every player; 40,000 health (WP-H).
+        // every 5 s (no cap: rule 23); a random shore point at least 15 yd from every player; 50,000 health (WP-H).
         inline constexpr std::uint32_t kWellspringFirstMs = 20000;
         inline constexpr std::uint32_t kWellspringEveryMs = 40000;
         inline constexpr float kWellspringRadiusYd = 6.f;

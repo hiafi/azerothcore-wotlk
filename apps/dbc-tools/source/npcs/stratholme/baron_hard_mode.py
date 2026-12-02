@@ -7,13 +7,13 @@ src/Stratholme/StratholmeRework.h only; BaronHardModeLogic.h names the same ids;
 is src/Stratholme/baron_hard_mode.cpp, a BaronHardMode on S14's AI (BaronFight.h); the opt-in (Ysida's gossip option,
 its `conditions`, her SmartAI select row) and the texts are WP-S15's SQL rev.
 
-- 300589 Ysida, Risen (HM1, the third missed execution): 40,000 health (HealthModifier 13.106 on the level 60 warrior
-  base 3,052, the ST build spec), the Scourge's faction 21, undead, stun immune (1972), no XP and no loot. Display
-  25355 (the Death Knight Initiate outfit on the human female, VISUALS-REPORT gap 22 rank 1) with Hysteria's look
-  (206734). npc_st_ysida_risen: she fixes on the nearest player every second, strikes her victim every 2 s (206733)
-  and throws a Death Coil (206732) every 10 s; no auto attack (DamageModifier 0). Summoned by the Baron (his servant:
-  Unholy Aura counts her, the rot heals her, S14's cleanup despawns her). Hard mode only, so no heroic template
-  (handoff s7 #15; source/world/dungeons/stratholme.py leaves her out).
+- 300589 Ysida, Risen (HM1, the third missed execution): 50,000 health (HealthModifier 16.38269 on the level 60 warrior
+  base 3,052, the ST build spec, +25% 2026-11-30), the Scourge's faction 21, undead, stun immune (1972), no XP and no
+  loot. Display 25355 (the Death Knight Initiate outfit on the human female, VISUALS-REPORT gap 22 rank 1) with
+  Hysteria's look (206734). npc_st_ysida_risen: she fixes on the nearest player every second, strikes her victim every
+  2 s (206733) and throws a Death Coil (206732) every 10 s; no auto attack (DamageModifier 0). Summoned by the Baron
+  (his servant: Unholy Aura counts her, the rot heals her, S14's cleanup despawns her). Hard mode only, so no heroic
+  template (handoff s7 #15; source/world/dungeons/stratholme.py leaves her out).
 
 Spells. The lane and the trail deal their damage through dungeon copies of the mod-boss-mechanics resolve spell (the
 registry's percent of the reference row; the combat log names the mechanic). The execution's blow is set at launch by
@@ -118,11 +118,11 @@ _PRICE_OF_DEFIANCE = 200            # kPriceOfDefiancePct
 
 # --- 300589 Ysida, Risen ---------------------------------------------------------------------------------------------
 
-# Level 60 warrior base 3,052: ceil(3,052 x 13.106) = 40,000 (BaronHardModeLogic.h kRisenHealth).
+# Level 60 warrior base 3,052: ceil(3,052 x 16.38269) = 50,000 (BaronHardModeLogic.h kRisenHealth).
 ysida_risen_300589 = creature_template(
     300589, 'Ysida, Risen', **{
         **KIT_CREATURE, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'unit_class': 1, 'unit_flags': 0,
-        'HealthModifier': 13.106, 'DamageModifier': 0.0, 'BaseAttackTime': 2000, 'ExperienceModifier': 0.0,
+        'HealthModifier': 16.38269, 'DamageModifier': 0.0, 'BaseAttackTime': 2000, 'ExperienceModifier': 0.0,
         'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'RegenHealth': 0, 'lootid': 0, 'pickpocketloot': 0,
         'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'flags_extra': 0x40, 'ScriptName': 'npc_st_ysida_risen',
     },

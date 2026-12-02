@@ -54,7 +54,7 @@ namespace
     void Tuning()
     {
         // ST: 500k, executions 15 s / 25 s with a 3 s cast, lanes 22 s / 30 s with a 3 s marker, the 45 s rot.
-        CHECK((kHardModeHealth) == (uint32_t(500000)));
+        CHECK((kHardModeHealth) == (uint32_t(625000)));
         CHECK((kExecutionFirstMs) == (uint32_t(15000)));
         CHECK((kExecutionEveryMs) == (uint32_t(25000)));
         CHECK((kExecutionCastMs) == (uint32_t(3000)));
@@ -63,7 +63,7 @@ namespace
         CHECK((kLaneWarnMs) == (uint32_t(3000)));
         CHECK((kRotLifeMs) == (uint32_t(45000)));
         CHECK((kTrailLifeMs) == (uint32_t(20000)));
-        CHECK((kRisenHealth) == (uint32_t(40000)));
+        CHECK((kRisenHealth) == (uint32_t(50000)));
         CHECK(Near(kLaneWidth, 6.f));
         CHECK(Near(kExecutionLineWidth, 2.f));
         CHECK(Near(kPriceOfDefiancePct, 200.f));
@@ -72,10 +72,10 @@ namespace
         for (uint32_t t = kExecutionFirstMs; t <= 210000; t += kExecutionEveryMs)
             ++executions;
         CHECK((executions) == (uint32_t(8)));
-        // The rot heal: 1% of 500k a second is 5,000 (about 2 s of the fight's DPS on him, ST tuning note).
-        CHECK((RotHealAmount(kHardModeHealth, kRotHealBossPct)) == (uint32_t(5000)));
-        CHECK((RotHealAmount(7500, kRotHealServantPct)) == (uint32_t(375)));
-        CHECK((RotHealAmount(kRisenHealth, kRotHealServantPct)) == (uint32_t(2000)));
+        // The rot heal: 1% of 625k a second is 6,250 (about 2 s of the fight's DPS on him, ST tuning note).
+        CHECK((RotHealAmount(kHardModeHealth, kRotHealBossPct)) == (uint32_t(6250)));
+        CHECK((RotHealAmount(9375, kRotHealServantPct)) == (uint32_t(468)));
+        CHECK((RotHealAmount(kRisenHealth, kRotHealServantPct)) == (uint32_t(2500)));
         CHECK((RotHealAmount(10, 1.f)) == (uint32_t(1)));
         CHECK((RotHealAmount(0, 5.f)) == (uint32_t(0)));
     }

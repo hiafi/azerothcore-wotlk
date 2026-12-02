@@ -10,9 +10,9 @@ through ArgelmachFight.h); the console line (text group 4), the Activation Conso
 
 - 300836 Magmatron (AR11, AR12): a boss-kit add like D15's three golems (level 55 elite mechanical of his faction on the
   normal row, stun immunity 1972, no loot or XP, bound to D15's npc_brd_argelmach_golem: it never moves or melees). The
-  hard mode is heroic only, so the heroic template is the one that fights: 100,000 health (WP-H's `extra=`,
-  difficulty_entry_1 310413, STAGE-H-REPORT section 3; the script sets 100k at the wake too). The normal row carries
-  100,000 as well (HealthModifier 38.2555 on the warrior base 2,614). Display 8179 (GolemStone molten, V-1). Dormant
+  hard mode is heroic only, so the heroic template is the one that fights: 125,000 health (WP-H's `extra=`,
+  difficulty_entry_1 310413, STAGE-H-REPORT section 3; the script sets 125k at the wake too). The normal row carries
+  125,000 as well (HealthModifier 47.8194 on the warrior base 2,614). Display 8179 (GolemStone molten, V-1). Dormant
   (Stoned, not selectable) on the fourth pedestal while he is idle on heroic; awake from the pull of a hard mode.
 - 300838 Salvaged Core (AR13): a helper on a dead golem's pedestal (not selectable, not attackable, no loot or XP, the
   invisible stalker skin), the source of the wreck's half-rate signature; no heroic template (handoff s7 #2), bound to
@@ -74,7 +74,7 @@ _ICON_GENERIC = 1
 _INCINERATION_CAST_MS = 3000        # kIncinerationCastMs
 _FLAME_WARN_MS = 2000               # kFlameWarnMs
 
-_MAGMATRON_HEALTH_MODIFIER = 38.2555    # ceil(2,614 x 38.2555) = 100,000 at level 55 (kMagmatronHealth)
+_MAGMATRON_HEALTH_MODIFIER = 47.8194    # ceil(2,614 x 47.8194) = 125,000 at level 55 (kMagmatronHealth)
 MAGMATRON_HEROIC_ENTRY = 310413         # heroic_ids.lock (STAGE-H-REPORT s3)
 
 # --- 300836 Magmatron, 300838 the Salvaged Core ----------------------------------------------------------------------

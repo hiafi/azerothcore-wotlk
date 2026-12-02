@@ -141,9 +141,9 @@ class LordOfTheLakeDeclarationTest(unittest.TestCase):
         self.assertEqual(math.ceil(WARRIOR_53_BASE * float(add["HealthModifier"])), health)
         self.assertEqual(add["difficulty_entry_1"], LAVA_SPAWN_HEROIC_ENTRY)
         self.assertEqual([m["CreatureDisplayID"] for m in self.models], [visuals.DISPLAY_LAVA_SPAWN])
-        # The fighting template is WP-H's heroic one (the hard mode is heroic only): the same 6,000.
-        self.assertRegex(HEROIC.read_text(encoding="utf-8"), rf"\b{LAVA_SPAWN}: dict\(health=6_000\)")
-        self.assertEqual(health, 6000)
+        # The fighting template is WP-H's heroic one (the hard mode is heroic only): the same 7,500.
+        self.assertRegex(HEROIC.read_text(encoding="utf-8"), rf"\b{LAVA_SPAWN}: dict\(health=7_500\)")
+        self.assertEqual(health, 7500)
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_brd_lava_spawn,", self.cpp)
 
     def test_the_registry_hits(self):

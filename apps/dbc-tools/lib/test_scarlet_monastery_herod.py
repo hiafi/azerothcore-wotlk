@@ -191,8 +191,8 @@ class HerodTest(unittest.TestCase):
                                int(self._const("kHerodHealth").split(",")[0]), delta=5)
         self.assertAlmostEqual(self._dt("TRAINEE_HEALTH_MODIFIER") * int(self._const("kTraineeBaseHealthL30Mage")),
                                int(self._const("kTraineeHealth").split(",")[0]), delta=1)
-        self.assertEqual(self._const("kHerodHealth"), "66000,320000")
-        self.assertEqual(self._const("kTraineeHealth"), "400,2500")
+        self.assertEqual(self._const("kHerodHealth"), "66000,400000")
+        self.assertEqual(self._const("kTraineeHealth"), "400,3125")
         self.assertEqual(self._const("kHitPct"), "30.f,45.f")
         self.assertEqual(self._const("kItemRavager"), "7612")
 

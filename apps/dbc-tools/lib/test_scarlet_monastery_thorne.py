@@ -120,7 +120,7 @@ class ThorneTest(unittest.TestCase):
                             ("kFurrowRadiusYd", "3.f"), ("kBlessedGroundRadiusYd", "8.f"),
                             ("kBlessedGroundMs", "8000"), ("kPollenCapPct", "20.f"), ("kPollenEveryMs", "2000"),
                             ("kSowDebuffMs", "5000"), ("kThorneHealthNormal", "60000"),
-                            ("kThorneHealthHeroic", "300000"), ("kBrambleHealthHeroic", "8000")):
+                            ("kThorneHealthHeroic", "375000"), ("kBrambleHealthHeroic", "10000")):
             self.assertEqual(self._const(name), value, name)
 
     def test_bless_is_interruptible_and_the_holy_water_bar_is_not(self):

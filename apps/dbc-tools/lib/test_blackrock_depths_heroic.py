@@ -87,16 +87,16 @@ SECTION_END = {1058: 310, 1063: 311, 1065: 312, 1073: 313}  # heroic encounter -
 # Heroic health at 5 players from the build spec (handoff 3.6) and the wave each unit binds in. Wave 1 is sections 1 and
 # 2 (always bound), wave 2 is sections 3 and 4 (behind BIND_WAVE_2).
 WAVE_1_HEALTH = {
-    9018: 230_000, 9025: 190_000, 9319: 150_000, 9024: 220_000, 9041: 180_000, 9042: 85_000, 9476: 170_000,
-    9056: 80_000, 9017: 160_000, 9016: 320_000,
-    9027: 150_000, 9028: 150_000, 9029: 150_000, 9030: 150_000, 9031: 150_000, 9032: 150_000,  # the six champions
-    8925: 28_000, 8926: 28_000, 8927: 28_000, 8933: 28_000, 8928: 42_000, 8932: 14_000,  # the Ring's wave mobs
-    16059: 160_000, 16053: 80_000, 16049: 100_000, 16058: 100_000, 16052: 100_000,  # the Encore
+    9018: 287_500, 9025: 237_500, 9319: 187_500, 9024: 275_000, 9041: 225_000, 9042: 106_250, 9476: 212_500,
+    9056: 100_000, 9017: 200_000, 9016: 400_000,
+    9027: 187_500, 9028: 187_500, 9029: 187_500, 9030: 187_500, 9031: 187_500, 9032: 187_500,  # the six champions
+    8925: 35_000, 8926: 35_000, 8927: 35_000, 8933: 35_000, 8928: 52_500, 8932: 17_500,  # the Ring's wave mobs
+    16059: 200_000, 16053: 100_000, 16049: 125_000, 16058: 125_000, 16052: 125_000,  # the Encore
 }
 WAVE_2_HEALTH = {
-    9033: 210_000, 8983: 220_000, 9537: 200_000, 9541: 12_000, 9543: 60_000, 10043: 9_000, 9502: 230_000,
-    9499: 60_000, 9156: 210_000, 9178: 4_500, 9034: 450_000, 9035: 450_000, 9036: 450_000, 9037: 450_000,
-    9038: 450_000, 9039: 450_000, 9040: 450_000, 9938: 240_000, 9019: 220_000, 8929: 70_000, 10076: 70_000,
+    9033: 262_500, 8983: 275_000, 9537: 250_000, 9541: 15_000, 9543: 75_000, 10043: 11_250, 9502: 287_500,
+    9499: 75_000, 9156: 262_500, 9178: 5_625, 9034: 562_500, 9035: 562_500, 9036: 562_500, 9037: 562_500,
+    9038: 562_500, 9039: 562_500, 9040: 562_500, 9938: 300_000, 9019: 275_000, 8929: 87_500, 10076: 87_500,
 }
 BOSS_HEALTH = {**WAVE_1_HEALTH, **WAVE_2_HEALTH}
 FIRE_IMMUNE = (9017, 9016)  # Incendius and Bael'Gar: 1972 + Fire (1973)
@@ -138,10 +138,10 @@ BOSS_WAVE.update({entry: "2" for entry in WAVE_2_HEALTH if entry not in PLAIN_HE
 PLAIN_WAVE = {entry: "1" for entry in WAVE_1_HEALTH if entry in PLAIN_HEALTH}
 PLAIN_WAVE.update({entry: "2" for entry in WAVE_2_HEALTH if entry in PLAIN_HEALTH})
 KIT_HEALTH = {  # new kit adds (handoff 3.3 ids): heroic health; None = the tier's template (Korv's totems)
-    300780: 12_000, 300781: 9_000, **{e: 10_000 for e in range(300782, 300788)}, 300788: 40_000,
-    300789: None, 300790: None, 300791: None, 300792: 7_000, 300793: 28_000, 300794: 9_000, 300795: 6_000,
-    300830: 15_000, 300831: 4_500, 300832: 7_500, 300833: 37_000, 300834: 37_000, 300835: 37_000, 300836: 100_000,
-    300839: 6_000, 300841: 8_000, 300842: 12_000, 300843: 12_000, 300844: 10_000,
+    300780: 15_000, 300781: 11_250, **{e: 12_500 for e in range(300782, 300788)}, 300788: 50_000,
+    300789: None, 300790: None, 300791: None, 300792: 8_750, 300793: 35_000, 300794: 11_250, 300795: 7_500,
+    300830: 18_750, 300831: 5_625, 300832: 9_375, 300833: 46_250, 300834: 46_250, 300835: 46_250, 300836: 125_000,
+    300839: 7_500, 300841: 10_000, 300842: 15_000, 300843: 15_000, 300844: 12_500,
 }
 # minted after the extraction set, in entry order, wave by wave (the mint-order note in blackrock_depths.py)
 KIT_HEROIC_ID = {entry: 310391 + i for i, entry in enumerate(sorted(KIT_HEALTH))}
@@ -324,7 +324,7 @@ class DeclarationTest(unittest.TestCase):
         overrides = {entry: dict(pairs) for entry, pairs in {e["map_id"]: e for e in reg.dungeons}[230]["heroic"][
             "overrides"]}
         self.assertEqual(sorted(e for e in overrides if e >= 300000), [300780])  # the stalker gets no heroic template
-        self.assertEqual(overrides[300780]["health"], 12_000)
+        self.assertEqual(overrides[300780]["health"], 15_000)
 
     def test_every_override_names_a_listed_creature(self):
         listed = {c["entry"] for c in self.entry["creatures"]}
@@ -573,7 +573,7 @@ class ExpansionTest(unittest.TestCase):
             self.assertAlmostEqual((solved.min_damage + solved.max_damage) / 2, KIT_MELEE[300780], delta=3)
         if "2" in BOUND and 9178 in rows:
             self.assertEqual(int(rows[heroic_entry[9178]]["CreatureImmunitiesId"]), 0)  # no stock -62
-        self.assertEqual(self.reports[8889].solved.health, 37_000)  # elite trash: the tier
+        self.assertEqual(self.reports[8889].solved.health, 46_250)  # elite trash: the tier
         # R-2-FW MIN-2: the Encore's other four (boss role by `extra=`, no credit) do not bind on heroic
         for entry in ENCORE_FOUR:
             self.assertEqual(int(rows[heroic_entry[entry]]["flags_extra"]) & 1, 0, entry)

@@ -141,8 +141,8 @@ class PrototypeDeclarationTest(unittest.TestCase):
                          int(_header_value("kMagmatronHealth")))
         self.assertEqual(row["difficulty_entry_1"], MAGMATRON_HEROIC)
         self.assertEqual(self.models[MAGMATRON], 8179)
-        # WP-H's heroic row carries the same 100k.
-        self.assertRegex(HEROIC_SOURCE.read_text(encoding="utf-8"), r"300836: dict\(health=100_000\)")
+        # WP-H's heroic row carries the same 125k.
+        self.assertRegex(HEROIC_SOURCE.read_text(encoding="utf-8"), r"300836: dict\(health=125_000\)")
 
     def test_the_statue_is_dormant_by_state_and_wears_the_copy(self):
         # R-2-A MA-1: the stock Stoned never landed (immunity 1972 drops FREEZE), so an aura-keyed IsDormant re-summoned
@@ -233,8 +233,8 @@ class PrototypeDeclarationTest(unittest.TestCase):
         self.assertIn("kTagIncineration = BrdArgelmach::TAG_AR_INCINERATION;", _header())
         self.assertIn("kTagFlamethrower = BrdArgelmach::TAG_AR_FLAMETHROWER;", _header())
         # The hard mode's health and the wake thresholds (S3 tuning table, AR4 hard).
-        self.assertEqual(int(_header_value("kBossHealth")), 500_000)
-        self.assertEqual(int(_header_value("kGolemHealth")), 50_000)
+        self.assertEqual(int(_header_value("kBossHealth")), 625_000)
+        self.assertEqual(int(_header_value("kGolemHealth")), 62_500)
         self.assertRegex(_header(), r"kWakePct\{ 80\.f, 60\.f, 40\.f \}")
 
 

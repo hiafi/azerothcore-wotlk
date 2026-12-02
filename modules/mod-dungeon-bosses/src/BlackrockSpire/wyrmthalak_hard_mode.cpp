@@ -7,9 +7,9 @@
  *
  *   WT9  The Muster        the Bloodaxe War Horn (GO 301255, go_brs_war_horn, at the ramp head): on heroic, out of
  *                          combat, before the kill, it lights DATA_WAR_HORN (the instance's per-pull flag, refused
- *                          otherwise), his emote line 7 and the horn's burst. The pull reads it (B8): 400k x the flex
+ *                          otherwise), his emote line 7 and the horn's burst. The pull reads it (B8): 500k x the flex
  *                          ladder, all three champions with the first order (10 s), two tribes an order (25 s).
- *   Champions              100k each x the ladder (Flex::SetHealth as they appear on the ramp).
+ *   Champions              125k each x the ladder (Flex::SetHealth as they appear on the ramp).
  *   WT10 Stolen Boulders   every boulder leaves a Stolen Magic shard (Urok's 300706, UrokShards.h) at its center:
  *                          taken on touch (2 yd), no buff; left 10 s it crawls 3 yd/s to the Spirestone Champion: +1
  *                          Stolen Power (+5% damage); at 5 a 3 s cast, then the Overcharge: 40% to every player within
@@ -18,7 +18,7 @@
  *                          (Stuck Axe 301250 + Chain Anchor 300704, Voone's) chained to him: a live 2 yd line, 10%
  *                          and Weakened per crossing, every 2 s from 2 s to 8 s; at 8 s the 1.5 s taut warning of the
  *                          3 yd haul from the axe to him (35%, Weakened), then the axe flies home. G1 drill tag 6.
- *   WT12 Riders stay       up to 4 / 8 riders a fight turn and fight after their charge: attackable 6k x the ladder,
+ *   WT12 Riders stay       up to 4 / 8 riders a fight turn and fight after their charge: attackable 7.5k x the ladder,
  *                          each after a random player (the kit's Chaser, no threat, a new pick every 8 s), Rabies on
  *                          their melee (1.5% a stack every 3 s, 5, Disease); past the cap they ride back down.
  *   WT13 Tribal Ward       -20% damage taken a stack on him, one stack per living champion (60% with all three).

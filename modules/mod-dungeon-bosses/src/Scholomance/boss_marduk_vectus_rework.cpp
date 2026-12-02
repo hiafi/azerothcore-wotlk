@@ -17,8 +17,8 @@
  *                   45% / 60% Fire, no Weakened; heroic, the circles burn 10 s (ImpactThenLinger).
  *   MV2 Exercise    a 6 yd Stack on a marked non-tank (4 s); the students fire Shadow Bolts at the target: 160% / 240%
  *                   split among the players inside, at most 75% each (DungeonKit::SplitShares).
- *   MV3 Pop Quiz    one student stands (attackable, 8k / 12k) and casts a 5 s interruptible volley; finished, it hits
- *                   everyone for 30% / 50% and the student graduates: a Graduate (15k / 22k, Shadow Bolt on random
+ *   MV3 Pop Quiz    one student stands (attackable, 8k / 15k) and casts a 5 s interruptible volley; finished, it hits
+ *                   everyone for 30% / 50% and the student graduates: a Graduate (15k / 27.5k, Shadow Bolt on random
  *                   players) joins the fight, at most 3 alive at once; interrupted, the student sits back down.
  *   MV4 Ebon Sweep  Marduk: every 15 s from 10 s, a 2 s wind-up and emote, then a 10 yd Frontal of 90 / 120 degrees,
  *                   60% / 70% Shadow to everyone in it but his target; the tank takes his own heavy hit (R2 S-1).

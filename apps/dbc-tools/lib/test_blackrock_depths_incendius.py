@@ -137,7 +137,7 @@ class IncendiusDeclarationTest(unittest.TestCase):
         self.assertEqual(row["flags_extra"] & INSTANCE_BIND, INSTANCE_BIND)
         normal, heroic = _header_nh("kBossHealth")
         self.assertLessEqual(abs(math.ceil(WARRIOR_53_BASE * row["HealthModifier"]) - int(normal)), 2)
-        self.assertEqual(int(heroic), 160_000)
+        self.assertEqual(int(heroic), 200_000)
         self.assertAlmostEqual(float(row["DamageModifier"]), 3.5)
         self.assertIn("RegisterDungeonReworkCreatureAI(boss_lord_incendius_rework,", self.cpp)
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_brd_ember_of_incendius,", self.cpp)
@@ -156,7 +156,7 @@ class IncendiusDeclarationTest(unittest.TestCase):
         self.assertEqual(float(add["ExperienceModifier"]), 0.0)
         normal, heroic = _header_nh("kEmberHealth")
         self.assertEqual(math.ceil(WARRIOR_53_BASE * float(add["HealthModifier"])), int(normal))
-        self.assertEqual(int(heroic), 9_000)
+        self.assertEqual(int(heroic), 11_250)
         self.assertEqual(add["difficulty_entry_1"], EMBER_HEROIC_ENTRY)
         self.assertEqual([m["CreatureDisplayID"] for m in self.models], [DISPLAY_EMBER])
 

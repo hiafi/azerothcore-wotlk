@@ -145,9 +145,9 @@ namespace
 
     void TestNumbers()
     {
-        // Health (handoff 3.6): 50k / 220k her, 45k / 200k him at the rising; a save returns 50%.
-        CHECK(kWhitemaneHealth(false) == 50000 && kWhitemaneHealth(true) == 220000);
-        CHECK(kMograineRisenHealth(false) == 45000 && kMograineRisenHealth(true) == 200000);
+        // Health (handoff 3.6, heroic x 1.25): 50k / 275k her, 45k / 250k him at the rising; a save returns 50%.
+        CHECK(kWhitemaneHealth(false) == 50000 && kWhitemaneHealth(true) == 275000);
+        CHECK(kMograineRisenHealth(false) == 45000 && kMograineRisenHealth(true) == 250000);
         CHECK(Near(kSaveReturnPct, 50.f));
         // The normal template: 40.783 x 1,226 (the level 40 paladin base) = 50k.
         CHECK(std::fabs(std::ceil(40.783 * 1226.0) - 50000.0) <= 2.0);
@@ -426,17 +426,17 @@ namespace
 
     void TestWindows()
     {
-        // The spec's math (944 effective DPS on normal, 3,145 heroic): she must be under about 19% / 11% when he
-        // falls, he under about 13% / 8% when she falls.
+        // The spec's math (944 effective DPS on normal, 3,931 heroic: 3,145 x 1.25): she must be under about 19% / 11%
+        // when he falls, he under about 13% / 8% when she falls.
         CHECK(Near(WindowPct(kWhitemaneHealth(false), kHerSaveMs(false), 944.f), 18.88f, 0.05f));
-        CHECK(Near(WindowPct(kWhitemaneHealth(true), kHerSaveMs(true), 3145.f), 11.44f, 0.05f));
+        CHECK(Near(WindowPct(kWhitemaneHealth(true), kHerSaveMs(true), 3931.f), 11.44f, 0.05f));
         CHECK(Near(WindowPct(kMograineRisenHealth(false), kHisSaveMs(false), 944.f), 12.59f, 0.05f));
-        CHECK(Near(WindowPct(kMograineRisenHealth(true), kHisSaveMs(true), 3145.f), 7.86f, 0.05f));
+        CHECK(Near(WindowPct(kMograineRisenHealth(true), kHisSaveMs(true), 3931.f), 7.86f, 0.05f));
         // Rule 20, bots at about half: about 9.4% / 5.7% (her) and 6.3% / 3.9% (him).
         CHECK(Near(WindowPct(kWhitemaneHealth(false), kHerSaveMs(false), 472.f), 9.44f, 0.05f));
-        CHECK(Near(WindowPct(kWhitemaneHealth(true), kHerSaveMs(true), 1572.f), 5.72f, 0.05f));
+        CHECK(Near(WindowPct(kWhitemaneHealth(true), kHerSaveMs(true), 1965.f), 5.72f, 0.05f));
         CHECK(Near(WindowPct(kMograineRisenHealth(false), kHisSaveMs(false), 472.f), 6.29f, 0.05f));
-        CHECK(Near(WindowPct(kMograineRisenHealth(true), kHisSaveMs(true), 1572.f), 3.93f, 0.05f));
+        CHECK(Near(WindowPct(kMograineRisenHealth(true), kHisSaveMs(true), 1965.f), 3.93f, 0.05f));
         CHECK(WindowPct(0, 1000, 100.f) == 0.f);
         // The kill-together target keeps the pair within 10%: wider than any bot window, so a save or two happens
         // before the pair dies together (designer question in the report).

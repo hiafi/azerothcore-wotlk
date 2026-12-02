@@ -87,12 +87,12 @@ namespace
 
     void TestHealth()
     {
-        CHECK(DungeonKit::Flex::HealthAt(5, kBossHealthAt5) == 240000);
-        CHECK(DungeonKit::Flex::HealthAt(10, kBossHealthAt5) == 540000);        // SP DR build spec
-        CHECK(DungeonKit::Flex::HealthAt(10, kEliteGuardHealthAt5) == 67500);
+        CHECK(DungeonKit::Flex::HealthAt(5, kBossHealthAt5) == 300000);
+        CHECK(DungeonKit::Flex::HealthAt(10, kBossHealthAt5) == 675000);        // SP DR build spec
+        CHECK(DungeonKit::Flex::HealthAt(10, kEliteGuardHealthAt5) == 84375);
         // The heroic base comes back exactly from a held max health.
         for (std::uint32_t n = 5; n <= 10; ++n)
-            CHECK(BaseBeforeHardMode(DungeonKit::Flex::HealthAt(n, 310000), n) == 310000);
+            CHECK(BaseBeforeHardMode(DungeonKit::Flex::HealthAt(n, 387500), n) == 387500);
     }
 
     void TestMuster()
@@ -100,13 +100,13 @@ namespace
         // SP's squad table (DR12-DR16).
         struct Row { SquadKind kind; std::uint32_t health; std::uint32_t soldiers; std::uint64_t at; };
         std::vector<Row> const sp{
-            { SquadKind::Vanguard, 57000, 3, 0 },
-            { SquadKind::FireLine, 47000, 3, 20000 },
-            { SquadKind::ShieldWall, 63000, 3, 40000 },
-            { SquadKind::Vanguard, 74000, 4, 60000 },
-            { SquadKind::FireLine, 60000, 4, 80000 },
-            { SquadKind::ShieldWall, 84000, 4, 135000 },
-            { SquadKind::Vanguard, 91000, 5, 180000 },
+            { SquadKind::Vanguard, 71250, 3, 0 },
+            { SquadKind::FireLine, 58750, 3, 20000 },
+            { SquadKind::ShieldWall, 78750, 3, 40000 },
+            { SquadKind::Vanguard, 92500, 4, 60000 },
+            { SquadKind::FireLine, 75000, 4, 80000 },
+            { SquadKind::ShieldWall, 105000, 4, 135000 },
+            { SquadKind::Vanguard, 113750, 5, 180000 },
         };
         std::uint32_t phase1 = 0;
         for (std::uint32_t i = 0; i < sp.size(); ++i)
@@ -121,7 +121,7 @@ namespace
             if (i < 5)
                 phase1 += p.HealthAt5();
         }
-        CHECK(phase1 == 301000);    // SP: "squads 1 to 5, 301,000"
+        CHECK(phase1 == 376250);    // SP: "squads 1 to 5, 376,250"
         // Vanguard 4 DS + Captain and Shield Wall 4 (phase 2 squads 6 and 7), and a capped later drill.
         CHECK(PlanSquad(6).dragonspawn == 4 && PlanSquad(6).captains == 1);
         CHECK(PlanSquad(7).fireTongues == 4 && PlanSquad(7).dragonGuards == 1);
@@ -246,25 +246,25 @@ namespace
         // The donut reaches the band; the clap stops short of it.
         CHECK(kRingOfFlameOuter <= kRingRadius && kThunderclapRadius < kRingRadius);
 
-        // Win: 18,000 at every size; x the empowered multiplier.
-        CHECK(WinDamage() == 18000 && WinDamage(1.5) == 27000 && WinDamage(0.) == 18000);
-        // SP: 1,200 a second for 12 s is 14,400: Finesse makes the difference (2-3 early dodges).
-        double base = 1200.0 * 12.0;
+        // Win: 22,500 at every size; x the empowered multiplier.
+        CHECK(WinDamage() == 22500 && WinDamage(1.5) == 33750 && WinDamage(0.) == 22500);
+        // SP: 1,500 a second for 12 s is 18,000: Finesse makes the difference (2-3 early dodges).
+        double base = 1500.0 * 12.0;
         CHECK(base < kWinDamage);
         double withFinesse = 0.0;
         for (std::uint32_t s = 0; s < 12; ++s)  // a dodge each blow from the first: stacks grow every 2 s
         {
             std::uint32_t const stacks = std::min<std::uint32_t>(s >= 1 ? (s + 1) / 2 : 0, kFinesseMax);
-            withFinesse += 1200.0 * (1.0 + kFinessePctPerStack * stacks / 100.0);
+            withFinesse += 1500.0 * (1.0 + kFinessePctPerStack * stacks / 100.0);
         }
         CHECK(withFinesse >= kWinDamage);
         CHECK(kFinesseMs > kChallengeMs);
         // Outcomes.
-        CHECK(JudgeChallenge(18000, 18000, true, false) == ChallengeEnd::Won);
-        CHECK(JudgeChallenge(18000, 18000, false, true) == ChallengeEnd::Won);
-        CHECK(JudgeChallenge(100, 18000, false, false) == ChallengeEnd::ChallengerDied);
-        CHECK(JudgeChallenge(100, 18000, true, true) == ChallengeEnd::Lost);
-        CHECK(!JudgeChallenge(100, 18000, true, false));
+        CHECK(JudgeChallenge(22500, 22500, true, false) == ChallengeEnd::Won);
+        CHECK(JudgeChallenge(22500, 22500, false, true) == ChallengeEnd::Won);
+        CHECK(JudgeChallenge(100, 22500, false, false) == ChallengeEnd::ChallengerDied);
+        CHECK(JudgeChallenge(100, 22500, true, true) == ChallengeEnd::Lost);
+        CHECK(!JudgeChallenge(100, 22500, true, false));
         CHECK(GivesTrophy(ChallengeEnd::Lost) && GivesTrophy(ChallengeEnd::ChallengerDied));
         CHECK(GivesTrophy(ChallengeEnd::Unanswered) && !GivesTrophy(ChallengeEnd::Won));
         CHECK(!GivesTrophy(ChallengeEnd::Aborted));

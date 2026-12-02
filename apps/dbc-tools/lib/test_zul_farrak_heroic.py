@@ -70,8 +70,9 @@ CREDIT_SPELLS = (213840, 213841)
 FINDER_HEROIC, FINDER_NORMAL = 319, 24
 HEROIC_UKORZ = 1104
 
-# Heroic boss health: the header's `Health` table, heroic column (x4/3 of the spec). entry -> (header name, class base
-# basehp0 at level 60: warrior 3,052, paladin 2,442, mage 2,136; the engine's health is ceil(base x HealthModifier))
+# Heroic boss health: the header's `Health` table, heroic column (x4/3 of the spec, x1.25 in heroic-health-25).
+# entry -> (header name, class base basehp0 at level 60: warrior 3,052, paladin 2,442, mage 2,136; the engine's health
+# is ceil(base x HealthModifier))
 BOSSES = {
     7272: ("kTheka", 3_052), 8127: ("kAntusul", 2_442), 7271: ("kZumrah", 2_442), 7274: ("kExecutioner", 3_052),
     7275: ("kSezzziz", 2_442), 7796: ("kNekrum", 3_052), 7267: ("kUkorz", 3_052), 7797: ("kRuuzlu", 3_052),
@@ -81,14 +82,14 @@ BOSSES = {
 # money on the bodies (7 #19 A, R-1-LOOT M-1).
 CREW_COLUMNS = {"type_flags": 4096, "lootid": 0, "mingold": 0, "maxgold": 0}
 CREW = {7604: ("kBly", 1_250), 7605: ("kRaven", 800), 7606: ("kOro", 400), 7607: (None, 400), 7608: ("kMurta", 400)}
-WEEGLI_HEALTH = 55_000  # kWeegliPoolAlly
+WEEGLI_HEALTH = 68_750  # kWeegliPoolAlly
 TIER_MELEE = 2_500
 BOSS_MELEE = {7275: 1_250, 7796: 1_250, 7267: 1_250, 7797: 1_250}  # the pairs: half of the tier's swing
 # stock adds with their own heroic numbers (handoff 3.6 "Unscaled", 7 #44 A)
-ADD_HEALTH = {8156: 15_000, 7786: 1_526, 7787: 4_000, 7788: 4_000, 7785: 305}
+ADD_HEALTH = {8156: 18_750, 7786: 1_908, 7787: 5_000, 7788: 5_000, 7785: 381}
 ADD_COLUMNS = {8156: {"type": 1}}  # the Servant is a beast (D2)
 # the kit units that fight on heroic: entry -> heroic health, applied once a source file declares the template
-KIT_HEALTH = {301015: 9_000, 301016: 9_000, 301017: 9_000, 301031: 40_000}
+KIT_HEALTH = {301015: 11_250, 301016: 11_250, 301017: 11_250, 301031: 50_000}
 KIT_EXTRA = (7276, 7286, 7787, 7788, 301015, 301016, 301017, 301031)
 NORMAL_ONLY_GOBLIN = 301090
 SKIPPED = (15578,)  # Elder Wildmane: event only
@@ -599,8 +600,8 @@ class ExpansionTest(unittest.TestCase):
         rows = {int(r["entry"]): r for r in self.dsl["creature_templates"] if r.get(dungeon_heroic.DERIVED)}
         heroic_entry = self.entry["heroic_entries"]
         # the Dead Hero and the Zombie (the graves) and the tier of every stock rank (a rank 0 unit: normal row)
-        tier = {0: ("normal", 12_000, 200), 1: ("elite", 37_000, 550), 2: ("rare", 74_000, 900),
-                4: ("rare", 74_000, 900)}
+        tier = {0: ("normal", 15_000, 200), 1: ("elite", 46_250, 550), 2: ("rare", 92_500, 900),
+                4: ("rare", 92_500, 900)}
         for entry in TRASH:
             with self.subTest(entry=entry):
                 report = self.reports[entry]

@@ -6,7 +6,7 @@ src/RagefireChasm/RagefireChasmRework.h only; BazzalanLogic.h names the same ids
 
 - 11519 Bazzalan: boss_bazzalan_rework (SmartAI off: WP-S0's rev drops its two rows), the build spec's normal health
   (23,140 = HealthModifier 65 on the level 16 warrior base 356), the stock DamageModifier 2.2 (until T), stun immunity
-  1972, INSTANCE_BIND with both assist flags, detection range 12. Heroic health 332,668 is WP-H's override
+  1972, INSTANCE_BIND with both assist flags, detection range 12. Heroic health 415,835 is WP-H's override
   (source/world/dungeons/ragefire_chasm.py). He keeps his scimitar (creature_equip_template untouched).
 - Sinister Strike 14873 and Deadly Poison 2818 (live rogue rework rows) are retired as his casts: copies here.
 - No boss-kit adds, no new creatures. Texts: data/sql/updates/pending_db_world/rev_bazzalan_ragefire_chasm.sql.

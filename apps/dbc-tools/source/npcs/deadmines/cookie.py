@@ -3,7 +3,7 @@ Deadmines Pilot WP-B6: Cookie (.agents/plans/deadmines-pilot/deadmines-pilot.HAN
 build spec docs/dungeons/deadmines-rework.md "Cookie"). WP-B6 owns this file (its spells: 205320-205339 only).
 
 - 645 Cookie: bound to boss_cookie_rework (SmartAI off; his patrol 793440 is creature_addon data and stays), normal
-  11.3k (HealthModifier 23.4), the new stun immunity set. Heroic 330k is deadmines.py's override.
+  11.3k (HealthModifier 23.4), the new stun immunity set. Heroic 413k is deadmines.py's override.
 
 Spells (modules/mod-dungeon-bosses/src/Deadmines/CookieLogic.h `CookieSpells` names the same ids):
 

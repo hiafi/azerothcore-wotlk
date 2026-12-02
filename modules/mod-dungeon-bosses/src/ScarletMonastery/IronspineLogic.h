@@ -290,7 +290,7 @@ namespace SmIronspine
     // IR4 the Ribcage: it flies onto a random non-tank (heroic: also everyone within 6 yd of them, the tank too) and
     // closes over them. The prisoners are rooted for up to 12 s and keep every other action; each has a Crush: a tick
     // every 2 s weighted 1 to 6 that totals 50% (heroic 120%) of the reference row by the timeout. Killing the cage
-    // (3k / 20k) frees them and kills the part for good; a root break frees that player only. At 12 s the cage springs
+    // (3k / 25k) frees them and kills the part for good; a root break frees that player only. At 12 s the cage springs
     // home and reattaches.
     inline constexpr std::uint32_t kCageHoldMs = 12000;
     inline constexpr std::uint32_t kCageHoldSlackMs = 1000;     // HoldInUnit's own timeout: after the script's

@@ -7,12 +7,12 @@ src/BlackrockDepths/BlackrockDepthsRework.h only; LoregrainLogic.h names the sam
 
 - 9024 Pyromancer Loregrain: boss_pyromancer_loregrain_rework (SmartAI off: the S0 SQL rev drops his four rows), the
   build spec's normal health (130k = HealthModifier 78.313 on the level 52 mage class base 1,660), DamageModifier 3.5
-  (the stock base value), stun immunity 1972, INSTANCE_BIND. Heroic 220k is WP-H's override
+  (the stock base value), stun immunity 1972, INSTANCE_BIND. Heroic 275k is WP-H's override
   (source/world/dungeons/blackrock_depths.py). Scorching Totem 15038 and the stock casts are retired from his kit: the
   copies below replace Molten Blast 15095 and Flame Shock 15616 (15616 is on DD's double-use list: rule 15), the new
   Fire Ward replaces 15041, the Fury meter replaces his 15288 addon aura (removed by the SQL rev). His loot is kept.
 - 300792 Defiling Totem (LG4): the stock Scorching Totem's display (4589; 9637 spawns nowhere), level 52, 4,000 at 5
-  players (HealthModifier 1.687 on the level 52 warrior base 2,371; heroic 7,000 is WP-H's override, difficulty_entry_1
+  players (HealthModifier 1.687 on the level 52 warrior base 2,371; heroic 8,750 is WP-H's override, difficulty_entry_1
   310403 from STAGE-H-REPORT section 3), type totem, faction 54, rooted where the boss plants it, no melee, no loot,
   no XP, stun immunity set 1972; npc_brd_defiling_totem (a NullCreatureAI). Kill order.
 - 9542 Franclorn's Spirit: the stock entry (no spawns), summoned by the script at the pull (made not selectable, not
@@ -289,7 +289,7 @@ fire_ward_211032 = spell(
     spell_icon_id=_ICON_FIRE_WARD,
     notes=f'{_LG}, LG9 (the stock Fire Ward 15041 changed): 5 s after the pull, then every 30 s, cast by '
           'boss_pyromancer_loregrain_rework on himself (triggered, CastCustomSpell: base point 0 = 8% of his maximum '
-          'health, 10,400 normal / 17,600 heroic) absorbing any school. Magic: the purge list (priority 2). While it '
+          'health, 10,400 normal / 22,000 heroic) absorbing any school. Magic: the purge list (priority 2). While it '
           'holds the Fury gains 3 a second; when it breaks or is purged with more than 0.75 s left the Fury drops 20. '
           '30 s (the next cast replaces it). Fire Reflector 23097\'s SV 6764 (the lasting red ribbons, V-1: never the '
           'one-shot SV 290).',

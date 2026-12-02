@@ -207,7 +207,7 @@ class DoanTest(unittest.TestCase):
         self.assertEqual(self.models[ANCHOR]["CreatureDisplayID"], visuals.DISPLAY_DOAN_ANCHOR)
         self.assertEqual(visuals.DISPLAY_DOAN_ANCHOR, 24813)
         self.assertEqual(int(self._const("kAnchorHealthNormal")), 1200)
-        self.assertEqual(int(self._const("kAnchorHealthHeroic")), 5000)
+        self.assertEqual(int(self._const("kAnchorHealthHeroic")), 6250)
         self.assertIn("creature_template(300919, ", self.dt)        # H finds the kit adds by this literal pattern
         self.assertRegex(self.script,
                          r"RegisterDungeonReworkCreatureAI\(npc_sm_arcane_anchor, ScarletMonasteryRework::"
@@ -218,7 +218,7 @@ class DoanTest(unittest.TestCase):
                                   r"50\.998, damage_modifier=2\.4,")
         self.assertAlmostEqual(50.998 * 902, 46000, delta=5)
         self.assertEqual(int(self._const("kDoanHealthNormal")), 46000)
-        self.assertEqual(int(self._const("kDoanHealthHeroic")), 230000)
+        self.assertEqual(int(self._const("kDoanHealthHeroic")), 287500)
         self.assertRegex(self.script,
                          r"RegisterDungeonReworkCreatureAI\(boss_arcanist_doan_rework, ScarletMonasteryRework::"
                          r"kInstanceScriptName\)")

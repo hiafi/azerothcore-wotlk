@@ -72,9 +72,9 @@ ENCOUNTER_BITS = [0, 1, 2, 3, 4, 5, 7, 6, 8, 9, 10, 11, 12, 13]  # Halycon's bit
 # Heroic health at 5 players from the build spec (docs/dungeons/blackrock-spire-rework.md, handoff 3.6) and the wave
 # each boss binds in. Gyth (10339) has no encounter row of his own: a boss by role.
 BOSS_HEALTH = {
-    9196: 230_000, 9236: 230_000, 9237: 230_000, 10596: 218_000, 10584: 195_000, 9736: 185_000, 10220: 150_000,
-    10268: 150_000, 9568: 260_000, 9816: 225_000, 10264: 220_000, 10339: 200_000, 10429: 210_000, 10430: 235_000,
-    10363: 310_000,
+    9196: 287_500, 9236: 287_500, 9237: 287_500, 10596: 272_500, 10584: 243_750, 9736: 231_250, 10220: 187_500,
+    10268: 187_500, 9568: 325_000, 9816: 281_250, 10264: 275_000, 10339: 250_000, 10429: 262_500, 10430: 293_750,
+    10363: 387_500,
 }
 BOSS_WAVE = {entry: "1" for entry in (9196, 9236, 9237, 10596, 10584, 9736, 10220, 10268, 9568)}
 BOSS_WAVE.update({entry: "2" for entry in (9816, 10264, 10339, 10429, 10430, 10363)})
@@ -86,12 +86,12 @@ HEROIC_LOOTID = {
 EMBERSEER = 9816
 # Stock-id units with a heroic health override, and the wave each binds in
 STOCK_ADD_HEALTH = {
-    (10316, "2"): 9_500, (10258, "2"): 38_000, (10683, "2"): 32_000, (10442, "2"): 5_000, (10447, "2"): 19_000,
-    (10742, "2"): 11_000, (10814, "2"): 32_000,
+    (10316, "2"): 11_875, (10258, "2"): 47_500, (10683, "2"): 40_000, (10442, "2"): 6_250, (10447, "2"): 23_750,
+    (10742, "2"): 13_750, (10814, "2"): 40_000,
 }
 KIT_HEALTH = {  # new kit adds (handoff 3.3 ids): heroic health
-    300702: 12_000, 300705: 3_000, 300707: 3_000, 300708: 32_000, 300709: 32_000, 300710: 32_000, 300711: 6_000,
-    300731: 4_000, 300733: 20_000, 300736: 17_000, 300737: 23_000, 300738: 13_000, 300739: 21_000,
+    300702: 15_000, 300705: 3_750, 300707: 3_750, 300708: 40_000, 300709: 40_000, 300710: 40_000, 300711: 7_500,
+    300731: 5_000, 300733: 25_000, 300736: 21_250, 300737: 28_750, 300738: 16_250, 300739: 26_250,
 }
 KIT_HEROIC_ID = {  # minted after the extraction set, in entry order, wave by wave (the mint-order note)
     300702: 310288, 300705: 310289, 300707: 310290, 300708: 310291, 300709: 310292, 300710: 310293, 300711: 310294,
@@ -243,7 +243,7 @@ class DeclarationTest(unittest.TestCase):
         overrides = {entry: dict(pairs) for entry, pairs in {e["map_id"]: e for e in reg.dungeons}[229]["heroic"][
             "overrides"]}
         self.assertEqual(sorted(e for e in overrides if e >= 300000), [300702])  # the Doll gets no heroic template
-        self.assertEqual(overrides[300702]["health"], 12_000)
+        self.assertEqual(overrides[300702]["health"], 15_000)
 
     def test_every_override_names_a_listed_creature(self):
         listed = {c["entry"] for c in self.entry["creatures"]}
@@ -384,7 +384,7 @@ class ExpansionTest(unittest.TestCase):
         for kit, health in KIT_HEALTH.items():
             if kit in self.reports:
                 self.assertEqual(self.reports[kit].solved.health, health, kit)
-        self.assertEqual(self.reports[9097].solved.health, 37_000)  # elite trash: the tier
+        self.assertEqual(self.reports[9097].solved.health, 46_250)  # elite trash: the tier
 
     def test_the_smart_ai_of_the_normal_only_units_is_widened_to_heroic(self):
         sql, _ = _rendered_or_committed(self.out.smart_blocks)

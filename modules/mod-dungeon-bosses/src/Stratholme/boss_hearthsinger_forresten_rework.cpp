@@ -9,7 +9,7 @@
  *   HF1  The set list     Jig, Lullaby, Piper's Tune, around again, on timers (never health): the first song at 6 s,
  *                         a song 20 s (heroic 18 s), a break 6 s (heroic 4 s); yell lines 1 to 3 name the song
  *   HF2  Gutter Rats      at each song's start 6 / 6 / 3 rats pour out of the gutters (heroic 8 / 8 / 4), 1,000 health
- *                         (heroic 1,500), melee on the players; they stay until killed
+ *                         (heroic 1,875), melee on the players; they stay until killed
  *   HF3  Plague Bite      a rat's bite adds a stack of the Disease (1% a second a stack, 10 s, 5 stacks); the stacks
  *                         are the boss's own (cast as him), so every rat's bites add up; a dispel cures it
  *   HF4  The Jig          a beat every 2 s (1 s after a missed Crescendo): a 4 yd note, a 1.5 s marker, under 2 random

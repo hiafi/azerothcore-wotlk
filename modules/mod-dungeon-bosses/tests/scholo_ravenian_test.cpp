@@ -61,7 +61,7 @@ int main()
         CHECK(!kSpellsAlexei.Contains(id));
     }
     CHECK(NPC_SC_MASTER_CORVANE == 300542 && NPC_SC_EXAMINER_RAVENIAN == 300551 && NPC_SC_EXAMINER_CORVANE == 300552);
-    CHECK(kExaminerRavenianHealth == 60000 && kExaminerCorvaneHealth == 20000);
+    CHECK(kExaminerRavenianHealth == 75000 && kExaminerCorvaneHealth == 25000);
     CHECK(!HeroicValues(false, false) && HeroicValues(true, false) && HeroicValues(false, true));
 
     // ---- the orders: spells, yells, tags --------------------------------------------------------------------------

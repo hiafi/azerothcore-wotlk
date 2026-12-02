@@ -8,7 +8,7 @@ VoshgajinLogic.h names the same ids).
 - 9236 Vosh'gajin: boss_shadow_hunter_voshgajin_rework (SmartAI off: the S0 SQL rev drops her Hex and Curse of Blood
   rows), the build spec's normal health (174k = HealthModifier 75.751 on the level 58 paladin class base 2,297),
   DamageModifier 3.5 (the stock value: the live 8 is a mod-progression leftover), stun immunity 1972 (SP: stun immune),
-  INSTANCE_BIND. Heroic 230k is WP-H's override (source/world/dungeons/blackrock_spire.py). Hex 16097 and Curse of Blood
+  INSTANCE_BIND. Heroic 287.5k: WP-H's override (source/world/dungeons/blackrock_spire.py). Hex 16097 and Curse of Blood
   16098 are retired from her kit (Squeeze's hex and Bound replace them); the two Shadow Priests 43550 and 43551 leave
   with this WP's SQL rev. Her Snakestone drop (13352 at 100%) is untouched.
 - 300703 Voodoo Doll: display 25017 (ragdoll_02, scale 1), rooted on her dais, not selectable and not attackable

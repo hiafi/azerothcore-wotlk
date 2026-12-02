@@ -4,8 +4,8 @@
  * rules (the 50% transition, Unbound, Driven, Bereaved), the landing pick, the vault's walls for Trample, Corvane's
  * filler rule, the never-paused fight timeline and the Vault of the Ravenian's solo lesson plan. Build spec: SC
  * 2193-2259 (build spec), SC 2052-2192 (design: pitch A "The Leash", rounds 1-3 and the side questions), RV1-RV11;
- * handoff section 3.4 rows RV, section 3.5 row S8, section 3.6 (normal 160k / 50k, heroic 210k / 65k, examiners
- * 60k / 20k), section 3.7 (the solo lesson), section 3.8 (the vault) and the user ruling of 2026-11-08 (Corvane's
+ * handoff section 3.4 rows RV, section 3.5 row S8, section 3.6 (normal 160k / 50k, heroic 262.5k / 81.25k, examiners
+ * 75k / 25k), section 3.7 (the solo lesson), section 3.8 (the vault) and the user ruling of 2026-11-08 (Corvane's
  * phase 1 seat is kRavenianUserSpot, right behind the Ravenian; the block perch is retired).
  *
  * Damage percentages are of the reference health row (normal 3,670 / heroic 4,120 non-tank at level 60).
@@ -75,8 +75,8 @@ namespace ScholoRavenian
     char constexpr kCorvaneScriptName[] = "npc_sc_master_corvane";
     char constexpr kExaminerRavenianScriptName[] = "npc_sc_examiner_ravenian";
     char constexpr kExaminerCorvaneScriptName[] = "npc_sc_examiner_corvane";
-    std::uint32_t constexpr kExaminerRavenianHealth = 60000;   // handoff section 3.6, SC "Hard mode"
-    std::uint32_t constexpr kExaminerCorvaneHealth = 20000;
+    std::uint32_t constexpr kExaminerRavenianHealth = 75000;   // handoff section 3.6, SC "Hard mode"
+    std::uint32_t constexpr kExaminerCorvaneHealth = 25000;
 
     // The examiners fight at heroic values on any map (SC: "both mechanics at H values").
     constexpr bool HeroicValues(bool heroicMap, bool examiner)

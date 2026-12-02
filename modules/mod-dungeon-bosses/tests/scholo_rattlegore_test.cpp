@@ -291,9 +291,9 @@ namespace
         CHECK(!SalvageMayStart(2, 0, 100000, 0));      // the cap is 4
         CHECK(!SalvageMayStart(3, 2, 29999, 30000));
         CHECK(SalvageMayStart(3, 2, 30000, 30000));
-        // 5% of his health in the channel stops it: 9,250 normal (185k), 14,000 heroic (280k).
+        // 5% of his health in the channel stops it: 9,250 normal (185k), 17,500 heroic (350k).
         CHECK(SalvageBreakDamage(185000) == 9250);
-        CHECK(SalvageBreakDamage(280000) == 14000);
+        CHECK(SalvageBreakDamage(350000) == 17500);
         CHECK(!BreaksSalvage(9249, 185000));
         CHECK(BreaksSalvage(9250, 185000));
         CHECK(SalvageBreakDamage(185001) == 9251);     // rounded up
@@ -308,7 +308,7 @@ namespace
         // Heals.
         CHECK(PctOfMax(185000, kSalvageHealPct) == 18500);
         CHECK(PctOfMax(185000, kPileHomeHealPct(false)) == 14800);
-        CHECK(PctOfMax(280000, kPileHomeHealPct(true)) == 28000);
+        CHECK(PctOfMax(350000, kPileHomeHealPct(true)) == 35000);
         CHECK(kReinforcedMaxStacks == 4);
     }
 

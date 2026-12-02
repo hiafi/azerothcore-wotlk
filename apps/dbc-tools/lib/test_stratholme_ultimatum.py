@@ -6,7 +6,7 @@ its C++ (modules/mod-dungeon-bosses src/Stratholme/BaronHardModeLogic.h, baron_h
 Checks:
   - the spells fill the Ultimatum's slice (206720-206734, never S14's 206705-206719) and BaronHardModeLogic.h names the
     same ids; the boss's Condemned is its own id, never the W1 item effect 205669 (handoff s11 #1);
-  - Ysida, Risen 300589: 40,000 health on the level 60 warrior base, the Scourge's faction, stun immune, no heroic
+  - Ysida, Risen 300589: 50,000 health on the level 60 warrior base, the Scourge's faction, stun immune, no heroic
     template, bound to npc_st_ysida_risen;
   - the percent spells carry BaronHardModeLogic.h's numbers (hundredths, the heroic value in MiscValueB too) and their
     scripts are bound and registered; the lane and the trail are resolve copies;

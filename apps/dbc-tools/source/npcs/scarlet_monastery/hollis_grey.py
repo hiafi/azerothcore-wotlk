@@ -11,13 +11,13 @@ the pocket (254.8, -389.2) and the texts are the core SQL rev rev_hollis_grey_sc
   same change), level 35 mage, elite, normal 36k (HealthModifier 39.911 on the level 35 mage base 902), stun immune
   (1972), INSTANCE_BIND (FD-SM's credit_creature(300913), DungeonEncounter 1077), DamageModifier 2.4 (Arcanist Doan's,
   the hall's other level 35 mage boss), the Scarlet Abbot's display 2492. His loot is L-1's (lootid 300913). Heroic
-  220k and the tier's melee are WP-H's (source/world/dungeons/scarlet_monastery.py).
-- 300914 Cursed Book: the kill target (LB1), rooted and passive, hanging 1.2 yd over the floor; 3.5k (heroic 15k).
+  275k and the tier's melee are WP-H's (source/world/dungeons/scarlet_monastery.py).
+- 300914 Cursed Book: the kill target (LB1), rooted and passive, hanging 1.2 yd over the floor; 3.5k (heroic 18.75k).
   The closed book CDI 28103 at scale 3 (never the doc's Argent Tome 21955: a Rabbit). Not a humanoid (type 10: no
   Polymorph). No loot, no XP.
-- 300915 Infernal (LB3): a tanked demon, 4k (heroic 20k), Immolation 2% a 2 s within 5 yd (gap 12: this WP's
+- 300915 Infernal (LB3): a tanked demon, 4k (heroic 25k), Immolation 2% a 2 s within 5 yd (gap 12: this WP's
   default), DamageModifier 2.0 (about 62 a 2 s swing on a level 35 tank: 3% of the tank row; rule 19). CDI 169.
-- 300916 Spiderling (LB2): AoE fodder, 500 (heroic 2.5k), DamageModifier 0.5. CDI 9756 at scale 0.5.
+- 300916 Spiderling (LB2): AoE fodder, 500 (heroic 3,125), DamageModifier 0.5. CDI 9756 at scale 0.5.
 - 300917 Spectral Troll (LB4), 300918 Phantom Grunt (LB7): not targetable looks (KIT_HELPER), the ghostly troll CDI
   29716 and the ghost orc CDI 17459 (both stock, alpha in the display). They throw and charge; the registry owns
   the hits.

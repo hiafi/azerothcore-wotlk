@@ -154,9 +154,9 @@ namespace SmLastStand
     // ----------------------------------------------------------------------------------------------------------------
     // Tuning (CATH "Tuning starting points" and "Build spec"; damage in percent of the reference row, "N / H")
     // ----------------------------------------------------------------------------------------------------------------
-    inline constexpr NH<std::uint32_t> kMograineHealth{ 55000, 250000 };    // handoff 3.6 (heroic: WP-H's override)
-    inline constexpr NH<std::uint32_t> kBigMemberHealth{ 4000, 15000 };     // Champions, the Captain, Monks, Abbots
-    inline constexpr NH<std::uint32_t> kSmallMemberHealth{ 3000, 12000 };   // Wizards, Chaplains
+    inline constexpr NH<std::uint32_t> kMograineHealth{ 55000, 312500 };    // handoff 3.6 (heroic: WP-H's override)
+    inline constexpr NH<std::uint32_t> kBigMemberHealth{ 4000, 18750 };     // Champions, the Captain, Monks, Abbots
+    inline constexpr NH<std::uint32_t> kSmallMemberHealth{ 3000, 15000 };   // Wizards, Chaplains
 
     inline constexpr NH<std::uint32_t> kCallEveryMs{ 30000, 25000 };    // LS1: the next company, after the arrival
     inline constexpr std::uint32_t kFirstCallMs = 2000;                 // after the door yell (line 7), the first call

@@ -101,7 +101,7 @@ namespace ScholoKrastinov
 
     // KR7 Failed Patients (the waiting room)
     inline constexpr NH<std::uint32_t> kFailedPatientsPerOperation{ 2, 3 };
-    inline constexpr NH<std::uint32_t> kFailedPatientHealth{ 6000, 9000 };
+    inline constexpr NH<std::uint32_t> kFailedPatientHealth{ 6000, 11250 };
     inline constexpr float kFailedPatientSpread = 2.5f;                // yd around the rise spot
     inline constexpr std::uint32_t kClawEveryMs = 3000;                // heroic, at the bench
     inline constexpr float kClawReach = 5.f;                           // yd from the bench
@@ -147,7 +147,7 @@ namespace ScholoKrastinov
         + (kLessonCuts - 1) * kIncisionPauseMaxMs < ScholomanceRework::kLessonMs, "the saw must finish in the lesson");
 
     // Hard mode examiner (S13): the Graduate Examiner Krastinov, both mechanics at heroic values, 80,000 health.
-    inline constexpr std::uint32_t kExaminerHealth = 80000;
+    inline constexpr std::uint32_t kExaminerHealth = 100000;
 
     // `r` in [0, 1): a point of [min, max].
     constexpr std::uint32_t InRange(std::uint32_t min, std::uint32_t max, float r)

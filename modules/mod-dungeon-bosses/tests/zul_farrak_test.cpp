@@ -547,9 +547,9 @@ namespace
         // the hard mode at least the heroic (the shared rule)
         CHECK(Health::kHardModeVelratha >= Health::kVelratha.heroic);
         CHECK(Health::kHardModeGahzrilla >= Health::kGahzrilla.heroic);
-        // about x1.6 of the spec (110,000 Theka) and x4/3 of the heroic spec (279,900)
+        // about x1.6 of the spec (110,000 Theka) and x4/3 of the heroic spec (349,900 since heroic-health-25)
         CHECK(Health::kTheka.normal > 175000 && Health::kTheka.normal < 177000);
-        CHECK(Health::kTheka.heroic > 372000 && Health::kTheka.heroic < 374000);
+        CHECK(Health::kTheka.heroic > 466000 && Health::kTheka.heroic < 467000);
     }
 
     // Section 3.5 rule 27 (LESSONS L1): every `struct boss_` of a boss file calls ZulFarrak::NoAssist(me) in its

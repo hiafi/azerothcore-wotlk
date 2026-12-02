@@ -137,7 +137,7 @@ namespace BrsSmolderweb
     inline constexpr std::uint32_t kBroodlingRetargetMs = 1000;
     inline constexpr float kBroodlingSeekYd = 70.f;             // the cave, never the rest of the instance
     inline constexpr std::uint32_t kBroodlingHealth = 2000;     // 5 players, normal (the DT test pins it)
-    inline constexpr std::uint32_t kBroodlingHealthHeroic = 3000;   // WP-H's heroic override
+    inline constexpr std::uint32_t kBroodlingHealthHeroic = 3750;   // WP-H's heroic override
 
     // SW4 Mother's Milk: first at 5 s, then every 10 s; a 6 yd splash at the spot of a random non-tank (2 at 6 or more)
     // after a 2 s flight: 15% (heroic 20%) Nature + Weakened + a stack of Venom.

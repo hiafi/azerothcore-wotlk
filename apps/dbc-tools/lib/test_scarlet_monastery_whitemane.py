@@ -206,7 +206,7 @@ class WhitemaneDeclarationTest(unittest.TestCase):
         self.assertEqual(_nh_values("kPenanceOthersPct"), (30, 45))
         self.assertEqual(_nh_values("kPenanceCount"), (2, 3))
         self.assertEqual(_nh_values("kSmitePct"), (10, 15))
-        self.assertEqual(_nh_values("kMograineRisenHealth"), (45000, 200000))
+        self.assertEqual(_nh_values("kMograineRisenHealth"), (45000, 250000))
         self.assertEqual(_header_value("kSearedMs"), 19000)
         self.assertEqual(_header_value("kFlareTotalPct"), 110)
 

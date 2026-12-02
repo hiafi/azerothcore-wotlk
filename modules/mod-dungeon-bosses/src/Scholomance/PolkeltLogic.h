@@ -15,7 +15,7 @@
  *                      detention lesson's ring around the student
  *   IsKillTarget       the bots' conditional kill target (near him, or about to ripen)
  *   Catalyst, Noxious  PK3 the reaction's hit and Corroded; PK7 the soft enrage's stacks
- *   FightProfile       the boss (normal, heroic) and the hard mode's Graduate Examiner (S13: 80k, heroic values)
+ *   FightProfile       the boss (normal, heroic) and the hard mode's Graduate Examiner (S13: 100k, heroic values)
  *   Lesson             the Hall of Secrets solo lesson (Gandling's detention): 3 / 4 specimens walk at the student
  */
 
@@ -96,7 +96,7 @@ namespace ScholoPolkelt
     inline constexpr std::uint32_t kBatchEveryMs = 15000;
     inline constexpr NH<std::uint32_t> kWalkersPerBatch{ 2, 3 };
     inline constexpr NH<std::uint32_t> kRootedPerBatch{ 1, 3 };
-    inline constexpr NH<std::uint32_t> kSpecimenHealth{ 6000, 9000 };     // the DT rows (normal; heroic templates)
+    inline constexpr NH<std::uint32_t> kSpecimenHealth{ 6000, 11250 };     // the DT rows (normal; heroic templates)
     inline constexpr float kRaiseMinFromPlayers = 8.f;
     inline constexpr float kRootedMinApart = 13.f;                        // one batch: a 6 yd burst never reaches two
     // From the rooted specimens still up (earlier batches): the burst's 6 yd plus a step. The 21 yd hall cannot keep 13
@@ -706,7 +706,7 @@ namespace ScholoPolkelt
     };
 
     // The examiner (SC 2997-3001: 80,000, both mechanics at heroic values; hard mode is heroic only).
-    inline constexpr std::uint32_t kExaminerHealth = 80000;
+    inline constexpr std::uint32_t kExaminerHealth = 100000;
 
     constexpr FightProfile ProfileFor(bool heroic, bool examiner)
     {

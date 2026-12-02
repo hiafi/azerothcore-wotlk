@@ -343,7 +343,7 @@ holy_light_206490 = spell(
 holy_light_heal_206491 = _heal(
     206491, 'Holy Light', _ICON_HOLY_LIGHT, 'The Light mends the Zealot.',
     f'{_MZ}, MZ9: his heal when the cast finishes, exact from the script: 1% of his maximum health per Faith stack '
-    'normal; heroic 3% plus 1% per stack (175k: 1,750 a stack; heroic 230k: 6,900 plus 2,300 a stack).',
+    'normal; heroic 3% plus 1% per stack (175k: 1,750 a stack; heroic 287.5k: 8,625 plus 2,875 a stack).',
     visual=SV_HOLY_LIGHT,
 )
 

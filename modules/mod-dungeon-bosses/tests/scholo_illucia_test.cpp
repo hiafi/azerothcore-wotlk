@@ -68,8 +68,8 @@ int main()
     CHECK(kForesightFirstMs + kForesightCastMs + std::uint32_t(kForesightMarkers(true)) * kForesightMarkerMs
         < kFearFirstMs);
     CHECK(ReadAuraMs(kForesightMarkers(true)) == 9000);
-    // Examiner: 80k, heroic values on any map.
-    CHECK(kExaminerHealth == 80000);
+    // Examiner: 100k, heroic values on any map.
+    CHECK(kExaminerHealth == 100000);
     CHECK(HeroicValues(false, true) && HeroicValues(true, false) && !HeroicValues(false, false));
     // The lesson: 3 / 5 markers, 15% / 25%, the chain inside the 15 s.
     CHECK(kLessonMarkers(false) == 3 && kLessonMarkers(true) == 5);

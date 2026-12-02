@@ -24,7 +24,7 @@
  *                      random direction, 1.5 s warning, 30% Nature and Weakened (registry, tag 38); the bolt is SV
  *                      90702 cast at the point by the strike stalker (301033)
  *   Not D7Hb's         the crew, Wellsprings (D7Ha stops them in this phase), Storm's Chosen, Overcharge, Twin Call,
- *                      Conductive on everyone; health 500,000 and the loot bit (D7, the instance)
+ *                      Conductive on everyone; health 625,000 and the loot bit (D7, the instance)
  *
  * Cleanup (RB-1): OnEnd cancels the bounds and every live strike and puts Icicle back on D7's pace; D7's cleanup right
  * after takes the water (the look, the cover, the floes), the strike stalker (PoolFight::Summon) and the pin. Every

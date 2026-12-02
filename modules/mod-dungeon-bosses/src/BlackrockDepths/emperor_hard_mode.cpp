@@ -107,7 +107,7 @@ public:
     {
         Creature* boss = fight.Dagran();
         _origDisplay = boss->GetDisplayId();
-        _origHealth = boss->GetMaxHealth();     // his heroic pool (220k), given back on a wipe
+        _origHealth = boss->GetMaxHealth();     // his heroic pool (275k), given back on a wipe
         // The instance lit the loot bit at SetData(DATA_AVATAR, 1) a moment ago (rule 1: at the trigger); made sure of.
         DungeonKit::SetHardModeLoot(boss, true);
 

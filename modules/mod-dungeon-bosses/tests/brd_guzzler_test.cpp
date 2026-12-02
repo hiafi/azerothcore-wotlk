@@ -44,9 +44,9 @@ namespace
     {
         // Ribbly 40k / 60k on the level 53 warrior base, Plugger 40k / 60k on the level 55 paladin base, the Cronies
         // 6k / 9k on the level 50 base (SP 417-420, 624-628; handoff 3.6).
-        CHECK(kRibblyHealth(false) == 40000 && kRibblyHealth(true) == 60000);
-        CHECK(kRibblyCronyHealth(false) == 6000 && kRibblyCronyHealth(true) == 9000);
-        CHECK(kPluggerHealth(false) == 40000 && kPluggerHealth(true) == 60000);
+        CHECK(kRibblyHealth(false) == 40000 && kRibblyHealth(true) == 75000);
+        CHECK(kRibblyCronyHealth(false) == 6000 && kRibblyCronyHealth(true) == 11250);
+        CHECK(kPluggerHealth(false) == 40000 && kPluggerHealth(true) == 75000);
         auto const near = [](std::uint32_t got, std::uint32_t want) { return got + 2 >= want && got <= want + 2; };
         CHECK(near(HealthOf(kBaseWarrior53, kRibblyHealthModifier), kRibblyHealth.normal));
         CHECK(near(HealthOf(kBasePaladin55, kPluggerHealthModifier), kPluggerHealth.normal));

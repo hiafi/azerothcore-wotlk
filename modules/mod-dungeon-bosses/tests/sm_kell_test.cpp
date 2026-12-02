@@ -228,7 +228,7 @@ int main()
     CHECK(kTorrentRetryMs >= 500 && kTorrentRetryMs * 5 <= kTorrentEveryMs);
 
     // ---- the fight's length (Build spec "Tuning") -------------------------------------------------------------------
-    // N: 44k + about 4 skeletons (4.8k) = 48.8k / 623 = about 78 s. H: 240k + about 8 skeletons (48k) = 288k / 3,145.
+    // N: 44k + about 4 skeletons (4.8k) = 48.8k / 623 = about 78 s. H: 300k + about 8 skeletons (60k) = 360k / 3,931.
     CHECK(std::fabs(FightSeconds(false) - 78.3f) < 0.5f);
     CHECK(std::fabs(FightSeconds(true) - 91.6f) < 0.5f);
     // A normal fight sees about four cases wake; a heroic one all six, near its end.

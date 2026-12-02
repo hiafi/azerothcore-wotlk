@@ -2,13 +2,13 @@
  * mod-dungeon-bosses, Blackrock Depths D24:
  * The Emperor's hard mode, the Avatar of Ragnaros (heroic, "Dagran first"), the pure, host-testable part (no engine
  * headers). Build spec S4 "Hard mode" (docs/dungeons/blackrock-depths-4-imperial-seat.md, EM11-EM13; rulings 77-81,
- * 88), handoff sections 3.6 (Avatar 260k), 3.7 row D24, 3.10 (the Avatar's scale), 7 #19. It fights on D23's AI
+ * 88), handoff sections 3.6 (Avatar 325k), 3.7 row D24, 3.10 (the Avatar's scale), 7 #19. It fights on D23's AI
  * through EmperorFight.h (D23 owns the lethal hit, the cage, the adds leaving, Firestorm, the kill and the cleanup).
  * Tested by tests/brd_emperor_hard_mode_test.cpp.
  *
  *   Spells       the WP's ids, inside kSpellsAvatar (211660-211709), declared in apps/dbc-tools
  *                source/npcs/blackrock_depths/emperor_hard_mode.py
- *   The rise     the throne spot (his spawn), the Avatar's display, scale, reach and 260k, the knockback
+ *   The rise     the throne spot (his spawn), the Avatar's display, scale, reach and 325k, the knockback
  *   EM12         Magma Clap: every 20 s a 3 s cast, then everyone takes damage falling off with distance from him
  *   EM13         Volcanic Blast: every 25 s a player is marked; 5 s later 80% split among everyone within 8 yd, and a
  *                Volcanic Stone (5 yd, 30 s, 8% a second) where the mark stood
@@ -66,8 +66,8 @@ namespace BrdAvatar
     // The rise (EM11; D23 runs the transition, these are the Avatar's numbers)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // S4 "Hard mode": he rises at 260,000 (handoff section 3.6; about 69 s at the hard mode's 4,440 group DPS).
-    inline constexpr std::uint32_t kAvatarHealth = 260000;
+    // S4 "Hard mode": he rises at 325,000 (handoff section 3.6; about 69 s at the hard mode's 5,550 group DPS).
+    inline constexpr std::uint32_t kAvatarHealth = 325000;
     // The Avatar's look: CDI 11121 (Ragnaros.mdx, 31.4 x 36.9 x 57.9 yd at scale 1; _visuals.py AVATAR_SCALE_RANGE
     // 0.12-0.18 fits the 21 yd dais). 0.15: about 4.7 x 5.5 x 8.7 yd.
     inline constexpr std::uint32_t kAvatarDisplay = 11121;

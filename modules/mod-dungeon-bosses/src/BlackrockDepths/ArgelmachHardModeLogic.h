@@ -55,11 +55,11 @@ namespace BrdPrototype
     // Tuning (build spec "Hard mode" and the tuning table; damage = % of the reference row, H: level 60 heroic)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health (handoff section 3.6): him 500k, each golem 50k (set as it wakes), Magmatron 100k (WP-H's heroic row,
+    // Health (handoff section 3.6): him 625k, each golem 62.5k (set as it wakes), Magmatron 125k (WP-H's heroic row,
     // 310413, and the script at the wake).
-    inline constexpr std::uint32_t kBossHealth = 500000;
-    inline constexpr std::uint32_t kGolemHealth = 50000;
-    inline constexpr std::uint32_t kMagmatronHealth = 100000;
+    inline constexpr std::uint32_t kBossHealth = 625000;
+    inline constexpr std::uint32_t kGolemHealth = 62500;
+    inline constexpr std::uint32_t kMagmatronHealth = 125000;
 
     // AR4 (hard): Magmatron wakes at the pull, Toxitron at 80%, Electron at 60%, Arcanoton at 40%.
     inline constexpr std::array<float, BrdArgelmach::kGolemCount> kWakePct{ 80.f, 60.f, 40.f };

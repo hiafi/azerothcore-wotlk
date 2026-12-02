@@ -75,9 +75,9 @@ namespace BrdGuzzler
     // Ribbly 9543, his Cronies 10043 and Plugger 9499: the health at 5 players, normal and heroic (SP 417-420, 624-628;
     // the heroic numbers are WP-H's `_boss` / `dict(health=...)` overrides in
     // source/world/dungeons/blackrock_depths.py).
-    inline constexpr NH<std::uint32_t> kRibblyHealth{ 40000, 60000 };
-    inline constexpr NH<std::uint32_t> kRibblyCronyHealth{ 6000, 9000 };
-    inline constexpr NH<std::uint32_t> kPluggerHealth{ 40000, 60000 };
+    inline constexpr NH<std::uint32_t> kRibblyHealth{ 40000, 75000 };
+    inline constexpr NH<std::uint32_t> kRibblyCronyHealth{ 6000, 11250 };
+    inline constexpr NH<std::uint32_t> kPluggerHealth{ 40000, 75000 };
     // The normal rows' HealthModifier (guzzler.py GUZZLER_CREATURE_COLUMNS): 40,000 / 2,453, 6,000 / 2,215 (the Cronies
     // are level 48-52: 5,586 to 6,423 at the ends), 40,000 / 2,091.
     inline constexpr float kRibblyHealthModifier = 16.307f;

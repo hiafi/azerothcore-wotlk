@@ -196,15 +196,15 @@ int main()
     // ---- rule 20: the anchor window against the group's damage ------------------------------------------------------
     // HANDOFF s10 option D (pending the user): normal 3 x 1.2k = 3.6k at the effective 666 is about 5.4 s of the 10 s
     // bar; bots at about half need about 10.8 s (plus walking: still short, designer question in the F-2w report).
-    CHECK(kAnchorHealthNormal == 1200 && kAnchorHealthHeroic == 5000);
+    CHECK(kAnchorHealthNormal == 1200 && kAnchorHealthHeroic == 6250);
     CHECK(Near(AnchorSeconds(false, kEffectiveDpsNormal), 5.41f, 0.05f));
     CHECK(AnchorSeconds(false, kEffectiveDpsNormal) < DetonationCastMsFor(false) / 1000.f);
     CHECK(Near(AnchorSeconds(false, kEffectiveDpsNormal / 2), 10.81f, 0.05f));
-    // Heroic: 4 x 5k = 20k at the effective 3,145 is about 6.4 s of the 14 s bar (no walking counted); bots at about
-    // 700 on adds need about 28.6 s.
+    // Heroic: 4 x 6.25k = 25k at the effective 3,931 is about 6.4 s of the 14 s bar (no walking counted); bots at
+    // their measured 700 on adds need about 35.7 s (28.6 s before heroic-health-25 raised the anchors 25%).
     CHECK(Near(AnchorSeconds(true, kEffectiveDpsHeroic), 6.36f, 0.05f));
     CHECK(AnchorSeconds(true, kEffectiveDpsHeroic) < DetonationCastMsFor(true) / 1000.f);
-    CHECK(Near(AnchorSeconds(true, kBotAddDpsHeroic), 28.57f, 0.05f));
+    CHECK(Near(AnchorSeconds(true, kBotAddDpsHeroic), 35.71f, 0.05f));
     CHECK(AnchorSeconds(true, 0) == 0.f);
 
     // ---- the clock --------------------------------------------------------------------------------------------------

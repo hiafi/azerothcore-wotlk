@@ -65,9 +65,9 @@ ENCOUNTER_NAMES = [  # the stock rows' names (Ramstein's carries the stock file'
 
 # Heroic health from the build spec (docs/dungeons/stratholme-rework.md, handoff 3.6) and the wave each boss binds in.
 BOSS_HEALTH = {
-    10435: 235_000, 10436: 220_000, 10437: 200_000, 10438: 210_000, 10439: 230_000, 10440: 300_000,
-    10516: 250_000, 10558: 240_000, 10808: 225_000, 11032: 230_000, 10997: 230_000, 10811: 220_000,
-    10812: 340_000, 10813: 300_000,
+    10435: 293_750, 10436: 275_000, 10437: 250_000, 10438: 262_500, 10439: 287_500, 10440: 375_000,
+    10516: 312_500, 10558: 300_000, 10808: 281_250, 11032: 287_500, 10997: 287_500, 10811: 275_000,
+    10812: 425_000, 10813: 375_000,
 }
 BOSS_WAVE = {entry: "1" for entry in (10435, 10436, 10437, 10438, 10439, 10440)}
 BOSS_WAVE.update({entry: "2" for entry in (10516, 10558, 10808, 11032, 10997, 10811, 10812, 10813)})
@@ -79,11 +79,11 @@ HEROIC_LOOTID = {
 NO_LOOT = {10812}  # Dathrohan: his kill drops nothing (Balnazzar's does)
 # Stock-id kit adds and the C++ summons: heroic health, and the wave each binds in
 STOCK_ADD_HEALTH = {
-    (10394, "1"): None, (11030, "1"): 5_000, (11197, "1"): 7_500, (10876, "1"): 2_500,
-    (10387, "2"): 9_000, (11054, "2"): 7_000,
+    (10394, "1"): None, (11030, "1"): 6_250, (11197, "1"): 9_375, (10876, "1"): 3_125,
+    (10387, "2"): 11_250, (11054, "2"): 8_750,
 }
 KIT_HEALTH = {  # new kit adds (handoff 3.3 ids): heroic health
-    300582: 12_000, 300584: 12_000, 300586: 4_000, 300602: 1_500, 300604: 7_000, 300608: 18_000,
+    300582: 15_000, 300584: 15_000, 300586: 5_000, 300602: 1_875, 300604: 8_750, 300608: 22_500,
 }
 KIT_HEROIC_ID = {  # minted after the extraction set, in entry order, wave by wave (the mint-order note)
     300582: 310189, 300584: 310190, 300586: 310191, 300602: 310192, 300604: 310193, 300608: 310194,
@@ -217,7 +217,7 @@ class DeclarationTest(unittest.TestCase):
         overrides = {entry: dict(pairs) for entry, pairs in {e["map_id"]: e for e in reg.dungeons}[329]["heroic"][
             "overrides"]}
         self.assertEqual(sorted(e for e in overrides if e >= 300000), [300582])
-        self.assertEqual(overrides[300582]["health"], 12_000)
+        self.assertEqual(overrides[300582]["health"], 15_000)
 
     def test_every_override_names_a_listed_creature(self):
         listed = {c["entry"] for c in self.entry["creatures"]}
@@ -342,7 +342,7 @@ class ExpansionTest(unittest.TestCase):
         for kit, health in KIT_HEALTH.items():
             if kit in self.reports:
                 self.assertEqual(self.reports[kit].solved.health, health, kit)
-        self.assertEqual(self.reports[10381].solved.health, 37_000)  # elite trash: the tier
+        self.assertEqual(self.reports[10381].solved.health, 46_250)  # elite trash: the tier
 
     def test_the_smart_ai_of_the_normal_only_units_is_widened_to_heroic(self):
         sql, _ = _rendered_or_committed(self.out.smart_blocks)

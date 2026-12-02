@@ -6,7 +6,7 @@
  *                heroic, with VanCleef alive, visible and out of combat, the encounter open and the hard mode unlit;
  *                otherwise the keg is not selectable (polled each second) and a click is refused with a notice. A
  *                use sets DATA_HARD_MODE 1 (saved by the instance), pulls VanCleef onto the user and lights the fuse
- *                (DoAction ACTION_HARD_MODE_LIT -> OnLit): 500k health, yell 7, the 3:00 clock aura on the players.
+ *                (DoAction ACTION_HARD_MODE_LIT -> OnLit): 625k health, yell 7, the 3:00 clock aura on the players.
  *   VC10 Fire front   a stripe 2.73 yd deep across the deck (rail to rail) every 10 s from 5 s, the first at the keg,
  *                each just bow-ward of the last; 2 s marker, 30% Fire + 1 Weakened on landing. The deck behind the
  *                front burns 10% Fire per second: one merged rectangle (sterncastle face to the front), replaced at
@@ -21,7 +21,7 @@
  *                animation exists, it appears fallen as the creak ends) and its wall, 10% Fire per second, clipped to
  *                the part still ahead of the front (never two burns on one spot).
  *   VC13 Explosion   yell 9 at 2:45; at 3:00 every player on the ship dies and VanCleef evades (Reset ->
- *                OnReset: 340k, DATA_HARD_MODE 0, the keg usable again). A wipe resets the same way.
+ *                OnReset: 425k, DATA_HARD_MODE 0, the keg usable again). A wipe resets the same way.
  *
  * The run's state lives in boss_edwin_vancleef_rework (HardMode::State); the boss file calls HardMode::Script from
  * the hooks WP-B8 left. Every mechanic firing logs one INFO line, "dm-pilot hardmode <mechanic> ...", in
@@ -675,7 +675,7 @@ namespace
             keg->SetGoState(GO_STATE_ACTIVE);
             keg->SetGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
         }
-        handler->SendSysMessage("Burn It Down lit: 500k, the 3:00 clock runs (fire front at 5 s, powder at 10 s).");
+        handler->SendSysMessage("Burn It Down lit: 625k, the 3:00 clock runs (fire front at 5 s, powder at 10 s).");
         return true;
     }
 
@@ -790,7 +790,7 @@ namespace
             return false;
         if (boss->IsAIEnabled && boss->AI())
             boss->AI()->EnterEvadeMode(CreatureAI::EVADE_REASON_OTHER);
-        handler->SendSysMessage("VanCleef reset (340k, the keg usable again).");
+        handler->SendSysMessage("VanCleef reset (425k, the keg usable again).");
         return true;
     }
 

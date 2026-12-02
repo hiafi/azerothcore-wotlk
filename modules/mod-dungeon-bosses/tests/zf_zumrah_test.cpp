@@ -310,8 +310,8 @@ int main()
     CHECK(Near(4.f * Tune::kSkeletonPctPerSec.normal * Tune::kWalkMs / 1000.f, 90.f));
     // Heroic Soul Burn: a 10-soul walk is about 60% on the walker.
     CHECK(Near(10.f * Tune::kSoulBurnPct, 60.f));
-    // Rule 26 (section 3.6): the built health at bot throughput (2,500 normal, 5,500 heroic) and the spec's average
-    // ward (15% normal, 25% heroic) kills inside the spec's 100 s / 110 s.
+    // Rule 26 (section 3.6): the built health at bot throughput (2,500 normal, 6,875 heroic: 5,500 x 1.25) and the
+    // spec's average ward (15% normal, 25% heroic) kills inside the spec's 100 s / 110 s.
     CHECK(Health::kZumrah.normal / (2500.f * 0.85f) < 100.f);
     CHECK(Health::kZumrah.heroic / (5500.f * 0.75f) < 110.f);
     // At the spec's target group (1,140 normal, 2,215 heroic after the ward) the built health runs long: reported.

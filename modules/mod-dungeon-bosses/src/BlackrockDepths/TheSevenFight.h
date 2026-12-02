@@ -35,7 +35,7 @@ namespace BrdTheSeven
     };
 
     // The pool's spec: the size is the members' own max health (0: the first member's at Engage), every ghost's
-    // template carrying the whole pool (320k normal by the_seven.py's HealthModifier, 450k heroic by WP-H's override:
+    // template carrying the whole pool (320k normal by the_seven.py's HealthModifier, 562.5k heroic by WP-H's override:
     // TheSevenLogic.h kPoolHealth), so the frames read the pool's number and a tuning pass changes data only. Cleave
     // once per cast (KT-D2: 250 ms, DoTs one tick; section 7 #18), threat kept for merged hits, logs as "brd seven".
     inline DungeonKit::SharedHealthPoolSpec PoolSpec()

@@ -7,7 +7,7 @@ docs/dungeons/scholomance-rework.md SC 546-601, design SC 380-545). WP-S1 owns t
 
 - 10503 Jandice Barov: bound to boss_jandice_barov_rework (SmartAI off), normal 175k (HealthModifier 69.583 on the
   level 61 class base 2,515), stun immune (1972), INSTANCE_BIND. DamageModifier 3.5, the stock Scholomance value (the
-  live 5 is a mod-progression leftover, handoff s2.3); heroic melee is the damage hook's tier swing. Heroic 265k is
+  live 5 is a mod-progression leftover, handoff s2.3); heroic melee is the damage hook's tier swing. Heroic 331.25k is
   WP-H's override in source/world/dungeons/scholomance.py.
 - 11439 Illusion of Jandice Barov, reused as the Shell Game copy (hers alone: no spawn, no other summoner). Its
   columns make it look exactly like her: her name, class (paladin: the same mana bar), unit_flags, mana modifier, walk

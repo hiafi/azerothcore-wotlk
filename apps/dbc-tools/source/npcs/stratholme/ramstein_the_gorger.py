@@ -8,19 +8,19 @@ its creatures: the Half-Digested Corpse 300586 and the gut puddle stalker 300587
 - 10439 Ramstein the Gorger: boss_ramstein_the_gorger_rework (SmartAI off; WP-S13's SQL rev drops stock rows 10439 x4
   and the walk-in action list 1043900 x8), normal HealthModifier 66.794 (210k on the level 61 warrior base 3,144), stun
   immune (1972; the build spec asked for -273, handoff s8 #5 replaces it), INSTANCE_BIND. DamageModifier 9: the stock
-  value (WP-T tunes melee). Heroic health 230k and the tier's melee are WP-H's heroic template
+  value (WP-T tunes melee). Heroic health 287.5k and the tier's melee are WP-H's heroic template
   (source/world/dungeons/stratholme.py).
 - 11030 Mindless Undead (his meat; stock id, his alone since the instance's Mindless stage is gone): npc_st_meat (a
   NullCreatureAI: the boss script walks it and eats it, it never attacks), SmartAI off (the stock "attack start" row
   goes in the SQL rev), level 57, HealthModifier 1.43678: ceil(2,784 x 1.43678) = 4,000 (the level 57 warrior base).
   Fear immunity (-93) stays, so roots, stuns, slows, knockbacks and novas all work on it (the class tool reward of
-  RG1). Heroic 5,000 is WP-H's override (source/world/dungeons/stratholme.py). The heroic copy is made from the stock
+  RG1). Heroic 6,250 is WP-H's override (source/world/dungeons/stratholme.py). The heroic copy is made from the stock
   row, so it keeps the stock AIName; the script name comes from the normal entry (Creature::GetScriptId), which is what
   binds npc_st_meat on heroic.
 - 300586 Half-Digested Corpse (RG3 crawler): a combat add the tear spills, zombie display 1201 (ZombieSkinGreen,
   runner-up 1200), level 60 elite undead, HealthModifier 0.98296: ceil(3,052 x 0.98296) = 3,000. Slow (speed_run 0.5 =
   3.5 yd/s, the meat's pace); melee on a random nearby player (npc_st_half_digested_corpse). Crowd control works on
-  it (no immunity set). Heroic 4,000 is WP-H's `_KIT_ADD_HEROIC` (applied because this file declares it), and its row
+  it (no immunity set). Heroic 5,000 is WP-H's `_KIT_ADD_HEROIC` (applied because this file declares it), and its row
   names its heroic entry (difficulty_entry_1 310191: the lock's predicted id; wave 1 mints Web Cocoon 310189, Ice Tomb
   310190, then this one).
 - 300587 Gut puddle stalker (RG3): an invisible helper (KIT_HELPER, display 11686) that carries the puddle's look
@@ -83,7 +83,7 @@ creature_template_columns(11030, ScriptName='npc_st_meat', AIName='', minlevel=5
 
 # --- Boss-kit creatures ----------------------------------------------------------------------------------------------
 
-# Level 60 elite undead warrior: ceil(3,052 x 0.98296) = 3,000 (heroic 4,000: stratholme.py `_KIT_ADD_HEROIC`).
+# Level 60 elite undead warrior: ceil(3,052 x 0.98296) = 3,000 (heroic 5,000: stratholme.py `_KIT_ADD_HEROIC`).
 half_digested_corpse_300586 = creature_template(
     300586, 'Half-Digested Corpse', **{
         **KIT_CREATURE, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'type': 6, 'unit_class': 1, 'unit_flags': 0,
@@ -142,7 +142,7 @@ gorge_heal_206686 = spell(
                     potency_excluded=_SCRIPT_HEAL)],
     spell_icon_id=_ICON_CANNIBALIZE,
     notes=f'{_S13} RG2 Gorge: the meal lands 1.5 s after the bite began. A meat that reached him heals him 3% (heroic '
-          '4%) of his maximum health (6,300 / 9,200); a heroic corpse he bites where he stands, half of that; a '
+          '4%) of his maximum health (6,300 / 11,500); a heroic corpse he bites where he stands, half of that; a '
           'crawler that came back, none (a stack only). Cast triggered on himself with base point 0 set from the '
           'script (a percent of his own health). Ignores caster modifiers; the healing-reduction effects on him '
           '(Mortal Strike, Wound Poison) still count.',

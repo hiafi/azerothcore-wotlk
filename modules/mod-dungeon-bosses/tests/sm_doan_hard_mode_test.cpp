@@ -106,15 +106,15 @@ namespace
 
     void TestTuning()
     {
-        CHECK(kDoanHealth == 400000);
+        CHECK(kDoanHealth == 500000);
         CHECK(kDoanHealth > SmDoan::kDoanHealthHeroic);
         // The spec's 10k anchors and 25k shard on the spec's 8k heroic anchor; relative, so D8's retune (HANDOFF s10
-        // option D: 5k) carries over: 6.25k anchors and a 15.6k shard.
+        // option D: 5k, 6.25k since heroic-health-25) carries over: 7,813 anchors and a 19,533 shard.
         CHECK(HardModeAnchorHealth(8000) == 10000);
         CHECK(ShardHealth(HardModeAnchorHealth(8000)) == 25000);
-        CHECK(SmDoan::kAnchorHealthHeroic == 5000);
-        CHECK(HardModeAnchorHealth(SmDoan::kAnchorHealthHeroic) == 6250);
-        CHECK(ShardHealth(HardModeAnchorHealth(SmDoan::kAnchorHealthHeroic)) == 15625);
+        CHECK(SmDoan::kAnchorHealthHeroic == 6250);
+        CHECK(HardModeAnchorHealth(SmDoan::kAnchorHealthHeroic) == 7813);
+        CHECK(ShardHealth(HardModeAnchorHealth(SmDoan::kAnchorHealthHeroic)) == 19533);
         CHECK(HardModeAnchorHealth(4000) == 5000);
         CHECK(ShardHealth(5000) == 12500);
         // HM3 (F-1d n4): the shard takes the first free anchor spot, never one an anchor stands on.
@@ -170,7 +170,7 @@ namespace
         CHECK(RisenRise(2));
         CHECK(!RisenRise(3));
         CHECK(kRisenCount == 6 && kRisenSpots.size() == 6);
-        CHECK(kRisenHealth == 6000);
+        CHECK(kRisenHealth == 7500);
         Point3 const doan{ 148.3f, -428.7f, 18.5f };                    // his spawn (guid 40124)
         Point3 const center = SmDoan::kChamberCenter;                  // where the tank holds him
         for (std::size_t i = 0; i < kRisenSpots.size(); ++i)
@@ -196,15 +196,16 @@ namespace
     }
 
     // Rule 20: the hard mode bubble (4 anchors and the shard) inside D8's heroic bar (14 s, HANDOFF s10 option D; the
-    // Heresy names no bar of its own). 4 x 6.25k + 15.6k = 40.6k is 10.8 s at the hard mode's effective 3,774 (3.2 s
-    // left for walking) and 58 s at the bots' 700 (the bots still miss: designer question in the F-2w report).
+    // Heresy names no bar of its own). 4 x 7,813 + 19,533 = 50.8k is 10.8 s at the hard mode's effective 4,718 (3.2 s
+    // left for walking) and 72.5 s at the bots' measured 700 (58 s before heroic-health-25 raised the health 25%; the bots still
+    // miss: designer question in the F-2w report).
     void TestWindow()
     {
         float const human = BubbleSeconds(kHardModeAnchors, SmDoan::kAnchorHealthHeroic, kEffectiveDpsHardMode);
         float const bots = BubbleSeconds(kHardModeAnchors, SmDoan::kAnchorHealthHeroic, kBotAddDps);
         float const bar = static_cast<float>(SmDoan::DetonationCastMsFor(true)) / 1000.f;
         CHECK(human > 10.7f && human < 10.8f);
-        CHECK(bots > 57.9f && bots < 58.1f);
+        CHECK(bots > 72.4f && bots < 72.7f);
         CHECK(human < bar);                                 // the window closes for humans
         CHECK(bots > bar);                                  // and not for bots
         CHECK(BubbleSeconds(1, 1, 0) == 0.f);

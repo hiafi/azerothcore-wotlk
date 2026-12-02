@@ -22,7 +22,7 @@
  *                     bots: a hidden telegraph-only 12 yd circle there, for the carrier only. The carrier wears a
  *                     hidden marker (206681) for the Siphon's life: the Eye's hit leaves them out by it (the Siphon
  *                     wins), and the carrier's storm ticks go through RegistryHit.
- *   MK4 Ice Tomb      Icy Death at 5 stacks: the carrier freezes in an Ice Tomb 300584 (8k / 12k; emote line 4), held
+ *   MK4 Ice Tomb      Icy Death at 5 stacks: the carrier freezes in an Ice Tomb 300584 (8k / 15k; emote line 4), held
  *                     by the kit's HoldInUnit (206673, a stun) for at most 8 s; each second 3% / 4% Shadow to the
  *                     prisoner and 1% / 1.5% of his health to him. Bots: the tomb first (BreakOut).
  *   MK5 The Eye       27 s, then every 30 s: yell line 3 and a 3 s marker on an 8 yd / 6 yd eye 10 to 14 yd from him

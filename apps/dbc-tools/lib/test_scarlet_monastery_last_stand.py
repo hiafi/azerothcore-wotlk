@@ -220,8 +220,8 @@ class LastStandDeclarationTest(unittest.TestCase):
                 self.assertLessEqual(float(row["DamageModifier"]), 2.0)    # rule 19: sized against the tank row
                 self.assertIn(entry, self.models)
         # The build spec's health table (normal) is the header's.
-        self.assertEqual(_nh_values("kBigMemberHealth"), (4000.0, 15000.0))
-        self.assertEqual(_nh_values("kSmallMemberHealth"), (3000.0, 12000.0))
+        self.assertEqual(_nh_values("kBigMemberHealth"), (4000.0, 18750.0))
+        self.assertEqual(_nh_values("kSmallMemberHealth"), (3000.0, 15000.0))
         self.assertEqual(id_blocks.out_of_reservation("scarlet_monastery", {"creature": list(COMPANIES)}), [])
         # One script for the six, registered on every wave (the templates name it on every wave).
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_sm_last_stand_company,", self.cpp)

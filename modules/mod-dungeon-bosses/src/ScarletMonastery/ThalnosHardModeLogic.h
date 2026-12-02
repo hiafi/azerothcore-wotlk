@@ -2,7 +2,7 @@
  * mod-dungeon-bosses, Scarlet Monastery D4H:
  * Bloodmage Thalnos's hard mode, the Desecration, the pure, host-testable part (no engine headers). Build spec:
  * docs/dungeons/scarlet-monastery-1-graveyard.md "Hard mode" and "Build spec" (TH7, TH8, RH1-RH6, the Desecration),
- * handoff sections 3.6 (360k, the risen 20k), 3.7 row D4H, 3.8 (the lawn, NAVMESH "Thalnos hard mode"), 7 #18 A (the
+ * handoff sections 3.6 (450k, the risen 25k), 3.7 row D4H, 3.8 (the lawn, NAVMESH "Thalnos hard mode"), 7 #18 A (the
  * stones on the disc (1796.5, 1369.5), the rite in the z 0 court, the stones refuse while the council lives). Tested
  * by tests/sm_thalnos_hard_mode_test.cpp.
  *
@@ -256,12 +256,12 @@ namespace SmDesecration
     inline constexpr std::uint32_t kRitePollMs = 5000;
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Health (section 3.6): Thalnos 360k from the pull of a hard mode attempt (back on reset); the risen 20k (their
+    // Health (section 3.6): Thalnos 450k from the pull of a hard mode attempt (back on reset); the risen 25k (their
     // heroic template, WP-H's override; the normal row carries the same)
     // ----------------------------------------------------------------------------------------------------------------
 
-    inline constexpr std::uint32_t kThalnosHardModeHealth = 360000;
-    inline constexpr std::uint32_t kRisenHealth = 20000;
+    inline constexpr std::uint32_t kThalnosHardModeHealth = 450000;
+    inline constexpr std::uint32_t kRisenHealth = 25000;
 
     // ----------------------------------------------------------------------------------------------------------------
     // TH7 No Rest for the Angry Dead: at 75% (D4's kNoRestPct), line 1 and a 3 s bar; then every fight player near
@@ -458,8 +458,8 @@ namespace SmDesecration
     inline constexpr std::uint32_t kRepentMs = 2000;
     inline constexpr std::uint32_t kHealCastMs = 3000;
     inline constexpr std::uint32_t kHealPct = 10;
-    // Designer gap 9: "starting guess 5k, about 1.3 s of hard mode group damage".
-    inline constexpr std::uint32_t kShieldAbsorb = 5000;
+    // Designer gap 9: "starting guess 5k, about 1.3 s of hard mode group damage" (6.25k since heroic-health-25).
+    inline constexpr std::uint32_t kShieldAbsorb = 6250;
     inline constexpr std::uint32_t kShieldMs = 20000;
 
     // 10% of `maxHealth` (at least 1).

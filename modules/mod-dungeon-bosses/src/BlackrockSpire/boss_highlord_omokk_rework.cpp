@@ -24,7 +24,7 @@
  *   OM5  The judge         every 30 s: fed, the crowd roars (emote line 2); not fed, one Roar stack off, one Booed
  *                          on (+10% damage taken, 3 at most), a rock from the crowd, emote line 3; the third Booed:
  *                          yell line 4
- *   OM6  Mojo (heroic)     20 s, then every 25 s: 1 / 2 Spirestone Mojo Mystics (300702, 12k) step out of the crowd
+ *   OM6  Mojo (heroic)     20 s, then every 25 s: 1 / 2 Spirestone Mojo Mystics (300702, 15k) step out of the crowd
  *                          and chant Ogre Mojo at him (3 s, kickable; emote line 6). Landed: Mojo Frenzy (+50% damage,
  *                          +60% attack speed, 15 s) and 2 Roar stacks. Kicked, killed or landed, it goes back. Boss
  *                          data: interrupt priority 3, first in kill order

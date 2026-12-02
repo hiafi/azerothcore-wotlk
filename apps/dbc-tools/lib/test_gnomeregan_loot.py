@@ -539,13 +539,13 @@ class HeroicLootidTest(unittest.TestCase):
         self.assertEqual({int(x) for x in found[1].split(",")}, {n for n, _h in LOOTIDS.values()})
 
     def test_the_ambassadors_override_carries_the_lootid_column_through_own_loot(self):
-        # `6228: dict(health=260_000, **({"columns": _own_loot(6228)} ...))`: the flag turns it on
-        self.assertRegex(self.text, r'6228: dict\(health=260_000, \*\*\(\{"columns": _own_loot\(6228\)\}')
+        # `6228: dict(health=325_000, **({"columns": _own_loot(6228)} ...))`: the flag turns it on
+        self.assertRegex(self.text, r'6228: dict\(health=325_000, \*\*\(\{"columns": _own_loot\(6228\)\}')
         self.assertRegex(self.text, r"def _own_loot\(entry: int\) -> dict:")
         self.assertIn('{"lootid": _HEROIC_ID[entry]} if _HEROIC_BOSS_OWN_LOOT and entry in _HEROIC_LOOTID', self.text)
 
     def test_pummelers_heroic_copy_gets_no_loot_column(self):
-        self.assertRegex(self.text, r"6229: _boss\(6229, 373_333\)")
+        self.assertRegex(self.text, r"6229: _boss\(6229, 466_667\)")
 
     def test_every_heroic_boss_with_its_own_lootid_is_declared(self):
         # lib/loot_tables.py `_check_creatures`: a heroic boss on its own lootid with no declaration drops nothing

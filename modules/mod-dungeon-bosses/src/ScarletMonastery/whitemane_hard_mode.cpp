@@ -10,13 +10,13 @@
  *                     Stand is DONE and before Whitemane is pulled (section 7 #21 A; else "The Torch will not move."
  *                     and nothing happens): the instance lights DATA_HARD_MODE_WHITEMANE (saved; the loot bit, the kill
  *                     slot), the door opens, the stock Fairbanks fears everyone within 30 yd of the door for 5 s (out
- *                     of combat: no threat), teleports out and is gone for the lockout; Whitemane's 340k. Once lit, the
+ *                     of combat: no threat), teleports out and is gone for the lockout; Whitemane's 425k. Once lit, the
  *                     Torch stays pulled and cannot be used again
  *   The vigil         the idle hook (out of combat): while lit, Fairbanks at the vigil (300956) kneels 4 yd beside her
- *                     at the vigil (after the Torch, after a wipe, after a cold load), her health 340k; a stock
+ *                     at the vigil (after the Torch, after a wipe, after a cold load), her health 425k; a stock
  *                     Fairbanks found alive then (a cold load, a GM arming) is sent away for the lockout too
- *   The pull          the same as without (D14: damage or a hostile cast on her, or on him); 340k; the vigil Fairbanks
- *                     joins the fight (every player at 0 threat on him); Mograine rises at 280k (RisenMaxHealth)
+ *   The pull          the same as without (D14: damage or a hostile cast on her, or on him); 425k; the vigil Fairbanks
+ *                     joins the fight (every player at 0 threat on him); Mograine rises at 350k (RisenMaxHealth)
  *   HM1 phase 1       Fairbanks fights from where he knelt: Inquisitor's Ward (the pair takes half damage while he
  *                     lives), Curse of Blood (a Curse, 4% a second for 12 s), Power Word: Shield on the lower of the
  *                     pair (10% of its health, purgeable), Heal on the lower of the pair (3 s, 15%, interruptible); To
@@ -127,7 +127,7 @@ namespace
         creature->SetHealth(creature->GetMaxHealth());
     }
 
-    // The health its template gives it (the heroic copy's on heroic: H's 220k for her).
+    // The health its template gives it (the heroic copy's on heroic: H's 275k for her).
     uint32 TemplateHealth(Creature* creature)
     {
         CreatureTemplate const* t = creature->GetCreatureTemplate();
@@ -291,7 +291,7 @@ namespace
         IdleReadyAt().erase(her);
     }
 
-    // While lit (heroic): her 340k, the stock Fairbanks gone, the vigil Fairbanks kneeling beside her at the vigil.
+    // While lit (heroic): her 425k, the stock Fairbanks gone, the vigil Fairbanks kneeling beside her at the vigil.
     // `force`: the GM test (no pace). Returns a short line of what it did (the test prints it).
     std::string IdleTruth(WhitemaneFight& fight, bool force)
     {
@@ -573,7 +573,7 @@ public:
     }
 
     // Her death (the pair's: HM5), evade or reset: the ward, the curses and marks, the shame off; the spirit speaks and
-    // fades (death) or goes (a wipe); her template health back on a wipe (the idle hook puts the 340k back while lit).
+    // fades (death) or goes (a wipe); her template health back on a wipe (the idle hook puts the 425k back while lit).
     void OnEnd(WhitemaneFight& fight, bool died) override
     {
         Creature* her = fight.Whitemane();
@@ -1335,7 +1335,7 @@ struct go_sm_torch : public GameObjectAI
 
 private:
     // HM0: the stock Fairbanks fears the door's players (5 s, no threat), teleports out and is gone for the lockout;
-    // her 340k now (the idle hook keeps it and brings the vigil Fairbanks once he is gone).
+    // her 425k now (the idle hook keeps it and brings the vigil Fairbanks once he is gone).
     void StartTrigger(InstanceScript* instance, Player* user)
     {
         uint32 feared = 0;

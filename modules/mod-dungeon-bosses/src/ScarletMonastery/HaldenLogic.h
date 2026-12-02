@@ -485,11 +485,12 @@ namespace SmHalden
     inline constexpr NH<float> kHitPct{ 30.f, 45.f };       // Charge, Spears, Javelins, the second volley: Weakened
     inline constexpr NH<float> kRingPct{ 10.f, 12.f };      // Close Ranks a second, lingering (no Weakened)
 
-    // The fight's length (Build spec "Tuning": effective group DPS 768 N / 3,145 H; the bots do about half of it).
+    // The fight's length (Build spec "Tuning": effective group DPS 768 N / 3,145 H, 3,931 H
+    // since heroic-health-25; the bots do about half of it).
     inline constexpr std::uint32_t kEffectiveDpsNormal = 768;
-    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3145;
+    inline constexpr std::uint32_t kEffectiveDpsHeroic = 3931;
     inline constexpr std::uint32_t kHaldenHealthNormal = 60000;
-    inline constexpr std::uint32_t kHaldenHealthHeroic = 300000;
+    inline constexpr std::uint32_t kHaldenHealthHeroic = 375000;
 
     constexpr float FightSeconds(bool heroic, float dpsShare = 1.f)
     {

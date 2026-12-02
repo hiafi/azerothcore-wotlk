@@ -8,13 +8,13 @@ its creatures: 300584-300585). The engine side is src/Stratholme/boss_maleki_the
 - 10438 Maleki the Pallid: boss_maleki_the_pallid_rework (SmartAI off; WP-S12's SQL rev drops the five stock rows and
   adds his texts), the build spec's normal health (170k: HealthModifier 77.237 on the level 61 mage class base 2,201),
   stun immunity 1972 (handoff s7 #3; the build spec's -273 holds silence too), flags_extra 0x4000001 (his stock
-  0x4000000 plus INSTANCE_BIND), DamageModifier 3.5 (the stock value). Heroic 210k is WP-H's override
+  0x4000000 plus INSTANCE_BIND), DamageModifier 3.5 (the stock value). Heroic 262.5k is WP-H's override
   (source/world/dungeons/stratholme.py).
 - 300584 Ice Tomb (MK4): the tomb a player at 5 Icy Death freezes in, 8,000 health (warrior base 3,052 at level 60 x
   2.6212; the script sets exactly 8,000 / 12,000 too). Hostile (the Scourge's faction 21), not specified (type 10), no
   XP, no loot, no melee, no health regen; npc_st_ice_tomb roots it and keeps it passive. Sindragosa's tomb display 30890
   at scale 0.35 (WP-V: the block is 9.6 x 9.5 x 5.8 yd at scale 1, display scale 1.5). A combat add: its heroic
-  template is minted by WP-H's _KIT_ADD_HEROIC (12,000 health), and this row names it, difficulty_entry_1 310190
+  template is minted by WP-H's _KIT_ADD_HEROIC (15,000 health), and this row names it, difficulty_entry_1 310190
   (STAGE-H report: the wave 1 kit adds mint 310189 Web Cocoon, 310190 Ice Tomb, 310191 Half-Digested Corpse).
 - 300585 Eye of the Blizzard: an invisible, unselectable trigger (KIT_HELPER, the Ras Blizzard anchor's shape). One
   anchors the eye (the registry donuts follow it; on heroic the AI walks it 1.5 yd/s, MovePoint with its own speed),
@@ -319,8 +319,8 @@ siphon_drain_206671 = _refflat_hit(
 
 siphon_heal_206672 = _heal(
     206672, 'The Siphon', _ICON_DRAIN_LIFE, 'Drinks a stack of Icy Death.',
-    f'{_MK}, MK3: his heal for each stack eaten, 2% normal / 3% heroic of his maximum health (170k: 3,400; 210k: '
-    '6,300).')
+    f'{_MK}, MK3: his heal for each stack eaten, 2% normal / 3% heroic of his maximum health (170k: 3,400; 262.5k: '
+    '7,875).')
 
 # --- MK4 Ice Tomb ----------------------------------------------------------------------------------------------------
 

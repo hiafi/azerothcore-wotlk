@@ -35,17 +35,17 @@ units: the two new bosses 301105 (Techbot) and 301110 (the Mobile Alert System) 
 row H; helpers and stalkers, the hard mode's included, run on their normal entry). A kit unit with no
 `creature_template()` yet gets no heroic row (see `_HEROIC_ID`).
 
-**Trash** takes the tier as it is (handoff 7 #6 A: elite 37,000 health and 550 a 2.0 s swing, normal 12,000 and 200,
-rare 74,000 and 900), as Deadmines, Shadowfang Keep, Scarlet Monastery, Ragefire Chasm and Zul'Farrak do: no override,
+**Trash** takes the tier as it is (handoff 7 #6 A: elite 46,250 health and 550 a 2.0 s swing, normal 15,000 and 200,
+rare 92,500 and 900), as Deadmines, Shadowfang Keep, Scarlet Monastery, Ragefire Chasm and Zul'Farrak do: no override,
 except the units below.
 
 **Health and melee** (handoff 3.6, 7 #1 A heroic x4/3, 7 #41 A): the six bosses' heroic health is the header's `Health`
 table (GnomereganRework.h, the heroic column of `NH<T>`); `lib/test_gnomeregan_heroic.py` pins the two together. The
-tier's melee (2,500 a 2.0 s swing) holds for every boss. Unscaled units (handoff 3.6): the Dupe Bug 4,000, the Security
-Assistant 6,000, the Security Defender 12,000 and the four bombs 5,000 (the hard mode's 7,000 and the hard mode's
-800,000 are set by script). The Dark Iron Ambassador (the rare of ruling 5) is 42,017 on normal (HealthModifier 57.4 on
-the level 28 paladin base 732, DamageModifier 7.5 -> 3.0 as Zul'Farrak's rares; source/npcs/gnomeregan/
-dark_iron_ambassador.py) and 260,000 on heroic at the rare tier's melee. A boss's columns (`_BOSS_COLUMNS`) state the
+tier's melee (2,500 a 2.0 s swing) holds for every boss. Unscaled units (handoff 3.6): the Dupe Bug 5,000, the Security
+Assistant 7,500, the Security Defender 15,000 and the four bombs 6,250 (the hard mode's 8,750 and the hard mode's
+1,000,000 are set by script). The Dark Iron Ambassador (the rare of ruling 5) is 42,017 on normal (HealthModifier 57.4
+on the level 28 paladin base 732, DamageModifier 7.5 -> 3.0 as Zul'Farrak's rares; source/npcs/gnomeregan/
+dark_iron_ambassador.py) and 325,000 on heroic at the rare tier's melee. A boss's columns (`_BOSS_COLUMNS`) state the
 stun immunity set 1972 (no silence, no interrupt), INSTANCE_BIND | DONT_CALL_ASSISTANCE | IGNORE_ALL_ASSISTANCE_CALLS
 (0x06000001) and detection range 12, the same three values as `boss_columns()` of source/npcs/gnomeregan/_common.py
 (the test pins the two together).
@@ -189,13 +189,13 @@ def _boss(entry: int, health: int, **more) -> dict:
 # 301136 and room alarm 301137, and the exile 301190.
 # RECONCILE: a boss WP that needs a number for a new add asks for a line here.
 _KIT_ADD_HEROIC = {
-    301106: dict(health=4_000),  # Dupe Bug (D1; normal 300)
-    301111: dict(health=6_000),  # Security Assistant (D4; normal 450)
-    301112: dict(health=12_000),  # Security Defender (D4; normal 1,200)
-    301120: dict(health=5_000),  # Walking Bomb (D6; normal 400, the hard mode's 7,000 is set by script)
-    301121: dict(health=5_000),  # Incendiary Bomb (D6)
-    301122: dict(health=5_000),  # Frost Bomb (D6)
-    301123: dict(health=5_000),  # Radioactive Bomb (D6)
+    301106: dict(health=5_000),  # Dupe Bug (D1; normal 300)
+    301111: dict(health=7_500),  # Security Assistant (D4; normal 450)
+    301112: dict(health=15_000),  # Security Defender (D4; normal 1,200)
+    301120: dict(health=6_250),  # Walking Bomb (D6; normal 400, the hard mode's 8,750 is set by script)
+    301121: dict(health=6_250),  # Incendiary Bomb (D6)
+    301122: dict(health=6_250),  # Frost Bomb (D6)
+    301123: dict(health=6_250),  # Radioactive Bomb (D6)
 }
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "gnomeregan"
@@ -272,14 +272,14 @@ gnomeregan = dungeon(
         overrides={
             # Bosses: the header's `Health` heroic column (x4/3 of the spec), the tier's melee. The Pummeler's body
             # carries no loot (his chest does): no own-loot column.
-            301105: _boss(301105, 333_333),  # Techbot
-            7079: _boss(7079, 466_667),  # Viscous Fallout
-            6235: _boss(6235, 400_000),  # Electrocutioner 6000
-            301110: _boss(301110, 333_333),  # The Mobile Alert System
-            6229: _boss(6229, 373_333),  # Crowd Pummeler 9-60
-            7800: _boss(7800, 466_667),  # Mekgineer Thermaplugg (the Whole Workshop's 800,000 is set by script)
-            # The Dark Iron Ambassador (260,000 on a level 60 paladin, the rare tier's melee 900).
-            6228: dict(health=260_000, **({"columns": _own_loot(6228)} if _own_loot(6228) else {})),
+            301105: _boss(301105, 416_667),  # Techbot
+            7079: _boss(7079, 583_333),  # Viscous Fallout
+            6235: _boss(6235, 500_000),  # Electrocutioner 6000
+            301110: _boss(301110, 416_667),  # The Mobile Alert System
+            6229: _boss(6229, 466_667),  # Crowd Pummeler 9-60
+            7800: _boss(7800, 583_333),  # Mekgineer Thermaplugg (the Whole Workshop's 1,000,000 is set by script)
+            # The Dark Iron Ambassador (325,000 on a level 60 paladin, the rare tier's melee 900).
+            6228: dict(health=325_000, **({"columns": _own_loot(6228)} if _own_loot(6228) else {})),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),

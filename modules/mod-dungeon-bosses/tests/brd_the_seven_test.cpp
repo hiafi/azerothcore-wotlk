@@ -127,7 +127,7 @@ namespace
     void TestTuning()
     {
         // S4 "Tuning starting points" and "New mechanics"
-        CHECK(kPoolHealth.normal == 320000 && kPoolHealth.heroic == 450000);
+        CHECK(kPoolHealth.normal == 320000 && kPoolHealth.heroic == 562500);
         CHECK(kShadeDamageTakenPct == -90);
         CHECK(kStepMs == 20000 && kTurnMs == 40000);
         CHECK(kGatherCastMs.normal == 3000 && kGatherCastMs.heroic == 2000);

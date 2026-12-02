@@ -6,7 +6,7 @@
  * mode. WP-S5 registers the script `npc_sc_examiner_malicia` (kExaminerScriptName); WP-S13 declares the examiner
  * entry NPC_SC_EXAMINER_MALICIA 300548 with that ScriptName (heroic only, no heroic template) and summons it in the
  * Coven. Examiner mode, by default:
- *   - heroic values everywhere (whatever the map), 80k health (kExaminerHealth, set by the AI on every reset);
+ *   - heroic values everywhere (whatever the map), 100k health (kExaminerHealth, set by the AI on every reset);
  *   - her two own mechanics: Soul Drain with the Soul meter and the Loose Souls (MA1-MA3, MA5) and Soulstorm (MA6);
  *     Call a Student (MA4, the shades) and her stock kit (Shadow Heal, Slow, Corruption) are off (orchestrator
  *     default, F-B 2026-11-08);

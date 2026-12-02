@@ -9,10 +9,10 @@ src/ScarletMonastery/ScarletMonasteryRework.h only; CouncilLogic.h names the sam
   roll; his Cleave 19642, Strike 19644 and Rend 21949 are retired), class warrior -> paladin (unit_class 2, the base
   888 at level 32, and a mana bar), 24k = HealthModifier 27.027 on 888, DamageModifier 2.4 (the stock base value; the
   live 4.0 is a mod-progression leftover), stun immunity 1972, no INSTANCE_BIND (the instance credits the pair by
-  spell 212300 once both are dead; _common.py NO_INSTANCE_BIND). Heroic 170k is WP-H's override.
+  spell 212300 once both are dead; _common.py NO_INSTANCE_BIND). Heroic 212.5k is WP-H's override.
 - 6490 Azshir the Sleepless: boss_azshir_the_sleepless_rework (his Terrify 7399, Soul Siphon 9373 and Call of the
   Grave 5137 as a cast are retired), 18k = HealthModifier 20.27 on the paladin 888, DamageModifier 7.5 (stock; he never
-  melees), 1972, no INSTANCE_BIND. Heroic 130k is WP-H's. Both spawns move to the lawn in
+  melees), 1972, no INSTANCE_BIND. Heroic 162.5k is WP-H's. Both spawns move to the lawn in
   rev_council_scarlet_monastery.sql (section 7 #18 A).
 - No creature or object of its own.
 

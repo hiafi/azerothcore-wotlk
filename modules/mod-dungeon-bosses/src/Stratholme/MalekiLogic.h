@@ -3,7 +3,7 @@
  * spell ids, the per-difficulty tuning, the target picks, the never-paused fight timeline, the Icy Death growth clock,
  * the Siphon's snap and eat rules, the eye spot and the heroic drift. Build spec: ST 3160-3211 (build spec), ST
  * 2915-3159 (design, rulings 48-50), MK1-MK6; handoff section 3.4 rows MK, section 3.5 row S12, section 3.6 (normal
- * 170k, heroic 210k), section 3.8 (his arena and eye centers).
+ * 170k, heroic 262.5k), section 3.8 (his arena and eye centers).
  *
  * Damage percentages are of the reference health row (normal 3,670 / heroic 4,120 non-tank at level 60, the 329:60
  * pins): the build spec gives N / H percents, and the row makes the rest of the difference.
@@ -128,10 +128,10 @@ namespace StratMaleki
     static_assert(kSiphonMarkMs > kSiphonCastMs + kSiphonChannelMs, "the marker covers the whole Siphon");
     static_assert(kSiphonDrawnMs > kSiphonCastMs + kSiphonChannelMs, "the outline is cancelled before it resolves");
 
-    // MK4 Ice Tomb: Icy Death at 5 stacks freezes the carrier (the stacks are gone) in an Ice Tomb, 8,000 / 12,000
+    // MK4 Ice Tomb: Icy Death at 5 stacks freezes the carrier (the stacks are gone) in an Ice Tomb, 8,000 / 15,000
     // health, for at most 8 s. Each second: 3% / 4% Shadow to the prisoner, 1% / 1.5% of his maximum health to him.
     // Kill order: the tomb first (BreakOut).
-    inline constexpr NH<std::uint32_t> kTombHealth{ 8000, 12000 };
+    inline constexpr NH<std::uint32_t> kTombHealth{ 8000, 15000 };
     std::uint32_t constexpr kTombMaxMs = 8000;
     std::uint32_t constexpr kTombTickMs = 1000;
     inline constexpr NH<float> kTombDrainPct{ 3.f, 4.f };

@@ -9,10 +9,10 @@ names the same ids). The hard mode (S8, the Grand Lie) declares its own in balna
   survives UpdateEntry either way), SmartAI off (the SQL rev drops 10812's eighteen rows), the build spec's normal
   health (250k: HealthModifier 96.525 on the level 62 paladin base 2,590; Balnazzar 220k: 84.942), stun immunity 1972,
   INSTANCE_BIND. DamageModifier 3.5 for Dathrohan (the stock value: base SQL; the live 8.5 is a mod-progression
-  leftover) and 9 for Balnazzar (stock). Heroic 340k / 300k are WP-H's overrides (source/world/dungeons/stratholme.py).
+  leftover) and 9 for Balnazzar (stock). Heroic 425k / 375k are WP-H's overrides (source/world/dungeons/stratholme.py).
 - 300608 Infernal (BZ3): Towering Infernal 17818's display 7029, level 60 demon, rank 0 (an elite would take the
-  heroic tier's health, not stratholme.py's override), 12,000 health (3,052 x 3.93185), heroic 18,000 (WP-H's
-  `_KIT_ADD_HEROIC`), the hard mode's 25,000 by script. npc_st_infernal: the nearest
+  heroic tier's health, not stratholme.py's override), 12,000 health (3,052 x 3.93185), heroic 22,500 (WP-H's
+  `_KIT_ADD_HEROIC`), the hard mode's 31,250 by script. npc_st_infernal: the nearest
   player, a strike every 2 s, Immolation within 5 yd; it crumbles at 45 s. No melee of its own (DamageModifier 0).
 
 Spells. The registry-owned hits go through dungeon copies of the mod-boss-mechanics resolve spell (the percent of the

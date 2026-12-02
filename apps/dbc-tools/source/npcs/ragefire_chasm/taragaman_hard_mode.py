@@ -7,11 +7,11 @@ TaragamanHardModeLogic.h. His lines 7-9, the Blood Shrine 301340 and the pour sp
 are data/sql/updates/pending_db_world/rev_taragaman_hard_mode_ragefire_chasm.sql.
 
 - 300987 Blood Globule (TG8): four every 20 s in phase 2, crawling from the arm ends to him at 2.5 yd/s
-  (npc_rfc_blood_globule). Level 60, 6,000 health, never attacks (passive, no damage), no immunity set (a slow, a
+  (npc_rfc_blood_globule). Level 60, 7,500 health, never attacks (passive, no damage), no immunity set (a slow, a
   root or a stun holds it back), immune to taunts and knockbacks, neither calls nor answers assistance (the Enforcers
   of the bank trails stand 7 yd from the arm ends), no loot, no XP. Display 8573 (the stock crimson slime, gap 9). It
   exists on heroic only, so its normal row carries the hard mode's level and health too; its heroic entry is 310500, the
-  last id of WP-H's mint order (source/world/dungeons/ragefire_chasm.py `extra=`, health 6,000).
+  last id of WP-H's mint order (source/world/dungeons/ragefire_chasm.py `extra=`, health 7,500).
 
 Spells (kSpellsStarving 213690-213719; TaragamanHardModeLogic.h names the same ids; looks from ._visuals, unconfirmed
 until seen in game):
@@ -47,7 +47,7 @@ _D4H = 'Ragefire Chasm build WP-D4H (Starving, Taragaman\'s hard mode)'
 
 # --- constants (RagefireChasmRework.h namespace Taragaman; lib/test_ragefire_chasm_taragaman_hard_mode.py pins each) --
 
-GLOBULE_HEALTH = 6000               # kGlobuleHealth
+GLOBULE_HEALTH = 7500               # kGlobuleHealth
 HUNGERERS_BLOOD_MS = 600000         # kHungerersBloodMs
 
 # WP-H's mint order (STAGE-H s3): 8996, 11318-11324, 11517-11520, then 300987, from 310488.

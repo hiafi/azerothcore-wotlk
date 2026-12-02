@@ -40,8 +40,8 @@
  *
  * A wipe, an evade or his death: the packages' OnEnd first, then every face shuts, every bomb, stalker, mine body and
  * plate goes, the registry handles are canceled, the players' auras of the fight removed and his health given back
- * (the hard mode's 800,000). Reload mid-fight: the creature reloads and Reset shuts the faces (RB-23). End NPC 2 is the
- * instance's (S0 Q1). Every firing logs one INFO line "gnomer-build thermaplugg <mechanic> ..."; `.dbtest gnomer
+ * (the hard mode's 1,000,000). Reload mid-fight: the creature reloads and Reset shuts the faces (RB-23). End NPC 2 is
+ * the instance's (S0 Q1). Every firing logs one INFO line "gnomer-build thermaplugg <mechanic> ..."; `.dbtest gnomer
  * thermaplugg ...` fires each mechanic on demand.
  *
  * Mirrored code: none (the stock SmartAI's facts only: the face entries and their GO states, the bomb's stock speed,
@@ -1664,7 +1664,7 @@ private:
     uint64 _knockDueMs = 0;
     uint64 _detonatorDueMs = 0;     // 0: no Detonator in this mode
     uint64 _lastKillLineMs = 0;
-    uint32 _baseHealth = 0;         // his template health (the hard mode's 800,000 is undone to it)
+    uint32 _baseHealth = 0;         // his template health (the hard mode's 1,000,000 is undone to it)
     uint32 _bombsBuilt = 0;
     uint32 _blasts = 0;
     uint32 _plateTouchesDone = 0;

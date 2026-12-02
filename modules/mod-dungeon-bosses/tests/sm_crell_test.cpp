@@ -325,10 +325,10 @@ int main()
 
     // ---- AR-Pl Red-Hot Plate, AR8 Popping Rivets --------------------------------------------------------------------
     CHECK(PlateAbsorb(false, Quality::Standard) == 5000 && PlateAbsorb(false, Quality::Flawed) == 5000);
-    CHECK(PlateAbsorb(true, Quality::Standard) == 25000);
-    CHECK(PlateAbsorb(true, Quality::Flawed) == 12500 && PlateAbsorb(true, Quality::Masterwork) == 50000);
+    CHECK(PlateAbsorb(true, Quality::Standard) == 31250);
+    CHECK(PlateAbsorb(true, Quality::Flawed) == 15625 && PlateAbsorb(true, Quality::Masterwork) == 62500);
     CHECK(BurnBack(5000) == 1000);          // the spec's "1k across the group"
-    CHECK(BurnBack(PlateAbsorb(true, Quality::Masterwork)) == 10000);
+    CHECK(BurnBack(PlateAbsorb(true, Quality::Masterwork)) == 12500);
     CHECK(BurnBack(1) == 0 && BurnBack(3) == 1);
     CHECK(kArmorTear == 500);
     CHECK(RivetsFor(PlateAbsorb(false, Quality::Standard), false) == 4);
@@ -338,7 +338,8 @@ int main()
     CHECK(RivetsDue(0, 5000, false) == 0 && RivetsDue(1249, 5000, false) == 0 && RivetsDue(1250, 5000, false) == 1);
     CHECK(RivetsDue(4999, 5000, false) == 3 && RivetsDue(5000, 5000, false) == 4);
     CHECK(RivetsDue(9000, 5000, false) == 4);       // never past the plate's own count
-    CHECK(RivetsDue(3125, 25000, true) == 1 && RivetsDue(25000, 25000, true) == 8);
+    CHECK(RivetsDue(3905, 31250, true) == 0 && RivetsDue(3906, 31250, true) == 1);
+    CHECK(RivetsDue(31250, 31250, true) == 8);
     CHECK(kRivetRadiusYd == 4.f && kRivetWarnMs == 2000 && kRivetPct(false) == 30.f && kRivetPct(true) == 45.f);
     {
         Lcg rng;
@@ -356,7 +357,8 @@ int main()
     CHECK(!IsNamedArmorTear(0) && !IsNamedArmorTear(11597));
 
     // ---- the fight (Build spec "Tuning") ----------------------------------------------------------------------------
-    // Normal: 54k + one plate (5k) at 768 = about 77 s; heroic: 270k + four flawed plates (50k) at 3,145 = about 102 s.
+    // Normal: 54k + one plate (5k) at 768 = about 77 s; heroic: 337.5k + four flawed plates
+    // (62.5k) at 3,931 = about 102 s (heroic-health-25: both x 1.25).
     {
         float const normal = static_cast<float>(kCrellHealthNormal + PlateAbsorb(false, Quality::Standard))
             / static_cast<float>(kEffectiveDpsNormal);

@@ -190,7 +190,7 @@ class PolkeltDeclarationTest(unittest.TestCase):
         self.assertIn('kExaminerScriptName[] = "npc_sc_examiner_polkelt"', self.header)
         self.assertIn("struct npc_sc_examiner_polkelt : public boss_lorekeeper_polkelt_rework", self.cpp)
         self.assertRegex(self.cpp, r"if \(kWaveCBound\)\s*RegisterDungeonReworkCreatureAI\(npc_sc_examiner_polkelt,")
-        self.assertRegex(self.header, r"kExaminerHealth = 80000;")
+        self.assertRegex(self.header, r"kExaminerHealth = 100000;")
 
 
 if __name__ == "__main__":

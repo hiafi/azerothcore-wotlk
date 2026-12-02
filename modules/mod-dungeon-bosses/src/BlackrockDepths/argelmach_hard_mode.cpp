@@ -11,8 +11,8 @@
  *                    not selectable) until the attempt ends.
  *   The statue       Magmatron (300836, display 8179) dormant on the fourth pedestal (GO 301288, P4) on heroic while
  *                    he is idle: summoned by the map (not by him, so a pull without the console leaves it standing).
- *   The pull         500k; Magmatron wakes on P4 (100k, joins the fight); Toxitron wakes at 80%, Electron at 60%,
- *                    Arcanoton at 40% (each 50k); the hard mode loot bit (the instance keeps it too).
+ *   The pull         625k; Magmatron wakes on P4 (125k, joins the fight); Toxitron wakes at 80%, Electron at 60%,
+ *                    Arcanoton at 40% (each 62.5k); the hard mode loot bit (the instance keeps it too).
  *   AR11 Incineration Magmatron, 10 s, then every 25 s: a 3 s Fire bar (line 5); at its start every Chemical Bomb
  *                    cloud ignites (TakeClouds: the cloud is gone, an 8 yd circle shows); at its end 15% to everyone
  *                    and 30% + Weakened within 8 yd of each ignited cloud. Magmatron dying mid-bar puts it out.

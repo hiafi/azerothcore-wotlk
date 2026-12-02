@@ -6,7 +6,7 @@ src/ShadowfangKeep/ShadowfangKeepRework.h only; RazorclawLogic.h names the same 
 
 - 3886 Razorclaw the Butcher: boss_razorclaw_rework (SmartAI off; WP-S2's SQL rev drops stock row 3886 Butcher Drain),
   normal HealthModifier 33 (15,972 at level 20, warrior), DamageModifier 2.0 (was 2.5; SK "Tuning": slow big hits
-  kept, the 3.2 s swing stays), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic health 350,980 is WP-H's override
+  kept, the 3.2 s swing stays), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Heroic health 439,488 is WP-H's override
   in source/world/dungeons/shadowfang_keep.py. No kit adds.
 
 Spells. Meat Hook's line, Butcher's Cut's non-tank cone and the Offal Slick ticks deal their damage through dungeon

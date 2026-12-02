@@ -265,13 +265,13 @@ namespace BlackrockSpireRework
         // order: every wave 1 add below every wave 2 add).
         NPC_BRS_BRAWL_FAN           = 300700,   // B1: crowd in the stands
         NPC_BRS_BRAWLER             = 300701,   // B1
-        NPC_BRS_MOJO_MYSTIC         = 300702,   // B1: heroic, 12k, combat add
+        NPC_BRS_MOJO_MYSTIC         = 300702,   // B1: heroic, 15k, combat add
         NPC_BRS_VOODOO_DOLL         = 300703,   // B2: display 25017 (2 at 6+)
         NPC_BRS_CHAIN_ANCHOR        = 300704,   // B3: heroic Chained Axes anchor
-        NPC_BRS_BROODLING           = 300705,   // B4: 2k / 3k, combat add
+        NPC_BRS_BROODLING           = 300705,   // B4: 2k / 3.75k, combat add
         NPC_BRS_STOLEN_MAGIC_SHARD  = 300706,   // B5 (reused by B9's Spirestone Champion)
-        NPC_BRS_CLOCKWORK_SHEEP     = 300707,   // B6: heroic, 3k, combat add
-        NPC_BRS_SPIRESTONE_CHAMPION = 300708,   // B8: 25k / 32k (hard mode 100k by script)
+        NPC_BRS_CLOCKWORK_SHEEP     = 300707,   // B6: heroic, 3.75k, combat add
+        NPC_BRS_SPIRESTONE_CHAMPION = 300708,   // B8: 25k / 40k (hard mode 125k by script)
         NPC_BRS_SMOLDERTHORN_CHAMPION = 300709, // B8
         NPC_BRS_BLOODAXE_CHAMPION   = 300710,   // B8
         NPC_BRS_BLOODAXE_WORG_RIDER = 300711,   // B8 / B9

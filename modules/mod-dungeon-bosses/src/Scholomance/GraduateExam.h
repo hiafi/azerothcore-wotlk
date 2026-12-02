@@ -7,7 +7,7 @@
  *   - shows the Passing Grades as auras (one per instructor) on every player of the map, from the instance's table;
  *   - runs the gauntlet once the honors program paper (GO 301153, go_sc_honors_paper) is signed: the six rooms in a
  *     random order with an examiner in each, Gandling's lanes and swaps reaching in, then the final phase in the study
- *     on Gandling (200k); a wipe puts everything back and the paper can be signed again (the grades stay).
+ *     on Gandling (250k); a wipe puts everything back and the paper can be signed again (the grades stay).
  *
  *     GraduateExam* exam = GetGraduateExam(instance);   // nullptr: not the Scholomance rework instance
  *     exam->TrySign(player);                             // the paper's click

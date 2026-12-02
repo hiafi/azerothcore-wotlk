@@ -18,9 +18,9 @@
  * Arming (RB-24, handoff 3.7). At his pull on heroic with the console's flag (DATA_HARD_MODE), D6 asks every
  * registered factory for one object (SchematicsA, then SchematicsB). With at least one made the pull is the Whole
  * Workshop: D6 sends DATA_HARD_MODE_VERDICT kVerdictArmed (the instance lights the loot bit and writes slot 6 at the
- * kill), sets his health to GnomereganRework::Health::kWholeWorkshop (800,000) and runs the mode Mode::HardMode
+ * kill), sets his health to GnomereganRework::Health::kWholeWorkshop (1,000,000) and runs the mode Mode::HardMode
  * (ThermapluggLogic.h ValuesFor: SP 1799's raised values, which are D6's: faces every 12 s, Override every 35 s, bombs
- * 7,000, blasts and mines 70%, mines every 12 s for 75 s, the Detonator every 20 s, the plate lockout 30 s). With none
+ * 8,750, blasts and mines 70%, mines every 12 s for 75 s, the Detonator every 20 s, the plate lockout 30 s). With none
  * made (no package registered, or a normal or unflagged pull) the verdict is kVerdictPlain. A factory that returns
  * nullptr opts out of that pull.
  *
@@ -28,7 +28,7 @@
  *   the pull          BossAI's engage (slot 5 IN_PROGRESS), D6's encounter, the packages made, the verdict, the
  *                     health, then OnEngage (each package, in package order), then the descriptors (D6's, then each
  *                     package's DescribeExtra), then his aggro line and the pull line
- *                     ("gnomer-build thermaplugg pull health=800000 heroic=1 hardmode=1").
+ *                     ("gnomer-build thermaplugg pull health=1000000 heroic=1 hardmode=1").
  *   every tick        D6's clocks (the faces, the chutes, the bombs, the mines, the plates, the Sticky Bombs, The Big
  *                     One, the Detonator, Knock Away), then OnUpdate (each package), then the health thresholds.
  *   his health        OnHealthPct(pct) once per threshold the package named in HealthThresholds (read once, after

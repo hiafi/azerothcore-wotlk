@@ -6,12 +6,12 @@ modules/mod-dungeon-bosses src/ShadowfangKeep/ShadowfangKeepRework.h only; Nando
 
 - 3927 Wolf Master Nandos: bound to boss_wolf_master_nandos_rework (SmartAI off; WP-S8's SQL rev drops the stock rows),
   normal 9,378 (HealthModifier 18, warrior base 521 at 21), stun immune (IMMUNITY_BOSS_STUN 1972). Stock melee
-  (DamageModifier 3.3 on a 2.0 s swing). Heroic 244,160 is WP-H's override in source/world/dungeons/shadowfang_keep.py.
+  (DamageModifier 3.3 on a 2.0 s swing). Heroic 305,200 is WP-H's override in source/world/dungeons/shadowfang_keep.py.
 - 300509-300512, the pack (SK ruling 4: boss kit): copies of the stock Bleak Worg 3861, Lupine Horror 3863, Slavering
   Worg 3862 and Wolfguard Worg 5058 (read-only SELECTs 2026-11-07: rank, family, type, flags, speeds, swing, damage,
   loot, skinning, immunities, model), fixed at level 20 with HealthModifier 3.099 (warrior base 484: 1,500, the build
   spec's number), npc_sfk_pack_wolf instead of SmartAI. The stock entries stay stock (they are trash elsewhere in the
-  keep). WP-S8's SQL rev repoints spawns 16239 / 16238 / 16240 / 16241 to them (spawnMask 3). Heroic 30,000 each is
+  keep). WP-S8's SQL rev repoints spawns 16239 / 16238 / 16240 / 16241 to them (spawnMask 3). Heroic 37,500 each is
   WP-H's `_KIT_ADD_HEROIC` (applied because this file declares them); each row names its heroic entry
   (difficulty_entry_1, STAGE-H report s4: 310064-310067).
 - Lupine Delusion 5097 stays stock (its SmartAI despawns it when hit).

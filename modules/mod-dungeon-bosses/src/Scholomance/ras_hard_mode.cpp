@@ -18,13 +18,13 @@
  *   KeepsakeFight sets it again at the pull. Bots never click any of them (no DungeonEvent; handoff section 3.12).
  *
  * The fight (KeepsakeFight, a RasHardMode on S4's AI through RasFight.h; S4 makes one per heroic pull with the flag):
- *   health          the lich 400k at the pull (create health, restored on a wipe).
- *   RF3 HM tomb     a player at 20 Chill is held by S4's Entombed aura made permanent and an Ice Tomb 300535 (12k)
+ *   health          the lich 500k at the pull (create health, restored on a wipe).
+ *   RF3 HM tomb     a player at 20 Chill is held by S4's Entombed aura made permanent and an Ice Tomb 300535 (15k)
  *                   on them: a target-priority unit for the bots (BreakOut: the tank's and the healer's first). At
  *                   zero the tomb cracks (unselectable, a 1.5 s bar) while S4's 6 yd thaw circle warns on the player
  *                   (45%, Weakened, +3 Chill), then bursts and lets them go.
  *   RF9 transition  the lich's bar empties (a lethal guard): 3 s untargetable, the yell (group 0), healing to full
- *                   over the bar, then the human form (display 3975) on the same 400k. S4's fight clock stands still.
+ *                   over the bar, then the human form (display 3975) on the same 500k. S4's fight clock stands still.
  *                   Tombs already standing stay. DATA_RAS_HUMAN is set so the stock quest head can drop.
  *   RF10 Siphon     10 s into phase 2, then every 30 s (waiting while he casts or a Frost Mark is live): a 2 s cast
  *                   bar and emote line 2, a registry Spread (8 yd) for the bots, then a 5 s channel. Each second:
@@ -523,7 +523,7 @@ private:
 };
 
 // -------------------------------------------------------------------------------------------------------------------
-// Ice Tomb 300535 (npc_sc_ice_tomb): a rooted, passive 12k target holding a frozen player; at zero it cracks
+// Ice Tomb 300535 (npc_sc_ice_tomb): a rooted, passive 15k target holding a frozen player; at zero it cracks
 // -------------------------------------------------------------------------------------------------------------------
 
 struct npc_sc_ice_tomb : public ScriptedAI

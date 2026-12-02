@@ -147,7 +147,7 @@ namespace
         CHECK(Near(kSmashPct, 25.f));
         CHECK(kOutragePctPerStack == 15 && kOutrageCap == 5);
         CHECK(kPatronsPerTable == 2);
-        CHECK(kPatronHealth(true) == 8000);
+        CHECK(kPatronHealth(true) == 10000);
         // the stock timers kept
         CHECK(kThunderclapFirstMs == 12000 && kThunderclapEveryMs == 10000);
         CHECK(kMightyBlowFirstMs == 15000 && kMightyBlowEveryMs == 10000);

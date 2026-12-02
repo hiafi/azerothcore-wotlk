@@ -155,11 +155,11 @@ namespace BrdGerstahn
     static_assert(PoolArea(kPoolsAtOnce) <= 240.f, "three pools fit the spec's 160-240 sq yd");
     static_assert(PoolArea(kPoolsAtOnce) <= 0.3f * kHallFloorWithin20Yd, "the pools leave most of her hall free");
 
-    // GE7 Shadow Shield (the stock 12040 rescaled): 30 s, absorbs about 4,000 (heroic 6,500) of every school, a small
+    // GE7 Shadow Shield (the stock 12040 rescaled): 30 s, absorbs about 4,000 (heroic 8,125) of every school, a small
     // Shadow hit on melee attackers (unset in the spec, gap 36: 50 / 60, about 1.5% of the row). Magic: a purge is a
     // reward.
     inline constexpr std::uint32_t kShieldMs = 30000;
-    inline constexpr NH<std::uint32_t> kShieldAbsorb{ 4000, 6500 };
+    inline constexpr NH<std::uint32_t> kShieldAbsorb{ 4000, 8125 };
     inline constexpr NH<std::uint32_t> kShieldReflect{ 50, 60 };
 
     constexpr std::uint32_t ShieldSpell(bool heroic)

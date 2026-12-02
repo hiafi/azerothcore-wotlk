@@ -126,9 +126,9 @@ _RANK_ELITE = 1
 _FACTION_FRIENDLY = 35              # the spirit: friendly to everyone, never in the fight
 _LEVEL = 60
 
-# The vigil Fairbanks's health (handoff s3.6: 130k at 5 players; the paladin base at level 60 is 2,442,
-# creature_classlevelstats basehp0, live 2026-11-20): 130k = 53.2351 x 2,442.
-FAIRBANKS_HEALTH = 130000
+# The vigil Fairbanks's health (handoff s3.6: 162.5k at 5 players, 130k until heroic-health-25; the paladin base at
+# level 60 is 2,442, creature_classlevelstats basehp0, live 2026-11-20): 162.5k = 66.5438 x 2,442.
+FAIRBANKS_HEALTH = 162500
 _BASE_HP_60_PALADIN = 2442
 FAIRBANKS_HEALTH_MODIFIER = round(FAIRBANKS_HEALTH / _BASE_HP_60_PALADIN, 4)
 

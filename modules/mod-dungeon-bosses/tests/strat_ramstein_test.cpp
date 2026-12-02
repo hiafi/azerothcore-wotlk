@@ -217,8 +217,8 @@ namespace
         CHECK(Near(BiteHealPct(false, BiteKind::Crawler), 0.f));
         CHECK(Near(BiteHealPct(true, BiteKind::Crawler), 0.f));
         CHECK(PctOfMax(210000, 3.f) == 6300);                   // "about 6,300" (ST 3345)
-        CHECK(PctOfMax(230000, 4.f) == 9200);
-        CHECK(PctOfMax(230000, 2.f) == 4600);
+        CHECK(PctOfMax(287500, 4.f) == 11500);
+        CHECK(PctOfMax(287500, 2.f) == 5750);
         CHECK(PctOfMax(210000, 0.f) == 0);
         CHECK(PctOfMax(0, 3.f) == 0);
 

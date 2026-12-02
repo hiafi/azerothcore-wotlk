@@ -9,7 +9,7 @@
  *                     (saved; it also sets the loot bit), he yells line 5 and takes the red aura (it holds a wipe; the
  *                     idle hook puts it back after a cold load). Anything else: line 6 "Words. Show me steel." (30 s
  *                     cooldown), no change
- *   The pull          400k (back to his heroic health on a wipe), the red aura; D11's tuning queries: spins and throws
+ *   The pull          500k (back to his heroic health on a wipe), the red aura; D11's tuning queries: spins and throws
  *                     every 28.16 s, the lap at 14 yd/s, two blades every 1.5 s, the 6 s whirl, every hit 60%
  *   HM2 at 50%        (in place of Frenzy) the prayer: he walks to the pillar 3 yd short of the pit's center, plants
  *                     Ravager at the center (the planted Ravager 300945 and its prop GO 301329), kneels in a pillar of

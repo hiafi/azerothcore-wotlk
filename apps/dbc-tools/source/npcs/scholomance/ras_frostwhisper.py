@@ -7,7 +7,7 @@ The hard mode (S12, ras_hard_mode.py) adds its own ids 206190-206204 and fights 
 
 - 10508 Ras Frostwhisper: boss_ras_frostwhisper_rework (SmartAI off; WP-S4's SQL rev drops the five stock rows), the
   build spec's normal health (195k: HealthModifier 75.29 on the level 62 class base 2,590), DamageModifier 3.5 (the
-  stock value, set explicitly: SC "Sets its own DamageModifier"), stun immunity 1972, INSTANCE_BIND. Heroic 270k is
+  stock value, set explicitly: SC "Sets its own DamageModifier"), stun immunity 1972, INSTANCE_BIND. Heroic 337.5k is
   WP-H's override (source/world/dungeons/scholomance.py).
 - 300534 Blizzard anchor: an invisible, unselectable trigger (KIT_HELPER, the SFK ward stalker's shape) that carries
   a Blizzard: the registry circle follows it, and it casts the storm's look. Fixed on normal; on heroic the AI walks it

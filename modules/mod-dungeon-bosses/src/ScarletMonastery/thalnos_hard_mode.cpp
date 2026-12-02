@@ -13,7 +13,7 @@
  *                all four bleed red, Thalnos yells line 4 and wears the red aura. Wrong: the stones go dark and three
  *                Haunting Phantasms (6427) rise on the lawn and attack. The blood rite (GO 301314, go_sm_blood_rite)
  *                in the z 0 court reads the order in other words.
- *   The pull     360k (back on a wipe), the red aura, Blood Pact's ward (no risen yet), the loot bit (rule 1; the
+ *   The pull     450k (back on a wipe), the red aura, Blood Pact's ward (no risen yet), the loot bit (rule 1; the
  *                instance keeps it too).
  *   TH7          at 75%: line 1, a 3 s Arcane bar (no kick), then every fight player within 60 yd of him (the crypt,
  *                its stair, the court) and Thalnos land on the lawn disc (1798.5, 1348.5); SetGround(Lawn) the same
@@ -29,7 +29,8 @@
  *                it: 30% Physical and Weakened to everyone inside.
  *   RH3          Fairbell, 6 s then every 12 s: Repent, a 2 s Holy cast (kick: a reward), 2 s incapacitate.
  *   RH4 / RH5    Voss: Greater Heal 4 s then every 12 s, a 3 s Holy cast on the most wounded ally, 10% of its health
- *                (kick: expected); Power Word: Shield 10 s then every 20 s, a 5k absorb on an ally without it (purge).
+ *                (kick: expected); Power Word: Shield 10 s then every 20 s, a 6.25k absorb on an ally without it
+ *                (purge).
  *   RH6          Goodchilde, 6 s then every 20 s: line 0, a 2 s wind-up in place, 4 s spinning: 30% Physical and
  *                Weakened each second within 8 yd (the tank included).
  *   Stacks       the risen's ability hits on players feed Blood Ritual (Repent, the charge, the spin: once per player

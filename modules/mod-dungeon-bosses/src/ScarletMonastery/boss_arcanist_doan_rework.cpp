@@ -13,7 +13,7 @@
  *   DN1 Burn in          20 s, then every 35 s (heroic 30 s): he yells, seals himself in the Arcane Bubble (immune),
  *       Righteous Fire   raises 3 Arcane Anchors (heroic 4) on fixed spots 15 yd out, each beaming into the bubble, and
  *                        starts Detonation, a 10 s bar (heroic 14 s, its own bar spell 212687: HANDOFF s10 D;
- *                        anchors 1.2k / 5k). Every anchor broken first: the bubble shatters and he is
+ *                        anchors 1.2k / 6.25k). Every anchor broken first: the bubble shatters and he is
  *                        Overloaded for 10 s (+50% damage taken, no casts). The bar completes: 75% (heroic 130%,
  *                        lethal) Fire to every player in the chamber, two Scorched patches (5 yd, 6% / 10% a second,
  *                        the rest of the fight) and one more anchor next time (normal caps 5 anchors, 4 patches)
@@ -208,7 +208,7 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
                 me->GetPositionZ()));
         if (_hardMode)
             _hardMode->OnEngage(*this);
-        // The rule-23 pull line last: a hard mode pull logs the health its OnEngage set (the Heresy's 400k).
+        // The rule-23 pull line last: a hard mode pull logs the health its OnEngage set (the Heresy's 500k).
         OnBossPull(me, kBossLogName, _hardModeLit);
     }
 

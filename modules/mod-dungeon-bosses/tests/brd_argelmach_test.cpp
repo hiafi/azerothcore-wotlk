@@ -58,9 +58,9 @@ int main()
     CHECK(ArenaFor(BOSS_ARGELMACH).Contains(kArgelmachSpawn.XY(), kArgelmachSpawn.z));
 
     // ---- Health (handoff 3.6): 150k / 220k; the golems 25k / 37k at level 55 (the DT rows). ----
-    CHECK(kBossHealth.normal == 150000 && kBossHealth.heroic == 220000);
+    CHECK(kBossHealth.normal == 150000 && kBossHealth.heroic == 275000);
     CHECK(std::ceil(kPaladin55Base * 71.736) >= 149999 && std::ceil(kPaladin55Base * 71.736) <= 150001);
-    CHECK(kGolemHealth.normal == 25000 && kGolemHealth.heroic == 37000);
+    CHECK(kGolemHealth.normal == 25000 && kGolemHealth.heroic == 46250);
     CHECK(static_cast<std::uint32_t>(std::ceil(kWarrior55Base * 9.56388)) == 25000);
 
     // ---- The spec's numbers (S3 Build spec AR1-AR10). ----

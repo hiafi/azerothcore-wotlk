@@ -13,13 +13,13 @@ data/sql/updates/pending_db_world/rev_vault_blackrock_depths.sql.
   Sunder Armor and Drink Healing Potion are his own copies below, the potion retired), the build spec's normal health
   (110k = HealthModifier 54.294 on the level 54 paladin class base 2,026), DamageModifier 7.5 (the stock value; about
   240 a second at the stock swing), stun immunity 1972 (the spec's "stun immune"), no INSTANCE_BIND (no Vault
-  credit row). Heroic 170k is WP-H's override (310375). Never spawned: the instance summons him at the alarm.
+  credit row). Heroic 212.5k is WP-H's override (310375). Never spawned: the instance summons him at the alarm.
 - 300793 Vault Sentinel: a boss-kit add, the Warbringer Construct's look (display 8289; Arcanoton shares it, a playtest
   look), mechanical (type 9: the stock construct is an elemental, which Banish would take out of the fight while its
   field stays), level 52 elite warrior class, 18,000 health (HealthModifier 7.5917 on 2,371), no melee of its own (it
   never attacks: DamageModifier 1), no loot, no XP, npc_brd_vault_sentinel. Stone and unselectable until its turn
   (the instance's freeze and the script's). It never moves (R-1-B B1): immunity set 1972 (fear and the other control
-  mechanics); the script roots it and puts it back on its post after a grip or a knockback. Heroic 28,000 is WP-H's
+  mechanics); the script roots it and puts it back on its post after a grip or a knockback. Heroic 35,000 is WP-H's
   `_KIT_ADD_HEROIC` (difficulty_entry_1 310404, STAGE-H-REPORT section 3).
 
 Spells. The registry hits (the fields' ticks, the sweep's cone) deal their damage through dungeon copies of the
@@ -94,7 +94,7 @@ _VA = 'Blackrock Depths build WP-D9 (the Vault, Watchman Doomgrip)'
 
 _TYPE_MECHANICAL = 9
 _SENTINEL_HEALTH_MODIFIER = 7.5917      # ceil(2,371 x 7.5917) = 18,000 at level 52 (the build spec's "about 18,000")
-VAULT_SENTINEL_HEROIC_ENTRY = 310404    # heroic_ids.lock (STAGE-H-REPORT section 3); WP-H sets its 28,000
+VAULT_SENTINEL_HEROIC_ENTRY = 310404    # heroic_ids.lock (STAGE-H-REPORT section 3); WP-H sets its 35,000
 
 _DISPEL_MAGIC = 1
 _DEFENSE_MELEE = 2

@@ -189,7 +189,7 @@ namespace
         CHECK(kRendPctPerTick.normal < kRendPctPerTick.heroic);
         CHECK(kSnatchedPct == 30 && kLickHealPctPerSec == 5 && kLickDamageTakenPct == 30 && kFrenzyHastePct == 30);
         CHECK(kFinalePct == 30.f);
-        CHECK(kHoundHealth.normal == 5000 && kHoundHealth.heroic == 9000);
+        CHECK(kHoundHealth.normal == 5000 && kHoundHealth.heroic == 11250);
         CHECK(kWhistleKickPriorityHeroic > kWhistleKickPriorityNormal);
         CHECK(kRunnerPriority > kHoundPriority && kHoundPriority > 0);
         CHECK(kPackCap.normal == 6 && kPackCap.heroic == 8);

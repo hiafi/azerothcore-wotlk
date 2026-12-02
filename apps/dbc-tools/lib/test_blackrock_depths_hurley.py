@@ -186,7 +186,7 @@ class HurleyDeclarationTest(unittest.TestCase):
         self.assertEqual(boss["flags_extra"] & INSTANCE_BIND, INSTANCE_BIND)
         normal, heroic = _header_nh("kHurleyHealth")
         self.assertLessEqual(abs(math.ceil(WARRIOR_55_BASE * boss["HealthModifier"]) - normal), 2)
-        self.assertEqual((normal, heroic), (140_000, 200_000))
+        self.assertEqual((normal, heroic), (140_000, 250_000))
         self.assertAlmostEqual(float(boss["DamageModifier"]), 7.5)
         for script in ("boss_hurley_blackbreath_rework", "npc_blackbreath_crony_rework", "npc_brd_lager_keg"):
             self.assertRegex(self.cpp, rf"if \(kWave2Bound\)\s*RegisterDungeonReworkCreatureAI\({script},")
@@ -197,7 +197,7 @@ class HurleyDeclarationTest(unittest.TestCase):
         self.assertEqual(crony["AIName"], "")
         normal, heroic = _header_nh("kCronyHealth")
         self.assertEqual(math.ceil(WARRIOR_53_BASE * float(crony["HealthModifier"])), int(normal))
-        self.assertEqual((normal, heroic), (8_000, 12_000))
+        self.assertEqual((normal, heroic), (8_000, 15_000))
         self.assertAlmostEqual(float(crony["DamageModifier"]), 3.0)
         # the kept stock spells, not copies
         self.assertEqual(int(_header_value("SPELL_STOCK_SINISTER_STRIKE")), 15581)
@@ -205,10 +205,10 @@ class HurleyDeclarationTest(unittest.TestCase):
 
     def test_wp_h_heroic_numbers_match_the_header(self):
         text = HEROIC.read_text(encoding="utf-8")
-        self.assertRegex(text, r"9537: _boss\(200_000, 310378\)")
-        self.assertRegex(text, r"9541: dict\(health=12_000\)")
-        self.assertRegex(text, r"300839: dict\(health=6_000\)")
-        self.assertEqual(_header_nh("kKegHealth"), (4_000.0, 6_000.0))
+        self.assertRegex(text, r"9537: _boss\(250_000, 310378\)")
+        self.assertRegex(text, r"9541: dict\(health=15_000\)")
+        self.assertRegex(text, r"300839: dict\(health=7_500\)")
+        self.assertEqual(_header_nh("kKegHealth"), (4_000.0, 7_500.0))
 
     # --- the keg and the puddle --------------------------------------------------------------------------------------
 

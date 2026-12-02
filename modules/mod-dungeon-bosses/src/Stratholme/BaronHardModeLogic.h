@@ -3,7 +3,7 @@
  * host-testable part (no engine headers): the spell ids, the tuning, the execution line, Ysida's misses, the
  * Deathcharger lane and its trail, the rot heal's once-a-second book and Ysida, Risen's numbers. Build spec: ST
  * 3709-3747 (Hard mode HM1-HM4), ST 3807-3828 (Implementation), ST 3868-3871 (the HM rows); handoff section 3.7,
- * section 3.5 row S15, section 3.6 (500k), section 11 #1 (the boss's Condemned is its own id, never the W1 item's
+ * section 3.5 row S15, section 3.6 (625k), section 11 #1 (the boss's Condemned is its own id, never the W1 item's
  * 205669). Tested by tests/strat_ultimatum_test.cpp. The engine side is baron_hard_mode.cpp, on S14's AI through
  * BaronFight.h.
  *
@@ -93,8 +93,9 @@ namespace StratUltimatum
     // Tuning (ST "Hard mode" and "Build spec", approved 2026-11-05, rulings 54-60)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health on a hard mode pull (ST: 500k, about 193 on base 2,590); the heroic template's 300k comes back on a wipe.
-    std::uint32_t constexpr kHardModeHealth = 500000;
+    // Health on a hard mode pull (ST: 625k, about 241.3 on base 2,590); the heroic template's 375k comes back on a
+    // wipe.
+    std::uint32_t constexpr kHardModeHealth = 625000;
     // Mounted from the pull: Deathcharger 11195's display.
     std::uint32_t constexpr kDeathchargerDisplay = 10718;
 
@@ -149,9 +150,9 @@ namespace StratUltimatum
     float constexpr kRotHealServantPct = 5.f;
     static_assert(kRotLifeMs <= StratBaron::kRotLookMs, "S14's rot look covers the hard mode's 45 s");
 
-    // Ysida, Risen (300589): 40,000 health (HealthModifier 13.106 on the level 60 warrior base 3,052, the DT file);
+    // Ysida, Risen (300589): 50,000 health (HealthModifier 16.38269 on the level 60 warrior base 3,052, the DT file);
     // melee and a Death Coil (gap 22: the numbers are starting points), stun immune, attacks the nearest player.
-    std::uint32_t constexpr kRisenHealth = 40000;
+    std::uint32_t constexpr kRisenHealth = 50000;
     std::uint32_t constexpr kRisenSwingMs = 2000;
     std::uint32_t constexpr kRisenFirstSwingMs = 1000;
     float constexpr kRisenStrikePct = 3.f;              // a swing: 1.5% of the row a second

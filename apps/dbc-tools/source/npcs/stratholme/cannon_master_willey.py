@@ -8,10 +8,10 @@ core SQL rev rev_cannon_master_willey_stratholme.sql).
 
 - 10997 Cannon Master Willey: boss_cannon_master_willey_rework (SmartAI off; the SQL rev drops stock rows 10997 x7),
   normal HealthModifier 60.616 (185k on the level 60 warrior base 3,052), stun immune (1972), INSTANCE_BIND.
-  DamageModifier 7: the live value, kept (two hatchets; WP-T tunes melee). Heroic health 230k and the tier's melee are
+  DamageModifier 7: the live value, kept (two hatchets; WP-T tunes melee). Heroic health 287.5k and the tier's melee are
   WP-H's heroic template (source/world/dungeons/stratholme.py).
 - 11054 Crimson Rifleman (his alone): npc_st_crimson_rifleman (SmartAI off: the SQL rev drops its 4 stock rows),
-  HealthModifier 1.638269: ceil(3,052 x 1.638269) = 5,000 (level 60 warrior base). Heroic 7,000 is WP-H's override
+  HealthModifier 1.638269: ceil(3,052 x 1.638269) = 5,000 (level 60 warrior base). Heroic 8,750 is WP-H's override
   (stratholme.py, heroic entry 310177). Stock displays 10820-10823 and the stock Shoot 17353 kept.
 
 Spells (looks from ._visuals, WP-V-2's WI_* picks; every look unconfirmed until seen in game):
@@ -187,7 +187,7 @@ if BIND_WAVE_2:
         spell_icon_id=_ICON_CANNON,
         notes=f'{_S5}, WY6 Load: a carrier stood 2 s at Mercy or Zeal; the gun plays its firing animation and Willey '
               'takes the shot, cast by himself on himself (triggered, base point 0 from the script): 5% of his '
-              'maximum health (9,250 normal / 11,500 heroic), divided by the Shaken he already carries so the hit '
+              'maximum health (9,250 normal / 14,375 heroic), divided by the Shaken he already carries so the hit '
               'stays 5%, and never the killing blow (it leaves him at 1 health at worst). Ignores caster modifiers, '
               'always hits, cannot crit, no threat. Cannon Fire 17278\'s explosion (WI_MUZZLE_BLAST_ALT_2, SV 30) on '
               'him.',

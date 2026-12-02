@@ -147,12 +147,12 @@ class SmolderwebDeclarationTest(unittest.TestCase):
         self.assertEqual(broodling["ScriptName"], "npc_brs_broodling")
         self.assertEqual(broodling["AIName"], "")
         self.assertEqual(broodling["difficulty_entry_1"], BROODLING_HEROIC_ENTRY)
-        # 2,000 health at 5 players, the header's; heroic 3,000 is H's override.
+        # 2,000 health at 5 players, the header's; heroic 3,750 is H's override.
         self.assertEqual(math.ceil(WARRIOR_60_BASE * broodling["HealthModifier"]),
                          int(_header_value("kBroodlingHealth")))
         self.assertEqual(int(_header_value("kBroodlingHealth")), 2000)
-        self.assertEqual(int(_header_value("kBroodlingHealthHeroic")), 3000)
-        self.assertRegex(HEROIC.read_text(encoding="utf-8"), r"300705:\s*dict\(health=3_000\)")
+        self.assertEqual(int(_header_value("kBroodlingHealthHeroic")), 3750)
+        self.assertRegex(HEROIC.read_text(encoding="utf-8"), r"300705:\s*dict\(health=3_750\)")
         # A beast of her own faction (16), attackable, no loot, no XP, a weak bite.
         self.assertEqual(broodling["type"], 1)
         self.assertEqual(broodling["faction"], 16)

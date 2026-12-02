@@ -8,12 +8,12 @@ the same ids; creatures 300503-300505). User ruling (handoff s10, s7 #21): the e
 
 - 3887 Baron Silverlaine: bound to boss_baron_silverlaine_rework (SmartAI off; WP-S3's core rev drops the stock rows:
   the aggro yell is kept in C++, Veil of Shadow 7068 is replaced by Accursed Veil), normal 12.1k (HealthModifier 25,
-  handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Stock melee (DamageModifier 1.7, 2.0 s). Heroic 305,200
+  handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Stock melee (DamageModifier 1.7, 2.0 s). Heroic 381,500
   is WP-H's override in source/world/dungeons/shadowfang_keep.py.
 - 300503 Echo of Rethilgore, 300504 Echo of Razorclaw, 300505 Echo of Odo (npc_sfk_echo): boss-kit adds Silverlaine
   summons into his hall. Copies of the stock bosses' looks (displays 524, 524, 522: Rethilgore's, Razorclaw's and Odo's
   own) at level 20, elite warriors like them, made spectral by 205948 (Ghost Visual's SV 886). Normal health 1,200
-  (warrior base 484 x HealthModifier 2.4793), heroic 20,000 (WP-H's `_KIT_ADD_HEROIC`); each names its heroic entry
+  (warrior base 484 x HealthModifier 2.4793), heroic 25,000 (WP-H's `_KIT_ADD_HEROIC`); each names its heroic entry
   (STAGE-H: 310058-310060). Plain melee (DamageModifier 1.0, 2.0 s): their threat is their mechanic, and their heroic
   melee is the damage hook's tier swing. No loot, gold or XP (flags_extra NO_XP: heroic summons them again and again),
   stunnable (no immunity set, handoff s6 "kit adds stay stunnable"). unit_flags 64 as the three stock bosses.

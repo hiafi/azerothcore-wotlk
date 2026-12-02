@@ -370,18 +370,18 @@ namespace
         CHECK(kCorrectionFirstMs == 6000 && kCorrectionEveryMs == 10000);
         // Normal: Correction (30%) and Mark (35%) sit inside the 40% ladder.
         CHECK(kCorrectionPct.normal <= 40.f && kMarkLandingPct.normal <= 40.f);
-        // Health (handoff 3.6): 38k / 210k, hound 3k / 15k, pup 800 / 4k.
-        CHECK(kBossHealth(false) == 38000 && kBossHealth(true) == 210000);
-        CHECK(kHoundHealth(false) == 3000 && kHoundHealth(true) == 15000);
-        CHECK(kPupHealth(false) == 800 && kPupHealth(true) == 4000);
+        // Health (handoff 3.6, heroic x 1.25): 38k / 262.5k, hound 3k / 18.75k, pup 800 / 5k.
+        CHECK(kBossHealth(false) == 38000 && kBossHealth(true) == 262500);
+        CHECK(kHoundHealth(false) == 3000 && kHoundHealth(true) == 18750);
+        CHECK(kPupHealth(false) == 800 && kPupHealth(true) == 5000);
         // The fight (LIB "Tuning"): normal 38k + 3 hounds + two packs of 3 pups against 623 effective DPS is ~83 s.
         std::uint32_t const normalHealth = kBossHealth(false) + 3 * kHoundHealth(false) + 2 * 3 * kPupHealth(false);
         CHECK(normalHealth == 38000 + 9000 + 4800);
         CHECK(std::lround(static_cast<double>(normalHealth) / 623.0) == 83);
-        // Heroic: 210k + 45k (3 hounds) + 24k of interrupted pups (6 x 4k) against 3,145 is ~89 s.
+        // Heroic: 262.5k + 56.25k (3 hounds) + 30k of interrupted pups (6 x 5k) against 3,931 (3,145 x 1.25) is ~89 s.
         std::uint32_t const heroicHealth = kBossHealth(true) + 3 * kHoundHealth(true) + 6 * kPupHealth(true);
-        CHECK(heroicHealth == 210000 + 45000 + 24000);
-        CHECK(std::lround(static_cast<double>(heroicHealth) / 3145.0) == 89);
+        CHECK(heroicHealth == 262500 + 56250 + 30000);
+        CHECK(std::lround(static_cast<double>(heroicHealth) / 3931.0) == 89);
         // Kill order: the frenzied dog first, pups before hounds, the tank picks up when nothing else needs it.
         CHECK(kFrenziedKillPriority > kPupKillPriority && kPupKillPriority > kHoundKillPriority);
         CHECK(kHoundKillPriority > 0 && kTankDogPriority < 0);

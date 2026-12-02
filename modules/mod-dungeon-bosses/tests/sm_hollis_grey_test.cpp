@@ -282,7 +282,7 @@ namespace
         // Even at bot pace a book closes before the next is thrown, so 2 open books need a miss.
         CHECK(botN < static_cast<float>(kOpenEveryMs(false)) / 1000.f);
         CHECK(botH < static_cast<float>(kOpenEveryMs(true)) / 1000.f);
-        CHECK(kBossHealth(false) == 36000 && kBossHealth(true) == 220000);
+        CHECK(kBossHealth(false) == 36000 && kBossHealth(true) == 275000);
         CHECK(kInfernalHealth(false) == 4000 && kSpiderlingHealth(false) == 500);
     }
 }

@@ -12,7 +12,7 @@ Checks:
     refflat scripts; the TS10 copies are 2 s; no stock id is declared, nothing on DD's double-use list is cast;
   - the bindings (held back until BIND_WAVE_2 flips): one script on all seven, SmartAI off, the stun set, INSTANCE_BIND,
     DamageModifier 3.5, and a HealthModifier that gives every ghost the whole 320k pool on its class base; WP-H's
-    heroic override is the 450k pool on every ghost;
+    heroic override is the 562.5k pool on every ghost;
   - the SQL: the five SmartAI blocks dropped, 14 new yells (a rise and a mood line each), Doom'rel's stock group 0 kept,
     no spawn and no SmartAI insert (rule 14);
   - the numbers the dbc-tools file pins are the header's, Seething Cold is G2's `loner` row (Cluster(2), tag 22), and
@@ -312,7 +312,7 @@ class TheSevenTest(unittest.TestCase):
     def test_the_columns(self):
         self.assertIn("ROTATION = (9035, 9038, 9040, 9037, 9036, 9034, 9039)", self.declaration)
         self.assertIn("DAMAGE_MODIFIER = 3.5", self.declaration)
-        self.assertIn("POOL_HEALTH = (320_000, 450_000)", self.declaration)
+        self.assertIn("POOL_HEALTH = (320_000, 562_500)", self.declaration)
         self.assertRegex(self.declaration, r"GHOST_COLUMNS = \{entry: boss_columns\('boss_the_seven_rework', "
                                            r"pool_health_modifier\(base\),")
         self.assertIn("damage_modifier=DAMAGE_MODIFIER, instance_bind=entry == CREDIT_GHOST)", self.declaration)
@@ -330,14 +330,14 @@ class TheSevenTest(unittest.TestCase):
             self.assertEqual(c["DamageModifier"], 3.5, entry)
             # the whole 320k pool on every frame
             self.assertAlmostEqual(c["HealthModifier"] * base, 320_000, delta=2)
-        self.assertEqual(self._const("kPoolHealth"), "320000,450000")
+        self.assertEqual(self._const("kPoolHealth"), "320000,562500")
         self.assertRegex(self.declaration, r"if BIND_WAVE_2:\n    for _entry in ROTATION:\n"
                                            r"        creature_template_columns\(_entry, \*\*GHOST_COLUMNS\[_entry\]\)")
 
     def test_the_heroic_pool_is_whp_override(self):
         compact = re.sub(r"\s+", " ", self.heroic)
         for entry in SEVEN:
-            self.assertIn(f"{entry}: _boss(450_000)", compact, entry)
+            self.assertIn(f"{entry}: _boss(562_500)", compact, entry)
 
     @unittest.skipUnless(common.BIND_WAVE_2, "the bindings register only while BIND_WAVE_2 is on")
     def test_the_bindings_register_with_the_gate_on(self):

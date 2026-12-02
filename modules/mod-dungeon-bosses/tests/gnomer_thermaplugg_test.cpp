@@ -133,7 +133,7 @@ namespace
         CHECK(n.overrideEveryMs == 45000 && h.overrideEveryMs == 45000);
         CHECK(n.overrideFaces == 3 && h.overrideFaces == 0);
         CHECK(n.bombCap == 8 && h.bombCap == 0);
-        CHECK(n.bombHealth == 400 && h.bombHealth == 5000);
+        CHECK(n.bombHealth == 400 && h.bombHealth == 6250);
         CHECK(n.blastPct == 40.f && h.blastPct == 60.f);
         CHECK(!n.blowWhenKilled && h.blowWhenKilled);
         CHECK(!n.typedFaces && h.typedFaces);
@@ -148,7 +148,7 @@ namespace
         CHECK(m.faceEveryMs == 12000 && m.faceEveryMs <= h.faceEveryMs);
         CHECK(m.overrideEveryMs == 35000 && m.overrideEveryMs <= h.overrideEveryMs);
         CHECK(m.overrideFaces == 0 && m.bombCap == 0);
-        CHECK(m.bombHealth == 7000 && m.bombHealth >= h.bombHealth);
+        CHECK(m.bombHealth == 8750 && m.bombHealth >= h.bombHealth);
         CHECK(m.blastPct == 70.f && m.blastPct >= h.blastPct);
         CHECK(m.minePct == 70.f && m.mineEveryMs == 12000 && m.mineLifeMs == 75000);
         CHECK(m.mineEveryMs <= h.mineEveryMs && m.mineLifeMs >= h.mineLifeMs && m.mineCount == h.mineCount);

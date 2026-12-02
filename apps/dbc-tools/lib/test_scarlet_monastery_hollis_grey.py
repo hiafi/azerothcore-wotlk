@@ -254,9 +254,9 @@ class HollisGreyTest(unittest.TestCase):
                 self.assertEqual(row["ScriptName"], script)
                 self.assertEqual(row["lootid"], 0)
                 self.assertIn(f"RegisterDungeonReworkCreatureAI({script},", self.script)
-        self.assertEqual(self._const("kBookHealth"), "3500,15000")
-        self.assertEqual(self._const("kInfernalHealth"), "4000,20000")
-        self.assertEqual(self._const("kSpiderlingHealth"), "500,2500")
+        self.assertEqual(self._const("kBookHealth"), "3500,18750")
+        self.assertEqual(self._const("kInfernalHealth"), "4000,25000")
+        self.assertEqual(self._const("kSpiderlingHealth"), "500,3125")
         for entry in (SPECTRAL_TROLL, PHANTOM_GRUNT):
             row = self.creatures[entry]
             self.assertTrue(row["unit_flags"] & NOT_SELECTABLE, entry)

@@ -216,11 +216,12 @@ _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 _EMBERSEER_IMMUNITY = {"CreatureImmunitiesId": 1973}
 
 # The boss kit's combat adds (handoff 3.3 ids; heroic health at 5 players from handoff 3.6 / the build spec). Applied
-# to the ones whose creature_template a source file declares. Wave 1: Mojo Mystic 12k (Omokk), Broodling 3k
-# (Smolderweb), Clockwork Sheep 3k (Zigris), the three Wyrmthalak champions 32k (hard mode 100k by script), the Bloodaxe
-# Worg Rider 6k (hard mode adds). Wave 2 (behind the switch): flame whelp 4k (Solakar), Banner of the Dark Horde 20k
-# (Rend), the four General's Army squad copies at their hard mode health (Dragonspawn 17k, Captain 23k, Fire Tongue
-# 13k, Dragon Guard 21k). Not listed on purpose (no heroic template; they run on their normal entry, handoff 7 #23):
+# to the ones whose creature_template a source file declares. Wave 1: Mojo Mystic 15k (Omokk), Broodling 3.75k
+# (Smolderweb), Clockwork Sheep 3.75k (Zigris), the three Wyrmthalak champions 40k (hard mode 125k by script), the
+# Bloodaxe Worg Rider 7.5k (hard mode adds). Wave 2 (behind the switch): flame whelp 5k (Solakar), Banner of the Dark
+# Horde 25k (Rend), the four General's Army squad copies at their hard mode health (Dragonspawn 21.25k, Captain
+# 28.75k, Fire Tongue 16.25k, Dragon Guard 26.25k). Heroic and hard mode health rose 25% on 2026-11-30. Not listed on
+# purpose (no heroic template; they run on their normal entry, handoff 7 #23):
 # the Brawl Fan 300700 and Brawler 300701, the Voodoo Doll 300703, Chain Anchor 300704, the Stolen Magic Shard 300706,
 # the tribe thrower 300712, the generic stalker 300713, the Binding Post 300730, the Nefarius copy 300732, the frost
 # wall 300734, the Molten Blood pool trigger 300735, the herald 300740 and the challenge ring trigger 300741.
@@ -232,21 +233,21 @@ _EMBERSEER_IMMUNITY = {"CreatureImmunitiesId": 1973}
 # entries than every wave 1 add, so they mint after them. An add with a lower entry than one already minted (a spare id
 # given a template later) must not join a later mint, or the ids shift. --check and the test catch a drift.
 _KIT_ADD_HEROIC_WAVE_1 = {
-    300702: dict(health=12_000),  # Spirestone Mojo Mystic (Omokk, heroic only)
-    300705: dict(health=3_000),  # Smolderweb Broodling
-    300707: dict(health=3_000),  # Clockwork Sheep (Zigris, heroic only)
-    300708: dict(health=32_000),  # Spirestone Champion (Wyrmthalak)
-    300709: dict(health=32_000),  # Smolderthorn Champion
-    300710: dict(health=32_000),  # Bloodaxe Champion
-    300711: dict(health=6_000),  # Bloodaxe Worg Rider (hard mode add)
+    300702: dict(health=15_000),  # Spirestone Mojo Mystic (Omokk, heroic only)
+    300705: dict(health=3_750),  # Smolderweb Broodling
+    300707: dict(health=3_750),  # Clockwork Sheep (Zigris, heroic only)
+    300708: dict(health=40_000),  # Spirestone Champion (Wyrmthalak)
+    300709: dict(health=40_000),  # Smolderthorn Champion
+    300710: dict(health=40_000),  # Bloodaxe Champion
+    300711: dict(health=7_500),  # Bloodaxe Worg Rider (hard mode add)
 }
 _KIT_ADD_HEROIC_WAVE_2 = {
-    300731: dict(health=4_000),  # Flame whelp (Solakar)
-    300733: dict(health=20_000),  # Banner of the Dark Horde (Rend)
-    300736: dict(health=17_000),  # Rage Talon Dragonspawn squad copy (Drakkisath hard mode)
-    300737: dict(health=23_000),  # Rage Talon Captain squad copy
-    300738: dict(health=13_000),  # Rage Talon Fire Tongue squad copy
-    300739: dict(health=21_000),  # Rage Talon Dragon Guard squad copy
+    300731: dict(health=5_000),  # Flame whelp (Solakar)
+    300733: dict(health=25_000),  # Banner of the Dark Horde (Rend)
+    300736: dict(health=21_250),  # Rage Talon Dragonspawn squad copy (Drakkisath hard mode)
+    300737: dict(health=28_750),  # Rage Talon Captain squad copy
+    300738: dict(health=16_250),  # Rage Talon Fire Tongue squad copy
+    300739: dict(health=26_250),  # Rage Talon Dragon Guard squad copy
 }
 _KIT_ADD_HEROIC = {**_KIT_ADD_HEROIC_WAVE_1, **_KIT_ADD_HEROIC_WAVE_2}
 
@@ -347,30 +348,30 @@ blackrock_spire = dungeon(
         event_spawns=False,
         overrides={
             # Wave 1: the Lower Spire (health at 5 players from handoff 3.6; lootids are the predicted heroic entries)
-            9196: _boss(230_000, 310199),  # Highlord Omokk
-            9236: _boss(230_000, 310209),  # Shadow Hunter Vosh'gajin
-            9237: _boss(230_000, 310210),  # War Master Voone
-            10596: _boss(218_000, 310276),  # Mother Smolderweb
-            10584: _boss(195_000, 310275),  # Urok Doomhowl
-            9736: _boss(185_000, 310240),  # Quartermaster Zigris
-            10220: _boss(150_000, 310250),  # Halycon
-            10268: _boss(150_000, 310256),  # Gizrul the Slavener
-            9568: _boss(260_000, 310228),  # Overlord Wyrmthalak
+            9196: _boss(287_500, 310199),  # Highlord Omokk
+            9236: _boss(287_500, 310209),  # Shadow Hunter Vosh'gajin
+            9237: _boss(287_500, 310210),  # War Master Voone
+            10596: _boss(272_500, 310276),  # Mother Smolderweb
+            10584: _boss(243_750, 310275),  # Urok Doomhowl
+            9736: _boss(231_250, 310240),  # Quartermaster Zigris
+            10220: _boss(187_500, 310250),  # Halycon
+            10268: _boss(187_500, 310256),  # Gizrul the Slavener
+            9568: _boss(325_000, 310228),  # Overlord Wyrmthalak
             # Wave 2: the Upper Spire (stock heroic copies until BIND_WAVE_2 flips)
             **_wave("2", {
-                9816: _boss(225_000, 310241, **_EMBERSEER_IMMUNITY),  # Pyroguard Emberseer
-                10264: _boss(220_000, 310255),  # Solakar Flamewreath
-                10339: _boss(200_000, 310262),  # Gyth
-                10429: _boss(210_000, 310270),  # Warchief Rend Blackhand
-                10430: _boss(235_000, 310271),  # The Beast
-                10363: _boss(310_000, 310263),  # General Drakkisath
-                10316: dict(health=9_500),  # Blackhand Incarcerator (Emberseer's)
-                10258: dict(health=38_000),  # Rookery Guardian (Solakar's pair)
-                10683: dict(health=32_000),  # Rookery Hatcher
-                10442: dict(health=5_000),  # Chromatic Whelp (Rend's waves)
-                10447: dict(health=19_000),  # Chromatic Dragonspawn
-                10742: dict(health=11_000),  # Blackhand Dragon Handler
-                10814: dict(health=32_000),  # Chromatic Elite Guard (Drakkisath's)
+                9816: _boss(281_250, 310241, **_EMBERSEER_IMMUNITY),  # Pyroguard Emberseer
+                10264: _boss(275_000, 310255),  # Solakar Flamewreath
+                10339: _boss(250_000, 310262),  # Gyth
+                10429: _boss(262_500, 310270),  # Warchief Rend Blackhand
+                10430: _boss(293_750, 310271),  # The Beast
+                10363: _boss(387_500, 310263),  # General Drakkisath
+                10316: dict(health=11_875),  # Blackhand Incarcerator (Emberseer's)
+                10258: dict(health=47_500),  # Rookery Guardian (Solakar's pair)
+                10683: dict(health=40_000),  # Rookery Hatcher
+                10442: dict(health=6_250),  # Chromatic Whelp (Rend's waves)
+                10447: dict(health=23_750),  # Chromatic Dragonspawn
+                10742: dict(health=13_750),  # Blackhand Dragon Handler
+                10814: dict(health=40_000),  # Chromatic Elite Guard (Drakkisath's)
             }),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },

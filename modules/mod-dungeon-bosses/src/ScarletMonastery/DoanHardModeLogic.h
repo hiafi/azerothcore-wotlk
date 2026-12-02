@@ -8,7 +8,7 @@
  *              source/npcs/scarlet_monastery/doan_hard_mode.py
  *   Pages      the four evidence pages (gameobjects 301320-301323, heroic only): their spots (section 7 #27 A), their
  *              page_text ids, why a read is refused, the "(n of 4)" emote
- *   Tuning     the hard mode's numbers on top of D8's heroic kit (DoanFight.h tuning queries): Doan 400k, anchors
+ *   Tuning     the hard mode's numbers on top of D8's heroic kit (DoanFight.h tuning queries): Doan 500k, anchors
  *              and the Phylactery Shard RELATIVE to D8's heroic anchor (so a retune of the base window carries over),
  *              the 35 s bubble, the 30 s Marks, permanent pools, Detonation 200%, Icy Death, Shadow Fissure, the
  *              Risen Purged
@@ -129,13 +129,13 @@ namespace SmHeresy
     // Tuning (Build spec, the "Hard mode" columns; percents of the heroic reference row, level 60)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Doan: 400k from the pull (heroic 230k), back on a wipe.
-    inline constexpr std::uint32_t kDoanHealth = 400000;
+    // Doan: 500k from the pull (heroic 287.5k), back on a wipe.
+    inline constexpr std::uint32_t kDoanHealth = 500000;
 
     // DN1 / HM3: the spec's 10k anchors and 25k shard (on the spec's 8k heroic anchor), kept RELATIVE to D8's heroic
     // anchor (H's template), so the retune of the base window carries into the hard mode: an anchor is 1.25 x its
-    // heroic health, the shard 2.5 x a hard mode anchor. On the HANDOFF s10 option D heroic anchor (5k): 6.25k anchors
-    // and a 15.6k shard, 40.6k a bubble of 4.
+    // heroic health, the shard 2.5 x a hard mode anchor. On the HANDOFF s10 option D heroic anchor (5k, 6.25k since
+    // heroic-health-25): 7,813 anchors and a 19.5k shard, 50.8k a bubble of 4.
     inline constexpr float kAnchorScale = 1.25f;
     inline constexpr float kShardToAnchor = 2.5f;
 
@@ -233,7 +233,7 @@ namespace SmHeresy
     // HM5 the Risen Purged: once, at the end of his second bubble, six rise along the chamber's south wall (x 136,
     // NAVMESH floor, 4 yd off the wall and the Strongbox corner), yell line 3, and walk to him; each that reaches him
     // is one more anchor at the next bubble (DoanFight::AddNextBubbleAnchors) and is gone. Passive: they never stop to
-    // fight (designer question), so a slow, a root or a stun holds them back. 6k each (H's heroic template).
+    // fight (designer question), so a slow, a root or a stun holds them back. 7.5k each (H's heroic template).
     inline constexpr std::uint32_t kRisenAfterBubble = 2;
     inline constexpr std::uint32_t kRisenCount = 6;
     inline constexpr std::array<Point3, kRisenCount> kRisenSpots{ {
@@ -244,7 +244,7 @@ namespace SmHeresy
     inline constexpr float kRisenSpeedYdPerSec = 1.2f;         // 8-15 yd to him: about 10 s
     inline constexpr std::uint32_t kRisenReaimMs = 1000;
     inline constexpr float kRisenReachYd = 3.f;                // past his combat reach
-    inline constexpr std::uint32_t kRisenHealth = 6000;
+    inline constexpr std::uint32_t kRisenHealth = 7500;
 
     constexpr bool RisenRise(std::uint32_t bubbleIndex)
     {
@@ -261,8 +261,8 @@ namespace SmHeresy
     // Rule 20: the bubble window (D8's heroic Detonation bar, 14 s: no override here) against the group's damage
     // ----------------------------------------------------------------------------------------------------------------
 
-    inline constexpr std::uint32_t kEffectiveDpsHardMode = 3774;     // 4,440 x 0.85 (Build spec "Tuning")
-    inline constexpr std::uint32_t kBotAddDps = SmDoan::kBotAddDpsHeroic;   // about 700 (LESSONS 4.2)
+    inline constexpr std::uint32_t kEffectiveDpsHardMode = 4718;     // 4,440 x 0.85 x 1.25 (heroic-health-25)
+    inline constexpr std::uint32_t kBotAddDps = SmDoan::kBotAddDpsHeroic;   // about 700 (LESSONS 4.2, measured)
     inline constexpr std::uint32_t kHardModeAnchors = 4;             // heroic's 4 (D8), plus the shard
 
     // Seconds of `dps` to break a bubble of `anchors` hard mode anchors and the shard (no walking counted).

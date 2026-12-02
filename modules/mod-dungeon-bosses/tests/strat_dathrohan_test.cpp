@@ -136,12 +136,12 @@ int main()
     // The 45 s life against the 30 s cadence keeps at most two up without the cap.
     CHECK(kInfernalLifeMs < 2 * kInfernoEveryMs);
     CHECK(DefaultInferno(true).stokes && !DefaultInferno(false).stokes);
-    CHECK(kInfernalHealth.normal == 12000 && kInfernalHealth.heroic == 18000);
+    CHECK(kInfernalHealth.normal == 12000 && kInfernalHealth.heroic == 22500);
 
-    // BZ5: 1% of 220,000 is 2,200; 2% of 300,000 is 6,000; never 0.
+    // BZ5: 1% of 220,000 is 2,200; 2% of 375,000 is 7,500; never 0.
     CHECK(VampiricHeal(220000, 1.f) == 2200);
-    CHECK(VampiricHeal(300000, 2.f) == 6000);
-    CHECK(VampiricHeal(600000, 3.f) == 18000);
+    CHECK(VampiricHeal(375000, 2.f) == 7500);
+    CHECK(VampiricHeal(750000, 3.f) == 22500);
     CHECK(VampiricHeal(10, 1.f) == 1);
 
     // The cadence counts from the due time (a waited cast never drifts the beat), never sooner than half a cadence.

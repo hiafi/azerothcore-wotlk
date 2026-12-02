@@ -7,9 +7,9 @@ the same ids; the texts and the stopped patrol are the core SQL rev rev_gahzrill
 
 - 7795 boss_velratha_rework: SmartAI off (rev_skeleton_zul_farrak.sql drops its rows), normal health 112,007 = 83.4 on
   the level 46 mage base 1,343 (s3.6, s7 #1 A), the stock DamageModifier, immunity 1972, INSTANCE_BIND with both
-  assist flags, detection 12. Hard mode 200,000 is set by the script at her pull. Heroic: WP-H's override.
+  assist flags, detection 12. Hard mode 250,000 is set by the script at her pull. Heroic: WP-H's override.
 - 7273 boss_gahzrilla_rework: the same columns, 208,020 = 108.4 on the level 46 warrior base 1,919, and MovementType 0
-  (stock 1: the script moves him; he is summoned, never spawned). Hard mode 500,000 by the script as he comes ashore.
+  (stock 1: the script moves him; he is summoned, never spawned). Hard mode 625,000 by the script as he comes ashore.
 - 301030 the sacred pool's stalker (npc_zf_puddle): KIT_HELPER (not selectable, not attackable, no XP) wearing the
   invisible stalker display 11686, passive. One of them, summoned at the pool's middle at Velratha's pull, holds the
   encounter (the water field and its clocks); the others are KT's WaterField discs (the field sets the disc display

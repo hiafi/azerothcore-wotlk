@@ -8,8 +8,8 @@ rev_loksey_scarlet_monastery.sql).
 
 - 3974 Houndmaster Loksey: boss_houndmaster_loksey_rework (SmartAI off: WP-S0's rev drops his two rows; Bloodlust
   6742 is retired as his cast), the build spec's normal health (38k = HealthModifier 39.297 on the level 34 paladin
-  class base 967), stun immunity 1972, INSTANCE_BIND, DamageModifier the stock 2.4 (S0's column, kept). Heroic 210k and
-  the tier's melee are WP-H's overrides (source/world/dungeons/scarlet_monastery.py).
+  class base 967), stun immunity 1972, INSTANCE_BIND, DamageModifier the stock 2.4 (S0's column, kept). Heroic 262.5k
+  and the tier's melee are WP-H's overrides (source/world/dungeons/scarlet_monastery.py).
 - 300908 Loksey's Tracking Hound: the boss-kit add (LIB "Build spec"), its own entry on the stock hound's display (CDI
   2709, the hyena), a beast of the stock hound's family (25), level 33, 3,000 health (HealthModifier 2.7027 on the
   level 33 warrior base 1,110), no stun immunity (a stun holds a dog off its marker), no loot, no XP. DamageModifier
@@ -18,7 +18,7 @@ rev_loksey_scarlet_monastery.sql).
   guids 40089-40091 are deleted).
 - 300909 Kennel Pup: level 32, 800 health (HealthModifier 0.7568 on the level 32 warrior base 1,057), the same
   display at 0.7 scale, DamageModifier 0.5, summoned only (two entries on the hall's rim, 3 a Release).
-- Heroic copies (15k / 4k, and their `difficulty_entry_1`) are WP-H's: the lines are in this WP's report.
+- Heroic copies (18.75k / 5k, and their `difficulty_entry_1`) are WP-H's: the lines are in this WP's report.
 
 Spells. His damage is a percent of the reference row (the tank row on the tank): the Mark landings and the Correction
 cone through the registry (resolve copies), the tank's Correction through the kit's spell_dungeon_refflat_damage

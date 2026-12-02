@@ -281,9 +281,9 @@ namespace
         CHECK(kBurningLagerPct == 8.f && kBottleTossPct == 25.f);
         CHECK(kDrinkHealPct == 10 && kCourageDamagePct == 15 && kCourageHastePct == 10);
         CHECK(kLagerBuzzPct == 10 && kTipsyPct == 30 && kMortalStrikeHealingPct == 50);
-        CHECK(kHurleyHealth.normal == 140000 && kHurleyHealth.heroic == 200000);
-        CHECK(kCronyHealth.normal == 8000 && kCronyHealth.heroic == 12000);
-        CHECK(kKegHealth.normal == 4000 && kKegHealth.heroic == 6000);
+        CHECK(kHurleyHealth.normal == 140000 && kHurleyHealth.heroic == 250000);
+        CHECK(kCronyHealth.normal == 8000 && kCronyHealth.heroic == 15000);
+        CHECK(kKegHealth.normal == 4000 && kKegHealth.heroic == 7500);
         CHECK(kKegRunFirstMs == 15000 && kKegRunEveryMs.normal == 25000 && kKegRunEveryMs.heroic == 20000);
         CHECK(kDrinkMs == 3000 && kBreathFirstMs == 8000 && kBreathEveryMs == 15000 && kBreathCastMs == 2000);
         CHECK(kPuddleLifeMs == 30000 && kBurningLagerMs == 20000 && kLagerBuzzMs == 5000);

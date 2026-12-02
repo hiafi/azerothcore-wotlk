@@ -5,7 +5,7 @@ docs/dungeons/deadmines-rework.md "Gilnid"). WP-B4 owns this file (its spells: 2
 
 - 1763 Gilnid: bound to boss_gilnid_rework (SmartAI off; his out of combat say and Molten Metal 5213 move into C++,
   the Foundry Door opens through the instance's door data), normal 10.7k (HealthModifier 22.0), the new stun immunity
-  set. Heroic 311k is deadmines.py's override.
+  set. Heroic 389k is deadmines.py's override.
 - 300423 iron shot, 300424 Goblin land mine: summoned helpers (not selectable, not attackable, no loot or XP). The
   mine uses the stock Goblin Land Mine display 6271 (creature 7527 has no spawns; its SmartAI is not reused).
 

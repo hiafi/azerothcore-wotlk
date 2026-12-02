@@ -130,10 +130,10 @@ namespace BrdEmperor
     // ----------------------------------------------------------------------------------------------------------------
 
     // Health at 5 players (section 3.6; normal by the DT HealthModifier, heroic by WP-H's overrides).
-    inline constexpr NH<std::uint32_t> kDagranHealth{ 160000, 220000 };
-    inline constexpr NH<std::uint32_t> kMoiraHealth{ 50000, 70000 };
-    inline constexpr NH<std::uint32_t> kGuardHealth{ 8000, 12000 };
-    inline constexpr std::uint32_t kAmbassadorHealth = 10000;   // heroic only (the normal row is never summoned)
+    inline constexpr NH<std::uint32_t> kDagranHealth{ 160000, 275000 };
+    inline constexpr NH<std::uint32_t> kMoiraHealth{ 50000, 87500 };
+    inline constexpr NH<std::uint32_t> kGuardHealth{ 8000, 15000 };
+    inline constexpr std::uint32_t kAmbassadorHealth = 12500;   // heroic only (the normal row is never summoned)
 
     // EM1 Hand of Thaurissan: a copy of 17492 (rule 15): the stun drops from 5 s to 2 s (ruling 78), any player, the
     // tank included (rulings 88, 90: the healer watches for it). First at 4 s, then every 12-15 s. The hit is "stock

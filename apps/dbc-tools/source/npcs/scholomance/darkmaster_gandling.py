@@ -10,11 +10,11 @@ stalker 300547).
   stock C++ file stays untouched, SmartAI off (his 12 dormant rows go in S11's SQL rev), the build spec's normal health
   (280k: HealthModifier 111.332 on the level 61 class base 2,515), stun immunity 1972 (in place of -346, which also
   blocked interrupts; s7 #9) and flags_extra 1 (INSTANCE_BIND). He stays rank 1 (stock). DamageModifier stays the
-  stock 2.3 (the AC base row's value; his melee is tuned in WP-T). Heroic health 400k and its overrides are WP-H's
+  stock 2.3 (the AC base row's value; his melee is tuned in WP-T). Heroic health 500k and its overrides are WP-H's
   (source/world/dungeons/scholomance.py). The Risen Guardian 11598 is retired: the rework never summons it (its
   shipped heroic template 310109 stays, unused).
 - 300544 Expelled Student (GD3): the Skeletal Berserker look (display 9784, creature 10391 / Curse of the Darkmaster
-  18702's form), level 60 elite undead warrior, 15,000 health (warrior base 3,052 x 4.91481); heroic 25,000 is WP-H's
+  18702's form), level 60 elite undead warrior, 15,000 health (warrior base 3,052 x 4.91481); heroic 31,250 is WP-H's
   `_KIT_ADD_HEROIC` (difficulty_entry_1 310119). npc_sc_expelled_student fixates its student (not tauntable) until it
   is killed; heroic +10% damage every 10 s alive (206337). DamageModifier 2.4: SC "melee about 8% per swing" = 294 of
   the normal row; the level 60 class 1 row (damage_base 33.96, attack power 252) gives about (33.96 x 1.25 + 252 /

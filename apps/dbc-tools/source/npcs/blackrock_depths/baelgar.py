@@ -8,7 +8,7 @@ Blackrock Depths build WP-D13: Bael'Gar (9016; GO 301281 (Fallen Boulder, GODI 3
   the Spawn 9436 has no spawns and goes unused, so no boss-kit add and no creature_heroic entry), the build spec's
   normal health (HealthModifier 84.353 on the level 52 warrior class base 2,371 = 200,000), stun and Fire immunity
   (1973: the 1972 set plus the Fire school, section 7 #10), INSTANCE_BIND (flags_extra 1), DamageModifier the stock
-  3.5 (the live 6 is a leftover). Heroic health (320,000) and the tier's melee are WP-H's
+  3.5 (the live 6 is a leftover). Heroic health (400,000) and the tier's melee are WP-H's
   (source/world/dungeons/blackrock_depths.py). Display 12162 (Magmus wears it too) is the stock one and stays.
 - GO 301281 Fallen Boulder: generic (type 5, no click), display 3711 Lavarock01 (the fallback is 5736, one constant in
   BaelgarLogic.h kBoulderDisplay), declared in data/sql/updates/pending_db_world/rev_baelgar_blackrock_depths.sql with

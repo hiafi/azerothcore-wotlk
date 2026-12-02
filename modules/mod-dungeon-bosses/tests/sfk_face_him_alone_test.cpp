@@ -153,11 +153,11 @@ namespace
     // The build spec's arithmetic (SK 1500-1509), on Arugal's heroic numbers.
     void TestBudget()
     {
-        // 30% of 405,840 is 121,752 (SK 1483).
-        CHECK(MoonHealth() == 121752);
+        // 30% of 508,368 is 152,510 (SK 1487).
+        CHECK(MoonHealth() == 152510);
 
-        // At about 3,850 group DPS the first 70% takes about 74 s and the seep alone puts everyone at about 25.
-        float const toMoon = SecondsToMoon(3850.f);
+        // At about 4,810 group DPS the first 70% takes about 74 s and the seep alone puts everyone at about 25.
+        float const toMoon = SecondsToMoon(4810.f);
         CHECK(Near(toMoon, 74.f, 0.5f));
         std::uint32_t const seep = SeepBeforeMoon(Ms(static_cast<std::int64_t>(toMoon * 1000.f)));
         CHECK(seep == 24);
@@ -169,8 +169,8 @@ namespace
         std::uint32_t const nonTank = seep + (3 * Arugal::kCurseCastStacks + 3) / 4;
         CHECK(nonTank == 32);
         CHECK(Near(MoonWindow(nonTank), 34.f, 0.01f));
-        float const burn = BurnSeconds(3850.f);
-        CHECK(Near(burn, 31.6f, 0.1f));
+        float const burn = BurnSeconds(4810.f);
+        CHECK(Near(burn, 31.7f, 0.1f));
         CHECK(MoonWindow(nonTank) > burn);
         CHECK(Near(MoonWindow(nonTank) - MoonWindow(nonTank + Arugal::kThundershockStacks), 7.5f, 0.51f));
         CHECK(MoonWindow(nonTank + Arugal::kThundershockStacks) < burn);   // a failure there turns them first
@@ -179,12 +179,12 @@ namespace
         CHECK(LandedVoidBoltBudget(38, seep) == 4);
         CHECK(LandedVoidBoltBudget(20, seep) == 0);
 
-        // At the hard mode DPS target (about 4,440 group DPS) the burn is about 27 s and non-tanks keep about 8 s.
-        float const toMoonTarget = SecondsToMoon(4440.f);
+        // At the hard mode DPS target (about 5,550 group DPS) the burn is about 27 s and non-tanks keep about 8 s.
+        float const toMoonTarget = SecondsToMoon(5550.f);
         std::uint32_t const seepTarget = SeepBeforeMoon(Ms(static_cast<std::int64_t>(toMoonTarget * 1000.f)));
         std::uint32_t const nonTankTarget = seepTarget + (3 * Arugal::kCurseCastStacks + 3) / 4;
-        float const margin = MoonWindow(nonTankTarget) - BurnSeconds(4440.f);
-        CHECK(Near(BurnSeconds(4440.f), 27.4f, 0.1f));
+        float const margin = MoonWindow(nonTankTarget) - BurnSeconds(5550.f);
+        CHECK(Near(BurnSeconds(5550.f), 27.5f, 0.1f));
         CHECK(margin >= 7.f && margin <= 10.f);
 
         // Every heroic number holds on hard mode (SK 1500): the moon's +2 every second, the curse at 100.
@@ -196,7 +196,7 @@ namespace
         CHECK(Near(Arugal::kMoonrisePct, 30.f, 0.001f));
     }
 
-    // Arugal's own heroic timeline (S9's Timeline and NextStep) over the first 70% at 3,850 DPS. SK 1505-1507 counts
+    // Arugal's own heroic timeline (S9's Timeline and NextStep) over the first 70% at 4,810 DPS. SK 1505-1507 counts
     // "about 15" Void Bolts (one per 5 s cycle) and 11 to stop; the built timeline casts 11: each of the 4 Shadow Ports
     // (5 s, then every 20 s) takes its cycle's bolt (a bolt starts only when it ends before the next port), so the
     // group stops 7 of 11 (one about every 10 s). Pinned, so a timer retune shows here (reported to the designer).
@@ -205,7 +205,7 @@ namespace
         using Arugal::Step;
         Arugal::Timeline t;
         t.Start(true);
-        Ms const fight = Ms(static_cast<std::int64_t>(SecondsToMoon(3850.f) * 1000.f));
+        Ms const fight = Ms(static_cast<std::int64_t>(SecondsToMoon(4810.f) * 1000.f));
         Ms busyUntil{ 0 };
         std::uint32_t voidBolts = 0;
         std::uint32_t thundershocks = 0;

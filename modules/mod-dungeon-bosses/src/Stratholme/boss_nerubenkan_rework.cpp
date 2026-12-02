@@ -16,10 +16,10 @@
  *                      from 1 s, Stuck after 2 s (RegistryHit: Weakened + the 2 s root 206650), then 3 s immune. A
  *                      patch stalker (300583) carries the web look (206651 / 206652)
  *   NE4  Cocoon        15 s, then every 25 s: a 2 s cast (206653, emote line 2) at a random non-tank, healer included;
- *                      a Web Cocoon (300582, 8k / 12k) wraps them (DungeonKit::HoldInUnit: the stun 206654 and the
+ *                      a Web Cocoon (300582, 8k / 15k) wraps them (DungeonKit::HoldInUnit: the stun 206654 and the
  *                      damage immunity 206655). Kill order: the cocoon first
  *   NE5  Hatch         unbroken after 8 / 6 s: it splits open (206659), frees the player and hatches 3 Undead Scarabs
- *                      10876 (2k / 2.5k, stock melee and Poison Proc; at most 6 alive on normal)
+ *                      10876 (2k / 3.125k, stock melee and Poison Proc; at most 6 alive on normal)
  *   NE6  Skitter       22 s, then every 30 s, when a web exists: the web farthest from him within 30 yd (on his
  *                      arena); an 8 yd circle there for 2 s (emote line 3), he leaps onto it (1 s flight) and bursts,
  *                      30% / 40% Nature + Weakened (206656; looks 206657, 206660), then goes back to the tank
@@ -583,7 +583,7 @@ struct boss_nerubenkan_rework : public BossAI
             spots.emplace_back(p.x, p.y, z, Rand01() * DungeonKit::kTwoPi);
         }
         DungeonKit::WaveSpec spec;
-        spec.entry = NPC_UNDEAD_SCARAB;   // health: the normal row (2k) or its heroic template (2.5k), data
+        spec.entry = NPC_UNDEAD_SCARAB;   // health: the normal row (2k) or its heroic template (3.125k), data
         spec.type = TEMPSUMMON_CORPSE_TIMED_DESPAWN;
         spec.despawn = 5s;
         spec.onSummon = [](Creature* add)

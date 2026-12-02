@@ -95,10 +95,11 @@ CREATURES = (
 # The reworked bosses' stun immunity set (source/npcs/deadmines/_common.py IMMUNITY_BOSS_STUN): -229 + STUN.
 _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 
-# The boss kit's combat adds (handoff 3.3 ids; heroic health from handoff 3.6): quiz student 12k (the Student 10475,
-# declared below), Graduate 22k, Malicia's Shade 18k, Failed Patient 9k, both specimens 9k, Master Corvane 65k (stun
-# immune like the bosses, handoff s7 #9), Expelled Student 25k. Applied to the ones whose creature_template a source
-# file declares. Not listed on purpose (no heroic template; they run on their normal entry): Reflection 300530,
+# The boss kit's combat adds (handoff 3.3 ids; heroic health from handoff 3.6, +25% 2026-11-30): quiz student 15k
+# (the Student 10475, declared below), Graduate 27.5k, Malicia's Shade 22.5k, Failed Patient 11.25k, both specimens
+# 11.25k, Master Corvane 81.25k (stun immune like the bosses, handoff s7 #9), Expelled Student 31.25k. Applied to
+# the ones whose creature_template a source file declares. Not listed on purpose (no heroic template; they run on
+# their normal entry): Reflection 300530,
 # Loose part 300531, Unfinished Construct 300532, Blizzard anchor 300534, Loose Soul 300537, Work Bench 300538,
 # Barov fortune 300543, the Ravenian's echo 300545 and the lesson / portal stalkers 300546-300547. Ice Tomb 300535
 # and the Graduate Examiners 300548-300554 exist only on heroic and spawn at their own entry (no heroic template).
@@ -109,13 +110,13 @@ _STUN_IMMUNE = {"CreatureImmunitiesId": 1972}
 # (the Ice Tomb 300535 against the Expelled Student 300544) must not join the same mint, or the later ids shift.
 # --check and the test catch a drift.
 _KIT_ADD_HEROIC = {
-    300533: dict(health=22_000),  # Graduate (Marduk and Vectus)
-    300536: dict(health=18_000),  # Malicia's Shade
-    300539: dict(health=9_000),  # Failed Patient (Krastinov)
-    300540: dict(health=9_000),  # Unstable Specimen (Polkelt)
-    300541: dict(health=9_000),  # Rooted Specimen (Polkelt)
-    300542: dict(health=65_000, columns=_STUN_IMMUNE),  # Master Corvane (the Ravenian)
-    300544: dict(health=25_000),  # Expelled Student (Gandling)
+    300533: dict(health=27_500),  # Graduate (Marduk and Vectus)
+    300536: dict(health=22_500),  # Malicia's Shade
+    300539: dict(health=11_250),  # Failed Patient (Krastinov)
+    300540: dict(health=11_250),  # Unstable Specimen (Polkelt)
+    300541: dict(health=11_250),  # Rooted Specimen (Polkelt)
+    300542: dict(health=81_250, columns=_STUN_IMMUNE),  # Master Corvane (the Ravenian)
+    300544: dict(health=31_250),  # Expelled Student (Gandling)
 }
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "scholomance"
@@ -173,7 +174,7 @@ def _wave(wave: str, overrides: dict) -> dict:
 # the mana bar), name, mana, the stun immunity set 1972, her unit_flags, walk speed and stillness, no regeneration and
 # no loot or XP (flags_extra 0x40), and her heroic health. Its melee stays the tier's (the solve owns DamageModifier):
 # the copy never swings (npc_sc_shell_game_copy).
-_SHELL_GAME_COPY = dict(health=265_000, columns=dict(
+_SHELL_GAME_COPY = dict(health=331_250, columns=dict(
     _STUN_IMMUNE, name="Jandice Barov", unit_class=2, unit_flags=32832, ManaModifier=3.0, speed_walk=1.0,
     MovementType=0, RegenHealth=0, ExperienceModifier=0.0, flags_extra=0x40))
 
@@ -183,7 +184,7 @@ scholomance = dungeon(
     creatures=CREATURES,
     # Kirtonos the Herald has an encounter row (stock, no spawn: an instance summon): boss tier on heroic. The Student
     # is a prop after the rework (handoff 3.5 S3) but the quiz student is one of the 32 and is killable: it takes a
-    # heroic template (12k) like the other trash; the rest stay unselectable by the script.
+    # heroic template (15k) like the other trash; the rest stay unselectable by the script.
     roles={10506: "boss", 10475: "trash"},
     # Creatures the extraction cannot see: C++ summons of the stock scripts and the boss kit's combat adds
     # (source/npcs/scholomance/): not on the map until the boss WPs bring them in.
@@ -205,27 +206,27 @@ scholomance = dungeon(
         spawn_mask=True,
         event_spawns=False,
         overrides={
-            10503: _boss(265_000, 310093),  # Jandice Barov
-            11622: _boss(280_000, 310110),  # Rattlegore
+            10503: _boss(331_250, 310093),  # Jandice Barov
+            11622: _boss(350_000, 310110),  # Rattlegore
             # Marduk Blackpool (one shared pool with Vectus): his own lootid holds only the copy of his group 0 (the
             # encounter's list is on Vectus); both keep their stock gold
-            10433: _boss(425_000, 310070),
-            10432: _boss(425_000, 310069),  # Vectus
-            10508: _boss(270_000, 310098),  # Ras Frostwhisper
+            10433: _boss(531_250, 310070),
+            10432: _boss(531_250, 310069),  # Vectus
+            10508: _boss(337_500, 310098),  # Ras Frostwhisper
             **_wave("B", {
-                10505: _boss(250_000, 310095),  # Instructor Malicia
-                11261: _boss(240_000, 310103),  # Doctor Theolen Krastinov
-                10901: _boss(360_000, 310100),  # Lorekeeper Polkelt
-                10507: _boss(210_000, 310097),  # The Ravenian
-                10504: _boss(250_000, 310094),  # Lord Alexei Barov
-                10502: _boss(250_000, 310092),  # Lady Illucia Barov
+                10505: _boss(312_500, 310095),  # Instructor Malicia
+                11261: _boss(300_000, 310103),  # Doctor Theolen Krastinov
+                10901: _boss(450_000, 310100),  # Lorekeeper Polkelt
+                10507: _boss(262_500, 310097),  # The Ravenian
+                10504: _boss(312_500, 310094),  # Lord Alexei Barov
+                10502: _boss(312_500, 310092),  # Lady Illucia Barov
             }),
             **_wave("C", {
-                1853: _boss(400_000, 310068),  # Darkmaster Gandling
+                1853: _boss(500_000, 310068),  # Darkmaster Gandling
             }),
             11439: _SHELL_GAME_COPY,  # Illusion of Jandice Barov: the Shell Game copy (WP-S1)
             # The quiz student: a prop (not selectable, not attackable) until its quiz, like the normal row (WP-S3).
-            10475: dict(health=12_000, columns=dict(unit_flags=0x2000042)),
+            10475: dict(health=15_000, columns=dict(unit_flags=0x2000042)),
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },
     ),

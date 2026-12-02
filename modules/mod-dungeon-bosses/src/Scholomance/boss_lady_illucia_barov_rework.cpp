@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Scholomance S10: Lady Illucia Barov (10502), normal and heroic, her Graduate Examiner mode and
  * the Shadow Vault's solo lesson. Build spec: SC 2695-2741 (build spec), SC 2548-2694 (design: pitch A "Foresight"),
- * IB1-IB5; handoff section 3.4 rows IB, section 3.5 row S10, section 3.6 (normal 160k, heroic 250k, examiner 80k),
+ * IB1-IB5; handoff section 3.4 rows IB, section 3.5 row S10, section 3.6 (normal 160k, heroic 312.5k, examiner 100k),
  * section 3.7, section 3.8 and section 7 #14 (the fight belongs in the hall). Replaces SmartAI 10502 (WP-S10's SQL rev
  * drops the five rows: Fear 12542 changed, Silence 15487 retired, Shadow Shock 19460 and Curse of Agony 18266 kept
  * here, the death's SetData(1,1) replaced by the boss state). Bound by apps/dbc-tools
@@ -31,7 +31,7 @@
  *                        on it). Pulled in her inner room, she first steps out to kIlluciaHallPoint (section 7 #14).
  *
  * Examiner mode (S13, the Graduate Exam): npc_sc_examiner_illucia (IlluciaLogic.h kExaminerScriptName) runs the same
- * fight (IlluciaFight) at heroic values on any map, with 80k health set by the script, no boss state, no Passing
+ * fight (IlluciaFight) at heroic values on any map, with 100k health set by the script, no boss state, no Passing
  * Grade and no text. S13 declares the entry (NPC_SC_EXAMINER_ILLUCIA 300554) with that ScriptName and summons it; the
  * script is registered once wave C binds (kWaveCBound), so wave B's boot names no unbound script.
  *
@@ -725,7 +725,7 @@ private:
     std::unique_ptr<SoloLesson> _testLesson;
 };
 
-// The Graduate Examiner, Illucia (S13's gauntlet, heroic hard mode): her fight at heroic values, 80k, no boss state.
+// The Graduate Examiner, Illucia (S13's gauntlet, heroic hard mode): her fight at heroic values, 100k, no boss state.
 struct npc_sc_examiner_illucia : public ScriptedAI
 {
     explicit npc_sc_examiner_illucia(Creature* creature)

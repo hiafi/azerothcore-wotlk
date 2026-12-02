@@ -149,7 +149,7 @@ class HaldenTest(unittest.TestCase):
         # 60k on the level 37 warrior class base 1,336 (S0's table: 44.910)
         self.assertAlmostEqual(c["HealthModifier"] * 1336, 60000, delta=10)
         self.assertEqual(int(self._const("kHaldenHealthNormal")), 60000)
-        self.assertEqual(int(self._const("kHaldenHealthHeroic")), 300000)
+        self.assertEqual(int(self._const("kHaldenHealthHeroic")), 375000)
         self.assertEqual(self.models[HALDEN]["CreatureDisplayID"], 2514)
         self.assertEqual(visuals.DISPLAY_HALDEN, 2514)
 
@@ -163,7 +163,7 @@ class HaldenTest(unittest.TestCase):
 
     def test_the_heroic_table_has_him_and_not_the_recruit(self):
         text = HEROIC_TABLE.read_text(encoding="utf-8")
-        self.assertRegex(text, r"300942: _boss\(300_000, 310477\)")
+        self.assertRegex(text, r"300942: _boss\(375_000, 310477\)")
         self.assertNotRegex(text, r"\n\s*300943:")
         self.assertIn("credit=_credit(300942)", text)
 

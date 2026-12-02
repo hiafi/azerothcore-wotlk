@@ -8,7 +8,7 @@ Checks:
   - Doomgrip 9476 is bound (SmartAI off, immunity 1972, no INSTANCE_BIND, DamageModifier 7.5) at 110k health at 5
     players;
   - the Vault Sentinel 300793 is the boss-kit add (18,000 health, the construct's look, no loot, its script, the heroic
-    entry WP-H minted, WP-H's 28,000 heroic health);
+    entry WP-H minted, WP-H's 35,000 heroic health);
   - the hits are resolve copies of the right school; the sweep's bar is not interruptible and lasts the warning;
   - the field looks are the four minted rungs in order; the link, Sunder Armor and the draught carry the header's
     numbers; the draught is Magic and on the purge list;
@@ -181,8 +181,8 @@ class VaultDeclarationTest(unittest.TestCase):
         self.assertIn("UNIT_STATE_ROOT", self.cpp)
         self.assertEqual([m["CreatureDisplayID"] for m in self.models], [DISPLAY_VAULT_SENTINEL])
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_brd_vault_sentinel", self.cpp)
-        # WP-H's heroic health for it (28,000; the build spec's "about 28,000").
-        self.assertRegex(HEROIC.read_text(encoding="utf-8"), r"300793: dict\(health=28_000\)")
+        # WP-H's heroic health for it (35,000; the build spec's "about 35,000").
+        self.assertRegex(HEROIC.read_text(encoding="utf-8"), r"300793: dict\(health=35_000\)")
 
     def test_the_hits_are_resolve_copies_of_the_right_school(self):
         for spell_id, school in ((FIELD_HIT, SCHOOL_ARCANE), (SWEEP_HIT, SCHOOL_NORMAL)):

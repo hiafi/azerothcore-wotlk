@@ -93,9 +93,9 @@ namespace
     void TestTuning()
     {
         // the build spec's hard mode numbers, reached as ratios of D11's heroic values
-        CHECK(kHerodHealth == 400000u);
-        CHECK(SmHerod::kHerodHealth.heroic == 320000u);
-        CHECK(HardModeHealth(400000) == 500000u);                  // a retune of D11's heroic carries over
+        CHECK(kHerodHealth == 500000u);
+        CHECK(SmHerod::kHerodHealth.heroic == 400000u);
+        CHECK(HardModeHealth(320000) == 400000u);                  // a retune of D11's heroic carries over
         CHECK(kSpinEveryMs == 28160u);                          // D11's heroic 32 s (F-2c) x 0.88
         CHECK(kThrowEveryMs == 28160u);
         CHECK(HardModeEveryMs(30000) == 26400u);
@@ -407,9 +407,9 @@ namespace
     void TestRule20()
     {
         std::uint32_t const marchMs = MarchMs();
-        std::uint32_t const human = TraineesKilled(3774.f, 1, 5000, marchMs);
-        std::uint32_t const botsSingle = TraineesKilled(700.f, 1, 5000, marchMs);
-        std::uint32_t const botsAoe = TraineesKilled(700.f, 4, 5000, marchMs);
+        std::uint32_t const human = TraineesKilled(4718.f, 1, 6250, marchMs);
+        std::uint32_t const botsSingle = TraineesKilled(700.f, 1, 6250, marchMs);
+        std::uint32_t const botsAoe = TraineesKilled(700.f, 4, 6250, marchMs);
         std::printf("rule 20: march window %.1f s; killed of 12: spec group %u, bots single target %u, "
             "bots AoE on 4 %u\n",
             static_cast<double>((kSquadCount - 1) * kSquadEveryMs + marchMs) / 1000.0, human, botsSingle, botsAoe);

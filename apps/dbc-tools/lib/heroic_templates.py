@@ -79,9 +79,11 @@ class Tier:
 
 
 # Handoff s3.5 / s7 #4 starting values, to tune in the Pilot. Rows: dungeon_dsl.TIER_ROWS.
+# Health raised 25% on 2026-11-30 with the level 60 heroic DPS target (1,000 -> 1,250 per DPS player; was 12k / 37k /
+# 74k / 300k): docs/plans/heroic-health-25/. Melee unchanged.
 TIERS = {
     "vanilla": Tier(level=60, rows={
-        "normal": (12_000, 200), "elite": (37_000, 550), "rare": (74_000, 900), "boss": (300_000, 2_500),
+        "normal": (15_000, 200), "elite": (46_250, 550), "rare": (92_500, 900), "boss": (375_000, 2_500),
     }),
 }
 RANK_ROWS = {0: "normal", 1: "elite", 2: "rare", 3: "boss", 4: "rare"}

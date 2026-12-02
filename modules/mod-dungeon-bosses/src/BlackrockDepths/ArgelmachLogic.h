@@ -111,10 +111,10 @@ namespace BrdArgelmach
     // ----------------------------------------------------------------------------------------------------------------
 
     // Health (handoff section 3.6): Argelmach 150k normal (HealthModifier 71.736 on the level 55 paladin base 2,091,
-    // the DT stub), 220k heroic (WP-H's override); each golem 25k / 37k (level 55 elite warrior base 2,614 x 9.56388;
-    // heroic: WP-H's extra=). The hard mode's 500k / 50k / 100k are D16's.
-    inline constexpr NH<std::uint32_t> kBossHealth{ 150000, 220000 };
-    inline constexpr NH<std::uint32_t> kGolemHealth{ 25000, 37000 };
+    // the DT stub), 275k heroic (WP-H's override); each golem 25k / 46.25k (level 55 elite warrior base 2,614 x
+    // 9.56388; heroic: WP-H's extra=). The hard mode's 625k / 62.5k / 125k are D16's.
+    inline constexpr NH<std::uint32_t> kBossHealth{ 150000, 275000 };
+    inline constexpr NH<std::uint32_t> kGolemHealth{ 25000, 46250 };
     inline constexpr std::uint32_t kPaladin55Base = 2091;
     inline constexpr std::uint32_t kWarrior55Base = 2614;
     inline constexpr std::uint32_t kGolemLevel = 55;

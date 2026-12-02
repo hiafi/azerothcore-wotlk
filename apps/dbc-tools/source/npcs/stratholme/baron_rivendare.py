@@ -8,10 +8,10 @@ The hard mode (S15, baron_hard_mode.py) adds its own ids 206720-206734 and fight
 - 10440 Baron Rivendare: boss_baron_rivendare_rework (SmartAI off; WP-S14's SQL rev drops the twenty stock rows and
   the leash's `conditions`), the build spec's normal health (250k: HealthModifier 96.525 on the level 62 paladin class
   base 2,590), his stock immunity set -419 (handoff s7 #3: stun, interrupt and silence immune), INSTANCE_BIND,
-  DamageModifier 8 (the stock value). Heroic 300k is WP-H's override (source/world/dungeons/stratholme.py).
+  DamageModifier 8 (the stock value). Heroic 375k is WP-H's override (source/world/dungeons/stratholme.py).
 - 11197 Mindless Skeleton (stock, his alone: it spawns nowhere else and only he summons it): npc_st_mindless_skeleton
   (SmartAI off; the rev drops its three rows), 6,000 health on normal (HealthModifier 1.8536 on the level 62 warrior
-  base 3,237; the stock 357 was 0.11); heroic 7,500 is WP-H's override. Its stock immunity set -122 stays (stuns, roots,
+  base 3,237; the stock 357 was 0.11); heroic 9,375 is WP-H's override. Its stock immunity set -122 stays (stuns, roots,
   Shackle Undead and Turn Undead work: crowd control is a reward). No auto attack: the AI strikes with 206711.
 - 300588 rot stalker: an invisible, unselectable trigger (KIT_HELPER, the Scholomance Blizzard anchor's shape) that
   carries a rot's look; the registry circle owns the damage. Death and Decay's rot (S14) and the hard mode's

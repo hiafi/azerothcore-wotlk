@@ -82,7 +82,7 @@ namespace SmLastStand
         virtual uint64 RisenMs() const = 0;
 
         // ---- the rising (from Fallen) ----
-        // He rises where he lies: `maxHealth` (the finale's: 45k / 200k, the hard mode 280k; 0 keeps his template
+        // He rises where he lies: `maxHealth` (the finale's: 45k / 250k, the hard mode 350k; 0 keeps his template
         // health) at `healthPct` of it, selectable, attackable and aggressive; Retribution Aura; the risen kit armed;
         // the rising's object created (OnRise with `first` = the first rising since the stand). D14 says his line 2
         // ("At your side, milady!"). False when he is not Fallen (or not alive).

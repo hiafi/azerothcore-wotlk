@@ -6,11 +6,11 @@ src/ShadowfangKeep/ShadowfangKeepRework.h only; FenrusLogic.h names the same ids
 
 - 4274 Fenrus the Devourer: bound to boss_fenrus_the_devourer_rework (SmartAI off; WP-S7's SQL rev drops the stock
   rows), normal health HealthModifier 22 = 11,462 (handoff s3.7), stun immune (IMMUNITY_BOSS_STUN 1972, s7 #8). Stock
-  melee (DamageModifier 3.3) and Toxic Saliva 7125. Heroic 259,420 is WP-H's override in
+  melee (DamageModifier 3.3) and Toxic Saliva 7125. Heroic 323,512 is WP-H's override in
   source/world/dungeons/shadowfang_keep.py; phase two's 40% is the script's.
 - 4627 Arugal's Voidwalker (stock, rebound, handoff s3.4: only this fight summons it): npc_sfk_voidwalker, SmartAI off
   (the rev drops its 3 rows), normal health 800 (warrior base 484 at level 20 x 1.6529), standing still until the
-  script moves it (MovementType 0). Stunnable on purpose (no immunity set). Heroic 12,000 is WP-H's override.
+  script moves it (MovementType 0). Stunnable on purpose (no immunity set). Heroic 15,000 is WP-H's override.
 
 Spells (FN ids are the build spec's). The registry resolve copies (206020, 206025, 206027) carry the attribute set of
 mod-boss-mechanics' 205001 (lib/dsl/dungeon_kit.py resolve_copy) and are bound to its resolve script, so they rename the

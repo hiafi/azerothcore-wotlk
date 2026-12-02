@@ -11,7 +11,7 @@
  *   SW2 Lay Egg      at 10 s, then every 20 s (emote 0): a 4 yd marker follows each of 2 random non-tanks (4 at 6 or
  *                    more) for 2 s (heroic 3 s) and lands where they stand: an egg of SW1's kind drops there. Heroic:
  *                    the marked player also carries a bots-only RunOut measured from her, 16 yd
- *   SW3 Hatch        the hatched egg despawns, the burst plays, 3 Broodlings (2,000 health, heroic 3,000) ring the
+ *   SW3 Hatch        the hatched egg despawns, the burst plays, 3 Broodlings (2,000 health, heroic 3,750) ring the
  *                    hatcher and go for the player with the most Venom, else the hatcher
  *   SW4 Mother's     at 5 s, then every 10 s: a 6 yd splash at the spot of a random non-tank (2 at 6 or more), 2 s
  *       Milk         flight: 15% (heroic 20%) Nature + Weakened + a stack of Venom

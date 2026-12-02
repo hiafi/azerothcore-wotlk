@@ -248,9 +248,9 @@ int main()
         o = Outcome(PhantomEnd::Expired, true);
         CHECK(o.grudgeDelta == 0);
     }
-    // Freed tears 2% of his maximum health: 3,700 of 185k, 5,000 of 250k; never his last point.
+    // Freed tears 2% of his maximum health: 3,700 of 185k, 6,250 of 312.5k; never his last point.
     CHECK(FreedAmount(185000, 185000) == 3700);
-    CHECK(FreedAmount(250000, 100000) == 5000);
+    CHECK(FreedAmount(312500, 100000) == 6250);
     CHECK(FreedAmount(185000, 1000) == 999);
     CHECK(FreedAmount(185000, 1) == 0);
     // The Last Soul: once, at 25% or lower; one phantom per Grudge stack (a clean group gets none).
@@ -261,7 +261,7 @@ int main()
     CHECK(LastSoulPhantoms(0) == 0 && LastSoulPhantoms(9) == 9);
     // Counts and health per difficulty (ST: 3 x 6,000 / 4 x 9,000), a 20 s life, a 60% walk.
     CHECK(kPhantomCount(false) == 3 && kPhantomCount(true) == 4);
-    CHECK(kPhantomHealth(false) == 6000 && kPhantomHealth(true) == 9000);
+    CHECK(kPhantomHealth(false) == 6000 && kPhantomHealth(true) == 11250);
     CHECK(kPhantomLifeMs == 20000 && Near(kPhantomSpeedYd, 0.6f * 2.5f, 0.001f));
     CHECK(kGriefPct == 30.f && kGrudgeDamagePct == 10.f && kFreedPct == 2.f);
     // They rise on a ring around him.

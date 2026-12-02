@@ -17,14 +17,14 @@
  *                    of his own; his boss state goes IN_PROGRESS (the door data shuts the six gates and the entrance).
  *                    5 s later the group is portaled into the first of the six classrooms (a random order) and that
  *                    room's Graduate Examiner (300548-300554, the instructor's own AI in examiner mode: heroic values,
- *                    80k; the Ravenian 60k with his own Corvane 20k) is raised and pulled once the whole group is in
+ *                    100k; the Ravenian 75k with his own Corvane 25k) is raised and pulled once the whole group is in
  *                    the room (F-B1; the pull is retried every tick until it engages, R-C EXAM SF-1). Gandling's
  *                    Portal Volley and Transfer reach into the room at heroic values (GauntletMode: lanes from the
  *                    room's walls, the examiner's victim as the tank); no Detention. 5 s after each kill a portal
  *                    takes the group on, and the lanes' Weakened is cleared (orchestrator ruling 2026-11-08). A
  *                    player who missed a portal (offline, released, a late zone-in) is brought to the group's room
  *                    (or the study) as soon as they are back on the map, alive or not yet released.
- *   GD6 the final    after the sixth room the portal returns the group to the study: yell line 5, Gandling at 200k
+ *   GD6 the final    after the sixth room the portal returns the group to the study: yell line 5, Gandling at 250k
  *                    and attackable, pulled at once in FinalExamMode (no Detention, a lane through every player every
  *                    20 s, a swap every 15 s raising an Expelled Student).
  *   A wipe           (nobody alive; an examiner or Gandling out of combat after its pull engaged, or never engaged
@@ -578,7 +578,7 @@ private:
             _run.RoomsCleared()));
     }
 
-    // GD6: the group comes back; Gandling at 200k, attackable, yell line 5, his next pull in FinalExamMode.
+    // GD6: the group comes back; Gandling at 250k, attackable, yell line 5, his next pull in FinalExamMode.
     void ReturnToStudy()
     {
         DespawnExaminer();

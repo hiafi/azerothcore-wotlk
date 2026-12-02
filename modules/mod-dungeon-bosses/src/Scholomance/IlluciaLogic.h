@@ -3,8 +3,8 @@
  * the spell ids, the per-difficulty tuning, the never-paused fight timeline, the Foresight chain schedule, the motion
  * track's sampling, the Memory trail's tuning and the Fear's run. Build spec: SC 2695-2741 (build spec), SC 2548-2694
  * (design: pitch A "Foresight", round 4 and the side questions), IB1-IB5; handoff section 3.4 rows IB, section 3.5 row
- * S10, section 3.6 (normal 160k, heroic 250k, examiner 80k), section 3.7 (the Shadow Vault's solo lesson), section 3.8
- * (the fight belongs in the hall, section 7 #14).
+ * S10, section 3.6 (normal 160k, heroic 312.5k, examiner 100k), section 3.7 (the Shadow Vault's solo lesson), section
+ * 3.8 (the fight belongs in the hall, section 7 #14).
  *
  * MotionTrack / PredictSpot (handoff section 3.2 kit #5, MotionSampler) and TrailRecorder (kit #6) are generic: they
  * live in the shared kit (DungeonKitLogic.h, moved by F-B4); this file names Illucia's tuning for them.
@@ -58,7 +58,7 @@ namespace ScholoIllucia
     // The Graduate Examiner (S13, heroic hard mode only): this AI in examiner mode, bound to the entry
     // NPC_SC_EXAMINER_ILLUCIA (300554) by S13's data. Registered once wave C binds (kWaveCBound).
     char constexpr kExaminerScriptName[] = "npc_sc_examiner_illucia";
-    std::uint32_t constexpr kExaminerHealth = 80000;        // handoff section 3.6, SC "Hard mode": 80k each
+    std::uint32_t constexpr kExaminerHealth = 100000;        // handoff section 3.6, SC "Hard mode": 100k each
 
     // The examiner fights both mechanics at heroic values on any map (SC: "both mechanics at H values").
     constexpr bool HeroicValues(bool heroicMap, bool examiner)

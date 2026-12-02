@@ -10,8 +10,8 @@ The keepsake gameobjects (301150 torn page x3, 301151 / 301152 the book, empty a
 lights the hard mode) and their heroic-only spawns at the user's spots are WP-S12's SQL rev (dbc-tools does not declare
 gameobjects), with Ras's text group 3 (the hard mode start).
 
-- 300535 Ice Tomb (RF3, hard mode only): the permanent tomb on a frozen player, a 12k target (warrior base 3,052 at
-  level 60 x 3.9318; the script sets exactly 12,000 too). Hostile (the school's faction 233), not specified (type 10),
+- 300535 Ice Tomb (RF3, hard mode only): the permanent tomb on a frozen player, a 15k target (warrior base 3,052 at
+  level 60 x 4.9148; the script sets exactly 15,000 too). Hostile (the school's faction 233), not specified (type 10),
   no XP, no loot, no melee, no health regen; npc_sc_ice_tomb roots it, keeps it passive and cracks it at zero (1.5 s,
   then the thaw). Display Sindragosa's Ice Tomb 30890 at scale 0.35 (WP-V). Heroic only, summoned directly at this
   entry: NO heroic template and no difficulty_entry_1 (the wave C mint rule; source/world/dungeons/scholomance.py's
@@ -80,11 +80,12 @@ _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
 
 # --- 300535 Ice Tomb -------------------------------------------------------------------------------------------------
 
-# Level 60 warrior base 3,052: ceil(3,052 x 3.9318) = 12,000 (the build spec's tomb; the script sets it too).
+# Level 60 warrior base 3,052: ceil(3,052 x 4.9148) = 15,000 (the build spec's tomb, +25% 2026-11-30; the script
+# sets it too).
 ice_tomb_300535 = creature_template(
     300535, 'Ice Tomb', **{
         **KIT_CREATURE, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'type': 10, 'unit_class': 1, 'unit_flags': 0,
-        'HealthModifier': 3.9318, 'DamageModifier': 0.0, 'RegenHealth': 0, 'detection_range': 0.0, 'lootid': 0,
+        'HealthModifier': 4.9148, 'DamageModifier': 0.0, 'RegenHealth': 0, 'detection_range': 0.0, 'lootid': 0,
         'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'flags_extra': 0x40,
         'ScriptName': 'npc_sc_ice_tomb',
     },
@@ -148,8 +149,8 @@ siphon_heal_206194 = spell(
     effects=[Effect(type=EffectType.HEAL, base_points=0, die_sides=0, implicit_target_a=TARGET_UNIT_CASTER,
                     potency_excluded=_SCRIPT_EXACT)],
     spell_icon_id=_ICON_LIFE_DRAIN,
-    notes=f'{_RK}, RF10: Ras\'s heal at each Siphon tick, 1% of his bar (400k: 4,000) per warm player, at most 10% '
-          '(40,000) per Siphon; base point 0 is the exact amount (CastCustomSpell, triggered, on himself). Ignores '
+    notes=f'{_RK}, RF10: Ras\'s heal at each Siphon tick, 1% of his bar (500k: 5,000) per warm player, at most 10% '
+          '(50,000) per Siphon; base point 0 is the exact amount (CastCustomSpell, triggered, on himself). Ignores '
           'caster modifiers; a healing reduction on him (Mortal Strike) cuts it.',
     raw_overrides=kit_raw('Drinks the warmth of the living.', instant=True, InterruptFlags=0, PreventionType=0,
                           AttributesEx=_ATTR1_NO_THREAT,

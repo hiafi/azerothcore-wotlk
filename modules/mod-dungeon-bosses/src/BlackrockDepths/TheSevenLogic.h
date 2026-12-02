@@ -3,7 +3,7 @@
  * The Seven (Anger'rel 9035, Seeth'rel 9038, Dope'rel 9040, Gloom'rel 9037, Vile'rel 9036, Hate'rel 9034, Doom'rel
  * 9039), the pure, host-testable part (no engine headers). Build spec S4 "The Seven"
  * (docs/dungeons/blackrock-depths-4-imperial-seat.md, TS1-TS10; rulings 72-74, 88, 90, 91), handoff sections 3.4 (rows
- * D21), 3.5, 3.6 (320k / 450k shared), 3.8, 3.9 (the `loner` row of `blackrock-depths-shapes-2`, tag 22), section 7
+ * D21), 3.5, 3.6 (320k / 562.5k shared), 3.8, 3.9 (the `loner` row of `blackrock-depths-shapes-2`, tag 22), section 7
  * #18. Tested by tests/brd_the_seven_test.cpp.
  *
  *   Spells       the WP's ids, inside kSpellsTheSeven (211520-211579), declared in apps/dbc-tools
@@ -245,7 +245,7 @@ namespace BrdTheSeven
 
     // The shared pool (handoff 3.6): every ghost's template carries the whole pool as its own max health (normal by
     // its HealthModifier in the_seven.py, heroic by WP-H's override), so every frame reads the pool's number.
-    inline constexpr NH<std::uint32_t> kPoolHealth{ 320000, 450000 };
+    inline constexpr NH<std::uint32_t> kPoolHealth{ 320000, 562500 };
     // A shade takes 90% less damage (TS1; the Incorporeal aura's MOD_DAMAGE_PERCENT_TAKEN).
     inline constexpr std::int32_t kShadeDamageTakenPct = -90;
 

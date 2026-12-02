@@ -195,7 +195,7 @@ class KrastinovDeclarationTest(unittest.TestCase):
         self.assertRegex(self.cpp, r"if \(kWaveCBound\)\s*\n\s*RegisterDungeonReworkCreatureAI\("
                                    r"npc_sc_examiner_krastinov,")
         self.assertNotIn("RegisterKrastinovExaminer", self.cpp)
-        self.assertEqual(int(_header_number("kExaminerHealth")), 80000)
+        self.assertEqual(int(_header_number("kExaminerHealth")), 100000)
 
     def test_the_lesson_is_registered(self):
         self.assertIn("RegisterSoloLesson(Classroom::HallOfTheDamned,", self.cpp)

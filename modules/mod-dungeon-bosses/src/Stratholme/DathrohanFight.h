@@ -18,7 +18,7 @@
  * the instance, say line 8 and yell line 9 (Dathrohan's entry, 10812), then call fight.Unmask({ .stun = false, .marks =
  * false, .yell = false }) (the entry becomes Balnazzar at full health with Vampiric Aura on) and attack the letter's
  * user (boss->AI()->AttackStart(player)). S7's engage sees Balnazzar and starts stage 2 at once (no transform), makes
- * the GrandLie object and calls OnEngage, where S8 sets the 600k (SetMaxHealth / SetFullHealth) and starts act 1.
+ * the GrandLie object and calls OnEngage, where S8 sets the 750k (SetMaxHealth / SetFullHealth) and starts act 1.
  * A heroic pull with the flag lit while he is still Dathrohan (the letter not shown on this pull) also makes the
  * object: OnEngage then sees CurrentStage() == Stage::Dathrohan and may Unmask() itself or leave the normal heroic
  * fight running.
@@ -29,7 +29,7 @@
  * one's cadence). TuneCarrion / TuneInferno before each Carrion Swarm / Inferno. OnCast when the cast queue picks one
  * of S8's ids (kHardModeCastBase on). VampiricPct on every Vampiric Aura heal. OnDamageTaken before BossAI's. OnEnd
  * from S7's cleanup (death, evade, reset; `died` on the death), before S7 despawns its Infernals and reverts him to
- * Dathrohan (UpdateEntry 10812 resets the template health, so S8's 600k needs no undo). The instance already stores
+ * Dathrohan (UpdateEntry 10812 resets the template health, so S8's 750k needs no undo). The instance already stores
  * DATA_GRAND_LIE (it stays lit through wipes), records BOSS_GRAND_LIE and sets the loot bit on a lit kill.
  *
  * Seams S8 fills (not S7's): the relics (KT-2's RelicDispenser, not built yet) and the Counter response (deferred,
@@ -139,7 +139,8 @@ namespace StratDathrohan
         {
             return baseMs;
         }
-        // Before each call: the cones (two at once, 25% / 50%, the Standard's ward) and the Inferno (the 25k Infernal).
+        // Before each call: the cones (two at once, 25% / 50%, the Standard's ward) and the Inferno (the 31.25k
+        // Infernal).
         virtual void TuneCarrion(DathrohanFight const& /*fight*/, CarrionSpec& /*spec*/) const { }
         virtual void TuneInferno(DathrohanFight const& /*fight*/, InfernoSpec& /*spec*/) const { }
         // BZ5's percent per hit (the hard mode's 3%).

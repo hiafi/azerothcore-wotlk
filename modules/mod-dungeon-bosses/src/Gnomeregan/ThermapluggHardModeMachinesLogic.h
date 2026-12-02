@@ -7,7 +7,7 @@
  * him (MT21, MT22), the lights (MT23), and the fist's frame from a Gnome Face, its shapes, numerals, timing and roll
  * (MT24, rulings 68 and 69, section 7 #33 A). Build spec: SP 1738-1864 "Hard mode: the Whole Workshop", rulings
  * 43-53, 68, 69; handoff sections 3.5 row D6Hb, 3.6, 3.7, 3.8 (the room), 3.9 row 10, 7 #33 A, #35 A, 10. Tested by
- * tests/gnomer_hard_mode_machines_test.cpp. Health is GnomereganRework.h Health (the Whole Workshop's 800,000 is D6's
+ * tests/gnomer_hard_mode_machines_test.cpp. Health is GnomereganRework.h Health (the Whole Workshop's 1,000,000 is D6's
  * to set): never restated here.
  *
  * The machines are D3's, D4's and D5's (GnomereganMachines.h); this header only gives them the hard mode's numbers.

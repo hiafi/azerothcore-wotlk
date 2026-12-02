@@ -101,12 +101,12 @@ namespace StratWilley
     }
 
     // WY1 The Drill: a rank forms at 6 s, then every 20 s; 3 riflemen (heroic 4), at most 6 (heroic 8) alive. 5,000
-    // (heroic 7,000) health each: the normal template's HealthModifier (dbc-tools) and the heroic template's override
+    // (heroic 8,750) health each: the normal template's HealthModifier (dbc-tools) and the heroic template's override
     // (source/world/dungeons/stratholme.py); the script never sets it.
     inline constexpr Cadence kRankCadence{ 6000, 20000 };
     inline constexpr NH<std::uint32_t> kRankSize{ 3, 4 };
     inline constexpr NH<std::uint32_t> kRiflemanCap{ 6, 8 };
-    inline constexpr NH<std::uint32_t> kRiflemanHealth{ 5000, 7000 };     // the templates' (the DT test pins it)
+    inline constexpr NH<std::uint32_t> kRiflemanHealth{ 5000, 8750 };     // the templates' (the DT test pins it)
     // A rank marches in from the yard opening to its spots; it counts as formed this long after the summon.
     inline constexpr std::uint32_t kMarchMs = 2500;
     // The yard opening on the hall's east side (NAVMESH-REPORT section 5: from (3544.8, -2970.1) to (3536.6, -2975.9)),

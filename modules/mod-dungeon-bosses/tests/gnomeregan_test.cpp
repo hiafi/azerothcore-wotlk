@@ -548,17 +548,17 @@ namespace
             std::uint32_t specHeroic;
         };
         Row const rows[] = {
-            { Health::kTechbot, 30000, 250000 }, { Health::kViscousFallout, 33000, 350000 },
-            { Health::kElectrocutioner, 34000, 300000 }, { Health::kAlertSystem, 28000, 250000 },
-            { Health::kCrowdPummeler, 30000, 280000 }, { Health::kThermaplugg, 40000, 350000 },
+            { Health::kTechbot, 30000, 312500 }, { Health::kViscousFallout, 33000, 437500 },
+            { Health::kElectrocutioner, 34000, 375000 }, { Health::kAlertSystem, 28000, 312500 },
+            { Health::kCrowdPummeler, 30000, 350000 }, { Health::kThermaplugg, 40000, 437500 },
         };
         for (Row const& r : rows)
         {
             CHECK(std::abs(double(r.health.normal) - 2.0 * r.specNormal) <= 0.001 * 2.0 * r.specNormal);
             CHECK(std::abs(double(r.health.heroic) - r.specHeroic * 4.0 / 3.0) <= 1.0);
         }
-        // the hard mode: 600,000 x 4/3, above heroic on health (SYS: a hard mode >= its heroic)
-        CHECK(Health::kWholeWorkshop == 800000);
+        // the hard mode: 750,000 x 4/3, above heroic on health (SYS: a hard mode >= its heroic)
+        CHECK(Health::kWholeWorkshop == 1000000);
         CHECK(Health::kWholeWorkshop > Health::kThermaplugg.heroic);
         CHECK(Health::kWalkingBombHardMode > Health::kWalkingBomb.heroic);
         CHECK(EngineHealth(kBaseHealthCaster28, 57.4f) == Health::kDarkIronAmbassador.normal);

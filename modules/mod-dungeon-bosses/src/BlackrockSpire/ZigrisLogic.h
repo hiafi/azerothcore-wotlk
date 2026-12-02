@@ -202,8 +202,8 @@ namespace BrsZigris
 
     // ZG6 Explosive Sheep (heroic): first 3 s after the third restock lands, then every 20 s: a clockwork sheep at a
     // random non-tank (2 at 6 or more), chasing at 5 yd/s (players run 7), it explodes on reaching them or after
-    // 10 s, 8 yd, 35% + Weakened; 3,000 health (the creature's own template); a sheep over a Net Trap springs it and
-    // blows up there.
+    // 10 s, 8 yd, 35% + Weakened; 3,000 health (the creature's own template; heroic 3,750); a sheep over a Net Trap
+    // springs it and blows up there.
     inline constexpr std::uint32_t kSheepFirstAfterMs = 3000;
     inline constexpr std::uint32_t kSheepEveryMs = 20000;
     inline constexpr FlexAB kSheepCount{ 1, 2 };

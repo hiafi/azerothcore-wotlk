@@ -130,7 +130,7 @@ namespace
         CHECK(Near(BasePct(SPELL_GE_DREAD, true) * kDreadTicks, kDreadTotalPct(true)));
         // Spells without damage.
         CHECK(Near(BasePct(SPELL_GE_DOUBT, false), 0.f) && Near(BasePct(SPELL_GE_MIND_SEAR, true), 0.f));
-        CHECK(kShieldAbsorb(false) == 4000 && kShieldAbsorb(true) == 6500);
+        CHECK(kShieldAbsorb(false) == 4000 && kShieldAbsorb(true) == 8125);
         CHECK(kBrokenMs == 2000);   // the shared doc's 2 s loss of control limit
     }
 

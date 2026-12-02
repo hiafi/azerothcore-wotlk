@@ -9,15 +9,15 @@ is WP-D8H's: doan_hard_mode.py.
 - 6487 Arcanist Doan: bound to boss_arcanist_doan_rework (modules/mod-dungeon-bosses src/ScarletMonastery/
   boss_arcanist_doan_rework.cpp), SmartAI off (S0's rev drops its 7 rows), the build spec's normal health (46k =
   HealthModifier 50.998 on the level 35 mage class base 902), stun immunity 1972, INSTANCE_BIND (flags_extra 1), the
-  stock DamageModifier 2.4. Heroic health (230k) and the tier's melee are WP-H's overrides. His stock spawn (guid
+  stock DamageModifier 2.4. Heroic health (287.5k) and the tier's melee are WP-H's overrides. His stock spawn (guid
   40124) and patrol path 401240 stay: the patrol runs out of combat only.
 - 300919 Arcane Anchor: a kill target the bubble raises on fixed spots (DoanLogic.h kAnchorSpots); level 34 warrior,
   1.2k (HealthModifier 1.0318 on the base 1,163; the spec's 1.7k cut by the HANDOFF s10 option D default, 2026-11-20,
   pending the user's confirmation), Scarlet Crusade (faction 67), no melee (DamageModifier 0), never
   moves (npc_sm_arcane_anchor: passive, no combat movement, its beam into the bubble), stun immunity 1972 (an anchor
   that could be feared would walk off its spot; banished it would hold the bubble up), no loot, no XP, display 24813
-  (ScryingOrb, V's pick). Its heroic template (5k by option D, the spec's 8k; level 60) is WP-H's (`extra=`); the hard
-  mode's 1.25 x (6.25k) is D8H's script.
+  (ScryingOrb, V's pick). Its heroic template (6.25k: option D's 5k x 1.25, the spec's 8k; level 60) is WP-H's
+  (`extra=`); the hard mode's 1.25 x (7,813) is D8H's script.
 
 Spells (kSpellsDoan 212670-212709; DoanLogic.h names the same ids; looks from ._visuals, WP-V's DN_* picks, every look
 unconfirmed until seen in game). His damage is a percent of the reference row (the tank row on the tank): the registry

@@ -11,9 +11,9 @@ spawn 137967 to the Nefarius copy, writes the texts and edits the Handler's Smar
 - 10339 Gyth: bound to boss_gyth_rework (SmartAI off; the stock boss_gyth stays registered, unbound by this data: the
   25% floor, Freeze and the random Flame Breath go), normal 140k at 5 players (HealthModifier 43.25 on the level 62
   warrior base 3,237; the flex scaler multiplies it at his pull), stun immune (1972), INSTANCE_BIND, DamageModifier 5
-  (the stock sniff value). Heroic 200k is WP-H's.
+  (the stock sniff value). Heroic 250k is WP-H's.
 - 10429 Warchief Rend Blackhand: bound to boss_rend_blackhand_rework, 160k at 5 (49.428 on 3,237), DamageModifier 6.5.
-  Heroic 210k is WP-H's. His loot rows are L-2's (Head of Rend Blackhand kept, SP note 12).
+  Heroic 262.5k is WP-H's. His loot rows are L-2's (Head of Rend Blackhand kept, SP note 12).
 - 10442 Chromatic Whelp, 10447 Chromatic Dragonspawn, 10742 Blackhand Dragon Handler (boss-kit only: the arena's
   statics and Rend's summons): the build spec's normal health at 5 players at a fixed level (whelp level 58, 4,000 =
   1.741401 x the level 58 paladin base 2,297; Dragonspawn and Handler level 60, 15,000 = 4.9148 x and 9,000 = 2.948885 x
@@ -24,7 +24,7 @@ spawn 137967 to the Nefarius copy, writes the texts and edits the Handler's Smar
   the stock IMMUNE_TO_PC, so his rounds' hits reach players), civilian, no loot, no gossip. Blackwing Lair's 10162 is
   not touched. npcflag 1 as stock (the heroic rollout's "npc" role: no heroic template).
 - 300733 Banner of the Dark Horde (RG12): npc_brs_banner_of_the_dark_horde, the Horde Battle Standard (display 14542 at
-  0.4, V-2), level 60, 15,000 at 5 players (4.9148 x 3,052; heroic 20,000: WP-H's override on 310296, its heroic
+  0.4, V-2), level 60, 15,000 at 5 players (4.9148 x 3,052; heroic 25,000: WP-H's override on 310296, its heroic
   entry), rooted, no attacks, no XP, no loot.
 - 300734 Frost wall (RG6): npc_brs_frost_wall, an untargetable carrier wearing V-2's ice wall (display 90740 at 0.5:
   about 8 yd of wall per piece, one piece per 8 yd; the kit's FrontDirector spawns and moves them).

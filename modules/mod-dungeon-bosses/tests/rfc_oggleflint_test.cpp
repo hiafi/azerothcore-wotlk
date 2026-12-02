@@ -144,7 +144,7 @@ namespace
         CHECK(!OggleflintArena().Contains({ -157.f, 24.f }, -21.3f));
         CHECK(!OggleflintArena().Contains({ -145.f, 20.f }, -18.f));
         CHECK(Tune::kHealth.normal == 60 * 356);
-        CHECK(Tune::kHealth.heroic == 104 * 3052);
+        CHECK(Tune::kHealth.heroic == 130 * 3052);
     }
 
     void TestNumbers()

@@ -244,7 +244,7 @@ namespace
         CHECK(PickInRange(kPummelEvery, 0.5f) == 15000u);
         // The ball lies 20 s; the carrier has 30 s; the load needs 2 s.
         CHECK(kBallLifeMs == 20000u && kHoldingMs == 30000u && kLoadDwellMs == 2000u);
-        CHECK(kRiflemanHealth(false) == 5000u && kRiflemanHealth(true) == 7000u);
+        CHECK(kRiflemanHealth(false) == 5000u && kRiflemanHealth(true) == 8750u);
     }
 }
 

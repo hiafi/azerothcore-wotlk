@@ -11,7 +11,7 @@ rev_halycon_gizrul_blackrock_spire.sql).
   120k each at 5 players (Halycon HealthModifier 40.527 on the level 59 warrior class base 2,961, Gizrul 39.318 on the
   level 60 base 3,052; the flex scaler multiplies at the pull, Gizrul's own pull when he arrives), stun immune (1972:
   stun, no silence, so Call of the Pack can be silenced, handoff s7 #16), INSTANCE_BIND. DamageModifier the stock 6.5 /
-  3.5 (WP-T tunes melee). Heroic 150k each and the tier's melee are WP-H's (source/world/dungeons/blackrock_spire.py).
+  3.5 (WP-T tunes melee). Heroic 187.5k each and the tier's melee are WP-H's (source/world/dungeons/blackrock_spire.py).
   Gizrul has no spawn: Halycon summons him at the pull.
 
 Spells (looks from ._visuals, WP-V-1's HG_* picks; every look unconfirmed until seen in game):

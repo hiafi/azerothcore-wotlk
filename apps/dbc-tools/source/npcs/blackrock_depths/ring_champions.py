@@ -12,12 +12,12 @@ ring_champions.py pins the two; the champions have no SmartAI rows to drop).
   normal (HealthModifier 37.959 on the warriors' 2,371, 47.443 on the paladins' 1,897), the stock DamageModifier 7.5,
   the kit's stun immunity set 1972 (stock -251: S1 "stun immune"; 1972 keeps silences and kicks working), no
   INSTANCE_BIND (the Ring's credit 230 is Grimstone's).
-  Heroic 150k is WP-H's (source/world/dungeons/blackrock_depths.py).
+  Heroic 187.5k is WP-H's (source/world/dungeons/blackrock_depths.py).
 - 300782-300787 Risen beasts (AN1): one per wave type in the stock RingMobs order (worm, stinger, screecher,
-  thundersnout, creeper, beetle), the wave mob's stock display, undead, level 51, 6k (heroic 10k: WP-H's lock lines
+  thundersnout, creeper, beetle), the wave mob's stock display, undead, level 51, 6k (heroic 12.5k: WP-H's lock lines
   310393-310398), weak melee, no loot or XP; npc_brd_risen_beast.
 - 300788 Risen Champion (AN1 heroic): the fallen challenger's display (set by the script at the summon; Gorosh's here),
-  level 52 elite, 40k heroic (lock line 310399); npc_brd_risen_champion.
+  level 52 elite, 50k heroic (lock line 310399); npc_brd_risen_champion.
 
 Spells (looks from ._visuals, WP-V-1's CH_* / GO_* / GZ_* / EV_* / OK_* / AN_* / HE_* picks; every look unconfirmed
 until seen in game): 210870-210923 as RingChampionsLogic.h lists them (CH1 210870-210872, GO 210873-210881, GZ
@@ -235,7 +235,7 @@ def _risen_columns(script: str, level: int, rank: int, health_modifier: float, d
 
 
 # The entries are written as numbers: source/world/dungeons/blackrock_depths.py finds the declared kit adds by the
-# pattern `creature_template(<entry>, ...)` (WP-H) and gives them their heroic health (10k, the Risen Champion 40k).
+# pattern `creature_template(<entry>, ...)` (WP-H) and gives them their heroic health (12.5k, the Risen Champion 50k).
 risen_worm_300782 = creature_template(300782, 'Risen Dredge Worm', **_risen_columns(
     'npc_brd_risen_beast', RISEN_LEVEL, 0, RISEN_HEALTH_MODIFIER, 1.0, RISEN[300782][2]))
 risen_stinger_300783 = creature_template(300783, 'Risen Deep Stinger', **_risen_columns(

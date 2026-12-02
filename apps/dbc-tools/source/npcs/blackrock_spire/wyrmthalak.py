@@ -12,18 +12,18 @@ rev_wyrmthalak_blackrock_spire.sql (lines 7-9 are the hard mode's, WP-B9).
   boss_overlord_wyrmthalak stays registered, unbound by this data: Demoralizing Shout, both Knock Aways and the 51%
   summons are retired, Cleave 20691 stays), normal 200k at 5 players (HealthModifier 65.531 on the level 60 warrior
   class base 3,052; the flex scaler multiplies it at the pull), stun immune (1972), INSTANCE_BIND, DamageModifier 3.5
-  (the stock value; the live 7 is a mod-progression leftover). Heroic 260k and the tier's melee are WP-H's; the hard
-  mode's 400k is B9's script. His loot rows are L-1's.
+  (the stock value; the live 7 is a mod-progression leftover). Heroic 325k and the tier's melee are WP-H's; the hard
+  mode's 500k is B9's script. His loot rows are L-1's.
 - 300708-300710 the champions (WT4): Spirestone (ogre, Spirestone Warlord's display 11582), Smolderthorn (troll,
   Smolderthorn Berserker's 7803), Bloodaxe (orc, Bloodaxe Raider's 9602, mounted on the dire wolf 14334 by the
   script), each at a larger scale. Level 60 elite warriors, 25,000 at 5 players (HealthModifier 8.191349 on 3,052;
-  heroic 32,000 is WP-H's `_KIT_ADD_HEROIC`; the scaler multiplies both at their pull), DamageModifier 3.5 (the stock
+  heroic 40,000 is WP-H's `_KIT_ADD_HEROIC`; the scaler multiplies both at their pull), DamageModifier 3.5 (the stock
   pair's), melee only, stun immune (1972). npc_brs_wyrmthalak_champion. Heroic entries 310291-310293 (WP-H's predicted
   lock lines; generate.py --check prints the real ones if the wave 1 adds mint in another order).
 - 300711 Bloodaxe Worg Rider (WT7): the passing effect unit (orc 9602 on the dire wolf 14334, mounted by its script
   npc_brs_bloodaxe_worg_rider), not attackable on normal and heroic (UNIT_FLAG_NON_ATTACKABLE | IMMUNE_TO_PC |
   IMMUNE_TO_NPC); the hard mode (B9, WT12) keeps some and makes them attackable 6,000 adds (HealthModifier 1.965924;
-  heroic entry 310294 with 6,000, WP-H's).
+  heroic entry 310294 with 7,500, WP-H's).
 - 300712 Tribe Thrower: the invisible caster in the lower hall (boulders) and on the ramp (axes), and the stalker under
   each black flame patch. KIT_HELPER, the stalker display 11686, the trigger bit (hidden: it draws no beam). No heroic
   row (a helper).
@@ -149,7 +149,7 @@ _MORTAL_WOUNDS_MAX = 255            # "no cap" (the aura's own limit)
 
 # --- the champions, the rider, the thrower ---------------------------------------------------------------------------
 
-# Level 60 elite warriors: ceil(3,052 x 8.191349) = 25,000 (heroic 32,000: blackrock_spire.py `_KIT_ADD_HEROIC`).
+# Level 60 elite warriors: ceil(3,052 x 8.191349) = 25,000 (heroic 40,000: blackrock_spire.py `_KIT_ADD_HEROIC`).
 _CHAMPION_HEALTH_MODIFIER = 8.191349
 _CHAMPION_SCALE = 1.25
 
@@ -172,7 +172,7 @@ creature_model(300709, display_id=DISPLAY_SMOLDERTHORN_CHAMPION, scale=_CHAMPION
 bloodaxe_champion_300710 = creature_template(300710, 'Bloodaxe Champion', **_champion_columns(310293))
 creature_model(300710, display_id=DISPLAY_BLOODAXE_CHAMPION, scale=_CHAMPION_SCALE)
 
-# The rider: 6,000 when the hard mode keeps it (ceil(3,052 x 1.965924) = 6,000; heroic 6,000: `_KIT_ADD_HEROIC`).
+# The rider: 6,000 when the hard mode keeps it (ceil(3,052 x 1.965924) = 6,000; heroic 7,500: `_KIT_ADD_HEROIC`).
 bloodaxe_worg_rider_300711 = creature_template(
     300711, 'Bloodaxe Worg Rider', **{
         **KIT_CREATURE, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'unit_class': 1, 'unit_flags': _UNIT_FLAGS_RIDER,

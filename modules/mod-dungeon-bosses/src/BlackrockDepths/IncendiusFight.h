@@ -113,7 +113,7 @@ namespace BrdIncendius
         // no-target leash.
         virtual void ConfigureArena(IncendiusFight& /*fight*/, DungeonKit::Arena& /*arena*/,
             DungeonKit::ArenaGuardOptions& /*options*/) { }
-        // The pull (D12: the 340k health, the giant's spot, scale, root and combat reach, the neck seals, the
+        // The pull (D12: the 425k health, the giant's spot, scale, root and combat reach, the neck seals, the
         // descriptor's role bounds and kill order).
         virtual void OnEngage(IncendiusFight& /*fight*/) { }
         virtual void OnUpdate(IncendiusFight& /*fight*/, uint32 /*diff*/) { }

@@ -58,12 +58,12 @@ namespace
         CHECK(!MemberOf(16051).has_value());
         CHECK(!MemberOf(16054).has_value());
         CHECK(!MemberOf(16055).has_value());
-        // Ruling 30: 160k / 80k / 100k x3 = 540k.
-        CHECK(HealthOf(Member::Theldren) == 160000);
-        CHECK(HealthOf(Member::Korv) == 80000);
-        CHECK(HealthOf(Member::Lefty) == 100000 && HealthOf(Member::Volida) == 100000);
-        CHECK(HealthOf(Member::Malgen) == 100000);
-        CHECK(TeamHealth() == 540000);
+        // Ruling 30 (+25% on 2026-11-30): 200k / 100k / 125k x3 = 675k.
+        CHECK(HealthOf(Member::Theldren) == 200000);
+        CHECK(HealthOf(Member::Korv) == 100000);
+        CHECK(HealthOf(Member::Lefty) == 125000 && HealthOf(Member::Volida) == 125000);
+        CHECK(HealthOf(Member::Malgen) == 125000);
+        CHECK(TeamHealth() == 675000);
         // Korv is never held (nobody brings him back); the others once.
         CHECK(HoldsOf(Member::Korv) == 0);
         CHECK(HoldsOf(Member::Theldren) == 1 && HoldsOf(Member::Malgen) == 1);

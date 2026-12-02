@@ -93,10 +93,10 @@ namespace BrdLordOfTheLake
     // Tuning (build spec "Hard mode"; damage = % of the level 60 reference row)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Health (section 3.6): about 340,000, one kill (no rebirth), set by the script at the pull, his heroic 160k back
-    // on the evade. Lava Spawn 6,000 (its heroic template is WP-H's: 300795 -> 310406).
-    inline constexpr std::uint32_t kLakeHealth = 340000;
-    inline constexpr std::uint32_t kLavaSpawnHealth = 6000;
+    // Health (section 3.6): about 425,000, one kill (no rebirth), set by the script at the pull, his heroic 200k back
+    // on the evade. Lava Spawn 7,500 (its heroic template is WP-H's: 300795 -> 310406).
+    inline constexpr std::uint32_t kLakeHealth = 425000;
+    inline constexpr std::uint32_t kLavaSpawnHealth = 7500;
     inline constexpr std::uint32_t kRebirths = 0;
 
     // The kit in the hard mode (S2 "Kit in the hard mode", ruling 84): Fire Storm every 10 s, its patch 20 s (not 30);

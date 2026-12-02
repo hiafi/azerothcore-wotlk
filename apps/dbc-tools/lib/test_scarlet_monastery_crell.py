@@ -123,7 +123,7 @@ class CrellTest(unittest.TestCase):
                             ("kCleavePct", "30.f,45.f"), ("kStrikeFirstPct", "30.f,45.f"),
                             ("kStrikeNextPct", "20.f,30.f"), ("kRivetPct", "30.f,45.f"), ("kSlagPct", "10.f"),
                             ("kSlagBurstPct", "45.f"), ("kSparkCount", "10,16"), ("kSparkRadiusYd", "5.f,4.f"),
-                            ("kRivetStep", "1250,3125"), ("kHammerFollowUpMs", "2000,1500"),
+                            ("kRivetStep", "1250,3906"), ("kHammerFollowUpMs", "2000,1500"),
                             ("kIssueAtMs", "15000,12500")):
             self.assertEqual(self._const(name), value, name)
 
@@ -191,7 +191,7 @@ class CrellTest(unittest.TestCase):
         self.assertEqual(self.models[CRELL]["CreatureDisplayID"], visuals.DISPLAY_CRELL)
         self.assertEqual(visuals.DISPLAY_CRELL, 3278)
         self.assertEqual(int(self._const("kCrellHealthNormal")), 54000)
-        self.assertEqual(int(self._const("kCrellHealthHeroic")), 270000)
+        self.assertEqual(int(self._const("kCrellHealthHeroic")), 337500)
 
     def test_the_recruit_is_set_dressing(self):
         c = self.creatures[RECRUIT]

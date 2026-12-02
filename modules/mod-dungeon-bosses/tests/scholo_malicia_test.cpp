@@ -142,7 +142,7 @@ int main()
     CHECK(kShadeCount(false) == 1 && kShadeCount(true) == 2);
     CHECK(Near(kShadeMinYd, 15.f) && Near(kShadeMaxYd, 25.f));
     CHECK(kShadeSouls == 4 && kShadeWalkInMs == 20000);
-    CHECK(kShadeHealth(false) == 12000 && kShadeHealth(true) == 18000);
+    CHECK(kShadeHealth(false) == 12000 && kShadeHealth(true) == 22500);
     CHECK(kShadeVolleyCastMs == 2000 && kShadeVolleyFirstMs < kShadeWalkInMs);
     CHECK(kStormFirstMs == 20000 && kStormEveryMs == 30000);
     CHECK(kStormWaves == 3 && kStormWaveGapMs == 1000 && kStormWarnMs == 1500);
@@ -160,7 +160,7 @@ int main()
     CHECK(kCorruptionFirstMinMs == 3000 && kCorruptionFirstMaxMs == 12000 && kCorruptionEveryMinMs == 17000
         && kCorruptionEveryMaxMs == 22000);
     CHECK(Near(kSlowRadius, 20.f) && Near(kCorruptionRadius, 10.f));
-    CHECK(kExaminerHealth == 80000);
+    CHECK(kExaminerHealth == 100000);
 
     // ---- MA6 waves: normal 1 non-tank + 2 spots (3 markers), heroic every player + 1 (6 for five) ------------------
     CHECK(StormPlayersPerWave(false, 5, 4) + kStormRandomSpots(false) == 3);

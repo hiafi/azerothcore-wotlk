@@ -25,7 +25,7 @@
  *                      everyone else inside 40%. Heroic: a second cone at another non-tank 1.5 s after.
  *   BZ2 Inferno        first at 20 s, every 30 s: a 3.5 s cast (yell 6) on a random non-tank's spot; the meteor, 8 yd,
  *                      50% Fire; an Infernal rises there.
- *   BZ3 The Infernal   300608 (12k / 18k): the nearest player, a strike every 2 s, Immolation 5% a second within 5 yd
+ *   BZ3 The Infernal   300608 (12k / 22.5k): the nearest player, a strike every 2 s, Immolation 5% a second within 5 yd
  *                      (heroic +1% every 5 s, to 12%); crumbles at 45 s; at most 2. Kill target over him.
  *   BZ4 Sleep          first at 14 s, every 20 s: a 2 s interruptible cast; 5 s Magic sleep, then Nightmare (30% over
  *                      6 s). Heroic: a landed Sleep also makes Nightmare pulse 10% to every player each 2 s for 6 s.

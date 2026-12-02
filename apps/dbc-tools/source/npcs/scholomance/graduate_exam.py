@@ -20,19 +20,19 @@ copied texts are WP-S13's SQL rev (dbc-tools does not declare gameobjects).
   difficulty_entry_1 (the wave C mint rule; source/world/dungeons/scholomance.py lists none of them). Level 60 elites
   with the instructor's model, class, creature type and speeds, the stun immunity set 1972, no loot, no gold; the
   heroic tier's melee (the instructors' heroic templates: DamageModifier 20.6772 for a warrior, 22.23 for a paladin,
-  Corvane's 6.2503). Health from the build spec (SC "Hard mode, the gauntlet": 80k each, the Ravenian 60k, Corvane
-  20k); every examiner AI but Krastinov's sets it again on reset, the template makes it the same. Subname "Graduate
-  Examiner".
-    300548 Instructor Malicia   npc_sc_examiner_malicia     paladin base 2,442 x 32.76004 = 80,000
-    300549 Krastinov            npc_sc_examiner_krastinov   warrior base 3,052 x 26.21232 = 80,000 (S6's number; no
+  Corvane's 6.2503). Health from the build spec (SC "Hard mode, the gauntlet": 100k each, the Ravenian 75k, Corvane
+  25k; +25% 2026-11-30); every examiner AI but Krastinov's sets it again on reset, the template makes it the
+  same. Subname "Graduate Examiner".
+    300548 Instructor Malicia   npc_sc_examiner_malicia     paladin base 2,442 x 40.95004 = 100,000
+    300549 Krastinov            npc_sc_examiner_krastinov   warrior base 3,052 x 32.76539 = 100,000 (S6's number; no
                                                             CIVILIAN bit: the gauntlet pulls him)
-    300550 Lorekeeper Polkelt   npc_sc_examiner_polkelt     warrior 26.21232 = 80,000
-    300551 The Ravenian         npc_sc_examiner_ravenian    warrior 19.65924 = 60,000; he seats his own 300552
-    300552 Master Corvane       npc_sc_examiner_corvane     mage base 2,136 x 9.3633 = 20,000; 300542's flags
+    300550 Lorekeeper Polkelt   npc_sc_examiner_polkelt     warrior 32.76539 = 100,000
+    300551 The Ravenian         npc_sc_examiner_ravenian    warrior 24.57404 = 75,000; he seats his own 300552
+    300552 Master Corvane       npc_sc_examiner_corvane     mage base 2,136 x 11.70411 = 25,000; 300542's flags
                                                             (unit_flags 0x02000002: seated, not selectable until his
                                                             50% drop)
-    300553 Lord Alexei Barov    npc_sc_examiner_alexei      warrior 26.21232 = 80,000
-    300554 Lady Illucia Barov   npc_sc_examiner_illucia     paladin 32.76004 = 80,000
+    300553 Lord Alexei Barov    npc_sc_examiner_alexei      warrior 32.76539 = 100,000
+    300554 Lady Illucia Barov   npc_sc_examiner_illucia     paladin 40.95004 = 100,000
 
 Spells (looks from WP-V's ._visuals, all stock):
 
@@ -110,10 +110,10 @@ _DM_PALADIN = 22.23
 _DM_CORVANE = 6.2503     # Master Corvane's heroic copy 310118 (he never melees)
 
 # HealthModifier on the level 60 class base: warrior 3,052, paladin 2,442, mage 2,136.
-_HM_80K_WARRIOR = 26.21232
-_HM_80K_PALADIN = 32.76004
-_HM_60K_WARRIOR = 19.65924
-_HM_20K_MAGE = 9.3633
+_HM_100K_WARRIOR = 32.76539
+_HM_100K_PALADIN = 40.95004
+_HM_75K_WARRIOR = 24.57404
+_HM_25K_MAGE = 11.70411
 
 _UNIT_FLAG_SEATED = 0x02000000 | 0x2     # Corvane: not selectable or attackable until his drop (300542's flags)
 
@@ -135,22 +135,22 @@ def _examiner(entry: int, name: str, script: str, display: int, *, unit_class: i
 
 examiner_malicia_300548 = _examiner(
     300548, 'Instructor Malicia', 'npc_sc_examiner_malicia', _DISPLAY_MALICIA, unit_class=2, type_=7,
-    health_mod=_HM_80K_PALADIN, damage_mod=_DM_PALADIN, unit_flags=64)
+    health_mod=_HM_100K_PALADIN, damage_mod=_DM_PALADIN, unit_flags=64)
 examiner_krastinov_300549 = _examiner(
     300549, 'Doctor Theolen Krastinov', 'npc_sc_examiner_krastinov', _DISPLAY_KRASTINOV, unit_class=1, type_=7,
-    health_mod=_HM_80K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64, BaseAttackTime=1500, speed_run=1.42857)
+    health_mod=_HM_100K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64, BaseAttackTime=1500, speed_run=1.42857)
 examiner_polkelt_300550 = _examiner(
     300550, 'Lorekeeper Polkelt', 'npc_sc_examiner_polkelt', _DISPLAY_POLKELT, unit_class=1, type_=6,
-    health_mod=_HM_80K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64)
+    health_mod=_HM_100K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64)
 examiner_ravenian_300551 = _examiner(
     300551, 'The Ravenian', 'npc_sc_examiner_ravenian', _DISPLAY_RAVENIAN, unit_class=1, type_=6,
-    health_mod=_HM_60K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64, speed_walk=0.8)
+    health_mod=_HM_75K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=64, speed_walk=0.8)
 examiner_corvane_300552 = _examiner(
     300552, 'Master Corvane', 'npc_sc_examiner_corvane', DISPLAY_CORVANE, unit_class=8, type_=7,
-    health_mod=_HM_20K_MAGE, damage_mod=_DM_CORVANE, unit_flags=_UNIT_FLAG_SEATED)
+    health_mod=_HM_25K_MAGE, damage_mod=_DM_CORVANE, unit_flags=_UNIT_FLAG_SEATED)
 examiner_alexei_300553 = _examiner(
     300553, 'Lord Alexei Barov', 'npc_sc_examiner_alexei', _DISPLAY_ALEXEI, unit_class=1, type_=6,
-    health_mod=_HM_80K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=32832)
+    health_mod=_HM_100K_WARRIOR, damage_mod=_DM_WARRIOR, unit_flags=32832)
 examiner_illucia_300554 = _examiner(
     300554, 'Lady Illucia Barov', 'npc_sc_examiner_illucia', _DISPLAY_ILLUCIA, unit_class=2, type_=6,
-    health_mod=_HM_80K_PALADIN, damage_mod=_DM_PALADIN, unit_flags=32832)
+    health_mod=_HM_100K_PALADIN, damage_mod=_DM_PALADIN, unit_flags=32832)

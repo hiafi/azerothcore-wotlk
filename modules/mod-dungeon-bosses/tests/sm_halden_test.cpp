@@ -122,7 +122,7 @@ int main()
         // The second volley (1.5 s after the first lands) is in before the ring's yell.
         DrillCall const jav = CallAt(2, true);
         CHECK(jav.yellMs + LandMs(Command::Javelins) + kSecondVolleyWarnMs < CallAt(3, true).yellMs);
-        // About 6 pairs in the 95 s fight (300k at 3,145).
+        // About 6 pairs in the 95 s fight (375k at 3,931).
         std::uint32_t const commands = CommandsBy(static_cast<std::uint32_t>(FightSeconds(true) * 1000.f), true);
         CHECK(commands >= 11 && commands <= 13);
         CHECK(LandMs(Command::Javelins) == 4500 && LandMs(Command::Charge) == 2500);
@@ -361,7 +361,7 @@ int main()
         CHECK(Near(kRingPct(false), 10.f) && Near(kRingPct(true), 12.f));
         CHECK(kRecruits(false) == 5 && kRecruits(true) == 7 && kMaxRecruits == 7);
         CHECK(Near(kRankSpacingYd(false) * 4.f, 32.f) && Near(kRankSpacingYd(true) * 6.f, 42.f));
-        // 60k / 768 = 78 s; 300k / 3,145 = 95 s; the bots at half: 156 s and 191 s.
+        // 60k / 768 = 78 s; 375k / 3,931 = 95 s; the bots at half: 156 s and 191 s.
         CHECK(std::fabs(FightSeconds(false) - 78.1f) < 0.5f);
         CHECK(std::fabs(FightSeconds(true) - 95.4f) < 0.5f);
         CHECK(std::fabs(FightSeconds(false, 0.5f) - 156.3f) < 0.5f);

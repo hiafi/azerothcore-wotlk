@@ -174,11 +174,11 @@ namespace SmThorne
     // ----------------------------------------------------------------------------------------------------------------
 
     // Health at 5 players (handoff 3.6; not flex): 60k (HealthModifier 48.940 on the level 40 paladin base 1,226) and
-    // 300k heroic (WP-H's override); the Blessed Bramble 8k on heroic (HANDOFF section 10 add sizing C, 2026-11-20: was
-    // 15k, a one-mistake wipe for a bot group).
+    // 375k heroic (WP-H's override); the Blessed Bramble 10k on heroic (HANDOFF section 10 add sizing C, 2026-11-20:
+    // was 15k, a one-mistake wipe for a bot group; 8k then, both +25% on 2026-11-30, heroic-health-25).
     inline constexpr std::uint32_t kThorneHealthNormal = 60000;
-    inline constexpr std::uint32_t kThorneHealthHeroic = 300000;
-    inline constexpr std::uint32_t kBrambleHealthHeroic = 8000;
+    inline constexpr std::uint32_t kThorneHealthHeroic = 375000;
+    inline constexpr std::uint32_t kBrambleHealthHeroic = 10000;
 
     // GD1 Sow: 2 (heroic 3) random players, never the tank (F-4b, orchestrator default 2026-11-23: the tank's
     // unavoidable Prune and Holy Water load is already about 3% of the tank row a second); the furrow a 3 yd circle
@@ -215,7 +215,7 @@ namespace SmThorne
     inline constexpr std::size_t kBriarCap = 6;
     inline constexpr std::uint32_t kBriarSlowPct = 50;
 
-    // GD1e Blessed Bramble (heroic): a rooted 8k add at the bloom, a 5 yd briar round it (15% Nature a second, slowed
+    // GD1e Blessed Bramble (heroic): a rooted 10k add at the bloom, a 5 yd briar round it (15% Nature a second, slowed
     // 50%) until it dies.
     inline constexpr float kBrambleBriarRadiusYd = 5.f;
     inline constexpr float kBrambleBriarPct = 15.f;
@@ -240,8 +240,10 @@ namespace SmThorne
     inline constexpr float kBlessedGroundHealPct = 1.f;
 
     // Bots: the measured add throughput of a 3-DPS bot group at 60 (LESSONS 4.2, rule 20) against the spec's two DPS.
+    // The spec figure is x 1.25 since heroic-health-25 (was 1,700), with the bramble's health; the bot figure is
+    // measured and stays 700.
     inline constexpr float kBotAddDps = 700.f;
-    inline constexpr float kSpecTwoDps = 1700.f;
+    inline constexpr float kSpecTwoDps = 2125.f;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Picks

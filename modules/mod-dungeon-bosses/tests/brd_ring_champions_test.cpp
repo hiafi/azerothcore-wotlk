@@ -90,11 +90,11 @@ namespace
         std::uint32_t const paladin = HealthOf(kPaladinBaseHealth, kPaladinHealthModifier);
         CHECK(warrior >= kChampionNormalHealth && warrior <= kChampionNormalHealth + 10);
         CHECK(paladin >= kChampionNormalHealth - 10 && paladin <= kChampionNormalHealth + 10);
-        CHECK(kChampionHeroicHealth == 150000);
+        CHECK(kChampionHeroicHealth == 187500);
         CHECK(HealthOf(kRisenBaseHealth, kRisenHealthModifier) == kRisenNormalHealth);
         std::uint32_t const risenChampion = HealthOf(kWarriorBaseHealth, kRisenChampionHealthModifier);
         CHECK(risenChampion >= kRisenChampionNormalHealth - 5 && risenChampion <= kRisenChampionNormalHealth + 5);
-        CHECK(kRisenHeroicHealth == 10000 && kRisenChampionHeroicHealth == 40000);
+        CHECK(kRisenHeroicHealth == 12500 && kRisenChampionHeroicHealth == 50000);
         CHECK(Near(kChampionDamageModifier, 7.5f));
     }
 

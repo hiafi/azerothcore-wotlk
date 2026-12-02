@@ -311,7 +311,7 @@ class MainGateLootTest(unittest.TestCase):
             with self.subTest(boss=MAIN_GATE_LISTS[normal][0]):
                 m = re.search(rf"^\s*{normal}: _boss\([\d_]+, {heroic}[,)]", text, re.M)
                 self.assertIsNotNone(m, f"{normal} -> lootid {heroic} in stratholme.py")
-        self.assertRegex(text, r"10812: _boss\(340_000\)")  # Dathrohan has no loot of his own
+        self.assertRegex(text, r"10812: _boss\(425_000\)")  # Dathrohan has no loot of his own
 
     def test_the_cut_stock_rows_are_named_and_only_on_the_normal_lootids(self):
         for normal, (name, _keys, _token, cut) in MAIN_GATE_LISTS.items():

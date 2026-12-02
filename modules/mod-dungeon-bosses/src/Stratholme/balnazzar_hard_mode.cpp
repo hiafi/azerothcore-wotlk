@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Stratholme S8: Balnazzar's hard mode, the Grand Lie (heroic only). WP-S8 owns this file.
  * Build spec: docs/dungeons/stratholme-rework.md ST 1920-1999 (Hard mode), ST 2107-2120 (the HM rows); handoff section
- * 3.7, section 3.5 row S8, section 3.6 (600k), section 7 #9 (bots never use the relics) and #10 (the Letter is not
+ * 3.7, section 3.5 row S8, section 3.6 (750k), section 7 #9 (bots never use the relics) and #10 (the Letter is not
  * consumed). Pure part: GrandLieLogic.h (tests/strat_grand_lie_test.cpp). Data: apps/dbc-tools source/npcs/stratholme/
  * balnazzar_hard_mode.py (the spells 206575-206588, the relics' use spells among them; the swarm stalker 300609),
  * source/items/stratholme_relics.py (the relics' table) and source/items.csv (their Item.dbc rows), and WP-S8's SQL
@@ -15,7 +15,7 @@
  *
  * The fight (TheGrandLie, a GrandLie on S7's AI through DathrohanFight.h; S7 makes one per heroic pull with the flag
  * lit):
- *   pull         600k (create health, back to the template's on a wipe), the loot bit (LootMode 2), act 1.
+ *   pull         750k (create health, back to the template's on a wipe), the loot bit (LootMode 2), act 1.
  *   acts         by health, 100-70-40%; never back.
  *   HM1-HM4      the calls: act 1 one twin every 10 s (Cleave, Ring, Mark in turn), act 2 a pair every 12 s, act 3
  *                all three every 15 s, from 8 s. Each piece is a yell, 1 s apart; truth rolled per piece; all land 4 s
@@ -33,13 +33,13 @@
  *                it 2.8 yd short (its center), or at once when it is already that close.
  *                Blessed Holy Water's splash disperses a swarm.
  *   HM6 cones    act 2 on: S7's Carrion Swarm, two cones, 25% / 50%, every 20 s on its own timer; the Standard's ward.
- *   HM7 meteor   act 2 on: S7's Inferno every 30 s, the 25k stoking Infernal; never landing in a call's window.
+ *   HM7 meteor   act 2 on: S7's Inferno every 30 s, the 31.25k stoking Infernal; never landing in a call's window.
  *   HM8 sleep    acts 1-2: S7's heroic Sleep. Act 3: Sleep is held; Dread Slumber every 30 s, a 3 s cast that cannot
  *                be interrupted, landing 2 s after a call: every player without the Medallion's ward sleeps 5 s
  *                (S7's Sleep aura, then Nightmare); the next call's first yell 3 s after it lands.
  *   HM10         Vampiric Aura heals 3% per hit landed (every twin, swarm, cone and Infernal hit).
  *   tank rule    a hidden tank-only Park on the brazier while he stands more than 3 yd off it (ST 1931).
- *   cleanup      death, evade, reset: the swarms and their zones, the marks, the 600k (a wipe only). The flag stays
+ *   cleanup      death, evade, reset: the swarms and their zones, the marks, the 750k (a wipe only). The flag stays
  *                with the instance (section 7 #10).
  *
  * The relics (HM9; heroic only, spawnMask 2, shown when their boss is dead): the Scarlet Standard (301204, Willey's

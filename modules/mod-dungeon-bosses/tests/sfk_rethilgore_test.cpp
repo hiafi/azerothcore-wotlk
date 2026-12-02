@@ -42,8 +42,8 @@ namespace
 
     void TestTuning()
     {
-        // Build spec "Tuning starting points": door 720 / 12k, 5% ticks every 2 s, fragments 6 s, keys at 66 / 33%.
-        CHECK(kDoorHealth(false) == 720u && kDoorHealth(true) == 12000u);
+        // Build spec "Tuning starting points": door 720 / 15k, 5% ticks every 2 s, fragments 6 s, keys at 66 / 33%.
+        CHECK(kDoorHealth(false) == 720u && kDoorHealth(true) == 15000u);
         CHECK(kDrainPct == 5.f && kDrainTickMs == 2000u && kDrainStartMs == 1000u);
         CHECK(kFragmentLifeMs == 6000u && kFragmentHealPct == 5.f && kFragmentFeastPct == 5.f);
         CHECK(kLockUpFirstMs == 10000u && kLockUpCooldownMs == 25000u && kLockUpWarnMs == 1500u);
