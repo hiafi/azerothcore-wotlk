@@ -70,15 +70,19 @@ def materialized_tier_stats(decls: dict) -> dict:
     """{item key: {tier name: {stat type: value}}}: each tier's materialized primary and secondary stat lines (the
     budget's baseline Stamina is not a shape stat and is left out, as are zero lines) as generate.py resolves `decls`
     ({key: ItemDecl}): the replayed itemization tables and item_template rows, the frozen role cells lock (a cell that
-    is not frozen yet resolves to the plain default here), sockets and the effect discount. Loading the tables takes
-    about 20 s. Raises AssertionError when an item does not resolve."""
-    from lib import item_variants  # noqa: PLC0415
+    is not frozen yet resolves to the plain default here), the physical cells a caster weapon reads (as
+    `item_variants.expand` sets them), sockets and the effect discount. Loading the tables takes about 20 s. Raises
+    AssertionError when an item does not resolve."""
+    from lib import item_variants, weapon_spell_power  # noqa: PLC0415
 
     tables, catalog = item_variants.load_itemization_tables()
     live_rows = id_blocks.spell_tables.load_live_item_template_rows()
     cells = item_variants.FrozenRoleCells(
         item_variants.RoleCells(), item_variants.parse_cells_lock(item_variants.CELLS_LOCK_PATH.read_text()),
     )
+    # Without the physical cells an Intellect or Spirit led melee weapon resolves on its caster cell, about 4x its real
+    # budget (world bosses gear REVIEW M1).
+    cells.physical = weapon_spell_power.PhysicalCells(dict(cells.frozen), cells.live)
     shape_index = item_variants._shape_index(catalog)
     columns = tuple(id_blocks.spell_tables.ITEM_TEMPLATE_COLUMNS)
     out = {}
