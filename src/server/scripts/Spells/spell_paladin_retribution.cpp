@@ -54,6 +54,7 @@
 #include <array>
 #include <cmath>
 #include <list>
+#include <string>
 #include <vector>
 
 namespace
@@ -1083,13 +1084,21 @@ class spell_pal_sheath_of_light_weapon : public AuraScript
     }
 };
 
-// Keeps Sheath of Light on the current main-hand weapon: any equip or unequip recalculates it (a no-op without the
-// talent). No class check: a Classless character can hold the talent too.
+// Keeps Sheath of Light and the Mental Quickness weapon helper on the current main-hand weapon: any equip or unequip
+// recalculates both (a no-op without either aura). No class check: a Classless character can hold the talents too.
+// Durability break / repair and destroying an equipped weapon fire no equip hook, so the update tick also recalculates
+// when the main-hand item or its broken state changed since the last tick (an array read and a compare otherwise).
 class spell_pal_sheath_of_light_weapon_player : public PlayerScript
 {
+    struct MainHandState : DataMap::Base
+    {
+        ObjectGuid ItemGuid;
+        bool Broken = false;
+    };
+
 public:
     spell_pal_sheath_of_light_weapon_player() : PlayerScript("spell_pal_sheath_of_light_weapon_player",
-        { PLAYERHOOK_ON_EQUIP, PLAYERHOOK_ON_UNEQUIP_ITEM }) { }
+        { PLAYERHOOK_ON_EQUIP, PLAYERHOOK_ON_UNEQUIP_ITEM, PLAYERHOOK_ON_AFTER_UPDATE }) { }
 
     void OnPlayerEquip(Player* player, Item* /*it*/, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
     {
@@ -1101,6 +1110,25 @@ public:
     {
         if (player)
             SpellPotency::RecalculateHybridSpellPowerConversions(player);
+    }
+
+    void OnPlayerAfterUpdate(Player* player, uint32 /*diff*/) override
+    {
+        if (!player)
+            return;
+
+        static std::string const key = "GS5MainHandState";
+        Item const* mainHand = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+        ObjectGuid const itemGuid = mainHand ? mainHand->GetGUID() : ObjectGuid::Empty;
+        bool const broken = mainHand && mainHand->IsBroken();
+
+        MainHandState* state = player->CustomData.GetDefault<MainHandState>(key);
+        if (state->ItemGuid == itemGuid && state->Broken == broken)
+            return;
+
+        state->ItemGuid = itemGuid;
+        state->Broken = broken;
+        SpellPotency::RecalculateHybridSpellPowerConversions(player);
     }
 };
 

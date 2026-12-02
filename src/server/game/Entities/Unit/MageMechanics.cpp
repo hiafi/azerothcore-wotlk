@@ -233,9 +233,9 @@ namespace Mage
 
         // Frostbite capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 1, rank 3) -
         // "Increases the damage of your Frost spells against frozen targets by 115% of your
-        // Mastery." The factor is rank 3's EFFECT_1 DUMMY amount (115, shown as $12497s2 in the
-        // clause; GS5 M1 2026-11-28 x1.5, M3 x2, M3b 2026-11-29 x1.75, S8 2026-12-01 x1.5, S17 2026-12-02 x1.15 -
-        // it was 1.0x).
+        // Mastery." The factor is rank 3's EFFECT_1 DUMMY amount (120, shown as $12497s2 in the
+        // clause; GS5 M1 2026-11-28 x1.5, M3 x2, M3b 2026-11-29 x1.75, S8 2026-12-01 x1.5, S17 2026-12-02 x1.15,
+        // S19 x1.2 - it was 1.0x).
         // Player-only per the redesign's Mastery section ("Guardians do not inherit it") - a Water Elemental
         // dealing its own Frost damage is a separate caster, so ToPlayer() already excludes it here.
         if (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST)

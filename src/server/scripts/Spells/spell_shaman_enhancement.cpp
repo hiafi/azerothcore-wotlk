@@ -1789,7 +1789,8 @@ class spell_sha_enh_mental_quickness_weapon : public AuraScript
 };
 
 // Keeps the Mental Quickness weapon helper on the current main-hand weapon: any equip or unequip recalculates it (a
-// no-op without the helper). No class check: a Classless character can hold the talent too.
+// no-op without the helper). No class check: a Classless character can hold the talent too. Weapon break, repair
+// and destroy are caught by spell_pal_sheath_of_light_weapon_player's update check, which recalculates this helper too.
 class spell_sha_enh_mental_quickness_weapon_player : public PlayerScript
 {
 public:

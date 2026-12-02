@@ -126,7 +126,7 @@ enum MageSpells
     SPELL_MAGE_ICE_LANCE                          = 30455,
     SPELL_MAGE_ICE_BARRIER                        = 11426,
     SPELL_MAGE_FROZEN_CORE_R3                     = 31669,
-    SPELL_MAGE_ENDURING_WINTER_R3                 = 44561,
+    SPELL_MAGE_ENDURING_WINTER_R3                 = 44561, // Custom: gear-scaling GS5 S8
     SPELL_MAGE_WATER_ELEMENTAL_FREEZE             = 33395,
     // Not a new spell - naming the existing "Fingers of Frost" charge buff (already scripted
     // below as spell_mage_fingers_of_frost) for use by the frozen-state helpers.
@@ -223,7 +223,7 @@ enum MageSpells
     SPELL_MAGE_HOT_STREAK_R1                     = 44445,
     SPELL_MAGE_CLEARCASTING                      = 12536,
 
-    // GS5 M1 (2026-11-28): Mastery hooks are capstone-only, gated on these final ranks.
+    // Custom: gear-scaling GS5 M1 (2026-11-28): Mastery hooks are capstone-only, gated on these final ranks.
     SPELL_MAGE_HOT_STREAK_R3                     = 44448,
     SPELL_MAGE_ARCANE_CONCENTRATION_R3           = 200076,
     SPELL_MAGE_MISSILE_BARRAGE_R3                = 54488,
@@ -241,11 +241,13 @@ enum MageSpells
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
 constexpr Milliseconds METEOR_IMPACT_DELAY = 3s;
+// Custom: gear-scaling GS5 S12.
 // Gear-scaling GS5 S12 (2026-12-01, user ruling Arcane) - Arcane Concentration rank 3's Capstone Bonus: Arcane
 // Overload's damage is increased by this % of Mastery (the tooltip states "150% of your Mastery"; 150 -> 500 in
 // GS5 S13, back to 150 in GS5 S14, user ruling Arcane A + C: the growth moved to the Arcane Echo capstone and the
 // 175% Clearcasting / Missile Barrage clause).
 constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 150.0f;
+// Custom: gear-scaling GS5 S14.
 // Gear-scaling GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus: an Arcane Blast
 // critical strike has this % chance (x Proc Chance) to echo for ARCANE_ECHO_DAMAGE_PCT % of its damage.
 constexpr float ARCANE_ECHO_CHANCE_PCT = 30.0f;
@@ -415,6 +417,7 @@ namespace
 }
 
 // 116 - Frostbolt
+// Custom: gear-scaling GS5 S8.
 // Also carries the Enduring Winter capstone (44561, rank 3): "While your Water Elemental is active, each Frostbolt
 // you cast extends its duration by 2 sec." GS5 S8 (2026-12-01) moved it here from the talent aura's proc: that proc
 // shares the -44557 spell_proc row's 6 s Replenishment cooldown, and it moved the TempSummon timer, which a Pet never
@@ -452,7 +455,7 @@ class spell_mage_frostbolt_icicles : public SpellScript
     void Register() override
     {
         AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::GrantIcicle);
-        AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::ExtendWaterElemental);
+        AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::ExtendWaterElemental); // Custom: gear-scaling GS5 S8
     }
 };
 
@@ -1360,6 +1363,7 @@ class spell_mage_arcane_blast : public SpellScript
         GetCaster()->CastSpell(GetCaster(), _triggerSpellId, TRIGGERED_FULL_MASK);
     }
 
+    // Custom: gear-scaling GS5 S14 - Arcane Echo (DidHitCrit, HandleAfterHit and its AfterHit registration).
     bool DidHitCrit(Unit const* target)
     {
         for (TargetInfo const& info : *GetSpell()->GetUniqueTargetInfo())
@@ -1394,7 +1398,7 @@ class spell_mage_arcane_blast : public SpellScript
         OnObjectTargetSelect += SpellObjectTargetSelectFn(spell_mage_arcane_blast::ClearSelfTarget, EFFECT_1, TARGET_UNIT_CASTER);
         OnEffectLaunch += SpellEffectFn(spell_mage_arcane_blast::HandleTriggerSpell, EFFECT_1, SPELL_EFFECT_TRIGGER_SPELL);
         AfterCast += SpellCastFn(spell_mage_arcane_blast::HandleAfterCast);
-        AfterHit += SpellHitFn(spell_mage_arcane_blast::HandleAfterHit);
+        AfterHit += SpellHitFn(spell_mage_arcane_blast::HandleAfterHit); // Custom: gear-scaling GS5 S14
     }
 
 private:
@@ -3483,8 +3487,9 @@ class spell_mage_pyroblast : public SpellScript
         return ValidateSpellInfo({ SPELL_MAGE_HOT_STREAK_PROC, SPELL_MAGE_HOT_STREAK_R1 });
     }
 
+    // Custom: gear-scaling GS5 M1.
     // Hot Streak capstone (GS5 M1, 2026-11-28): only rank 3 carries the Mastery share, its EFFECT_0
-    // DUMMY (300 since GS5 S5a, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
+    // DUMMY (250 since GS5 S5b, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
     // mage_trigger_spells.py). Ranks 1-2 (and no talent, a respec with the buff up) mean crit only.
     void SnapshotHotStreakMastery()
     {
@@ -3632,7 +3637,7 @@ namespace
         marker->SetDuration(duration);
     }
 
-    // GS5 M1 (2026-11-28): the Mastery clause is each talent's capstone, so the marker is granted
+    // Custom: gear-scaling GS5 M1 (2026-11-28): the Mastery clause is each talent's capstone, so the marker is granted
     // only when the consuming proc's talent is at its final rank (`capstoneRank`).
     void GrantArcaneMasteryMarker(Unit* caster, uint32 capstoneRank)
     {
@@ -3789,6 +3794,7 @@ class spell_mage_arcane_missiles : public AuraScript
         Unit* target = GetTarget();
         SyncArcaneMasteryMarker(target);
 
+        // Custom: gear-scaling GS5 P4.
         // GS5 P4 (MISSILES-MASK-AUDIT finding 2, design System Rulings: "Arcane Potency ... is consumed by the
         // empowered Missiles"): the buff's spell_proc mask reaches neither the channel nor the missile, so it
         // survived the channel and also crit-buffed the next Blast. A Potency up when the channel starts now
@@ -3804,7 +3810,8 @@ class spell_mage_arcane_missiles : public AuraScript
         // own launch, before the channel aura goes away.
         target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_MASTERY);
 
-        // Arcane Potency: every missile of this channel kept the crit; the spell after it does not.
+        // Custom: gear-scaling GS5 P4 - Arcane Potency: every missile of this channel kept the crit; the spell after it
+        // does not.
         if (_consumesPotency)
         {
             target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_POTENCY_RANK_1);
@@ -4709,6 +4716,7 @@ class spell_mage_arcane_overload : public SpellScript
         int32 spellPower = caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_ARCANE);
         int32 damage = int32(float(_manaSpent) * manaPct / 100.0f) + int32(float(spellPower) * spellPowerPct / 100.0f);
 
+        // Custom: gear-scaling GS5 S12.
         // GS5 S12: Arcane Concentration rank 3's Capstone Bonus - +ARCANE_OVERLOAD_MASTERY_PCT % of Mastery. Applied
         // to the injected base, so the damage spell's own done/taken mods (Arcane Power, Versatility, crit) stack on
         // top as before. Overload costs no mana, so the Clearcasting half of the clause never reaches it (no double).

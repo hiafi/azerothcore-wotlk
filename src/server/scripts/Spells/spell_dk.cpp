@@ -1409,10 +1409,16 @@ class spell_dk_death_coil : public SpellScript
                 // Custom: gear-scaling GS5 S17 - the damage is the missile 47632's own potency (dbc-tools row), not
                 // 47541's flat (which stays the heal's base): cast it with no script base so CalcValue applies the
                 // potency correction. The Sigil of the Vengeful Heart bonus rides a script base on the missile's value.
-                if (SpellPotency::IsDeclared(SPELL_DK_DEATH_COIL_DAMAGE))
+                // Only the player chain (47541, incl. the Dancing Rune Weapon copy) takes this branch; NPC Death Coils
+                // (-62900, 52375, 59134) keep the stock path below with their own effect value.
+                if (GetSpellInfo()->GetFirstRankSpell()->Id == SPELL_DK_DEATH_COIL_R1
+                    && SpellPotency::IsDeclared(SPELL_DK_DEATH_COIL_DAMAGE))
                 {
                     if (AuraEffect const* sigil = caster->GetAuraEffect(SPELL_DK_ITEM_SIGIL_VENGEFUL_HEART, EFFECT_1))
                     {
+                        // Custom: gear-scaling GS5 - CalcValue already applies the effect spell mods, and the missile's
+                        // CalculateSpellDamage applies them again to this script base. Harmless today (nothing with
+                        // SPELLMOD_EFFECT1 / SPELLMOD_ALL_EFFECTS reaches 47632); a future such mod would count twice.
                         SpellInfo const* missile = sSpellMgr->AssertSpellInfo(SPELL_DK_DEATH_COIL_DAMAGE);
                         int32 bp = missile->Effects[EFFECT_0].CalcValue(caster) + sigil->GetBaseAmount();
                         caster->CastCustomSpell(target, SPELL_DK_DEATH_COIL_DAMAGE, &bp, nullptr, nullptr, true);
