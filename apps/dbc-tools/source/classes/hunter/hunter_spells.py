@@ -1173,7 +1173,7 @@ kill_command_34026 = spell(
     mana_cost_pct=3,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=37.1641, potency_kind='direct', implicit_target_a=6),  # GS5 S7 x0.90 (was 44.4016); GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=42.7387, potency_kind='direct', implicit_target_a=6),  # GS5 S18 x1.15 (was 37.1641); GS5 S7 x0.90 (was 44.4016); GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
         Effect(type=EffectType.DUMMY, implicit_target_a=6),
     ],
     spell_icon_id=2226,
@@ -1195,6 +1195,7 @@ kill_command_34026 = spell(
         ' Effect 1 ap_potency 44.4016 -> 47.7317 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
         ' Effect 1 ap_potency 47.7317 -> 44.4016 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it).'
         ' Effect 1 ap_potency 44.4016 -> 39.9614 (x0.90) (2026-12-01, gear-scaling GS5 S7, user ruling BM B: Kill Command joins the Cooldown Haste allow list (Player.cpp); the ilvl 66 kit carries 66 Cooldown Haste rating = 11%, so ~+11% casts). Effect 1 ap_potency 39.9614 -> 37.1641 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)).'
+        ' Effect 1 ap_potency 37.1641 -> 42.7387 (x1.15) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured BM 1,484 at ilvl 66 (gain x1.765); Lunge and Rip Throat back to their step 5 values and Kill Command +15% bring ilvl 66 back to ~1,520).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,

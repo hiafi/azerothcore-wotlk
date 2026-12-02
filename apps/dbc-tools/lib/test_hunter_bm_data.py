@@ -1395,11 +1395,11 @@ S11_PET_TRIM = {201720: 0.96, 201721: 0.96}
 # Kill Command are not in these tables), on top of S11.
 R1_PET_TRIM = {201720: 0.931, 201721: 0.931}
 # raid-buff-sets retune R3 (user ruling 2026-11-26): BM x0.935 more on the same abilities, on top of R1.
-R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962 * 0.90, 201721: 0.95 * 0.8 * 0.962 * 0.90,
+R3_R4_PET_TRIM = {201720: 0.95 * 0.8 * 0.962 * 0.93, 201721: 0.95 * 0.8 * 0.962 * 0.93,
                   17253: 0.936}  # R4: 0.95 replaces R3's
 # 0.935; GS3 (2026-11-27) x0.80 on top; GS5 M3 (2026-11-28) x0.962 on top; GS5 P2 (2026-11-29) x1.075 on top; GS5 P4
 # (2026-11-29) undid the x1.075; GS5 step 5 (2026-12-02) x0.93 on top (BM-only), and x0.936 on the shared Bite basic;
-# GS5 S17 (2026-12-02) the Wolf commands x0.90 instead of x0.93 (PET_WHITE_SCALE_PCT back to 25)
+# GS5 S17 (2026-12-02) the Wolf commands x0.90 instead of x0.93 (PET_WHITE_SCALE_PCT back to 25); GS5 S18 back to x0.93
 
 
 def check_f1_potency(entries_by_id: dict[int, dict], table=F1_POTENCY, extra_scale: float = 1.0,

@@ -312,7 +312,7 @@ glacial_spike_impact_200027 = spell(
     mana_cost=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=800.5319, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=765.3866, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90453,
     notes="Frost Mage rework (docs/reworks/frost-mage-rework.md sec 1, Glacial Spike): the real, damage-dealing leg - same flat 1500 base Frost damage (EffectBasePoints stored as 1499) with a 1.2 spell power coefficient this row carried under ID 200002 before the original ramp redesign (see that row's notes and docs/reworks/frost-mage-rework.md's art-pass discussion). Fired via caster->CastSpell(target, 200027, true) from spell_mage_glacial_spike::LaunchImpact (spell_mage.cpp) immediately when the player's 2.5s cast completes - no post-cast delay (2026-09-18: previously ~800ms after cast completion, via an intermediate 200025->200026 cosmetic ramp; removed once the icicles-converging visual moved onto 200002's own CastKit, see 200002's notes). Icicle consumption, Fingers-of-Frost-charge consumption, and the Arctic Winds R3 shatter-cleave (spell_mage_glacial_spike_impact::ConsumeIciclesAndFrostCharge) all live here, since this is the stage that represents the spell actually landing - not yet implemented is Arctic Winds R3's cleave depending on the Row 9 Arctic Winds talent, same TODO as before. SpellIconID 1236 (Spell_Frost_IceShard, from apps/dbc-tools/var/spell_icon_names.csv). Speed 60 (doubled from 30 on 2026-09-18 playtest feedback - the missile visibly travels too slowly at 30). SpellVisualID_1 90008 (patch_mage_vfx_models.py): HasMissile/MissileModel=cfx_mage_iciclemastery_launchedmissile (the actual spike in flight - not from the cfx_mage_glacialspike_* asset family; both cfx_mage_glacialspike_launchedmissile and cfx_mage_glacialspike_dummyholdmissile were tried first and rejected on 2026-09-18 playtest feedback for looking like mostly particle effects with little solid mesh live. iciclemastery_launchedmissile was found by browsing patch-N.MPQ for any Spike/Glacial/Icicle-named model and user-confirmed correct after inspecting it in a model viewer) + ImpactKit wrapping cfx_mage_glacialspike_impactchest for the hit. See docs/reworks/fire-mage-rework.md. | potency system P5 (Mage pass): converted to sp_potency=560.7 (mage-potency-proposals.txt); dropped the dead `coeff_weight=1.2` kwarg (lib/build.py: never wired into spell_bonus_data by this build); added SpellLevel=1 (required for potency, matching this file's other trigger-only spells - none was set before, so BaseLevel/SpellLevel previously defaulted to 0). Effect 1 sp_potency 560.7 -> 672.8 (2026-10-08, DPS balance pass, user ruling: Frost burst +20%). Effect 1 sp_potency 672.8 -> 807.4 (2026-10-08, DPS balance pass, user ruling: Frost damage). Effect 1 sp_potency 807.4 -> 888.1 (2026-10-08, DPS balance pass, user ruling: Frost damage and mana). Effect 1 sp_potency 888.1 -> 932.5 (2026-10-08, DPS balance pass, user ruling: Frost +5%)."
@@ -323,7 +323,8 @@ glacial_spike_impact_200027 = spell(
           ' Effect 1 sp_potency 873.6929 -> 849.2295 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 849.2295 -> 811.0142 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 811.0142 -> 781.0067 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
-          ' Effect 1 sp_potency 781.0067 -> 800.5319 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 781.0067 -> 800.5319 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 800.5319 -> 765.3866 (x0.98 of the pre-S17 781.0067) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 3, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'EquippedItemClass': -1, 'PreventionType': 1, 'ProcChance': 101, 'SpellPriority': 50, 'Description_Lang_enUS': 'Consumes all Icicles to hurl a massive spike of ice at the target, dealing Frost damage.', 'DefenseType': 1, 'Speed': 60.0, 'SpellVisualID_1': 90008, 'SpellLevel': 1},
 )
 unbind_bonus_coefficients(glacial_spike_impact_200027)  # P5: retires the live spell_bonus_data row
@@ -345,7 +346,7 @@ flurry_bolt_200037 = spell(
     mana_cost=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=43.2542, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=41.3552, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90452,
     notes="Frost Mage rework - internal plumbing spell, not player-facing (never cast by a player directly). One of 3 sequential bolts fired by spell_mage_flurry::FireBolts (spell_mage.cpp) - cast via caster->CastSpell(target, 200037, true) at 0ms/200ms/400ms after Flurry's (200004) own cast completes, target re-resolved by GUID + ObjectAccessor for the 2nd/3rd bolt same as Glacial Spike's old ramp did (see FireBolts' own comment). Same per-bolt numbers as the pre-redesign 200004 (100 base each, EffectBasePoints stored as 99), just split into 3 separately-cast, separately-scaled, separately-timed instances instead of 3 simultaneous effects on one entry - total damage output unchanged, only the pacing/visual changed (2026-09-18 playtest feedback: wanted a genuine burst of 3 sequential bolts, not one bolt worth of triple damage). Shattering Cold (200003) is applied once, right after the 3rd/last bolt is cast (not from this row) - FireBolts casts it in the same scheduled callback as the final bolt, preserving 'Flurry's own bolts do not benefit from Shattering Cold' on a best-effort/cast-order basis; note this has no live consumer yet (FrostMageRework::IsFrozenFor/HasShatteringCold, spell_mage.cpp, are currently uncalled - see docs/reworks/frost-mage-rework.md), so nothing currently depends on this ordering being exact down to travel-time precision. SpellIconID 187 (Spell_Frost_ChillingBlast, apps/dbc-tools/var/spell_icon_names.csv). SpellVisualID_1 90010 (patch_mage_vfx_models.py): HasMissile/MissileModel=cfx_mage_flurry_missile + ImpactKit wrapping cfx_mage_flurry_impactchest - the missile/impact visual 200004's own SpellVisualID_1 (90009) used to carry, moved here since this is what actually travels and hits now. See docs/reworks/fire-mage-rework.md. | potency system P5 (Mage pass): converted to sp_potency=37.4 (potency-report default). Dropped the dead `coeff_weight=0.3` kwarg - lib/build.py: never wired into spell_bonus_data by this build, and the report's own live-DB read confirms the coefficient was in fact 0.000 live (not the 0.3 the old notes/coeff_weight claimed) - the pending SQL this row's notes describe as carrying 'this row's own spell_bonus_data' apparently never survived to the current DB state (same squash-drop risk class as docs/bugs-and-fixes.md's pending-SQL-squash entry); potency conversion fixes this going forward regardless of root cause. Added SpellLevel=1 (required for potency; none was set before). Effect 1 sp_potency 37.4 -> 39.3 (2026-10-08, DPS balance pass, user ruling: Frost +5%). Effect 1 sp_potency 39.3 -> 58.95 (2026-11-15, balance on the Normal-tier kits, user ruling: Flurry +50%)."
@@ -354,7 +355,8 @@ flurry_bolt_200037 = spell(
           ' Effect 1 sp_potency 47.2072 -> 45.8854 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 45.8854 -> 43.8206 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 43.8206 -> 42.1992 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
-          ' Effect 1 sp_potency 42.1992 -> 43.2542 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 42.1992 -> 43.2542 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 43.2542 -> 41.3552 (x0.98 of the pre-S17 42.1992) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 3, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'EquippedItemClass': -1, 'PreventionType': 1, 'ProcChance': 101, 'SpellPriority': 50, 'Description_Lang_enUS': 'Internal: one bolt of Flurry.', 'Speed': 38.0, 'DefenseType': 1, 'SpellVisualID_1': 90010, 'SpellLevel': 1},
 )
 
@@ -409,7 +411,7 @@ frozen_orb_pulse_200008 = spell(
     radius_yards=8.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=69.192, potency_kind='direct', implicit_target_a=16),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=66.1543, potency_kind='direct', implicit_target_a=16),
         Effect(type=EffectType.APPLY_AURA, base_points=-31, mechanic=Mechanic.SNARE, implicit_target_a=16, apply_aura=AuraType.MOD_DECREASE_SPEED),
     ],
     spell_icon_id=90454,
@@ -419,7 +421,8 @@ frozen_orb_pulse_200008 = spell(
           ' Effect 1 sp_potency 75.5154 -> 73.401 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 73.401 -> 70.098 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 70.098 -> 67.5044 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
-          ' Effect 1 sp_potency 67.5044 -> 69.192 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 67.5044 -> 69.192 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 69.192 -> 66.1543 (x0.98 of the pre-S17 67.5044) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 0, 'AuraDescription_Lang_Mask': 16712188, 'AuraDescription_Lang_enUS': 'Movement speed reduced.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'SpellLevel': 1, 'DefenseType': 1},
 )
 unbind_bonus_coefficients(frozen_orb_pulse_200008)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -3098,9 +3101,9 @@ empowered_fire_31656 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=33, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 1: scaling 7% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (33) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3110,7 +3113,7 @@ empowered_fire_31656 = spell(
           " direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +7% on the Fireball, Pyroblast and "
           "Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance marker; "
           "spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
-          ' Effects 1 and 3 base_points 6 -> 4 (+7% -> +5%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
+          ' Effects 1 and 3 base_points 6 -> 4 (+7% -> +5%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 4 -> 3 (+5% -> +4%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 33, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3127,9 +3130,9 @@ empowered_fire_31657 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=66, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 2: scaling 14% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (66) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3139,7 +3142,7 @@ empowered_fire_31657 = spell(
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +14% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
           "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
-          ' Effects 1 and 3 base_points 13 -> 9 (+14% -> +10%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
+          ' Effects 1 and 3 base_points 13 -> 9 (+14% -> +10%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 9 -> 7 (+10% -> +8%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 67, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3156,9 +3159,9 @@ empowered_fire_31658 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=11, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=100, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=11, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 3: scaling 20% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (100) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3168,7 +3171,7 @@ empowered_fire_31658 = spell(
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +20% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
           "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
-          ' Effects 1 and 3 base_points 19 -> 14 (+20% -> +15%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
+          ' Effects 1 and 3 base_points 19 -> 14 (+20% -> +15%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 14 -> 11 (+15% -> +12%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -4596,7 +4599,7 @@ frozen_core_piercing_cold_200019 = spell(
     range_yards=40.0,
     duration_ms=8000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=16.4358, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=15.7142, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=2132,
     notes='Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 5, Frozen Core capstone). Triggered only (spell_mage_frozen_core, spell_mage.cpp) on an Ice Lance critical strike against a frozen target. 80 base damage/tick (EffectBasePoints stored 79), 4 ticks over 8 sec -- modest, first-pass tuning value like this session\'s other new proc-only spells. \'Does not stack, refreshes on reapplication\' is free from native single-target same-spell-ID reapplication, no extra data needed. Playtest bugfix (2026-08-27, user call): range_yards was left blank, which reuse.py\'s range_index() defaults to RangeIndex 0 (self-only/no-range sentinel) - same root cause as the Shattering Cold bug found the same session. Since this is cast at the enemy target (not self), that silently blocked the DoT from ever landing. Set to 40 to match the other enemy-targeted triggered spells in this file (Glacial Spike, Shattering Cold, Flurry, Icy Bite/Shatter). Playtest bugfix #2 (2026-08-28, user call, "DoT lands on the caster, not the target"): effect1\'s implicit_target_a was 1 (TARGET_UNIT_CASTER/self) - wrong for an effect meant to land on the enemy target that caster->CastSpell(target, ...) in spell_mage_frozen_core (spell_mage.cpp) explicitly passes in; a self-implicit-target effect ignores the explicit CastSpell target and always resolves to the caster regardless. Set to 6 (TARGET_UNIT_TARGET_ENEMY) to match every other enemy-targeted triggered spell in this file. | potency system P5 (Mage pass): converted to sp_potency=22.4 (mage-potency-proposals.txt). Dropped the dead `coeff_weight=0.05` kwarg (lib/build.py: never wired into spell_bonus_data by this build - the report\'s own live-DB read confirms the coefficient was 0.000 live, not the claimed 0.05). DefenseType 0 -> 1 (2026-11-01, potency audit fix F4): DmgClass NONE made SpellDamageBonusDone / SpellHealingBonusDone return the bare base, so the generated spell power coefficient never applied; MAGIC lets it through (and allows spell crit).'
@@ -4605,7 +4608,8 @@ frozen_core_piercing_cold_200019 = spell(
           ' Effect 1 sp_potency 17.9379 -> 17.4356 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 17.4356 -> 16.651 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 16.651 -> 16.0349 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
-          ' Effect 1 sp_potency 16.0349 -> 16.4358 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 16.0349 -> 16.4358 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 16.4358 -> 15.7142 (x0.98 of the pre-S17 16.0349) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'AuraDescription_Lang_enUS': "Frost damage over time, pierced into the target's core.", 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Frost damage over time, pierced into the target's core.", 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'DefenseType': 1},
 )
 unbind_bonus_coefficients(frozen_core_piercing_cold_200019)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -6386,7 +6390,7 @@ waterbolt_31707 = spell(
     range_yards=45.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=42.5165, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.6499, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=176,
     notes="pulled from existing data. Potency system P8: Water Elemental's own spellbook cast (no "
@@ -6401,7 +6405,8 @@ waterbolt_31707 = spell(
           ' Effect 1 sp_potency 51.2532 -> 48.9468 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 48.9468 -> 47.1358 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
           ' Effect 1 sp_potency 47.1358 -> 41.4795 (x0.88) (2026-12-01, gear-scaling GS5 S7, user ruling: the Water Elemental inherits the mage\'s crit, haste and Versatility (Elemental Mirror 202285 / 202286); ilvl 66 counter: crit 11.6% -> 27% at 150% = x1.073, haste 48 rating = x1.048, Versatility 38 / 28 = x1.014, x1.140 -> x0.877).'
-          ' Effect 1 sp_potency 41.4795 -> 42.5165 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 41.4795 -> 42.5165 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 42.5165 -> 40.6499 (x0.98 of the pre-S17 41.4795) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'CastingTimeIndex': 20, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 50, 'SpellLevel': 50, 'Speed': 16.0, 'EquippedItemClass': -1, 'SpellVisualID_1': 7875, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Frost damage to the target.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 4096, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 unbind_bonus_coefficients(waterbolt_31707)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -6427,7 +6432,7 @@ freeze_33395 = spell(
     range_yards=45.0,
     duration_ms=8000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=26.3866, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=25.2281, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, mechanic=Mechanic.ROOT, implicit_target_a=16, apply_aura=AuraType.MOD_ROOT, radius_yards=8.0),
     ],
     spell_icon_id=193,
@@ -6440,7 +6445,8 @@ freeze_33395 = spell(
           ' Effect 1 sp_potency 28.798 -> 27.9917 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
           ' Effect 1 sp_potency 27.9917 -> 26.7321 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
           ' Effect 1 sp_potency 26.7321 -> 25.743 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
-          ' Effect 1 sp_potency 25.743 -> 26.3866 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).',
+          ' Effect 1 sp_potency 25.743 -> 26.3866 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 26.3866 -> 25.2281 (x0.98 of the pre-S17 25.743) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'AttributesEx': 131208, 'AttributesEx4': 160, 'Targets': 64, 'CastingTimeIndex': 1, 'InterruptFlags': 8, 'ProcTypeMask': 664232, 'ProcChance': 100, 'BaseLevel': 50, 'SpellLevel': 50, 'EquippedItemClass': -1, 'SpellVisualID_1': 8058, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712172, 'Description_Lang_enUS': 'Blasts enemies in a $a1 yard radius for {pot1} Frost damage and freezes them in place for up to $d.  Damage caused may interrupt the effect.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Frozen in place.', 'AuraDescription_Lang_Mask': 16712190, 'SpellClassSet': 3, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
