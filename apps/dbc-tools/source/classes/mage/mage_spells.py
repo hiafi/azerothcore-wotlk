@@ -613,7 +613,7 @@ fire_blast_2136 = spell(
     mana_cost_pct=10,
     range_yards=20.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=48.61, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=51.47, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=12,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 sec 3.1: category cooldown 12 sec (was 8). 'Always critically strikes' is Mage::ApplySpellCritChanceMods (Phase 3) - there is no DBC attribute for a guaranteed crit. Potency system P5 (Mage pass): converted to sp_potency=347.3 (mage-potency-proposals.txt). 2026-10-07: mana_cost_pct 21 -> 12 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 12 -> 10 (2026-10-08, DPS balance pass, user ruling: Fire mana). Effect 1 sp_potency 347.3 -> 208.4 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana)."
@@ -632,7 +632,8 @@ fire_blast_2136 = spell(
           ' sp_potency 62.9287 -> 59.9711 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
           ' sp_potency 59.9711 -> 57.187 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).'
           ' sp_potency 57.187 -> 42.0 (x0.734) (2026-12-02, gear-scaling GS5 S17, user ruling: Fire small trim to land ilvl 66 ~1,520 on Fire Blast (with its Ignite share, -29 DPS)).'
-          ' sp_potency 42.0 -> 48.61 (x0.85 of the pre-S17 57.187) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast takes only a 15% cut; the rest of Fire\'s trim on Empowered Fire (Pyroblast, Fireball) and Scorch).',
+          ' sp_potency 42.0 -> 48.61 (x0.85 of the pre-S17 57.187) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast takes only a 15% cut; the rest of Fire\'s trim on Empowered Fire (Pyroblast, Fireball) and Scorch).'
+          ' sp_potency 48.61 -> 51.47 (x0.90 of the pre-S17 57.187) (2026-12-02, gear-scaling GS5 S19, user ruling: Fire Blast -10% from its pre-S17 value instead of -15%).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 6, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the enemy for {pot1} Fire damage. Always critically strikes.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 2, 'SpellClassSet': 3, 'SpellLevel': 6, 'SpellPriority': 50, 'SpellVisualID_1': 143, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -671,7 +672,7 @@ scorch_2948 = spell(
     mana_cost_pct=5,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=37.7831, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=38.1647, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=816,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 22); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): converted to sp_potency=90.8 (mage-potency-proposals.txt). 2026-10-07: mana_cost_pct 8 -> 6 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 6 -> 5 (2026-10-08, DPS balance pass, user ruling: Fire mana).'
@@ -685,7 +686,8 @@ scorch_2948 = spell(
           ' Effect 1 sp_potency 44.8681 -> 41.9965 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
           ' sp_potency 41.9965 -> 40.0227 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
           ' sp_potency 40.0227 -> 38.1647 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).'
-          ' Effect 1 sp_potency 38.1647 -> 37.7831 (x0.99) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Pyroblast, Fireball) and Scorch x0.99).',
+          ' Effect 1 sp_potency 38.1647 -> 37.7831 (x0.99) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Pyroblast, Fireball) and Scorch x0.99).'
+          ' Effect 1 sp_potency 37.7831 -> 38.1647 (S18 x0.99 undone) (2026-12-02, gear-scaling GS5 S19, user ruling: S18 measured Fire 1,496 at ilvl 66; Fire Blast -10% of its pre-S17 value, Scorch back and Pyroblast x1.035 land ~1,520).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 22, 'CastingTimeIndex': 16, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Scorch the enemy for {pot1} Fire damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 16, 'SpellClassSet': 3, 'SpellLevel': 22, 'SpellPriority': 50, 'SpellVisualID_1': 945, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2274,8 +2276,8 @@ pyroblast_11366 = spell(
     range_yards=35.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=34.7077, potency_kind='direct', implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=9.9734, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=35.9225, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=10.3225, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     spell_icon_id=184,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | potency system P5 (Mage pass): eff1 converted to sp_potency=72.7, eff2 to sp_potency=10.7 (both mage-potency-proposals.txt). 2026-10-07: mana_cost_pct 22 -> 18 (DPS balance pass, user ruling: Fire mana). mana_cost_pct 18 -> 15 (2026-10-08, DPS balance pass, user ruling: Fire mana). Effect 1 sp_potency 72.7 -> 58.2 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana). Effect 2 sp_potency 10.7 -> 8.6 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana).'
@@ -2297,7 +2299,8 @@ pyroblast_11366 = spell(
           ' Effect 1 sp_potency 43.58 -> 38.7862, effect 2 sp_potency 12.523 -> 11.1455 (2026-11-29, gear-scaling GS5 P2, user ruling: Fanned Flames back to 15/30/45%, paid for by Fireball and Pyroblast x0.89).'
           ' Effect 1 sp_potency 38.7862 -> 36.0712, effect 2 sp_potency 11.1455 -> 10.3653 (x0.93; 2026-11-29, gear-scaling GS5 P4, user ruling: pays for Fanned Flames\' Scorch +100% -> +200%).'
           ' Effect 1 sp_potency 36.0712 -> 34.8809, effect 2 sp_potency 10.3653 -> 10.0232 (x0.967; 2026-11-29, gear-scaling GS5 C1, user ruling: Fire measured 1,550 at gs5p5, trim about -0.7%: Pyroblast 334.2 DPS x 0.033 = -11; Pyroblast is Fire-only, so Frost\'s Brain Freeze Fireball is untouched).'
-          ' Effect 1 sp_potency 34.8809 -> 34.7077, Effect 2 sp_potency 10.0232 -> 9.9734 (x0.995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; Empowered Fire 20% -> 15% carries x0.958 of it, the rest here).',
+          ' Effect 1 sp_potency 34.8809 -> 34.7077, Effect 2 sp_potency 10.0232 -> 9.9734 (x0.995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; Empowered Fire 20% -> 15% carries x0.958 of it, the rest here).'
+          ' Effect 1 sp_potency 34.7077 -> 35.9225, Effect 2 sp_potency 9.9734 -> 10.3225 (x1.035) (2026-12-02, gear-scaling GS5 S19, user ruling: S18 measured Fire 1,496 at ilvl 66; Fire Blast -10% of its pre-S17 value, Scorch back and Pyroblast x1.035 land ~1,520).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 seconds.', 'BaseLevel': 20, 'CastingTimeIndex': 6, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls an immense fiery boulder that causes {pot1} Fire damage and an additional {pot2.total} Fire damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_1': 4194304, 'SpellClassMask_3': 8, 'SpellClassSet': 3, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 2253, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

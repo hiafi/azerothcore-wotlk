@@ -1696,7 +1696,7 @@ frostbite_12497 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=12494),
-        Effect(type=EffectType.APPLY_AURA, base_points=114, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=119, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=119,
     notes='pulled from existing data'
@@ -1706,8 +1706,9 @@ frostbite_12497 = spell(
           ' Effect 2 DUMMY 150 -> 200 (bp 149 -> 199) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage mastery x2).'
           ' Effect 2 DUMMY 200 -> 175 (bp 199 -> 174) (2026-11-29, GS5 M3b, user ruling: Frost Mage mastery x1.75, option A).'
           ' Effect 2 DUMMY 175 -> 150 (bp 174 -> 149) (2026-12-01, gear-scaling GS5 S8, user ruling Frost A: Frostbite capstone 175% -> 150% of Mastery, paired with the Ice Shards capstone 6% -> 8%).'
-          ' Effect 2 DUMMY 150 -> 115 (bp 149 -> 114) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trimmed to bring the 66->96 gain under x1.80, Frost-only damage x1.025 holds ilvl 66).',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.', 'EffectBasePoints_2': 114, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+          ' Effect 2 DUMMY 150 -> 115 (bp 149 -> 114) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trimmed to bring the 66->96 gain under x1.80, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 2 DUMMY 115 -> 120 (bp 114 -> 119) (2026-12-02, gear-scaling GS5 S19, user ruling: Frostbite capstone +5 to bring the 66->96 gain up toward x1.74-1.75 (S18 measured x1.724)).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.', 'EffectBasePoints_2': 119, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
