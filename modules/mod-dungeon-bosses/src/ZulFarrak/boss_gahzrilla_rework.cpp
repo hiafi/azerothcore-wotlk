@@ -1010,6 +1010,9 @@ struct boss_velratha_rework : public BossAI
         BossMechanics::Descriptor d;
         uint32 const heal = _heroic ? SPELL_GZ_HEALING_WAVE_HEROIC : SPELL_GZ_HEALING_WAVE;
         d.interrupts.emplace_back(NPC_VELRATHA, heal, kHealKickPriority, Ms(Tune::kHealEveryMs));
+        // Clear 2 (2026-11-27): the design lists her Frostbolt as kickable; below the heal so a kick never goes to it
+        // when the heal is due.
+        d.interrupts.emplace_back(NPC_VELRATHA, SPELL_FROSTBOLT, kFrostboltKickPriority);
         d.dispels.emplace_back(SPELL_FROSTBOLT, kFrostboltDispelPriority);
         if (_heroic)
             d.dispels.emplace_back(SPELL_GZ_CONDUCTIVE, kConductiveDispelPriority);
