@@ -156,13 +156,14 @@ echoing_vengeance_201407 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0, duration_ms=5000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=4.6654, ap_potency=4.6654, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=4.1965, ap_potency=4.1965, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.2: DoT of the Vengeance echo, 5 s, 36 total; icon 90210 (never 2292) and no d1 bits (JoV hardcode); a new application from the same caster replaces the old one.'
           ' Effect 1 (periodic) sp_potency/ap_potency 5.4 -> 6.102 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
           ' Effect 1 (periodic) sp_potency and ap_potency 6.102 -> 5.1438 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 5.1438 -> 4.6654 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 5.1438 -> 4.6654 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 4.6654 -> 4.1965 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Burns the target with twilight fire.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking {pot1} Twilight damage every $t1 sec.", 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'SpellClassMask_3': m.SEAL_PASSIVE, 'DefenseType': 1, 'AttributesEx2': 4, 'SpellLevel': 30},
 )
 
@@ -198,14 +199,15 @@ vindication_strike_201420 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=9.6768, ap_potency=9.6768, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=8.7043, ap_potency=8.7043, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1798,
     notes='paladin-rework S1 RETRIBUTION §4.5: the Vindication proc hit (rank eff0 triggers it), no family bits. Never use 26017/67 (C12 key).'
           ' Effect 1 sp_potency/ap_potency 20.0 -> 22.6 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13; the rank tooltips quote it through pot_text).'
           ' Effect 1 sp_potency and ap_potency 22.6 -> 19.0518 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 1 sp_potency and ap_potency 19.0518 -> 17.28 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 1 sp_potency and ap_potency 17.28 -> 9.6768 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 1 sp_potency and ap_potency 17.28 -> 9.6768 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 sp_potency and ap_potency 9.6768 -> 8.7043 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot1} Holy damage.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'DefenseType': 1, 'SpellLevel': 25},
 )
 
@@ -695,14 +697,15 @@ holy_shock_25912 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=156.6303, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=162.8485, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=156,
     tooltip_vars=holy_heal_tooltip,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 40); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 7 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (paladin pass): converted to sp_potency=250.0 (paladin-potency-proposals.txt, user value; was 305.8 from a stale worktree copy of the proposals file, corrected 2026-10-02). | paladin-rework S2 HOLY 4.1: SpellLevel 40 -> 30; description quotes only its own value ({pot1*shock}, entry 1105 owned by paladin_holy_spells.py); NOT_A_PROC (AttributesEx3 0x200) kept for the resolver Effect 1 sp_potency 250.0 -> 209.75 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839).'
           ' sp_potency 209.75 -> 186.6775 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Shockadin, Holy Shock damage x0.89 (Divine Toll damage 201205 and the Glimmer damage pulses are ComputeShockValue of this row, so they follow)).'
           ' Effect 1 sp_potency 186.6775 -> 179.2104 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Shockadin x0.96 from the pre-R1 value (an intermediate x1.064 was dropped), damage side only; the heal side is 25914, untouched. Divine Toll damage 201205 and the Glimmer damage pulses 201210 are ComputeShockValue of this row, so they follow).'
-          ' Effect 1 (damage side only, the heal is 25914) sp_potency 179.2104 -> 156.6303 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).',
+          ' Effect 1 (damage side only, the heal is 25914) sp_potency 179.2104 -> 156.6303 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).'
+          ' Effect 1 (damage side only, the heal is 25914) sp_potency 156.6303 -> 162.8485 (x1.0397; Divine Toll 201205 and the Glimmer damage pulses 201210 follow through ComputeShockValue) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shockadin x1.018 uniform; damage side only, the Shockadin-only rows carry it, the shared seal / Judgement / Exorcism / Crusader Strike rows, Light\'s Hammer and white stay).',
     raw_overrides={'AttributesEx3': 512, 'AttributesEx4': 1, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with Holy energy, causing {pot1*shock} Holy damage.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 2097152, 'SpellClassSet': 10, 'SpellLevel': 30, 'SpellVisualID_1': 128, 'StartRecoveryCategory': 133},
 )
 

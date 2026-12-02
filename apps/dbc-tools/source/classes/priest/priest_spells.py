@@ -1435,7 +1435,8 @@ mind_flay_15407 = spell(
           "the coefficient-implied value. mana_cost_pct 9 -> 7 (2026-10-08, DPS balance pass, user ruling: Shadow mana). mana_cost_pct 7 -> 5 (2026-10-08, DPS balance pass, user ruling: Shadow mana). Effect 3 sp_potency 94.9 -> 85.4 (2026-10-08, DPS balance pass, user ruling: Shadow damage). Effect 3 sp_potency 85.4 -> 98.21 (2026-10-08, DPS balance pass, user ruling: Shadow Mind Flay x1.15, round 10). Effect 3 sp_potency 98.21 -> 88.39 (2026-11-01, DPS balance pass 1031, user ruling: Mind Flay -10%). Effect 3 sp_potency now reads the shared MIND_FLAY_TICK_POTENCY constant (priest_trigger_spells.py), the same number mind_flay_58381's damage effect carries (2026-11-01, user ruling: Mind Flay fully potency-based). MIND_FLAY_TICK_POTENCY 88.39 -> 83.97 (2026-11-01, DPS balance pass 1031, user ruling: Mind Flay -5% more). MIND_FLAY_TICK_POTENCY 83.97 -> 62.978 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Mind Flay -25%)."
           ' MIND_FLAY_TICK_POTENCY 75.573 -> 56.906 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753); sp_potency follows the constant.'
           ' Effect 3 sp_potency follows MIND_FLAY_TICK_POTENCY 56.906 -> 53.2091 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' MIND_FLAY_TICK_POTENCY 53.2091 -> 47.356 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89); Effect 3 sp_potency follows the constant.',
+          ' MIND_FLAY_TICK_POTENCY 53.2091 -> 47.356 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89); Effect 3 sp_potency follows the constant.'
+          ' MIND_FLAY_TICK_POTENCY 47.356 -> 46.70995 (x0.986) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shadow Priest x0.907 uniform; Shadowform 15% -> 5% carries x0.913 of it on every Shadow spell, Shadow-only spells take the rest to land 1,520 (x0.901 overall)); Effect 3 sp_potency follows the constant.',
     raw_overrides={'AttributesEx': 67125252, 'AttributesEx2': 524288, 'AttributesEx5': 134225920, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Movement speed slowed.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'ChannelInterruptFlags': 31756, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Assault the target's mind with Shadow energy, causing {pot3.total} Shadow damage over $d and slowing their movement speed by $s2%.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftMask': 134217728, 'SpellClassMask_3': 1088, 'SpellClassSet': 6, 'SpellLevel': 20, 'SpellVisualID_1': 12637, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 # Priest Shadow rework (SHADOW.md "Scripts on stock spells"): row unchanged - OnEffectPeriodic
@@ -1514,7 +1515,7 @@ vampiric_touch_34914 = spell(
     duration_ms=15000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=6, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, sp_potency=15.07448, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=14.86883, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2213,
@@ -1523,7 +1524,8 @@ vampiric_touch_34914 = spell(
           ' sp_potency 22.4 -> 16.867 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753).'
           ' Effect 2 sp_potency 16.867 -> 15.7706 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
           ' sp_potency 15.7706 -> 14.03583 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).'
-          ' sp_potency 14.03583 -> 15.07448 (x1.074) (2026-11-30, gear-scaling GS5 S5a, user ruling Shadow A: Writhing Agony 450% -> 150% and Lash of Insanity 300% -> 100% of Mastery, paid back on the Shadow DoTs at ilvl 66).',
+          ' sp_potency 14.03583 -> 15.07448 (x1.074) (2026-11-30, gear-scaling GS5 S5a, user ruling Shadow A: Writhing Agony 450% -> 150% and Lash of Insanity 300% -> 100% of Mastery, paid back on the Shadow DoTs at ilvl 66).'
+          ' sp_potency 15.07448 -> 14.86883 (x0.986) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shadow Priest x0.907 uniform; Shadowform 15% -> 5% carries x0.913 of it on every Shadow spell, Shadow-only spells take the rest here to land 1,520 (x0.901 overall)).',
     raw_overrides={'AttributesEx3': 67108864, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "{pot2} Shadow damage every $t2 seconds. Priest's party or raid members gain 1% of their maximum mana per 5 sec when the priest deals damage from Mind Blast.", 'BaseLevel': 50, 'CastingTimeIndex': 16, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot2.total} Shadow damage over $d to your target and causes up to 10 party or raid members to gain 1% of their maximum mana per 5 sec when you deal damage from Mind Blast. In addition, if the Vampiric Touch is dispelled it will cause $*8;s2 damage to the afflicted target.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 100, 'ProcTypeMask': 131072, 'SpellClassMask_2': 1024, 'SpellClassMask_3': 1024, 'SpellClassSet': 6, 'SpellLevel': 50, 'SpellVisualID_1': 3582, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1623,11 +1625,16 @@ shadowform_15473 = spell(
     duration_ms=-1,
     effects=[
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=36, misc_value=28),
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=79, misc_value=32),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=79, misc_value=32),
         Effect(type=EffectType.APPLY_AURA, base_points=-16, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_PERCENT_TAKEN, misc_value=127),
     ],
     spell_icon_id=1552,
-    notes='pulled from existing data',
+    notes='pulled from existing data'
+          ' Effect 2 base_points 14 -> 4 (Shadow damage +15% -> +5%, x0.913 on every Shadow-school spell the priest casts)'
+          ' (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shadow Priest x0.907 uniform; Shadowform is'
+          ' the Shadow-owned lever for Shadow Word: Pain, Mind Blast, Devouring Plague and Shadow Word: Death, which Disc'
+          ' and Holy can also cast, so their potencies and the healer kits stay put; the Shadow-only spells take the'
+          ' rest on their own potency). Damage taken -15% and threat are unchanged.',
     raw_overrides={'ActiveIconID': 55, 'AttributesEx': 131072, 'AttributesEx4': 2621440, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Shadow damage you deal increased by $s2%.  All damage you take reduced by $s3% and threat generated is reduced by $49868s1%. You may not cast Holy spells except Dispel Magic.  Grants the periodic damage from your Shadow Word: Pain, Devouring Plague, and Vampiric Touch spells the ability to critically hit for $49868s2% increased damage and grants Devouring Plague and Vampiric Touch the ability to benefit from haste.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Assume a Shadowform, increasing your Shadow damage by $s2%, reducing all damage done to you by $s3% and threat generated by $49868s1%.  However, you may not cast Holy spells while in this form except Dispel Magic.  Grants the periodic damage from your Shadow Word: Pain, Devouring Plague, and Vampiric Touch spells the ability to critically hit for $49868s2% increased damage and grants Devouring Plague and Vampiric Touch the ability to benefit from haste.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 2147483648, 'SpellClassMask_2': 2048, 'SpellClassSet': 6, 'SpellVisualID_1': 3619, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1928,7 +1935,7 @@ void_eruption_200139 = spell(
     range_yards=30.0,
     radius_yards=10.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=70.24263, potency_kind='direct', implicit_target_a=16, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=69.28435, potency_kind='direct', implicit_target_a=16, radius_yards=10.0),
         Effect(type=EffectType.TRIGGER_SPELL, implicit_target_a=1, trigger_spell=void_eruption_buff_200140.id),
     ],
     spell_icon_id=90104,
@@ -1936,7 +1943,8 @@ void_eruption_200139 = spell(
           'Potency system P5-Priest: eff0 converted to sp_potency=112.1 (potency-report default, base/coef already agreed).'
           ' sp_potency 112.1 -> 84.411 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shadow Priest x0.753).'
           ' Effect 1 sp_potency 84.411 -> 78.9243 (2026-11-26, raid-buff-sets retune R1, user ruling: Shadow Priest x0.935).'
-          ' sp_potency 78.9243 -> 70.24263 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).',
+          ' sp_potency 78.9243 -> 70.24263 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shadow-only spells x0.89).'
+          ' sp_potency 70.24263 -> 69.28435 (x0.986) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shadow Priest x0.907 uniform; Shadowform 15% -> 5% carries x0.913 of it on every Shadow spell, Shadow-only spells take the rest here to land 1,520 (x0.901 overall)).',
     raw_overrides={'BaseLevel': 40, 'SpellLevel': 40, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Releases an explosive blast of pure void energy, causing {pot1} Shadow damage to up to 10 enemies within 10 yards of your target.  The power drawn from the Void increases your periodic Shadow damage by 10% for 10 sec, with the duration increased by 0.5 sec for each enemy hit.  While in Shadowform this spell also applies Shadow Word: Pain to all enemies hit.  Generates 12 Madness.', 'EquippedItemClass': -1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 6, 'SpellPriority': 50, 'SpellVisualID_1': 90015, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassMask_3': _masks.VOID_ERUPTION},
 )
 # Priest Shadow rework (SHADOW.md "Baseline spell edits"): tooltip now states "Generates 12

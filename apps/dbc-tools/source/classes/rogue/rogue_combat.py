@@ -845,7 +845,7 @@ improved_feint_203979 = _rank(
     notes='DUMMY 10 (%; read by GetRankAmount EFFECT_0 in spell_rog_improved_feint_helper).')
 
 
-# ---- (8,3) Surprise Attacks ranks 2 / 3 (32601 is rank 1, A2): pct DAMAGE +4 / +6% on the doc's list; rank 3's eff1 is
+# ---- (8,3) Surprise Attacks ranks 2 / 3 (32601 is rank 1, A2): pct DAMAGE +2 / +3% on the doc's list; rank 3's eff1 is
 # the capstone chance (DUMMY 40 %) ----
 _SURPRISE_TEXT = ('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, '
                   'Backstab, Ambush and Shiv by $s1%.')
@@ -855,19 +855,22 @@ _SURPRISE_CAP = ('Capstone Bonus: When your Sinister Strike strikes an additiona
 
 
 def _surprise_attacks(spell_id, rank):
-    effects = [_pct(SpellModOp.DAMAGE, 2 * rank - 1)]
+    effects = [_pct(SpellModOp.DAMAGE, rank - 1)]
     if rank == 3:
         effects.append(_dummy(99))
     return _rank(
         spell_id, 'Surprise Attacks', rank, _ROW_SURPRISE_ATTACKS, effects, _ICON_SURPRISE_ATTACKS,
         _with_cap(_SURPRISE_TEXT, _SURPRISE_CAP, rank == 3), raw=_reads(eff0=m.SURPRISE_ATTACKS_READ),
-        notes=f'eff0 pct DAMAGE +{2 * rank}% (stored {2 * rank - 1}) on m.SURPRISE_ATTACKS_READ (Sinister '
+        notes=f'eff0 pct DAMAGE +{rank}% (stored {rank - 1}) on m.SURPRISE_ATTACKS_READ (Sinister '
               'Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush, Shiv, the second strike and the '
               'extra shots)'
               + ('; eff1 DUMMY 100 is the capstone chance (read by GetRankAmount EFFECT_1 in '
                  'Rogue::OnSinisterStrikeHit; 40 -> 100 with the extra shots 2 -> 1, 2026-11-29, gear-scaling GS5 '
                  'P2, user ruling: Proc Chance reach, Combat option A: Proc Chance no longer multiplies the capstone '
-                 'a second time).' if rank == 3 else '.'))
+                 'a second time).' if rank == 3 else '.')
+              + f' Effect 0 +{2 * rank}% -> +{rank}% (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user '
+              'ruling: Combat x0.980 uniform, Surprise Attacks 2/4/6% -> 1/2/3%, a Combat DPS-only talent the tank '
+              'kit does not take).')
 
 
 surprise_attacks_203981 = _surprise_attacks(203981, 2)

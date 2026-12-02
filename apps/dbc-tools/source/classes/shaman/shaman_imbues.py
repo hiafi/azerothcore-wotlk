@@ -161,7 +161,7 @@ flametongue_attack_202202 = spell(
     id=202202, name='Flametongue Attack', school=School.FIRE, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=4.7094, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=3.8617, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
         Effect(type=EffectType.DUMMY, base_points=999, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
@@ -178,7 +178,7 @@ flametongue_attack_202202 = spell(
           ' sp_potency 8.228 -> 8.5983 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the per-hit weapon-speed scaling is unchanged).'
           ' sp_potency 8.5983 -> 7.0506. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82).'
           ' Effect 1 sp_potency 7.0506 -> 6.4513 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
-          ' Effect 1 sp_potency 6.4513 -> 4.7094 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73).',
+          ' Effect 1 sp_potency 6.4513 -> 4.7094 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73). Effect 1 sp_potency 4.7094 -> 3.8617 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.FLAMETONGUE_ATTACK, 'DefenseType': _DMG_MAGIC,
         'EquippedItemClass': -1, 'SpellLevel': 10, 'CastingTimeIndex': 1, 'AttributesEx': 0x88,
@@ -192,7 +192,7 @@ flametongue_attack_202202 = spell(
 frostbrand_attack_202203 = spell(
     id=202203, name='Frostbrand Attack', school=School.FROST, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.8513, potency_kind='direct', time_basis_ms=1500,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=11.3581, potency_kind='direct', time_basis_ms=1500,
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_FROSTBRAND,
     tooltip_vars=shaman_imbuehits_1218,   # S3a A4: Elemental Weapons (`mult`) on the hit number
@@ -204,7 +204,7 @@ frostbrand_attack_202203 = spell(
           ' sp_potency 24.2 -> 25.289 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045).'
           ' sp_potency 25.289 -> 20.737. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82).'
           ' Effect 1 sp_potency 20.737 -> 18.9744 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
-          ' Effect 1 sp_potency 18.9744 -> 13.8513 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73).',
+          ' Effect 1 sp_potency 18.9744 -> 13.8513 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73). Effect 1 sp_potency 13.8513 -> 11.3581 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.FROSTBRAND_ATTACK, 'DefenseType': _DMG_MAGIC,
         'EquippedItemClass': -1, 'SpellLevel': 20, 'CastingTimeIndex': 1, 'AttributesEx': 0x88,
@@ -223,7 +223,7 @@ frostbrand_attack_202203 = spell(
 windfury_attack_mh_202204 = spell(
     id=202204, name='Windfury Attack', school=School.NORMAL, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=105, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
+    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=85, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_WINDFURY,
     tooltip_vars=shaman_imbuehits_1218,   # S3a A4: `wf` = Elemental Weapons x Improved Windfury x Spirit Weapons on the weapon %
     notes='SH0a A3, shared doc "Windfury": main-hand extra attack, two per proc (spell_sha_windfury_proc). One '
@@ -232,7 +232,7 @@ windfury_attack_mh_202204 = spell(
           ' weapon_potency 100 -> 121 and the C++ +20% attack power part (WINDFURY_AP_BONUS 0.2 -> 0.242, spell_shaman_shared.cpp) (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21).'
           ' weapon_potency 121 -> 126 and WINDFURY_AP_BONUS 0.242 -> 0.2529 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; 121 x 1.045 = 126.4, rounded: weapon potency must be whole, so x1.041 on the weapon part, x1.045 on the attack power part).'
           ' weapon_potency 126 -> 125 and WINDFURY_AP_BONUS 0.2529 -> 0.25 (2026-11-26, raid-buff-sets retune R1, user ruling: rounded numbers, both parts x125/121 = x1.033 of the original).'
-          ' weapon_potency 125 -> 105 and WINDFURY_AP_BONUS 0.25 -> 0.21 (spell_shaman_shared.cpp), both x0.84. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.84).',
+          ' weapon_potency 125 -> 105 and WINDFURY_AP_BONUS 0.25 -> 0.21 (spell_shaman_shared.cpp), both x0.84. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.84). weapon_potency 105 -> 85 and WINDFURY_AP_BONUS 0.21 -> 0.17 (spell_shaman_shared.cpp), both x0.81 (weapon potency stays a multiple of 5; Flametongue / Frostbrand / Bursts / Gust take x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.WINDFURY_ATTACK, 'DefenseType': _DMG_MELEE,
         'EquippedItemClass': -1, 'SpellLevel': 30, 'CastingTimeIndex': 1, 'SpellVisualID_1': _SV_WINDFURY_ATTACK,
@@ -244,7 +244,7 @@ windfury_attack_mh_202204 = spell(
 windfury_attack_oh_202205 = spell(
     id=202205, name='Windfury Attack', school=School.NORMAL, attributes=_ATTR0_DO_NOT_SHEATH,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=105, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
+    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=85, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_WINDFURY,
     tooltip_vars=shaman_imbuehits_1218,   # S3a A4: as 202204
     notes='SH0a A3, shared doc "Windfury": off-hand extra attack, cast only for an off-hand hit. Same as 202204 with '
@@ -253,7 +253,7 @@ windfury_attack_oh_202205 = spell(
           ' weapon_potency 100 -> 121 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21).'
           ' weapon_potency 121 -> 126 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; 121 x 1.045 = 126.4, rounded: weapon potency must be whole; the +25% attack power part is in spell_sha_windfury_attack, see 202204).'
           ' weapon_potency 126 -> 125 (2026-11-26, raid-buff-sets retune R1, user ruling: rounded numbers).'
-          ' weapon_potency 125 -> 105 (x0.84; the attack power part is in spell_sha_windfury_attack, see 202204). (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.84).',
+          ' weapon_potency 125 -> 105 (x0.84; the attack power part is in spell_sha_windfury_attack, see 202204). (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.84). weapon_potency 105 -> 85 (x0.81; the attack power part is in spell_sha_windfury_attack, see 202204) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_1': m.WINDFURY_ATTACK, 'DefenseType': _DMG_MELEE,
         'EquippedItemClass': -1, 'SpellLevel': 30, 'CastingTimeIndex': 1, 'SpellVisualID_1': _SV_WINDFURY_ATTACK,

@@ -238,7 +238,7 @@ glacial_eruption_203274 = spell(
     id=203274, name='Glacial Eruption', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0, radius_yards=3.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=75.0, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=69.5475, potency_kind='direct',
                implicit_target_a=_TARGET_DEST_DEST, implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY, radius_yards=3.0),
     ],
     spell_icon_id=_ICON_GLACIAL_ADVANCE,
@@ -248,6 +248,7 @@ glacial_eruption_203274 = spell(
         'range '
         '50000 (script cast at a point, bug 554), Frost, magic class, visual 14011 (Impale; 14013 is earth, 14060 the '
         'fallback). d2 b9 (m.GLACIAL_ADVANCE). AttributesEx3 SUPPRESS_CASTER_PROCS. SpellLevel 30 = 9 + 5 x 4 + 1.'
+        ' Effect 1 ap_potency 75.0 -> 69.5475 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: shared Frost spells x0.9273, both Frost builds take Glacial Advance).'
     ),
     raw_overrides=_raw(
         'Deals {pot1} Frost damage to enemies near the eruption.', level=30, magic=True,
@@ -285,13 +286,14 @@ glacial_advance_203273 = spell(
 scripted_by(glacial_advance_203273, 'spell_dk_glacial_advance')
 
 # =====================================================================================================================
-# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +25/50/75% (was 5/10/15, R2: 20/40/60, R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75); rank 3 = Shadowfrost
+# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +20/40/60% (was 5/10/15, R2: 20/40/60,
+# R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75, GS5 step 5: 20/40/60); rank 3 = Shadowfrost
 # =====================================================================================================================
 
 _GRAVEFROST_CAPSTONE = 'Heart Strike and Plague Strike deal Shadowfrost damage.'
 _GRAVEFROST_NOTE = (
     'death-knight-rework S2a, Frost doc "Gravefrost" (4,2), U15: hidden passive, eff0 ADD_PCT_MODIFIER SPELLMOD_DAMAGE '
-    'stored 24 / 49 / 74 (= +25 / 50 / 75%; back to 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
+    'stored 19 / 39 / 59 (= +20 / 40 / 60%; 25/50/75 -> 20/40/60 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935, the Breath-only lever for its Heart Strike / Plague Strike share: Heart Strike is shared with Blood and Plague Strike with Unholy, x1.60/1.75 = x0.914 on both for Breath); 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
     'Strike off-hand copy 203322 carries b24 too). Rank 3 (203277) is the capstone marker: the Heart Strike / Plague '
     'Strike scripts test HasAura(203277) and switch the cast school to Shadowfrost (U5). SpellLevel 9 + 5 x 4 + rank.'
 )
@@ -308,9 +310,9 @@ def _gravefrost_rank(spell_id, rank, stored, percent):
     )
 
 
-gravefrost_203275 = _gravefrost_rank(203275, 1, 24, 25)
-gravefrost_203276 = _gravefrost_rank(203276, 2, 49, 50)
-gravefrost_203277 = _gravefrost_rank(203277, 3, 74, 75)
+gravefrost_203275 = _gravefrost_rank(203275, 1, 19, 20)
+gravefrost_203276 = _gravefrost_rank(203276, 2, 39, 40)
+gravefrost_203277 = _gravefrost_rank(203277, 3, 59, 60)
 
 # =====================================================================================================================
 # Koltira's Favor (203278-203279, talent 60348, row 5): Obliterate +5/10% (GS3; R3 had 10/20) and a 5/10% Frost Rune refund
@@ -738,7 +740,7 @@ breath_of_sindragosa_tick_203307 = spell(
     id=203307, name='Breath of Sindragosa', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, radius_yards=12.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.8509, potency_kind='direct', time_basis_ms=1000,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=53.6451, potency_kind='direct', time_basis_ms=1000,
                implicit_target_a=_TARGET_UNIT_CONE_ENEMY_104, radius_yards=12.0),
     ],
     spell_icon_id=_ICON_BREATH_OF_SINDRAGOSA,
@@ -756,6 +758,7 @@ breath_of_sindragosa_tick_203307 = spell(
         ' ap_potency 96.009 -> 67.2063 (96.009 x 0.70) (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost DK Breath build, Breath damage x0.70 with secondaries 40% -> 25%, to ~114% at 60 s 5 targets; Final Roar follows, it stores a share of Breath\'s damage).'
         ' ap_potency 67.2063 -> 57.1254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
         ' ap_potency 57.1254 -> 57.8509 (x1.0127) (2026-12-01, gear-scaling GS5 S7, user ruling Breath A: Frostwyrm\'s Wrath mastery 300% -> 250%; ilvl 66 counter, Breath tick x1.0678/1.0813 = 0.9875 at 2.7% mastery).'
+        ' ap_potency 57.8509 -> 53.6451 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910, shared Frost spells x0.9273 so Breath lands with Gravefrost 60%; Final Roar follows; Obliteration makes up with its off-hand copies).'
     ),
     raw_overrides=_raw(
         'Deals {pot1.avg} Frost damage to enemies in a cone in front of you.', level=60, magic=True,

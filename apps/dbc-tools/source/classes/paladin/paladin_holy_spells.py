@@ -560,13 +560,14 @@ sunlight_hit_201232 = spell(
     id=201232, name='Sunlight', school=_HOLY, attributes=0,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=_FAR_RANGE,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=5.2796, ap_potency=5.2796, potency_kind='direct',
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=5.4892, ap_potency=5.4892, potency_kind='direct',
                     implicit_target_a=6)],
     spell_icon_id=2176,
     notes="paladin-rework HOLY §4.5: Sunlight hit, 15 potency hybrid (7.5 SP + 7.5 AP, [TUNE], Q10), learn 25; "
           "spell_pal_sunlight_hit scales it per rank in OnHit (33 / 66 / 100%: 13 / 27 / 40 at 60). Visual 128 stand-in. "
           "A2c's rank tooltips copy this potency as a literal expression (HOLY §4.1 exception). Effect 1 sp_potency 7.5 -> 6.2925 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839). Effect 1 ap_potency 7.5 -> 6.2925 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839). Effect 1 sp_potency/ap_potency 6.2925 -> 6.6952 (2026-11-26, raid-buff-sets retune R1, Shockadin-only x1.064), then 6.6952 -> 6.0408 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Shockadin x0.96 from the pre-R1 value, 6.2925 x 0.96)."
-          ' Effect 1 sp_potency and ap_potency 6.0408 -> 5.2796 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).',
+          ' Effect 1 sp_potency and ap_potency 6.0408 -> 5.2796 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).'
+          ' Effect 1 sp_potency and ap_potency 5.2796 -> 5.4892 (x1.0397) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shockadin x1.018 uniform; damage side only, the Shockadin-only rows carry it, the shared seal / Judgement / Exorcism / Crusader Strike rows, Light\'s Hammer and white stay).',
     raw_overrides=_raw(
         "Calls down Sunlight on the target, dealing {pot1} Holy damage.", level=25, dmg_class=_DMG_MAGIC,
         AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS, SpellVisualID_1=128,
@@ -577,11 +578,12 @@ sunlight_echo_201233 = spell(
     id=201233, name='Sunlight', school=_HOLY, attributes=0,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=_FAR_RANGE,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=5.2796, ap_potency=5.2796, potency_kind='direct',
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=5.4892, ap_potency=5.4892, potency_kind='direct',
                     implicit_target_a=6)],
     spell_icon_id=2176,
     notes="paladin-rework HOLY §4.5: Sunlight echo - identical data to 201232 (same scaling script); never rolls an echo itself. Effect 1 sp_potency 7.5 -> 6.2925 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839). Effect 1 ap_potency 7.5 -> 6.2925 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839). Effect 1 sp_potency/ap_potency 6.2925 -> 6.6952 (2026-11-26, raid-buff-sets retune R1, Shockadin-only x1.064), then 6.6952 -> 6.0408 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Shockadin x0.96 from the pre-R1 value, 6.2925 x 0.96)."
-          ' Effect 1 sp_potency and ap_potency 6.0408 -> 5.2796 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).',
+          ' Effect 1 sp_potency and ap_potency 6.0408 -> 5.2796 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).'
+          ' Effect 1 sp_potency and ap_potency 5.2796 -> 5.4892 (x1.0397) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shockadin x1.018 uniform; damage side only, the Shockadin-only rows carry it, the shared seal / Judgement / Exorcism / Crusader Strike rows, Light\'s Hammer and white stay).',
     raw_overrides=_raw(
         "Calls down Sunlight on the target, dealing {pot1} Holy damage.", level=25, dmg_class=_DMG_MAGIC,
         AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS, SpellVisualID_1=128,

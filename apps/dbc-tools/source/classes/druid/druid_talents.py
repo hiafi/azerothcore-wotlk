@@ -1448,7 +1448,7 @@ procs_on(-48483, proc_flags=PROC_FLAG_DONE_SPELL_MELEE_DMG_CLASS, family_name=7,
 # Bestial Fury (FERAL §0.16): its hidden aura (+50% rage from damage, Polymorph immunity) rides with the form.
 linked_spell(bestial_fury_200425.id, bestial_fury_rage_200437.id, type=2,
              comment='Bestial Fury - rage from damage and Polymorph immunity')
-# Bestial Fury +20% physical damage (2026-12-01, gear-scaling GS5 S12, user ruling Bear B).
+# Bestial Fury +35% physical damage (GS5 S12 2026-12-01 +20%, user ruling Bear B; GS5 step 5 2026-12-02 +35%).
 linked_spell(bestial_fury_200425.id, bestial_fury_damage_200475.id, type=2,
              comment='Bestial Fury - physical damage done (GS5 S12)')
 # The everyday bear's Upheaval +130% (2026-11-16, AoE round 3 tank wave on the Normal-tier kits, user ruling: Bear

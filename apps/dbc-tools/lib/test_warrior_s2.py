@@ -237,7 +237,7 @@ NEW_ROW_PINS: dict[int, dict] = {
                 "EquippedItemSubclass": 173555, "SpellLevel": 40, "BaseLevel": 40, "RecoveryTime": 20000,
                 "Category": 0, "CategoryRecoveryTime": 0, "ManaCost": 200, "StartRecoveryCategory": 133,
                 "StartRecoveryTime": 1500, "DefenseType": 2, "Effect_1": EFF_WEAPON_PERCENT,
-                "EffectBasePoints_1": 334, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
+                "EffectBasePoints_1": 314, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
     # ... and its debuff: a visible DUMMY (never aura 271), per caster, d2 0x2
     CS_DEBUFF: {"Name_Lang_enUS": "Colossus Smash", "Attributes": 0, "AttributesEx3": ATTR3_ONE_INSTANCE_PER_CASTER,
                 "SpellClassSet": 4, "SpellClassMask_3": 0x2, "DurationIndex": DUR["6s"], "EquippedItemClass": -1,
@@ -264,7 +264,7 @@ NEW_ROW_PINS: dict[int, dict] = {
     WHIRL: {"Name_Lang_enUS": "Bladestorm", "Attributes": 0x50010, "AttributesEx3": 0x10000,
             "SpellClassSet": 4, "SpellClassMask_1": 0, "SpellClassMask_2": 0x4000, "SpellClassMask_3": 0,
             "MaxTargets": 5, "DefenseType": 2, "SpellLevel": 50, "BaseLevel": 50, "Effect_1": EFF_WEAPON_PERCENT,
-            "EffectBasePoints_1": 149, "ImplicitTargetA_1": 22, "ImplicitTargetB_1": 15, "EffectRadiusIndex_1": 14},
+            "EffectBasePoints_1": 139, "ImplicitTargetA_1": 22, "ImplicitTargetB_1": 15, "EffectRadiusIndex_1": 14},
     # D5 Deep Wounds holder (visible, 6 s, periodic dummy every 1000 ms, d1 0x10) and the hidden tick (no crit)
     DW_HOLDER: {"Name_Lang_enUS": "Deep Wounds", "Attributes": 0, "SpellClassSet": 4, "SpellClassMask_2": 0x10,
                 "DurationIndex": DUR["6s"], "Effect_1": EFF_APPLY_AURA, "EffectAura_1": AURA_PERIODIC_DUMMY,
@@ -312,10 +312,10 @@ NEW_ROW_PINS: dict[int, dict] = {
     # D18 Second Wind heal: hidden HEAL
     SECOND_WIND_HEAL: {"Name_Lang_enUS": "Second Wind", "Attributes": 0x80, "Effect_1": EFF_HEAL,
                        "AttributesEx2": 0},
-    # D17 the sword strike: 120% weapon, melee DmgClass, hidden, not crit-locked
+    # D17 the sword strike: 115% weapon (120% until GS5 step 5), melee DmgClass, hidden, not crit-locked
     SWORD_STRIKE: {"Name_Lang_enUS": "Weapon Specialization", "Attributes": 0x80, "AttributesEx2": 0,
                    "AttributesEx3": 0x10000, "AttributesEx4": 0x800000, "DefenseType": 2, "RangeIndex": 13,
-                   "Effect_1": EFF_WEAPON_PERCENT, "EffectBasePoints_1": 119},
+                   "Effect_1": EFF_WEAPON_PERCENT, "EffectBasePoints_1": 114},
 }
 VISIBLE_IDS = (CS_DEBUFF, AVATAR, SWEEPING, SWEEPING_COPY, WHIRL, DW_HOLDER, MOMENTUM_BUFF, JUGGERNAUT_BUFF,
                *SOA_BUFFS, ENDLESS_RAGE_BUFF, EXPLOITER_DEBUFF, *WRECKING_BUFFS, ANGER_CAPSTONE)
@@ -423,7 +423,7 @@ TOOLTIP_FRAGMENTS = {
     204530: ("Sweeping Strikes by 4 sec", "from 50% to 65%"),
     12281: ("Axes and polearms: critical strike chance and critical strike damage increased by 2%",
             "Maces: armor penetration increased by 5%", "have a 3% chance to grant an extra attack",
-            "120% weapon damage, no more than once every 3 sec"),
+            "115% weapon damage, no more than once every 3 sec"),
     12812: ("increased by 4%", "armor penetration increased by 10%", "have a 6% chance"),
     12813: ("increased by 6%", "armor penetration increased by 15%", "have a 10% chance"),
     204531: ("15% more damage from your next Mortal Strike", "stacking up to 2 times", "Lasts 20 sec"),
@@ -432,7 +432,7 @@ TOOLTIP_FRAGMENTS = {
     46854: ("damage of your Deep Wounds by 15%",), 46855: ("damage of your Deep Wounds by 30%",),
     29834: ("heal you for 2% of the damage they deal", "doubled while you are below 35% health"),
     29838: ("heal you for 4% of the damage they deal",),
-    204490: ("335% weapon damage", "for 6 sec", "damage it takes from you by 22%",
+    204490: ("315% weapon damage", "for 6 sec", "damage it takes from you by 22%",
              "damage bonus is increased by 125% of your Mastery",  # GS5 S7
              "reduces the remaining cooldown of Colossus Smash by 2 sec"),
     46865: ("total Strength by 2% and Stamina by 1%", "next Mortal Strike deals 5% more damage",
@@ -727,11 +727,11 @@ def check_mortal_strike_and_rend(rows: dict) -> list[str]:
     if (_i(ms, "RecoveryTime"), _i(ms, "ManaCost")) != (6000, 250):
         bad.append(f"{MORTAL_STRIKE}: cooldown / cost {(_i(ms, 'RecoveryTime'), _i(ms, 'ManaCost'))}, "
                    "expected (6000, 250) (Q2: row unchanged)")
-    if _i(ms, "EffectBasePoints_2") != 119:
-        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 119 "
+    if _i(ms, "EffectBasePoints_2") != 109:
+        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 109 "
                    "(D29 130%, balance 2026-10-30 x1.5 x1.4 x0.8 x1.1 x0.95: 228%, "
                    "DPS balance pass 1031 Arms x0.75: 171%, BAL1 2026-11-15 +10%: 188%, BAL2 +10%: 207%, BAL4 -5%: 197%, "
-                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%, GS5 C3: 140%, GS5 C6: 120%)")
+                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%, GS5 C3: 140%, GS5 C6: 120%, GS5 step 5: 110%)")
     # Q9 (user ruling 2026-10-30): Rend needs any melee weapon (the stock gate); the weapon talents fold into it
     # through the core's normal item-gated aura-79 path (second ruling 2026-10-30: no divide-out hook)
     if (_i(rend, "EquippedItemClass"), _i(rend, "EquippedItemSubclass")) != (2, 173555):

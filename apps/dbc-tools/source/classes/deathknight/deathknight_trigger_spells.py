@@ -789,8 +789,8 @@ frost_strike_66196 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.504, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=71, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=5.9198, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2740,
@@ -804,6 +804,7 @@ frost_strike_66196 = spell(
         'the main hand\'s.'
         ' weapon_potency 62 -> 105 and sp_potency 5.15 -> 8.755 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost Strike x1.70 so FrostDkObliterationSim 1T keeps ~1,080 after the Breath x0.70 cut; shared by every Frost DK build, the off-hand copy follows the main hand).'
         ' weapon_potency 105 -> 90 and sp_potency 8.755 -> 7.504 (the off-hand copy follows 49143, x0.857) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' weapon_potency 90 -> 71 (x0.789, whole) and sp_potency 7.504 -> 5.9198 (x0.789) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand; still the FULL-flat copy).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly strike the enemy with your off-hand weapon for $s1% weapon damage plus {pot2.avg} as Frost damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RuneCostID': 1824, 'SpellClassMask_2': 4, 'SpellClassSet': 15, 'SpellLevel': 10, 'SpellVisualID_1': 11612, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -822,8 +823,8 @@ obliterate_66198 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=107, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=4.4963, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=85, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=3.5719, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2639,
@@ -839,6 +840,7 @@ obliterate_66198 = spell(
         'main hand\'s. d1 b17 is kept: the Killing Machine crit mod (203320) reaches the copy. '
         'weapon_potency 118 -> 130 and sp_potency 5 -> 5.5 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%; mirrors 203054).'
         ' weapon_potency 98 -> 107 (x1.092, whole number) and sp_potency 4.125 -> 4.4963 (x1.09) (2026-12-01, gear-scaling GS5 S7, user ruling Obliteration A: Killing Machine chance halved, Obliterate x1.09).'
+        ' weapon_potency 107 -> 85 (x0.794, whole) and sp_potency 4.4963 -> 3.5719 (x0.794) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A brutal instant attack with your off-hand weapon that deals $s1% weapon damage plus {pot2.avg}.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RuneCostID': 2330, 'SpellClassMask_2': 131072, 'SpellClassSet': 15, 'SpellLevel': 20, 'SpellVisualID_1': 11613, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -942,7 +944,7 @@ scourge_strike_55090 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=65, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=55, implicit_target_a=6),
         Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=-1, implicit_target_a=6),
         Effect(type=EffectType.DUMMY, base_points=11, implicit_target_a=6),
     ],
@@ -968,6 +970,8 @@ scourge_strike_55090 = spell(
         ' weapon_potency 90 -> 80 (x0.889, a multiple of 5; the Shadow part 70890 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut).'
         ' weapon_potency 80 -> 65 (x0.8125, a multiple of 5; the Shadow part 70890 follows) (2026-11-29, GS5 P2 Proc '
         'Chance levers: pays for Boiling Blight +50% (Unholy Minion A, shared with Plague)).'
+        ' weapon_potency 65 -> 55 (x0.846, a multiple of 5; the Shadow part 70890 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared spells '
+        'at the Minion factor x~0.89 (Minion and Plague cast it); Plague makes up with its Festering Wounds).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'CumulativeAura': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An unholy strike that deals ${$s1*$<outbreak>}% weapon damage as Physical damage, plus $s3% of that damage as Shadow damage for each of your diseases on the target. Bursts half the Festering Wounds on the target, rounded down, minimum 2. Each rune it spends has a 33% chance to return as a Death Rune.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 2602, 'SpellClassMask_2': m.SCOURGE_STRIKE, 'SpellClassSet': 15, 'SpellLevel': 15, 'SpellPriority': 50, 'SpellVisualID_1': 11832, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -4379,7 +4383,7 @@ gargoyle_strike_51963 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=60.0, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=53.4, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=213,
     notes="Effect 1 sp_potency 60.0 -> 63.0 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05), then 63.0 -> 65.0 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: visible number to a multiple of 5, x1.083 on 60). Effect 1 sp_potency 65.0 -> 60.0 (x0.923, a multiple of 5) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut). RETUNE 2026-10-25: sp_potency 100 -> 60 [tune] (Unholy U36 TUNE on the re-anchored footing). "
@@ -4398,7 +4402,9 @@ gargoyle_strike_51963 = spell(
           "S3a (U17 / user ruling 2026-10-25): cast 1.6 s - BOTH cast_time_ms=1600 (the potency time basis) and the raw "
           "CastingTimeIndex 130 (SpellCastTimes 130 = 1600 ms); was 2000 / index 5. sp_potency 16.8 -> 100 [tune] (the "
           "pet's AP-to-SP scaling auras feed spell power), SpellLevel 55 -> 60 (L6; the generator owns BaseLevel). "
-          "Rebound to spell_dk_gargoyle_strike_rework (end of this file); only creature 27829 casts it.",
+          "Rebound to spell_dk_gargoyle_strike_rework (end of this file); only creature 27829 casts it. "
+          "Effect 1 sp_potency 60.0 -> 53.4 (x0.89) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared minions at the Minion factor x~0.89; "
+          "Plague makes up with its Festering Wounds).",
     raw_overrides={'FacingCasterFlags': 1, 'CastingTimeIndex': 130, 'InterruptFlags': 15, 'ProcChance': 101, 'SpellLevel': 60, 'DurationIndex': 0, 'Speed': 20.0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4379, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Inflicts {pot1} Nature damage to the enemy.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 unbind_bonus_coefficients(gargoyle_strike_51963)  # stale spell_bonus_data row overrode the potency coefficient (D1)

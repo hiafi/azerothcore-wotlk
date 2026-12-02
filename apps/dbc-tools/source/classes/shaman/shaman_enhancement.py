@@ -445,8 +445,8 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
            notes: str, magic: bool, **raw_extra):
     """An Elemental Burst: SCHOOL_DAMAGE 150 potency per target on the area around a destination (Fire Nova 8349's A 87 /
     B 16 shape, 5 yd), triggered by Shaman::CastElementalBurst at the shaman's target (or the shaman), range 50000 (L6)."""
-    sp = 142.5245 if magic else 0.0
-    ap = 0.0 if magic else 195.239
+    sp = 116.8701 if magic else 0.0
+    ap = 0.0 if magic else 160.096
     raw = _raw(spell_description, '', 15, family=magic, DefenseType=1 if magic else 2, PreventionType=1 if magic else 0,
                AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, **raw_extra)
     return spell(
@@ -461,6 +461,7 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
               ' sp_potency / ap_potency 284.5013 -> 213.376 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.75).'
               ' sp_potency / ap_potency 213.376 -> 195.239 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
               ' Magic bursts only (Flame / Storm Burst): sp_potency 195.239 -> 142.5245 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73); Wind Burst keeps ap_potency 195.239.'
+              ' Magic bursts sp_potency 142.5245 -> 116.8701, Wind Burst ap_potency 195.239 -> 160.096 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay)'
               '. Area targets as Fire Nova 8349 (A 87 DEST_DEST, B 16, radius 5 yd = BURST_RADIUS_YD) so the caster picks the '
               'centre by the cast target (the shaman\'s current target, else the shaman); spell_sha_enh_burst filters to '
               'enemies in combat with the shaman or the group and keeps the BURST_TARGETS nearest (Q16). Triggered with no '
@@ -526,8 +527,8 @@ def _gust(spell_id: int, name: str, potency: float, description: str, notes: str
 
 
 gust_202391 = _gust(
-    202391, 'Gust', 33.205, 'Deals {pot1} Physical damage to the target.',
-    'the Gust: rolled by Wind / Elemental Ascendance (the aura proc rows below) and by the Wind Spirit. ap_potency 35.0 -> 42.35 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). ap_potency 42.35 -> 44.2558 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the Gust splash 202392 stays at 42.35, an AoE number left for the AoE pass). ap_potency 44.2558 -> 36.29 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82; the splash 202392 still stays at 42.35). ap_potency 36.29 -> 33.205 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915); the splash 202392 stays at 42.35, an AoE number).')
+    202391, 'Gust', 27.2281, 'Deals {pot1} Physical damage to the target.',
+    'the Gust: rolled by Wind / Elemental Ascendance (the aura proc rows below) and by the Wind Spirit. ap_potency 35.0 -> 42.35 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). ap_potency 42.35 -> 44.2558 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the Gust splash 202392 stays at 42.35, an AoE number left for the AoE pass). ap_potency 44.2558 -> 36.29 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82; the splash 202392 still stays at 42.35). ap_potency 36.29 -> 33.205 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915); the splash 202392 stays at 42.35, an AoE number). ap_potency 33.205 -> 27.2281 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay); the splash 202392 stays at 42.35, an AoE number.')
 gust_splash_202392 = _gust(
     202392, 'Gust', 42.35, 'Deals {pot1} Physical damage to the target.',
     'the Gust splash, as much as the Gust since S17 (half before), cast by spell_sha_enh_gust at up to GUST_SPLASH_TARGETS other enemies within '

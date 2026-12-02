@@ -296,9 +296,10 @@ NEW_ROW_PINS: dict[int, dict] = {
                            EffectSpellClassMaskA_1=0, EffectSpellClassMaskA_2=0x400, EffectSpellClassMaskA_3=0),
     # D11 Blood Craze heal: hidden instant HEAL that Titan's Grip's -10% healing reaches (no IGNORE_CASTER_MODIFIERS)
     BC_HEAL: _buff("Blood Craze", "inf", Attributes=0x80, AttributesEx3=0, Effect_1=EFF_HEAL, Effect_2=0),
-    # D31 Titan's Grip: visible all-damage / all-healing -10% (final bp -11), not passive, class -1
+    # D31 Titan's Grip: visible all-damage -15% (final bp -16, GS5 step 5) / all-healing -10% (bp -11), not passive,
+    # class -1
     TG_PENALTY: _buff("Titan's Grip", "inf", Attributes=0, Effect_1=EFF_APPLY_AURA, EffectAura_1=AURA_DMG_DONE_PCT,
-                      EffectMiscValue_1=127, EffectBasePoints_1=-11, Effect_2=EFF_APPLY_AURA,
+                      EffectMiscValue_1=127, EffectBasePoints_1=-16, Effect_2=EFF_APPLY_AURA,
                       EffectAura_2=AURA_HEAL_DONE_PCT, EffectBasePoints_2=-11, Effect_3=0),
     # D15 Bloodsurge buff: next Slam | Cleave free (e0 d0 0x600000) and +60% damage (e1, GS5 P2), 15 s, one charge,
     # no spell_proc

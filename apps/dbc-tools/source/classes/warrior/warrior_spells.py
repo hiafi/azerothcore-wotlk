@@ -847,8 +847,8 @@ overpower_7384 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=125, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=12.6138, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=120, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=12.1092, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=battlelord_tooltip,
@@ -871,6 +871,7 @@ overpower_7384 = spell(
           ' Effect 1 weapon_potency 135 -> 165 (x1.222); Effect 2 sp_potency 13.6229 -> 16.6502 (x1.222) (2026-11-29, gear-scaling GS5 P4, user ruling: Arms A, Overpower is the Taste for Blood proc payoff; Sudden Death back to 5/10/15%, Rend x0.80).'
           ' Effect 1 weapon_potency 165 -> 140; Effect 2 sp_potency 16.6502 -> 14.1275 (x0.848) (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, pays for Avatar +20% damage; C4 120 s Avatar uptime 32.4% x 1,621 DPS x 0.2 = +105 against Mortal Strike 285.8 x 0.143 = -41 and Overpower 387.0 x 0.152 = -59, both raised 6.5% by Avatar themselves: net ~-2).'
           ' Effect 1 weapon_potency 140 -> 125; Effect 2 sp_potency 14.1275 -> 12.6138 (x0.893) (2026-12-01, gear-scaling GS5 S7, user ruling Arms A: pays for Improved Overpower +30/60% crit; 66 Overpower damage x1.784/1.984 = 0.899).'
+          ' Effect 1 weapon_potency 125 -> 120; Effect 2 sp_potency 12.6138 -> 12.1092 (x0.96, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).'
     ),
     raw_overrides={'AttributesEx': 1476395520, 'AttributesEx3': 1024, 'AttributesEx4': 512, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CasterAuraSpell': 204403, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly overpower the enemy, dealing ${$m1*$<bl>}% weapon damage plus {pot2.avg*bl}. Usable only with an Overpower charge. Parrying an attack grants a charge.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 0, 'SpellClassMask_1': 4, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 12, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1207,8 +1208,8 @@ mortal_strike_12294 = spell(
     duration_ms=10000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-51, implicit_target_a=6, apply_aura=AuraType.MOD_HEALING_PCT, misc_value=127),
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=120, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=9.6073, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=110, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=8.8067, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=improved_mortal_strike_tooltip,
@@ -1234,6 +1235,7 @@ mortal_strike_12294 = spell(
           ' Effect 2 weapon_potency 155 -> 140 (x0.903, multiple of 5); Effect 3 sp_potency 12.4094 -> 11.2085 (x0.903) (2026-11-29, gear-scaling GS5 C3 Arms trim: C2 1,553 at 120 s, Mortal Strike 319 DPS x 0.097 = -31 -> ~1,522; Mortal Strike is'
           ' Arms-only, Overpower is shared with the parrying Protection warrior).'
           ' Effect 2 weapon_potency 140 -> 120; Effect 3 sp_potency 11.2085 -> 9.6073 (x0.857) (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, pays for Avatar +20% damage; C4 120 s Avatar uptime 32.4% x 1,621 DPS x 0.2 = +105 against Mortal Strike 285.8 x 0.143 = -41 and Overpower 387.0 x 0.152 = -59, both raised 6.5% by Avatar themselves: net ~-2).'
+          ' Effect 2 weapon_potency 120 -> 110; Effect 3 sp_potency 9.6073 -> 8.8067 (x0.917, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Healing received is reduced.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A vicious strike that deals ${$m2*$<ims>}% weapon damage plus {pot3.avg*ims} and wounds the target, reducing the healing it receives by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'SpellClassMask_1': 33554432, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

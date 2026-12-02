@@ -385,7 +385,7 @@ avalanche_203321 = spell(
     id=203321, name='Avalanche', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=21.25, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=19.7051, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_ICICLE,
@@ -397,6 +397,7 @@ avalanche_203321 = spell(
         '(L6). d2 b16 FROST_OTHER_MAGIC (Runic Focus 200% crit and Razorice read it). AttributesEx3 SUPPRESS_CASTER_PROCS: '
         'rolls no procs and grants no Killing Machine. SpellVisual 14570 (Ice Burst).'
         ' ap_potency 25.0 -> 21.25 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' ap_potency 21.25 -> 19.7051 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910; shared Frost spells x~0.9273 (Breath lands with Gravefrost 60%), Obliteration makes up with its Threat of Thassarian off-hand copies).'
     ),
     raw_overrides=_base_raw(
         27, 'Icicles deal {pot1} Frost damage.', SpellClassMask_3=m.FROST_OTHER_MAGIC, DefenseType=1, PreventionType=1,
@@ -415,8 +416,8 @@ heart_strike_offhand_203322 = spell(
     id=203322, name='Heart Strike', school=School.NORMAL, attributes=_ATTR0_IS_ABILITY | 0x40000 | _ATTR0_NO_ACTIVE_DEFENSE,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=95, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.875, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=75, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=6.2171, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_HEART_STRIKE,
@@ -433,6 +434,7 @@ heart_strike_offhand_203322 = spell(
         'target only (no chain_targets). SpellLevel 1 (as 55050). d0 b24 HEART_STRIKE (so Gravefrost / Vendetta / the HS '
         'readers match it); triggered, so no Threat of Thassarian loop and no rune cost. Physical (School NORMAL, '
         'DefenseType 2), so the engine\'s off-hand path applies; a school switch (Gravefrost) is the helper\'s job.'
+        ' weapon_potency 95 -> 75 (x0.789, whole) and sp_potency 7.875 -> 6.2171 (x0.789) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand; Blood\'s Heart Strike 55050 is untouched).'
     ),
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_DEATHKNIGHT, 'SpellClassMask_1': m.HEART_STRIKE, 'EquippedItemClass': 2,

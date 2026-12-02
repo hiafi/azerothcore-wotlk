@@ -1263,7 +1263,7 @@ divine_storm_53385 = spell(
     effects=[
         Effect(type=EffectType.DUMMY, base_points=149, implicit_target_a=1),
         Effect(type=EffectType.DUMMY, base_points=24, implicit_target_a=1),
-        Effect(type=31, weapon_potency=60, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
+        Effect(type=31, weapon_potency=55, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
     ],
     spell_icon_id=3027,
     notes='pulled from existing data'
@@ -1272,7 +1272,8 @@ divine_storm_53385 = spell(
           ' Effect 3 weapon_potency 126 -> 140 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Retribution-only x1.13 = 142.38, shown as a multiple of 5: x1.111).'
           ' Effect 3 weapon_potency 140 -> 120 (x0.857, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 3 weapon_potency 120 -> 110 (x0.917, nearest 5 to the x0.932 group factor) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 3 weapon_potency 110 -> 60 (x0.545, nearest 5 to x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 3 weapon_potency 110 -> 60 (x0.545, nearest 5 to x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 3 weapon_potency 60 -> 55 (x0.917, nearest 5 to x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides={'AttributesEx': 16, 'AttributesEx5': 32768, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant weapon attack that causes $s3% of weapon damage to up to 5 enemies within $a3 yards.  The Divine Storm heals up to 3 injured party or raid members for a total of $s2% of the damage caused.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'MaxTargets': 5, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 131072, 'SpellClassSet': 10, 'SpellLevel': 40, 'SpellVisualID_1': 12006, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1608,7 +1609,7 @@ blade_of_justice_201400 = spell(
     mana_cost_pct=4,
     range_yards=20.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=29.5786, ap_potency=29.5786, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=26.606, ap_potency=26.606, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.1: 100 / 100 potency, 10 s cooldown (< 30 s: no Cooldown Haste), BoJ bit d2 0x800, learn 30. Visual = Crusader Strike SV 8316 placeholder (VFX follow-up). '
@@ -1620,7 +1621,8 @@ blade_of_justice_201400 = spell(
           ' sp_potency 62.7997 -> 69.0797; ap_potency 62.7997 -> 69.0797 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 69.0797 -> 58.2348 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 1 sp_potency and ap_potency 58.2348 -> 52.819 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 1 sp_potency and ap_potency 52.819 -> 29.5786 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 1 sp_potency and ap_potency 52.819 -> 29.5786 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 sp_potency and ap_potency 29.5786 -> 26.606 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides=_raw(
         castable=True,
         SpellClassMask_3=m.BLADE_OF_JUSTICE,
@@ -1648,7 +1650,7 @@ execution_sentence_burst_201411 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=79.5078, ap_potency=79.5078, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=71.5173, ap_potency=71.5173, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90212,
     notes='paladin-rework S1 RETRIBUTION §4.3: the hammer\'s main-target strike, 180 / 180, triggered only. Range 50000 (the hammer can expire with the paladin far away). '
@@ -1661,7 +1663,8 @@ execution_sentence_burst_201411 = spell(
           ' sp_potency 168.8057 -> 185.6863; ap_potency 168.8057 -> 185.6863 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 185.6863 -> 156.5361 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 1 sp_potency and ap_potency 156.5361 -> 141.9782 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 1 sp_potency and ap_potency 141.9782 -> 79.5078 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 1 sp_potency and ap_potency 141.9782 -> 79.5078 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 sp_potency and ap_potency 79.5078 -> 71.5173 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides=_raw(
         AttributesEx2=0x4,  # SPELL_ATTR2_IGNORE_LINE_OF_SIGHT: script-cast at a target / dest the paladin may not see
         SpellClassMask_3=m.EXECUTION_SENTENCE,
@@ -1687,13 +1690,14 @@ execution_sentence_splash_201412 = spell(
     range_yards=50000.0,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, sp_potency=63.0, ap_potency=63.0, potency_kind='direct',
+            type=EffectType.SCHOOL_DAMAGE, sp_potency=56.6685, ap_potency=56.6685, potency_kind='direct',
             implicit_target_a=87, implicit_target_b=16, radius_yards=5.0,
         ),
     ],
     spell_icon_id=90212,
     notes='paladin-rework S1 RETRIBUTION §4.3: splash around the target / corpse, 90 / 90, 5 yd, MaxTargets 4 (starting value: the main target plus 4 = "burst up to 5"). Triggered only.'
-          ' Effect 1 sp_potency/ap_potency 90.0 -> 63.0 (2026-10-31, DPS balance pass 1031, user ruling: Retribution damage -30%).',
+          ' Effect 1 sp_potency/ap_potency 90.0 -> 63.0 (2026-10-31, DPS balance pass 1031, user ruling: Retribution damage -30%).'
+          ' Effect 1 sp_potency and ap_potency 63.0 -> 56.6685 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides=_raw(
         AttributesEx2=0x4,  # SPELL_ATTR2_IGNORE_LINE_OF_SIGHT: script-cast at a target / dest the paladin may not see
         MaxTargets=4,
@@ -1722,7 +1726,7 @@ execution_sentence_201410 = spell(
     duration_ms=10000,
     effects=[
         Effect(
-            type=EffectType.APPLY_AURA, sp_potency=15.9015, ap_potency=15.9015, potency_kind='periodic', implicit_target_a=6,
+            type=EffectType.APPLY_AURA, sp_potency=14.3034, ap_potency=14.3034, potency_kind='periodic', implicit_target_a=6,
             apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000,
         ),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.MOD_DAMAGE_FROM_CASTER),
@@ -1738,7 +1742,8 @@ execution_sentence_201410 = spell(
           ' Effect 1 (periodic) sp_potency 33.7611 -> 37.1372; ap_potency 33.7611 -> 37.1372 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.10).'
           ' Effect 1 (periodic) sp_potency and ap_potency 37.1372 -> 31.3072 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 1 (periodic) sp_potency and ap_potency 31.3072 -> 28.3956 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 28.3956 -> 15.9015 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 28.3956 -> 15.9015 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 15.9015 -> 14.3034 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides=_raw(
         castable=True,
         AuraDescription_Lang_Mask=16712190,
@@ -1776,7 +1781,7 @@ wake_of_ashes_201413 = spell(
     range_yards=RANGE_SELF,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, sp_potency=124.3817, ap_potency=124.3817, potency_kind='direct',
+            type=EffectType.SCHOOL_DAMAGE, sp_potency=111.8813, ap_potency=111.8813, potency_kind='direct',
             implicit_target_a=104, radius_yards=12.0,
         ),
     ],
@@ -1788,7 +1793,8 @@ wake_of_ashes_201413 = spell(
           ' sp_potency 264.081 -> 290.4891; ap_potency 264.081 -> 290.4891 (2026-11-26, raid-buff-sets retune R3, user ruling: Retribution-only x1.1).'
           ' Effect 1 sp_potency and ap_potency 290.4891 -> 244.8845 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
           ' Effect 1 sp_potency and ap_potency 244.8845 -> 222.1102 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
-          ' Effect 1 sp_potency and ap_potency 222.1102 -> 124.3817 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).',
+          ' Effect 1 sp_potency and ap_potency 222.1102 -> 124.3817 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 sp_potency and ap_potency 124.3817 -> 111.8813 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides=_raw(
         castable=True,
         MaxTargets=5,

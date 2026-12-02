@@ -2272,7 +2272,7 @@ namespace DeathKnight
         int32 share = SharePct(ownerAp, GetMinionApSharePct(kind));
         // GS5 S12 / S13 (2026-12-01, user rulings, Minion A): Lesser Ghouls take MINION_LESSER_GHOUL_WEAPON_DPS_PCT
         // of the owner's main-hand weapon DPS as attack power (the Mental Quickness shape: 0 for a caster weapon), the
-        // Necromancy capstone's "750% of your main-hand weapon's damage per second"; their attack power share is 0.
+        // Necromancy capstone's "400% of your main-hand weapon's damage per second"; their attack power share is 0.
         if (kind == MinionKind::LesserGhoul)
             share += int32(std::lround(SpellPotency::GetHybridConversionWeaponDps(owner) *
                 float(DeathKnightData::MINION_LESSER_GHOUL_WEAPON_DPS_PCT) / 100.0f));

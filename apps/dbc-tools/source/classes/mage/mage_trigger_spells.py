@@ -45,7 +45,7 @@ arcane_missile_7268 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=42.0472, potency_kind='direct', implicit_target_a=77),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=36.8289, potency_kind='direct', implicit_target_a=77),
     ],
     spell_icon_id=225,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 8); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | Bugfix (playtest report, 2026-09-08): SpellVisualID_1 was left at rank 1\'s own value (268) instead of being carried over from the max rank\'s damage sub-spell (25346, mage.csv/npc.csv - SpellVisualID_1 270) like every other field in this bootstrap was - "arcane missiles has the rank 1 model instead of the max rank model for its missiles". Fixed to 270. Potency system P5 (Mage pass): converted to sp_potency=72.9 (potency-report default, base/coef already agreed). Effect 1 sp_potency 72.9 -> 94.8 (2026-10-08, DPS balance pass, user ruling: Arcane Missiles +30%).'
@@ -60,7 +60,8 @@ arcane_missile_7268 = spell(
           ' sp_potency 64.4847 -> 80.6059 (2026-11-27, gear-scaling channel haste fix, user ruling: Arcane Missiles x1.25; the channel now keeps its base tick count under haste, Arcane 1,387 -> ~1,515).'
           ' sp_potency 80.6059 -> 74.1574 (2026-11-28, same pass, user ruling Arcane Missiles x1.25 overshot: Arcane 1,567 x60; Missiles net x1.15 vs GS3 R2, aiming ~1,520).'
           ' sp_potency 74.1574 -> 44.4944 (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Missile x0.60 to move damage off the Missile Barrage roll; paid back on Arcane Blast/Barrage via Arcane Empowerment 20/40/60% and Arcane Blast x1.02).'
-          ' sp_potency 44.4944 -> 42.0472 (x0.945) (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: holds ilvl 66 with Arcane Blast 30451, est. +4.5% at 66 before the trim).',
+          ' sp_potency 44.4944 -> 42.0472 (x0.945) (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: holds ilvl 66 with Arcane Blast 30451, est. +4.5% at 66 before the trim).'
+          ' sp_potency 42.0472 -> 36.8289 (x0.876) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arcane x0.877 uniform; the Arcane Overload shares 85 -> 75 (x0.882, round tooltip numbers), the other Arcane damage x0.876 to land 1,520).',
     raw_overrides={'AttributesEx2': 4, 'AttributesEx3': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 8, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Launches Arcane Missiles at the enemy, causing {pot1} Arcane damage every $5143t2 sec for $5143d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_1': 2097152, 'SpellClassSet': 3, 'SpellLevel': 8, 'SpellPriority': 50, 'SpellVisualID_1': 270},
 )
 
@@ -209,7 +210,7 @@ living_bomb_44461 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.3312, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=38.4589, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
     ],
     spell_icon_id=3000,
     notes="single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 60); RealPointsPerLevel from rank1→top rank's own top level (86, chain has a gap at 60) slope (anchor rank 55362, rank 3); coefficient/cast_time_ms/mana_cost_pct from max rank (55362, rank 3); MaxLevel set to 80 | potency system P5 (Mage pass): converted to sp_potency=114.4 (mage-potency-proposals.txt) - cast natively via spell_mage_living_bomb::AfterRemove's caster->CastSpell(target, id, true) (no custom bp), so it's a genuine potency candidate, not script-driven. Effect 1 sp_potency 114.4 -> 91.5 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana)."
@@ -221,7 +222,8 @@ living_bomb_44461 = spell(
           ' Effect 1 sp_potency 46.6123 -> 43.8156 (2026-11-26, raid-buff-sets retune R3, user ruling: Fire x0.94).'
           ' Effect 1 sp_potency 46.6123 -> 45.2139 (2026-11-26, raid-buff-sets retune R4: Fire x0.97 instead of x0.94, R3 measured 1,448).'
           ' Effect 1 sp_potency 45.2139 -> 42.3202 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
-          ' sp_potency 42.3202 -> 40.3312 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).',
+          ' sp_potency 42.3202 -> 40.3312 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
+          ' sp_potency 40.3312 -> 38.4589 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).',
     raw_overrides={'AttributesEx2': 1073741824, 'AttributesEx5': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 60, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The target becomes a Living Bomb, taking $44457o1 Fire damage over $44457d.  After $44457d or when the spell is dispelled, the target explodes dealing {pot1} Fire damage to all enemies within $44461a1 yards.', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_1': 12582935, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 65536, 'SpellClassSet': 3, 'SpellLevel': 60, 'SpellPriority': 50, 'SpellVisualID_1': 10693},
 )
 
@@ -3092,9 +3094,9 @@ empowered_fire_31656 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=6, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=33, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=6, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 1: scaling 7% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (33) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3103,7 +3105,8 @@ empowered_fire_31656 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +7% on Fireball and Pyroblast"
           " direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +7% on the Fireball, Pyroblast and "
           "Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance marker; "
-          "spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 6 -> 4 (+7% -> +5%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 33, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3120,9 +3123,9 @@ empowered_fire_31657 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=13, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=66, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=13, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 2: scaling 14% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (66) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3131,7 +3134,8 @@ empowered_fire_31657 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +14% on Fireball and "
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +14% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
-          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 13 -> 9 (+14% -> +10%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 67, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3148,9 +3152,9 @@ empowered_fire_31658 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=100, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 3: scaling 20% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (100) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3159,7 +3163,8 @@ empowered_fire_31658 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +20% on Fireball and "
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +20% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
-          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 19 -> 14 (+20% -> +15%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -5445,13 +5450,14 @@ arcane_overload_200092 = spell(
     range_yards=30.0,
     effects=[
         Effect(type=EffectType.SCHOOL_DAMAGE, die_sides=0, implicit_target_a=6, misc_value=6),
-        Effect(type=EffectType.DUMMY, base_points=85, die_sides=0, implicit_target_a=6),
+        Effect(type=EffectType.DUMMY, base_points=75, die_sides=0, implicit_target_a=6),
         # Both shares are shown in 200079's tooltip ($200092s2% / $200092s3%), so they are round numbers (GS3 review fix,
         # 2026-11-27): 60% of the mana spent and 60% of spell power (was 62 and round(34 x 0.975 x 0.926 x SP_COEF_SCALE) = 59).
         # GS5 C1 (2026-11-29): both 60 -> 90. GS5 S12 (2026-12-01): both 90 -> 85 (Overload +150% of Mastery).
         # GS5 S13 (2026-12-01): both 85 -> 70 (Overload +500% of Mastery). GS5 S14 (2026-12-01): back to 85 (Overload
         # +150% of Mastery again; the Arcane Echo capstone and the 175% Clearcasting / Missile Barrage clause instead).
-        Effect(type=EffectType.DUMMY, base_points=85, die_sides=0, implicit_target_a=6),
+        # GS5 step 5 (2026-12-02): both 85 -> 75 (Arcane x0.877 ilvl 66 retune, x0.882 on the rounded shares).
+        Effect(type=EffectType.DUMMY, base_points=75, die_sides=0, implicit_target_a=6),
     ],
     spell_icon_id=2210,
     notes="Bugfix (playtest report, 2026-09-08) - implicit_target_a was 1 (TARGET_UNIT_CASTER), a leftover default that made this sub-spell always hit the caster instead of the passed CastCustomSpell target ('Arcane Overload deals damage to you and not the target'); fixed to 6 (TARGET_UNIT_TARGET_ENEMY). misc_value (the SPELL_EFFECT_SCHOOL_DAMAGE school index, 0=Physical/6=Arcane - distinct from the row's own SchoolMask column, which was already 64/Arcane) was left at its 0 default, so the hit rolled as Physical damage ('needs to be in the Arcane School'); fixed to 6. Original note: Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch D) - Arcane Overload's (10,1) actual damage-dealing sub-spell, hit once per target (primary + AoE-around-caster, apps/dbc-tools' own 200079 effect2) by spell_mage_arcane_overload. die_sides=0 so the CastCustomSpell-injected value (mana spent + placeholder spell power coefficient, with falloff beyond 5 targets) is used exactly as passed."
@@ -5464,7 +5470,8 @@ arcane_overload_200092 = spell(
           ' Effects 2 and 3 base_points 60 -> 90 (2026-11-29, gear-scaling GS5 C1, user ruling: Arcane Overload 60/60% -> 90/90%, the Cooldown Haste lever, paid for by Arcane Blast x0.89 with Arcane Power 25%).'
           ' Effects 2 and 3 base_points 90 -> 85 (2026-12-01, gear-scaling GS5 S12, user ruling Arcane: Overload\'s damage +150% of Mastery as Arcane Concentration r3\'s Capstone Bonus; the shares hold ilvl 66).'
           ' Effects 2 and 3 base_points 85 -> 70 (2026-12-01, gear-scaling GS5 S13, user ruling Arcane: no haste on Overload; its Mastery clause 150% -> 500% instead, the shares hold ilvl 66 (est. -0.4%)).'
-          ' Effects 2 and 3 base_points 70 -> 85 (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: S13\'s Overload raise reverted, Overload back to +150% of Mastery; growth moves to the Arcane Echo capstone on Arcane Potency and the Clearcasting / Missile Barrage clause at 175%).',
+          ' Effects 2 and 3 base_points 70 -> 85 (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: S13\'s Overload raise reverted, Overload back to +150% of Mastery; growth moves to the Arcane Echo capstone on Arcane Potency and the Clearcasting / Missile Barrage clause at 175%).'
+          ' Effects 2 and 3 base_points 85 -> 75 (x0.882) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arcane x0.877 uniform; the Arcane Overload shares 85 -> 75 (x0.882, round tooltip numbers), the other Arcane damage x0.876 to land 1,520).',
     raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 6, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Arcane damage.', 'SpellClassMask_3': 2},
 )
 
@@ -5556,8 +5563,8 @@ meteor_impact_200096 = spell(
     radius_yards=8.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.8367, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
-        Effect(type=EffectType.PERSISTENT_AREA_AURA, sp_potency=41.257, potency_kind='periodic', implicit_target_a=28, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=125.7163, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
+        Effect(type=EffectType.PERSISTENT_AREA_AURA, sp_potency=39.3417, potency_kind='periodic', implicit_target_a=28, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, radius_yards=8.0),
     ],
     spell_icon_id=1516,
     notes="Fire Mage rework sec 2 - Meteor's impact + ground burn, cast by spell_mage_meteor 3 sec after the player's Meteor (200095). Same shape as Flamestrike (2120): effect1 direct damage to every enemy in the 8yd area, effect2 a 4-sec persistent ground aura ticking every 1 sec. Budget (user call, 2026-09-15): ~2x Flamestrike - direct 751+14.1/lvl (die 41) vs Flamestrike's 51+7.4955/lvl anchored at Meteor's own SpellLevel 58; burn 160+3.3/lvl per 1-sec tick x4 vs Flamestrike's 84->117 per 2-sec tick x4. Only the impact can crit -> only the impact banks Ignite (sec 4.1a); the burn is periodic and never does. SpellVisualID_1 90003 (patch_mage_vfx_models.py) - superseded the earlier Flamestrike reuse (10383) now that a purpose-built Ascension model exists: InstantAreaKit + PersistentAreaKit both point at the same kit wrapping mage_meteor_impactstate_world, so the burst and the 4-sec ground-burn's own visual are the same asset (its name suggests it's already a combined burst+decal, not two separate assets - see docs/reworks/fire-mage-rework.md). | potency system P5 (Mage pass): eff1 converted to sp_potency=299.1 (mage-potency-proposals.txt). eff2 (PERSISTENT_AREA_AURA burn) is invisible to potency_report.py's classifier (same gap P4 found on Rain of Fire, also hit on Flamestrike eff2 this stage) - converted by hand to sp_potency=93.6, the base-damage-implied potency from its live 160+3.3/lvl @ 1s tick (V60=167) vs its old explicit 0.15 dot_bonus (52.5-implied) - a notably large (~78%) disagreement, well above every other row this stage, flagged prominently for review since it wasn't independently user-reviewed and the two source numbers disagree far more than usual."
@@ -5570,7 +5577,8 @@ meteor_impact_200096 = spell(
           ' Effect 1 sp_potency 152.3688 -> 143.2367 Effect 2 sp_potency 47.6822 -> 44.8213 (2026-11-26, raid-buff-sets retune R3, user ruling: Fire x0.94).'
           ' Effect 1 sp_potency 152.3688 -> 147.7977 Effect 2 sp_potency 47.6822 -> 46.2518 (2026-11-26, raid-buff-sets retune R4: Fire x0.97 instead of x0.94, R3 measured 1,448).'
           ' Effect 1 sp_potency 147.7977 -> 138.3386 Effect 2 sp_potency 46.2518 -> 43.2917 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
-          ' sp_potency 138.3386 -> 131.8367 sp_potency 43.2917 -> 41.257 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).',
+          ' sp_potency 138.3386 -> 131.8367 sp_potency 43.2917 -> 41.257 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
+          ' Effect 1 sp_potency 131.8367 -> 125.7163, Effect 2 sp_potency 41.257 -> 39.3417 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).',
     raw_overrides={'BaseLevel': 58, 'SpellLevel': 58, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellClassMask_3': 32, 'SpellPriority': 50, 'SpellVisualID_1': 90003, 'Targets': 64, 'AttributesEx': 268435592, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to all enemies in the area and burns the ground for {pot2.total} Fire damage over $d.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 sec.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 

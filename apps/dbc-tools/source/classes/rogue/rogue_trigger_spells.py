@@ -2057,12 +2057,15 @@ murder_14158 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=79, misc_value=9),
+        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=79, misc_value=9),
         Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=134,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Murder": eff0 aura 79 MOD_DAMAGE_PERCENT_DONE misc 9 (Physical | Nature, stock 255) +1/2% (stock +2/4%); the stock class mask on aura 79 was inert and is gone. eff1 pct DOT +5/10 on Garrote (MURDER_DOT_READ). Doomblade\'s tick ignores it (IGNORE_CASTER_MODIFIERS).'
+        ' Effect 0 aura 79 Physical | Nature damage +1% -> +3% (base_points 0 -> 2; 2026-12-02, gear-scaling '
+        'GS5 step 5 ilvl 66 retune, user ruling: Assassination x1.042 uniform, Murder 1/2% -> 3/6% = x1.039 '
+        'on all Assassination damage, white included).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2096,12 +2099,15 @@ murder_14159 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=79, misc_value=9),
+        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=79, misc_value=9),
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=134,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Murder": eff0 aura 79 MOD_DAMAGE_PERCENT_DONE misc 9 (Physical | Nature, stock 255) +1/2% (stock +2/4%); the stock class mask on aura 79 was inert and is gone. eff1 pct DOT +5/10 on Garrote (MURDER_DOT_READ). Doomblade\'s tick ignores it (IGNORE_CASTER_MODIFIERS).'
+        ' Effect 0 aura 79 Physical | Nature damage +2% -> +6% (base_points 1 -> 5; 2026-12-02, gear-scaling '
+        'GS5 step 5 ilvl 66 retune, user ruling: Assassination x1.042 uniform, Murder 1/2% -> 3/6% = x1.039 '
+        'on all Assassination damage, white included).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -3919,11 +3925,14 @@ surprise_attacks_32601 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=2119,
     notes=(
         'rogue-rework S3a A2, Combat doc "Surprise Attacks": eff0 pct DAMAGE +2 on SURPRISE_ATTACKS_READ (stale A_1 / A_2 rewritten); the stock aura 202 (finishers cannot be dodged) and eff1 pct DAMAGE are gone (stale B_1 0x2200000e cleared). Ranks 2 / 3 are 203981 / 203982 (rogue_combat.py); the capstone chance is 203982 eff1 ($203982s2).'
+        ' Effect 0 pct DAMAGE +2% -> +1% (base_points 1 -> 0; 2026-12-02, gear-scaling GS5 step 5 ilvl 66 '
+        'retune, user ruling: Combat x0.980 uniform, Surprise Attacks 2/4/6% -> 1/2/3%, a Combat DPS-only '
+        'talent the tank kit does not take).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,

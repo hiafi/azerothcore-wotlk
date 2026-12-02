@@ -228,7 +228,7 @@ AMOUNTS = (
     + [(i, 1, 142, v) for i, v in zip(RL, (15, 30, 45))]
     + [(i, 1, 47, v) for i, v in zip(IR, (1, 2, 3))]
     + [(i, 2, AURA_PCT, v) for i, v in zip(IR, (20, 40, 60))]
-    + [(i, 1, AURA_PCT, v) for i, v in zip(SA_R, (2, 4, 6))]
+    + [(i, 1, AURA_PCT, v) for i, v in zip(SA_R, (1, 2, 3))]  # GS5 step 5 2026-12-02: Combat x0.980 (was 2, 4, 6)
     + [(i, 1, AURA_PCT, v) for i, v in zip((13732, 13863), (45, 90))]  # GS5 S5a 2026-11-30: was 60, 120 (P2: 5, 10)
     + [(i, 1, 290, v) for i, v in zip((13705, 13832, 13843), (1, 2, 3))]
     + [(i, 2, 290, v) for i, v in zip((13715, 13848, 13849), (1, 2, 3))]

@@ -858,7 +858,7 @@ namespace HunterData
     constexpr int32 PET_SWING_MS_TENACITY = 2500; // Tenacity pet swing timer, ms (PET 5.3).
     constexpr int32 PET_TENACITY_STAMINA_BONUS_PCT = 20; // Extra stamina percent for Tenacity pets (PET 5.3).
     constexpr int32 PET_VERSATILITY_SHARE_PCT = 100; // Share of owner versatility the pet inherits, percent (PET 5.3).
-    constexpr int32 PET_WHITE_SCALE_PCT = 25; // Pet white-damage scale, percent (PET 5.3).
+    constexpr float PET_WHITE_SCALE_PCT = 23.4f; // Pet white-damage scale, percent (PET 5.3).
     constexpr int32 PHOENIX_PLUME_REVIVE_DELAY_MS = 1000; // Phoenix's Plume revive delay, ms (BM 13).
     constexpr int32 PHOENIX_PLUME_REVIVE_PCT = 50; // Phoenix's Plume revive health, percent (BM 13).
     constexpr uint32 QUICKENING_MS_PER_STACK = 1000; // Quickening duration per consumed Falcon's Mark stack, ms (MM 5.9).

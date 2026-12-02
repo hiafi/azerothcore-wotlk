@@ -595,19 +595,23 @@ bonus_coefficients(blood_craze_heal_204650, direct=0.0, dot=0.0, ap=0.0, ap_dot=
 # 204651 Titan's Grip penalty  -- D31, doc "Titan's Grip"
 # =====================================================================================================================
 # Visible while a two-hander is in the off hand (Warrior::UpdateTitansGripPenalty adds / removes it): eff0 aura 79 misc
-# 127 -10% all damage (bp -11), eff1 aura 136 MOD_HEALING_DONE_PERCENT -10% (bp -11). EquippedItemClass -1 (a class
-# -1 spell drops an aura 79 with an equipment gate, 0-verify B item 8), not passive, permanent, custom attr
-# CU_AURA_CANNOT_BE_SAVED (re-derived at login). Stock 49152 stays an untouched row, forced to 0 by its script.
+# 127 -15% all damage (bp -16; -10% until GS5 step 5), eff1 aura 136 MOD_HEALING_DONE_PERCENT -10% (bp -11).
+# EquippedItemClass -1 (a class -1 spell drops an aura 79 with an equipment gate, 0-verify B item 8), not passive,
+# permanent, custom attr CU_AURA_CANNOT_BE_SAVED (re-derived at login). Stock 49152 stays an untouched row, forced to 0 by its script.
 titans_grip_penalty_204651 = _fury(
     204651, "Titan's Grip",
-    [_self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=_SCHOOLS_ALL, base_points=-11),
+    [_self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=_SCHOOLS_ALL, base_points=-16),
      _self_aura(AuraType.MOD_HEALING_DONE_PERCENT, base_points=-11)],
     _ICON_TITANS_GRIP,
     'warrior-rework S3 A2a (D31, doc "Titan\'s Grip"): the visible penalty, present iff the off-hand item is a '
     'two-hander. Visible (Attributes 0, never PASSIVE), permanent, eff0 aura 79 misc 127 -10% (bp -11), eff1 aura 136 '
     'MOD_HEALING_DONE_PERCENT -10% (bp -11), EquippedItemClass -1, custom attr CU_AURA_CANNOT_BE_SAVED, '
     'AttributesEx3 ALLOW_AURA_WHILE_DEAD (orchestrator, B1 finding: death would strip the penalty and nothing re-adds '
-    'it). Exempt from Mastery (Q7).',
+    'it). Exempt from Mastery (Q7).'
+    ' Effect 1 base_points -11 -> -16 (damage penalty 10% -> 15%, x0.944 on all Fury damage while Titan\'s Grip holds a '
+    'two-hander; the healing penalty stays 10%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fury '
+    'x0.947 uniform; the spec-owned visible lever that reaches every Fury damage row, white and shared strikes '
+    'included).',
     _raw('Your damage and healing are reduced.', 'Your damage and healing are reduced.',
          AttributesEx3=SPELL_ATTR3_ALLOW_AURA_WHILE_DEAD),
     range_yards=RANGE_SELF,

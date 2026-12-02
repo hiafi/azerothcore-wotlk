@@ -50,7 +50,9 @@ PET_TENACITY_STAMINA_BONUS_PCT = const('PET_TENACITY_STAMINA_BONUS_PCT', 20, 'Ex
 PET_VERSATILITY_SHARE_PCT = const('PET_VERSATILITY_SHARE_PCT', 100, 'Share of owner versatility the pet inherits, percent (PET 5.3).')
 PET_CRIT_SHARE_PCT = const('PET_CRIT_SHARE_PCT', 100, 'Share of owner crit the pet inherits, percent (PET 5.3).')
 PET_HASTE_SHARE_PCT = const('PET_HASTE_SHARE_PCT', 100, 'Share of owner haste the pet inherits, percent (PET 5.3).')
-PET_WHITE_SCALE_PCT = const('PET_WHITE_SCALE_PCT', 25, 'Pet white-damage scale, percent (PET 5.3).')
+# 25 -> 23.4 (x0.936) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter pet white melee x0.936,
+# the BM and SV factor; every hunter pet and the Stampede beasts, MM compensated on its MM-only abilities).
+PET_WHITE_SCALE_PCT = const('PET_WHITE_SCALE_PCT', 23.4, 'Pet white-damage scale, percent (PET 5.3).')
 PET_SWING_MS_FEROCITY = const('PET_SWING_MS_FEROCITY', 1500, 'Ferocity pet swing timer, ms (PET 5.3).')
 PET_SWING_MS_TENACITY = const('PET_SWING_MS_TENACITY', 2500, 'Tenacity pet swing timer, ms (PET 5.3).')
 PET_SWING_MS_CUNNING = const('PET_SWING_MS_CUNNING', 2000, 'Cunning pet swing timer, ms (PET 5.3).')

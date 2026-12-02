@@ -109,7 +109,7 @@ HEALING_RAIN_TARGETS = const(
 earthquake_tick_202281 = spell(
     id=202281, name='Earthquake', school=School.NATURE, attributes=0,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=16.985, potency_kind='direct', time_basis_ms=1000,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=14.5731, potency_kind='direct', time_basis_ms=1000,
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_EARTHQUAKE,
     notes='SH0b A5, shared doc "Earthquake": the per-target tick, never player-cast (no SkillLineAbility, no trainer). '
@@ -124,7 +124,7 @@ earthquake_tick_202281 = spell(
           'EARTHQUAKE_EXTRA_ENEMY_PCT 25 -> 50 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Elemental option C, '
           'Earthquake +25% -> +50% per extra enemy). '
           'A cast of the tick from anywhere else carries 0 there and is not scaled.'
-          ' sp_potency 21.5 -> 16.985 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).',
+          ' sp_potency 21.5 -> 16.985 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79). Effect 1 sp_potency 16.985 -> 14.5731 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; Lightning Bolt, Earth Shock, Flame Shock and Searing Totem stay).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_3': m.EARTHQUAKE, 'DefenseType': _DMG_MAGIC,
         'EquippedItemClass': -1, 'SpellLevel': 38, 'CastingTimeIndex': 1,
@@ -179,7 +179,7 @@ scripted_by(earthquake_tick_202281, 'spell_sha_earthquake_tick')
 elemental_blast_202282 = spell(
     id=202282, name='Elemental Blast', school=School.FIRE | School.FROST | School.NATURE, attributes=0,
     cast_time_ms=0, cooldown_ms=12000, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=6, range_yards=40.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=66.5816, potency_kind='direct', time_basis_ms=1500,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=57.127, potency_kind='direct', time_basis_ms=1500,
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_ELEMENTAL_BLAST,
     notes='SH0b A5, shared doc "Elemental Blast": instant, SchoolMask 0x1C (Fire 4 + Frost 16 + Nature 8: counts as '
@@ -190,7 +190,7 @@ elemental_blast_202282 = spell(
           'placeholder (the 3.3.5 client has no Elemental Blast icon). Effect 1 sp_potency 43 -> 86 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Elemental Blast +100%). sp_potency 86 -> 120.4 (2026-11-15, balance on the Normal-tier kits, user ruling: Elemental Blast +40%).'
           ' sp_potency 120.4 -> 95.116 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
           ' sp_potency 95.116 -> 83.227. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)).'
-          ' sp_potency 83.227 -> 66.5816 (x0.80) (2026-11-29, gear-scaling GS5 P4, user ruling: pays for Lightning Overload 10/20/30% -> 15/30/45%; Enhancement casts it for ~23 DPS and loses ~5).',
+          ' sp_potency 83.227 -> 66.5816 (x0.80) (2026-11-29, gear-scaling GS5 P4, user ruling: pays for Lightning Overload 10/20/30% -> 15/30/45%; Enhancement casts it for ~23 DPS and loses ~5). Effect 1 sp_potency 66.5816 -> 57.127 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_SHAMAN, 'SpellClassMask_3': m.ELEMENTAL_BLAST, 'DefenseType': _DMG_MAGIC,
         'PreventionType': 1, 'EquippedItemClass': -1, 'SpellLevel': 50, 'CastingTimeIndex': 1,

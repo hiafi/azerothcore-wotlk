@@ -170,14 +170,14 @@ mongoose_bite_1495 = spell(
     mana_cost_pct=3,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=58.7908, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=54.6754, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=257,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 16); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 6 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (hunter pass): converted to potency (74.8 then; ap_potency=130 since the H0 strike retune). hunter-rework S3a A15: TOOLTIP-RECONCILE (a) wording, {pot1*df} with tooltip_vars 1153 (Deadly Focus). Effect 1 ap_potency 97.5 -> 107.25 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Mongoose Bite +10%).'
     ' Effect 1 ap_potency 107.25 -> 73.895 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
     ' Effect 1 ap_potency 73.895 -> 66.5055 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 66.5055 -> 69.1657 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 69.1657 -> 58.7908 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 69.1657 -> 58.7908 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520). Effect 1 ap_potency 58.7908 -> 54.6754 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Survival x0.93 on its Survival-only abilities (x0.936 uniform, landed for the untouched Auto Shot and snakes)).',
     tooltip_vars=sv_strike_1153,
     raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A quick bite that deals {pot1*df} Physical damage.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 12, 'SpellClassMask_1': 2, 'SpellClassSet': 9, 'SpellLevel': 16, 'SpellVisualID_1': 342, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -288,7 +288,7 @@ serpent_sting_1978 = spell(
     range_yards=35.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, ap_potency=5.217, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=4.8831, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=271, misc_value=127),
     ],
     spell_icon_id=536,
@@ -297,7 +297,7 @@ serpent_sting_1978 = spell(
     ' Effect 1 ap_potency 10.0 -> 6.64 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
     ' Effect 1 ap_potency 6.64 -> 5.976 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM / SV x0.90 (shared shot)).'
     ' Effect 1 ap_potency 5.976 -> 5.3784 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Hunter BM / MM shared shot x0.90 (Steady Shot, Arcane Shot, Serpent Sting), BM 1,732 and MM 1,682 -> ~1,520).'
-    ' Effect 1 ap_potency 5.3784 -> 5.217 (x0.97; Chimera Shot - Serpent 53353 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)).',
+    ' Effect 1 ap_potency 5.3784 -> 5.217 (x0.97; Chimera Shot - Serpent 53353 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)). Effect 1 ap_potency 5.217 -> 4.8831 (x0.936; Chimera Shot - Serpent 53353 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
     raw_overrides={'AttributesEx2': 131072, 'AttributesEx4': 0x4000, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Causes {pot1} Nature damage every $t1 seconds.', 'BaseLevel': 4, 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Stings the target, causing {pot1.total*sting} Nature damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskB_1': 162311, 'EffectSpellClassMaskB_2': 0x88820100, 'EffectSpellClassMaskB_3': 0x2003c201, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_1': 16384, 'SpellClassSet': 9, 'SpellLevel': 4, 'SpellVisualID_1': 3179, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -365,14 +365,14 @@ raptor_strike_2973 = spell(
     mana_cost_pct=4,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=54.8168, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=50.9796, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=26,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 11 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. hunter-rework S3a A15 (user ruling 6): the mana clause is dropped (2973 has no EFFECT_1; the 5% base-mana restore is the capstone of Deadly Focus rank 2 202081 and is described there); TOOLTIP-RECONCILE (a) wording.'
     ' Effect 1 ap_potency 100.0 -> 68.9 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
     ' Effect 1 ap_potency 68.9 -> 62.01 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
     ' Effect 1 ap_potency 62.01 -> 64.4904 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-    ' Effect 1 ap_potency 64.4904 -> 54.8168 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+    ' Effect 1 ap_potency 64.4904 -> 54.8168 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520). Effect 1 ap_potency 54.8168 -> 50.9796 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Survival x0.93 on its Survival-only abilities (x0.936 uniform, landed for the untouched Auto Shot and snakes)).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A strike that deals {pot1} Physical damage.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'EquippedItemInvTypes': 0, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 12, 'SpellClassMask_3': 65536, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -453,7 +453,7 @@ arcane_shot_3044 = spell(
     mana_cost_pct=5,
     range_yards=35.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=33.9108, potency_kind='direct', implicit_target_a=6),   # TUNE1: was 130
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=31.7405, potency_kind='direct', implicit_target_a=6),   # TUNE1: was 130
         Effect(type=EffectType.DUMMY, base_points=199),   # 20.0% of BASE mana (GetCreateMana) per cast, in tenths of a percent (PT-6, user ruling 2026-10-15)
     ],
     spell_icon_id=218,
@@ -462,7 +462,7 @@ arcane_shot_3044 = spell(
     ' Effect 1 ap_potency 65.0 -> 43.16 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
     ' Effect 1 ap_potency 43.16 -> 38.844 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM x0.90 (shared shot)).'
     ' Effect 1 ap_potency 38.844 -> 34.9596 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Hunter BM / MM shared shot x0.90 (Steady Shot, Arcane Shot, Serpent Sting), BM 1,732 and MM 1,682 -> ~1,520).'
-    ' Effect 1 ap_potency 34.9596 -> 33.9108 (x0.97; the free echo 201933 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)).',
+    ' Effect 1 ap_potency 34.9596 -> 33.9108 (x0.97; the free echo 201933 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)). Effect 1 ap_potency 33.9108 -> 31.7405 (x0.936; the free echo 201933 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant shot that causes {pot1*mult} Arcane damage and restores ${$m2/10}.1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_1': 2048, 'SpellClassSet': 9, 'SpellLevel': 6, 'SpellVisualID_1': 3299, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -715,7 +715,7 @@ bite_17253 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=round(kits.pet_trim(kits.basic_potency(40.8, 'Ferocity')) * 0.9, 4), potency_kind='direct', implicit_target_a=6),   # TUNE1: was 25.5
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=round(kits.pet_trim(kits.basic_potency(40.8, 'Ferocity')) * 0.9 * 0.936, 4), potency_kind='direct', implicit_target_a=6),   # TUNE1: was 25.5
     ],
     pet_owner_scaling=(PET_AP_FROM_RAP_PCT["value"], PET_AP_FROM_SP_PCT["value"]),
     spell_icon_id=1680,
@@ -729,7 +729,7 @@ bite_17253 = spell(
         ' H0-P1 (PET.md 4.3): 0 Focus, RecoveryTime 4000, pure AP ap_potency 25.5 (sp_potency removed, pet SP is 0), d2 b23 PET_BASIC_ATTACK added (SpellClassMask_3), pet_owner_scaling so the tooltip reads $RAP and $SP (4.3a).'
         ' Ruling 23 (user 2026-11-13, hunter-pet-families): ap_potency 40.8 -> x1.5 (kits.basic_potency, Ferocity/Tenacity basic scale).'
         ' Effect 1 ap_potency 61.2 -> 42.4728 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).'
-        ' Effect 1 ap_potency 42.4728 -> 38.2255 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM / SV x0.90 (the pet basic attack, shared)).'
+        ' Effect 1 ap_potency 42.4728 -> 38.2255 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM / SV x0.90 (the pet basic attack, shared)). Effect 1 ap_potency 38.2255 -> 35.7791 (x0.936, the pet basic attack of all three specs) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).'
     ),
     raw_overrides={'AttributesEx': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Bite the enemy, causing {pot1} Physical damage. Its cooldown recovers faster with the hunter\'s haste.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': m.PET_ABILITY, 'SpellClassMask_3': m.PET_BASIC_ATTACK, 'SpellClassSet': 9, 'SpellLevel': 1, 'SpellVisualID_1': 376, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1173,7 +1173,7 @@ kill_command_34026 = spell(
     mana_cost_pct=3,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=39.9614, potency_kind='direct', implicit_target_a=6),  # GS5 S7 x0.90 (was 44.4016); GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=37.1641, potency_kind='direct', implicit_target_a=6),  # GS5 S7 x0.90 (was 44.4016); GS5 P4 P2 undone; GS5 P2 x1.075 (was 44.4016); GS5 M3 x0.962 (was 46.1555); GS3 x0.80 (was 57.6944); R4 x0.95 (R3 x0.935 overshot); R1 x0.931; TUNE1: was 75; 2026-11-01 pass 1031: 86.0 -> 98.9 -> 108.79
         Effect(type=EffectType.DUMMY, implicit_target_a=6),
     ],
     spell_icon_id=2226,
@@ -1194,7 +1194,7 @@ kill_command_34026 = spell(
         ' Effect 1 ap_potency 46.1555 -> 44.4016 (x0.962) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% DPS-neutral trim, x0.962 on its BM-only abilities).'
         ' Effect 1 ap_potency 44.4016 -> 47.7317 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
         ' Effect 1 ap_potency 47.7317 -> 44.4016 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it).'
-        ' Effect 1 ap_potency 44.4016 -> 39.9614 (x0.90) (2026-12-01, gear-scaling GS5 S7, user ruling BM B: Kill Command joins the Cooldown Haste allow list (Player.cpp); the ilvl 66 kit carries 66 Cooldown Haste rating = 11%, so ~+11% casts).'
+        ' Effect 1 ap_potency 44.4016 -> 39.9614 (x0.90) (2026-12-01, gear-scaling GS5 S7, user ruling BM B: Kill Command joins the Cooldown Haste allow list (Player.cpp); the ilvl 66 kit carries 66 Cooldown Haste rating = 11%, so ~+11% casts). Effect 1 ap_potency 39.9614 -> 37.1641 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -1852,7 +1852,7 @@ steady_shot_56641 = spell(
     range_yards=35.0,
     effects=[
         # The potency time basis stays at the live 1.5 s cast (DBC 1000 ms + the engine's 500 ms), not cast_time_ms.
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=28.8557, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=27.0089, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),   # 2026-11-01 pass 1031: ap_potency 49.0 -> 44.1; 2026-11-15: 44.1 -> 52.92
     ],
     spell_icon_id=2228,
@@ -1861,7 +1861,7 @@ steady_shot_56641 = spell(
     ' Effect 1 ap_potency 52.92 -> 36.726 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).'
     ' Effect 1 ap_potency 36.726 -> 33.0534 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: BM / MM x0.90 (shared shot)).'
     ' Effect 1 ap_potency 33.0534 -> 29.7481 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Hunter BM / MM shared shot x0.90 (Steady Shot, Arcane Shot, Serpent Sting), BM 1,732 and MM 1,682 -> ~1,520).'
-    ' Effect 1 ap_potency 29.7481 -> 28.8557 (x0.97; Steady Shot (Nature) 201803 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)).',
+    ' Effect 1 ap_potency 29.7481 -> 28.8557 (x0.97; Steady Shot (Nature) 201803 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% / MM -2% DPS-neutral trim, Hunter BM / MM shared shot x0.97 (Steady Shot, Arcane Shot, Serpent Sting)). Effect 1 ap_potency 28.8557 -> 27.0089 (x0.936; Steady Shot (Nature) 201803 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
     raw_overrides={'AttributesEx2': 131072, 'AttributesEx4': 134217728, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 4, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A steady shot that causes {pot1*steady} Physical damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_3': m.STEADY_SHOT, 'SpellClassSet': 9, 'SpellLevel': 8, 'SpellVisualID_1': 8155, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 # 204 is the live Hunter trainer; Steady Shot is a baseline at 8 (hunter-rework SHARED B1).
@@ -2113,14 +2113,14 @@ aimed_shot_19434 = spell(
     effects=[
         # Q11: no flat part. The damage is pure weapon_potency, which takes no time basis (M3).
         Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=-1, implicit_target_a=6),
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=180, implicit_target_a=6),   # placeholder, M; 2026-11-01 pass 1031: 594 -> 416
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=150, implicit_target_a=6),   # placeholder, M; 2026-11-01 pass 1031: 594 -> 416
     ],
     spell_icon_id=1629,
     notes='pulled from existing data. S2a (MARKSMANSHIP 5.1): 2.0 s live cast, category 1301 / 10 s, 220 weapon potency; the stock flat bp 4 + 6.72/level and the -50% healing debuff are dropped (Q11, MM 0.5). S2-FIX F-1: Attributes 0x410012 (+TRACK_TARGET_IN_CAST_PLAYER_ONLY) and AttributesEx4 0x18000000 (+FORCE_DISPLAY_CASTBAR 0x08000000: the client hides a ranged-slot shot\'s cast bar without it), like Steady Shot 56641. Effect 2 weapon_potency 594 -> 416 (2026-11-01, DPS balance pass 1031, user ruling: Aimed Shot -30%; 594 x 0.7 = 415.8, weapon_potency must be whole).'
     ' Effect 2 weapon_potency 416 -> 276 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
     ' Effect 2 weapon_potency 276 -> 224 (276 x 0.81 = 223.56, weapon_potency must be whole, so x0.8116; the ricochet / bounce 201934 / 201935 follow at 50%: 138 -> 112) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: MM-only x0.81).'
     ' Effect 2 weapon_potency 224 -> 190 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Marksmanship x0.85 on its MM-only abilities, MM 1,682 -> ~1,520).'
-    ' Effect 2 weapon_potency 190 -> 180 (x0.947, multiple of 5; the ricochet / bounce 201934 / 201935 follow at 50%: 95 -> 90) (2026-11-28, gear-scaling GS5 M3, user ruling: Marksmanship -2% DPS-neutral trim).',
+    ' Effect 2 weapon_potency 190 -> 180 (x0.947, multiple of 5; the ricochet / bounce 201934 / 201935 follow at 50%: 95 -> 90) (2026-11-28, gear-scaling GS5 M3, user ruling: Marksmanship -2% DPS-neutral trim). Effect 2 weapon_potency 180 -> 150 (x0.833, multiple of 10 so the ricochet / bounce 201934 / 201935 follow at 50%: 90 -> 75) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Marksmanship x0.82 on its MM-only potencies with the weapon percents to multiples of 5 (x0.895 uniform; the shared shots, Bite and pet white take x0.936)).',
     raw_overrides={'AttributesEx2': 131072, 'AttributesEx4': 0x18000000, 'AuraDescription_Lang_Mask': 16712190, 'CastingTimeIndex': 16, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "An aimed shot that deals $s2% weapon damage and consumes your marks on the target, triggering each mark's effect.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_1': 131072, 'SpellClassSet': 9, 'SpellLevel': 20, 'SpellVisualID_1': 7955, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2139,7 +2139,7 @@ explosive_shot_53301 = spell(
     duration_ms=2000,
     effects=[
         # The hit (SURVIVAL 5.5, V2): the only 53301 potency.
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=19.2364, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=17.8899, potency_kind='direct', implicit_target_a=6),   # 2026-11-01 pass 1031: 76.5 -> 53.55; 2026-11-16 ST1000: 53.55 -> 64.3
         # A bare 1 s timer (live 0, no potency, no potency_excluded): its d1 b31 hardcode (cast 53352 with BP0 =
         # m_amount, SpellAuraEffects.cpp) is prevented by spell_hun_explosive_shot_rework, which casts 53352 with no bp.
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DUMMY,
@@ -2163,7 +2163,7 @@ explosive_shot_53301 = spell(
     ' Effect 1 ap_potency 41.4676 -> 35.2475 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
     ' Effect 1 ap_potency 35.2475 -> 28.903 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
     ' Effect 1 ap_potency 28.903 -> 25.1456 (x0.87) (2026-11-29, gear-scaling GS5 C1, user ruling: Survival Cooldown Haste levers: Cluster Bombs x1.5 (+48 DPS at 120 s, gs5p3b 202052 76.9 + 202051 19.6) paid for by Explosive Shot x0.87 (53301 215.2 + 53352 144.1 = 359.3 x 0.13 = -47)).'
-    ' Effect 1 ap_potency 25.1456 -> 19.2364 (x0.765) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72).',
+    ' Effect 1 ap_potency 25.1456 -> 19.2364 (x0.765) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72). Effect 1 ap_potency 19.2364 -> 17.8899 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Survival x0.93 on its Survival-only abilities (x0.936 uniform, landed for the untouched Auto Shot and snakes)).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Taking Fire damage every second.', 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You fire an explosive charge into the enemy target, dealing {pot1*tntdemo} Fire damage. The charge blasts the target every second for an additional $d, dealing ' + pot_text(explosive_shot_53352, var='tntdemo') + ' Fire damage each time. Nearby enemies take $202054s2% of the damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 35, 'Speed': 40.0, 'SpellClassMask_2': 2147483648, 'SpellClassSet': 9, 'SpellLevel': 30, 'SpellVisualID_1': 11828, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -2337,14 +2337,14 @@ chimera_shot_53209 = spell(
     effects=[
         Effect(type=77, die_sides=0, implicit_target_a=6),
         Effect(type=121, base_points=-1, implicit_target_a=6),
-        Effect(type=31, weapon_potency=80, implicit_target_a=6),   # R2-15 (user 2026-10-13); placeholder, M; 2026-11-01 pass 1031: 135 -> 122; 2026-11-15: 122 -> 159; 2026-11-16 ST1000: 159 -> 183
+        Effect(type=31, weapon_potency=65, implicit_target_a=6),   # R2-15 (user 2026-10-13); placeholder, M; 2026-11-01 pass 1031: 135 -> 122; 2026-11-15: 122 -> 159; 2026-11-16 ST1000: 159 -> 183
     ],
     spell_icon_id=3412,
     notes='pulled from existing data. Effect 3 weapon_potency 135 -> 122 (2026-11-01, DPS balance pass 1031, user ruling: Chimera Shot -10%; 135 x 0.9 = 121.5, weapon_potency must be whole, rounded up). Effect 3 weapon_potency 122 -> 159 (2026-11-15, balance on the Normal-tier kits, user ruling: Chimera Shot +30%; 122 x 1.3 = 158.6, weapon_potency must be whole, rounded up). Effect 3 weapon_potency 159 -> 183 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Chimera Shot +15%; 159 x 1.15 = 182.85, weapon_potency must be whole, rounded up, so +15.1%).'
     ' Effect 3 weapon_potency 183 -> 122 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
     ' Effect 3 weapon_potency 122 -> 99 (122 x 0.81 = 98.82, weapon_potency must be whole, so x0.8115; Chimera Shot - Serpent 53353 is 40% of the Serpent Sting total, so it follows Serpent Sting at x0.90) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: MM-only x0.81).'
     ' Effect 3 weapon_potency 99 -> 85 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Marksmanship x0.85 on its MM-only abilities, MM 1,682 -> ~1,520).'
-    ' Effect 3 weapon_potency 85 -> 80 (x0.941, multiple of 5) (2026-11-29, gear-scaling GS5 P2, user ruling: Marksmanship Proc Chance lever (Wild Quiver 15/30/45%), DPS-neutral trim on its MM-only abilities: x0.85 on Viper\'s Bite, Viper\'s Venom and Convergence; Chimera Shot, Sniper\'s Mark and Viper\'s Mark -5 / -10 weapon %).',
+    ' Effect 3 weapon_potency 85 -> 80 (x0.941, multiple of 5) (2026-11-29, gear-scaling GS5 P2, user ruling: Marksmanship Proc Chance lever (Wild Quiver 15/30/45%), DPS-neutral trim on its MM-only abilities: x0.85 on Viper\'s Bite, Viper\'s Venom and Convergence; Chimera Shot, Sniper\'s Mark and Viper\'s Mark -5 / -10 weapon %). Effect 3 weapon_potency 80 -> 65 (x0.8125, multiple of 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Marksmanship x0.82 on its MM-only potencies with the weapon percents to multiples of 5 (x0.895 uniform; the shared shots, Bite and pet white take x0.936)).',
     raw_overrides={'AttributesEx2': 131072, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 18, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "You deal $s3% weapon damage, refreshing your Serpent Sting on the target and instantly dealing " + _c(CHIMERA_SERPENT_BURST_PCT) + "% of its total damage. Each of your marks on the target also triggers, without being consumed: Sniper's Mark makes this a critical strike with " + _c(CHIMERA_SNIPER_CRIT_DAMAGE) + "% more critical strike damage; Viper's Mark adds a stack and applies Viper's Venom; Falcon's Mark increases your attack power by $201947s1% for $201947d.", 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 262156, 'FacingCasterFlags': 1, 'ModalNextSpell': 75, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 114, 'Speed': 40.0, 'SpellClassMask_3': 1, 'SpellClassSet': 9, 'SpellLevel': 60, 'SpellVisualID_1': 11725, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 

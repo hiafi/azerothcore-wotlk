@@ -746,11 +746,11 @@ earth_elemental_no_threat_202589 = _buff(
 # reaches a physical guardian's swing (Guardian::UpdateDamagePhysical has no DamageModifier term), so the +200% is this
 # aura: aura 79 physical (misc 1) feeds the guardian's TOTAL_PCT. Always on (not talent-gated); SyncGuardianAuras adds it.
 earth_elemental_melee_202596 = _buff(
-    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 145, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
-    'Increases the physical damage dealt by your Earth Elemental by 146%.',
+    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 110, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
+    'Increases the physical damage dealt by your Earth Elemental by 111%.',
     'Earth Elemental melee +200% (DPS balance pass 1031): aura 79 physical (stored 199, misc 1), owner-added on the '
     'guardian (L5), replaces the no-op DamageModifier 4.5 on 15352. EquippedItemClass -1 (from _raw). Id 202596 is '
-    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power). Aura stored 255 -> 145 (x3.56 -> x2.46, +256% -> +146%, x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility; the Fire Elemental\'s melee counter-trim, x1.456 -> x0.69).',
+    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power). Aura stored 255 -> 145 (x3.56 -> x2.46, +256% -> +146%, x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility; the Fire Elemental\'s melee counter-trim, x1.456 -> x0.69). Aura stored 145 -> 110 (x2.46 -> x2.11, +146% -> +111%, x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; Lightning Bolt, Earth Shock, Flame Shock and Searing Totem stay).',
     hidden=True, guardian=True,
 )
 

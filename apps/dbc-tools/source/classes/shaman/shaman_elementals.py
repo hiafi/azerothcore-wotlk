@@ -215,7 +215,7 @@ water_bolt_202276 = spell(
     id=202276, name='Water Bolt', school=School.FROST, attributes=0, cast_time_ms=2000, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=45.0,
     effects=[Effect(
-        type=EffectType.SCHOOL_DAMAGE, sp_potency=25.8172, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
+        type=EffectType.SCHOOL_DAMAGE, sp_potency=22.1512, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
     )],
     spell_icon_id=ICON_WATERBOLT,
     notes=NOTE + 'the Water Elemental\'s only ability (shared doc "Water Elemental"): 2 s cast, 43 potency Frost damage '
@@ -226,7 +226,7 @@ water_bolt_202276 = spell(
           '2026-11-01 sp_potency 43.0 -> 21.5 (2026-11-01, DPS balance pass 1031, user ruling: Greater Water Elemental Water Bolt -50%). '
           'sp_potency 21.5 -> 43.0 (2026-11-15, balance on the Normal-tier kits, user ruling: Water Bolt damage +100%).'
           ' sp_potency 43.0 -> 33.97 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
-          ' sp_potency 33.97 -> 25.8172 (x0.76) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 5.0% -> 31% (owner spell crit) at 150% = x1.127, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.321 -> x0.76).',
+          ' sp_potency 33.97 -> 25.8172 (x0.76) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 5.0% -> 31% (owner spell crit) at 150% = x1.127, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.321 -> x0.76). Effect 1 sp_potency 25.8172 -> 22.1512 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; Lightning Bolt, Earth Shock, Flame Shock and Searing Totem stay).',
     raw_overrides={
         'SpellClassSet': SPELLFAMILY_SHAMAN, 'SpellClassMask_3': m.WATER_BOLT_DAMAGE, 'EquippedItemClass': -1,
         'DefenseType': 1, 'PreventionType': 1, 'SpellLevel': 1, 'Speed': 16.0, 'SpellVisualID_1': SV_WATERBOLT,
@@ -263,7 +263,7 @@ storm_bolt_202278 = spell(
     id=202278, name='Storm Bolt', school=School.NATURE, attributes=0, cast_time_ms=2000, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=45.0,
     effects=[Effect(
-        type=EffectType.SCHOOL_DAMAGE, sp_potency=30.573, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
+        type=EffectType.SCHOOL_DAMAGE, sp_potency=26.2316, potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
         chain_targets=3,
     )],
     spell_icon_id=ICON_LIGHTNING_BOLT,
@@ -276,7 +276,7 @@ storm_bolt_202278 = spell(
           'comes from the row. The jump search is the engine\'s (nearby enemies of the previous target, magic-class radius).'
           ' sp_potency 51.6 -> 40.764 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
           ' EffectChainTargets_1 5 -> 3 (2026-11-22, level60-stat-curve round S19: AoE rule A, user ruling: Elemental AoE 122% at 60 s, chains to 2 more enemies).'
-          ' sp_potency 40.764 -> 30.573 (x0.75) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 3.8% -> 31% at 150% = x1.134, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.329 -> x0.75).',
+          ' sp_potency 40.764 -> 30.573 (x0.75) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility (202285 / 202286); counter-trim at the ilvl 66 Elemental kit: crit 3.8% -> 31% at 150% = x1.134, the 2 s cast hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.329 -> x0.75). Effect 1 sp_potency 30.573 -> 26.2316 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; Lightning Bolt, Earth Shock, Flame Shock and Searing Totem stay).',
     raw_overrides={
         'SpellClassSet': SPELLFAMILY_SHAMAN, 'EquippedItemClass': -1, 'DefenseType': 1, 'PreventionType': 1,
         'SpellLevel': 1, 'Speed': 20.0, 'SpellVisualID_1': SV_LIGHTNING_BOLT,
@@ -424,7 +424,7 @@ creature_spell(300261, 0, storm_bolt_202278)
 # applied in SyncGuardianAuras); DamageModifier stays at the stock 1.5. Fire Blast, Fire Nova and Angered Earth are not
 # melee and are untouched either way.
 greater_fire_elemental_15438 = creature_template(15438, 'Greater Fire Elemental', ScriptName='npc_sha_fire_elemental_rework',
-                                                 DamageModifier=0.327)   # DamageModifier 0.474 -> 0.327 (x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Elemental kit: melee crit 5.5% -> 31% at 200% = x1.242, swings hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.456 -> x0.69; shared with Enhancement, whose owner crit/haste/Versatility land within 3% of these); 0.4 -> 0.6 (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Fire Elemental melee +50%); DamageModifier 0.6 -> 0.474 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790 (shared with Enhancement))
+                                                 DamageModifier=0.2806)   # DamageModifier 0.474 -> 0.327 (x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner's crit, haste and Versatility; counter-trim at the ilvl 66 Elemental kit: melee crit 5.5% -> 31% at 200% = x1.242, swings hasted by 14.2% = x1.142, Versatility 2.7% = x1.027, x1.456 -> x0.69; shared with Enhancement, whose owner crit/haste/Versatility land within 3% of these); 0.4 -> 0.6 (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Fire Elemental melee +50%); DamageModifier 0.6 -> 0.474 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790 (shared with Enhancement)); DamageModifier 0.327 -> 0.2806 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here)
 greater_earth_elemental_15352 = creature_template(15352, 'Greater Earth Elemental', ScriptName='npc_sha_earth_elemental_rework',
                                                   DamageModifier=1.5)
 

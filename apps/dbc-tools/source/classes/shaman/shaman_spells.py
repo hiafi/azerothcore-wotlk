@@ -163,7 +163,7 @@ chain_lightning_421 = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=68.779, potency_kind='direct', implicit_target_a=6, chain_targets=3),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=59.0124, potency_kind='direct', implicit_target_a=6, chain_targets=3),
     ],
     spell_icon_id=165,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 32); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 8 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. '
@@ -171,7 +171,7 @@ chain_lightning_421 = spell(
           '2026-10-20 smoke-test fix pass: sp_potency 185.0 -> 79.6 (x0.43, rough damage cut; tooltip follows {pot1}). '
           'sp_potency 79.6 -> 99.5 (x1.25) and EffectChainAmplitude_1 0.7 -> 1.0 (no per-jump falloff: every target takes the full hit; the tooltip\'s "Each jump reduces the damage by 30%." is gone), base mana 26% -> 12% (2026-11-02, DPS balance pass 1031 round S1, user ruling: shaman package). Revision 3 (Chain Lightning base raise, the AoE half is the falloff) and Revision 5 (the big base mana costs: Elemental was mana-bound at 5 targets); the overload copy 202592 follows at half automatically.'
           ' sp_potency 99.5 -> 78.605 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
-          ' sp_potency 78.605 -> 68.779 (the overload copy 202592 follows). (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)).',
+          ' sp_potency 78.605 -> 68.779 (the overload copy 202592 follows). (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)). Effect 1 sp_potency 68.779 -> 59.0124 (x0.858; the overload copy 202592 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).',
     tooltip_vars=shaman_lightning_1210,
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 5, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Hurls a lightning bolt at the enemy, dealing {pot1*mult} Nature damage and then jumping to additional nearby enemies.  Affects $x1 total targets.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 2, 'SpellClassSet': 11, 'SpellLevel': 32, 'SpellVisualID_1': 36, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -745,7 +745,7 @@ frost_shock_8056 = spell(
     duration_ms=8000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-51, mechanic=Mechanic.SNARE, implicit_target_a=6, apply_aura=AuraType.MOD_DECREASE_SPEED),
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=22.327, potency_kind='direct', time_basis_ms=1500, implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=19.1566, potency_kind='direct', time_basis_ms=1500, implicit_target_a=6),
     ],
     spell_icon_id=976,
     notes='SH0a: own 6 s cooldown (category removed), potency 75 T 1500, mana 6%; bonus threat removed (spell_threat 8056 row deleted in 0-world SQL, tooltip sentence dropped). Was: pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 7 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. '
@@ -753,7 +753,7 @@ frost_shock_8056 = spell(
           '2026-10-20 smoke-test fix pass: eff2 sp_potency 75 -> 32.3 (x0.43, rough damage cut; tooltip follows {pot2}). '
           '2026-10-22 playtest fix pass (P1): base mana 6% -> 4% (user, all specs).'
           ' sp_potency 32.3 -> 25.517 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
-          ' Effect 1 sp_potency 25.517 -> 22.327. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)).',
+          ' Effect 1 sp_potency 25.517 -> 22.327. (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)). Effect 2 sp_potency 22.327 -> 19.1566 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).',
     tooltip_vars=shaman_shocks_1212,
     raw_overrides={'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Movement speed slowed.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly shocks the target with frost, dealing {pot2*mult} Frost damage and slowing its movement speed by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 2147483648, 'SpellClassSet': 11, 'SpellLevel': 20, 'SpellVisualID_1': 144, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1132,7 +1132,7 @@ lava_burst_51505 = spell(
     mana_cost_pct=10,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=16.9472, potency_kind='direct', implicit_target_a=6),  # 80.7 -> 57.6 (Elemental trim, user 2026-10-22) -> 46.08 (DPS balance pass 1031, Lava Burst -20%) -> 32.26 (ST1000, Lava Burst -30%)
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=14.5407, potency_kind='direct', implicit_target_a=6),  # 80.7 -> 57.6 (Elemental trim, user 2026-10-22) -> 46.08 (DPS balance pass 1031, Lava Burst -20%) -> 32.26 (ST1000, Lava Burst -30%)
     ],
     spell_icon_id=3064,
     notes='SH0a: learn level 75 -> 42 (potency 322.7 kept; BaseLevel derived from SpellLevel by the potency pass). Was: pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 75); RealPointsPerLevel from rank1->top-rank-fallback (anchor rank 2 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. '
@@ -1143,7 +1143,7 @@ lava_burst_51505 = spell(
           'sp_potency 46.08 -> 32.26 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Lava Burst -30%; 46.08 x 0.70 = 32.256, kept to two decimals like the surrounding data, x0.7000; the overload copy 202593 follows at half, 16.13).'
           ' sp_potency 32.26 -> 25.485 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.79).'
           ' sp_potency 25.485 -> 22.299 (the overload copy 202593 follows). (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Elemental x0.875 (shared with Enhancement)).'
-          ' sp_potency 22.299 -> 16.9472 (x0.76; the overload copy 202593 follows) (2026-11-30, gear-scaling S6, user ruling: Lava Burst keeps its guaranteed crit and deals more damage based on the shaman\'s crit chance: +LAVA_BURST_CRIT_DAMAGE_PCT (100) % of the sheet Fire spell crit, spell_sha_lava_burst_crit_damage; counter-trim at the ilvl 66 Elemental kit, 31% spell crit = x1.31 -> x0.76; tooltip states the clause).',
+          ' sp_potency 22.299 -> 16.9472 (x0.76; the overload copy 202593 follows) (2026-11-30, gear-scaling S6, user ruling: Lava Burst keeps its guaranteed crit and deals more damage based on the shaman\'s crit chance: +LAVA_BURST_CRIT_DAMAGE_PCT (100) % of the sheet Fire spell crit, spell_sha_lava_burst_crit_damage; counter-trim at the ilvl 66 Elemental kit, 31% spell crit = x1.31 -> x0.76; tooltip states the clause). Effect 1 sp_potency 16.9472 -> 14.5407 (x0.858; the overload copy 202593 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).',
     tooltip_vars=shaman_lava_1211,
     raw_overrides={'AttributesEx3': 1048576, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 5, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You hurl molten lava at the target, dealing {pot1*mult} Fire damage. If your Flame Shock is on the target, Lava Burst will deal a critical strike. Lava Burst\'s damage is increased by a percentage equal to your critical strike chance.', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 24.0, 'SpellClassMask_2': 4096, 'SpellClassSet': 11, 'SpellLevel': 42, 'SpellPriority': 50, 'SpellVisualID_1': 11565, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

@@ -469,8 +469,8 @@ obliterate_203054 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=140, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=11.99, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=125, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=10.7054, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=2639,
@@ -487,6 +487,7 @@ obliterate_203054 = spell(
         '129.8, rounded) and sp_potency 10 -> 11 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%). '
         'weapon_potency 130 -> 140 (x1.077; 141.7 to the nearest 5) and sp_potency 11 -> 11.99 (x1.09) (2026-12-01, '
         'gear-scaling GS5 S7, user ruling Obliteration A: Killing Machine chance halved, Obliterate x1.09).'
+        ' weapon_potency 140 -> 125 (x0.893, a multiple of 5) and sp_potency 11.99 -> 10.7054 (x0.893) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910; shared Frost spells x~0.9273 (Breath lands with Gravefrost 60%), Obliteration makes up with its Threat of Thassarian off-hand copies; no Blood or Unholy kit casts it).'
     ),
     raw_overrides={
         'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1,

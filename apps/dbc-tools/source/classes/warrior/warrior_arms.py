@@ -221,7 +221,7 @@ def _weapon_strike(percent, target=_TARGET_UNIT_TARGET_ENEMY, **kwargs):
 _COLOSSUS_SMASH_CAPSTONE = "Colossus Smash's damage bonus is increased by 125% of your Mastery."
 colossus_smash_204490 = _arms(
     204490, 'Colossus Smash',
-    [_weapon_strike(335),
+    [_weapon_strike(315),
      Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY,
             trigger_spell=204491)],
     _ICON_COLOSSUS_SMASH,
@@ -235,8 +235,9 @@ colossus_smash_204490 = _arms(
     'the Mastery term is a Capstone Bonus clause at 200% of Mastery (was "15% plus your Mastery" in the main text). '
     'Effect 1 weapon_potency 365 -> 335 (x0.918, nearest 5), tooltip 365% -> 335% (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim). '
     'Tooltip "by 15%" -> "by 20%" and the capstone 200% -> 150% of Mastery (2026-11-30, gear-scaling GS5 S5a, user ruling Arms A). '
-    'Tooltip "by 20%" -> "by 22%" and the capstone 150% -> 125% of Mastery (2026-12-01, gear-scaling GS5 S7, user ruling Arms B).',
-    _raw(_desc('Smash the target for 335% weapon damage and expose it for 6 sec, increasing the damage it takes from '
+    'Tooltip "by 20%" -> "by 22%" and the capstone 150% -> 125% of Mastery (2026-12-01, gear-scaling GS5 S7, user ruling Arms B). '
+    'Effect 1 weapon_potency 335 -> 315 (x0.940, nearest 5), tooltip 335% -> 315% (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
+    _raw(_desc('Smash the target for 315% weapon damage and expose it for 6 sec, increasing the damage it takes from '
                'you by 22%. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
                _COLOSSUS_SMASH_CAPSTONE, last=True),
          level=40, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
@@ -358,7 +359,7 @@ sweeping_strikes_copy_204494 = _arms(
 # the stock whirl visual 11756. One whirl per second, the once-per-whirl proc roll is the spell script's AfterCast.
 bladestorm_whirl_204495 = _arms(
     204495, 'Bladestorm',
-    [Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=150.0, implicit_target_a=_TARGET_UNIT_SRC_AREA_ENEMY,
+    [Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=140.0, implicit_target_a=_TARGET_UNIT_SRC_AREA_ENEMY,
             implicit_target_b=_TARGET_SRC_CASTER, radius_yards=8.0)],
     2782,
     'warrior-rework S2 A2 (D10, doc "Bladestorm"): the Arms Bladestorm whirl, 46924\'s periodic trigger target. '
@@ -372,7 +373,8 @@ bladestorm_whirl_204495 = _arms(
     'little, x0.90, no MaxTargets change). eff0 weapon_potency 245 -> 154 (x0.63) (2026-11-22, level60-stat-curve '
     'round S19: AoE rule A, user ruling: Arms 132% at 30 s; no MaxTargets cap, Bladestorm is a signature ability; '
     'Mortal Strike x1.045 covers the 1T loss). eff0 weapon_potency 154 -> 185 (186.34 rounded to the nearest 5, so '
-    'x1.201; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 185 -> 150 (x0.811, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).',
+    'x1.201; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 185 -> 150 (x0.811, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).'
+    ' Effect 1 weapon_potency 150 -> 140 (x0.933, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
     _raw('A whirl of steel strikes up to 5 nearby enemies.', level=50, MaxTargets=5, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, SpellClassMask_2=_BLADESTORM_D1, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS,
          SpellVisualID_1=_SV_BLADESTORM_WHIRL, SpellPriority=50, RangeIndex=_RANGE_INDEX_SELF,
@@ -649,18 +651,19 @@ second_wind_heal_204510 = _arms(
 # =====================================================================================================================
 # 204511 Weapon Specialization sword strike  -- D17, doc "Weapon Specialization"
 # =====================================================================================================================
-# WEAPON_PERCENT_DAMAGE 120% [tune] at the target, cast by spell_warr_weapon_spec_sword (CAST-phase procs carry no
-# victim, handoff C12). Melee DmgClass (its own crit), 50000 yd, AttributesEx3 SUPPRESS_CASTER_PROCS and AttributesEx4
-# SUPPRESS_WEAPON_PROCS, no rage, no GCD, no family bits (not copied by Sweeping, not an Impale target), SpellLevel 1.
+# WEAPON_PERCENT_DAMAGE 115% [tune] (120% until GS5 step 5) at the target, cast by spell_warr_weapon_spec_sword
+# (CAST-phase procs carry no victim, handoff C12). Melee DmgClass (its own crit), 50000 yd, AttributesEx3
+# SUPPRESS_CASTER_PROCS and AttributesEx4 SUPPRESS_WEAPON_PROCS, no rage, no GCD, no family bits (not copied by Sweeping, not an Impale target), SpellLevel 1.
 # Hidden (D28).
 weapon_specialization_strike_204511 = _arms(
     204511, 'Weapon Specialization',
-    [_weapon_strike(120)],
+    [_weapon_strike(115)],
     _ICON_SWORD_SPEC,
     'warrior-rework S2 A2 (D17, doc "Weapon Specialization"): the sword extra strike, cast triggered by '
     'spell_warr_weapon_spec_sword. WEAPON_PERCENT_DAMAGE 120% [tune], DmgClass melee, 50000 yd, AttributesEx3 '
     'SUPPRESS_CASTER_PROCS + AttributesEx4 SUPPRESS_WEAPON_PROCS (it rolls nothing), no rage, no GCD, no family '
-    'bits, SpellLevel = BaseLevel 1, Attributes 0x80 (hidden).',
+    'bits, SpellLevel = BaseLevel 1, Attributes 0x80 (hidden). Effect 1 weapon_potency 120 -> 115 (x0.958, nearest 5 '
+    'to x0.94; the sword strike is not in the axe sim kit) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
     _raw('Strikes the target with your weapon.', level=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS,
          AttributesEx4=_ATTR4_SUPPRESS_WEAPON_PROCS, SpellPriority=50, DurationIndex=_DURATION_INFINITE),
@@ -711,7 +714,7 @@ def _weapon_spec_sword(spell_id, rank, chance):
         f'at the right target), DBC ProcChance {chance} [tune], ProcTypeMask 0x14; spell_proc: flags 0x14, CAST phase, '
         f'Cooldown 3000 (end of file).',
         _rank_raw(f'Swords: your melee hits have a {chance}% chance to grant an extra attack on the same target for '
-                  f'120% weapon damage, no more than once every 3 sec.', ProcTypeMask=0x14, ProcChance=chance),
+                  f'115% weapon damage, no more than once every 3 sec.', ProcTypeMask=0x14, ProcChance=chance),
         attributes=_HIDDEN_PASSIVE,
     )
 
@@ -1254,7 +1257,7 @@ def _weapon_specialization(spell_id, rank, axe, mace, sword):
                                                 f'polearms: critical strike chance and critical strike damage '
                                                 f'increased by {axe}%. Maces: armor penetration increased by {mace}%. '
                                                 f'Swords: your melee hits have a {sword}% chance to grant an extra '
-                                                f'attack on the same target for 120% weapon damage, no more than once '
+                                                f'attack on the same target for 115% weapon damage, no more than once '
                                                 f'every 3 sec.',
                        'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188,
                        'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},

@@ -173,8 +173,9 @@ namespace
     constexpr float INFERNAL_MELEE_SP_COEFFICIENT = 0.4300f;
     // The whole swing x0.80, base and spell power alike (gear-scaling S6, user ruling 2026-11-30: demons inherit the
     // owner's crit and haste; at the ilvl 66 Demonology kit the swing's crit goes 5% -> 17.1% at 200% = x1.115 and its
-    // attack speed takes the owner's 11.9% haste = x1.119, x1.248).
-    constexpr float INFERNAL_MELEE_DAMAGE_PCT = 80.0f;
+    // attack speed takes the owner's 11.9% haste = x1.119, x1.248). 80 -> 71.9 (gear-scaling GS5 step 5 ilvl 66
+    // retune, user ruling 2026-12-02: Demonology x0.8989 uniform, 80 x 0.8989).
+    constexpr float INFERNAL_MELEE_DAMAGE_PCT = 71.9f;
     constexpr float INFERNAL_MELEE_SPREAD = 0.1f;
 
     enum InfernalAIEvent : uint32
