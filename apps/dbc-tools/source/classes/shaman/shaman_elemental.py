@@ -140,10 +140,10 @@ LM_CHANCE_PER_STACK = const('LM_CHANCE_PER_STACK', 7, 'Lightning Mastery chance 
 RAW_POWER_CHANCE_R1 = const('RAW_POWER_CHANCE_R1', 33, 'Lightning Mastery rank 1: chance a critical cast grants Raw Power, percent [fixed].')
 RAW_POWER_CHANCE_R2 = const('RAW_POWER_CHANCE_R2', 66, 'Lightning Mastery rank 2 Raw Power chance, percent [fixed].')
 RAW_POWER_CHANCE_R3 = const('RAW_POWER_CHANCE_R3', 100, 'Lightning Mastery rank 3 Raw Power chance, percent [fixed].')
-LO_CHANCE_R1 = const('LO_CHANCE_R1', 10, 'Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%).')
-LO_CHANCE_R2 = const('LO_CHANCE_R2', 20, 'Lightning Overload rank 2 chance, percent [fixed].')
-LO_CHANCE_R3 = const('LO_CHANCE_R3', 30, 'Lightning Overload rank 3 chance, percent [fixed].')
-LO_CRIT_MULT = const('LO_CRIT_MULT', 3, 'Lightning Overload chance multiplier on a critical hit [fixed].')
+LO_CHANCE_R1 = const('LO_CHANCE_R1', 20, 'Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%). 10 -> 15 (2026-11-29, gear-scaling GS5 P4, user ruling: 10/20/30% -> 15/30/45%, Elemental Blast x0.80). 15 -> 20 (2026-12-01, gear-scaling GS5 S12, user ruling: 15/30/45% -> 20/40/60% with the crit multiplier x3 -> x1.5).')
+LO_CHANCE_R2 = const('LO_CHANCE_R2', 40, 'Lightning Overload rank 2 chance, percent [fixed]. 30 -> 40 (GS5 S12).')
+LO_CHANCE_R3 = const('LO_CHANCE_R3', 60, 'Lightning Overload rank 3 chance, percent [fixed]. 45 -> 60 (GS5 S12).')
+LO_CRIT_MULT = const('LO_CRIT_MULT', 1.5, 'Lightning Overload chance multiplier on a critical hit [fixed]. 3 -> 1.5 (2026-12-01, gear-scaling GS5 S12, user ruling: the crit loop scaled Elemental 66 -> 96 at x1.86).')
 SHAMANISM_CHANCE = const('SHAMANISM_CHANCE', 33, 'Shamanism cooldown-reduction chance per Lightning Bolt / Chain Lightning hit, percent [fixed].')
 SHAMANISM_CDR_MS = const('SHAMANISM_CDR_MS', 1000, 'Shamanism reduction of Elemental Mastery / Thunderstorm, real ms [fixed].')
 PRECISION_CAPSTONE_CHANCE = const('PRECISION_CAPSTONE_CHANCE', 10, 'Elemental Precision capstone chance per cast, percent [fixed].')
@@ -322,11 +322,13 @@ power_of_the_elements_202526 = _rank(
 
 # ---- Conduit of the Elements (60283, row 7): marker -------------------------------------------------------------------
 conduit_of_the_elements_202527 = _rank(
-    202527, 'Conduit of the Elements', [_dummy()], ICON_CONDUIT, 45,
+    202527, 'Conduit of the Elements', [_dummy(), _dummy(149)], ICON_CONDUIT, 45,
     _desc('Reduces the shared lockout between your elementals to 30 sec.',
-          'Your Mastery increases your Elemental Empowerment.', True),
+          'Your Elemental Empowerment\'s damage bonus is increased by $s2% of your Mastery.', True),
     'marker (DUMMY): Shaman::GetElementalLockoutBaseMs returns CONDUIT_LOCKOUT_MS with it; the capstone (Empowerment '
-    '= 20% + Mastery) is part of the same marker (single rank, so the capstone line is plain).',
+    '= 20% + Mastery) is part of the same marker (single rank, so the capstone line is plain). eff1 DUMMY 150 (stored '
+    '149) = % of Mastery added to the Empowerment, read live in Shaman::GetEmpowermentAmount (2026-11-30, gear-scaling '
+    'GS5 S5a, user ruling Elemental A: was 100%).',
 )
 
 # ---- Icefury (60284, row 8): marker; charge buff 202566 ----------------------------------------------------------------
@@ -744,11 +746,11 @@ earth_elemental_no_threat_202589 = _buff(
 # reaches a physical guardian's swing (Guardian::UpdateDamagePhysical has no DamageModifier term), so the +200% is this
 # aura: aura 79 physical (misc 1) feeds the guardian's TOTAL_PCT. Always on (not talent-gated); SyncGuardianAuras adds it.
 earth_elemental_melee_202596 = _buff(
-    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 255, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
-    'Increases the physical damage dealt by your Earth Elemental by 256%.',
+    202596, 'Earth Elemental Melee', [_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, 110, SCHOOL_PHYSICAL)], ICON_EARTH, -1, '',
+    'Increases the physical damage dealt by your Earth Elemental by 111%.',
     'Earth Elemental melee +200% (DPS balance pass 1031): aura 79 physical (stored 199, misc 1), owner-added on the '
     'guardian (L5), replaces the no-op DamageModifier 4.5 on 15352. EquippedItemClass -1 (from _raw). Id 202596 is '
-    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power).',
+    'the first spare after the S1a block. Aura stored 199 -> 349 (x3.00 -> x4.50, +200% -> +350%) (2026-11-15, balance on the Normal-tier kits, user ruling: Greater Earth Elemental melee +50%). Aura stored 349 -> 255 (x4.50 -> x3.56, +350% -> +256%) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Elemental x0.790; its melee follows the owner\'s spell power). Aura stored 255 -> 145 (x3.56 -> x2.46, +256% -> +146%, x0.69) (2026-11-30, gear-scaling S6, user ruling: the elementals inherit the owner\'s crit, haste and Versatility; the Fire Elemental\'s melee counter-trim, x1.456 -> x0.69). Aura stored 145 -> 110 (x2.46 -> x2.11, +146% -> +111%, x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; Lightning Bolt, Earth Shock, Flame Shock and Searing Totem stay).',
     hidden=True, guardian=True,
 )
 
@@ -784,14 +786,14 @@ astral_shift_empowered_202595 = _buff(
 # parent's own LoS filtering stands in for it.
 def _overload_copy(spell_id: int, name: str, school, parent, parent_t_ms: int, mask_d0: int, mask_d1: int, level: int,
                    icon: int, speed: float, visual: int, description: str, chain_amp: float = 1.0, extra_note: str = ''):
-    potency = parent.effects[0].sp_potency * 0.75
+    potency = parent.effects[0].sp_potency * 0.65   # GS5 C1: 75% -> 65% (pays for the second copy past 100%)
     return spell(
         id=spell_id, name=name, school=school, attributes=0,
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
         effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=potency, potency_kind='direct',
                         time_basis_ms=parent_t_ms, implicit_target_a=TARGET_UNIT_TARGET_ENEMY)],
         spell_icon_id=icon,
-        notes=NOTE + f'{name} Lightning Overload copy: potency {potency:g} = 75% of the parent ({parent.id}; half until the 2026-11-26 raid-buff-sets retune R1 ruling) at T '
+        notes=NOTE + f'{name} Lightning Overload copy: potency {potency:g} = 65% of the parent ({parent.id}; half until the 2026-11-26 raid-buff-sets retune R1 ruling, 75% until GS5 C1 2026-11-29) at T '
               f'{parent_t_ms}; AttributesEx NO_THREAT (0x400), AttributesEx2 IGNORE_LINE_OF_SIGHT (0x4: a Chain Lightning jump target is '
               f'LoS-checked from the previous target, not the shaman; the copy is only cast at a target the parent '
               f'just hit); parent bits d0 {mask_d0:#x} / d1 {mask_d1:#x}; no '
@@ -823,13 +825,19 @@ chain_lightning_overload_202592 = _overload_copy(
 lava_burst_overload_202593 = _overload_copy(
     202593, 'Lava Burst', School.FIRE, lava_burst_51505, 2000, 0, LAVA_BURST, 42, ICON_LAVA_BURST, 24.0, 11565,
     'You hurl molten lava at the target, dealing {pot1} Fire damage. If your Flame Shock is on the target, Lava Burst '
-    'will deal a critical strike.',
+    'will deal a critical strike. Lava Burst\'s damage is increased by a percentage equal to your critical strike chance.',
     extra_note=' 2026-11-01 sp_potency 28.8 -> 23.04 (2026-11-01, DPS balance pass 1031, user ruling: Lava Burst -20%; '
                'follows the parent 51505 at half). sp_potency 23.04 -> 16.13 (2026-11-16, single-target pass to 1,000 on the '
                'Normal-tier kits, user ruling: Lava Burst -30%; follows the parent 51505 (46.08 -> 32.26) at half).',
 )
 for _copy in (lightning_bolt_overload_202591, chain_lightning_overload_202592, lava_burst_overload_202593):
     scripted_by(_copy, 'spell_sha_ele_overload_copy')
+# gear-scaling S6 (2026-11-30, user ruling): Lava Burst and its overload copy (which copies the guaranteed crit) deal
+# LAVA_BURST_CRIT_DAMAGE_PCT % of the shaman's critical strike chance as extra damage; every shaman (Lava Burst is
+# baseline). 100: (1 + c) per hit grows with crit exactly like a spell that crits normally for 200% (1 + c x 1).
+LAVA_BURST_CRIT_DAMAGE_PCT = const('LAVA_BURST_CRIT_DAMAGE_PCT', 100, 'Lava Burst and its overload: extra damage, percent of the shaman\'s critical strike chance (gear-scaling S6, user ruling 2026-11-30) [fixed].')
+for _lava_burst in (lava_burst_51505, lava_burst_overload_202593):
+    scripted_by(_lava_burst, 'spell_sha_lava_burst_crit_damage')
 
 
 # SkillLineAbility: CotE (talent-granted, so the spell is learned with the talent).

@@ -18,11 +18,15 @@
 #include "SpellPotency.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
+#include "Generated/PaladinData.h"
+#include "Generated/ShamanData.h"
 #include "ItemBudget.h"
 #include "Log.h"
 #include "Player.h"
 #include "QueryResult.h"
 #include "Random.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
@@ -123,8 +127,9 @@ namespace
     /// 0, a non-player caster (pets, guardians, totems), Cat / Bear / Dire Bear form (form attack power already comes
     /// from the weapon), generic-family spells (item and set procs), spells that read ranged attack power (hunter
     /// shots: ranged attack power comes from the bow), heal and absorb effects, effects with no attack power
-    /// coefficient, and no usable main-hand weapon.
-    float ApWeaponFlatMultiplierFor(uint32 spellId, uint8 effIndex, Unit const* caster)
+    /// coefficient, and no usable main-hand weapon. `cpAp` is the effect's potency row cp_ap: a combo-point finisher
+    /// effect with no attack power pair in spell_bonus_data counts as attack power by it (ApFlatShareForEffect).
+    float ApWeaponFlatMultiplierFor(uint32 spellId, uint8 effIndex, Unit const* caster, float cpAp)
     {
         if (!g_apWeaponReferenceItemLevel)
             return 1.0f;
@@ -149,18 +154,23 @@ namespace
         if (IsHealingEffect(effect))
             return 1.0f;
 
-        SpellBonusEntry const* bonus = sSpellMgr->GetSpellBonusData(spellId);
-        if (!bonus)
-            return 1.0f;
-
         // The coefficient pair the damage reads: the DoT pair for a periodic effect, else the direct pair. When only
         // one pair has attack power, that one (Holy Shield's damage aura and Consecration's area aura read one pair).
-        bool periodic = bonus->ap_dot_bonus > 0.0f;
-        if (bonus->ap_bonus > 0.0f && bonus->ap_dot_bonus > 0.0f)
-            periodic = effect.Amplitude != 0;
+        float spCoefficient = 0.0f;
+        float apCoefficient = 0.0f;
+        if (SpellBonusEntry const* bonus = sSpellMgr->GetSpellBonusData(spellId))
+        {
+            bool periodic = bonus->ap_dot_bonus > 0.0f;
+            if (bonus->ap_bonus > 0.0f && bonus->ap_dot_bonus > 0.0f)
+                periodic = effect.Amplitude != 0;
 
-        float const share = SpellPotency::ApFlatShare(periodic ? bonus->dot_damage : bonus->direct_damage,
-            periodic ? bonus->ap_dot_bonus : bonus->ap_bonus);
+            spCoefficient = periodic ? bonus->dot_damage : bonus->direct_damage;
+            apCoefficient = periodic ? bonus->ap_dot_bonus : bonus->ap_bonus;
+        }
+
+        // Custom: gear-scaling GS5 P1b - no bonus row is not "no attack power" for a combo-point-only finisher effect
+        // (Death from Above's area hit 204169, Envenom 32645): its attack power coefficient is the potency row's cp_ap.
+        float const share = SpellPotency::ApFlatShareForEffect(spCoefficient, apCoefficient, cpAp);
         if (share <= 0.0f)
             return 1.0f;
 
@@ -285,7 +295,7 @@ float SpellPotency::Apply(uint32 spellId, uint8 effIndex, Unit const* caster, fl
     // Custom: gear-scaling GS2 D - the attack power share of the flat part grows with the main-hand weapon. `value` is
     // the whole flat part here (the coefficients are added later, in SpellDamageBonusDone), so scaling it by
     // 1 + share x (factor - 1) scales exactly the attack power share. 1 outside the scope (see the helper).
-    float const apFlatMultiplier = ApWeaponFlatMultiplierFor(spellId, effIndex, caster);
+    float const apFlatMultiplier = ApWeaponFlatMultiplierFor(spellId, effIndex, caster, row.CpAp);
     value *= apFlatMultiplier;
 
     // Finishers (docs/potency-system.md's "Combo points don't scale with level" / PLAN P6 step 4):
@@ -384,10 +394,80 @@ float SpellPotency::ApFlatShare(float spCoefficient, float apCoefficient)
     return apWeight / (apWeight + spWeight);
 }
 
+float SpellPotency::ApFlatShareForEffect(float spCoefficient, float apCoefficient, float cpApCoefficient)
+{
+    if (apCoefficient > 0.0f)
+        return ApFlatShare(spCoefficient, apCoefficient);
+
+    // Custom: gear-scaling GS5 P1b - a finisher effect whose whole attack power coefficient is per combo point
+    // (spell_potency_correction.cp_ap) has no attack power pair to split by: its flat parts are attack power potency.
+    return cpApCoefficient > 0.0f ? 1.0f : 0.0f;
+}
+
 float SpellPotency::ApWeaponFlatMultiplier(float share, float weaponDps, float referenceDps)
 {
     if (share <= 0.0f || weaponDps <= 0.0f || referenceDps <= 0.0f)
         return 1.0f;
 
     return 1.0f + share * (weaponDps / referenceDps - 1.0f);
+}
+
+float SpellPotency::GetMainHandWeaponDps(Player const* player)
+{
+    if (!player)
+        return 0.0f;
+
+    Item const* weapon = player->GetWeaponForAttack(BASE_ATTACK);
+    return weapon ? MainHandWeaponDps(player, weapon->GetTemplate()) : 0.0f;
+}
+
+int32 SpellPotency::GetAppliedWeaponSpellPower(Player const* player)
+{
+    if (!player)
+        return 0;
+
+    // GS5 S9 (main-hand only): an off-hand weapon's line applies nothing (Player::_ApplyItemBonuses).
+    Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+    return item && !item->IsBroken() ? ItemBudget::GetWeaponSpellPower(item->GetEntry()) : 0;
+}
+
+float SpellPotency::GetHybridConversionWeaponDps(Player const* player)
+{
+    if (!player)
+        return 0.0f;
+
+    Item const* weapon = player->GetWeaponForAttack(BASE_ATTACK);
+    if (!weapon || ItemBudget::GetWeaponSpellPower(weapon->GetEntry()) > 0)
+        return 0.0f;
+
+    return GetMainHandWeaponDps(player);
+}
+
+int32 SpellPotency::GetHybridWeaponSpellPowerRefund(Player const* player, bool mentalQuickness)
+{
+    if (!player)
+        return 0;
+
+    if (!mentalQuickness && player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, player->GetGUID()))
+        return 0;
+
+    return GetAppliedWeaponSpellPower(player);
+}
+
+void SpellPotency::RecalculateHybridSpellPowerConversions(Unit* unit)
+{
+    if (!unit)
+        return;
+
+    for (uint32 rank : { PaladinData::SPELL_SHEATH_OF_LIGHT, PaladinData::SPELL_SHEATH_OF_LIGHT_53502,
+        PaladinData::SPELL_SHEATH_OF_LIGHT_53503 })
+        if (Aura* aura = unit->GetAura(rank))
+            for (uint8 i : { EFFECT_0, EFFECT_2 })
+                if (AuraEffect* effect = aura->GetEffect(i))
+                    effect->RecalculateAmount();
+
+    if (Aura* helper = unit->GetAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, unit->GetGUID()))
+        for (uint8 i : { EFFECT_0, EFFECT_1 })
+            if (AuraEffect* effect = helper->GetEffect(i))
+                effect->RecalculateAmount();
 }

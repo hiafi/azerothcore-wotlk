@@ -262,7 +262,8 @@ EXPLOSIVE_SHOT_FIELDS = {
     "EffectBasePoints_2": -1, "Effect_3": 0, "SpellDescriptionVariableID": 1180,
 }
 # S9 2026-11-21 (SV x0.90): were 44.303 and 15.02; WSH2 2026-11-17: were 64.3 and 21.8
-EXPLOSIVE_SHOT_AP, BLAST_AP, BLAST_STALE_AP_BONUS = 35.2475, 11.9499, 0.16   # R1 x1.04, GS3 x0.85
+EXPLOSIVE_SHOT_AP, BLAST_AP, BLAST_STALE_AP_BONUS = 17.8899, 6.0651, 0.16   # R1 x1.04, GS3 x0.85, GS5 P2 x0.82, C1 x0.87, C3b x0.765,
+# GS5 step 5 x0.93 (2026-12-02)
 EXPLOSIVE_SHOT_DURATION_MS = 2000
 SPLASH_PCT = 40
 
@@ -1166,9 +1167,10 @@ def check_ruling_6(rows_by_id: dict[int, dict]) -> list[str]:
     return bad
 
 
-# 56342-56344 (SURVIVAL 6.1, B4): eff0 trigger bp, eff1 DUMMY bp (live 3 / 6 / 10 %), eff2 DUMMY bp
+# 56342-56344 (SURVIVAL 6.1, B4): eff0 trigger bp, eff1 DUMMY bp (live 5 / 10 / 15 %; GS5 P2 2026-11-29: was
+# 3 / 6 / 10), eff2 DUMMY bp
 LOCK_AND_LOAD_VALUES = {
-    56342: (32, 2, 0), 56343: (65, 5, 0), 56344: (99, 9, 1999),     # 56344 eff2 = Chain Reaction 2000 ms (0-verify 4l)
+    56342: (32, 4, 0), 56343: (65, 9, 0), 56344: (99, 14, 1999),    # 56344 eff2 = Chain Reaction 2000 ms (0-verify 4l)
 }
 LOCK_AND_LOAD_MARKER_MS = 3000   # 2026-11-22 (S22): 5 s -> 3 s, the ICD with one roll per fire pulse
 ATTR_EX3_SUPPRESS_AND_IGNORE = ATTR_EX3_IGNORE_CASTER_MODIFIERS | ATTR_EX3_SUPPRESS_CASTER_PROCS
@@ -1176,7 +1178,7 @@ ATTR_EX3_SUPPRESS_AND_IGNORE = ATTR_EX3_IGNORE_CASTER_MODIFIERS | ATTR_EX3_SUPPR
 
 def check_lock_and_load(rows_by_id: dict[int, dict], marker_duration_index: int) -> list[str]:
     """(q) B4 + 0-verify binding decision 1: the three ranks keep the stock DBC ProcTypeMask 0x240000 / chance 100, the
-    trigger eff0 (-> 56453) with bp 32 / 65 / 99, the DUMMY eff1 bp 2 / 5 / 9, and an aura eff2 on EVERY rank (inert
+    trigger eff0 (-> 56453) with bp 32 / 65 / 99, the DUMMY eff1 bp 4 / 9 / 14, and an aura eff2 on EVERY rank (inert
     DUMMY bp 0 on 56342 / 56343, Chain Reaction bp 1999 on 56344) so -56342's disable_effects_mask 0x4 is valid; no
     SpellMod mask on any of them. 56453 is the one-charge, free-shot buff with the new text; 67544 lasts 3000 ms and has
     no stale reader masks."""
@@ -1237,7 +1239,8 @@ def check_lock_and_load(rows_by_id: dict[int, dict], marker_duration_index: int)
 
 # 13812 eff1 (aura 3 -> 226 keeps the amplitude); bp stock 14 x0.8 (TUNE1) = 11, then 10 (S9 2026-11-21, SV x0.90 on the
 # ground fire 202057, with points_per_level 1.3043478 -> 1.1662207)
-TRAP_EFFECT_STOCK_BP, TRAP_EFFECT_STOCK_AMPLITUDE = 10, 2000
+TRAP_EFFECT_STOCK_AMPLITUDE = 2000
+TRAP_EFFECT_FIXTURE_BP = 2  # potency-generated since GS5 P1; any positive value
 EFFECT_PERSISTENT_AREA_AURA = 27
 WYVERN_DURATION_MS = 2000
 WYVERN_FIELDS = {"Effect_1": EFFECT_APPLY_AURA, "EffectAura_1": 79, "EffectMiscValue_1": 127, "EffectBasePoints_1": -31,
@@ -1246,17 +1249,19 @@ WYVERN_FIELDS = {"Effect_1": EFFECT_APPLY_AURA, "EffectAura_1": 79, "EffectMiscV
 
 
 def check_explosive_trap_effect(row: dict | None) -> list[str]:
-    """(q) B5: 13812 eff1 becomes the PERIODIC_DUMMY (aura 226) persistent area aura with the stock bp / amplitude (the
-    script pays the tick; a stock aura 3 would double-damage); eff0 stays the SCHOOL_DAMAGE blast."""
+    """(q) B5: 13812 eff1 becomes the PERIODIC_DUMMY (aura 226) persistent area aura with the stock amplitude and a
+    potency bp (the script pays the tick; a stock aura 3 would double-damage); eff0 stays the SCHOOL_DAMAGE blast."""
     if row is None:
         return [f"{EXPLOSIVE_TRAP_EFFECT}: not declared"]
     bad = []
     if (_i(row, "Effect_2"), _i(row, "EffectAura_2")) != (EFFECT_PERSISTENT_AREA_AURA, AURA_PERIODIC_DUMMY):
         bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 {row.get('Effect_2')}/{row.get('EffectAura_2')}, expected "
                    f"PERSISTENT_AREA_AURA / PERIODIC_DUMMY ({EFFECT_PERSISTENT_AREA_AURA}/{AURA_PERIODIC_DUMMY})")
-    if _i(row, "EffectBasePoints_2") != TRAP_EFFECT_STOCK_BP:
-        bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 bp {row.get('EffectBasePoints_2')}, expected the stock "
-                   f"{TRAP_EFFECT_STOCK_BP}")
+    # eff1's bp is potency-generated since GS5 P1 (ap_potency, 2026-11-28); the aura script skips an amount <= 0, so
+    # the stored base (plus DieSides 1) must stay positive.
+    if _i(row, "EffectBasePoints_2") < 1:
+        bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 bp {row.get('EffectBasePoints_2')}, expected a positive "
+                   f"potency base (the fire script skips an amount <= 0)")
     if _i(row, "EffectAuraPeriod_2") != TRAP_EFFECT_STOCK_AMPLITUDE:
         bad.append(f"{EXPLOSIVE_TRAP_EFFECT}: eff1 amplitude {row.get('EffectAuraPeriod_2')}, expected the stock "
                    f"{TRAP_EFFECT_STOCK_AMPLITUDE}")
@@ -1526,7 +1531,7 @@ def good_explosive() -> tuple[dict, dict, str]:
     row = {"ID": EXPLOSIVE_SHOT, **EXPLOSIVE_SHOT_FIELDS, "Speed": 40.0, "SpellClassSet": 9,
            "SpellClassMask_2": D1_EXPLOSIVE_SHOT, "DurationIndex": DUR2000, "AttributesEx5": 0,
            "AttributesEx2": 0x20000}
-    entry = {"id": EXPLOSIVE_SHOT, "effect1": {"_potency": {"kind": "direct", "total_potency": 35.2475,
+    entry = {"id": EXPLOSIVE_SHOT, "effect1": {"_potency": {"kind": "direct", "total_potency": 17.8899,
                                                             "ap_coefficient": 0.43}},
              "effect2": {}}
     source = ("explosive_shot_53301 = spell(\n    id=53301,\n    raw_overrides={'SpellLevel': 30, "
@@ -1537,7 +1542,7 @@ def good_explosive() -> tuple[dict, dict, str]:
 def good_blast() -> tuple[dict, dict, list[dict]]:
     row = {"ID": EXPLOSIVE_BLAST, "Effect_1": EFFECT_SCHOOL_DAMAGE, "SpellLevel": 30, "BaseLevel": 30, "MaxLevel": 0,
            "EquippedItemClass": -1, "SpellClassMask_3": D2_EXPLOSIVE_SHOT_TICK, "AttributesEx2": 0x4}
-    entry = {"id": EXPLOSIVE_BLAST, "effect1": {"_potency": {"kind": "direct", "total_potency": 11.9499,
+    entry = {"id": EXPLOSIVE_BLAST, "effect1": {"_potency": {"kind": "direct", "total_potency": 6.0651,
                                                              "ap_coefficient": 0.1429}}}
     return row, entry, [{"entry": EXPLOSIVE_BLAST, "ap_bonus": 0.1429}]
 
@@ -1650,7 +1655,7 @@ def good_lnl_rows() -> dict[int, dict]:
 def good_trap_effect_row() -> dict:
     return {"ID": EXPLOSIVE_TRAP_EFFECT, "Effect_1": EFFECT_SCHOOL_DAMAGE, "EffectAura_1": 0,
             "Effect_2": EFFECT_PERSISTENT_AREA_AURA, "EffectAura_2": AURA_PERIODIC_DUMMY,
-            "EffectBasePoints_2": TRAP_EFFECT_STOCK_BP, "EffectAuraPeriod_2": TRAP_EFFECT_STOCK_AMPLITUDE}
+            "EffectBasePoints_2": TRAP_EFFECT_FIXTURE_BP, "EffectAuraPeriod_2": TRAP_EFFECT_STOCK_AMPLITUDE}
 
 
 def good_trap_fire_tick() -> tuple[dict, dict]:
@@ -2139,7 +2144,7 @@ class HunterSvDataNegativeTest(unittest.TestCase):
         row = good_trap_effect_row()
         self.assertEqual(check_explosive_trap_effect(row), [])
         self.assertTrue(check_explosive_trap_effect(None))
-        for cols in ({"EffectAura_2": 3}, {"EffectAura_2": 0}, {"Effect_2": 6}, {"EffectBasePoints_2": 15},
+        for cols in ({"EffectAura_2": 3}, {"EffectAura_2": 0}, {"Effect_2": 6}, {"EffectBasePoints_2": -5},
                      {"EffectBasePoints_2": 0}, {"EffectAuraPeriod_2": 1000}, {"EffectAuraPeriod_2": 0},
                      {"Effect_1": 6}, {"EffectAura_1": 3}, {"Effect_1": 0}):
             self.assertTrue(check_explosive_trap_effect(changed(row, **cols)), cols)

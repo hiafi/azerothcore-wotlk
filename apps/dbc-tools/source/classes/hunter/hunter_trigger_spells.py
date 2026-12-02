@@ -189,11 +189,11 @@ immolation_trap_13797 = spell(
     range_yards=10.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, ap_potency=34.105, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=31.9223, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     spell_icon_id=678,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 16); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 8 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (hunter pass): converted to ap_potency=49.5 (potency-report default, base/coef already agreed); tooltip simplified from the old $<mult>/$<duration> SpellDescriptionVariable formula to {pot1}/{pot1.total} (same convention as every other conversion - SpellDescriptionVariableID left in raw_overrides, now unused).'
-    ' Effect 1 ap_potency 49.5 -> 34.105 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).',
+    ' Effect 1 ap_potency 49.5 -> 34.105 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689). Effect 1 ap_potency 34.105 -> 31.9223 (x0.936, shared trap) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
     raw_overrides={'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Fire damage every $t1 seconds.', 'BaseLevel': 16, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Place a fire trap that will burn the first enemy to approach for {pot1.total} Fire damage over $13797d.  Trap will exist for $13797d.  Only one trap can be active at a time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_3': 131072, 'SpellClassSet': 9, 'SpellDescriptionVariableID': 121, 'SpellLevel': 16, 'SpellVisualID_1': 4500},
 )
 
@@ -210,15 +210,17 @@ explosive_trap_effect_13812 = spell(
     range_yards=0.0,
     duration_ms=20000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=66.5991, potency_kind='direct', implicit_target_a=22, implicit_target_b=15, radius_yards=10.0),
-        Effect(type=EffectType.PERSISTENT_AREA_AURA, base_points=10, points_per_level=1.166220735785953, implicit_target_a=28, apply_aura=AuraType.PERIODIC_DUMMY, amplitude=2000, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=51.1162, potency_kind='direct', implicit_target_a=22, implicit_target_b=15, radius_yards=10.0),
+        Effect(type=EffectType.PERSISTENT_AREA_AURA, ap_potency=2.2105, potency_kind='periodic', implicit_target_a=28, apply_aura=AuraType.PERIODIC_DUMMY, amplitude=2000, radius_yards=10.0),
     ],
     spell_icon_id=37,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 34); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 6 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (hunter pass): converted effect 1 (the explosion burst) to ap_potency=134.2 (potency-report default, base/coef already agreed); effect 2 (the burn-over-time persistent-area aura) is left unconverted - potency_report.py\'s classify_effect() does not scan PERSISTENT_AREA_AURA/PERIODIC_DAMAGE on this effect shape, so it never appeared in the P3 report.'
     ' Effect 1 ap_potency 107.4 -> 73.999 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).'
     ' Effect 1 ap_potency 73.999 -> 66.5991 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
-    ' Effect 2 (the ground fire 202057 reads it: spell_hun_explosive_trap_fire_aura snapshots this amount, no potency) base_points 11 / points_per_level 1.3043478 -> 10 / 1.1662207: 45.9 -> 41.3 at 60, x0.90 exactly there (x0.917 at 34) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90 on Explosive Trap 202057).',
-    raw_overrides={'AttributesEx': 136, 'AttributesEx3': 262720, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Burning for Fire damage every $t2 sec.', 'BaseLevel': 34, 'CastingTimeIndex': 1, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Place a fire trap that explodes when an enemy approaches, causing {pot1} Fire damage and burning all enemies for $13812o2 additional Fire damage over $13812d to all within $13812a1 yards.  Trap will exist for $13813d.  Only one trap can be active at a time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 4, 'SpellClassMask_3': 16384, 'SpellClassSet': 9, 'SpellLevel': 34, 'SpellVisualID_1': 10389, 'Targets': 64},
+    ' Effect 2 (the ground fire 202057 reads it: spell_hun_explosive_trap_fire_aura snapshots this amount, no potency) base_points 11 / points_per_level 1.3043478 -> 10 / 1.1662207: 45.9 -> 41.3 at 60, x0.90 exactly there (x0.917 at 34) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90 on Explosive Trap 202057).'
+    ' Effect 2 converted to potency: base_points 10 / points_per_level 1.1662207 (41 per tick at 60, no attack power) -> ap_potency 2.88 periodic (2 s basis): 7 flat + 0.01906 x RAP per tick, 41 per tick at the SvHunterSim ilvl 66 kit\'s 1788 in-combat RAP, so DPS-neutral there and growing with ranged attack power. The aura script snapshots SpellDamageBonusDone(DOT), which adds the generated ap_dot_bonus (hunter family, so RAP). Tooltips: $13812o2 -> {pot2.total} here, $13812m2*10 -> pot_text(effect 2, total) on 13813 (2026-11-28, gear-scaling GS5 step 2 P1, user ruling: everything on potency).'
+    ' Effect 1 ap_potency 66.5991 -> 54.6113, Effect 2 ap_potency 2.88 -> 2.3616 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap); Explosive Trap is a baseline hunter trap, so Beast Mastery and Marksmanship traps follow). Effect 1 ap_potency 54.6113 -> 51.1162, Effect 2 ap_potency 2.3616 -> 2.2105 (x0.936; the ground fire 202057 follows Effect 2) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
+    raw_overrides={'AttributesEx': 136, 'AttributesEx3': 262720, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Burning for Fire damage every $t2 sec.', 'BaseLevel': 34, 'CastingTimeIndex': 1, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Place a fire trap that explodes when an enemy approaches, causing {pot1} Fire damage and burning all enemies for {pot2.total} additional Fire damage over $13812d to all within $13812a1 yards.  Trap will exist for $13813d.  Only one trap can be active at a time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 4, 'SpellClassMask_3': 16384, 'SpellClassSet': 9, 'SpellLevel': 34, 'SpellVisualID_1': 10389, 'Targets': 64},
 )
 
 
@@ -427,12 +429,12 @@ volley_42243 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=41.1082, potency_kind='direct', implicit_target_a=76, implicit_target_b=16, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=36.7918, potency_kind='direct', implicit_target_a=76, implicit_target_b=16, radius_yards=8.0),
     ],
     spell_icon_id=126,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 40); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 6 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (hunter pass): converted to ap_potency=75.5 (potency-report default, base/coef already agreed). hunter-rework S2a A3 (MARKSMANSHIP 5.11/5.12): {pot1*mult} with tooltip_vars 1172 (Barrage, Rain of Arrows).'
     ' Effect 1 ap_potency 75.5 -> 50.132 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).'
-    ' Effect 1 ap_potency 50.132 -> 41.1082 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: MM, Volley x0.82; the half Volley 201936 follows).',
+    ' Effect 1 ap_potency 50.132 -> 41.1082 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: MM, Volley x0.82; the half Volley 201936 follows). Effect 1 ap_potency 41.1082 -> 36.7918 (x0.895; the half Volley 201936 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Marksmanship x0.895 uniform on its AoE-only Volley).',
     tooltip_vars=mm_volley_1172,
     raw_overrides={'AttributesEx': 136, 'AttributesEx2': 1073741824, 'AttributesEx3': 32, 'AttributesEx5': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 40, 'CastingTimeIndex': 1, 'DefenseType': 3, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Continuously fires a volley of ammo at the target area, causing {pot1*mult} Arcane damage to enemy targets within $a1 yards every ${$1510d/6}.2 $Lsecond:seconds; for $1510d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 135, 'SpellClassMask_1': 8192, 'SpellClassSet': 9, 'SpellLevel': 40, 'SpellPriority': 50, 'SpellVisualID_1': 9493, 'StartRecoveryCategory': 133},
 )
@@ -4701,7 +4703,7 @@ wild_quiver_53215 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=274),
     ],
     spell_icon_id=2935,
-    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live.",
+    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live. ProcChance 10 -> 15 (Wild Quiver 10/20/30% -> 15/30/45%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Marksmanship option A).",
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
@@ -4715,7 +4717,7 @@ wild_quiver_53215 = spell(
         'NameSubtext_Lang_Mask': 16712190,
         'NameSubtext_Lang_enUS': 'Rank 1',
         'Name_Lang_Mask': 16712190,
-        'ProcChance': 10,
+        'ProcChance': 15,
         'RangeIndex': 1,
         'SpellClassSet': 9,
         'ProcTypeMask': 320,
@@ -4740,7 +4742,7 @@ wild_quiver_53216 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=274),
     ],
     spell_icon_id=2935,
-    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live.",
+    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live. ProcChance 20 -> 30 (Wild Quiver 10/20/30% -> 15/30/45%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Marksmanship option A).",
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
@@ -4754,7 +4756,7 @@ wild_quiver_53216 = spell(
         'NameSubtext_Lang_Mask': 16712190,
         'NameSubtext_Lang_enUS': 'Rank 2',
         'Name_Lang_Mask': 16712190,
-        'ProcChance': 20,
+        'ProcChance': 30,
         'RangeIndex': 1,
         'SpellClassSet': 9,
         'ProcTypeMask': 320,
@@ -4779,7 +4781,7 @@ wild_quiver_53217 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=274),
     ],
     spell_icon_id=2935,
-    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live.",
+    notes="hunter-rework S2a A3 (MARKSMANSHIP 6): stock rank edited in place, stored = live - 1; ProcChance 10/20/30, ProcTypeMask 0x140 on every rank (r3's stock 0x11140 normalized, M15), stale eff0 Multi-Shot mask deleted (spell_proc row -53215, A1); eff1 (no-ammo aura 274, d2 b7 = 53254) kept; rank attributes kept per live. ProcChance 30 -> 45 (Wild Quiver 10/20/30% -> 15/30/45%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Marksmanship option A).",
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
@@ -4793,7 +4795,7 @@ wild_quiver_53217 = spell(
         'NameSubtext_Lang_Mask': 16712190,
         'NameSubtext_Lang_enUS': 'Rank 3',
         'Name_Lang_Mask': 16712190,
-        'ProcChance': 30,
+        'ProcChance': 45,
         'RangeIndex': 1,
         'SpellClassSet': 9,
         'ProcTypeMask': 320,
@@ -5043,7 +5045,7 @@ marked_for_death_53241 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your Mastery increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark.", last=False),
+        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your marks, Viper's Bite, Viper's Venom and Convergence, and your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, deal additional damage equal to $201951s3% of your Mastery.", last=False),
         'EffectBonusMultiplier_1': 1.0,
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
@@ -5082,7 +5084,7 @@ marked_for_death_53243 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your Mastery increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark.", last=False),
+        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your marks, Viper's Bite, Viper's Venom and Convergence, and your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, deal additional damage equal to $201951s3% of your Mastery.", last=False),
         'EffectBonusMultiplier_1': 1.0,
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
@@ -5121,7 +5123,7 @@ marked_for_death_53244 = spell(
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your Mastery increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark.", last=True),
+        'Description_Lang_enUS': _mm_desc("Increases the damage of your marks, Viper's Bite, Viper's Venom and Convergence, and of your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, by $s1%.", "Your marks, Viper's Bite, Viper's Venom and Convergence, and your Aimed Shot and Chimera Shot against targets with your Sniper's Mark, deal additional damage equal to $201951s3% of your Mastery.", last=True),
         'EffectBonusMultiplier_1': 1.0,
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
@@ -5274,8 +5276,8 @@ cobra_strikes_53256 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2936,
-    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 5, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
+    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b. ProcChance 5 -> 10 (Cobra Strikes 5/10/15% -> 10/20/30%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B; the BM sim and bot build take it 3/3).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
 
@@ -5294,8 +5296,8 @@ cobra_strikes_53259 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2936,
-    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
+    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b. ProcChance 10 -> 20 (Cobra Strikes 5/10/15% -> 10/20/30%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B; the BM sim and bot build take it 3/3).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 20, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
 
@@ -5314,8 +5316,8 @@ cobra_strikes_53260 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2936,
-    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
+    notes='pulled from existing data; hunter-rework S1a A11: eff0 DUMMY (no trigger), ProcChance 5/10/15, ProcTypeMask 0x100; inert until S1b. ProcChance 15 -> 30 (Cobra Strikes 5/10/15% -> 10/20/30%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B; the BM sim and bot build take it 3/3).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Steady Shots have a $h% chance to reset the cooldown of your Arcane Shot.', 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 30, 'ProcTypeMask': 256, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
 
@@ -6448,12 +6450,12 @@ lock_and_load_56342 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=32, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=2, trigger_spell=56453),
-        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.DUMMY),
         # Inert eff2 (S3b B4 deviation, 0-verify 4l): -56342's disable_effects_mask 0x4 needs an aura eff2 per rank.
         Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3579,
-    notes='pulled from existing data',
+    notes='pulled from existing data. Effect 2 base_points 2 -> 4 (the periodic chance, live 3% -> 5%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Survival option A: Lock and Load 3/6/10% -> 5/10/15%).',
     raw_overrides={'AttributesEx4': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Trapping a target with Freezing Trap, Freezing Arrow or Frost Trap has a $s1% chance, and periodic damage from your Immolation Trap, Explosive Trap and Burning Tar has a $s2% chance, to cause your next Arcane Shot or Explosive Shot to trigger no cooldown and cost no mana. This effect cannot occur more than once every $67544d.\n\n|cFF9D9D9DCapstone Bonus: When Lock and Load triggers, the remaining cooldown of your Cluster Bombs is reduced by ${$56344m3/1000} sec.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 2359296, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
@@ -6471,12 +6473,12 @@ lock_and_load_56343 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=65, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=2, trigger_spell=56453),
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.DUMMY),
         # Inert eff2 (S3b B4 deviation, 0-verify 4l): -56342's disable_effects_mask 0x4 needs an aura eff2 per rank.
         Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3579,
-    notes='pulled from existing data',
+    notes='pulled from existing data. Effect 2 base_points 5 -> 9 (the periodic chance, live 6% -> 10%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Survival option A: Lock and Load 3/6/10% -> 5/10/15%).',
     raw_overrides={'AttributesEx4': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Trapping a target with Freezing Trap, Freezing Arrow or Frost Trap has a $s1% chance, and periodic damage from your Immolation Trap, Explosive Trap and Burning Tar has a $s2% chance, to cause your next Arcane Shot or Explosive Shot to trigger no cooldown and cost no mana. This effect cannot occur more than once every $67544d.\n\n|cFF9D9D9DCapstone Bonus: When Lock and Load triggers, the remaining cooldown of your Cluster Bombs is reduced by ${$56344m3/1000} sec.|r", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 2359296, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
@@ -6494,12 +6496,12 @@ lock_and_load_56344 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=2, trigger_spell=56453),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY),
         # Chain Reaction (S3b B4): the Cluster Bombs cooldown cut, stored 1999 = live 2000 ms (read as 56344 eff2).
         Effect(type=EffectType.APPLY_AURA, base_points=1999, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3579,
-    notes='pulled from existing data',
+    notes='pulled from existing data. Effect 2 base_points 9 -> 14 (the periodic chance, live 10% -> 15%) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Survival option A: Lock and Load 3/6/10% -> 5/10/15%).',
     raw_overrides={'AttributesEx4': 524288, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Trapping a target with Freezing Trap, Freezing Arrow or Frost Trap has a $s1% chance, and periodic damage from your Immolation Trap, Explosive Trap and Burning Tar has a $s2% chance, to cause your next Arcane Shot or Explosive Shot to trigger no cooldown and cost no mana. This effect cannot occur more than once every $67544d.\n\nCapstone Bonus: When Lock and Load triggers, the remaining cooldown of your Cluster Bombs is reduced by ${$56344m3/1000} sec.", 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 2359296, 'RangeIndex': 1, 'SpellClassSet': 9},
 )
 
@@ -7520,11 +7522,11 @@ wild_quiver_auto_shot_53254 = spell(
     range_yards=50000.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=40, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=35, implicit_target_a=6),
     ],
     spell_icon_id=83,
     notes='pulled S2a; hunter-rework S2a A3 (MARKSMANSHIP 5.11): weapon_potency 60 (stock 80%), AttributesEx3 |= 0x10000 (the extra shot rolls no procs, so its d0 b0 cannot re-proc Wild Quiver).'
-    ' Effect 1 weapon_potency 60 -> 40 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664).',
+    ' Effect 1 weapon_potency 60 -> 40 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: MM x0.664). Effect 1 weapon_potency 40 -> 35 (x0.875, multiple of 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Marksmanship x0.82 on its MM-only potencies with the weapon percents to multiples of 5 (x0.895 uniform; the shared shots, Bite and pet white take x0.936)).',
     raw_overrides={'AttributesEx2': 131072, 'AttributesEx3': 65536, 'CastingTimeIndex': 18, 'ProcChance': 101, 'BaseLevel': 1, 'SpellLevel': 1, 'Speed': 40.0, 'EquippedItemClass': -1, 'ActiveIconID': 122, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712172, 'Description_Lang_enUS': 'You have a chance to shoot an additional shot when doing damage with your auto shot, dealing $53254s1% weapon nature damage. Wild Quiver consumes no ammo.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Firing $s1% Weapon Damage to the target.', 'AuraDescription_Lang_Mask': 16712190, 'SpellClassSet': 9, 'SpellClassMask_1': 1, 'SpellClassMask_3': 128, 'DefenseType': 3, 'PreventionType': 2, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
@@ -7567,7 +7569,7 @@ explosive_shot_53352 = spell(
     range_yards=50000.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, implicit_target_a=6, ap_potency=11.9499, potency_kind='direct'),
+        Effect(type=EffectType.SCHOOL_DAMAGE, implicit_target_a=6, ap_potency=6.0651, potency_kind='direct'),
     ],
     spell_icon_id=3407,
     notes=(
@@ -7581,6 +7583,9 @@ explosive_shot_53352 = spell(
         ' Effect 1 ap_potency 15.02 -> 13.518 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: SV x0.90).'
         ' Effect 1 ap_potency 13.518 -> 14.0587 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
         ' Effect 1 ap_potency 14.0587 -> 11.9499 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).'
+        ' Effect 1 ap_potency 11.9499 -> 9.7989 (x0.82) (2026-11-29, gear-scaling GS5 P2, user ruling: Survival Proc Chance levers (Shrapnel 25/50%, Lock and Load 5/10/15%), DPS-neutral trim x0.82 on Explosive Shot, Wildfire Bomb, Cluster Bombs and Explosive Trap).'
+        ' Effect 1 ap_potency 9.7989 -> 8.525 (x0.87) (2026-11-29, gear-scaling GS5 C1, user ruling: Survival Cooldown Haste levers: Cluster Bombs x1.5 paid for by Explosive Shot x0.87 (hit and blast)).'
+        ' Effect 1 ap_potency 8.525 -> 6.5216 (x0.765) (2026-11-29, gear-scaling GS5 C3b, user ruling: Survival A, Cluster Bombs x1.5 again (2.25x pre-C1), paid for by Explosive Shot x0.765; C2 120 s: Cluster (202051 26.3 + 202052 117.6) x 0.5 = +72 against Explosive Shot (53301 186.4 + 53352 120.9 = 307.3) x 0.235 = -72). Effect 1 ap_potency 6.5216 -> 6.0651 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Survival x0.93 on its Survival-only abilities (x0.936 uniform, landed for the untouched Auto Shot and snakes)).'
     ),
     raw_overrides={
         'AttributesEx2': 4,

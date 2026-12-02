@@ -17,6 +17,7 @@
 
 #include "DeathKnightMechanics.h"
 #include "Creature.h"
+#include "CritOverflow.h"
 #include "DataMap.h"
 #include "GameTime.h"
 #include "Item.h"
@@ -30,6 +31,7 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "SpellPotency.h"
 #include "TemporarySummon.h"
 #include "Unit.h"
 #include <algorithm>
@@ -1050,11 +1052,18 @@ namespace DeathKnight
 
         // GetPowerCost is in the internal unit (x10 the displayed runic power); a free cast (Sudden Doom) costs 0.
         int32 const cost = spell->GetPowerCost();
+
+        // S3 (U18, D10): the Gargoyle's ramp comes first, before the Red Thirst gates below. GS5 P2 (user ruling
+        // 2026-11-29): a free cast (Harbinger / Sudden Doom Death Coil) ramps at its base cost (ManaCost, before COST
+        // mods), so Proc Chance on the free-Coil procs no longer starves the ramp.
+        if (cost > 0)
+            RampGargoyle(dk, cost);
+        else
+            RampGargoyle(dk, int32(spellInfo->ManaCost));
+
+        // Red Thirst counts Runic Power actually paid.
         if (cost <= 0)
             return;
-
-        // S3 (U18, D10): the Gargoyle's ramp comes first, before the Red Thirst gates below.
-        RampGargoyle(dk, cost);
 
         // Thick Blood rank 3 (203126) is Red Thirst; talent ranks are auras.
         if (!dk->HasAura(DeathKnightData::SPELL_THICK_BLOOD_203126))
@@ -1321,9 +1330,10 @@ namespace
         return spellId == DeathKnightData::SPELL_FROST_STRIKE || spellId == DeathKnightData::SPELL_FROST_STRIKE_66196;
     }
 
-    float MasteryMultiplier(Player const* dk)
+    // 1 + factorPct % of Mastery (as a percent).
+    float MasteryMultiplier(Player const* dk, float factorPct)
     {
-        return 1.0f + std::max(0.0f, dk->GetMasteryPercentage()) / 100.0f;
+        return 1.0f + std::max(0.0f, dk->GetMasteryPercentage()) * factorPct / 10000.0f;
     }
 }
 
@@ -1476,16 +1486,23 @@ namespace DeathKnight
                         float(DeathKnightData::RAZORICE_PCT_PER_STACK));
         }
 
-        // Obliteration capstone (the 1-rank talent's passive 203292): Killing Machine Obliterates x (1 + Mastery%).
-        if ((flags & FROST_MULT_KM_OBLITERATE) && dk->HasAura(DeathKnightData::SPELL_OBLITERATION))
-            multiplier *= MasteryMultiplier(dk);
+        // Obliteration capstone (the 1-rank talent's passive 203292): Killing Machine Obliterates x (1 + its EFFECT_1
+        // percent of Mastery; 250 since GS5 S12, 75 since GS5 S5a, was 100).
+        if (flags & FROST_MULT_KM_OBLITERATE)
+            if (AuraEffect const* capstone = dk->GetAuraEffect(DeathKnightData::SPELL_OBLITERATION, EFFECT_1))
+                multiplier *= MasteryMultiplier(dk, float(capstone->GetAmount()));
 
         // Breath of Sindragosa (a 1-rank talent: its capstone is always on): Mastery, then Frostwyrm's Wrath's ramp
         // (203305 is only ever applied with the r2 capstone). Every tick target; the caller applies
-        // BREATH_SECONDARY_PCT to the secondaries.
+        // BREATH_SECONDARY_PCT to the secondaries. GS5 M1: the Frostwyrm's Wrath r2 capstone (Breath build only) raises
+        // the Mastery term to its eff2 percent of Mastery (250 since GS5 S7); without it Breath takes Mastery 1:1
+        // (Obliteration).
         if (breathTick)
         {
-            multiplier *= MasteryMultiplier(dk);
+            float masteryPct = std::max(0.0f, dk->GetMasteryPercentage());
+            if (AuraEffect const* factor = dk->GetAuraEffect(DeathKnightData::SPELL_FROSTWYRMS_WRATH_203303, EFFECT_2))
+                masteryPct *= float(factor->GetAmount()) / 100.0f;
+            multiplier *= 1.0f + masteryPct / 100.0f;
             if (Aura const* ramp = dk->GetAura(DeathKnightData::SPELL_FROSTWYRMS_WRATH_RAMP, dk->GetGUID()))
                 AddPct(multiplier, float(ramp->GetStackAmount()) * float(DeathKnightData::FROSTWYRM_RAMP_PCT));
         }
@@ -1523,6 +1540,19 @@ namespace DeathKnight
             DeathKnightData::SPELL_ENDURING_STRENGTH }, EFFECT_0);
         if (extension > 0)
             ExtendPillar(dk, extension);
+    }
+
+    float GetKillingMachineCritOverflowMult(Player const* dk, Unit const* target, Spell const* spell)
+    {
+        SpellInfo const* spellInfo = spell ? spell->GetSpellInfo() : nullptr;
+        if (!dk || !target || !spellInfo)
+            return 1.0f;
+
+        // The melee attack type the Spell picked (Spell::Spell): the off-hand copy 66198 requires the off hand.
+        WeaponAttackType const attackType = spellInfo->HasAttribute(SPELL_ATTR3_REQUIRES_OFF_HAND_WEAPON) ?
+            OFF_ATTACK : BASE_ATTACK;
+        return CritOverflow::GetDamageMult(dk, target, spellInfo, spell->GetSpellSchoolMask(), attackType,
+            float(DeathKnightData::KILLING_MACHINE_CRIT_OVERFLOW_PCT));
     }
 
     void GrantKillingMachine(Player* dk)
@@ -2078,13 +2108,16 @@ namespace DeathKnight
             dk->CastCustomSpell(DeathKnightData::SPELL_UNHOLY_RP_ENERGIZE, SPELLVALUE_BASE_POINT0, rp, dk,
                 TRIGGERED_FULL_MASK);
 
-        // Wandering Plague: one roll per burst event at the DK's melee crit chance against the target.
+        // Wandering Plague: one roll per burst event at the DK's melee crit chance against the target, multiplied by
+        // Proc Chance (Systems.md section 5: a script that rolls its own chance multiplies by it itself).
         int32 const pct = RankAmount(dk, { DeathKnightData::SPELL_WANDERING_PLAGUE_49655,
             DeathKnightData::SPELL_WANDERING_PLAGUE_49654, DeathKnightData::SPELL_WANDERING_PLAGUE }, EFFECT_0);
         if (pct <= 0 || !damage || !target->IsAlive())
             return;
 
-        if (!roll_chance_f(dk->GetUnitCriticalChance(BASE_ATTACK, target)))
+        float const chance = dk->GetUnitCriticalChance(BASE_ATTACK, target) *
+            (1.0f + dk->GetProcChancePercentage() / 100.0f);
+        if (!roll_chance_f(std::min(chance, 100.0f)))
             return;
 
         int32 const bp = ClampToInt32(uint64(damage) * uint64(pct) / 100);
@@ -2122,16 +2155,19 @@ namespace DeathKnight
     }
 
     // ---- Mastery and multipliers ----
-    int32 GetDreadHostPct(Player const* dk)
+    int32 GetDreadHostPct(Player const* dk, DreadHostSource source)
     {
         if (!dk)
             return 0;
 
-        // Rage of Rivendare eff0 DUMMY 3/6/9; rank 3 (50119) is the capstone: + Mastery.
+        // Rage of Rivendare eff0 DUMMY 3/6/9; rank 3 (50119) is the capstone: + Mastery x the rank's eff1 percent
+        // (100, undead minions) or eff2 percent (250, diseases and Festering Wounds), GS5 M1 / M3 strength groups.
         int32 pct = RankAmount(dk, { DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119,
             DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50118, DeathKnightData::SPELL_RAGE_OF_RIVENDARE }, EFFECT_0);
-        if (dk->HasAura(DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119))
-            pct += int32(std::lround(std::max(0.0f, dk->GetMasteryPercentage())));
+        SpellEffIndex const factorIndex = source == DreadHostSource::Minion ? EFFECT_1 : EFFECT_2;
+        if (AuraEffect const* factor = dk->GetAuraEffect(DeathKnightData::SPELL_RAGE_OF_RIVENDARE_50119, factorIndex))
+            pct += int32(std::lround(std::max(0.0f, dk->GetMasteryPercentage()) * float(factor->GetAmount()) /
+                100.0f));
 
         return std::max<int32>(0, pct);
     }
@@ -2233,7 +2269,14 @@ namespace DeathKnight
         MinionKind const kind = GetMinionKind(minion);
         float const ownerAp = std::max(0.0f, owner->GetTotalAttackPowerValue(BASE_ATTACK) -
             GetSharedAttackPowerBonus(owner, minion));
-        int32 const share = SharePct(ownerAp, GetMinionApSharePct(kind));
+        int32 share = SharePct(ownerAp, GetMinionApSharePct(kind));
+        // GS5 S12 / S13 (2026-12-01, user rulings, Minion A): Lesser Ghouls take MINION_LESSER_GHOUL_WEAPON_DPS_PCT
+        // of the owner's main-hand weapon DPS as attack power (the Mental Quickness shape: 0 for a caster weapon), the
+        // Necromancy capstone's "500% of your main-hand weapon's damage per second"; their attack power share is 0.
+        if (kind == MinionKind::LesserGhoul)
+            share += int32(std::lround(SpellPotency::GetHybridConversionWeaponDps(owner) *
+                float(DeathKnightData::MINION_LESSER_GHOUL_WEAPON_DPS_PCT) / 100.0f));
+
         if (!SubtractsMinionBaseAp(kind))
             return std::max<int32>(0, share);
 
@@ -2250,7 +2293,7 @@ namespace DeathKnight
             return 1.0f;
 
         float multiplier = 1.0f;
-        AddPct(multiplier, GetDreadHostPct(owner));
+        AddPct(multiplier, GetDreadHostPct(owner, DreadHostSource::Minion));
         multiplier *= 1.0f + float(GetAllWillServePct(owner)) / 100.0f;
 
         if (Aura const* necromancy = owner->GetAura(DeathKnightData::SPELL_GARGOYLE_NECROMANCY, owner->GetGUID()))
@@ -2460,9 +2503,10 @@ namespace DeathKnight
         if (!gargoyle)
             return;
 
+        // GS5 C1: GARGOYLE_STRIKE_WOUNDS (2) wounds per strike outside Necromancy.
         if (!HasNecromancy(dk))
         {
-            AddFesteringWounds(dk, target, 1, WoundSource::Gargoyle);
+            AddFesteringWounds(dk, target, uint8(DeathKnightData::GARGOYLE_STRIKE_WOUNDS), WoundSource::Gargoyle);
             return;
         }
 

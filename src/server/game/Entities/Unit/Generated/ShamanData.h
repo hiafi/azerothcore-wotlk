@@ -441,6 +441,8 @@ namespace ShamanData
     constexpr uint32 SPELL_ELEMENTAL_BLAST = 202282; // elemental_blast_202282
     constexpr uint32 SPELL_HEALING_RAIN = 202283; // healing_rain_202283
     constexpr uint32 SPELL_HEALING_RAIN_HEAL = 202284; // healing_rain_heal_202284
+    constexpr uint32 SPELL_ELEMENTAL_MIRROR = 202285; // elemental_mirror_202285
+    constexpr uint32 SPELL_ELEMENTAL_MIRROR_VERSATILITY = 202286; // elemental_mirror_versatility_202286
     constexpr uint32 SPELL_ELEMENTAL_CHARGE = 202360; // elemental_charge_202360
     constexpr uint32 SPELL_LIVING_EARTH = 202361; // living_earth_202361
     constexpr uint32 SPELL_VOLCANIC_ERUPTION_RANK1 = 202362; // volcanic_eruption_rank1_202362
@@ -512,6 +514,7 @@ namespace ShamanData
     constexpr uint32 SPELL_SPIRIT_GUARD_STORMSTRIKE_R2 = 202452; // spirit_guard_stormstrike_r2_202452
     constexpr uint32 SPELL_SPIRIT_GUARD_STORMSTRIKE_R3 = 202453; // spirit_guard_stormstrike_r3_202453
     constexpr uint32 SPELL_TOUGHNESS_SHIELD = 202454; // toughness_shield_202454
+    constexpr uint32 SPELL_MENTAL_QUICKNESS_WEAPON = 202456; // mental_quickness_weapon_202456
     constexpr uint32 SPELL_RAZE_RANK1 = 202520; // raze_rank1_202520
     constexpr uint32 SPELL_RAZE_RANK2 = 202521; // raze_rank2_202521
     constexpr uint32 SPELL_RAZE_RANK3 = 202522; // raze_rank3_202522
@@ -706,21 +709,25 @@ namespace ShamanData
     constexpr int32 IWS_CAPSTONE_MANA_PCT = 1; // Improved Water Shield capstone: percent of maximum mana per direct-heal critical strike [fixed].
     constexpr int32 KINDLING_CDR_MS = 3000; // Kindling capstone: real-time cooldown reduction of the Undulating Currents Totem, ms [fixed].
     constexpr int32 KINDLING_CHANCE = 15; // Kindling capstone: chance a Chain Heal cast cuts the Undulating Currents Totem cooldown, percent (Proc Chance applies) [fixed].
+    constexpr int32 LAVA_BURST_CRIT_DAMAGE_PCT = 100; // Lava Burst and its overload: extra damage, percent of the shaman's critical strike chance (gear-scaling S6, user ruling 2026-11-30) [fixed].
     constexpr int32 LAVA_SURGE_CHANCE = 11; // Lava Surge chance per tick of the most recently cast Flame Shock, percent [fixed].
     constexpr int32 LAVA_SURGE_ICD_MS = 0; // Lava Surge internal cooldown, ms (none since S22) [fixed].
     constexpr int32 LE_EARTH_CHARGE_COST = 30; // Living Earth: Earth Charge spent for Earthen Ascendance [fixed].
     constexpr int32 LE_STONESKIN = 10; // Living Earth: Stoneskin stacks granted [fixed].
     constexpr int32 LM_CHANCE_PER_STACK = 7; // Lightning Mastery chance per Raw Power stack, percent [tune] (5 until the 2026-10-20 smoke-test fix pass).
-    constexpr int32 LO_CHANCE_R1 = 10; // Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%).
-    constexpr int32 LO_CHANCE_R2 = 20; // Lightning Overload rank 2 chance, percent [fixed].
-    constexpr int32 LO_CHANCE_R3 = 30; // Lightning Overload rank 3 chance, percent [fixed].
-    constexpr int32 LO_CRIT_MULT = 3; // Lightning Overload chance multiplier on a critical hit [fixed].
+    constexpr int32 LO_CHANCE_R1 = 20; // Lightning Overload rank 1 chance per target hit, percent [fixed]. 6 -> 10 (2026-11-26, raid-buff-sets retune R1, user ruling: 6/13/20% -> 10/20/30%). 10 -> 15 (2026-11-29, gear-scaling GS5 P4, user ruling: 10/20/30% -> 15/30/45%, Elemental Blast x0.80). 15 -> 20 (2026-12-01, gear-scaling GS5 S12, user ruling: 15/30/45% -> 20/40/60% with the crit multiplier x3 -> x1.5).
+    constexpr int32 LO_CHANCE_R2 = 40; // Lightning Overload rank 2 chance, percent [fixed]. 30 -> 40 (GS5 S12).
+    constexpr int32 LO_CHANCE_R3 = 60; // Lightning Overload rank 3 chance, percent [fixed]. 45 -> 60 (GS5 S12).
+    constexpr float LO_CRIT_MULT = 1.5f; // Lightning Overload chance multiplier on a critical hit [fixed]. 3 -> 1.5 (2026-12-01, gear-scaling GS5 S12, user ruling: the crit loop scaled Elemental 66 -> 96 at x1.86).
     constexpr int32 MANA_TIDE_PARTY_PCT_X10 = 25; // Mana Tide Totem: party mana per pulse, tenths of a percent of maximum mana (2.5%) [fixed].
     constexpr int32 MANA_TIDE_SELF_PCT = 5; // Mana Tide Totem: shaman mana per pulse, percent of maximum mana [fixed].
     constexpr int32 MASTERY_ROUND_PCT = 1; // Ascendance capstone: Mastery is rounded to whole percent in the integer aura amounts (Stoneskin 1 % x (1 + M) per stack) [fixed].
     constexpr int32 MOLTEN_FURY_RAMP_PCT = 10; // Molten Fury capstone: Magma Totem damage bonus per pulse already fired, percent [fixed].
     constexpr int32 MQ_MELEE_PCT = 5; // Mental Quickness capstone: melee ability damage bonus after a damaging spell, percent [fixed].
     constexpr int32 MQ_SPELLS_PCT = 10; // Mental Quickness capstone: spell damage bonus after a direct melee ability, percent [fixed].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R1 = 200; // Mental Quickness rank 1: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R2 = 400; // Mental Quickness rank 2: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
+    constexpr int32 MQ_WEAPON_DPS_PCT_R3 = 600; // Mental Quickness rank 3: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].
     constexpr int32 MW_CHANCE_STEP = 7; // Maelstrom Weapon: chance per rank, percent (7 / 14 / 21; Proc Chance applies) [tune].
     constexpr int32 NG_ICD_MS = 30000; // Nature's Guardian capstone: internal cooldown, ms [tune] (the stock cooldown).
     constexpr int32 NG_THRESHOLD_PCT = 30; // Nature's Guardian capstone: health percent a damaging attack must bring the shaman below [fixed].
@@ -822,4 +829,5 @@ namespace ShamanData
     constexpr int32 WATER_ELEMENTAL_BONUS_PCT = 50; // Water Elemental damage bonus (Power of the Elements), percent [fixed]. 30 -> 50 (2026-11-26, raid-buff-sets retune R1, user ruling).
     constexpr int32 WOLF_DURATION_MS = 20000; // Elemental Spirits: wolf duration, ms [fixed]; also 51533's and the timer 202407's duration.
     constexpr int32 WOLF_FS_POTENCY = 25; // Spirit Flame Shock: potency per 3 s tick [tune]; also the 202408 row.
+    constexpr int32 WOLF_MELEE_DAMAGE_PCT = 67; // Elemental Spirit wolves: melee damage multiplier, percent (GS5 S7 counter for the owner-stat mirror) [tune].
 }

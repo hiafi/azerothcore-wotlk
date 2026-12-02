@@ -25,13 +25,13 @@ from .hunter_sv_spells import sv_glaive_1154
 glaive_toss_201600 = spell(
     id=201600, name='Glaive Toss', school=School.NORMAL,
     cast_time_ms=0, cooldown_ms=15000, range_yards=20.0, mana_cost_pct=4,   # mana placeholder, M (§0.6)
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=41.34, potency_kind='direct',
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=38.4462, potency_kind='direct',
                     implicit_target_a=6, chain_targets=3)],
     spell_icon_id=85,   # stock Ability_UpgradeMoonGlaive
     # hunter-rework S3a A15 (X18): Improved Glaive Toss's % through tooltip_vars 1154 (`igt`); `${$x1-1}` stays, the
     # capstone's JUMP_TARGETS mod changes the bounce count. TOOLTIP-RECONCILE (a) wording.
     tooltip_vars=sv_glaive_1154,
-    notes='Effect 1 ap_potency 60.0 -> 41.34 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689).',
+    notes='Effect 1 ap_potency 60.0 -> 41.34 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: SV x0.689). Effect 1 ap_potency 41.34 -> 38.4462 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Survival x0.93 on its Survival-only abilities (x0.936 uniform, landed for the untouched Auto Shot and snakes)).',
     raw_overrides={'SpellLevel': 12, 'DefenseType': 3, 'SpellClassSet': 9, 'SpellClassMask_3': 0x40,
                    'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'FacingCasterFlags': 1,
                    'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1,
@@ -42,7 +42,7 @@ glaive_toss_201600 = spell(
 aspect_of_the_dragonhawk_explosion_201601 = spell(
     id=201601, name='Aspect of the Dragonhawk', school=School.FIRE,
     cast_time_ms=0, range_yards=50000.0,
-    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=32.8901, potency_kind='direct', time_basis_ms=1500,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=30.7851, potency_kind='direct', time_basis_ms=1500,
                     implicit_target_a=53, implicit_target_b=16, radius_yards=5.0)],   # placeholder, M (§0.5)
     spell_icon_id=2328,
     tooltip_vars=bm_dragonhawk_1155,
@@ -51,7 +51,7 @@ aspect_of_the_dragonhawk_explosion_201601 = spell(
           ' Effect 1 ap_potency 41.34 -> 37.206 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user '
           'ruling: SV x0.90).'
           ' Effect 1 ap_potency 37.206 -> 38.6942 (2026-11-26, raid-buff-sets retune R1, user ruling: Survival x1.04).'
-          ' Effect 1 ap_potency 38.6942 -> 32.8901 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520).',
+          ' Effect 1 ap_potency 38.6942 -> 32.8901 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Survival x0.85 on its Survival-only abilities, SV 1,708 -> ~1,520). Effect 1 ap_potency 32.8901 -> 30.7851 (x0.936; Survival rotation and the Beast Mastery talent) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Hunter shared x0.936 (BM and SV factor; MM compensated on its MM-only abilities)).',
     raw_overrides={'SpellLevel': 16, 'DefenseType': 3, 'SpellClassSet': 9, 'SpellClassMask_3': 0x2000000,
                    'AttributesEx3': 0x10000, 'EquippedItemClass': -1,
                    'Description_Lang_enUS': 'Explodes for {pot1*idh} Fire damage to the target and all enemies within $a1 yards.'},
@@ -69,22 +69,30 @@ aspect_of_the_viper_poison_201602 = spell(
 )
 
 aspect_of_the_beast_pet_buff_201603 = spell(
-    id=201603, name='Aspect of the Beast', duration_ms=10000, range_yards=50000.0,
+    id=201603, name='Aspect of the Beast', duration_ms=15000, range_yards=50000.0,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127,
-                    base_points=14, implicit_target_a=5)],   # live +15%
-    spell_icon_id=1510, raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1, 'AuraDescription_Lang_enUS': 'Damage increased by $s1%.'},
+                    base_points=24, implicit_target_a=5)],   # live +25%
+    spell_icon_id=1510,
+    notes='Effect 1 base_points 14 -> 24 (live +15% -> +25%), SpellClassSet 9 + d2 b10 (BEAST_PET_BUFF, so Improved '
+          'Aspect of the Beast eff1 adds +8/16/25% to it; the hunter casts it, so the hunter\'s mods apply) '
+          '(2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: Aspect of the '
+          'Beast 20 s internal cooldown with a bigger buff). Duration 10 -> 15 sec (2026-11-29, gear-scaling GS5 P4, user '
+          'ruling: BM A, more uptime for Proc Chance to reach; the 20 s ICD is kept; Kill Command, Lunge, Rip Throat and '
+          'Stomp lose the P2 x1.075 to pay for it).',
+    raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1, 'AuraDescription_Lang_enUS': 'Damage increased by $s1%.',
+                   'SpellClassSet': 9, 'SpellClassMask_3': m.BEAST_PET_BUFF},
 )
 
 # S1b-FIX F-2: the hunter-side marker of a Beast proc (visible, no effect). Applied and removed with 201603 by
 # spell_hun_aspect_beast_pet_buff; the tooltip reads 201603's own value. ID from the BM block (PLAN 4.1), after the PT-5 display passives (201858-201874: 201874 is the reserved splash display).
 aspect_of_the_beast_marker_201875 = spell(
-    id=201875, name='Aspect of the Beast', duration_ms=10000,
+    id=201875, name='Aspect of the Beast', duration_ms=15000,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0, implicit_target_a=1)],
     spell_icon_id=1510,
     raw_overrides={'SpellLevel': 20, 'EquippedItemClass': -1,
                    'AuraDescription_Lang_enUS': 'Your pet deals $201603s1% more damage.',
                    'Description_Lang_enUS': 'Your pet deals $201603s1% more damage.'},
-    notes='S1b-FIX F-2: visible hunter marker of the Beast proc. DUMMY, not passive, no consolidate flag, 10 s as 201603.',
+    notes='S1b-FIX F-2: visible hunter marker of the Beast proc. DUMMY, not passive, no consolidate flag, 15 s as 201603 (10 -> 15 s, GS5 P4 2026-11-29).',
 )
 
 aspect_of_the_monkey_versatility_201604 = spell(
@@ -158,9 +166,11 @@ skill_line_ability(id=30540, skill_line=51, spell_id=201600, class_mask=4)
 
 # --- Aspect spell_proc rows (B6.1) ---
 # S22 2026-11-22: Hawk and Beast ICD 30 -> 10 s, the length of the buff each one grants (ICD report candidates 2, 3).
+# GS5 P2 2026-11-29 (user ruling: Beast Mastery option B): Beast 10 -> 20 s with a bigger buff (201603 +25%, Improved
+# Aspect of the Beast up to +50%), so Proc Chance (chance x (1 + PC), ICD / (1 + PC)) has uptime left to reach.
 procs_on(-13165, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, hit_mask=0x2, cooldown_ms=10000)   # Hawk
 procs_on(-61846, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=3000)    # Dragonhawk
-procs_on(13161, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=10000)    # Beast
+procs_on(13161, proc_flags=0x140, family_name=9, spell_phase_mask=0x3, cooldown_ms=20000)    # Beast
 procs_on(34074, proc_flags=0x140, family_name=9, spell_phase_mask=0x3)                       # Viper (was type 1 / HIT)
 procs_on(13163, proc_flags=0x100000, cooldown_ms=20000)   # Monkey (was HitMask DODGE)
 procs_on(aspect_of_the_monkey_pet_201605, proc_flags=0x100000, chance=100.0)   # the real roll is scripted

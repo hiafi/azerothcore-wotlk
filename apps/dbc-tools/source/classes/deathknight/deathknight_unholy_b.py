@@ -152,7 +152,7 @@ def _wound_burst(spell_id, name_note, role, ap_potency=25.0, potency_note=''):
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0,
         duration_ms=0, effects=effects, spell_icon_id=_ICON_FESTERING_WOUND,
         notes=(
-            f'S3a Unholy (U8): the {role}. Shadow, DmgClass MAGIC (DefenseType 1: spell crit, Runic Focus doubles it), '
+            f'S3a Unholy (U8): the {role}. Shadow, DmgClass MAGIC (DefenseType 1; cannot crit since GS5 S13), '
             'one cast per burst event with an n multiplier (the AP term is added once per cast, Unit.cpp:8726-8733): eff0 '
             'SCHOOL_DAMAGE ap_potency 25 direct per wound [tune] (RETUNE 2026-10-25: was 30), SpellLevel 20 (L6); '
             'eff1 DUMMY carrying n through '
@@ -161,11 +161,14 @@ def _wound_burst(spell_id, name_note, role, ap_potency=25.0, potency_note=''):
             '(INFECTED): Crypt Fever / Ebon Plague raise it (caster-scoped, max not sum); known effect (D4): the 18 '
             'INFECTED-immune templates take no wound damage. d2 b11 ROT_DAMAGE (Runic Focus, Rage of Rivendare read it). '
             'AttributesEx3 ALWAYS_HIT (the Scourge Strike / Coil already rolled the hit; a resisted burst would eat '
-            f'wounds for nothing). SpellVisual 11452 (Shadow impact only). {name_note}{potency_note}'
+            'wounds for nothing). AttributesEx2 CANT_CRIT (GS5 S13: the bursts cannot crit, +20% potency instead; '
+            'Wandering Plague follows the non-crit burst). '
+            f'SpellVisual 11452 (Shadow impact only). {name_note}{potency_note}'
         ),
         raw_overrides=_raw(
-            'Bursts for {pot1} Shadow damage.', level=20, magic=True, SpellClassMask_3=m.ROT_DAMAGE,
-            AttributesEx3=_ATTR3_ALWAYS_HIT, SpellVisualID_1=_SV_WOUND_BURST, **_chain(effects),
+            'Bursts for {pot1} Shadow damage. Cannot critically strike.', level=20, magic=True,
+            SpellClassMask_3=m.ROT_DAMAGE, AttributesEx2=_ATTR2_CANT_CRIT, AttributesEx3=_ATTR3_ALWAYS_HIT,
+            SpellVisualID_1=_SV_WOUND_BURST, **_chain(effects),
         ),
     )
 
@@ -178,24 +181,39 @@ def _wound_burst(spell_id, name_note, role, ap_potency=25.0, potency_note=''):
 festering_wound_burst_203457 = _wound_burst(
     203457, 'RP (3 per wound) and Wandering Plague are granted in the script AfterHit, by source.',
     'wound burst (Scourge Strike, Rotten Touch, Pestilence overflow rules in the script)',
-    ap_potency=21.69,
+    ap_potency=17.5477,
     potency_note=' ap_potency 25 -> 26.8 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: '
                  'Festering Wound burst 203457 +7%; 25 x 1.07 = 26.75, kept to one decimal, x1.072; the overflow 203458 '
-                 'and the death explosion 203459 keep their values). ap_potency 26.8 -> 28.408 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06). ap_potency 28.408 -> 29.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 29.83 -> 29.12 (2026-11-26, raid-buff-sets retune R4: Plague measured 1,548 after R3, x1.025 of the pre-R3 28.408)). ap_potency 29.12 -> 21.69 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745; Wandering Plague follows the burst).')
+                 'and the death explosion 203459 keep their values). ap_potency 26.8 -> 28.408 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06). ap_potency 28.408 -> 29.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 29.83 -> 29.12 (2026-11-26, raid-buff-sets retune R4: Plague measured 1,548 after R3, x1.025 of the pre-R3 28.408)). ap_potency 29.12 -> 21.69 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745; Wandering Plague follows the burst). Effect 1 ap_potency 21.69 -> 20.58 (x0.949; Wandering Plague follows the burst) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague -3% DPS-neutral trim, Plague-only make-up). Effect 1 ap_potency 20.58 -> 19.9 (x0.967; Wandering Plague follows the burst) (2026-11-29, GS5 P2: Plague-only make-up for the shared Boiling Blight +50% net of the Scourge Strike trim).'
+                 ' ap_potency 19.9 -> 17.711 (x0.89) (2026-11-29, gear-scaling GS5 C3 Unholy Plague trim: C2 1,586 at 120 s; the Plague-only wound bursts 203457 / 203458 hold 448 DPS and Wandering Plague 123 follows them, x 0.11 = -63 -> ~1,523; Minion casts no wound and keeps its 1,511).'
+                 ' ap_potency 17.711 -> 13.514 (x0.763) (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, Putrid Cloud wound every 1 sec: +30 wounds per 120 s at ~630 each with Wandering Plague = +158 DPS against the 509 DPS wound pool (burst + overflow + Wandering Plague after C3), x 509 / 667; Minion has Necromancy, no cloud wounds).'
+                 ' ap_potency 13.514 -> 15.2315 (x0.86 of the C3 17.711, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).'
+                 ' ap_potency 15.2315 -> 14.4699 (x0.95) (2026-11-29, gear-scaling GS5 C6, Unholy Plague -1.5%: C5 1,547 at 120 s, wound pool (burst 200.4 + overflow 210.5 + Wandering Plague 95.9 = 506.8) x 0.05 = -25 -> ~1,522; Minion has no wounds).'
+                 ' ap_potency 14.4699 -> 17.3639 (x1.20) (2026-12-01, gear-scaling GS5 S13, user ruling: Unholy Plague B, Festering Wound bursts cannot critically strike and deal 20% more; 66 ~+0.4%, 96 ~-2.9%, gain ~x1.80; Minion has no wounds).'
+                 ' ap_potency 17.3639 -> 18.2789 (x1.0527) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Plague x0.974: the shared Unholy spells and minions '
+                 'take the Minion factor x~0.89, Plague\'s own wounds make up the difference; Wandering Plague follows).'
+                 ' ap_potency 18.2789 -> 17.5477 (x0.96) (2026-12-02, gear-scaling GS5 S17, user ruling: Death Coil damage moved onto the potency system raises Plague\'s 66->96 gain over x1.80; the Plague-only wounds x0.96 compensate; Wandering Plague follows).')
 scripted_by(festering_wound_burst_203457, 'spell_dk_festering_wound_damage')
 
 festering_wound_overflow_203458 = _wound_burst(
     203458, 'Its own id so the combat log and the sim tell an overflow from a burst; damage only.',
     'overflow burst (a wound added at 10 stacks bursts at once)',
-    ap_potency=20.23,
-    potency_note=' ap_potency 25.0 -> 26.5 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06; the death explosion 203459 keeps its value). ap_potency 26.5 -> 27.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 27.83 -> 27.16 (2026-11-26, raid-buff-sets retune R4: x1.025 of the pre-R3 26.5)). ap_potency 27.16 -> 20.23 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745).')
+    ap_potency=16.3662,
+    potency_note=' ap_potency 25.0 -> 26.5 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Plague only x1.06; the death explosion 203459 keeps its value). ap_potency 26.5 -> 27.83 (2026-11-26, raid-buff-sets retune R3, user ruling: Plague +23, x1.05; 27.83 -> 27.16 (2026-11-26, raid-buff-sets retune R4: x1.025 of the pre-R3 26.5)). ap_potency 27.16 -> 20.23 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy Plague only x0.745). Effect 1 ap_potency 20.23 -> 19.19 (x0.949) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague -3% DPS-neutral trim, Plague-only make-up). Effect 1 ap_potency 19.19 -> 18.56 (x0.967) (2026-11-29, GS5 P2: Plague-only make-up for Boiling Blight +50%).'
+                 ' ap_potency 18.56 -> 16.5184 (x0.89) (2026-11-29, gear-scaling GS5 C3 Unholy Plague trim: C2 1,586 at 120 s; the Plague-only wound bursts 203457 / 203458 hold 448 DPS and Wandering Plague 123 follows them, x 0.11 = -63 -> ~1,523; Minion casts no wound and keeps its 1,511).'
+                 ' ap_potency 16.5184 -> 12.6036 (x0.763) (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, Putrid Cloud wound every 1 sec: +30 wounds per 120 s at ~630 each with Wandering Plague = +158 DPS against the 509 DPS wound pool (burst + overflow + Wandering Plague after C3), x 509 / 667; Minion has Necromancy, no cloud wounds).'
+                 ' ap_potency 12.6036 -> 14.2058 (x0.86 of the C3 16.5184, was x0.763) (2026-11-29, gear-scaling GS5 C5, user ruling: Unholy Plague retune; C4 1,463 at 120 s, wound pool (burst 172.5 + overflow 188.5 + Wandering Plague 80.7 = 441.7) x (0.86 / 0.763 - 1) = +56 -> ~1,519; Minion has no wounds).'
+                 ' ap_potency 14.2058 -> 13.4955 (x0.95) (2026-11-29, gear-scaling GS5 C6, Unholy Plague -1.5%: C5 1,547 at 120 s, wound pool (burst 200.4 + overflow 210.5 + Wandering Plague 95.9 = 506.8) x 0.05 = -25 -> ~1,522; Minion has no wounds).'
+                 ' ap_potency 13.4955 -> 16.1946 (x1.20) (2026-12-01, gear-scaling GS5 S13, user ruling: Unholy Plague B, the overflow cannot critically strike either, +20%).'
+                 ' ap_potency 16.1946 -> 17.0481 (x1.0527) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Plague x0.974, the burst\'s make-up).'
+                 ' ap_potency 17.0481 -> 16.3662 (x0.96) (2026-12-02, gear-scaling GS5 S17, user ruling: Death Coil damage moved onto the potency system raises Plague\'s 66->96 gain over x1.80; the Plague-only wounds x0.96 compensate).')
 scripted_by(festering_wound_overflow_203458, 'spell_dk_festering_wound_damage')
 
 # The explosion: cast by the Death Knight at the dying enemy's position (an explicit dest captured at death), 8 yd around
 # it, at most 5 enemies (the script's OnObjectAreaTargetSelect: Engagement filter -> by distance -> resize(5); it must be
 # registered on EFFECT_0 and EFFECT_1 because the two effects select the same area independently).
 _explosion_effects = [
-    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=7.5, potency_kind='direct', implicit_target_a=_TARGET_DEST_DEST,
+    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=7.5795, potency_kind='direct', implicit_target_a=_TARGET_DEST_DEST,
            implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY, radius_yards=8.0),
     Effect(type=EffectType.DUMMY, implicit_target_a=_TARGET_DEST_DEST, implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY,
            radius_yards=8.0),
@@ -213,6 +231,8 @@ festering_wound_explosion_203459 = spell(
         '(the script keeps the 5 nearest engaged enemies). d2 b11 ROT_DAMAGE, spell-level Mechanic 22 (D4), ALWAYS_HIT. '
         'No Runic Power, no wounds, no Wandering Plague (the script grants nothing). SpellVisual 11080 (stock Corpse '
         'Explosion: ImpactAreaKit DeathKnight_CorpseExplosion + BloodyExplosionGreen).'
+        ' Effect 1 ap_potency 7.5 -> 7.8953 (x1.0527) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Plague x0.974, moves with the wound bursts).'
+        ' Effect 1 ap_potency 7.8953 -> 7.5795 (x0.96) (2026-12-02, gear-scaling GS5 S17, user ruling: Death Coil damage moved onto the potency system raises Plague\'s 66->96 gain over x1.80; the Plague-only wounds x0.96 compensate; moves with the wound bursts).'
     ),
     raw_overrides=_raw(
         'Explodes for {pot1} Shadow damage per wound to enemies within 8 yards.', level=20, magic=True,
@@ -243,7 +263,7 @@ festering_wound_203456 = spell(
     ),
     raw_overrides=_raw(
         'A festering wound. Bursts for ' + pot_text(festering_wound_burst_203457) + ' Shadow damage when struck by '
-        'Scourge Strike, and explodes on nearby enemies when the target dies.',
+        'Scourge Strike, and explodes on nearby enemies when the target dies. The bursts cannot critically strike.',
         _WOUND_AURA_TEXT, CumulativeAura=10, AttributesEx3=_ATTR3_DOT_STACKING_RULE, **_chain(_wound_effects),
     ),
 )
@@ -450,7 +470,7 @@ custom_attr(lesser_ghoul_counter_203470, attributes=_CU_AURA_CANNOT_BE_SAVED)
 # The detonation: cast at a POSITION in both branches (the ghoul at its own position, the Death Knight at the corpse
 # position): A TARGET_DEST_DEST (87) + B TARGET_UNIT_DEST_AREA_ENEMY (16), like the death explosion 203459.
 _detonation_effects = [
-    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=160.0, potency_kind='direct', implicit_target_a=_TARGET_DEST_DEST,
+    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=143.2, potency_kind='direct', implicit_target_a=_TARGET_DEST_DEST,
            implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY, radius_yards=8.0),
 ]
 corpse_explosion_detonation_203471 = spell(
@@ -466,6 +486,7 @@ corpse_explosion_detonation_203471 = spell(
         'the ghoul\'s remaining-duration fraction, filters to engaged enemies and unsummons the ghoul in AfterCast. '
         'SpellVisual 11080 (stock Corpse Explosion). '
         'Effect 1 ap_potency 80 -> 160 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Corpse Explosion x2).'
+        ' Effect 1 ap_potency 160.0 -> 143.2 (x0.895) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Minion x0.895, a Minion-only spell).'
     ),
     raw_overrides=_raw(
         'Detonates for {pot1} Shadow damage to all enemies within 8 yards.', level=30, magic=True, SpellClassSet=0,
@@ -481,7 +502,7 @@ scripted_by(corpse_explosion_detonation_203471, 'spell_dk_corpse_explosion_deton
 # The tick: cast by the Abomination (family 0) at each engaged enemy within 8 yd of it (the cloud aura's periodic script
 # collects them). time_basis_ms 1000: the cloud ticks on a fixed 1 s timer (L2).
 _cloud_tick_effects = [
-    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=9.45, potency_kind='direct', time_basis_ms=1000,
+    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=8.54, potency_kind='direct', time_basis_ms=1000,
            implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
 ]
 putrid_cloud_tick_203473 = spell(
@@ -490,7 +511,7 @@ putrid_cloud_tick_203473 = spell(
     effects=_cloud_tick_effects, spell_icon_id=_ICON_RAISE_ABOMINATION,
     notes=(
         'S3a Unholy (U21): one cloud tick on one enemy, cast by the Abomination. Shadow, magic class, eff0 SCHOOL_DAMAGE '
-        'ap_potency 9 direct [tune] (RETUNE 2026-10-25: was 12; 9.0 -> 9.45 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05) '
+        'ap_potency 9 direct [tune] (RETUNE 2026-10-25: was 12; 9.0 -> 9.45 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05; Effect 1 ap_potency 9.45 -> 8.54 (x0.904) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut)) '
         'with time_basis_ms 1000 (L2: the fixed 1 s cadence), SpellLevel 50 (L6). Explicit enemy '
         'target. Family 0 / no bits (minion damage: Mastery once and All Will Serve through the seam; not Impurity). '
         'AttributesEx3 SUPPRESS_CASTER_PROCS (rolls no procs) | ALWAYS_HIT (a minion\'s tick must not miss).'
@@ -513,14 +534,16 @@ putrid_cloud_203472 = spell(
     effects=_cloud_effects, spell_icon_id=_ICON_RAISE_ABOMINATION,
     notes=(
         'S3a Unholy (U21): the Abomination\'s cloud. eff0 APPLY_AURA PERIODIC_DUMMY amplitude 1000, no '
-        'SPELL_HASTE_AFFECTS_PERIODIC (fixed cadence), permanent (the Abomination leaves at 20 s). Aura '
+        'SPELL_HASTE_AFFECTS_PERIODIC (fixed cadence), permanent (the Abomination leaves at 30 s). Aura '
         'on the unit so AttributesEx NO_AURA_ICON (client-only: no buff-bar icon; the aura keeps its slot so the visual should still attach, UNTESTED in the client; fall back to dropping the flag if the cloud vanishes), no aura text. SpellVisualID_1 8132 (StateKit 6742 = Poison_Cloud_Grobbulus.mdx, attached to the unit and following '
         'it; 0-verify A item 4) shows. spell_dk_putrid_cloud OnEffectPeriodic casts the tick 203473 from the Abomination at '
-        'each engaged enemy within 8 yd and adds a wound every 3rd tick per enemy (not under Necromancy). Family 0.'
+        'each engaged enemy within 8 yd and adds a wound every tick per enemy (not under Necromancy). Family 0. '
+        'Every 3rd -> every 2nd tick (2026-11-29, gear-scaling GS5 C1, ABOMINATION_WOUND_EVERY_TICKS 3 -> 2).'
+        ' Every 2nd -> every tick (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, the Cooldown Haste floor), ABOMINATION_WOUND_EVERY_TICKS 2 -> 1).'
     ),
     raw_overrides=_raw(
         'A putrid cloud deals ' + pot_text(putrid_cloud_tick_203473) + ' Shadow damage every 1 sec to all enemies within '
-        '8 yards, and infects each enemy inside with a Festering Wound every 3 sec.',
+        '8 yards, and infects each enemy inside with a Festering Wound every 1 sec.',
         None,
         SpellClassSet=0, SpellVisualID_1=_SV_PUTRID_CLOUD, AttributesEx=_ATTR1_NO_AURA_ICON, **_chain(_cloud_effects),
     ),
@@ -580,7 +603,7 @@ gargoyle_ramp_203476 = _buff(
 # =====================================================================================================================
 
 _oph_effects = [
-    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.0, potency_kind='direct',
+    Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=38.96, potency_kind='direct',
            implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
 ]
 on_a_pale_horse_damage_203477 = spell(
@@ -593,6 +616,7 @@ on_a_pale_horse_damage_203477 = spell(
         'Pestilence script at any engaged enemy within the widened radius). Family 15 with d2 b17 UNHOLY_OTHER_MAGIC only '
         '(Runic Focus reads it; a spell for Impurity, not disease damage). Triggered. AttributesEx3 SUPPRESS_CASTER_PROCS '
         '(rolls no procs). SpellVisual 11452 (a Shadow burst on each enemy).'
+        ' Effect 1 ap_potency 40.0 -> 38.96 (x0.974) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Plague x0.974, a Plague-only talent).'
     ),
     raw_overrides=_raw(
         'Deals {pot1} Shadow damage.', level=25, magic=True, SpellClassMask_3=m.UNHOLY_OTHER_MAGIC,

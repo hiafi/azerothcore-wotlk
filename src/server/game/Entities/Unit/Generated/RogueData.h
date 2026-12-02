@@ -453,7 +453,7 @@ namespace RogueData
     constexpr int32 AKAARI_CLONE_DESPAWN_MS = 1500; // Akaari's Echo: clone lifetime, ms [fixed].
     constexpr int32 AKAARI_CLONE_SWING_DELAY_MS = 200; // Akaari's Echo: clone swing emote delay, ms [fixed].
     constexpr int32 AKAARI_ECHO_DELAY_MS = 2000; // Akaari's Echo: delay before the echo strikes, ms [fixed].
-    constexpr int32 AKAARI_ECHO_SHARE_PCT = 50; // Akaari's Echo: share of the Ambush's damage the echo deals, % [tune].
+    constexpr int32 AKAARI_ECHO_SHARE_PCT = 75; // Akaari's Echo: share of the Ambush's (or Death from Above landing's) damage the echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A; 100 -> 75, 2026-11-29, GS5 P4, user ruling: Subtlety option B, the echo also follows the landing).
     constexpr int32 ANTICIPATION_MAX_STACKS = 2; // Anticipation: stored combo points, = the buff 203997's stack count [fixed].
     constexpr int32 ANTICIPATION_MISSILE_WAIT_MS = 1500; // Anticipation: Deadly Throw's release poll limit, ms [fixed].
     constexpr int32 ANTICIPATION_POLL_MS = 100; // Anticipation: Deadly Throw's release poll step, ms [fixed].
@@ -463,6 +463,7 @@ namespace RogueData
     constexpr float BLADE_FLURRY_RADIUS_YD = 8.0f; // Blade Flurry: copy radius around the hit target, yards [tune].
     constexpr int32 CELERITY_DURATION_MS = 4000; // Celerity: the granted Adrenaline Rush lasts this long, = 203996's duration, ms [fixed].
     constexpr int32 CHEAT_DEATH_CAP_MAX_HEALTH_PCT = 15; // Cheat Death: a lethal blow is absorbed up to current health plus this % of maximum health [fixed].
+    constexpr int32 COUP_DE_GRACE_MASTERY_PCT = 300; // Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5; GS5 S5a 150 -> 300, user ruling Combat A) [fixed].
     constexpr int32 DASHING_SCOUNDREL_ICD_MS = 1000; // Dashing Scoundrel: per-rogue energy cap interval, ms [fixed].
     constexpr int32 DEADLY_BREW_ICD_MS = 4000; // Deadly Brew: per-rogue internal cooldown, ms [fixed].
     constexpr int32 DEFT_MANEUVERS_MAX_POINTS = 5; // Deft Maneuvers: point cap of the one grant [fixed].
@@ -495,8 +496,9 @@ namespace RogueData
     constexpr float KILLING_SPREE_HOP_RANGE_YD = 10.0f; // Killing Spree: hop range, yards [fixed].
     constexpr int32 KILLING_SPREE_STRIKE_INTERVAL_MS = 500; // Killing Spree: strike cadence, = 51690's amplitude, ms [fixed].
     constexpr int32 KINGSBANE_ENVENOM_STACKS = 2; // Kingsbane: stacks per Lethal poison application while Envenom is up (1 otherwise) [fixed].
-    constexpr int32 KINGSBANE_MAX_STACKS = 50; // Kingsbane: stack cap [fixed].
+    constexpr int32 KINGSBANE_MAX_STACKS = 30; // Kingsbane: stack cap [fixed]. 50 -> 30 (2026-12-01, gear-scaling GS5 S12, user ruling Assassination B: the stack ramp scaled 66 -> 96; the DoT x1.10 pays it back at ilvl 66).
     constexpr int32 KINGSBANE_STACK_PCT = 5; // Kingsbane: +% damage per stack [fixed].
+    constexpr int32 MASTER_OF_SUBTLETY_MASTERY_PCT = 150; // Master of Subtlety capstone: this % of Mastery is added into the Hidden damage bonus; the tooltip states it (GS5 M1 strength x1.5) [fixed].
     constexpr int32 MASTER_OF_SUBTLETY_TAIL_MS = 8000; // Master of Subtlety: buff duration after leaving true Stealth, ms [fixed].
     constexpr int32 MOMA_TAIL_MS = 3000; // Mark of the Master Assassin: buff duration after leaving Stealth, ms [fixed].
     constexpr int32 MUTILATE_NORMALIZED_SPEED_MS = 1700; // Mutilate: reference weapon speed each hand is rescaled to, ms [fixed].
@@ -520,16 +522,17 @@ namespace RogueData
     constexpr int32 RUTHLESSNESS_ICD_MS = 9000; // Ruthlessness: per-rogue internal cooldown, ms [fixed].
     constexpr int32 SEAL_FATE_CAPSTONE_PCT_PER_CP = 20; // Seal Fate capstone: chance per combo point when a finisher consumes Cold Blood, % [fixed].
     constexpr int32 SECOND_VOLLEY_DELAY_MS = 300; // Second Volley: delay of the second Fan of Knives, ms [tune].
-    constexpr int32 SHADOW_DANCE_CDR_PER_CP_MS = 1000; // Shadow Dance: cooldown taken off per combo point a finisher spends, ms [fixed].
+    constexpr int32 SHADOW_DANCE_CDR_PER_CP_MS = 500; // Shadow Dance: cooldown taken off per combo point a finisher spends, ms (1000 -> 500, 2026-12-01 gear-scaling GS5 S6, user ruling; Shadow Dance 8 -> 10 s pays for it) [tune].
     constexpr int32 SINISTER_CALLING_MAX_TARGETS = 3; // Sinister Calling volley: the target plus 2 others [fixed].
     constexpr int32 SINISTER_CALLING_PCT_PER_CP = 4; // Sinister Calling capstone: volley chance per combo point spent, % [fixed].
     constexpr int32 SLAUGHTER_CDR_MS = 500; // Slaughter from the Shadows: Shadow Dance cooldown taken off per proc (Backstab), ms [fixed].
-    constexpr int32 SURPRISE_ATTACKS_EXTRA_SHOTS = 2; // Surprise Attacks capstone: extra Pistol Shots [fixed].
+    constexpr int32 SURPRISE_ATTACKS_EXTRA_SHOTS = 1; // Surprise Attacks capstone: extra Pistol Shots [fixed] (2 -> 1 with the chance 40% -> 100%, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: Proc Chance counted once).
     constexpr int32 SURPRISE_SHOT_DELAY_MS = 200; // Surprise Attacks capstone: delay between the shots, ms [tune].
     constexpr int32 THROWING_SPEC_EXTRA_TARGETS = 2; // Throwing Specialization capstone: Deadly Throw copies [fixed].
     constexpr float THROWING_SPEC_RADIUS_YD = 8.0f; // Throwing Specialization capstone: copies' search radius around the primary, yards [tune].
     constexpr int32 UNFAIR_ADVANTAGE_ICD_MS = 2000; // Unfair Advantage: the proc row's cooldown and the tooltip's 2 sec, ms [fixed].
     constexpr int32 VENOMOUS_FAN_POISON_MULT = 2; // Venomous Fan capstone: Fan of Knives poison chance multiplier, after Proc Chance, capped at 100% [fixed].
-    constexpr int32 WOUND_MASTERY_DIVISOR = 2; // Improved Poisons capstone: Mastery / this goes into Wound Poison's bleed bonus [fixed].
+    constexpr int32 VILE_POISONS_MASTERY_PCT = 150; // Vile Poisons capstone: this % of Mastery is added into the poison and Envenom damage bonus; the tooltip states it (GS5 M1 strength x2; 200 -> 150 on 2026-12-01, gear-scaling GS5 S12, user ruling Assassination A) [fixed].
+    constexpr int32 WOUND_MASTERY_PCT = 100; // Improved Poisons capstone: this % of Mastery goes into Wound Poison's bleed bonus; the tooltip states it (GS5 M1 strength x2: was Mastery / 2) [fixed].
     constexpr int32 ZOLDYCK_HEALTH_PCT = 30; // Zoldyck Recipe: live target health threshold, % [fixed].
 }

@@ -861,13 +861,14 @@ namespace
                 target->GetGUID().ToString(), ownerGuid.ToString());
     }
 
-    // Empowerment: EMPOWERMENT_PCT, plus the live Mastery with Conduit of the Elements' capstone (rounded). Scripts
-    // pass live values (SKILL "Sign convention").
+    // Empowerment: EMPOWERMENT_PCT, plus Conduit of the Elements' capstone: its EFFECT_1 DUMMY (150 since GS5 S5a) % of
+    // the live Mastery (rounded). Scripts pass live values (SKILL "Sign convention").
     int32 GetEmpowermentAmount(Player const* player)
     {
         int32 amount = int32(ShamanData::EMPOWERMENT_PCT);
-        if (Shaman::GetTalentRank(player, { ShamanData::SPELL_CONDUIT_OF_THE_ELEMENTS }))
-            amount += std::max<int32>(0, int32(std::lround(player->GetMasteryPercentage())));
+        if (AuraEffect const* conduit = player->GetAuraEffect(ShamanData::SPELL_CONDUIT_OF_THE_ELEMENTS, EFFECT_1))
+            amount += std::max<int32>(0, int32(std::lround(
+                CalculatePct(player->GetMasteryPercentage(), conduit->GetAmount()))));
 
         return amount;
     }
@@ -905,9 +906,9 @@ namespace
         }
     }
 
-    // Guardian auras added by the owner (L5): the guardian-side Empowerment on every elemental and the Water
-    // Elemental's bonus damage and the Earth Elemental's no-threat aura (Power of the Elements); the Earth Elemental's
-    // bonus damage (Elemental Warding capstone) and its always-on melee bonus.
+    // Guardian auras added by the owner (L5): the owner-stat mirror (gear-scaling S6) and the guardian-side Empowerment
+    // on every elemental, the Water Elemental's bonus damage and the Earth Elemental's no-threat aura (Power of the
+    // Elements); the Earth Elemental's bonus damage (Elemental Warding capstone) and its always-on melee bonus.
     void SyncGuardianAuras(Player* player)
     {
         bool const powerOfTheElements = Shaman::GetTalentRank(player,
@@ -924,6 +925,11 @@ namespace
             {
                 if (!guardian || !guardian->IsInWorld() || !guardian->IsAlive())
                     continue;
+
+                // Custom: gear-scaling S6 (user ruling 2026-11-30): every elemental inherits the shaman's crit, haste
+                // and Versatility (spell_gen_owner_stat_mirror sets and refreshes the amounts).
+                SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_MIRROR, true);
+                SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY, true);
 
                 SetOwnerAura(player, guardian, ShamanData::SPELL_ELEMENTAL_EMPOWERED, powerOfTheElements);
                 if (powerOfTheElements)
@@ -2020,6 +2026,20 @@ namespace
         return std::max(0.0f, player->GetMasteryPercentage());
     }
 
+    // Percent of Mastery an Ascendance damage bonus takes: the Ascendance talent's DUMMY value in `effIndex` (E1 the
+    // singles, E2 Elemental Ascendance; GS5 M1). 0 without the talent or the row.
+    int32 GetAscendanceMasteryShare(Player const* player, SpellEffIndex effIndex)
+    {
+        if (!Shaman::GetTalentRank(player, ASCENDANCE_RANKS))
+            return 0;
+
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(ShamanData::SPELL_ASCENDANCE);
+        if (!info || !info->Effects[effIndex].IsAura(SPELL_AURA_DUMMY))
+            return 0;
+
+        return info->Effects[effIndex].CalcValue(player);
+    }
+
     // Integer percent, rounded to MASTERY_ROUND_PCT steps.
     int32 RoundMasteryPct(float pct)
     {
@@ -2634,10 +2654,13 @@ namespace Shaman
         if (!IsUsablePlayer(player))
             return;
 
-        // Singles x(1.3 + M): +M; Elemental Ascendance x(1 + 2(0.3 + M)) and Gust x2(1 + M): +2M on top of the row.
+        // Singles: row + E1% of Mastery; Elemental Ascendance (and its Gust x2): row + E2% of Mastery. E1 / E2 are the
+        // Ascendance talent's DUMMY values (300 / 600, the tooltip's $s2 / $s3; GS5 M1 x3 strength group).
         float const mastery = GetAscendanceMasteryPct(player);
-        int32 const singleBonus = RoundMasteryPct(mastery);
-        int32 const elementalBonus = RoundMasteryPct(2.0f * mastery);
+        int32 const singleBonus =
+            RoundMasteryPct(mastery * float(GetAscendanceMasteryShare(player, EFFECT_1)) / 100.0f);
+        int32 const elementalBonus =
+            RoundMasteryPct(mastery * float(GetAscendanceMasteryShare(player, EFFECT_2)) / 100.0f);
         ObjectGuid const guid = player->GetGUID();
 
         for (uint32 const spellId : SINGLE_ASCENDANCES)

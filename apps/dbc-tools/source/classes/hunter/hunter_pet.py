@@ -50,6 +50,9 @@ PET_TENACITY_STAMINA_BONUS_PCT = const('PET_TENACITY_STAMINA_BONUS_PCT', 20, 'Ex
 PET_VERSATILITY_SHARE_PCT = const('PET_VERSATILITY_SHARE_PCT', 100, 'Share of owner versatility the pet inherits, percent (PET 5.3).')
 PET_CRIT_SHARE_PCT = const('PET_CRIT_SHARE_PCT', 100, 'Share of owner crit the pet inherits, percent (PET 5.3).')
 PET_HASTE_SHARE_PCT = const('PET_HASTE_SHARE_PCT', 100, 'Share of owner haste the pet inherits, percent (PET 5.3).')
+# 25 -> 23.4 (x0.936) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune) and back to 25 (2026-12-02, gear-scaling
+# GS5 S17, user ruling option A: no hidden tuning constant; BM's share moved to Lunge / Rip Throat, SV's to Cluster
+# Bombs, MM keeps the restored white).
 PET_WHITE_SCALE_PCT = const('PET_WHITE_SCALE_PCT', 25, 'Pet white-damage scale, percent (PET 5.3).')
 PET_SWING_MS_FEROCITY = const('PET_SWING_MS_FEROCITY', 1500, 'Ferocity pet swing timer, ms (PET 5.3).')
 PET_SWING_MS_TENACITY = const('PET_SWING_MS_TENACITY', 2500, 'Tenacity pet swing timer, ms (PET 5.3).')
@@ -335,7 +338,7 @@ venom_spit_201710 = spell(
     notes='H0-P1 (PET.md 4.3): Spider basic. Visual 7910 / Speed 40 and icon 68 from Poison Spit 35387, field shape from Acid Spit 55749 (direct hit). Ruling 23 (user 2026-11-13, hunter-pet-families): ap_potency 33.0 -> x0.39 (kits.basic_potency, Cunning damage scale). Ranged DmgClass 3 so it crits via GetUnitCriticalChance; d1 b28 + d2 b23 carrier; 0 Focus, 6 s cooldown, GCD 1500/133.'
     ' Effect 1 ap_potency 12.87 -> 8.9318 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).',
     raw_overrides={**_SPIT_RAW, 'SpellVisualID_1': 7910, 'Speed': 40.0,
-                   'Description_Lang_enUS': 'Spit venom at the enemy, causing {pot1} Nature damage.'},
+                   'Description_Lang_enUS': 'Spit venom at the enemy, causing {pot1} Nature damage. Its cooldown recovers faster with the hunter\'s haste.'},
 )
 
 
@@ -360,7 +363,7 @@ cunning_spit_201711 = spell(
     notes='H0-P1 (PET.md 4.3): Cunning placeholder basic. Visual 854 / Speed 24 and icon 636 from Acid Spit 55749; same numbers as Venom Spit 201710. Ruling 23 (user 2026-11-13, hunter-pet-families): ap_potency 33.0 -> x0.39 (kits.basic_potency, Cunning damage scale).'
     ' Effect 1 ap_potency 12.87 -> 8.9318 (2026-11-17, weapon scaling WSH2 Normal trim, user ruling: BM x0.694).',
     raw_overrides={**_SPIT_RAW, 'SpellVisualID_1': 854, 'Speed': 24.0,
-                   'Description_Lang_enUS': 'Spit at an enemy, causing {pot1} Nature damage.'},
+                   'Description_Lang_enUS': 'Spit at an enemy, causing {pot1} Nature damage. Its cooldown recovers faster with the hunter\'s haste.'},
 )
 
 

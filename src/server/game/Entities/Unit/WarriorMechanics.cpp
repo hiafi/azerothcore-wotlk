@@ -213,8 +213,15 @@ namespace Warrior
         }
 
         // ---- S2: Arms (S2 handoff D3-D25, WP brief R1-R21) ----
-        // D3: Colossus Smash's damage-taken bonus before Mastery [fixed].
-        constexpr float COLOSSUS_SMASH_PCT = 15.0f;
+        // D3: Colossus Smash's damage-taken bonus before Mastery [fixed]. 15 -> 20 (GS5 S5a 2026-11-30, user ruling
+        // Arms A), 20 -> 22 (GS5 S7 2026-12-01, user ruling Arms B); tooltip "by 22%" in warrior_arms.py, change
+        // both together.
+        constexpr float COLOSSUS_SMASH_PCT = 22.0f;
+        // GS5 M1 (2026-11-28, strength group x2): the Capstone Bonus adds 200% of Mastery to the 15%; GS5 S5a
+        // (2026-11-30, user ruling Arms A): 150% of Mastery on 20%; GS5 S7 (2026-12-01, user ruling Arms B): 125% of
+        // Mastery on 22% (tooltip "increased by 125% of your Mastery", warrior_arms.py _COLOSSUS_SMASH_CAPSTONE;
+        // change both together).
+        constexpr float COLOSSUS_SMASH_MASTERY_FACTOR = 1.25f;
         // D3: each Mortal Strike hit cuts Colossus Smash's cooldown by this much (real time).
         constexpr Milliseconds COLOSSUS_SMASH_MORTAL_STRIKE_CUT = 2s;
         // D4: the copy's share of the main hit without Improved Sweeping Strikes (60/65% from its DUMMY carrier).
@@ -440,8 +447,8 @@ namespace Warrior
         // D16: the Heroic Leap button (d2 b0) and the Rampage cast + strikes (d2 b2, _masks.RAMPAGE).
         constexpr uint32 HEROIC_LEAP_FAMILY_FLAG_2 = 0x1;
         constexpr uint32 RAMPAGE_FAMILY_FLAG_2 = 0x4;
-        // D4: Death Wish raises the summed Enrage bonus by half [fixed].
-        constexpr float DEATH_WISH_ENRAGE_FACTOR = 1.5f;
+        // D4: Death Wish doubles the summed Enrage bonus (GS5 C1: was x1.5, the Fury Cooldown Haste lever).
+        constexpr float DEATH_WISH_ENRAGE_FACTOR = 2.0f;
         // D30: Commanding Presence scales linearly with the caster's level up to this one.
         constexpr uint8 COMMANDING_PRESENCE_FULL_LEVEL = 60;
         // Power units per displayed rage point (spell costs and ModifyPower amounts are tenths).
@@ -465,6 +472,7 @@ namespace Warrior
             bool running = false;
             ObjectGuid target;
             float enrageSnapPct = 0.0f;
+            float bloodRushPct = 0.0f;
         };
 
         // The Enrage talent ranks (155), highest first. e0 = damage carrier, e1 = haste carrier.
@@ -557,6 +565,10 @@ namespace Warrior
 
     // ---- W0a rage model (docs/reworks/warrior-shared-rework.md "Rage generation", W0a D11-D14), W0b spell haste ----
     //
+    // GS5 S6 (2026-12-01, user ruling): warriors use k 0.30, m 1.68 (less rage from weapon damage, Fury's white rage at
+    // the ilvl 66 kit unchanged); every other player rage user (Bear and Dire Bear Form) keeps k 0.43, m 1.35
+    // (RAGE_K_60_OTHER / RAGE_M_60_OTHER). The example below uses the old pair, which is still the bears' pair.
+    //
     // Worked example (level 60, 3.6 s two-hander, non-crit white hit 450, Battle Stance aura 213 +10%, k 0.43, m 1.35):
     //   c(60) = 230.60; damage term 7.5 * 450 / 230.60 = 14.64 -> * k = 6.29
     //   speed part 3.6 * 3.5 * 1.35 = 17.01 (factor 1701 in hundredths)
@@ -579,11 +591,14 @@ namespace Warrior
         return conversion;
     }
 
-    RageConstants GetRageConstants(uint8 /*level*/)
+    RageConstants GetRageConstants(Unit const* unit)
     {
         // D13: one table keyed on level; only the level-60 bracket is set, so it applies at every level until the
-        // 70/80 brackets open.
-        return { WarriorData::RAGE_K_60, WarriorData::RAGE_M_60 };
+        // 70/80 brackets open. GS5 S6: warriors have their own pair; bears keep the old one.
+        if (unit->IsClass(CLASS_WARRIOR))
+            return { WarriorData::RAGE_K_60, WarriorData::RAGE_M_60 };
+
+        return { WarriorData::RAGE_K_60_OTHER, WarriorData::RAGE_M_60_OTHER };
     }
 
     uint32 RageSpeedFactor(Unit const* attacker, WeaponAttackType attType)
@@ -604,7 +619,7 @@ namespace Warrior
         float const spellHasteFactor = castSpeed > 0.0f ? std::max(1.0f, 1.0f / castSpeed) : 1.0f;
 
         float const handFactor = attType == BASE_ATTACK
-            ? WarriorData::RAGE_MH_SPEED_FACTOR * GetRageConstants(attacker->GetLevel()).m
+            ? WarriorData::RAGE_MH_SPEED_FACTOR * GetRageConstants(attacker).m
             : WarriorData::RAGE_OH_SPEED_FACTOR;
 
         // In hundredths (RAGE_SPEED_FIXED_POINT) so m's decimals survive the uint32 the callers carry.
@@ -642,7 +657,7 @@ namespace Warrior
         if (!weaponSpeedHitFactor)
             return true;
 
-        RageConstants const constants = GetRageConstants(unit->GetLevel());
+        RageConstants const constants = GetRageConstants(unit);
         float const conversion = RageConversion(unit->GetLevel());
 
         float const stockDamageTerm = damage / conversion * 7.5f;
@@ -691,9 +706,14 @@ namespace Warrior
 
         // (0) S3 D3 / R1: the Enrage meter, first, so a fill Enrages this same cast (the Rampage snapshot, Frenzied
         // Blows' Enraged check). Every rage-cost cast of any family (a Classless bear's Maul too); GetPowerCost is
-        // the cost after COST mods, so free casts add nothing; Bloodrage costs health. AddRagePaid needs a rank.
-        if (spellInfo->PowerType == POWER_RAGE && spell->GetPowerCost() > 0)
-            AddRagePaid(warrior, spell->GetPowerCost());
+        // the cost after COST mods; Bloodrage costs health. AddRagePaid needs a rank. GS5 P2 (user ruling
+        // 2026-11-29): a free cast (Blood Rush, Bloodsurge, Merciless) counts its base cost (ManaCost, before COST
+        // mods), so Proc Chance on the free-cast procs no longer starves Enrage.
+        if (spellInfo->PowerType == POWER_RAGE)
+        {
+            int32 const paid = spell->GetPowerCost();
+            AddRagePaid(warrior, paid > 0 ? paid : int32(spellInfo->ManaCost));
+        }
 
         // R1: the hook lets every rage-cost cast through for the meter; every branch below keeps the S1 filter
         // (Warrior family, Bloodrage, Last Stand).
@@ -923,12 +943,12 @@ namespace Warrior
         if (!target->HasAura(WarriorData::SPELL_COLOSSUS_SMASH_DEBUFF, attacker->GetGUID()))
             return 1.0f;
 
-        // Q7: Mastery only with the Colossus Smash talent (its castable rank 204490); Avatar / Weight of the Earth
-        // debuffs without it are the flat 15%.
+        // Q7: Mastery only with the Colossus Smash talent (its castable single rank 204490, so HasSpell works; its
+        // Capstone Bonus), at 125% (GS5 S7); Avatar / Weight of the Earth debuffs without it are the flat 22%.
         float pct = COLOSSUS_SMASH_PCT;
         if (Player const* warrior = attacker->ToPlayer())
             if (warrior->HasSpell(WarriorData::SPELL_COLOSSUS_SMASH))
-                pct += warrior->GetMasteryPercentage();
+                pct += COLOSSUS_SMASH_MASTERY_FACTOR * warrior->GetMasteryPercentage();
 
         return 1.0f + pct / 100.0f;
     }
@@ -1019,7 +1039,7 @@ namespace Warrior
         if (!warrior || !target || target == warrior || !target->IsAlive())
             return;
 
-        // R17: rank carrier on effect 1 (bp 10/21/32, value 11/22/33%).
+        // R17: rank carrier on effect 1 (bp 9/19/29, value 10/20/30%; GS5 M3 trim, was 11/22/33).
         int32 const rankPct = GetRankCarrier(warrior, { WarriorData::SPELL_DEEP_WOUNDS_12867,
             WarriorData::SPELL_DEEP_WOUNDS_12849, WarriorData::SPELL_DEEP_WOUNDS }, EFFECT_1);
         if (rankPct <= 0)
@@ -1677,12 +1697,13 @@ namespace Warrior
         if (!warrior)
             return 0.0f;
 
-        // Talent 2..10 + Unshackled Fury 2/4/6 + Mastery with Unshackled Fury's capstone (rank 3).
+        // Talent 2..10 + Unshackled Fury 3/6/9 + Unshackled Fury's capstone (rank 3): its EFFECT_1 carrier (75 since
+        // GS5 S5a) % of Mastery.
         float pct = float(std::max(GetEnrageRankCarrier(warrior, EFFECT_0), 0));
         pct += float(std::max(GetRankCarrier(warrior, { WarriorData::SPELL_UNSHACKLED_FURY_204670,
             WarriorData::SPELL_UNSHACKLED_FURY_204669, WarriorData::SPELL_UNSHACKLED_FURY }, EFFECT_0), 0));
-        if (warrior->HasAura(WarriorData::SPELL_UNSHACKLED_FURY_204670))
-            pct += warrior->GetMasteryPercentage();
+        if (AuraEffect const* capstone = warrior->GetAuraEffect(WarriorData::SPELL_UNSHACKLED_FURY_204670, EFFECT_1))
+            pct += CalculatePct(warrior->GetMasteryPercentage(), capstone->GetAmount());
 
         // Death Wish scales the whole sum (D4).
         if (warrior->HasAura(WarriorData::SPELL_DEATH_WISH))
@@ -1841,6 +1862,11 @@ namespace Warrior
         RampageState* state = warrior->CustomData.GetDefault<RampageState>(RAMPAGE_KEY);
         state->enrageSnapPct = IsEnraged(warrior) ? float(std::lround(GetEnrageBonusPct(warrior))) : 0.0f;
 
+        // GS5 P2: Blood Rush's damage half (204637 eff1 carrier, +50%), read before the buff is consumed below.
+        state->bloodRushPct = 0.0f;
+        if (AuraEffect const* bloodRush = warrior->GetAuraEffect(WarriorData::SPELL_BLOOD_RUSH_BUFF, EFFECT_1))
+            state->bloodRushPct = float(std::max<int32>(0, bloodRush->GetAmount()));
+
         // Recklessness: exactly one charge (B-R1: the Rampage parent takes no Recklessness mod, this is its only
         // consumer) and the hidden crit snapshot for the four strikes. DEFAULT on the last charge gives Will of the
         // Berserker's buff (OnRecklessnessRemove).
@@ -1903,16 +1929,17 @@ namespace Warrior
             return 1.0f;
 
         // The strike damage already holds the live Enrage aura 79 (TOTAL_PCT): swap it for the press snapshot and
-        // apply the snapshot a second time, (1 + snap)^2 / (1 + live).
+        // apply the snapshot a second time, (1 + snap)^2 / (1 + live). GS5 P2: times the press's Blood Rush bonus.
         float const snap = state->enrageSnapPct / 100.0f;
+        float const bloodRush = 1.0f + state->bloodRushPct / 100.0f;
         float live = 0.0f;
         if (AuraEffect const* effect = warrior->GetAuraEffect(WarriorData::SPELL_ENRAGE_BUFF, EFFECT_0))
             live = float(effect->GetAmount()) / 100.0f;
 
         if (snap <= 0.0f && live <= 0.0f)
-            return 1.0f;
+            return bloodRush;
 
-        return (1.0f + snap) * (1.0f + snap) / (1.0f + live);
+        return bloodRush * (1.0f + snap) * (1.0f + snap) / (1.0f + live);
     }
 
     void RefreshCritChargeBuffs(Player* warrior)

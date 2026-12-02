@@ -94,11 +94,12 @@ _MISC_SCHOOL_HOLY_DISEASE = 3  # aura 246 misc 3 = Disease
 # --- Sunlight tooltip ----------------------------------------------------------------------------------------------
 # A talent-pane rank tooltip must show its own rank's fraction, which a tooltip variable can't do, so each rank keeps
 # the literal ${...} expression of Sunlight's hit 201232 scaled by the rank constant (HOLY section 4.1 exception).
-# 201232 (A2a, paladin_holy_spells.py): hybrid 5.2796 SP + 5.2796 AP (6.0408 x 0.874, 2026-11-27 gear-scaling GS3 ilvl 66 retune; 6.2925 x 0.96 on 2026-11-26; 7.5 x 0.839 on 2026-11-17),
+# 201232 (A2a, paladin_holy_spells.py): hybrid 5.4892 SP + 5.4892 AP (5.2796 x 1.0397, 2026-12-02 gear-scaling GS5 step 5;
+# 6.0408 x 0.874, 2026-11-27 gear-scaling GS3 ilvl 66 retune; 6.2925 x 0.96 on 2026-11-26; 7.5 x 0.839 on 2026-11-17),
 # direct, instant (time basis 1.5 s), SpellLevel 25.
 # Re-copy these numbers here if 201232's potency ever changes (HOLY section 11 risk 8).
 _SUNLIGHT_HIT = _potency.resolve(
-    _potency.PotencyEffect(sp_potency=5.2796, ap_potency=5.2796, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=25,
+    _potency.PotencyEffect(sp_potency=5.4892, ap_potency=5.4892, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=25,
 )
 
 
@@ -241,7 +242,9 @@ _SUNLIGHT_NOTE = (
     'literal ${...} expression of 201232 scaled by the rank fraction (section 4.1 exception). Tooltip expression re-copied for '
     '201232 sp_potency and ap_potency 7.5 -> 6.2925 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839) and '
     '6.2925 -> 6.0408 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Shockadin x0.96 from the pre-R1 value; an intermediate x1.064 was dropped) and '
-    '6.0408 -> 5.2796 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, x0.874).'
+    '6.0408 -> 5.2796 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, x0.874) and '
+    '5.2796 -> 5.4892 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shockadin x1.018 uniform, '
+    'Shockadin-only rows x1.0397).'
 )
 _SUNLIGHT_CAPSTONE = "Each Sunlight has a 10% chance to strike the target again."
 
@@ -375,19 +378,29 @@ radiant_exorcism_talent_r3_201267 = _radiant(201267, 3, 29, 30)
 
 # =====================================================================================================================
 # (7,1) Glimmer of Light 60118 - row 7 (level 45). r1/r2 eff1 ADD_PCT_MODIFIER DAMAGE on Holy Shock (cast, damage and heal)
-# +5/10%; r3 eff1 DUMMY 15 (no SpellMod - the r3 term and Mastery are read live by the Holy script). No row, no script.
+# +5/10%; r3 eff1 DUMMY 15 (no SpellMod - the r3 term and Mastery are read live by the Holy script), r3 eff2 DUMMY 150
+# (the damage Mastery percent, GS5 M1). No row, no script.
 # =====================================================================================================================
 
 _GLIMMER_NOTE = (
     'paladin-rework S2 HOLY section 5 (7,1): r1/r2 eff1 SPELLMOD_DAMAGE +5/10% on HOLY_SHOCK_ALL; r3 eff1 DUMMY 15 (the 15% '
-    'Holy Shock bonus is applied by ComputeShockValue / spell_pal_holy_shock_hit with Mastery added live).'
+    'Holy Shock bonus is applied by ComputeShockValue / spell_pal_holy_shock_hit with Mastery added live); r3 eff2 '
+    'DUMMY 150 = the percent of Mastery added for damage (healing adds 100%), GS5 M1 2026-11-28.'
 )
-_GLIMMER_CAPSTONE = "Glimmer of Light's increase to your Holy Shock is also increased by your Mastery."
+# GS5 M1 (2026-11-28, user ruling: strength group x1.5 for the Shockadin). Holy Shock damage takes 150% of Mastery
+# (r3 eff2 DUMMY 150, read live by Paladin::GetGlimmerShockMultiplier); healing keeps 100% so the Holy healer, which
+# shares this hook, does not move (shared-hook split, visible in the clause). Was "... is also increased by your
+# Mastery." for both.
+_GLIMMER_DAMAGE_MASTERY_PCT = 150
+_GLIMMER_CAPSTONE = (
+    f"Glimmer of Light's increase to your Holy Shock healing is also increased by your Mastery, and its increase to "
+    f"your Holy Shock damage by {_GLIMMER_DAMAGE_MASTERY_PCT}% of your Mastery."
+)
 
 
-def _glimmer(spell_id, rank, effect, pct):
+def _glimmer(spell_id, rank, effects, pct):
     return _rank(
-        spell_id, 'Glimmer of Light', [effect], 3645, 45,
+        spell_id, 'Glimmer of Light', effects, 3645, 45,
         _desc(
             f"Increases the healing and damage of your Holy Shock by {pct}%. Your Holy Shock places Glimmer of Light on "
             f"its target for 30 sec, and each Holy Shock you cast makes every one of your Glimmers pulse for 15% of the "
@@ -399,9 +412,10 @@ def _glimmer(spell_id, rank, effect, pct):
     )
 
 
-glimmer_of_light_talent_r1_201268 = _glimmer(201268, 1, _mod(SpellModOp.DAMAGE, 4, pct=True), 5)
-glimmer_of_light_talent_r2_201269 = _glimmer(201269, 2, _mod(SpellModOp.DAMAGE, 9, pct=True), 10)
-glimmer_of_light_talent_r3_201270 = _glimmer(201270, 3, _dummy(14), 15)
+glimmer_of_light_talent_r1_201268 = _glimmer(201268, 1, [_mod(SpellModOp.DAMAGE, 4, pct=True)], 5)
+glimmer_of_light_talent_r2_201269 = _glimmer(201269, 2, [_mod(SpellModOp.DAMAGE, 9, pct=True)], 10)
+glimmer_of_light_talent_r3_201270 = _glimmer(
+    201270, 3, [_dummy(14), _dummy(_GLIMMER_DAMAGE_MASTERY_PCT - 1)], 15)
 
 # =====================================================================================================================
 # (7,3) Shock and Awe 60119 - row 7 (level 45). eff1 DUMMY (rank selects buff 201214/15/16). Read by the resolver and

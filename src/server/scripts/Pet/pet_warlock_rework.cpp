@@ -38,6 +38,7 @@
  * scripts: prefer RegisterCreatureAI for new code").
  */
 
+#include "CombatManager.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "EventMap.h"
@@ -122,6 +123,15 @@ namespace
         Chasing
     };
 
+    // Custom: gear-scaling S6 (user ruling 2026-11-30: demons inherit the owner's haste). A guardian's fixed cast or
+    // attack interval, shortened by the guardian's own cast speed (the owner's spell haste through Demonic Haste
+    // 200859).
+    Milliseconds HastedInterval(Unit const* unit, uint32 baseMs)
+    {
+        float const castSpeed = unit->GetFloatValue(UNIT_MOD_CAST_SPEED);
+        return Milliseconds(castSpeed > 0.0f ? uint32(float(baseMs) * std::min(castSpeed, 1.0f)) : baseMs);
+    }
+
     // ---- Dreadstalker (300152) tuning + local ids ----
     constexpr float DREADSTALKER_BITE_RANGE = 5.0f;
     constexpr uint32 DREADSTALKER_BITE_INTERVAL_MS = 2000;
@@ -161,6 +171,11 @@ namespace
     // 166 x a (0.48) = 79.68, coefficient 0.2228 x b (1.93) = 0.4300.
     constexpr float INFERNAL_MELEE_BASE_DAMAGE = 79.68f;
     constexpr float INFERNAL_MELEE_SP_COEFFICIENT = 0.4300f;
+    // The whole swing x0.80, base and spell power alike (gear-scaling S6, user ruling 2026-11-30: demons inherit the
+    // owner's crit and haste; at the ilvl 66 Demonology kit the swing's crit goes 5% -> 17.1% at 200% = x1.115 and its
+    // attack speed takes the owner's 11.9% haste = x1.119, x1.248). 80 -> 71.9 (gear-scaling GS5 step 5 ilvl 66
+    // retune, user ruling 2026-12-02: Demonology x0.8989 uniform, 80 x 0.8989).
+    constexpr float INFERNAL_MELEE_DAMAGE_PCT = 71.9f;
     constexpr float INFERNAL_MELEE_SPREAD = 0.1f;
 
     enum InfernalAIEvent : uint32
@@ -178,11 +193,43 @@ namespace
         return selected && owner->IsValidAttackTarget(selected) ? selected->GetGUID() : ObjectGuid::Empty;
     }
 
+    // Custom: gear-scaling GS5 S8 (2026-12-01, Doomguard bug) - the owner's current victim, else the nearest living
+    // enemy the owner is already in PvE combat with (still no pulling, §11 Q10). The selection-based picks above miss
+    // whenever the owner's selection is not a hostile unit: a self-target cast (Summon Doomguard / Infernal) moves a
+    // playerbot's selection to itself, and the bot restores that same self-selection after every later cast, so a bot's
+    // Doomguard never found a target and never cast Doom Bolt (no hit in any DPS sim since the rework).
+    Unit* SelectOwnerCombatEnemy(Creature* guardian, Player* owner)
+    {
+        if (Unit* victim = owner->GetVictim())
+            if (victim->IsAlive() && guardian->IsValidAttackTarget(victim) && victim->IsInCombatWith(owner))
+                return victim;
+
+        Unit* nearest = nullptr;
+        float nearestDist = 0.0f;
+        for (auto const& refPair : owner->GetCombatManager().GetPvECombatRefs())
+        {
+            Unit* enemy = refPair.second->GetOther(owner);
+            if (!enemy || !enemy->IsAlive() || enemy->GetMap() != guardian->GetMap() ||
+                !guardian->IsValidAttackTarget(enemy))
+                continue;
+
+            float const dist = guardian->GetExactDist2dSq(*enemy);
+            if (!nearest || dist < nearestDist)
+            {
+                nearest = enemy;
+                nearestDist = dist;
+            }
+        }
+        return nearest;
+    }
+
     Unit* SelectOwnerOrSummonTarget(Creature* guardian, Player* owner, ObjectGuid summonTarget)
     {
         if (Unit* target = Warlock::SelectGuardianTarget(guardian, owner, ObjectGuid::Empty))
             return target;
-        return Warlock::SelectGuardianTarget(guardian, owner, summonTarget);
+        if (Unit* target = Warlock::SelectGuardianTarget(guardian, owner, summonTarget))
+            return target;
+        return SelectOwnerCombatEnemy(guardian, owner);
     }
 }
 
@@ -497,8 +544,8 @@ public:
                     _events.ScheduleEvent(EVENT_DREADSTALKER_CHASE, Milliseconds(DREADSTALKER_RETARGET_INTERVAL_MS));
                     break;
                 case EVENT_DREADSTALKER_BITE:
-                    _events.ScheduleEvent(EVENT_DREADSTALKER_BITE, Milliseconds(DoBite() ?
-                        DREADSTALKER_BITE_INTERVAL_MS : DREADSTALKER_BITE_RETRY_MS));
+                    _events.ScheduleEvent(EVENT_DREADSTALKER_BITE, DoBite() ?
+                        HastedInterval(me, DREADSTALKER_BITE_INTERVAL_MS) : Milliseconds(DREADSTALKER_BITE_RETRY_MS));
                     break;
                 case EVENT_DREADSTALKER_DEPART:
                     if (Player* owner = GetOwnerPlayer())
@@ -625,8 +672,8 @@ public:
                     _events.ScheduleEvent(EVENT_DOOMGUARD_CHASE, Milliseconds(DOOMGUARD_RETARGET_INTERVAL_MS));
                     break;
                 case EVENT_DOOMGUARD_CAST:
-                    _events.ScheduleEvent(EVENT_DOOMGUARD_CAST, Milliseconds(DoCastDoomBolt() ?
-                        DOOMGUARD_CAST_INTERVAL_MS : DOOMGUARD_CAST_RETRY_MS));
+                    _events.ScheduleEvent(EVENT_DOOMGUARD_CAST, DoCastDoomBolt() ?
+                        HastedInterval(me, DOOMGUARD_CAST_INTERVAL_MS) : Milliseconds(DOOMGUARD_CAST_RETRY_MS));
                     break;
                 default:
                     break;
@@ -798,7 +845,8 @@ private:
             return;
 
         int32 const sp = std::max(0, owner->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_FIRE));
-        float const damage = INFERNAL_MELEE_BASE_DAMAGE + INFERNAL_MELEE_SP_COEFFICIENT * float(sp);
+        float const damage = (INFERNAL_MELEE_BASE_DAMAGE + INFERNAL_MELEE_SP_COEFFICIENT * float(sp)) *
+            INFERNAL_MELEE_DAMAGE_PCT / 100.0f;
         me->SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, damage * (1.0f - INFERNAL_MELEE_SPREAD));
         me->SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, damage * (1.0f + INFERNAL_MELEE_SPREAD));
         me->UpdateDamagePhysical(BASE_ATTACK);

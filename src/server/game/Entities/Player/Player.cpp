@@ -54,6 +54,7 @@
 #include "GuildMgr.h"
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
+#include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
 #include "LFGMgr.h"
 #include "Log.h"
 #include "LootItemStorage.h"
@@ -63,6 +64,7 @@
 #include "ObjectMgr.h"
 #include "OutdoorPvP.h"
 #include "OutdoorPvPMgr.h"
+#include "PaladinMechanics.h" // Custom: gear-scaling GS5 S6 - Paladin::GetCooldownSpellHasteDivisor
 #include "Pet.h"
 #include "PetitionMgr.h"
 #include "QuestDef.h"
@@ -171,15 +173,26 @@ static Milliseconds GetCooldownHasteCorrectionDelay(SpellInfo const* spellInfo)
 // Haste eligible regardless of their base cooldown (Starsurge 200333, whose 10 s base cooldown
 // would otherwise fail CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS), + Call Dreadstalkers 200829
 // (warlock-rework Demonology, 20 s base cooldown, DEMONOLOGY.md §7.12), + Death from Above 204148
-// (rogue-rework S2 Subtlety capstone, 20 s base cooldown, DOCFIX U31).
+// (rogue-rework S2 Subtlety capstone, 20 s base cooldown, DOCFIX U31; off the list in gear-scaling GS5 S12, back in
+// S13 2026-12-01, user ruling Subtlety B, when Shadow Dance took half Cooldown Haste instead).
 // Custom: gear-scaling GS2 (lever A, Systems.md section 4) - the short damage cooldowns of the specs that gained too
 // little from gear, keyed by the id the player casts: Holy Shock 20473 (category 892, 6 s; its heal side scales too),
 // Exorcism 879 (category 19, 15 s), Blade of Justice 201400 (10 s), Divine Storm 53385 (10 s), Lava Lash 60103
 // (6 s), Stormstrike 17364 (8 s) and Hand of Gul'dan 200820 (12 s). Only the cast id is hasted: the stale ranks
 // sharing categories 892 / 19 (Holy Shock 20929 ... 48825, Exorcism 5614 ... 48801) keep the full category cooldown.
 // Not mirrored by the Molten set's cooldown hooks: MoltenSetLogic.h keeps its own kMoltenCooldownTriggerAllowList.
-static constexpr std::array<uint32, 10> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
-    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820 };
+// Custom: gear-scaling GS5 C1 (2026-11-29, C1-PROPOSALS) - the locked signature cooldowns of the specs under the
+// 40%-of-crit Cooldown Haste floor: Haunt 48181 (Affliction, 8 s), Wildfire Bomb 202045 (Survival, 18 s), Shadowfury
+// 30283 (Destruction, category 250, 20 s) and Colossus Smash 204490 (Arms, 20 s). All single-rank talent spells.
+// Custom: gear-scaling GS5 S7 (2026-12-01, user ruling BM B) - Kill Command 34026 (6 s). Command I 201800 (Lunge's
+// press) needs no entry: its 30 s base cooldown already passes the floor.
+static constexpr std::array<uint32, 15> CUSTOM_COOLDOWN_HASTE_ALLOW_LIST =
+    { 200333, 200829, 204148, 20473, 879, 201400, 53385, 60103, 17364, 200820, 48181, 202045, 30283, 204490, 34026 };
+
+// Custom: gear-scaling GS5 S13 (2026-12-01, user ruling Subtlety B, Systems.md section 4) - Cooldown Haste counts at
+// half strength on these spells: the divisor is 1 + CDH / 200 instead of 1 + CDH / 100 (same eligibility and the same
+// deferred correction). Shadow Dance 51713 (Subtlety, 30 s); its tooltip says so.
+static constexpr std::array<uint32, 1> CUSTOM_COOLDOWN_HASTE_HALF_LIST = { 51713 };
 
 // Custom: paladin-rework A7 (PLAN §1A, SHARED B5.12) - never Cooldown Haste eligible, whatever the base
 // cooldown or the allow list says: every player seal (30/60 s base would pass the >= 30 s rule). Talent
@@ -6919,6 +6932,10 @@ void Player::_ApplyItemBonuses(ItemTemplate const* proto, uint8 slot, bool apply
             val = proto->ItemStat[i].ItemStatValue;
 
             sScriptMgr->OnPlayerApplyItemModsBefore(this, slot, apply, i, statType, val);
+
+            // Custom: gear-scaling GS5 S9 - weapon Spell Power counts from the main hand only.
+            if (slot == EQUIPMENT_SLOT_OFFHAND && ItemBudget::IsWeaponSpellPowerLine(proto, i))
+                val = 0;
         }
 
         if (val == 0)
@@ -11312,21 +11329,31 @@ void Player::AddSpellAndCategoryCooldowns(SpellInfo const* spellInfo, uint32 ite
         // Custom: paladin-rework A7 - seals are on CUSTOM_COOLDOWN_HASTE_DENY_LIST (SHARED B5.12)
         // Custom: 10-31 bug F (Systems.md section 4) - never on a cooldown started from an item (itemId set:
         // on-use trinkets, potions, item spells whose cooldown comes from item_template).
-        if (float const cdh = GetCooldownHastePercentage(); cdh > 0.0f && !itemId &&
+        // Custom: gear-scaling GS5 S6 - Improved Crusader Strike's clause: Crusader Strike's cooldown is also divided
+        // by (1 + spell haste), through the same deferred correction (Paladin::GetCooldownSpellHasteDivisor, else 1).
+        float const spellHasteCooldownDivisor = Paladin::GetCooldownSpellHasteDivisor(this, spellInfo);
+        if (float const cdh = GetCooldownHastePercentage();
+            (cdh > 0.0f || spellHasteCooldownDivisor > 1.0f) && !itemId &&
             std::find(CUSTOM_COOLDOWN_HASTE_DENY_LIST.begin(), CUSTOM_COOLDOWN_HASTE_DENY_LIST.end(), spellInfo->Id) ==
                 CUSTOM_COOLDOWN_HASTE_DENY_LIST.end())
         {
-            float const cooldownHasteDivisor = 1.0f + cdh / 100.0f;
+            // Custom: gear-scaling GS5 S13 - half strength on CUSTOM_COOLDOWN_HASTE_HALF_LIST (Shadow Dance).
+            bool const halfCooldownHaste = std::find(CUSTOM_COOLDOWN_HASTE_HALF_LIST.begin(),
+                CUSTOM_COOLDOWN_HASTE_HALF_LIST.end(), spellInfo->Id) != CUSTOM_COOLDOWN_HASTE_HALF_LIST.end();
+            float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / (halfCooldownHaste ? 200.0f : 100.0f);
             // Custom: druid-rework A3 (PLAN §1A row A3, BALANCE.md §9) - an allow-listed spell is
             // always eligible; otherwise eligibility compares only the base, unaltered
             // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:
             // a talent that cuts a cooldown below 30 s no longer removes eligibility).
             auto const& allowList = CUSTOM_COOLDOWN_HASTE_ALLOW_LIST;
-            bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end();
+            bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end() ||
+                Paladin::IsCooldownHasteEligible(this, spellInfo); // Custom: gear-scaling GS5 S6
             int32 hastedRec = (allowListed || spellInfo->RecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
                 ? int32(rec / cooldownHasteDivisor) : rec;
             int32 hastedCatrec = (allowListed || spellInfo->CategoryRecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
                 ? int32(catrec / cooldownHasteDivisor) : catrec;
+            hastedRec = int32(hastedRec / spellHasteCooldownDivisor);       // Custom: gear-scaling GS5 S6
+            hastedCatrec = int32(hastedCatrec / spellHasteCooldownDivisor); // Custom: gear-scaling GS5 S6
             int32 const hastedCatrecTime = hastedCatrec ? hastedCatrec : 0;
             int32 const hastedRecTime    = hastedRec ? hastedRec : hastedCatrecTime;
             cooldownHasteDeltaMs = hastedRecTime - int32(recTime); // <= 0

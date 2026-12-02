@@ -39,6 +39,7 @@
 #include "Group.h"
 #include "HealMechanics.h"
 #include "Player.h"
+#include "PlayerScript.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -46,12 +47,14 @@
 #include "SpellDefines.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "SpellPotency.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <list>
+#include <string>
 #include <vector>
 
 namespace
@@ -1043,6 +1046,92 @@ class spell_pal_heart_of_the_crusader_ret : public AuraScript
     }
 };
 
+// ===========================================================================================
+// -53501 - Sheath of Light (gear-scaling GS5 S8, 2026-12-01, user ruling Ret B): eff0 MOD_DAMAGE_DONE (non-physical)
+// and eff2 MOD_HEALING_DONE = the rank's 2 / 4 / 6 per point of main-hand weapon DPS (SpellPotency's heirloom-aware
+// value; a broken or disarmed weapon still counts). Was 10 / 20 / 30% of attack power. Recalculated on every equip /
+// unequip by spell_pal_sheath_of_light_weapon_player. The stock spell_pal_sheath_of_light keeps eff1's crit-heal HoT.
+// "Does not work with caster weapons." (user ruling 2026-12-01): a caster main hand counts 0 DPS
+// (SpellPotency::GetHybridConversionWeaponDps), and the amount gives back what the equipped weapons' ItemBudget Spell
+// Power line adds (SpellPotency::GetHybridWeaponSpellPowerRefund), so a caster weapon gives a Ret no spell power.
+// ===========================================================================================
+class spell_pal_sheath_of_light_weapon : public AuraScript
+{
+    PrepareAuraScript(spell_pal_sheath_of_light_weapon);
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+    {
+        canBeRecalculated = true;
+
+        Player const* player = GetUnitOwner() ? GetUnitOwner()->ToPlayer() : nullptr;
+        if (!player)
+        {
+            amount = 0;
+            return;
+        }
+
+        float const dps = SpellPotency::GetHybridConversionWeaponDps(player);
+        int32 const conversion = dps > 0.0f ? int32(std::lround(float(amount) * dps)) : 0;
+        amount = conversion - SpellPotency::GetHybridWeaponSpellPowerRefund(player, false);
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pal_sheath_of_light_weapon::CalculateAmount, EFFECT_0,
+            SPELL_AURA_MOD_DAMAGE_DONE);
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pal_sheath_of_light_weapon::CalculateAmount, EFFECT_2,
+            SPELL_AURA_MOD_HEALING_DONE);
+    }
+};
+
+// Keeps Sheath of Light and the Mental Quickness weapon helper on the current main-hand weapon: any equip or unequip
+// recalculates both (a no-op without either aura). No class check: a Classless character can hold the talents too.
+// Durability break / repair and destroying an equipped weapon fire no equip hook, so the update tick also recalculates
+// when the main-hand item or its broken state changed since the last tick (an array read and a compare otherwise).
+class spell_pal_sheath_of_light_weapon_player : public PlayerScript
+{
+    struct MainHandState : DataMap::Base
+    {
+        ObjectGuid ItemGuid;
+        bool Broken = false;
+    };
+
+public:
+    spell_pal_sheath_of_light_weapon_player() : PlayerScript("spell_pal_sheath_of_light_weapon_player",
+        { PLAYERHOOK_ON_EQUIP, PLAYERHOOK_ON_UNEQUIP_ITEM, PLAYERHOOK_ON_AFTER_UPDATE }) { }
+
+    void OnPlayerEquip(Player* player, Item* /*it*/, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
+    {
+        if (player)
+            SpellPotency::RecalculateHybridSpellPowerConversions(player);
+    }
+
+    void OnPlayerUnequip(Player* player, Item* /*it*/) override
+    {
+        if (player)
+            SpellPotency::RecalculateHybridSpellPowerConversions(player);
+    }
+
+    void OnPlayerAfterUpdate(Player* player, uint32 /*diff*/) override
+    {
+        if (!player)
+            return;
+
+        static std::string const key = "GS5MainHandState";
+        Item const* mainHand = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
+        ObjectGuid const itemGuid = mainHand ? mainHand->GetGUID() : ObjectGuid::Empty;
+        bool const broken = mainHand && mainHand->IsBroken();
+
+        MainHandState* state = player->CustomData.GetDefault<MainHandState>(key);
+        if (state->ItemGuid == itemGuid && state->Broken == broken)
+            return;
+
+        state->ItemGuid = itemGuid;
+        state->Broken = broken;
+        SpellPotency::RecalculateHybridSpellPowerConversions(player);
+    }
+};
+
 void AddSC_paladin_retribution_spell_scripts()
 {
     Paladin::RegisterRetributionHooks();
@@ -1065,4 +1154,6 @@ void AddSC_paladin_retribution_spell_scripts()
     RegisterSpellScript(spell_pal_sheath_of_light_capstone);
     RegisterSpellScript(spell_pal_crusaders_aegis_absorb);
     RegisterSpellScript(spell_pal_heart_of_the_crusader_ret);
+    RegisterSpellScript(spell_pal_sheath_of_light_weapon);
+    new spell_pal_sheath_of_light_weapon_player();
 }

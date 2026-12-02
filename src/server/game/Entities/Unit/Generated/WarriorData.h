@@ -411,15 +411,17 @@ namespace WarriorData
     constexpr float CHARGE_COMBAT_MIN_YD = 8.0f; // Charge in combat: the distance at which the in-combat rage is lowest (5 rage), the spell minimum range [fixed].
     constexpr int32 COMMANDING_PRESENCE_AT_60 = 30; // Commanding Presence: Strength (Battle Shout) / Stamina (Commanding Shout) at rank 2 and level 60, scaled linearly with the warrior's level, half at rank 1 (handoff Q6) [tune].
     constexpr uint32 DANCE_OF_DEATH_HEAL_ICD_MS = 5000; // Dance of Death capstone: internal cooldown of the heal in milliseconds (the crit buff has none) [fixed].
-    constexpr int32 ENRAGE_METER_FILL = 200; // Enrage meter: rage points paid per fill (doc "Enrage" 190; user 2026-10-30: 200; the C++ multiplies by 10 for power units) [tune].
-    constexpr int32 ENRAGE_METER_STACK = 10; // Enrage meter: rage points per displayed stack (at most 19 shown: the 200th rage fires Enrage) [fixed].
+    constexpr int32 ENRAGE_METER_FILL = 250; // Enrage meter: rage points per fill (doc "Enrage" 190; user 2026-10-30: 200; GS5 P2 2026-11-29: 250, since free casts now count their base cost; the C++ multiplies by 10 for power units) [tune].
+    constexpr int32 ENRAGE_METER_STACK = 10; // Enrage meter: rage points per displayed stack (at most 24 shown: the 250th rage fires Enrage) [fixed].
     constexpr uint32 HEROIC_LEAP_AIR_MS = 1000; // Heroic Leap: air time of the leap in milliseconds, whatever the distance (P0 proven shape) [tune].
     constexpr float HEROIC_LEAP_APEX_YD = 5.0f; // Heroic Leap: apex height of the jump arc in yards (MoveJump speedZ = sqrt(2 g apex)) [tune].
     constexpr int32 IMPROVED_EXECUTE_HEALTH_PCT = 20; // Improved Execute: the target health below which the bonus is doubled and the capstone stacks [tune].
     constexpr int32 MERCILESS_HEALTH_PCT = 35; // Merciless: the target health below which the bonus applies [fixed].
-    constexpr float RAGE_K_60 = 0.43f; // Rage: level-60 bracket, multiplier on the damage term of rage dealt (stock 1.0) [tune].
+    constexpr float RAGE_K_60 = 0.3f; // Rage: level-60 bracket, warriors, multiplier on the damage term of rage dealt (stock 1.0); 0.43 -> 0.30 (2026-12-01, gear-scaling GS5 S6, user ruling: Fury rage takes less from weapon damage) [tune].
+    constexpr float RAGE_K_60_OTHER = 0.43f; // Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the damage term of rage dealt (the pre-GS5 S6 warrior value) [tune].
     constexpr float RAGE_MH_SPEED_FACTOR = 3.5f; // Rage: main-hand weapon-speed factor, rage per second of hasted swing time before m (stock 3.5) [fixed].
-    constexpr float RAGE_M_60 = 1.35f; // Rage: level-60 bracket, multiplier on the weapon-speed term of rage dealt (stock 1.0); user pick 2026-10-29 from the W0a rage sweep (two-hander = stock at bracket start, dual-wield advantage halved) [tune].
+    constexpr float RAGE_M_60 = 1.68f; // Rage: level-60 bracket, warriors, multiplier on the weapon-speed term of rage dealt (stock 1.0); 1.35 -> 1.68 (GS5 S6: keeps Fury's white rage at the ilvl 66 kit, measured white damage and crits) [tune].
+    constexpr float RAGE_M_60_OTHER = 1.35f; // Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the weapon-speed term; user pick 2026-10-29 from the W0a rage sweep (two-hander = stock at bracket start) [tune].
     constexpr float RAGE_OH_SPEED_FACTOR = 0.875f; // Rage: off-hand weapon-speed factor, rage per second of hasted swing time (stock 1.75, halved) [fixed].
     constexpr uint32 RAGE_SPEED_FIXED_POINT = 100; // Rage: the speed factor handed to Unit::RewardRage is in hundredths so m's decimals survive [fixed].
     constexpr int32 RAGE_STANCE_MASTERY_POINTS = 149; // Stance Mastery 12678: effect base points (x10 = 1,500 retained rage, above any max rage) [fixed].

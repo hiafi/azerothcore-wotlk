@@ -193,8 +193,9 @@ namespace Rogue
     // Stealth 1784, Vanish's aura 11327 or Shadowed 51713.
     bool IsHidden(Unit const* unit);
 
-    // Master of Subtlety's amount: the held rank's EFFECT_0 (4 / 8 / 12), + lround(Mastery) with rank 3 (204151); 0
-    // without a rank. Read by UpdateHiddenBuffs and the buff's own AuraScript (one formula).
+    // Master of Subtlety's amount: the held rank's EFFECT_0 (4 / 8 / 12), + lround(MASTER_OF_SUBTLETY_MASTERY_PCT % of
+    // Mastery) with rank 3 (204151); 0 without a rank. Read by UpdateHiddenBuffs and the buff's own AuraScript (one
+    // formula).
     int32 GetMasterOfSubtletyPct(Player const* rogue);
 
     // After any 1784 / 11327 / 51713 apply or remove (idempotent; the hooks run twice per sweep). Master of Subtlety
@@ -212,14 +213,18 @@ namespace Rogue
     // (GainComboPoints(target, 1), one stack dropped).
     void OnBackstabHit(Player* rogue, Unit* target);
 
-    // Ambush hit (player, non-triggered; damage = GetHitDamage()): Akaari's Echo's roll, then ScheduleAkaariEcho.
+    // Ambush hit (player, non-triggered; damage = GetHitDamage()): TryAkaariEcho.
     void OnAmbushHit(Player* rogue, Unit* target, uint32 damage);
+    // Akaari's Echo's roll (the rank's 25 / 50% x Proc Chance), then ScheduleAkaariEcho with AKAARI_ECHO_SHARE_PCT of
+    // the damage. Called for an Ambush hit and, since GS5 P4, for Death from Above's landing.
+    void TryAkaariEcho(Player* rogue, Unit* target, uint32 damage);
     // +2 s (rogue->m_Events, guids re-resolved): target alive -> the clone behind it and
-    // CastCustomSpell(target, 204162, 50% x damage, true) (its own range check is "lost out of range").
+    // CastCustomSpell(target, 204162, damage, true) (its own range check is "lost out of range"). An echo due while the
+    // rogue is in the Death from Above flight waits for the landing (GS5 C1).
     void ScheduleAkaariEcho(Player* rogue, Unit* target, uint32 damage);
 
     // An Eviscerate hit (2098) or Death from Above's landing (204170); damage = GetHitDamage(). Hemorrhage (204152
-    // held: ApplyStoredBleed(204160, 30% x damage)) and ResolveFinality(rogue, 2098).
+    // held: ApplyStoredBleed(204160, rank % x damage)), the landing's TryAkaariEcho, and ResolveFinality(rogue, 2098).
     void OnEviscerateHit(Player* rogue, Unit* target, uint32 damage, uint32 spellId);
 
     // Finality (U43): reads the dispatcher's stamp for that finisher (was its buff held at cast?) and consumes it

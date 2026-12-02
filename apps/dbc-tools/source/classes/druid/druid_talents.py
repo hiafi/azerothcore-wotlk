@@ -34,8 +34,9 @@ from .druid_spells import (
     shred_5221, thrash_200423, tiger_s_fury_5217,
 )
 from .druid_trigger_spells import (
-    bear_form_passive_1178, bear_form_upheaval_200473, bestial_fury_rage_200437, bloodletting_200454,
-    bloodletting_200455, bonebreaker_200456, bonebreaker_200457, bonebreaker_200458, dire_bear_form_passive_9635,
+    bear_form_passive_1178, bear_form_upheaval_200473, bestial_fury_damage_200475, bestial_fury_rage_200437,
+    bloodletting_200454, bloodletting_200455, bonebreaker_200456, bonebreaker_200457, bonebreaker_200458,
+    dire_bear_form_passive_9635,
     elder_hide_200440, elder_hide_200441, elder_hide_200442, flesh_render_200446, flesh_render_200447,
     flesh_render_200448, fury_swipes_200451, fury_swipes_200452, fury_swipes_200453,
     heart_of_the_wild_17003, heart_of_the_wild_17004, heart_of_the_wild_17005, iron_hide_200467,
@@ -1211,8 +1212,10 @@ procs_on(nature_s_reach_16820, proc_flags=0x10000, school_mask=64,
 # (3,2) Celestial Focus capstone (Shooting Stars) - final rank only. PROC_FLAG_DONE_PERIODIC is in
 # both SPELL_PROC_FLAG_MASK and DONE_HIT_PROC_FLAG_MASK (SpellMgr.h), so REQ_SPELL_PHASE_PROC_FLAG_MASK
 # requires spell_phase_mask here or the proc is silently never triggered (SpellMgr.cpp:2112/917-921).
+# GS5 P2 (2026-11-29, PC-PROPOSALS Balance A, user ruling): chance 5% -> 10%, the 10 s ICD kept (Proc Chance
+# shortens it); the 15 s window outlasts Starsurge's 10 s cooldown (Systems.md section 5).
 procs_on(celestial_focus_16923, proc_flags=0x40000, family_name=7, family_mask=(0x200002, 0, 0),
-         spell_type_mask=PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=5,
+         spell_type_mask=PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=PROC_SPELL_PHASE_HIT, chance=10,
          cooldown_ms=10000, disable_effects_mask=0x3)
 
 # (3,1) Swarming Rot capstone - final rank only. Same PROC_FLAG_DONE_PERIODIC phase requirement as
@@ -1419,6 +1422,7 @@ unbind_script(-5217, 'spell_dru_tiger_s_fury')
 scripted_by(tiger_s_fury_5217, 'spell_dru_tiger_s_fury_feral')
 unbind_script(berserk_50334, 'spell_dru_berserk')
 scripted_by(berserk_50334, 'spell_dru_berserk_feral')
+scripted_by(berserk_50334, 'spell_dru_berserk_afterglow')  # GS5 C1: Berserk Afterglow 200476 on removal
 unbind_script(leader_of_the_pack_24932, 'spell_dru_leader_of_the_pack')
 scripted_by(leader_of_the_pack_24932, 'spell_dru_leader_of_the_pack_feral')
 unbind_script(savage_defense_62606, 'spell_dru_savage_defense')  # 62606 is now a plain absorb, no script
@@ -1444,6 +1448,9 @@ procs_on(-48483, proc_flags=PROC_FLAG_DONE_SPELL_MELEE_DMG_CLASS, family_name=7,
 # Bestial Fury (FERAL §0.16): its hidden aura (+50% rage from damage, Polymorph immunity) rides with the form.
 linked_spell(bestial_fury_200425.id, bestial_fury_rage_200437.id, type=2,
              comment='Bestial Fury - rage from damage and Polymorph immunity')
+# Bestial Fury +35% physical damage (GS5 S12 2026-12-01 +20%, user ruling Bear B; GS5 step 5 2026-12-02 +35%).
+linked_spell(bestial_fury_200425.id, bestial_fury_damage_200475.id, type=2,
+             comment='Bestial Fury - physical damage done (GS5 S12)')
 # The everyday bear's Upheaval +130% (2026-11-16, AoE round 3 tank wave on the Normal-tier kits, user ruling: Bear
 # tank option A): rides with Bear Form 5487 / Dire Bear Form 9634 (form 8), never Bestial Fury (form 5).
 linked_spell(bear_form_5487.id, bear_form_upheaval_200473.id, type=2,

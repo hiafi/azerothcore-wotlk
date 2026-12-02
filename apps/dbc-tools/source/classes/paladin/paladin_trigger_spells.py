@@ -156,12 +156,14 @@ echoing_vengeance_201407 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0, duration_ms=5000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=5.1438, ap_potency=5.1438, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=4.1965, ap_potency=4.1965, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000),
     ],
     spell_icon_id=90210,
     notes='paladin-rework S1 RETRIBUTION §4.2: DoT of the Vengeance echo, 5 s, 36 total; icon 90210 (never 2292) and no d1 bits (JoV hardcode); a new application from the same caster replaces the old one.'
           ' Effect 1 (periodic) sp_potency/ap_potency 5.4 -> 6.102 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13).'
-          ' Effect 1 (periodic) sp_potency and ap_potency 6.102 -> 5.1438 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 (periodic) sp_potency and ap_potency 6.102 -> 5.1438 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 5.1438 -> 4.6654 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
+          ' Effect 1 (periodic) sp_potency and ap_potency 4.6654 -> 4.1965 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Burns the target with twilight fire.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking {pot1} Twilight damage every $t1 sec.", 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'SpellClassMask_3': m.SEAL_PASSIVE, 'DefenseType': 1, 'AttributesEx2': 4, 'SpellLevel': 30},
 )
 
@@ -197,12 +199,15 @@ vindication_strike_201420 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=19.0518, ap_potency=19.0518, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=8.7043, ap_potency=8.7043, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1798,
     notes='paladin-rework S1 RETRIBUTION §4.5: the Vindication proc hit (rank eff0 triggers it), no family bits. Never use 26017/67 (C12 key).'
           ' Effect 1 sp_potency/ap_potency 20.0 -> 22.6 (2026-11-26, raid-buff-sets retune R1, user ruling: Retribution-only x1.13; the rank tooltips quote it through pot_text).'
-          ' Effect 1 sp_potency and ap_potency 22.6 -> 19.0518 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).',
+          ' Effect 1 sp_potency and ap_potency 22.6 -> 19.0518 (x0.843) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Retribution only, about x0.84).'
+          ' Effect 1 sp_potency and ap_potency 19.0518 -> 17.28 (x0.907; GS5 M3b 2026-11-29: Ret a further -1%) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution -3% DPS-neutral trim).'
+          ' Effect 1 sp_potency and ap_potency 17.28 -> 9.6768 (x0.56) (2026-12-01, gear-scaling GS5 S8, user ruling Ret B + the Strength of Faith spell crit capstone: Ret-only rows x0.56 keep the ilvl 66 kit neutral - Sheath of Light 3/3 adds 6 x 61.1 = 367 spell power, +23% on every even hybrid (68% of Ret damage, +16%), and 200% spell crits add +6% on the magic-class hits).'
+          ' Effect 1 sp_potency and ap_potency 9.6768 -> 8.7043 (x0.8995) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Retribution x0.971 uniform; the Ret-only rows carry it, the seal / Judgement / Exorcism / Crusader Strike / Holy Wrath / Consecration rows shared with Shockadin and Protection and white stay).',
     raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot1} Holy damage.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712188, 'ProcChance': 101, 'DefenseType': 1, 'SpellLevel': 25},
 )
 
@@ -692,14 +697,15 @@ holy_shock_25912 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=156.6303, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=162.8485, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=156,
     tooltip_vars=holy_heal_tooltip,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 40); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 7 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Potency system P7 (paladin pass): converted to sp_potency=250.0 (paladin-potency-proposals.txt, user value; was 305.8 from a stale worktree copy of the proposals file, corrected 2026-10-02). | paladin-rework S2 HOLY 4.1: SpellLevel 40 -> 30; description quotes only its own value ({pot1*shock}, entry 1105 owned by paladin_holy_spells.py); NOT_A_PROC (AttributesEx3 0x200) kept for the resolver Effect 1 sp_potency 250.0 -> 209.75 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Shockadin x0.839).'
           ' sp_potency 209.75 -> 186.6775 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Shockadin, Holy Shock damage x0.89 (Divine Toll damage 201205 and the Glimmer damage pulses are ComputeShockValue of this row, so they follow)).'
           ' Effect 1 sp_potency 186.6775 -> 179.2104 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: Shockadin x0.96 from the pre-R1 value (an intermediate x1.064 was dropped), damage side only; the heal side is 25914, untouched. Divine Toll damage 201205 and the Glimmer damage pulses 201210 are ComputeShockValue of this row, so they follow).'
-          ' Effect 1 (damage side only, the heal is 25914) sp_potency 179.2104 -> 156.6303 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).',
+          ' Effect 1 (damage side only, the heal is 25914) sp_potency 179.2104 -> 156.6303 (x0.874) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Shockadin damage only, about x0.874).'
+          ' Effect 1 (damage side only, the heal is 25914) sp_potency 156.6303 -> 162.8485 (x1.0397; Divine Toll 201205 and the Glimmer damage pulses 201210 follow through ComputeShockValue) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Shockadin x1.018 uniform; damage side only, the Shockadin-only rows carry it, the shared seal / Judgement / Exorcism / Crusader Strike rows, Light\'s Hammer and white stay).',
     raw_overrides={'AttributesEx3': 512, 'AttributesEx4': 1, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blasts the target with Holy energy, causing {pot1*shock} Holy damage.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_1': 2097152, 'SpellClassSet': 10, 'SpellLevel': 30, 'SpellVisualID_1': 128, 'StartRecoveryCategory': 133},
 )
 
@@ -2827,13 +2833,15 @@ sheath_of_light_53501 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=237, misc_value=126),
+        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_DONE, misc_value=126),
         Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=238, misc_value=127),
+        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=AuraType.MOD_HEALING_DONE, misc_value=127),
     ],
     spell_icon_id=3030,
-    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by an amount equal to $s1% of your attack power, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one.\n\n|cFF9D9D9DCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
+    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.'
+          ' GS5 S8 (2026-12-01, user ruling Ret B: spell power from main-hand weapon DPS): eff0 aura 237 (spell power = 10% of attack power) -> MOD_DAMAGE_DONE non-physical and eff2 aura 238 -> MOD_HEALING_DONE, stored 1 (2 per point of main-hand weapon DPS); spell_pal_sheath_of_light_weapon multiplies by the weapon DPS and its PlayerScript recalculates on every equip / unequip.'
+          ' Same day (user ruling): "Does not work with caster weapons.": a caster main hand counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and the amount subtracts the equipped weapons\' ItemBudget weapon Spell Power line unless the Mental Quickness helper already does (SpellPotency::GetHybridWeaponSpellPowerRefund).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by $s1 for each point of your main-hand weapon\'s damage per second, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one. Does not work with caster weapons.\n\n|cFF9D9D9DCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
 )
 
 
@@ -2849,13 +2857,15 @@ sheath_of_light_53502 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=237, misc_value=126),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_DONE, misc_value=126),
         Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=238, misc_value=127),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.MOD_HEALING_DONE, misc_value=127),
     ],
     spell_icon_id=3030,
-    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by an amount equal to $s1% of your attack power, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one.\n\n|cFF9D9D9DCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
+    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.'
+          ' GS5 S8 (2026-12-01, user ruling Ret B: spell power from main-hand weapon DPS): eff0 aura 237 (spell power = 20% of attack power) -> MOD_DAMAGE_DONE non-physical and eff2 aura 238 -> MOD_HEALING_DONE, stored 3 (4 per point of main-hand weapon DPS); spell_pal_sheath_of_light_weapon multiplies by the weapon DPS and its PlayerScript recalculates on every equip / unequip.'
+          ' Same day (user ruling): "Does not work with caster weapons.": a caster main hand counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and the amount subtracts the equipped weapons\' ItemBudget weapon Spell Power line unless the Mental Quickness helper already does (SpellPotency::GetHybridWeaponSpellPowerRefund).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by $s1 for each point of your main-hand weapon\'s damage per second, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one. Does not work with caster weapons.\n\n|cFF9D9D9DCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
 )
 
 
@@ -2871,13 +2881,15 @@ sheath_of_light_53503 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=237, misc_value=126),
+        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_DONE, misc_value=126),
         Effect(type=EffectType.APPLY_AURA, base_points=59, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=238, misc_value=127),
+        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.MOD_HEALING_DONE, misc_value=127),
     ],
     spell_icon_id=3030,
-    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by an amount equal to $s1% of your attack power, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one.\n\nCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
+    notes='pulled from existing data | paladin-rework S1 RETRIBUTION §5 (4,2): description only.'
+          ' GS5 S8 (2026-12-01, user ruling Ret B: spell power from main-hand weapon DPS): eff0 aura 237 (spell power = 30% of attack power) -> MOD_DAMAGE_DONE non-physical and eff2 aura 238 -> MOD_HEALING_DONE, stored 5 (6 per point of main-hand weapon DPS); spell_pal_sheath_of_light_weapon multiplies by the weapon DPS and its PlayerScript recalculates on every equip / unequip.'
+          ' Same day (user ruling): "Does not work with caster weapons.": a caster main hand counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and the amount subtracts the equipped weapons\' ItemBudget weapon Spell Power line unless the Mental Quickness helper already does (SpellPotency::GetHybridWeaponSpellPowerRefund).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your spell power by $s1 for each point of your main-hand weapon\'s damage per second, and your critical heals heal the target for an additional $s2% of the healed amount over 12 sec. A new effect replaces the old one. Does not work with caster weapons.\n\nCapstone Bonus: Your Flash of Light on yourself restores 8% of your base mana. This effect cannot occur more than once every 10 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 16384, 'RangeIndex': 1, 'SpellClassSet': 10},
 )
 
 
@@ -4218,7 +4230,7 @@ strength_of_faith_201446 = spell(
     ],
     spell_icon_id=2844,
     notes='paladin-rework S1 RETRIBUTION §5 (0,2): +1/2/3% all damage (aura 79) and +1/2/3% crit on RET_HOLY_DAMAGE (eff1).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2]},
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.\n\n|cFF9D9D9DCapstone Bonus: Your spell critical strikes deal 200% damage.|r', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2]},
 )
 
 
@@ -4233,7 +4245,7 @@ strength_of_faith_201447 = spell(
     ],
     spell_icon_id=2844,
     notes='paladin-rework S1 RETRIBUTION §5 (0,2): +1/2/3% all damage (aura 79) and +1/2/3% crit on RET_HOLY_DAMAGE (eff1).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2]},
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.\n\n|cFF9D9D9DCapstone Bonus: Your spell critical strikes deal 200% damage.|r', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2]},
 )
 
 
@@ -4245,10 +4257,12 @@ strength_of_faith_201448 = spell(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=127),
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER, misc_value=7),
+        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.CRIT_DAMAGE_BONUS),
     ],
     spell_icon_id=2844,
-    notes='paladin-rework S1 RETRIBUTION §5 (0,2): +1/2/3% all damage (aura 79) and +1/2/3% crit on RET_HOLY_DAMAGE (eff1).',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2]},
+    notes='paladin-rework S1 RETRIBUTION §5 (0,2): +1/2/3% all damage (aura 79) and +1/2/3% crit on RET_HOLY_DAMAGE (eff1).'
+          ' GS5 S8 capstone (2026-12-01, user ruling Ret: "Your spell critical strikes deal 200% damage" on an existing Ret talent): new eff2 ADD_PCT_MODIFIER SPELLMOD_CRIT_DAMAGE_BONUS +100% (stored 99) of the 50% spell crit bonus, Elemental Fury 60185 shape, on m.RET_SPELL_CRIT_DAMAGE (magic-class hits only). Paid for at the ilvl 66 kit by the Ret-only rows x0.56 together with Sheath of Light.',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases all damage you deal by $s1% and the critical strike chance of your Holy spells and abilities by $s2%.\n\nCapstone Bonus: Your spell critical strikes deal 200% damage.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'EffectSpellClassMaskB_1': m.RET_HOLY_DAMAGE[0], 'EffectSpellClassMaskB_2': m.RET_HOLY_DAMAGE[1], 'EffectSpellClassMaskB_3': m.RET_HOLY_DAMAGE[2], 'EffectSpellClassMaskC_1': m.RET_SPELL_CRIT_DAMAGE[0], 'EffectSpellClassMaskC_2': m.RET_SPELL_CRIT_DAMAGE[1], 'EffectSpellClassMaskC_3': m.RET_SPELL_CRIT_DAMAGE[2], 'EffectChainAmplitude_3': 1.0},
 )
 
 
@@ -4261,8 +4275,11 @@ improved_crusader_strike_201449 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=0),
     ],
     spell_icon_id=2309,
-    notes='paladin-rework S1 RETRIBUTION §5 (1,1): +5/10% Crusader Strike damage.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Crusader Strike by $s1%.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'EffectSpellClassMaskA_2': m.CRUSADER_STRIKE},
+    notes='paladin-rework S1 RETRIBUTION §5 (1,1): +5/10% Crusader Strike damage.'
+          ' New clause at every rank: Crusader Strike\'s cooldown is divided by (1 + spell haste)'
+          ' (Paladin::GetCooldownSpellHasteDivisor, applied next to Cooldown Haste in Player.cpp) (2026-12-01,'
+          ' gear-scaling GS5 S6, user ruling: Retribution\'s strike cooldown is shortened by haste).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Crusader Strike by $s1%. Your haste also reduces the cooldown of your Crusader Strike.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'EffectSpellClassMaskA_2': m.CRUSADER_STRIKE},
 )
 
 
@@ -4275,8 +4292,11 @@ improved_crusader_strike_201450 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=0),
     ],
     spell_icon_id=2309,
-    notes='paladin-rework S1 RETRIBUTION §5 (1,1): +5/10% Crusader Strike damage.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Crusader Strike by $s1%.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'EffectSpellClassMaskA_2': m.CRUSADER_STRIKE},
+    notes='paladin-rework S1 RETRIBUTION §5 (1,1): +5/10% Crusader Strike damage.'
+          ' New clause at every rank: Crusader Strike\'s cooldown is divided by (1 + spell haste)'
+          ' (Paladin::GetCooldownSpellHasteDivisor, applied next to Cooldown Haste in Player.cpp) (2026-12-01,'
+          ' gear-scaling GS5 S6, user ruling: Retribution\'s strike cooldown is shortened by haste).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Crusader Strike by $s1%. Your haste also reduces the cooldown of your Crusader Strike.', 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'EffectSpellClassMaskA_2': m.CRUSADER_STRIKE},
 )
 
 
@@ -4334,8 +4354,12 @@ sanctified_seals_201454 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery, and your Seal of Light's Holy damage bonus gains an additional 6.25% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).'
+          ' Capstone Mastery 250% -> 300% (x1.2; the Light part stays 15%, a round number, and no sim uses Seal of Light)'
+          ' (2026-12-01, gear-scaling GS5 S6, user ruling: raise Retribution mastery scaling, exception to the 80-120% band;'
+          ' about 150% of crit).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 300% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4348,8 +4372,12 @@ sanctified_seals_201455 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery, and your Seal of Light's Holy damage bonus gains an additional 6.25% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).'
+          ' Capstone Mastery 250% -> 300% (x1.2; the Light part stays 15%, a round number, and no sim uses Seal of Light)'
+          ' (2026-12-01, gear-scaling GS5 S6, user ruling: raise Retribution mastery scaling, exception to the 80-120% band;'
+          ' about 150% of crit).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by 300% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.|r", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4362,8 +4390,12 @@ sanctified_seals_201456 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90213,
-    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built.',
-    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by your Mastery, and your Seal of Light's Holy damage bonus gains an additional 6.25% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
+    notes='paladin-rework S1 RETRIBUTION §5 (5,0): DUMMY 2/4/6%, read by Paladin::GetSanctifiedSealsPct (unleash-only scaler); ProcTypeMask 0 so no proc row is built. GS5 M1 (2026-11-28, strength group x2): capstone Mastery 100% -> 200% (SANCTIFIED_SEALS_MASTERY_FACTOR) and Light 6.25% -> 12.5% of Mastery per stack (SANCTIFIED_SEALS_LIGHT_PER_MASTERY), PaladinMechanics.cpp.'
+          ' Capstone Mastery 200% -> 250% and Light 12.5% -> 15% of Mastery per stack (x1.25, rounded) (2026-11-28, gear-scaling GS5 M3, user ruling: Retribution mastery x2.5).'
+          ' Capstone Mastery 250% -> 300% (x1.2; the Light part stays 15%, a round number, and no sim uses Seal of Light)'
+          ' (2026-12-01, gear-scaling GS5 S6, user ruling: raise Retribution mastery scaling, exception to the 80-120% band;'
+          ' about 150% of crit).',
+    raw_overrides={'EquippedItemClass': -1, 'SpellClassSet': 10, 'EffectChainAmplitude_1': 1.0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Increases the damage, healing and other effects your Judgement and Deliverance release from a Primed seal by $s1%.\n\nCapstone Bonus: This bonus is increased by 300% of your Mastery, and your Seal of Light's Holy damage bonus gains an additional 15% of your Mastery per seal stack.", 'AuraDescription_Lang_Mask': 16712188, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'ProcChance': 101, 'ProcTypeMask': 0},
 )
 
 
@@ -4700,6 +4732,9 @@ scripted_by(-9799, 'spell_pal_eye_for_an_eye_ret')
 unbind_script(-31871, 'spell_pal_divine_purpose')
 scripted_by(divine_purpose_201471, 'spell_pal_divine_purpose_ret')
 scripted_by(sheath_of_light_capstone_201434, 'spell_pal_sheath_of_light_capstone')
+# GS5 S8: Sheath of Light's spell / healing power = rank value x main-hand weapon DPS (a second class beside the stock
+# spell_pal_sheath_of_light, which keeps the crit-heal HoT).
+scripted_by(-53501, 'spell_pal_sheath_of_light_weapon')
 unbind_script(31869, 'spell_pal_sanctified_retribution')
 scripted_by(-31869, 'spell_pal_sanctified_retribution')
 scripted_by(crusaders_aegis_shield_201430, 'spell_pal_crusaders_aegis_absorb')

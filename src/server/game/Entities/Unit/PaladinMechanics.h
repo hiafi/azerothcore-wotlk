@@ -192,6 +192,13 @@ namespace Paladin
     void   OnJudgementCastRet(JudgementCastInfo const& info);
     float  GetSanctifiedSealsPct(Player const* player);
     float  GetSanctifiedSealsLightBuffPerStackPct(Player const* player);
+    // GS5 S6 (2026-12-01, user ruling): Improved Crusader Strike's clause - with any rank, Crusader Strike's
+    // cooldown is divided by (1 + spell haste). Returns that divisor (>= 1), 1 for every other spell or without the
+    // talent. Read by Player::AddSpellAndCategoryCooldowns next to Cooldown Haste (same deferred correction).
+    float  GetCooldownSpellHasteDivisor(Player const* player, SpellInfo const* spellInfo);
+    // GS5 S6: Crusader Strike under Cooldown Haste too (allow-list eligible), when
+    // CRUSADER_STRIKE_COOLDOWN_HASTE is on. Player.cpp ORs it into its allow-list check.
+    bool   IsCooldownHasteEligible(Player const* player, SpellInfo const* spellInfo);
     void   RegisterRetributionHooks();
     // RETRIBUTION §11 R1: one boot-time LOG_INFO with the registry sizes, called from AddSC_paladin_hooks()
     // (the loader runs it after AddSC_paladin_retribution_spell_scripts()).
@@ -232,8 +239,9 @@ namespace Paladin
     int32     ComputeShockValue(Player* caster, Unit* target, ShockType type, bool crit);
     // Engine-equivalent crit roll for a script-valued Shock (Divine Toll, H2).
     bool      RollShockCrit(Player* caster, Unit* target, ShockType type);
-    // 1 + (15 + Mastery%)/100 with Glimmer r3 (201270), else 1. Mastery read live (CORE-AUDIT S8).
-    float     GetGlimmerShockMultiplier(Player const* player);
+    // 1 + (15 + k x Mastery%)/100 with Glimmer r3 (201270), else 1; k = 1.5 for damage (r3 eff2, GS5 M1), 1 for
+    // healing. Mastery read live (CORE-AUDIT S8).
+    float     GetGlimmerShockMultiplier(Player const* player, ShockType type);
 
     // Pulse every owned Glimmer once at pctOfShock% of ComputeShockValue(target's own type, crit); stores
     // the latest heal and damage pulse value (HOLY §2.8: no combat / CC filter, fixed reference victim).

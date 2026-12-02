@@ -184,8 +184,10 @@ druid_pet_scaling_04_35672 = spell(
     ],
     spell_icon_id=0,
     notes='DPS balance pass 11 (2026-10-08, user ruling): stock row, only EffectBasePoints_2 0 -> 179 and EffectDieSides_2 0 -> 1 changed (CalcValue = 179 + 1 = 180). Effect_2 stays 0 (inert). Slot 2 = percentage of normal white-hit damage dealt by the Force of Nature treant (creature 1964, +80%); read by druid_treant_melee_unit_script via sSpellMgr->GetSpellInfo(35672)->Effects[EFFECT_1].CalcValue(). EffectBasePoints_2 179 -> 146 (CalcValue 180 -> 147; 2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818; the treant attack power is 105% of the owner Nature spell power, so its white hits follow the weapon spell power).'
-          ' EffectBasePoints_2 146 -> 133 (CalcValue 147 -> 134, x0.912; 2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, the Force of Nature treant is Balance-only).',
-    raw_overrides={'AttributesEx3': 268435456, 'AttributesEx4': 34603008, 'CastingTimeIndex': 1, 'ProcChance': 101, 'DurationIndex': 0, 'RangeIndex': 1, 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1, 'EffectChainAmplitude_2': 1, 'EffectChainAmplitude_3': 1, 'EffectBasePoints_2': 133, 'EffectDieSides_2': 1},
+          ' EffectBasePoints_2 146 -> 133 (CalcValue 147 -> 134, x0.912; 2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, the Force of Nature treant is Balance-only).'
+          ' EffectBasePoints_2 133 -> 102 (CalcValue 134 -> 103, x0.77; 2026-11-30, gear-scaling S6, user ruling: treants inherit the owner\'s crit, haste and Versatility (Treant Mirror 200618 / 200619); counter-trim at the ilvl 66 Balance kit: treant crit 5.1% -> 28% (owner spell crit) at 200% = x1.218, owner haste 4% = x1.04, owner Versatility 2.25% = x1.0225, x1.295 -> x0.772).'
+          ' EffectBasePoints_2 102 -> 75 (CalcValue 103 -> 76, x0.738; 2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Balance x0.818 uniform; Wrath and Moonfire are shared with Restoration and stay, so the Balance-only spells and treants take x0.7395).',
+    raw_overrides={'AttributesEx3': 268435456, 'AttributesEx4': 34603008, 'CastingTimeIndex': 1, 'ProcChance': 101, 'DurationIndex': 0, 'RangeIndex': 1, 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1, 'EffectChainAmplitude_2': 1, 'EffectChainAmplitude_3': 1, 'EffectBasePoints_2': 75, 'EffectDieSides_2': 1},
 )
 
 
@@ -331,7 +333,7 @@ rip_1079 = spell(
     range_yards=5.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=1.47297, cp_ap_potency=2.71335, potency_kind='periodic'),
+        Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=0.71528, cp_ap_potency=1.3176, potency_kind='periodic'),
     ],
     spell_icon_id=108,
     notes=(
@@ -349,8 +351,16 @@ rip_1079 = spell(
           ' ap_potency 1.85535 -> 1.7329; cp_ap_potency 3.41775 -> 3.19218 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934). Tooltip AP terms rewritten for 1.7329 + n*3.19218: 0.0301/0.0497/0.0692/0.0887/0.1083 -> 0.0281/0.0464/0.0646/0.0829/0.1011.'
         ' ap_potency 1.7329 -> 1.47297; cp_ap_potency 3.19218 -> 2.71335 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85). Tooltip AP terms rewritten for 1.47297 + n*2.71335: 0.0281/0.0464/0.0646/0.0829/0.1011 -> 0.0239/0.0394/0.0549/0.0704/0.0859.'
         ' Tooltip AP terms 0.0239/0.0394/0.0549/0.0704/0.0859 -> 0.0277/0.0457/0.0636/0.0816/0.0995 (2026-11-27, gear-scaling GS3 review fix, added the AP_COEF_SCALE / DEFAULT_R factor 2.49 / 2.15 = 1.158 the old terms left out, so Rip agrees with Ferocious Bite and the generated spell_bonus_data).'
+        ' ap_potency 1.47297 -> 1.35513; cp_ap_potency 2.71335 -> 2.49628 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim) Tooltip AP terms 0.0277/0.0457/0.0636/0.0816/0.0995 -> 0.0255/0.0420/0.0585/0.0750/0.0916 (same formula on 1.35513 + n*2.49628).'
+        ' ap_potency 1.35513 -> 1.13831; cp_ap_potency 2.49628 -> 2.09688 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point, DPS-neutral at ilvl 66) Tooltip AP terms 0.0255/0.0420/0.0585/0.0750/0.0916 -> 0.0214/0.0353/0.0492/0.0631/0.0769 (same formula on 1.13831 + n*2.09688).'
+        ' ap_potency 1.13831 -> 1.11121; cp_ap_potency 2.09688 -> 2.04695 (x0.82 of the pre-P2 values, was x0.84) (2026-11-29, GS5 P4, user ruling: pays for the Cat Fury Swipe 20 energy) Tooltip AP terms 0.0214/0.0353/0.0492/0.0631/0.0769 -> 0.0209/0.0344/0.0480/0.0615/0.0751 (same formula on 1.11121 + n*2.04695).'
+        ' ap_potency 1.11121 -> 0.9223; cp_ap_potency 2.04695 -> 1.69897 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool). Tooltip AP terms 0.0209/0.0344/0.0480/0.0615/0.0751 -> 0.0174/0.0286/0.0398/0.0511/0.0623 (same formula).'
+        ' ap_potency 0.9223 -> 0.91119; cp_ap_potency 1.69897 -> 1.6785 (x0.82 of the pre-C1 1.11121 / 2.04695) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82). Tooltip AP terms -> 0.0171/0.0282/0.0394/0.0504/0.0616 (pre-C1 x0.82).'
+        ' ap_potency 0.91119 -> 0.86674; cp_ap_potency 1.6785 -> 1.59662 (x0.78 of the pre-C1 1.11121 / 2.04695) (2026-11-29, gear-scaling GS5 C5, user ruling: Feral A, Ferocious Bite 3% per extra energy point; C4 120 s 1,505, Bite 433 DPS x (1.693 / 1.462) = +68, spender pool 1,323 x (1 - 0.78 / 0.82) = -65, so x0.78 of the pre-C1 values). Tooltip AP terms -> 0.0163/0.0268/0.0374/0.0480/0.0586.'
+        ' ap_potency 0.86674 -> 0.7532; cp_ap_potency 1.59662 -> 1.38746 (x0.869) (2026-11-30, gear-scaling GS5 S5a, user ruling Feral A: Primal Gore 200% -> 350% of Mastery, paid for by Rip and Rake x0.869 at ilvl 66). Tooltip AP terms 0.0163/0.0268/0.0374/0.0480/0.0586 -> 0.0142/0.0233/0.0325/0.0417/0.0509 (same formula on 0.7532 + n*1.38746).'
+        ' ap_potency 0.7532 -> 0.71528; cp_ap_potency 1.38746 -> 1.3176 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965). Tooltip AP terms 0.0142/0.0233/0.0325/0.0417/0.0509 -> 0.0135/0.0222/0.0309/0.0396/0.0483 (same formula on 0.71528 + n*1.3176).'
     ),
-    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0277*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0457*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0636*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0816*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0995*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 1049088, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleed damage every $t1 seconds.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage over time.  Damage increases per combo point and by your attack power:\r\n   1 point: ${($m1+$b1*1+0.0135*$AP)*$<dur>} damage over $d.\r\n   2 points: ${($m1+$b1*2+0.0222*$AP)*$<dur>} damage over $d.\r\n   3 points: ${($m1+$b1*3+0.0309*$AP)*$<dur>} damage over $d.\r\n   4 points: ${($m1+$b1*4+0.0396*$AP)*$<dur>} damage over $d.\r\n   5 points: ${($m1+$b1*5+0.0483*$AP)*$<dur>} damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassMask_3': 2097152, 'SpellClassSet': 7, 'SpellDescriptionVariableID': 165, 'SpellLevel': 20, 'SpellVisualID_1': 3941, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -419,8 +429,8 @@ rake_1822 = spell(
     range_yards=5.0,
     duration_ms=9000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=26.56158, potency_kind='direct', mechanic=15, implicit_target_a=6),
-        Effect(type=EffectType.APPLY_AURA, ap_potency=8.5895, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=12.89836, potency_kind='direct', mechanic=15, implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=4.17107, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=494,
@@ -437,6 +447,14 @@ rake_1822 = spell(
           ' ap_potency 35.40433 -> 33.06764; ap_potency 11.44908 -> 10.69344 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934).'
           ' ap_potency 33.06764 -> 31.24892; 10.69344 -> 10.1053 (2026-11-26, raid-buff-sets retune R3, user ruling: Feral Rake x0.945).'
         ' ap_potency 31.24892 -> 26.56158; ap_potency 10.1053 -> 8.5895 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).'
+        ' ap_potency 26.56158 -> 24.4367; ap_potency 8.5895 -> 7.90234 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim).'
+        ' ap_potency 24.4367 -> 20.52683; ap_potency 7.90234 -> 6.63797 (x0.84) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% and the Cat Fury Swipe combo point).'
+        ' ap_potency 20.52683 -> 20.03809; ap_potency 6.63797 -> 6.47992 (x0.82 of the pre-P2 values, was x0.84) (2026-11-29, GS5 P4, user ruling: pays for the Cat Fury Swipe 20 energy).'
+        ' direct ap_potency 20.03809 -> 16.63161, periodic 6.47992 -> 5.37833 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool).'
+        ' direct ap_potency 16.63161 -> 16.43123, periodic 5.37833 -> 5.31353 (x0.82 of the pre-C1 20.03809 / 6.47992) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82).'
+        ' direct ap_potency 16.43123 -> 15.62971, periodic 5.31353 -> 5.05434 (x0.78 of the pre-C1 20.03809 / 6.47992) (2026-11-29, gear-scaling GS5 C5, user ruling: Feral A, Ferocious Bite 3% per extra energy point; C4 120 s 1,505, Bite 433 DPS x (1.693 / 1.462) = +68, spender pool 1,323 x (1 - 0.78 / 0.82) = -65, so x0.78 of the pre-C1 values).'
+        ' direct ap_potency 15.62971 -> 13.58222, periodic 5.05434 -> 4.39222 (x0.869) (2026-11-30, gear-scaling GS5 S5a, user ruling Feral A: Primal Gore 200% -> 350% of Mastery, paid for by Rip and Rake x0.869 at ilvl 66).'
+        ' ap_potency 13.58222 -> 12.89836; ap_potency 4.39222 -> 4.17107 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 8, 'AttributesEx4': 1048576, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} damage every $t2 seconds.', 'BaseLevel': 24, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Rake the target, causing {pot1} damage and an additional {pot2.total} damage over $d.  Awards $s3 combo $lpoint:points;.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 4096, 'SpellClassSet': 7, 'SpellLevel': 24, 'SpellVisualID_1': 750, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
@@ -564,14 +582,17 @@ starfire_2912 = spell(
     mana_cost_pct=12,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=42.47113, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=24.72391, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1485,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1->covers-60 (anchor rank 7 @ level 60); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §0.13 (A9): cast 3.5s->2.5s (Starlight Wrath's stock cast-cut is gone, §6 row 0,1), raw CastingTimeIndex dropped (resolves via the plain 2500ms row, 30002); now cleaves (spell_dru_starfire_cleave AfterHit casts 200337, WP-B). Potency system P5 (druid pass): converted to sp_potency=158.6 (potency-report default, base/coef already agreed). mana_cost_pct 16 -> 12 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 sp_potency 158.6 -> 95.2 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 95.2 -> 87.6 (2026-10-08, DPS balance pass, user ruling: Balance -8%). Effect 1 sp_potency 87.6 -> 96.36 (2026-11-15, balance on the Normal-tier kits, user ruling: Starfire +10%). Effect 1 sp_potency 96.36 -> 72.27 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Starfire -25%) Effect 1 sp_potency 72.27 -> 59.11686 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818)."
           ' sp_potency 59.11686 -> 53.2052 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Balance x0.90 on every Balance spell).'
           ' Effect 1 sp_potency 53.2052 -> 48.4167 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 48.4167 -> 49.38503 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
-          ' sp_potency 49.38503 -> 42.47113 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).',
+          ' sp_potency 49.38503 -> 42.47113 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
+          ' sp_potency 42.47113 -> 41.7916 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          ' sp_potency 41.7916 -> 33.43328 (x0.80) (2026-11-29, GS5 P2 Proc Chance levers: pays for Shooting Stars 10% and Celestial Focus 2/2 in the Balance build).'
+          ' sp_potency 33.43328 -> 24.72391 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Balance x0.818 uniform; Wrath and Moonfire are shared with Restoration and stay, so the Balance-only spells and treants take x0.7395).',
     raw_overrides={'AttributesEx2': 524288, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Arcane damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': 0, 'ShapeshiftMask': 1073741824, 'SpellClassMask_1': 4, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 1264, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(starfire_2912, 'spell_dru_starfire_cleave')
@@ -589,14 +610,16 @@ wrath_5176 = spell(
     mana_cost_pct=8,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=57.01084, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=44.87896, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=263,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 1); RealPointsPerLevel from rank1->covers-60 (anchor rank 8 @ level 60); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §0.13 (A9): cast_time_ms now says the 1500ms it already resolved to; raw CastingTimeIndex dropped (resolves via the plain 1500ms row, 30004). Potency system P5 (druid pass): converted to sp_potency=119.3 (potency-report default, base/coef already agreed). mana_cost_pct 11 -> 8 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 sp_potency 119.3 -> 71.6 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 71.6 -> 78.76 (2026-10-08, DPS balance pass, user ruling: Balance Wrath x1.10, round 10). Effect 1 sp_potency 78.76 -> 86.636 (2026-11-15, balance on the Normal-tier kits, user ruling: Wrath +10%). Effect 1 sp_potency 86.636 -> 121.29 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Balance option A, Wrath +40%; real ratio 1.39999). Effect 1 sp_potency 121.29 -> 97.032 (2026-11-16, single-target pass to 1,000 on the Normal-tier kits, user ruling: Wrath -20%) Effect 1 sp_potency 97.032 -> 79.37218 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818).'
           ' sp_potency 79.37218 -> 71.435 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Balance x0.90 on every Balance spell).'
           ' Potency unchanged (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91): Restoration also casts it, so Balance took its -9% from the hidden passive 200606, linked from Eclipse rank 3; tooltip variables 1010 showed it.'
           ' sp_potency 71.435 -> 66.29168 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x0.928 from the pre-R1 values; Balance Tuning 200606 stays retired).'
-          ' sp_potency 66.29168 -> 57.01084 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged); Wrath is shared with Restoration).',
+          ' sp_potency 66.29168 -> 57.01084 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged); Wrath is shared with Restoration).'
+          ' sp_potency 57.01084 -> 56.0987 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim; Wrath is shared with Restoration (damage only)).'
+          ' sp_potency 56.0987 -> 44.87896 (x0.80) (2026-11-29, GS5 P2 Proc Chance levers: pays for Shooting Stars 10% and Celestial Focus 2/2 in the Balance build; Wrath is shared with Restoration (damage only)).',
     raw_overrides={'AttributesEx2': 524288, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Causes {pot1} Nature damage to the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 15, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': 0, 'ShapeshiftMask': 1073741824, 'Speed': 20.0, 'SpellClassMask_1': 1, 'SpellClassSet': 7, 'SpellLevel': 1, 'SpellVisualID_1': 3860, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -731,7 +754,7 @@ shred_5221 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=77.62217, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=52.89709, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=147,
@@ -747,7 +770,12 @@ shred_5221 = spell(
           'Spell::EffectWeaponDmg entirely, which was the only place "Shred, Maul - Rend and Tear" (SpellFamilyFlags[0] & 0x8800, bonus damage '
           'vs bleeding targets) lived - ported into Spell::EffectSchoolDMG\'s own Druid case (SpellEffects.cpp) so the talent keeps working. Effect 1 ap_potency 108.3 -> 75.8 (2026-10-08, DPS balance pass, user ruling: Cat -30%). 2026-10-12, melee-haste-gcd T4-CAT, Predatory Strikes leak removed: x1.513 (ap_potency 75.8 -> 114.69). Effect 1 ap_potency 114.69 -> 126.159 (2026-11-01, DPS balance pass 1031 round R4, user ruling: Shred +10%). Effect 1 ap_potency 126.159 -> 97.77323 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775).'
           ' ap_potency 97.77323 -> 91.3202 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934).'
-          ' ap_potency 91.3202 -> 77.62217 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).',
+          ' ap_potency 91.3202 -> 77.62217 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).'
+          ' ap_potency 77.62217 -> 71.4124 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim).'
+        ' ap_potency 71.4124 -> 59.27229 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool).'
+        ' ap_potency 59.27229 -> 58.55817 (x0.82 of the pre-C1 71.4124) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82).'
+        ' ap_potency 58.55817 -> 55.70167 (x0.78 of the pre-C1 71.4124) (2026-11-29, gear-scaling GS5 C5, user ruling: Feral A, Ferocious Bite 3% per extra energy point; C4 120 s 1,505, Bite 433 DPS x (1.693 / 1.462) = +68, spender pool 1,323 x (1 - 0.78 / 0.82) = -65, so x0.78 of the pre-C1 values).'
+          ' ap_potency 55.70167 -> 52.89709 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965).',
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 1048576, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Shred the target, causing {pot1} damage.  Awards $s2 combo $lpoint:points;.  Effects which increase Bleed damage also increase Shred damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 32768, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 3950, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
@@ -844,7 +872,7 @@ ravage_6785 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=179.8, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=170.74707, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=1531,
@@ -856,7 +884,8 @@ ravage_6785 = spell(
           'caught before now. Replaced both with one SCHOOL_DAMAGE effect, ap_potency=232.0, exactly reproducing the old total (1614.8 at '
           'level 60/1000 AP). Checked SpellFamilyFlags (SpellClassMask_1=65536, no SpellClassMask_2) against Spell::EffectWeaponDmg\'s two '
           'Druid-specific special cases (Mangle (Cat): CP at flags[1]&0x400, Shred/Maul\'s Rend and Tear at flags[0]&0x8800) - neither matches, '
-          'so no behavior needed porting, unlike Shred/Maul. Effect 1 ap_potency 232.0 -> 179.8 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775).',
+          'so no behavior needed porting, unlike Shred/Maul. Effect 1 ap_potency 232.0 -> 179.8 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775).'
+          ' ap_potency 179.8 -> 170.74707 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965).',
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 1048576, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Ravage the target, causing {pot1} damage.  Must be prowling and behind the target.  Awards $s2 combo $lpoint:points;.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 65536, 'SpellClassSet': 7, 'SpellLevel': 32, 'SpellPriority': 50, 'SpellVisualID_1': 2275, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
@@ -867,14 +896,14 @@ maul_6807 = spell(
     school=School.NORMAL,
     attributes=262160,
     cast_time_ms=0,
-    cooldown_ms=5000,
+    cooldown_ms=3000,
     category_cooldown_ms=0,
     power_type=PowerType.RAGE,
     mana_cost=250,
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=39.03737, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=26.07697, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=261,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 10); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 10 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework FERAL §5: no longer on-next-swing (attributes 1044 -> 262160: drops ON_NEXT_SWING/ON_NEXT_SWING_NO_DAMAGE, adds DO_NOT_SHEATH), bear GCD, 5 sec cooldown (below 30 sec, so no Cooldown Haste), 25 rage; spell_dru_maul grants Swell in Bestial Fury. '
@@ -896,7 +925,11 @@ maul_6807 = spell(
           ' ap_potency 65.8312 -> 57.27314 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Bear DPS and Bear tank shared x0.87 from the pre-R1 values).'
           ' ap_potency 57.27314 -> 54.12312 (2026-11-26, raid-buff-sets retune R3, user ruling: Bear DPS and Bear tank shared x0.945).'
           'ap_potency 54.12312 -> 54.98221 (2026-11-26, raid-buff-sets retune R4: x0.96 instead of x0.945, R3 measured 1,485).'
-          ' ap_potency 54.98221 -> 39.03737 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).',
+          ' ap_potency 54.98221 -> 39.03737 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).'
+          ' ap_potency 39.03737 -> 32.59621 (x0.835) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% on Bear DPS; shared with the Bear tank, which does not take Fury Swipes).'
+          ' Cooldown 5 s -> 3 s and ap_potency 32.59621 -> 26.07697 (x0.80) (2026-12-01, gear-scaling GS5 S6, user ruling:'
+          ' Bear Maul 5 -> 3 s so haste and crit rage turn into Mauls; x0.80 is the report\'s 66-neutral estimate; shared'
+          ' with the Bear tank).',
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 4096, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 10, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A strong attack that deals {pot1} damage and causes a high amount of threat.  While Bestial Fury is active, Maul grants 1 stack of Swell and has a 15% chance to grant Tooth and Claw.  Effects which increase Bleed damage also increase Maul damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 144, 'SpellClassMask_1': 2048, 'SpellClassSet': 7, 'SpellLevel': 10, 'SpellVisualID_1': 166, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(maul_6807, 'spell_dru_maul')  # druid-rework FERAL §5: AfterCast AddSwell(1) in Bestial Fury
@@ -916,15 +949,16 @@ moonfire_8921 = spell(
     range_yards=30.0,
     duration_ms=12000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=8.91894, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=36.2575, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=8.77624, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=35.6774, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=225,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 4); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 14 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §0.13: duration 9s->12s (WotLK max rank; the single-rank bootstrap kept rank 1's 9s DurationIndex), 4 ticks at 3s; druid-rework FERAL §5 / §0.9: ShapeshiftExclude gains cat, bear and dire bear (0x91) so the client also refuses/auto-unshifts. Potency system P5 (druid pass): converted to sp_potency=27.7 (eff1, periodic) / 112.9 (eff2, direct) (potency-report default, base/coef already agreed). mana_cost_pct 21 -> 15 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 (periodic) sp_potency 27.7 -> 16.6, effect 2 (direct) sp_potency 112.9 -> 67.7 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 16.6 -> 15.3 (2026-10-08, DPS balance pass, user ruling: Balance -8%). Effect 2 sp_potency 67.7 -> 62.3 (2026-10-08, DPS balance pass, user ruling: Balance -8%). Effect 1 (periodic) sp_potency 15.3 -> 13.8 (2026-10-08, DPS balance pass, user ruling: Balance -10%). Effect 2 (direct) sp_potency 62.3 -> 56.1 (2026-10-08, DPS balance pass, user ruling: Balance -10%). Effect 1 (periodic) sp_potency 13.8 -> 15.18, effect 2 (direct) sp_potency 56.1 -> 61.71 (2026-11-15, balance on the Normal-tier kits, user ruling: Moonfire +10%) Effect 1 sp_potency 15.18 -> 12.41724 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818). Effect 2 sp_potency 61.71 -> 50.47878 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818)."
           ' sp_potency 12.41724 -> 11.1755; sp_potency 50.47878 -> 45.4309 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Balance x0.90 on every Balance spell).'
           ' Potency unchanged (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91): Restoration also casts it, so Balance took its -9% from the hidden passive 200606, linked from Eclipse rank 3; tooltip variables 1010 showed it.'
           ' sp_potency 11.1755 -> 10.37086; 45.4309 -> 42.15988 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x0.928 from the pre-R1 values; Balance Tuning 200606 stays retired).'
-          ' sp_potency 10.37086 -> 8.91894; sp_potency 42.15988 -> 36.2575 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged); Moonfire is shared with Restoration).',
+          ' sp_potency 10.37086 -> 8.91894; sp_potency 42.15988 -> 36.2575 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged); Moonfire is shared with Restoration).'
+          ' sp_potency 8.91894 -> 8.77624; sp_potency 36.2575 -> 35.6774 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim; Moonfire is shared with Restoration (damage only)).',
     raw_overrides={'AttributesEx2': 524288, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Arcane damage every $t1 seconds.', 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Burns the enemy for {pot2} Arcane damage and then an additional {pot1.total} Arcane damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': SS_FERAL, 'ShapeshiftMask': 1073741824, 'SpellClassMask_1': 2, 'SpellClassSet': 7, 'SpellLevel': 4, 'SpellVisualID_1': 1263, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1212,7 +1246,7 @@ ferocious_bite_22568 = spell(
     range_yards=5.0,
     effects=[
         Effect(
-            type=EffectType.SCHOOL_DAMAGE, base_potency=53.88003, cp_ap_potency=28.39175, cp_base_potency=23.3902,
+            type=EffectType.SCHOOL_DAMAGE, base_potency=36.71754, cp_ap_potency=19.34808, cp_base_potency=15.9397,
             potency_kind='direct', implicit_target_a=6,
         ),
     ],
@@ -1253,8 +1287,13 @@ ferocious_bite_22568 = spell(
         'the $max() keeps the client from dropping what follows the + (user ruling 47, 2026-11-25).'
           ' base_potency 67.86753 -> 63.38827; cp_ap_potency 35.76238 -> 33.40206; cp_base_potency 29.4624 -> 27.51788 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934). Tooltip per-point term 55.957+0.1775*$AP -> 52.263+0.1658*$AP (linear x0.934 on cp_line 55.9565 and cp_ap 0.177505; re-derive from the generated spell_potency_correction after the write run if it differs).'
         ' base_potency 63.38827 -> 53.88003; cp_ap_potency 33.40206 -> 28.39175; cp_base_potency 27.51788 -> 23.3902 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85). Tooltip per-point term 52.263+0.1658*$AP -> 44.423+0.1409*$AP (x0.85; re-derive from the generated spell_potency_correction after the write run if it differs).'
+        ' base_potency 53.88003 -> 49.5696; cp_ap_potency 28.39175 -> 26.1204; cp_base_potency 23.3902 -> 21.519 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim) Tooltip per-point term 44.423+0.1409*$AP -> 40.869+0.1296*$AP (x0.92).'
+        ' base_potency 49.5696 -> 41.14277; cp_ap_potency 26.1204 -> 21.67993; cp_base_potency 21.519 -> 17.86077 (x0.83) (2026-11-29, gear-scaling GS5 C1, user ruling: Feral Cooldown Haste levers A + B, King of the Jungle +40/80/120% energy regeneration for 15 sec after Tiger\'s Fury and Berserk Afterglow +100% for 15 sec, paid for by x0.83 on Shred, Ferocious Bite, Rip and Rake; gs5p5 120 s: ~+300 DPS of energy against the 1,235 DPS spender pool). Tooltip per-point term 40.869+0.1296*$AP -> 33.921+0.1076*$AP (x0.83).'
+        ' base_potency 41.14277 -> 40.64707; cp_ap_potency 21.67993 -> 21.41873; cp_base_potency 17.86077 -> 17.64558 (x0.82 of the pre-C1 49.5696 / 26.1204 / 21.519) (2026-11-29, gear-scaling GS5 C3, the Feral fix: C2 measured 1,385 because the C1 regen windows push the bot to the 1.2 s GCD cap and the surplus went into Ferocious Bite\'s extra-energy drain at 0.7 damage per point; Bite now turns each extra point into 2% more damage, so the trim is re-derived from the pre-C1 values, x0.83 -> x0.82). Tooltip per-point term 33.921+0.1076*$AP -> 33.513+0.1063*$AP (pre-C1 40.869+0.1296*$AP x0.82). The extra-energy sentence: $f1 (EffectChainAmplitude_1, the effect\'s DamageMultiplier) 0.7 -> 2.0, read by SpellEffects.cpp as a percent per extra energy point for the potency-converted Bite; the text quotes it as a literal 2%.'
+        ' base_potency 40.64707 -> 38.66429; cp_ap_potency 21.41873 -> 20.37391; cp_base_potency 17.64558 -> 16.78482 (x0.78 of the pre-C1 49.5696 / 26.1204 / 21.519) (2026-11-29, gear-scaling GS5 C5, user ruling: Feral A, Ferocious Bite 3% per extra energy point; C4 120 s 1,505, Bite 433 DPS x (1.693 / 1.462) = +68, spender pool 1,323 x (1 - 0.78 / 0.82) = -65, so x0.78 of the pre-C1 values). Tooltip per-point term 33.513+0.1063*$AP -> 31.878+0.1011*$AP (pre-C1 x0.78); $f1 (EffectChainAmplitude_1) 2.0 -> 3.0 and the text 2% -> 3%.'
+        ' base_potency 38.66429 -> 36.71754; cp_ap_potency 20.37391 -> 19.34808; cp_base_potency 16.78482 -> 15.9397 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965). Tooltip per-point term 31.878+0.1011*$AP -> 30.273+0.0960*$AP (x0.94965).'
     ),
-    raw_overrides={'AttributesEx': 1049088, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage per combo point and converts each extra point of energy (up to a maximum of $s2 extra energy) into $f1.1 additional damage.  Damage is increased by your attack power.\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,44.423+0.1409*$AP)} per combo point', 'EffectBasePoints_2': 29, 'EffectBonusMultiplier_1': 0.0, 'EffectChainAmplitude_1': 0.699999988079071, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassSet': 7, 'SpellLevel': 32, 'SpellVisualID_1': 6587, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 1049088, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 32, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage per combo point and consumes up to $s2 extra energy, increasing its damage by 3% for each extra point of energy consumed.  Damage is increased by your attack power.\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,30.273+0.0960*$AP)} per combo point', 'EffectBasePoints_2': 29, 'EffectBonusMultiplier_1': 0.0, 'EffectChainAmplitude_1': 3.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_1': 8388608, 'SpellClassSet': 7, 'SpellLevel': 32, 'SpellVisualID_1': 6587, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -1275,7 +1314,7 @@ maim_22570 = spell(
     effects=[
         # LS5c (level60-stat-curve, user ruling round 12, 2026-11-20): the combo-point line gets attack power scaling of
         # the same potency (cp_base_potency 24.33655 -> cp_ap_potency 24.33655), so the potency rebase applies normally.
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=19.7625, cp_ap_potency=24.33655, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=18.76746, cp_ap_potency=23.1112, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, die_sides=0, mechanic=Mechanic.STUN, implicit_target_a=6, apply_aura=AuraType.MOD_STUN),
     ],
     spell_icon_id=1681,
@@ -1294,8 +1333,9 @@ maim_22570 = spell(
           'tooltip text with no live effect; flagging it, not fixing it, since it is a pre-existing question unrelated to this effect\'s own '
           'damage potency. Effect 1 ap_potency 25.5 -> 19.7625 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Effect 1 cp_base_potency 31.402 -> 24.33655 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775).'
           ' BaseLevel/SpellLevel 62 -> 42, trainable at 42 from trainer 216 (user ruling 31, 2026-11-24, docs audit: 40 + (stock level - 60), rounded up to an even level; it was on no live trainer).'
-          ' Tooltip: the WEAPON_DAMAGE terms are gone, it shows {pot1} and a per-point term (spell_potency_correction cp_line and cp_ap at level 25+: re-derive it when cp_ap_potency or the AP scales change) (2026-11-24, docs audit).',
-    raw_overrides={'AttributesEx': 5505024, 'AttributesEx4': 8388608, 'AttributesEx7': 2048, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Stunned.', 'BaseLevel': 42, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage and stuns the target.  Non-player victim spellcasting is also interrupted for $32747d.  Causes more damage and lasts longer per combo point:\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,46.221+0.1208*$AP)} per combo point\r\n   Lasts 1 sec per combo point', 'DurationIndex': 187, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_2': 128, 'SpellClassSet': 7, 'SpellLevel': 42, 'SpellVisualID_1': 8148, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+          ' Tooltip: the WEAPON_DAMAGE terms are gone, it shows {pot1} and a per-point term (spell_potency_correction cp_line and cp_ap at level 25+: re-derive it when cp_ap_potency or the AP scales change) (2026-11-24, docs audit).'
+          ' ap_potency 19.7625 -> 18.76746; cp_ap_potency 24.33655 -> 23.1112 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965). Tooltip per-point term 46.221+0.1208*$AP -> 43.894+0.1147*$AP (x0.94965).',
+    raw_overrides={'AttributesEx': 5505024, 'AttributesEx4': 8388608, 'AttributesEx7': 2048, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Stunned.', 'BaseLevel': 42, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Finishing move that causes damage and stuns the target.  Non-player victim spellcasting is also interrupted for $32747d.  Causes more damage and lasts longer per combo point:\r\n   Base damage: {pot1}\r\n   Plus ${$max(0,43.894+0.1147*$AP)} per combo point\r\n   Lasts 1 sec per combo point', 'DurationIndex': 187, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_2': 128, 'SpellClassSet': 7, 'SpellLevel': 42, 'SpellVisualID_1': 8148, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 trained_by(maim_22570, trainer_id=216, req_level=42, money_cost=6600)
 
@@ -1531,8 +1571,8 @@ lacerate_33745 = spell(
     range_yards=5.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, ap_potency=1.59906, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=13.00753, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=1.33522, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=10.86129, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=2246,
     notes=(
@@ -1557,6 +1597,7 @@ lacerate_33745 = spell(
           ' ap_potency 2.34604 -> 2.21701; 19.08382 -> 18.03421 (2026-11-26, raid-buff-sets retune R3, user ruling: Bear DPS and Bear tank shared x0.945).'
           '2.21701 -> 2.2522; 18.03421 -> 18.32047 (2026-11-26, raid-buff-sets retune R4: x0.96 instead of x0.945, R3 measured 1,485).'
         ' ap_potency 2.2522 -> 1.59906; ap_potency 18.32047 -> 13.00753 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS and Bear tank shared x0.71).'
+        ' ap_potency 1.59906 -> 1.33522; ap_potency 13.00753 -> 10.86129 (x0.835) (2026-11-29, GS5 P2 Proc Chance levers: pays for Fury Swipes 5/10/15% on Bear DPS; shared with the Bear tank, which does not take Fury Swipes).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 128, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} damage every $t sec', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'CumulativeAura': 3, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Lacerates the enemy target, dealing {pot2} damage and making them bleed for {pot1.total} damage over $d and causing a high amount of threat.  This effect stacks up to $u times on the same target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 144, 'SpellClassMask_2': 256, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 8146, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1699,7 +1740,7 @@ mangle_cat_33876 = spell(
     range_yards=5.0,
     duration_ms=60000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=96.94848, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=84.70175, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=6, apply_aura=255, misc_value=15),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
@@ -1716,7 +1757,9 @@ mangle_cat_33876 = spell(
           'on), and no core C++ edit needed. Mangle (Bear) does not award combo points (its own SpellFamilyFlags don\'t match this case) so '
           'doesn\'t need this addition - see its own declaration. 2026-10-12, melee-haste-gcd T4-CAT, Predatory Strikes leak removed: x1.590 (ap_potency 99.1 -> 157.57). Effect 1 ap_potency 157.57 -> 122.11675 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775).'
           ' ap_potency 122.11675 -> 114.05704 (2026-11-26, raid-buff-sets retune R1, user ruling: Feral x0.934).'
-          ' ap_potency 114.05704 -> 96.94848 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).',
+          ' ap_potency 114.05704 -> 96.94848 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Feral x0.85).'
+          ' ap_potency 96.94848 -> 89.1926 (x0.92) (2026-11-28, gear-scaling GS5 M3, user ruling: Feral -7% DPS-neutral trim).'
+          ' ap_potency 89.1926 -> 84.70175 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965).',
     raw_overrides={'AttributesEx': 134218240, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'All bleed effects cause $s2% additional damage.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Mangle the target for {pot1} damage and causes the target to take $s2% additional damage from bleed effects for $d.  Awards $s3 combo $lpoint:points;.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_2': 1024, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 8634, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 trained_by(mangle_cat_33876, trainer_id=216, req_level=20, money_cost=2000)  # druid-rework FERAL §5: talent -> baseline
@@ -1894,7 +1937,7 @@ swipe_cat_62078 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=31, weapon_potency=193, implicit_target_a=6, chain_targets=1000),
+        Effect(type=31, weapon_potency=185, implicit_target_a=6, chain_targets=1000),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
     spell_icon_id=1562,
@@ -1909,6 +1952,7 @@ swipe_cat_62078 = spell(
         "Effect 2 ADD_COMBO_POINTS added (2026-11-15, AoE round 2 on the Normal-tier kits, user ruling: Swipe (Cat) "
         "awards a combo point, option C): the Shred/Rake/Mangle effect (target 6, base 0 + 1 die = exactly 1 point), "
         "with no chain targets, so the point is awarded once, on the primary target only, not once per enemy hit. Effect 1 weapon_potency 249 -> 193 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775)."
+        " weapon_potency 193 -> 185 (x0.9585, rounded to a multiple of 5: the tooltip shows $s1%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965)."
     ),
     raw_overrides={'AttributesEx': 512, 'AttributesEx2': 4096, 'AttributesEx5': 32768, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 38, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Swipe nearby enemies, inflicting $s1% weapon damage. Awards 1 combo point.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 1, 'SpellClassMask_3': 1024, 'SpellClassSet': 7, 'SpellLevel': 38, 'SpellVisualID_1': 13170, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
@@ -1928,14 +1972,17 @@ insect_swarm_5570 = spell(
     range_yards=30.0,
     duration_ms=14000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=8.94673, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=5.53371, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=1771,
     notes="pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 20); RealPointsPerLevel from rank1->covers-60 (anchor rank 5 @ level 60); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80; druid-rework BALANCE §6 row (2,1): duration 12s->14s (7 ticks), hit-reduction eff2 dropped (12.12); scripted_by(spell_dru_insect_swarm_cast) removes the caster's Swarming Rot copy (200352) on a real cast. Potency system P5 (druid pass): converted to sp_potency=34.8 (not mismatched; potency-report base-damage default). mana_cost_pct 8 -> 6 (2026-10-08, DPS balance pass, user ruling: Balance mana). Effect 1 sp_potency 34.8 -> 20.9 (2026-10-08, DPS balance pass, user ruling: Balance damage -40%). Effect 1 sp_potency 20.9 -> 19.2 (2026-10-08, DPS balance pass, user ruling: Balance -8%). Effect 1 sp_potency 19.2 -> 17.3 (2026-10-08, DPS balance pass, user ruling: Balance -10%). Effect 1 sp_potency 17.3 -> 19.03 (2026-11-15, balance on the Normal-tier kits, user ruling: Insect Swarm +10%). Effect 1 sp_potency 19.03 -> 15.224 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Insect Swarm -20%) Effect 1 sp_potency 15.224 -> 12.45323 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818)."
           ' sp_potency 12.45323 -> 11.2079 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Balance x0.90 on every Balance spell).'
           ' Effect 1 sp_potency 11.2079 -> 10.1992 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 10.1992 -> 10.40318 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
-          ' sp_potency 10.40318 -> 8.94673 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).',
+          ' sp_potency 10.40318 -> 8.94673 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
+          ' sp_potency 8.94673 -> 8.80358 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          ' sp_potency 8.80358 -> 7.48304 (x0.85) (2026-11-29, gear-scaling GS5 P4, user ruling: Balance DPS trim after Shooting Stars overshot).'
+          ' sp_potency 7.48304 -> 5.53371 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Balance x0.818 uniform; Wrath and Moonfire are shared with Restoration and stay, so the Balance-only spells and treants take x0.7395).',
     raw_overrides={'AttributesEx2': 524288, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot1} Nature damage every $t1 sec.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The enemy target is swarmed by insects, causing {pot1.total} Nature damage over $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ShapeshiftExclude': 0, 'ShapeshiftMask': 1073741824, 'SpellClassMask_1': 2097152, 'SpellClassSet': 7, 'SpellLevel': 20, 'SpellVisualID_1': 7333, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
@@ -1985,8 +2032,9 @@ starfall_48505 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PERIODIC_TRIGGER_SPELL, amplitude=1000, trigger_spell=starfall_50286.id),
     ],
     spell_icon_id=2854,
-    notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 60); RealPointsPerLevel from rank1->top-rank-fallback (anchor rank 4 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. mana_cost_pct 35 -> 26 (2026-10-08, DPS balance pass, user ruling: Balance mana).',
-    raw_overrides={'AttributesEx2': 524288, 'AttributesEx4': 64, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Summoning stars from the sky.', 'AuraInterruptFlags': 131072, 'BaseLevel': 60, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You summon a flurry of stars from the sky on all targets within $50286a yards of the caster, each dealing $50288s1 Arcane damage. Also causes $50294s1 Arcane damage to all other enemies within $50294a1 yards of the enemy target. Maximum 20 stars. Lasts $48505d.  Shapeshifting into an animal form or mounting cancels the effect. Any effect which causes you to lose control of your character will suppress the starfall effect.', 'EffectBasePoints_2': -1, 'EffectBonusMultiplier_1': 0.12700000405311584, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'ShapeshiftExclude': 2, 'ShapeshiftMask': 1073741824, 'SpellClassMask_2': 8388608, 'SpellClassSet': 7, 'SpellLevel': 60, 'SpellVisualID_1': 11571, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 60); RealPointsPerLevel from rank1->top-rank-fallback (anchor rank 4 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. mana_cost_pct 35 -> 26 (2026-10-08, DPS balance pass, user ruling: Balance mana).'
+          ' AttributesEx5 0 -> 0x2000 SPELL_HASTE_AFFECTS_PERIODIC (2026-11-30, gear-scaling S6, user ruling: Starfall\'s pulses gain haste): the 1 s pulse shortens with spell haste inside the fixed 10 sec, the last pulse carries the leftover fraction (spell_dru_starfall_hasted), and the aura\'s charges keep the 20-star cap (spell_dru_starfall_dummy_balance). Tooltip: "Your haste calls the stars faster."',
+    raw_overrides={'AttributesEx2': 524288, 'AttributesEx4': 64, 'AttributesEx5': 0x2000, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Summoning stars from the sky.', 'AuraInterruptFlags': 131072, 'BaseLevel': 60, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'You summon a flurry of stars from the sky on all targets within $50286a yards of the caster, each dealing $50288s1 Arcane damage. Also causes $50294s1 Arcane damage to all other enemies within $50294a1 yards of the enemy target. Your haste calls the stars faster. Maximum 20 stars. Lasts $48505d.  Shapeshifting into an animal form or mounting cancels the effect. Any effect which causes you to lose control of your character will suppress the starfall effect.', 'EffectBasePoints_2': -1, 'EffectBonusMultiplier_1': 0.12700000405311584, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'ShapeshiftExclude': 2, 'ShapeshiftMask': 1073741824, 'SpellClassMask_2': 8388608, 'SpellClassSet': 7, 'SpellLevel': 60, 'SpellVisualID_1': 11571, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 
@@ -2101,7 +2149,7 @@ force_of_nature_33831 = spell(
     ],
     spell_icon_id=2258,
     notes='pulled from existing data; druid-rework BALANCE §6 row (4,1): cooldown 180s->120s, attributes/ShapeshiftMask cleared (usable in any form, spell_dru_force_of_nature blocks it with an active pet instead, WP-B)',
-    raw_overrides={'AttributesEx': 268436480, 'AttributesEx2': 524288, 'AttributesEx3': 131072, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons $s1 treants to attack enemy targets for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMiscValueB_1': 1562, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_2': 512, 'SpellClassSet': 7, 'SpellLevel': 50, 'SpellVisualID_1': 8111, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Targets': 64},
+    raw_overrides={'AttributesEx': 268436480, 'AttributesEx2': 524288, 'AttributesEx3': 131072, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Summons $s1 treants to attack enemy targets for $d. The treants share your critical strike chance, haste and Versatility.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMiscValueB_1': 1562, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassMask_2': 512, 'SpellClassSet': 7, 'SpellLevel': 50, 'SpellVisualID_1': 8111, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Targets': 64},
 )
 
 
@@ -2126,7 +2174,7 @@ berserk_50334 = spell(
     ],
     spell_icon_id=2852,
     notes="druid-rework FERAL §7 (10,1): 15 -> 10 sec, then 20 sec (post-addendum playtest); eff0 -50% cost now covers every Cat Form and Bear Form ability (BERSERK_COST, incl. Maul, Demoralizing Roar, Mangle (Bear), Lacerate, Swipe (Bear), Feral Charge (Bear), Ironfur, Pulverize, Upheaval, Thrash); eff1 Mangle (Bear) cooldown SpellMod -> APPLY_AURA DUMMY 2 (the Swell count Pulverize/Upheaval deal damage for, Druid::GetSwellStacksForDamage); eff2 fear immunity kept (stray classmasks on eff1/eff2 cleared); the 58923 'Mangle hits 3 targets' link is removed in druid_talents.py.",
-    raw_overrides={'AttributesEx': 163872, 'AttributesEx5': 131072, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Cost of Cat Form and Bear Form abilities reduced by $s1%.  Immune to Fear effects.', 'BaseLevel': 60, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "When activated, reduces the cost of all your Cat Form and Bear Form abilities by $s1%.  If Bestial Fury is active, grants $200426u stacks of Swell.  While active, your Pulverize and Upheaval consume no Swell and deal damage as though they consumed $s2, your Cat Form combo point generators grant 4 additional combo points, and your Savage Defense absorb effect is doubled.  Lasts $d.  You cannot use Tiger's Fury while Berserk is active.\r\n\r\nClears the effect of Fear and makes you immune to Fear for the duration.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': BERSERK_COST[0], 'EffectSpellClassMaskA_2': BERSERK_COST[1], 'EffectSpellClassMaskA_3': BERSERK_COST[2], 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_3': 64, 'SpellClassSet': 7, 'SpellLevel': 60, 'SpellVisualID_1': 11566, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
+    raw_overrides={'AttributesEx': 163872, 'AttributesEx5': 131072, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Cost of Cat Form and Bear Form abilities reduced by $s1%.  Immune to Fear effects.', 'BaseLevel': 60, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "When activated, reduces the cost of all your Cat Form and Bear Form abilities by $s1%.  If Bestial Fury is active, grants $200426u stacks of Swell.  While active, your Pulverize and Upheaval consume no Swell and deal damage as though they consumed $s2, your Cat Form combo point generators grant 4 additional combo points, and your Savage Defense absorb effect is doubled.  Lasts $d.  When Berserk ends while you are in Cat Form, your energy regeneration rate is increased by $200476s1% for $200476d.  You cannot use Tiger's Fury while Berserk is active.\r\n\r\nClears the effect of Fear and makes you immune to Fear for the duration.", 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': BERSERK_COST[0], 'EffectSpellClassMaskA_2': BERSERK_COST[1], 'EffectSpellClassMaskA_3': BERSERK_COST[2], 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_3': 64, 'SpellClassSet': 7, 'SpellLevel': 60, 'SpellVisualID_1': 11566, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
 
 
@@ -2167,14 +2215,17 @@ starsurge_200333 = spell(
     mana_cost_pct=5,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=91.81801, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=54.78667, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=1957,
     notes='NEW (druid-rework BALANCE §5 "Starsurge"): scales with level (PLAN B3), learn level 22, level-60 value 200 -> ppl 200/60; on the Cooldown Haste allow list (A3); shares icon 1957 with Genesis talent (spell vs talent, accepted 12.14); a projectile at Speed 35 (Ice Lance is 38) with Ascension\'s own Starsurge missile/hand-flare/impact art, SpellVisualID_1 90018 (patch_druid_vfx_models.py), replacing the borrowed Starfire visual 1264. Potency system P5 (druid pass): converted to sp_potency=74.4 (potency-report default, base/coef already agreed); the old bonus_coefficients(direct=0.5) spell_bonus_data override is retired in favor of the generated DBC coefficient. Effect 1 sp_potency 74.4 -> 111.6 (2026-11-15, balance on the Normal-tier kits, user ruling: Starsurge +50%). Effect 1 sp_potency 111.6 -> 156.24 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Balance option A, Starsurge +40%) Effect 1 sp_potency 156.24 -> 127.80432 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Balance x0.818).'
           ' sp_potency 127.80432 -> 115.0239 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Balance x0.90 on every Balance spell).'
           ' Effect 1 sp_potency 115.0239 -> 104.6717 (2026-11-22, level60-stat-curve round S23, user ruling 16: Balance x0.91, a Balance-only spell).'
           ' sp_potency 104.6717 -> 106.76513 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Balance x1.02 from the pre-R1 values).'
-          ' sp_potency 106.76513 -> 91.81801 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).',
+          ' sp_potency 106.76513 -> 91.81801 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Balance x0.86 (pet treants unchanged)).'
+          ' sp_potency 91.81801 -> 90.3489 (x0.984) (2026-11-28, gear-scaling GS5 M3, user ruling: Balance -1.5% DPS-neutral trim).'
+          ' sp_potency 90.3489 -> 74.0861 (x0.82) (2026-11-29, gear-scaling GS5 P4, user ruling: Balance DPS trim, Shooting Stars gave Starsurge +158 DPS against the +90 P2 paid for).'
+          ' sp_potency 74.0861 -> 54.78667 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Balance x0.818 uniform; Wrath and Moonfire are shared with Restoration and stay, so the Balance-only spells and treants take x0.7395).',
     raw_overrides={'BaseLevel': 22, 'SpellLevel': 22, 'MaxLevel': 80, 'FacingCasterFlags': 1, 'PreventionType': 1, 'DefenseType': 1, 'ProcChance': 101, 'SpellClassSet': 7, 'SpellClassMask_3': STARSURGE, 'ShapeshiftMask': 1073741824, 'SpellVisualID_1': 90018, 'Speed': 35.0, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Launches a surge of stellar energies at the target, dealing {pot1} Astral damage.', 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 trained_by(starsurge_200333, trainer_id=216, req_level=22, money_cost=3000)
@@ -2247,8 +2298,9 @@ fury_of_elune_200336 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=6, apply_aura=226, amplitude=500),
     ],
     spell_icon_id=90111,
-    notes='NEW (druid-rework BALANCE §5 "Fury of Elune"), talent (10,1) on repurposed 1923: the aura sits on the target so the beam follows it for free; OnEffectPeriodic casts 200338/200339 each tick, OnCast casts 200340 Celestial Alignment and halves the running Starsurge cooldown (spell_dru_fury_of_elune, WP-B); icon 90111 mined (build_patch_i.py: ability_druid_cresentburn); SpellVisualID_1 90019 (patch_druid_vfx_models.py): the aura\'s StateKit carries Ascension\'s Fury of Elune beam model (cfx_druid_furyofelune_statebase) and looping beam sound on the target for the aura\'s duration',
-    raw_overrides={'BaseLevel': 60, 'SpellLevel': 60, 'MaxLevel': 80, 'DefenseType': 1, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 7, 'ShapeshiftMask': 1073741824, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'SpellVisualID_1': 90019, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Calls down a beam of celestial energy that follows the target for $d, dealing $200338s1 Astral damage every 0.5 sec, and half that to other enemies within 8 yards. You also gain Celestial Alignment for 8 sec, granting the benefits of both Solar and Lunar Eclipse, with your Astral damage taking both bonuses, and halving the cooldown of Starsurge.', 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    notes='NEW (druid-rework BALANCE §5 "Fury of Elune"), talent (10,1) on repurposed 1923: the aura sits on the target so the beam follows it for free; OnEffectPeriodic casts 200338/200339 each tick, OnCast casts 200340 Celestial Alignment and halves the running Starsurge cooldown (spell_dru_fury_of_elune, WP-B); icon 90111 mined (build_patch_i.py: ability_druid_cresentburn); SpellVisualID_1 90019 (patch_druid_vfx_models.py): the aura\'s StateKit carries Ascension\'s Fury of Elune beam model (cfx_druid_furyofelune_statebase) and looping beam sound on the target for the aura\'s duration'
+          ' AttributesEx5 0 -> 0x2000 SPELL_HASTE_AFFECTS_PERIODIC (2026-11-30, gear-scaling S6, user ruling: Fury of Elune\'s pulses gain haste): the 0.5 s pulse shortens with spell haste inside the fixed 8 sec, the last pulse carries the leftover fraction (spell_dru_fury_of_elune_aura -> spell_dru_hasted_pulse_final_tick).',
+    raw_overrides={'BaseLevel': 60, 'SpellLevel': 60, 'MaxLevel': 80, 'AttributesEx5': 0x2000, 'DefenseType': 1, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 7, 'ShapeshiftMask': 1073741824, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'SpellVisualID_1': 90019, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Calls down a beam of celestial energy that follows the target for $d, dealing $200338s1 Astral damage every 0.5 sec (faster with your haste), and half that to other enemies within 8 yards. You also gain Celestial Alignment for 8 sec, granting the benefits of both Solar and Lunar Eclipse, with your Astral damage taking both bonuses, and halving the cooldown of Starsurge.', 'EquippedItemClass': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 scripted_by(fury_of_elune_200336, 'spell_dru_fury_of_elune')
 
@@ -2519,7 +2571,7 @@ pulverize_200421 = spell(
     notes="NEW (druid-rework FERAL §4 'Pulverize', §11.4, WP-BRIEF §3): physical SCHOOL_DAMAGE, not a weapon attack "
           "(60 + 5/level from level 22, ~350 at 80, +0.30 AP - 2.5x Upheaval, keeping Upheaval at 40% of Pulverize), "
           "eff1 20 = +% damage per Lacerate application consumed; spell_dru_pulverize requires 3 Lacerate "
-          "stacks, multiplies by (1 + 0.20 x stacks) x (1 + 0.25 x Swell), then resets Lacerate to 1 and consumes up to 2 "
+          "stacks, multiplies by (1 + 0.20 x stacks) x (1 + 0.10 x Swell; 0.25 before GS5 C3), then resets Lacerate to 1 and consumes up to 2 "
           "Swell. Learned at 22 (§13 Q11). Visual: Mangle (Bear)'s. potency-system (PLAN P6 step 5, Feral pass): "
           "eff0 is ap-only (old coefficient 0/0.30) - ap_potency=93.5 is druid-potency-report.md's base-implied "
           "default, matching the P5 convention; AP coefficient moves 0.30 -> 0.401, base V60 250 -> ~250 "
@@ -2542,7 +2594,7 @@ pulverize_200421 = spell(
         "Requires 3 applications of Lacerate on the target.  Deals {pot1} damage, increased by $s2% "
         "for each application of your Lacerate on the target, then consumes Lacerate and reapplies it with 1 "
         "application.  "
-        "Consumes up to 2 stacks of Swell, increasing damage by 25% per stack consumed.",
+        "Consumes up to 2 stacks of Swell, increasing damage by 10% per stack consumed.",
         **_BEAR_ATTACK_RAW, BaseLevel=22, SpellLevel=22, MaxLevel=80, SpellClassMask_3=PULVERIZE,
         SpellVisualID_1=6586, DurationIndex=0,
     ),
@@ -2570,7 +2622,7 @@ upheaval_200422 = spell(
     spell_icon_id=66,
     notes="NEW (druid-rework FERAL §4 'Upheaval', §11.4, WP-BRIEF §3): physical SCHOOL_DAMAGE, not a weapon attack "
           "to up to 10 enemies within 8 yd; spell_dru_upheaval keeps the 10 closest, applies "
-          "sqrt(5/N) past 5 and (1 + 0.25 x Swell), consumes up to 2 Swell once per cast. Upheaval-only family bit "
+          "sqrt(5/N) past 5 and (1 + 0.10 x Swell since GS5 C3, was 0.25), consumes up to 2 Swell once per cast. Upheaval-only family bit "
           "(reclaimed dword 3 0x20000, CORE-AUDIT row 23). Learned at 34. Visual: Swipe (Bear)'s. "
           "potency-system (PLAN P6 step 5 follow-up, 2026-10-01): ap-only (old coefficient 0/0.12, via the removed "
           "bonus_coefficients() below) - ap_potency=33.6 is druid-potency-report.md's base-implied default, matching "
@@ -2580,7 +2632,7 @@ upheaval_200422 = spell(
           "tank wave on the Normal-tier kits, user ruling: Bear tank option A, the hidden form-8 aura 200473). Effect 1 ap_potency 33.6 -> 25.536 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Bear DPS and Bear tank shared x0.76).",
     raw_overrides=_feral_new_raw(
         "Slams the ground, dealing {pot1} damage to up to $i enemies within $a1 yards.  "
-        "When more than 5 enemies are hit, the damage to each is reduced.  Consumes up to 2 stacks of Swell, increasing damage by 25% per "
+        "When more than 5 enemies are hit, the damage to each is reduced.  Consumes up to 2 stacks of Swell, increasing damage by 10% per "
         "stack consumed.  Deals $200473s1% more damage in Bear Form.",
         **_BEAR_ATTACK_RAW, BaseLevel=34, SpellLevel=34, MaxLevel=80, MaxTargets=10, SpellClassMask_3=UPHEAVAL,
         SpellVisualID_1=189, DurationIndex=0,
@@ -2665,16 +2717,20 @@ bestial_fury_200425 = spell(
           "3.5 sec swing is spellshapeshiftform_dbc form 5 (druid_talents.py). Clicking it again cancels the form; "
           "spell_dru_bestial_fury then recasts Bear Form 5487 keeping rage. spell_custom_attr POSITIVE (druid_talents.py) "
           "so the armor/threat penalties don't make it a debuff. No family bit. Form-spell layout and shift visual "
-          "copied from Bear Form 5487; StanceBarOrder left 0 (same as Bear Form - the plan names no slot).",
+          "copied from Bear Form 5487; StanceBarOrder left 0 (same as Bear Form - the plan names no slot). "
+          "+20% physical damage done rides on the hidden linked aura 200475 (2026-12-01, gear-scaling GS5 S12, user "
+          "ruling Bear B; tooltip $200475s1%). 200475 +20% -> +35% (2026-12-02, gear-scaling GS5 step 5 ilvl 66 "
+          "retune, user ruling: Bear DPS x1.121; the tooltip follows $200475s1%).",
     raw_overrides=_feral_new_raw(
         "Toggle.  Enter a Bestial Fury while in Bear Form, reducing your armor by $s2% and the threat you generate by "
         "$s3%.  Your attack speed becomes 3.5 sec, increasing the damage of each swing, and rage generated from damage "
-        "dealt is increased by $200437s1%.  While active, Maul grants Swell, increasing your physical damage by "
+        "dealt is increased by $200437s1%.  Your physical damage is increased by $200475s1%.  While active, Maul "
+        "grants Swell, increasing your physical damage by "
         "$200426s1% per stack, stacking up to $200426u times.  Ironfur, Savage Defense and Survival Instincts cannot be "
         "used while active and are removed when it begins.  Leaving Bear Form ends Bestial Fury; toggling it off "
         "removes all Swell and returns you to Bear Form.",
         "Armor reduced by $s2%.  Threat generated reduced by $s3%.  Attack speed slowed to 3.5 sec.  Rage from damage "
-        "dealt increased by $200437s1%.",
+        "dealt increased by $200437s1%.  Physical damage done increased by $200475s1%.",
         AttributesEx=98304, AttributesEx4=2097152, ActiveIconID=122, RangeIndex=1, ShapeshiftMask=SS_ANY_BEAR,
         StartRecoveryCategory=0, StartRecoveryTime=0, SpellVisualID_1=653,
     ),
@@ -2695,7 +2751,7 @@ savage_bite_200439 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.22254, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=20.98951, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90122,  # spell_druid_bearhug, build_patch_i.py
     notes="NEW (docs/reworks/druid-feral.md §2, FERAL-ADDENDUM §3.3): physical SCHOOL_DAMAGE, not a weapon "
@@ -2722,7 +2778,11 @@ savage_bite_200439 = spell(
           ' Effect 1 ap_potency 93.06 -> 71.66 (2026-10-08, DPS balance pass, user ruling: Bear DPS Savage Bite x0.77, round 10).'
           ' Effect 1 ap_potency 71.66 -> 57.33 (2026-10-12, melee-haste-gcd T4, user ruling: Bear DPS Savage Bite x0.80). Effect 1 ap_potency 57.33 -> 84.13 (2026-10-12, melee-haste-gcd T4-FIX, Predatory Strikes leak removed). Effect 1 ap_potency 84.13 -> 65.11662 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Bear DPS x0.774).'
           ' ap_potency 65.11662 -> 56.65146 (2026-11-26, raid-buff-sets retune R1 revised, user ruling: Bear DPS x0.87 from the pre-R1 values).'
-          ' ap_potency 56.65146 -> 40.22254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.71).',
+          ' ap_potency 56.65146 -> 40.22254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Bear DPS x0.71).'
+          ' ap_potency 40.22254 -> 22.1224 (x0.55) (2026-11-29, gear-scaling GS5 C3 Bear DPS trim, C2 1,632 -> ~1,520 on'
+          ' Bestial-Fury-only lines: Savage Bite 151 DPS x0.45 = -68 and Swell spenders +25% -> +10% per stack, Pulverize'
+          ' 189 DPS x0.8 = -38; C1 Bear B doubled the Tooth and Claw rolls under Berserk, so Savage Bite carries the gain).'
+          ' ap_potency 22.1224 -> 20.98951 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Bear DPS x1.121 via Bestial Fury +20% -> +35% (x1.125), Savage Bite x0.94879 takes back the 0.4% overshoot).',
     raw_overrides=_feral_new_raw(
         "Requires Tooth and Claw.  Deals {pot1} damage.  Consumes 1 charge of Tooth and "
         "Claw.",
@@ -2853,7 +2913,7 @@ primal_wrath_200472 = spell(
         # Every enemy within 8 yd of the druid (A 22 TARGET_SRC_CASTER / B 15 TARGET_UNIT_SRC_AREA_ENEMY, like
         # Thrash). 3.112 = 2.394 x 1.3, 5.733 = 4.41 x 1.3 (real ratios 1.29992 and 1.3).
         Effect(type=EffectType.APPLY_AURA, mechanic=15, implicit_target_a=22, implicit_target_b=15,
-               apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=2.4118, cp_ap_potency=4.44307,
+               apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000, ap_potency=2.29037, cp_ap_potency=4.21936,
                potency_kind='periodic', radius_yards=8.0),
     ],
     spell_icon_id=1116,  # INV_Misc_MonsterClaw_02 (no other druid spell uses it)
@@ -2874,6 +2934,7 @@ primal_wrath_200472 = spell(
         "only). spell_group 1306 with Rip, stack rule 2 (EXCLUSIVE_FROM_SAME_CASTER, druid_talents.py): a target "
         "holds one of the two from each druid, the newest. Learned at 42 (trainer 216, like Swipe (Cat)), Feral "
         "Combat skill line row 30441. Visual: Swipe (Cat)'s 13170. Effect 1 ap_potency 3.112 -> 2.4118 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Effect 1 cp_ap_potency 5.733 -> 4.44307 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Tooltip 5-point term (102 + 0.1816 x AP) -> (79 + 0.1407 x AP) per tick (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775)."
+        ' ap_potency 2.4118 -> 2.29037; cp_ap_potency 4.44307 -> 4.21936 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965). Tooltip 5-point term (79 + 0.1407 x AP) -> (75 + 0.1336 x AP) per tick (x0.94965).'
     ),
     raw_overrides={
         'AttributesEx': 1049088, 'AttributesEx6': 8388608,  # Rip's (finisher, combo points)
@@ -2884,7 +2945,7 @@ primal_wrath_200472 = spell(
         # "Combo points don't scale with level") + (3.112 + 5 x 5.733) / 100 x 2 / 3.5 = 0.1816 x AP, over 6 ticks (WS2 Normal trim x0.775: 79 and 0.1407).
         'Description_Lang_enUS': (
             'Finishing move that rips every enemy within $a1 yards, causing them to bleed.  Damage increases per '
-            'combo point and by your attack power:\r\n   5 points: ${($m1+79+0.1407*$AP)*6} damage over $d.'
+            'combo point and by your attack power:\r\n   5 points: ${($m1+75+0.1336*$AP)*6} damage over $d.'
             '\r\n\r\nPrimal Wrath and Rip share one bleed: a target holds only one of them from you, the newest.'
         ),
         'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
@@ -2924,9 +2985,9 @@ thrash_cat_200474 = spell(
     duration_ms=12000,
     effects=[
         # Thrash 200423's hit and bleed at the same potency, 8 yd around the druid (Thrash is 10 yd).
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=70.09875, potency_kind='direct', implicit_target_a=22,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=66.56928, potency_kind='direct', implicit_target_a=22,
                implicit_target_b=15, radius_yards=8.0),
-        Effect(type=EffectType.APPLY_AURA, ap_potency=11.532, potency_kind='periodic', mechanic=15, implicit_target_a=22,
+        Effect(type=EffectType.APPLY_AURA, ap_potency=10.95136, potency_kind='periodic', mechanic=15, implicit_target_a=22,
                implicit_target_b=15, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000, radius_yards=8.0),
         # Swipe (Cat)'s combo point effect: on the explicit target only (base 0 + 1 die = 1 point), so one per cast.
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
@@ -2947,6 +3008,7 @@ thrash_cat_200474 = spell(
         "and Berserk's +4 combo points (builder lists without it, like Swipe (Cat)), the Bestial Fury Swell script "
         "(spell_dru_thrash is not bound). Stacks with bear Thrash (a different spell). Learned at 30 with Thrash "
         "(trainer 216), Feral Combat skill line row 30442. Visual: Thrash's 189. Effect 1 ap_potency 90.45 -> 70.09875 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Effect 2 ap_potency 14.88 -> 11.532 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775)."
+        ' ap_potency 70.09875 -> 66.56928; ap_potency 11.532 -> 10.95136 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965).'
     ),
     raw_overrides={
         'AttributesEx': 134218240, 'CastingTimeIndex': 1, 'DefenseType': 2, 'PreventionType': 2, 'ProcChance': 101,

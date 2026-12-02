@@ -5,7 +5,9 @@ Split from a single source/classes/deathknight.py via split_class_file.py (.agen
 """
 
 from lib.dsl import AuraType, DispelType, Effect, EffectType, Mechanic, PowerType, RANGE_SELF, School
-from lib.dsl.registry import const, pot_text, procs_on, scripted_by, spell, talent_mult, tooltip_vars, unbind_script
+from lib.dsl.registry import (
+    const, pot_text, procs_on, product, scripted_by, spell, talent_mult, tooltip_vars, unbind_script,
+)
 
 from . import _masks as m
 from .deathknight_blood import sanguine_ground_tooltip_1252
@@ -167,13 +169,53 @@ mind_freeze_47528 = spell(
 )
 
 
+# Death Coil's damage missile (stock spell, launched by spell_dk_death_coil). Gear-scaling GS5 S17 (2026-12-02, user
+# ruling option A): the damage moves onto the potency system. Attack power potency 40 is about the old Coil at ilvl 66
+# (flat 206 + 0.1173 x ~1,400 attack power = ~370; potency 40 = ~76 base x the weapon factor + 0.199 x attack power);
+# its flat part grows with the main-hand weapon like every attack power potency spell. The step 5 spell_bonus_data
+# row (ap 0.1173) is gone (the generator writes the potency attack power row); the heal 47633 still reads 47541's flat.
+# Was a legacy row in source/spells/npc.csv (BasePoints 599, never read: the script supplied 47541's value).
+death_coil_47632 = spell(
+    id=47632,
+    name='Death Coil',
+    school=School.SHADOW,
+    attributes=262144,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=30.0,
+    duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.0, potency_kind='direct', implicit_target_a=6),
+    ],
+    spell_icon_id=88,
+    notes='pulled from existing data (pull_dsl.py; was the legacy npc.csv row). Effect 1 BasePoints 599 (a script base'
+          ' replaced it) + spell_bonus_data ap 0.15 (0.1173 in GS5 step 5) -> ap_potency 40 (2026-12-02, gear-scaling GS5'
+          ' S17, user ruling option A: Death Coil damage on the potency system, round value sized to hold Minion and'
+          ' Plague at ilvl 66; spell_dk_death_coil casts it with no script base). BaseLevel dropped (the generator owns'
+          ' it on a potency spell).',
+    raw_overrides={'AttributesEx': 512, 'AttributesEx2': 1073741824, 'AttributesEx3': 262656, 'AttributesEx6': 32,
+                   'FacingCasterFlags': 1, 'CastingTimeIndex': 1, 'ProcChance': 101, 'SpellLevel': 55, 'Speed': 24.0,
+                   'EquippedItemClass': -1, 'SpellVisualID_1': 10755, 'SpellPriority': 50,
+                   'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188,
+                   'Description_Lang_enUS': 'Fire a blast of unholy energy, causing {pot1} Shadow damage to an enemy'
+                                            ' target.',
+                   'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712172, 'SpellClassSet': 15,
+                   'SpellClassMask_1': 8192, 'SpellClassMask_3': 1, 'DefenseType': 1, 'PreventionType': 1,
+                   'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
+                   'RuneCostID': 441},
+)
+
+
 # U28 (S3-HANDOFF, S3a A4): Death Coil's tooltip shows Morbidity (48963 / 49564 / 49565 eff0 DUMMY +5/10/15%). Replaces
-# the stock grab-bag entry 84 for this spell; only $damage and $healing are read, with the stock Glyph of Death Coil
-# (63333) terms kept.
+# the stock grab-bag entry 84 for this spell; only $healing is read now (the damage text is pot_text of 47632, GS5
+# S17), with the stock Glyph of Death Coil (63333) terms kept.
 death_coil_tooltip_1281 = tooltip_vars(
     1281, 'Morbidity: Death Coil damage and healing on the Death Coil tooltip',
     morb=talent_mult([48963, 49564, 49565], effect=1),
-    damage='$?s63333[${$m1*1.15*$<morb>}][${$m1*$<morb>}]',
+    gmorb=product('morb', 1.15),
     healing='$?s63333[${$m1*1.15*1.5*$<morb>}][${$m1*1.5*$<morb>}]',
 )
 
@@ -196,8 +238,8 @@ death_coil_47541 = spell(
     ],
     spell_icon_id=88,
     tooltip_vars=death_coil_tooltip_1281,
-    notes='RETUNE 2026-10-25 (re-anchor): 196 at 60 (stock rank 1 167 at 55 and rank 2 208 at 62, interpolated at 60), 17 at the learn level 4 (196 x C(4) / C(60), the potency level curve), linear between (bp 16, 3.1965 per level); the bootstrap slope 11.04 from level 4 made it 785 at 60. S3a (U28): SpellDescriptionVariableID 84 -> declared tooltip_vars 1281 ($damage / $healing x Morbidity, stock glyph terms kept). pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 55); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 5 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Effect 1 points_per_level 3.1965 -> 3.3714 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05 on the flat part, 196 -> 205.8 at level 60, 17 at level 4 unchanged; the 0.15 AP coefficient lives in spell_bonus_data 47632 and is untouched; Death Coil is also cast by Blood and Frost).',
-    raw_overrides={'AttributesEx': 1024, 'AuraDescription_Lang_Mask': 16712174, 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Fire a blast of unholy energy, causing $<damage> Shadow damage to an enemy target or healing $<healing> damage from a friendly Undead target$?s58677[.  Refunds $58677s1 runic power when used to heal.][.]', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 160, 'RuneCostID': 422, 'SpellClassMask_1': 8192, 'SpellClassSet': 15, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 10755, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='RETUNE 2026-10-25 (re-anchor): 196 at 60 (stock rank 1 167 at 55 and rank 2 208 at 62, interpolated at 60), 17 at the learn level 4 (196 x C(4) / C(60), the potency level curve), linear between (bp 16, 3.1965 per level); the bootstrap slope 11.04 from level 4 made it 785 at 60. S3a (U28): SpellDescriptionVariableID 84 -> declared tooltip_vars 1281 ($damage / $healing x Morbidity, stock glyph terms kept). pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 55); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 5 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Effect 1 points_per_level 3.1965 -> 3.3714 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05 on the flat part, 196 -> 205.8 at level 60, 17 at level 4 unchanged; the 0.15 AP coefficient lives in spell_bonus_data 47632 and is untouched; Death Coil is also cast by Blood and Frost). Damage text: pot_text of the damage missile 47632 (2026-12-02, gear-scaling GS5 S17: Death Coil damage on the potency system; this flat now feeds only the heal 47633).',
+    raw_overrides={'AttributesEx': 1024, 'AuraDescription_Lang_Mask': 16712174, 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Fire a blast of unholy energy, causing $?s63333[' + pot_text(death_coil_47632, var='gmorb') + '][' + pot_text(death_coil_47632, var='morb') + '] Shadow damage to an enemy target or healing $<healing> damage from a friendly Undead target$?s58677[.  Refunds $58677s1 runic power when used to heal.][.]', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 160, 'RuneCostID': 422, 'SpellClassMask_1': 8192, 'SpellClassSet': 15, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 10755, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 scripted_by(death_coil_47541, 'spell_dk_death_coil_unholy')  # S3a: Morbidity, Doomed Bidding, Shadow Infusion, Harbinger (stock -47541 stays)
@@ -494,8 +536,8 @@ frost_strike_49143 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.504, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=80, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=6.6702, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2740,
@@ -509,6 +551,7 @@ frost_strike_49143 = spell(
         'EFFECT_3 stays empty. 40 RP cost (PowerType 6 / ManaCost 400), RuneCostID 621 (0,0,0,0) kept.'
         ' weapon_potency 62 -> 105 (105.4 rounded to a whole number, so x1.694) and sp_potency 5.15 -> 8.755 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost Strike x1.70 so FrostDkObliterationSim 1T keeps ~1,080 after the Breath x0.70 cut; shared by every Frost DK build).'
         ' weapon_potency 105 -> 90 (x0.857, a multiple of 5) and sp_potency 8.755 -> 7.504 (x0.857) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' weapon_potency 90 -> 80 (x0.889, a multiple of 5) and sp_potency 7.504 -> 6.6702 (x0.889) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910; shared Frost spells x~0.9273 (Breath lands with Gravefrost 60%), Obliteration makes up with its Threat of Thassarian off-hand copies; the Threat of Thassarian copy 66196 is cut on its own).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly strike the enemy, dealing $s1% weapon damage plus {pot2.avg} as Frost damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 621, 'SpellClassMask_2': m.FROST_STRIKE, 'SpellClassSet': 15, 'SpellLevel': 10, 'SpellVisualID_1': 11612, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -561,7 +604,7 @@ howling_blast_49184 = spell(
     range_yards=20.0,
     effects=[
         Effect(type=EffectType.DUMMY, base_points=149, implicit_target_a=6),
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=84.15, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=78.0323, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=53, implicit_target_b=16, radius_yards=10.0,
                trigger_spell=55095),
     ],
@@ -582,6 +625,7 @@ howling_blast_49184 = spell(
         'EFFECT_1 trigger of Freezing Fog 59052 (a SPELLMOD_COST on this spell). '
         'ap_potency 90 -> 99 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Howling Blast +10%).'
         ' Effect 1 ap_potency 99 -> 84.15 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' Effect 1 ap_potency 84.15 -> 78.0323 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910; shared Frost spells x~0.9273 (Breath lands with Gravefrost 60%), Obliteration makes up with its Threat of Thassarian off-hand copies).'
     ),
     raw_overrides={'AttributesEx': 134217864, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Blast the target with a frigid wind, dealing {pot2} Frost damage to all enemies within 10 yards and infecting them with Frost Fever.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_3': 1, 'EffectSpellClassMaskA_1': 14684919, 'EffectSpellClassMaskB_1': 12589815, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RuneCostID': 647, 'SpellClassMask_2': 2, 'SpellClassSet': 15, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 11617, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -755,8 +799,9 @@ summon_gargoyle_49206 = spell(
         Effect(type=EffectType.TRIGGER_SPELL, base_points=2, implicit_target_a=1, trigger_spell=61777),
     ],
     spell_icon_id=1577,
-    notes='pulled from existing data; dk-rework S3a (D13): 26 s duration (index 30122), 0 RP (RuneCostID 652 was inert on PowerType 6), 120 s cooldown. The AI despawns the Gargoyle by 24 s. 61777 (stock 30 s dummy, no reader) is left alone.',
-    raw_overrides={'AttributesEx': 131072, 'AttributesEx5': 1024, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Under attack from a Gargoyle.', 'BaseLevel': 55, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A Gargoyle flies into the area and bombards your target with Nature damage for 20 sec. Each Gargoyle Strike infects the target with a Festering Wound. If you know Necromancy, each Gargoyle Strike instead increases the damage of your minions by 3% until the Gargoyle leaves, stacking up to 10 times. Each 10 Runic Power you spend while it is active increases its damage by 1%.', 'DefenseType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMiscValueB_1': 209, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RuneCostID': 0, 'SpellClassMask_2': 128, 'SpellClassSet': 15, 'SpellLevel': 55, 'SpellVisualID_1': 11833, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='pulled from existing data; dk-rework S3a (D13): 26 s duration (index 30122), 0 RP (RuneCostID 652 was inert on PowerType 6), 120 s cooldown. The AI despawns the Gargoyle by 24 s. 61777 (stock 30 s dummy, no reader) is left alone.'
+          ' Tooltip "a Festering Wound" -> "two Festering Wounds" per Gargoyle Strike (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A, GARGOYLE_STRIKE_WOUNDS 2).',
+    raw_overrides={'AttributesEx': 131072, 'AttributesEx5': 1024, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Under attack from a Gargoyle.', 'BaseLevel': 55, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A Gargoyle flies into the area and bombards your target with Nature damage for 20 sec. Each Gargoyle Strike infects the target with two Festering Wounds. If you know Necromancy, each Gargoyle Strike instead increases the damage of your minions by 3% until the Gargoyle leaves, stacking up to 10 times. Each 10 Runic Power you spend while it is active increases its damage by 1%.', 'DefenseType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectMiscValueB_1': 209, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RuneCostID': 0, 'SpellClassMask_2': 128, 'SpellClassSet': 15, 'SpellLevel': 55, 'SpellVisualID_1': 11833, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 

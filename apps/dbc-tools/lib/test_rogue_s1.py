@@ -202,7 +202,7 @@ AMOUNTS = (
     + [(i, 2, AURA_PCT, v) for i, v in zip((14156, 14160, 14161), (1, 2, 3))]      # Ruthlessness pct DOT
     + [(COLD_BLOOD, 1, AURA_FLAT, 100), (COLD_BLOOD, 2, AURA_PCT, 20), (COLD_BLOOD, 3, AURA_FLAT, 5)]
     + [(HFB, 1, AURA_PCT, -50), (BS_BUFF, 1, AURA_PCT, -100)]
-    + [(CB_AFTER, 1, 52, 4), (SF_HASTE, 1, 31, 70), (TB_DEBUFF, 1, 271, 10)]       # R10: 52, not 57
+    + [(CB_AFTER, 1, 52, 4), (SF_HASTE, 1, 31, 70), (TB_DEBUFF, 1, 271, 30)]       # R10: 52, not 57; GS5 C1 TB 30%
     + [(REM_CRIT, 1, AURA_FLAT, 25), (REM_POISON, 1, AURA_PCT, 10), (REM_POISON, 2, AURA_PCT, 10)]
     + [(OVERKILL_BUFF, 1, 110, 20), (DS_ENERGIZE, 1, None, 1)]
     + [(i, 1, AURA_FLAT, v) for i, v in zip(VP_HELPERS, (1000, 2000, 3000))]       # Vile Poisons helpers
@@ -242,11 +242,12 @@ SDV_ATTACH = {1320: (203701, 203702, 203703, ENVENOM), 1321: (51723,), 1322: (GA
 CONSTS = {
     "MUTILATE_PER_POISON_PCT": 15, "MUTILATE_NORMALIZED_SPEED_MS": 1700, "RUTHLESSNESS_ICD_MS": 9000,
     "DEADLY_BREW_ICD_MS": 4000, "DASHING_SCOUNDREL_ICD_MS": 1000, "DOOMBLADE_TICKS": 4,
-    "DOOMBLADE_CAPSTONE_PCT_PER_BLEED": 5, "KINGSBANE_STACK_PCT": 5, "KINGSBANE_MAX_STACKS": 50,
+    "DOOMBLADE_CAPSTONE_PCT_PER_BLEED": 5, "KINGSBANE_STACK_PCT": 5, "KINGSBANE_MAX_STACKS": 30,
     "KINGSBANE_ENVENOM_STACKS": 2, "POISON_BOMB_IMPACT_STACKS": 2, "POISON_BOMB_PULSES": 3,
     "POISON_BOMB_PULSE_MS": 2000, "POISON_BOMB_RADIUS_YD": 8, "INDISCRIMINATE_CARNAGE_RADIUS_YD": 8,
     "ZOLDYCK_HEALTH_PCT": 30, "SEAL_FATE_CAPSTONE_PCT_PER_CP": 20, "OVERKILL_TAIL_MS": 20000,
-    "QUICK_RECOVERY_ENERGY": 10, "VENOMOUS_FAN_POISON_MULT": 2, "WOUND_MASTERY_DIVISOR": 2,
+    "QUICK_RECOVERY_ENERGY": 10, "VENOMOUS_FAN_POISON_MULT": 2, "WOUND_MASTERY_PCT": 100,
+    "VILE_POISONS_MASTERY_PCT": 150,
 }
 
 TEXTS = {
@@ -318,7 +319,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
                     "EffectAuraPeriod_1": 1000, "DurationIndex": idx["d2000"], "DispelType": 0, "SpellLevel": 30,
                     "EquippedItemClass": -1,
                     "SpellClassMask_1": 0, "SpellClassMask_2": 0x80000, "SpellClassMask_3": 0x2000},
-        TB_DEBUFF: {"Effect_1": APPLY_AURA, "EffectAura_1": 271, "DurationIndex": idx["d8000"],
+        TB_DEBUFF: {"Effect_1": APPLY_AURA, "EffectAura_1": 271, "DurationIndex": idx["d10000"],  # GS5 C1: 8 -> 10 s
                     "ImplicitTargetA_1": 6, "EquippedItemClass": -1, "SpellIconID": 2269},
         REM_CRIT: {"Effect_1": APPLY_AURA, "EffectAura_1": AURA_FLAT, "EffectMiscValue_1": OP["CRIT"],
                    "DurationIndex": idx["d20000"], "ProcTypeMask": 87376, "ProcCharges": 1, "ProcChance": 100,
@@ -338,7 +339,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
                      "ProcCharges": 1, "ProcChance": 100},
         HFB: {"Effect_1": APPLY_AURA, "EffectAura_1": AURA_PCT, "EffectMiscValue_1": OP["ACTIVATION"],
               "Effect_2": 0, "Effect_3": 0, "TargetAuraState": 0, "StartRecoveryCategory": 0, "StartRecoveryTime": 0,
-              "ManaCost": 0, "RecoveryTime": 120000, "DurationIndex": idx["d10000"], "DispelType": 9},
+              "ManaCost": 0, "RecoveryTime": 120000, "DurationIndex": idx["d20000"], "DispelType": 9},  # GS5 C1: 20 s
         ENVENOM: {"Effect_2": APPLY_AURA, "EffectAura_2": AURA_FLAT, "EffectMiscValue_2": OP["CRIT"],
                   "ImplicitTargetA_2": 1},
         31226: {"SpellIconID": 1960, "Effect_1": APPLY_AURA, "EffectAura_1": 231, "Effect_2": APPLY_AURA,

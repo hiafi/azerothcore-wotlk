@@ -151,9 +151,9 @@ SPECS: dict[str, tuple] = {
     "Impale": (IMPALE, [(0, AURA_SPELLMOD_PCT, OP_CRIT_DAMAGE_BONUS, (9, 19), (0x26604CEE, 0xC745, 0xF))],
                PASSIVE_ROW, {}),
     "Deep Wounds": ((12834, 12849, 12867),
-                    [(0, AURA_PROC_TRIGGER, 0, (0, 0, 0), Z), (1, AURA_DUMMY, 0, (10, 21, 32), Z)], PASSIVE_ROW,
+                    [(0, AURA_PROC_TRIGGER, 0, (0, 0, 0), Z), (1, AURA_DUMMY, 0, (9, 19, 29), Z)], PASSIVE_ROW,
                     {"EffectTriggerSpell_1": (12162, 12850, 12868)}),
-    "Improved Overpower": ((12290, 12963), [(0, AURA_SPELLMOD_FLAT, OP_CRIT, (19, 39), (0x4, 0, 0))],
+    "Improved Overpower": ((12290, 12963), [(0, AURA_SPELLMOD_FLAT, OP_CRIT, (29, 59), (0x4, 0, 0))],  # GS5 S7
                            PASSIVE_ROW, {}),
     "Two-Handed Weapon Specialization": ((12163, 12711, 12712),
                                          [(0, AURA_DMG_DONE_PCT, 1, (0, 1, 2), Z),
@@ -209,7 +209,7 @@ SPECS: dict[str, tuple] = {
 S2_SPELLMOD_RANK_IDS = tuple(sid for name, spec in SPECS.items() for sid in spec[0])
 
 # Sudden Death keeps the stock lookup shape (Execute's rage-kept clause reads effect index 1)
-SUDDEN_DEATH_E0_BP, SUDDEN_DEATH_E1_BP, SUDDEN_DEATH_CHANCE = (4, 9, 14), (2, 6, 9), (5, 10, 15)
+SUDDEN_DEATH_E0_BP, SUDDEN_DEATH_E1_BP, SUDDEN_DEATH_CHANCE = (4, 9, 14), (2, 6, 9), (5, 10, 15)  # GS5 P4 (P2: 10/20/30)
 
 # ---- the new ids: exact column pins ------------------------------------------------------------------------------
 # durations by index (R21)
@@ -237,7 +237,7 @@ NEW_ROW_PINS: dict[int, dict] = {
                 "EquippedItemSubclass": 173555, "SpellLevel": 40, "BaseLevel": 40, "RecoveryTime": 20000,
                 "Category": 0, "CategoryRecoveryTime": 0, "ManaCost": 200, "StartRecoveryCategory": 133,
                 "StartRecoveryTime": 1500, "DefenseType": 2, "Effect_1": EFF_WEAPON_PERCENT,
-                "EffectBasePoints_1": 364, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
+                "EffectBasePoints_1": 314, "Effect_2": EFF_TRIGGER_SPELL, "EffectTriggerSpell_2": CS_DEBUFF},
     # ... and its debuff: a visible DUMMY (never aura 271), per caster, d2 0x2
     CS_DEBUFF: {"Name_Lang_enUS": "Colossus Smash", "Attributes": 0, "AttributesEx3": ATTR3_ONE_INSTANCE_PER_CASTER,
                 "SpellClassSet": 4, "SpellClassMask_3": 0x2, "DurationIndex": DUR["6s"], "EquippedItemClass": -1,
@@ -264,7 +264,7 @@ NEW_ROW_PINS: dict[int, dict] = {
     WHIRL: {"Name_Lang_enUS": "Bladestorm", "Attributes": 0x50010, "AttributesEx3": 0x10000,
             "SpellClassSet": 4, "SpellClassMask_1": 0, "SpellClassMask_2": 0x4000, "SpellClassMask_3": 0,
             "MaxTargets": 5, "DefenseType": 2, "SpellLevel": 50, "BaseLevel": 50, "Effect_1": EFF_WEAPON_PERCENT,
-            "EffectBasePoints_1": 149, "ImplicitTargetA_1": 22, "ImplicitTargetB_1": 15, "EffectRadiusIndex_1": 14},
+            "EffectBasePoints_1": 139, "ImplicitTargetA_1": 22, "ImplicitTargetB_1": 15, "EffectRadiusIndex_1": 14},
     # D5 Deep Wounds holder (visible, 6 s, periodic dummy every 1000 ms, d1 0x10) and the hidden tick (no crit)
     DW_HOLDER: {"Name_Lang_enUS": "Deep Wounds", "Attributes": 0, "SpellClassSet": 4, "SpellClassMask_2": 0x10,
                 "DurationIndex": DUR["6s"], "Effect_1": EFF_APPLY_AURA, "EffectAura_1": AURA_PERIODIC_DUMMY,
@@ -312,10 +312,10 @@ NEW_ROW_PINS: dict[int, dict] = {
     # D18 Second Wind heal: hidden HEAL
     SECOND_WIND_HEAL: {"Name_Lang_enUS": "Second Wind", "Attributes": 0x80, "Effect_1": EFF_HEAL,
                        "AttributesEx2": 0},
-    # D17 the sword strike: 120% weapon, melee DmgClass, hidden, not crit-locked
+    # D17 the sword strike: 115% weapon (120% until GS5 step 5), melee DmgClass, hidden, not crit-locked
     SWORD_STRIKE: {"Name_Lang_enUS": "Weapon Specialization", "Attributes": 0x80, "AttributesEx2": 0,
                    "AttributesEx3": 0x10000, "AttributesEx4": 0x800000, "DefenseType": 2, "RangeIndex": 13,
-                   "Effect_1": EFF_WEAPON_PERCENT, "EffectBasePoints_1": 119},
+                   "Effect_1": EFF_WEAPON_PERCENT, "EffectBasePoints_1": 114},
 }
 VISIBLE_IDS = (CS_DEBUFF, AVATAR, SWEEPING, SWEEPING_COPY, WHIRL, DW_HOLDER, MOMENTUM_BUFF, JUGGERNAUT_BUFF,
                *SOA_BUFFS, ENDLESS_RAGE_BUFF, EXPLOITER_DEBUFF, *WRECKING_BUFFS, ANGER_CAPSTONE)
@@ -330,7 +330,7 @@ SPELL_LEVELS = {12294: 20, 204493: 30, 204490: 40, 46924: 50, 204495: 50, 204492
 # aura texts of the visible buffs ("Shows a buff" lines of docs/reworks/warrior-arms-rework.md)
 AURA_TEXTS = {
     CS_DEBUFF: "Taking more damage from the warrior who smashed it.",
-    AVATAR: "Your attacks smash through enemy defenses.",
+    AVATAR: "Damage dealt increased by 20%. Your attacks smash through enemy defenses.",  # GS5 C6
     SWEEPING: "Your melee abilities strike nearby enemies.",
     DW_HOLDER: "Bleeding.",
     MOMENTUM_BUFF: "Your next Slam is free and stronger.",
@@ -407,9 +407,9 @@ TOOLTIP_FRAGMENTS = {
     204541: ("Generates 4 rage every 3 sec", "Charge by 10"), 204542: ("Generates 6 rage every 3 sec", "Charge by 15"),
     16493: ("critical strike damage bonus of your Warrior abilities by 10%",),
     16494: ("critical strike damage bonus of your Warrior abilities by 20%",),
-    12834: ("bleed for 11% of your melee weapon's average damage over 6 sec",),
-    12849: ("22% of your melee weapon's average damage",), 12867: ("33% of your melee weapon's average damage",),
-    12290: ("critical strike chance of your Overpower by 20%",), 12963: ("Overpower by 40%",),
+    12834: ("bleed for 10% of your melee weapon's average damage over 6 sec",),
+    12849: ("20% of your melee weapon's average damage",), 12867: ("30% of your melee weapon's average damage",),
+    12290: ("critical strike chance of your Overpower by 30%",), 12963: ("Overpower by 60%",),  # GS5 S7
     12163: ("two-handed melee weapons by 1%", "critical strike chance by 1%"),
     12711: ("two-handed melee weapons by 2%", "critical strike chance by 2%"),
     12712: ("two-handed melee weapons by 3%", "critical strike chance by 3%"),
@@ -423,7 +423,7 @@ TOOLTIP_FRAGMENTS = {
     204530: ("Sweeping Strikes by 4 sec", "from 50% to 65%"),
     12281: ("Axes and polearms: critical strike chance and critical strike damage increased by 2%",
             "Maces: armor penetration increased by 5%", "have a 3% chance to grant an extra attack",
-            "120% weapon damage, no more than once every 3 sec"),
+            "115% weapon damage, no more than once every 3 sec"),
     12812: ("increased by 4%", "armor penetration increased by 10%", "have a 6% chance"),
     12813: ("increased by 6%", "armor penetration increased by 15%", "have a 10% chance"),
     204531: ("15% more damage from your next Mortal Strike", "stacking up to 2 times", "Lasts 20 sec"),
@@ -432,7 +432,8 @@ TOOLTIP_FRAGMENTS = {
     46854: ("damage of your Deep Wounds by 15%",), 46855: ("damage of your Deep Wounds by 30%",),
     29834: ("heal you for 2% of the damage they deal", "doubled while you are below 35% health"),
     29838: ("heal you for 4% of the damage they deal",),
-    204490: ("365% weapon damage", "for 6 sec", "damage it takes from you by 15% plus your Mastery",
+    204490: ("315% weapon damage", "for 6 sec", "damage it takes from you by 22%",
+             "damage bonus is increased by 125% of your Mastery",  # GS5 S7
              "reduces the remaining cooldown of Colossus Smash by 2 sec"),
     46865: ("total Strength by 2% and Stamina by 1%", "next Mortal Strike deals 5% more damage",
             "stacking up to 2 times"),
@@ -449,7 +450,7 @@ TOOLTIP_FRAGMENTS = {
              "only strikes enemies already in combat"),
     204538: ("strikes 3 or more enemies", "again 0.5 sec later for 25% of its damage"),
     204539: ("again 0.5 sec later for 50% of its damage",),
-    # 2026-11-22 S22: Sudden Death ICD 6 -> 3 sec.
+    # 2026-11-22 S22: Sudden Death ICD 6 -> 3 sec. GS5 P2 2026-11-29: chance 10/20/30%.
     29723: ("5% chance to reset the cooldown of your Mortal Strike", "more than once every 3 sec",
             "Mortal Strike cannot trigger this effect", "keep at least 3 rage after using Execute"),
     29725: ("10% chance to reset the cooldown", "keep at least 7 rage"),
@@ -473,8 +474,10 @@ TOOLTIP_FRAGMENTS = {
     BLADESTORM: ("striking up to 5 nearby enemies",),
     WHIRL: ("up to 5 nearby enemies",),
 }
-# the capstones (D26): name -> rank spells. Colossus Smash dropped 2026-10-30 (user: its Mastery line is main text)
+# the capstones (D26): name -> rank spells. Colossus Smash dropped 2026-10-30 (user: its Mastery line is main text) and
+# back 2026-11-28 (GS5 M1, user ruling: Mastery applies only through a capstone bonus)
 CAPSTONE_RANKS = {
+    "Colossus Smash": (204490,),
     "Improved Charge": (12285, 12697), "Anger Management": (12296, 204541, 204542),
     "Taste for Blood": (56636, 56637, 56638), "Endless Rage": (29623, 204544),
 }
@@ -724,11 +727,11 @@ def check_mortal_strike_and_rend(rows: dict) -> list[str]:
     if (_i(ms, "RecoveryTime"), _i(ms, "ManaCost")) != (6000, 250):
         bad.append(f"{MORTAL_STRIKE}: cooldown / cost {(_i(ms, 'RecoveryTime'), _i(ms, 'ManaCost'))}, "
                    "expected (6000, 250) (Q2: row unchanged)")
-    if _i(ms, "EffectBasePoints_2") != 169:
-        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 169 "
+    if _i(ms, "EffectBasePoints_2") != 109:
+        bad.append(f"{MORTAL_STRIKE}: weapon percent bp {ms.get('EffectBasePoints_2')!r}, expected 109 "
                    "(D29 130%, balance 2026-10-30 x1.5 x1.4 x0.8 x1.1 x0.95: 228%, "
                    "DPS balance pass 1031 Arms x0.75: 171%, BAL1 2026-11-15 +10%: 188%, BAL2 +10%: 207%, BAL4 -5%: 197%, "
-                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%)")
+                   "S9 2026-11-21 x0.85: 167%, S13 x1.08: 180%, S19 x1.044: 188%, RBS R1 x1.21 to the nearest 5: 225%, R2 x0.956: 215%, GS3 ilvl 66 retune: 170%, GS5 M3: 155%, GS5 C3: 140%, GS5 C6: 120%, GS5 step 5: 110%)")
     # Q9 (user ruling 2026-10-30): Rend needs any melee weapon (the stock gate); the weapon talents fold into it
     # through the core's normal item-gated aura-79 path (second ruling 2026-10-30: no divide-out hook)
     if (_i(rend, "EquippedItemClass"), _i(rend, "EquippedItemSubclass")) != (2, 173555):

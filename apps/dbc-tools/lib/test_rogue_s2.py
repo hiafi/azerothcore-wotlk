@@ -185,7 +185,7 @@ AMOUNTS = (
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(SV, (20, 40))]                                   # Second Volley
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(LS, (1, 2))]                                     # Lingering Shadow
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(FIN, (20, 40))]                                  # Finality (M2a)
-    + [(HEM_R, 1, AURA_DUMMY, 30)]                                                             # Hemorrhage
+    + [(HEM_R, 1, AURA_DUMMY, 20)]                                                     # Hemorrhage (P4; P2 25, was 30)
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(EXE, (10, 20))]                                  # Executioner
     + [(PRE_R, 1, AURA_DUMMY, 2)]                                                              # Premeditation
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(MOS_R, (4, 8, 12))]                              # Master of Subtlety
@@ -205,7 +205,7 @@ AMOUNTS = (
     + [(i, 1, 166, v) for i, v in zip((30902, 30903, 30904), (2, 4, 6))]                      # Deadliness
     + [(i, 2, AURA_PCT, v) for i, v in zip((30902, 30903, 30904), (2, 4, 6))]
     + [(i, 1, 137, v) for i, v in zip((31216, 31217, 31218), (1, 2, 3))]                      # Sinister Calling
-    + [(SHADOW_DANCE, 2, 110, 75), (SHADOW_DANCE, 3, 36, 0)]                                   # Shadowed
+    + [(SHADOW_DANCE, 2, 110, 50), (SHADOW_DANCE, 3, 36, 0)]                                   # Shadowed  # GS5 C3: Shadow Dance energy +75% -> +50%
     + [(CHEATING_DEATH, 1, 87, -90), (HAT_BUFF, 1, 79, 3), (RS_BUFF, 1, 280, 10)]
 )
 # rank frames: id -> (tier row, rank); hidden passives, attributes 464 (brief section 10.15)
@@ -250,12 +250,12 @@ SDV_VARS = {   # variable names that must be defined by the entry (brief section
 TOOLTIP_TOKENS = {BACKSTAB: "bsall", AMBUSH: "amall", GARROTE: "garmult", RUPTURE: "rupmult", DEADLY_THROW: "dtmult",
                   FOK: "fanmult"}
 CONSTS = {   # name -> (value, cpp type), brief section 6
-    "SHADOW_DANCE_CDR_PER_CP_MS": (1000, "int32"), "EXECUTIONER_CDR_PER_CP_MS": (500, "int32"),
+    "SHADOW_DANCE_CDR_PER_CP_MS": (500, "int32"), "EXECUTIONER_CDR_PER_CP_MS": (500, "int32"),
     "SLAUGHTER_CDR_MS": (500, "int32"), "EXECUTIONER_HEALTH_PCT": (35, "int32"),
     "SINISTER_CALLING_PCT_PER_CP": (4, "int32"), "SINISTER_CALLING_MAX_TARGETS": (3, "int32"),
     "SECOND_VOLLEY_DELAY_MS": (300, "int32"), "THROWING_SPEC_EXTRA_TARGETS": (2, "int32"),
     "THROWING_SPEC_RADIUS_YD": (8.0, "float"), "AKAARI_ECHO_DELAY_MS": (2000, "int32"),
-    "AKAARI_ECHO_SHARE_PCT": (50, "int32"), "AKAARI_CLONE_DESPAWN_MS": (1500, "int32"),
+    "AKAARI_ECHO_SHARE_PCT": (75, "int32"), "AKAARI_CLONE_DESPAWN_MS": (1500, "int32"),
     "AKAARI_CLONE_BEHIND_YD": (1.5, "float"), "AKAARI_CLONE_SWING_DELAY_MS": (200, "int32"),
     "MASTER_OF_SUBTLETY_TAIL_MS": (8000, "int32"), "MOMA_TAIL_MS": (3000, "int32"),
     "HONOR_AMONG_THIEVES_ALLY_RANGE_YD": (40.0, "float"), "CHEAT_DEATH_CAP_MAX_HEALTH_PCT": (15, "int32"),
@@ -370,7 +370,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
                   "Effect_2": APPLY_AURA, "EffectAura_2": 33, "Effect_3": 0,
                   "SpellClassMask_1": 0, "SpellClassMask_2": 0x1, "SpellClassMask_3": 0},
         # ---- stock rows edited
-        SHADOW_DANCE: {"DurationIndex": idx["d8000"], "RecoveryTime": 30000, "StartRecoveryCategory": 0, "ManaCost": 0,
+        SHADOW_DANCE: {"DurationIndex": idx["d10000"], "RecoveryTime": 30000, "StartRecoveryCategory": 0, "ManaCost": 0,
                        "BaseLevel": 20, "SpellLevel": 20, "AttributesEx": 0x20400, "StanceBarOrder": 1,
                        "Effect_1": APPLY_AURA, "EffectAura_1": 275, "Effect_2": APPLY_AURA, "EffectAura_2": 110,
                        "EffectMiscValue_2": 3, "Effect_3": APPLY_AURA, "EffectAura_3": 36, "EffectMiscValue_3": 30},

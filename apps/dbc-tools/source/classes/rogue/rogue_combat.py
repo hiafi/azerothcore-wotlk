@@ -163,7 +163,9 @@ OPPORTUNITY_EMPOWER_PCT = const(
     'OPPORTUNITY_EMPOWER_PCT', 50, 'Opportunity: Pistol Shot bonus damage, % (203984 eff1, the extra shots\' stamp) '
     '[fixed].')
 SURPRISE_ATTACKS_EXTRA_SHOTS = const(
-    'SURPRISE_ATTACKS_EXTRA_SHOTS', 2, 'Surprise Attacks capstone: extra Pistol Shots [fixed].')
+    'SURPRISE_ATTACKS_EXTRA_SHOTS', 1, 'Surprise Attacks capstone: extra Pistol Shots [fixed] (2 -> 1 with the '
+    'chance 40% -> 100%, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: Proc '
+    'Chance counted once).')
 SURPRISE_SHOT_DELAY_MS = const(
     'SURPRISE_SHOT_DELAY_MS', 200, 'Surprise Attacks capstone: delay between the shots, ms [tune].')
 IMPROVED_RIPOSTE_EXTRA_TARGETS = const(
@@ -212,6 +214,10 @@ UNFAIR_ADVANTAGE_ICD_MS = const(
 EN_GARDE_PCT_PER_CP = const(
     'EN_GARDE_PCT_PER_CP', 4, 'En Garde: damage reduction per combo point, % (EffectPointsPerCombo and the tooltip '
     'table) [fixed].')
+COUP_DE_GRACE_MASTERY_PCT = const(
+    'COUP_DE_GRACE_MASTERY_PCT', 300, 'Coup de Grace capstone: this % of Mastery is added into the finisher damage bonus '
+    'and multiplies En Garde; the tooltip states it (GS5 M1 strength x1.5; GS5 S5a 150 -> 300, user ruling Combat A) '
+    '[fixed].')
 
 
 def _c(row):
@@ -383,14 +389,18 @@ tooltip_between_the_eyes_1352 = tooltip_vars(
 # =====================================================================================================================
 
 # ---- Primed Powder 203985 (U61) ----
-# pct DAMAGE +20 per stack on Between the Eyes (d2 b5), CumulativeAura 5 (stacks multiply on purpose: 5 stacks = +100%),
+# pct DAMAGE +30 per stack on Between the Eyes (d2 b5), CumulativeAura 3 (stacks multiply on purpose: 3 stacks = +90%;
+# +20 x 5 until GS5 S8),
 # 30 s (idx 9), visible; Between the Eyes' script removes it on the hit.
 primed_powder_203985 = _buff(
-    203985, 'Primed Powder', [_pct(SpellModOp.DAMAGE, 19)], _ICON_PRIMED_POWDER, 30000,
-    'Your next Between the Eyes deals more damage.', raw={'CumulativeAura': 5, **_reads(eff0=m.PRIMED_POWDER_READ)},
+    203985, 'Primed Powder', [_pct(SpellModOp.DAMAGE, 29)], _ICON_PRIMED_POWDER, 30000,
+    'Your next Between the Eyes deals more damage.', raw={'CumulativeAura': 3, **_reads(eff0=m.PRIMED_POWDER_READ)},
     notes='rogue-rework S3a A3, combat doc "Primed Powder" (U61): pct DAMAGE +20% per stack (stored 19) on '
           'm.PRIMED_POWDER_READ (Between the Eyes d2 b5), CumulativeAura 5 (the 5 stacks multiply on purpose), 30 s '
-          '(idx 9), visible, number-free text, Ex1 0x20. No spell_proc row; spell_rog_between_the_eyes removes it.',
+          '(idx 9), visible, number-free text, Ex1 0x20. No spell_proc row; spell_rog_between_the_eyes removes it.'
+          ' +20% x 5 stacks -> +30% x 3 stacks (stored 19 -> 29, CumulativeAura 5 -> 3) (2026-12-01, gear-scaling GS5 S8, '
+          'user ruling Combat A: Between the Eyes lands ~2.4 times per 120 s at 66 instead of 0-2, paid for by Between '
+          'the Eyes x0.60).',
 )
 
 # ---- Opportunity 203983 + companion 203984 (U61, item 6) ----
@@ -469,9 +479,9 @@ scripted_by(pistol_shot_203958, 'spell_rog_pistol_shot')
 # 20.475 / 32.34, which were 75% of Eviscerate; now ~104% of Eviscerate's 35.49 / 56.056, the ratio is no longer fixed), SpellLevel 20, 35 energy, 20 yd, Speed 0, no stun, GCD 133 / 1000, SV 90252. d2 b5 | d2 b18, never
 # d0 b17 (m.BETWEEN_THE_EYES_CLASS).
 _BTE_FLAT = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=57.0827, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=20)
+    _potency.PotencyEffect(ap_potency=34.2496, kind=_potency.KIND_DIRECT, t_ms=1500.0), spell_level=20)
 _BTE_CP = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=90.0619, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=20)
+    _potency.PotencyEffect(ap_potency=54.0371, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=20)
 
 
 def _expr_plus(resolved, extra, *, ticks=1.0, scale=1.0):
@@ -501,7 +511,7 @@ between_the_eyes_203959 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=35, mana_cost_pct=0,
     range_yards=None,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.0827, cp_ap_potency=90.0619, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=34.2496, cp_ap_potency=54.0371, potency_kind='direct',
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_BETWEEN_THE_EYES,
@@ -516,7 +526,9 @@ between_the_eyes_203959 = spell(
           'spell_rog_between_the_eyes: removes Primed Powder, ConsumeBladeRush on the hit.'
           ' ap_potency 66.62304 -> 55.9634 and cp_ap_potency 105.11424 -> 88.296 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Combat x0.84, Combat 1,733 -> ~1,520; tooltip constants _BTE_FLAT / _BTE_CP follow).'
           ' ap_potency 55.9634 -> 59.8808 and cp_ap_potency 88.296 -> 94.4767 (2026-11-27, gear-scaling GS3 R2, user ruling: Combat x1.07 on Between the Eyes; Combat 1,479 -> ~1,520; tooltip constants _BTE_FLAT / _BTE_CP follow).'
-          ' (R3 2026-11-27: R2 overshot to 1,601; back to x1.02 of the R1 values: 57.0827 / 90.0619).',
+          ' (R3 2026-11-27: R2 overshot to 1,601; back to x1.02 of the R1 values: 57.0827 / 90.0619).'
+          ' ap_potency 57.0827 -> 34.2496 and cp_ap_potency 90.0619 -> 54.0371 (x0.60) (2026-12-01, gear-scaling GS5 '
+          'S8, user ruling Combat A: Primed Powder 3 stacks at +30%; tooltip constants _BTE_FLAT / _BTE_CP follow).',
     tooltip_vars=tooltip_between_the_eyes_1352,
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.BETWEEN_THE_EYES_CLASS), 'EquippedItemClass': -1,
@@ -531,16 +543,20 @@ between_the_eyes_203959 = spell(
 scripted_by(between_the_eyes_203959, 'spell_rog_between_the_eyes')
 
 # ---- the Between the Eyes talent: marker 203957 and the learn rank 203956 (C7, item 3) ----
-# The marker: hidden passive DUMMY 25 (the second strike's % chance; its presence also gates Eviscerate's Opportunity),
+# The marker: hidden passive DUMMY 10 (the second strike's % chance, 25 -> 10 on 2026-11-29; its presence also gates
+# Eviscerate's Opportunity),
 # learned by the rank. The rank: eff0 LEARN_SPELL Pistol Shot, eff1 LEARN_SPELL Between the Eyes, eff2 LEARN_SPELL the
 # marker (the DK 61154 shape: `_addTalentAurasAndSpells` learns the targets as temporary spells and never casts a learn
 # rank as an aura; resetTalents unlearns them), SpellLevel 20, hidden.
 between_the_eyes_marker_203957 = _rank(
-    203957, 'Between the Eyes', None, _ROW_BETWEEN_THE_EYES, [_dummy(24)], _ICON_BETWEEN_THE_EYES,
+    203957, 'Between the Eyes', None, _ROW_BETWEEN_THE_EYES, [_dummy(9)], _ICON_BETWEEN_THE_EYES,
     'Your Sinister Strike has a $s1% chance to strike a second time and grant Opportunity.',
     notes='The talent\'s marker (C7): DUMMY 25 (the % chance of Sinister Strike\'s second strike, read by '
           'GetRankAmount EFFECT_0 in Rogue::OnSinisterStrikeHit; presence also gates Eviscerate\'s Opportunity). '
-          'Taught by the learn rank 203956 (LEARN_SPELL eff2) and checked with HasAura / known.')
+          'Taught by the learn rank 203956 (LEARN_SPELL eff2) and checked with HasAura / known. '
+          'DUMMY 25 -> 10 (stored 24 -> 9) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, '
+          'Combat option A: the roll carried most of Combat\'s Proc Chance value; Improved Sinister Strike +5/10% -> '
+          '+60/120% keeps Combat DPS-neutral).')
 
 between_the_eyes_learn_203956 = _rank(
     203956, 'Between the Eyes', 1, _ROW_BETWEEN_THE_EYES,
@@ -555,7 +571,7 @@ between_the_eyes_learn_203956 = _rank(
     'and grant Opportunity, and your Eviscerate always grants Opportunity. Opportunity makes your next Pistol Shot '
     f'cost no energy, deal {_c(OPPORTUNITY_EMPOWER_PCT)}% more damage and grant a stack of Primed Powder. Each stack '
     f'of '
-    'Primed Powder increases the damage of your next Between the Eyes by $203985s1%.',
+    'Primed Powder increases the damage of your next Between the Eyes by $203985s1%, stacking up to 3 times.',
     notes='The talent rank (C7): three LEARN_SPELL effects (Pistol Shot 203958, Between the Eyes 203959, the marker '
           '203957). SpellLevel 20 (row 2 rank 1), hidden. Tooltip = the doc\'s; 25 / 20 come from the marker\'s and '
           'Primed Powder\'s own rows, 50 from OPPORTUNITY_EMPOWER_PCT.')
@@ -650,10 +666,11 @@ scripted_by(pistol_shot_extra_203988, 'spell_rog_pistol_shot_extra')
 # ---- Surprise Attacks buff 203989 (capstone) ----
 surprise_attacks_buff_203989 = _buff(
     203989, 'Surprise Attacks', [_dummy(0)], _ICON_SURPRISE_BUFF, 20000,
-    'Your next Pistol Shot fires additional times.',
+    'Your next Pistol Shot fires an additional time.',
     notes='rogue-rework S3a A3, combat doc "Surprise Attacks": DUMMY, 20 s (idx 18), visible, number-free text, Ex1 '
-          '0x20. Cast by Rogue::OnSinisterStrikeHit when the second strike fires and the roll passes; consumed by '
-          'the next Pistol Shot (two extra shots at +SURPRISE_SHOT_DELAY_MS).',
+          '0x20. Cast by Rogue::OnSinisterStrikeHit when the second strike fires (100% since GS5 P2); consumed by '
+          'the next Pistol Shot (SURPRISE_ATTACKS_EXTRA_SHOTS extra shots at +SURPRISE_SHOT_DELAY_MS steps; one since '
+          'GS5 P2 2026-11-29, was two). Text "fires additional times" -> "fires an additional time".',
 )
 
 
@@ -751,10 +768,11 @@ improved_riposte_203968 = _improved_riposte(203968, 3)
 # ---- (6,0) Coup de Grace 60414: pct DAMAGE +10 / +20 / +30% on Eviscerate | Between the Eyes | Killing Spree's
 # strikes;
 # rank 3's eff1 is the Mastery poll (PERIODIC_DUMMY 1 s: spell_rog_coup_de_grace_mastery rewrites eff0 = 30 +
-# Mastery) ----
+# COUP_DE_GRACE_MASTERY_PCT % of Mastery) ----
 _COUP_DE_GRACE_TEXT = 'Increases the damage of your Eviscerate, Between the Eyes and Killing Spree by $s1%.'
-_COUP_DE_GRACE_CAP = ('Capstone Bonus: The damage bonus is increased by your Mastery, and the damage reduction of your En '
-                      'Garde is increased by your Mastery.')
+_COUP_DE_GRACE_CAP = (f'Capstone Bonus: The damage bonus is increased by {_c(COUP_DE_GRACE_MASTERY_PCT)}% of your '
+                      f'Mastery, and the damage reduction of your En Garde is increased by '
+                      f'{_c(COUP_DE_GRACE_MASTERY_PCT)}% of your Mastery.')
 
 
 def _coup_de_grace(spell_id, rank):
@@ -768,7 +786,7 @@ def _coup_de_grace(spell_id, rank):
         notes=f'eff0 pct DAMAGE +{10 * rank}% (stored {10 * rank - 1}) on m.COUP_DE_GRACE_READ (Eviscerate d0 b17, '
               'Between the Eyes d2 b5, Killing Spree\'s strikes d1 b23)'
               + ('; eff1 PERIODIC_DUMMY 1000 ms is the Mastery poll (the S1 spell_rog_vile_poisons_mastery shape: '
-                 'eff0 = 30 + lround(Mastery)); the capstone also multiplies En Garde at cast (HasAura(203972)).'
+                 'eff0 = 30 + lround(1.5 x Mastery)); the capstone also multiplies En Garde at cast (HasAura(203972)).'
                  if rank == 3 else '.'))
 
 
@@ -827,26 +845,32 @@ improved_feint_203979 = _rank(
     notes='DUMMY 10 (%; read by GetRankAmount EFFECT_0 in spell_rog_improved_feint_helper).')
 
 
-# ---- (8,3) Surprise Attacks ranks 2 / 3 (32601 is rank 1, A2): pct DAMAGE +4 / +6% on the doc's list; rank 3's eff1 is
+# ---- (8,3) Surprise Attacks ranks 2 / 3 (32601 is rank 1, A2): pct DAMAGE +2 / +3% on the doc's list; rank 3's eff1 is
 # the capstone chance (DUMMY 40 %) ----
 _SURPRISE_TEXT = ('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, '
                   'Backstab, Ambush and Shiv by $s1%.')
-_SURPRISE_CAP = ('Capstone Bonus: When your Sinister Strike strikes an additional time, you have a $203982s2% chance that '
-                 f'your next Pistol Shot fires {_c(SURPRISE_ATTACKS_EXTRA_SHOTS)} additional times.')
+_SURPRISE_SHOTS = int(SURPRISE_ATTACKS_EXTRA_SHOTS['value'])
+_SURPRISE_CAP = ('Capstone Bonus: When your Sinister Strike strikes an additional time, your next Pistol Shot fires '
+                 + ('an additional time.' if _SURPRISE_SHOTS == 1 else f'{_SURPRISE_SHOTS} additional times.'))
 
 
 def _surprise_attacks(spell_id, rank):
-    effects = [_pct(SpellModOp.DAMAGE, 2 * rank - 1)]
+    effects = [_pct(SpellModOp.DAMAGE, rank - 1)]
     if rank == 3:
-        effects.append(_dummy(39))
+        effects.append(_dummy(99))
     return _rank(
         spell_id, 'Surprise Attacks', rank, _ROW_SURPRISE_ATTACKS, effects, _ICON_SURPRISE_ATTACKS,
         _with_cap(_SURPRISE_TEXT, _SURPRISE_CAP, rank == 3), raw=_reads(eff0=m.SURPRISE_ATTACKS_READ),
-        notes=f'eff0 pct DAMAGE +{2 * rank}% (stored {2 * rank - 1}) on m.SURPRISE_ATTACKS_READ (Sinister '
+        notes=f'eff0 pct DAMAGE +{rank}% (stored {rank - 1}) on m.SURPRISE_ATTACKS_READ (Sinister '
               'Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush, Shiv, the second strike and the '
               'extra shots)'
-              + ('; eff1 DUMMY 40 is the capstone chance (read by GetRankAmount EFFECT_1 in '
-                 'Rogue::OnSinisterStrikeHit; $203982s2).' if rank == 3 else '.'))
+              + ('; eff1 DUMMY 100 is the capstone chance (read by GetRankAmount EFFECT_1 in '
+                 'Rogue::OnSinisterStrikeHit; 40 -> 100 with the extra shots 2 -> 1, 2026-11-29, gear-scaling GS5 '
+                 'P2, user ruling: Proc Chance reach, Combat option A: Proc Chance no longer multiplies the capstone '
+                 'a second time).' if rank == 3 else '.')
+              + f' Effect 0 +{2 * rank}% -> +{rank}% (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user '
+              'ruling: Combat x0.980 uniform, Surprise Attacks 2/4/6% -> 1/2/3%, a Combat DPS-only talent the tank '
+              'kit does not take).')
 
 
 surprise_attacks_203981 = _surprise_attacks(203981, 2)
@@ -914,7 +938,7 @@ en_garde_203969 = spell(
           'canBeRecalculated = false). 15 s fixed (idx 8, not 5171\'s 185), no cost, no cooldown, GCD 133 / 1000, '
           'SpellLevel / BaseLevel 35, visible "Damage taken reduced.". d2 b6 | d2 b18 (m.EN_GARDE_CLASS). '
           'spell_custom_attr 0x6000000 (R14: the enemy-targeted DUMMY frame plus a self aura must read as a buff). '
-          'spell_rog_en_garde multiplies the amount by (1 + Mastery) with Coup de Grace rank 3. SkillLineAbility 30813 '
+          'spell_rog_en_garde multiplies the amount by (1 + 1.5 x Mastery) with Coup de Grace rank 3. SkillLineAbility 30813 '
           'via the talent bundling.',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.EN_GARDE_CLASS), 'EquippedItemClass': -1,

@@ -167,6 +167,11 @@ namespace
     // which never runs a given map/player concurrently with itself).
     std::unordered_map<ObjectGuid, int32> madnessByPlayer;
 
+    // GS5 S5d (user ruling 2026-11-30): outside Surrender to Madness a Mind Flay tick (the priest's
+    // or a tentacle's) grants half its Madness, 0.5 internal units. The half carries here until two
+    // ticks make a whole unit.
+    std::unordered_map<ObjectGuid, int32> halfTickMadnessByPlayer;
+
     // Shared tentacle-spawn ICD (SHADOW.md "Spawn budget / ICD rules") - game-time ms of when the
     // ICD next allows an ICD-gated trigger (ShadowWordPain/MindFlay/Backlash outside Surrender) to
     // summon again, per player.
@@ -280,15 +285,16 @@ namespace Priest
         // Mind Flay
         if (spellProto->SpellFamilyFlags[0] & PRIEST_MASK_DW1_MIND_FLAY_TICK)
         {
-            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by your Mastery.
-            // This does not affect Tentacles of Madness" (design doc sec 6's Mastery table - 1.0x on
-            // personal Mind Flay; the tentacle's 1.5x half belongs to Writhing Agony and is applied
-            // in the isTentacleMindFlay block further down). The exclusion needs no explicit guard:
-            // a tentacle's clone (200246) never reaches this dword1 branch, and `caster` is the
-            // guardian rather than a Player - either condition alone already excludes it.
+            // Lash of Insanity (5,0) capstone: "Your Mind Flay damage is increased by 100% of your
+            // Mastery. This does not affect Tentacles of Madness" (GS5 M1: the factor is rank 3's
+            // eff3 DUMMY amount, 100 (300 until GS5 S5a), shown in the tooltip as $200255s3). The tentacle's
+            // share belongs to Writhing Agony and is applied in the isTentacleMindFlay block further
+            // down. The exclusion needs no explicit guard: a tentacle's clone (200246) never reaches
+            // this dword1 branch, and `caster` is the guardian rather than a Player - either
+            // condition alone already excludes it.
             if (Player* player = caster->ToPlayer())
-                if (player->HasAura(SPELL_PRIEST_LASH_OF_INSANITY_R3))
-                    AddPct(doneTotalMod, player->GetMasteryPercentage());
+                if (AuraEffect const* lash = player->GetAuraEffect(SPELL_PRIEST_LASH_OF_INSANITY_R3, EFFECT_2))
+                    AddPct(doneTotalMod, CalculatePct(player->GetMasteryPercentage(), lash->GetAmount()));
 
             // Glyph of Shadow Word: Pain
             if (AuraEffect* aurEff = caster->GetAuraEffect(55687, 0))
@@ -416,10 +422,12 @@ namespace Priest
                     AddPct(doneTotalMod, vtBonus);
                 }
 
-                // (3) Writhing Agony (8,0) capstone: "+150% of your Mastery." Player-only stat, so
-                // `owner->GetMasteryPercentage()` (not the tentacle's own, which doesn't exist).
-                if (owner->HasAura(SPELL_PRIEST_WRITHING_AGONY_R3))
-                    AddPct(doneTotalMod, 1.5f * owner->GetMasteryPercentage());
+                // (3) Writhing Agony (8,0) capstone: "+150% of your Mastery" (GS5 M1: rank 3's eff3
+                // DUMMY amount, 150 (450 until GS5 S5a), shown in the tooltip as $200265s3).
+                // Player-only stat, so `owner->GetMasteryPercentage()` (not the tentacle's own,
+                // which doesn't exist).
+                if (AuraEffect const* agony = owner->GetAuraEffect(SPELL_PRIEST_WRITHING_AGONY_R3, EFFECT_2))
+                    AddPct(doneTotalMod, CalculatePct(owner->GetMasteryPercentage(), agony->GetAmount()));
 
                 // (4) Call of the Void's own damage buff (200249) - read live off the owner so every
                 // tentacle summoned during its 15 s window benefits, including ones summoned after
@@ -649,12 +657,25 @@ namespace Priest
         if (!player || amount <= 0 || !HasMadness(player))
             return;
 
+        bool const surrender = player->HasAura(SPELL_PRIEST_SURRENDER_TO_MADNESS);
+
+        // GS5 S5d: Mind Flay ticks (the priest's and the tentacles') grant half Madness outside
+        // Surrender; Surrender runs on tick Madness, so they stay at full value while it is up.
+        if (!surrender && (source == MadnessSource::PlayerMindFlay || source == MadnessSource::TentacleMindFlay))
+        {
+            int32& halves = halfTickMadnessByPlayer[player->GetGUID()];
+            halves += amount;
+            amount = halves / 2;
+            halves %= 2;
+            if (amount <= 0)
+                return;
+        }
+
         // "Your own Mind Flay damage: 1 per tick / 3 per tick during Surrender ... Mind Blast: 5 /
-        // 15 during Surrender" (design doc sec 4.3). Tentacle Mind Flay ticks and Void Eruption's
-        // flat 25 are both deliberately exempt (design doc sec 4.1 "unaffected by the exclusion
-        // list"; the Void Eruption row's own "flat 25 regardless" line).
-        if ((source == MadnessSource::PlayerMindFlay || source == MadnessSource::MindBlast)
-            && player->HasAura(SPELL_PRIEST_SURRENDER_TO_MADNESS))
+        // 15 during Surrender" (design doc sec 4.3). Tentacle Mind Flay ticks, Void Eruption's
+        // flat 25 and Call of the Void's flat 50 are deliberately exempt (design doc sec 4.1
+        // "unaffected by the exclusion list"; the Void Eruption row's own "flat 25 regardless" line).
+        if (surrender && (source == MadnessSource::PlayerMindFlay || source == MadnessSource::MindBlast))
             amount *= 3;
 
         int32& value = madnessByPlayer[player->GetGUID()];
@@ -701,11 +722,13 @@ namespace Priest
     void ClearMadness(ObjectGuid playerGuid)
     {
         madnessByPlayer.erase(playerGuid);
+        halfTickMadnessByPlayer.erase(playerGuid);
     }
 
     void ClearShadowPlayerState(ObjectGuid playerGuid)
     {
         madnessByPlayer.erase(playerGuid);
+        halfTickMadnessByPlayer.erase(playerGuid);
         tentacleIcdEndByPlayer.erase(playerGuid);
         lastMindBlastSpawnByPlayer.erase(playerGuid);
     }

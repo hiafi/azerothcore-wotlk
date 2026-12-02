@@ -417,7 +417,7 @@ boiling_blight_203043 = spell(
     mana_cost_pct=0,
     range_yards=50000.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=100.0, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=120.684, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=4068,
@@ -429,7 +429,13 @@ boiling_blight_203043 = spell(
           'SUPPRESS_CASTER_PROCS (rolls no procs), no facing check and IGNORE_LOS (ticks land on targets beside, '
           'behind or out of sight of the DK; DK0b review M1). No GCD, no cost, 50000 yd (script/proc cast at another unit, bug '
           '554). Mastery / Rage of Rivendare are S3\'s.'
-          '  Effect 1 ap_potency 105.0 -> 100.0 (back to the pre-R1 value) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy shared x0.95 on Boiling Blight (Plague and Minion)).',
+          '  Effect 1 ap_potency 105.0 -> 100.0 (back to the pre-R1 value) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy shared x0.95 on Boiling Blight (Plague and Minion)).'
+          ' Effect 1 ap_potency 100.0 -> 90.4 (x0.904) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut).'
+          ' Effect 1 ap_potency 90.4 -> 135.6 (x1.5) (2026-11-29, GS5 P2 Proc Chance levers, PC-PROPOSALS Unholy Minion A: '
+          'burst +50%, chance 10% and 1 s ICD unchanged; paid for by Scourge Strike 80 -> 65% (shared) and a Plague-only '
+          'Festering Wound trim x0.967).'
+          ' Effect 1 ap_potency 135.6 -> 120.684 (x0.89) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared spells at the Minion factor x~0.89 '
+          '(Minion and Plague; no Blood or Frost kit procs it); Plague makes up with its Festering Wounds).',
     raw_overrides={
         'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'FacingCasterFlags': 0,
         'AttributesEx2': _ATTR2_IGNORE_LOS, 'AttributesEx3': _ATTR3_ALWAYS_HIT | _ATTR3_SUPPRESS_CASTER_PROCS,

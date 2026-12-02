@@ -20,6 +20,7 @@
 
 #include "Define.h"
 
+class Player;
 class Unit;
 
 /**
@@ -101,8 +102,37 @@ namespace SpellPotency
     /// split dbc-tools bakes (lib/potency.py: a_ap x P_ap over a_sp x P_sp + a_ap x P_ap).
     float ApFlatShare(float spCoefficient, float apCoefficient);
 
+    /// ApFlatShare for one effect, given its spell_bonus_data pair (0, 0 with no row) and its potency row's cp_ap
+    /// (gear-scaling GS5 P1b): ApFlatShare when the pair has attack power, else 1 when cp_ap is above 0 (a combo-point
+    /// finisher effect whose attack power coefficient lives only in cp_ap, such as Envenom), else 0.
+    float ApFlatShareForEffect(float spCoefficient, float apCoefficient, float cpApCoefficient);
+
     /// The multiplier on the whole flat part: 1 + share x (weapon DPS / reference DPS - 1). 1 when either DPS is 0.
     float ApWeaponFlatMultiplier(float share, float weaponDps, float referenceDps);
+
+    /// The DPS of the weapon in the player's main-hand slot (broken or disarmed included), with the heirloom
+    /// ScalingStatValues DPS added; 0 without a weapon there. Gear-scaling GS5 S7: Mental Quickness spell power.
+    float GetMainHandWeaponDps(Player const* player);
+
+    /// Gear-scaling GS5 S8 (user ruling 2026-12-01): the weapon Spell Power lines (ItemBudget's off-budget
+    /// ITEM_MOD_SPELL_POWER from item_itemization.spell_power_per_dps) the player's equipped weapons apply right now:
+    /// the main hand's only (GS5 S9 main-hand-only rule: Player::_ApplyItemBonuses ignores an off-hand weapon's
+    /// line), a broken weapon applies none. A hybrid spell power conversion (Mental Quickness, Sheath of Light)
+    /// subtracts this from its own amount, so it replaces the weapon line.
+    int32 GetAppliedWeaponSpellPower(Player const* player);
+
+    /// The main-hand DPS a hybrid conversion reads (user ruling 2026-12-01, tooltips "Does not work with caster
+    /// weapons."): GetMainHandWeaponDps, or 0 when that weapon is a caster weapon (it carries an ItemBudget weapon
+    /// Spell Power line, i.e. item_itemization.spell_power_per_dps > 0).
+    float GetHybridConversionWeaponDps(Player const* player);
+
+    /// The weapon line a conversion aura replaces: Mental Quickness' helper 202456 always takes it; Sheath of Light
+    /// takes it only without that helper (a Classless character with both must not lose it twice).
+    int32 GetHybridWeaponSpellPowerRefund(Player const* player, bool mentalQuickness);
+
+    /// Recalculates every hybrid conversion amount on the unit (Sheath of Light ranks eff0 / eff2, the Mental
+    /// Quickness helper eff0 / eff1): on equip changes and when either conversion is gained or lost.
+    void RecalculateHybridSpellPowerConversions(Unit* unit);
 }
 
 #endif

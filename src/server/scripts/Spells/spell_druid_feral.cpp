@@ -68,13 +68,13 @@ namespace
     constexpr uint8 SWELL_FROM_MAUL = 1;
     constexpr uint8 SWELL_FROM_THRASH = 1;
     constexpr uint32 THRASH_SWELL_MIN_TARGETS = 3;
-    constexpr float SWELL_SPENDER_DAMAGE_PER_STACK = 0.25f;  // +25% damage per Swell consumed
+    // Custom: gear-scaling GS5 C3 - 0.25 -> 0.10 (Bear DPS trim; Pulverize / Upheaval tooltips quote 10%)
+    constexpr float SWELL_SPENDER_DAMAGE_PER_STACK = 0.10f;  // +10% damage per Swell consumed
     constexpr uint32 UPHEAVAL_SOFT_CAP_TARGETS = 5;          // sqrt(5 / N) past this
     constexpr uint32 UPHEAVAL_MAX_TARGETS = 10;
 
     constexpr int8 BERSERK_BONUS_COMBO_POINTS = 4;           // CORE-AUDIT row 33
     constexpr int32 SAVAGE_DEFENSE_BERSERK_MULTIPLIER = 2;
-    constexpr int32 KING_OF_THE_JUNGLE_ENERGY_TICKS = 10;    // 200432: 1 s amplitude over 10 s
 
     // Internal cooldowns and fixed cooldown reductions (FERAL-WP-BRIEF §5)
     constexpr uint32 IRON_HIDE_ICD_MS = 1000;
@@ -165,7 +165,7 @@ class spell_dru_ironfur_aura : public AuraScript
 };
 
 // 200421 - Pulverize: needs the caster's Lacerate at full stacks; +eff1% per Lacerate application and
-// +25% per Swell consumed (separate multiplicative factors, FERAL §13 Q10). The crit roll and crit
+// +10% per Swell consumed (25% before GS5 C3) (separate multiplicative factors, FERAL §13 Q10). The crit roll and crit
 // damage both happen before AfterHit, so they see Swell before it is consumed (spec §8.1).
 class spell_dru_pulverize : public SpellScript
 {
@@ -206,7 +206,9 @@ class spell_dru_pulverize : public SpellScript
         float const swell = float(Druid::GetSwellStacksForDamage(caster));
         float const lacerateMult = 1.0f + perLacerate * float(lacerateStacks);
         float const swellMult = 1.0f + SWELL_SPENDER_DAMAGE_PER_STACK * swell;
-        SetHitDamage(int32(float(damage) * lacerateMult * swellMult));
+        // GS5 S6: Splintering Blows' clause - crit chance above 100% becomes crit damage (before the crit bonus).
+        float const overflowMult = Druid::GetCritOverflowDamageMult(caster, target, GetSpellInfo());
+        SetHitDamage(int32(float(damage) * lacerateMult * swellMult * overflowMult));
     }
 
     void HandleAfterHit()
@@ -235,7 +237,7 @@ class spell_dru_pulverize : public SpellScript
     }
 };
 
-// 200422 - Upheaval: the 10 closest enemies, sqrt(5 / N) falloff past 5, +25% per Swell consumed.
+// 200422 - Upheaval: the 10 closest enemies, sqrt(5 / N) falloff past 5, +10% per Swell consumed.
 class spell_dru_upheaval : public SpellScript
 {
     PrepareSpellScript(spell_dru_upheaval);
@@ -391,7 +393,8 @@ class spell_dru_swell : public AuraScript
     }
 };
 
-// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury.
+// 200429 - Fury Swipe (Fury Swipes 4,1): the 20 rage only in Bear Form or Bestial Fury; in Cat Form the same
+// effect restores 20 energy instead (GS5 P4) and effect 2 awards the combo point (GS5 P2).
 class spell_dru_fury_swipe : public SpellScript
 {
     PrepareSpellScript(spell_dru_fury_swipe);
@@ -399,13 +402,27 @@ class spell_dru_fury_swipe : public SpellScript
     void HandleEnergize(SpellEffIndex effIndex)
     {
         Unit* caster = GetCaster();
-        if (!caster || !Druid::IsInBearForm(caster))
+        if (caster && Druid::IsInBearForm(caster))
+            return;
+
+        PreventHitDefaultEffect(effIndex);
+        // The effect amount is rage in tenths (200 = 20 rage); Cat Form gets the same number as energy.
+        if (caster && caster->GetShapeshiftForm() == FORM_CAT)
+            caster->EnergizeBySpell(caster, GetSpellInfo()->Id, uint32(GetEffectValue() / 10), POWER_ENERGY);
+    }
+
+    void HandleComboPoint(SpellEffIndex effIndex)
+    {
+        Unit* caster = GetCaster();
+        if (!caster || caster->GetShapeshiftForm() != FORM_CAT)
             PreventHitDefaultEffect(effIndex);
     }
 
     void Register() override
     {
         OnEffectHitTarget += SpellEffectFn(spell_dru_fury_swipe::HandleEnergize, EFFECT_1, SPELL_EFFECT_ENERGIZE);
+        OnEffectHitTarget += SpellEffectFn(spell_dru_fury_swipe::HandleComboPoint, EFFECT_2,
+            SPELL_EFFECT_ADD_COMBO_POINTS);
     }
 };
 
@@ -457,6 +474,21 @@ class spell_dru_savage_bite : public SpellScript
         return ValidateSpellInfo({ Druid::SPELL_TOOTH_AND_CLAW });
     }
 
+    // GS5 S6: Splintering Blows' clause - crit chance above 100% becomes crit damage (OnHit runs before the crit
+    // bonus is applied, so a crit's damage gains it).
+    void HandleOnHit()
+    {
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        int32 const damage = GetHitDamage();
+        if (!caster || !target || damage <= 0)
+            return;
+
+        float const overflowMult = Druid::GetCritOverflowDamageMult(caster, target, GetSpellInfo());
+        if (overflowMult > 1.0f)
+            SetHitDamage(int32(float(damage) * overflowMult));
+    }
+
     void HandleAfterHit()
     {
         Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
@@ -472,6 +504,7 @@ class spell_dru_savage_bite : public SpellScript
 
     void Register() override
     {
+        OnHit += SpellHitFn(spell_dru_savage_bite::HandleOnHit);
         AfterHit += SpellHitFn(spell_dru_savage_bite::HandleAfterHit);
     }
 };
@@ -1046,8 +1079,9 @@ class spell_dru_splintering_blows : public AuraScript
 };
 
 // 200456, 200457, 200458 - Bonebreaker (5,3): +P crit damage points per Swell stack on the 200% base,
-// scaled by 150% of Mastery at rank 3 (CORE-AUDIT row 25, FERAL §0.16). Aura 163 multiplies the whole
-// crit, so P points on the total are P / 2 on the aura: rank 3, 5 stacks, no Mastery -> 100 -> 400%.
+// scaled by EFFECT_1's percent of Mastery at rank 3 (500 since GS5 S12, 300 since GS5 M1, was 150; CORE-AUDIT row
+// 25, FERAL §0.16). Aura 163 multiplies the whole crit, so P points on the total are P / 2 on the aura: rank 3
+// (P 20 since GS5 S12, was 40), 5 stacks, no Mastery -> 50 -> 300%.
 // Recalculated by Druid::OnSwellChanged whenever the stack count changes.
 class spell_dru_bonebreaker : public AuraScript
 {
@@ -1148,7 +1182,8 @@ class spell_dru_frenzied_regeneration_feral : public SpellScript
 };
 
 // 5217 - Tiger's Fury - replaces stock spell_dru_tiger_s_fury: Feral Instinct (1,0) damage buff for
-// Tiger's Fury's duration, and King of the Jungle (8,0) energy over 10 sec instead of instantly.
+// Tiger's Fury's duration, and King of the Jungle (8,0)'s energy regeneration window (GS5 C1: +40/80/120% energy
+// regeneration for 15 sec, was 20/40/60 energy over 10 sec).
 class spell_dru_tiger_s_fury_feral : public SpellScript
 {
     PrepareSpellScript(spell_dru_tiger_s_fury_feral);
@@ -1181,12 +1216,11 @@ class spell_dru_tiger_s_fury_feral : public SpellScript
             caster->CastCustomSpell(Druid::SPELL_FERAL_INSTINCT_BUFF, values, caster, TRIGGERED_FULL_MASK);
         }
 
-        int32 const energy = Druid::GetRankAmount(caster,
+        int32 const regenPct = Druid::GetRankAmount(caster,
             { Druid::SPELL_KING_OF_THE_JUNGLE_R3, Druid::SPELL_KING_OF_THE_JUNGLE_R2,
               Druid::SPELL_KING_OF_THE_JUNGLE_R1 }, EFFECT_1);
-        if (energy > 0)
-            caster->CastCustomSpell(Druid::SPELL_KOTJ_ENERGY, SPELLVALUE_BASE_POINT0,
-                                     energy / KING_OF_THE_JUNGLE_ENERGY_TICKS, caster, true);
+        if (regenPct > 0)
+            caster->CastCustomSpell(Druid::SPELL_KOTJ_ENERGY, SPELLVALUE_BASE_POINT0, regenPct, caster, true);
     }
 
     void Register() override
@@ -1221,6 +1255,35 @@ class spell_dru_berserk_feral : public SpellScript
     void Register() override
     {
         AfterCast += SpellCastFn(spell_dru_berserk_feral::HandleAfterCast);
+    }
+};
+
+// 50334 - Berserk (aura side). GS5 C1 (FERAL-ASSA-CDH option B): when Berserk ends (expires or is cancelled) while the
+// druid is in Cat Form, Berserk Afterglow 200476: +100% energy regeneration for 15 sec. Not on death.
+class spell_dru_berserk_afterglow : public AuraScript
+{
+    PrepareAuraScript(spell_dru_berserk_afterglow);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ Druid::SPELL_BERSERK_AFTERGLOW });
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        AuraRemoveMode const mode = GetTargetApplication()->GetRemoveMode();
+        if (mode != AURA_REMOVE_BY_EXPIRE && mode != AURA_REMOVE_BY_CANCEL)
+            return;
+
+        Unit* target = GetTarget();
+        if (target && target->IsAlive() && target->GetShapeshiftForm() == FORM_CAT)
+            target->CastSpell(target, Druid::SPELL_BERSERK_AFTERGLOW, TRIGGERED_FULL_MASK);
+    }
+
+    void Register() override
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_dru_berserk_afterglow::HandleRemove, EFFECT_0,
+            SPELL_AURA_ADD_PCT_MODIFIER, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -1321,6 +1384,7 @@ void AddSC_druid_feral_spell_scripts()
     RegisterSpellScript(spell_dru_frenzied_regeneration_feral);
     RegisterSpellScript(spell_dru_tiger_s_fury_feral);
     RegisterSpellScript(spell_dru_berserk_feral);
+    RegisterSpellScript(spell_dru_berserk_afterglow);
     RegisterSpellScript(spell_dru_leader_of_the_pack_feral);
     RegisterSpellScript(spell_dru_barkskin_floor);
 }

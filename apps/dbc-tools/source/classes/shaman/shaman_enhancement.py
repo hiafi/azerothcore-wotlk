@@ -27,7 +27,9 @@ Ids (Enhancement block 202360-202519):
     202451-202453  [balance round 5 on the Normal-tier kits, 2026-11-15] Spirit Guard's Stormstrike damage children, one per
                    rank (33 / 66 / 100 %).
     202454         [gear-scaling tank survival pass round 3, 2026-11-28] Toughness's shield clause child (block +10%, Stoneskin
-                   cap -5 with a shield); 202455-202519 stay spare.
+                   cap -5 with a shield); 202455 stays spare.
+    202456         [gear-scaling GS5 S7, 2026-12-01] Mental Quickness's hidden weapon spell power helper (here).
+    202457-202519  spare.
 SkillLineAbility 30680 (Living Earth), creatures 300262-300265 (the four Elemental Spirit wolves), tooltip entries 1217-1219,
 spell_group 1259.
 
@@ -218,6 +220,10 @@ BURST_TARGETS = const('BURST_TARGETS', 5, 'Elemental Burst: enemies hit, nearest
 BURST_RADIUS_YD = const('BURST_RADIUS_YD', 5.0, 'Elemental Burst: radius around the target (the shaman with no target), yd [fixed].')
 ASC_DURATION_EA_MS = const('ASC_DURATION_EA_MS', 20000, 'Elemental Ascendance: duration, ms [fixed].')
 ASC_OOC_MS = const('ASC_OOC_MS', 120000, 'Ascendance: out-of-combat time before a held single Ascendance falls off, ms [fixed].')
+# Ascendance capstone (GS5 M1, x3 strength group): percent of Mastery on the singles' / Elemental Ascendance's damage
+# bonuses; tooltip-visible, so they live in the talent's E1 / E2 DUMMY base points (tier 2), not in a const().
+ASC_MASTERY_PCT_SINGLE = 300
+ASC_MASTERY_PCT_ELEMENTAL = 600
 LE_STONESKIN = const('LE_STONESKIN', 10, 'Living Earth: Stoneskin stacks granted [fixed].')
 LE_EARTH_CHARGE_COST = const('LE_EARTH_CHARGE_COST', 30, 'Living Earth: Earth Charge spent for Earthen Ascendance [fixed].')
 EARTHEN_ASC_DURATION_MS = const('EARTHEN_ASC_DURATION_MS', 10000, 'Earthen Ascendance: duration, ms [fixed].')
@@ -245,6 +251,10 @@ TS_CHANCE = const('TS_CHANCE', 10, 'Thundering Strikes capstone: chance per spel
 TS_ICD_MS = const('TS_ICD_MS', 6000, 'Thundering Strikes capstone: internal cooldown, ms [fixed].')
 MQ_SPELLS_PCT = const('MQ_SPELLS_PCT', 10, 'Mental Quickness capstone: spell damage bonus after a direct melee ability, percent [fixed].')
 MQ_MELEE_PCT = const('MQ_MELEE_PCT', 5, 'Mental Quickness capstone: melee ability damage bonus after a damaging spell, percent [fixed].')
+MQ_WEAPON_DPS_PCT_R1 = const('MQ_WEAPON_DPS_PCT_R1', 200, 'Mental Quickness rank 1: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+MQ_WEAPON_DPS_PCT_R2 = const('MQ_WEAPON_DPS_PCT_R2', 400, 'Mental Quickness rank 2: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+MQ_WEAPON_DPS_PCT_R3 = const('MQ_WEAPON_DPS_PCT_R3', 600, 'Mental Quickness rank 3: spell power per main-hand weapon DPS, percent (GS5 S7) [tune].')
+WOLF_MELEE_DAMAGE_PCT = const('WOLF_MELEE_DAMAGE_PCT', 67, 'Elemental Spirit wolves: melee damage multiplier, percent (GS5 S7 counter for the owner-stat mirror) [tune].')
 VE_CHANCE_R1 = const('VE_CHANCE_R1', 5, 'Volcanic Eruption rank 1: chance per Flametongue Attack, percent (Proc Chance applies) [fixed].')
 VE_CHANCE_R2 = const('VE_CHANCE_R2', 10, 'Volcanic Eruption rank 2: chance per Flametongue Attack, percent (Proc Chance applies) [fixed].')
 FP_BLIZZARD_DURATION_MS = const('FP_BLIZZARD_DURATION_MS', 8000, 'Frozen Power capstone: Blizzard duration, ms [fixed]; also 202404\'s duration.')
@@ -435,8 +445,8 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
            notes: str, magic: bool, **raw_extra):
     """An Elemental Burst: SCHOOL_DAMAGE 150 potency per target on the area around a destination (Fire Nova 8349's A 87 /
     B 16 shape, 5 yd), triggered by Shaman::CastElementalBurst at the shaman's target (or the shaman), range 50000 (L6)."""
-    sp = 213.376 if magic else 0.0
-    ap = 0.0 if magic else 213.376
+    sp = 116.8701 if magic else 0.0
+    ap = 0.0 if magic else 160.096
     raw = _raw(spell_description, '', 15, family=magic, DefenseType=1 if magic else 2, PreventionType=1 if magic else 0,
                AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, **raw_extra)
     return spell(
@@ -449,6 +459,9 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
         spell_icon_id=icon,
         notes=NOTE + notes + ' Potency 225 direct, T 1500, SpellLevel 15 (Elemental Charge\'s row). sp_potency / ap_potency 150 -> 225 (2026-11-15, balance on the Normal-tier kits, user ruling: Flame Burst / Storm Burst / Wind Burst +50%). sp_potency / ap_potency 225 -> 272.25 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). sp_potency / ap_potency 272.25 -> 284.5013 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; each of the three Bursts). SchoolMask ' + effect_description +
               ' sp_potency / ap_potency 284.5013 -> 213.376 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.75).'
+              ' sp_potency / ap_potency 213.376 -> 195.239 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915).'
+              ' Magic bursts only (Flame / Storm Burst): sp_potency 195.239 -> 142.5245 (x0.73) (2026-12-01, gear-scaling GS5 S8, user ruling: the Maelstrom Weapon spell crit capstone (200% spell crits, +4.4% Enhancement DPS at the ilvl 66 kit on the magic-class hits) paid for by the Enhancement-only spell rows x0.73); Wind Burst keeps ap_potency 195.239.'
+              ' Magic bursts sp_potency 142.5245 -> 116.8701, Wind Burst ap_potency 195.239 -> 160.096 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay)'
               '. Area targets as Fire Nova 8349 (A 87 DEST_DEST, B 16, radius 5 yd = BURST_RADIUS_YD) so the caster picks the '
               'centre by the cast target (the shaman\'s current target, else the shaman); spell_sha_enh_burst filters to '
               'enemies in combat with the shaman or the group and keeps the BURST_TARGETS nearest (Q16). Triggered with no '
@@ -514,8 +527,8 @@ def _gust(spell_id: int, name: str, potency: float, description: str, notes: str
 
 
 gust_202391 = _gust(
-    202391, 'Gust', 36.29, 'Deals {pot1} Physical damage to the target.',
-    'the Gust: rolled by Wind / Elemental Ascendance (the aura proc rows below) and by the Wind Spirit. ap_potency 35.0 -> 42.35 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). ap_potency 42.35 -> 44.2558 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the Gust splash 202392 stays at 42.35, an AoE number left for the AoE pass). ap_potency 44.2558 -> 36.29 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82; the splash 202392 still stays at 42.35).')
+    202391, 'Gust', 27.2281, 'Deals {pot1} Physical damage to the target.',
+    'the Gust: rolled by Wind / Elemental Ascendance (the aura proc rows below) and by the Wind Spirit. ap_potency 35.0 -> 42.35 (2026-11-17, weapon scaling WS3 Enhancement compensation, user ruling: Enhancement-only spells x1.21). ap_potency 42.35 -> 44.2558 (2026-11-26, raid-buff-sets retune R1, user ruling: Enhancement-only spells x1.045; the Gust splash 202392 stays at 42.35, an AoE number left for the AoE pass). ap_potency 44.2558 -> 36.29 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Enhancement-only spells x0.82; the splash 202392 still stays at 42.35). ap_potency 36.29 -> 33.205 (x0.915) (2026-11-28, gear-scaling GS5 M3, user ruling: Enhancement -2% DPS-neutral trim; Enhancement-only spells x0.915); the splash 202392 stays at 42.35, an AoE number). ap_potency 33.205 -> 27.2281 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay); the splash 202392 stays at 42.35, an AoE number.')
 gust_splash_202392 = _gust(
     202392, 'Gust', 42.35, 'Deals {pot1} Physical damage to the target.',
     'the Gust splash, as much as the Gust since S17 (half before), cast by spell_sha_enh_gust at up to GUST_SPLASH_TARGETS other enemies within '
@@ -616,7 +629,7 @@ wind_ascendance_202389 = _buff(
     'Movement speed increased and your melee attacks can unleash a Gust.',
     'Movement speed increased by 15% and your melee attacks have a 15% chance to unleash a Gust.',
     'Wind Ascendance (single): E0 MOD_SPEED_ALWAYS (aura 129, stacks with Ghost Wolf\'s aura 31) +15 % (stored 14, does not scale), E1 SPELLMOD_DAMAGE pct on Gust (d2 b18): '
-    'placeholder 0 % (stored -1), the script sets it to Mastery % (Gust x(1 + M)). The Gust roll is the spell_proc row '
+    'placeholder 0 % (stored -1), the script sets it to 300% of Mastery (Ascendance talent E1; GS5 M1, was 100%). The Gust roll is the spell_proc row '
     'below (non-triggered melee hits: auto attacks and the Stormstrike / Lava Lash casts, HIT phase; Windfury Attacks, the cleave and '
     'the splash are triggered and never match). ' + _ASC_NOTE_COMMON + 'State indicator: non-passive, visible, no consolidation flag, '
     'ATTR0 0x80000000, infinite.',
@@ -634,7 +647,7 @@ elemental_ascendance_202390 = _buff(
     'E1 SPELLMOD_DOT pct +60 % on Flame Shock, E2 SPELLMOD_DAMAGE pct +100 % (stored 99, Gust x2) on Gust (d2 b18; the splash carries the '
     'same bit). NO transform. The +30 % speed is the hidden '
     'aura 202414, linked in lockstep (spell_linked_spell type 2; it does not scale with Mastery). The Gust roll is the spell_proc row '
-    'below. Shaman::RefreshAscendance adds round(2 x M) to E0 / E1 / E2 (60 + 200 M, 60 + 200 M, 100 + 200 M). Visible, '
+    'below. Shaman::RefreshAscendance adds round(6 x M) to E0 / E1 / E2 (60 + 600 M, 60 + 600 M, 100 + 600 M; the Ascendance talent E2, GS5 M1 x3, was 2 x M). Visible, '
     'non-passive, no consolidation flag. The three singles are consumed by Shaman::GrantAscendance. Playtest fix pass 2 / P8: '
     'SpellVisualID_1 = SV_ELEMENTAL_STORM_CLOUD 12914 (stock "Arcane Surge" 61272, user pick: state kit 11998, a '
     'Lightning_PreCast_Low_Hand ChestEffect at scale 3.0; its cast/channel kits never fire through AddAura): lightning crackling on the shaman\'s body for the whole 20 s; the aura is added by AddAura (no spell '
@@ -900,6 +913,19 @@ mental_quickness_melee_202400 = _buff(
     level=1, **_emask(1, (0, 0, MQ_MELEE_D2)),
 )
 spell_group(1259, mental_quickness_spells_202399, mental_quickness_melee_202400)
+
+# GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): the weapon part of Mental Quickness' spell power. Hidden
+# passive on the shaman while any rank is known (spell_sha_enh_mental_quickness_power adds and removes it with the rank
+# aura); eff0 MOD_DAMAGE_DONE non-physical, eff1 MOD_HEALING_DONE, stored 0, set by spell_sha_enh_mental_quickness_weapon
+# to MQ_WEAPON_DPS_PCT_R1 / R2 / R3 (200 / 400 / 600 %) of the main-hand weapon's DPS, recalculated on equip / unequip.
+mental_quickness_weapon_202456 = _hidden_child(
+    202456, 'Mental Quickness', [_aura(AuraType.MOD_DAMAGE_DONE, 0, 126), _aura(AuraType.MOD_HEALING_DONE, 0, 127)],
+    ICON_MENTAL_QUICKNESS, School.NATURE, '',
+    'Mental Quickness weapon spell power helper (GS5 S7): hidden passive, eff0 MOD_DAMAGE_DONE misc 126, eff1 '
+    'MOD_HEALING_DONE misc 127, amounts stored 0 and set live from the main-hand weapon DPS x the known rank\'s '
+    'MQ_WEAPON_DPS_PCT_R1 / R2 / R3. Added and removed with the rank aura by spell_sha_enh_mental_quickness_power.',
+)
+scripted_by(mental_quickness_weapon_202456, 'spell_sha_enh_mental_quickness_weapon')
 spell_group_rule(1259, stack_rule=1, description='Mental Quickness buffs: one at a time, the latest replaces')
 
 dual_wield_spec_buff_202401 = _buff(
@@ -1076,16 +1102,21 @@ volcanic_eruption_rank2_202363 = _rank(
 
 # ---- Ascendance (60298, row 6): single-rank marker --------------------------------------------------------------------------------
 ascendance_202364 = _rank(
-    202364, 'Ascendance', [_dummy()], ICON_ASCENDANCE, 40,
+    202364, 'Ascendance', [_dummy(), _dummy(ASC_MASTERY_PCT_SINGLE - 1), _dummy(ASC_MASTERY_PCT_ELEMENTAL - 1)],
+    ICON_ASCENDANCE, 40,
     'Transforming 10 Elemental Charge grants that element\'s Ascendance until you gain Elemental Ascendance. Fire Ascendance: your '
     'Flame Shock deals 30% more damage. Frost Ascendance: your Stormstrike deals 30% more damage and strikes 1 additional nearby '
     'enemy. Wind Ascendance: your movement speed is increased by 15%, and your melee attacks have a 15% chance to unleash a Gust, '
     'dealing ' + pot_text(gust_202391) + ' Physical damage to the target and to up to 5 enemies near it. Holding all '
     'three consumes them and grants Elemental Ascendance for 20 sec: Flame Shock and Stormstrike deal 60% more damage, Stormstrike '
-    'strikes 2 additional nearby enemies, Gusts deal double damage and your movement speed is increased by 30%.\n\nCapstone Bonus: Your '
-    'Mastery increases the damage bonuses of your Ascendances and the damage reduction of each Stoneskin stack.',
-    'Ascendance (talent 60298, learned at 40): marker, E0 DUMMY. The transform and the grants are Shaman::OnImbueChanged / '
-    'GrantAscendance; the capstone (live Mastery) is always on with this rank. Tooltips show base values only. Gust splash text: half '
+    'strikes 2 additional nearby enemies, Gusts deal double damage and your movement speed is increased by 30%.\n\nCapstone Bonus: The '
+    'damage bonuses of your Fire and Frost Ascendance and your Wind Ascendance Gusts\' damage are increased by $s2% of '
+    'your Mastery, the damage bonuses of Elemental Ascendance by $s3% of your Mastery, and the damage reduction of each '
+    'Stoneskin stack by your Mastery.',
+    'Ascendance (talent 60298, learned at 40): marker, E0 DUMMY; E1 DUMMY = percent of Mastery the singles\' damage bonuses take '
+    '(300, stored 299), E2 DUMMY = Elemental Ascendance\'s (600, stored 599): GS5 M1 (2026-11-28, x3 strength group; were 100 / 200 '
+    'as C++ literals), read by Shaman::RefreshAscendance, shown as $s2 / $s3. Stoneskin stays x(1 + M) (tank, no group). The transform and the grants are Shaman::OnImbueChanged / '
+    'GrantAscendance; the capstone (live Mastery) is always on with this single rank. Tooltips show base values only. Gust splash text: half '
     'as much -> the same damage, as S17 set it (2026-11-24, docs audit).',
 )
 
@@ -1481,6 +1512,9 @@ scripted_by(-51528, 'spell_sha_enh_maelstrom_weapon')
 scripted_by(16287, 'spell_sha_enh_improved_ghost_wolf')
 scripted_by(29080, 'spell_sha_enh_elemental_weapons')
 scripted_by(30814, 'spell_sha_enh_mental_quickness')
+# GS5 S7: every Mental Quickness rank keeps the weapon spell power helper 202456 on the shaman.
+for _mq_rank in (30812, 30813, 30814):
+    scripted_by(_mq_rank, 'spell_sha_enh_mental_quickness_power')
 scripted_by(16303, 'spell_sha_enh_thundering_strikes')   # S3a code review m1: the capstone roll once per cast
 scripted_by(17364, 'spell_sha_enh_stormstrike')
 scripted_by(30823, 'spell_sha_enh_shamanistic_rage')

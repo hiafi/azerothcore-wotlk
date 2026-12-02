@@ -238,7 +238,7 @@ glacial_eruption_203274 = spell(
     id=203274, name='Glacial Eruption', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=50000.0, radius_yards=3.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=75.0, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=69.5475, potency_kind='direct',
                implicit_target_a=_TARGET_DEST_DEST, implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY, radius_yards=3.0),
     ],
     spell_icon_id=_ICON_GLACIAL_ADVANCE,
@@ -248,6 +248,7 @@ glacial_eruption_203274 = spell(
         'range '
         '50000 (script cast at a point, bug 554), Frost, magic class, visual 14011 (Impale; 14013 is earth, 14060 the '
         'fallback). d2 b9 (m.GLACIAL_ADVANCE). AttributesEx3 SUPPRESS_CASTER_PROCS. SpellLevel 30 = 9 + 5 x 4 + 1.'
+        ' Effect 1 ap_potency 75.0 -> 69.5475 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: shared Frost spells x0.9273, both Frost builds take Glacial Advance).'
     ),
     raw_overrides=_raw(
         'Deals {pot1} Frost damage to enemies near the eruption.', level=30, magic=True,
@@ -285,13 +286,14 @@ glacial_advance_203273 = spell(
 scripted_by(glacial_advance_203273, 'spell_dk_glacial_advance')
 
 # =====================================================================================================================
-# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +25/50/75% (was 5/10/15, R2: 20/40/60, R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75); rank 3 = Shadowfrost
+# Gravefrost (203275-203277, talent 60347, row 4): Heart Strike and Plague Strike +20/40/60% (was 5/10/15, R2: 20/40/60,
+# R3: 25/50/75, R4: 30/60/90, GS3: back to 25/50/75, GS5 step 5: 20/40/60); rank 3 = Shadowfrost
 # =====================================================================================================================
 
 _GRAVEFROST_CAPSTONE = 'Heart Strike and Plague Strike deal Shadowfrost damage.'
 _GRAVEFROST_NOTE = (
     'death-knight-rework S2a, Frost doc "Gravefrost" (4,2), U15: hidden passive, eff0 ADD_PCT_MODIFIER SPELLMOD_DAMAGE '
-    'stored 24 / 49 / 74 (= +25 / 50 / 75%; back to 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
+    'stored 19 / 39 / 59 (= +20 / 40 / 60%; 25/50/75 -> 20/40/60 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935, the Breath-only lever for its Heart Strike / Plague Strike share: Heart Strike is shared with Blood and Plague Strike with Unholy, x1.60/1.75 = x0.914 on both for Breath); 25/50/75 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Breath build, Gravefrost 30/60/90% -> 25/50/75%, x0.921 on Heart Strike / Plague Strike at rank 3); R4 (2026-11-26, raid-buff-sets retune R4: Breath 1,494 measured after R3, Gravefrost 25/50/75 -> 30/60/90, x1.083 on Heart Strike / Plague Strike at rank 3); was stored 24 / 49 / 74 = +25 / 50 / 75% (R3), was stored 19 / 39 / 59 = +20 / 40 / 60% (R2), stored 4 / 9 / 14 = +5 / 10 / 15% before, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B; 2026-11-26, raid-buff-sets retune R3: Gravefrost x1.25 on the rank 3 +60 -> +75, Breath-only talent)) on m.GRAVEFROST_READ = Heart Strike d0 b24 + Plague Strike d0 b0 (the Heart '
     'Strike off-hand copy 203322 carries b24 too). Rank 3 (203277) is the capstone marker: the Heart Strike / Plague '
     'Strike scripts test HasAura(203277) and switch the cast school to Shadowfrost (U5). SpellLevel 9 + 5 x 4 + rank.'
 )
@@ -308,9 +310,9 @@ def _gravefrost_rank(spell_id, rank, stored, percent):
     )
 
 
-gravefrost_203275 = _gravefrost_rank(203275, 1, 24, 25)
-gravefrost_203276 = _gravefrost_rank(203276, 2, 49, 50)
-gravefrost_203277 = _gravefrost_rank(203277, 3, 74, 75)
+gravefrost_203275 = _gravefrost_rank(203275, 1, 19, 20)
+gravefrost_203276 = _gravefrost_rank(203276, 2, 39, 40)
+gravefrost_203277 = _gravefrost_rank(203277, 3, 59, 60)
 
 # =====================================================================================================================
 # Koltira's Favor (203278-203279, talent 60348, row 5): Obliterate +5/10% (GS3; R3 had 10/20) and a 5/10% Frost Rune refund
@@ -534,11 +536,11 @@ scripted_by(final_roar_burst_203291, 'spell_dk_final_roar')
 # =====================================================================================================================
 
 obliteration_203292 = _passive_rank(
-    203292, 'Obliteration', [_dummy_aura()], _ICON_OBLITERATION, _ROW_OBLITERATION, 1,
+    203292, 'Obliteration', [_dummy_aura(), _dummy_aura(249)], _ICON_OBLITERATION, _ROW_OBLITERATION, 1,
     _capstone_text(
         'While Pillar of Frost is active, your Frost Strike, Howling Blast and Glacial Advance always grant Killing '
         'Machine and have a 30% chance to activate a depleted Frost Rune.',
-        'Obliterates empowered by Killing Machine deal additional damage equal to your Mastery.', True,
+        'Obliterates empowered by Killing Machine deal additional damage equal to $s2% of your Mastery.', True,
     ),
     'death-knight-rework S2a, Frost doc "Obliteration" (8,1), U20: hidden passive, eff0 DUMMY (the proc effect). '
     'spell_proc row (declared below): CAST phase (1) on Frost Strike d1 b2 + Howling Blast d1 b1 '
@@ -546,8 +548,12 @@ obliteration_203292 = _passive_rank(
     'Glacial Advance d2 b9, once per non-triggered cast, Chance 100; melee-class and both magic-class done-spell flags '
     '(see Unleashed Frenzy). spell_dk_obliteration: CheckProc HasAura(Pillar of Frost), OnProc grants a Killing '
     'Machine '
-    'stack, then rolls OBLITERATION_RUNE_PCT x Proc Chance for the Frost Rune helper 203293. The capstone (Mastery '
-    'added to a Killing Machine Obliterate) tests HasAura(203292). Icon 4157 (not 2639). SpellLevel 9 + 5 x 8 + 1.',
+    'stack, then rolls OBLITERATION_RUNE_PCT x Proc Chance for the Frost Rune helper 203293. The capstone (eff1 DUMMY '
+    '250, stored 249: that % of Mastery added to a Killing Machine Obliterate) reads GetAuraEffect(203292, EFFECT_1); '
+    'GS5 S5a 2026-11-30, user ruling Frost DK Obliteration A: was 100% via HasAura(203292). 75 -> 250 (stored 74 -> '
+    '249; 2026-12-01, gear-scaling GS5 S12, user ruling Obliteration B, the Frostwyrm\'s Wrath number). Icon 4157 '
+    '(not 2639). '
+    'SpellLevel 9 + 5 x 8 + 1.',
 )
 procs_on(
     obliteration_203292, proc_flags=_PROC_CAST_STRIKE_AND_MAGIC, family_name=_SPELLFAMILY_DEATHKNIGHT,
@@ -656,7 +662,10 @@ seal_of_necrofantasia_203301 = _seal_rank(203301, 3, -60001, 60)
 # Frostwyrm's Wrath (203302-203303, talent 60357, row 9), its energize (203304) and the Breath ramp buff (203305)
 # =====================================================================================================================
 
-_FROSTWYRMS_CAPSTONE = 'Breath of Sindragosa deals 15% more damage for every 5 sec it remains active.'
+_FROSTWYRMS_CAPSTONE = (
+    'Breath of Sindragosa deals 15% more damage for every 5 sec it remains active, and its Mastery bonus is '
+    'increased to $203303s3% of your Mastery.'
+)
 _FROSTWYRMS_NOTE = (
     'death-knight-rework S2a, Frost doc "Frostwyrm\'s Wrath" (9,3), U19 / L3: hidden passive, eff0 '
     'PROC_TRIGGER_SPELL_WITH_VALUE (231) -> 203304 with the Runic Power as the aura amount (stored 49 / 99 = 5 / 10 '
@@ -665,6 +674,9 @@ _FROSTWYRMS_NOTE = (
     'positive magic-class done-spell flag, Chance 100, once per cast; the energize helper targets the caster because '
     'the CAST-phase proc has no victim. Rank 2 (203303) adds eff1 DUMMY stored 14 (value 15 = FROSTWYRM_RAMP_PCT; was stored 9 / 10, changed (2026-11-26, raid-buff-sets retune R2, user ruling: Breath package B)): the '
     'capstone flag (APPLY_AURA on a passive, L4), the Breath script tests HasAura(203303) and stacks the ramp 203305. '
+    'Rank 2 eff2 DUMMY stored 249 (value 250; stored 299 / 300 until GS5 S7, 2026-12-01, user ruling Breath A): the '
+    'Breath tick\'s Mastery factor, read by GetFrostDamageMultiplier '
+    '(GS5 M1, Frost DK Breath strength group x3; the Obliteration build skips this talent and keeps Breath at x1). '
     'SpellLevel 9 + 5 x 9 + rank.'
 )
 frostwyrms_wrath_203302 = _passive_rank(
@@ -676,7 +688,8 @@ frostwyrms_wrath_203302 = _passive_rank(
 )
 frostwyrms_wrath_203303 = _passive_rank(
     203303, "Frostwyrm's Wrath",
-    [_aura(AuraType.PROC_TRIGGER_SPELL_WITH_VALUE, base_points=99, trigger_spell=203304), _dummy_aura(14)],
+    [_aura(AuraType.PROC_TRIGGER_SPELL_WITH_VALUE, base_points=99, trigger_spell=203304), _dummy_aura(14),
+     _dummy_aura(249)],
     _ICON_FROSTWYRMS_WRATH, _ROW_FROSTWYRMS_WRATH, 2,
     _capstone_text('Your Horn of Winter generates 10 additional Runic Power.', _FROSTWYRMS_CAPSTONE, True),
     _FROSTWYRMS_NOTE,
@@ -727,7 +740,7 @@ breath_of_sindragosa_tick_203307 = spell(
     id=203307, name='Breath of Sindragosa', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, radius_yards=12.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=57.1254, potency_kind='direct', time_basis_ms=1000,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=53.6451, potency_kind='direct', time_basis_ms=1000,
                implicit_target_a=_TARGET_UNIT_CONE_ENEMY_104, radius_yards=12.0),
     ],
     spell_icon_id=_ICON_BREATH_OF_SINDRAGOSA,
@@ -744,6 +757,8 @@ breath_of_sindragosa_tick_203307 = spell(
         'ap_potency 77.74 -> 101.062 (2026-11-01, DPS balance pass 1031 round R4, user ruling: Breath of Sindragosa +30%).'
         ' ap_potency 96.009 -> 67.2063 (96.009 x 0.70) (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost DK Breath build, Breath damage x0.70 with secondaries 40% -> 25%, to ~114% at 60 s 5 targets; Final Roar follows, it stores a share of Breath\'s damage).'
         ' ap_potency 67.2063 -> 57.1254 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' ap_potency 57.1254 -> 57.8509 (x1.0127) (2026-12-01, gear-scaling GS5 S7, user ruling Breath A: Frostwyrm\'s Wrath mastery 300% -> 250%; ilvl 66 counter, Breath tick x1.0678/1.0813 = 0.9875 at 2.7% mastery).'
+        ' ap_potency 57.8509 -> 53.6451 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910, shared Frost spells x0.9273 so Breath lands with Gravefrost 60%; Final Roar follows; Obliteration makes up with its off-hand copies).'
     ),
     raw_overrides=_raw(
         'Deals {pot1.avg} Frost damage to enemies in a cone in front of you.', level=60, magic=True,
@@ -795,6 +810,9 @@ custom_attr(breath_of_sindragosa_203306, attributes=_CU_AURA_CANNOT_BE_SAVED)
 # ---- S2a script numbers (S2-HANDOFF section 3 "New DeathKnightData consts"; header names are the first argument) ----
 _C = [
     ("KILLING_MACHINE_MAX_STACKS", 2, "Killing Machine stack cap (buff 203320)."),
+    ("KILLING_MACHINE_CRIT_OVERFLOW_PCT", 2, "Killing Machine: a Killing Machine Obliterate's crit chance above 100% "
+     "adds this % critical strike damage per 1% (GS5 S12, 2026-12-01, user ruling Obliteration A; the buff text "
+     "states it)."),
     ("DEATHCHILL_DAMAGE_PCT", 20, "Deathchill direct-damage bonus percent."),
     ("HUNGERING_COLD_SLOW_STACKS_TO_FREEZE", 2, "Slow stacks that trigger the Hungering Cold freeze."),
     ("HUNGERING_COLD_STORM_MS", 10000, "Hungering Cold storm duration (a new Howling Blast resets it to this)."),

@@ -22,6 +22,7 @@ namespace DeathKnightData
     constexpr uint32 SPELL_MIND_FREEZE = 47528; // mind_freeze_47528
     constexpr uint32 SPELL_DEATH_COIL = 47541; // death_coil_47541
     constexpr uint32 SPELL_EMPOWER_RUNE_WEAPON = 47568; // empower_rune_weapon_47568
+    constexpr uint32 SPELL_DEATH_COIL_47632 = 47632; // death_coil_47632
     constexpr uint32 SPELL_FROST_PRESENCE = 48263; // frost_presence_48263
     constexpr uint32 SPELL_UNHOLY_PRESENCE = 48265; // unholy_presence_48265
     constexpr uint32 SPELL_BLOOD_PRESENCE = 48266; // blood_presence_48266
@@ -469,7 +470,7 @@ namespace DeathKnightData
     constexpr uint32 NPC_ABOMINATION = 300321; // abomination_300321
 
     // const() - hidden script numbers (tier 3)
-    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 3; // Putrid Cloud: a wound every this many ticks per target.
+    constexpr int32 ABOMINATION_WOUND_EVERY_TICKS = 1; // Putrid Cloud: a wound every this many ticks per target. ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever B). 2 -> 1 (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A).
     constexpr int32 AMZ_SPELL_REDUCTION_PCT = 75; // Percent of spell damage the Anti-Magic Zone absorbs while its shared pool lasts (stock 75) [fixed].
     constexpr uint8 BLOODWORM_CAP = 8; // Bloodworms alive per Death Knight; the oldest are replaced past it [fixed].
     constexpr int32 BLOODWORM_HEAL_PCT = 100; // Percent of a Bloodworm's damage that heals its owner (stock 150) [tune].
@@ -506,6 +507,7 @@ namespace DeathKnightData
     constexpr int32 GARGOYLE_NECROMANCY_MAX_STACKS = 10; // Gargoyle Necromancy stack cap.
     constexpr int32 GARGOYLE_NECROMANCY_PCT = 3; // Gargoyle Necromancy: minion damage percent per stack.
     constexpr int32 GARGOYLE_RP_PER_RAMP_STACK = 10; // Gargoyle ramp: Runic Power spent per +1% stack.
+    constexpr int32 GARGOYLE_STRIKE_WOUNDS = 2; // Gargoyle Strike: Festering Wounds per hit (not under Necromancy). Added 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A; was a literal 1).
     constexpr int32 GARGOYLE_WINDOW_MS = 20000; // Gargoyle strike window before it flies away.
     constexpr int32 GLACIAL_ADVANCE_ERUPTIONS = 5; // Glacial Advance eruption count.
     constexpr int32 GLACIAL_ADVANCE_STEP_MS = 150; // Glacial Advance delay between eruptions.
@@ -513,20 +515,22 @@ namespace DeathKnightData
     constexpr int32 GOREFIENDS_GRASP_RADIUS = 15; // Yards around Gorefiend's Grasp's target inside which engaged enemies are pulled; the spell effect's radius_yards is the same number [tune].
     constexpr int32 HUNGERING_COLD_SLOW_STACKS_TO_FREEZE = 2; // Slow stacks that trigger the Hungering Cold freeze.
     constexpr int32 HUNGERING_COLD_STORM_MS = 10000; // Hungering Cold storm duration (a new Howling Blast resets it to this).
+    constexpr int32 KILLING_MACHINE_CRIT_OVERFLOW_PCT = 2; // Killing Machine: a Killing Machine Obliterate's crit chance above 100% adds this % critical strike damage per 1% (GS5 S12, 2026-12-01, user ruling Obliteration A; the buff text states it).
     constexpr int32 KILLING_MACHINE_MAX_STACKS = 2; // Killing Machine stack cap (buff 203320).
     constexpr int32 LESSER_GHOUL_CAP = 8; // Lesser Ghoul cap; the oldest is replaced.
     constexpr int32 LESSER_GHOUL_RANGE_YARDS = 40; // Corpse Explosion: Lesser Ghoul search range.
     constexpr int32 MARROWREND_CAP_BONUS_PCT = 20; // Percent more damage Marrowrend deals while the Death Knight already has the maximum Bone Shield charges [tune].
     constexpr int32 MARROWREND_CHARGES = 3; // Bone Shield charges one Marrowrend cast grants (the shield caps at 6) [tune].
     constexpr int32 MERCILESS_COMBAT_HP_PCT = 35; // Merciless Combat threshold: target health percent.
-    constexpr int32 MINION_ABOMINATION_AP_SHARE_PCT = 70; // Abomination attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 100).
+    constexpr int32 MINION_ABOMINATION_AP_SHARE_PCT = 58; // Abomination attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 100; 70 -> 58 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared minions x~0.89; melee ~-11%, Putrid Cloud 203473 follows the Abomination attack power ~-13%; Plague makes up with its Festering Wounds).
     constexpr int32 MINION_AP_SHARE_PCT = 100; // Minion attack power per owner attack power, percent (DK0b U8).
     constexpr int32 MINION_ARMY_AP_SHARE_PCT = 15; // Army of the Dead ghoul attack power per owner attack power, percent (S3a U15, [tune]).
     constexpr int32 MINION_BLOODWORM_AP_SHARE_PCT = 0; // Bloodworm attack power per owner attack power, percent (S1a U16, [tune]); 0 = stock worm damage.
     constexpr int32 MINION_CRIT_SHARE_PCT = 100; // Share of owner crit the minion inherits, percent (DK0b U8).
-    constexpr int32 MINION_GHOUL_AP_SHARE_PCT = 60; // Permanent ghoul (Raise Dead) attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 90).
+    constexpr int32 MINION_GHOUL_AP_SHARE_PCT = 50; // Permanent ghoul (Raise Dead) attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 90; 60 -> 50 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared minions x~0.89, the Minion factor; the AP part is ~2/3 of a ghoul hit, so -17% AP ~ -11% damage; Claw follows; Plague makes up with its Festering Wounds).
     constexpr int32 MINION_HASTE_SHARE_PCT = 100; // Share of owner spell haste the minion inherits, percent (DK0b U8).
-    constexpr int32 MINION_LESSER_GHOUL_AP_SHARE_PCT = 27; // Lesser Ghoul attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 50; 25 -> 32 on 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Minion pet melee, only the Minion build (Necromancy) summons Lesser Ghouls; 32 -> 36 in R2 after the R1 sim, Minion 1,473 vs 1,520; 36 -> 30 on 2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Minion 1,590 -> 1,520; 30 -> 27 in GS3 R2, Minion 1,548 vs 1,520).
+    constexpr int32 MINION_LESSER_GHOUL_AP_SHARE_PCT = 0; // Lesser Ghoul attack power per owner attack power, percent (S3a U15, [tune]; RETUNE 2026-10-25: was 50; 25 -> 32 on 2026-11-26, raid-buff-sets retune R1, user ruling: Unholy Minion pet melee, only the Minion build (Necromancy) summons Lesser Ghouls; 32 -> 36 in R2 after the R1 sim, Minion 1,473 vs 1,520; 36 -> 30 on 2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Minion 1,590 -> 1,520; 30 -> 27 in GS3 R2, Minion 1,548 vs 1,520).; 27 -> 10 on 2026-12-01, gear-scaling GS5 S12, user ruling Unholy Minion A: plus MINION_LESSER_GHOUL_WEAPON_DPS_PCT of the main-hand weapon DPS, stated in the Necromancy capstone); 10 -> 0 on 2026-12-01, gear-scaling GS5 S13, user ruling Unholy Minion A: Lesser Ghouls scale only with the weapon, dropped from the capstone text).
+    constexpr int32 MINION_LESSER_GHOUL_WEAPON_DPS_PCT = 500; // Lesser Ghoul attack power per point of the owner's main-hand weapon DPS, percent (2026-12-01, gear-scaling GS5 S12, user ruling Unholy Minion A; the Mental Quickness shape: SpellPotency::GetHybridConversionWeaponDps, 0 for a caster weapon; stated in the Necromancy capstone; 400 -> 750 on 2026-12-01, GS5 S13, user ruling Unholy Minion A, with the attack power share 10 -> 0; 750 -> 400 on 2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy Minion x0.895, the Minion-only lever: the weapon part is ~44% of a Lesser Ghoul hit at 66, so -47% ~ -21% damage, covering Minion's share of the shared Unholy cut it cannot reach (white, diseases, Plague Strike); 400 -> 500 on 2026-12-02, gear-scaling GS5 S17, user ruling: Minion small bump for headroom (ilvl 66 ~1,520, gain ~x1.73), the Minion-only lever) [tune].
     constexpr int32 MINION_SP_SHARE_PCT = 47; // Minion spell power per owner attack power, percent (DK0b U8, Gargoyle; 100 / potency R).
     constexpr int32 MINION_STAMINA_SHARE_PCT = 30; // Minion stamina inherited from owner stamina, percent, computed live (DK0b U9).
     constexpr int32 MINION_VERSATILITY_SHARE_PCT = 100; // Share of owner versatility the minion inherits, percent (DK0b U8).

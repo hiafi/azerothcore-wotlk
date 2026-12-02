@@ -34,12 +34,21 @@ from . import _masks
 # Script numbers (hidden constants; generated WarriorData::NAME, read by WarriorMechanics.cpp)
 # =====================================================================================================================
 RAGE_K_60 = const(
-    'RAGE_K_60', 0.43,
-    'Rage: level-60 bracket, multiplier on the damage term of rage dealt (stock 1.0) [tune].')
+    'RAGE_K_60', 0.30,
+    'Rage: level-60 bracket, warriors, multiplier on the damage term of rage dealt (stock 1.0); 0.43 -> 0.30 '
+    '(2026-12-01, gear-scaling GS5 S6, user ruling: Fury rage takes less from weapon damage) [tune].')
 RAGE_M_60 = const(
-    'RAGE_M_60', 1.35,
-    'Rage: level-60 bracket, multiplier on the weapon-speed term of rage dealt (stock 1.0); user pick 2026-10-29 from '
-    'the W0a rage sweep (two-hander = stock at bracket start, dual-wield advantage halved) [tune].')
+    'RAGE_M_60', 1.68,
+    'Rage: level-60 bracket, warriors, multiplier on the weapon-speed term of rage dealt (stock 1.0); 1.35 -> 1.68 '
+    '(GS5 S6: keeps Fury\'s white rage at the ilvl 66 kit, measured white damage and crits) [tune].')
+RAGE_K_60_OTHER = const(
+    'RAGE_K_60_OTHER', 0.43,
+    'Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the damage term of '
+    'rage dealt (the pre-GS5 S6 warrior value) [tune].')
+RAGE_M_60_OTHER = const(
+    'RAGE_M_60_OTHER', 1.35,
+    'Rage: level-60 bracket, every other player rage user (Bear and Dire Bear Form), multiplier on the weapon-speed '
+    'term; user pick 2026-10-29 from the W0a rage sweep (two-hander = stock at bracket start) [tune].')
 RAGE_MH_SPEED_FACTOR = const(
     'RAGE_MH_SPEED_FACTOR', 3.5,
     'Rage: main-hand weapon-speed factor, rage per second of hasted swing time before m (stock 3.5) [fixed].')

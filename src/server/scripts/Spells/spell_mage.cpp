@@ -21,6 +21,7 @@
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "GameTime.h"
+#include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MageMechanics.h"
@@ -125,6 +126,7 @@ enum MageSpells
     SPELL_MAGE_ICE_LANCE                          = 30455,
     SPELL_MAGE_ICE_BARRIER                        = 11426,
     SPELL_MAGE_FROZEN_CORE_R3                     = 31669,
+    SPELL_MAGE_ENDURING_WINTER_R3                 = 44561, // Custom: gear-scaling GS5 S8
     SPELL_MAGE_WATER_ELEMENTAL_FREEZE             = 33395,
     // Not a new spell - naming the existing "Fingers of Frost" charge buff (already scripted
     // below as spell_mage_fingers_of_frost) for use by the frozen-state helpers.
@@ -219,11 +221,37 @@ enum MageSpells
     SPELL_MAGE_DRAGONS_BREATH                    = 31661,
     SPELL_MAGE_FIRESTARTER_BUFF                  = 54741,
     SPELL_MAGE_HOT_STREAK_R1                     = 44445,
-    SPELL_MAGE_CLEARCASTING                      = 12536
+    SPELL_MAGE_CLEARCASTING                      = 12536,
+
+    // Custom: gear-scaling GS5 M1 (2026-11-28): Mastery hooks are capstone-only, gated on these final ranks.
+    SPELL_MAGE_HOT_STREAK_R3                     = 44448,
+    SPELL_MAGE_ARCANE_CONCENTRATION_R3           = 200076,
+    SPELL_MAGE_MISSILE_BARRAGE_R3                = 54488,
+
+    // Custom: GS5 P2 (2026-11-29): a Fireball that consumes Brain Freeze's Fireball! deals the rank's EFFECT_1 % more.
+    SPELL_MAGE_FIREBALL_PROC                     = 57761,
+    SPELL_MAGE_BRAIN_FREEZE_R1                   = 44546,
+    SPELL_MAGE_BRAIN_FREEZE_R2                   = 44548,
+    SPELL_MAGE_BRAIN_FREEZE_R3                   = 44549,
+
+    // Custom: GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus, Arcane Echo.
+    SPELL_MAGE_ARCANE_POTENCY_TALENT_R2          = 31572,
+    SPELL_MAGE_ARCANE_ECHO                       = 205103
 };
 
 // Fire Mage rework sec 2 - Meteor "lands at the target location after 3 sec".
 constexpr Milliseconds METEOR_IMPACT_DELAY = 3s;
+// Custom: gear-scaling GS5 S12.
+// Gear-scaling GS5 S12 (2026-12-01, user ruling Arcane) - Arcane Concentration rank 3's Capstone Bonus: Arcane
+// Overload's damage is increased by this % of Mastery (the tooltip states "150% of your Mastery"; 150 -> 500 in
+// GS5 S13, back to 150 in GS5 S14, user ruling Arcane A + C: the growth moved to the Arcane Echo capstone and the
+// 175% Clearcasting / Missile Barrage clause).
+constexpr float ARCANE_OVERLOAD_MASTERY_PCT = 150.0f;
+// Custom: gear-scaling GS5 S14.
+// Gear-scaling GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus: an Arcane Blast
+// critical strike has this % chance (x Proc Chance) to echo for ARCANE_ECHO_DAMAGE_PCT % of its damage.
+constexpr float ARCANE_ECHO_CHANCE_PCT = 30.0f;
+constexpr uint32 ARCANE_ECHO_DAMAGE_PCT = 50;
 // How high above the impact point the falling-meteor visual
 // creature (NPC_MAGE_METEOR_MISSILE) spawns - purely cosmetic, chosen only so its fall (timed to
 // take exactly METEOR_IMPACT_DELAY - see npc_mage_meteor_missile) reads as "dropping from the sky"
@@ -389,13 +417,20 @@ namespace
 }
 
 // 116 - Frostbolt
+// Custom: gear-scaling GS5 S8.
+// Also carries the Enduring Winter capstone (44561, rank 3): "While your Water Elemental is active, each Frostbolt
+// you cast extends its duration by 2 sec." GS5 S8 (2026-12-01) moved it here from the talent aura's proc: that proc
+// shares the -44557 spell_proc row's 6 s Replenishment cooldown, and it moved the TempSummon timer, which a Pet never
+// reads (Pet::Update counts down m_duration), so the elemental always left at its base duration.
 class spell_mage_frostbolt_icicles : public SpellScript
 {
     PrepareSpellScript(spell_mage_frostbolt_icicles);
 
+    static constexpr Milliseconds ENDURING_WINTER_EXTEND = 2s;
+
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_ICICLES, SPELL_MAGE_GLACIAL_SPIKE });
+        return ValidateSpellInfo({ SPELL_MAGE_ICICLES, SPELL_MAGE_GLACIAL_SPIKE, SPELL_MAGE_ENDURING_WINTER_R3 });
     }
 
     void GrantIcicle()
@@ -403,9 +438,24 @@ class spell_mage_frostbolt_icicles : public SpellScript
         GrantIcicleIfGlacialSpikeKnown(GetCaster());
     }
 
+    void ExtendWaterElemental()
+    {
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!caster || !caster->HasAura(SPELL_MAGE_ENDURING_WINTER_R3))
+            return;
+
+        // The permanent (Glyph of Eternal Water) elemental has no duration to extend.
+        Pet* pet = caster->GetPet();
+        if (!pet || pet->GetEntry() != NPC_WATER_ELEMENTAL_TEMP || pet->GetDuration() <= 0ms)
+            return;
+
+        pet->SetDuration(pet->GetDuration() + ENDURING_WINTER_EXTEND);
+    }
+
     void Register() override
     {
         AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::GrantIcicle);
+        AfterCast += SpellCastFn(spell_mage_frostbolt_icicles::ExtendWaterElemental); // Custom: gear-scaling GS5 S8
     }
 };
 
@@ -1278,37 +1328,6 @@ class spell_mage_frozen_core : public AuraScript
     }
 };
 
-// 44561 - Enduring Winter (rank 3 capstone only; effect1's duration bonus and effect2's
-// Replenishment proc, all 3 ranks, are unchanged native data). docs/frost-mage-redesign.md sec 4
-// Row 9: "While your Water Elemental is active, each Frostbolt you cast extends its duration by
-// 2 sec." effect3 is a plain SPELL_AURA_DUMMY sharing effect2's existing scope (this spell's base
-// spell_proc row, -44557, already Frostbolt-only - confirmed in data/sql/base/db_world/
-// spell_proc.sql, not something this migration touches), so no new spell_proc row is needed.
-// Pet inherits TempSummon's timer API directly (Pet -> Guardian -> Minion -> TempSummon); no-ops
-// for the permanent (Glyph of Eternal Water) variant, which has nothing to extend.
-class spell_mage_enduring_winter : public AuraScript
-{
-    PrepareAuraScript(spell_mage_enduring_winter);
-
-    void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
-    {
-        Player* caster = GetTarget()->ToPlayer();
-        if (!caster)
-            return;
-
-        Pet* pet = caster->GetPet();
-        if (!pet || pet->GetEntry() != NPC_WATER_ELEMENTAL_TEMP)
-            return;
-
-        pet->SetTimer(pet->GetTimer() + 2000);
-    }
-
-    void Register() override
-    {
-        OnEffectProc += AuraEffectProcFn(spell_mage_enduring_winter::HandleProc, EFFECT_2, SPELL_AURA_DUMMY);
-    }
-};
-
 class spell_mage_arcane_blast : public SpellScript
 {
     PrepareSpellScript(spell_mage_arcane_blast);
@@ -1344,11 +1363,42 @@ class spell_mage_arcane_blast : public SpellScript
         GetCaster()->CastSpell(GetCaster(), _triggerSpellId, TRIGGERED_FULL_MASK);
     }
 
+    // Custom: gear-scaling GS5 S14 - Arcane Echo (DidHitCrit, HandleAfterHit and its AfterHit registration).
+    bool DidHitCrit(Unit const* target)
+    {
+        for (TargetInfo const& info : *GetSpell()->GetUniqueTargetInfo())
+            if (info.targetGUID == target->GetGUID())
+                return info.crit;
+        return false;
+    }
+
+    // GS5 S14 (2026-12-01, user ruling Arcane A) - Arcane Potency rank 2's Capstone Bonus, Arcane Echo: "Your Arcane
+    // Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage." One roll
+    // per enemy hit (the self target is cleared above), chance x Proc Chance. 31572 is a passive talent rank, so it is
+    // checked with HasAura (Player::HasSpell is false for passive talent ranks). The echo (205103) cannot crit, takes
+    // no caster-side modifiers and triggers no procs (its own attributes); its amount is bp0 only.
+    void HandleAfterHit()
+    {
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        if (!caster || !target || target == caster || !caster->HasAura(SPELL_MAGE_ARCANE_POTENCY_TALENT_R2))
+            return;
+
+        int32 const damage = GetHitDamage();
+        if (damage <= 0 || !DidHitCrit(target) || !RollMageProcChance(caster, ARCANE_ECHO_CHANCE_PCT))
+            return;
+
+        int32 const echo = int32(CalculatePct(uint32(damage), ARCANE_ECHO_DAMAGE_PCT));
+        if (echo > 0)
+            caster->CastCustomSpell(SPELL_MAGE_ARCANE_ECHO, SPELLVALUE_BASE_POINT0, echo, target, TRIGGERED_FULL_MASK);
+    }
+
     void Register() override
     {
         OnObjectTargetSelect += SpellObjectTargetSelectFn(spell_mage_arcane_blast::ClearSelfTarget, EFFECT_1, TARGET_UNIT_CASTER);
         OnEffectLaunch += SpellEffectFn(spell_mage_arcane_blast::HandleTriggerSpell, EFFECT_1, SPELL_EFFECT_TRIGGER_SPELL);
         AfterCast += SpellCastFn(spell_mage_arcane_blast::HandleAfterCast);
+        AfterHit += SpellHitFn(spell_mage_arcane_blast::HandleAfterHit); // Custom: gear-scaling GS5 S14
     }
 
 private:
@@ -1638,6 +1688,44 @@ class spell_mage_pet_scaling : public AuraScript
         OnEffectApply += AuraEffectApplyFn(spell_mage_pet_scaling::HandleEffectApply, EFFECT_ALL, SPELL_AURA_ANY, AURA_EFFECT_HANDLE_REAL);
         DoEffectCalcPeriodic += AuraEffectCalcPeriodicFn(spell_mage_pet_scaling::CalcPeriodic, EFFECT_ALL, SPELL_AURA_ANY);
         OnEffectPeriodic += AuraEffectPeriodicFn(spell_mage_pet_scaling::HandlePeriodic, EFFECT_ALL, SPELL_AURA_ANY);
+    }
+};
+
+// Custom: gear-scaling GS5 S7 (user ruling 2026-12-01) - 35657 Mage Pet Scaling 01, a second script next to the stock
+// spell_mage_pet_scaling: on the Water Elemental (510 temporary, 37994 Glyph of Eternal Water) the mage adds the
+// shaman's Elemental Mirror pair (202285 / 202286), so it inherits the mage's crit, haste and Versatility;
+// spell_gen_owner_stat_mirror sets and refreshes the amounts (the treant / elemental precedent, S6). Other mage
+// summons that carry 35657 (Mirror Image) are left alone.
+class spell_mage_water_elemental_mirror : public AuraScript
+{
+    PrepareAuraScript(spell_mage_water_elemental_mirror);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo(
+            { ShamanData::SPELL_ELEMENTAL_MIRROR, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* elemental = GetUnitOwner();
+        if (elemental->GetEntry() != NPC_WATER_ELEMENTAL_TEMP && elemental->GetEntry() != NPC_WATER_ELEMENTAL_PERM)
+            return;
+
+        Unit* ownerUnit = elemental->GetOwner();
+        Player* owner = ownerUnit ? ownerUnit->ToPlayer() : nullptr;
+        if (!owner)
+            return;
+
+        for (uint32 spellId : { ShamanData::SPELL_ELEMENTAL_MIRROR, ShamanData::SPELL_ELEMENTAL_MIRROR_VERSATILITY })
+            if (!elemental->HasAura(spellId, owner->GetGUID()))
+                owner->AddAura(spellId, elemental);
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_mage_water_elemental_mirror::HandleApply, EFFECT_0, SPELL_AURA_ANY,
+            AURA_EFFECT_HANDLE_REAL);
     }
 };
 
@@ -2278,7 +2366,9 @@ class spell_mage_fireball : public SpellScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_FLAME_THROWING_R2, SPELL_MAGE_FLAME_THROWING_LOCKOUT });
+        return ValidateSpellInfo({ SPELL_MAGE_FLAME_THROWING_R2, SPELL_MAGE_FLAME_THROWING_LOCKOUT,
+            SPELL_MAGE_FIREBALL_PROC, SPELL_MAGE_BRAIN_FREEZE_R1, SPELL_MAGE_BRAIN_FREEZE_R2,
+            SPELL_MAGE_BRAIN_FREEZE_R3 });
     }
 
     // AfterCast (not OnCast/before-cast) - m_casttime for THIS cast was already fixed at
@@ -2298,10 +2388,48 @@ class spell_mage_fireball : public SpellScript
                 castTimeEffect->RecalculateAmount();
     }
 
+    // Custom: GS5 P2 (2026-11-29) Brain Freeze - "A Fireball cast this way deals 10/20/30% more direct damage." OnCast
+    // runs before Spell::_cast drops the applied spell mods, so m_appliedMods still says whether this Fireball consumed
+    // Fireball! (57761). The percent is the Brain Freeze rank's own EFFECT_1 (tooltip $s2), read once here.
+    void CheckBrainFreeze()
+    {
+        _brainFreezePct = 0;
+        Unit* caster = GetCaster();
+        if (!caster)
+            return;
+
+        // Match by pointer only: m_appliedMods can hold auras that were removed (and freed) during the cast time, so
+        // dereferencing its entries crashes (GS5 C4 Fire sim segfault). The live Fireball! aura is still on the caster
+        // here when this cast consumes it.
+        Aura* proc = caster->GetAura(SPELL_MAGE_FIREBALL_PROC);
+        if (!proc || !GetSpell()->m_appliedMods.count(proc))
+            return;
+
+        for (uint32 rank : { SPELL_MAGE_BRAIN_FREEZE_R3, SPELL_MAGE_BRAIN_FREEZE_R2, SPELL_MAGE_BRAIN_FREEZE_R1 })
+        {
+            if (AuraEffect const* bonus = caster->GetAuraEffect(rank, EFFECT_1))
+            {
+                _brainFreezePct = bonus->GetAmount();
+                return;
+            }
+        }
+    }
+
+    void ApplyBrainFreezeBonus()
+    {
+        if (_brainFreezePct > 0)
+            SetHitDamage(CalculatePct(GetHitDamage(), 100 + _brainFreezePct));
+    }
+
     void Register() override
     {
         AfterCast += SpellCastFn(spell_mage_fireball::ApplyFlameThrowingLockout);
+        OnCast += SpellCastFn(spell_mage_fireball::CheckBrainFreeze);
+        OnHit += SpellHitFn(spell_mage_fireball::ApplyBrainFreezeBonus);
     }
+
+private:
+    int32 _brainFreezePct = 0;
 };
 
 // 200112 - Flame Throwing Lockout
@@ -3359,8 +3487,10 @@ class spell_mage_pyroblast : public SpellScript
         return ValidateSpellInfo({ SPELL_MAGE_HOT_STREAK_PROC, SPELL_MAGE_HOT_STREAK_R1 });
     }
 
-    // Hot Streak talent rank's EFFECT_0 DUMMY is the Mastery share (33/66/100, apps/dbc-tools
-    // mage_trigger_spells.py). No talent (respec with the buff up) means crit only, no bonus.
+    // Custom: gear-scaling GS5 M1.
+    // Hot Streak capstone (GS5 M1, 2026-11-28): only rank 3 carries the Mastery share, its EFFECT_0
+    // DUMMY (250 since GS5 S5b, shown as $44448s1 in every rank's Capstone Bonus clause; apps/dbc-tools
+    // mage_trigger_spells.py). Ranks 1-2 (and no talent, a respec with the buff up) mean crit only.
     void SnapshotHotStreakMastery()
     {
         _masteryBonusPct = 0.0f;
@@ -3368,7 +3498,7 @@ class spell_mage_pyroblast : public SpellScript
         if (!player || !player->HasAura(SPELL_MAGE_HOT_STREAK_PROC))
             return;
 
-        if (AuraEffect const* talent = player->GetAuraEffectOfRankedSpell(SPELL_MAGE_HOT_STREAK_R1, EFFECT_0))
+        if (AuraEffect const* talent = player->GetAuraEffect(SPELL_MAGE_HOT_STREAK_R3, EFFECT_0))
             _masteryBonusPct = CalculatePct(player->GetMasteryPercentage(), talent->GetAmount());
     }
 
@@ -3480,7 +3610,8 @@ namespace
     // Arcane Mage rework (docs/arcane-mage-rework-design.md), Phase 3 Batch C - shared by
     // spell_mage_clearcasting and spell_mage_missile_barrage_proc below (System Rulings: "Mastery
     // for Arcane scales Missile Barrage's empowered Arcane Missiles and Clearcasting-buffed spells"
-    // - one shared hook at half weight, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp).
+    // - one shared hook, Mage::IsArcaneMasteryEmpowered in MageMechanics.cpp; full weight and
+    // capstone-only since GS5 M1, 2026-11-28; ARCANE_MASTERY_FACTOR 150% since GS5 S5a, 175% since S14).
     // The marker (200085, "Arcane Mastery") flags an empowered Arcane Missiles *channel*: both
     // buffs are consumed at channel start (Clearcasting in the CAST phase, Missile Barrage in the
     // FINISH phase), before any missile's damage calc runs, so the empowerment has to outlive the
@@ -3506,9 +3637,11 @@ namespace
         marker->SetDuration(duration);
     }
 
-    void GrantArcaneMasteryMarker(Unit* caster)
+    // Custom: gear-scaling GS5 M1 (2026-11-28): the Mastery clause is each talent's capstone, so the marker is granted
+    // only when the consuming proc's talent is at its final rank (`capstoneRank`).
+    void GrantArcaneMasteryMarker(Unit* caster, uint32 capstoneRank)
     {
-        if (!caster->IsPlayer())
+        if (!caster->IsPlayer() || !caster->HasAura(capstoneRank))
             return;
 
         caster->CastSpell(caster, SPELL_MAGE_ARCANE_MASTERY, true);
@@ -3649,7 +3782,8 @@ class spell_mage_arcane_missiles : public AuraScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_MAGE_T10_2P_BONUS, SPELL_MAGE_T10_2P_BONUS_EFFECT });
+        return ValidateSpellInfo({ SPELL_MAGE_T10_2P_BONUS, SPELL_MAGE_T10_2P_BONUS_EFFECT,
+            SPELL_MAGE_ARCANE_POTENCY_RANK_1, SPELL_MAGE_ARCANE_POTENCY_RANK_2 });
     }
 
     // Arcane Mastery marker (see GrantArcaneMasteryMarker): Clearcasting grants it in the CAST
@@ -3657,7 +3791,16 @@ class spell_mage_arcane_missiles : public AuraScript
     // channel here (REAL for a fresh aura, REAPPLY for a refreshed lingering one).
     void OnApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        SyncArcaneMasteryMarker(GetTarget());
+        Unit* target = GetTarget();
+        SyncArcaneMasteryMarker(target);
+
+        // Custom: gear-scaling GS5 P4.
+        // GS5 P4 (MISSILES-MASK-AUDIT finding 2, design System Rulings: "Arcane Potency ... is consumed by the
+        // empowered Missiles"): the buff's spell_proc mask reaches neither the channel nor the missile, so it
+        // survived the channel and also crit-buffed the next Blast. A Potency up when the channel starts now
+        // ends with it; one gained mid-channel is left for the next spell.
+        if (target->HasAura(SPELL_MAGE_ARCANE_POTENCY_RANK_1) || target->HasAura(SPELL_MAGE_ARCANE_POTENCY_RANK_2))
+            _consumesPotency = true;
     }
 
     void OnRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
@@ -3666,6 +3809,14 @@ class spell_mage_arcane_missiles : public AuraScript
         // The empowerment belongs to this channel only; every missile's damage was computed at its
         // own launch, before the channel aura goes away.
         target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_MASTERY);
+
+        // Custom: gear-scaling GS5 P4 - Arcane Potency: every missile of this channel kept the crit; the spell after it
+        // does not.
+        if (_consumesPotency)
+        {
+            target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_POTENCY_RANK_1);
+            target->RemoveAurasDueToSpell(SPELL_MAGE_ARCANE_POTENCY_RANK_2);
+        }
 
         if (target->HasAura(SPELL_MAGE_T10_2P_BONUS) && _canProcT10)
             target->CastSpell(target, SPELL_MAGE_T10_2P_BONUS_EFFECT, true, nullptr, aurEff);
@@ -3683,6 +3834,7 @@ public:
 
 private:
     bool _canProcT10 = false;
+    bool _consumesPotency = false;
 };
 
 // -31661 - Dragon's Breath
@@ -3776,7 +3928,7 @@ class spell_mage_clearcasting : public AuraScript
         // Missile Barrage's own Mastery clause below); any other spell this charge buffs already
         // got the bonus at its launch, read live in MageMechanics (this proc runs after launch).
         if (spellInfo->SpellFamilyName == SPELLFAMILY_MAGE && (spellInfo->SpellFamilyFlags[0] & 0x800))
-            GrantArcaneMasteryMarker(GetTarget());
+            GrantArcaneMasteryMarker(GetTarget(), SPELL_MAGE_ARCANE_CONCENTRATION_R3);
 
         return true;
     }
@@ -3870,7 +4022,7 @@ class spell_mage_missile_barrage_proc : public AuraScript
         // your Mastery." Granted here (this cast is genuinely being empowered) regardless of
         // whether the T8 4P roll below preserves the charge - that roll only decides whether the
         // buff is *consumed*, not whether this cast is empowered.
-        GrantArcaneMasteryMarker(caster);
+        GrantArcaneMasteryMarker(caster, SPELL_MAGE_MISSILE_BARRAGE_R3);
 
         // T8 4P bonus: chance to not consume the proc
         if (AuraEffect const* aurEff = caster->GetAuraEffect(SPELL_MAGE_T8_4P_BONUS, EFFECT_0))
@@ -4564,6 +4716,15 @@ class spell_mage_arcane_overload : public SpellScript
         int32 spellPower = caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_ARCANE);
         int32 damage = int32(float(_manaSpent) * manaPct / 100.0f) + int32(float(spellPower) * spellPowerPct / 100.0f);
 
+        // Custom: gear-scaling GS5 S12.
+        // GS5 S12: Arcane Concentration rank 3's Capstone Bonus - +ARCANE_OVERLOAD_MASTERY_PCT % of Mastery. Applied
+        // to the injected base, so the damage spell's own done/taken mods (Arcane Power, Versatility, crit) stack on
+        // top as before. Overload costs no mana, so the Clearcasting half of the clause never reaches it (no double).
+        if (Player const* player = caster->ToPlayer())
+            if (player->HasAura(SPELL_MAGE_ARCANE_CONCENTRATION_R3))
+                damage = int32(float(damage) * (1.0f + std::max(0.0f, player->GetMasteryPercentage()) *
+                    ARCANE_OVERLOAD_MASTERY_PCT / 10000.0f));
+
         if (_targetIndex >= 5)
             damage = int32(damage * std::max(0.5f, 1.0f - 0.1f * float(_targetIndex - 4)));
         ++_targetIndex;
@@ -4626,6 +4787,7 @@ void AddSC_mage_spell_scripts()
     RegisterSpellScript(spell_mage_burnout);
     RegisterSpellScript(spell_mage_burnout_trigger);
     RegisterSpellScript(spell_mage_pet_scaling);
+    RegisterSpellScript(spell_mage_water_elemental_mirror); // Custom: gear-scaling GS5 S7
     RegisterSpellScript(spell_mage_brain_freeze);
     RegisterSpellScript(spell_mage_glyph_of_eternal_water);
     RegisterSpellScript(spell_mage_dragon_breath);
@@ -4676,7 +4838,6 @@ void AddSC_mage_spell_scripts()
     RegisterSpellScript(spell_mage_ice_lance);
     RegisterSpellScript(spell_mage_chilled);
     RegisterSpellScript(spell_mage_frozen_core);
-    RegisterSpellScript(spell_mage_enduring_winter);
     RegisterCreatureAI(npc_mage_frozen_orb);
     new FrostMageIcicleCombatReset();
 

@@ -484,7 +484,7 @@ namespace Druid
     constexpr uint32 SPELL_FURY_SWIPE = 200429;
     constexpr uint32 SPELL_NI_EMPOWER = 200430;               // Nurturing Instinct buff, 2 charges
     constexpr uint32 SPELL_FERAL_INSTINCT_BUFF = 200431;
-    constexpr uint32 SPELL_KOTJ_ENERGY = 200432;              // King of the Jungle energy over 10 s
+    constexpr uint32 SPELL_KOTJ_ENERGY = 200432;              // King of the Jungle energy regen window, 15 s (GS5 C1)
     constexpr uint32 SPELL_STAMPEDE_BEAR = 200433;
     constexpr uint32 SPELL_STAMPEDE_CAT = 200434;
     constexpr uint32 SPELL_IMP_MANGLE_RAGE = 200435;
@@ -537,6 +537,7 @@ namespace Druid
     constexpr uint32 SPELL_PRIMAL_GORE_R1 = 63503;
     constexpr uint32 SPELL_PRIMAL_GORE_R2 = 200470;
     constexpr uint32 SPELL_PRIMAL_GORE_R3 = 200471;           // capstone: Mastery
+    constexpr uint32 SPELL_BERSERK_AFTERGLOW = 200476;        // GS5 C1: +100% energy regen 15 s after Berserk
 
     // Repurposed/reused stock talent ranks read at runtime
     constexpr uint32 SPELL_FERAL_INSTINCT_R1 = 16947;
@@ -631,6 +632,11 @@ namespace Druid
     // The Swell count a Pulverize/Upheaval hit deals damage for: Berserk's EFFECT_1 value (2)
     // while Berserk is up, otherwise min(2, stacks).
     uint8 GetSwellStacksForDamage(Unit const* unit);
+    // GS5 S6 (2026-12-01, user ruling): Splintering Blows' clause (eff1 DUMMY = % per point, at every rank; 1 since
+    // GS5 S12, was 2). The damage multiplier for a Pulverize or Savage Bite hit: 1 + eff1 / 100 x (crit chance - 100),
+    // the chance as the engine rolls it (CritOverflow::GetDamageMult). 1 without a rank or at or below 100%. Applied
+    // in their OnHit (before the crit bonus), so a crit's damage gains it.
+    float GetCritOverflowDamageMult(Unit const* caster, Unit const* target, SpellInfo const* spellInfo);
     void AddSwell(Unit* unit, uint8 count);
     // Returns the stacks actually removed (0 under Berserk or with no Swell up) - FERAL-ADDENDUM
     // §3.6 callers (Pulverize/Upheaval) feed this straight into OnSwellSpent.
@@ -666,14 +672,15 @@ namespace Druid
 
     // Grants a Tooth and Claw (200438) charge/refresh if `caster` is in Bestial Fury and the roll
     // (scaled and capped by Proc Chance) succeeds. A no-op with chancePct <= 0 (e.g. no Predatory
-    // Strikes rank, or a Swell spender that consumed 0 stacks under Berserk). Callers: Maul and
+    // Strikes rank, or a Swell spender that consumed 0 stacks outside Berserk). Callers: Maul and
     // Mangle (Bear)'s AfterCast (flat 15%, only when the cast actually hit something), and
     // OnSwellSpent below (the Predatory Strikes bear clause).
     void TryGrantToothAndClaw(Player* caster, float chancePct);
 
     // Predatory Strikes' bear clause, keyed on Swell stacks actually spent by Pulverize/Upheaval
-    // (FERAL-ADDENDUM §3.4/§3.6). No-op when consumed == 0 (Berserk: nothing is consumed -
-    // addendum decision 2).
+    // (FERAL-ADDENDUM §3.4/§3.6). No-op when consumed == 0, except under Berserk: nothing is consumed
+    // there, and the roll counts GetSwellStacksForDamage (2) like the damage does (GS5 C1, BEAR-CDH fix B;
+    // was addendum decision 2, no roll).
     void OnSwellSpent(Player* caster, uint8 consumed);
 
     // Primal Precision's bear clause (FERAL-ADDENDUM §3.7, playtest revision): Pulverize takes

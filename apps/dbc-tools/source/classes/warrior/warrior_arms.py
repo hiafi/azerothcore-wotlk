@@ -214,9 +214,14 @@ def _weapon_strike(percent, target=_TARGET_UNIT_TARGET_ENEMY, **kwargs):
 # Weapon Mastery) | b3 (the R1 damaging-ability group, Impale and Recklessness read it). eff0 WEAPON_PERCENT_DAMAGE 150%
 # [tune], eff1 TRIGGER_SPELL -> 204491 on the target (the hit lands before the debuff: the multiplier hook skips the
 # button's own id as well, D3). Icon 90421 (patch-I, playtest 2026-10-30; was Slam's 559). Visual 39.
+# GS5 M1 (2026-11-28, user ruling: Mastery only through a capstone bonus; strength group x2): the Mastery term moved
+# out of the main text into a Capstone Bonus clause on the single rank. The 125% (200% until GS5 S5a, 2026-11-30, user
+# ruling Arms A, with the base 15% -> 20%; 150% until GS5 S7, 2026-12-01, user ruling Arms B, with the base 20% -> 22%)
+# is COLOSSUS_SMASH_MASTERY_FACTOR and the 22% COLOSSUS_SMASH_PCT in WarriorMechanics.cpp (change both together).
+_COLOSSUS_SMASH_CAPSTONE = "Colossus Smash's damage bonus is increased by 125% of your Mastery."
 colossus_smash_204490 = _arms(
     204490, 'Colossus Smash',
-    [_weapon_strike(365),
+    [_weapon_strike(315),
      Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY,
             trigger_spell=204491)],
     _ICON_COLOSSUS_SMASH,
@@ -226,9 +231,15 @@ colossus_smash_204490 = _arms(
     'gain it), SpellLevel = BaseLevel 40, SpellClassMask_3 = 0xA (d2 b1 Colossus Smash | b3 damaging-ability group). '
     'eff0 WEAPON_PERCENT_DAMAGE 150% [tune], eff1 TRIGGER_SPELL -> 204491 on the target. Icon 90421 (patch-I; was '
     'Slam\'s 559), visual 39 (Mortal Strike\'s swing). Effect 1 weapon_potency 420 -> 315 '
-    '(2026-10-31, DPS balance pass 1031, user ruling: Arms damage -25%). Effect 1 weapon_potency 315 -> 378 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Colossus Smash +20%). Effect 1 weapon_potency 378 -> 455 (457.38 rounded to the nearest 5, so x1.204; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5), tooltip 378% -> 455% (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 455 -> 365 (x0.802, nearest 5), tooltip 455% -> 365% (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).',
-    _raw('Smash the target for 365% weapon damage and expose it for 6 sec, increasing the damage it takes from you by '
-         '15% plus your Mastery. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
+    '(2026-10-31, DPS balance pass 1031, user ruling: Arms damage -25%). Effect 1 weapon_potency 315 -> 378 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Colossus Smash +20%). Effect 1 weapon_potency 378 -> 455 (457.38 rounded to the nearest 5, so x1.204; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5), tooltip 378% -> 455% (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 455 -> 365 (x0.802, nearest 5), tooltip 455% -> 365% (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80). GS5 M1 (2026-11-28): '
+    'the Mastery term is a Capstone Bonus clause at 200% of Mastery (was "15% plus your Mastery" in the main text). '
+    'Effect 1 weapon_potency 365 -> 335 (x0.918, nearest 5), tooltip 365% -> 335% (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim). '
+    'Tooltip "by 15%" -> "by 20%" and the capstone 200% -> 150% of Mastery (2026-11-30, gear-scaling GS5 S5a, user ruling Arms A). '
+    'Tooltip "by 20%" -> "by 22%" and the capstone 150% -> 125% of Mastery (2026-12-01, gear-scaling GS5 S7, user ruling Arms B). '
+    'Effect 1 weapon_potency 335 -> 315 (x0.940, nearest 5), tooltip 335% -> 315% (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
+    _raw(_desc('Smash the target for 315% weapon damage and expose it for 6 sec, increasing the damage it takes from '
+               'you by 22%. Your Mortal Strike reduces the remaining cooldown of Colossus Smash by 2 sec.',
+               _COLOSSUS_SMASH_CAPSTONE, last=True),
          level=40, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
          AttributesEx=_ATTR_EX_STRIKE, AttributesEx3=_ATTR3_STRIKE_FRAME, SpellPriority=50,
@@ -239,7 +250,7 @@ colossus_smash_204490 = _arms(
 
 # Debuff: visible APPLY_AURA DUMMY on the target (never aura 271: the core already reads 271 on weapon strikes, so it
 # would apply twice and leak into the Sweeping share, handoff C1). 6 s (DurationIndex 32), AttributesEx3 0x80 (one
-# instance per caster), SpellClassMask_3 = 0x2 (d2 b1), 50000 yd (script / trigger cast, bug 570). The +15% (+ Mastery
+# instance per caster), SpellClassMask_3 = 0x2 (d2 b1), 50000 yd (script / trigger cast, bug 570). The +20% (+ Mastery
 # with the talent) multiplier lives in WarriorUnitScript, caster-only.
 colossus_smash_debuff_204491 = _arms(
     204491, 'Colossus Smash',
@@ -248,7 +259,7 @@ colossus_smash_debuff_204491 = _arms(
     'warrior-rework S2 A2 (D3): the debuff 204490 triggers, Avatar / Weight of the Earth / the Sweeping copy cast. '
     'Visible APPLY_AURA DUMMY (never aura 271, handoff C1) on the target, 6 s (DurationIndex 32), AttributesEx3 0x80 '
     '(DOT_STACKING_RULE: one instance per caster), SpellClassMask_3 = 0x2 (d2 b1; Two-Handed Weapon Mastery\'s '
-    'DURATION mod reads it), 50000 yd. The caster-only +15% is WarriorUnitScript\'s, not an aura.',
+    'DURATION mod reads it), 50000 yd. The caster-only +22% (15% until GS5 S5a, 20% until GS5 S7) is WarriorUnitScript\'s, not an aura.',
     _raw('Taking more damage from the warrior who smashed it.', 'Taking more damage from the warrior who smashed it.',
          AttributesEx3=_ATTR3_DOT_STACKING_RULE, SpellClassMask_3=_masks.COLOSSUS_SMASH, SpellVisualID_1=_SV_SUNDER,
          SpellPriority=50),
@@ -264,14 +275,18 @@ colossus_smash_debuff_204491 = _arms(
 # hook that applies the Colossus Smash debuff while the aura is up is WarriorUnitScript's (OnSpellDamageTakenFinal).
 avatar_204492 = _arms(
     204492, 'Avatar',
-    [_self_aura(AuraType.MOD_SCALE, base_points=29)],
+    [_self_aura(AuraType.MOD_SCALE, base_points=29),
+     _self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, base_points=19, misc_value=127)],
     _ICON_AVATAR,
     'warrior-rework S2 A2 (D7, doc "Avatar"): off the GCD (no StartRecoveryTime), no cost, 90 s cooldown (Cooldown '
     'Haste applies), 20 s (DurationIndex 18), eff0 MOD_SCALE (61) +30% [tune] (bp 29 + die 1) on the caster, visible, '
     'SpellLevel = BaseLevel 60, no family bit. Icon 90420 (patch-I, playtest 2026-10-30), visual 236 is '
-    'Recklessness\'s.',
-    _raw('You grow larger for 20 sec. Each of your melee abilities applies your Colossus Smash to every enemy it '
-         'strikes.', 'Your attacks smash through enemy defenses.', level=60, SpellVisualID_1=_SV_RECKLESSNESS,
+    'Recklessness\'s.'
+    ' eff1 MOD_DAMAGE_PERCENT_DONE (79) misc 127 +20% (bp 19) added (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, '
+    'the Cooldown Haste lever: Avatar was the one Arms cooldown whose window was not already saturated, 1,621 DPS against '
+    '1,492 outside in C4; paid for by Mortal Strike 140% -> 120% and Overpower 165% -> 140%).',
+    _raw('You grow larger for 20 sec and deal 20% more damage. Each of your melee abilities applies your Colossus '
+         'Smash to every enemy it strikes.', 'Damage dealt increased by 20%. Your attacks smash through enemy defenses.', level=60, SpellVisualID_1=_SV_RECKLESSNESS,
          SpellPriority=50),
     attributes=_ATTR0_IS_ABILITY, range_yards=RANGE_SELF, cooldown_ms=90000, duration_ms=20000,
 )
@@ -344,7 +359,7 @@ sweeping_strikes_copy_204494 = _arms(
 # the stock whirl visual 11756. One whirl per second, the once-per-whirl proc roll is the spell script's AfterCast.
 bladestorm_whirl_204495 = _arms(
     204495, 'Bladestorm',
-    [Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=150.0, implicit_target_a=_TARGET_UNIT_SRC_AREA_ENEMY,
+    [Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=140.0, implicit_target_a=_TARGET_UNIT_SRC_AREA_ENEMY,
             implicit_target_b=_TARGET_SRC_CASTER, radius_yards=8.0)],
     2782,
     'warrior-rework S2 A2 (D10, doc "Bladestorm"): the Arms Bladestorm whirl, 46924\'s periodic trigger target. '
@@ -358,7 +373,8 @@ bladestorm_whirl_204495 = _arms(
     'little, x0.90, no MaxTargets change). eff0 weapon_potency 245 -> 154 (x0.63) (2026-11-22, level60-stat-curve '
     'round S19: AoE rule A, user ruling: Arms 132% at 30 s; no MaxTargets cap, Bladestorm is a signature ability; '
     'Mortal Strike x1.045 covers the 1T loss). eff0 weapon_potency 154 -> 185 (186.34 rounded to the nearest 5, so '
-    'x1.201; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 185 -> 150 (x0.811, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).',
+    'x1.201; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1,  user ruling: Arms only, x1.21). Effect 1 weapon_potency 185 -> 150 (x0.811, nearest 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).'
+    ' Effect 1 weapon_potency 150 -> 140 (x0.933, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
     _raw('A whirl of steel strikes up to 5 nearby enemies.', level=50, MaxTargets=5, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, SpellClassMask_2=_BLADESTORM_D1, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS,
          SpellVisualID_1=_SV_BLADESTORM_WHIRL, SpellPriority=50, RangeIndex=_RANGE_INDEX_SELF,
@@ -635,18 +651,19 @@ second_wind_heal_204510 = _arms(
 # =====================================================================================================================
 # 204511 Weapon Specialization sword strike  -- D17, doc "Weapon Specialization"
 # =====================================================================================================================
-# WEAPON_PERCENT_DAMAGE 120% [tune] at the target, cast by spell_warr_weapon_spec_sword (CAST-phase procs carry no
-# victim, handoff C12). Melee DmgClass (its own crit), 50000 yd, AttributesEx3 SUPPRESS_CASTER_PROCS and AttributesEx4
-# SUPPRESS_WEAPON_PROCS, no rage, no GCD, no family bits (not copied by Sweeping, not an Impale target), SpellLevel 1.
+# WEAPON_PERCENT_DAMAGE 115% [tune] (120% until GS5 step 5) at the target, cast by spell_warr_weapon_spec_sword
+# (CAST-phase procs carry no victim, handoff C12). Melee DmgClass (its own crit), 50000 yd, AttributesEx3
+# SUPPRESS_CASTER_PROCS and AttributesEx4 SUPPRESS_WEAPON_PROCS, no rage, no GCD, no family bits (not copied by Sweeping, not an Impale target), SpellLevel 1.
 # Hidden (D28).
 weapon_specialization_strike_204511 = _arms(
     204511, 'Weapon Specialization',
-    [_weapon_strike(120)],
+    [_weapon_strike(115)],
     _ICON_SWORD_SPEC,
     'warrior-rework S2 A2 (D17, doc "Weapon Specialization"): the sword extra strike, cast triggered by '
     'spell_warr_weapon_spec_sword. WEAPON_PERCENT_DAMAGE 120% [tune], DmgClass melee, 50000 yd, AttributesEx3 '
     'SUPPRESS_CASTER_PROCS + AttributesEx4 SUPPRESS_WEAPON_PROCS (it rolls nothing), no rage, no GCD, no family '
-    'bits, SpellLevel = BaseLevel 1, Attributes 0x80 (hidden).',
+    'bits, SpellLevel = BaseLevel 1, Attributes 0x80 (hidden). Effect 1 weapon_potency 120 -> 115 (x0.958, nearest 5 '
+    'to x0.94; the sword strike is not in the axe sim kit) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).',
     _raw('Strikes the target with your weapon.', level=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS,
          AttributesEx4=_ATTR4_SUPPRESS_WEAPON_PROCS, SpellPriority=50, DurationIndex=_DURATION_INFINITE),
@@ -697,7 +714,7 @@ def _weapon_spec_sword(spell_id, rank, chance):
         f'at the right target), DBC ProcChance {chance} [tune], ProcTypeMask 0x14; spell_proc: flags 0x14, CAST phase, '
         f'Cooldown 3000 (end of file).',
         _rank_raw(f'Swords: your melee hits have a {chance}% chance to grant an extra attack on the same target for '
-                  f'120% weapon damage, no more than once every 3 sec.', ProcTypeMask=0x14, ProcChance=chance),
+                  f'115% weapon damage, no more than once every 3 sec.', ProcTypeMask=0x14, ProcChance=chance),
         attributes=_HIDDEN_PASSIVE,
     )
 
@@ -1117,8 +1134,9 @@ strength_of_arms_46866 = _strength_of_arms(46866, 2, 3, 1, 204502, 4, 2, 10)
 
 
 # Sudden Death 29723 / 29725 (rank 2) / 29724 (rank 3) (D9, R15): SpellClassSet 0 and icon 1989 and eff0 aura 42 and
-# eff1 bp 2 / 6 / 9 stay (stock Execute's rage-kept lookup, spell_warrior.cpp, needs exactly that). eff0 bp 4 / 9 / 14
-# (the tooltip's $s1 = 5 / 10 / 15), DBC ProcChance 5 / 10 / 15, ProcTypeMask 0x14. Stale masks cleared. The trigger
+# eff1 bp 2 / 6 / 9 stay (stock Execute's rage-kept lookup, spell_warrior.cpp, needs exactly that). eff0 bp 9 / 19 / 29
+# (the tooltip's $s1 = 5 / 10 / 15; GS5 P2 raised it to 10 / 20 / 30, GS5 P4 put it back), DBC ProcChance 5 / 10 / 15,
+# ProcTypeMask 0x14. Stale masks cleared. The trigger
 # 52437 stays a valid id; spell_warr_sudden_death_reset prevents the default action.
 def _sudden_death(spell_id, rank, chance, rage_kept):
     return spell(
@@ -1155,6 +1173,11 @@ def _sudden_death(spell_id, rank, chance, rage_kept):
     )
 
 
+# GS5 P2 (2026-11-29, PC-PROPOSALS Arms A, user ruling): chance 5/10/15% -> 10/20/30%, the 3 s ICD kept (Proc Chance
+# shortens it); paid for by the shared Slam trim (weapon 150 -> 130%, warrior_spells.py).
+# GS5 P4 (2026-11-29, P4-PROPOSALS Arms A, user ruling): back to 5/10/15%. At 10/20/30% the extra Mortal Strikes
+# filled the GCDs Overpower's Taste for Blood charges used, so Proc Chance lost value; Overpower 135 -> 165% weapon
+# and Rend x0.80 carry the change. The Slam trim stays (shared with Fury).
 sudden_death_29723 = _sudden_death(29723, 1, 5, 3)
 sudden_death_29725 = _sudden_death(29725, 2, 10, 7)
 sudden_death_29724 = _sudden_death(29724, 3, 15, 10)
@@ -1234,7 +1257,7 @@ def _weapon_specialization(spell_id, rank, axe, mace, sword):
                                                 f'polearms: critical strike chance and critical strike damage '
                                                 f'increased by {axe}%. Maces: armor penetration increased by {mace}%. '
                                                 f'Swords: your melee hits have a {sword}% chance to grant an extra '
-                                                f'attack on the same target for 120% weapon damage, no more than once '
+                                                f'attack on the same target for 115% weapon damage, no more than once '
                                                 f'every 3 sec.',
                        'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188,
                        'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},

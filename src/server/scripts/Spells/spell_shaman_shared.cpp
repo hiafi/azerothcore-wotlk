@@ -42,6 +42,7 @@
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "Unit.h"
+#include <algorithm>
 #include <array>
 #include <list>
 #include <unordered_set>
@@ -60,8 +61,10 @@ namespace
     // Enhancement-only spells x1.21). 0.242 -> 0.2529 (2026-11-26, raid-buff-sets retune R1, user ruling:
     // Enhancement-only spells x1.045). 0.2529 -> 0.25 (same day, user ruling: rounded numbers; weapon potency
     // 125 and 0.25 are both x125/121 of the original). 0.25 -> 0.21 (2026-11-27, gear-scaling GS3 ilvl 66
-    // retune, user ruling: Enhancement-only spells x0.84, with weapon potency 125 -> 105).
-    constexpr float WINDFURY_AP_BONUS = 0.21f;
+    // retune, user ruling: Enhancement-only spells x0.84, with weapon potency 125 -> 105). 0.21 -> 0.17
+    // (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.82; both parts x85/105 with
+    // weapon potency 105 -> 85).
+    constexpr float WINDFURY_AP_BONUS = 0.17f;
 
     // Talent rank chains the Enhancement hooks read, in rank order (reads go through Shaman::GetTalentRank).
     // Improved Lightning Shield (was Improved Shields); Maelstrom Weapon (ranks 4 and 5 are dropped from the talent).
@@ -878,6 +881,33 @@ class spell_sha_attunement : public AuraScript
     }
 };
 
+// 51505 Lava Burst, 202593 its Lightning Overload copy - gear-scaling S6 (user ruling 2026-11-30): Lava Burst keeps its
+// guaranteed critical strike on a Flame Shocked target, and its damage is increased by LAVA_BURST_CRIT_DAMAGE_PCT% of
+// the shaman's critical strike chance (the sheet's Fire spell crit), so crit gear reaches it as it reaches a spell
+// that crits normally: (1 + c) per hit, against 1 + c x (200% - 100%). Every shaman, every spec (Lava Burst is
+// baseline); only a player caster.
+class spell_sha_lava_burst_crit_damage : public SpellScript
+{
+    PrepareSpellScript(spell_sha_lava_burst_crit_damage);
+
+    void HandleHit()
+    {
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!caster || !GetHitDamage())
+            return;
+
+        float const crit = std::max(0.0f, caster->GetFloatValue(
+            static_cast<uint16>(PLAYER_SPELL_CRIT_PERCENTAGE1) + SPELL_SCHOOL_FIRE));
+        float const factor = 1.0f + crit * float(ShamanData::LAVA_BURST_CRIT_DAMAGE_PCT) / 10000.0f;
+        SetHitDamage(int32(float(GetHitDamage()) * factor));
+    }
+
+    void Register() override
+    {
+        OnHit += SpellHitFn(spell_sha_lava_burst_crit_damage::HandleHit);
+    }
+};
+
 void AddSC_shaman_shared_spell_scripts()
 {
     RegisterSpellScript(spell_sha_imbue);
@@ -893,4 +923,5 @@ void AddSC_shaman_shared_spell_scripts()
     RegisterSpellScript(spell_sha_stoneskin);
     RegisterSpellScript(spell_sha_enh_lightning_shield);
     RegisterSpellScript(spell_sha_attunement);
+    RegisterSpellScript(spell_sha_lava_burst_crit_damage);
 }

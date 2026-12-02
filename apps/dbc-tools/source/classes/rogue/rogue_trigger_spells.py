@@ -4,12 +4,12 @@ Rogue - spells that are never directly cast - proc/periodic-tick effects, trigge
 Split from a single source/classes/rogue.py via split_class_file.py (.agents/plans/spell-source-dsl/spell-source-dsl.PLAN.md) - see source/classes/README.md for the multi-file layout and lib/dsl/registry.py's load_class_package for how cross-file references (`from .rogue_...` below) resolve.
 """
 
-from lib.dsl import AuraType, DispelType, Effect, EffectType, PowerType, School
+from lib.dsl import AuraType, DispelType, Effect, EffectType, PowerType, School, SpellModOp
 from lib.dsl.registry import leave_spell_group, pot_text, procs_on, remove_spell_proc, scripted_by, spell, unbind_script
 
 from . import _masks as m
 from .rogue_combat import (DEFLECTION_CAP, ENDURANCE_CAP, HACK_AND_SLASH_CHANCE_PCT, PREY_CRIT_HEALTH_PCT,
-                           PREY_DAMAGE_HEALTH_PCT, SURPRISE_ATTACKS_EXTRA_SHOTS, UNFAIR_ADVANTAGE_ICD_MS, _c, _sec)
+                           PREY_DAMAGE_HEALTH_PCT, UNFAIR_ADVANTAGE_ICD_MS, _SURPRISE_CAP, _c, _sec)
 from .rogue_subtlety import (CHEAT_DEATH_CAP_MAX_HEALTH_PCT, SINISTER_CALLING_MAX_TARGETS, SINISTER_CALLING_PCT_PER_CP,
                              SLAUGHTER_CDR_MS, THROWING_SPEC_EXTRA_TARGETS, sinister_calling_volley_204165)
 
@@ -217,7 +217,7 @@ wound_poison_13218 = spell(
         'payload is range-checked even when triggered, handoff C4); SpellClassMask_2 keeps d1 b19. '
         'rogue-rework S2a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S2 (S1\'s + Hemorrhage d2 b12: the bleed 204160 and its tick 204161). '
         'rogue-rework S1a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S1 (Rupture + Garrote d0, Doomblade d2 b11: '
-        'the Doomblade bleed 203829 and its tick 203830 take the bonus); spell_rog_wound_poison_mastery adds Mastery / 2 '
+        'the Doomblade bleed 203829 and its tick 203830 take the bonus); spell_rog_wound_poison_mastery adds WOUND_MASTERY_PCT % of Mastery '
         'to eff0 when the caster holds the Improved Poisons capstone 14115.'
     ),
     raw_overrides={'AttributesEx': 136, 'AttributesEx2': 16777216, 'AttributesEx3': 131200, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking more damage from the rogue's bleeds.", 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot2} Nature damage and wounds the target for $13218d, causing the rogue's bleeds to deal $13218s1% more damage to it.", **m.read_mask_keys(0, m.WOUND_BLEED_READ_S2), 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 32768, 'SpellClassMask_1': m.WOUND_POISON, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassSet': 8, 'SpellLevel': 32, 'SpellVisualID_1': 5100},
@@ -413,11 +413,11 @@ improved_sinister_strike_13732 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=44, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +5 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +5% -> +60% (stored 4 -> 59) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only). eff0 +60% -> +45% (stored 59 -> 44) (2026-11-30, gear-scaling GS5 S5a, user ruling Combat A: Coup de Grace mastery 150% -> 300% of Mastery, paid back here).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -802,11 +802,11 @@ improved_sinister_strike_13863 = spell(
     range_yards=0.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=89, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=130,
     notes=(
-        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost).'
+        'rogue-rework S3a A2, Combat doc "Improved Sinister Strike": eff0 pct DAMAGE +10 on IMPROVED_SS_READ (Sinister Strike and its second strike; stock was a flat energy cost reduction, now built into the 40 cost). eff0 +10% -> +120% (stored 9 -> 119) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Combat option A: the Between the Eyes second strike 25% -> 10% and the Surprise Attacks capstone 40% x 2 shots -> 100% x 1 shot cost Combat about 230 DPS at ilvl 66; Sinister Strike x2.0 overall (x1.10 -> x2.20) pays it back, Combat-only). eff0 +120% -> +90% (stored 119 -> 89) (2026-11-30, gear-scaling GS5 S5a, user ruling Combat A: Coup de Grace mastery 150% -> 300% of Mastery, paid back here).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -1683,17 +1683,23 @@ improved_poisons_14113 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +15% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1705,6 +1711,7 @@ improved_poisons_14113 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -1721,17 +1728,23 @@ improved_poisons_14114 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +30% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.|r",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\n|cFF9D9D9DCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.|r",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1743,6 +1756,7 @@ improved_poisons_14114 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -1759,17 +1773,23 @@ improved_poisons_14115 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=107, misc_value=18),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
+        # GS5 S12 (2026-12-01, user ruling Assassination D3): Instant Poison damage +40% (pct SPELLMOD_DAMAGE on the
+        # payload's d0 b13 identity bit; the shared Instant Poison spell itself is unchanged).
+        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=108,
+               misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=247,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (Mastery / 2 into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        'rogue-rework S1a A2, Assassination doc "Improved Poisons": flat CHANCE_OF_SUCCESS +3/6/10 points on IMPROVED_POISONS_READ (the Lethal self auras 203701-203703, d2 b1: RollPoison adds it before Proc Chance multiplies); the stock PPM effect is gone. Rank 3 (14115) is the capstone: the Wound payload script reads its presence (WOUND_MASTERY_PCT % of Mastery into aura 271). Ranks 14116 / 14117 stay declared, unranked (A1).'
+        ' Ranks +3/6/10 -> +5/10/15 points (stored 2/5/9 -> 4/9/14) and a new clause: the Lethal chance is divided by (1 + spell haste) on every roll, so poison applications per second no longer grow with haste (Rogue::RollPoison) (2026-12-01, gear-scaling GS5 S6, user ruling: Assassination poisons stop scaling with haste; the +5 is the Lethal 20% -> 25% counter, neutral at the ilvl 66 kit: 35 / 1.188 haste = 29.5 against 30).'
+        ' eff1 (new) pct SPELLMOD_DAMAGE +15/30/40% on Instant Poison (EffectSpellClassMaskB_1 = m.INSTANT_POISON, the payload 8680 identity bit d0 b13) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom x0.40, the damage moves into Instant Poison, Assassination-only).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1%.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by half of your Mastery.",
+        'Description_Lang_enUS': "Increases the chance to apply your Instant, Deadly and Wound Poison by $s1% and the damage of your Instant Poison by $s2%. Haste no longer makes your Instant, Deadly and Wound Poison apply more often.\n\nCapstone Bonus: Wound Poison's bleed damage bonus is increased by your Mastery.",
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -1781,6 +1801,7 @@ improved_poisons_14115 = spell(
         'RangeIndex': 1,
         'SpellClassSet': 8,
         **_read_mask(1, m.IMPROVED_POISONS_READ),
+        **_read_mask(2, (m.INSTANT_POISON, 0, 0)),
     },
 )
 
@@ -2036,12 +2057,15 @@ murder_14158 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=79, misc_value=9),
+        Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=1, apply_aura=79, misc_value=9),
         Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=134,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Murder": eff0 aura 79 MOD_DAMAGE_PERCENT_DONE misc 9 (Physical | Nature, stock 255) +1/2% (stock +2/4%); the stock class mask on aura 79 was inert and is gone. eff1 pct DOT +5/10 on Garrote (MURDER_DOT_READ). Doomblade\'s tick ignores it (IGNORE_CASTER_MODIFIERS).'
+        ' Effect 0 aura 79 Physical | Nature damage +1% -> +3% (base_points 0 -> 2; 2026-12-02, gear-scaling '
+        'GS5 step 5 ilvl 66 retune, user ruling: Assassination x1.042 uniform, Murder 1/2% -> 3/6% = x1.039 '
+        'on all Assassination damage, white included).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2075,12 +2099,15 @@ murder_14159 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=79, misc_value=9),
+        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=79, misc_value=9),
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=22),
     ],
     spell_icon_id=134,
     notes=(
         'rogue-rework S1a A2, Assassination doc "Murder": eff0 aura 79 MOD_DAMAGE_PERCENT_DONE misc 9 (Physical | Nature, stock 255) +1/2% (stock +2/4%); the stock class mask on aura 79 was inert and is gone. eff1 pct DOT +5/10 on Garrote (MURDER_DOT_READ). Doomblade\'s tick ignores it (IGNORE_CASTER_MODIFIERS).'
+        ' Effect 0 aura 79 Physical | Nature damage +2% -> +6% (base_points 1 -> 5; 2026-12-02, gear-scaling '
+        'GS5 step 5 ilvl 66 retune, user ruling: Assassination x1.042 uniform, Murder 1/2% -> 3/6% = x1.039 '
+        'on all Assassination damage, white included).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2392,7 +2419,9 @@ serrated_blades_14171 = spell(
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +10% -> +5% (stored 9 -> 4) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +5% -> +3% (stored 4 -> 2) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +3% -> +10% (stored 2 -> 9) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2433,7 +2462,9 @@ serrated_blades_14172 = spell(
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +20% -> +10% (stored 19 -> 9) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +10% -> +6% (stored 9 -> 5) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +6% -> +20% (stored 5 -> 19) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2474,7 +2505,9 @@ serrated_blades_14173 = spell(
     spell_icon_id=2004,
     notes=(
         'rogue-rework S2a A2, Subtlety doc "Serrated Blades": stock values (eff0 pct DOT +10/20/30 on Rupture = '
-        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5)."
+        "SERRATED_BLADES_DOT_READ, eff1 aura 280 +3/6/9); tooltip = the doc's verbatim (R5). "
+        "eff0 Rupture +30% -> +15% (stored 29 -> 14) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari's Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). eff0 Rupture +15% -> +9% (stored 14 -> 8) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari's Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%)."
+        " eff0 Rupture +9% -> +30% (stored 8 -> 29) (2026-11-29, gear-scaling GS5 C5, user ruling: Subtlety +~40 DPS at 120 s on a line outside Shadow Dance windows; Rupture 232 DPS, in and out of Dance alike, x 1.30 / 1.09 = +45 -> ~1,521)."
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
@@ -2838,13 +2871,14 @@ vile_poisons_16513 = spell(
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203844 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203844 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203844s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2874,19 +2908,20 @@ vile_poisons_16514 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=0),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108, misc_value=3),
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203845 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203845 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.|r',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203845s1 sec.\n\n|cFF9D9D9DCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.|r',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -2916,19 +2951,20 @@ vile_poisons_16515 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=0),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108, misc_value=22),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108, misc_value=22),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108, misc_value=3),
     ],
     spell_icon_id=857,
     notes=(
-        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203846 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + Mastery).'
+        'rogue-rework S1a A2, Assassination doc "Vile Poisons": eff0 pct DAMAGE and eff1 pct DOT +10/20/30 on POISON_DAMAGE_READ (the poison group d1 b19: all six payloads + Envenom + Kingsbane / Shattering Vial / Blindside carriers), eff2 pct EFFECT1 +5/10/15 on Mind-numbing (VILE_POISONS_MIND_NUMBING_READ); the stock dispel-resist clause is gone. No free effect slot is left, so the Wound Poison duration clause is the linked helper 203846 (A3, spell_linked_spell type 2). Rank 3 is the Mastery capstone (203846 polls and moves eff0 / eff1 to 30 + VILE_POISONS_MASTERY_PCT % of Mastery).'
+        ' Ranks 10/20/30% -> 10/15/20% on eff0 / eff1 (bp 9/19/29 -> 9/14/19; rank 3\'s Mastery poll reads CalcValue, so the capstone base is 20) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by your Mastery.',
+        'Description_Lang_enUS': 'Increases the damage dealt by your Rogue poisons and Envenom ability by $s1%. Increases the effectiveness of your Mind-Numbing Poison by $s3%. Increases the duration of your Wound Poison by $/1000;203846s1 sec.\n\nCapstone Bonus: The poison and Envenom damage bonus is increased by 150% of your Mastery.',
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
         'EffectChainAmplitude_3': 1.0,
@@ -3889,17 +3925,20 @@ surprise_attacks_32601 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=1, implicit_target_a=1, apply_aura=108, misc_value=0),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, implicit_target_a=1, apply_aura=108, misc_value=0),
     ],
     spell_icon_id=2119,
     notes=(
         'rogue-rework S3a A2, Combat doc "Surprise Attacks": eff0 pct DAMAGE +2 on SURPRISE_ATTACKS_READ (stale A_1 / A_2 rewritten); the stock aura 202 (finishers cannot be dodged) and eff1 pct DAMAGE are gone (stale B_1 0x2200000e cleared). Ranks 2 / 3 are 203981 / 203982 (rogue_combat.py); the capstone chance is 203982 eff1 ($203982s2).'
+        ' Effect 0 pct DAMAGE +2% -> +1% (base_points 1 -> 0; 2026-12-02, gear-scaling GS5 step 5 ilvl 66 '
+        'retune, user ruling: Combat x0.980 uniform, Surprise Attacks 2/4/6% -> 1/2/3%, a Combat DPS-only '
+        'talent the tank kit does not take).'
     ),
     raw_overrides={
         'AuraDescription_Lang_Mask': 16712188,
         'CastingTimeIndex': 1,
         'Description_Lang_Mask': 16712190,
-        'Description_Lang_enUS': _with_cap('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush and Shiv by $s1%.', 'Capstone Bonus: When your Sinister Strike strikes an additional time, you have a $203982s2% chance that your next Pistol Shot fires ' + _c(SURPRISE_ATTACKS_EXTRA_SHOTS) + ' additional times.', False),
+        'Description_Lang_enUS': _with_cap('Increases the damage dealt by your Sinister Strike, Pistol Shot, Eviscerate, Between the Eyes, Backstab, Ambush and Shiv by $s1%.', _SURPRISE_CAP, False),
         'EffectBonusMultiplier_1': 1.0,
         'EffectChainAmplitude_1': 1.0,
         'EffectChainAmplitude_2': 1.0,
@@ -5549,7 +5588,7 @@ focused_attacks_energize_51637 = spell(
 # =====================================================================================================================
 # rogue-rework S1a A2: script bindings, proc rows and the retired talents' leftovers (WP-BRIEF section 8, U20, R8)
 # =====================================================================================================================
-# Wound Poison payload (spell_rog_wound_poison_mastery): eff0's aura 271 amount += Mastery / 2 with the Improved Poisons
+# Wound Poison payload (spell_rog_wound_poison_mastery): eff0's aura 271 amount += WOUND_MASTERY_PCT % of Mastery with the Improved Poisons
 # capstone 14115. Applied through the payload's own aura, so it reaches bleeds already running.
 scripted_by(wound_poison_13218, 'spell_rog_wound_poison_mastery')
 

@@ -219,10 +219,11 @@ public:
 
     // U22 Red Thirst and S3 U18 the Gargoyle's ramp: Spell::_cast fires this for every player cast, before TakePower
     // (m_powerCost is already set). Only Runic Power costs pass here; OnRunicPowerSpent checks triggered casts, then
-    // ramps the Gargoyle, then checks the 203126 marker. A free (Harbinger) Coil reports 0 and never ramps (D10).
+    // ramps the Gargoyle, then checks the 203126 marker. A free (Harbinger / Sudden Doom) Coil reports 0 and ramps
+    // at its base cost (GS5 P2 ruling); Red Thirst still counts paid Runic Power only.
     void OnPlayerSpellCast(Player* player, Spell* spell, bool /*skipCheck*/) override
     {
-        if (!player || !spell || spell->GetSpellInfo()->PowerType != POWER_RUNIC_POWER || spell->GetPowerCost() <= 0)
+        if (!player || !spell || spell->GetSpellInfo()->PowerType != POWER_RUNIC_POWER)
             return;
 
         DeathKnight::OnRunicPowerSpent(player, spell);

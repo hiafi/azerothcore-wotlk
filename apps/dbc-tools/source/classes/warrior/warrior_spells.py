@@ -314,7 +314,7 @@ rend_772 = spell(
     range_yards=5.0,
     duration_ms=15000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, ap_potency=10.5631, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
+        Effect(type=EffectType.APPLY_AURA, ap_potency=7.6899, potency_kind='periodic', mechanic=15, implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=3000),
     ],
     tooltip_vars=improved_rend_tooltip,
     spell_icon_id=245,
@@ -335,6 +335,8 @@ rend_772 = spell(
           ' Effect 1 (periodic) ap_potency 10.104 -> 10.9123 (2026-11-21, level60-stat-curve round S13: trims after S12, user ruling: Arms Mortal Strike and Rend x1.08).'
           ' Effect 1 (periodic) ap_potency 10.9123 -> 13.2039 (2026-11-26, raid-buff-sets retune R1, user ruling: Arms only, x1.21).'
           ' Effect 1 ap_potency 13.2039 -> 10.5631 (x0.80) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).'
+          ' Effect 1 ap_potency 10.5631 -> 9.6124 (x0.91) (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim).'
+          ' Effect 1 ap_potency 9.6124 -> 7.6899 (x0.80) (2026-11-29, gear-scaling GS5 P4, user ruling: Arms A, pays for Overpower 135 -> 165% with Sudden Death back to 5/10/15%; Rend carries no Proc Chance).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AttributesEx6': 8388608, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Bleeding.', 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Wounds the target, causing it to bleed for {pot1*ir} every $t1 sec for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 0, 'SpellClassMask_1': 32, 'SpellClassSet': 4, 'SpellLevel': 4, 'SpellVisualID_1': 372, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -457,8 +459,8 @@ slam_1464 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=150, implicit_target_a=6),
-        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=13.4825, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=130, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_DAMAGE, sp_potency=11.685, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=slam_tooltip,
@@ -477,6 +479,9 @@ slam_1464 = spell(
           ' Effect 1 weapon_potency 150 -> 165 (2026-11-15, balance on the Normal-tier kits, user ruling: Slam +10%). Effect 2 sp_potency 13.5 -> 14.85 (2026-11-15, balance on the Normal-tier kits, user ruling: Slam +10%).'
           ' Effect 1 weapon_potency 165 -> 190 (189.75 rounded to a whole number, so x1.152); Effect 2 sp_potency 14.85 -> 17.0775 (2026-11-26, raid-buff-sets retune R1, user ruling: Arms and Fury, Slam x1.15).'
           ' Effect 1 weapon_potency 190 -> 150 (x0.789, nearest 5); Effect 2 sp_potency 17.0775 -> 13.4825 (x0.789) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms and Fury, Slam about x0.79).'
+          ' Effect 1 weapon_potency 150 -> 130 (x0.867, nearest 5); Effect 2 sp_potency 13.4825 -> 11.685 (x0.867) '
+          '(2026-11-29, GS5 P2 Proc Chance levers: pays for Bloodsurge +60% (Fury) and Sudden Death 10/20/30% (Arms), '
+          'DPS-neutral at ilvl 66).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 131072, 'AttributesEx3': 1024, 'AttributesEx6': 32, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An instant strike that deals ${$m1*$<mult>}% weapon damage plus {pot2.avg*mult}.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'InterruptFlags': 0, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 2097152, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellVisualID_1': 1165, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -500,7 +505,7 @@ whirlwind_1680 = spell(
     effects=[
         Effect(type=121, base_points=-1, implicit_target_a=22, implicit_target_b=15, radius_yards=8.0),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=22, trigger_spell=44949),
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=185, implicit_target_a=22, implicit_target_b=15,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=160, implicit_target_a=22, implicit_target_b=15,
                radius_yards=8.0),
     ],
     tooltip_vars=whirlwind_tooltip,
@@ -512,6 +517,8 @@ whirlwind_1680 = spell(
         'enemies, so a 5-target pack is covered; the description reads $i, so the tooltip follows).'
         ' Effect 3 weapon_potency 156 -> 185 (187.2 rounded to the nearest 5, so x1.186; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20; the Arms pack '
         'build casts it too, accepted in the ruling).'
+        ' Effect 3 weapon_potency 185 -> 160 (x0.865) (2026-11-29, gear-scaling GS5 P4, user ruling: Fury DPS trim after the '
+        'Proc Chance levers overshot; the Arms pack build and Classless take the same cut).'
     ),
     raw_overrides={'AttributesEx': 16, 'AttributesEx3': 1024, 'AttributesEx5': 32768, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 36, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'In a whirlwind of steel you attack up to $i enemies within $a1 yards, causing ${$m3*$<mult>}% weapon damage from both melee weapons to each enemy.', 'EffectBonusMultiplier_1': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'MaxTargets': 5, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 1, 'ShapeshiftMask': 0, 'SpellClassMask_2': 4, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 36, 'SpellVisualID_1': 223, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -840,8 +847,8 @@ overpower_7384 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=145, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=14.632, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=120, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=12.1092, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=battlelord_tooltip,
@@ -860,6 +867,11 @@ overpower_7384 = spell(
           ' Effect 1 weapon_potency 153 -> 185 (185.13 rounded to a whole number, so x1.209); Effect 2 sp_potency 15.4275 -> 18.6673 (2026-11-26, raid-buff-sets retune R1, user ruling: Arms only, x1.21).'
           ' Effect 1 weapon_potency 185 -> 180 (x0.973); Effect 2 sp_potency 18.6673 -> 18.1628 (x0.973) (2026-11-26, raid-buff-sets retune R2: R1 overshot by crit and Overpower-charge luck, user ruling: Proposal A, Overpower x0.973).'
           ' Effect 1 weapon_potency 180 -> 145 (x0.806, nearest 5); Effect 2 sp_potency 18.1628 -> 14.632 (x0.806) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).'
+          ' Effect 1 weapon_potency 145 -> 135 (x0.931, nearest 5); Effect 2 sp_potency 14.632 -> 13.6229 (x0.931) (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim).'
+          ' Effect 1 weapon_potency 135 -> 165 (x1.222); Effect 2 sp_potency 13.6229 -> 16.6502 (x1.222) (2026-11-29, gear-scaling GS5 P4, user ruling: Arms A, Overpower is the Taste for Blood proc payoff; Sudden Death back to 5/10/15%, Rend x0.80).'
+          ' Effect 1 weapon_potency 165 -> 140; Effect 2 sp_potency 16.6502 -> 14.1275 (x0.848) (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, pays for Avatar +20% damage; C4 120 s Avatar uptime 32.4% x 1,621 DPS x 0.2 = +105 against Mortal Strike 285.8 x 0.143 = -41 and Overpower 387.0 x 0.152 = -59, both raised 6.5% by Avatar themselves: net ~-2).'
+          ' Effect 1 weapon_potency 140 -> 125; Effect 2 sp_potency 14.1275 -> 12.6138 (x0.893) (2026-12-01, gear-scaling GS5 S7, user ruling Arms A: pays for Improved Overpower +30/60% crit; 66 Overpower damage x1.784/1.984 = 0.899).'
+          ' Effect 1 weapon_potency 125 -> 120; Effect 2 sp_potency 12.6138 -> 12.1092 (x0.96, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).'
     ),
     raw_overrides={'AttributesEx': 1476395520, 'AttributesEx3': 1024, 'AttributesEx4': 512, 'AttributesEx6': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CasterAuraSpell': 204403, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly overpower the enemy, dealing ${$m1*$<bl>}% weapon damage plus {pot2.avg*bl}. Usable only with an Overpower charge. Parrying an attack grants a charge.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'ShapeshiftMask': 0, 'SpellClassMask_1': 4, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 12, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1196,8 +1208,8 @@ mortal_strike_12294 = spell(
     duration_ms=10000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-51, implicit_target_a=6, apply_aura=AuraType.MOD_HEALING_PCT, misc_value=127),
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=170, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=13.6103, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=110, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=8.8067, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     tooltip_vars=improved_mortal_strike_tooltip,
@@ -1219,6 +1231,11 @@ mortal_strike_12294 = spell(
           ' Effect 2 weapon_potency 188 -> 225 (227.48 rounded to the nearest 5, so x1.197; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5); effect 3 sp_potency 14.8868 -> 18.013 (2026-11-26, raid-buff-sets retune R1, user ruling: Arms only, x1.21).'
           ' Effect 2 weapon_potency 225 -> 215 (x0.956); effect 3 sp_potency 18.013 -> 17.2124 (x0.956) (2026-11-26, raid-buff-sets retune R2: R1 overshot by crit and Overpower-charge luck, user ruling: Proposal A, Mortal Strike x0.956).'
           ' Effect 2 weapon_potency 215 -> 170 (x0.791, nearest 5); Effect 3 sp_potency 17.2124 -> 13.6103 (x0.791) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arms about x0.80).'
+          ' Effect 2 weapon_potency 170 -> 155 (x0.912, nearest 5); Effect 3 sp_potency 13.6103 -> 12.4094 (x0.912) (2026-11-28, gear-scaling GS5 M3, user ruling: Arms -6% DPS-neutral trim).'
+          ' Effect 2 weapon_potency 155 -> 140 (x0.903, multiple of 5); Effect 3 sp_potency 12.4094 -> 11.2085 (x0.903) (2026-11-29, gear-scaling GS5 C3 Arms trim: C2 1,553 at 120 s, Mortal Strike 319 DPS x 0.097 = -31 -> ~1,522; Mortal Strike is'
+          ' Arms-only, Overpower is shared with the parrying Protection warrior).'
+          ' Effect 2 weapon_potency 140 -> 120; Effect 3 sp_potency 11.2085 -> 9.6073 (x0.857) (2026-11-29, gear-scaling GS5 C6, user ruling: Arms A, pays for Avatar +20% damage; C4 120 s Avatar uptime 32.4% x 1,621 DPS x 0.2 = +105 against Mortal Strike 285.8 x 0.143 = -41 and Overpower 387.0 x 0.152 = -59, both raised 6.5% by Avatar themselves: net ~-2).'
+          ' Effect 2 weapon_potency 120 -> 110; Effect 3 sp_potency 9.6073 -> 8.8067 (x0.917, nearest 5) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arms x0.966 uniform; Arms-only strikes carry it, Slam / Rend / Deep Wounds / Heroic Strike / white stay).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Healing received is reduced.', 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A vicious strike that deals ${$m2*$<ims>}% weapon damage plus {pot3.avg*ims} and wounds the target, reducing the healing it receives by $s1% for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'RangeIndex': 2, 'SpellClassMask_1': 33554432, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 39, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1270,7 +1287,7 @@ death_wish_12292 = spell(
     mechanic=31,
     attributes=134479888,
     cast_time_ms=0,
-    cooldown_ms=120000,
+    cooldown_ms=60000,
     category_cooldown_ms=0,
     power_type=PowerType.RAGE,
     mana_cost=100,
@@ -1290,9 +1307,12 @@ death_wish_12292 = spell(
         'hold never depends on the meter); e2 +5% damage taken kept. Duration 30 s -> 15 s (idx 8), RecoveryTime 180000 '
         '-> 120000 (Cooldown Haste applies; Intensify Rage cuts it first), off the GCD (StartRecovery 0/0), 10 rage '
         '(stock, counts toward the Enrage meter through the dispatcher), stock Dispel 9 / Mechanic 31 kept (Q9). Aura '
-        'group 1107 membership removed below (its aura 79 is gone). Tooltip from the Fury doc.'
+        'group 1107 membership removed below (its aura 79 is gone). Tooltip from the Fury doc. '
+        'RecoveryTime 120000 -> 60000 and the Enrage bonus +50% -> +100% (WarriorMechanics DEATH_WISH_ENRAGE_FACTOR '
+        '1.5 -> 2.0) (2026-11-29, gear-scaling GS5 C1, user ruling: the Fury Cooldown Haste lever, paid for by '
+        'Rampage 160% -> 130%).'
     ),
-    raw_overrides={'AttributesEx': 98304, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Your Enrage is stronger and will not fade. You take more damage.', 'BaseLevel': 30, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you and increases the physical damage bonus of your Enrage by 50% for $d. Your Enrage cannot expire while Death Wish is active. You take $s3% more damage for the duration.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 1048576, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellPriority': 50, 'SpellVisualID_1': 4599, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
+    raw_overrides={'AttributesEx': 98304, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Your Enrage is stronger and will not fade. You take more damage.', 'BaseLevel': 30, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you and increases the physical damage bonus of your Enrage by 100% for $d. Your Enrage cannot expire while Death Wish is active. You take $s3% more damage for the duration.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 1048576, 'SpellClassSet': 4, 'SpellLevel': 30, 'SpellPriority': 50, 'SpellVisualID_1': 4599, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 leave_spell_group(1107, death_wish_12292)   # S3 D5: the temporary-damage group's aura 79 is gone with e0
 
@@ -1408,7 +1428,7 @@ bloodthirst_23881 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=81.696, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=69.4416, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.DUMMY),
     ],
     tooltip_vars=bloodthirst_tooltip,
@@ -1442,6 +1462,7 @@ bloodthirst_23881 = spell(
           ' Effect 1 ap_potency 77.35 -> 85.1 (85.085 rounded) (2026-11-02, DPS balance pass 1031 round R5, user ruling: buff Rampage, Heroic Strike and Bloodthirst a bit, about +10%).'
           ' Effect 1 ap_potency 85.1 -> 68.08 (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Fury, Bloodthirst x0.80).'
           ' Effect 1 ap_potency 68.08 -> 81.696 (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20).'
+          ' Effect 1 ap_potency 81.696 -> 69.4416 (x0.85) (2026-11-29, gear-scaling GS5 P4, user ruling: Fury DPS trim, Blood Rush overshot; Bloodthirst carries no Proc Chance).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly attack the target, causing {pot1*uf} Physical damage and generating 10 rage. Each bleed applied by you increases the damage of Bloodthirst by 8%, up to 40%. In addition, your next successful melee attack restores $m2% of your maximum health. Lasts $23885d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_2': 1024, 'SpellClassMask_3': _masks.DAMAGING_ABILITY_GROUP, 'SpellClassSet': 4, 'SpellLevel': 20, 'SpellPriority': 50, 'SpellVisualID_1': 372, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )

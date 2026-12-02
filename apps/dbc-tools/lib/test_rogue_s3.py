@@ -210,11 +210,11 @@ EMPTY_EFFECTS = (
 
 # ---- rank amounts the C++ reads (brief section 5, 10): (id, effect 1-based, aura or None, engine value) ------------------
 AMOUNTS = (
-    [(MARKER, 1, AURA_DUMMY, 25), (QD, 1, AURA_DUMMY, 1), (RB, 1, AURA_DUMMY, 1000)]
+    [(MARKER, 1, AURA_DUMMY, 10), (QD, 1, AURA_DUMMY, 1), (RB, 1, AURA_DUMMY, 1000)]  # GS5 P2: marker was 25
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(DM, (50, 100))]
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(HT, (4, 8))]
     + [(i, 1, AURA_DUMMY, v) for i, v in zip(CEL, (2, 4))]
-    + [(IFEINT, 1, AURA_DUMMY, 10), (203982, 2, AURA_DUMMY, 40)]
+    + [(IFEINT, 1, AURA_DUMMY, 10), (203982, 2, AURA_DUMMY, 100)]  # GS5 P2: was 40
     + [(i, 1, AURA_DUMMY, v) for i, v in zip((31124, 31126), (2, 4))]
     + [(i, 1, AURA_DUMMY, v) for i, v in zip((51685, 51686, 51687), (3, 6, 10))]
     + [(i, 2, AURA_DUMMY, v) for i, v in zip((51685, 51686, 51687), (5, 10, 15))]
@@ -228,8 +228,8 @@ AMOUNTS = (
     + [(i, 1, 142, v) for i, v in zip(RL, (15, 30, 45))]
     + [(i, 1, 47, v) for i, v in zip(IR, (1, 2, 3))]
     + [(i, 2, AURA_PCT, v) for i, v in zip(IR, (20, 40, 60))]
-    + [(i, 1, AURA_PCT, v) for i, v in zip(SA_R, (2, 4, 6))]
-    + [(i, 1, AURA_PCT, v) for i, v in zip((13732, 13863), (5, 10))]
+    + [(i, 1, AURA_PCT, v) for i, v in zip(SA_R, (1, 2, 3))]  # GS5 step 5 2026-12-02: Combat x0.980 (was 2, 4, 6)
+    + [(i, 1, AURA_PCT, v) for i, v in zip((13732, 13863), (45, 90))]  # GS5 S5a 2026-11-30: was 60, 120 (P2: 5, 10)
     + [(i, 1, 290, v) for i, v in zip((13705, 13832, 13843), (1, 2, 3))]
     + [(i, 2, 290, v) for i, v in zip((13715, 13848, 13849), (1, 2, 3))]
     + [(i, 1, AURA_FLAT, v) for i, v in zip((18427, 18428, 18429), (5, 10, 15))]
@@ -298,7 +298,7 @@ CONSTS = {   # name -> (value, cpp type), brief section 6
     "ANTICIPATION_MAX_STACKS": (2, "int32"), "ANTICIPATION_POLL_MS": (100, "int32"),
     "ANTICIPATION_MISSILE_WAIT_MS": (1500, "int32"), "ADRENALINE_RUSH_EXTRA_POINTS": (1, "int32"),
     "CELERITY_DURATION_MS": (4000, "int32"), "OPPORTUNITY_EMPOWER_PCT": (50, "int32"),
-    "SURPRISE_ATTACKS_EXTRA_SHOTS": (2, "int32"), "SURPRISE_SHOT_DELAY_MS": (200, "int32"),
+    "SURPRISE_ATTACKS_EXTRA_SHOTS": (1, "int32"), "SURPRISE_SHOT_DELAY_MS": (200, "int32"),
     "IMPROVED_RIPOSTE_EXTRA_TARGETS": (4, "int32"), "IMPROVED_RIPOSTE_RADIUS_YD": (8.0, "float"),
     "DEFT_MANEUVERS_MIN_ENEMIES": (3, "int32"), "DEFT_MANEUVERS_MAX_POINTS": (5, "int32"),
     "DEFT_MANEUVERS_RADIUS_YD": (8.0, "float"), "BLADE_FLURRY_EXTRA_TARGETS": (4, "int32"),
@@ -350,7 +350,7 @@ TEXTS = {   # verbatim (brief section 10, doc sections 4-5)
     OPP: "Your next Pistol Shot is free and deals more damage.",
     PRIMED: "Your next Between the Eyes deals more damage.",
     HT_BUFF: "Your next Pistol Shot deals more damage.",
-    SA_BUFF: "Your next Pistol Shot fires additional times.",
+    SA_BUFF: "Your next Pistol Shot fires an additional time.",   # GS5 P2: one extra shot
     BR_BUFF: "Your next finishing move deals more damage.",
     AR_CEL: "Energy regeneration increased. Your builders award more combo points.",
     ADRENALINE_RUSH: "Energy regeneration increased. Your builders award more combo points.",
@@ -397,7 +397,7 @@ def expectations(idx: dict) -> tuple[dict, dict, dict]:
         # ---- Opportunity / Primed Powder / Hair Trigger / Surprise Attacks buffs
         OPP: {"CumulativeAura": 3, "DurationIndex": idx["d20000"], "SpellIconID": 1631, "EquippedItemClass": -1},
         OPP_COMP: {"CumulativeAura": 0, "DurationIndex": idx["d20000"], "EquippedItemClass": -1},
-        PRIMED: {"CumulativeAura": 5, "SpellIconID": 1196, "EquippedItemClass": -1},
+        PRIMED: {"CumulativeAura": 3, "SpellIconID": 1196, "EquippedItemClass": -1},
         HT_BUFF: {"ProcCharges": 1, "DurationIndex": idx["d15000"], "SpellIconID": 351, "EquippedItemClass": -1},
         SA_BUFF: {"Effect_1": APPLY_AURA, "EffectAura_1": AURA_DUMMY, "DurationIndex": idx["d20000"],
                   "SpellIconID": 2334, "EquippedItemClass": -1},

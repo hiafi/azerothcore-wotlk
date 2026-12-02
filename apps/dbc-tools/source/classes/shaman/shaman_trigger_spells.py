@@ -2347,65 +2347,71 @@ elemental_precision_30674 = _talent(
 
 lightning_overload_30675 = _talent(
     30675, 'Lightning Overload', 'Rank 1',
-    [_dummy(9)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 10% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(19)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 20% chance to cast a second, similar spell on the same target at no additional cost that deals 65% damage and no threat. This chance is increased by 50% for critical strikes, and any chance above 100% can cast a second copy.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.'),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: DUMMY proc carrier (amount = the rank chance, 10 live; was 6 until 2026-11-26, raid-buff-sets retune R1, user ruling: Lightning Overload chance 6/13/20% -> 10/20/30%, copy damage 50% -> 75%). spell_proc -30675 now procs at 100% (the scripted roll is the only one) on Lightning Bolt, Chain Lightning and Lava Burst; spell_sha_ele_lightning_overload.',
+    notes='S1a A2: DUMMY proc carrier (amount = the rank chance, 10 live; was 6 until 2026-11-26, raid-buff-sets retune R1, user ruling: Lightning Overload chance 6/13/20% -> 10/20/30%, copy damage 50% -> 75%). spell_proc -30675 now procs at 100% (the scripted roll is the only one) on Lightning Bolt, Chain Lightning and Lava Burst; spell_sha_ele_lightning_overload. GS5 P4 (2026-11-29, user ruling): chance 10% -> 15% (stored 9 -> 14); Elemental Blast x0.80 pays for it. GS5 C1 (2026-11-29, user ruling: fix Proc Chance reach): the chance past 100% (a tripled crit, x Proc Chance) casts a second copy, one roll, at most two; the copy damage 75% -> 65% pays for it (spell_sha_ele_lightning_overload). GS5 S12 (2026-12-01, user ruling): chance per rank 15/30/45% -> 20/40/60% (stored 14/29/44 -> 19/39/59), crit multiplier x3 -> x1.5 (LO_CRIT_MULT, "increased by 50% for critical strikes").',
 )
 
 
 lightning_overload_30678 = _talent(
     30678, 'Lightning Overload', 'Rank 2',
-    [_dummy(19)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 20% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(39)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 40% chance to cast a second, similar spell on the same target at no additional cost that deals 65% damage and no threat. This chance is increased by 50% for critical strikes, and any chance above 100% can cast a second copy.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.'),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: see lightning_overload_30675. Chance 13% -> 20% (stored 12 -> 19) (2026-11-26, raid-buff-sets retune R1, user ruling).',
+    notes='S1a A2: see lightning_overload_30675. Chance 13% -> 20% (stored 12 -> 19) (2026-11-26, raid-buff-sets retune R1, user ruling). GS5 P4 (2026-11-29, user ruling): chance 20% -> 30% (stored 19 -> 29); Elemental Blast x0.80 pays for it. GS5 C1 (2026-11-29, user ruling: fix Proc Chance reach): the chance past 100% (a tripled crit, x Proc Chance) casts a second copy, one roll, at most two; the copy damage 75% -> 65% pays for it (spell_sha_ele_lightning_overload). GS5 S12 (2026-12-01, user ruling): chance per rank 15/30/45% -> 20/40/60% (stored 14/29/44 -> 19/39/59), crit multiplier x3 -> x1.5 (LO_CRIT_MULT, "increased by 50% for critical strikes").',
 )
 
 
 lightning_overload_30679 = _talent(
     30679, 'Lightning Overload', 'Rank 3',
-    [_dummy(29)], 2018,
-    _desc('Gives your Lightning Bolt and Chain Lightning a 30% chance to cast a second, similar spell on the same target at no additional cost that deals 75% damage and no threat. This chance is tripled for critical strikes.',
+    [_dummy(59)], 2018,
+    _desc('Gives your Lightning Bolt and Chain Lightning a 60% chance to cast a second, similar spell on the same target at no additional cost that deals 65% damage and no threat. This chance is increased by 50% for critical strikes, and any chance above 100% can cast a second copy.',
           'While your Fire Elemental is active, your Lava Burst can also trigger Lightning Overload.',
           last=True),
     ProcTypeMask=_PROC_DONE_SPELL_MAGIC_NEG, ProcChance=100,
-    notes='S1a A2: see lightning_overload_30675. Chance 20% -> 30% (stored 19 -> 29) (2026-11-26, raid-buff-sets retune R1, user ruling).',
+    notes='S1a A2: see lightning_overload_30675. Chance 20% -> 30% (stored 19 -> 29) (2026-11-26, raid-buff-sets retune R1, user ruling). GS5 P4 (2026-11-29, user ruling): chance 30% -> 45% (stored 29 -> 44); Elemental Blast x0.80 pays for it. GS5 C1 (2026-11-29, user ruling: fix Proc Chance reach): the chance past 100% (a tripled crit, x Proc Chance) casts a second copy, one roll, at most two; the copy damage 75% -> 65% pays for it (spell_sha_ele_lightning_overload). GS5 S12 (2026-12-01, user ruling): chance per rank 15/30/45% -> 20/40/60% (stored 14/29/44 -> 19/39/59), crit multiplier x3 -> x1.5 (LO_CRIT_MULT, "increased by 50% for critical strikes").',
 )
 
 
 mental_quickness_30812 = _talent(
     30812, 'Mental Quickness', 'Rank 1',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 16, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 16, 127)], 2022,
-    _cap('Increases your spell power by 17% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 7, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 7, 127)], 2022,
+    _cap('Increases your spell power by 8% of your attack power plus 200% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 25% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
-          ' Spell power 25% -> 17% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 25% -> 17% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 17% of attack power -> 8% of attack power (eff0 / eff1 stored 7) plus 200% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R1, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
 mental_quickness_30813 = _talent(
     30813, 'Mental Quickness', 'Rank 2',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 32, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 32, 127)], 2022,
-    _cap('Increases your spell power by 33% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 16, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 16, 127)], 2022,
+    _cap('Increases your spell power by 17% of your attack power plus 400% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=False),
     EffectMiscValueB_1=1,
     notes='S3a A2: spell power 50% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone.'
-          ' Spell power 50% -> 33% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 50% -> 33% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 33% of attack power -> 17% of attack power (eff0 / eff1 stored 16) plus 400% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R2, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
 mental_quickness_30814 = _talent(
     30814, 'Mental Quickness', 'Rank 3',
-    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 49, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 49, 127), _dummy(0)], 2022,
-    _cap('Increases your spell power by 50% of your attack power.',
+    [_aura(AuraType.MOD_SPELL_DAMAGE_OF_ATTACK_POWER, 24, 126), _aura(AuraType.MOD_SPELL_HEALING_OF_ATTACK_POWER, 24, 127), _dummy(0)], 2022,
+    _cap('Increases your spell power by 25% of your attack power plus 600% of your main-hand weapon\'s damage per second. Does not work with caster weapons.',
           'Your direct melee abilities increase the damage of your spells by 10% for 6 sec. Your damaging spells increase the damage of your melee abilities by 5% for 6 sec. These effects cannot be active at the same time.', last=True),
     EffectMiscValueB_1=1, ProcChance=100, ProcTypeMask=0x10010,
     notes="S3a A2: spell power 75% of attack power (aura 237 non-physical, aura 238 healing). The stock mana-cost clause is gone. Rank 3 eff3 DUMMY carrier for spell_sha_enh_mental_quickness (spell_proc 30814: melee spell / magic damage hits, PROC_ATTR_TRIGGERED_CAN_PROC because Stormstrike's hits are the triggered 32175 / 32176; the script dedupes once per cast)."
-          ' Spell power 75% -> 50% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).',
+          ' Spell power 75% -> 50% of attack power (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Enhancement, Mental Quickness 25/50/75% -> 17/33/50%).'
+          ' GS5 S7 (2026-12-01, user ruling Enhancement A, mixed version): spell power 50% of attack power -> 25% of attack power (eff0 / eff1 stored 24) plus 600% of main-hand weapon DPS (MQ_WEAPON_DPS_PCT_R3, the hidden helper 202456 that spell_sha_enh_mental_quickness_power keeps on the shaman). Rank 3 at the ilvl 66 kit: 25% x 1,147 AP + 6 x 48 DPS = 575 (was 50% x 1,147 = 574).'
+          ' GS5 S8 (2026-12-01, user ruling): "Does not work with caster weapons.": a caster main hand (ItemBudget weapon Spell Power line, spell_power_per_dps > 0) counts 0 DPS (SpellPotency::GetHybridConversionWeaponDps), and helper 202456 subtracts the equipped weapons\' weapon Spell Power line (SpellPotency::GetHybridWeaponSpellPowerRefund).',
 )
 
 
@@ -2770,7 +2776,8 @@ static_shock_51527 = _talent(
 maelstrom_weapon_51528 = _talent(
     51528, 'Maelstrom Weapon', 'Rank 1',
     [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 7% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    _cap('When you deal damage with a melee weapon, you have a 7% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.'),
     ProcChance=7, ProcTypeMask=0x14, SpellPriority=50,
     notes='S3a A2: pulled stock rank, rewritten (chance 10% -> 7% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 7% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
 )
@@ -2779,7 +2786,8 @@ maelstrom_weapon_51528 = _talent(
 maelstrom_weapon_51529 = _talent(
     51529, 'Maelstrom Weapon', 'Rank 2',
     [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 14% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    _cap('When you deal damage with a melee weapon, you have a 14% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.'),
     ProcChance=14, ProcTypeMask=0x14, SpellPriority=50,
     notes='S3a A2: pulled stock rank, rewritten (chance 20% -> 14% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 14% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
 )
@@ -2787,10 +2795,14 @@ maelstrom_weapon_51529 = _talent(
 
 maelstrom_weapon_51530 = _talent(
     51530, 'Maelstrom Weapon', 'Rank 3',
-    [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817)], 3156,
-    'When you deal damage with a melee weapon, you have a 21% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+    [Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=53817),
+     _mod(SpellModOp.CRIT_DAMAGE_BONUS, 99)], 3156,
+    _cap('When you deal damage with a melee weapon, you have a 21% chance to reduce the cast time of your next Lightning Bolt, Chain Lightning, Lava Burst or Lesser Healing Wave by 20%. Stacks up to 5 times.',
+         'Your spell critical strikes deal 200% damage.', last=True),
+    masks={2: m.ENH_SPELL_CRIT_DAMAGE},
     ProcChance=21, ProcTypeMask=0x14, SpellPriority=50,
-    notes='S3a A2: pulled stock rank, rewritten (chance 30% -> 21% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 21% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.',
+    notes='S3a A2: pulled stock rank, rewritten (chance 30% -> 21% 2026-10-22 [tune], S3-ENH-TRIM). eff1 PROC_TRIGGER_SPELL -> 53817 (the stack buff), 21% x Proc Chance from the rank ProcChance (spell_proc -51528 Chance 0), HIT phase, PROC_ATTR_TRIGGERED_CAN_PROC; spell_sha_enh_maelstrom_weapon (-51528) whitelists the triggered hits. The stock PPM rows (51528-51532, positive keys), the stock spell masks and the latent E2/E3 twins are gone; ranks 4 and 5 leave the talent.'
+          ' GS5 S8 capstone (2026-12-01, user ruling Enhancement: "Your spell critical strikes deal 200% damage" on an existing Enhancement talent): new eff2 SPELLMOD_CRIT_DAMAGE_BONUS +100% (stored 99) of the 50% spell crit bonus, Elemental Fury 60185 shape, on m.ENH_SPELL_CRIT_DAMAGE (magic-class hits only; stacks with Elemental Fury on a Classless character). Paid for at the ilvl 66 kit by the Enhancement-only spell rows x0.73 (Flametongue / Frostbrand Attack, Flame Burst / Storm Burst).',
 )
 
 
@@ -3396,7 +3408,7 @@ fire_elemental_fire_nova_12470 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=15.168, implicit_target_a=22, implicit_target_b=15, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.0141, implicit_target_a=22, implicit_target_b=15, radius_yards=10.0),
     ],
     spell_icon_id=33,
     notes=(
@@ -3411,7 +3423,7 @@ fire_elemental_fire_nova_12470 = spell(
         "EffectBonusMultiplier_1 of 1.0 is a large mismatch against this base-implied value (would "
         "imply potency ~175) but is irrelevant in practice (an NPC guardian has ~0 spell power); base-"
         "implied wins by default per docs/potency-system.md, flagged for review."
-        ' sp_potency 19.2 -> 15.168 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Nova x0.790 (Elemental, shared with Enhancement)).'
+        ' sp_potency 19.2 -> 15.168 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Nova x0.790 (Elemental, shared with Enhancement)). Effect 1 sp_potency 15.168 -> 13.0141 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).'
     ),
     raw_overrides={'AttributesEx': 136, 'CastingTimeIndex': 5, 'InterruptFlags': 9, 'ProcChance': 101, 'DurationIndex': 0, 'RangeIndex': 1, 'EquippedItemClass': -1, 'SpellVisualID_1': 963, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Inflicts {pot1} Fire damage to nearby enemies.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'BaseLevel': 20, 'SpellLevel': 20},
 )
@@ -3432,7 +3444,7 @@ fire_elemental_fire_blast_57984 = spell(
     range_yards=20.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=15.247, implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=13.0819, implicit_target_a=6),
     ],
     spell_icon_id=12,
     notes=(
@@ -3444,7 +3456,7 @@ fire_elemental_fire_blast_57984 = spell(
         "120 / C(60) = 44.86, rounded). The live EffectBonusMultiplier_1 of 0.429 implies ~100 potency "
         "by coefficient, a real mismatch (same NPC-spell-power caveat as Fire Nova); base-implied wins "
         "by default, flagged for review."
-        ' sp_potency 19.3 -> 15.247 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Blast x0.790 (Elemental, shared with Enhancement)).'
+        ' sp_potency 19.3 -> 15.247 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Blast x0.790 (Elemental, shared with Enhancement)). Effect 1 sp_potency 15.247 -> 13.0819 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).'
     ),
     raw_overrides={'FacingCasterFlags': 1, 'CastingTimeIndex': 1, 'InterruptFlags': 8, 'ProcChance': 101, 'EquippedItemClass': -1, 'SpellVisualID_1': 143, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Inflicts {pot1} Fire damage to an enemy.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'SpellClassSet': 3, 'SpellClassMask_1': 131074, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'BaseLevel': 20, 'SpellLevel': 20},
 )
@@ -3495,7 +3507,7 @@ fire_elemental_fire_shield_pulse_13376 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=4.424, potency_kind='periodic', time_basis_ms=3000, implicit_target_a=22, implicit_target_b=15, radius_yards=5.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=3.7958, potency_kind='periodic', time_basis_ms=3000, implicit_target_a=22, implicit_target_b=15, radius_yards=5.0),
     ],
     spell_icon_id=31,
     notes=(
@@ -3512,7 +3524,7 @@ fire_elemental_fire_shield_pulse_13376 = spell(
         "boss_pyroguard_emberseer (see 13377's note) - that NPC's own damage from this ability will "
         "also scale through the same converted row, at its own level; not a new risk (RealPointsPerLevel "
         "already scaled it by caster level before this conversion too)."
-        ' sp_potency 5.6 -> 4.424 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Shield x0.790 (Elemental, shared with Enhancement)).'
+        ' sp_potency 5.6 -> 4.424 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Fire Elemental Fire Shield x0.790 (Elemental, shared with Enhancement)). Effect 1 sp_potency 4.424 -> 3.7958 (x0.858) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Elemental x0.858 on the rows the Enhancement tank kit does not cast; shared with Enhancement, which takes the same x0.858 here).'
     ),
     raw_overrides={'AttributesEx': 136, 'CastingTimeIndex': 1, 'ProcChance': 101, 'DurationIndex': 0, 'RangeIndex': 1, 'EquippedItemClass': -1, 'SpellVisualID_1': 1465, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to all nearby enemies.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'BaseLevel': 1, 'SpellLevel': 1},
 )

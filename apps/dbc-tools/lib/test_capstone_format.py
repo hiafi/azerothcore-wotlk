@@ -44,17 +44,18 @@ RESET = "|r"
 HOLDING_TAB = registry.RETIRED_TAB_ID  # retired talents (no ranks) sit on this tab
 
 # Each class's capstone talents, by rank 1's spell name. Warrior: the 5 Protection talents live in the September build
-# plus the two S1 adds (The Wall, Storm's Bulwark), four S2 Arms ones and the nine S3 Fury ones, so 20 now. Each
-# spec stage's handoff names its talents (T1-HANDOFF C3, derived from the docs' Tooltip lines because only the Fury doc
-# has a "Capstones" line): S1 added Storm's Bulwark and The Wall (S1 D25), S2 Arms' 5 (Improved Charge, Anger
-# Management, Taste for Blood, Colossus Smash, Endless Rage), S3 Fury's 9 (Dance of Death, Merciless, Improved Cleave,
-# Frenzied Blows, Improved Execute, Quick Execution, Intensify Rage, Unshackled Fury, Unending Fury). User 2026-10-30:
-# Colossus Smash's Mastery line moved into its main text ("15% plus your Mastery"), so it is no longer a capstone.
+# plus the two S1 adds (The Wall, Storm's Bulwark), four S2 Arms ones and the nine S3 Fury ones, so 20 then and 21
+# since GS5 M1 (Colossus Smash rejoined). Each spec stage's handoff names its talents (T1-HANDOFF C3, derived from
+# the docs' Tooltip lines because only the Fury doc has a "Capstones" line): S1 added Storm's Bulwark and The Wall
+# (S1 D25), S2 Arms' 5 (Improved Charge, Anger Management, Taste for Blood, Colossus Smash, Endless Rage), S3 Fury's
+# 9 (Dance of Death, Merciless, Improved Cleave, Frenzied Blows, Improved Execute, Quick Execution, Intensify Rage,
+# Unshackled Fury, Unending Fury). User 2026-10-30: Colossus Smash's Mastery line moved into its main text ("15% plus your Mastery"), so it is no longer a capstone.
+# GS5 M1 (user 2026-11-28): Mastery applies only through capstone bonuses, so Colossus Smash is a capstone again.
 # Other classes join with their own key when their rework next touches talents.
 EXPECTED_CAPSTONES = {
     "warrior": frozenset({"Incite", "Improved Revenge", "Focused Rage", "Shield Cover", "Thunderstruck", "The Wall",
                           "Storm's Bulwark", "Improved Charge", "Anger Management", "Taste for Blood",
-                          "Endless Rage", "Dance of Death", "Merciless", "Improved Cleave",
+                          "Endless Rage", "Colossus Smash", "Dance of Death", "Merciless", "Improved Cleave",
                           "Frenzied Blows", "Improved Execute", "Quick Execution", "Intensify Rage",
                           "Unshackled Fury", "Unending Fury"}),
     # Rogue: the rework's 21 capstones plus the three tank survivability ones of the DPS balance pass 1031 (user
@@ -82,7 +83,8 @@ EXPECTED_CAPSTONES = {
                          "Elemental Weapons", "Eye of the Storm", "Frozen Power", "Fusion of Elements", "Guardian Totems",
                          "Improved Chain Heal", "Improved Earth Shield", "Improved Ghost Wolf", "Improved Healing Stream",
                          "Improved Lightning Shield", "Improved Water Shield", "Kindling", "Lava Flows",
-                         "Lightning Overload", "Mental Dexterity", "Mental Quickness", "Molten Fury", "Nature's Guardian",
+                         "Lightning Overload", "Maelstrom Weapon", "Mental Dexterity", "Mental Quickness",
+                         "Molten Fury", "Nature's Guardian",
                          "Rainfall", "Rising Flames", "Shamanism", "Shamanistic Focus", "Static Shock",
                          "Thundering Strikes", "Tidal Focus", "Tidal Mastery", "Tidal Waves", "Torrent", "Totemic Focus",
                          "Totemic Resonance", "Toughness", "Unrelenting Storm", "Wind Rush", "Earthen Power",
@@ -512,11 +514,12 @@ class LiveWarriorPackageTest(unittest.TestCase):
     def test_the_check_is_not_vacuous(self):
         found = [t for t in self.talents if _says_capstone(t)]
         self.assertEqual({t["name"] for t in found}, set(self.expected))
-        self.assertEqual(len(found), 20)
+        self.assertEqual(len(found), 21)
         # S1: 3 + 2 + 3 + 3 + 3 + 2 + 3 ranks; S2: Improved Charge 2 + Anger Management 3 + Taste for Blood 3 +
-        # Endless Rage 2 (Colossus Smash dropped 2026-10-30); S3: Dance of Death 3 + Merciless 3 + Improved Cleave 3 + Frenzied Blows 2 +
+        # Endless Rage 2 + Colossus Smash 1 (dropped 2026-10-30, back in GS5 M1); S3: Dance of Death 3 + Merciless 3 +
+        # Improved Cleave 3 + Frenzied Blows 2 +
         # Improved Execute 2 + Quick Execution 3 + Intensify Rage 3 + Unshackled Fury 3 + Unending Fury 3
-        self.assertEqual(sum(len(t["descriptions"]) for t in found), 54)
+        self.assertEqual(sum(len(t["descriptions"]) for t in found), 55)
         # the loader resolved every rank to a row with a description (an unresolved rank would be an empty string)
         self.assertTrue(all(all(d for d in t["descriptions"]) for t in found))
 

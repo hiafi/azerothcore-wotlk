@@ -54,7 +54,26 @@
 #include "SpellScriptLoader.h"
 #include "Unit.h"
 #include <array>
+#include <cmath>
 #include <list>
+
+namespace
+{
+    // Custom: gear-scaling S6 (user ruling 2026-11-30). Treant mirror auras (druid_trigger_spells.py), Starfall's
+    // star dummy, and the 20-star cap of the Starfall tooltip.
+    constexpr uint32 SPELL_TREANT_MIRROR = 200618;
+    constexpr uint32 SPELL_TREANT_MIRROR_VERSATILITY = 200619;
+    constexpr uint32 SPELL_STARFALL_DUMMY = 50286;
+    constexpr uint8 STARFALL_MAX_STARS = 20;
+
+    // A hasted periodic's last regular tick carries the leftover fraction of a tick (AuraEffect::
+    // GetFinalTickBonusMultiplier); the triggered hit gets it as MISCVALUE0 in thousandths (0 = no bonus).
+    int32 FinalTickBonusPermille(AuraEffect const* aurEff)
+    {
+        float const multiplier = aurEff->GetFinalTickBonusMultiplier();
+        return multiplier > 1.0f ? int32(std::lround(multiplier * 1000.0f)) : 0;
+    }
+}
 
 // 2912 - Starfire - triggers the cleave (BALANCE.md §4 "Starfire cleave")
 class spell_dru_starfire_cleave : public SpellScript
@@ -168,21 +187,152 @@ class spell_dru_fury_of_elune_aura : public AuraScript
         return ValidateSpellInfo({ Druid::SPELL_FURY_OF_ELUNE_BEAM, Druid::SPELL_FURY_OF_ELUNE_SPLASH });
     }
 
-    void HandlePeriodic(AuraEffect const* /*aurEff*/)
+    void HandlePeriodic(AuraEffect const* aurEff)
     {
         Unit* caster = GetCaster();
         Unit* target = GetTarget();
         if (!caster)
             return;
 
-        caster->CastSpell(target, Druid::SPELL_FURY_OF_ELUNE_BEAM, TRIGGERED_FULL_MASK);
-        caster->CastSpell(target, Druid::SPELL_FURY_OF_ELUNE_SPLASH, TRIGGERED_FULL_MASK);
+        // Custom: gear-scaling S6 (user ruling 2026-11-30): the pulse is hasted (AttributesEx5
+        // SPELL_HASTE_AFFECTS_PERIODIC in the data), so the last pulse carries the leftover fraction of a pulse.
+        CastSpellExtraArgs args(TRIGGERED_FULL_MASK);
+        if (int32 const bonus = FinalTickBonusPermille(aurEff))
+            args.AddSpellMod(SPELLVALUE_MISCVALUE0, bonus);
+
+        caster->CastSpell(target, Druid::SPELL_FURY_OF_ELUNE_BEAM, args);
+        caster->CastSpell(target, Druid::SPELL_FURY_OF_ELUNE_SPLASH, args);
     }
 
     void Register() override
     {
         OnEffectPeriodic += AuraEffectPeriodicFn(spell_dru_fury_of_elune_aura::HandlePeriodic, EFFECT_0,
                                                   SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
+
+// 48505 - Starfall (the caster aura) - gear-scaling S6 (user ruling 2026-11-30): its 1 s pulse is hasted
+// (AttributesEx5 SPELL_HASTE_AFFECTS_PERIODIC in the data), so a hasted Starfall calls stars more often inside its
+// fixed 10 sec. The aura's charges count the stars still allowed (the tooltip's "Maximum 20 stars"; the star dummy
+// spends them), and the last pulse passes the leftover fraction of a pulse on to its stars.
+class spell_dru_starfall_hasted : public AuraScript
+{
+    PrepareAuraScript(spell_dru_starfall_hasted);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_STARFALL_DUMMY });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        GetAura()->SetCharges(STARFALL_MAX_STARS);
+    }
+
+    void HandlePeriodic(AuraEffect const* aurEff)
+    {
+        PreventDefaultAction();
+
+        Unit* caster = GetCaster();
+        if (!caster || !GetAura()->GetCharges())
+            return;
+
+        CastSpellExtraArgs args(aurEff);
+        if (int32 const bonus = FinalTickBonusPermille(aurEff))
+            args.AddSpellMod(SPELLVALUE_MISCVALUE0, bonus);
+
+        caster->CastSpell(caster, SPELL_STARFALL_DUMMY, args);
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_dru_starfall_hasted::HandleApply, EFFECT_0,
+                                              SPELL_AURA_PERIODIC_TRIGGER_SPELL, AURA_EFFECT_HANDLE_REAL);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_dru_starfall_hasted::HandlePeriodic, EFFECT_0,
+                                                  SPELL_AURA_PERIODIC_TRIGGER_SPELL);
+    }
+};
+
+// 50286 - Starfall (the star dummy) - rewrite of stock spell_dru_starfall_dummy (spell_druid.cpp), unbound from 50286
+// in druid_trigger_spells.py. Stock targeting and suppression, plus (gear-scaling S6): each star spends one charge of
+// the Starfall aura, none is called once the charges are gone, and the pulse's final-tick bonus (MISCVALUE0) rides on
+// to the star.
+class spell_dru_starfall_dummy_balance : public SpellScript
+{
+    PrepareSpellScript(spell_dru_starfall_dummy_balance);
+
+    void FilterTargets(std::list<WorldObject*>& targets)
+    {
+        Unit* caster = GetCaster();
+        targets.remove_if([caster](WorldObject const* target)
+        {
+            return target && !caster->IsWithinLOS(target->GetPositionX(), target->GetPositionY(),
+                target->GetPositionZ());
+        });
+
+        // Two random targets in line of sight per pulse (stock)
+        Acore::Containers::RandomResize(targets, 2);
+    }
+
+    void HandleDummy(SpellEffIndex /*effIndex*/)
+    {
+        Unit* caster = GetCaster();
+        SpellInfo const* starfall = GetTriggeringSpell();
+
+        // Shapeshifting into an animal form or mounting cancels the effect (stock)
+        if (caster->GetCreatureType() == CREATURE_TYPE_BEAST || caster->IsMounted())
+        {
+            if (starfall)
+                caster->RemoveAurasDueToSpell(starfall->Id);
+            return;
+        }
+
+        // Any effect which causes you to lose control of your character suppresses the starfall effect (stock)
+        if (caster->HasUnitState(UNIT_STATE_CONTROLLED))
+            return;
+
+        Aura* aura = starfall ? caster->GetAura(starfall->Id, caster->GetGUID()) : nullptr;
+        if (aura && !aura->GetCharges())
+            return;
+
+        CastSpellExtraArgs args(TRIGGERED_FULL_MASK);
+        if (uint32 const bonus = GetSpellValue()->MiscVal[0])
+            args.AddSpellMod(SPELLVALUE_MISCVALUE0, int32(bonus));
+
+        caster->CastSpell(GetHitUnit(), uint32(GetEffectValue()), args);
+
+        if (aura)
+            aura->SetCharges(aura->GetCharges() - 1);
+    }
+
+    void Register() override
+    {
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_dru_starfall_dummy_balance::FilterTargets,
+                                                                  EFFECT_0, TARGET_UNIT_SRC_AREA_ENEMY);
+        OnEffectHitTarget += SpellEffectFn(spell_dru_starfall_dummy_balance::HandleDummy, EFFECT_0,
+                                           SPELL_EFFECT_DUMMY);
+    }
+};
+
+// 50288 Starfall star, 200338 Fury of Elune beam, 200339 Fury of Elune splash - gear-scaling S6: the hit of a hasted
+// pulse's last tick deals the leftover fraction of a tick on top (MISCVALUE0 in thousandths, set by the pulse). Any
+// other cast carries 0 and is untouched (spell_sha_fire_nova_rework_damage shape).
+class spell_dru_hasted_pulse_final_tick : public SpellScript
+{
+    PrepareSpellScript(spell_dru_hasted_pulse_final_tick);
+
+    void HandleHit()
+    {
+        uint32 const bonus = GetSpell()->GetSpellValue()->MiscVal[0];
+        if (!bonus)
+            return;
+
+        SetHitDamage(int32(float(GetHitDamage()) * float(bonus) / 1000.0f));
+    }
+
+    void Register() override
+    {
+        OnHit += SpellHitFn(spell_dru_hasted_pulse_final_tick::HandleHit);
     }
 };
 
@@ -936,6 +1086,21 @@ class spell_dru_treant_scaling_balance : public AuraScript
                                               SPELL_BLOCK_TYPE_POSITIVE);
     }
 
+    // Custom: gear-scaling S6 (user ruling 2026-11-30): the treant inherits the druid's crit, haste and Versatility
+    // through two hidden owner-added mirror auras; spell_gen_owner_stat_mirror sets and refreshes their amounts.
+    void HandleMirrorApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* treant = GetUnitOwner();
+        Unit* ownerUnit = treant->GetOwner();
+        Player* owner = ownerUnit ? ownerUnit->ToPlayer() : nullptr;
+        if (!owner)
+            return;
+
+        for (uint32 spellId : { SPELL_TREANT_MIRROR, SPELL_TREANT_MIRROR_VERSATILITY })
+            if (!treant->HasAura(spellId, owner->GetGUID()))
+                owner->AddAura(spellId, treant);
+    }
+
     void Register() override
     {
         if (m_scriptSpellId != 35669)
@@ -948,6 +1113,8 @@ class spell_dru_treant_scaling_balance : public AuraScript
 
         if (m_scriptSpellId == 35669)
         {
+            AfterEffectApply += AuraEffectApplyFn(spell_dru_treant_scaling_balance::HandleMirrorApply, EFFECT_0,
+                                                  SPELL_AURA_ANY, AURA_EFFECT_HANDLE_REAL);
             DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_treant_scaling_balance::CalculateAPAmount,
                                                           EFFECT_ALL, SPELL_AURA_MOD_ATTACK_POWER);
             DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dru_treant_scaling_balance::CalculateSPAmount,
@@ -1018,6 +1185,9 @@ void AddSC_druid_balance_spell_scripts()
     RegisterSpellScript(spell_dru_moonkin_form_proc_balance);
     RegisterSpellScript(spell_dru_brambles_treant_balance);
     RegisterSpellScript(spell_dru_treant_scaling_balance);
+    RegisterSpellScript(spell_dru_starfall_hasted);
+    RegisterSpellScript(spell_dru_starfall_dummy_balance);
+    RegisterSpellScript(spell_dru_hasted_pulse_final_tick);
 
     new druid_treant_melee_unit_script();
 }

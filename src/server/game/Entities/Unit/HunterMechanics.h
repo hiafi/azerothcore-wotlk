@@ -27,6 +27,7 @@
 #include <vector>
 
 class AuraEffect;
+class Creature;
 class Guardian;
 class ObjectGuid;
 class Pet;
@@ -180,6 +181,10 @@ namespace Hunter
 
     PetType GetPetType(Unit const* petOrGuardian);            // CreatureFamilyEntry::petTalentType
     PetKit const& GetPetKit(uint32 creatureFamily);           // PET 4.2 + 4.9; unknown family -> its type's default
+    // Gear-scaling GS5 S7 (user ruling BM A): a hunter pet's family basic attack (Bite, Claw, Smack, Venom Spit,
+    // Cunning Spit, any rank) recovers faster with its owner's spell haste: `cooldown` / (1 + spell haste). Any other
+    // creature or spell gets `cooldown` back unchanged. Called from Creature::AddSpellCooldown.
+    uint32 GetPetBasicAttackCooldown(Creature const* creature, SpellInfo const* spellInfo, uint32 cooldown);
     uint32 GetCommandSpell(Unit const* pet, uint8 slot);      // slot 0 = Command I, 1 = Command II (BM S1)
     bool HasActivePet(Player const* owner);                   // pet exists, alive, in world (MM Lone Survivor)
     SpellCastResult CheckPetCanAct(Player* owner, Unit* target, SpellInfo const* petSpell);
@@ -219,7 +224,7 @@ namespace Hunter
     constexpr uint32 SPELL_COBRA_SHOT_TRANSFORM = HunterData::SPELL_COBRA_SHOT_TRANSFORM;  // 201811
     constexpr uint32 SPELL_COBRA_SHOT_RANK3 = HunterData::SPELL_COBRA_SHOT_201851;         // 201851
 
-    float GetBeastMasteryPetMasteryPct(Player const* owner);     // Mastery % with The Beast Within 3/3 (201857), else 0
+    float GetBeastMasteryPetMasteryPct(Player const* owner);     // Mastery x 201812 eff1 % with The Beast Within 3/3
     // hunter-pet-families F0: by rule (an area or chain effect, or a TRIGGER_SPELL to one; a command helper, i.e. a
     // commanded-spell carrier no kit slots), plus the Spiked Collar / Beast Cleave copies
     bool  IsBeastCleaveExcluded(SpellInfo const* spellInfo);
@@ -291,6 +296,7 @@ namespace Hunter
     void   RefreshFalconHaste(Player* player);                // §4.5
     void   SetSniperCritHelper(Player* player, uint32 helperId, int32 critChance, int32 critDamagePct);
     float  GetSniperPayoffMultiplier(Player const* player);   // §4.7
+    float  GetMarksmanshipMasteryPct(Player const* player);   // Mastery x 201951 eff2 % with Marked for Death 3/3
     float  GetTriangulationMultiplier(Player const* player, uint8 marksConsumed);   // 1.0 without a rank
     float  GetRapidKillingExecutePct(Player const* player);   // §6 row (2,3): known rank's eff0, 0 without a rank
     // §10.4 / S2b B8: Rapid Killing's execute clause, from HunterUnitScript::ModifySpellDamageTaken (every spell hit).

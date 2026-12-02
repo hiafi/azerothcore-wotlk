@@ -69,13 +69,13 @@ W0A_IDS = (HS, CLEAVE, SLAM, OVERPOWER, MS, BT, REVENGE, REND, THUNDER_CLAP, COM
 # MS x1.5 x1.4 x0.8 x1.1 x0.95, Overpower x1.5 x1.4 x0.8, on both parts
 # DPS balance pass 1031 (2026-10-31, user): HS x0.85 (Fury -15%), Slam / MS / Overpower x0.75 (Arms -25%), both parts
 # Round R5 (2026-11-02, user): HS weapon percent 156 -> 172 (about +10%), the flat part unchanged
-PERCENTS = {HS: 180, CLEAVE: 144, SLAM: 150, MS: 170, OVERPOWER: 145}  # 2026-11-15 BAL1/2/4 (MS -5%); S9 MS x0.85; S13 x1.08; S19 x1.044; RBS R1 Slam x1.15, MS/OP x1.21; R2 MS x0.956, OP x0.973; GS3 HS 180, Slam 150, MS 170, OP 145
+PERCENTS = {HS: 180, CLEAVE: 144, SLAM: 130, MS: 110, OVERPOWER: 120}  # GS5 step 5 MS 110, OP 120; GS5 S7 OP 125; GS5 P4 OP 165; GS5 P2 Slam 130; 2026-11-15 BAL1/2/4 (MS -5%); S9 MS x0.85; S13 x1.08; S19 x1.044; RBS R1 Slam x1.15, MS/OP x1.21; R2 MS x0.956, OP x0.973; GS3 HS 180, Slam 150, MS 170, OP 145; GS5 M3 MS 155, OP 135; GS5 C3 MS 140; GS5 C6 MS 120, OP 140
 # strike -> (percent effect index, flat effect index, flat carrier type)
 STRIKE_SHAPE = {HS: (1, 2, WEAPON_DAMAGE), CLEAVE: (1, 2, WEAPON_DAMAGE), SLAM: (1, 2, WEAPON_DAMAGE),
                 MS: (2, 3, NORMALIZED_WEAPON), OVERPOWER: (1, 2, NORMALIZED_WEAPON)}
-FLAT_POT = {HS: 10.686, CLEAVE: 12, SLAM: 13.4825, OVERPOWER: 14.632, MS: 13.6103}  # BAL1/2/4; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1
-FLAT_L60 = {HS: 27, CLEAVE: 31, SLAM: 34, OVERPOWER: 37, MS: 35}  # BAL1, BAL2 (flat +10%), BAL4 MS -5%; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1
-FLAT_L22 = {HS: 3, CLEAVE: 5, SLAM: 11, OVERPOWER: 5, MS: 5}  # GS3 ilvl 66 retune: HS x0.95, Slam / OP / MS about x0.79 (2026-11-27)
+FLAT_POT = {HS: 10.686, CLEAVE: 12, SLAM: 11.685, OVERPOWER: 12.1092, MS: 8.8067}  # GS5 step 5 OP x0.96, MS x0.917; GS5 S7 OP x0.893; GS5 P4 OP x1.222; BAL1/2/4; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1; GS5 C3 MS x0.903; GS5 C6 MS x0.857 OP x0.848
+FLAT_L60 = {HS: 27, CLEAVE: 31, SLAM: 30, OVERPOWER: 31, MS: 22}  # GS5 step 5 OP x0.96, MS x0.917; GS5 S7 OP x0.893; GS5 P4 OP x1.222; GS5 M3 OP x0.931, MS x0.912; BAL1, BAL2 (flat +10%), BAL4 MS -5%; S9 MS x0.85; S13 x1.08; S19 x1.045; RBS R1; GS5 C3 MS x0.903; GS5 C6 MS x0.857, OP x0.848
+FLAT_L22 = {HS: 3, CLEAVE: 5, SLAM: 10, OVERPOWER: 4, MS: 3}  # GS5 step 5 OP 4, MS 3; GS5 S7 OP 5; GS5 P4 OP 6; GS3 ilvl 66 retune: HS x0.95, Slam / OP / MS about x0.79 (2026-11-27); GS5 C6 MS 4
 
 # WP-BRIEF ruling 2 / 0VERIFY 2e: ShapeshiftMask -> 0
 ZERO_LIST = (72, 100, 355, 676, 772, 871, 1680, 1715, 1719, 2565, 3411, 5308, 6343, 6552, 6572, 7384, 7922, 12328,
@@ -95,7 +95,8 @@ UNTRAINED = {(200, 694), (200, 750), (200, 20230), (200, 20252), (201, 20252)}
 # moved SpellLevel (== BaseLevel for the potency / modified rows)
 MOVED_LEVELS = {845: 14, 6552: 16, 23920: 44, 64382: 52, 57755: 60, 469: 22, 2458: 16, 12294: 20}
 
-CONSTS = {"RAGE_K_60": (0.43, "float"), "RAGE_M_60": (1.35, "float"), "RAGE_MH_SPEED_FACTOR": (3.5, "float"),
+CONSTS = {"RAGE_K_60": (0.30, "float"), "RAGE_M_60": (1.68, "float"), "RAGE_K_60_OTHER": (0.43, "float"),
+          "RAGE_M_60_OTHER": (1.35, "float"), "RAGE_MH_SPEED_FACTOR": (3.5, "float"),
           "RAGE_OH_SPEED_FACTOR": (0.875, "float"), "RAGE_SPEED_FIXED_POINT": (100, "uint32"),
           "RAGE_STANCE_MASTERY_POINTS": (149, "int32")}
 # declarations only (`id=204880`, `spell_id=`, `entry=`): a comment such as "the P0 204875 shape" is not a declaration
@@ -350,18 +351,19 @@ def check_rend(rows: dict[int, dict], entries: dict[int, dict], script_removals:
         return [f"{REND}: not built"]
     bad = []
     pot = (e.get("effect1") or {}).get("_potency") or {}
-    if (pot.get("kind"), pot.get("total_potency"), pot.get("t_seconds")) != ("periodic", 10.5631, 3.0):
+    if (pot.get("kind"), pot.get("total_potency"), pot.get("t_seconds")) != ("periodic", 7.6899, 3.0):
         bad.append(f"potency {pot.get('kind')}/{pot.get('total_potency')}/T {pot.get('t_seconds')}, "
-                   "expected periodic/10.5631/T 3 (S9 Rend x0.80, S13 x1.08, RBS R1 x1.21, GS3 x0.80)")
+                   "expected periodic/7.6899/T 3 (S9 Rend x0.80, S13 x1.08, RBS R1 x1.21, GS3 x0.80, GS5 M3 x0.91, GS5 P4 x0.80)")
     if not float(pot.get("ap_coefficient") or 0):
         bad.append("no attack-power coefficient")
     if (_i(r, "EffectAura_1"), _i(r, "EffectAuraPeriod_1")) != (3, 3000):
         bad.append(f"aura/period {r.get('EffectAura_1')}/{r.get('EffectAuraPeriod_1')}, expected 3 / 3000")
     # 11 / 68 before the potency rebase; its base x a = 0.57 (level60-stat-curve HANDOFF 1.9, LS5b): 6 / 39; attack power
     # side a 0.71 (level60-stat-curve S7b in-combat refit): 7 / 48; S9 Rend x0.80 (2026-11-21): 5 / 38;
-    # S13 x1.08: 5 / 41; raid-buff-sets R1 x1.21 (2026-11-26): 8 / 50; GS3 x0.80 (2026-11-27): 6 / 40.
-    if calc_value(r, 1, 60) != 40 or calc_value(r, 1, 22) != 6:
-        bad.append(f"per-tick value {calc_value(r, 1, 22)} at 22 / {calc_value(r, 1, 60)} at 60, expected 6 / 40")
+    # S13 x1.08: 5 / 41; raid-buff-sets R1 x1.21 (2026-11-26): 8 / 50; GS3 x0.80 (2026-11-27): 6 / 40;
+    # GS5 M3 x0.91 (2026-11-28): 6 / 37; GS5 P4 x0.80 (2026-11-29): 4 / 29.
+    if calc_value(r, 1, 60) != 29 or calc_value(r, 1, 22) != 4:
+        bad.append(f"per-tick value {calc_value(r, 1, 22)} at 22 / {calc_value(r, 1, 60)} at 60, expected 4 / 29")
     if not any(int(x["spell_id"]) == -REND and x["ScriptName"] == "spell_warr_rend" for x in script_removals):
         bad.append("unbind_script(-772, 'spell_warr_rend') is not declared")
     if any(int(x["spell_id"]) == -REND for x in script_names):
@@ -678,8 +680,10 @@ class WarriorW0aRageReferenceTest(unittest.TestCase):
                                rage_dealt(60, 200, 2.6, main_hand=False, stance_pct=0), delta=0.01)
 
     def test_built_constants(self):
-        # the built pair is the user's pick from the W0a sweep (k 0.43, m 1.35)
-        self.assertEqual((CONSTS["RAGE_K_60"][0], CONSTS["RAGE_M_60"][0]), (0.43, 1.35))
+        # warriors: GS5 S6 (k 0.30, m 1.68); every other rage user (bears) keeps the W0a sweep pick (k 0.43, m 1.35),
+        # which the worked examples above use
+        self.assertEqual((CONSTS["RAGE_K_60"][0], CONSTS["RAGE_M_60"][0]), (0.30, 1.68))
+        self.assertEqual((CONSTS["RAGE_K_60_OTHER"][0], CONSTS["RAGE_M_60_OTHER"][0]), (0.43, 1.35))
 
 
 # ---- negative fixtures: every check must fire on a minimal bad mutation of a built-row shape -----------------------
@@ -697,9 +701,9 @@ def _strike_rows() -> dict[int, dict]:
         HS: strike(HS, 1, 2, WEAPON_DAMAGE, 180, 1, -10, 4.2744 / 7),
         CLEAVE: strike(CLEAVE, 1, 2, WEAPON_DAMAGE, 144, 14, -1, 4.8 / 7, EffectChainTargets_1=2,
                        EffectChainTargets_2=2),
-        SLAM: strike(SLAM, 1, 2, WEAPON_DAMAGE, 150, 30, 10, 5.393 / 7),
-        OVERPOWER: strike(OVERPOWER, 1, 2, NORMALIZED_WEAPON, 145, 12, -4, 5.8528 / 7),
-        MS: strike(MS, 2, 3, NORMALIZED_WEAPON, 170, 20, 3, 5.44412 / 7, Effect_1=APPLY_AURA, EffectAura_1=118),
+        SLAM: strike(SLAM, 1, 2, WEAPON_DAMAGE, 130, 30, 9, 4.674 / 7),
+        OVERPOWER: strike(OVERPOWER, 1, 2, NORMALIZED_WEAPON, 120, 12, -3, 0.69195),  # GS5 step 5 120 / x0.96
+        MS: strike(MS, 2, 3, NORMALIZED_WEAPON, 110, 20, 1, 0.50324, Effect_1=APPLY_AURA, EffectAura_1=118),  # step 5
     }
 
 
@@ -850,8 +854,8 @@ class WarriorW0aNegativeTest(unittest.TestCase):
 
     def test_rend(self):
         row = {"ID": REND, "EffectAura_1": 3, "EffectAuraPeriod_1": 3000, "BaseLevel": 4, "SpellLevel": 4,
-               "EffectBasePoints_1": -11, "EffectRealPointsPerLevel_1": 0.89997612, "EffectDieSides_1": 1}  # S9 x0.80, S13 x1.08, R1 x1.21
-        ent = {"id": REND, "effect1": {"_potency": {"kind": "periodic", "total_potency": 10.5631, "t_seconds": 3.0,
+               "EffectBasePoints_1": -8, "EffectRealPointsPerLevel_1": 0.65517948, "EffectDieSides_1": 1}  # S9 x0.80, S13 x1.08, R1 x1.21, GS5 M3 x0.91, GS5 P4 x0.80
+        ent = {"id": REND, "effect1": {"_potency": {"kind": "periodic", "total_potency": 7.6899, "t_seconds": 3.0,
                                                     "ap_coefficient": 0.1311}}}
         rem = [{"spell_id": -REND, "ScriptName": "spell_warr_rend"}]
         self.assertEqual(check_rend({REND: row}, {REND: ent}, rem, []), [])

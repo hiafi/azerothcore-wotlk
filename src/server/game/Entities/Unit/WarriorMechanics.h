@@ -72,8 +72,9 @@ namespace Warrior
         float m;
     };
 
-    // D13: one table keyed on level; the level-60 bracket applies at every level until 70/80 open.
-    RageConstants GetRageConstants(uint8 level);
+    // D13: one table keyed on level; the level-60 bracket applies at every level until 70/80 open. GS5 S6: keyed on
+    // class too - warriors RAGE_K_60 / RAGE_M_60, every other player rage user (bears) RAGE_K_60_OTHER / _OTHER.
+    RageConstants GetRageConstants(Unit const* unit);
 
     // ---- W0b: Charge in combat (D4, user 2026-10-29) ----
     // Rage an in-combat Charge grants, in power units (tenths of a rage point, the unit spell base points use):
@@ -178,7 +179,7 @@ namespace Warrior
     // stamp (D10), Seismic sums for 1680 / 44949 (D19), Second Wind on the Deep Wounds tick (D18).
 
     // ---- Colossus Smash (D3) ----
-    // 1 + (15 + Mastery% if the attacker knows talent 60456's rank spell 204490) / 100 when `target` carries the
+    // 1 + (22 + 1.25 x Mastery% if the attacker knows talent 60456's rank spell 204490) / 100 when `target` carries the
     // attacker's own debuff 204491, else 1.0f. spellInfo null = a white swing. Returns 1.0f for the button's own id
     // (204490) and for stored-share ids (Seismic echo 204509, Bloodstorm tick 204775).
     float GetColossusSmashMultiplier(Unit const* attacker, Unit const* target, SpellInfo const* spellInfo);
@@ -200,7 +201,7 @@ namespace Warrior
     std::vector<Unit*> SelectSweepingTargets(Player* warrior, Unit* mainTarget);
 
     // ---- Deep Wounds (D5) ----
-    // total = basis x rank% (11/22/33) x (1 + Trauma 15/30%) -> ApplyPercentBleed(...,
+    // total = basis x rank% (10/20/30) x (1 + Trauma 15/30%) -> ApplyPercentBleed(...,
     // DEEP_WOUNDS holder 204496, accumulate = true). basis = the crit weapon's average damage (attType: MH, or OH) +
     // AP x weapon speed / 14, with neither the two-hander talents' percent nor Versatility. Players only (the stock
     // rank spells are also cast by NPCs).

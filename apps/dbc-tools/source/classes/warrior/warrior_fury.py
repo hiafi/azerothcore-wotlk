@@ -186,8 +186,13 @@ rampage_fury_204630 = _fury(
     '(2026-10-31, DPS balance pass 1031, user ruling: Fury damage -15%). Tooltip 157% -> 173% '
     '(2026-11-02, DPS balance pass 1031 round R5, user ruling: buff Rampage, Heroic Strike and Bloodthirst a bit, about +10%). Tooltip 173% -> 208% (2026-11-15, balance on the Normal-tier kits, user ruling: Rampage +20%).'
     ' Tooltip 208% -> 177% (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Fury, Rampage x0.85).'
-    ' Tooltip 177% -> 210% (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20; R1 revision: nearest multiple of 5).',
-    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 210% '
+    ' Tooltip 177% -> 210% (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20; R1 revision: nearest multiple of 5).'
+    ' Tooltip 210% -> 160% (2026-11-29, GS5 P2 Proc Chance levers: pays for Blood Rush +50% damage and its 10 s '
+    'window, x0.762).'
+    ' Tooltip 160% -> 130% (2026-11-29, gear-scaling GS5 C1, user ruling: pays for Death Wish 1 min and its Enrage '
+    'bonus +100%).'
+    ' Tooltip 130% -> 110% (2026-11-29, gear-scaling GS5 C3 Fury trim to ~1,520).',
+    _raw('Strike the target 4 times in quick succession, alternating main hand and off hand, each strike dealing 110% '
          'weapon damage. While you are Enraged, Rampage\'s damage is increased by your Enrage bonus a second time.',
          level=50, RangeIndex=_RANGE_INDEX_MELEE, FacingCasterFlags=1, DefenseType=_DMG_CLASS_MELEE,
          PreventionType=_PREVENTION_PACIFY, EquippedItemClass=_WEAPON_CLASS, EquippedItemSubclass=_WEAPON_SUBCLASSES,
@@ -210,7 +215,7 @@ rampage_fury_204630 = _fury(
 def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
     return _fury(
         spell_id, 'Rampage',
-        [_weapon_strike(210)],
+        [_weapon_strike(110)],
         _ICON_RAMPAGE,
         'warrior-rework S3 A2a (D7 / D8): the Rampage ' + hand + ' strike, cast triggered by spell_warr_rampage_fury '
         '(0 / 330 / 660 / 1000 ms). WEAPON_PERCENT_DAMAGE 180% [tune], ' + notes_hand + ' DmgClass melee, hidden '
@@ -221,7 +226,14 @@ def _rampage_strike(spell_id, hand, extra_ex3, notes_hand):
         '(2026-10-31, DPS balance pass 1031, user ruling: Fury damage -15%). Effect 1 weapon_potency 157 -> 173 (172.7 '
         'rounded to a whole number) (2026-11-02, DPS balance pass 1031 round R5, user ruling: buff Rampage, Heroic Strike and Bloodthirst a bit, about +10%). Effect 1 weapon_potency 173 -> 208 (207.6 rounded to a whole number) (2026-11-15, balance on the Normal-tier kits, user ruling: Rampage +20%).'
         ' Effect 1 weapon_potency 208 -> 177 (176.8 rounded to a whole number) (2026-11-21, level60-stat-curve round S9: targeted trims after S8, user ruling: Fury, Rampage x0.85).'
-        ' Effect 1 weapon_potency 177 -> 210 (212.4 rounded to the nearest 5, so x1.186; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20).',
+        ' Effect 1 weapon_potency 177 -> 210 (212.4 rounded to the nearest 5, so x1.186; R1 revision 2026-11-26, user ruling: visible weapon percents on a multiple of 5) (2026-11-26, raid-buff-sets retune R1, user ruling: Fury only, x1.20).'
+        ' Effect 1 weapon_potency 210 -> 160 (x0.762, nearest 5) (2026-11-29, GS5 P2 Proc Chance levers: pays for '
+        'Blood Rush +50% damage and its 10 s window, DPS-neutral at ilvl 66).'
+        ' Effect 1 weapon_potency 160 -> 130 (x0.8125, nearest 5 to x0.80) (2026-11-29, gear-scaling GS5 C1, user ruling: '
+        'pays for Death Wish 1 min and its Enrage bonus +100%, the Fury Cooldown Haste lever; gs5p5 Rampage 414.7 DPS '
+        'x 0.1875 = -78 against ~+70-85).'
+        ' Effect 1 weapon_potency 130 -> 110 (x0.846, multiple of 5) (2026-11-29, gear-scaling GS5 C3 Fury trim: C2 1,581 at '
+        '120 s, the Rampage strikes 204631 / 204632 hold 383 DPS, x 0.154 = -59 -> ~1,522).',
         _raw('Strike the target with your ' + hand + ' weapon.', level=1, DefenseType=_DMG_CLASS_MELEE,
              PreventionType=_PREVENTION_PACIFY, AttributesEx3=extra_ex3[0], AttributesEx4=_ATTR4_SUPPRESS_WEAPON_PROCS,
              SpellClassMask_3=_masks.RAMPAGE, SpellVisualID_1=_SV_BLOODTHIRST, DurationIndex=_DURATION_INFINITE),
@@ -252,8 +264,11 @@ frenzied_blows_heroic_strike_204633 = _fury(
     204633, 'Frenzied Blows',
     [_weapon_strike(215), _weapon_flat(12.867)],
     _ICON_HEROIC_STRIKE,
-    'warrior-rework S3 A2a (D19): the off-hand Heroic Strike, cast by spell_warr_hs_cleave_fury (AfterHit, per landed '
-    'target, triggered, synchronous). Copy of 78\'s damage rows: eff0 WEAPON_PERCENT_DAMAGE 150%, eff1 WEAPON_DAMAGE '
+    'warrior-rework S3 A2a (D19): the off-hand Heroic Strike, cast by spell_warr_bloodthirst_fury since GS5 S8 '
+    '(2026-12-01, user ruling Fury A: the Frenzied Blows capstone strikes off Bloodthirst, no longer Heroic Strike; '
+    'AfterHit, landed main target, triggered, synchronous, under Warrior::PressChargeGuard; its Heroic Strike carriers '
+    'stay, so Heavy Blows / Frenzied Blows ranks keep reaching it). Before: spell_warr_hs_cleave_fury (AfterHit, per '
+    'landed target, triggered, synchronous). Copy of 78\'s damage rows: eff0 WEAPON_PERCENT_DAMAGE 150%, eff1 WEAPON_DAMAGE '
     'sp_potency 10 direct T 1500, single target (no chain). DmgClass melee, AttributesEx3 REQUIRES_OFF_HAND_WEAPON + '
     'SUPPRESS_CASTER_PROCS, AttributesEx4 SUPPRESS_WEAPON_PROCS, EquippedItemClass -1 (script guard), 50000 yd, no '
     'facing flag, cost 0, carriers d0 0x40 + d2 0x8, hidden (0x80), SpellLevel 1, visual 39. Effect 1 weapon_potency '
@@ -292,7 +307,7 @@ frenzied_blows_cleave_204634 = _fury(
 # =====================================================================================================================
 # 204635 Enrage meter, 204636 Enrage  -- D3, D4, doc "Enrage"
 # =====================================================================================================================
-# Meter: visible DUMMY on the caster, CumulativeAura 20 (one stack per 10 rage; the fill at 200 fires first, so 19 is
+# Meter: visible DUMMY on the caster, CumulativeAura 25 (one stack per 10 rage; the fill at 250 fires first, so 24 is
 # the most ever shown: P0 item 8 PASS), permanent
 # (index 21), custom attr CU_AURA_CANNOT_BE_SAVED (the meter lives in Player::CustomData and resets on login, the
 # Leaping 204402 precedent), AttributesEx3 ALLOW_AURA_WHILE_DEAD (death does not hide the progress).
@@ -301,10 +316,10 @@ enrage_meter_204635 = _fury(
     [_self_aura(AuraType.DUMMY)],
     _ICON_ENRAGE_TALENT,
     'warrior-rework S3 A2a (D3, doc "Enrage"): the rage meter. Visible (Attributes 0), eff0 DUMMY on the caster, '
-    'CumulativeAura 20 (one stack per 10 rage paid, the P0 p0_enrage_meter_204897 shape), permanent (DurationIndex '
-    '21), AttributesEx3 ALLOW_AURA_WHILE_DEAD 0x100000, custom attr CU_AURA_CANNOT_BE_SAVED (resets on login). Fill '
+    'CumulativeAura 25 (GS5 P2: was 20, the fill went 200 -> 250; one stack per 10 rage, the P0 '
+    'p0_enrage_meter_204897 shape), permanent (DurationIndex 21), AttributesEx3 ALLOW_AURA_WHILE_DEAD 0x100000, custom attr CU_AURA_CANNOT_BE_SAVED (resets on login). Fill '
     'and step are the ENRAGE_METER_FILL / ENRAGE_METER_STACK consts.',
-    _raw('Spending rage builds toward Enrage.', 'Spending rage builds toward Enrage.', CumulativeAura=20,
+    _raw('Spending rage builds toward Enrage.', 'Spending rage builds toward Enrage.', CumulativeAura=25,
          AttributesEx3=SPELL_ATTR3_ALLOW_AURA_WHILE_DEAD, DurationIndex=_DURATION_INFINITE),
     range_yards=RANGE_SELF,
 )
@@ -334,19 +349,25 @@ enrage_buff_204636 = _fury(
 # =====================================================================================================================
 # 204637 Blood Rush, 204647 Merciless free Rampage, 204649 Fresh Meat crit  -- D14, D18, D10
 # =====================================================================================================================
-# Blood Rush (visible, 5 s, ProcCharges 1, ProcTypeMask 0, NO spell_proc: the Momentum shape): eff0 ADD_PCT_MODIFIER
-# COST -100% (bp -101) on Rampage (EffectSpellClassMaskA_3 = d2 0x4). The Rampage script removes it on every Rampage.
+# Blood Rush (visible, 10 s, ProcCharges 1, ProcTypeMask 0, NO spell_proc: the Momentum shape): eff0 ADD_PCT_MODIFIER
+# COST -100% (bp -101) on Rampage (EffectSpellClassMaskA_3 = d2 0x4); eff1 DUMMY carrier +50% (bp 49), the strikes'
+# damage bonus, snapshotted by Warrior::OnRampageCast (the strikes land after the buff is gone). The Rampage script
+# removes it on every Rampage. GS5 P2 (2026-11-29, user rulings): window 5 -> 10 s (it outlasts Rampage's 10 s
+# cooldown, Systems.md section 5), and the +50% damage half (PC-PROPOSALS Fury A).
 blood_rush_buff_204637 = _fury(
     204637, 'Blood Rush',
-    [_spellmod(AuraType.ADD_PCT_MODIFIER, SpellModOp.COST, -101)],
+    [_spellmod(AuraType.ADD_PCT_MODIFIER, SpellModOp.COST, -101),
+     _self_aura(AuraType.DUMMY, base_points=49)],
     _ICON_RAMPAGE,
-    'warrior-rework S3 A2a (D14, doc "Blood Rush"): visible 5 s buff (DurationIndex 28), ProcCharges 1, ProcTypeMask 0 '
-    'and NO spell_proc row (the Momentum shape; the Rampage script removes it on every Rampage). eff0 '
+    'warrior-rework S3 A2a (D14, doc "Blood Rush"): visible 10 s buff (DurationIndex 1; GS5 P2: was 5 s), ProcCharges '
+    '1, ProcTypeMask 0 and NO spell_proc row (the Momentum shape; the Rampage script removes it on every Rampage). eff0 '
     'ADD_PCT_MODIFIER COST -100% (bp -101) on Rampage (EffectSpellClassMaskA_3 = d2 0x4). A cost SpellMod, so the '
-    'bot\'s CalcPowerCost read sees the free cast.',
-    _raw('Your next Rampage costs no rage.', 'Your next Rampage costs no rage.', ProcChance=101, ProcCharges=1,
+    'bot\'s CalcPowerCost read sees the free cast. eff1 DUMMY carrier +50% (bp 49) [tune] (GS5 P2 Proc Chance lever): '
+    'Warrior::OnRampageCast snapshots it and GetRampageStrikeMultiplier applies it to the four strikes.',
+    _raw('Your next Rampage costs no rage and deals 50% more damage.',
+         'Your next Rampage costs no rage and deals 50% more damage.', ProcChance=101, ProcCharges=1,
          EffectSpellClassMaskA_3=_masks.RAMPAGE),
-    range_yards=RANGE_SELF, duration_ms=_DURATION_5S,
+    range_yards=RANGE_SELF, duration_ms=_DURATION_10S,
 )
 
 # Merciless capstone: hidden, permanent, no charges, the same COST -100% on Rampage; added / removed by the
@@ -574,19 +595,23 @@ bonus_coefficients(blood_craze_heal_204650, direct=0.0, dot=0.0, ap=0.0, ap_dot=
 # 204651 Titan's Grip penalty  -- D31, doc "Titan's Grip"
 # =====================================================================================================================
 # Visible while a two-hander is in the off hand (Warrior::UpdateTitansGripPenalty adds / removes it): eff0 aura 79 misc
-# 127 -10% all damage (bp -11), eff1 aura 136 MOD_HEALING_DONE_PERCENT -10% (bp -11). EquippedItemClass -1 (a class
-# -1 spell drops an aura 79 with an equipment gate, 0-verify B item 8), not passive, permanent, custom attr
-# CU_AURA_CANNOT_BE_SAVED (re-derived at login). Stock 49152 stays an untouched row, forced to 0 by its script.
+# 127 -15% all damage (bp -16; -10% until GS5 step 5), eff1 aura 136 MOD_HEALING_DONE_PERCENT -10% (bp -11).
+# EquippedItemClass -1 (a class -1 spell drops an aura 79 with an equipment gate, 0-verify B item 8), not passive,
+# permanent, custom attr CU_AURA_CANNOT_BE_SAVED (re-derived at login). Stock 49152 stays an untouched row, forced to 0 by its script.
 titans_grip_penalty_204651 = _fury(
     204651, "Titan's Grip",
-    [_self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=_SCHOOLS_ALL, base_points=-11),
+    [_self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, misc_value=_SCHOOLS_ALL, base_points=-16),
      _self_aura(AuraType.MOD_HEALING_DONE_PERCENT, base_points=-11)],
     _ICON_TITANS_GRIP,
     'warrior-rework S3 A2a (D31, doc "Titan\'s Grip"): the visible penalty, present iff the off-hand item is a '
     'two-hander. Visible (Attributes 0, never PASSIVE), permanent, eff0 aura 79 misc 127 -10% (bp -11), eff1 aura 136 '
     'MOD_HEALING_DONE_PERCENT -10% (bp -11), EquippedItemClass -1, custom attr CU_AURA_CANNOT_BE_SAVED, '
     'AttributesEx3 ALLOW_AURA_WHILE_DEAD (orchestrator, B1 finding: death would strip the penalty and nothing re-adds '
-    'it). Exempt from Mastery (Q7).',
+    'it). Exempt from Mastery (Q7).'
+    ' Effect 1 base_points -11 -> -16 (damage penalty 10% -> 15%, x0.944 on all Fury damage while Titan\'s Grip holds a '
+    'two-hander; the healing penalty stays 10%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fury '
+    'x0.947 uniform; the spec-owned visible lever that reaches every Fury damage row, white and shared strikes '
+    'included).',
     _raw('Your damage and healing are reduced.', 'Your damage and healing are reduced.',
          AttributesEx3=SPELL_ATTR3_ALLOW_AURA_WHILE_DEAD),
     range_yards=RANGE_SELF,
@@ -600,18 +625,19 @@ custom_attr(titans_grip_penalty_204651, SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED)
 # Visible 15 s (DurationIndex 8, handoff Q6), ProcCharges 1, ProcTypeMask 0, NO spell_proc (the Momentum shape: dropped
 # once per Spell at Spell::finish, after every target and every synchronous child, so every Cleave target and the
 # Frenzied Blows strike are computed with it). eff0 ADD_PCT_MODIFIER COST -100% (bp -101) on Slam | Cleave
-# (EffectSpellClassMaskA_1 = d0 0x600000), eff1 ADD_PCT_MODIFIER DAMAGE +20% (bp 19) on the same bits
-# (EffectSpellClassMaskB_1). Stock 46916 stays as is.
+# (EffectSpellClassMaskA_1 = d0 0x600000), eff1 ADD_PCT_MODIFIER DAMAGE +60% (bp 59; GS5 P2: was +20%) on the same
+# bits (EffectSpellClassMaskB_1). Stock 46916 stays as is.
 bloodsurge_buff_204652 = _fury(
     204652, 'Bloodsurge',
     [_spellmod(AuraType.ADD_PCT_MODIFIER, SpellModOp.COST, -101),
-     _spellmod(AuraType.ADD_PCT_MODIFIER, SpellModOp.DAMAGE, 19)],
+     _spellmod(AuraType.ADD_PCT_MODIFIER, SpellModOp.DAMAGE, 59)],
     _ICON_SLAM_PROC,
     'warrior-rework S3 A2a (D15, doc "Bloodsurge"): visible 15 s buff (DurationIndex 8), ProcCharges 1, ProcTypeMask '
     '0, NO spell_proc (the Momentum shape). eff0 ADD_PCT_MODIFIER COST -100% (bp -101) and eff1 ADD_PCT_MODIFIER '
-    'DAMAGE +20% (bp 19) [tune] on Slam | Cleave (EffectSpellClassMaskA_1 = B_1 = d0 0x600000). Stock Slam! 46916 '
-    'is untouched. Stock Bloodsurge proc look (visual 10701).',
-    _raw('Your next Slam or Cleave costs no rage and deals 20% more damage.',
+    'DAMAGE +60% (bp 59) [tune] on Slam | Cleave (EffectSpellClassMaskA_1 = B_1 = d0 0x600000). Stock Slam! 46916 '
+    'is untouched. Stock Bloodsurge proc look (visual 10701). GS5 P2 (2026-11-29, PC-PROPOSALS Fury B): damage +20% '
+    '-> +60%, paid for by the shared Slam trim (weapon 150 -> 130%).',
+    _raw('Your next Slam or Cleave costs no rage and deals 60% more damage.',
          'Your next Slam or Cleave costs no rage and deals more damage.', ProcChance=101, ProcCharges=1,
          EffectSpellClassMaskA_1=_SLAM_D0 | _CLEAVE_D0, EffectSpellClassMaskB_1=_SLAM_D0 | _CLEAVE_D0,
          SpellVisualID_1=_SV_BLOODSURGE),
@@ -793,12 +819,12 @@ procs_on(204646, proc_flags=0x4, spell_type_mask=0, spell_phase_mask=0, hit_mask
 # Script numbers (hidden constants; generated WarriorData::NAME, read by WarriorMechanics.cpp / spell_warrior_fury.cpp)
 # =====================================================================================================================
 ENRAGE_METER_FILL = const(
-    'ENRAGE_METER_FILL', 200,
-    'Enrage meter: rage points paid per fill (doc "Enrage" 190; user 2026-10-30: 200; the C++ multiplies by 10 for '
-    'power units) [tune].')
+    'ENRAGE_METER_FILL', 250,
+    'Enrage meter: rage points per fill (doc "Enrage" 190; user 2026-10-30: 200; GS5 P2 2026-11-29: 250, since free '
+    'casts now count their base cost; the C++ multiplies by 10 for power units) [tune].')
 ENRAGE_METER_STACK = const(
     'ENRAGE_METER_STACK', 10,
-    'Enrage meter: rage points per displayed stack (at most 19 shown: the 200th rage fires Enrage) [fixed].')
+    'Enrage meter: rage points per displayed stack (at most 24 shown: the 250th rage fires Enrage) [fixed].')
 COMMANDING_PRESENCE_AT_60 = const(
     'COMMANDING_PRESENCE_AT_60', 30,
     'Commanding Presence: Strength (Battle Shout) / Stamina (Commanding Shout) at rank 2 and level 60, scaled linearly '

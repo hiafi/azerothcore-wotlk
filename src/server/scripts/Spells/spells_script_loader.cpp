@@ -70,6 +70,7 @@ void AddSC_warrior_protection_spell_scripts(); // Custom: warrior-rework
 void AddSC_warrior_arms_spell_scripts(); // Custom: warrior-rework
 void AddSC_warrior_fury_spell_scripts(); // Custom: warrior-rework
 void AddSC_warrior_hooks(); // Custom: warrior-rework
+void AddSC_owner_stat_mirror_spell_scripts(); // Custom: gear-scaling S6
 void AddSC_warrior_spell_scripts();
 void AddSC_quest_spell_scripts();
 void AddSC_item_spell_scripts();
@@ -81,6 +82,7 @@ void AddSpellsScripts()
     AddSC_deathknight_spell_scripts();
     AddSC_druid_spell_scripts();
     AddSC_druid_balance_spell_scripts(); // Custom: druid-rework Balance pass
+    AddSC_owner_stat_mirror_spell_scripts(); // Custom: gear-scaling S6
     AddSC_druid_resto_spell_scripts(); // Custom: druid-rework Resto pass
     AddSC_druid_feral_spell_scripts(); // Custom: druid-rework Feral pass
     AddSC_druid_hooks(); // Custom: druid-rework shared ScriptMgr handlers

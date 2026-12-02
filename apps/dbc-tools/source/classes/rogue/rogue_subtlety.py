@@ -118,8 +118,8 @@ _ROW_MASTER_OF_SUBTLETY, _ROW_HEMORRHAGE, _ROW_PREMEDITATION = 6, 4, 6
 # S2 scripts). Every [tune] number changes here, never in C++.
 # =====================================================================================================================
 SHADOW_DANCE_CDR_PER_CP_MS = const(
-    'SHADOW_DANCE_CDR_PER_CP_MS', 1000, 'Shadow Dance: cooldown taken off per combo point a finisher spends, ms '
-    '[fixed].')
+    'SHADOW_DANCE_CDR_PER_CP_MS', 500, 'Shadow Dance: cooldown taken off per combo point a finisher spends, ms '
+    '(1000 -> 500, 2026-12-01 gear-scaling GS5 S6, user ruling; Shadow Dance 8 -> 10 s pays for it) [tune].')
 EXECUTIONER_CDR_PER_CP_MS = const(
     'EXECUTIONER_CDR_PER_CP_MS', 500, 'Executioner capstone: extra Shadow Dance cooldown taken off per combo point '
     'below the health threshold, ms [fixed].')
@@ -142,7 +142,9 @@ THROWING_SPEC_RADIUS_YD = const(
 AKAARI_ECHO_DELAY_MS = const(
     'AKAARI_ECHO_DELAY_MS', 2000, 'Akaari\'s Echo: delay before the echo strikes, ms [fixed].')
 AKAARI_ECHO_SHARE_PCT = const(
-    'AKAARI_ECHO_SHARE_PCT', 50, 'Akaari\'s Echo: share of the Ambush\'s damage the echo deals, % [tune].')
+    'AKAARI_ECHO_SHARE_PCT', 75, 'Akaari\'s Echo: share of the Ambush\'s (or Death from Above landing\'s) damage the '
+    'echo deals, % [tune] (50 -> 100, 2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option '
+    'A; 100 -> 75, 2026-11-29, GS5 P4, user ruling: Subtlety option B, the echo also follows the landing).')
 AKAARI_CLONE_DESPAWN_MS = const(
     'AKAARI_CLONE_DESPAWN_MS', 1500, 'Akaari\'s Echo: clone lifetime, ms [fixed].')
 AKAARI_CLONE_BEHIND_YD = const(
@@ -185,6 +187,10 @@ DFA_DIVE_MS = const(
 DFA_FLIGHT_MS = 2500
 DFA_UNREACHABLE_Z_YD = const(
     'DFA_UNREACHABLE_Z_YD', 5.0, 'Death from Above: landing z vs target z beyond this = unreachable, yards [tune].')
+
+MASTER_OF_SUBTLETY_MASTERY_PCT = const(
+    'MASTER_OF_SUBTLETY_MASTERY_PCT', 150, 'Master of Subtlety capstone: this % of Mastery is added into the Hidden '
+    'damage bonus; the tooltip states it (GS5 M1 strength x1.5) [fixed].')
 
 
 def _c(row):
@@ -290,7 +296,7 @@ death_from_above_area_204169 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
     range_yards=None, radius_yards=8.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_ap_potency=29.0359, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_ap_potency=26.3674, potency_kind='direct',
                implicit_target_a=_TARGET_DEST_TARGET_ENEMY, implicit_target_b=_TARGET_UNIT_DEST_AREA_ENEMY,
                radius_yards=8.0),
     ],
@@ -305,7 +311,9 @@ death_from_above_area_204169 = spell(
           'cp_ap_potency 27.6 -> 38.64 (2026-11-01, DPS balance pass 1031, user ruling: Death from Above +40%). The castable tooltip '
           '_DFA_CP was still the original 8.0 (stale since M2a) and is now 38.64 too; '
           'cp_ap_potency 38.64 -> 46.368 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Death from Above +20%) (the tooltip _DFA_CP follows); cp_ap_potency 46.368 -> 35.70336 (2026-11-26, raid-buff-sets retune R1, user ruling: Subtlety x0.77; _DFA_CP follows).'
-          ' cp_ap_potency 35.70336 -> 29.0359 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety, the Death from Above landing keeps its ratio to Eviscerate at a round 50% stronger; _DFA_CP follows).',
+          ' cp_ap_potency 35.70336 -> 29.0359 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety, the Death from Above landing keeps its ratio to Eviscerate at a round 50% stronger; _DFA_CP follows).'
+          ' cp_ap_potency 29.0359 -> 28.2508 (x0.973) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps the area hit DPS-neutral there; _DFA_CP follows).'
+          ' cp_ap_potency 28.2508 -> 26.3674 (x0.933 = 1.4 / 1.5, with the landing) (2026-11-29, gear-scaling GS5 C1, user ruling: Subtlety trim about -1.5%; _DFA_CP follows).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.DEATH_FROM_ABOVE_CLASS), 'EquippedItemClass': -1,
         'CastingTimeIndex': 1, 'SpellLevel': 60, 'DefenseType': 2, 'PreventionType': 0, 'RangeIndex': _RANGE_100_YD,
@@ -324,7 +332,7 @@ death_from_above_landing_204170 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
     range_yards=None,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=49.5538, cp_ap_potency=78.2697, potency_kind='direct',
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=46.2503, cp_ap_potency=73.0517, potency_kind='direct',
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_DEATH_FROM_ABOVE,
@@ -337,12 +345,13 @@ death_from_above_landing_204170 = spell(
           '74.382 -> 104.1348 (2026-11-01, DPS balance pass 1031, user ruling: Death from Above +40%). Eviscerate fell 20% in the same pass, so '
           'the landing is now 2.32 x Eviscerate: text "33% stronger" -> "132% stronger"; '
           'ap_potency 65.9295 -> 79.1154 and cp_ap_potency 104.1348 -> 124.96176 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Death from Above +20%); text "132% stronger" -> "83% stronger": both landing lines are now 1.83 x Eviscerate\'s (79.1154 / 43.184232 and 124.96176 / 68.2089408; the 2.32 above compared against a stale Eviscerate); ap_potency 79.1154 -> 60.918858 and cp_ap_potency 124.96176 -> 96.2205552 (2026-11-26, raid-buff-sets retune R1, user ruling: Subtlety x0.77); Eviscerate fell x0.85 in the same round, so both landing lines are now 1.66 x Eviscerate\'s (60.918858 / 36.7065972 and 96.2205552 / 57.97759968): text "83% stronger" -> "66% stronger".'
-          ' ap_potency 60.918858 -> 49.5538 and cp_ap_potency 96.2205552 -> 78.2697, now 1.5 x the Eviscerate 33.0359 / 52.1798: text 66% stronger -> 50% stronger (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety x0.813).',
+          ' ap_potency 60.918858 -> 49.5538 and cp_ap_potency 96.2205552 -> 78.2697, now 1.5 x the Eviscerate 33.0359 / 52.1798: text 66% stronger -> 50% stronger (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety x0.813).'
+          ' ap_potency 49.5538 -> 46.2503 and cp_ap_potency 78.2697 -> 73.0517, now 1.4 x Eviscerate: text 50% stronger -> 40% stronger (x0.933) (2026-11-29, gear-scaling GS5 C1, user ruling: Subtlety measured 1,566 at gs5p5, trim about -1.5% on Subtlety-only lines; with the initial hit 204169 x0.933 and the landing echoes, ~-24 DPS).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, **m.class_mask_keys(m.DFA_LANDING_CLASS), 'EquippedItemClass': -1,
         'CastingTimeIndex': 1, 'SpellLevel': 60, 'DefenseType': 2, 'PreventionType': 0, 'RangeIndex': _RANGE_100_YD,
         'FacingCasterFlags': 0, 'SpellVisualID_1': _SV_EVISCERATE,
-        'Description_Lang_enUS': 'Comes down on the target with an Eviscerate that is 50% stronger.',
+        'Description_Lang_enUS': 'Comes down on the target with an Eviscerate that is 40% stronger.',
     },
 )
 scripted_by(death_from_above_landing_204170, 'spell_rog_death_from_above_landing')
@@ -367,19 +376,20 @@ death_from_above_flight_204171 = _buff(
 # Death from Above 204148: the castable
 # ---------------------------------------------------------------------------------------------------------------------
 _DFA_CP = _potency.resolve(
-    _potency.PotencyEffect(ap_potency=29.0359, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=60)
+    _potency.PotencyEffect(ap_potency=28.2508, kind=_potency.KIND_PERIODIC, t_ms=1500.0), spell_level=60)
 # The 5-combo-point area damage (193.2 potency, 38.64 per point after the DPS balance pass 1031; was 8.0 / 40 here, stale since M2a): 5 x the level-60 line + 5 x the AP coefficient x AP, inside one `$max()`
 # (a top-level `+` outside it is dropped by the client; potency.md "Tooltips").
 _DFA_AREA_5CP = ('${$max(0,' + _potency._fmt(5 * _DFA_CP.level60_value) + '+'
                  + _potency._fmt(5 * _DFA_CP.ap_coefficient) + '*$AP)}')
 _DEATH_FROM_ABOVE_TEXT = (
     f'Finishing move that strikes the target and all enemies within $204169a1 yards for {_DFA_AREA_5CP} Physical damage, '
-    'then leaps into the air and comes down on the target with an Eviscerate that is 50% stronger. Damage per combo '
+    'then leaps into the air and comes down on the target with an Eviscerate that is 40% stronger. Damage per combo '
     'point.')
 
 # Eviscerate's frame (R15): typed Attributes 327696, raw AttributesEx 0x100200, Ex3 0x400, weapon requirement 2 / 173555,
 # PreventionType 2, FacingCasterFlags 1, but DefenseType 0 (the DUMMY never misses; the two hits roll their own), 25 energy
-# [tune], 15 yd (RangeIndex 11), 20 s (the Player.cpp allow list makes Cooldown Haste apply), GCD 133 / 1000, SpellLevel /
+# [tune], 15 yd (RangeIndex 11), 20 s (the Player.cpp allow list makes Cooldown Haste apply; off in GS5 S12, back in
+# S13), GCD 133 / 1000, SpellLevel /
 # BaseLevel 60, eff0 DUMMY on the target (A 6). The only row that carries the finisher attributes (R12).
 death_from_above_204148 = spell(
     id=204148, name='Death from Above', school=School.NORMAL, attributes=_ATTR0_FINISHER,
@@ -390,7 +400,9 @@ death_from_above_204148 = spell(
     notes='rogue-rework S2a A3, subtlety doc "Death from Above" (Known-hard 3, R8, R15): the capstone castable (SkillLine'
           'Ability 30825 via the talent bundling). Eviscerate 2098\'s frame (typed Attributes 327696, Ex 0x100200, Ex3 '
           '0x400, EquippedItemClass 2 / 173555, PreventionType 2, FacingCasterFlags 1) with DefenseType 0, 25 energy '
-          '[tune], RangeIndex 11 (15 yd), 20 s (Cooldown Haste through the Player.cpp allow list), GCD 133 / 1000, '
+          '[tune], RangeIndex 11 (15 yd), 20 s (Cooldown Haste through the Player.cpp allow list until GS5 S12, 2026-12-01, '
+          'user ruling Subtlety A: removed from it; back on it in GS5 S13, 2026-12-01, user ruling Subtlety B, with '
+          'Shadow Dance taking half Cooldown Haste instead), GCD 133 / 1000, '
           'SpellLevel / BaseLevel 60. eff0 DUMMY on the target. d2 b7 | d2 b18 (m.DEATH_FROM_ABOVE_CLASS). '
           'spell_rog_death_from_above: snapshot + area hit + Rogue::LaunchDeathFromAbove. The tooltip quotes the area '
           'hit at 5 combo points (40 potency).',
@@ -503,7 +515,7 @@ hemorrhage_tick_204161 = spell(
     range_yards=None,
     effects=[
         Effect(type=EffectType.SCHOOL_DAMAGE, mechanic=_MECHANIC_BLEED, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY,
-               potency_excluded='the amount is the stored tick a script passes as bp0 (30% of an Eviscerate or landing '
+               potency_excluded='the amount is the stored tick a script passes as bp0 (25% of an Eviscerate or landing '
                                 'hit that already carried every modifier); percent-of-other-damage, no potency of its '
                                 'own'),
     ],
@@ -540,7 +552,8 @@ akaaris_echo_strike_204162 = spell(
     ],
     spell_icon_id=_ICON_AKAARIS_ECHO,
     notes='rogue-rework S2a A3, subtlety doc "Akaari\'s Echo" (Known-hard 9, R11): the hidden echo strike cast by '
-          'Rogue::ScheduleAkaariEcho with bp0 = 50% of the Ambush. Physical SCHOOL_DAMAGE, SpellClassSet 8 with NO '
+          'Rogue::ScheduleAkaariEcho with bp0 = AKAARI_ECHO_SHARE_PCT (75% since GS5 P4) of the Ambush or of the Death from '
+          'Above landing. Physical SCHOOL_DAMAGE, SpellClassSet 8 with NO '
           'family bits (no reader reaches it; no d0 b9), Ex3 IGNORE_CASTER_MODIFIERS + ALWAYS_HIT + '
           'SUPPRESS_CASTER_PROCS, Ex2 CANT_CRIT, DefenseType 0, RangeIndex 2 (melee: lost when the rogue moved out of '
           'range), FacingCasterFlags 0, custom attr 0x8000. potency_excluded. Executioner excludes it by id (R3).',
@@ -850,10 +863,12 @@ executioner_204143 = _executioner(204143, 2)
 def _akaaris_echo(spell_id, rank):
     return _rank(
         spell_id, 'Akaari\'s Echo', rank, _ROW_AKAARIS_ECHO, [_dummy(25 * rank - 1)], _ICON_AKAARIS_ECHO,
-        'Your Ambush has a $s1% chance to strike the target again from the shadows '
-        f'{_sec(AKAARI_ECHO_DELAY_MS)} sec later, for {_c(AKAARI_ECHO_SHARE_PCT)}% of the damage it dealt.',
-        notes=f'DUMMY {25 * rank} (% chance per Ambush, x Proc Chance; read by GetRankAmount EFFECT_0; M2a [tune], was '
-              f'{15 * rank}).')
+        'Your Ambush and Death from Above\'s landing have a $s1% chance to strike the target again from the shadows '
+        f'{_sec(AKAARI_ECHO_DELAY_MS)} sec later, for {_c(AKAARI_ECHO_SHARE_PCT)}% of the damage they dealt.',
+        notes=f'DUMMY {25 * rank} (% chance per Ambush or Death from Above landing, x Proc Chance; read by GetRankAmount '
+              f'EFFECT_0; M2a [tune], was {15 * rank}). GS5 P4 (2026-11-29, user ruling: Subtlety option B): the echo '
+              'also follows the Death from Above landing (Rogue::TryAkaariEcho from OnEviscerateHit); Proc Chance '
+              'reaches only the echo\'s chance, not Death from Above itself.')
 
 
 akaaris_echo_204144 = _akaaris_echo(204144, 1)
@@ -875,7 +890,7 @@ mark_of_the_master_assassin_204147 = _moma(204147, 2)
 # ---- (6,1) Master of Subtlety (fresh ids, 1C.27): DUMMY 4 / 8 / 12 (%); the capstone adds Mastery ----
 _MOS_TEXT = (f'Physical attacks made while Hidden, and for {_sec(MASTER_OF_SUBTLETY_TAIL_MS)} sec after leaving '
              'Stealth, deal $s1% more damage.')
-_MOS_CAP = 'Capstone Bonus: This damage bonus is increased by your Mastery.'
+_MOS_CAP = f'Capstone Bonus: This damage bonus is increased by {_c(MASTER_OF_SUBTLETY_MASTERY_PCT)}% of your Mastery.'
 
 
 def _master_of_subtlety(spell_id, rank):
@@ -883,20 +898,21 @@ def _master_of_subtlety(spell_id, rank):
         spell_id, 'Master of Subtlety', rank, _ROW_MASTER_OF_SUBTLETY, [_dummy(4 * rank - 1)],
         _ICON_MASTER_OF_SUBTLETY, _with_cap(_MOS_TEXT, _MOS_CAP, rank == 3),
         notes=f'DUMMY {4 * rank} (%; Rogue::GetMasterOfSubtletyPct)'
-              + ('; the capstone (Mastery added 1:1) is HasAura(204151).' if rank == 3 else '.'))
+              + ('; the capstone (MASTER_OF_SUBTLETY_MASTERY_PCT % of Mastery added) is HasAura(204151).' if rank == 3 else '.'))
 
 
 master_of_subtlety_204149 = _master_of_subtlety(204149, 1)
 master_of_subtlety_204150 = _master_of_subtlety(204150, 2)
 master_of_subtlety_204151 = _master_of_subtlety(204151, 3)
 
-# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 30 (% share of the Eviscerate / landing damage) ----
+# ---- (4,3) Hemorrhage rank 204152 (U38): DUMMY 20 (% share of the Eviscerate / landing damage; GS5 P2 25, was 30;
+# GS5 P4 20) ----
 hemorrhage_204152 = _rank(
-    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(29)], _ICON_HEMORRHAGE,
+    204152, 'Hemorrhage', None, _ROW_HEMORRHAGE, [_dummy(19)], _ICON_HEMORRHAGE,
     'Your Eviscerate also causes the target to hemorrhage, dealing $s1% of the Eviscerate\'s damage as a bleed over '
     '$204160d.',
     notes='DUMMY 30 (% share; read by GetRankAmount EFFECT_0 in Rogue::OnEviscerateHit). The talent has flags 0 (a '
-          'passive rank).')
+          'passive rank). DUMMY 30 -> 25 (stored 29 -> 24) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share). DUMMY 25 -> 20 (stored 24 -> 19) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari\'s Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades\' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%).')
 
 # ---- (6,0) Premeditation rank 204153 (U38): DUMMY 2 (combo points) ----
 premeditation_204153 = _rank(

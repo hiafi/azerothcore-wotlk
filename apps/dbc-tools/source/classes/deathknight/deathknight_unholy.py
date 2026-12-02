@@ -142,21 +142,25 @@ festering_plague_203440 = _passive_rank(
 _NECROMANCY_CAPSTONE = (
     'Necromancy. Your Plague Strike no longer applies Festering Wounds and instead grants you 3 Necromantic Energy, up '
     'to 6, and its Unholy Rune returns as a Death Rune. Your Scourge Strike consumes 1 Necromantic Energy to raise a '
-    'Lesser Ghoul, and no longer creates Death Runes.'
+    'Lesser Ghoul, and no longer creates Death Runes. Your Lesser Ghouls gain 500% of your main-hand weapon\'s '
+    'damage per second as attack power. Does not work with caster weapons.'
 )
 _ALL_WILL_SERVE_NOTE = (
-    'death-knight-rework S3a, Unholy doc "All Will Serve" (2,3), U14 / U16: hidden passive, eff0 DUMMY stored 4 / 9 '
-    '(value 5 / 10 = the minion damage percent, read with GetAmount() by GetAllWillServePct and the minion damage '
-    'seam). Rank 2 (203442) is the Necromancy capstone: an APPLY_AURA passive so HasAura(203442) gates it (L4). '
-    'SpellLevel 9 + 5 x 2 + rank.'
+    'death-knight-rework S3a, Unholy doc "All Will Serve" (2,3), U14 / U16: hidden passive, eff0 DUMMY stored 5 / 11 '
+    '(value 6 / 12 = the minion damage percent; 5 / 10 until GS5 S5a 2026-11-30, user ruling Unholy Minion A, '
+    'paying back Rage of Rivendare\'s minion Mastery 150% -> 100%; read with GetAmount() by GetAllWillServePct and '
+    'the minion damage seam). Rank 2 (203442) is the Necromancy capstone: an APPLY_AURA passive so HasAura(203442) gates it (L4). '
+    'SpellLevel 9 + 5 x 2 + rank. Capstone text: Lesser Ghoul weapon share 750% -> 400% (2026-12-02, gear-scaling GS5 '
+    'step 5 ilvl 66 retune, user ruling: Unholy Minion x0.895; MINION_LESSER_GHOUL_WEAPON_DPS_PCT); 400% -> 500% '
+    '(2026-12-02, gear-scaling GS5 S17, user ruling: Minion small bump for headroom).'
 )
 all_will_serve_203441 = _passive_rank(
-    203441, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=4)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 1,
-    _capstone_text('Your undead minions deal 5% more damage.', _NECROMANCY_CAPSTONE, False), _ALL_WILL_SERVE_NOTE,
+    203441, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=5)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 1,
+    _capstone_text('Your undead minions deal 6% more damage.', _NECROMANCY_CAPSTONE, False), _ALL_WILL_SERVE_NOTE,
 )
 all_will_serve_203442 = _passive_rank(
-    203442, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=9)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 2,
-    _capstone_text('Your undead minions deal 10% more damage.', _NECROMANCY_CAPSTONE, True), _ALL_WILL_SERVE_NOTE,
+    203442, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=11)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 2,
+    _capstone_text('Your undead minions deal 12% more damage.', _NECROMANCY_CAPSTONE, True), _ALL_WILL_SERVE_NOTE,
 )
 
 # =====================================================================================================================
@@ -302,7 +306,7 @@ procs_on(
 )
 
 # =====================================================================================================================
-# Raise Abomination (203452, talent 60371, row 8): 40 Runic Power, 1 min, a 20 s guardian wreathed in a putrid cloud
+# Raise Abomination (203452, talent 60371, row 8): 40 Runic Power, 1 min, a 30 s guardian wreathed in a putrid cloud
 # =====================================================================================================================
 
 # SUMMON of creature 300321 (props 61: ALLY / GUARDIAN, one summon) at TARGET_DEST_CASTER_SUMMON (beside the Death
@@ -314,7 +318,7 @@ procs_on(
 raise_abomination_203452 = spell(
     id=203452, name='Raise Abomination', school=School.SHADOW, attributes=0, cast_time_ms=0, cooldown_ms=60000,
     category_cooldown_ms=0, power_type=PowerType.RUNIC_POWER, mana_cost=400, mana_cost_pct=0,
-    range_yards=RANGE_SELF, duration_ms=20000,
+    range_yards=RANGE_SELF, duration_ms=30000,
     effects=[
         Effect(type=EffectType.SUMMON, implicit_target_a=_TARGET_DEST_CASTER_SUMMON, misc_value=300321),
     ],
@@ -326,11 +330,15 @@ raise_abomination_203452 = spell(
         'bits. A summon-only cast (no TargetInfo): scripts use AfterCast, never AfterHit (D3). Tooltip = the doc text '
         'minus the cost and cooldown sentences, the cloud number from the tick 203473 potency. SpellLevel 50 = 9 + '
         '5 x 8 + 1. SLA 30761 / talent 60371 are deathknight_talents.py\'s.'
+        ' Duration 20 s -> 30 s and the cloud wound every 3 sec -> every 2 sec (2026-11-29, gear-scaling GS5 C1, user '
+        'ruling: Unholy Cooldown Haste levers, both Unholy builds; paid for by Scourge Strike / Death Coil (Minion) and '
+        'Plague Strike (Plague) trims).'
+        ' Cloud wound every 2 sec -> every 1 sec (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A, the Cooldown Haste floor).'
     ),
     raw_overrides=_raw(
         'Raise an Abomination to fight at your side for $d. It is wreathed in a putrid cloud that deals '
         + pot_text(putrid_cloud_tick_203473) + ' Shadow damage every 1 sec to all enemies within 8 yards, and infects '
-        'each enemy inside with a Festering Wound every 3 sec. If you know Necromancy, the cloud applies no wounds.',
+        'each enemy inside with a Festering Wound every 1 sec. If you know Necromancy, the cloud applies no wounds.',
         level=50, gcd=True, magic=True, EffectMiscValueB_1=_SUMMON_PROPS_GUARDIAN, **_chain_amplitudes([None]),
     ),
 )
@@ -390,7 +398,11 @@ _C = [
     ('SHADOW_INFUSION_STACKS', 5, 'Shadow Infusion stacks needed for Dark Transformation.'),
     ('DARK_TRANSFORMATION_CLEAVE_PCT', 100, 'Dark Transformation cleave: percent of the unmitigated hit. '
      'DARK_TRANSFORMATION_CLEAVE_PCT 50 -> 100 (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: Dark Transformation cleave 100%).'),
-    ('ABOMINATION_WOUND_EVERY_TICKS', 3, 'Putrid Cloud: a wound every this many ticks per target.'),
+    ('ABOMINATION_WOUND_EVERY_TICKS', 1, 'Putrid Cloud: a wound every this many ticks per target. '
+     'ABOMINATION_WOUND_EVERY_TICKS 3 -> 2 (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown '
+     'Haste lever B). 2 -> 1 (2026-11-29, gear-scaling GS5 C3b, user ruling: Unholy Plague A).'),
+    ('GARGOYLE_STRIKE_WOUNDS', 2, 'Gargoyle Strike: Festering Wounds per hit (not under Necromancy). Added 2 '
+     '(2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Plague Cooldown Haste lever A; was a literal 1).'),
     ('GARGOYLE_NECROMANCY_PCT', 3, 'Gargoyle Necromancy: minion damage percent per stack.'),
     ('GARGOYLE_NECROMANCY_MAX_STACKS', 10, 'Gargoyle Necromancy stack cap.'),
     ('GARGOYLE_RP_PER_RAMP_STACK', 10, 'Gargoyle ramp: Runic Power spent per +1% stack.'),

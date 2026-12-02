@@ -349,7 +349,7 @@ killing_machine_buff_203320 = spell(
     id=203320, name='Killing Machine', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=30000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.ADD_FLAT_MODIFIER, base_points=99,
+        Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.ADD_FLAT_MODIFIER, base_points=79,
                misc_value=int(SpellModOp.CRITICAL_CHANCE), implicit_target_a=_TARGET_UNIT_CASTER),
     ],
     spell_icon_id=_ICON_KILLING_MACHINE,
@@ -357,18 +357,25 @@ killing_machine_buff_203320 = spell(
         'S2a Frost (3,0) U6: the Killing Machine buff (stock 51124 stays bound and inert: SpellInfoCorrections.cpp:268 '
         'forces its ProcCharges to 1 and spell_dk.cpp:2778 forces its mask). Visible self buff (not passive, no '
         'consolidation flag), 30 s, CumulativeAura 2 (two stacks), NO ProcCharges, NO spell_proc row. eff0 '
-        'ADD_FLAT_MODIFIER SPELLMOD_CRITICAL_CHANCE stored 99 = +100 on m.KILLING_MACHINE_READ = Obliterate d1 b17 '
+        'ADD_FLAT_MODIFIER SPELLMOD_CRITICAL_CHANCE stored 79 = +80 on m.KILLING_MACHINE_READ = Obliterate d1 b17 '
         '(EffectSpellClassMaskA_2), which reaches 203054 and the off-hand copy 66198. The Obliterate script consumes one '
         'stack in AfterCast (ModStackAmount(-1)) and switches the school to Frost in OnCast (U5). SpellVisual 11801 '
-        '(stock Killing Machine). Number-free aura text (doc). SpellLevel 0 (no potency).'
+        '(stock Killing Machine). Number-free aura text (doc). SpellLevel 0 (no potency). '
+        'GS5 S12 (2026-12-01, user ruling Obliteration A): stored 99 -> 79 (+100 -> +80% crit chance); crit chance '
+        'above 100% becomes +KILLING_MACHINE_CRIT_OVERFLOW_PCT% critical strike damage per 1% (the Obliterate scripts, '
+        'DeathKnight::GetKillingMachineCritOverflowMult, the Splintering Blows rule). spell_dk_killing_machine_buff '
+        'holds eff0 at +80 per buff (the engine multiplies an aura amount by its stacks; two stacks were +200 / +160).'
     ),
     raw_overrides=_base_raw(
-        0, 'Your next Obliterate is a critical strike and deals Frost damage.',
-        AuraDescription_Lang_enUS='Your next Obliterate is a critical strike and deals Frost damage.',
+        0, 'Your next Obliterate has 80% increased critical strike chance and deals Frost damage. Critical strike '
+        'chance above 100% increases its critical strike damage by 2% for each 1%.',
+        AuraDescription_Lang_enUS='Your next Obliterate has 80% increased critical strike chance and deals Frost '
+        'damage. Critical strike chance above 100% increases its critical strike damage by 2% for each 1%.',
         SpellVisualID_1=_SV_KILLING_MACHINE, CumulativeAura=2, ProcChance=101, EffectChainAmplitude_1=1.0,
         EffectSpellClassMaskA_1=m.KILLING_MACHINE_READ[0], EffectSpellClassMaskA_2=m.KILLING_MACHINE_READ[1],
     ),
 )
+scripted_by(killing_machine_buff_203320, 'spell_dk_killing_machine_buff')
 
 # =====================================================================================================================
 # Avalanche 203321 (Rime rank 3 capstone): an icicle per enemy a Rime Howling Blast hit, up to 5, triggered.
@@ -378,7 +385,7 @@ avalanche_203321 = spell(
     id=203321, name='Avalanche', school=School.FROST, attributes=0, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=21.25, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=19.7051, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_ICICLE,
@@ -390,6 +397,7 @@ avalanche_203321 = spell(
         '(L6). d2 b16 FROST_OTHER_MAGIC (Runic Focus 200% crit and Razorice read it). AttributesEx3 SUPPRESS_CASTER_PROCS: '
         'rolls no procs and grants no Killing Machine. SpellVisual 14570 (Ice Burst).'
         ' ap_potency 25.0 -> 21.25 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' ap_potency 21.25 -> 19.7051 (x0.9273) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Breath x0.935 / Obliteration x0.910; shared Frost spells x~0.9273 (Breath lands with Gravefrost 60%), Obliteration makes up with its Threat of Thassarian off-hand copies).'
     ),
     raw_overrides=_base_raw(
         27, 'Icicles deal {pot1} Frost damage.', SpellClassMask_3=m.FROST_OTHER_MAGIC, DefenseType=1, PreventionType=1,
@@ -408,8 +416,8 @@ heart_strike_offhand_203322 = spell(
     id=203322, name='Heart Strike', school=School.NORMAL, attributes=_ATTR0_IS_ABILITY | 0x40000 | _ATTR0_NO_ACTIVE_DEFENSE,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=95, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.875, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=75, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=6.2171, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=_TARGET_UNIT_TARGET_ENEMY),
     ],
     spell_icon_id=_ICON_HEART_STRIKE,
@@ -426,6 +434,7 @@ heart_strike_offhand_203322 = spell(
         'target only (no chain_targets). SpellLevel 1 (as 55050). d0 b24 HEART_STRIKE (so Gravefrost / Vendetta / the HS '
         'readers match it); triggered, so no Threat of Thassarian loop and no rune cost. Physical (School NORMAL, '
         'DefenseType 2), so the engine\'s off-hand path applies; a school switch (Gravefrost) is the helper\'s job.'
+        ' weapon_potency 95 -> 75 (x0.789, whole) and sp_potency 7.875 -> 6.2171 (x0.789) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand; Blood\'s Heart Strike 55050 is untouched).'
     ),
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_DEATHKNIGHT, 'SpellClassMask_1': m.HEART_STRIKE, 'EquippedItemClass': 2,

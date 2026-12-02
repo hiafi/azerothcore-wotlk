@@ -22,7 +22,8 @@
  * spell_warr_bloodthirst_fury                 23881      D9-D11: fork of stock spell_warr_bloodthirst (unbound in
  *                                                        data): bleed bonus, landed main target once ->
  *                                                        Warrior::OnBloodthirstHit (23885 cast there), Fresh Meat
- *                                                        crit removed after the cast
+ *                                                        crit removed after the cast; Frenzied Blows' off-hand strike
+ *                                                        (GS5 S8)
  * spell_warr_execute_fury                     -5308      D16/D17: fork of stock spell_warr_execute (unbound in data):
  *                                                        Deathmaker consumed at OnCast, Execute's extra rage credited
  *                                                        to the meter, Improved Execute, Warrior::OnExecuteHit
@@ -32,8 +33,8 @@
  *                                                        Warrior::RefreshEnrageAmount
  * spell_warr_death_wish_fury                  12292      D5: Enrage on apply, held every 1 s, a full 12 s at the end
  * spell_warr_recklessness_fury                1719       D6/B-R1: Warrior::OnRecklessnessApply / OnRecklessnessRemove
- * spell_warr_hs_cleave_fury                   78, 845    D19/D21: Frenzied Blows' off-hand strike per landed target;
- *                                                        Cleave: Warrior::ReduceWhirlwindFromCleave
+ * spell_warr_hs_cleave_fury                   78, 845    D19/D21: Frenzied Blows' off-hand strike per landed Cleave
+ *                                                        target; Cleave: Warrior::ReduceWhirlwindFromCleave
  * spell_warr_titans_grip_hardcode             49152      D31: the core's Titan's Grip hardcode forced to 0
  * spell_warr_two_handed_weapon_mastery_gate   -204524    D32: every effect 0 while an off-hand weapon is wielded
  * spell_warr_pummel_fury                      6552       D25: a real interrupt -> Warrior::OnPummelInterrupt
@@ -91,6 +92,9 @@ namespace
 // from AfterHit (landed, main target, once), never from OnEffectHit: Bloodthirst's own HIT proc would eat its one
 // charge. Fresh Meat's +100 crit (added by the dispatcher) is removed after every cast: only one +100 crit mod applies
 // per cast, so with Recklessness up Fresh Meat's would otherwise survive to the next Bloodthirst.
+// Frenzied Blows' capstone (GS5 S8, 2026-12-01; it was Heroic Strike's): OnCast snapshots the capstone, Enraged and an
+// off-hand weapon, the landed main target then takes the off-hand strike 204633 under Warrior::PressChargeGuard, as
+// spell_warr_hs_cleave_fury's Cleave strike does.
 class spell_warr_bloodthirst_fury : public SpellScript
 {
     PrepareSpellScript(spell_warr_bloodthirst_fury);
@@ -98,7 +102,14 @@ class spell_warr_bloodthirst_fury : public SpellScript
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ WarriorData::SPELL_BLOODTHIRST_HEAL_BUFF, WarriorData::SPELL_BLOOD_CRAZE_HEAL,
-            WarriorData::SPELL_FRESH_MEAT_CRIT });
+            WarriorData::SPELL_FRESH_MEAT_CRIT, WarriorData::SPELL_FRENZIED_BLOWS_HEROIC_STRIKE });
+    }
+
+    void HandleOnCast()
+    {
+        Player* player = GetCaster()->ToPlayer();
+        _offhandStrike = player && Warrior::HasFrenziedBlowsCapstone(player) && Warrior::IsEnraged(player)
+            && player->HasOffhandWeaponForAttack();
     }
 
     void HandleDamage(SpellEffIndex effIndex)
@@ -131,6 +142,12 @@ class spell_warr_bloodthirst_fury : public SpellScript
 
         _done = true;
         Warrior::OnBloodthirstHit(player, target);
+
+        if (_offhandStrike && target->IsAlive())
+        {
+            Warrior::PressChargeGuard const chargeGuard(player);
+            player->CastSpell(target, WarriorData::SPELL_FRENZIED_BLOWS_HEROIC_STRIKE, true);
+        }
     }
 
     void HandleAfterCast()
@@ -142,12 +159,14 @@ class spell_warr_bloodthirst_fury : public SpellScript
     {
         OnEffectHitTarget += SpellEffectFn(spell_warr_bloodthirst_fury::HandleDamage, EFFECT_0,
             SPELL_EFFECT_SCHOOL_DAMAGE);
+        OnCast += SpellCastFn(spell_warr_bloodthirst_fury::HandleOnCast);
         AfterHit += SpellHitFn(spell_warr_bloodthirst_fury::HandleAfterHit);
         AfterCast += SpellCastFn(spell_warr_bloodthirst_fury::HandleAfterCast);
     }
 
 private:
     bool _done = false;
+    bool _offhandStrike = false;
 };
 
 // -5308 - Execute (D16/D17, R4). The stock body (miss packet, extra rage up to 30, Sudden Death's kept-rage floor, the
@@ -324,9 +343,10 @@ class spell_warr_enrage_fury : public AuraScript
 };
 
 // 12292 - Death Wish (D5, the P0 shape). Effect 1 is the 1 s PERIODIC_DUMMY. On apply it Enrages (with an Enrage rank)
-// at the x1.5 amount; every tick holds Enrage at its full duration whatever the meter does; at the end Enrage is held
-// once more (a full 12 s) and drops to the plain amount (Death Wish has already left the applied list). Logout / map
-// removal unapplies auras outside the world and death clears IsAlive first: nothing is granted then.
+// at the x2 amount (GS5 C1, was x1.5); every tick holds Enrage at its full duration whatever the meter does; at the
+// end Enrage is held once more (a full 12 s) and drops to the plain amount (Death Wish has already left the applied
+// list). Logout / map removal unapplies auras outside the world and death clears IsAlive first: nothing is granted
+// then.
 class spell_warr_death_wish_fury : public AuraScript
 {
     PrepareAuraScript(spell_warr_death_wish_fury);
@@ -416,7 +436,8 @@ class spell_warr_recklessness_fury : public AuraScript
     }
 };
 
-// 78 - Heroic Strike, 845 - Cleave (D19, D21, R6). Frenzied Blows' capstone: OnCast snapshots the capstone, Enraged
+// 78 - Heroic Strike, 845 - Cleave (D19, D21, R6). Frenzied Blows' capstone (Cleave only since GS5 S8, 2026-12-01:
+// Heroic Strike's strike moved to Bloodthirst, spell_warr_bloodthirst_fury): OnCast snapshots the capstone, Enraged
 // (the dispatcher's meter credit for this cast has already run) and an off-hand weapon (a shield, held item or empty
 // hand gives nothing; a Titan's Grip two-hander counts). Each landed target then takes the matching off-hand strike,
 // cast triggered and synchronously inside Warrior::PressChargeGuard, so it reads this cast's charged mods (Bloodsurge's
@@ -436,7 +457,8 @@ class spell_warr_hs_cleave_fury : public SpellScript
     void HandleOnCast()
     {
         Player* player = GetCaster()->ToPlayer();
-        _offhandStrike = player && Warrior::HasFrenziedBlowsCapstone(player) && Warrior::IsEnraged(player)
+        _offhandStrike = player && GetSpellInfo()->Id == WarriorData::SPELL_CLEAVE
+            && Warrior::HasFrenziedBlowsCapstone(player) && Warrior::IsEnraged(player)
             && player->HasOffhandWeaponForAttack();
     }
 
@@ -447,10 +469,8 @@ class spell_warr_hs_cleave_fury : public SpellScript
         if (!_offhandStrike || !player || !target || !target->IsAlive())
             return;
 
-        uint32 const strikeId = GetSpellInfo()->Id == WarriorData::SPELL_CLEAVE ?
-            WarriorData::SPELL_FRENZIED_BLOWS_CLEAVE : WarriorData::SPELL_FRENZIED_BLOWS_HEROIC_STRIKE;
         Warrior::PressChargeGuard const chargeGuard(player);
-        player->CastSpell(target, strikeId, true);
+        player->CastSpell(target, WarriorData::SPELL_FRENZIED_BLOWS_CLEAVE, true);
     }
 
     void HandleAfterCast()

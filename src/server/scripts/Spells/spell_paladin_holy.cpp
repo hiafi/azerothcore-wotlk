@@ -287,12 +287,14 @@ class spell_pal_holy_shock_hit : public SpellScript
         if (!player)
             return;
 
-        float const mult = Paladin::GetGlimmerShockMultiplier(player);
+        bool const heal = GetSpellInfo()->Id == PaladinData::SPELL_HOLY_SHOCK_25914;
+        float const mult = Paladin::GetGlimmerShockMultiplier(player,
+            heal ? Paladin::ShockType::Heal : Paladin::ShockType::Damage);
         if (mult == 1.0f)
             return;
 
         // OnHit sees the value after done and %-taken mods and before crit, so a multiplier is exact
-        if (GetSpellInfo()->Id == PaladinData::SPELL_HOLY_SHOCK_25914)
+        if (heal)
             SetHitHeal(int32(float(GetHitHeal()) * mult));
         else
             SetHitDamage(int32(float(GetHitDamage()) * mult));

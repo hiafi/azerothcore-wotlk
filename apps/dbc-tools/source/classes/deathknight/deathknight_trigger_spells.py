@@ -122,7 +122,7 @@ plague_strike_45462 = spell(
     range_yards=5.0,
     effects=[
         Effect(type=121, sp_potency=56.4, potency_kind='direct', time_basis_ms=1500, implicit_target_a=6),
-        Effect(type=31, weapon_potency=62, implicit_target_a=6),
+        Effect(type=31, weapon_potency=35, implicit_target_a=6),
         Effect(type=EffectType.TRIGGER_SPELL, die_sides=0, implicit_target_a=6, trigger_spell=55078),
     ],
     spell_icon_id=2719,
@@ -151,7 +151,8 @@ plague_strike_45462 = spell(
         'audit fix F14). The off-hand copy 66216 keeps its hand-set flat (37 at 60), which already follows this flat at '
         '0.245 x. '
         'weapon_potency 49 -> 54 (2026-11-01, DPS balance pass 1031 round B3, user ruling: Plague Strike +10%; 49 x 1.1 = 53.9 rounded to the whole number 54, so +10.2%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows). '
-        'weapon_potency 54 -> 62 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Plague Strike +15%; 54 x 1.15 = 62.1 rounded to the whole number 62, so +14.8%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows).'
+        'weapon_potency 54 -> 62 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Plague Strike +15%; 54 x 1.15 = 62.1 rounded to the whole number 62, so +14.8%; the flat eff0 sits before the percent effect and is scaled by it, so it follows without an edit; the off-hand copy 66216 follows). '
+        'weapon_potency 62 -> 35 (x0.565) (2026-11-29, gear-scaling GS5 C1, user ruling: Unholy Cooldown Haste levers (Raise Abomination 30 s, 2 wounds per Gargoyle Strike, a cloud wound every 2 sec); the one trim that keeps both Unholy builds neutral at 120 s (gs5p3b: Minion +35 vs Plague Strike 75.6 x 0.435 = -33; Plague ~+67-106 vs 176.1 x 0.435 = -77); the flat eff0 and the off-hand copy 66216 follow).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712190, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A vicious strike that deals ${$m2*$<plague>}% weapon damage plus {pot1*plagueflat} and infects the target with Blood Plague, a disease dealing Shadow damage over time.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 221, 'SpellClassMask_1': 1, 'SpellClassSet': 15, 'SpellLevel': 1, 'SpellPriority': 50, 'SpellVisualID_1': 11624, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -788,8 +789,8 @@ frost_strike_66196 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=7.504, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=71, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=5.9198, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2740,
@@ -803,6 +804,7 @@ frost_strike_66196 = spell(
         'the main hand\'s.'
         ' weapon_potency 62 -> 105 and sp_potency 5.15 -> 8.755 (2026-11-22, level60-stat-curve round S17: AoE rule A, user ruling: Frost Strike x1.70 so FrostDkObliterationSim 1T keeps ~1,080 after the Breath x0.70 cut; shared by every Frost DK build, the off-hand copy follows the main hand).'
         ' weapon_potency 105 -> 90 and sp_potency 8.755 -> 7.504 (the off-hand copy follows 49143, x0.857) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost DK builds x0.85 (Breath, Howling Blast, Frost Strike, Avalanche; shared by Obliteration and Breath)).'
+        ' weapon_potency 90 -> 71 (x0.789, whole) and sp_potency 7.504 -> 5.9198 (x0.789) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand; still the FULL-flat copy).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Instantly strike the enemy with your off-hand weapon for $s1% weapon damage plus {pot2.avg} as Frost damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RuneCostID': 1824, 'SpellClassMask_2': 4, 'SpellClassSet': 15, 'SpellLevel': 10, 'SpellVisualID_1': 11612, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -821,8 +823,8 @@ obliterate_66198 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=98, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=4.125, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=85, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=3.5719, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
     ],
     spell_icon_id=2639,
@@ -837,6 +839,8 @@ obliterate_66198 = spell(
         'flag the main hand sets (spell_dk_frost_offhand), and the helper adds the missing half flat back. SpellLevel 20 = the '
         'main hand\'s. d1 b17 is kept: the Killing Machine crit mod (203320) reaches the copy. '
         'weapon_potency 118 -> 130 and sp_potency 5 -> 5.5 (2026-11-01, DPS balance pass 1031, user ruling: Obliterate +10%; mirrors 203054).'
+        ' weapon_potency 98 -> 107 (x1.092, whole number) and sp_potency 4.125 -> 4.4963 (x1.09) (2026-12-01, gear-scaling GS5 S7, user ruling Obliteration A: Killing Machine chance halved, Obliterate x1.09).'
+        ' weapon_potency 107 -> 85 (x0.794, whole) and sp_potency 4.4963 -> 3.5719 (x0.794) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Frost Obliteration x0.910, the Obliteration-only lever: Threat of Thassarian off-hand copies x~0.793 make up Obliteration\'s white, diseases, Heart Strike and Plague Strike share the shared cut cannot reach; the copy no longer mirrors the main hand).'
     ),
     raw_overrides={'AttributesEx': 134217728, 'AttributesEx3': 17039360, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'A brutal instant attack with your off-hand weapon that deals $s1% weapon damage plus {pot2.avg}.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RuneCostID': 2330, 'SpellClassMask_2': 131072, 'SpellClassSet': 15, 'SpellLevel': 20, 'SpellVisualID_1': 11613, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -940,7 +944,7 @@ scourge_strike_55090 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=90, implicit_target_a=6),
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=55, implicit_target_a=6),
         Effect(type=EffectType.NORMALIZED_WEAPON_DMG, base_points=-1, implicit_target_a=6),
         Effect(type=EffectType.DUMMY, base_points=11, implicit_target_a=6),
     ],
@@ -963,6 +967,11 @@ scourge_strike_55090 = spell(
         'weapon_potency 77 -> 89 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Scourge Strike +15%; 77 x 1.15 = 88.55 rounded to the whole number 89, so +15.6%; the Shadow part 70890 is a percent of the dealt damage and follows). '
         'weapon_potency 89 -> 93 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05 = 93.45), then 93 -> 95 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: multiples of 5 for visible weapon percents: x1.067 on 89; the Shadow part 70890 follows).'
         ' weapon_potency 95 -> 90 (x0.947, a multiple of 5) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Unholy shared x0.95 on Scourge Strike (Plague and Minion)).'
+        ' weapon_potency 90 -> 80 (x0.889, a multiple of 5; the Shadow part 70890 follows) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut).'
+        ' weapon_potency 80 -> 65 (x0.8125, a multiple of 5; the Shadow part 70890 follows) (2026-11-29, GS5 P2 Proc '
+        'Chance levers: pays for Boiling Blight +50% (Unholy Minion A, shared with Plague)).'
+        ' weapon_potency 65 -> 55 (x0.846, a multiple of 5; the Shadow part 70890 follows) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared spells '
+        'at the Minion factor x~0.89 (Minion and Plague cast it); Plague makes up with its Festering Wounds).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'CumulativeAura': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'An unholy strike that deals ${$s1*$<outbreak>}% weapon damage as Physical damage, plus $s3% of that damage as Shadow damage for each of your diseases on the target. Bursts half the Festering Wounds on the target, rounded down, minimum 2. Each rune it spends has a 33% chance to return as a Death Rune.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 173555, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'RuneCostID': 2602, 'SpellClassMask_2': m.SCOURGE_STRIKE, 'SpellClassSet': 15, 'SpellLevel': 15, 'SpellPriority': 50, 'SpellVisualID_1': 11832, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
@@ -1517,11 +1526,12 @@ wandering_plague_49217 = _frost_rank(
     49217, 'Wandering Plague', rank=1, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=32, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
-    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage.',
+    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 1. eff0 DUMMY 33% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 33% -> 30% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 
@@ -1745,8 +1755,8 @@ glacier_rot_49471 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial '
-        'Advance.|r'
+        'Blast.\n\n|cFF9D9D9DCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your '
+        'Mastery.|r'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 1. eff0 DUMMY stored 5 = '
@@ -2269,11 +2279,12 @@ wandering_plague_49654 = _frost_rank(
     49654, 'Wandering Plague', rank=2, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=65, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=54, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
-    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage.',
+    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 2. eff0 DUMMY 66% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 66% -> 55% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 
@@ -2282,11 +2293,12 @@ wandering_plague_49655 = _frost_rank(
     49655, 'Wandering Plague', rank=3, row=8, icon=1614,
     school=School.NATURE, proc_type_mask=0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
+        Effect(type=EffectType.APPLY_AURA, base_points=84, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY, misc_value=7288),
     ],
-    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage.',
+    description='When your Festering Wounds burst, there is a chance equal to your melee critical strike chance that they deal $s1% additional damage to the target and all enemies within 8 yards. Ignores any target under the effect of a spell that is cancelled by taking damage. Chance is modified by Proc Chance.',
     notes=(
         'death-knight-rework S3a (Unholy doc "Wandering Plague", U9): talent row 8, rank 3. eff0 DUMMY 100% of the burst, read by the wound burst script. Value unchanged. ProcTypeMask is 0 (the proc moved from disease ticks to wound bursts): the spell_proc row -49217 and spell_dk_wandering_plague_aura are removed at the end of this file, and a zero ProcTypeMask stops SpellMgr rebuilding a default row. The inert mask is gone.'
+        ' GS5 P1b (2026-11-29, user ruling A): 100% -> 85% of the burst; the roll now multiplies by Proc Chance (+16.5% at the ilvl 66 kit), net about neutral.'
     ),
 )
 
@@ -2387,8 +2399,8 @@ glacier_rot_49790 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\n|cFF9D9D9DCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial '
-        'Advance.|r'
+        'Blast.\n\n|cFF9D9D9DCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your '
+        'Mastery.|r'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 2. eff0 DUMMY stored 12 = '
@@ -2407,7 +2419,7 @@ glacier_rot_49791 = _frost_rank(
     ],
     description=(
         'Diseased enemies take $s1% more damage from your Frost Strike, Glacial Advance and Howling '
-        'Blast.\n\nCapstone Bonus: Your Mastery further increases the damage of Frost Strike and Glacial Advance.'
+        'Blast.\n\nCapstone Bonus: The bonus to Frost Strike and Glacial Advance is increased by your Mastery.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Glacier Rot", U14 / D6): talent row 4, rank 3. eff0 DUMMY stored 19 = '
@@ -2587,9 +2599,9 @@ rage_of_rivendare_50117 = _frost_rank(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=2, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery.|r',
+    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 1 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 3% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2599,9 +2611,9 @@ rage_of_rivendare_50118 = _frost_rank(
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by your Mastery.|r',
+    description='Your diseases and undead minions deal $s1% more damage.\n\n|cFF9D9D9DCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.|r',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 2 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 6% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 149 = 150%, undead minions and Corpse Explosion) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
     ),
 )
 
@@ -2610,10 +2622,12 @@ rage_of_rivendare_50119 = _frost_rank(
     50119, 'Rage of Rivendare', rank=3, row=6, icon=2675,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=8, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=249, implicit_target_a=_TARGET_SELF, apply_aura=AuraType.DUMMY),
     ],
-    description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by your Mastery.',
+    description='Your diseases and undead minions deal $s1% more damage.\n\nCapstone Bonus: This bonus is increased by $50119s2% of your Mastery for your undead minions and by $50119s3% of your Mastery for your diseases and Festering Wounds.',
     notes=(
-        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (+ Mastery, gate HasAura(50119)). The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone.'
+        'death-knight-rework S3a (Unholy doc "Rage of Rivendare", U13): talent row 6, rank 3 of 3 (50120 / 50121 are not granted). eff0 is a DUMMY 9% (Dread Host: diseases, wound bursts and Unholy minions, read by GetDreadHostPct); rank 3 is the capstone (gate HasAura(50119)): + Mastery x eff1 (stored 99 = 100%, undead minions and Corpse Explosion; 150% until GS5 S5a 2026-11-30, user ruling Unholy Minion A, paid back by All Will Serve 5/10% -> 6/12%) or x eff2 (stored 249 = 250%, diseases, Festering Wound bursts and Boiling Blight), GS5 M1 strength groups (Unholy Minion x1.5, Plague x2) split by damage source; GS5 M3 Plague 200% -> 250%. The stock aura 112 / misc 7293 (rank x 2% vs Blood Plague, Unit.cpp:8464 / 10177), aura 240 (expertise) and the wide masks are gone. Effect 2 DUMMY stored 199 -> 249 (Plague part 200% -> 250% of Mastery; minion part eff1 150% unchanged) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Plague mastery x2.5).'
     ),
 )
 
@@ -3252,16 +3266,17 @@ killing_machine_51123 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 3% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 2% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 6 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 3% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 4 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 2% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 6 -> 4, text 3% -> 2% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -3274,16 +3289,17 @@ killing_machine_51127 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 6% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 3% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 12 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 6% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 6 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 3% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 12 -> 6, text 6% -> 3% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -3296,16 +3312,17 @@ killing_machine_51128 = _frost_rank(
                trigger_spell=203320),
     ],
     description=(
-        'Your auto attacks have a 10% chance to make your next Obliterate a critical strike that deals Frost '
-        'damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
+        'Your auto attacks have a 5% chance to give your next Obliterate 80% increased critical strike '
+        'chance and Frost damage. The chance is doubled while you wield a two-handed weapon. Stacks up to 2 times.'
     ),
     notes=(
         'death-knight-rework S2a (Frost doc "Killing Machine", D8 / U6): talent row 3, 3 ranks (51129 / 51130 are '
         'no longer granted and lose their spell_proc rows). eff0 triggers the new buff 203320 (Killing Machine, 2 '
         'stacks, 30 s) instead of the stock 51124. The spell_proc rows are declared per rank at the end of the '
-        'file (Chance 20 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
-        'one-hander; the displayed 10% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
-        'AttributesEx3 CAN_PROC_FROM_PROCS kept.'
+        'file (Chance 10 = the two-hander value, the script spell_dk_killing_machine_talent halves it for a '
+        'one-hander; the displayed 5% is the one-hander value). ProcChance / ProcTypeMask 4 (auto attack) and '
+        'AttributesEx3 CAN_PROC_FROM_PROCS kept. Chance 20 -> 10, text 10% -> 5% (2026-12-01, gear-scaling GS5 S7, '
+        'user ruling Obliteration A: desaturate Killing Machine; paid by Obliterate x1.09).'
     ),
 )
 
@@ -4366,10 +4383,10 @@ gargoyle_strike_51963 = spell(
     mana_cost_pct=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=65.0, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=53.4, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=213,
-    notes="Effect 1 sp_potency 60.0 -> 63.0 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05), then 63.0 -> 65.0 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: visible number to a multiple of 5, x1.083 on 60). RETUNE 2026-10-25: sp_potency 100 -> 60 [tune] (Unholy U36 TUNE on the re-anchored footing). "
+    notes="Effect 1 sp_potency 60.0 -> 63.0 (2026-11-26, raid-buff-sets retune R1, Unholy shared x1.05), then 63.0 -> 65.0 (2026-11-26, raid-buff-sets retune R1 revision, user ruling: visible number to a multiple of 5, x1.083 on 60). Effect 1 sp_potency 65.0 -> 60.0 (x0.923, a multiple of 5) (2026-11-28, gear-scaling GS5 M3, user ruling: Unholy Minion -2.5% / Plague -3% DPS-neutral trim, shared Unholy cut). RETUNE 2026-10-25: sp_potency 100 -> 60 [tune] (Unholy U36 TUNE on the re-anchored footing). "
           "pulled from existing data. Potency system P8: Ebon Gargoyle's own attack (DoCastVictim, "
           "no custom bp). Base-implied sp_potency=16.8 from the flat (no RealPointsPerLevel) V60 "
           "average of 60 (50 base + die_sides=19 mean 10); the live EffectBonusMultiplier_1 (0.453) "
@@ -4385,7 +4402,9 @@ gargoyle_strike_51963 = spell(
           "S3a (U17 / user ruling 2026-10-25): cast 1.6 s - BOTH cast_time_ms=1600 (the potency time basis) and the raw "
           "CastingTimeIndex 130 (SpellCastTimes 130 = 1600 ms); was 2000 / index 5. sp_potency 16.8 -> 100 [tune] (the "
           "pet's AP-to-SP scaling auras feed spell power), SpellLevel 55 -> 60 (L6; the generator owns BaseLevel). "
-          "Rebound to spell_dk_gargoyle_strike_rework (end of this file); only creature 27829 casts it.",
+          "Rebound to spell_dk_gargoyle_strike_rework (end of this file); only creature 27829 casts it. "
+          "Effect 1 sp_potency 60.0 -> 53.4 (x0.89) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared minions at the Minion factor x~0.89; "
+          "Plague makes up with its Festering Wounds).",
     raw_overrides={'FacingCasterFlags': 1, 'CastingTimeIndex': 130, 'InterruptFlags': 15, 'ProcChance': 101, 'SpellLevel': 60, 'DurationIndex': 0, 'Speed': 20.0, 'EquippedItemClass': -1, 'SpellVisualID_1': 4379, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Inflicts {pot1} Nature damage to the enemy.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 unbind_bonus_coefficients(gargoyle_strike_51963)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -4753,10 +4772,11 @@ _PROC_HIT_THREAT_OF_THASSARIAN = 0x477       # NORMAL | CRITICAL | MISS | DODGE 
 # rows are live would shadow them, lint check_shadowed_spell_procs). DONE_MELEE_AUTO_ATTACK covers both hands; the Chance is the
 # two-hander value, spell_dk_killing_machine_talent (CheckProc: owner, not triggered, one-hander) halves it. The auto attack flag
 # carries no spell phase, so SpellPhaseMask stays 0 (a phase on a non-spell flag logs "won't be used" at boot and fails the lint).
-# Ranks 4 / 5 (51129 / 51130) are no longer granted: their stock PPM rows go.
-procs_on(killing_machine_51123, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=6.0)
-procs_on(killing_machine_51127, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=12.0)
-procs_on(killing_machine_51128, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=20.0)
+# Ranks 4 / 5 (51129 / 51130) are no longer granted: their stock PPM rows go. GS5 S7 (2026-12-01, user ruling Obliteration A):
+# chances halved, 6 / 12 / 20 -> 4 / 6 / 10 (one-hander display 3 / 6 / 10% -> 2 / 3 / 5%).
+procs_on(killing_machine_51123, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=4.0)
+procs_on(killing_machine_51127, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=6.0)
+procs_on(killing_machine_51128, proc_flags=_PROC_FLAG_DONE_MELEE_AUTO_ATTACK, chance=10.0)
 remove_spell_proc(51129)
 remove_spell_proc(51130)
 unbind_script(-51123, 'spell_gen_no_offhand_proc')       # it blocks off-hand procs (spell_generic.cpp:815-829); off-hand swings roll too

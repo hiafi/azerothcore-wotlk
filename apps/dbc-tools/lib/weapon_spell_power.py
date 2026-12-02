@@ -5,9 +5,10 @@ class 2) with a spell power multiplier `m` > 0 carries one Spell Power stat line
 shape budgets is stripped and that budget is spread over the shape's other stats.
 
 **The constant.** `ONE_HAND_K` (spell power per point of DPS on a one-hand) times `SLOT_FACTORS` (user ruling
-2026-11-17: staff 0.835 of the one-hand k since LS4, ranged slots 0) gives `K_SP`, the only table the code reads.
-With `ONE_HAND_K` 0 (until WS1 calibrates it) the feature is off: every coefficient is 0, nothing is stripped, no
-line is written, and every run and test is unchanged. Callers take `k=None` for `K_SP`; tests pass their own table.
+2026-11-17: staff 0.840 of the one-hand k since gear scaling S8, ranged slots 0) gives `K_SP`, the only table the
+code reads. With `ONE_HAND_K` 0 (until WS1 calibrates it) the feature is off: every coefficient is 0, nothing is
+stripped, no line is written, and every run and test is unchanged. Callers take `k=None` for `K_SP`; tests pass
+their own table.
 
 **Turning it back off (open question 6 of the WS0b report, kept as is).** The coefficient is data: every generate run
 writes `item_itemization.spell_power_per_dps` = k_sp(slot) x m for every weapon it covers and only the rows that
@@ -57,8 +58,15 @@ in `PhysicalCells.fallbacks` for the run's notes.
 
 **The staff factor.** With `dps_delta` 0 a one-hand and a two-hand take the curve DPS of their own slot, so a staff
 carries the same spell power as a main hand when its k is the main hand's times the one-hand / two-hand curve DPS
-ratio. That ratio moves with item level and Quality (0.75 - 0.97 over ilvl 57-101, Rare and Epic); `SLOT_FACTORS` holds
-one constant, their median 0.835 (the choice between it and a per-(ilvl, Quality) factor is the user's).
+ratio. That ratio is 1.190417 for Epic over ilvl 57-100 (gear scaling S8, 2026-11-30), so `SLOT_FACTORS` holds
+1 / 1.190417 = 0.840 (0.835 before, the median of the old 0.75 - 0.97 spread); Rare and Uncommon keep their own
+varying ratios (Rare 0.76 - 0.90 over ilvl 57-101).
+
+**Main hand only (user ruling, gear scaling S9).** The line counts only from the main hand or a two-hander: the
+worldserver applies nothing for an off-hand weapon's line while it sits in the off-hand slot
+(`Player::_ApplyItemBonuses` via `ItemBudget::IsWeaponSpellPowerLine`), so dual-wielding two caster weapons does not
+double weapon spell power. The item keeps the line (tooltip and data unchanged); held-in-off-hand frills are not
+weapons and keep their budgeted stats.
 """
 
 from __future__ import annotations
@@ -80,13 +88,13 @@ STAT_COLUMNS = tuple(c for n in range(1, MAX_ITEM_PROTO_STATS + 1) for c in (f"s
 # 7.5 before). 0 = the feature is off.
 ONE_HAND_K = 3.75
 # Each slot kind's k as a fraction of the one-hand k (user ruling 2026-11-17, WS0b report "Slot parity"): a staff
-# carries the one-hand / two-hand curve DPS ratio, so it gives the spell power of a main hand (0.835: the median of
-# item_weapon_dps_curve's 1H / 2H over ilvl 57-101, Rare and Epic; LS4 2026-11-20, was 0.82 from the caster cells' -20%
-# DPS; one constant, the ratio itself runs 0.75-0.97). Ranged slots get 0 (user ruling 2026-11-17, after
+# carries the one-hand / two-hand curve DPS ratio, so it gives the spell power of a main hand (0.840: 1 / 1.190417, the
+# Epic 1H / 2H curve DPS ratio over ilvl 57-100 since gear scaling S8 2026-11-30; 0.835 before, the median of the old
+# ratio over ilvl 57-101, and 0.82 before LS4). Ranged slots get 0 (user ruling 2026-11-17, after
 # WS1: weapon spell power goes on actual weapons, not wands; a wand keeps its budgeted stats, Spell Power included).
 SLOT_FACTORS = {
     "one_hand": 1.0,  # One-Hand (13), Main Hand (21), Off Hand (22)
-    "two_hand": 0.835,  # Two-Hand (17): staves, two-hand maces and swords, polearms
+    "two_hand": 0.840,  # Two-Hand (17): staves, two-hand maces and swords, polearms
     "ranged": 0.0,  # Ranged (15), Thrown (25), Ranged Right (26): wands (and a caster bow or gun) get none
 }
 

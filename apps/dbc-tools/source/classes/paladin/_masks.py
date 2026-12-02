@@ -136,6 +136,11 @@ RV_PROC = (0x800000, 0x168082, 0x10008)  # U, Exorcism, HoW, CS, DS, HotR, SotR,
 CONVICTION_PROC = (0, 0x28082, 0)  # Exorcism, HoW, CS, DS
 SWIFT_RET_PROC = (0, 0x8000, 0x8)  # CS, J
 VENGEANCE_STRIKES = (0, 0x28000, 0)  # CS, DS
+# Strength of Faith capstone (GS5 S8): the magic-class (DmgClass 1) Ret / Holy-school damage hits with a bit of their
+# own - U, Consecration, Exorcism, Holy Wrath, J, Dv, BoJ, WoA, ES. No melee- or ranged-class hit carries these bits
+# (a SPELLMOD_CRIT_DAMAGE_BONUS there would push a 200% crit to 300%); Holy Shock, Light's Hammer (heal sides), P (the
+# seal hits share it) and the bit-free Vindication / Echoing Wisdom hits stay out.
+RET_SPELL_CRIT_DAMAGE = (0x800020, 0x200002, 0x13808)
 
 # Holy composites (HOLY.md §2.6). The single-bit Holy keys reuse the stock constants above: HOLY_LIGHT, FLASH_OF_LIGHT,
 # HOLY_SHOCK_HEAL, CRUSADER_STRIKE, EXORCISM, HAMMER_OF_WRATH, HOLY_WRATH, CONSECRATION, CLEANSE_PURIFY, LAY_ON_HANDS,

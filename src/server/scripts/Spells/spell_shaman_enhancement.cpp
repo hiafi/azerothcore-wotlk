@@ -43,6 +43,7 @@
 #include "ItemTemplate.h"
 #include "Log.h"
 #include "Player.h"
+#include "PlayerScript.h"
 #include "ScriptMgr.h"
 #include "ShamanMechanics.h"
 #include "Spell.h"
@@ -50,12 +51,14 @@
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "SpellPotency.h"
 #include "SpellScript.h"
 #include "Unit.h"
 #include "UnitScript.h"
 #include "WorldSession.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <initializer_list>
 #include <list>
 #include <span>
@@ -1676,6 +1679,137 @@ class spell_sha_enh_improved_ghost_wolf : public AuraScript
     }
 };
 
+namespace
+{
+    constexpr std::array<uint32, 3> MENTAL_QUICKNESS_RANKS = { ShamanData::SPELL_MENTAL_QUICKNESS,
+        ShamanData::SPELL_MENTAL_QUICKNESS_30813, ShamanData::SPELL_MENTAL_QUICKNESS_30814 };
+
+    // The weapon helper's amounts follow the main-hand weapon and the known rank: recalculate both effects.
+    void RecalculateMentalQuicknessWeapon(Unit* unit)
+    {
+        if (Aura* helper = unit->GetAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, unit->GetGUID()))
+            for (uint8 i : { EFFECT_0, EFFECT_1 })
+                if (AuraEffect* effect = helper->GetEffect(i))
+                    effect->RecalculateAmount();
+    }
+}
+
+// 30812 / 30813 / 30814 Mental Quickness ranks (gear-scaling GS5 S7, user ruling Enhancement A, mixed version): the
+// rank's own auras give the attack power part (8 / 17 / 25 %); this keeps the hidden helper 202456, the main-hand
+// weapon part, on the player while any rank is known. A rank change applies the new rank before or after removing
+// the old one, so removal only drops the helper when no other rank remains.
+class spell_sha_enh_mental_quickness_power : public AuraScript
+{
+    PrepareAuraScript(spell_sha_enh_mental_quickness_power);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* target = GetTarget();
+        if (!target->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target->GetGUID()))
+        {
+            target->AddAura(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target);
+            // GS5 S8: the helper now takes the weapon Spell Power line, so Sheath of Light (Classless) gives it up.
+            SpellPotency::RecalculateHybridSpellPowerConversions(target);
+        }
+        else
+            RecalculateMentalQuicknessWeapon(target);
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* target = GetTarget();
+        for (uint32 rank : MENTAL_QUICKNESS_RANKS)
+            if (rank != GetId() && target->HasAura(rank))
+            {
+                RecalculateMentalQuicknessWeapon(target);
+                return;
+            }
+
+        target->RemoveAurasDueToSpell(ShamanData::SPELL_MENTAL_QUICKNESS_WEAPON, target->GetGUID());
+        SpellPotency::RecalculateHybridSpellPowerConversions(target);
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_sha_enh_mental_quickness_power::HandleApply, EFFECT_0,
+            SPELL_AURA_MOD_SPELL_DAMAGE_OF_ATTACK_POWER, AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_sha_enh_mental_quickness_power::HandleRemove, EFFECT_0,
+            SPELL_AURA_MOD_SPELL_DAMAGE_OF_ATTACK_POWER, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 202456 Mental Quickness weapon helper (GS5 S7): eff0 MOD_DAMAGE_DONE (non-physical) and eff1 MOD_HEALING_DONE =
+// the highest known rank's MQ_WEAPON_DPS_PCT_R1 / R2 / R3 percent of the main-hand weapon's DPS (SpellPotency's
+// heirloom-aware value; a broken or disarmed weapon still counts, so the value never flickers). Recalculated on rank
+// changes and on every equip / unequip (spell_sha_enh_mental_quickness_weapon_player).
+class spell_sha_enh_mental_quickness_weapon : public AuraScript
+{
+    PrepareAuraScript(spell_sha_enh_mental_quickness_weapon);
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+    {
+        canBeRecalculated = true;
+        amount = 0;
+
+        Player const* player = GetUnitOwner() ? GetUnitOwner()->ToPlayer() : nullptr;
+        if (!player)
+            return;
+
+        float pct = 0.0f;
+        if (player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_30814))
+            pct = float(ShamanData::MQ_WEAPON_DPS_PCT_R3);
+        else if (player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS_30813))
+            pct = float(ShamanData::MQ_WEAPON_DPS_PCT_R2);
+        else if (player->HasAura(ShamanData::SPELL_MENTAL_QUICKNESS))
+            pct = float(ShamanData::MQ_WEAPON_DPS_PCT_R1);
+
+        float const dps = SpellPotency::GetHybridConversionWeaponDps(player);
+        if (pct <= 0.0f)
+            return;
+
+        // GS5 S8 (user ruling 2026-12-01, "Does not work with caster weapons."): a caster main hand counts 0 DPS and
+        // the helper gives back what the equipped weapons' ItemBudget Spell Power line adds, so a caster weapon gives
+        // an Enhancement no spell power.
+        int32 const conversion = dps > 0.0f ? int32(std::lround(CalculatePct(dps, pct))) : 0;
+        amount = conversion - SpellPotency::GetHybridWeaponSpellPowerRefund(player, true);
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_sha_enh_mental_quickness_weapon::CalculateAmount, EFFECT_0,
+            SPELL_AURA_MOD_DAMAGE_DONE);
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_sha_enh_mental_quickness_weapon::CalculateAmount, EFFECT_1,
+            SPELL_AURA_MOD_HEALING_DONE);
+    }
+};
+
+// Keeps the Mental Quickness weapon helper on the current main-hand weapon: any equip or unequip recalculates it (a
+// no-op without the helper). No class check: a Classless character can hold the talent too. Weapon break, repair
+// and destroy are caught by spell_pal_sheath_of_light_weapon_player's update check, which recalculates this helper too.
+class spell_sha_enh_mental_quickness_weapon_player : public PlayerScript
+{
+public:
+    spell_sha_enh_mental_quickness_weapon_player() : PlayerScript("spell_sha_enh_mental_quickness_weapon_player",
+        { PLAYERHOOK_ON_EQUIP, PLAYERHOOK_ON_UNEQUIP_ITEM }) { }
+
+    void OnPlayerEquip(Player* player, Item* /*it*/, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
+    {
+        if (player)
+            RecalculateMentalQuicknessWeapon(player);
+    }
+
+    void OnPlayerUnequip(Player* player, Item* /*it*/) override
+    {
+        if (player)
+            RecalculateMentalQuicknessWeapon(player);
+    }
+};
+
 void AddSC_shaman_enhancement_spell_scripts()
 {
     RegisterSpellScript(spell_sha_enh_elemental_charge);
@@ -1694,6 +1828,9 @@ void AddSC_shaman_enhancement_spell_scripts()
     RegisterSpellScript(spell_sha_enh_burst);
     RegisterSpellScript(spell_sha_enh_spirit_guard);
     RegisterSpellScript(spell_sha_enh_mental_quickness);
+    RegisterSpellScript(spell_sha_enh_mental_quickness_power);
+    RegisterSpellScript(spell_sha_enh_mental_quickness_weapon);
+    new spell_sha_enh_mental_quickness_weapon_player();
     RegisterSpellScript(spell_sha_enh_thundering_strikes);
     RegisterSpellScript(spell_sha_enh_elemental_weapons);
     RegisterSpellScript(spell_sha_enh_elemental_spirits);

@@ -182,6 +182,11 @@ namespace DeathKnight
     bool HasKillingMachine(Unit const* dk);
     void ConsumeKillingMachine(Player* dk);   // one stack, then Enduring Strength extends Pillar if it was up
     void GrantKillingMachine(Player* dk);     // +1 stack, cap KILLING_MACHINE_MAX_STACKS, refresh
+    // GS5 S12 (2026-12-01, user ruling Obliteration A): a Killing Machine Obliterate (main hand or the 66198 copy)
+    // gives +80% crit chance; the chance above 100% adds KILLING_MACHINE_CRIT_OVERFLOW_PCT % critical strike damage
+    // per 1% (CritOverflow::GetDamageMult with the cast's school and melee attack type). Applied in their OnHit, while
+    // the buff (consumed in AfterCast) still counts in the chance. 1 for a missing argument or at or below 100%.
+    float GetKillingMachineCritOverflowMult(Player const* dk, Unit const* target, Spell const* spell);
 
     // Rime: casts Freezing Fog 59052 and resets Howling Blast's cooldown (Rage of the Frozen Champion capstone).
     void GrantRime(Player* dk);
@@ -263,7 +268,14 @@ namespace DeathKnight
     void ScheduleWoundExplosion(Player* dk, Unit* corpse, uint8 stacks);
 
     // Mastery and multipliers.
-    int32 GetDreadHostPct(Player const* dk);             // Rage of Rivendare rank 3/6/9 + Mastery with the capstone
+    // Which Dread Host Mastery factor applies (Rage of Rivendare rank 3 eff1 / eff2, GS5 M1).
+    enum class DreadHostSource : uint8
+    {
+        Minion,     // undead minions and Corpse Explosion: 100% of Mastery
+        Plague      // diseases, Festering Wound bursts and Boiling Blight: 250% of Mastery
+    };
+    // Rage of Rivendare rank 3/6/9 + Mastery x the source's factor with the capstone
+    int32 GetDreadHostPct(Player const* dk, DreadHostSource source);
     int32 GetAllWillServePct(Player const* dk);          // 5/10
     bool HasNecromancy(Unit const* dk);                  // All Will Serve rank 2 aura
     int32 GetCryptFeverPct(Unit const* dk);              // 10/20/30 by Crypt Fever rank

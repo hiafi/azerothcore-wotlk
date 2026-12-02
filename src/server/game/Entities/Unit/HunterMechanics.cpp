@@ -896,6 +896,31 @@ namespace Hunter
         return GetTypeDefaultKit(GetFamilyPetType(creatureFamily));
     }
 
+    uint32 GetPetBasicAttackCooldown(Creature const* creature, SpellInfo const* spellInfo, uint32 cooldown)
+    {
+        if (!cooldown || !creature || !spellInfo || !creature->IsPet())
+            return cooldown;
+
+        Pet const* pet = static_cast<Pet const*>(creature);
+        if (pet->getPetType() != HUNTER_PET)
+            return cooldown;
+
+        Player const* owner = pet->GetOwner();
+        CreatureTemplate const* creatureTemplate = pet->GetCreatureTemplate();
+        if (!owner || !creatureTemplate)
+            return cooldown;
+
+        uint32 const basic = GetPetKit(creatureTemplate->family).basic;
+        if (!basic || sSpellMgr->GetFirstSpellInChain(spellInfo->Id) != sSpellMgr->GetFirstSpellInChain(basic))
+            return cooldown;
+
+        // Spell haste, the one haste (Systems.md section 3; Paladin::GetCooldownSpellHasteDivisor's shape): lower
+        // UNIT_MOD_CAST_SPEED = faster; a net slow never lengthens the cooldown.
+        float const castSpeed = owner->GetFloatValue(UNIT_MOD_CAST_SPEED);
+        float const divisor = castSpeed > 0.0f ? std::max(1.0f, 1.0f / castSpeed) : 1.0f;
+        return uint32(float(cooldown) / divisor);
+    }
+
     uint32 GetCommandDisplaySpell(uint32 commandedSpellId)
     {
         for (CommandDisplay const& row : COMMAND_DISPLAYS)
@@ -1568,12 +1593,20 @@ namespace Hunter
     }
 
     // ---- S1a: Beast Mastery (BEAST-MASTERY.md §8.4; S1a-HANDOFF A7, A8, A13) ----
+    // GS5 M3 (user ruling 2026-11-28, BM mastery x1.5): Mastery x the factor in 201812 eff1 (150 = 150%), the value
+    // The Beast Within's capstone clause quotes as $201812s2. Feeds the pet term and Kill Command
+    // (spell_hun_tbw_mastery).
     float GetBeastMasteryPetMasteryPct(Player const* owner)
     {
         if (!owner || !owner->HasAura(HunterData::SPELL_THE_BEAST_WITHIN_201857))
             return 0.0f;
 
-        return owner->GetMasteryPercentage();
+        SpellInfo const* passive = sSpellMgr->GetSpellInfo(HunterData::SPELL_BEAST_WITHIN_MASTERY);
+        if (!passive)
+            return 0.0f;
+
+        float const factorPct = float(passive->Effects[EFFECT_1].CalcValue(owner));
+        return std::max(0.0f, owner->GetMasteryPercentage()) * factorPct / 100.0f;
     }
 
     bool IsBeastCleaveExcluded(SpellInfo const* spellInfo)
@@ -2257,9 +2290,24 @@ namespace Hunter
 
         float multiplier = 1.0f + rank->Effects[EFFECT_0].CalcValue(player) / 100.0f;
         if (rank->Id == HunterData::SPELL_MARKED_FOR_DEATH_53244)
-            multiplier *= 1.0f + player->GetMasteryPercentage() / 100.0f;
+            multiplier *= 1.0f + GetMarksmanshipMasteryPct(player) / 100.0f;
 
         return multiplier;
+    }
+
+    // GS5 M1 (strength group x3): the capstone's Mastery term is Mastery x the factor in 201951 eff2 (300 = 300%),
+    // the same value Marked for Death's capstone clause quotes as $201951s3. Rank 3 (53244) only.
+    float GetMarksmanshipMasteryPct(Player const* player)
+    {
+        if (!player || !player->HasAura(HunterData::SPELL_MARKED_FOR_DEATH_53244))
+            return 0.0f;
+
+        SpellInfo const* passive = sSpellMgr->GetSpellInfo(HunterData::SPELL_MARKSMANSHIP_MASTERY);
+        if (!passive)
+            return 0.0f;
+
+        float const factorPct = float(passive->Effects[EFFECT_2].CalcValue(player));
+        return std::max(0.0f, player->GetMasteryPercentage()) * factorPct / 100.0f;
     }
 
     float GetTriangulationMultiplier(Player const* player, uint8 marksConsumed)
@@ -2694,7 +2742,7 @@ namespace Hunter
         hunter->CastSpell(hunter, SPELL_LOCK_AND_LOAD_BUFF, TRIGGERED_FULL_MASK);
         hunter->CastSpell(hunter, SPELL_LOCK_AND_LOAD_MARKER, TRIGGERED_FULL_MASK);
         // gear-scaling GS2 (Systems.md section 5): the 3 s ICD marker lasts 3 s / (1 + Proc Chance) when the roll that
-        // granted it was under 100% (the fire pulse's 3/6/10%; rank 3's 100% Frost Trap clause keeps 3 s).
+        // granted it was under 100% (the fire pulse's 5/10/15%; rank 3's 100% Frost Trap clause keeps 3 s).
         ProcChanceCooldown::ScaleMarkerAura(hunter->GetAura(SPELL_LOCK_AND_LOAD_MARKER), listedChancePct);
         hunter->RemoveCategoryCooldown(CATEGORY_ARCANE_EXPLOSIVE);
 
@@ -2711,7 +2759,7 @@ namespace Hunter
         if (!hunter || !primary || !hunter->IsInWorld() || !primary->IsInWorld())
             return;
 
-        // The known rank's eff0 (10 / 20%), live through its SpellInfo, scaled by Proc Chance.
+        // The known rank's eff0 (25 / 50%), live through its SpellInfo, scaled by Proc Chance.
         SpellInfo const* rank = GetKnownRank(hunter, SHRAPNEL_RANKS);
         if (!rank || !RollProcChance(hunter, float(rank->Effects[EFFECT_0].CalcValue(hunter))))
             return;

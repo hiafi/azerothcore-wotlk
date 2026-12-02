@@ -150,6 +150,19 @@ TEST(SpellPotencyTest, ApFlatShare)
     EXPECT_NEAR(SpellPotency::ApFlatShare(0.506625f, 0.304012f), 0.71f / 1.19f, 0.001f);
 }
 
+TEST(SpellPotencyTest, ApFlatShareForEffect)
+{
+    // A bonus row with attack power: the pair decides, cp_ap is not read.
+    EXPECT_FLOAT_EQ(SpellPotency::ApFlatShareForEffect(0.0f, 0.3f, 0.0f), 1.0f);
+    EXPECT_NEAR(SpellPotency::ApFlatShareForEffect(0.506625f, 0.304012f, 0.0f), 0.71f / 1.19f, 0.001f);
+    // gear-scaling GS5 P1b: a combo-point-only finisher effect (Death from Above's area hit 204169: cp_ap 0.1441, no
+    // bonus row) is attack power potency.
+    EXPECT_FLOAT_EQ(SpellPotency::ApFlatShareForEffect(0.0f, 0.0f, 0.1441f), 1.0f);
+    // No attack power anywhere: untouched.
+    EXPECT_FLOAT_EQ(SpellPotency::ApFlatShareForEffect(0.5f, 0.0f, 0.0f), 0.0f);
+    EXPECT_FLOAT_EQ(SpellPotency::ApFlatShareForEffect(0.0f, 0.0f, 0.0f), 0.0f);
+}
+
 TEST(SpellPotencyTest, ApWeaponFlatMultiplier)
 {
     EXPECT_FLOAT_EQ(SpellPotency::ApWeaponFlatMultiplier(1.0f, 39.46f, 39.46f), 1.0f); // reference weapon

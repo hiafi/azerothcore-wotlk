@@ -121,15 +121,17 @@ namespace Priest
     // Madness source, spec units (SHADOW.md "PriestMechanics additions"): 1 per player Mind Flay
     // tick, 1 per tentacle Mind Flay tick (never x3, even during Surrender - design doc sec 4.1
     // "the unit's own behaviour ... unaffected by the exclusion list"), 5 per Mind Blast cast, 25
-    // flat per Void Eruption cast. PlayerMindFlay/MindBlast are x3'd by AddMadness itself while
-    // Surrender to Madness (200269) is active (design doc sec 4.5); VoidEruption is never x3'd
+    // flat per Void Eruption cast, 50 flat per Call of the Void cast. AddMadness halves both Mind
+    // Flay tick sources outside Surrender to Madness (GS5 S5d) and x3's PlayerMindFlay/MindBlast
+    // while it is active (design doc sec 4.5); VoidEruption and CallOfTheVoid are never changed
     // (design doc sec "Void Eruption": "Madness generation is a flat 25 regardless").
     enum class MadnessSource : uint8
     {
         PlayerMindFlay,
         TentacleMindFlay,
         MindBlast,
-        VoidEruption
+        VoidEruption,
+        CallOfTheVoid
     };
 
     // What summoned/attempted to summon a Tentacle of Madness - TrySummonTentacle uses this to
@@ -208,8 +210,8 @@ namespace Priest
     void DespawnTentacles(Player* player);
 
     // Per-tentacle stat snapshot, captured once at summon (design doc sec 4.1 "Reads spell power,
-    // haste, crit, Mastery and Versatility once at summon and holds them for its full life").
-    // Native stats with a real AuraType (spell power, crit, haste) are snapshotted by
+    // crit, Mastery and Versatility once at summon and holds them for its full life"; haste is not
+    // read since GS5 S5d). Native stats with a real AuraType (spell power, crit) are snapshotted by
     // spell_pri_tentacle_scaling's own DoEffectCalcAmount handlers on aura 200272 (same shape as
     // spell_pri_shadowfiend_scaling) and need no entry here; Mastery/Versatility are this server's
     // own custom stats (priest-rework.PLAN.md sec 3.8/6) with no native per-Unit field or AuraType

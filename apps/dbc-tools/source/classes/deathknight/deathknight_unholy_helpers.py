@@ -96,4 +96,6 @@ desolation_buff_66801 = spell(
 
 
 scripted_by(47632, 'spell_dk_death_coil_damage_unholy')
+# Death Coil's damage missile 47632: declared with potency in deathknight_spells.py (gear-scaling GS5 S17, user ruling
+# option A: the step 5 spell_bonus_data row (ap 0.15 -> 0.1173) is gone; the generator writes the potency AP row).
 scripted_by(50526, 'spell_dk_wandering_plague_engaged')

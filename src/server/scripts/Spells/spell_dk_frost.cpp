@@ -282,7 +282,12 @@ class spell_dk_obliterate_rework : public SpellScript
         if (state->deathchill)
             flags |= DeathKnight::FROST_MULT_DEATHCHILL;
 
-        SetHitDamage(ApplyFrostMultiplier(GetHitDamage(), dk, GetSpellInfo(), target, flags));
+        int32 damage = ApplyFrostMultiplier(GetHitDamage(), dk, GetSpellInfo(), target, flags);
+        // GS5 S12: Killing Machine's crit chance above 100% becomes crit damage (before the crit bonus).
+        if (state->killingMachine)
+            damage = ScaleDamage(damage, DeathKnight::GetKillingMachineCritOverflowMult(dk, target, GetSpell()));
+
+        SetHitDamage(damage);
     }
 
     void HandleAfterCast()
@@ -304,6 +309,28 @@ class spell_dk_obliterate_rework : public SpellScript
         OnCast += SpellCastFn(spell_dk_obliterate_rework::HandleCast);
         OnHit += SpellHitFn(spell_dk_obliterate_rework::HandleHit);
         AfterCast += SpellCastFn(spell_dk_obliterate_rework::HandleAfterCast);
+    }
+};
+
+// 203320 - Killing Machine (the buff). The engine multiplies an aura effect's amount by the stack count
+// (AuraEffect::CalculateAmount), so two stacks of a +80% SPELLMOD_CRITICAL_CHANCE would read +160%. The amount is
+// divided by the stacks here (before that multiply), so every stack count reads the stored +80% (GS5 S12; at +100% the
+// old 2-stack +200% made no difference). Aura::SetStackAmount recalculates on every stack change.
+class spell_dk_killing_machine_buff : public AuraScript
+{
+    PrepareAuraScript(spell_dk_killing_machine_buff);
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+    {
+        canBeRecalculated = true;
+        uint8 const stacks = std::max<uint8>(1, GetAura()->GetStackAmount());
+        amount = int32(std::lround(float(amount) / float(stacks)));
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_dk_killing_machine_buff::CalculateAmount, EFFECT_0,
+            SPELL_AURA_ADD_FLAT_MODIFIER);
     }
 };
 
@@ -646,10 +673,17 @@ class spell_dk_frost_offhand : public SpellScript
             flags |= DeathKnight::FROST_MULT_SCHOOL_SWITCHED;
         if (state && state->deathchill)
             flags |= DeathKnight::FROST_MULT_DEATHCHILL;
-        if (state && state->killingMachine && spellInfo->Id == DeathKnightData::SPELL_OBLITERATE_66198)
+        bool const killingMachine = state && state->killingMachine &&
+            spellInfo->Id == DeathKnightData::SPELL_OBLITERATE_66198;
+        if (killingMachine)
             flags |= DeathKnight::FROST_MULT_KM_OBLITERATE;
 
-        SetHitDamage(ApplyFrostMultiplier(damage, dk, spellInfo, target, flags));
+        damage = ApplyFrostMultiplier(damage, dk, spellInfo, target, flags);
+        // GS5 S12: Killing Machine's crit chance above 100% becomes crit damage (before the crit bonus).
+        if (killingMachine)
+            damage = ScaleDamage(damage, DeathKnight::GetKillingMachineCritOverflowMult(dk, target, spell));
+
+        SetHitDamage(damage);
     }
 
     void Register() override
@@ -1374,6 +1408,7 @@ void AddSC_deathknight_frost_spell_scripts()
     RegisterSpellScript(spell_dk_frost_offhand);
     RegisterSpellScript(spell_dk_threat_of_thassarian_rework);
     RegisterSpellScript(spell_dk_killing_machine_talent);
+    RegisterSpellScript(spell_dk_killing_machine_buff);
     RegisterSpellScript(spell_dk_runic_attenuation);
     RegisterSpellScript(spell_dk_koltiras_favor);
     RegisterSpellScript(spell_dk_obliteration);

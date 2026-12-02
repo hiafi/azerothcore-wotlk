@@ -375,9 +375,9 @@ class spell_rog_sinister_calling_volley : public SpellScript
     }
 };
 
-// 204154 - Master of Subtlety's buff: the damage bonus is the held rank's amount (+ Mastery with rank 3), polled once a
-// second because Mastery is not an aura amount (S1's Vile Poisons precedent); an effect is only rewritten when its
-// value moved. Rogue::GetMasterOfSubtletyPct is the one formula (UpdateHiddenBuffs reads it too).
+// 204154 - Master of Subtlety's buff: the damage bonus is the held rank's amount (+ 150% Mastery with rank 3), polled
+// once a second because Mastery is not an aura amount (S1's Vile Poisons precedent); an effect is only rewritten when
+// its value moved. Rogue::GetMasterOfSubtletyPct is the one formula (UpdateHiddenBuffs reads it too).
 class spell_rog_master_of_subtlety_buff : public AuraScript
 {
     PrepareAuraScript(spell_rog_master_of_subtlety_buff);

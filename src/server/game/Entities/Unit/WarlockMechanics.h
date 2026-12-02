@@ -138,6 +138,23 @@ namespace Warlock
     constexpr uint32 SPELL_SIPHON_LIFE_R2 = WarlockData::SPELL_SIPHON_LIFE_200767;                     // talent 1041, clone of 63108
     constexpr uint32 SPELL_PANDEMIC_R2 = WarlockData::SPELL_PANDEMIC_200768;                        // talent 2245, clone of 58435
 
+    // Potent Afflictions (Improved Bane of Agony r2 and Pandemic r2 capstones): the DoT's damage is increased by this
+    // percent of the warlock's Mastery. Both tooltips state "300% of your Mastery" (GS5 M1 strength group x2; GS5 S8
+    // 200 -> 300, Bane of Agony and Unstable Affliction x0.92).
+    constexpr float AFFLICTION_MASTERY_PCT = 300.0f;
+
+    // Demonology capstones (Unholy Power r3, Metamorphosis, Legion Strength r3): each Mastery bonus is this percent of
+    // the warlock's Mastery. All three tooltips state "150% of your Mastery" (GS5 M3 x1.5).
+    constexpr float DEMONOLOGY_MASTERY_PCT = 150.0f;
+
+    // Destruction capstones (Conflagrate, Chaos Bolt): damage is increased by this percent of the warlock's Mastery.
+    // Both tooltips state "75% of your Mastery" (GS5 M3 x0.75).
+    constexpr float DESTRUCTION_MASTERY_PCT = 75.0f;
+
+    // Chaotic Resonance r3 capstone: chance per Chaos Bolt cast and per Chaos Rift bolt to fire a Chaos Echo, before
+    // Proc Chance. The tooltip states "30% chance" (GS5 P2, was 5%).
+    constexpr float CHAOS_ECHO_CHANCE_PCT = 30.0f;
+
     constexpr uint32 SPELL_INEVITABLE_DEMISE_CAPSTONE = WarlockData::SPELL_INEVITABLE_DEMISE_CAPSTONE;         // hidden passive, linked from 18372
     constexpr uint32 SPELL_FEL_CONCENTRATION_HEAL = WarlockData::SPELL_FEL_CONCENTRATION_HEAL;             // Fel Concentration r3 capstone
     constexpr uint32 SPELL_IMPROVED_FELHUNTER_PET_BUFF = WarlockData::SPELL_IMPROVED_FELHUNTER_PET_BUFF;        // MOD_DAMAGE_PERCENT_DONE on the pet
@@ -589,7 +606,9 @@ namespace Warlock
     constexpr uint32 SPELL_DEMONIC_VERSATILITY = WarlockData::SPELL_DEMONIC_VERSATILITY;                // hidden aura on every demon
     // hidden owner spell power share on every guardian (potency audit fix F1)
     constexpr uint32 SPELL_DEMONIC_GUARDIAN_POWER = WarlockData::SPELL_DEMONIC_GUARDIAN_POWER;
-    // 200856-200859 spare
+    // 200856-200858 spare
+    // hidden aura on every demon: the owner's spell haste (gear-scaling S6)
+    constexpr uint32 SPELL_DEMONIC_HASTE = WarlockData::SPELL_DEMONIC_HASTE;
 
     // Talent rank spells (200860-200905, DEMONOLOGY.md §2.1/§6)
     constexpr uint32 SPELL_DEMONIC_RESOLVE_R1 = WarlockData::SPELL_DEMONIC_RESOLVE;                 // talent 1224 (repurposed), (0,1)
@@ -806,7 +825,8 @@ namespace Warlock
 
     // Demonic Potency and the other hidden demon auras (§7.1)
     int32 ComputeDemonAuraAmount(Player const* owner, Unit const* target, uint32 spellId, uint8 effIndex);
-    void RefreshDemonAuras(Player* owner, Unit* demon);                  // add/remove 200840/200844/200850/200851/200852/200854
+    // add/remove 200840/200844/200850/200851/200852/200854/200859
+    void RefreshDemonAuras(Player* owner, Unit* demon);
     void RefreshDemonicPotency(Player* owner);                           // RecalculateAmount on every demon's 200840 + 200854
 
     void SyncLegionsCall(Player* player, bool losingTalent = false);     // §7.11

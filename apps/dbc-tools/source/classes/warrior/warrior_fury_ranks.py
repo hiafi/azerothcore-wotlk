@@ -212,8 +212,9 @@ merciless_204658 = _merciless(204658, 3, 9)
 # Frenzied Blows 204659-204660  -- D19, doc "Frenzied Blows" (capstone on rank 2)
 # =====================================================================================================================
 # eff0 ADD_PCT_MODIFIER DAMAGE +5 / 10% (bp 4 / 9) on Heroic Strike (d0 0x40) | Cleave (d0 0x400000), named dword
-# EffectSpellClassMaskA_1. The capstone off-hand strike is spell_warr_hs_cleave_fury's (strikes 204633 / 204634).
-_FRENZIED_BLOWS_CAPSTONE = 'While you are Enraged, your Heroic Strike and Cleave also strike with your off-hand weapon.'
+# EffectSpellClassMaskA_1. The capstone off-hand strike: Bloodthirst's (spell_warr_bloodthirst_fury, strike 204633;
+# Heroic Strike's until GS5 S8, 2026-12-01, user ruling Fury A) and Cleave's (spell_warr_hs_cleave_fury, 204634).
+_FRENZIED_BLOWS_CAPSTONE = 'While you are Enraged, your Bloodthirst and Cleave also strike with your off-hand weapon.'
 
 
 def _frenzied_blows(spell_id, rank, percent):
@@ -306,18 +307,26 @@ improved_bloodthirst_204667 = _improved_bloodthirst(204667, 2, 6)
 # =====================================================================================================================
 # Unshackled Fury 204668-204670  -- doc "Unshackled Fury" (capstone on rank 3)
 # =====================================================================================================================
-# eff0 DUMMY carrier +2 / 4 / 6% Enrage bonus (bp 1 / 3 / 5), read by Warrior::GetEnrageBonusPct; rank 3 also adds
-# Mastery 1:1 (the capstone, same function). No proc.
-_UNSHACKLED_FURY_CAPSTONE = 'Mastery further increases the physical damage bonus of your Enrage.'
+# eff0 DUMMY carrier +3 / 6 / 9% Enrage bonus (bp 2 / 5 / 8), read by Warrior::GetEnrageBonusPct; rank 3's eff1
+# DUMMY carrier (75, bp 74) is the % of Mastery the capstone adds (same function). No proc.
+# GS5 M1 (2026-11-28): strength group x1, clause worded to the 'your Mastery' convention (was 'Mastery further
+# increases the physical damage bonus of your Enrage.').
+# GS5 S5a (2026-11-30, user ruling Fury A): Mastery 100% -> 75% (new rank 3 eff1 carrier), ranks 2/4/6% -> 3/6/9%.
+UNSHACKLED_FURY_MASTERY_PCT = 75
+_UNSHACKLED_FURY_CAPSTONE = (f'The physical damage bonus of your Enrage is further increased by '
+                             f'{UNSHACKLED_FURY_MASTERY_PCT}% of your Mastery.')
 
 
 def _unshackled_fury(spell_id, rank):
-    percent = rank * 2
+    percent = rank * 3
+    effects = [_carrier(percent - 1)]
+    if rank == 3:
+        effects.append(_carrier(UNSHACKLED_FURY_MASTERY_PCT - 1))
     return _talent_rank(
-        spell_id, 'Unshackled Fury', [_carrier(percent - 1)], _ICON_UNSHACKLED_FURY,
+        spell_id, 'Unshackled Fury', effects, _ICON_UNSHACKLED_FURY,
         f'warrior-rework S3 A2b (doc "Unshackled Fury"): rank {rank}. eff0 DUMMY carrier +{percent}% Enrage bonus (bp '
-        f'{percent - 1}), read by Warrior::GetEnrageBonusPct (rank 3 adds Mastery). ProcTypeMask / ProcChance 0. '
-        f'Capstone via _desc.',
+        f'{percent - 1}), read by Warrior::GetEnrageBonusPct (rank 3 adds its eff1 carrier % of Mastery). ProcTypeMask '
+        f'/ ProcChance 0. Capstone via _desc. GS5 S5a: 2/4/6% -> 3/6/9%, Mastery 100% -> 75%.',
         _raw(_desc(f'Increases the physical damage bonus of your Enrage by {percent}%.', _UNSHACKLED_FURY_CAPSTONE,
                    last=(rank == 3))),
     )
@@ -406,7 +415,8 @@ def _blood_rush(spell_id, rank, chance):
         f'warrior-rework S3 A2b (D14, doc "Blood Rush"): rank {rank}. eff0 PROC_TRIGGER_SPELL -> 204637, DBC '
         f'ProcTypeMask 0x10, ProcChance {chance} [tune]; spell_proc: flags 0x10, family 4, Bloodthirst d1 0x400, CAST '
         f'phase.',
-        _raw(f'After you use Bloodthirst, your next Rampage within 5 sec has a {chance}% chance to cost no rage.',
+        _raw(f'After you use Bloodthirst, your next Rampage within 10 sec has a {chance}% chance to cost no rage and '
+             f'deal 50% more damage.',
              ProcTypeMask=_PROC_MELEE_ABILITY, ProcChance=chance),
     )
 
@@ -606,7 +616,7 @@ def _enrage(spell_id, rank):
         f'{percent}% (bp {percent - 1}): eff0 physical damage, eff1 melee haste, read through GetRankCarrier by '
         f'Warrior::GetEnrageBonusPct and the Enrage buff 204636. ProcTypeMask / ProcChance 0, spell_proc -12317 '
         f'removed (its script binding is unbound in warrior_fury.py).',
-        _stock_raw(rank, f'Every 200 rage you spend Enrages you, increasing your physical damage by {percent}% and '
+        _stock_raw(rank, f'Every 250 rage you spend Enrages you, increasing your physical damage by {percent}% and '
                          f'your melee haste by {percent}% for 12 sec. Recklessness also Enrages you.',
                    ProcTypeMask=0, ProcChance=0, SpellLevel=1, DurationIndex=0),
         attributes=262352,

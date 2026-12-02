@@ -45,7 +45,7 @@ arcane_missile_7268 = spell(
     mana_cost_pct=0,
     range_yards=30.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=74.1574, potency_kind='direct', implicit_target_a=77),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=36.8289, potency_kind='direct', implicit_target_a=77),
     ],
     spell_icon_id=225,
     notes='single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 8); RealPointsPerLevel from rank1→level-60 slope; coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80 | Bugfix (playtest report, 2026-09-08): SpellVisualID_1 was left at rank 1\'s own value (268) instead of being carried over from the max rank\'s damage sub-spell (25346, mage.csv/npc.csv - SpellVisualID_1 270) like every other field in this bootstrap was - "arcane missiles has the rank 1 model instead of the max rank model for its missiles". Fixed to 270. Potency system P5 (Mage pass): converted to sp_potency=72.9 (potency-report default, base/coef already agreed). Effect 1 sp_potency 72.9 -> 94.8 (2026-10-08, DPS balance pass, user ruling: Arcane Missiles +30%).'
@@ -58,7 +58,10 @@ arcane_missile_7268 = spell(
           ' Effect 1 sp_potency 67.6096 -> 62.6065 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arcane x0.926).'
           ' sp_potency 62.6065 -> 64.4847 (2026-11-27, gear-scaling GS3 R2, user ruling: Arcane x1.03; Arcane 1,481 -> ~1,520).'
           ' sp_potency 64.4847 -> 80.6059 (2026-11-27, gear-scaling channel haste fix, user ruling: Arcane Missiles x1.25; the channel now keeps its base tick count under haste, Arcane 1,387 -> ~1,515).'
-          ' sp_potency 80.6059 -> 74.1574 (2026-11-28, same pass, user ruling Arcane Missiles x1.25 overshot: Arcane 1,567 x60; Missiles net x1.15 vs GS3 R2, aiming ~1,520).',
+          ' sp_potency 80.6059 -> 74.1574 (2026-11-28, same pass, user ruling Arcane Missiles x1.25 overshot: Arcane 1,567 x60; Missiles net x1.15 vs GS3 R2, aiming ~1,520).'
+          ' sp_potency 74.1574 -> 44.4944 (2026-11-29, gear-scaling GS5 P4, user ruling: Arcane Missile x0.60 to move damage off the Missile Barrage roll; paid back on Arcane Blast/Barrage via Arcane Empowerment 20/40/60% and Arcane Blast x1.02).'
+          ' sp_potency 44.4944 -> 42.0472 (x0.945) (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: holds ilvl 66 with Arcane Blast 30451, est. +4.5% at 66 before the trim).'
+          ' sp_potency 42.0472 -> 36.8289 (x0.876) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arcane x0.877 uniform; the Arcane Overload shares 85 -> 75 (x0.882, round tooltip numbers), the other Arcane damage x0.876 to land 1,520).',
     raw_overrides={'AttributesEx2': 4, 'AttributesEx3': 512, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 8, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Launches Arcane Missiles at the enemy, causing {pot1} Arcane damage every $5143t2 sec for $5143d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'FacingCasterFlags': 1, 'InterruptFlags': 8, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'Speed': 20.0, 'SpellClassMask_1': 2097152, 'SpellClassSet': 3, 'SpellLevel': 8, 'SpellPriority': 50, 'SpellVisualID_1': 270},
 )
 
@@ -207,7 +210,7 @@ living_bomb_44461 = spell(
     mana_cost_pct=0,
     range_yards=100.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.3312, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=38.4589, potency_kind='direct', implicit_target_a=53, implicit_target_b=16, radius_yards=10.0),
     ],
     spell_icon_id=3000,
     notes="single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 60); RealPointsPerLevel from rank1→top rank's own top level (86, chain has a gap at 60) slope (anchor rank 55362, rank 3); coefficient/cast_time_ms/mana_cost_pct from max rank (55362, rank 3); MaxLevel set to 80 | potency system P5 (Mage pass): converted to sp_potency=114.4 (mage-potency-proposals.txt) - cast natively via spell_mage_living_bomb::AfterRemove's caster->CastSpell(target, id, true) (no custom bp), so it's a genuine potency candidate, not script-driven. Effect 1 sp_potency 114.4 -> 91.5 (2026-10-08, DPS balance pass, user ruling: Fire damage and mana)."
@@ -219,7 +222,8 @@ living_bomb_44461 = spell(
           ' Effect 1 sp_potency 46.6123 -> 43.8156 (2026-11-26, raid-buff-sets retune R3, user ruling: Fire x0.94).'
           ' Effect 1 sp_potency 46.6123 -> 45.2139 (2026-11-26, raid-buff-sets retune R4: Fire x0.97 instead of x0.94, R3 measured 1,448).'
           ' Effect 1 sp_potency 45.2139 -> 42.3202 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
-          ' sp_potency 42.3202 -> 40.3312 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).',
+          ' sp_potency 42.3202 -> 40.3312 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
+          ' sp_potency 40.3312 -> 38.4589 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).',
     raw_overrides={'AttributesEx2': 1073741824, 'AttributesEx5': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 60, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'The target becomes a Living Bomb, taking $44457o1 Fire damage over $44457d.  After $44457d or when the spell is dispelled, the target explodes dealing {pot1} Fire damage to all enemies within $44461a1 yards.', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_1': 12582935, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 65536, 'SpellClassSet': 3, 'SpellLevel': 60, 'SpellPriority': 50, 'SpellVisualID_1': 10693},
 )
 
@@ -308,7 +312,7 @@ glacial_spike_impact_200027 = spell(
     mana_cost=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=811.0142, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=765.3866, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90453,
     notes="Frost Mage rework (docs/reworks/frost-mage-rework.md sec 1, Glacial Spike): the real, damage-dealing leg - same flat 1500 base Frost damage (EffectBasePoints stored as 1499) with a 1.2 spell power coefficient this row carried under ID 200002 before the original ramp redesign (see that row's notes and docs/reworks/frost-mage-rework.md's art-pass discussion). Fired via caster->CastSpell(target, 200027, true) from spell_mage_glacial_spike::LaunchImpact (spell_mage.cpp) immediately when the player's 2.5s cast completes - no post-cast delay (2026-09-18: previously ~800ms after cast completion, via an intermediate 200025->200026 cosmetic ramp; removed once the icicles-converging visual moved onto 200002's own CastKit, see 200002's notes). Icicle consumption, Fingers-of-Frost-charge consumption, and the Arctic Winds R3 shatter-cleave (spell_mage_glacial_spike_impact::ConsumeIciclesAndFrostCharge) all live here, since this is the stage that represents the spell actually landing - not yet implemented is Arctic Winds R3's cleave depending on the Row 9 Arctic Winds talent, same TODO as before. SpellIconID 1236 (Spell_Frost_IceShard, from apps/dbc-tools/var/spell_icon_names.csv). Speed 60 (doubled from 30 on 2026-09-18 playtest feedback - the missile visibly travels too slowly at 30). SpellVisualID_1 90008 (patch_mage_vfx_models.py): HasMissile/MissileModel=cfx_mage_iciclemastery_launchedmissile (the actual spike in flight - not from the cfx_mage_glacialspike_* asset family; both cfx_mage_glacialspike_launchedmissile and cfx_mage_glacialspike_dummyholdmissile were tried first and rejected on 2026-09-18 playtest feedback for looking like mostly particle effects with little solid mesh live. iciclemastery_launchedmissile was found by browsing patch-N.MPQ for any Spike/Glacial/Icicle-named model and user-confirmed correct after inspecting it in a model viewer) + ImpactKit wrapping cfx_mage_glacialspike_impactchest for the hit. See docs/reworks/fire-mage-rework.md. | potency system P5 (Mage pass): converted to sp_potency=560.7 (mage-potency-proposals.txt); dropped the dead `coeff_weight=1.2` kwarg (lib/build.py: never wired into spell_bonus_data by this build); added SpellLevel=1 (required for potency, matching this file's other trigger-only spells - none was set before, so BaseLevel/SpellLevel previously defaulted to 0). Effect 1 sp_potency 560.7 -> 672.8 (2026-10-08, DPS balance pass, user ruling: Frost burst +20%). Effect 1 sp_potency 672.8 -> 807.4 (2026-10-08, DPS balance pass, user ruling: Frost damage). Effect 1 sp_potency 807.4 -> 888.1 (2026-10-08, DPS balance pass, user ruling: Frost damage and mana). Effect 1 sp_potency 888.1 -> 932.5 (2026-10-08, DPS balance pass, user ruling: Frost +5%)."
@@ -317,7 +321,10 @@ glacial_spike_impact_200027 = spell(
           ' Effect 1 sp_potency 1091.025 -> 840.0893 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 840.0893 -> 873.6929 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 1 sp_potency 873.6929 -> 849.2295 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 849.2295 -> 811.0142 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 849.2295 -> 811.0142 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 811.0142 -> 781.0067 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 781.0067 -> 800.5319 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 800.5319 -> 765.3866 (x0.98 of the pre-S17 781.0067) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 3, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'EquippedItemClass': -1, 'PreventionType': 1, 'ProcChance': 101, 'SpellPriority': 50, 'Description_Lang_enUS': 'Consumes all Icicles to hurl a massive spike of ice at the target, dealing Frost damage.', 'DefenseType': 1, 'Speed': 60.0, 'SpellVisualID_1': 90008, 'SpellLevel': 1},
 )
 unbind_bonus_coefficients(glacial_spike_impact_200027)  # P5: retires the live spell_bonus_data row
@@ -339,14 +346,17 @@ flurry_bolt_200037 = spell(
     mana_cost=0,
     range_yards=40.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=43.8206, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=41.3552, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=90452,
     notes="Frost Mage rework - internal plumbing spell, not player-facing (never cast by a player directly). One of 3 sequential bolts fired by spell_mage_flurry::FireBolts (spell_mage.cpp) - cast via caster->CastSpell(target, 200037, true) at 0ms/200ms/400ms after Flurry's (200004) own cast completes, target re-resolved by GUID + ObjectAccessor for the 2nd/3rd bolt same as Glacial Spike's old ramp did (see FireBolts' own comment). Same per-bolt numbers as the pre-redesign 200004 (100 base each, EffectBasePoints stored as 99), just split into 3 separately-cast, separately-scaled, separately-timed instances instead of 3 simultaneous effects on one entry - total damage output unchanged, only the pacing/visual changed (2026-09-18 playtest feedback: wanted a genuine burst of 3 sequential bolts, not one bolt worth of triple damage). Shattering Cold (200003) is applied once, right after the 3rd/last bolt is cast (not from this row) - FireBolts casts it in the same scheduled callback as the final bolt, preserving 'Flurry's own bolts do not benefit from Shattering Cold' on a best-effort/cast-order basis; note this has no live consumer yet (FrostMageRework::IsFrozenFor/HasShatteringCold, spell_mage.cpp, are currently uncalled - see docs/reworks/frost-mage-rework.md), so nothing currently depends on this ordering being exact down to travel-time precision. SpellIconID 187 (Spell_Frost_ChillingBlast, apps/dbc-tools/var/spell_icon_names.csv). SpellVisualID_1 90010 (patch_mage_vfx_models.py): HasMissile/MissileModel=cfx_mage_flurry_missile + ImpactKit wrapping cfx_mage_flurry_impactchest - the missile/impact visual 200004's own SpellVisualID_1 (90009) used to carry, moved here since this is what actually travels and hits now. See docs/reworks/fire-mage-rework.md. | potency system P5 (Mage pass): converted to sp_potency=37.4 (potency-report default). Dropped the dead `coeff_weight=0.3` kwarg - lib/build.py: never wired into spell_bonus_data by this build, and the report's own live-DB read confirms the coefficient was in fact 0.000 live (not the 0.3 the old notes/coeff_weight claimed) - the pending SQL this row's notes describe as carrying 'this row's own spell_bonus_data' apparently never survived to the current DB state (same squash-drop risk class as docs/bugs-and-fixes.md's pending-SQL-squash entry); potency conversion fixes this going forward regardless of root cause. Added SpellLevel=1 (required for potency; none was set before). Effect 1 sp_potency 37.4 -> 39.3 (2026-10-08, DPS balance pass, user ruling: Frost +5%). Effect 1 sp_potency 39.3 -> 58.95 (2026-11-15, balance on the Normal-tier kits, user ruling: Flurry +50%)."
           ' Effect 1 sp_potency 58.95 -> 45.3915 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 45.3915 -> 47.2072 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 1 sp_potency 47.2072 -> 45.8854 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 45.8854 -> 43.8206 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 45.8854 -> 43.8206 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 43.8206 -> 42.1992 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 42.1992 -> 43.2542 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 43.2542 -> 41.3552 (x0.98 of the pre-S17 42.1992) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 3, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'EquippedItemClass': -1, 'PreventionType': 1, 'ProcChance': 101, 'SpellPriority': 50, 'Description_Lang_enUS': 'Internal: one bolt of Flurry.', 'Speed': 38.0, 'DefenseType': 1, 'SpellVisualID_1': 90010, 'SpellLevel': 1},
 )
 
@@ -401,7 +411,7 @@ frozen_orb_pulse_200008 = spell(
     radius_yards=8.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=70.098, potency_kind='direct', implicit_target_a=16),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=66.1543, potency_kind='direct', implicit_target_a=16),
         Effect(type=EffectType.APPLY_AURA, base_points=-31, mechanic=Mechanic.SNARE, implicit_target_a=16, apply_aura=AuraType.MOD_DECREASE_SPEED),
     ],
     spell_icon_id=90454,
@@ -409,7 +419,10 @@ frozen_orb_pulse_200008 = spell(
           ' Effect 1 sp_potency 94.3 -> 72.611 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 72.611 -> 75.5154 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 1 sp_potency 75.5154 -> 73.401 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 73.401 -> 70.098 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 73.401 -> 70.098 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 70.098 -> 67.5044 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 67.5044 -> 69.192 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 69.192 -> 66.1543 (x0.98 of the pre-S17 67.5044) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'SpellClassSet': 0, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 0, 'AuraDescription_Lang_Mask': 16712188, 'AuraDescription_Lang_enUS': 'Movement speed reduced.', 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellPriority': 50, 'SpellLevel': 1, 'DefenseType': 1},
 )
 unbind_bonus_coefficients(frozen_orb_pulse_200008)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -520,7 +533,7 @@ frostbite_11071 = spell(
     spell_icon_id=119,
     notes='pulled from existing data'
           ' Tooltip $s1 -> $h: the chance is ProcChance, $s1 reads 0 (2026-11-24, docs audit).',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\n|cFF9D9D9DCapstone Bonus: Increases the damage of your Frost spells against frozen targets based on your Mastery.|r', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 5, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\n|cFF9D9D9DCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.|r', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 5, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -952,7 +965,7 @@ ice_shards_11207 = spell(
     ],
     spell_icon_id=1236,
     notes='warlock-rework AFFLICTION §4.8 (A1/A2): crit-damage SpellMod zeroed, masks cleared; linked to hidden passive 200683 (165%). The max-rank "damage against frozen targets" sentence is kept verbatim (mage owner call).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 165% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 6%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 165% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 8%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_11207.id, 200683, type=2)
 
@@ -1077,8 +1090,9 @@ arcane_concentration_11247 = spell(
     ],
     spell_icon_id=212,
     notes='Arcane Mage rework (docs/reworks/arcane-mage-rework-design.md, Row 2): repoints stock Magic Attunement\'s slot (id 82) to (2,0). "Gives you a 5/10/15% chance of entering a Clearcasting state after casting a damaging spell." effect1 SPELL_AURA_PROC_TRIGGER_SPELL (42) triggering the real stock Clearcasting buff (12536), ProcTypeMask 87376 ("damaging spell hits", same as the real stock Arcane Concentration talent) - proc chance is the spell\'s own ProcChance column, not an effect value. No classmask on the trigger itself (ProcTypeMask already scopes it; the real talent\'s own classmask appears to be additional narrowing not needed here). "...and increases its damage by your Mastery" NOT built this phase - needs a live Player::GetMasteryPercentage() read when Clearcasting is consumed, likely extending spell_mage_clearcasting; deferred to Phase 3. raw_overrides/effects fully replaced (not merged) - the earlier version left stale classmask fields from Magic Attunement; caught and fixed.'
-          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40).',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 12% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1% and increases its damage by half of your Mastery.', 'ProcChance': 12, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
+          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40). GS5 M1 (2026-11-28):'
+          ' Mastery moved into a capstone clause, rank 3 (200076) only (MageMechanics gates it), factor 0.5 -> 1.0.',
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 12% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.|r', 'ProcChance': 12, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
 )
 
 
@@ -1665,7 +1679,7 @@ frostbite_12496 = spell(
     spell_icon_id=119,
     notes='pulled from existing data'
           ' Tooltip $s1 -> $h: the chance is ProcChance, $s1 reads 0 (2026-11-24, docs audit).',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\n|cFF9D9D9DCapstone Bonus: Increases the damage of your Frost spells against frozen targets based on your Mastery.|r', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\n|cFF9D9D9DCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.|r', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -1682,12 +1696,19 @@ frostbite_12497 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=12494),
-        Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=119, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=119,
     notes='pulled from existing data'
-          ' Tooltip $s1 -> $h: the chance is ProcChance, $s1 reads 0 (2026-11-24, docs audit).',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets based on your Mastery.', 'EffectBasePoints_2': -1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+          ' Tooltip $s1 -> $h: the chance is ProcChance, $s1 reads 0 (2026-11-24, docs audit).'
+          ' GS5 M1 (2026-11-28, strength group x1.5): eff2 DUMMY (the capstone marker MageMechanics reads) now carries the'
+          ' Mastery factor, 150 (bp 149 + die 1), shown on every rank as $12497s2.'
+          ' Effect 2 DUMMY 150 -> 200 (bp 149 -> 199) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage mastery x2).'
+          ' Effect 2 DUMMY 200 -> 175 (bp 199 -> 174) (2026-11-29, GS5 M3b, user ruling: Frost Mage mastery x1.75, option A).'
+          ' Effect 2 DUMMY 175 -> 150 (bp 174 -> 149) (2026-12-01, gear-scaling GS5 S8, user ruling Frost A: Frostbite capstone 175% -> 150% of Mastery, paired with the Ice Shards capstone 6% -> 8%).'
+          ' Effect 2 DUMMY 150 -> 115 (bp 149 -> 114) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trimmed to bring the 66->96 gain under x1.80, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 2 DUMMY 115 -> 120 (bp 114 -> 119) (2026-12-02, gear-scaling GS5 S19, user ruling: Frostbite capstone +5 to bring the 66->96 gain up toward x1.74-1.75 (S18 measured x1.724)).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Dealing direct Frost damage has a $h% chance to freeze the target for $12494d.  The freeze breaks on damage.\n\nCapstone Bonus: Increases the damage of your Frost spells against frozen targets by $12497s2% of your Mastery.', 'EffectBasePoints_2': 119, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectDieSides_2': 1, 'EffectSpellClassMaskA_2': 4096, 'EffectSpellClassMaskB_2': 4096, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassMask_2': 512, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -1938,8 +1959,9 @@ arcane_concentration_12606 = spell(
     ],
     spell_icon_id=212,
     notes='Arcane Mage rework (docs/reworks/arcane-mage-rework-design.md, Row 2): repoints stock Magic Attunement\'s slot (id 82) to (2,0). "Gives you a 5/10/15% chance of entering a Clearcasting state after casting a damaging spell." effect1 SPELL_AURA_PROC_TRIGGER_SPELL (42) triggering the real stock Clearcasting buff (12536), ProcTypeMask 87376 ("damaging spell hits", same as the real stock Arcane Concentration talent) - proc chance is the spell\'s own ProcChance column, not an effect value. No classmask on the trigger itself (ProcTypeMask already scopes it; the real talent\'s own classmask appears to be additional narrowing not needed here). "...and increases its damage by your Mastery" NOT built this phase - needs a live Player::GetMasteryPercentage() read when Clearcasting is consumed, likely extending spell_mage_clearcasting; deferred to Phase 3. raw_overrides/effects fully replaced (not merged) - the earlier version left stale classmask fields from Magic Attunement; caught and fixed.'
-          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40).',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 24% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1% and increases its damage by half of your Mastery.', 'ProcChance': 24, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
+          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40). GS5 M1 (2026-11-28):'
+          ' Mastery moved into a capstone clause, rank 3 (200076) only (MageMechanics gates it), factor 0.5 -> 1.0.',
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 24% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\n|cFF9D9D9DCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.|r', 'ProcChance': 24, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'ProcTypeMask': 87376},
 )
 
 
@@ -1959,7 +1981,7 @@ ice_shards_12672 = spell(
     ],
     spell_icon_id=1236,
     notes='warlock-rework AFFLICTION §4.8 (A1/A2): linked to hidden passive 200684 (180%).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 180% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 6%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 180% damage. This does not stack with other similar effects.\n\n|cFF9D9D9DCapstone Bonus: Increases damage against frozen targets by 8%.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_12672.id, 200684, type=2)
 
@@ -2223,11 +2245,12 @@ ice_shards_15047 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=5, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=1236,
-    notes='warlock-rework AFFLICTION §4.8 (A1/A2): eff1 crit-damage SpellMod zeroed, linked to hidden passive 200685 (199.5%); eff2 (real +6% vs frozen) untouched.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 200% damage. This does not stack with other similar effects.\n\nCapstone Bonus: Increases damage against frozen targets by 6%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='warlock-rework AFFLICTION §4.8 (A1/A2): eff1 crit-damage SpellMod zeroed, linked to hidden passive 200685 (199.5%); eff2 (real +6% vs frozen) untouched.'
+          ' Effect 2 DUMMY 6 -> 8% (bp 5 -> 7) (2026-12-01, gear-scaling GS5 S8, user ruling Frost A: paired with the Frostbite capstone 175% -> 150% of Mastery).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your spell critical strikes now deal 200% damage. This does not stack with other similar effects.\n\nCapstone Bonus: Increases damage against frozen targets by 8%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 linked_spell(ice_shards_15047.id, 200685, type=2)
 
@@ -2712,8 +2735,11 @@ arcane_potency_31571 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=12),
     ],
     spell_icon_id=2120,
-    notes='pulled from existing data',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data'
+          ' GS5 S14 (2026-12-01, user ruling Arcane A): Capstone Bonus Arcane Echo on rank 2 (grey on rank 1): an Arcane'
+          ' Blast critical strike has a 30% chance (x Proc Chance) to cast Arcane Echo 205103 for 50% of the hit'
+          ' (spell_mage_arcane_blast::HandleAfterHit, gated on HasAura(31572)).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.\n\n|cFF9D9D9DCapstone Bonus: Your Arcane Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2732,8 +2758,11 @@ arcane_potency_31572 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY, misc_value=12),
     ],
     spell_icon_id=2120,
-    notes='pulled from existing data',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data'
+          ' GS5 S14 (2026-12-01, user ruling Arcane A): Capstone Bonus Arcane Echo on rank 2 (grey on rank 1): an Arcane'
+          ' Blast critical strike has a 30% chance (x Proc Chance) to cast Arcane Echo 205103 for 50% of the hit'
+          ' (spell_mage_arcane_blast::HandleAfterHit, gated on HasAura(31572)).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the critical strike chance of your next damaging spell by $s1% after gaining Clearcasting or Presence of Mind.\n\nCapstone Bonus: Your Arcane Blast critical strikes have a 30% chance to echo, dealing 50% of their damage again as Arcane damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 34, 'EffectSpellClassMaskB_1': 2099200, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2791,13 +2820,12 @@ arcane_empowerment_31579 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=4, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108),
         Effect(type=65, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31579s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31579s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31579s1% and the damage of your Arcane Missiles by $31579s3%. In addition, increases the damage of all party and raid members within 100 yds by $31579s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31579s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 5% -> 15%, effect3 (Missiles +10%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66. 2026-11-29, gear-scaling GS5 P4 (user ruling): effect1 15% -> 20% (the P2 Missiles bonus never applied: its 0x800 mask is the channel 5143, the damage missile 7268 is 0x200000; Missile 7268 x0.60 pays for it).',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31579s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31579s1%. In addition, increases the damage of all party and raid members within 100 yds by $31579s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2813,13 +2841,12 @@ arcane_empowerment_31582 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=9, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=39, implicit_target_a=1, apply_aura=108),
         Effect(type=65, base_points=1, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31582s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31582s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31582s1% and the damage of your Arcane Missiles by $31582s3%. In addition, increases the damage of all party and raid members within 100 yds by $31582s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31582s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 10% -> 25%, effect3 (Missiles +20%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66. 2026-11-29, gear-scaling GS5 P4 (user ruling): effect1 25% -> 40% (the P2 Missiles bonus never applied: its 0x800 mask is the channel 5143, the damage missile 7268 is 0x200000; Missile 7268 x0.60 pays for it).',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31582s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31582s1%. In addition, increases the damage of all party and raid members within 100 yds by $31582s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -2835,13 +2862,12 @@ arcane_empowerment_31583 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=108),
+        Effect(type=EffectType.APPLY_AURA, base_points=59, implicit_target_a=1, apply_aura=108),
         Effect(type=65, base_points=2, implicit_target_a=1, apply_aura=79, misc_value=127, radius_yards=100.0),
-        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=108),
     ],
     spell_icon_id=90450,
-    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31583s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %.',
-    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31583s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31583s1% and the damage of your Arcane Missiles by $31583s3%. In addition, increases the damage of all party and raid members within 100 yds by $31583s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EffectSpellClassMaskC_1': 2048, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. Tooltip (2026-10-31 bug-fix batch L): description and aura description read their numbers through the explicit self-id form ($31583s1/s2/s3, as the stock text did for the party effect) instead of bare $sN, which showed up as literal "$s1%" in the talent tooltip: effect1 = Arcane Blast/Barrage damage %, effect2 = party/raid damage % (area aura 65), effect3 = Arcane Missiles damage %. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Arcane A): the Missiles bonus moves onto Arcane Blast and Arcane Barrage, effect1 15% -> 40%, effect3 (Missiles +30%, Arcane Missiles mask 0x800) removed; DPS-neutral at ilvl 66. 2026-11-29, gear-scaling GS5 P4 (user ruling): effect1 40% -> 60% (the P2 Missiles bonus never applied: its 0x800 mask is the channel 5143, the damage missile 7268 is 0x200000; Missile 7268 x0.60 pays for it).',
+    raw_overrides={'AttributesEx7': 268435456, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Increases all damage by $31583s2%.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Arcane Blast and Arcane Barrage spells by $31583s1%. In addition, increases the damage of all party and raid members within 100 yds by $31583s2%.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 536870912, 'EffectSpellClassMaskA_2': 32768, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3076,9 +3102,9 @@ empowered_fire_31656 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=6, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=33, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=6, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=3, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 1: scaling 7% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (33) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3087,7 +3113,8 @@ empowered_fire_31656 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +7% on Fireball and Pyroblast"
           " direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +7% on the Fireball, Pyroblast and "
           "Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance marker; "
-          "spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 6 -> 4 (+7% -> +5%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 4 -> 3 (+5% -> +4%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 33, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3104,9 +3131,9 @@ empowered_fire_31657 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=13, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=66, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=13, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=7, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 2: scaling 14% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (66) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3115,7 +3142,8 @@ empowered_fire_31657 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +14% on Fireball and "
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +14% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
-          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 13 -> 9 (+14% -> +10%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 9 -> 7 (+10% -> +8%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 67, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3132,9 +3160,9 @@ empowered_fire_31658 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=11, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
         Effect(type=EffectType.APPLY_AURA, base_points=100, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
-        Effect(type=EffectType.APPLY_AURA, base_points=19, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
+        Effect(type=EffectType.APPLY_AURA, base_points=11, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DOT),
     ],
     spell_icon_id=90451,
     notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,2) rank 3: scaling 20% (was 5/10/15), scoped to Fireball + Pyroblast (dword 0) and Living Bomb (dword 1, replacing stock's Frostfire Bolt). EFFECT_1 DUMMY = mana-return chance marker (100) for the Phase 3 rework of spell_mage_empowered_fire (1% base mana, was 2%). NOTE: the rank-3 'Living Bomb periodic can crit' capstone is a no-op on this fork - AuraEffect::CalcPeriodicCritChance lets every DoT crit unconditionally already; flagged in the playtest doc."
@@ -3143,7 +3171,8 @@ empowered_fire_31658 = spell(
           "scales with potency like every other talent: EFFECT_0 ADD_PCT_MODIFIER DAMAGE +20% on Fireball and "
           "Pyroblast direct damage (dword-0 mask 0x400001), EFFECT_2 ADD_PCT_MODIFIER DOT +20% on the Fireball, "
           "Pyroblast and Living Bomb DoTs (dword 0 0x400001, dword 1 0x20000). EFFECT_1 stays the mana-return chance "
-          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER.",
+          "marker; spell_mage_empowered_fire hooks EFFECT_0 as SPELL_AURA_ADD_PCT_MODIFIER."
+          ' Effects 1 and 3 base_points 19 -> 14 (+20% -> +15%; ranks 7/14/20% -> 5/10/15%) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform; the Fire-owned lever for Fireball, shared with Frost: Fire\'s Fireball x0.958, Pyroblast and Living Bomb\'s DoT take the rest on their own potency). Effect 1 / 3 base_points 14 -> 11 (+15% -> +12%) (2026-12-02, gear-scaling GS5 S18, user ruling: Fire Blast only -15%; the rest of Fire\'s trim on Empowered Fire 5/10/15% -> 4/8/12% (Fireball\'s Fire-only lever, also Pyroblast and Living Bomb\'s DoT) and Scorch x0.99).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Fireball, Pyroblast and Living Bomb spells by $s1%. Each time your Ignite talent causes damage, you have a $s2% chance to regain 1% of your base mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 4194305, 'EffectSpellClassMaskC_1': 4194305, 'EffectSpellClassMaskC_2': 131072, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 262144, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3154,6 +3183,13 @@ empowered_fire_31658 = spell(
 # (eff1 x Proc Chance) the only one.
 procs_on(-31656, proc_flags=0, school_mask=4, family_name=3, family_mask=(0x8000000, 0, 0), spell_phase_mask=2,
          chance=100.0)
+
+
+# Netherwind Focus 22007 (T2 8-piece, stock row family 3 mask 0x200021, HIT phase): GS5 P4 (2026-11-29, user ruling,
+# MISSILES-MASK-AUDIT finding 3). The stock mask aimed at the missile 7268 (0x200000), so each of the 5 missiles rolled
+# the 10% (about 41% per Missiles cast). Now the channel 5143 (0x800), Fireball (0x1) and Frostbolt (0x20) in the CAST
+# phase: one roll per cast, as the tooltip says ("after casting Arcane Missiles, Fireball, or Frostbolt").
+procs_on(22007, proc_flags=0, family_name=3, family_mask=(0x821, 0, 0), spell_type_mask=1, spell_phase_mask=1)
 
 
 frozen_core_31667 = spell(
@@ -3646,8 +3682,8 @@ missile_barrage_44404 = spell(
     ],
     spell_icon_id=3261,
     notes='pulled from existing data'
-          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3%, fire its missiles every .5 sec and increase its damage by half of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 12, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 12, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -3704,11 +3740,11 @@ hot_streak_44445 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=33, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 1: EFFECT_0 DUMMY is now the Mastery-scaling percentage (33) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
-    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes and deals increased damage equal to 33% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 1: EFFECT_0 DUMMY is now the Mastery-scaling percentage (33; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\n|cFF9D9D9DCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3724,11 +3760,11 @@ hot_streak_44446 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=66, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 2: EFFECT_0 DUMMY is now the Mastery-scaling percentage (66) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
-    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes and deals increased damage equal to 66% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 2: EFFECT_0 DUMMY is now the Mastery-scaling percentage (66; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\n|cFF9D9D9DCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3744,11 +3780,11 @@ hot_streak_44448 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=100, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=249, die_sides=1, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 3: EFFECT_0 DUMMY is now the Mastery-scaling percentage (100) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
-    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes and deals increased damage equal to 100% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 3: EFFECT_0 DUMMY is now the Mastery-scaling percentage (100; GS5 M1 2026-11-28: 200 = bp 199 + die 1, strength group x2, shown as $44448s1 on every rank; GS5 S5a 2026-11-30, user ruling Fire B: 300 = bp 299 + die 1; then 250 = bp 249 + die 1 after the S5a check, user 2026-11-30) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\nCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3927,10 +3963,11 @@ brain_freeze_44546 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 5, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 5 -> 10; new EFFECT_1 DUMMY = the direct damage bonus (+10%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +10% -> +15% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3947,10 +3984,11 @@ brain_freeze_44548 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=29, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 10, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 10 -> 20; new EFFECT_1 DUMMY = the direct damage bonus (+20%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +20% -> +30% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 20, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -3967,10 +4005,11 @@ brain_freeze_44549 = spell(
     range_yards=0.0,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.PROC_TRIGGER_SPELL, misc_value=23, trigger_spell=57761),
+        Effect(type=EffectType.APPLY_AURA, base_points=44, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2938,
-    notes='pulled from existing data',
-    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 15, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+    notes='pulled from existing data. 2026-11-29, gear-scaling GS5 P2 (user ruling: Proc Chance lever, PC-PROPOSALS Frost A plus the user\'s Fireball bonus): ProcChance 15 -> 30; new EFFECT_1 DUMMY = the direct damage bonus (+30%) of the Fireball that consumes this proc\'s Fireball! (57761), read by spell_mage_fireball. Direct damage bonus +30% -> +45% (2026-11-29, gear-scaling GS5 C7: keeps Frost neutral against the Fire-paid Fireball x0.86).',
+    raw_overrides={'AttributesEx3': 67633152, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Your Frost damage spells with chilling effects have a $h% chance to cause your next Fireball or Frostfire Bolt spell to be instant cast and cost no mana. A Fireball cast this way deals $s2% more direct damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': 64, 'EffectSpellClassMaskA_2': 512, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 30, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -4033,9 +4072,11 @@ enduring_winter_44561 = spell(
         Effect(type=EffectType.APPLY_AURA, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=90455,
-    notes="Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 9, Enduring Winter). effect1's duration bonus (5/10/15s) already matched spec exactly but was completely unscoped in the pulled data (no EffectSpellClassMask at all on this effect) -- SpellInfo::IsAffected treats an all-zero classmask as matching every spell in the family, which would have extended the duration of every Mage aura-bearing spell, not just Summon Water Elemental. Scoped explicitly to word B = 2048, Summon Water Elemental's (31687) own identity flag. effect2 (Replenishment proc) needed zero changes -- matches spec exactly already, including the existing base spell_proc row's 6-sec ICE (confirmed pre-existing, not part of this migration). effect3 (rank 3 only, capstone): new SPELL_AURA_DUMMY read by spell_mage_enduring_winter (OnEffectProc, spell_mage.cpp) -- extends the caster's active Water Elemental's despawn timer by 2 sec per qualifying Frostbolt cast (TempSummon::SetTimer; Pet inherits this directly through Guardian/Minion/TempSummon). No-ops if the pet is the permanent-glyph variant (no despawn timer to extend) or not summoned at all.",
+    notes="Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 9, Enduring Winter). effect1's duration bonus (5/10/15s) already matched spec exactly but was completely unscoped in the pulled data (no EffectSpellClassMask at all on this effect) -- SpellInfo::IsAffected treats an all-zero classmask as matching every spell in the family, which would have extended the duration of every Mage aura-bearing spell, not just Summon Water Elemental. Scoped explicitly to word B = 2048, Summon Water Elemental's (31687) own identity flag. effect2 (Replenishment proc) needed zero changes -- matches spec exactly already, including the existing base spell_proc row's 6-sec ICE (confirmed pre-existing, not part of this migration). effect3 (rank 3 only, capstone): new SPELL_AURA_DUMMY read by spell_mage_enduring_winter (OnEffectProc, spell_mage.cpp) -- extends the caster's active Water Elemental's despawn timer by 2 sec per qualifying Frostbolt cast (TempSummon::SetTimer; Pet inherits this directly through Guardian/Minion/TempSummon). No-ops if the pet is the permanent-glyph variant (no despawn timer to extend) or not summoned at all."
+          ' GS5 S8 (2026-12-01, bug fix): the capstone never extended the elemental - the talent aura proc shares the -44557 spell_proc row 6 s Replenishment cooldown, and it moved the TempSummon timer a Pet never reads. The extension moved to spell_mage_frostbolt_icicles (116 AfterCast: HasAura(44561), Pet::SetDuration +2 s); the spell_mage_enduring_winter binding is retired, effect3 stays as the capstone marker.',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the duration of your Summon Water Elemental spell by $/1000;s1 sec and your Frostbolt spell has a $h% chance to grant up to 10 party or raid members mana regeneration equal to 1% of their maximum mana per 5 sec for $57669d.  This effect cannot occur more often than once every $m2 sec.\n\nCapstone Bonus: While your Water Elemental is active, each Frostbolt you cast extends its duration by 2 sec.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectSpellClassMaskA_2': 2048, 'EffectSpellClassMaskB_2': 1024, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'EffectSpellClassMaskB_1': 2048},
 )
+unbind_script(enduring_winter_44561, 'spell_mage_enduring_winter')
 
 
 chilled_to_the_bone_44566 = spell(
@@ -4159,8 +4200,8 @@ missile_barrage_54486 = spell(
     ],
     spell_icon_id=3261,
     notes='pulled from existing data'
-          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3%, fire its missiles every .5 sec and increase its damage by half of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 23, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 23, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -4180,8 +4221,9 @@ missile_barrage_54488 = spell(
     ],
     spell_icon_id=3261,
     notes='pulled from existing data'
-          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3%, fire its missiles every .5 sec and increase its damage by half of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 35, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
+          ' Tooltip: Frostfire Bolt out (spell_mage_missile_barrage rejects it), Mastery at the live half rate in (2026-11-25, user ruling 40). GS5 M1 (2026-11-28): Mastery moved into a capstone clause, rank 3 (54488) only (spell_mage_missile_barrage_proc gates it), factor 0.5 -> 1.0. Slow, Starfire and Moonfire are in the script but the stock spell_proc row (-44404, mage family mask, damage only) never lets them reach it.'
+          ' GS5 S14 (2026-12-01, user ruling Arcane C): the clause 150% -> 175% of Mastery (ARCANE_MASTERY_FACTOR 1.75).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives your Arcane Blast a $h% chance, and your Arcane Barrage, Fireball and Frostbolt spells a ${$h/2}% chance to reduce the channeled duration of the next Arcane Missiles spell by $44401s1%, reduce the mana cost by $44401s3% and fire its missiles every .5 sec.\n\nCapstone Bonus: Your Missile Barrage-empowered Arcane Missiles also deal increased damage equal to 175% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 35, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3},
 )
 
 
@@ -4558,14 +4600,17 @@ frozen_core_piercing_cold_200019 = spell(
     range_yards=40.0,
     duration_ms=8000,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, sp_potency=16.651, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
+        Effect(type=EffectType.APPLY_AURA, sp_potency=15.7142, potency_kind='periodic', implicit_target_a=6, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=2000),
     ],
     spell_icon_id=2132,
     notes='Frost Mage rework (docs/frost-mage-redesign.md sec 4 Row 5, Frozen Core capstone). Triggered only (spell_mage_frozen_core, spell_mage.cpp) on an Ice Lance critical strike against a frozen target. 80 base damage/tick (EffectBasePoints stored 79), 4 ticks over 8 sec -- modest, first-pass tuning value like this session\'s other new proc-only spells. \'Does not stack, refreshes on reapplication\' is free from native single-target same-spell-ID reapplication, no extra data needed. Playtest bugfix (2026-08-27, user call): range_yards was left blank, which reuse.py\'s range_index() defaults to RangeIndex 0 (self-only/no-range sentinel) - same root cause as the Shattering Cold bug found the same session. Since this is cast at the enemy target (not self), that silently blocked the DoT from ever landing. Set to 40 to match the other enemy-targeted triggered spells in this file (Glacial Spike, Shattering Cold, Flurry, Icy Bite/Shatter). Playtest bugfix #2 (2026-08-28, user call, "DoT lands on the caster, not the target"): effect1\'s implicit_target_a was 1 (TARGET_UNIT_CASTER/self) - wrong for an effect meant to land on the enemy target that caster->CastSpell(target, ...) in spell_mage_frozen_core (spell_mage.cpp) explicitly passes in; a self-implicit-target effect ignores the explicit CastSpell target and always resolves to the caster regardless. Set to 6 (TARGET_UNIT_TARGET_ENEMY) to match every other enemy-targeted triggered spell in this file. | potency system P5 (Mage pass): converted to sp_potency=22.4 (mage-potency-proposals.txt). Dropped the dead `coeff_weight=0.05` kwarg (lib/build.py: never wired into spell_bonus_data by this build - the report\'s own live-DB read confirms the coefficient was 0.000 live, not the claimed 0.05). DefenseType 0 -> 1 (2026-11-01, potency audit fix F4): DmgClass NONE made SpellDamageBonusDone / SpellHealingBonusDone return the bare base, so the generated spell power coefficient never applied; MAGIC lets it through (and allows spell crit).'
           ' Effect 1 sp_potency 22.4 -> 17.248 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 17.248 -> 17.9379 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Frost Mage x1.04 on Ice Lance, Glacial Spike, Frostbolt, Frozen Orb, Flurry and Piercing Cold).'
           ' Effect 1 sp_potency 17.9379 -> 17.4356 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 17.4356 -> 16.651 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 17.4356 -> 16.651 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 16.651 -> 16.0349 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 16.0349 -> 16.4358 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 16.4358 -> 15.7142 (x0.98 of the pre-S17 16.0349) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'AuraDescription_Lang_enUS': "Frost damage over time, pierced into the target's core.", 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Frost damage over time, pierced into the target's core.", 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50, 'DefenseType': 1},
 )
 unbind_bonus_coefficients(frozen_core_piercing_cold_200019)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -4783,8 +4828,16 @@ arcane_concentration_200076 = spell(
     ],
     spell_icon_id=212,
     notes='Arcane Mage rework (docs/reworks/arcane-mage-rework-design.md, Row 2): Arcane Concentration rank 3 - the stock talent this reuses (id 82, Magic Attunement) only had 2 ranks, so this rank is a newly-minted row rather than an edit to an existing spell.'
-          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40).',
-    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 36% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1% and increases its damage by half of your Mastery.', 'ProcChance': 36, 'ProcTypeMask': 87376, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
+          ' Tooltip: what Clearcasting does, Mastery at the live half rate (2026-11-25, user ruling 40). GS5 M1 (2026-11-28):'
+          ' Mastery moved into a capstone clause, rank 3 (200076) only (MageMechanics gates it), factor 0.5 -> 1.0.'
+          ' GS5 S12 (2026-12-01, user ruling Arcane): the clause adds Arcane Overload +150% of Mastery'
+          ' (spell_mage_arcane_overload, ARCANE_OVERLOAD_MASTERY_PCT, gated on HasAura(200076)); the 200092 shares'
+          ' 90/90% -> 85/85% pay for it at ilvl 66. GS5 S13 (2026-12-01, user ruling Arcane: no haste on Overload,'
+          ' more Mastery instead): Overload 150% -> 500% of Mastery, the 200092 shares 85/85% -> 70/70%; the'
+          ' Clearcasting half stays 150%. GS5 S14 (2026-12-01, user ruling Arcane A + C): Overload back to 150% and'
+          ' shares 85/85%; the Clearcasting half 150% -> 175% (MageMechanics ARCANE_MASTERY_FACTOR 1.75, shared with'
+          ' Missile Barrage rank 3).',
+    raw_overrides={'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Gives you a 36% chance of entering a Clearcasting state after casting a damaging spell. Clearcasting reduces the mana cost of your next damage spell by $/10;12536s1%.\n\nCapstone Bonus: Clearcasting also increases the damage of the spell it empowers by 175% of your Mastery, and your Arcane Overload\'s damage is increased by 150% of your Mastery.', 'ProcChance': 36, 'ProcTypeMask': 87376, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
 
@@ -5276,8 +5329,9 @@ arcane_mastery_200085 = spell(
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=1976,
-    notes='Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch C) - shared marker for Arcane Concentration\'s (2,0) and Missile Barrage\'s (5,0) Mastery clause (System Rulings: one shared hook). base_points computed live at grant time (player->GetMasteryPercentage() * 0.5, matching System Rulings\' "roughly half the coefficient of Fire\'s/Frost\'s single hook" - Frost\'s own Frostbite capstone applies GetMasteryPercentage() at full weight, unscaled), read in MageMechanics.cpp::ApplyDoneDamagePctMods. die_sides=0 so the CastCustomSpell-injected value is used exactly as passed.',
-    raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Damage of your next spell increased by your Mastery.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Empowered by Mastery.'},
+    notes='Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch C) - shared marker for Arcane Concentration\'s (2,0) and Missile Barrage\'s (5,0) Mastery clause (System Rulings: one shared hook). base_points computed live at grant time (player->GetMasteryPercentage() * 0.5, matching System Rulings\' "roughly half the coefficient of Fire\'s/Frost\'s single hook" - Frost\'s own Frostbite capstone applies GetMasteryPercentage() at full weight, unscaled), read in MageMechanics.cpp::ApplyDoneDamagePctMods. die_sides=0 so the CastCustomSpell-injected value is used exactly as passed. GS5 M1 (2026-11-28): the amount is unused (Mastery is read live), the factor is now 1.0 (ARCANE_MASTERY_FACTOR) and the marker is granted only with Arcane Concentration 3/3 (Clearcasting) or Missile Barrage 3/3 (the capstone clauses).'
+          ' Tooltip 150% -> 175% (2026-12-01, gear-scaling GS5 S14, user ruling Arcane C: ARCANE_MASTERY_FACTOR 1.75).',
+    raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Damage of your next spell increased by 175% of your Mastery.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Empowered by Mastery.'},
 )
 
 
@@ -5406,10 +5460,14 @@ arcane_overload_200092 = spell(
     range_yards=30.0,
     effects=[
         Effect(type=EffectType.SCHOOL_DAMAGE, die_sides=0, implicit_target_a=6, misc_value=6),
-        Effect(type=EffectType.DUMMY, base_points=60, die_sides=0, implicit_target_a=6),
+        Effect(type=EffectType.DUMMY, base_points=75, die_sides=0, implicit_target_a=6),
         # Both shares are shown in 200079's tooltip ($200092s2% / $200092s3%), so they are round numbers (GS3 review fix,
         # 2026-11-27): 60% of the mana spent and 60% of spell power (was 62 and round(34 x 0.975 x 0.926 x SP_COEF_SCALE) = 59).
-        Effect(type=EffectType.DUMMY, base_points=60, die_sides=0, implicit_target_a=6),
+        # GS5 C1 (2026-11-29): both 60 -> 90. GS5 S12 (2026-12-01): both 90 -> 85 (Overload +150% of Mastery).
+        # GS5 S13 (2026-12-01): both 85 -> 70 (Overload +500% of Mastery). GS5 S14 (2026-12-01): back to 85 (Overload
+        # +150% of Mastery again; the Arcane Echo capstone and the 175% Clearcasting / Missile Barrage clause instead).
+        # GS5 step 5 (2026-12-02): both 85 -> 75 (Arcane x0.877 ilvl 66 retune, x0.882 on the rounded shares).
+        Effect(type=EffectType.DUMMY, base_points=75, die_sides=0, implicit_target_a=6),
     ],
     spell_icon_id=2210,
     notes="Bugfix (playtest report, 2026-09-08) - implicit_target_a was 1 (TARGET_UNIT_CASTER), a leftover default that made this sub-spell always hit the caster instead of the passed CastCustomSpell target ('Arcane Overload deals damage to you and not the target'); fixed to 6 (TARGET_UNIT_TARGET_ENEMY). misc_value (the SPELL_EFFECT_SCHOOL_DAMAGE school index, 0=Physical/6=Arcane - distinct from the row's own SchoolMask column, which was already 64/Arcane) was left at its 0 default, so the hit rolled as Physical damage ('needs to be in the Arcane School'); fixed to 6. Original note: Arcane Mage rework (docs/arcane-mage-rework-design.md, Phase 3 Batch D) - Arcane Overload's (10,1) actual damage-dealing sub-spell, hit once per target (primary + AoE-around-caster, apps/dbc-tools' own 200079 effect2) by spell_mage_arcane_overload. die_sides=0 so the CastCustomSpell-injected value (mana spent + placeholder spell power coefficient, with falloff beyond 5 targets) is used exactly as passed."
@@ -5418,8 +5476,42 @@ arcane_overload_200092 = spell(
           ' Effect 3 base_points 45 -> 34 (the 45% spell power share x0.764 = 34.38, rounded) (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Arcane x0.764).'
           ' Effect 2 base_points 69 -> 67 (the 69% mana-spent share x0.975 = 67.3, rounded), effect 3 base_points 66 -> 64 (round(34 x 0.975 x SP_COEF_SCALE) = 63.98) (2026-11-26, raid-buff-sets retune R1, user ruling: Arcane x0.975; the integer rounding lands at x0.971 and x0.970).'
           ' Effect 2 base_points 67 -> 62 (x0.926 = 62.0), effect 3 base_points 64 -> 59 (round(34 x 0.975 x 0.926 x SP_COEF_SCALE) = 59.3) (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Arcane x0.926).'
-          ' Effect 2 base_points 62 -> 60 and effect 3 base_points 59 -> 60 (2026-11-27, gear-scaling GS3 review fix, both shares are now shown in 200079\'s tooltip as $200092s2% / $200092s3%, so they are round numbers; effect 3 is now a literal, no longer round(34 x 0.975 x 0.926 x SP_COEF_SCALE)).',
+          ' Effect 2 base_points 62 -> 60 and effect 3 base_points 59 -> 60 (2026-11-27, gear-scaling GS3 review fix, both shares are now shown in 200079\'s tooltip as $200092s2% / $200092s3%, so they are round numbers; effect 3 is now a literal, no longer round(34 x 0.975 x 0.926 x SP_COEF_SCALE)).'
+          ' Effects 2 and 3 base_points 60 -> 90 (2026-11-29, gear-scaling GS5 C1, user ruling: Arcane Overload 60/60% -> 90/90%, the Cooldown Haste lever, paid for by Arcane Blast x0.89 with Arcane Power 25%).'
+          ' Effects 2 and 3 base_points 90 -> 85 (2026-12-01, gear-scaling GS5 S12, user ruling Arcane: Overload\'s damage +150% of Mastery as Arcane Concentration r3\'s Capstone Bonus; the shares hold ilvl 66).'
+          ' Effects 2 and 3 base_points 85 -> 70 (2026-12-01, gear-scaling GS5 S13, user ruling Arcane: no haste on Overload; its Mastery clause 150% -> 500% instead, the shares hold ilvl 66 (est. -0.4%)).'
+          ' Effects 2 and 3 base_points 70 -> 85 (2026-12-01, gear-scaling GS5 S14, user ruling Arcane A + C: S13\'s Overload raise reverted, Overload back to +150% of Mastery; growth moves to the Arcane Echo capstone on Arcane Potency and the Clearcasting / Missile Barrage clause at 175%).'
+          ' Effects 2 and 3 base_points 85 -> 75 (x0.882) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Arcane x0.877 uniform; the Arcane Overload shares 85 -> 75 (x0.882, round tooltip numbers), the other Arcane damage x0.876 to land 1,520).',
     raw_overrides={'BaseLevel': 80, 'SpellLevel': 80, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 6, 'SpellClassSet': 3, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'Name_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Arcane damage.', 'SpellClassMask_3': 2},
+)
+
+# GS5 S14 (2026-12-01, user ruling Arcane A): Arcane Potency rank 2's Capstone Bonus, Arcane Echo. Id 205103 from the
+# mage slice (ids.yaml `mage`).
+arcane_echo_205103 = spell(
+    id=205103,
+    name='Arcane Echo',
+    school=School.ARCANE,
+    attributes=0,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=50000.0,
+    effects=[
+        Effect(type=EffectType.SCHOOL_DAMAGE, die_sides=0, implicit_target_a=6, misc_value=6),
+    ],
+    spell_icon_id=2294,
+    notes="GS5 S14 (2026-12-01, user ruling Arcane A, gear-scaling.S13-ARCANE-TALENTS.md option A): Arcane Potency"
+          " rank 2's (31572) Capstone Bonus. spell_mage_arcane_blast::HandleAfterHit rolls 30% x Proc Chance on each"
+          " Arcane Blast critical strike on its enemy target and casts this with bp0 = 50% of the crit's dealt damage"
+          " (CastCustomSpell, TRIGGERED_FULL_MASK). No potency of its own (the amount is bp0 only; the Chaos Echo time"
+          " basis bug cannot apply). AttributesEx2 CANT_CRIT; AttributesEx3 ALWAYS_HIT | SUPPRESS_CASTER_PROCS |"
+          " IGNORE_CASTER_MODIFIERS (the Blast hit already carried every caster-side modifier, Mastery and Versatility"
+          " included, and the echo triggers nothing: no Clearcasting, Missile Barrage or Netherwind Presence);"
+          " AttributesEx5 NO_PARTIAL_RESISTS. Target-side taken modifiers still apply, as on the Ignite tick 200098."
+          " No family mask, so no mage SpellMod reaches it. Arcane Blast's icon and visual.",
+    raw_overrides={'AttributesEx2': 536870912, 'AttributesEx3': 537198592, 'AttributesEx5': 8388608, 'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellPriority': 50, 'SpellVisualID_1': 7749, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Echoes an Arcane Blast critical strike, dealing 50% of its damage again as Arcane damage.', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 
@@ -5481,8 +5573,8 @@ meteor_impact_200096 = spell(
     radius_yards=8.0,
     duration_ms=4000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=131.8367, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
-        Effect(type=EffectType.PERSISTENT_AREA_AURA, sp_potency=41.257, potency_kind='periodic', implicit_target_a=28, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=125.7163, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
+        Effect(type=EffectType.PERSISTENT_AREA_AURA, sp_potency=39.3417, potency_kind='periodic', implicit_target_a=28, apply_aura=AuraType.PERIODIC_DAMAGE, amplitude=1000, radius_yards=8.0),
     ],
     spell_icon_id=1516,
     notes="Fire Mage rework sec 2 - Meteor's impact + ground burn, cast by spell_mage_meteor 3 sec after the player's Meteor (200095). Same shape as Flamestrike (2120): effect1 direct damage to every enemy in the 8yd area, effect2 a 4-sec persistent ground aura ticking every 1 sec. Budget (user call, 2026-09-15): ~2x Flamestrike - direct 751+14.1/lvl (die 41) vs Flamestrike's 51+7.4955/lvl anchored at Meteor's own SpellLevel 58; burn 160+3.3/lvl per 1-sec tick x4 vs Flamestrike's 84->117 per 2-sec tick x4. Only the impact can crit -> only the impact banks Ignite (sec 4.1a); the burn is periodic and never does. SpellVisualID_1 90003 (patch_mage_vfx_models.py) - superseded the earlier Flamestrike reuse (10383) now that a purpose-built Ascension model exists: InstantAreaKit + PersistentAreaKit both point at the same kit wrapping mage_meteor_impactstate_world, so the burst and the 4-sec ground-burn's own visual are the same asset (its name suggests it's already a combined burst+decal, not two separate assets - see docs/reworks/fire-mage-rework.md). | potency system P5 (Mage pass): eff1 converted to sp_potency=299.1 (mage-potency-proposals.txt). eff2 (PERSISTENT_AREA_AURA burn) is invisible to potency_report.py's classifier (same gap P4 found on Rain of Fire, also hit on Flamestrike eff2 this stage) - converted by hand to sp_potency=93.6, the base-damage-implied potency from its live 160+3.3/lvl @ 1s tick (V60=167) vs its old explicit 0.15 dot_bonus (52.5-implied) - a notably large (~78%) disagreement, well above every other row this stage, flagged prominently for review since it wasn't independently user-reviewed and the two source numbers disagree far more than usual."
@@ -5495,7 +5587,8 @@ meteor_impact_200096 = spell(
           ' Effect 1 sp_potency 152.3688 -> 143.2367 Effect 2 sp_potency 47.6822 -> 44.8213 (2026-11-26, raid-buff-sets retune R3, user ruling: Fire x0.94).'
           ' Effect 1 sp_potency 152.3688 -> 147.7977 Effect 2 sp_potency 47.6822 -> 46.2518 (2026-11-26, raid-buff-sets retune R4: Fire x0.97 instead of x0.94, R3 measured 1,448).'
           ' Effect 1 sp_potency 147.7977 -> 138.3386 Effect 2 sp_potency 46.2518 -> 43.2917 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Fire x0.936).'
-          ' sp_potency 138.3386 -> 131.8367 sp_potency 43.2917 -> 41.257 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).',
+          ' sp_potency 138.3386 -> 131.8367 sp_potency 43.2917 -> 41.257 (2026-11-27, gear-scaling GS3 R2, user ruling: Fire x0.953; Fire 1,571 -> ~1,520, Fireball untouched (shared with Frost)).'
+          ' Effect 1 sp_potency 131.8367 -> 125.7163, Effect 2 sp_potency 41.257 -> 39.3417 (x0.954) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Fire x0.954 uniform).',
     raw_overrides={'BaseLevel': 58, 'SpellLevel': 58, 'CastingTimeIndex': 1, 'DefenseType': 1, 'EquippedItemClass': -1, 'InterruptFlags': 0, 'PreventionType': 1, 'ProcChance': 101, 'SpellClassSet': 3, 'SpellClassMask_3': 32, 'SpellPriority': 50, 'SpellVisualID_1': 90003, 'Targets': 64, 'AttributesEx': 268435592, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Deals {pot1} Fire damage to all enemies in the area and burns the ground for {pot2.total} Fire damage over $d.', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '{pot2} Fire damage every $t2 sec.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
@@ -5772,11 +5865,11 @@ fanned_flames_200108 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=5, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=15, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 1: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (15) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
-    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 1', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 15% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 1: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (15) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 5 -> 15, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
+    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 1', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 15% chance to make your next Scorch instant cast and deal 200% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 
 
@@ -5792,11 +5885,11 @@ fanned_flames_200109 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=10, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=30, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 2: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (30) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
-    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 2', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 30% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 2: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (30) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 10 -> 30, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
+    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 2', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 30% chance to make your next Scorch instant cast and deal 200% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 
 
@@ -5812,11 +5905,11 @@ fanned_flames_200110 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.APPLY_AURA, base_points=15, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
+        Effect(type=EffectType.APPLY_AURA, base_points=45, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 3: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (45) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3.",
-    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 3', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 45% chance to make your next Scorch instant cast and deal 100% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (7,1) rank 3: new talent on repurposed stock talent id 24 (Molten Shields). EFFECT_0 DUMMY = proc chance marker (45) for Phase 3's Living Bomb tick script (2.5 sec ICD, per tick per target) by icon 3173 (Fire and Brimstone). Everything else (the instant/+100% Scorch buff, the non-crit Ignite banking) is Phase 3. 2026-11-29, gear-scaling GS5 P2 (user ruling: PC-PROPOSALS Fire A): base_points 15 -> 45, back to the documented and tooltip value (the 5/10/15 cut came in 3cd0ea260); Fireball and Pyroblast x0.89 pay for it.",
+    raw_overrides={'BaseLevel': 1, 'SpellLevel': 1, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'NameSubtext_Lang_enUS': 'Rank 3', 'Description_Lang_enUS': 'Your Living Bomb periodic damage has a 45% chance to make your next Scorch instant cast and deal 200% increased damage. This Scorch adds 100% of its damage to your Ignite even if it does not critically strike.'},
 )
 
 
@@ -5962,11 +6055,11 @@ fanned_flames_ready_200118 = spell(
     duration_ms=15000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-101, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.CASTING_TIME),
-        Effect(type=EffectType.APPLY_AURA, base_points=99, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
+        Effect(type=EffectType.APPLY_AURA, base_points=199, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER, misc_value=SpellModOp.DAMAGE),
     ],
     spell_icon_id=3173,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 3 (7,1) - 'next Scorch instant cast and deal 100% increased damage.' Same non-charge-consumption shape as the stock Firestarter buff (54741, ProcCharges=0) - explicitly removed by spell_mage_scorch's AfterCast, not the engine's charge system, matching this codebase's existing precedent (spell_mage_missile_barrage_proc is consumed by spell_mage_arcane_missiles the same way). Both effects scoped to Scorch alone (EffectSpellClassMaskA_1/B_1 = 16). 15s safety-net duration so it can't linger forever if the mage never casts Scorch (spec gives no expiry; a persistent 45/45%-uptime buff with no cap would be a bug, not a feature). No `attributes=464`/DO_NOT_DISPLAY here (unlike the hidden ICD/DUMMY markers elsewhere in this file) - this is a real player-facing buff that must show in the aura bar so the player knows to use their empowered Scorch (bug found via playtest 2026-09-16: the buff was applying mechanically but invisibly). Second bug found via playtest 2026-09-17, same root cause: `EquippedItemClass` was never overridden, so it defaulted to 0 (ITEM_CLASS_CONSUMABLE). That's harmless on a passive spell (Spell::CheckCast skips CheckItems() for passive spells entirely) but once this spell went non-passive to fix the display bug above, every cast started failing SPELL_FAILED_EQUIPPED_ITEM_CLASS (an unhandled case in Player::HasItemFitToSpellRequirements's switch falls through to false) - confirmed live via debug logging (icdResult=255 passive-ICD-marker success vs readyResult=29 this spell's failure, same tick). `EquippedItemClass: -1` (matching every other real spell in this codebase) is required on any spell that's both non-passive and player-self-cast.",
-    raw_overrides={'SpellClassSet': 3, 'AttributesEx': 128, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'EffectSpellClassMaskA_1': 16, 'EffectSpellClassMaskB_1': 16, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': '', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Next Scorch is instant cast and deals 100% increased damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 3 (7,1) - 'next Scorch instant cast and deal 100% increased damage.' Same non-charge-consumption shape as the stock Firestarter buff (54741, ProcCharges=0) - explicitly removed by spell_mage_scorch's AfterCast, not the engine's charge system, matching this codebase's existing precedent (spell_mage_missile_barrage_proc is consumed by spell_mage_arcane_missiles the same way). Both effects scoped to Scorch alone (EffectSpellClassMaskA_1/B_1 = 16). 15s safety-net duration so it can't linger forever if the mage never casts Scorch (spec gives no expiry; a persistent 45/45%-uptime buff with no cap would be a bug, not a feature). No `attributes=464`/DO_NOT_DISPLAY here (unlike the hidden ICD/DUMMY markers elsewhere in this file) - this is a real player-facing buff that must show in the aura bar so the player knows to use their empowered Scorch (bug found via playtest 2026-09-16: the buff was applying mechanically but invisibly). Second bug found via playtest 2026-09-17, same root cause: `EquippedItemClass` was never overridden, so it defaulted to 0 (ITEM_CLASS_CONSUMABLE). That's harmless on a passive spell (Spell::CheckCast skips CheckItems() for passive spells entirely) but once this spell went non-passive to fix the display bug above, every cast started failing SPELL_FAILED_EQUIPPED_ITEM_CLASS (an unhandled case in Player::HasItemFitToSpellRequirements's switch falls through to false) - confirmed live via debug logging (icdResult=255 passive-ICD-marker success vs readyResult=29 this spell's failure, same tick). `EquippedItemClass: -1` (matching every other real spell in this codebase) is required on any spell that's both non-passive and player-self-cast. 2026-11-29, gear-scaling GS5 P4 (user ruling, P4-PROPOSALS Fire A): eff1 damage +100% -> +200% (base_points 99 -> 199); the +100% Scorch was worth about the Fireball it displaced. Fireball and Pyroblast x0.93 pay for it.",
+    raw_overrides={'SpellClassSet': 3, 'AttributesEx': 128, 'CastingTimeIndex': 1, 'EquippedItemClass': -1, 'ProcChance': 101, 'EffectSpellClassMaskA_1': 16, 'EffectSpellClassMaskB_1': 16, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': '', 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Next Scorch is instant cast and deals 200% increased damage.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 
@@ -6298,7 +6391,7 @@ waterbolt_31707 = spell(
     range_yards=45.0,
     duration_ms=-1,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=48.9468, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=40.6499, potency_kind='direct', implicit_target_a=6),
     ],
     spell_icon_id=176,
     notes="pulled from existing data. Potency system P8: Water Elemental's own spellbook cast (no "
@@ -6310,7 +6403,11 @@ waterbolt_31707 = spell(
           ' Effect 1 sp_potency 91.3 -> 68.48 (2026-10-31, DPS balance pass 1031, user ruling: Frost damage -25%).'
           ' Effect 1 sp_potency 68.48 -> 52.7296 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 52.7296 -> 51.2532 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 51.2532 -> 48.9468 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 51.2532 -> 48.9468 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 48.9468 -> 47.1358 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 47.1358 -> 41.4795 (x0.88) (2026-12-01, gear-scaling GS5 S7, user ruling: the Water Elemental inherits the mage\'s crit, haste and Versatility (Elemental Mirror 202285 / 202286); ilvl 66 counter: crit 11.6% -> 27% at 150% = x1.073, haste 48 rating = x1.048, Versatility 38 / 28 = x1.014, x1.140 -> x0.877).'
+          ' Effect 1 sp_potency 41.4795 -> 42.5165 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 42.5165 -> 40.6499 (x0.98 of the pre-S17 41.4795) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'CastingTimeIndex': 20, 'InterruptFlags': 15, 'ProcChance': 101, 'BaseLevel': 50, 'SpellLevel': 50, 'Speed': 16.0, 'EquippedItemClass': -1, 'SpellVisualID_1': 7875, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188, 'Description_Lang_enUS': 'Deals {pot1} Frost damage to the target.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712188, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'SpellClassSet': 5, 'SpellClassMask_1': 4096, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 unbind_bonus_coefficients(waterbolt_31707)  # stale spell_bonus_data row overrode the potency coefficient (D1)
@@ -6336,7 +6433,7 @@ freeze_33395 = spell(
     range_yards=45.0,
     duration_ms=8000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=26.7321, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=25.2281, potency_kind='direct', implicit_target_a=16, radius_yards=8.0),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, mechanic=Mechanic.ROOT, implicit_target_a=16, apply_aura=AuraType.MOD_ROOT, radius_yards=8.0),
     ],
     spell_icon_id=193,
@@ -6347,7 +6444,10 @@ freeze_33395 = spell(
           "implied a far lower 6.8 - base wins by default."
           ' Effect 1 sp_potency 37.4 -> 28.798 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Frost x0.770).'
           ' Effect 1 sp_potency 28.798 -> 27.9917 (2026-11-26, raid-buff-sets retune R1, user ruling: Frost x0.972).'
-          ' Effect 1 sp_potency 27.9917 -> 26.7321 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).',
+          ' Effect 1 sp_potency 27.9917 -> 26.7321 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Frost x0.955).'
+          ' Effect 1 sp_potency 26.7321 -> 25.743 (x0.963; GS5 M3b 2026-11-29: Frost mastery x1.75, trim eased to -3.7%) (2026-11-28, gear-scaling GS5 M3, user ruling: Frost Mage -5% DPS-neutral trim).'
+          ' Effect 1 sp_potency 25.743 -> 26.3866 (x1.025) (2026-12-02, gear-scaling GS5 S17, user ruling: Frost Mage mastery trim (Frostbite capstone 150% -> 115% of Mastery) lowers the 66->96 gain, Frost-only damage x1.025 holds ilvl 66).'
+          ' Effect 1 sp_potency 26.3866 -> 25.2281 (x0.98 of the pre-S17 25.743) (2026-12-02, gear-scaling GS5 S18, user ruling: S17 measured Frost Mage 1,553 at ilvl 66; the Frost-only compensation x1.025 -> x0.98 lands ~1,520, Frostbite stays 115%).',
     raw_overrides={'AttributesEx': 131208, 'AttributesEx4': 160, 'Targets': 64, 'CastingTimeIndex': 1, 'InterruptFlags': 8, 'ProcTypeMask': 664232, 'ProcChance': 100, 'BaseLevel': 50, 'SpellLevel': 50, 'EquippedItemClass': -1, 'SpellVisualID_1': 8058, 'SpellPriority': 50, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712172, 'Description_Lang_enUS': 'Blasts enemies in a $a1 yard radius for {pot1} Frost damage and freezes them in place for up to $d.  Damage caused may interrupt the effect.', 'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Frozen in place.', 'AuraDescription_Lang_Mask': 16712190, 'SpellClassSet': 3, 'DefenseType': 1, 'PreventionType': 1, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 

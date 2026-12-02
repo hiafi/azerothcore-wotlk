@@ -202,7 +202,7 @@ private:
             Unit* caster = GetCaster();
             if (caster && caster->HasAura(Warlock::SPELL_IMPROVED_BANE_OF_AGONY_R2))
                 if (Player* player = caster->ToPlayer())
-                    AddPct(amount, player->GetMasteryPercentage());
+                    AddPct(amount, player->GetMasteryPercentage() * Warlock::AFFLICTION_MASTERY_PCT / 100.0f);
 
             _snapshot = amount;
             _resnapshot = false;
@@ -332,7 +332,7 @@ class spell_warl_unstable_affliction_affliction : public AuraScript
 
         if (caster->HasAura(Warlock::SPELL_PANDEMIC_R2))
             if (Player* player = caster->ToPlayer())
-                AddPct(amount, player->GetMasteryPercentage());
+                AddPct(amount, player->GetMasteryPercentage() * Warlock::AFFLICTION_MASTERY_PCT / 100.0f);
     }
 
     void HandleExpire(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)

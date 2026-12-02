@@ -26,6 +26,7 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CritOverflow.h"
 #include "DataMap.h"
 #include "Duration.h"
 #include "GameTime.h"
@@ -139,8 +140,7 @@ namespace Druid
         if (player->getClass() == CLASS_DRUID)
             doneTotalMod *= GetFeralDamageDoneMultiplier(player, victim, spellProto, spellProto->GetSchoolMask());
 
-        // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse" (§0.13's
-        // AddPct correction already folded into the Mastery step below).
+        // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse".
         SpellSchoolMask const schoolMask = spellProto->GetSchoolMask();
         bool const nature = (schoolMask & SPELL_SCHOOL_MASK_NATURE) != 0;
         bool const arcane = (schoolMask & SPELL_SCHOOL_MASK_ARCANE) != 0;
@@ -161,11 +161,15 @@ namespace Druid
         }
 
         // Mastery gate: only 3/3 Eclipse (48525) benefits, and only the side(s) currently active.
-        float const mastery = player->HasAura(SPELL_ECLIPSE_R3) ? player->GetMasteryPercentage() : 0.0f;
+        // Additive, like every other spec's mastery, scaled by the r3 eff3 DUMMY (200 = "200% of your
+        // Mastery", GS5 M3): 30% Eclipse + 2 x 10% Mastery = 50%.
+        float mastery = 0.0f;
+        if (AuraEffect const* eclipseMastery = player->GetAuraEffect(SPELL_ECLIPSE_R3, EFFECT_2))
+            mastery = CalculatePct(player->GetMasteryPercentage(), eclipseMastery->GetAmount());
         if (s > 0.0f)
-            AddPct(s, mastery);
+            s += mastery;
         if (l > 0.0f)
-            AddPct(l, mastery);
+            l += mastery;
 
         float pct = 0.0f;
         if (nature && arcane)
@@ -1048,6 +1052,24 @@ namespace Druid
         return removed;
     }
 
+    float GetCritOverflowDamageMult(Unit const* caster, Unit const* target, SpellInfo const* spellInfo)
+    {
+        if (!caster || !target || !spellInfo)
+            return 1.0f;
+
+        AuraEffect const* clause = nullptr;
+        for (uint32 rankId : { SPELL_SPLINTERING_BLOWS_R3, SPELL_SPLINTERING_BLOWS_R2, SPELL_SPLINTERING_BLOWS_R1 })
+            if ((clause = caster->GetAuraEffect(rankId, EFFECT_1)))
+                break;
+
+        if (!clause || clause->GetAmount() <= 0)
+            return 1.0f;
+
+        // The shared rule (CritOverflow.h; Killing Machine Obliterates use it too).
+        return CritOverflow::GetDamageMult(caster, target, spellInfo, spellInfo->GetSchoolMask(), BASE_ATTACK,
+            float(clause->GetAmount()));
+    }
+
     void OnSwellChanged(Unit* unit)
     {
         if (!unit)
@@ -1074,7 +1096,13 @@ namespace Druid
 
     void OnSwellSpent(Player* caster, uint8 consumed)
     {
-        if (!caster || !consumed)
+        if (!caster)
+            return;
+
+        // GS5 C1 (BEAR-CDH-REPORT fix B, user ruling 2026-11-29): under Berserk the spender consumes nothing but
+        // rolls as though it consumed what it deals damage for (Berserk's 2), matching the damage clause.
+        uint8 const rolled = caster->HasAura(SPELL_BERSERK) ? GetSwellStacksForDamage(caster) : consumed;
+        if (!rolled)
             return;
 
         // Predatory Strikes' bear clause (FERAL-ADDENDUM §3.4): rankTenths/10 x stacks consumed,
@@ -1082,7 +1110,7 @@ namespace Druid
         int32 const tenths = GetRankAmount(caster,
             { SPELL_PREDATORY_STRIKES_R3, SPELL_PREDATORY_STRIKES_R2, SPELL_PREDATORY_STRIKES_R1 }, EFFECT_1);
         if (tenths > 0)
-            TryGrantToothAndClaw(caster, float(tenths) * float(consumed) / 10.0f);
+            TryGrantToothAndClaw(caster, float(tenths) * float(rolled) / 10.0f);
     }
 
     void TryPrimalPrecisionBearReduction(Player* caster, uint32 reductionMs)

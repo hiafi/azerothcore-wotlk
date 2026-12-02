@@ -101,8 +101,8 @@ backstab_53 = spell(
     mana_cost_pct=0,
     range_yards=5.0,
     effects=[
-        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=370, implicit_target_a=6),
-        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=14.784, potency_kind='direct', time_basis_ms=1500,
+        Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=290, implicit_target_a=6),
+        Effect(type=EffectType.NORMALIZED_WEAPON_DMG, sp_potency=11.5874, potency_kind='direct', time_basis_ms=1500,
                implicit_target_a=6),
         Effect(type=EffectType.ADD_COMBO_POINTS, implicit_target_a=6),
     ],
@@ -119,6 +119,8 @@ backstab_53 = spell(
         'weapon_potency 250 -> 500 and sp_potency 10 -> 20 (2026-11-01, DPS balance pass 1031, user ruling: Backstab +100%); '
         'weapon_potency 500 -> 600 and sp_potency 20 -> 24 (2026-11-15, balance round 2 on the Normal-tier kits, user ruling: Backstab +20%). weapon_potency 600 -> 460 (462 rounded to a multiple of 5) and sp_potency 24 -> 18.48 (2026-11-26, raid-buff-sets retune R1, user ruling: Subtlety x0.77).'
         ' weapon_potency 460 -> 370 and sp_potency 18.48 -> 14.784 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Subtlety x0.80, Subtlety 1,761 -> ~1,520).'
+        ' weapon_potency 370 -> 325 (multiple of 5, x0.878) and sp_potency 14.784 -> 12.986 (x0.878) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Subtlety option A: Akaari\'s Echo 50% -> 100% of the Ambush adds about 54 DPS at ilvl 66; DPS-neutral trim on Subtlety-only lines (Serrated Blades\' Rupture 10/20/30% -> 5/10/15%, Hemorrhage 30% -> 25%, Backstab x0.878), Ambush untouched so the echo keeps its full share).'
+        ' weapon_potency 325 -> 290 (multiple of 5, x0.892) and sp_potency 12.986 -> 11.5874 (x0.892) (2026-11-29, gear-scaling GS5 P4, user ruling: Subtlety B, Akaari\'s Echo 75% of the Ambush and of the Death from Above landing; DPS-neutral trim on the Subtlety-only Rupture / Backstab / Hemorrhage lines, x0.89 on the pool rounded to visible round numbers: Serrated Blades\' Rupture 5/10/15% -> 3/6/9%, Hemorrhage 25% -> 20%, Backstab 325% -> 290%).'
     ),
     raw_overrides={'AttributesEx': 134218240, 'AttributesEx2': 1048576, 'AttributesEx3': 1024, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 2, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Backstab the target, causing ${$s1*$<bsall>}% weapon damage plus {pot2.avg*bsall}. Awards 1 combo point. Requires a dagger in the main hand. Must be behind the target.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': 2, 'EquippedItemSubclass': 32768, 'FacingCasterFlags': 1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 2, 'SpellClassMask_1': 8388612, 'SpellClassMask_3': m.DIRECT_BUILDER_GROUP, 'SpellClassSet': 8, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 155, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1000},
 )
@@ -1328,7 +1330,7 @@ envenom_32645 = spell(
     range_yards=5.0,
     duration_ms=1000,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=41.6887, cp_ap_potency=19.8558, potency_kind='direct', implicit_target_a=6),
+        Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=0.0, cp_base_potency=11.2281, cp_ap_potency=5.3478, potency_kind='direct', implicit_target_a=6),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=AuraType.ADD_FLAT_MODIFIER,
                misc_value=SpellModOp.CRITICAL_CHANCE),
         Effect(type=EffectType.APPLY_AURA, base_points=14, implicit_target_a=1, apply_aura=107, misc_value=18),
@@ -1358,6 +1360,10 @@ envenom_32645 = spell(
         " Effect 1 cp_base_potency 63.05 -> 50.44 and cp_ap_potency 30.03 -> 24.024 (2026-11-21, level60-stat-curve round S11: trims after S10, user ruling: Assassination, Envenom x0.80)."
         " Effect 1 cp_base_potency 50.44 -> 47.918 and cp_ap_potency 24.024 -> 22.8228 (2026-11-26, raid-buff-sets retune R1, user ruling: Assassination x0.95)."
         " cp_base_potency 47.918 -> 41.6887 and cp_ap_potency 22.8228 -> 19.8558 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: Assassination x0.87, Assassination 1,684 -> ~1,520)."
+        " Effect 1 cp_base_potency 41.6887 -> 39.1874 and cp_ap_potency 19.8558 -> 18.6645 (x0.94) (2026-11-28, gear-scaling GS5 M3, user ruling: Assassination -2% DPS-neutral trim)."
+        " Effect 1 cp_base_potency 39.1874 -> 37.427 and cp_ap_potency 18.6645 -> 17.826 (x0.955) (2026-11-28, gear-scaling GS5 P1b, user ruling A + B: a cp-only effect now takes the main-hand weapon factor on its per-point line (SpellPotency ApFlatShareForEffect), 1.108 on the ilvl 66 kit, so the trim keeps Envenom DPS-neutral there)."
+        " Effect 1 cp_base_potency 37.427 -> 28.0703 and cp_ap_potency 17.826 -> 13.3695 (x0.75) (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
+        " Effect 1 cp_base_potency 28.0703 -> 11.2281 and cp_ap_potency 13.3695 -> 5.3478 (x0.40) (2026-12-01, gear-scaling GS5 S12, user ruling Assassination D3: Envenom's damage moves into Instant Poison through Improved Poisons +15/30/40%; Envenom scaled x2.27 from ilvl 66 to 96 on energy)."
     ),
     raw_overrides={'AttributesEx': 1049088, 'AttributesEx3': 1024, 'AttributesEx4': 9, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': '$?s203821[Your poisons are applied more often and are more likely to critically strike.]'
                                       '?s203820[Your poisons are applied more often and are more likely to critically strike.]'
@@ -1948,7 +1954,7 @@ hunger_for_blood_51662 = spell(
     mana_cost_pct=0,
     range_yards=RANGE_SELF,
     cooldown_ms=120000,
-    duration_ms=10000,
+    duration_ms=20000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, base_points=-51, implicit_target_a=1, apply_aura=AuraType.ADD_PCT_MODIFIER,
                misc_value=SpellModOp.ACTIVATION_TIME),
@@ -1958,6 +1964,7 @@ hunger_for_blood_51662 = spell(
         'pulled from existing data'
         "rogue-rework S1a A4 (section 10.5): self buff 10 s, pct ACTIVATION_TIME -50 on HUNGER_FOR_BLOOD_READ, Dispel Enrage kept, off the GCD (0 / 0), no cost, 120 s cooldown, no DUMMY, no TargetAuraState, visible with the doc's aura text. "
         "S2a A4 (R7): reader mask = HUNGER_FOR_BLOOD_READ_S2 (d2 += b12, the Hemorrhage bleed) through m.read_mask_keys(0, ...)."
+        " Duration 10 s -> 20 s (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
     ),
     raw_overrides={'AttributesEx': 1056, 'AttributesEx3': 64, 'AttributesEx6': 4, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Enraged. Your poisons and bleeds deal damage faster.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you, causing the periodic damage of your poisons and bleeds to tick twice as fast for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.HUNGER_FOR_BLOOD_READ_S2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712172, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 16777216, 'SpellClassSet': 8, 'SpellVisualID_1': 11821, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
@@ -2016,10 +2023,10 @@ shadow_dance_51713 = spell(
     mana_cost=0,
     mana_cost_pct=0,
     range_yards=0.0,
-    duration_ms=8000,
+    duration_ms=10000,
     effects=[
         Effect(type=EffectType.APPLY_AURA, die_sides=0, implicit_target_a=1, apply_aura=275),
-        Effect(type=EffectType.APPLY_AURA, base_points=74, implicit_target_a=1, apply_aura=AuraType.MOD_POWER_REGEN_PERCENT,
+        Effect(type=EffectType.APPLY_AURA, base_points=49, implicit_target_a=1, apply_aura=AuraType.MOD_POWER_REGEN_PERCENT,
                misc_value=3),
         Effect(type=EffectType.APPLY_AURA, base_points=-1, implicit_target_a=1, apply_aura=36, misc_value=30),
     ],
@@ -2037,6 +2044,16 @@ shadow_dance_51713 = spell(
         'Stealth breaks the Stealth, as designed. Own family mask d1 b25 kept; StanceBarOrder 1 and the stock visual '
         '11827 kept. Cooldown reductions (finishers, Slaughter, Executioner) are C++ (Rogue::ReduceCooldown); '
         'Cooldown Haste applies (30 s >= the 30 s floor). Tooltip and aura text verbatim from the doc.'
+        ' eff1 energy regeneration +75% -> +50% (bp 74 -> 49; the tooltip reads $s2) (2026-11-29, gear-scaling GS5 C3,'
+        ' user ruling A: Subtlety Cooldown Haste 172% of crit -> ~120% by weakening the cooldown that gained most from'
+        ' C1, Shadow Dance (19 -> 30 casts per 300 s at +300 rating, from 17 -> 18 at C0); also the Subtlety trim, about'
+        ' -77 DPS at 120 s. Death from Above stays on the Cooldown Haste allow list: user ruling B, C3b).'
+        ' Duration 8 s -> 10 s and the finisher reduction 1 sec -> 0.5 sec per combo point (SHADOW_DANCE_CDR_PER_CP_MS'
+        ' 1000 -> 500, rogue_subtlety.py) (2026-12-01, gear-scaling GS5 S6, user ruling: Subtlety Shadow Dance'
+        ' gains less from finishers; the longer Dance keeps the ilvl 66 kit near neutral).'
+        ' Cooldown Haste counts at half strength (Player.cpp CUSTOM_COOLDOWN_HASTE_HALF_LIST: divisor 1 + CDH / 200;'
+        ' tooltip line "Cooldown Haste is half as effective on this ability.") (2026-12-01, gear-scaling GS5 S13, user'
+        ' ruling Subtlety B, with Death from Above 204148 back on the allow list).'
     ),
-    raw_overrides={'AttributesEx': 132096, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Shadowed. You are Hidden and regenerate energy faster.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enter the Shadow Dance for $d, becoming Shadowed. While Shadowed you are Hidden, so you can use Ambush, Garrote and Cheap Shot, and your energy regenerates $s2% faster. Your finishing moves reduce the remaining cooldown of Shadow Dance by 1 sec per combo point spent.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.SHADOWED_HIDDEN_READ), **m.clear_mask_keys(1, 2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 33554432, 'SpellClassSet': 8, 'SpellLevel': 20, 'SpellVisualID_1': 11827, 'StanceBarOrder': 1},
+    raw_overrides={'AttributesEx': 132096, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Shadowed. You are Hidden and regenerate energy faster.', 'BaseLevel': 20, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enter the Shadow Dance for $d, becoming Shadowed. While Shadowed you are Hidden, so you can use Ambush, Garrote and Cheap Shot, and your energy regenerates $s2% faster. Your finishing moves reduce the remaining cooldown of Shadow Dance by 0.5 sec per combo point spent.\n\nCooldown Haste is half as effective on this ability.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.SHADOWED_HIDDEN_READ), **m.clear_mask_keys(1, 2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712188, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_2': 33554432, 'SpellClassSet': 8, 'SpellLevel': 20, 'SpellVisualID_1': 11827, 'StanceBarOrder': 1},
 )

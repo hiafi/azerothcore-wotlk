@@ -100,6 +100,10 @@ namespace
 
     constexpr float PRIEST_SURRENDER_PEACEFUL_CHECK_RANGE_YD = 100.0f;
 
+    // GS5 S5d (user ruling 2026-11-30): Call of the Void generates 25 visible Madness (internal
+    // units are doubled) before it consumes the bank.
+    constexpr int32 PRIEST_CALL_OF_THE_VOID_MADNESS = 50;
+
     enum PriestShadowEvents
     {
         EVENT_TENTACLE_UPDATE = 1
@@ -197,9 +201,9 @@ public:
         // for any unit (not just players), so every step the owner took would cancel the channel.
         me->SetControlled(true, UNIT_STATE_ROOT);
 
-        // Stat snapshot (design doc sec 4.1: "Reads spell power, haste, crit, Mastery and
-        // Versatility once at summon and holds them for its full life") - spell_pri_tentacle_scaling
-        // (below) does the actual reading/storing, triggered by this cast.
+        // Stat snapshot (design doc sec 4.1: "Reads spell power, crit, Mastery and Versatility once
+        // at summon and holds them for its full life"; haste is no longer read since GS5 S5d) -
+        // spell_pri_tentacle_scaling (below) does the actual reading/storing, triggered by this cast.
         DoCastSelf(SPELL_PRIEST_TENTACLE_SCALING, true);
 
         events.ScheduleEvent(EVENT_TENTACLE_UPDATE, Milliseconds(PRIEST_TENTACLE_UPDATE_INTERVAL_MS));
@@ -304,20 +308,24 @@ private:
 /*
  * 200272 - Tentacle of Madness: Scaling. Stat snapshot cast on self by
  * npc_pri_tentacle_of_madness::Reset() at spawn (design doc sec 4.1). Native per-Unit-field stats
- * (spell power/crit/haste) are inherited via DoEffectCalcAmount, same shape as
+ * (spell power/crit) are inherited via DoEffectCalcAmount, same shape as
  * spell_pri_shadowfiend_scaling (spell_priest.cpp); Mastery/Versatility have no native per-Unit
  * field on this server (PLAN sec 3.8/6's custom stats), so they're captured into
  * Priest::TentacleSnapshot's manual backing map instead (PriestMechanics.h/.cpp), read later from
  * the tentacle's own damage path in Priest::ApplyDoneDamagePctMods.
  *
- * Best-effort note (flagged in the WP-B report): the exact AuraType each of 200272's three effects
+ * GS5 S5d (user ruling 2026-11-30): the tentacle no longer copies the owner's haste, so its Mind
+ * Flay ticks once per second at any haste (200272's haste effect and CalculateHaste are removed;
+ * 200246's potency rose x1.15 to keep the ilvl 66 kit's 14.6% haste neutral).
+ *
+ * Best-effort note (flagged in the WP-B report): the exact AuraType each of 200272's effects
  * carries is WP-A's concurrent data pass (apps/dbc-tools/source/classes/priest/
- * priest_trigger_spells.py), which this file cannot read reliably mid-edit. The three AuraTypes
+ * priest_trigger_spells.py), which this file cannot read reliably mid-edit. The AuraTypes
  * bound below - MOD_DAMAGE_DONE (school Shadow) for spell power, matching
- * spell_pri_shadowfiend_scaling's own CalculateSPAmount; MOD_CRIT_PCT and MELEE_SLOW for
- * crit/haste, per priest-rework.PLAN.md sec 1's "generalized stats" convention for flat spell
- * crit%/haste% grants - are the best-supported guess available without that file. If WP-A declared
- * different AuraTypes for these three effects, these calc-amount handlers simply never fire (a
+ * spell_pri_shadowfiend_scaling's own CalculateSPAmount; MOD_CRIT_PCT for crit, per
+ * priest-rework.PLAN.md sec 1's "generalized stats" convention for flat spell crit% grants - are
+ * the best-supported guess available without that file. If WP-A declared different AuraTypes for
+ * these effects, these calc-amount handlers simply never fire (a
  * silent no-op, not a crash/Validate() failure) and the tentacle keeps whatever static amount the
  * DSL set; the Mastery/Versatility snapshot and its cleanup below are unaffected either way, since
  * those are bound to EFFECT_0/SPELL_AURA_ANY rather than a specific type.
@@ -337,16 +345,6 @@ class spell_pri_tentacle_scaling : public AuraScript
         if (Unit* owner = GetUnitOwner()->GetOwner())
             if (Player* player = owner->ToPlayer())
                 amount = int32(player->GetFloatValue(PLAYER_SPELL_CRIT_PERCENTAGE1 + uint32(SPELL_SCHOOL_SHADOW)));
-    }
-
-    void CalculateHaste(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
-    {
-        if (Unit* owner = GetUnitOwner()->GetOwner())
-        {
-            float castSpeed = owner->GetFloatValue(UNIT_MOD_CAST_SPEED);
-            if (castSpeed > 0.0f)
-                amount = int32((1.0f / castSpeed - 1.0f) * 100.0f);
-        }
     }
 
     void HandleEffectApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
@@ -373,15 +371,15 @@ class spell_pri_tentacle_scaling : public AuraScript
     {
         DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pri_tentacle_scaling::CalculateSpellPower, EFFECT_ALL, SPELL_AURA_MOD_DAMAGE_DONE);
         DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pri_tentacle_scaling::CalculateCritChance, EFFECT_ALL, SPELL_AURA_MOD_CRIT_PCT);
-        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_pri_tentacle_scaling::CalculateHaste, EFFECT_ALL, SPELL_AURA_MELEE_SLOW);
         OnEffectApply += AuraEffectApplyFn(spell_pri_tentacle_scaling::HandleEffectApply, EFFECT_0, SPELL_AURA_ANY, AURA_EFFECT_HANDLE_REAL);
         OnEffectRemove += AuraEffectRemoveFn(spell_pri_tentacle_scaling::HandleEffectRemove, EFFECT_0, SPELL_AURA_ANY, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
-// 200246 - Mind Flay (Tentacle). "Generates 1 Madness per Mind Flay tick. This is the unit's own
-// behaviour, not inherited, and is unaffected by the exclusion list" (design doc sec 4.1) - always
-// 1, never x3, even during Surrender to Madness.
+// 200246 - Mind Flay (Tentacle). "Generates Madness per Mind Flay tick. This is the unit's own
+// behaviour, not inherited, and is unaffected by the exclusion list" (design doc sec 4.1) - 1
+// internal unit, never x3, even during Surrender to Madness; AddMadness halves it outside Surrender
+// (GS5 S5d).
 class spell_pri_tentacle_mind_flay : public AuraScript
 {
     PrepareAuraScript(spell_pri_tentacle_mind_flay);
@@ -424,6 +422,7 @@ class spell_pri_mind_flay_madness : public AuraScript
         if (!player)
             return;
 
+        // 1 internal unit; AddMadness halves it outside Surrender and x3's it during (GS5 S5d).
         Priest::AddMadness(player, 1, Priest::MadnessSource::PlayerMindFlay);
 
         // "While active ... every Shadow Word: Pain and Mind Flay damage event summons one,
@@ -539,6 +538,8 @@ class spell_pri_call_of_the_void : public SpellScript
         if (!caster)
             return;
 
+        // GS5 S5d: generate 25 Madness first, then consume the whole bank.
+        Priest::AddMadness(caster, PRIEST_CALL_OF_THE_VOID_MADNESS, Priest::MadnessSource::CallOfTheVoid);
         int32 consumed = Priest::ConsumeMadness(caster, -1);
         caster->CastCustomSpell(SPELL_PRIEST_CALL_OF_THE_VOID_BUFF, SPELLVALUE_BASE_POINT0, consumed / 2, caster, true);
     }

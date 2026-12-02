@@ -97,7 +97,7 @@ HB_EFFECT_INDEX = 3  # effect slot (1-based) holding the Frost Fever TRIGGER_SPE
 EFFECT_TRIGGER_SPELL = 64
 RUNIC_FOCUS = 61455
 RUNIC_FOCUS_S2_D2 = 0x10600
-KM_BUFF, KM_RANKS = 203320, {51123: 6, 51127: 12, 51128: 20}
+KM_BUFF, KM_RANKS = 203320, {51123: 4, 51127: 6, 51128: 10}  # GS5 S7: halved (6 / 12 / 20)
 KM_REMOVED_RANKS = (51129, 51130)
 MERCILESS_RANKS, TUNDRA_RANKS = (49024, 49538), (49202, 50127, 50128)
 GLACIER_ROT_RANKS, ANNIHILATION_RANKS, BOTN_RANKS = (49471, 49790, 49791), (51468, 51472, 51473), (54637, 54638, 54639)
@@ -112,8 +112,9 @@ POTENCY = {
     # RETUNE 2026-10-25 (on the re-anchored footing): HB 62 -> 90, GA eruption 52 -> 75, Breath tick 42 -> 70,
     # HC tick 10 -> 15, Avalanche 17 -> 25 (S2 TUNE 2026-10-25 had cut them from the doc's 90 / 75 / 60 / 15 / 25)
     # 203307 96.009 -> 67.2063 (2026-11-22, level60-stat-curve S17: Breath x0.70)
-    HOWLING_BLAST: (84.15, 1.5, 20), 203274: (75.0, 1.5, 30), 203307: (57.1254, 1.0, 60), 203316: (15.0, 2.0, 40),
-    AVALANCHE_ID: (21.25, 1.5, 27),   # GS3 ilvl 66 retune 2026-11-27: HB 99 -> 84.15, Breath 67.2063 -> 57.1254, Avalanche 25 -> 21.25 (x0.85)
+    # GS5 step 5 ilvl 66 retune (2026-12-02): HB, GA eruption, Breath tick, Avalanche x0.9273 (shared Frost spells)
+    HOWLING_BLAST: (78.0323, 1.5, 20), 203274: (69.5475, 1.5, 30), 203307: (53.6451, 1.0, 60), 203316: (15.0, 2.0, 40),
+    AVALANCHE_ID: (19.7051, 1.5, 27),   # GS5 S7 Breath 57.1254 -> 57.8509; GS3 ilvl 66 retune 2026-11-27: HB 99 -> 84.15, Breath 67.2063 -> 57.1254, Avalanche 25 -> 21.25 (x0.85)
 }
 GLACIAL_ADVANCE, BREATH, BREATH_TICK, HC_TICK, GLACIAL_ERUPTION = 203273, 203306, 203307, 203316, 203274
 BREATH_COOLDOWN_MS = 120000
@@ -121,16 +122,21 @@ GLACIAL_ADVANCE_POWER = (6, 300)  # PowerType runic power, ManaCost x10
 
 # off-hand copy -> (main-hand spell, copy's flat potency, main's flat potency); D1: physical copies store half
 OFFHAND = {
-    66198: (203054, 4.125, 11.0),  # 5.5 -> 4.125 off-hand Obliterate -25% (2026-11-16, ST1000); the copy no longer mirrors the main hand
-    66188: (49998, 8.625, 17.25), 203322: (55050, 7.875, 15.75),  # 7.5/15 -> 8.625/17.25 Death Strike +15%, 7.5/15 -> 7.875/15.75 Heart Strike +5% (2026-11-15, balance on the Normal-tier kits)
+    # 5.5 -> 4.125 off-hand Obliterate -25% (2026-11-16, ST1000); the copy no longer mirrors the main hand;
+    # GS5 S7 x1.09 (4.125 / 11.0 -> 4.4963 / 11.99)
+    # GS5 step 5 ilvl 66 retune (2026-12-02): main 11.99 -> 10.7054 (x0.893), copy 4.4963 -> 3.5719 (x0.794, Obliteration-only)
+    66198: (203054, 3.5719, 10.7054),
+    66188: (49998, 8.625, 17.25), 203322: (55050, 6.2171, 15.75),  # GS5 step 5: copy 7.875 -> 6.2171 (x0.789, Obliteration-only); 7.5/15 -> 8.625/17.25 Death Strike +15%, 7.5/15 -> 7.875/15.75 Heart Strike +5% (2026-11-15, balance on the Normal-tier kits)
     66216: (45462, None, None),  # PS: half of PS's own flat (value read from the main-hand entry)
     # Frost Strike OH is always Frost = non-physical: the FULL flat, the helper adds x p; 5.15 -> 8.755 Frost Strike x1.70
     # (2026-11-22, level60-stat-curve S17)
-    66196: (49143, 7.504, 7.504),  # 8.755 -> 7.504 (GS3 2026-11-27, x0.857)
+    66196: (49143, 5.9198, 6.6702),  # 8.755 -> 7.504 (GS3 2026-11-27, x0.857); GS5 step 5: main 6.6702 (x0.889), copy 5.9198 (x0.789)
 }
 FULL_FLAT_COPIES = {66196}
 # copies whose weapon percent was cut on its own: spell id -> EffectBasePoints_1 (percent - 1); 66198 off-hand Obliterate 130 -> 98 (2026-11-16, ST1000)
-DETACHED_PERCENT_BP = {66198: 97}
+# GS5 step 5 ilvl 66 retune (2026-12-02): the Threat of Thassarian copies are Obliteration's own lever (x~0.79), so
+# all four are detached: 66198 107 -> 85, 203322 95 -> 75, 66196 90 -> 71, 66216 35 -> 28
+DETACHED_PERCENT_BP = {66198: 84, 203322: 74, 66196: 70, 66216: 27}  # GS5 S7: 98 -> 107
 
 # CAST-phase talents (phase 1); abs(SpellId) of their spell_proc rows
 CAST_PHASE = {203278, 203279, 203292, 203281, 203282, 49149, 50115, 203302, 203303}
@@ -865,7 +871,7 @@ class DeathKnightS2NegativeTest(unittest.TestCase):
         rows = {sid: _row(sid, SpellLevel=lvl) for sid, (_, _, lvl) in POTENCY.items()}
         self.assertEqual(check_potency(rows, entries), [])
         # wrong potency / time basis (the 1500 default on a 1 s or 2 s tick) / missing SpellLevel
-        self.assertEqual(len(check_potency(rows, {**entries, 203307: _entry(203307, [(57.1254, 1.5, 60)])})), 1)
+        self.assertEqual(len(check_potency(rows, {**entries, 203307: _entry(203307, [(53.6451, 1.5, 60)])})), 1)
         self.assertEqual(len(check_potency(rows, {**entries, 203316: _entry(203316, [(15.0, 1.5, 40)])})), 1)
         self.assertEqual(len(check_potency(rows, {**entries, 49184: _entry(49184, [(100.9, 1.5, 20)])})), 1)
         self.assertEqual(len(check_potency({**rows, 203274: _row(203274, SpellLevel=0)}, entries)), 1)
@@ -1026,9 +1032,9 @@ class DeathKnightS2NegativeTest(unittest.TestCase):
             entries[main] = {"id": main, "effect2": {"type": 121, "_potency": {
                 "total_potency": main_flat if main_flat is not None else 6.0, "t_seconds": 1.5, "kind": "direct"}}}
         self.assertEqual(check_offhand_copies(rows, entries), [])
-        self.assertEqual(len(check_offhand_copies({**rows, 66198: copy(66198, pct_bp=97, Effect_1=121, Effect_2=31)}, entries)), 2)
+        self.assertEqual(len(check_offhand_copies({**rows, 66198: copy(66198, pct_bp=DETACHED_PERCENT_BP[66198], Effect_1=121, Effect_2=31)}, entries)), 2)
         self.assertEqual(len(check_offhand_copies({**rows, 66188: copy(66188, Effect_3=7)}, entries)), 1)  # per-disease E2
-        self.assertEqual(len(check_offhand_copies({**rows, 66216: copy(66216, EffectAura_3=4)}, entries)), 1)
+        self.assertEqual(len(check_offhand_copies({**rows, 66216: copy(66216, pct_bp=DETACHED_PERCENT_BP[66216], EffectAura_3=4)}, entries)), 1)
         self.assertEqual(len(check_offhand_copies({**rows, 203322: copy(203322, pct_bp=10)}, entries)), 1)  # not mirrored
         full_obl = {**entries, 66198: {"id": 66198, "effect2": {"type": 121, "_potency": {"total_potency": 10.0,
                                                                                       "t_seconds": 1.5, "kind": "direct"}}}}
