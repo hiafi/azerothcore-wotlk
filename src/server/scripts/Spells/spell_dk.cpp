@@ -21,6 +21,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "SpellPotency.h" // Custom: gear-scaling GS5 S17 - Death Coil damage on potency
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include "TankCritImmunity.h" // Custom: shared tank crit immunity
@@ -1405,6 +1406,22 @@ class spell_dk_death_coil : public SpellScript
             }
             else
             {
+                // Custom: gear-scaling GS5 S17 - the damage is the missile 47632's own potency (dbc-tools row), not
+                // 47541's flat (which stays the heal's base): cast it with no script base so CalcValue applies the
+                // potency correction. The Sigil of the Vengeful Heart bonus rides a script base on the missile's value.
+                if (SpellPotency::IsDeclared(SPELL_DK_DEATH_COIL_DAMAGE))
+                {
+                    if (AuraEffect const* sigil = caster->GetAuraEffect(SPELL_DK_ITEM_SIGIL_VENGEFUL_HEART, EFFECT_1))
+                    {
+                        SpellInfo const* missile = sSpellMgr->AssertSpellInfo(SPELL_DK_DEATH_COIL_DAMAGE);
+                        int32 bp = missile->Effects[EFFECT_0].CalcValue(caster) + sigil->GetBaseAmount();
+                        caster->CastCustomSpell(target, SPELL_DK_DEATH_COIL_DAMAGE, &bp, nullptr, nullptr, true);
+                    }
+                    else
+                        caster->CastSpell(target, SPELL_DK_DEATH_COIL_DAMAGE, true);
+                    return;
+                }
+
                 if (AuraEffect const* auraEffect = caster->GetAuraEffect(SPELL_DK_ITEM_SIGIL_VENGEFUL_HEART, EFFECT_1))
                     damage += auraEffect->GetBaseAmount();
                 caster->CastCustomSpell(target, SPELL_DK_DEATH_COIL_DAMAGE, &damage, nullptr, nullptr, true);

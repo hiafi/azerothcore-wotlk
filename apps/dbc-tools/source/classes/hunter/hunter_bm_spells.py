@@ -407,7 +407,7 @@ lunge_command_201720 = spell(
     range_yards=25.0,
     effects=[
         Effect(type=41, implicit_target_a=6),    # SPELL_EFFECT_JUMP to the target
-        _direct(kits.ferocity_st_damage(302.4) * 0.9 * 0.96 * 0.931 * 0.95 * 0.8 * 0.962 * 0.93),
+        _direct(kits.ferocity_st_damage(302.4) * 0.9 * 0.96 * 0.931 * 0.95 * 0.8 * 0.962 * 0.90),
     ],
     pet_owner_scaling=_PET_SCALING,
     notes='S1a A2 / BM 4.5: Wolf I. eff0 JUMP (41) to the target, eff1 360 Physical (TUNE1: was 400). 25 yd (the jump reach) but DmgClass MELEE (B16). Visual 519 from pet Charge 61685. If the one-spell Lunge fails the playtest, split 201737 (not built).'
@@ -424,7 +424,7 @@ lunge_command_201720 = spell(
           ' Effect 2 ap_potency 171.5979 -> 137.2783 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: BM x0.80 on its BM-only abilities, BM 1,732 -> ~1,520).'
           ' Effect 2 ap_potency 137.2783 -> 132.0617 (x0.962) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% DPS-neutral trim, x0.962 on its BM-only abilities).'
           ' Effect 2 ap_potency 132.0617 -> 141.9663 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
-          ' Effect 2 ap_potency 141.9663 -> 132.0617 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it). Effect 2 ap_potency 132.0618 -> 122.8174 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)).',
+          ' Effect 2 ap_potency 141.9663 -> 132.0617 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it). Effect 2 ap_potency 132.0618 -> 122.8174 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)). Effect 2 ap_potency 122.8174 -> 118.8556 (x0.90 / 0.93) (2026-12-02, gear-scaling GS5 S17, user ruling option A: PET_WHITE_SCALE_PCT back to 25, BM\'s share of that cut moved onto the Wolf commands Lunge and Rip Throat).',
     raw_overrides={**_cmd_raw(519),
                    'Description_Lang_enUS': 'Leap to the target and strike it for {pot2} Physical damage.'},
 )
@@ -440,7 +440,7 @@ rip_throat_command_201721 = spell(
     mana_cost=0,
     mana_cost_pct=0,
     range_yards=5.0,
-    effects=[_direct(kits.ferocity_st_damage(552.5) * 0.9 * 0.96 * 0.931 * 0.95 * 0.8 * 0.962 * 0.93)],
+    effects=[_direct(kits.ferocity_st_damage(552.5) * 0.9 * 0.96 * 0.931 * 0.95 * 0.8 * 0.962 * 0.90)],
     pet_owner_scaling=_PET_SCALING,
     notes='S1a A2 / BM 4.5: Wolf II, 850 Physical (TUNE1: was 1000), melee. Visual 2275 from Ravage 6785.'
           ' Effect 1 ap_potency 850.0 -> 425.0 (2026-11-01, DPS balance pass 1031, user ruling: Rip Throat -50%).'
@@ -456,7 +456,7 @@ rip_throat_command_201721 = spell(
           ' Effect 1 ap_potency 313.5181 -> 250.8145 (2026-11-27, gear-scaling GS3 ilvl 66 retune, user ruling: BM x0.80 on its BM-only abilities, BM 1,732 -> ~1,520).'
           ' Effect 1 ap_potency 250.8145 -> 241.2835 (x0.962) (2026-11-28, gear-scaling GS5 M3, user ruling: BM -2.5% DPS-neutral trim, x0.962 on its BM-only abilities).'
           ' Effect 1 ap_potency 241.2835 -> 259.3798 (x1.075) (2026-11-29, gear-scaling GS5 P2, user ruling: Proc Chance reach, Beast Mastery option B: the sim and bot build take Cobra Strikes 3/3 for Longevity 3/3, which costs more than Cobra Strikes and the Aspect of the Beast rework add; DPS-neutral x1.075 on its BM-only abilities).'
-          ' Effect 1 ap_potency 259.3798 -> 241.2835 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it). Effect 1 ap_potency 241.2835 -> 224.3937 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)).',
+          ' Effect 1 ap_potency 259.3798 -> 241.2835 (x1/1.075, P2 x1.075 undone) (2026-11-29, gear-scaling GS5 P4, user ruling: BM A, Aspect of the Beast pet buff 10 -> 15 sec pays for it). Effect 1 ap_potency 241.2835 -> 224.3937 (x0.93) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Beast Mastery x0.93 on its BM-only abilities (x0.936 uniform, landed for the untouched Auto Shot)). Effect 1 ap_potency 224.3937 -> 217.1552 (x0.90 / 0.93) (2026-12-02, gear-scaling GS5 S17, user ruling option A: PET_WHITE_SCALE_PCT back to 25, BM\'s share of that cut moved onto the Wolf commands Lunge and Rip Throat).',
     raw_overrides={**_cmd_raw(2275), 'RangeIndex': 2,
                    'Description_Lang_enUS': "Tear at the target's throat, causing {pot1} Physical damage."},
 )

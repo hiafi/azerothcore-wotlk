@@ -5,7 +5,9 @@ Split from a single source/classes/deathknight.py via split_class_file.py (.agen
 """
 
 from lib.dsl import AuraType, DispelType, Effect, EffectType, Mechanic, PowerType, RANGE_SELF, School
-from lib.dsl.registry import const, pot_text, procs_on, scripted_by, spell, talent_mult, tooltip_vars, unbind_script
+from lib.dsl.registry import (
+    const, pot_text, procs_on, product, scripted_by, spell, talent_mult, tooltip_vars, unbind_script,
+)
 
 from . import _masks as m
 from .deathknight_blood import sanguine_ground_tooltip_1252
@@ -167,13 +169,53 @@ mind_freeze_47528 = spell(
 )
 
 
+# Death Coil's damage missile (stock spell, launched by spell_dk_death_coil). Gear-scaling GS5 S17 (2026-12-02, user
+# ruling option A): the damage moves onto the potency system. Attack power potency 40 is about the old Coil at ilvl 66
+# (flat 206 + 0.1173 x ~1,400 attack power = ~370; potency 40 = ~76 base x the weapon factor + 0.199 x attack power);
+# its flat part grows with the main-hand weapon like every attack power potency spell. The step 5 spell_bonus_data
+# row (ap 0.1173) is gone (the generator writes the potency attack power row); the heal 47633 still reads 47541's flat.
+# Was a legacy row in source/spells/npc.csv (BasePoints 599, never read: the script supplied 47541's value).
+death_coil_47632 = spell(
+    id=47632,
+    name='Death Coil',
+    school=School.SHADOW,
+    attributes=262144,
+    cast_time_ms=0,
+    cooldown_ms=0,
+    category_cooldown_ms=0,
+    mana_cost=0,
+    mana_cost_pct=0,
+    range_yards=30.0,
+    duration_ms=-1,
+    effects=[
+        Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=40.0, potency_kind='direct', implicit_target_a=6),
+    ],
+    spell_icon_id=88,
+    notes='pulled from existing data (pull_dsl.py; was the legacy npc.csv row). Effect 1 BasePoints 599 (a script base'
+          ' replaced it) + spell_bonus_data ap 0.15 (0.1173 in GS5 step 5) -> ap_potency 40 (2026-12-02, gear-scaling GS5'
+          ' S17, user ruling option A: Death Coil damage on the potency system, round value sized to hold Minion and'
+          ' Plague at ilvl 66; spell_dk_death_coil casts it with no script base). BaseLevel dropped (the generator owns'
+          ' it on a potency spell).',
+    raw_overrides={'AttributesEx': 512, 'AttributesEx2': 1073741824, 'AttributesEx3': 262656, 'AttributesEx6': 32,
+                   'FacingCasterFlags': 1, 'CastingTimeIndex': 1, 'ProcChance': 101, 'SpellLevel': 55, 'Speed': 24.0,
+                   'EquippedItemClass': -1, 'SpellVisualID_1': 10755, 'SpellPriority': 50,
+                   'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712188,
+                   'Description_Lang_enUS': 'Fire a blast of unholy energy, causing {pot1} Shadow damage to an enemy'
+                                            ' target.',
+                   'Description_Lang_Mask': 16712190, 'AuraDescription_Lang_Mask': 16712172, 'SpellClassSet': 15,
+                   'SpellClassMask_1': 8192, 'SpellClassMask_3': 1, 'DefenseType': 1, 'PreventionType': 1,
+                   'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
+                   'RuneCostID': 441},
+)
+
+
 # U28 (S3-HANDOFF, S3a A4): Death Coil's tooltip shows Morbidity (48963 / 49564 / 49565 eff0 DUMMY +5/10/15%). Replaces
-# the stock grab-bag entry 84 for this spell; only $damage and $healing are read, with the stock Glyph of Death Coil
-# (63333) terms kept.
+# the stock grab-bag entry 84 for this spell; only $healing is read now (the damage text is pot_text of 47632, GS5
+# S17), with the stock Glyph of Death Coil (63333) terms kept.
 death_coil_tooltip_1281 = tooltip_vars(
     1281, 'Morbidity: Death Coil damage and healing on the Death Coil tooltip',
     morb=talent_mult([48963, 49564, 49565], effect=1),
-    damage='$?s63333[${$m1*1.15*$<morb>}][${$m1*$<morb>}]',
+    gmorb=product('morb', 1.15),
     healing='$?s63333[${$m1*1.15*1.5*$<morb>}][${$m1*1.5*$<morb>}]',
 )
 
@@ -196,8 +238,8 @@ death_coil_47541 = spell(
     ],
     spell_icon_id=88,
     tooltip_vars=death_coil_tooltip_1281,
-    notes='RETUNE 2026-10-25 (re-anchor): 196 at 60 (stock rank 1 167 at 55 and rank 2 208 at 62, interpolated at 60), 17 at the learn level 4 (196 x C(4) / C(60), the potency level curve), linear between (bp 16, 3.1965 per level); the bootstrap slope 11.04 from level 4 made it 785 at 60. S3a (U28): SpellDescriptionVariableID 84 -> declared tooltip_vars 1281 ($damage / $healing x Morbidity, stock glyph terms kept). pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 55); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 5 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Effect 1 points_per_level 3.1965 -> 3.3714 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05 on the flat part, 196 -> 205.8 at level 60, 17 at level 4 unchanged; the 0.15 AP coefficient lives in spell_bonus_data 47632 and is untouched; Death Coil is also cast by Blood and Frost).',
-    raw_overrides={'AttributesEx': 1024, 'AuraDescription_Lang_Mask': 16712174, 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Fire a blast of unholy energy, causing $<damage> Shadow damage to an enemy target or healing $<healing> damage from a friendly Undead target$?s58677[.  Refunds $58677s1 runic power when used to heal.][.]', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 160, 'RuneCostID': 422, 'SpellClassMask_1': 8192, 'SpellClassSet': 15, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 10755, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='RETUNE 2026-10-25 (re-anchor): 196 at 60 (stock rank 1 167 at 55 and rank 2 208 at 62, interpolated at 60), 17 at the learn level 4 (196 x C(4) / C(60), the potency level curve), linear between (bp 16, 3.1965 per level); the bootstrap slope 11.04 from level 4 made it 785 at 60. S3a (U28): SpellDescriptionVariableID 84 -> declared tooltip_vars 1281 ($damage / $healing x Morbidity, stock glyph terms kept). pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 55); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 5 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80. Effect 1 points_per_level 3.1965 -> 3.3714 (2026-11-26, raid-buff-sets retune R1, user ruling: Unholy shared x1.05 on the flat part, 196 -> 205.8 at level 60, 17 at level 4 unchanged; the 0.15 AP coefficient lives in spell_bonus_data 47632 and is untouched; Death Coil is also cast by Blood and Frost). Damage text: pot_text of the damage missile 47632 (2026-12-02, gear-scaling GS5 S17: Death Coil damage on the potency system; this flat now feeds only the heal 47633).',
+    raw_overrides={'AttributesEx': 1024, 'AuraDescription_Lang_Mask': 16712174, 'BaseLevel': 4, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Fire a blast of unholy energy, causing $?s63333[' + pot_text(death_coil_47632, var='gmorb') + '][' + pot_text(death_coil_47632, var='morb') + '] Shadow damage to an enemy target or healing $<healing> damage from a friendly Undead target$?s58677[.  Refunds $58677s1 runic power when used to heal.][.]', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 160, 'RuneCostID': 422, 'SpellClassMask_1': 8192, 'SpellClassSet': 15, 'SpellLevel': 4, 'SpellPriority': 50, 'SpellVisualID_1': 10755, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 
 scripted_by(death_coil_47541, 'spell_dk_death_coil_unholy')  # S3a: Morbidity, Doomed Bidding, Shadow Infusion, Harbinger (stock -47541 stays)

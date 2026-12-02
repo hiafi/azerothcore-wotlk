@@ -142,7 +142,7 @@ festering_plague_203440 = _passive_rank(
 _NECROMANCY_CAPSTONE = (
     'Necromancy. Your Plague Strike no longer applies Festering Wounds and instead grants you 3 Necromantic Energy, up '
     'to 6, and its Unholy Rune returns as a Death Rune. Your Scourge Strike consumes 1 Necromantic Energy to raise a '
-    'Lesser Ghoul, and no longer creates Death Runes. Your Lesser Ghouls gain 400% of your main-hand weapon\'s '
+    'Lesser Ghoul, and no longer creates Death Runes. Your Lesser Ghouls gain 500% of your main-hand weapon\'s '
     'damage per second as attack power. Does not work with caster weapons.'
 )
 _ALL_WILL_SERVE_NOTE = (
@@ -151,7 +151,8 @@ _ALL_WILL_SERVE_NOTE = (
     'paying back Rage of Rivendare\'s minion Mastery 150% -> 100%; read with GetAmount() by GetAllWillServePct and '
     'the minion damage seam). Rank 2 (203442) is the Necromancy capstone: an APPLY_AURA passive so HasAura(203442) gates it (L4). '
     'SpellLevel 9 + 5 x 2 + rank. Capstone text: Lesser Ghoul weapon share 750% -> 400% (2026-12-02, gear-scaling GS5 '
-    'step 5 ilvl 66 retune, user ruling: Unholy Minion x0.895; MINION_LESSER_GHOUL_WEAPON_DPS_PCT).'
+    'step 5 ilvl 66 retune, user ruling: Unholy Minion x0.895; MINION_LESSER_GHOUL_WEAPON_DPS_PCT); 400% -> 500% '
+    '(2026-12-02, gear-scaling GS5 S17, user ruling: Minion small bump for headroom).'
 )
 all_will_serve_203441 = _passive_rank(
     203441, 'All Will Serve', [_aura(AuraType.DUMMY, base_points=5)], _ICON_ALL_WILL_SERVE, _ROW_ALL_WILL_SERVE, 1,

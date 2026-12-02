@@ -38,7 +38,7 @@
 #include "Pet.h"
 #include "Player.h"
 #include "PoolMgr.h"
-#include "RogueMechanics.h" // Custom: gear-scaling GS5 S12 - pet / minion energy follows haste
+#include "RogueMechanics.h" // Custom: gear-scaling GS5 S12 / S17 - pet / minion energy and focus follow haste
 #include "ScriptMgr.h"
 #include "ScriptedGossip.h"
 #include "SpellAuraDefines.h"
@@ -1010,6 +1010,10 @@ void Creature::Regenerate(Powers power)
             {
                 // For hunter pets.
                 addvalue = 24 * sWorld->getRate(RATE_POWER_FOCUS);
+                // Custom: gear-scaling GS5 S17 - a player's hunter pet regenerates focus faster with its own haste
+                // (the owner-mirrored haste, aura 201701), the system resource-from-haste rule (as energy below).
+                if (GetOwnerGUID().IsPlayer())
+                    AddPct(addvalue, Rogue::GetEnergyHastePct(this));
                 break;
             }
         case POWER_ENERGY:
@@ -1017,7 +1021,7 @@ void Creature::Regenerate(Powers power)
                 // For deathknight's ghoul.
                 addvalue = 20;
                 // Custom: gear-scaling GS5 S12 - a player's pet or minion regenerates energy faster with its own spell
-                // haste (the owner-mirrored haste), the player energy rule (Rogue::GetEnergyHastePct). Not focus.
+                // haste (the owner-mirrored haste), the player energy rule (Rogue::GetEnergyHastePct).
                 if (GetOwnerGUID().IsPlayer())
                     AddPct(addvalue, Rogue::GetEnergyHastePct(this));
                 break;

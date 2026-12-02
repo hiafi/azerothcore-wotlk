@@ -5,7 +5,7 @@ Source of truth: docs/reworks/death-knight-unholy-rework.md, .agents/plans/death
 """
 
 from lib.dsl import AuraType, Effect, EffectType, School
-from lib.dsl.registry import bonus_coefficients, scripted_by, spell
+from lib.dsl.registry import scripted_by, spell
 
 necrosis_51460 = spell(
     id=51460,
@@ -96,11 +96,6 @@ desolation_buff_66801 = spell(
 
 
 scripted_by(47632, 'spell_dk_death_coil_damage_unholy')
-# Death Coil's damage missile 47632 (stock, no DSL row): its attack power coefficient is the stock spell_bonus_data row
-# (0 / 0 / ap 0.15 / 0). 0.15 -> 0.1173 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Unholy shared
-# spells at the Minion factor x~0.89; the AP part is ~half of a Coil at 66 (flat 206 + 0.15 x ~1,400 AP), so x0.782
-# on it ~ x0.89 on the Coil). Damage only: the heal 47633 reads 47541's flat and keeps it; the flat 47541 is untouched.
-# Unholy Blight 203478 follows (a share of the Coil). Plague makes up with its Festering Wounds.
-bonus_coefficients(47632, direct=0.0, dot=0.0, ap=0.1173, ap_dot=0.0,
-                   comment='Death Knight - Death Coil (GS5 step 5: ap 0.15 -> 0.1173)')
+# Death Coil's damage missile 47632: declared with potency in deathknight_spells.py (gear-scaling GS5 S17, user ruling
+# option A: the step 5 spell_bonus_data row (ap 0.15 -> 0.1173) is gone; the generator writes the potency AP row).
 scripted_by(50526, 'spell_dk_wandering_plague_engaged')
