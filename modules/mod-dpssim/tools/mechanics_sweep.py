@@ -280,26 +280,50 @@ DRILL_BARS: dict[str, dict] = {
         "cycle_ms": 60000, "default_cycles": 6,
     },
     "uldaman-shapes": {
-        # Uldaman WP-G1, rows 1-4 this half (HANDOFF §3.9: each row gates its own boss's heroic sign-off); laid out for
-        # nine 60 s cycles, one boss a cycle, of which three run now (`--programs uldaman-shapes:3 --duration 180`);
-        # G2 (rows 5-8) and the second half (rows 9-11) add theirs and raise default_cycles. Cycle 0, Revelosh (D1):
-        # Spread/1 the Blue lattice, Zone/2 the Gold runes, Zone/3 the Red recoil, Zone/4 a drifting Wild Spark (row 2,
-        # 25-31 live: 2, to be set on the first sweep), Soak/5 Command the Shaft not kicked (2 a run: at most 1),
-        # Soak/6 a Shaft arc nobody took (6 a run: at most 1). Cycle 1, the Lost Dwarves (D2): Zone/20 the tank on the
-        # outgoing dwarf (OffSpot a tick: 2), Zone/22 in Olaf's Guard at a Shield Bash (a 2 s latch: 2), Zone/23 its
-        # swept floor reported, Zone/24 Volley, Zone/25 Laps, Soak/26 a play call not kicked (2 a run: at most 1),
-        # Zone/27 Shield Bounce, Stack/28 out of Over the Top's shadow, Zone/29 its outside hit reported. Cycle 2,
-        # Ironaya (D3): Soak/40 a hammer its color did not fill (7 a run: at most 2), Zone/41 the other color in a
-        # hammer, Stack/42 a carrier out of its own rune, Zone/43 the stone reported, Spread/44 Wrath of Light,
-        # Zone/45 a DPS on the unmarked Conduit (OffSpot a tick: 2). Every gated tag takes any member, the tank
-        # included (the swap the tank): all barred on the reference members too.
-        "gated": {1: 1, 2: 1, 3: 1, 4: 2, 20: 2, 22: 2, 24: 1, 25: 1, 27: 1, 28: 1, 41: 1, 42: 1, 44: 1, 45: 2},
-        "reported": {23, 29, 43},
+        # Uldaman WP-G1 (rows 1-4) and WP-G2 (rows 5-11) (HANDOFF §3.9: each row gates its own boss's heroic sign-off,
+        # row 11 the hard mode's load is reported); nine 60 s cycles, one boss a cycle (`--programs uldaman-shapes:9
+        # --duration 540`). Cycle 0, Revelosh (D1): Spread/1 the Blue lattice, Zone/2 the Gold runes, Zone/3 the Red
+        # recoil, Zone/4 a drifting Wild Spark (row 2, 25-31 live: 2, to be set on the first sweep), Soak/5 Command
+        # the Shaft not kicked (2 a run: at most 1), Soak/6 a Shaft arc nobody took (6 a run: at most 1). Cycle 1, the
+        # Lost Dwarves (D2): Zone/20 the tank on the outgoing dwarf (OffSpot a tick: 2), Zone/22 in Olaf's Guard at a
+        # Shield Bash (a 2 s latch: 2), Zone/23 its swept floor reported, Zone/24 Volley, Zone/25 Laps, Soak/26 a play
+        # call not kicked (2 a run: at most 1), Zone/27 Shield Bounce, Stack/28 out of Over the Top's shadow, Zone/29
+        # its outside hit reported. Cycle 2, Ironaya (D3): Soak/40 a hammer its color did not fill (7 a run: at most
+        # 2), Zone/41 the other color in a hammer, Stack/42 a carrier out of its own rune, Zone/43 the stone reported,
+        # Spread/44 Wrath of Light, Zone/45 a DPS on the unmarked Conduit (OffSpot a tick: 2). Cycle 3, the Obsidian
+        # Sentinel (D4): Zone/60 the Excavation hits, Zone/61 Rubble, Pit and Trench (lasting, a tick a second: 2),
+        # Zone/62 the Slam and the donut, Zone/63 Splinter, Zone/64 the Glass Lance, Zone/65 an Obsidian Mirror,
+        # Soak/66 Reconstitute not kicked (1 a run: at most 1), Zone/67 a DPS on a shard twin reported. Cycle 4, the
+        # Ancient Stone Keeper (D5): Hide/70 a gale's first Hide, Hide/71 a veering Hide (6 a run: 2), Zone/72 the
+        # storms (2), Zone/73 Scouring Sands; live only, reported: 74 the Dust Devil's tick, 75 Scouring's tank share.
+        # Cycle 5, Galgann (D6): Soak/80 a fuse nobody snuffed (drill only: live a fuse is a touch Soak that never
+        # posts MissedSoak, 5 a run: at most 1), group 82 the shake (live only: everyone in the cave at a blow, at
+        # most 1), Zone/81 the cave-in, Zone/83 Burning Rubble (a tick a second: 2), Zone/84 a firebomb; live only,
+        # reported: 85 the snuffer's burn, 86 Choking Smoke. Cycle 6, Grimlok
+        # (D7): Zone/90 a field on the tank reported, Zone/91 the boss in a field (on its tank, a tick a second: 2),
+        # Zone/92 a Magma landing, Zone/93 a Magma field (2), Stack/94 the Windfury Stack (2), Zone/95 an arc (2),
+        # Soak/96 Chain Bolt not kicked (3 a run: at most 1), Spread/97 its spread, Zone/98 Earthen Spikes, Zone/99 a
+        # DPS on the basilisk twin reported. Cycle 7, the Stone Keepers (D8): the awake Keeper's Zone/100 Trample,
+        # Zone/101 Fault Line, Stack/102 Boulder; Zone/103 Core Burst; a pedestal's (a sleeper's Restless Ring or a
+        # dead Keeper's echo, StoneKeepersLogic.h KeeperTags) Zone/104 Trample, Zone/105 Fault Line, Stack/106
+        # Boulder. Cycle 8, Archaedas (D9): Zone/110 a
+        # marcher's lane (9 a run: 2), Zone/111 a Shatterpoint, Zone/112 a Guardian (2), Zone/113 a Warder, Zone/114 a
+        # crack (2), Zone/115 Tremor; the Makers' Lights' load (D9H) reported: Zone/120 a colored lane, Soak/121 a
+        # hammer its color did not fill, Zone/122 the other color in a hammer, Zone/123 the Wall of Stone. Every gated
+        # tag takes any member, the tank included (the swap and the drag the tank, the Windfury Stack the healer): all
+        # barred on the reference members too.
+        "gated": {1: 1, 2: 1, 3: 1, 4: 2, 20: 2, 22: 2, 24: 1, 25: 1, 27: 1, 28: 1, 41: 1, 42: 1, 44: 1, 45: 2,
+                  60: 1, 61: 2, 62: 1, 63: 1, 64: 1, 65: 1, 70: 1, 71: 2, 72: 2, 73: 1, 81: 1, 83: 2, 84: 1, 91: 2,
+                  92: 1, 93: 2, 94: 2, 95: 2, 97: 1, 98: 1, 100: 1, 101: 1, 102: 1, 103: 1, 104: 1, 105: 1, 106: 1,
+                  110: 2, 111: 1, 112: 2, 113: 1, 114: 2, 115: 1},
+        "reported": {23, 29, 43, 67, 74, 75, 85, 86, 90, 99, 120, 121, 122, 123},
         "cross_specs": 3,
         "references": {1: 1, 2: 1, 3: 1, 4: 2, 20: 2, 22: 2, 24: 1, 25: 1, 27: 1, 28: 1, 41: 1, 42: 1, 44: 1,
-                       45: 2},
-        "group": {5: 1, 6: 1, 26: 1, 40: 2},
-        "cycle_ms": 60000, "default_cycles": 3,
+                       45: 2, 60: 1, 61: 2, 62: 1, 63: 1, 64: 1, 65: 1, 70: 1, 71: 2, 72: 2, 73: 1, 81: 1, 83: 2,
+                       84: 1, 91: 2, 92: 1, 93: 2, 94: 2, 95: 2, 97: 1, 98: 1, 100: 1, 101: 1, 102: 1, 103: 1,
+                       104: 1, 105: 1, 106: 1, 110: 2, 111: 1, 112: 2, 113: 1, 114: 2, 115: 1},
+        "group": {5: 1, 6: 1, 26: 1, 40: 2, 66: 1, 80: 1, 82: 1, 96: 1},
+        "cycle_ms": 60000, "default_cycles": 9,
     },
 }
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program

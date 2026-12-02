@@ -600,7 +600,7 @@ namespace DungeonKit::Fronts
         float Width() const { return to - from; }
     };
 
-    // A wall of `widthYd` (centred on 0) cut into segments of `segmentYd`, colors 0 and 1 in turn from `firstColor`.
+    // A wall of `widthYd` (centered on 0) cut into segments of `segmentYd`, colors 0 and 1 in turn from `firstColor`.
     // `phase` in [0, 1) shifts the cuts by phase x segmentYd, so the segments sit somewhere new each wall; an end
     // piece narrower than `minYd` (default half a segment) joins its neighbor. Always at least two segments (a narrow
     // wall is cut in half), so each color has at least one: each color's front has a gap. Adjacent segments never
@@ -635,7 +635,7 @@ namespace DungeonKit::Fronts
         return out;
     }
 
-    // The gaps ({ centre, width }) of color `color`'s front: its own segments (a player of that color walks through
+    // The gaps ({ center, width }) of color `color`'s front: its own segments (a player of that color walks through
     // them; the other color's segments are its wall).
     inline std::vector<std::pair<float, float>> GapsOfColor(std::span<ColorSegment const> segments, std::uint8_t color)
     {

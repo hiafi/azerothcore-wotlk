@@ -18,12 +18,17 @@ class Map;
 // instance has come within reachRadius yards of it (e.g. the extra Dungeon Finder starts of Blackrock Depths, which
 // a group that never went there must not respawn at). 0 = always a candidate, which is how every row behaved before
 // the column existed.
+//
+// reachAdvances (only with reachRadius > 0) makes reaching the spot advance the instance's checkpoint to its
+// checkpointOrder, the way a boss kill does (e.g. Uldaman's top of the descent, a stand-in for the Stone Keepers' spell
+// credit). false, the default, keeps the spot a respawn candidate only.
 struct DungeonCheckpointLocation
 {
     uint32 creatureEntry = 0;
     uint8 locationIndex = 0;
     uint8 checkpointOrder = 0;
     float reachRadius = 0.0f;
+    bool reachAdvances = false;
     WorldLocation loc;
 
     // Identifies the spot inside its dungeon for the per-instance "reached" set.
@@ -84,7 +89,8 @@ public:
     void OnBossDeath(Creature* boss);
 
     // Map tick for dungeons that have "reached only" spots: about once a second, marks the spots a living instance
-    // member is now within reachRadius of. Does nothing for every other map. Runs on the map update thread and reads
+    // member is now within reachRadius of, and advances the checkpoint for a reachAdvances spot further along than
+    // the instance's current one. Does nothing for every other map. Runs on the map update thread and reads
     // the shared per-instance cache unguarded: safe with MapUpdate.Threads = 1 (live), see the README.
     void OnMapUpdate(Map* map, uint32 diff);
 
@@ -104,6 +110,10 @@ private:
     // Looks up live state for `instanceId`, recovering it from the characters DB (e.g. after a
     // worldserver restart) if it isn't cached yet. Returns nullptr if there's no state at all.
     DungeonCheckpointState* GetOrLoadState(uint32 instanceId, uint32 mapId);
+
+    // Moves `instanceId` to `location`'s checkpoint unless `state` (nullptr = none yet) is already at or past it.
+    void Advance(uint32 instanceId, uint32 mapId, DungeonCheckpointState const* state,
+        DungeonCheckpointLocation const& location);
 
     // Writes new checkpoint state to the cache and persists it (write-through).
     void SaveState(uint32 instanceId, uint32 mapId, DungeonCheckpointState const& state);

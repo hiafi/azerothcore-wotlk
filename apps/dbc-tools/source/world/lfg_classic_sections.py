@@ -30,7 +30,7 @@ A section's last boss moves `lastEncounterDungeon` (the Finder's completion link
 section 1 edit, nothing to write by hand), 230 the Ring -> 30, 235 Bael'Gar -> 308, 237 Argelmach -> 309; 245 the
 Emperor stays 276. The same edit is what the heroic copies follow.
 
-Gnomeregan's two sections (14 and 320) follow at the end of the file.
+Gnomeregan's two sections (14 and 320) and Uldaman's three (22, 323 and 324) follow at the end of the file.
 
 Shared file (no --scope owns it): only a full generate.py run writes these rows. `instance_encounters` rows naming 308
 and 309 need `lfgdungeons_dbc` 308 / 309 loaded first (ObjectMgr::LoadInstanceEncounters skips the row otherwise): the
@@ -89,4 +89,33 @@ lfg_override(14, last_encounter=380)
 lfg_dungeon(
     320, "Gnomeregan - The Workshop", map_id=90, like=14, min_level=23, max_level=33, target_level=27,
     last_encounter=382, position=(-736.51, 2.71, -249.99, 3.14),
+)
+
+# Uldaman's two new Dungeon Finder sections (Uldaman build, WP-H; handoff 3.3, 3.8 and 7 #6 A). Stock has one entry on
+# map 70, 22 "Uldaman" (levels 35-45, target 39, start (-226.8, 49.09, -46.03, 1.39) at area trigger 286's landing, the
+# stock final boss Archaedas 554). The rework splits the dungeon in three runs, each with its own start and last boss
+# (the heroic entries 325-327 in source/world/lfg_classic_heroic.py copy each row's start and complete on the heroic
+# copy of the same boss):
+#
+# | Section | Finder entry | Window (target) | Start | Last boss (completes the run) |
+# | 1 The Excavation | 22 (stock row) | 35-45 (39), stock | the stock front landing | Ironaya (549) |
+# | 2 Stonevault | 323 (new) | 35-45 (40) | the back door's landing | Grimlok (553) |
+# | 3 Temple of the Keepers | 324 (new) | 35-45 (40) | the West Temple Door | Archaedas (554) |
+#
+# Section 1: the stock row's final boss moves from Archaedas (554) to Ironaya (549); 554 loses the link and the new
+# entry 324 takes it. The stock start stays. Sections 2 and 3: `like=22` gives the texture (ULDAMAN), descriptions,
+# expansion and order of the stock row; the window is the stock row's, the target 40 (the first boss of the section
+# is level 39 and the last is level 40). The starts are UldamanRework.h `kSection2Start` (area trigger 902's target,
+# the landing in front of the Echomok Door) and `kSection3Start` (the West Temple Door's spot, 25 yd reach of the
+# checkpoint module's entrance row); each has its own entrance-type row in mod-dungeon-checkpoint.
+lfg_override(22, last_encounter=549)
+
+lfg_dungeon(
+    323, "Uldaman - Stonevault", map_id=70, like=22, min_level=35, max_level=45, target_level=40,
+    last_encounter=553, position=(-214.02, 383.61, -38.77, 0.5),
+)
+
+lfg_dungeon(
+    324, "Uldaman - Temple of the Keepers", map_id=70, like=22, min_level=35, max_level=45, target_level=40,
+    last_encounter=554, position=(50.04, 247.25, -26.52, 0.20),
 )

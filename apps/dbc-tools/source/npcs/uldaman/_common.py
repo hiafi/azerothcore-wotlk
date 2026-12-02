@@ -12,24 +12,26 @@ and the names the boss files import.
 Files and owners (one per WP; spell slices in modules/mod-dungeon-bosses src/Uldaman/UldamanRework.h, creature ids in
 its UldamanCreatures enum, gameobject ids in UldamanGameObjects; ids.yaml reservation `uldaman`):
 
-  instance.py                S0    the shared slice 214720-214739 (214720 reserved: a Weakened copy)
+  instance.py                S0    the shared slice 214720-214739 (214720 reserved: a Weakened copy; 214721 Stoned,
+                                   F-2e)
   revelosh.py                D1    spells 214740-214779, creatures 301210, 301211 (S0 bound 6910)
-  lost_dwarves.py            D2    spells 214780-214819 (S0 bound 6906, 6907, 6908); gossip 5300023, npc_text 900030
+  lost_dwarves.py            D2    spells 214780-214819, creature 301205 (S0 bound 6906, 6907, 6908); gossip 5300023,
+                                   npc_text 900030
   ironaya.py                 D3    spells 214820-214869 (the Makers' Lights included: 214820 / 214821 the Infusion
                                    auras, MakersLightsLogic.h), creatures 301220, 301221 (S0 bound 7228)
-  obsidian_sentinel.py       D4    spells 214870-214909, creature 301225; binds 7023 itself
+  obsidian_sentinel.py       D4    spells 214870-214909, creatures 301225, 301226; binds 7023 itself
   ancient_stone_keeper.py    D5    spells 214910-214949, creature 301230; binds 7206 itself
   galgann_firehammer.py      D6    spells 214950-214989, creatures 301235, 301236; binds 7291 itself
-  grimlok.py                 D7    spells 214990-215029, creatures 301240-301244; binds 4854 itself
-  stone_keepers.py           D8    spells 215030-215069 (215030 the trial's credit), creature 301250 (gameobjects
-                                   301400, 301401: hand SQL in D8's rev); binds 4857 itself
+  grimlok.py                 D7    spells 214990-215029, creatures 301240-301245; binds 4854 itself
+  stone_keepers.py           D8    spells 215030-215069 (215030 the trial's credit), creatures 301250, 301251
+                                   (gameobjects 301400, 301401: hand SQL in D8's rev); binds 4857 itself
   archaedas.py               D9    spells 215070-215119, creature 301255; binds 2748 itself
   archaedas_hard_mode.py     D9H   spells 215120-215159, creature 301256
   dungeon_quests.py          Q     spells 215160-215199 if any, creature 301290 (the quest NPC)
   The gear's `uldaman_items` reservation (214680-214719, 301200-301204) is source/items/uldaman*.py and
   npcs/uldaman/hard_mode_items.py; its spell script names `spell_uldaman_item_*` and its namespace
-  UldamanHardModeItems are taken. Spare creatures 301205-301209 (shared), 301212-301219, 301222-301224, 301226-301229,
-  301231-301234, 301237-301239, 301245-301249, 301251-301254, 301257-301289, 301291-301299; spare gameobjects
+  UldamanHardModeItems are taken. Spare creatures 301206-301209 (shared), 301212-301219, 301222-301224, 301227-301229,
+  301231-301234, 301237-301239, 301246-301249, 301252-301254, 301257-301289, 301291-301299; spare gameobjects
   301402-301419: ask the orchestrator.
 
 Section 1 (D1-D3) is bound by S0 (this package's revelosh.py, lost_dwarves.py and ironaya.py) and its stock SmartAI is
@@ -102,10 +104,19 @@ BOSS_FLAGS_EXTRA = (FLAGS_EXTRA_INSTANCE_BIND | FLAGS_EXTRA_DONT_CALL_ASSISTANCE
 # that needs another passes `detection_range=` to boss_columns.
 BOSS_DETECTION_RANGE = 12.0
 
-# The heroic entries the first write run mints for the build's units (WP-H fills this from
-# source/world/dungeons/uldaman.py `_HEROIC_ID`, the lock's mint order from 310585; INT reconciles). Never move one
-# once shipped.
-HEROIC_PREDICTED: dict[int, int] = {}
+# The heroic entries the first write run mints for the build's units (WP-H filled this from
+# source/world/dungeons/uldaman.py `_HEROIC_ID`, the lock's mint order from 310585: the stock set of 36 first, then the
+# declared kit units in entry order; lib/test_uldaman_heroic.py pins the two tables together). INT reconciled both
+# halves: D4 declares 301225, D7 301240-301244, and skipping Archaedas's four walker entries moved these six down from
+# 310625-310630. Predictions until the write run mints the lock lines; never move one once shipped.
+HEROIC_PREDICTED: dict[int, int] = {
+    301225: 310621,     # Reforging Shard (D4)
+    301240: 310622,     # Stoneskin Totem (D7)
+    301241: 310623,     # Windfury Totem (D7)
+    301242: 310624,     # Healing Spring Totem (D7)
+    301243: 310625,     # Magma Totem (D7)
+    301244: 310626,     # Grimlok's basilisk (D7)
+}
 
 
 def heroic_entry(entry: int) -> int:

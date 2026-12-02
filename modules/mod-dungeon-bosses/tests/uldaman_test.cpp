@@ -224,6 +224,16 @@ namespace
         CHECK(!TrialSetAllowed(TRIAL_RUNNING, TRIAL_RUNNING) && !TrialSetAllowed(TRIAL_DORMANT, 7));
         CHECK(KeeperRespawnDue(true, S::NotStarted) && KeeperRespawnDue(true, S::InProgress));
         CHECK(!KeeperRespawnDue(true, S::Done) && !KeeperRespawnDue(false, S::NotStarted));
+        // the instance's backstop (D8's request): only a dormant trial with no Keeper alive
+        CHECK(KeeperRingRestoreDue(TRIAL_DORMANT, 0, kKeeperCount, true));
+        CHECK(!KeeperRingRestoreDue(TRIAL_DORMANT, 1, kKeeperCount, true));
+        CHECK(!KeeperRingRestoreDue(TRIAL_RUNNING, 0, kKeeperCount, true));
+        CHECK(!KeeperRingRestoreDue(TRIAL_DONE, 0, kKeeperCount, true));
+        // R-2-FW m-1: Keepers the instance has not seen, or an unloaded hall, are never "none alive"
+        for (std::uint32_t seen = 0; seen < kKeeperCount; ++seen)
+            CHECK(!KeeperRingRestoreDue(TRIAL_DORMANT, 0, seen, true));
+        CHECK(!KeeperRingRestoreDue(TRIAL_DORMANT, 0, kKeeperCount, false));
+        CHECK(kKeeperRingRestoreMs > 5000);   // slower than the dormant Keeper's own 5 s call-back
         // nothing of a running trial is saved: after a reload it is dormant (the Keepers respawn, no controller)
         for (std::uint32_t keepers : { S::NotStarted, S::InProgress, S::Done })
         {

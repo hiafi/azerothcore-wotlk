@@ -22,7 +22,7 @@
 // registered and keep working against the stock data ids (rule 41): spell_uldaman_sub_boss_agro_keepers (11568, wakes
 // the nearest Keeper with AI()->SetData(1, 1)), spell_uldaman_boss_agro_archaedas (10340: refused while GetData(2) is
 // IN_PROGRESS or DONE, the #8024 guard, else SetData(2, IN_PROGRESS) and wakes Archaedas) and
-// spell_uldaman_stoned_aura (10255).
+// spell_uldaman_stoned_aura (10255, and the shared copy 214721 the Keepers and Archaedas wear).
 //
 // It replaces src/server/scripts/EasternKingdoms/Uldaman/instance_uldaman.cpp (untouched; #8024 is 77e46769f by
 // patou01) and mirrors none of its code: data id 0 (the Keystone used), 1 (the Stone Keepers done) and 2 (Archaedas)
@@ -511,6 +511,7 @@ public:
             WatchChest("watch");
             RefreshEndNpc("watch");
             WatchAltar();
+            WatchKeeperRing();
         }
 
         // ------------------------------------------------------------------------------------------------------------
@@ -724,6 +725,49 @@ public:
             }
         }
 
+        // D8's backstop: with the trial dormant and no Keeper alive, call all four back (KeeperRingRestoreDue). Only
+        // Keepers the instance has seen count, and only with the hall's grid loaded (R-2-FW m-1).
+        void WatchKeeperRing()
+        {
+            uint32 alive = 0;
+            uint32 seen = 0;
+            std::array<Creature*, kKeeperCount> keepers{};
+            for (uint32 i = 0; i < kKeeperCount; ++i)
+            {
+                if (_keepers[i])
+                    ++seen;
+                keepers[i] = _keepers[i] ? instance->GetCreature(_keepers[i]) : nullptr;
+                if (keepers[i] && keepers[i]->IsAlive())
+                    ++alive;
+            }
+            bool const hallLoaded = instance->IsGridLoaded(kAltarKeepersSpot.x, kAltarKeepersSpot.y);
+            if (!KeeperRingRestoreDue(TrialStateOf(Slot(BOSS_STONE_KEEPERS), _trialRunning), alive, seen, hallLoaded))
+            {
+                _keeperRingMs = 0;
+                return;
+            }
+            _keeperRingMs += kWatchMs;
+            if (_keeperRingMs < kKeeperRingRestoreMs)
+                return;
+            _keeperRingMs = 0;
+            std::string detail;
+            for (uint32 i = 0; i < kKeeperCount; ++i)
+            {
+                if (keepers[i])
+                {
+                    keepers[i]->Respawn(true);
+                    detail += Acore::StringFormat(" {}:object", kKeeperSpawns[i]);
+                }
+                else
+                {
+                    instance->ForceCreatureRespawn(kKeeperSpawns[i]);
+                    detail += Acore::StringFormat(" {}:spawn", kKeeperSpawns[i]);
+                }
+            }
+            DungeonKit::LogMechanic(kLogDungeon, "keepers", "ring-restore",
+                Acore::StringFormat("none alive;{}", detail));
+        }
+
         void SummonTrialController()
         {
             if (Creature* controller = _controller ? instance->GetCreature(_controller) : nullptr)
@@ -919,6 +963,7 @@ public:
         bool _chestMissingLogged = false;
         bool _explorerMissingLogged = false;
         uint32 _archaedasIdleMs = 0;
+        uint32 _keeperRingMs = 0;
 
         // Per pull
         uint32 _conduitLatch = 0;

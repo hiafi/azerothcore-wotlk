@@ -211,6 +211,7 @@ namespace UldamanRework
         NPC_KEEPERS_CONDUIT         = 301220,   // D3 (heroic only)
         NPC_RUNE_STALKER            = 301221,   // D3
         NPC_REFORGING_SHARD         = 301225,   // D4
+        NPC_SENTINEL_MARK           = 301226,   // D4: the Obsidian Scar look stalker (Rubble, the Pit, the Lance)
         NPC_WIND_STALKER            = 301230,   // D5
         NPC_BLASTING_CHARGE         = 301235,   // D6
         NPC_FUSE_HEAD               = 301236,   // D6
@@ -219,7 +220,9 @@ namespace UldamanRework
         NPC_HEALING_SPRING_TOTEM    = 301242,   // D7
         NPC_MAGMA_TOTEM             = 301243,   // D7
         NPC_GRIMLOKS_BASILISK       = 301244,   // D7 (a copy of 4863 on guid 27529)
+        NPC_TOTEM_FIELD_LOOK        = 301245,   // D7: the field rings, the arcs' channel, the landings
         NPC_TRIAL_CONTROLLER        = 301250,   // D8's template and AI; the instance summons it (s3.2 item 4)
+        NPC_KEEPER_PEDESTAL         = 301251,   // D8: the pedestal stalker (Core Burst caster, heroic echoes)
         NPC_LANE_STALKER            = 301255,   // D9
         NPC_WALL_STALKER            = 301256,   // D9H
         NPC_EXPLORER                = 301290,   // Q: the quest NPC (template); the instance summons the End NPC
@@ -290,7 +293,7 @@ namespace UldamanRework
     };
 
     IdSlice constexpr kSpellsReservation{ 214720, 215199 };
-    IdSlice constexpr kSpellsShared{ 214720, 214739 };          // S0 (214720 the Weakened copy, reserved), spare
+    IdSlice constexpr kSpellsShared{ 214720, 214739 };          // S0: 214720 reserved, 214721 the Stoned copy, spare
     IdSlice constexpr kSpellsRevelosh{ 214740, 214779 };        // D1
     IdSlice constexpr kSpellsLostDwarves{ 214780, 214819 };     // D2
     IdSlice constexpr kSpellsIronaya{ 214820, 214869 };         // D3, the Makers' Lights included (MakersLightsLogic.h)
@@ -309,6 +312,11 @@ namespace UldamanRework
     } };
 
     std::uint32_t constexpr kSpellWeakenedCopy = 214720;        // reserved (rule 22): a script-applied Weakened copy
+    // Stoned for the reworked Stone Keepers and Archaedas (F-2e, apps/dbc-tools source/npcs/uldaman/instance.py): a
+    // copy of SPELL_STONED with mechanic 0 and NO_IMMUNITIES, bound to the same stock AuraScript. 10255's
+    // EffectMechanic is FREEZE, which their stun-immune set 1972 holds (RB-5): AddAura refuses it. The earthen walkers
+    // keep 10255 (their addon aura; their sets let it through).
+    std::uint32_t constexpr SPELL_STONED_COPY = 214721;
     // The Stone Keepers' encounter credit (1115, creditType 1; s7 #5 A): a server-side DUMMY in D8's file, credited by
     // the instance at slot 8 DONE (DungeonKit::CreditEncounterBySpell); WP-H names it on the 1115 and 1123 rows.
     std::uint32_t constexpr SPELL_KEEPERS_CREDIT = 215030;
@@ -390,16 +398,18 @@ namespace UldamanRework
     } };
 
     // Section 7 #20 A: mod-dungeon-checkpoint's rows (CP data/sql/db-world/u_dungeon_checkpoint_2026_11_27_00.sql,
-    // pinned by lib/test_uldaman_npcs.py): the section 2 and 3 starts (reached only, 25 yd), the top of the descent
-    // past the Keepers' east door (reached only, 10 yd: reachable once the trial is DONE), and two boss rows: the
-    // Keystone hall once Ironaya is dead (order 1), Galgann's cave mouth once he is dead (order 2). The "Altar of the
-    // Keepers" boss row cannot exist (1115 is a spell credit; the module counts kill credits only). The descent row
-    // stands in for it only at order 0, so only for a Finder section 3 group: the module uses the rows of the
-    // state's current order only, and a full clear is at order 2 by then (Galgann dead: it respawns at
-    // Galgann's cave mouth; R-1-FW m-3 and designer question 1).
+    // pinned by lib/test_uldaman_npcs.py): the section 2 and 3 starts (reached only, 25 yd), two boss rows (the
+    // Keystone hall once Ironaya is dead, order 1; Galgann's cave mouth once he is dead, order 2) and two reached-only
+    // rows with `reach_advances` (reaching one moves the checkpoint there; user ruling Q1 B, WP-CP) standing in for the
+    // "Altar of the Keepers" boss row, which cannot exist (1115 is a spell credit; the module counts kill credits
+    // only): the top of the Keepers' hall, 10 yd inside the West Temple Door outside the trial's 33 yd hall (order 3,
+    // 12 yd: everyone who comes in passes it; user decision 5 A, F-2e: a Keepers wipe respawns there), and the top of
+    // the descent past the Keepers' east door (order 4, 10 yd: reachable once the trial is DONE).
     Point3 constexpr kCheckpointSection2{ -214.02f, 383.607f, -38.769f, 0.5f };
     Point3 constexpr kCheckpointSection3{ 50.04f, 247.25f, -26.52f, 0.20f };
     float constexpr kCheckpointStartReachYd = 25.f;
+    Point3 constexpr kCheckpointKeepersHall{ 60.0f, 252.0f, -26.5f, 0.43f };
+    float constexpr kCheckpointKeepersHallReachYd = 12.f;
     Point3 constexpr kCheckpointDescent{ 158.1f, 277.1f, -26.33f, 5.13f };
     float constexpr kCheckpointDescentReachYd = 10.f;
     Point3 constexpr kCheckpointIronaya{ -232.94f, 245.96f, -49.17f, 1.57f };
@@ -582,6 +592,19 @@ namespace UldamanRework
     constexpr bool KeeperRespawnDue(bool dead, std::uint32_t keepersSlot)
     {
         return dead && keepersSlot != DungeonKit::State::Done;
+    }
+
+    // The instance's backstop (D8's request, INT): a dormant Keeper calls every dead or missing Keeper back every 5 s,
+    // so only a ring with no Keeper alive (a GM kill of all four) needs the instance. While the trial is dormant (slot
+    // 8 not DONE, no trial running) and no Keeper is alive, the watch calls all four back every kKeeperRingRestoreMs
+    // (a dead object respawns in place, a missing one by spawn id; the map skips a spawn that is already alive).
+    // "None alive" counts only once the instance has seen all four (OnCreatureCreate) and the hall's grid is loaded
+    // (R-2-FW m-1): a Keeper the map has not created yet is not dead, so the watch never writes respawn rows for it.
+    std::uint32_t constexpr kKeeperRingRestoreMs = 6000;
+    constexpr bool KeeperRingRestoreDue(std::uint32_t trialState, std::uint32_t aliveKeepers,
+        std::uint32_t seenKeepers, bool hallLoaded)
+    {
+        return trialState == TRIAL_DORMANT && hallLoaded && seenKeepers == kKeeperCount && aliveKeepers == 0;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

@@ -8,9 +8,9 @@ ID blocks (ids.yaml reservation `uldaman`):
 - SpellVisual / SpellVisualKit / SpellVisualEffectName: 90800-90849. Used: SpellVisual 90800-90813; Kit 90800-90804,
   90810, 90812, 90813, 90820-90827 (the four Wild Bolt copies' precast and cast kits) and 90828 (the Boulder's cast
   kit); EffectName 90810 and 90813.
-- CreatureModelData / CreatureDisplayInfo: 90870-90899. Built: 90870-90873 and 90877 (a model row and a display row
-  each). DEFERRED to the second half (no row here yet, `source/npcs/uldaman/_visuals.py` DEFERRED_CREATURE_DISPLAYS):
-  90874 fire disc, 90875 Dark Iron keg, 90876 broken keg, 90878-90881 the four Troll totem clones (s7 #28 A).
+- CreatureModelData / CreatureDisplayInfo: 90870-90899. Built (a model row and a display row each): 90870-90873 the
+  Holy / Arcane / Earth / Sand discs, 90874 the fire disc, 90875 the Dark Iron keg, 90876 the broken keg, 90877 the
+  Conduit, 90878-90881 the four Troll totem clones (s7 #28 A; WP V-2 built the last seven).
 - SoundEntries (90161-90165) and GameObjectDisplayInfo (90080-90084): none minted.
 
 What it mints (every look unconfirmed until seen in game; scales are first guesses, one number each):
@@ -33,16 +33,27 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
   all in patch-N), creature scale = radius / 4.8.
 - CMD + CDI 90877 the Keeper's Conduit: the stock Ulduar UL_TitanEnergy_02 doodad model (the settings of stock model
   row 3345), model info 0.9 / 1.5 (it is attackable). Nothing ships.
+- CMD + CDI 90874 the fire disc: Ascension `target_fire_state_projected` (9.6 yd quad; textures
+  `target_spark_state_centeronly_0_2958822` and `targetarea_everybase_hot`), creature scale = radius / 4.8, model
+  info 0.5 / 0.5. Optional (the fallback is the shipped lava SV 90610 / 90651).
+- CMD + CDI 90875 / 90876 the Dark Iron keg (`DarkIronKegWStand01.mdx`, creature scale 0.5 to 0.6) and the broken keg
+  (`DarkIronKegBroken01.mdx`, scale 0.4): stock client models (common-2.MPQ), CMDs copied from stock row 3345, model
+  info 0.6 / 1.0 and 0.6 / 0.6. Nothing ships.
+- CMD + CDI 90878-90881 the four Troll totem clones (Stoneskin = Earth 3243, Windfury = Air 3242, Healing = Water
+  3245, Magma = Fire 3244): each CMD is a copy of the stock model row (same model, Flags 3) with its own collision
+  box (width 0.7, height 1.5) so the clone is hittable where the stock rows (0 / 0) are not, each CDI a copy of the
+  stock display (30761 / 30760 / 30763 / 30762), model info 0.7 / 1.5. Nothing ships.
 
 SpellVisual, CreatureModelData and CreatureDisplayInfo are server-loaded, so `--sql-out PATH` emits their overlay
 (SpellVisualKit and SpellVisualEffectName are client-only) plus the creature_model_info rows, each after its display
 row (rule: every new display ships its model info in the same SQL): the discs 0.5 / 0.5 (flat, so melee targeting does
-not see them) and the Conduit 0.9 / 1.5. No stock display's size is edited. The deferred totem clones need rows of
-0.7 / 1.5 in the same SQL when they land.
+not see them), the Conduit 0.9 / 1.5, the keg 0.6 / 1.0, the broken keg 0.6 / 0.6 and the totem clones 0.7 / 1.5. No
+stock display's size is edited.
 
 Assets (gitignored working copies; `--extract` pulls them from the read-only Ascension backup into
-var/model-visual-dbc/SPELLS/, where build_patch_m.py packs them into patch-M): 4 models, their 4 skins and 3 new
-textures from patch-N (targetarea_arcanea and targetarea_everybase are already in the working copy and kept). If an
+var/model-visual-dbc/SPELLS/, where build_patch_m.py packs them into patch-M): 5 models, their 5 skins and 5 new
+textures from patch-N (targetarea_arcanea, targetarea_everybase and targetarea_everybase_hot are already in the working
+copy and kept). If an
 Ascension file is missing in the backup, --extract stops with its name; every row has a stock or shipped fallback and
 the boss files wire it with one constant (`*_FALLBACK` / `*_ALT` in _visuals.py).
 
@@ -114,12 +125,26 @@ CDI_HOLY_DISC = 90870
 CDI_ARCANE_DISC = 90871
 CDI_EARTH_DISC = 90872
 CDI_SAND_DISC = 90873
+CDI_FIRE_DISC = 90874
+CDI_KEG = 90875
+CDI_KEG_BROKEN = 90876
 CDI_CONDUIT = 90877
+CDI_TOTEM_STONESKIN = 90878
+CDI_TOTEM_WINDFURY = 90879
+CDI_TOTEM_HEALING = 90880
+CDI_TOTEM_MAGMA = 90881
 CMD_HOLY_DISC = 90870
 CMD_ARCANE_DISC = 90871
 CMD_EARTH_DISC = 90872
 CMD_SAND_DISC = 90873
+CMD_FIRE_DISC = 90874
+CMD_KEG = 90875
+CMD_KEG_BROKEN = 90876
 CMD_CONDUIT = 90877
+CMD_TOTEM_STONESKIN = 90878
+CMD_TOTEM_WINDFURY = 90879
+CMD_TOTEM_HEALING = 90880
+CMD_TOTEM_MAGMA = 90881
 
 # --- Tints and scales (first guesses; tune in game, one number each) ---
 HOLY_TINT = 0xFFD100                   # CharProc 1 body tint (RGB as the Glowy rows store it: 0xFF0000 is red)
@@ -146,19 +171,33 @@ BOULDER_SOURCE_CAST_KIT = 172          # AnimID 107
 CORE_SOURCE_SV = 67
 CONDUIT_MODEL = "World\\Expansion02\\Doodads\\Ulduar\\UL_TitanEnergy_02.mdx"
 CONDUIT_TEMPLATE_CMD = 3345            # stock Ulduar doodad model row (UL_TeleportationPad) whose settings it copies
+KEG_MODEL = "World\\Generic\\DarkIronDwarf\\Passive Doodads\\Kegs\\DarkIronKegWStand01.mdx"
+KEG_BROKEN_MODEL = "World\\Generic\\DarkIronDwarf\\Passive Doodads\\Kegs\\DarkIronKegBroken01.mdx"
+# Troll totem clones: (new CDI, new CMD, stock CDI it copies). The stock model rows (3242-3245, Flags 3) carry a 0 / 0
+# collision box, so each clone gets its own model row with the box below (the model info alone sets the server side).
+TOTEM_CLONES = (
+    (CDI_TOTEM_STONESKIN, CMD_TOTEM_STONESKIN, 30761),     # Earth
+    (CDI_TOTEM_WINDFURY, CMD_TOTEM_WINDFURY, 30760),       # Air
+    (CDI_TOTEM_HEALING, CMD_TOTEM_HEALING, 30763),         # Water
+    (CDI_TOTEM_MAGMA, CMD_TOTEM_MAGMA, 30762),             # Fire
+)
+TOTEM_COLLISION_WIDTH = 0.7
+TOTEM_COLLISION_HEIGHT = 1.5
 
 # --- Assets: (archive, path in the archive) ---
 MODEL_HOLY_DISC = "target_holy_state_projected"
 MODEL_ARCANE_DISC = "target_arcane_state_projected"
 MODEL_EARTH_DISC = "target_earth_state_projected"
 MODEL_SAND_DISC = "target_sand_state_projected"
-MODELS = (MODEL_HOLY_DISC, MODEL_ARCANE_DISC, MODEL_EARTH_DISC, MODEL_SAND_DISC)
+MODEL_FIRE_DISC = "target_fire_state_projected"
+MODELS = (MODEL_HOLY_DISC, MODEL_ARCANE_DISC, MODEL_EARTH_DISC, MODEL_SAND_DISC, MODEL_FIRE_DISC)
 # The models' hard-coded texture names, in texture order (read from the Ascension M2s; pinned by the test).
 MODEL_TEXTURES = {
     MODEL_HOLY_DISC: ("targetarea_holya", "targetarea_everybase"),
     MODEL_ARCANE_DISC: ("targetarea_arcanea", "targetarea_everybase"),
     MODEL_EARTH_DISC: ("target_earth_state_4204764", "targetarea_everybase"),
     MODEL_SAND_DISC: ("targetarea_sanda", "targetarea_everybase"),
+    MODEL_FIRE_DISC: ("target_spark_state_centeronly_0_2958822", "targetarea_everybase_hot"),
 }
 TEXTURES = tuple(dict.fromkeys(name for names in MODEL_TEXTURES.values() for name in names))
 SPELLS_ASSETS = [
@@ -171,11 +210,14 @@ SPELLS_ASSETS = [
 # The flat discs use radius and reach 0.5 (melee targeting must not see them; gender 2, none, like every object-like
 # display); the Conduit is attackable (12,000 health heroic): 0.9 / 1.5.
 FLAT_MODEL_INFO = tuple((display, 0.5, 0.5) for display in (CDI_HOLY_DISC, CDI_ARCANE_DISC, CDI_EARTH_DISC,
-                                                            CDI_SAND_DISC))
+                                                            CDI_SAND_DISC, CDI_FIRE_DISC))
 CONDUIT_MODEL_INFO = ((CDI_CONDUIT, 0.9, 1.5),)
-MODEL_INFO = (*FLAT_MODEL_INFO, *CONDUIT_MODEL_INFO)
+KEG_MODEL_INFO = ((CDI_KEG, 0.6, 1.0), (CDI_KEG_BROKEN, 0.6, 0.6))
+TOTEM_MODEL_INFO = tuple((cdi, 0.7, 1.5) for cdi, _, _ in TOTEM_CLONES)
+MODEL_INFO = (*FLAT_MODEL_INFO, *CONDUIT_MODEL_INFO, *KEG_MODEL_INFO, *TOTEM_MODEL_INFO)
 DISC_MODELS = ((CMD_HOLY_DISC, MODEL_HOLY_DISC), (CMD_ARCANE_DISC, MODEL_ARCANE_DISC),
-               (CMD_EARTH_DISC, MODEL_EARTH_DISC), (CMD_SAND_DISC, MODEL_SAND_DISC))
+               (CMD_EARTH_DISC, MODEL_EARTH_DISC), (CMD_SAND_DISC, MODEL_SAND_DISC),
+               (CMD_FIRE_DISC, MODEL_FIRE_DISC))
 
 
 def _asset_paths() -> list[Path]:
@@ -285,15 +327,26 @@ def _flat_model_row(cmd: int, model: str) -> dict:
 
 
 def build_creature_model_rows() -> list[dict]:
-    """The four family discs (flat quads used as creature models, Flags / SizeClass / BloodID as the proven-live marker
-    rows, no collision box) and the Conduit (a stock Ulduar doodad model with the settings of stock model 3345)."""
+    """The five family discs (flat quads used as creature models, Flags / SizeClass / BloodID as the proven-live marker
+    rows, no collision box), the Conduit and the two kegs (stock doodad models with the settings of stock model 3345)
+    and the four Troll totem clones (copies of the stock totem model rows with a collision box). Sorted by id."""
     rows = [_flat_model_row(cmd, model) for cmd, model in DISC_MODELS]
     template = _stock("CreatureModelData.dbc", dbcfmt.CREATUREMODELDATA, {CONDUIT_TEMPLATE_CMD})[CONDUIT_TEMPLATE_CMD]
-    conduit = dict(template)
-    conduit["ID"] = CMD_CONDUIT
-    conduit["ModelName"] = CONDUIT_MODEL
-    rows.append(conduit)
-    return rows
+    for cmd, model in ((CMD_CONDUIT, CONDUIT_MODEL), (CMD_KEG, KEG_MODEL), (CMD_KEG_BROKEN, KEG_BROKEN_MODEL)):
+        row = dict(template)
+        row["ID"] = cmd
+        row["ModelName"] = model
+        rows.append(row)
+    stock_displays = _stock("CreatureDisplayInfo.dbc", dbcfmt.CREATUREDISPLAYINFO, {src for _, _, src in TOTEM_CLONES})
+    stock_models = _stock("CreatureModelData.dbc", dbcfmt.CREATUREMODELDATA,
+                          {stock_displays[src]["ModelID"] for _, _, src in TOTEM_CLONES})
+    for _, cmd, src in TOTEM_CLONES:
+        row = dict(stock_models[stock_displays[src]["ModelID"]])
+        row["ID"] = cmd
+        row["CollisionWidth"] = TOTEM_COLLISION_WIDTH
+        row["CollisionHeight"] = TOTEM_COLLISION_HEIGHT
+        rows.append(row)
+    return sorted(rows, key=lambda r: r["ID"])
 
 
 def _display_row(cdi: int, cmd: int, **fields) -> dict:
@@ -302,16 +355,25 @@ def _display_row(cdi: int, cmd: int, **fields) -> dict:
 
 
 def build_creature_display_rows() -> list[dict]:
-    """The five displays, all model scale 1.0 (a creature scale carries the radius or the size at spawn)."""
+    """The twelve displays: model scale 1.0 (a creature scale carries the radius or the size at spawn), the totem
+    clones a copy of the stock display row."""
     pairs = ((CDI_HOLY_DISC, CMD_HOLY_DISC), (CDI_ARCANE_DISC, CMD_ARCANE_DISC), (CDI_EARTH_DISC, CMD_EARTH_DISC),
-             (CDI_SAND_DISC, CMD_SAND_DISC), (CDI_CONDUIT, CMD_CONDUIT))
-    return sorted((_display_row(cdi, cmd) for cdi, cmd in pairs), key=lambda r: r["ID"])
+             (CDI_SAND_DISC, CMD_SAND_DISC), (CDI_FIRE_DISC, CMD_FIRE_DISC), (CDI_KEG, CMD_KEG),
+             (CDI_KEG_BROKEN, CMD_KEG_BROKEN), (CDI_CONDUIT, CMD_CONDUIT))
+    rows = [_display_row(cdi, cmd) for cdi, cmd in pairs]
+    stock = _stock("CreatureDisplayInfo.dbc", dbcfmt.CREATUREDISPLAYINFO, {src for _, _, src in TOTEM_CLONES})
+    for cdi, cmd, src in TOTEM_CLONES:
+        row = dict(stock[src])
+        row["ID"] = cdi
+        row["ModelID"] = cmd
+        rows.append(row)
+    return sorted(rows, key=lambda r: r["ID"])
 
 
 def build_creature_model_info_sql() -> str:
-    """The `creature_model_info` rows (idempotent: deletes the five ids first)."""
-    ids = ", ".join(str(display) for display, _, _ in MODEL_INFO)
-    values = ",\n".join(f"({display}, {radius}, {reach}, 2, 0)" for display, radius, reach in MODEL_INFO)
+    """The `creature_model_info` rows (idempotent: deletes the twelve ids first)."""
+    ids = ", ".join(str(display) for display, _, _ in sorted(MODEL_INFO))
+    values = ",\n".join(f"({display}, {radius}, {reach}, 2, 0)" for display, radius, reach in sorted(MODEL_INFO))
     return "\n".join([f"DELETE FROM `creature_model_info` WHERE `DisplayID` IN ({ids});",
                       "INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, "
                       f"`DisplayID_Other_Gender`) VALUES\n{values};"])

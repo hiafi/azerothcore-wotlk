@@ -648,8 +648,8 @@ DpsSim.MechanicsDpsProfiles =
 #                      run 180 s (DpsSim.DurationSeconds 180): "scarlet-monastery-shapes:3" and
 #                      "scarlet-monastery-shapes-2:3"; the Ragefire Chasm sweep, also 180 s:
 #                      "ragefire-chasm-shapes:3"; the Zul'Farrak sweep, 300 s: "zul-farrak-shapes:5"; the
-#                      Gnomeregan sweep, 360 s: "gnomeregan-shapes:6"; the Uldaman sweep, 180 s:
-#                      "uldaman-shapes:3"). The M5 boss
+#                      Gnomeregan sweep, 360 s: "gnomeregan-shapes:6"; the Uldaman sweep, 540 s:
+#                      "uldaman-shapes:9"). The M5 boss
 #                      descriptor slice is "descriptor:2" (descriptor
 #                      drills: interrupts, dispels, purges, targets, ignore, descriptor, descriptor-drills); it is not
 #                      in the default rotation.

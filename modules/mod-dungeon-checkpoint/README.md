@@ -47,6 +47,26 @@ Upper Blackrock Spire's Finder start (map 229, `location_index` 1) is reached-on
 Lower Spire wipe no longer respawns the group there. Caveat: Lower and Upper Spire share one instance, so a Lower Spire
 group that walks past the Upper Spire start marks it reached, and later Lower Spire deaths near it may respawn there.
 
+#### Reached spots that advance the checkpoint
+
+`dungeon_checkpoint_location.reach_advances` (0 or 1, default 0; `u_dungeon_checkpoint_2026_11_27_01.sql`) makes a
+reached-only row (`reach_radius > 0`) advance the instance's checkpoint to its `checkpoint_order` the first time a
+living member comes within `reach_radius`, the way a boss kill does for a boss row: never back to a lower order, and a
+later boss kill of a lower order does not move it back. Use it where the checkpoint the design wants has no kill
+credit the module can see. Every row with 0 behaves exactly as before (a respawn candidate only). The flag without a
+`reach_radius` is ignored with an error at load.
+
+Used by Uldaman's two stand-ins for the "Altar of the Keepers" checkpoint (map 70; the Stone Keepers carry a spell
+credit): the top of the Keepers' hall inside the West Temple Door (`location_index` 4, order 3, user 2026-11-27
+decision 5 A), so a wipe on the Keepers respawns in the hall's doorway, and the top of the descent past the Keepers'
+east door (`location_index` 3, order 4), reachable once their trial is DONE, so a death at Archaedas respawns there.
+Neither is Galgann's cave mouth, where a full clear respawned before. Uldaman's orders: 0 the entrance and the two
+reached-only Finder starts (the back door, `location_index` 1, and the West Temple Door, 2), 1 Ironaya's kill (the
+Keystone hall), 2 Galgann's kill (his cave's mouth), 3 the Keepers' hall (advances), 4 the descent (advances). Known
+cost: the West Temple Door is open from the load, so a group that walks into the hall before killing Grimlok moves to
+order 3, and a later Grimlok wipe respawns in the hall's doorway (about 257 yd away) instead of at Galgann's cave mouth
+(about 130 yd). The checkpoint never moves back. Accepted (RF-2 n-1); a playtest note.
+
 Threads: the reached check runs from `AllMapScript::OnMapUpdate` and reads the manager's per-instance maps without a
 lock. That is safe only with `MapUpdate.Threads = 1` (the live setting); with more map threads, guard the manager's
 maps (a `std::shared_mutex`) first.
@@ -72,3 +92,8 @@ EXISTS`). Without the column the boot aborts: the loader selects `reach_radius`,
 (and `ER_NO_SUCH_TABLE` without `dungeon_checkpoint_reached`), which the core treats as an outdated schema and
 `ABORT()`s, so the worldserver crash-loops. The alternative is rebuilding the `ac-db-import` image so it bakes the new
 `modules/` tree, then running it.
+
+The same holds for `reach_advances`: world `u_dungeon_checkpoint_2026_11_27_01.sql` (same `DELIMITER` procedure
+pattern) goes in by hand before the worldserver that selects the column boots, after world `_2026_11_27_00` (Uldaman's
+rows: its DELETE + INSERT does not name `reach_advances`, so re-running `_00` needs `_01` re-run after it), with its
+`updates` row.

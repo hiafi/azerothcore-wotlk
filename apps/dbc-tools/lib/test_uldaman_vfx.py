@@ -4,11 +4,12 @@ Uldaman visuals (Uldaman build, WP V): patch_uldaman_vfx_models.py and source/np
 Covered: every minted id sits inside the `uldaman` reservation (SpellVisual / Kit / EffectName 90800-90849,
 CreatureModelData / CreatureDisplayInfo 90870-90899), the row builders (the shaft and infusion glows, the four Wild Bolt
 copies with the trogg anim, the Boulder pose copy, the smoke, core, jade and dust devil rows, the four family discs and
-the Conduit), the constants module agreeing with the patch script, the deferred displays (90874-90876, 90878-90881) not
-yet built, none of the WRONG looks (handoff s3.10) wired as an id, every int constant being in a category tuple of its
-table, the Holy / Arcane color switch (ruling #27 A), the stock ids existing in the working-copy DBCs (when this
-checkout has one), the asset list (every file named exists in the Ascension backup where it is readable, every texture a
-model names is shipped), and the SQL overlay with its creature_model_info rows after the display rows.
+the fire disc, the kegs, the Conduit and the Troll totem clones), the constants module agreeing with the patch script,
+the displays built in WP V-2 (90874-90876, 90878-90881), none of the WRONG looks (handoff s3.10) wired as an id, every
+int constant being in a category tuple of its table, the Holy / Arcane color switch (ruling #27 A), the stock ids
+existing in the working-copy DBCs (when this checkout has one), the asset list (every file named exists in the Ascension
+backup where it is readable, every texture a model names is shipped), and the SQL overlay with its creature_model_info
+rows after the display rows.
 
 Run directly:
 
@@ -59,7 +60,8 @@ MINTED_NAMES = (
     "SV_INFUSION_GLOW_ARCANE", "SV_WILD_BOLT_ARCANE", "SV_WILD_BOLT_FIRE", "SV_WILD_BOLT_FROST",
     "SV_WILD_BOLT_NATURE", "SV_BOULDER_POSE", "SV_CHOKING_SMOKE", "SV_KEEPER_CORE", "SV_JADE_SPINES", "SV_DUST_DEVIL",
 )
-DEFERRED_DISPLAYS = (90874, 90875, 90876, 90878, 90879, 90880, 90881)
+SECOND_HALF_DISPLAYS = (90874, 90875, 90876, 90878, 90879, 90880, 90881)   # built by WP V-2
+ALL_DISPLAYS = (90870, 90871, 90872, 90873, 90874, 90875, 90876, 90877, 90878, 90879, 90880, 90881)
 TABLE_PREFIXES = (("DISPLAY_", "creature"), ("GODI_", "gameobject"), ("SV_", "spellvisual"),
                   ("SHIPPED_", "spellvisual"), ("RV_", "spellvisual"), ("LD_", "spellvisual"),
                   ("IR_", "spellvisual"), ("OS_", "spellvisual"), ("AK_", "spellvisual"), ("GF_", "spellvisual"),
@@ -148,21 +150,21 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual(sorted(r["ID"] for r in patch.build_kit_rows()),
                          [90800, 90801, 90802, 90803, 90804, 90810, 90812, 90813, *range(90820, 90829)])
         self.assertEqual(sorted(r["ID"] for r in patch.build_effect_name_rows()), [90810, 90813])
-        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], [90870, 90871, 90872, 90873, 90877])
-        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], [90870, 90871, 90872, 90873, 90877])
+        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], list(ALL_DISPLAYS))
+        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], list(ALL_DISPLAYS))
 
     def test_the_script_mints_no_sound_or_gameobject_display_rows(self):
         self.assertEqual(sorted(n for n in dir(patch) if n.startswith(("GODI_", "SOUND_"))), [])
 
     @NEEDS_DBC
-    def test_the_deferred_displays_are_not_built_yet(self):
-        built = {r["ID"] for r in patch.build_creature_model_rows()} | {
+    def test_the_second_half_displays_are_built(self):
+        built = {r["ID"] for r in patch.build_creature_model_rows()} & {
             r["ID"] for r in patch.build_creature_display_rows()}
-        self.assertFalse(built & set(DEFERRED_DISPLAYS))
-        self.assertEqual(set(_visuals().DEFERRED_CREATURE_DISPLAYS), set(DEFERRED_DISPLAYS))
+        self.assertEqual(built, set(ALL_DISPLAYS))
+        self.assertFalse(hasattr(_visuals(), "DEFERRED_CREATURE_DISPLAYS"))
         sql = patch.build_pending_sql()
-        for display in DEFERRED_DISPLAYS:
-            self.assertNotIn(f"({display},", sql)
+        for display in SECOND_HALF_DISPLAYS:
+            self.assertIn(f"({display}, ", sql)
 
 
 @NEEDS_DBC
@@ -290,14 +292,50 @@ class RowTest(unittest.TestCase):
         self.assertEqual(self.displays[90877]["CreatureModelScale"], 1.0)
 
 
+    def test_the_fire_disc_is_a_projected_ascension_disc_like_the_others(self):
+        display, row = self.displays[90874], self.models[90874]
+        self.assertEqual(display["ModelID"], 90874)
+        self.assertEqual(row["ModelName"], "SPELLS\\target_fire_state_projected.mdx")
+        self.assertEqual((display["CreatureModelScale"], row["ModelScale"]), (1.0, 1.0))
+        self.assertEqual({k: v for k, v in row.items() if k not in ("ID", "ModelName")},
+                         {k: v for k, v in self.models[90873].items() if k not in ("ID", "ModelName")})
+
+    def test_the_kegs_are_stock_dark_iron_doodads_with_the_template_settings(self):
+        stock = patch._stock("CreatureModelData.dbc", patch.dbcfmt.CREATUREMODELDATA, {3345})[3345]
+        for cdi, name in ((90875, "DarkIronKegWStand01"), (90876, "DarkIronKegBroken01")):
+            with self.subTest(cdi=cdi):
+                row = self.models[cdi]
+                self.assertEqual(row["ModelName"], f"World\\Generic\\DarkIronDwarf\\Passive Doodads\\Kegs\\{name}.mdx")
+                self.assertEqual({k: v for k, v in row.items() if k not in ("ID", "ModelName")},
+                                 {k: v for k, v in stock.items() if k not in ("ID", "ModelName")})
+                self.assertEqual((self.displays[cdi]["ModelID"], self.displays[cdi]["CreatureModelScale"]), (cdi, 1.0))
+
+    def test_the_totem_clones_copy_the_stock_displays_with_their_own_model_rows(self):
+        stock_cdi = patch._stock("CreatureDisplayInfo.dbc", patch.dbcfmt.CREATUREDISPLAYINFO,
+                                 {30760, 30761, 30762, 30763})
+        stock_cmd = patch._stock("CreatureModelData.dbc", patch.dbcfmt.CREATUREMODELDATA, {3242, 3243, 3244, 3245})
+        for new, source, model in ((90878, 30761, 3243), (90879, 30760, 3242), (90880, 30763, 3245),
+                                   (90881, 30762, 3244)):
+            with self.subTest(cdi=new):
+                display, row = self.displays[new], self.models[new]
+                self.assertEqual(display["ModelID"], new)       # its own model row, not the stock one
+                self.assertEqual({k: v for k, v in display.items() if k not in ("ID", "ModelID")},
+                                 {k: v for k, v in stock_cdi[source].items() if k not in ("ID", "ModelID")})
+                self.assertEqual(row["ModelName"], stock_cmd[model]["ModelName"])
+                self.assertEqual((row["CollisionWidth"], row["CollisionHeight"]), (0.7, 1.5))
+                self.assertEqual({k: v for k, v in row.items() if k not in ("ID", "CollisionWidth", "CollisionHeight")},
+                                 {k: v for k, v in stock_cmd[model].items()
+                                  if k not in ("ID", "CollisionWidth", "CollisionHeight")})
+
+
 class AssetTest(unittest.TestCase):
-    def test_the_asset_list_is_four_models_four_skins_five_textures(self):
+    def test_the_asset_list_is_five_models_five_skins_seven_textures(self):
         names = [Path(p).name for _, p in patch.SPELLS_ASSETS]
-        self.assertEqual(len(names), 13)
+        self.assertEqual(len(names), 17)
         self.assertEqual(len(names), len({n.lower() for n in names}))
-        self.assertEqual(sum(n.endswith(".m2") for n in names), 4)
-        self.assertEqual(sum(n.endswith(".skin") for n in names), 4)
-        self.assertEqual(sum(n.endswith(".blp") for n in names), 5)
+        self.assertEqual(sum(n.endswith(".m2") for n in names), 5)
+        self.assertEqual(sum(n.endswith(".skin") for n in names), 5)
+        self.assertEqual(sum(n.endswith(".blp") for n in names), 7)
         self.assertTrue(all(a == "patch-N" for a, _ in patch.SPELLS_ASSETS))
 
     def test_every_ascension_model_a_row_names_is_in_the_asset_list(self):
@@ -324,6 +362,13 @@ class AssetTest(unittest.TestCase):
                 self.assertEqual(named, [f"spells\\{n}.blp".lower() for n in expected])
                 self.assertTrue(set(named) <= shipped, set(named) - shipped)
 
+    @unittest.skipIf(_backup_listing("common-2") is None, "Ascension common-2.MPQ not readable here")
+    def test_the_keg_models_are_in_the_stock_client(self):
+        listing = _backup_listing("common-2")
+        for name in ("DarkIronKegWStand01", "DarkIronKegBroken01"):
+            # the listing keeps only the last word of a path with a space
+            self.assertIn(f"doodads/kegs/{name}.m2".lower(), listing)
+
     @unittest.skipIf(_backup_listing("lichking") is None, "Ascension lichking.MPQ not readable here")
     def test_the_conduit_model_is_in_the_stock_client(self):
         listing = _backup_listing("lichking")
@@ -334,8 +379,8 @@ class SqlTest(unittest.TestCase):
     def test_the_pending_sql_covers_the_spans_of_the_three_server_tables(self):
         sql = patch.build_pending_sql()
         self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 90800 AND 90813;", sql)
-        self.assertIn("DELETE FROM `creaturemodeldata_dbc` WHERE `ID` BETWEEN 90870 AND 90877;", sql)
-        self.assertIn("DELETE FROM `creaturedisplayinfo_dbc` WHERE `ID` BETWEEN 90870 AND 90877;", sql)
+        self.assertIn("DELETE FROM `creaturemodeldata_dbc` WHERE `ID` BETWEEN 90870 AND 90881;", sql)
+        self.assertIn("DELETE FROM `creaturedisplayinfo_dbc` WHERE `ID` BETWEEN 90870 AND 90881;", sql)
         for table in ("spellvisualkit", "spellvisualeffectname", "gameobjectdisplayinfo", "soundentries"):
             self.assertNotIn(table, sql)
         self.assertEqual(sql.count("\n(9080"), 10)
@@ -346,13 +391,16 @@ class SqlTest(unittest.TestCase):
         display_at = sql.index("INSERT INTO `creaturedisplayinfo_dbc`")
         info_at = sql.index("INSERT INTO `creature_model_info`")
         self.assertGreater(info_at, display_at)
-        self.assertIn("DELETE FROM `creature_model_info` WHERE `DisplayID` IN (90870, 90871, 90872, 90873, 90877);",
+        self.assertIn(f"DELETE FROM `creature_model_info` WHERE `DisplayID` IN ({', '.join(map(str, ALL_DISPLAYS))});",
                       sql)
-        for display in (90870, 90871, 90872, 90873):
+        for display in (90870, 90871, 90872, 90873, 90874):
             self.assertIn(f"({display}, 0.5, 0.5, 2, 0)", sql[info_at:])
+        self.assertIn("(90875, 0.6, 1.0, 2, 0)", sql[info_at:])
+        self.assertIn("(90876, 0.6, 0.6, 2, 0)", sql[info_at:])
         self.assertIn("(90877, 0.9, 1.5, 2, 0)", sql[info_at:])
-        self.assertEqual({d for d, _, _ in patch.MODEL_INFO},
-                         {90870, 90871, 90872, 90873, 90877})
+        for display in (90878, 90879, 90880, 90881):
+            self.assertIn(f"({display}, 0.7, 1.5, 2, 0)", sql[info_at:])
+        self.assertEqual({d for d, _, _ in patch.MODEL_INFO}, set(ALL_DISPLAYS))
 
     def test_no_stock_display_is_edited(self):
         sql = patch.build_pending_sql()
@@ -394,8 +442,12 @@ class ConstantsTest(unittest.TestCase):
                          (patch.CDI_HOLY_DISC, patch.CDI_ARCANE_DISC, patch.CDI_EARTH_DISC, patch.CDI_SAND_DISC,
                           patch.CDI_CONDUIT))
         self.assertEqual(set(v.MINTED_SPELL_VISUALS), set(range(90800, 90814)))
-        self.assertEqual(set(v.MINTED_CREATURE_DISPLAYS), {90870, 90871, 90872, 90873, 90877})
+        self.assertEqual(set(v.MINTED_CREATURE_DISPLAYS), set(ALL_DISPLAYS))
         self.assertEqual(v.CONDUIT_MODEL_INFO, patch.CONDUIT_MODEL_INFO[0][1:])
+        self.assertEqual((v.KEG_MODEL_INFO, v.KEG_BROKEN_MODEL_INFO), (patch.KEG_MODEL_INFO[0][1:],
+                                                                       patch.KEG_MODEL_INFO[1][1:]))
+        self.assertEqual({v.TOTEM_MODEL_INFO}, {info[1:] for info in patch.TOTEM_MODEL_INFO})
+        self.assertEqual(v.DISPLAY_FIRE_DISC, patch.CDI_FIRE_DISC)
         self.assertEqual(v.FLAT_MODEL_INFO, patch.FLAT_MODEL_INFO[0][1:])
         self.assertEqual((v.HOLY_TINT, v.ARCANE_TINT, v.JADE_TINT), (patch.HOLY_TINT, patch.ARCANE_TINT,
                                                                       patch.JADE_TINT))
@@ -446,10 +498,10 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.CONDUIT_SCALE_RANGE, (2.0, 3.0))
         self.assertEqual(v.CONDUIT_MODEL_INFO, (0.9, 1.5))
 
-    def test_the_deferred_displays_have_stock_fallbacks_and_are_not_minted_yet(self):
+    def test_the_second_half_displays_are_minted_and_keep_their_stock_fallbacks(self):
         v = self.v
-        self.assertEqual(set(v.DEFERRED_CREATURE_DISPLAYS), set(DEFERRED_DISPLAYS))
-        self.assertFalse(set(v.DEFERRED_CREATURE_DISPLAYS) & set(v.MINTED_CREATURE_DISPLAYS))
+        self.assertFalse(hasattr(v, "DEFERRED_CREATURE_DISPLAYS"))
+        self.assertTrue(set(SECOND_HALF_DISPLAYS) <= set(v.MINTED_CREATURE_DISPLAYS))
         self.assertEqual((v.GK_TOTEM_STONESKIN, v.GK_TOTEM_WINDFURY, v.GK_TOTEM_HEALING, v.GK_TOTEM_MAGMA),
                          (90878, 90879, 90880, 90881))
         self.assertEqual((v.GF_KEG, v.GF_KEG_BROKEN), (90875, 90876))
@@ -457,7 +509,7 @@ class ConstantsTest(unittest.TestCase):
         for name in ("DISPLAY_TOTEM_STONESKIN_FALLBACK", "DISPLAY_TOTEM_WINDFURY_FALLBACK",
                      "DISPLAY_TOTEM_HEALING_FALLBACK", "DISPLAY_TOTEM_MAGMA_FALLBACK"):
             self.assertIn(getattr(v, name), v.STOCK_CREATURE_DISPLAYS, name)
-        for display in v.DEFERRED_CREATURE_DISPLAYS:
+        for display in SECOND_HALF_DISPLAYS:
             self.assertTrue(patch.DISPLAY_BLOCK["start"] <= display <= patch.DISPLAY_BLOCK["end"])
 
     def test_every_int_constant_is_in_a_category_tuple_of_its_table(self):
@@ -465,7 +517,7 @@ class ConstantsTest(unittest.TestCase):
         known = {
             "spellvisual": set(v.STOCK_SPELL_VISUALS) | set(v.MINTED_SPELL_VISUALS) | set(v.SHIPPED_SPELL_VISUALS),
             "creature": (set(v.STOCK_CREATURE_DISPLAYS) | set(v.MINTED_CREATURE_DISPLAYS)
-                         | set(v.DEFERRED_CREATURE_DISPLAYS) | set(v.SHIPPED_CREATURE_DISPLAYS)),
+                         | set(v.SHIPPED_CREATURE_DISPLAYS)),
             "gameobject": set(v.STOCK_GAMEOBJECT_DISPLAYS),
         }
         for name, value in self._int_constants().items():
@@ -477,8 +529,7 @@ class ConstantsTest(unittest.TestCase):
     def test_each_category_holds_the_right_kind_of_id(self):
         v = self.v
         for name in ("STOCK_SPELL_VISUALS", "STOCK_CREATURE_DISPLAYS", "STOCK_GAMEOBJECT_DISPLAYS",
-                     "SHIPPED_SPELL_VISUALS", "MINTED_SPELL_VISUALS", "MINTED_CREATURE_DISPLAYS",
-                     "DEFERRED_CREATURE_DISPLAYS"):
+                     "SHIPPED_SPELL_VISUALS", "MINTED_SPELL_VISUALS", "MINTED_CREATURE_DISPLAYS"):
             ids = getattr(v, name)
             self.assertEqual(len(ids), len(set(ids)), name)
         for name in ("STOCK_SPELL_VISUALS", "STOCK_CREATURE_DISPLAYS", "STOCK_GAMEOBJECT_DISPLAYS"):

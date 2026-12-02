@@ -664,7 +664,9 @@
 6720 37 2 42 15 25 8000 -  # Spirit Hunter Headdress -- Agi+AP / Crit; green; ilvl 37->42
 6721 24 2 29 6 26 8000 -  # Chestplate of Kor -- Spi+SP / Haste; green; ilvl 24->29
 6722 30 2 35 22 27 8000 -  # Beastial Manacles -- Str / Mastery; green; ilvl 30->35
-6723 45 3 50 0 38 0 -  # Medal of Courage -- - / Haste+CDH; blue; ilvl 45->50; no primary (jewelry/cloak)
+6723 45 4 50 0 35 0 -  # Medal of Courage -- - / Haste+Vers; blue->epic (Uldaman dungeon quests Q, s7 #31 A: quest
+#   1139, the open-world quest; Versatility plus one secondary, keeps the stock Haste; R-Q m2); ilvl 45->50; no
+#   primary (jewelry/cloak)
 6725 27 3 36 6 40 6000 -  # Marbled Buckler -- Spi+SP / Haste+Proc; blue; ilvl 36 kept (target 32)
 6726 41 2 46 24 25 8000 -  # Razzeric's Customized Seatbelt -- Int / Crit; green; ilvl 41->46
 6727 41 2 46 23 26 8000 -  # Razzeric's Racing Grips -- Agi / Haste; green; ilvl 41->46
@@ -867,8 +869,10 @@
 9624 35 3 40 23 41 6000 -  # Triprunner Dungarees -- Agi / Crit+Haste; blue; ilvl 37->40
 9625 35 3 40 23 58 6000 -  # Dual Reinforced Leggings -- Agi / Dodge+Haste; blue; ilvl 37->40; Defense->Dodge; tank
 #   Dodge; FB no stock primary: type Agi (mail, odd entry, a tank item: Agi)
-9626 40 2 45 22 27 8000 -  # Dwarven Charge -- Str / Mastery; green; ilvl 42->45
-9627 40 2 45 71 28 8000 -  # Explorers' League Lodestar -- Spi / Vers; green; ilvl 42->45
+9626 40 3 45 22 30 6000 -  # Dwarven Charge -- Str / Crit+Mastery; green->blue (Uldaman dungeon quests Q, s7 #31 A:
+#   The Hidden Chamber's blue choice, keeps the stock Mastery); ilvl 42->45
+9627 40 3 45 71 35 6000 -  # Explorers' League Lodestar -- Spi / Haste+Vers; green->blue (Uldaman dungeon quests Q,
+#   s7 #31 A: The Hidden Chamber's blue choice, keeps the stock Versatility); ilvl 42->45
 9630 46 2 51 23 25 8000 -  # Pratt's Handcrafted Boots -- Agi / Crit; green; ilvl 45->51
 9631 46 2 51 12 26 8000 -  # Pratt's Handcrafted Gloves -- Str+AP / Haste; green; ilvl 45->51
 9632 46 2 51 12 27 8000 -  # Jangdor's Handcrafted Gloves -- Str+AP / Mastery; green; ilvl 45->51

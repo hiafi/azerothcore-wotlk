@@ -190,8 +190,8 @@ so db-import and the dbc-tools replay see one history.
 | `src/Uldaman/UldamanKit.{h,cpp}` | Glue: `UldamanRework::NoAssist`, leash options, `OnBossPull`, `<Room>FloorBounds`, `SameFloor`, instance helpers |
 | `src/Uldaman/MakersLights.{h,cpp}`, `MakersLightsLogic.h` | The Makers' Lights contract (section 3.2 item 7): `InfusionFrame` and `MakersHammer`, built by D3 (Ironaya) and called by D9H with Archaedas as the owner |
 | `src/Uldaman/UldamanTestCommand.{h,cpp}` | The `.dbtest uldaman` shell, `section`, `release`, `hardmode`, `trial`, `chest`, `endnpc`, `doors`, `go`, `where` and `boss` |
-| `src/Uldaman/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D9; the Lost Dwarves' file holds all three, Ironaya's also `npc_uldaman_keepers_conduit`, the Stone Keepers' the four Keepers and the trial controller). The six section 2 and 3 stubs register only once bound (`kBound`, false until their WP binds them) |
-| `src/Uldaman/ArchaedasFight.h`, `archaedas_hard_mode.cpp`, `ArchaedasHardModeLogic.h` | D9's hooks for The Makers' Lights and D9H's package |
+| `src/Uldaman/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D9; the Lost Dwarves' file holds all three, Ironaya's also `npc_uldaman_keepers_conduit`, the Sentinel's `npc_uldaman_obsidian_shard` (7209) and `npc_uldaman_reforging_shard` (301225), Grimlok's `npc_uldaman_grimloks_basilisk` and `npc_uldaman_grimlok_totem`, the Stone Keepers' the four Keepers, the trial controller and the pedestal stalker, Archaedas's `npc_uldaman_earthen_walker` and the lane stalker). Every boss is bound (`kBound` true: each script registers once its dbc-tools file binds the entry) |
+| `src/Uldaman/ArchaedasFight.h`, `archaedas_hard_mode.cpp`, `ArchaedasHardModeLogic.h` | D9's hooks for The Makers' Lights (implemented), D9H consumes them: the hard mode package (colors, hammers, colored marchers, the Wall of Stone) |
 | `src/Uldaman/hard_mode_items.cpp` | The Makers' Lights hard mode item scripts: the Waking Stone's march and trample, the trample's knockback rule, the Lightbound Choker's schools and Two Lights, the Fragment of the Disks' recording and replay |
 | `src/Uldaman/UldamanHardModeItemsLogic.h` | Pure: Uldaman item effect ids (214680-214686, 301200), item spell test, march path and steps, knockback rule, Choker school memory, Disk record and replay split |
 | `src/DungeonSets/haunted_set_bonuses.cpp` | Haunted set bonus scripts (10 sets x 3 and 5 pieces) and their hooks |
@@ -455,8 +455,13 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `revelosh` | `info` `state` `surge` (the next surge as the rules pick it) `blue` `gold` `red` `all` (a forced color) `command` `overcharge` (Overcharged now) `shaft` `bolt` `spark` (one spark of each color, any difficulty); all but `info` need him engaged |
 | `dwarves` | `info` `state` `start` (Baelog's gossip start for the GM, out of GM mode, within 60 yd) `swap` (the next swap now) `volley` (from Baelog where he stands) `laps` (Eric out back) `turn` (Olaf's Guard now) `play` (the play of the pair out back now, any difficulty); all but `info`, `state` and `start` need the fight running |
 | `ironaya` | `info` `state` `hammer` `judgment` `brand` `wrath` (heroic) `smash` `reshuffle`: each makes that beat due now; she must be in combat |
-| `sentinel`, `stonekeeper`, `galgann`, `grimlok`, `keepers`, `archaedas` | `info` (S0's stubs; each WP adds its own) |
-| `makers` | `state` (S0's stub; D9H adds its own) |
+| `sentinel` | `info` `state` `next` `destruction` `preservation` `excavation` (switch the directive now and restart the cadence) `slam` `splinter` `lance` (fire that ability now under the directive in force, outside the slots); all but `info` need him engaged |
+| `stonekeeper` | `info` `state` (clocks, the gale's sides and landings, live storms and devils, counters) `gale` (the next gale now, its side count by the rules) `gale2` `gale4` (a gale of two / four sides now, any difficulty) `storm` (one storm on a random player) `sands` (Scouring Sands now; not during a gale) `devil` (Dust Devil now, the count by the rules) `expire` (every live Dust Devil expires now: its storm rises) |
+| `galgann` | `info` `state` (clocks, charges live / lit / blown, counters, smoke stacks) `fuse` (the next lighting now, its count by the rules) `fuse2` (two fuses now, any difficulty) `blow` (the next live charge with no head on it blows now) `bombs` (a volley now) `amplify` (Amplify Flames now) |
+| `grimlok` | `info` `state` (clocks, bar, totems with ends, arcs, throws, counters) `plant` (the next plant now) `stoneskin` `windfury` `healing` (a plant of that field now) `magma` (normal: a Magma plant; heroic: a throw) `chain` `spikes` `bloodlust` `throw` (a thrown Magma totem, any difficulty) `break` (the oldest totem dies) `spine` (one Jade Spine) |
+| `keepers` | `info` `state` `wake` `trample` `fault` `boulder` `shell` `restless` (heroic) `reset` (the trial back to dormant) |
+| `archaedas` | `info` `state` `wake` `tremor` `harden` `guardians` `warders` `heroic [0\|1]` |
+| `makers` | `state` `reshuffle` `hammer [holy\|arcane]` (the selected player, else a random one) `wall` (start the Wall of Stone, or one more wall) |
 
 ## Kit: turning lights, two-ring mines, called combinations, ranked soaks (Gnomeregan WP-KT-G)
 

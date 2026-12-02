@@ -13,7 +13,8 @@ Checks:
     until their own WP binds them (user ruling 2026-11-27);
   - the header's spell slices tile the `uldaman` spell reservation; every WP's spells sit in its file's slice; its new
     creature and gameobject ids sit in the reservation's blocks;
-  - mod-dungeon-checkpoint's five rows (s7 #20 A) and the header's checkpoint points are one set of spots.
+  - mod-dungeon-checkpoint's six rows (s7 #20 A; the Keepers' hall row, user decision 5 A) and the header's
+    checkpoint points are one set of spots, in order: Ironaya 1, Galgann 2, the Keepers' hall 3, the descent 4.
 
 Only the skeleton's columns are looked at: the WPs add their own declarations to the same package.
 
@@ -43,6 +44,7 @@ PACKAGE = TOOL_ROOT / "source" / "npcs" / "uldaman"
 S0_REV = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_skeleton_uldaman.sql"
 CHECKPOINT_SQL = (REPO_ROOT / "modules" / "mod-dungeon-checkpoint" / "data" / "sql" / "db-world"
                   / "u_dungeon_checkpoint_2026_11_27_00.sql")
+ADVANCES_SQL = CHECKPOINT_SQL.with_name("u_dungeon_checkpoint_2026_11_27_01.sql")
 
 IMMUNITY_BOSS_STUN = 1972
 BOSS_FLAGS_EXTRA = 0x1 | 0x02000000 | 0x04000000
@@ -228,7 +230,7 @@ class UldamanSkeletonTest(unittest.TestCase):
         block = self.header[start:self.header.index("};", start)]
         creatures = [int(v) for v in re.findall(r"NPC_\w+\s*=\s*(\d+)", block)]
         gameobjects = [int(v) for v in re.findall(r"GO_\w+\s*=\s*(30\d{4})", self.header)]
-        self.assertEqual(len(creatures), 17)
+        self.assertEqual(len(creatures), 20)
         self.assertEqual(sorted(gameobjects), [301400, 301401])
         for value in creatures:
             self.assertTrue(res["creature"]["start"] <= value <= res["creature"]["end"], value)
@@ -242,14 +244,41 @@ class UldamanSkeletonTest(unittest.TestCase):
         sql = CHECKPOINT_SQL.read_text(encoding="utf-8")
         rows = re.findall(rf"\(70, (\d+), (\d+), (\d+), {NUM}, {NUM}, {NUM}, {NUM}, {NUM},", sql)
         got = {(int(r[0]), int(r[1])): (int(r[2]), [float(v) for v in r[3:7]], float(r[7])) for r in rows}
-        self.assertEqual(set(got), {(0, 1), (0, 2), (0, 3), (7228, 0), (7291, 0)})
+        self.assertEqual(set(got), {(0, 1), (0, 2), (0, 3), (0, 4), (7228, 0), (7291, 0)})
         reach = self._header_float("kCheckpointStartReachYd")
         self.assertEqual(got[(0, 1)], (0, self._header_point("kCheckpointSection2"), reach))
         self.assertEqual(got[(0, 2)], (0, self._header_point("kCheckpointSection3"), reach))
-        self.assertEqual(got[(0, 3)], (0, self._header_point("kCheckpointDescent"),
+        # order 3: the top of the Keepers' hall (decision 5 A), order 4: the descent; both advance the checkpoint once
+        # reached (Q1 B; _2026_11_27_01.sql sets reach_advances on both)
+        hall = self._header_point("kCheckpointKeepersHall")
+        hall_reach = self._header_float("kCheckpointKeepersHallReachYd")
+        self.assertEqual(got[(0, 4)], (3, hall, hall_reach))
+        self.assertEqual(got[(0, 3)], (4, self._header_point("kCheckpointDescent"),
                                        self._header_float("kCheckpointDescentReachYd")))
         self.assertEqual(got[(7228, 0)], (1, self._header_point("kCheckpointIronaya"), 0.0))
         self.assertEqual(got[(7291, 0)], (2, self._header_point("kCheckpointGalgann"), 0.0))
+        # the route's order: Ironaya, Galgann, the Keepers' hall, the descent (the module never moves back)
+        orders = [got[k][0] for k in ((7228, 0), (7291, 0), (0, 4), (0, 3))]
+        self.assertEqual(orders, sorted(set(orders)))
+        advances = re.search(r"SET `reach_advances` = 1\s+WHERE `map_id` = 70 AND `creature_entry` = 0 AND "
+                             r"`location_index` IN \((\d+(?:, \d+)*)\);", ADVANCES_SQL.read_text(encoding="utf-8"))
+        self.assertIsNotNone(advances)
+        self.assertEqual({int(v) for v in advances.group(1).split(", ")}, {3, 4})
+        # the hall row (decision 5 A): on the hall's floor between the West Temple Door and the trial's 33 yd hall, so
+        # a released player never lands in the fight; the door (Finder 324's landing, row 2) is within its reach and
+        # the hall is not; its 12 yd spans the doorway (walls 7 to 10 yd either side, NAVMESH D3)
+        altar = self._header_point("kAltarKeepersSpot")
+        door = self._header_point("kCheckpointSection3")
+        radius = self._header_float("kKeepersHallRadius")
+        z_min, z_max = self._header_float("kKeepersHallZMin"), self._header_float("kKeepersHallZMax")
+        to_altar = math.dist(hall[:2], altar[:2])
+        self.assertGreater(to_altar - hall_reach, radius)     # its reach is crossed before the hall
+        self.assertLess(to_altar, math.dist(door[:2], altar[:2]))
+        self.assertLessEqual(math.dist(hall[:2], door[:2]), hall_reach)
+        self.assertTrue(z_min <= hall[2] <= z_max)
+        self.assertGreaterEqual(hall_reach, 10.0)
+        self.assertAlmostEqual(hall[3], math.atan2(altar[1] - hall[1], altar[0] - hall[0]) % (2 * math.pi),
+                               delta=0.01)
         # the entrance row (location index 0) is not touched
         statements = re.sub(r"^--.*$", "", sql, flags=re.M)
         self.assertNotIn("UPDATE", statements)

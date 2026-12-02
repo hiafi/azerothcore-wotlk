@@ -11,8 +11,8 @@ with a one-constant switch to white, #28 A the four Troll totems cloned as displ
 Five kinds of constant:
 
 - MINTED (client patch-M, by apps/dbc-tools/patch_uldaman_vfx_models.py): `SV_*` (90800-90813) and `DISPLAY_*`
-  (90870-90873, 90877 built; 90874-90876 and 90878-90881 DEFERRED to the second half, listed in
-  `DEFERRED_CREATURE_DISPLAYS`). They must equal the patch script's constants (lib/test_uldaman_vfx.py pins it), all
+  (90870-90881, all built; the second half's WP V-2 added 90874-90876 and 90878-90881). They must equal the patch
+  script's constants (lib/test_uldaman_vfx.py pins it), all
   inside the reserved blocks of ids.yaml `uldaman`.
 - SHIPPED (already in patch-M or the working copy: Deadmines / Blackrock / Scarlet Monastery / Zul'Farrak /
   Gnomeregan): nothing ships for them. Names start with `SHIPPED_`.
@@ -85,23 +85,23 @@ DISPLAY_HOLY_DISC = 90870       # Ascension target_holy_state_projected: gold-ol
 DISPLAY_ARCANE_DISC = 90871     # target_arcane_state_projected: violet disc with a cyan core
 DISPLAY_EARTH_DISC = 90872      # target_earth_state_projected: tan-orange disc (Stoneskin field)
 DISPLAY_SAND_DISC = 90873       # target_sand_state_projected: gray-beige disc (Sand Storm floor)
+DISPLAY_FIRE_DISC = 90874       # target_fire_state_projected: red-orange disc (optional: fallback SV 90610 / 90651)
+DISPLAY_KEG = 90875             # DarkIronKegWStand01 at creature scale 0.5 to 0.6 (Galgann's Blasting Charge)
+DISPLAY_KEG_BROKEN = 90876      # DarkIronKegBroken01 at scale 0.4 (the blown charge, a display swap)
 DISPLAY_CONDUIT = 90877         # UL_TitanEnergy_02 (Ulduar titan energy column): the Keeper's Conduit, attackable
+DISPLAY_TOTEM_STONESKIN = 90878  # clone of Troll Earth totem 30761, own model row, model info 0.7 / 1.5 (s7 #28 A)
+DISPLAY_TOTEM_WINDFURY = 90879   # clone of Air 30760
+DISPLAY_TOTEM_HEALING = 90880    # clone of Water 30763
+DISPLAY_TOTEM_MAGMA = 90881      # clone of Fire 30762
 MINTED_CREATURE_DISPLAYS = (DISPLAY_HOLY_DISC, DISPLAY_ARCANE_DISC, DISPLAY_EARTH_DISC, DISPLAY_SAND_DISC,
-                            DISPLAY_CONDUIT)
-FAMILY_DISC_DISPLAYS = (DISPLAY_HOLY_DISC, DISPLAY_ARCANE_DISC, DISPLAY_EARTH_DISC, DISPLAY_SAND_DISC)
+                            DISPLAY_FIRE_DISC, DISPLAY_KEG, DISPLAY_KEG_BROKEN, DISPLAY_CONDUIT,
+                            DISPLAY_TOTEM_STONESKIN, DISPLAY_TOTEM_WINDFURY, DISPLAY_TOTEM_HEALING,
+                            DISPLAY_TOTEM_MAGMA)
+FAMILY_DISC_DISPLAYS = (DISPLAY_HOLY_DISC, DISPLAY_ARCANE_DISC, DISPLAY_EARTH_DISC, DISPLAY_SAND_DISC,
+                        DISPLAY_FIRE_DISC)
 
-# DEFERRED to the second half (rows NOT built yet: the patch script has no row for them, so a boss wiring them would
-# draw nothing until the second half adds them; each has a stock `*_FALLBACK` below).
-DISPLAY_FIRE_DISC = 90874       # target_fire_state_projected (optional: fallback SV 90610 / 90651), DEFERRED
-DISPLAY_KEG = 90875             # DarkIronKegWStand01 at creature scale 0.5 to 0.6 (Galgann's charge), DEFERRED
-DISPLAY_KEG_BROKEN = 90876      # DarkIronKegBroken01 at scale 0.4 (the blown charge, a display swap), DEFERRED
-DISPLAY_TOTEM_STONESKIN = 90878  # clone of Troll Earth totem 30761 with model info 0.7 / 1.5 (s7 #28 A), DEFERRED
-DISPLAY_TOTEM_WINDFURY = 90879   # clone of Air 30760, DEFERRED
-DISPLAY_TOTEM_HEALING = 90880    # clone of Water 30763, DEFERRED
-DISPLAY_TOTEM_MAGMA = 90881      # clone of Fire 30762, DEFERRED
-DEFERRED_CREATURE_DISPLAYS = (DISPLAY_FIRE_DISC, DISPLAY_KEG, DISPLAY_KEG_BROKEN, DISPLAY_TOTEM_STONESKIN,
-                              DISPLAY_TOTEM_WINDFURY, DISPLAY_TOTEM_HEALING, DISPLAY_TOTEM_MAGMA)
-# Their stock fallbacks (what a boss uses until the rows exist; the totems' alternates have model info rows).
+# Their stock fallbacks (what a boss uses if the playtest rejects the minted look; the totems' alternates have model
+# info rows).
 DISPLAY_KEG_FALLBACK = 26252    # PowderKegFused (Zul'Farrak), creature scale 2.0
 DISPLAY_TOTEM_STONESKIN_FALLBACK = 4588   # the old elemental totems (3.3 yd, 1 / 1 model info)
 DISPLAY_TOTEM_WINDFURY_FALLBACK = 4590
@@ -123,6 +123,9 @@ def disc_scale(radius_yards: float) -> float:
 # Scale hints set on the creature, not in the DBC (floats on purpose: not ids).
 FROG_SCALE_RANGE = (3.0, 4.0)   # Revelosh's Backfire frog: the transform replaces the display, so the script passes it
 KEG_SCALE_RANGE = (0.5, 0.6)    # CDI 90875 (2.7 yd model) -> 1.4 to 1.6 yd
+KEG_MODEL_INFO = (0.6, 1.0)     # radius, reach of 90875 (set by the patch SQL)
+KEG_BROKEN_MODEL_INFO = (0.6, 0.6)  # radius, reach of 90876
+TOTEM_MODEL_INFO = (0.7, 1.5)   # radius, reach of the four totem clones 90878-90881 (set by the patch SQL)
 KEG_BROKEN_SCALE = 0.4
 CONDUIT_SCALE_RANGE = (2.0, 3.0)  # CDI 90877 (1.5 x 2.5 x 3.3 yd): the rise is the client's scale blend from 0.1
 CONDUIT_MODEL_INFO = (0.9, 1.5)   # radius, reach of 90877 (set by the patch SQL; attackable)
@@ -298,14 +301,14 @@ GF_BOMB = 3819                          # Firebomb throw
 GF_AMPLIFY = 1505                       # Amplify Flames
 GF_SMOKE = 2718                         # Choking Smoke (Ghost_state wisps)
 GF_SMOKE_ALT = SV_CHOKING_SMOKE         # the minted smoke row
-GF_KEG = DISPLAY_KEG                    # Blasting Charge keg (DEFERRED row); until then DISPLAY_KEG_FALLBACK at scale 2
+GF_KEG = DISPLAY_KEG                    # Blasting Charge keg (minted row; DISPLAY_KEG_FALLBACK at scale 2 if rejected)
 GF_KEG_BROKEN = DISPLAY_KEG_BROKEN
 
 # ===== Grimlok =====
 
 DISPLAY_GRIMLOK = 11165                 # Troglodyte x2.0; model info 1.61 / 3.0
 DISPLAY_BASILISK = 4486                 # Jadespine Basilisk x0.85
-GK_TOTEM_STONESKIN = DISPLAY_TOTEM_STONESKIN    # DEFERRED clones; fallbacks above
+GK_TOTEM_STONESKIN = DISPLAY_TOTEM_STONESKIN    # minted clones; fallbacks above
 GK_TOTEM_WINDFURY = DISPLAY_TOTEM_WINDFURY
 GK_TOTEM_HEALING = DISPLAY_TOTEM_HEALING
 GK_TOTEM_MAGMA = DISPLAY_TOTEM_MAGMA
@@ -402,8 +405,7 @@ def _spell_visuals() -> set[int]:
 # Every stock SpellVisual id above (the SpellVisual existence check): the boss-code constants minus minted and shipped.
 STOCK_SPELL_VISUALS = tuple(sorted(_spell_visuals() - set(MINTED_SPELL_VISUALS) - set(SHIPPED_SPELL_VISUALS)))
 
-_NOT_STOCK_DISPLAYS = (set(MINTED_CREATURE_DISPLAYS) | set(DEFERRED_CREATURE_DISPLAYS)
-                       | set(SHIPPED_CREATURE_DISPLAYS))
+_NOT_STOCK_DISPLAYS = set(MINTED_CREATURE_DISPLAYS) | set(SHIPPED_CREATURE_DISPLAYS)
 STOCK_CREATURE_DISPLAYS = tuple(sorted(
     ({value for name, value in globals().items() if name.startswith("DISPLAY_") and type(value) is int}
      | set(DISPLAY_EXPLORER_RANDOM)) - _NOT_STOCK_DISPLAYS))
