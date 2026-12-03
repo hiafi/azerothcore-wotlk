@@ -47,8 +47,8 @@
  *                       casts (gap 20); she holds her ground within 25 yd of her target
  *   LS5  Divine Storm   his (D13's risen kit), re-paced to R + 12 s, every 15 s
  *   Boss data           kill together by percent of health while both stand; the channeler first in a save window;
- *                       the tank keeps Mograine; Heal (2 / 4) and Holy Smite (1) on the interrupt list; his Power Word:
- *                       Shield on the purge list
+ *                       the tank keeps Mograine; Heal (2 / 4) and Holy Smite (1 / 0: do-not-kick on heroic) on the
+ *                       interrupt list; his Power Word: Shield on the purge list
  *   Arena               S0's WhitemaneArena (the nave, the crossing, the platform and her chamber), no grips
  *
  * The registry mechanics that must know the fight's tank (the lane, Penance, the flame's tank-last order) are owned by
@@ -80,6 +80,7 @@
 #include "ScriptedCreature.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "StringFormat.h"
 #include "WhitemaneFight.h"
 #include "WhitemaneLogic.h"
@@ -429,7 +430,7 @@ struct boss_whitemane_rework : public BossAI, public WhitemaneFight
                 _nextSmite = _clockMs + kSmiteGapMs;
                 break;
             case SPELL_WM_HOLY_SMITE:
-                LogWm(_selfBreak ? "smite-broken" : "smite-kicked", "reward");
+                LogWm(_selfBreak ? "smite-broken" : "smite-kicked", _heroic ? "do-not-kick" : "reward");
                 _nextSmite = _clockMs + kSmiteGapMs;
                 break;
             default:
@@ -1157,7 +1158,7 @@ private:
         if (sheCasts)
         {
             d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HEAL, kHealKickPriority(_heroic), Ms(kHealEveryMs));
-            d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HOLY_SMITE, kSmiteKickPriority);
+            d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HOLY_SMITE, kSmiteKickPriority(_heroic));
         }
         if (_stage != PairStage::HisDead)
             d.purges.emplace_back(NPC_MOGRAINE, SPELL_WM_POWER_WORD_SHIELD, kShieldPurgePriority);
@@ -1272,6 +1273,20 @@ private:
         // OnMograineRise (from Rise) armed the timeline.
     }
 
+    // SM4 A3: both units' health on the save lines (the kill-together race).
+    std::string PairHealth()
+    {
+        Creature* m = MograineCreature();
+        return m ? Acore::StringFormat("her={:.0f}% his={:.0f}%", me->GetHealthPct(), m->GetHealthPct())
+            : Acore::StringFormat("her={:.0f}% his=-", me->GetHealthPct());
+    }
+
+    std::string PlayerName(ObjectGuid guid)
+    {
+        Player const* p = guid ? ObjectAccessor::GetPlayer(*me, guid) : nullptr;
+        return p ? p->GetName() : std::string("-");
+    }
+
     void ReleaseHold(char const* why)
     {
         if (_body.Fallen() || !me->IsAlive())
@@ -1308,7 +1323,8 @@ private:
         Describe();
         if (_hardMode)
             _hardMode->OnSaveStart(*this, PairUnit::Mograine, _save.windowMs);
-        LogWm("her-save", Acore::StringFormat("save={}/{} window={}ms", _herSaves, SaveCap(), _save.windowMs));
+        LogWm("her-save", Acore::StringFormat("save={}/{} window={}ms {}", _herSaves, SaveCap(), _save.windowMs,
+            PairHealth()));
         Creature* m = f.Mograine();
         if (!m || me->GetExactDist2d(m) <= kSaveStandoffYd + 1.f)
         {
@@ -1335,7 +1351,8 @@ private:
         Describe();
         if (_hardMode)
             _hardMode->OnSaveStart(*this, PairUnit::Whitemane, _save.windowMs);
-        LogWm("his-save", Acore::StringFormat("save={}/{} window={}ms", _hisSaves, SaveCap(), _save.windowMs));
+        LogWm("his-save", Acore::StringFormat("save={}/{} window={}ms {}", _hisSaves, SaveCap(), _save.windowMs,
+            PairHealth()));
         MograineFight* f = MograineAI();
         Creature* m = f ? f->Mograine() : nullptr;
         if (!f || !m)
@@ -1433,7 +1450,8 @@ private:
             if (fallen == PairUnit::Mograine)
                 _hardMode->OnRise(*this, false);
         }
-        LogWm("saved", Acore::StringFormat("fallen={} at={:.0f}%", UnitName(fallen), kSaveReturnPct));
+        LogWm("saved", Acore::StringFormat("fallen={} at={:.0f}% {}", UnitName(fallen), kSaveReturnPct,
+            PairHealth()));
     }
 
     // WM1b's cap spent (normal): she lies until he dies; he fights on alone.
@@ -1639,8 +1657,19 @@ private:
         {
             if (_stage == PairStage::Pair || _stage == PairStage::HisDead)
             {
-                MarkPenance("timer");
-                _nextPenance = _clockMs + kPenanceEveryMs;
+                // SM4 A1: with a flame carried, the pillars land well before the next flare (else just after it).
+                uint64 const flareAt = _heroic && _flameCarrier ? _nextFlame : 0;
+                if (uint64 const wait = PenanceWaitsUntil(_clockMs, flareAt))
+                {
+                    _nextPenance = wait;
+                    LogWm("penance-waits", Acore::StringFormat("flare-in={}ms mark-in={}ms",
+                        flareAt > _clockMs ? flareAt - _clockMs : 0, wait - _clockMs));
+                }
+                else
+                {
+                    MarkPenance("timer");
+                    _nextPenance = _clockMs + kPenanceEveryMs;
+                }
             }
             else
                 _nextPenance = _clockMs + kRetryMs;
@@ -1653,13 +1682,17 @@ private:
         Creature* m = _stage == PairStage::Pair && MograineUp() ? MograineCreature() : nullptr;
         if (Due(_nextHeal))
         {
-            if (m && me->IsWithinDistInMap(m, kCastRangeYd) && me->IsWithinLOSInMap(m) && CastHeal(m))
+            bool locked = false;
+            if (m && me->IsWithinDistInMap(m, kCastRangeYd) && me->IsWithinLOSInMap(m) && CastHeal(m, locked))
             {
                 _nextHeal = _clockMs + kHealEveryMs;
                 Mechanic::NoteNextCastIn(me, SPELL_WM_HEAL, Ms(kHealEveryMs));
                 return;
             }
-            _nextHeal = _clockMs + kRetryMs;
+            // SM4 A2: a school lockout (a kick) costs the Heal a full cadence; other refusals retry each second.
+            _nextHeal = _clockMs + HealRetryMs(locked);
+            if (locked)
+                Mechanic::NoteNextCastIn(me, SPELL_WM_HEAL, Ms(kHealEveryMs));
         }
         if (Due(_nextSmite))
         {
@@ -1673,6 +1706,14 @@ private:
 
     bool CastHeal(Creature* m)
     {
+        bool locked = false;
+        return CastHeal(m, locked);
+    }
+
+    // `locked`: refused because her Heal's school is locked out (SPELL_FAILED_NOT_READY from a kick).
+    bool CastHeal(Creature* m, bool& locked)
+    {
+        locked = false;
         me->StopMoving();
         uint32 const pct = kHealPct(_heroic);
         CastSpellExtraArgs args;
@@ -1680,10 +1721,13 @@ private:
         SpellCastResult const result = me->CastSpell(m, SPELL_WM_HEAL, args);
         if (result != SPELL_CAST_OK)
         {
-            LogWm("heal-refused", Acore::StringFormat("result={}", uint32(result)));
+            SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_WM_HEAL);
+            locked = result == SPELL_FAILED_NOT_READY && info && me->IsSpellProhibited(info->GetSchoolMask());
+            LogWm("heal-refused", Acore::StringFormat("result={} wait={}ms", uint32(result), HealRetryMs(locked)));
             return false;
         }
-        LogWm("heal", Acore::StringFormat("pct={} cast={}ms on={:.0f}%", pct, kHealCastMs, m->GetHealthPct()));
+        LogWm("heal", Acore::StringFormat("pct={} cast={}ms on={:.0f}% her={:.0f}%", pct, kHealCastMs,
+            m->GetHealthPct(), me->GetHealthPct()));
         return true;
     }
 
@@ -1720,9 +1764,27 @@ private:
     void MarkPenance(char const* why)
     {
         std::vector<Player*> const players = FightPlayers();
+        // SM4 A1: never the flame's carrier or its likely partner (they cannot spread and share at once).
+        ObjectGuid flameCarrier;
+        ObjectGuid flameSharer;
+        if (_heroic && _flameCarrier)
+        {
+            Player* carrier = ObjectAccessor::GetPlayer(*me, _flameCarrier);
+            if (CountsAsPlayer(carrier))
+            {
+                flameCarrier = _flameCarrier;
+                std::vector<Player*> flamePlayers;
+                std::vector<FlameCandidate> const others = FlameOthers(carrier, flamePlayers);
+                if (std::optional<std::size_t> const sharer = FlameSharer(others))
+                    flameSharer = flamePlayers[*sharer]->GetGUID();
+            }
+        }
         std::vector<PenanceCandidate> candidates;
         for (Player* p : players)
-            candidates.push_back({ p->GetGUID().GetRawValue(), IsTank(p), p->IsAlive() });
+        {
+            bool const flame = p->GetGUID() == flameCarrier || p->GetGUID() == flameSharer;
+            candidates.push_back({ p->GetGUID().GetRawValue(), IsTank(p), p->IsAlive(), flame });
+        }
         std::vector<std::uint64_t> const picks = PickPenance(candidates, kPenanceCount(_heroic),
             [](std::uint32_t n) { return n ? urand(0, n - 1) : 0u; });
         if (picks.empty())
@@ -1758,8 +1820,8 @@ private:
                 ai->PenanceLands(guids);
         });
         _penance = { owner->GetGUID(), ref.Handle() };
-        LogWm("penance", Acore::StringFormat("why={} marked={} others={:.0f}% marked-hit={:.0f}%", why,
-            Names(marked), others, kPenanceMarkedPct(_heroic)));
+        LogWm("penance", Acore::StringFormat("why={} marked={} others={:.0f}% marked-hit={:.0f}% flame-pair={},{}", why,
+            Names(marked), others, kPenanceMarkedPct(_heroic), PlayerName(flameCarrier), PlayerName(flameSharer)));
     }
 
 public:
