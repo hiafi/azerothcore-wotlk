@@ -194,6 +194,11 @@ so db-import and the dbc-tools replay see one history.
 | `src/Uldaman/ArchaedasFight.h`, `archaedas_hard_mode.cpp`, `ArchaedasHardModeLogic.h` | D9's hooks for The Makers' Lights (implemented), D9H consumes them: the hard mode package (colors, hammers, colored marchers, the Wall of Stone) |
 | `src/Uldaman/hard_mode_items.cpp` | The Makers' Lights hard mode item scripts: the Waking Stone's march and trample, the trample's knockback rule, the Lightbound Choker's schools and Two Lights, the Fragment of the Disks' recording and replay |
 | `src/Uldaman/UldamanHardModeItemsLogic.h` | Pure: Uldaman item effect ids (214680-214686, 301200), item spell test, march path and steps, knockback rule, Choker school memory, Disk record and replay split |
+| `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
+| `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
+| `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
+| `src/WorldBosses/WorldBossesTestCommand.{h,cpp}` | The `.wbtest` command (its own root: two continents); `WorldBossTest::RegisterMechanics` for `.wbtest mech <boss>` |
+| `src/WorldBosses/boss_<name>_rework.cpp`, `<Boss>Logic.h` | Azuregos (W1; spell scripts `spell_azuregos_percent_hit`, `spell_azuregos_chill`) and Lord Kazzak (W2; `spell_kazzak_fight_only`, `spell_kazzak_twisted_reflection`, `spell_kazzak_mark_of_kazzak`, `spell_kazzak_void_bolt`); plain `RegisterCreatureAI` (no instance) |
 | `src/DungeonSets/haunted_set_bonuses.cpp` | Haunted set bonus scripts (10 sets x 3 and 5 pieces) and their hooks |
 | `src/DungeonSets/HauntedSetLogic.h` | Pure: Haunted set bonus ids (205700-205793), script numbers, rolls, picks |
 | `src/DungeonSets/molten_set_bonuses.cpp` | Molten set bonus scripts (10 sets x 3 and 5 pieces): Heat, eruptions, cooldown hooks |
@@ -213,6 +218,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/zul_farrak_test.cpp`, `tests/zf_<boss>_test.cpp` | The Zul'Farrak skeleton and each WP |
 | `tests/gnomeregan_test.cpp`, `tests/gnomer_<boss>_test.cpp` | The Gnomeregan skeleton and each WP |
 | `tests/uldaman_test.cpp`, `tests/uldaman_<boss>_test.cpp` | The Uldaman skeleton and each WP |
+| `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
 
@@ -462,6 +468,40 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `keepers` | `info` `state` `wake` `trample` `fault` `boulder` `shell` `restless` (heroic) `reset` (the trial back to dormant) |
 | `archaedas` | `info` `state` `wake` `tremor` `harden` `guardians` `warders` `heroic [0\|1]` |
 | `makers` | `state` `reshuffle` `hammer [holy\|arcane]` (the selected player, else a random one) `wall` (start the Wall of Stone, or one more wall) |
+
+## T1 world bosses `.wbtest` subcommands
+
+`.wbtest <subcommand>` (GM). Azuregos lives on map 1, Lord Kazzak on map 0; there is no instance. "The boss" is the
+selected world boss, else the nearest living one within 200 yd (`state` and `despawn`: living or dead). Summons are
+`TEMPSUMMON_CORPSE_TIMED_DESPAWN` with no summoner: the corpse stays lootable 600 s, a living summon despawns after 15
+min idle out of combat, nothing is saved, the content gate (bundle `zul_gurub`, closed) never sees them. `pull`,
+`count`, `health`, `clock` and `mech` refuse the real spawn row unless `.wbtest force` opened its window (logged as a
+WARN); knobs armed on an idle spawn row lapse when that window closes.
+
+| Subcommand | What |
+| --- | --- |
+| `spawn <azuregos\|kazzak> [here\|spot\|patrol]` | Summon the real entry (rework AI): at the GM (default), at the open test spot (A2 / K2), or at the stock path's first node walking the patrol. The GM must be on the boss's map |
+| `go <azuregos\|kazzak\|a2\|k2> [spot\|spawn\|patrol]` | Teleport to the test spot (default), the stock spawn row or the path's first node |
+| `pull` | `ACTION_PULL`: Azuregos's gossip path (hostile, attack), Kazzak's attack, on the nearest living non-GM player within 100 yd |
+| `count <n>` | A test floor on the held count (0 removes it); now in a fight, else at the next pull; cleared at the fight's end |
+| `health <pct>` | The test health scale, 1..100 (100 removes it); the boss and its adds; logged on the pull; cleared at the fight's end |
+| `clock <s>` | The boss's fight clock (Kazzak's Doom Clock) to `s` seconds left |
+| `state` | The live fights (anchor, lockout book), then the boss's frame (count, health, scale, anchor, leash, deaths) and its own lines |
+| `ground [radius]` | The ground rule around the boss: 8 bearings at `radius` (25) with each verdict, the stepped pick and a 3-8 yd ring spot |
+| `despawn` | End the fight (reason `gm`) and unsummon a summoned boss (a spawn row: use the `.npc` commands) |
+| `force [off]` | Open (close) a 10 min window in which `pull`, `count`, `health`, `clock` and `mech` act on the real spawn row; logged as a WARN with the GM's name |
+| `mech azuregos <vacuum\|frost\|fire\|arcane\|storms\|chill\|bomb\|blast\|backlash>` | One Azuregos mechanic now (W1): Arcane Vacuum, an answer of that school, the storms, Chill, the bomb, the blast, the backlash; refused out of a fight or while a Vacuum or bar runs |
+| `mech kazzak <volley\|twisted\|marks\|harvest\|frenzy\|rifts\|voidbolt\|thunderclap\|soul>` | One Lord Kazzak mechanic now (W2), in a fight only: Shadow Bolt Volley, Twisted Reflection, the marks (Mark of Kazzak and Brand of the Legion), Soul Harvest, Frenzy with its fel rifts, the fel rifts, Void Bolt, Thunderclap, one harvested shade |
+
+Log lines (`module.dungeonbosses`, INFO, `world-bosses <boss> <what> ...`): `summon ... idle=`, `test force=` / `test
+knobs lapsed` / `test idle despawn`, `pull count= health= scale= anchor=`, `count held= clamped= health=`, `death
+player= by= deaths=`, `lockout mark ...` / `lockout effect ...`, `evade reason=<leash|wipe|gm|other> time= deaths=
+count=` (`wipe`: no player seen in the fight is alive on the threat list or within 100 yd of the pull point), `kill
+time= deaths= count=[ boss detail]`, `test ...`, and one line per mechanic from each boss.
+Lines the fix passes added: Azuregos `blast failed` (a Blast that ended with no kick, e.g. the tank died; `state`'s
+blast line ends `failed N`); Lord Kazzak `twisted n= asked= bearers= free= busy= busy_bearers=`, `brand-fizzled
+bearer= reason=dead|gone`, `void-bolt-capped target= damage= capped=`, `infernal-return back=0 dist=` / `back=1
+walk_ms=` and `infernal-lost why=no-target|stuck`.
 
 ## Kit: turning lights, two-ring mines, called combinations, ranked soaks (Gnomeregan WP-KT-G)
 

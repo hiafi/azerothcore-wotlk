@@ -33,6 +33,7 @@
 #include "Playerbots.h"
 #include "SimActor.h"
 #include "SimBot.h"
+#include "SimWorldBoss.h"
 #include "StringFormat.h"
 #include "Util.h"
 #include <algorithm>
@@ -123,6 +124,10 @@ SimMechanicsScenario::~SimMechanicsScenario()
     if (_group)
         _group->Disband(true);
     _boss.reset();
+    // Kill mode: the summoned world boss goes before the members (GetBoss() finds the map through them); a fight
+    // still open ends as a GM end, so the frame strips its marks and markers
+    if (_kill && !_members.empty())
+        SimWorldBoss::EndAndDespawn(GetBoss());
     _members.clear();
 }
 
@@ -168,6 +173,11 @@ std::vector<std::string> const& SimMechanicsScenario::GetStripped(size_t index) 
 
 Creature* SimMechanicsScenario::GetBoss() const
 {
+    if (_kill)
+    {
+        Map* map = GetMap();
+        return map && !_bossGuid.IsEmpty() ? map->GetCreature(_bossGuid) : nullptr;
+    }
     return _boss ? _boss->GetCreature() : nullptr;
 }
 
@@ -186,6 +196,12 @@ bool SimMechanicsScenario::Create(Setup const& setup)
     }
 
     _specs = setup.Members;
+    _kill = setup.KillEntry != 0;
+    if (_kill && !setup.HasAnchor)
+    {
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimMechanicsScenario::Create() - a kill run needs an anchor.");
+        return false;
+    }
     _actorIndex = _specs.size();
     _tankIndex = _specs.size();
     for (size_t i = 0; i < _specs.size(); ++i)
@@ -212,16 +228,26 @@ bool SimMechanicsScenario::Create(Setup const& setup)
 
 bool SimMechanicsScenario::CreateMembers(Setup const& setup)
 {
-    PlayerInfo const* anchorInfo = sObjectMgr->GetPlayerInfo(setup.AnchorRace, CLASS_WARRIOR);
-    if (!anchorInfo)
+    if (setup.HasAnchor)
     {
-        LOG_ERROR("server.dpssim", "mod-dpssim: SimMechanicsScenario::Create() - race {} has no Warrior start "
-            "position to anchor the fight at.", uint32(setup.AnchorRace));
-        return false;
+        // DpsSim.MechanicsAnchor (a test spot such as A2 / K2, or a map position)
+        _anchorMapId = setup.AnchorMapId;
+        _anchor = setup.Anchor;
     }
+    else
+    {
+        PlayerInfo const* anchorInfo = sObjectMgr->GetPlayerInfo(setup.AnchorRace, CLASS_WARRIOR);
+        if (!anchorInfo)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimMechanicsScenario::Create() - race {} has no Warrior start "
+                "position to anchor the fight at.", uint32(setup.AnchorRace));
+            return false;
+        }
 
-    _anchorMapId = anchorInfo->mapId;
-    _anchor.Relocate(anchorInfo->positionX, anchorInfo->positionY, anchorInfo->positionZ, anchorInfo->orientation);
+        _anchorMapId = anchorInfo->mapId;
+        _anchor.Relocate(anchorInfo->positionX, anchorInfo->positionY, anchorInfo->positionZ,
+            anchorInfo->orientation);
+    }
     Map* map = sMapMgr->CreateBaseMap(_anchorMapId);
     if (!map)
     {
@@ -229,14 +255,28 @@ bool SimMechanicsScenario::CreateMembers(Setup const& setup)
             _anchorMapId);
         return false;
     }
+    // A configured anchor's z is an estimate (the test spots' navmesh numbers): stand it on the floor
+    if (setup.HasAnchor)
+        _anchor.m_positionZ = GroundZ(map, _anchor.GetPositionX(), _anchor.GetPositionY(), _anchor.GetPositionZ());
 
-    // The boss 10 yd ahead of the anchor, facing back at it
+    // The stand-in 10 yd ahead of the anchor, facing back at it; a kill run's boss on the anchor itself (the test
+    // spot), its raid on the anchor's facing side
     float const facing = _anchor.GetOrientation();
     float const towardAnchor = Position::NormalizeOrientation(facing + float(M_PI));
-    _bossPosition = Ahead(_anchor, facing, BOSS_AHEAD_YARDS);
-    _bossPosition.m_positionZ = GroundZ(map, _bossPosition.GetPositionX(), _bossPosition.GetPositionY(),
-        _anchor.GetPositionZ());
-    _bossPosition.SetOrientation(towardAnchor);
+    if (_kill)
+    {
+        _bossPosition = _anchor;
+        _bossPosition.SetOrientation(facing);
+    }
+    else
+    {
+        _bossPosition = Ahead(_anchor, facing, BOSS_AHEAD_YARDS);
+        _bossPosition.m_positionZ = GroundZ(map, _bossPosition.GetPositionX(), _bossPosition.GetPositionY(),
+            _anchor.GetPositionZ());
+        _bossPosition.SetOrientation(towardAnchor);
+    }
+    // The side of the boss the group stands on: toward the anchor for the stand-in, along the facing for a kill run
+    float const groupSide = _kill ? facing : towardAnchor;
 
     // Every non-first-tank member on an arc around the boss, centered on the anchor side
     size_t arcCount = 0;
@@ -252,19 +292,32 @@ bool SimMechanicsScenario::CreateMembers(Setup const& setup)
         SimMechanics::MemberSpec const& spec = _specs[i];
         Position pos;
         if (i == _tankIndex)
-            pos = Ahead(_bossPosition, towardAnchor, TANK_FROM_BOSS_YARDS);
+            pos = Ahead(_bossPosition, groupSide, TANK_FROM_BOSS_YARDS);
         else
         {
             float const offsetDeg = (float(arcSlot) - float(arcCount - 1) / 2.0f) * stepDeg;
             ++arcSlot;
             float const radius = spec.MemberRole == SimMechanics::Role::Healer ? HEALER_FROM_BOSS_YARDS :
                 DPS_FROM_BOSS_YARDS;
-            pos = Ahead(_bossPosition, towardAnchor + offsetDeg * float(M_PI) / 180.0f, radius);
+            pos = Ahead(_bossPosition, groupSide + offsetDeg * float(M_PI) / 180.0f, radius);
         }
         pos.m_positionZ = GroundZ(map, pos.GetPositionX(), pos.GetPositionY(), _bossPosition.GetPositionZ());
         // Facing the boss
         pos.SetOrientation(std::atan2(_bossPosition.GetPositionY() - pos.GetPositionY(),
             _bossPosition.GetPositionX() - pos.GetPositionX()));
+        if (_kill)
+        {
+            // A kill run creates the member at its staging spot, KILL_STAGING_YARDS out on the group's side, in a
+            // tight cluster (every member at least that far from the boss); the pull moves it to `pos`
+            _fightSpots.push_back(pos);
+            float const ring = 0.25f * float(i);
+            Position staging = Ahead(Ahead(_bossPosition, groupSide, SimMechanics::KILL_STAGING_YARDS),
+                groupSide + float(i) * 2.4f, ring);
+            staging.m_positionZ = GroundZ(map, staging.GetPositionX(), staging.GetPositionY(),
+                _bossPosition.GetPositionZ());
+            staging.SetOrientation(pos.GetOrientation());
+            pos = staging;
+        }
 
         SimActor::Config config;
         config.Name = Acore::StringFormat("SimMech{}", i);
@@ -331,6 +384,33 @@ bool SimMechanicsScenario::CreateGroup()
 
 bool SimMechanicsScenario::CreateBoss(Setup const& setup)
 {
+    if (_kill)
+    {
+        // The real boss with its rework AI and the test knobs armed (WS0 section 0); no member stands within the
+        // staging distance, so no aggro pulls it before the knobs are set
+        std::string error;
+        Creature* boss = SimWorldBoss::Summon(GetMap(), setup.KillEntry, _bossPosition, setup.KillHealthPct,
+            setup.KillCountFloor, error);
+        if (!boss)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimMechanicsScenario::CreateBoss() - the kill run's boss could not "
+                "be summoned: {}.", error);
+            return false;
+        }
+        _bossGuid = boss->GetGUID();
+        _bossList = { boss };
+        _bossSwings = false;
+        float nearest = 1000.0f;
+        for (auto const& member : _members)
+            nearest = std::min(nearest, member->GetPlayer()->GetExactDist(boss));
+        LOG_INFO("server.dpssim", "mod-dpssim: mechanics KILL boss - entry {} '{}' level {} at map {} ({:.1f}, {:.1f}, "
+            "{:.1f}), health scale {}%, count floor {}; nearest member {:.1f} yd away.", boss->GetEntry(),
+            boss->GetName(), uint32(boss->GetLevel()), _anchorMapId, _bossPosition.GetPositionX(),
+            _bossPosition.GetPositionY(), _bossPosition.GetPositionZ(), setup.KillHealthPct, setup.KillCountFloor,
+            nearest);
+        return true;
+    }
+
     _boss = std::make_unique<SimTarget>();
     if (!_boss->Create(GetMap(), _bossPosition, setup.BossConfig))
     {
@@ -390,8 +470,9 @@ bool SimMechanicsScenario::CreateBots(Setup const& /*setup*/)
     {
         SimMechanics::MemberSpec const& spec = _specs[i];
         auto bot = std::make_unique<SimBot>();
+        // A kill run's bots are created out of combat: an engage now would pull the real boss at the staging spots
         bool const created = bot->Create(_members[i]->GetPlayer(), _bossList, spec.Talents, spec.Glyphs,
-            spec.PetCreatureEntry);
+            spec.PetCreatureEntry, !_kill);
         _bots.push_back(std::move(bot));
         if (!created)
         {
@@ -412,6 +493,22 @@ bool SimMechanicsScenario::CreateBots(Setup const& /*setup*/)
     return true;
 }
 
+void SimMechanicsScenario::MoveToFightSpots()
+{
+    for (size_t i = 0; i < _members.size() && i < _fightSpots.size(); ++i)
+    {
+        Player* player = _members[i]->GetPlayer();
+        if (!player->IsAlive() || player->IsBeingTeleported())
+            continue;
+
+        Position const& spot = _fightSpots[i];
+        player->GetMotionMaster()->Clear();
+        player->StopMoving();
+        player->NearTeleportTo(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), spot.GetOrientation());
+        _bots[i]->HandleTeleportAck();
+    }
+}
+
 void SimMechanicsScenario::LogRoles() const
 {
     for (size_t i = 0; i < _members.size(); ++i)
@@ -422,7 +519,7 @@ void SimMechanicsScenario::LogRoles() const
             SimMechanics::RoleName(_specs[i].MemberRole), _specs[i].Profile, uint32(member->getRace()),
             uint32(member->getClass()), uint32(AiFactory::GetPlayerSpecTab(member)),
             PlayerbotAI::IsTank(member, true) ? "true" : "false", PlayerbotAI::IsHeal(member, true) ? "true" : "false",
-            PlayerbotAI::IsDps(member, true) ? "true" : "false", member->GetExactDist(GetBoss()));
+            PlayerbotAI::IsDps(member, true) ? "true" : "false", GetBoss() ? member->GetExactDist(GetBoss()) : -1.0f);
     }
 }
 

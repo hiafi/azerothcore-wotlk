@@ -1343,6 +1343,82 @@ namespace
         file << "}";
     }
 
+    // The kill mode's block (SimMechanics::KillResult): "kill": {...},
+    void WriteKill(std::ofstream& file, SimMechanics::KillResult const& k)
+    {
+        file << "  \"kill\": {\n";
+        file << "    \"bossEntry\": " << k.BossEntry << ", \"bossKey\": " << JsonString(k.BossKey) << ", \"map\": "
+             << k.MapId << ",\n";
+        file << "    \"spot\": {\"x\": " << k.Spot.GetPositionX() << ", \"y\": " << k.Spot.GetPositionY()
+             << ", \"z\": " << k.Spot.GetPositionZ() << ", \"o\": " << k.Spot.GetOrientation() << "},\n";
+        file << "    \"healthPct\": " << k.HealthPct << ", \"countFloor\": " << k.CountFloor << ", \"maxWipes\": "
+             << k.MaxWipes << ", \"capMs\": " << k.CapMs << ",\n";
+        file << "    \"outcome\": " << JsonString(k.Outcome) << ", \"error\": "
+             << (k.Error.empty() ? std::string("null") : JsonString(k.Error)) << ", \"killTimeMs\": ";
+        if (k.Outcome == "kill")
+            file << k.KillTimeMs;
+        else
+            file << "null";
+        file << ", \"wipes\": " << k.Wipes << ", \"oomPct\": " << SimMechanics::KILL_OOM_PCT << ",\n";
+
+        file << "    \"pulls\": [\n";
+        for (size_t i = 0; i < k.Pulls.size(); ++i)
+        {
+            SimMechanics::KillPull const& p = k.Pulls[i];
+            file << "      {\"index\": " << p.Index << ", \"startMs\": " << p.StartMs << ", \"endMs\": " << p.EndMs
+                 << ", \"end\": " << JsonString(p.End) << ", \"healthPct\": " << p.HealthPct << ", \"bossMaxHealth\": "
+                 << p.BossMaxHealth << ", \"heldCount\": " << p.HeldCount << ", \"bossHealthPctAtEnd\": "
+                 << p.BossHealthPctAtEnd << ", \"bossDamage\": " << p.BossDamage << ", \"raidDps\": " << p.RaidDps
+                 << ", \"deaths\": " << p.Deaths << ", \"frameDeaths\": " << p.FrameDeaths << "}"
+                 << (i + 1 < k.Pulls.size() ? ",\n" : "\n");
+        }
+        file << "    ],\n";
+
+        file << "    \"deaths\": [";
+        for (size_t i = 0; i < k.Deaths.size(); ++i)
+            file << (i ? ", " : "") << "{\"member\": " << k.Deaths[i].Member << ", \"pull\": " << k.Deaths[i].Pull
+                 << ", \"atMs\": " << k.Deaths[i].AtMs << "}";
+        file << "],\n";
+
+        file << "    \"healers\": [\n";
+        for (size_t i = 0; i < k.Healers.size(); ++i)
+        {
+            SimMechanics::KillHealer const& h = k.Healers[i];
+            file << "      {\"member\": " << h.Member << ", \"oomAtMs\": [";
+            for (size_t j = 0; j < h.OomAtMs.size(); ++j)
+            {
+                file << (j ? ", " : "");
+                if (h.OomAtMs[j])
+                    file << h.OomAtMs[j];
+                else
+                    file << "null";
+            }
+            file << "], \"oomMs\": [";
+            for (size_t j = 0; j < h.OomMs.size(); ++j)
+                file << (j ? ", " : "") << h.OomMs[j];
+            file << "], \"endPct\": [";
+            for (size_t j = 0; j < h.EndPct.size(); ++j)
+                file << (j ? ", " : "") << h.EndPct[j];
+            file << "],\n       \"mana\": [";
+            for (size_t j = 0; j < h.Mana.size(); ++j)
+                file << (j ? ", " : "") << "[" << h.Mana[j].AtMs << ", " << h.Mana[j].Pct << "]";
+            file << "]}" << (i + 1 < k.Healers.size() ? ",\n" : "\n");
+        }
+        file << "    ],\n";
+
+        file << "    \"intake\": [";
+        for (size_t i = 0; i < k.Intake.size(); ++i)
+            file << (i ? ", " : "") << "{\"member\": " << k.Intake[i].Member << ", \"taken\": " << k.Intake[i].Taken
+                 << ", \"fromBoss\": " << k.Intake[i].FromBoss << ", \"deaths\": " << k.Intake[i].Deaths << "}";
+        file << "],\n";
+
+        file << "    \"bossHealth\": [";
+        for (size_t i = 0; i < k.BossHealth.size(); ++i)
+            file << (i ? ", " : "") << "[" << k.BossHealth[i].AtMs << ", " << k.BossHealth[i].Pct << "]";
+        file << "]\n";
+        file << "  },\n";
+    }
+
     template <typename Value>
     void WriteNamedNumbers(std::ofstream& file, std::vector<std::pair<std::string, Value>> const& values)
     {
@@ -1401,7 +1477,13 @@ bool SimReport::WriteMechanicsJson(std::string const& path, SimDaemon::RunConfig
     file << "],\n";
     file << "    \"seed\": " << result.MechSeed << ",\n";
     file << "    \"damage\": " << config.MechDamage << ",\n";
-    file << "    \"anchor\": {\"race\": " << uint32(config.MechAnchorRace) << "},\n";
+    file << "    \"anchor\": {\"race\": " << uint32(config.MechAnchorRace);
+    if (config.MechAnchorSet)
+        file << ", \"text\": " << JsonString(config.MechAnchorText) << ", \"map\": " << config.MechAnchorMapId
+             << ", \"x\": " << config.MechAnchorX << ", \"y\": " << config.MechAnchorY << ", \"z\": "
+             << config.MechAnchorZ << ", \"o\": " << config.MechAnchorO;
+    file << "},\n";
+    file << "    \"killEntry\": " << config.MechKillEntry << ",\n";
     file << "    \"bossSwings\": " << (config.MechBossSwings ? "true" : "false") << ",\n";
     file << "    \"bossHit\": {\"min\": " << config.MechBossHit.Min << ", \"max\": " << config.MechBossHit.Max
          << "},\n";
@@ -1484,6 +1566,10 @@ bool SimReport::WriteMechanicsJson(std::string const& path, SimDaemon::RunConfig
     file << "    \"tankSwings\": " << result.MechTankSwings << ",\n";
     file << "    \"tankSaves\": " << result.MechTankSaves << "\n";
     file << "  },\n";
+
+    // ---- kill (SIM-K kill mode only) ----
+    if (result.MechKill.Enabled)
+        WriteKill(file, result.MechKill);
 
     // ---- members ----
     file << "  \"members\": [\n";

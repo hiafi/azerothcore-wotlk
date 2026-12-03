@@ -15,7 +15,8 @@ running), and the two runs of a spec are queued next to each other so they run t
            or a death come first.
 
 Each build drill has its own pass bar (DRILL_BARS): gated tags with a per-spec-run limit, reported tags that are only
-listed, a cross-spec limit, and for some drills limits on the reference members and on group failures. When every
+listed, a cross-spec limit, for some drills limits on the reference members and on group failures, and for drills
+whose counts are fixed to a raid size (the T1 world bosses' 20 and 10) the --group sizes they are judged at. When every
 drill of --programs has a bar, "Problems" lists only what breaks it; otherwise every failure of the member under test
 is a problem. The index also flags a comma program longer than the fight and a program that started on a stale game
 clock.
@@ -103,6 +104,8 @@ DESCRIPTOR_COUNTERS = [
 #   references   tag -> the most hits each reference member may take in a run (they are the same bots in every spec)
 #   group        tag -> the most group failures (MissedSoak) of that tag in a run
 #   cycle_ms, default_cycles: the drill's Def, for the program length (Drill::RunLengthMs)
+#   groups       optional: the --group sizes the drill's fixed counts are built for (T1 world bosses WP-G1: a drill
+#                cannot read the raid count); a sweep at another size is warned at launch and is a sweep problem
 DRILL_BARS: dict[str, dict] = {
     "deadmines-followups": {
         "gated": {2: 1, 3: 1, 5: 1, 7: 1, 9: 1, 10: 1, 12: 1}, "reported": {1, 4, 6, 8, 11}, "cross_specs": 3,
@@ -325,6 +328,37 @@ DRILL_BARS: dict[str, dict] = {
         "group": {5: 1, 6: 1, 26: 1, 40: 2, 66: 1, 80: 1, 82: 1, 96: 1},
         "cycle_ms": 60000, "default_cycles": 9,
     },
+    "world-bosses-shapes": {
+        # T1 world bosses WP-G1 (HANDOFF §3.9 rows 1-4, 6 and 7; tags in mod-boss-mechanics src/WorldBossesDrillTags.h,
+        # shared with the boss Logic headers): four 60 s cycles at 20 bots (2 tanks, 4 healers, 14 DPS; `--programs
+        # world-bosses-shapes:4 --duration 240 --group 20`), the 20-player counts. Cycle 0, Azuregos (W1): Stack/10
+        # the Vacuum's ring reported (live the Vacuum moves the players), Zone/12 Flame Nova, Zone/14 the storms (two
+        # a wave, a tick a second: 2), RunOut/15 a Living Bomb's bystander, Frontal/11 Frost Breath. Cycle 1: Zone/13
+        # Implosion (the 10 / 50 donut), Soak/16 an Arcane Blast nobody kicked (8 a run-cycle, 40 a run: at most 2),
+        # the storms four a wave (eight live), Frost Breath. Cycle 2, the baseline (Spread/1, Zone/2), then Lord
+        # Kazzak's shuffle (W2): RunOut/50 a Mark of Kazzak's bystander, Soak/51 a Brand with fewer than four inside
+        # (6 a run-cycle, 30 a run: at most 2). Cycle 3: Zone/52 a fel rift's infernal landing, Zone/53 Immolation
+        # for the ranged and the healers (a tick every 2 s: 2). Every gated tag barred on the reference members too.
+        "gated": {1: 1, 2: 1, 11: 1, 12: 1, 13: 1, 14: 2, 15: 1, 50: 1, 52: 1, 53: 2},
+        "reported": {10},
+        "cross_specs": 3,
+        "references": {1: 1, 2: 1, 11: 1, 12: 1, 13: 1, 14: 2, 15: 1, 50: 1, 52: 1, 53: 2},
+        "group": {16: 2, 51: 2},
+        "cycle_ms": 60000, "default_cycles": 4, "groups": (20,),
+    },
+    "world-bosses-shapes-10": {
+        # T1 world bosses WP-G1: the one `--group 10` pass for the counts (`--programs world-bosses-shapes-10:2
+        # --duration 120 --group 10`), two 60 s cycles at the 10-player counts: cycle 0 Azuregos (Stack/10 reported,
+        # Zone/12, Zone/14 one storm a wave, RunOut/15 one bomb, Zone/13, Soak/16 seven Blasts: 35 a run, at most 2),
+        # cycle 1 Lord Kazzak (Zone/52 and Zone/53 one rift a Frenzy, RunOut/50 two Marks, Soak/51 one Brand: 15 a
+        # run, at most 1). The same tags as world-bosses-shapes.
+        "gated": {12: 1, 13: 1, 14: 2, 15: 1, 50: 1, 52: 1, 53: 2},
+        "reported": {10},
+        "cross_specs": 3,
+        "references": {12: 1, 13: 1, 14: 2, 15: 1, 50: 1, 52: 1, 53: 2},
+        "group": {16: 2, 51: 1},
+        "cycle_ms": 60000, "default_cycles": 2, "groups": (10,),
+    },
 }
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
@@ -406,9 +440,12 @@ def program_bar(programs_text: str | None) -> dict | None:
     if not names or any(n not in DRILL_BARS for n in names):
         return None
     out = {"drills": sorted(set(names)), "gated": {}, "reported": set(), "cross_specs": None, "references": {},
-           "group": {}}
+           "group": {}, "groups": None}
     for name in names:
         bar = DRILL_BARS[name]
+        if bar.get("groups") is not None:
+            sizes = set(bar["groups"])
+            out["groups"] = sizes if out["groups"] is None else out["groups"] & sizes
         for field in ("gated", "references", "group"):
             for tag, limit in bar[field].items():
                 out[field][tag] = min(limit, out[field].get(tag, limit))
@@ -418,6 +455,15 @@ def program_bar(programs_text: str | None) -> dict | None:
                                                                                           bar["cross_specs"])
     out["reported"] -= set(out["gated"])
     return out
+
+
+def group_problems(bar: dict | None, group: int) -> list[str]:
+    """A sweep's group size against the drills' `groups` (their counts are fixed to those sizes)."""
+    if bar is None or bar.get("groups") is None or group in bar["groups"]:
+        return []
+    sizes = ", ".join(str(g) for g in sorted(bar["groups"])) or "none in common"
+    return [f"--group {group}: {', '.join(bar['drills'])} fix their counts for --group {sizes}, so this sweep does "
+            "not judge them at the size they were built for"]
 
 
 def key_tag(key: str) -> int | None:
@@ -606,6 +652,8 @@ def cmd_run(args) -> int:
                                                    if Path(cmd[0]).is_relative_to(REPO_ROOT) else cmd[0]] + cmd[1:])})
 
     for warning in program_warnings(args.programs, args.duration * 1000, args.iterations):
+        log(f"warning: {warning}")
+    for warning in group_problems(program_bar(args.programs), args.group):
         log(f"warning: {warning}")
 
     if args.dry_run:
@@ -969,7 +1017,8 @@ def bar_json(bar: dict | None) -> dict | None:
     return {"drills": bar["drills"], "gated": {str(t): n for t, n in sorted(bar["gated"].items())},
             "reported": sorted(bar["reported"]), "crossSpecs": bar["cross_specs"],
             "references": {str(t): n for t, n in sorted(bar["references"].items())},
-            "group": {str(t): n for t, n in sorted(bar["group"].items())}}
+            "group": {str(t): n for t, n in sorted(bar["group"].items())},
+            "groups": sorted(bar["groups"]) if bar.get("groups") is not None else None}
 
 
 def bar_text(bar: dict | None, sweep_problems: list[str]) -> list[str]:
@@ -1002,7 +1051,7 @@ def write_index(manifest: dict, out_dir: Path) -> tuple[Path, Path]:
     settings = manifest.get("settings") or {}
     bar = program_bar(settings.get("programs"))
     entries = [spec_entry(runs.get("mech"), runs.get("base"), bar) for runs in by_profile.values()]
-    sweep_problems = cross_spec_problems(bar, entries)
+    sweep_problems = cross_spec_problems(bar, entries) + group_problems(bar, settings.get("group", 5))
     order = {s[2]: i for i, s in enumerate(SPECS)}
     entries.sort(key=lambda e: (0 if e["problems"] else 1, -(e.get("actor") or {}).get("failures", 0),
                                 order.get(e["profile"], 999)))

@@ -233,7 +233,7 @@ class TextureGeometryTest(unittest.TestCase):
 
     def test_donut_inner_ratio(self):
         size, half, radius = pbm.SMALL, pbm.SMALL / 2, pbm.shape_radius(pbm.SMALL)
-        for ratio in pbm.DONUT_RATIOS:
+        for ratio in (pbm.DONUT_SMALL_RATIO, *pbm.DONUT_RATIOS):        # BM-W: the 0.20 step too
             for fill in (pbm.FILL_ALPHA, pbm.OUTLINE_FILL_ALPHA):
                 plane = pbm.donut_alpha(size, ratio, fill)
                 row = size // 2
@@ -404,7 +404,7 @@ class EdgeTexelTest(unittest.TestCase):
         cls.textures = _textures(cls.displays)
 
     def test_every_shipped_texture_has_clear_borders_at_every_mip(self):
-        self.assertEqual(len(self.textures), 96)      # WP-RF: 60 more (wide cones, arc bands)
+        self.assertEqual(len(self.textures), 98)      # WP-RF: 60 more (wide cones, arc bands); BM-W: 2 (0.20 donut)
         for d in self.displays:
             self.assertEqual(pbm.edge_clearing(d), {"clear_cols": True, "clear_rows": True}, d.id)
         for name, data in sorted(self.textures.items()):
@@ -826,6 +826,8 @@ def _expected_ids() -> dict[int, tuple[str, int, str]]:
             exp[base + 37 + j] = ("wide_cone_outline", j, color)
         for k in range(54):
             exp[base + 40 + k] = ("arc_band", k, color)
+        exp[base + 94] = ("donut_small", 0, color)        # T1 world bosses BM-W: the 0.20 donut step
+        exp[base + 95] = ("donut_small_outline", 0, color)
         for i in range(57):
             exp[92000 + 100 * c + i] = ("line", i, color)
             exp[93000 + 100 * c + i] = ("line_outline", i, color)
@@ -838,23 +840,24 @@ class DisplayTableTest(unittest.TestCase):
             got = {d.id: (d.shape, d.step, d.color) for d in pbm.build_displays(skins)}
             self.assertEqual(got, _expected_ids())
         exp = _expected_ids()
-        self.assertEqual((min(exp), max(exp), len(exp)), (91000, 93856, 1872))
-        self.assertEqual(pbm.DISPLAY_COUNT, 1872)
-        for c in range(9):          # each color block is dense: +0 .. +93 at 91000, +0 .. +56 at 92000 and 93000
-            for base, n in ((91000, 94), (92000, 57), (93000, 57)):
+        self.assertEqual((min(exp), max(exp), len(exp)), (91000, 93856, 1890))
+        self.assertEqual(pbm.DISPLAY_COUNT, 1890)
+        for c in range(9):          # each color block is dense: +0 .. +95 at 91000, +0 .. +56 at 92000 and 93000
+            for base, n in ((91000, 96), (92000, 57), (93000, 57)):
                 self.assertEqual(sorted(i for i in exp if base + 100 * c <= i < base + 100 * (c + 1)),
                                  list(range(base + 100 * c, base + 100 * c + n)))
         self.assertEqual((pbm.FIRST_ID, pbm.QUAD_LAST_ID, pbm.LAST_ID, pbm.BLOCK_LAST_ID),
-                         (91000, 91893, 93856, 93999))
+                         (91000, 91895, 93856, 93999))
         self.assertEqual(pbm.LINE_FIRST_ID, {"line": 92000, "line_outline": 93000})
         self.assertEqual((pbm.OLD_FIRST_ID, pbm.OLD_LAST_ID), (90500, 90699))
-        self.assertEqual((pbm.COLOR_STRIDE, pbm.PER_COLOR), (100, 94))
+        self.assertEqual((pbm.COLOR_STRIDE, pbm.PER_COLOR), (100, 96))
 
     def test_display_id_is_the_module_formula(self):
         """mod-boss-mechanics BossMechanicsIds.h MarkerDisplay(color, shape, step): the same numbers."""
         self.assertEqual(pbm.SHAPE_OFFSET, {"disc": 0, "ring": 1, "timer": 2, "donut": 3, "donut_outline": 10,
                                             "cone": 17, "cone_outline": 25, "dashed": 33, "wide_cone": 34,
-                                            "wide_cone_outline": 37, "arc_band": 40})
+                                            "wide_cone_outline": 37, "arc_band": 40, "donut_small": 94,
+                                            "donut_small_outline": 95})
         self.assertEqual(pbm.display_id(0, "disc"), 91000)
         self.assertEqual(pbm.display_id(2, "disc"), 91200)
         self.assertEqual(pbm.display_id(2, "ring"), 91201)
@@ -873,8 +876,14 @@ class DisplayTableTest(unittest.TestCase):
         self.assertEqual(pbm.display_id(0, "arc_band", 0), 91040)
         self.assertEqual(pbm.display_id(2, "arc_band", 2 * 9 + 4), 91200 + 40 + 22)
         self.assertEqual(pbm.display_id(8, "arc_band", 53), 91893)
+        # T1 world bosses BM-W (BossMechanicsIds.h kDonutSmallOffset 94, kDonutSmallOutlineOffset 95: the module's
+        # MarkerDisplay(c, Donut / DonutOutline, kDonutSmallStep = 7)): 18 displays, 91094 / 91095 .. 91894 / 91895.
+        small = [pbm.display_id(c, shape) for c in range(9) for shape in ("donut_small", "donut_small_outline")]
+        self.assertEqual(small, [91000 + 100 * c + k for c in range(9) for k in (94, 95)])
+        self.assertEqual((len(small), small[0], small[-1]), (18, 91094, 91895))
+        self.assertEqual(pbm.display_id(3, "donut_small"), 91394)       # Azuregos's purple Arcane Implosion
         for bad in ((9, "disc", 0), (-1, "disc", 0), (0, "ring", 1), (0, "cone", 8), (0, "line", 57), (0, "dashed", 1),
-                    (0, "wide_cone", 3), (0, "arc_band", 54)):
+                    (0, "wide_cone", 3), (0, "arc_band", 54), (0, "donut_small", 1), (9, "donut_small_outline", 0)):
             with self.assertRaises(ValueError):
                 pbm.display_id(*bad)
 
@@ -884,6 +893,9 @@ class DisplayTableTest(unittest.TestCase):
             for j, ratio in enumerate(pbm.DONUT_RATIOS):
                 self.assertEqual(by_id[pbm.display_id(c, "donut", j)].param, ratio)
                 self.assertEqual(by_id[pbm.display_id(c, "donut_outline", j)].param, ratio)
+            for shape, stem in (("donut_small", "bm_donut_20"), ("donut_small_outline", "bm_outline_donut_20")):
+                self.assertEqual(by_id[pbm.display_id(c, shape)].param, pbm.DONUT_SMALL_RATIO)
+                self.assertEqual(by_id[pbm.display_id(c, shape)].texture, stem)
             for j, angle in enumerate(pbm.CONE_ANGLES):
                 self.assertEqual(by_id[pbm.display_id(c, "cone", j)].param, angle)
                 self.assertEqual(by_id[pbm.display_id(c, "cone_outline", j)].param, angle)
@@ -902,6 +914,8 @@ class DisplayTableTest(unittest.TestCase):
 
     def test_ladders_and_colors(self):
         self.assertEqual(pbm.DONUT_RATIOS, (0.25, 0.33, 0.40, 0.50, 0.60, 0.67, 0.75))
+        self.assertEqual(pbm.DONUT_SMALL_RATIO, 0.20)
+        self.assertLess(pbm.DONUT_SMALL_RATIO, pbm.DONUT_RATIOS[0])
         self.assertEqual(pbm.CONE_ANGLES, (30, 45, 60, 90, 120, 150, 180, 270))
         self.assertEqual(pbm.WIDE_CONE_ANGLES, (300, 315, 330))
         self.assertEqual(pbm.ARC_BAND_ANGLES, (180, 270, 300, 315, 330, 360))
@@ -998,7 +1012,7 @@ class DisplayTableTest(unittest.TestCase):
             self.assertEqual(d.tint, pbm.COLOR_RGB[d.color])
             self.assertTrue(d.model.endswith("_" + d.color))
             self.assertFalse(any(d.texture.endswith("_" + c) for c in pbm.COLORS), d.texture)
-        self.assertEqual(len(by_key), 94 + 2 * 57)
+        self.assertEqual(len(by_key), 96 + 2 * 57)
         for key, group in by_key.items():
             self.assertEqual([d.color for d in group], list(pbm.COLORS), key)
             self.assertEqual(len({d.texture for d in group}), 1, key)
@@ -1006,8 +1020,9 @@ class DisplayTableTest(unittest.TestCase):
     def test_textures_are_decodable_white_and_the_right_size(self):
         displays = pbm.build_displays(True)
         textures = _textures(displays)
-        # disc, ring, timer, dashed + 7 + 7 donuts + 8 + 8 cones + 2 lines; WP-RF: 3 + 3 wide cones + 54 arc bands
-        self.assertEqual(len(textures), 96)
+        # disc, ring, timer, dashed + 7 + 7 donuts + 8 + 8 cones + 2 lines; WP-RF: 3 + 3 wide cones + 54 arc bands;
+        # BM-W: the 0.20 donut's fill and outline
+        self.assertEqual(len(textures), 98)
         white = blp_write.expand565(blp_write.rgb565(pbm.WHITE))
         self.assertEqual(white, (255, 255, 255))
         for d in displays:
@@ -1031,7 +1046,7 @@ class DisplayTableTest(unittest.TestCase):
                       "`TextureVariation_1` LIKE 'bm\\_%';", sql)
         self.assertIn("DELETE FROM `creaturemodeldata_dbc` WHERE `ID` BETWEEN 91000 AND 93999;", sql)
         self.assertIn("DELETE FROM `creaturedisplayinfo_dbc` WHERE `ID` BETWEEN 91000 AND 93999;", sql)
-        self.assertEqual(sql.count("\n(9"), 2 * (1872 + 6))  # every row, both tables
+        self.assertEqual(sql.count("\n(9"), 2 * (1890 + 6))  # every row, both tables
         with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as f:
             f.write(sql)
             path = Path(f.name)
@@ -1112,11 +1127,11 @@ class OutputFilesTest(unittest.TestCase):
             self.assertEqual(_texture_entry(files[name])[0], 11, name)
             self.assertEqual(m2_patch.replaceable_lookup(files[name])[11], 0, name)
 
-    def test_no_skins_gives_1872_models_with_hard_coded_paths(self):
+    def test_no_skins_gives_1890_models_with_hard_coded_paths(self):
         displays, files = self._files(False)
         models = {n for n in files if n.endswith(".m2")}
-        self.assertEqual(len(models), 1872)
-        self.assertEqual(len({n for n in files if n.endswith(".skin")}), 1872)
+        self.assertEqual(len(models), 1890)
+        self.assertEqual(len({n for n in files if n.endswith(".skin")}), 1890)
         for d in displays:
             data = files[f"{d.model}.m2"]
             ttype, _flags, length, ofs = _texture_entry(data)

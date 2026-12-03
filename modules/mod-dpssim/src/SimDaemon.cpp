@@ -38,11 +38,13 @@
 #include "SimDummyAI.h"
 #include "SimBossMechanics.h"
 #include "SimHealScenario.h"
+#include "SimKillRecorder.h"
 #include "SimMechanicsScenario.h"
 #include "SimReport.h"
 #include "SimTank.h"
 #include "SimTankDummyAI.h"
 #include "SimTarget.h"
+#include "SimWorldBoss.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
@@ -305,6 +307,37 @@ namespace
             LOG_WARN("server.dpssim", "mod-dpssim: units within {:.0f} yd of the dummies that are attackable and out "
                 "of combat: {}. AoE safety gates will stay closed; try another race start, e.g. Orc (2).",
                 STRAY_SEARCH_RANGE, list);
+    }
+
+    // Kill mode (SIM-K): hostile units near the group's staging spot. The raid waits there out of the boss's aggro
+    // range, but a neighbor of the boss's test spot (a Dreadlord beside Kazzak's) with an aggro radius reaching the
+    // staging cluster pulls the group before the knobs are armed. Once per run, at the first pull's staging.
+    void WarnHostilesNearStaging(Player* member, ObjectGuid boss)
+    {
+        constexpr float STAGING_SEARCH_RANGE = 45.0f;
+        std::list<Unit*> units;
+        Acore::AnyUnfriendlyNoTotemUnitInObjectRangeCheck check(member, member, STAGING_SEARCH_RANGE);
+        Acore::UnitListSearcher<Acore::AnyUnfriendlyNoTotemUnitInObjectRangeCheck> searcher(member, units, check);
+        Cell::VisitObjects(member, searcher, STAGING_SEARCH_RANGE);
+
+        std::string list;
+        for (Unit* unit : units)
+        {
+            if (unit->GetGUID() == boss || !unit->IsAlive() || !member->IsValidAttackTarget(unit) ||
+                unit->GetCreatureType() == CREATURE_TYPE_CRITTER)
+                continue;
+
+            list += Acore::StringFormat("{}{} '{}' level {} at {:.1f} yd", list.empty() ? "" : ", ", unit->GetEntry(),
+                unit->GetName(), uint32(unit->GetLevel()), member->GetExactDist(unit));
+        }
+
+        if (!list.empty())
+            LOG_WARN("server.dpssim", "mod-dpssim: hostile units within {:.0f} yd of the staging spot: {}. One whose "
+                "aggro radius (about 20 yd for a level 60 and up elite) reaches the group pulls it before the fight; "
+                "move the fight with DpsSim.MechanicsAnchor.", STAGING_SEARCH_RANGE, list);
+        else
+            LOG_INFO("server.dpssim", "mod-dpssim: no hostile unit within {:.0f} yd of the staging spot.",
+                STAGING_SEARCH_RANGE);
     }
 
     // Logs the bot's own non-passive auras by spell id, so a reviewer can confirm what is up at the pull (e.g.
@@ -897,9 +930,11 @@ namespace
     // reset with health drain on or a start percentage set (otherwise its AI zeroes all damage taken, so it never
     // drops); the global
     // cooldown is left alone (RunPlayerbotIteration() starts each iteration ITERATION_GAP_MS later, by which time
-    // it has long expired).
+    // it has long expired). `rewindRecorders` false (the mechanics sim's kill mode, between pulls of one attempt)
+    // keeps what the recorders hold: the attempt's damage counts every pull.
     void ResetForNextIteration(Player* player, std::vector<Creature*> const& dummies, SimBot& bot,
-        EventRecorder* recorder, CastRecorder* castRecorder, Position const& startPosition)
+        EventRecorder* recorder, CastRecorder* castRecorder, Position const& startPosition,
+        bool rewindRecorders = true)
     {
         // First, land what the last fight still had in flight (see DrainInFlightEvents()), so its hits and procs are
         // cleared below with everything else. Before the death check: a landing that kills the actor is resurrected.
@@ -996,8 +1031,11 @@ namespace
 
         bot.ReestablishCombatState(dummies);
 
-        recorder->Reset();
-        castRecorder->Reset();
+        if (rewindRecorders)
+        {
+            recorder->Reset();
+            castRecorder->Reset();
+        }
     }
 
     // ---- Heal mode (the heal branch of RunPlayerbotBatch(); plan .agents/plans/healing-sim/healing-sim.PLAN.md) ----
@@ -2549,6 +2587,563 @@ namespace
         }
     }
 
+    // ---- Kill mode (SIM-K, T1 world bosses HANDOFF section 3.12) ----
+
+    // The group's pre-pull buff phase on the kill attempt's own clock (RunGroupBuffPhase()'s rules: every bot on its
+    // trimmed non-combat engine, ticked once per step plus the playerbots hook, ending early when anyone enters
+    // combat). One clock runs the whole attempt (buffs, pulls, the wait for the evade), so the game time never runs
+    // back between pulls. The strategies it removes stay off until each member's own engage (RunKillIteration).
+    void RunKillBuffPhase(SimDaemon::RunConfig const& config, SimClock& clock, uint32 buffMs,
+        SimMechanicsScenario& scenario)
+    {
+        size_t const size = scenario.Size();
+        Map* map = scenario.GetMap();
+        for (size_t i = 0; i < size; ++i)
+            scenario.GetBot(i).BeginBuffPhase();
+
+        uint32 const startMs = clock.GetElapsedMs();
+        while (clock.GetElapsedMs() - startMs < buffMs)
+        {
+            clock.Tick(map);
+            for (size_t i = 0; i < size; ++i)
+            {
+                scenario.GetBot(i).UpdateAI(config.StepMs);
+                scenario.GetBot(i).AckNearTeleport();
+            }
+
+            size_t inCombat = size;
+            for (size_t i = 0; i < size && inCombat == size; ++i)
+                if (scenario.GetPlayer(i)->IsInCombat())
+                    inCombat = i;
+            if (inCombat != size)
+            {
+                Unit* with = scenario.GetPlayer(inCombat)->GetCombatManager().GetAnyTarget();
+                LOG_WARN("server.dpssim", "mod-dpssim: kill buff phase ended early at {} ms - member {} entered combat "
+                    "with {} (entry {}).", clock.GetElapsedMs() - startMs, inCombat, with ? with->GetName() : "nothing",
+                    with ? with->GetEntry() : 0);
+                break;
+            }
+
+            if (config.RealTimePaced)
+                std::this_thread::sleep_for(std::chrono::milliseconds(config.StepMs));
+        }
+
+        // The strategies the phase removed stay off until each member's own engage (EndBuffPhase() at the pull for the
+        // tanks, after the tank lead for the rest): restored here, the non-tanks would sit the lead out on the full
+        // non-combat engine ("grind", "rpg", "move random") while the map ticks
+        for (size_t i = 0; i < size; ++i)
+            scenario.GetPlayer(i)->InterruptNonMeleeSpells(false);
+    }
+
+    // A healer's mana as a percent of its max (0 without mana)
+    float ManaPct(Player const* player)
+    {
+        uint32 const max = player->GetMaxPower(POWER_MANA);
+        return max ? 100.0f * float(player->GetPower(POWER_MANA)) / float(max) : 0.0f;
+    }
+
+    // The kill attempt (DpsSim.MechanicsBossEntry): the boss was summoned on the anchor with its knobs armed while the
+    // group waited at its staging spots (SimMechanicsScenario). Per pull: the buff phase at the staging spots, every
+    // member refilled, moved to its fight spot, the pull on the first tank (WorldBossKit's PullNow: Azuregos's gossip
+    // path), the tanks engaged at once and everyone else after MechKillTankLeadMs, then the tick loop until the boss
+    // dies, the frame ends the fight (wipe, leash, other) or the pull reaches DurationMs. After a wipe (at most
+    // MechKillMaxWipes): the boss's evade runs out, every member is reset and sent back to staging, the health scale
+    // is armed again (the frame clears the knobs when a fight ends) and the next pull starts. No drill program runs:
+    // the boss's own mechanics post to the module's failure sink, and its log lines ("world-bosses <key> ...") go to
+    // the run log, which tools/kill_report.py counts per pull between this function's "kill pull" lines.
+    void RunKillIteration(SimDaemon::RunConfig const& config, SimMechanicsScenario& scenario,
+        SimDaemon::RunResult& result)
+    {
+        auto const wallStart = std::chrono::steady_clock::now();
+        Map* map = scenario.GetMap();
+        size_t const size = scenario.Size();
+        std::vector<Creature*> const bossList = scenario.GetBossList();
+
+        SimMechanics::KillResult& kill = result.MechKill;
+        kill.Enabled = true;
+        kill.BossEntry = config.MechKillEntry;
+        uint32 bossMap = 0;
+        SimWorldBoss::BossOf(config.MechKillEntry, bossMap, kill.BossKey);
+        kill.MapId = scenario.GetAnchorMapId();
+        kill.Spot = scenario.GetBossSpot();
+        kill.HealthPct = config.MechKillHealthPct;
+        kill.CountFloor = config.MechKillCountFloor;
+        kill.MaxWipes = config.MechKillMaxWipes;
+        kill.CapMs = config.DurationMs;
+        result.MechanicsMode = true;
+        result.MechProgram = "kill";
+        result.MechSeed = config.MechSeed;
+        result.MechProgramStarted = true;
+
+        std::vector<ObjectGuid> guids;
+        for (size_t i = 0; i < size; ++i)
+        {
+            guids.push_back(scenario.GetPlayer(i)->GetGUID());
+            if (scenario.GetSpec(i).MemberRole == SimMechanics::Role::Healer)
+            {
+                SimMechanics::KillHealer healer;
+                healer.Member = uint32(i);
+                kill.Healers.push_back(std::move(healer));
+            }
+        }
+        SimKillRecorder& intake = SimKillRecorder::Instance();
+        intake.Track(guids, scenario.GetBossGuid());
+        std::vector<uint32> deathsByMember(size, 0);
+
+        uint32 buffMs = 0;
+        for (size_t i = 0; i < size; ++i)
+            buffMs = std::max(buffMs, scenario.GetSpec(i).PrePullBuffMs);
+        buffMs = std::min(buffMs, ITERATION_GAP_MS);
+
+        uint32 const nowMs = std::max(getMSTime(), uint32(GameTime::GetGameTimeMS().count()));
+        SimClock clock(config.StepMs, nowMs + ITERATION_GAP_MS - buffMs);
+        // The clock's elapsed time at the first pull: every report time is relative to it
+        uint32 attemptZero = 0;
+        std::vector<SimActor::InCombatSheet> inCombatSheets(size);
+        std::vector<bool> installed(size, false);
+        std::vector<uint64> damageAtPull(size, 0);
+        for (size_t i = 0; i < size; ++i)
+            SimMech::ResetStats(scenario.GetPlayer(i));
+
+        if (size > 0)
+            WarnHostilesNearStaging(scenario.GetPlayer(0), scenario.GetBossGuid());
+
+        for (uint32 pull = 0; true; ++pull)
+        {
+            Creature* boss = scenario.GetBoss();
+            if (!boss || !boss->IsAlive())
+            {
+                kill.Outcome = "error";
+                kill.Error = "the boss is gone before the pull";
+                break;
+            }
+
+            // The start of every pull: cooldowns, pets and proc cooldowns as every iteration (RunMechanicsIteration),
+            // the buff phase at the staging spots, everyone refilled
+            for (size_t i = 0; i < size; ++i)
+            {
+                Player* player = scenario.GetPlayer(i);
+                player->RemoveAllSpellCooldown();
+                if (!scenario.GetBot(i).EnsurePet())
+                    LOG_ERROR("server.dpssim", "mod-dpssim: member {}'s hunter pet could not be restored for kill pull "
+                        "{} - it runs without one.", i, pull + 1);
+                for (auto const& [spellId, aura] : player->GetOwnedAuras())
+                    aura->ResetProcCooldown();
+            }
+            if (buffMs > 0)
+                RunKillBuffPhase(config, clock, buffMs, scenario);
+            for (size_t i = 0; i < size; ++i)
+            {
+                Player* player = scenario.GetPlayer(i);
+                if (player->IsAlive())
+                    RefillResources(player, {});
+            }
+
+            // The pull
+            uint32 const pullMs = clock.GetElapsedMs();
+            Acore::Time::SetSimClockOverride(Milliseconds(clock.GetStartMs() + pullMs));
+            GameTime::UpdateGameTimers();
+            if (pull == 0)
+            {
+                attemptZero = pullMs;
+                scenario.BeginIteration(clock.GetStartMs() + pullMs);
+                // The first buff phase's casts and heals (buffs, Prayer of Mending, Earth Shield ticks) are not the
+                // fight's: rewind the recorders as the stand-in iteration does, and note the auras up at the pull
+                for (size_t i = 0; i < size; ++i)
+                {
+                    Player* player = scenario.GetPlayer(i);
+                    scenario.GetRecorder(i)->Reset();
+                    scenario.GetCastRecorder(i)->Reset();
+                    scenario.GetHealRecorder(i)->Reset();
+                    scenario.GetRecorder(i)->RecordAurasPresent(player);
+                    scenario.GetRecorder(i)->RecordAurasPresent(boss);
+                }
+            }
+            for (size_t i = 0; i < size; ++i)
+            {
+                scenario.GetBot(i).RestartCombatClock();
+                damageAtPull[i] = scenario.GetRecorder(i)->GetTotalDamage();
+            }
+
+            SimWorldBoss::State before;
+            SimWorldBoss::ReadState(boss, before);
+            scenario.MoveToFightSpots();
+            size_t const tankIndex = scenario.GetTankIndex() < size ? scenario.GetTankIndex() : 0;
+            Player* tank = scenario.GetPlayer(tankIndex);
+
+            // The start line goes out before the pull: the boss logs the frame's pull / count lines and its own plan
+            // or clock start inside Pull(), and tools/kill_report.py files a line under the pull it follows
+            SimMechanics::KillPull record;
+            record.Index = pull + 1;
+            record.StartMs = pullMs - attemptZero;
+            record.HealthPct = before.HealthPct;
+            LOG_INFO("server.dpssim", "mod-dpssim: kill pull {} start at {} ms - boss {} ({}), health scale {}%, count "
+                "floor {}, tank member {}.", record.Index, record.StartMs, kill.BossEntry, kill.BossKey,
+                before.HealthPct, before.CountFloor, tankIndex);
+
+            if (!SimWorldBoss::Pull(boss, tank))
+            {
+                kill.Outcome = "error";
+                kill.Error = Acore::StringFormat("pull {} refused (the boss is dead, evading or already fighting)",
+                    pull + 1);
+                LOG_ERROR("server.dpssim", "mod-dpssim: kill pull {} - {}.", pull + 1, kill.Error);
+                break;
+            }
+            for (size_t i = 0; i < size; ++i)
+            {
+                if (scenario.GetSpec(i).MemberRole != SimMechanics::Role::Tank)
+                    continue;
+                scenario.GetBot(i).EndBuffPhase();
+                if (scenario.GetPlayer(i)->IsAlive())
+                    scenario.GetBot(i).ReestablishCombatState(bossList);
+            }
+            bool othersEngaged = false;
+
+            std::vector<bool> alive(size);
+            for (size_t i = 0; i < size; ++i)
+                alive[i] = scenario.GetPlayer(i)->IsAlive();
+            uint32 lastReconcile = 0;
+            uint32 lastManaSample = 0;
+            uint32 lastBossSample = 0;
+            uint32 allDeadSince = 0;
+            bool allDead = false;
+            bool forcedEvade = false;
+            std::string end;
+            while (true)
+            {
+                clock.Tick(map);
+                uint32 const t = clock.GetElapsedMs() - pullMs;
+                uint32 const at = clock.GetElapsedMs() - attemptZero;
+
+                for (size_t i = 0; i < size; ++i)
+                    scenario.GetBot(i).AckNearTeleport();
+                scenario.Step(at, config.StepMs);
+                for (size_t i = 0; i < size; ++i)
+                    inCombatSheets[i].Sample(scenario.GetPlayer(i), config.StepMs);
+
+                boss = scenario.GetBoss();
+                if (!boss)
+                {
+                    end = "error";
+                    kill.Error = "the boss left the world mid-pull";
+                    break;
+                }
+
+                if (!othersEngaged && t >= config.MechKillTankLeadMs)
+                {
+                    othersEngaged = true;
+                    for (size_t i = 0; i < size; ++i)
+                    {
+                        if (scenario.GetSpec(i).MemberRole == SimMechanics::Role::Tank)
+                            continue;
+                        scenario.GetBot(i).EndBuffPhase();
+                        if (boss->IsAlive() && scenario.GetPlayer(i)->IsAlive())
+                            scenario.GetBot(i).ReestablishCombatState(bossList);
+                    }
+                }
+
+                // Deaths (a battle resurrection or a corpse run brings a member back; its next death counts again)
+                bool anyAlive = false;
+                for (size_t i = 0; i < size; ++i)
+                {
+                    bool const now = scenario.GetPlayer(i)->IsAlive();
+                    if (alive[i] && !now)
+                    {
+                        kill.Deaths.push_back({ uint32(i), record.Index, at });
+                        ++record.Deaths;
+                        ++deathsByMember[i];
+                        LOG_INFO("server.dpssim", "mod-dpssim: kill pull {} - member {} ({} {}) died at {} ms.",
+                            record.Index, i, SimMechanics::RoleName(scenario.GetSpec(i).MemberRole),
+                            scenario.GetSpec(i).Profile, at);
+                    }
+                    alive[i] = now;
+                    anyAlive = anyAlive || now;
+                }
+
+                bool const firstTick = t <= config.StepMs;
+                if (firstTick || t - lastReconcile >= SimMechanics::KILL_RECONCILE_MS)
+                {
+                    lastReconcile = t;
+                    for (size_t i = 0; i < size; ++i)
+                        installed[i] = SimMech::ReconcileBot(scenario.GetPlayer(i)) || installed[i];
+                }
+                if (firstTick || t - lastManaSample >= SimMechanics::KILL_MANA_SAMPLE_MS)
+                {
+                    lastManaSample = t;
+                    // A dead healer has no sample (a corpse reads 0 mana, which is no OOM)
+                    for (SimMechanics::KillHealer& healer : kill.Healers)
+                        if (scenario.GetPlayer(healer.Member)->IsAlive())
+                            healer.Mana.push_back({ at, ManaPct(scenario.GetPlayer(healer.Member)) });
+                }
+                if (firstTick || t - lastBossSample >= SimMechanics::KILL_BOSS_SAMPLE_MS)
+                {
+                    lastBossSample = t;
+                    kill.BossHealth.push_back({ at, boss->GetHealthPct() });
+                }
+                if (!record.BossMaxHealth && t >= 1000)
+                    record.BossMaxHealth = boss->GetMaxHealth();
+
+                // The end of the pull
+                if (boss->isDead())
+                {
+                    end = "kill";
+                    break;
+                }
+                SimWorldBoss::State state;
+                SimWorldBoss::ReadState(boss, state);
+                if (state.Valid && !state.InFight && state.HasEnd && state.Pulls > before.Pulls)
+                {
+                    end = state.LastEnd;
+                    break;
+                }
+                if (state.Valid && !state.InFight && state.Pulls == before.Pulls && t >= 5000)
+                {
+                    end = "error";
+                    kill.Error = Acore::StringFormat("pull {} never started a fight (no pull line in 5 s)",
+                        record.Index);
+                    break;
+                }
+                if (!anyAlive)
+                {
+                    if (!allDead)
+                    {
+                        allDead = true;
+                        allDeadSince = t;
+                    }
+                    else if (!forcedEvade && t - allDeadSince >= SimMechanics::KILL_WIPE_GRACE_MS)
+                    {
+                        // Every member has been dead for the grace and the frame still holds the fight (a pet or a
+                        // stray on its threat list): end it as the wipe it is
+                        forcedEvade = true;
+                        LOG_WARN("server.dpssim", "mod-dpssim: kill pull {} - every member dead for {} ms and the boss "
+                            "is still fighting; forcing its evade.", record.Index, t - allDeadSince);
+                        if (boss->IsAIEnabled)
+                            boss->AI()->EnterEvadeMode();
+                    }
+                    else if (forcedEvade && t - allDeadSince >= 2 * SimMechanics::KILL_WIPE_GRACE_MS)
+                    {
+                        end = "wipe";
+                        break;
+                    }
+                }
+                else
+                    allDead = false;
+                if (t >= config.DurationMs)
+                {
+                    end = "cap";
+                    break;
+                }
+
+                if (config.RealTimePaced)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(config.StepMs));
+            }
+
+            // A pull that ended inside the tank lead: the others never engaged, so their strategies come back now
+            for (size_t i = 0; i < size; ++i)
+                scenario.GetBot(i).EndBuffPhase();
+
+            // The pull's record
+            uint32 const endAt = clock.GetElapsedMs() - attemptZero;
+            record.EndMs = endAt;
+            record.End = end;
+            if (boss)
+            {
+                record.BossHealthPctAtEnd = boss->isDead() ? 0.0f : boss->GetHealthPct();
+                if (!record.BossMaxHealth)
+                    record.BossMaxHealth = boss->GetMaxHealth();
+                SimWorldBoss::State state;
+                SimWorldBoss::ReadState(boss, state);
+                record.HeldCount = state.HeldCount;
+                record.FrameDeaths = state.FightDeaths;
+            }
+            for (size_t i = 0; i < size; ++i)
+                record.BossDamage += scenario.GetRecorder(i)->GetTotalDamage() - damageAtPull[i];
+            uint32 const pullLengthMs = record.EndMs - record.StartMs;
+            record.RaidDps = pullLengthMs ? double(record.BossDamage) / (double(pullLengthMs) / 1000.0) : 0.0;
+            for (SimMechanics::KillHealer& healer : kill.Healers)
+            {
+                uint32 oomAt = 0;
+                uint32 oomMs = 0;
+                float endPct = 0.0f;
+                for (SimMechanics::KillSample const& sample : healer.Mana)
+                {
+                    if (sample.AtMs < record.StartMs || sample.AtMs > record.EndMs)
+                        continue;
+                    endPct = sample.Pct;
+                    if (sample.Pct < SimMechanics::KILL_OOM_PCT)
+                    {
+                        if (!oomAt)
+                            oomAt = std::max(sample.AtMs, 1u);
+                        oomMs += SimMechanics::KILL_MANA_SAMPLE_MS;
+                    }
+                }
+                healer.OomAtMs.push_back(oomAt);
+                healer.OomMs.push_back(oomMs);
+                healer.EndPct.push_back(endPct);
+            }
+            kill.Pulls.push_back(record);
+            LOG_INFO("server.dpssim", "mod-dpssim: kill pull {} end={} at {} ms after {} ms - boss {:.1f}% of {} "
+                "(held count {}), raid DPS {:.0f}, {} death(s) (frame {}).", record.Index, record.End, record.EndMs,
+                pullLengthMs, record.BossHealthPctAtEnd, record.BossMaxHealth, record.HeldCount, record.RaidDps,
+                record.Deaths, record.FrameDeaths);
+
+            if (end == "kill")
+            {
+                kill.Outcome = "kill";
+                kill.KillTimeMs = pullLengthMs;
+                break;
+            }
+            if (end == "cap" || end == "error")
+            {
+                kill.Outcome = end;
+                break;
+            }
+
+            // A wipe, a leash or another evade
+            ++kill.Wipes;
+            if (kill.Wipes > config.MechKillMaxWipes)
+            {
+                kill.Outcome = "wipe";
+                break;
+            }
+
+            // The boss walks home and leaves its evade; then the group comes back
+            uint32 const waitStart = clock.GetElapsedMs();
+            bool home = false;
+            while (clock.GetElapsedMs() - waitStart < SimMechanics::KILL_EVADE_WAIT_MS)
+            {
+                clock.Tick(map);
+                for (size_t i = 0; i < size; ++i)
+                    scenario.GetBot(i).AckNearTeleport();
+                boss = scenario.GetBoss();
+                SimWorldBoss::State state;
+                if (boss && SimWorldBoss::ReadState(boss, state) && state.Alive && !state.InFight && !state.Evading)
+                {
+                    home = true;
+                    break;
+                }
+            }
+            if (!home)
+                LOG_WARN("server.dpssim", "mod-dpssim: kill pull {} - the boss was still evading or fighting {} ms "
+                    "after the wipe; the next pull goes ahead.", record.Index, SimMechanics::KILL_EVADE_WAIT_MS);
+            boss = scenario.GetBoss();
+            if (!boss)
+            {
+                kill.Outcome = "error";
+                kill.Error = "the boss left the world after a wipe";
+                break;
+            }
+            for (size_t i = 0; i < size; ++i)
+                ResetForNextIteration(scenario.GetPlayer(i), {}, scenario.GetBot(i), scenario.GetRecorder(i),
+                    scenario.GetCastRecorder(i), scenario.GetStart(i), false);
+            scenario.ReturnToStart();
+            // The frame cleared the knobs when the fight ended (rule 4): arm them for the next pull
+            if (config.MechKillHealthPct != 100 && !SimWorldBoss::ArmHealth(boss, config.MechKillHealthPct))
+                LOG_ERROR("server.dpssim", "mod-dpssim: kill pull {} - re-arming the health scale {}% failed.",
+                    record.Index + 1, config.MechKillHealthPct);
+            if (config.MechKillCountFloor)
+                SimWorldBoss::ArmCountFloor(boss, config.MechKillCountFloor);
+            LOG_INFO("server.dpssim", "mod-dpssim: kill wipe {} of {} allowed - the group is reset at its staging "
+                "spots, health scale {}% armed again.", kill.Wipes, config.MechKillMaxWipes, config.MechKillHealthPct);
+        }
+
+        // A pull that never started (the boss gone, the pull refused): the buff phase's strategies come back
+        for (size_t i = 0; i < size; ++i)
+            scenario.GetBot(i).EndBuffPhase();
+
+        if (kill.Outcome.empty())
+            kill.Outcome = "error";
+        if (kill.Outcome == "error" && kill.Error.empty())
+            kill.Error = "unknown";
+
+        for (size_t i = 0; i < size; ++i)
+            if (Player* member = scenario.GetPlayer(i))
+                inCombatSheets[i].LogAndReset(member->GetName());
+
+        std::vector<SimMech::Stats> stats(size);
+        for (size_t i = 0; i < size; ++i)
+            SimMech::ReadStats(scenario.GetPlayer(i), stats[i]);
+        scenario.EndIteration();
+        for (size_t i = 0; i < size; ++i)
+            SimMech::ResetStats(scenario.GetPlayer(i));
+
+        // Fight time: every pull's length (the buff phases and the waits between pulls are not in it)
+        uint32 fightMs = 0;
+        for (SimMechanics::KillPull const& p : kill.Pulls)
+            fightMs += p.EndMs - p.StartMs;
+        for (size_t i = 0; i < size; ++i)
+        {
+            SimMechanics::KillIntake in;
+            in.Member = uint32(i);
+            in.Taken = intake.GetTaken(i);
+            in.FromBoss = intake.GetFromBoss(i);
+            in.Deaths = deathsByMember[i];
+            kill.Intake.push_back(in);
+        }
+
+        result.Success = kill.Outcome != "error";
+        result.ElapsedMs = fightMs;
+        double const seconds = double(fightMs) / 1000.0;
+        for (size_t i = 0; i < size; ++i)
+        {
+            Player* player = scenario.GetPlayer(i);
+            SimMechanics::MemberSpec const& spec = scenario.GetSpec(i);
+            SimMechanics::MemberResult member = scenario.GetTally(i);
+            member.Index = uint32(i);
+            member.Profile = spec.Profile;
+            member.MemberRole = spec.MemberRole;
+            member.UnderTest = spec.UnderTest;
+            member.Race = player->getRace();
+            member.Class = player->getClass();
+            member.SpecTab = AiFactory::GetPlayerSpecTab(player);
+            member.StrategyInstalled = installed[i];
+            member.Strategies = scenario.GetBot(i).DescribeStrategies();
+            member.Stripped = scenario.GetStripped(i);
+            member.Damage = scenario.GetRecorder(i)->GetTotalDamage();
+            member.Dps = seconds > 0.0 ? double(member.Damage) / seconds : 0.0;
+            for (SimHeal::HealEvent const& heal : scenario.GetHealRecorder(i)->GetHealEvents())
+            {
+                member.HealEffective += heal.Effective;
+                member.HealOverheal += heal.Overheal;
+            }
+            for (SimHeal::AbsorbEvent const& absorb : scenario.GetHealRecorder(i)->GetAbsorbEvents())
+                member.HealAbsorb += absorb.Amount;
+            member.Hps = seconds > 0.0 ? double(member.HealEffective + member.HealAbsorb) / seconds : 0.0;
+            for (CastRecorder::CastEvent const& cast : scenario.GetCastRecorder(i)->GetCastEvents())
+                if (!cast.IsTriggered)
+                    ++member.Casts;
+            member.ModuleStats = std::move(stats[i]);
+            result.MechMembers.push_back(std::move(member));
+        }
+        result.TotalDamage = result.MechMembers[scenario.GetActorIndex()].Damage;
+        result.MechGroupFailures = scenario.GetGroupFailures();
+        result.MechFailureLog = scenario.GetFailureLog();
+        result.MechFailuresDropped = scenario.GetFailuresDropped();
+        result.MechStrayFailures = scenario.GetStrayFailures();
+        for (SimMechanics::KillIntake const& in : kill.Intake)
+            if (scenario.GetSpec(in.Member).MemberRole == SimMechanics::Role::Tank)
+                result.MechTankDamageTaken += in.Taken;
+
+        result.WallClockMs = uint32(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - wallStart).count());
+
+        std::string healers;
+        for (SimMechanics::KillHealer const& healer : kill.Healers)
+        {
+            uint32 firstOom = 0;
+            for (uint32 oom : healer.OomAtMs)
+                if (oom && !firstOom)
+                    firstOom = oom;
+            healers += Acore::StringFormat("{}member {} OOM {}", healers.empty() ? "" : ", ", healer.Member,
+                firstOom ? Acore::StringFormat("at {} ms", firstOom) : std::string("never"));
+        }
+        LOG_INFO("server.dpssim", "mod-dpssim: kill outcome={} - {} pull(s), {} wipe(s), kill time {} ms, {} death(s), "
+            "fight {} ms ({} wall ms); healers: {}.", kill.Outcome, kill.Pulls.size(), kill.Wipes, kill.KillTimeMs,
+            kill.Deaths.size(), fightMs, result.WallClockMs, healers.empty() ? std::string("none") : healers);
+        if (!kill.Error.empty())
+            LOG_ERROR("server.dpssim", "mod-dpssim: kill run error: {}.", kill.Error);
+    }
+
     // RunPlayerbotBatch()'s mechanics branch: one group, one boss and one set of bots for every iteration, each member
     // reset between iterations exactly as a DPS batch resets its actor (ResetForNextIteration()), then put back on its
     // start spot
@@ -2577,10 +3172,24 @@ namespace
             return false;
         }
 
+        bool const kill = config.MechKillEntry != 0;
+        if (kill && iterations != 1)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimDaemon::RunMechanicsBatch() - a kill run is one attempt: "
+                "DpsSim.Iterations must be 1, got {} - aborting.", iterations);
+            return false;
+        }
+
         SimMechanicsScenario::Setup setup;
         setup.Members = config.MechMembers;
         setup.Level = uint8(config.ActorLevel);
         setup.AnchorRace = config.MechAnchorRace;
+        setup.HasAnchor = config.MechAnchorSet;
+        setup.AnchorMapId = config.MechAnchorMapId;
+        setup.Anchor.Relocate(config.MechAnchorX, config.MechAnchorY, config.MechAnchorZ, config.MechAnchorO);
+        setup.KillEntry = config.MechKillEntry;
+        setup.KillHealthPct = config.MechKillHealthPct;
+        setup.KillCountFloor = config.MechKillCountFloor;
         setup.BossConfig = MakeTargetConfig(config);
         setup.BossConfig.TargetRank = SimTarget::Rank::Boss;
         // With the tank AI and no drain the boss keeps the huge default pool and is refilled every step, as a tank sim
@@ -2603,6 +3212,18 @@ namespace
             return false;
         }
         scenario.LogRoles();
+
+        if (kill)
+        {
+            LOG_INFO("server.dpssim", "mod-dpssim: mechanics KILL mode - {} member(s), boss entry {}, health scale "
+                "{}%, at most {} wipe(s), {} ms pull cap.", scenario.Size(), config.MechKillEntry,
+                config.MechKillHealthPct, config.MechKillMaxWipes, config.DurationMs);
+            SimDaemon::RunResult result;
+            RunKillIteration(config, scenario, result);
+            LogMechanicsSummary(result, 1, 1);
+            results.push_back(std::move(result));
+            return true;
+        }
 
         std::string programs;
         for (std::string const& program : config.MechPrograms)

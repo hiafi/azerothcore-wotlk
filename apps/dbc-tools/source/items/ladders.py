@@ -70,3 +70,8 @@ VANILLA_HEROIC_SET = ladder(
 # re-statted in place (source/items/quest_rewards.py, one item(base=...) per quest_rewards.lock line). The item level,
 # quality and required level are each item's own (its lock line). No tooltip line (ruling 20): label=None.
 QUEST_REWARD = ladder("quest_reward", normal=tier(step=0, label=None))
+
+# T1 world bosses (docs/plans/world-bosses-t1-gear/): Azuregos and Lord Kazzak, raid T1 normal at item level 66. One
+# tier (open-world bosses have no heroic, spec ruling 46); each item passes its own level, Epic quality and required
+# level. Raids have no other ladder yet. Tooltip line "Normal" (gear G2 A).
+WORLD_BOSS_T1 = ladder("world_boss_t1", normal=tier(step=0, label="Normal"))

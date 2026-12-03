@@ -20,9 +20,11 @@
 #include "Log.h"
 #include "SharedDefines.h"
 #include "SimBossMechanics.h"
+#include "SimWorldBoss.h"
 #include "StringFormat.h"
 #include <algorithm>
 #include <array>
+#include <sstream>
 
 namespace
 {
@@ -33,6 +35,12 @@ namespace
         "HolyPaladinHealSim";
     constexpr char const* DEFAULT_DPS_PROFILES = "ArmsWarriorSim, FireMageSim, CombatRogueSim, ShadowPriestSim, "
         "ShamanEleSim, FuryWarriorSim";
+    // Kill mode's DPS list (SIM-K, HANDOFF section 7 #15 A: classes rotated): one spec of every class first, then a
+    // second spec of four, so a g20 raid (14 DPS) holds every class and a g10 raid (7 DPS) seven of them. Every
+    // profile wears item level 66 (the h60 tier; GS5's retune gear).
+    constexpr char const* DEFAULT_KILL_DPS_PROFILES = "FuryWarriorSim, RetPaladinSim, MmHunterSim, CombatRogueSim, "
+        "ShadowPriestSim, UnholyDkPlagueSim, ShamanEleSim, FireMageSim, AfflictionWarlockSim, BalanceDruidSim, "
+        "ArmsWarriorSim, EnhShamanSim, FrostMageSim, FeralCatSim";
     // The program entries past the fight that the WARN line names (the report keeps them all)
     constexpr size_t MAX_LATE_NAMES = 5;
 
@@ -113,6 +121,137 @@ namespace
         out = value;
         return true;
     }
+    // DpsSim.MechanicsAnchor: "" (the race start), a boss key or test spot name ("A2", "K2", "azuregos", "kazzak":
+    // the boss's open test spot), or "<map> <x> <y> <z> [<o>]". False with `error` for anything else.
+    bool ReadAnchor(SimDaemon::RunConfig& config, std::string& error)
+    {
+        std::string const text = sConfigMgr->GetOption<std::string>("DpsSim.MechanicsAnchor", "");
+        config.MechAnchorSet = false;
+        config.MechAnchorText = text;
+        if (text.empty())
+            return true;
+
+        uint32 entry = 0;
+        uint32 mapId = 0;
+        Position spot;
+        if (SimWorldBoss::SpotOf(text, nullptr, entry, mapId, spot))
+        {
+            config.MechAnchorSet = true;
+            config.MechAnchorMapId = mapId;
+            config.MechAnchorX = spot.GetPositionX();
+            config.MechAnchorY = spot.GetPositionY();
+            config.MechAnchorZ = spot.GetPositionZ();
+            config.MechAnchorO = spot.GetOrientation();
+            return true;
+        }
+
+        std::istringstream in(text);
+        double map = -1.0, x = 0.0, y = 0.0, z = 0.0, o = 0.0;
+        if (!(in >> map >> x >> y >> z) || map < 0.0 || map > 10000.0 || map != double(uint32(map)))
+        {
+            error = Acore::StringFormat("DpsSim.MechanicsAnchor '{}' is not a test spot name (A2, K2{}) or \"<map> <x> "
+                "<y> <z> [<o>]\"", text, SimWorldBoss::Available() ? "" : "; this build has no world boss kit");
+            return false;
+        }
+        if (!(in >> o))
+        {
+            o = 0.0;
+            in.clear();
+        }
+        std::string rest;
+        if (in >> rest)
+        {
+            error = Acore::StringFormat("DpsSim.MechanicsAnchor '{}' has more than five numbers", text);
+            return false;
+        }
+        config.MechAnchorSet = true;
+        config.MechAnchorMapId = uint32(map);
+        config.MechAnchorX = float(x);
+        config.MechAnchorY = float(y);
+        config.MechAnchorZ = float(z);
+        config.MechAnchorO = Position::NormalizeOrientation(float(o));
+        return true;
+    }
+
+    // The turn from a boss test spot's facing to the side its raid stands on in a kill run (staging and fight spots).
+    // Kazzak's spot faces east, which puts the staging cluster 21 to 26 yd from the Dreadlord at (-12180.7, -2516.4)
+    // (guid 3661, level 62 elite, 22 yd aggro): his raid stands on the north side, bearing +90 degrees, where nothing
+    // hostile is within 75 yd. Applied to the boss's own test spot only; an explicit anchor keeps its facing.
+    float KillSideTurn(std::string const& bossKey)
+    {
+        return bossKey == "kazzak" ? 1.5707964f : 0.0f;
+    }
+
+    // Kill mode (SIM-K): DpsSim.MechanicsBossEntry (an entry or a boss name, 0 / "" = the stand-in), the health scale,
+    // count floor, wipes and tank lead. Fills the anchor from the boss's test spot when DpsSim.MechanicsAnchor is
+    // empty. False with `error` on a bad key, a boss on another map than the anchor, or a build without the kit.
+    bool ReadKill(SimDaemon::RunConfig& config, std::string& error)
+    {
+        config.MechKillEntry = 0;
+        std::string const text = sConfigMgr->GetOption<std::string>("DpsSim.MechanicsBossEntry", "");
+        if (text.empty() || text == "0")
+            return true;
+        if (!SimWorldBoss::Available())
+        {
+            error = "DpsSim.MechanicsBossEntry needs the world boss kit (mod-dungeon-bosses), which this worldserver "
+                "is built without";
+            return false;
+        }
+
+        uint32 entry = 0;
+        uint32 spotMap = 0;
+        Position spot;
+        bool const byName = SimWorldBoss::SpotOf(text, nullptr, entry, spotMap, spot);
+        if (!byName)
+        {
+            if (!ReadUInt("DpsSim.MechanicsBossEntry", 0, 1, 99999999, entry, error))
+                return false;
+        }
+        uint32 bossMap = 0;
+        std::string key;
+        if (!SimWorldBoss::BossOf(entry, bossMap, key))
+        {
+            error = Acore::StringFormat("DpsSim.MechanicsBossEntry {} is not a world boss (6109 Azuregos, 12397 Lord "
+                "Kazzak)", entry);
+            return false;
+        }
+        if (!config.MechAnchorSet)
+        {
+            uint32 spotEntry = 0;
+            SimWorldBoss::SpotOf(key, nullptr, spotEntry, spotMap, spot);
+            config.MechAnchorSet = true;
+            config.MechAnchorText = key;
+            config.MechAnchorMapId = spotMap;
+            config.MechAnchorX = spot.GetPositionX();
+            config.MechAnchorY = spot.GetPositionY();
+            config.MechAnchorZ = spot.GetPositionZ();
+            config.MechAnchorO = Position::NormalizeOrientation(spot.GetOrientation() + KillSideTurn(key));
+        }
+        if (config.MechAnchorMapId != bossMap)
+        {
+            error = Acore::StringFormat("DpsSim.MechanicsBossEntry {} ({}) lives on map {}, "
+                "DpsSim.MechanicsAnchor '{}' is on map {}", entry, key, bossMap, config.MechAnchorText,
+                config.MechAnchorMapId);
+            return false;
+        }
+
+        uint32 health = 100;
+        uint32 floor = 0;
+        uint32 wipes = 1;
+        uint32 lead = 3000;
+        if (!ReadUInt("DpsSim.MechanicsHealthScale", 100, 1, 100, health, error) ||
+            !ReadUInt("DpsSim.MechanicsCountFloor", 0, 0, 40, floor, error) ||
+            !ReadUInt("DpsSim.MechanicsMaxWipes", 1, 0, SimMechanics::KILL_MAX_WIPES, wipes, error) ||
+            !ReadUInt("DpsSim.MechanicsTankLeadMs", 3000, 0, 30000, lead, error))
+            return false;
+
+        config.MechKillEntry = entry;
+        config.MechKillHealthPct = health;
+        config.MechKillCountFloor = floor;
+        config.MechKillMaxWipes = wipes;
+        config.MechKillTankLeadMs = lead;
+        return true;
+    }
 }
 
 uint8 SimMechanicsConfig::HordeRaceFor(uint8 playerClass)
@@ -190,6 +329,11 @@ bool SimMechanicsConfig::Build(std::string const& profilePath, SimProfile::Profi
         return false;
     }
 
+    // ---- the place and kill mode (SIM-K) ----
+    if (!ReadAnchor(config, error) || !ReadKill(config, error))
+        return false;
+    bool const kill = config.MechKillEntry != 0;
+
     // ---- the group's shape ----
     uint32 groupSize = SimMechanics::DEFAULT_GROUP;
     if (!ReadUInt("DpsSim.MechanicsGroup", SimMechanics::DEFAULT_GROUP, SimMechanics::MIN_GROUP,
@@ -210,7 +354,8 @@ bool SimMechanicsConfig::Build(std::string const& profilePath, SimProfile::Profi
     std::array<std::vector<std::string>, 3> references = {
         SplitList(TextOption("DpsSim.MechanicsTankProfiles", DEFAULT_TANK_PROFILES), ','),
         SplitList(TextOption("DpsSim.MechanicsHealerProfiles", DEFAULT_HEALER_PROFILES), ','),
-        SplitList(TextOption("DpsSim.MechanicsDpsProfiles", DEFAULT_DPS_PROFILES), ','),
+        SplitList(TextOption("DpsSim.MechanicsDpsProfiles", kill ? DEFAULT_KILL_DPS_PROFILES : DEFAULT_DPS_PROFILES),
+            ','),
     };
 
     std::string const actorName = ProfileName(profilePath);
@@ -263,9 +408,21 @@ bool SimMechanicsConfig::Build(std::string const& profilePath, SimProfile::Profi
         }
     }
 
-    // ---- programs ----
+    // ---- programs (kill mode runs none: the boss's own mechanics fire) ----
     std::vector<std::string> programs;
-    if (sConfigMgr->GetOption<bool>("DpsSim.MechanicsBaseline", false))
+    if (kill)
+    {
+        std::string const text = sConfigMgr->GetOption<std::string>("DpsSim.MechanicsPrograms", "");
+        if ((!text.empty() && text != SimMechanics::BASELINE_PROGRAM) ||
+            sConfigMgr->GetOption<bool>("DpsSim.MechanicsBaseline", false))
+        {
+            error = "a kill run (DpsSim.MechanicsBossEntry) runs no drill program: leave DpsSim.MechanicsPrograms and "
+                "DpsSim.MechanicsBaseline unset";
+            return false;
+        }
+        programs.push_back(SimMechanics::BASELINE_PROGRAM);
+    }
+    else if (sConfigMgr->GetOption<bool>("DpsSim.MechanicsBaseline", false))
         programs.push_back(SimMechanics::BASELINE_PROGRAM);
     else
         programs = SplitList(TextOption("DpsSim.MechanicsPrograms", SimMechanics::DEFAULT_PROGRAMS), ';');
@@ -355,6 +512,14 @@ bool SimMechanicsConfig::Build(std::string const& profilePath, SimProfile::Profi
         roster += Acore::StringFormat("{}{} {}{} (race {})", roster.empty() ? "" : ", ",
             SimMechanics::RoleName(member.MemberRole), member.Profile, member.UnderTest ? "*" : "",
             uint32(member.Race));
+    if (config.MechAnchorSet)
+        LOG_INFO("server.dpssim", "mod-dpssim: mechanics anchor '{}' - map {} ({:.1f}, {:.1f}, {:.1f}, o {:.2f}).",
+            config.MechAnchorText, config.MechAnchorMapId, config.MechAnchorX, config.MechAnchorY, config.MechAnchorZ,
+            config.MechAnchorO);
+    if (kill)
+        LOG_INFO("server.dpssim", "mod-dpssim: mechanics KILL mode - boss entry {}, health scale {}%, count floor {}, "
+            "at most {} wipe(s), {} ms pull cap, tanks lead by {} ms.", config.MechKillEntry, config.MechKillHealthPct,
+            config.MechKillCountFloor, config.MechKillMaxWipes, config.DurationMs, config.MechKillTankLeadMs);
     LOG_INFO("server.dpssim", "mod-dpssim: mechanics mode - group of {}: {} (* = under test); {} program(s){}, seed "
         "{}, damage {}, anchor race {}, boss swings {} ({}-{} every {} ms).", config.MechMembers.size(), roster,
         config.MechPrograms.size(), config.MechPrograms.size() == 1 && config.MechPrograms[0] ==

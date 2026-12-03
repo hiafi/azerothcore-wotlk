@@ -6,7 +6,7 @@ holidays run on their stock schedule unless closed by the conf. Content that bel
 world bosses, meeting stones) is world-DB data grouped in **bundles** that open with their switch.
 
 It replaces mod-progression (plan: `.agents/plans/progression-slim/`). It also carries the content scripts kept from
-mod-progression: Onyxia at level 60 / 40 players, the Ahn'Qiraj gong and gate, Mark of Kazzak and the Nightbane summon.
+mod-progression: Onyxia at level 60 / 40 players, the Ahn'Qiraj gong and gate and the Nightbane summon.
 
 ## Files
 
@@ -138,7 +138,6 @@ Other modules can ask the gate whether a map difficulty is open: `sContentGate->
   Same script names as core's, so they replace them (modules load after core).
 - `go_scarab_gong`, `go_scarab_gate` (`gameobject_template` 180717, 176146-176148): the AQ gate opening. The gate
   stays shut until Ahn'Qiraj (509 or 531) is open in the gate.
-- `spell_mark_of_kazzak` (`spell_script_names` 21056): vanilla Lord Kazzak (ZG bundle).
 - `spell_summon_nightbane` (`spell_script_names` 31116): inert while Karazhan is closed.
 
 These keep mod-progression's function and class names on purpose: building this module next to mod-progression

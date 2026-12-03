@@ -985,3 +985,14 @@ reservations:
     creaturemodeldata: {start: 90870, end: 90899}
     soundentries: {start: 90161, end: 90165}
     gameobjectdisplayinfo: {start: 90080, end: 90084}
+  # T1 world bosses build (WB-0, 2026-12-02; .agents/plans/world-bosses-t1-build/world-bosses-t1-build.HANDOFF.md
+  # s3.3): Azuregos and Lord Kazzak. Checked free 2026-12-02: no live spell_dbc row in 215200-215399,
+  # creature_template row in 301300-301339, spellvisual row in 90850-90899 or creaturedisplayinfo row in
+  # 90900-90919, no pending SQL and no other worktree's ids.yaml names them. Slices in the handoff s3.3. The gear
+  # stage's two items (75264-75265) are minted by the item pipeline, not reserved here.
+  world_bosses_t1:
+    spell: {start: 215200, end: 215399}
+    creature: {start: 301300, end: 301339}
+    spellvisual: {start: 90850, end: 90899}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90900, end: 90919}
+    creaturemodeldata: {start: 90900, end: 90919}

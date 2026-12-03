@@ -702,6 +702,65 @@ DpsSim.MechanicsAnchorRace = 2
 DpsSim.MechanicsBossSwings = 1
 
 #
+#    DpsSim.MechanicsAnchor
+#        Description: Mechanics mode: where the fight stands instead of DpsSim.MechanicsAnchorRace's start. A world
+#                      boss test spot or boss name ("A2" / "azuregos": Azshara, map 1; "K2" / "kazzak": the Blasted
+#                      Lands, map 0; T1 world bosses NAVMESH section 4, needs mod-dungeon-bosses) or
+#                      "<map> <x> <y> <z> [<o>]". The z is put on the floor. The stand-in stands 10 yd ahead of the
+#                      anchor (along <o>); a kill run summons its boss on the anchor and the group on the <o> side
+#                      (Kazzak's own test spot, with no anchor set, is turned +90 degrees: the Dreadlord at its east).
+#        Default:     "" - (The race start)
+#
+
+DpsSim.MechanicsAnchor =
+
+#
+#    DpsSim.MechanicsBossEntry
+#        Description: Mechanics mode: KILL MODE (SIM-K). The real world boss entry (6109 Azuregos, 12397 Lord Kazzak,
+#                      or "azuregos" / "kazzak") is summoned with its rework AI on DpsSim.MechanicsAnchor (default: the
+#                      boss's test spot) while the group waits 35 yd out, then the group is moved in and the first tank
+#                      pulls (Azuregos's gossip path). No drill program runs (leave DpsSim.MechanicsPrograms and
+#                      DpsSim.MechanicsBaseline unset); the boss swings and casts its own mechanics; nobody is
+#                      unkillable. The run stops at the boss's death, after DpsSim.MechanicsMaxWipes + 1 failed pulls,
+#                      or when a pull reaches DpsSim.DurationSeconds (the per-pull time cap). DpsSim.Iterations must be
+#                      1. Needs mod-dungeon-bosses and its ScriptName rows in the world DB the sim reads. The report
+#                      gains a "kill" block (SimReport.h); tools/kill_report.py adds the boss's mechanic lines per pull.
+#                      With DpsSim.MechanicsDpsProfiles unset the DPS slots rotate one spec of every class.
+#        Default:     0 - (The stand-in: no kill mode)
+#
+
+DpsSim.MechanicsBossEntry = 0
+
+#
+#    DpsSim.MechanicsHealthScale
+#    DpsSim.MechanicsCountFloor
+#        Description: Kill mode: the boss's test health scale, 1-100 % of its per-player health (WorldBossKit's
+#                      SetTestHealthPct; the boss's adds follow it), armed at the summon and again after every wipe
+#                      (the boss clears it when a fight ends); and a floor on its held raid count (0 = none).
+#        Default:     100, 0
+#
+
+DpsSim.MechanicsHealthScale = 100
+DpsSim.MechanicsCountFloor = 0
+
+#
+#    DpsSim.MechanicsMaxWipes
+#        Description: Kill mode: the wipes (or leash evades) allowed before the run stops, 0-3. After a wipe the boss
+#                      walks home, the group is reset at its staging spots and pulls again.
+#        Default:     1
+#
+
+DpsSim.MechanicsMaxWipes = 1
+
+#
+#    DpsSim.MechanicsTankLeadMs
+#        Description: Kill mode: how long the tanks hold the boss alone before the rest of the group engages, 0-30000.
+#        Default:     3000
+#
+
+DpsSim.MechanicsTankLeadMs = 3000
+
+#
 # Console.Enable is force-disabled by the core in sim mode (no attached TTY to read from in a
 # typical headless/scripted run) and MapUpdate.Threads is force-set to 0 (synchronous, deterministic
 # map updates - the sim daemon's own loop calls map->Update(diff) directly rather than going through

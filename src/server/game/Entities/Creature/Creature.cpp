@@ -31,6 +31,7 @@
 #include "Group.h"
 #include "GroupMgr.h"
 #include "HunterMechanics.h" // Custom: gear-scaling GS5 S7 - hunter pet basic attack cooldown
+#include "LeashMechanics.h" // Custom: world-bosses-t1-build CORE-L - per-creature leash override
 #include "Log.h"
 #include "LootMgr.h"
 #include "ObjectMgr.h"
@@ -2758,6 +2759,10 @@ bool Creature::CanCreatureAttack(Unit const* victim, bool skipDistCheck) const
         float visibilityDist = std::min<float>(GetMap()->GetVisibilityRange() + GetObjectSize() * 2, DEFAULT_VISIBILITY_DISTANCE);
         return victim->IsWithinDist(unit, visibilityDist);
     }
+
+    // Custom: per-creature leash anchor and radius for open-world raid bosses
+    if (float lx = 0.0f, ly = 0.0f, lz = 0.0f, lr = 0.0f; LeashMechanics::Resolve(this, lx, ly, lz, lr))
+        return IsInDist2d(lx, ly, lr);
 
     float dist = sWorld->getFloatConfig(CONFIG_CREATURE_LEASH_RADIUS);
     if (!dist)
