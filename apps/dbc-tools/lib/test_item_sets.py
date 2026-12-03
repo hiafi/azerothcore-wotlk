@@ -42,6 +42,7 @@ IDS_CFG = {
     "item_extended_cost": {"start": 3000, "end": 3199},
 }
 TOKEN_LOOK = 22353
+NECK = 1157  # a neck row (InventoryType 2): Zul'Gurub gear Z12 A
 
 
 def live_rows() -> dict[int, dict]:
@@ -50,6 +51,7 @@ def live_rows() -> dict[int, dict]:
                               bonding=1, stackable=1, AllowableClass=9,  # the Warrior/Rogue look
                               **{"class": 15, "subclass": 0, "InventoryType": 0, "displayid": 35336,
                                  "Material": -1})
+    rows[NECK] = F._row(NECK, ItemLevel=22, **{"class": 4, "subclass": 0, "InventoryType": 2})
     return rows
 
 
@@ -72,6 +74,12 @@ def girdle(**kw) -> D.ItemDecl:
     return F.girdle(**args)
 
 
+def neck(**kw) -> D.ItemDecl:
+    args = dict(base=NECK, secondary="Crit (Solo)", ladder=F.ladder_dungeon(), itemset=1000)
+    args.update(kw)
+    return D.item("set_neck", **args)
+
+
 def token(key: str = "tok_waist", slots=(6,), base: int = 70500, cost: int = 3000, **kw) -> S.SetTokenDecl:
     ladder = kw.pop("ladder", F.ladder_dungeon())
     names = [t.name for t in ladder.tiers if not t.deferred]
@@ -84,7 +92,9 @@ def token(key: str = "tok_waist", slots=(6,), base: int = 70500, cost: int = 300
 
 def run(items, set_decls, rows=None, stock=None, creatures=()):
     rows = rows if rows is not None else live_rows()
-    exp, em = E.run(items, rows=rows)
+    tbl = E.tables()
+    tbl["item_slot_mult"][(2,)] = {"mult": 0.5625}  # the neck slot, like the ring's (the fixture table has no neck)
+    exp, em = E.run(items, rows=rows, tbl=tbl)
     assert not exp.errors and not em.errors, (exp.errors, em.errors)
     dsl = {"item_set_declarations": [{"id": ("x", n), "_decl": d} for n, d in enumerate(set_decls)],
            "spells": [{"id": 205700}, {"id": 205701}], "creature_templates": list(creatures)}
@@ -124,6 +134,13 @@ class DslTest(unittest.TestCase):
             token(ilvl=None)
         with self.assertRaisesRegex(S.SetDeclarationError, "distinct"):
             token(costs={"normal": 3000, "heroic": 3000, "empowered_1": 3002})
+
+    def test_neck_token_accepted_ring_and_non_armor_refused(self):
+        token(slots=(2,))  # Z12 A: a neck token
+        self.assertEqual(S.ARMOR_SLOTS[2], "neck")
+        for inventory_type in (11, 12, 16):  # ring, trinket, cloak
+            with self.assertRaisesRegex(S.SetDeclarationError, "armor InventoryTypes"):
+                token(slots=(inventory_type,))
 
     def test_vendor_rules(self):
         S.set_vendor(300480, sets=(181,), tokens=("tok",))
@@ -171,6 +188,15 @@ class ItemSetTest(unittest.TestCase):
         self.assertFalse(out.errors, out.errors)
         first = exp.items[0].tiers[0].entry
         self.assertEqual((out.set_rows[0]["Name_Lang_enUS"], out.set_rows[0]["ItemID_1"]), ("Protector's", first))
+
+    def test_neck_piece_is_accepted_ring_piece_still_refused(self):
+        exp, _, out, _ = run([neck()], [S.item_set(1000, name="Zandalar", items=("set_neck",),
+                                                   bonuses=((1, 205700),))])
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual(out.set_rows[0]["ItemID_1"], exp.items[0].tiers[0].entry)
+        _, _, out, _ = run([E.ring(itemset=1000)], [S.item_set(1000, name="X", items=("dm_ring",),
+                                                               bonuses=((1, 205700),))])
+        self.assertIn("is not armor (InventoryType 11)", " ".join(out.errors))
 
     def test_members_list_every_tier_of_every_piece(self):
         exp, _, out, _ = run([girdle()], [S.item_set(1000, name="Protector's", items=("dm_girdle",),
@@ -268,6 +294,20 @@ class VendorTest(unittest.TestCase):
         self.assertEqual({r["entry"] for r in out.vendor_rows}, {300480})
         self.assertEqual(dsl["npc_vendor_rows"], out.vendor_rows)
         self.assertEqual(len(dsl["item_extended_cost_rows"]), 3)
+
+    def test_neck_piece_prices_from_a_neck_token(self):
+        decls = [S.item_set(1000, name="Zandalar", items=("set_neck",), bonuses=((1, 205700),)),
+                 token("tok_neck", slots=(2,), base=70510, cost=3100),
+                 S.set_vendor(300480, sets=(1000,), tokens=("tok_neck",))]
+        exp, _, out, _ = run([neck()], decls, creatures=[VENDOR])
+        self.assertFalse(out.errors, out.errors)
+        entries = [t.entry for t in exp.items[0].tiers]
+        self.assertEqual([(r["item"], r["ExtendedCost"]) for r in out.vendor_rows],
+                         [(entry, 3100 + n) for n, entry in enumerate(entries)])
+        # a waist token does not buy a neck piece
+        decls[1] = token("tok_neck", slots=(6,), base=70510, cost=3100)
+        _, _, out, _ = run([neck()], decls, creatures=[VENDOR])
+        self.assertIn("no token buys 'set_neck' (InventoryType 2)", " ".join(out.errors))
 
     def test_vendor_problems(self):
         _, _, out, _ = run([belt(), girdle()], self.decls(), creatures=[{"entry": 300480, "npcflag": 1}])

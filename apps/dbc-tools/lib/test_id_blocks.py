@@ -1654,5 +1654,45 @@ class WorldBossesT1IdsTest(unittest.TestCase):
                 if owner != "world_bosses_t1" and table in tables:
                     self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
 
+
+class ZulGurubGearIdsTest(unittest.TestCase):
+    """Zul'Gurub gear stage WP-0 (2026-12-03): the `zul_gurub_items` reservation, pinned exactly, and the widened token
+    block (zul-gurub-gear.HANDOFF.md s5.4 / s6). The dungeon build's `zul_gurub` reservation sits beside it after the
+    rebase (its own ZulGurubIdsTest)."""
+
+    def test_zul_gurub_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["zul_gurub_items"].items()}
+        self.assertEqual(got, {"spell": (216400, 216499), "creature": (301340, 301349)})
+
+    def test_zul_gurub_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["zul_gurub_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "zul_gurub_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_zul_gurub_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["zul_gurub_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_item_copies_pool_holds_the_first_copy_id(self):
+        # the per-tier copies of the effect spells mint from 219114 (the lock ends at 219113): inside the `more` range
+        self.assertTrue(any(r["start"] <= 219114 <= r["end"] for r in BLOCKS["item_spell_copy"]["more"]))
+
+    def test_item_set_token_block_holds_the_raid_tokens(self):
+        block = BLOCKS["item_set_token"]
+        self.assertEqual((block["start"], block["end"]), (70500, 70699))
+        self.assertTrue(block["start"] <= 70630 and 70644 <= block["end"])
+        item = BLOCKS["item"]
+        self.assertTrue(item["start"] <= block["start"] and block["end"] <= item["end"])  # inside the item_dbc DELETE
+
+    def test_minted_item_ids_sit_inside_item_minted(self):
+        block = BLOCKS["item_minted"]
+        self.assertTrue(block["start"] <= 75266 and 75414 <= block["end"])
+
+    def test_limit_categories_and_costs_sit_inside_their_blocks(self):
+        self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1133 and 1141 <= BLOCKS["item_limit_category"]["end"])
+        self.assertTrue(BLOCKS["item_extended_cost"]["start"] <= 3092 and 3106 <= BLOCKS["item_extended_cost"]["end"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -51,8 +51,9 @@ MAX_SET_ITEMS_CLIENT = 17
 MAX_SET_SPELLS = 8  # MAX_ITEM_SET_SPELLS
 MAX_SET_PIECES_WORN = 19  # EQUIPMENT_SLOT_END: a threshold above it can never be reached
 TOKEN_ITEM_CLASS = 15  # ITEM_CLASS_MISCELLANEOUS
-# InventoryType values a set piece can have (ItemTemplate.h InventoryType): the armor slots.
-ARMOR_SLOTS = {1: "head", 3: "shoulders", 5: "chest", 20: "chest (robe)", 6: "waist", 7: "legs", 8: "feet",
+# InventoryType values a set piece can have (ItemTemplate.h InventoryType): the armor slots, and the neck (Zul'Gurub
+# gear Z12 A: the Zandalar Tribe neck pieces and their token). Rings (11), trinkets and cloaks stay out.
+ARMOR_SLOTS = {1: "head", 2: "neck", 3: "shoulders", 5: "chest", 20: "chest (robe)", 6: "waist", 7: "legs", 8: "feet",
                9: "wrist", 10: "hands"}
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # Columns a token takes from the declaration or the tier, never from `columns=`.
