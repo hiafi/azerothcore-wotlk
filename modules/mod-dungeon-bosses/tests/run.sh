@@ -104,6 +104,7 @@ tests=(
   kit_lights_test
   kit_mines_test
   kit_combo_test
+  kit_raid_test
   kit_swap_test
   kit_raid_count_test
   kit_loot_test

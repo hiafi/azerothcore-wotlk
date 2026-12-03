@@ -140,6 +140,11 @@ namespace DungeonKit::RaidCount
     // only). 0 for null.
     std::uint32_t Read(Creature const* me);
 
+    // The instanced raid count (Zul'Gurub KT-R, section 7 #6 A): every non-GM, non-spectator player on `me`'s map,
+    // alive or dead, bots in (DungeonKitRaidLogic.h CountMapHeads). Read once at the pull and held for the fight
+    // (DungeonKit::RaidBossAI does it). 0 for null or a unit not in the world.
+    std::uint32_t ReadMap(Creature const* me);
+
     // Sets `me`'s max health to `maxHealth` at the same health percent: create health and the UNIT_MOD_HEALTH base
     // value (so auras rebuild max health from it, the DD flex pattern), then UpdateMaxHealth. Nothing for null, a dead
     // unit or 0. Returns the max health after it (0 when nothing was done).

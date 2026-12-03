@@ -33,6 +33,13 @@ run on heroic), `difficulty_entry_*` 0; `KillCredit1/2`, `lootid` (heroic drops 
 `unit_class`, faction and the rest copied. `ArmorModifier` and `ManaModifier` are kept, so armor and mana are the
 level 60 base values times the normal modifiers. Override `columns` apply last.
 
+**Raid heroic** (Zul'Gurub build DT-RH, `raid_heroic()`; the declaration's `difficulty` 2): the entry set leaves trash
+out unless the heroic asks for it (`trash_templates`): the bosses (role boss, the encounter credits) and the
+`extra=` creatures (a boss kit's adds) only; trash fights on heroic with its normal template. The default tier "raid"
+(`KEEP_LEVEL`) keeps the normal row's level, `exp`, HealthModifier and DamageModifier (the boss scripts set health per
+player); an override's `health=` / `melee=` is solved at that level and exp instead. Bosses keep INSTANCE_BIND as
+above. The SmartAI widening and the SpellDifficulty lint read the difficulty's own flag (0x08) and slot (3).
+
 Health and damage follow the engine (all creature rates are 1 live):
 - health = ceil(basehp0(60, class) x HealthModifier) (`CreatureBaseStats::GenerateHealth`, `Creature::SelectLevel`);
 - a melee hit = (weapon + AP / 14 x BaseVariance) x DamageModifier x BaseAttackTime / 1000, weapon from damage_base
@@ -81,10 +88,14 @@ class Tier:
 # Handoff s3.5 / s7 #4 starting values, to tune in the Pilot. Rows: dungeon_dsl.TIER_ROWS.
 # Health raised 25% on 2026-11-30 with the level 60 heroic DPS target (1,000 -> 1,250 per DPS player; was 12k / 37k /
 # 74k / 300k): docs/plans/heroic-health-25/. Melee unchanged.
+KEEP_LEVEL = 0  # a Tier level: keep the normal row's level, exp and modifiers (only overrides are solved)
 TIERS = {
     "vanilla": Tier(level=60, rows={
         "normal": (15_000, 200), "elite": (46_250, 550), "rare": (92_500, 900), "boss": (375_000, 2_500),
     }),
+    # Zul'Gurub build DT-RH: a raid heroic's bosses set their health by script (per player x the held count) and keep
+    # the stock melee (handoff 3.6), so the heroic copy is the normal row at its own level.
+    "raid": Tier(level=KEEP_LEVEL, rows={}),
 }
 RANK_ROWS = {0: "normal", 1: "elite", 2: "rare", 3: "boss", 4: "rare"}
 
@@ -157,6 +168,35 @@ def solve(row: dict, stats: dict, health: float, melee: float, tier_row: str) ->
         columns={"HealthModifier": health_mod, "DamageModifier": damage_mod},
         health=math.ceil(base_hp * f32(health_mod)),
         min_damage=(weapon + flat) * mod * swing, max_damage=(1.5 * weapon + flat) * mod * swing,
+        armor=math.ceil(_float(stats["basearmor"]) * f32(_float(row.get("ArmorModifier"), 1.0))),
+        mana=math.ceil(_int(stats["basemana"]) * f32(_float(row.get("ManaModifier"), 1.0))) if _int(
+            stats["basemana"]) else 0,
+        tier_row=tier_row, swing_ms=swing_ms,
+    )
+
+
+def solve_kept(row: dict, stats: dict, health: float | None, melee: float | None, tier_row: str) -> Solved:
+    """A `KEEP_LEVEL` tier's row: `row`'s own level, exp and modifiers, but for an override's `health` / `melee` (None:
+    the normal row's modifier stays), solved against `stats` (the class's row at that level, basehp of the row's
+    exp)."""
+    base_hp = _int(stats.get(f"basehp{_int(row.get('exp'))}", stats["basehp0"]))
+    columns = {}
+    health_mod = _float(row.get("HealthModifier"), 1.0)
+    if health is not None:
+        health_mod = health_modifier(base_hp, health)
+        columns["HealthModifier"] = health_mod
+    damage_mod = _float(row.get("DamageModifier"), 1.0)
+    if melee is not None:
+        damage_mod = round(melee / (SWING_REFERENCE * melee_factor(stats, row)), 4)
+        columns["DamageModifier"] = damage_mod
+    swing_ms = _int(row.get("BaseAttackTime")) or 2000
+    flat = _float(stats["attackpower"]) / AP_PER_DPS * _float(row.get("BaseVariance"), 1.0)
+    weapon = _float(stats["damage_base"])
+    mod = f32(damage_mod)
+    return Solved(
+        columns=columns, health=math.ceil(base_hp * f32(health_mod)),
+        min_damage=(weapon + flat) * mod * swing_ms / 1000.0,
+        max_damage=(1.5 * weapon + flat) * mod * swing_ms / 1000.0,
         armor=math.ceil(_float(stats["basearmor"]) * f32(_float(row.get("ArmorModifier"), 1.0))),
         mana=math.ceil(_int(stats["basemana"]) * f32(_float(row.get("ManaModifier"), 1.0))) if _int(
             stats["basemana"]) else 0,
@@ -258,9 +298,11 @@ class EntrySet:
 
 def entry_set(
     dungeon_entry: dict, spawned: set[int], credits: set[int], templates: dict[int, dict], event_spawns: bool = False,
+    trash_templates: bool = True,
 ) -> EntrySet:
     """declared creatures (after roles=) | live non-event spawned entries | encounter credits, minus skip=, critters,
-    triggers, friendly NPCs and event-only creatures (`entry_set` in this module's docstring)."""
+    triggers, friendly NPCs and event-only creatures (`entry_set` in this module's docstring). With
+    `trash_templates=False` (a raid heroic's default) trash is left out too, except the `extra=` creatures."""
     out = EntrySet()
     declared = {int(c["entry"]): c for c in dungeon_entry.get("creatures") or ()}
     skip = set(dungeon_entry.get("skip") or ())
@@ -288,6 +330,8 @@ def entry_set(
             out.skipped[entry] = "trigger (flags_extra 0x80)"
         elif listed is not None and listed.get("event") and not event_spawns and entry not in spawned:
             out.skipped[entry] = "event only"
+        elif not trash_templates and role == "trash" and (listed is None or listed.get("source") != "extra"):
+            out.skipped[entry] = "trash (raid heroic: its normal template)"
         else:
             out.included[entry] = role
     return out
@@ -305,8 +349,11 @@ def heroic_row(
     normal: dict, heroic_entry: int, columns: tuple[str, ...], defaults: dict, level: int, solved: Solved,
     boss: bool, override_columns: dict | None = None,
 ) -> dict:
+    """`level` KEEP_LEVEL keeps the normal row's minlevel, maxlevel and exp (a raid heroic's "raid" tier)."""
     row = {c: normal[c] if c in normal else defaults.get(c) for c in columns}
-    row.update(entry=heroic_entry, minlevel=level, maxlevel=level, exp=0, AIName="", ScriptName="")
+    row.update(entry=heroic_entry, AIName="", ScriptName="")
+    if level != KEEP_LEVEL:
+        row.update(minlevel=level, maxlevel=level, exp=0)
     for column in DIFFICULTY_ENTRY_COLUMNS:
         row[column] = 0
     row.update(solved.columns)
@@ -346,6 +393,11 @@ def refusal_errors(label: str, normal: dict, heroic: dict) -> tuple[list[str], l
 SMART_DIFFICULTY_NORMAL = 0x02  # SMART_EVENT_FLAG_DIFFICULTY_0
 SMART_DIFFICULTY_HEROIC = 0x04  # SMART_EVENT_FLAG_DIFFICULTY_1: spawnMode 1 (a 5-man heroic) -> 1 << (1 + 1)
 SMART_DIFFICULTY_ALL = 0x1E
+
+
+def smart_difficulty_flag(difficulty: int) -> int:
+    """SMART_EVENT_FLAG_DIFFICULTY_<d>: 1 << (d + 1) (0x04 a 5-man heroic, 0x08 the raid heroic)."""
+    return 1 << (difficulty + 1)
 CAST_ACTIONS = (11, 75, 85, 86, 134)  # SMART_ACTION_CAST, ADD_AURA, SELF_CAST, CROSS_CAST, INVOKER_CAST
 
 
@@ -357,10 +409,12 @@ def smart_keys(entries: set[int], creature_guids: set[int], gameobject_ids: set[
             | {(e, 1) for e in gameobject_ids} | {(-g, 1) for g in gameobject_guids})
 
 
-def normal_only_rows(rows: list[dict], keys: set[tuple[int, int]]) -> tuple[list[dict], list[tuple[int, int]]]:
-    """SmartAI rows of `keys` that run on normal only (`event_flags` has the normal bit and no heroic bit) and can be
-    widened, and the scripts left alone because another of their rows already names the heroic bit (a script with
-    its own per-difficulty rows)."""
+def normal_only_rows(
+    rows: list[dict], keys: set[tuple[int, int]], heroic_flag: int = SMART_DIFFICULTY_HEROIC,
+) -> tuple[list[dict], list[tuple[int, int]]]:
+    """SmartAI rows of `keys` that run on normal only (`event_flags` has the normal bit and not `heroic_flag`, the
+    heroic difficulty's bit) and can be widened, and the scripts left alone because another of their rows already
+    names the heroic bit (a script with its own per-difficulty rows)."""
     by_key: dict[tuple[int, int], list[dict]] = {}
     for row in rows:
         key = (_int(row.get("entryorguid")), _int(row.get("source_type")))
@@ -371,33 +425,35 @@ def normal_only_rows(rows: list[dict], keys: set[tuple[int, int]]) -> tuple[list
         script = by_key[key]
         masked = [r for r in script if _int(r.get("event_flags")) & SMART_DIFFICULTY_ALL
                   and _int(r.get("event_flags")) & SMART_DIFFICULTY_NORMAL
-                  and not _int(r.get("event_flags")) & SMART_DIFFICULTY_HEROIC]
+                  and not _int(r.get("event_flags")) & heroic_flag]
         if not masked:
             continue
-        if any(_int(r.get("event_flags")) & SMART_DIFFICULTY_HEROIC for r in script):
+        if any(_int(r.get("event_flags")) & heroic_flag for r in script):
             left.append(key)
         else:
             widen += sorted(masked, key=lambda r: (_int(r.get("id")), _int(r.get("link"))))
     return widen, left
 
 
-def render_smart_widen(label: str, rows: list[dict]) -> str:
-    """One `UPDATE smart_scripts SET event_flags = event_flags | 4` per script, each row pinned by its full key and
-    its current flags (so a rerun or a later change of the row never double-applies), behind a comment line."""
+def render_smart_widen(label: str, rows: list[dict], heroic_flag: int = SMART_DIFFICULTY_HEROIC) -> str:
+    """One `UPDATE smart_scripts SET event_flags = event_flags | <heroic_flag>` (4; a raid heroic's 8) per script,
+    each row pinned by its full key and its current flags (so a rerun or a later change of the row never
+    double-applies), behind a comment line."""
     if not rows:
         return ""
     by_key: dict[tuple[int, int], list[dict]] = {}
     for row in rows:
         by_key.setdefault((_int(row["entryorguid"]), _int(row["source_type"])), []).append(row)
+    flag_name = f"SMART_EVENT_FLAG_DIFFICULTY_{heroic_flag.bit_length() - 2}"
     parts = [f"-- {label}: {len(rows)} normal-only SmartAI row(s) also run on heroic (event_flags | "
-             f"{SMART_DIFFICULTY_HEROIC}, SMART_EVENT_FLAG_DIFFICULTY_1)"]
+             f"{heroic_flag}, {flag_name})"]
     for (entryorguid, source_type), script in sorted(by_key.items()):
         conditions = [
             f"(`entryorguid` = {entryorguid} AND `source_type` = {source_type} AND `id` = {_int(r['id'])} AND "
             f"`link` = {_int(r['link'])} AND `event_flags` = {_int(r['event_flags'])})"
             for r in script
         ]
-        parts.append(f"UPDATE `smart_scripts` SET `event_flags` = `event_flags` | {SMART_DIFFICULTY_HEROIC} WHERE\n"
+        parts.append(f"UPDATE `smart_scripts` SET `event_flags` = `event_flags` | {heroic_flag} WHERE\n"
                      + " OR\n".join(f"    {c}" for c in conditions) + ";")
     return "\n".join(parts)
 
@@ -417,16 +473,19 @@ def spell_difficulty_index(rows: dict[int, dict]) -> dict[int, int]:
     return out
 
 
-def heroic_swaps(spells: set[int], rows: dict[int, dict]) -> dict[int, int]:
-    """spell -> the spell it becomes in a 5-man heroic (`SpellMgr::GetSpellIdForDifficulty` mode 1), for the spells
-    that change."""
+def heroic_swaps(spells: set[int], rows: dict[int, dict], difficulty: int = 1) -> dict[int, int]:
+    """spell -> the spell it becomes on `difficulty` (`SpellMgr::GetSpellIdForDifficulty`: mode 1 a 5-man heroic,
+    slot 2; mode 2 the raid heroic, slot 3, falling back two modes to slot 1 when empty), for the spells that
+    change."""
     index = spell_difficulty_index(rows)
     out = {}
     for spell in sorted(spells):
         row = rows.get(index.get(spell, 0))
         if row is None:
             continue
-        heroic_spell = _int(row.get("DifficultySpellID_2"))
+        heroic_spell = _int(row.get(f"DifficultySpellID_{difficulty + 1}"))
+        if heroic_spell <= 0 and difficulty >= 2:
+            heroic_spell = _int(row.get(f"DifficultySpellID_{difficulty - 1}"))
         if heroic_spell > 0 and heroic_spell != spell:
             out[spell] = heroic_spell
     return out
@@ -493,7 +552,8 @@ def build(
         event_spawns = bool(spec.get("event_spawns"))
         spawned = {_entry_of(r) for r in spawns.get("creature", []) if event_spawns or not r["_event"]}
         credits = _credits(live, map_id)
-        chosen = entry_set(entry, spawned, credits, live.creature_templates, event_spawns)
+        chosen = entry_set(entry, spawned, credits, live.creature_templates, event_spawns,
+                           bool(spec.get("trash_templates", True)))
         if chosen.undeclared:
             names = ", ".join(f"{e} {live.creature_templates.get(e, {}).get('name', '?')}" for e in chosen.undeclared)
             out.warnings.append(f"{label}: live creature(s) on the map missing from the declaration: {names} - rerun "
@@ -531,19 +591,29 @@ def build(
             if owner.get(normal_entry) != map_id:
                 continue
             normal = live.creature_templates[normal_entry]
-            stats = live.class_level_stats.get((tier.level, _int(normal.get("unit_class"))))
+            level = tier.level or _int(normal.get("maxlevel"))
+            stats = live.class_level_stats.get((level, _int(normal.get("unit_class"))))
             what = f"{label} creature {normal_entry} -> {heroic_entry}"
             if stats is None:
-                out.errors.append(f"{what}: no creature_classlevelstats row for level {tier.level} class "
+                out.errors.append(f"{what}: no creature_classlevelstats row for level {level} class "
                                   f"{normal.get('unit_class')}")
                 continue
             override = overrides.get(normal_entry, {})
             row_name = override.get("tier") or ("boss" if role == "boss" else RANK_ROWS.get(_int(normal.get("rank")),
                                                                                            "elite"))
-            health, melee = rows[row_name]
-            health, melee = override.get("health", health), override.get("melee", melee)
-            at_level = {**normal, "minlevel": tier.level, "maxlevel": tier.level, "exp": 0}
-            solved = solve(at_level, stats, health, melee, row_name)
+            if tier.level == KEEP_LEVEL:
+                if override.get("tier") and override["tier"] not in rows:
+                    out.errors.append(f"{what}: overrides tier {override['tier']!r} - the {spec.get('tier')!r} tier "
+                                      f"keeps the normal row's numbers and has no rows (give health= / melee=)")
+                    continue
+                health, melee = rows.get(row_name, (None, None))
+                health, melee = override.get("health", health), override.get("melee", melee)
+                solved = solve_kept(normal, stats, health, melee, row_name)
+            else:
+                health, melee = rows[row_name]
+                health, melee = override.get("health", health), override.get("melee", melee)
+                at_level = {**normal, "minlevel": tier.level, "maxlevel": tier.level, "exp": 0}
+                solved = solve(at_level, stats, health, melee, row_name)
             row = heroic_row(normal, heroic_entry, columns, defaults, tier.level, solved, role == "boss",
                              override.get("columns"))
             unknown = sorted(set(override.get("columns", {})) - set(columns))
@@ -560,6 +630,16 @@ def build(
                 override=bool(override),
             ))
         entry["heroic_entries"] = mapping
+        missing_bind = sorted(
+            e for e, r in chosen.included.items() if r == "boss" and owner.get(e) == map_id
+            and not _int(live.creature_templates[e].get("flags_extra")) & INSTANCE_BIND
+        )
+        if missing_bind and _difficulty(spec) >= 2:
+            # a raid's stock lockout binds through the normal template on normal (Unit::Kill reads the creature's
+            # current template): a boss without the flag binds nobody there (the heroic copy gets it regardless)
+            out.warnings.append(f"{label}: boss role without INSTANCE_BIND (flags_extra 0x1) on its normal row: "
+                                + ", ".join(f"{e} {live.creature_templates[e].get('name')}" for e in missing_bind)
+                                + " - a normal kill binds nobody")
         bosses = sorted(e for e, r in chosen.included.items() if r == "boss" and e not in credits)
         if bosses:
             out.notes.append(f"dungeons: {name} (map {map_id}) heroic: boss role without an encounter row: "
@@ -571,14 +651,14 @@ def build(
     return out
 
 
-def render_retire_revert(label: str, pairs: list[tuple[int, int]]) -> str:
-    """One guarded `UPDATE creature_template SET difficulty_entry_1 = 0` per retired (normal, heroic) pair: it only
-    clears the link while it still names that heroic row."""
+def render_retire_revert(label: str, pairs: list[tuple[int, int]], column: str = "difficulty_entry_1") -> str:
+    """One guarded `UPDATE creature_template SET <column> = 0` (`difficulty_entry_1`; a raid heroic's `_2`) per
+    retired (normal, heroic) pair: it only clears the link while it still names that heroic row."""
     if not pairs:
         return ""
     lines = [f"-- {label}: {len(pairs)} retired heroic creature(s) lose their difficulty link (dungeon(retired=...))"]
-    lines += [f"UPDATE `creature_template` SET `difficulty_entry_1` = 0 WHERE `entry` = {normal} AND "
-              f"`difficulty_entry_1` = {heroic_entry};" for normal, heroic_entry in pairs]
+    lines += [f"UPDATE `creature_template` SET `{column}` = 0 WHERE `entry` = {normal} AND "
+              f"`{column}` = {heroic_entry};" for normal, heroic_entry in pairs]
     return "\n".join(lines)
 
 
@@ -587,6 +667,7 @@ def _retired(plans: list, lock: Lock, mapped: set[int], live, out: BuildResult) 
     declaration retires it (then a guarded revert of its normal row's difficulty_entry_1)."""
     for entry, label, _tier, _rows, chosen, _overrides, _credits, _spawns in plans:
         map_id, name = entry["map_id"], entry["name"]
+        column = DIFFICULTY_ENTRY_COLUMNS[_difficulty(entry["heroic"]) - 1]
         retired = set(entry.get("retired") or ())
         shipped = {n: h for n, h in lock.pairs.items() if lock.maps.get(n) == map_id}
         for normal in sorted(retired):
@@ -602,21 +683,26 @@ def _retired(plans: list, lock: Lock, mapped: set[int], live, out: BuildResult) 
                 continue
             template = live.creature_templates.get(normal) or {}
             if normal in retired:
-                if _int(template.get("difficulty_entry_1")) == heroic_entry:
+                if _int(template.get(column)) == heroic_entry:
                     reverts.append((normal, heroic_entry))
                 continue
             why = chosen.skipped.get(normal) or "no longer declared, spawned on the map or an encounter kill credit"
             out.errors.append(
                 f"{label}: creature {normal} {template.get('name', '?')} shipped heroic entry {heroic_entry} "
                 f"({LOCK_PATH.name}) but left the heroic entry set ({why}) - its normal row would keep "
-                f"difficulty_entry_1 = {heroic_entry} while the run prunes that heroic row's spells, auras, "
+                f"{column} = {heroic_entry} while the run prunes that heroic row's spells, auras, "
                 f"resistances and models. Put it back in the set, or declare dungeon(..., retired=({normal},)) to "
-                f"revert difficulty_entry_1 and stop copying its side rows (its lock line stays)"
+                f"revert {column} and stop copying its side rows (its lock line stays)"
             )
         if reverts:
-            out.retire_blocks.append(render_retire_revert(f"{name} (map {map_id}) heroic", reverts))
+            out.retire_blocks.append(render_retire_revert(f"{name} (map {map_id}) heroic", reverts, column))
             out.notes.append(f"dungeons: {name} (map {map_id}) heroic: reverting difficulty_entry_1 of retired "
                              f"creature(s) " + ", ".join(str(n) for n, _ in reverts))
+
+
+def _difficulty(spec: dict | None) -> int:
+    """A heroic's difficulty (1 a 5-man heroic, also a dict without the key; 2 a raid heroic)."""
+    return int((spec or {}).get("difficulty") or 1)
 
 
 def _entry_of(row: dict) -> int:
@@ -648,11 +734,12 @@ def _script_lints(entry: dict, label: str, chosen: EntrySet, spawns: dict, live,
         everyone, {_int(r.get("guid")) for r in creatures},
         {_entry_of(r) for r in gameobjects}, {_int(r.get("guid")) for r in gameobjects},
     )
-    widen, left = normal_only_rows(live.smart_scripts, keys)
+    flag = smart_difficulty_flag(_difficulty(spec))
+    widen, left = normal_only_rows(live.smart_scripts, keys, flag)
     if widen:
         scripts = sorted({(_int(r["entryorguid"]), _int(r["source_type"])) for r in widen})
         if spec.get("widen_smart_scripts", True):
-            out.smart_blocks.append(render_smart_widen(f"{name} (map {map_id}) heroic", widen))
+            out.smart_blocks.append(render_smart_widen(f"{name} (map {map_id}) heroic", widen, flag))
             out.notes.append(f"dungeons: {name} (map {map_id}) heroic: widening {len(widen)} normal-only SmartAI "
                              f"row(s) of {len(scripts)} script(s) to heroic")
         else:
@@ -673,7 +760,7 @@ def _script_lints(entry: dict, label: str, chosen: EntrySet, spawns: dict, live,
         key = (_int(row.get("entryorguid")), _int(row.get("source_type")))
         if key in keys and _int(row.get("action_type")) in CAST_ACTIONS and _int(row.get("action_param1")):
             spells.add(_int(row.get("action_param1")))
-    swaps = heroic_swaps(spells, live.spell_difficulty)
+    swaps = heroic_swaps(spells, live.spell_difficulty, _difficulty(spec))
     if swaps:
         out.notes.append(f"dungeons: {name} (map {map_id}) heroic: {len(swaps)} creature spell(s) swap to another "
                          f"spell on heroic (SpellDifficulty; mod-dungeon-difficulties rescales them): "

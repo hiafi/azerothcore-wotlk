@@ -513,8 +513,8 @@ gameobject:
   end: 301999
 
 # CharTitles.dbc ids (Zul'Gurub WP-0, 2026-12-03; handoff s3.3, DT-T mints the rows). Stock 3.3.5a tops out at id
-# 177 (title bit 142); the live chartitles_dbc overlay is empty. Zul'Gurub's Godslayer title takes bit 143. Record
-# only until DT-T's CharTitles reader lands.
+# 177 (title bit 142); the live chartitles_dbc overlay is empty. Zul'Gurub's Godslayer title takes bit 143. DT-T's
+# reader (lib/char_titles.py) checks it.
 chartitles:
   start: 178
   end: 199

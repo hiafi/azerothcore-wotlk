@@ -5,6 +5,7 @@
 
 // The shared dungeon kit (KT-1): spell_dungeon_refflat_damage / spell_dungeon_refflat_periodic
 void AddSC_dungeon_kit_spells();
+void AddSC_dungeon_kit_raid();
 
 // Deadmines (map 36): the shared kit
 void AddSC_instance_deadmines_rework();
@@ -295,6 +296,7 @@ void AddSC_zealot_set_bonuses();            // spell_zealot_* bonus scripts, Zea
 void Addmod_dungeon_bossesScripts()
 {
     AddSC_dungeon_kit_spells();
+    AddSC_dungeon_kit_raid();
     AddSC_instance_deadmines_rework();
     AddSC_boss_rhahk_zor_rework();
     AddSC_boss_miner_johnson_rework();

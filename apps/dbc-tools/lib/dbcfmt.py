@@ -632,6 +632,26 @@ ITEMLIMITCATEGORY = DbcTable(
     columns=_cols("ID", _locale_cols("Name"), "Quantity", "Flags"),
 )
 
+# CharTitles.dbc - one row per player title ("Private %s", "%s the Insane", "Godslayer %s": Zul'Gurub's Hakkar reward,
+# lib/dsl/chartitles.py's char_title()). Server-loaded (DBCStores.cpp: LOAD_DBC(sCharTitlesStore, "CharTitles.dbc",
+# "chartitles_dbc"); Player::SetTitle refuses a title the server DBC lacks, cs_titles.cpp's `.titles add` the same) AND
+# read by the client, which shows `Name` (male) / `Name1` (female) in the character pane and the chat name, so a
+# declared row goes out as both halves: the SPELL_TABLES `chartitles_dbc` entry and a merge over
+# var/extractors/dbc/CharTitles.dbc into patch-Z. fmt is DBCfmt.h's CharTitlesEntryfmt ("nxssssssssssssssssxssssss
+# ssssssssssxi", 37 fields) and the columns are data/sql/base/db_world/chartitles_dbc.sql's: Condition_ID ('x') is a
+# real column the client never uses (0 on every stock row), the two string groups are 16 locales plus a locale mask
+# ('x'), and Mask_ID is the title's bit index in PLAYER__FIELD_KNOWN_TITLES (192 bits: 0-191; stock uses 0-142, one
+# row per bit). The stock file (142 rows, max ID 177) is ordered by ID. Stock file: the server's DBC directory
+# (ac-worldserver:/azerothcore/env/dist/data/dbc/CharTitles.dbc, byte-identical to the client's patch-enUS-2.MPQ
+# copy), flattened into var/extractors/dbc/. Not in ALL_TABLES (the SQL would go out twice, as for MAPDIFFICULTY).
+CHARTITLES = DbcTable(
+    name="CharTitles",
+    dbc_filename="CharTitles.dbc",
+    sql_table="chartitles_dbc",
+    fmt="nx" + "s" * 16 + "x" + "s" * 16 + "xi",
+    columns=_cols("ID", "Condition_ID", _locale_cols("Name"), _locale_cols("Name1"), "Mask_ID"),
+)
+
 # CreatureSpellData.dbc - a tamed/summoned pet's default spells, looked up by
 # creature_template.PetSpellDataId (SpellMgr::LoadPetDefaultSpells). lib/superseded_ranks.py rewrites
 # the records that name a superseded rank of a collapsed chain (pet-stale-ranks). Server-only: the

@@ -661,7 +661,10 @@ class ExpansionTest(unittest.TestCase):
             back = dbcfile.read_dbc(path, dbcfmt.MAPDIFFICULTY)
         by_id = {r["ID"]: r for r in back}
         self.assertEqual((by_id[1008]["MapID"], by_id[1008]["Difficulty"], by_id[1008]["MaxPlayers"]), (209, 1, 5))
-        self.assertEqual({k: v for k, v in by_id.items() if k < 1000}, {r["ID"]: r for r in base})
+        # a raid's normal edit overrides its stock row under the stock id (Zul'Gurub's 29, raid_normal())
+        edited = {r["ID"] for r in self.dsl["map_difficulties"] if r["ID"] < 1000}
+        self.assertEqual({k: v for k, v in by_id.items() if k < 1000 and k not in edited},
+                         {r["ID"]: r for r in base if r["ID"] not in edited})
         order = [(r["MapID"], r["Difficulty"]) for r in back]
         self.assertEqual(order, sorted(order))
         self.assertEqual(sum(1 for r in back if r["MapID"] == 209 and r["Difficulty"] == 1), 1)

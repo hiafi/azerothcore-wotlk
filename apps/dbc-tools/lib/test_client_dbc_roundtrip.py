@@ -27,6 +27,7 @@ CLIENT_TABLES = (
     dbcfmt.LFGDUNGEONS, dbcfmt.LFGDUNGEONGROUP,
     # Crafting rework C1: the four enchant / suffix / gem tables (SpellItemEnchantmentCondition has byte columns).
     dbcfmt.SPELLITEMENCHANTMENT, dbcfmt.ITEMRANDOMSUFFIX, dbcfmt.GEMPROPERTIES, dbcfmt.SPELLITEMENCHANTMENTCONDITION,
+    dbcfmt.CHARTITLES,  # Zul'Gurub DT-T
 )
 
 # Stock SkillLineAbility.dbc isn't ID-sorted and pack_client_dbc sorts it by ID. It has shipped

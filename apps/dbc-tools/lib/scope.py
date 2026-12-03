@@ -196,6 +196,7 @@ TABLE_IDS: dict[str, tuple[str, str]] = {
     "spellitemenchantment_dbc": ("ID", "spellitemenchantment"),
     "itemrandomsuffix_dbc": ("ID", "itemrandomsuffix"),
     "gemproperties_dbc": ("ID", "gemproperties"),
+    "chartitles_dbc": ("ID", "chartitles"),
     "spellitemenchantmentcondition_dbc": ("ID", "spellitemenchantmentcondition"),
     "item_enchantment_template": ("entry", "item_enchantment_pool"),
     "instance_encounters": ("entry", "dungeonencounter"),
@@ -368,6 +369,7 @@ _DECLARED_ID_LISTS = (
     ("item_random_suffixes", "ID", "itemrandomsuffix"),
     ("gem_properties", "ID", "gemproperties"),
     ("enchant_conditions", "ID", "spellitemenchantmentcondition"),
+    ("char_titles", "ID", "chartitles"),  # Zul'Gurub DT-T
     ("item_enchantment_pools", "entry", "item_enchantment_pool"),
 )
 
@@ -1062,6 +1064,7 @@ DBC_SPACES = {
     "LFGDungeons": "lfgdungeons", "LFGDungeonGroup": "lfgdungeongroup",
     "SpellItemEnchantment": "spellitemenchantment", "ItemRandomSuffix": "itemrandomsuffix",
     "GemProperties": "gemproperties", "SpellItemEnchantmentCondition": "spellitemenchantmentcondition",
+    "CharTitles": "chartitles",
 }
 # The shared secondary tables: no owner, added when a scope's spell needs one the base lacks. Spell column(s) -> table.
 SECONDARY_COLUMNS = {

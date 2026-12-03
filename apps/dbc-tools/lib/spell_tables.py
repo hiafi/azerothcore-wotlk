@@ -106,6 +106,9 @@ SPELLITEMENCHANTMENT_COLUMNS = dbcfmt.SPELLITEMENCHANTMENT.columns
 ITEMRANDOMSUFFIX_COLUMNS = dbcfmt.ITEMRANDOMSUFFIX.columns
 ITEM_ENCHANTMENT_TEMPLATE_COLUMNS = ("entry", "ench", "chance")
 GEMPROPERTIES_COLUMNS = dbcfmt.GEMPROPERTIES.columns
+# Zul'Gurub DT-T (lib/dsl/chartitles.py): chartitles_dbc is the empty server overlay of CharTitles.dbc (dbcfmt's column
+# list; the client half goes into patch-Z).
+CHARTITLES_COLUMNS = dbcfmt.CHARTITLES.columns
 SPELLITEMENCHANTMENTCONDITION_COLUMNS = dbcfmt.SPELLITEMENCHANTMENTCONDITION.columns
 INSTANCE_ENCOUNTERS_COLUMNS = ("entry", "creditType", "creditEntry", "lastEncounterDungeon", "comment")
 # Dungeon finder (lib/dsl/lfg.py, lib/lfg_dungeons.py; lfg-classic-heroic): lfgdungeons_dbc is the server overlay of
@@ -412,6 +415,9 @@ SPELL_TABLES = (
     TableSpec("gemproperties_dbc", GEMPROPERTIES_COLUMNS, ("ID",), "gem_properties", prune_when_empty=True),
     TableSpec("spellitemenchantmentcondition_dbc", SPELLITEMENCHANTMENTCONDITION_COLUMNS, ("ID",),
               "enchant_conditions", prune_when_empty=True),
+    # Zul'Gurub DT-T: char_title()'s rows. "No title declared" is a legitimate end state, so the last dropped
+    # declaration still prunes. Every column is NOT NULL DEFAULT 0 or a nullable string (the 0/None fallback is right).
+    TableSpec("chartitles_dbc", CHARTITLES_COLUMNS, ("ID",), "char_titles", prune_when_empty=True),
     # Crafting rework C4: suffix_pool()'s random suffix pools. The pool entries sit in their own block (9000+), clear of
     # the stock pools in the base dump, which the prune pass never touches (base overlap); "no pool declared" is a
     # legitimate end state. Every column is NOT NULL DEFAULT 0.
@@ -623,6 +629,7 @@ _PRUNE_WHY = {
     "item_enchantment_template": "Left in place, items naming the pool keep rolling that suffix.",
     "gemproperties_dbc": "Left in place, the gem item keeps its color and enchant.",
     "spellitemenchantmentcondition_dbc": "Left in place, the meta gem keeps its declared requirement.",
+    "chartitles_dbc": "Left in place, the title stays grantable (and a granted one keeps its bit).",
     "instance_encounters": "Left in place, the kill keeps crediting that encounter.",
     "creature_template_addon": "Left in place, the heroic creature keeps the copied auras and emote.",
     "creature_template_resistance": "Left in place, the heroic creature keeps the copied resistance.",

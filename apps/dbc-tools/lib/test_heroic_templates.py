@@ -763,11 +763,14 @@ class DeadminesTest(unittest.TestCase):
         from lib import dungeon_extract  # noqa: PLC0415
 
         maps = {e["map_id"]: e for e in self.declared}
-        self.assertEqual(set(maps), set(dungeon_extract.VANILLA_DUNGEONS))
+        # the 19 dungeons and the raids (Zul'Gurub 309, the Zul'Gurub build's DT-RH)
+        self.assertEqual(set(maps), set(dungeon_extract.EXTRACTABLE_MAPS))
+        self.assertEqual(set(dungeon_extract.EXTRACTABLE_MAPS) - set(dungeon_extract.VANILLA_DUNGEONS), {309})
         # Shadowfang Keep, Deadmines (E1), Scarlet Monastery, Blackrock Spire, Blackrock Depths, Scholomance,
-        # Stratholme, Ragefire Chasm, Zul'Farrak, Gnomeregan and Uldaman (their WP-H)
+        # Stratholme, Ragefire Chasm, Zul'Farrak, Gnomeregan and Uldaman (their WP-H), Zul'Gurub's raid heroic
         self.assertEqual(sorted(m for m, e in maps.items() if e["heroic"]),
-                         [33, 36, 70, 90, 189, 209, 229, 230, 289, 329, 389])
+                         [33, 36, 70, 90, 189, 209, 229, 230, 289, 309, 329, 389])
+        self.assertEqual(maps[309]["heroic"]["difficulty"], 2)
         self.assertTrue(all(e["creatures"] for e in maps.values()))
 
     def test_clean_with_the_committed_lock(self):

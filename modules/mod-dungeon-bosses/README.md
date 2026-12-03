@@ -81,6 +81,12 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitWings.{h,cpp}` | Engine: `WingPortals`, `PortalTravel`, `WingPortalAI`, `SealedArena`, `CreditEncounterBySpell` |
 | `src/Kit/DungeonKitWard.{h,cpp}` | Engine: `WardOfTheLiving` (L38: less damage per living add) |
 | `src/Kit/DungeonKitLedger.{h,cpp}` | Engine: `DamageLedger` (damage per player over 10 s, pets to owners, `Top`) |
+| `src/Kit/DungeonKitRaidCount.{h,cpp}` | The raid count: `Hold`, `Targets`, `LootItems`, `HealthFor`, `ApplyHealth`; `Read` (threat list, world bosses), `ReadMap` (non-GM players on the instance map, alive or dead) |
+| `src/Kit/DungeonKitLoot.{h,cpp}` | Raid loot: `AddDistinctLoot`; `Draw`, `PickDraw`, `ChestRows`; `AddLoot` / `AddLootItems` (corpse), `LootChest` (a script-filled chest) |
+| `src/Kit/DungeonKitRaidLogic.h` | Pure: `CountMapHeads`, `TestKnobs`, `FightBook`, `FightEnd`, `SpiritBook`, `CarryPath`, `RevealLatch`, `MeterTrack` |
+| `src/Kit/DungeonKitRaid.{h,cpp}` | Engine: `RaidBossAI` (the instanced raid boss frame on `BossAI`), `RaidTest` (test knobs per instance, the live fight) |
+| `src/Kit/DungeonKitSpirit.{h,cpp}` | Engine: `SpiritForm` (spirit form), `AddSC_dungeon_kit_raid` (its unit hook, the knobs' cleanup) |
+| `src/Kit/DungeonKitRaidUnits.{h,cpp}` | Engine: `CarryVehicle` (moving vehicle), `SeenNear` (seen only near), `PowerMeter` (power-bar meter) |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -649,3 +655,33 @@ Tests: `tests/dungeon_kit_test.cpp` (`TestHealthPool`, `TestDamageTally`).
 
 Tests: `tests/dungeon_kit_test.cpp` (`TestGrowthPlan`, `TestNearestRung`, `TestBeamClock`, `TestBeamSegment`,
 `TestTravelers`, `TestSealClock`, `TestStragglers`, `TestCreditLatch`, `TestWardRule`).
+
+## Kit: the instanced raid boss frame (Zul'Gurub WP KT-R)
+
+- `RaidBossAI` (`DungeonKitRaid.h`, pure `DungeonKitRaidLogic.h`): a `BossAI` registered through
+  `RegisterDungeonReworkCreatureAI`, with the world bosses' frame ported (final `Reset`, `JustEngagedWith`,
+  `EnterEvadeMode`, `JustDied`, `UpdateAI`, `JustSummoned`, `SummonedCreatureDespawn`; hooks `OnReset`, `OnPull`,
+  `OnFightEnd`, `UpdateFight`, `UpdateIdle`, `OnBeat`, `OnKill`, `OnSummoned`, `IsHardModePull`, `HealthPerPlayer`).
+  At the pull: the count from `RaidCount::ReadMap` (non-GM players on the map, alive or dead, bots in), held for the
+  fight; health per player x the count clamped 10-40, percent kept; the hard mode loot bit when heroic and armed;
+  the pull line `pull count= read= health= heroic= hardmode= aspects= scale= test= loot=`. `Targets(k)` re-read per
+  cast; `LootCount()` = max(1, floor(held / 5)) unclamped. One end order for reset, evade, wipe, GM and kill:
+  `OnFightEnd`, the spec's fight auras stripped from every player on the map, summons despawned, the record closed,
+  BM's encounter ended at its next tick. `LogCycle` appends `hp=<pct>`.
+- Test knobs (`RaidTest`): `ArmHealth(map, pct)` and `ArmCount(map, n)` for `.dbtest <x> health|count`, armed per
+  instance, taken by the next pull (logged on its pull line), cleared when that fight ends, refused while a fight
+  runs; `AddHealthFor` scales an add another AI owns; `Describe` for `.dbtest <x> state`.
+- Loot (`DungeonKitLoot.h`): `AddLoot(me, listRef, count, draw)` (`Draw::Distinct` or `Draw::Repeat`) on the corpse from
+  `OnKill`; `LootChest(me, goEntry, draws)` spawns a chest filled by script, recipient the raid through
+  `GameObject::SetLootRecipient(Map*)`, rolled by the group's loot method on the first open, spilling into a second
+  chest past 18 rows. The chest template needs `data1` 0, `data3` 1 and `data15` 1 (logged when not).
+- `SpiritForm` (`DungeonKitSpirit.h`): while armed, a lethal hit on a player of the instance is caught (1 health, never
+  dead), the ghost aura and look go on, the ghost is sent to a spot and raised at full health within 3 yd of a target
+  unit, which is spent; a catch needs a free target; `Disarm` restores every ghost. The ghost aura must not carry aura
+  176 nor shapeshift form 32 (removing it kills). Needs `AddSC_dungeon_kit_raid()` in the loader.
+- `CarryVehicle`, `SeenNear`, `PowerMeter` (`DungeonKitRaidUnits.h`): a vehicle carrying a seated player along
+  `MovePoint` legs with every way out ejecting; units hidden until a viewer is near (raid-wide flip, or per viewer by
+  an invisibility type); a meter on a creature's power bar (energy by default, reasserted each beat, an aura stack
+  mirror as the fallback).
+
+Tests: `tests/kit_raid_test.cpp`.
