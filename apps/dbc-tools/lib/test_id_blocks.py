@@ -181,7 +181,7 @@ class BlockShapeTest(unittest.TestCase):
     def test_talent_tab_and_spell_blocks_are_unchanged(self):
         # The earlier blocks keep their numbers: a reader that hardcodes one must keep working.
         self.assertEqual(_bounds(BLOCKS["spell"]), {"start": 200000, "end": 399999})
-        self.assertEqual(BLOCKS["creature"], {"start": 300000, "end": 301399})  # widened by Uldaman (was 301199)
+        self.assertEqual(BLOCKS["creature"], {"start": 300000, "end": 309999})  # widened by Zul'Gurub (was 301399)
         self.assertEqual(BLOCKS["spell_group"], {"start": 1200, "end": 1399})  # widened by Rogue T1 (was 1299)
         self.assertEqual(BLOCKS["spellicon"], {"start": 90100, "end": 90499})  # widened by Rogue T1 (was 90399)
 
@@ -1692,6 +1692,35 @@ class ZulGurubGearIdsTest(unittest.TestCase):
     def test_limit_categories_and_costs_sit_inside_their_blocks(self):
         self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1133 and 1141 <= BLOCKS["item_limit_category"]["end"])
         self.assertTrue(BLOCKS["item_extended_cost"]["start"] <= 3092 and 3106 <= BLOCKS["item_extended_cost"]["end"])
+class ZulGurubIdsTest(unittest.TestCase):
+    """Zul'Gurub build WP-0 (2026-12-03): the reservation, the widened creature block and the CharTitles block, pinned
+    exactly (zul-gurub-build.HANDOFF.md s3.3)."""
+
+    def test_zul_gurub_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["zul_gurub"].items()}
+        self.assertEqual(got, {
+            "spell": (215400, 216399),
+            "creature": (301400, 301519),
+            "gameobject": (301420, 301469),
+            "spellvisual": (90900, 90949),
+            "creaturedisplayinfo": (90920, 90949),
+            "creaturemodeldata": (90920, 90949),
+            "gameobjectdisplayinfo": (90085, 90094),
+            "soundentries": (90171, 90180),
+        })
+
+    def test_zul_gurub_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["zul_gurub"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "zul_gurub" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_creature_block_widened_below_heroic(self):
+        self.assertEqual(BLOCKS["creature"], {"start": 300000, "end": 309999})
+        self.assertEqual(BLOCKS["creature_heroic"]["start"], BLOCKS["creature"]["end"] + 1)
+
+    def test_chartitles_block(self):
+        self.assertEqual(BLOCKS["chartitles"], {"start": 178, "end": 199})
 
 
 if __name__ == "__main__":

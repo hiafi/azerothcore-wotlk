@@ -60,8 +60,8 @@ scopes:
   world_bosses_t1:  # gear stage (2026-12-02) + the world bosses build (Azuregos, Lord Kazzak; WP-0 2026-12-02,
     # also owns the same-name reservation)
     reservations: [world_bosses_t1]
-  zul_gurub:  # gear stage (2026-12-03); the Zul'Gurub build adds its own `zul_gurub` reservation on its rebase
-    reservations: [zul_gurub_items]
+  zul_gurub:  # gear stage (2026-12-03) + the Zul'Gurub build (WP-0 2026-12-03, also owns the same-name reservation)
+    reservations: [zul_gurub_items, zul_gurub]
 
   # Dungeon sets and tools.
   haunted_set:

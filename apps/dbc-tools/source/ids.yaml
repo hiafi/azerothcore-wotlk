@@ -280,9 +280,12 @@ spell_group:
 # own table).
 # Widened to 301399 for Uldaman (2026-11-26): no live creature_template row, declaration or pending SQL names a
 # creature in 301200-301399 (the 3012xx-3013xx ids in source/ are gameobjects, their own table).
+# Widened to 309999 for Zul'Gurub (WP-0, 2026-12-03; zul-gurub-build.HANDOFF.md s3.3): creature_heroic starts at 310000.
+# Checked free 2026-12-03: no live creature_template row in 301400-309999 (the 3014xx ids in source/ are gameobjects,
+# their own table), no pending or module SQL row and no other worktree's ids.yaml names them.
 creature:
   start: 300000
-  end: 301399
+  end: 309999
 
 # Test and tool NPCs that belong to no class rework - declared with the same creature_template()
 # helper as the block above, from source/npcs/training_dummies.py (dpssim stage MT0,
@@ -508,6 +511,13 @@ creature_heroic:
 gameobject:
   start: 301000
   end: 301999
+
+# CharTitles.dbc ids (Zul'Gurub WP-0, 2026-12-03; handoff s3.3, DT-T mints the rows). Stock 3.3.5a tops out at id
+# 177 (title bit 142); the live chartitles_dbc overlay is empty. Zul'Gurub's Godslayer title takes bit 143. Record
+# only until DT-T's CharTitles reader lands.
+chartitles:
+  start: 178
+  end: 199
 
 # Per-class reservations (and non-class owners, see `healsim` below), one entry per table the owner draws ids from,
 # each inside the tool-wide block of the same name above (or the spell/talent/... blocks earlier in this file).
@@ -1019,3 +1029,20 @@ reservations:
   zul_gurub_items:
     spell: {start: 216400, end: 216499}
     creature: {start: 301340, end: 301349}
+  # Zul'Gurub build (WP-0, 2026-12-03; .agents/plans/zul-gurub-build/zul-gurub-build.HANDOFF.md s3.3): the ten raid
+  # bosses. Checked free 2026-12-03: no live spell_dbc row in 215400-216399, creature_template row in 301400-301519
+  # (or to 309999), gameobject_template row in 301420-301469, spellvisual row in 90900-90949, creaturedisplayinfo /
+  # creaturemodeldata row in 90920-90949, gameobjectdisplayinfo row in 90085-90094 or soundentries row in 90171-90180,
+  # no pending or module SQL row, and no other worktree's ids.yaml names them. Slices in the handoff s3.3. The world
+  # bosses' gameobjectdisplayinfo and sound reserves were never declared, so none are dropped. Headroom after the
+  # display slice is 90950-90999 only. Shared heroic ids (no separate reservation): mapdifficulty 1011,
+  # dungeon_access 133, dungeonencounter 1125-1134, loot_reference 1700902-1700959 (the loot_reference block).
+  zul_gurub:
+    spell: {start: 215400, end: 216399}
+    creature: {start: 301400, end: 301519}
+    gameobject: {start: 301420, end: 301469}
+    spellvisual: {start: 90900, end: 90949}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90920, end: 90949}
+    creaturemodeldata: {start: 90920, end: 90949}
+    gameobjectdisplayinfo: {start: 90085, end: 90094}
+    soundentries: {start: 90171, end: 90180}
