@@ -362,6 +362,8 @@ private:
     }
 
     // The bots' telegraph-only lasting ring (it draws and steers; the script judges): its warning is the arming.
+    // Crossable (BM fallout fix E, review R M-1): a pool's only cost is its dose a second, so with no clean way a bot
+    // may cross one to reach the Half-Life Stack or melee, and the tank may clip one to drag him off a Slough.
     MechanicHandle RegisterRing(PoolKind kind, Position const& at, float radius, uint32 warnMs, uint32 lastsMs,
         bool outlineOnly)
     {
@@ -369,7 +371,7 @@ private:
         if (!ref.IsValid())
             return {};
         ref.Persistent(Ms(std::max<uint32>(lastsMs, 1)), Ms(0)).Within(FalloutFloorBounds())
-            .ZTolerance(Tune::kZToleranceYd).Tag(PoolTag(kind));
+            .ZTolerance(Tune::kZToleranceYd).Tag(PoolTag(kind)).Crossable();
         if (outlineOnly)
             ref.NoFillTimer();
         return ref.Handle();
