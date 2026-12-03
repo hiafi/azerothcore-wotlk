@@ -174,7 +174,12 @@ int main()
             CHECK(n <= 1);
             risen += n;
         }
-        CHECK(risen == 56);         // SP "about 55 in the fight"
+        CHECK(risen == 28);         // HEROIC-1: every 4 s (0, 4, ... 108 s), was 56 at 2 s
+        // HEROIC-1 break-even: 6.25 souls a 25 s cycle; a walker delivering c frees c / 2, so 6.25 - 1.5 c = 0 at
+        // about 4.2 souls a walk (was 8.3 at 2 s).
+        CHECK(Near(static_cast<float>(Tune::kRendEveryMs) / Tune::kSoulEveryMs.heroic
+            / (1.f + 1.f / Tune::kSoulsToFree), 4.17f, 0.01f));
+        CHECK(Tune::kSoulEveryMs.normal == 6000);   // normal unchanged
         SoulClock late;
         late.Start(false);
         CHECK(late.Rises(0) == 1);
@@ -272,7 +277,13 @@ int main()
     CHECK(WardReductionPct(4, true) == 60);
     CHECK(WardReductionPct(5, true) == 66);
     CHECK(WardReductionPct(6, true) == 71);
+    CHECK(WardReductionPct(7, true) == 75);      // 75.4, rounded down; the ceiling (HEROIC-1)
+    CHECK(WardReductionPct(8, true) == 75);      // 79 without the ceiling
+    CHECK(WardReductionPct(31, true) == 75);     // was 100 (lround): immunity
+    CHECK(WardReductionPct(231, true) == 75);
     CHECK(WardReductionPct(12, true) < 100);     // no immunity, however many
+    for (std::uint32_t n = 0; n < 300; ++n)
+        CHECK(WardReductionPct(n, true) <= Tune::kWardHeroicCeilingPct);
     for (std::uint32_t n = 1; n < 20; ++n)
         CHECK(WardReductionPct(n, true) >= WardReductionPct(n - 1, true));
     CHECK(BindsOrLost(3, false) && !BindsOrLost(4, false) && BindsOrLost(40, true));
@@ -301,8 +312,36 @@ int main()
         CHECK(FirstFreeSlot({ true, true, true, true }) == 4);
     }
 
-    // ---- The Wails are staggered a second apart ----
-    CHECK(WailFirstMs(0) == 1000 && WailFirstMs(1) == 2000 && WailFirstMs(3) == 4000 && WailFirstMs(4) == 1000);
+    // ---- The Wails: four slots a second apart after a 2 s grace (HEROIC-1) ----
+    CHECK(WailSlotFirstMs(0) == 2000 && WailSlotFirstMs(1) == 3000 && WailSlotFirstMs(3) == 5000
+        && WailSlotFirstMs(4) == 2000);
+    {
+        // The n-th nearest within 15 yd, at most four, nearest first; out of reach never.
+        std::vector<float> const d{ 9.f, 3.f, 20.f, 3.f, 1.f, 14.f, 15.f, 2.f };
+        CHECK((NearestWithin(d, 4, Tune::kWailRangeYd) == std::vector<std::size_t>{ 4, 7, 1, 3 }));
+        CHECK((NearestWithin({ 16.f, 2.f }, 4, Tune::kWailRangeYd) == std::vector<std::size_t>{ 1 }));
+        CHECK(NearestWithin({}, 4, Tune::kWailRangeYd).empty());
+        // 231 Bound Dead in reach: still four sources.
+        CHECK(NearestWithin(std::vector<float>(231, 5.f), Tune::kWailSlots, Tune::kWailRangeYd).size() == 4);
+    }
+    // ---- The free Soaks: the four nearest, a held one kept within the margin (HEROIC-1 fix D) ----
+    {
+        std::vector<float> const d{ 5.f, 6.f, 7.f, 8.f, 9.f, 4.5f };
+        std::vector<bool> const none = NearestHeld(d, {}, Tune::kFreeSoaksMax, Tune::kFreeSoakKeepYd);
+        CHECK((none == std::vector<bool>{ true, true, true, false, false, true }));
+        // Index 3 held at 8 yd scores 6: it keeps its place over index 2 (7 yd).
+        std::vector<bool> const kept = NearestHeld(d, { false, false, false, true }, Tune::kFreeSoaksMax,
+            Tune::kFreeSoakKeepYd);
+        CHECK((kept == std::vector<bool>{ true, true, false, true, false, true }));
+        // A held one beaten by more than the margin goes.
+        std::vector<bool> const beaten = NearestHeld({ 1.f, 1.f, 1.f, 1.f, 20.f }, { false, false, false, false,
+            true }, Tune::kFreeSoaksMax, Tune::kFreeSoakKeepYd);
+        CHECK((beaten == std::vector<bool>{ true, true, true, true, false }));
+        std::size_t held = 0;
+        for (bool const b : NearestHeld(std::vector<float>(231, 3.f), {}, Tune::kFreeSoaksMax, 2.f))
+            held += b ? 1 : 0;
+        CHECK(held == Tune::kFreeSoaksMax);
+    }
 
     // ---- Stack math of the spec ----
     // Skeletons: a hit every 2 s carries 3% (heroic 5%); four on an unguarded husk for a whole walk is about 90%.

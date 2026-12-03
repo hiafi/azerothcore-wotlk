@@ -16,14 +16,17 @@
  *   ZR3 husk      an Empty Vessel 301010 where they stood, wearing their look (aura 247 cast by the walker) and the
  *                 tether (a channel field). Skeleton hits on it land on the walker; other damage to it is passed to
  *                 the walker. At the walk's end the walker snaps back to the husk and it goes
- *   ZR4 souls     a Lost Soul 301011 every 6 s (heroic 2 s) from the pull, from a grave within 60 yd of the cauldron
- *                 (7 #29 A), crawling to the cauldron along the floor at 3 (4) yd/s: the kit's CrawlPickups with
- *                 onlyWhileCarriers (walkers only, dormant between walks; a soul still crawling when a walk ends is
- *                 the next walker's: G1). The walker takes one by touch (2 yd): a Gathered Souls stack
+ *   ZR4 souls     a Lost Soul 301011 every 6 s (heroic 4 s, HEROIC-1) from the pull, from a grave within 60 yd of the
+ *                 cauldron (7 #29 A), crawling to the cauldron along the floor at 3 (4) yd/s: the kit's CrawlPickups
+ *                 with onlyWhileCarriers (walkers only, dormant between walks; a soul still crawling when a walk ends
+ *                 is the next walker's: G1). The walker takes one by touch (2 yd): a Gathered Souls stack
  *   ZR6 bound     a soul at the cauldron binds: a Bound Dead 301012 at his feet (then the neck mouth, 7 #30 A), emote
  *                 line 4 at most every 10 s; normal caps them at 4 (past it the soul is lost), heroic none (ruling
- *                 45). A walker with two Gathered Souls within 3 yd frees one (the kit's DwellSoaks, dwell 0)
- *   ZR7 ward      Ward of the Dead on him: one stack a Bound Dead, the amount set here (WardReductionPct)
+ *                 45). A walker with two Gathered Souls within 3 yd frees one (the kit's DwellSoaks, dwell 0): held
+ *                 only during a walk, on the four Bound Dead nearest the walker (HEROIC-1 fix D: the map's
+ *                 active-mechanic cap)
+ *   ZR7 ward      Ward of the Dead on him: one stack a Bound Dead, the amount set here (WardReductionPct; heroic
+ *                 never past 75%, rounded down)
  *   ZR8 Skeletons the stock Ward of Zum'rah 11086 at 2 s, then every 30-36 s (heroic 25 s). He raises its four
  *                 Skeletons himself (5, 10, 15, 20 s, wild: the totem's passive 11087 is cleared, its 11088 made
  *                 the ward's guardians, gone with it), then dismisses it; killing it stops the raising. The
@@ -34,10 +37,11 @@
  *   ZR10 Bolt     1 s, then every 3-4 s, only where it ends before the next Rend and Volley: a kickable 3 s Shadow
  *                 bolt, 8% on his target (a random living player while the target walks)
  *   Heroic        ZR11 Soul Burn 6% on the walker and ZR12 a Soul Echo (5 yd under a random living player, 2 s, 35%
- *                 and Weakened, the living only) for every soul gathered; ZR13 a Restless Wail from each Bound Dead
- *                 within 15 yd of the walker every 4 s (6 yd, 1.5 s, 40% and Weakened); ZR14 Grasping Graves every
- *                 3 s of a walk (two graves within 20 yd of the walker, 6 yd, 1.5 s, 40% and Weakened). The walker's
- *                 circles are seen only in the spirit world (BM-1 SeenOnlyWith, 7 #48 A)
+ *                 and Weakened, the living only) for every soul gathered; ZR13 a Restless Wail from the four nearest
+ *                 Bound Dead within 15 yd of the walker, one a second at most, from 2 s into the walk, each every 4 s
+ *                 (6 yd, 1.5 s, 40% and Weakened); ZR14 Grasping Graves every 3 s of a walk (two graves within 20 yd
+ *                 of the walker, 6 yd, 1.5 s, 40% and Weakened). The walker's circles are seen only in the spirit
+ *                 world (BM-1 SeenOnlyWith, 7 #48 A)
  *   Bots          the souls' Soaks (walkers, one claim a bot, nearest first), the Bound Dead's (2 Gathered Souls), the
  *                 Volley on the interrupt list, the ward then Skeletons on a husk in the kill order
  *
@@ -71,8 +75,10 @@
 #include "ZulFarrakTestCommand.h"
 #include "ZumrahLogic.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <set>
 #include <string>
 #include <utility>
@@ -188,8 +194,12 @@ struct boss_zumrah_rework : public BossAI
         _soulClock.Start(_heroic);
         DungeonKit::CrawlPickupSpec probe;
         _soulSoakOptions = ConfigureSoulSoak(probe);
-        LogZr("setup", Acore::StringFormat("rise-graves={} soul-soak-options={} (healreach, seen=11)",
-            RiseGraveList().size(), _soulSoakOptions ? 1 : 0));
+        int32 const wardCeiling = _heroic ? Tune::kWardHeroicCeilingPct
+            : WardReductionPct(Tune::kBoundDeadCapNormal, false);
+        LogZr("setup", Acore::StringFormat("rise-graves={} soul-soak-options={} (healreach, seen=11) soul-every={}ms "
+            "ward-ceiling={}% wail-slots={} wail-grace={}ms free-soaks={}", RiseGraveList().size(),
+            _soulSoakOptions ? 1 : 0, Tune::kSoulEveryMs(_heroic), wardCeiling,
+            _heroic ? Tune::kWailSlots : std::size_t(0), Tune::kWailGraceMs, Tune::kFreeSoaksMax));
     }
 
     void EnterEvadeMode(EvadeReason why) override
@@ -271,6 +281,7 @@ struct boss_zumrah_rework : public BossAI
         TickWalk();
         TickSouls(diff);
         _frees.Update(me, diff);
+        TickFreeSoaks();
         TickBoundDead();
         TickWard();
         TickWardRaises();
@@ -421,10 +432,12 @@ struct boss_zumrah_rework : public BossAI
     {
         Player* walker = WalkerPlayer();
         return Acore::StringFormat("clock={}s heroic={} health={:.1f} walker={} walk-left={}ms souls={} bound={} "
-            "ward={}% skeletons={} next: rend {} ms, volley {} ms, bolt {} ms, ward {} ms, soul {} ms; {}",
+            "free-soaks={} ward={}% skeletons={} next: rend {} ms, volley {} ms, bolt {} ms, ward {} ms, "
+            "soul {} ms; {}",
             _timeline.Now() / 1000, _heroic ? 1 : 0, me->GetHealthPct(), walker ? walker->GetName() : "-",
             _walk.Active() && _walk.endsAt > _timeline.Now() ? _walk.endsAt - _timeline.Now() : 0, _souls.Count(),
-            _bound.size(), WardReductionPct(static_cast<uint32>(_bound.size()), _heroic), _skeletons.size(),
+            _bound.size(), _frees.Count(), WardReductionPct(static_cast<uint32>(_bound.size()), _heroic),
+            _skeletons.size(),
             _timeline.In(Act::Rend), _timeline.In(Act::Volley), _timeline.In(Act::Bolt), _timeline.WardIn(),
             _soulClock.In(_timeline.Now()), Counts());
     }
@@ -569,8 +582,9 @@ private:
         }
         me->CastSpell(walker, SPELL_ZR_BETWEEN_WORLDS, true);
         _souls.SetCarriers(me, GuidSet{ walker->GetGUID() });
-        for (BoundDead& b : _bound)
-            b.nextWailAt = _timeline.Now() + WailFirstMs(b.slot);
+        for (std::size_t slot = 0; slot < Tune::kWailSlots; ++slot)
+            _walk.nextWailAt[slot] = _timeline.Now() + WailSlotFirstMs(slot);
+        _freeRefreshAt = 0;         // the free Soaks go up on the next tick
         LogZr("walk", Acore::StringFormat("walker={} tank={} at=({:.1f}, {:.1f}, {:.1f}) husk={} souls={} bound={}",
             walker->GetName(), walker == me->GetVictim() ? 1 : 0, at.GetPositionX(), at.GetPositionY(),
             at.GetPositionZ(), _walk.husk ? 1 : 0, _souls.Count(), _bound.size()));
@@ -584,6 +598,7 @@ private:
         WalkState const walk = _walk;
         _walk = WalkState();
         _souls.SetCarriers(me, GuidSet());
+        _frees.Clear(me);           // fix D: no free Soaks between walks (nobody carries souls)
         Player* walker = ObjectAccessor::GetPlayer(*me, walk.walker);
         Creature* husk = walk.husk ? ObjectAccessor::GetCreature(*me, walk.husk) : nullptr;
         uint32 lost = 0;
@@ -603,9 +618,10 @@ private:
             husk->DespawnOrUnsummon();
         }
         _counts.soulsLost += lost;
-        LogZr("walk-end", Acore::StringFormat("why={} walker={} alive={} gathered={} lost={} snapped={}", why,
-            walker ? walker->GetName() : "gone", walker && walker->IsAlive() ? 1 : 0, walk.gathered, lost,
-            snapBack && husk && walker && walker->IsAlive() ? 1 : 0));
+        LogZr("walk-end", Acore::StringFormat("why={} walker={} alive={} gathered={} lost={} snapped={} wails={} "
+            "freed={} bound={}", why, walker ? walker->GetName() : "gone", walker && walker->IsAlive() ? 1 : 0,
+            walk.gathered, lost, snapBack && husk && walker && walker->IsAlive() ? 1 : 0, walk.wails, walk.freed,
+            _bound.size()));
     }
 
     Player* WalkerPlayer() const
@@ -799,9 +815,8 @@ private:
         BoundDead b;
         b.unit = unit->GetGUID();
         b.slot = slot;
-        b.nextWailAt = _timeline.Now() + WailFirstMs(slot);
-        b.freeSoak = AddFreeSoak(unit);
         _bound.push_back(b);
+        _freeRefreshAt = 0;         // a walk running: its free Soaks look again on the next tick
         ++_counts.bound;
         UpdateWard();
         if (_timeline.Now() >= _boundEmoteAt)
@@ -870,6 +885,8 @@ private:
             unit->DespawnOrUnsummon(Ms(kFreedLookMs));
         }
         ++_counts.freed;
+        if (_walk.Active())
+            ++_walk.freed;
         UpdateWard();
         LogZr("freed", Acore::StringFormat("slot={} by={} bound={} ward={}%", b.slot,
             taker ? taker->GetName() : "gm", _bound.size(),
@@ -904,7 +921,55 @@ private:
                 effect->ChangeAmount(-WardReductionPct(n, _heroic));
     }
 
-    // ZR13 (heroic): each Bound Dead within 15 yd of the walker wails at them every 4 s, a second apart.
+    // Fix D: during a walk, the free Soaks sit on the kFreeSoaksMax Bound Dead nearest the walker (a held one keeps its
+    // Soak until another is kFreeSoakKeepYd nearer); none between walks. A Bound Dead gone by other means leaves the
+    // count here too (its Soak, when it had one, says so first).
+    void TickFreeSoaks()
+    {
+        if (_timeline.Now() < _freeRefreshAt)
+            return;
+        _freeRefreshAt = _timeline.Now() + Tune::kFreeSoakRefreshMs;
+        std::vector<ObjectGuid> gone;
+        for (BoundDead const& b : _bound)
+        {
+            Creature* unit = ObjectAccessor::GetCreature(*me, b.unit);
+            if (!unit || !unit->IsInWorld() || !unit->IsAlive())
+                gone.push_back(b.unit);
+        }
+        for (ObjectGuid const& guid : gone)
+            BoundLost(guid);
+        Player* walker = WalkerPlayer();
+        if (!walker)
+            return;     // between walks: none (EndWalk cleared them)
+        std::vector<float> dist;
+        std::vector<bool> held;
+        dist.reserve(_bound.size());
+        held.reserve(_bound.size());
+        for (BoundDead const& b : _bound)
+        {
+            Creature* unit = ObjectAccessor::GetCreature(*me, b.unit);
+            dist.push_back(unit ? unit->GetExactDist2d(walker) : std::numeric_limits<float>::max());
+            held.push_back(_frees.Has(b.unit));
+        }
+        std::vector<bool> const want = NearestHeld(dist, held, Tune::kFreeSoaksMax, Tune::kFreeSoakKeepYd);
+        std::vector<ObjectGuid> drop;
+        std::vector<ObjectGuid> add;
+        for (std::size_t i = 0; i < _bound.size(); ++i)
+        {
+            if (held[i] && !want[i])
+                drop.push_back(_bound[i].unit);
+            else if (!held[i] && want[i])
+                add.push_back(_bound[i].unit);
+        }
+        for (ObjectGuid const& guid : drop)
+            _frees.CancelOn(me, guid);
+        for (ObjectGuid const& guid : add)
+            if (Creature* unit = ObjectAccessor::GetCreature(*me, guid))
+                AddFreeSoak(unit);
+    }
+
+    // ZR13 (heroic): Wail slot n (four, a second apart, every 4 s, from 2 s into the walk) wails from the n-th nearest
+    // Bound Dead within 15 yd of the walker; a slot with nobody in reach keeps its beat (HEROIC-1).
     void TickBoundDead()
     {
         if (!_heroic || !_walk.Active())
@@ -912,20 +977,31 @@ private:
         Player* walker = WalkerPlayer();
         if (!walker)
             return;
-        for (BoundDead& b : _bound)
+        uint64 const now = _timeline.Now();
+        bool due = false;
+        for (uint64 const at : _walk.nextWailAt)
+            due = due || now >= at;
+        if (!due)
+            return;
+        std::vector<float> dist;
+        dist.reserve(_bound.size());
+        for (BoundDead const& b : _bound)
         {
-            if (_timeline.Now() < b.nextWailAt)
-                continue;
             Creature* unit = ObjectAccessor::GetCreature(*me, b.unit);
-            bool const inRange = unit && unit->GetExactDist2d(walker) <= Tune::kWailRangeYd
-                && std::fabs(unit->GetPositionZ() - walker->GetPositionZ()) <= kSpiritZBandYd;
-            if (!inRange)
-            {
-                b.nextWailAt = _timeline.Now() + WailFirstMs(b.slot);
+            bool const level = unit && std::fabs(unit->GetPositionZ() - walker->GetPositionZ()) <= kSpiritZBandYd;
+            dist.push_back(level ? unit->GetExactDist2d(walker) : std::numeric_limits<float>::max());
+        }
+        std::vector<std::size_t> const sources = NearestWithin(dist, Tune::kWailSlots, Tune::kWailRangeYd);
+        for (std::size_t slot = 0; slot < Tune::kWailSlots; ++slot)
+        {
+            uint64& at = _walk.nextWailAt[slot];
+            if (now < at)
                 continue;
-            }
-            b.nextWailAt = _timeline.Now() + Tune::kWailEveryMs;
-            RegisterWail(walker, b.unit);
+            do
+                at += Tune::kWailEveryMs;
+            while (at <= now);
+            if (slot < sources.size())
+                RegisterWail(walker, _bound[sources[slot]].unit);
         }
     }
 
@@ -946,6 +1022,8 @@ private:
             .TankDamage(Tune::kWailPct).Weakened().Eligible(WalkerOnly(walker)).SeenOnlyWith(kSpiritWorldType)
             .Tag(TAG_ZR_WAIL).Within(ZumrahFloorBounds());
         ++_counts.wails;
+        if (_walk.Active())
+            ++_walk.wails;
         LogZr("wail", Acore::StringFormat("walker={} from={} at=({:.1f}, {:.1f})", walker->GetName(),
             from.ToString(), at.GetPositionX(), at.GetPositionY()));
     }
@@ -1272,6 +1350,7 @@ private:
         _skeletonPollMs = 0;
         _counts = CountsState();
         _refusedLogAt = 0;
+        _freeRefreshAt = 0;
         _arena.Reset();
     }
 
@@ -1288,7 +1367,10 @@ private:
         ObjectGuid husk;
         uint64 endsAt = 0;
         uint64 nextGravesAt = 0;
+        std::array<uint64, Tune::kWailSlots> nextWailAt{};
         uint32 gathered = 0;
+        uint32 wails = 0;
+        uint32 freed = 0;
 
         bool Active() const { return !walker.IsEmpty(); }
     };
@@ -1297,8 +1379,6 @@ private:
     {
         ObjectGuid unit;
         std::size_t slot = 0;
-        uint64 nextWailAt = 0;
-        uint32 freeSoak = 0;
     };
 
     struct CountsState
@@ -1338,6 +1418,7 @@ private:
     uint64 _lastWalker = 0;
     uint64 _boundEmoteAt = 0;
     uint64 _refusedLogAt = 0;
+    uint64 _freeRefreshAt = 0;
     uint32 _skeletonPollMs = 0;
     CountsState _counts;
     bool _heroic = false;

@@ -8,11 +8,13 @@
  *   Tune                     every number of the fight (rule 32)
  *   Timeline                 his casts: Spirit Rend on its fixed grid and never late, the Volley never started into a
  *                            Rend, the Ward on its own clock, Shadow Bolts only where they fit before both
- *   SoulClock                a Lost Soul rises every 6 s (heroic 2 s) from the pull
+ *   SoulClock                a Lost Soul rises every 6 s (heroic 4 s) from the pull
  *   WardRaiser               a ward raises a Skeleton every 5 s for 20 s (four), then goes
  *   RendCandidates           everyone crosses in turn: who has not walked since the last reset of the rotation
  *   WardReductionPct         Ward of the Dead: 10% a Bound Dead to 40% (normal, capped at 4); heroic 15% each to 60%,
- *                            then each cuts 15% of what is left (ruling 45)
+ *                            then each cuts 15% of what is left (ruling 45), rounded down, never past 75% (HEROIC-1)
+ *   NearestHeld              the k nearest, a held one keeping its place unless beaten by a margin (the free Soaks)
+ *   NearestWithin            the k nearest within reach (the Wails' sources)
  *   BindsOrLost              a soul at the cauldron binds, or is lost past the normal cap
  *   BoundDeadSpot            the four spots at his feet, then the neck mouth (section 7 #30 A)
  *   kGraves / RiseGraves     the 40 grave sites; souls rise only from those within 60 yd of the cauldron (7 #29 A)
@@ -115,8 +117,10 @@ namespace ZfZumrah
         inline constexpr std::uint32_t kRendCastMs = 2000;
         inline constexpr std::uint32_t kWalkMs = 15000;
         inline constexpr std::int32_t kWalkSpeedPct = 40;
-        // ZR4 Lost Souls: from the pull, one every 6 s at 3 yd/s (heroic every 2 s at 4 yd/s); taken at 2 yd.
-        inline constexpr NH<std::uint32_t> kSoulEveryMs{ 6000, 2000 };
+        // ZR4 Lost Souls: from the pull, one every 6 s at 3 yd/s (heroic every 4 s at 4 yd/s); taken at 2 yd.
+        // Heroic was 2 s (HEROIC-1 ease, user ruling 2026-12-02): 6.25 souls a 25 s cycle, so a walker who catches
+        // and delivers c souls moves the Bound Dead by 6.25 - c - c / 2: break-even about 4.2 souls a walk (was 8.3).
+        inline constexpr NH<std::uint32_t> kSoulEveryMs{ 6000, 4000 };
         inline constexpr NH<float> kSoulSpeed{ 3.f, 4.f };
         inline constexpr float kSoulTouchYd = 2.f;
         inline constexpr float kSoulBindReachYd = 2.5f;     // from the cauldron: bound
@@ -126,10 +130,18 @@ namespace ZfZumrah
         inline constexpr float kFreeRadiusYd = 3.f;
         inline constexpr std::uint32_t kBoundDeadCapNormal = 4;
         inline constexpr std::uint32_t kBoundEmoteEveryMs = 10000;
+        // The bots' free Soaks (HEROIC-1 fix D): only during a walk (nobody else carries souls), on the Bound Dead
+        // nearest the walker, so the map's active-mechanic cap is never filled by them. A held one keeps its Soak
+        // until another is this much nearer (no churn while the walker circles the cluster); rechecked this often.
+        inline constexpr std::size_t kFreeSoaksMax = 4;
+        inline constexpr float kFreeSoakKeepYd = 2.f;
+        inline constexpr std::uint32_t kFreeSoakRefreshMs = 500;
         // ZR7 Ward of the Dead: 10% (heroic 15%) less damage taken a Bound Dead; heroic past 4: x0.85 of what is left.
         inline constexpr NH<std::uint32_t> kWardPctPerBound{ 10, 15 };
         inline constexpr std::uint32_t kWardLinearStacks = 4;
         inline constexpr float kWardPastFourKeep = 0.85f;
+        // HEROIC-1 (amends ruling 45): the percent never passes this, whatever the count; never immunity.
+        inline constexpr std::int32_t kWardHeroicCeilingPct = 75;
         // ZR8 Ward of Zum'rah: 2 s, then every 30 to 36 s (heroic 25 s); Skeletons 1.5% (heroic 2.5%) a second each,
         // as a hit every 2 s. A Skeleton that rises during a walk goes for the husk with this much threat (a taunt
         // matches it; damage alone does not).
@@ -169,12 +181,15 @@ namespace ZfZumrah
         inline constexpr float kEchoRadiusYd = 5.f;
         inline constexpr std::uint32_t kEchoWarnMs = 2000;
         inline constexpr float kEchoPct = 35.f;
-        // ZR13 Restless Wail (heroic): every Bound Dead within 15 yd of the walker, every 4 s, 6 yd on the walker,
-        // 1.5 s, 40% and Weakened. The Bound Dead are staggered a second apart.
+        // ZR13 Restless Wail (heroic): the Bound Dead within 15 yd of the walker, every 4 s, 6 yd on the walker,
+        // 1.5 s, 40% and Weakened, staggered a second apart. HEROIC-1 (amends ZR13 "each Bound Dead"): four slots a
+        // walk, slot n wailing from the n-th nearest in reach, so at most the four nearest wail and at most one
+        // circle a second, whatever the count; none in the walk's first 2 s (a walker starting at his feet leaves).
         inline constexpr float kWailRangeYd = 15.f;
         inline constexpr std::uint32_t kWailEveryMs = 4000;
-        inline constexpr std::uint32_t kWailFirstMs = 1000;
+        inline constexpr std::uint32_t kWailGraceMs = 2000;
         inline constexpr std::uint32_t kWailStaggerMs = 1000;
+        inline constexpr std::size_t kWailSlots = 4;
         inline constexpr float kWailRadiusYd = 6.f;
         inline constexpr std::uint32_t kWailWarnMs = 1500;
         inline constexpr float kWailPct = 40.f;
@@ -198,6 +213,8 @@ namespace ZfZumrah
     static_assert(Tune::kRendCastMs + Tune::kWalkMs < Tune::kRendEveryMs);
     // The Volley fits between two Rends on both difficulties.
     static_assert(Tune::kVolleyCastMs.normal + Tune::kRendCastMs < Tune::kRendEveryMs);
+    // The Wail slots fill the period a second apart: one circle a second at most.
+    static_assert(Tune::kWailSlots * Tune::kWailStaggerMs == Tune::kWailEveryMs);
 
     // A Skeleton's hit every 2 s carries two seconds of its percent.
     constexpr float SkeletonStrikePct(bool heroic)
@@ -500,17 +517,22 @@ namespace ZfZumrah
     // ZR6 and ZR7 the Bound Dead and the Ward of the Dead
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The percent less damage he takes with `bound` Bound Dead standing (rounded to the aura's whole percent).
+    // The percent less damage he takes with `bound` Bound Dead standing: the aura's whole percent, rounded down (never
+    // up into immunity) and, on heroic, never past kWardHeroicCeilingPct (HEROIC-1: 75% from the 7th on).
     inline std::int32_t WardReductionPct(std::uint32_t bound, bool heroic)
     {
         if (!heroic)
             return static_cast<std::int32_t>(std::min(bound, Tune::kBoundDeadCapNormal)
                 * Tune::kWardPctPerBound.normal);
         std::uint32_t const linear = std::min(bound, Tune::kWardLinearStacks);
-        float left = 1.f - static_cast<float>(linear * Tune::kWardPctPerBound.heroic) / 100.f;
-        for (std::uint32_t i = Tune::kWardLinearStacks; i < bound; ++i)
-            left *= Tune::kWardPastFourKeep;
-        return static_cast<std::int32_t>(std::lround((1.f - left) * 100.f));
+        if (bound <= Tune::kWardLinearStacks)
+            return static_cast<std::int32_t>(linear * Tune::kWardPctPerBound.heroic);
+        double left = 1.0 - static_cast<double>(linear * Tune::kWardPctPerBound.heroic) / 100.0;
+        for (std::uint32_t i = Tune::kWardLinearStacks; i < bound && left > 0.0; ++i)
+            left *= static_cast<double>(Tune::kWardPastFourKeep);
+        // The epsilon keeps a whole percent (66.0 computed as 65.99999) from flooring a step low.
+        auto const pct = static_cast<std::int32_t>(std::floor((1.0 - left) * 100.0 + 1e-4));
+        return std::min(pct, Tune::kWardHeroicCeilingPct);
     }
 
     // A soul reaching the cauldron with `bound` Bound Dead standing: binds (true), or is lost past the normal cap.
@@ -549,10 +571,39 @@ namespace ZfZumrah
         return taken.size();
     }
 
-    // The first Wail of the Bound Dead in `slot` after a walk starts (or after it binds mid-walk).
-    constexpr std::uint32_t WailFirstMs(std::size_t slot)
+    // The first beat of Wail slot `slot` (0-3) after a walk starts: past the grace, a second apart (2, 3, 4, 5 s),
+    // then every kWailEveryMs.
+    constexpr std::uint32_t WailSlotFirstMs(std::size_t slot)
     {
-        return Tune::kWailFirstMs + static_cast<std::uint32_t>(slot % 4) * Tune::kWailStaggerMs;
+        return Tune::kWailGraceMs + static_cast<std::uint32_t>(slot % Tune::kWailSlots) * Tune::kWailStaggerMs;
+    }
+
+    // The indices of the `k` smallest of `dist` that are <= `reachYd`, nearest first (ties: the lower index).
+    inline std::vector<std::size_t> NearestWithin(std::vector<float> const& dist, std::size_t k, float reachYd)
+    {
+        std::vector<std::size_t> out;
+        for (std::size_t i = 0; i < dist.size(); ++i)
+            if (dist[i] <= reachYd)
+                out.push_back(i);
+        std::stable_sort(out.begin(), out.end(), [&dist](std::size_t a, std::size_t b) { return dist[a] < dist[b]; });
+        if (out.size() > k)
+            out.resize(k);
+        return out;
+    }
+
+    // Which of `dist` hold one of `k` places now: the k nearest, where a place already `held` counts `keepYd` nearer
+    // than it is (it keeps its place until another is nearer by more than that). `held` may be shorter (false).
+    inline std::vector<bool> NearestHeld(std::vector<float> const& dist, std::vector<bool> const& held, std::size_t k,
+        float keepYd)
+    {
+        std::vector<float> score(dist);
+        for (std::size_t i = 0; i < score.size() && i < held.size(); ++i)
+            if (held[i])
+                score[i] -= keepYd;
+        std::vector<bool> out(dist.size(), false);
+        for (std::size_t const i : NearestWithin(score, k, std::numeric_limits<float>::max()))
+            out[i] = true;
+        return out;
     }
 }
 
