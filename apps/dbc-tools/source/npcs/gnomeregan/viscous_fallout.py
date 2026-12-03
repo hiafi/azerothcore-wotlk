@@ -36,7 +36,7 @@ and Leaking cannot be dispelled; the Volley Poison can (a reward). Tooltips are 
   214350  Corrosive Ooze        VF6 the lobbed glob: a missile to the circle's center (VF_GLOB = SV_ARCING_GLOB 90750)
   214351  Corrosive Ooze        VF6 resolve copy: 40% / 60%, Weakened
   214352  Half-Life             VF9 heroic: the 3 s bar (not interruptible), keeps his swing timer
-  214353  Half-Life             VF9 his heal (the script's base point: 0.5% of his maximum health per dose shed)
+  214353  Half-Life             VF9 his heal (the script's base point: 0.25% of his maximum health per dose shed)
   214354  Meltdown              VF8 heroic: resolve copy, 5% a second (the carrier and everyone within 6 yd)
   214355  Meltdown              VF8 the carrier's debuff (the read). Dispel none, NO_IMMUNITIES, CHANGE_MAP
   214356  Toxic Volley          VF3 the Volley's look on him (VF_VOLLEY 4202), look only
@@ -85,7 +85,7 @@ creature_template_columns(7079, **boss_columns(
 _VF = 'Gnomeregan build WP-D2 (Viscous Fallout)'
 _SCRIPT_DAMAGE = ('Gnomeregan: the kit\'s spell_dungeon_refflat_periodic sets each tick (a percent of the reference '
                   'row, hundredths in the base point), not a potency value')
-_SCRIPT_HEAL = 'Gnomeregan: the script sets the heal (0.5% of his maximum health per dose shed), not a potency value'
+_SCRIPT_HEAL = 'Gnomeregan: the script sets the heal (0.25% of his maximum health per dose shed), not a potency value'
 
 POOL_STALKER = 301130
 
@@ -301,9 +301,10 @@ half_life_bar_214352 = spell(
     spell_icon_id=_ICON_RADIATION,
     notes=f'{_VF}, VF9 (heroic): the 3 s bar every 30 s from 30 s, emote line 2: everyone within 10 yd of him at its '
           'end loses half the dose (rounded up: ViscousFalloutLogic.h Halve, one rule for Half-Life and the hard '
-          'mode\'s plates) and he heals 0.5% of his maximum health per dose shed (214353). Bots: a Stack for 8 dose '
-          'and up, a keep-out for the rest. No effect: the AI resolves it on its clock. Not interruptible '
-          '(InterruptFlags 0, PreventionType 0: the kick and dispel table); keeps his swing timer.',
+          'mode\'s plates) and he heals 0.25% of his maximum health per dose shed (214353). Bots: a Stack for 4 dose '
+          'and up, a keep-out for the rest; the bar never starts on the Volley beat (slips 5 s past it). No effect: '
+          'the AI resolves it on its clock. Not interruptible (InterruptFlags 0, PreventionType 0: the kick and '
+          'dispel table); keeps his swing timer.',
     raw_overrides=kit_raw('Decays, shedding the dose of everyone close.', InterruptFlags=0, PreventionType=0,
                           AttributesEx=ATTR1_NO_THREAT, AttributesEx2=_ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
@@ -316,7 +317,7 @@ half_life_heal_214353 = spell(
                     potency_excluded=_SCRIPT_HEAL)],
     spell_icon_id=_ICON_RADIATION,
     notes=f'{_VF}, VF9: his heal at the bar\'s end, cast triggered on himself with the base point set from the script '
-          '(0.5% of his maximum health per dose shed, s7 #38 A (c)). Ignores caster modifiers (the dose aura is on '
+          '(0.25% of his maximum health per dose shed, s7 #38 A (c)). Ignores caster modifiers (the dose aura is on '
           'players, never on him); healing-reduction effects on him still count.',
     raw_overrides=kit_raw('Heals the caster.', instant=True, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS, AttributesEx4=ATTR4_NO_CAST_LOG),

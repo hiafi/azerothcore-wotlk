@@ -201,7 +201,17 @@ struct boss_viscous_fallout_rework : public BossAI
             _ooze.Fired(_now);
         }
         if (_halfLife.Due(_now) && !_halfLifeCasting)
-            StartHalfLife("due");
+        {
+            // HEROIC-2 C: never on the Volley/Slough beat (the bar would root him on his own fresh Slough).
+            uint64 const clear = HalfLifeClearOfBeat(_now, _beat);
+            if (clear > _now)
+            {
+                _halfLife.Slip(clear);
+                Log("half-life-slip", Acore::StringFormat("to_in={} beat_in={}", clear - _now, _beat.InMs(_now)));
+            }
+            else
+                StartHalfLife("due");
+        }
 
         if (me->HasUnitState(UNIT_STATE_CASTING))
             return;
@@ -788,7 +798,8 @@ private:
         _halfLifeEndsAt = _now + barMs;
         _halfLife.Fired(_now);
         Talk(EMOTE_HALF_LIFE);
-        // Bots: 8 dose and up stack on him, the rest keep out (the tank never: role), players only.
+        // Bots: kHalfLifeBotStacks (4) dose and up stack on him, the rest keep out (the tank never: role),
+        // players only.
         BossMechanics::Eligibility hot;
         hot.auraSpell = SPELL_VF_IRRADIATED;
         hot.minStacks = Tune::kHalfLifeBotStacks;
@@ -839,7 +850,8 @@ private:
             int32 const bp = int32(std::min<uint32>(heal, uint32(std::numeric_limits<int32>::max())));
             me->CastCustomSpell(me, SPELL_VF_HALF_LIFE_HEAL, &bp, nullptr, nullptr, true);
         }
-        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={}", inside, shed, heal));
+        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={} ({:.2f}% max per dose)", inside, shed, heal,
+            Tune::kHalfLifeHealPctPerDose));
     }
 
     void AbortHalfLife(char const* why)

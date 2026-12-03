@@ -200,15 +200,23 @@ namespace GnomerFallout
         std::uint32_t constexpr kMeltdownWarnMs = 1500;
 
         // VF9 Half-Life (heroic): a 3 s bar every 30 s from 30 s, 10 yd; inside at its end loses half (the halving
-        // rule above), he heals 0.5% of his maximum health per dose shed (section 7 #38 A (c)).
+        // rule above), he heals 0.25% of his maximum health per dose shed (section 7 #38 A (c); HEROIC-2 G option A
+        // halved it from 0.5%: about 10% a cast at perfect play stretched the 583k kill well past the dose clock).
         std::uint32_t constexpr kHalfLifeFirstMs = 30000;
         std::uint32_t constexpr kHalfLifeEveryMs = 30000;
         std::uint32_t constexpr kHalfLifeCastMs = 3000;
         std::uint32_t constexpr kHalfLifeRetryMs = 1000;    // a refused bar is tried again (rule 15)
         float constexpr kHalfLifeYd = 10.f;
-        float constexpr kHalfLifeHealPctPerDose = 0.5f;
-        // Bots: the Stack for kHalfLifeBotStacks and up, a keep-out for the rest (section 7 #37 A, the guess 8).
-        std::uint8_t constexpr kHalfLifeBotStacks = 8;
+        float constexpr kHalfLifeHealPctPerDose = 0.25f;
+        // Bots: the Stack for kHalfLifeBotStacks and up, a keep-out for the rest (section 7 #37 A; HEROIC-2 D lowered
+        // the guess 8 to 4, so a bot sheds at the 30 s bar (4 -> 2) and stays at 8 or under at every bar).
+        std::uint8_t constexpr kHalfLifeBotStacks = 4;
+        // HEROIC-2 C: Half-Life never starts on the Volley/Slough beat (at 60, 120, ... the bar rooted him on his own
+        // fresh Slough). A bar due within kHalfLifeBeatGuardMs of the bar's end before the next beat, or under
+        // kHalfLifeBeatSlipMs after the last one, waits until kHalfLifeBeatSlipMs after that beat; the 30 s cadence
+        // keeps its slots (HalfLifeClearOfBeat, Beat::Slip).
+        std::uint32_t constexpr kHalfLifeBeatSlipMs = 5000;
+        std::uint32_t constexpr kHalfLifeBeatGuardMs = 1000;
 
         // A shape's height tolerance on the cave floor.
         float constexpr kZToleranceYd = 6.f;
@@ -227,6 +235,9 @@ namespace GnomerFallout
         static_assert(kOozeEveryMs >= kOozeWarnMs + 500, "VF6 cadence");
         static_assert(kBeatEveryMs.heroic >= kSloughSwellMs + 500, "VF3/VF4 cadence");
         static_assert(kHalfLifeEveryMs >= kHalfLifeCastMs + 500, "VF9 cadence");
+        // A slipped bar always clears the next beat: slip + bar + guard fit inside one heroic beat.
+        static_assert(kBeatEveryMs.heroic > kHalfLifeBeatSlipMs + kHalfLifeCastMs + kHalfLifeBeatGuardMs,
+            "VF9 beat slip");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -536,7 +547,7 @@ namespace GnomerFallout
         return Tune::kOozePct(heroic) * SaturatedFactor(saturated);
     }
 
-    // VF9: his heal for `shed` doses (0.5% of his maximum health each), rounded.
+    // VF9: his heal for `shed` doses (0.25% of his maximum health each), rounded.
     inline std::uint32_t HalfLifeHeal(std::uint32_t maxHealth, std::uint32_t shed)
     {
         double const v = double(maxHealth) * Tune::kHalfLifeHealPctPerDose / 100.0 * double(shed);
@@ -582,22 +593,55 @@ namespace GnomerFallout
             due = now + firstMs;
             every = everyMs;
             on = true;
+            fired = false;
+            slipped = false;
         }
+
+        std::uint64_t last = 0;     // when it last fired (valid once `fired`)
+        bool fired = false;
+        std::uint64_t slot = 0;     // a slipped beat's own cadence slot (valid while `slipped`)
+        bool slipped = false;
 
         bool Due(std::uint64_t now) const { return on && now >= due; }
 
-        // The beat fired at `now`: the next one.
+        // The beat fired at `now`: the next one (a slipped beat counts on from its own slot, so the cadence holds).
         void Fired(std::uint64_t now)
         {
-            due = std::max<std::uint64_t>(due + every, now + every / 2);
+            std::uint64_t const base = slipped ? slot : due;
+            due = std::max<std::uint64_t>(base + every, now + every / 2);
+            last = now;
+            fired = true;
+            slipped = false;
         }
 
         // A refused firing (a bar the engine refused): again in `ms`.
         void Retry(std::uint64_t now, std::uint32_t ms) { due = now + ms; }
 
+        // HEROIC-2 C: hold this firing until `until` without moving the cadence (the next one counts from the slot).
+        void Slip(std::uint64_t until)
+        {
+            if (!slipped)
+                slot = due;
+            slipped = true;
+            due = until;
+        }
+
         void Stop() { on = false; }
         std::uint64_t InMs(std::uint64_t now) const { return on && due > now ? due - now : 0; }
     };
+
+    // HEROIC-2 C: when a Half-Life due at `now` may start, given the Volley/Slough beat: `now` when it is clear of
+    // it, else kHalfLifeBeatSlipMs after the beat it would land on (the one that fired under kHalfLifeBeatSlipMs ago,
+    // or the next one when that is due before the bar's end plus kHalfLifeBeatGuardMs).
+    inline std::uint64_t HalfLifeClearOfBeat(std::uint64_t now, Beat const& beat,
+        std::uint32_t barMs = Tune::kHalfLifeCastMs)
+    {
+        if (beat.fired && now < beat.last + Tune::kHalfLifeBeatSlipMs)
+            return beat.last + Tune::kHalfLifeBeatSlipMs;
+        if (beat.on && beat.due <= now + barMs + Tune::kHalfLifeBeatGuardMs)
+            return beat.due + Tune::kHalfLifeBeatSlipMs;
+        return now;
+    }
 
     // How many times each beat fires in `fightMs` (the host test's timeline check: no beat is starved).
     struct BeatCounts
@@ -605,6 +649,7 @@ namespace GnomerFallout
         std::uint32_t volleys = 0;
         std::uint32_t oozes = 0;
         std::uint32_t halfLifes = 0;
+        std::vector<std::uint64_t> halfLifeAt;      // when each Half-Life started (after its beat slip)
     };
 
     inline BeatCounts SimulateBeats(bool heroic, std::uint64_t fightMs, std::uint32_t stepMs = 100)
@@ -631,8 +676,15 @@ namespace GnomerFallout
             }
             if (halfLife.Due(now))
             {
-                ++counts.halfLifes;
-                halfLife.Fired(now);
+                std::uint64_t const clear = HalfLifeClearOfBeat(now, volley);
+                if (clear > now)
+                    halfLife.Slip(clear);
+                else
+                {
+                    ++counts.halfLifes;
+                    counts.halfLifeAt.push_back(now);
+                    halfLife.Fired(now);
+                }
             }
         }
         return counts;

@@ -258,7 +258,7 @@ class FalloutDeclarationTest(unittest.TestCase):
         self.assertEqual((_value("kLeakEveryMs"), _value("kLeakPoolYd")), (10000, 4))
         self.assertEqual((_value("kMeltdownPct"), _value("kMeltdownYd")), (5, 6))
         self.assertEqual((_value("kHalfLifeFirstMs"), _value("kHalfLifeEveryMs"), _value("kHalfLifeYd"),
-                          _value("kHalfLifeHealPctPerDose"), _value("kHalfLifeBotStacks")), (30000, 30000, 10, 0.5, 8))
+                          _value("kHalfLifeHealPctPerDose"), _value("kHalfLifeBotStacks")), (30000, 30000, 10, 0.25, 4))
 
     def test_the_cpp_keeps_the_rules(self):
         code = _code(self.cpp)
