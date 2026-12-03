@@ -202,6 +202,12 @@ so db-import and the dbc-tools replay see one history.
 | `src/Uldaman/UldamanHardModeItemsLogic.h` | Pure: Uldaman item effect ids (214680-214686, 301200), item spell test, march path and steps, knockback rule, Choker school memory, Disk record and replay split |
 | `src/ZulGurub/hard_mode_items.cpp` | Zul'Gurub hard mode item scripts (`spell_zg_item_*`): Wings of Vengeance, the Censer of Serenity and Blessed Ground, the Broodmother's Silk Leggings and Spiderling Bite, Bethekk's Shroud, the Mark of Arlokk and its panther, Heartspike and Corrupted Blood, the Bulwark of the Five Loa and the loa aids, the Scepter of the Soulflayer, and the shared one-roll-per-cast and wound-on-hit procs; `AddSC_zg_hard_mode_items()` |
 | `src/ZulGurub/ZulGurubHardModeItemsLogic.h` | Pure, host-tested by `tests/zul_gurub_hard_mode_items_test.cpp`: Zul'Gurub item effect and creature ids and slices (216420-216499, 301340-301349), the once-per-cast stamp, payout victim rule, Censer heal pick, spiderling and panther stay rules, enemy eligibility, Corrupted Blood jump and spread rules, the loa picker and the Scepter's rolls |
+| `src/ZulGurub/ZulGurubRework.h` | Pure: entries, 19 states (slots 0-12 the stock data ids, encounter order kept per slot, not bit; 13-18 the hard mode kills of the five priests and Hakkar), data ids (offerings, pull latches, aspects, ladder, summons, GM), DT-RH's encounter pairing, slices and creature ranges per WP, the gameobject block, the loa and the altars, the altar verdicts and texts, `PullArmed`, the aspects, the summon rules, the wave switch `kWave2Bound`, places, the "ZR1" save with the stock "Z G" reader |
+| `src/ZulGurub/instance_zulgurub_rework.cpp` | Instance (stock name, replaced at load; the stock creature, gameobject and spell scripts stay): every stock data id and GetGuidData key (plus the Vilebranch Speaker, Df-18), Arlokk's forcefield, the offerings (heroic, held through wipes, ended by the priest's death or a clean), the pull latch and the hard mode kill slots, Hakkar's aspects and the GM override, the Edge's spell credit at its DONE (Df-17), the one summon path for the Edge and Gahz'ranka with the bodies restored after a reload (Df-16), Hakkar Power retired (ruling 9) |
+| `src/ZulGurub/ZulGurubKit.{h,cpp}` | Glue: `ZgInstance`, `SlotState`, `IsHardModePull`, `AspectMask`, `IsBotPlayer`, `UseAltar`, `SummonEncounter`, `GrantGodslayer`; `go_zg_altar` (the five altars: offer and clean, bots refused, lit while armed) and `spell_zg_blood_offering` (never lethal) |
+| `src/ZulGurub/ZulGurubTestCommand.{h,cpp}` | The `.dbtest zg` shell (shell 12 of `kMaxShells` 16), `health`, `count`, `pull`, `summon`, `hardmode`, `aspects`, `lockout`, `wave`, `go` and `boss` |
+| `src/ZulGurub/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D10) on the raid boss frame (`DungeonKit::RaidBossAI`); wave 1 (the five priests) registers always, wave 2 only while `kWave2Bound` |
+| `src/ZulGurub/<boss>_hard_mode.cpp`, `<Boss>HardModeLogic.h` | The six hard modes (D1H-D5H, D10H); each fights on its boss's AI through the `<Boss>Fight.h` hooks its boss WP writes |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -226,6 +232,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/zul_farrak_test.cpp`, `tests/zf_<boss>_test.cpp` | The Zul'Farrak skeleton and each WP |
 | `tests/gnomeregan_test.cpp`, `tests/gnomer_<boss>_test.cpp` | The Gnomeregan skeleton and each WP |
 | `tests/uldaman_test.cpp`, `tests/uldaman_<boss>_test.cpp` | The Uldaman skeleton and each WP |
+| `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -476,6 +483,25 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `keepers` | `info` `state` `wake` `trample` `fault` `boulder` `shell` `restless` (heroic) `reset` (the trial back to dormant) |
 | `archaedas` | `info` `state` `wake` `tremor` `harden` `guardians` `warders` `heroic [0\|1]` |
 | `makers` | `state` `reshuffle` `hammer [holy\|arcane]` (the selected player, else a random one) `wall` (start the Wall of Stone, or one more wall) |
+
+## Zul'Gurub `.dbtest zg` subcommands
+
+`.dbtest zg <key> <subcommand>` (GM, map 309). `ZulGurubTestCommand.h` gives the arguments; `state` adds the
+offerings, the pull latches, the aspects, the ladder, the summons and the raid frame's knobs and live fight.
+
+| Key | Subcommands |
+| --- | --- |
+| `health` | `<pct>`: the raid frame's test health scale for the next raid boss pull in this instance (1-100, 100 clears; refused while a fight runs) |
+| `count` | `<n>`: the held count for the next pull, exactly n (0 clears; 0-80) |
+| `pull` | `<jeklik\|venoxis\|marli\|arlokk\|thekal\|hakkar\|mandokir\|jindo\|gahzranka\|edge>`: pull now (the frame's `PullNow`: the nearest living non-GM player); a stock AI attacks that player |
+| `summon` | `<edge\|gahz>`: the item summon (Df-36: lootable, credited, logged as a test) |
+| `hardmode` | `<priest\|hakkar> <on\|off>`: a priest's offering (heroic; never while it fights or is dead); `hakkar`: the aspect override (on all five, off none) |
+| `aspects` | `<0-5\|clear>`: Hakkar's aspects for his next pull (the first n loa in drink order), or back to the earned ones |
+| `lockout` | (none): read only: the instance id, difficulty, reset time and each player's bind (perm or not) |
+| `wave` | (none): the wave switch and each encounter's live ScriptName |
+| `go` | `<entrance\|<boss key>\|altar-hireek\|altar-hethiss\|altar-shadra\|altar-shirvallah\|altar-bethekk>`: teleport |
+| `boss` | `<slot> <state>`: set a slot's state |
+| `jeklik` ... `edge`, `jeklikhm` ... `hakkarhm` | `info` (the S0 stubs); each boss and hard mode WP adds its own |
 
 ## T1 world bosses `.wbtest` subcommands
 

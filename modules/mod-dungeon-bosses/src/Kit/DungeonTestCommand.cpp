@@ -126,7 +126,8 @@ namespace
         }
 
     public:
-        static std::size_t constexpr kMaxShells = 12;
+        // Zul'Gurub is shell 12; the raids after it need room (HANDOFF Df-3, Zul'Gurub WP-S0: 12 -> 16).
+        static std::size_t constexpr kMaxShells = 16;
 
         template <std::size_t... I>
         static auto ListThunks(std::index_sequence<I...>)
