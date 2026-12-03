@@ -1,0 +1,935 @@
+/*
+ * mod-dungeon-bosses, Zul'Gurub: the hard mode item effects (the Zul'Gurub gear stage; designer text:
+ * docs/dungeons/zul-gurub-rework.md ## Loot, the six "Hard mode" tables). The spells are
+ * apps/dbc-tools/source/items/zul_gurub_hard_mode_effects.py; every damage and heal number is potency, so nothing here
+ * sizes a hit. Every hard mode item has one tier (81 Epic): no per-tier copies, the scripts cast the base ids. The list
+ * effects (zul_gurub_effects.py, 216400-216419) are pure data and have no script here.
+ *
+ * ZGG-FX1 (Jeklik, Venoxis, Mar'li):
+ *   spell_zg_item_wings_of_vengeance         216421 Wings of Vengeance (Equip). One roll per cast; a proc sends the
+ *                                            dive 216422 at the enemy just hit, when it is in combat.
+ *   spell_zg_item_censer_of_serenity         216425 Censer of Serenity (Equip). One roll per cast of a direct heal;
+ *                                            a proc casts 216426 (one poison) on the healed ally and 216427 (the
+ *                                            blessed ground) at its feet, replacing the wearer's last circle.
+ *   spell_zg_item_blessed_ground             216427 Blessed Ground. Each pulse heals the most injured group members
+ *                                            in the circle (216428).
+ *   spell_zg_item_broodmothers_silk_leggings 216430 Broodmother's Silk Leggings (Equip). One roll per damaging cast;
+ *                                            a proc casts 216431 on the enemy hit (the wearer's last bite ends first).
+ *   spell_zg_item_spiderling_bite            216431 Spiderling Bite. Hatches the look-only spiderling (301340) beside
+ *                                            the target, bites with it on each tick, and ends with it when the
+ *                                            target dies or the wearer dies or leaves combat.
+ * Hir'eek's Screech (216420), Hethiss's Shed Fang (216423, 216424) and Shadra's Spinneret (216429) are pure data.
+ *
+ * ZGG-FX2 (Thekal, Arlokk, Hakkar):
+ *   spell_zg_item_one_roll_per_cast          216450 Shirvallah's Oath, 216467 Staff of the Blood Pledge
+ *                                            (PROC_TRIGGER_SPELL self buffs). A cast reaches the roll once.
+ *   spell_zg_item_wound_on_hit               216452 Tiger's Rend, 216459 Zin'rokh, Devourer of Worlds, 216465
+ *                                            Bloodletter's Longbow (PROC_TRIGGER_SPELL on the enemy hit). One roll
+ *                                            per cast; only an enemy in combat with no breakable crowd control.
+ *   spell_zg_item_bethekks_shroud            216454 Bethekk's Shroud (Equip). Each attack restarts the idle clock; the
+ *                                            stalk 216455 comes after 3 sec; the next landed attack spends it on the
+ *                                            ambush 216456.
+ *   spell_zg_item_mark_of_arlokk             216457 Mark of Arlokk (Equip). One roll per cast; a proc marks the
+ *                                            enemy hit with 216458 (the wearer's last mark ends first).
+ *   spell_zg_item_shadow_panther             216458 Mark of Arlokk (the mark). Brings the look-only panther (301341)
+ *                                            beside the target, bites with it on each tick, ends with it.
+ *   spell_zg_item_heartspike                 216462 Heartspike of the Blood God (Equip). One roll per damaging cast;
+ *                                            a proc casts 216463 on the enemy hit (never a player side unit).
+ *   spell_zg_item_corrupted_blood            216463 and 216464 Corrupted Blood. Ends with the wearer's death or
+ *                                            combat or the carrier's; the first infection passes 216464 to one
+ *                                            nearby engaged enemy a tick, up to its cap; copies never spread.
+ *   spell_zg_item_bulwark_of_the_five_loa    216469 Bulwark of the Five Loa (Equip). A block may call one loa aid
+ *                                            (216470-216474) at random.
+ *   spell_zg_item_loa_aid                    216470-216474 the loa aids. The look-only loa (301342-301346) follows
+ *                                            the wearer; Shirvallah pounces the wearer's target (216475).
+ *   spell_zg_item_scepter_of_the_soulflayer  216476 Scepter of the Soulflayer (Equip). One roll per cast of a direct
+ *                                            heal; a proc siphons the nearest engaged enemy (216477) and heals the
+ *                                            most injured group members around the wearer (216478).
+ *
+ * Every payout logs one DEBUG line, "zg-items <effect> ...", in module.dungeonbosses.
+ */
+
+#include "Cell.h"
+#include "CellImpl.h"
+#include "Creature.h"
+#include "DynamicObject.h"
+#include "EngagementMechanics.h"
+#include "GameTime.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
+#include "Group.h"
+#include "Log.h"
+#include "ObjectAccessor.h"
+#include "Player.h"
+#include "Random.h"
+#include "ScriptMgr.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
+#include "TemporarySummon.h"
+#include "Unit.h"
+#include "ZulGurubHardModeItemsLogic.h"
+#include <list>
+#include <vector>
+
+using namespace ZulGurubHardModeItems;
+
+namespace
+{
+    constexpr char const* kLog = "module.dungeonbosses";
+
+    uint64 NowMs()
+    {
+        return static_cast<uint64>(GameTime::GetGameTimeMS().count());
+    }
+
+    CastStamp StampOf(Spell const* spell)
+    {
+        if (!spell)
+            return CastStamp{};
+        return CastStamp{ spell, spell->GetSpellInfo()->Id, spell->m_cast_count,
+            CastMoment(spell->GetDelayStart(), NowMs()) };
+    }
+
+    // True the first time a cast reaches the proc check, false for its later targets (an auto attack, with no spell,
+    // is always a first time). Called from DoCheckProc, before the engine's chance roll.
+    bool FirstRollOfCast(CastStamp& rolled, Spell const* spell)
+    {
+        CastStamp const now = StampOf(spell);
+        if (SameCast(rolled, now))
+            return false;
+        rolled = now;
+        return true;
+    }
+
+    PayoutTarget StateOf(Unit* wearer, Unit* victim)
+    {
+        PayoutTarget state;
+        state.alive = victim->IsAlive();
+        state.attackable = wearer->IsValidAttackTarget(victim);
+        state.inCombat = victim->IsInCombat();
+        state.breakableCrowdControl = victim->HasBreakableByDamageCrowdControlAura(wearer);
+        return state;
+    }
+
+    // The group members (the wearer alone without a group) within `radius` of `center` and in its sight, players
+    // only (never a pet), as the pick's input; MostInjured drops the unhurt and the dead.
+    std::vector<Ally> AlliesAround(Player* wearer, WorldObject const* center, float radius)
+    {
+        std::vector<Ally> allies;
+        auto consider = [&](Player* member)
+        {
+            if (!member || !member->IsInWorld() || !member->IsAlive() || member->GetMap() != center->GetMap()
+                || !center->IsWithinDistInMap(member, radius) || !center->IsWithinLOSInMap(member))
+                return;
+            allies.push_back(Ally{ member->GetGUID().GetRawValue(), member->GetHealth(), member->GetMaxHealth() });
+        };
+        if (Group* group = wearer->GetGroup())
+        {
+            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+                consider(ref->GetSource());
+        }
+        else
+            consider(wearer);
+        return allies;
+    }
+}
+
+// =====================================================================================================================
+// Jeklik
+
+// 216421 Wings of Vengeance: landed attacks may send a bat diving at the target.
+class spell_zg_item_wings_of_vengeance : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_wings_of_vengeance);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_VENGEFUL_DIVE });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsAlive())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return PayoutReaches(StateOf(wearer, victim), false);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim)
+            return;
+
+        wearer->CastSpell(victim, SPELL_VENGEFUL_DIVE, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items wings {} dove at {}", wearer->GetGUID().ToString(), victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_wings_of_vengeance::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_wings_of_vengeance::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
+// =====================================================================================================================
+// Venoxis
+
+// 216425 Censer of Serenity: a direct heal may cleanse a poison and bless the ground under the healed ally.
+class spell_zg_item_censer_of_serenity : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_censer_of_serenity);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SERENE_CLEANSE, SPELL_BLESSED_GROUND, SPELL_BLESSED_GROUND_HEAL });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        HealInfo const* heal = eventInfo.GetHealInfo();
+        SpellInfo const* healSpell = heal ? heal->GetSpellInfo() : nullptr;
+        if (!healSpell || !GetTarget()->IsPlayer() || !GetTarget()->IsAlive())
+            return false;
+
+        Spell const* spell = eventInfo.GetProcSpell();
+        HealEvent event;
+        event.spellId = healSpell->Id;
+        event.amount = heal->GetHeal();
+        event.hasTarget = eventInfo.GetActionTarget() != nullptr;
+        event.fromItem = spell && spell->m_CastItem;
+        event.ignoresCasterModifiers = healSpell->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS);
+        if (!CenserRolls(event))
+            return false;
+        return FirstRollOfCast(_rolled, spell);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* healed = eventInfo.GetActionTarget();
+        if (!healed || !healed->IsInWorld())
+            return;
+
+        wearer->CastSpell(healed, SPELL_SERENE_CLEANSE, true, nullptr, aurEff);
+        // One circle per wearer: the new one replaces the last (the internal cooldown already outlasts it).
+        wearer->RemoveDynObject(SPELL_BLESSED_GROUND);
+        wearer->RemoveAurasDueToSpell(SPELL_BLESSED_GROUND);
+        wearer->CastSpell(healed->GetPositionX(), healed->GetPositionY(), healed->GetPositionZ(), SPELL_BLESSED_GROUND,
+            true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items censer {} blessed the ground at {}", wearer->GetGUID().ToString(),
+            healed->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_censer_of_serenity::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_censer_of_serenity::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
+// 216427 Blessed Ground: each pulse of the wearer's aura heals the most injured group members in the circle.
+class spell_zg_item_blessed_ground : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_blessed_ground);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_BLESSED_GROUND_HEAL });
+    }
+
+    void HandlePulse(AuraEffect const* aurEff)
+    {
+        Player* wearer = GetTarget()->ToPlayer();
+        if (!wearer || !wearer->IsAlive())
+            return;
+        DynamicObject* zone = wearer->GetDynObject(SPELL_BLESSED_GROUND);
+        if (!zone)
+            return;
+
+        std::vector<Ally> const picks = MostInjured(AlliesAround(wearer, zone, zone->GetRadius()),
+            aurEff->GetAmount());
+        for (Ally const& pick : picks)
+            if (Player* ally = ObjectAccessor::GetPlayer(*wearer, ObjectGuid(pick.id)))
+                wearer->CastSpell(ally, SPELL_BLESSED_GROUND_HEAL, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items blessed ground {} healed {}", wearer->GetGUID().ToString(), picks.size());
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_blessed_ground::HandlePulse, EFFECT_1,
+            SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
+
+// =====================================================================================================================
+// Mar'li
+
+// 216430 Broodmother's Silk Leggings: a damaging spell may hatch a spiderling that bites the target.
+class spell_zg_item_broodmothers_silk_leggings : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_broodmothers_silk_leggings);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SPIDERLING_BITE });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsAlive() || !wearer->IsInCombat())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return PayoutReaches(StateOf(wearer, victim), true);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim)
+            return;
+
+        // One spiderling per wearer: the last bite (and its spiderling) ends first, on whichever enemy it was.
+        if (Unit* last = ObjectAccessor::GetUnit(*wearer, _lastVictim))
+            last->RemoveAura(SPELL_SPIDERLING_BITE, wearer->GetGUID());
+        wearer->CastSpell(victim, SPELL_SPIDERLING_BITE, true, nullptr, aurEff);
+        _lastVictim = victim->GetGUID();
+        LOG_DEBUG(kLog, "zg-items silk {} hatched a spiderling on {}", wearer->GetGUID().ToString(),
+            victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_broodmothers_silk_leggings::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_broodmothers_silk_leggings::HandleProc, EFFECT_0,
+            SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+    ObjectGuid _lastVictim;
+};
+
+// 216431 Spiderling Bite: the wearer's own spiderling bites on every tick and leaves when the bite ends. The damage
+// itself is the aura's periodic tick (potency), untouched here.
+class spell_zg_item_spiderling_bite : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_spiderling_bite);
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* wearer = GetCaster();
+        Unit* target = GetTarget();
+        if (!wearer || !target->IsInWorld())
+            return;
+
+        Position const beside = target->GetFirstCollisionPosition(SpiderlingDistance(target->GetCombatReach()),
+            target->GetRelativeAngle(wearer));
+        TempSummon* spiderling = wearer->SummonCreature(NPC_BROODMOTHERS_SPIDERLING, beside, TEMPSUMMON_TIMED_DESPAWN,
+            kSpiderlingStayMs);
+        if (!spiderling)
+            return;
+        spiderling->SetReactState(REACT_PASSIVE);
+        spiderling->AttackStop();
+        spiderling->SetFacingToObject(target);
+        spiderling->GetMotionMaster()->MoveChase(target);
+        _spiderling = spiderling->GetGUID();
+    }
+
+    void HandleTick(AuraEffect const* /*aurEff*/)
+    {
+        Unit* wearer = GetCaster();
+        Unit* target = GetTarget();
+        if (!SpiderlingStays(wearer && wearer->IsAlive(), wearer && wearer->IsInCombat(), target->IsAlive()))
+        {
+            PreventDefaultAction();
+            SetDuration(0);
+            return;
+        }
+
+        if (Creature* spiderling = ObjectAccessor::GetCreature(*target, _spiderling))
+        {
+            spiderling->SetFacingToObject(target);
+            spiderling->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
+        }
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Creature* spiderling = ObjectAccessor::GetCreature(*GetTarget(), _spiderling))
+            spiderling->DespawnOrUnsummon();
+        _spiderling.Clear();
+        LOG_DEBUG(kLog, "zg-items spiderling on {} ended", GetTarget()->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_zg_item_spiderling_bite::HandleApply, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_spiderling_bite::HandleTick, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_zg_item_spiderling_bite::HandleRemove, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+    }
+
+    ObjectGuid _spiderling;
+};
+
+// =====================================================================================================================
+// ZGG-FX2: Thekal, Arlokk and Hakkar
+
+namespace
+{
+    // A player, or any unit a player controls (a pet, a guardian, a charmed player): never a target of an item payout
+    // that picks or spreads on its own.
+    bool PlayerSide(Unit const* unit)
+    {
+        return unit->IsPlayer() || unit->IsControlledByPlayer();
+    }
+
+    // The nearest enemy within `radius` of `from` that NearestEligible accepts (alive, attackable, fighting the
+    // wearer or the group, in sight of `from`, no breakable crowd control, never a player side unit; with `spread`,
+    // not already carrying the wearer's Corrupted Blood). `from` itself is never picked. One search of the radius.
+    Unit* PickNearestEnemy(Player* wearer, WorldObject* from, float radius, bool spread)
+    {
+        std::list<Unit*> nearby;
+        Acore::AnyUnfriendlyUnitInObjectRangeCheck check(from, wearer, radius);
+        Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(from, nearby, check);
+        Cell::VisitObjects(from, searcher, radius);
+
+        std::vector<Unit*> units;
+        std::vector<EnemyCandidate> candidates;
+        for (Unit* enemy : nearby)
+        {
+            if (enemy == from || enemy == wearer)
+                continue;
+            EnemyCandidate candidate;
+            candidate.id = enemy->GetGUID().GetRawValue();
+            candidate.distance = from->GetDistance(enemy);
+            candidate.alive = enemy->IsAlive();
+            candidate.attackable = wearer->IsValidAttackTarget(enemy);
+            candidate.engaged = Engagement::IsEngagedWithOwnerOrGroup(enemy, wearer);
+            candidate.inSight = from->IsWithinLOSInMap(enemy);
+            candidate.playerSide = PlayerSide(enemy);
+            candidate.breakableCrowdControl = enemy->HasBreakableByDamageCrowdControlAura(wearer);
+            candidate.carriesBlood = spread && (enemy->HasAura(SPELL_CORRUPTED_BLOOD, wearer->GetGUID())
+                || enemy->HasAura(SPELL_CORRUPTED_BLOOD_SPREAD, wearer->GetGUID()));
+            units.push_back(enemy);
+            candidates.push_back(candidate);
+        }
+        int const pick = NearestEligible(candidates, radius);
+        return pick < 0 ? nullptr : units[std::size_t(pick)];
+    }
+}
+
+// 216450 Shirvallah's Oath and 216467 Staff of the Blood Pledge: PROC_TRIGGER_SPELL self buffs. A cast reaches the
+// spell_proc roll once (an area spell or a chain heal that crits several targets adds one stack, rolls one Favor).
+class spell_zg_item_one_roll_per_cast : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_one_roll_per_cast);
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        if (!GetTarget()->IsAlive() || !eventInfo.GetActionTarget())
+            return false;
+        return FirstRollOfCast(_rolled, eventInfo.GetProcSpell());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_one_roll_per_cast::CheckProc);
+    }
+
+    CastStamp _rolled;
+};
+
+// 216452 Tiger's Rend, 216459 Zin'rokh, Devourer of Worlds and 216465 Bloodletter's Longbow: PROC_TRIGGER_SPELL
+// payouts on the enemy hit. One roll per cast, and only on an enemy alive, attackable, in combat and not under a
+// crowd control damage breaks (a bleed ticks later; the drink keeps the same rule).
+class spell_zg_item_wound_on_hit : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_wound_on_hit);
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsAlive())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return PayoutReaches(StateOf(wearer, victim), true);
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_wound_on_hit::CheckProc);
+    }
+
+    CastStamp _rolled;
+};
+
+// 216454 Bethekk's Shroud: every attack restarts the clock; after the idle seconds (effect 2's amount) the wearer
+// stalks (216455), and the next landed attack on an enemy in combat spends the stalk on the ambush (216456).
+class spell_zg_item_bethekks_shroud : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_bethekks_shroud);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_BETHEKKS_STALK, SPELL_BETHEKKS_AMBUSH });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        return GetTarget()->IsAlive() && eventInfo.GetActionTarget();
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        _lastAttackMs = NowMs();
+        if (!victim || victim == wearer || !LandedHit(eventInfo.GetHitMask())
+            || !wearer->HasAura(SPELL_BETHEKKS_STALK) || !PayoutReaches(StateOf(wearer, victim), false))
+            return;
+
+        wearer->RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK);
+        wearer->CastSpell(victim, SPELL_BETHEKKS_AMBUSH, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items shroud {} ambushed {}", wearer->GetGUID().ToString(), victim->GetGUID().ToString());
+    }
+
+    void HandleClock(AuraEffect const* aurEff)
+    {
+        Unit* wearer = GetTarget();
+        if (!wearer->IsAlive() || wearer->HasAura(SPELL_BETHEKKS_STALK))
+            return;
+        if (StalkReady(NowMs(), _lastAttackMs, aurEff->GetAmount()))
+            wearer->CastSpell(wearer, SPELL_BETHEKKS_STALK, true, nullptr, aurEff);
+    }
+
+    // Taking the Shroud off takes the stalk with it.
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        GetTarget()->RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK);
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_bethekks_shroud::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_bethekks_shroud::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_bethekks_shroud::HandleClock, EFFECT_1,
+            SPELL_AURA_PERIODIC_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_zg_item_bethekks_shroud::HandleRemove, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+
+    uint64 _lastAttackMs = 0;
+};
+
+// 216457 Mark of Arlokk: an attack or damaging spell may mark the enemy hit; the wearer's last mark ends first.
+class spell_zg_item_mark_of_arlokk : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_mark_of_arlokk);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_MARK_OF_ARLOKK_MARK });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsAlive() || !wearer->IsInCombat())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return PayoutReaches(StateOf(wearer, victim), true);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim)
+            return;
+
+        // One panther per wearer: the last mark (and its panther) ends first, on whichever enemy it was.
+        if (Unit* last = ObjectAccessor::GetUnit(*wearer, _lastVictim))
+            last->RemoveAura(SPELL_MARK_OF_ARLOKK_MARK, wearer->GetGUID());
+        wearer->CastSpell(victim, SPELL_MARK_OF_ARLOKK_MARK, true, nullptr, aurEff);
+        _lastVictim = victim->GetGUID();
+        LOG_DEBUG(kLog, "zg-items mark {} marked {}", wearer->GetGUID().ToString(), victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_mark_of_arlokk::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_mark_of_arlokk::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+    ObjectGuid _lastVictim;
+};
+
+// 216458 Mark of Arlokk (the mark): the wearer's shadow panther bites on every tick and leaves when the mark ends. The
+// damage itself is the aura's periodic tick (potency), untouched here.
+class spell_zg_item_shadow_panther : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_shadow_panther);
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* wearer = GetCaster();
+        Unit* target = GetTarget();
+        if (!wearer || !target->IsInWorld())
+            return;
+
+        Position const beside = target->GetFirstCollisionPosition(SpiderlingDistance(target->GetCombatReach()),
+            target->GetRelativeAngle(wearer));
+        TempSummon* panther = wearer->SummonCreature(NPC_SHADOW_PANTHER, beside, TEMPSUMMON_TIMED_DESPAWN,
+            kPantherStayMs);
+        if (!panther)
+            return;
+        panther->SetReactState(REACT_PASSIVE);
+        panther->AttackStop();
+        panther->SetFacingToObject(target);
+        panther->GetMotionMaster()->MoveChase(target);
+        _panther = panther->GetGUID();
+    }
+
+    void HandleTick(AuraEffect const* /*aurEff*/)
+    {
+        Unit* wearer = GetCaster();
+        Unit* target = GetTarget();
+        if (!PantherStays(wearer && wearer->IsAlive(), wearer && wearer->IsInCombat(), target->IsAlive()))
+        {
+            PreventDefaultAction();
+            SetDuration(0);
+            return;
+        }
+
+        if (Creature* panther = ObjectAccessor::GetCreature(*target, _panther))
+        {
+            panther->SetFacingToObject(target);
+            panther->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
+        }
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Creature* panther = ObjectAccessor::GetCreature(*GetTarget(), _panther))
+            panther->DespawnOrUnsummon();
+        _panther.Clear();
+        LOG_DEBUG(kLog, "zg-items mark on {} ended", GetTarget()->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_zg_item_shadow_panther::HandleApply, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_shadow_panther::HandleTick, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_zg_item_shadow_panther::HandleRemove, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
+    }
+
+    ObjectGuid _panther;
+};
+
+// 216462 Heartspike of the Blood God: a damaging spell may give the enemy hit Corrupted Blood (216463). Never a
+// player or a unit a player controls, never an enemy out of combat or under a crowd control damage breaks.
+class spell_zg_item_heartspike : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_heartspike);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_CORRUPTED_BLOOD, SPELL_CORRUPTED_BLOOD_SPREAD });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsPlayer() || !wearer->IsAlive() || !wearer->IsInCombat())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return BloodTakes(StateOf(wearer, victim), PlayerSide(victim));
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim)
+            return;
+
+        wearer->CastSpell(victim, SPELL_CORRUPTED_BLOOD, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items heartspike {} infected {}", wearer->GetGUID().ToString(),
+            victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_heartspike::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_heartspike::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
+// 216463 and 216464 Corrupted Blood. Each tick ends the blood unless the wearer and the carrier are both alive and in
+// combat. The first infection (216463) also passes a spread copy (216464) to the nearest eligible enemy within its
+// effect 2 radius of the carrier, one a tick, up to its effect 2 amount; a copy never spreads (linear).
+class spell_zg_item_corrupted_blood : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_corrupted_blood);
+
+    void HandleTick(AuraEffect const* aurEff)
+    {
+        Unit* caster = GetCaster();
+        Player* wearer = caster ? caster->ToPlayer() : nullptr;
+        Unit* carrier = GetTarget();
+        if (!BloodStays(wearer && wearer->IsAlive(), wearer && wearer->IsInCombat(), carrier->IsAlive(),
+            carrier->IsInCombat()))
+        {
+            PreventDefaultAction();
+            SetDuration(0);
+            return;
+        }
+
+        AuraEffect const* cap = GetEffect(EFFECT_1);
+        if (!cap || !BloodJumps(GetId(), _jumps, cap->GetAmount()))
+            return;
+        float const radius = GetSpellInfo()->Effects[EFFECT_1].CalcRadius(wearer);
+        if (Unit* next = PickNearestEnemy(wearer, carrier, radius, true))
+        {
+            wearer->CastSpell(next, SPELL_CORRUPTED_BLOOD_SPREAD, true, nullptr, aurEff);
+            ++_jumps;
+            LOG_DEBUG(kLog, "zg-items corrupted blood {} jumped to {} ({})", carrier->GetGUID().ToString(),
+                next->GetGUID().ToString(), _jumps);
+        }
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_corrupted_blood::HandleTick, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE);
+    }
+
+    int32 _jumps = 0;
+};
+
+// 216469 Bulwark of the Five Loa: a blocked hit may call one of the five loa (216470-216474) at random.
+class spell_zg_item_bulwark_of_the_five_loa : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_bulwark_of_the_five_loa);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SHIRVALLAHS_AID, SPELL_BETHEKKS_AID, SPELL_HETHISS_AID, SPELL_HIREEKS_AID,
+            SPELL_SHADRAS_AID });
+    }
+
+    bool CheckProc(ProcEventInfo& /*eventInfo*/)
+    {
+        Unit* wearer = GetTarget();
+        return wearer->IsPlayer() && wearer->IsAlive() && wearer->IsInCombat();
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        uint32 const aid = LoaAidForRoll(urand(0, kLoaCount - 1));
+        wearer->CastSpell(wearer, aid, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items bulwark {} called {}", wearer->GetGUID().ToString(), aid);
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_bulwark_of_the_five_loa::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_bulwark_of_the_five_loa::HandleProc, EFFECT_0,
+            SPELL_AURA_DUMMY);
+    }
+};
+
+// 216470-216474 the five loa aids: the look-only loa follows the wearer for the aid and leaves when it ends or the
+// wearer dies or leaves combat. Shirvallah's pulse also pounces the wearer's target (216475).
+class spell_zg_item_loa_aid : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_loa_aid);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_TIGERS_POUNCE });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* wearer = GetTarget();
+        uint32 const entry = LoaCreatureFor(GetId());
+        if (!entry || !wearer->IsInWorld())
+            return;
+
+        Position const behind = wearer->GetFirstCollisionPosition(kLoaFollowDistance, float(M_PI));
+        TempSummon* loa = wearer->SummonCreature(entry, behind, TEMPSUMMON_TIMED_DESPAWN, kLoaStayMs);
+        if (!loa)
+            return;
+        loa->SetReactState(REACT_PASSIVE);
+        loa->AttackStop();
+        loa->GetMotionMaster()->MoveFollow(wearer, kLoaFollowDistance, float(M_PI));
+        _loa = loa->GetGUID();
+    }
+
+    void HandlePulse(AuraEffect const* aurEff)
+    {
+        Unit* wearer = GetTarget();
+        if (!LoaStays(wearer->IsAlive(), wearer->IsInCombat()))
+        {
+            SetDuration(0);
+            return;
+        }
+        if (GetId() != SPELL_SHIRVALLAHS_AID)
+            return;
+
+        Unit* victim = wearer->GetVictim();
+        if (!victim || PlayerSide(victim) || !PayoutReaches(StateOf(wearer, victim), true))
+            return;
+        wearer->CastSpell(victim, SPELL_TIGERS_POUNCE, true, nullptr, aurEff);
+        if (Creature* loa = ObjectAccessor::GetCreature(*wearer, _loa))
+        {
+            loa->SetFacingToObject(victim);
+            loa->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
+        }
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        if (Creature* loa = ObjectAccessor::GetCreature(*GetTarget(), _loa))
+            loa->DespawnOrUnsummon();
+        _loa.Clear();
+        LOG_DEBUG(kLog, "zg-items loa {} left {}", GetId(), GetTarget()->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        AfterEffectApply += AuraEffectApplyFn(spell_zg_item_loa_aid::HandleApply, EFFECT_1,
+            SPELL_AURA_PERIODIC_DUMMY, AURA_EFFECT_HANDLE_REAL);
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_loa_aid::HandlePulse, EFFECT_1,
+            SPELL_AURA_PERIODIC_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_zg_item_loa_aid::HandleRemove, EFFECT_1,
+            SPELL_AURA_PERIODIC_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+
+    ObjectGuid _loa;
+};
+
+// 216476 Scepter of the Soulflayer: a direct heal may siphon the nearest enemy fighting the wearer or the group and
+// heal the most injured group members around the wearer.
+class spell_zg_item_scepter_of_the_soulflayer : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_scepter_of_the_soulflayer);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SOUL_SIPHON, SPELL_SOUL_SIPHON_HEAL });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        HealInfo const* heal = eventInfo.GetHealInfo();
+        SpellInfo const* healSpell = heal ? heal->GetSpellInfo() : nullptr;
+        Unit* wearer = GetTarget();
+        if (!healSpell || !wearer->IsPlayer() || !wearer->IsAlive() || !wearer->IsInCombat())
+            return false;
+
+        Spell const* spell = eventInfo.GetProcSpell();
+        HealEvent event;
+        event.spellId = healSpell->Id;
+        event.amount = heal->GetHeal();
+        event.hasTarget = eventInfo.GetActionTarget() != nullptr;
+        event.fromItem = spell && spell->m_CastItem;
+        event.ignoresCasterModifiers = healSpell->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS);
+        if (!SoulflayerRolls(event))
+            return false;
+        return FirstRollOfCast(_rolled, spell);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+    {
+        PreventDefaultAction();
+        Player* wearer = GetTarget()->ToPlayer();
+        if (!wearer)
+            return;
+
+        float const radius = GetSpellInfo()->Effects[EFFECT_0].CalcRadius(wearer);
+        Unit* enemy = PickNearestEnemy(wearer, wearer, radius, false);
+        if (!enemy)
+        {
+            LOG_DEBUG(kLog, "zg-items soulflayer {} found no enemy", wearer->GetGUID().ToString());
+            return;
+        }
+
+        wearer->CastSpell(enemy, SPELL_SOUL_SIPHON, true, nullptr, aurEff);
+        std::vector<Ally> const picks = MostInjured(AlliesAround(wearer, wearer, radius), aurEff->GetAmount());
+        for (Ally const& pick : picks)
+            if (Player* ally = ObjectAccessor::GetPlayer(*wearer, ObjectGuid(pick.id)))
+                wearer->CastSpell(ally, SPELL_SOUL_SIPHON_HEAL, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items soulflayer {} siphoned {} and healed {}", wearer->GetGUID().ToString(),
+            enemy->GetGUID().ToString(), picks.size());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_scepter_of_the_soulflayer::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_scepter_of_the_soulflayer::HandleProc, EFFECT_0,
+            SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
+void AddSC_zg_hard_mode_items()
+{
+    RegisterSpellScript(spell_zg_item_wings_of_vengeance);
+    RegisterSpellScript(spell_zg_item_censer_of_serenity);
+    RegisterSpellScript(spell_zg_item_blessed_ground);
+    RegisterSpellScript(spell_zg_item_broodmothers_silk_leggings);
+    RegisterSpellScript(spell_zg_item_spiderling_bite);
+    RegisterSpellScript(spell_zg_item_one_roll_per_cast);
+    RegisterSpellScript(spell_zg_item_wound_on_hit);
+    RegisterSpellScript(spell_zg_item_bethekks_shroud);
+    RegisterSpellScript(spell_zg_item_mark_of_arlokk);
+    RegisterSpellScript(spell_zg_item_shadow_panther);
+    RegisterSpellScript(spell_zg_item_heartspike);
+    RegisterSpellScript(spell_zg_item_corrupted_blood);
+    RegisterSpellScript(spell_zg_item_bulwark_of_the_five_loa);
+    RegisterSpellScript(spell_zg_item_loa_aid);
+    RegisterSpellScript(spell_zg_item_scepter_of_the_soulflayer);
+}
