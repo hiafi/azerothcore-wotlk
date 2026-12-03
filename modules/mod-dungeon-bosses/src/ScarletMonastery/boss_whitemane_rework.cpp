@@ -33,7 +33,8 @@
  *                       6 s after he arrives half the damage she takes goes to him (WM2a). No lane without sight
  *                       (the altar steps) or within 8 yd
  *   WM3  Penance        R + 10 s, every 20 s: 2 / 3 random non-tank players marked (3 s), then a 6 yd pillar on each:
- *                       the marked 20% / 30%, anyone else inside 30% / 45% Holy + Weakened (registry Spread)
+ *                       the marked 20% / 30%, anyone else inside 30% / 45% Holy + Weakened (registry Spread).
+ *                       With a flame carried: whole flare periods (20 s; 16 s against the hard mode's 8 s flare)
  *   WM4  Heal           R + 5 s, every 15 s: a 3 s Holy cast on him, 6% / 20% of his health; interruptible (normal a
  *                       reward, heroic expected). WM4a Power Word: Shield on him every 20 s (R + 8 s): absorbs 5% of
  *                       his health; purgeable
@@ -1668,7 +1669,8 @@ private:
                 else
                 {
                     MarkPenance("timer");
-                    _nextPenance = _clockMs + kPenanceEveryMs;
+                    // R6 W1: whole flare periods while a flame is carried (16 s against the hard mode's 8 s flare).
+                    _nextPenance = NextPenanceAt(_clockMs, flareAt, FlameEvery());
                 }
             }
             else
@@ -1764,7 +1766,8 @@ private:
     void MarkPenance(char const* why)
     {
         std::vector<Player*> const players = FightPlayers();
-        // SM4 A1: never the flame's carrier or its likely partner (they cannot spread and share at once).
+        // SM4 A1: never the flame's carrier; its likely partner only to fill the count (R6 W2: the timing rule
+        // keeps the pillars off the flare).
         ObjectGuid flameCarrier;
         ObjectGuid flameSharer;
         if (_heroic && _flameCarrier)
@@ -1782,8 +1785,8 @@ private:
         std::vector<PenanceCandidate> candidates;
         for (Player* p : players)
         {
-            bool const flame = p->GetGUID() == flameCarrier || p->GetGUID() == flameSharer;
-            candidates.push_back({ p->GetGUID().GetRawValue(), IsTank(p), p->IsAlive(), flame });
+            candidates.push_back({ p->GetGUID().GetRawValue(), IsTank(p), p->IsAlive(), p->GetGUID() == flameCarrier,
+                p->GetGUID() == flameSharer });
         }
         std::vector<std::uint64_t> const picks = PickPenance(candidates, kPenanceCount(_heroic),
             [](std::uint32_t n) { return n ? urand(0, n - 1) : 0u; });

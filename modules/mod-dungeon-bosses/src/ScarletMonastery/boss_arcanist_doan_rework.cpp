@@ -285,10 +285,14 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
         else if (!held)
         {
             // A Mark that would still be carried or forming when the bubble is due waits for the bubble or Overloaded
-            // window to pass (fix C1); a late one restarts its cadence from now, never two Marks back to back.
+            // window to pass (fix C1); a late one restarts its cadence from now, never two Marks back to back, and
+            // an on-time one keeps its beat (R6 D1).
             if (_markClock.Due(_clockMs) && !MarkMeetsBubble(_bubbleClock.On(), _bubbleClock.DueMs(), _clockMs))
             {
-                _markClock.Start(_clockMs, MarkEveryMs());
+                if (MarkOnBeat(_markClock.DueMs(), _clockMs))
+                    _markClock.Fired(_clockMs, MarkEveryMs());
+                else
+                    _markClock.Start(_clockMs, MarkEveryMs());
                 CastMarks(nullptr);
             }
             if (!me->HasUnitState(UNIT_STATE_CASTING) && _explosionClock.Due(_clockMs))
@@ -407,8 +411,10 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
             if (plan[i] < 0)
                 continue;
             std::size_t const a = static_cast<std::size_t>(plan[i]);
-            entries.push_back(BossMechanics::TargetEntry::ForUnit(anchorGuids[a].GetRawValue(), 2,
-                BossMechanics::Who::Any).OnlyFor(players[i]->GetGUID().GetRawValue()));
+            // R6 D3: a Dps and a Tank entry (as Jandice), so the matcher refuses a healer the role provider misread.
+            for (BossMechanics::Who who : { BossMechanics::Who::Dps, BossMechanics::Who::Tank })
+                entries.push_back(BossMechanics::TargetEntry::ForUnit(anchorGuids[a].GetRawValue(), 2, who)
+                    .OnlyFor(players[i]->GetGUID().GetRawValue()));
             who += Acore::StringFormat("{}{}->A{}({}) {:.0f}yd", who.empty() ? "" : ",", players[i]->GetName(), a,
                 seekers[i].melee ? "m" : "r", DungeonKit::Distance(seekers[i].at, anchorSpots[a]));
         }
@@ -660,9 +666,10 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
             rule.Avoid(p, kScorchedRadiusYd + 1.f);
         for (PoolSpot const& pool : _poolList)
             rule.Avoid(pool.at, kPoolRadiusYd + 1.f);
-        // Fix C2: off the anchor spots of the bubble up now or the next one (a pool there puts its melee in fire).
+        // Fix C2: off the anchor spots of the bubble up now or the next one (a pool there puts its melee in fire);
+        // the hard mode adds its shard's spot and the spot its permanent pools outlive into (R6 D4).
         uint32 const inUse = AnchorSpotsInUse(_heroic, _bubble.active, _bubble.anchorsRaised, _bubblesMissed,
-            _pendingAnchors);
+            _pendingAnchors, _hardMode != nullptr);
         for (uint32 i = 0; i < inUse; ++i)
             rule.Avoid(Position(kAnchorSpots[i].x, kAnchorSpots[i].y, kAnchorSpots[i].z),
                 kPoolRadiusYd + kMarkAnchorMarginYd);

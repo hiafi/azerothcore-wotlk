@@ -314,9 +314,12 @@ int main()
                     }
                     else if (now >= holdUntil && mark.Due(now) && !MarkMeetsBubble(bubble.On(), bubble.DueMs(), now))
                     {
-                        mark.Start(now, kMarkBeat(heroic).everyMs);
-                        if (marks && now < lastMark + kMarkBeat(heroic).everyMs)
-                            ok = false;     // never two Marks closer than the cadence
+                        if (MarkOnBeat(mark.DueMs(), now))
+                            mark.Fired(now, kMarkBeat(heroic).everyMs);     // R6 D1: on its beat, no drift
+                        else
+                            mark.Start(now, kMarkBeat(heroic).everyMs);
+                        if (marks && now + kMarkOnBeatMs < lastMark + kMarkBeat(heroic).everyMs)
+                            ok = false;     // never two Marks closer than the cadence (less a tick's lateness)
                         lastMark = now;
                         ++marks;
                     }
@@ -326,11 +329,37 @@ int main()
             }
     }
 
+    // ---- R6 D1: an on-time Mark keeps its beat; a held one restarts ------------------------------------------------
+    {
+        CHECK(MarkOnBeat(20000, 20000) && MarkOnBeat(20000, 20900));
+        CHECK(!MarkOnBeat(20000, 21000) && !MarkOnBeat(20000, 39000));
+        // Ticks that do not divide the cadence (130 ms): with no bubble, every Mark keeps the start-to-start beat.
+        BeatClock mark;
+        mark.Start(0, kMarkBeat(true).firstMs);
+        std::uint64_t last = 0;
+        std::uint32_t marks = 0;
+        for (std::uint64_t now = 0; now <= 300000; now += 130)
+            if (mark.Due(now))
+            {
+                std::uint64_t const due = mark.DueMs();
+                CHECK(MarkOnBeat(due, now));
+                mark.Fired(now, kMarkBeat(true).everyMs);
+                last = now;
+                ++marks;
+            }
+        CHECK(last >= kMarkBeat(true).firstMs + std::uint64_t(marks - 1) * kMarkBeat(true).everyMs);
+        CHECK(last < kMarkBeat(true).firstMs + std::uint64_t(marks - 1) * kMarkBeat(true).everyMs + 130);
+    }
+
     // ---- fix C2: the anchor spots a Mark keeps off ------------------------------------------------------------------
     CHECK(AnchorSpotsInUse(true, false, 0, 0, 0) == 4);
     CHECK(AnchorSpotsInUse(false, false, 0, 1, 0) == 4);
     CHECK(AnchorSpotsInUse(true, true, 6, 1, 0) == 6);      // the bubble up now raised more than the next would
     CHECK(AnchorSpotsInUse(true, false, 0, 9, 9) == kAnchorSpotCount);
+    // R6 D4, the hard mode: one more anchor (permanent pools outlive a further miss) and the shard's spot after them
+    CHECK(AnchorSpotsInUse(true, false, 0, 0, 0, true) == 6);
+    CHECK(AnchorSpotsInUse(true, true, 6, 1, 0, true) == 7);
+    CHECK(AnchorSpotsInUse(true, false, 0, 9, 9, true) == kAnchorSpotCount);
     CHECK(kMarkAnchorMarginYd == 5.f && kPoolRadiusYd + kMarkAnchorMarginYd == 8.f);
     // sm2h bubble 1's pool at (162.6, -435.1) sat 1.7 yd from A2: inside the avoided circle now
     CHECK(Dist({ 162.6f, -435.1f }, kAnchorSpots[2].XY()) < kPoolRadiusYd + kMarkAnchorMarginYd);

@@ -275,13 +275,24 @@ namespace SmDoan
         return bubbleOn && bubbleDueMs < nowMs + kMarkBubbleClearMs;
     }
 
-    // DN3: the anchor spots a Mark's drop spot keeps off (fix C2): the spots the bubble up now stands on, or else the
-    // ones the next bubble raises (a pool lives 30 s, about one bubble cadence).
-    constexpr std::uint32_t AnchorSpotsInUse(bool heroic, bool bubbleActive, std::uint32_t raisedNow,
-        std::uint32_t misses, std::uint32_t extra)
+    // R6 D1: a Mark that fires on its beat (at most a map tick or two late) keeps the clock's start-to-start cadence
+    // (BeatClock::Fired, no drift); one C1 held past its beat restarts from now (BeatClock::Start), so a long hold is
+    // never followed by a second Mark a moment later.
+    inline constexpr std::uint32_t kMarkOnBeatMs = 1000;
+    constexpr bool MarkOnBeat(std::uint64_t dueMs, std::uint64_t nowMs)
     {
-        std::uint32_t const next = AnchorCount(heroic, misses, extra);
-        std::uint32_t const n = bubbleActive && raisedNow > next ? raisedNow : next;
+        return nowMs < dueMs + kMarkOnBeatMs;
+    }
+
+    // DN3: the anchor spots a Mark's drop spot keeps off (fix C2): the spots the bubble up now stands on, or else the
+    // ones the next bubble raises (a pool lives 30 s, about one bubble cadence). R6 D4, the hard mode: its pools are
+    // permanent, so they outlive into the bubble after a further miss (one more anchor), and its shard takes the first
+    // free spot after the anchors (one more spot).
+    constexpr std::uint32_t AnchorSpotsInUse(bool heroic, bool bubbleActive, std::uint32_t raisedNow,
+        std::uint32_t misses, std::uint32_t extra, bool hardMode = false)
+    {
+        std::uint32_t const next = AnchorCount(heroic, misses + (hardMode ? 1u : 0u), extra);
+        std::uint32_t const n = (bubbleActive && raisedNow > next ? raisedNow : next) + (hardMode ? 1u : 0u);
         return n > kAnchorSpotCount ? kAnchorSpotCount : n;
     }
     // A Mark's drop spot stays this far from an anchor spot: a pool's radius and a melee's room round the anchor.

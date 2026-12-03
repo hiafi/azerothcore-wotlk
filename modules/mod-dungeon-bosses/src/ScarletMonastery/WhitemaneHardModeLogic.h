@@ -261,7 +261,8 @@ namespace SmTheTruth
     inline constexpr std::uint8_t kCurseDispelPriority = 2;
     inline constexpr std::uint8_t kShieldPurgePriority = 2;
     static_assert(kFairbanksHealKickPriority < SmWhitemane::kHealKickPriority.heroic
-        && kFairbanksHealKickPriority > SmWhitemane::kSmiteKickPriority.normal,
+        && kFairbanksHealKickPriority > SmWhitemane::kSmiteKickPriority.normal
+        && kFairbanksHealKickPriority > SmWhitemane::kSmiteKickPriority.heroic,
         "his Heal after hers, before Holy Smite");
 
     // ----------------------------------------------------------------------------------------------------------------
