@@ -248,6 +248,7 @@ class FalloutDeclarationTest(unittest.TestCase):
         self.assertEqual(_pair("kVolleyPoolLifeMs"), (20000, 30000))
         self.assertEqual((_value("kSloughYd"), _value("kSloughSwellMs"), _value("kSloughGrowYdH"),
                           _value("kSloughGrowEveryMsH")), (7, 2000, 1, 10000))
+        self.assertEqual(_value("kSloughGrowCapYdH"), 5)     # HEROIC-3 ruling A: r 12 at most
         self.assertEqual((_value("kPoolPct"), _value("kPoolDose")), (8, 1))
         self.assertEqual((_value("kSaturatedVolleyDose"), _value("kSaturatedPollMs"),
                           _value("kSaturatedPulseEveryMsH")), (2, 500, 2000))

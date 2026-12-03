@@ -10,7 +10,8 @@ addon are data/sql/updates/pending_db_world/rev_viscous_fallout_gnomeregan.sql.
 - 7079 Viscous Fallout: boss_viscous_fallout_rework (SmartAI off: rev_skeleton_gnomeregan.sql drops his rows), normal
   health 65,997 = 77.37 on the level 28 warrior base 853 (spec 33,000 x2.0, s7 #1 A), stock DamageModifier 1.7,
   immunity -232 -> 1972 (stun immune, SYS 6; his Frost immunity stays as the addon aura 7940), INSTANCE_BIND with both
-  assist flags, detection 12 (WP-S0's boss_columns). Heroic 466,667 is WP-H's override. His loot stays stock (L-1's).
+  assist flags, detection 12 (WP-S0's boss_columns). Heroic 466,667 is WP-H's override (no #168 +25%, HEROIC-3
+  ruling A). His loot stays stock (L-1's).
 - 301130 Fallout Pool: the nature disc under a pool (WP-V's DISPLAY_NATURE_DISC 90850; the script sets the scale,
   radius / 4.8, with the display in one call). A helper nobody targets (npc_gnomer_pool_stalker, inert), map-summoned
   per pool and despawned with it. No heroic template.
@@ -238,8 +239,8 @@ fallout_pool_214347 = resolve_copy(
 slough_214348 = self_visual(
     214348, 'Slough', VF_SLOUGH,
     f'{_VF}, VF4: he swells as he sheds a 7 yd pool under himself (emote line 0; the pool arms after the 2 s swell and '
-    'lasts the fight, heroic +1 yd per 10 s). Cast on himself (triggered) with each Volley. Radiation Poisoning '
-    '11638\'s SV 1725 (VF_SLOUGH, the green cast). Look only.',
+    'lasts the fight, heroic +1 yd per 10 s up to +5 yd, r 12). Cast on himself (triggered) with each Volley. '
+    'Radiation Poisoning 11638\'s SV 1725 (VF_SLOUGH, the green cast). Look only.',
     icon=_ICON_RADIATION, school=School.NATURE,
 )
 

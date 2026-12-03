@@ -207,7 +207,14 @@ struct boss_viscous_fallout_rework : public BossAI
             if (clear > _now)
             {
                 _halfLife.Slip(clear);
-                Log("half-life-slip", Acore::StringFormat("to_in={} beat_in={}", clear - _now, _beat.InMs(_now)));
+                // The beat it dodged: the one that just fired (after_beat = ms since it) or the next one, due
+                // inside the bar (before_beat = ms to it).
+                if (_beat.fired && _now < _beat.last + Tune::kHalfLifeBeatSlipMs)
+                    Log("half-life-slip", Acore::StringFormat("to_in={} after_beat={}", clear - _now,
+                        _now - _beat.last));
+                else
+                    Log("half-life-slip", Acore::StringFormat("to_in={} before_beat={}", clear - _now,
+                        _beat.InMs(_now)));
             }
             else
                 StartHalfLife("due");
@@ -418,11 +425,19 @@ private:
             if (!pool || it == _looks.end())
                 continue;
             PoolLook& look = it->second;
-            float const to = pool->radius + Tune::kSloughGrowYdH;
+            // Round 3 (designer ruling A): growth stops at Tune::kSloughMaxYdH (+5 yd, r 12).
+            float const to = SloughGrowTo(pool->radius);
+            if (to <= pool->radius)
+            {
+                _pools.StopGrowth(id);
+                continue;
+            }
             Position const at(pool->center.x, pool->center.y, pool->z);
             MechanicHandle const grown = RegisterRing(pool->kind, at, to, Tune::kSloughGrowWarnMs,
                 Tune::kWholeFightMs, true);
             _pools.Grew(id, _now, Tune::kSloughGrowEveryMsH);
+            if (to >= Tune::kSloughMaxYdH)
+                _pools.StopGrowth(id);
             if (!grown)
                 continue;
             if (look.oldZone)
@@ -720,8 +735,8 @@ private:
         Talk(EMOTE_SLOUGH);
         me->CastSpell(me, SPELL_VF_SLOUGH, true);
         AddPool(PoolKind::Slough, me->GetPosition(), "slough");
-        Log("volley", Acore::StringFormat("players={} saturated={} dose={} pcts={} why={}", players.size(),
-            saturated ? 1 : 0, doses, byPct.size(), why));
+        Log("volley", Acore::StringFormat("players={} saturated={} dose={} pcts={} hp={:.1f} why={}", players.size(),
+            saturated ? 1 : 0, doses, byPct.size(), me->GetHealthPct(), why));
     }
 
     // ---- VF6 Corrosive Ooze ---------------------------------------------------------------------------------------
@@ -825,7 +840,7 @@ private:
                 .Tag(TAG_VF_HALF_LIFE_OUT);
             _halfLifeOut = out.Handle();
         }
-        Log("half-life", Acore::StringFormat("ends_in={} why={}", barMs, why));
+        Log("half-life", Acore::StringFormat("ends_in={} hp={:.1f} why={}", barMs, me->GetHealthPct(), why));
         return true;
     }
 
@@ -852,8 +867,9 @@ private:
             int32 const bp = int32(std::min<uint32>(heal, uint32(std::numeric_limits<int32>::max())));
             me->CastCustomSpell(me, SPELL_VF_HALF_LIFE_HEAL, &bp, nullptr, nullptr, true);
         }
-        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={} ({:.2f}% max per dose)", inside, shed, heal,
-            Tune::kHalfLifeHealPctPerDose));
+        // hp is before the heal lands (the heal is a triggered cast on this tick).
+        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={} ({:.2f}% max per dose) hp={:.1f}", inside,
+            shed, heal, Tune::kHalfLifeHealPctPerDose, me->GetHealthPct()));
     }
 
     void AbortHalfLife(char const* why)

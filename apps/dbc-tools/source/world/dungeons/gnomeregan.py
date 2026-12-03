@@ -273,7 +273,7 @@ gnomeregan = dungeon(
             # Bosses: the header's `Health` heroic column (x4/3 of the spec), the tier's melee. The Pummeler's body
             # carries no loot (his chest does): no own-loot column.
             301105: _boss(301105, 416_667),  # Techbot
-            7079: _boss(7079, 583_333),  # Viscous Fallout
+            7079: _boss(7079, 466_667),  # Viscous Fallout (no #168 +25%: HEROIC-3 designer ruling A)
             6235: _boss(6235, 500_000),  # Electrocutioner 6000
             301110: _boss(301110, 416_667),  # The Mobile Alert System
             6229: _boss(6229, 466_667),  # Crowd Pummeler 9-60

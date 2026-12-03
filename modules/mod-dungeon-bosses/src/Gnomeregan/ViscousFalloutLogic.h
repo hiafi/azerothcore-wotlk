@@ -153,11 +153,13 @@ namespace GnomerFallout
         std::uint32_t constexpr kVolleyPoisonTickMs = 3000;
         std::uint32_t constexpr kVolleyPoisonMs = 15000;
 
-        // VF4 Slough: a 2 s swell (the pool's warning), 7 yd, the fight; heroic grows 1 yd per 10 s, no cap (ruling
-        // 19).
+        // VF4 Slough: a 2 s swell (the pool's warning), 7 yd, the fight; heroic grows 1 yd per 10 s up to +5 yd
+        // (r 12: HEROIC-3 designer ruling A replaced ruling 19's "no cap"; the trail walled the cave off by 130 s).
         float constexpr kSloughYd = 7.f;
         std::uint32_t constexpr kSloughSwellMs = 2000;
         float constexpr kSloughGrowYdH = 1.f;
+        float constexpr kSloughGrowCapYdH = 5.f;
+        float constexpr kSloughMaxYdH = kSloughYd + kSloughGrowCapYdH;
         std::uint32_t constexpr kSloughGrowEveryMsH = 10000;
         std::uint32_t constexpr kSloughGrowWarnMs = 1000;   // a grown ring's own warning; the old one ticks till then
 
@@ -547,6 +549,12 @@ namespace GnomerFallout
         return Tune::kOozePct(heroic) * SaturatedFactor(saturated);
     }
 
+    // VF4 heroic: a Slough's next radius, one step up and never past the cap (Tune::kSloughMaxYdH).
+    constexpr float SloughGrowTo(float radius)
+    {
+        return std::max(radius, std::min(radius + Tune::kSloughGrowYdH, Tune::kSloughMaxYdH));
+    }
+
     // VF9: his heal for `shed` doses (0.25% of his maximum health each), rounded.
     inline std::uint32_t HalfLifeHeal(std::uint32_t maxHealth, std::uint32_t shed)
     {
@@ -781,6 +789,19 @@ namespace GnomerFallout
                 if (p.id == id)
                 {
                     p.nextGrowAt = std::max<std::uint64_t>(p.nextGrowAt + everyMs, now + everyMs / 2);
+                    return true;
+                }
+            return false;
+        }
+
+        // A growing pool at its cap stops growing (heroic Slough, Tune::kSloughMaxYdH).
+        bool StopGrowth(std::uint32_t id)
+        {
+            for (Pool& p : _pools)
+                if (p.id == id)
+                {
+                    p.grows = false;
+                    p.nextGrowAt = 0;
                     return true;
                 }
             return false;

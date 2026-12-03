@@ -781,7 +781,8 @@ namespace GnomereganRework
     namespace Health
     {
         NH<std::uint32_t> constexpr kTechbot{ 60001, 416667 };          // 70.34 on 853 (spec 30,000 / 312,500)
-        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 583333 };   // 77.37 (spec 33,000 / 437,500)
+        // Fallout's heroic skips #168's +25% (HEROIC-3 designer ruling A): 350,000 x4/3; his floor runs out first.
+        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 466667 };   // 77.37 (spec 33,000 / 350,000)
         NH<std::uint32_t> constexpr kElectrocutioner{ 68002, 500000 };  // 79.72 (spec 34,000 / 375,000)
         NH<std::uint32_t> constexpr kAlertSystem{ 56000, 416667 };      // 65.65 (spec 28,000 / 312,500)
         NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 466667 };    // 70.34 (spec 30,000 / 350,000)

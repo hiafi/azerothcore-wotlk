@@ -228,8 +228,10 @@ namespace
         CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 0) == 0);
         // HEROIC-2 G (option A): 0.25% of his maximum health per dose shed (was 0.5%).
         CHECK(Near(Tune::kHalfLifeHealPctPerDose, 0.25f));
-        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 14583);
-        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 20) == 29167);
+        // HEROIC-3 ruling A: his heroic health is 466,667 (350,000 x4/3, no +25%).
+        CHECK(Health::kViscousFallout.heroic == 466667);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 11667);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 20) == 23333);
         CHECK(HalfLifeHeal(Health::kViscousFallout.normal, 1) == 165);
         // RF-1 Minor-2: the bots' shapes warn for the bar's real length (a slowed 3 s bar runs about 4.8 s).
         CHECK(HalfLifeBarMs(4800) == 4800);
@@ -346,6 +348,23 @@ namespace
         CHECK(pools.Contains(13000, { c.x + 7.5f, c.y }, z));
         CHECK(pools.GrowthDue(22000).size() == 1);
         CHECK(!pools.SetRadius(slough, 3.f) || pools.Find(slough)->radius >= 8.f);     // never shrinks
+        // HEROIC-3 ruling A: growth stops at +5 yd (r 12).
+        CHECK(Near(Tune::kSloughGrowCapYdH, 5.f) && Near(Tune::kSloughMaxYdH, 12.f));
+        CHECK(Near(SloughGrowTo(7.f), 8.f) && Near(SloughGrowTo(11.f), 12.f) && Near(SloughGrowTo(11.5f), 12.f));
+        CHECK(Near(SloughGrowTo(12.f), 12.f) && Near(SloughGrowTo(13.f), 13.f));       // at (or past) the cap: stays
+        {
+            float r = Tune::kSloughYd;
+            std::uint32_t steps = 0;
+            while (SloughGrowTo(r) > r)
+            {
+                r = SloughGrowTo(r);
+                ++steps;
+            }
+            CHECK(steps == 5 && Near(r, 12.f));
+        }
+        CHECK(pools.StopGrowth(slough) && !pools.Find(slough)->grows);
+        CHECK(pools.GrowthDue(10000000).empty());
+        CHECK(!pools.StopGrowth(9999));
         // Fight-long: never pruned.
         CHECK(pools.Prune(10000000).empty());
         // A normal Slough does not grow.
@@ -358,20 +377,20 @@ namespace
         pools.Clear();
         CHECK(pools.Size() == 0);
 
-        // Space math (SP): heroic, a Slough every 12 s growing 1 yd per 10 s; at 90 s the seven Sloughs sum to about
-        // 2,900 sq yd (the spec's figure; overlaps counted twice).
+        // Space math (SP): heroic, a Slough every 12 s growing 1 yd per 10 s up to r 12; at 90 s the seven Sloughs
+        // sum to about 2,400 sq yd (2,900 uncapped, the spec's figure; overlaps counted twice).
         PoolSet heroic;
         float sum = 0.f;
         for (std::uint32_t t = 12000; t <= 84000; t += 12000)
         {
             std::uint32_t const grownSteps = (90000 - (t + Tune::kSloughSwellMs)) / Tune::kSloughGrowEveryMsH;
-            float const r = Tune::kSloughYd + Tune::kSloughGrowYdH * float(grownSteps);
+            float const r = std::min(Tune::kSloughYd + Tune::kSloughGrowYdH * float(grownSteps), Tune::kSloughMaxYdH);
             heroic.Add(t, PoolKind::Slough, { float(t) / 1000.f, 0.f }, z, r, Tune::kSloughSwellMs, 0, 0);
             sum += PoolArea(r);
         }
         CHECK(heroic.Count(PoolKind::Slough) == 7);
         CHECK(Near(heroic.AreaSum(), sum, 1.f));
-        CHECK(sum > 2500.f && sum < 3300.f);
+        CHECK(sum > 2300.f && sum < 2500.f);
     }
 
     void TestDrillTags()
