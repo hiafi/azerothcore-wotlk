@@ -96,7 +96,7 @@ SimBot::~SimBot()
 }
 
 bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::string const& playerbotTalents,
-    bool playerbotGlyphs, uint32 petCreatureEntry)
+    bool playerbotGlyphs, uint32 petCreatureEntry, bool engage)
 {
     if (!bot || targets.empty() || !targets.front())
         return false;
@@ -241,7 +241,8 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // action has no target to act on and silently reports itself not possible/useful, which is
     // why the real rotation did nothing at all in the first live test of this class (confirmed via
     // a live diagnostic: bot->IsInCombat() read true for 5 real seconds with zero action taken).
-    _ai->GetAiObjectContext()->GetValue<Unit*>("current target")->Set(target);
+    // A kill run (engage false) seeds nothing: the boss is not pulled yet (Azuregos is not even hostile)
+    _ai->GetAiObjectContext()->GetValue<Unit*>("current target")->Set(engage ? target : nullptr);
 
     // What the strategy factories resolved for this actor's class and spec tab (AiFactory::AddDefault*Strategies()),
     // so a run log shows which rotation was actually driving it (e.g. a hunter: bm / mm / surv, plus bdps and aoe)
@@ -261,6 +262,12 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // than just calling bot->Attack(target, true) and waiting. Pure combat/threat state, the same
     // engage ReestablishCombatState() uses between iterations (see EngageTargets()).
     // This replaced a hardcoded Frostbolt pull (2026-10-05), which made every class cast Frostbolt as hit #0.
+    if (!engage)
+    {
+        // The kill run's bot stays out of combat on its non-combat engine until the pull
+        _ai->AllowActivity(ALL_ACTIVITY, true);
+        return true;
+    }
     if (!EngageTargets(targets))
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimBot::Create() - engaging the dummies did not put the bot in "

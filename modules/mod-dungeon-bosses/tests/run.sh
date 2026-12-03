@@ -6,7 +6,7 @@
 # UldamanRework.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
-# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic}.h, the
+# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot}.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -104,6 +104,8 @@ tests=(
   kit_mines_test
   kit_combo_test
   kit_swap_test
+  kit_raid_count_test
+  kit_loot_test
   blackrock_spire_test
   brs_omokk_test
   brs_voshgajin_test
@@ -203,6 +205,9 @@ tests=(
   uldaman_keepers_test
   uldaman_archaedas_test
   uldaman_hard_mode_test
+  world_bosses_test
+  world_bosses_azuregos_test
+  world_bosses_kazzak_test
 )
 
 status=0
@@ -213,7 +218,7 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
-      -I "$here" \
+      -I "$root/src/WorldBosses" -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1

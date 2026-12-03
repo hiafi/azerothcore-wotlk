@@ -82,8 +82,11 @@ public:
     // PlayerbotFactory::InitPet() would (and spends its talent points like InitPetTalents()), and makes
     // EnsurePet() keep it alive and present for the rest of the run. 0 = no pet. A hunter also gets the
     // "Requires No Ammo" aura here (PlayerbotFactory::InitAmmo()), so a ranged weapon needs no arrows.
+    // `engage` false (the mechanics sim's kill mode: `targets` is a real boss that must not be pulled yet) skips the
+    // engage, the combat engine switch and the "current target" seed; the pull later does them
+    // (ReestablishCombatState()).
     bool Create(Player* bot, std::vector<Creature*> const& targets, std::string const& playerbotTalents,
-        bool playerbotGlyphs, uint32 petCreatureEntry = 0);
+        bool playerbotGlyphs, uint32 petCreatureEntry = 0, bool engage = true);
 
     // Called at the start of every iteration of a run with a pet: returns true if the actor has a living pet.
     // A dead pet is revived in place (Revive Pet's own steps), a missing one (removed after a death, or the

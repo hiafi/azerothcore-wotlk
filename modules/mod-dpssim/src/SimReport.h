@@ -197,7 +197,8 @@ namespace SimReport
     //   "kind":    "mechanics"
     //   "config":  {actorLevel, targetLevel, durationMs, stepMs, groupSize, actorIndex, actorProfile, baseline (every
     //               program "none"), program (this iteration's), programs [all, in iteration order], seed (this
-    //               iteration's drill dice), damage, anchor {race} (the start the fight stands at), bossSwings,
+    //               iteration's drill dice), damage, anchor {race[, text, map, x, y, z, o]} (the start the fight stands
+    //               at; the map position when DpsSim.MechanicsAnchor is set), killEntry (0: the stand-in), bossSwings,
     //               bossHit {min, max},
     //               bossSwingMs, bossCrit, fallibility (BossMechanics.Bots.Fallibility.Enable), withBossMechanics,
     //               members [{index, profile, role, underTest, race, class}]}
@@ -217,6 +218,18 @@ namespace SimReport
     //               shields by the member and its pets on any group member (HealRecorder, healing-only). movingMs:
     //               steps it moved more than 0.1 yd. stats come
     //               from the module (Sim::ReadBotStats; valid false when the module could not read the bot).
+    //   "kill":    kill mode only (SIM-K, DpsSim.MechanicsBossEntry): {bossEntry, bossKey, map, spot {x, y, z, o},
+    //               healthPct, countFloor, maxWipes, capMs, outcome (kill | wipe | cap | error), error, killTimeMs (the
+    //               killing pull's length, null without a kill), wipes, oomPct,
+    //               pulls [{index, startMs, endMs, end (kill, wipe, leash, other, reset, gm, despawn, cap, error),
+    //               healthPct, bossMaxHealth, heldCount, bossHealthPctAtEnd, bossDamage, raidDps, deaths,
+    //               frameDeaths}],
+    //               deaths [{member, pull, atMs}], healers [{member, oomAtMs [per pull, null = never], oomMs [per
+    //               pull], endPct [per pull], mana [[atMs, pct], ...] every second}], intake [{member, taken,
+    //               fromBoss, deaths}], bossHealth [[atMs, pct], ...] every 5 s}. Times are ms since the first pull;
+    //               the members' dps / hps are over the pulls' summed length (summary.elapsedMs). The boss's own
+    //               mechanic lines are in the run log ("world-bosses <key> <mechanic> ..."), counted per pull by
+    //               tools/kill_report.py.
     //   "groupFailures": {<Type>: {"<Kind>/<tag>": n}}
     //   "failureLog": [{atMs, member (-1 = group), type, kind, tag, mechanicId, damage}] in order, capped at
     //               SimMechanics::MAX_FAILURE_LOG entries

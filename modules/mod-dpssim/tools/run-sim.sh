@@ -159,6 +159,34 @@
 #   MECHSIM_BOSS_SWINGS    0 to keep the boss from swinging at the tank (DpsSim.MechanicsBossSwings, default 1)
 #   MECHSIM_FALLIBILITY=1  BossMechanics.Bots.Fallibility.Enable = 1 (adds ".f1" to the names)
 #   MECHSIM_DEBUG=1        BossMechanics.Bots.Debug = 1 (the module's debug solve counters; verbose)
+#   MECHSIM_ANCHOR         where the fight stands instead of the Orc start: a world boss test spot ("A2", "K2") or
+#                          "<map> <x> <y> <z> [<o>]" (DpsSim.MechanicsAnchor; ".at-<spot>" or ".at-x<hash>" in the
+#                          names)
+#
+# Kill runs (SIM-K, T1 world bosses HANDOFF section 3.12; README "Kill mode"): KILLSIM_BOSS=azuregos|kazzak (or the
+# entry, 6109 / 12397) makes a mechanics run fight the REAL boss: summoned with its rework AI at its test spot (A2 / K2;
+# MECHSIM_ANCHOR overrides), pulled by the first tank, ended by its death, by KILLSIM_WIPES + 1 failed pulls, or by a
+# pull reaching [durationSeconds] (the per-pull cap; 600 is the handoff's 10 min). [iterations] must be 1; no
+# MECHSIM_PROGRAMS / MECHSIM_BASELINE. The worldserver image needs mod-dungeon-bosses and the world DB the boss rows'
+# ScriptNames. Without MECHSIM_DPS the DPS slots rotate one spec of every class (2 tanks, 4 healers, 14 DPS at
+# MECHSIM_GROUP=20). The run log is always kept and tools/kill_report.py writes "<batch>.<ts>.kill.json" and ".kill.md"
+# (pulls, kill time, deaths by mechanic, healer mana and OOM, tank intake, every boss mechanic line counted, the
+# boss's expected mechanics judged for the acceptance bar).
+#   KILLSIM_BOSS           azuregos | kazzak | 6109 | 12397 (DpsSim.MechanicsBossEntry)
+#   KILLSIM_HEALTH         the boss's test health scale, 1-100 % (DpsSim.MechanicsHealthScale, default 100)
+#   KILLSIM_WIPES          wipes allowed before the run stops, 0-3 (DpsSim.MechanicsMaxWipes, default 1)
+#   KILLSIM_COUNT_FLOOR    a floor on the boss's held raid count, 0-40 (DpsSim.MechanicsCountFloor, default 0)
+#   KILLSIM_TANK_LEAD_MS   the tanks' lead before everyone else engages, 0-30000 (DpsSim.MechanicsTankLeadMs, 3000)
+#   KILLSIM_SPEC_DPS       the spec's raid DPS for the health scale suggestion in the kill report (default: by group
+#                          size, HANDOFF section 3.6: 10 -> 12000, 20 -> 24800, 30 -> 37600, 40 -> 50400)
+# Names: "<Profile>.mech-kill-<boss>-h<pct>[-w<wipes>][-f<floor>][-l<lead>].g<size>...".
+#
+# Big groups (MECHSIM_GROUP 15 and up, a g20 sim holds several GB) run one at a time: a run waits for the lock
+# modules/mod-dpssim/reports/.big-group.lock (DPSSIM_BIG_GROUP_PARALLEL=1 skips it).
+#
+# Realm flag: every run notes acore_auth realmlist.flag for the sim's RealmID before the boot and, if the run set the
+# VERSION_MISMATCH bit (1) that was clear before (an image older than the 2026-10-25 Main.cpp gate), clears it again on
+# exit, so the live realm never stays hidden.
 #
 # Any run: DPSSIM_BATCH_TAG=<[A-Za-z0-9_-]+> adds ".<tag>" to the batch name, so parallel runs of one profile (the
 # report timestamp has a 1 s resolution) never write the same files; DPSSIM_NO_HTML=1 skips the HTML page (parallel runs
@@ -237,6 +265,9 @@ short_hash() { printf '%s' "$1" | tr -d ' \t' | tr 'A-Z' 'a-z' | sha1sum | cut -
 # --- mechanics sim: MECHSIM=1 or a "Mode = Mechanics" profile; it wraps heal and tank profiles too ---------------
 IS_MECH=0
 if [[ "${MECHSIM:-0}" == 1 || "$(profile_key Mode | tr 'A-Z' 'a-z')" == "mechanics" ]]; then IS_MECH=1; fi
+# A kill run is a mechanics run (SIM-K)
+IS_KILL=0
+if [[ -n "${KILLSIM_BOSS:-}" ]]; then IS_MECH=1; IS_KILL=1; fi
 
 IS_HEAL=0
 if [[ "$IS_MECH" -eq 0 && "$(profile_key Mode | tr 'A-Z' 'a-z')" == "heal" ]]; then IS_HEAL=1; fi
@@ -420,7 +451,8 @@ MECH_GROUP=""
 MECH_FALLIBILITY=0
 if [[ "$IS_MECH" -eq 0 ]]; then
     for v in MECHSIM_BASELINE MECHSIM_PROGRAMS MECHSIM_GROUP MECHSIM_SEED MECHSIM_DAMAGE MECHSIM_ROLE MECHSIM_TANKS \
-            MECHSIM_HEALERS MECHSIM_DPS MECHSIM_BOSS_SWINGS MECHSIM_FALLIBILITY MECHSIM_DEBUG; do
+            MECHSIM_HEALERS MECHSIM_DPS MECHSIM_BOSS_SWINGS MECHSIM_FALLIBILITY MECHSIM_DEBUG MECHSIM_ANCHOR \
+            KILLSIM_HEALTH KILLSIM_WIPES KILLSIM_COUNT_FLOOR KILLSIM_TANK_LEAD_MS KILLSIM_SPEC_DPS; do
         if [[ -n "${!v:-}" ]]; then
             die "$v is set but this is not a mechanics run (set MECHSIM=1 or use a 'Mode = Mechanics' profile)"
         fi
@@ -444,7 +476,46 @@ else
     fi
     MECH_GROUP=$((10#$MECH_GROUP))
     MECH_CONF+="DpsSim.MechanicsGroup = ${MECH_GROUP}"$'\n'
-    if [[ "${MECHSIM_BASELINE:-0}" == 1 ]]; then
+    if [[ "$IS_KILL" -eq 0 ]]; then
+        for v in KILLSIM_HEALTH KILLSIM_WIPES KILLSIM_COUNT_FLOOR KILLSIM_TANK_LEAD_MS KILLSIM_SPEC_DPS; do
+            if [[ -n "${!v:-}" ]]; then die "$v is for kill runs: set KILLSIM_BOSS"; fi
+        done
+    fi
+    if [[ "$IS_KILL" -eq 1 ]]; then
+        # Kill mode (SIM-K): the real boss, no drill program
+        if [[ -n "${MECHSIM_PROGRAMS:-}" || "${MECHSIM_BASELINE:-0}" == 1 ]]; then
+            die "a kill run (KILLSIM_BOSS) runs no drill program: unset MECHSIM_PROGRAMS and MECHSIM_BASELINE"
+        fi
+        if [[ "$ITERATIONS" -ne 1 ]]; then die "a kill run is one attempt: [iterations] must be 1, got $ITERATIONS"; fi
+        case "$(printf '%s' "$KILLSIM_BOSS" | tr 'A-Z' 'a-z')" in
+            azuregos|6109) KILL_ENTRY=6109; KILL_KEY=azuregos ;;
+            kazzak|lord-kazzak|12397) KILL_ENTRY=12397; KILL_KEY=kazzak ;;
+            *) die "KILLSIM_BOSS must be azuregos, kazzak, 6109 or 12397, got '$KILLSIM_BOSS'" ;;
+        esac
+        MECH_CONF+="DpsSim.MechanicsBossEntry = ${KILL_ENTRY}"$'\n'
+        KILL_HEALTH="${KILLSIM_HEALTH:-100}"
+        if ! [[ "$KILL_HEALTH" =~ ^[0-9]{1,3}$ ]] || (( 10#$KILL_HEALTH < 1 || 10#$KILL_HEALTH > 100 )); then
+            die "KILLSIM_HEALTH must be a whole number 1-100, got '$KILL_HEALTH'"
+        fi
+        KILL_HEALTH=$((10#$KILL_HEALTH))
+        MECH_CONF+="DpsSim.MechanicsHealthScale = ${KILL_HEALTH}"$'\n'
+        MECH_TAG="kill-${KILL_KEY}-h${KILL_HEALTH}"
+        for triple in "KILLSIM_WIPES:DpsSim.MechanicsMaxWipes:0:3:w" \
+                "KILLSIM_COUNT_FLOOR:DpsSim.MechanicsCountFloor:0:40:f" \
+                "KILLSIM_TANK_LEAD_MS:DpsSim.MechanicsTankLeadMs:0:30000:l"; do
+            IFS=: read -r v key lo hi short <<< "$triple"
+            if [[ -n "${!v:-}" ]]; then
+                if ! [[ "${!v}" =~ ^[0-9]{1,5}$ ]] || (( 10#${!v} < lo || 10#${!v} > hi )); then
+                    die "$v must be a whole number ${lo}-${hi}, got '${!v}'"
+                fi
+                MECH_CONF+="${key} = $((10#${!v}))"$'\n'
+                MECH_TAG+="-${short}$((10#${!v}))"
+            fi
+        done
+        if [[ -n "${KILLSIM_SPEC_DPS:-}" && ! "${KILLSIM_SPEC_DPS}" =~ ^[0-9]{1,7}$ ]]; then
+            die "KILLSIM_SPEC_DPS must be a whole number, got '$KILLSIM_SPEC_DPS'"
+        fi
+    elif [[ "${MECHSIM_BASELINE:-0}" == 1 ]]; then
         if [[ -n "${MECHSIM_PROGRAMS:-}" ]]; then die "MECHSIM_BASELINE=1 and MECHSIM_PROGRAMS exclude each other"; fi
         MECH_CONF+="DpsSim.MechanicsBaseline = 1"$'\n'
         MECH_TAG="base"
@@ -503,6 +574,16 @@ else
         0|1) ;;
         *) die "MECHSIM_DEBUG must be 0 or 1, got '$MECHSIM_DEBUG'" ;;
     esac
+    if [[ -n "${MECHSIM_ANCHOR:-}" ]]; then
+        if [[ "$MECHSIM_ANCHOR" =~ ^[A-Za-z][A-Za-z0-9_-]*$ ]]; then
+            MECH_TAG+=".at-$(printf '%s' "$MECHSIM_ANCHOR" | tr 'A-Z' 'a-z')"
+        elif [[ "$MECHSIM_ANCHOR" =~ ^[0-9]+([[:space:]]+-?[0-9]+(\.[0-9]+)?){3,4}$ ]]; then
+            MECH_TAG+=".at-x$(short_hash "$MECHSIM_ANCHOR")"
+        else
+            die "MECHSIM_ANCHOR must be a test spot name (A2, K2) or '<map> <x> <y> <z> [<o>]', got '$MECHSIM_ANCHOR'"
+        fi
+        MECH_CONF+="DpsSim.MechanicsAnchor = \"${MECHSIM_ANCHOR}\""$'\n'
+    fi
 fi
 
 BATCH_TAG="${DPSSIM_BATCH_TAG:-}"
@@ -726,6 +807,42 @@ if [[ -n "$SIM_WORLD_DB" ]] && [[ -z "$(db_sql -e "SELECT 1 FROM information_sch
 fi
 if [[ -n "$SIM_WORLD_DB" ]]; then echo "World DB: ${SIM_WORLD_DB} (DPSSIM_WORLD_DB), not ${LIVE_WORLD_DB}." >&2; fi
 
+# --- big groups one at a time (a g20 sim holds several GB; T1 world bosses LESSONS 7.4 #9) -------------------------
+if [[ "$IS_MECH" -eq 1 && "$MECH_GROUP" -ge 15 && "${DPSSIM_BIG_GROUP_PARALLEL:-0}" != 1 ]]; then
+    BIG_LOCK="$REPO_ROOT/modules/mod-dpssim/reports/.big-group.lock"
+    mkdir -p "$(dirname "$BIG_LOCK")"
+    exec 9> "$BIG_LOCK"
+    if ! flock -n 9; then
+        echo "A group of ${MECH_GROUP} runs one at a time: waiting for the other big-group sim ($BIG_LOCK)..." >&2
+        flock 9
+    fi
+fi
+
+# --- realm flag guard: an image without the Main.cpp DpsSim gate sets VERSION_MISMATCH (1) on the live realm -------
+AUTH_DB=""
+for kv in "${DB_ENV[@]}"; do
+    if [[ "$kv" == AC_LOGIN_DATABASE_INFO=* ]]; then AUTH_DB="${kv##*;}"; fi
+done
+REALM_ID="$(sed -nE 's/^[[:space:]]*RealmID[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' env/dist/etc/worldserver.conf \
+    2>/dev/null | tail -1)"
+REALM_ID="${REALM_ID:-1}"
+REALM_FLAG_BEFORE=""
+if [[ "$AUTH_DB" =~ ^[A-Za-z0-9_]+$ ]]; then
+    REALM_FLAG_BEFORE="$(db_sql -e "SELECT flag FROM \`${AUTH_DB}\`.realmlist WHERE id = ${REALM_ID}" \
+        2>/dev/null || true)"
+fi
+restore_realm_flag() {
+    if ! [[ "$REALM_FLAG_BEFORE" =~ ^[0-9]+$ ]] || (( REALM_FLAG_BEFORE & 1 )); then return 0; fi
+    local now
+    now="$(db_sql -e "SELECT flag FROM \`${AUTH_DB}\`.realmlist WHERE id = ${REALM_ID}" 2>/dev/null || true)"
+    if [[ "$now" =~ ^[0-9]+$ ]] && (( now & 1 )); then
+        db_sql -e "UPDATE \`${AUTH_DB}\`.realmlist SET flag = flag & ~1 WHERE id = ${REALM_ID}" \
+            && echo "realm flag: the run set VERSION_MISMATCH on realm ${REALM_ID} (flag ${now}); cleared it." >&2 \
+            || echo "warning: couldn't clear the realm flag: UPDATE ${AUTH_DB}.realmlist SET flag = flag & ~1 WHERE" \
+                "id = ${REALM_ID};" >&2
+    fi
+}
+
 # --- build a scratch etc/ + logs/ dir for this one run ------------------------------------
 SCRATCH="$(mktemp -d -t dpssim-run.XXXXXX)"
 cleanup() {
@@ -734,6 +851,7 @@ cleanup() {
     if [[ "$SIM_CHARS_DB" == acore_characters_sim_* ]]; then
         db_sql -e "DROP DATABASE IF EXISTS \`${SIM_CHARS_DB}\`" || echo "warning: couldn't drop '$SIM_CHARS_DB'" >&2
     fi
+    restore_realm_flag
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -930,7 +1048,7 @@ STATUS=$?
 set -e
 # DPSSIM_KEEP_LOG=1 keeps the container's log next to the reports (the scratch dir is deleted on exit) - for
 # debugging a run, e.g. the Engine's opening actions.
-if [[ "${DPSSIM_KEEP_LOG:-0}" == 1 ]]; then
+if [[ "${DPSSIM_KEEP_LOG:-0}" == 1 || "$IS_KILL" -eq 1 ]]; then
     cp "$RUN_LOG" "$REPORTS_DIR/${BATCH_NAME}.${BATCH_TS}.run.log"
     echo "kept run log: $REPORTS_DIR/${BATCH_NAME}.${BATCH_TS}.run.log" >&2
 fi
@@ -963,6 +1081,8 @@ fi
 # A mechanics run's group, per-iteration and per-member summary lines (the JSON reports carry the same numbers)
 if [[ "$IS_MECH" -eq 1 ]]; then
     MECH_LINES="mechanics mode - |mechanics iteration [0-9]+/[0-9]+ - |member [0-9]+ \(.*DPS|program '.*' did not"
+    MECH_LINES+="|KILL mode - |kill pull [0-9]+ (start|end)|kill outcome=|kill run error"
+    MECH_LINES+="|world-bosses [a-z]+ (pull|kill|evade) "
     { grep -E "$MECH_LINES" "$RUN_LOG" || true; } | sed -E 's/^.*mod-dpssim: *//' >&2
 fi
 
@@ -1004,6 +1124,15 @@ if [[ "$ITERATIONS" -gt 1 ]]; then
     python3 "$REPO_ROOT/modules/mod-dpssim/tools/aggregate_reports.py" "$FINAL_PATH" "${ITERATION_PATHS[@]}" >&2
 else
     FINAL_PATH="${ITERATION_PATHS[0]}"
+fi
+
+# A kill run's summary: the report plus the boss's mechanic lines of the run log (tools/kill_report.py)
+if [[ "$IS_KILL" -eq 1 ]]; then
+    KILL_ARGS=(--log "$REPORTS_DIR/${BATCH_NAME}.${BATCH_TS}.run.log"
+        --out "$REPORTS_DIR/${BATCH_NAME}.${BATCH_TS}.kill")
+    if [[ -n "${KILLSIM_SPEC_DPS:-}" ]]; then KILL_ARGS+=(--spec-dps "$KILLSIM_SPEC_DPS"); fi
+    python3 -I "$REPO_ROOT/modules/mod-dpssim/tools/kill_report.py" "$FINAL_PATH" "${KILL_ARGS[@]}" >&2 \
+        || echo "warning: kill_report.py failed; the JSON report and the run log are kept" >&2
 fi
 
 # Bake this run straight into SimProfileReport.html - single spec, no comparison slot, no

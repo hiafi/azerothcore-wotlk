@@ -480,6 +480,62 @@ than `--duration` and `;` programs the iterations do not split evenly. To sweep 
 (`--programs sfk-hunt:4`) or alternate them (`--programs 'deadmines-followups;sfk-hunt:4;scholomance-shapes:3'
 --iterations 6`).
 
+### Kill mode (SIM-K): the real boss
+
+The T1 world bosses build's kill mode (`.agents/plans/world-bosses-t1-build/world-bosses-t1-build.HANDOFF.md` section
+3.12): the mechanics group fights the **real boss entry** with its rework AI instead of the stand-in, at a map position,
+until the boss dies.
+
+```
+KILLSIM_BOSS=kazzak MECHSIM_GROUP=20 KILLSIM_HEALTH=100 KILLSIM_WIPES=0 tools/run-sim.sh FuryWarriorSim 120 60 2 1 100
+KILLSIM_BOSS=kazzak MECHSIM_GROUP=20 KILLSIM_HEALTH=50 tools/run-sim.sh FuryWarriorSim 600 60 2 1 100
+MECHSIM=1 MECHSIM_GROUP=20 MECHSIM_ANCHOR=K2 MECHSIM_PROGRAMS="none" tools/run-sim.sh FuryWarriorSim 120 60 2 1 100
+```
+
+- **The place** (`DpsSim.MechanicsAnchor`, `MECHSIM_ANCHOR`): a world boss test spot (`A2` Azshara, `K2` the Blasted
+  Lands; mod-dungeon-bosses' `WorldBossesRework.h`) or `<map> <x> <y> <z> [<o>]`, z put on the floor. It works for
+  stand-in runs too (the stand-in 10 yd ahead of it). A kill run without an anchor uses its boss's test spot.
+- **The boss** (`DpsSim.MechanicsBossEntry`, `KILLSIM_BOSS`): `SimWorldBoss.h` bridges to the kit's summon API
+  (`WorldBossKit::SummonBoss`, behind `__has_include("WorldBossKit.h")` as `SimBossMechanics.h` does): summoned on the
+  anchor with no summoner, the test health scale (`DpsSim.MechanicsHealthScale`, `KILLSIM_HEALTH`, 1-100 %) and count
+  floor armed at the summon. No drill program runs and nobody is unkillable; the boss swings and casts its own
+  mechanics. The world DB the sim reads needs the boss rows' ScriptNames (the WS0 rev).
+- **The pull**: the group is created at staging spots 35 yd out on the anchor's facing side (outside a level 63 boss's
+  aggro range: the knobs arm before any pull; the bots are created out of combat, `SimBot::Create(..., engage =
+  false)`), buffs there, is refilled and moved to its fight spots (tank 3 yd, DPS 12 yd, healers 18 yd), the first tank
+  pulls (`PullNow`: Azuregos's gossip path), the tanks engage at once and everyone else after
+  `DpsSim.MechanicsTankLeadMs` (3 s). The mechanics strategy gate (`Sim::ReconcileBot`) runs every second: the boss's
+  frame feeds the scope from its threat list.
+- **The end**: the boss's death (`kill`), the frame's evade (`wipe`, `leash`, `other`; or every member dead for 15 s,
+  then the sim forces the evade), or a pull reaching `DpsSim.DurationSeconds` (`cap`). After a wipe (at most
+  `DpsSim.MechanicsMaxWipes`, `KILLSIM_WIPES`, default 1) the boss walks home, every member is reset at its staging
+  spot, the health scale is armed again (the frame clears the knobs when a fight ends) and the next pull starts. One
+  iteration only.
+- **The group**: as the mechanics mode's, with a kill roster when `DpsSim.MechanicsDpsProfiles` is unset: the DPS
+  slots rotate one spec of every class (Fury, Ret, MM, Combat, Shadow, Unholy, Elemental, Fire, Affliction, Balance,
+  then Arms, Enhancement, Frost Mage, Feral), so g20 = 2 tanks, 4 healers, 14 DPS of every class; every reference
+  profile wears item level 66 (the h60 tier).
+- **The report**: the mechanics report plus a `"kill"` block (`src/SimReport.h`): outcome, kill time, wipes, per pull
+  (end reason, length, health scale, boss max health and held count, boss health left, raid DPS on the boss, deaths),
+  every death, healer mana every second with each pull's first OOM time (under 5%), time OOM and end mana, every
+  member's damage taken (all sources and the boss's own: `SimKillRecorder`) and deaths, boss health every 5 s. The run
+  log is always kept and `tools/kill_report.py` writes `<batch>.<ts>.kill.md` / `.kill.json`: the boss's log lines
+  (`world-bosses <key> <mechanic> ...`) counted per pull between the sim's `kill pull N start` / `end` lines, the
+  frame's own lines apart, the killers of the frame's death lines, the kill / evade details (Kazzak's `clock_left=`),
+  the suggested health scale (100 x raid DPS / the spec's raid DPS, 1,280 x players - 800) and the acceptance bar
+  (a kill, at most one wipe, and every expected mechanic of the boss's default list - built from the W1 and W2 SIM-K
+  contract tables, each with its first firing and period - fired as often as the killing pull was long enough to owe,
+  twice at most; once-per-fight bookkeeping lines and failure lines are listed apart and never judged as mechanics;
+  `--expect "vacuum,blast start:1"` replaces the list), and the deaths by mechanic (each death joined to the ledger hit
+  before it, else the frame's `by=` unit). The sim logs `kill pull N start` before the pull, so the frame's `pull` /
+  `count` lines and the boss's plan or clock start fall inside the pull. The recorders (casts, heals, damage) are
+  rewound after the first buff phase, and a member's buff-phase strategies stay off until it engages. Kazzak's raid
+  stands on the north side of his test spot (bearing +90 degrees from its facing, `KillSideTurn`): the east side puts
+  the staging spots inside a Dreadlord's aggro (guid 3661); the log lists hostile units within 45 yd of the staging
+  spot at the first pull.
+- **Big groups** (15 and up) run one at a time (`reports/.big-group.lock`, `DPSSIM_BIG_GROUP_PARALLEL=1` skips it), and
+  every run puts the live realm's flag back if an old image set VERSION_MISMATCH.
+
 ### The boss descriptor slice and counters (M5)
 
 The dungeon mechanics M5 descriptor (interrupts, dispels, purges, target priority, the ignore list) runs in the sim as

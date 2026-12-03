@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Boss-mechanics telegraph marker assets (dungeon mechanics stage M1, WP-A): 1,872 creature displays
+Boss-mechanics telegraph marker assets (dungeon mechanics stage M1, WP-A): 1,890 creature displays
 that are flat, colored, alpha-blended floor shapes a stalker creature wears and `SetObjectScale`s
 to any size. Every telegraph draws two layers (M1-FIX-TELEGRAPH-FILL-REPORT.md): a static OUTLINE
 (rim + faint interior, the full hitbox from the first frame) and a FILL (rim + solid interior) that
@@ -31,7 +31,7 @@ build drew the shapes edge to edge (straight lines at a disc's N/E/S/W), and unt
 projection fix the lines kept their far-end row as body (a rimless strip several yards past the
 end; M1-LINE-RENDER-FORENSICS.md).
 
-Rows written: CreatureModelData + CreatureDisplayInfo ids 91000-91893, 92000-92856 and 93000-93856
+Rows written: CreatureModelData + CreatureDisplayInfo ids 91000-91895, 92000-92856 and 93000-93856
 (one pair per display, the same id in both tables), into the working copy
 `var/model-visual-dbc/DBFilesClient/`, with any other row of the reserved block 91000-93999 or of
 the old slice 90500-90699 removed; model, skin and texture files into `var/model-visual-dbc/SPELLS/`
@@ -60,7 +60,9 @@ black 8). Within a color's 91000 block (F = fill layer, O = outline layer):
     +37..+39    wide cone (O)
     +40..+93    arc band (a rolling cone front's band): angle_a in (180 270 300 315 330 360) x the hole's
                 inner/outer ratio rho_k in (0.5 0.6 0.7 0.75 0.8 0.85 0.875 0.9 0.925), step = a * 9 + k
-    +94..+99    spare (+33..+98 were the line ladders before M1-FIX-LINE-FILL)
+    +94         donut (F), rho 0.20 (T1 world bosses BM-W: the step below the ladder; the module's donut step 7)
+    +95         donut (O), rho 0.20
+    +96..+99    spare (+33..+98 were the line ladders before M1-FIX-LINE-FILL)
 
 Line ladder: k_i = line_aspect(i), i = 0..56 (aspect 1/4 to 64; i = 8 is aspect 1), the same for
 both layers; +57..+99 of each line block are spare. 91894-91989 are spare; 91990-91995 are the
@@ -142,6 +144,10 @@ COLOR_RGB = {
 WHITE = (255, 255, 255)      # every marker texture's RGB: the model's M2Color supplies the color
 
 DONUT_RATIOS = (0.25, 0.33, 0.40, 0.50, 0.60, 0.67, 0.75)
+# T1 world bosses BM-W (handoff 7 #22): one donut step below the ladder, ratio 0.20 (Azuregos's Arcane Implosion, safe
+# within 10 yd, hit to 50), at +94 (F) and +95 (O) of every color block after the arc band, so every earlier id keeps
+# its value. mod-boss-mechanics BossMechanicsIds.h kDonutSmallRatio: the module's donut step 7 (kDonutSmallStep).
+DONUT_SMALL_RATIO = 0.20
 CONE_ANGLES = (30, 45, 60, 90, 120, 150, 180, 270)
 # Blackrock Spire WP-RF (rolling fronts; mod-boss-mechanics BossMechanicsIds.h kWideConeAngles, kArcBandAngles,
 # kArcBandRatios): cones past 270 degrees, and a rolling cone front's band (an annular sector; the module scales it
@@ -163,6 +169,7 @@ QUAD_SHAPES = (
     ("dashed", 1),
     ("wide_cone", len(WIDE_CONE_ANGLES)), ("wide_cone_outline", len(WIDE_CONE_ANGLES)),
     ("arc_band", len(ARC_BAND_ANGLES) * len(ARC_BAND_RATIOS)),
+    ("donut_small", 1), ("donut_small_outline", 1),
 )
 SHAPES = QUAD_SHAPES + (("line", LINE_STEPS), ("line_outline", LINE_STEPS))
 SHAPE_OFFSET: dict[str, int] = {}
@@ -170,11 +177,11 @@ _next = 0
 for _shape, _steps in QUAD_SHAPES:
     SHAPE_OFFSET[_shape] = _next
     _next += _steps
-PER_COLOR = _next                                # 94
+PER_COLOR = _next                                # 96
 del _next, _shape, _steps
-QUAD_LAST_ID = FIRST_ID + COLOR_STRIDE * (len(COLORS) - 1) + PER_COLOR - 1                  # 91893
+QUAD_LAST_ID = FIRST_ID + COLOR_STRIDE * (len(COLORS) - 1) + PER_COLOR - 1                  # 91895
 LAST_ID = LINE_FIRST_ID["line_outline"] + COLOR_STRIDE * (len(COLORS) - 1) + LINE_STEPS - 1  # 93856
-DISPLAY_COUNT = len(COLORS) * (PER_COLOR + 2 * LINE_STEPS)                                   # 1872
+DISPLAY_COUNT = len(COLORS) * (PER_COLOR + 2 * LINE_STEPS)                                   # 1890
 
 
 def arc_band_params(step: int) -> tuple[int, float]:
@@ -353,13 +360,13 @@ class Display:
 
     shape: disc, ring, timer, donut, cone, line (fill layer: disc, donut, cone, line; outline layer: ring,
     donut_outline, cone_outline, line_outline; timer: the donut's rim-only timer ring; WP-RF: wide_cone /
-    wide_cone_outline and arc_band) or diag; step: the ladder index (0 for disc, ring and timer); param: the donut
-    ratio, the cone angle or (arc_band) its step. texture: the texture file stem (shared
-    by every color); tex_rgb: that texture's RGB (white for the markers); tint: the RGB the model's M2Color
-    multiplies it by (the display's color). binding: how the model gets its texture: "path" (type 0, hard-coded
-    `spells\\<texture>.blp`), "skin" (type 11 + fixed replaceable lookup, TextureVariation_1 = texture),
-    "skin_broken" (type 11 with the source's one-entry lookup: the first M1 build, a diagnostic only) or "source"
-    (the untouched source model, only its texture path rewritten: a diagnostic only)."""
+    wide_cone_outline and arc_band; BM-W: donut_small / donut_small_outline, the 0.20 donut) or diag; step: the ladder
+    index (0 for disc, ring, timer and donut_small); param: the donut ratio, the cone angle or (arc_band) its step.
+    texture: the texture file stem (shared by every color); tex_rgb: that texture's RGB (white for the markers);
+    tint: the RGB the model's M2Color multiplies it by (the display's color). binding: how the model gets its
+    texture: "path" (type 0, hard-coded `spells\\<texture>.blp`), "skin" (type 11 + fixed replaceable lookup,
+    TextureVariation_1 = texture), "skin_broken" (type 11 with the source's one-entry lookup: the first M1 build, a
+    diagnostic only) or "source" (the untouched source model, only its texture path rewritten: a diagnostic only)."""
     __slots__ = ("id", "shape", "step", "texture", "color", "model", "verts", "size", "binding", "param",
                  "tex_rgb", "tint", "uvs", "z", "batch_flags", "probe")
 
@@ -495,6 +502,8 @@ def texture_stem(shape: str, step: int) -> str:
         return f"{PREFIX}arc_{angle:03d}_{round(ratio * 1000):03d}"
     outline = shape.endswith("_outline")
     base = shape.removesuffix("_outline")
+    if base == "donut_small":
+        return f"{PREFIX}{'outline_' if outline else ''}donut_{round(DONUT_SMALL_RATIO * 100):02d}"
     if base == "wide_cone":
         return f"{PREFIX}{'outline_' if outline else ''}cone_{WIDE_CONE_ANGLES[step]:03d}"
     tag = f"{round(DONUT_RATIOS[step] * 100):02d}" if base == "donut" else f"{CONE_ANGLES[step]:03d}"
@@ -520,6 +529,8 @@ def build_displays(skins: bool) -> list[Display]:
                     shared = f"{PREFIX}quad_{color}"
                 if shape in ("donut", "donut_outline"):
                     param = DONUT_RATIOS[step]
+                elif shape in ("donut_small", "donut_small_outline"):
+                    param = DONUT_SMALL_RATIO
                 elif shape in ("cone", "cone_outline"):
                     param = CONE_ANGLES[step]
                 elif shape in ("wide_cone", "wide_cone_outline"):
@@ -545,8 +556,8 @@ def alpha_for(display: Display) -> bytes:
         return disc_alpha(size, 0, TIMER_RIM_FRAC)
     if shape == "dashed":
         return dashed_alpha(size)
-    if shape in ("donut", "donut_outline"):
-        return donut_alpha(size, param, FILL_ALPHA if shape == "donut" else OUTLINE_FILL_ALPHA)
+    if shape in ("donut", "donut_outline", "donut_small", "donut_small_outline"):
+        return donut_alpha(size, param, OUTLINE_FILL_ALPHA if shape.endswith("_outline") else FILL_ALPHA)
     if shape in ("cone", "cone_outline"):
         return cone_alpha(size, param, FILL_ALPHA if shape == "cone" else OUTLINE_FILL_ALPHA)
     if shape in ("wide_cone", "wide_cone_outline"):

@@ -24,7 +24,6 @@ void AddSC_instance_onyxias_lair_progression();
 void AddSC_boss_onyxia_progression();
 void AddSC_go_scarab_gong();
 void AddSC_go_scarab_gate();
-void AddSC_spell_mark_of_kazzak();
 void AddSC_spell_summon_nightbane();
 
 // Add all
@@ -35,6 +34,5 @@ void Addmod_content_gateScripts()
     AddSC_boss_onyxia_progression();
     AddSC_go_scarab_gong();
     AddSC_go_scarab_gate();
-    AddSC_spell_mark_of_kazzak();
     AddSC_spell_summon_nightbane();
 }

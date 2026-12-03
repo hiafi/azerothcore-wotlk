@@ -259,6 +259,26 @@ namespace SimDaemon
         SimTank::HitRange MechBossHit = SimTank::DEFAULT_BOSS_HIT;
         uint32 MechBossSwingMs = SimTank::DEFAULT_SWING_MS;
         bool MechBossCrit = true;
+        // DpsSim.MechanicsAnchor: a map position replacing the race start (MechAnchorRace is then unused). The
+        // stand-in stands 10 yd ahead of it; a kill run summons the boss on it.
+        bool MechAnchorSet = false;
+        uint32 MechAnchorMapId = 0;
+        float MechAnchorX = 0.0f;
+        float MechAnchorY = 0.0f;
+        float MechAnchorZ = 0.0f;
+        float MechAnchorO = 0.0f;
+        // The anchor as written ("A2", "K2", "<map> <x> <y> <z> [<o>]"), for the report
+        std::string MechAnchorText;
+        // ---- Kill mode (SIM-K; DpsSim.MechanicsBossEntry != 0) ----
+        // The real boss entry (a world boss: SimWorldBoss.h), its test health scale (1-100 %) and count floor, the
+        // wipes allowed before the run stops, and how long the tanks hold the boss before the rest of the group
+        // engages. DurationMs is each pull's time cap. One iteration; no drill program runs (the boss's own
+        // mechanics do).
+        uint32 MechKillEntry = 0;
+        uint32 MechKillHealthPct = 100;
+        uint32 MechKillCountFloor = 0;
+        uint32 MechKillMaxWipes = 1;
+        uint32 MechKillTankLeadMs = 3000;
     };
 
     // One sim job's result. HitDamages/HitCrits are parallel vectors, one entry per landed hit, in
@@ -481,6 +501,8 @@ namespace SimDaemon
         uint64 MechTankDamageTaken = 0;
         uint32 MechTankSwings = 0;
         uint32 MechTankSaves = 0;
+        // Kill mode: the pulls, deaths, healer mana, intake and boss health (Enabled false otherwise)
+        SimMechanics::KillResult MechKill;
     };
 
     // Runs one sim job per `config` and fills `result`. Returns false (result.Success also false)

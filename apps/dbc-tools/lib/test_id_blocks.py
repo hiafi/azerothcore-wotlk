@@ -1565,10 +1565,10 @@ class ClassDeclarationsTest(unittest.TestCase):
         self.assertEqual(out_of_reservation("bossmechanics", {"spell": [205100, 204899], "creature": [300420]}),
                          ["spell 204899", "spell 205100", "creature 300420"])
         # the markers' displays are WP-A's rows (not declared by dbc-tools yet): the slice keeps the display ids
-        # 91000-91893, 92000-92856 and 93000-93856 (and the opt-in diagnostics 91990-91995) clear of every other
+        # 91000-91895, 92000-92856 and 93000-93856 (and the opt-in diagnostics 91990-91995) clear of every other
         # owner; USED_DISPLAY_IDS stays at the class scripts' maxima (the markers are not scanned)
         self.assertEqual(out_of_reservation("bossmechanics",
-                                            {"creaturedisplayinfo": [91000, 91893, 91995, 92000, 93856, 93999]}), [])
+                                            {"creaturedisplayinfo": [91000, 91895, 91995, 92000, 93856, 93999]}), [])
         self.assertEqual(out_of_reservation("bossmechanics", {"creaturedisplayinfo": [90500, 90999]}),
                          ["creaturedisplayinfo 90500", "creaturedisplayinfo 90999"])
 
@@ -1633,6 +1633,26 @@ class UldamanIdsTest(unittest.TestCase):
                 if owner != "uldaman" and table in tables:
                     self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
 
+
+class WorldBossesT1IdsTest(unittest.TestCase):
+    """T1 world bosses build WB-0 (2026-12-02): the reservation, pinned exactly
+    (world-bosses-t1-build.HANDOFF.md s3.3)."""
+
+    def test_world_bosses_t1_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["world_bosses_t1"].items()}
+        self.assertEqual(got, {
+            "spell": (215200, 215399),
+            "creature": (301300, 301339),
+            "spellvisual": (90850, 90899),
+            "creaturedisplayinfo": (90900, 90919),
+            "creaturemodeldata": (90900, 90919),
+        })
+
+    def test_world_bosses_t1_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["world_bosses_t1"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "world_bosses_t1" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
 
 if __name__ == "__main__":
     unittest.main()

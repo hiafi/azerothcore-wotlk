@@ -19,6 +19,7 @@
 #define MODULE_DPSSIM_SIMMECHANICS_H
 
 #include "Define.h"
+#include "Position.h"
 #include "SimBossMechanics.h"
 #include <map>
 #include <string>
@@ -139,6 +140,101 @@ namespace SimMechanics
         uint32 DiedAtMs = 0;
         // mod-boss-mechanics' own counters (Sim::ReadBotStats), flattened
         SimMech::Stats ModuleStats;
+    };
+
+    // ---- Kill mode (SIM-K, T1 world bosses HANDOFF section 3.12) ----
+    // The group fights the REAL boss entry (SimWorldBoss.h) at a map position until the boss dies, the raid wipes past
+    // MaxWipes, or a pull runs into the time cap. Times are ms since the first pull.
+
+    // A healer whose mana falls under this percent of its max is out of mana (the heal report's oomAtMs rule)
+    constexpr float KILL_OOM_PCT = 5.0f;
+    // Healer mana and boss health samples, every this many ms of fight time
+    constexpr uint32 KILL_MANA_SAMPLE_MS = 1000;
+    constexpr uint32 KILL_BOSS_SAMPLE_MS = 5000;
+    // The raid waits this far from the boss (beyond a level 63 boss's aggro range) while the boss is summoned and
+    // between pulls, then is moved to its fight spots for the pull
+    constexpr float KILL_STAGING_YARDS = 35.0f;
+    // After a wipe: how long the sim waits for the boss's evade to end before it forces one
+    constexpr uint32 KILL_EVADE_WAIT_MS = 60000;
+    // After every member died: how long the boss may stay in its fight before the sim forces the evade
+    constexpr uint32 KILL_WIPE_GRACE_MS = 15000;
+    // The bots' mechanics strategy gate is re-run this often during a pull (the scope is fed by the boss's 1 s beat)
+    constexpr uint32 KILL_RECONCILE_MS = 1000;
+    // Kill mode allows at most this many wipes (DpsSim.MechanicsMaxWipes)
+    constexpr uint32 KILL_MAX_WIPES = 3;
+
+    // How a pull ended: the frame's reasons ("kill", "wipe", "leash", "other", "reset", "gm", "despawn") plus the
+    // sim's own "cap" (the pull reached the time cap) and "error" (the boss went missing)
+    struct KillPull
+    {
+        uint32 Index = 0;
+        uint32 StartMs = 0;
+        uint32 EndMs = 0;
+        std::string End;
+        uint32 HealthPct = 100;             // the test health knob in force at the pull
+        uint32 BossMaxHealth = 0;           // read 1 s into the pull (the frame sets it from the held count)
+        uint32 HeldCount = 0;               // the frame's held raid count at the end
+        float BossHealthPctAtEnd = 100.0f;
+        uint64 BossDamage = 0;              // the group's damage to the boss in this pull (pets included)
+        double RaidDps = 0.0;               // BossDamage / pull seconds
+        uint32 Deaths = 0;                  // member deaths in this pull (a member can die more than once)
+        uint32 FrameDeaths = 0;             // the frame's own count (players seen in the fight)
+    };
+
+    struct KillDeath
+    {
+        uint32 Member = 0;
+        uint32 Pull = 0;
+        uint32 AtMs = 0;
+    };
+
+    struct KillSample
+    {
+        uint32 AtMs = 0;
+        float Pct = 0.0f;
+    };
+
+    // One healer's mana over the attempt (every KILL_MANA_SAMPLE_MS of fight time while it is alive) and, per pull,
+    // when it first fell under KILL_OOM_PCT (0 = never; ms since the first pull) and how long it stayed under
+    struct KillHealer
+    {
+        uint32 Member = 0;
+        std::vector<KillSample> Mana;
+        std::vector<uint32> OomAtMs;
+        std::vector<uint32> OomMs;
+        std::vector<float> EndPct;
+    };
+
+    // Damage every member took (all sources; from the boss itself), and its deaths
+    struct KillIntake
+    {
+        uint32 Member = 0;
+        uint64 Taken = 0;
+        uint64 FromBoss = 0;
+        uint32 Deaths = 0;
+    };
+
+    struct KillResult
+    {
+        bool Enabled = false;
+        uint32 BossEntry = 0;
+        std::string BossKey;
+        uint32 MapId = 0;
+        Position Spot;
+        uint32 HealthPct = 100;
+        uint32 CountFloor = 0;
+        uint32 MaxWipes = 1;
+        uint32 CapMs = 0;
+        // "kill", "wipe" (the last pull ended without a kill and no wipe was left), "cap", "error"
+        std::string Outcome;
+        std::string Error;
+        uint32 KillTimeMs = 0;              // the killing pull's length (0 without a kill)
+        uint32 Wipes = 0;
+        std::vector<KillPull> Pulls;
+        std::vector<KillDeath> Deaths;
+        std::vector<KillHealer> Healers;
+        std::vector<KillIntake> Intake;
+        std::vector<KillSample> BossHealth;
     };
 }
 

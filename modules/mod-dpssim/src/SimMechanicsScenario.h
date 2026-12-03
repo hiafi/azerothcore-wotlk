@@ -75,6 +75,14 @@ public:
         SimTarget::Config BossConfig;
         bool BossSwings = true;
         SimTankDummy::Settings BossSettings;
+        // DpsSim.MechanicsAnchor: this map position instead of the race start
+        bool HasAnchor = false;
+        uint32 AnchorMapId = 0;
+        Position Anchor;
+        // Kill mode (SIM-K): the real boss entry, summoned ON the anchor with its test knobs armed; 0 = the stand-in
+        uint32 KillEntry = 0;
+        uint32 KillHealthPct = 100;
+        uint32 KillCountFloor = 0;
     };
 
     // The strategies RemoveStrategies() takes off every member
@@ -110,6 +118,17 @@ public:
     [[nodiscard]] DamageTakenRecorder* GetTankRecorder() const { return _tankRecorder; }
     [[nodiscard]] Position const& GetAnchor() const { return _anchor; }
     [[nodiscard]] uint32 GetAnchorMapId() const { return _anchorMapId; }
+
+    // ---- Kill mode (SIM-K) ----
+    // The boss is the real world boss, summoned on the anchor while every member waits at its staging spot (the
+    // fight layout, KILL_STAGING_YARDS farther out on the anchor's facing: out of the boss's aggro range, so the test
+    // knobs arm before any pull). GetStart() is the staging spot, GetFightSpot() the spot around the boss.
+    [[nodiscard]] bool IsKill() const { return _kill; }
+    [[nodiscard]] Position const& GetFightSpot(size_t index) const { return _fightSpots[index]; }
+    [[nodiscard]] Position const& GetBossSpot() const { return _bossPosition; }
+    [[nodiscard]] ObjectGuid GetBossGuid() const { return _bossGuid; }
+    // Moves every living member from wherever it stands to its fight spot (near teleport, facing the boss)
+    void MoveToFightSpots();
 
     // Logs every member's slot, class, spec tab and IsTank/IsHeal/IsDps (after the bots spent their talents)
     void LogRoles() const;
@@ -161,6 +180,10 @@ private:
 
     Group* _group = nullptr;
     std::unique_ptr<SimTarget> _boss;
+    // Kill mode: the summoned world boss (looked up by guid on the anchor map) and the members' fight spots
+    bool _kill = false;
+    ObjectGuid _bossGuid;
+    std::vector<Position> _fightSpots;
     std::vector<Creature*> _bossList;
     bool _bossSwings = false;
     SimTankDummy::Settings _bossSettings;

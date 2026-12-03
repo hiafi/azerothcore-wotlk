@@ -224,6 +224,9 @@ void AddSC_boss_archaedas_rework();             // D9: boss_archaedas_rework (Ar
 void AddSC_archaedas_hard_mode();               // D9H: The Makers' Lights (`.dbtest uldaman makers`)
 void AddSC_instance_uldaman_rework();           // S0: the instance
 void AddSC_dungeon_bosses_uldaman_commandscript();
+// T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
+// `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
+void AddSC_world_bosses_rework();
 // Stratholme hard mode items (wave 1 dungeon items): the Balnazzar and Baron Rivendare hard mode item effects
 void AddSC_strat_hard_mode_items();         // spell_strat_dust_of_the_nathrezim, spell_strat_two_faced_tome,
                                             // spell_strat_ysidas_locket, spell_strat_blade_of_the_condemned,
@@ -440,6 +443,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_archaedas_rework();
     AddSC_archaedas_hard_mode();
     AddSC_instance_uldaman_rework();
+    AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
     AddSC_brs_hard_mode_items();

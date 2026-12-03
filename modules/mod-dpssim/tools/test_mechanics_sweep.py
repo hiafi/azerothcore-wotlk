@@ -357,6 +357,97 @@ class SweepIndexTests(unittest.TestCase):
             self.assertEqual(bar["references"][tag], 1)
         self.assertEqual(bar["group"][82], 1)
 
+    def test_world_bosses_shapes_bars_and_groups(self):
+        # T1 world bosses WP-G1: rows 1-4, 6 and 7 over four 60 s cycles (240 s) at 20 bots, the Arcane Blast and the
+        # Brand as group failures, every gated tag barred on the reference members too, the Vacuum's ring reported
+        e = self.entry("world-bosses-shapes:4",
+                       actor_failures={"Hit": {"Zone/14": 3, "Zone/12": 1, "Stack/10": 4, "Zone/53": 2},
+                                       "MissedStack": {"Stack/10": 2}},
+                       ref_failures={"RestoShamanHealSim": {"Hit": {"Zone/53": 3}}},
+                       group={"MissedSoak": {"Soak/16": 3, "Soak/51": 2}},
+                       config={"durationMs": 240000})
+        self.assertEqual(self.bar_problems(e), ["bar: Zone/14 x3 (bar 2)",
+                                                "reference RestoShamanHealSim bar: Zone/53 x3 (bar 2)",
+                                                "group bar: Soak/16 x3 (bar 2)"])
+        self.assertEqual(e["reportedHits"], {"Stack/10": 6})
+        self.assertEqual(ms.program_length_ms("world-bosses-shapes"), (240000, [("world-bosses-shapes", 0)]))
+        self.assertEqual(ms.program_warnings("world-bosses-shapes:4", 240000), [])
+        self.assertEqual(len(ms.program_warnings("world-bosses-shapes:4", 120000)), 1)
+        self.assertEqual(ms.program_length_ms("world-bosses-shapes-10"), (120000, [("world-bosses-shapes-10", 0)]))
+        for name in ("world-bosses-shapes", "world-bosses-shapes-10"):
+            bar = ms.DRILL_BARS[name]
+            self.assertEqual(set(bar["references"]), set(bar["gated"]))
+            self.assertEqual(bar["references"], bar["gated"])
+            self.assertFalse(set(bar["group"]) & (set(bar["gated"]) | bar["reported"]))
+            self.assertFalse(set(bar["gated"]) & bar["reported"])
+            # Azuregos's block (10-49) and Kazzak's (50-89) each gated
+            for lo, hi in ((10, 50), (50, 90)):
+                self.assertTrue({t for t in bar["gated"] if lo <= t < hi})
+        # the 10-bot pass judges the 20-bot drill's tags, one key space
+        g20, g10 = ms.DRILL_BARS["world-bosses-shapes"], ms.DRILL_BARS["world-bosses-shapes-10"]
+        self.assertLessEqual(set(g10["gated"]) | g10["reported"] | set(g10["group"]),
+                             set(g20["gated"]) | g20["reported"] | set(g20["group"]))
+        # a live RunOut/<tag> (the Bomb, the Mark) and the drill's are judged alike
+        live_bar = ms.program_bar("world-bosses-shapes:4")
+        for live, drill in (("RunOut/50", "Zone/50"), ("Frontal/11", "Zone/11")):
+            fails_live = ms.judge_against_bar(live_bar, {"Hit": {live: 3}})[0]
+            fails_drill = ms.judge_against_bar(live_bar, {"Hit": {drill: 3}})[0]
+            self.assertEqual([f.split(" ", 1)[1] for f in fails_live], [f.split(" ", 1)[1] for f in fails_drill])
+            self.assertEqual(len(fails_live), 1)
+
+    def test_world_bosses_group_sizes(self):
+        # Each world bosses drill fixes its counts to one raid size: a sweep at another size is a launch warning and
+        # a sweep problem; drills without `groups` run at any size.
+        g20 = ms.program_bar("world-bosses-shapes:4")
+        g10 = ms.program_bar("world-bosses-shapes-10:2")
+        self.assertEqual(g20["groups"], {20})
+        self.assertEqual(g10["groups"], {10})
+        self.assertEqual(ms.group_problems(g20, 20), [])
+        self.assertEqual(ms.group_problems(g10, 10), [])
+        self.assertEqual(len(ms.group_problems(g20, 10)), 1)
+        self.assertIn("--group 20", ms.group_problems(g20, 5)[0])
+        self.assertEqual(len(ms.group_problems(g10, 20)), 1)
+        self.assertIsNone(ms.program_bar("uldaman-shapes:9")["groups"])
+        self.assertEqual(ms.group_problems(ms.program_bar("uldaman-shapes:9"), 20), [])
+        self.assertEqual(ms.group_problems(None, 20), [])
+        # both together have no size in common
+        both = ms.program_bar("world-bosses-shapes;world-bosses-shapes-10")
+        self.assertEqual(both["groups"], set())
+        self.assertIn("none in common", ms.group_problems(both, 20)[0])
+        # the index lists it as a sweep problem and keeps the sizes in the bar
+        out = Path(self.dir.name)
+        manifest = {"sweep": "t", "settings": {"programs": "world-bosses-shapes:4", "group": 10, "duration": 240},
+                    "runs": [self.report("world-bosses-shapes:4", config={"durationMs": 240000})]}
+        manifest["runs"][0].update({"class": "Warrior", "spec": "Fury", "profile": "FuryWarriorSim"})
+        json_path, _ = ms.write_index(manifest, out)
+        index = json.loads(json_path.read_text())
+        self.assertEqual(index["bar"]["groups"], [20])
+        self.assertTrue(any("--group 10" in p for p in index["sweepProblems"]))
+
+    WORLD_BOSSES_LOGIC = Path(HERE).parent.parent / "mod-dungeon-bosses" / "src" / "WorldBosses"
+
+    @unittest.skipUnless(WORLD_BOSSES_LOGIC.is_dir(), "mod-dungeon-bosses WorldBosses not found")
+    def test_world_bosses_live_tags_have_bars(self):
+        # T1 world bosses U10 (LESSONS; Uldaman F-2d): every registry tag the boss Logic headers declare, as a number
+        # (`TAG_<NAME> = <n>,`) or by the shared table's name (`Drill::kWbTag<Name>`, mod-boss-mechanics
+        # src/WorldBossesDrillTags.h), is judged by the world-bosses-shapes bar (gated, reported or group), so a live
+        # kill's hit is never unjudged.
+        bar = ms.DRILL_BARS["world-bosses-shapes"]
+        known = set(bar["gated"]) | bar["reported"] | set(bar["group"])
+        tags_header = boss_mechanics_src() / "WorldBossesDrillTags.h"
+        if not tags_header.is_file():
+            self.skipTest("mod-boss-mechanics src (BOSS_MECHANICS_SRC) has no WorldBossesDrillTags.h")
+        names = {n: int(v) for n, v in re.findall(r"constexpr std::uint32_t (kWbTag\w+) = (\d+);",
+                                                  tags_header.read_text())}
+        live = set()
+        for header in sorted(self.WORLD_BOSSES_LOGIC.glob("*Logic.h")):
+            text = header.read_text()
+            live |= {int(t) for t in re.findall(r"^\s+TAG_\w+\s*=\s*(\d+),", text, re.M)}
+            for name in re.findall(r"\b(kWbTag\w+)\b", text):
+                self.assertIn(name, names, f"{header.name}: {name} is not in WorldBossesDrillTags.h")
+                live.add(names[name])
+        self.assertEqual(live - known, set())
+
     def test_comma_program_length_and_late_entries(self):
         length, starts = ms.program_length_ms("deadmines-followups,sfk-hunt,scholomance-shapes")
         self.assertEqual(length, 248000)
@@ -453,7 +544,9 @@ class BarTableMatchesTheModule(unittest.TestCase):
                              ("ragefire-chasm-shapes", "kRfcBarTags"),
                              ("zul-farrak-shapes", "kZfBarTags"),
                              ("gnomeregan-shapes", "kGnBarTags"),
-                             ("uldaman-shapes", "kUlBarTags")):
+                             ("uldaman-shapes", "kUlBarTags"),
+                             ("world-bosses-shapes", "kWbBarTags"),
+                             ("world-bosses-shapes-10", "kWb10BarTags")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["gated"]), self.array(array), drill)
         self.assertEqual(set(ms.DRILL_BARS["blackrock-depths-shapes-2"]["group"]), self.array("kBrd2GroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["scarlet-monastery-shapes"]["group"]), self.array("kSmGroupTags"))
@@ -473,6 +566,10 @@ class BarTableMatchesTheModule(unittest.TestCase):
         self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["group"]), self.array("kUlGroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["references"]), self.array("kUlReferenceTags"))
         self.assertEqual(ms.DRILL_BARS["uldaman-shapes"]["reported"], self.array("kUlReportedTags"))
+        for drill, prefix in (("world-bosses-shapes", "kWb"), ("world-bosses-shapes-10", "kWb10")):
+            self.assertEqual(set(ms.DRILL_BARS[drill]["group"]), self.array(prefix + "GroupTags"), drill)
+            self.assertEqual(set(ms.DRILL_BARS[drill]["references"]), self.array(prefix + "ReferenceTags"), drill)
+            self.assertEqual(ms.DRILL_BARS[drill]["reported"], self.array(prefix + "ReportedTags"), drill)
 
     def test_every_tag_and_cycle(self):
         seen = set()
