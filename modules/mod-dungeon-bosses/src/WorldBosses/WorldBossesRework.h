@@ -60,8 +60,9 @@ namespace WorldBossesRework
     // `.wbtest force`: the window in which pull, count, health, clock and mech may act on a real spawn row (review R-1
     // M1); knobs armed on an idle spawn row lapse when it ends.
     std::uint32_t constexpr kTestForceMs = 10 * 60 * 1000;
-    // Ruling 4, user ruling 2026-12-02 (section 10): the leash is 50 yd from the pull point (LeashMechanics, CORE-L).
-    float constexpr kLeashRadius = 50.f;
+    // Ruling 4, user rulings 2026-12-02 (section 10) and 2026-12-03 (150 yd): the leash is 150 yd from the pull point
+    // (LeashMechanics, CORE-L).
+    float constexpr kLeashRadius = 150.f;
     // The evade's wipe test: a seen player still counts as at the fight when alive within this of the pull point (or
     // on the threat list); the leash plus a ranged player's reach behind the boss (review R-1 m5).
     float constexpr kWipePresenceYd = kLeashRadius + 50.f;

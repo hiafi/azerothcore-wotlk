@@ -420,7 +420,7 @@ namespace WorldBossKit
             _count.SetFloor(_knobs.countFloor);
         DungeonKit::RaidCount::Update(_count, me, PerPlayerHealth(), kLogDungeon, Info().key, true);
 
-        // The pull point and the 50 yd leash on it (CORE-L; user ruling 2026-12-02: no ground vet, no walk).
+        // The pull point and the 150 yd leash on it (CORE-L; user ruling 2026-12-02: no ground vet, no walk).
         _latch.Latch(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ());
         LeashMechanics::Set(me, Position(_latch.x, _latch.y, _latch.z), WorldBossesRework::kLeashRadius);
 

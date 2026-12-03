@@ -132,7 +132,7 @@ namespace
     uint32 constexpr kShadeMovePoint = 1;
     // An infernal fights inside this far from his pull point (CORE-L's per-creature leash); past it, it walks back to
     // where it landed and re-targets inside his fight (R-1 KZ m4).
-    float constexpr kInfernalLeashYd = 80.f;
+    float constexpr kInfernalLeashYd = WorldBossesRework::kLeashRadius + 30.f;
     // Movement point id of an infernal's walk back.
     uint32 constexpr kInfernalHomePoint = 2;
     // An infernal still walking back after this long is lost (it despawns, logged).
@@ -1422,8 +1422,9 @@ struct npc_kazzak_shade : public ScriptedAI
 };
 
 // KZ10: Kazzak's Infernal. Fights its target until killed (tauntable); when it loses its target while he fights it
-// takes another from his fight inside its leash (rule 18), else it goes. Past its 80 yd leash it cannot attack anyone
-// (CORE-L), so it first walks back to where it landed (R-1 KZ m4); one that cannot get back in time is lost.
+// takes another from his fight inside its leash (rule 18), else it goes. Past its leash (his leash plus 30 yd) it
+// cannot attack anyone (CORE-L), so it first walks back to where it landed (R-1 KZ m4); one that cannot get back in
+// time is lost.
 struct npc_kazzak_infernal : public ScriptedAI
 {
     explicit npc_kazzak_infernal(Creature* creature) : ScriptedAI(creature) { }

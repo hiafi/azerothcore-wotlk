@@ -75,7 +75,7 @@ namespace
         CHECK(kAzuregos.pathId == 523490 && kKazzak.pathId == 53000020);
         CHECK(kRespawnSeconds == 259200);
         CHECK(kTestCorpseMs == 600000);
-        CHECK(kLeashRadius == 50.f && kLockoutRadius == 50.f);
+        CHECK(kLeashRadius == 150.f && kLockoutRadius == 50.f);
         CHECK(kLockoutMarkMs == 900000);
         CHECK(kPollMs == DungeonKit::RaidCount::kPollMs);
         CHECK(std::string(kLogDungeon) == "world-bosses");
@@ -327,10 +327,10 @@ namespace
     // ---- evade reasons, knobs, latch --------------------------------------------------------------------------------
     void TestEvadeReasons()
     {
-        CHECK(EvadeReasonFor(true, false, 80.f, kLeashRadius) == FightEnd::Gm);
-        CHECK(EvadeReasonFor(false, false, 80.f, kLeashRadius) == FightEnd::Wipe);
-        CHECK(EvadeReasonFor(false, true, 50.5f, kLeashRadius) == FightEnd::Leash);
-        CHECK(EvadeReasonFor(false, true, 50.f, kLeashRadius) == FightEnd::Evade);
+        CHECK(EvadeReasonFor(true, false, 180.f, kLeashRadius) == FightEnd::Gm);
+        CHECK(EvadeReasonFor(false, false, 180.f, kLeashRadius) == FightEnd::Wipe);
+        CHECK(EvadeReasonFor(false, true, 150.5f, kLeashRadius) == FightEnd::Leash);
+        CHECK(EvadeReasonFor(false, true, 150.f, kLeashRadius) == FightEnd::Evade);
         CHECK(EvadeReasonFor(false, true, 10.f, kLeashRadius) == FightEnd::Evade);
         CHECK(std::string(FightEndName(FightEnd::Leash)) == "leash");
         CHECK(std::string(FightEndName(FightEnd::Wipe)) == "wipe");
@@ -339,9 +339,9 @@ namespace
         CHECK(std::string(FightEndName(FightEnd::Evade)) == "other");
 
         // Review R-1 m5: only a seen player still at the fight keeps an evade from being a wipe.
-        CHECK(kWipePresenceYd == 100.f);
+        CHECK(kWipePresenceYd == 200.f);
         CHECK(PresentAtEvade(true, true, 400.f, kWipePresenceYd));         // on the threat list, wherever
-        CHECK(PresentAtEvade(true, false, 100.f, kWipePresenceYd));        // near the pull point
+        CHECK(PresentAtEvade(true, false, 200.f, kWipePresenceYd));        // near the pull point
         CHECK(!PresentAtEvade(true, false, 264.f, kWipePresenceYd));       // revived at the spirit healer
         CHECK(!PresentAtEvade(false, true, 10.f, kWipePresenceYd));        // dead
         // The raid at the boss died; a bot revived 300 yd away is alive: still a wipe.
@@ -349,7 +349,7 @@ namespace
             || PresentAtEvade(true, false, 300.f, kWipePresenceYd);
         CHECK(EvadeReasonFor(false, anyPresent, 10.f, kLeashRadius) == FightEnd::Wipe);
         // A raid that dragged him past the leash stands within the presence range: a leash.
-        CHECK(EvadeReasonFor(false, PresentAtEvade(true, false, 85.f, kWipePresenceYd), 51.f, kLeashRadius)
+        CHECK(EvadeReasonFor(false, PresentAtEvade(true, false, 185.f, kWipePresenceYd), 151.f, kLeashRadius)
             == FightEnd::Leash);
     }
 
