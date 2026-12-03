@@ -340,12 +340,15 @@ namespace GnomereganMachines
                 if (!_latch.Try(who->GetGUID().GetRawValue(), _clockMs, _spec.latchMs))
                     return false;
                 ++_spotted;
+                bool const speedUp = _spec.mode == LightsSpec::Mode::Turning && _spec.speedUpPctPerSpotted > 0.f
+                    && (source != SpotSource::Also || _x.alsoSpeedsUp);
                 DungeonKit::LogMechanic(GnomereganRework::kLogDungeon, _logKey, "lights",
-                    Acore::StringFormat("spotted player={} by={} light={} count={} heroic={}", who->GetName(),
-                        SpotSourceName(source), light == DungeonKit::TurningLights::kNoLight ? -1 : int32(light),
-                        _spotted, _heroic ? 1 : 0));
+                    Acore::StringFormat("spotted player={} by={} light={} count={} heroic={} speedup={}",
+                        who->GetName(), SpotSourceName(source),
+                        light == DungeonKit::TurningLights::kNoLight ? -1 : int32(light), _spotted, _heroic ? 1 : 0,
+                        speedUp ? 1 : 0));
                 ObjectGuid const guid = who->GetGUID();
-                if (_spec.mode == LightsSpec::Mode::Turning && _spec.speedUpPctPerSpotted > 0.f)
+                if (speedUp)
                     SpeedUp(_spec.speedUpPctPerSpotted);
                 Creature* owner = Owner();
                 Player* again = owner ? ObjectAccessor::GetPlayer(*owner, guid) : nullptr;

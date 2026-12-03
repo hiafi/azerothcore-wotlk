@@ -114,6 +114,13 @@ namespace GnomerAlert
         // Section 7 #21 A: a player in combat with him past the light's reach is Spotted (the cameras), judged twice
         // a second through the same latch.
         inline constexpr std::uint32_t kCameraEveryMs = 500;
+        // HEROIC-1 (amends #21 A, user ruling 2026-12-02): no camera Spotted in the first 5 s of the pull (the
+        // walk-in), and only for a player past the reach this long in a row, warned the whole time (the lock-on
+        // pillar and line 1; at most one line a player per kCameraWarnLineEveryMs). Heroic: a camera Spotted costs
+        // the hit and the Response Team only, never the clock or the lights' speed (ruling 29 keeps the cones').
+        inline constexpr std::uint32_t kCameraGraceMs = 5000;
+        inline constexpr std::uint32_t kCameraHoldMs = 2000;
+        inline constexpr std::uint32_t kCameraWarnLineEveryMs = 3000;
         // MA5 Response Team: from the door corridor 3 s after a Spotted, starting on that player.
         inline constexpr std::uint32_t kResponseDelayMs = 3000;
         inline constexpr std::uint32_t kDefenderCapNormal = 4;              // heroic: no cap (rule 23)
@@ -173,6 +180,8 @@ namespace GnomerAlert
         static_assert(kReverseMinMs >= kReverseStopMs + 500);
         static_assert(kReverseMinMs <= kReverseMaxMs);
         static_assert(kSpottedLatchMs >= kCameraEveryMs);
+        static_assert(kCameraHoldMs >= GnomereganRework::kWarningFloorMs);
+        static_assert(kCameraHoldMs >= kCameraEveryMs);
         static_assert(kBotFloorYd < kLightReachYd);
         static_assert(kBandMaxYd < kBotFloorYd);
         static_assert(kBandMinYd > kHunterTooCloseYd, "the band starts past the hunters' too-close line");
@@ -308,6 +317,63 @@ namespace GnomerAlert
     {
         return inHisFight && distanceYd > reachYd;
     }
+
+    // HEROIC-1: one player's camera watch, judged every kCameraEveryMs on the fight's clock.
+    enum class CameraStep : std::uint8_t
+    {
+        Quiet,      // not seen, and was not
+        Clear,      // not seen any more: take the warning off
+        Warn,       // seen for the first time in this run: warn them
+        Watch,      // seen, warned, the hold or the grace not over yet
+        Spot,       // seen past the hold and the grace: Spotted (through the machine's 3 s latch)
+    };
+
+    struct CameraWatch
+    {
+        bool watching = false;
+        std::uint32_t sinceMs = 0;      // the first judge of this run that saw them
+        std::uint32_t judgedAtMs = 0;   // the last judge (a gap past the hold: dead, gone; the run starts again)
+        bool lined = false;
+        std::uint32_t linedAtMs = 0;    // the last warning line for them
+    };
+
+    // `sees`: CameraSees now; `nowMs`: the fight's clock from the pull. The warning starts at once (in the grace too),
+    // the Spotted waits for both the grace and the hold.
+    constexpr CameraStep JudgeCamera(CameraWatch& w, bool sees, std::uint32_t nowMs)
+    {
+        if (w.watching && nowMs - w.judgedAtMs > Tune::kCameraHoldMs)
+            w.watching = false;
+        w.judgedAtMs = nowMs;
+        if (!sees)
+        {
+            bool const was = w.watching;
+            w.watching = false;
+            return was ? CameraStep::Clear : CameraStep::Quiet;
+        }
+        if (!w.watching)
+        {
+            w.watching = true;
+            w.sinceMs = nowMs;
+            return CameraStep::Warn;
+        }
+        if (nowMs >= Tune::kCameraGraceMs && nowMs - w.sinceMs >= Tune::kCameraHoldMs)
+            return CameraStep::Spot;
+        return CameraStep::Watch;
+    }
+
+    // A warning line is due for them (true marks it said).
+    constexpr bool CameraLineDue(CameraWatch& w, std::uint32_t nowMs)
+    {
+        if (w.lined && nowMs - w.linedAtMs < Tune::kCameraWarnLineEveryMs)
+            return false;
+        w.lined = true;
+        w.linedAtMs = nowMs;
+        return true;
+    }
+
+    // HEROIC-1: what a heroic Spotted costs besides the hit and the Response Team: the clock's 5 s and the lights'
+    // +10% for a lit cone (and a script's spot), neither for the cameras. Normal: neither (no clock, no turning).
+    constexpr bool SpottedCostsClock(bool heroic, bool camera) { return heroic && !camera; }
 
     // Rule 19 (R-1-B m4): an arriving patrol or Response Team takes the tank first (the one nearest the door when
     // there are two), else the nearest player; never simply his top threat (he deals no melee, so that is often a

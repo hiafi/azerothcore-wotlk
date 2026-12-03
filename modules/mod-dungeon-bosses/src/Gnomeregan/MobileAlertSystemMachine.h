@@ -18,7 +18,8 @@
  * Spotted: a player inside a lit cone (the kit's judge, every tick, only players on `floor` when it is set, plus
  * extras.eligible), or for whom spec.alsoSpotted answers true (judged every extras.alsoEveryMs while started), at most
  * once per latchMs per player across every source (one latch for the cones and the extra rule: KT-G Q2). The machine
- * then speeds the lights up (Turning) and calls extras.onSpottedBy (else spec.onSpotted). One INFO line per firing:
+ * then speeds the lights up (Turning; an extra-rule Spotted only with extras.alsoSpeedsUp) and calls extras.onSpottedBy
+ * (else spec.onSpotted). One INFO line per firing:
  * "gnomer-build <logKey> lights-<what> ..." (the kit's lines) and "gnomer-build <logKey> lights spotted ..." (ours).
  *
  * Ownership (the contract's rules): the owner is kept as a guid and resolved on its map every call; Clear() stops the
@@ -62,6 +63,8 @@ namespace GnomereganMachines
         // Who the cones may spot besides the floor rule (capture guids only).
         std::function<bool(Player*)> eligible;
         uint32 alsoEveryMs = 500;           // how often spec.alsoSpotted is judged
+        // Turning: an extra-rule Spotted speeds the lights up too (the Alert System's heroic cameras do not: HEROIC-1).
+        bool alsoSpeedsUp = true;
         // Every Spotted, with its source and the light (0xFF: none). When set, spec.onSpotted is not called.
         std::function<void(Player*, SpotSource, uint8 light)> onSpottedBy;
     };

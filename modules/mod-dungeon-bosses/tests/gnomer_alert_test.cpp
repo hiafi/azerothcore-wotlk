@@ -123,6 +123,41 @@ namespace
         CHECK(CameraSees(30.5f, true));
         CHECK(!CameraSees(30.f, true));
         CHECK(!CameraSees(45.f, false));
+        // HEROIC-1: the cameras' grace and warned hold
+        {
+            // Out at the pull (the run 1 strung-out pull): warned at once, Spotted at 5 s (grace), not 0.5 s.
+            CameraWatch w;
+            CHECK(JudgeCamera(w, true, 500) == CameraStep::Warn);
+            for (std::uint32_t t = 1000; t < Tune::kCameraGraceMs; t += Tune::kCameraEveryMs)
+                CHECK(JudgeCamera(w, true, t) == CameraStep::Watch);
+            CHECK(JudgeCamera(w, true, Tune::kCameraGraceMs) == CameraStep::Spot);
+            CHECK(JudgeCamera(w, true, Tune::kCameraGraceMs + 500) == CameraStep::Spot);   // the 3 s latch paces it
+            // Back inside: cleared, then quiet; a new run waits a fresh 2 s.
+            CHECK(JudgeCamera(w, false, 6000) == CameraStep::Clear);
+            CHECK(JudgeCamera(w, false, 6500) == CameraStep::Quiet);
+            CHECK(JudgeCamera(w, true, 10000) == CameraStep::Warn);
+            CHECK(JudgeCamera(w, true, 11500) == CameraStep::Watch);
+            CHECK(JudgeCamera(w, true, 12000) == CameraStep::Spot);
+            // A step out and back inside the hold: never Spotted.
+            CameraWatch b;
+            CHECK(JudgeCamera(b, true, 20000) == CameraStep::Warn);
+            CHECK(JudgeCamera(b, true, 21500) == CameraStep::Watch);
+            CHECK(JudgeCamera(b, false, 21900) == CameraStep::Clear);
+            CHECK(JudgeCamera(b, true, 22000) == CameraStep::Warn);
+            // A gap in the judges past the hold (dead, gone) starts the run again.
+            CameraWatch g;
+            CHECK(JudgeCamera(g, true, 30000) == CameraStep::Warn);
+            CHECK(JudgeCamera(g, true, 40000) == CameraStep::Warn);
+            // The warning line: at most once per 3 s a player.
+            CameraWatch l;
+            CHECK(CameraLineDue(l, 1000));
+            CHECK(!CameraLineDue(l, 3999));
+            CHECK(CameraLineDue(l, 4000));
+            // Heroic: the cameras never cost the clock; the cones do; normal has no clock.
+            CHECK(SpottedCostsClock(true, false));
+            CHECK(!SpottedCostsClock(true, true));
+            CHECK(!SpottedCostsClock(false, false) && !SpottedCostsClock(false, true));
+        }
         // the Defender cap: 4 alive on normal, none on heroic
         CHECK(DefenderAllowed(false, 3));
         CHECK(!DefenderAllowed(false, 4));
