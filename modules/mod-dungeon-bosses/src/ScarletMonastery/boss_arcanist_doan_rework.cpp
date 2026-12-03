@@ -30,7 +30,8 @@
  * him; the encounter completes on his death (the instance stands the Library -> Armory portal P2 on DONE). Every
  * percent hit is a percent of the reference row (the tank row on the tank) through the registry, Flamestrike through
  * the kit's spell_dungeon_refflat_damage. Boss data: kill order the Arcane Anchors (priority 1, everyone, the tank
- * too: he is free while Doan is bubbled); Doan ignored while the bubble is up; interrupt list Righteous Flamestrike
+ * too: he is free while Doan is bubbled; each bubble also gives every non-healer its own anchor at priority 2, the
+ * anchor plan); Doan ignored while the bubble is up; interrupt list Righteous Flamestrike
  * (heroic, expected); no dispels or purges. Every firing logs one INFO line "sm doan <mechanic> ..."
  * (module.dungeonbosses); `.dbtest sm doan ...` fires one mechanic on demand.
  */
@@ -283,9 +284,11 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
         }
         else if (!held)
         {
-            if (_markClock.Due(_clockMs))
+            // A Mark that would still be carried or forming when the bubble is due waits for the bubble or Overloaded
+            // window to pass (fix C1); a late one restarts its cadence from now, never two Marks back to back.
+            if (_markClock.Due(_clockMs) && !MarkMeetsBubble(_bubbleClock.On(), _bubbleClock.DueMs(), _clockMs))
             {
-                _markClock.Fired(_clockMs, MarkEveryMs());
+                _markClock.Start(_clockMs, MarkEveryMs());
                 CastMarks(nullptr);
             }
             if (!me->HasUnitState(UNIT_STATE_CASTING) && _explosionClock.Due(_clockMs))
@@ -333,6 +336,7 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
         uint32 const count = AnchorCount(_heroic, _bubblesMissed, _pendingAnchors);
         _pendingAnchors = 0;
         RaiseAnchors(count);
+        PublishAnchorPlan();
         DungeonKit::CastBar(me, DetonationBarSpell());
         DungeonKit::LogMechanic(kLogDungeon, kBossLogName, "bubble",
             Acore::StringFormat("index={} anchors={} raised={} missed-before={} cast={}ms", _bubble.index, count,
@@ -365,6 +369,73 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
             if (_hardMode)
                 _hardMode->OnAnchorRaised(*this, anchor);
         }
+    }
+
+    // Fix A (STAGE-HEROIC-4-SM2): each live non-healer group member on the threat list gets its own anchor (greedy
+    // nearest-first, melee and the tank first: AssignAnchors), published as per-bot priority 2 target entries. The
+    // generic priority 1 entry (Describe) stays the fallback: a bot whose anchor broke joins the most damaged one.
+    void PublishAnchorPlan()
+    {
+        std::vector<ObjectGuid> anchorGuids;
+        std::vector<Vec2> anchorSpots;
+        for (ObjectGuid const& guid : _bubble.anchors)
+            if (Creature const* anchor = ObjectAccessor::GetCreature(*me, guid))
+                if (anchor->IsAlive() && anchor->GetEntry() == NPC_SM_ARCANE_ANCHOR)
+                {
+                    anchorGuids.push_back(guid);
+                    anchorSpots.push_back({ anchor->GetPositionX(), anchor->GetPositionY() });
+                }
+        std::vector<Player*> players;
+        std::vector<AnchorSeeker> seekers;
+        BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
+        for (Player* player : FightPlayers())
+        {
+            BossMechanics::Role const role = roles.Get(me, player);
+            if (role == BossMechanics::Role::Healer)
+                continue;
+            AnchorSeeker seeker;
+            seeker.at = { player->GetPositionX(), player->GetPositionY() };
+            seeker.melee = role == BossMechanics::Role::Tank || BossMechanics::IsMeleeDamageDealer(player);
+            players.push_back(player);
+            seekers.push_back(seeker);
+        }
+        std::vector<int> const plan = AssignAnchors(seekers, anchorSpots);
+        std::vector<BossMechanics::TargetEntry> entries;
+        std::string who;
+        for (std::size_t i = 0; i < plan.size(); ++i)
+        {
+            if (plan[i] < 0)
+                continue;
+            std::size_t const a = static_cast<std::size_t>(plan[i]);
+            entries.push_back(BossMechanics::TargetEntry::ForUnit(anchorGuids[a].GetRawValue(), 2,
+                BossMechanics::Who::Any).OnlyFor(players[i]->GetGUID().GetRawValue()));
+            who += Acore::StringFormat("{}{}->A{}({}) {:.0f}yd", who.empty() ? "" : ",", players[i]->GetName(), a,
+                seekers[i].melee ? "m" : "r", DungeonKit::Distance(seekers[i].at, anchorSpots[a]));
+        }
+        bool const had = _anchorPlanPublished;
+        _anchorPlanPublished = !entries.empty();
+        if (had || _anchorPlanPublished)
+            Mechanic::EditDescriptor(me, [entries = std::move(entries)](BossMechanics::Descriptor& d)
+            {
+                std::erase_if(d.targets, [](BossMechanics::TargetEntry const& e) { return e.bot != 0; });
+                d.targets.insert(d.targets.end(), entries.begin(), entries.end());
+            });
+        DungeonKit::LogMechanic(kLogDungeon, kBossLogName, "anchor-plan",
+            Acore::StringFormat("index={} anchors={} seekers={} plan=[{}]", _bubble.index, anchorGuids.size(),
+                seekers.size(), who));
+    }
+
+    // The per-bot anchor entries off the descriptor (the bubble's end, a reset): the generic entry stays.
+    void ClearAnchorPlan()
+    {
+        if (!_anchorPlanPublished)
+            return;
+        _anchorPlanPublished = false;
+        if (me->IsInWorld())
+            Mechanic::EditDescriptor(me, [](BossMechanics::Descriptor& d)
+            {
+                std::erase_if(d.targets, [](BossMechanics::TargetEntry const& e) { return e.bot != 0; });
+            });
     }
 
     uint32 AnchorsStanding() const
@@ -472,6 +543,7 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
                     anchor->DespawnOrUnsummon();
         _bubble.active = false;
         _bubble.anchors.clear();
+        ClearAnchorPlan();
     }
 
     void UpdateOverloaded()
@@ -588,6 +660,12 @@ struct boss_arcanist_doan_rework : public BossAI, public DoanFight
             rule.Avoid(p, kScorchedRadiusYd + 1.f);
         for (PoolSpot const& pool : _poolList)
             rule.Avoid(pool.at, kPoolRadiusYd + 1.f);
+        // Fix C2: off the anchor spots of the bubble up now or the next one (a pool there puts its melee in fire).
+        uint32 const inUse = AnchorSpotsInUse(_heroic, _bubble.active, _bubble.anchorsRaised, _bubblesMissed,
+            _pendingAnchors);
+        for (uint32 i = 0; i < inUse; ++i)
+            rule.Avoid(Position(kAnchorSpots[i].x, kAnchorSpots[i].y, kAnchorSpots[i].z),
+                kPoolRadiusYd + kMarkAnchorMarginYd);
         return rule;
     }
 
@@ -1052,6 +1130,7 @@ private:
             Mechanic::Cancel(me, handle);
         _live.clear();
         summons.DespawnAll();
+        ClearAnchorPlan();
         _bubble = BubbleState();
         _overloadedUntilMs = 0;
         for (uint32 const spell : { uint32(SPELL_DN_ARCANE_BUBBLE), uint32(SPELL_DN_OVERLOADED) })
@@ -1095,6 +1174,7 @@ private:
     uint64 _clockMs = 0;                // ms since the pull: every timer of the fight
     uint64 _overloadedUntilMs = 0;      // 0: not Overloaded
     uint32 _generation = 0;             // bumped by every cleanup: a stale callback does nothing
+    bool _anchorPlanPublished = false;  // per-bot anchor entries on the descriptor (PublishAnchorPlan)
     uint32 _bubblesStarted = 0;
     uint32 _bubblesBroken = 0;
     uint32 _bubblesMissed = 0;
