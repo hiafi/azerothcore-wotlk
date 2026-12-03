@@ -31,6 +31,19 @@ namespace DungeonKit
         {
             LogMechanic(spec.dungeon, spec.boss, (std::string(spec.name) + "-" + what).c_str(), detail);
         }
+
+        // No registry Soak to ask (refused, say at the map's active-mechanic cap): the registered carriers set, and
+        // the rule's aura stacks as the registry would judge them (Zul'Farrak HEROIC-1 fix E: a refused Bound Dead's
+        // Soak was freed by anyone within reach, souls or not).
+        bool FallbackEligible(BossMechanics::Eligibility const& who, GuidSet const& carriers, Player const* player)
+        {
+            if (!carriers.count(player->GetGUID()))
+                return false;
+            if (!who.auraSpell)
+                return true;
+            uint32 const stacks = player->GetAuraCount(who.auraSpell);
+            return stacks >= who.minStacks && stacks <= who.maxStacks;
+        }
     }
 
     bool DwellSoaks::Excluded(Unit const* who) const
@@ -173,7 +186,7 @@ namespace DungeonKit
                 if (!InPickupRange(player->GetExactDist2d(anchor), player->GetPositionZ() - anchor->GetPositionZ(),
                         it->spec.radius, it->spec.zBand))
                     continue;
-                if (soak ? !reg->IsEligible(*soak, player) : !it->carriers.count(player->GetGUID()))
+                if (soak ? !reg->IsEligible(*soak, player) : !FallbackEligible(it->spec.who, it->carriers, player))
                     continue;
                 inside.push_back(player->GetGUID().GetRawValue());
                 players.push_back(player);
