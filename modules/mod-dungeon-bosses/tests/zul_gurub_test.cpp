@@ -195,6 +195,8 @@ namespace
             CHECK(PullArmedData(p.slot) >= 30 && PullArmedData(p.slot) <= 34);
         }
         CHECK(PullArmedData(DATA_HAKKAR) == 35 && DATA_ASPECT_MASK == 40);
+        // DC's test knobs (DC mirrors 94/95 in its ZulGurubData.h): past the GM ids 90-93, clear of every other id.
+        CHECK(DATA_GM_LAST_REFUSAL == 93 && DATA_TEST_HEALTH == 94 && DATA_TEST_COUNT == 95);
     }
 
     void Altar()

@@ -162,6 +162,10 @@ SHIPPED_SPELL_VISUALS = (
 SHIPPED_CREATURE_DISPLAYS = (SHIPPED_ICE_WALL_DISPLAY, SHIPPED_NATURE_DISC_DISPLAY, SHIPPED_WATER_DISC_DISPLAY,
                              SHIPPED_FROST_DISC_DISPLAY)
 
+# The invisible stalker skin every kit helper wears (CDI 11686; scarlet_monastery/_visuals.py, the BRD / BRS / Strat
+# precedent). D1 and D2 asked for it (SF-1).
+DISPLAY_INVISIBLE_STALKER = 11686
+
 # Scale hints set on the creature, not in the DBC (floats on purpose: not ids).
 COCOON_SCALE = 0.8                      # CDI 16213 object scale (Stratholme's web cocoon uses it too), ruling #26 A
 ICE_TOMB_SCALE = 0.35                   # CDI 30890, Stratholme and Scholomance use it
@@ -247,6 +251,8 @@ VX_CONSECRATED_ALT_2 = SHIPPED_HOLY_ZONE_MID
 VX_VENOM_STATE = 809                    # green chest State per stack
 VX_SPILL = 7204                         # Venom spill on death (heroic)
 VX_MOLT = 7059                          # the form flash at the Molt (+ VX_BURST)
+VX_SNAKE_FORM = 7059                    # the snake form (stock S 23849's SV); D2 wires VX_MOLT, the same id
+VX_RENEW = 280                          # Renew (stock S 23895's SV) for the copy 215509
 VX_BURST = 11510
 VX_ACID_SPLASH = 712
 DISPLAY_ACID_POOL_DISC = SHIPPED_NATURE_DISC_DISPLAY    # the acid pool: disc_scale(radius) on a stalker
@@ -274,6 +280,7 @@ DISPLAY_LEAPER_ALT = 23057
 ML_WRAP = 7610                          # Web Wrap
 ML_WRAP_ALT = 11417
 ML_WRAP_ALT_2 = 684
+ML_WEB_PULL = 11417                     # VR ML10 Web Pull's chain (215620); D3 wires ML_WRAP_ALT, the same id
 ML_WEB_SPRAY = 7613                     # the lane is a BM line, white
 ML_CORROSIVE = 835
 ML_SHOCK = 7204                         # Poison Shock
@@ -538,7 +545,7 @@ OWNERS = {
     "DISPLAY_ARLOKK_TROLL": ("Arlokk",),
     "DISPLAY_JEKLIK_TROLL": ("Jeklik",), "DISPLAY_BAT_FORM": ("Jeklik",), "DISPLAY_BAT_RIDER": ("Jeklik",),
     "DISPLAY_BAT": ("Jeklik",), "DISPLAY_JEKLIK_SHADE": ("Jeklik",), "GODI_ALTAR_HIREEK": ("Jeklik",),
-    "GODI_ALTAR_HIREEK_ALT": ("Jeklik",),
+    "GODI_ALTAR_HIREEK_ALT": ("Jeklik",), "DISPLAY_INVISIBLE_STALKER": ("Jeklik", "Venoxis"),
     "DISPLAY_VENOXIS": ("Venoxis",), "DISPLAY_SNAKE": ("Venoxis",), "DISPLAY_HETHISS": ("Venoxis",),
     "DISPLAY_HETHISS_ALT": ("Venoxis",), "DISPLAY_HETHISS_ALT_2": ("Venoxis",),
     "DISPLAY_VENOXIS_SPIRIT": ("Venoxis",), "DISPLAY_COBRA": ("Venoxis",), "DISPLAY_ACID_POOL_DISC": ("Venoxis",),

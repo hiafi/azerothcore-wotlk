@@ -501,7 +501,11 @@ offerings, the pull latches, the aspects, the ladder, the summons and the raid f
 | `wave` | (none): the wave switch and each encounter's live ScriptName |
 | `go` | `<entrance\|<boss key>\|altar-hireek\|altar-hethiss\|altar-shadra\|altar-shirvallah\|altar-bethekk>`: teleport |
 | `boss` | `<slot> <state>`: set a slot's state |
-| `jeklik` ... `edge`, `jeklikhm` ... `hakkarhm` | `info` (the S0 stubs); each boss and hard mode WP adds its own |
+| `jeklik` | `info` `state` (stage, cycle clock, run, dives, riders, bats, patches, counters) `shriek` (ground: the takeoff now) `land` (air: land now) `dive` (air: one Dive now) `bomb` (every rider bombs now) `bats` (a pack now) `pain` `flay` `heal` `scream` `leech` (ground: that beat now; casts take the slot first) `snatch` (heroic air: now) `frenzy` (the hard enrage now) |
+| `venoxis` | `info` `state` `spit` `nova` `cloud` `fire` `snake` `poisonnova` `caustic` `serpents` `enrage` `venom <n>` (the selected player, else self) |
+| `marli` | `info` `state` `wrap` `brood` `spray` `corrosive` `shock` `volley` `drain` `enlarge` `mother` (heroic) `wave` (heroic) `enrage` |
+| `thekal` | `info` `state` (oath, blessing, storm, prayer, strike, guardians) `fire <blessing\|bladestorm\|prayer\|shadowstrike\|smite\|greatheal\|cleave\|silence\|pounce\|punch\|roar\|guardians\|maul\|spiritlorkhan\|spiritzath>` (the selected player as target) `fall <thekal\|lorkhan\|zath>` `tiger` |
+| `arlokk` `hakkar` `mandokir` `jindo` `gahzranka` `edge`, `jeklikhm` ... `hakkarhm` | `info` (the S0 stubs); each boss and hard mode WP adds its own |
 
 ## T1 world bosses `.wbtest` subcommands
 

@@ -75,6 +75,7 @@ from ._common import (
 )
 from ._visuals import (
     DISPLAY_COBRA,
+    DISPLAY_INVISIBLE_STALKER,
     DISPLAY_PARASITIC_SERPENT,
     VX_CAUSTIC,
     VX_CLOUD,
@@ -154,9 +155,6 @@ _STOCK_THRASH = 3391                        # kept as it is (rule 22)
 _FLAGS_EXTRA_NO_XP = 0x40
 _TYPE_BEAST = 1
 _TYPE_NOT_SPECIFIED = 10
-# The invisible stalker skin (CDI 11686; World Bosses' DISPLAY_RIFT_STALKER). Shared-file request: a Zul'Gurub
-# _visuals constant.
-_DISPLAY_INVISIBLE_STALKER = 11686
 
 _ICON_VENOM_SPIT = 68               # Venom Spit 23862
 _ICON_POISON_CLOUD = 40             # Poison Cloud 23861
@@ -198,7 +196,7 @@ ground_301412 = creature_template(
     NPC_GROUND, 'Poison Cloud',
     **{**KIT_HELPER, 'type': _TYPE_NOT_SPECIFIED, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'unit_class': 1},
 )
-creature_model(NPC_GROUND, display_id=_DISPLAY_INVISIBLE_STALKER)
+creature_model(NPC_GROUND, display_id=DISPLAY_INVISIBLE_STALKER)
 
 
 # --- builders ---------------------------------------------------------------------------------------------------------

@@ -92,6 +92,7 @@ from ._visuals import (
     DISPLAY_BAT_FORM,
     DISPLAY_BAT_RIDER,
     DISPLAY_HIREEK_SHADE,
+    DISPLAY_INVISIBLE_STALKER,
     DISPLAY_JEKLIK_TROLL,
     JK_BLOOD_LEECH,
     JK_DIVE,
@@ -153,10 +154,6 @@ SCRIPT_BAT = 'npc_zg_jeklik_bat'
 SCRIPT_PERCENT_HIT = 'spell_zg_jeklik_percent_hit'
 SCRIPT_PERCENT_HEAL = 'spell_zg_jeklik_percent_heal'
 SCRIPT_PERIODIC = 'spell_zg_jeklik_periodic'
-
-# The invisible stalker skin every kit helper wears (CDI 11686; scarlet_monastery/_visuals.py DISPLAY_INVISIBLE_STALKER,
-# the BRD / BRS / Strat precedent). Not in zul_gurub/_visuals.py yet: a shared-file request of the D1 report.
-DISPLAY_INVISIBLE_STALKER = 11686
 
 # Her two shapes (the test pins them against JeklikLogic.h kDisplayTroll / kDisplayBatForm / kDisplayShade).
 JEKLIK_DISPLAYS = (DISPLAY_JEKLIK_TROLL, DISPLAY_BAT_FORM, DISPLAY_HIREEK_SHADE)

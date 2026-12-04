@@ -222,6 +222,12 @@ namespace ZulGurubRework
                                         // kAspectsClear): back to the earned mask. Not saved
         DATA_GM_SLOT            = 92,   // Set((slot << 8) | state): a slot's state, past every guard
         DATA_GM_LAST_REFUSAL    = 93,   // Get: the last refused GM or altar change (AltarVerdict)
+
+        // DC's test knobs (DC-ZG §4; DC mirrors these ids in its ZulGurubData.h): the `.dbtest zg health|count`
+        // knobs through instance data, for a harness with no GM on the map. Not saved.
+        DATA_TEST_HEALTH        = 94,   // Set(pct 1-100): RaidTest::ArmHealth on this map (100 clears); Get: the
+                                        // armed pct, 0 none
+        DATA_TEST_COUNT         = 95,   // Set(n 0-80): RaidTest::ArmCount (0 clears); Get: the armed count, 0 none
     };
 
     std::uint32_t constexpr kAspectsClear = 255;

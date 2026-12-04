@@ -44,6 +44,7 @@
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "DungeonKit.h"
+#include "DungeonKitRaid.h"
 #include "DungeonKitWings.h"
 #include "EventMap.h"
 #include "GameObject.h"
@@ -245,6 +246,12 @@ public:
                     }
                     return;
                 }
+                case DATA_TEST_HEALTH:
+                    DungeonKit::RaidTest::ArmHealth(instance, data);
+                    return;
+                case DATA_TEST_COUNT:
+                    DungeonKit::RaidTest::ArmCount(instance, data);
+                    return;
                 default:
                     break;
             }
@@ -279,6 +286,13 @@ public:
                     return kWave2Bound ? 1 : 0;
                 case DATA_GM_LAST_REFUSAL:
                     return _lastRefusal;
+                case DATA_TEST_HEALTH:
+                {
+                    DungeonKit::Raid::TestKnobs const k = DungeonKit::RaidTest::Armed(instance);
+                    return k.Scaled() ? k.healthPct : 0;
+                }
+                case DATA_TEST_COUNT:
+                    return DungeonKit::RaidTest::Armed(instance).count;
                 default:
                     return 0;
             }

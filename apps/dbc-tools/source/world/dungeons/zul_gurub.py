@@ -59,6 +59,10 @@ Conf (the deploy, not here): ContentGate `309:N,10H`, DD `Heroic.Maps` without 3
 
 from lib.dsl.dungeon import credit_spell, creature, dungeon, raid_heroic, raid_normal, repoint_encounter
 
+# Hand fixes a regeneration must keep (SF-1): Razzashi Cobra 11373 is gone (Venoxis's rev deletes the four stock
+# cobras 52323-52326; his kit summons 301410). Zealots Lor'Khan 11347 and Zath 11348 stay "trash" (pinned in
+# `roles=` below) though thekal.py raises them to rank 3: Thekal carries INSTANCE_BIND and their normal template
+# serves heroic (D4).
 # BEGIN GENERATED CREATURES (extract_dungeon_creatures.py) - do not edit inside this block by hand
 CREATURES = (
     creature(11380, "Jin'do the Hexxer", "boss", spawns=1),  # L63 boss paladin
@@ -90,7 +94,6 @@ CREATURES = (
     creature(11370, "Razzashi Broodwidow", "trash", spawns=7),  # L61 elite warrior
     creature(11371, "Razzashi Serpent", "trash", spawns=91),  # L60 elite warrior
     creature(11372, "Razzashi Adder", "trash", spawns=87),  # L60 elite warrior
-    creature(11373, "Razzashi Cobra", "trash", spawns=4),  # L60 elite warrior
     creature(11374, "Hooktooth Frenzy", "trash", spawns=31),  # L60 elite warrior
     creature(11387, "Sandfury Speaker", "trash", spawns=1),  # L61 normal warrior
     creature(11388, "Witherbark Speaker", "trash", spawns=1),  # L61 normal paladin
@@ -163,6 +166,8 @@ repoint_encounter(EDGE_ENCOUNTER, credit=credit_spell(EDGE_CREDIT_SPELL))
 zul_gurub = dungeon(
     309, "Zul'Gurub",
     creatures=CREATURES,
+    # D4: the zealots fight under Thekal's frame on both difficulties (no heroic template, no bind of their own).
+    roles={11347: "trash", 11348: "trash"},
     # The Edge of Madness's other three bodies: the brazier (C++ go_brazier_of_madness, Df-16) summons them, so the
     # extraction cannot see them; bosses like Hazza'rah (INSTANCE_BIND on their normal rows).
     extra=(
