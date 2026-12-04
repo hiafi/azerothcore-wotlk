@@ -91,9 +91,9 @@ namespace ZgJindo
 
     // ---- the Delusions of Jin'do as an item (Build spec gap 11; the Father Flame 70610 / 210391 pattern): a bag item
     // the carrier uses on a friend; its use spell is SPELL_PASS. Hand-picked in the `item` block's 70000-70999 part
-    // (70630-70639 for Zul'Gurub; checked free 2026-12-03: no item_template, item_dbc, items.csv or pending SQL
-    // row). ----
-    std::uint32_t constexpr kItemDelusions = 70630;
+    // (70990-70999 for Zul'Gurub; moved off 70630 by SF-2, the gear stage's raid tokens 70630-70644; checked free
+    // 2026-12-04: no item_template, item_dbc, items.csv or pending SQL row in any tree). ----
+    std::uint32_t constexpr kItemDelusions = 70990;
 
     // ---- texts (creature_text 11380; the D9 rev). The stock groups 0 ("Grats!", Mandokir's level-up answer) and 1
     // (the pull, BroadcastText 10449, sound 8425) stay as they are (rule 35); the new groups start after them. ----

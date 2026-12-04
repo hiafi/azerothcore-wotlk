@@ -113,7 +113,10 @@ skilllineability:
 # 70826 and Dusk Amethyst 70827; item_template in hand-written pending world SQL from write_gem_items.py; checked free
 # 2026-11-11), 70900-70901 (dungeon quests Q1: the Deadmines quest items; item_template in hand-written pending world
 # SQL, `reservations: deadmines`), 70910 (dungeon quests Q2: the Shadowfang Keep quest item, `reservations:
-# shadowfang_keep`). Crafting rework C6 enchant items take 79000-79199, carved off the top of item_minted
+# shadowfang_keep`), 70990-70999 (Zul'Gurub: the Delusions of Jin'do 70990, D9; item_template in
+# rev_jindo_zul_gurub.sql; moved off 70630 by SF-2, where the Zul'Gurub gear stage's raid tokens 70630-70644 and its
+# item_set_token block to 70699 sit; checked free 2026-12-04: no item_template, item_dbc, items.csv or pending SQL row
+# in any tree). Crafting rework C6 enchant items take 79000-79199, carved off the top of item_minted
 # below (79000-79057 leveling, 79060-79117 endgame, 79120-79123 tinkers, 79130 belt buckle; item_template in
 # hand-written pending world SQL from write_enchant_items.py; checked free 2026-11-11: no item_template, item_dbc or
 # items.csv row above 72150).
@@ -1037,6 +1040,8 @@ reservations:
   # bosses' gameobjectdisplayinfo and sound reserves were never declared, so none are dropped. Headroom after the
   # display slice is 90950-90999 only. Shared heroic ids (no separate reservation): mapdifficulty 1011,
   # dungeon_access 133, dungeonencounter 1125-1134, loot_reference 1700902-1700959 (the loot_reference block).
+  # Released (SF-2, 2026-12-04): creatures 301440-301444, D4H's slice (ThekalLogic.h kCreaturesD4H), never used; spare
+  # inside this block. The Delusions of Jin'do item is 70990 (the `item` block comment), outside this reservation.
   zul_gurub:
     spell: {start: 215400, end: 216399}
     creature: {start: 301400, end: 301519}

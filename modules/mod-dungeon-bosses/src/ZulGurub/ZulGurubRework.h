@@ -408,7 +408,8 @@ namespace ZulGurubRework
     inline constexpr Point3 kMandokirLedge{ -12167.8f, -1927.25f, 153.73f, 3.77f };         // [DB] his spawn
     inline constexpr Point3 kMandokirFightSpot{ -12197.86f, -1949.392f, 130.2745f, 0.f };   // stock walk end
     inline constexpr Point3 kMandokirPlazaEntry{ -12228.f, -1824.f, 128.4f, 0.f };
-    inline constexpr Point3 kGahzrankaStockSummon{ -11688.5f, -1723.74f, -5.78f, 0.f };     // stock lure; D7 moves it
+    inline constexpr Point3 kGahzrankaStockSummon{ -11688.5f, -1723.74f, -5.78f, 0.f };     // stock lure (lakebed)
+    inline constexpr Point3 kGahzrankaSurfaceSpot{ -11698.f, -1707.f, 10.46f, 3.14159f };    // D7: the water edge
     inline constexpr Point3 kPaglesPointe{ -11688.5f, -1737.74f, 8.40984f, 0.f };           // [DB] spell target
     inline constexpr Point3 kEdgeBrazier{ -11887.1f, -1889.8f, 63.5037f, 0.855211f };       // [DB] GO guid 28704
     inline constexpr Point3 kEdgeStockSummon{ -11901.229f, -1906.366f, 65.358f, 0.942f };   // stock; D8 may move it
@@ -416,12 +417,12 @@ namespace ZulGurubRework
     inline constexpr Point3 kJindoPit{ -11583.3f, -1251.7f, 77.6f, 0.f };
     inline constexpr Point3 kHakkarSpawn{ -11787.4f, -1649.34f, 54.102f, 4.76f };           // [DB]
 
-    // The summon path's units (Df-16, Df-36): Gahz'ranka at the stock lure spot until D7 moves it; the Edge's first
-    // body at the stock brazier summon spot until D8 picks its entry and spot (one body with UpdateEntry on normal,
-    // four on heroic: section 3.7.8).
+    // The summon path's units (Df-16, Df-36): Gahz'ranka at the bank's water edge (D7's GahzrankaLogic.h
+    // kSurfaceSpot; the stock lure spot lies 9 yd under the lakebed); the Edge's first body (Gri'lek) at the stock
+    // brazier summon spot (D8 kept both: one body with UpdateEntry on normal, four on heroic: section 3.7.8).
     std::uint32_t constexpr kEdgeSummonEntry = NPC_GRILEK;
     inline constexpr Point3 kEdgeSummonSpot = kEdgeStockSummon;
-    inline constexpr Point3 kGahzrankaSummonSpot = kGahzrankaStockSummon;
+    inline constexpr Point3 kGahzrankaSummonSpot = kGahzrankaSurfaceSpot;
 
     // ----------------------------------------------------------------------------------------------------------------
     // The loa, the priests and their altars (rulings 9, 34, 37, 139; Df-8 to Df-11; NAVMESH "Altar spots")

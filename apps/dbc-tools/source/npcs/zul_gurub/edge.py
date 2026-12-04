@@ -109,6 +109,7 @@ from ._visuals import (
     EM_ILLUSION_SUMMON,
     EM_LUCID,
     EM_ROOTS,
+    EM_SHARED,
     EM_SLEEP,
     EM_STRIKES,
     EM_TREMOR,
@@ -607,9 +608,9 @@ shared_216065 = _self_aura(
     SPELL_SHARED_MADNESS, 'Shared Madness', AuraType.MOD_DAMAGE_PERCENT_DONE, SHARED_PCT,
     'Two champions near each other deal more damage.', 'Damage done increased by $s1%.',
     f'{_D8}, EM15 (heroic): on a champion while another stands within 15 yd (the script, each second): +50% damage '
-    'done. The script applies the same factor to its percent hits (they ignore caster modifiers). No look yet: VR\'s '
-    'pick SV 870 has no _visuals.py constant (STAGE-D8 shared-file request).',
-    icon=_ICON_FRENZY,
+    'done. The script applies the same factor to its percent hits (they ignore caster modifiers). The look is VR\'s '
+    'pick SV 870 (EM_SHARED, SF-2).',
+    icon=_ICON_FRENZY, visual=EM_SHARED,
 )
 
 madness_216066 = _self_aura(

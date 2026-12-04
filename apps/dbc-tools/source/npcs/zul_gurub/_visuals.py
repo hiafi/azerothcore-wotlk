@@ -5,9 +5,10 @@ keeps the package loader from treating it as a declaration file; boss files impo
 nobody else edits this file.
 
 Source: .agents/plans/zul-gurub-build/zul-gurub-build.VISUALS-REPORT.md (Part 1 per boss, Part 2 new rows, the per-boss
-id list) and handoff s3.10 with the user rulings of s10 (s7 ruled as recommended: #25 A the Spirit of Redemption form
-for Mandokir's ghost, #26 A Cocoon CDI 16213 at 0.8 on Vehicle 531, #27 A Snatch rooted with a blood chain and no
-vehicle, #28 A the cobra at display scale 2, Df-24 marker colors by floor, Df-25 the top picks, Df-26 model info rows).
+id list) and handoff s3.10 with the user rulings of s10 (s7 ruled as recommended: #25 A the Spirit of Redemption model
+CDI 16031 for Mandokir's ghost, by display with no form since KT-R, #26 A Cocoon CDI 16213 at 0.8 on Vehicle 531, #27 A
+Snatch rooted with a blood chain and no vehicle, #28 A the cobra at display scale 2, Df-24 marker colors by floor, Df-25
+the top picks, Df-26 model info rows).
 Ids, kits, mesh bounds and textures were read, nothing was rendered, so every look is unconfirmed until seen in game.
 
 Five kinds of constant:
@@ -163,7 +164,8 @@ SHIPPED_CREATURE_DISPLAYS = (SHIPPED_ICE_WALL_DISPLAY, SHIPPED_NATURE_DISC_DISPL
                              SHIPPED_FROST_DISC_DISPLAY)
 
 # The invisible stalker skin every kit helper wears (CDI 11686; scarlet_monastery/_visuals.py, the BRD / BRS / Strat
-# precedent). D1 and D2 asked for it (SF-1).
+# precedent). D1 and D2 asked for it (SF-1); Mar'li's hard mode, Arlokk, Gahz'ranka, the Edge and Jin'do use it too
+# (SF-2).
 DISPLAY_INVISIBLE_STALKER = 11686
 
 # Scale hints set on the creature, not in the DBC (floats on purpose: not ids).
@@ -179,8 +181,9 @@ ALTAR_HIREEK_SIZE = 0.25                # GODI 7954 is 14.8 yd: a 3.7 yd altar
 ALTAR_SHADRA_SIZE = 1.5                 # GODI 6171 is a 1.8 yd egg
 THEKAL_TIGER_ROW_SCALE = 2.5            # information: CDI 14792 holds it, the object scale stays 1
 
-# Ruling #25 A: Mandokir's ghost state is a stock shapeshift form (aura 36 misc 32). It replaces the player's model.
-FORM_GHOST = 32                         # SpellShapeshiftForm 32 Spirit of Redemption (S 27827 applies it)
+# Ruling #25 A as built (KT-R, D6): Mandokir's ghost look is DISPLAY_GHOST_FORM 16031 set by SetDisplayId, no form.
+# FORM_GHOST is kept for the ruling's record only: DO NOT USE (form 32 kills on removal: 27795 / aura 176).
+FORM_GHOST = 32                         # SpellShapeshiftForm 32 Spirit of Redemption: do not use (KT-R)
 FORM_GHOST_ALT_SPELL = 8326             # ruling #25 B (the Ghost aura keeping the player's model): not built
 # Ruling #26 A: the stock Strangulate seat (uncontrolled, no CAN_ATTACK, selectable); no vehicle_dbc row is minted.
 VEHICLE_COCOON = 531                    # creature_template.VehicleId of the cocoon creature
@@ -360,6 +363,7 @@ AR_BURST = 7951
 AR_SHROUD = 10294
 AR_SHROUD_ALT = 90605                   # SHIPPED_SHADOW_QUAD_6
 AR_REND = 802
+AR_PANTHER_FORM = 7059                  # the panther form flash (stock transform 24190's SV), on 215801 (SF-2)
 GODI_GONG = 1827                        # the gong (two displays: GODI_GONG_2 is the second model)
 GODI_GONG_2 = 6383
 GODI_ALTAR_BETHEKK = 2615
@@ -447,6 +451,7 @@ EM_GOUGE = 256
 EM_CLOUD = 986
 EM_FORKED = 944
 EM_CHAIN = 36
+EM_SHARED = 870                         # EM15 Shared Madness (216065): VR's pick (SF-2)
 GODI_BRAZIER = 2570
 
 # ===== Jin'do the Hexxer =====
@@ -528,6 +533,7 @@ NOT_SPELL_VISUAL_NAMES: frozenset[str] = frozenset()   # none: displays use DISP
 # used by several bosses lists them all (the first is the boss WP that wires it).
 OWNERS = {
     "SV_LIQUID_FIRE_6": ("Jeklik",),
+    "VX_RENEW": ("Venoxis", "Mar'li"),     # D3H's Mend look on the Avatar (SF-2)
     "SV_GHOST_AURA_RED": ("Mandokir", "Arlokk"),
     "SV_GHOST_AURA_PURPLE": ("Mandokir",),
     "SV_CAT_MARK_RED": ("Arlokk",),
@@ -545,7 +551,8 @@ OWNERS = {
     "DISPLAY_ARLOKK_TROLL": ("Arlokk",),
     "DISPLAY_JEKLIK_TROLL": ("Jeklik",), "DISPLAY_BAT_FORM": ("Jeklik",), "DISPLAY_BAT_RIDER": ("Jeklik",),
     "DISPLAY_BAT": ("Jeklik",), "DISPLAY_JEKLIK_SHADE": ("Jeklik",), "GODI_ALTAR_HIREEK": ("Jeklik",),
-    "GODI_ALTAR_HIREEK_ALT": ("Jeklik",), "DISPLAY_INVISIBLE_STALKER": ("Jeklik", "Venoxis"),
+    "GODI_ALTAR_HIREEK_ALT": ("Jeklik",), "DISPLAY_INVISIBLE_STALKER": (
+        "Jeklik", "Venoxis", "Mar'li", "Arlokk", "Gahz'ranka", "The Edge of Madness", "Jin'do"),
     "DISPLAY_VENOXIS": ("Venoxis",), "DISPLAY_SNAKE": ("Venoxis",), "DISPLAY_HETHISS": ("Venoxis",),
     "DISPLAY_HETHISS_ALT": ("Venoxis",), "DISPLAY_HETHISS_ALT_2": ("Venoxis",),
     "DISPLAY_VENOXIS_SPIRIT": ("Venoxis",), "DISPLAY_COBRA": ("Venoxis",), "DISPLAY_ACID_POOL_DISC": ("Venoxis",),

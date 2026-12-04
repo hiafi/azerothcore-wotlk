@@ -208,6 +208,7 @@ so db-import and the dbc-tools replay see one history.
 | `src/ZulGurub/ZulGurubTestCommand.{h,cpp}` | The `.dbtest zg` shell (shell 12 of `kMaxShells` 16), `health`, `count`, `pull`, `summon`, `hardmode`, `aspects`, `lockout`, `wave`, `go` and `boss` |
 | `src/ZulGurub/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D10) on the raid boss frame (`DungeonKit::RaidBossAI`); wave 1 (the five priests) registers always, wave 2 only while `kWave2Bound` |
 | `src/ZulGurub/<boss>_hard_mode.cpp`, `<Boss>HardModeLogic.h` | The six hard modes (D1H-D5H, D10H); each fights on its boss's AI through the `<Boss>Fight.h` hooks its boss WP writes |
+| `src/ZulGurub/boss_edge_of_madness_rework.cpp`, `EdgeOfMadnessLogic.h` | The Edge of Madness (D8): the frame, the heroic bodies, the Illusions, the brazier and the Chain Burn |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -505,7 +506,17 @@ offerings, the pull latches, the aspects, the ladder, the summons and the raid f
 | `venoxis` | `info` `state` `spit` `nova` `cloud` `fire` `snake` `poisonnova` `caustic` `serpents` `enrage` `venom <n>` (the selected player, else self) |
 | `marli` | `info` `state` `wrap` `brood` `spray` `corrosive` `shock` `volley` `drain` `enlarge` `mother` (heroic) `wave` (heroic) `enrage` |
 | `thekal` | `info` `state` (oath, blessing, storm, prayer, strike, guardians) `fire <blessing\|bladestorm\|prayer\|shadowstrike\|smite\|greatheal\|cleave\|silence\|pounce\|punch\|roar\|guardians\|maul\|spiritlorkhan\|spiritzath>` (the selected player as target) `fall <thekal\|lorkhan\|zath>` `tiger` |
-| `arlokk` `hakkar` `mandokir` `jindo` `gahzranka` `edge`, `jeklikhm` ... `hakkarhm` | `info` (the S0 stubs); each boss and hard mode WP adds its own |
+| `arlokk` | `info` `state` `mark` `gouge` `pack` `vanish` (a hunt now; the strike 15 s later) `find` (found by the GM) `strike <ravage\|scatter\|pounce>` `leap` (heroic) `gong <stock\|floor>` (honors the 2 min cooldown) `reveal` `enrage` |
+| `mandokir` | `info` `state` `xp <n>` (adds experience now, runs the level-ups it crosses) `gaze` `whirlwind` `charge` `execute` `shout` `leap` `tribute` (heroic) `ride` (the ride down from the ledge, out of combat); the mechanics queue behind whatever he is doing |
+| `gahzranka` | `info` `state` `geyser` `breath` `coldsnap` `slam` `flood` (the next band now) `ebb` `freeze` (the selected player, else self) `enrage` `surface` (out of combat) |
+| `edge` | `info` `state` `form <0-3>` (normal: 0 Gri'lek, 1 Hazza'rah, 2 Renataki, 3 Wushoolay) `chase` `tremor` `sleep` (marks the Lucid; the Sleep 3 s later) `blades` `ambush` `cloud` `cone` `chain` `burn` `enrage` |
+| `jindo` | `info` `state` `curse` (the selected player, else the GM's nearest fight player, becomes a carrier) `shades` `wards` `shuffle` (heroic) `hex` `volunteers` `finale` `totem`; every one in a fight only |
+| `jeklikhm` | `info` (slot, latch, kill slot, aspects) `state` (phase, D1's stage, takeover time, next dive / shriek / snatch, counts, riders, fire patches) `flight` (the low flight now; D1's running mechanic finishes first) `dive` `shriek` `snatch` (low flight only: that beat due now, after the running mechanic) |
+| `venoxishm` | `info` `state` `molt` `splash` `blessing` `grow <steps>` |
+| `marlihm` | `info` `state` `nest` (Into the nest now) `feed` (the Avatar feeds now) `mend` `shock` (the nest shocks, nest only) `wave` (the nest's mixed wave, nest only) `hatch` (the live nest egg nearest the GM) |
+| `thekalhm` | `info` `state` `fire <pounce\|punch\|maul\|roar\|lick\|bloodletting\|scent\|spiritthekal\|spiritlorkhan\|spiritzath\|enrage>` (the selected player as target) `fall <thekal\|lorkhan\|zath>`; `.dbtest zg thekal tiger` brings the hard mode's phase 2 on |
+| `arlokkhm` | `info` `state` `fire <bethekk\|prowler\|shroud\|pass\|feast\|rend>` (bethekk: phase 2 now as if she died; prowler: one endless prowler; shroud: a bait now, on the selected player if they may carry it; pass: the Marks pass now; feast: the Feast now; rend: a Rend stack on her tank) `gaze <0-100>` (100 brings the Feast on the next beat); arm with `.dbtest zg hardmode arlokk on` on heroic |
+| `hakkar`, `hakkarhm` | `info` (the S0 stubs); D10 and D10H add their own |
 
 ## T1 world bosses `.wbtest` subcommands
 

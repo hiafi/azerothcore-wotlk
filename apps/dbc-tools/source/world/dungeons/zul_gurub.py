@@ -57,12 +57,20 @@ Conf (the deploy, not here): ContentGate `309:N,10H`, DD `Heroic.Maps` without 3
 `Disable.PerInstance += 309` (Df-4).
 """
 
+import re
+from pathlib import Path
+
 from lib.dsl.dungeon import credit_spell, creature, dungeon, raid_heroic, raid_normal, repoint_encounter
 
 # Hand fixes a regeneration must keep (SF-1): Razzashi Cobra 11373 is gone (Venoxis's rev deletes the four stock
 # cobras 52323-52326; his kit summons 301410). Zealots Lor'Khan 11347 and Zath 11348 stay "trash" (pinned in
 # `roles=` below) though thekal.py raises them to rank 3: Thekal carries INSTANCE_BIND and their normal template
 # serves heroic (D4).
+# SF-2 (the wave 2 revs; a regeneration after they apply reads the same): Sacrificed Troll 14826 is gone (D9's rev
+# deletes the ten stock spawns; Jin'do's kit summons its own), and D7's rev (the north bank cleared for the tide)
+# leaves Son of Hakkar 11357 12 spawns (was 19), Soulflayer 11359 6 (9), Gurubashi Berserker 11352 16 (18), Hakkari
+# Blood Priest 11340 6 (7), Hakkari Priest 11830 32 (33), Zulian Crocolisk 15043 59 (61) and no Bloodscalp Speaker
+# 11389 (was 1: row gone). Counted against live 2026-12-04 minus the revs' deleted guids.
 # BEGIN GENERATED CREATURES (extract_dungeon_creatures.py) - do not edit inside this block by hand
 CREATURES = (
     creature(11380, "Jin'do the Hexxer", "boss", spawns=1),  # L63 boss paladin
@@ -77,16 +85,16 @@ CREATURES = (
     creature(15114, "Gahz'ranka", "boss"),  # L63 boss warrior
     creature(11338, "Hakkari Shadowcaster", "trash", spawns=4),  # L61 elite paladin
     creature(11339, "Hakkari Shadow Hunter", "trash", spawns=12),  # L61 elite paladin
-    creature(11340, "Hakkari Blood Priest", "trash", spawns=7),  # L61 elite paladin
+    creature(11340, "Hakkari Blood Priest", "trash", spawns=6),  # L61 elite paladin
     creature(11347, "Zealot Lor'Khan", "trash", spawns=1),  # L62 elite paladin
     creature(11348, "Zealot Zath", "trash", spawns=1),  # L62 elite warrior
     creature(11350, "Gurubashi Axe Thrower", "trash", spawns=35),  # L60 elite warrior
     creature(11351, "Gurubashi Headhunter", "trash", spawns=9),  # L60 elite warrior
-    creature(11352, "Gurubashi Berserker", "trash", spawns=18),  # L62 elite warrior
+    creature(11352, "Gurubashi Berserker", "trash", spawns=16),  # L62 elite warrior
     creature(11353, "Gurubashi Blood Drinker", "trash", spawns=36),  # L60 elite warrior
     creature(11356, "Gurubashi Champion", "trash", spawns=24),  # L61 elite warrior
-    creature(11357, "Son of Hakkar", "trash", spawns=19),  # L60 elite warrior
-    creature(11359, "Soulflayer", "trash", spawns=9),  # L61 elite warrior
+    creature(11357, "Son of Hakkar", "trash", spawns=12),  # L60 elite warrior
+    creature(11359, "Soulflayer", "trash", spawns=6),  # L61 elite warrior
     creature(11360, "Zulian Cub", "trash", spawns=11),  # L60 normal warrior
     creature(11361, "Zulian Tiger", "trash", spawns=35),  # L60 elite warrior
     creature(11365, "Zulian Panther", "trash", spawns=52),  # L60 elite warrior
@@ -97,14 +105,12 @@ CREATURES = (
     creature(11374, "Hooktooth Frenzy", "trash", spawns=31),  # L60 elite warrior
     creature(11387, "Sandfury Speaker", "trash", spawns=1),  # L61 normal warrior
     creature(11388, "Witherbark Speaker", "trash", spawns=1),  # L61 normal paladin
-    creature(11389, "Bloodscalp Speaker", "trash", spawns=1),  # L61 normal warrior
-    creature(11830, "Hakkari Priest", "trash", spawns=33),  # L60 elite paladin
+    creature(11830, "Hakkari Priest", "trash", spawns=32),  # L60 elite paladin
     creature(11831, "Hakkari Witch Doctor", "trash", spawns=9),  # L60 elite paladin
     creature(14532, "Razzashi Venombrood", "trash", spawns=31),  # L60 elite warrior
     creature(14750, "Gurubashi Bat Rider", "trash", spawns=16),  # L59-61 elite warrior
     creature(14821, "Razzashi Raptor", "trash", spawns=32),  # L60 elite warrior
     creature(14825, "Withered Mistress", "trash", spawns=28),  # L60 elite paladin
-    creature(14826, "Sacrificed Troll", "trash", spawns=10),  # L60 normal warrior
     creature(14880, "Razzashi Skitterer", "trash", spawns=12, summoned_by=(  # L56-58 elite warrior
         "creature 11370 smart cast 24598",
     )),
@@ -112,7 +118,7 @@ CREATURES = (
     creature(14883, "Voodoo Slave", "trash", spawns=9),  # L60 elite paladin
     creature(14989, "Poisonous Cloud", "trash", summoned_by=("creature 11357 smart cast 24319",)),  # L60 normal warrior
     creature(15009, "Voodoo Spirit", "trash", summoned_by=("creature 11831 smart cast 24052",)),  # L60 elite warrior
-    creature(15043, "Zulian Crocolisk", "trash", spawns=61),  # L59-60 elite warrior
+    creature(15043, "Zulian Crocolisk", "trash", spawns=59),  # L59-60 elite warrior
     creature(15067, "Zulian Stalker", "trash", spawns=1),  # L61 elite warrior
     creature(15111, "Mad Servant", "trash", spawns=14),  # L61 elite paladin
     creature(15141, "Portal of Madness", "trash", summoned_by=(  # L1 normal warrior
@@ -161,6 +167,17 @@ _HEROIC_ID = {
 # heroic template (difficulty_entry_2 named in its own creature_template() row) once that row is declared.
 _KIT_ADDS = ()
 
+# The wave switch of source/npcs/zul_gurub/_common.py (BIND_WAVE_2), read from its text (the dungeon files never
+# import the npc packages; the blackrock_depths.py pattern). A missing file reads as off.
+_WAVE_SWITCH = re.compile(r"^BIND_WAVE_2\s*=\s*(True|False)\s*$", re.MULTILINE)
+_COMMON = Path(__file__).resolve().parents[2] / "npcs" / "zul_gurub" / "_common.py"
+_WAVE_2 = _COMMON.is_file() and _WAVE_SWITCH.findall(_COMMON.read_text(encoding="utf-8")) == ["True"]
+
+# Df-12 (D8): Gri'lek 15082's heroic copy carries the taunt-able immunity set -273 like his normal row (edge.py
+# IMMUNITY_TAUNTABLE, a creature_template_columns() edit once wave 2 binds; the copy reads that edit too, this pins it).
+# Before the flip both rows keep the stock set (stock AI, untauntable on purpose).
+_OVERRIDES = {15082: dict(columns={"CreatureImmunitiesId": -273})} if _WAVE_2 else {}
+
 repoint_encounter(EDGE_ENCOUNTER, credit=credit_spell(EDGE_CREDIT_SPELL))
 
 zul_gurub = dungeon(
@@ -189,5 +206,6 @@ zul_gurub = dungeon(
         spawn_mask=True,
         event_spawns=False,
         trash_templates=False,
+        overrides=_OVERRIDES,
     ),
 )

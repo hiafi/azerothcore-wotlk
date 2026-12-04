@@ -281,7 +281,10 @@ class ExpansionTest(unittest.TestCase):
                 wanted = {g for g, r in rows.items() if g not in events
                           and not spawn_state.spawn_mask(r) & HEROIC_BIT}
                 self.assertEqual(guids.get(table, set()), wanted)
-        self.assertGreaterEqual(len(guids["creature"]), 900)
+        # 927 stock creature spawns on map 309; the wave 1 and 2 revs delete 31 (W1: Venoxis's four cobras; W2: D7's 17
+        # on the north bank, D9's ten Sacrificed Trolls), so 896 after every rev (live 2026-12-04). 880 leaves room
+        # for a later rev's deletions while still catching a broken extraction.
+        self.assertGreaterEqual(len(guids["creature"]), 880)
 
     def test_the_patch_z_rows_merge_over_the_stock_rows(self):
         md_path = state.BASE_DBC_DIR / dbcfmt.MAPDIFFICULTY.dbc_filename

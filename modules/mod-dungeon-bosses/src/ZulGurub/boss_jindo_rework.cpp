@@ -8,7 +8,7 @@
  *
  * The show runs on a 60 s program from the pull (JindoLogic.h kProgram):
  *   JD1 Delusions   1 carrier per 20 at the pull: the curse aura (detects invisibility type 2, the unseen) and the
- *                   bag item 70630, whose use (SPELL_PASS) hands both to a friend within 30 yd. The carrier burns 3% a
+ *                   bag item 70990, whose use (SPELL_PASS) hands both to a friend within 30 yd. The carrier burns 3% a
  *                   second, 1% more each second held (heroic 2%), from 3% again with each new carrier. It cannot be
  *                   removed; a carrier who dies, leaves or is charmed passes it to the nearest player
  *   JD2 Shades      5 s: 1 per 10 (heroic 1 per 5) rise unseen 12-30 yd from him and Shadow Shock random players of
@@ -1652,7 +1652,7 @@ private:
     uint32 _checkMs = 0;
 };
 
-// JD1: item 70630's use (SPELL_PASS): only the carrier (CasterAuraSpell), only to a living, free, uncursed player
+// JD1: item 70990's use (SPELL_PASS): only the carrier (CasterAuraSpell), only to a living, free, uncursed player
 // with room in their bags (CheckCast; "bags full" to the thrower); on landing the boss moves the curse.
 class spell_zg_jindo_pass : public SpellScript
 {

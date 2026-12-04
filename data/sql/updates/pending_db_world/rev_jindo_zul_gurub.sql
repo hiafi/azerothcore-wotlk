@@ -43,7 +43,7 @@ INSERT INTO `item_template` (`entry`, `class`, `subclass`, `SoundOverrideSubclas
     `RequiredLevel`, `maxcount`, `stackable`, `spellid_1`, `spelltrigger_1`, `spellcharges_1`, `spellppmRate_1`,
     `spellcooldown_1`, `spellcategory_1`, `spellcategorycooldown_1`, `bonding`, `description`, `Material`, `sheath`,
     `Map`, `VerifiedBuild`) VALUES
-(70630, 15, 4, -1, 'Delusions of Jin\'do', 32335, 1, 0, 1, 0, 0, 0, -1, -1, 60, 0, 1, 1, 216121, 0, 0, 0, -1, 0, -1, 1,
+(70990, 15, 4, -1, 'Delusions of Jin\'do', 32335, 1, 0, 1, 0, 0, 0, -1, -1, 60, 0, 1, 1, 216121, 0, 0, 0, -1, 0, -1, 1,
     'You see what the show hides. It burns: use it on an ally to pass the sight.', 3, 0, 309, 0)
     ON DUPLICATE KEY UPDATE `class` = VALUES(`class`), `subclass` = VALUES(`subclass`),
     `SoundOverrideSubclass` = VALUES(`SoundOverrideSubclass`), `name` = VALUES(`name`),

@@ -86,6 +86,7 @@ from ._visuals import (
     AR_GOUGE,
     AR_LEAP,
     AR_MARK,
+    AR_PANTHER_FORM,
     AR_POUNCE,
     AR_RAVAGE,
     AR_REND,
@@ -295,9 +296,10 @@ panther_form_215801 = spell(
     spell_icon_id=_ICON_TRANSFORM,
     notes=f'{_D5}, AR2: at 30 s into every cycle she turns panther (stock 24190\'s transform to creature 14968, CDI '
           '15013, TigonFemale x2, model info 1.3 / 2.6) and vanishes; taken off at the strike (she is the troll again) '
-          'and at any end of the fight. No threat reset (ruling 16). The stock transform\'s SV 7059 waits for a '
-          '_visuals constant (STAGE-D5 shared-file request).',
-    raw_overrides=kit_raw(instant=True, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
+          'and at any end of the fight. No threat reset (ruling 16). The look is the stock transform\'s SV 7059 '
+          '(AR_PANTHER_FORM, SF-2).',
+    raw_overrides=kit_raw(instant=True, SpellVisualID_1=AR_PANTHER_FORM, AttributesEx=ATTR1_NO_THREAT,
+                          AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 vanish_look_215802 = self_visual(

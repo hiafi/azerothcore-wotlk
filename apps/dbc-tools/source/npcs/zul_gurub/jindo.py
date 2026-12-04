@@ -4,7 +4,7 @@ zul-gurub-build.HANDOFF.md s3.7.9, s3.5 rules 1-40, s7 #21 A, Df-13; build spec 
 "## Jin'do the Hexxer", JD1-JD8, rulings 120-127, Build spec gap 11). WP-D9 owns this file: its spells are
 kSpellsJindo 216120-216189 of modules/mod-dungeon-bosses src/ZulGurub/ZulGurubRework.h (JindoLogic.h names the same ids
 at the same offsets and holds every number; lib/test_zul_gurub_jindo.py pins both sides), its creatures
-301481-301486 and the Delusions item 70630 (DELUSIONS_ITEM below: the item_template row is the D9 rev, the Item.dbc /
+301481-301486 and the Delusions item 70990 (DELUSIONS_ITEM below: the item_template row is the D9 rev, the Item.dbc /
 item_dbc row source/items.csv). His texts, the item_template row, the ten stock Sacrificed Troll spawns and the
 Withered Mistress patrol (s7 #21 A) are the D9 rev (data/sql/updates/pending_db_world/rev_jindo_zul_gurub.sql).
 
@@ -32,7 +32,7 @@ The unseen and the sight are stock's own pair: invisibility type 2, which only D
 client's Spell.dbc (no live spell_dbc row detects type 2; SELECT 2026-12-03). Nothing of his is kickable or dispellable.
 
   216120  Delusions of Jin'do   JD1 the carrier's curse: detects the unseen (type 2), the purple head (SV 7263)
-  216121  Pass the Delusions    JD1 item 70630's use: to a friend within 30 yd (spell_zg_jindo_pass), SV 841
+  216121  Pass the Delusions    JD1 item 70990's use: to a friend within 30 yd (spell_zg_jindo_pass), SV 841
   216122  Delusions of Jin'do   JD1 the carrier's burn, each second (a custom value)
   216123  Unseen                the Shades, the vanished Jin'do, the glow, heroic trolls: invisibility type 2
   216124  Dragged into the Light  shown to everyone (SV 9343, look only)
@@ -146,7 +146,7 @@ SCRIPT_WARD = 'npc_zg_jindo_ward'
 SCRIPT_TROLL = 'npc_zg_jindo_troll'
 SCRIPT_PASS = 'spell_zg_jindo_pass'
 
-ITEM_DELUSIONS = 70630              # JindoLogic.h kItemDelusions
+ITEM_DELUSIONS = 70990              # JindoLogic.h kItemDelusions
 MAP_ZUL_GURUB = 309
 
 # --- numbers (JindoLogic.h Tune: the test pins each pair) -------------------------------------------------------------
@@ -208,7 +208,7 @@ _REFFLAT_DAMAGE = 'spell_dungeon_refflat_damage'
 # The SQL rev's item_template row and source/items.csv's Item.dbc row carry these values; the test checks all three
 # (literal values: the test reads them without loading the module).
 DELUSIONS_ITEM = {
-    'entry': 70630,         # ITEM_DELUSIONS
+    'entry': 70990,         # ITEM_DELUSIONS
     'name': 'Delusions of Jin\'do',
     'class': 15,            # Miscellaneous
     'subclass': 4,          # Other
@@ -316,7 +316,7 @@ delusions_216120 = spell(
           'mod-boss-mechanics\' PassEntry reads it). Detects invisibility type 2 at 10,000 (stock 24306\'s effect 3), '
           'so the carrier sees the Shades, the real ward\'s glow, the vanished Jin\'do and the heroic pit trolls; '
           'the script shows a Shade, the vanished Jin\'do or a heroic troll to everyone while a carrier stands within '
-          '10 yd. With it, item 70630 in the bags; using the item (216121) passes both. The burn is the script\'s '
+          '10 yd. With it, item 70990 in the bags; using the item (216121) passes both. The burn is the script\'s '
           '(216122 each second). It cannot be removed: no dispel, no cancel, NO_IMMUNITIES, and the script puts it '
           'back if anything takes it; a carrier who dies, leaves or is charmed hands it to the nearest player. '
           'Stock 24306\'s SV 7263 (the purple head). Leaving Zul\'Gurub drops it.',
@@ -332,7 +332,7 @@ pass_216121 = spell(
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=PASS_RANGE, duration_ms=0,
     effects=[Effect(type=EffectType.DUMMY, implicit_target_a=_TARGET_UNIT_TARGET_ALLY)],
     spell_icon_id=_ICON_DELUSIONS,
-    notes=f'{_D9}, JD1 (Build spec gap 11): item 70630\'s on-use (spelltrigger 0), the Father Flame pattern. Only the '
+    notes=f'{_D9}, JD1 (Build spec gap 11): item 70990\'s on-use (spelltrigger 0), the Father Flame pattern. Only the '
           'carrier can use it (CasterAuraSpell 216120); a friendly player within 30 yd who is alive, not charmed, '
           'not a carrier and has room in their bags (spell_zg_jindo_pass CheckCast; "bags full" to the thrower). '
           'Instant: on landing the script moves the curse and the item, frees a frog (JD4) and emotes "$n sees '

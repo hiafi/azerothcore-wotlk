@@ -134,8 +134,9 @@ namespace ZgGahzranka
     // He surfaces at the bank's water edge (section 7 #15 A): in the water off the middle of the wet part of the edge,
     // then onto the bank, which is his home (Df-16: after a wipe he waits there). The stock summon spot (-11688.5,
     // -1723.74, -5.78) lies 9 yd under the lakebed (NAVMESH 7): a body that appears anywhere in the lake is moved to
-    // kSurfaceSpot first. ZulGurubRework.h kGahzrankaSummonSpot should become kSurfaceSpot (a shared-file request).
-    inline constexpr ZulGurubRework::Point3 kSurfaceSpot{ -11698.f, -1707.f, kWaterSurfaceZ, 3.14159f };
+    // kSurfaceSpot first. The summon path summons him there too (ZulGurubRework.h kGahzrankaSummonSpot, SF-2).
+    inline constexpr ZulGurubRework::Point3 kSurfaceSpot = ZulGurubRework::kGahzrankaSurfaceSpot;
+    static_assert(kSurfaceSpot.z == kWaterSurfaceZ, "the surface spot sits on the lake's surface");
     inline constexpr ZulGurubRework::Point3 kBankHome{ -11712.f, -1707.f, 20.3f, 3.14159f };
     float constexpr kInLakeAboveX = -11708.f;   // a body north of this out of a fight is in the lake: it surfaces
     float constexpr kSurfaceJumpSpeedXY = 12.f;
