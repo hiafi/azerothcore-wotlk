@@ -74,8 +74,8 @@ namespace LandingMechanics
             destX, destY);
         float destZ = target->GetPositionZ();
 
-        // From the caster's side: the target may float in a wall face or over the drop, so a collision walk from the
-        // target could stop at once or never touch the floor.
+        // The collision walk runs from the caster: the target may float in a wall face or over the drop, so a walk
+        // from the target could stop at once or never touch the floor.
         if (caster->GetMap()->CheckCollisionAndGetValidCoords(caster, caster->GetPositionX(), caster->GetPositionY(),
             caster->GetPositionZ(), destX, destY, destZ, false))
             pos.Relocate(destX, destY, destZ);

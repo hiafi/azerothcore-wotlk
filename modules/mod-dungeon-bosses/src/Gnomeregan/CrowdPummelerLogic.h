@@ -259,10 +259,10 @@ namespace GnomerPummeler
 
         // HEROIC-8 A: a player on his threat list stranded off the pocket (past the glass face in the air over the
         // lower room, or under the pocket's z band down to the lower room's floor) within kRescueRadiusYd (2D) of his
-        // spot is put back on the pocket floor kRescueForwardYd south of the frame origin, at most once per
-        // kRescueRetryMs each.
+        // spot is put back on the pocket floor at the rescue spot (RescuePoint), at most once per kRescueRetryMs each.
         float constexpr kRescueRadiusYd = 20.f;
-        float constexpr kRescueForwardYd = 4.f;
+        float constexpr kRescueSpotX = -902.5f;     // RescuePoint: 19.7 yd from the frame origin, east of the line
+        float constexpr kRescueSpotY = 352.f;
         float constexpr kLowerRoomFloorZ = -316.4f;
         float constexpr kRescueBelowFloorYd = 3.f;
         float constexpr kRescueLiftYd = 0.5f;
@@ -418,13 +418,17 @@ namespace GnomerPummeler
         return GnomereganRework::PastGlassFace(x, y) || z < GnomereganRework::kPocketBoxMinZ;
     }
 
-    // Where a stranded player is put back: the pocket floor kRescueForwardYd south of the frame origin (lifted
-    // kRescueLiftYd: never under the floor), facing him.
+    // Where a stranded unit is put back, facing him (lifted kRescueLiftYd: never under the floor). R10 C-N3: not near
+    // the frame origin (a mid-chain rescue would drop the player into the next Pummel or Uppercut). No pocket cell is
+    // clear of every shape (the two halves split the whole pocket, the near circle and the far donut cover it out to
+    // 40 yd), so this is a cell in the fewest: one half (the Left Hook) and, on heroic, the Clinch's donut; outside the
+    // Pummel circle, the Uppercut lane and the ranged band's blind corner. It is the 0.5 yd cell (east of the center
+    // line) farthest from the Pummel circle's edge, the lane's edge and the pocket's walls: 7.7 yd from each.
     inline GnomereganRework::Point3 RescuePoint()
     {
-        GnomereganRework::Point3 const& o = GnomereganRework::kPummelerFrameOrigin;
-        Vec2 const p = DungeonKit::Advance(o.XY(), o.o, Tune::kRescueForwardYd);
-        return { p.x, p.y, o.z + Tune::kRescueLiftYd, DungeonKit::BearingTo(p, GnomereganRework::kPummelerSpot.XY()) };
+        Vec2 const p{ Tune::kRescueSpotX, Tune::kRescueSpotY };
+        return { p.x, p.y, GnomereganRework::kPummelerFrameOrigin.z + Tune::kRescueLiftYd,
+            DungeonKit::BearingTo(p, GnomereganRework::kPummelerSpot.XY()) };
     }
 
     // HEROIC-8 A and F: at most one event per key per `everyMs` (fight clock): the damage-filtered line per attacker,

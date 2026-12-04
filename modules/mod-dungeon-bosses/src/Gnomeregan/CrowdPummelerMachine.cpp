@@ -190,7 +190,11 @@ namespace GnomereganMachines
                 _kitFrame = KitFrame(frame);
                 _bounds.reset();
                 if (!frame.floor.Empty())
+                {
                     _bounds = GnomereganRework::BoundsOf(frame.floor);
+                    if (_extras.boundsInsideFirst)
+                        _bounds->InsideFirst();
+                }
             }
 
             bool Running() const override { return _running; }

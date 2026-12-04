@@ -60,7 +60,7 @@ namespace
 
     // gn2-r9: Ambush teleport 203726 (radius index 7: 2 yd, plus his bounding radius 10 = 12 yd) behind his facing
     // 2.975 put the rogue at (-871.7, 361.3) in the air over the lower room. In front, the same 12 yd is pocket floor
-    // (the core then walks it from the caster's side, so it stays on the floor whatever the raycast clips).
+    // (the core walks the collision to it from the caster, so it stays on the floor whatever the raycast clips).
     void TestPummeler()
     {
         Point3 const& spot = kPummelerSpot;

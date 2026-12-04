@@ -27,12 +27,15 @@ struct Position;
 /*
  * Per-creature "land in front of me" marker (dungeon-test-pass HEROIC-8 fix B, user ruling 2026-12-04): a boss that
  * hangs over an edge (Crowd Pummeler in the Gnomeregan glass; later bosses over a drop) has open air at its back, so a
- * teleport or leap to its back strands the player there. A boss script sets the marker at spawn or pull; every
- * player, pet and bot effect that lands behind a target then lands in front of a marked one, on the caster's side:
+ * teleport or leap to its back strands the player there. A boss script sets the marker at spawn or pull; the spell
+ * and script effects below that land behind a target then land in front of a marked one (the collision walk to that
+ * point runs from the caster, so a wall between them shortens the hop):
  *   - Spell::SelectImplicitTargetDestTargets, the rear target directions (TARGET_DEST_TARGET_BACK, _BACK_LEFT,
  *     _BACK_RIGHT): Shadowstep and the reworked Ambush teleport 203726, Kill Command's 201704, Warp Strike 201634,
  *     Feral Charge - Cat's leap 49376 and any other rear dest (MoveRearDestInFront);
  *   - the scripted fallbacks that place a unit behind a target by hand (RearAngle, NearPositionBehind).
+ * Not covered (walks, not landings): PetAI's chase angle to the target's back and playerbots' "behind" stances and
+ * set-behind moves; a marked boss handles those itself (Crowd Pummeler: KeepPetsOffTheGlass and its rescue sweep).
  * The marker lives in the creature's CustomData (no Creature.h edit) and stays until cleared or the creature is gone.
  * The pure angle rules below take no engine headers (host-tested by mod-dungeon-bosses tests/landing_marker_test.cpp).
  * Append-only.
@@ -84,10 +87,10 @@ namespace LandingMechanics
     float RearAngle(WorldObject const* target);
 
     // A rear dest on a marked target (Spell.cpp's one line): when `target` is marked and `relAngle` points behind it,
-    // writes into `pos` the point `dist` yards in front of it (FrontAngle), reached from the caster's side (the
-    // collision runs from `caster` to that point, so a target standing in a wall or over the drop never pulls the
-    // landing off the floor; no valid point: the caster's own spot), facing the target, and returns true. False (pos
-    // untouched): the stock placement applies.
+    // writes into `pos` the point `dist` yards in front of it (FrontAngle), facing the target, and returns true. The
+    // collision walk to that point runs from `caster`, not from the target, so a target standing in a wall or over
+    // the drop never pulls the landing off the floor (no valid point: the caster's own spot). False (pos untouched):
+    // the stock placement applies.
     bool MoveRearDestInFront(WorldObject const* caster, WorldObject const* target, Position& pos, float dist,
         float relAngle);
 

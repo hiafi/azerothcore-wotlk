@@ -5,7 +5,9 @@
 // the machine's contract timing for the hard mode fist, Trample's area, the knockback, the drill tags.
 #include "CrowdPummelerLogic.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -101,13 +103,61 @@ namespace
             CHECK(!StrandedOffThePocket(c.x, c.y, kPocketFloorZ));
             CHECK(!StrandedOffThePocket(c.x, c.y, kPocketFloorZ + 3.f));
         }
-        // The rescue point: on the pocket floor, 4 yd south of the frame origin, out of the stranded rule, facing him.
+        // The rescue point: on the pocket floor, out of the stranded rule, facing him (north, at the glass).
         Point3 const to = RescuePoint();
-        CHECK(Near(to.x, kPummelerFrameOrigin.x - 4.f) && Near(to.y, kPummelerFrameOrigin.y));
         CHECK(PocketArena().Contains(to.XY(), to.z) && FromThePocket(to.x, to.y, to.z));
         CHECK(!StrandedOffThePocket(to.x, to.y, to.z));
         CHECK(to.z > kPocketFloorZ);
-        CHECK(std::cos(to.o) > 0.9f);                                       // north, at the glass
+        CHECK(std::cos(to.o) > 0.5f);
+        CHECK(!InBlindCorner(to.XY()) && !InTrample(to.XY()));
+    }
+
+    // R10 C-N3: the rescue spot is in the fewest punch shapes any pocket cell is in (one half, and the Clinch's donut
+    // on heroic; never the Pummel circle or the Uppercut lane), and the farthest such cell from their edges and the
+    // walls (7.7 yd), so a rescue during a chain never drops a player into the next Pummel or Uppercut.
+    void TestRescueSpot()
+    {
+        DungeonKit::ComboFrame const frame = PocketFrame();
+        FrameParams const params;
+        auto shapesAt = [&](Vec2 c)
+        {
+            std::uint32_t n = 0;
+            for (std::uint8_t s = 0; s < kShapeCount; ++s)
+                if (PlaceShape(frame, static_cast<Shape>(s), params).Contains(c))
+                    ++n;
+            return n;
+        };
+        auto margin = [&](Vec2 c)
+        {
+            float wall = 1e9f;
+            for (std::size_t i = 0; i < kPocketPolygon.size(); ++i)
+                wall = std::min(wall, DungeonKit::SegmentDistance(kPocketPolygon[i],
+                    kPocketPolygon[(i + 1) % kPocketPolygon.size()], c));
+            float const toNear = DungeonKit::Distance(c, frame.origin) - params.nearRadiusYd;
+            float const across = std::fabs(-(c.x - frame.origin.x) * std::sin(frame.facing)
+                + (c.y - frame.origin.y) * std::cos(frame.facing));
+            return std::min({ wall, toNear, across - params.laneWidthYd * 0.5f });
+        };
+        Point3 const to = RescuePoint();
+        Vec2 const at = to.XY();
+        DungeonKit::PlacedShape const nearCircle = PlaceShape(frame, Shape::Near, params);
+        DungeonKit::PlacedShape const lane = PlaceShape(frame, Shape::Lane, params);
+        CHECK(!nearCircle.Contains(at) && !lane.Contains(at));
+        CHECK(PlaceShape(frame, Shape::LeftHalf, params).Contains(at));
+        CHECK(!PlaceShape(frame, Shape::RightHalf, params).Contains(at));
+        CHECK(PlaceShape(frame, Shape::Far, params).Contains(at));
+        CHECK(shapesAt(at) == 2);
+        std::uint32_t fewest = kShapeCount;
+        float best = 0.f;
+        for (Vec2 const& c : PocketCells())
+        {
+            fewest = std::min(fewest, shapesAt(c));
+            if (!nearCircle.Contains(c) && !lane.Contains(c))
+                best = std::max(best, margin(c));
+        }
+        CHECK(fewest == 2);                                                 // no cell is clear of every shape
+        CHECK(margin(at) >= 7.5f && margin(at) >= best - 0.5f);             // the west-side best is 7.9: close to it
+        CHECK(DungeonKit::Distance(at, frame.origin) > params.nearRadiusYd + 7.5f);
     }
 
     // HEROIC-8 A and F: one event per key per period (the filter line per attacker, the rescue per player).
@@ -533,6 +583,7 @@ int main()
     TestFromThePocket();
     TestPocketLip();
     TestStranded();
+    TestRescueSpot();
     TestKeyedThrottle();
     TestLookAhead();
     TestFrameShapes();

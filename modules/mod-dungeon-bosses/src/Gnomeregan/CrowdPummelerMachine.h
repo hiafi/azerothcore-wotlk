@@ -61,6 +61,9 @@ namespace GnomereganMachines
         // HEROIC-8 A: a player hit counts toward the punch landing (heroic growth) only when this says so (unset: every
         // player). The hit itself is not changed. Pummeler: only players in the pocket.
         std::function<bool(Player const* hit)> counts;
+        // HEROIC-8 R10 (BM fix C, opt-in): the frame's floor bounds rank inside spots first in the bots' Fallback
+        // (SpotBounds::InsideFirst). Pummeler: its outside is the glass and the air. The hard mode fist leaves it off.
+        bool boundsInsideFirst = false;
         // The chain ended (every punch reported): its length and how many punches landed.
         std::function<void(Creature* owner, uint32 punches, uint32 landed)> onEnd;
     };

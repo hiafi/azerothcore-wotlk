@@ -33,8 +33,9 @@
  *                   chase him without PetAI's angle to his back, the glass (R-1-B M2, KeepPetsOffTheGlass).
  *   His back        HEROIC-8: marked "land in front" (core LandingMechanics: Ambush and Shadowstep, Kill Command, Warp
  *                   Strike, Feral Charge - Cat land in front of him, not in the air behind); a player stranded off
- *                   the pocket anyway is put back on its floor (RescueStranded), and a punch lands (heroic growth) only
- *                   on players in the pocket.
+ *                   the pocket anyway (or a pet of one) is put back on its floor at the least-hit rescue spot
+ *                   (RescueStranded), and a punch lands (heroic growth) only on players in the pocket. The bots'
+ *                   Fallback ranks pocket spots first (BM SpotBounds::InsideFirst).
  *
  * Every firing logs one INFO line "gnomer-build pummeler <mechanic> ..."; `.dbtest gnomer pummeler info | state |
  * window | combo [length] | trample | round <2|3>` (the README's rows).
@@ -193,6 +194,8 @@ namespace
         extras.onHit = [](Player* player, GnomereganMachines::PunchShape shape) { Knock(player, shape); };
         // HEROIC-8 A: a punch lands (heroic growth) only on a player in the pocket, as the damage filter counts them.
         extras.counts = [](Player const* player) { return InThePocket(player); };
+        // R10: BM fix C on the pocket floor (normal and heroic share it): past it is the glass and the air.
+        extras.boundsInsideFirst = true;
         return extras;
     }
 }
@@ -712,30 +715,39 @@ private:
     // to his back from before the land-in-front marker, a bot that never falls, a player still falling into the lower
     // room) is put back on the pocket floor (RescuePoint), at most once per Tune::kRescueRetryMs each. The damage
     // filter zeroes everything a stranded player deals, while the Clinch's donut still reaches the air behind him.
+    // R10: those players' pets and guardians too (not totems), when they fight him.
     void RescueStranded()
     {
         if (!me->IsInWorld())
             return;
-        std::vector<Player*> stranded;
+        std::vector<Unit*> stranded;
         for (ThreatReference const* ref : me->GetThreatMgr().GetUnsortedThreatList())
         {
             Unit* unit = ref->GetVictim();
             Player* player = unit ? unit->ToPlayer() : nullptr;
-            if (CountsAsPlayer(player) && !player->IsBeingTeleported()
+            if (!CountsAsPlayer(player))
+                continue;
+            if (!player->IsBeingTeleported()
                 && StrandedOffThePocket(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ()))
                 stranded.push_back(player);
+            for (Unit* controlled : player->m_Controlled)
+                if (controlled && controlled->IsInWorld() && controlled->IsAlive() && !controlled->IsTotem()
+                    && (controlled->GetVictim() == me || controlled->IsInCombatWith(me))
+                    && StrandedOffThePocket(controlled->GetPositionX(), controlled->GetPositionY(),
+                        controlled->GetPositionZ()))
+                    stranded.push_back(controlled);
         }
         Point3 const to = RescuePoint();
-        for (Player* player : stranded)
+        for (Unit* unit : stranded)
         {
-            if (!_rescues.Due(player->GetGUID(), _now, Tune::kRescueRetryMs))
+            if (!_rescues.Due(unit->GetGUID(), _now, Tune::kRescueRetryMs))
                 continue;
             ++_rescueCount;
-            PummelerLog("rescue", Acore::StringFormat("player={} from=({:.1f}, {:.1f}, {:.1f}) to=({:.1f}, {:.1f}, "
-                "{:.1f}) past_glass={} rescues={}", player->GetName(), player->GetPositionX(), player->GetPositionY(),
-                player->GetPositionZ(), to.x, to.y, to.z, PastGlassFace(player->GetPositionX(),
-                player->GetPositionY()) ? 1 : 0, _rescueCount));
-            player->NearTeleportTo(to.x, to.y, to.z, to.o);
+            PummelerLog("rescue", Acore::StringFormat("{}={} from=({:.1f}, {:.1f}, {:.1f}) to=({:.1f}, {:.1f}, "
+                "{:.1f}) past_glass={} rescues={}", unit->IsPlayer() ? "player" : "pet", unit->GetName(),
+                unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ(), to.x, to.y, to.z,
+                PastGlassFace(unit->GetPositionX(), unit->GetPositionY()) ? 1 : 0, _rescueCount));
+            unit->NearTeleportTo(to.x, to.y, to.z, to.o);
         }
     }
 
