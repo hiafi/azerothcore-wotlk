@@ -220,13 +220,18 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kOverrideFacesNormal = 3;        // heroic and up: every closed face (0)
 
         // MT2 the chutes
-        inline constexpr std::uint32_t kBombEveryMs = 8000;
-        inline constexpr std::uint32_t kBigOneEveryMs = 16000;
-        inline constexpr std::uint32_t kStickyEveryMs = 8000;
-        inline constexpr std::uint32_t kBombFirstAfterOpenMs = 2000;    // (guess) SP MT2
+        // GN2 face cadence (user 2026-12-04), per mode { normal, heroic, hard mode }: on normal and heroic an opened
+        // face builds its first bomb 2 s after it opens, then one every 10 s (was 8 s) until shut; heroic's Big One
+        // face every 15 s (was 16 s), its first still E1's 6 s. Normal never builds a Big One or a Sticky Bomb. The
+        // hard mode keeps 2 s / 8 s; its Big One goes 16 s -> 15 s, as heroic's (at least as hard, ruling 53).
+        inline constexpr std::array<std::uint32_t, 3> kBombEveryMs{ { 10000, 10000, 8000 } };
+        inline constexpr std::array<std::uint32_t, 3> kBigOneEveryMs{ { 15000, 15000, 15000 } };
+        inline constexpr std::array<std::uint32_t, 3> kStickyEveryMs{ { 10000, 10000, 8000 } };
+        inline constexpr std::array<std::uint32_t, 3> kBombFirstAfterOpenMs{ { 2000, 2000, 2000 } };
         // The Big One's face builds its first one this long after it opens (GN2 E1, user 2026-12-04): a prompt plate
         // (every trip takes 2.3 s or more) shuts the face before The Big One leaves it. Heroic only; normal's face 06
-        // builds Walking Bombs (kBombFirstAfterOpenMs), and the hard mode keeps the 2 s (at least heroic's pressure).
+        // builds Walking Bombs (kBombFirstAfterOpenMs, 2 s), and the hard mode keeps the 2 s (at least heroic's
+        // pressure).
         inline constexpr std::array<std::uint32_t, 3> kBigOneFirstAfterOpenMs{ { 2000, 6000, 2000 } };
         inline constexpr std::uint32_t kBombCapNormal = 8;              // heroic and up: no cap (rule 23)
 
@@ -260,6 +265,9 @@ namespace GnomerThermaplugg
         inline constexpr float kMineBlastYd = 6.f;
         inline constexpr std::array<std::uint32_t, 3> kMineLifeMs{ { 45000, 60000, 75000 } };
         inline constexpr std::array<float, 3> kMinePct{ { 40.f, 60.f, 70.f } };
+        // GN2 A (user 2026-12-04, every mode): a mine lands at least this far from every plate's center, the trigger
+        // ring plus the plate's touch disc plus 1 yd, so a mine never covers a plate (a face it could reopen).
+        inline constexpr float kMinePlateClearYd = kMineTriggerYd + kPlateTouchYd + 1.f;
 
         // MT7 Knock Away (stock cadence 13-14 s; SP: every 15 s)
         inline constexpr std::uint32_t kKnockFirstMs = 3000;
@@ -317,6 +325,10 @@ namespace GnomerThermaplugg
         static_assert(kOverrideFirstMs[0] == kOverrideEveryMs[0], "normal's first Override is unchanged");
         static_assert(kBigOneFirstAfterOpenMs[2] <= kBigOneFirstAfterOpenMs[1]
             && kOverrideFirstMs[2] <= kOverrideFirstMs[1], "the hard mode is at least as hard as heroic");
+        static_assert(kBombEveryMs[2] <= kBombEveryMs[1] && kBigOneEveryMs[2] <= kBigOneEveryMs[1]
+            && kStickyEveryMs[2] <= kStickyEveryMs[1] && kBombFirstAfterOpenMs[2] <= kBombFirstAfterOpenMs[1],
+            "the hard mode's chutes are at least as fast as heroic's");
+        static_assert(kBombFirstAfterOpenMs[1] >= kWarningFloorMs, "an opened face's first bomb: the warning floor");
     }
 
     // One mode's numbers (SP 1632-1644, and 1799's hard mode column; ruling 53).
@@ -363,17 +375,21 @@ namespace GnomerThermaplugg
         };
     }
 
-    // How often a face's chute builds (MT2): The Big One every 16 s, the rest every 8 s.
-    constexpr std::uint32_t ChuteEveryMs(BombType type)
+    // How often a face's chute builds (MT2; GN2 face cadence): normal and heroic every 10 s, The Big One every 15 s
+    // (heroic and the hard mode); the hard mode's other chutes every 8 s.
+    constexpr std::uint32_t ChuteEveryMs(Mode mode, BombType type)
     {
-        return type == BombType::BigOne ? Tune::kBigOneEveryMs
-            : type == BombType::Sticky ? Tune::kStickyEveryMs : Tune::kBombEveryMs;
+        std::size_t const i = ModeIndex(mode);
+        return type == BombType::BigOne ? Tune::kBigOneEveryMs[i]
+            : type == BombType::Sticky ? Tune::kStickyEveryMs[i] : Tune::kBombEveryMs[i];
     }
 
-    // MT2: how long after its face opens a chute builds its first bomb (GN2 E1: The Big One waits longer on heroic).
+    // MT2: how long after its face opens a chute builds its first bomb (GN2 E1: The Big One waits 6 s on heroic;
+    // every other chute, and every hard mode chute, 2 s).
     constexpr std::uint32_t FirstBuildAfterOpenMs(Mode mode, BombType type)
     {
-        return type == BombType::BigOne ? Tune::kBigOneFirstAfterOpenMs[ModeIndex(mode)] : Tune::kBombFirstAfterOpenMs;
+        return type == BombType::BigOne ? Tune::kBigOneFirstAfterOpenMs[ModeIndex(mode)]
+            : Tune::kBombFirstAfterOpenMs[ModeIndex(mode)];
     }
 
     // The blast of a walking bomb type: the spell, its school (SharedDefines SpellSchools) and its rider.
@@ -520,6 +536,60 @@ namespace GnomerThermaplugg
     constexpr bool PlateTakes(bool faceOpen, bool lockedOut)
     {
         return faceOpen && !lockedOut;
+    }
+
+    // GN2 A: is a mine at `p` clear of every plate (at least kMinePlateClearYd from each plate's center)?
+    inline bool MineClearOfPlates(DungeonKit::Vec2 p)
+    {
+        for (GnomereganRework::Point3 const& plate : GnomereganRework::kPlateSpots)
+            if (DungeonKit::Distance(p, plate.XY()) < Tune::kMinePlateClearYd)
+                return false;
+        return true;
+    }
+
+    // GN2 A (user 2026-12-04, every mode): where a mine laid at a player's feet `at` lands. Clear of every plate: `at`
+    // itself. Otherwise the first point on the line from `at` to the room's center that clears every plate (the
+    // center is 25 yd from each, so one always does). A point within 7 yd of a plate is within 32 yd of the center,
+    // inside the 38.5 yd bowl, so the whole line, and the spot, stays on the room's floor.
+    inline DungeonKit::Vec2 MineSpotClearOfPlates(DungeonKit::Vec2 at)
+    {
+        if (MineClearOfPlates(at))
+            return at;
+        DungeonKit::Vec2 const center = GnomereganRework::kRoomCenter.XY();
+        float const length = DungeonKit::Distance(at, center);
+        if (length < 0.001f)
+            return center;
+        DungeonKit::Vec2 const dir{ (center.x - at.x) / length, (center.y - at.y) / length };
+        auto pointAt = [&](float s) { return DungeonKit::Vec2{ at.x + dir.x * s, at.y + dir.y * s }; };
+        // Each plate covers one stretch of the line; the answer is its start or a stretch's far end. 0.01 yd past
+        // the end keeps float rounding off the 7 yd line.
+        float const clear = Tune::kMinePlateClearYd + 0.01f;
+        std::vector<float> candidates{ 0.f };
+        for (GnomereganRework::Point3 const& plate : GnomereganRework::kPlateSpots)
+        {
+            float const wx = at.x - plate.x;
+            float const wy = at.y - plate.y;
+            float const b = wx * dir.x + wy * dir.y;
+            float const disc = b * b - (wx * wx + wy * wy - clear * clear);
+            if (disc <= 0.f)
+                continue;
+            float const s2 = -b + std::sqrt(disc);
+            if (s2 > 0.f && s2 < length)
+                candidates.push_back(s2);
+        }
+        std::sort(candidates.begin(), candidates.end());
+        for (float const s : candidates)
+            if (MineClearOfPlates(pointAt(s)))
+                return pointAt(s);
+        return center;
+    }
+
+    // GN2 E6 (user 2026-12-04): the face timer holds (its countdown stops) while every living fight player is Locked
+    // Out, so it never opens a face nobody may shut; it resumes where it stopped once one of them is free. Normal and
+    // heroic; the hard mode never holds (at least as hard as heroic, ruling 53). The Overrides never hold.
+    constexpr bool FaceTimerHolds(Mode mode, std::uint32_t players, std::uint32_t lockedOut)
+    {
+        return mode != Mode::HardMode && players > 0 && lockedOut >= players;
     }
 
     // The hard mode packages' damage factors (ThermapluggFight.h DamageFactor): the product, never below 0.

@@ -408,8 +408,9 @@ scripted_by(radio_poison_214508, 'spell_dungeon_refflat_periodic')
 sticky_214509 = _debuff_state(
     214509, 'Sticky Bomb', STICKY_FUSE_MS, 'A Sticky Bomb latches on.',
     'A bomb is stuck to you. Get away from your group before it goes off.',
-    f'{_D6}, MT12 (heroic face 05): no unit: every 8 s while face 05 is open a bomb is lobbed from the face onto a '
-    'random player, the tank included (emote line 6). 5 s later it goes off on everyone else within 8 yd (214510, the '
+    f'{_D6}, MT12 (heroic face 05): no unit: while face 05 is open a bomb is lobbed from the face onto a random '
+    'player, the tank included (emote line 6), 2 s after it opens, then every 10 s (hard mode every 8 s; GN2 face '
+    'cadence). 5 s later it goes off on everyone else within 8 yd (214510, the '
     'registry RunOut, tag 78). V\'s MT_STICKY (SV 10692, Living Bomb\'s state). Not dispellable (rule 27).',
     icon=_ICON_FIRE_BOMB, visual=MT_STICKY,
 )

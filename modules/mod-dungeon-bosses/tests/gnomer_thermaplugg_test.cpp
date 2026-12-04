@@ -116,8 +116,21 @@ namespace
         CHECK(BlastOf(BombType::Radioactive).rider == SPELL_MT_RADIO_POISON
             && BlastOf(BombType::Radioactive).school == 3);
         CHECK(BlastOf(BombType::Incendiary).spellId == SPELL_MT_INCENDIARY_BLAST);
-        CHECK(ChuteEveryMs(BombType::BigOne) == 16000 && ChuteEveryMs(BombType::Walking) == 8000
-            && ChuteEveryMs(BombType::Sticky) == 8000);
+        // GN2 face cadence (user 2026-12-04): normal and heroic every 10 s, heroic's Big One every 15 s; the hard
+        // mode keeps 8 s and its Big One goes 16 s -> 15 s (at least as hard as heroic, ruling 53)
+        CHECK(ChuteEveryMs(Mode::Normal, BombType::Walking) == 10000);
+        CHECK(ChuteEveryMs(Mode::Heroic, BombType::Walking) == 10000 && ChuteEveryMs(Mode::Heroic, BombType::Sticky)
+            == 10000 && ChuteEveryMs(Mode::Heroic, BombType::Incendiary) == 10000);
+        CHECK(ChuteEveryMs(Mode::Heroic, BombType::BigOne) == 15000);
+        CHECK(ChuteEveryMs(Mode::HardMode, BombType::BigOne) == 15000
+            && ChuteEveryMs(Mode::HardMode, BombType::Walking) == 8000
+            && ChuteEveryMs(Mode::HardMode, BombType::Sticky) == 8000);
+        for (std::uint32_t face = 0; face < kFaceCount; ++face)
+        {
+            CHECK(ChuteEveryMs(Mode::HardMode, FaceBomb(Mode::HardMode, face))
+                <= ChuteEveryMs(Mode::Heroic, FaceBomb(Mode::Heroic, face)));
+            CHECK(ChuteEveryMs(Mode::Normal, FaceBomb(Mode::Normal, face)) == 10000);
+        }
     }
 
     void TestModeValues()
@@ -179,8 +192,12 @@ namespace
     // One's last 5 s).
     void TestHeroicPass2()
     {
-        // E1: heroic's Big One waits 6 s after its face opens; every other chute, and every normal face, 2 s.
-        CHECK(Tune::kBombFirstAfterOpenMs == 2000);
+        // E1: heroic's Big One waits 6 s after its face opens; every other chute, every normal face and every hard
+        // mode face 2 s (GN2 face cadence keeps the 2 s).
+        CHECK(Tune::kBombFirstAfterOpenMs[0] == 2000 && Tune::kBombFirstAfterOpenMs[1] == 2000
+            && Tune::kBombFirstAfterOpenMs[2] == 2000);
+        CHECK(FirstBuildAfterOpenMs(Mode::HardMode, BombType::Walking) == 2000);
+        CHECK(FirstBuildAfterOpenMs(Mode::HardMode, BombType::BigOne) == 2000);
         CHECK(FirstBuildAfterOpenMs(Mode::Heroic, BombType::BigOne) == 6000);
         CHECK(FirstBuildAfterOpenMs(Mode::Heroic, FaceBomb(Mode::Heroic, 5)) == 6000);
         for (std::uint32_t face = 0; face < kFaceCount; ++face)
@@ -259,6 +276,127 @@ namespace
         CHECK(botsOffFace6 == 0);
         // The Big One's face open before the pause is paused like any other plate.
         CHECK(!PlateForBots(true, true, false) && PlateForBots(false, true, false));
+    }
+
+    // GN2 A (user 2026-12-04, every mode): no mine within 7 yd of any plate; a mine at a player on a plate lands on the
+    // line to the center, on the room's floor.
+    void TestMinesClearOfPlates()
+    {
+        CHECK(Tune::kMinePlateClearYd == 7.f);
+        CHECK(Tune::kMinePlateClearYd >= Tune::kMineTriggerYd + Tune::kPlateTouchYd);
+        Vec2 const center = kRoomCenter.XY();
+        Arena const room = ArenaFor(BOSS_THERMAPLUGG);
+        // the center is already clear: untouched
+        CHECK(MineClearOfPlates(center));
+        CHECK(DungeonKit::Distance(MineSpotClearOfPlates(center), center) < 0.001f);
+        for (std::uint32_t face = 0; face < kFaceCount; ++face)
+        {
+            Point3 const& plate = kPlateSpots[face];
+            // the GN2 r10 waves: 0.9 to 5.6 yd from the plate's center, every bearing (the center side and past it)
+            for (float const off : { 0.f, 0.9f, 1.7f, 2.2f, 5.6f, 6.9f })
+                for (std::uint32_t step = 0; step < 16; ++step)
+                {
+                    float const a = float(step) * 3.14159265f / 8.f;
+                    Vec2 const at{ plate.x + off * std::cos(a), plate.y + off * std::sin(a) };
+                    Vec2 const spot = MineSpotClearOfPlates(at);
+                    CHECK(MineClearOfPlates(spot));
+                    for (Point3 const& other : kPlateSpots)
+                        CHECK(DungeonKit::Distance(spot, other.XY()) >= 7.f);
+                    CHECK(room.Contains(spot, plate.z));
+                    // moved toward the center, by no more than it needs (7 yd from the plate, plus the offset)
+                    CHECK(DungeonKit::Distance(spot, center) < DungeonKit::Distance(at, center));
+                    CHECK(DungeonKit::Distance(at, spot) <= 7.f + off + 0.05f);
+                    // on the line from `at` to the center
+                    float const cross = (spot.x - at.x) * (center.y - at.y) - (spot.y - at.y) * (center.x - at.x);
+                    CHECK(std::fabs(cross) / std::max(0.001f, DungeonKit::Distance(at, center)) < 0.01f);
+                }
+            // DIAG's mine 19: 0.9 yd from the plate on the center side ends 7 yd from it, about 18 yd out
+            Vec2 const inward{ plate.x + (center.x - plate.x) * 0.9f / kPlateRadiusYd,
+                plate.y + (center.y - plate.y) * 0.9f / kPlateRadiusYd };
+            Vec2 const spot = MineSpotClearOfPlates(inward);
+            CHECK(std::fabs(DungeonKit::Distance(spot, plate.XY()) - 7.f) < 0.05f);
+            CHECK(std::fabs(DungeonKit::Distance(spot, center) - (DungeonKit::Distance(center, plate.XY()) - 7.f))
+                < 0.1f);
+            // well off the Big One's 8 yd stack disc, blast ring and all
+            CHECK(DungeonKit::Distance(spot, center) > Tune::kBigOneYd + Tune::kMineBlastYd);
+        }
+        // the whole floor on a 1 yd grid: every spot on the arena lands clear of every plate and on the arena
+        std::uint32_t moved = 0;
+        std::uint32_t total = 0;
+        for (float x = center.x - 40.f; x <= center.x + 40.f; x += 1.f)
+            for (float y = center.y - 40.f; y <= center.y + 40.f; y += 1.f)
+            {
+                Vec2 const at{ x, y };
+                if (!room.Contains(at, kRoomCenter.z))
+                    continue;
+                ++total;
+                Vec2 const spot = MineSpotClearOfPlates(at);
+                CHECK(MineClearOfPlates(spot) && room.Contains(spot, kRoomCenter.z));
+                if (DungeonKit::Distance(at, spot) > 0.01f)
+                    ++moved;
+                else
+                    CHECK(MineClearOfPlates(at));
+            }
+        CHECK(total > 3000 && moved > 0 && moved < total / 4);
+    }
+
+    // GN2 E6 (user 2026-12-04): the face timer holds while every living player is Locked Out (normal and heroic), then
+    // resumes with the time it had left; the hard mode never holds.
+    void TestFaceTimerHold()
+    {
+        CHECK(!FaceTimerHolds(Mode::Heroic, 5, 4) && FaceTimerHolds(Mode::Heroic, 5, 5));
+        CHECK(FaceTimerHolds(Mode::Normal, 5, 5) && !FaceTimerHolds(Mode::Normal, 5, 0));
+        CHECK(FaceTimerHolds(Mode::Heroic, 3, 3));                  // two dead: the three living are all out
+        CHECK(!FaceTimerHolds(Mode::Heroic, 0, 0));                 // nobody in the room: no hold (he evades)
+        CHECK(!FaceTimerHolds(Mode::HardMode, 5, 5) && !FaceTimerHolds(Mode::HardMode, 1, 1));
+
+        // The GN2 r10 heroic pull on the boss's loop (100 ms ticks): the five touch plates at 58.4, 64.5, 65.0, 66.3
+        // and 68.5 s and stay Locked Out 30 s. Without the hold the timer opened faces at 70 and 85 s with
+        // carriers=0; with it, the 70 s face waits for the first player out (88.4 s) plus the 1.5 s it had left.
+        ModeValues const h = ValuesFor(Mode::Heroic);
+        std::array<std::uint64_t, 5> const touched{ { 58400, 64500, 65000, 66300, 68500 } };
+        auto simulate = [&](Mode mode, std::vector<std::uint64_t>& opened)
+        {
+            std::uint64_t clock = 0;
+            std::uint64_t faceDue = Tune::kFaceFirstMs;
+            std::uint64_t held = 0;
+            std::uint32_t const diff = 100;
+            while (clock < 120000)
+            {
+                clock += diff;
+                std::uint32_t locked = 0;
+                for (std::uint64_t const t : touched)
+                    locked += clock >= t && clock < t + Tune::kLockedOutMs ? 1 : 0;
+                if (FaceTimerHolds(mode, 5, locked))
+                {
+                    faceDue += diff;
+                    held += diff;
+                    CHECK(clock < faceDue);     // the hold never lets a face open
+                }
+                if (clock >= faceDue)
+                {
+                    opened.push_back(clock);
+                    faceDue = NextDue(faceDue, ValuesFor(mode).faceEveryMs, clock);
+                }
+            }
+            return held;
+        };
+        std::vector<std::uint64_t> heroic;
+        CHECK(simulate(Mode::Heroic, heroic) == 19900);             // everyone out from 68.5 s to 88.4 s
+        CHECK(heroic.size() >= 6);
+        CHECK(heroic[0] == 10000 && heroic[1] == 25000 && heroic[2] == 40000 && heroic[3] == 55000);
+        CHECK(heroic[4] == 89900);                                  // 1.5 s left at 68.5 s: 88.4 + 1.5 s
+        for (std::uint64_t const t : heroic)
+            CHECK(t < 68500 || t >= 88400);
+        CHECK(heroic[5] == heroic[4] + h.faceEveryMs);
+        // the hard mode keeps its timer: a face every 12 s straight through the window
+        std::vector<std::uint64_t> hard;
+        CHECK(simulate(Mode::HardMode, hard) == 0);
+        CHECK(hard.size() >= 2 && hard[0] == 10000 && hard[1] == 22000);
+        bool hardOpenedInWindow = false;
+        for (std::uint64_t const t : hard)
+            hardOpenedInWindow = hardOpenedInWindow || (t >= 68500 && t < 88400);
+        CHECK(hardOpenedInWindow);
     }
 
     void TestRoom()
@@ -452,6 +590,8 @@ int main()
     TestFacesAndBombs();
     TestModeValues();
     TestHeroicPass2();
+    TestMinesClearOfPlates();
+    TestFaceTimerHold();
     TestRoom();
     TestClockAndPicks();
     TestBlasts();

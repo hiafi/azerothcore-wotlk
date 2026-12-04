@@ -8,9 +8,10 @@
  *
  *   MT1  a face opens   every 20 s (heroic 15, hard mode 12) from 10 s: a random closed Gnome Face opens (its stock
  *                       object, GO state active), a beam joins him and the face's stalker at the alcove mouth, emote 4
- *   MT2  the chutes     an open face builds every 8 s (first 2 s after it opens; The Big One every 16 s, its first
- *                       6 s after its face opens on heroic, GN2 E1); normal: at most 8 bombs alive (a due bomb is
- *                       skipped)
+ *   MT2  the chutes     an open face builds its first bomb 2 s after it opens, then every 10 s (GN2 face cadence,
+ *                       normal and heroic); The Big One every 15 s, its first 6 s after its face opens on heroic
+ *                       (GN2 E1); the hard mode every 8 s, its Big One every 15 s (first 2 s); normal: at most 8 bombs
+ *                       alive (a due bomb is skipped)
  *   MT3  Walking Bomb   301120 at the alcove mouth (37 yd out), a random player marked (tank included), walking at
  *                       them at 4.6 yd/s (s7 #31 B; DungeonKit::Chaser: MovePoint, never a victimless MoveChase, rule
  *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%) and Weakened. Killed first it
@@ -36,12 +37,12 @@
  *   MT9  Incendiary     face 02 (heroic): the blast leaves an 8 yd fire patch, 20 s, 15% a second
  *   MT10 Frost          face 03: the blast roots for 3 s (Magic: a dispel reward)
  *   MT11 Radioactive    face 04: the blast leaves a stacking Poison (4% a second a stack, 12 s; a dispel reward)
- *   MT12 Sticky Bomb    face 05: no unit; every 8 s a bomb lobbed from the face onto a random player (tank included),
- *                       emote 6; 5 s later 60% (hard mode 70%) to everyone else within 8 yd (a RunOut)
- *   MT13 The Big One    face 06: every 16 s, 301124 walks to the room's center at 3 yd/s (s7 #38 h), emote 7, a Stack
- *                       on it for the bots that resolves when the walk should end; it blows then, wherever it is
- *                       (BigOneBlows): its 100% is split among the players within 8 yd (nobody: everyone takes 100%);
- *                       not attackable, never Weakened
+ *   MT12 Sticky Bomb    face 05: no unit; every 10 s (hard mode 8) a bomb lobbed from the face onto a random player
+ *                       (tank included), emote 6; 5 s later 60% (hard mode 70%) to everyone else within 8 yd (a RunOut)
+ *   MT13 The Big One    face 06: every 15 s, 301124 walks to the room's center at 3 yd/s (s7 #38 h),
+ *                       emote 7, a Stack on it for the bots that resolves when the walk should end; it blows then,
+ *                       wherever it is (BigOneBlows): its 100% is split among the players within 8 yd (nobody:
+ *                       everyone takes 100%); not attackable, never Weakened
  *   MT14 Detonator      heroic, from 20 s every 25 s (hard mode 20): a 3 s Fire bar, emote 8, kickable (the expected
  *                       kick); landed, every living bomb blows where it is and every armed mine goes off
  *
@@ -362,7 +363,7 @@ public:
         _plates.Update(me, diff);
         TakePlateTouches();
         UpdateStickies();
-        UpdateBeats();
+        UpdateBeats(diff);
         FlushHits();
         for (std::unique_ptr<ThermapluggHardMode>& package : _packages)
             package->OnUpdate(*this, diff);
@@ -699,6 +700,8 @@ private:
     {
         ModeValues const v = Values();
         _faceDueMs = Tune::kFaceFirstMs;
+        _faceHeld = false;
+        _faceHeldMs = 0;
         _overrideDueMs = v.overrideFirstMs;
         _mineDueMs = Tune::kMineFirstMs;
         _knockDueMs = Tune::kKnockFirstMs;
@@ -736,9 +739,35 @@ private:
     // The beats: MT1 faces, MT6 Override, MT5 mines, MT7 Knock Away, MT14 Detonator, MT2 the chutes
     // ----------------------------------------------------------------------------------------------------------------
 
-    void UpdateBeats()
+    // GN2 E6 (user 2026-12-04; normal and heroic, never the hard mode): while every living fight player is Locked Out
+    // the face timer holds (its due time moves on with the clock), then resumes with the time it had left.
+    void HoldFaceTimer(uint32 diff)
+    {
+        std::vector<Player*> const players = FightPlayers();
+        uint32 lockedOut = 0;
+        for (Player const* player : players)
+            lockedOut += LockedOut(player) ? 1 : 0;
+        bool const hold = FaceTimerHolds(_mode, static_cast<uint32>(players.size()), lockedOut);
+        if (hold)
+        {
+            _faceDueMs += diff;
+            _faceHeldMs += diff;
+        }
+        if (hold == _faceHeld)
+            return;
+        _faceHeld = hold;
+        int64 const left = static_cast<int64>(_faceDueMs) - static_cast<int64>(_clockMs);
+        if (hold)
+            Log("face-hold", Acore::StringFormat("players={} locked={} left={}ms", players.size(), lockedOut, left));
+        else
+            Log("face-resume", Acore::StringFormat("players={} locked={} left={}ms held={}ms", players.size(),
+                lockedOut, left, _faceHeldMs));
+    }
+
+    void UpdateBeats(uint32 diff)
     {
         ModeValues const v = Values();
+        HoldFaceTimer(diff);
         if (_clockMs >= _faceDueMs)
         {
             std::vector<uint32> const picked = PickClosedFaces(OpenFaces(), 1, RandBelow);
@@ -839,7 +868,7 @@ private:
             if (!f.open || _clockMs < f.nextBuildMs)
                 continue;
             BombType const type = FaceBomb(_mode, i);
-            f.nextBuildMs = NextDue(f.nextBuildMs, ChuteEveryMs(type), _clockMs);
+            f.nextBuildMs = NextDue(f.nextBuildMs, ChuteEveryMs(_mode, type), _clockMs);
             if (type == BombType::Sticky)
             {
                 if (FireSticky(i, nullptr))
@@ -1379,7 +1408,9 @@ private:
         _mines.Configure(std::move(spec));
     }
 
-    // Three random players (heroic: every player) get a mine at their feet, with his stock line.
+    // Three random players (heroic: every player) get a mine at their feet, with his stock line. GN2 A (every mode,
+    // the hard mode's waves too): a mine at least 7 yd from every plate; one at a player on or by a plate lands on the
+    // line to the center, and the lob follows it.
     void LayMines(char const* why)
     {
         std::vector<Player*> players = FightPlayers();
@@ -1390,20 +1421,36 @@ private:
         ConfigureMines();       // this wave's percent (the hard mode's factor) and life
         Talk(SAY_MT_MINES);
         uint32 laid = 0;
+        uint32 nudged = 0;
         for (Player* player : players)
         {
-            Position const at = player->GetPosition();
-            me->CastSpell(player, SPELL_MT_MINE_LOB, true);
+            Position at = player->GetPosition();
+            DungeonKit::Vec2 const feet = DungeonKit::PlaneOf(player);
+            DungeonKit::Vec2 const spot = MineSpotClearOfPlates(feet);
+            bool const moved = DungeonKit::Distance(feet, spot) > 0.01f;
+            if (moved)
+            {
+                float z = at.GetPositionZ();
+                me->UpdateAllowedPositionZ(spot.x, spot.y, z);
+                at.Relocate(spot.x, spot.y, z);
+                ++nudged;
+                Log("mine-nudge", Acore::StringFormat("player={} from=({:.1f},{:.1f}) to=({:.1f},{:.1f}) moved={:.1f}",
+                    player->GetName(), feet.x, feet.y, spot.x, spot.y, DungeonKit::Distance(feet, spot)));
+            }
             uint32 const id = _mines.Add(me, at);
-            if (!id)
-                continue;
-            ++laid;
-            ++_minesLaid;
-            if (Creature* body = me->SummonCreature(NPC_MINE, at, TEMPSUMMON_TIMED_DESPAWN,
-                    Values().mineLifeMs + 2000))
-                _mineBodies[id] = body->GetGUID();
+            Creature* body = nullptr;
+            if (id)
+            {
+                ++laid;
+                ++_minesLaid;
+                body = me->SummonCreature(NPC_MINE, at, TEMPSUMMON_TIMED_DESPAWN, Values().mineLifeMs + 2000);
+                if (body)
+                    _mineBodies[id] = body->GetGUID();
+            }
+            me->CastSpell(moved && body ? static_cast<Unit*>(body) : static_cast<Unit*>(player), SPELL_MT_MINE_LOB,
+                true);
         }
-        Log("mines", Acore::StringFormat("why={} laid={} live={}", why, laid, _mines.Count()));
+        Log("mines", Acore::StringFormat("why={} laid={} nudged={} live={}", why, laid, nudged, _mines.Count()));
     }
 
     void MineBlasted(uint32 id, Position const& at, GuidSet const& hit, bool tripped)
@@ -1721,6 +1768,8 @@ private:
         _mode = Mode::Normal;
         _clockMs = 0;
         _faceDueMs = _overrideDueMs = _mineDueMs = _knockDueMs = _detonatorDueMs = 0;
+        _faceHeld = false;
+        _faceHeldMs = 0;
         _lastKillLineMs = 0;
         _bombsBuilt = _blasts = _plateTouchesDone = _minesLaid = _detonations = _detonatorsStopped = 0;
     }
@@ -1754,6 +1803,8 @@ private:
     Mode _mode = Mode::Normal;
     uint64 _clockMs = 0;            // ms since the pull: every timer of the fight
     uint64 _faceDueMs = 0;
+    bool _faceHeld = false;         // GN2 E6: the face timer holds while every player is Locked Out
+    uint64 _faceHeldMs = 0;         // the pull's total hold (the face-resume line)
     uint64 _overrideDueMs = 0;
     uint64 _mineDueMs = 0;
     uint64 _knockDueMs = 0;
