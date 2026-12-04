@@ -502,7 +502,7 @@ struct boss_jeklik_rework : public DungeonKit::RaidBossAI, public JeklikFight
     {
         if (!InFight() || _f.stage == Stage::Shriek || _f.stage == Stage::Snatch)
             return false;
-        float const z = FloorZ(me, lane.from.x, lane.from.y, me->GetPositionZ() - Tune::kHoverHeightYd);
+        float const z = FloorZ(me, lane.from.x, lane.from.y, me->GetPositionZ());
         std::optional<Lane> cross;
         if (shade)
             cross = CrossLaneFor(lane, z);
