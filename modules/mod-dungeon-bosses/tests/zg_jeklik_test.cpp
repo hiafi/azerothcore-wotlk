@@ -73,8 +73,55 @@ namespace
         CHECK(GroundRiders(PerK(40, 10), 3, false) == 3);
         // Pain: 2 per 5 (8 carriers at 20).
         CHECK(PainTargets(PerK(20, 5)) == 8 && PainTargets(PerK(10, 5)) == 4 && PainTargets(PerK(40, 5)) == 16);
-        // The pack: 1 per 2 (10 at 20: 300,000 health, about 12 s of raid damage).
-        CHECK(PerK(20, Tune::kBatsPerK) * Tune::kBatHealth == 300000u);
+        // The pack: 1 per 2 (10 at 20). GAP-1 (rule 20 B): 60,000 (H 80,000) against the bots' add rate (700 a second
+        // per 3 damage dealers, 14 at 20): 18.4 s of the 22.5 s air run after the Shriek; heroic 24.5 s of the 32.5 s
+        // run less a Snatch held on her (1.5% of 4.90 M at half the spec's 26,040: 5.6 s). The spec's 300,000: 92 s.
+        CHECK(PerK(20, Tune::kBatsPerK) * BatHealth(false) == 60000u);
+        CHECK(PerK(20, Tune::kBatsPerK) * BatHealth(true) == 80000u);
+        CHECK(BatHealth(true) > BatHealth(false));
+        {
+            double const rate = 700.0 * 14.0 / 3.0;
+            double const normalWindow = double(AirMs(false) - Tune::kShriekCastMs);
+            double const snatchMs = 1000.0 * 0.015 * 4900000.0 / (26040.0 / 2.0);
+            double const heroicWindow = double(AirMs(true) - Tune::kShriekCastMs) - snatchMs;
+            double const normalMs = 1000.0 * double(PerK(20, Tune::kBatsPerK) * BatHealth(false)) / rate;
+            double const heroicMs = 1000.0 * double(PerK(20, Tune::kBatsPerK) * BatHealth(true)) / rate;
+            CHECK(normalMs < normalWindow && normalWindow - normalMs > 3000.0);    // a small margin (about 4 s)
+            CHECK(heroicMs < heroicWindow && heroicWindow - heroicMs < normalWindow - normalMs);  // harder, makable
+            CHECK(1000.0 * double(PerK(20, Tune::kBatsPerK)) * 30000.0 / rate > normalWindow);   // the spec's gap
+        }
+    }
+
+    // GAP-1 (ruling 2): no Liquid Fire patch burns without its look and ring.
+    void TestFireCap()
+    {
+        // The oldest go out first so the new one fits; a cap of 0 puts out everything.
+        CHECK(FirePatchesToBurn(0, 150) == 0 && FirePatchesToBurn(149, 150) == 0);
+        CHECK(FirePatchesToBurn(150, 150) == 1 && FirePatchesToBurn(160, 150) == 11);
+        CHECK(FirePatchesToBurn(5, 0) == 5);
+        // The wake's peak: up to 5 heroic strikes live in its 15 s (3 s spacing at the floor), 2 lanes of 13 circles
+        // and 5 looks each.
+        Lane const lane = LaneToward({ 0.f, 0.f }, { 100.f, 0.f }, Tune::kDiveLengthYd);
+        std::uint32_t const circles = std::uint32_t(PointsAlong(lane, Tune::kWakeSpacingYd).size());
+        std::uint32_t const looks = std::uint32_t(PointsAlong(lane, Tune::kWakeLookSpacingYd).size());
+        CHECK(circles == 13 && looks == 5);
+        std::uint32_t const strikes = Tune::kWakeMs / Tune::kMinDiveSpacingMs;
+        CHECK(strikes * 2 * circles == Tune::kMaxWakeCircles);
+        CHECK(strikes * 2 * looks == Tune::kMaxWakeLooks);
+        // Every ring fits the map's budget, every look the look cap, with D1's cap (and D1H's low flight cap of 225,
+        // whose wake is two 20 yd lanes every 8 s: 20 circles and 12 looks live at most).
+        CHECK(Tune::kMaxFirePatches + Tune::kMaxWakeCircles <= Tune::kMapRingBudget);
+        CHECK(Tune::kMaxFirePatches + Tune::kMaxWakeLooks <= Tune::kMaxFireLooks);
+        CHECK(225u + 20u <= Tune::kMapRingBudget && 225u + 12u <= Tune::kMaxFireLooks);
+        // Both together stay under BM-M1's 512 marker creatures with about 30 to spare for the other mechanics.
+        CHECK(Tune::kMaxFirePatches * 2 + Tune::kMaxWakeCircles + Tune::kMaxWakeLooks + 30 <= 512u);
+        CHECK(225u * 2 + 20u + 12u + 30u <= 512u);
+        // Normal and heroic never reach it (so no 45 s patch ever goes out early): at 40 with the most riders (8 + 6),
+        // the 35 s heroic air run at 4 s and the rest of a 45 s life on the ground at 8 s, one more each for the
+        // stagger: 14 x 10 = 140.
+        std::uint32_t const perRider = AirMs(true) / Tune::kBombEveryAirMs
+            + (Tune::kFireLifeMs - AirMs(true)) / Tune::kBombEveryGroundMs + 1;
+        CHECK(AirRiders(PerK(40, Tune::kRidersPerK), 100) * perRider <= Tune::kMaxFirePatches);
     }
 
     void TestDives()
@@ -229,5 +276,6 @@ int main()
     TestLanes();
     TestGroundPlan();
     TestNumbers();
+    TestFireCap();
     return Report("zg_jeklik_test");
 }

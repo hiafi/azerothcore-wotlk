@@ -90,10 +90,10 @@ namespace
         CHECK(EndlessPerCycle(40, 0) == 18);
         // Rule 26: the cap is D5's 30 alive.
         CHECK(Tune::kAliveCap == 30);
-        // Rule 20: at 20 the bots (14 damage dealers) kill about 9.8 prowlers a cycle with all their add damage on
-        // them, against 9 a cycle: break even only if nothing else takes their damage (the report's gap).
+        // Rule 20: at 20 the bots (14 damage dealers) kill about 18.4 prowlers a cycle with all their add damage on
+        // them (D5's 8,000 after GAP-1; 9.8 at the spec's 15,000), against 9 a cycle: about half their add damage.
         float const bots = BotProwlersPerCycle(14);
-        CHECK(bots > 9.7f && bots < 9.9f);
+        CHECK(bots > 18.3f && bots < 18.5f);
         CHECK(float(EndlessPerCycle(20, 0)) < bots);
         // The spec's 45% a cycle at 20 from the 5% hits (9 deaths).
         CHECK(std::lround(Tune::kPackDeathPct * float(EndlessPerCycle(20, 0))) == 45);

@@ -19,8 +19,9 @@
  *                 Hir'eek's shade flying the crossing lane, both burning (D1's Dive with the shade and the wake); she
  *                 hovers at the far end. A Shriek with a full pack every 30 s (the count runs on from her last takeoff
  *                 Shriek), one more Bat Rider with each (6 at most); every rider bombs at the air pace (4 s); fire
- *                 dropped from the takeover never burns out. A Snatch after every third Dive: the full 10 s, no drop,
- *                 double damage taken, the heroic's 0.5% a second heal.
+ *                 dropped from the takeover burns 60 s, at most 225 patches at once, the oldest out first (GAP-1,
+ *                 ruling 2 A). A Snatch after every third Dive: the full 10 s, no drop, double damage taken, the
+ *                 heroic's 0.5% a second heal.
  *
  * Bots (SPEC Bots row): no tank on her; both tanks on the bats (the main tank named too), DPS on her over the bats,
  * the taunt swap off (she cannot be taunted).
@@ -134,12 +135,14 @@ namespace
                 Live()[_boss.GetRawValue()] = this;
             }
             // Rule 32: the one line on arming (the offering's own line is the instance's).
-            fight.Log("hardmode", Acore::StringFormat("armed the-low-flight health_pp={} fire={}s wake={}s "
-                "threshold={:.0f}% dive_every={}s lane={:.0f}yd shriek_every={}s snatch_every={} snatch_taken={:.0f}% "
-                "rider_pace={}s riders=+{}/shriek (max +{})", ZgJeklik::kHardModeHealthPerPlayer,
-                Tune::kFireLifeMs / 1000, Tune::kWakeLifeMs / 1000, Tune::kThresholdPct, Tune::kDiveEveryMs / 1000,
-                Tune::kLaneLengthYd, Tune::kShriekEveryMs / 1000, Tune::kDivesPerSnatch, Tune::kSnatchDamageTakenPct,
-                Tune::kRiderPaceMs / 1000, Tune::kRidersPerShriek, Tune::kMaxRiderJoins));
+            fight.Log("hardmode", Acore::StringFormat("armed the-low-flight health_pp={} fire={}s (cap {}) "
+                "low_flight_fire={}s (cap {}) wake={}s threshold={:.0f}% dive_every={}s lane={:.0f}yd shriek_every={}s "
+                "snatch_every={} snatch_taken={:.0f}% rider_pace={}s riders=+{}/shriek (max +{})",
+                ZgJeklik::kHardModeHealthPerPlayer, Tune::kFireLifeMs / 1000, ZgJeklik::Tune::kMaxFirePatches,
+                Tune::kLowFlightFireLifeMs / 1000, Tune::kLowFlightMaxFirePatches, Tune::kWakeLifeMs / 1000,
+                Tune::kThresholdPct, Tune::kDiveEveryMs / 1000, Tune::kLaneLengthYd, Tune::kShriekEveryMs / 1000,
+                Tune::kDivesPerSnatch, Tune::kSnatchDamageTakenPct, Tune::kRiderPaceMs / 1000, Tune::kRidersPerShriek,
+                Tune::kMaxRiderJoins));
         }
 
         uint32 FireLifeMs(JeklikFight const& /*fight*/, uint32 /*normalMs*/) const override
@@ -320,6 +323,7 @@ namespace
             fight.SetBatForm(true);
             fight.ClearThreatAndFreeze();
             fight.SetFireLifeMs(Tune::kLowFlightFireLifeMs);
+            fight.SetMaxFirePatches(Tune::kLowFlightMaxFirePatches);
             fight.SetRiderPaceMs(Tune::kRiderPaceMs);
             me->CastSpell(me, SPELL_HIREEKS_EMBRACE, true);
             float const floor = FloorUnder(me, me->GetPositionX(), me->GetPositionY(), me->GetPositionZ())

@@ -20,9 +20,9 @@
  *         30% haste for 8 s (Magic: a purge takes the haste only) and the blessed move. TK10 (H) Shared Blood.
  *   TK4   Thekal: Bladestorm, a 10 yd zone on him for 8 s, 35% a second and healing halved, walking at random players
  *         at 70% speed (H grows 2 yd a second, walks at the farthest player at 30%, Rend stacks).
- *   TK5   Lor'Khan: Prayer of Healing, 8 s, 25% on all three behind a shield of 8,000 a player (interrupt immune while
- *         it holds). H: a Lightning Shield that discharges 15% to the raid at half and at the break, and his Smite
- *         hits 1 per 5 at once every 2 s while he prays.
+ *   TK5   Lor'Khan: Prayer of Healing, 8 s, 25% on all three behind a shield of 3,000 a player, H 3,500
+ *         (interrupt immune while it holds). H: a Lightning Shield that discharges 15% to the raid at half and at
+ *         the break, and his Smite hits 1 per 5 at once every 2 s while he prays.
  *   TK6   Zath: Shadowstrike, three rounds: he steps behind a random player (H 1 per 5, his shadows beside him) and a
  *         25 yd cone runs the way the player faces after 1.5 s, 70% (H 90%). A bot's cone is aimed off the raid.
  *   TK7   Lor'Khan: Smite at random players without a pause, 25% (no tank, no threat list: he stands and casts).
@@ -1232,8 +1232,8 @@ private:
         caster->InterruptNonMeleeSpells(false);
         if (!spirit)
         {
-            // The shield: 8,000 a player (clamped held count, the test scale).
-            uint32 const perPlayer = DungeonKit::Raid::ScaledPerPlayer(Tune::kPrayerShieldPerPlayer,
+            // The shield: 3,000 a player, H 3,500 (clamped held count, the test scale; GAP-1, rule 20 B).
+            uint32 const perPlayer = DungeonKit::Raid::ScaledPerPlayer(PrayerShieldPerPlayer(Heroic()),
                 HealthScalePct());
             int32 const amount = int32(DungeonKit::RaidCount::HealthFor(Held(), perPlayer));
             _f.prayer.shieldSpell = Heroic() ? uint32(SPELL_LIGHTNING_SHIELD) : uint32(SPELL_PRAYER_SHIELD);

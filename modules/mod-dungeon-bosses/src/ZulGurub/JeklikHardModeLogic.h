@@ -11,8 +11,9 @@
  *                 list, no taunt. Every 8 s she wheels up and Dives a 20 yd lane from where she is toward a random
  *                 player, Hir'eek's shade flying the crossing lane, both lanes leaving a Burning Wake; she hovers at
  *                 the far end (ruling 36). A Shriek and a full bat pack every 30 s, one more Bat Rider with each
- *                 (capped, rule 26); every rider bombs at the air pace; fire dropped in the phase never burns out
- *                 (ruling 35). A Snatch after every third Dive: the full 10 s, no drop, double damage taken.
+ *                 (capped, rule 26); every rider bombs at the air pace; fire dropped in the phase burns 60 s, at
+ *                 most 225 patches at once (GAP-1, ruling 2 A; ruling 35's "never"). A Snatch after every third Dive:
+ *                 the full 10 s, no drop, double damage taken.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_ZG_JEKLIK_HARD_MODE_LOGIC_H
@@ -60,7 +61,12 @@ namespace ZgJeklikHardMode
         float constexpr kThresholdPct = 30.f;                       // ruling 31
 
         // ---- 30% to dead: The low flight ----
-        std::uint32_t constexpr kLowFlightFireLifeMs = 0;           // ruling 35: never burns out (D1's 0 = forever)
+        // GAP-1 (user ruling 2026-12-03, ruling 2 A): ruling 35's never-ending low-flight fire reached about 360
+        // live patches at 20 and 600 at 40 (540 / 810 at bot pace), past every visible cap: the oldest burned with
+        // neither look nor ring. Now 60 s (the heroic's 45 s and more), and at most 225 patches burn at once (the
+        // 5 min fire before the threshold under D1's 150): the oldest goes out, circle and look together.
+        std::uint32_t constexpr kLowFlightFireLifeMs = 60000;
+        std::uint32_t constexpr kLowFlightMaxFirePatches = 225;
         std::uint32_t constexpr kDiveEveryMs = 8000;                // ruling 36 (from one wheel-up to the next)
         float constexpr kLaneLengthYd = 20.f;                       // ruling 36 (D1's 10 yd width stays)
         std::uint32_t constexpr kShriekEveryMs = 30000;             // ruling 36 (the heroic: one each 80 s cycle)

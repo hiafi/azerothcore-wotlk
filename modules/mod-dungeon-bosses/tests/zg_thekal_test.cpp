@@ -83,10 +83,30 @@ namespace
             CHECK(DungeonKit::RaidCount::Targets(sizes[i], Tune::kShadowstrikePerHeroic) == per5[i]);
             CHECK(DungeonKit::RaidCount::Targets(sizes[i], Tune::kSmiteVolleyPer) == per5[i]);
         }
-        // The shield, 8,000 a player: 160,000 at 20, clamped at 10 and 40.
-        CHECK(DungeonKit::RaidCount::HealthFor(20, Tune::kPrayerShieldPerPlayer) == 160000u);
-        CHECK(DungeonKit::RaidCount::HealthFor(5, Tune::kPrayerShieldPerPlayer) == 80000u);
-        CHECK(DungeonKit::RaidCount::HealthFor(45, Tune::kPrayerShieldPerPlayer) == 320000u);
+        // The shield, 3,000 a player (H 3,500; GAP-1): 60,000 at 20 (H 70,000), clamped at 10 and 40.
+        CHECK(DungeonKit::RaidCount::HealthFor(20, PrayerShieldPerPlayer(false)) == 60000u);
+        CHECK(DungeonKit::RaidCount::HealthFor(20, PrayerShieldPerPlayer(true)) == 70000u);
+        CHECK(DungeonKit::RaidCount::HealthFor(5, PrayerShieldPerPlayer(false)) == 30000u);
+        CHECK(DungeonKit::RaidCount::HealthFor(45, PrayerShieldPerPlayer(false)) == 120000u);
+        CHECK(PrayerShieldPerPlayer(true) > PrayerShieldPerPlayer(false));
+        // Rule 20 (GAP-1): the bots (half the spec's group: 24,800 / 2 at 20, heroic 26,040 / 2; 12,000 / 2 at 10,
+        // 50,400 / 2 at 40) break it and kick inside the 8 s cast with a 1.5 s switch to spare.
+        struct Band
+        {
+            uint32_t players;
+            double botDps;
+            bool heroic;
+        };
+        Band const bands[] = { { 10, 6000.0, false }, { 20, 12400.0, false }, { 40, 25200.0, false },
+            { 20, 13020.0, true } };
+        for (Band const& b : bands)
+        {
+            double const breakMs = 1000.0 * double(DungeonKit::RaidCount::HealthFor(b.players,
+                PrayerShieldPerPlayer(b.heroic))) / b.botDps;
+            CHECK(breakMs + 1500.0 < double(Tune::kPrayerCastMs));
+        }
+        // The spec's 8,000 (160,000 at 20) did not: 12.9 s.
+        CHECK(1000.0 * 160000.0 / 12400.0 > double(Tune::kPrayerCastMs));
         // A broken oath: half (H full), never 0.
         CHECK(RiseHealth(1300000, false) == 650000u);
         CHECK(RiseHealth(1300000, true) == 1300000u);

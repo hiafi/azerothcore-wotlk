@@ -52,7 +52,22 @@ namespace
         CHECK(Tune::kFireLifeMs == 300000u);
         CHECK(Tune::kFireLifeMs > D1::kFireLifeMs);
         CHECK(Tune::kWakeLifeMs >= D1::kWakeMs);
-        CHECK(Tune::kLowFlightFireLifeMs == 0u);   // D1's "forever"
+        // GAP-1 (ruling 2 A): the low flight's fire 60 s (was forever), the heroic's 45 s and more; at most 225 burn.
+        CHECK(Tune::kLowFlightFireLifeMs == 60000u);
+        CHECK(Tune::kLowFlightFireLifeMs > D1::kFireLifeMs);
+        CHECK(Tune::kLowFlightMaxFirePatches == 225u);
+        CHECK(Tune::kLowFlightMaxFirePatches > D1::kMaxFirePatches);
+        // The caps never put out a patch younger than the heroic's 45 s: before the threshold the heroic's most riders
+        // at 40 (8 + 6) drop at most 140 in any 45 s (D1's test), under 150; in the low flight the most (8 + 6 + 6
+        // joins, all at 4 s) drop 20 x 11 = 220 in 45 s, under 225.
+        std::uint32_t const maxRiders = ZgJeklik::AirRiders(ZgJeklik::PerK(40, D1::kRidersPerK), 100)
+            + Tune::kMaxRiderJoins;
+        CHECK(maxRiders == 20u);
+        CHECK(maxRiders * (D1::kFireLifeMs / Tune::kRiderPaceMs) <= Tune::kLowFlightMaxFirePatches);
+        // Every low flight patch keeps its look and its ring (D1's look cap and the map's 300 rings, with the low
+        // flight's wake: two 20 yd lanes of 5 circles and 3 looks each, at most two Dives live in 15 s).
+        CHECK(Tune::kLowFlightMaxFirePatches + 2u * 2u * 5u <= D1::kMapRingBudget);
+        CHECK(Tune::kLowFlightMaxFirePatches + 2u * 2u * 3u <= D1::kMaxFireLooks);
         CHECK(Near(Tune::kThresholdPct, 30.f));
         // The Snatch: the full time, never dropped, double damage, and no rule shorter than the heroic's.
         CHECK(Tune::kSnatchMs >= D1::kSnatchMaxMs);
@@ -259,6 +274,12 @@ namespace
         std::uint32_t const long1 = LowFlightPatches(6, 300000);
         std::uint32_t const long2 = LowFlightPatches(6, 330000);
         CHECK(long2 - long1 == 12 * 7);
+        // GAP-1: the live count at 20 with the 60 s life: the most riders there (4 + 6 + 6) bomb 16 x 15 = 240 in
+        // 60 s, so late in a long low flight the 225 cap puts the oldest out at about 56 s.
+        std::uint32_t const riders20 = ZgJeklik::AirRiders(ZgJeklik::PerK(20, D1::kRidersPerK), 100)
+            + Tune::kMaxRiderJoins;
+        CHECK(riders20 == 16u);
+        CHECK(riders20 * (Tune::kLowFlightFireLifeMs / Tune::kRiderPaceMs) == 240u);
     }
 }
 

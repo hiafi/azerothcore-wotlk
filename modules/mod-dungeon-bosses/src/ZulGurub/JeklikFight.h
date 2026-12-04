@@ -35,6 +35,7 @@
  *   HoverAt(point)              she flies to a point at head height and holds there
  *   SetRiders(n), SetRiderPace  the bombing run (riders spawn from the ledge; the pace applies to every rider)
  *   SetFireLifeMs(ms)           every new Liquid Fire patch's life; 0: never burns out (ruling 35)
+ *   SetMaxFirePatches(cap)      at most `cap` patches burn; the oldest goes out first (GAP-1; D1's 150 until then)
  * Hook order: OnEngage after D1's own pull (descriptor set, the fire sets registered, the intro started).
  * ThresholdPct read once at the pull. OnThreshold once. OnUpdate every AI tick in combat after D1's own tick (also
  * before TakeOver). OnBeat each second. OnDamageTaken from DamageTaken (the Snatch's double damage is D1's, through
@@ -133,6 +134,8 @@ namespace ZgJeklik
         virtual void SetRiderPaceMs(uint32 ms) = 0;
         // Every new Liquid Fire patch's life; 0: never burns out.
         virtual void SetFireLifeMs(uint32 ms) = 0;
+        // At most `cap` patches burn at once (GAP-1, ruling 2): a new one over it puts out the oldest, circle and look.
+        virtual void SetMaxFirePatches(uint32 cap) = 0;
         virtual uint32 LiveFirePatches() const = 0;
 
         // ---- units and bookkeeping ----

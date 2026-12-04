@@ -76,7 +76,7 @@ namespace ZgArlokk
     // ---- creatures (arlokk.py; no heroic templates: flat health or none, the same on both difficulties) ----
     enum Creatures : std::uint32_t
     {
-        NPC_PROWLER     = kCreatureRange.first + 0,     // 301445 Zulian Prowler (AR6; 15,000 flat, hunts the Mark)
+        NPC_PROWLER     = kCreatureRange.first + 0,     // 301445 Zulian Prowler (AR6; 8,000 flat, hunts the Mark)
         NPC_CLONE       = kCreatureRange.first + 1,     // 301446 Shadow of Arlokk (AR10, heroic; cannot be attacked)
         NPC_BURST       = kCreatureRange.first + 2,     // 301447 a Shadow Burst's stalker (AR12, heroic; look only)
     };
@@ -263,15 +263,18 @@ namespace ZgArlokk
         float constexpr kLandInsetYd = 2.f;
 
         // AR6 the pack: through her 30 s, 1 prowler per 4 players a cycle (H 1 per 3), one more each cycle (the soft
-        // enrage), one at a time from the two sides at a walk; 15,000 flat. Rule 26: never more than kPackCap a cycle
-        // (reached past 6:00 only at 40 heroic; the hard enrage comes first).
+        // enrage), one at a time from the two sides at a walk; 8,000 flat. Rule 26: never more than kPackCap a cycle
+        // (reached past 6:00 only at 40 heroic; the hard enrage comes first). GAP-1 (user ruling 2026-12-03, rule 20
+        // B): the spec's 15,000 let the bots (about 3,267 a second on adds at 20) kill 6.5 a troll window, behind
+        // from cycle 2 (H the pull); at 8,000 they kill 12.25: normal keeps up to cycle 7 (the enrage's cycle 8 is the
+        // first behind), heroic to cycle 5 (the spec's six-cycle kill).
         std::uint32_t constexpr kPackPerK = 4;
         std::uint32_t constexpr kHeroicPackPerK = 3;
         std::uint32_t constexpr kPackGrowthPerCycle = 1;
         std::uint32_t constexpr kPackCap = 30;
         std::uint32_t constexpr kPackFirstMs = 2000;
         std::uint32_t constexpr kPackLastMs = 28000;    // the last of a cycle comes no later than this
-        std::uint32_t constexpr kProwlerHealth = 15000;
+        std::uint32_t constexpr kProwlerHealth = 8000;
         float constexpr kProwlerSeenYd = 3.f;
         float constexpr kAmbushPct = 50.f;
         float constexpr kHeroicAmbushPct = 100.f;

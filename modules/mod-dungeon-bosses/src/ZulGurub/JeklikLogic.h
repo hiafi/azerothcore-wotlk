@@ -187,14 +187,30 @@ namespace ZgJeklik
         std::uint32_t constexpr kFireTickMs = 1000;
         float constexpr kFirePct = 20.f;
         float constexpr kBatBurnPctOfBat = 25.f;            // of a bat's own maximum health, each second
-        // The fire looks are creatures: past this many the oldest look goes (the circle keeps its hazard, its ring
-        // and its damage), like the ring budget (section 7 #3 A).
-        std::uint32_t constexpr kMaxFireLooks = 120;
+        // GAP-1 (user ruling 2026-12-03, ruling 2: no patch deals damage without a visible look). At most this many
+        // Liquid Fire patches burn at once: the one over it puts out the oldest, its circle and its look together
+        // (the hard mode's low flight sets its own, JeklikHardModeLogic.h). Normal and heroic never reach it (peaks
+        // 83 and 119 at 40); 150 is about the plateau's worth (18,000 sq yd, 160 patches side by side).
+        std::uint32_t constexpr kMaxFirePatches = 150;
+        // The fire and wake looks are creatures: past this many the oldest look goes (a safety net only). Above the
+        // most patches that can burn (225 in the low flight) plus the wake's looks (at most 50, a heroic Dive run),
+        // so no burning patch ever loses its look. Each look plus each ring is one creature: 240 looks and the
+        // map's 300 rings (BM ZoneSetMarkerBudget.Maps 309:300) peak at about 480 together, under BM-M1's 512.
+        std::uint32_t constexpr kMaxFireLooks = 240;
+        // The heroic Dive run's live wake: up to 5 strikes in 15 s, 2 lanes of 13 circles (5 looks) each.
+        std::uint32_t constexpr kMaxWakeCircles = 130;
+        std::uint32_t constexpr kMaxWakeLooks = 50;
+        // mod-boss-mechanics' ring budget for map 309 (conf BossMechanics.Telegraph.ZoneSetMarkerBudget.Maps).
+        std::uint32_t constexpr kMapRingBudget = 300;
         std::uint32_t constexpr kRiderLeaveMs = 8000;       // a released rider flies to the ledge and despawns
 
         // ---- JK6 the bat pack ----
         std::uint32_t constexpr kBatsPerK = 2;              // 1 per 2 players
-        std::uint32_t constexpr kBatHealth = 30000;         // flat (the count scales)
+        // Flat (the count scales). GAP-1 (rule 20 B): the spec's 30,000 (300,000 at 20) took the bots (about 3,267
+        // a second on adds) 92 s against the 22.5 s air run; 6,000 (60,000) is 18.4 s, heroic 8,000 (80,000) 24.5 s
+        // of the 32.5 s run less a Snatch (about 6 s on her).
+        std::uint32_t constexpr kBatHealth = 6000;
+        std::uint32_t constexpr kHeroicBatHealth = 8000;
         float constexpr kBatHealPct = 1.f;                  // each bat she eats
         float constexpr kBatEatYd = 5.f;
         std::uint32_t constexpr kBatEatTimeoutMs = 5000;
@@ -280,6 +296,20 @@ namespace ZgJeklik
     inline std::uint32_t PainTargets(std::uint32_t perFive)
     {
         return Tune::kPainPerFive * perFive;
+    }
+
+    // JK6: a bat's flat health.
+    inline std::uint32_t BatHealth(bool heroic)
+    {
+        return heroic ? Tune::kHeroicBatHealth : Tune::kBatHealth;
+    }
+
+    // JK5: how many of the oldest patches go out before a new one lands, `live` burning under a cap of `cap`.
+    inline std::uint32_t FirePatchesToBurn(std::uint32_t live, std::uint32_t cap)
+    {
+        if (!cap)
+            return live;
+        return live >= cap ? live - cap + 1 : 0;
     }
 
     inline std::uint32_t AirMs(bool heroic)

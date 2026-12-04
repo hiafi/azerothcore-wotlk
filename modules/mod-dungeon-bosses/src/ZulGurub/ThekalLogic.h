@@ -82,7 +82,7 @@ namespace ZgThekal
         SPELL_REND                  = 215707,   // TK4 heroic: 5% a second for 10 s, a stack a hit
         SPELL_PRAYER_OF_HEALING     = 215708,   // TK5 the 8 s cast (Lor'Khan, his spirit), Holy, interruptible
         SPELL_PRAYER_HEAL           = 215709,   // TK5 the heal: 25% of each target's max health (script amount)
-        SPELL_PRAYER_SHIELD         = 215710,   // TK5 the shield, 8,000 a player (script amount)
+        SPELL_PRAYER_SHIELD         = 215710,   // TK5 the shield, 3,000 a player (H 3,500; script amount)
         SPELL_LIGHTNING_SHIELD      = 215711,   // TK5 heroic: the shield as a Lightning Shield
         SPELL_LIGHTNING_DISCHARGE   = 215712,   // TK5 heroic: 15% to the raid at half and at the break
         SPELL_SMITE                 = 215713,   // TK7 2 s cast, 25%, Holy
@@ -207,8 +207,11 @@ namespace ZgThekal
         std::uint32_t constexpr kTigerHeroicHealth = 155000;
         // Flat (rule 11: the count scales, not the health).
         std::uint32_t constexpr kGuardianHealth = 20000;
-        // TK5: the shield, per player (held count clamped, test scale).
-        std::uint32_t constexpr kPrayerShieldPerPlayer = 8000;
+        // TK5: the shield, per player (held count clamped, test scale). GAP-1 (user ruling 2026-12-03, rule 20 B): the
+        // spec's 8,000 (160,000 at 20) took the bots (about 12,400 a second, half the spec's group) 12.9 s against the
+        // 8 s cast. 3,000 (60,000) breaks in 4.8 s plus a 1.5 s switch; heroic 3,500 (70,000 at 13,020) in 5.4 s.
+        std::uint32_t constexpr kPrayerShieldPerPlayer = 3000;
+        std::uint32_t constexpr kHeroicPrayerShieldPerPlayer = 3500;
 
         // TK1, TK2 the Blood Oath.
         std::uint32_t constexpr kDownWindowMs = 10000;      // one that falls lies dead this long
@@ -471,6 +474,12 @@ namespace ZgThekal
     inline std::uint32_t TigerBlessingEveryMs(bool heroic)
     {
         return heroic ? Tune::kBlessingEveryMs : Tune::kTigerBlessingEveryMs;
+    }
+
+    // TK5: the shield's amount a player (GAP-1: heroic a step above normal).
+    constexpr std::uint32_t PrayerShieldPerPlayer(bool heroic)
+    {
+        return heroic ? Tune::kHeroicPrayerShieldPerPlayer : Tune::kPrayerShieldPerPlayer;
     }
 
     // The heroic shield's discharge points: true when the absorb left (of `full`) has reached half.

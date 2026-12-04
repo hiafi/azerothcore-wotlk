@@ -72,7 +72,7 @@ namespace ZgMarli
         SPELL_POISON_SHOCK          = kSpellSlice.first + 6,    // ML6 the Spread's resolve copy (Nature)
         SPELL_WEB_SPRAY             = kSpellSlice.first + 7,    // ML4 her spray look
         SPELL_WEBBED                = kSpellSlice.first + 8,    // ML4 the lane's rider: 30% speed
-        SPELL_FEED                  = kSpellSlice.first + 9,    // ML3 a Spawn's bite on the wrapped, 10% (H 20%)
+        SPELL_FEED                  = kSpellSlice.first + 9,    // ML3 a Spawn's bite on the wrapped, 5% (H 8%)
         SPELL_LATCHED               = kSpellSlice.first + 10,   // ML3 on a feeding brood unit (the kill order)
         SPELL_FEEDING               = kSpellSlice.first + 11,   // ML3 the blood chain to the wrapped (look)
         SPELL_FULL_GROWN            = kSpellSlice.first + 12,   // ML3 +100% damage done, +50% attack speed
@@ -100,8 +100,8 @@ namespace ZgMarli
     // ----------------------------------------------------------------------------------------------------------------
     enum Creatures : std::uint32_t
     {
-        NPC_SILK_COCOON     = 301420,   // ML2 the vehicle (531), CDI 16213 at 0.8, 80,000
-        NPC_HATCHLING       = 301421,   // ML9 (H) 8,000
+        NPC_SILK_COCOON     = 301420,   // ML2 the vehicle (531), CDI 16213 at 0.8, 10,000
+        NPC_HATCHLING       = 301421,   // ML9 (H) 2,000
         NPC_BROOD_WEBBER    = 301422,   // ML10 (H) 30,000
         NPC_BROOD_BURSTER   = 301423,   // ML11 (H) 20,000
         NPC_BROOD_LEAPER    = 301424,   // ML12 (H) 25,000
@@ -157,11 +157,14 @@ namespace ZgMarli
         // Health per player (SPEC Build spec; section 3.6): 4.20M at 20 normal, 4.30M heroic.
         std::uint32_t constexpr kHealthPerPlayer = 210000;
         std::uint32_t constexpr kHeroicHealthPerPlayer = 215000;
-        // Flat add health (the count scales instead; rule 11).
-        std::uint32_t constexpr kCocoonHealth = 80000;
-        std::uint32_t constexpr kSpawnHealth = 25000;
-        std::uint32_t constexpr kFullGrownHealth = 75000;       // "full health again and three times as much"
-        std::uint32_t constexpr kHatchlingHealth = 8000;
+        // Flat add health (the count scales instead; rule 11). GAP-1 (user ruling 2026-12-03, rule 20 B): sized for the
+        // bots' measured add rate (about 3,300 a second at 20, 700 per 3 damage dealers): a normal wrap's brood dies
+        // inside its Full Grown clock with room to spare and the heroic's (with the mother's cocoon first) just makes
+        // it. The spec's 80,000 / 25,000 / 75,000 / 8,000 took the bots about 135 s a wrap against a 16 s clock.
+        std::uint32_t constexpr kCocoonHealth = 10000;
+        std::uint32_t constexpr kSpawnHealth = 5000;
+        std::uint32_t constexpr kFullGrownHealth = 15000;       // "full health again and three times as much"
+        std::uint32_t constexpr kHatchlingHealth = 2000;        // under a Spawn, as the spec's 8,000 under 25,000
         std::uint32_t constexpr kWebberHealth = 30000;
         std::uint32_t constexpr kBursterHealth = 20000;
         std::uint32_t constexpr kLeaperHealth = 25000;
@@ -211,20 +214,24 @@ namespace ZgMarli
         float constexpr kLatchYd = 4.f;                         // center to center: a brood unit reaches its cocoon
         float constexpr kFollowYd = 1.5f;                       // a latched brood unit rides beside its cocoon
         std::uint32_t constexpr kFeedTickMs = 1000;
-        float constexpr kFeedPct = 10.f;                        // a second, per feeding unit (marli.py hundredths)
-        float constexpr kHeroicFeedPct = 20.f;
-        std::uint32_t constexpr kFullGrownFedMs = 10000;        // ruling 65 (a playtest item)
-        std::uint32_t constexpr kHeroicFullGrownFedMs = 6000;
+        // GAP-1: the Full Grown clock lengthened for the bots' add rate (ruling 65's 10 s, H 6 s); the bite keeps one
+        // Spawn's feeding at one reference bar by Full Grown (5% x 20 s = 100%; H 8% x 15 s = 120%, as before).
+        float constexpr kFeedPct = 5.f;                         // a second, per feeding unit (marli.py hundredths)
+        float constexpr kHeroicFeedPct = 8.f;
+        std::uint32_t constexpr kFullGrownFedMs = 20000;
+        std::uint32_t constexpr kHeroicFullGrownFedMs = 15000;
         std::uint32_t constexpr kFullGrownDamagePct = 100;      // "double damage"
         std::uint32_t constexpr kFullGrownHastePct = 50;        // "half again as fast"
         float constexpr kSpawnScale = 1.f;                      // object scale at the hatch (CDI 15136 is x0.2)
         float constexpr kFullGrownScale = 3.f;                  // the scale it grows to by feeding
         std::uint32_t constexpr kTauntHoldMs = 6000;            // "a taunt pulls a Spawn off for 6 sec"
         std::uint32_t constexpr kSeekRepathMs = 500;
-        // The drag (ML3, ML14): the cocoon walks (2.5 yd/s) on normal and runs (7 yd/s) on heroic, at the fastest free
-        // latched unit's speed ratio; a root, stun, fear or polymorph on every latched unit stops it.
+        // The drag (ML3, ML14): the cocoon walks (2.5 yd/s) on normal and runs on heroic, at the fastest free latched
+        // unit's speed ratio; a root, stun, fear or polymorph on every latched unit stops it. GAP-1: the heroic run
+        // at 45% (3.15 yd/s, was 7): one Spawn still cannot carry a 52 yd cocoon to the field before it grows (47 yd
+        // in the 15 s clock), and a bot raid stops the drags before they arrive (16.5 s for 52 yd).
         float constexpr kDragWalkRate = 1.f;
-        float constexpr kDragRunRate = 1.f;
+        float constexpr kDragRunRate = 0.45f;
         std::uint32_t constexpr kDragTickMs = 250;
 
         // ML4 Web Spray.

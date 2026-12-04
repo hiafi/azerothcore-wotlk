@@ -13,7 +13,7 @@ rev_arlokk_zul_gurub.sql).
   form is the minted copy of CDI 15218 with its own model info 0.43 / 2.1 (Df-26: CDI 90929, _visuals DISPLAY_ARLOKK);
   the copy reaches her heroic template through the run's side-table copy.
 - 301445 Zulian Prowler: the stock prowler 15101's look, level and melee (DamageModifier 2.25, BaseAttackTime 1600) on a
-  script of its own (npc_zg_arlokk_prowler: no threat list, it walks to the Mark; 15,000 flat, set by script). The
+  script of its own (npc_zg_arlokk_prowler: no threat list, it walks to the Mark; 8,000 flat, set by script). The
   stock 15101 and its stock script stay as they are.
 - 301446 Shadow of Arlokk: the heroic clone (AR10), the panther in shadow (CDI 90926, alpha 128); never attacked.
 - 301447 Shadow Burst: a dead prowler's burst (AR12), a passive helper on the invisible stalker skin wearing a look.

@@ -18,9 +18,9 @@
  *   JK5  Liquid Fire          2 riders per 10 players plus one more each run; each bombs a random player's spot every
  *                             4 s in the air (a 2 s ring, 30%, then a 6 yd fire 45 s at 20% a second, through one
  *                             ZoneSet, section 7 #3 A); 1 per 10 stays and bombs every 8 s on the ground (H: all of
- *                             them); the fire burns bats 25% a second
- *   JK6  Bat pack             each Shriek: 1 per 2 players, 30,000 each, on random players until tanked; a bat alive
- *                             when she lands flies to her and is eaten (1% heal each)
+ *                             them); the fire burns bats 25% a second; at most 150 patches burn at once (GAP-1)
+ *   JK6  Bat pack             each Shriek: 1 per 2 players, 6,000 each (H 8,000), on random players until tanked; a
+ *                             bat alive when she lands flies to her and is eaten (1% heal each)
  *   JK7  Great Heal           12 and 32 s into the ground: a 4 s cast, 5%, Holy, kickable
  *   JK8  Mind Flay            5 and 27 s: a 6 s channel on a random player within 40 yd, 15% a second, a slow, Shadow,
  *                             kickable
@@ -202,6 +202,16 @@ namespace
         uint32 dueAt = 0;
         uint32 lifeMs = 0;      // 0: until the fight ends
         uint32 spell = 0;
+        uint32 patch = 0;       // the Liquid Fire patch it shows (FirePatch::id; 0: a wake look)
+    };
+
+    // A burning Liquid Fire patch (GAP-1, ruling 2): its circle and its look go out together.
+    struct FirePatch
+    {
+        uint32 id = 0;
+        uint32 circle = 0;      // the fire set's circle id (0: the set refused it)
+        uint32 endsAt = 0;      // the fight clock it burns out at (0: never)
+        ObjectGuid look;        // empty until the look lands (2 s after the bomb)
     };
 
     // Everything one pull owns (RB-1: reset as one value at the pull and in OnFightEnd; nothing is saved, RB-2).
@@ -256,6 +266,10 @@ namespace
         MechanicHandle wakeSet;
         std::optional<uint32> fireLifeMs;   // the hard mode's (0: forever)
         uint32 patches = 0;
+        std::deque<FirePatch> firePatches;  // the burning patches, oldest first
+        uint32 nextPatchId = 1;
+        uint32 maxFirePatches = Tune::kMaxFirePatches;
+        uint32 burnedOut = 0;               // patches put out early by the cap
 
         // the hard enrage and the hard mode
         bool frenzy = false;
@@ -541,11 +555,19 @@ struct boss_jeklik_rework : public DungeonKit::RaidBossAI, public JeklikFight
         Log("fire-life", Acore::StringFormat("ms={}", ms));
     }
 
+    void SetMaxFirePatches(uint32 cap) override
+    {
+        _f.maxFirePatches = std::max<uint32>(cap, 1);
+        Log("fire-cap", Acore::StringFormat("patches={}", _f.maxFirePatches));
+    }
+
     uint32 LiveFirePatches() const override
     {
-        BossMechanics::ZoneSets::State const* state = _f.fireSet
-            ? Mechanic::ZoneSetRead(const_cast<Creature*>(me), _f.fireSet) : nullptr;
-        return state ? uint32(state->circles.size()) : 0;
+        uint32 n = 0;
+        for (FirePatch const& f : _f.firePatches)
+            if (!f.endsAt || f.endsAt > _f.clock)
+                ++n;
+        return n;
     }
 
     void Track(MechanicHandle handle) override
@@ -816,7 +838,7 @@ protected:
     void OnSummoned(Creature* summon) override
     {
         if (summon && summon->GetEntry() == NPC_JEKLIK_BAT)
-            ApplyAddHealth(summon, Tune::kBatHealth);
+            ApplyAddHealth(summon, BatHealth(Heroic()));
     }
 
     void OnFightEnd(DungeonKit::Raid::FightEnd why) override
@@ -842,9 +864,9 @@ protected:
             me->ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_TAUNT, false);
         }
         SetAttackable(true);
-        LogCycle("end", Acore::StringFormat("stage={} run={} dives={} shrieks={} bombs={} bats={} eaten={} "
-            "snatches={} frenzy={} died={}", StageName(_f.stage), _f.run, _f.divesFlown, _f.shrieks, _f.bombs,
-            _f.batsSummoned, _f.batsEaten, _f.snatches, _f.frenzy ? 1 : 0, died ? 1 : 0));
+        LogCycle("end", Acore::StringFormat("stage={} run={} dives={} shrieks={} bombs={} fire_out={} bats={} "
+            "eaten={} snatches={} frenzy={} died={}", StageName(_f.stage), _f.run, _f.divesFlown, _f.shrieks,
+            _f.bombs, _f.burnedOut, _f.batsSummoned, _f.batsEaten, _f.snatches, _f.frenzy ? 1 : 0, died ? 1 : 0));
         if (died)
         {
             // The corpse falls to the floor in her own shape.
@@ -1706,13 +1728,60 @@ private:
             .TankDamage(Tune::kBombImpactPct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_BOMB_IMPACT).Weakened()
             .NoTelegraph().ZTolerance(8.f).Tag(kTagLiquidFire);
         uint32 const life = FireLife();
+        // GAP-1 (ruling 2): at most maxFirePatches burn; the oldest go out first, circle and look together, so every
+        // burning patch keeps its look and its ring.
+        PruneFirePatches();
+        for (uint32 n = FirePatchesToBurn(uint32(_f.firePatches.size()), _f.maxFirePatches); n; --n)
+            BurnOutOldest();
+        FirePatch patch;
+        patch.id = _f.nextPatchId++;
         if (_f.fireSet)
-            Mechanic::ZoneSetAdd(me, _f.fireSet, at, Tune::kFireRadiusYd, Ms(Tune::kBombWarnMs), Ms(life));
-        _f.pendingLooks.push_back({ at, _f.clock + Tune::kBombWarnMs, life, SPELL_FIRE_LOOK });
+            patch.circle = Mechanic::ZoneSetAdd(me, _f.fireSet, at, Tune::kFireRadiusYd, Ms(Tune::kBombWarnMs),
+                Ms(life));
+        patch.endsAt = life ? _f.clock + Tune::kBombWarnMs + life : 0;
+        _f.firePatches.push_back(patch);
+        _f.pendingLooks.push_back({ at, _f.clock + Tune::kBombWarnMs, life, SPELL_FIRE_LOOK, patch.id });
         ++_f.bombs;
         ++_f.patches;
-        LogCycle("bomb", Acore::StringFormat("n={} player={} life={}ms live={}", _f.bombs, target->GetName(), life,
-            LiveFirePatches()));
+        LogCycle("bomb", Acore::StringFormat("n={} player={} life={}ms live={} cap={} out={}", _f.bombs,
+            target->GetName(), life, LiveFirePatches(), _f.maxFirePatches, _f.burnedOut));
+    }
+
+    // Forgets the patches whose life has run out (their circle and look end on their own).
+    void PruneFirePatches()
+    {
+        _f.firePatches.erase(std::remove_if(_f.firePatches.begin(), _f.firePatches.end(), [this](FirePatch const& f)
+        {
+            return f.endsAt && f.endsAt <= _f.clock;
+        }), _f.firePatches.end());
+    }
+
+    // The oldest burning patch goes out now: its circle leaves the set, its look despawns (or never comes).
+    void BurnOutOldest()
+    {
+        if (_f.firePatches.empty())
+            return;
+        FirePatch const old = _f.firePatches.front();
+        _f.firePatches.pop_front();
+        if (old.circle && _f.fireSet)
+            Mechanic::ZoneSetRemove(me, _f.fireSet, old.circle);
+        if (!old.look.IsEmpty())
+        {
+            if (Creature* look = ObjectAccessor::GetCreature(*me, old.look))
+                look->DespawnOrUnsummon();
+            _f.looks.erase(std::remove(_f.looks.begin(), _f.looks.end(), old.look), _f.looks.end());
+        }
+        _f.pendingLooks.erase(std::remove_if(_f.pendingLooks.begin(), _f.pendingLooks.end(),
+            [&old](PendingLook const& p) { return p.patch == old.id; }), _f.pendingLooks.end());
+        ++_f.burnedOut;
+    }
+
+    FirePatch* FindPatch(uint32 id)
+    {
+        for (FirePatch& f : _f.firePatches)
+            if (f.id == id)
+                return &f;
+        return nullptr;
     }
 
     void UpdateLooks(uint32 now)
@@ -1724,11 +1793,20 @@ private:
                 ++it;
                 continue;
             }
+            FirePatch* patch = it->patch ? FindPatch(it->patch) : nullptr;
+            if (it->patch && !patch)
+            {
+                // Its patch went out before the look landed.
+                it = _f.pendingLooks.erase(it);
+                continue;
+            }
             TempSummonType const type = it->lifeMs ? TEMPSUMMON_TIMED_DESPAWN : TEMPSUMMON_MANUAL_DESPAWN;
             if (Creature* look = me->SummonCreature(NPC_LIQUID_FIRE, it->at, type, it->lifeMs))
             {
                 look->CastSpell(look, it->spell, true);
                 _f.looks.push_back(look->GetGUID());
+                if (patch)
+                    patch->look = look->GetGUID();
                 // The look budget: the oldest look goes (its circle keeps burning).
                 while (_f.looks.size() > Tune::kMaxFireLooks)
                 {
@@ -1778,7 +1856,7 @@ private:
             }
         }
         _f.batsSummoned += summoned;
-        LogCycle("bats", Acore::StringFormat("summoned={} count={} health={}", summoned, count, Tune::kBatHealth));
+        LogCycle("bats", Acore::StringFormat("summoned={} count={} health={}", summoned, count, BatHealth(Heroic())));
     }
 
     // She lands: every bat alive flies to her to be eaten.

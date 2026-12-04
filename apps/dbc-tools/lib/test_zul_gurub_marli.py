@@ -174,9 +174,10 @@ class MarliTest(unittest.TestCase):
         self.assertEqual(self.models[ml.SILK_COCOON]["DisplayScale"], vis.COCOON_SCALE)
         self.assertEqual(c["DamageModifier"], 0.0)
         self.assertEqual(c["speed_walk"], 1.0)
-        self.assertEqual(c["speed_run"], 1.0)
+        self.assertEqual(c["speed_run"], ml.DRAG_RUN_RATE)
         self.assertEqual(self._tune("kDragWalkRate"), "1.f")
-        self.assertEqual(self._tune("kDragRunRate"), "1.f")
+        self.assertEqual(self._tune("kDragRunRate"), "0.45f")
+        self.assertEqual(ml.DRAG_RUN_RATE, 0.45)
         self.assertEqual(self.creatures[ml.BROOD_BURSTER]["speed_run"], 0.5)
         self.assertEqual(self._tune("kBursterRunRate"), "0.5f")
 
@@ -189,7 +190,7 @@ class MarliTest(unittest.TestCase):
     # --- the hits -----------------------------------------------------------------------------------------------------
 
     def test_every_percent_matches_the_header(self):
-        refflat = {"SPELL_POISON_BOLT_VOLLEY": ("kVolleyPct", 2000), "SPELL_FEED": ("kFeedPct", 1000),
+        refflat = {"SPELL_POISON_BOLT_VOLLEY": ("kVolleyPct", 2000), "SPELL_FEED": ("kFeedPct", 500),
                    "SPELL_BURST": ("kBurstPct", 3000), "SPELL_BURST_SMALL": ("kBurstPct", 3000),
                    "SPELL_LEAP": ("kLeapPct", 1500), "SPELL_MOTHER_FEED": ("kMotherFeedPct", 2000)}
         for name, (tune, hundredths) in refflat.items():

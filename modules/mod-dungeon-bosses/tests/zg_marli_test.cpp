@@ -88,10 +88,11 @@ namespace
         CHECK(BroodCount(40, WrapsBy(Tune::kHardEnrageMs), true) < Tune::kBroodCap);
         CHECK(BroodCount(40, 100, true) == Tune::kBroodCap);
 
-        // the SPEC's wrap at 20 players: 4 cocoons (320,000) and 5 Spawn (125,000) = 445,000 (rule 16, 20)
+        // the wrap at 20 players after GAP-1 (rule 20 B): 4 cocoons (40,000) and 5 Spawn (25,000) = 65,000 (the
+        // spec's 445,000 took the bots about 135 s)
         std::uint32_t const wrapHealth = CocoonCount(20) * Tune::kCocoonHealth
             + BroodCount(20, 1, false) * Tune::kSpawnHealth;
-        CHECK(wrapHealth == 445000u);
+        CHECK(wrapHealth == 65000u);
         // her health at 20 (section 3.6): 4.20M normal, 4.30M heroic
         CHECK(DungeonKit::RaidCount::Clamp(20) * Tune::kHealthPerPlayer == 4200000u);
         CHECK(DungeonKit::RaidCount::Clamp(20) * Tune::kHeroicHealthPerPlayer == 4300000u);
@@ -172,22 +173,23 @@ namespace
 
     void TestFeeding()
     {
-        CHECK(!IsFullGrown(9999, false) && IsFullGrown(10000, false));
-        CHECK(!IsFullGrown(5999, true) && IsFullGrown(6000, true));
+        CHECK(!IsFullGrown(19999, false) && IsFullGrown(20000, false));
+        CHECK(!IsFullGrown(14999, true) && IsFullGrown(15000, true));
         CHECK(FeedScale(0, false) == Tune::kSpawnScale);
-        CHECK(FeedScale(10000, false) == Tune::kFullGrownScale);
+        CHECK(FeedScale(20000, false) == Tune::kFullGrownScale);
         CHECK(FeedScale(50000, false) == Tune::kFullGrownScale);
-        CHECK(FeedScale(5000, false) > 1.99f && FeedScale(5000, false) < 2.01f);
-        CHECK(FeedScale(3000, true) > 1.99f && FeedScale(3000, true) < 2.01f);
-        // a fed player takes 10% a second for 10 s: 100% (H 20% for 6 s: 120%) from one Spawn: healers must answer
+        CHECK(FeedScale(10000, false) > 1.99f && FeedScale(10000, false) < 2.01f);
+        CHECK(FeedScale(7500, true) > 1.99f && FeedScale(7500, true) < 2.01f);
+        // a fed player takes 5% a second for 20 s: 100% (H 8% for 15 s: 120%) from one Spawn: healers must answer
         CHECK(Tune::kFeedPct * float(Tune::kFullGrownFedMs / Tune::kFeedTickMs) == 100.f);
         CHECK(Tune::kHeroicFeedPct * float(Tune::kHeroicFullGrownFedMs / Tune::kFeedTickMs) == 120.f);
 
         // eggs: 1 per 2 s, the ceiling 20 (rule 26)
         CHECK(EggsFor(0) == 0 && EggsFor(1999) == 0 && EggsFor(2000) == 1 && EggsFor(9000) == 4);
         CHECK(EggsFor(40000) == Tune::kEggCap && EggsFor(400000) == Tune::kEggCap);
-        // the Hatchlings of a capped carrier: 20 x 8,000 = 160,000, two cocoons' worth (the report's break-even)
-        CHECK(Tune::kEggCap * Tune::kHatchlingHealth == 2 * Tune::kCocoonHealth);
+        // the Hatchlings of a capped carrier: 20 x 2,000 = 40,000, a wrap's four cocoons at 20 (GAP-1)
+        CHECK(Tune::kEggCap * Tune::kHatchlingHealth == CocoonCount(20) * Tune::kCocoonHealth);
+        CHECK(Tune::kHatchlingHealth < Tune::kSpawnHealth);
 
         // heals: 0.5% (Drain Life) and 1% (the mother) of her health, rounded down, at least 1
         CHECK(PctOfMax(4200000, Tune::kDrainHealBasisPoints) == 21000u);
@@ -200,8 +202,8 @@ namespace
         CHECK(DragRate(1.f, { 0.5f, 1.2f }) == 1.f);
         CHECK(DragRate(2.f, { 0.3f }) > 0.59f && DragRate(2.f, { 0.3f }) < 0.61f);
         CHECK(DragRate(1.f, { -1.f }) == 0.f);
-        // normal walk 2.5 yd/s for the 10 s of feeding: 25 yd, short of the 52 yd field (no nest loss on normal);
-        // heroic run 7 yd/s for 6 s: 42 yd (a second latch finishes a 52 yd drag)
+        // normal walk 2.5 yd/s for the 20 s of feeding: 50 yd, short of the 52 yd field (no nest loss on normal);
+        // heroic run at 45% (3.15 yd/s) for 15 s: 47 yd (a second latch finishes a 52 yd drag)
         CHECK(2.5f * Tune::kDragWalkRate * float(Tune::kFullGrownFedMs / 1000) < 52.f);
         CHECK(7.f * Tune::kDragRunRate * float(Tune::kHeroicFullGrownFedMs / 1000) < 52.f);
     }
@@ -245,6 +247,36 @@ namespace
         CHECK(pool.size() == 1 && pool[0] == 3);
         CHECK(LeapPool({ { 1, 5.f, true } }, Tune::kLeapMinYd, Tune::kLeapMaxYd).empty());
     }
+
+    // GAP-1 (user ruling 2026-12-03, rule 20 B): the wrap against the bots' measured add rate (700 a second per 3
+    // damage dealers; 14 of them at 20: about 3,267 a second). The latched brood must die inside the Full Grown clock
+    // (heroic: with the mother's cocoon first, the bots' kill order), and the heroic drag must not reach the field
+    // first.
+    void TestRule20()
+    {
+        double const rate20 = 700.0 * 14.0 / 3.0;
+        auto clearMs = [](std::uint64_t health, double rate) { return 1000.0 * double(health) / rate; };
+        // normal: every wrap to the hard enrage (7 wraps) makes it; wrap 1 at 7.7 s, wrap 7 at 16.8 s of 20 s
+        for (std::uint32_t w = 1; w <= WrapsBy(Tune::kHardEnrageMs); ++w)
+            CHECK(clearMs(std::uint64_t(BroodCount(20, w, false)) * Tune::kSpawnHealth, rate20)
+                < double(FullGrownFedMs(false)));
+        CHECK(clearMs(std::uint64_t(BroodCount(20, 1, false)) * Tune::kSpawnHealth, rate20) < 8000.0);
+        // heroic wrap 1: 7 Spawn and the mother's cocoon, 45,000 in 13.8 s of the 15 s clock (harder, makable)
+        std::uint64_t const heroic1 = std::uint64_t(BroodCount(20, 1, true)) * Tune::kSpawnHealth + Tune::kCocoonHealth;
+        CHECK(heroic1 == 45000u);
+        CHECK(clearMs(heroic1, rate20) < double(FullGrownFedMs(true)));
+        // heroic falls behind from wrap 2 (the soft enrage): 50,000 is 15.3 s
+        CHECK(clearMs(heroic1 + Tune::kSpawnHealth, rate20) > double(FullGrownFedMs(true)));
+        // the heroic drag (52 yd at 3.15 yd/s, 16.5 s) outlasts the bots' clear of wrap 1
+        CHECK(1000.0 * 52.0 / (7.0 * Tune::kDragRunRate) > clearMs(heroic1, rate20));
+        // the mother's (and the hard mode Avatar's) feed: a 10,000 cocoon opens in about 3 s at the bots' rate, so the
+        // 1% a second heal returns about 3% of the bar (the spec's group: 80,000 in 3.1 s at 26,040)
+        CHECK(clearMs(Tune::kCocoonHealth, rate20) < 3100.0);
+        // a normal wrap's cocoons after the brood: all open before the next wrap (50 s) at the bots' rate
+        CHECK(clearMs(std::uint64_t(CocoonCount(20)) * Tune::kCocoonHealth
+            + std::uint64_t(BroodCount(20, WrapsBy(Tune::kHardEnrageMs), false)) * Tune::kSpawnHealth, rate20)
+            < double(Tune::kWrapEveryMs));
+    }
 }
 
 int main()
@@ -254,5 +286,6 @@ int main()
     TestGrid();
     TestFeeding();
     TestPicks();
+    TestRule20();
     return Report("zg_marli_test");
 }

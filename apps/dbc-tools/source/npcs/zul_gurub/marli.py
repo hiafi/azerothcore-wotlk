@@ -10,9 +10,9 @@ the D3 rev (data/sql/updates/pending_db_world/rev_1796343203042161016.sql).
 - 14510 High Priestess Mar'li: bound here (boss_marli_rework, SmartAI off); health from the raid frame (210,000 a
   player, heroic 215,000), so her HealthModifier stays stock; flags_extra (INSTANCE_BIND) never named (s7 #1 B).
 - 15041 Spawn of Mar'li (stock): bound to npc_marli_brood_rework and run 8.3 yd/s (speed_run 1.19: "about 6 sec away
-  at 50 yd"); 25,000 flat at the pull's test scale (the script), 75,000 Full Grown.
+  at 50 yd"); 5,000 flat at the pull's test scale (the script), 15,000 Full Grown (GAP-1, rule 20 B).
 - 301420 Silk Cocoon: the vehicle (s7 #26 A: Vehicle 531, the Strangulate seat 6166: uncontrolled, no attack,
-  selectable, so the player inside is healed by frame) on Cocoon.mdx CDI 16213 at 0.8; 80,000 flat (the script); never
+  selectable, so the player inside is healed by frame) on Cocoon.mdx CDI 16213 at 0.8; 10,000 flat (the script); never
   fights (npc_marli_cocoon_rework, NullCreatureAI); walks 2.5 yd/s (normal drag) and runs 7 yd/s (heroic).
 - 301421 Hatchling (H): 8,000 flat, CDI 957; the brood AI (feeds, never grows).
 - 301422 Brood Webber (H): 30,000 flat, CDI 23569; never melees; Web Pull and Wrap are kickable.
@@ -35,7 +35,7 @@ Brood Venom (a reward); Corrosive Poison, Silk Wrap and the eggs cannot be dispe
   215606  Poison Shock            ML6 the Spread's resolve copy (Nature)
   215607  Web Spray               ML4 her spray look
   215608  Webbed                  ML4 the lane's rider: 30% speed
-  215609  Feed                    ML3 a brood unit's bite on the wrapped: 10% (H 20%)
+  215609  Feed                    ML3 a brood unit's bite on the wrapped: 5% (H 8%)
   215610  Latched                 ML3 a feeding brood unit (the bots' kill order reads it)
   215611  Feeding                 ML3 the blood chain to the wrapped (SV 7270)
   215612  Full Grown              ML3 +100% damage done, +50% attack speed
@@ -133,9 +133,9 @@ CORROSIVE_TICK_MS = 3000            # kCorrosiveTickMs
 CORROSIVE_ARMOR_PCT = 20            # kCorrosiveArmorPct a stack
 CORROSIVE_MAX_STACKS = 5            # kCorrosiveMaxStacks
 WEBBED_SLOW_PCT = 70                # kWebbedSlowPct: "move at 30% speed"
-FEED_PCT = 1000                     # kFeedPct 10 a second
-FEED_HEROIC_PCT = 2000              # kHeroicFeedPct 20
-FEEDING_MS = 11000                  # the chain: the normal 10 s to Full Grown + 1 s (rule 31)
+FEED_PCT = 500                      # kFeedPct 5 a second (GAP-1, rule 20 B)
+FEED_HEROIC_PCT = 800               # kHeroicFeedPct 8
+FEEDING_MS = 21000                  # the chain: the normal 20 s to Full Grown + 1 s (rule 31)
 FULL_GROWN_DAMAGE_PCT = 100         # kFullGrownDamagePct
 FULL_GROWN_HASTE_PCT = 50           # kFullGrownHastePct
 ENRAGE_DAMAGE_PCT = 200             # kEnrageDamagePct
@@ -154,15 +154,15 @@ MOTHER_FEED_PCT = 2000              # kMotherFeedPct 20
 # Template health (a GM spawn's; every fight sets the flat values by script): level 60 warrior base 3,052
 # (creature_classlevelstats basehp0, the T1 world bosses' basis).
 _BASE_HP_60 = 3052
-COCOON_HEALTH = 80000               # kCocoonHealth
-HATCHLING_HEALTH = 8000             # kHatchlingHealth
+COCOON_HEALTH = 10000               # kCocoonHealth (GAP-1, rule 20 B)
+HATCHLING_HEALTH = 2000             # kHatchlingHealth
 WEBBER_HEALTH = 30000               # kWebberHealth
 BURSTER_HEALTH = 20000              # kBursterHealth
 LEAPER_HEALTH = 25000               # kLeaperHealth
 BROOD_RUN_RATE = 1.19               # kBroodRunRate: 8.3 yd/s
 BURSTER_RUN_RATE = 0.5              # kBursterRunRate: half a player's 7 yd/s
 DRAG_WALK_RATE = 1.0                # kDragWalkRate: 2.5 yd/s
-DRAG_RUN_RATE = 1.0                 # kDragRunRate: 7 yd/s
+DRAG_RUN_RATE = 0.45                # kDragRunRate: 3.15 yd/s (GAP-1, rule 20 B)
 # Designer question (report): the adds' melee. Level 60 base damage with these modifiers is about the stock Spawn's
 # (DamageModifier 4.85); the Hatchling a third of it.
 HATCHLING_DAMAGE_MODIFIER = 1.5
@@ -459,8 +459,8 @@ webbed_215608 = standing_in_it(
 
 feed_215609 = _refflat_hit(
     215609, 'Feed', School.NATURE, FEED_PCT, 0, _ICON_POISON_SHOCK, 'The brood feeds.',
-    f'{_D3}, ML3: a latched Spawn or Hatchling bites the player inside its cocoon each second it is not held: 10% of '
-    'the reference row (heroic 20%: EffectMiscValueB), the tank row on a tank. Each feeding unit bites on its own.',
+    f'{_D3}, ML3: a latched Spawn or Hatchling bites the player inside its cocoon each second it is not held: 5% of '
+    'the reference row (heroic 8%: EffectMiscValueB), the tank row on a tank. Each feeding unit bites on its own.',
     heroic=FEED_HEROIC_PCT, range_yd=20.0,
 )
 

@@ -133,7 +133,8 @@ class JeklikHardModeTest(unittest.TestCase):
         # Rulings 31, 35, 36, 38: the threshold, the fire, the lanes, the Shriek, the wake.
         self.assertEqual(self._tune("kThresholdPct"), "30.")
         self.assertEqual(self._tune("kFireLifeMs"), "300000")
-        self.assertEqual(self._tune("kLowFlightFireLifeMs"), "0")
+        self.assertEqual(self._tune("kLowFlightFireLifeMs"), "60000")  # GAP-1, ruling 2 A
+        self.assertEqual(self._tune("kLowFlightMaxFirePatches"), "225")
         self.assertEqual(self._tune("kLaneLengthYd"), "20.")
         self.assertEqual(self._tune("kDiveEveryMs"), "8000")
         self.assertEqual(self._tune("kShriekEveryMs"), "30000")

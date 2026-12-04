@@ -150,7 +150,7 @@ class ArlokkTest(unittest.TestCase):
         self.assertEqual(int(row["BaseAttackTime"]), ar.PROWLER_ATTACK_TIME)
         self.assertEqual(self.models[PROWLER]["CreatureDisplayID"], visuals.DISPLAY_PROWLER)
         self.assertIn(f"RegisterDungeonReworkCreatureAI({ar.SCRIPT_PROWLER},", self.script)
-        self.assertIn("kProwlerHealth = 15000;", self.logic)
+        self.assertIn("kProwlerHealth = 8000;", self.logic)
         # The walking chase (the rev's creature_template_movement row: Chase CanWalk).
         self.assertIn("(301445, 1, 1, 0, 0, 1, 0, NULL)", self.sql)
 

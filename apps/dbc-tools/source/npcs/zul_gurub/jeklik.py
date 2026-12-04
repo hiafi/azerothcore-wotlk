@@ -10,8 +10,8 @@ src/ZulGurub/ZulGurubRework.h (JeklikLogic.h names the same ids and holds every 
   frame sets health per player x the held count).
 - 301400 Gurubashi Bat Rider: her bombing run (not attackable, not selectable); flies the stock loop 147500 over the
   bowl (npc_zg_jeklik_rider). A kit copy: the bowl's stock riders 14750 stay trash with npc_batrider.
-- 301401 Bloodseeker Bat: the pack (30,000 flat by script); npc_zg_jeklik_bat. A kit copy of 11368's look and melee: the
-  bowl's stock bats keep their SmartAI.
+- 301401 Bloodseeker Bat: the pack (6,000, H 8,000, flat by script); npc_zg_jeklik_bat. A kit copy of 11368's look and
+  melee: the bowl's stock bats keep their SmartAI.
 - 301402 Hir'eek's Shade (heroic, hard mode): flies the crossing lane (CDI 90928, the bat at alpha 128); not attackable.
 - 301403 Liquid Fire: an invisible stalker wearing a fire's look (the 6 yd patch SV 90900 or the wake's SV 90508).
 
@@ -225,7 +225,7 @@ rider_301400 = creature_template(
 creature_model(NPC_JEKLIK_RIDER, display_id=DISPLAY_BAT_RIDER)
 
 # The pack bat: a melee beast of her faction with the stock bat's numbers (11368: level 60, HealthModifier 1.75,
-# DamageModifier 2.5); its health is the script's (30,000 x the test scale).
+# DamageModifier 2.5); its health is the script's (6,000, H 8,000, x the test scale; GAP-1).
 bat_301401 = creature_template(
     NPC_JEKLIK_BAT, 'Bloodseeker Bat',
     **kit_creature(faction=FACTION_GURUBASHI, type=1, minlevel=60, maxlevel=60, rank=0, unit_class=1,

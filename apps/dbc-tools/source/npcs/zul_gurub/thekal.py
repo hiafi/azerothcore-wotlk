@@ -392,7 +392,7 @@ def _custom_heal(spell_id: int, name: str, cast_ms: int, visual: int, desc: str,
 
 
 def _shield(spell_id: int, name: str, visual: int, notes: str):
-    """TK5's shield: an absorb of every school on the caster, the amount the script's (8,000 a player)."""
+    """TK5's shield: an absorb of every school on the caster, the amount the script's (3,000 a player, H 3,500)."""
     return spell(
         id=spell_id, name=name, school=School.HOLY, dispel=0, mechanic=0, attributes=ATTR0_NO_IMMUNITIES,
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0,
@@ -492,8 +492,9 @@ prayer_heal_215709 = _custom_heal(
 
 prayer_shield_215710 = _shield(
     SPELL_PRAYER_SHIELD, 'Prayer of Healing', TK_SHIELD,
-    f'{_D4}, TK5: the shield over the Prayer, 8,000 a player of the held count (clamped 10-40, the test scale), 9 s '
-    '(the cast + 1 s). While it holds the Prayer cannot be kicked, silenced or stunned. SV 784 (Power Word: Shield).')
+    f'{_D4}, TK5: the shield over the Prayer, 3,000 (H 3,500) a player of the held count (clamped 10-40, the test '
+    'scale), 9 s (the cast + 1 s). While it holds the Prayer cannot be kicked, silenced or stunned. SV 784 (Power '
+    'Word: Shield).')
 
 lightning_shield_215711 = _shield(
     SPELL_LIGHTNING_SHIELD, 'Lightning Shield', TK_SHIELD_HEROIC,

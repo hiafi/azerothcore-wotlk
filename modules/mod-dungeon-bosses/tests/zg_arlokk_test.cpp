@@ -113,7 +113,7 @@ int main()
     CHECK(Tune::kHealthPerPlayer == 225000u && Tune::kHeroicHealthPerPlayer == 255000u);
     CHECK(Tune::kCycleMs == 45000u && Tune::kHuntAtMs == 30000u && Tune::kHuntMs == 15000u);
     CHECK(Tune::kMarkAuraMs == Tune::kCycleMs + 1000u);         // rule 31: N + 1 s
-    CHECK(Tune::kProwlerHealth == 15000u);
+    CHECK(Tune::kProwlerHealth == 8000u);
     CHECK(Near(ScatterPct(false), 60.f) && Near(ScatterPct(true), 100.f));
     CHECK(Near(PouncePct(false), 70.f) && Near(PouncePct(true), 100.f));
     CHECK(Near(AmbushPct(false), 50.f) && Near(AmbushPct(true), 100.f));
@@ -140,7 +140,7 @@ int main()
             CHECK(CloneCount(sizes[i]) == clones[i]);
             CHECK(ScreenSlots(sizes[i], marks[i]) == screen[i]);
         }
-        // Tuning starting points: 45 prowlers in six cycles at 20 (0.68 million); heroic 57 (0.86 million).
+        // 45 prowlers in six cycles at 20 (0.36 million after GAP-1; the spec's 0.68); heroic 57 (0.46 million).
         std::uint32_t normal = 0;
         std::uint32_t heroic = 0;
         for (std::uint32_t c = 0; c < 6; ++c)
@@ -148,8 +148,8 @@ int main()
             normal += PackCount(20, false, c);
             heroic += PackCount(20, true, c);
         }
-        CHECK(normal == 45u && normal * Tune::kProwlerHealth == 675000u);
-        CHECK(heroic == 57u && heroic * Tune::kProwlerHealth == 855000u);
+        CHECK(normal == 45u && normal * Tune::kProwlerHealth == 360000u);
+        CHECK(heroic == 57u && heroic * Tune::kProwlerHealth == 456000u);
         // Rule 26: the growth is capped; at 40 heroic the cap is not reached by the enrage's cycle (8).
         CHECK(PackCount(20, false, 1000) == Tune::kPackCap);
         CHECK(PackCount(40, true, CycleAt(Tune::kEnrageMs)) < Tune::kPackCap);
@@ -365,11 +365,14 @@ int main()
     // ---- rule 26 / rule 20: the pack against the bots' rate (about 700 DPS on adds per 3 damage dealers) ----
     {
         CHECK(Near(BotAddDps(14), 3266.67f, 0.01f));
-        // 14 bot damage dealers at 20 kill about 6.5 prowlers in a 30 s troll window: normal outgrows it at cycle 2
-        // (7), heroic from the pull (7): STAGE-D5 designer question 7 (rule 20's gap).
-        CHECK(PackBreakEvenCycle(20, false, 14) == 2);
-        CHECK(PackBreakEvenCycle(20, true, 14) == 0);
-        CHECK(PackBreakEvenCycle(10, false, 7) == 1);
+        // 14 bot damage dealers at 20 kill about 12.25 prowlers (8,000, GAP-1) in a 30 s troll window: normal keeps
+        // up through cycle 7 (12) and first falls behind in the enrage's cycle 8 (13); heroic through cycle 5 (12),
+        // the spec's six-cycle kill, behind from cycle 6. The spec's 15,000 fell behind at cycle 2 (H the pull).
+        CHECK(PackBreakEvenCycle(20, false, 14) == 8);
+        CHECK(PackBreakEvenCycle(20, false, 14) == CycleAt(Tune::kEnrageMs));
+        CHECK(PackBreakEvenCycle(20, true, 14) == 6);
+        CHECK(PackBreakEvenCycle(10, false, 7) == 4);
+        CHECK(PackBreakEvenCycle(40, false, 30) > CycleAt(Tune::kEnrageMs));
     }
 
     return Report("zg_arlokk_test");

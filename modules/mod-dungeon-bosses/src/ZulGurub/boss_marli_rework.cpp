@@ -14,10 +14,10 @@
  *
  *   ML1  Avatar of Shadra    a wrap every 50 s from the pull: spider form, yell 1; she stays the spider while any
  *                            cocoon is whole and turns back (yell 4, a taunt swap event) when the last one opens
- *   ML2  Cocoon              1 per 5 players (at most one tank): a Silk Cocoon (Vehicle 531, 80,000) carries the player
+ *   ML2  Cocoon              1 per 5 players (at most one tank): a Silk Cocoon (Vehicle 531, 10,000) carries the player
  *   ML3  The brood feeds     1 s after the wrap 1 per 4 (H 1 per 3) Spawn hatch at the egg field's centroid, one more
  *                            each wrap, run to the cocoons, latch, drag them toward the field (walk; H run) and feed
- *                            10% (H 20%) a second; Full Grown after 10 s (H 6 s) fed: 75,000, double damage, +50%
+ *                            5% (H 8%) a second; Full Grown after 20 s (H 15 s) fed: 15,000, double damage, +50%
  *                            speed, it turns on the raid. A taunt pulls one off for 6 s; roots and stuns hold it.
  *   ML4  Web Spray           as the spider, 1 lane per 10 (H 5) players, 8 by 40 yd, 30% speed, 40 s (H 60)
  *   ML5  Corrosive Poison    as the spider, on her tank every 8 s
@@ -1774,7 +1774,7 @@ private:
 // =====================================================================================================================
 // The brood: Spawn of Mar'li (15041) and the Hatchling (301421, heroic). Passive while it has a job: it runs to the
 // cocoon she assigns, latches, rides beside it and feeds on the player inside each second (unless held), growing; a
-// Spawn is Full Grown after 10 s (H 6 s) fed and turns on the raid. A taunt pulls it off for 6 s. With no closed
+// Spawn is Full Grown after 20 s (H 15 s) fed and turns on the raid. A taunt pulls it off for 6 s. With no closed
 // cocoon it fights the raid until one closes again. Hatchlings feed but never grow (designer question).
 // =====================================================================================================================
 
