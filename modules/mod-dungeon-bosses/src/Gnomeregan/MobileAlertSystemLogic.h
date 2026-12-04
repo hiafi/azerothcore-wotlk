@@ -201,6 +201,20 @@ namespace GnomerAlert
     inline constexpr bool kUseConeDisplay = false;
     // Heroic lights start clockwise (normal's sweep is clockwise by the spec).
     inline constexpr int kLightsStartDirection = -1;
+    // Light 0's first bearing (radians, [0, 2pi)). Heroic (GN2 fix A, user 2026-12-04): across the hall's band, his
+    // spawn facing + 90 degrees (309 and 129 degrees), so both cones start on the side walls (10-17 yd of floor) and
+    // both long arms (the door arm 36-84 degrees, the approach arm 186-240) start dark; the cone reaches the approach
+    // arm's axis about 9 s into the pull, past the cameras' grace. The fixed spawn facing, not the engager: a puller
+    // at a side wall would turn an engager-relative cone down an arm. Normal: the facing it is given (the Sweep mode
+    // never reads it).
+    inline float AlertLightsStartBearing(bool heroic, float facing)
+    {
+        float o = heroic ? GnomereganRework::kAlertSystemSpawn.o + DungeonKit::kPi / 2.f : facing;
+        o = std::fmod(o, DungeonKit::kTwoPi);
+        if (o < 0.f)
+            o += DungeonKit::kTwoPi;
+        return o;
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // The hall: the adds' entry spot and the fight's floor

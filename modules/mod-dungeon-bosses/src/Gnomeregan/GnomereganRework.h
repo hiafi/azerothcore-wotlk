@@ -784,7 +784,8 @@ namespace GnomereganRework
         // Fallout's heroic skips #168's +25% (HEROIC-3 designer ruling A): 350,000 x4/3; his floor runs out first.
         NH<std::uint32_t> constexpr kViscousFallout{ 65997, 466667 };   // 77.37 (spec 33,000 / 350,000)
         NH<std::uint32_t> constexpr kElectrocutioner{ 68002, 500000 };  // 79.72 (spec 34,000 / 375,000)
-        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 416667 };      // 65.65 (spec 28,000 / 312,500)
+        // HEROIC-6 GN2 (user 2026-12-04): heroic -10%, 416,667 -> 375,000 (281,250 x4/3).
+        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 375000 };      // 65.65 (spec 28,000 / 281,250)
         NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 466667 };    // 70.34 (spec 30,000 / 350,000)
         NH<std::uint32_t> constexpr kThermaplugg{ 80003, 583333 };      // 93.79 (spec 40,000 / 437,500)
         std::uint32_t constexpr kWholeWorkshop = 1000000;               // section 7 #1 A (spec 750,000 x4/3)

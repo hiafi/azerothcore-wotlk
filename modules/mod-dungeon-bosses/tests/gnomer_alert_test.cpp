@@ -274,6 +274,81 @@ namespace
         CHECK(Near(BearingTo({ 0.f, 0.f }, { 0.f, -1.f }), 3.f * DungeonKit::kPi / 2.f));
     }
 
+    // How far the hall floor runs from his spot along a bearing (0.25 yd steps).
+    float HallReach(float bearing)
+    {
+        auto const hall = HallArena();
+        Vec2 const spot = kAlertSystemSpawn.XY();
+        float reach = 0.f;
+        for (float yd = 0.25f; yd < 100.f; yd += 0.25f)
+        {
+            if (!hall.Contains(At(spot, bearing, yd), kAlertSystemSpawn.z))
+                break;
+            reach = yd;
+        }
+        return reach;
+    }
+
+    // GN2 fix A (user 2026-12-04): the heroic lights start across the band. Every long arm of the hall (floor past the
+    // cameras' 30 yd line: the door arm and the approach arm the party walks in by) stays out of both cones until the
+    // cameras' grace is over; the approach arm stays out of their 3 s look-ahead while they are dark, and its core
+    // (his spawn facing +-10 degrees, where the gathered party stood at 222.6) through the grace. The cone reaches
+    // the approach arm's axis only after the grace and the cameras' hold.
+    void TestHeroicStartBearing()
+    {
+        float const start = AlertLightsStartBearing(true, 0.f);
+        CHECK(Near(DiffDeg(start, kAlertSystemSpawn.o), 90.f, 0.01f));
+        CHECK(Near(Deg(start), 308.87f, 0.1f));
+        CHECK(Near(AlertLightsStartBearing(false, 1.25f), 1.25f));      // normal: the facing it is given
+        CHECK(Near(AlertLightsStartBearing(false, -1.f), DungeonKit::kTwoPi - 1.f));
+        // both cones start on a side wall (less than 20 yd of floor), the spawn facing runs down a long arm
+        CHECK(HallReach(start) < 20.f);
+        CHECK(HallReach(start + DungeonKit::kPi) < 20.f);
+        CHECK(HallReach(kAlertSystemSpawn.o) > 60.f);
+
+        float const half = Tune::kLightsConeDeg / 2.f;
+        float const lookAheadDeg = Tune::kLightsDegPerSec * 3.f;      // TurningPlan's lookAheadMs 3000
+        std::uint32_t armBearings = 0;
+        for (int d = 0; d < 360; ++d)
+        {
+            float const bearing = static_cast<float>(d) * DungeonKit::kPi / 180.f;
+            if (HallReach(bearing) < Tune::kLightReachYd)
+                continue;
+            ++armBearings;
+            float const fromAxis = std::fabs(DiffDeg(bearing, kAlertSystemSpawn.o));
+            DungeonKit::LightClock clock(start, Tune::kLightsDegPerSec, Tune::kLightsCount, kLightsStartDirection);
+            clock.Hold(Tune::kLightsDarkMs);
+            for (std::uint32_t t = 0; t <= Tune::kCameraGraceMs; t += 100)
+            {
+                for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                {
+                    // dir -1: the bearing falls, the look-ahead runs below the cone's lower edge
+                    float const off = DiffDeg(bearing, clock.BearingOf(i));
+                    CHECK(std::fabs(off) > half);
+                    bool const ahead = off <= -half && off >= -half - lookAheadDeg;
+                    if (fromAxis <= 10.f || (fromAxis < 90.f && t <= Tune::kLightsDarkMs))
+                        CHECK(!ahead);
+                }
+                clock.Advance(100);
+            }
+        }
+        CHECK(armBearings > 60);    // both arms were found (door 36-84, approach 186-240 degrees)
+
+        // the first cone over the approach arm's axis: past the grace and the cameras' hold (about 9.2 s)
+        DungeonKit::LightClock clock(start, Tune::kLightsDegPerSec, Tune::kLightsCount, kLightsStartDirection);
+        clock.Hold(Tune::kLightsDarkMs);
+        std::uint32_t reachedAt = 0;
+        for (std::uint32_t t = 0; t <= 30000 && !reachedAt; t += 100)
+        {
+            for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                if (std::fabs(DiffDeg(kAlertSystemSpawn.o, clock.BearingOf(i))) <= half)
+                    reachedAt = t;
+            clock.Advance(100);
+        }
+        CHECK(reachedAt > Tune::kCameraGraceMs + Tune::kCameraHoldMs);
+        CHECK(reachedAt >= 9000 && reachedAt <= 9500);
+    }
+
     // R-1-B m1: the bots' band starts past a hunter's Auto Shot too-close line (5 + 2.4 + 1.5 + 4/3 = 10.23 yd).
     void TestBand()
     {
@@ -302,6 +377,7 @@ int main()
     TestSweep();
     TestTurning();
     TestBearings();
+    TestHeroicStartBearing();
     TestBand();
     TestArrival();
     return Report("gnomer_alert_test");

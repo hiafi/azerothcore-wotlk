@@ -549,7 +549,7 @@ namespace
         };
         Row const rows[] = {
             { Health::kTechbot, 30000, 312500 }, { Health::kViscousFallout, 33000, 350000 },
-            { Health::kElectrocutioner, 34000, 375000 }, { Health::kAlertSystem, 28000, 312500 },
+            { Health::kElectrocutioner, 34000, 375000 }, { Health::kAlertSystem, 28000, 281250 },
             { Health::kCrowdPummeler, 30000, 350000 }, { Health::kThermaplugg, 40000, 437500 },
         };
         for (Row const& r : rows)

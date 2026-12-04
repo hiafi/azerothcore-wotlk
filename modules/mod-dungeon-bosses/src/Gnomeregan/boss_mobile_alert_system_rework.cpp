@@ -420,7 +420,7 @@ private:
         extras.tag = LightTag(_heroic);
         extras.litAfterMs = _heroic ? Tune::kLightsDarkMs : 0;
         extras.direction = kLightsStartDirection;
-        extras.startBearing = _spot.GetOrientation();
+        extras.startBearing = AlertLightsStartBearing(_heroic, _spot.GetOrientation());     // GN2 fix A
         // HEROIC-1 fix A: strict, so a bot past the 28 yd floor walks back in (its own spot outside no longer counts
         // as safe; MechanicRegistry.h SpotBounds).
         extras.bounds = BoundsOf(FightFloorArena({ _spot.GetPositionX(), _spot.GetPositionY() }, Tune::kBotFloorYd))
@@ -659,7 +659,10 @@ private:
         DungeonKit::RegistryHit(me, targets, hit);
         me->CastSpell(me, SPELL_MA_ALARM_LOOK, true);
         ++_pulses;
-        AlertLog("alarm", Acore::StringFormat("n={} players={} pct={:.0f}", _pulses, targets.size(), hit.pct));
+        // GN2 fix E: his health and the live adds on the beat (the party's DPS from the log).
+        AlertLog("alarm", Acore::StringFormat("n={} players={} pct={:.0f} hp={:.1f}% health={} defenders={} "
+            "assistants={} left={}s", _pulses, targets.size(), hit.pct, me->GetHealthPct(), me->GetHealth(),
+            Alive(NPC_SECURITY_DEFENDER), Alive(NPC_SECURITY_ASSISTANT), _heroic ? _selfDestructLeftMs / 1000 : 0));
     }
 
     // MA7: the clock aura follows the clock (rule 25: every second and on every change).
