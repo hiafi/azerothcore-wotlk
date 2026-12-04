@@ -1,5 +1,5 @@
 // Host tests for the shared dungeon kit's two-ring mines (Gnomeregan WP-KT-G, F42; SP MT5, MT14):
-// DungeonKitMineLogic.h (MineRings, InBlast, MineBook).
+// DungeonKitMineLogic.h (MineRings, InBlast, MineBook, BlastHeat).
 #include "DungeonKitMineLogic.h"
 #include "check.h"
 #include <cstdint>
@@ -56,8 +56,29 @@ namespace
         // Re-adding an id replaces it (its clocks restart).
         b.Add(2, 10000, 3000, 1000);
         CHECK(b.Count() == 2 && !b.Armed(2, 12000) && b.Expired(11000) == (std::vector<std::uint32_t>{ 2 }));
+        CHECK(b.ArmAt(2) == 13000 && b.ArmAt(9) == 0);
         b.Clear();
         CHECK(b.Count() == 0 && b.Detonations(0, false).empty());
+    }
+
+    // GN2 A: the bots' blast rings are hot only over a detonator's bar (plus the slack), on the mines it sets off.
+    void TestHeat()
+    {
+        BlastHeat h;
+        CHECK(!h.Live(0) && h.LeftMs(0) == 0 && !h.Covers(0, 0));     // cold until a bar starts
+        h.Arm(20000, 3000, 1000, true);                                 // a 3 s bar at 20 s, 1 s slack
+        CHECK(h.Live(20000) && h.Live(23999) && !h.Live(24000));
+        CHECK(h.LeftMs(20000) == 4000 && h.LeftMs(23500) == 500 && h.LeftMs(24000) == 0);
+        CHECK(h.Covers(5000, 20000));                                   // armed long ago
+        CHECK(h.Covers(23000, 20000));                                  // arms before the land: set off too
+        CHECK(!h.Covers(23001, 20000));                                 // arms after the land: never blows
+        CHECK(!h.Covers(5000, 24000));                                  // the window is over
+        h.Stop();                                                       // a kick
+        CHECK(!h.Live(21000) && !h.Covers(5000, 21000));
+        h.Arm(40000, 3000, 1000, false);                                // every mine, armed or not
+        CHECK(h.Covers(50000, 41000));
+        h.Arm(60000, 3000, 1000, true);                                 // a new bar replaces the window
+        CHECK(h.Live(63500) && !h.Covers(63500, 61000));
     }
 }
 
@@ -66,5 +87,6 @@ int main()
     TestRings();
     TestBlast();
     TestBook();
+    TestHeat();
     return Report("kit_mines_test");
 }

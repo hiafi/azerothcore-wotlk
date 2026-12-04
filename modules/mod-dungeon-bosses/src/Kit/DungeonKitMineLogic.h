@@ -7,6 +7,8 @@
  *   InBlast      is a point inside a blast ring (2D radius, a height band)
  *   MineBook     the field's clocks: each mine's arm time and life, which are armed, which ran out, and which a
  *                detonator sets off (armed only, or every one)
+ *   BlastHeat    the window in which the bots' blast rings are hot (a detonator's bar), for fields whose blast ring
+ *                keeps the bots out only while it can go off (TwoRingMineSpec::blastHotOnDetonate)
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_MINE_LOGIC_H
@@ -103,6 +105,15 @@ namespace DungeonKit
                 [nowMs](Mine const& m) { return nowMs >= m.armAt; }));
         }
 
+        // The mine's arm time (0: no such mine).
+        std::uint32_t ArmAt(std::uint32_t id) const
+        {
+            for (Mine const& m : _mines)
+                if (m.id == id)
+                    return m.armAt;
+            return 0;
+        }
+
         std::size_t Count() const { return _mines.size(); }
         void Clear() { _mines.clear(); }
 
@@ -115,6 +126,38 @@ namespace DungeonKit
         };
 
         std::vector<Mine> _mines;
+    };
+
+    // GN2 A (Gnomeregan heroic pass 2): a blast ring that only a detonator can set off (a trip blows on the next tick,
+    // too soon for a bot to step out) keeps the bots out only over the detonator's bar. Arm(now, bar, slack) opens
+    // the window to now + bar + slack (the slack covers the land's tick); Stop closes it (a kick, or the land). A
+    // mine is covered when it will be armed when the bar lands (armedOnly: the detonator sets off armed mines only).
+    class BlastHeat
+    {
+    public:
+        void Arm(std::uint32_t nowMs, std::uint32_t barMs, std::uint32_t slackMs, bool armedOnly)
+        {
+            _landMs = nowMs + barMs;
+            _untilMs = _landMs + slackMs;
+            _armedOnly = armedOnly;
+        }
+
+        void Stop() { _untilMs = 0; }
+
+        bool Live(std::uint32_t nowMs) const { return _untilMs && nowMs < _untilMs; }
+
+        // Milliseconds of the window left (0: not live).
+        std::uint32_t LeftMs(std::uint32_t nowMs) const { return Live(nowMs) ? _untilMs - nowMs : 0; }
+
+        bool Covers(std::uint32_t armAtMs, std::uint32_t nowMs) const
+        {
+            return Live(nowMs) && (!_armedOnly || armAtMs <= _landMs);
+        }
+
+    private:
+        std::uint32_t _landMs = 0;
+        std::uint32_t _untilMs = 0;
+        bool _armedOnly = true;
     };
 }
 

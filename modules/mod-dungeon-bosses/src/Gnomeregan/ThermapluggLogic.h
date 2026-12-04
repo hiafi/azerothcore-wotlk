@@ -214,6 +214,9 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kFaceFirstMs = 10000;
         inline constexpr std::array<std::uint32_t, 3> kFaceEveryMs{ { 20000, 15000, 12000 } };
         inline constexpr std::array<std::uint32_t, 3> kOverrideEveryMs{ { 45000, 45000, 35000 } };
+        // The first Override (GN2 E3, user 2026-12-04): heroic waits until 60 s, so the lockouts of the 10, 25 and
+        // 40 s faces have run out before every face opens; normal and the hard mode open it at their period.
+        inline constexpr std::array<std::uint32_t, 3> kOverrideFirstMs{ { 45000, 60000, 35000 } };
         inline constexpr std::uint32_t kOverrideFacesNormal = 3;        // heroic and up: every closed face (0)
 
         // MT2 the chutes
@@ -221,6 +224,10 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kBigOneEveryMs = 16000;
         inline constexpr std::uint32_t kStickyEveryMs = 8000;
         inline constexpr std::uint32_t kBombFirstAfterOpenMs = 2000;    // (guess) SP MT2
+        // The Big One's face builds its first one this long after it opens (GN2 E1, user 2026-12-04): a prompt plate
+        // (every trip takes 2.3 s or more) shuts the face before The Big One leaves it. Heroic only; normal's face 06
+        // builds Walking Bombs (kBombFirstAfterOpenMs), and the hard mode keeps the 2 s (at least heroic's pressure).
+        inline constexpr std::array<std::uint32_t, 3> kBigOneFirstAfterOpenMs{ { 2000, 6000, 2000 } };
         inline constexpr std::uint32_t kBombCapNormal = 8;              // heroic and up: no cap (rule 23)
 
         // MT3 the Walking Bomb (s7 #31 B: 4.6 yd/s, so the 37 yd walk from the alcove mouth stays 8 s)
@@ -233,6 +240,9 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kBombFuseMs = 60000;             // (switch, unruled) a kited bomb blows then
         inline constexpr std::uint32_t kBombRingWarnMs = 120000;        // the outline never resolves (canceled first)
         inline constexpr bool kDrawBombRings = true;
+        // The bots' keep-away (TAG_MT_BOMB_RUN) starts only once the bomb is this close to its target (GN2 C, user
+        // 2026-12-04): about 2.5 s of walk at 4.6 yd/s, so only the bombs closing in make carriers, not every walk.
+        inline constexpr float kBombKeepAwayFromYd = 12.f;
         inline constexpr std::uint32_t kBombDespawnMs = 1500;           // the body after its blast look
         inline constexpr std::uint32_t kStopOnControlMs = 1000;         // a stun or a toss halts it (a reward)
 
@@ -276,6 +286,9 @@ namespace GnomerThermaplugg
         inline constexpr float kBigOneYd = 8.f;
         inline constexpr float kBigOnePct = 100.f;
         inline constexpr float kBigOneArriveYd = 1.5f;                  // the log's "arrived" (BigOneBlows)
+        // The bots drop their plate jobs (the plates' Soaks become human-only) this long before a Big One lands, so
+        // they stack (GN2 D, user 2026-12-04). Humans may still touch a plate.
+        inline constexpr std::uint32_t kBigOnePlatePauseMs = 5000;
 
         // MT14 Remote Detonator (heroic)
         inline constexpr std::uint32_t kDetonatorCastMs = 3000;
@@ -299,6 +312,11 @@ namespace GnomerThermaplugg
         static_assert(kDetonatorCastMs >= kWarningFloorMs, "the Remote Detonator's bar is no less than 1.5 s");
         static_assert(kKnockEveryMs >= kKnockFirstMs, "Knock Away");
         static_assert(kMineBlastYd > kMineTriggerYd, "ruling 41: the blast ring is larger than the trigger ring");
+        static_assert(kBombKeepAwayFromYd > kBombBlastYd, "the keep-away starts before the bomb is in blast reach");
+        static_assert(kBigOneFirstAfterOpenMs[1] >= 6000, "GN2 E1: heroic's Big One waits 6 s after its face opens");
+        static_assert(kOverrideFirstMs[0] == kOverrideEveryMs[0], "normal's first Override is unchanged");
+        static_assert(kBigOneFirstAfterOpenMs[2] <= kBigOneFirstAfterOpenMs[1]
+            && kOverrideFirstMs[2] <= kOverrideFirstMs[1], "the hard mode is at least as hard as heroic");
     }
 
     // One mode's numbers (SP 1632-1644, and 1799's hard mode column; ruling 53).
@@ -306,6 +324,7 @@ namespace GnomerThermaplugg
     {
         std::uint32_t faceEveryMs;
         std::uint32_t overrideEveryMs;
+        std::uint32_t overrideFirstMs;      // the first Override's time in the pull
         std::uint32_t overrideFaces;        // 0: every closed face
         std::uint32_t bombCap;              // 0: no cap
         std::uint32_t bombHealth;
@@ -327,6 +346,7 @@ namespace GnomerThermaplugg
         return ModeValues{
             Tune::kFaceEveryMs[i],
             Tune::kOverrideEveryMs[i],
+            Tune::kOverrideFirstMs[i],
             normal ? Tune::kOverrideFacesNormal : 0,
             normal ? Tune::kBombCapNormal : 0,
             mode == Mode::HardMode ? GnomereganRework::Health::kWalkingBombHardMode
@@ -348,6 +368,12 @@ namespace GnomerThermaplugg
     {
         return type == BombType::BigOne ? Tune::kBigOneEveryMs
             : type == BombType::Sticky ? Tune::kStickyEveryMs : Tune::kBombEveryMs;
+    }
+
+    // MT2: how long after its face opens a chute builds its first bomb (GN2 E1: The Big One waits longer on heroic).
+    constexpr std::uint32_t FirstBuildAfterOpenMs(Mode mode, BombType type)
+    {
+        return type == BombType::BigOne ? Tune::kBigOneFirstAfterOpenMs[ModeIndex(mode)] : Tune::kBombFirstAfterOpenMs;
     }
 
     // The blast of a walking bomb type: the spell, its school (SharedDefines SpellSchools) and its rider.
@@ -454,6 +480,19 @@ namespace GnomerThermaplugg
     constexpr bool BigOneBlows(std::uint64_t ageMs, std::uint32_t stackMs)
     {
         return ageMs >= stackMs;
+    }
+
+    // GN2 D: the plates are human-only while a Big One is within its last kBigOnePlatePauseMs (it has not blown yet).
+    constexpr bool BigOnePausesPlates(std::uint64_t ageMs, std::uint32_t stackMs)
+    {
+        return ageMs < stackMs && ageMs + Tune::kBigOnePlatePauseMs >= stackMs;
+    }
+
+    // GN2 C: a walking bomb's keep-away on its target starts once the bomb is within kBombKeepAwayFromYd of it, and
+    // stays until the bomb blows or changes target (no flicker when the target runs).
+    constexpr bool BombKeepAwayDue(bool alreadyOn, float bombToTargetYd)
+    {
+        return alreadyOn || bombToTargetYd <= Tune::kBombKeepAwayFromYd;
     }
 
     // Milliseconds a walker needs over `distanceYd` at `speedYdPerSec`.

@@ -131,6 +131,9 @@ namespace
         // SP 1632-1644 (normal and heroic)
         CHECK(n.faceEveryMs == 20000 && h.faceEveryMs == 15000);
         CHECK(n.overrideEveryMs == 45000 && h.overrideEveryMs == 45000);
+        // GN2 E3: heroic's first Override at 60 s (the 10/25/40 s lockouts have run out); normal's stays at 45 s
+        CHECK(n.overrideFirstMs == 45000 && n.overrideFirstMs == n.overrideEveryMs);
+        CHECK(h.overrideFirstMs == 60000);
         CHECK(n.overrideFaces == 3 && h.overrideFaces == 0);
         CHECK(n.bombCap == 8 && h.bombCap == 0);
         CHECK(n.bombHealth == 400 && h.bombHealth == 6250);
@@ -147,6 +150,7 @@ namespace
         // SP 1799 and ruling 53: the hard mode at or above heroic on every value (the lockout held equal)
         CHECK(m.faceEveryMs == 12000 && m.faceEveryMs <= h.faceEveryMs);
         CHECK(m.overrideEveryMs == 35000 && m.overrideEveryMs <= h.overrideEveryMs);
+        CHECK(m.overrideFirstMs == 35000 && m.overrideFirstMs <= h.overrideFirstMs);
         CHECK(m.overrideFaces == 0 && m.bombCap == 0);
         CHECK(m.bombHealth == 8750 && m.bombHealth >= h.bombHealth);
         CHECK(m.blastPct == 70.f && m.blastPct >= h.blastPct);
@@ -169,6 +173,48 @@ namespace
         CHECK(Tune::kBigOnePct == 100.f && Tune::kBigOneSpeedYdPerSec == 3.f);
         CHECK(Tune::kKnockFirstMs == 3000 && Tune::kKnockEveryMs == 15000);
         CHECK(Tune::kFaceFirstMs == 10000 && Tune::kMineFirstMs == 8000 && Tune::kDetonatorFirstMs == 20000);
+    }
+
+    // GN2 E1 (first bomb after a face opens), C (the keep-away starts within 12 yd), D (plates human-only in a Big
+    // One's last 5 s).
+    void TestHeroicPass2()
+    {
+        // E1: heroic's Big One waits 6 s after its face opens; every other chute, and every normal face, 2 s.
+        CHECK(Tune::kBombFirstAfterOpenMs == 2000);
+        CHECK(FirstBuildAfterOpenMs(Mode::Heroic, BombType::BigOne) == 6000);
+        CHECK(FirstBuildAfterOpenMs(Mode::Heroic, FaceBomb(Mode::Heroic, 5)) == 6000);
+        for (std::uint32_t face = 0; face < kFaceCount; ++face)
+        {
+            CHECK(FirstBuildAfterOpenMs(Mode::Normal, FaceBomb(Mode::Normal, face)) == 2000);
+            if (face != 5)
+                CHECK(FirstBuildAfterOpenMs(Mode::Heroic, FaceBomb(Mode::Heroic, face)) == 2000);
+            CHECK(FirstBuildAfterOpenMs(Mode::HardMode, FaceBomb(Mode::HardMode, face))
+                <= FirstBuildAfterOpenMs(Mode::Heroic, FaceBomb(Mode::Heroic, face)));
+        }
+        // The slowest plate trip of the GN2 run (2.3 s) beats the heroic Big One's first build; it never beat 2 s.
+        CHECK(2300 < FirstBuildAfterOpenMs(Mode::Heroic, BombType::BigOne));
+
+        // E3 on the beat clock: heroic's faces at 10, 25, 40 and 55 s all come before the first Override, and the
+        // 10 s face's 30 s lockout has run out by then.
+        ModeValues const h = ValuesFor(Mode::Heroic);
+        CHECK(Tune::kFaceFirstMs + 3 * h.faceEveryMs < h.overrideFirstMs);
+        CHECK(Tune::kFaceFirstMs + Tune::kLockedOutMs < h.overrideFirstMs);
+        CHECK(NextDue(h.overrideFirstMs, h.overrideEveryMs, h.overrideFirstMs) == 105000);    // then every 45 s
+
+        // C: the keep-away starts at 12 yd (about 2.5 s of walk) and never drops once on.
+        CHECK(!BombKeepAwayDue(false, 37.f) && !BombKeepAwayDue(false, 12.1f));
+        CHECK(BombKeepAwayDue(false, 12.f) && BombKeepAwayDue(false, 3.f));
+        CHECK(BombKeepAwayDue(true, 30.f));
+        std::uint32_t const lead = WalkMs(Tune::kBombKeepAwayFromYd - Tune::kBombReachYd, Tune::kBombSpeedYdPerSec);
+        CHECK(lead >= kWarningFloorMs && lead <= 2500);
+
+        // D: the plates pause over the Big One's last 5 s, never before and never after it blew.
+        std::uint32_t const stack = 12300;
+        CHECK(!BigOnePausesPlates(0, stack) && !BigOnePausesPlates(7299, stack));
+        CHECK(BigOnePausesPlates(7300, stack) && BigOnePausesPlates(12299, stack));
+        CHECK(!BigOnePausesPlates(12300, stack) && !BigOnePausesPlates(20000, stack));
+        CHECK(BigOnePausesPlates(0, 4000));                             // a short walk: the whole walk
+        CHECK(Tune::kBigOnePlatePauseMs == 5000);
     }
 
     void TestRoom()
@@ -335,6 +381,14 @@ namespace
         std::size_t const onEnd = boss.find("package->OnEnd(*this, won)");
         std::size_t const despawn = boss.find("summons.DespawnAll()", cleanup);
         CHECK(cleanup != std::string::npos && onEnd > cleanup && despawn > onEnd);
+        // GN2: the mines' blast ring is detonator-only, the bar heats and cools it, the first Override is its own
+        // value, the Big One's first build is per type, and the plates pause
+        CHECK(boss.find("spec.blastHotOnDetonate = true") != std::string::npos);
+        CHECK(boss.find("_mines.HeatBlastRings(me") != std::string::npos);
+        CHECK(boss.find("_mines.CoolBlastRings(me)") != std::string::npos);
+        CHECK(boss.find("_overrideDueMs = v.overrideFirstMs") != std::string::npos);
+        CHECK(boss.find("FirstBuildAfterOpenMs(_mode, FaceBomb(_mode, face))") != std::string::npos);
+        CHECK(boss.find("UpdatePlatePause();") != std::string::npos);
         // rule 32: no victimless MoveChase on a bomb; no gear bomb entry
         CHECK(boss.find("->MoveChase(") == std::string::npos);
         CHECK(boss.find("301100") == std::string::npos);
@@ -354,6 +408,7 @@ int main()
     TestSlice();
     TestFacesAndBombs();
     TestModeValues();
+    TestHeroicPass2();
     TestRoom();
     TestClockAndPicks();
     TestBlasts();

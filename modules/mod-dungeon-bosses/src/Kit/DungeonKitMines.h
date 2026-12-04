@@ -11,6 +11,11 @@
  *                 with RegistryHit (damage, Weakened, rider, ledger) on the next Update (never inside the registry's
  *                 own resolve callback, rule 11). Detonate / DetonateAll (the Remote Detonator) blow them up now.
  *                 A mine whose life runs out goes without a blast.
+ *                 blastHotOnDetonate (GN2 A): the drawn outline is a Decoy (players see it, bots never do) and the
+ *                 bots' blast Zone (NoTelegraph, configureBlast's options) lives only while HeatBlastRings' window is
+ *                 open (a detonator's bar), on the mines that bar sets off; CoolBlastRings (a kick) or the land drops
+ *                 it.
+ *                 Only the trigger ring keeps the bots out the rest of the time (a trip blows on the next tick).
  *
  * Owned by one AI: Configure at the pull, Update from UpdateAI, Clear from Reset, JustDied and EnterEvadeMode. Never
  * call Add, Detonate or DetonateAll from a registry callback (OnResolve, OnHit): queue it. Lambdas capture guids only.
@@ -19,6 +24,8 @@
  *     _mines.Configure({ .triggerYd = 3.f, .blastYd = 6.f, .arm = 3000ms, .grace = 500ms, .life = 45000ms,
  *         .pct = 40.f, .dungeon = "gnomer-build", .boss = "thermaplugg", .name = "mine" });
  *     _mines.Add(me, player->GetPosition());
+ *     _mines.HeatBlastRings(me, 3000ms);                          // blastHotOnDetonate: the bar starts
+ *     _mines.CoolBlastRings(me);                                  // the bar was kicked
  *     _mines.DetonateAll(me);                                     // MT14, armed mines only
  */
 
@@ -57,10 +64,15 @@ namespace DungeonKit
         uint32 rider = 0;
         // Looks: the trigger ring is the registry mine's; the blast ring an outline (false: NoTelegraph, bots only).
         bool drawBlast = true;
+        // GN2 A: the bots keep out of the blast ring only while a detonator's bar can set it off (HeatBlastRings);
+        // false: the blast ring keeps them out for the mine's whole life (the old behavior).
+        bool blastHotOnDetonate = false;
+        Milliseconds hotSlack{ 1000 };          // the hot window outlives the bar by this (the land's tick)
         std::optional<BossMechanics::Color> triggerColor;
         std::optional<BossMechanics::Color> blastColor;
         uint32 tag = 0;
-        // Extra registry options on every trigger mine and every blast ring (Within, ZTolerance ...).
+        // Extra registry options on every trigger mine and every bots' blast ring (Within, ZTolerance ...). With
+        // blastHotOnDetonate they go on the hot ring, never on the drawn Decoy outline.
         std::function<void(BossMechanics::MechanicRef&)> configureTrigger;
         std::function<void(BossMechanics::MechanicRef&)> configureBlast;
         // A registry callback for each player the blast hits (Voltage +1 per player hit). Capture guids only.
@@ -91,6 +103,13 @@ namespace DungeonKit
         bool Detonate(Creature* owner, uint32 id);
         // MT14: blows up the armed mines (every mine with armedOnly false) now; returns how many.
         uint32 DetonateAll(Creature* owner, bool armedOnly = true);
+        // GN2 A: a detonator's bar of `bar` starts: the blastHotOnDetonate mines it will set off get the bots' blast
+        // Zone until the bar plus the slack ends, CoolBlastRings or their blast (mines laid meanwhile too). Returns
+        // how many rings went hot.
+        uint32 HeatBlastRings(Creature* owner, Milliseconds bar, bool armedOnly = true);
+        // The bar ended without a land (a kick): every hot ring goes.
+        void CoolBlastRings(Creature* owner);
+        std::size_t HotCount() const;
         // Mine `id` goes without a blast.
         void Remove(Creature* owner, uint32 id);
         void Clear(Creature* owner);
@@ -102,6 +121,7 @@ namespace DungeonKit
         std::optional<Position> PositionOf(uint32 id) const;
         BossMechanics::MechanicHandle TriggerOf(uint32 id) const;
         BossMechanics::MechanicHandle BlastRingOf(uint32 id) const;
+        BossMechanics::MechanicHandle HotRingOf(uint32 id) const;
 
     private:
         struct Entry
@@ -110,14 +130,18 @@ namespace DungeonKit
             Position at;
             TwoRingMineSpec spec;
             BossMechanics::MechanicHandle trigger;
-            BossMechanics::MechanicHandle ring;
+            BossMechanics::MechanicHandle ring;     // the persistent blast ring (a Decoy with blastHotOnDetonate)
+            BossMechanics::MechanicHandle hot;      // blastHotOnDetonate: the bots' blast Zone while the bar runs
         };
 
         void Blast(Creature* owner, uint32 id, bool tripped);
         void Drop(Creature* owner, uint32 id);
+        void Heat(Creature* owner, Entry& e);
+        void CoolAll(Creature* owner);
 
         TwoRingMineSpec _spec;
         MineBook _book;
+        BlastHeat _heat;
         std::vector<Entry> _mines;
         // Ids the registry's mines reported set off (their OnResolve holds a weak_ptr to this queue).
         std::shared_ptr<std::vector<uint32>> _tripped = std::make_shared<std::vector<uint32>>();
