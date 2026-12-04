@@ -351,6 +351,9 @@ namespace GnomereganMachines
         uint32 markerMs = 1500;         // the live marker: normal 1.5 s, heroic 0.8 s
         uint32 gapMs = 2000;            // punches apart: normal 2 s, heroic 1.2 s, the hard mode 2.5 s
         bool drawAllAtOnce = false;     // the hard mode: every shape drawn at the call, numbered in order
+        // HEROIC-8 D: 0 (the hard mode fist, Pummeler normal): the whole chain reaches the bots at the call; N: each
+        // punch N punches before its strike (the kit's CalledCombinationSpec::lookAheadPunches; Pummeler heroic 2).
+        uint8 lookAheadPunches = 0;
         std::array<float, kPunchShapeCount> pct{};      // % of the reference row by PunchShape
         bool weakened = true;
         std::optional<uint8> callEmoteGroup;            // Pummeler line 0; Thermaplugg line 11

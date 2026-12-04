@@ -24,6 +24,7 @@
 #include "CharmInfo.h"
 #include "Creature.h"
 #include "HunterMechanics.h"
+#include "LandingMechanics.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "Pet.h"
@@ -559,7 +560,9 @@ class spell_hun_kill_command_rework : public SpellScript
         {
             LOG_ERROR("scripts.hunter", "Kill Command: teleport spell {} failed for pet {}, using NearTeleportTo",
                 Hunter::SPELL_KILL_COMMAND_TELEPORT, pet->GetEntry());
-            Position pos = target->GetNearPosition(pet->GetCombatReach() + target->GetCombatReach(), M_PI);
+            // HEROIC-8 B: in front of a target marked "land in front" (a boss over an edge)
+            Position pos = LandingMechanics::NearPositionBehind(pet, target,
+                pet->GetCombatReach() + target->GetCombatReach());
             pet->NearTeleportTo(pos);
         }
 

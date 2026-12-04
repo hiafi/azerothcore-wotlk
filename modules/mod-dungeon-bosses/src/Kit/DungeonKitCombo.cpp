@@ -85,55 +85,19 @@ namespace DungeonKit
         _elapsedMs = 0;
         _active = true;
 
-        // The whole chain for the bots, now: one hidden real Zone per shape, resolving at its strike.
-        std::weak_ptr<State> const weak = _state;
+        // The bots' hidden real Zones: the whole chain now (no look-ahead), or each punch's from Update.
         for (uint8 i = 0; i < _punches.size(); ++i)
-        {
-            Step const& step = _punches[i];
-            for (std::size_t k = 0; k < step.placed.size(); ++k)
-            {
-                ComboShape const& shape = _spec.shapes[step.punch.shapes[k]];
-                BossMechanics::MechanicRef ref = Mechanic::Zone(owner, ZoneSpecOf(step.placed[k]),
-                    Milliseconds(_times[i].strikeAt));
-                if (!ref.IsValid())
-                    continue;
-                ref.NoTelegraph().ZTolerance(_spec.zTolerance);
-                if (shape.pct > 0.f)
-                    ref.Damage(shape.pct).School(shape.school);
-                if (shape.tankPct >= 0.f)
-                    ref.TankDamage(shape.tankPct);
-                if (shape.spellId)
-                    ref.Spell(shape.spellId);
-                if (shape.weakened)
-                    ref.Weakened();
-                if (shape.rider)
-                    ref.Rider(shape.rider);
-                if (shape.color)
-                    ref.Color(*shape.color);
-                if (_spec.tag)
-                    ref.Tag(_spec.tag);
-                ref.OnResolve([weak, i](BossMechanics::ResolveResult const& r)
-                {
-                    std::shared_ptr<State> s = weak.lock();
-                    if (!s)
-                        return;
-                    ++s->resolved;
-                    for (ObjectGuid const& hit : r.hits)
-                        if (hit.IsPlayer() && i < s->landed.size())
-                            s->landed[i] = true;
-                });
-                if (shape.configure)
-                    shape.configure(ref);
-                _real.push_back(ref.Handle());
-            }
-        }
+            if (_elapsedMs >= ComboRegisterAt(_spec.timing, _times[i], _spec.lookAheadPunches))
+                Register(owner, i);
 
         std::string chain;
         for (Step const& step : _punches)
             chain += (chain.empty() ? "" : ",") + ShapeNames(_spec, step.punch);
-        Say(_spec, "start", Acore::StringFormat("punches={} chain={} frame=({:.1f}, {:.1f}) facing={:.0f}deg last={}ms",
-            _punches.size(), chain, _frame.origin.x, _frame.origin.y, _frame.facing * 180.f / kPi,
-            _times.back().strikeAt));
+        // look_ahead=0: the whole chain was registered now (lead 0); otherwise each punch `lead` ms before its strike.
+        uint32 const lead = _spec.lookAheadPunches ? ComboRegisterLeadMs(_spec.timing, _spec.lookAheadPunches) : 0;
+        Say(_spec, "start", Acore::StringFormat("punches={} chain={} frame=({:.1f}, {:.1f}) facing={:.0f}deg last={}ms "
+            "look_ahead={} lead={}ms", _punches.size(), chain, _frame.origin.x, _frame.origin.y,
+            _frame.facing * 180.f / kPi, _times.back().strikeAt, _spec.lookAheadPunches, lead));
         Update(owner, 0);   // the calls and markers due now (AllAtOnce draws every call at once)
         return true;
     }
@@ -146,6 +110,8 @@ namespace DungeonKit
         for (uint8 i = 0; i < _punches.size() && _active; ++i)
         {
             PunchTimes const& t = _times[i];
+            if (!_punches[i].registered && _elapsedMs >= ComboRegisterAt(_spec.timing, t, _spec.lookAheadPunches))
+                Register(owner, i);
             if (!_punches[i].called && _elapsedMs >= t.callFrom)
                 Call(owner, i);
             if (!_punches[i].live && _elapsedMs >= t.liveFrom)
@@ -158,6 +124,51 @@ namespace DungeonKit
         uint32 const last = _times.back().strikeAt;
         if (_elapsedMs >= last && (_state->resolved >= _real.size() || _elapsedMs >= last + kEndSlackMs))
             Finish(owner);
+    }
+
+    // Punch i's hidden real Zones for the bots: one per shape, NoTelegraph, resolving at its strike.
+    void CalledCombination::Register(Creature* owner, uint8 i)
+    {
+        Step& step = _punches[i];
+        step.registered = true;
+        uint32 const untilStrike = _times[i].strikeAt > _elapsedMs ? _times[i].strikeAt - _elapsedMs : 0;
+        std::weak_ptr<State> const weak = _state;
+        for (std::size_t k = 0; k < step.placed.size(); ++k)
+        {
+            ComboShape const& shape = _spec.shapes[step.punch.shapes[k]];
+            BossMechanics::MechanicRef ref = Mechanic::Zone(owner, ZoneSpecOf(step.placed[k]),
+                Milliseconds(untilStrike));
+            if (!ref.IsValid())
+                continue;
+            ref.NoTelegraph().ZTolerance(_spec.zTolerance);
+            if (shape.pct > 0.f)
+                ref.Damage(shape.pct).School(shape.school);
+            if (shape.tankPct >= 0.f)
+                ref.TankDamage(shape.tankPct);
+            if (shape.spellId)
+                ref.Spell(shape.spellId);
+            if (shape.weakened)
+                ref.Weakened();
+            if (shape.rider)
+                ref.Rider(shape.rider);
+            if (shape.color)
+                ref.Color(*shape.color);
+            if (_spec.tag)
+                ref.Tag(_spec.tag);
+            ref.OnResolve([weak, i](BossMechanics::ResolveResult const& r)
+            {
+                std::shared_ptr<State> s = weak.lock();
+                if (!s)
+                    return;
+                ++s->resolved;
+                for (ObjectGuid const& hit : r.hits)
+                    if (hit.IsPlayer() && i < s->landed.size())
+                        s->landed[i] = true;
+            });
+            if (shape.configure)
+                shape.configure(ref);
+            _real.push_back(ref.Handle());
+        }
     }
 
     void CalledCombination::Call(Creature* owner, uint8 i)

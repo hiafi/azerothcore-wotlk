@@ -22,6 +22,7 @@
 #include "GroupReference.h"
 #include "Item.h"
 #include "ItemTemplate.h"
+#include "LandingMechanics.h"
 #include "Map.h"
 #include "MotionMaster.h"
 #include "MoveSpline.h"
@@ -486,7 +487,8 @@ namespace
     bool GetDeathFromAboveLanding(Player const* rogue, Position const& from, Unit const* target, float& x, float& y,
         float& z)
     {
-        float const angle = from.GetAngle(target);
+        // Custom: HEROIC-8 B - a target marked "land in front" (a boss over an edge): short of it, on the rogue's side
+        float const angle = from.GetAngle(target) + (LandingMechanics::LandsInFront(target) ? float(M_PI) : 0.0f);
         x = target->GetPositionX() + RogueData::DFA_LANDING_PAST_YD * std::cos(angle);
         y = target->GetPositionY() + RogueData::DFA_LANDING_PAST_YD * std::sin(angle);
         z = target->GetPositionZ();
@@ -2344,7 +2346,7 @@ namespace Rogue
             return;
 
         // The clone (P0 shape): behind the target, the rogue's look and weapons, the shadow tint, one swing.
-        float const angle = victim->GetOrientation() + float(M_PI);
+        float const angle = victim->GetOrientation() + LandingMechanics::RearAngle(victim);    // HEROIC-8 B: marker
         float const x = victim->GetPositionX() + RogueData::AKAARI_CLONE_BEHIND_YD * std::cos(angle);
         float const y = victim->GetPositionY() + RogueData::AKAARI_CLONE_BEHIND_YD * std::sin(angle);
         float z = victim->GetPositionZ();

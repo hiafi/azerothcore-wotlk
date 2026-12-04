@@ -30,6 +30,7 @@
 #include "GridNotifiers.h"
 #include "Group.h"
 #include "InstanceScript.h"
+#include "LandingMechanics.h" // Custom: HEROIC-8 B - the "land in front" marker
 #include "Log.h"
 #include "LootMgr.h"
 #include "MageMechanics.h"
@@ -1807,6 +1808,8 @@ void Spell::SelectImplicitTargetDestTargets(SpellEffIndex effIndex, SpellImplici
 
             Position pos = dest._position;
             target->MovePositionToFirstCollision(pos, dist, angle);
+            // Custom: HEROIC-8 B - a rear dest on a creature marked "land in front" (over an edge) lands in front
+            LandingMechanics::MoveRearDestInFront(m_caster, target, pos, dist, angle);
 
             dest.Relocate(pos);
             break;

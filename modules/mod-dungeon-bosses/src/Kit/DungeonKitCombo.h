@@ -6,7 +6,8 @@
  *   CalledCombination  a chain of punches on a frame (a reference point and a facing: the pocket's center line, the
  *                      line from a Gnome Face through the room's center). Each punch is one shape, or several at once
  *                      (the One-Two). At Start the whole chain is registered for the bots: one real Zone per shape,
- *                      NoTelegraph, resolving at its strike (damage, Weakened, rider, the shape's own options). The
+ *                      NoTelegraph, resolving at its strike (damage, Weakened, rider, the shape's own options); with
+ *                      lookAheadPunches set, each punch's Zones a look-ahead before its strike instead. The
  *                      players see the calls (Decoy Zones in the call color, outline only: in order, or all at once
  *                      with numbered markers) and each punch's live marker (a Decoy with the fill, liveMs before the
  *                      strike); a Decoy hits nobody and the bots never see it. A punch has landed when its real Zone
@@ -78,6 +79,10 @@ namespace DungeonKit
         std::vector<ComboShape> shapes;
         ComboTiming timing;
         float zTolerance = 6.f;                 // every Zone's height band
+        // HEROIC-8 D: 0 (default): the whole chain's real Zones are registered at Start. N > 0: each punch's real Zone
+        // is registered N punches (N x spacingMs, at least callMs + liveMs) before its strike (ComboRegisterAt), so the
+        // bots plan for the next punches, not the whole chain. The players' calls and markers are unchanged.
+        uint8 lookAheadPunches = 0;
         bool drawCalls = true;
         bool callFill = false;                  // false: the calls are outlines (a flash, not a warning)
         std::optional<BossMechanics::Color> callColor;
@@ -136,11 +141,13 @@ namespace DungeonKit
         {
             ComboPunch punch;
             std::vector<PlacedShape> placed;
+            bool registered = false;
             bool called = false;
             bool live = false;
             bool struck = false;
         };
 
+        void Register(Creature* owner, uint8 i);
         void Call(Creature* owner, uint8 i);
         void Live(Creature* owner, uint8 i);
         void Strike(Creature* owner, uint8 i);

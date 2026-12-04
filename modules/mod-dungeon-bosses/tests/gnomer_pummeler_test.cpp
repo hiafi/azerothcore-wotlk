@@ -59,6 +59,83 @@ namespace
         CHECK(Near(kSpotDepthYd, 4.78f, 0.05f));
     }
 
+    // HEROIC-8 F: the arena polygon's north edge on the glass face: the lip row (x -884.8 to -883.6) is inside, where
+    // melee and the tank stand; the face itself bounds it; his spot stays outside.
+    void TestPocketLip()
+    {
+        Arena const pocket = PocketArena();
+        CHECK(pocket.Contains({ -884.2f, 372.0f }, kPocketFloorZ));         // gn2-r9's melee (was 0.66 yd outside)
+        CHECK(pocket.Contains({ -884.9f, 364.0f }, kPocketFloorZ));
+        CHECK(pocket.Contains({ -885.5f, 356.0f }, kPocketFloorZ));
+        CHECK(pocket.Contains({ -884.0f, 369.0f }, kPocketFloorZ));
+        CHECK(!pocket.Contains({ -883.0f, 364.0f }, kPocketFloorZ));        // past the face
+        CHECK(!pocket.Contains(kPummelerSpot.XY(), kPocketFloorZ));         // his spot is behind the face
+        for (float y = 352.f; y <= 370.f; y += 0.5f)
+        {
+            CHECK(pocket.Contains({ GlassFaceX(y) - 0.2f, y }, kPocketFloorZ));
+            CHECK(!pocket.Contains({ GlassFaceX(y) + 0.6f, y }, kPocketFloorZ));
+        }
+        // Every cell of the arena is in the box (the damage filter never zeroes a player the arena holds).
+        for (Vec2 const& c : PocketCells())
+            CHECK(InPocketBox(c.x, c.y, kPocketFloorZ));
+    }
+
+    // HEROIC-8 A: stranded off the pocket (the air behind him, under the pocket's band, the lower room right under
+    // him) within 20 yd of his spot, and where the rescue puts them.
+    void TestStranded()
+    {
+        CHECK(StrandedOffThePocket(-871.7f, 361.3f, -277.4f));              // gn2-r9: Klethul after the Ambush
+        CHECK(StrandedOffThePocket(-871.7f, 361.3f, -270.f));               // the same spot at pocket height
+        CHECK(StrandedOffThePocket(-877.f, 364.f, -316.4f));                // fell to the lower floor under him
+        CHECK(StrandedOffThePocket(-886.f, 364.f, -292.25f));               // the shelf under the lip
+        CHECK(!StrandedOffThePocket(-884.2f, 372.0f, -272.3f));             // melee on the lip
+        CHECK(!StrandedOffThePocket(kPummelerFrameOrigin.x, kPummelerFrameOrigin.y, kPocketFloorZ));
+        CHECK(!StrandedOffThePocket(kPummelerChestSpot.x, kPummelerChestSpot.y, kPocketFloorZ));
+        CHECK(!StrandedOffThePocket(-903.f, 326.f, -272.4f));               // the east corridor
+        CHECK(!StrandedOffThePocket(-864.4f, 394.9f, -316.4f));             // the lower room, 37 yd off his spot
+        CHECK(!StrandedOffThePocket(-877.f, 364.f, -330.f));                // under the lower floor: not ours
+        CHECK(!StrandedOffThePocket(-877.f, 364.f, -250.f));                // above the pocket's band
+        // No pocket cell is stranded, at the floor or a jump above it.
+        for (Vec2 const& c : PocketCells())
+        {
+            CHECK(!StrandedOffThePocket(c.x, c.y, kPocketFloorZ));
+            CHECK(!StrandedOffThePocket(c.x, c.y, kPocketFloorZ + 3.f));
+        }
+        // The rescue point: on the pocket floor, 4 yd south of the frame origin, out of the stranded rule, facing him.
+        Point3 const to = RescuePoint();
+        CHECK(Near(to.x, kPummelerFrameOrigin.x - 4.f) && Near(to.y, kPummelerFrameOrigin.y));
+        CHECK(PocketArena().Contains(to.XY(), to.z) && FromThePocket(to.x, to.y, to.z));
+        CHECK(!StrandedOffThePocket(to.x, to.y, to.z));
+        CHECK(to.z > kPocketFloorZ);
+        CHECK(std::cos(to.o) > 0.9f);                                       // north, at the glass
+    }
+
+    // HEROIC-8 A and F: one event per key per period (the filter line per attacker, the rescue per player).
+    void TestKeyedThrottle()
+    {
+        KeyedThrottle<int> t;
+        CHECK(t.Due(1, 0, Tune::kFilterLogMs));
+        CHECK(!t.Due(1, 4999, Tune::kFilterLogMs));
+        CHECK(t.Due(2, 4999, Tune::kFilterLogMs));                          // a second attacker is not hidden
+        CHECK(t.Due(1, 5000, Tune::kFilterLogMs));
+        CHECK(!t.Due(2, 9000, Tune::kFilterLogMs) && t.Due(2, 9999, Tune::kFilterLogMs));
+        CHECK(t.Size() == 2);
+        t.Clear();
+        CHECK(t.Size() == 0 && t.Due(1, 0, Tune::kRescueRetryMs) && !t.Due(1, 1999, Tune::kRescueRetryMs));
+    }
+
+    // HEROIC-8 D: heroic registers each punch 2 punches ahead (2.4 s, more than a lone punch's 1.8 s); normal keeps
+    // the whole chain at the call.
+    void TestLookAhead()
+    {
+        CHECK(Tune::kLookAheadPunches.normal == 0 && Tune::kLookAheadPunches.heroic == 2);
+        DungeonKit::ComboTiming const h = PummelerTiming(true);
+        CHECK(DungeonKit::ComboRegisterLeadMs(h, Tune::kLookAheadPunches.heroic) == 2400);
+        CHECK(DungeonKit::ComboRegisterLeadMs(h, Tune::kLookAheadPunches.heroic) >= h.callMs + h.liveMs);
+        for (DungeonKit::PunchTimes const& p : DungeonKit::ComboTimeline(PummelerTiming(false), 4))
+            CHECK(DungeonKit::ComboRegisterAt(PummelerTiming(false), p, Tune::kLookAheadPunches.normal) == 0);
+    }
+
     // Section 7 #27 A, rule 33: reach 10 at scale 5, never below, grown above; melee to 11.9 yd on the floor, hunters
     // too close inside 17.2 yd; the stock 8.25 (1.65 x 5) would give 10.0 yd.
     void TestWindowReach()
@@ -103,6 +180,17 @@ namespace
         CHECK(!FromThePocket(-877.f, 364.f, -316.f));                   // right under him
         CHECK(!FromThePocket(-903.f, 326.f, -272.4f));                  // the east corridor (the door route)
         CHECK(!FromThePocket(kPummelerSpot.x, kPummelerSpot.y, kPummelerSpot.z));    // his own spot (his pets: none)
+        // HEROIC-8 F: the box's north side is the glass face. The lip row counts (gn2-r9's melee at (-884.2, 372.0),
+        // gn2-r6's filtered paladin at (-884.0, 377.1)); the air past the face does not (gn2-r9's rogue).
+        CHECK(FromThePocket(-884.2f, 372.0f, -272.3f));
+        CHECK(FromThePocket(-884.2f, 371.9f, -272.3f));
+        CHECK(FromThePocket(-884.0f, 377.1f, -272.3f));
+        CHECK(FromThePocket(-884.8f, 364.0f, -272.3f));                 // the lip row at his spot
+        CHECK(!FromThePocket(-883.0f, 352.0f, -272.3f));                // past the face at y 352 (-886.0)
+        CHECK(!FromThePocket(-871.7f, 361.3f, -273.0f));                // the Ambush spot, at pocket height
+        CHECK(!FromThePocket(-871.7f, 361.3f, -277.4f));                // the Ambush spot as logged
+        CHECK(Near(GlassFaceX(352.f), -886.0f) && Near(GlassFaceX(364.f), -884.4f) && Near(GlassFaceX(370.f), -883.6f));
+        CHECK(Near(GlassFaceX(376.f), -882.8f, 0.15f));
         // His victims: never under the pocket floor; the corridors stay valid.
         CHECK(VictimAllowed(kPocketFloorZ) && VictimAllowed(-272.4f));
         CHECK(!VictimAllowed(-316.4f));
@@ -443,6 +531,10 @@ int main()
     TestSliceAndSpots();
     TestWindowReach();
     TestFromThePocket();
+    TestPocketLip();
+    TestStranded();
+    TestKeyedThrottle();
+    TestLookAhead();
     TestFrameShapes();
     TestOtherFrame();
     TestLengths();

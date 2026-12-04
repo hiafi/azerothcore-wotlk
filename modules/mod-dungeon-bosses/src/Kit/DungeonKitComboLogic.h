@@ -15,6 +15,7 @@
  *   ComboTimeline   when each punch of a chain calls, shows its live marker and strikes. Sequential: one call flash
  *                   per punch, in order, then the live markers; AllAtOnce: every call drawn from the start (the
  *                   fist's numbered shapes), each kept until its live marker
+ *   ComboRegisterAt when each punch's hidden real Zone reaches the bots: the start, or a look-ahead before its strike
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_COMBO_LOGIC_H
@@ -260,6 +261,24 @@ namespace DungeonKit
             }
         }
         return out;
+    }
+
+    // HEROIC-8 D: when punch `p`'s hidden real Zone is registered for the bots, in ms from the combination's start.
+    // lookAheadPunches 0: at the start (the whole chain at the call, as before). Otherwise lookAheadPunches x spacingMs
+    // before its strike (the bots see the next punch and the ones after it, not the whole chain), never shorter than a
+    // one-punch chain's warning (callMs + liveMs: how long a lone punch's Zone stood before its strike), never before
+    // the start.
+    inline std::uint32_t ComboRegisterLeadMs(ComboTiming const& t, std::uint32_t lookAheadPunches)
+    {
+        return std::max(lookAheadPunches * t.spacingMs, t.callMs + t.liveMs);
+    }
+
+    inline std::uint32_t ComboRegisterAt(ComboTiming const& t, PunchTimes const& p, std::uint32_t lookAheadPunches)
+    {
+        if (!lookAheadPunches)
+            return 0;
+        std::uint32_t const lead = ComboRegisterLeadMs(t, lookAheadPunches);
+        return p.strikeAt > lead ? p.strikeAt - lead : 0;
     }
 
     // The last strike (0 for no punch).
