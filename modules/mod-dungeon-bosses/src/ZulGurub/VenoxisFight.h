@@ -37,6 +37,7 @@
 #include "VenoxisLogic.h"
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -115,6 +116,9 @@ namespace ZgVenoxis
         virtual void TrackSummon(Creature* summon) = 0;
         // The shelf's bot bounds (the arena circle with its z band).
         virtual BossMechanics::SpotBounds const& ShelfBounds() const = 0;
+        // The bot tank's spot (D2's tank park, renewed now): the best disc by default; nullopt parks nobody, so BM's
+        // drag-out takes him off the pools (D2H's Serenity, whose acid pools land where he stands).
+        virtual void SetTankSpot(std::optional<Position> spot) = 0;
         // Re-sets his descriptor now (ConfigureDescriptor runs again).
         virtual void RefreshDescriptor() = 0;
         // His creature_text line `group` (Texts; D2H's own groups after kLastText), aimed at `target` when given.

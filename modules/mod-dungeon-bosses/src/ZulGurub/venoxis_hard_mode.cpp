@@ -271,6 +271,8 @@ private:
         me->CastSpell(me, SPELL_MOLT_BURST, true);
         me->SetHealth(std::max<uint32>(1, ReturnHealth(me->GetMaxHealth())));
         SummonSpirit(fight);
+        // The acid pools land where he stands: no fixed tank park from now on, BM's drag-out takes him off them.
+        fight.SetTankSpot(std::nullopt);
         _novaBaseMs = fight.PoisonNovaEveryMs();
         _novaEveryMs = _novaBaseMs;
         _splashAt = now + Tune::kSplashFirstMs - Tune::kSplashCastMs;

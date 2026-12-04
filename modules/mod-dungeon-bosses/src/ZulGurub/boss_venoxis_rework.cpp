@@ -227,6 +227,8 @@ namespace
         uint32 enrageAt = Tune::kEnrageMs;
         bool enraged = false;
         uint32 parkAt = 0;
+        // The bot tank's park (VenoxisFight::SetTankSpot): the best disc; nullopt parks nobody.
+        std::optional<Position> tankSpot = Position(kBestDisc.x, kBestDisc.y, kShelfFloorZ);
 
         MechanicHandle cloudSet;
         MechanicHandle groundSet;
@@ -480,6 +482,14 @@ struct boss_venoxis_rework : public DungeonKit::RaidBossAI, public VenoxisFight
     void HoldKit(uint32 untilMs) override { _f.holdUntil = std::max(_f.holdUntil, untilMs); }
     void Track(MechanicHandle handle) override { if (handle) _f.tracked.push_back(handle); }
     void TrackSummon(Creature* summon) override { if (summon) _f.trackedSummons.push_back(summon->GetGUID()); }
+
+    void SetTankSpot(std::optional<Position> spot) override
+    {
+        _f.tankSpot = spot;
+        _f.parkAt = 0;      // renewed at the next beat
+        Log("tank-spot", spot ? Acore::StringFormat("x={:.1f} y={:.1f}", spot->GetPositionX(), spot->GetPositionY())
+            : std::string("none"));
+    }
 
     void RefreshDescriptor() override
     {
@@ -1327,9 +1337,10 @@ private:
         uint32 constexpr kParkRenewMs = 15000;
         BossMechanics::Eligibility tankOnly;
         tankOnly.roles = BossMechanics::Role::Tank;
+        if (_f.tankSpot)
         {
-            MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(kBestDisc.x, kBestDisc.y,
-                kShelfFloorZ)), kTankSpotRadiusYd, Ms(kParkMs));
+            MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(*_f.tankSpot), kTankSpotRadiusYd,
+                Ms(kParkMs));
             ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(Shelf()).Tag(TAG_TANK_SPOT);
             _f.parks.push_back(ref.Handle());
         }
