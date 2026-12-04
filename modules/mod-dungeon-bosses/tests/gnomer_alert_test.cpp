@@ -289,64 +289,97 @@ namespace
         return reach;
     }
 
-    // GN2 fix A (user 2026-12-04): the heroic lights start across the band. Every long arm of the hall (floor past the
-    // cameras' 30 yd line: the door arm and the approach arm the party walks in by) stays out of both cones until the
-    // cameras' grace is over; the approach arm stays out of their 3 s look-ahead while they are dark, and its core
-    // (his spawn facing +-10 degrees, where the gathered party stood at 222.6) through the grace. The cone reaches
-    // the approach arm's axis only after the grace and the cameras' hold.
+    // Any hall floor between `minYd` and `maxYd` from his spot along a bearing (point samples, 0.25 yd): the hall is
+    // not star-shaped from his spot (the Workshop Door corridor at 86-96 degrees resumes past a 17-23 yd neck).
+    bool FloorBetween(float bearing, float minYd, float maxYd)
+    {
+        auto const hall = HallArena();
+        Vec2 const spot = kAlertSystemSpawn.XY();
+        for (float yd = minYd; yd <= maxYd; yd += 0.25f)
+            if (hall.Contains(At(spot, bearing, yd), kAlertSystemSpawn.z))
+                return true;
+        return false;
+    }
+
+    // When a cone first covers `bearing` (ms from the pull; the 3 s dark hold, then clockwise), 0 if never in 30 s.
+    std::uint32_t ConeArrivesMs(float start, float bearing)
+    {
+        DungeonKit::LightClock clock(start, Tune::kLightsDegPerSec, Tune::kLightsCount, kLightsStartDirection);
+        clock.Hold(Tune::kLightsDarkMs);
+        for (std::uint32_t t = 0; t <= 30000; t += 50)
+        {
+            for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                if (std::fabs(DiffDeg(bearing, clock.BearingOf(i))) <= Tune::kLightsConeDeg / 2.f)
+                    return t;
+            clock.Advance(50);
+        }
+        return 0;
+    }
+
+    // GN2 fix A (user 2026-12-04), RF8: the heroic lights start across the band, at his spawn facing + 116 degrees.
+    // The floor 22-30 yd out (where the gather parks a party) has two routes in: the door side (the Workshop Door
+    // corridor) and the approach arm. Both cones start on side walls and reach each route after the cameras' 5 s
+    // grace; the 3 s look-ahead (a cone's arrival less TurningPlan's lookAheadMs) reaches the approach arm after the
+    // grace too and the door side at about 3.7 s (no start keeps both routes clear of it: past 161 degrees light 1's
+    // cone would touch the approach arm).
     void TestHeroicStartBearing()
     {
         float const start = AlertLightsStartBearing(true, 0.f);
-        CHECK(Near(DiffDeg(start, kAlertSystemSpawn.o), 90.f, 0.01f));
-        CHECK(Near(Deg(start), 308.87f, 0.1f));
+        CHECK(Near(Tune::kLightsStartOffsetDeg, 116.f));
+        CHECK(Near(DiffDeg(start, kAlertSystemSpawn.o), Tune::kLightsStartOffsetDeg, 0.01f));
+        CHECK(Near(Deg(start), 334.87f, 0.1f));
         CHECK(Near(AlertLightsStartBearing(false, 1.25f), 1.25f));      // normal: the facing it is given
         CHECK(Near(AlertLightsStartBearing(false, -1.f), DungeonKit::kTwoPi - 1.f));
-        // both cones start on a side wall (less than 20 yd of floor), the spawn facing runs down a long arm
-        CHECK(HallReach(start) < 20.f);
-        CHECK(HallReach(start + DungeonKit::kPi) < 20.f);
-        CHECK(HallReach(kAlertSystemSpawn.o) > 60.f);
 
         float const half = Tune::kLightsConeDeg / 2.f;
-        float const lookAheadDeg = Tune::kLightsDegPerSec * 3.f;      // TurningPlan's lookAheadMs 3000
-        std::uint32_t armBearings = 0;
-        for (int d = 0; d < 360; ++d)
-        {
-            float const bearing = static_cast<float>(d) * DungeonKit::kPi / 180.f;
-            if (HallReach(bearing) < Tune::kLightReachYd)
-                continue;
-            ++armBearings;
-            float const fromAxis = std::fabs(DiffDeg(bearing, kAlertSystemSpawn.o));
-            DungeonKit::LightClock clock(start, Tune::kLightsDegPerSec, Tune::kLightsCount, kLightsStartDirection);
-            clock.Hold(Tune::kLightsDarkMs);
-            for (std::uint32_t t = 0; t <= Tune::kCameraGraceMs; t += 100)
-            {
-                for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
-                {
-                    // dir -1: the bearing falls, the look-ahead runs below the cone's lower edge
-                    float const off = DiffDeg(bearing, clock.BearingOf(i));
-                    CHECK(std::fabs(off) > half);
-                    bool const ahead = off <= -half && off >= -half - lookAheadDeg;
-                    if (fromAxis <= 10.f || (fromAxis < 90.f && t <= Tune::kLightsDarkMs))
-                        CHECK(!ahead);
-                }
-                clock.Advance(100);
-            }
-        }
-        CHECK(armBearings > 60);    // both arms were found (door 36-84, approach 186-240 degrees)
+        float const rad = DungeonKit::kPi / 180.f;
+        float const other = start + DungeonKit::kPi;
+        // both cones start on a side wall: no floor 22-30 yd out on either axis, under 20 yd of floor straight out;
+        // light 1's whole cone is clear of it
+        CHECK(!FloorBetween(start, 22.f, 30.f) && !FloorBetween(other, 22.f, 30.f));
+        CHECK(HallReach(start) < 20.f && HallReach(other) < 20.f);
+        for (float d = -half; d <= half; d += 1.f)
+            CHECK(!FloorBetween(other + d * rad, 22.f, 30.f));
 
-        // the first cone over the approach arm's axis: past the grace and the cameras' hold (about 9.2 s)
-        DungeonKit::LightClock clock(start, Tune::kLightsDegPerSec, Tune::kLightsCount, kLightsStartDirection);
-        clock.Hold(Tune::kLightsDarkMs);
-        std::uint32_t reachedAt = 0;
-        for (std::uint32_t t = 0; t <= 30000 && !reachedAt; t += 100)
+        float const toDoor = BearingTo(kAlertSystemSpawn.XY(), kWorkshopDoorSpot.XY());
+        CHECK(Near(Deg(toDoor), 93.f, 0.5f));
+        std::uint32_t doorFirst = 0;
+        std::uint32_t approachFirst = 0;
+        std::uint32_t doorBearings = 0;
+        std::uint32_t approachBearings = 0;
+        for (float d = 0.f; d < 360.f; d += 0.5f)
         {
-            for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
-                if (std::fabs(DiffDeg(kAlertSystemSpawn.o, clock.BearingOf(i))) <= half)
-                    reachedAt = t;
-            clock.Advance(100);
+            float const bearing = d * rad;
+            if (!FloorBetween(bearing, 22.f, 30.f))
+                continue;
+            bool const door = std::fabs(DiffDeg(bearing, toDoor)) < 90.f;
+            bool const approach = std::fabs(DiffDeg(bearing, kAlertSystemSpawn.o)) < 45.f;
+            if (!door && !approach)
+                continue;       // the 346-358 degree side alcove: on no route in
+            std::uint32_t const at = ConeArrivesMs(start, bearing);
+            CHECK(at > 0);
+            std::uint32_t& first = door ? doorFirst : approachFirst;
+            first = first ? std::min(first, at) : at;
+            ++(door ? doorBearings : approachBearings);
         }
-        CHECK(reachedAt > Tune::kCameraGraceMs + Tune::kCameraHoldMs);
-        CHECK(reachedAt >= 9000 && reachedAt <= 9500);
+        CHECK(doorBearings > 100 && approachBearings > 100);   // door side 15-96, approach arm 176-252 degrees
+        std::uint32_t const lookAheadMs = TurningPlan(Tune::kLightsCount, Tune::kLightsDegPerSec,
+            kLightsStartDirection, Tune::kLightsDarkMs).lookAheadMs;
+        // both routes: the cone after the grace
+        CHECK(doorFirst > Tune::kCameraGraceMs && approachFirst > Tune::kCameraGraceMs);
+        CHECK(doorFirst >= 6500 && doorFirst <= 6900);
+        CHECK(approachFirst >= 8500 && approachFirst <= 8900);
+        // the look-ahead: after the grace on the approach arm, about 3.7 s on the door side
+        CHECK(approachFirst - lookAheadMs > Tune::kCameraGraceMs);
+        CHECK(doorFirst - lookAheadMs >= 3500 && doorFirst - lookAheadMs <= 3900);
+        // the Workshop Door spot's bearing, the diagnosed party's (222.6) and the approach axis
+        std::uint32_t const doorSpot = ConeArrivesMs(start, toDoor);
+        CHECK(doorSpot > Tune::kCameraGraceMs && doorSpot >= 6700 && doorSpot <= 7100);
+        std::uint32_t const party = ConeArrivesMs(start, 222.6f * rad);
+        CHECK(party - lookAheadMs > Tune::kCameraGraceMs + Tune::kCameraHoldMs);
+        CHECK(party >= 10900 && party <= 11300);
+        std::uint32_t const axis = ConeArrivesMs(start, kAlertSystemSpawn.o);
+        CHECK(axis >= 11200 && axis <= 11600);
     }
 
     // R-1-B m1: the bots' band starts past a hunter's Auto Shot too-close line (5 + 2.4 + 1.5 + 4/3 = 10.23 yd).

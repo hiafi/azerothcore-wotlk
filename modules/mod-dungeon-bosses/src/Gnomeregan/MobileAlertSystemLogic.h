@@ -100,6 +100,9 @@ namespace GnomerAlert
         inline constexpr float kLightsDegPerSec = 12.f;
         inline constexpr std::uint32_t kLightsDarkMs = 3000;                // SP "after 3 sec (guess)": a dim warning
         inline constexpr float kLightsSpeedUpPct = 10.f;                    // per Spotted, no cap
+        // GN2 fix A / RF8: light 0 starts at his spawn facing + this (335 and 155 degrees), across the hall's band
+        // (AlertLightsStartBearing).
+        inline constexpr float kLightsStartOffsetDeg = 116.f;
         // MA4 Reverse sweep (heroic).
         inline constexpr std::uint32_t kReverseMinMs = 15000;
         inline constexpr std::uint32_t kReverseMaxMs = 25000;
@@ -201,15 +204,19 @@ namespace GnomerAlert
     inline constexpr bool kUseConeDisplay = false;
     // Heroic lights start clockwise (normal's sweep is clockwise by the spec).
     inline constexpr int kLightsStartDirection = -1;
-    // Light 0's first bearing (radians, [0, 2pi)). Heroic (GN2 fix A, user 2026-12-04): across the hall's band, his
-    // spawn facing + 90 degrees (309 and 129 degrees), so both cones start on the side walls (10-17 yd of floor) and
-    // both long arms (the door arm 36-84 degrees, the approach arm 186-240) start dark; the cone reaches the approach
-    // arm's axis about 9 s into the pull, past the cameras' grace. The fixed spawn facing, not the engager: a puller
-    // at a side wall would turn an engager-relative cone down an arm. Normal: the facing it is given (the Sweep mode
-    // never reads it).
+    // Light 0's first bearing (radians, [0, 2pi)). Heroic (GN2 fix A, user 2026-12-04; RF8): his spawn facing +
+    // Tune::kLightsStartOffsetDeg (335 and 155 degrees). The floor 22-30 yd out (where a gathered party stands) lies
+    // on two routes: the door side (15-96 degrees, the Workshop Door corridor at 86-96) and the approach arm
+    // (176-252). Both cones start on the side walls between them (about 14-15 yd of floor) and turn clockwise into
+    // the door side from above (the cone at about 6.7 s, its 3 s look-ahead at about 3.7 s) and into the approach arm
+    // (the cone at about 8.7 s, the look-ahead at about 5.7 s): both cones arrive after the cameras' 5 s grace. Light
+    // 1 cannot start further from the door side: at 161 degrees its cone would touch the approach arm. The fixed
+    // spawn facing, not the engager: a puller at a side wall would turn an engager-relative cone down a route.
+    // Normal: the facing it is given (the Sweep mode never reads it).
     inline float AlertLightsStartBearing(bool heroic, float facing)
     {
-        float o = heroic ? GnomereganRework::kAlertSystemSpawn.o + DungeonKit::kPi / 2.f : facing;
+        float const offset = Tune::kLightsStartOffsetDeg * DungeonKit::kPi / 180.f;
+        float o = heroic ? GnomereganRework::kAlertSystemSpawn.o + offset : facing;
         o = std::fmod(o, DungeonKit::kTwoPi);
         if (o < 0.f)
             o += DungeonKit::kTwoPi;
