@@ -52,8 +52,7 @@ namespace ZulGurubHardModeItems
         SPELL_CENSER_OF_SERENITY        = 216425,   // Censer of Serenity, Equip: the proc aura
                                                     // (spell_zg_item_censer_of_serenity)
         SPELL_SERENE_CLEANSE            = 216426,   // removes one poison (data)
-        SPELL_BLESSED_GROUND            = 216427,   // the ground circle and the wearer's pulse
-                                                    // (spell_zg_item_blessed_ground)
+        SPELL_BLESSED_GROUND            = 216427,   // the ground circle (a look, data)
         SPELL_BLESSED_GROUND_HEAL       = 216428,   // the ground's heal (potency, data)
         // Mar'li
         SPELL_SHADRAS_SPINNERET         = 216429,   // Shadra's Spinneret, Use: 40% less damage taken (data)
@@ -61,7 +60,9 @@ namespace ZulGurubHardModeItems
                                                     // (spell_zg_item_broodmothers_silk_leggings)
         SPELL_SPIDERLING_BITE           = 216431,   // the spiderling's bites, a damage over time (potency)
                                                     // (spell_zg_item_spiderling_bite)
-        // 216432-216449 spare (FX-1)
+        SPELL_BLESSED_GROUND_PULSE      = 216432,   // the wearer's pulse, heals in the circle
+                                                    // (spell_zg_item_blessed_ground)
+        // 216433-216449 spare (FX-1)
         // Thekal (FX-2 from here)
         SPELL_SHIRVALLAHS_OATH          = 216450,   // Shirvallah's Oath, Equip: PROC_TRIGGER_SPELL on crits
                                                     // (spell_zg_item_one_roll_per_cast)
@@ -155,8 +156,9 @@ namespace ZulGurubHardModeItems
 
     // ----------------------------------------------------------------------------------------------------------------
     // The enemy a damage payout lands on (Wings of Vengeance's dive, the spiderling's bites): alive, attackable by the
-    // wearer and already in combat (a bonus never pulls), and, for a payout that ticks after the hit, not under a crowd
-    // control that damage breaks (the hit itself already broke any; a later tick must not break a fresh one).
+    // wearer and already in combat (a bonus never pulls), and, with `ticksLater` (a payout that ticks after the hit,
+    // or one that must not break a crowd control the triggering attack just applied, like a Gouge or a Blind), not
+    // under a crowd control that damage breaks. Every item script passes true (ZGG-R m1).
     struct PayoutTarget
     {
         bool alive = false;
@@ -175,7 +177,8 @@ namespace ZulGurubHardModeItems
     // Censer of Serenity
 
     // A heal that rolls the Censer: a heal of the wearer's own (not an item's Use, not the ground's own heal, not a
-    // heal sized from another heal, e.g. Beacon of Light: IGNORE_CASTER_MODIFIERS), that landed on somebody.
+    // heal sized from another heal, e.g. Beacon of Light: IGNORE_CASTER_MODIFIERS), that landed on somebody and
+    // restored some health (`amount` is HealInfo's effective heal: a full overheal is 0 and never rolls).
     struct HealEvent
     {
         std::uint32_t spellId = 0;
@@ -326,10 +329,12 @@ namespace ZulGurubHardModeItems
 
     // ----------------------------------------------------------------------------------------------------------------
     // Heartspike of the Blood God: Corrupted Blood never outlives the fight. Every tick needs the wearer alive and in
-    // combat and the carrier alive and in combat; otherwise it ends at once.
-    constexpr bool BloodStays(bool wearerAlive, bool wearerInCombat, bool carrierAlive, bool carrierInCombat)
+    // combat and the carrier alive, in combat and not on the player side (a carrier a priest mind controls later);
+    // otherwise it ends at once.
+    constexpr bool BloodStays(bool wearerAlive, bool wearerInCombat, bool carrierAlive, bool carrierInCombat,
+        bool carrierPlayerSide)
     {
-        return wearerAlive && wearerInCombat && carrierAlive && carrierInCombat;
+        return wearerAlive && wearerInCombat && carrierAlive && carrierInCombat && !carrierPlayerSide;
     }
 
     // Linear spreading (Systems.md section 6): only the first infection (216463) jumps, one enemy a tick, until its

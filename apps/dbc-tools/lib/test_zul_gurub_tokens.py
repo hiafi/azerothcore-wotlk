@@ -165,9 +165,9 @@ class ZulGurubTokensTest(unittest.TestCase):
         self.assertEqual(sorted(self.names), list(range(70630, 70645)))
 
     def test_the_rows(self):
-        """Each tier's row: copied whole from the stock class 15 donor, with the declaration's name and description, the
-        tier's level, Epic, required level 60, Bind on Pickup, no class or race restriction, the Heroic flag only on the
-        Heroic tier; one extended cost row per tier of one token."""
+        """Each tier's row: copied from the stock class 15 donor without its spells, with the declaration's name and
+        description, the tier's level, Epic, required level 60, Bind on Pickup, no class or race restriction, the
+        Heroic flag only on the Heroic tier; one extended cost row per tier of one token."""
         by_entry = {int(r["entry"]): r for r in self.out.token_rows}
         costs = {int(r["ID"]): r for r in self.out.cost_rows}
         for key, (name, _, donor, first, first_cost) in TOKENS.items():
@@ -189,6 +189,26 @@ class ZulGurubTokensTest(unittest.TestCase):
                 cost = costs[first_cost + n]
                 self.assertEqual((int(cost["ItemID_1"]), int(cost["ItemCount_1"])), (first + n, 1), label)
                 self.assertEqual(sum(int(cost[f"ItemCount_{i}"]) for i in range(2, 6)), 0, label)
+
+    def test_no_token_carries_a_spell(self):
+        """ZGG-R B1: the neck's donor 19787 (Presence of Sight) has a Use that enchants the head or legs and is consumed.
+        No tier of any token (these five and every other family's) keeps a spell column or the PLAYERCAST flag."""
+        donor = self.rows[TOKENS["zg_token_neck"][2]]
+        self.assertNotEqual(int(donor["spellid_1"]), 0, "the neck donor no longer has a spell; the test lost its case")
+        every = {d.key: d for d in (*self.tokens.values(), *self.other_tokens)}
+        out = item_sets.SetExpansion()
+        item_sets._expand_tokens(out, every, id_blocks.IDS, self.rows, SimpleNamespace(items=[]), _items_csv_ids())
+        self.assertEqual(out.errors, [])
+        self.assertEqual(len(out.token_rows), sum(len([s for s in d.ladder.tiers if not s.deferred])
+                                                  for d in every.values()))
+        defaults = id_blocks.spell_tables.ITEM_TEMPLATE_DEFAULTS
+        for row in out.token_rows:
+            label = f"{row['entry']} {row['name']}"
+            for column in sets_dsl.TOKEN_SPELL_COLUMNS:
+                self.assertEqual(float(row[column]), float(defaults[column]), f"{label} {column}")
+            for n in range(1, 6):
+                self.assertEqual(int(row[f"spellid_{n}"]), 0, label)
+            self.assertFalse(int(row["Flags"]) & 0x40, f"{label} keeps ITEM_FLAG_PLAYERCAST")
 
     def test_the_tier_labels(self):
         """Ten label rows (Normal and Hard Mode on each token, five of each), Heroic takes the flag."""

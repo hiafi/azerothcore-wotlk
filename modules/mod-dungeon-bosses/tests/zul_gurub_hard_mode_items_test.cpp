@@ -28,7 +28,7 @@ namespace
         for (std::uint32_t id : { SPELL_HIREEKS_SCREECH, SPELL_WINGS_OF_VENGEANCE, SPELL_VENGEFUL_DIVE,
                  SPELL_HETHISS_SHED_FANG, SPELL_HETHISS_VENOM, SPELL_CENSER_OF_SERENITY, SPELL_SERENE_CLEANSE,
                  SPELL_BLESSED_GROUND, SPELL_BLESSED_GROUND_HEAL, SPELL_SHADRAS_SPINNERET,
-                 SPELL_BROODMOTHERS_SILK_LEGGINGS, SPELL_SPIDERLING_BITE })
+                 SPELL_BROODMOTHERS_SILK_LEGGINGS, SPELL_SPIDERLING_BITE, SPELL_BLESSED_GROUND_PULSE })
         {
             CHECK(id == expected);                          // contiguous, in declaration order
             ++expected;
@@ -100,7 +100,7 @@ namespace
         CHECK(CenserRolls(heal));
 
         HealEvent overheal = heal;
-        overheal.amount = 0;                                // all overhealing: HealInfo's effective heal is 0
+        overheal.amount = 0;                                // all overhealing: the script passes GetEffectiveHeal()
         CHECK(!CenserRolls(overheal));
 
         HealEvent potion = heal;
@@ -292,11 +292,12 @@ namespace
 
     void TestCorruptedBlood()
     {
-        CHECK(BloodStays(true, true, true, true));
-        CHECK(!BloodStays(false, true, true, true));         // the wearer died
-        CHECK(!BloodStays(true, false, true, true));         // the wearer left combat: it never outlives the fight
-        CHECK(!BloodStays(true, true, false, true));         // the carrier died
-        CHECK(!BloodStays(true, true, true, false));         // the carrier left combat (evaded, reset)
+        CHECK(BloodStays(true, true, true, true, false));
+        CHECK(!BloodStays(false, true, true, true, false));  // the wearer died
+        CHECK(!BloodStays(true, false, true, true, false));  // the wearer left combat: it never outlives the fight
+        CHECK(!BloodStays(true, true, false, true, false));  // the carrier died
+        CHECK(!BloodStays(true, true, true, false, false));  // the carrier left combat (evaded, reset)
+        CHECK(!BloodStays(true, true, true, true, true));    // the carrier was mind controlled: player side now
 
         // linear: only the first infection jumps, up to its cap; a copy never does
         CHECK(BloodJumps(SPELL_CORRUPTED_BLOOD, 0, 3));
@@ -361,7 +362,7 @@ namespace
         own.spellId = SPELL_SOUL_SIPHON_HEAL;                // never feeds itself
         CHECK(!SoulflayerRolls(own));
         HealEvent overheal = heal;
-        overheal.amount = 0;
+        overheal.amount = 0;                                 // all overhealing: the script passes GetEffectiveHeal()
         CHECK(!SoulflayerRolls(overheal));
         HealEvent potion = heal;
         potion.fromItem = true;

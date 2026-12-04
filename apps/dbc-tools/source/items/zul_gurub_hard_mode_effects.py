@@ -25,13 +25,11 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
   216424  Hethiss's Venom          Nature damage over time on the target, a tick every 3 sec for 12 sec, attack power
                                    potency 1 a tick a stack, up to 5 stacks, each hit refreshes.
   216425  Censer of Serenity       Equip: a passive proc aura. Landed direct heals, 20%, 10 sec internal cooldown.
-                                   spell_zg_item_censer_of_serenity rolls once per cast: 216426 on the healed ally and
-                                   216427 at its feet.
+                                   spell_zg_item_censer_of_serenity rolls once per cast: 216426 on the healed ally,
+                                   216427 at its feet and 216432 on the wearer.
   216426  Serene Cleanse           removes one Poison effect from the healed ally. Pure data.
-  216427  Blessed Ground           6 sec: an 8 yd ground circle at the healed ally (PERSISTENT_AREA_AURA, a look, the
-                                   Healing Rain 202283 shape) and a PERIODIC_DUMMY on the wearer every 2 sec.
-                                   spell_zg_item_blessed_ground heals the 5 most injured group members in the circle
-                                   with 216428 on each tick; a new circle replaces the old one.
+  216427  Blessed Ground           6 sec: an 8 yd ground circle at the healed ally (PERSISTENT_AREA_AURA, a look);
+                                   a new circle replaces the old one.
   216428  Blessed Ground           the heal: spell power potency 2.5 (heal), T 2 sec.
   Mar'li
   216429  Shadra's Spinneret       Use (2 min, off the GCD): 6 sec on the wearer, 40% less damage taken
@@ -43,7 +41,11 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
                                    potency 20. spell_zg_item_spiderling_bite hatches the look-only spiderling (301340)
                                    beside the target, makes it bite on each tick and sends it away when the bite ends,
                                    the target dies or the wearer dies or leaves combat.
-  216432-216449  spare (FX-1)
+  216432  Blessed Ground           the pulse: a PERIODIC_DUMMY on the wearer every 2 sec for 6 sec, its own id so the
+                                   circle's area aura reaching the wearer cannot replace it (ZGG-R M1).
+                                   spell_zg_item_blessed_ground heals the 5 most injured group members in the circle
+                                   with 216428 on each tick.
+  216433-216449  spare (FX-1)
   Thekal (ZGG-FX2 from here)
   216450  Shirvallah's Oath        Equip: a passive PROC_TRIGGER_SPELL aura. Critical strikes (melee, ranged, spells,
                                    heals; no periodic tick), 100%, no internal cooldown: 216451 on the wearer.
@@ -97,8 +99,9 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
   216475  Tiger's Pounce           Physical, one enemy, attack power potency 20, no dodge, parry or block.
   216476  Scepter of the           Equip: a passive proc aura. Landed direct heals, 20%, 15 sec internal cooldown.
           Soulflayer               spell_zg_item_scepter_of_the_soulflayer rolls once per cast: 216477 on the nearest
-                                   enemy within 30 yd fighting the wearer or the group, then 216478 on the five most
-                                   injured group members within 30 yd.
+                                   enemy within 30 yd fighting the wearer or the group; when it lands,
+                                   spell_zg_item_soul_siphon casts 216478 on the five most injured group members
+                                   within 30 yd.
   216477  Soul Siphon              Shadow, one enemy, spell power potency 10.
   216478  Soul Siphon              the heal, spell power potency 6 on each ally.
   216479-216499  spare
@@ -346,23 +349,40 @@ blessed_ground_216427 = spell(
         Effect(type=EffectType.PERSISTENT_AREA_AURA, apply_aura=AuraType.DUMMY,
                implicit_target_a=_TARGET_DEST_DYNOBJ_ALLY, implicit_target_b=_TARGET_DEST_DYNOBJ_ALLY,
                radius_yards=_GROUND_RADIUS),
+    ],
+    spell_icon_id=_ICON_CONSECRATION,
+    notes='Zul\'Gurub hard mode, Censer of Serenity: the blessed ground, cast by the wearer (triggered) from '
+          'spell_zg_item_censer_of_serenity at the healed ally\'s feet (a cast at a spot, Targets 0x40). 6 s. One '
+          'effect, PERSISTENT_AREA_AURA DUMMY, targets 29 / 29, radius 8 yd: the circle and its look only (an '
+          'ally-side ground aura cannot pull). The heal pulse is 216432 on the wearer: on this spell, the circle\'s '
+          'area aura reaching the wearer would replace the wearer\'s unit aura and stop the heals (ZGG-R M1). One '
+          'circle per wearer: a new one replaces the old (the 10 s internal cooldown already keeps them apart). The '
+          'caster aura icon is hidden. Look: stock Consecration SV 5600 (a golden ground circle).',
+    raw_overrides=_raw('Blesses the ground for $d, healing up to $216432s1 injured allies within $a1 yd every '
+                       '$216432t1 sec.',
+                       spell_level=1, SpellVisualID_1=_SV_CONSECRATION, Targets=_TARGETS_DEST_LOCATION,
+                       AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS, AttributesEx5=_ATTR5_NO_CASTER_AURA_ICON),
+)
+
+blessed_ground_pulse_216432 = spell(
+    id=216432, name='Blessed Ground', school=School.HOLY, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=_GROUND_MS,
+    effects=[
         Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DUMMY, base_points=_GROUND_TARGETS - 1,
                amplitude=2000, implicit_target_a=_TARGET_UNIT_CASTER),
     ],
     spell_icon_id=_ICON_CONSECRATION,
-    notes='Zul\'Gurub hard mode, Censer of Serenity: the blessed ground, cast by the wearer (triggered) from '
-          'spell_zg_item_censer_of_serenity at the healed ally\'s feet (a cast at a spot, Targets 0x40). 6 s. Effect 1 '
-          'PERSISTENT_AREA_AURA DUMMY, targets 29 / 29, radius 8 yd: the circle and its look only (an ally-side ground '
-          'aura cannot pull). Effect 2 PERIODIC_DUMMY on the wearer every 2 s (3 pulses), amount 5 = the most allies a '
-          'pulse heals. spell_zg_item_blessed_ground heals the injured group members (players only, never a pet) in '
-          'the circle and its sight, most injured first, with 216428. One circle per wearer: a new one replaces the '
-          'old (the 10 s internal cooldown already keeps them apart). The caster aura icon is hidden. Look: stock '
-          'Consecration SV 5600 (a golden ground circle).',
-    raw_overrides=_raw('Blesses the ground for $d, healing up to $s2 injured allies within $a1 yd every $t2 sec.',
-                       spell_level=1, SpellVisualID_1=_SV_CONSECRATION, Targets=_TARGETS_DEST_LOCATION,
-                       AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS, AttributesEx5=_ATTR5_NO_CASTER_AURA_ICON),
+    notes='Zul\'Gurub hard mode, Censer of Serenity: the blessed ground\'s pulse, cast by the wearer (triggered) on '
+          'itself from spell_zg_item_censer_of_serenity right after the circle 216427. 6 s, PERIODIC_DUMMY every 2 s '
+          '(3 pulses), amount 5 = the most allies a pulse heals. Its own id (ZGG-R M1): the circle\'s area aura is a '
+          'different spell, so the wearer walking into the circle never removes it. spell_zg_item_blessed_ground '
+          'heals the injured group members (players only, never a pet) in the wearer\'s 216427 circle and its sight, '
+          'most injured first, with 216428; no circle, no heal. The caster aura icon is hidden.',
+    raw_overrides=_raw('Blesses the ground for $d, healing up to $s1 injured allies within it every $t1 sec.',
+                       spell_level=1, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS,
+                       AttributesEx5=_ATTR5_NO_CASTER_AURA_ICON),
 )
-scripted_by(blessed_ground_216427, 'spell_zg_item_blessed_ground')
+scripted_by(blessed_ground_pulse_216432, 'spell_zg_item_blessed_ground')
 
 serene_cleanse_216426 = spell(
     id=216426, name='Serene Cleanse', school=School.HOLY, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
@@ -380,14 +400,15 @@ serene_cleanse_216426 = spell(
 censer_of_serenity_216425 = _equip_aura(
     216425, 'Censer of Serenity', School.HOLY, [_dummy(1)],
     'Your heals have a chance to remove a poison from the target and bless the ground under it for $216427d, healing '
-    'up to $216427s2 injured allies within $216427a1 yd for ' + pot_text(blessed_ground_heal_216428)
-    + ' every $216427t2 sec.',
+    'up to $216432s1 injured allies within $216427a1 yd for ' + pot_text(blessed_ground_heal_216428)
+    + ' every $216432t1 sec.',
     _ICON_RENEW,
     'Zul\'Gurub hard mode, Censer of Serenity (Venoxis, held in off-hand), the Equip: a passive aura with a proc. '
     'spell_proc: landed direct heals (magic and none positive, 0x4400; no heal over time tick), heal type, hit phase, '
     'normal or critical, 20%, 10 s internal cooldown (longer than the 6 s ground, so one circle at a time). '
-    'spell_zg_item_censer_of_serenity: one roll per cast (a chain or area heal rolls for its first target only), not '
-    'an item\'s heal and not its own; then 216426 on the healed ally and 216427 at its feet.',
+    'spell_zg_item_censer_of_serenity: one roll per cast (a chain or area heal rolls for its first target that '
+    'restored health only: a full overheal never rolls), not an item\'s heal and not its own; then 216426 on the '
+    'healed ally, 216427 at its feet and the pulse 216432 on the wearer.',
     proc_type_mask=_DIRECT_HEALS, proc_chance=int(_CENSER_CHANCE),
 )
 procs_on(censer_of_serenity_216425, proc_flags=_DIRECT_HEALS, spell_type_mask=_PROC_SPELL_TYPE_HEAL,
@@ -655,8 +676,9 @@ bethekks_shroud_216454 = _equip_aura(
     'type, hit phase, every outcome (0x2FFF: a miss, dodge or parry is still an attack), 100%, no internal cooldown. '
     'Effect 2 PERIODIC_DUMMY every 0.5 s, amount 3 = the seconds without attacking. '
     'spell_zg_item_bethekks_shroud: each attack restarts the clock; a pulse that finds the clock at 3 s gives 216455; '
-    'the next landed attack (normal or critical) on an enemy in combat spends it on 216456. Out of combat the stalk '
-    'is up, so a pull opens with an ambush.',
+    'the next landed attack (normal or critical) on an enemy in combat with no crowd control damage breaks spends '
+    'it on 216456 (a Blind or a Gouge keeps the stalk instead of breaking, ZGG-R m1). Out of combat the stalk is '
+    'up, so a pull opens with an ambush.',
     proc_type_mask=_ATTACKS_AND_SPELLS, proc_chance=100,
 )
 procs_on(bethekks_shroud_216454, proc_flags=_ATTACKS_AND_SPELLS, spell_type_mask=_PROC_SPELL_TYPE_ALL,
@@ -1006,7 +1028,9 @@ soul_siphon_216477 = spell(
           'spell_zg_item_scepter_of_the_soulflayer on the nearest enemy within 30 yd that is fighting the wearer or '
           'the group (in sight, not under a crowd control damage breaks, never a player or a unit a player controls). '
           'Shadow, spell power potency 10, T 1.5 s (about 110). DefenseType MAGIC. NO_REFLECTION, '
-          'SUPPRESS_CASTER_PROCS. Look: Blood Siphon 24322 (SV 7270, icon 153).',
+          'SUPPRESS_CASTER_PROCS. spell_zg_item_soul_siphon: when it lands on the enemy (not on a miss, a resist or '
+          'an immunity), 216478 on the most injured group members around the wearer (the Scepter aura\'s count and '
+          'radius). Look: Blood Siphon 24322 (SV 7270, icon 153).',
     raw_overrides=_raw('Siphons {pot1} Shadow damage from the target.', spell_level=1, DefenseType=_DMG_CLASS_MAGIC,
                        SpellVisualID_1=_SV_BLOOD_SIPHON_HIT, AttributesEx=_ATTR1_NO_REFLECTION,
                        AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
@@ -1022,13 +1046,14 @@ scepter_of_the_soulflayer_216476 = _equip_aura(
     'spell_proc: landed direct heals (0x4400, no heal over time '
     'tick), heal type, hit phase, normal or critical, 20%, 15 s internal cooldown, about one siphon every 23 s. '
     'spell_zg_item_scepter_of_the_soulflayer: one roll per cast, a heal of the wearer\'s own (not an item\'s, not a '
-    'heal sized from another), the wearer in combat; then 216477 on the nearest enemy within 30 yd fighting the wearer '
-    'or the group and, when it lands, 216478 on the most injured group members (players, the wearer included) within '
-    '30 yd and in sight, at most 5. No enemy in reach: nothing happens. Each ally gets the full heal (a designer '
-    'question: or a share of the siphoned amount).',
+    'heal sized from another, not a full overheal), the wearer in combat; then 216477 on the nearest enemy within 30 '
+    'yd fighting the wearer or the group and, when it lands (spell_zg_item_soul_siphon), 216478 on the most injured '
+    'group members (players, the wearer included) within 30 yd and in sight, at most 5. No enemy in reach: nothing '
+    'happens. Each ally gets the full heal (a designer question: or a share of the siphoned amount).',
     proc_type_mask=_DIRECT_HEALS, proc_chance=int(_SCEPTER_CHANCE),
 )
 procs_on(scepter_of_the_soulflayer_216476, proc_flags=_DIRECT_HEALS, spell_type_mask=_PROC_SPELL_TYPE_HEAL,
          spell_phase_mask=_PROC_SPELL_PHASE_HIT, hit_mask=_PROC_HIT_NORMAL_OR_CRITICAL, chance=_SCEPTER_CHANCE,
          cooldown_ms=_SCEPTER_ICD_MS)
 scripted_by(scepter_of_the_soulflayer_216476, 'spell_zg_item_scepter_of_the_soulflayer')
+scripted_by(soul_siphon_216477, 'spell_zg_item_soul_siphon')

@@ -9,10 +9,11 @@
  *   spell_zg_item_wings_of_vengeance         216421 Wings of Vengeance (Equip). One roll per cast; a proc sends the
  *                                            dive 216422 at the enemy just hit, when it is in combat.
  *   spell_zg_item_censer_of_serenity         216425 Censer of Serenity (Equip). One roll per cast of a direct heal;
- *                                            a proc casts 216426 (one poison) on the healed ally and 216427 (the
- *                                            blessed ground) at its feet, replacing the wearer's last circle.
- *   spell_zg_item_blessed_ground             216427 Blessed Ground. Each pulse heals the most injured group members
- *                                            in the circle (216428).
+ *                                            a proc casts 216426 (one poison) on the healed ally, 216427 (the
+ *                                            blessed ground) at its feet and the pulse 216432 on the wearer,
+ *                                            replacing the wearer's last circle.
+ *   spell_zg_item_blessed_ground             216432 Blessed Ground (the pulse). Each pulse heals the most injured
+ *                                            group members in the wearer's 216427 circle (216428).
  *   spell_zg_item_broodmothers_silk_leggings 216430 Broodmother's Silk Leggings (Equip). One roll per damaging cast;
  *                                            a proc casts 216431 on the enemy hit (the wearer's last bite ends first).
  *   spell_zg_item_spiderling_bite            216431 Spiderling Bite. Hatches the look-only spiderling (301340) beside
@@ -43,8 +44,9 @@
  *   spell_zg_item_loa_aid                    216470-216474 the loa aids. The look-only loa (301342-301346) follows
  *                                            the wearer; Shirvallah pounces the wearer's target (216475).
  *   spell_zg_item_scepter_of_the_soulflayer  216476 Scepter of the Soulflayer (Equip). One roll per cast of a direct
- *                                            heal; a proc siphons the nearest engaged enemy (216477) and heals the
- *                                            most injured group members around the wearer (216478).
+ *                                            heal; a proc siphons the nearest engaged enemy (216477).
+ *   spell_zg_item_soul_siphon                216477 Soul Siphon. When it lands, heals the most injured group members
+ *                                            around the wearer (216478); a miss heals nobody.
  *
  * Every payout logs one DEBUG line, "zg-items <effect> ...", in module.dungeonbosses.
  */
@@ -160,7 +162,8 @@ class spell_zg_item_wings_of_vengeance : public AuraScript
             return false;
         if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
             return false;
-        return PayoutReaches(StateOf(wearer, victim), false);
+        // Strict: a hit that applies a breakable crowd control of its own (Gouge) gets no dive to break it.
+        return PayoutReaches(StateOf(wearer, victim), true);
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
@@ -194,7 +197,8 @@ class spell_zg_item_censer_of_serenity : public AuraScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_SERENE_CLEANSE, SPELL_BLESSED_GROUND, SPELL_BLESSED_GROUND_HEAL });
+        return ValidateSpellInfo({ SPELL_SERENE_CLEANSE, SPELL_BLESSED_GROUND, SPELL_BLESSED_GROUND_PULSE,
+            SPELL_BLESSED_GROUND_HEAL });
     }
 
     bool CheckProc(ProcEventInfo& eventInfo)
@@ -207,7 +211,7 @@ class spell_zg_item_censer_of_serenity : public AuraScript
         Spell const* spell = eventInfo.GetProcSpell();
         HealEvent event;
         event.spellId = healSpell->Id;
-        event.amount = heal->GetHeal();
+        event.amount = heal->GetEffectiveHeal();
         event.hasTarget = eventInfo.GetActionTarget() != nullptr;
         event.fromItem = spell && spell->m_CastItem;
         event.ignoresCasterModifiers = healSpell->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS);
@@ -228,8 +232,11 @@ class spell_zg_item_censer_of_serenity : public AuraScript
         // One circle per wearer: the new one replaces the last (the internal cooldown already outlasts it).
         wearer->RemoveDynObject(SPELL_BLESSED_GROUND);
         wearer->RemoveAurasDueToSpell(SPELL_BLESSED_GROUND);
+        wearer->RemoveAurasDueToSpell(SPELL_BLESSED_GROUND_PULSE);
         wearer->CastSpell(healed->GetPositionX(), healed->GetPositionY(), healed->GetPositionZ(), SPELL_BLESSED_GROUND,
             true, nullptr, aurEff);
+        // The pulse is its own spell: the circle's area aura reaching the wearer would replace a 216427 unit aura.
+        wearer->CastSpell(wearer, SPELL_BLESSED_GROUND_PULSE, true, nullptr, aurEff);
         LOG_DEBUG(kLog, "zg-items censer {} blessed the ground at {}", wearer->GetGUID().ToString(),
             healed->GetGUID().ToString());
     }
@@ -243,7 +250,8 @@ class spell_zg_item_censer_of_serenity : public AuraScript
     CastStamp _rolled;
 };
 
-// 216427 Blessed Ground: each pulse of the wearer's aura heals the most injured group members in the circle.
+// 216432 Blessed Ground (the pulse): each pulse of the wearer's aura heals the most injured group members in the
+// wearer's 216427 circle.
 class spell_zg_item_blessed_ground : public AuraScript
 {
     PrepareAuraScript(spell_zg_item_blessed_ground);
@@ -272,7 +280,7 @@ class spell_zg_item_blessed_ground : public AuraScript
 
     void Register() override
     {
-        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_blessed_ground::HandlePulse, EFFECT_1,
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_zg_item_blessed_ground::HandlePulse, EFFECT_0,
             SPELL_AURA_PERIODIC_DUMMY);
     }
 };
@@ -510,8 +518,9 @@ class spell_zg_item_bethekks_shroud : public AuraScript
         Unit* wearer = GetTarget();
         Unit* victim = eventInfo.GetActionTarget();
         _lastAttackMs = NowMs();
+        // Strict: a Blind or a Gouge that just landed keeps the stalk instead of breaking on the ambush.
         if (!victim || victim == wearer || !LandedHit(eventInfo.GetHitMask())
-            || !wearer->HasAura(SPELL_BETHEKKS_STALK) || !PayoutReaches(StateOf(wearer, victim), false))
+            || !wearer->HasAura(SPELL_BETHEKKS_STALK) || !PayoutReaches(StateOf(wearer, victim), true))
             return;
 
         wearer->RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK);
@@ -716,7 +725,7 @@ class spell_zg_item_corrupted_blood : public AuraScript
         Player* wearer = caster ? caster->ToPlayer() : nullptr;
         Unit* carrier = GetTarget();
         if (!BloodStays(wearer && wearer->IsAlive(), wearer && wearer->IsInCombat(), carrier->IsAlive(),
-            carrier->IsInCombat()))
+            carrier->IsInCombat(), PlayerSide(carrier)))
         {
             PreventDefaultAction();
             SetDuration(0);
@@ -872,7 +881,7 @@ class spell_zg_item_scepter_of_the_soulflayer : public AuraScript
         Spell const* spell = eventInfo.GetProcSpell();
         HealEvent event;
         event.spellId = healSpell->Id;
-        event.amount = heal->GetHeal();
+        event.amount = heal->GetEffectiveHeal();
         event.hasTarget = eventInfo.GetActionTarget() != nullptr;
         event.fromItem = spell && spell->m_CastItem;
         event.ignoresCasterModifiers = healSpell->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS);
@@ -896,13 +905,10 @@ class spell_zg_item_scepter_of_the_soulflayer : public AuraScript
             return;
         }
 
+        // The heal waits for the siphon to land (spell_zg_item_soul_siphon): a resisted or immune siphon heals
+        // nobody.
         wearer->CastSpell(enemy, SPELL_SOUL_SIPHON, true, nullptr, aurEff);
-        std::vector<Ally> const picks = MostInjured(AlliesAround(wearer, wearer, radius), aurEff->GetAmount());
-        for (Ally const& pick : picks)
-            if (Player* ally = ObjectAccessor::GetPlayer(*wearer, ObjectGuid(pick.id)))
-                wearer->CastSpell(ally, SPELL_SOUL_SIPHON_HEAL, true, nullptr, aurEff);
-        LOG_DEBUG(kLog, "zg-items soulflayer {} siphoned {} and healed {}", wearer->GetGUID().ToString(),
-            enemy->GetGUID().ToString(), picks.size());
+        LOG_DEBUG(kLog, "zg-items soulflayer {} siphoned {}", wearer->GetGUID().ToString(), enemy->GetGUID().ToString());
     }
 
     void Register() override
@@ -913,6 +919,40 @@ class spell_zg_item_scepter_of_the_soulflayer : public AuraScript
     }
 
     CastStamp _rolled;
+};
+
+// 216477 Soul Siphon: when the siphon lands, heal the most injured group members around the wearer with 216478 (the
+// count and the reach are the wearer's Scepter aura's effect 1 amount and radius).
+class spell_zg_item_soul_siphon : public SpellScript
+{
+    PrepareSpellScript(spell_zg_item_soul_siphon);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_SCEPTER_OF_THE_SOULFLAYER, SPELL_SOUL_SIPHON_HEAL });
+    }
+
+    void HandleHit(SpellEffIndex /*effIndex*/)
+    {
+        Player* wearer = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!wearer || !wearer->IsAlive() || GetHitUnit() == wearer)
+            return;
+        AuraEffect const* scepter = wearer->GetAuraEffect(SPELL_SCEPTER_OF_THE_SOULFLAYER, EFFECT_0);
+        if (!scepter)
+            return;
+
+        float const radius = scepter->GetSpellInfo()->Effects[EFFECT_0].CalcRadius(wearer);
+        std::vector<Ally> const picks = MostInjured(AlliesAround(wearer, wearer, radius), scepter->GetAmount());
+        for (Ally const& pick : picks)
+            if (Player* ally = ObjectAccessor::GetPlayer(*wearer, ObjectGuid(pick.id)))
+                wearer->CastSpell(ally, SPELL_SOUL_SIPHON_HEAL, true, nullptr, scepter);
+        LOG_DEBUG(kLog, "zg-items soulflayer {} healed {}", wearer->GetGUID().ToString(), picks.size());
+    }
+
+    void Register() override
+    {
+        OnEffectHitTarget += SpellEffectFn(spell_zg_item_soul_siphon::HandleHit, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+    }
 };
 
 void AddSC_zg_hard_mode_items()
@@ -932,4 +972,5 @@ void AddSC_zg_hard_mode_items()
     RegisterSpellScript(spell_zg_item_bulwark_of_the_five_loa);
     RegisterSpellScript(spell_zg_item_loa_aid);
     RegisterSpellScript(spell_zg_item_scepter_of_the_soulflayer);
+    RegisterSpellScript(spell_zg_item_soul_siphon);
 }

@@ -64,8 +64,9 @@ LIST_NAMES = {
 }
 
 # --- the hard mode effects (FX-1: 216420-216449) ---------------------------------------------------------------------
-(SCREECH, WINGS, DIVE, FANG, VENOM, CENSER, CLEANSE, GROUND, GROUND_HEAL, SPINNERET, SILK, BITE) = range(216420, 216432)
-FX1_EFFECTS = tuple(range(216420, 216432))
+(SCREECH, WINGS, DIVE, FANG, VENOM, CENSER, CLEANSE, GROUND, GROUND_HEAL, SPINNERET, SILK, BITE,
+ GROUND_PULSE) = range(216420, 216433)
+FX1_EFFECTS = tuple(range(216420, 216433))
 SPIDERLING = 301340
 
 # --- the hard mode effects (FX-2: 216450-216499) ---------------------------------------------------------------------
@@ -150,7 +151,7 @@ SOCKETS = {
 }
 SCRIPTS = {
     (WINGS, "spell_zg_item_wings_of_vengeance"), (CENSER, "spell_zg_item_censer_of_serenity"),
-    (GROUND, "spell_zg_item_blessed_ground"), (SILK, "spell_zg_item_broodmothers_silk_leggings"),
+    (GROUND_PULSE, "spell_zg_item_blessed_ground"), (SILK, "spell_zg_item_broodmothers_silk_leggings"),
     (BITE, "spell_zg_item_spiderling_bite"),
     (OATH, "spell_zg_item_one_roll_per_cast"), (PLEDGE, "spell_zg_item_one_roll_per_cast"),
     (REND, "spell_zg_item_wound_on_hit"), (ZINROKH, "spell_zg_item_wound_on_hit"),
@@ -158,7 +159,7 @@ SCRIPTS = {
     (MARK, "spell_zg_item_mark_of_arlokk"), (MARK_DOT, "spell_zg_item_shadow_panther"),
     (HEARTSPIKE, "spell_zg_item_heartspike"), (BLOOD, "spell_zg_item_corrupted_blood"),
     (BLOOD_SPREAD, "spell_zg_item_corrupted_blood"), (BULWARK, "spell_zg_item_bulwark_of_the_five_loa"),
-    (SCEPTER, "spell_zg_item_scepter_of_the_soulflayer"),
+    (SCEPTER, "spell_zg_item_scepter_of_the_soulflayer"), (SIPHON, "spell_zg_item_soul_siphon"),
 } | {(aid, "spell_zg_item_loa_aid") for aid in LOA_AIDS}
 # spell_proc HitMask: landed normal or critical hits unless named here
 HIT_MASKS = {OATH: 0x2, SHROUD: 0x2FFF, BULWARK: 0x40}
@@ -215,7 +216,8 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
             "SPELL_HETHISS_SHED_FANG": FANG, "SPELL_HETHISS_VENOM": VENOM, "SPELL_CENSER_OF_SERENITY": CENSER,
             "SPELL_SERENE_CLEANSE": CLEANSE, "SPELL_BLESSED_GROUND": GROUND, "SPELL_BLESSED_GROUND_HEAL": GROUND_HEAL,
             "SPELL_SHADRAS_SPINNERET": SPINNERET, "SPELL_BROODMOTHERS_SILK_LEGGINGS": SILK,
-            "SPELL_SPIDERLING_BITE": BITE, "NPC_BROODMOTHERS_SPIDERLING": SPIDERLING,
+            "SPELL_SPIDERLING_BITE": BITE, "SPELL_BLESSED_GROUND_PULSE": GROUND_PULSE,
+            "NPC_BROODMOTHERS_SPIDERLING": SPIDERLING,
             "SPELL_SHIRVALLAHS_OATH": OATH, "SPELL_TIGERS_BLESSING": BLESSING, "SPELL_TIGERS_REND": REND,
             "SPELL_LACERATE": LACERATE, "SPELL_BETHEKKS_SHROUD": SHROUD, "SPELL_BETHEKKS_STALK": STALK,
             "SPELL_BETHEKKS_AMBUSH": AMBUSH, "SPELL_MARK_OF_ARLOKK": MARK, "SPELL_MARK_OF_ARLOKK_MARK": MARK_DOT,
@@ -480,8 +482,12 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertEqual((self._effect(CLEANSE)["type"], self._effect(CLEANSE)["misc_value"]), (38, 4))
         self.assertEqual((self._effect(GROUND)["type"], self._effect(GROUND)["implicit_target_a"],
                           self._effect(GROUND)["radius_yards"]), (27, 29, 8.0))
-        self.assertEqual((self._effect(GROUND, 2)["apply_aura"], self._effect(GROUND, 2)["amplitude"],
-                          self._effect(GROUND, 2)["base_points"] + 1), (226, 2000, 5))
+        # ZGG-R M1: the circle has one effect; the pulse is its own spell on the wearer, as long as the circle
+        self.assertEqual(len(self.spells[GROUND]["_spell"].effects), 1)
+        self.assertEqual((self._effect(GROUND_PULSE)["apply_aura"], self._effect(GROUND_PULSE)["implicit_target_a"],
+                          self._effect(GROUND_PULSE)["amplitude"], self._effect(GROUND_PULSE)["base_points"] + 1,
+                          s[GROUND_PULSE]["duration_ms"]), (226, 1, 2000, 5, s[GROUND]["duration_ms"]))
+        self.assertEqual(len(self.spells[GROUND_PULSE]["_spell"].effects), 1)
         self.assertTrue(int(self._raw(GROUND_HEAL)["AttributesEx2"]) & IGNORE_LINE_OF_SIGHT)
         self.assertEqual(self._decl_effect(GROUND_HEAL).sp_potency, 2.5)
         # Silk Leggings: damaging spells (no tick), 15%, an internal cooldown as long as the bite
@@ -498,7 +504,9 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
             check = self._script(name).split("bool CheckProc", 1)[1].split("void HandleProc", 1)[0]
             self.assertIn("FirstRollOfCast(_rolled, ", check, name)
         # damage payouts only on enemies in combat (the dive at once, the bites later: no breakable crowd control)
-        self.assertIn("PayoutReaches(StateOf(wearer, victim), false)", self._script("spell_zg_item_wings_of_vengeance"))
+        # ZGG-R m1: every payout, the dive and the ambush included, skips an enemy under breakable crowd control
+        self.assertNotIn("PayoutReaches(StateOf(wearer, victim), false)", self.source)
+        self.assertIn("PayoutReaches(StateOf(wearer, victim), true)", self._script("spell_zg_item_wings_of_vengeance"))
         self.assertIn("PayoutReaches(StateOf(wearer, victim), true)",
                       self._script("spell_zg_item_broodmothers_silk_leggings"))
         state = self.source.split("PayoutTarget StateOf(", 1)[1].split("\n    }\n", 1)[0]
@@ -513,6 +521,15 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         # one circle and one spiderling per wearer
         censer = self._script("spell_zg_item_censer_of_serenity")
         self.assertIn("RemoveDynObject(SPELL_BLESSED_GROUND)", censer)
+        self.assertIn("RemoveAurasDueToSpell(SPELL_BLESSED_GROUND_PULSE)", censer)
+        self.assertIn("CastSpell(wearer, SPELL_BLESSED_GROUND_PULSE", censer)
+        ground = self._script("spell_zg_item_blessed_ground")
+        self.assertIn("GetDynObject(SPELL_BLESSED_GROUND)", ground)
+        self.assertIn("HandlePulse, EFFECT_0,", ground)
+        # ZGG-R m2: the heal procs roll on the health restored, so a full overheal never rolls
+        for name in ("spell_zg_item_censer_of_serenity", "spell_zg_item_scepter_of_the_soulflayer"):
+            self.assertIn("event.amount = heal->GetEffectiveHeal();", self._script(name), name)
+        self.assertNotIn("heal->GetHeal()", self.source)
         self.assertIn("RemoveAura(SPELL_SPIDERLING_BITE, wearer->GetGUID())",
                       self._script("spell_zg_item_broodmothers_silk_leggings"))
         # the bite ends with the wearer's death or combat and sends the spiderling away
@@ -522,7 +539,6 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertIn("SetReactState(REACT_PASSIVE)", bite)
         # one tier: the scripts never resolve a per-tier copy
         self.assertNotIn("ItemSpellCopies", self.source)
-
 
     # --- the hard mode effects, FX-2 (Thekal, Arlokk, Hakkar) -------------------------------------------------------
 
@@ -623,7 +639,7 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertIn("BloodTakes(StateOf(wearer, victim), PlayerSide(victim))",
                       self._script("spell_zg_item_heartspike"))
         blood = self._script("spell_zg_item_corrupted_blood")
-        for rule in ("BloodStays(", "SetDuration(0)", "BloodJumps(GetId(), _jumps, cap->GetAmount())",
+        for rule in ("BloodStays(", "carrier->IsInCombat(), PlayerSide(carrier))", "SetDuration(0)", "BloodJumps(GetId(), _jumps, cap->GetAmount())",
                      "Effects[EFFECT_1].CalcRadius(", "PickNearestEnemy(wearer, carrier, radius, true)",
                      "SPELL_CORRUPTED_BLOOD_SPREAD"):
             self.assertIn(rule, blood)
@@ -639,6 +655,15 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         for rule in ("_lastAttackMs = NowMs()", "LandedHit(eventInfo.GetHitMask())", "StalkReady(",
                      "RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK)", "AfterEffectRemove"):
             self.assertIn(rule, shroud)
+        # ZGG-R m4: the Scepter's heal waits for the siphon to land (an effect hit, never on a miss or an immunity)
+        scepter = self._script("spell_zg_item_scepter_of_the_soulflayer")
+        self.assertNotIn("SPELL_SOUL_SIPHON_HEAL, true", scepter)
+        siphon = self._script("spell_zg_item_soul_siphon")
+        for rule in ("OnEffectHitTarget += SpellEffectFn(spell_zg_item_soul_siphon::HandleHit, EFFECT_0, "
+                     "SPELL_EFFECT_SCHOOL_DAMAGE)", "GetAuraEffect(SPELL_SCEPTER_OF_THE_SOULFLAYER, EFFECT_0)",
+                     "MostInjured(AlliesAround(wearer, wearer, radius), scepter->GetAmount())",
+                     "CastSpell(ally, SPELL_SOUL_SIPHON_HEAL, true"):
+            self.assertIn(rule, siphon)
         # one mark per wearer; the panther and the loa are passive and leave with their aura
         self.assertIn("RemoveAura(SPELL_MARK_OF_ARLOKK_MARK, wearer->GetGUID())",
                       self._script("spell_zg_item_mark_of_arlokk"))
@@ -650,7 +675,7 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         # the Scepter: the Censer's heal rule, the nearest engaged enemy, the most injured group players
         scepter = self._script("spell_zg_item_scepter_of_the_soulflayer")
         for rule in ("SoulflayerRolls(", "PickNearestEnemy(wearer, wearer, radius, false)",
-                     "MostInjured(AlliesAround(wearer, wearer, radius), aurEff->GetAmount())"):
+                     "CastSpell(enemy, SPELL_SOUL_SIPHON, true"):
             self.assertIn(rule, scepter)
 
 if __name__ == "__main__":

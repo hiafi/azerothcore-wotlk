@@ -130,6 +130,8 @@ class DslTest(unittest.TestCase):
             token(ItemLevel=60)
         with self.assertRaisesRegex(S.SetDeclarationError, "always -1"):
             token(AllowableClass=1)
+        with self.assertRaisesRegex(S.SetDeclarationError, "carries no spell"):
+            token(spellid_1=24164)  # ZGG-R B1: a token has no Use
         with self.assertRaisesRegex(S.SetDeclarationError, "first tier"):
             token(ilvl=None)
         with self.assertRaisesRegex(S.SetDeclarationError, "distinct"):
