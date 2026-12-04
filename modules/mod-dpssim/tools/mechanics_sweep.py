@@ -359,7 +359,55 @@ DRILL_BARS: dict[str, dict] = {
         "group": {16: 2, 51: 1},
         "cycle_ms": 60000, "default_cycles": 2, "groups": (10,),
     },
+    "zul-gurub-shapes": {
+        # Zul'Gurub WP-G1 (HANDOFF §3.9 rows 1-4 and 12; tags in mod-boss-mechanics src/ZulGurubDrillTags.h, shared
+        # with the boss Logic headers): four 60 s cycles at 20 bots (`--programs zul-gurub-shapes:4 --duration 240
+        # --group 20 --jobs 1`). Cycle 0: Spread/200 and Zone/201 the baseline, Quiet/211 a Shriek window and
+        # Quiet/408 Hir'eek's (an Acted failure: a cast still running at the bar's end), Quiet/314 the Gaze (2
+        # watched, 6 s of NoAttack). Cycle 1, three hunts: Search/291 a hidden point not found (D5's live tag; 3 a
+        # run-cycle: at most 1), and the strikes as damage stand-ins (live, D5's are telegraph only): Stack/206
+        # Ravage, RunOut/207 Scatter the Herd's bystander, Zone/208 the Pounce lane. Cycle 2: Zone/209 a prowler
+        # stand-in caught the Mark (the screen posts no failure; its coverage is an INFO line). Cycle 3: Zone/267 the
+        # egg ring and loose eggs (a tick a second: 2), Spread/255 the nest's Poison Shock, Zone/214 the 390 fire
+        # patches (2), Spread/204 a Spread among
+        # them. Reported: every live tag no G1 row posts (the boss WPs' own shapes; a drill row or a live sweep gates
+        # them). Every gated tag barred on the reference members too. To be set on the first sweep.
+        "gated": {200: 1, 201: 1, 204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1,
+                  408: 1},
+        "reported": {212, 219, 221, 232, 233, 234, 237, 238, 241, 242, 245, 246, 247, 248, 253, 258, 260, 265, 270,
+                     273, 275, 280, 281, 284, 287, 288, 289, 292, 293, 294, 295, 299, 300, 301},
+        "cross_specs": 3,
+        "references": {200: 1, 201: 1, 204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2,
+                       314: 1, 408: 1},
+        "group": {291: 1},
+        "cycle_ms": 60000, "default_cycles": 4, "groups": (20,),
+    },
+    "zul-gurub-shapes-10": {
+        # Zul'Gurub WP-G1: the same four cycles at the 10-player counts (`--programs zul-gurub-shapes-10:4 --duration
+        # 240 --group 10`): no baseline, 1 watched in the Gaze, a screen of 3, 5 loose eggs, 2
+        # Spreads, 98 fire patches. The same tags and bars as zul-gurub-shapes.
+        "gated": {204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1, 408: 1},
+        "reported": {212, 219, 221, 232, 233, 234, 237, 238, 241, 242, 245, 246, 247, 248, 253, 258, 260, 265, 270,
+                     273, 275, 280, 281, 284, 287, 288, 289, 292, 293, 294, 295, 299, 300, 301},
+        "cross_specs": 3,
+        "references": {204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1, 408: 1},
+        "group": {291: 1},
+        "cycle_ms": 60000, "default_cycles": 4, "groups": (10,),
+    },
+    "zul-gurub-together": {
+        # Zul'Gurub WP-G1, §3.9 row 8 (TK1, HK16): a descriptor program drill (MechanicDescriptorDrills.h, not a
+        # MechanicDrill.h Def): three Drill Adds killed together, leveled within 10% and held at a 3% floor. Its
+        # watcher posts group failures only: Zone/202 a held add that lost health or died while the others still
+        # held (a poll every 0.5 s: at most 2 a run), Zone/430 the three died more than 10 s apart (at most 1). One
+        # run is 40 s plus the 4 s program gap (cycle_ms); any group size (the three adds are fixed).
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {},
+        "group": {202: 2, 430: 1},
+        "cycle_ms": 44000, "default_cycles": 1, "groups": (10, 20),
+    },
 }
+# The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
+# MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
+PROGRAM_DRILL_BARS = {"zul-gurub-together"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 
