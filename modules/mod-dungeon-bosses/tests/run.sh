@@ -51,6 +51,7 @@ tests=(
   zul_farrak_sulthraze_join_test
   gnomeregan_hard_mode_items_test
   uldaman_hard_mode_items_test
+  zul_gurub_hard_mode_items_test
   haunted_set_test
   molten_set_test
   zealot_set_test
@@ -218,7 +219,7 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
-      -I "$root/src/WorldBosses" -I "$here" \
+      -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1

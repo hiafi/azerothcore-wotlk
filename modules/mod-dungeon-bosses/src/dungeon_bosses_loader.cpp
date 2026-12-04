@@ -276,6 +276,13 @@ void AddSC_uldaman_hard_mode_items();       // spell_uldaman_item_waking_stone, 
                                             // spell_uldaman_item_fragment_of_the_disks,
                                             // spell_uldaman_item_disk_replay
 
+// Zul'Gurub hard mode items (zul gurub gear): the sixteen Hakkari-tier item effects
+void AddSC_zg_hard_mode_items();            // spell_zg_item_* (Wings of Vengeance, Censer of Serenity, Blessed
+                                            // Ground, Broodmother's Silk Leggings, Spiderling Bite, Bethekk's Shroud,
+                                            // Mark of Arlokk, Shadow Panther, Heartspike, Corrupted Blood, Bulwark of
+                                            // the Five Loa, loa aids, Scepter of the Soulflayer, one roll per cast,
+                                            // wound on hit)
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -454,6 +461,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_zf_sulthraze_join();
     AddSC_gnomer_hard_mode_items();
     AddSC_uldaman_hard_mode_items();
+    AddSC_zg_hard_mode_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
