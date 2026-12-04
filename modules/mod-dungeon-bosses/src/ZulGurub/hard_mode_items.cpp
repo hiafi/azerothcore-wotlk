@@ -19,17 +19,18 @@
  *   spell_zg_item_spiderling_bite            216431 Spiderling Bite. Hatches the look-only spiderling (301340) beside
  *                                            the target, bites with it on each tick, and ends with it when the
  *                                            target dies or the wearer dies or leaves combat.
- * Hir'eek's Screech (216420), Hethiss's Shed Fang (216423, 216424) and Shadra's Spinneret (216429) are pure data.
+ * Hir'eek's Screech (216420) and Shadra's Spinneret (216429) are pure data.
  *
  * ZGG-FX2 (Thekal, Arlokk, Hakkar):
- *   spell_zg_item_one_roll_per_cast          216450 Shirvallah's Oath, 216467 Staff of the Blood Pledge
- *                                            (PROC_TRIGGER_SPELL self buffs). A cast reaches the roll once.
- *   spell_zg_item_wound_on_hit               216452 Tiger's Rend, 216459 Zin'rokh, Devourer of Worlds, 216465
- *                                            Bloodletter's Longbow (PROC_TRIGGER_SPELL on the enemy hit). One roll
- *                                            per cast; only an enemy in combat with no breakable crowd control.
- *   spell_zg_item_bethekks_shroud            216454 Bethekk's Shroud (Equip). Each attack restarts the idle clock; the
- *                                            stalk 216455 comes after 3 sec; the next landed attack spends it on the
- *                                            ambush 216456.
+ *   spell_zg_item_one_roll_per_cast          216450 Shirvallah's Oath (a PROC_TRIGGER_SPELL self buff). A cast
+ *                                            reaches the roll once.
+ *   spell_zg_item_wound_on_hit               216423 Hethiss's Shed Fang, 216465 Bloodletter's Longbow
+ *                                            (PROC_TRIGGER_SPELL on the enemy hit). One roll per cast (a cleave
+ *                                            poisons one enemy); only an enemy in combat with no breakable crowd
+ *                                            control.
+ *   spell_zg_item_bethekks_shroud            216454 Bethekk's Shroud (Equip). In combat the stalk 216455 arms 20 sec
+ *                                            after the last ambush; the next landed attack spends it on the ambush
+ *                                            216456, or 216480 when ranged attack power is the higher.
  *   spell_zg_item_mark_of_arlokk             216457 Mark of Arlokk (Equip). One roll per cast; a proc marks the
  *                                            enemy hit with 216458 (the wearer's last mark ends first).
  *   spell_zg_item_shadow_panther             216458 Mark of Arlokk (the mark). Brings the look-only panther (301341)
@@ -47,6 +48,15 @@
  *                                            heal; a proc siphons the nearest engaged enemy (216477).
  *   spell_zg_item_soul_siphon                216477 Soul Siphon. When it lands, heals the most injured group members
  *                                            around the wearer (216478); a miss heals nobody.
+ *
+ * ZGG-FX3 (the designer rulings, zul-gurub-gear.QUESTIONS.md):
+ *   spell_zg_item_vengeful_dive              216422 Vengeful Dive (G-9 B). Keeps the target and the engaged enemies in
+ *                                            a line behind it, at most MaxTargets, and splits the damage among them.
+ *   spell_zg_item_tigers_rend                216452 Tiger's Rend (G-12 B). One roll per cast; a proc stacks Gathering
+ *                                            Fury 216479 on the wearer, and the third stack Rends the enemy (216453).
+ *   spell_zg_item_staff_of_the_blood_pledge  216467 Staff of the Blood Pledge (G-19 B). One roll per cast; a
+ *                                            damaging spell's enemy takes 216468, a heal's ally gets 216481.
+ * Zin'rokh, Devourer of Worlds is a Chance on hit at 3 ppm (G-18 B): pure data, no script.
  *
  * Every payout logs one DEBUG line, "zg-items <effect> ...", in module.dungeonbosses.
  */
@@ -106,6 +116,13 @@ namespace
             return false;
         rolled = now;
         return true;
+    }
+
+    // A player, or any unit a player controls (a pet, a guardian, a charmed player): never a target of an item payout
+    // that picks or spreads on its own.
+    bool PlayerSide(Unit const* unit)
+    {
+        return unit->IsPlayer() || unit->IsControlledByPlayer();
     }
 
     PayoutTarget StateOf(Unit* wearer, Unit* victim)
@@ -185,6 +202,74 @@ class spell_zg_item_wings_of_vengeance : public AuraScript
     }
 
     CastStamp _rolled;
+};
+
+// 216422 Vengeful Dive (G-9 B): the area search around the target (targets 53 / 16, the line's length as radius)
+// keeps the target and the enemies in a line behind it from the wearer that are fighting the wearer or the group, at
+// most MaxTargets in all; the damage is split evenly among them, so a pack never multiplies the payout.
+class spell_zg_item_vengeful_dive : public SpellScript
+{
+    PrepareSpellScript(spell_zg_item_vengeful_dive);
+
+    void SelectLine(std::list<WorldObject*>& targets)
+    {
+        Player* wearer = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        Unit* primary = GetExplTargetUnit();
+        if (!wearer || !primary)
+        {
+            targets.clear();
+            _hits = 0;
+            return;
+        }
+
+        float const length = GetSpellInfo()->Effects[EFFECT_0].CalcRadius(wearer);
+        LineSpot const from{ wearer->GetPositionX(), wearer->GetPositionY() };
+        LineSpot const at{ primary->GetPositionX(), primary->GetPositionY() };
+        std::vector<DiveCandidate> others;
+        for (WorldObject* object : targets)
+        {
+            Unit* enemy = object->ToUnit();
+            if (!enemy || enemy == primary || enemy == wearer)
+                continue;
+            EnemyCandidate candidate;
+            candidate.alive = enemy->IsAlive();
+            candidate.attackable = wearer->IsValidAttackTarget(enemy);
+            candidate.engaged = Engagement::IsEngagedWithOwnerOrGroup(enemy, wearer);
+            candidate.inSight = primary->IsWithinLOSInMap(enemy);
+            candidate.playerSide = PlayerSide(enemy);
+            candidate.breakableCrowdControl = enemy->HasBreakableByDamageCrowdControlAura(wearer);
+            DiveCandidate other;
+            other.id = enemy->GetGUID().GetRawValue();
+            other.eligible = EnemyEligible(candidate, length + enemy->GetCombatReach());
+            other.behind = BehindInLine(from, at, LineSpot{ enemy->GetPositionX(), enemy->GetPositionY() },
+                enemy->GetCombatReach(), length);
+            others.push_back(other);
+        }
+
+        std::vector<std::uint64_t> const hits = DiveTargets(primary->GetGUID().GetRawValue(), others,
+            std::int32_t(GetSpellInfo()->MaxAffectedTargets));
+        std::list<WorldObject*> kept{ primary };
+        for (std::size_t i = 1; i < hits.size(); ++i)
+            for (WorldObject* object : targets)
+                if (object->GetGUID().GetRawValue() == hits[i])
+                    kept.push_back(object);
+        targets.swap(kept);
+        _hits = targets.size();
+    }
+
+    void SplitDamage()
+    {
+        SetHitDamage(DiveShare(GetHitDamage(), _hits));
+    }
+
+    void Register() override
+    {
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_zg_item_vengeful_dive::SelectLine, EFFECT_0,
+            TARGET_UNIT_DEST_AREA_ENEMY);
+        OnHit += SpellHitFn(spell_zg_item_vengeful_dive::SplitDamage);
+    }
+
+    std::size_t _hits = 0;
 };
 
 // =====================================================================================================================
@@ -407,13 +492,6 @@ class spell_zg_item_spiderling_bite : public AuraScript
 
 namespace
 {
-    // A player, or any unit a player controls (a pet, a guardian, a charmed player): never a target of an item payout
-    // that picks or spreads on its own.
-    bool PlayerSide(Unit const* unit)
-    {
-        return unit->IsPlayer() || unit->IsControlledByPlayer();
-    }
-
     // The nearest enemy within `radius` of `from` that NearestEligible accepts (alive, attackable, fighting the
     // wearer or the group, in sight of `from`, no breakable crowd control, never a player side unit; with `spread`,
     // not already carrying the wearer's Corrupted Blood). `from` itself is never picked. One search of the radius.
@@ -449,8 +527,8 @@ namespace
     }
 }
 
-// 216450 Shirvallah's Oath and 216467 Staff of the Blood Pledge: PROC_TRIGGER_SPELL self buffs. A cast reaches the
-// spell_proc roll once (an area spell or a chain heal that crits several targets adds one stack, rolls one Favor).
+// 216450 Shirvallah's Oath: a PROC_TRIGGER_SPELL self buff. A cast reaches the spell_proc roll once (an area spell or
+// a chain heal that crits several targets adds one stack).
 class spell_zg_item_one_roll_per_cast : public AuraScript
 {
     PrepareAuraScript(spell_zg_item_one_roll_per_cast);
@@ -470,9 +548,9 @@ class spell_zg_item_one_roll_per_cast : public AuraScript
     CastStamp _rolled;
 };
 
-// 216452 Tiger's Rend, 216459 Zin'rokh, Devourer of Worlds and 216465 Bloodletter's Longbow: PROC_TRIGGER_SPELL
-// payouts on the enemy hit. One roll per cast, and only on an enemy alive, attackable, in combat and not under a
-// crowd control damage breaks (a bleed ticks later; the drink keeps the same rule).
+// 216423 Hethiss's Shed Fang and 216465 Bloodletter's Longbow: PROC_TRIGGER_SPELL payouts on the enemy hit. One roll
+// per cast (a cleave or a Multi-Shot rolls for its first target only, ZGG-R m3), and only on an enemy alive,
+// attackable, in combat and not under a crowd control damage breaks (a poison or a bleed ticks later).
 class spell_zg_item_wound_on_hit : public AuraScript
 {
     PrepareAuraScript(spell_zg_item_wound_on_hit);
@@ -496,20 +574,27 @@ class spell_zg_item_wound_on_hit : public AuraScript
     CastStamp _rolled;
 };
 
-// 216454 Bethekk's Shroud: every attack restarts the clock; after the idle seconds (effect 2's amount) the wearer
-// stalks (216455), and the next landed attack on an enemy in combat spends the stalk on the ambush (216456).
-class spell_zg_item_bethekks_shroud : public AuraScript
+// 216452 Tiger's Rend (G-12 B): a landed melee hit may add a Gathering Fury stack (216479) on the wearer; the proc that
+// brings it to its cap spends the stacks on Savage Rend (216453) on the enemy hit. One roll per cast, and only on an
+// enemy alive, attackable, in combat and not under a crowd control damage breaks.
+class spell_zg_item_tigers_rend : public AuraScript
 {
-    PrepareAuraScript(spell_zg_item_bethekks_shroud);
+    PrepareAuraScript(spell_zg_item_tigers_rend);
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ SPELL_BETHEKKS_STALK, SPELL_BETHEKKS_AMBUSH });
+        return ValidateSpellInfo({ SPELL_GATHERING_FURY, SPELL_SAVAGE_REND });
     }
 
     bool CheckProc(ProcEventInfo& eventInfo)
     {
-        return GetTarget()->IsAlive() && eventInfo.GetActionTarget();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!victim || victim == wearer || !wearer->IsAlive())
+            return false;
+        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
+            return false;
+        return PayoutReaches(StateOf(wearer, victim), true);
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
@@ -517,23 +602,76 @@ class spell_zg_item_bethekks_shroud : public AuraScript
         PreventDefaultAction();
         Unit* wearer = GetTarget();
         Unit* victim = eventInfo.GetActionTarget();
-        _lastAttackMs = NowMs();
-        // Strict: a Blind or a Gouge that just landed keeps the stalk instead of breaking on the ambush.
-        if (!victim || victim == wearer || !LandedHit(eventInfo.GetHitMask())
-            || !wearer->HasAura(SPELL_BETHEKKS_STALK) || !PayoutReaches(StateOf(wearer, victim), true))
+        if (!victim)
             return;
 
+        wearer->CastSpell(wearer, SPELL_GATHERING_FURY, true, nullptr, aurEff);
+        Aura const* fury = wearer->GetAura(SPELL_GATHERING_FURY);
+        if (!fury || !RendReleases(fury->GetStackAmount(), fury->GetSpellInfo()->StackAmount))
+            return;
+
+        wearer->RemoveAurasDueToSpell(SPELL_GATHERING_FURY);
+        wearer->CastSpell(victim, SPELL_SAVAGE_REND, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items rend {} rent {}", wearer->GetGUID().ToString(), victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_tigers_rend::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_tigers_rend::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
+// 216454 Bethekk's Shroud (G-13 B and C): in combat, the stalk (216455) arms once the re-arm seconds (effect 2's
+// amount) have passed since the last ambush, whatever the wearer does; out of combat it goes. The next landed attack
+// on an enemy in combat spends it on the ambush, on melee (216456) or ranged (216480) attack power, whichever is
+// higher, and restarts the clock.
+class spell_zg_item_bethekks_shroud : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_bethekks_shroud);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_BETHEKKS_STALK, SPELL_BETHEKKS_AMBUSH, SPELL_BETHEKKS_AMBUSH_RANGED });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        return wearer->IsAlive() && eventInfo.GetActionTarget() && wearer->HasAura(SPELL_BETHEKKS_STALK);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* victim = eventInfo.GetActionTarget();
+        // Strict: a Blind or a Gouge that just landed keeps the stalk instead of breaking on the ambush.
+        if (!victim || victim == wearer || !LandedHit(eventInfo.GetHitMask())
+            || !PayoutReaches(StateOf(wearer, victim), true))
+            return;
+
+        uint32 const ambush = AmbushFor(wearer->GetTotalAttackPowerValue(BASE_ATTACK),
+            wearer->GetTotalAttackPowerValue(RANGED_ATTACK));
         wearer->RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK);
-        wearer->CastSpell(victim, SPELL_BETHEKKS_AMBUSH, true, nullptr, aurEff);
-        LOG_DEBUG(kLog, "zg-items shroud {} ambushed {}", wearer->GetGUID().ToString(), victim->GetGUID().ToString());
+        wearer->CastSpell(victim, ambush, true, nullptr, aurEff);
+        _lastAmbushMs = NowMs();
+        LOG_DEBUG(kLog, "zg-items shroud {} ambushed {} ({})", wearer->GetGUID().ToString(),
+            victim->GetGUID().ToString(), ambush);
     }
 
     void HandleClock(AuraEffect const* aurEff)
     {
         Unit* wearer = GetTarget();
-        if (!wearer->IsAlive() || wearer->HasAura(SPELL_BETHEKKS_STALK))
+        bool const inCombat = wearer->IsAlive() && wearer->IsInCombat();
+        if (!inCombat)
+        {
+            wearer->RemoveAurasDueToSpell(SPELL_BETHEKKS_STALK);
             return;
-        if (StalkReady(NowMs(), _lastAttackMs, aurEff->GetAmount()))
+        }
+        if (!wearer->HasAura(SPELL_BETHEKKS_STALK) && StalkArms(inCombat, NowMs(), _lastAmbushMs, aurEff->GetAmount()))
             wearer->CastSpell(wearer, SPELL_BETHEKKS_STALK, true, nullptr, aurEff);
     }
 
@@ -553,7 +691,7 @@ class spell_zg_item_bethekks_shroud : public AuraScript
             SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
 
-    uint64 _lastAttackMs = 0;
+    uint64 _lastAmbushMs = 0;
 };
 
 // 216457 Mark of Arlokk: an attack or damaging spell may mark the enemy hit; the wearer's last mark ends first.
@@ -754,6 +892,69 @@ class spell_zg_item_corrupted_blood : public AuraScript
     int32 _jumps = 0;
 };
 
+// 216467 Staff of the Blood Pledge (G-19 B): a landed spell may call Hakkar's Favor, a payout that follows the cast.
+// A heal that restored health sends the heal 216481 to the healed ally; a damaging spell sends the Shadow burst 216468
+// at the enemy hit (in combat, no breakable crowd control, never a player side unit). One roll per cast.
+class spell_zg_item_staff_of_the_blood_pledge : public AuraScript
+{
+    PrepareAuraScript(spell_zg_item_staff_of_the_blood_pledge);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_HAKKARS_FAVOR, SPELL_HAKKARS_FAVOR_HEAL });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        Unit* wearer = GetTarget();
+        Unit* target = eventInfo.GetActionTarget();
+        if (!target || !wearer->IsPlayer() || !wearer->IsAlive())
+            return false;
+
+        Spell const* spell = eventInfo.GetProcSpell();
+        if (HealInfo const* heal = eventInfo.GetHealInfo())
+        {
+            SpellInfo const* healSpell = heal->GetSpellInfo();
+            HealEvent event;
+            event.spellId = healSpell ? healSpell->Id : 0;
+            event.amount = heal->GetEffectiveHeal();
+            event.hasTarget = true;
+            event.fromItem = spell && spell->m_CastItem;
+            event.ignoresCasterModifiers = healSpell && healSpell->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS);
+            if (!PledgeHealRolls(event) || !target->IsAlive())
+                return false;
+            return FirstRollOfCast(_rolled, spell);
+        }
+
+        if (target == wearer || !FirstRollOfCast(_rolled, spell))
+            return false;
+        return PledgeStrikes(StateOf(wearer, target), PlayerSide(target));
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        Unit* wearer = GetTarget();
+        Unit* target = eventInfo.GetActionTarget();
+        if (!target)
+            return;
+
+        uint32 const favor = eventInfo.GetHealInfo() ? SPELL_HAKKARS_FAVOR_HEAL : SPELL_HAKKARS_FAVOR;
+        wearer->CastSpell(target, favor, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "zg-items pledge {} favor {} on {}", wearer->GetGUID().ToString(), favor,
+            target->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_zg_item_staff_of_the_blood_pledge::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_zg_item_staff_of_the_blood_pledge::HandleProc, EFFECT_0,
+            SPELL_AURA_DUMMY);
+    }
+
+    CastStamp _rolled;
+};
+
 // 216469 Bulwark of the Five Loa: a blocked hit may call one of the five loa (216470-216474) at random.
 class spell_zg_item_bulwark_of_the_five_loa : public AuraScript
 {
@@ -908,7 +1109,8 @@ class spell_zg_item_scepter_of_the_soulflayer : public AuraScript
         // The heal waits for the siphon to land (spell_zg_item_soul_siphon): a resisted or immune siphon heals
         // nobody.
         wearer->CastSpell(enemy, SPELL_SOUL_SIPHON, true, nullptr, aurEff);
-        LOG_DEBUG(kLog, "zg-items soulflayer {} siphoned {}", wearer->GetGUID().ToString(), enemy->GetGUID().ToString());
+        LOG_DEBUG(kLog, "zg-items soulflayer {} siphoned {}", wearer->GetGUID().ToString(),
+            enemy->GetGUID().ToString());
     }
 
     void Register() override
@@ -958,16 +1160,19 @@ class spell_zg_item_soul_siphon : public SpellScript
 void AddSC_zg_hard_mode_items()
 {
     RegisterSpellScript(spell_zg_item_wings_of_vengeance);
+    RegisterSpellScript(spell_zg_item_vengeful_dive);
     RegisterSpellScript(spell_zg_item_censer_of_serenity);
     RegisterSpellScript(spell_zg_item_blessed_ground);
     RegisterSpellScript(spell_zg_item_broodmothers_silk_leggings);
     RegisterSpellScript(spell_zg_item_spiderling_bite);
     RegisterSpellScript(spell_zg_item_one_roll_per_cast);
     RegisterSpellScript(spell_zg_item_wound_on_hit);
+    RegisterSpellScript(spell_zg_item_tigers_rend);
     RegisterSpellScript(spell_zg_item_bethekks_shroud);
     RegisterSpellScript(spell_zg_item_mark_of_arlokk);
     RegisterSpellScript(spell_zg_item_shadow_panther);
     RegisterSpellScript(spell_zg_item_heartspike);
+    RegisterSpellScript(spell_zg_item_staff_of_the_blood_pledge);
     RegisterSpellScript(spell_zg_item_corrupted_blood);
     RegisterSpellScript(spell_zg_item_bulwark_of_the_five_loa);
     RegisterSpellScript(spell_zg_item_loa_aid);

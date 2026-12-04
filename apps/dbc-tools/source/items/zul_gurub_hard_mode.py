@@ -22,11 +22,12 @@ on damage and healing gear (blue on the Bulwark, FX-2), the bonus the item's fir
 exists (Haste 3267), else Crit 2874.
 """
 
-from lib.dsl.items import Socket, equip_spell, item, use_spell
+from lib.dsl.items import Socket, equip_spell, hit_spell, item, use_spell
 
 from .ladders import RAID_T1_HARD_MODE
 from .zul_gurub_hard_mode_effects import (
     bethekks_shroud_216454,
+    blood_drink_216460,
     bloodletters_longbow_216465,
     broodmothers_silk_leggings_216430,
     bulwark_of_the_five_loa_216469,
@@ -41,7 +42,6 @@ from .zul_gurub_hard_mode_effects import (
     staff_of_the_blood_pledge_216467,
     tigers_rend_216452,
     wings_of_vengeance_216421,
-    zinrokh_devourer_216459,
 )
 
 BONUS_CRIT_4 = 2874   # stock SpellItemEnchantment, +4 Crit
@@ -56,7 +56,7 @@ BOP = 1  # ITEM_BIND_ON_ACQUIRE: a new boss item binds when picked up, whatever 
 item("zghm_hireeks_screech", name="Hir'eek's Screech", like=19953, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary="Intellect (Solo)", secondary="Haste (Solo)",
      spells=(use_spell(hireeks_screech_216420),))
-# Cloak, Equip: attacks may send a bat diving at the target (Physical). One red socket, +4 Haste.
+# Cloak, Equip: attacks may send a bat diving through the target (Physical, split along a line). Red, +4 Haste.
 item("zghm_wings_of_vengeance", name="Wings of Vengeance", like=17102, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary="Agility (Solo)", secondary="Haste/Proc",
      sockets=(Socket.RED,), socket_bonus=BONUS_HASTE_4,
@@ -89,11 +89,12 @@ item("zghm_broodmothers_silk_leggings", name="Broodmother's Silk Leggings", like
 
 # --- Thekal (ZGG-FX2) ------------------------------------------------------------------------------------------------
 
-# Ring, Equip: critical strikes stack the Tiger's Blessing (Haste rating, 5 stacks). Secondaries only. No socket.
+# Ring, Equip: critical strikes stack the Tiger's Blessing (Haste rating, 3 stacks). Secondaries only. No socket.
 item("zghm_shirvallahs_oath", name="Shirvallah's Oath", like=21677, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary=None, secondary="Mastery/Proc", primary_share=0,
      spells=(equip_spell(shirvallahs_oath_216450),))
-# Main-hand fist weapon, Equip: melee hits may Lacerate the target (a stacking bleed). One red socket, +4 Haste.
+# Main-hand fist weapon, Equip: melee hits may gather the tiger's fury; three stacks Rend the target (G-12 B). One red
+# socket, +4 Haste.
 item("zghm_tigers_rend", name="Tiger's Rend", like=12795, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary="Agility (Solo)", secondary="Haste (Solo)",
      sockets=(Socket.RED,), socket_bonus=BONUS_HASTE_4,
@@ -101,7 +102,7 @@ item("zghm_tigers_rend", name="Tiger's Rend", like=12795, bonding=BOP, ladder=RA
 
 # --- Arlokk ----------------------------------------------------------------------------------------------------------
 
-# Leather head, Equip: after 3 sec without attacking, the next attack ambushes for Shadow damage. Red, +4 Crit.
+# Leather head, Equip: every 20 sec in combat the next attack ambushes for Shadow damage (G-13 B and C). Red, +4 Crit.
 item("zghm_bethekks_shroud", name="Bethekk's Shroud", like=16908, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary="Agility (Solo)", secondary="Crit/Versatility",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,
@@ -113,12 +114,13 @@ item("zghm_mark_of_arlokk", name="Mark of Arlokk", like=21664, bonding=BOP, ladd
 
 # --- Hakkar ----------------------------------------------------------------------------------------------------------
 
-# Two-hand sword, Equip: melee hits may drink the target's blood (Shadow damage, a heal). The look of the stock
+# Two-hand sword, Chance on hit at 3 procs per minute (G-18 B: the stock list weapons' family, the Jeklik's Crusher
+# two-hander rate; one tier, so no scale=): drinks the target's blood (Shadow damage, a heal). The look of the stock
 # Zin'rokh 19854 (a `base=` entry of zul_gurub.py, same model). One red socket, +4 Crit.
 item("zghm_zinrokh_devourer_of_worlds", name="Zin'rokh, Devourer of Worlds", like=19854, bonding=BOP,
      ladder=RAID_T1_HARD_MODE, unique_equip=False, primary="Strength (Solo)", secondary="Crit/Haste",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,
-     spells=(equip_spell(zinrokh_devourer_216459),))
+     spells=(hit_spell(blood_drink_216460, ppm=3),))
 # Main-hand dagger, Equip: damaging spells may give Corrupted Blood, which jumps to nearby enemies in the fight.
 # One red socket, +4 Crit (Versatility has no stock enchant).
 item("zghm_heartspike_of_the_blood_god", name="Heartspike of the Blood God", like=21416, bonding=BOP,
@@ -130,7 +132,8 @@ item("zghm_bloodletters_longbow", name="Bloodletter's Longbow", like=17069, bond
      unique_equip=False, primary="Agility (Solo)", secondary="Proc (Solo)",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,
      spells=(equip_spell(bloodletters_longbow_216465),))
-# Staff, Equip: spells may grant Hakkar's Favor (+10% damage and healing, 10 sec). One red socket, +4 Crit.
+# Staff, Equip: spells may call Hakkar's Favor, a Shadow burst on a damaging spell's target or a heal on a heal's
+# (G-19 B). One red socket, +4 Crit.
 item("zghm_staff_of_the_blood_pledge", name="Staff of the Blood Pledge", like=21128, bonding=BOP,
      ladder=RAID_T1_HARD_MODE, unique_equip=False, primary="Intellect (Solo)", secondary="Mastery/Proc",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,

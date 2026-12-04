@@ -4,7 +4,9 @@
 // heal rule, the ground's most-injured pick and its cap, and the spiderling's stay rule and look numbers. ZGG-FX2:
 // its ids and creatures, the landed-hit rule, the Shroud's idle clock, the panther's stay rule, the spread and siphon
 // enemy pick (never a player side unit, never an enemy out of the fight), Corrupted Blood's end rule and linear jump
-// cap, the loa picker and stay rule, and the Scepter's heal rule and share.
+// cap, the loa picker and stay rule, and the Scepter's heal rule and share. ZGG-FX3 (the designer rulings): the
+// Fang's one roll per cleave (ZGG-R m3), the dive's line, cap and split, Tiger's Rend's release, the Shroud's fixed
+// clock and better attack power, and the Staff's two payouts.
 #include "../src/ZulGurub/ZulGurubHardModeItemsLogic.h"
 #include "check.h"
 #include <cstdint>
@@ -172,15 +174,18 @@ namespace
     void TestIdsFx2()
     {
         std::uint32_t expected = kSpellsHardModeFx2.first;
-        for (std::uint32_t id : { SPELL_SHIRVALLAHS_OATH, SPELL_TIGERS_BLESSING, SPELL_TIGERS_REND, SPELL_LACERATE,
+        for (std::uint32_t id : { SPELL_SHIRVALLAHS_OATH, SPELL_TIGERS_BLESSING, SPELL_TIGERS_REND, SPELL_SAVAGE_REND,
                  SPELL_BETHEKKS_SHROUD, SPELL_BETHEKKS_STALK, SPELL_BETHEKKS_AMBUSH, SPELL_MARK_OF_ARLOKK,
-                 SPELL_MARK_OF_ARLOKK_MARK, SPELL_ZINROKH_DEVOURER, SPELL_BLOOD_DRINK, SPELL_BLOOD_DRINK_HEAL,
+                 SPELL_MARK_OF_ARLOKK_MARK, SPELL_BLOOD_DRINK, SPELL_BLOOD_DRINK_HEAL,
                  SPELL_HEARTSPIKE, SPELL_CORRUPTED_BLOOD, SPELL_CORRUPTED_BLOOD_SPREAD, SPELL_BLOODLETTERS_LONGBOW,
                  SPELL_BLOODLETTERS_WOUND, SPELL_STAFF_OF_THE_BLOOD_PLEDGE, SPELL_HAKKARS_FAVOR,
                  SPELL_BULWARK_OF_THE_FIVE_LOA, SPELL_SHIRVALLAHS_AID, SPELL_BETHEKKS_AID, SPELL_HETHISS_AID,
                  SPELL_HIREEKS_AID, SPELL_SHADRAS_AID, SPELL_TIGERS_POUNCE, SPELL_SCEPTER_OF_THE_SOULFLAYER,
-                 SPELL_SOUL_SIPHON, SPELL_SOUL_SIPHON_HEAL })
+                 SPELL_SOUL_SIPHON, SPELL_SOUL_SIPHON_HEAL, SPELL_GATHERING_FURY, SPELL_BETHEKKS_AMBUSH_RANGED,
+                 SPELL_HAKKARS_FAVOR_HEAL })
         {
+            if (expected == 216459u)
+                ++expected;                                 // retired by G-18 B (Zin'rokh is a Chance on hit)
             CHECK(id == expected);                          // contiguous, in declaration order
             ++expected;
             CHECK(kSpellsHardModeFx2.Contains(id));
@@ -190,7 +195,7 @@ namespace
             CHECK(!(id >= 219000u && id <= 219399u));       // ... and its second range
             CHECK(!(id >= 215400u && id <= 216399u));       // the dungeon build's `zul_gurub` spells
         }
-        CHECK(expected == 216479u);                         // 216479-216499 spare
+        CHECK(expected == 216482u);                         // 216482-216499 spare
 
         std::uint32_t creature = NPC_SHADOW_PANTHER;
         CHECK(creature == 301341u);
@@ -219,14 +224,137 @@ namespace
 
     void TestStalk()
     {
-        CHECK(StalkReady(5000, 0, 3));                      // a fresh Shroud is ready at once
-        CHECK(!StalkReady(12000, 10000, 3));                // 2 sec after an attack
+        CHECK(StalkReady(5000, 0, 3));                      // the plain clock: 3 sec since 0
+        CHECK(!StalkReady(12000, 10000, 3));                // 2 sec after
         CHECK(!StalkReady(12999, 10000, 3));
         CHECK(StalkReady(13000, 10000, 3));                 // 3 sec: ready
         CHECK(StalkReady(20000, 10000, 3));
         CHECK(!StalkReady(9000, 10000, 3));                 // a clock that went back never fires
         CHECK(StalkReady(10000, 10000, 0));                 // a zero amount: ready at once, never negative
         CHECK(StalkReady(10000, 10000, -5));
+
+        // G-13 B: a fixed 20 sec clock from the last ambush, in combat only; no ambush yet arms at once
+        CHECK(StalkArms(true, 3000, 0, 20));                // the first pull opens with an ambush
+        CHECK(!StalkArms(false, 3000, 0, 20));              // never out of combat
+        CHECK(!StalkArms(true, 119999, 100000, 20));        // 19.999 sec after the last ambush
+        CHECK(StalkArms(true, 120000, 100000, 20));         // 20 sec: armed, whatever the wearer did meanwhile
+        CHECK(!StalkArms(false, 200000, 100000, 20));
+        CHECK(!StalkArms(true, 90000, 100000, 20));         // a clock that went back
+
+        // G-13 C: the better attack power; a tie keeps melee
+        CHECK(AmbushFor(2500.0f, 1800.0f) == SPELL_BETHEKKS_AMBUSH);
+        CHECK(AmbushFor(900.0f, 2600.0f) == SPELL_BETHEKKS_AMBUSH_RANGED);     // a hunter
+        CHECK(AmbushFor(2000.0f, 2000.0f) == SPELL_BETHEKKS_AMBUSH);
+    }
+
+    // ================================================================================================================
+    // ZGG-FX3: the designer rulings
+
+    // ZGG-R m3: the Fang goes through spell_zg_item_wound_on_hit, whose stamp makes a cleave roll once. A Whirlwind is
+    // one Spell object reaching the proc check once per enemy in the same update: only the first enemy rolls.
+    void TestFangCleaveRollsOnce()
+    {
+        int whirlwind = 0;
+        CastStamp rolled{};
+        int rolls = 0;
+        for (int enemy = 0; enemy < 4; ++enemy)
+        {
+            CastStamp const now{ &whirlwind, 1680u, 0, 9000 };
+            if (!SameCast(rolled, now))
+            {
+                rolled = now;
+                ++rolls;
+            }
+        }
+        CHECK(rolls == 1);
+        CastStamp const next{ &whirlwind, 1680u, 0, 15000 };   // the next Whirlwind rolls again
+        CHECK(!SameCast(rolled, next));
+        int swings = 0;
+        for (int swing = 0; swing < 3; ++swing)                 // auto attacks carry no spell: each one rolls
+            if (!SameCast(rolled, CastStamp{}))
+                ++swings;
+        CHECK(swings == 3);
+    }
+
+    void TestDiveLine()
+    {
+        LineSpot const wearer{ 0.0f, 0.0f };
+        LineSpot const target{ 5.0f, 0.0f };
+        float const length = 8.0f;
+        CHECK(BehindInLine(wearer, target, LineSpot{ 9.0f, 0.0f }, 0.0f, length) == 4.0f);   // straight behind
+        CHECK(BehindInLine(wearer, target, LineSpot{ 13.0f, 2.0f }, 0.0f, length) > 0.0f);   // the far edge
+        CHECK(BehindInLine(wearer, target, LineSpot{ 14.0f, 0.0f }, 0.0f, length) < 0.0f);   // beyond 8 yd
+        CHECK(BehindInLine(wearer, target, LineSpot{ 14.0f, 0.0f }, 1.5f, length) > 0.0f);   // its hit box reaches
+        CHECK(BehindInLine(wearer, target, LineSpot{ 8.0f, 3.0f }, 0.0f, length) < 0.0f);    // off to the side
+        CHECK(BehindInLine(wearer, target, LineSpot{ 8.0f, 3.0f }, 1.0f, length) > 0.0f);    // a big one reaches in
+        CHECK(BehindInLine(wearer, target, LineSpot{ 3.0f, 0.0f }, 0.0f, length) < 0.0f);    // between: in front
+        CHECK(BehindInLine(wearer, target, LineSpot{ 5.0f, 1.0f }, 0.0f, length) < 0.0f);    // beside the target
+        CHECK(BehindInLine(target, target, LineSpot{ 9.0f, 0.0f }, 0.0f, length) < 0.0f);    // no direction
+        // any direction: a diagonal line
+        CHECK(BehindInLine(LineSpot{ 0.0f, 0.0f }, LineSpot{ 3.0f, 3.0f }, LineSpot{ 6.0f, 6.0f }, 0.0f, length)
+            > 0.0f);
+        CHECK(BehindInLine(LineSpot{ 0.0f, 0.0f }, LineSpot{ 3.0f, 3.0f }, LineSpot{ 6.0f, 0.0f }, 0.0f, length)
+            < 0.0f);
+    }
+
+    void TestDiveTargets()
+    {
+        std::vector<DiveCandidate> const pack{ { 2, true, 6.0f }, { 3, true, 1.0f }, { 4, false, 2.0f },
+            { 5, true, -1.0f }, { 6, true, 3.0f }, { 7, true, 4.0f }, { 8, true, 5.0f }, { 1, true, 2.0f } };
+        // the target first, then the nearest behind; out of combat (4), out of line (5) and the target's own entry
+        // (1) never count; the cap holds the total
+        CHECK((DiveTargets(1, pack, 5) == std::vector<std::uint64_t>{ 1, 3, 6, 7, 8 }));
+        CHECK((DiveTargets(1, pack, 3) == std::vector<std::uint64_t>{ 1, 3, 6 }));
+        CHECK((DiveTargets(1, pack, 1) == std::vector<std::uint64_t>{ 1 }));
+        CHECK((DiveTargets(1, pack, 0) == std::vector<std::uint64_t>{ 1 }));
+        CHECK((DiveTargets(1, {}, 5) == std::vector<std::uint64_t>{ 1 }));                  // a boss alone
+
+        // the split: one target takes the whole dive; a line shares it, so the total never grows
+        CHECK(DiveShare(715, 1) == 715);
+        CHECK(DiveShare(715, 0) == 715);
+        CHECK(DiveShare(715, 5) == 143);
+        CHECK(DiveShare(700, 2) * 2 == 700);
+    }
+
+    void TestRend()
+    {
+        CHECK(!RendReleases(1, 3));
+        CHECK(!RendReleases(2, 3));
+        CHECK(RendReleases(3, 3));                          // the third stack Rends
+        CHECK(RendReleases(4, 3));
+        CHECK(!RendReleases(5, 0));                         // no cap in the data: never
+    }
+
+    void TestPledge()
+    {
+        HealEvent heal;
+        heal.spellId = 2061;
+        heal.amount = 1200;
+        heal.hasTarget = true;
+        CHECK(PledgeHealRolls(heal));
+        HealEvent own = heal;
+        own.spellId = SPELL_HAKKARS_FAVOR_HEAL;            // never feeds itself
+        CHECK(!PledgeHealRolls(own));
+        HealEvent overheal = heal;
+        overheal.amount = 0;
+        CHECK(!PledgeHealRolls(overheal));
+        HealEvent potion = heal;
+        potion.fromItem = true;
+        CHECK(!PledgeHealRolls(potion));
+        CHECK(HealRolls(heal, SPELL_BLESSED_GROUND_HEAL) == CenserRolls(heal));
+
+        PayoutTarget enemy;
+        enemy.alive = true;
+        enemy.attackable = true;
+        enemy.inCombat = true;
+        CHECK(PledgeStrikes(enemy, false));
+        CHECK(!PledgeStrikes(enemy, true));                 // never a player side unit
+        PayoutTarget sheep = enemy;
+        sheep.breakableCrowdControl = true;
+        CHECK(!PledgeStrikes(sheep, false));
+        PayoutTarget idle = enemy;
+        idle.inCombat = false;
+        CHECK(!PledgeStrikes(idle, false));
     }
 
     void TestPanther()
@@ -398,5 +526,10 @@ int main()
     TestCorruptedBlood();
     TestLoa();
     TestSoulflayer();
+    TestFangCleaveRollsOnce();
+    TestDiveLine();
+    TestDiveTargets();
+    TestRend();
+    TestPledge();
     return Report("zul_gurub_hard_mode_items_test");
 }

@@ -93,7 +93,7 @@ _ICON_DRAIN_LIFE = 546
 _SV_CRUSHING_BLOW = 121         # Jeklik's Crushing Blow 24257 (and Decapitate 24241)
 _ICON_CRUSHING_BLOW = 245
 _SV_ZULIAN_SLICE = 3882         # Zulian Slice 24251
-_ICON_ZULIAN_SLICE = 1          # the stock row's icon
+_ICON_ZULIAN_SLICE = 68         # G-7 B: the stock poison icon (the stock row's icon 1 is a blank placeholder)
 _SV_SHADOW_BOLT = 64            # Shadow Bolt 18205
 _ICON_SHADOW_BOLT = 213
 _SHADOW_BOLT_SPEED = 20.0       # 18205's missile
@@ -206,7 +206,7 @@ zulian_slice_216402 = _strike(
     'Zul\'Gurub list, Zulian Slicer 19901 (Thekal), Chance on hit at the stock 1.2 procs per minute: replaces 24251 (a '
     'flat 72 to 96 Nature). Nature, attack power potency 110 (an Agility sword), T 1.5 s, DefenseType MELEE (the stock '
     'one: melee crit) with NO_ACTIVE_DEFENSE. NO_REFLECTION, SUPPRESS_CASTER_PROCS. scale="budget". Look: stock 24251 '
-    '(SV 3882, its icon 1).',
+    '(SV 3882); icon 68, the stock poison icon (G-7 B; the stock row\'s icon 1 is a blank placeholder).',
     defense=_DMG_CLASS_MELEE, attributes=_ATTR0_NO_ACTIVE_DEFENSE,
 )
 

@@ -8,15 +8,18 @@
  * Pure: no engine headers, so the host test (tests/zul_gurub_hard_mode_items_test.cpp) includes it.
  *
  * Every number a tooltip shows lives in the spell data, not here: proc chances and internal cooldowns are the
- * spell_proc rows, damage and healing are potency, the ground's radius, pulse and ally count are 216427's. Only the
- * event rules, the once-per-cast bookkeeping, the heal pick and the spiderling's look are script numbers. Every hard
- * mode item has one tier (81 Epic), so no effect has per-tier copies and the scripts cast the base ids.
+ * spell_proc rows, damage and healing are potency, the ground's radius, pulse and ally count are 216427's and
+ * 216432's, the dive's line length and target cap are 216422's. Only the event rules, the once-per-cast bookkeeping,
+ * the heal pick, the dive line's width and the spiderling's look are script numbers. Every hard mode item has one tier
+ * (81 Epic), so no effect has per-tier copies and the scripts cast the base ids. ZGG-FX3 applied the designer
+ * rulings G-1 to G-19 (zul-gurub-gear.QUESTIONS.md).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_ZUL_GURUB_HARD_MODE_ITEMS_LOGIC_H
 #define MOD_DUNGEON_BOSSES_ZUL_GURUB_HARD_MODE_ITEMS_LOGIC_H
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -45,9 +48,11 @@ namespace ZulGurubHardModeItems
         SPELL_HIREEKS_SCREECH           = 216420,   // Hir'eek's Screech, Use: interrupt and pushback immunity (data)
         SPELL_WINGS_OF_VENGEANCE        = 216421,   // Wings of Vengeance, Equip: the proc aura
                                                     // (spell_zg_item_wings_of_vengeance)
-        SPELL_VENGEFUL_DIVE             = 216422,   // the bat's dive (potency, data)
+        SPELL_VENGEFUL_DIVE             = 216422,   // the bat's dive, split along a line (potency)
+                                                    // (spell_zg_item_vengeful_dive)
         // Venoxis
-        SPELL_HETHISS_SHED_FANG         = 216423,   // Hethiss's Shed Fang, Equip: PROC_TRIGGER_SPELL (data)
+        SPELL_HETHISS_SHED_FANG         = 216423,   // Hethiss's Shed Fang, Equip: PROC_TRIGGER_SPELL
+                                                    // (spell_zg_item_wound_on_hit)
         SPELL_HETHISS_VENOM             = 216424,   // the stacking Venom (potency, data)
         SPELL_CENSER_OF_SERENITY        = 216425,   // Censer of Serenity, Equip: the proc aura
                                                     // (spell_zg_item_censer_of_serenity)
@@ -67,22 +72,20 @@ namespace ZulGurubHardModeItems
         SPELL_SHIRVALLAHS_OATH          = 216450,   // Shirvallah's Oath, Equip: PROC_TRIGGER_SPELL on crits
                                                     // (spell_zg_item_one_roll_per_cast)
         SPELL_TIGERS_BLESSING           = 216451,   // the stacking Haste rating buff (data)
-        SPELL_TIGERS_REND               = 216452,   // Tiger's Rend, Equip: PROC_TRIGGER_SPELL
-                                                    // (spell_zg_item_wound_on_hit)
-        SPELL_LACERATE                  = 216453,   // the stacking bleed (potency, data)
+        SPELL_TIGERS_REND               = 216452,   // Tiger's Rend, Equip: the proc aura (spell_zg_item_tigers_rend)
+        SPELL_SAVAGE_REND               = 216453,   // the bleed three Gathering Fury stacks unleash (potency, data)
         // Arlokk
-        SPELL_BETHEKKS_SHROUD           = 216454,   // Bethekk's Shroud, Equip: the attack proc and the idle clock
+        SPELL_BETHEKKS_SHROUD           = 216454,   // Bethekk's Shroud, Equip: the attack proc and the 20 sec clock
                                                     // (spell_zg_item_bethekks_shroud)
         SPELL_BETHEKKS_STALK            = 216455,   // the ready buff (data)
-        SPELL_BETHEKKS_AMBUSH           = 216456,   // the ambush (potency, data)
+        SPELL_BETHEKKS_AMBUSH           = 216456,   // the ambush on melee attack power (potency, data)
         SPELL_MARK_OF_ARLOKK            = 216457,   // Mark of Arlokk, Equip: the proc aura
                                                     // (spell_zg_item_mark_of_arlokk)
         SPELL_MARK_OF_ARLOKK_MARK       = 216458,   // the mark, a damage over time (potency)
                                                     // (spell_zg_item_shadow_panther)
         // Hakkar
-        SPELL_ZINROKH_DEVOURER          = 216459,   // Zin'rokh, Devourer of Worlds, Equip: PROC_TRIGGER_SPELL
-                                                    // (spell_zg_item_wound_on_hit)
-        SPELL_BLOOD_DRINK               = 216460,   // the drink (potency, data); triggers its heal
+        // 216459 retired (G-18 B: Zin'rokh is a Chance on hit at 3 ppm carrying 216460 itself)
+        SPELL_BLOOD_DRINK               = 216460,   // Zin'rokh's drink (potency, data); triggers its heal
         SPELL_BLOOD_DRINK_HEAL          = 216461,   // the drink's heal on the wearer (potency, data)
         SPELL_HEARTSPIKE                = 216462,   // Heartspike of the Blood God, Equip: the proc aura
                                                     // (spell_zg_item_heartspike)
@@ -91,9 +94,9 @@ namespace ZulGurubHardModeItems
         SPELL_BLOODLETTERS_LONGBOW      = 216465,   // Bloodletter's Longbow, Equip: PROC_TRIGGER_SPELL
                                                     // (spell_zg_item_wound_on_hit)
         SPELL_BLOODLETTERS_WOUND        = 216466,   // the bleed (potency, data)
-        SPELL_STAFF_OF_THE_BLOOD_PLEDGE = 216467,   // Staff of the Blood Pledge, Equip: PROC_TRIGGER_SPELL
-                                                    // (spell_zg_item_one_roll_per_cast)
-        SPELL_HAKKARS_FAVOR             = 216468,   // +10% damage and healing (data)
+        SPELL_STAFF_OF_THE_BLOOD_PLEDGE = 216467,   // Staff of the Blood Pledge, Equip: the proc aura
+                                                    // (spell_zg_item_staff_of_the_blood_pledge)
+        SPELL_HAKKARS_FAVOR             = 216468,   // the Favor's Shadow burst (potency, data)
         SPELL_BULWARK_OF_THE_FIVE_LOA   = 216469,   // Bulwark of the Five Loa, Equip: the block proc
                                                     // (spell_zg_item_bulwark_of_the_five_loa)
         SPELL_SHIRVALLAHS_AID           = 216470,   // the five loa aids (spell_zg_item_loa_aid): the tiger
@@ -106,7 +109,11 @@ namespace ZulGurubHardModeItems
                                                     // (spell_zg_item_scepter_of_the_soulflayer)
         SPELL_SOUL_SIPHON               = 216477,   // the siphon (potency, data)
         SPELL_SOUL_SIPHON_HEAL          = 216478,   // the siphon's heal (potency, data)
-        // 216479-216499 spare
+        // ZGG-FX3 (the designer rulings)
+        SPELL_GATHERING_FURY            = 216479,   // Tiger's Rend's stack on the wearer (data)
+        SPELL_BETHEKKS_AMBUSH_RANGED    = 216480,   // the ambush on ranged attack power (potency, data)
+        SPELL_HAKKARS_FAVOR_HEAL        = 216481,   // the Favor's heal (potency, data)
+        // 216482-216499 spare
     };
 
     enum ZulGurubHardModeItemCreatures : std::uint32_t
@@ -188,10 +195,16 @@ namespace ZulGurubHardModeItems
         bool ignoresCasterModifiers = false;
     };
 
-    constexpr bool CenserRolls(HealEvent const& heal)
+    // The heal rule every heal proc here shares; `ownHeal` is the proc's own payout, which never feeds it.
+    constexpr bool HealRolls(HealEvent const& heal, std::uint32_t ownHeal)
     {
         return heal.spellId != 0 && heal.amount > 0 && heal.hasTarget && !heal.fromItem
-            && !heal.ignoresCasterModifiers && heal.spellId != SPELL_BLESSED_GROUND_HEAL;
+            && !heal.ignoresCasterModifiers && heal.spellId != ownHeal;
+    }
+
+    constexpr bool CenserRolls(HealEvent const& heal)
+    {
+        return HealRolls(heal, SPELL_BLESSED_GROUND_HEAL);
     }
 
     // The ground's heal pick: the injured allies in the circle, lowest health fraction first, at most `count`. An
@@ -258,8 +271,8 @@ namespace ZulGurubHardModeItems
     // ================================================================================================================
     // ZGG-FX2: Thekal, Arlokk and Hakkar
 
-    // A hit that landed (a normal or a critical hit, ProcFlagsHit): the Shroud's ambush spends its stalk on one. A
-    // miss, dodge or parry is still an attack (it restarts the clock) but spends nothing.
+    // A hit that landed (a normal or a critical hit, ProcFlagsHit): the Shroud's ambush spends its stalk on one; a
+    // miss, dodge or parry spends nothing.
     std::uint32_t constexpr kHitNormal = 0x1;
     std::uint32_t constexpr kHitCritical = 0x2;
 
@@ -269,14 +282,14 @@ namespace ZulGurubHardModeItems
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Bethekk's Shroud: the stalk comes after `idleSeconds` (216454's effect 2 amount) without an attack. The clock
-    // starts at 0, so a fresh Shroud is ready at once (a pull opens with an ambush).
+    // Bethekk's Shroud: `seconds` (216454's effect 2 amount) have passed since `lastMs` (the last ambush since ZGG-FX3,
+    // G-13 B; StalkArms adds the in-combat rule). A clock that went back never fires.
     std::uint64_t constexpr kMsPerSecond = 1000;
 
-    constexpr bool StalkReady(std::uint64_t nowMs, std::uint64_t lastAttackMs, std::int32_t idleSeconds)
+    constexpr bool StalkReady(std::uint64_t nowMs, std::uint64_t lastMs, std::int32_t seconds)
     {
-        std::uint64_t const idleMs = std::uint64_t(idleSeconds > 0 ? idleSeconds : 0) * kMsPerSecond;
-        return nowMs >= lastAttackMs && nowMs - lastAttackMs >= idleMs;
+        std::uint64_t const waitMs = std::uint64_t(seconds > 0 ? seconds : 0) * kMsPerSecond;
+        return nowMs >= lastMs && nowMs - lastMs >= waitMs;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -352,7 +365,7 @@ namespace ZulGurubHardModeItems
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Bulwark of the Five Loa: a block calls one loa at random (a designer question: random, or one per role).
+    // Bulwark of the Five Loa: a block calls one loa at random (G-15 A).
     std::uint32_t constexpr kLoaCount = 5;
 
     constexpr std::uint32_t LoaAidForRoll(std::uint32_t roll)
@@ -397,8 +410,118 @@ namespace ZulGurubHardModeItems
     // injured group members within the same radius (the count is that effect's amount).
     constexpr bool SoulflayerRolls(HealEvent const& heal)
     {
-        return heal.spellId != 0 && heal.amount > 0 && heal.hasTarget && !heal.fromItem
-            && !heal.ignoresCasterModifiers && heal.spellId != SPELL_SOUL_SIPHON_HEAL;
+        return HealRolls(heal, SPELL_SOUL_SIPHON_HEAL);
+    }
+
+    // ================================================================================================================
+    // ZGG-FX3: the designer rulings
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Wings of Vengeance's dive (G-9 B): a line from the wearer through the target, as long as 216422's effect radius
+    // past the target and kDiveHalfWidth each side (plus the enemy's own combat reach). The result is how far past the
+    // target the enemy stands along the line, or a negative value when it is not in the line (beside or in front of the
+    // target, beyond the length, or no line at all when the wearer stands on the target).
+    float constexpr kDiveHalfWidth = 2.5f;
+    float constexpr kDiveMinSpan = 0.1f;
+
+    struct LineSpot
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    inline float BehindInLine(LineSpot wearer, LineSpot target, LineSpot enemy, float enemyReach, float length)
+    {
+        float dx = target.x - wearer.x;
+        float dy = target.y - wearer.y;
+        float const span = std::sqrt(dx * dx + dy * dy);
+        if (span < kDiveMinSpan)
+            return -1.0f;
+        dx /= span;
+        dy /= span;
+        float const ex = enemy.x - target.x;
+        float const ey = enemy.y - target.y;
+        float const along = ex * dx + ey * dy;
+        float const across = std::fabs(ex * dy - ey * dx);
+        float const reach = enemyReach > 0.0f ? enemyReach : 0.0f;
+        if (along <= 0.0f || along > length + reach || across > kDiveHalfWidth + reach)
+            return -1.0f;
+        return along;
+    }
+
+    // An enemy the area search found around the target: `eligible` is EnemyEligible (fighting the wearer or the
+    // group, alive, attackable, in sight, no breakable crowd control, never a player side unit), `behind` is
+    // BehindInLine's answer.
+    struct DiveCandidate
+    {
+        std::uint64_t id = 0;
+        bool eligible = false;
+        float behind = -1.0f;
+    };
+
+    // The units the dive hits: the target first, then the eligible enemies in the line, nearest behind first, at most
+    // `cap` in all (216422's MaxTargets; the target alone when the cap is 1 or less). Ties keep the search's order.
+    inline std::vector<std::uint64_t> DiveTargets(std::uint64_t target, std::vector<DiveCandidate> others,
+        std::int32_t cap)
+    {
+        others.erase(std::remove_if(others.begin(), others.end(), [target](DiveCandidate const& other)
+        {
+            return other.id == target || !other.eligible || other.behind <= 0.0f;
+        }), others.end());
+        std::stable_sort(others.begin(), others.end(), [](DiveCandidate const& a, DiveCandidate const& b)
+        {
+            return a.behind < b.behind;
+        });
+        std::vector<std::uint64_t> hits{ target };
+        for (DiveCandidate const& other : others)
+        {
+            if (std::int32_t(hits.size()) >= cap)
+                break;
+            hits.push_back(other.id);
+        }
+        return hits;
+    }
+
+    // The dive's damage is split evenly among the units it hits, so the total stays the one-target payout.
+    constexpr std::int32_t DiveShare(std::int32_t damage, std::size_t hits)
+    {
+        return hits > 1 ? std::int32_t(damage / std::int32_t(hits)) : damage;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Tiger's Rend (G-12 B): each proc adds a Gathering Fury stack on the wearer; the proc that brings it to its cap
+    // (216479's CumulativeAura) spends the stacks on the Savage Rend bleed.
+    constexpr bool RendReleases(std::uint32_t stacks, std::uint32_t cap)
+    {
+        return cap > 0 && stacks >= cap;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Bethekk's Shroud (G-13 B and C): the stalk arms in combat only, once the re-arm seconds (216454's effect 2) have
+    // passed since the last ambush (no ambush yet: at once). The ambush reads the higher attack power: the ranged copy
+    // only when ranged attack power is strictly higher.
+    constexpr bool StalkArms(bool inCombat, std::uint64_t nowMs, std::uint64_t lastAmbushMs, std::int32_t rearmSeconds)
+    {
+        return inCombat && (lastAmbushMs == 0 || StalkReady(nowMs, lastAmbushMs, rearmSeconds));
+    }
+
+    constexpr std::uint32_t AmbushFor(float meleeAttackPower, float rangedAttackPower)
+    {
+        return rangedAttackPower > meleeAttackPower ? SPELL_BETHEKKS_AMBUSH_RANGED : SPELL_BETHEKKS_AMBUSH;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Staff of the Blood Pledge (G-19 B): the payout follows the cast. A heal rolls on the shared heal rule (never its
+    // own Favor heal); a damaging spell's enemy takes the Shadow burst under Corrupted Blood's rule (in combat, no
+    // breakable crowd control, never a player side unit).
+    constexpr bool PledgeHealRolls(HealEvent const& heal)
+    {
+        return HealRolls(heal, SPELL_HAKKARS_FAVOR_HEAL);
+    }
+
+    constexpr bool PledgeStrikes(PayoutTarget const& victim, bool playerSide)
+    {
+        return PayoutReaches(victim, true) && !playerSide;
     }
 }
 
