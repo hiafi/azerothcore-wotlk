@@ -103,6 +103,12 @@ namespace GnomerAlert
         // GN2 fix A / RF8: light 0 starts at his spawn facing + this (335 and 155 degrees), across the hall's band
         // (AlertLightsStartBearing).
         inline constexpr float kLightsStartOffsetDeg = 116.f;
+        // GN2-7 fix A (user 2026-12-04): the bots' look-ahead (not drawn) keeps KT-G's 3 s every 0.5 s through the
+        // cameras' grace, then covers the next 7 s every 4.5 s, so a bot steps about every 4.5 s, not every 2 s.
+        // Safe while the refresh leaves the cone's crossing time (30 degrees at 12 per second: 2.5 s) of the window
+        // before the cone can reach a bot that stood just outside the last one (the host test pins the math).
+        inline constexpr std::uint32_t kLightsLateLookAheadMs = 7000;
+        inline constexpr std::uint32_t kLightsLateLookAheadStepMs = 4500;
         // MA4 Reverse sweep (heroic).
         inline constexpr std::uint32_t kReverseMinMs = 15000;
         inline constexpr std::uint32_t kReverseMaxMs = 25000;
@@ -189,6 +195,9 @@ namespace GnomerAlert
         static_assert(kBandMaxYd < kBotFloorYd);
         static_assert(kBandMinYd > kHunterTooCloseYd, "the band starts past the hunters' too-close line");
         static_assert(kBandMinYd < kBandMaxYd);
+        static_assert(kLightsLateLookAheadStepMs > 0);
+        static_assert(kLightsLateLookAheadStepMs
+            + static_cast<std::uint32_t>(kLightsConeDeg * 1000.f / kLightsDegPerSec) <= kLightsLateLookAheadMs);
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -320,6 +329,41 @@ namespace GnomerAlert
     inline DungeonKit::Arena FightFloorArena(Vec2 center, float radius)
     {
         return DungeonKit::Arena(DungeonKit::ArenaRegion::Polygon(FightFloorPolygon(center, radius),
+            GnomereganRework::kHallZMin, GnomereganRework::kHallZMax));
+    }
+
+    // GN2-7 fix C (user 2026-12-04): the Workshop Door corridor is a dead end inside the lights' reach (the tank of
+    // tr-20261204-060802-1 dodged up it, found no clean way out and the Fallback held it past the cameras' line). The
+    // bots' strict floor leaves it out: kHallPolygon with the chord across the corridor's mouth, from its east corner
+    // to its west one (both kHallPolygon vertices; 19 to 31.6 yd from his spot at 85 to 62 degrees), in place of the
+    // corridor's walls and the door.
+    inline constexpr Vec2 kCorridorMouthEast{ -742.0f, 252.5f };
+    inline constexpr Vec2 kCorridorMouthWest{ -755.0f, 243.5f };
+
+    inline std::vector<Vec2> HallWithoutCorridor()
+    {
+        auto same = [](Vec2 a, Vec2 b) { return a.x == b.x && a.y == b.y; };
+        std::vector<Vec2> out;
+        bool cut = false;
+        for (Vec2 const& p : GnomereganRework::kHallPolygon)
+        {
+            if (cut && !same(p, kCorridorMouthWest))
+                continue;
+            cut = same(p, kCorridorMouthEast);
+            out.push_back(p);
+        }
+        return out;
+    }
+
+    // The bots' strict floor (the lights' and look-ahead's bounds): the hall without the corridor, within `radius`.
+    inline std::vector<Vec2> StrictFloorPolygon(Vec2 center, float radius)
+    {
+        return ClipToConvex(HallWithoutCorridor(), DiscPolygon(center, radius, kFloorDiscSegments));
+    }
+
+    inline DungeonKit::Arena StrictFloorArena(Vec2 center, float radius)
+    {
+        return DungeonKit::Arena(DungeonKit::ArenaRegion::Polygon(StrictFloorPolygon(center, radius),
             GnomereganRework::kHallZMin, GnomereganRework::kHallZMax));
     }
 
@@ -457,6 +501,10 @@ namespace GnomerAlert
         std::uint32_t lookAheadMs = 0;
         std::uint32_t lookAheadStepMs = 0;
         bool drawLookAhead = false;
+        // From lateAfterMs on (0: never), the look ahead is lateLookAheadMs every lateLookAheadStepMs (GN2-7 fix A).
+        std::uint32_t lateAfterMs = 0;
+        std::uint32_t lateLookAheadMs = 0;
+        std::uint32_t lateLookAheadStepMs = 0;
     };
 
     // Sweep (MA1): one cone, dim for `dimMs` at the target, then `sweepDeg` clockwise over `sweepMs` and gone; the
@@ -494,6 +542,18 @@ namespace GnomerAlert
         p.lookAheadMs = kTurningLookAheadMs;
         p.lookAheadStepMs = kTurningLookAheadStepMs;
         p.drawLookAhead = false;
+        return p;
+    }
+
+    // GN2-7 fix A: `plan` with a second look-ahead window from `afterMs` on (afterMs or aheadMs 0: unchanged).
+    constexpr LightPlan WithLateLookAhead(LightPlan p, std::uint32_t afterMs, std::uint32_t aheadMs,
+        std::uint32_t stepMs)
+    {
+        if (!afterMs || !aheadMs)
+            return p;
+        p.lateAfterMs = afterMs;
+        p.lateLookAheadMs = aheadMs;
+        p.lateLookAheadStepMs = stepMs;
         return p;
     }
 

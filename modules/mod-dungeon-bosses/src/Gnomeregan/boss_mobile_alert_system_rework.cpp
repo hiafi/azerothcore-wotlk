@@ -421,9 +421,16 @@ private:
         extras.litAfterMs = _heroic ? Tune::kLightsDarkMs : 0;
         extras.direction = kLightsStartDirection;
         extras.startBearing = AlertLightsStartBearing(_heroic, _spot.GetOrientation());     // GN2 fix A
+        if (_heroic)
+        {
+            // GN2-7 fix A: KT-G's 3 s look-ahead through the cameras' grace, then 7 s every 4.5 s (bots only).
+            extras.lateLookAheadAfterMs = Tune::kCameraGraceMs;
+            extras.lateLookAheadMs = Tune::kLightsLateLookAheadMs;
+            extras.lateLookAheadStepMs = Tune::kLightsLateLookAheadStepMs;
+        }
         // HEROIC-1 fix A: strict, so a bot past the 28 yd floor walks back in (its own spot outside no longer counts
-        // as safe; MechanicRegistry.h SpotBounds).
-        extras.bounds = BoundsOf(FightFloorArena({ _spot.GetPositionX(), _spot.GetPositionY() }, Tune::kBotFloorYd))
+        // as safe; MechanicRegistry.h SpotBounds). GN2-7 fix C: without the Workshop Door corridor (a dead end).
+        extras.bounds = BoundsOf(StrictFloorArena({ _spot.GetPositionX(), _spot.GetPositionY() }, Tune::kBotFloorYd))
             .Strict();
         extras.alsoEveryMs = Tune::kCameraEveryMs;
         extras.alsoSpeedsUp = false;    // HEROIC-1: the cameras never speed the lights up (normal has no turning)

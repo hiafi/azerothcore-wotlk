@@ -55,6 +55,11 @@ namespace GnomereganMachines
         uint32 litAfterMs = 0;              // Turning: the dim warning before the first light (the Alert System 3 s)
         int direction = -1;                 // Turning: the first direction (-1 clockwise, +1 counter-clockwise)
         std::optional<float> startBearing;  // Turning: light 0's first bearing (else the anchor's facing)
+        // Turning: from lateLookAheadAfterMs after Start on (0: never), the bots' look ahead covers lateLookAheadMs
+        // every lateLookAheadStepMs instead of KT-G's 3 s every 0.5 s (the Alert System heroic, GN2-7 fix A).
+        uint32 lateLookAheadAfterMs = 0;
+        uint32 lateLookAheadMs = 0;
+        uint32 lateLookAheadStepMs = 0;
         uint32 stalkerEntry = GnomereganRework::NPC_LIGHT_STALKER;
         float zBand = 6.f;
         // The bots' bounds on every cone and look-ahead zone (default: the spec's floor, when it is set).

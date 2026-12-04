@@ -67,6 +67,7 @@ namespace DungeonKit
         _lit = _darkLeftMs == 0;
         _elapsedMs = 0;
         _spotted = 0;
+        _lateAhead = false;
         _latch.Clear();
         _active = true;
 
@@ -172,8 +173,23 @@ namespace DungeonKit
         if (_lit)
             Judge(owner, at, spotted);
 
+        uint32 const lateAfter = MsOf(_spec.lookAheadLateAfter);
+        bool const switchAhead = !_lateAhead && lateAfter && MsOf(_spec.lookAheadLate) && _elapsedMs >= lateAfter;
+        if (switchAhead)
+        {
+            _lateAhead = true;
+            _spec.lookAhead = _spec.lookAheadLate;
+            _spec.lookAheadStep = _spec.lookAheadLateStep;
+            Say(_spec, "ahead", Acore::StringFormat("after={}ms ahead={}ms step={}ms", _elapsedMs,
+                MsOf(_spec.lookAhead), MsOf(_spec.lookAheadStep)));
+        }
         uint32 const step = MsOf(_spec.lookAheadStep);
-        if (stepEnded)
+        if (switchAhead)
+        {
+            RegisterLookAhead(owner);
+            _aheadLeftMs = step;
+        }
+        else if (stepEnded)
         {
             Say(_spec, "turned", Acore::StringFormat("bearing={:.0f}deg", _clock.Bearing() * 180.f / kPi));
             RegisterLookAhead(owner);

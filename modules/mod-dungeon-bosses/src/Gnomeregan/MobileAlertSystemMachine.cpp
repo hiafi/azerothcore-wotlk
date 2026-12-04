@@ -163,8 +163,9 @@ namespace GnomereganMachines
                 if (!AnchorAt(owner, at))
                     return;
                 float const bearing = _x.startBearing ? *_x.startBearing : at.GetOrientation();
-                LightPlan const plan = TurningPlan(_spec.cones, SpeedAfter(_spec.turnDegPerSec, _speedPct),
-                    _x.direction, _x.litAfterMs);
+                LightPlan const plan = WithLateLookAhead(TurningPlan(_spec.cones,
+                    SpeedAfter(_spec.turnDegPerSec, _speedPct), _x.direction, _x.litAfterMs), _x.lateLookAheadAfterMs,
+                    _x.lateLookAheadMs, _x.lateLookAheadStepMs);
                 if (!StartKit(owner, bearing, plan))
                     return;
                 _reverseInMs = _x.litAfterMs + NextReversal();
@@ -292,6 +293,9 @@ namespace GnomereganMachines
                 k.lookAhead = Milliseconds(plan.lookAheadMs);
                 k.lookAheadStep = Milliseconds(plan.lookAheadStepMs);
                 k.drawLookAhead = plan.drawLookAhead;
+                k.lookAheadLateAfter = Milliseconds(plan.lateAfterMs);
+                k.lookAheadLate = Milliseconds(plan.lateLookAheadMs);
+                k.lookAheadLateStep = Milliseconds(plan.lateLookAheadStepMs);
                 k.color = _x.color;
                 k.tag = _x.tag;
                 k.eligible = [this](Player* who) { return Eligible(who); };
