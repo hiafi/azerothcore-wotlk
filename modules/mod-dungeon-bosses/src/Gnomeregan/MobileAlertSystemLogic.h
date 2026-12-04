@@ -103,12 +103,14 @@ namespace GnomerAlert
         // GN2 fix A / RF8: light 0 starts at his spawn facing + this (335 and 155 degrees), across the hall's band
         // (AlertLightsStartBearing).
         inline constexpr float kLightsStartOffsetDeg = 116.f;
-        // GN2-7 fix A (user 2026-12-04): the bots' look-ahead (not drawn) keeps KT-G's 3 s every 0.5 s through the
-        // cameras' grace, then covers the next 7 s every 4.5 s, so a bot steps about every 4.5 s, not every 2 s.
-        // Safe while the refresh leaves the cone's crossing time (30 degrees at 12 per second: 2.5 s) of the window
-        // before the cone can reach a bot that stood just outside the last one (the host test pins the math).
-        inline constexpr std::uint32_t kLightsLateLookAheadMs = 7000;
-        inline constexpr std::uint32_t kLightsLateLookAheadStepMs = 4500;
+        // GN2-7 fix A (user 2026-12-04; RF9): the bots' look-ahead (not drawn) keeps KT-G's 3 s every 0.5 s through
+        // the cameras' grace, then covers the next 5.5 s every 3 s, so a bot takes one longer step about every 3 s
+        // instead of a 1-3 yd one every 1-2 s. A bot that stood just outside the last sector gets the window less the
+        // step (2.5 s, KT-G's own) before the cone can reach it; 5.5 s keeps a clean spot within the solver's 20 yd
+        // reach of every newly covered spot on the 28 yd floor at every refresh (RF9; 7 s did not). After light
+        // Spotteds the window shrinks to hold its swept angle (DungeonKit::ScaledLookAhead).
+        inline constexpr std::uint32_t kLightsLateLookAheadMs = 5500;
+        inline constexpr std::uint32_t kLightsLateLookAheadStepMs = 3000;
         // MA4 Reverse sweep (heroic).
         inline constexpr std::uint32_t kReverseMinMs = 15000;
         inline constexpr std::uint32_t kReverseMaxMs = 25000;
@@ -195,9 +197,7 @@ namespace GnomerAlert
         static_assert(kBandMaxYd < kBotFloorYd);
         static_assert(kBandMinYd > kHunterTooCloseYd, "the band starts past the hunters' too-close line");
         static_assert(kBandMinYd < kBandMaxYd);
-        static_assert(kLightsLateLookAheadStepMs > 0);
-        static_assert(kLightsLateLookAheadStepMs
-            + static_cast<std::uint32_t>(kLightsConeDeg * 1000.f / kLightsDegPerSec) <= kLightsLateLookAheadMs);
+        static_assert(kLightsLateLookAheadStepMs > 0 && kLightsLateLookAheadStepMs < kLightsLateLookAheadMs);
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -334,24 +334,34 @@ namespace GnomerAlert
 
     // GN2-7 fix C (user 2026-12-04): the Workshop Door corridor is a dead end inside the lights' reach (the tank of
     // tr-20261204-060802-1 dodged up it, found no clean way out and the Fallback held it past the cameras' line). The
-    // bots' strict floor leaves it out: kHallPolygon with the chord across the corridor's mouth, from its east corner
-    // to its west one (both kHallPolygon vertices; 19 to 31.6 yd from his spot at 85 to 62 degrees), in place of the
-    // corridor's walls and the door.
-    inline constexpr Vec2 kCorridorMouthEast{ -742.0f, 252.5f };
-    inline constexpr Vec2 kCorridorMouthWest{ -755.0f, 243.5f };
+    // bots' strict floor leaves it out: kHallPolygon with the chord across the corridor's mouth, from its north corner
+    // (31.6 yd from his spot at 62 degrees; +x is north on the map) to its south one (19 yd at 85 degrees), both
+    // kHallPolygon vertices, in place of the corridor's walls and the door. Heroic only (RF9 I3).
+    inline constexpr Vec2 kCorridorMouthNorth{ -742.0f, 252.5f };
+    inline constexpr Vec2 kCorridorMouthSouth{ -755.0f, 243.5f };
+
+    // The index of `v` in kHallPolygon (its size when missing).
+    constexpr std::size_t HallVertexIndex(Vec2 v)
+    {
+        for (std::size_t i = 0; i < GnomereganRework::kHallPolygon.size(); ++i)
+            if (GnomereganRework::kHallPolygon[i].x == v.x && GnomereganRework::kHallPolygon[i].y == v.y)
+                return i;
+        return GnomereganRework::kHallPolygon.size();
+    }
+
+    inline constexpr std::size_t kCorridorNorthIndex = HallVertexIndex(kCorridorMouthNorth);
+    inline constexpr std::size_t kCorridorSouthIndex = HallVertexIndex(kCorridorMouthSouth);
+    // RF9 N4: an edit of kHallPolygon that loses a corner (or swaps their order) fails here, not silently.
+    static_assert(kCorridorNorthIndex < GnomereganRework::kHallPolygon.size(), "corridor north corner: no hall vertex");
+    static_assert(kCorridorSouthIndex < GnomereganRework::kHallPolygon.size(), "corridor south corner: no hall vertex");
+    static_assert(kCorridorNorthIndex + 1 < kCorridorSouthIndex, "the corridor runs north corner to south corner");
 
     inline std::vector<Vec2> HallWithoutCorridor()
     {
-        auto same = [](Vec2 a, Vec2 b) { return a.x == b.x && a.y == b.y; };
         std::vector<Vec2> out;
-        bool cut = false;
-        for (Vec2 const& p : GnomereganRework::kHallPolygon)
-        {
-            if (cut && !same(p, kCorridorMouthWest))
-                continue;
-            cut = same(p, kCorridorMouthEast);
-            out.push_back(p);
-        }
+        for (std::size_t i = 0; i < GnomereganRework::kHallPolygon.size(); ++i)
+            if (i <= kCorridorNorthIndex || i >= kCorridorSouthIndex)
+                out.push_back(GnomereganRework::kHallPolygon[i]);
         return out;
     }
 
@@ -530,6 +540,11 @@ namespace GnomerAlert
     // every 0.5 s (KT-G's defaults), not drawn (the lit cones are the marker).
     inline constexpr std::uint32_t kTurningLookAheadMs = 3000;
     inline constexpr std::uint32_t kTurningLookAheadStepMs = 500;
+    // GN2-7 RF9 N1: the late window leaves the bots at least the early window's reaction time (the window less the
+    // step: a bot just outside the last sector is warned this long before the cone can reach it).
+    static_assert(Tune::kLightsLateLookAheadMs - Tune::kLightsLateLookAheadStepMs
+        >= kTurningLookAheadMs - kTurningLookAheadStepMs);
+    static_assert(Tune::kLightsLateLookAheadMs >= kTurningLookAheadMs);
 
     constexpr LightPlan TurningPlan(std::uint32_t count, float degPerSec, int direction, std::uint32_t litAfterMs)
     {

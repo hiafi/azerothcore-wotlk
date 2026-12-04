@@ -242,9 +242,21 @@ namespace
         LightPlan const late = WithLateLookAhead(plan, Tune::kCameraGraceMs, Tune::kLightsLateLookAheadMs,
             Tune::kLightsLateLookAheadStepMs);
         CHECK(late.lookAheadMs == 3000 && late.lookAheadStepMs == 500);
-        CHECK(late.lateAfterMs == 5000 && late.lateLookAheadMs == 7000 && late.lateLookAheadStepMs == 4500);
-        CHECK(WithLateLookAhead(plan, 0, 7000, 4500).lateAfterMs == 0);
-        CHECK(WithLateLookAhead(plan, 5000, 0, 4500).lateLookAheadMs == 0);
+        CHECK(late.lateAfterMs == 5000 && late.lateLookAheadMs == 5500 && late.lateLookAheadStepMs == 3000);
+        CHECK(WithLateLookAhead(plan, 0, 5500, 3000).lateAfterMs == 0);
+        CHECK(WithLateLookAhead(plan, 5000, 0, 3000).lateLookAheadMs == 0);
+        // RF9 I2: faster than the start rate the late window shrinks (swept angle and reaction time held), never
+        // below the early window
+        DungeonKit::LookAheadWindow const lw{ 5500, 3000 };
+        DungeonKit::LookAheadWindow const ew{ 3000, 500 };
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 12.f).aheadMs == 5500);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 10.f).stepMs == 3000);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 13.2f).aheadMs == 5000);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 13.2f).stepMs == 2500);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 24.f).aheadMs == 3000);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 24.f).stepMs == 500);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 12.f, 60.f).aheadMs == 3000);
+        CHECK(DungeonKit::ScaledLookAhead(lw, ew, 0.f, 13.f).aheadMs == 5500);
 
         DungeonKit::LightClock clock(0.f, plan.degPerSec, static_cast<std::uint8_t>(plan.count), plan.direction);
         CHECK(Near(std::fabs(DiffDeg(clock.BearingOf(0), clock.BearingOf(1))), 180.f));   // opposite
@@ -451,8 +463,10 @@ namespace
         }
         CHECK(doorAhead >= 3500 && doorAhead <= 4000);
         CHECK(approachAhead == Tune::kCameraGraceMs);
-        CHECK(LookAheadArrivesMs(start, 222.6f * rad, plan) == Tune::kCameraGraceMs);
-        CHECK(LookAheadArrivesMs(start, kAlertSystemSpawn.o, plan) == Tune::kCameraGraceMs);
+        // the party's bearing and the axis: at the first late refresh (8 s), after the grace and the 2 s hold
+        CHECK(LookAheadArrivesMs(start, 222.6f * rad, plan) == Tune::kCameraGraceMs + plan.lateLookAheadStepMs);
+        CHECK(LookAheadArrivesMs(start, kAlertSystemSpawn.o, plan) == Tune::kCameraGraceMs + plan.lateLookAheadStepMs);
+        CHECK(LookAheadArrivesMs(start, 222.6f * rad, plan) > Tune::kCameraGraceMs + Tune::kCameraHoldMs);
         // without the switch (the old 3 s window all fight) the arm would see it at 5.5-6 s: the switch brings the
         // arm's first look-ahead forward by under a second
         LightPlan const early = TurningPlan(Tune::kLightsCount, Tune::kLightsDegPerSec, kLightsStartDirection,
@@ -465,8 +479,9 @@ namespace
         CHECK(earlyArm > Tune::kCameraGraceMs && earlyArm <= Tune::kCameraGraceMs + 1000);
 
         // At the switch, a gathered party on the approach arm (22-28 yd, the tank's 24.9 yd standoff) still has
-        // clean floor on the arm: strict floor outside both 7 s sectors and both cones, within the solver's 20 yd
-        // reach (a bot already inside a hazard, BM MechanicSolver kNoPendingReachYd) of every arm spot.
+        // clean floor on the arm: strict floor outside both 5.5 s sectors and both cones, within the solver's 20 yd
+        // reach (a bot already inside a hazard, BM MechanicSolver kNoPendingReachYd) of every arm spot. (Every later
+        // refresh: TestLateLookAheadReach.)
         DungeonKit::LightClock clock(start, plan.degPerSec, static_cast<std::uint8_t>(plan.count), plan.direction);
         clock.Hold(plan.litAfterMs);
         clock.Advance(Tune::kCameraGraceMs);
@@ -499,7 +514,7 @@ namespace
                 if (clean(p))
                     cleanArm.push_back(p);
             }
-        CHECK(arm.size() > 200 && cleanArm.size() > 20);
+        CHECK(arm.size() > 200 && cleanArm.size() > 150);
         float worst = 0.f;
         for (Vec2 const& p : arm)
         {
@@ -509,21 +524,31 @@ namespace
             worst = std::max(worst, best);
         }
         CHECK(worst <= 20.f);
-        CHECK(!clean(At(spot, 222.6f * rad, 24.9f)));       // the party's bearing is in light 0's 7 s sector ...
-        CHECK(clean(At(spot, 205.f * rad, 24.9f)));         // ... and the arm's clockwise side is clear
+        CHECK(clean(At(spot, 222.6f * rad, 24.9f)));        // the party's bearing is still clear at the switch
+        CHECK(clean(At(spot, 205.f * rad, 24.9f)));
     }
 
-    // GN2-7 fix A, the safety math of the late window (7 s every 4.5 s; DungeonKit::TurningLights' rules: a sector
-    // per light, the sweep of the next lookAheadMs with any hold first, re-registered every step and at once on a
-    // reversal or a speed change). W = the cone's 30 degrees, w its rate, L the window, S the step.
+    // The window a heroic light set runs after `spotted` light Spotteds (+10% each), past the switch.
+    DungeonKit::LookAheadWindow LateWindowAt(std::uint32_t spotted)
+    {
+        LightPlan const plan = HeroicPlan();
+        return DungeonKit::ScaledLookAhead({ plan.lateLookAheadMs, plan.lateLookAheadStepMs },
+            { plan.lookAheadMs, plan.lookAheadStepMs }, Tune::kLightsDegPerSec,
+            SpeedAfter(Tune::kLightsDegPerSec, Tune::kLightsSpeedUpPct * static_cast<float>(spotted)));
+    }
+
+    // GN2-7 fix A (RF9), the safety math of the late window (5.5 s every 3 s; DungeonKit::TurningLights' rules: a
+    // sector per light, the sweep of the next lookAheadMs with any hold first, re-registered every step and at once
+    // on a reversal or a speed change; faster than the start rate the window shrinks, ScaledLookAhead). W = the
+    // cone's 30 degrees, w its rate, L the window, S the step.
     //   1. Caught: a bot just outside a sector (its leading edge) is reached by the cone L after the registration;
-    //      the next sector warns it S after it, so it has L - S to react: 2.5 s, the cone's own crossing time W / w
-    //      at the base rate and longer than it at any faster one (the old window left 3 - 0.5 = 2.5 s too).
+    //      the next sector warns it S after it, so it has L - S to react: 2.5 s, KT-G's early window's own (3 - 0.5),
+    //      at every speed (the shrunk window keeps it).
     //   2. A reversal re-registers at once: the cone stands 2 s first, so a bot right behind it has 2 s + its gap.
     //   3. The nearest way out of a fresh sector, for that bot, is ahead (w S) and not back through the cone
-    //      (w (L - S) + W): 2S < L + W / w, true up to 2 light Spotteds (+20%; the cameras never speed it up).
-    //   4. That step, w S plus the margins at the band's 16 yd edge, stays inside the solver's 20 yd reach for a bot
-    //      in a hazard, up to 3 light Spotteds.
+    //      (w (L - S) + W): w S < w (L - S) + W, at 0-8 light Spotteds.
+    //   4. The swept angle stays the base rate's (w L <= 12 x 5.5 = 66 degrees) at 0-8 light Spotteds, and the step
+    //      at the band's 16 yd edge (w S plus the margins) inside the solver's 20 yd reach.
     void TestLateLookAhead()
     {
         LightPlan const plan = HeroicPlan();
@@ -531,19 +556,21 @@ namespace
         float const S = static_cast<float>(plan.lateLookAheadStepMs) / 1000.f;
         float const W = Tune::kLightsConeDeg;
         float const rad = DungeonKit::kPi / 180.f;
-        CHECK(Near(L, 7.f) && Near(S, 4.5f));
-        CHECK(Near(L - S, W / Tune::kLightsDegPerSec));                 // 1: 2.5 s
-        CHECK(L - S >= static_cast<float>(plan.lookAheadMs - plan.lookAheadStepMs) / 1000.f);
-        for (std::uint32_t spotted = 0; spotted <= 3; ++spotted)
+        CHECK(Near(L, 5.5f) && Near(S, 3.f));
+        CHECK(Near(L - S, static_cast<float>(plan.lookAheadMs - plan.lookAheadStepMs) / 1000.f));    // 1: 2.5 s
+        for (std::uint32_t spotted = 0; spotted <= 8; ++spotted)
         {
-            float const w = SpeedAfter(Tune::kLightsDegPerSec, Tune::kLightsSpeedUpPct * spotted);
-            CHECK(L - S >= W / w - 0.001f);                             // 1
-            if (spotted <= 2)
-                CHECK(2.f * S < L + W / w);                             // 3
-            float const chord = 2.f * Tune::kBandMaxYd * std::sin(w * S * rad / 2.f) + 1.25f;  // margin 0.75 + 0.5
-            CHECK(chord <= 20.f);                                       // 4
+            DungeonKit::LookAheadWindow const win = LateWindowAt(spotted);
+            float const w = SpeedAfter(Tune::kLightsDegPerSec, Tune::kLightsSpeedUpPct * static_cast<float>(spotted));
+            float const l = static_cast<float>(win.aheadMs) / 1000.f;
+            float const st = static_cast<float>(win.stepMs) / 1000.f;
+            CHECK(win.aheadMs - win.stepMs >= plan.lookAheadMs - plan.lookAheadStepMs);         // 1
+            CHECK(win.aheadMs >= plan.lookAheadMs && win.stepMs >= plan.lookAheadStepMs);
+            CHECK(w * st < w * (l - st) + W);                                                   // 3
+            CHECK(w * l <= Tune::kLightsDegPerSec * L + 0.5f);                                  // 4
+            float const chord = 2.f * Tune::kBandMaxYd * std::sin(w * st * rad / 2.f) + 1.25f;  // margin 0.75 + 0.5
+            CHECK(chord <= 20.f);                                                               // 4
         }
-        CHECK(!(2.f * S < L + W / SpeedAfter(Tune::kLightsDegPerSec, 4 * Tune::kLightsSpeedUpPct)));
 
         // 1 on the kit's own clock: register, stand just outside the leading edge, refresh S later, and time the cone.
         for (float startDeg : { 0.f, 97.f, 200.f })
@@ -562,7 +589,7 @@ namespace
             }
             CHECK(reach >= 2490 && reach <= 2530);
         }
-        // 2: a reversal: the fresh sector covers the 2 s stand and the 5 s back; the cone stands its 2 s
+        // 2: a reversal: the fresh sector covers the 2 s stand and the 3.5 s back; the cone stands its 2 s
         {
             DungeonKit::LightClock clock(1.f, Tune::kLightsDegPerSec, 2, -1);
             clock.Advance(4000);
@@ -575,6 +602,129 @@ namespace
             clock.Advance(Tune::kReverseStopMs);
             CHECK(Near(DiffDeg(clock.BearingOf(0), before), 0.f, 0.01f));
         }
+    }
+
+    // Outside a sector (or a cone) by at least `marginYd` (the solver's hazard margin 0.75 + its exit push 0.5).
+    bool ClearOf(DungeonKit::LightSector const& sector, float bearing, float yd, float marginYd)
+    {
+        float const off = std::fabs(DiffDeg(bearing, sector.bearing)) - sector.angleDeg / 2.f;
+        if (off <= 0.f)
+            return false;
+        return off >= 90.f || yd * std::sin(off * DungeonKit::kPi / 180.f) >= marginYd;
+    }
+
+    // GN2-7 RF9 (review R9 I1, I2): at every late refresh and every reversal (the kit's clock, every 4 degrees, both
+    // ways), at 0-8 light Spotteds (the shrunk window), each strict-floor spot (1 yd grid) the fresh sectors newly
+    // cover has a clean spot (outside every sector and cone by 1.25 yd) within reach. Band and inner spots (16 yd
+    // and in): within the solver's 20 yd always. Outer spots (to 28 yd): the arm's far clockwise corner (180-190
+    // degrees, 26-28 yd) and the door side's edge (66 degrees) need up to 22.1 yd in a few cases (58 of 217,000 at
+    // the base rate, 0.03%; 7 s every 4.5 s left 3,988 at up to 25 yd); the Fallback walks those in. Also: free band
+    // floor at every registration, 0-8 Spotteds.
+    void TestLateLookAheadReach()
+    {
+        Vec2 const spot = kAlertSystemSpawn.XY();
+        float const z = kAlertSystemSpawn.z;
+        float const rad = DungeonKit::kPi / 180.f;
+        Arena const strict = StrictFloorArena(spot, Tune::kBotFloorYd);
+        struct Spot
+        {
+            Vec2 p;
+            float bearing;
+            float yd;
+        };
+        std::vector<Spot> spots;
+        for (float x = -28.f; x <= 28.f; x += 1.f)
+            for (float y = -28.f; y <= 28.f; y += 1.f)
+            {
+                Vec2 const p{ spot.x + x, spot.y + y };
+                if (strict.Contains(p, z))
+                    spots.push_back({ p, BearingTo(spot, p), std::hypot(x, y) });
+            }
+        // band bearings (half degrees): any strict floor 11-16 yd out
+        std::vector<float> band;
+        for (float d = 0.f; d < 360.f; d += 0.5f)
+            for (float yd = Tune::kBandMinYd; yd <= Tune::kBandMaxYd; yd += 0.5f)
+                if (strict.Contains(At(spot, d * rad, yd), z))
+                {
+                    band.push_back(d * rad);
+                    break;
+                }
+        CHECK(spots.size() > 1200 && band.size() > 500);
+
+        std::uint32_t newly = 0;
+        std::uint32_t outerOver = 0;
+        float worstInner = 0.f;
+        float worstOuter = 0.f;
+        float minFreeBand = 360.f;
+        for (std::uint32_t spotted = 0; spotted <= 8; ++spotted)
+        {
+            DungeonKit::LookAheadWindow const win = LateWindowAt(spotted);
+            float const w = SpeedAfter(Tune::kLightsDegPerSec, Tune::kLightsSpeedUpPct * static_cast<float>(spotted));
+            for (int dir : { -1, 1 })
+                for (float d = 0.f; d < 360.f; d += 4.f)
+                {
+                    DungeonKit::LightClock const from(d * rad, w, Tune::kLightsCount, dir);
+                    auto hazards = [&](DungeonKit::LightClock const& c)
+                    {
+                        std::vector<DungeonKit::LightSector> out;
+                        for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                        {
+                            out.push_back(DungeonKit::SweptSector(c.Ahead(i, win.aheadMs), Tune::kLightsConeDeg));
+                            DungeonKit::LightSector cone;
+                            cone.bearing = c.BearingOf(i);
+                            cone.angleDeg = Tune::kLightsConeDeg;
+                            out.push_back(cone);
+                        }
+                        return out;
+                    };
+                    auto clear = [](std::vector<DungeonKit::LightSector> const& hs, float bearing, float yd)
+                    {
+                        for (DungeonKit::LightSector const& h : hs)
+                            if (!ClearOf(h, bearing, yd, 1.25f))
+                                return false;
+                        return true;
+                    };
+                    std::vector<DungeonKit::LightSector> const before = hazards(from);
+                    std::uint32_t freeBand = 0;
+                    for (float b : band)
+                        freeBand += clear(before, b, (Tune::kBandMinYd + Tune::kBandMaxYd) / 2.f) ? 1 : 0;
+                    minFreeBand = std::min(minFreeBand, static_cast<float>(freeBand) / 2.f);
+                    for (bool reversal : { false, true })
+                    {
+                        DungeonKit::LightClock next = from;
+                        if (reversal)
+                            next.Reverse(Tune::kReverseStopMs);
+                        else
+                            next.Advance(win.stepMs);
+                        std::vector<DungeonKit::LightSector> const after = hazards(next);
+                        std::vector<Vec2> cleanNow;
+                        for (Spot const& q : spots)
+                            if (clear(after, q.bearing, q.yd))
+                                cleanNow.push_back(q.p);
+                        for (Spot const& q : spots)
+                        {
+                            if (!clear(before, q.bearing, q.yd) || clear(after, q.bearing, q.yd))
+                                continue;
+                            ++newly;
+                            float best = 1000.f;
+                            for (Vec2 const& c : cleanNow)
+                                best = std::min(best, DungeonKit::Distance(q.p, c));
+                            if (q.yd <= Tune::kBandMaxYd)
+                                worstInner = std::max(worstInner, best);
+                            else
+                            {
+                                worstOuter = std::max(worstOuter, best);
+                                outerOver += best > 20.f ? 1 : 0;
+                            }
+                        }
+                    }
+                }
+        }
+        CHECK(newly > 50000);
+        CHECK(worstInner <= 20.f);
+        CHECK(worstOuter <= 22.5f);
+        CHECK(outerOver * 1000 <= newly);       // at most 0.1%
+        CHECK(minFreeBand >= 60.f);
     }
 
     // GN2-7 fix C: the bots' strict floor leaves the Workshop Door corridor out (a dead end inside the lights' reach)
@@ -591,7 +741,10 @@ namespace
         float const fightArea = PolygonArea(FightFloorPolygon(spot, Tune::kBotFloorYd));
         float const strictArea = PolygonArea(StrictFloorPolygon(spot, Tune::kBotFloorYd));
         CHECK(strictArea < fightArea && strictArea > fightArea - 100.f);
-        CHECK(Near(DungeonKit::Distance(spot, kCorridorMouthWest), 19.f, 0.1f));
+        CHECK(Near(DungeonKit::Distance(spot, kCorridorMouthSouth), 19.f, 0.1f));
+        CHECK(Near(DungeonKit::Distance(spot, kCorridorMouthNorth), 31.6f, 0.1f));
+        CHECK(kCorridorNorthIndex == 29 && kCorridorSouthIndex == 33);
+        CHECK(HallVertexIndex({ 1.f, 2.f }) == kHallPolygon.size());
         // tr-20261204-060802-1's tank: the corridor neck it escaped into (L3604) and the next spot up it
         Vec2 const neck{ -754.7f, 244.3f };
         Vec2 const up{ -754.7f, 250.0f };
@@ -660,6 +813,7 @@ int main()
     TestBearings();
     TestHeroicStartBearing();
     TestLateLookAhead();
+    TestLateLookAheadReach();
     TestStrictFloor();
     TestBand();
     TestArrival();

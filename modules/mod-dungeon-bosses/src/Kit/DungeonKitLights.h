@@ -18,7 +18,7 @@
  * warning: the light holds and is not judged), degPerSec 20, direction -1, life 5000, lookAheadMs 5000 with
  * lookAheadStepMs 0 (one sector for the whole sweep) and drawLookAhead (the swept floor is marked).
  * Heroic (MA2, MA4): count 2, litAfter 3000, degPerSec 12, life 0; Reverse(2000) every 15-25 s; SetSpeed(+10%) in
- * onSpotted; the look ahead 3 s every 0.5 s, then (lookAheadLateAfter 5000, GN2-7) 7 s every 4.5 s. The Whole
+ * onSpotted; the look ahead 3 s every 0.5 s, then (lookAheadLateAfter 5000, GN2-7) 5.5 s every 3 s. The Whole
  * Workshop (MT23): anchorUnit = Thermaplugg, lengthYd to the wall.
  *
  * Olaf's Guard (Uldaman LD4, WP-KT-U, F14): count 1, anchorUnit = Olaf, degPerSec 0 (it stands), angleDeg 120,
@@ -76,7 +76,8 @@ namespace DungeonKit
         Milliseconds lookAheadStep{ 500 };
         // From lookAheadLateAfter after Start on (0: never), the look ahead is lookAheadLate registered every
         // lookAheadLateStep (re-registered at the switch). The Alert System heroic: 3 s every 0.5 s through the
-        // cameras' grace, then 7 s every 4.5 s (GN2-7 fix A).
+        // cameras' grace, then 5.5 s every 3 s (GN2-7 fix A, RF9). Faster than the start rate (SetSpeed), the late
+        // window shrinks to hold its swept angle and reaction time, down to the early one (ScaledLookAhead).
         Milliseconds lookAheadLateAfter{ 0 };
         Milliseconds lookAheadLate{ 0 };
         Milliseconds lookAheadLateStep{ 0 };
@@ -151,6 +152,7 @@ namespace DungeonKit
         void Judge(Creature* owner, Position const& at, std::vector<std::pair<ObjectGuid, uint8>>& spotted);
         void Fire(Creature* owner, std::vector<std::pair<ObjectGuid, uint8>> const& spotted);
         uint32 HorizonMs() const;
+        void ApplyLateWindow();             // _spec.lookAhead / lookAheadStep from the late window at the current rate
 
         TurningLightsSpec _spec;
         LightClock _clock;
@@ -167,6 +169,7 @@ namespace DungeonKit
         bool _active = false;
         bool _stepping = false;             // a TurnTo ran last tick: its end re-registers the look ahead
         bool _lateAhead = false;            // switched to the late look-ahead window
+        LookAheadWindow _earlyAhead;        // the spec's own window (the late one's floor)
     };
 }
 
