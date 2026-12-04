@@ -13,8 +13,8 @@
  *                 A mine whose life runs out goes without a blast.
  *                 blastHotOnDetonate (GN2 A): the drawn outline is a Decoy (players see it, bots never do) and the
  *                 bots' blast Zone (NoTelegraph, configureBlast's options) lives only while HeatBlastRings' window is
- *                 open (a detonator's bar), on the mines that bar sets off; CoolBlastRings (a kick) or the land drops
- *                 it.
+ *                 open (a detonator's bar), on the mines that bar sets off: it resolves at the land and stays hot
+ *                 two hotSlacks after it; CoolBlastRings (a kick) or the land drops it.
  *                 Only the trigger ring keeps the bots out the rest of the time (a trip blows on the next tick).
  *
  * Owned by one AI: Configure at the pull, Update from UpdateAI, Clear from Reset, JustDied and EnterEvadeMode. Never
@@ -71,6 +71,7 @@ namespace DungeonKit
         std::optional<BossMechanics::Color> triggerColor;
         std::optional<BossMechanics::Color> blastColor;
         uint32 tag = 0;
+        uint32 blastTag = 0;                    // the blast ring's tag (0: `tag`), on the Decoy outline too
         // Extra registry options on every trigger mine and every bots' blast ring (Within, ZTolerance ...). With
         // blastHotOnDetonate they go on the hot ring, never on the drawn Decoy outline.
         std::function<void(BossMechanics::MechanicRef&)> configureTrigger;

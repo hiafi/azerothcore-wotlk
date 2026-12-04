@@ -201,10 +201,31 @@ namespace
         CHECK(Tune::kFaceFirstMs + Tune::kLockedOutMs < h.overrideFirstMs);
         CHECK(NextDue(h.overrideFirstMs, h.overrideEveryMs, h.overrideFirstMs) == 105000);    // then every 45 s
 
-        // C: the keep-away starts at 12 yd (about 2.5 s of walk) and never drops once on.
-        CHECK(!BombKeepAwayDue(false, 37.f) && !BombKeepAwayDue(false, 12.1f));
-        CHECK(BombKeepAwayDue(false, 12.f) && BombKeepAwayDue(false, 3.f));
-        CHECK(BombKeepAwayDue(true, 30.f));
+        // C: the keep-away starts at 12 yd (about 2.5 s of walk) and never drops once on; heroic and up only.
+        for (Mode const m : { Mode::Heroic, Mode::HardMode })
+        {
+            CHECK(!BombKeepAwayDue(m, false, 37.f) && !BombKeepAwayDue(m, false, 12.1f));
+            CHECK(BombKeepAwayDue(m, false, 12.f) && BombKeepAwayDue(m, false, 3.f));
+            CHECK(BombKeepAwayDue(m, true, 30.f));
+        }
+        // RF7 I2: normal unchanged: the keep-away from the bomb's spawn (37 yd) for the whole walk.
+        CHECK(BombKeepAwayDue(Mode::Normal, false, 37.f) && BombKeepAwayDue(Mode::Normal, false, 100.f));
+        // A walk from the alcove mouth: heroic registers it only over the last 12 yd, normal at the first step.
+        std::uint32_t heroicFrom = 0;
+        std::uint32_t normalFrom = 0;
+        for (std::uint32_t step = 0; step <= 34; ++step)
+        {
+            float const yd = 37.f - float(step);
+            if (!heroicFrom && BombKeepAwayDue(Mode::Heroic, false, yd))
+                heroicFrom = step;
+            if (!normalFrom && BombKeepAwayDue(Mode::Normal, false, yd))
+                normalFrom = step + 1;
+        }
+        CHECK(heroicFrom == 25 && normalFrom == 1);
+
+        // A, RF7 I2: the 6 yd ring is detonator-only where a Detonator exists; normal keeps it always.
+        CHECK(!MineRingsHotOnDetonate(Mode::Normal));
+        CHECK(MineRingsHotOnDetonate(Mode::Heroic) && MineRingsHotOnDetonate(Mode::HardMode));
         std::uint32_t const lead = WalkMs(Tune::kBombKeepAwayFromYd - Tune::kBombReachYd, Tune::kBombSpeedYdPerSec);
         CHECK(lead >= kWarningFloorMs && lead <= 2500);
 
@@ -215,6 +236,29 @@ namespace
         CHECK(!BigOnePausesPlates(12300, stack) && !BigOnePausesPlates(20000, stack));
         CHECK(BigOnePausesPlates(0, 4000));                             // a short walk: the whole walk
         CHECK(Tune::kBigOnePlatePauseMs == 5000);
+
+        // D on a Big One's clock: which plates the bots may take, tick by tick (100 ms), for a 12.3 s walk. Face 2 open
+        // all along; face 6 reopened at 9 s, inside the pause (RF7 N2: it stays the bots').
+        std::uint32_t botsOffFace2 = 0;
+        std::uint32_t botsOffFace6 = 0;
+        std::uint64_t pauseFrom = 0;
+        bool paused = false;
+        for (std::uint64_t age = 0; age <= 14000; age += 100)
+        {
+            bool const pause = BigOnePausesPlates(age, stack);
+            if (pause && !paused)
+                pauseFrom = age;
+            paused = pause;
+            botsOffFace2 += PlateForBots(pause, false, false) ? 0 : 1;
+            std::uint64_t const face6Opened = 9000;
+            if (age >= face6Opened)
+                botsOffFace6 += PlateForBots(pause, true, face6Opened >= pauseFrom) ? 0 : 1;
+        }
+        CHECK(pauseFrom == 7300);
+        CHECK(botsOffFace2 == 50);                                      // 7.3 s to 12.2 s: 5 s of ticks
+        CHECK(botsOffFace6 == 0);
+        // The Big One's face open before the pause is paused like any other plate.
+        CHECK(!PlateForBots(true, true, false) && PlateForBots(false, true, false));
     }
 
     void TestRoom()
@@ -383,12 +427,11 @@ namespace
         CHECK(cleanup != std::string::npos && onEnd > cleanup && despawn > onEnd);
         // GN2: the mines' blast ring is detonator-only, the bar heats and cools it, the first Override is its own
         // value, the Big One's first build is per type, and the plates pause
-        CHECK(boss.find("spec.blastHotOnDetonate = true") != std::string::npos);
+        CHECK(boss.find("spec.blastHotOnDetonate = MineRingsHotOnDetonate(_mode)") != std::string::npos);
         CHECK(boss.find("_mines.HeatBlastRings(me") != std::string::npos);
         CHECK(boss.find("_mines.CoolBlastRings(me)") != std::string::npos);
         CHECK(boss.find("_overrideDueMs = v.overrideFirstMs") != std::string::npos);
         CHECK(boss.find("FirstBuildAfterOpenMs(_mode, FaceBomb(_mode, face))") != std::string::npos);
-        CHECK(boss.find("UpdatePlatePause();") != std::string::npos);
         // rule 32: no victimless MoveChase on a bomb; no gear bomb entry
         CHECK(boss.find("->MoveChase(") == std::string::npos);
         CHECK(boss.find("301100") == std::string::npos);

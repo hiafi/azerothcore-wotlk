@@ -81,8 +81,8 @@ namespace DungeonKit
                     ring.NoTelegraph();
                 if (_spec.blastColor)
                     ring.Color(*_spec.blastColor);
-                if (_spec.tag)
-                    ring.Tag(_spec.tag);
+                if (uint32 const tag = _spec.blastTag ? _spec.blastTag : _spec.tag)
+                    ring.Tag(tag);      // RF7 N3: the Decoy outline keeps the blast ring's tag
                 if (_spec.configureBlast && !decoy)
                     _spec.configureBlast(ring);
                 e.ring = ring.Handle();
@@ -103,14 +103,16 @@ namespace DungeonKit
     {
         if (e.hot || !e.spec.blastHotOnDetonate || !owner)
             return;
-        // Never resolves before it is dropped: the warning outlasts the window by another slack.
-        Milliseconds const warn = Milliseconds(_heat.LeftMs(_nowMs)) + e.spec.hotSlack;
-        BossMechanics::MechanicRef hot = Mechanic::Circle(owner, e.at, e.spec.blastYd, warn);
+        // RF7 I1: it resolves at the land (the bots' view times it as the real blast) and stays hot for two slacks.
+        BlastHeat::RingTiming const t = _heat.RingAt(_nowMs, MsOf(e.spec.hotSlack));
+        if (!t.warnMs)
+            return;     // the bar has landed: nothing left to keep out of
+        BossMechanics::MechanicRef hot = Mechanic::Circle(owner, e.at, e.spec.blastYd, Milliseconds(t.warnMs));
         if (!hot.IsValid())
             return;
-        hot.NoTelegraph().NoFillTimer().ZTolerance(e.spec.zBand);
-        if (e.spec.tag)
-            hot.Tag(e.spec.tag);
+        hot.Persistent(Milliseconds(t.holdMs), Milliseconds(0)).NoTelegraph().NoFillTimer().ZTolerance(e.spec.zBand);
+        if (uint32 const tag = e.spec.blastTag ? e.spec.blastTag : e.spec.tag)
+            hot.Tag(tag);
         if (e.spec.configureBlast)
             e.spec.configureBlast(hot);
         e.hot = hot.Handle();

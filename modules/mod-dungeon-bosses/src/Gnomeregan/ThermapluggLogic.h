@@ -488,11 +488,26 @@ namespace GnomerThermaplugg
         return ageMs < stackMs && ageMs + Tune::kBigOnePlatePauseMs >= stackMs;
     }
 
-    // GN2 C: a walking bomb's keep-away on its target starts once the bomb is within kBombKeepAwayFromYd of it, and
-    // stays until the bomb blows or changes target (no flicker when the target runs).
-    constexpr bool BombKeepAwayDue(bool alreadyOn, float bombToTargetYd)
+    // GN2 D, RF7 N2: may the bots take this plate now? Not in a Big One's last 5 s, except The Big One's own face when
+    // it opened during that pause (it can still stop the next one: E1's 6 s).
+    constexpr bool PlateForBots(bool pause, bool bigOneFace, bool openedDuringPause)
     {
-        return alreadyOn || bombToTargetYd <= Tune::kBombKeepAwayFromYd;
+        return !pause || (bigOneFace && openedDuringPause);
+    }
+
+    // GN2 C: a walking bomb's keep-away on its target starts once the bomb is within kBombKeepAwayFromYd of it, and
+    // stays until the bomb blows or changes target (no flicker when the target runs). RF7 I2: normal keeps the old
+    // keep-away over the whole walk.
+    constexpr bool BombKeepAwayDue(Mode mode, bool alreadyOn, float bombToTargetYd)
+    {
+        return mode == Mode::Normal || alreadyOn || bombToTargetYd <= Tune::kBombKeepAwayFromYd;
+    }
+
+    // GN2 A, RF7 I2: the bots keep out of a mine's 6 yd ring only over a Detonator's bar where the mode has one; normal
+    // (no Detonator) keeps the old ring for the mine's whole life.
+    constexpr bool MineRingsHotOnDetonate(Mode mode)
+    {
+        return ValuesFor(mode).detonatorEveryMs != 0;
     }
 
     // Milliseconds a walker needs over `distanceYd` at `speedYdPerSec`.

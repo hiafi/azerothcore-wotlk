@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace DungeonKit
@@ -105,13 +106,13 @@ namespace DungeonKit
                 [nowMs](Mine const& m) { return nowMs >= m.armAt; }));
         }
 
-        // The mine's arm time (0: no such mine).
-        std::uint32_t ArmAt(std::uint32_t id) const
+        // The mine's arm time (none: no such mine, which no detonator covers).
+        std::optional<std::uint32_t> ArmAt(std::uint32_t id) const
         {
             for (Mine const& m : _mines)
                 if (m.id == id)
                     return m.armAt;
-            return 0;
+            return std::nullopt;
         }
 
         std::size_t Count() const { return _mines.size(); }
@@ -132,9 +133,17 @@ namespace DungeonKit
     // too soon for a bot to step out) keeps the bots out only over the detonator's bar. Arm(now, bar, slack) opens
     // the window to now + bar + slack (the slack covers the land's tick); Stop closes it (a kick, or the land). A
     // mine is covered when it will be armed when the bar lands (armedOnly: the detonator sets off armed mines only).
+    // A hot ring resolves at the land (its warning is LandLeftMs) and stays hot for RingHoldMs after it (RF7 I1: the
+    // bots' view times it as the real blast, never later).
     class BlastHeat
     {
     public:
+        struct RingTiming
+        {
+            std::uint32_t warnMs = 0;       // resolves at the land (0: the land has passed: no ring)
+            std::uint32_t holdMs = 0;       // then stays (Persistent) this long, past the window's own end
+        };
+
         void Arm(std::uint32_t nowMs, std::uint32_t barMs, std::uint32_t slackMs, bool armedOnly)
         {
             _landMs = nowMs + barMs;
@@ -149,9 +158,23 @@ namespace DungeonKit
         // Milliseconds of the window left (0: not live).
         std::uint32_t LeftMs(std::uint32_t nowMs) const { return Live(nowMs) ? _untilMs - nowMs : 0; }
 
-        bool Covers(std::uint32_t armAtMs, std::uint32_t nowMs) const
+        // Milliseconds until the bar lands (0: not live, or landed).
+        std::uint32_t LandLeftMs(std::uint32_t nowMs) const
         {
-            return Live(nowMs) && (!_armedOnly || armAtMs <= _landMs);
+            return Live(nowMs) && nowMs < _landMs ? _landMs - nowMs : 0;
+        }
+
+        // A hot ring registered now: hot from the land for twice the slack (the window ends one slack after it).
+        RingTiming RingAt(std::uint32_t nowMs, std::uint32_t slackMs) const
+        {
+            std::uint32_t const warn = LandLeftMs(nowMs);
+            return { warn, warn ? 2 * slackMs : 0 };
+        }
+
+        // An unknown mine (no arm time) is never covered.
+        bool Covers(std::optional<std::uint32_t> armAtMs, std::uint32_t nowMs) const
+        {
+            return armAtMs && Live(nowMs) && (!_armedOnly || *armAtMs <= _landMs);
         }
 
     private:

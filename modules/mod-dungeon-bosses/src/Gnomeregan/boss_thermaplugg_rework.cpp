@@ -15,19 +15,21 @@
  *                       them at 4.6 yd/s (s7 #31 B; DungeonKit::Chaser: MovePoint, never a victimless MoveChase, rule
  *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%) and Weakened. Killed first it
  *                       falls apart (normal) or blows where it dies (heroic, MT8). The bots: the marked player keeps
- *                       away (a RunOut, bots only) once the bomb is within 12 yd (GN2 C), the ranged kill the bombs
- *                       first
+ *                       away (a RunOut, bots only; heroic and up once the bomb is within 12 yd, GN2 C), the ranged
+ *                       kill the bombs first
  *   MT4  the plates     one per face, 25 yd out on its bearing (s7 #30 A): a ranked DwellSoak on a stalker while the
  *                       face is open; the first player to touch it (not Locked Out) shuts the face and is Locked Out
  *                       for 30 s. Ranks: SP's face priority on heroic (The Big One first), unranked on normal. One
  *                       exclusive group (tag 71); a package may set its Ordering and serve order (SetPlatePlan: the
  *                       hard mode's dose, D6Ha). In a Big One's last 5 s the plates' Soaks are human-only, so the
- *                       bots stack (GN2 D); a human may still touch one
+ *                       bots stack (GN2 D); a human may still touch one. The Big One's face opened during that pause
+ *                       keeps its bot plate (RF7 N2)
  *   MT5  the mines      every 15 s (hard mode 12) from 8 s, with yell 2: a mine at the feet of 3 random players
  *                       (heroic: every player), KT-G's TwoRingMines: arms in 3 s, a player 0.5 s in the 3 yd ring
  *                       sets it off, the 6 yd ring takes 40% (60%, 70%) and Weakened; 45 s (60, 75) of life. Bombs
- *                       never set one off. The bots keep out of the 3 yd ring always and of the 6 yd ring only over a
- *                       Detonator's bar (GN2 A: blastHotOnDetonate; the players' outline is unchanged)
+ *                       never set one off. The bots keep out of the 3 yd ring always and, heroic and up, of the 6 yd
+ *                       ring only over a Detonator's bar (GN2 A: blastHotOnDetonate; the players' outline is
+ *                       unchanged); normal keeps the whole-life 6 yd ring (RF7 I2)
  *   MT6  Override       every 45 s (hard mode 35; heroic's first at 60 s, GN2 E3), yell 1 and emote 5: three
  *                       closed faces open (heroic: every one)
  *   MT7  Knock Away     the stock 10101's copy on his target in reach, 3 s then every 15 s
@@ -197,6 +199,7 @@ private:
         bool open = false;
         uint64 nextBuildMs = 0;
         uint32 soak = 0;            // the plate's DwellSoak id (0: none)
+        uint64 openedMs = 0;        // when it last opened (RF7 N2: The Big One's face opened during a plate pause)
         uint32 built = 0;
     };
 
@@ -783,6 +786,7 @@ private:
             return false;
         FaceState& f = _faces[face];
         f.open = true;
+        f.openedMs = _clockMs;
         f.nextBuildMs = _clockMs + FirstBuildAfterOpenMs(_mode, FaceBomb(_mode, face));
         if (GameObject* go = FaceObject(face))
             go->SetGoState(GO_STATE_ACTIVE);
@@ -982,7 +986,7 @@ private:
         if (!target || !target->IsAlive())
             return;
         float const yd = bomb->GetExactDist2d(target);
-        if (!BombKeepAwayDue(false, yd))
+        if (!BombKeepAwayDue(_mode, false, yd))
             return;
         MechanicRef run = Mechanic::RunOut(me, target, Tune::kBombBlastYd, Ms(Tune::kBombRingWarnMs));
         run.NoTelegraph().Tag(TAG_MT_BOMB_RUN).Within(_bounds);
@@ -1359,7 +1363,9 @@ private:
         spec.spellId = SPELL_MT_MINE_BLAST;
         spec.weakened = true;
         spec.tag = TAG_MT_MINE;
-        spec.blastHotOnDetonate = true;     // GN2 A: the bots avoid the 6 yd ring only over a Detonator's bar
+        // GN2 A: the bots avoid the 6 yd ring only over a Detonator's bar (RF7 I2: normal, no Detonator: always).
+        spec.blastHotOnDetonate = MineRingsHotOnDetonate(_mode);
+        spec.blastTag = TAG_MT_MINE_RING;
         BossMechanics::SpotBounds const bounds = _bounds;
         spec.configureTrigger = [bounds](MechanicRef& ref) { ref.Within(bounds); };
         spec.configureBlast = [bounds](MechanicRef& ref) { ref.Tag(TAG_MT_MINE_RING).Within(bounds); };
@@ -1473,7 +1479,9 @@ private:
         spec.boss = kBoss;
         spec.name = "plate";
         // GN2 D: in a Big One's last 5 s only the humans may hold a plate (the bots stack); with no human, it is dark.
-        if (_platesHumanOnly)
+        // RF7 N2: The Big One's own face, opened during that pause, stays the bots' (it can still stop the next one).
+        bool const bigOneFace = FaceBomb(_mode, face) == BombType::BigOne;
+        if (!PlateForBots(_platesHumanOnly, bigOneFace, _faces[face].openedMs >= _platePauseFromMs))
         {
             for (Player* player : FightPlayers())
                 if (!IsBotPlayer(player))
@@ -1497,6 +1505,8 @@ private:
         if (want == _platesHumanOnly)
             return;
         _platesHumanOnly = want;
+        if (want)
+            _platePauseFromMs = _clockMs;
         uint32 lit = 0;
         for (uint32 i = 0; i < kFaceCount; ++i)
         {
@@ -1683,6 +1693,7 @@ private:
         _live.clear();
         _plates.Clear(me);
         _platesHumanOnly = false;
+        _platePauseFromMs = 0;
         _plateTouches.clear();
         *_plateOrder = DefaultPlateOrder();
         _platePlanned.clear();
@@ -1733,6 +1744,7 @@ private:
     std::vector<uint64> _platePlanned;      // the bots the last plate plan placed (SetPlatePlan, RF-1 Minor-5)
     std::vector<std::pair<uint32, ObjectGuid>> _plateTouches;
     bool _platesHumanOnly = false;          // GN2 D: a Big One's last 5 s (UpdatePlatePause)
+    uint64 _platePauseFromMs = 0;           // when the current pause began
     DungeonKit::TwoRingMines _mines;
     std::unordered_map<uint32, ObjectGuid> _mineBodies;
     std::vector<StickyState> _stickies;

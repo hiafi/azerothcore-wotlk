@@ -3,6 +3,7 @@
 #include "DungeonKitMineLogic.h"
 #include "check.h"
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 using namespace DungeonKit;
@@ -56,7 +57,7 @@ namespace
         // Re-adding an id replaces it (its clocks restart).
         b.Add(2, 10000, 3000, 1000);
         CHECK(b.Count() == 2 && !b.Armed(2, 12000) && b.Expired(11000) == (std::vector<std::uint32_t>{ 2 }));
-        CHECK(b.ArmAt(2) == 13000 && b.ArmAt(9) == 0);
+        CHECK(b.ArmAt(2) == 13000u && !b.ArmAt(9).has_value());
         b.Clear();
         CHECK(b.Count() == 0 && b.Detonations(0, false).empty());
     }
@@ -70,6 +71,16 @@ namespace
         CHECK(h.Live(20000) && h.Live(23999) && !h.Live(24000));
         CHECK(h.LeftMs(20000) == 4000 && h.LeftMs(23500) == 500 && h.LeftMs(24000) == 0);
         CHECK(h.Covers(5000, 20000));                                   // armed long ago
+        CHECK(!h.Covers(std::nullopt, 20000));                          // RF7 N5: an unknown mine is never covered
+        // RF7 I1: a hot ring resolves at the land, whenever it registers, and stays hot past the window's end.
+        for (std::uint32_t now : { 20000u, 21234u, 22999u })
+        {
+            BlastHeat::RingTiming const t = h.RingAt(now, 1000);
+            CHECK(now + t.warnMs == 23000);
+            CHECK(t.holdMs == 2000 && now + t.warnMs + t.holdMs >= 24000);
+            CHECK(h.LandLeftMs(now) == t.warnMs);
+        }
+        CHECK(h.LandLeftMs(23000) == 0 && h.RingAt(23500, 1000).warnMs == 0);  // landed: no new ring
         CHECK(h.Covers(23000, 20000));                                  // arms before the land: set off too
         CHECK(!h.Covers(23001, 20000));                                 // arms after the land: never blows
         CHECK(!h.Covers(5000, 24000));                                  // the window is over
