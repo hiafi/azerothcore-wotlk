@@ -18,7 +18,8 @@
  * warning: the light holds and is not judged), degPerSec 20, direction -1, life 5000, lookAheadMs 5000 with
  * lookAheadStepMs 0 (one sector for the whole sweep) and drawLookAhead (the swept floor is marked).
  * Heroic (MA2, MA4): count 2, litAfter 3000, degPerSec 12, life 0; Reverse(2000) every 15-25 s; SetSpeed(+10%) in
- * onSpotted; the look ahead 3 s every 0.5 s, then (lookAheadLateAfter 5000, GN2-7) 5.5 s every 3 s. The Whole
+ * onSpotted; the look ahead 3 s every 0.5 s, then (lookAheadLateAfter 5000, GN2-7) 5.5 s every 3 s, its sectors 60 yd
+ * long (lookAheadLengthYd, STAGE-HEROIC-11 A; the lit cones stay 30). The Whole
  * Workshop (MT23): anchorUnit = Thermaplugg, lengthYd to the wall.
  *
  * Olaf's Guard (Uldaman LD4, WP-KT-U, F14): count 1, anchorUnit = Olaf, degPerSec 0 (it stands), angleDeg 120,
@@ -81,6 +82,10 @@ namespace DungeonKit
         Milliseconds lookAheadLateAfter{ 0 };
         Milliseconds lookAheadLate{ 0 };
         Milliseconds lookAheadLateStep{ 0 };
+        // The look-ahead sectors' length (0: lengthYd). Longer than the light: the sector's tip lies past the floor,
+        // so a bot inside a fresh sector leaves by its side (the solver's start-hazard exit), never out past the
+        // tip. The lit cones, the judge and Covers keep lengthYd. The Alert System heroic: 60 (STAGE-HEROIC-11 A).
+        float lookAheadLengthYd = 0.f;
         bool drawLookAhead = false;         // false: NoTelegraph (bots only); true: drawn (the normal swept floor)
         bool drawLights = true;             // false: NoTelegraph cones (a display on the stalker is the look)
         std::optional<BossMechanics::Color> color;

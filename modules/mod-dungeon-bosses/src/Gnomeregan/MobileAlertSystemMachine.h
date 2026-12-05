@@ -60,6 +60,9 @@ namespace GnomereganMachines
         uint32 lateLookAheadAfterMs = 0;
         uint32 lateLookAheadMs = 0;
         uint32 lateLookAheadStepMs = 0;
+        // The bots' look-ahead sectors' length (0: the light's rangeYd; DungeonKit::TurningLightsSpec
+        // lookAheadLengthYd). The Alert System heroic: 60, so a sector's tip is never the nearest way out of it.
+        float lookAheadLengthYd = 0.f;
         uint32 stalkerEntry = GnomereganRework::NPC_LIGHT_STALKER;
         float zBand = 6.f;
         // The bots' bounds on every cone and look-ahead zone (default: the spec's floor, when it is set).

@@ -11,6 +11,7 @@
  *                  look ahead knows the direction and the reversal
  *   SweptSector    the one cone that covers a light of `coneDeg` over its arc (full circle past 360 degrees)
  *   ScaledLookAhead a late look-ahead window shrunk at a faster turn (its swept angle held; GN2-7 RF9)
+ *   LookAheadReachYd the look-ahead sectors' length: their own when set, else the light's (STAGE-HEROIC-11 fix A)
  *   InLight        is a point inside a light (2D cone from the apex, InFrontalCone's rule, optional inner radius)
  *   TouchLatch     one touch per player per latch (the Spotted 3 s latch), shared by every light of a set
  *   TurnTo         (Uldaman WP-KT-U, F14) a step turn: after the hold, the lights turn the shortest way to a bearing
@@ -212,6 +213,14 @@ namespace DungeonKit
         w.aheadMs = std::max(early.aheadMs, static_cast<std::uint32_t>(scaled));
         w.stepMs = std::max(early.stepMs, w.aheadMs > react ? w.aheadMs - react : 0u);
         return w;
+    }
+
+    // How long the bots' look-ahead sectors are: `lookAheadLengthYd` when set (above 0), else the light's own
+    // `lengthYd`. A look-ahead longer than the light keeps its far tip off the floor the bots stand on, so the nearest
+    // way out of a fresh sector is its side, never past the tip (STAGE-HEROIC-11 fix A, the Alert System heroic).
+    inline float LookAheadReachYd(float lengthYd, float lookAheadLengthYd)
+    {
+        return lookAheadLengthYd > 0.f ? lookAheadLengthYd : lengthYd;
     }
 
     // The cone of `coneDeg` swept along `arc`: its middle halfway along the arc, its opening the cone plus the arc

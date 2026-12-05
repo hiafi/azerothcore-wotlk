@@ -4,6 +4,7 @@
 #include "MobileAlertSystemLogic.h"
 #include "check.h"
 #include <cmath>
+#include <cstdio>
 
 using namespace GnomereganRework;
 using namespace GnomerAlert;
@@ -727,6 +728,226 @@ namespace
         CHECK(minFreeBand >= 60.f);
     }
 
+    // STAGE-HEROIC-11 fix A (diag 10 section 4): BM's start-hazard rule lets a bot leave a hazard it stands in only by
+    // its nearest edge. With the light's 30 yd look-ahead, a spot 20-28 yd out that a fresh sector covers deep enough
+    // had the tip as that edge (30 - r < r sin(depth)), so every way back in was refused and the Fallback went past
+    // the floor. At every late refresh and every reversal (the kit's clock, every 4 degrees, both ways) at 0-8 light
+    // Spotteds, each strict-floor spot (1 yd grid) a fresh look-ahead sector newly covers has its straight side exit
+    // shorter than its tip exit (by the solver's 1 yd exit slack) with the 60 yd sectors, and within the solver's
+    // 20 yd reach. The same sweep on 30 yd sectors finds the trap (the regression's evidence).
+    void TestLookAheadSideExit()
+    {
+        Vec2 const spot = kAlertSystemSpawn.XY();
+        float const z = kAlertSystemSpawn.z;
+        float const rad = DungeonKit::kPi / 180.f;
+        float const reach = DungeonKit::LookAheadReachYd(Tune::kLightReachYd, Tune::kLightsLookAheadReachYd);
+        CHECK(Near(reach, 60.f));
+        CHECK(Near(DungeonKit::LookAheadReachYd(Tune::kLightReachYd, 0.f), 30.f));
+        Arena const strict = StrictFloorArena(spot, Tune::kBotFloorYd);
+        struct Spot
+        {
+            float bearing;
+            float yd;
+        };
+        std::vector<Spot> spots;
+        for (float x = -28.f; x <= 28.f; x += 1.f)
+            for (float y = -28.f; y <= 28.f; y += 1.f)
+            {
+                Vec2 const p{ spot.x + x, spot.y + y };
+                if (strict.Contains(p, z))
+                    spots.push_back({ BearingTo(spot, p), std::hypot(x, y) });
+            }
+        CHECK(spots.size() > 1200);
+
+        // Inside a cone or sector (bearing only: every floor spot is within the lights' 30 yd and the sectors' reach).
+        auto inside = [](DungeonKit::LightSector const& s, float bearing)
+        {
+            return s.Full() || std::fabs(DiffDeg(bearing, s.bearing)) <= s.angleDeg / 2.f;
+        };
+        std::uint32_t newly = 0;
+        std::uint32_t reversalNewly = 0;
+        std::uint32_t tipNearest = 0;           // with 60 yd sectors (must stay 0)
+        std::uint32_t tipNearestOld = 0;        // the same spots on 30 yd sectors
+        float worstSide = 0.f;
+        float minTipLead = 1000.f;              // tip exit - side exit, the smallest
+        for (std::uint32_t spotted = 0; spotted <= 8; ++spotted)
+        {
+            DungeonKit::LookAheadWindow const win = LateWindowAt(spotted);
+            float const w = SpeedAfter(Tune::kLightsDegPerSec, Tune::kLightsSpeedUpPct * static_cast<float>(spotted));
+            for (int dir : { -1, 1 })
+                for (float d = 0.f; d < 360.f; d += 4.f)
+                {
+                    DungeonKit::LightClock const from(d * rad, w, Tune::kLightsCount, dir);
+                    auto sectors = [&](DungeonKit::LightClock const& c)
+                    {
+                        std::vector<DungeonKit::LightSector> out;
+                        for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                            out.push_back(DungeonKit::SweptSector(c.Ahead(i, win.aheadMs), Tune::kLightsConeDeg));
+                        return out;
+                    };
+                    auto covered = [&](DungeonKit::LightClock const& c, std::vector<DungeonKit::LightSector> const& ss,
+                        float bearing)
+                    {
+                        for (DungeonKit::LightSector const& s : ss)
+                            if (inside(s, bearing))
+                                return true;
+                        for (std::uint8_t i = 0; i < Tune::kLightsCount; ++i)
+                        {
+                            DungeonKit::LightSector cone;
+                            cone.bearing = c.BearingOf(i);
+                            cone.angleDeg = Tune::kLightsConeDeg;
+                            if (inside(cone, bearing))
+                                return true;
+                        }
+                        return false;
+                    };
+                    std::vector<DungeonKit::LightSector> const before = sectors(from);
+                    for (bool reversal : { false, true })
+                    {
+                        DungeonKit::LightClock next = from;
+                        if (reversal)
+                            next.Reverse(Tune::kReverseStopMs);
+                        else
+                            next.Advance(win.stepMs);
+                        std::vector<DungeonKit::LightSector> const after = sectors(next);
+                        for (Spot const& q : spots)
+                        {
+                            if (covered(from, before, q.bearing))
+                                continue;
+                            for (DungeonKit::LightSector const& s : after)
+                            {
+                                if (!inside(s, q.bearing))
+                                    continue;
+                                ++newly;
+                                reversalNewly += reversal ? 1 : 0;
+                                float const depthDeg = s.angleDeg / 2.f - std::fabs(DiffDeg(q.bearing, s.bearing));
+                                float const side = depthDeg >= 90.f ? q.yd : q.yd * std::sin(depthDeg * rad);
+                                float const tip = reach - q.yd;
+                                tipNearest += side + 1.f > tip ? 1 : 0;
+                                tipNearestOld += side > Tune::kLightReachYd - q.yd ? 1 : 0;
+                                worstSide = std::max(worstSide, side);
+                                minTipLead = std::min(minTipLead, tip - side);
+                                break;
+                            }
+                        }
+                    }
+                }
+        }
+        std::printf("look-ahead side exit: newly=%u (reversal %u) worst-side=%.1fyd min-tip-lead=%.1fyd "
+            "tip-nearest=%u (30 yd sectors: %u)\n", newly, reversalNewly, worstSide, minTipLead, tipNearest,
+            tipNearestOld);
+        CHECK(newly > 50000 && reversalNewly > 1000);
+        CHECK(tipNearest == 0);
+        CHECK(worstSide <= 20.f);
+        CHECK(tipNearestOld > 0);       // the trap tr-20261204-214107-1 fell into, on the old 30 yd sectors
+        // The run's tank at the 8 s step: 21 yd, 223.3 degrees, light 0's sector about 194-290 degrees.
+        {
+            DungeonKit::LightClock clock(AlertLightsStartBearing(true, 0.f), Tune::kLightsDegPerSec,
+                Tune::kLightsCount, kLightsStartDirection);
+            clock.Hold(Tune::kLightsDarkMs);
+            clock.Advance(8000);
+            DungeonKit::LightSector const s = DungeonKit::SweptSector(clock.Ahead(0, Tune::kLightsLateLookAheadMs),
+                Tune::kLightsConeDeg);
+            float const bearing = 223.3f * rad;
+            CHECK(inside(s, bearing));
+            float const depthDeg = s.angleDeg / 2.f - std::fabs(DiffDeg(bearing, s.bearing));
+            CHECK(depthDeg > 25.f && depthDeg < 33.f);
+            float const side = 21.f * std::sin(depthDeg * rad);
+            CHECK(side > Tune::kLightReachYd - 21.f);       // 30 yd: the tip (9 yd) was nearer
+            CHECK(side + 1.f <= reach - 21.f);              // 60 yd: the side (about 10 yd) is
+        }
+    }
+
+    // STAGE-HEROIC-11 fix F: one Response Team per camera excursion. The cameras' judge every 0.5 s (TrackExcursion,
+    // then JudgeCamera), the machine's 3 s latch, and the team rule on each camera Spotted.
+    struct ExcursionRun
+    {
+        std::uint32_t spotted = 0;
+        std::uint32_t teams = 0;
+    };
+
+    template <typename Sees>
+    ExcursionRun RunCameras(Sees sees, std::uint32_t fromMs, std::uint32_t toMs, CameraWatch& w)
+    {
+        ExcursionRun run;
+        bool spottedOnce = false;
+        std::uint32_t lastSpotMs = 0;
+        for (std::uint32_t t = fromMs; t <= toMs; t += Tune::kCameraEveryMs)
+        {
+            bool const s = sees(t);
+            TrackExcursion(w.excursion, s, t);
+            if (JudgeCamera(w, s, t) != CameraStep::Spot)
+                continue;
+            if (spottedOnce && t - lastSpotMs < Tune::kSpottedLatchMs)
+                continue;
+            spottedOnce = true;
+            lastSpotMs = t;
+            ++run.spotted;
+            run.teams += ExcursionTeamDue(w.excursion, t) ? 1 : 0;
+        }
+        return run;
+    }
+
+    void TestCameraExcursion()
+    {
+        CHECK(Tune::kCameraExcursionEndMs == Tune::kSpottedLatchMs);
+        // The pure rule.
+        {
+            CameraExcursion e;
+            TrackExcursion(e, true, 10000);
+            CHECK(ExcursionTeamDue(e, 10000));                  // the first: opens it
+            CHECK(e.open && e.openedAtMs == 10000);
+            for (std::uint32_t t = 10500; t <= 13000; t += 500)
+                TrackExcursion(e, true, t);                     // seen on every judge
+            CHECK(!ExcursionTeamDue(e, 13000) && e.skipped == 1);
+            TrackExcursion(e, false, 15500);                    // 2.5 s unseen: still open
+            CHECK(e.open);
+            TrackExcursion(e, false, 16000);                    // 3 s since the last sight: ended
+            CHECK(!e.open);
+            TrackExcursion(e, true, 20000);
+            CHECK(ExcursionTeamDue(e, 20000) && e.skipped == 0);
+            // A gap with no judge at all (dead, out of the map) past the period ends it too.
+            TrackExcursion(e, true, 40000);
+            CHECK(!e.open);
+        }
+        // Diag 10's tank: out from about 10 s to 15.7 s, then from about 29 s to 36.2 s: 4 Spotteds, 2 teams (was 4).
+        {
+            CameraWatch w;
+            auto out = [](std::uint32_t t) { return (t >= 10000 && t < 15700) || (t >= 29000 && t < 36200); };
+            ExcursionRun const run = RunCameras(out, 0, 60000, w);
+            CHECK(run.spotted == 4);
+            CHECK(run.teams == 2);
+        }
+        // One long excursion (20 s out): 6 Spotteds through the latch, 1 team.
+        {
+            CameraWatch w;
+            auto out = [](std::uint32_t t) { return t >= 10000 && t < 30000; };
+            ExcursionRun const run = RunCameras(out, 0, 40000, w);
+            CHECK(run.spotted == 6);
+            CHECK(run.teams == 1);
+        }
+        // A step back inside for 2 s and out again is the same excursion (no new team); 3.5 s inside ends it.
+        {
+            CameraWatch w;
+            auto blip = [](std::uint32_t t) { return (t >= 10000 && t < 14000) || (t >= 16000 && t < 22000); };
+            ExcursionRun const a = RunCameras(blip, 0, 25000, w);
+            CHECK(a.spotted == 3);
+            CHECK(a.teams == 1);
+            CameraWatch v;
+            auto apart = [](std::uint32_t t) { return (t >= 10000 && t < 14000) || (t >= 17500 && t < 22000); };
+            ExcursionRun const b = RunCameras(apart, 0, 25000, v);
+            CHECK(b.spotted == 2);
+            CHECK(b.teams == 2);
+        }
+        // Two players keep their own excursions.
+        {
+            CameraWatch a, b;
+            auto out = [](std::uint32_t t) { return t >= 10000 && t < 20000; };
+            CHECK(RunCameras(out, 0, 25000, a).teams == 1);
+            CHECK(RunCameras(out, 0, 25000, b).teams == 1);
+        }
+    }
+
     // GN2-7 fix C: the bots' strict floor leaves the Workshop Door corridor out (a dead end inside the lights' reach)
     // and changes nothing else that matters: the 11-16 yd band, the approach arm and the door arm's open side.
     void TestStrictFloor()
@@ -814,6 +1035,8 @@ int main()
     TestHeroicStartBearing();
     TestLateLookAhead();
     TestLateLookAheadReach();
+    TestLookAheadSideExit();
+    TestCameraExcursion();
     TestStrictFloor();
     TestBand();
     TestArrival();

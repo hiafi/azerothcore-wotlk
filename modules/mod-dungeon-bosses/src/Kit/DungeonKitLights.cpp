@@ -115,9 +115,10 @@ namespace DungeonKit
         _aheadLeftMs = MsOf(_spec.lookAheadStep);
         _syncLeftMs = kSyncMs;
         Say(_spec, "start", Acore::StringFormat("count={} bearing={:.0f}deg speed={:.1f}deg/s dir={} "
-            "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms", _clock.Count(), _clock.Bearing() * 180.f / kPi,
-            _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd, _darkLeftMs, MsOf(_spec.life),
-            MsOf(_spec.lookAhead)));
+            "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms ahead-reach={:.0f}yd", _clock.Count(),
+            _clock.Bearing() * 180.f / kPi, _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd,
+            _darkLeftMs, MsOf(_spec.life), MsOf(_spec.lookAhead),
+            LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd)));
         return true;
     }
 
@@ -252,6 +253,7 @@ namespace DungeonKit
         uint32 const horizon = HorizonMs();
         if (MsOf(_spec.lookAhead) && horizon)
         {
+            float const aheadYd = LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd);
             Position at;
             bool const found = AnchorAt(owner, at);
             for (uint8 i = 0; found && i < _clock.Count(); ++i)
@@ -264,8 +266,8 @@ namespace DungeonKit
                     zone.anchor = BossMechanics::Anchor(unit);     // moves with him, keeps the sector's facing
                 zone.anchor.followFacing = false;
                 zone.anchor.point.SetOrientation(sector.bearing);
-                zone.shape = sector.Full() ? BossMechanics::Shape::Circle(_spec.lengthYd)
-                    : BossMechanics::Shape::Cone(sector.angleDeg, _spec.lengthYd);
+                zone.shape = sector.Full() ? BossMechanics::Shape::Circle(aheadYd)
+                    : BossMechanics::Shape::Cone(sector.angleDeg, aheadYd);
                 // Telegraph-only and hot at once: the floor the light crosses next; bots leave it.
                 BossMechanics::MechanicRef ref = Mechanic::Zone(owner, zone, Milliseconds(0));
                 if (!ref.IsValid())

@@ -111,6 +111,13 @@ namespace GnomerAlert
         // Spotteds the window shrinks to hold its swept angle (DungeonKit::ScaledLookAhead).
         inline constexpr std::uint32_t kLightsLateLookAheadMs = 5500;
         inline constexpr std::uint32_t kLightsLateLookAheadStepMs = 3000;
+        // STAGE-HEROIC-11 fix A (user 2026-12-04): the bots' look-ahead sectors (heroic, both windows) reach 60 yd,
+        // past the hall, while the lit cones keep the 30 yd reach. With 30 yd sectors, a bot 20-28 yd out that a
+        // fresh sector covered deeper than asin((30 - r) / r) (25 degrees at 21 yd) had the tip as its nearest edge,
+        // so BM's start-hazard rule refused every way back in and the Fallback took the tip, past the cameras' line
+        // (tr-20261204-214107-1). The side is nearest on the whole 28 yd floor once L >= 28 x (1 + sin 45 degrees),
+        // 47.8 yd (the reversal's sector; a 36 degree step needs 44.5).
+        inline constexpr float kLightsLookAheadReachYd = 60.f;
         // MA4 Reverse sweep (heroic).
         inline constexpr std::uint32_t kReverseMinMs = 15000;
         inline constexpr std::uint32_t kReverseMaxMs = 25000;
@@ -132,6 +139,12 @@ namespace GnomerAlert
         inline constexpr std::uint32_t kCameraGraceMs = 5000;
         inline constexpr std::uint32_t kCameraHoldMs = 2000;
         inline constexpr std::uint32_t kCameraWarnLineEveryMs = 3000;
+        // STAGE-HEROIC-11 fix F (user ruling 2026-12-04, amends MA3 and MA5): one Response Team per camera excursion,
+        // not per camera Spotted. An excursion opens at a player's first camera Spotted and lasts while the cameras
+        // keep seeing them; it ends once they have gone a full spot period (the 3 s latch) unseen by the cameras.
+        // Further camera Spotteds in it still hit (and log); only the team is skipped. The lights' Spotteds keep
+        // one team each.
+        inline constexpr std::uint32_t kCameraExcursionEndMs = kSpottedLatchMs;
         // MA5 Response Team: from the door corridor 3 s after a Spotted, starting on that player.
         inline constexpr std::uint32_t kResponseDelayMs = 3000;
         inline constexpr std::uint32_t kDefenderCapNormal = 4;              // heroic: no cap (rule 23)
@@ -198,6 +211,9 @@ namespace GnomerAlert
         static_assert(kBandMinYd > kHunterTooCloseYd, "the band starts past the hunters' too-close line");
         static_assert(kBandMinYd < kBandMaxYd);
         static_assert(kLightsLateLookAheadStepMs > 0 && kLightsLateLookAheadStepMs < kLightsLateLookAheadMs);
+        static_assert(kLightsLookAheadReachYd >= kBotFloorYd * 1.7072f, "28 x (1 + sin 45): the side beats the tip");
+        static_assert(kLightsLookAheadReachYd > kLightReachYd);
+        static_assert(kCameraExcursionEndMs > kCameraEveryMs, "an excursion outlives one missed camera judge");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -403,6 +419,17 @@ namespace GnomerAlert
         Spot,       // seen past the hold and the grace: Spotted (through the machine's 3 s latch)
     };
 
+    // STAGE-HEROIC-11 fix F: one player's camera excursion (Tune::kCameraExcursionEndMs). Open from the camera Spotted
+    // that sent its Response Team until the cameras have not seen them for a full spot period. Unlike the warned
+    // hold (CameraWatch::watching), a step back inside and out again within the period is the same excursion.
+    struct CameraExcursion
+    {
+        bool open = false;
+        std::uint32_t openedAtMs = 0;   // the Spotted that sent its team
+        std::uint32_t seenAtMs = 0;     // the last camera judge that saw them
+        std::uint32_t skipped = 0;      // Response Teams skipped in it (a log number)
+    };
+
     struct CameraWatch
     {
         bool watching = false;
@@ -410,6 +437,7 @@ namespace GnomerAlert
         std::uint32_t judgedAtMs = 0;   // the last judge (a gap past the hold: dead, gone; the run starts again)
         bool lined = false;
         std::uint32_t linedAtMs = 0;    // the last warning line for them
+        CameraExcursion excursion;
     };
 
     // `sees`: CameraSees now; `nowMs`: the fight's clock from the pull. The warning starts at once (in the grace too),
@@ -443,6 +471,32 @@ namespace GnomerAlert
             return false;
         w.lined = true;
         w.linedAtMs = nowMs;
+        return true;
+    }
+
+    // Fix F, every camera judge of the player (`sees`: CameraSees now), before its Spotted: an open excursion ends once
+    // the cameras have not seen them for `endAfterMs`; a judge that sees them keeps it going.
+    constexpr void TrackExcursion(CameraExcursion& e, bool sees, std::uint32_t nowMs,
+        std::uint32_t endAfterMs = Tune::kCameraExcursionEndMs)
+    {
+        if (e.open && nowMs - e.seenAtMs >= endAfterMs)
+            e.open = false;
+        if (sees)
+            e.seenAtMs = nowMs;
+    }
+
+    // Fix F, on a camera Spotted: true when it sends a Response Team (the first Spotted of an excursion, which opens
+    // it); false inside an open one (counted in `skipped`).
+    constexpr bool ExcursionTeamDue(CameraExcursion& e, std::uint32_t nowMs)
+    {
+        if (e.open)
+        {
+            ++e.skipped;
+            return false;
+        }
+        e.open = true;
+        e.openedAtMs = nowMs;
+        e.skipped = 0;
         return true;
     }
 

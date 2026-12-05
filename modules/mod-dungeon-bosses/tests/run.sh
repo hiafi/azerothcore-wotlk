@@ -278,6 +278,17 @@ if [[ -f "$bm_src/MechanicAssign.h" ]]; then
 else
   echo "== skip gnomer_plate_plan_bm_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
+# STAGE-HEROIC-11 A and B (Gnomeregan): the Mobile Alert System heroic's look-ahead trap on BM's solver.
+if [[ -f "$bm_src/MechanicSolver.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    echo "== $cxx gnomer_alert_bm_test"
+    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" \
+      -I "$here" "$here/gnomer_alert_bm_test.cpp" -o "$out/gnomer_alert_bm_test-$cxx"
+    if ! "$out/gnomer_alert_bm_test-$cxx"; then status=1; fi
+  done
+else
+  echo "== skip gnomer_alert_bm_test (no mod-boss-mechanics source: set BM_SRC)"
+fi
 # WP-B10: Emberseer's pulses against BM's solver and brain model (the bots' ring and nova hits).
 if [[ -f "$bm_src/MechanicFront.h" && -f "$bm_src/../tests/brain_model.h" ]]; then
   for cxx in "${compilers[@]}"; do

@@ -21,12 +21,15 @@
  *            the tank) by the registry, Weakened on normal; a Response Team 3 s later; heroic: 5 s off the clock
  *            (line 6) and the lights faster (the machine), for a lit cone only. HEROIC-1: the cameras warn first
  *            (the lock-on pillar and line 1 the moment a player is past 30 yd), spot only after 2 s out in a row
- *            and never in the pull's first 5 s; the bots' 28 yd floor is strict (a bot outside walks in).
+ *            and never in the pull's first 5 s; the bots' 28 yd floor is strict (a bot outside walks in; heroic:
+ *            inside first, and the bots' look-ahead sectors 60 yd long, STAGE-HEROIC-11 A and B).
  *   MA5      the Response Team from the door corridor, starting on its Spotted player: one Defender (normal: at most
- *            4 alive), heroic plus one Assistant.
+ *            4 alive), heroic plus one Assistant. STAGE-HEROIC-11 F: the cameras send one per excursion (the first
+ *            camera Spotted; the excursion ends after 3 s unseen), a lit cone one per Spotted.
  *   MA6      every 30 s (heroic 20 s), two Assistants from the door corridor; they take the tank (line 0 again).
  *   MA7      heroic: 120 s on a clock aura on him; line 5 at 20 s left; at zero he blows: everyone in combat with him
- *            and anyone on the hall floor dies, and he resets.
+ *            and anyone on the hall floor dies (with every player-controlled unit in his fight), and he resets to
+ *            full health (every evade does: STAGE-HEROIC-11).
  *   MA8      every 5 s, 5% (heroic 8%) to everyone in his fight, the tank included.
  *   MA9      heroic Assistants: Net, a 3 s root on a random player in 20 yd (first 6 s, every 12 s); the net drops
  *            when its Assistant dies or is stunned (section 7 #38 f); the netting Assistant is the bots' first kill.
@@ -188,6 +191,11 @@ struct boss_mobile_alert_system_rework : public BossAI
         _arena.Reset();
         me->SetControlled(false, UNIT_STATE_ROOT);     // he walks nowhere, but the evade must reach home; Reset roots
         BossAI::EnterEvadeMode(why);
+        // STAGE-HEROIC-11 (diag 10 section 11): he never walks home, so the evade ends at once and an out-of-combat
+        // regen tick (a third every 2 s) may not come before the next pull: a pet re-pulled him at 13.1% with a fresh
+        // clock. Full health now, so every pull starts the whole fight (Cleanup and JustEngagedWith reset the rest).
+        if (me->IsAlive())
+            me->SetFullHealth();
     }
 
     void JustDied(Unit* killer) override
@@ -427,13 +435,22 @@ private:
             extras.lateLookAheadAfterMs = Tune::kCameraGraceMs;
             extras.lateLookAheadMs = Tune::kLightsLateLookAheadMs;
             extras.lateLookAheadStepMs = Tune::kLightsLateLookAheadStepMs;
+            // STAGE-HEROIC-11 fix A: the look-ahead sectors reach past the hall (60 yd), so a bot a fresh sector
+            // covers leaves by its side, never out past the tip and the cameras' line. The lit cones stay 30 yd.
+            extras.lookAheadLengthYd = Tune::kLightsLookAheadReachYd;
         }
         // HEROIC-1 fix A: strict, so a bot past the 28 yd floor walks back in (its own spot outside no longer counts
         // as safe; MechanicRegistry.h SpotBounds). GN2-7 fix C, heroic only: without the Workshop Door corridor (a
-        // dead end within the turning lights' reach).
+        // dead end within the turning lights' reach). STAGE-HEROIC-11 fix B, heroic only: inside first (BM fix C,
+        // as Crowd Pummeler's pocket), so with nothing clean the Fallback takes a spot on the floor before any past
+        // it (outside is at or past the cameras' line: never the better choice).
         Vec2 const center{ _spot.GetPositionX(), _spot.GetPositionY() };
-        extras.bounds = BoundsOf(_heroic ? StrictFloorArena(center, Tune::kBotFloorYd)
-            : FightFloorArena(center, Tune::kBotFloorYd)).Strict();
+        BossMechanics::SpotBounds bounds = BoundsOf(_heroic ? StrictFloorArena(center, Tune::kBotFloorYd)
+            : FightFloorArena(center, Tune::kBotFloorYd));
+        bounds.Strict();
+        if (_heroic)
+            bounds.InsideFirst();
+        extras.bounds = std::move(bounds);
         extras.alsoEveryMs = Tune::kCameraEveryMs;
         extras.alsoSpeedsUp = false;    // HEROIC-1: the cameras never speed the lights up (normal has no turning)
         extras.onSpottedBy = [self](Player* who, SpotSource source, uint8 /*light*/)
@@ -509,7 +526,19 @@ private:
         hit.weakened = kSpottedWeakened(_heroic);
         hit.tag = camera ? uint32(TAG_MA_CAMERAS) : LightTag(_heroic);
         DungeonKit::RegistryHit(me, GuidSet{ who->GetGUID() }, hit);
-        _pending.push_back({ _clockMs + Tune::kResponseDelayMs, who->GetGUID() });
+        // STAGE-HEROIC-11 fix F: a camera Spotted sends a Response Team only as the first of its excursion (the
+        // cameras' judge keeps the excursion, CameraJudge); a lit cone's Spotted always sends one.
+        bool team = true;
+        if (camera)
+        {
+            CameraExcursion& excursion = _cameras[who->GetGUID()].excursion;
+            team = ExcursionTeamDue(excursion, _clockMs);
+            if (!team)
+                AlertLog("response-skipped", Acore::StringFormat("player={} reason=excursion since={}ms skipped={}",
+                    who->GetName(), _clockMs - excursion.openedAtMs, excursion.skipped));
+        }
+        if (team)
+            _pending.push_back({ _clockMs + Tune::kResponseDelayMs, who->GetGUID() });
         bool const clockCost = SpottedCostsClock(_heroic, camera);     // HEROIC-1: never for the cameras
         if (clockCost)
         {
@@ -518,9 +547,9 @@ private:
             ReassertClock();
         }
         AlertLog("spotted", Acore::StringFormat("player={} by={} pct={:.0f} weakened={} count={} left={}s "
-            "clock-cost={}", who->GetName(), GnomereganMachines::SpotSourceName(source), hit.pct,
+            "clock-cost={} team={}", who->GetName(), GnomereganMachines::SpotSourceName(source), hit.pct,
             hit.weakened ? 1 : 0, _lights ? _lights->SpottedCount() : 0, _heroic ? _selfDestructLeftMs / 1000 : 0,
-            clockCost ? 1 : 0));
+            clockCost ? 1 : 0, team ? 1 : 0));
     }
 
     // HEROIC-1 (amends #21 A): the cameras' judge of one player (the machine asks every 0.5 s). A player past the
@@ -531,6 +560,7 @@ private:
         if (!_engaged || !p)
             return false;
         CameraWatch& w = _cameras[p->GetGUID()];
+        TrackExcursion(w.excursion, sees, _clockMs);    // STAGE-HEROIC-11 fix F, before this judge's Spotted
         CameraStep const step = JudgeCamera(w, sees, _clockMs);
         switch (step)
         {
@@ -722,6 +752,9 @@ private:
             if (Fighting(p) && (me->GetThreatMgr().IsThreatenedBy(p) || OnHallFloor(p)))
                 doomed.push_back(p->GetGUID());
         }
+        // STAGE-HEROIC-11 (diag 10 section 11): every player-controlled unit in his fight (Snake Trap's vipers,
+        // guardians, a pet whose owner stood off the hall) goes too, so nothing re-pulls him the moment he resets.
+        uint32 const minions = KillPlayerMinionsInFight();
         uint32 killed = 0;
         for (ObjectGuid const& guid : doomed)
         {
@@ -734,9 +767,29 @@ private:
             Unit::Kill(nullptr, p);
             ++killed;
         }
-        AlertLog("self-destruct", Acore::StringFormat("killed={} clock={}s spotted={}", killed, _clockMs / 1000,
-            _lights ? _lights->SpottedCount() : 0));
+        AlertLog("self-destruct", Acore::StringFormat("killed={} minions={} clock={}s spotted={}", killed, minions,
+            _clockMs / 1000, _lights ? _lights->SpottedCount() : 0));
         EnterEvadeMode(EVADE_REASON_OTHER);
+    }
+
+    uint32 KillPlayerMinionsInFight()
+    {
+        std::vector<ObjectGuid> minions;
+        for (ThreatReference const* ref : me->GetThreatMgr().GetUnsortedThreatList())
+        {
+            Unit* unit = ref->GetVictim();
+            if (unit && unit->IsCreature() && unit->IsAlive() && unit->IsControlledByPlayer())
+                minions.push_back(unit->GetGUID());
+        }
+        uint32 killed = 0;
+        for (ObjectGuid const& guid : minions)
+            if (Creature* unit = ObjectAccessor::GetCreature(*me, guid))
+                if (unit->IsAlive())
+                {
+                    Unit::Kill(nullptr, unit);
+                    ++killed;
+                }
+        return killed;
     }
 
     DungeonKit::ArenaGuard _arena;

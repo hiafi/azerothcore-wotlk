@@ -296,6 +296,7 @@ namespace GnomereganMachines
                 k.lookAheadLateAfter = Milliseconds(plan.lateAfterMs);
                 k.lookAheadLate = Milliseconds(plan.lateLookAheadMs);
                 k.lookAheadLateStep = Milliseconds(plan.lateLookAheadStepMs);
+                k.lookAheadLengthYd = _x.lookAheadLengthYd;
                 k.color = _x.color;
                 k.tag = _x.tag;
                 k.eligible = [this](Player* who) { return Eligible(who); };
