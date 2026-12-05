@@ -328,8 +328,20 @@ namespace ItemSpellCopies
         { 219111, 214684, 219111 },  // uldaman_fragment_of_the_disks empowered_1_hm
         { 219112, 214684, 219112 },  // uldaman_fragment_of_the_disks empowered_2_hm
         { 219113, 214684, 219113 },  // uldaman_fragment_of_the_disks empowered_3_hm
+        { 219114, 216401, 219114 },  // zg_jekliks_crusher normal
+        { 219115, 216405, 219115 },  // zg_marlis_eye normal
+        { 219116, 216402, 219116 },  // zg_zulian_slicer normal
+        { 219117, 216404, 219117 },  // zg_arlokks_grasp normal
+        { 219118, 216403, 219118 },  // zg_halberd_of_smiting normal
+        { 219119, 216411, 219118 },  // zg_halberd_of_smiting normal
+        { 219120, 216400, 219120 },  // zg_ancient_hakkari_manslayer normal
+        { 219121, 216410, 219120 },  // zg_ancient_hakkari_manslayer normal
+        { 219122, 216406, 219122 },  // zg_nat_pagles_broken_reel normal
+        { 219123, 216409, 219123 },  // zg_vial_of_the_low_tide normal
+        { 219124, 216407, 219124 },  // zg_renatakis_thousand_cuts normal
+        { 219125, 216408, 219124 },  // zg_renatakis_thousand_cuts normal
     };
-    inline constexpr std::size_t kCopyCount = 304;
+    inline constexpr std::size_t kCopyCount = 316;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)
