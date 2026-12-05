@@ -497,6 +497,21 @@ namespace GnomerThermaplugg
         return blocked;
     }
 
+    // HEROIC-15 A (user 2026-12-05): a new walking bomb, a Duplication copy without a target or a Sticky picks a
+    // player no live walking bomb has marked; only when every player is marked does it pick among all of them. Two
+    // bombs stack on one player only when there is nobody else. Returns an index into `marked`; `rand(n)` is [0, n).
+    template <class Rand>
+    std::size_t PickUnmarkedIndex(std::vector<bool> const& marked, Rand&& rand)
+    {
+        std::vector<std::size_t> pool;
+        for (std::size_t i = 0; i < marked.size(); ++i)
+            if (!marked[i])
+                pool.push_back(i);
+        if (pool.empty())
+            return static_cast<std::size_t>(rand(static_cast<std::uint32_t>(marked.size()))) % marked.size();
+        return pool[static_cast<std::size_t>(rand(static_cast<std::uint32_t>(pool.size()))) % pool.size()];
+    }
+
     // MT2: a due chute builds unless the normal cap of living bombs is reached (the due bomb is skipped, not queued).
     constexpr bool ChuteMayBuild(std::uint32_t cap, std::uint32_t aliveBombs)
     {

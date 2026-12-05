@@ -963,13 +963,20 @@ private:
         }
     }
 
-    // MT3: a random player of the fight, the tank included (rule 36: bombs fixate their marked player).
+    // MT3: a random player of the fight, the tank included (rule 36: bombs fixate their marked player). HEROIC-15 A:
+    // a player a live walking bomb already marks is picked only when every player is marked (PickUnmarkedIndex).
     Player* PickBombTarget()
     {
         std::vector<Player*> players = FightPlayers();
         if (players.empty())
             return nullptr;
-        return players[RandBelow(static_cast<uint32>(players.size()))];
+        std::vector<bool> marked(players.size(), false);
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done && WalksAtPlayer(b->type))
+                for (std::size_t i = 0; i < players.size(); ++i)
+                    if (players[i]->GetGUID() == b->target)
+                        marked[i] = true;
+        return players[PickUnmarkedIndex(marked, RandBelow)];
     }
 
     // ----------------------------------------------------------------------------------------------------------------

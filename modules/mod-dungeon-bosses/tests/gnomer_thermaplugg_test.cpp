@@ -766,6 +766,26 @@ namespace
     }
 }
 
+void TestBombTargetSpread()
+{
+    // HEROIC-15 A: an unmarked player is always picked while one remains; all marked falls back to everyone.
+    std::uint32_t calls = 0;
+    auto first = [&calls](std::uint32_t) { ++calls; return 0u; };
+    auto last = [](std::uint32_t n) { return n - 1; };
+    CHECK(PickUnmarkedIndex({ true, false, true, false, true }, first) == 1);
+    CHECK(PickUnmarkedIndex({ true, false, true, false, true }, last) == 3);
+    CHECK(PickUnmarkedIndex({ false, true }, last) == 0);
+    CHECK(PickUnmarkedIndex({ true, true, true }, last) == 2);
+    CHECK(PickUnmarkedIndex({ true, true, true }, first) == 0);
+    CHECK(PickUnmarkedIndex({ false }, first) == 0);
+    CHECK(calls == 3);
+    for (std::uint32_t r = 0; r < 5; ++r)
+    {
+        std::size_t const at = PickUnmarkedIndex({ true, true, false, true, true }, [r](std::uint32_t) { return r; });
+        CHECK(at == 2);
+    }
+}
+
 int main()
 {
     TestSlice();
@@ -775,6 +795,7 @@ int main()
     TestMinesClearOfPlates();
     TestFaceTimerHold();
     TestFaceTimerPick();
+    TestBombTargetSpread();
     TestMinesClearOfBigOneDisc();
     TestRoom();
     TestClockAndPicks();
