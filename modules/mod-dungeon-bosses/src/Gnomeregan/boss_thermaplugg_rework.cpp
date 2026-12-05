@@ -15,10 +15,10 @@
  *                       alive (a due bomb is skipped)
  *   MT3  Walking Bomb   301120 at the alcove mouth (37 yd out), a random player marked (tank included), walking at
  *                       them at 4.6 yd/s (s7 #31 B; DungeonKit::Chaser: MovePoint, never a victimless MoveChase, rule
- *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%) and Weakened. Killed first it
- *                       falls apart (normal) or blows where it dies (heroic, MT8). The bots: the marked player keeps
- *                       away (a RunOut, bots only; heroic and up once the bomb is within 12 yd, GN2 C), the ranged
- *                       kill the bombs first
+ *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%), no Weakened (HEROIC-14
+ *                       F3). Killed first it falls apart (normal) or blows where it dies (heroic, MT8). The bots:
+ *                       the marked player keeps away (a RunOut, bots only; heroic and up once the bomb is within
+ *                       12 yd, GN2 C), the ranged kill the bombs first
  *   MT4  the plates     one per face, 25 yd out on its bearing (s7 #30 A): a ranked DwellSoak on a stalker while the
  *                       face is open; the first player to touch it (not Locked Out) shuts the face and is Locked Out
  *                       for 30 s (heroic 20 s, GN2 C3). Ranks: SP's face priority on heroic (The Big One first),
@@ -28,7 +28,7 @@
  *                       opened during that pause keeps its bot plate (RF7 N2)
  *   MT5  the mines      every 15 s (hard mode 12) from 8 s, with yell 2: a mine at the feet of 3 random players
  *                       (heroic: every player), KT-G's TwoRingMines: arms in 3 s, a player 0.5 s in the 3 yd ring
- *                       sets it off, the 6 yd ring takes 40% (60%, 70%) and Weakened; 45 s (60, 75) of life. Bombs
+ *                       sets it off, the 6 yd ring takes 40% (60%, 70%), no Weakened; 45 s (60, 75) of life. Bombs
  *                       never set one off (none within 7 yd of a plate; heroic and up, none within 11 yd of the center,
  *                       HEROIC-13 D1 ruling A). The bots keep out of the 3 yd ring
  *                       always and, heroic and up, of the 6 yd ring only over a Detonator's bar (GN2 A:
@@ -1329,7 +1329,7 @@ private:
             spec.tankPct = pct;
             spec.school = kind.school;
             spec.spellId = kind.spellId;
-            spec.weakened = true;
+            spec.weakened = false;      // HEROIC-14 F3 (user 2026-12-05): the blast's damage is the cost, no Weakened
             spec.rider = kind.rider;
             spec.tag = TAG_MT_BOMB_BLAST;
             Track(DungeonKit::RegistryHit(me, hit, spec));
@@ -1466,7 +1466,7 @@ private:
         spec.tankPct = spec.pct;
         spec.school = SPELL_SCHOOL_FIRE;
         spec.spellId = SPELL_MT_MINE_BLAST;
-        spec.weakened = true;
+        spec.weakened = false;          // HEROIC-14 F3 (user 2026-12-05): the blast's damage is the cost, no Weakened
         spec.tag = TAG_MT_MINE;
         // GN2 A: the bots avoid the 6 yd ring only over a Detonator's bar (RF7 I2: normal, no Detonator: always).
         spec.blastHotOnDetonate = MineRingsHotOnDetonate(_mode);

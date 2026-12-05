@@ -216,7 +216,7 @@ bomb_mark_214491 = _debuff_state(
 resolve_copy(
     214492, 'Walking Bomb Effect', School.FIRE, 'A Walking Bomb explodes.',
     f'{_D6}, MT3 and MT8: a Walking Bomb within 3 yd of its target (or killed, heroic) blows up: everyone within 8 yd, '
-    'the tank included, 40% (heroic 60%, hard mode 70%) of the reference row (the tank row on the tank) and Weakened, '
+    'the tank included, 40% (heroic 60%, hard mode 70%) of the reference row (the tank row on the tank), no Weakened, '
     'through DungeonKit::RegistryHit (registry tag 73). Resolve copy (Fire) of the stock Walking Bomb Effect 11504.',
     icon=_ICON_BOMB,
 )
@@ -260,7 +260,7 @@ mine_lob_214496 = _unit_visual(
 resolve_copy(
     214497, 'Land Mine', School.FIRE, 'A land mine goes off.',
     f'{_D6}, MT5: an armed mine set off by a player half a second inside its 3 yd ring (or by the Remote Detonator) '
-    'hits everyone in its 6 yd ring: 40% (heroic 60%, hard mode 70%) and Weakened (KT-G TwoRingMines, registry tag '
+    'hits everyone in its 6 yd ring: 40% (heroic 60%, hard mode 70%), no Weakened (KT-G TwoRingMines, registry tag '
     '75). Bombs and puddles never set one off (ruling 42). Resolve copy (Fire).',
     icon=_ICON_LAND_MINE,
 )
@@ -317,7 +317,7 @@ detonator_214500 = spell(
 
 resolve_copy(
     214501, 'Incendiary Bomb', School.FIRE, 'An Incendiary Bomb explodes.',
-    f'{_D6}, MT9 (heroic face 02): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) that also leaves a '
+    f'{_D6}, MT9 (heroic face 02): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) that also leaves a '
     'fire patch. Resolve copy (Fire).',
     icon=_ICON_FIRE_BOMB,
 )
@@ -352,7 +352,7 @@ fire_patch_cast_214504 = self_visual(
 
 resolve_copy(
     214505, 'Frost Bomb', School.FROST, 'A Frost Bomb explodes.',
-    f'{_D6}, MT10 (heroic face 03): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) with the 3 s root '
+    f'{_D6}, MT10 (heroic face 03): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) with the 3 s root '
     '(214506) on everyone hit. Resolve copy (Frost).',
     icon=_ICON_FROST_NOVA,
 )
@@ -378,7 +378,7 @@ frost_root_214506 = spell(
 
 resolve_copy(
     214507, 'Radioactive Bomb', School.NATURE, 'A Radioactive Bomb explodes.',
-    f'{_D6}, MT11 (heroic face 04): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) with a stack of '
+    f'{_D6}, MT11 (heroic face 04): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) with a stack of '
     'the Radioactive Poison (214508) on everyone hit. Resolve copy (Nature).',
     icon=_ICON_POISON,
 )
