@@ -38,20 +38,16 @@ and its heroic copy 1129 copies that credit. Hakkar's row keeps its finder link 
 their pairs: the lints check them), game event spawns stay normal-only (the Edge brazier's events 27-30: S0's rev takes
 it out of the events, Df-16; a hand rev that adds a spawn sets spawnMask 5 itself, normal 1 and heroic 4, rule 10).
 
-**Heroic templates** (#9 A, Df-29). Trash fights on heroic with its normal template (`trash_templates=False`: the
-engine falls back to it for a raid); the 13 bosses get a heroic template (`difficulty_entry_2` on the normal row) at
-their own level 63 with the normal row's modifiers (tier "raid": the boss frame sets health per player x the held
-count by script, s3.2.1; melee stays stock, s3.6), INSTANCE_BIND kept. The Edge's four bodies are bosses: Hazza'rah
-from the extraction (the stock credit), Gri'lek, Renataki and Wushoolay in `extra=` (brazier summons the extraction
-cannot see). A boss kit's adds with a heroic body of their own go in `_KIT_ADDS` (a shared-file request to the
-orchestrator): an add listed before its `creature_template()` lands gets no row. Ids come from
-source/world/heroic_ids.lock, minted by the write run in normal-entry order after the last line; `_HEROIC_ID` is the
-prediction the boss WPs read (310627-310639 on 2026-12-03, lock tail 310626), reconciled once in W2-SETUP (Df-29) if
-another branch mints first. Heroic numbers a boss needs beyond its script go in `overrides=` (health / melee solved
-at level 63, or `columns`).
-
-After the write run repoints 788, a rerun of the extraction no longer sees Hazza'rah (no spawn, no creature credit):
-move him to `extra=` then (W2-SETUP).
+**Heroic templates** (#9 A, Df-29). Trash fights on heroic with its normal template (`trash_templates=False`: the engine
+falls back to it for a raid); the 13 bosses get a heroic template (`difficulty_entry_2` on the normal row) at their own
+level 63 with the normal row's modifiers (tier "raid": the boss frame sets health per player x the held count by script,
+s3.2.1; melee stays stock, s3.6), INSTANCE_BIND kept. The Edge's four bodies are bosses, all in `extra=` (brazier
+summons the extraction cannot see; Hazza'rah moved there after the write run repointed 788). A boss kit's adds with a
+heroic body of their own go in `_KIT_ADDS` (a shared-file request to the orchestrator): an add listed before its
+`creature_template()` lands gets no row. Ids come from source/world/heroic_ids.lock, minted by the write run in
+normal-entry order after the last line; `_HEROIC_ID` is the prediction the boss WPs read (310627-310639 on 2026-12-03,
+lock tail 310626), reconciled once in W2-SETUP (Df-29) if another branch mints first. Heroic numbers a boss needs beyond
+its script go in `overrides=` (health / melee solved at level 63, or `columns`).
 
 Conf (the deploy, not here): ContentGate `309:N,10H`, DD `Heroic.Maps` without 309, AutoBalance
 `Disable.PerInstance += 309` (Df-4).
@@ -81,13 +77,12 @@ CREATURES = (
     creature(14515, "High Priestess Arlokk", "boss"),  # L63 boss paladin
     creature(14517, "High Priestess Jeklik", "boss", spawns=1),  # L63 boss paladin
     creature(14834, "Hakkar", "boss", spawns=1),  # L63 boss paladin
-    creature(15083, "Hazza'rah", "boss"),  # L63 boss paladin
     creature(15114, "Gahz'ranka", "boss"),  # L63 boss warrior
     creature(11338, "Hakkari Shadowcaster", "trash", spawns=4),  # L61 elite paladin
     creature(11339, "Hakkari Shadow Hunter", "trash", spawns=12),  # L61 elite paladin
     creature(11340, "Hakkari Blood Priest", "trash", spawns=6),  # L61 elite paladin
-    creature(11347, "Zealot Lor'Khan", "trash", spawns=1),  # L62 elite paladin
-    creature(11348, "Zealot Zath", "trash", spawns=1),  # L62 elite warrior
+    creature(11347, "Zealot Lor'Khan", "trash", spawns=1),  # L63 boss paladin
+    creature(11348, "Zealot Zath", "trash", spawns=1),  # L63 boss warrior
     creature(11350, "Gurubashi Axe Thrower", "trash", spawns=35),  # L60 elite warrior
     creature(11351, "Gurubashi Headhunter", "trash", spawns=9),  # L60 elite warrior
     creature(11352, "Gurubashi Berserker", "trash", spawns=15),  # L62 elite warrior
@@ -125,7 +120,6 @@ CREATURES = (
         "creature 15111 smart cast 24621",
     )),
     creature(15146, "Mad Voidwalker", "trash", summoned_by=("creature 15141 smart cast 24622",)),  # L60 elite warrior
-    creature(19920, "Thorn Flayer", "trash", summoned_by=("creature 15083 spell 34685",)),  # L70 normal warrior
     creature(11390, "Skullsplitter Speaker", "npc", spawns=1),  # L61 normal warrior
     creature(11391, "Vilebranch Speaker", "npc", spawns=1),  # L61 normal warrior
     creature(15042, "Zanza the Restless", "npc", spawns=1),  # L60 elite warrior
@@ -202,10 +196,11 @@ zul_gurub = dungeon(
     creatures=CREATURES,
     # D4: the zealots fight under Thekal's frame on both difficulties (no heroic template, no bind of their own).
     roles={11347: "trash", 11348: "trash"},
-    # The Edge of Madness's other three bodies: the brazier (C++ go_brazier_of_madness, Df-16) summons them, so the
-    # extraction cannot see them; bosses like Hazza'rah (INSTANCE_BIND on their normal rows).
+    # The Edge of Madness's four bodies: the brazier (C++ go_brazier_of_madness, Df-16) summons them, so the
+    # extraction cannot see them; bosses (INSTANCE_BIND on their normal rows).
     extra=(
         creature(15082, "Gri'lek", "boss", summoned_by=("the Edge of Madness brazier (C++)",)),
+        creature(15083, "Hazza'rah", "boss", summoned_by=("the Edge of Madness brazier (C++)",)),
         creature(15084, "Renataki", "boss", summoned_by=("the Edge of Madness brazier (C++)",)),
         creature(15085, "Wushoolay", "boss", summoned_by=("the Edge of Madness brazier (C++)",)),
         *_KIT_ADDS,
