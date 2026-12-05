@@ -817,6 +817,20 @@ DUNGEONMAPCHUNK = DbcTable(
     columns=_cols("ID", "MapID", "WMOGroupID", "DungeonMapID", "MinZ"),
 )
 
+# SpellVisualKitModelAttach.dbc - a kit's extra models on attachment points, with offsets and rotation. Client only:
+# AzerothCore never loads it, so there is no DBCfmt.h string; the layout is the stock 3.3.5a file's (10 fields, 40-byte
+# records, no strings). Read by build_patch_rf.py, which merges our copy (patch-M) with Project Reforged's.
+SPELLVISUALKITMODELATTACH = DbcTable(
+    name="SpellVisualKitModelAttach",
+    dbc_filename="SpellVisualKitModelAttach.dbc",
+    sql_table="",
+    fmt="niiiffffff",
+    columns=_cols(
+        "ID", "ParentSpellVisualKitID", "SpellVisualEffectNameID", "AttachmentID", "OffsetX", "OffsetY", "OffsetZ",
+        "Yaw", "Pitch", "Roll",
+    ),
+)
+
 ALL_TABLES = (
     SPELL, TALENT, TALENTTAB, SPELLCASTTIMES, SPELLDURATION, SPELLRANGE,
     SPELLRADIUS, SKILLLINEABILITY, ITEM,

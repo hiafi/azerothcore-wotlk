@@ -1585,6 +1585,25 @@ directly, keeps no working copy, and is safe to rerun (same input, same archive)
   "Level N"; names would go in a patch-X FrameXML file.
 - `--preview DIR` writes one stitched PNG per floor for a look at the art without a client.
 
+## Reforged overlay (`build_patch_rf.py`)
+
+Project Reforged's HD archives (`patch-RF-*.mpq`) are an opt-in download from a second patch root
+(`patch-root-reforged`, served under `/reforged/`). A file both sides ship needs one merged copy, so
+`build_patch_rf.py` builds an overlay, `patch-ZZ.mpq`, that only Reforged users get.
+
+- **Load order** (St0ny #21 exe): `Data/patch-*.mpq` load alphabetically and a later name wins, so `patch-RF-*`
+  beats our F/I/M but loses to W/X/Y/Z. The overlay must sort after all of them: `patch-ZZ.mpq` > `patch-Z.mpq`.
+- **Rule:** our added or changed rows and files win; Reforged wins everywhere else. Non-DBC files: our copy. DBCs:
+  Reforged's winning copy plus only our diff against stock (added, changed, deleted rows). Stock = the stock client's
+  highest-priority copy (byte-identical to the server's `env/dist/data/dbc` for every merged table).
+- **Collisions:** a Reforged-added id we also use moves to `REMAP_RANGES` (CreatureModelData 190000-190999, outside
+  the ids.yaml block) and its references (`REFERENCES`) are rewritten. A collision in a table without a rule, or a
+  shared DBC without a layout in `TABLES`, stops the build.
+- **Dungeon maps:** ours win per map; Reforged's floors and chunks on those maps are dropped (duplicate floors).
+- **Freshness:** `build_patch_{f,i,m,w,x}.py` call `lib/rf_overlay.refresh_after_deploy()` after deploying, which
+  rebuilds the overlay (about 20 s) when `lib/local_config.py` sets `RF_DEPLOY_ROOT`. When you add a new shared DBC,
+  add its layout to `TABLES`; when Reforged changes, rerun the build and read its summary.
+
 ## Mined spell visuals and sounds (`patch_{mage,priest,druid}_vfx_models.py`)
 
 These scripts sit outside `generate.py` and write rows straight into the working-copy DBCs in
