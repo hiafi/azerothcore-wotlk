@@ -211,7 +211,7 @@ public:
             // this through the base.
             if (id < kBossCount && !SlotWriteAllowed(id, before, uint32(state), _gmSlotWrite))
             {
-                LOG_DEBUG(kLog, "zg instance: refused {} ({}) DONE -> {}", id, kBossNames[id], uint32(state));
+                LOG_INFO(kLog, "zg instance: refused {} ({}) DONE -> {}", id, kBossNames[id], uint32(state));
                 return false;
             }
             if (!InstanceScript::SetBossState(id, state))

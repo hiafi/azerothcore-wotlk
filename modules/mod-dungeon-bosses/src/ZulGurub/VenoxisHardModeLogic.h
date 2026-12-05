@@ -217,7 +217,7 @@ namespace ZgVenoxisHardMode
         return best;
     }
 
-    // A cloud as the tank spot rule sees it: centre and radius.
+    // A cloud as the tank spot rule sees it: center and radius.
     struct Disc
     {
         float x = 0.f;

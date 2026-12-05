@@ -137,9 +137,9 @@ int main()
         if (spot)
         {
             CHECK(!HM::CloudWithin(clouds, spot->x, spot->y, HM::Tune::kTankSpotClearYd));
-            float const fromCentre = std::hypot(spot->x - VX::kBestDisc.x, spot->y - VX::kBestDisc.y);
-            CHECK(fromCentre <= VX::kShelfRadiusYd - HM::Tune::kTankSpotEdgeYd);
-            CHECK(fromCentre <= 4.f + 12.f + HM::Tune::kTankSpotClearYd + HM::Tune::kTankSpotGridYd);
+            float const fromCenter = std::hypot(spot->x - VX::kBestDisc.x, spot->y - VX::kBestDisc.y);
+            CHECK(fromCenter <= VX::kShelfRadiusYd - HM::Tune::kTankSpotEdgeYd);
+            CHECK(fromCenter <= 4.f + 12.f + HM::Tune::kTankSpotClearYd + HM::Tune::kTankSpotGridYd);
         }
         // Off the floor everywhere, or the shelf covered: nullopt (the spot stays).
         CHECK(!HM::ClearTankSpot(clouds, 0.f, 0.f, VX::kBestDisc.x, VX::kBestDisc.y, VX::kShelfRadiusYd,

@@ -6,7 +6,7 @@ it to refresh the block and never edit inside the markers) and its raid heroic (
 Df-17, Df-29). Hand edits go in the `dungeon(...)` call below.
 
 **Difficulties** (s7 #2 A). Two MapDifficulty rows, both 40 players and a week's lockout (RaidDuration 604,800:
-every save resets on the weekly reset, Thursday 04:00 server time with `Instance.ResetTimeHour = 4`):
+every save resets on the weekly reset, Saturday 04:00 server time with `Instance.ResetTimeHour = 4`):
 
 - normal, Difficulty 0: the STOCK row 29 overridden under its own id (server overlay and patch-Z; stock is 20
   players, three days, RAID_DIFFICULTY_20PLAYER), Difficultystring RAID_DIFFICULTY_40PLAYER (Df-6);
