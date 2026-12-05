@@ -373,6 +373,9 @@ creaturedisplayinfo:
   start: 90001
   end: 93999
 
+# build_patch_rf.py moves Project Reforged's CreatureModelData rows that collide with ours to 190000-190999
+# (REMAP_RANGES, client-only, in the Reforged overlay). Never widen this block into that range;
+# lib/test_build_patch_rf.py checks it.
 creaturemodeldata:
   start: 90001
   end: 93999

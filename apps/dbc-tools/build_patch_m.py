@@ -67,6 +67,7 @@ import shutil
 from pathlib import Path
 
 from lib.mpq_writer import write_mpq
+from lib.rf_overlay import refresh_after_deploy
 
 DEFAULT_DBFILESCLIENT = Path(__file__).resolve().parent / "var" / "model-visual-dbc" / "DBFilesClient"
 DEFAULT_SPELLS = Path(__file__).resolve().parent / "var" / "model-visual-dbc" / "SPELLS"
@@ -137,6 +138,7 @@ def main() -> None:
         deploy_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(LOCAL_OUT, deploy_path)
         print(f"deployed -> {deploy_path}")
+        refresh_after_deploy(args.deploy_root)  # keeps the Reforged overlay (patch-ZZ) in step
         print("(manifest-gen container picks this up on its next timer tick - run "
               "apps/patch-service/manifest_gen.py by hand for an immediate manifest.txt refresh)")
 

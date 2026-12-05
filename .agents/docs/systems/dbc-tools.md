@@ -1585,6 +1585,33 @@ directly, keeps no working copy, and is safe to rerun (same input, same archive)
   "Level N"; names would go in a patch-X FrameXML file.
 - `--preview DIR` writes one stitched PNG per floor for a look at the art without a client.
 
+## Reforged overlay (`build_patch_rf.py`)
+
+Project Reforged's HD archives (`patch-RF-*.mpq`) are an opt-in download from a second patch root
+(`patch-root-reforged`, served under `/reforged/`, fetched by `reforged-client.bat`). A file both sides ship needs one
+merged copy, so `build_patch_rf.py` builds an overlay, `patch-ZZ.mpq`, that only Reforged users get.
+
+- **Load order** (St0ny #21 exe): `Data/patch-*.mpq` load alphabetically and a later name wins, so `patch-RF-*`
+  beats our F/I/M but loses to W/X/Y/Z. The overlay must sort after all of them: `patch-ZZ.mpq` > `patch-Z.mpq`.
+- **Rule:** our added or changed rows and files win; Reforged wins everywhere else.
+  - Non-DBC files: only what the load order gets wrong. Ours is packed when it changed stock and loads before
+    Reforged's. A copy of ours that equals stock lets Reforged win.
+  - DBCs: Reforged's winning copy plus only our diff against stock. Stock is the stock client's highest-priority
+    copy, byte-identical to the server's `env/dist/data/dbc`. A merged file equal to Reforged's copy is left out.
+  - `LAYERED_TABLES` (only SoundEntries) layers several Reforged copies instead of taking the last one.
+- **Collisions:** a Reforged-added id we also use moves to `REMAP_RANGES` (CreatureModelData 190000-190999, outside the
+  ids.yaml block) and its references (`REFERENCES`) are rewritten. The build stops on:
+  - a collision in a table without a rule
+  - a shared DBC without a layout in `TABLES`
+  - a model family split differently between the two sides
+  - a missing stock client
+- **Dungeon maps:** ours win per map. Reforged's floors, chunks and WorldMapTransforms rows on those maps, or pointing
+  at a dropped floor, are dropped. Any unresolved DungeonMap reference stops the build (`DUNGEONMAP_REFS`).
+- **Freshness:** `build_patch_{f,i,m,w,x}.py` call `lib/rf_overlay.refresh_after_deploy()` after deploying. It
+  rebuilds the overlay (about a minute) only when `lib/local_config.py` sets `RF_DEPLOY_ROOT` and the deploy went
+  to the live `DEPLOY_ROOT`. A failed rebuild prints a boxed error and exits 1. When Reforged changes, rerun the build
+  and read its summary.
+
 ## Mined spell visuals and sounds (`patch_{mage,priest,druid}_vfx_models.py`)
 
 These scripts sit outside `generate.py` and write rows straight into the working-copy DBCs in

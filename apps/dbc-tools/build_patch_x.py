@@ -45,6 +45,7 @@ import sys
 from pathlib import Path
 
 from lib.mpq_writer import write_mpq
+from lib.rf_overlay import refresh_after_deploy
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SOURCE = REPO_ROOT / "client" / "ui-overrides"
@@ -137,6 +138,7 @@ def main() -> int:
         deploy_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(args.out, deploy_path)
         print(f"deployed -> {deploy_path}")
+        refresh_after_deploy(args.deploy_root)  # keeps the Reforged overlay (patch-ZZ) in step
         print("refresh the manifest: docker exec patch-manifest-gen python3 /manifest_gen.py")
     else:
         print("not deployed (build only). Test it on one client first:")

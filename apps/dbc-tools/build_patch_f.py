@@ -64,6 +64,7 @@ from pathlib import Path
 
 from lib import dbcfile, dbcfmt
 from lib.mpq_writer import write_mpq
+from lib.rf_overlay import refresh_after_deploy
 from lib.sql_out import _table_block
 
 ASCENSION_DATA = Path("/mnt/drive6/Permaseeds/AscensionBackup/Data")
@@ -385,6 +386,7 @@ def main() -> None:
         deploy_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(LOCAL_OUT, deploy_path)
         print(f"deployed -> {deploy_path}")
+        refresh_after_deploy(args.deploy_root)  # keeps the Reforged overlay (patch-ZZ) in step
 
 
 if __name__ == "__main__":
