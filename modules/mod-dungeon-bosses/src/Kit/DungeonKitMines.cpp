@@ -216,8 +216,17 @@ namespace DungeonKit
             h.onHit = e.spec.onHit;
             RegistryHit(owner, hit, h);
         }
-        Say(e.spec, "blast", Acore::StringFormat("id={} by={} hits={} live={}", id, tripped ? "trigger" : "detonator",
-            hit.size(), _mines.size()));
+        // Gnomeregan HEROIC-13 A: where it blew and who it hit, on the same line.
+        std::string names;
+        for (ObjectGuid const& guid : hit)
+        {
+            Player const* player = ObjectAccessor::GetPlayer(*owner, guid);
+            names += Acore::StringFormat("{}{}", names.empty() ? "" : ",",
+                player ? player->GetName() : guid.ToString());
+        }
+        Say(e.spec, "blast", Acore::StringFormat("id={} by={} hits={} live={} at=({:.1f}, {:.1f}) names={}", id,
+            tripped ? "trigger" : "detonator", hit.size(), _mines.size(), center.x, center.y,
+            names.empty() ? "-" : names));
         if (e.spec.onBlast)
             e.spec.onBlast(owner, id, e.at, hit, tripped);
     }

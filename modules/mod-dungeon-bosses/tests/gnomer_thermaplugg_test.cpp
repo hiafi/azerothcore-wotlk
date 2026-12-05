@@ -345,6 +345,157 @@ namespace
         CHECK(total > 3000 && moved > 0 && moved < total / 4);
     }
 
+    // HEROIC-13 B1 (user 2026-12-05): heroic's face timer never opens face 06 (The Big One comes only from the
+    // Overrides); normal (face 06 builds Walking Bombs) and the hard mode keep the old pick.
+    void TestFaceTimerPick()
+    {
+        CHECK(kBigOneFace == 5 && FaceBomb(Mode::Heroic, kBigOneFace) == BombType::BigOne);
+        CHECK(FaceBomb(Mode::Normal, kBigOneFace) == BombType::Walking);
+        for (std::uint32_t face = 0; face < kFaceCount; ++face)
+        {
+            CHECK(FaceTimerMayOpen(Mode::Normal, face));
+            CHECK(FaceTimerMayOpen(Mode::HardMode, face));
+            CHECK(FaceTimerMayOpen(Mode::Heroic, face) == (face != kBigOneFace));
+        }
+        auto first = [](std::uint32_t) { return 0u; };
+        auto last = [](std::uint32_t n) { return n - 1; };
+        FaceMask const none{};
+        // every face shut: heroic's pick never lands on 06, whatever the roll; the others may
+        for (std::uint32_t roll = 0; roll < 12; ++roll)
+        {
+            auto fixed = [roll](std::uint32_t n) { return roll % n; };
+            std::vector<std::uint32_t> const h = PickClosedFaces(FaceTimerBlocked(Mode::Heroic, none), 1, fixed);
+            CHECK(h.size() == 1 && h.front() != kBigOneFace);
+            std::vector<std::uint32_t> const n = PickClosedFaces(FaceTimerBlocked(Mode::Normal, none), 1, fixed);
+            CHECK(n.size() == 1 && n.front() == roll % kFaceCount);
+            std::vector<std::uint32_t> const hm = PickClosedFaces(FaceTimerBlocked(Mode::HardMode, none), 1, fixed);
+            CHECK(hm.size() == 1 && hm.front() == roll % kFaceCount);
+        }
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::Normal, none), 1, last).front() == kBigOneFace);
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::HardMode, none), 1, last).front() == kBigOneFace);
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::Heroic, none), 1, last).front() == 4);
+        // r13's 164.3 s and 194.3 s beats: only face 06 shut. Heroic opens nothing (the beat is skipped, the next one
+        // period on); the hard mode still opens it.
+        FaceMask onlySix{};
+        onlySix.fill(true);
+        onlySix[kBigOneFace] = false;
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::Heroic, onlySix), 1, first).empty());
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::HardMode, onlySix), 1, first)
+            == std::vector<std::uint32_t>{ kBigOneFace });
+        // r13's 116.8 s beat (faces 5 and 6 shut): heroic always picks 5
+        FaceMask fiveSix = onlySix;
+        fiveSix[4] = false;
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::Heroic, fiveSix), 1, first) == std::vector<std::uint32_t>{ 4 });
+        CHECK(PickClosedFaces(FaceTimerBlocked(Mode::Heroic, fiveSix), 1, last) == std::vector<std::uint32_t>{ 4 });
+        // the blocked mask keeps the open faces blocked in every mode
+        FaceMask const blocked = FaceTimerBlocked(Mode::Normal, fiveSix);
+        for (std::uint32_t face = 0; face < kFaceCount; ++face)
+            CHECK(blocked[face] == fiveSix[face]);
+        // the Override still opens face 06 on heroic (it never asks FaceTimerMayOpen)
+        std::vector<std::uint32_t> const all = PickClosedFaces(none, ValuesFor(Mode::Heroic).overrideFaces, first);
+        CHECK(all.size() == kFaceCount && all.back() == kBigOneFace);
+        // the boss file's timer reads the blocked mask
+        std::string const boss = ReadFile(SourceDir() / "boss_thermaplugg_rework.cpp");
+        CHECK(boss.find("PickClosedFaces(FaceTimerBlocked(_mode, OpenFaces()), 1, RandBelow)") != std::string::npos);
+    }
+
+    // HEROIC-13 D1 (user 2026-12-05, R14 S-2 ruling A): on heroic and the hard mode, every wave, no mine within 11 yd
+    // of the room's center (The Big One's Stack point), and still none within 7 yd of a plate; normal unchanged.
+    void TestMinesClearOfBigOneDisc()
+    {
+        CHECK(Tune::kMineBigOneClearYd == 11.f);
+        CHECK(Tune::kMineBigOneClearYd == Tune::kBigOneYd + Tune::kMineTriggerYd);
+        // the mode alone decides: face 06 shut and no Big One walking still clears the disc on heroic and hard mode
+        CHECK(!MinesClearBigOneDisc(Mode::Normal));         // normal builds no Big One
+        CHECK(MinesClearBigOneDisc(Mode::Heroic) && MinesClearBigOneDisc(Mode::HardMode));
+        // r13's mine 26 (laid 83.0 s, face 06 shut since 66.5 s, no Big One walking, 4.6 yd out): now pushed to 11 yd
+        {
+            Vec2 const c = kRoomCenter.XY();
+            Vec2 const mine26{ c.x + 4.6f, c.y };
+            Vec2 const spot = MineSpot(mine26, MinesClearBigOneDisc(Mode::Heroic));
+            CHECK(MineClearOfBigOneDisc(spot) && DungeonKit::Distance(spot, c) < 11.05f);
+            CHECK(DungeonKit::Distance(MineSpot(mine26, MinesClearBigOneDisc(Mode::Normal)), mine26) < 0.001f);
+        }
+        Vec2 const center = kRoomCenter.XY();
+        Arena const room = ArenaFor(BOSS_THERMAPLUGG);
+        // off: exactly the plate rule
+        for (Vec2 const at : { center, Vec2{ center.x + 1.8f, center.y }, kPlateSpots[2].XY() })
+            CHECK(DungeonKit::Distance(MineSpot(at, false), MineSpotClearOfPlates(at)) < 0.001f);
+        // r13's mines 80 (1.8 yd), 26 (4.6 yd), 42 (6.2 yd) and 49 (10.4 yd): straight out to 11 yd, same bearing
+        for (float const off : { 0.f, 1.8f, 4.6f, 6.2f, 10.4f, 10.99f })
+            for (std::uint32_t step = 0; step < 24; ++step)
+            {
+                float const a = float(step) * 3.14159265f / 12.f;
+                Vec2 const at{ center.x + off * std::cos(a), center.y + off * std::sin(a) };
+                Vec2 const spot = MineSpot(at, true);
+                CHECK(MineClearOfBigOneDisc(spot) && MineClearOfPlates(spot) && room.Contains(spot, kRoomCenter.z));
+                CHECK(DungeonKit::Distance(spot, center) < Tune::kMineBigOneClearYd + 0.05f);
+                if (off > 0.f)
+                {
+                    float const cross = (spot.x - center.x) * (at.y - center.y)
+                        - (spot.y - center.y) * (at.x - center.x);
+                    float const dot = (spot.x - center.x) * (at.x - center.x)
+                        + (spot.y - center.y) * (at.y - center.y);
+                    CHECK(std::fabs(cross) / off < 0.01f && dot > 0.f);
+                }
+            }
+        // already clear: untouched
+        Vec2 const outside{ center.x + 11.5f, center.y };
+        CHECK(DungeonKit::Distance(MineSpot(outside, true), outside) < 0.001f);
+        // the whole floor on a 1 yd grid: every spot lands clear of the disc and every plate, on the arena; a spot
+        // already clear of both stays put
+        std::uint32_t moved = 0;
+        std::uint32_t total = 0;
+        for (float x = center.x - 40.f; x <= center.x + 40.f; x += 1.f)
+            for (float y = center.y - 40.f; y <= center.y + 40.f; y += 1.f)
+            {
+                Vec2 const at{ x, y };
+                if (!room.Contains(at, kRoomCenter.z))
+                    continue;
+                ++total;
+                Vec2 const spot = MineSpot(at, true);
+                CHECK(MineClearOfBigOneDisc(spot) && MineClearOfPlates(spot) && room.Contains(spot, kRoomCenter.z));
+                if (DungeonKit::Distance(at, spot) > 0.01f)
+                    ++moved;
+                else
+                    CHECK(MineClearOfBigOneDisc(at) && MineClearOfPlates(at));
+            }
+        CHECK(total > 3000 && moved > 0 && moved < total / 2);
+        // R14 N-5: a stacked group (five players within 1 yd at the center, or on one bearing) gets five mines on the
+        // ring, each at least 6 yd from the others; a lone pushed mine is not moved along the ring
+        CHECK(Tune::kMineRingSpreadYd == 6.f);
+        for (float const bearing : { 0.f, 1.3f, 2.9f, 4.4f })
+        {
+            std::vector<Vec2> laid;
+            for (std::uint32_t i = 0; i < 5; ++i)
+            {
+                float const d = 0.2f * float(i);
+                Vec2 const at{ center.x + d * std::cos(bearing + 0.1f * float(i)),
+                    center.y + d * std::sin(bearing + 0.1f * float(i)) };
+                Vec2 const spot = MineWaveSpot(at, true, laid);
+                CHECK(MineClearOfBigOneDisc(spot) && MineClearOfPlates(spot) && room.Contains(spot, kRoomCenter.z));
+                CHECK(std::fabs(DungeonKit::Distance(spot, center) - (Tune::kMineBigOneClearYd + 0.01f)) < 0.05f);
+                for (Vec2 const& q : laid)
+                    CHECK(DungeonKit::Distance(spot, q) >= Tune::kMineRingSpreadYd - 0.01f);
+                laid.push_back(spot);
+            }
+        }
+        {
+            Vec2 const at{ center.x + 2.f, center.y };
+            CHECK(DungeonKit::Distance(MineWaveSpot(at, true, {}), MineSpot(at, true)) < 0.001f);
+            // a mine not pushed by the disc stays at the feet even next to another one
+            Vec2 const out1{ center.x + 15.f, center.y };
+            Vec2 const out2{ center.x + 15.5f, center.y };
+            CHECK(DungeonKit::Distance(MineWaveSpot(out2, true, { out1 }), out2) < 0.001f);
+            // off (normal): the plate rule only, no spread
+            CHECK(DungeonKit::Distance(MineWaveSpot(at, false, { at }), at) < 0.001f);
+        }
+        // the boss file lays its waves through MineWaveSpot with the mode's rule
+        std::string const boss = ReadFile(SourceDir() / "boss_thermaplugg_rework.cpp");
+        CHECK(boss.find("MineWaveSpot(feet, clearDisc, waveSpots)") != std::string::npos);
+        CHECK(boss.find("bool const clearDisc = MinesClearBigOneDisc(_mode);") != std::string::npos);
+    }
+
     // GN2 E6 (user 2026-12-04): the face timer holds while every living player is Locked Out (normal and heroic), then
     // resumes with the time it had left; the hard mode never holds.
     void TestFaceTimerHold()
@@ -623,6 +774,8 @@ int main()
     TestHeroicPass2();
     TestMinesClearOfPlates();
     TestFaceTimerHold();
+    TestFaceTimerPick();
+    TestMinesClearOfBigOneDisc();
     TestRoom();
     TestClockAndPicks();
     TestBlasts();
