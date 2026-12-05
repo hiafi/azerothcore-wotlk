@@ -82,6 +82,11 @@ using BossMechanics::MechanicHandle;
 
 namespace
 {
+    // The raid's loot (WP L-1): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700906;
+    uint32 constexpr kLootListHeroic = 1700907;
+
     Milliseconds Ms(uint32 ms)
     {
         return Milliseconds(ms);
@@ -743,6 +748,12 @@ protected:
     std::string KillDetail() const override
     {
         return Summary();
+    }
+
+    void OnKill(Unit* /*killer*/) override
+    {
+        // Her body is the unit that dies last on the hard mode too (the Avatar shares her bar, D3H): the frame's kill.
+        AddLoot(Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     void OnReset() override

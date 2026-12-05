@@ -135,6 +135,11 @@ namespace ZgThekal
 
 namespace
 {
+    // The raid's loot (WP L-1): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700908;
+    uint32 constexpr kLootListHeroic = 1700909;
+
     Milliseconds Ms(uint32 ms)
     {
         return Milliseconds(ms);
@@ -671,6 +676,7 @@ struct boss_thekal_rework : public DungeonKit::RaidBossAI, public ThekalFight
             if (Creature* z = Body(m))
                 if (z->IsAlive() && !_f.hmPhase2)
                     Unit::Kill(z, z);
+        AddLoot(Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     void DamageTaken(Unit* attacker, uint32& damage, DamageEffectType type, SpellSchoolMask mask) override

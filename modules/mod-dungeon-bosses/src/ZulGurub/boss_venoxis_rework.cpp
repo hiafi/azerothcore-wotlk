@@ -122,6 +122,10 @@ namespace ZgVenoxis
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+    // The raid's loot (WP L-1): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700904;
+    uint32 constexpr kLootListHeroic = 1700905;
     // The Nova's bar is a named cast with InterruptFlags 0, started with the flag that skips the school lockout (the
     // world bosses' section 3.2.10 rule): a kick never stops it, a locked Holy school never refuses it.
     TriggerCastFlags constexpr kBarCastFlags = TRIGGERED_IGNORE_GCD;
@@ -721,6 +725,7 @@ protected:
         Talk(TEXT_DEATH);
         // Stock boss_venoxis: he dies as the man, the snake taken off him.
         me->RemoveAurasDueToSpell(SPELL_SNAKE_FORM);
+        AddLoot(Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     std::string KillDetail() const override

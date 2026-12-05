@@ -132,6 +132,10 @@ namespace ZgArlokk
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+    // The raid's loot (WP L-1): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700910;
+    uint32 constexpr kLootListHeroic = 1700911;
     uint8 constexpr kSchoolPhysical = 0;
     uint8 constexpr kSchoolShadow = 5;
 
@@ -796,7 +800,7 @@ protected:
     void OnKill(Unit* /*killer*/) override
     {
         Talk(TEXT_DEATH);
-        // L-1 adds the AddLoot calls (the priests' lists); rule 1: loot adds only here.
+        AddLoot(Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     std::string KillDetail() const override

@@ -101,6 +101,10 @@ static_assert(kTagDive >= BossMechanics::Drill::kZgFirstJeklikTag
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+    // The raid's loot (WP L-1): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700902;
+    uint32 constexpr kLootListHeroic = 1700903;
     // The must-land bars (the Shriek, the Scream) skip the school lockout of a kicked Flay or Great Heal (rule 20).
     TriggerCastFlags constexpr kBarCastFlags = TRIGGERED_IGNORE_GCD;
     // Stock idle look on her ledge (creature_addon of guid 49199).
@@ -826,7 +830,7 @@ protected:
     void OnKill(Unit* /*killer*/) override
     {
         Talk(SAY_DEATH);
-        // L-1 adds the AddLoot calls (the priests' lists); rule 1: loot adds only here.
+        AddLoot(Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     bool ZoneSummon(Creature* summon) const override
