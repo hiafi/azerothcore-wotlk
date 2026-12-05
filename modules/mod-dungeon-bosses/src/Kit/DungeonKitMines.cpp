@@ -67,27 +67,98 @@ namespace DungeonKit
         e.trigger = trigger.Handle();
 
         // The blast ring: lasting, telegraph-only, outline only; it warns over the arming and keeps the bots out.
-        BossMechanics::MechanicRef ring = Mechanic::Circle(owner, at, _spec.blastYd, _spec.arm);
-        if (ring.IsValid())
+        // blastHotOnDetonate (GN2 A): the same outline as a Decoy, which the bots never see (drawBlast false: no ring).
+        bool const decoy = _spec.blastHotOnDetonate;
+        if (!decoy || _spec.drawBlast)
         {
-            ring.Persistent(Milliseconds(kForeverMs), Milliseconds(0)).NoFillTimer().ZTolerance(_spec.zBand);
-            if (!_spec.drawBlast)
-                ring.NoTelegraph();
-            if (_spec.blastColor)
-                ring.Color(*_spec.blastColor);
-            if (_spec.tag)
-                ring.Tag(_spec.tag);
-            if (_spec.configureBlast)
-                _spec.configureBlast(ring);
-            e.ring = ring.Handle();
+            BossMechanics::MechanicRef ring = Mechanic::Circle(owner, at, _spec.blastYd, _spec.arm);
+            if (ring.IsValid())
+            {
+                if (decoy)
+                    ring.Decoy();
+                ring.Persistent(Milliseconds(kForeverMs), Milliseconds(0)).NoFillTimer().ZTolerance(_spec.zBand);
+                if (!_spec.drawBlast)
+                    ring.NoTelegraph();
+                if (_spec.blastColor)
+                    ring.Color(*_spec.blastColor);
+                if (uint32 const tag = _spec.blastTag ? _spec.blastTag : _spec.tag)
+                    ring.Tag(tag);      // RF7 N3: the Decoy outline keeps the blast ring's tag
+                if (_spec.configureBlast && !decoy)
+                    _spec.configureBlast(ring);
+                e.ring = ring.Handle();
+            }
         }
 
         _book.Add(id, _nowMs, MsOf(_spec.arm), MsOf(_spec.life));
         _mines.push_back(std::move(e));
+        if (decoy && _heat.Covers(_book.ArmAt(id), _nowMs))
+            Heat(owner, _mines.back());     // laid under a running bar that will set it off
         Say(_spec, "add", Acore::StringFormat("id={} at=({:.1f}, {:.1f}) trigger={:.1f}yd blast={:.1f}yd arm={}ms "
-            "life={}ms live={}", id, at.GetPositionX(), at.GetPositionY(), _spec.triggerYd, _spec.blastYd,
-            MsOf(_spec.arm), MsOf(_spec.life), _mines.size()));
+            "life={}ms live={}{}", id, at.GetPositionX(), at.GetPositionY(), _spec.triggerYd, _spec.blastYd,
+            MsOf(_spec.arm), MsOf(_spec.life), _mines.size(), decoy ? " ring=detonator-only" : ""));
         return id;
+    }
+
+    void TwoRingMines::Heat(Creature* owner, Entry& e)
+    {
+        if (e.hot || !e.spec.blastHotOnDetonate || !owner)
+            return;
+        // RF7 I1: it resolves at the land (the bots' view times it as the real blast) and stays hot for two slacks.
+        BlastHeat::RingTiming const t = _heat.RingAt(_nowMs, MsOf(e.spec.hotSlack));
+        if (!t.warnMs)
+            return;     // the bar has landed: nothing left to keep out of
+        BossMechanics::MechanicRef hot = Mechanic::Circle(owner, e.at, e.spec.blastYd, Milliseconds(t.warnMs));
+        if (!hot.IsValid())
+            return;
+        hot.Persistent(Milliseconds(t.holdMs), Milliseconds(0)).NoTelegraph().NoFillTimer().ZTolerance(e.spec.zBand);
+        if (uint32 const tag = e.spec.blastTag ? e.spec.blastTag : e.spec.tag)
+            hot.Tag(tag);
+        if (e.spec.configureBlast)
+            e.spec.configureBlast(hot);
+        e.hot = hot.Handle();
+    }
+
+    void TwoRingMines::CoolAll(Creature* owner)
+    {
+        for (Entry& e : _mines)
+        {
+            if (e.hot && owner)
+                Mechanic::Cancel(owner, e.hot);
+            e.hot = {};
+        }
+    }
+
+    uint32 TwoRingMines::HeatBlastRings(Creature* owner, Milliseconds bar, bool armedOnly)
+    {
+        if (!owner || !owner->IsInWorld())
+            return 0;
+        _heat.Arm(_nowMs, MsOf(bar), MsOf(_spec.hotSlack), armedOnly);
+        uint32 n = 0;
+        for (Entry& e : _mines)
+        {
+            if (!e.spec.blastHotOnDetonate || !_heat.Covers(_book.ArmAt(e.id), _nowMs))
+                continue;
+            Heat(owner, e);
+            if (e.hot)
+                ++n;
+        }
+        Say(_spec, "rings-hot", Acore::StringFormat("hot={} live={} bar={}ms", n, _mines.size(), MsOf(bar)));
+        return n;
+    }
+
+    void TwoRingMines::CoolBlastRings(Creature* owner)
+    {
+        bool const any = HotCount() > 0;
+        _heat.Stop();
+        CoolAll(owner);
+        if (any)
+            Say(_spec, "rings-cool", Acore::StringFormat("live={}", _mines.size()));
+    }
+
+    std::size_t TwoRingMines::HotCount() const
+    {
+        return static_cast<std::size_t>(std::count_if(_mines.begin(), _mines.end(),
+            [](Entry const& e) { return static_cast<bool>(e.hot); }));
     }
 
     void TwoRingMines::Update(Creature* owner, uint32 diff)
@@ -108,6 +179,9 @@ namespace DungeonKit
             Say(_spec, "fizzle", Acore::StringFormat("id={} after life", id));
             Drop(owner, id);
         }
+        // The bar's window ran out without a land or a kick reported: the hot rings go.
+        if (!_heat.Live(_nowMs) && HotCount() > 0)
+            CoolBlastRings(owner);
     }
 
     void TwoRingMines::Blast(Creature* owner, uint32 id, bool tripped)
@@ -142,8 +216,17 @@ namespace DungeonKit
             h.onHit = e.spec.onHit;
             RegistryHit(owner, hit, h);
         }
-        Say(e.spec, "blast", Acore::StringFormat("id={} by={} hits={} live={}", id, tripped ? "trigger" : "detonator",
-            hit.size(), _mines.size()));
+        // Gnomeregan HEROIC-13 A: where it blew and who it hit, on the same line.
+        std::string names;
+        for (ObjectGuid const& guid : hit)
+        {
+            Player const* player = ObjectAccessor::GetPlayer(*owner, guid);
+            names += Acore::StringFormat("{}{}", names.empty() ? "" : ",",
+                player ? player->GetName() : guid.ToString());
+        }
+        Say(e.spec, "blast", Acore::StringFormat("id={} by={} hits={} live={} at=({:.1f}, {:.1f}) names={}", id,
+            tripped ? "trigger" : "detonator", hit.size(), _mines.size(), center.x, center.y,
+            names.empty() ? "-" : names));
         if (e.spec.onBlast)
             e.spec.onBlast(owner, id, e.at, hit, tripped);
     }
@@ -160,6 +243,8 @@ namespace DungeonKit
                 Mechanic::Cancel(owner, it->trigger);
             if (it->ring)
                 Mechanic::Cancel(owner, it->ring);
+            if (it->hot)
+                Mechanic::Cancel(owner, it->hot);
         }
         _mines.erase(it);
     }
@@ -196,6 +281,7 @@ namespace DungeonKit
         for (uint32 const id : _book.Ids())
             Drop(owner, id);
         _book.Clear();
+        _heat.Stop();
         _mines.clear();
         _tripped->clear();
         _nowMs = 0;
@@ -222,6 +308,14 @@ namespace DungeonKit
         for (Entry const& e : _mines)
             if (e.id == id)
                 return e.ring;
+        return {};
+    }
+
+    BossMechanics::MechanicHandle TwoRingMines::HotRingOf(uint32 id) const
+    {
+        for (Entry const& e : _mines)
+            if (e.id == id)
+                return e.hot;
         return {};
     }
 }

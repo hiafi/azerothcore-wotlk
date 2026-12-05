@@ -35,7 +35,7 @@ namespace GnomerThermaplugg
         SPELL_MT_BOMB_BLAST         = 214492,   // MT3 the Walking Bomb's blast (resolve copy, Fire)
         SPELL_MT_BLAST_LOOK         = 214493,   // a bomb's explosion (on itself)
         SPELL_MT_BLAST_FLASH        = 214494,   // the ground flash (the Sticky Bomb's blast, The Big One's)
-        SPELL_MT_LOCKED_OUT         = 214495,   // MT4 the plate lockout, 30 s
+        SPELL_MT_LOCKED_OUT         = 214495,   // MT4 the plate lockout, 30 s (heroic sets 20 s)
         SPELL_MT_MINE_LOB           = 214496,   // MT5 the lob (him at a player; a face at a Sticky Bomb's carrier)
         SPELL_MT_MINE_BLAST         = 214497,   // MT5 the mine's blast (resolve copy, Fire)
         SPELL_MT_MINE_LOOK          = 214498,   // MT5 the mine body's explosion
@@ -144,6 +144,9 @@ namespace GnomerThermaplugg
             : static_cast<BombType>(face);
     }
 
+    // Face 06's index: The Big One's face on heroic and the hard mode (normal's face 06 builds Walking Bombs).
+    inline constexpr std::uint32_t kBigOneFace = static_cast<std::uint32_t>(BombType::BigOne);
+
     // The creature of a bomb type (0: the Sticky Bomb is an aura, not a unit). Never the gear's 301100 (s7 #40 A).
     constexpr std::uint32_t BombEntry(BombType type)
     {
@@ -214,13 +217,25 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kFaceFirstMs = 10000;
         inline constexpr std::array<std::uint32_t, 3> kFaceEveryMs{ { 20000, 15000, 12000 } };
         inline constexpr std::array<std::uint32_t, 3> kOverrideEveryMs{ { 45000, 45000, 35000 } };
+        // The first Override (GN2 E3, user 2026-12-04): heroic waits until 60 s, so the lockouts of the 10, 25 and
+        // 40 s faces have run out before every face opens; normal and the hard mode open it at their period.
+        inline constexpr std::array<std::uint32_t, 3> kOverrideFirstMs{ { 45000, 60000, 35000 } };
         inline constexpr std::uint32_t kOverrideFacesNormal = 3;        // heroic and up: every closed face (0)
 
         // MT2 the chutes
-        inline constexpr std::uint32_t kBombEveryMs = 8000;
-        inline constexpr std::uint32_t kBigOneEveryMs = 16000;
-        inline constexpr std::uint32_t kStickyEveryMs = 8000;
-        inline constexpr std::uint32_t kBombFirstAfterOpenMs = 2000;    // (guess) SP MT2
+        // GN2 face cadence (user 2026-12-04), per mode { normal, heroic, hard mode }: on normal and heroic an opened
+        // face builds its first bomb 2 s after it opens, then one every 10 s (was 8 s) until shut; heroic's Big One
+        // face every 15 s (was 16 s), its first still E1's 6 s. Normal never builds a Big One or a Sticky Bomb. The
+        // hard mode keeps 2 s / 8 s; its Big One goes 16 s -> 15 s, as heroic's (at least as hard, ruling 53).
+        inline constexpr std::array<std::uint32_t, 3> kBombEveryMs{ { 10000, 10000, 8000 } };
+        inline constexpr std::array<std::uint32_t, 3> kBigOneEveryMs{ { 15000, 15000, 15000 } };
+        inline constexpr std::array<std::uint32_t, 3> kStickyEveryMs{ { 10000, 10000, 8000 } };
+        inline constexpr std::array<std::uint32_t, 3> kBombFirstAfterOpenMs{ { 2000, 2000, 2000 } };
+        // The Big One's face builds its first one this long after it opens (GN2 E1, user 2026-12-04): a prompt plate
+        // (every trip takes 2.3 s or more) shuts the face before The Big One leaves it. Heroic only; normal's face 06
+        // builds Walking Bombs (kBombFirstAfterOpenMs, 2 s), and the hard mode keeps the 2 s (at least heroic's
+        // pressure).
+        inline constexpr std::array<std::uint32_t, 3> kBigOneFirstAfterOpenMs{ { 2000, 6000, 2000 } };
         inline constexpr std::uint32_t kBombCapNormal = 8;              // heroic and up: no cap (rule 23)
 
         // MT3 the Walking Bomb (s7 #31 B: 4.6 yd/s, so the 37 yd walk from the alcove mouth stays 8 s)
@@ -233,12 +248,20 @@ namespace GnomerThermaplugg
         inline constexpr std::uint32_t kBombFuseMs = 60000;             // (switch, unruled) a kited bomb blows then
         inline constexpr std::uint32_t kBombRingWarnMs = 120000;        // the outline never resolves (canceled first)
         inline constexpr bool kDrawBombRings = true;
+        // The bots' keep-away (TAG_MT_BOMB_RUN) starts only once the bomb is this close to its target (GN2 C, user
+        // 2026-12-04): about 2.5 s of walk at 4.6 yd/s, so only the bombs closing in make carriers, not every walk.
+        inline constexpr float kBombKeepAwayFromYd = 12.f;
         inline constexpr std::uint32_t kBombDespawnMs = 1500;           // the body after its blast look
         inline constexpr std::uint32_t kStopOnControlMs = 1000;         // a stun or a toss halts it (a reward)
 
         // MT4 the plates (ruling 39, s7 #30 A: 25 yd out on each face's bearing)
         inline constexpr float kPlateTouchYd = 3.f;                     // (guess) the BM Soak disc
-        inline constexpr std::uint32_t kLockedOutMs = 30000;            // every mode (ruling 53)
+        // The Locked Out aura's own duration (the spell's, dbc-tools LOCKED_OUT_MS): normal and the hard mode.
+        inline constexpr std::uint32_t kLockedOutMs = 30000;
+        // Per mode (GN2 C3, user 2026-12-04): heroic 20 s, so players are free again before the next Override (r12:
+        // all five were still Locked Out at the 105 s Override, and face 6 opened with nobody to shut it). Normal and
+        // the hard mode keep the spell's 30 s (the hard mode at least as hard as heroic, ruling 53).
+        inline constexpr std::array<std::uint32_t, 3> kLockedOutModeMs{ { 30000, 20000, 30000 } };
 
         // MT5 the mines (ruling 41: a 3 yd inner ring sets one off, a 6 yd outer ring is its blast)
         inline constexpr std::array<std::uint32_t, 3> kMineEveryMs{ { 15000, 15000, 12000 } };
@@ -250,6 +273,9 @@ namespace GnomerThermaplugg
         inline constexpr float kMineBlastYd = 6.f;
         inline constexpr std::array<std::uint32_t, 3> kMineLifeMs{ { 45000, 60000, 75000 } };
         inline constexpr std::array<float, 3> kMinePct{ { 40.f, 60.f, 70.f } };
+        // GN2 A (user 2026-12-04, every mode): a mine lands at least this far from every plate's center, the trigger
+        // ring plus the plate's touch disc plus 1 yd, so a mine never covers a plate (a face it could reopen).
+        inline constexpr float kMinePlateClearYd = kMineTriggerYd + kPlateTouchYd + 1.f;
 
         // MT7 Knock Away (stock cadence 13-14 s; SP: every 15 s)
         inline constexpr std::uint32_t kKnockFirstMs = 3000;
@@ -276,6 +302,16 @@ namespace GnomerThermaplugg
         inline constexpr float kBigOneYd = 8.f;
         inline constexpr float kBigOnePct = 100.f;
         inline constexpr float kBigOneArriveYd = 1.5f;                  // the log's "arrived" (BigOneBlows)
+        // The bots drop their plate jobs (the plates' Soaks become human-only) this long before a Big One lands, so
+        // they stack (GN2 D, user 2026-12-04). Humans may still touch a plate.
+        inline constexpr std::uint32_t kBigOnePlatePauseMs = 5000;
+        // HEROIC-13 D1 (user 2026-12-05): while The Big One's face is open or a Big One walks, a mine lands at least
+        // this far from the room's center (the Big One's Stack point): its 8 yd disc plus a mine's 3 yd trigger ring,
+        // so no mine is set off by the group stacking on it.
+        inline constexpr float kMineBigOneClearYd = kBigOneYd + kMineTriggerYd;
+        // R14 N-5: mines pushed onto that ring in one wave keep at least this far apart along it (their 3 yd trigger
+        // rings never overlap, so one step sets off one mine).
+        inline constexpr float kMineRingSpreadYd = 2.f * kMineTriggerYd;
 
         // MT14 Remote Detonator (heroic)
         inline constexpr std::uint32_t kDetonatorCastMs = 3000;
@@ -299,6 +335,21 @@ namespace GnomerThermaplugg
         static_assert(kDetonatorCastMs >= kWarningFloorMs, "the Remote Detonator's bar is no less than 1.5 s");
         static_assert(kKnockEveryMs >= kKnockFirstMs, "Knock Away");
         static_assert(kMineBlastYd > kMineTriggerYd, "ruling 41: the blast ring is larger than the trigger ring");
+        static_assert(kBombKeepAwayFromYd > kBombBlastYd, "the keep-away starts before the bomb is in blast reach");
+        static_assert(kBigOneFirstAfterOpenMs[1] >= 6000, "GN2 E1: heroic's Big One waits 6 s after its face opens");
+        static_assert(kOverrideFirstMs[0] == kOverrideEveryMs[0], "normal's first Override is unchanged");
+        static_assert(kBigOneFirstAfterOpenMs[2] <= kBigOneFirstAfterOpenMs[1]
+            && kOverrideFirstMs[2] <= kOverrideFirstMs[1], "the hard mode is at least as hard as heroic");
+        static_assert(kBombEveryMs[2] <= kBombEveryMs[1] && kBigOneEveryMs[2] <= kBigOneEveryMs[1]
+            && kStickyEveryMs[2] <= kStickyEveryMs[1] && kBombFirstAfterOpenMs[2] <= kBombFirstAfterOpenMs[1],
+            "the hard mode's chutes are at least as fast as heroic's");
+        static_assert(kBombFirstAfterOpenMs[1] >= kWarningFloorMs, "an opened face's first bomb: the warning floor");
+        static_assert(kLockedOutModeMs[0] == kLockedOutMs && kLockedOutModeMs[2] == kLockedOutMs,
+            "normal and the hard mode keep the Locked Out spell's own duration");
+        static_assert(kLockedOutModeMs[2] >= kLockedOutModeMs[1], "the hard mode locks out at least as long as heroic");
+        // HEROIC-13 D1: a mine pushed out to the disc's edge is still clear of every plate (25 yd out).
+        static_assert(GnomereganRework::kPlateRadiusYd - kMineBigOneClearYd > kMinePlateClearYd + 1.f,
+            "the Big One's mine clearance and the plates' never overlap");
     }
 
     // One mode's numbers (SP 1632-1644, and 1799's hard mode column; ruling 53).
@@ -306,6 +357,7 @@ namespace GnomerThermaplugg
     {
         std::uint32_t faceEveryMs;
         std::uint32_t overrideEveryMs;
+        std::uint32_t overrideFirstMs;      // the first Override's time in the pull
         std::uint32_t overrideFaces;        // 0: every closed face
         std::uint32_t bombCap;              // 0: no cap
         std::uint32_t bombHealth;
@@ -318,6 +370,7 @@ namespace GnomerThermaplugg
         float minePct;
         std::uint32_t detonatorEveryMs;     // 0: none
         float stickyPct;
+        std::uint32_t lockedOutMs;          // MT4 the plate lockout (GN2 C3: heroic 20 s)
     };
 
     constexpr ModeValues ValuesFor(Mode mode)
@@ -327,6 +380,7 @@ namespace GnomerThermaplugg
         return ModeValues{
             Tune::kFaceEveryMs[i],
             Tune::kOverrideEveryMs[i],
+            Tune::kOverrideFirstMs[i],
             normal ? Tune::kOverrideFacesNormal : 0,
             normal ? Tune::kBombCapNormal : 0,
             mode == Mode::HardMode ? GnomereganRework::Health::kWalkingBombHardMode
@@ -340,14 +394,25 @@ namespace GnomerThermaplugg
             Tune::kMinePct[i],
             Tune::kDetonatorEveryMs[i],
             Tune::kStickyPct[i],
+            Tune::kLockedOutModeMs[i],
         };
     }
 
-    // How often a face's chute builds (MT2): The Big One every 16 s, the rest every 8 s.
-    constexpr std::uint32_t ChuteEveryMs(BombType type)
+    // How often a face's chute builds (MT2; GN2 face cadence): normal and heroic every 10 s, The Big One every 15 s
+    // (heroic and the hard mode); the hard mode's other chutes every 8 s.
+    constexpr std::uint32_t ChuteEveryMs(Mode mode, BombType type)
     {
-        return type == BombType::BigOne ? Tune::kBigOneEveryMs
-            : type == BombType::Sticky ? Tune::kStickyEveryMs : Tune::kBombEveryMs;
+        std::size_t const i = ModeIndex(mode);
+        return type == BombType::BigOne ? Tune::kBigOneEveryMs[i]
+            : type == BombType::Sticky ? Tune::kStickyEveryMs[i] : Tune::kBombEveryMs[i];
+    }
+
+    // MT2: how long after its face opens a chute builds its first bomb (GN2 E1: The Big One waits 6 s on heroic;
+    // every other chute, and every hard mode chute, 2 s).
+    constexpr std::uint32_t FirstBuildAfterOpenMs(Mode mode, BombType type)
+    {
+        return type == BombType::BigOne ? Tune::kBigOneFirstAfterOpenMs[ModeIndex(mode)]
+            : Tune::kBombFirstAfterOpenMs[ModeIndex(mode)];
     }
 
     // The blast of a walking bomb type: the spell, its school (SharedDefines SpellSchools) and its rider.
@@ -414,6 +479,40 @@ namespace GnomerThermaplugg
         return picked;
     }
 
+    // HEROIC-13 B1 (user 2026-12-05): may the face timer (MT1) open this face? On heroic never The Big One's: there it
+    // comes only from the Overrides (at most one per 45 s, no chain off a face the bots shut first). Normal's face 06
+    // builds Walking Bombs (no Big One) and the hard mode keeps the old rule (at least as hard as heroic, ruling 53).
+    // The Overrides and a package's or a GM's OpenFace never ask this.
+    constexpr bool FaceTimerMayOpen(Mode mode, std::uint32_t face)
+    {
+        return mode != Mode::Heroic || FaceBomb(mode, face) != BombType::BigOne;
+    }
+
+    // The faces the timer must not pick: the open ones and those FaceTimerMayOpen refuses (PickClosedFaces' input).
+    constexpr FaceMask FaceTimerBlocked(Mode mode, FaceMask const& open)
+    {
+        FaceMask blocked{};
+        for (std::uint32_t i = 0; i < GnomereganRework::kFaceCount; ++i)
+            blocked[i] = open[i] || !FaceTimerMayOpen(mode, i);
+        return blocked;
+    }
+
+    // HEROIC-15 A (user 2026-12-05): a new walking bomb, a Duplication copy without a target or a Sticky picks a
+    // player no live walking bomb has marked; only when every player is marked does it pick among all of them. Two
+    // bombs stack on one player only when there is nobody else. Also a paused bomb's re-pick and a chase re-pick that
+    // lands on a marked player. `marked` must not be empty; returns an index into it; `rand(n)` is [0, n).
+    template <class Rand>
+    std::size_t PickUnmarkedIndex(std::vector<bool> const& marked, Rand&& rand)
+    {
+        std::vector<std::size_t> pool;
+        for (std::size_t i = 0; i < marked.size(); ++i)
+            if (!marked[i])
+                pool.push_back(i);
+        if (pool.empty())
+            return static_cast<std::size_t>(rand(static_cast<std::uint32_t>(marked.size()))) % marked.size();
+        return pool[static_cast<std::size_t>(rand(static_cast<std::uint32_t>(pool.size()))) % pool.size()];
+    }
+
     // MT2: a due chute builds unless the normal cap of living bombs is reached (the due bomb is skipped, not queued).
     constexpr bool ChuteMayBuild(std::uint32_t cap, std::uint32_t aliveBombs)
     {
@@ -456,6 +555,34 @@ namespace GnomerThermaplugg
         return ageMs >= stackMs;
     }
 
+    // GN2 D: the plates are human-only while a Big One is within its last kBigOnePlatePauseMs (it has not blown yet).
+    constexpr bool BigOnePausesPlates(std::uint64_t ageMs, std::uint32_t stackMs)
+    {
+        return ageMs < stackMs && ageMs + Tune::kBigOnePlatePauseMs >= stackMs;
+    }
+
+    // GN2 D, RF7 N2: may the bots take this plate now? Not in a Big One's last 5 s, except The Big One's own face when
+    // it opened during that pause (it can still stop the next one: E1's 6 s).
+    constexpr bool PlateForBots(bool pause, bool bigOneFace, bool openedDuringPause)
+    {
+        return !pause || (bigOneFace && openedDuringPause);
+    }
+
+    // GN2 C: a walking bomb's keep-away on its target starts once the bomb is within kBombKeepAwayFromYd of it, and
+    // stays until the bomb blows or changes target (no flicker when the target runs). RF7 I2: normal keeps the old
+    // keep-away over the whole walk.
+    constexpr bool BombKeepAwayDue(Mode mode, bool alreadyOn, float bombToTargetYd)
+    {
+        return mode == Mode::Normal || alreadyOn || bombToTargetYd <= Tune::kBombKeepAwayFromYd;
+    }
+
+    // GN2 A, RF7 I2: the bots keep out of a mine's 6 yd ring only over a Detonator's bar where the mode has one; normal
+    // (no Detonator) keeps the old ring for the mine's whole life.
+    constexpr bool MineRingsHotOnDetonate(Mode mode)
+    {
+        return ValuesFor(mode).detonatorEveryMs != 0;
+    }
+
     // Milliseconds a walker needs over `distanceYd` at `speedYdPerSec`.
     constexpr std::uint32_t WalkMs(float distanceYd, float speedYdPerSec)
     {
@@ -466,6 +593,131 @@ namespace GnomerThermaplugg
     constexpr bool PlateTakes(bool faceOpen, bool lockedOut)
     {
         return faceOpen && !lockedOut;
+    }
+
+    // GN2 A: is a mine at `p` clear of every plate (at least kMinePlateClearYd from each plate's center)?
+    inline bool MineClearOfPlates(DungeonKit::Vec2 p)
+    {
+        for (GnomereganRework::Point3 const& plate : GnomereganRework::kPlateSpots)
+            if (DungeonKit::Distance(p, plate.XY()) < Tune::kMinePlateClearYd)
+                return false;
+        return true;
+    }
+
+    // GN2 A (user 2026-12-04, every mode): where a mine laid at a player's feet `at` lands. Clear of every plate: `at`
+    // itself. Otherwise the first point on the line from `at` to the room's center that clears every plate (the
+    // center is 25 yd from each, so one always does). A point within 7 yd of a plate is within 32 yd of the center,
+    // inside the 38.5 yd bowl, so the whole line, and the spot, stays on the room's floor.
+    inline DungeonKit::Vec2 MineSpotClearOfPlates(DungeonKit::Vec2 at)
+    {
+        if (MineClearOfPlates(at))
+            return at;
+        DungeonKit::Vec2 const center = GnomereganRework::kRoomCenter.XY();
+        float const length = DungeonKit::Distance(at, center);
+        if (length < 0.001f)
+            return center;
+        DungeonKit::Vec2 const dir{ (center.x - at.x) / length, (center.y - at.y) / length };
+        auto pointAt = [&](float s) { return DungeonKit::Vec2{ at.x + dir.x * s, at.y + dir.y * s }; };
+        // Each plate covers one stretch of the line; the answer is its start or a stretch's far end. 0.01 yd past
+        // the end keeps float rounding off the 7 yd line.
+        float const clear = Tune::kMinePlateClearYd + 0.01f;
+        std::vector<float> candidates{ 0.f };
+        for (GnomereganRework::Point3 const& plate : GnomereganRework::kPlateSpots)
+        {
+            float const wx = at.x - plate.x;
+            float const wy = at.y - plate.y;
+            float const b = wx * dir.x + wy * dir.y;
+            float const disc = b * b - (wx * wx + wy * wy - clear * clear);
+            if (disc <= 0.f)
+                continue;
+            float const s2 = -b + std::sqrt(disc);
+            if (s2 > 0.f && s2 < length)
+                candidates.push_back(s2);
+        }
+        std::sort(candidates.begin(), candidates.end());
+        for (float const s : candidates)
+            if (MineClearOfPlates(pointAt(s)))
+                return pointAt(s);
+        return center;
+    }
+
+    // HEROIC-13 D1 (user 2026-12-05, R14 S-2 ruling A): must this mode's mines keep out of The Big One's disc? In a
+    // mode that builds The Big One (heroic and the hard mode), on every wave: a mine lives 60 s (75 s) and an Override
+    // comes within that, so a mine laid while face 06 is shut still sits in the next stack. Normal: never.
+    constexpr bool MinesClearBigOneDisc(Mode mode)
+    {
+        return FaceBomb(mode, kBigOneFace) == BombType::BigOne;
+    }
+
+    // Is a mine at `p` clear of The Big One's disc (at least kMineBigOneClearYd from the room's center, where The Big
+    // One walks and the group stacks on it)?
+    inline bool MineClearOfBigOneDisc(DungeonKit::Vec2 p)
+    {
+        return DungeonKit::Distance(p, GnomereganRework::kRoomCenter.XY()) >= Tune::kMineBigOneClearYd;
+    }
+
+    // Where a mine laid at a player's feet `at` lands: clear of every plate (MineSpotClearOfPlates), and with
+    // `clearBigOneDisc` also out of The Big One's disc: a spot inside it moves straight out from the center, on the
+    // bearing from the center to the spot (to `at` when the spot is the center; due +x when `at` is too), to
+    // kMineBigOneClearYd. That ring is 14 yd inside every plate (25 yd out), so the moved spot stays clear of the
+    // plates and on the room's floor.
+    inline DungeonKit::Vec2 MineSpot(DungeonKit::Vec2 at, bool clearBigOneDisc)
+    {
+        DungeonKit::Vec2 const spot = MineSpotClearOfPlates(at);
+        if (!clearBigOneDisc || MineClearOfBigOneDisc(spot))
+            return spot;
+        DungeonKit::Vec2 const center = GnomereganRework::kRoomCenter.XY();
+        DungeonKit::Vec2 from = spot;
+        if (DungeonKit::Distance(from, center) < 0.001f)
+            from = at;
+        float const length = DungeonKit::Distance(from, center);
+        DungeonKit::Vec2 const dir = length < 0.001f ? DungeonKit::Vec2{ 1.f, 0.f }
+            : DungeonKit::Vec2{ (from.x - center.x) / length, (from.y - center.y) / length };
+        // 0.01 yd past the ring keeps float rounding off the 11 yd line.
+        float const out = Tune::kMineBigOneClearYd + 0.01f;
+        return DungeonKit::Vec2{ center.x + dir.x * out, center.y + dir.y * out };
+    }
+
+    // R14 N-5: one wave's mine at `at` (MineSpot), and when the disc rule pushed it onto the ring, walked along the
+    // ring (alternately either way, kMineRingSpreadYd of arc per step, up to 12 steps a side) until it is at least
+    // kMineRingSpreadYd from every mine `laid` earlier in the wave. The ring stays clear of the plates and the disc.
+    // No free spot: the pushed spot as is.
+    inline DungeonKit::Vec2 MineWaveSpot(DungeonKit::Vec2 at, bool clearBigOneDisc,
+        std::vector<DungeonKit::Vec2> const& laid)
+    {
+        DungeonKit::Vec2 const spot = MineSpot(at, clearBigOneDisc);
+        if (!clearBigOneDisc || MineClearOfBigOneDisc(MineSpotClearOfPlates(at)))
+            return spot;    // not pushed: at the feet (or nudged off a plate), as before
+        auto spaced = [&laid](DungeonKit::Vec2 p)
+        {
+            for (DungeonKit::Vec2 const& q : laid)
+                if (DungeonKit::Distance(p, q) < Tune::kMineRingSpreadYd)
+                    return false;
+            return true;
+        };
+        if (spaced(spot))
+            return spot;
+        DungeonKit::Vec2 const center = GnomereganRework::kRoomCenter.XY();
+        float const r = DungeonKit::Distance(spot, center);
+        float const a0 = std::atan2(spot.y - center.y, spot.x - center.x);
+        float const step = Tune::kMineRingSpreadYd / r;
+        for (int k = 1; k <= 12; ++k)
+            for (int const sign : { 1, -1 })
+            {
+                float const a = a0 + float(sign * k) * step;
+                DungeonKit::Vec2 const p{ center.x + r * std::cos(a), center.y + r * std::sin(a) };
+                if (spaced(p))
+                    return p;
+            }
+        return spot;
+    }
+
+    // GN2 E6 (user 2026-12-04): the face timer holds (its countdown stops) while every living fight player is Locked
+    // Out, so it never opens a face nobody may shut; it resumes where it stopped once one of them is free. Normal and
+    // heroic; the hard mode never holds (at least as hard as heroic, ruling 53). The Overrides never hold.
+    constexpr bool FaceTimerHolds(Mode mode, std::uint32_t players, std::uint32_t lockedOut)
+    {
+        return mode != Mode::HardMode && players > 0 && lockedOut >= players;
     }
 
     // The hard mode packages' damage factors (ThermapluggFight.h DamageFactor): the product, never below 0.

@@ -3,6 +3,7 @@
 #include "check.h"
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 using namespace ScarletMonasteryRework;
 using namespace SmDoan;
@@ -220,6 +221,148 @@ int main()
         clock.Stop();
         CHECK(!clock.Due(300000));
     }
+
+    // ---- fix A (STAGE-HEROIC-4-SM2): the bots' anchor plan ----------------------------------------------------------
+    {
+        std::vector<Vec2> anchors;
+        for (std::uint32_t i = 0; i < AnchorCount(true, 0, 0); ++i)
+            anchors.push_back(kAnchorSpots[i].XY());
+        // The sm2h bubble 1 positions: the tank and the warrior south by A3, the rogue by A0, the warlock west.
+        std::vector<AnchorSeeker> seekers{ {
+            { { 147.9f, -440.5f }, true },      // tank
+            { { 150.f, -437.f }, true },        // warrior
+            { { 149.f, -416.f }, true },        // rogue
+            { { 140.f, -428.f }, false },       // warlock
+        } };
+        std::vector<int> const plan = AssignAnchors(seekers, anchors);
+        CHECK(plan.size() == 4);
+        // 4 anchors spread across 4 different bots
+        bool used[4] = { false, false, false, false };
+        for (int a : plan)
+        {
+            CHECK(a >= 0 && a < 4);
+            if (a >= 0 && a < 4)
+            {
+                CHECK(!used[a]);
+                used[a] = true;
+            }
+        }
+        CHECK(used[0] && used[1] && used[2] && used[3]);
+        // the melee take the anchors where they stand: the tank A3 (3.2 yd), the rogue A0, the warrior the nearer of
+        // the rest (A2), the warlock the last (A1, in cast range)
+        CHECK(plan[0] == 3 && plan[2] == 0 && plan[1] == 2 && plan[3] == 1);
+        // Everyone stacked on one spot still spreads.
+        std::vector<AnchorSeeker> stacked(4, AnchorSeeker{ kChamberCenter.XY(), true });
+        std::vector<int> const spread = AssignAnchors(stacked, anchors);
+        CHECK(spread[0] != spread[1] && spread[0] != spread[2] && spread[0] != spread[3] && spread[1] != spread[2]
+            && spread[1] != spread[3] && spread[2] != spread[3]);
+        // Fewer anchors than seekers (normal: 3 for 4): every anchor taken once before one takes a second.
+        std::vector<Vec2> three(anchors.begin(), anchors.begin() + 3);
+        std::vector<int> const shared = AssignAnchors(seekers, three);
+        int counts[3] = { 0, 0, 0 };
+        for (int a : shared)
+        {
+            CHECK(a >= 0 && a < 3);
+            if (a >= 0 && a < 3)
+                ++counts[a];
+        }
+        CHECK(counts[0] >= 1 && counts[1] >= 1 && counts[2] >= 1);
+        // More anchors than seekers: each seeker one, the rest for the fallback entry.
+        std::vector<AnchorSeeker> two(seekers.begin(), seekers.begin() + 2);
+        std::vector<int> const few = AssignAnchors(two, anchors);
+        CHECK(few.size() == 2 && few[0] >= 0 && few[1] >= 0 && few[0] != few[1]);
+        // Casters claim after the melee: a caster next to an anchor leaves it to a melee standing near it.
+        std::vector<AnchorSeeker> casterFirst{ { { { 148.3f, -415.f }, false }, { { 148.3f, -418.f }, true } } };
+        std::vector<int> const order = AssignAnchors(casterFirst, anchors);
+        CHECK(order[1] == 0 && order[0] != 0 && order[0] >= 0);
+        // No anchor, no plan; no seeker, an empty plan.
+        CHECK(AssignAnchors(seekers, {}) == std::vector<int>(4, -1));
+        CHECK(AssignAnchors({}, anchors).empty());
+    }
+
+    // ---- fix C1: no Mark lands inside the bubble or Overloaded window -----------------------------------------------
+    {
+        CHECK(kMarkBubbleClearMs == 6000);
+        // the sm2h case: the 15 s Mark against the 20 s bubble waits; with 6 s or more to go it starts
+        CHECK(MarkMeetsBubble(true, 20000, 15000));
+        CHECK(MarkMeetsBubble(true, 20000, 14001));
+        CHECK(!MarkMeetsBubble(true, 20000, 14000));
+        CHECK(!MarkMeetsBubble(true, 50000, 34000));
+        CHECK(MarkMeetsBubble(true, 20000, 25000));       // a bubble overdue (held by a cast) holds it too
+        CHECK(!MarkMeetsBubble(false, 20000, 15000));     // no bubble clock (a reset), no hold
+        // The fight's clock both ways, every bubble a miss (the longest hold) or broken at once (Overloaded 10 s): no
+        // Mark starts while held, and every Mark resolves (its pool formed) before the next bubble starts.
+        for (bool const heroic : { false, true })
+            for (bool const broken : { false, true })
+            {
+                BeatClock bubble;
+                BeatClock mark;
+                bubble.Start(0, kBubbleBeat(heroic).firstMs);
+                mark.Start(0, kMarkBeat(heroic).firstMs);
+                std::uint64_t holdUntil = 0;
+                std::uint64_t lastMark = 0;
+                std::uint32_t marks = 0;
+                bool ok = true;
+                for (std::uint64_t now = 0; now <= 300000; now += 100)
+                {
+                    if (now >= holdUntil && bubble.Due(now))
+                    {
+                        bubble.Fired(now, kBubbleBeat(heroic).everyMs);
+                        if (marks && now < lastMark + kMarkBubbleClearMs)
+                            ok = false;
+                        holdUntil = now + (broken ? 2000 + kOverloadedMs : DetonationCastMsFor(heroic));
+                    }
+                    else if (now >= holdUntil && mark.Due(now) && !MarkMeetsBubble(bubble.On(), bubble.DueMs(), now))
+                    {
+                        if (MarkOnBeat(mark.DueMs(), now))
+                            mark.Fired(now, kMarkBeat(heroic).everyMs);     // R6 D1: on its beat, no drift
+                        else
+                            mark.Start(now, kMarkBeat(heroic).everyMs);
+                        if (marks && now + kMarkOnBeatMs < lastMark + kMarkBeat(heroic).everyMs)
+                            ok = false;     // never two Marks closer than the cadence (less a tick's lateness)
+                        lastMark = now;
+                        ++marks;
+                    }
+                }
+                CHECK(ok);
+                CHECK(marks >= 8);     // the cadence slips, it does not stop
+            }
+    }
+
+    // ---- R6 D1: an on-time Mark keeps its beat; a held one restarts ------------------------------------------------
+    {
+        CHECK(MarkOnBeat(20000, 20000) && MarkOnBeat(20000, 20900));
+        CHECK(!MarkOnBeat(20000, 21000) && !MarkOnBeat(20000, 39000));
+        // Ticks that do not divide the cadence (130 ms): with no bubble, every Mark keeps the start-to-start beat.
+        BeatClock mark;
+        mark.Start(0, kMarkBeat(true).firstMs);
+        std::uint64_t last = 0;
+        std::uint32_t marks = 0;
+        for (std::uint64_t now = 0; now <= 300000; now += 130)
+            if (mark.Due(now))
+            {
+                std::uint64_t const due = mark.DueMs();
+                CHECK(MarkOnBeat(due, now));
+                mark.Fired(now, kMarkBeat(true).everyMs);
+                last = now;
+                ++marks;
+            }
+        CHECK(last >= kMarkBeat(true).firstMs + std::uint64_t(marks - 1) * kMarkBeat(true).everyMs);
+        CHECK(last < kMarkBeat(true).firstMs + std::uint64_t(marks - 1) * kMarkBeat(true).everyMs + 130);
+    }
+
+    // ---- fix C2: the anchor spots a Mark keeps off ------------------------------------------------------------------
+    CHECK(AnchorSpotsInUse(true, false, 0, 0, 0) == 4);
+    CHECK(AnchorSpotsInUse(false, false, 0, 1, 0) == 4);
+    CHECK(AnchorSpotsInUse(true, true, 6, 1, 0) == 6);      // the bubble up now raised more than the next would
+    CHECK(AnchorSpotsInUse(true, false, 0, 9, 9) == kAnchorSpotCount);
+    // R6 D4, the hard mode: one more anchor (permanent pools outlive a further miss) and the shard's spot after them
+    CHECK(AnchorSpotsInUse(true, false, 0, 0, 0, true) == 6);
+    CHECK(AnchorSpotsInUse(true, true, 6, 1, 0, true) == 7);
+    CHECK(AnchorSpotsInUse(true, false, 0, 9, 9, true) == kAnchorSpotCount);
+    CHECK(kMarkAnchorMarginYd == 5.f && kPoolRadiusYd + kMarkAnchorMarginYd == 8.f);
+    // sm2h bubble 1's pool at (162.6, -435.1) sat 1.7 yd from A2: inside the avoided circle now
+    CHECK(Dist({ 162.6f, -435.1f }, kAnchorSpots[2].XY()) < kPoolRadiusYd + kMarkAnchorMarginYd);
 
     return Report("sm_doan_test");
 }

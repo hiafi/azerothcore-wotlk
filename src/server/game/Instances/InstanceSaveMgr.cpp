@@ -870,7 +870,12 @@ InstancePlayerBind* InstanceSaveMgr::PlayerBindToInstance(ObjectGuid guid, Insta
 
 void InstanceSaveMgr::PlayerUnbindInstance(ObjectGuid guid, uint32 mapid, Difficulty difficulty, bool deleteFromDB, Player* player /*= nullptr*/)
 {
-    BoundInstancesMapWrapper* w = playerBindStorage[guid];
+    // find, not operator[]: a guid that never loaded (a bot that never logged in) has no wrapper, and
+    // operator[] would insert a null one that later binds dereference.
+    PlayerBindStorage::iterator wItr = playerBindStorage.find(guid);
+    if (wItr == playerBindStorage.end() || !wItr->second)
+        return;
+    BoundInstancesMapWrapper* w = wItr->second;
     BoundInstancesMap::iterator itr = w->m[difficulty].find(mapid);
     if (itr != w->m[difficulty].end())
     {
@@ -893,7 +898,12 @@ void InstanceSaveMgr::PlayerUnbindInstance(ObjectGuid guid, uint32 mapid, Diffic
 
 void InstanceSaveMgr::PlayerUnbindInstanceNotExtended(ObjectGuid guid, uint32 mapid, Difficulty difficulty, Player* player /*= nullptr*/)
 {
-    BoundInstancesMapWrapper* w = playerBindStorage[guid];
+    // find, not operator[]: a guid that never loaded (a bot that never logged in) has no wrapper, and
+    // operator[] would insert a null one that later binds dereference.
+    PlayerBindStorage::iterator wItr = playerBindStorage.find(guid);
+    if (wItr == playerBindStorage.end() || !wItr->second)
+        return;
+    BoundInstancesMapWrapper* w = wItr->second;
     BoundInstancesMap::iterator itr = w->m[difficulty].find(mapid);
     if (itr != w->m[difficulty].end())
     {

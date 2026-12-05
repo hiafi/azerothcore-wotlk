@@ -248,6 +248,7 @@ class FalloutDeclarationTest(unittest.TestCase):
         self.assertEqual(_pair("kVolleyPoolLifeMs"), (20000, 30000))
         self.assertEqual((_value("kSloughYd"), _value("kSloughSwellMs"), _value("kSloughGrowYdH"),
                           _value("kSloughGrowEveryMsH")), (7, 2000, 1, 10000))
+        self.assertEqual(_value("kSloughGrowCapYdH"), 5)     # HEROIC-3 ruling A: r 12 at most
         self.assertEqual((_value("kPoolPct"), _value("kPoolDose")), (8, 1))
         self.assertEqual((_value("kSaturatedVolleyDose"), _value("kSaturatedPollMs"),
                           _value("kSaturatedPulseEveryMsH")), (2, 500, 2000))
@@ -258,7 +259,7 @@ class FalloutDeclarationTest(unittest.TestCase):
         self.assertEqual((_value("kLeakEveryMs"), _value("kLeakPoolYd")), (10000, 4))
         self.assertEqual((_value("kMeltdownPct"), _value("kMeltdownYd")), (5, 6))
         self.assertEqual((_value("kHalfLifeFirstMs"), _value("kHalfLifeEveryMs"), _value("kHalfLifeYd"),
-                          _value("kHalfLifeHealPctPerDose"), _value("kHalfLifeBotStacks")), (30000, 30000, 10, 0.5, 8))
+                          _value("kHalfLifeHealPctPerDose"), _value("kHalfLifeBotStacks")), (30000, 30000, 10, 0.25, 4))
 
     def test_the_cpp_keeps_the_rules(self):
         code = _code(self.cpp)

@@ -311,9 +311,30 @@ namespace GnomereganRework
     Point3 constexpr kPummelerFrameOrigin{ -887.0f, 364.2f, -272.6f, 3.14159265f };
     // Section 7 #38 k A: the chest on the pocket floor (clearance 11.8), facing the glass.
     Point3 constexpr kPummelerChestSpot{ -899.0f, 365.0f, -272.3f, 0.f };
-    // The pocket box (section 3.8): his arena guard and the damage filter's "inside the pocket".
+    // The glass face (NAVMESH-REPORT section 5, [vmap]): the pocket's north edge is one planar wall, straight but not
+    // square to the axes: x -886.0 at y 352, -885.2 at 358, -884.4 at 364, -883.6 at 370, -882.9 at 376. The floor
+    // ends on it; open air over the lower room lies past it.
+    float constexpr kGlassFaceY0 = 352.f;
+    float constexpr kGlassFaceX0 = -886.f;
+    float constexpr kGlassFaceSlope = 0.8f / 6.f;      // x per yard of y
+    float constexpr kGlassFaceSlackYd = 0.5f;           // a unit's body against the face still counts as on the floor
+
+    constexpr float GlassFaceX(float y)
+    {
+        return kGlassFaceX0 + (y - kGlassFaceY0) * kGlassFaceSlope;
+    }
+
+    // Past the glass face (2D), with the slack: in the air over the lower room at pocket height.
+    constexpr bool PastGlassFace(float x, float y)
+    {
+        return x > GlassFaceX(y) + kGlassFaceSlackYd;
+    }
+
+    // The pocket box (section 3.8): his arena guard and the damage filter's "inside the pocket". HEROIC-8 F: its north
+    // side is the glass face (the lip row at x -884.8 to -883.6 counts; gn2-r6 filtered a paladin at (-884.0, 377.1)
+    // under the old flat x -884), capped at kPocketBoxMaxX.
     float constexpr kPocketBoxMinX = -913.f;
-    float constexpr kPocketBoxMaxX = -884.f;
+    float constexpr kPocketBoxMaxX = -882.f;
     float constexpr kPocketBoxMinY = 342.f;
     float constexpr kPocketBoxMaxY = 391.f;
     float constexpr kPocketBoxMinZ = -276.f;
@@ -322,7 +343,7 @@ namespace GnomereganRework
     constexpr bool InPocketBox(float x, float y, float z)
     {
         return x >= kPocketBoxMinX && x <= kPocketBoxMaxX && y >= kPocketBoxMinY && y <= kPocketBoxMaxY
-            && z >= kPocketBoxMinZ && z <= kPocketBoxMaxZ;
+            && z >= kPocketBoxMinZ && z <= kPocketBoxMaxZ && !PastGlassFace(x, y);
     }
 
     // Thermaplugg's room (section 3.8, section 7 #30 A, #31 B): the faces' DB spots, the plates 25 yd from the
@@ -680,9 +701,13 @@ namespace GnomereganRework
     float constexpr kAlertLightReachYd = 30.f;      // section 7 #21 A
 
     // Crowd Pummeler's pocket floor (the box above, cut to the mesh). He himself floats outside it, in the glass.
-    inline std::array<Vec2, 19> constexpr kPocketPolygon{ {
+    // HEROIC-8 F: the north edge runs on the glass face (GlassFaceX at y 352, 358, 364 and 370), so the lip row where
+    // melee and the tank stand (x -884.8 to -883.6) is inside; it used to cut from (-887, 347) to (-884, 382), x -884.9
+    // at y 372.
+    inline std::array<Vec2, 23> constexpr kPocketPolygon{ {
         { -913.0f, 351.0f }, { -910.0f, 349.0f }, { -910.5f, 346.5f }, { -907.0f, 345.5f }, { -907.5f, 342.0f },
         { -898.5f, 342.0f }, { -897.0f, 345.0f }, { -891.0f, 344.5f }, { -889.5f, 347.0f }, { -887.0f, 347.0f },
+        { -886.0f, 352.0f }, { -885.2f, 358.0f }, { -884.4f, 364.0f }, { -883.6f, 370.0f },
         { -884.0f, 382.0f }, { -886.5f, 375.0f }, { -892.5f, 375.5f }, { -892.0f, 391.0f }, { -901.0f, 391.0f },
         { -902.0f, 388.5f }, { -905.0f, 388.5f }, { -906.0f, 385.0f }, { -908.5f, 385.5f },
     } };
@@ -781,9 +806,11 @@ namespace GnomereganRework
     namespace Health
     {
         NH<std::uint32_t> constexpr kTechbot{ 60001, 416667 };          // 70.34 on 853 (spec 30,000 / 312,500)
-        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 583333 };   // 77.37 (spec 33,000 / 437,500)
+        // Fallout's heroic skips #168's +25% (HEROIC-3 designer ruling A): 350,000 x4/3; his floor runs out first.
+        NH<std::uint32_t> constexpr kViscousFallout{ 65997, 466667 };   // 77.37 (spec 33,000 / 350,000)
         NH<std::uint32_t> constexpr kElectrocutioner{ 68002, 500000 };  // 79.72 (spec 34,000 / 375,000)
-        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 416667 };      // 65.65 (spec 28,000 / 312,500)
+        // HEROIC-6 GN2 (user 2026-12-04): heroic -10%, 416,667 -> 375,000 (281,250 x4/3).
+        NH<std::uint32_t> constexpr kAlertSystem{ 56000, 375000 };      // 65.65 (spec 28,000 / 281,250)
         NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 466667 };    // 70.34 (spec 30,000 / 350,000)
         NH<std::uint32_t> constexpr kThermaplugg{ 80003, 583333 };      // 93.79 (spec 40,000 / 437,500)
         std::uint32_t constexpr kWholeWorkshop = 1000000;               // section 7 #1 A (spec 750,000 x4/3)

@@ -100,9 +100,10 @@ namespace ZfPool
         SHEET_GM        = 5,
     };
 
-    // The descriptor's priorities: the self-heal before Call the Waters (both on the interrupt list); Conductive is
-    // the answer (dispel first), Freeze Solid's stun and Frostbolt's slow are rewards.
+    // The descriptor's priorities: the self-heal before Call the Waters and her Frostbolt (all on the interrupt
+    // list); Conductive is the answer (dispel first), Freeze Solid's stun and Frostbolt's slow are rewards.
     inline constexpr std::uint8_t kHealKickPriority = 2;
+    inline constexpr std::uint8_t kFrostboltKickPriority = 1;
     inline constexpr std::uint8_t kCallKickPriority = 1;
     inline constexpr std::uint8_t kConductiveDispelPriority = 3;
     inline constexpr std::uint8_t kFreezeSolidDispelPriority = 2;

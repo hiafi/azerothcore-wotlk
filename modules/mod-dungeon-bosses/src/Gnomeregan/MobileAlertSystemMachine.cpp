@@ -163,8 +163,9 @@ namespace GnomereganMachines
                 if (!AnchorAt(owner, at))
                     return;
                 float const bearing = _x.startBearing ? *_x.startBearing : at.GetOrientation();
-                LightPlan const plan = TurningPlan(_spec.cones, SpeedAfter(_spec.turnDegPerSec, _speedPct),
-                    _x.direction, _x.litAfterMs);
+                LightPlan const plan = WithLateLookAhead(TurningPlan(_spec.cones,
+                    SpeedAfter(_spec.turnDegPerSec, _speedPct), _x.direction, _x.litAfterMs), _x.lateLookAheadAfterMs,
+                    _x.lateLookAheadMs, _x.lateLookAheadStepMs);
                 if (!StartKit(owner, bearing, plan))
                     return;
                 _reverseInMs = _x.litAfterMs + NextReversal();
@@ -292,6 +293,10 @@ namespace GnomereganMachines
                 k.lookAhead = Milliseconds(plan.lookAheadMs);
                 k.lookAheadStep = Milliseconds(plan.lookAheadStepMs);
                 k.drawLookAhead = plan.drawLookAhead;
+                k.lookAheadLateAfter = Milliseconds(plan.lateAfterMs);
+                k.lookAheadLate = Milliseconds(plan.lateLookAheadMs);
+                k.lookAheadLateStep = Milliseconds(plan.lateLookAheadStepMs);
+                k.lookAheadLengthYd = _x.lookAheadLengthYd;
                 k.color = _x.color;
                 k.tag = _x.tag;
                 k.eligible = [this](Player* who) { return Eligible(who); };
@@ -340,12 +345,15 @@ namespace GnomereganMachines
                 if (!_latch.Try(who->GetGUID().GetRawValue(), _clockMs, _spec.latchMs))
                     return false;
                 ++_spotted;
+                bool const speedUp = _spec.mode == LightsSpec::Mode::Turning && _spec.speedUpPctPerSpotted > 0.f
+                    && (source != SpotSource::Also || _x.alsoSpeedsUp);
                 DungeonKit::LogMechanic(GnomereganRework::kLogDungeon, _logKey, "lights",
-                    Acore::StringFormat("spotted player={} by={} light={} count={} heroic={}", who->GetName(),
-                        SpotSourceName(source), light == DungeonKit::TurningLights::kNoLight ? -1 : int32(light),
-                        _spotted, _heroic ? 1 : 0));
+                    Acore::StringFormat("spotted player={} by={} light={} count={} heroic={} speedup={}",
+                        who->GetName(), SpotSourceName(source),
+                        light == DungeonKit::TurningLights::kNoLight ? -1 : int32(light), _spotted, _heroic ? 1 : 0,
+                        speedUp ? 1 : 0));
                 ObjectGuid const guid = who->GetGUID();
-                if (_spec.mode == LightsSpec::Mode::Turning && _spec.speedUpPctPerSpotted > 0.f)
+                if (speedUp)
                     SpeedUp(_spec.speedUpPctPerSpotted);
                 Creature* owner = Owner();
                 Player* again = owner ? ObjectAccessor::GetPlayer(*owner, guid) : nullptr;

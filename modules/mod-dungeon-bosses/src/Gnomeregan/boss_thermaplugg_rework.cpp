@@ -7,34 +7,45 @@
  * plugs in through ThermapluggFight.h (this AI implements ThermapluggFight); this file never needs an edit for it.
  *
  *   MT1  a face opens   every 20 s (heroic 15, hard mode 12) from 10 s: a random closed Gnome Face opens (its stock
- *                       object, GO state active), a beam joins him and the face's stalker at the alcove mouth, emote 4
- *   MT2  the chutes     an open face builds every 8 s (first 2 s after it opens; The Big One every 16 s); normal: at
- *                       most 8 bombs alive (a due bomb is skipped)
+ *                       object, GO state active), a beam joins him and the face's stalker at the alcove mouth, emote 4;
+ *                       on heroic never face 06 (HEROIC-13 B1: The Big One only from the Overrides)
+ *   MT2  the chutes     an open face builds its first bomb 2 s after it opens, then every 10 s (GN2 face cadence,
+ *                       normal and heroic); The Big One every 15 s, its first 6 s after its face opens on heroic
+ *                       (GN2 E1); the hard mode every 8 s, its Big One every 15 s (first 2 s); normal: at most 8 bombs
+ *                       alive (a due bomb is skipped)
  *   MT3  Walking Bomb   301120 at the alcove mouth (37 yd out), a random player marked (tank included), walking at
  *                       them at 4.6 yd/s (s7 #31 B; DungeonKit::Chaser: MovePoint, never a victimless MoveChase, rule
- *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%) and Weakened. Killed first it
- *                       falls apart (normal) or blows where it dies (heroic, MT8). The bots: the marked player keeps
- *                       away (a RunOut, bots only), the ranged kill the bombs first
+ *                       32); within 3 yd it blows: 8 yd, 40% (heroic 60%, hard mode 70%), no Weakened (HEROIC-14
+ *                       F3). Killed first it falls apart (normal) or blows where it dies (heroic, MT8). The bots:
+ *                       the marked player keeps away (a RunOut, bots only; heroic and up once the bomb is within
+ *                       12 yd, GN2 C), the ranged kill the bombs first
  *   MT4  the plates     one per face, 25 yd out on its bearing (s7 #30 A): a ranked DwellSoak on a stalker while the
  *                       face is open; the first player to touch it (not Locked Out) shuts the face and is Locked Out
- *                       for 30 s. Ranks: SP's face priority on heroic (The Big One first), unranked on normal. One
- *                       exclusive group (tag 71); a package may set its Ordering and serve order (SetPlatePlan: the
- *                       hard mode's dose, D6Ha)
+ *                       for 30 s (heroic 20 s, GN2 C3). Ranks: SP's face priority on heroic (The Big One first),
+ *                       unranked on normal. One exclusive group (tag 71); a package may set its Ordering and serve
+ *                       order (SetPlatePlan: the hard mode's dose, D6Ha). In a Big One's last 5 s the plates' Soaks
+ *                       are human-only, so the bots stack (GN2 D); a human may still touch one. The Big One's face
+ *                       opened during that pause keeps its bot plate (RF7 N2)
  *   MT5  the mines      every 15 s (hard mode 12) from 8 s, with yell 2: a mine at the feet of 3 random players
  *                       (heroic: every player), KT-G's TwoRingMines: arms in 3 s, a player 0.5 s in the 3 yd ring
- *                       sets it off, the 6 yd ring takes 40% (60%, 70%) and Weakened; 45 s (60, 75) of life. Bombs
- *                       never set one off
- *   MT6  Override       every 45 s (hard mode 35), yell 1 and emote 5: three closed faces open (heroic: every one)
+ *                       sets it off, the 6 yd ring takes 40% (60%, 70%), no Weakened; 45 s (60, 75) of life. Bombs
+ *                       never set one off (none within 7 yd of a plate; heroic and up, none within 11 yd of the center,
+ *                       HEROIC-13 D1 ruling A). The bots keep out of the 3 yd ring
+ *                       always and, heroic and up, of the 6 yd ring only over a Detonator's bar (GN2 A:
+ *                       blastHotOnDetonate; the players' outline is unchanged); normal keeps the whole-life 6 yd ring
+ *                       (RF7 I2)
+ *   MT6  Override       every 45 s (hard mode 35; heroic's first at 60 s, GN2 E3), yell 1 and emote 5: three
+ *                       closed faces open (heroic: every one)
  *   MT7  Knock Away     the stock 10101's copy on his target in reach, 3 s then every 15 s
  *   MT9  Incendiary     face 02 (heroic): the blast leaves an 8 yd fire patch, 20 s, 15% a second
  *   MT10 Frost          face 03: the blast roots for 3 s (Magic: a dispel reward)
  *   MT11 Radioactive    face 04: the blast leaves a stacking Poison (4% a second a stack, 12 s; a dispel reward)
- *   MT12 Sticky Bomb    face 05: no unit; every 8 s a bomb lobbed from the face onto a random player (tank included),
- *                       emote 6; 5 s later 60% (hard mode 70%) to everyone else within 8 yd (a RunOut)
- *   MT13 The Big One    face 06: every 16 s, 301124 walks to the room's center at 3 yd/s (s7 #38 h), emote 7, a Stack
- *                       on it for the bots that resolves when the walk should end; it blows then, wherever it is
- *                       (BigOneBlows): its 100% is split among the players within 8 yd (nobody: everyone takes 100%);
- *                       not attackable, never Weakened
+ *   MT12 Sticky Bomb    face 05: no unit; every 10 s (hard mode 8) a bomb lobbed from the face onto a random player
+ *                       (tank included), emote 6; 5 s later 60% (hard mode 70%) to everyone else within 8 yd (a RunOut)
+ *   MT13 The Big One    face 06: every 15 s, 301124 walks to the room's center at 3 yd/s (s7 #38 h),
+ *                       emote 7, a Stack on it for the bots that resolves when the walk should end; it blows then,
+ *                       wherever it is (BigOneBlows): its 100% is split among the players within 8 yd (nobody:
+ *                       everyone takes 100%); not attackable, never Weakened
  *   MT14 Detonator      heroic, from 20 s every 25 s (hard mode 20): a 3 s Fire bar, emote 8, kickable (the expected
  *                       kick); landed, every living bomb blows where it is and every armed mine goes off
  *
@@ -75,6 +86,7 @@
 #include "TemporarySummon.h"
 #include "ThermapluggFight.h"
 #include "ThermapluggLogic.h"
+#include "WorldSession.h"
 #include <algorithm>
 #include <array>
 #include <memory>
@@ -94,6 +106,22 @@ namespace
 {
     char const* const kBoss = "thermaplugg";
     uint32 constexpr kBigOnePoint = 13;     // The Big One's MovePoint id (MT13)
+    // HEROIC-13 A: the fight's `status` line (his health, the faces, bombs and mines, each player's Weakened and Locked
+    // Out) this often while engaged, every mode; the first at this time into the pull.
+    uint32 constexpr kStatusEveryMs = 15000;
+
+    // "Name1,Name2" for a set of players hit (the log's names=; "-" for none).
+    std::string NamesOf(Unit const* ref, GuidSet const& guids)
+    {
+        std::string out;
+        for (ObjectGuid const& guid : guids)
+        {
+            Player const* player = ref ? ObjectAccessor::GetPlayer(*ref, guid) : nullptr;
+            out += Acore::StringFormat("{}{}", out.empty() ? "" : ",",
+                player ? player->GetName() : guid.ToString());
+        }
+        return out.empty() ? std::string("-") : out;
+    }
 
     Milliseconds Ms(uint64 ms)
     {
@@ -103,6 +131,13 @@ namespace
     uint32 RandBelow(uint32 n)
     {
         return n > 1 ? urand(0, n - 1) : 0;
+    }
+
+    // GN2 D: a playerbot session is built without a socket (the hard mode console's rule, thermaplugg_hard_mode.cpp).
+    bool IsBotPlayer(Player const* player)
+    {
+        WorldSession* session = player ? player->GetSession() : nullptr;
+        return !session || session->IsSocketClosed();
     }
 
     // A player the fight acts on: in the world, alive, not a game master.
@@ -184,6 +219,7 @@ private:
         bool open = false;
         uint64 nextBuildMs = 0;
         uint32 soak = 0;            // the plate's DwellSoak id (0: none)
+        uint64 openedMs = 0;        // when it last opened (RF7 N2: The Big One's face opened during a plate pause)
         uint32 built = 0;
     };
 
@@ -252,7 +288,7 @@ public:
     void EnterEvadeMode(EvadeReason why) override
     {
         if (_engaged)
-            Log("evade", Acore::StringFormat("reason={}", uint32(why)));
+            Log("evade", Acore::StringFormat("reason={} {}", uint32(why), HpText()));
         Cleanup(false);
         BossAI::EnterEvadeMode(why);
     }
@@ -323,6 +359,7 @@ public:
         if (spell && spell->Id == SPELL_MT_DETONATOR && _engaged)
         {
             ++_detonatorsStopped;
+            _mines.CoolBlastRings(me);      // GN2 A: the bots' blast rings go with the bar
             Log("detonator-stopped", Acore::StringFormat("stopped={}", _detonatorsStopped));
         }
     }
@@ -339,12 +376,13 @@ public:
         _clockMs += diff;
 
         UpdateBombs(diff);
+        UpdatePlatePause();
         _mines.Update(me, diff);
         SyncMineBodies();
         _plates.Update(me, diff);
         TakePlateTouches();
         UpdateStickies();
-        UpdateBeats();
+        UpdateBeats(diff);
         FlushHits();
         for (std::unique_ptr<ThermapluggHardMode>& package : _packages)
             package->OnUpdate(*this, diff);
@@ -668,6 +706,46 @@ private:
         return ValuesFor(_mode);
     }
 
+    // HEROIC-13 A: his health for the log lines ("hp=<current>/<max> pct=<x>").
+    std::string HpText() const
+    {
+        return Acore::StringFormat("hp={}/{} pct={:.1f}", me->GetHealth(), me->GetMaxHealth(), me->GetHealthPct());
+    }
+
+    // HEROIC-13 A: the fight's state every 15 s, one line: his health, the open faces, the living bombs by type, the
+    // mines, and each player in the room (alive or dead, never a GM) with Weakened stacks and Locked Out time left.
+    void LogStatus()
+    {
+        std::string faces;
+        for (uint32 i = 0; i < kFaceCount; ++i)
+            faces += _faces[i].open ? static_cast<char>('1' + i) : '-';
+        std::array<uint32, kBombTypeCount> byType{};
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done)
+                ++byType[std::size_t(b->type)];
+        std::string bombs;
+        for (std::size_t i = 0; i < kBombTypeCount; ++i)
+            if (byType[i])
+                bombs += Acore::StringFormat("{}{}:{}", bombs.empty() ? "" : ",", kBombTypeNames[i], byType[i]);
+        std::string players;
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+        {
+            Player* player = ref.GetSource();
+            if (!player || !player->IsInWorld() || player->IsGameMaster()
+                || !_room.Contains(DungeonKit::PlaneOf(player), player->GetPositionZ()))
+                continue;
+            Aura const* lock = player->GetAura(SPELL_MT_LOCKED_OUT);
+            std::string const lockText = lock
+                ? Acore::StringFormat("{:.1f}s", float(std::max(0, lock->GetDuration())) / 1000.f) : std::string("-");
+            players += Acore::StringFormat("{}{}:{}:weak={}:lock={}", players.empty() ? "" : " ", player->GetName(),
+                player->IsAlive() ? "alive" : "dead", player->GetAuraCount(BossMechanics::Ids::SPELL_WEAKENED),
+                lockText);
+        }
+        Log("status", Acore::StringFormat("{} faces={} open={} bombs={} [{}] mines={} armed={} stickies={} "
+            "players=[{}]", HpText(), faces, OpenCount(OpenFaces()), Bombs().size(), bombs.empty() ? "-" : bombs,
+            _mines.Count(), _mines.ArmedCount(), _stickies.size(), players));
+    }
+
     // The packages' factors on his percent hits (MT21).
     float Factor() const
     {
@@ -681,10 +759,13 @@ private:
     {
         ModeValues const v = Values();
         _faceDueMs = Tune::kFaceFirstMs;
-        _overrideDueMs = v.overrideEveryMs;
+        _faceHeld = false;
+        _faceHeldMs = 0;
+        _overrideDueMs = v.overrideFirstMs;
         _mineDueMs = Tune::kMineFirstMs;
         _knockDueMs = Tune::kKnockFirstMs;
         _detonatorDueMs = v.detonatorEveryMs ? Tune::kDetonatorFirstMs : 0;
+        _statusDueMs = kStatusEveryMs;
         if (_detonatorDueMs)
             Mechanic::NoteNextCastIn(me, SPELL_MT_DETONATOR, Ms(_detonatorDueMs));
     }
@@ -718,15 +799,52 @@ private:
     // The beats: MT1 faces, MT6 Override, MT5 mines, MT7 Knock Away, MT14 Detonator, MT2 the chutes
     // ----------------------------------------------------------------------------------------------------------------
 
-    void UpdateBeats()
+    // GN2 E6 (user 2026-12-04; normal and heroic, never the hard mode): while every living fight player is Locked Out
+    // the face timer holds (its due time moves on with the clock), then resumes with the time it had left.
+    void HoldFaceTimer(uint32 diff)
+    {
+        std::vector<Player*> const players = FightPlayers();
+        uint32 lockedOut = 0;
+        for (Player const* player : players)
+            lockedOut += LockedOut(player) ? 1 : 0;
+        bool const hold = FaceTimerHolds(_mode, static_cast<uint32>(players.size()), lockedOut);
+        if (hold)
+        {
+            _faceDueMs += diff;
+            _faceHeldMs += diff;
+        }
+        if (hold == _faceHeld)
+            return;
+        _faceHeld = hold;
+        int64 const left = static_cast<int64>(_faceDueMs) - static_cast<int64>(_clockMs);
+        if (hold)
+            Log("face-hold", Acore::StringFormat("players={} locked={} left={}ms", players.size(), lockedOut, left));
+        else
+            Log("face-resume", Acore::StringFormat("players={} locked={} left={}ms held={}ms", players.size(),
+                lockedOut, left, _faceHeldMs));
+    }
+
+    void UpdateBeats(uint32 diff)
     {
         ModeValues const v = Values();
+        HoldFaceTimer(diff);
         if (_clockMs >= _faceDueMs)
         {
-            std::vector<uint32> const picked = PickClosedFaces(OpenFaces(), 1, RandBelow);
+            // HEROIC-13 B1: heroic's timer never picks The Big One's face (FaceTimerMayOpen). With nothing it may open
+            // (every face open, or only face 06 shut on heroic) this beat opens nothing and the next comes one period
+            // on, as an all-open beat always did; the E6 hold is unchanged (it only moves the due time).
+            std::vector<uint32> const picked = PickClosedFaces(FaceTimerBlocked(_mode, OpenFaces()), 1, RandBelow);
             if (!picked.empty() && OpenOne(picked.front(), "timer"))
                 Talk(EMOTE_MT_FACE);
+            else if (picked.empty())
+                Log("face-skip", Acore::StringFormat("open={} why={}", OpenCount(OpenFaces()),
+                    OpenCount(OpenFaces()) == kFaceCount ? "all-open" : "only-big-one"));
             _faceDueMs = NextDue(_faceDueMs, v.faceEveryMs, _clockMs);
+        }
+        if (_clockMs >= _statusDueMs)
+        {
+            LogStatus();
+            _statusDueMs = NextDue(_statusDueMs, kStatusEveryMs, _clockMs);
         }
         if (_clockMs >= _overrideDueMs)
         {
@@ -768,7 +886,8 @@ private:
             return false;
         FaceState& f = _faces[face];
         f.open = true;
-        f.nextBuildMs = _clockMs + Tune::kBombFirstAfterOpenMs;
+        f.openedMs = _clockMs;
+        f.nextBuildMs = _clockMs + FirstBuildAfterOpenMs(_mode, FaceBomb(_mode, face));
         if (GameObject* go = FaceObject(face))
             go->SetGoState(GO_STATE_ACTIVE);
         if (Creature* stalker = FaceStalker(face))
@@ -806,8 +925,8 @@ private:
         Talk(EMOTE_MT_OVERRIDE);
         for (uint32 const face : picked)
             OpenOne(face, "override");
-        Log("override", Acore::StringFormat("why={} opened={} open={}", why, picked.size(),
-            OpenCount(OpenFaces())));
+        Log("override", Acore::StringFormat("why={} opened={} open={} {}", why, picked.size(),
+            OpenCount(OpenFaces()), HpText()));
     }
 
     // MT2: every open face's chute.
@@ -820,7 +939,7 @@ private:
             if (!f.open || _clockMs < f.nextBuildMs)
                 continue;
             BombType const type = FaceBomb(_mode, i);
-            f.nextBuildMs = NextDue(f.nextBuildMs, ChuteEveryMs(type), _clockMs);
+            f.nextBuildMs = NextDue(f.nextBuildMs, ChuteEveryMs(_mode, type), _clockMs);
             if (type == BombType::Sticky)
             {
                 if (FireSticky(i, nullptr))
@@ -844,13 +963,29 @@ private:
         }
     }
 
-    // MT3: a random player of the fight, the tank included (rule 36: bombs fixate their marked player).
+    // HEROIC-15 A: does a live walking bomb other than `self` mark this player?
+    bool MarkedByOtherBomb(ObjectGuid player, ObjectGuid self) const
+    {
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done && b->guid != self && WalksAtPlayer(b->type) && b->target == player)
+                return true;
+        return false;
+    }
+
+    // MT3: a random player of the fight, the tank included (rule 36: bombs fixate their marked player). HEROIC-15 A:
+    // a player a live walking bomb already marks is picked only when every player is marked (PickUnmarkedIndex).
     Player* PickBombTarget()
     {
         std::vector<Player*> players = FightPlayers();
         if (players.empty())
             return nullptr;
-        return players[RandBelow(static_cast<uint32>(players.size()))];
+        std::vector<bool> marked(players.size(), false);
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done && WalksAtPlayer(b->type))
+                for (std::size_t i = 0; i < players.size(); ++i)
+                    if (players[i]->GetGUID() == b->target)
+                        marked[i] = true;
+        return players[PickUnmarkedIndex(marked, RandBelow)];
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -907,7 +1042,17 @@ private:
         {
             _explode.emplace_back(guid, why == DungeonKit::ChaseEnd::NoTarget ? "no-target" : "fuse");
         };
-        chase.onTarget = [this, guid](Creature*, Unit* newTarget) { Retarget(guid, newTarget); };
+        // HEROIC-15 A (R15 S1): the kit's re-pick (target dead mid-chase) ignores the marks, so a pick another live
+        // bomb already marks yields to PickBombTarget's while an unmarked player remains.
+        chase.onTarget = [this, guid](Creature* bomb, Unit* newTarget)
+        {
+            Unit* target = newTarget;
+            if (MarkedByOtherBomb(newTarget->GetGUID(), guid))
+                if (Player* spread = PickBombTarget(); spread && spread != newTarget)
+                    if (BombState* b = FindBomb(guid); b && b->chase.Start(bomb, spread, ChaseSpec(guid), me))
+                        target = spread;
+            Retarget(guid, target);
+        };
         return chase;
     }
 
@@ -952,9 +1097,28 @@ private:
             return;
         if (bomb)
             bomb->AddAura(SPELL_MT_BOMB_MARK, target);
+        // GN2 C: the keep-away waits until the bomb closes in (KeepAway, from UpdateBombs).
+        if (bomb)
+            KeepAway(b, bomb);
+    }
+
+    // GN2 C: the marked player's keep-away (bots only) starts once the bomb is within 12 yd of them and stays until
+    // the bomb blows or changes target, so only the bombs closing in make carriers.
+    void KeepAway(BombState& b, Creature* bomb)
+    {
+        if (b.keepAway || b.target.IsEmpty() || b.type == BombType::BigOne)
+            return;
+        Unit* target = ObjectAccessor::GetUnit(*me, b.target);
+        if (!target || !target->IsAlive())
+            return;
+        float const yd = bomb->GetExactDist2d(target);
+        if (!BombKeepAwayDue(_mode, false, yd))
+            return;
         MechanicRef run = Mechanic::RunOut(me, target, Tune::kBombBlastYd, Ms(Tune::kBombRingWarnMs));
         run.NoTelegraph().Tag(TAG_MT_BOMB_RUN).Within(_bounds);
         b.keepAway = run.Handle();
+        Log("bomb-keepaway", Acore::StringFormat("type={} target={} dist={:.1f}yd", kBombTypeNames[std::size_t(b.type)],
+            target->GetName(), yd));
     }
 
     void Retarget(ObjectGuid guid, Unit* target)
@@ -986,8 +1150,12 @@ private:
         bigOne->GetMotionMaster()->MovePoint(kBigOnePoint, center);
         // The Stack resolves when the walk should end, and the bomb blows then (BigOneBlows): the bots, the drill and
         // the blast agree (STAGE-R-1-C Minor-2).
+        // HEROIC-12 fix A: unshared it is 100% to everyone, so with no clean spot in the disc the bots' Fallback goes
+        // into it anyway (through fire, onto a hazard's edge; never setting a mine off on the way, it holds outside
+        // instead) rather than hold outside (BM MustMeet; heroic and the hard mode, the only modes that build it). A
+        // plate claimer keeps its plate until GN2 D drops the claim, and a Sticky or bomb-mark carrier keeps away.
         MechanicRef stack = Mechanic::Stack(me, bigOne, Tune::kBigOneYd, Ms(entry->stackMs));
-        stack.Tag(TAG_MT_BIG_ONE).Within(_bounds);
+        stack.Tag(TAG_MT_BIG_ONE).Within(_bounds).MustMeet();
         entry->stack = stack.Handle();
         _bombs.push_back(std::move(entry));
         Talk(EMOTE_MT_BIG_ONE);
@@ -1049,7 +1217,10 @@ private:
                 continue;
             }
             if (!b.paused)
+            {
                 b.chase.Update(bomb, diff);
+                KeepAway(b, bomb);
+            }
         }
         std::vector<std::pair<ObjectGuid, char const*>> queue;
         queue.swap(_explode);
@@ -1184,7 +1355,7 @@ private:
             spec.tankPct = pct;
             spec.school = kind.school;
             spec.spellId = kind.spellId;
-            spec.weakened = true;
+            spec.weakened = false;      // HEROIC-14 F3 (user 2026-12-05): the blast's damage is the cost, no Weakened
             spec.rider = kind.rider;
             spec.tag = TAG_MT_BOMB_BLAST;
             Track(DungeonKit::RegistryHit(me, hit, spec));
@@ -1192,8 +1363,9 @@ private:
         PlayLookAt(at, SPELL_MT_BLAST_LOOK);
         if (type == BombType::Incendiary)
             FirePatch(at);
-        Log("bomb-blast", Acore::StringFormat("type={} why={} at=({:.1f}, {:.1f}) hits={} pct={:.1f}",
-            kBombTypeNames[std::size_t(type)], why, at.GetPositionX(), at.GetPositionY(), hit.size(), pct));
+        Log("bomb-blast", Acore::StringFormat("type={} why={} at=({:.1f}, {:.1f}) hits={} pct={:.1f} names={}",
+            kBombTypeNames[std::size_t(type)], why, at.GetPositionX(), at.GetPositionY(), hit.size(), pct,
+            NamesOf(me, hit)));
         if (!hit.empty())
             _pendingHits.push_back({ HitSource::Bomb, ObjectGuid::Empty, hit });
     }
@@ -1248,8 +1420,8 @@ private:
         }
         PlayLookAt(at, SPELL_MT_BLAST_LOOK);
         PlayLookAt(at, SPELL_MT_BLAST_FLASH);
-        Log("big-one-blast", Acore::StringFormat("why={} at=({:.1f}, {:.1f}) inside={} each={:.1f}%", why,
-            at.GetPositionX(), at.GetPositionY(), inside.size(), each));
+        Log("big-one-blast", Acore::StringFormat("why={} at=({:.1f}, {:.1f}) inside={} each={:.1f}% names={} {}", why,
+            at.GetPositionX(), at.GetPositionY(), inside.size(), each, NamesOf(me, hit), HpText()));
         if (!hit.empty())
             _pendingHits.push_back({ HitSource::BigOne, ObjectGuid::Empty, hit });
     }
@@ -1320,8 +1492,11 @@ private:
         spec.tankPct = spec.pct;
         spec.school = SPELL_SCHOOL_FIRE;
         spec.spellId = SPELL_MT_MINE_BLAST;
-        spec.weakened = true;
+        spec.weakened = false;          // HEROIC-14 F3 (user 2026-12-05): the blast's damage is the cost, no Weakened
         spec.tag = TAG_MT_MINE;
+        // GN2 A: the bots avoid the 6 yd ring only over a Detonator's bar (RF7 I2: normal, no Detonator: always).
+        spec.blastHotOnDetonate = MineRingsHotOnDetonate(_mode);
+        spec.blastTag = TAG_MT_MINE_RING;
         BossMechanics::SpotBounds const bounds = _bounds;
         spec.configureTrigger = [bounds](MechanicRef& ref) { ref.Within(bounds); };
         spec.configureBlast = [bounds](MechanicRef& ref) { ref.Tag(TAG_MT_MINE_RING).Within(bounds); };
@@ -1335,7 +1510,10 @@ private:
         _mines.Configure(std::move(spec));
     }
 
-    // Three random players (heroic: every player) get a mine at their feet, with his stock line.
+    // Three random players (heroic: every player) get a mine at their feet, with his stock line. GN2 A (every mode,
+    // the hard mode's waves too): a mine at least 7 yd from every plate; one at a player on or by a plate lands on the
+    // line to the center, and the lob follows it. HEROIC-13 D1, R14 ruling A (heroic and the hard mode, every wave): a
+    // mine also lands at least 11 yd from the center (MineSpot), spread along that ring (MineWaveSpot).
     void LayMines(char const* why)
     {
         std::vector<Player*> players = FightPlayers();
@@ -1345,21 +1523,45 @@ private:
         Acore::Containers::RandomResize(players, n);
         ConfigureMines();       // this wave's percent (the hard mode's factor) and life
         Talk(SAY_MT_MINES);
+        // HEROIC-13 D1, R14 ruling A (heroic and the hard mode, every wave): no mine in The Big One's disc; mines
+        // pushed onto its ring in one wave spread along it (R14 N-5).
+        bool const clearDisc = MinesClearBigOneDisc(_mode);
+        std::vector<DungeonKit::Vec2> waveSpots;
         uint32 laid = 0;
+        uint32 nudged = 0;
         for (Player* player : players)
         {
-            Position const at = player->GetPosition();
-            me->CastSpell(player, SPELL_MT_MINE_LOB, true);
+            Position at = player->GetPosition();
+            DungeonKit::Vec2 const feet = DungeonKit::PlaneOf(player);
+            DungeonKit::Vec2 const spot = MineWaveSpot(feet, clearDisc, waveSpots);
+            waveSpots.push_back(spot);
+            bool const moved = DungeonKit::Distance(feet, spot) > 0.01f;
+            if (moved)
+            {
+                float z = at.GetPositionZ();
+                me->UpdateAllowedPositionZ(spot.x, spot.y, z);
+                at.Relocate(spot.x, spot.y, z);
+                ++nudged;
+                char const* const nudgeWhy = !MineClearOfPlates(feet) ? "plate" : "big-one-disc";
+                Log("mine-nudge", Acore::StringFormat("player={} from=({:.1f},{:.1f}) to=({:.1f},{:.1f}) moved={:.1f} "
+                    "why={}", player->GetName(), feet.x, feet.y, spot.x, spot.y, DungeonKit::Distance(feet, spot),
+                    nudgeWhy));
+            }
             uint32 const id = _mines.Add(me, at);
-            if (!id)
-                continue;
-            ++laid;
-            ++_minesLaid;
-            if (Creature* body = me->SummonCreature(NPC_MINE, at, TEMPSUMMON_TIMED_DESPAWN,
-                    Values().mineLifeMs + 2000))
-                _mineBodies[id] = body->GetGUID();
+            Creature* body = nullptr;
+            if (id)
+            {
+                ++laid;
+                ++_minesLaid;
+                body = me->SummonCreature(NPC_MINE, at, TEMPSUMMON_TIMED_DESPAWN, Values().mineLifeMs + 2000);
+                if (body)
+                    _mineBodies[id] = body->GetGUID();
+            }
+            me->CastSpell(moved && body ? static_cast<Unit*>(body) : static_cast<Unit*>(player), SPELL_MT_MINE_LOB,
+                true);
         }
-        Log("mines", Acore::StringFormat("why={} laid={} live={}", why, laid, _mines.Count()));
+        Log("mines", Acore::StringFormat("why={} laid={} nudged={} live={} clearDisc={}", why, laid, nudged,
+            _mines.Count(), clearDisc ? 1 : 0));
     }
 
     void MineBlasted(uint32 id, Position const& at, GuidSet const& hit, bool tripped)
@@ -1434,7 +1636,49 @@ private:
         spec.dungeon = kLogDungeon;
         spec.boss = kBoss;
         spec.name = "plate";
+        // GN2 D: in a Big One's last 5 s only the humans may hold a plate (the bots stack); with no human, it is dark.
+        // RF7 N2: The Big One's own face, opened during that pause, stays the bots' (it can still stop the next one).
+        bool const bigOneFace = FaceBomb(_mode, face) == BombType::BigOne;
+        if (!PlateForBots(_platesHumanOnly, bigOneFace, _faces[face].openedMs >= _platePauseFromMs))
+        {
+            for (Player* player : FightPlayers())
+                if (!IsBotPlayer(player))
+                    spec.who.carriers.insert(player->GetGUID());
+            if (spec.who.carriers.empty())
+            {
+                _faces[face].soak = 0;
+                return;
+            }
+        }
         _faces[face].soak = _plates.Add(me, anchor, std::move(spec));
+    }
+
+    // GN2 D: the plates turn human-only while a Big One is within its last 5 s, and back once it has blown.
+    void UpdatePlatePause()
+    {
+        bool want = false;
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done && b->type == BombType::BigOne && BigOnePausesPlates(_clockMs - b->bornMs, b->stackMs))
+                want = true;
+        if (want == _platesHumanOnly)
+            return;
+        _platesHumanOnly = want;
+        if (want)
+            _platePauseFromMs = _clockMs;
+        uint32 lit = 0;
+        for (uint32 i = 0; i < kFaceCount; ++i)
+        {
+            FaceState& f = _faces[i];
+            if (!f.open)
+                continue;
+            if (f.soak)
+                _plates.Cancel(me, f.soak);
+            f.soak = 0;
+            LightPlate(i);
+            lit += f.soak ? 1 : 0;
+        }
+        Log("plates-pause", Acore::StringFormat("humanOnly={} open={} lit={}", want ? 1 : 0,
+            OpenCount(OpenFaces()), lit));
     }
 
     // The touches the plates reported this tick (queued: never inside DwellSoaks' own loop).
@@ -1453,10 +1697,16 @@ private:
                 continue;
             }
             ShutFace(face, player, "plate");
-            me->AddAura(SPELL_MT_LOCKED_OUT, player);
+            // GN2 C3: the mode's lockout (heroic 20 s; normal and the hard mode the spell's own 30 s).
+            if (Aura* lock = me->AddAura(SPELL_MT_LOCKED_OUT, player))
+            {
+                int32 const lockMs = int32(Values().lockedOutMs);
+                lock->SetMaxDuration(lockMs);
+                lock->SetDuration(lockMs);
+            }
             ++_plateTouchesDone;
-            Log("plate", Acore::StringFormat("face={} by={} touches={}", face + 1, player->GetName(),
-                _plateTouchesDone));
+            Log("plate", Acore::StringFormat("face={} by={} touches={} lock={}ms", face + 1, player->GetName(),
+                _plateTouchesDone, Values().lockedOutMs));
             for (std::unique_ptr<ThermapluggHardMode>& package : _packages)
                 package->OnPlateTouched(*this, player, face);
         }
@@ -1476,7 +1726,11 @@ private:
             return false;
         }
         Talk(EMOTE_MT_DETONATOR);
-        Log("detonator", Acore::StringFormat("bombs={} armed={}", Bombs().size(), _mines.ArmedCount()));
+        // GN2 A: the mines this bar sets off keep the bots out of their 6 yd ring until it lands or is kicked.
+        int32 const barMs = me->GetCurrentSpellCastTime(SPELL_MT_DETONATOR);
+        uint32 const hot = _mines.HeatBlastRings(me, Ms(barMs > 0 ? uint64(barMs) : uint64(Tune::kDetonatorCastMs)),
+            true);
+        Log("detonator", Acore::StringFormat("bombs={} armed={} hot={}", Bombs().size(), _mines.ArmedCount(), hot));
         return true;
     }
 
@@ -1488,6 +1742,7 @@ private:
         for (ObjectGuid const& guid : bombs)
             ExplodeBomb(guid, "detonator", std::nullopt);
         uint32 const mines = _mines.DetonateAll(me, true);
+        _mines.CoolBlastRings(me);      // GN2 A: a mine the bar did not reach keeps only its trigger ring
         SyncMineBodies();
         Log("detonate", Acore::StringFormat("why={} bombs={} mines={}", why, bombs.size(), mines));
     }
@@ -1601,6 +1856,8 @@ private:
             Mechanic::Cancel(me, handle);
         _live.clear();
         _plates.Clear(me);
+        _platesHumanOnly = false;
+        _platePauseFromMs = 0;
         _plateTouches.clear();
         *_plateOrder = DefaultPlateOrder();
         _platePlanned.clear();
@@ -1627,7 +1884,9 @@ private:
         _arena.Reset();
         _mode = Mode::Normal;
         _clockMs = 0;
-        _faceDueMs = _overrideDueMs = _mineDueMs = _knockDueMs = _detonatorDueMs = 0;
+        _faceDueMs = _overrideDueMs = _mineDueMs = _knockDueMs = _detonatorDueMs = _statusDueMs = 0;
+        _faceHeld = false;
+        _faceHeldMs = 0;
         _lastKillLineMs = 0;
         _bombsBuilt = _blasts = _plateTouchesDone = _minesLaid = _detonations = _detonatorsStopped = 0;
     }
@@ -1650,6 +1909,8 @@ private:
         std::make_shared<BossMechanics::Ordering>(DefaultPlateOrder());
     std::vector<uint64> _platePlanned;      // the bots the last plate plan placed (SetPlatePlan, RF-1 Minor-5)
     std::vector<std::pair<uint32, ObjectGuid>> _plateTouches;
+    bool _platesHumanOnly = false;          // GN2 D: a Big One's last 5 s (UpdatePlatePause)
+    uint64 _platePauseFromMs = 0;           // when the current pause began
     DungeonKit::TwoRingMines _mines;
     std::unordered_map<uint32, ObjectGuid> _mineBodies;
     std::vector<StickyState> _stickies;
@@ -1659,10 +1920,13 @@ private:
     Mode _mode = Mode::Normal;
     uint64 _clockMs = 0;            // ms since the pull: every timer of the fight
     uint64 _faceDueMs = 0;
+    bool _faceHeld = false;         // GN2 E6: the face timer holds while every player is Locked Out
+    uint64 _faceHeldMs = 0;         // the pull's total hold (the face-resume line)
     uint64 _overrideDueMs = 0;
     uint64 _mineDueMs = 0;
     uint64 _knockDueMs = 0;
     uint64 _detonatorDueMs = 0;     // 0: no Detonator in this mode
+    uint64 _statusDueMs = 0;        // HEROIC-13 A: the next `status` line
     uint64 _lastKillLineMs = 0;
     uint32 _baseHealth = 0;         // his template health (the hard mode's 1,000,000 is undone to it)
     uint32 _bombsBuilt = 0;

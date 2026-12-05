@@ -31,6 +31,11 @@
  *                   stalker.
  *   Bots and pets   the ranged band 19 to 26 yd past the hunters' too-close line (R-1-B M1); players' melee pets
  *                   chase him without PetAI's angle to his back, the glass (R-1-B M2, KeepPetsOffTheGlass).
+ *   His back        HEROIC-8: marked "land in front" (core LandingMechanics: Ambush and Shadowstep, Kill Command, Warp
+ *                   Strike, Feral Charge - Cat land in front of him, not in the air behind); a player stranded off
+ *                   the pocket anyway (or a pet of one) is put back on its floor at the least-hit rescue spot
+ *                   (RescueStranded), and a punch lands (heroic growth) only on players in the pocket. The bots'
+ *                   Fallback ranks pocket spots first (BM SpotBounds::InsideFirst).
  *
  * Every firing logs one INFO line "gnomer-build pummeler <mechanic> ..."; `.dbtest gnomer pummeler info | state |
  * window | combo [length] | trample | round <2|3>` (the README's rows).
@@ -52,6 +57,7 @@
 #include "GnomereganRework.h"
 #include "GnomereganTestCommand.h"
 #include "InstanceScript.h"
+#include "LandingMechanics.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
 #include "MotionMaster.h"
@@ -77,8 +83,6 @@ namespace
 {
     char const* const kBossKey = "pummeler";
     uint8 constexpr kSchoolPhysical = 0;            // SPELL_SCHOOL_NORMAL
-    // Damage refused from outside the pocket: one line per this long.
-    uint32 constexpr kFilterLogMs = 5000;
 
     void PummelerLog(char const* mechanic, std::string const& detail = {})
     {
@@ -157,6 +161,7 @@ namespace
         spec.markerMs = Tune::kLiveMs.Get(heroic);
         spec.gapMs = Tune::kApartMs.Get(heroic);
         spec.drawAllAtOnce = false;
+        spec.lookAheadPunches = uint8(Tune::kLookAheadPunches.Get(heroic));     // HEROIC-8 D
         spec.pct.fill(Tune::kPunchPct.Get(heroic));
         spec.weakened = true;
         spec.callEmoteGroup = EMOTE_COMBINATION;
@@ -187,6 +192,10 @@ namespace
                 owner->HandleEmoteCommand(kPunchEmote);
         };
         extras.onHit = [](Player* player, GnomereganMachines::PunchShape shape) { Knock(player, shape); };
+        // HEROIC-8 A: a punch lands (heroic growth) only on a player in the pocket, as the damage filter counts them.
+        extras.counts = [](Player const* player) { return InThePocket(player); };
+        // R10: BM fix C on the pocket floor (normal and heroic share it): past it is the glass and the air.
+        extras.boundsInsideFirst = true;
         return extras;
     }
 }
@@ -202,12 +211,17 @@ struct npc_gnomer_pummeler_frame : public NullCreatureAI
 struct boss_crowd_pummeler_rework : public BossAI
 {
     explicit boss_crowd_pummeler_rework(Creature* creature)
-        : BossAI(creature, BOSS_CROWD_PUMMELER), _arena(PummelerArena(), LeashOptions(kBossKey)) { }
+        : BossAI(creature, BOSS_CROWD_PUMMELER), _arena(PummelerArena(), LeashOptions(kBossKey))
+    {
+        // HEROIC-8 B: his back is the air over the lower room: every teleport or leap behind him lands in front.
+        LandingMechanics::SetLandInFront(me);
+    }
 
     void Reset() override
     {
         _Reset();
         Cleanup("reset");
+        LandingMechanics::SetLandInFront(me);
         me->RemoveUnitFlag(UNIT_FLAG_DISABLE_MOVE);
         me->SetCombatMovement(false);
         me->SetHomePosition(SpotPosition());
@@ -224,9 +238,9 @@ struct boss_crowd_pummeler_rework : public BossAI
     {
         if (attacker && attacker != me && !InThePocket(attacker))
         {
-            if (damage && _now >= _filterLogAt)
+            // HEROIC-8 F: throttled per attacker, so a second filtered attacker is never hidden behind the first.
+            if (damage && _filterLog.Due(attacker->GetGUID(), _now, Tune::kFilterLogMs))
             {
-                _filterLogAt = _now + kFilterLogMs;
                 PummelerLog("damage-filtered", Acore::StringFormat("attacker={} at=({:.1f}, {:.1f}, {:.1f}) damage={}",
                     attacker->GetName(), attacker->GetPositionX(), attacker->GetPositionY(), attacker->GetPositionZ(),
                     damage));
@@ -290,6 +304,10 @@ struct boss_crowd_pummeler_rework : public BossAI
         PummelerLog("evade", Acore::StringFormat("reason={} combos={} landed={}", uint32(why), _combos, _landed));
         Cleanup("evade");
         BossAI::EnterEvadeMode(why);
+        // STAGE-HEROIC-11: he stands rooted near home, so the evade ends at once and an out-of-combat regen tick may
+        // not come before a quick re-pull. Full health now, so every pull starts the whole fight.
+        if (me->IsAlive())
+            me->SetFullHealth();
     }
 
     void JustDied(Unit* killer) override
@@ -377,6 +395,7 @@ struct boss_crowd_pummeler_rework : public BossAI
         // The fight clock and the machine move every tick, cast bar or not (L8).
         _now += diff;
         KeepPetsOffTheGlass();      // before the combination's early return: pets chase through it too
+        RescueStranded();           // HEROIC-8 A: likewise (a teleport behind him lands during a chain too)
         if (_combo)
             _combo->Update(diff);
         CheckRounds();
@@ -401,9 +420,10 @@ struct boss_crowd_pummeler_rework : public BossAI
     std::string TestState() const
     {
         return Acore::StringFormat("engaged={} heroic={} now={}ms round={} combos={} landed={} next_combo={}ms "
-            "next_trample={}ms last_length={} pet_chase_fixes={} machine: {}", _engaged ? 1 : 0, _heroic ? 1 : 0, _now,
-            _round, _combos, _landed, _comboAt > _now ? _comboAt - _now : 0, _trampleAt > _now ? _trampleAt - _now : 0,
-            _lastLength, _petChaseFixes, _combo ? _combo->Describe() : std::string("none"));
+            "next_trample={}ms last_length={} pet_chase_fixes={} rescues={} machine: {}", _engaged ? 1 : 0,
+            _heroic ? 1 : 0, _now, _round, _combos, _landed, _comboAt > _now ? _comboAt - _now : 0,
+            _trampleAt > _now ? _trampleAt - _now : 0, _lastLength, _petChaseFixes, _rescueCount,
+            _combo ? _combo->Describe() : std::string("none"));
     }
 
     std::string TestFire(int32 action, uint32 length)
@@ -695,6 +715,46 @@ private:
         _petChases.End();
     }
 
+    // HEROIC-8 A: a player on his threat list stranded off the pocket (StrandedOffThePocket: an Ambush or Shadowstep
+    // to his back from before the land-in-front marker, a bot that never falls, a player still falling into the lower
+    // room) is put back on the pocket floor (RescuePoint), at most once per Tune::kRescueRetryMs each. The damage
+    // filter zeroes everything a stranded player deals, while the Clinch's donut still reaches the air behind him.
+    // R10: those players' pets and guardians too (not totems), when they fight him.
+    void RescueStranded()
+    {
+        if (!me->IsInWorld())
+            return;
+        std::vector<Unit*> stranded;
+        for (ThreatReference const* ref : me->GetThreatMgr().GetUnsortedThreatList())
+        {
+            Unit* unit = ref->GetVictim();
+            Player* player = unit ? unit->ToPlayer() : nullptr;
+            if (!CountsAsPlayer(player))
+                continue;
+            if (!player->IsBeingTeleported()
+                && StrandedOffThePocket(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ()))
+                stranded.push_back(player);
+            for (Unit* controlled : player->m_Controlled)
+                if (controlled && controlled->IsInWorld() && controlled->IsAlive() && !controlled->IsTotem()
+                    && (controlled->GetVictim() == me || controlled->IsInCombatWith(me))
+                    && StrandedOffThePocket(controlled->GetPositionX(), controlled->GetPositionY(),
+                        controlled->GetPositionZ()))
+                    stranded.push_back(controlled);
+        }
+        Point3 const to = RescuePoint();
+        for (Unit* unit : stranded)
+        {
+            if (!_rescues.Due(unit->GetGUID(), _now, Tune::kRescueRetryMs))
+                continue;
+            ++_rescueCount;
+            PummelerLog("rescue", Acore::StringFormat("{}={} from=({:.1f}, {:.1f}, {:.1f}) to=({:.1f}, {:.1f}, "
+                "{:.1f}) past_glass={} rescues={}", unit->IsPlayer() ? "player" : "pet", unit->GetName(),
+                unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ(), to.x, to.y, to.z,
+                PastGlassFace(unit->GetPositionX(), unit->GetPositionY()) ? 1 : 0, _rescueCount));
+            unit->NearTeleportTo(to.x, to.y, to.z, to.o);
+        }
+    }
+
     // ---- helpers ---------------------------------------------------------------------------------------------------
 
     void SummonFrameStalker()
@@ -740,7 +800,9 @@ private:
         _trampleNotBefore = 0;
         _lastTrampleAt = 0;
         _noReachMs = 0;
-        _filterLogAt = 0;
+        _filterLog.Clear();
+        _rescues.Clear();
+        _rescueCount = 0;
         _combos = 0;
         _landed = 0;
         _round = 1;
@@ -768,7 +830,9 @@ private:
     uint32 _trampleNotBefore = 0;
     uint32 _lastTrampleAt = 0;
     uint32 _noReachMs = 0;
-    uint32 _filterLogAt = 0;
+    KeyedThrottle<ObjectGuid> _filterLog;       // HEROIC-8 F: the damage-filtered line, per attacker
+    KeyedThrottle<ObjectGuid> _rescues;         // HEROIC-8 A: the rescue, per player
+    uint32 _rescueCount = 0;
     uint32 _combos = 0;
     uint32 _landed = 0;
     uint32 _round = 1;

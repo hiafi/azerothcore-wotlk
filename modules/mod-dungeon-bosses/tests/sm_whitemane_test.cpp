@@ -1,12 +1,14 @@
 // Host tests for WhitemaneLogic.h (D14: High Inquisitor Whitemane, with Mograine risen, "Till Death").
 // The slice and the texts, the place (the vigil, the body, the floor, the arena), the build spec's numbers, the save
 // rules both ways (normal's two-save cap, heroic uncapped, the pair's death, her real death last), the kill order by
-// stage, Penance's picks (never the tank), the Vigil Flame's split, partner and carrier picks, a simulated flame loop
-// (four, three and two non-tanks; the tank as the backup), Seared's fade against the flare, and rule 20's window
-// numbers.
+// stage, Penance's picks (never the tank, never the flame's pair), Penance kept off the flare after a save (SM4 A1),
+// the Vigil Flame's split, partner and carrier picks, a simulated flame loop (four, three and two non-tanks; the tank
+// as the backup), Seared's fade against the flare, and rule 20's window numbers.
 #include "WhitemaneLogic.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -179,8 +181,13 @@ namespace
         CHECK(kBodyShieldMs == 6000 && Near(kBodyShieldShare, 0.5f));
         // Gap 20: Holy Smite every 4 s when nothing else is casting.
         CHECK(kSmiteGapMs == 4000);
-        // The interrupt list: Heal a reward on normal, expected on heroic, above Holy Smite.
-        CHECK(kHealKickPriority(false) > kSmiteKickPriority && kHealKickPriority(true) > kHealKickPriority(false));
+        // The interrupt list: Heal a reward on normal, expected on heroic, above Holy Smite; Smite do-not-kick (0) on
+        // heroic, so the kicks are kept for the Heal (SM4 A2).
+        CHECK(kHealKickPriority(false) > kSmiteKickPriority(false)
+            && kHealKickPriority(true) > kHealKickPriority(false));
+        CHECK(kSmiteKickPriority(false) == 1 && kSmiteKickPriority(true) == 0);
+        // A Heal refused for a school lockout waits a full cadence; other refusals retry each second.
+        CHECK(HealRetryMs(true) == kHealEveryMs && HealRetryMs(false) == kRetryMs);
         CHECK(Near(kKillTogetherPct, 10.f));
     }
 
@@ -293,6 +300,163 @@ namespace
         std::vector<std::uint64_t> const picks = PickPenance(small, 3, First);
         CHECK(picks.size() == 1 && picks[0] == 2);
         CHECK(PickPenance(std::vector<PenanceCandidate>{ { 1, true, true } }, 2, First).empty());
+        // SM4 A1 + R6 W2: never the flame's carrier (2); its sharer (3) only to fill the count. Heroic's 3 marks fall
+        // on the two others, then the sharer.
+        std::vector<PenanceCandidate> const flame{ { 1, true, true }, { 2, false, true, true },
+            { 3, false, true, false, true }, { 4, false, true }, { 6, false, true } };
+        for (int round = 0; round < 50; ++round)
+        {
+            std::vector<std::uint64_t> const flamePicks = PickPenance(flame, 3, rand);
+            CHECK(flamePicks.size() == 3);
+            std::set<std::uint64_t> const unique(flamePicks.begin(), flamePicks.end());
+            CHECK(unique.size() == 3 && unique.count(4) && unique.count(6) && unique.count(3) && !unique.count(2));
+            // Two marks: the others cover it, the sharer stays clear.
+            std::vector<std::uint64_t> const twoPicks = PickPenance(flame, 2, rand);
+            std::set<std::uint64_t> const two(twoPicks.begin(), twoPicks.end());
+            CHECK(two.size() == 2 && two.count(4) && two.count(6));
+        }
+        // Only the tank and the flame's pair left: the sharer is marked, never the carrier or the tank.
+        std::vector<std::uint64_t> const pairOnly = PickPenance(std::vector<PenanceCandidate>{ { 1, true, true },
+            { 2, false, true, true }, { 3, false, true, false, true } }, 3, First);
+        CHECK(pairOnly.size() == 1 && pairOnly[0] == 3);
+        // A dead sharer is not marked.
+        CHECK(PickPenance(std::vector<PenanceCandidate>{ { 1, true, true }, { 2, false, true, true },
+            { 3, false, false, false, true } }, 3, First).empty());
+    }
+
+    // SM4 A1: the flame's likely partner is the nearest living, unseared non-tank, at any range.
+    void TestFlameSharer()
+    {
+        std::vector<FlameCandidate> const others{ { 1, true, false, true, 1.f }, { 2, true, true, false, 2.f },
+            { 3, false, false, false, 2.5f }, { 4, true, false, false, 9.f }, { 5, true, false, false, 12.f } };
+        std::optional<std::size_t> const sharer = FlameSharer(others);
+        CHECK(sharer && others[*sharer].id == 4);   // not the tank, not Seared, not the dead; out of 6 yd is fine
+        CHECK(!FlameSharer(std::vector<FlameCandidate>{ { 1, true, false, true, 1.f } }));
+    }
+
+    // SM4 A1: a save's 1 s retries put Penance anywhere in the flare's cycle; on release it waits (when it must) so
+    // its pillars land at least kPenanceFlareClearMs before the next flare, every Penance after every save start, at
+    // the 10 s flare and the hard mode's 8 s one. Without the rule some save start lands it on the flare (the sm4h
+    // wipe). R6 W1: the cadence is whole flare periods, so the 8 s flare never gives fewer Penances than the 10 s one.
+    struct PenanceSim
+    {
+        std::uint32_t worstGapMs = 0xFFFFFFFFu;     // least time from a landing to the next flare
+        std::uint32_t marks = 0;
+        double averageEveryMs = 0.;                 // mean interval between marks after the first flare
+        double flareEveryMs = 0.;                   // mean interval between flares (a map tick's lateness included)
+    };
+
+    PenanceSim SimulatePenance(std::uint64_t saveStart, std::uint64_t saveMs, std::uint32_t flareEvery, bool rule,
+        std::uint64_t tick = 100, std::uint64_t end = 200000)
+    {
+        std::uint64_t nextFlame = kFlameFirstMs;    // the first carrier (no flare); then a flare every flareEvery
+        std::uint64_t nextPenance = kPenanceFirstMs;
+        bool carried = false;
+        std::vector<std::uint64_t> flares;
+        std::vector<std::uint64_t> marks;
+        for (std::uint64_t t = 0; t <= end + 30000; t += tick)
+        {
+            // UpdateFlame runs before UpdateInstants (the script's order).
+            if (t >= nextFlame)
+            {
+                if (carried)
+                    flares.push_back(t);
+                carried = true;
+                nextFlame = t + flareEvery;
+            }
+            if (t >= nextPenance)
+            {
+                bool const saving = t >= saveStart && t < saveStart + saveMs;
+                std::uint64_t const flareAt = carried ? nextFlame : 0;
+                if (saving)
+                    nextPenance = t + kRetryMs;
+                else if (std::uint64_t const wait = rule ? PenanceWaitsUntil(t, flareAt) : 0)
+                    nextPenance = wait;
+                else
+                {
+                    if (t <= end)
+                        marks.push_back(t);
+                    nextPenance = rule ? NextPenanceAt(t, flareAt, flareEvery) : t + kPenanceEveryMs;
+                }
+            }
+        }
+        PenanceSim out;
+        std::uint64_t firstCounted = 0;
+        std::uint64_t lastCounted = 0;
+        for (std::uint64_t const mark : marks)
+        {
+            std::uint64_t const lands = mark + kPenanceWarnMs;
+            if (flares.empty() || mark < flares.front())
+                continue;   // before the first flare: no flame carried yet
+            for (std::uint64_t const flare : flares)
+                if (flare > mark)
+                {
+                    std::uint32_t const gap = flare > lands ? static_cast<std::uint32_t>(flare - lands) : 0u;
+                    out.worstGapMs = std::min(out.worstGapMs, gap);
+                    break;
+                }
+            if (!out.marks)
+                firstCounted = mark;
+            lastCounted = mark;
+            ++out.marks;
+        }
+        if (out.marks > 1)
+            out.averageEveryMs = double(lastCounted - firstCounted) / double(out.marks - 1);
+        if (flares.size() > 1)
+            out.flareEveryMs = double(flares.back() - flares.front()) / double(flares.size() - 1);
+        return out;
+    }
+
+    void TestPenanceAfterSave()
+    {
+        // The rule itself: room before the flare marks now; too close (or the flare overdue) waits for after it.
+        CHECK(PenanceWaitsUntil(1000, 0) == 0);                     // no flame carried
+        CHECK(PenanceWaitsUntil(1000, 8000) == 0);                  // lands at 4000, 4 s clear of the flare
+        CHECK(PenanceWaitsUntil(1001, 8000) == 8000 + kPenanceAfterFlareMs);
+        CHECK(PenanceWaitsUntil(7500, 8000) == 8000 + kPenanceAfterFlareMs);
+        CHECK(PenanceWaitsUntil(8200, 8000) == 8200 + kPenanceAfterFlareMs);   // the flare is due this tick
+        // Just after a flare, at 10 s and at 8 s: it marks.
+        CHECK(PenanceWaitsUntil(10500, 20000) == 0 && PenanceWaitsUntil(8500, 16000) == 0);
+        // R6 W1: the cadence in whole flare periods.
+        CHECK(PenanceEveryMs(0) == kPenanceEveryMs && PenanceEveryMs(kFlameEveryMs) == 20000);
+        CHECK(PenanceEveryMs(8000) == 16000 && PenanceEveryMs(30000) == kPenanceEveryMs);
+        CHECK(NextPenanceAt(5000, 0, 8000) == 5000 + kPenanceEveryMs);             // no flame: the flat 20 s
+        CHECK(NextPenanceAt(8500, 16000, 8000) == 24500);                           // on the beat
+        CHECK(NextPenanceAt(8800, 16000, 8000) == 24500);                           // a tick late: snapped back
+        CHECK(NextPenanceAt(12000, 20000, 10000) == 32000);                         // mid-cycle (10 s): left as is
+
+        constexpr std::uint64_t kTick = 100;
+        bool overlapWithout = false;
+        for (std::uint32_t const every : { kFlameEveryMs, 8000u })
+            for (std::uint64_t saveStart = 30000; saveStart < 60000; saveStart += kTick)
+            {
+                PenanceSim const with = SimulatePenance(saveStart, kHerSaveMs(true), every, true, kTick);
+                CHECK(with.marks >= 8);
+                CHECK(with.worstGapMs >= kPenanceFlareClearMs - kTick);     // R6 W3: the 4 s promise
+                PenanceSim const hisSave = SimulatePenance(saveStart, kHisSaveMs(true), every, true, kTick);
+                CHECK(hisSave.worstGapMs >= kPenanceFlareClearMs - kTick);
+                if (SimulatePenance(saveStart, kHerSaveMs(true), every, false, kTick).worstGapMs < 3000)
+                    overlapWithout = true;
+            }
+        CHECK(overlapWithout);      // the test sees the bug the rule fixes
+
+        // R6 W1 cadence: over a long fight with no save, at map ticks of 50 to 400 ms (70 and 130 do not divide the
+        // timers, so the flares themselves run a little slow), Penance keeps whole flare periods: 2 flares a Penance
+        // at both 10 s and 8 s (20 s and 16 s), and the hard mode's 8 s flare gives more Penances than heroic's 10 s.
+        for (std::uint64_t const tick : { 50u, 70u, 100u, 130u, 400u })
+        {
+            PenanceSim const heroic = SimulatePenance(0, 0, kFlameEveryMs, true, tick, 300000);
+            PenanceSim const hard = SimulatePenance(0, 0, 8000u, true, tick, 300000);
+            double const slack = double(tick) / 2.;
+            CHECK(heroic.averageEveryMs <= 2. * heroic.flareEveryMs + slack);
+            CHECK(hard.averageEveryMs <= 2. * hard.flareEveryMs + slack);
+            CHECK(hard.averageEveryMs < heroic.averageEveryMs);
+            CHECK(hard.marks > heroic.marks);
+            CHECK(hard.worstGapMs >= kPenanceFlareClearMs - tick && heroic.worstGapMs >= kPenanceFlareClearMs - tick);
+            std::printf("  penance cadence tick=%llums: 10 s flare %.0f ms (%u marks), 8 s flare %.0f ms (%u marks)\n",
+                static_cast<unsigned long long>(tick), heroic.averageEveryMs, heroic.marks, hard.averageEveryMs,
+                hard.marks);
+        }
     }
 
     void TestFlareSplit()
@@ -496,6 +660,8 @@ int main()
     TestSaves();
     TestKillOrder();
     TestPenance();
+    TestFlameSharer();
+    TestPenanceAfterSave();
     TestFlareSplit();
     TestPartnerAndCarrier();
     TestFlameLoop();

@@ -9,7 +9,8 @@
  *     for the next Call. `floor` becomes every real Zone's bot bounds (`.Within`): the bots plan their spots on it.
  *     The hits are not clipped to it (SP: the corridors are inside the hooks for their first 10 yd).
  *   - Call(chain): the whole chain registered at once for the bots (one hidden real Zone per shape, the tank in every
- *     hit at the same percent, Weakened); the players see each punch's call flash (outline, in order: callFlashMs
+ *     hit at the same percent, Weakened; with lookAheadPunches, each punch's Zones that many punches before its
+ *     strike instead, HEROIC-8 D); the players see each punch's call flash (outline, in order: callFlashMs
  *     each; drawAllAtOnce: every shape from the start, numbered through onNumber) and its live marker (markerMs, the
  *     fill). The owner says callEmoteGroup. Returns the last strike in ms (0: refused: running, empty, no owner).
  *   - Update: the kit's clock; then each punch's report (onPunch with the players it hit, kReportAfterMs after its
@@ -57,6 +58,12 @@ namespace GnomereganMachines
         std::function<void(Creature* owner, uint32 index, Punch const& punch)> onStrike;
         // Per player hit, inside the registry's resolve (the hit spell's AfterHit): knockbacks and the like only.
         std::function<void(Player* hit, PunchShape shape)> onHit;
+        // HEROIC-8 A: a player hit counts toward the punch landing (heroic growth) only when this says so (unset: every
+        // player). The hit itself is not changed. Pummeler: only players in the pocket.
+        std::function<bool(Player const* hit)> counts;
+        // HEROIC-8 R10 (BM fix C, opt-in): the frame's floor bounds rank inside spots first in the bots' Fallback
+        // (SpotBounds::InsideFirst). Pummeler: its outside is the glass and the air. The hard mode fist leaves it off.
+        bool boundsInsideFirst = false;
         // The chain ended (every punch reported): its length and how many punches landed.
         std::function<void(Creature* owner, uint32 punches, uint32 landed)> onEnd;
     };

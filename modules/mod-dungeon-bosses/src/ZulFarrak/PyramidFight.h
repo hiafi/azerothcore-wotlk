@@ -238,8 +238,8 @@ namespace ZfPyramid
     // dies while Nekrum and the adds fight on). Kicks: the Offering first (required on heroic), the Witch Doctors'
     // Flash Heal (a reward), never his Shadow Bolt (a kick there locks only Shadow, but it spends the kick the
     // Offering needs); cures: Curse of Blood and Sandfury Hex (Curse), Hexed and the Scream's fear (Magic, loss of
-    // control); kill order: the Witch Doctors, the Healing Wards, the Hexmasters, the rest of his adds and the
-    // fodder, then Nekrum and him; heroic: Grievous Wound carriers healed on to 95%.
+    // control); kill order: the Witch Doctors, the Healing Wards and him, the Hexmasters, the rest of his adds and the
+    // fodder, then Nekrum; heroic: Grievous Wound carriers healed on to 95%.
     inline BossMechanics::Descriptor AltarDescriptor(bool heroic)
     {
         using namespace ZulFarrakRework;
@@ -250,12 +250,17 @@ namespace ZfPyramid
             std::chrono::milliseconds(ZfAltar::Tune::kOfferingMinMs));
         d.interrupts.emplace_back(NPC_ZF_SANDFURY_WITCH_DOCTOR, ZfStair::SPELL_FLASH_HEAL, uint8(1));
         d.interrupts.emplace_back(NPC_SEZZZIZ, ZfAltar::SPELL_SHADOW_BOLT, uint8(0));
+        // Clear 1 (2026-11-27): his adds' Shadow Bolt took 55 melee kicks the Offerings needed; never kick it here.
+        d.interrupts.emplace_back(NPC_ZF_SANDFURY_HEXMASTER, ZfStair::SPELL_HEX_SHADOW_BOLT, uint8(0));
         d.dispels.emplace_back(ZfStair::SPELL_HEXED, uint8(3), true);
         d.dispels.emplace_back(ZfAltar::SPELL_SCREAM_FEAR, uint8(2), true);
         d.dispels.emplace_back(ZfStair::SPELL_CURSE_OF_BLOOD, uint8(1));
         d.dispels.emplace_back(ZfStair::SPELL_SANDFURY_HEX, uint8(1));
         d.targets.emplace_back(NPC_ZF_SANDFURY_WITCH_DOCTOR, int8(4));
         d.targets.emplace_back(ZfStair::NPC_HEALING_WARD, int8(3));
+        // Clear 1 (2026-11-27): his adds never stop, so he is killed before the Hexmasters and the fodder (the spec's
+        // "adds before Nekrum" leaves him out); unlisted, the bots never touched him.
+        d.targets.emplace_back(NPC_SEZZZIZ, int8(3));
         d.targets.emplace_back(NPC_ZF_SANDFURY_HEXMASTER, int8(2));
         d.targets.emplace_back(NPC_ZF_SANDFURY_BERSERKER, int8(1));
         d.targets.emplace_back(NPC_SANDFURY_SLAVE, int8(1));

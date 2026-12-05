@@ -207,6 +207,28 @@ namespace
         CHECK(DrowsyCheck(5, true, false).sleep && DrowsyCheck(5, true, false).stacks == 0);
         CHECK(DrowsyCheck(6, false, true).sleep);
         CHECK(kDreamSleepMs == 2000 && kDreamingMs == 6000 && Near(kDreamingMistYd, 6.f));
+        // Fix 3 (ruling A): the melee budget. Below 3 stacks the boss's check adds the stack inside a live book mist,
+        // once a second; from 3 the melee registration's rider does (and a melee bot sees the mist and steps out);
+        // a missed Dreaming's mist gives it by its rider, so never twice; outside, nothing.
+        CHECK(kDreamMeleeLeaveStacks == 3 && kDreamMeleeLeaveStacks < kDrowsyMaxStacks);
+        CHECK(MeleeDrowsyStack(0, true, false, true) && MeleeDrowsyStack(2, true, false, true));
+        CHECK(!MeleeDrowsyStack(3, true, false, true) && !MeleeDrowsyStack(4, true, false, true));
+        CHECK(!MeleeDrowsyStack(1, true, false, false));
+        CHECK(!MeleeDrowsyStack(1, false, false, true));
+        CHECK(!MeleeDrowsyStack(1, true, true, true));
+        // A melee dipping in: 1 a second to 3 from the check, then the rider; it leaves at 3, so it has two more
+        // seconds inside (to 4) before the fifth stack sleeps it.
+        {
+            std::uint8_t melee = 0;
+            int ticks = 0;
+            while (MeleeDrowsyStack(melee, true, false, true) && ticks < 10)
+            {
+                ++melee;
+                ++ticks;
+            }
+            CHECK(melee == kDreamMeleeLeaveStacks && ticks == 3);
+            CHECK(kDrowsyMaxStacks - kDreamMeleeLeaveStacks == 2);
+        }
         // A player standing in the mist sleeps after five ticks (5 s).
         std::uint8_t stacks = 0;
         int seconds = 0;
@@ -240,10 +262,12 @@ namespace
     {
         Lcg rand;
         Vec2 const pocket = kHollisGreyPocket.XY();
+        std::span<MistCircle const> const noMists;
         // Every pick from the pocket is 10-20 yd off and on the floor table.
         for (int i = 0; i < 200; ++i)
         {
-            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, std::span<Vec2 const>(), rand);
+            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, std::span<Vec2 const>(), noMists,
+                false, rand);
             CHECK(pick && *pick < kHallFloor.size());
             if (!pick)
                 continue;
@@ -254,18 +278,84 @@ namespace
         std::vector<Vec2> books{ Vec2{ 264.f, -389.f } };
         for (int i = 0; i < 200; ++i)
         {
-            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, books, rand);
+            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, books, noMists, false, rand);
             CHECK(pick.has_value());
             if (pick)
                 CHECK(DungeonKit::Distance(books[0], kHallFloor[*pick].XY()) >= kBookSpacingYd);
         }
         // Pulled far off (55 yd away): the floor point nearest to 15 yd from him, on the hall's near side.
         Vec2 const far{ 200.f, -389.f };
-        std::optional<std::size_t> pick = PickThrowSpot(far, kHallFloor, std::span<Vec2 const>(), rand);
+        std::optional<std::size_t> pick = PickThrowSpot(far, kHallFloor, std::span<Vec2 const>(), noMists, false,
+            rand);
         CHECK(pick.has_value());
         if (pick)
             CHECK(kHallFloor[*pick].x <= 250.f);
-        CHECK(!PickThrowSpot(pocket, std::span<Point3 const>(), std::span<Vec2 const>(), rand).has_value());
+        CHECK(!PickThrowSpot(pocket, std::span<Point3 const>(), std::span<Vec2 const>(), noMists, true, rand)
+            .has_value());
+    }
+
+    // Fix 4 (small ruling): the Dream book 15 yd from every open book; every book out of every mist (+3 yd).
+    void TestThrowAroundMists()
+    {
+        Lcg rand;
+        Vec2 const pocket = kHollisGreyPocket.XY();
+        CHECK(Near(kDreamBookSpacingYd, 15.f) && Near(kThrowMistMarginYd, kMistPerPageYd));
+        // The heroic run's case (tr-20261203-072134-3): the Archimonde book open at (261, -353).
+        std::vector<Vec2> const books{ Vec2{ 261.f, -353.f } };
+        std::span<MistCircle const> const noMists;
+        int dreamPicks = 0;
+        for (int i = 0; i < 300; ++i)
+        {
+            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, books, noMists, true, rand);
+            CHECK(pick.has_value());
+            if (!pick)
+                continue;
+            float const d = DungeonKit::Distance(pocket, kHallFloor[*pick].XY());
+            CHECK(d >= kThrowMinYd && d <= kThrowMaxYd);
+            CHECK(DungeonKit::Distance(books[0], kHallFloor[*pick].XY()) >= kDreamBookSpacingYd);
+            ++dreamPicks;
+        }
+        CHECK(dreamPicks == 300);
+        // A page-3 Dream mist (12 yd) on a book at (270, -356): no book lands inside 15 yd of it.
+        std::vector<Vec2> const dreamOpen{ Vec2{ 270.f, -356.f } };
+        std::array<MistCircle, 1> const mist{ { { Vec2{ 270.f, -356.f }, MistRadius(3) } } };
+        for (int i = 0; i < 300; ++i)
+        {
+            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, dreamOpen, mist, false, rand);
+            CHECK(pick.has_value());
+            if (pick)
+                CHECK(DungeonKit::Distance(mist[0].center, kHallFloor[*pick].XY())
+                    >= mist[0].radiusYd + kThrowMistMarginYd);
+        }
+        // Nothing fits the Dream spacing (books everywhere round him): it relaxes to 6 yd, still out of the mist.
+        std::vector<Vec2> crowd;
+        std::size_t ring = 0;
+        for (Point3 const& p : kHallFloor)
+        {
+            float const d = DungeonKit::Distance(pocket, p.XY());
+            if (d >= kThrowMinYd && d <= kThrowMaxYd && ring++ % 4 == 0)
+                crowd.push_back(p.XY());
+        }
+        CHECK(!crowd.empty());
+        std::array<MistCircle, 1> const smallMist{ { { Vec2{ 264.f, -389.f }, 4.f } } };
+        for (int i = 0; i < 100; ++i)
+        {
+            std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, crowd, smallMist, true, rand);
+            CHECK(pick.has_value());
+            if (!pick)
+                continue;
+            CHECK(DungeonKit::Distance(smallMist[0].center, kHallFloor[*pick].XY()) >= 4.f + kThrowMistMarginYd);
+        }
+        // A mist over the whole ring: the margin is dropped and he still throws (10-20 yd).
+        std::array<MistCircle, 1> const everywhere{ { { pocket, 40.f } } };
+        std::optional<std::size_t> pick = PickThrowSpot(pocket, kHallFloor, std::span<Vec2 const>(), everywhere, true,
+            rand);
+        CHECK(pick.has_value());
+        if (pick)
+        {
+            float const d = DungeonKit::Distance(pocket, kHallFloor[*pick].XY());
+            CHECK(d >= kThrowMinYd && d <= kThrowMaxYd);
+        }
     }
 
     void TestWindows()
@@ -298,6 +388,7 @@ int main()
     TestDrowsy();
     TestKillOrder();
     TestThrow();
+    TestThrowAroundMists();
     TestWindows();
     return Report("sm_hollis_grey_test");
 }

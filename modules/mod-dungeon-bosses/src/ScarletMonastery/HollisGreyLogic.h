@@ -13,9 +13,11 @@
  *              (the Infernal's Immolation, the adds' melee, Drowsy's 10%) are named in the report
  *   Shelf      LB1's shuffled shelf: six books in a random order, no repeat until all six are read
  *   Pages      LB1a: a page every 10 s a book stays open (normal stops at page 3), what each story does per page
- *   Picks      the throw spot (10 to 20 yd from him, on the hall's floor, apart from the open books), the adds'
+ *   Picks      the throw spot (10 to 20 yd from him, on the hall's floor, apart from the open books, the Dream book
+ *              15 yd apart, out of every mist), the adds'
  *              first target (the nearest tank, else the nearest player), the kill order by page
- *   Drowsy     LB6's stacks: one a second inside the mist, one off a second outside, the sleep at five
+ *   Drowsy     LB6's stacks: one a second inside the mist, one off a second outside, the sleep at five; the melee
+ *              budget (they close the Dream book and step out at 3)
  *   Geometry   the hall's floor points (NAVMESH, a 3 yd grid with 1.5 yd of clearance), its bot bounds
  */
 
@@ -169,6 +171,11 @@ namespace SmHollisGrey
     inline constexpr float kThrowMinYd = 10.f;
     inline constexpr float kThrowMaxYd = 20.f;
     inline constexpr float kBookSpacingYd = 6.f;      // never on top of another open book (relaxed when nothing fits)
+    // SM heroic pass 2, fix 4 (small ruling): the Dream book lands at least 15 yd from every open book, and every book
+    // lands outside every current mist by one page's growth (kMistPerPageYd), so a mist does not swallow it on the
+    // next page. Both relaxed, in that order, when nothing fits (PickThrowSpot).
+    inline constexpr float kDreamBookSpacingYd = 15.f;
+    inline constexpr float kThrowMistMarginYd = 3.f;
     inline constexpr float kBookHoverYd = 1.2f;       // above the floor: melee reach it, it hangs open
 
     // LB1a Turning the page: every 10 s a book stays open; normal stops at page 3 (heroic: no cap, 0).
@@ -243,6 +250,12 @@ namespace SmHollisGrey
     inline constexpr std::uint32_t kDreamingMs = 6000;
     inline constexpr float kDreamingMistYd = 6.f;
     inline constexpr std::uint8_t kDreamingDispelPriority = 2;  // expected
+    // SM heroic pass 2, fix 3 (designer ruling A, the Drowsy budget): melee close the Dream book by stepping into its
+    // mist and step out at 3 Drowsy stacks. The book's mist is two registrations: everyone but the melee damage
+    // dealers (the drawn one, Drowsy as its rider), and the melee at 3 stacks and up (undrawn, the same rider), so a
+    // melee bot sees the mist only from 3 stacks. Below 3 a melee player inside gets the stack from the boss's own
+    // Drowsy check instead (MeleeDrowsyStack). Normal too: normal has the same melee-proof Dream book.
+    inline constexpr std::uint8_t kDreamMeleeLeaveStacks = 3;
 
     // LB7 Aftermath of the Second War: 3 s after opening, every 10 s, a phantom grunt charges a random player (+1 a
     // page): a line 6 yd wide from the book through the player to the wall, 3 s marker, 50% / 60% Physical.
@@ -457,6 +470,15 @@ namespace SmHollisGrey
         return { stacks, false };
     }
 
+    // Fix 3, the Drowsy budget: a melee damage dealer inside a book's Dream mist below kDreamMeleeLeaveStacks is not
+    // eligible for any mist registration that would give the stack, so the boss's check adds it once a second (the
+    // mist's own tick rate). From kDreamMeleeLeaveStacks the melee registration's rider takes over; inside a missed
+    // Dreaming's mist (everyone eligible) the rider already gives it.
+    constexpr bool MeleeDrowsyStack(std::uint8_t stacks, bool insideBookMist, bool insideOtherMist, bool tick)
+    {
+        return tick && insideBookMist && !insideOtherMist && stacks < kDreamMeleeLeaveStacks;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // The kill order (F45: highest page first) and the adds' first target
     // ----------------------------------------------------------------------------------------------------------------
@@ -552,27 +574,47 @@ namespace SmHollisGrey
         { 279.0f, -404.0f, 21.0f }, { 279.0f, -407.0f, 21.0f },
     } };
 
-    // LB1's throw spot: a random floor point 10 to 20 yd from him (`from`) and at least kBookSpacingYd from every open
-    // book; with none there, the spacing is dropped; with still none (he was pulled far off), the floor point nearest
-    // to 15 yd from him. nullopt only for an empty floor list. `rand(n)` returns [0, n).
+    // A live Dream mist (a book's or a missed Dreaming's): its center and current radius.
+    struct MistCircle
+    {
+        Vec2 center;
+        float radiusYd = 0.f;
+    };
+
+    // LB1's throw spot: a random floor point 10 to 20 yd from him (`from`), at least kBookSpacingYd from every open
+    // book (kDreamBookSpacingYd when `dream`, the book thrown is the Dream book) and kThrowMistMarginYd outside every
+    // mist in `mists` (fix 4). With none there, the Dream spacing drops to kBookSpacingYd, then the spacing goes, then
+    // the mist margin; with still none (he was pulled far off), the floor point nearest to 15 yd from him. nullopt only
+    // for an empty floor list. `rand(n)` returns [0, n).
     template <class Rand>
     std::optional<std::size_t> PickThrowSpot(Vec2 from, std::span<Point3 const> floor, std::span<Vec2 const> books,
-        Rand&& rand)
+        std::span<MistCircle const> mists, bool dream, Rand&& rand)
     {
         if (floor.empty())
             return std::nullopt;
-        for (bool const spaced : { true, false })
+        struct Pass
+        {
+            float spacingYd;
+            bool avoidMists;
+        };
+        std::array<Pass, 4> const passes{ { { dream ? kDreamBookSpacingYd : kBookSpacingYd, true },
+            { kBookSpacingYd, true }, { 0.f, true }, { 0.f, false } } };
+        for (Pass const& pass : passes)
         {
             std::vector<std::size_t> pool;
             for (std::size_t i = 0; i < floor.size(); ++i)
             {
-                float const d = DungeonKit::Distance(from, floor[i].XY());
+                Vec2 const at = floor[i].XY();
+                float const d = DungeonKit::Distance(from, at);
                 if (d < kThrowMinYd || d > kThrowMaxYd)
                     continue;
                 bool clear = true;
-                if (spaced)
-                    for (Vec2 const& b : books)
-                        if (DungeonKit::Distance(b, floor[i].XY()) < kBookSpacingYd)
+                for (Vec2 const& b : books)
+                    if (DungeonKit::Distance(b, at) < pass.spacingYd)
+                        clear = false;
+                if (pass.avoidMists)
+                    for (MistCircle const& m : mists)
+                        if (DungeonKit::Distance(m.center, at) < m.radiusYd + kThrowMistMarginYd)
                             clear = false;
                 if (clear)
                     pool.push_back(i);

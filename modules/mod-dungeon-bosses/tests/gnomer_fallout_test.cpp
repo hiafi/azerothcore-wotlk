@@ -6,6 +6,7 @@
 #include "check.h"
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 using namespace GnomereganRework;
 using namespace GnomerFallout;
@@ -225,8 +226,13 @@ namespace
         CHECK(Near(SaturatedFactor(false), 1.f) && Near(SaturatedFactor(true), 1.5f));
         // Half-Life: 0.5% of his maximum health per dose shed.
         CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 0) == 0);
-        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 29167);
-        CHECK(HalfLifeHeal(Health::kViscousFallout.normal, 1) == 330);
+        // HEROIC-2 G (option A): 0.25% of his maximum health per dose shed (was 0.5%).
+        CHECK(Near(Tune::kHalfLifeHealPctPerDose, 0.25f));
+        // HEROIC-3 ruling A: his heroic health is 466,667 (350,000 x4/3, no +25%).
+        CHECK(Health::kViscousFallout.heroic == 466667);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 10) == 11667);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.heroic, 20) == 23333);
+        CHECK(HalfLifeHeal(Health::kViscousFallout.normal, 1) == 165);
         // RF-1 Minor-2: the bots' shapes warn for the bar's real length (a slowed 3 s bar runs about 4.8 s).
         CHECK(HalfLifeBarMs(4800) == 4800);
         CHECK(HalfLifeBarMs(3000) == Tune::kHalfLifeCastMs);
@@ -255,11 +261,21 @@ namespace
         CHECK(n.volleys == 5);
         CHECK(n.oozes == 8);
         CHECK(n.halfLifes == 0);
-        // Heroic, 90 s: Volleys every 12 s (7), Half-Life at 30, 60, 90 (3).
+        // Heroic, 90 s: Volleys every 12 s (7), Half-Life at 30, 65 (slipped off the 60 s beat), 90 (3).
         BeatCounts h = SimulateBeats(true, 90000);
         CHECK(h.volleys == 7);
         CHECK(h.halfLifes == 3);
         CHECK(h.oozes == 9);
+        // HEROIC-2 C: Half-Life never starts on the beat (60, 120, 180 slip 5 s); the 30 s slots hold.
+        BeatCounts h3 = SimulateBeats(true, 200000);
+        std::vector<std::uint64_t> const want{ 30000, 65000, 90000, 125000, 150000, 185000 };
+        CHECK(h3.halfLifeAt == want);
+        for (std::uint64_t at : h3.halfLifeAt)
+            for (std::uint64_t beat = Tune::kBeatFirstMs.heroic; beat <= 200000; beat += Tune::kBeatEveryMs.heroic)
+            {
+                CHECK(!(at >= beat && at < beat + Tune::kHalfLifeBeatSlipMs));
+                CHECK(!(beat > at && beat <= at + Tune::kHalfLifeCastMs + Tune::kHalfLifeBeatGuardMs));
+            }
         // A beat that fired late never starves the next (RB-17).
         Beat b;
         b.Start(0, 1000, 10000);
@@ -273,6 +289,33 @@ namespace
         CHECK(b.InMs(20000) == 5000);
         b.Stop();
         CHECK(!b.Due(99999) && b.InMs(0) == 0);
+
+        // HEROIC-2 C: HalfLifeClearOfBeat and Beat::Slip.
+        Beat volley;
+        volley.Start(0, 12000, 12000);
+        CHECK(!volley.fired);
+        CHECK(HalfLifeClearOfBeat(5000, volley) == 5000);       // nothing fired, the beat 7 s away
+        volley.Fired(12000);
+        volley.Fired(24000);            // next due 36000, last 24000
+        CHECK(volley.fired && volley.last == 24000 && volley.due == 36000);
+        CHECK(HalfLifeClearOfBeat(30000, volley) == 30000);     // 6 s after, 6 s before: clear
+        CHECK(HalfLifeClearOfBeat(28000, volley) == 29000);     // fired 4 s ago: 5 s after it
+        CHECK(HalfLifeClearOfBeat(32000, volley) == 41000);     // next beat inside bar + guard: 5 s after it
+        CHECK(HalfLifeClearOfBeat(31000, volley) == 31000);     // ends at 34 s, guard to 35 s: clear of 36 s
+        volley.Fired(36000);
+        CHECK(HalfLifeClearOfBeat(36000, volley) == 41000);     // on the beat: 5 s after
+        CHECK(HalfLifeClearOfBeat(41000, volley) == 41000);
+        CHECK(HalfLifeClearOfBeat(43000, volley, 4000) == 53000);   // a stretched bar: 48 s is inside 43 + 4 + 1
+        Beat hl;
+        hl.Start(0, 30000, 30000);
+        hl.Fired(30000);                // next 60000
+        hl.Slip(65000);
+        CHECK(hl.Due(65000) && !hl.Due(64999) && hl.slipped && hl.slot == 60000);
+        hl.Slip(66000);                 // a second slip keeps the first slot
+        CHECK(hl.slot == 60000);
+        hl.Retry(66000, Tune::kHalfLifeRetryMs);      // a refused bar keeps the slot too
+        hl.Fired(67000);
+        CHECK(!hl.slipped && hl.due == 90000 && hl.last == 67000);
     }
 
     void TestPools()
@@ -305,6 +348,23 @@ namespace
         CHECK(pools.Contains(13000, { c.x + 7.5f, c.y }, z));
         CHECK(pools.GrowthDue(22000).size() == 1);
         CHECK(!pools.SetRadius(slough, 3.f) || pools.Find(slough)->radius >= 8.f);     // never shrinks
+        // HEROIC-3 ruling A: growth stops at +5 yd (r 12).
+        CHECK(Near(Tune::kSloughGrowCapYdH, 5.f) && Near(Tune::kSloughMaxYdH, 12.f));
+        CHECK(Near(SloughGrowTo(7.f), 8.f) && Near(SloughGrowTo(11.f), 12.f) && Near(SloughGrowTo(11.5f), 12.f));
+        CHECK(Near(SloughGrowTo(12.f), 12.f) && Near(SloughGrowTo(13.f), 13.f));       // at (or past) the cap: stays
+        {
+            float r = Tune::kSloughYd;
+            std::uint32_t steps = 0;
+            while (SloughGrowTo(r) > r)
+            {
+                r = SloughGrowTo(r);
+                ++steps;
+            }
+            CHECK(steps == 5 && Near(r, 12.f));
+        }
+        CHECK(pools.StopGrowth(slough) && !pools.Find(slough)->grows);
+        CHECK(pools.GrowthDue(10000000).empty());
+        CHECK(!pools.StopGrowth(9999));
         // Fight-long: never pruned.
         CHECK(pools.Prune(10000000).empty());
         // A normal Slough does not grow.
@@ -317,20 +377,20 @@ namespace
         pools.Clear();
         CHECK(pools.Size() == 0);
 
-        // Space math (SP): heroic, a Slough every 12 s growing 1 yd per 10 s; at 90 s the seven Sloughs sum to about
-        // 2,900 sq yd (the spec's figure; overlaps counted twice).
+        // Space math (SP): heroic, a Slough every 12 s growing 1 yd per 10 s up to r 12; at 90 s the seven Sloughs
+        // sum to about 2,400 sq yd (2,900 uncapped, the spec's figure; overlaps counted twice).
         PoolSet heroic;
         float sum = 0.f;
         for (std::uint32_t t = 12000; t <= 84000; t += 12000)
         {
             std::uint32_t const grownSteps = (90000 - (t + Tune::kSloughSwellMs)) / Tune::kSloughGrowEveryMsH;
-            float const r = Tune::kSloughYd + Tune::kSloughGrowYdH * float(grownSteps);
+            float const r = std::min(Tune::kSloughYd + Tune::kSloughGrowYdH * float(grownSteps), Tune::kSloughMaxYdH);
             heroic.Add(t, PoolKind::Slough, { float(t) / 1000.f, 0.f }, z, r, Tune::kSloughSwellMs, 0, 0);
             sum += PoolArea(r);
         }
         CHECK(heroic.Count(PoolKind::Slough) == 7);
         CHECK(Near(heroic.AreaSum(), sum, 1.f));
-        CHECK(sum > 2500.f && sum < 3300.f);
+        CHECK(sum > 2300.f && sum < 2500.f);
     }
 
     void TestDrillTags()
@@ -343,7 +403,8 @@ namespace
         // The drill's numbers (MechanicDrill.h kGnSloughYd, kGnVolleyPoolYd, kGnOozeYd, kGnHalfLifeStacks,
         // kGnHalfLifeYd, kGnMeltdownYd).
         CHECK(Near(Tune::kSloughYd, 7.f) && Near(Tune::kVolleyPoolYd, 4.f) && Near(Tune::kOozeYd, 5.f));
-        CHECK(Tune::kHalfLifeBotStacks == 8 && Near(Tune::kHalfLifeYd, 10.f) && Near(Tune::kMeltdownYd, 6.f));
+        // HEROIC-2 D: 4 here; MechanicDrill.h kGnHalfLifeStacks (mod-boss-mechanics) still says 8 until BM follows.
+        CHECK(Tune::kHalfLifeBotStacks == 4 && Near(Tune::kHalfLifeYd, 10.f) && Near(Tune::kMeltdownYd, 6.f));
         // Texts: groups 0-4 as SP prints them (rule 35).
         CHECK(EMOTE_SLOUGH == 0 && EMOTE_SICKNESS == 1 && EMOTE_HALF_LIFE == 2 && EMOTE_LEAKING == 3
             && EMOTE_MELTDOWN == 4);

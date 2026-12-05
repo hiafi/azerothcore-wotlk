@@ -24,6 +24,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <vector>
 
 namespace SmDoan
 {
@@ -262,6 +264,99 @@ namespace SmDoan
     constexpr bool BubbleBroken(std::uint32_t anchorsRaised, std::uint32_t anchorsStanding)
     {
         return anchorsRaised > 0 && anchorsStanding == 0;
+    }
+
+    // DN3: a Mark started now is still carried (kMarkMs) or its heroic pool still forming (kPoolFormMs) when the next
+    // bubble is due: it waits until the bubble or Overloaded window is over, so "never during the bubble" covers where
+    // it lands too (STAGE-HEROIC-4-SM2 fix C1: the 15 s Mark resolved on the 20 s bubble).
+    inline constexpr std::uint32_t kMarkBubbleClearMs = kMarkMs + kPoolFormMs;
+    constexpr bool MarkMeetsBubble(bool bubbleOn, std::uint64_t bubbleDueMs, std::uint64_t nowMs)
+    {
+        return bubbleOn && bubbleDueMs < nowMs + kMarkBubbleClearMs;
+    }
+
+    // R6 D1: a Mark that fires on its beat (at most a map tick or two late) keeps the clock's start-to-start cadence
+    // (BeatClock::Fired, no drift); one C1 held past its beat restarts from now (BeatClock::Start), so a long hold is
+    // never followed by a second Mark a moment later.
+    inline constexpr std::uint32_t kMarkOnBeatMs = 1000;
+    constexpr bool MarkOnBeat(std::uint64_t dueMs, std::uint64_t nowMs)
+    {
+        return nowMs < dueMs + kMarkOnBeatMs;
+    }
+
+    // DN3: the anchor spots a Mark's drop spot keeps off (fix C2): the spots the bubble up now stands on, or else the
+    // ones the next bubble raises (a pool lives 30 s, about one bubble cadence). R6 D4, the hard mode: its pools are
+    // permanent, so they outlive into the bubble after a further miss (one more anchor), and its shard takes the first
+    // free spot after the anchors (one more spot).
+    constexpr std::uint32_t AnchorSpotsInUse(bool heroic, bool bubbleActive, std::uint32_t raisedNow,
+        std::uint32_t misses, std::uint32_t extra, bool hardMode = false)
+    {
+        std::uint32_t const next = AnchorCount(heroic, misses + (hardMode ? 1u : 0u), extra);
+        std::uint32_t const n = (bubbleActive && raisedNow > next ? raisedNow : next) + (hardMode ? 1u : 0u);
+        return n > kAnchorSpotCount ? kAnchorSpotCount : n;
+    }
+    // A Mark's drop spot stays this far from an anchor spot: a pool's radius and a melee's room round the anchor.
+    inline constexpr float kMarkAnchorMarginYd = 5.f;
+
+    // DN1 the bots' anchor plan (STAGE-HEROIC-4-SM2 fix A): left to the descriptor's one generic entry every bot broke
+    // ties on the lowest guid, so all five walked to the same anchor, one after another, and melee spent most of the
+    // bar walking. A seeker is a live non-healer group member: where it stands and whether it fights in melee (the
+    // tank counts as melee).
+    struct AnchorSeeker
+    {
+        Vec2 at;
+        bool melee = false;
+    };
+
+    // Each seeker's anchor (an index into `anchors`, parallel to `seekers`; -1 when there is no anchor). Greedy
+    // nearest-first in rounds: in a round every anchor takes at most one seeker, the melee and the tank claim first
+    // (the anchors near Doan, where they stand), then the casters take what is left (their range covers the far
+    // ones). Seekers left over when every anchor is taken start the next round, so the anchors share them evenly.
+    // Ties go to the lower seeker, then the lower anchor (deterministic).
+    inline std::vector<int> AssignAnchors(std::vector<AnchorSeeker> const& seekers, std::vector<Vec2> const& anchors)
+    {
+        std::vector<int> plan(seekers.size(), -1);
+        if (anchors.empty())
+            return plan;
+        std::size_t left = seekers.size();
+        while (left > 0)
+        {
+            std::vector<bool> taken(anchors.size(), false);
+            std::size_t takenCount = 0;
+            for (bool const meleePass : { true, false })
+            {
+                while (takenCount < anchors.size())
+                {
+                    float best = std::numeric_limits<float>::max();
+                    std::size_t bestSeeker = seekers.size();
+                    std::size_t bestAnchor = anchors.size();
+                    for (std::size_t i = 0; i < seekers.size(); ++i)
+                    {
+                        if (plan[i] >= 0 || seekers[i].melee != meleePass)
+                            continue;
+                        for (std::size_t j = 0; j < anchors.size(); ++j)
+                        {
+                            if (taken[j])
+                                continue;
+                            float const d = DungeonKit::Distance(seekers[i].at, anchors[j]);
+                            if (d < best)
+                            {
+                                best = d;
+                                bestSeeker = i;
+                                bestAnchor = j;
+                            }
+                        }
+                    }
+                    if (bestSeeker == seekers.size())
+                        break;
+                    plan[bestSeeker] = static_cast<int>(bestAnchor);
+                    taken[bestAnchor] = true;
+                    ++takenCount;
+                    --left;
+                }
+            }
+        }
+        return plan;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

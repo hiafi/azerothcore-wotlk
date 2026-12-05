@@ -29,7 +29,7 @@ the Sticky Bomb are not dispellable and go through immunities (rule 27).
   214492  Walking Bomb Effect    MT3 the blast (resolve copy, Fire)
   214493  Walking Bomb Effect    the explosion's look
   214494  Walking Bomb Effect    the ground flash (The Big One, the Sticky Bomb)
-  214495  Locked Out             MT4 30 s after a plate touch
+  214495  Locked Out             MT4 30 s after a plate touch (the boss sets heroic's 20 s)
   214496  Throw Bomb             MT5 the lob (and the Sticky Bomb's)
   214497  Land Mine              MT5 the mine's blast (resolve copy, Fire)
   214498  Land Mine              MT5 the mine body's explosion
@@ -216,7 +216,7 @@ bomb_mark_214491 = _debuff_state(
 resolve_copy(
     214492, 'Walking Bomb Effect', School.FIRE, 'A Walking Bomb explodes.',
     f'{_D6}, MT3 and MT8: a Walking Bomb within 3 yd of its target (or killed, heroic) blows up: everyone within 8 yd, '
-    'the tank included, 40% (heroic 60%, hard mode 70%) of the reference row (the tank row on the tank) and Weakened, '
+    'the tank included, 40% (heroic 60%, hard mode 70%) of the reference row (the tank row on the tank), no Weakened, '
     'through DungeonKit::RegistryHit (registry tag 73). Resolve copy (Fire) of the stock Walking Bomb Effect 11504.',
     icon=_ICON_BOMB,
 )
@@ -240,9 +240,10 @@ blast_flash_214494 = self_visual(
 locked_out_214495 = _debuff_state(
     214495, 'Locked Out', LOCKED_OUT_MS, 'Locked out of the shut-off plates.',
     'You shut a bomb chute. The plates ignore you until this ends.',
-    f'{_D6}, MT4: a player who touches a glowing plate shuts its face and is Locked Out for 30 s (every mode, ruling '
-    '53): the plates ignore them (DwellSoaks excludeAura, so no bot claims one either). V\'s MT_LOCKED_OUT (SV 1845, '
-    'Petrification\'s dark gray tint). Not dispellable (rule 27: a cure would let one runner shut every face).',
+    f'{_D6}, MT4: a player who touches a glowing plate shuts its face and is Locked Out for 30 s (normal and the hard '
+    'mode; the boss sets heroic\'s 20 s, GN2 C3): the plates ignore them (DwellSoaks excludeAura, so no bot claims '
+    'one either). V\'s MT_LOCKED_OUT (SV 1845, Petrification\'s dark gray tint). Not dispellable (rule 27: a cure '
+    'would let one runner shut every face).',
     icon=_ICON_LOCKED_OUT, visual=MT_LOCKED_OUT,
 )
 
@@ -259,7 +260,7 @@ mine_lob_214496 = _unit_visual(
 resolve_copy(
     214497, 'Land Mine', School.FIRE, 'A land mine goes off.',
     f'{_D6}, MT5: an armed mine set off by a player half a second inside its 3 yd ring (or by the Remote Detonator) '
-    'hits everyone in its 6 yd ring: 40% (heroic 60%, hard mode 70%) and Weakened (KT-G TwoRingMines, registry tag '
+    'hits everyone in its 6 yd ring: 40% (heroic 60%, hard mode 70%), no Weakened (KT-G TwoRingMines, registry tag '
     '75). Bombs and puddles never set one off (ruling 42). Resolve copy (Fire).',
     icon=_ICON_LAND_MINE,
 )
@@ -316,7 +317,7 @@ detonator_214500 = spell(
 
 resolve_copy(
     214501, 'Incendiary Bomb', School.FIRE, 'An Incendiary Bomb explodes.',
-    f'{_D6}, MT9 (heroic face 02): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) that also leaves a '
+    f'{_D6}, MT9 (heroic face 02): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) that also leaves a '
     'fire patch. Resolve copy (Fire).',
     icon=_ICON_FIRE_BOMB,
 )
@@ -351,7 +352,7 @@ fire_patch_cast_214504 = self_visual(
 
 resolve_copy(
     214505, 'Frost Bomb', School.FROST, 'A Frost Bomb explodes.',
-    f'{_D6}, MT10 (heroic face 03): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) with the 3 s root '
+    f'{_D6}, MT10 (heroic face 03): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) with the 3 s root '
     '(214506) on everyone hit. Resolve copy (Frost).',
     icon=_ICON_FROST_NOVA,
 )
@@ -377,7 +378,7 @@ frost_root_214506 = spell(
 
 resolve_copy(
     214507, 'Radioactive Bomb', School.NATURE, 'A Radioactive Bomb explodes.',
-    f'{_D6}, MT11 (heroic face 04): the Walking Bomb\'s blast (60%, hard mode 70%, Weakened, 8 yd) with a stack of '
+    f'{_D6}, MT11 (heroic face 04): the Walking Bomb\'s blast (60%, hard mode 70%, 8 yd) with a stack of '
     'the Radioactive Poison (214508) on everyone hit. Resolve copy (Nature).',
     icon=_ICON_POISON,
 )
@@ -408,8 +409,9 @@ scripted_by(radio_poison_214508, 'spell_dungeon_refflat_periodic')
 sticky_214509 = _debuff_state(
     214509, 'Sticky Bomb', STICKY_FUSE_MS, 'A Sticky Bomb latches on.',
     'A bomb is stuck to you. Get away from your group before it goes off.',
-    f'{_D6}, MT12 (heroic face 05): no unit: every 8 s while face 05 is open a bomb is lobbed from the face onto a '
-    'random player, the tank included (emote line 6). 5 s later it goes off on everyone else within 8 yd (214510, the '
+    f'{_D6}, MT12 (heroic face 05): no unit: while face 05 is open a bomb is lobbed from the face onto a random '
+    'player, the tank included (emote line 6), 2 s after it opens, then every 10 s (hard mode every 8 s; GN2 face '
+    'cadence). 5 s later it goes off on everyone else within 8 yd (214510, the '
     'registry RunOut, tag 78). V\'s MT_STICKY (SV 10692, Living Bomb\'s state). Not dispellable (rule 27).',
     icon=_ICON_FIRE_BOMB, visual=MT_STICKY,
 )

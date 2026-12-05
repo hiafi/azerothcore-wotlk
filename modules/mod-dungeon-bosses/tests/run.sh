@@ -226,6 +226,19 @@ for cxx in "${compilers[@]}"; do
   done
 done
 
+# HEROIC-8 B: core's "land in front" marker (src/server/game/Entities/Unit/LandingMechanics.h, pure angle rules) on
+# Crowd Pummeler's pocket.
+core_unit="$(dirname "$(dirname "$root")")/src/server/game/Entities/Unit"
+if [[ -f "$core_unit/LandingMechanics.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    echo "== $cxx landing_marker_test"
+    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$core_unit" \
+      -I "$here" "$here/landing_marker_test.cpp" -o "$out/landing_marker_test-$cxx"
+    if ! "$out/landing_marker_test-$cxx"; then status=1; fi
+  done
+else
+  echo "== skip landing_marker_test (no core LandingMechanics.h next to the module)"
+fi
 # WP-KT-B1: the kit's flex rules against mod-dungeon-difficulties' FlexMath.h, when DD's source is on hand.
 dd_src="${DD_SRC:-$(dirname "$root")/mod-dungeon-difficulties/src}"
 if [[ -f "$dd_src/FlexMath.h" ]]; then
@@ -264,6 +277,17 @@ if [[ -f "$bm_src/MechanicAssign.h" ]]; then
   done
 else
   echo "== skip gnomer_plate_plan_bm_test (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# STAGE-HEROIC-11 A and B (Gnomeregan): the Mobile Alert System heroic's look-ahead trap on BM's solver.
+if [[ -f "$bm_src/MechanicSolver.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    echo "== $cxx gnomer_alert_bm_test"
+    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" \
+      -I "$here" "$here/gnomer_alert_bm_test.cpp" -o "$out/gnomer_alert_bm_test-$cxx"
+    if ! "$out/gnomer_alert_bm_test-$cxx"; then status=1; fi
+  done
+else
+  echo "== skip gnomer_alert_bm_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # WP-B10: Emberseer's pulses against BM's solver and brain model (the bots' ring and nova hits).
 if [[ -f "$bm_src/MechanicFront.h" && -f "$bm_src/../tests/brain_model.h" ]]; then

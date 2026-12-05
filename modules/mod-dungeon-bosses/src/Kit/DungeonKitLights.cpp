@@ -67,6 +67,8 @@ namespace DungeonKit
         _lit = _darkLeftMs == 0;
         _elapsedMs = 0;
         _spotted = 0;
+        _lateAhead = false;
+        _earlyAhead = { MsOf(_spec.lookAhead), MsOf(_spec.lookAheadStep) };
         _latch.Clear();
         _active = true;
 
@@ -113,9 +115,10 @@ namespace DungeonKit
         _aheadLeftMs = MsOf(_spec.lookAheadStep);
         _syncLeftMs = kSyncMs;
         Say(_spec, "start", Acore::StringFormat("count={} bearing={:.0f}deg speed={:.1f}deg/s dir={} "
-            "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms", _clock.Count(), _clock.Bearing() * 180.f / kPi,
-            _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd, _darkLeftMs, MsOf(_spec.life),
-            MsOf(_spec.lookAhead)));
+            "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms ahead-reach={:.0f}yd", _clock.Count(),
+            _clock.Bearing() * 180.f / kPi, _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd,
+            _darkLeftMs, MsOf(_spec.life), MsOf(_spec.lookAhead),
+            LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd)));
         return true;
     }
 
@@ -172,8 +175,22 @@ namespace DungeonKit
         if (_lit)
             Judge(owner, at, spotted);
 
+        uint32 const lateAfter = MsOf(_spec.lookAheadLateAfter);
+        bool const switchAhead = !_lateAhead && lateAfter && MsOf(_spec.lookAheadLate) && _elapsedMs >= lateAfter;
+        if (switchAhead)
+        {
+            _lateAhead = true;
+            ApplyLateWindow();
+            Say(_spec, "ahead", Acore::StringFormat("after={}ms ahead={}ms step={}ms", _elapsedMs,
+                MsOf(_spec.lookAhead), MsOf(_spec.lookAheadStep)));
+        }
         uint32 const step = MsOf(_spec.lookAheadStep);
-        if (stepEnded)
+        if (switchAhead)
+        {
+            RegisterLookAhead(owner);
+            _aheadLeftMs = step;
+        }
+        else if (stepEnded)
         {
             Say(_spec, "turned", Acore::StringFormat("bearing={:.0f}deg", _clock.Bearing() * 180.f / kPi));
             RegisterLookAhead(owner);
@@ -236,6 +253,7 @@ namespace DungeonKit
         uint32 const horizon = HorizonMs();
         if (MsOf(_spec.lookAhead) && horizon)
         {
+            float const aheadYd = LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd);
             Position at;
             bool const found = AnchorAt(owner, at);
             for (uint8 i = 0; found && i < _clock.Count(); ++i)
@@ -248,8 +266,8 @@ namespace DungeonKit
                     zone.anchor = BossMechanics::Anchor(unit);     // moves with him, keeps the sector's facing
                 zone.anchor.followFacing = false;
                 zone.anchor.point.SetOrientation(sector.bearing);
-                zone.shape = sector.Full() ? BossMechanics::Shape::Circle(_spec.lengthYd)
-                    : BossMechanics::Shape::Cone(sector.angleDeg, _spec.lengthYd);
+                zone.shape = sector.Full() ? BossMechanics::Shape::Circle(aheadYd)
+                    : BossMechanics::Shape::Cone(sector.angleDeg, aheadYd);
                 // Telegraph-only and hot at once: the floor the light crosses next; bots leave it.
                 BossMechanics::MechanicRef ref = Mechanic::Zone(owner, zone, Milliseconds(0));
                 if (!ref.IsValid())
@@ -361,12 +379,23 @@ namespace DungeonKit
         if (!_active)
             return;
         _clock.SetSpeed(degPerSec);
-        Say(_spec, "speed", Acore::StringFormat("speed={:.1f}deg/s", _clock.DegPerSec()));
+        if (_lateAhead)
+            ApplyLateWindow();
+        Say(_spec, "speed", Acore::StringFormat("speed={:.1f}deg/s ahead={}ms step={}ms", _clock.DegPerSec(),
+            MsOf(_spec.lookAhead), MsOf(_spec.lookAheadStep)));
         if (owner && owner->IsInWorld())
         {
             RegisterLookAhead(owner);
             _aheadLeftMs = MsOf(_spec.lookAheadStep);
         }
+    }
+
+    void TurningLights::ApplyLateWindow()
+    {
+        LookAheadWindow const w = ScaledLookAhead({ MsOf(_spec.lookAheadLate), MsOf(_spec.lookAheadLateStep) },
+            _earlyAhead, _spec.degPerSec, _clock.DegPerSec());
+        _spec.lookAhead = Milliseconds(w.aheadMs);
+        _spec.lookAheadStep = Milliseconds(w.stepMs);
     }
 
     void TurningLights::TurnTo(Creature* owner, float bearing, Milliseconds turn, Milliseconds delay)

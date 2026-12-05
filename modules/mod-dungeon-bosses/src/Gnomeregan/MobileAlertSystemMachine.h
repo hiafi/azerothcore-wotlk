@@ -18,7 +18,8 @@
  * Spotted: a player inside a lit cone (the kit's judge, every tick, only players on `floor` when it is set, plus
  * extras.eligible), or for whom spec.alsoSpotted answers true (judged every extras.alsoEveryMs while started), at most
  * once per latchMs per player across every source (one latch for the cones and the extra rule: KT-G Q2). The machine
- * then speeds the lights up (Turning) and calls extras.onSpottedBy (else spec.onSpotted). One INFO line per firing:
+ * then speeds the lights up (Turning; an extra-rule Spotted only with extras.alsoSpeedsUp) and calls extras.onSpottedBy
+ * (else spec.onSpotted). One INFO line per firing:
  * "gnomer-build <logKey> lights-<what> ..." (the kit's lines) and "gnomer-build <logKey> lights spotted ..." (ours).
  *
  * Ownership (the contract's rules): the owner is kept as a guid and resolved on its map every call; Clear() stops the
@@ -54,6 +55,14 @@ namespace GnomereganMachines
         uint32 litAfterMs = 0;              // Turning: the dim warning before the first light (the Alert System 3 s)
         int direction = -1;                 // Turning: the first direction (-1 clockwise, +1 counter-clockwise)
         std::optional<float> startBearing;  // Turning: light 0's first bearing (else the anchor's facing)
+        // Turning: from lateLookAheadAfterMs after Start on (0: never), the bots' look ahead covers lateLookAheadMs
+        // every lateLookAheadStepMs instead of KT-G's 3 s every 0.5 s (the Alert System heroic, GN2-7 fix A).
+        uint32 lateLookAheadAfterMs = 0;
+        uint32 lateLookAheadMs = 0;
+        uint32 lateLookAheadStepMs = 0;
+        // The bots' look-ahead sectors' length (0: the light's rangeYd; DungeonKit::TurningLightsSpec
+        // lookAheadLengthYd). The Alert System heroic: 60, so a sector's tip is never the nearest way out of it.
+        float lookAheadLengthYd = 0.f;
         uint32 stalkerEntry = GnomereganRework::NPC_LIGHT_STALKER;
         float zBand = 6.f;
         // The bots' bounds on every cone and look-ahead zone (default: the spec's floor, when it is set).
@@ -62,6 +71,8 @@ namespace GnomereganMachines
         // Who the cones may spot besides the floor rule (capture guids only).
         std::function<bool(Player*)> eligible;
         uint32 alsoEveryMs = 500;           // how often spec.alsoSpotted is judged
+        // Turning: an extra-rule Spotted speeds the lights up too (the Alert System's heroic cameras do not: HEROIC-1).
+        bool alsoSpeedsUp = true;
         // Every Spotted, with its source and the light (0xFF: none). When set, spec.onSpotted is not called.
         std::function<void(Player*, SpotSource, uint8 light)> onSpottedBy;
     };

@@ -4,7 +4,9 @@
 // section 3.8 (Thermaplugg's faces 50 yd out).
 #include "DungeonKitComboLogic.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -169,6 +171,46 @@ namespace
         std::vector<PunchTimes> const ml = ComboTimeline(fistLive, 2);
         CHECK(ml[0].callTo == 4000 && ml[0].strikeAt == 5000 && ml[1].callTo == 6500);
     }
+
+    // HEROIC-8 D: when each punch's hidden real Zone reaches the bots. No look-ahead: the whole chain at the start
+    // (the fist, MT24, and Pummeler normal). Look-ahead 2 (Pummeler heroic): 2 x 1.2 s = 2.4 s before each strike, at
+    // least a lone punch's 1.8 s (call 1 s + marker 0.8 s), never before the start.
+    void TestRegisterAt()
+    {
+        ComboTiming const fist{ ComboCallMode::AllAtOnce, 4000, 0, 2500 };
+        for (PunchTimes const& p : ComboTimeline(fist, 3))
+            CHECK(ComboRegisterAt(fist, p, 0) == 0);
+
+        ComboTiming const heroic{ ComboCallMode::Sequential, 1000, 800, 1200 };
+        CHECK(ComboRegisterLeadMs(heroic, 2) == 2400);
+        CHECK(ComboRegisterLeadMs(heroic, 1) == 1800);      // floored at a lone punch's warning
+        std::vector<PunchTimes> const one = ComboTimeline(heroic, 1);
+        std::uint32_t const lonePunchWarning = one[0].strikeAt;     // a lone punch: registered at the start
+        CHECK(lonePunchWarning == 1800);
+
+        std::vector<PunchTimes> const h = ComboTimeline(heroic, 16);
+        for (std::size_t i = 0; i < h.size(); ++i)
+        {
+            std::uint32_t const at = ComboRegisterAt(heroic, h[i], 2);
+            CHECK(at <= h[i].strikeAt);
+            CHECK(h[i].strikeAt - at >= lonePunchWarning);          // the bots' reaction time never shrinks
+            CHECK(h[i].strikeAt - at == std::min<std::uint32_t>(2400, h[i].strikeAt));
+        }
+        // A 16-punch chain: calls 16 s, so punch 1 strikes at 16.8 s and reaches the bots at 14.4 s, punch 16 at
+        // 32.4 s; at any moment the bots hold at most the next 2 or 3 punches, never the whole chain.
+        CHECK(ComboRegisterAt(heroic, h[0], 2) == 14400 && ComboRegisterAt(heroic, h[15], 2) == 32400);
+        for (std::uint32_t now = 0; now <= h.back().strikeAt; now += 100)
+        {
+            std::size_t pending = 0;
+            for (PunchTimes const& p : h)
+                if (now >= ComboRegisterAt(heroic, p, 2) && now < p.strikeAt)
+                    ++pending;
+            CHECK(pending <= 3);
+        }
+        // A short chain never registers before the start.
+        std::vector<PunchTimes> const s = ComboTimeline(heroic, 1);
+        CHECK(ComboRegisterAt(heroic, s[0], 5) == 0);
+    }
 }
 
 int main()
@@ -180,5 +222,6 @@ int main()
     TestTurned();
     TestFist();
     TestTimeline();
+    TestRegisterAt();
     return Report("kit_combo_test");
 }

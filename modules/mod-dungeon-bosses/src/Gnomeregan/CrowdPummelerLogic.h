@@ -251,6 +251,24 @@ namespace GnomerPummeler
 
         // The machine reports a punch's hits this long after its strike (the registry resolves it on its own tick).
         std::uint32_t constexpr kReportAfterMs = 400;
+
+        // HEROIC-8 D: each punch reaches the bots this many punches before its strike (the kit's lookAheadPunches;
+        // heroic 2 x 1.2 s = 2.4 s, more than a lone punch's 1.8 s call and marker). Normal keeps the whole chain at
+        // the call (0): its chains are 2 to 4 punches 2 s apart and it has no growth.
+        inline constexpr NH<std::uint32_t> kLookAheadPunches{ 0, 2 };
+
+        // HEROIC-8 A: a player on his threat list stranded off the pocket (past the glass face in the air over the
+        // lower room, or under the pocket's z band down to the lower room's floor) within kRescueRadiusYd (2D) of his
+        // spot is put back on the pocket floor at the rescue spot (RescuePoint), at most once per kRescueRetryMs each.
+        float constexpr kRescueRadiusYd = 20.f;
+        float constexpr kRescueSpotX = -902.5f;     // RescuePoint: 19.7 yd from the frame origin, east of the line
+        float constexpr kRescueSpotY = 352.f;
+        float constexpr kLowerRoomFloorZ = -316.4f;
+        float constexpr kRescueBelowFloorYd = 3.f;
+        float constexpr kRescueLiftYd = 0.5f;
+        std::uint32_t constexpr kRescueRetryMs = 2000;
+        // HEROIC-8 F: one damage-filtered line per attacker per this long.
+        std::uint32_t constexpr kFilterLogMs = 5000;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -386,6 +404,54 @@ namespace GnomerPummeler
     {
         return GnomereganRework::InPocketBox(x, y, z);
     }
+
+    // HEROIC-8 A: stranded off the pocket floor (the Ambush / Shadowstep spot behind him is open air 39 yd over the
+    // lower room): within kRescueRadiusYd (2D) of his spot, at most the pocket's height and no lower than just under
+    // the lower room's floor, and either past the glass face or under the pocket's z band.
+    inline bool StrandedOffThePocket(float x, float y, float z)
+    {
+        GnomereganRework::Point3 const& spot = GnomereganRework::kPummelerSpot;
+        if (z > GnomereganRework::kPocketBoxMaxZ || z < Tune::kLowerRoomFloorZ - Tune::kRescueBelowFloorYd)
+            return false;
+        if (DungeonKit::Distance(Vec2{ x, y }, spot.XY()) > Tune::kRescueRadiusYd)
+            return false;
+        return GnomereganRework::PastGlassFace(x, y) || z < GnomereganRework::kPocketBoxMinZ;
+    }
+
+    // Where a stranded unit is put back, facing him (lifted kRescueLiftYd: never under the floor). R10 C-N3: not near
+    // the frame origin (a mid-chain rescue would drop the player into the next Pummel or Uppercut). No pocket cell is
+    // clear of every shape (the two halves split the whole pocket, the near circle and the far donut cover it out to
+    // 40 yd), so this is a cell in the fewest: one half (the Left Hook) and, on heroic, the Clinch's donut; outside the
+    // Pummel circle, the Uppercut lane and the ranged band's blind corner. It is the 0.5 yd cell (east of the center
+    // line) farthest from the Pummel circle's edge, the lane's edge and the pocket's walls: 7.7 yd from each.
+    inline GnomereganRework::Point3 RescuePoint()
+    {
+        Vec2 const p{ Tune::kRescueSpotX, Tune::kRescueSpotY };
+        return { p.x, p.y, GnomereganRework::kPummelerFrameOrigin.z + Tune::kRescueLiftYd,
+            DungeonKit::BearingTo(p, GnomereganRework::kPummelerSpot.XY()) };
+    }
+
+    // HEROIC-8 A and F: at most one event per key per `everyMs` (fight clock): the damage-filtered line per attacker,
+    // the rescue per player.
+    template <typename Key>
+    class KeyedThrottle
+    {
+    public:
+        bool Due(Key const& key, std::uint32_t nowMs, std::uint32_t everyMs)
+        {
+            auto const it = _next.find(key);
+            if (it != _next.end() && nowMs < it->second)
+                return false;
+            _next[key] = nowMs + everyMs;
+            return true;
+        }
+
+        void Clear() { _next.clear(); }
+        std::size_t Size() const { return _next.size(); }
+
+    private:
+        std::map<Key, std::uint32_t> _next;
+    };
 
     // His victims (CanAIAttack, LESSONS A.2 #12): never one under the pocket floor (the lower room, 44 yd down, can
     // see him through the hit sphere but never reach his fight). The corridors stay valid: a hook's dodge may cross

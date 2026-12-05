@@ -100,6 +100,24 @@ namespace GnomerAlert
         inline constexpr float kLightsDegPerSec = 12.f;
         inline constexpr std::uint32_t kLightsDarkMs = 3000;                // SP "after 3 sec (guess)": a dim warning
         inline constexpr float kLightsSpeedUpPct = 10.f;                    // per Spotted, no cap
+        // GN2 fix A / RF8: light 0 starts at his spawn facing + this (335 and 155 degrees), across the hall's band
+        // (AlertLightsStartBearing).
+        inline constexpr float kLightsStartOffsetDeg = 116.f;
+        // GN2-7 fix A (user 2026-12-04; RF9): the bots' look-ahead (not drawn) keeps KT-G's 3 s every 0.5 s through
+        // the cameras' grace, then covers the next 5.5 s every 3 s, so a bot takes one longer step about every 3 s
+        // instead of a 1-3 yd one every 1-2 s. A bot that stood just outside the last sector gets the window less the
+        // step (2.5 s, KT-G's own) before the cone can reach it; 5.5 s keeps a clean spot within the solver's 20 yd
+        // reach of every newly covered spot on the 28 yd floor at every refresh (RF9; 7 s did not). After light
+        // Spotteds the window shrinks to hold its swept angle (DungeonKit::ScaledLookAhead).
+        inline constexpr std::uint32_t kLightsLateLookAheadMs = 5500;
+        inline constexpr std::uint32_t kLightsLateLookAheadStepMs = 3000;
+        // STAGE-HEROIC-11 fix A (user 2026-12-04): the bots' look-ahead sectors (heroic, both windows) reach 60 yd,
+        // past the hall, while the lit cones keep the 30 yd reach. With 30 yd sectors, a bot 20-28 yd out that a
+        // fresh sector covered deeper than asin((30 - r) / r) (25 degrees at 21 yd) had the tip as its nearest edge,
+        // so BM's start-hazard rule refused every way back in and the Fallback took the tip, past the cameras' line
+        // (tr-20261204-214107-1). The side is nearest on the whole 28 yd floor once L >= 28 x (1 + sin 45 degrees),
+        // 47.8 yd (the reversal's sector; a 36 degree step needs 44.5).
+        inline constexpr float kLightsLookAheadReachYd = 60.f;
         // MA4 Reverse sweep (heroic).
         inline constexpr std::uint32_t kReverseMinMs = 15000;
         inline constexpr std::uint32_t kReverseMaxMs = 25000;
@@ -114,6 +132,19 @@ namespace GnomerAlert
         // Section 7 #21 A: a player in combat with him past the light's reach is Spotted (the cameras), judged twice
         // a second through the same latch.
         inline constexpr std::uint32_t kCameraEveryMs = 500;
+        // HEROIC-1 (amends #21 A, user ruling 2026-12-02): no camera Spotted in the first 5 s of the pull (the
+        // walk-in), and only for a player past the reach this long in a row, warned the whole time (the lock-on
+        // pillar and line 1; at most one line a player per kCameraWarnLineEveryMs). Heroic: a camera Spotted costs
+        // the hit and the Response Team only, never the clock or the lights' speed (ruling 29 keeps the cones').
+        inline constexpr std::uint32_t kCameraGraceMs = 5000;
+        inline constexpr std::uint32_t kCameraHoldMs = 2000;
+        inline constexpr std::uint32_t kCameraWarnLineEveryMs = 3000;
+        // STAGE-HEROIC-11 fix F (user ruling 2026-12-04, amends MA3 and MA5): one Response Team per camera excursion,
+        // not per camera Spotted. An excursion opens at a player's first camera Spotted and lasts while the cameras
+        // keep seeing them; it ends once they have gone a full spot period (the 3 s latch) unseen by the cameras.
+        // Further camera Spotteds in it still hit (and log); only the team is skipped. The lights' Spotteds keep
+        // one team each.
+        inline constexpr std::uint32_t kCameraExcursionEndMs = kSpottedLatchMs;
         // MA5 Response Team: from the door corridor 3 s after a Spotted, starting on that player.
         inline constexpr std::uint32_t kResponseDelayMs = 3000;
         inline constexpr std::uint32_t kDefenderCapNormal = 4;              // heroic: no cap (rule 23)
@@ -173,10 +204,16 @@ namespace GnomerAlert
         static_assert(kReverseMinMs >= kReverseStopMs + 500);
         static_assert(kReverseMinMs <= kReverseMaxMs);
         static_assert(kSpottedLatchMs >= kCameraEveryMs);
+        static_assert(kCameraHoldMs >= GnomereganRework::kWarningFloorMs);
+        static_assert(kCameraHoldMs >= kCameraEveryMs);
         static_assert(kBotFloorYd < kLightReachYd);
         static_assert(kBandMaxYd < kBotFloorYd);
         static_assert(kBandMinYd > kHunterTooCloseYd, "the band starts past the hunters' too-close line");
         static_assert(kBandMinYd < kBandMaxYd);
+        static_assert(kLightsLateLookAheadStepMs > 0 && kLightsLateLookAheadStepMs < kLightsLateLookAheadMs);
+        static_assert(kLightsLookAheadReachYd >= kBotFloorYd * 1.7072f, "28 x (1 + sin 45): the side beats the tip");
+        static_assert(kLightsLookAheadReachYd > kLightReachYd);
+        static_assert(kCameraExcursionEndMs > kCameraEveryMs, "an excursion outlives one missed camera judge");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -192,6 +229,24 @@ namespace GnomerAlert
     inline constexpr bool kUseConeDisplay = false;
     // Heroic lights start clockwise (normal's sweep is clockwise by the spec).
     inline constexpr int kLightsStartDirection = -1;
+    // Light 0's first bearing (radians, [0, 2pi)). Heroic (GN2 fix A, user 2026-12-04; RF8): his spawn facing +
+    // Tune::kLightsStartOffsetDeg (335 and 155 degrees). The floor 22-30 yd out (where a gathered party stands) lies
+    // on two routes: the door side (15-96 degrees, the Workshop Door corridor at 86-96) and the approach arm
+    // (176-252). Both cones start on the side walls between them (about 14-15 yd of floor) and turn clockwise into
+    // the door side from above (the cone at about 6.7 s, its 3 s look-ahead at about 3.7 s) and into the approach arm
+    // (the cone at about 8.7 s, the look-ahead at about 5.7 s): both cones arrive after the cameras' 5 s grace. Light
+    // 1 cannot start further from the door side: at 161 degrees its cone would touch the approach arm. The fixed
+    // spawn facing, not the engager: a puller at a side wall would turn an engager-relative cone down a route.
+    // Normal: the facing it is given (the Sweep mode never reads it).
+    inline float AlertLightsStartBearing(bool heroic, float facing)
+    {
+        float const offset = Tune::kLightsStartOffsetDeg * DungeonKit::kPi / 180.f;
+        float o = heroic ? GnomereganRework::kAlertSystemSpawn.o + offset : facing;
+        o = std::fmod(o, DungeonKit::kTwoPi);
+        if (o < 0.f)
+            o += DungeonKit::kTwoPi;
+        return o;
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // The hall: the adds' entry spot and the fight's floor
@@ -293,6 +348,51 @@ namespace GnomerAlert
             GnomereganRework::kHallZMin, GnomereganRework::kHallZMax));
     }
 
+    // GN2-7 fix C (user 2026-12-04): the Workshop Door corridor is a dead end inside the lights' reach (the tank of
+    // tr-20261204-060802-1 dodged up it, found no clean way out and the Fallback held it past the cameras' line). The
+    // bots' strict floor leaves it out: kHallPolygon with the chord across the corridor's mouth, from its north corner
+    // (31.6 yd from his spot at 62 degrees; +x is north on the map) to its south one (19 yd at 85 degrees), both
+    // kHallPolygon vertices, in place of the corridor's walls and the door. Heroic only (RF9 I3).
+    inline constexpr Vec2 kCorridorMouthNorth{ -742.0f, 252.5f };
+    inline constexpr Vec2 kCorridorMouthSouth{ -755.0f, 243.5f };
+
+    // The index of `v` in kHallPolygon (its size when missing).
+    constexpr std::size_t HallVertexIndex(Vec2 v)
+    {
+        for (std::size_t i = 0; i < GnomereganRework::kHallPolygon.size(); ++i)
+            if (GnomereganRework::kHallPolygon[i].x == v.x && GnomereganRework::kHallPolygon[i].y == v.y)
+                return i;
+        return GnomereganRework::kHallPolygon.size();
+    }
+
+    inline constexpr std::size_t kCorridorNorthIndex = HallVertexIndex(kCorridorMouthNorth);
+    inline constexpr std::size_t kCorridorSouthIndex = HallVertexIndex(kCorridorMouthSouth);
+    // RF9 N4: an edit of kHallPolygon that loses a corner (or swaps their order) fails here, not silently.
+    static_assert(kCorridorNorthIndex < GnomereganRework::kHallPolygon.size(), "corridor north corner: no hall vertex");
+    static_assert(kCorridorSouthIndex < GnomereganRework::kHallPolygon.size(), "corridor south corner: no hall vertex");
+    static_assert(kCorridorNorthIndex + 1 < kCorridorSouthIndex, "the corridor runs north corner to south corner");
+
+    inline std::vector<Vec2> HallWithoutCorridor()
+    {
+        std::vector<Vec2> out;
+        for (std::size_t i = 0; i < GnomereganRework::kHallPolygon.size(); ++i)
+            if (i <= kCorridorNorthIndex || i >= kCorridorSouthIndex)
+                out.push_back(GnomereganRework::kHallPolygon[i]);
+        return out;
+    }
+
+    // The bots' strict floor (the lights' and look-ahead's bounds): the hall without the corridor, within `radius`.
+    inline std::vector<Vec2> StrictFloorPolygon(Vec2 center, float radius)
+    {
+        return ClipToConvex(HallWithoutCorridor(), DiscPolygon(center, radius, kFloorDiscSegments));
+    }
+
+    inline DungeonKit::Arena StrictFloorArena(Vec2 center, float radius)
+    {
+        return DungeonKit::Arena(DungeonKit::ArenaRegion::Polygon(StrictFloorPolygon(center, radius),
+            GnomereganRework::kHallZMin, GnomereganRework::kHallZMax));
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // Timeline rules
     // ----------------------------------------------------------------------------------------------------------------
@@ -308,6 +408,101 @@ namespace GnomerAlert
     {
         return inHisFight && distanceYd > reachYd;
     }
+
+    // HEROIC-1: one player's camera watch, judged every kCameraEveryMs on the fight's clock.
+    enum class CameraStep : std::uint8_t
+    {
+        Quiet,      // not seen, and was not
+        Clear,      // not seen any more: take the warning off
+        Warn,       // seen for the first time in this run: warn them
+        Watch,      // seen, warned, the hold or the grace not over yet
+        Spot,       // seen past the hold and the grace: Spotted (through the machine's 3 s latch)
+    };
+
+    // STAGE-HEROIC-11 fix F: one player's camera excursion (Tune::kCameraExcursionEndMs). Open from the camera Spotted
+    // that sent its Response Team until the cameras have not seen them for a full spot period. Unlike the warned
+    // hold (CameraWatch::watching), a step back inside and out again within the period is the same excursion.
+    struct CameraExcursion
+    {
+        bool open = false;
+        std::uint32_t openedAtMs = 0;   // the Spotted that sent its team
+        std::uint32_t seenAtMs = 0;     // the last camera judge that saw them
+        std::uint32_t skipped = 0;      // Response Teams skipped in it (a log number)
+    };
+
+    struct CameraWatch
+    {
+        bool watching = false;
+        std::uint32_t sinceMs = 0;      // the first judge of this run that saw them
+        std::uint32_t judgedAtMs = 0;   // the last judge (a gap past the hold: dead, gone; the run starts again)
+        bool lined = false;
+        std::uint32_t linedAtMs = 0;    // the last warning line for them
+        CameraExcursion excursion;
+    };
+
+    // `sees`: CameraSees now; `nowMs`: the fight's clock from the pull. The warning starts at once (in the grace too),
+    // the Spotted waits for both the grace and the hold.
+    constexpr CameraStep JudgeCamera(CameraWatch& w, bool sees, std::uint32_t nowMs)
+    {
+        if (w.watching && nowMs - w.judgedAtMs > Tune::kCameraHoldMs)
+            w.watching = false;
+        w.judgedAtMs = nowMs;
+        if (!sees)
+        {
+            bool const was = w.watching;
+            w.watching = false;
+            return was ? CameraStep::Clear : CameraStep::Quiet;
+        }
+        if (!w.watching)
+        {
+            w.watching = true;
+            w.sinceMs = nowMs;
+            return CameraStep::Warn;
+        }
+        if (nowMs >= Tune::kCameraGraceMs && nowMs - w.sinceMs >= Tune::kCameraHoldMs)
+            return CameraStep::Spot;
+        return CameraStep::Watch;
+    }
+
+    // A warning line is due for them (true marks it said).
+    constexpr bool CameraLineDue(CameraWatch& w, std::uint32_t nowMs)
+    {
+        if (w.lined && nowMs - w.linedAtMs < Tune::kCameraWarnLineEveryMs)
+            return false;
+        w.lined = true;
+        w.linedAtMs = nowMs;
+        return true;
+    }
+
+    // Fix F, every camera judge of the player (`sees`: CameraSees now), before its Spotted: an open excursion ends once
+    // the cameras have not seen them for `endAfterMs`; a judge that sees them keeps it going.
+    constexpr void TrackExcursion(CameraExcursion& e, bool sees, std::uint32_t nowMs,
+        std::uint32_t endAfterMs = Tune::kCameraExcursionEndMs)
+    {
+        if (e.open && nowMs - e.seenAtMs >= endAfterMs)
+            e.open = false;
+        if (sees)
+            e.seenAtMs = nowMs;
+    }
+
+    // Fix F, on a camera Spotted: true when it sends a Response Team (the first Spotted of an excursion, which opens
+    // it); false inside an open one (counted in `skipped`).
+    constexpr bool ExcursionTeamDue(CameraExcursion& e, std::uint32_t nowMs)
+    {
+        if (e.open)
+        {
+            ++e.skipped;
+            return false;
+        }
+        e.open = true;
+        e.openedAtMs = nowMs;
+        e.skipped = 0;
+        return true;
+    }
+
+    // HEROIC-1: what a heroic Spotted costs besides the hit and the Response Team: the clock's 5 s and the lights'
+    // +10% for a lit cone (and a script's spot), neither for the cameras. Normal: neither (no clock, no turning).
+    constexpr bool SpottedCostsClock(bool heroic, bool camera) { return heroic && !camera; }
 
     // Rule 19 (R-1-B m4): an arriving patrol or Response Team takes the tank first (the one nearest the door when
     // there are two), else the nearest player; never simply his top threat (he deals no melee, so that is often a
@@ -370,6 +565,10 @@ namespace GnomerAlert
         std::uint32_t lookAheadMs = 0;
         std::uint32_t lookAheadStepMs = 0;
         bool drawLookAhead = false;
+        // From lateAfterMs on (0: never), the look ahead is lateLookAheadMs every lateLookAheadStepMs (GN2-7 fix A).
+        std::uint32_t lateAfterMs = 0;
+        std::uint32_t lateLookAheadMs = 0;
+        std::uint32_t lateLookAheadStepMs = 0;
     };
 
     // Sweep (MA1): one cone, dim for `dimMs` at the target, then `sweepDeg` clockwise over `sweepMs` and gone; the
@@ -395,6 +594,11 @@ namespace GnomerAlert
     // every 0.5 s (KT-G's defaults), not drawn (the lit cones are the marker).
     inline constexpr std::uint32_t kTurningLookAheadMs = 3000;
     inline constexpr std::uint32_t kTurningLookAheadStepMs = 500;
+    // GN2-7 RF9 N1: the late window leaves the bots at least the early window's reaction time (the window less the
+    // step: a bot just outside the last sector is warned this long before the cone can reach it).
+    static_assert(Tune::kLightsLateLookAheadMs - Tune::kLightsLateLookAheadStepMs
+        >= kTurningLookAheadMs - kTurningLookAheadStepMs);
+    static_assert(Tune::kLightsLateLookAheadMs >= kTurningLookAheadMs);
 
     constexpr LightPlan TurningPlan(std::uint32_t count, float degPerSec, int direction, std::uint32_t litAfterMs)
     {
@@ -407,6 +611,18 @@ namespace GnomerAlert
         p.lookAheadMs = kTurningLookAheadMs;
         p.lookAheadStepMs = kTurningLookAheadStepMs;
         p.drawLookAhead = false;
+        return p;
+    }
+
+    // GN2-7 fix A: `plan` with a second look-ahead window from `afterMs` on (afterMs or aheadMs 0: unchanged).
+    constexpr LightPlan WithLateLookAhead(LightPlan p, std::uint32_t afterMs, std::uint32_t aheadMs,
+        std::uint32_t stepMs)
+    {
+        if (!afterMs || !aheadMs)
+            return p;
+        p.lateAfterMs = afterMs;
+        p.lateLookAheadMs = aheadMs;
+        p.lateLookAheadStepMs = stepMs;
         return p;
     }
 

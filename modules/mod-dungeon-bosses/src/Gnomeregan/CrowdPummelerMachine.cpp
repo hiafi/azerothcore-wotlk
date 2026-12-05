@@ -126,6 +126,7 @@ namespace GnomereganMachines
                 ks.timing = GnomerPummeler::KitTiming(_spec.callFlashMs, _spec.windUpMs, _spec.markerMs, _spec.gapMs,
                     _spec.drawAllAtOnce);
                 ks.drawCalls = _spec.drawAllAtOnce || _spec.callFlashMs > 0;
+                ks.lookAheadPunches = _spec.lookAheadPunches;
                 ks.callColor = _extras.callColor;
                 ks.dungeon = GnomereganRework::kLogDungeon;
                 ks.boss = _logKey;
@@ -189,7 +190,11 @@ namespace GnomereganMachines
                 _kitFrame = KitFrame(frame);
                 _bounds.reset();
                 if (!frame.floor.Empty())
+                {
                     _bounds = GnomereganRework::BoundsOf(frame.floor);
+                    if (_extras.boundsInsideFirst)
+                        _bounds->InsideFirst();
+                }
             }
 
             bool Running() const override { return _running; }
@@ -225,21 +230,23 @@ namespace GnomereganMachines
                 uint32 const tag = _extras.tags[k];
                 std::optional<BossMechanics::SpotBounds> const bounds = _bounds;
                 std::function<void(Player*, PunchShape)> const onHit = _extras.onHit;
+                std::function<bool(Player const*)> const counts = _extras.counts;
                 // Stored in the registry with the zone: guids and copies only (no `this`).
-                s.configure = [weak, i, shape, tag, bounds, onHit](BossMechanics::MechanicRef& ref)
+                s.configure = [weak, i, shape, tag, bounds, onHit, counts](BossMechanics::MechanicRef& ref)
                 {
                     if (tag)
                         ref.Tag(tag);
                     if (bounds)
                         ref.Within(*bounds);
-                    ref.OnHit([weak, i, shape, onHit](Unit* hit)
+                    ref.OnHit([weak, i, shape, onHit, counts](Unit* hit)
                     {
                         Player* player = hit ? hit->ToPlayer() : nullptr;
                         if (!player)
                             return;     // pets and guardians never count (KT-G Q7)
-                        if (std::shared_ptr<HitBook> book = weak.lock())
-                            if (i < book->hits.size())
-                                book->hits[i].insert(player->GetGUID());
+                        if (!counts || counts(player))
+                            if (std::shared_ptr<HitBook> book = weak.lock())
+                                if (i < book->hits.size())
+                                    book->hits[i].insert(player->GetGUID());
                         if (onHit)
                             onHit(player, shape);
                     });

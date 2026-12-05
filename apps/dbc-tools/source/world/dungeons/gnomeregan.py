@@ -273,9 +273,9 @@ gnomeregan = dungeon(
             # Bosses: the header's `Health` heroic column (x4/3 of the spec), the tier's melee. The Pummeler's body
             # carries no loot (his chest does): no own-loot column.
             301105: _boss(301105, 416_667),  # Techbot
-            7079: _boss(7079, 583_333),  # Viscous Fallout
+            7079: _boss(7079, 466_667),  # Viscous Fallout (no #168 +25%: HEROIC-3 designer ruling A)
             6235: _boss(6235, 500_000),  # Electrocutioner 6000
-            301110: _boss(301110, 416_667),  # The Mobile Alert System
+            301110: _boss(301110, 375_000),  # The Mobile Alert System (heroic -10%: HEROIC-6 GN2, user 2026-12-04)
             6229: _boss(6229, 466_667),  # Crowd Pummeler 9-60
             7800: _boss(7800, 583_333),  # Mekgineer Thermaplugg (the Whole Workshop's 1,000,000 is set by script)
             # The Dark Iron Ambassador (325,000 on a level 60 paladin, the rare tier's melee 900).

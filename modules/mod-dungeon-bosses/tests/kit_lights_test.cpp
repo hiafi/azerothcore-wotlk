@@ -286,6 +286,15 @@ namespace
         p = BestCover(olaf, wide, 120.f, 10.f, Rad(200.f));
         CHECK(p.count == 2);
     }
+
+    // STAGE-HEROIC-11 fix A: the look-ahead's own length when set, else the light's (every other user: 0).
+    void TestLookAheadReach()
+    {
+        CHECK(Near(LookAheadReachYd(30.f, 0.f), 30.f, 0.001f));
+        CHECK(Near(LookAheadReachYd(10.f, 0.f), 10.f, 0.001f));
+        CHECK(Near(LookAheadReachYd(30.f, 60.f), 60.f, 0.001f));
+        CHECK(Near(LookAheadReachYd(30.f, -1.f), 30.f, 0.001f));
+    }
 }
 
 int main()
@@ -299,5 +308,6 @@ int main()
     TestInLight();
     TestSectorCovers();
     TestLatch();
+    TestLookAheadReach();
     return Report("kit_lights_test");
 }

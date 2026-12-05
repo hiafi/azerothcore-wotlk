@@ -296,9 +296,17 @@ namespace SmWhitemane
     inline constexpr std::uint32_t kWipeWatchMs = 3000;             // a held body sees no player left: the wipe
     inline constexpr std::uint32_t kRetryMs = 1000;
 
+    // WM4 (SM4 A2): a Heal refused for a school lockout (a kick on her Holy school) waits a full cadence, as if the
+    // Heal itself was kicked; any other refusal (no sight, out of range, moving) retries each second.
+    inline constexpr std::uint32_t HealRetryMs(bool schoolLocked)
+    {
+        return schoolLocked ? kHealEveryMs : kRetryMs;
+    }
+
     // Boss data (the descriptor).
     inline constexpr NH<std::uint8_t> kHealKickPriority{ 2, 4 };    // a reward on normal, expected on heroic
-    inline constexpr std::uint8_t kSmiteKickPriority = 1;
+    // Holy Smite: a kick on normal; do-not-kick on heroic (0), so the 10 s kicks are kept for the Heal (SM4 A2).
+    inline constexpr NH<std::uint8_t> kSmiteKickPriority{ 1, 0 };
     inline constexpr std::uint8_t kShieldPurgePriority = 2;
     inline constexpr float kKillTogetherPct = 10.f;                 // target priority by percent of health (as CV1)
 
@@ -439,27 +447,83 @@ namespace SmWhitemane
         std::uint64_t id = 0;
         bool tank = false;
         bool alive = true;
+        bool carrier = false;   // heroic: the flame's carrier (never marked: SM4 A1)
+        bool sharer = false;    // heroic: the flame's likely partner (marked only to fill the count: R6 W2)
     };
 
-    // Up to `count` distinct living non-tank candidates. `rand(n)` returns [0, n).
+    // Up to `count` distinct living non-tank candidates, never the flame's carrier; the flame's sharer only when the
+    // others leave the count short (the A1 timing rule keeps the pillars off the flare). `rand(n)` returns [0, n).
     template <class Rand>
     std::vector<std::uint64_t> PickPenance(std::vector<PenanceCandidate> const& candidates, std::uint32_t count,
         Rand&& rand)
     {
-        std::vector<std::uint64_t> pool;
-        for (PenanceCandidate const& c : candidates)
-            if (c.alive && !c.tank)
-                pool.push_back(c.id);
         std::vector<std::uint64_t> out;
-        while (!pool.empty() && out.size() < count)
+        auto draw = [&out, count, &rand](std::vector<std::uint64_t>& pool)
         {
-            std::size_t k = static_cast<std::size_t>(rand(static_cast<std::uint32_t>(pool.size())));
-            if (k >= pool.size())
-                k = 0;
-            out.push_back(pool[k]);
-            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(k));
-        }
+            while (!pool.empty() && out.size() < count)
+            {
+                std::size_t k = static_cast<std::size_t>(rand(static_cast<std::uint32_t>(pool.size())));
+                if (k >= pool.size())
+                    k = 0;
+                out.push_back(pool[k]);
+                pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(k));
+            }
+        };
+        std::vector<std::uint64_t> pool;
+        std::vector<std::uint64_t> sharers;
+        for (PenanceCandidate const& c : candidates)
+            if (c.alive && !c.tank && !c.carrier)
+                (c.sharer ? sharers : pool).push_back(c.id);
+        draw(pool);
+        draw(sharers);
         return out;
+    }
+
+    // SM4 A1 (heroic, a carried flame): Penance's 3 s spread never runs into a flare. A marked carrier or partner
+    // cannot both spread 6 yd and share the flame, so the pillars land at least kPenanceFlareClearMs before the next
+    // flare; a Penance due later than that waits until just after the flare (a save's 1 s retries move it to any point
+    // of the flare's cycle, and its 20 s cadence against the 10 s flare would keep the overlap until the next save).
+    inline constexpr std::uint32_t kPenanceFlareClearMs = 4000;
+    inline constexpr std::uint32_t kPenanceAfterFlareMs = 500;
+    static_assert(kPenanceAfterFlareMs + kPenanceWarnMs + kPenanceFlareClearMs <= 8000u,
+        "a Penance marked just after a flare clears the next one, the hard mode's 8 s flare included");
+
+    // 0: Penance may mark at `now`. Else the time it waits for. `nextFlame` 0: no flame is carried.
+    inline constexpr std::uint64_t PenanceWaitsUntil(std::uint64_t now, std::uint64_t nextFlame)
+    {
+        if (nextFlame == 0)
+            return 0;
+        if (nextFlame > now && now + kPenanceWarnMs + kPenanceFlareClearMs <= nextFlame)
+            return 0;
+        return std::max(nextFlame, now) + kPenanceAfterFlareMs;
+    }
+
+    // R6 W1: Penance's cadence while a flame is carried, kPenanceEveryMs rounded down to whole flare periods (20 s
+    // against the 10 s flare, 16 s against the hard mode's 8 s one). A Penance marked just after a flare then comes
+    // due just after a later flare instead of slipping a period, so a faster flare never means fewer Penances.
+    inline constexpr std::uint32_t PenanceEveryMs(std::uint32_t flareEveryMs)
+    {
+        if (flareEveryMs == 0 || flareEveryMs >= kPenanceEveryMs)
+            return kPenanceEveryMs;
+        return kPenanceEveryMs / flareEveryMs * flareEveryMs;
+    }
+    static_assert(PenanceEveryMs(kFlameEveryMs) == kPenanceEveryMs, "heroic's 20 s against the 10 s flare");
+    static_assert(PenanceEveryMs(8000) == 16000, "the hard mode's 8 s flare: 16 s, never slower than heroic");
+
+    // R6 W1: the next Penance after a mark at `now`. With a flame carried (`nextFlame` != 0) it is PenanceEveryMs
+    // later, pulled back onto the flare's beat (the flare before the mark + kPenanceAfterFlareMs + that cadence) when
+    // a map tick's lateness put it up to kPenanceSnapMs past it: without the snap each mark's tick drift adds up and,
+    // against the 8 s flare's 1 s window, slips a whole flare period every so often.
+    inline constexpr std::uint32_t kPenanceSnapMs = 1000;
+    inline constexpr std::uint64_t NextPenanceAt(std::uint64_t now, std::uint64_t nextFlame, std::uint32_t flareEveryMs)
+    {
+        if (nextFlame == 0)
+            return now + kPenanceEveryMs;
+        std::uint64_t const next = now + PenanceEveryMs(flareEveryMs);
+        if (nextFlame < flareEveryMs)
+            return next;
+        std::uint64_t const onBeat = nextFlame - flareEveryMs + kPenanceAfterFlareMs + PenanceEveryMs(flareEveryMs);
+        return next > onBeat && next - onBeat <= kPenanceSnapMs ? onBeat : next;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -533,6 +597,22 @@ namespace SmWhitemane
         if (k >= pool.size())
             k = 0;
         return pool[k];
+    }
+
+    // SM4 A1: the flame's likely partner, kept off Penance with the carrier: the nearest other living, unseared
+    // non-tank, at any range (the one who walks in to share). nullopt: none.
+    inline std::optional<std::size_t> FlameSharer(std::vector<FlameCandidate> const& others)
+    {
+        std::optional<std::size_t> best;
+        for (std::size_t i = 0; i < others.size(); ++i)
+        {
+            FlameCandidate const& c = others[i];
+            if (!c.alive || c.seared || c.tank)
+                continue;
+            if (!best || c.distanceYd < others[*best].distanceYd)
+                best = i;
+        }
+        return best;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

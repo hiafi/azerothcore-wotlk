@@ -201,7 +201,24 @@ struct boss_viscous_fallout_rework : public BossAI
             _ooze.Fired(_now);
         }
         if (_halfLife.Due(_now) && !_halfLifeCasting)
-            StartHalfLife("due");
+        {
+            // HEROIC-2 C: never on the Volley/Slough beat (the bar would root him on his own fresh Slough).
+            uint64 const clear = HalfLifeClearOfBeat(_now, _beat);
+            if (clear > _now)
+            {
+                _halfLife.Slip(clear);
+                // The beat it dodged: the one that just fired (after_beat = ms since it) or the next one, due
+                // inside the bar (before_beat = ms to it).
+                if (_beat.fired && _now < _beat.last + Tune::kHalfLifeBeatSlipMs)
+                    Log("half-life-slip", Acore::StringFormat("to_in={} after_beat={}", clear - _now,
+                        _now - _beat.last));
+                else
+                    Log("half-life-slip", Acore::StringFormat("to_in={} before_beat={}", clear - _now,
+                        _beat.InMs(_now)));
+            }
+            else
+                StartHalfLife("due");
+        }
 
         if (me->HasUnitState(UNIT_STATE_CASTING))
             return;
@@ -352,6 +369,8 @@ private:
     }
 
     // The bots' telegraph-only lasting ring (it draws and steers; the script judges): its warning is the arming.
+    // Crossable (BM fallout fix E, review R M-1): a pool's only cost is its dose a second, so with no clean way a bot
+    // may cross one to reach the Half-Life Stack or melee, and the tank may clip one to drag him off a Slough.
     MechanicHandle RegisterRing(PoolKind kind, Position const& at, float radius, uint32 warnMs, uint32 lastsMs,
         bool outlineOnly)
     {
@@ -359,7 +378,7 @@ private:
         if (!ref.IsValid())
             return {};
         ref.Persistent(Ms(std::max<uint32>(lastsMs, 1)), Ms(0)).Within(FalloutFloorBounds())
-            .ZTolerance(Tune::kZToleranceYd).Tag(PoolTag(kind));
+            .ZTolerance(Tune::kZToleranceYd).Tag(PoolTag(kind)).Crossable();
         if (outlineOnly)
             ref.NoFillTimer();
         return ref.Handle();
@@ -406,11 +425,19 @@ private:
             if (!pool || it == _looks.end())
                 continue;
             PoolLook& look = it->second;
-            float const to = pool->radius + Tune::kSloughGrowYdH;
+            // Round 3 (designer ruling A): growth stops at Tune::kSloughMaxYdH (+5 yd, r 12).
+            float const to = SloughGrowTo(pool->radius);
+            if (to <= pool->radius)
+            {
+                _pools.StopGrowth(id);
+                continue;
+            }
             Position const at(pool->center.x, pool->center.y, pool->z);
             MechanicHandle const grown = RegisterRing(pool->kind, at, to, Tune::kSloughGrowWarnMs,
                 Tune::kWholeFightMs, true);
             _pools.Grew(id, _now, Tune::kSloughGrowEveryMsH);
+            if (to >= Tune::kSloughMaxYdH)
+                _pools.StopGrowth(id);
             if (!grown)
                 continue;
             if (look.oldZone)
@@ -708,8 +735,8 @@ private:
         Talk(EMOTE_SLOUGH);
         me->CastSpell(me, SPELL_VF_SLOUGH, true);
         AddPool(PoolKind::Slough, me->GetPosition(), "slough");
-        Log("volley", Acore::StringFormat("players={} saturated={} dose={} pcts={} why={}", players.size(),
-            saturated ? 1 : 0, doses, byPct.size(), why));
+        Log("volley", Acore::StringFormat("players={} saturated={} dose={} pcts={} hp={:.1f} why={}", players.size(),
+            saturated ? 1 : 0, doses, byPct.size(), me->GetHealthPct(), why));
     }
 
     // ---- VF6 Corrosive Ooze ---------------------------------------------------------------------------------------
@@ -788,7 +815,8 @@ private:
         _halfLifeEndsAt = _now + barMs;
         _halfLife.Fired(_now);
         Talk(EMOTE_HALF_LIFE);
-        // Bots: 8 dose and up stack on him, the rest keep out (the tank never: role), players only.
+        // Bots: kHalfLifeBotStacks (4) dose and up stack on him, the rest keep out (the tank never: role),
+        // players only.
         BossMechanics::Eligibility hot;
         hot.auraSpell = SPELL_VF_IRRADIATED;
         hot.minStacks = Tune::kHalfLifeBotStacks;
@@ -812,7 +840,7 @@ private:
                 .Tag(TAG_VF_HALF_LIFE_OUT);
             _halfLifeOut = out.Handle();
         }
-        Log("half-life", Acore::StringFormat("ends_in={} why={}", barMs, why));
+        Log("half-life", Acore::StringFormat("ends_in={} hp={:.1f} why={}", barMs, me->GetHealthPct(), why));
         return true;
     }
 
@@ -839,7 +867,9 @@ private:
             int32 const bp = int32(std::min<uint32>(heal, uint32(std::numeric_limits<int32>::max())));
             me->CastCustomSpell(me, SPELL_VF_HALF_LIFE_HEAL, &bp, nullptr, nullptr, true);
         }
-        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={}", inside, shed, heal));
+        // hp is before the heal lands (the heal is a triggered cast on this tick).
+        Log("half-life-end", Acore::StringFormat("inside={} shed={} heal={} ({:.2f}% max per dose) hp={:.1f}", inside,
+            shed, heal, Tune::kHalfLifeHealPctPerDose, me->GetHealthPct()));
     }
 
     void AbortHalfLife(char const* why)

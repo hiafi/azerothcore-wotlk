@@ -356,8 +356,10 @@ struct boss_lector_hollis_grey_rework : public BossAI
         std::vector<ObjectGuid> adds;           // Infernals, Spiderlings
         std::vector<ObjectGuid> stalkers;       // looks this book raised (meteor spots)
         ObjectGuid troll;
-        DungeonKit::GrowingZone mist;           // LB6
+        DungeonKit::GrowingZone mist;           // LB6 (everyone but the melee damage dealers; drawn)
+        DungeonKit::GrowingZone meleeMist;      // LB6, fix 3: the same circle for the melee at 3 Drowsy and up
         std::deque<DungeonKit::GrowingZone> dreamMists;     // LB6a heroic: the missed Dreamings' mists
+        std::vector<Vec2> dreamMistAt;          // ...their centers (fix 4: throws keep out of them)
         std::vector<ObjectGuid> dreamers;       // LB6a heroic: players carrying this book's Dreaming
     };
 
@@ -381,7 +383,8 @@ struct boss_lector_hollis_grey_rework : public BossAI
 
     void EnterEvadeMode(EvadeReason why) override
     {
-        LogLb("evade", Acore::StringFormat("reason={} books={}", uint32(why), _books.size()));
+        LogLb("evade", Acore::StringFormat("reason={} books={} health={:.1f}% ({}/{})", uint32(why), _books.size(),
+            me->GetHealthPct(), me->GetHealth(), me->GetMaxHealth()));
         Cleanup("evade");
         BossAI::EnterEvadeMode(why);
     }
@@ -594,10 +597,20 @@ struct boss_lector_hollis_grey_rework : public BossAI
     void Throw(Story story, uint8 page)
     {
         std::vector<Vec2> open;
+        std::vector<MistCircle> mists;      // fix 4: every live mist, a book's and a missed Dreaming's
         for (Book const& b : _books)
-            open.push_back(Vec2{ b.floor.GetPositionX(), b.floor.GetPositionY() });
+        {
+            Vec2 const at{ b.floor.GetPositionX(), b.floor.GetPositionY() };
+            open.push_back(at);
+            if (b.mist.Active())
+                mists.push_back(MistCircle{ at, b.mist.Radius() });
+            for (std::size_t i = 0; i < b.dreamMists.size() && i < b.dreamMistAt.size(); ++i)
+                if (b.dreamMists[i].Active())
+                    mists.push_back(MistCircle{ b.dreamMistAt[i], b.dreamMists[i].Radius() });
+        }
         Vec2 const from = DungeonKit::PlaneOf(me);
-        std::optional<std::size_t> const pick = PickThrowSpot(from, kHallFloor, open, Below);
+        std::optional<std::size_t> const pick = PickThrowSpot(from, kHallFloor, open, mists, story == Story::Dream,
+            Below);
         if (!pick)
             return;
         Point3 const& spot = kHallFloor[*pick];
@@ -727,6 +740,7 @@ struct boss_lector_hollis_grey_rework : public BossAI
                 FireStory(b);
             UpdatePending(b);
             b.mist.Update(me, diff);
+            b.meleeMist.Update(me, diff);
             for (DungeonKit::GrowingZone& z : b.dreamMists)
                 z.Update(me, diff);
             ++it;
@@ -740,6 +754,7 @@ struct boss_lector_hollis_grey_rework : public BossAI
         if (b.story == Story::Dream)
         {
             b.mist.GrowTo(me, MistRadius(page));
+            b.meleeMist.GrowTo(me, MistRadius(page));
             if (_heroic)
                 Dreaming(b);
         }
@@ -858,6 +873,7 @@ struct boss_lector_hollis_grey_rework : public BossAI
         for (MechanicHandle const& h : b.handles)
             Mechanic::Cancel(me, h);
         b.mist.Cancel(me);
+        b.meleeMist.Cancel(me);
         for (DungeonKit::GrowingZone& z : b.dreamMists)
             z.Cancel(me);
         for (Web const& w : b.webs)
@@ -1152,13 +1168,46 @@ struct boss_lector_hollis_grey_rework : public BossAI
         return spec;
     }
 
+    // Fix 3 (ruling A, the Drowsy budget): the book's mist as two registrations of one circle. `melee` false: the
+    // drawn one, for everyone but the melee damage dealers. `melee` true: undrawn, no look, for the melee damage
+    // dealers at kDreamMeleeLeaveStacks Drowsy and up, so a melee bot sees it (and steps out) only from 3 stacks;
+    // below that UpdateDrowsy gives them the stack. A missed Dreaming's mist keeps MistSpec (everyone).
+    DungeonKit::GrowingZoneSpec BookMistSpec(BossMechanics::Anchor const& anchor, float radius, bool melee) const
+    {
+        DungeonKit::GrowingZoneSpec spec = MistSpec(anchor, radius);
+        BossMechanics::Eligibility who;
+        if (melee)
+        {
+            who.roles = BossMechanics::Role::Melee;
+            who.auraSpell = SPELL_LB_DROWSY;
+            who.minStacks = kDreamMeleeLeaveStacks;
+            spec.rungs.clear();
+            spec.name = "dream-mist-melee";
+            spec.configure = [who](MechanicRef& ref) { ref.Within(HallBounds()).Eligible(who).NoTelegraph(); };
+        }
+        else
+        {
+            who.roles = BossMechanics::Role::Tank | BossMechanics::Role::Healer | BossMechanics::Role::Ranged;
+            spec.configure = [who](MechanicRef& ref) { ref.Within(HallBounds()).Eligible(who); };
+        }
+        return spec;
+    }
+
     // The mist round the book (it follows the book's unit; the book wears the rung).
     void StartMist(Book& b)
     {
         Creature* book = BookUnit(b);
         if (!book)
             return;
-        b.mist.Start(me, MistSpec(BossMechanics::Anchor(book), MistRadius(b.page)));
+        b.mist.Start(me, BookMistSpec(BossMechanics::Anchor(book), MistRadius(b.page), false));
+        b.meleeMist.Start(me, BookMistSpec(BossMechanics::Anchor(book), MistRadius(b.page), true));
+    }
+
+    // Fix 3: a melee damage dealer (the split the mist's Role::Melee eligibility and the descriptor's Who::Melee use).
+    bool IsMeleeDealer(Player const* p) const
+    {
+        return BossMechanics::GetRoleProvider().Get(me, p) == BossMechanics::Role::Damage
+            && BossMechanics::IsMeleeDamageDealer(p);
     }
 
     // LB6a heroic: the Magic debuff on a random player (an expected dispel), each page.
@@ -1190,6 +1239,7 @@ struct boss_lector_hollis_grey_rework : public BossAI
             spec.name = "dreaming-mist";
             b.dreamMists.emplace_back();
             b.dreamMists.back().Start(me, std::move(spec));
+            b.dreamMistAt.push_back(DungeonKit::PlaneOf(player));
             LogLb("dreaming-missed", Acore::StringFormat("player={} at=({:.1f}, {:.1f}) mists={}", player->GetName(),
                 player->GetPositionX(), player->GetPositionY(), b.dreamMists.size()));
             return;
@@ -1206,11 +1256,16 @@ struct boss_lector_hollis_grey_rework : public BossAI
         if (decay)
             _drowsyDecayAtMs = _clockMs + kDrowsyDecayMs;
 
+        std::vector<MechanicHandle> bookMists;      // live (past the first warning): fix 3's melee stack
         std::vector<MechanicHandle> mists;
         for (Book const& b : _books)
         {
             if (b.mist.Active())
+            {
                 mists.push_back(b.mist.Handle());
+                if (b.mist.ElapsedMs() >= kMistWarnMs)
+                    bookMists.push_back(b.mist.Handle());
+            }
             for (DungeonKit::GrowingZone const& z : b.dreamMists)
                 if (z.Active())
                     mists.push_back(z.Handle());
@@ -1222,13 +1277,29 @@ struct boss_lector_hollis_grey_rework : public BossAI
             if (!p)
                 continue;
             Aura* aura = p->GetAura(SPELL_LB_DROWSY);
-            if (!aura)
-                continue;
-            bool inside = false;
+            bool insideBook = false;        // a live book mist
+            bool insideOther = false;       // any other mist (a missed Dreaming's, a book's in its first warning)
             for (MechanicHandle const& h : mists)
                 if (Mechanic::Contains(me, h, p))
-                    inside = true;
-            uint8 const stacks = aura->GetStackAmount();
+                {
+                    if (std::find(bookMists.begin(), bookMists.end(), h) != bookMists.end())
+                        insideBook = true;
+                    else
+                        insideOther = true;
+                }
+            bool const inside = insideBook || insideOther;
+            // Fix 3: below 3 stacks the melee are no rider target of a book's mist (their bots dip in to close the
+            // Dream book), so the stack comes from here, once a second; a missed Dreaming's mist still gives it.
+            uint8 const had = aura ? aura->GetStackAmount() : 0;
+            if (p->IsAlive() && !p->IsGameMaster() && MeleeDrowsyStack(had, insideBook, insideOther, decay)
+                && IsMeleeDealer(p))
+            {
+                me->CastSpell(p, SPELL_LB_DROWSY, CastSpellExtraArgs(TRIGGERED_FULL_MASK));
+                continue;       // judged on the next check (a stack added now never decays or sleeps this tick)
+            }
+            if (!aura)
+                continue;
+            uint8 const stacks = had;
             DrowsyStep const step = DrowsyCheck(stacks, inside, decay);
             if (step.sleep)
             {
@@ -1315,9 +1386,10 @@ struct boss_lector_hollis_grey_rework : public BossAI
     // The descriptor, cleanup
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Kill order (F45): the books, the highest page first (ranged close every book; melee never the dream book, whose
-    // mist they would have to stand in), then him; the stories' adds are tanked and fade with their book. Interrupt
-    // list: Searing Rebuke (a reward), heroic Open the Index (expected). Dispel list: heroic Dreaming (expected).
+    // Kill order (F45): the books, the highest page first (every book for everyone: fix 3, ruling A, the melee close
+    // the Dream book on a Drowsy budget, stepping out of its mist at 3 stacks: BookMistSpec), then him; the stories'
+    // adds are tanked and fade with their book. Interrupt list: Searing Rebuke (a reward), heroic Open the Index
+    // (expected). Dispel list: heroic Dreaming (expected).
     void Describe()
     {
         using BossMechanics::Condition;
@@ -1342,8 +1414,7 @@ struct boss_lector_hollis_grey_rework : public BossAI
                 return page < 3 ? shown == page : shown >= page;
             });
             d.targets.push_back(TargetEntry(NPC_SM_CURSED_BOOK, BookPriority(page), Who::Ranged, onPage));
-            d.targets.push_back(TargetEntry(NPC_SM_CURSED_BOOK, BookPriority(page), Who::Melee,
-                Condition::AllOf({ onPage, Condition::LacksAura(SPELL_LB_STORY_DREAM) })));
+            d.targets.push_back(TargetEntry(NPC_SM_CURSED_BOOK, BookPriority(page), Who::Melee, onPage));
         }
         d.targets.push_back(TargetEntry(NPC_SM_INFERNAL, kStoryAddPriority, Who::Tank));
         d.targets.push_back(TargetEntry(NPC_SM_SPIDERLING, kStoryAddPriority, Who::Tank).AoeOk());
