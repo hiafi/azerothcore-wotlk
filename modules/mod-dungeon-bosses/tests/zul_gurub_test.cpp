@@ -119,7 +119,8 @@ namespace
             CHECK(SlotOfEncounterBit(kEncounterBit[slot]) == slot);
         }
         CHECK(SlotOfEncounterBit(10) == kEncounterCount);
-        // Waves: the priests in 1, the rest in 2; wave 2 is unbound until W2-SETUP.
+        // Waves: the priests in 1, the rest in 2; both bound since W2-SETUP (2026-12-04), the gate stays to check
+        // wave 1 alone.
         for (std::uint32_t slot = 0; slot < kEncounterCount; ++slot)
         {
             CHECK(kSlotWave[slot] == (IsPriestSlot(slot) ? 1u : 2u));
@@ -127,7 +128,7 @@ namespace
             CHECK(SlotBound(slot, true));
         }
         CHECK(!SlotBound(DATA_LORKHAN, true));
-        CHECK(!kWave2Bound);
+        CHECK(kWave2Bound);
     }
 
     void Ids()

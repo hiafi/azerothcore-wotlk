@@ -226,7 +226,6 @@ _ICON_GENERIC = 1
 _CUSTOM_EXCLUDED = ('Zul\'Gurub WP-D8: a custom value the boss script computes (a percent of the reference row, the '
                     'tank row on a tank, times the champion\'s Madness, Shared madness and enrage)')
 _DONE_EXCLUDED = 'Zul\'Gurub WP-D8: a flat percent on damage done or taken, not a damage value'
-_WEAPON_EXCLUDED = 'Zul\'Gurub WP-D8: a boss\'s weapon swing (its own weapon damage), not a player ability'
 
 # --- the creatures ----------------------------------------------------------------------------------------------------
 
@@ -449,8 +448,8 @@ tremor_stun_216047 = _debuff(
 sweep_216048 = spell(
     id=SPELL_SWEEP, name='Sweeping Strikes', school=School.NORMAL, dispel=0, mechanic=0, cast_time_ms=0,
     cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=10.0, duration_ms=0,
-    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, base_points=SWEEP_WEAPON_PCT - 1, die_sides=1,
-                    implicit_target_a=_TARGET_UNIT_TARGET_ENEMY, potency_excluded=_WEAPON_EXCLUDED)],
+    effects=[Effect(type=EffectType.WEAPON_PERCENT_DAMAGE, weapon_potency=SWEEP_WEAPON_PCT,
+                    implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_SWEEP,
     notes=f'{_D8}, EM5: Gri\'lek\'s swings, every 2 s a 100% weapon swing on each of the two players nearest him (8 '
           'yd; the prey is the chase\'s): the tanks walk with him to take them. A melee attack (it can miss, be '

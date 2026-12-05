@@ -157,7 +157,7 @@ class ZulGurubSkeletonTest(unittest.TestCase):
 
     def test_the_wave_switch_agrees(self):
         self.assertEqual(_dt_switch(), _cpp_switch())
-        self.assertFalse(_dt_switch(), "wave 2 binds in W2-SETUP")
+        self.assertTrue(_dt_switch(), "both waves bound since W2-SETUP (2026-12-04)")
 
     def test_every_boss_is_bound_by_wave(self):
         for entry, (script, wave) in BOSSES.items():

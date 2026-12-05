@@ -65,6 +65,17 @@ HEROIC_ENCOUNTER_IDS = tuple(range(1125, 1135))
 # the ten encounters' bosses plus the Edge's other three bodies (the brazier's summons, extra=)
 BOSSES = (11380, 11382, 14507, 14509, 14510, 14515, 14517, 14834, 15082, 15083, 15084, 15085, 15114)
 EDGE_EXTRAS = (15082, 15084, 15085)
+# Both waves bind since W2-SETUP (2026-12-04): every boss's normal row runs its rework script (the Edge's four bodies
+# share one), and the taunt-able bosses' heroic copies keep the immunity set -273 (Df-12, D8 / D10).
+SCRIPTS = {
+    14517: "boss_jeklik_rework", 14507: "boss_venoxis_rework", 14510: "boss_marli_rework",
+    14509: "boss_thekal_rework", 14515: "boss_arlokk_rework", 11382: "boss_mandokir_rework",
+    15114: "boss_gahzranka_rework", 15082: "boss_edge_of_madness_rework", 15083: "boss_edge_of_madness_rework",
+    15084: "boss_edge_of_madness_rework", 15085: "boss_edge_of_madness_rework", 11380: "boss_jindo_rework",
+    14834: "boss_hakkar_rework",
+}
+TAUNTABLE = {15082: -273, 14834: -273}
+HAKKAR = 14834
 INSTANCE_BIND = 0x1
 HEROIC_BIT = 4
 # The menu (GetDownscaledMapDifficultyData, DBCStores.cpp): a requested raid difficulty -> the one entered.
@@ -128,6 +139,14 @@ class DeclarationTest(unittest.TestCase):
         self.assertIs(self.heroic["event_spawns"], False)
         self.assertEqual((self.heroic["normal_only_creatures"], self.heroic["no_credit"]), ((), ()))
         self.assertEqual({entry for entry, _pairs in self.heroic["overrides"]}, LOOT_CARRIERS)
+
+    def test_both_waves_are_bound(self):
+        text = (KIT_DIR / "_common.py").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^BIND_WAVE_2\s*=\s*(True|False)\s*$", text, re.M), ["True"])
+        overrides = {entry: dict(pairs) for entry, pairs in self.heroic["overrides"]}
+        for entry, immunity in TAUNTABLE.items():
+            with self.subTest(entry=entry):
+                self.assertEqual(dict(overrides[entry]["columns"])["CreatureImmunitiesId"], immunity)
 
     def test_the_edge_credits_by_its_spell(self):
         decls = {d["id"]: d for d in self.reg.encounter_declarations}
@@ -215,8 +234,8 @@ class ExpansionTest(unittest.TestCase):
         self.assertEqual(len(spell_warnings), 0 if EDGE_CREDIT_SPELL in self.spell_ids else 1, spell_warnings)
         self.assertEqual([w for w in self.encounters.warnings if w not in spell_warnings], [])
         self.assertEqual(self.encounters.errors, [])
-        # a kit add declared before W2-SETUP names its difficulty_entry_2 is the boss WPs' (Df-29)
-        self.assertEqual([e for e in self.out.errors if "declares the full row - set difficulty_entry_2" not in e], [])
+        # W2-SETUP reconciled every difficulty_entry_2 (Df-29): no kit add is left without one
+        self.assertEqual(self.out.errors, [])
         self.assertEqual(self.out.warnings, [])
         self.assertEqual([e for e in self.check if e not in self.out.errors], [])
 
@@ -241,6 +260,21 @@ class ExpansionTest(unittest.TestCase):
                 self.assertTrue(normal & INSTANCE_BIND, f"normal {boss} flags_extra {normal}")
                 heroic = int(self.heroic_rows[mapping[boss]]["flags_extra"])
                 self.assertTrue(heroic & INSTANCE_BIND, f"heroic {mapping[boss]} flags_extra {heroic}")
+
+    def test_every_boss_runs_its_rework_script_on_both_waves(self):
+        self.assertEqual(sorted(SCRIPTS), sorted(BOSSES))
+        for boss, script in SCRIPTS.items():
+            with self.subTest(boss=boss):
+                self.assertEqual((self.edited[boss].get("ScriptName"), self.edited[boss].get("AIName")), (script, ""))
+
+    def test_the_taunt_able_heroic_copies_and_hakkars_name(self):
+        mapping = self.entry["heroic_entries"]
+        for boss, immunity in TAUNTABLE.items():
+            with self.subTest(boss=boss):
+                self.assertEqual(int(self.edited[boss]["CreatureImmunitiesId"]), immunity)
+                self.assertEqual(int(self.heroic_rows[mapping[boss]]["CreatureImmunitiesId"]), immunity)
+        # mod-playerbots matches Hakkar by name on the threat list (STAGE-WP-PB-REPORT): the heroic copy keeps it
+        self.assertEqual(self.heroic_rows[mapping[HAKKAR]]["name"], "Hakkar")
 
     def test_the_heroic_templates_keep_the_normal_level_and_modifiers(self):
         for boss, heroic_entry in self.entry["heroic_entries"].items():

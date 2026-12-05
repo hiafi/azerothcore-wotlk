@@ -68,8 +68,8 @@ from lib.dsl.dungeon_kit import (  # noqa: F401 - re-exported for the boss files
 # Edge of Madness, Jin'do and Hakkar). Until it flips, the wave 2 boss files declare nothing: their bosses keep the
 # stock ScriptName and the stock scripts run against the rework instance. The C++ twin is kWave2Bound in
 # modules/mod-dungeon-bosses src/ZulGurub/ZulGurubRework.h; both sides must agree (lib/test_zul_gurub_kit.py).
-# W2-SETUP flips both in one commit.
-BIND_WAVE_2 = False
+# W2-SETUP flipped both in one commit (2026-12-04): every boss is bound.
+BIND_WAVE_2 = True
 
 # Zul'Gurub's faction (read-only SELECT 2026-12-03): 28, the Gurubashi trolls (every boss but Arlokk 14, Gahz'ranka
 # 107 and the Edge's four 37). The boss-kit creature columns every new Zul'Gurub creature shares: faction 28,

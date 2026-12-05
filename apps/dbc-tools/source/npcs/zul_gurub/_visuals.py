@@ -518,6 +518,7 @@ HK_OATH = 7220
 HK_BURST = 7951
 DISPLAY_HAKKAR_COCOON = DISPLAY_COCOON  # HK14: the same cocoon and Vehicle 531 as Mar'li's
 CHAR_TITLE_GODSLAYER = 178              # the CharTitles id (bit 143): DT-T, patch-Z; no visual dependency
+GODI_LADDER_CHEST = 1387                # D10H's ladder chest 301426: the Four Horsemen Chest (stock) at size 1.5
 
 # --- Owners (the table the stage report prints; the test pins that every id name has one) -----------------------------
 
@@ -536,8 +537,8 @@ OWNERS = {
     "VX_RENEW": ("Venoxis", "Mar'li"),     # D3H's Mend look on the Avatar (SF-2)
     "SV_GHOST_AURA_RED": ("Mandokir", "Arlokk"),
     "SV_GHOST_AURA_PURPLE": ("Mandokir",),
-    "SV_CAT_MARK_RED": ("Arlokk",),
-    "SV_CAT_MARK_BLUE": ("Arlokk",),
+    "SV_CAT_MARK_RED": ("Arlokk", "Hakkar"),      # D10H: the Hunt's Mark (red) and the Gaze's Marks (blue)
+    "SV_CAT_MARK_BLUE": ("Arlokk", "Hakkar"),
     "SV_CAT_MARK_GREEN": ("Arlokk",),
     "DISPLAY_SPIRIT_VENOXIS": ("Venoxis",),
     "DISPLAY_SPIRIT_THEKAL": ("Thekal",),
@@ -547,7 +548,7 @@ OWNERS = {
     "DISPLAY_ZATH_TIGER": ("Thekal",),
     "DISPLAY_ARLOKK_CLONE": ("Arlokk",),
     "DISPLAY_VOID_DISC": ("Hakkar",),
-    "DISPLAY_HIREEK_SHADE": ("Jeklik",),
+    "DISPLAY_HIREEK_SHADE": ("Jeklik", "Hakkar"),
     "DISPLAY_ARLOKK_TROLL": ("Arlokk",),
     "DISPLAY_JEKLIK_TROLL": ("Jeklik",), "DISPLAY_BAT_FORM": ("Jeklik",), "DISPLAY_BAT_RIDER": ("Jeklik",),
     "DISPLAY_BAT": ("Jeklik",), "DISPLAY_JEKLIK_SHADE": ("Jeklik",), "GODI_ALTAR_HIREEK": ("Jeklik",),
@@ -558,7 +559,7 @@ OWNERS = {
     "DISPLAY_VENOXIS_SPIRIT": ("Venoxis",), "DISPLAY_COBRA": ("Venoxis",), "DISPLAY_ACID_POOL_DISC": ("Venoxis",),
     "DISPLAY_PARASITIC_SERPENT": ("Venoxis",), "GODI_ALTAR_HETHISS": ("Venoxis",),
     "DISPLAY_MARLI_TROLL": ("Mar'li",), "DISPLAY_MARLI_SPIDER": ("Mar'li",), "DISPLAY_AVATAR": ("Mar'li",),
-    "DISPLAY_AVATAR_ALT": ("Mar'li",), "DISPLAY_COCOON": ("Mar'li", "Hakkar"), "DISPLAY_SPAWN": ("Mar'li",),
+    "DISPLAY_AVATAR_ALT": ("Mar'li",), "DISPLAY_COCOON": ("Mar'li", "Hakkar"), "DISPLAY_SPAWN": ("Mar'li", "Hakkar"),
     "DISPLAY_HATCHLING": ("Mar'li",), "DISPLAY_WEBBER": ("Mar'li",), "DISPLAY_WEBBER_ALT": ("Mar'li",),
     "DISPLAY_BURSTER": ("Mar'li",), "DISPLAY_BURSTER_ALT": ("Mar'li",), "DISPLAY_LEAPER": ("Mar'li",),
     "DISPLAY_LEAPER_ALT": ("Mar'li",), "GODI_EGG": ("Mar'li",), "GODI_ALTAR_SHADRA": ("Mar'li",),
@@ -568,7 +569,7 @@ OWNERS = {
     "DISPLAY_TIGER_SPIRIT_ALT_2": ("Thekal",), "DISPLAY_GUARDIAN": ("Thekal",), "DISPLAY_TIGER": ("Thekal",),
     "GODI_ALTAR_SHIRVALLAH": ("Thekal",),
     "DISPLAY_ARLOKK": ("Arlokk",), "DISPLAY_PANTHER": ("Arlokk",), "DISPLAY_BETHEKK": ("Arlokk",),
-    "DISPLAY_BETHEKK_ALT": ("Arlokk",), "DISPLAY_CLONE": ("Arlokk",), "DISPLAY_PROWLER": ("Arlokk",),
+    "DISPLAY_BETHEKK_ALT": ("Arlokk",), "DISPLAY_CLONE": ("Arlokk",), "DISPLAY_PROWLER": ("Arlokk", "Hakkar"),
     "GODI_GONG": ("Arlokk",), "GODI_GONG_2": ("Arlokk",), "GODI_ALTAR_BETHEKK": ("Arlokk",),
     "DISPLAY_MANDOKIR": ("Mandokir",), "DISPLAY_OHGAN": ("Mandokir",), "DISPLAY_CHAINED_SPIRIT": ("Mandokir",),
     "DISPLAY_EVIL_SPIRIT": ("Mandokir",), "DISPLAY_EVIL_SPIRIT_ALT": ("Mandokir",), "DISPLAY_TRIBUTE": ("Mandokir",),
@@ -583,7 +584,7 @@ OWNERS = {
     "DISPLAY_JINDO": ("Jin'do",), "DISPLAY_SHADE": ("Jin'do",), "DISPLAY_WARD": ("Jin'do",),
     "DISPLAY_SACRIFICED_TROLL": ("Jin'do",), "DISPLAY_BRAIN_WASH_TOTEM": ("Jin'do",),
     "DISPLAY_HAKKAR": ("Hakkar",), "DISPLAY_SON": ("Hakkar",), "DISPLAY_POOL_POISONED": ("Hakkar", "Venoxis"),
-    "DISPLAY_POOL_SPOILED": ("Hakkar",), "DISPLAY_HAKKAR_COCOON": ("Hakkar",),
+    "DISPLAY_POOL_SPOILED": ("Hakkar",), "DISPLAY_HAKKAR_COCOON": ("Hakkar",), "GODI_LADDER_CHEST": ("Hakkar",),
     "SHIPPED_FLAME_ZONE_10": ("Jeklik",), "SHIPPED_FLAME_ZONE_8": ("Jeklik",), "SHIPPED_LAVA_6": ("Jeklik",),
     "SHIPPED_FOG_6": ("Venoxis",), "SHIPPED_FOG_9": ("Venoxis",), "SHIPPED_FOG_12": ("Venoxis",),
     "SHIPPED_HOLY_ZONE_6": ("Venoxis",), "SHIPPED_HOLY_ZONE_8": ("Venoxis",), "SHIPPED_HOLY_ZONE_MID": ("Venoxis",),

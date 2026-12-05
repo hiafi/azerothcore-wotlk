@@ -516,7 +516,8 @@ offerings, the pull latches, the aspects, the ladder, the summons and the raid f
 | `marlihm` | `info` `state` `nest` (Into the nest now) `feed` (the Avatar feeds now) `mend` `shock` (the nest shocks, nest only) `wave` (the nest's mixed wave, nest only) `hatch` (the live nest egg nearest the GM) |
 | `thekalhm` | `info` `state` `fire <pounce\|punch\|maul\|roar\|lick\|bloodletting\|scent\|spiritthekal\|spiritlorkhan\|spiritzath\|enrage>` (the selected player as target) `fall <thekal\|lorkhan\|zath>`; `.dbtest zg thekal tiger` brings the hard mode's phase 2 on |
 | `arlokkhm` | `info` `state` `fire <bethekk\|prowler\|shroud\|pass\|feast\|rend>` (bethekk: phase 2 now as if she died; prowler: one endless prowler; shroud: a bait now, on the selected player if they may carry it; pass: the Marks pass now; feast: the Feast now; rend: a Rend stack on her tank) `gaze <0-100>` (100 brings the Feast on the next beat); arm with `.dbtest zg hardmode arlokk on` on heroic |
-| `hakkar`, `hakkarhm` | `info` (the S0 stubs); D10 and D10H add their own |
+| `hakkar` | `info` `state` (cycle, drinks, pools, Sons, plague, pledge, cup, the ledger's last drink) `drink` (a drink now, no soak window) `tenth` (the endless drink now) `sons` (a wave now) `corrupt` `pledge` `dread` (heroic) `flay` (a stack on his tank) `pool` (a pool at the selected player, else self) `spoil` (spoil the pool under them); the mechanics in a fight only |
+| `hakkarhm` | `info` (+ the aspect names and the ladder paid) `state` `shriek` `dive` `wrap` `brood` `prowlers` `pass` `gaze <0-100>` `loa <0-4>` (that loa's course runs now; the aspect must be in force) `ladder` (what the kill would pay now, no chest); every one in a fight only but `info` and `ladder`; arm with `.dbtest zg aspects 5` (or `hardmode hakkar on`) on heroic |
 
 ## T1 world bosses `.wbtest` subcommands
 

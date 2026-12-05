@@ -145,7 +145,10 @@ EDGE_CREDIT_SPELL = 216040
 EDGE_ENCOUNTER = 788
 
 # The predicted heroic creature ids (heroic_ids.lock, a write run mints them in normal-entry order after 310626; the
-# kit adds follow in entry order). The boss WPs read it; W2-SETUP reconciles it with the lock (Df-29).
+# kit adds follow in entry order). The boss WPs read it. W2-SETUP reconciled it with the lock on 2026-12-04 (Df-29):
+# the lock tail is still 310626 on every branch and worktree, no kit add has a heroic body (`_KIT_ADDS` empty), so the
+# 13 bosses mint 310627-310639 in entry order as below. The write run confirms it (its lock lines must read the same;
+# test_zul_gurub_heroic.py then compares against the lock instead of the prediction).
 _HEROIC_ID = {
     11380: 310627,  # Jin'do the Hexxer
     11382: 310628,  # Bloodlord Mandokir
@@ -173,10 +176,12 @@ _WAVE_SWITCH = re.compile(r"^BIND_WAVE_2\s*=\s*(True|False)\s*$", re.MULTILINE)
 _COMMON = Path(__file__).resolve().parents[2] / "npcs" / "zul_gurub" / "_common.py"
 _WAVE_2 = _COMMON.is_file() and _WAVE_SWITCH.findall(_COMMON.read_text(encoding="utf-8")) == ["True"]
 
-# Df-12 (D8): Gri'lek 15082's heroic copy carries the taunt-able immunity set -273 like his normal row (edge.py
-# IMMUNITY_TAUNTABLE, a creature_template_columns() edit once wave 2 binds; the copy reads that edit too, this pins it).
-# Before the flip both rows keep the stock set (stock AI, untauntable on purpose).
-_OVERRIDES = {15082: dict(columns={"CreatureImmunitiesId": -273})} if _WAVE_2 else {}
+# Df-12 (D8, D10): Gri'lek 15082's and Hakkar 14834's heroic copies carry the taunt-able immunity set -273 like their
+# normal rows (edge.py / hakkar.py IMMUNITY_TAUNTABLE, creature_template_columns() edits once wave 2 binds; the copy
+# reads that edit too, this pins it). Before the flip both rows keep the stock set (stock AI, untauntable on purpose).
+# Hakkar's heroic copy keeps the name "Hakkar" (heroic_row copies the normal name): mod-playerbots finds him by name.
+_TAUNTABLE_HEROIC = (15082, 14834)
+_OVERRIDES = {e: dict(columns={"CreatureImmunitiesId": -273}) for e in _TAUNTABLE_HEROIC} if _WAVE_2 else {}
 
 # L-1 / L-2 (source/items/zul_gurub_loot.py): the heroic bodies of the five priests, Mandokir, Jin'do, Hakkar,
 # Gahz'ranka and Gri'lek (the Edge's loot body on heroic, D8) drop from their own lootid (their own heroic entry),

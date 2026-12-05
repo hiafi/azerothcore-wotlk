@@ -246,8 +246,12 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
     def test_ids_sit_in_their_reservation(self):
         self.assertEqual(sorted(self.spells), sorted(LIST_EFFECTS + FX1_EFFECTS + FX2_EFFECTS))
         self.assertEqual(id_blocks.out_of_reservation("zul_gurub_items", {"spell": set(self.spells)}), [])
-        declared = id_blocks.declared_ids(NPCS)
-        self.assertEqual(set(declared["creature"]), set(HELPERS))
+        # source/npcs/zul_gurub/ is shared with the raid build's boss files (their creatures sit in the `zul_gurub`
+        # reservation and are pinned by test_zul_gurub_kit.py): this file's helpers are the package's creatures inside
+        # the `zul_gurub_items` reservation, and nothing else of the package lands there.
+        items = id_blocks.RESERVATIONS["zul_gurub_items"]["creature"]
+        declared = {e for e in id_blocks.declared_ids(NPCS)["creature"] if items["start"] <= e <= items["end"]}
+        self.assertEqual(declared, set(HELPERS))
         self.assertEqual(id_blocks.out_of_reservation("zul_gurub_items", {"creature": set(HELPERS)}), [])
 
     def test_the_list_names_exist(self):

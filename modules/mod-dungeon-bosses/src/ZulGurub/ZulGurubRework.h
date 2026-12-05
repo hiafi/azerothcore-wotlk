@@ -55,9 +55,9 @@ namespace ZulGurubRework
     // nothing (`if (kWave2Bound) RegisterDungeonReworkCreatureAI(...)`) and their entries keep the stock ScriptName,
     // so the stock scripts run against this instance. The DT twin is BIND_WAVE_2 in
     // apps/dbc-tools/source/npcs/zul_gurub/_common.py; both sides must agree (lib/test_zul_gurub_kit.py). W2-SETUP
-    // flips both in one commit.
+    // flipped both in one commit (2026-12-04): every boss is bound.
     // ----------------------------------------------------------------------------------------------------------------
-    inline constexpr bool kWave2Bound = false;
+    inline constexpr bool kWave2Bound = true;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Boss slots (InstanceScript::SetBossNumber(kBossCount)). Slots 0-12 keep the stock data ids and their meaning, so
@@ -800,11 +800,11 @@ namespace ZulGurubRework
         { "venoxis", { -12003.0f, -1724.0f, 39.8f, 2.6f } },        // the shelf's tongue, 31 yd north-east of him
         { "marli", { -12304.8f, -1662.8f, 131.3f, 1.3f } },        // the best disc south of her (section 7 #20 A)
         { "arlokk", { -11540.f, -1627.9f, 41.5f, 3.14f } },        // the plaza, 22 yd north of her home
-        { "thekal", { -11720.f, -1990.f, 63.9f, 0.f } },           // the hall's west half (section 7 #16 A)
+        { "thekal", { -11722.f, -1955.f, 60.0f, 0.f } },           // D4's corridor mouth, off tiger 49312 (DC-12)
         { "hakkar", { -11787.2f, -1666.8f, 53.2f, 1.57f } },        // the deck's best disc
         { "mandokir", kMandokirFightSpot },
         { "jindo", { -11530.f, -1275.5f, 79.1f, 0.f } },            // 14 yd south of him
-        { "gahzranka", kPaglesPointe },
+        { "gahzranka", { -11740.f, -1690.f, 22.0f, 3.14159f } },  // the north bank, his arena (DC GAHZ_BANK)
         { "edge", kEdgeBrazier },
         { "altar-hireek", kPriests[0].altarSpot },
         { "altar-hethiss", kPriests[1].altarSpot },

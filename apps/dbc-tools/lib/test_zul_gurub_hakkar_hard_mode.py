@@ -309,6 +309,7 @@ class HakkarHardModeTest(unittest.TestCase):
                           re.MULTILINE)
         self.assertIsNotNone(match)
         self.assertEqual(int(match.group(1)), 3)                           # GAMEOBJECT_TYPE_CHEST
+        self.assertEqual(int(match.group(2)), visuals.GODI_LADDER_CHEST)   # the hand SQL spells the constant out
         data = [int(x) for x in re.findall(r"\d+", match.group(5))[:16]]
         self.assertEqual(data[0], 57)                                      # a stock open lock
         self.assertEqual(data[1], 0)                                       # lootId 0: the script fills it
