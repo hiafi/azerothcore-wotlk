@@ -23,6 +23,7 @@ DEPLOY_ROOT = Path("/path/to/your/patch-root")
 # LIVE_DB_MYSQL = "docker exec -i <ac-database container> mysql -uroot -p<password>"
 
 # Optional: the Reforged patch root (apps/patch-service, served under /reforged/). When set, build_patch_{f,i,m,w,x}.py
-# rebuild the Reforged overlay (build_patch_rf.py, Data/patch-ZZ.mpq) into it after each deploy (lib/rf_overlay.py),
+# rebuild the Reforged overlay (build_patch_rf.py, Data/patch-ZZ.mpq) into it after each deploy into DEPLOY_ROOT
+# (lib/rf_overlay.py; a deploy into any other root leaves it alone, a failed rebuild exits 1),
 # and build_patch_rf.py reads the Reforged archives from its Data/ and deploys there by default.
 # RF_DEPLOY_ROOT = Path("/path/to/your/patch-root-reforged")

@@ -831,6 +831,20 @@ SPELLVISUALKITMODELATTACH = DbcTable(
     ),
 )
 
+# WorldMapTransforms.dbc - a region of one map shown on another map's world map (instance entrances, transports), and
+# NewDungeonMapID, the DungeonMap floor it forces (0 = none; stock: Drak'Tharon 37, Ulduar 70/72, ICC 104). Client only;
+# the server's copy is never loaded. Read by build_patch_rf.py, which drops Reforged's rows that force a floor it drops.
+WORLDMAPTRANSFORMS = DbcTable(
+    name="WorldMapTransforms",
+    dbc_filename="WorldMapTransforms.dbc",
+    sql_table="",
+    fmt="niffffiffi",
+    columns=_cols(
+        "ID", "MapID", "RegionMinX", "RegionMinY", "RegionMaxX", "RegionMaxY", "NewMapID", "RegionOffsetX",
+        "RegionOffsetY", "NewDungeonMapID",
+    ),
+)
+
 ALL_TABLES = (
     SPELL, TALENT, TALENTTAB, SPELLCASTTIMES, SPELLDURATION, SPELLRANGE,
     SPELLRADIUS, SKILLLINEABILITY, ITEM,

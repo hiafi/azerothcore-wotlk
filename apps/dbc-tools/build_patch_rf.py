@@ -1,57 +1,73 @@
 #!/usr/bin/env python3
 """
 Builds the Reforged overlay MPQ (default patch-ZZ.mpq): one merged copy of every file that both one of our client
-patches (patch-F/I/M/W/X/Y/Z) and one of Project Reforged's archives (patch-RF-*.mpq) ship. Only players who opt in
-to Reforged get it, from the second patch root, and it must load above both sides.
+patches (patch-F/I/M/W/X/Y/Z) and one of Project Reforged's archives (patch-RF-*.mpq) ship, where the client would not
+already pick the right copy. Only players who opt in to Reforged get it, from the second patch root.
+
+Load order: under the St0ny #21 exe patch the client loads Data/patch-*.mpq in alphabetical order of file name and a
+later name wins (user's in-game test, 2026-12-05). So patch-RF-* loads after our patch-F/I/M but before patch-W/X/Y/Z,
+and the overlay has to load after all of them: otherwise patch-W's whole-file DungeonMap/DungeonMapChunk/WorldMapArea
+would shadow the merged ones (and drop Reforged's TBC maps). "patch-ZZ.mpq" sorts after "patch-Z.mpq" because
+'Z' > '.'; nothing in it overlaps patch-Z, so loading after Z is harmless.
 
 Rule (user ruling, 2026-12-05): every file or row we add or change wins over Reforged; Reforged wins everywhere else.
 A client loads only whole files, so:
 
-1. Non-DBC files (textures, models, Lua): our copy. A copy byte-identical to Reforged's winning copy is left out.
-2. DBCs: Reforged's winning copy (the highest archive in --rf-order) plus only our diff against stock: rows we added,
-   stock rows we changed and stock rows we deleted. Our untouched stock rows never overwrite Reforged's, or every
-   Reforged HD swap would be lost. Rows compare by value (strings as text, floats bit for bit), and every merged file
-   is written with a fresh string block.
+1. Non-DBC files (textures, models, Lua), per shared path (classify_file):
+   - our copy is byte-identical to stock: Reforged should win. Left out when Reforged already loads after our archive;
+     Reforged's copy is packed when our archive loads after Reforged's (W/X/Y/Z).
+   - otherwise ours should win. Left out when our archive already loads after every Reforged archive that ships the
+     path (W/X/Y/Z), or when it is byte-identical to Reforged's; our copy is packed otherwise.
+   A model family (.m2/.mdx with its .skin/.anim, a .wmo with its groups) split differently between the two sides
+   stops the build: mixing one side's mesh with the other's skins breaks the model.
+2. DBCs: Reforged's copy plus only our diff against stock: rows we added, stock rows we changed and stock rows we
+   deleted. Our untouched stock rows never overwrite Reforged's, or every Reforged HD swap would be lost. Rows compare
+   by value (strings as text, floats bit for bit), and every merged file is written with a fresh string block.
+   Reforged's copy is the winner in --rf-order, except for a table in LAYERED_TABLES shipped by several Reforged
+   archives: those are layered (the first copy, then each later copy's diff against stock, a later copy winning a
+   row both change). A merged file equal to Reforged's winning copy is left out when our archive loads before it.
 3. Id collisions (a Reforged-added id that is also one of our ids, with different content): ours keep the id. The
    Reforged row moves to a free id in REMAP_RANGES and every Reforged reference to it (REFERENCES) is rewritten; a
    referencing table that no merged file carries is added to the overlay as Reforged's copy with the rewrite. A
    collision in a table without a remap rule stops the build.
-4. Dungeon maps (WorldMapArea, DungeonMap, DungeonMapChunk): ours win for every map we cover. Reforged's floors and
-   chunks for those maps are dropped (two sets would show duplicate floors), and so are its WorldMapArea rows for the
-   same (MapID, AreaID). Its maps for anything else (TBC) stay.
+4. Dungeon maps (WorldMapArea, DungeonMap, DungeonMapChunk, WorldMapTransforms): ours win for every map we cover.
+   Reforged's floors, chunks and transforms on those maps are dropped (two sets would show duplicate floors; a
+   transform would force a floor that no longer exists), and so are its WorldMapArea rows for the same
+   (MapID, AreaID). Its maps for anything else (TBC) stay. Reforged's WorldMapTransforms is read even though we do not
+   ship one, and packed when rows drop. Every DungeonMap id the map tables reference must resolve (DUNGEONMAP_REFS),
+   or the build stops.
 
 Inputs:
 - Reforged: every patch-RF-*.mpq in --rf-dir except the overlay itself (--out-name).
 - Ours: every patch-<letter>.mpq in --ours-dir; a later letter wins between two of ours, like the client.
-- Stock: each DBC's highest-priority copy in a stock 3.3.5a client (--stock-data, STOCK_MPQS), or loose files in
+- Stock: each file's highest-priority copy in a stock 3.3.5a client (--stock-data, STOCK_MPQS), or loose DBCs in
   --stock-dbc-dir. The stock client was chosen over the server's /azerothcore/env/dist/data/dbc/ (container
   ac-worldserver): the two are byte-identical for every table merged here (checked 2026-12-05), the client is what the
-  patches stack on, and reading it needs no running container.
+  patches stack on, and reading it needs no running container. A missing stock client, or a merged DBC stock does not
+  have, stops the build.
 
 Usage:
     python3 apps/dbc-tools/build_patch_rf.py [--rf-dir DIR] [--rf-order A,B,...] [--ours-dir DIR]
-                                             [--stock-data DIR | --stock-dbc-dir DIR] [--out-name NAME]
+                                             [--stock-data DIR] [--stock-dbc-dir DIR] [--out-name NAME]
                                              [--deploy-root PATH]
 
     --rf-order     Reforged archive priority, lowest first, as letters (A,B,C) or file names. Default: alphabetical,
-                   so a later letter wins, like stock lettered patches. Every archive found must be listed.
-    --out-name     Overlay archive name (default patch-ZZ.mpq). Load order: under the St0ny #21 exe patch the client
-                   loads Data/patch-*.mpq in alphabetical order of file name and a later name wins (user's in-game
-                   test, 2026-12-05). So patch-RF-* loads after our patch-F/I/M but before patch-W/X/Y/Z, and the
-                   overlay has to load after all of them: otherwise patch-W's whole-file DungeonMap/DungeonMapChunk/
-                   WorldMapArea shadow the merged ones (and drop Reforged's TBC maps). "patch-ZZ.mpq" sorts after
-                   "patch-Z.mpq" because 'Z' > '.'. Nothing in it overlaps patch-Z, so loading after Z is harmless.
-                   The default --rf-order (alphabetical) matches the same rule among the Reforged archives.
+                   which is what the client does; any other order prints a warning, because the overlay then
+                   merges on a copy the client does not pick. Every archive found must be listed.
+    --out-name     Overlay archive name (default patch-ZZ.mpq, see "Load order" above).
     --deploy-root  The Reforged patch root whose Data/ receives the overlay (default: RF_DEPLOY_ROOT from
-                   lib/local_config.py; '' only builds apps/dbc-tools/var/dbc-patch/<out-name>).
+                   lib/local_config.py; '' only builds apps/dbc-tools/var/dbc-patch/<out-name>). The copy is atomic:
+                   it goes to <root>/.<out-name>.tmp first (manifest_gen.py skips dot files at the root).
 
-The build_patch_{f,i,m,w,x}.py scripts call refresh_after_deploy() (lib/rf_overlay.py) after their own deploy, which
-reruns this build when RF_DEPLOY_ROOT is configured.
+The build_patch_{f,i,m,w,x}.py scripts call refresh_after_deploy() (lib/rf_overlay.py) after deploying into the live
+DEPLOY_ROOT, which reruns this build when RF_DEPLOY_ROOT is configured.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import shutil
 import struct
 import subprocess
@@ -79,7 +95,7 @@ except ImportError:
     _RF_DEPLOY_ROOT = None
 
 # Stock 3.3.5a client archives, highest priority first: locale patches over general patches over locale bases over
-# the base archives. The DBCs live in the locale ones; the rest are listed so a table found nowhere else still resolves.
+# the base archives.
 STOCK_MPQS = (
     "enUS/patch-enUS-3.MPQ", "enUS/patch-enUS-2.MPQ", "enUS/patch-enUS.MPQ",
     "patch-3.MPQ", "patch-2.MPQ", "patch.MPQ",
@@ -92,9 +108,18 @@ STOCK_MPQS = (
 TABLES = {t.dbc_filename.lower(): t for t in (
     dbcfmt.CREATUREMODELDATA, dbcfmt.CREATUREDISPLAYINFO, dbcfmt.SOUNDENTRIES, dbcfmt.SPELLVISUAL,
     dbcfmt.SPELLVISUALKIT, dbcfmt.SPELLVISUALEFFECTNAME, dbcfmt.SPELLVISUALKITMODELATTACH, dbcfmt.WORLDMAPAREA,
-    dbcfmt.DUNGEONMAP, dbcfmt.DUNGEONMAPCHUNK, dbcfmt.GAMEOBJECTDISPLAYINFO, dbcfmt.SPELLICON,
+    dbcfmt.DUNGEONMAP, dbcfmt.DUNGEONMAPCHUNK, dbcfmt.WORLDMAPTRANSFORMS, dbcfmt.GAMEOBJECTDISPLAYINFO,
+    dbcfmt.SPELLICON,
 )}
 TABLES_BY_NAME = {t.name: t for t in TABLES.values()}
+
+# Tables whose copies in several Reforged archives are layered instead of the last one winning (user ruling,
+# 2026-12-05). Only where it is sound: SoundEntries rows are independent, and RF-P and RF-S add disjoint sets that agree
+# where they overlap (90 shared additions identical, 74 of 75 shared stock edits identical). Not layered, because the
+# copies are whole alternative versions of the same rows rather than independent additions: LightIntBand (RF-E / RF-N,
+# 5,521 rows differ, same row set), AreaTable and WMOAreaTable (RF-M / RF-S, same row sets, 120 / 83 rows differ). None
+# of those three is shipped by us either, so they never reach the overlay.
+LAYERED_TABLES = frozenset({"SoundEntries"})
 
 # Where a colliding Reforged row moves. Outside every id block our pipeline mints from (source/ids.yaml
 # `creaturemodeldata` is 90001-93999, lib/test_build_patch_rf.py checks it), above stock (max 3440) and above every id
@@ -107,9 +132,16 @@ REFERENCES = {
     "CreatureModelData": (("CreatureDisplayInfo", "ModelID"),),
 }
 
-MAP_TABLES = ("WorldMapArea", "DungeonMap", "DungeonMapChunk")
+MAP_TABLES = ("WorldMapArea", "DungeonMap", "DungeonMapChunk", "WorldMapTransforms")
+# Map tables Reforged ships that we may not: read from Reforged whenever a map table is merged, so rule 4 reaches them.
+RF_MAP_DEPENDENTS = ("WorldMapTransforms",)
+# Every column of a map table that holds a DungeonMap id (0 = none), and the rows rule 4 drops for pointing at a
+# dropped floor. Checked after the merge: an unresolved one stops the build.
+DUNGEONMAP_REFS = (("DungeonMapChunk", "DungeonMapID"), ("WorldMapTransforms", "NewDungeonMapID"))
 # Continents carry many zone maps each: our row for one zone must not claim the whole continent's floors.
 CONTINENT_MAPS = frozenset({0, 1, 530, 571, 609})
+
+MODEL_EXTENSIONS = (".m2", ".mdx", ".skin", ".anim", ".wmo")
 
 
 def norm(path: str) -> str:
@@ -120,6 +152,11 @@ def norm(path: str) -> str:
 def row_key(row: dict) -> tuple:
     """A row's value for comparison: strings as text, floats by their 32-bit pattern (NaN-safe)."""
     return tuple(struct.pack("<f", v) if isinstance(v, float) else v for v in row.values())
+
+
+def loads_after(a: Path, b: Path) -> bool:
+    """True when the client loads archive `a` after `b` (so `a` wins): alphabetical, case-insensitive names."""
+    return a.name.lower() > b.name.lower()
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -152,6 +189,14 @@ def rf_archives(rf_dir: Path, out_name: str, order: list[str] | None = None) -> 
     return picked
 
 
+def order_warning(rf_list: list[Path]) -> str | None:
+    """A warning when the order is not the client's (alphabetical)."""
+    if [p.name.lower() for p in rf_list] == sorted(p.name.lower() for p in rf_list):
+        return None
+    return ("WARNING: --rf-order is not alphabetical. The client always loads patch-RF-* alphabetically, so this "
+            "overlay is merged on a different Reforged copy than the one the client picks, and overrides it.")
+
+
 def ours_archives(ours_dir: Path) -> list[Path]:
     """Our lettered patches, lowest priority first (alphabetical, like the client)."""
     found = sorted((p for p in ours_dir.glob("patch-?.mpq")), key=lambda p: p.name.lower())
@@ -172,6 +217,52 @@ def winners(listings: dict[Path, list[str]], order: list[Path]) -> dict[str, tup
                 shadowed = prev[2] + [prev[0]]
             out[key] = (mpq, stored, shadowed)
     return out
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# Rule 1: non-DBC files (pure; lib/test_build_patch_rf.py covers them)
+# --------------------------------------------------------------------------------------------------------------------
+
+def classify_file(ours: bytes, rf: bytes, stock: bytes | None, ours_after_rf: bool) -> tuple[str | None, str]:
+    """What the overlay packs for one shared non-DBC path: ("ours" | "rf" | None, reason)."""
+    if stock is not None and ours == stock:
+        if ours_after_rf:
+            return "rf", "ours is stock and loads after Reforged: Reforged's copy packed"
+        return None, "ours is stock: Reforged already wins"
+    if ours_after_rf:
+        return None, "ours already loads after Reforged"
+    if ours == rf:
+        return None, "identical to Reforged's"
+    return "ours", "our copy packed"
+
+
+def model_family(key: str) -> str | None:
+    """The model a file belongs to (normalized path without its per-file suffix), or None for a non-model file:
+    X.m2 / X.mdx -> X, X00.skin -> X, X0000-00.anim -> X, X.wmo / X_000.wmo -> X.wmo."""
+    if key.endswith((".m2", ".mdx")):
+        return key.rsplit(".", 1)[0]
+    if key.endswith(".skin"):
+        return re.sub(r"\d\d\.skin$", "", key)
+    if key.endswith(".anim"):
+        return re.sub(r"\d{4}-\d\d\.anim$", "", key)
+    if key.endswith(".wmo"):
+        return re.sub(r"_\d{3}$", "", key[:-4]) + ".wmo"
+    return None
+
+
+def split_families(ours_keys, rf_keys, shared) -> list[str]:
+    """Model families with a shared file whose member sets differ between the two sides."""
+    def families(keys):
+        out: dict[str, set[str]] = {}
+        for k in keys:
+            if k.endswith(MODEL_EXTENSIONS):
+                out.setdefault(model_family(k), set()).add(k)
+        return out
+
+    ours_f, rf_f = families(ours_keys), families(rf_keys)
+    bad = sorted({fam for k in shared if (fam := model_family(k)) is not None
+                  and ours_f.get(fam, set()) != rf_f.get(fam, set())})
+    return bad
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -207,9 +298,39 @@ def check_unique_ids(rows: list[dict], what: str) -> None:
         raise SystemExit(f"{what} has duplicate ids {dupes}: the merge needs one row per id")
 
 
+def apply_ours(rf: list[dict], inserts: list[dict], deleted: set[int]) -> list[dict]:
+    """`rf`'s rows in their file order with `inserts` replacing same-id ones in place, `deleted` stock ids gone, and
+    the rest of `inserts` appended in their order."""
+    ours_by_id = {r["ID"]: r for r in inserts}
+    out = []
+    for r in rf:
+        if r["ID"] in deleted and r["ID"] not in ours_by_id:
+            continue
+        out.append(ours_by_id.pop(r["ID"], r))
+    out.extend(r for r in inserts if r["ID"] in ours_by_id)
+    return out
+
+
+def layer(stock: list[dict], copies: list[list[dict]]) -> tuple[list[dict], list[str]]:
+    """Several Reforged copies of one table, lowest priority first, as one: the first copy, then each later copy's diff
+    against stock on top (a later copy wins a row both change; a stock row a copy merely keeps does not undo an earlier
+    copy's edit). Returns (rows, summary lines)."""
+    rows = list(copies[0])
+    lines = []
+    for i, copy_rows in enumerate(copies[1:], 1):
+        d = diff(stock, copy_rows)
+        before = {r["ID"]: r for r in rows}
+        overridden = sum(1 for r in d.added + d.changed
+                         if r["ID"] in before and row_key(before[r["ID"]]) != row_key(r))
+        rows = apply_ours(rows, d.added + d.changed, d.deleted)
+        lines.append(f"layer {i}: +{len(d.added)} added, {len(d.changed)} changed, {len(d.deleted)} deleted vs stock; "
+                     f"wins {overridden} row(s) an earlier copy had differently")
+    return rows, lines
+
+
 @dataclass
 class MapCover:
-    maps: set[int]                    # instance maps whose floors and chunks are ours
+    maps: set[int]                    # instance maps whose floors, chunks and transforms are ours
     areas: set[tuple[int, int]]       # (MapID, AreaID) whose WorldMapArea rows are ours
 
 
@@ -218,7 +339,7 @@ def map_cover(ours_diffs: dict[str, Diff]) -> MapCover:
     continent map our changed WorldMapArea rows sit on (a floorless map like Zul'Farrak must not pick up Reforged
     floors), and the (MapID, AreaID) of each changed WorldMapArea row."""
     maps, areas = set(), set()
-    for name in ("DungeonMap", "DungeonMapChunk"):
+    for name in ("DungeonMap", "DungeonMapChunk", "WorldMapTransforms"):
         d = ours_diffs.get(name)
         if d:
             maps |= {r["MapID"] for r in d.added + d.changed}
@@ -288,17 +409,17 @@ def remap(name: str, ids: list[int], rf_tables: dict[str, list[dict]], taken: se
     return mapping, rewritten
 
 
-def apply_ours(rf: list[dict], inserts: list[dict], deleted: set[int]) -> list[dict]:
-    """Reforged's rows in their file order with our rows replacing same-id ones in place, our deleted stock ids gone,
-    and the rest of ours appended in our order."""
-    ours_by_id = {r["ID"]: r for r in inserts}
-    out = []
-    for r in rf:
-        if r["ID"] in deleted and r["ID"] not in ours_by_id:
-            continue
-        out.append(ours_by_id.pop(r["ID"], r))
-    out.extend(r for r in inserts if r["ID"] in ours_by_id)
-    return out
+def dungeonmap_problems(tables: dict[str, list[dict]]) -> list[str]:
+    """Every DungeonMap id a map table references (DUNGEONMAP_REFS, 0 = none) that the DungeonMap rows lack."""
+    if "DungeonMap" not in tables:
+        return []
+    floors = {r["ID"] for r in tables["DungeonMap"]}
+    problems = []
+    for name, column in DUNGEONMAP_REFS:
+        for r in tables.get(name, ()):
+            if r[column] and r[column] not in floors:
+                problems.append(f"{name} {r['ID']} (map {r['MapID']}): {column} {r[column]} is not a DungeonMap row")
+    return problems
 
 
 @dataclass
@@ -310,8 +431,8 @@ class TableResult:
 def merge_tables(stock: dict[str, list[dict]], ours: dict[str, list[dict]], rf: dict[str, list[dict]],
                  merged: list[str]) -> dict[str, TableResult]:
     """Merge every table in `merged` (each has stock, ours and Reforged rows). `rf` may hold more Reforged tables than
-    `merged`: tables that only a remap's reference rewrite touches; one that gets rewritten is returned too.
-    `rf` is mutated."""
+    `merged`: ones a remap's reference rewrite touches, and map tables only Reforged ships (RF_MAP_DEPENDENTS); one that
+    gets rewritten or loses rows is returned too. `rf` is mutated."""
     for name in merged:
         check_unique_ids(rf[name], f"Reforged {name}")
         check_unique_ids(ours[name], f"our {name}")
@@ -319,30 +440,34 @@ def merge_tables(stock: dict[str, list[dict]], ours: dict[str, list[dict]], rf: 
     cover = map_cover(diffs) if any(n in MAP_TABLES for n in merged) else None
 
     results = {}
-    lines: dict[str, list[str]] = {name: [] for name in merged}
+    lines: dict[str, list[str]] = {name: [] for name in set(merged) | set(rf)}
+    touched_extra: set[str] = set()
 
     # Rule 4 first: Reforged's rows on maps we cover go, so they never count as collisions.
     dropped_floors: set[int] = set()
-    for name in ("WorldMapArea", "DungeonMap", "DungeonMapChunk"):
-        if name not in merged or cover is None:
-            continue
-        before = len(rf[name])
-        if name == "DungeonMapChunk":
-            keep = [r for r in rf[name] if not covered(name, r, cover) and r["DungeonMapID"] not in dropped_floors]
-        else:
+    if cover is not None:
+        for name in MAP_TABLES:
+            if name not in rf:
+                continue
+            before = len(rf[name])
             keep = [r for r in rf[name] if not covered(name, r, cover)]
             if name == "DungeonMap":
                 dropped_floors = {r["ID"] for r in rf[name]} - {r["ID"] for r in keep}
-        rf[name] = keep
-        dropped = before - len(keep)
-        if dropped:
-            what = "(MapID, AreaID) pairs we map" if name == "WorldMapArea" else f"{len(cover.maps)} maps we cover"
-            lines[name].append(f"dropped {dropped} Reforged row(s) on the {what}")
+            for ref_table, column in DUNGEONMAP_REFS:
+                if ref_table == name:
+                    keep = [r for r in keep if r[column] not in dropped_floors]
+            rf[name] = keep
+            dropped = before - len(keep)
+            if dropped:
+                what = ("(MapID, AreaID) pairs we map" if name == "WorldMapArea"
+                        else f"{len(cover.maps)} maps we cover or their dropped floors")
+                lines[name].append(f"dropped {dropped} Reforged row(s) on the {what}")
+                if name not in merged:
+                    touched_extra.add(name)
 
     inserts = {name: ours_inserts(name, ours[name], diffs[name], cover) for name in merged}
 
     # Rule 3: collisions, remapped before our rows go in, so references are rewritten in Reforged rows only.
-    rewritten_tables = set()
     for name in merged:
         stock_ids = {r["ID"] for r in stock[name]}
         ids = find_collisions(rf[name], inserts[name], stock_ids)
@@ -353,7 +478,10 @@ def merge_tables(stock: dict[str, list[dict]], ours: dict[str, list[dict]], rf: 
         pairs = ", ".join(f"{o}->{n}" for o, n in mapping.items())
         refs = ", ".join(f"{k}: {v} row(s)" for k, v in rewritten.items()) or "no references"
         lines[name].append(f"remapped {len(mapping)} colliding Reforged id(s): {pairs} ({refs})")
-        rewritten_tables |= {k.split(".")[0] for k, v in rewritten.items() if v}
+        for k, v in rewritten.items():
+            if v and k.split(".")[0] not in merged:
+                touched_extra.add(k.split(".")[0])
+                lines[k.split(".")[0]].append(f"references rewritten by the {name} remap ({v} row(s))")
 
     for name in merged:
         d = diffs[name]
@@ -366,8 +494,16 @@ def merge_tables(stock: dict[str, list[dict]], ours: dict[str, list[dict]], rf: 
         check_unique_ids(out, f"merged {name}")
         results[name] = TableResult(out, lines[name])
 
-    for name in sorted(rewritten_tables - set(merged)):
-        results[name] = TableResult(rf[name], [f"Reforged's copy, references rewritten ({len(rf[name])} row(s))"])
+    for name in sorted(touched_extra):
+        results[name] = TableResult(rf[name], [f"Reforged's copy ({len(rf[name])} row(s) kept)"] + lines[name])
+
+    final = {name: res.rows for name, res in results.items()}
+    for name in rf:
+        final.setdefault(name, rf[name])
+    problems = dungeonmap_problems(final)
+    if problems:
+        raise SystemExit("unresolved DungeonMap references after the merge (the client would ask for a missing "
+                         "floor):\n  " + "\n  ".join(problems[:20]))
     return results
 
 
@@ -413,30 +549,34 @@ def read_rows(blob: bytes, table: dbcfmt.DbcTable, what: str) -> list[dict]:
             raise SystemExit(f"{what}: {e}") from e
 
 
-def load_stock(names: list[str], stock_data: Path | None, stock_dbc_dir: Path | None) -> dict[str, bytes | None]:
-    """{dbc file name -> stock bytes, or None when stock has no such table}."""
+def load_stock(keys: list[str], stock_data: Path | None, stock_dbc_dir: Path | None) -> dict[str, bytes | None]:
+    """{normalized archive path -> its stock bytes, or None when the stock client has no such file}."""
+    if stock_dbc_dir is None and not (stock_data and stock_data.is_dir()):
+        raise SystemExit(f"stock client not found at {stock_data} (drive unmounted?): without it every row of ours "
+                         f"looks added. Pass --stock-data or --stock-dbc-dir.")
     out: dict[str, bytes | None] = {}
-    todo = list(names)
+    todo = list(keys)
     if stock_dbc_dir:
         loose = {p.name.lower(): p for p in stock_dbc_dir.iterdir()}
-        for n in names:
-            if n.lower() in loose:
-                out[n] = loose[n.lower()].read_bytes()
-        todo = [n for n in names if n not in out]
-    if todo and stock_data:
+        for k in keys:
+            name = k.rsplit("\\", 1)[-1]
+            if k.startswith("dbfilesclient\\") and name in loose:
+                out[k] = loose[name].read_bytes()
+        todo = [k for k in keys if k not in out]
+    if todo and stock_data and stock_data.is_dir():
         for rel in STOCK_MPQS:
             mpq = stock_data / rel
             if not todo or not mpq.is_file():
                 continue
             listing = {norm(p): p for p in list_mpq(mpq)}
-            want = {n: listing[k] for n in todo if (k := norm(f"DBFilesClient\\{n}")) in listing}
+            want = {k: listing[k] for k in todo if k in listing}
             if want:
                 blobs = extract(mpq, list(want.values()))
-                for n, stored in want.items():
-                    out[n] = blobs[stored]
-                todo = [n for n in todo if n not in want]
-    for n in todo:
-        out[n] = None
+                for k, stored in want.items():
+                    out[k] = blobs[stored]
+                todo = [k for k in todo if k not in want]
+    for k in todo:
+        out[k] = None
     return out
 
 
@@ -450,6 +590,7 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
     rf_list = rf_archives(rf_dir, out_name, rf_order)
     ours_list = ours_archives(ours_dir)
     listings = {mpq: list_mpq(mpq) for mpq in rf_list + ours_list}
+    stored = {mpq: {norm(p): p for p in paths} for mpq, paths in listings.items()}
     rf_win = winners(listings, rf_list)
     ours_win = winners(listings, ours_list)
     shared = sorted(set(rf_win) & set(ours_win))
@@ -457,66 +598,93 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
     summary = [f"Reforged archives (lowest first): {', '.join(p.name for p in rf_list)}",
                f"our archives (lowest first): {', '.join(p.name for p in ours_list)}",
                f"{len(shared)} path(s) shipped by both sides"]
+    if (warning := order_warning(rf_list)):
+        summary.insert(0, warning)
+
+    bad = split_families(ours_win, rf_win, shared)
+    if bad:
+        raise SystemExit(f"model families split differently between ours and Reforged (mesh and skins would mix): "
+                         f"{bad[:10]}")
 
     dbc_paths = [k for k in shared if k.startswith("dbfilesclient\\") and k.endswith(".dbc")]
     other_paths = [k for k in shared if k not in dbc_paths]
     unknown = [k for k in dbc_paths if k.rsplit("\\", 1)[-1] not in TABLES]
     if unknown:
         raise SystemExit(f"both sides ship {unknown} and build_patch_rf.py has no layout for it (TABLES)")
+    merged_names = [TABLES[k.rsplit("\\", 1)[-1]].name for k in dbc_paths]
+
+    # Reforged-only tables the merge reads: remap references, and map dependents when a map table is merged.
+    extra_names = set(t for n in merged_names for t, _ in REFERENCES.get(n, ()))
+    if any(n in MAP_TABLES for n in merged_names):
+        extra_names |= set(RF_MAP_DEPENDENTS)
+    extra_keys = {}
+    for n in sorted(extra_names - set(merged_names)):
+        k = norm(f"DBFilesClient\\{TABLES_BY_NAME[n].dbc_filename}")
+        if k in rf_win:
+            extra_keys[n] = k
+
+    def rf_copies(k):
+        """Every Reforged archive shipping `k`, lowest priority first (the winner last)."""
+        return rf_win[k][2] + [rf_win[k][0]]
 
     # Fetch every needed file, one smpq run per archive.
     wanted: dict[Path, set[str]] = {}
     for k in shared:
         wanted.setdefault(ours_win[k][0], set()).add(ours_win[k][1])
+        for mpq in rf_copies(k):
+            wanted.setdefault(mpq, set()).add(stored[mpq][k])
+    for k in extra_keys.values():
         wanted.setdefault(rf_win[k][0], set()).add(rf_win[k][1])
-    merged_names = [TABLES[k.rsplit("\\", 1)[-1]].name for k in dbc_paths]
-    ref_names = sorted({t for n in merged_names for t, _ in REFERENCES.get(n, ())} - set(merged_names))
-    ref_keys = {}
-    for n in ref_names:
-        k = norm(f"DBFilesClient\\{TABLES_BY_NAME[n].dbc_filename}")
-        if k in rf_win:
-            ref_keys[n] = k
-            wanted.setdefault(rf_win[k][0], set()).add(rf_win[k][1])
     blobs: dict[tuple[Path, str], bytes] = {}
     for mpq, paths in wanted.items():
-        for stored, blob in extract(mpq, sorted(paths)).items():
-            blobs[(mpq, stored)] = blob
+        for path, blob in extract(mpq, sorted(paths)).items():
+            blobs[(mpq, norm(path))] = blob
 
-    def rf_blob(k):
-        return blobs[(rf_win[k][0], rf_win[k][1])]
+    def rf_blob(k, mpq=None):
+        return blobs[(mpq or rf_win[k][0], k)]
 
     def ours_blob(k):
-        return blobs[(ours_win[k][0], ours_win[k][1])]
+        return blobs[(ours_win[k][0], k)]
 
+    stock_blobs = load_stock(shared, stock_data, stock_dbc_dir)
     files: dict[str, bytes] = {}
 
     # Rule 1: non-DBC files.
-    identical = 0
+    reasons: dict[str, int] = {}
     for k in other_paths:
-        if ours_blob(k) == rf_blob(k):
-            identical += 1
-            continue
-        files[ours_win[k][1].replace("/", "\\")] = ours_blob(k)
+        client_rf = max(rf_copies(k), key=lambda p: p.name.lower())
+        action, reason = classify_file(ours_blob(k), rf_blob(k), stock_blobs[k], loads_after(ours_win[k][0], client_rf))
+        reasons[reason] = reasons.get(reason, 0) + 1
+        if action == "ours":
+            files[ours_win[k][1].replace("/", "\\")] = ours_blob(k)
+        elif action == "rf":
+            files[rf_win[k][1].replace("/", "\\")] = rf_blob(k)
     by_pair: dict[tuple[str, str], int] = {}
     for k in other_paths:
         pair = (ours_win[k][0].name, rf_win[k][0].name)
         by_pair[pair] = by_pair.get(pair, 0) + 1
-    summary.append(f"non-DBC files: {len(other_paths)} shared, {len(other_paths) - identical} packed (our copy), "
-                   f"{identical} identical to Reforged's and left out")
+    summary.append(f"non-DBC files: {len(other_paths)} shared")
+    for reason, n in sorted(reasons.items()):
+        summary.append(f"  {n}: {reason}")
     for (o, r), n in sorted(by_pair.items()):
-        summary.append(f"  {o} over {r}: {n}")
+        summary.append(f"  {o} / {r}: {n}")
 
     # Rules 2-4: DBCs.
-    stock_blobs = load_stock([TABLES[k.rsplit("\\", 1)[-1]].dbc_filename for k in dbc_paths], stock_data,
-                             stock_dbc_dir)
-    stock, ours, rf = {}, {}, {}
+    stock, ours, rf, rf_winner_rows, layered_lines = {}, {}, {}, {}, {}
     for k in dbc_paths:
         t = TABLES[k.rsplit("\\", 1)[-1]]
-        sb = stock_blobs[t.dbc_filename]
-        stock[t.name] = read_rows(sb, t, f"stock {t.dbc_filename}") if sb is not None else []
+        sb = stock_blobs[k]
+        if sb is None:
+            raise SystemExit(f"the stock client has no {t.dbc_filename}: the merge cannot tell our rows from stock")
+        stock[t.name] = read_rows(sb, t, f"stock {t.dbc_filename}")
         ours[t.name] = read_rows(ours_blob(k), t, f"{ours_win[k][0].name} {t.dbc_filename}")
-        rf[t.name] = read_rows(rf_blob(k), t, f"{rf_win[k][0].name} {t.dbc_filename}")
-    for n, k in ref_keys.items():
+        copies = [read_rows(rf_blob(k, mpq), t, f"{mpq.name} {t.dbc_filename}") for mpq in rf_copies(k)]
+        rf_winner_rows[t.name] = [row_key(r) for r in copies[-1]]
+        if t.name in LAYERED_TABLES and len(copies) > 1:
+            rf[t.name], layered_lines[t.name] = layer(stock[t.name], copies)
+        else:
+            rf[t.name] = copies[-1]
+    for n, k in extra_keys.items():
         rf[n] = read_rows(rf_blob(k), TABLES_BY_NAME[n], f"{rf_win[k][0].name} {TABLES_BY_NAME[n].dbc_filename}")
     rf_rows_in = {n: len(rows) for n, rows in rf.items()}
 
@@ -524,15 +692,36 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
     for name, res in results.items():
         t = TABLES_BY_NAME[name]
         k = norm(f"DBFilesClient\\{t.dbc_filename}")
-        files[f"DBFilesClient\\{t.dbc_filename}"] = dbcfile.pack_dbc_bytes(t, res.rows, sort=False)
         src = rf_win[k]
-        shadow = f", shadows {', '.join(p.name for p in src[2])}" if src[2] else ""
-        ours_src = f" + {ours_win[k][0].name}" if k in ours_win else ""
-        summary.append(f"{t.dbc_filename}: {src[0].name} ({rf_rows_in[name]} rows{shadow}){ours_src}")
-        if name in stock and not stock[name]:
-            summary.append("  (no stock copy: every row of ours counts as added)")
+        copies = rf_copies(k)
+        if name in layered_lines:
+            head = f"{t.dbc_filename}: layered {' < '.join(p.name for p in copies)} ({rf_rows_in[name]} rows)"
+        else:
+            shadow = f", shadows {', '.join(p.name for p in src[2])}" if src[2] else ""
+            head = f"{t.dbc_filename}: {src[0].name} ({rf_rows_in[name]} rows{shadow})"
+        if k in ours_win:
+            head += f" + {ours_win[k][0].name}"
+        summary.append(head)
+        summary.extend(f"  {line}" for line in layered_lines.get(name, []))
         summary.extend(f"  {line}" for line in res.lines)
+        unchanged = name in rf_winner_rows and [row_key(r) for r in res.rows] == rf_winner_rows[name]
+        if unchanged and not loads_after(ours_win[k][0], src[0]):
+            summary.append(f"  left out: equal to {src[0].name}'s copy, which already loads after "
+                           f"{ours_win[k][0].name}")
+            continue
+        files[f"DBFilesClient\\{t.dbc_filename}"] = dbcfile.pack_dbc_bytes(t, res.rows, sort=False)
     return files, summary
+
+
+def deploy(local_out: Path, deploy_root: Path, out_name: str) -> Path:
+    """Copy atomically: a dot-named temp file at the root (manifest_gen.py skips root-level dot files, and it is on
+    the same file system as Data/), then a rename over Data/<out_name>."""
+    deploy_path = deploy_root / "Data" / out_name
+    deploy_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = deploy_root / f".{out_name}.tmp"
+    shutil.copyfile(local_out, tmp)
+    os.replace(tmp, deploy_path)
+    return deploy_path
 
 
 def main() -> None:
@@ -559,10 +748,7 @@ def main() -> None:
     print(f"built {local_out} ({local_out.stat().st_size} bytes, {len(files)} files)")
 
     if args.deploy_root:
-        deploy_path = Path(args.deploy_root) / "Data" / args.out_name
-        deploy_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(local_out, deploy_path)
-        print(f"deployed -> {deploy_path}")
+        print(f"deployed -> {deploy(local_out, Path(args.deploy_root), args.out_name)}")
 
 
 if __name__ == "__main__":

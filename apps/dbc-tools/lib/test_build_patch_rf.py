@@ -10,16 +10,19 @@ Run directly:
 
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import build_patch_rf as rf  # noqa: E402
-from lib import dbcfile, dbcfmt, source  # noqa: E402
+from lib import dbcfile, dbcfmt, rf_overlay, source  # noqa: E402
 
 
 def typed_row(table):
@@ -55,6 +58,18 @@ def floor(id_, map_id, index):
 
 def chunk(id_, map_id, group, floor_id):
     return {"ID": id_, "MapID": map_id, "WMOGroupID": group, "DungeonMapID": floor_id, "MinZ": -500.0}
+
+
+def transform(id_, map_id, new_floor):
+    return {"ID": id_, "MapID": map_id, "RegionMinX": -20000.0, "RegionMinY": -20000.0, "RegionMaxX": 20000.0,
+            "RegionMaxY": 20000.0, "NewMapID": map_id, "RegionOffsetX": 0.0, "RegionOffsetY": 0.0,
+            "NewDungeonMapID": new_floor}
+
+
+def sound(id_, name):
+    row = typed_row(dbcfmt.SOUNDENTRIES)
+    row.update(ID=id_, Name=name)
+    return row
 
 
 def merge(stock, ours, reforged, names=None):
@@ -244,6 +259,139 @@ class DungeonMapTest(unittest.TestCase):
             self.assertEqual(dbcfile.read_dbc(p, dbcfmt.DUNGEONMAP), rows)
 
 
+class WorldMapTransformsTest(unittest.TestCase):
+    """H1: Reforged's whole-map transforms force Reforged floors. On a map we cover the floor is dropped, so the
+    transform must go too; Reforged ships the table and we do not."""
+
+    def reforged(self, transforms):
+        rf_tables = copy.deepcopy(DungeonMapTest.REFORGED)
+        rf_tables["WorldMapTransforms"] = transforms
+        return rf_tables
+
+    def test_transforms_on_covered_maps_or_dropped_floors_go_and_the_rest_stay(self):
+        stock_wmt = transform(4, 600, 50)  # stock-style: a TBC floor that stays
+        res = merge(DungeonMapTest.STOCK, DungeonMapTest.OURS,
+                    self.reforged([stock_wmt, transform(11, 36, 200), transform(12, 532, 203),
+                                   transform(15, 0, 201)]))
+        self.assertEqual(ids(res["WorldMapTransforms"].rows), [4, 12])
+        self.assertTrue(any("dropped 2 Reforged row(s)" in line for line in res["WorldMapTransforms"].lines))
+
+    def test_untouched_transforms_are_not_shipped(self):
+        res = merge(DungeonMapTest.STOCK, DungeonMapTest.OURS, self.reforged([transform(12, 532, 203)]))
+        self.assertNotIn("WorldMapTransforms", res)
+
+    def test_an_unresolved_floor_reference_stops_the_build(self):
+        with self.assertRaises(SystemExit) as e:
+            merge(DungeonMapTest.STOCK, DungeonMapTest.OURS, self.reforged([transform(12, 532, 9999)]))
+        self.assertIn("NewDungeonMapID 9999", str(e.exception))
+
+    def test_dungeonmap_problems(self):
+        tables = {"DungeonMap": [floor(1, 36, 1)], "DungeonMapChunk": [chunk(5, 36, 1, 1), chunk(6, 36, 2, 7)],
+                  "WorldMapTransforms": [transform(2, 530, 0), transform(3, 36, 8)]}
+        self.assertEqual(len(rf.dungeonmap_problems(tables)), 2)
+
+
+class LayerTest(unittest.TestCase):
+    STOCK = [sound(1, "a"), sound(2, "b"), sound(3, "c")]
+
+    def test_later_copy_wins_conflicts_and_earlier_additions_survive(self):
+        p = [sound(1, "a_p"), sound(2, "b_p"), sound(3, "c"), sound(19801, "p_only"), sound(990001, "shared")]
+        s = [sound(1, "a"), sound(2, "b_s"), sound(3, "c"), sound(990001, "shared"), sound(990002, "s_only")]
+        rows, lines = rf.layer(self.STOCK, [p, s])
+        self.assertEqual({r["ID"]: r["Name"] for r in rows},
+                         {1: "a_p", 2: "b_s", 3: "c", 19801: "p_only", 990001: "shared", 990002: "s_only"})
+        self.assertIn("wins 1 row(s)", lines[0])
+
+    def test_one_copy_is_unchanged(self):
+        p = [sound(3, "c"), sound(1, "a")]
+        self.assertEqual(rf.layer(self.STOCK, [p])[0], p)
+
+    def test_layered_rows_take_our_diff_on_top(self):
+        p = [*self.STOCK, sound(19801, "p_only")]
+        s = [*self.STOCK, sound(990002, "s_only")]
+        layered, _ = rf.layer(self.STOCK, [p, s])
+        ours = [*self.STOCK, sound(90001, "ours")]
+        res = merge({"SoundEntries": self.STOCK}, {"SoundEntries": ours}, {"SoundEntries": layered})
+        self.assertEqual(sorted(ids(res["SoundEntries"].rows)), [1, 2, 3, 19801, 90001, 990002])
+
+    def test_only_sound_entries_is_layered(self):
+        self.assertEqual(rf.LAYERED_TABLES, frozenset({"SoundEntries"}))
+
+
+class FileRuleTest(unittest.TestCase):
+    def test_classify(self):
+        cases = [
+            # (ours, rf, stock, ours_after_rf) -> action
+            ((b"o", b"r", None, False), "ours"),
+            ((b"o", b"o", None, False), None),        # identical
+            ((b"o", b"r", None, True), None),         # W/X/Y/Z already win
+            ((b"s", b"r", b"s", False), None),        # ours is stock, Reforged already wins (M1)
+            ((b"s", b"r", b"s", True), "rf"),         # ours is stock but loads after Reforged: pack Reforged's
+            ((b"o", b"r", b"s", False), "ours"),      # ours changed stock
+        ]
+        for args, want in cases:
+            self.assertEqual(rf.classify_file(*args)[0], want, args)
+
+    def test_model_family(self):
+        self.assertEqual(rf.model_family("creature\\x\\x.m2"), "creature\\x\\x")
+        self.assertEqual(rf.model_family("creature\\x\\x01.skin"), "creature\\x\\x")
+        self.assertEqual(rf.model_family("creature\\x\\x0060-00.anim"), "creature\\x\\x")
+        self.assertEqual(rf.model_family("world\\a_012.wmo"), "world\\a.wmo")
+        self.assertIsNone(rf.model_family("creature\\x\\x.blp"))
+
+    def test_split_family_is_reported(self):
+        ours = {"c\\x.m2", "c\\x00.skin"}
+        same = {"c\\x.m2", "c\\x00.skin"}
+        more = {"c\\x.m2", "c\\x00.skin", "c\\x01.skin"}
+        self.assertEqual(rf.split_families(ours, same, ["c\\x.m2"]), [])
+        self.assertEqual(rf.split_families(ours, more, ["c\\x.m2"]), ["c\\x"])
+        self.assertEqual(rf.split_families(ours, more, ["c\\y.blp"]), [])
+
+
+class StockAndDeployTest(unittest.TestCase):
+    def test_missing_stock_client_stops(self):
+        with self.assertRaises(SystemExit):
+            rf.load_stock(["dbfilesclient\\x.dbc"], Path("/nonexistent/stock"), None)
+
+    def test_deploy_is_a_rename_from_a_root_dot_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "built.mpq"
+            src.write_bytes(b"mpq")
+            root = Path(tmp) / "root"
+            out = rf.deploy(src, root, "patch-ZZ.mpq")
+            self.assertEqual(out, root / "Data" / "patch-ZZ.mpq")
+            self.assertEqual(out.read_bytes(), b"mpq")
+            self.assertEqual(sorted(p.name for p in root.iterdir()), ["Data"])
+
+
+class HookTest(unittest.TestCase):
+    def test_refresh_only_for_the_live_root(self):
+        live, rf_root = Path("/srv/live"), Path("/srv/rf")
+        self.assertIsNone(rf_overlay.should_refresh("/srv/live", live, rf_root))
+        self.assertIn("not the live", rf_overlay.should_refresh("/tmp/testroot", live, rf_root))
+        self.assertIn("RF_DEPLOY_ROOT", rf_overlay.should_refresh("/srv/live", live, None))
+        self.assertIn("not the live", rf_overlay.should_refresh("/srv/live", None, rf_root))
+
+    def test_a_failed_rebuild_exits_non_zero(self):
+        live, rf_root = Path("/srv/live"), Path("/srv/rf")
+        failed = unittest.mock.Mock(returncode=2)
+        with unittest.mock.patch.object(rf_overlay, "_config", return_value=(live, rf_root)), \
+                unittest.mock.patch.object(rf_overlay.subprocess, "run", return_value=failed) as run, \
+                contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as e:
+                rf_overlay.refresh_after_deploy("/srv/live")
+        self.assertEqual(e.exception.code, 1)
+        self.assertIn("REFORGED OVERLAY REBUILD FAILED (exit 2)", err.getvalue())
+        self.assertIn("/srv/live/Data", run.call_args[0][0])
+
+    def test_a_test_root_does_not_run_the_build(self):
+        with unittest.mock.patch.object(rf_overlay, "_config", return_value=(Path("/srv/live"), Path("/srv/rf"))), \
+                unittest.mock.patch.object(rf_overlay.subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(rf_overlay.refresh_after_deploy("/tmp/testroot"))
+        run.assert_not_called()
+
+
 class ArchiveSelectionTest(unittest.TestCase):
     def archives(self, tmp, names):
         for n in names:
@@ -261,6 +409,8 @@ class ArchiveSelectionTest(unittest.TestCase):
             d = self.archives(tmp, ["patch-RF-A.mpq", "patch-RF-P.mpq", "patch-RF-S.mpq"])
             self.assertEqual([p.name for p in rf.rf_archives(d, "patch-RF-Z.mpq", ["S", "A", "patch-RF-P.mpq"])],
                              ["patch-RF-S.mpq", "patch-RF-A.mpq", "patch-RF-P.mpq"])
+            self.assertIsNotNone(rf.order_warning(rf.rf_archives(d, "patch-RF-Z.mpq", ["S", "A", "P"])))
+            self.assertIsNone(rf.order_warning(rf.rf_archives(d, "patch-RF-Z.mpq")))
             with self.assertRaises(SystemExit):
                 rf.rf_archives(d, "patch-RF-Z.mpq", ["S", "A"])
             with self.assertRaises(SystemExit):
