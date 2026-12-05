@@ -232,6 +232,7 @@ class spell_zg_item_vengeful_dive : public SpellScript
             if (!enemy || enemy == primary || enemy == wearer)
                 continue;
             EnemyCandidate candidate;
+            candidate.distance = primary->GetDistance(enemy);   // edge to edge; BehindInLine does the line itself
             candidate.alive = enemy->IsAlive();
             candidate.attackable = wearer->IsValidAttackTarget(enemy);
             candidate.engaged = Engagement::IsEngagedWithOwnerOrGroup(enemy, wearer);
@@ -240,7 +241,7 @@ class spell_zg_item_vengeful_dive : public SpellScript
             candidate.breakableCrowdControl = enemy->HasBreakableByDamageCrowdControlAura(wearer);
             DiveCandidate other;
             other.id = enemy->GetGUID().GetRawValue();
-            other.eligible = EnemyEligible(candidate, length + enemy->GetCombatReach());
+            other.eligible = EnemyEligible(candidate, length);
             other.behind = BehindInLine(from, at, LineSpot{ enemy->GetPositionX(), enemy->GetPositionY() },
                 enemy->GetCombatReach(), length);
             others.push_back(other);

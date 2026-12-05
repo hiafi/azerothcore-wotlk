@@ -31,6 +31,7 @@ Run directly:
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 import unittest
@@ -42,9 +43,10 @@ sys.path.insert(0, str(TOOL_ROOT))
 
 from lib import test_id_blocks as id_blocks  # noqa: E402
 from lib.dsl import RANGE_SELF, School  # noqa: E402
-from lib.dsl.items import Socket, SpellTrigger  # noqa: E402
+from lib.dsl.registry import pot_text  # noqa: E402
+from lib.dsl.items import EFFECT_BUDGET_MULT, Socket, SpellTrigger  # noqa: E402
 from lib.test_hard_mode_item_effects import (  # noqa: E402
-    _load_items_registry, assert_shape_stats_on_every_tier,
+    _load_items_registry, assert_shape_stats_on_every_tier, materialized_tier_stats,
 )
 
 MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "ZulGurub"
@@ -185,13 +187,30 @@ SIZING_TOLERANCE = 0.10
 # Attempts a second that roll each proc, one roll per cast (the FX-1 and FX-2 sizing's rates): landed melee hits,
 # melee and ranged hits, damaging spells, direct heals, the Mark's attacks and spells, a tank's blocks.
 ATTEMPTS = {"melee": 1.2, "weapon": 1.3, "spell": 2 / 3, "heal": 2 / 3, "mark": 10 / 3, "block": 0.5}
-GROUND_ALLIES = 3                   # injured allies a Blessed Ground pulse finds, on average
+INJURED_ALLIES = 3                  # injured allies a group heal finds, on average (Blessed Ground, Soul Siphon)
 AMBUSH_LAND_S = 0.5                 # the wait for the next landed attack once the stalk is up
-OATH_REMOVED_RATING = 21            # FX-2: the ring's removed budget as Haste rating held
 
 
 def _budget(slot: float, ref: float) -> float:
     return HARD_MODE_EFFECT_BUDGET * 0.3 * 84 * slot * 0.001 * ref
+
+
+def _dot_stacks(rate: float, duration_s: float, cap: int = 1, procs: int = 1) -> float:
+    """The average stacks of a damage over time that a proc at `rate` a second applies and refreshes (the duration
+    restarts, the tick timer keeps: a lapse is lost time). One proc a stack: P(at least k stacks) = (1 - e^(-rate x
+    duration))^k, summed to `cap`. `procs` > 1 (one stack, a new one replaces the old; Savage Rend's Gathering Fury):
+    the uptime is E[min(Erlang(procs), duration)] / E[Erlang(procs)], the sum over j < procs of P(Poisson(rate x
+    duration) > j), divided by `procs`."""
+    x = rate * duration_s
+    if procs == 1:
+        return sum((1.0 - math.exp(-x)) ** k for k in range(1, cap + 1))
+    assert cap == 1, "a multi-proc application never stacks"
+    pmf, cdf, covered = math.exp(-x), 0.0, 0.0
+    for j in range(procs):
+        cdf += pmf
+        covered += 1.0 - cdf
+        pmf *= x / (j + 1)
+    return covered / procs
 
 
 def _shape_words(name: str | None) -> tuple:
@@ -508,23 +527,29 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertEqual((self._effect(DIVE)["implicit_target_a"], self._effect(DIVE)["implicit_target_b"],
                           self._effect(DIVE)["radius_yards"], self._raw(DIVE)["MaxTargets"]), (53, 16, 8.0, 5))
         self.assertIn("split evenly among up to $216422i enemies in combat", self._raw(WINGS)["Description_Lang_enUS"])
-        # Hethiss: G-11 B and G-1 C: 20% on melee hits, a 2-stack Nature damage over time, potency 3 every 4 sec
+        # Hethiss: G-11 B and G-1 C: 20% on melee hits, a 2-stack Nature damage over time, potency 3 every 4 sec for
+        # 16 sec (ZGG-R2 m2)
         self.assertEqual((self._effect(FANG)["apply_aura"], self._effect(FANG)["trigger_spell"]), (42, VENOM))
         self.assertEqual((self.procs[FANG]["ProcFlags"], self.procs[FANG]["Chance"], self.procs[FANG]["Cooldown"]),
                          (0x14, 20.0, 0))
         self.assertEqual((self._raw(VENOM)["CumulativeAura"], self._effect(VENOM)["amplitude"],
-                          s[VENOM]["duration_ms"], self._decl_effect(VENOM).ap_potency), (2, 4000, 12000, 3.0))
-        # Censer: direct heals only (no periodic tick), 20%, an internal cooldown longer than the 6 sec ground
+                          s[VENOM]["duration_ms"], self._decl_effect(VENOM).ap_potency), (2, 4000, 16000, 3.0))
+        # Censer: direct heals only (no periodic tick), 20%, an internal cooldown longer than the 7 sec circle
         self.assertEqual((self.procs[CENSER]["ProcFlags"], self.procs[CENSER]["SpellTypeMask"]), (0x4400, 0x2))
         self.assertGreater(self.procs[CENSER]["Cooldown"], s[GROUND]["duration_ms"])
         self.assertEqual((self._effect(CLEANSE)["type"], self._effect(CLEANSE)["misc_value"]), (38, 4))
         self.assertEqual((self._effect(GROUND)["type"], self._effect(GROUND)["implicit_target_a"],
                           self._effect(GROUND)["radius_yards"]), (27, 29, 8.0))
-        # ZGG-R M1: the circle has one effect; the pulse is its own spell on the wearer, as long as the circle
+        # ZGG-R M1: the circle has one effect; the pulse is its own spell on the wearer, 2 heals in 6 sec. ZGG-R2 m1:
+        # the circle (a dynobject, aged on the map's update step) outlives the pulse by more than one update window,
+        # so the last pulse still finds it
         self.assertEqual(len(self.spells[GROUND]["_spell"].effects), 1)
         self.assertEqual((self._effect(GROUND_PULSE)["apply_aura"], self._effect(GROUND_PULSE)["implicit_target_a"],
                           self._effect(GROUND_PULSE)["amplitude"], self._effect(GROUND_PULSE)["base_points"] + 1,
-                          s[GROUND_PULSE]["duration_ms"]), (226, 1, 3000, 5, s[GROUND]["duration_ms"]))
+                          s[GROUND_PULSE]["duration_ms"]), (226, 1, 3000, 5, 6000))
+        self.assertGreaterEqual(s[GROUND]["duration_ms"] - s[GROUND_PULSE]["duration_ms"], 1000)
+        for spell_id in (CENSER, GROUND):     # the tooltips name the pulse's 6 sec, not the circle's 7
+            self.assertIn("for $216432d", self._raw(spell_id)["Description_Lang_enUS"], spell_id)
         self.assertEqual(len(self.spells[GROUND_PULSE]["_spell"].effects), 1)
         self.assertTrue(int(self._raw(GROUND_HEAL)["AttributesEx2"]) & IGNORE_LINE_OF_SIGHT)
         self.assertEqual(self._decl_effect(GROUND_HEAL).sp_potency, 5.0)       # G-1 C: 2 pulses of about 240
@@ -591,13 +616,13 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
                           self._effect(BLESSING)["base_points"] + 1, self._raw(BLESSING)["CumulativeAura"],
                           s[BLESSING]["duration_ms"]), (MOD_RATING, 917504, 10, 3, 10000))
         # Tiger's Rend (G-12 B): 20% on melee hits stacks Gathering Fury on the wearer (3, 20 sec, visible); the third
-        # unleashes one bleed (no armor, no stacks) every 3 sec for 12 sec
+        # unleashes one bleed (no armor, no stacks) every 3 sec for 18 sec (ZGG-R2 m2)
         self.assertEqual((p[REND]["ProcFlags"], p[REND]["Chance"], p[REND]["Cooldown"]), (0x14, 20.0, 0))
         self.assertEqual((self._effect(REND)["type"], self._effect(REND)["apply_aura"]), (APPLY_AURA, DUMMY_AURA))
         self.assertEqual((self._raw(FURY)["CumulativeAura"], s[FURY]["duration_ms"]), (3, 20000))
         self.assertFalse(int(s[FURY].get("attributes") or 0) & PASSIVE)
         self.assertEqual((self._raw(BLEED)["Mechanic"], self._effect(BLEED)["amplitude"], s[BLEED]["duration_ms"],
-                          self._decl_effect(BLEED).ap_potency), (15, 3000, 12000, 6.0))
+                          self._decl_effect(BLEED).ap_potency), (15, 3000, 18000, 7.0))
         self.assertNotIn("CumulativeAura", self._raw(BLEED))
         # Bethekk's Shroud (G-13 B): landed attacks, a 1 sec pulse, 20 sec between ambushes; a visible stalk
         self.assertEqual((p[SHROUD]["ProcFlags"], p[SHROUD]["SpellTypeMask"], p[SHROUD]["Chance"]),
@@ -612,6 +637,7 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
                               int(self._raw(spell_id)["DefenseType"])), (int(School.SHADOW), 145.0, defense), spell_id)
             self.assertTrue(int(s[spell_id]["attributes"]) & 0x00200000, spell_id)   # NO_ACTIVE_DEFENSE
         self.assertTrue(int(self._raw(AMBUSH_RANGED)["EquippedItemSubclass"]) & (1 << 2))
+        self.assertTrue(int(self._raw(AMBUSH_RANGED)["AttributesEx6"]) & 0x20)     # ZGG-R2 n4: takes no ammo
         self.assertNotIn("EquippedItemSubclass", self._raw(AMBUSH))
         # Mark of Arlokk: 15%, an internal cooldown at least twice the 10 sec mark, hybrid potency
         self.assertEqual((p[MARK]["ProcFlags"], p[MARK]["Chance"], p[MARK]["Cooldown"]), (0x11154, 15.0, 25000))
@@ -625,6 +651,9 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertEqual((self._decl_effect(DRINK).ap_potency, self._decl_effect(DRINK_HEAL).ap_potency),
                          (140.0, 110.0))
         self.assertEqual(self._effect(DRINK_HEAL)["implicit_target_a"], 1)
+        # ZGG-R2 n1: the Chance on hit line shows the heal number too
+        self.assertIn("and heals you for " + pot_text(self.spells[DRINK_HEAL]["_spell"]),
+                      self._raw(DRINK)["Description_Lang_enUS"])
         # Heartspike: 15% on damaging spells (no tick), 10 sec internal cooldown; the first infection carries the jump
         # cap and radius, a spread copy has no jump effect (linear)
         self.assertEqual((p[HEARTSPIKE]["ProcFlags"], p[HEARTSPIKE]["Chance"], p[HEARTSPIKE]["Cooldown"]),
@@ -641,10 +670,10 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertIn("never reaches a player", text)
         self.assertIn("leave combat", text)
         self.assertIn("fighting you or your group", text)
-        # Bloodletter's Longbow: 20% on ranged hits, an 8 sec bleed on ranged attack power, refreshed (no stacks)
+        # Bloodletter's Longbow: 20% on ranged hits, a 12 sec bleed on ranged attack power, refreshed (no stacks)
         self.assertEqual((p[LONGBOW]["ProcFlags"], p[LONGBOW]["Chance"], p[LONGBOW]["Cooldown"]), (0x140, 20.0, 0))
         self.assertEqual((int(self._raw(WOUND)["DefenseType"]), self._raw(WOUND)["Mechanic"],
-                          s[WOUND]["duration_ms"], self._effect(WOUND)["amplitude"]), (3, 15, 8000, 2000))
+                          s[WOUND]["duration_ms"], self._effect(WOUND)["amplitude"]), (3, 15, 12000, 2000))
         self.assertTrue(int(self._raw(WOUND)["EquippedItemSubclass"]) & (1 << 2))   # a ranged weapon spell: RAP
         self.assertNotIn("CumulativeAura", self._raw(WOUND))
         self.assertEqual(self._decl_effect(WOUND).ap_potency, 6.0)
@@ -681,7 +710,8 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
         self.assertEqual((p[SCEPTER]["ProcFlags"], p[SCEPTER]["SpellTypeMask"], p[SCEPTER]["Chance"],
                           p[SCEPTER]["Cooldown"]), (0x4400, 0x2, 20.0, 15000))
         self.assertEqual((self._effect(SCEPTER)["base_points"] + 1, self._effect(SCEPTER)["radius_yards"]), (5, 30.0))
-        self.assertEqual((self._decl_effect(SIPHON).sp_potency, self._decl_effect(SIPHON_HEAL).sp_potency), (15.0, 9.0))
+        self.assertEqual((self._decl_effect(SIPHON).sp_potency, self._decl_effect(SIPHON_HEAL).sp_potency),
+                         (15.0, 18.0))
 
     def test_fx2_scripts_follow_the_rules(self):
         # one roll per cast on every cast-triggered proc
@@ -823,18 +853,27 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
 
         def seconds(ms):
             return ms / 1000
+
+        def per_second(spell_id, sp=SIZING_SP):
+            return self._value(spell_id, sp=sp) / seconds(self._effect(spell_id)["amplitude"])
         zinrokh = self.decls["zghm_zinrokh_devourer_of_worlds"].spells[0]
         loa_uptime = s[AID_TIGER]["duration_ms"] / 1000 / self._every(BULWARK, ATTEMPTS["block"])
-        rend_every = self._raw(FURY)["CumulativeAura"] * self._every(REND, ATTEMPTS["melee"])
+        # n3: the ring's removed budget as rating, from its materialized stat lines and the 0.7 effect discount
+        (oath_stats,) = materialized_tier_stats({"oath": self.decls["zghm_shirvallahs_oath"]})["oath"].values()
+        oath_removed = sum(oath_stats.values()) * (1 - EFFECT_BUDGET_MULT) / EFFECT_BUDGET_MULT
+        # m2: the expiring damage over time at its real uptime (refresh semantics, a lapse is lost time)
+        venom = _dot_stacks(1 / self._every(FANG, ATTEMPTS["melee"]), seconds(s[VENOM]["duration_ms"]),
+                            cap=self._raw(VENOM)["CumulativeAura"])
+        rend = _dot_stacks(1 / self._every(REND, ATTEMPTS["melee"]), seconds(s[BLEED]["duration_ms"]),
+                           procs=self._raw(FURY)["CumulativeAura"])
+        wound = _dot_stacks(1 / self._every(LONGBOW, ATTEMPTS["weapon"]), seconds(s[WOUND]["duration_ms"]))
         return [
             ("Vengeful Dive (one target)", self._value(DIVE) / self._every(WINGS, ATTEMPTS["weapon"]), MINOR, DPS),
-            ("Hethiss's Venom (stacks held)",
-             self._raw(VENOM)["CumulativeAura"] * self._value(VENOM) / seconds(self._effect(VENOM)["amplitude"]),
-             MINOR, DPS),
-            ("Blessed Ground", ticks(GROUND_PULSE) * GROUND_ALLIES * self._value(GROUND_HEAL)
+            ("Hethiss's Venom (average stacks)", venom * per_second(VENOM), MINOR, DPS),
+            ("Blessed Ground", ticks(GROUND_PULSE) * INJURED_ALLIES * self._value(GROUND_HEAL)
              / self._every(CENSER, ATTEMPTS["heal"]), MINOR, HPS),
             ("Spiderling Bite", ticks(BITE) * self._value(BITE) / self._every(SILK, ATTEMPTS["spell"]), MAJOR, DPS),
-            ("Savage Rend", ticks(BLEED) * self._value(BLEED) / rend_every, MINOR, DPS),
+            ("Savage Rend (uptime)", rend * per_second(BLEED), MINOR, DPS),
             ("Bethekk's Ambush", self._value(AMBUSH) / (self._effect(SHROUD, 2)["base_points"] + 1 + AMBUSH_LAND_S),
              MAJOR, DPS),
             ("Bethekk's Ambush (ranged)",
@@ -845,19 +884,18 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
             ("Corrupted Blood (one target)", ticks(BLOOD) * self._value(BLOOD) / self._every(HEARTSPIKE,
                                                                                              ATTEMPTS["spell"]),
              MINOR, DPS),
-            ("Bloodletter's Wound (always up)", self._value(WOUND) / seconds(self._effect(WOUND)["amplitude"]),
-             MINOR, DPS),
+            ("Bloodletter's Wound (uptime)", wound * per_second(WOUND), MINOR, DPS),
             ("Hakkar's Favor (damage)", self._value(FAVOR) / self._every(PLEDGE, ATTEMPTS["spell"]), MAJOR, DPS),
             ("Hakkar's Favor (heal)", self._value(FAVOR_HEAL) / self._every(PLEDGE, ATTEMPTS["heal"]), MAJOR, HPS),
             ("Tiger's Pounce", loa_uptime * self._value(POUNCE) / seconds(self._effect(AID_TIGER, 2)["amplitude"]),
              MINOR, DPS),
             ("Hethiss's Aid", loa_uptime * self._value(AID_SERPENT) / seconds(self._effect(AID_SERPENT)["amplitude"]),
              MINOR, HPS),
-            ("Soul Siphon (5 allies and the siphon's share)",
-             (self._effect(SCEPTER)["base_points"] + 2) * self._value(SIPHON_HEAL)
-             / self._every(SCEPTER, ATTEMPTS["heal"]), MINOR, HPS),
+            # the siphon's own damage is a small extra on a healer's item, outside the heal budget
+            ("Soul Siphon (the injured allies)", min(self._effect(SCEPTER)["base_points"] + 1, INJURED_ALLIES)
+             * self._value(SIPHON_HEAL) / self._every(SCEPTER, ATTEMPTS["heal"]), MINOR, HPS),
             ("Tiger's Blessing (rating held)", self._raw(BLESSING)["CumulativeAura"]
-             * (self._effect(BLESSING)["base_points"] + 1) / OATH_REMOVED_RATING * _budget(MINOR, DPS)
+             * (self._effect(BLESSING)["base_points"] + 1) / oath_removed * _budget(MINOR, DPS)
              / HARD_MODE_EFFECT_BUDGET, MINOR, DPS),
         ]
 

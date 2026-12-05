@@ -25,14 +25,15 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
   216423  Hethiss's Shed Fang      Equip: a passive PROC_TRIGGER_SPELL aura, landed melee swings and abilities, 20%:
                                    216424 on the target. spell_zg_item_wound_on_hit rolls once per cast (a cleave
                                    poisons one enemy, ZGG-R m3), enemies in combat only (G-11 B).
-  216424  Hethiss's Venom          Nature damage over time on the target, a tick every 4 sec for 12 sec, attack power
+  216424  Hethiss's Venom          Nature damage over time on the target, a tick every 4 sec for 16 sec, attack power
                                    potency 3 a tick a stack, up to 2 stacks, each proc refreshes (G-1 C).
   216425  Censer of Serenity       Equip: a passive proc aura. Landed direct heals, 20%, 10 sec internal cooldown.
                                    spell_zg_item_censer_of_serenity rolls once per cast: 216426 on the healed ally,
                                    216427 at its feet and 216432 on the wearer.
   216426  Serene Cleanse           removes one Poison effect from the healed ally. Pure data.
-  216427  Blessed Ground           6 sec: an 8 yd ground circle at the healed ally (PERSISTENT_AREA_AURA, a look);
-                                   a new circle replaces the old one.
+  216427  Blessed Ground           7 sec: an 8 yd ground circle at the healed ally (PERSISTENT_AREA_AURA, a look);
+                                   a new circle replaces the old one. It outlasts the 6 sec pulse 216432 by a second, so
+                                   the last pulse never finds the circle gone (ZGG-R2 m1).
   216428  Blessed Ground           the heal: spell power potency 5 (heal), T 2 sec (G-1 C: 2 pulses, not 3).
   Mar'li
   216429  Shadra's Spinneret       Use (2 min, off the GCD): 6 sec on the wearer, 40% less damage taken
@@ -57,8 +58,8 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
   216452  Tiger's Rend             Equip: a passive proc aura. Landed melee swings and abilities, 20%, no internal
                                    cooldown. spell_zg_item_tigers_rend rolls once per cast: a stack of 216479 on the
                                    wearer; the third stack is spent at once on 216453 on the enemy hit (G-12 B).
-  216453  Savage Rend              a Physical bleed (ignores armor), a tick every 3 sec for 12 sec, attack power
-                                   potency 6; a new Rend replaces the old (no stacks on the target).
+  216453  Savage Rend              a Physical bleed (ignores armor), a tick every 3 sec for 18 sec, attack power
+                                   potency 7; a new Rend replaces the old (no stacks on the target).
   Arlokk
   216454  Bethekk's Shroud         Equip: a passive aura with a proc (landed attacks) and a 1 sec clock.
                                    spell_zg_item_bethekks_shroud gives 216455 in combat once 20 sec have passed since
@@ -85,7 +86,7 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
   216464  Corrupted Blood          a spread copy: the same damage, no jump (linear, Systems.md section 6).
   216465  Bloodletter's Longbow    Equip: a passive PROC_TRIGGER_SPELL aura. Landed ranged shots, 20%, no internal
                                    cooldown: 216466 on the enemy hit (spell_zg_item_wound_on_hit).
-  216466  Bloodletter's Wound      a Physical bleed (ignores armor), a tick every 2 sec for 8 sec, ranged attack power
+  216466  Bloodletter's Wound      a Physical bleed (ignores armor), a tick every 2 sec for 12 sec, ranged attack power
                                    potency 6; a new wound refreshes it.
   216467  Staff of the Blood       Equip: a passive proc aura. Landed spells and heals (no tick), 20%, 10 sec internal
           Pledge                   cooldown. spell_zg_item_staff_of_the_blood_pledge rolls once per cast: a damaging
@@ -107,7 +108,7 @@ Ids: the `zul_gurub_items` reservation 216400-216499 (source/ids.yaml); FX-1's h
                                    spell_zg_item_soul_siphon casts 216478 on the five most injured group members
                                    within 30 yd.
   216477  Soul Siphon              Shadow, one enemy, spell power potency 15.
-  216478  Soul Siphon              the heal, spell power potency 9 on each ally.
+  216478  Soul Siphon              the heal, spell power potency 18 on each ally.
   ZGG-FX3 (the designer rulings)
   216479  Gathering Fury           Tiger's Rend's visible stack on the wearer, 20 sec, up to 3 (data).
   216480  Bethekk's Ambush         the ranged copy of 216456: the same potency on ranged attack power (DefenseType
@@ -120,7 +121,8 @@ times the stat budget the 0.7 effect discount took off its item: 0.3 x the item'
 x the slot multiplier) x 0.1% of output per point, of 2,700 DPS (a damage effect) or 4,000 HPS (a heal), at 2,500
 attack power or 1,160 spell power. So about 57 DPS on the cloak, the one-handers, the neck and the bow (slot 0.5625),
 102 on the legs, the head and the two-handers (1.0), 85 HPS on the off-hand and the main-hand healer weapon. Each
-payout is that times its average seconds between procs, divided by its ticks and targets. The `SIZING` table of
+payout is that times its average seconds between procs, divided by its ticks and targets; a damage over time that
+can lapse counts its uptime (ZGG-R2 m2: a refresh restarts the duration, a lapse is lost time). The `SIZING` table of
 lib/test_zul_gurub_hard_mode_items.py recomputes every one from the data and holds it within 10% of the budget.
 G-1 C re-cut the stacking and pulsing effects (Venom, Tiger's Rend, Tiger's Blessing, Blessed Ground) into fewer,
 bigger hits: no potency below 3 and no rating below +10 a stack. Every number stays a playtest proposal.
@@ -154,6 +156,7 @@ _ATTR1_NO_REFLECTION = 0x00000080
 _ATTR2_IGNORE_LINE_OF_SIGHT = 0x00000004
 _ATTR3_SUPPRESS_CASTER_PROCS = 0x00010000
 _ATTR5_NO_CASTER_AURA_ICON = 0x08000000
+_ATTR6_DO_NOT_CONSUME_RESOURCES = 0x00000020   # no ammo for a ranged weapon spell (Spell::TakeAmmo)
 
 _DMG_CLASS_MAGIC = 1
 _DMG_CLASS_MELEE = 2
@@ -212,7 +215,8 @@ _FANG_CHANCE = 20.0
 _VENOM_STACKS, _VENOM_TICK_MS = 2, 4000
 _GROUND_RADIUS = 8.0
 _GROUND_TARGETS = 5
-_GROUND_MS, _GROUND_PULSE_MS = 6000, 3000
+_GROUND_MS, _GROUND_PULSE_MS = 6000, 3000     # the pulse: 2 heals
+_GROUND_CIRCLE_MS = 7000        # ZGG-R2 m1: the circle outlives the pulse by more than one map update window
 
 
 def _raw(desc: str = '', aura_desc: str = '', spell_level: int = 0, **more) -> dict:
@@ -324,16 +328,17 @@ scripted_by(wings_of_vengeance_216421, 'spell_zg_item_wings_of_vengeance')
 
 hethiss_venom_216424 = spell(
     id=216424, name="Hethiss's Venom", school=School.NATURE, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
-    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=12000,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=16000,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, ap_potency=3.0,
                     potency_kind='periodic', amplitude=_VENOM_TICK_MS, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_POISON,
     notes='Zul\'Gurub hard mode, Hethiss\'s Shed Fang: the Venom, cast by the wearer (triggered) on the enemy a melee '
           'hit proc\'d on (216423). Nature damage over time, attack power potency 3 a tick (periodic, T 4 s, about 115 '
-          'a tick a stack), a tick every 4 s for 12 s, up to 2 stacks (CumulativeAura; the engine multiplies each tick '
+          'a tick a stack), a tick every 4 s for 16 s, up to 2 stacks (CumulativeAura; the engine multiplies each tick '
           'by the stacks), each proc adds one and refreshes. G-1 C and G-11 B: fewer, bigger stacks (was potency 1, 5 '
-          'stacks, 3 s); at a proc about every 4 s the 2 stacks hold, about 57 DPS on the target (1.5 x the removed '
-          'budget). Two wearers keep their own stacks. DefenseType MAGIC. NO_REFLECTION, SUPPRESS_CASTER_PROCS: its '
+          'stacks, 3 s); at a proc about every 4 s, about 1.9 stacks on average over the ramp and the lapses (ZGG-R2 '
+          'm2: 16 s, was 12 s), about 55 DPS on the target (1.5 x the removed budget). Two wearers keep their own '
+          'stacks. DefenseType MAGIC. NO_REFLECTION, SUPPRESS_CASTER_PROCS: its '
           'ticks feed no proc. Look: stock Corrosive Poison (SV 835, icon 68).',
     raw_overrides=_raw('Deals {pot1} Nature damage every $t1 sec for $d. Stacks up to $u times.',
                        'Taking Nature damage every $t1 sec.', spell_level=1, DefenseType=_DMG_CLASS_MAGIC,
@@ -381,7 +386,7 @@ blessed_ground_heal_216428 = spell(
 
 blessed_ground_216427 = spell(
     id=216427, name='Blessed Ground', school=School.HOLY, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
-    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=_GROUND_MS,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=_GROUND_CIRCLE_MS,
     effects=[
         Effect(type=EffectType.PERSISTENT_AREA_AURA, apply_aura=AuraType.DUMMY,
                implicit_target_a=_TARGET_DEST_DYNOBJ_ALLY, implicit_target_b=_TARGET_DEST_DYNOBJ_ALLY,
@@ -389,13 +394,15 @@ blessed_ground_216427 = spell(
     ],
     spell_icon_id=_ICON_CONSECRATION,
     notes='Zul\'Gurub hard mode, Censer of Serenity: the blessed ground, cast by the wearer (triggered) from '
-          'spell_zg_item_censer_of_serenity at the healed ally\'s feet (a cast at a spot, Targets 0x40). 6 s. One '
+          'spell_zg_item_censer_of_serenity at the healed ally\'s feet (a cast at a spot, Targets 0x40). 7 s, a '
+          'second past the 6 s pulse 216432 (ZGG-R2 m1: a dynobject ages on the map\'s update step, the wearer\'s aura '
+          'every world tick, so a circle as long as the pulse can vanish before the last heal). One '
           'effect, PERSISTENT_AREA_AURA DUMMY, targets 29 / 29, radius 8 yd: the circle and its look only (an '
           'ally-side ground aura cannot pull). The heal pulse is 216432 on the wearer: on this spell, the circle\'s '
           'area aura reaching the wearer would replace the wearer\'s unit aura and stop the heals (ZGG-R M1). One '
           'circle per wearer: a new one replaces the old (the 10 s internal cooldown already keeps them apart). The '
           'caster aura icon is hidden. Look: stock Consecration SV 5600 (a golden ground circle).',
-    raw_overrides=_raw('Blesses the ground for $d, healing up to $216432s1 injured allies within $a1 yd every '
+    raw_overrides=_raw('Blesses the ground for $216432d, healing up to $216432s1 injured allies within $a1 yd every '
                        '$216432t1 sec.',
                        spell_level=1, SpellVisualID_1=_SV_CONSECRATION, Targets=_TARGETS_DEST_LOCATION,
                        AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS, AttributesEx5=_ATTR5_NO_CASTER_AURA_ICON),
@@ -436,13 +443,13 @@ serene_cleanse_216426 = spell(
 
 censer_of_serenity_216425 = _equip_aura(
     216425, 'Censer of Serenity', School.HOLY, [_dummy(1)],
-    'Your heals have a chance to remove a poison from the target and bless the ground under it for $216427d, healing '
+    'Your heals have a chance to remove a poison from the target and bless the ground under it for $216432d, healing '
     'up to $216432s1 injured allies within $216427a1 yd for ' + pot_text(blessed_ground_heal_216428)
     + ' every $216432t1 sec.',
     _ICON_RENEW,
     'Zul\'Gurub hard mode, Censer of Serenity (Venoxis, held in off-hand), the Equip: a passive aura with a proc. '
     'spell_proc: landed direct heals (magic and none positive, 0x4400; no heal over time tick), heal type, hit phase, '
-    'normal or critical, 20%, 10 s internal cooldown (longer than the 6 s ground, so one circle at a time). '
+    'normal or critical, 20%, 10 s internal cooldown (longer than the 7 s circle, so one circle at a time). '
     'spell_zg_item_censer_of_serenity: one roll per cast (a chain or area heal rolls for its first target that '
     'restored health only: a full overheal never rolls), not an item\'s heal and not its own; then 216426 on the '
     'healed ally, 216427 at its feet and the pulse 216432 on the wearer.',
@@ -638,16 +645,17 @@ scripted_by(shirvallahs_oath_216450, 'spell_zg_item_one_roll_per_cast')
 
 savage_rend_216453 = spell(
     id=216453, name='Savage Rend', school=School.NORMAL, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
-    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=12000,
-    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, ap_potency=6.0,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=18000,
+    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, ap_potency=7.0,
                     potency_kind='periodic', amplitude=3000, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_LACERATE,
     notes='Zul\'Gurub hard mode, Tiger\'s Rend: the rend, cast by the wearer (triggered) from '
           'spell_zg_item_tigers_rend on the enemy the hit that brought Gathering Fury 216479 to its third stack landed '
-          'on. A Physical bleed (Mechanic BLEED 15: no armor on the ticks), attack power potency 6 a tick (periodic, T '
-          '3 s, about 170), a tick every 3 s for 12 s, no stacks: a new Rend replaces the old. G-12 B: the Rend builds '
+          'on. A Physical bleed (Mechanic BLEED 15: no armor on the ticks), attack power potency 7 a tick (periodic, T '
+          '3 s, about 200), a tick every 3 s for 18 s, no stacks: a new Rend replaces the old. G-12 B: the Rend builds '
           'on the wearer and lands as one big bleed, where Hethiss\'s Venom stacks on the target. At about one Rend '
-          'every 12.5 s (three procs at 20%), about 55 DPS (1.5 x the removed budget). DefenseType MELEE (the stock '
+          'every 12.5 s (three procs at 20%), up about 91% of the time (ZGG-R2 m2: 18 s and potency 7, was 12 s and 6, '
+          'up about 76%), about 60 DPS (1.5 x the removed budget). DefenseType MELEE (the stock '
           'Rend\'s). NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock Lacerate 33745 (SV 8146, icon 2246).',
     raw_overrides=_raw('Deals {pot1} Physical damage every $t1 sec for $d.', 'Bleeding.', spell_level=1,
                        DefenseType=_DMG_CLASS_MELEE, Mechanic=_MECHANIC_BLEED, SpellVisualID_1=_SV_LACERATE,
@@ -718,8 +726,9 @@ bethekks_ambush_ranged_216480 = _ambush(
     'wearer\'s ranged attack power is the higher (G-13 C: a hunter wearing the Shroud). DefenseType RANGED and the '
     'ranged weapon subclass mask make SpellInfo::IsRangedWeaponSpell true, so the server adds ranged attack power (the '
     'Bloodletter\'s Wound 216466 precedent); EquippedItemClass -1 keeps the cast free of any weapon requirement. '
+    'DO_NOT_CONSUME_RESOURCES (ZGG-R2 n4): a ranged attack SCHOOL_DAMAGE spell would otherwise take an arrow. '
     + _AMBUSH_COMMON,
-    EquippedItemSubclass=_RANGED_WEAPON_SUBCLASS_MASK,
+    EquippedItemSubclass=_RANGED_WEAPON_SUBCLASS_MASK, AttributesEx6=_ATTR6_DO_NOT_CONSUME_RESOURCES,
 )
 
 bethekks_stalk_216455 = _self_buff(
@@ -830,7 +839,8 @@ blood_drink_216460 = spell(
           '(about 2,000; one drink every 20 s, about 100 DPS, 1.5 x the removed budget on a two-hander); effect 2 '
           'triggers 216461, the heal on the wearer. DefenseType MAGIC. NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: '
           'Hakkar\'s Blood Siphon 24324 (SV 7271, icon 153).',
-    raw_overrides=_raw('Drinks the target\'s blood for {pot1} Shadow damage and heals you.', spell_level=1,
+    raw_overrides=_raw('Drinks the target\'s blood for {pot1} Shadow damage and heals you for '
+                       + pot_text(blood_drink_heal_216461) + '.', spell_level=1,
                        DefenseType=_DMG_CLASS_MAGIC, SpellVisualID_1=_SV_BLOOD_SIPHON,
                        AttributesEx=_ATTR1_NO_REFLECTION, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
@@ -904,14 +914,15 @@ scripted_by(heartspike_of_the_blood_god_216462, 'spell_zg_item_heartspike')
 
 bloodletters_wound_216466 = spell(
     id=216466, name="Bloodletter's Wound", school=School.NORMAL, cast_time_ms=0, cooldown_ms=0,
-    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=8000,
+    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=12000,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, ap_potency=6.0,
                     potency_kind='periodic', amplitude=2000, implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_REND,
     notes='Zul\'Gurub hard mode, Bloodletter\'s Longbow: the wound, cast by the wearer (triggered) on the enemy a shot '
           'landed on (216465). A Physical bleed (Mechanic BLEED 15: no armor on the ticks), ranged attack power '
-          'potency 6 (periodic, T 2 s, about 115), a tick every 2 s for 8 s; a new wound refreshes it (no stacks). At '
-          'about one shot a second and 20% it stays up, about 57 DPS (1.5 x the removed budget). DefenseType RANGED '
+          'potency 6 (periodic, T 2 s, about 115), a tick every 2 s for 12 s; a new wound refreshes it (no stacks). At '
+          'about 1.3 shots a second and 20% it is up about 96% of the time (ZGG-R2 m2: 12 s, was 8 s, up about 87%), '
+          'about 55 DPS (1.5 x the removed budget). DefenseType RANGED '
           'and the ranged weapon subclass mask make SpellInfo::IsRangedWeaponSpell true, so the server adds ranged '
           'attack power and the tooltip reads $RAP (the Scarlet Garrison Rifle precedent); EquippedItemClass -1 keeps '
           'the cast free of any weapon requirement. NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock Rend 772 (SV '
@@ -1088,13 +1099,14 @@ scripted_by(bulwark_of_the_five_loa_216469, 'spell_zg_item_bulwark_of_the_five_l
 soul_siphon_heal_216478 = spell(
     id=216478, name='Soul Siphon', school=School.SHADOW, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
     mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=0,
-    effects=[Effect(type=EffectType.HEAL, sp_potency=9.0, potency_kind='heal', time_basis_ms=_PROC_PAYOUT_MS,
+    effects=[Effect(type=EffectType.HEAL, sp_potency=18.0, potency_kind='heal', time_basis_ms=_PROC_PAYOUT_MS,
                     implicit_target_a=_TARGET_UNIT_TARGET_ALLY)],
     spell_icon_id=_ICON_BLOOD_SIPHON,
     notes='Zul\'Gurub hard mode, Scepter of the Soulflayer: the heal, cast by the wearer (triggered) from '
           'spell_zg_item_scepter_of_the_soulflayer on each of the five most injured group members within 30 yd. Spell '
-          'power potency 9 (heal), T 1.5 s, about 325 each (sized for about one siphon every 23 s: about 85 HPS over '
-          'five allies and the siphon, 1.5 x the removed budget at 4,000 HPS). DefenseType MAGIC. '
+          'power potency 18 (heal), T 1.5 s, about 650 each (sized for about one siphon every 22.5 s and 3 injured '
+          'allies, the Blessed Ground count; the siphon\'s own damage is a small extra: about 87 HPS, 1.5 x the '
+          'removed budget at 4,000 HPS; ZGG-R2 n3, was potency 9 over five allies and the siphon). DefenseType MAGIC. '
           'SUPPRESS_CASTER_PROCS: it never procs the Scepter or the Censer. Look: stock Renew SV 280.',
     raw_overrides=_raw('Heals the target for {pot1}.', spell_level=1, DefenseType=_DMG_CLASS_MAGIC,
                        SpellVisualID_1=_SV_RENEW, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),

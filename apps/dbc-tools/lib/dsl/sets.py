@@ -20,13 +20,13 @@ id (181) keeps its stock name and item list unless `name=` is given; its stock b
 new set id comes from source/ids.yaml's `item_set` block and needs `name=`. The row's item list (what the client's
 set tooltip lists) is each piece's first tier (the Normal entry), in declaration order.
 
-**Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied
-from `like=` without its spells), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first tier takes
-`ilvl=` / `quality=` / `required_level=`), the Heroic flag on a `heroic_flag` tier and the tier label on the others,
-like an `item()` tier. `entries=` gives each tier's `item_template` entry (source/ids.yaml `item_set_token` block) and
-`costs=` its `ItemExtendedCost` id (`item_extended_cost` block): one token of that tier is the price of any piece of
-the token's slots at the same tier. Ids are explicit (a shipped id never moves; a removed token is retired by hand).
-`slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, robe).
+**Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied from
+`like=` without its spells), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first
+tier takes `ilvl=` / `quality=` / `required_level=`), the Heroic flag on a `heroic_flag` tier and the tier label on the
+others, like an `item()` tier. `entries=` gives each tier's `item_template` entry (source/ids.yaml `item_set_token`
+block) and `costs=` its `ItemExtendedCost` id (`item_extended_cost` block): one token of that tier is the price of any
+piece of the token's slots at the same tier. Ids are explicit (a shipped id never moves; a removed token is retired by
+hand). `slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, robe).
 
 **Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)` puts the `tiers` (ladder tier names; None: every tier) of
 every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token of the piece's slot at the piece's tier

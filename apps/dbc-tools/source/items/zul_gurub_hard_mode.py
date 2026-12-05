@@ -127,7 +127,7 @@ item("zghm_heartspike_of_the_blood_god", name="Heartspike of the Blood God", lik
      ladder=RAID_T1_HARD_MODE, unique_equip=False, primary="Intellect (Solo)", secondary="Versatility (Solo)",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,
      spells=(equip_spell(heartspike_of_the_blood_god_216462),))
-# Bow, Equip: shots may open an 8 sec bleed. One red socket, +4 Crit (Proc Chance has no stock enchant).
+# Bow, Equip: shots may open a 12 sec bleed. One red socket, +4 Crit (Proc Chance has no stock enchant).
 item("zghm_bloodletters_longbow", name="Bloodletter's Longbow", like=17069, bonding=BOP, ladder=RAID_T1_HARD_MODE,
      unique_equip=False, primary="Agility (Solo)", secondary="Proc (Solo)",
      sockets=(Socket.RED,), socket_bonus=BONUS_CRIT_4,

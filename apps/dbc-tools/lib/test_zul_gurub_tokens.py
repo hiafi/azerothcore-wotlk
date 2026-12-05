@@ -191,8 +191,9 @@ class ZulGurubTokensTest(unittest.TestCase):
                 self.assertEqual(sum(int(cost[f"ItemCount_{i}"]) for i in range(2, 6)), 0, label)
 
     def test_no_token_carries_a_spell(self):
-        """ZGG-R B1: the neck's donor 19787 (Presence of Sight) has a Use that enchants the head or legs and is consumed.
-        No tier of any token (these five and every other family's) keeps a spell column or the PLAYERCAST flag."""
+        """ZGG-R B1: the neck's donor 19787 (Presence of Sight) has a Use that enchants the head or legs and is
+        consumed. No tier of any token (these five and every other family's) keeps a spell column or the PLAYERCAST
+        flag."""
         donor = self.rows[TOKENS["zg_token_neck"][2]]
         self.assertNotEqual(int(donor["spellid_1"]), 0, "the neck donor no longer has a spell; the test lost its case")
         every = {d.key: d for d in (*self.tokens.values(), *self.other_tokens)}
