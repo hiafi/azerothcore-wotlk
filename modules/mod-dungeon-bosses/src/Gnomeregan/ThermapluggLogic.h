@@ -35,7 +35,7 @@ namespace GnomerThermaplugg
         SPELL_MT_BOMB_BLAST         = 214492,   // MT3 the Walking Bomb's blast (resolve copy, Fire)
         SPELL_MT_BLAST_LOOK         = 214493,   // a bomb's explosion (on itself)
         SPELL_MT_BLAST_FLASH        = 214494,   // the ground flash (the Sticky Bomb's blast, The Big One's)
-        SPELL_MT_LOCKED_OUT         = 214495,   // MT4 the plate lockout, 30 s
+        SPELL_MT_LOCKED_OUT         = 214495,   // MT4 the plate lockout, 30 s (heroic sets 20 s)
         SPELL_MT_MINE_LOB           = 214496,   // MT5 the lob (him at a player; a face at a Sticky Bomb's carrier)
         SPELL_MT_MINE_BLAST         = 214497,   // MT5 the mine's blast (resolve copy, Fire)
         SPELL_MT_MINE_LOOK          = 214498,   // MT5 the mine body's explosion
@@ -253,7 +253,12 @@ namespace GnomerThermaplugg
 
         // MT4 the plates (ruling 39, s7 #30 A: 25 yd out on each face's bearing)
         inline constexpr float kPlateTouchYd = 3.f;                     // (guess) the BM Soak disc
-        inline constexpr std::uint32_t kLockedOutMs = 30000;            // every mode (ruling 53)
+        // The Locked Out aura's own duration (the spell's, dbc-tools LOCKED_OUT_MS): normal and the hard mode.
+        inline constexpr std::uint32_t kLockedOutMs = 30000;
+        // Per mode (GN2 C3, user 2026-12-04): heroic 20 s, so players are free again before the next Override (r12:
+        // all five were still Locked Out at the 105 s Override, and face 6 opened with nobody to shut it). Normal and
+        // the hard mode keep the spell's 30 s (the hard mode at least as hard as heroic, ruling 53).
+        inline constexpr std::array<std::uint32_t, 3> kLockedOutModeMs{ { 30000, 20000, 30000 } };
 
         // MT5 the mines (ruling 41: a 3 yd inner ring sets one off, a 6 yd outer ring is its blast)
         inline constexpr std::array<std::uint32_t, 3> kMineEveryMs{ { 15000, 15000, 12000 } };
@@ -329,6 +334,9 @@ namespace GnomerThermaplugg
             && kStickyEveryMs[2] <= kStickyEveryMs[1] && kBombFirstAfterOpenMs[2] <= kBombFirstAfterOpenMs[1],
             "the hard mode's chutes are at least as fast as heroic's");
         static_assert(kBombFirstAfterOpenMs[1] >= kWarningFloorMs, "an opened face's first bomb: the warning floor");
+        static_assert(kLockedOutModeMs[0] == kLockedOutMs && kLockedOutModeMs[2] == kLockedOutMs,
+            "normal and the hard mode keep the Locked Out spell's own duration");
+        static_assert(kLockedOutModeMs[2] >= kLockedOutModeMs[1], "the hard mode locks out at least as long as heroic");
     }
 
     // One mode's numbers (SP 1632-1644, and 1799's hard mode column; ruling 53).
@@ -349,6 +357,7 @@ namespace GnomerThermaplugg
         float minePct;
         std::uint32_t detonatorEveryMs;     // 0: none
         float stickyPct;
+        std::uint32_t lockedOutMs;          // MT4 the plate lockout (GN2 C3: heroic 20 s)
     };
 
     constexpr ModeValues ValuesFor(Mode mode)
@@ -372,6 +381,7 @@ namespace GnomerThermaplugg
             Tune::kMinePct[i],
             Tune::kDetonatorEveryMs[i],
             Tune::kStickyPct[i],
+            Tune::kLockedOutModeMs[i],
         };
     }
 

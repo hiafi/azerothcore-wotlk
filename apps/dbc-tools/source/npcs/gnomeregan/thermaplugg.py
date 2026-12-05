@@ -29,7 +29,7 @@ the Sticky Bomb are not dispellable and go through immunities (rule 27).
   214492  Walking Bomb Effect    MT3 the blast (resolve copy, Fire)
   214493  Walking Bomb Effect    the explosion's look
   214494  Walking Bomb Effect    the ground flash (The Big One, the Sticky Bomb)
-  214495  Locked Out             MT4 30 s after a plate touch
+  214495  Locked Out             MT4 30 s after a plate touch (the boss sets heroic's 20 s)
   214496  Throw Bomb             MT5 the lob (and the Sticky Bomb's)
   214497  Land Mine              MT5 the mine's blast (resolve copy, Fire)
   214498  Land Mine              MT5 the mine body's explosion
@@ -240,9 +240,10 @@ blast_flash_214494 = self_visual(
 locked_out_214495 = _debuff_state(
     214495, 'Locked Out', LOCKED_OUT_MS, 'Locked out of the shut-off plates.',
     'You shut a bomb chute. The plates ignore you until this ends.',
-    f'{_D6}, MT4: a player who touches a glowing plate shuts its face and is Locked Out for 30 s (every mode, ruling '
-    '53): the plates ignore them (DwellSoaks excludeAura, so no bot claims one either). V\'s MT_LOCKED_OUT (SV 1845, '
-    'Petrification\'s dark gray tint). Not dispellable (rule 27: a cure would let one runner shut every face).',
+    f'{_D6}, MT4: a player who touches a glowing plate shuts its face and is Locked Out for 30 s (normal and the hard '
+    'mode; the boss sets heroic\'s 20 s, GN2 C3): the plates ignore them (DwellSoaks excludeAura, so no bot claims '
+    'one either). V\'s MT_LOCKED_OUT (SV 1845, Petrification\'s dark gray tint). Not dispellable (rule 27: a cure '
+    'would let one runner shut every face).',
     icon=_ICON_LOCKED_OUT, visual=MT_LOCKED_OUT,
 )
 

@@ -20,11 +20,11 @@
  *                       kill the bombs first
  *   MT4  the plates     one per face, 25 yd out on its bearing (s7 #30 A): a ranked DwellSoak on a stalker while the
  *                       face is open; the first player to touch it (not Locked Out) shuts the face and is Locked Out
- *                       for 30 s. Ranks: SP's face priority on heroic (The Big One first), unranked on normal. One
- *                       exclusive group (tag 71); a package may set its Ordering and serve order (SetPlatePlan: the
- *                       hard mode's dose, D6Ha). In a Big One's last 5 s the plates' Soaks are human-only, so the
- *                       bots stack (GN2 D); a human may still touch one. The Big One's face opened during that pause
- *                       keeps its bot plate (RF7 N2)
+ *                       for 30 s (heroic 20 s, GN2 C3). Ranks: SP's face priority on heroic (The Big One first),
+ *                       unranked on normal. One exclusive group (tag 71); a package may set its Ordering and serve
+ *                       order (SetPlatePlan: the hard mode's dose, D6Ha). In a Big One's last 5 s the plates' Soaks
+ *                       are human-only, so the bots stack (GN2 D); a human may still touch one. The Big One's face
+ *                       opened during that pause keeps its bot plate (RF7 N2)
  *   MT5  the mines      every 15 s (hard mode 12) from 8 s, with yell 2: a mine at the feet of 3 random players
  *                       (heroic: every player), KT-G's TwoRingMines: arms in 3 s, a player 0.5 s in the 3 yd ring
  *                       sets it off, the 6 yd ring takes 40% (60%, 70%) and Weakened; 45 s (60, 75) of life. Bombs
@@ -1053,8 +1053,12 @@ private:
         bigOne->GetMotionMaster()->MovePoint(kBigOnePoint, center);
         // The Stack resolves when the walk should end, and the bomb blows then (BigOneBlows): the bots, the drill and
         // the blast agree (STAGE-R-1-C Minor-2).
+        // HEROIC-12 fix A: unshared it is 100% to everyone, so with no clean spot in the disc the bots' Fallback goes
+        // into it anyway (through fire, onto a hazard's edge; never setting a mine off on the way, it holds outside
+        // instead) rather than hold outside (BM MustMeet; heroic and the hard mode, the only modes that build it). A
+        // plate claimer keeps its plate until GN2 D drops the claim, and a Sticky or bomb-mark carrier keeps away.
         MechanicRef stack = Mechanic::Stack(me, bigOne, Tune::kBigOneYd, Ms(entry->stackMs));
-        stack.Tag(TAG_MT_BIG_ONE).Within(_bounds);
+        stack.Tag(TAG_MT_BIG_ONE).Within(_bounds).MustMeet();
         entry->stack = stack.Handle();
         _bombs.push_back(std::move(entry));
         Talk(EMOTE_MT_BIG_ONE);
@@ -1586,10 +1590,16 @@ private:
                 continue;
             }
             ShutFace(face, player, "plate");
-            me->AddAura(SPELL_MT_LOCKED_OUT, player);
+            // GN2 C3: the mode's lockout (heroic 20 s; normal and the hard mode the spell's own 30 s).
+            if (Aura* lock = me->AddAura(SPELL_MT_LOCKED_OUT, player))
+            {
+                int32 const lockMs = int32(Values().lockedOutMs);
+                lock->SetMaxDuration(lockMs);
+                lock->SetDuration(lockMs);
+            }
             ++_plateTouchesDone;
-            Log("plate", Acore::StringFormat("face={} by={} touches={}", face + 1, player->GetName(),
-                _plateTouchesDone));
+            Log("plate", Acore::StringFormat("face={} by={} touches={} lock={}ms", face + 1, player->GetName(),
+                _plateTouchesDone, Values().lockedOutMs));
             for (std::unique_ptr<ThermapluggHardMode>& package : _packages)
                 package->OnPlateTouched(*this, player, face);
         }

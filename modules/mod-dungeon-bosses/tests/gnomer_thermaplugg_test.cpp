@@ -171,7 +171,11 @@ namespace
         CHECK(m.mineEveryMs <= h.mineEveryMs && m.mineLifeMs >= h.mineLifeMs && m.mineCount == h.mineCount);
         CHECK(m.detonatorEveryMs == 20000 && m.detonatorEveryMs <= h.detonatorEveryMs);
         CHECK(m.stickyPct >= h.stickyPct && m.blowWhenKilled && m.typedFaces);
+        // GN2 C3 (user 2026-12-04): heroic's lockout 20 s; normal and the hard mode the spell's 30 s.
         CHECK(Tune::kLockedOutMs == 30000);
+        CHECK(n.lockedOutMs == 30000 && h.lockedOutMs == 20000 && m.lockedOutMs == 30000);
+        CHECK(n.lockedOutMs == Tune::kLockedOutMs && m.lockedOutMs == Tune::kLockedOutMs);
+        CHECK(m.lockedOutMs >= h.lockedOutMs);
 
         // The bomb health is the header's table (never restated)
         CHECK(n.bombHealth == Health::kWalkingBomb.normal && h.bombHealth == Health::kWalkingBomb.heroic);
@@ -212,10 +216,11 @@ namespace
         CHECK(2300 < FirstBuildAfterOpenMs(Mode::Heroic, BombType::BigOne));
 
         // E3 on the beat clock: heroic's faces at 10, 25, 40 and 55 s all come before the first Override, and the
-        // 10 s face's 30 s lockout has run out by then.
+        // 10 s face's lockout (30 s then, 20 s since GN2 C3) has run out by then.
         ModeValues const h = ValuesFor(Mode::Heroic);
         CHECK(Tune::kFaceFirstMs + 3 * h.faceEveryMs < h.overrideFirstMs);
         CHECK(Tune::kFaceFirstMs + Tune::kLockedOutMs < h.overrideFirstMs);
+        CHECK(Tune::kFaceFirstMs + h.lockedOutMs < h.overrideFirstMs);
         CHECK(NextDue(h.overrideFirstMs, h.overrideEveryMs, h.overrideFirstMs) == 105000);    // then every 45 s
 
         // C: the keep-away starts at 12 yd (about 2.5 s of walk) and never drops once on; heroic and up only.
@@ -351,11 +356,12 @@ namespace
         CHECK(!FaceTimerHolds(Mode::HardMode, 5, 5) && !FaceTimerHolds(Mode::HardMode, 1, 1));
 
         // The GN2 r10 heroic pull on the boss's loop (100 ms ticks): the five touch plates at 58.4, 64.5, 65.0, 66.3
-        // and 68.5 s and stay Locked Out 30 s. Without the hold the timer opened faces at 70 and 85 s with
-        // carriers=0; with it, the 70 s face waits for the first player out (88.4 s) plus the 1.5 s it had left.
+        // and 68.5 s and stay Locked Out 30 s (heroic's lockout then). Without the hold the timer opened faces at 70
+        // and 85 s with carriers=0; with it, the 70 s face waits for the first player out (88.4 s) plus the 1.5 s it
+        // had left. GN2 C3 then cut heroic's lockout to 20 s (replayed below).
         ModeValues const h = ValuesFor(Mode::Heroic);
         std::array<std::uint64_t, 5> const touched{ { 58400, 64500, 65000, 66300, 68500 } };
-        auto simulate = [&](Mode mode, std::vector<std::uint64_t>& opened)
+        auto simulate = [&](Mode mode, std::vector<std::uint64_t>& opened, std::uint32_t lockedOutMs)
         {
             std::uint64_t clock = 0;
             std::uint64_t faceDue = Tune::kFaceFirstMs;
@@ -366,7 +372,7 @@ namespace
                 clock += diff;
                 std::uint32_t locked = 0;
                 for (std::uint64_t const t : touched)
-                    locked += clock >= t && clock < t + Tune::kLockedOutMs ? 1 : 0;
+                    locked += clock >= t && clock < t + lockedOutMs ? 1 : 0;
                 if (FaceTimerHolds(mode, 5, locked))
                 {
                     faceDue += diff;
@@ -382,21 +388,46 @@ namespace
             return held;
         };
         std::vector<std::uint64_t> heroic;
-        CHECK(simulate(Mode::Heroic, heroic) == 19900);             // everyone out from 68.5 s to 88.4 s
+        CHECK(simulate(Mode::Heroic, heroic, Tune::kLockedOutMs) == 19900);     // everyone out from 68.5 s to 88.4 s
         CHECK(heroic.size() >= 6);
         CHECK(heroic[0] == 10000 && heroic[1] == 25000 && heroic[2] == 40000 && heroic[3] == 55000);
         CHECK(heroic[4] == 89900);                                  // 1.5 s left at 68.5 s: 88.4 + 1.5 s
         for (std::uint64_t const t : heroic)
             CHECK(t < 68500 || t >= 88400);
         CHECK(heroic[5] == heroic[4] + h.faceEveryMs);
+        // GN2 C3: the same touches with heroic's 20 s: everyone out only from 68.5 s to 78.4 s, so the 70 s face
+        // opens at 79.9 s (78.4 + the 1.5 s it had left).
+        std::vector<std::uint64_t> heroic20;
+        CHECK(simulate(Mode::Heroic, heroic20, h.lockedOutMs) == 9900);
+        CHECK(heroic20.size() >= 6 && heroic20[4] == 79900 && heroic20[5] == 79900 + h.faceEveryMs);
+        for (std::uint64_t const t : heroic20)
+            CHECK(t < 68500 || t >= 78400);
         // the hard mode keeps its timer: a face every 12 s straight through the window
         std::vector<std::uint64_t> hard;
-        CHECK(simulate(Mode::HardMode, hard) == 0);
+        CHECK(simulate(Mode::HardMode, hard, ValuesFor(Mode::HardMode).lockedOutMs) == 0);
         CHECK(hard.size() >= 2 && hard[0] == 10000 && hard[1] == 22000);
         bool hardOpenedInWindow = false;
         for (std::uint64_t const t : hard)
             hardOpenedInWindow = hardOpenedInWindow || (t >= 68500 && t < 88400);
         CHECK(hardOpenedInWindow);
+
+        // GN2 C3, the r12 heroic pull (HEROIC-12 diag): the last plate touches before the second Override (105 s)
+        // were at 80.0, 80.8, 86.6, 91.9 and 103.7 s, one per player. At 30 s all five were still Locked Out at
+        // 105 s and face 6 opened with nobody to shut it; at heroic's 20 s the first two are free by then.
+        std::array<std::uint64_t, 5> const r12{ { 80000, 80800, 86600, 91900, 103700 } };
+        auto freeAt = [&r12](std::uint64_t clock, std::uint32_t lockedOutMs)
+        {
+            std::uint32_t free = 0;
+            for (std::uint64_t const t : r12)
+                free += clock >= t + lockedOutMs ? 1 : 0;
+            return free;
+        };
+        std::uint64_t const override2 = NextDue(h.overrideFirstMs, h.overrideEveryMs, h.overrideFirstMs);
+        CHECK(override2 == 105000);
+        CHECK(freeAt(override2, Tune::kLockedOutMs) == 0);
+        CHECK(freeAt(override2, h.lockedOutMs) == 2);
+        // ...and every one of them is free again within one Override period after his touch (20 s < 45 s).
+        CHECK(h.lockedOutMs < h.overrideEveryMs);
     }
 
     void TestRoom()
