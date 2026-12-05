@@ -606,7 +606,7 @@ namespace GnomereganRework
     // DATA_HARD_MODE_VERDICT values (RB-24: the pull passes its decision as data).
     std::uint32_t constexpr kVerdictNone = 0;
     std::uint32_t constexpr kVerdictPlain = 1;      // a pull with no hard mode packages (plain heroic)
-    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the packages: 1,000,000, the loot bit, slot 6
+    std::uint32_t constexpr kVerdictArmed = 2;      // the pull built the packages: 750,000, the loot bit, slot 6
 
     // The pull arms only on an armed verdict with the flag set on heroic.
     constexpr bool HardModeArmed(bool heroic, std::uint32_t flag, std::uint32_t verdict)
@@ -813,7 +813,9 @@ namespace GnomereganRework
         NH<std::uint32_t> constexpr kAlertSystem{ 56000, 375000 };      // 65.65 (spec 28,000 / 281,250)
         NH<std::uint32_t> constexpr kCrowdPummeler{ 60001, 466667 };    // 70.34 (spec 30,000 / 350,000)
         NH<std::uint32_t> constexpr kThermaplugg{ 80003, 583333 };      // 93.79 (spec 40,000 / 437,500)
-        std::uint32_t constexpr kWholeWorkshop = 1000000;               // section 7 #1 A (spec 750,000 x4/3)
+        // User 2026-12-05: 1,000,000 (750,000 x4/3) ran ~225 s at the hard mode target, past the 180 s Reactor
+        // Leak; back to the spec 750,000 (~169 s), without the x4/3.
+        std::uint32_t constexpr kWholeWorkshop = 750000;
         NH<std::uint32_t> constexpr kDarkIronAmbassador{ 42017, 325000 };   // 57.4 on 732 (section 7 #41 A; WP-H)
 
         // Unscaled kit units (LESSONS 1 #5): the spec's numbers.

@@ -280,7 +280,7 @@ class DeclarationTest(unittest.TestCase):
     def test_the_header_health_table_has_no_unpinned_unit(self):
         header = _header_health()
         self.assertEqual(set(header), HEADER_NAMES)
-        self.assertEqual(_header_constant("kWholeWorkshop"), 1_000_000)  # the hard mode: by script, not a template
+        self.assertEqual(_header_constant("kWholeWorkshop"), 750_000)  # the hard mode: by script, not a template
 
     def test_the_ambassador_is_the_headers_row_on_both_difficulties(self):
         header = _header_health()["kDarkIronAmbassador"]

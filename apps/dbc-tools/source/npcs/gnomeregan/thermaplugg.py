@@ -8,7 +8,7 @@ file; WP-S0 wrote the skeleton.
   SmartAI off (rev_skeleton_gnomeregan.sql drops the rows), normal health 80,003 = 93.79 on 853 (spec 40,000 x2.0,
   s7 #1 A), DamageModifier 1.7 (until T), immunity 1972 (stun immune; the stock taunt immunity -230 is gone, s7 #11 A),
   INSTANCE_BIND with both assist flags, detection range 12. Heroic health and its overrides are WP-H's
-  (source/world/dungeons/gnomeregan.py); the hard mode's 1,000,000 is the script's (GnomereganRework.h Health).
+  (source/world/dungeons/gnomeregan.py); the hard mode's 750,000 is the script's (GnomereganRework.h Health).
 - The boss kit (rule 32: every rule keys by entry; never the gear's 301100, s7 #40 A): 301120 Walking Bomb (normal
   and heroic face 01), 301121 Incendiary, 301122 Frost and 301123 Radioactive Bombs (heroic faces 02-04), 301124 The
   Big One (heroic face 06; not attackable), all npc_gnomer_walking_bomb (passive bodies the boss walks; their health is
