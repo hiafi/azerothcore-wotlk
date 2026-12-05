@@ -142,6 +142,10 @@ struct boss_electrocutioner_rework : public BossAI
         LogEl("evade", Acore::StringFormat("reason={} stacks={}", uint32(why), _meter ? _meter->Stacks() : 0));
         Cleanup("evade");
         BossAI::EnterEvadeMode(why);
+        // STAGE-HEROIC-11: he stands rooted near home, so the evade ends at once and an out-of-combat regen tick may
+        // not come before a quick re-pull. Full health now, so every pull starts the whole fight.
+        if (me->IsAlive())
+            me->SetFullHealth();
     }
 
     void JustDied(Unit* killer) override

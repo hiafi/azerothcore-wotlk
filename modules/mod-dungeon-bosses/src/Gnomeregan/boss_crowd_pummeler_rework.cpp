@@ -304,6 +304,10 @@ struct boss_crowd_pummeler_rework : public BossAI
         PummelerLog("evade", Acore::StringFormat("reason={} combos={} landed={}", uint32(why), _combos, _landed));
         Cleanup("evade");
         BossAI::EnterEvadeMode(why);
+        // STAGE-HEROIC-11: he stands rooted near home, so the evade ends at once and an out-of-combat regen tick may
+        // not come before a quick re-pull. Full health now, so every pull starts the whole fight.
+        if (me->IsAlive())
+            me->SetFullHealth();
     }
 
     void JustDied(Unit* killer) override
