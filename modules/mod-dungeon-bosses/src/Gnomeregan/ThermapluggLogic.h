@@ -499,7 +499,8 @@ namespace GnomerThermaplugg
 
     // HEROIC-15 A (user 2026-12-05): a new walking bomb, a Duplication copy without a target or a Sticky picks a
     // player no live walking bomb has marked; only when every player is marked does it pick among all of them. Two
-    // bombs stack on one player only when there is nobody else. Returns an index into `marked`; `rand(n)` is [0, n).
+    // bombs stack on one player only when there is nobody else. Also a paused bomb's re-pick and a chase re-pick that
+    // lands on a marked player. `marked` must not be empty; returns an index into it; `rand(n)` is [0, n).
     template <class Rand>
     std::size_t PickUnmarkedIndex(std::vector<bool> const& marked, Rand&& rand)
     {

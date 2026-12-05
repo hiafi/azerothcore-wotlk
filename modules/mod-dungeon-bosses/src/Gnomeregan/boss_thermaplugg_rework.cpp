@@ -963,6 +963,15 @@ private:
         }
     }
 
+    // HEROIC-15 A: does a live walking bomb other than `self` mark this player?
+    bool MarkedByOtherBomb(ObjectGuid player, ObjectGuid self) const
+    {
+        for (std::unique_ptr<BombState> const& b : _bombs)
+            if (!b->done && b->guid != self && WalksAtPlayer(b->type) && b->target == player)
+                return true;
+        return false;
+    }
+
     // MT3: a random player of the fight, the tank included (rule 36: bombs fixate their marked player). HEROIC-15 A:
     // a player a live walking bomb already marks is picked only when every player is marked (PickUnmarkedIndex).
     Player* PickBombTarget()
@@ -1033,7 +1042,17 @@ private:
         {
             _explode.emplace_back(guid, why == DungeonKit::ChaseEnd::NoTarget ? "no-target" : "fuse");
         };
-        chase.onTarget = [this, guid](Creature*, Unit* newTarget) { Retarget(guid, newTarget); };
+        // HEROIC-15 A (R15 S1): the kit's re-pick (target dead mid-chase) ignores the marks, so a pick another live
+        // bomb already marks yields to PickBombTarget's while an unmarked player remains.
+        chase.onTarget = [this, guid](Creature* bomb, Unit* newTarget)
+        {
+            Unit* target = newTarget;
+            if (MarkedByOtherBomb(newTarget->GetGUID(), guid))
+                if (Player* spread = PickBombTarget(); spread && spread != newTarget)
+                    if (BombState* b = FindBomb(guid); b && b->chase.Start(bomb, spread, ChaseSpec(guid), me))
+                        target = spread;
+            Retarget(guid, target);
+        };
         return chase;
     }
 
