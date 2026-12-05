@@ -42,6 +42,9 @@ KIT_DIR = TOOL_ROOT / "source" / "npcs" / "zul_gurub"
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
 
 MAP_ID = 309
+# L-1 / L-2 (source/items/zul_gurub_loot.py): these ten bosses drop from their own heroic lootid (the five priests,
+# Mandokir, Jin'do, Hakkar, Gahz'ranka and Gri'lek, the Edge's loot body on heroic)
+LOOT_CARRIERS = {14507, 14509, 14510, 14515, 14517, 11382, 11380, 14834, 15114, 15082}
 WEEK = 604_800
 RAID_MESSAGE = "You must be level 60 and in a raid group to enter."
 EDGE_CREDIT_SPELL = 216040
@@ -123,8 +126,8 @@ class DeclarationTest(unittest.TestCase):
         self.assertIs(self.heroic["trash_templates"], False)
         self.assertIs(self.heroic["spawn_mask"], True)
         self.assertIs(self.heroic["event_spawns"], False)
-        self.assertEqual((self.heroic["overrides"], self.heroic["normal_only_creatures"], self.heroic["no_credit"]),
-                         ((), (), ()))
+        self.assertEqual((self.heroic["normal_only_creatures"], self.heroic["no_credit"]), ((), ()))
+        self.assertEqual({entry for entry, _pairs in self.heroic["overrides"]}, LOOT_CARRIERS)
 
     def test_the_edge_credits_by_its_spell(self):
         decls = {d["id"]: d for d in self.reg.encounter_declarations}
@@ -245,6 +248,9 @@ class ExpansionTest(unittest.TestCase):
                 row, normal = self.heroic_rows[heroic_entry], self.edited[boss]
                 for column in ("minlevel", "maxlevel", "exp", "HealthModifier", "DamageModifier", "lootid", "rank",
                                "unit_class", "npcflag"):
+                    if column == "lootid" and boss in LOOT_CARRIERS:
+                        self.assertEqual(int(row[column]), heroic_entry, column)  # its own heroic lootid
+                        continue
                     self.assertEqual(float(row[column]), float(normal[column]), column)
                 self.assertEqual(int(row["minlevel"]), 63)
                 self.assertEqual((row["ScriptName"], row["AIName"]), ("", ""))

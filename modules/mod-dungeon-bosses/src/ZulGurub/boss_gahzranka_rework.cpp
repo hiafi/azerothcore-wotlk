@@ -86,6 +86,12 @@ using BossMechanics::MechanicRef;
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+
+    // The raid's loot (WP L-2): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700914;
+    uint32 constexpr kLootListHeroic = 1700915;
+
     uint32 constexpr kSurfacePointId = 1507;        // the surfacing jump's movement id
     uint32 constexpr kSurfaceTimeoutMs = 4000;      // a jump that never reports: he is put on the bank
     uint8 constexpr kSchoolFrost = 4;
@@ -489,6 +495,11 @@ protected:
         _queue->fight = _serial;
         _queue->geyserHits.clear();
         _queue->breathHits.clear();
+    }
+
+    void OnKill(Unit* /*killer*/) override
+    {
+        AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     std::string KillDetail() const override

@@ -178,6 +178,18 @@ _WAVE_2 = _COMMON.is_file() and _WAVE_SWITCH.findall(_COMMON.read_text(encoding=
 # Before the flip both rows keep the stock set (stock AI, untauntable on purpose).
 _OVERRIDES = {15082: dict(columns={"CreatureImmunitiesId": -273})} if _WAVE_2 else {}
 
+# L-1 / L-2 (source/items/zul_gurub_loot.py): the heroic bodies of the five priests, Mandokir, Jin'do, Hakkar,
+# Gahz'ranka and Gri'lek (the Edge's loot body on heroic, D8) drop from their own lootid (their own heroic entry),
+# whose pools, links and hard mode groups that file declares. generate.py stops on a heroic boss that points at its
+# own lootid with no declaration, and on a declaration of a lootid the heroic row does not carry. The loot file turns
+# its heroic declarations on by reading this flag. The normal rows keep the stock lootid.
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID = (14507, 14509, 14510, 14515, 14517, 11382, 11380, 14834, 15114, 15082)
+if _HEROIC_BOSS_OWN_LOOT:
+    for _entry in _HEROIC_LOOTID:
+        _columns = _OVERRIDES.get(_entry, {}).get("columns", {})
+        _OVERRIDES[_entry] = dict(columns={**_columns, "lootid": _HEROIC_ID[_entry]})
+
 repoint_encounter(EDGE_ENCOUNTER, credit=credit_spell(EDGE_CREDIT_SPELL))
 
 zul_gurub = dungeon(

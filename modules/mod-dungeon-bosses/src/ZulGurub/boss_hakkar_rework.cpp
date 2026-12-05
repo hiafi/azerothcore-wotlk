@@ -123,6 +123,12 @@ namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
 
+    // The raid's loot (WP L-2): max(1, floor(held / 5)) distinct items of this pool at OnKill. The heroic pool is
+    // the ladder's heroic list too (HakkarHardModeLogic.h kLadderHeroicListRef; the Heart and the side rolls are
+    // the lootid's own rows).
+    uint32 constexpr kLootListNormal = 1700920;
+    uint32 constexpr kLootListHeroic = 1700958;
+
     Milliseconds Ms(uint32 ms)
     {
         return Milliseconds(ms);
@@ -630,8 +636,9 @@ protected:
     void OnKill(Unit* /*killer*/) override
     {
         Talk(TEXT_DEATH);
-        // L-2: his heroic list, the Heart and the side rolls go on the corpse here (AddLoot; rule 1). D10H: the
-        // ladder chest, DATA_HAKKAR_LADDER and Godslayer (Df-21) in its OnKill.
+        // L-2: his list on the corpse (rule 1: loot adds only here; the Heart and the side rolls are the lootid's
+        // own rows). D10H: the ladder chest, DATA_HAKKAR_LADDER and Godslayer (Df-21) in its OnKill.
+        AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
         if (_hm)
             _hm->OnKill(*this);
     }

@@ -100,6 +100,12 @@ using BossMechanics::MechanicRef;
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+
+    // The raid's loot (WP L-2): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700912;
+    uint32 constexpr kLootListHeroic = 1700913;
+
     // The bars are named casts with InterruptFlags 0, started with the flag that skips the school lockout.
     TriggerCastFlags constexpr kBarCastFlags = TRIGGERED_IGNORE_GCD;
     // The ride's movement ids.
@@ -698,6 +704,11 @@ protected:
         // After a wipe he goes back to his ledge and the Speaker stands again (Df-18); the frame despawns the
         // spirits, Ohgan, the Tributes and the evil spirits (his summons).
         _wipeReturn = !died;
+    }
+
+    void OnKill(Unit* /*killer*/) override
+    {
+        AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     std::string PullDetail() const override

@@ -70,6 +70,22 @@ PRIEST = {
     ARLOKK: (14515, 1700910, 1700911, "boss_arlokk_rework.cpp", "zg_token_neck",
              ("zghm_bethekks_shroud", "zghm_mark_of_arlokk")),
 }
+# WP L-2: boss -> (lootid, normal pool, heroic pool, the list's group, the boss file, the stock references the link or a
+# cut drops, the item count of the spec's list)
+MANDOKIR, JINDO, GAHZRANKA, EDGE, HAKKAR = gear.MANDOKIR, gear.JINDO, gear.GAHZRANKA, gear.EDGE, gear.HAKKAR
+W2 = {
+    MANDOKIR: (11382, 1700912, 1700913, 2, "boss_mandokir_rework.cpp", 12),
+    GAHZRANKA: (15114, 1700914, 1700915, 1, "boss_gahzranka_rework.cpp", 10),
+    EDGE: (15082, 1700916, 1700917, 1, "boss_edge_of_madness_rework.cpp", 12),
+    JINDO: (11380, 1700918, 1700919, 1, "boss_jindo_rework.cpp", 12),
+    HAKKAR: (14834, 1700920, 1700958, 1, "boss_hakkar_rework.cpp", 14),
+}
+HAKKAR_HARD_MODE_POOL = 1700959
+HAKKAR_HARD_MODE = ("zghm_zinrokh_devourer_of_worlds", "zghm_heartspike_of_the_blood_god", "zghm_bloodletters_longbow",
+                    "zghm_staff_of_the_blood_pledge", "zghm_bulwark_of_the_five_loa", "zghm_scepter_of_the_soulflayer")
+EDGE_BODIES = {15082: 19939, 15083: 19942, 15084: 19940, 15085: 19941}  # lootid -> its quest token
+ALL_TEN = {**{boss: (row[0], LIST_GROUP) for boss, row in PRIEST.items()},
+           **{boss: (row[0], row[3]) for boss, row in W2.items()}}
 HM_NAMES = {  # docs/dungeons/zul-gurub-rework.md ## Loot, the "Hard mode: ..." tables
     JEKLIK: {"Hir'eek's Screech", "Wings of Vengeance"},
     VENOXIS: {"Hethiss's Shed Fang", "Censer of Serenity"},
@@ -145,7 +161,8 @@ class ListTest(unittest.TestCase):
         cls.tokens = {e["id"][1]: e["_decl"] for e in cls.merged.get("item_set_declarations", [])
                       if e["id"][0] == "token"}
         cls.lists = {(d.lootid, d.group): d for d in cls.decls if d.listing and not d.removal and d.chance is None}
-        cls.row_removals = {d.lootid: d for d in cls.decls if d.row_removal}
+        # the priests' removals: one per lootid (the other five bosses' are L2Test's)
+        cls.row_removals = {d.lootid: d for d in cls.decls if d.row_removal and d.lootid in LOOTID_OF.values()}
         cls.pool_removals = {d.reference: d for d in cls.decls if d.pool_removal}
         cls.heroic_lootid = {boss: HEROIC_ID.get(normal) for boss, normal in LOOTID_OF.items()}
 
@@ -190,7 +207,8 @@ class ListTest(unittest.TestCase):
         self.assertEqual(len(set(refs)), 10)
         for ref in refs:
             self.assertTrue(block["start"] <= ref <= block["end"], ref)
-            self.assertTrue(1700902 <= ref <= 1700959, ref)  # the L-1 / L-2 slice of the zul_gurub reservation
+            # the L-1 / L-2 slice of the zul_gurub reservation, below Hakkar's ladder pools 1700958 and 1700959 (D10H)
+            self.assertTrue(1700902 <= ref <= 1700957, ref)
         for decl in self.others:
             self.assertNotIn(decl.reference, refs, decl.where)
         for path in sorted(PENDING.glob("*.sql")):
@@ -262,7 +280,7 @@ class ListTest(unittest.TestCase):
         self.assertEqual(sorted(self.row_removals), sorted(LOOTID_OF.values()))
 
     def test_the_two_stock_pools_are_removed_and_nothing_else_uses_them(self):
-        self.assertEqual(sorted(self.pool_removals), [SHARED_PRIEST_LIST, PRIMAL_HAKKARI_TOKENS])
+        self.assertTrue({SHARED_PRIEST_LIST, PRIMAL_HAKKARI_TOKENS} <= set(self.pool_removals))  # + L-2's five
         for decl in self.pool_removals.values():
             self.assertTrue(decl.why)
         # no other declaration of any source/items file drops the pools (the removal is refused while a row uses one)
@@ -305,14 +323,22 @@ class ListTest(unittest.TestCase):
         # pool would be picked twice by a kit that reads rows, and a duplicate key fails db-import partway (BRD
         # LESSONS section 5). No pool lists an item twice, and no item is on two bosses' pools.
         seen: dict[str, int] = {}
-        for boss in PRIESTS:
-            keys = list(self.lists[(LOOTID_OF[boss], LIST_GROUP)].items)
+        for boss, (lootid, group) in ALL_TEN.items():
+            keys = list(self.lists[(lootid, group)].items)
             self.assertEqual(len(keys), len(set(keys)), boss)
             bases = [self.items[k].base for k in keys if k in self.items and self.items[k].base]
             self.assertEqual(len(bases), len(set(bases)), boss)
             for key in keys:
                 self.assertNotIn(key, seen, f"{key} on {boss} and {seen.get(key)}")
-                seen[key] = LOOTID_OF[boss]
+                seen[key] = lootid
+        # the stock entries the ten lists keep are one item on one boss: no entry is on two bosses' lists
+        every_base = [self.items[k].base for k in seen if k in self.items and self.items[k].base]
+        self.assertEqual(len(every_base), len(set(every_base)))
+        # Hakkar's heroic list and his hard mode list are two pools of different items
+        if HEROIC_ON:
+            hm_keys = list(self.lists[(HEROIC_ID[W2[HAKKAR][0]], HARD_MODE_GROUP)].items)
+            self.assertEqual(len(hm_keys), len(set(hm_keys)))
+            self.assertFalse(set(hm_keys) & set(seen))
         # every pending rev of this build, hand SQL and generated alike
         row = re.compile(r"\(\s*(\d+)\s*,\s*(\d+)\s*,")
         for path in sorted(PENDING.glob("*zul_gurub*.sql")):
@@ -332,8 +358,9 @@ class ListTest(unittest.TestCase):
 
     def test_the_declared_groups_are_the_two_the_priests_live_groups_leave_free(self):
         # live groups of every priest lootid: 0 (side rolls, the references) and 1 (the stock list)
-        self.assertEqual({d.group for d in self.decls if d.listing and not d.removal}, {LIST_GROUP, HARD_MODE_GROUP}
-                         if HEROIC_ON else {LIST_GROUP})
+        priest_lootids = set(LOOTID_OF.values()) | {HEROIC_ID[l] for l in LOOTID_OF.values()}
+        self.assertEqual({d.group for d in self.decls if d.listing and not d.removal and d.lootid in priest_lootids},
+                         {LIST_GROUP, HARD_MODE_GROUP} if HEROIC_ON else {LIST_GROUP})
         self.assertNotIn(HARD_MODE_GROUP, (0, 1))
 
 
@@ -421,6 +448,165 @@ class HeroicTest(unittest.TestCase):
         self.assertIn("No loot (lootid 0, stock)", thekal)
 
 
+class L2Test(unittest.TestCase):
+    """WP L-2: Mandokir, Gahz'ranka, the Edge, Jin'do and Hakkar (the same mechanism as the priests, no token)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.merged, cls.decls, cls.others = _declarations()
+        cls.items = {e["id"]: e["_decl"] for e in cls.merged["item_declarations"]}
+        cls.lists = {(d.lootid, d.group): d for d in cls.decls if d.listing and not d.removal and d.chance is None}
+        cls.removals = [d for d in cls.decls if d.row_removal]
+        cls.group_removals = {(d.lootid, d.group): d for d in cls.decls if d.removal and not d.row_removal}
+        cls.pool_removals = {d.reference for d in cls.decls if d.pool_removal}
+
+    def _removed(self, lootid: int, group: int):
+        return [d for d in self.removals if d.lootid == lootid and d.group == group]
+
+    def test_each_pool_is_exactly_the_gear_stages_list_and_has_no_token(self):
+        total = 0
+        for boss, (lootid, normal, _heroic, group, _cpp, count) in W2.items():
+            with self.subTest(boss=boss):
+                decl = self.lists[(lootid, group)]
+                keys = _boss_keys(boss)
+                self.assertEqual(set(decl.items), keys)
+                self.assertEqual((len(decl.items), len(keys)), (count, gear.BOSS_COUNT[boss]))
+                self.assertFalse([k for k in decl.items if "token" in k])
+                self.assertEqual((decl.tier, decl.picks, decl.reference, decl.loot_mode, decl.hard_mode_only),
+                                 ("normal", 2, normal, NEVER_SET, True))
+                self.assertGreaterEqual(len(decl.items), 40 // 5)  # 8 distinct items at 40 players
+                total += len(decl.items)
+        self.assertEqual(total, 60)
+
+    def test_the_ten_lists_hold_every_item_of_the_gear_stage_once(self):
+        listed = [k for boss, (lootid, group) in ALL_TEN.items() for k in self.lists[(lootid, group)].items
+                  if k.startswith("zg_") and not k.startswith("zg_token_")]
+        self.assertEqual(len(listed), 112)
+        self.assertEqual(set(listed), set(gear.LIST))
+        self.assertEqual(len(set(listed)), 112)
+
+    def test_the_pool_ids_follow_the_priests_and_leave_the_ladders_two(self):
+        normal = [row[1] for row in W2.values()]
+        heroic = [row[2] for row in W2.values()]
+        priests = [*NORMAL_POOLS.values(), *HEROIC_POOLS.values()]
+        self.assertEqual(len(set(normal + heroic + priests)), 20)
+        block = id_blocks.BLOCKS["loot_reference"]
+        for ref in (*normal, *heroic, HAKKAR_HARD_MODE_POOL):
+            self.assertTrue(block["start"] <= ref <= block["end"], ref)
+            self.assertTrue(1700912 <= ref <= 1700959, ref)
+        self.assertEqual(sorted(normal + heroic)[:-1], list(range(1700912, 1700921)))
+        for decl in self.others:
+            self.assertNotIn(decl.reference, (*normal, *heroic, HAKKAR_HARD_MODE_POOL), decl.where)
+
+    def test_hakkars_heroic_pool_is_the_ladders_list_and_the_hard_mode_pool_is_the_ladders_too(self):
+        logic = _read(ZG / "HakkarHardModeLogic.h")
+        py = _read(TOOL_ROOT / "source" / "npcs" / "zul_gurub" / "hakkar_hard_mode.py")
+        self.assertRegex(logic, rf"kLadderHeroicListRef = {W2[HAKKAR][2]};")
+        self.assertRegex(logic, rf"kLadderHardModeListRef = {HAKKAR_HARD_MODE_POOL};")
+        self.assertRegex(py, rf"LADDER_HEROIC_LIST_REF = {W2[HAKKAR][2]}\b")
+        self.assertRegex(py, rf"LADDER_HARD_MODE_LIST_REF = {HAKKAR_HARD_MODE_POOL}\b")
+
+    @unittest.skipUnless(HEROIC_ON, "the heroic lootids are not wired into the dungeon file yet")
+    def test_each_heroic_pool_is_the_normal_list_at_the_heroic_tier(self):
+        for boss, (lootid, _n, heroic_ref, group, _cpp, _c) in W2.items():
+            with self.subTest(boss=boss):
+                heroic = self.lists[(HEROIC_ID[lootid], group if boss != MANDOKIR else 2)]
+                self.assertEqual(set(heroic.items), set(self.lists[(lootid, group)].items))
+                self.assertEqual((heroic.tier, heroic.picks, heroic.reference, heroic.loot_mode,
+                                  heroic.hard_mode_only), ("heroic", 2, heroic_ref, NEVER_SET, True))
+
+    @unittest.skipUnless(HEROIC_ON, "the heroic lootids are not wired into the dungeon file yet")
+    def test_hakkars_hard_mode_pool_is_group_two_of_his_heroic_lootid_at_the_never_set_bit(self):
+        heroic = HEROIC_ID[W2[HAKKAR][0]]
+        decl = self.lists[(heroic, HARD_MODE_GROUP)]
+        self.assertEqual(set(decl.items), set(HAKKAR_HARD_MODE))
+        self.assertEqual((decl.tier, decl.picks, decl.reference, decl.loot_mode, decl.hard_mode_only),
+                         ("heroic_hm", 2, HAKKAR_HARD_MODE_POOL, NEVER_SET, True))
+        for key in decl.items:  # the one-tier hard mode ladder: the same six as the six zghm_ items of the gear stage
+            self.assertEqual(self.items[key].ladder.name, "raid_t1_hard_mode", key)
+        # no bit 2 anywhere on Hakkar (his hard mode sets no loot bit): none of his groups rolls at LootMode 2
+        for (lootid, _group), d in self.lists.items():
+            if lootid in (W2[HAKKAR][0], heroic):
+                self.assertFalse(d.loot_mode & L.LOOT_MODE_HARD_MODE_1, d.where)
+        self.assertNotRegex(_read(ZG / W2[HAKKAR][4]), r"\b(Add|Set)LootMode\b")
+
+    @unittest.skipUnless(HEROIC_ON, "the heroic lootids are not wired into the dungeon file yet")
+    def test_the_heroic_loot_carriers_are_the_ten_bodies(self):
+        text = _read(DUNGEON_FILE)
+        found = re.search(r"^_HEROIC_LOOTID = \(([\d, ]+)\)", text, re.MULTILINE)
+        self.assertIsNotNone(found)
+        carriers = {int(x) for x in found[1].split(",")}
+        self.assertEqual(carriers, {row[0] for row in PRIEST.values()} | {row[0] for row in W2.values()})
+        self.assertEqual(len(carriers), 10)
+        for lootid in carriers:
+            self.assertIn(lootid, HEROIC_ID)
+
+    def test_the_stock_lists_tokens_and_mounts_are_cut(self):
+        mandokir = W2[MANDOKIR][0]
+        tokens = self._removed(mandokir, 1)
+        self.assertEqual([(set(d.ref_rows), d.rows) for d in tokens], [({34087}, ())])
+        self.assertEqual([set(d.rows) for d in self._removed(mandokir, 0)], [{19872}])  # Swift Razzashi Raptor
+        self.assertEqual(self.lists[(mandokir, 2)].replaces_references, (34088,))
+        jindo = self._removed(W2[JINDO][0], 0)
+        self.assertEqual([set(d.ref_rows) for d in jindo], [{34087, 34089}])
+        hakkar = self._removed(W2[HAKKAR][0], 0)
+        self.assertEqual([set(d.ref_rows) for d in hakkar], [{30398}])
+        self.assertEqual(self.lists[(W2[HAKKAR][0], 1)].replaces_references, (34090,))
+        gahz = self._removed(W2[GAHZRANKA][0], 0)
+        self.assertEqual([set(d.ref_rows) for d in gahz], [{34003}])
+
+    def test_the_edge_bodies_lose_their_tokens_and_the_three_others_their_weapons(self):
+        for body, token in EDGE_BODIES.items():
+            for group in (2, 3, 4):
+                found = self._removed(body, group)
+                self.assertEqual([set(d.rows) for d in found], [{token}], (body, group))
+            if body == W2[EDGE][0]:
+                self.assertIn((body, 1), self.lists)
+                self.assertNotIn((body, 1), self.group_removals)
+            else:
+                self.assertIn((body, 1), self.group_removals, body)
+                self.assertNotIn((body, 1), self.lists, body)
+
+    def test_the_gone_pools_have_no_other_declared_user_and_gahzrankas_world_pool_stays(self):
+        self.assertEqual(self.pool_removals & {34087, 34088, 34089, 34090, 30398}, {34087, 34088, 34089, 34090, 30398})
+        self.assertNotIn(34003, self.pool_removals)  # the Dragons of Nightmare (14887-14890) roll it
+        gone = {34087, 34088, 34089, 34090, 30398}
+        for decl in self.others:
+            self.assertFalse(gone & set(decl.ref_rows), decl.where)
+            self.assertNotIn(decl.reference, gone, decl.where)
+
+    def test_the_idol_the_heart_the_side_rolls_and_the_junk_are_never_named(self):
+        kept = KEPT_ITEMS | {22637, 19802, 22739, 6299, 6458, 4874, 13874, 17057, 17058}  # Idol, Heart, Tome, junk
+        for decl in self.decls:
+            if decl.lootid in {row[0] for row in W2.values()} | set(EDGE_BODIES):
+                self.assertFalse(set(decl.rows) & kept, decl.where)
+                self.assertFalse(set(decl.replaces_items) & kept, decl.where)
+                self.assertFalse(set(decl.ref_rows) & KEPT_REFERENCES, decl.where)
+                self.assertFalse(set(decl.replaces_references) & KEPT_REFERENCES, decl.where)
+
+    def test_the_paragons_of_power_quests_are_disabled_and_the_idol_and_heart_quests_are_not(self):
+        text = _read(PENDING / "rev_paragons_of_power_zul_gurub.sql")
+        self.assertTrue(text)
+        rows = re.findall(r"^\(1, (\d+), 0, '', '', '", text, re.M)
+        self.assertEqual([int(r) for r in rows], list(range(8053, 8080)))
+        self.assertEqual(len(rows), 27)
+        self.assertEqual(text.count("INSERT INTO `disables`"), 1)
+        self.assertEqual(text.count("DELETE FROM `disables`"), 1)
+        statements = "\n".join(line for line in text.splitlines() if not line.startswith("--"))
+        for quest in range(8183, 8193):  # the Heart (8183) and Zanza's Idol quests keep their stock rewards
+            self.assertNotRegex(statements, rf"\b{quest}\b")
+
+    def test_the_hakkar_ladder_chest_has_no_loot_table_of_its_own(self):
+        text = _read(PENDING / "rev_hakkar_hard_mode_zul_gurub.sql")
+        self.assertRegex(text, r"\(301426, 3, 1387, 'Spoils of the Soulflayer'")
+        for path in sorted(PENDING.glob("*zul_gurub*.sql")):
+            self.assertNotRegex(_read(path), r"INSERT INTO `gameobject_loot_template`[^;]*\(\s*301426\b", path.name)
+
+    def test_the_gear_stage_names_the_reservation_slice_for_the_ten_pools(self):
+        text = _read(TOOL_ROOT / "source" / "ids.yaml")
+        self.assertIn("loot_reference 1700902-1700959", text)
+
+
 class BossCodeTest(unittest.TestCase):
     """The priests' `OnKill` loot calls: one `AddLoot` each, in `OnKill` (rule 1), naming the pools above."""
 
@@ -452,6 +638,36 @@ class BossCodeTest(unittest.TestCase):
             hooks = re.finditer(r"void (JustDied|OnFightEnd)\([^)]*\) override\n    \{\n(.*?)\n    \}\n", text, re.S)
             for hook in hooks:
                 self.assertNotIn("AddLoot", hook[2], f"{row[3]} {hook[1]}")
+
+    def _w2_on_kill(self, name: str) -> tuple[str, str]:
+        text = _read(ZG / name)
+        found = re.search(r"    void OnKill\(Unit\* /\*killer\*/\) override\n    \{\n(.*?)\n    \}\n", text, re.S)
+        self.assertIsNotNone(found, f"{name}: OnKill")
+        return text, found[1]
+
+    def test_each_w2_boss_calls_addloot_once_from_onkill_with_its_two_pools(self):
+        for boss, (_l, normal, heroic, _g, name, _c) in W2.items():
+            with self.subTest(boss=boss):
+                text, body = self._w2_on_kill(name)
+                self.assertEqual(len(re.findall(r"\bAddLoot\(", text)), 1, name)
+                self.assertEqual(len(re.findall(r"\bAddLoot\(", body)), 1, name)
+                self.assertIn("AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);", body)
+                self.assertEqual(int(re.search(r"uint32 constexpr kLootListNormal = (\d+);", text)[1]), normal)
+                self.assertEqual(int(re.search(r"uint32 constexpr kLootListHeroic = (\d+);", text)[1]), heroic)
+                for call in ("AddLootItems", "AddDistinctLoot", "AddLootMode", "SetHardModeLoot"):
+                    self.assertNotRegex(text, rf"\b{call}\(", f"{name} {call}")
+
+    def test_the_only_chest_loot_call_is_hakkars_hard_mode_ladder(self):
+        for boss, row in W2.items():
+            self.assertNotRegex(_read(ZG / row[4]), r"\bLootChest\(", row[4])
+        self.assertRegex(_read(ZG / "hakkar_hard_mode.cpp"), r"\bLootChest\(")
+
+    def test_no_loot_in_a_w2_death_hook_other_than_onkill(self):
+        for _boss, row in W2.items():
+            text = _read(ZG / row[4])
+            hooks = re.finditer(r"void (JustDied|OnFightEnd)\([^)]*\) override\n    \{\n(.*?)\n    \}\n", text, re.S)
+            for hook in hooks:
+                self.assertNotIn("AddLoot", hook[2], f"{row[4]} {hook[1]}")
 
     def test_the_count_is_the_frames_held_loot_count(self):
         # AddLoot(listRef) with count 0 = LootCount() = max(1, floor(held / 5)), the unclamped held count
@@ -533,7 +749,8 @@ class StyleTest(unittest.TestCase):
                 self.assertEqual(line, line.rstrip(), f"{path.name}:{number} trailing whitespace")
             self.assertTrue(text.endswith("\n"), path.name)
         # the lines this WP added to files it shares: the loot switch in the loader and the boss files' loot lines
-        for path in (TOOL_ROOT / "lib" / "loot_tables.py", *(ZG / row[3] for row in PRIEST.values())):
+        for path in (TOOL_ROOT / "lib" / "loot_tables.py", *(ZG / row[3] for row in PRIEST.values()),
+                     *(ZG / row[4] for row in W2.values())):
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if "kLootList" in line or "AddLoot(" in line or "hard_mode_tier" in line or "Zul'Gurub L-1" in line:
                     self.assertLessEqual(len(line), 120, f"{path.name}:{number}")

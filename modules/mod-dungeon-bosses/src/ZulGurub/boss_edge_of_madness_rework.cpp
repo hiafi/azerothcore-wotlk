@@ -104,6 +104,12 @@ using BossMechanics::MechanicRef;
 namespace
 {
     uint32 constexpr kNever = std::numeric_limits<uint32>::max();
+
+    // The raid's loot (WP L-2): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700916;
+    uint32 constexpr kLootListHeroic = 1700917;
+
     uint8 constexpr kSchoolPhysical = 0;
     uint8 constexpr kSchoolNature = 3;
     uint32 constexpr kIdleCheckMs = 2000;
@@ -558,7 +564,8 @@ protected:
         // Heroic: the last one standing falls (a body laid down earlier spoke as it fell).
         if (_f.heroic && Alive(Champion::Grilek))
             Talk(TEXT_DEATH);
-        // L-2 adds the AddLoot calls (the Edge's list, ruling 147); rule 1: loot adds only here.
+        // The Edge's one list (ruling 147), on the corpse of whichever body died last; rule 1: loot adds only here.
+        AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     void OnSpellFailed(SpellInfo const* spell) override

@@ -2,8 +2,8 @@
 The Zul'Gurub priests' loot (WP L-1 of the Zul'Gurub build, after the world bosses, Uldaman and Scarlet Monastery loot
 modules): Jeklik (14517), Venoxis (14507), Mar'li (14510), Thekal (14509) and Arlokk (14515), on normal, heroic and hard
 mode. The 52 list items are declared in zul_gurub.py (the gear stage), the 15 tier tokens in zul_gurub_tokens.py, the 10
-priest hard mode items in zul_gurub_hard_mode.py. Mandokir, Gahz'ranka, the Edge, Jin'do and Hakkar are WP L-2's and
-append their own block below.
+priest hard mode items in zul_gurub_hard_mode.py. Mandokir, Gahz'ranka, the Edge, Jin'do and Hakkar are WP L-2's:
+the second block below the priests' (see "WP L-2" at the end of this docstring).
 
 **How a priest drops its list.** Not as a loot group (the world bosses' way, lib/loot_tables.py `picks=`). The raid
 frame (mod-dungeon-bosses Kit/DungeonKitRaid.h) holds the raid count of the pull, and the boss's `OnKill` calls
@@ -24,8 +24,9 @@ at 20, 8 at 40). The count follows the held count, which a loot table cannot see
   group 1 (the boss's stock items, which are the pool's Normal entries now): group 1 is the link's.
 - **Pool ids** (the `loot_reference` block of source/ids.yaml, the `zul_gurub` reservation 1700902-1700959): Jeklik
   1700902 (normal) and 1700903 (heroic), Venoxis 1700904 and 1700905, Mar'li 1700906 and 1700907, Thekal 1700908 and
-  1700909, Arlokk 1700910 and 1700911. WP L-2 starts at 1700912. The boss files carry the same numbers
-  (`kLootListNormal` and `kLootListHeroic` of boss_<priest>_rework.cpp); lib/test_zul_gurub_loot.py pins the two.
+  1700909, Arlokk 1700910 and 1700911. WP L-2 starts at 1700912 and stays below 1700958 (1700958 and 1700959 are
+  Hakkar's ladder pools, D10H). The boss files carry the same numbers (`kLootListNormal` and `kLootListHeroic` of
+  boss_<priest>_rework.cpp); lib/test_zul_gurub_loot.py pins the two.
 
 **Hard mode** (heroic only, ruling 12, the five priests' lists of spec rulings 148, 151 and 161 and the spec's "Hard
 mode: ..." tables): group 2 of the heroic lootid, `LootMode` 2 (`LOOT_MODE_HARD_MODE_1`), three equal-chance entries at
@@ -77,6 +78,40 @@ Hakkari tokens; disabling them is not a loot table (a shared-file request of the
 **Corpse size.** A corpse holds 18 loot rows. At 40 players a kill adds 8 list items; the stock rows that remain are at
 most seven (Fiery Core, both mojos, the leather, the recipe, the Venom Sac) and a hard mode kill adds one: 16 rows,
 under the cap (the kit stops adding at 18 and logs it).
+**WP L-2: Mandokir (11382), Gahz'ranka (15114), the Edge of Madness (15082 to 15085), Jin'do (11380), Hakkar (14834).**
+The same mechanism as the priests (a pool the boss's `OnKill` reads through `AddLoot`, linked from its lootid by one
+never-rolling row; `max(1, floor(held / 5))` distinct items) with these differences (live SELECT 2026-12-04):
+
+- **No token on any of the five** (rulings 157 and 161: the T1 tokens are the priests'). Pools: Mandokir 12 items
+  (1700912 normal, 1700913 heroic), Gahz'ranka 10 (1700914, 1700915), the Edge 12 (1700916, 1700917), Jin'do 12
+  (1700918, 1700919), Hakkar 14 (normal 1700920; heroic 1700958). 1700958 is also D10H's ladder list (the chest's 2+
+  aspect heroic draw: `kLadderHeroicListRef`), so the corpse's heroic list and the ladder's draw the same pool.
+  1700959 is the ladder's hard mode list, Hakkar's six hard mode items at the one-tier hard mode ladder, linked from his
+  heroic lootid (group 2) at the never-set bit: his hard mode sets NO loot bit (`hardModeLoot` false, D10H section 7 #7
+  A), the six items come only from the chest. Keys: the gear stage's list (zul_gurub.py), the six `zghm_` items.
+- **The Edge's body.** The corpse is the body that died last: on normal whichever of the four forms (its template
+  lootid 15082 to 15085, the form's own stock rows), on heroic Gri'lek's body (D8). So the Edge's list is linked from
+  Gri'lek's lootid (and his heroic lootid, `_HEROIC_LOOTID` of the dungeon file); the other three forms lose their stock
+  weapon group (`remove_loot_group`: the weapons are on the pool now) and all four lose the quest tokens (Gri'lek's
+  Blood, Hazza'rah's Dream Thread, Renataki's Tooth and Wushoolay's Mane, groups 2 to 4: "the Edge tokens have no
+  quest and go", the spec; no quest takes them, live SELECT of quest_template). Fiery Core and the Molten recipe roll
+  stay on all four forms.
+- **What goes**: Mandokir's Primal Hakkari token reference 34087 (his group 1), his stock list reference 34088 (his
+  group 2, which the link replaces) and the Swift Razzashi Raptor (ruling 146: Hakkar's ladder mount); Jin'do's 34087
+  and 34089 (his ungrouped references); Hakkar's 30398 (his ungrouped list of 7) and 34090 (his group 1, which the link
+  replaces); Gahz'ranka's world drop pool 34003 (ruling 147: it stays for the Dragons of Nightmare that roll it, so
+  the pool is NOT removed) and his stock weapon group 1 (the link replaces it). The pools 34087, 34088, 34089, 34090
+  and 30398 had no other user (live SELECT of every loot table) and are removed.
+- **What stays**: Fiery Core, Powerful and Massive Mojo, the Molten recipe roll; the Primal Hakkari Idol 22637 (Mandokir
+  and Jin'do, 100%) and the Heart of Hakkar 19802 (Hakkar, 100%), which feed the Zanza's Idol and Heart quests 8183-8192
+  (their stock rewards stay until the Raid Set Tier build, Df-15); Gahz'ranka's fishing junk, the Heavy Crate and the
+  Tome of Polymorph: Turtle (ruling 147). They are group 0 of the normal lootid and copy unchanged onto each heroic
+  lootid.
+- **The Paragons of Power quests 8053-8079** (Df-15): their input, the Primal Hakkari tokens, no longer drops, so they
+  are disabled by one `disables` rev, data/sql/updates/pending_db_world/rev_paragons_of_power_zul_gurub.sql.
+- **The chest 301426** (D10H) has `lootId` 0: no `gameobject_loot_template` rows, the kit fills it.
+- **Corpse size** (18 rows): at 40 players Hakkar's kill is the worst, 8 list items + the Heart + both mojos + Fiery
+  Core + the recipe = 13; Mandokir and Jin'do 8 + the Idol + three side rolls (+ the Venom) = under 14.
 """
 
 import ast
@@ -86,6 +121,7 @@ from pathlib import Path
 from lib.dsl.loot import (
     LOOT_MODE_HARD_MODE_1,
     boss_loot,
+    remove_loot_group,
     remove_loot_rows,
     remove_reference_pool,
 )
@@ -176,3 +212,104 @@ for _normal, _normal_ref, _heroic_ref, _items, _token, _hard_mode, _cut_list, _c
 remove_reference_pool(SHARED_PRIEST_LIST, why="the five priests alone rolled it; each item is on one priest's pool now")
 remove_reference_pool(PRIMAL_HAKKARI_TOKENS, why="the five priests alone rolled it; the Primal Hakkari tokens are "
                                                   "retired as armor tokens (the T1 tokens replace them)")
+
+# --- WP L-2: Mandokir, Gahz'ranka, the Edge of Madness, Jin'do, Hakkar ---------------------------------------------
+
+# The stock rows the five lootids cut (live SELECT 2026-12-04). Each reference below had no user beyond these lootids
+# but the pool 34003, which the Dragons of Nightmare (14887-14890) still roll.
+MANDOKIR_TOKENS = 34087  # the Primal Hakkari tokens: Mandokir's group 1, Jin'do's ungrouped row
+MANDOKIR_LIST = 34088    # Mandokir's stock list of 12: his group 2
+JINDO_LIST = 34089       # Jin'do's stock list of 12: ungrouped, rolled twice
+HAKKAR_LIST_ONE = 30398  # Hakkar's first stock list of 7: ungrouped
+HAKKAR_LIST_TWO = 34090  # Hakkar's second stock list of 7: his group 1
+GAHZRANKA_WORLD_DROPS = 34003  # Gahz'ranka's world drop pool (ruling 147); stays: the Dragons of Nightmare roll it
+SWIFT_RAZZASHI_RAPTOR = 19872
+EDGE_TOKENS = {  # the four quest tokens of the Edge (groups 2 to 4 of each body's lootid)
+    15082: 19939,  # Gri'lek's Blood
+    15083: 19942,  # Hazza'rah's Dream Thread
+    15084: 19940,  # Renataki's Tooth
+    15085: 19941,  # Wushoolay's Mane
+}
+EDGE_TOKEN_GROUPS = (2, 3, 4)
+EDGE_BODY = 15082  # the list is linked from Gri'lek's lootid (his heroic body carries the heroic loot, D8)
+
+MANDOKIR = (11382, 1700912, 1700913, (  # Bloodlord Mandokir
+    "zg_bloodtinged_kilt", "zg_blooddrenched_grips", "zg_animists_leggings", "zg_bloodsoaked_pauldrons",
+    "zg_hakkari_loa_cloak", "zg_primalists_seal", "zg_overlords_crimson_band", "zg_zanzils_seal",
+    "zg_warblade_of_the_hakkari_off_hand", "zg_bloodlords_defender", "zg_halberd_of_smiting", "zg_mandokirs_sting",
+))
+GAHZRANKA = (15114, 1700914, 1700915, (  # Gahz'ranka
+    "zg_forors_eyepatch", "zg_riptide_pauldrons", "zg_tidecallers_scale_hauberk", "zg_legplates_of_the_deep",
+    "zg_nat_pagles_broken_reel", "zg_vial_of_the_low_tide", "zg_tigules_harpoon", "zg_nat_pagles_fish_terminator",
+    "zg_frostbitten_shell_bulwark", "zg_idol_of_the_sea_turtle",
+))
+EDGE = (EDGE_BODY, 1700916, 1700917, (  # the Edge of Madness
+    "zg_hazzarahs_dreamweave_shroud", "zg_stormwitchs_epaulets", "zg_iron_blood_breastplate",
+    "zg_renatakis_thousand_cuts", "zg_wushoolays_poker", "zg_grileks_carver", "zg_grileks_grinder",
+    "zg_renatakis_soul_conduit", "zg_fiery_retributer", "zg_pitchfork_of_madness", "zg_hoodoo_hunting_bow",
+    "zg_thoughtblighter",
+))
+JINDO = (11380, 1700918, 1700919, (  # Jin'do the Hexxer
+    "zg_the_hexxers_cover", "zg_bloodtinged_gloves", "zg_blooddrenched_leggings", "zg_animists_boots",
+    "zg_bloodstained_coif", "zg_bloodstained_legplates", "zg_bloodsoaked_gauntlets", "zg_overlords_embrace",
+    "zg_jindos_evil_eye", "zg_jindos_hexxer", "zg_jindos_judgement", "zg_jindos_bag_of_whammies",
+))
+HAKKAR = (14834, 1700920, 1700958, (  # Hakkar: the heroic pool is D10H's ladder list (kLadderHeroicListRef)
+    "zg_seafury_gauntlets", "zg_peacekeeper_gauntlets", "zg_bloodsoaked_legplates", "zg_cloak_of_consumption",
+    "zg_the_eye_of_hakkar", "zg_soul_corrupters_necklace", "zg_fang_of_the_faceless", "zg_ancient_hakkari_manslayer",
+    "zg_bloodcaller", "zg_warblade_of_the_hakkari", "zg_zinrokh_destroyer_of_worlds", "zg_aegis_of_the_blood_god",
+    "zg_gurubashi_dwarf_destroyer", "zg_touch_of_chaos",
+))
+HAKKAR_HARD_MODE_POOL = 1700959  # D10H's ladder hard mode list (kLadderHardModeListRef): the chest draws it
+HAKKAR_HARD_MODE = (
+    "zghm_zinrokh_devourer_of_worlds", "zghm_heartspike_of_the_blood_god", "zghm_bloodletters_longbow",
+    "zghm_staff_of_the_blood_pledge", "zghm_bulwark_of_the_five_loa", "zghm_scepter_of_the_soulflayer",
+)
+
+# The stock rows each lootid's link replaces (the group's non-item() rows) and the ungrouped rows it cuts:
+# lootid -> (replaces_references of the list's group, the list's group).
+_REPLACES = {
+    11382: ((MANDOKIR_LIST,), 2),   # the stock list is Mandokir's group 2
+    11380: ((), LIST_GROUP),        # Jin'do's stock list is ungrouped (cut below), group 1 is free
+    14834: ((HAKKAR_LIST_TWO,), LIST_GROUP),
+    15114: ((), LIST_GROUP),
+    EDGE_BODY: ((), LIST_GROUP),
+}
+
+for _normal, _normal_ref, _heroic_ref, _items in (MANDOKIR, GAHZRANKA, EDGE, JINDO, HAKKAR):
+    _replaced, _group = _REPLACES[_normal]
+    boss_loot(_normal, _items, tier="normal", group=_group, picks=2, reference=_normal_ref, loot_mode=NEVER_SET,
+              hard_mode_only=True, replaces_references=_replaced)
+    if HEROIC_OWN_LOOT and _normal in HEROIC_ID:
+        _heroic = HEROIC_ID[_normal]
+        boss_loot(_heroic, _items, tier="heroic", group=_group, picks=2, reference=_heroic_ref, loot_mode=NEVER_SET,
+                  hard_mode_only=True)
+
+# Hakkar's six hard mode items: group 2 of his heroic lootid at the never-set bit (the ladder chest draws them, the
+# kit reads the pool; his hard mode sets no loot bit).
+if HEROIC_OWN_LOOT and HAKKAR[0] in HEROIC_ID:
+    boss_loot(HEROIC_ID[HAKKAR[0]], HAKKAR_HARD_MODE, tier="heroic_hm", group=HARD_MODE_GROUP, picks=2,
+              reference=HAKKAR_HARD_MODE_POOL, loot_mode=NEVER_SET, hard_mode_only=True)
+
+# Cuts, per lootid (every row below is a live row; heroic copies are made without them).
+remove_loot_rows(11382, references=(MANDOKIR_TOKENS,), group=1,
+                 why="the Primal Hakkari tokens are retired as armor tokens (ruling 158)")
+remove_loot_rows(11382, (SWIFT_RAZZASHI_RAPTOR,), group=0,
+                 why="the Swift Razzashi Raptor is Hakkar's ladder mount (ruling 146)")
+remove_loot_rows(11380, references=(MANDOKIR_TOKENS, JINDO_LIST), group=0,
+                 why="the Primal Hakkari tokens are retired (ruling 158); his stock list is his own pool (ruling 144)")
+remove_loot_rows(14834, references=(HAKKAR_LIST_ONE,), group=0,
+                 why="his stock lists are his own pool now (ruling 144); the Heart and the mojos stay")
+remove_loot_rows(15114, references=(GAHZRANKA_WORLD_DROPS,), group=0,
+                 why="his world drop pool goes (ruling 147); the fishing junk and the Tome stay")
+for _body, _token in EDGE_TOKENS.items():
+    for _group in EDGE_TOKEN_GROUPS:
+        remove_loot_rows(_body, (_token,), group=_group,
+                         why="the Edge tokens have no quest and go (the spec's Loot section, ruling 147)")
+    if _body != EDGE_BODY:
+        remove_loot_group(_body, group=LIST_GROUP,
+                          why="the Edge's weapons are on the one list pool of the four bodies (ruling 147)")
+
+for _pool in (MANDOKIR_TOKENS, MANDOKIR_LIST, JINDO_LIST, HAKKAR_LIST_ONE, HAKKAR_LIST_TWO):
+    remove_reference_pool(_pool, why="only Mandokir, Jin'do and Hakkar rolled it; their lists are pools of the "
+                                     "zul_gurub loot_reference block now (rulings 144, 158)")

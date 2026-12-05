@@ -78,6 +78,11 @@ using BossMechanics::PassTrigger;
 
 namespace
 {
+    // The raid's loot (WP L-2): max(1, floor(held / 5)) distinct items of this pool at OnKill, the Normal pool or the
+    // Heroic pool (reference_loot_template; apps/dbc-tools/source/items/zul_gurub_loot.py).
+    uint32 constexpr kLootListNormal = 1700918;
+    uint32 constexpr kLootListHeroic = 1700919;
+
     Milliseconds Ms(uint32 ms)
     {
         return Milliseconds(ms);
@@ -1339,7 +1344,8 @@ protected:
     void OnKill(Unit* /*killer*/) override
     {
         Talk(TEXT_DEATH);
-        // L-2 adds the AddLoot calls (his list, the tokens, the Idol); rule 1: loot adds only here.
+        // His list (the Idol and the side rolls are the lootid's own rows); rule 1: loot adds only here.
+        AddLoot(RaidBossAI::Heroic() ? kLootListHeroic : kLootListNormal);  // rule 1: the one allowed loot add
     }
 
     std::string PullDetail() const override
