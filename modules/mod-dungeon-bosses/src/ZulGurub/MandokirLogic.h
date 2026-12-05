@@ -280,6 +280,11 @@ namespace ZgMandokir
         float constexpr kGuillotinePct = 80.f;
         std::uint32_t constexpr kGazeAuraMs = kGazeCastMs + kGazeGraceMs + kGazeWindowMs;   // 9 s, the eyes
         std::uint32_t constexpr kGazePollMs = 250;
+        // MK5 / MK11 (R-FW M1): after a Gaze's swap one tank may hold him and Ohgan both (the bots' event-only swap
+        // entries never trade back); with no watch open Ohgan is handed to the other tank, at most this often.
+        std::uint32_t constexpr kHandBackEveryMs = 10000;
+        // Df-18 (R-W2-A m1): on the ledge he looks for a dead Speaker this often (an instance reload loads it dead).
+        std::uint32_t constexpr kSpeakerPollMs = 1000;
 
         // MK6 Whirlwind (level 2): every 25 s; 1.5 s windup, then 4 s, an 8 yd circle on him, 30% a second.
         std::uint32_t constexpr kWhirlwindEveryMs = 25000;
@@ -654,6 +659,20 @@ namespace ZgMandokir
         if (order.size() > n)
             order.resize(n);
         return order;
+    }
+
+    // MK5 / MK11 (R-FW M1): Ohgan goes back to the other tank (a swap event on Ohgan) when one player holds both, no
+    // Gaze's watch is open (the watched tank may not act) and the last hand back is at least kHandBackEveryMs old.
+    inline bool OhganHandBackDue(bool watchOpen, bool sameVictim, std::uint32_t now, std::uint32_t nextAt)
+    {
+        return !watchOpen && sameVictim && now >= nextAt;
+    }
+
+    // Df-18 (R-W2-A m1): waiting on the ledge with the gate shut (the slot neither SPECIAL nor DONE) and the Speaker
+    // dead, the Speaker stands again (the reset's rule, which runs before the Speaker loads after a reload).
+    inline bool SpeakerRespawnDue(bool waitingOnLedge, bool gateOpenOrDone, bool speakerDead)
+    {
+        return waitingOnLedge && !gateOpenOrDone && speakerDead;
     }
 
     // The fight's ground (rule 14): a point on the plaza.

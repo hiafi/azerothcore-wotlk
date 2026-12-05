@@ -41,6 +41,8 @@ IGNORE_CASTER_MODIFIERS = 0x20000000
 REFFLAT = "spell_dungeon_refflat_damage"
 REFFLAT_PERIODIC = "spell_dungeon_refflat_periodic"
 RESOLVE = "spell_boss_mechanics_resolve"
+CU_IGNORE_ARMOR = 0x00008000
+PHYSICAL_PERCENTS = (215705, 215707, 215716, 215726, 215727, 215730, 215732, 215733, 215735)
 
 
 def _header_enum(prefix: str) -> dict[str, int]:
@@ -103,6 +105,13 @@ class ThekalDataTest(unittest.TestCase):
         for spell_id in (215705, 215720, 215727, 215730, 215735):
             with self.subTest(spell=spell_id):
                 self.assertIn((spell_id, RESOLVE), self.scripts)
+
+    def test_physical_percents_ignore_armor(self):
+        # R-PRI-B M1: the percent is exact on cloth and plate (D5-D7's SPELL_ATTR0_CU_IGNORE_ARMOR convention).
+        custom = {int(r["spell_id"]): int(r["attributes"]) for r in self.reg.custom_attrs}
+        for spell_id in PHYSICAL_PERCENTS:
+            with self.subTest(spell=spell_id):
+                self.assertTrue(custom.get(spell_id, 0) & CU_IGNORE_ARMOR)
 
     def test_numbers(self):
         # The Roar: 15% normal, 20% heroic (EffectMiscValueB).

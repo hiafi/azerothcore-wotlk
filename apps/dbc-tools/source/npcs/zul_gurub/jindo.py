@@ -335,9 +335,10 @@ pass_216121 = spell(
     notes=f'{_D9}, JD1 (Build spec gap 11): item 70990\'s on-use (spelltrigger 0), the Father Flame pattern. Only the '
           'carrier can use it (CasterAuraSpell 216120); a friendly player within 30 yd who is alive, not charmed, '
           'not a carrier and has room in their bags (spell_zg_jindo_pass CheckCast; "bags full" to the thrower). '
-          'Instant: on landing the script moves the curse and the item, frees a frog (JD4) and emotes "$n sees '
-          'through the Delusions of Jin\'do." Sapta Sight 8202\'s SV 841 on the receiver (VR\'s pick). Usable while '
-          'stunned. A 1 s cooldown. Bots pass it by PlayerbotAI::ImbueItem (PassEntry::WithItem).',
+          'Instant: the hit queues the pass and the boss moves the curse and the item on its next update (never '
+          'inside this spell, which reads its cast item after the hit: review fix R-W2-B B1), frees a frog (JD4) '
+          'and emotes "$n sees through the Delusions of Jin\'do." Sapta Sight 8202\'s SV 841 on the receiver (VR\'s '
+          'pick). Usable while stunned. A 1 s cooldown. Bots pass it by PlayerbotAI::ImbueItem (PassEntry::WithItem).',
     raw_overrides=kit_raw('Pass the Delusions of Jin\'do to an ally: they see what the show hides, and it burns them '
                           'instead.', instant=True, SpellVisualID_1=JD_PASS, CasterAuraSpell=SPELL_DELUSIONS,
                           InterruptFlags=0, PreventionType=0, AttributesEx=ATTR1_NO_THREAT,

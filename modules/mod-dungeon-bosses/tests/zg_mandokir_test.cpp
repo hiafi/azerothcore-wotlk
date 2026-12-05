@@ -319,6 +319,23 @@ namespace
         CHECK(weak.size() == 1 && weak[0] == 1);
         CHECK(Weakest(hp, 3)[2] == 3);
     }
+
+    // R-FW M1: Ohgan back to the other tank after a Gaze's swap; R-W2-A m1: the Speaker found dead on the ledge.
+    void TestFixes()
+    {
+        CHECK(OhganHandBackDue(false, true, 0, 0));
+        CHECK(!OhganHandBackDue(true, true, 50000, 0));         // a watch open: the watched tank may not act
+        CHECK(!OhganHandBackDue(false, false, 50000, 0));       // two tanks, one each: nothing to hand back
+        CHECK(!OhganHandBackDue(false, true, 9999, 10000));     // the last hand back is too fresh
+        CHECK(OhganHandBackDue(false, true, 10000, 10000));
+        // The hand back waits out a whole watch: the Gaze's eyes are shorter than the grid, so one opens between.
+        CHECK(Tune::kGazeAuraMs < Tune::kGazeEveryMs && Tune::kHandBackEveryMs >= 5000);
+
+        CHECK(SpeakerRespawnDue(true, false, true));
+        CHECK(!SpeakerRespawnDue(false, false, true));          // riding, or down at the fight spot
+        CHECK(!SpeakerRespawnDue(true, true, true));            // SPECIAL (the ride is due) or DONE
+        CHECK(!SpeakerRespawnDue(true, false, false));          // alive, or not loaded yet
+    }
 }
 
 int main()
@@ -332,5 +349,6 @@ int main()
     TestGrid();
     TestRoom();
     TestPicks();
+    TestFixes();
     return Report("zg_mandokir_test");
 }

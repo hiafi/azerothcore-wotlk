@@ -36,10 +36,11 @@
  *
  * Hook order: the factory in HealthPerPlayer (at the pull, before the health is set); OnEngage after D3's own pull
  * (beats, descriptor, the pull yell); OnUpdate every AI tick in combat before D3's beats; OnBeat each second;
- * OnDamageTaken from DamageTaken (the shared bar); OnWrap after each wrap's cocoons; OnSummoned / OnSummonDied for
- * her summons; ConfigureDescriptor before D3 sets her descriptor (at the pull and every RefreshDescriptor); OnEnd first
- * in D3's end (death, evade, reset, GM; `died` on the kill), before D3 ejects the cocoons and the frame despawns every
- * summon: undo every change made to her here. Units passed to TrackSummon and handles passed to Track go with D3's end.
+ * OnDamageTaken from DamageTaken (the shared bar, with the hit's damage type); OnWrap after each wrap's cocoons;
+ * OnSummoned / OnSummonDied for her summons; ConfigureDescriptor before D3 sets her descriptor (at the pull and
+ * every RefreshDescriptor); OnEnd first in D3's end (death, evade, reset, GM; `died` on the kill), before D3 ejects
+ * the cocoons and the frame despawns every summon: undo every change made to her here. Units passed to TrackSummon
+ * and handles passed to Track go with D3's end.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_ZG_MARLI_FIGHT_H
@@ -58,6 +59,7 @@ class Creature;
 class Player;
 class Unit;
 class WorldObject;
+enum DamageEffectType : uint8;
 
 namespace ZgMarli
 {
@@ -170,7 +172,8 @@ namespace ZgMarli
         // The 1 s beat.
         virtual void OnBeat(MarliFight& /*fight*/) { }
         // From DamageTaken (the shared bar: SharedHealthPool).
-        virtual void OnDamageTaken(MarliFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/) { }
+        virtual void OnDamageTaken(MarliFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/,
+            DamageEffectType /*type*/) { }
         // After a wrap's cocoons (the grid's or FireNow's): the players wrapped.
         virtual void OnWrap(MarliFight& /*fight*/, std::vector<Player*> const& /*wrapped*/) { }
         virtual void OnSummoned(MarliFight& /*fight*/, Creature* /*summon*/) { }

@@ -420,11 +420,28 @@ namespace ZgThekal
         return heroic ? Tune::kShadowstrikePctHeroic : Tune::kShadowstrikePct;
     }
 
-    // TK16: after a Maul the tank holding `stacks` Lacerate stacks hands him over when the count is even (2, 4, 6).
-    inline bool MaulSwaps(std::uint32_t stacks)
+    // TK16: the tanks trade at every second Maul on the tank holding him (2, 4, 6 of his Maul stacks). Counted per
+    // holder, as D4H's: a Guardian leap or a Pounce splash also adds Lacerate stacks to the tank, so the whole stack
+    // count's parity would skip trades (R-PRI-B m1).
+    struct MaulHolderCount
     {
-        return stacks > 0 && stacks % Tune::kMaulSwapEvery == 0;
-    }
+        std::uint64_t holder = 0;
+        std::uint32_t mauls = 0;
+
+        // A Maul on `tank` (its raw guid); true on the Maul the tanks trade at (the count then restarts).
+        bool Maul(std::uint64_t tank)
+        {
+            if (tank != holder)
+            {
+                holder = tank;
+                mauls = 0;
+            }
+            if (++mauls < Tune::kMaulSwapEvery)
+                return false;
+            mauls = 0;
+            return true;
+        }
+    };
 
     // TK10 Shared Blood: the blessed one's health percent rises to the highest living member's (never lowered).
     inline float SharedBloodPct(std::array<float, MEMBER_COUNT> const& pcts, std::array<bool, MEMBER_COUNT> const& up,

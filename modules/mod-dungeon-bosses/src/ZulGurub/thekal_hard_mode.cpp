@@ -634,7 +634,7 @@ private:
         return best ? best : nearest;
     }
 
-    // The Lor'Khan tiger's tank spot (D4's Zath spot), bots' tanks only.
+    // The Lor'Khan tiger's tank spot (within taunt range of Thekal's tank for the Maul trade), bots' tanks only.
     void ParkLorkhan(ThekalFight& fight)
     {
         Creature* thekal = fight.Thekal();
@@ -646,7 +646,7 @@ private:
             return;
         BossMechanics::Eligibility tankOnly;
         tankOnly.roles = BossMechanics::Role::Tank;
-        Position const spot(kZathTankSpot.x, kZathTankSpot.y, kZathTankSpot.z, 0.f);
+        Position const spot(HM::kLorkhanTigerSpot.x, HM::kLorkhanTigerSpot.y, HM::kLorkhanTigerSpot.z, 0.f);
         MechanicRef ref = Mechanic::Circle(thekal, BossMechanics::Anchor(spot), kParkYd, Ms(HmTune::kParkMs));
         ref.Park(lorkhan).NoTelegraph().Eligible(tankOnly).Tag(TAG_PARK);
         _parkLorkhan = ref.Handle();

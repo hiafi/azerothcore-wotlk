@@ -105,6 +105,7 @@ public:
     void OnEngage(VenoxisFight& fight) override
     {
         _lethal.Arm();
+        _tankSpot = Position(ZgVenoxis::kBestDisc.x, ZgVenoxis::kBestDisc.y, ZgVenoxis::kShelfFloorZ);   // D2's park
         // Rule 32: the one line on arming (the pull line carries hardmode=1 too).
         fight.Log("hm-armed", Acore::StringFormat("serenity health_per_player={} enrage={}s grow={:.0f}yd/{}s "
             "cap={:.0f}yd held={}", Tune::kHealthPerPlayer, Tune::kEnrageMs / 1000, Tune::kGrowStepYd,
@@ -273,6 +274,7 @@ private:
         SummonSpirit(fight);
         // The acid pools land where he stands: no fixed tank park from now on, BM's drag-out takes him off them.
         fight.SetTankSpot(std::nullopt);
+        _tankSpot.reset();
         _novaBaseMs = fight.PoisonNovaEveryMs();
         _novaEveryMs = _novaBaseMs;
         _splashAt = now + Tune::kSplashFirstMs - Tune::kSplashCastMs;
@@ -336,6 +338,7 @@ private:
                         stalker->SetDisplayId(kDisplayPoolDisc, DiscScale(c.radius));
         _grows += grew;
         _maxRadius = maxR;
+        KeepTankSpotClear(fight, now);
         if (grew && now >= _poolLogAt)
         {
             _poolLogAt = now + Tune::kPoolLogEveryMs;
@@ -395,6 +398,9 @@ private:
         DungeonKit::PickRule rule;
         rule.nonTank = false;
         rule.maxRange = ZgVenoxis::Tune::kFightRangeYd;
+        // The carried circle's drop spot would walk his tank's bot, and him with it (R-PRI-A m3): not his tank.
+        if (Unit* victim = me ? me->GetVictim() : nullptr)
+            rule.exclude.push_back(victim->GetGUID().GetRawValue());
         Player* target = DungeonKit::PickPlayer(me, rule);
         if (!target)
             return false;
@@ -504,6 +510,43 @@ private:
             me->GetHealthPct()));
     }
 
+    // Before the Molt: once a growing cloud reaches the bot tank's park, the park moves to the nearest clear shelf
+    // point (D2's SetTankSpot; ORCH F item: pre-Molt grown clouds over the fixed spot). After the Molt there is none.
+    void KeepTankSpotClear(VenoxisFight& fight, uint32 now)
+    {
+        Creature* me = fight.Venoxis();
+        if (!me || !_tankSpot || _serene || _moltEndsAt != kNever || now < _tankSpotCheckAt)
+            return;
+        std::vector<Disc> discs;
+        for (CloudView const& c : fight.Clouds())
+            discs.push_back(Disc{ c.at.GetPositionX(), c.at.GetPositionY(), c.radius });
+        float const fromX = _tankSpot->GetPositionX();
+        float const fromY = _tankSpot->GetPositionY();
+        if (!CloudWithin(discs, fromX, fromY, Tune::kTankSpotMoveAtYd))
+            return;
+        float const nearZ = ZgVenoxis::kShelfFloorZ;
+        auto floorZ = [me, nearZ](float x, float y) { return me->GetMapHeight(x, y, nearZ + 4.f); };
+        auto onFloor = [&floorZ, nearZ](float x, float y)
+        {
+            float const z = floorZ(x, y);
+            return z > INVALID_HEIGHT && z >= ZgVenoxis::kShelfZMin && z <= ZgVenoxis::kShelfZMax
+                && std::fabs(z - nearZ) <= ZgVenoxis::kShelfFloorDz;
+        };
+        std::optional<Disc> const spot = ClearTankSpot(discs, fromX, fromY, ZgVenoxis::kBestDisc.x,
+            ZgVenoxis::kBestDisc.y, ZgVenoxis::kShelfRadiusYd, onFloor);
+        if (!spot)
+        {
+            _tankSpotCheckAt = now + 5000;      // the shelf is covered: the park stays, look again in 5 s
+            fight.Log("hm-tank-spot", Acore::StringFormat("stay clouds={} (no clear spot)", discs.size()));
+            return;
+        }
+        _tankSpot = Position(spot->x, spot->y, floorZ(spot->x, spot->y));
+        ++_tankSpotMoves;
+        fight.SetTankSpot(_tankSpot);
+        fight.Log("hm-tank-spot", Acore::StringFormat("move n={} from=({:.1f}, {:.1f}) to=({:.1f}, {:.1f}) clouds={}",
+            _tankSpotMoves, fromX, fromY, spot->x, spot->y, discs.size()));
+    }
+
     void CancelBlessingShapes(VenoxisFight& fight)
     {
         Creature* me = fight.Venoxis();
@@ -527,6 +570,9 @@ private:
     ObjectGuid _spirit;
     uint32 _growBonusMs = 0;
     uint32 _poolLogAt = 0;
+    std::optional<Position> _tankSpot;      // the bot tank's park before the Molt (D2's best disc, moved off clouds)
+    uint32 _tankSpotCheckAt = 0;
+    uint32 _tankSpotMoves = 0;
     uint32 _now = 0;
     // counts (the end line, `state`)
     uint32 _splashes = 0;

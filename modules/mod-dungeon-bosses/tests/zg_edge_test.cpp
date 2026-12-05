@@ -219,5 +219,10 @@ int main()
 
     CHECK(kIllusionDisplays.size() == 4u);
 
+    // ---- R-W2-A M1: a heroic sleeper's Stack lives one round and is renewed at the next Lucid ----
+    CHECK(SleeperStackMs(false) == Tune::kSleepMs);
+    CHECK(SleeperStackMs(true) == Tune::kHeroicSleepEveryMs);
+    CHECK(SleeperStackMs(true) == Tune::kHeroicLucidMs);       // the Lucid it names stay Lucid as long as it lives
+
     return Report("zg_edge_test");
 }

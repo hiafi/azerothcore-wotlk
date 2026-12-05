@@ -270,7 +270,7 @@ namespace
         // the heroic drag (52 yd at 3.15 yd/s, 16.5 s) outlasts the bots' clear of wrap 1
         CHECK(1000.0 * 52.0 / (7.0 * Tune::kDragRunRate) > clearMs(heroic1, rate20));
         // the mother's (and the hard mode Avatar's) feed: a 10,000 cocoon opens in about 3 s at the bots' rate, so the
-        // 1% a second heal returns about 3% of the bar (the spec's group: 80,000 in 3.1 s at 26,040)
+        // 1% a second heal returns about 3% of the bar (GAP-1: 10,000 a cocoon; the spec's 80,000 took 3.1 s at 26,040)
         CHECK(clearMs(Tune::kCocoonHealth, rate20) < 3100.0);
         // a normal wrap's cocoons after the brood: all open before the next wrap (50 s) at the bots' rate
         CHECK(clearMs(std::uint64_t(CocoonCount(20)) * Tune::kCocoonHealth

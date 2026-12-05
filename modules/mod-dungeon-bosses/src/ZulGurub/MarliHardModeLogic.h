@@ -163,6 +163,8 @@ namespace ZgMarliHardMode
         // The haul (one hop): landing spots within 16 yd of the nest, 3.5 yd off every egg, 2.5 yd apart; a tank lands
         // 4 yd from its body toward the nest.
         float constexpr kHaulSpeedXY = 30.f;
+        // Ruling 15: loss of control 2 s at most; a far player (80-90 yd from the nest) hops faster to land in time.
+        std::uint32_t constexpr kHaulMaxAirMs = 2000;
         float constexpr kHaulMinSpeedZ = 10.f;
         float constexpr kLandMaxYd = 16.f;
         float constexpr kLandEggClearYd = 3.5f;
@@ -300,6 +302,13 @@ namespace ZgMarliHardMode
     // ----------------------------------------------------------------------------------------------------------------
     // Geometry
     // ----------------------------------------------------------------------------------------------------------------
+
+    // The haul's horizontal speed for a hop of `distYd`: kHaulSpeedXY, faster when that would keep the player in the
+    // air longer than ruling 15's 2 s (R-PRI-A m2: about 3.3 s from 90 yd at 30 yd/s).
+    inline float HaulSpeed(float distYd)
+    {
+        return std::max(Tune::kHaulSpeedXY, distYd * 1000.f / float(Tune::kHaulMaxAirMs));
+    }
 
     inline float Dist(Point2 a, Point2 b)
     {

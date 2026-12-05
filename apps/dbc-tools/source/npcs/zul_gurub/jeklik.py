@@ -463,8 +463,8 @@ mind_flay_215412 = spell(
                     base_points=-(FLAY_SLOW_PCT + 1), die_sides=1, mechanic=_MECHANIC_SNARE,
                     implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON_MIND_FLAY,
-    notes=f'{_D1}, JK8: 5 and 27 s into each ground phase, a 6 s channel on a random player within 40 yd (not her tank '
-          'when another is there): 15% a second of the reference row (spell_zg_jeklik_periodic) and -50% speed. '
+    notes=f'{_D1}, JK8: 5 and 27 s into each ground phase, a 6 s channel on a random player within 40 yd (her tank '
+          'included, rule 13): 15% a second of the reference row (spell_zg_jeklik_periodic) and -50% speed. '
           'Kickable: ChannelInterruptFlags 8 and PreventionType 1 (Shadow); the interrupt list\'s second. Mind Flay '
           '23953\'s SV 277.',
     raw_overrides=kit_raw('Assaults the target\'s mind, dealing damage and slowing movement.',

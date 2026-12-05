@@ -477,6 +477,14 @@ namespace ZgEdge
     constexpr float ChainPct(bool heroic) { return heroic ? Tune::kHeroicChainPct : Tune::kChainPct; }
     constexpr float CatchPct(bool heroic) { return heroic ? Tune::kHeroicCatchPct : Tune::kCatchPct; }
 
+    // EM6: how long a sleeper's guidance for the bots (a Stack the Lucid walk to) lives: one Sleep on normal; on heroic
+    // one round, after which the next round's Lucid get a new Stack for every sleeper still asleep (R-W2-A M1: a
+    // heroic sleep has no timer, so a sleeper left at the round's end is guided again, never forgotten).
+    constexpr std::uint32_t SleeperStackMs(bool heroic)
+    {
+        return heroic ? Tune::kHeroicSleepEveryMs : Tune::kSleepMs;
+    }
+
     // ---- places ----
 
     inline float Dist2d(float ax, float ay, float bx, float by)

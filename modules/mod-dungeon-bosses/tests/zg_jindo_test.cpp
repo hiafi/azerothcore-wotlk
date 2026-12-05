@@ -260,6 +260,53 @@ namespace
         std::vector<Candidate> p = { Cand(40, true), Cand(41, true), Cand(42) };
         pick = PickCarriers(p, 2);
         CHECK(pick.size() == 2 && pick[0] == 42 && pick[1] == 40);
+
+        // R-W2-B M2: room for the item ranks before the tank rule (a carrier without it can never pass).
+        Candidate full = Cand(43);
+        full.room = false;
+        Candidate fullTank = Cand(44, true);
+        fullTank.room = false;
+        std::vector<Candidate> r = { full, Cand(45, true), fullTank, Cand(46) };
+        pick = PickCarriers(r, 2);
+        CHECK(pick.size() == 2 && pick[0] == 46 && pick[1] == 45);
+        pick = PickCarriers(r, 3);
+        CHECK(pick.size() == 3 && pick[2] == 43);                       // full bags only when nobody else is left
+        pick = PickCarriers({ full, fullTank }, 1);
+        CHECK(pick.size() == 1 && pick[0] == 43);                       // still non-tanks first among the full
+    }
+
+    // R-W2-B B1: the pass moves on the boss's next update, one per thrower and per catcher a batch.
+    void TestPassQueue()
+    {
+        PassQueue q;
+        CHECK(q.Empty());
+        CHECK(!q.Push(0, 2) && !q.Push(1, 0) && !q.Push(3, 3));
+        CHECK(q.Push(1, 2));
+        CHECK(!q.Push(1, 3));           // the same thrower again (one item, one pass)
+        CHECK(!q.Push(4, 2));           // the same catcher again (CatchOk would refuse a carrier anyway)
+        CHECK(!q.Push(2, 5));           // the catcher throwing before it caught
+        CHECK(!q.Push(6, 1));           // to the thrower before it let go
+        CHECK(q.Push(7, 8));
+        CHECK(q.Size() == 2);
+        std::vector<PassQueue::Pass> const batch = q.Take();
+        CHECK(batch.size() == 2 && batch[0].thrower == 1 && batch[0].catcher == 2 && batch[1].thrower == 7);
+        CHECK(q.Empty());
+        CHECK(q.Push(2, 1));            // next batch: the catcher may pass it back
+        q.Clear();
+        CHECK(q.Empty());
+    }
+
+    // R-W2-B M1 and m2: the swap off a frog, and the curse again when nobody carries.
+    void TestRecovery()
+    {
+        CHECK(SwapOffFrog(true, true, false));
+        CHECK(!SwapOffFrog(false, true, false));    // no victim (vanished, AttackStop)
+        CHECK(!SwapOffFrog(true, false, false));    // the victim is no frog
+        CHECK(!SwapOffFrog(true, true, true));      // the vanish: no swap to an unseen boss
+        CHECK(RecurseDue(0, false, 1));
+        CHECK(!RecurseDue(1, false, 20));
+        CHECK(!RecurseDue(0, true, 20));            // a pass in flight carries it
+        CHECK(!RecurseDue(0, false, 0));            // nobody on the plateau
     }
 
     void TestShuffle()
@@ -331,6 +378,8 @@ int main()
     TestBrainWash();
     TestCaps();
     TestPicks();
+    TestPassQueue();
+    TestRecovery();
     TestShuffle();
     TestGeometry();
     return Report("zg_jindo_test");

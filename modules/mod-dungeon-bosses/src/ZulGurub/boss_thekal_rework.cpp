@@ -294,6 +294,9 @@ struct boss_thekal_rework : public DungeonKit::RaidBossAI, public ThekalFight
     {
         if (!body)
             return;
+        // A fall ends his Prayer as a fall, not a kick (the interrupt below would log it "kicked": R-PRI-B n1).
+        if (_f.prayer.active && _f.prayer.caster == body->GetGUID())
+            EndPrayer("fell");
         body->InterruptNonMeleeSpells(true);
         body->SetUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
         body->SetReactState(REACT_PASSIVE);
@@ -714,7 +717,8 @@ struct boss_thekal_rework : public DungeonKit::RaidBossAI, public ThekalFight
             Park();
             _f.parkRenewMs = now + Tune::kParkRenewMs;
         }
-        if (!_f.hardEnraged && now >= Tune::kHardEnrageMs)
+        // A hard mode pull runs D4H's own enrage at 7:00 (HmTune::kHardEnrageMs); D4's 7:30 one would recast it.
+        if (!_hm && !_f.hardEnraged && now >= Tune::kHardEnrageMs)
             HardEnrage();
         if (_f.phase == 1)
             BeatPhaseOne(now);
@@ -829,6 +833,7 @@ private:
         uint32 roars = 0;
         uint32 guardiansSummoned = 0;
         uint32 mauls = 0;
+        MaulHolderCount maulHolder;     // TK16 H: Mauls on the tank holding him (the trade's count)
     };
 
     ThekalHardMode const* EnsureHardMode() const
@@ -1911,9 +1916,11 @@ private:
         Aura const* lacerate = victim->GetAura(SPELL_LACERATE, me->GetGUID());
         uint32 const stacks = lacerate ? lacerate->GetStackAmount() : 0;
         bool swap = false;
-        if (MaulSwaps(stacks))
+        bool const due = _f.maulHolder.Maul(victim->GetGUID().GetRawValue());
+        if (due)
             swap = Mechanic::TauntSwapNow(me);
-        LogCycle("maul", Acore::StringFormat("tank={} stacks={} swap={}", victim->GetName(), stacks, swap ? 1 : 0));
+        LogCycle("maul", Acore::StringFormat("tank={} stacks={} due={} swap={}", victim->GetName(), stacks,
+            due ? 1 : 0, swap ? 1 : 0));
         return true;
     }
 

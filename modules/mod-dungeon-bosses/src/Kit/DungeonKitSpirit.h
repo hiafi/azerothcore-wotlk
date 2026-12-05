@@ -7,7 +7,9 @@
  *
  *   catch     a global UnitScript OnDamage hook (AddSC_dungeon_kit_raid, registered by the loader): only players,
  *             only on a map with an armed catcher, only a hit at or past the player's health (DealDamage paths: melee,
- *             spells, periodic, instakill effects, environment and falls; a direct Unit::Kill is not caught). A ghost
+ *             spells, periodic, instakill effects (Spell::EffectInstaKill deals the target's health through
+ *             DealDamage), environment and falls). A direct Unit::Kill (a script's Kill, `.die`, the expiry below) is
+ *             NOT caught: a boss that must leave a ghost kills through DealDamage, never Unit::Kill (R-FW m7). A ghost
  *             takes no damage at all. A catch needs a free target (targets left > ghosts running): with every spirit
  *             spent or reserved, a death is a death.
  *   ghost     the ghost aura (data, `ghostAura`) and the look (`displayId`, default 16031 = the Spirit of Redemption

@@ -158,8 +158,7 @@ namespace ZgThekalHardMode
         // much of its full time (a kick earlier is a kick).
         std::uint32_t constexpr kCastEndSlackMs = 150;
 
-        // The Lor'Khan tiger's tank spot (tanked by the other tank, "tanked apart"): D4's Zath spot, 33 yd from
-        // Thekal's east-end spot; renewed on D4's park clock.
+        // The Lor'Khan tiger's tank spot (kLorkhanTigerSpot below), renewed on D4's park clock.
         std::uint32_t constexpr kParkMs = ZgThekal::Tune::kParkMs;
         std::uint32_t constexpr kParkRenewMs = ZgThekal::Tune::kParkRenewMs;
 
@@ -171,6 +170,16 @@ namespace ZgThekalHardMode
         std::uint32_t constexpr kEffectiveRaidDps20 = 32240;
         std::uint32_t constexpr kBotThroughputPct = 50;
     }
+
+    // The Lor'Khan tiger's tank spot: tanked by the other tank, apart from Thekal, but the tanks trade the two at every
+    // second Maul, so the spot sits within taunt range (30 yd) of Thekal's tank with room for both park circles and
+    // melee reach (D4's Zath spot was 33 yd away: ORCH F item, D4H Q3). NM 4 (maps.txt 5): the hall's north-east
+    // corner on Thekal's side of the cut-out's east rim (y below -2007), floor z about 62.4-63.4, 18 yd from
+    // kThekalTankSpot: Thekal's 10 yd Force Punch circle stays off the other tank.
+    inline constexpr ZgThekal::Spot kLorkhanTigerSpot{ -11683.0f, -2011.0f, 63.0f };
+    float constexpr kTauntRangeYd = 30.f;
+    // How far a taunting tank can stand off the line between the spots: each tank anywhere in its park circle.
+    float constexpr kTradeSlackYd = 2.f * ZgThekal::kParkYd;
 
     // ---- pure rules -------------------------------------------------------------------------------------------------
 

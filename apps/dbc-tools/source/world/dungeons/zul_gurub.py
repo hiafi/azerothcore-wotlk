@@ -68,8 +68,8 @@ from lib.dsl.dungeon import credit_spell, creature, dungeon, raid_heroic, raid_n
 # serves heroic (D4).
 # SF-2 (the wave 2 revs; a regeneration after they apply reads the same): Sacrificed Troll 14826 is gone (D9's rev
 # deletes the ten stock spawns; Jin'do's kit summons its own), and D7's rev (the north bank cleared for the tide)
-# leaves Son of Hakkar 11357 12 spawns (was 19), Soulflayer 11359 6 (9), Gurubashi Berserker 11352 16 (18), Hakkari
-# Blood Priest 11340 6 (7), Hakkari Priest 11830 32 (33), Zulian Crocolisk 15043 59 (61) and no Bloodscalp Speaker
+# leaves Son of Hakkar 11357 12 spawns (was 19), Soulflayer 11359 6 (9), Gurubashi Berserker 11352 15 (18), Hakkari
+# Blood Priest 11340 6 (7), Hakkari Priest 11830 32 (33), Zulian Crocolisk 15043 54 (61) and no Bloodscalp Speaker
 # 11389 (was 1: row gone). Counted against live 2026-12-04 minus the revs' deleted guids.
 # BEGIN GENERATED CREATURES (extract_dungeon_creatures.py) - do not edit inside this block by hand
 CREATURES = (
@@ -90,7 +90,7 @@ CREATURES = (
     creature(11348, "Zealot Zath", "trash", spawns=1),  # L62 elite warrior
     creature(11350, "Gurubashi Axe Thrower", "trash", spawns=35),  # L60 elite warrior
     creature(11351, "Gurubashi Headhunter", "trash", spawns=9),  # L60 elite warrior
-    creature(11352, "Gurubashi Berserker", "trash", spawns=16),  # L62 elite warrior
+    creature(11352, "Gurubashi Berserker", "trash", spawns=15),  # L62 elite warrior
     creature(11353, "Gurubashi Blood Drinker", "trash", spawns=36),  # L60 elite warrior
     creature(11356, "Gurubashi Champion", "trash", spawns=24),  # L61 elite warrior
     creature(11357, "Son of Hakkar", "trash", spawns=12),  # L60 elite warrior
@@ -118,7 +118,7 @@ CREATURES = (
     creature(14883, "Voodoo Slave", "trash", spawns=9),  # L60 elite paladin
     creature(14989, "Poisonous Cloud", "trash", summoned_by=("creature 11357 smart cast 24319",)),  # L60 normal warrior
     creature(15009, "Voodoo Spirit", "trash", summoned_by=("creature 11831 smart cast 24052",)),  # L60 elite warrior
-    creature(15043, "Zulian Crocolisk", "trash", spawns=59),  # L59-60 elite warrior
+    creature(15043, "Zulian Crocolisk", "trash", spawns=54),  # L59-60 elite warrior
     creature(15067, "Zulian Stalker", "trash", spawns=1),  # L61 elite warrior
     creature(15111, "Mad Servant", "trash", spawns=14),  # L61 elite paladin
     creature(15141, "Portal of Madness", "trash", summoned_by=(  # L1 normal warrior

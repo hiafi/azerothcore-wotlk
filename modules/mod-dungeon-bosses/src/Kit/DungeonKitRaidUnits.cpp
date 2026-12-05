@@ -398,6 +398,9 @@ namespace DungeonKit
         _track = Raid::MeterTrack(_spec.max, _spec.wrap, _spec.thresholds);
         _active = true;
         unit->setPowerType(_spec.power);
+        // The meter is the only writer: a template with UNIT_FLAG2_REGENERATE_POWER (Mandokir 11382) would add 20
+        // energy every 2 s between reasserts and show the bar high (R-W2-A m2). End turns regeneration back on.
+        unit->SetRegeneratingPower(false);
         Show(unit);
     }
 
@@ -427,6 +430,7 @@ namespace DungeonKit
             return;
         if (unit->getPowerType() != _spec.power)
             unit->setPowerType(_spec.power);
+        unit->SetRegeneratingPower(false);
         Show(unit);
     }
 
@@ -467,5 +471,6 @@ namespace DungeonKit
             unit->RemoveAurasDueToSpell(_spec.mirrorAura);
         if (_templatePower)
             unit->setPowerType(*_templatePower);
+        unit->SetRegeneratingPower(true);      // the engine default (no kit boss turns it off on its own)
     }
 }

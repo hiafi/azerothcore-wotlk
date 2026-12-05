@@ -10,6 +10,7 @@
 
 using namespace ZulGurubRework;
 using namespace ZgVenoxisHardMode;
+namespace HM = ZgVenoxisHardMode;
 
 namespace
 {
@@ -117,6 +118,38 @@ int main()
         ++blessings;
     CHECK(splashes == 3u);
     CHECK(blessings == 6u);
+
+    // ---- the tank spot off the growing clouds (ORCH F item; D2's SetTankSpot hook) ----
+    {
+        namespace VX = ZgVenoxis;
+        auto floor = [](float, float) { return true; };
+        std::vector<HM::Disc> clouds;
+        // No cloud near: the best disc stays clear.
+        CHECK(!HM::CloudWithin(clouds, VX::kBestDisc.x, VX::kBestDisc.y, HM::Tune::kTankSpotMoveAtYd));
+        // A 12 yd cloud grown over the best disc: the move fires, and the new spot clears every cloud by 9 yd,
+        // inside the shelf (less its 6 yd edge), as near the old spot as the grid allows.
+        clouds.push_back(HM::Disc{ VX::kBestDisc.x + 4.f, VX::kBestDisc.y, 12.f });
+        clouds.push_back(HM::Disc{ VX::kBestDisc.x - 20.f, VX::kBestDisc.y + 5.f, 8.f });
+        CHECK(HM::CloudWithin(clouds, VX::kBestDisc.x, VX::kBestDisc.y, HM::Tune::kTankSpotMoveAtYd));
+        std::optional<HM::Disc> const spot = HM::ClearTankSpot(clouds, VX::kBestDisc.x, VX::kBestDisc.y,
+            VX::kBestDisc.x, VX::kBestDisc.y, VX::kShelfRadiusYd, floor);
+        CHECK(spot.has_value());
+        if (spot)
+        {
+            CHECK(!HM::CloudWithin(clouds, spot->x, spot->y, HM::Tune::kTankSpotClearYd));
+            float const fromCentre = std::hypot(spot->x - VX::kBestDisc.x, spot->y - VX::kBestDisc.y);
+            CHECK(fromCentre <= VX::kShelfRadiusYd - HM::Tune::kTankSpotEdgeYd);
+            CHECK(fromCentre <= 4.f + 12.f + HM::Tune::kTankSpotClearYd + HM::Tune::kTankSpotGridYd);
+        }
+        // Off the floor everywhere, or the shelf covered: nullopt (the spot stays).
+        CHECK(!HM::ClearTankSpot(clouds, 0.f, 0.f, VX::kBestDisc.x, VX::kBestDisc.y, VX::kShelfRadiusYd,
+            [](float, float) { return false; }));
+        std::vector<HM::Disc> covered{ HM::Disc{ VX::kBestDisc.x, VX::kBestDisc.y, 40.f } };
+        CHECK(!HM::ClearTankSpot(covered, 0.f, 0.f, VX::kBestDisc.x, VX::kBestDisc.y, VX::kShelfRadiusYd, floor));
+        // The move margin is the park's own radius; the new spot keeps more (growth headroom).
+        CHECK(HM::Tune::kTankSpotMoveAtYd == VX::kTankSpotRadiusYd);
+        CHECK(HM::Tune::kTankSpotClearYd > HM::Tune::kTankSpotMoveAtYd);
+    }
 
     return Report("zg_venoxis_hard_mode_test");
 }

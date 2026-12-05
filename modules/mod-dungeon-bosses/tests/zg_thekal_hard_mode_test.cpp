@@ -155,5 +155,16 @@ int main()
     // Lor'Khan's Lick Wounds and Bloodletting never start together (17 + 25k = 18 + 30j has no whole solution).
     CHECK(meet(T::kLickFirstMs, T::kLickEveryMs, T::kBloodlettingFirstMs, T::kBloodlettingEveryMs) == 0);
 
+    // ---- the Lor'Khan tiger's tank spot (ORCH F item: D4's Zath spot was 33 yd from Thekal's, past taunt range) ----
+    {
+        ZgThekal::Spot const& a = ZgThekal::kThekalTankSpot;
+        ZgThekal::Spot const& b = HM::kLorkhanTigerSpot;
+        float const apart = std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+        CHECK(apart + HM::kTradeSlackYd <= HM::kTauntRangeYd);     // the trade's taunt reaches at the worst stance
+        CHECK(apart >= 10.f + 5.f);                                // Force Punch's 10 yd circle stays off his tank
+        CHECK(b.x > ZgThekal::kArenaHallMin.x && b.x < ZgThekal::kArenaHallMax.x);
+        CHECK(b.y > ZgThekal::kArenaHallMin.y && b.y < ZgThekal::kArenaHallMax.y);
+    }
+
     return Report("zg_thekal_hard_mode_test");
 }

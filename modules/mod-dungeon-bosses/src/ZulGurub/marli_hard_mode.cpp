@@ -319,12 +319,12 @@ public:
         }
     }
 
-    void OnDamageTaken(MarliFight& fight, Unit* attacker, uint32& damage) override
+    void OnDamageTaken(MarliFight& fight, Unit* attacker, uint32& damage, DamageEffectType type) override
     {
-        // D3's hook carries no damage type: her hits are never grouped with the Avatar's (a cleave over both counts
-        // twice; a shared-file request asks for the type).
+        // The real damage type (as the Avatar's AI passes): a cleave or an AoE over both bodies merges into one cast
+        // and counts once on the shared bar (R-PRI-A M1, D3H request 3a).
         if (_pool)
-            _pool->DamageTaken(fight.Marli(), attacker, damage, NODAMAGE);
+            _pool->DamageTaken(fight.Marli(), attacker, damage, type);
     }
 
     void OnWrap(MarliFight& fight, std::vector<Player*> const& /*wrapped*/) override
@@ -915,7 +915,8 @@ private:
                 dest = itsTankAt;
             else if (next < spots.size())
                 dest = cand[spots[next++]];
-            DungeonKit::JumpTo(p, FloorAt(marli, dest), HM::Tune::kHaulSpeedXY, HM::Tune::kHaulMinSpeedZ,
+            Position const to = FloorAt(marli, dest);
+            DungeonKit::JumpTo(p, to, HM::HaulSpeed(p->GetExactDist2d(to)), HM::Tune::kHaulMinSpeedZ,
                 HM::SPELL_INTO_THE_NEST, source);
             ++hauled;
         }

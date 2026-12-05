@@ -437,7 +437,9 @@ class ZulGurubItemEffectsTest(unittest.TestCase):
             self.assertEqual(self.procs[spell_id]["ProcFlags"], int(self._raw(spell_id)["ProcTypeMask"]), spell_id)
             self.assertEqual(self.procs[spell_id]["SpellFamilyName"], 0, spell_id)
             self.assertEqual(self.procs[spell_id]["HitMask"], HIT_MASKS.get(spell_id, 0x3), spell_id)
-            self.assertEqual(self.procs[spell_id]["SpellPhaseMask"], 0x2, spell_id)
+            # The hit phase, except on taken-hit flags (Bulwark), where LoadSpellProcs ignores a phase mask and logs
+            # "won't be used" at boot (R-LOOT m2).
+            self.assertEqual(self.procs[spell_id]["SpellPhaseMask"], 0 if spell_id == BULWARK else 0x2, spell_id)
             self.assertEqual(self.procs[spell_id]["AttributesMask"], 0, spell_id)  # triggered spells never proc
 
     # --- the list effects ------------------------------------------------------------------------------------------

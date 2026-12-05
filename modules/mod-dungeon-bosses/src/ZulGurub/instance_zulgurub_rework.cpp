@@ -137,6 +137,10 @@ public:
             SetBossNumber(kBossCount);
             LoadDoorData(doorData);
             LoadObjectData(creatureData, gameObjectData);
+            // R-INST M1: the DB bosses stay down on the dynamic respawn path while their slot is DONE, from the first
+            // respawn pass of a reloaded map (BossAI::CanRespawn holds the compat path once the dead boss exists).
+            for (BossSpawn const& spawn : kBossSpawns)
+                RegisterBossSpawn(spawn.guid, spawn.slot);
         }
 
         // ------------------------------------------------------------------------------------------------------------
@@ -151,9 +155,9 @@ public:
             {
                 case NPC_SPAWN_OF_MARLI:
                     // Stock: a hatched spider is handed to Mar'li's AI (her summons; the frame zones it in while she
-                    // fights).
+                    // fights). A Spawn Mar'li summoned herself (D3) already reached her JustSummoned: not twice.
                     if (Creature* marli = GetCreature(DATA_MARLI))
-                        if (marli->IsAIEnabled && marli->AI())
+                        if (marli->IsAIEnabled && marli->AI() && !SummonedBy(creature, marli))
                             marli->AI()->JustSummoned(creature);
                     break;
                 case NPC_GAHZRANKA:
@@ -202,6 +206,14 @@ public:
         bool SetBossState(uint32 id, EncounterState state) override
         {
             uint32 const before = id < kBossCount ? Slot(id) : uint32(TO_BE_DECIDED);
+            // R-INST M1, m2: a DONE kill stays DONE (a boss standing again inside the save, the Speaker's SPECIAL on a
+            // dead Mandokir); only the GM's `.dbtest zg boss` reopens it. The loading writes (Load, Settle) bypass
+            // this through the base.
+            if (id < kBossCount && !SlotWriteAllowed(id, before, uint32(state), _gmSlotWrite))
+            {
+                LOG_DEBUG(kLog, "zg instance: refused {} ({}) DONE -> {}", id, kBossNames[id], uint32(state));
+                return false;
+            }
             if (!InstanceScript::SetBossState(id, state))
                 return false;
             OnSlotChanged(id, before, state);
@@ -242,7 +254,9 @@ public:
                     if (slot < kBossCount && state < TO_BE_DECIDED)
                     {
                         LOG_WARN(kLog, "zg instance gm sets boss state {} ({}) to {}", slot, kBossNames[slot], state);
+                        _gmSlotWrite = true;
                         SetBossState(slot, EncounterState(state));
+                        _gmSlotWrite = false;
                     }
                     return;
                 }
@@ -375,6 +389,12 @@ public:
             for (uint32 i = 0; i < kBossCount; ++i)
                 states[i] = Slot(i);
             return states;
+        }
+
+        static bool SummonedBy(Creature const* creature, Creature const* summoner)
+        {
+            TempSummon const* summon = creature->ToTempSummon();
+            return summon && summon->GetSummonerGUID() == summoner->GetGUID();
         }
 
         bool Heroic() const
@@ -599,6 +619,7 @@ public:
 
         EventMap events;
         bool _settled = false;
+        bool _gmSlotWrite = false;      // DATA_GM_SLOT's write in flight: past the kill-sticks guard
 
         // Saved run data
         uint32 _offerings = 0;          // bit = Loa

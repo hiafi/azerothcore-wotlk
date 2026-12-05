@@ -424,8 +424,8 @@ undertow_215986 = spell(
     effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON_LURE,
     notes=f'{_D7}, GZ12 (heroic): at the ebb everyone standing in water is dragged 15 yd toward the lake, one jump '
-          'to a point (DungeonKit::JumpTo, the Spell::EffectPullTowards arc); this is the look he casts on each (SV '
-          '7294). No effect.',
+          'to a point (DungeonKit::JumpTo, the Spell::EffectPullTowards arc); the Frozen stay in their ice (as for '
+          'the Slam and the geysers; review fix R-W2-A m3). This is the look he casts on each (SV 7294). No effect.',
     raw_overrides=kit_raw('The undertow drags you toward the river.', instant=True, SpellVisualID_1=GZ_UNDERTOW,
                           AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )

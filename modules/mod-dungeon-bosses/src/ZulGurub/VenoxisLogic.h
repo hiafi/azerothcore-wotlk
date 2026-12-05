@@ -237,6 +237,7 @@ namespace ZgVenoxis
         float constexpr kConsecratedPct = 20.f;
         std::uint32_t constexpr kConsecratedVenomOff = 1;
         float constexpr kConsecratedLook8AtYd = 7.f;            // ground this wide or wider wears the 8 yd rung
+        float constexpr kConsecratedLook8Yd = 8.f;              // the 8 yd rung's own radius (SV 90512)
 
         // VX10 Venom spills (heroic): a dead player leaves a cloud; their stacks jump to everyone within 10 yd.
         float constexpr kSpillRadiusYd = 10.f;
@@ -308,6 +309,13 @@ namespace ZgVenoxis
     inline std::uint32_t PoisonNovaEveryMs(bool heroic)
     {
         return heroic ? Tune::kHeroicPoisonNovaEveryMs : Tune::kPoisonNovaEveryMs;
+    }
+
+    // VX9 (H, D2H's grown clouds): holy ground wider than the 8 yd rung scales its stalker so the look reaches the
+    // edge the damage does (R-PRI-A m4: a 20 yd burned cloud showed an 8 yd disc).
+    inline float ConsecratedLookScale(float radius)
+    {
+        return radius > Tune::kConsecratedLook8Yd ? radius / Tune::kConsecratedLook8Yd : 1.f;
     }
 
     inline float NovaPct(bool heroic)

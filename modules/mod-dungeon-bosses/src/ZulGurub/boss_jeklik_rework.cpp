@@ -1213,13 +1213,11 @@ private:
     // JK8
     void CastFlay()
     {
+        // JK8 "a random player": her tank included (rule 13 names no exemption; R-PRI-A m5).
         std::vector<Player*> pool;
-        Unit const* tank = me->GetVictim();
         for (Player* p : FightPlayers())
-            if (p != tank && me->GetExactDist2d(p) <= Tune::kFlayRangeYd && me->IsWithinLOSInMap(p))
+            if (me->GetExactDist2d(p) <= Tune::kFlayRangeYd && me->IsWithinLOSInMap(p))
                 pool.push_back(p);
-        if (pool.empty() && tank && tank->IsPlayer())
-            pool.push_back(const_cast<Unit*>(tank)->ToPlayer());
         if (pool.empty())
         {
             LogCycle("flay", "no target");
@@ -1838,11 +1836,18 @@ private:
         uint32 const count = Targets(Tune::kBatsPerK);
         std::vector<Player*> players = FightPlayers();
         uint32 summoned = 0;
+        float const herFloor = FloorZ(me, me->GetPositionX(), me->GetPositionY(), me->GetPositionZ());
         for (uint32 i = 0; i < count; ++i)
         {
             float const a = kTwoPi * float(i) / float(std::max<uint32>(count, 1));
-            float const x = me->GetPositionX() + Tune::kBatSpawnRingYd * std::cos(a);
-            float const y = me->GetPositionY() + Tune::kBatSpawnRingYd * std::sin(a);
+            float x = me->GetPositionX() + Tune::kBatSpawnRingYd * std::cos(a);
+            float y = me->GetPositionY() + Tune::kBatSpawnRingYd * std::sin(a);
+            float const floor = me->GetMap()->GetHeight(me->GetPhaseMask(), x, y, herFloor + 8.f, true, 40.f);
+            if (floor <= INVALID_HEIGHT || std::fabs(floor - herFloor) > Tune::kBatRingFloorDzYd)
+            {
+                x = me->GetPositionX();     // no floor there, or the hill: over her
+                y = me->GetPositionY();
+            }
             float const z = FloorZ(me, x, y, me->GetPositionZ()) + Tune::kBatSpawnHeightYd;
             Creature* bat = me->SummonCreature(NPC_JEKLIK_BAT, Position(x, y, z, a), TEMPSUMMON_CORPSE_TIMED_DESPAWN,
                 5000);

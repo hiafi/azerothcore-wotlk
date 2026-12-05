@@ -99,6 +99,11 @@ class ThekalHardModeDataTest(unittest.TestCase):
         for spell_id in (215770, 215775):
             with self.subTest(spell=spell_id):
                 self.assertTrue(int(self.spells[spell_id]["raw_overrides"]["AttributesEx3"]) & IGNORE_CASTER_MODIFIERS)
+        # R-PRI-B M1: the Physical percents ignore armor (exact on cloth and plate, as D4's and D5-D7's).
+        custom = {int(r["spell_id"]): int(r["attributes"]) for r in self.reg.custom_attrs}
+        for spell_id in (215770, 215774, 215775):
+            with self.subTest(spell=spell_id):
+                self.assertTrue(custom.get(spell_id, 0) & 0x00008000)
 
     def test_lick_wounds_is_a_kick(self):
         lick = self.spells[215771]

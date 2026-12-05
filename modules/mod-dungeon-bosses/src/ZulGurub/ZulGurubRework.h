@@ -159,6 +159,42 @@ namespace ZulGurubRework
         return IsHardModeKillSlot(killSlot) ? killSlot - kHardModeSlotBase : kBossCount;
     }
 
+    // A kill that sticks (R-INST M1, m2): an encounter slot (0-9) or a hard mode kill slot (13-18) that is DONE stays
+    // DONE against every write but the GM's (`.dbtest zg boss`, DATA_GM_SLOT), so a boss that stands again inside the
+    // save (a respawn, BossAI::_Reset's NOT_STARTED) or a stock script's late write (the Vilebranch Speaker's SPECIAL
+    // on a dead Mandokir) never reopens the encounter, its loot or its aspect. Lor'Khan, Zath and Ohgan (10-12) are
+    // bookkeeping slots and move freely (Mandokir's Reset sets Ohgan back to NOT_STARTED).
+    constexpr bool KillSticks(std::uint32_t slot)
+    {
+        return IsEncounterSlot(slot) || IsHardModeKillSlot(slot);
+    }
+
+    constexpr bool SlotWriteAllowed(std::uint32_t slot, std::uint32_t before, std::uint32_t state, bool gm)
+    {
+        return gm || !KillSticks(slot) || before != DungeonKit::State::Done || state == DungeonKit::State::Done;
+    }
+
+    // The DB-spawned bosses (creature guids; the same rows on normal and heroic, spawnMask 5) and their slots. The
+    // instance registers them with the respawn hold (InstanceScript::RegisterBossSpawn) when it is created, so a
+    // dynamic respawn after a map reload stays down while the slot is DONE even before the dead boss's AI exists
+    // (BossAI registers its own spawn only once it is built). The S0 rev gives them the weekly 604,800 s respawn.
+    // Arlokk, Gahz'ranka and the Edge are summoned (no spawn row; the restore path refuses a DONE slot).
+    struct BossSpawn
+    {
+        std::uint32_t guid;
+        std::uint32_t slot;
+    };
+
+    inline std::array<BossSpawn, 7> constexpr kBossSpawns{ {
+        { 49199, DATA_JEKLIK },
+        { 49194, DATA_VENOXIS },
+        { 49258, DATA_MARLI },
+        { 49310, DATA_THEKAL },
+        { 49286, DATA_MANDOKIR },
+        { 49655, DATA_JINDO },
+        { 49678, DATA_HAKKAR },
+    } };
+
     // The slot whose DungeonEncounter bit is `bit` (kEncounterCount when none).
     constexpr std::uint32_t SlotOfEncounterBit(std::uint32_t bit)
     {

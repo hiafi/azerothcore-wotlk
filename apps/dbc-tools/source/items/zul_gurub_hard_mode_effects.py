@@ -1083,15 +1083,16 @@ bulwark_of_the_five_loa_216469 = _equip_aura(
     '$216473s1 or Shadra reduces your damage taken by $216474s1%.',
     _ICON_SHIELD_BLOCK,
     'Zul\'Gurub hard mode, Bulwark of the Five Loa (Hakkar, shield), the Equip: a passive aura with a proc. '
-    'spell_proc: taken melee and ranged swings and abilities (0x2A8), hit phase, BLOCK outcomes only (0x40, partial '
+    'spell_proc: taken melee and ranged swings and abilities (0x2A8), any phase, BLOCK outcomes only (0x40, partial '
     'or full), 20%, 30 s internal cooldown (three times the aid: one loa at a time), about one loa every 40 s for a '
     'tank blocking every few seconds (about a quarter uptime). spell_zg_item_bulwark_of_the_five_loa: the wearer '
     'alive and in combat; one of 216470-216474 at random (G-15 A).',
     proc_type_mask=_TAKEN_HITS, proc_chance=int(_BULWARK_CHANCE),
 )
+# No SpellPhaseMask: taken-hit flags are outside REQ_SPELL_PHASE_PROC_FLAG_MASK, so a phase mask is ignored and
+# LoadSpellProcs logs "won't be used" at every boot (R-LOOT m2).
 procs_on(bulwark_of_the_five_loa_216469, proc_flags=_TAKEN_HITS, spell_type_mask=_PROC_SPELL_TYPE_DAMAGE,
-         spell_phase_mask=_PROC_SPELL_PHASE_HIT, hit_mask=_PROC_HIT_BLOCK, chance=_BULWARK_CHANCE,
-         cooldown_ms=_BULWARK_ICD_MS)
+         hit_mask=_PROC_HIT_BLOCK, chance=_BULWARK_CHANCE, cooldown_ms=_BULWARK_ICD_MS)
 scripted_by(bulwark_of_the_five_loa_216469, 'spell_zg_item_bulwark_of_the_five_loa')
 
 # --- Scepter of the Soulflayer (mace, main hand, Equip) --------------------------------------------------------------

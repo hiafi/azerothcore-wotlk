@@ -362,6 +362,14 @@ namespace ZgArlokk
         return PerK(clamped, Tune::kClonePerK);
     }
 
+    // AR2 / AR10: when the bots' sweep (BM-Z2 Search) stops. Normal: once she is found (the bots go to the strike).
+    // Heroic: an unfound clone's Shadow Pounce lane is unseen but lands, and every lane crosses the Ravage stack at the
+    // Mark, so the sweep runs on until every clone is found too (R-PRI-B M2); the lanes' lock ends it either way.
+    inline bool SweepDone(bool heroic, bool herFound, std::uint32_t clonesUnfound, bool locked)
+    {
+        return locked || (herFound && (!heroic || clonesUnfound == 0));
+    }
+
     // AR6: the cycle's pack (cycle 0 is the pull's): 1 per 4 (H 1 per 3) plus one a cycle, capped (rule 26).
     inline std::uint32_t PackCount(std::uint32_t clamped, bool heroic, std::uint32_t cycle)
     {

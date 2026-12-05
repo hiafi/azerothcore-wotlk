@@ -16,6 +16,14 @@ DELETE FROM `creature_addon` WHERE `guid` IN (49656, 49658, 49659, 49662, 49663,
 DELETE FROM `creature` WHERE `id` IN (11340, 11352, 11357, 11359, 11389, 11830, 15043) AND `guid` IN (49656, 49658,
     49659, 49662, 49663, 49664, 49665, 49669, 49676, 49706, 49709, 51421, 51422, 51423, 51427, 51428, 51429);
 
+-- Review fix (R-W2-A m4, s7 #15 A): the elites at the arena's edge go too (SELECT 2026-12-04, all spawnMask 1, standing
+-- still, no formation, path, pool, link, game event or guid SmartAI row): the Gurubashi Berserker 49677 8.5 yd west of
+-- the west edge, and the crocolisk pack 91513-91517 just off the north-east corner, in the dry strip where the heroic
+-- Undertow lands band 1. The pack south of the back edge (49657, 49660, 49661) and the crocolisks 49707 / 49708 east
+-- of it stay as pre-clear trash (STAGE-D7 Q10).
+DELETE FROM `creature_addon` WHERE `guid` IN (49677, 91513, 91514, 91515, 91516, 91517);
+DELETE FROM `creature` WHERE `id` IN (11352, 15043) AND `guid` IN (49677, 91513, 91514, 91515, 91516, 91517);
+
 -- His lines (SPEC "Lines"): he has no stock lines, so these are new groups from 0; raid boss emotes (type 41) reaching
 -- the whole instance (TextRange 3, Df-27).
 DELETE FROM `creature_text` WHERE `CreatureID` = 15114 AND `GroupID` BETWEEN 0 AND 6;

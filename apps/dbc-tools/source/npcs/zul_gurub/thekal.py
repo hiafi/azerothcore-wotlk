@@ -73,7 +73,8 @@ from lib.dsl.dungeon_kit import (
     cast_bar,
     self_visual,
 )
-from lib.dsl.registry import creature_model, creature_template, creature_template_columns, scripted_by, spell
+from lib.dsl.registry import creature_model, creature_template, creature_template_columns, custom_attr, scripted_by, \
+    spell
 
 from ._common import (
     ATTR0_AURA_IS_DEBUFF,
@@ -229,6 +230,7 @@ _DEFENSE_MELEE = 2
 _INTERRUPT_KICK = 15                    # SpellInterruptFlags: movement, pushback, interrupt, auto attack
 _PREVENTION_SILENCE = 1
 _FLAGS_EXTRA_NO_XP = 0x40
+_CU_IGNORE_ARMOR = 0x00008000           # SPELL_ATTR0_CU_IGNORE_ARMOR: Unit::IsDamageReducedByArmor skips it
 _IMMUNITY_STUN_SILENCE_OPEN = -225      # Zath's stock set: stun and silence not immune, sleep immune
 _ICON_FRENZY = 169
 
@@ -669,6 +671,15 @@ lost_to_the_tiger_215738 = _aura_self(
 spirit_rise_215739 = self_visual(
     SPELL_SPIRIT_RISE, 'The Oath Calls', TK_REVIVE,
     f'{_D4}, TK17: a troll spirit rising (SV 7220).')
+
+# Every Physical percent hit and bleed ignores armor (SPELL_ATTR0_CU_IGNORE_ARMOR, D5-D7's convention: the percent is
+# exact on cloth and plate; without it Mortal Cleave's 40% lands near 17% on a plate tank).
+PHYSICAL_PERCENT_SPELLS = (
+    bladestorm_hit_215705, rend_215707, mortal_cleave_215716, pounce_hit_215726, pounce_splash_215727,
+    force_punch_hit_215730, roar_215732, lacerate_215733, guardian_leap_hit_215735,
+)
+for _physical in PHYSICAL_PERCENT_SPELLS:
+    custom_attr(_physical, _CU_IGNORE_ARMOR)
 
 # The Guardians' leap look (SV 29) is the jump itself; TK_LEAP is listed for the playtest's eye list.
 _UNUSED_LOOKS = (TK_LEAP,)

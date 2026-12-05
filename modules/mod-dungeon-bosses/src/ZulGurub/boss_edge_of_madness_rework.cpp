@@ -548,6 +548,9 @@ protected:
         // Normal: the body is Gri'lek again for the next pull (Df-16: it waits at its home).
         if (!died && me->GetEntry() != NPC_GRILEK)
             me->UpdateEntry(NPC_GRILEK);
+        // Gri'lek's Avatar half speed goes with the fight (R-W2-A n2: a heroic wipe, or a normal one in his form,
+        // kept it on the walk home; UpdateEntry resets it only on a form change).
+        me->SetSpeed(MOVE_RUN, me->GetCreatureTemplate()->speed_run);
         me->SetReactState(REACT_AGGRESSIVE);
         _arena.Reset();
         Log("end", Acore::StringFormat("why={} mode={} forms={} chases={} catches={} sleeps={} woken={} illusions={} "
@@ -1078,6 +1081,21 @@ private:
             }
             _f.lucid.insert(p->GetGUID());
         }
+        // Heroic sleepers have no timer: each one still asleep gets a new Stack naming this round's Lucid (R-W2-A
+        // M1: the old one ran out with its round and named the old Lucid, so no bot would ever wake them).
+        if (_f.heroic)
+        {
+            uint32 restacked = 0;
+            for (Sleeper& s : _f.sleepers)
+                if (Player* p = ObjectAccessor::GetPlayer(*me, s.player))
+                    if (p->IsAlive() && p->HasAura(SPELL_SLEEP))
+                    {
+                        StackSleeper(s, p);
+                        ++restacked;
+                    }
+            if (restacked)
+                Log("lucid-restack", Acore::StringFormat("sleepers={} lucid={}", restacked, _f.lucid.size()));
+        }
         Creature* speaker = Body(Champion::Hazzarah);
         if (speaker && speaker != me && speaker->IsAIEnabled)
             speaker->AI()->Talk(TEXT_SLEEP);
@@ -1139,6 +1157,20 @@ private:
         }
     }
 
+    // The bots' guidance to a sleeper: a Stack on them for the current Lucid only (any older one goes first).
+    void StackSleeper(Sleeper& s, Player* p)
+    {
+        if (s.stack)
+            Mechanic::Cancel(me, s.stack);
+        s.stack = {};
+        MechanicRef stack = Mechanic::Stack(me, p, Tune::kWakeRadiusYd, Ms(SleeperStackMs(_f.heroic)));
+        if (stack.IsValid())
+        {
+            stack.Eligible(Only(_f.lucid)).NoTelegraph().Tag(TAG_LUCID);
+            s.stack = stack.Handle();
+        }
+    }
+
     void Sleep(uint32 now)
     {
         uint32 slept = 0;
@@ -1159,13 +1191,7 @@ private:
             }
             Sleeper s;
             s.player = p->GetGUID();
-            MechanicRef stack = Mechanic::Stack(me, p, Tune::kWakeRadiusYd,
-                Ms(_f.heroic ? Tune::kHeroicSleepEveryMs : Tune::kSleepMs));
-            if (stack.IsValid())
-            {
-                stack.Eligible(Only(_f.lucid)).NoTelegraph().Tag(TAG_LUCID);
-                s.stack = stack.Handle();
-            }
+            StackSleeper(s, p);
             _f.sleepers.push_back(s);
             ++slept;
         }

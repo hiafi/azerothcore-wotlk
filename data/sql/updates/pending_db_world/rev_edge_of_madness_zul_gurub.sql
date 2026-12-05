@@ -11,8 +11,8 @@ UPDATE `gameobject_template` SET `ScriptName` = 'go_zg_edge_brazier' WHERE `entr
 -- The lines (SPEC "Lines"; none of the four had a stock line, so the groups start at 0, rule 35): yells (type 14) and
 -- raid boss emotes (type 41) reaching the whole instance (TextRange 3, Df-27). On normal one body changes entry, so
 -- each form's own lines sit on its own entry; on heroic the other three bodies are 301473-301475.
-DELETE FROM `creature_text` WHERE `CreatureID` IN (15082, 15083, 15084, 15085, 301473, 301474, 301475)
-    AND `GroupID` BETWEEN 0 AND 6;
+DELETE FROM `creature_text` WHERE `CreatureID` BETWEEN 15082 AND 15085 AND `GroupID` BETWEEN 0 AND 6;
+DELETE FROM `creature_text` WHERE `CreatureID` BETWEEN 301473 AND 301475 AND `GroupID` BETWEEN 0 AND 6;
 INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
     `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (15082, 0, 0, 'The brazier roars. Four names burn on the tablets.', 41, 0, 100, 0, 0, 0, 0, 3,

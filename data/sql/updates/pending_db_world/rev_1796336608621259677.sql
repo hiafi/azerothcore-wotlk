@@ -113,3 +113,15 @@ DELETE FROM `disables` WHERE `sourceType` = 0 AND `entry` IN (24692, 24693);
 INSERT INTO `disables` (`sourceType`, `entry`, `flags`, `params_0`, `params_1`, `comment`) VALUES
 (0, 24692, 2, '', '', 'Zul''Gurub build: Hakkar Power retired (ruling 9)'),
 (0, 24693, 2, '', '', 'Zul''Gurub build: Hakkar Power Down retired (ruling 9)');
+
+-- R-INST M1: the bosses respawn on the weekly lockout (s7 #1 B, 604,800 s, as MC and BWL), not the stock 3 days, so a
+-- boss killed in a save stays down until the save resets. The instance also keeps a DONE encounter slot DONE and
+-- registers these spawns with the respawn hold (ZulGurubRework.h kBossSpawns). In order: Jeklik, Venoxis, Mar'li,
+-- Thekal, Mandokir, Jin'do, Hakkar.
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49199 AND `id` = 14517;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49194 AND `id` = 14507;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49258 AND `id` = 14510;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49310 AND `id` = 14509;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49286 AND `id` = 11382;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49655 AND `id` = 11380;
+UPDATE `creature` SET `spawntimesecs` = 604800 WHERE `guid` = 49678 AND `id` = 14834;

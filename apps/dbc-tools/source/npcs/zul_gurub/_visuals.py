@@ -114,13 +114,13 @@ def disc_scale(radius_yards: float) -> float:
 # creature_model_info the patch SQL sets (radius, reach), AT OBJECT SCALE 1; here so the boss files and tests read one
 # source. Stock form displays whose rows are 0 / 0 today (VR flag 11, Df-26), and the new displays.
 MODEL_INFO_BAT_FORM = (1.5, 3.5)            # CDI 15191
-MODEL_INFO_SNAKE_FORM = (0.9, 3.0)          # CDI 15102
+MODEL_INFO_SNAKE_FORM = (0.9, 3.0)          # CDI 15102: NOT written (shared with 28151; R-INST m3), stays 0 / 0
 MODEL_INFO_SPIDER_FORM = (2.2, 5.0)         # CDI 15226
 MODEL_INFO_THEKAL_TIGER = (1.6, 3.0)        # CDI 14792
 MODEL_INFO_PANTHER_FORM = (1.3, 2.6)        # CDI 15013
-MODEL_INFO_COBRA = (1.5, 2.5)               # CDI 14558: at Hethiss's object scale 2.0 it is 3.0 / 5.0
+MODEL_INFO_COBRA = (1.5, 2.5)               # CDI 14558: NOT written (shared with Serpent 18740), stays 0 / 0
 MODEL_INFO_TROLL_FORM = (0.43, 2.1)         # the priest and priestess trolls x1.4 (Df-26: Arlokk's copy 90929)
-MODEL_INFO_TIGER_SPIRIT = (1.4, 2.6)        # CDI 28871 SpectralTigerFeral purple x2.0
+MODEL_INFO_TIGER_SPIRIT = (1.4, 2.6)        # CDI 28871: NOT written (shared with Gondria 33776), stays 0 / 0
 MODEL_INFO_WUSHOOLAY = (0.612, 3.0)         # CDI 15269 had reach 0: a troll x2.0
 MODEL_INFO_LASHER_ILLUSION = (1.5, 3.0)     # CDI 15296 had 0 / 0
 MODEL_INFO_FLAT = (0.5, 0.5)                # the void disc: melee must not see it

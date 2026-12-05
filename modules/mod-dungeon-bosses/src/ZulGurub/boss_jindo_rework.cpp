@@ -262,6 +262,7 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
         c.tank = IsTank(p);
         c.carrier = IsCarrier(p);
         c.frog = p->HasAura(SPELL_HEX);
+        c.room = DelusionsRoom(p);
         return c;
     }
 
@@ -324,7 +325,33 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
             _f.carriers.size()));
     }
 
-    // The pass spell (SPELL_PASS, the item's use) landed on `catcher` (spell_zg_jindo_pass).
+    // The pass spell (SPELL_PASS, the item's use) landed on `catcher` (spell_zg_jindo_pass): queued, moved on the
+    // next update (DrainPasses). The spell is instant and reads its cast item after the hit, so the thrower's item
+    // must outlive the handler (R-W2-B B1).
+    void QueuePass(Player* thrower, Player* catcher)
+    {
+        if (!thrower || !catcher)
+        {
+            Log("pass-void", Acore::StringFormat("thrower={} catcher={}", thrower ? thrower->GetName() : "none",
+                catcher ? catcher->GetName() : "none"));
+            return;
+        }
+        if (!_f.passQueue.Push(thrower->GetGUID().GetRawValue(), catcher->GetGUID().GetRawValue()))
+            Log("pass-refused", Acore::StringFormat("{} -> {} (a pass already moving one of them)",
+                thrower->GetName(), catcher->GetName()));
+    }
+
+    // Every update, before anything else: the passes that landed since the last one.
+    void DrainPasses()
+    {
+        if (_f.passQueue.Empty())
+            return;
+        for (PassQueue::Pass const& pass : _f.passQueue.Take())
+            PassLanded(ObjectAccessor::GetPlayer(*me, ObjectGuid(pass.thrower)),
+                ObjectAccessor::GetPlayer(*me, ObjectGuid(pass.catcher)));
+    }
+
+    // A queued pass: the curse and the item move from `thrower` to `catcher` (never inside the pass spell).
     void PassLanded(Player* thrower, Player* catcher)
     {
         if (!thrower || !catcher || !_f.carriers.count(thrower->GetGUID()) || !InFight())
@@ -415,9 +442,45 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
                 me->AddAura(SPELL_DELUSIONS, p);
                 Log("delusions-restored", p->GetName());
             }
+            // A carrier cursed with full bags gets the item as soon as it fits (R-W2-B M2: without it they cannot
+            // pass); until then a notice every few seconds.
+            if (!p->HasItemCount(kItemDelusions, 1))
+            {
+                if (DelusionsRoom(p) && p->AddItem(kItemDelusions, 1))
+                    Log("delusions-item", Acore::StringFormat("{} (bags had room again)", p->GetName()));
+                else if (FightMs() >= c.roomNoticeAt)
+                {
+                    c.roomNoticeAt = FightMs() + Tune::kRoomNoticeMs;
+                    ChatHandler(p->GetSession()).SendNotification(std::string_view(
+                        "Make room in your bags for the Delusions of Jin'do, or you cannot pass them."));
+                }
+            }
         }
         for (std::size_t i = 0; i < gone.size(); ++i)
             JumpDelusions(gone[i].first, gone[i].second, whys[i]);
+        // Nobody carries (a pull from off the plateau, or a jump that found nobody): the pull's curse again (m2).
+        std::vector<Player*> const pickable = _f.carriers.empty() ? PickablePlayers() : std::vector<Player*>{};
+        if (RecurseDue(_f.carriers.size(), !_f.passQueue.Empty(), pickable.size()))
+        {
+            std::vector<uint64> const picks = PickCarriers(Candidates(pickable), CarrierCount(Clamped()));
+            for (uint64 raw : picks)
+                if (Player* p = PlayerByRaw(raw))
+                    GiveDelusions(p, "recurse");
+        }
+    }
+
+    // Every second: the item in no bag but a carrier's (R-W2-B m3: a carrier who logged out came back with it; a
+    // jump could not strip an offline player). Runs in the boss's update, never inside the pass spell.
+    void SweepStrayItems()
+    {
+        for (auto const& ref : me->GetMap()->GetPlayers())
+        {
+            Player* p = ref.GetSource();
+            if (!p || !p->IsInWorld() || _f.carriers.count(p->GetGUID()) || !p->HasItemCount(kItemDelusions, 1))
+                continue;
+            p->DestroyItemCount(kItemDelusions, 9, true);
+            Log("delusions-stray", Acore::StringFormat("{} held the item without the curse: taken", p->GetName()));
+        }
     }
 
     // Every second: each carrier's burn (a custom value: the reference row x the tick's percent; heroic grows faster).
@@ -830,8 +893,16 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
                 continue;
             next = now + Tune::kWardHealEveryMs;
             int32 const amount = int32(uint64(me->GetMaxHealth()) * WardHealPct(Heroic()) / 100);
-            c->CastCustomSpell(SPELL_WARD_HEAL, SPELLVALUE_BASE_POINT0, amount, me, true);
-            ++_f.heals;
+            SpellCastResult result = c->CastCustomSpell(SPELL_WARD_HEAL, SPELLVALUE_BASE_POINT0, amount, me, true);
+            // Unseen in the finale (216123, type 2) the ward cannot target him (R-W2-B m1): he takes the heal himself,
+            // the ward still its source.
+            if (result != SPELL_CAST_OK)
+                result = me->CastCustomSpell(SPELL_WARD_HEAL, SPELLVALUE_BASE_POINT0, amount, me, true, nullptr,
+                    nullptr, c->GetGUID());
+            if (result == SPELL_CAST_OK)
+                ++_f.heals;
+            else
+                Log("ward-heal-failed", Acore::StringFormat("result={}", uint32(result)));
         }
     }
 
@@ -853,8 +924,13 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
             ++frogs;
         }
         else if (tank)
+        {
+            // His tank is still a frog (R-W2-B M1): the swap event again, or the other bot tank never takes him.
+            if (SwapOffFrog(tank == me->GetVictim(), tank->HasAura(SPELL_HEX), _f.vanished))
+                swap = Mechanic::TauntSwapNow(me);
             Log("hex-seen-through", Acore::StringFormat("tank={} carrier={} frog={}", tank->GetName(),
                 IsCarrier(tank) ? 1 : 0, tank->HasAura(SPELL_HEX) ? 1 : 0));
+        }
         for (uint64 raw : PickHexExtra(Candidates(PickablePlayers()), HexExtraCount(Clamped(), Heroic())))
             if (Player* p = PlayerByRaw(raw))
             {
@@ -1065,7 +1141,13 @@ struct boss_jindo_rework : public DungeonKit::RaidBossAI
         me->SetReactState(REACT_AGGRESSIVE);
         if (Unit* top = SelectTarget(SelectTargetMethod::MaxThreat, 0))
             AttackStart(top);
-        LogCycle("finale-end", Acore::StringFormat("shown={}", wasShown ? 1 : 0));
+        // Back on a frog (the 50 s Hex fell in the vanish's tick, so its swap event lapsed: R-W2-B M1): the other tank
+        // takes him now.
+        Unit* victim = me->GetVictim();
+        bool swap = false;
+        if (SwapOffFrog(victim != nullptr, victim && victim->HasAura(SPELL_HEX), _f.vanished))
+            swap = Mechanic::TauntSwapNow(me);
+        LogCycle("finale-end", Acore::StringFormat("shown={} on_frog_swap={}", wasShown ? 1 : 0, swap ? 1 : 0));
     }
 
     // ---- JD8 the Brain Wash Totem -----------------------------------------------------------------------------------
@@ -1403,6 +1485,7 @@ protected:
 
     void OnBeat() override
     {
+        SweepStrayItems();
         BurnCarriers();
         ShockFromShades();
         HealFromWards();
@@ -1418,6 +1501,7 @@ protected:
     {
         if (!_arena.Update(me, diff))
             return;
+        DrainPasses();
         _f.pollMs += diff;
         if (_f.pollMs >= Tune::kSightPollMs)
         {
@@ -1468,6 +1552,7 @@ private:
         MechanicHandle job;         // the bots' Spot
         ObjectGuid jobUnit;
         uint32 jobUntil = 0;
+        uint32 roomNoticeAt = 0;    // full bags: the next "make room" notice
     };
 
     struct FightState
@@ -1478,6 +1563,7 @@ private:
         uint32 sightMs = 0;
         bool descriptorDirty = false;
         std::unordered_map<ObjectGuid, Carrier> carriers;
+        PassQueue passQueue;        // passes landed, moved on the next update (B1)
         std::vector<Unseen> unseen;
         std::vector<ObjectGuid> shades;
         std::unordered_map<ObjectGuid, uint32> shockAt;
@@ -1687,8 +1773,9 @@ class spell_zg_jindo_pass : public SpellScript
     {
         Player* thrower = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
         Player* catcher = GetHitUnit() ? GetHitUnit()->ToPlayer() : nullptr;
+        // Queued, never moved here: the spell still reads the thrower's item after this handler (R-W2-B B1).
         if (boss_jindo_rework* boss = JindoOf(GetCaster()))
-            boss->PassLanded(thrower, catcher);
+            boss->QueuePass(thrower, catcher);
     }
 
     void Register() override

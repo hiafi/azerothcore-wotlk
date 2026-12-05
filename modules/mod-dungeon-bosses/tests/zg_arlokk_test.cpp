@@ -140,6 +140,11 @@ int main()
             CHECK(CloneCount(sizes[i]) == clones[i]);
             CHECK(ScreenSlots(sizes[i], marks[i]) == screen[i]);
         }
+        // R-PRI-B M2: the sweep stops at her find on normal; on heroic only once the clones are found or at the lock.
+        CHECK(!SweepDone(false, false, 0, false) && SweepDone(false, true, 0, false));
+        CHECK(SweepDone(false, true, 2, false));
+        CHECK(!SweepDone(true, true, 2, false) && !SweepDone(true, false, 0, false) && SweepDone(true, true, 0, false));
+        CHECK(SweepDone(true, false, 4, true) && SweepDone(false, false, 0, true));
         // 45 prowlers in six cycles at 20 (0.36 million after GAP-1; the spec's 0.68); heroic 57 (0.46 million).
         std::uint32_t normal = 0;
         std::uint32_t heroic = 0;

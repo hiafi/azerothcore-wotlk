@@ -226,7 +226,12 @@ namespace
 
     void TestMaulAndShield()
     {
-        CHECK(!MaulSwaps(0) && !MaulSwaps(1) && MaulSwaps(2) && !MaulSwaps(3) && MaulSwaps(4) && MaulSwaps(6));
+        // Every second Maul on the same tank trades, whatever other stacks that tank took (R-PRI-B m1).
+        MaulHolderCount count;
+        CHECK(!count.Maul(1) && count.Maul(1));
+        CHECK(!count.Maul(2) && count.Maul(2));     // the other tank: 1, 2 of his own
+        CHECK(!count.Maul(1) && !count.Maul(2) && count.Maul(2));     // a taunt that did not take: restart on 2
+        CHECK(!count.Maul(1) && count.Maul(1) && !count.Maul(1));
         CHECK(!ShieldAtHalf(80001, 160000) && ShieldAtHalf(80000, 160000) && ShieldAtHalf(0, 160000));
         CHECK(!ShieldAtHalf(0, 0));
         CHECK(Near(ShadowstrikePct(false), 70.f) && Near(ShadowstrikePct(true), 90.f));

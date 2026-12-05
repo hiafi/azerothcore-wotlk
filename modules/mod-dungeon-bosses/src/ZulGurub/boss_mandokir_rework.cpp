@@ -361,6 +361,7 @@ namespace
         // MK11 / MK12 Ohgan
         ObjectGuid ohgan;
         bool ohganDead = false;
+        uint32 handBackAt = 0;                              // R-FW M1: the next hand back allowed
         std::vector<RaptorLeap> raptorLeaps;
 
         // MK13 (H)
@@ -747,13 +748,30 @@ protected:
             ApplyAddHealth(summon, Tune::kTributeHealth);
     }
 
-    void UpdateIdle(uint32 /*diff*/) override
+    void UpdateIdle(uint32 diff) override
     {
         if (_wipeReturn && !me->IsInEvadeMode() && me->IsAlive())
         {
             _wipeReturn = false;
             BackToLedge();
             return;
+        }
+        // R-W2-A m1: after an instance reload he reset before the Speaker loaded (dead, on its respawn time) and
+        // SPECIAL is not restored: look again while he waits, so he is never left immune on the ledge.
+        _speakerPollMs += diff;
+        if (_speakerPollMs >= Tune::kSpeakerPollMs)
+        {
+            _speakerPollMs = 0;
+            if (_ride == Ride::Waiting && AtLedge() && instance)
+            {
+                EncounterState const st = instance->GetBossState(kSlot);
+                Creature* speaker = ObjectAccessor::GetCreature(*me, instance->GetGuidData(kEntrySpeaker));
+                if (SpeakerRespawnDue(true, st == SPECIAL || st == DONE, speaker && !speaker->IsAlive()))
+                {
+                    speaker->Respawn(true);
+                    Log("ledge", "why=poll speaker_respawned=1");
+                }
+            }
         }
         if (_ride == Ride::Waiting && AtLedge() && instance && instance->GetBossState(kSlot) == SPECIAL)
             StartRide("speaker");
@@ -793,6 +811,7 @@ protected:
         ShowLevel();
         if (Creature* ohgan = Ohgan())
             ShowLevelOn(ohgan);
+        UpdateHandBack(now);
         UpdateRaises(now);
         UpdateTributes(now);
     }
@@ -1251,6 +1270,21 @@ private:
         ++_f.gazes;
         LogCycle("gaze", Acore::StringFormat("n={} watched={} tank={} ohgan_tank={} swap={} level={} slip={}ms", n,
             names, tank ? 1 : 0, ohganTank ? 1 : 0, swapped ? 1 : 0, _f.level, slip));
+    }
+
+    // R-FW M1 (orchestrator ruling: fixed here, no BM change): after a Gaze's taunt swap one tank holds him and Ohgan
+    // and the other idles (BM's event-only entries never trade back). Once no watch is open, Ohgan goes back to the
+    // other tank by a swap event on Ohgan, so each tank holds one again.
+    void UpdateHandBack(uint32 now)
+    {
+        Creature* ohgan = Ohgan();
+        Unit* victim = me->GetVictim();
+        bool const same = ohgan && victim && victim->IsPlayer() && ohgan->GetVictim() == victim;
+        if (!OhganHandBackDue(!_f.watched.empty(), same, now, _f.handBackAt))
+            return;
+        _f.handBackAt = now + Tune::kHandBackEveryMs;
+        bool const swap = Mechanic::TauntSwapNow(me, ohgan);
+        Log("ohgan-hand-back", Acore::StringFormat("tank={} swap_event={}", victim->GetName(), swap ? 1 : 0));
     }
 
     // The server's judge (humans and stray bots): a cast or a swing inside the window (the PlayerScript adds the
@@ -2012,6 +2046,7 @@ private:
     Ride _ride = Ride::Waiting;
     uint64 _rideStartMs = 0;
     bool _wipeReturn = false;
+    uint32 _speakerPollMs = 0;
 };
 
 // ---- Ohgan (npc_zg_mandokir_ohgan; stock 14988, rebound behind BIND_WAVE_2) -----------------------------------------

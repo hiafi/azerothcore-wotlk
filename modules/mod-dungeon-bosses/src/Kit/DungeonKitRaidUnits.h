@@ -185,7 +185,8 @@ namespace DungeonKit
     class PowerMeter
     {
     public:
-        // Switches `unit`'s power type to spec.power with that max at 0 (the template's type is kept for End).
+        // Switches `unit`'s power type to spec.power with that max at 0 (the template's type is kept for End) and
+        // stops its power regeneration for the meter's life (the meter is the only writer).
         void Begin(Creature* unit, MeterSpec spec);
         // Adds (negative takes away) and shows it. The fills and thresholds crossed come back.
         Raid::MeterStep Add(Creature* unit, int32 delta);
@@ -193,7 +194,7 @@ namespace DungeonKit
         // Each beat: power type, max, value and the mirror aura written again (an aura or a stat update may reset them;
         // rule 31).
         void Reassert(Creature* unit);
-        // The template's power type back, the meter at 0, the mirror aura off.
+        // The template's power type back, the meter at 0, the mirror aura off, power regeneration on.
         void End(Creature* unit);
 
         bool Active() const { return _active; }

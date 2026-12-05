@@ -13,8 +13,8 @@ the D3 rev (data/sql/updates/pending_db_world/rev_1796343203042161016.sql).
   at 50 yd"); 5,000 flat at the pull's test scale (the script), 15,000 Full Grown (GAP-1, rule 20 B).
 - 301420 Silk Cocoon: the vehicle (s7 #26 A: Vehicle 531, the Strangulate seat 6166: uncontrolled, no attack,
   selectable, so the player inside is healed by frame) on Cocoon.mdx CDI 16213 at 0.8; 10,000 flat (the script); never
-  fights (npc_marli_cocoon_rework, NullCreatureAI); walks 2.5 yd/s (normal drag) and runs 7 yd/s (heroic).
-- 301421 Hatchling (H): 8,000 flat, CDI 957; the brood AI (feeds, never grows).
+  fights (npc_marli_cocoon_rework, NullCreatureAI); walks 2.5 yd/s (normal drag) and runs 3.15 yd/s (heroic, GAP-1).
+- 301421 Hatchling (H): 2,000 flat (GAP-1), CDI 957; the brood AI (feeds, never grows).
 - 301422 Brood Webber (H): 30,000 flat, CDI 23569; never melees; Web Pull and Wrap are kickable.
 - 301423 Brood Burster (H): 20,000 flat, CDI 963; no threat list, half a player's run (speed_run 0.5).
 - 301424 Brood Leaper (H): 25,000 flat, CDI 18831; no threat list, leaps.
@@ -478,8 +478,8 @@ feeding_215611 = spell(
                     implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON_POISON_SHOCK,
     notes=f'{_D3}, ML3: the look of a latched unit feeding: a channel to the player inside (the blood chain, VR ML3 '
-          'SV 7270, V ML_FEED), 11 s (the normal 10 s to Full Grown + 1 s); recast by the script while it feeds. No '
-          'kick (the kill, a root or a stun is the answer: a stun breaks it).',
+          'SV 7270, V ML_FEED), 21 s (the normal 20 s to Full Grown + 1 s, GAP-1); recast by the script while it '
+          'feeds. No kick (the kill, a root or a stun is the answer: a stun breaks it).',
     raw_overrides=kit_raw('Feeding.', 'A spider feeds on you.', CastingTimeIndex=1, SpellVisualID_1=ML_FEED,
                           AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT, ChannelInterruptFlags=0,
                           InterruptFlags=0, PreventionType=0, AttributesEx4=ATTR4_NO_CAST_LOG,
@@ -489,8 +489,9 @@ feeding_215611 = spell(
 full_grown_215612 = _state(
     215612, 'Full Grown', _ICON_ENLARGE, 'Fully grown.', 'Damage done increased by $s1%. Attack speed increased by '
     '$s2%.',
-    f'{_D3}, ML3: a Spawn fed 10 s (heroic 6 s) is Full Grown: +100% damage done and +50% attack speed (its health '
-    '75,000 and its scale are the script\'s). Not purgeable (NO_IMMUNITIES, Dispel none). Full Grown 24088\'s SV 870.',
+    f'{_D3}, ML3: a Spawn fed 20 s (heroic 15 s, GAP-1) is Full Grown: +100% damage done and +50% attack speed (its '
+    'health 15,000 and its scale are the script\'s). Not purgeable (NO_IMMUNITIES, Dispel none). Full Grown '
+    '24088\'s SV 870.',
     visual=ML_ENRAGE, target=TARGET_UNIT_CASTER, debuff=False,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE,
                     base_points=FULL_GROWN_DAMAGE_PCT - 1, die_sides=1, misc_value=_SCHOOL_MASK_ALL,

@@ -216,6 +216,9 @@ namespace ZgJeklik
         std::uint32_t constexpr kBatEatTimeoutMs = 5000;
         float constexpr kBatSpawnRingYd = 20.f;
         float constexpr kBatSpawnHeightYd = 14.f;
+        // A ring point whose floor lies more than this off the floor under her (inside the bowl's hill) spawns its
+        // bat over her instead (rule 19; R-PRI-A n6).
+        float constexpr kBatRingFloorDzYd = 6.f;
 
         // ---- the ground kit (ms into the ground phase) ----
         std::uint32_t constexpr kGreatHealCastMs = 4000;

@@ -208,6 +208,12 @@ int main()
     CHECK(Near(2.f * SlamSpeedXY() * Tune::kSlamSpeedZ / kGravity, Tune::kSlamPushYd, 0.05f));
     Vec const under = UndertowTo({ -11720.f, -1700.f });
     CHECK(Near(under.x, -11705.f) && !InArena(under.x, under.y));    // into the Deep
+    // R-W2-A m3: the Undertow drags the wet, never the Frozen (they stay in their ice), never the dry or the Deep.
+    CHECK(UndertowTakes(Wet::Flood, false) && UndertowTakes(Wet::Puddle, false));
+    CHECK(!UndertowTakes(Wet::Flood, true) && !UndertowTakes(Wet::Puddle, true));
+    CHECK(!UndertowTakes(Wet::Dry, false) && !UndertowTakes(Wet::Deep, false));
+    // R-W2-A n1: the lure floats on the lake (the stock z), not 2 yd under it at the spell target's z.
+    CHECK(Near(kLureZ, kWaterSurfaceZ, 0.1f) && kLureZ > kPaglesPointe.z + 1.9f);
     Vec const land = SummonLanding({ kBankHome.x, kBankHome.y });
     CHECK(InArena(land.x, land.y));
     CHECK(std::hypot(land.x - kBankHome.x, land.y - kBankHome.y) <= Tune::kSummonLandYd + 4.f);

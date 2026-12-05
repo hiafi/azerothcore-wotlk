@@ -552,6 +552,10 @@ struct boss_venoxis_rework : public DungeonKit::RaidBossAI, public VenoxisFight
             else
                 ++it;
         }
+        // A heroic carrier's death lays the spill's cloud on that spot already (PlayerDied): one cloud, not two
+        // (R-PRI-A n5).
+        if (died && RaidBossAI::Heroic() && me->GetExactDist2d(target) <= Tune::kFightRangeYd)
+            return;
         Position const at = OnShelf(target->GetPositionX(), target->GetPositionY(), *me);
         LayCloud(at, Tune::kCloudRadiusYd, true, 0, died ? "caustic-death" : "caustic");
         ++_f.pools;
@@ -996,6 +1000,7 @@ private:
         DungeonKit::PickRule rule;
         rule.nonTank = false;
         rule.maxRange = Tune::kFightRangeYd;
+        ExcludeHisTank(rule);
         Player* target = DungeonKit::PickPlayer(me, rule);
         if (!target)
             return false;
@@ -1129,11 +1134,21 @@ private:
     }
 
     // VX8: no telegraph (ruling 44: the damage is the warning); the bots run it to the edge or onto a pool.
+    // A carried shape with a drop spot walks its carrier's bot, and the tank's bot would walk him with it (onto the
+    // clouds, or to the shelf's rim in the Serenity): the carrier picks leave out whoever holds him now. The off tank
+    // and everyone else stay in (R-PRI-A m3; designer question in the F-c report).
+    void ExcludeHisTank(DungeonKit::PickRule& rule) const
+    {
+        if (Unit* victim = me->GetVictim())
+            rule.exclude.push_back(victim->GetGUID().GetRawValue());
+    }
+
     void CausticFire()
     {
         DungeonKit::PickRule rule;
         rule.nonTank = false;
         rule.maxRange = Tune::kFightRangeYd;
+        ExcludeHisTank(rule);
         std::vector<Player*> const picks = DungeonKit::PickPlayers(me, rule,
             CausticTargets(Clamped(), RaidBossAI::Heroic()));
         for (Player* p : picks)
@@ -1256,6 +1271,9 @@ private:
             ground.circle = Mechanic::ZoneSetAdd(me, _f.groundSet, at, radius, Ms(0), Ms(Tune::kConsecratedMs));
         if (Creature* stalker = me->SummonCreature(NPC_GROUND, at, TEMPSUMMON_TIMED_DESPAWN, Tune::kConsecratedMs))
         {
+            float const scale = ConsecratedLookScale(radius);
+            if (scale > 1.f)
+                stalker->SetObjectScale(scale);
             stalker->CastSpell(stalker, radius >= Tune::kConsecratedLook8AtYd ? SPELL_CONSECRATED_LOOK_8
                 : SPELL_CONSECRATED_LOOK, true);
             ground.stalker = stalker->GetGUID();

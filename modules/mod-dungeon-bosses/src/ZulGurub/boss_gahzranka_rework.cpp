@@ -675,12 +675,12 @@ private:
     void Ebb(char const* why)
     {
         bool const heroic = RaidBossAI::Heroic();
-        // GZ12 (H): everyone standing in water now is dragged 15 yd toward the lake.
+        // GZ12 (H): everyone standing in water now is dragged 15 yd toward the lake; the Frozen stay in their ice.
         if (heroic)
             for (Player* p : FightPlayers())
             {
                 Wet const wet = WetOf(p);
-                if (wet != Wet::Flood && wet != Wet::Puddle)
+                if (!UndertowTakes(wet, IsFrozen(p)))
                     continue;
                 Vec const to = UndertowTo(PlaneOf(p));
                 float const z = me->GetMapWaterOrGroundLevel(to.x, to.y, p->GetPositionZ() + 5.f);
@@ -1357,7 +1357,7 @@ class spell_zg_pagles_point_cast : public SpellScript
         caster->m_Events.AddEventAtOffset([caster]()
         {
             if (GameObject* lure = caster->SummonGameObject(GO_MUDSKUNK_LURE, kPaglesPointe.x, kPaglesPointe.y,
-                kPaglesPointe.z, 1.f, 0.f, 0.f, 0.f, 0.f, 30))
+                kLureZ, 1.f, 0.f, 0.f, 0.f, 0.f, 30))
                 lure->DespawnOrUnsummon(5s);
             caster->m_Events.AddEventAtOffset([caster]()
             {

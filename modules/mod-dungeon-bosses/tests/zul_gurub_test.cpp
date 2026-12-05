@@ -538,6 +538,48 @@ namespace
         CHECK(Has(rev, "(0, 24692, 2, ") && Has(rev, "(0, 24693, 2, "));
         CHECK(Has(rev, "DELETE FROM `game_event_gameobject` WHERE `guid` = 28704"));
         CHECK(!Has(rev, "SET `flags_extra`") && !Has(rev, "`flags_extra` ="));
+        // R-INST M1: every DB boss respawns on the weekly lockout, and the instance registers the same spawns.
+        for (BossSpawn const& spawn : kBossSpawns)
+            CHECK(Has(rev, "SET `spawntimesecs` = 604800 WHERE `guid` = " + std::to_string(spawn.guid)
+                + " AND `id` = "));
+        CHECK(Has(instance, "RegisterBossSpawn(spawn.guid, spawn.slot)"));
+        CHECK(Has(instance, "SlotWriteAllowed(id, before, uint32(state), _gmSlotWrite)"));
+    }
+
+    // R-INST M1, m2: a DONE kill sticks against everything but the GM; the bookkeeping slots move freely.
+    void KillSticksGuard()
+    {
+        namespace S = DungeonKit::State;
+        for (uint32_t slot = 0; slot < kBossCount; ++slot)
+        {
+            bool const sticks = slot < kEncounterCount || slot >= kHardModeSlotBase;
+            CHECK(KillSticks(slot) == sticks);
+            for (uint32_t to : { S::NotStarted, S::InProgress, S::Fail, S::Special })
+            {
+                CHECK(SlotWriteAllowed(slot, S::Done, to, false) == !sticks);
+                CHECK(SlotWriteAllowed(slot, S::Done, to, true));               // `.dbtest zg boss`
+                CHECK(SlotWriteAllowed(slot, S::NotStarted, to, false));
+                CHECK(SlotWriteAllowed(slot, S::InProgress, to, false));
+            }
+            CHECK(SlotWriteAllowed(slot, S::InProgress, S::Done, false));
+            CHECK(SlotWriteAllowed(slot, S::Done, S::Done, false));
+        }
+        // The two findings: a respawned boss's Reset and the Speaker's SPECIAL on a dead Mandokir.
+        CHECK(!SlotWriteAllowed(DATA_HAKKAR, S::Done, S::NotStarted, false));
+        CHECK(!SlotWriteAllowed(DATA_MANDOKIR, S::Done, S::Special, false));
+        CHECK(!SlotWriteAllowed(BOSS_HAKKAR_HARD_MODE, S::Done, S::NotStarted, false));
+        CHECK(SlotWriteAllowed(DATA_OHGAN, S::Done, S::NotStarted, false));   // Mandokir's Reset revives Ohgan
+        // The spawns: seven distinct guids on seven distinct DB bosses; the summoned encounters have none.
+        std::set<uint32_t> guids;
+        std::set<uint32_t> slots;
+        for (BossSpawn const& spawn : kBossSpawns)
+        {
+            guids.insert(spawn.guid);
+            slots.insert(spawn.slot);
+            CHECK(IsEncounterSlot(spawn.slot));
+        }
+        CHECK(guids.size() == kBossSpawns.size() && slots.size() == kBossSpawns.size());
+        CHECK(!slots.count(DATA_ARLOKK) && !slots.count(DATA_GAHZRANKA) && !slots.count(DATA_EDGE_OF_MADNESS));
     }
 }
 
@@ -555,5 +597,6 @@ int main()
     Knobs();
     Places();
     Sources();
+    KillSticksGuard();
     return Report("zul_gurub_test");
 }

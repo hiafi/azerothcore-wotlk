@@ -271,6 +271,7 @@ namespace ZgJindo
         float constexpr kBotPassBelowPct = 50.f;
         std::uint32_t constexpr kBotPassAfterMs = 8000;
         std::uint32_t constexpr kPassFlightMs = 500;        // the pass is instant; the bots wait this long to judge it
+        std::uint32_t constexpr kRoomNoticeMs = 5000;       // a carrier whose bags are full: "make room" this often
 
         // The unseen: a Shade, the vanished Jin'do and a heroic pit troll are shown to everyone while a carrier
         // stands within 10 yd; a Shade or troll hides again 3 s after the last carrier left (STAGE-D9 question 4); he
@@ -533,6 +534,7 @@ namespace ZgJindo
         bool tank = false;
         bool carrier = false;
         bool frog = false;
+        bool room = true;       // JD1: the item fits in their bags (or they hold it): a carrier who can pass
     };
 
     // JD8: tanks and carriers last. 0: taken first, 1: taken last.
@@ -590,11 +592,14 @@ namespace ZgJindo
         return out;
     }
 
-    // JD1: the pull's carriers: `n` of `shuffled`, non-tanks first.
+    // JD1: the pull's carriers: `n` of `shuffled`, those with room for the item first (a carrier without it can
+    // never pass: R-W2-B M2), then non-tanks first.
     inline std::vector<std::uint64_t> PickCarriers(std::vector<Candidate> shuffled, std::uint32_t n)
     {
         std::stable_sort(shuffled.begin(), shuffled.end(), [](Candidate const& a, Candidate const& b)
         {
+            if (a.room != b.room)
+                return a.room;
             return int(a.tank) < int(b.tank);
         });
         std::vector<std::uint64_t> out;
@@ -602,6 +607,60 @@ namespace ZgJindo
             if (out.size() < n)
                 out.push_back(c.key);
         return out;
+    }
+
+    // JD1: the passes that landed, moved on the boss's next update and never inside the pass spell itself: the spell
+    // reads its cast item after the hit (Spell::handle_immediate -> TakeCastItem), so destroying the thrower's item in
+    // the hit handler frees it under the spell (R-W2-B B1). One pass per thrower and per catcher a batch; a pass
+    // naming a player already in a queued pass, or the thrower itself, is refused (the later one; logged).
+    class PassQueue
+    {
+    public:
+        struct Pass
+        {
+            std::uint64_t thrower = 0;
+            std::uint64_t catcher = 0;
+        };
+
+        bool Push(std::uint64_t thrower, std::uint64_t catcher)
+        {
+            if (!thrower || !catcher || thrower == catcher)
+                return false;
+            for (Pass const& p : _passes)
+                if (p.thrower == thrower || p.catcher == catcher || p.thrower == catcher || p.catcher == thrower)
+                    return false;
+            _passes.push_back(Pass{ thrower, catcher });
+            return true;
+        }
+
+        // The queued passes in landing order; the queue is empty after.
+        std::vector<Pass> Take()
+        {
+            std::vector<Pass> out;
+            out.swap(_passes);
+            return out;
+        }
+
+        bool Empty() const { return _passes.empty(); }
+        std::size_t Size() const { return _passes.size(); }
+        void Clear() { _passes.clear(); }
+
+    private:
+        std::vector<Pass> _passes;
+    };
+
+    // JD4: the taunt swap event off his victim when it is a frog (the Hex that frogged it, a later Hex that finds it
+    // still a frog, the finale's end returning him to it: R-W2-B M1). Never while he is vanished (no victim to swap).
+    inline bool SwapOffFrog(bool hasVictim, bool victimFrog, bool vanished)
+    {
+        return hasVictim && victimFrog && !vanished;
+    }
+
+    // JD1: the pull's carriers again when the fight has none left (pulled from off the plateau, or a jump that found
+    // nobody: R-W2-B m2): only while nobody carries, no pass is in flight and someone stands on the plateau.
+    inline bool RecurseDue(std::size_t carriers, bool passQueued, std::size_t pickable)
+    {
+        return carriers == 0 && !passQueued && pickable > 0;
     }
 
     // JD3 (heroic): where each ward goes in the shuffle: a permutation of 0..n-1 from `rand01` (one draw in [0, 1) per

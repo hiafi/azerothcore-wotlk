@@ -34,10 +34,12 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
   panther's 2 / 5, Df-26).
 
 creature_model_info (server only), in the same SQL right after the display rows (RB-10: a display without its model
-info never spawns): one row per minted display, and an UPSERT of radius and reach for the stock boss-form displays whose
-rows are 0 / 0 or have no reach today (VR flag 11, Df-26): the bat 15191, snake 15102, spider 15226, tiger 14792,
-panther 15013, cobra 14558, Spectral Tiger 28871, the Lasher illusion 15296 and Wushoolay 15269. Values are AT OBJECT
-SCALE 1 (see _visuals.py "SCALES"); the genders are the live rows' own.
+info never spawns): one row per minted display, and a plain UPDATE of radius and reach for the stock boss-form displays
+whose rows are 0 / 0 or have no reach today (VR flag 11, Df-26) and that only Zul'Gurub creatures wear: the bat 15191,
+spider 15226, tiger 14792, panther 15013, the Lasher illusion 15296 and Wushoolay 15269. The snake 15102, the cobra
+14558 and the Spectral Tiger 28871 keep their stock 0 / 0 rows: other creatures wear them (Muddled Prophet of Sseratus
+28151, Serpent 18740, the tameable Gondria 33776; R-INST m3). Values are AT OBJECT SCALE 1 (see _visuals.py "SCALES");
+the genders are the live rows' own and are not written.
 
 SpellVisual, CreatureModelData and CreatureDisplayInfo are server-loaded, so `--sql-out PATH` emits their overlays
 (SpellVisualKit and SpellVisualEffectName are client-only). No stock display is edited in the DBCs.
@@ -155,18 +157,19 @@ NEW_MODEL_INFO = (
     (CDI_HIREEK_SHADE, 1.5, 3.5, 1, 0),
     (CDI_ARLOKK_TROLL, 0.43, 2.1, 1, 0),
 )
-# Stock displays whose live rows are 0 / 0 (or reach 0): an upsert keeps the live gender columns.
+# Stock displays whose live rows are 0 / 0 (or reach 0) and that only Zul'Gurub creatures wear (live
+# creature_template_model, 2026-12-04): a plain UPDATE of radius and reach keeps the live gender columns. 14558 (Serpent
+# 18740), 15102 (Muddled Prophet of Sseratus 28151) and 28871 (Gondria 33776, tameable) are shared with the open world,
+# so they stay stock (R-INST m3).
 STOCK_MODEL_INFO = (
-    (14558, 1.5, 2.5, 2, 0),           # cobra (Hethiss at object scale 2.0)
     (14792, 1.6, 3.0, 0, 0),           # Thekal's tiger x2.5
     (15013, 1.3, 2.6, 1, 0),           # Arlokk's panther x2
-    (15102, 0.9, 3.0, 0, 0),           # Venoxis's snake x2
     (15191, 1.5, 3.5, 1, 0),           # Jeklik's bat x2
     (15226, 2.2, 5.0, 1, 0),           # Mar'li's spider x2
     (15269, 0.612, 3.0, 0, 0),         # Wushoolay, a troll x2.0 (the reach was 0)
     (15296, 1.5, 3.0, 2, 0),           # the Lasher illusion
-    (28871, 1.4, 2.6, 2, 0),           # Spectral Tiger (purple x2.0)
 )
+SHARED_STOCK_DISPLAYS = (14558, 15102, 28871)   # never written here (worn outside Zul'Gurub)
 
 # --- Assets: (archive, path in the archive) ---
 SPELLS_ASSETS = [
@@ -238,20 +241,23 @@ def build_creature_display_rows() -> list[dict]:
 
 
 def build_creature_model_info_sql() -> str:
-    """The `creature_model_info` rows: the ten minted displays (idempotent: deletes exactly its ids first), then the
-    stock form displays as an upsert of radius and reach (their live rows exist; a fresh database has them too)."""
+    """The `creature_model_info` rows: the ten minted displays (idempotent: deletes exactly its ids first), then one
+    plain UPDATE of radius and reach per stock form display (their live rows exist; a fresh database has them too)."""
+    shared = {d for d, *_ in STOCK_MODEL_INFO} & set(SHARED_STOCK_DISPLAYS)
+    if shared:
+        raise SystemExit(f"creature_model_info: displays worn outside Zul'Gurub must stay stock: {sorted(shared)}")
     ids = ", ".join(str(row[0]) for row in sorted(NEW_MODEL_INFO))
     values = ",\n".join(f"({d}, {radius}, {reach}, {gender}, {other})"
                         for d, radius, reach, gender, other in sorted(NEW_MODEL_INFO))
-    stock_values = ",\n".join(f"({d}, {radius}, {reach}, {gender}, {other})"
-                              for d, radius, reach, gender, other in sorted(STOCK_MODEL_INFO))
     columns = "(`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`)"
+    updates = [f"UPDATE `creature_model_info` SET `BoundingRadius` = {radius}, `CombatReach` = {reach} "
+               f"WHERE `DisplayID` = {d};"
+               for d, radius, reach, _gender, _other in sorted(STOCK_MODEL_INFO)]
     return "\n".join([
         f"DELETE FROM `creature_model_info` WHERE `DisplayID` IN ({ids});",
         f"INSERT INTO `creature_model_info` {columns} VALUES\n{values};",
         "",
-        f"INSERT INTO `creature_model_info` {columns} VALUES\n{stock_values}",
-        "ON DUPLICATE KEY UPDATE `BoundingRadius` = VALUES(`BoundingRadius`), `CombatReach` = VALUES(`CombatReach`);",
+        *updates,
     ])
 
 

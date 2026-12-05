@@ -665,7 +665,7 @@ struct boss_marli_rework : public DungeonKit::RaidBossAI, public MarliFight
     void DamageTaken(Unit* attacker, uint32& damage, DamageEffectType type, SpellSchoolMask mask) override
     {
         if (_hm && InFight())
-            _hm->OnDamageTaken(*this, attacker, damage);
+            _hm->OnDamageTaken(*this, attacker, damage, type);
         RaidBossAI::DamageTaken(attacker, damage, type, mask);
     }
 
@@ -917,6 +917,7 @@ private:
         uint32 eggs = 0;
         bool atNest = false;
         bool dragging = false;
+        Position dragTo;        // the nest point the running carry heads for
         GuidSet claimed;
         GuidSet latched;
     };
@@ -1049,10 +1050,14 @@ private:
     }
 
     // Section 7 #20 A: the stock eggs are dressing; the enrage opens the field's, the end closes every one near her.
+    // Every egg around her, the whole field included wherever she is tanked (R-PRI-A n2: the search reaches past the
+    // field's far edge).
     std::list<GameObject*> Eggs() const
     {
         std::list<GameObject*> eggs;
-        me->GetGameObjectListWithEntryInGrid(eggs, GO_SPIDER_EGG, Tune::kEggSearchYd);
+        float const field = me->GetExactDist2d(ZulGurubRework::kMarliEggField.x, ZulGurubRework::kMarliEggField.y);
+        me->GetGameObjectListWithEntryInGrid(eggs, GO_SPIDER_EGG,
+            std::max(Tune::kEggSearchYd, field + Tune::kFieldEggYd + 5.f));
         return eggs;
     }
 
@@ -1216,7 +1221,9 @@ private:
                 if (p->GetGUID().GetRawValue() == key)
                     picked.push_back(p);
 
-        Talk(SAY_TRANSFORM);
+        // "Shadra, make of me your avatar!" only when she becomes it (not on the hard mode: R-PRI-A n3).
+        if (_f.sw.priestessTransforms)
+            Talk(SAY_TRANSFORM);
         if (_f.sw.priestessTransforms && !me->HasAura(SPELL_SPIDER_FORM))
             DoCastSelf(SPELL_SPIDER_FORM, true);
         _f.spider = true;
@@ -1582,9 +1589,14 @@ private:
             if (rate > 0.f)
             {
                 cocoon->SetSpeed(run ? MOVE_RUN : MOVE_WALK, rate);
+                // A carry in flight when the nest point moves (the hard mode's 40% walk) re-paths to the new one
+                // (R-PRI-A m1).
+                if (c.dragging && c.dragTo.GetExactDist2d(_f.nest) > 1.f)
+                    c.dragging = false;
                 if (!c.dragging && cocoon->IsAIEnabled && cocoon->AI())
                 {
                     c.dragging = true;
+                    c.dragTo = _f.nest;
                     cocoon->AI()->DoAction(run ? ACTION_COCOON_DRAG_RUN : ACTION_COCOON_DRAG_WALK);
                 }
             }

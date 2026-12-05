@@ -129,6 +129,9 @@ namespace ZgGahzranka
     float constexpr kArenaZMin = 12.f;          // the arena's z band: below it is the channel (the Deep), above it the
     float constexpr kArenaZMax = 30.f;          // ring ledge (z 37 to 41) and Hakkar's deck (z 50+)
     float constexpr kWaterSurfaceZ = 10.46f;    // the lake's surface [NAVMESH 7, terrain]
+    // The Mudskunk Lure object floats here (the stock script's 10.409842; the spell target kPaglesPointe sits 2 yd
+    // under the water at z 8.41: R-W2-A n1).
+    float constexpr kLureZ = 10.409842f;
     inline constexpr Vec kArenaCenter{ (kWaterLineX + kBackX) / 2.f, (kEastY + kWestY) / 2.f };
 
     // He surfaces at the bank's water edge (section 7 #15 A): in the water off the middle of the wet part of the edge,
@@ -663,6 +666,13 @@ namespace ZgGahzranka
     inline Vec UndertowTo(Vec p)
     {
         return { p.x + Tune::kUndertowYd, p.y };
+    }
+
+    // GZ12 (H): who the ebb's Undertow drags: anyone standing in water, but never the Frozen (they stay in their ice,
+    // the build's rule for the Slam and the geysers: R-W2-A m3, designer question default "leave in place").
+    inline bool UndertowTakes(Wet wet, bool frozen)
+    {
+        return (wet == Wet::Flood || wet == Wet::Puddle) && !frozen;
     }
 
     // The family disc's object scale for a radius (`_visuals.py` disc_scale).

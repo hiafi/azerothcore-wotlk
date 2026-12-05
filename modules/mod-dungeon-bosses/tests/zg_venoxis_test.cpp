@@ -208,5 +208,10 @@ int main()
     for (auto const& s : kCobraSpots)
         CHECK(std::hypot(s.x - kBestDisc.x, s.y - kBestDisc.y) < kShelfRadiusYd);
 
+    // R-PRI-A m4: grown holy ground scales its look to its radius; the 6 and 8 yd rungs stay at scale 1.
+    CHECK(ConsecratedLookScale(6.f) == 1.f && ConsecratedLookScale(8.f) == 1.f);
+    CHECK(ConsecratedLookScale(16.f) == 2.f && ConsecratedLookScale(20.f) == 2.5f);
+    CHECK(Tune::kConsecratedLook8AtYd < Tune::kConsecratedLook8Yd);
+
     return Report("zg_venoxis_test");
 }

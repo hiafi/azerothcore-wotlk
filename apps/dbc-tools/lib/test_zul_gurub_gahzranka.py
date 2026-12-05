@@ -52,6 +52,10 @@ RESOLVES = ("SPELL_GEYSER_HIT", "SPELL_FROST_BREATH_HIT")
 # crocolisks.
 BANK_GUIDS = (49656, 49658, 49659, 49662, 49663, 49664, 49665, 49669, 49676, 49706, 49709, 51421, 51422, 51423, 51427,
               51428, 51429)
+# R-W2-A m4: the elites at the arena's edge (SELECT 2026-12-04): Berserker 49677 west, the crocolisk pack north-east.
+EDGE_GUIDS = (49677, 91513, 91514, 91515, 91516, 91517)
+# The pre-clear trash kept beside the arena (STAGE-D7 Q10).
+KEPT_GUIDS = (49657, 49660, 49661, 49707, 49708)
 
 
 def _dt_constants() -> SimpleNamespace:
@@ -311,6 +315,12 @@ class GahzrankaTest(unittest.TestCase):
         self.assertIn("DELETE FROM `creature_formations` WHERE `leaderGUID` IN (49663, 51421, 51427);", flat)
         self.assertIn("DELETE FROM `waypoint_data` WHERE `id` IN (496630, 514210, 514270);", flat)
         self.assertNotIn("49678", self.sql)        # Hakkar stays
+        edge = ", ".join(str(g) for g in EDGE_GUIDS)
+        self.assertIn(f"DELETE FROM `creature_addon` WHERE `guid` IN ({edge});", flat)
+        self.assertIn(f"DELETE FROM `creature` WHERE `id` IN (11352, 15043) AND `guid` IN ({edge});", flat)
+        for guid in KEPT_GUIDS:
+            with self.subTest(kept=guid):
+                self.assertNotIn(str(guid), re.sub(r"--[^\n]*", "", self.sql))
         self.assertNotIn("51403", self.sql)        # his deck pack stays
 
     def test_the_rev_texts(self):

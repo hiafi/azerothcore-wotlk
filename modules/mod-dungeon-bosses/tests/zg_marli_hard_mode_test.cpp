@@ -4,6 +4,7 @@
 // nest's geometry against the floor and the leash (section 7 #20 A, NAVMESH 3), the haul's landing room at 20 and 40,
 // and the eggs' hatch (ruling 73).
 #include "../src/ZulGurub/MarliHardModeLogic.h"
+#include "../src/Kit/DungeonKitPoolLogic.h"
 #include "check.h"
 #include <cstring>
 #include <numeric>
@@ -407,6 +408,44 @@ namespace
         CHECK(HM::Tune::kShockHatchYd > HM::Tune::kEggTouchYd);
         CHECK(HM::Tune::kShockRoomYd < HM::Tune::kRingRadiusYd);
     }
+
+    // R-PRI-A M1: Mar'li's half of a hit now carries the engine's damage type (a Spell or Melee kind), so one cleave or
+    // AoE over both bodies joins one cast and comes off the shared bar once; the old NODAMAGE path (Other) counted
+    // it twice.
+    // R-PRI-A m2: the haul keeps a player in the air 2 s at most (ruling 15), at 30 yd/s or faster.
+    void TestHaulAirtime()
+    {
+        CHECK(HM::HaulSpeed(0.f) == HM::Tune::kHaulSpeedXY);
+        CHECK(HM::HaulSpeed(60.f) == HM::Tune::kHaulSpeedXY);
+        for (float d : { 61.f, 90.f, 100.f, 140.f })
+        {
+            CHECK(HM::HaulSpeed(d) > HM::Tune::kHaulSpeedXY);
+            CHECK(d / HM::HaulSpeed(d) * 1000.f <= float(HM::Tune::kHaulMaxAirMs) + 0.5f);
+        }
+        CHECK(HM::Tune::kHaulMaxAirMs <= 2000u);
+    }
+
+    void TestSharedBarOnce()
+    {
+        using DungeonKit::HealthPool;
+        using DungeonKit::PoolHit;
+        using DungeonKit::PoolHitKind;
+        std::uint64_t const attacker = 7;
+        std::uint64_t const marli = 1;
+        std::uint64_t const avatar = 2;
+        for (PoolHitKind kind : { PoolHitKind::Spell, PoolHitKind::Melee })
+        {
+            HealthPool pool(1000000);
+            pool.Damage(PoolHit{ attacker, kind, marli, 10000, 5000 });
+            HealthPool::Result const second = pool.Damage(PoolHit{ attacker, kind, avatar, 10000, 5100 });
+            CHECK(second.merged && second.change == 0);
+            CHECK(pool.Current() == 990000u);
+        }
+        HealthPool old(1000000);
+        old.Damage(PoolHit{ attacker, PoolHitKind::Other, marli, 10000, 5000 });
+        old.Damage(PoolHit{ attacker, PoolHitKind::Spell, avatar, 10000, 5100 });
+        CHECK(old.Current() == 980000u);
+    }
 }
 
 int main()
@@ -420,5 +459,7 @@ int main()
     TestPickSpaced();
     TestLandingRoom();
     TestEggs();
+    TestHaulAirtime();
+    TestSharedBarOnce();
     return Report("zg_marli_hard_mode_test");
 }

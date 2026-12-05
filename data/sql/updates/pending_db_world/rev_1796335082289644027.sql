@@ -37,14 +37,9 @@ INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`,
 (90928, 1.5, 3.5, 1, 0),
 (90929, 0.43, 2.1, 1, 0);
 
-INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`) VALUES
-(14558, 1.5, 2.5, 2, 0),
-(14792, 1.6, 3.0, 0, 0),
-(15013, 1.3, 2.6, 1, 0),
-(15102, 0.9, 3.0, 0, 0),
-(15191, 1.5, 3.5, 1, 0),
-(15226, 2.2, 5.0, 1, 0),
-(15269, 0.612, 3.0, 0, 0),
-(15296, 1.5, 3.0, 2, 0),
-(28871, 1.4, 2.6, 2, 0)
-ON DUPLICATE KEY UPDATE `BoundingRadius` = VALUES(`BoundingRadius`), `CombatReach` = VALUES(`CombatReach`);
+UPDATE `creature_model_info` SET `BoundingRadius` = 1.6, `CombatReach` = 3.0 WHERE `DisplayID` = 14792;
+UPDATE `creature_model_info` SET `BoundingRadius` = 1.3, `CombatReach` = 2.6 WHERE `DisplayID` = 15013;
+UPDATE `creature_model_info` SET `BoundingRadius` = 1.5, `CombatReach` = 3.5 WHERE `DisplayID` = 15191;
+UPDATE `creature_model_info` SET `BoundingRadius` = 2.2, `CombatReach` = 5.0 WHERE `DisplayID` = 15226;
+UPDATE `creature_model_info` SET `BoundingRadius` = 0.612, `CombatReach` = 3.0 WHERE `DisplayID` = 15269;
+UPDATE `creature_model_info` SET `BoundingRadius` = 1.5, `CombatReach` = 3.0 WHERE `DisplayID` = 15296;

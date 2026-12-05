@@ -28,7 +28,7 @@ Spells (the slice 215770-215799; 215776-215799 spare):
 
 from lib.dsl import AuraType, Effect, EffectType, School
 from lib.dsl.dungeon_kit import ATTR2_IGNORE_LINE_OF_SIGHT, ICON_GENERIC
-from lib.dsl.registry import scripted_by, spell
+from lib.dsl.registry import custom_attr, scripted_by, spell
 
 from ._common import (
     ATTR0_AURA_IS_DEBUFF,
@@ -46,6 +46,7 @@ from ._common import (
 from ._visuals import TK_GREAT_HEAL, TK_LACERATE, TK_MAUL, TK_ROAR, TK_SCENT
 
 _D4H = "Zul'Gurub build WP-D4H (Thekal's hard mode, Tigers)"
+_CU_IGNORE_ARMOR = 0x00008000           # SPELL_ATTR0_CU_IGNORE_ARMOR: Unit::IsDamageReducedByArmor skips it
 
 # --- ids (ThekalHardModeLogic.h; the test pins each against the header) -----------------------------------------------
 
@@ -161,3 +162,8 @@ rake_215775 = spell(
                           DefenseType=_DEFENSE_MELEE, **_RAW_HIT),
 )
 scripted_by(rake_215775, 'spell_dungeon_refflat_damage')
+
+# The Physical percent hits ignore armor (as D4's: the percent is exact on cloth and plate, ruling 96's heal check).
+PHYSICAL_PERCENT_SPELLS = (hm_roar_215770, scent_leap_hit_215774, rake_215775)
+for _physical in PHYSICAL_PERCENT_SPELLS:
+    custom_attr(_physical, _CU_IGNORE_ARMOR)

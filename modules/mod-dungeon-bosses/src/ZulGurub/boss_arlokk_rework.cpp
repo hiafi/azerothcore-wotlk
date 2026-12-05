@@ -9,7 +9,8 @@
  *                        stand), "Feast on $n, my pretties!"; it lasts the cycle
  *   AR2  the hunt        at 30 s she turns panther and vanishes: hidden (raid-wide, no hint) at a spot at least 25 yd
  *                        from every Mark; found by any player within 8 yd (a 0.5 s check, and the bots' honest sweep:
- *                        BM-Z2 Search over fixed points, cancelled once she is found); found, the raid sees her, her
+ *                        BM-Z2 Search over fixed points, cancelled once she is found, on heroic once her clones are
+ *                        too or at the lanes' lock); found, the raid sees her, her
  *                        pose, the emote and the strike's marker, and she can be hit; not found, no marker, and no
  *                        damage reaches her
  *   AR3  Ravage          the strike, one of three at random, on every Mark 15 s after the vanish: 15% a player (the
@@ -704,8 +705,9 @@ struct boss_arlokk_rework : public DungeonKit::RaidBossAI, public ArlokkFight
 
 protected:
     // Stock boss_arlokk Reset: home is the stock home (she is summoned at the far end by the gong) and she walks there
-    // under evade (no pull on the way). The stock JustReachedHome despawn is gone (FS flag 19): after a wipe she
-    // stands at home for a free re-pull.
+    // passive (no aggro on the way: MoveTargetedHome alone sets no evade unit state, R-PRI-B m3), aggressive again in
+    // JustReachedHome. The stock JustReachedHome despawn is gone (FS flag 19): after a wipe she stands at home for a
+    // free re-pull.
     void OnReset() override
     {
         me->SetHomePosition(kArlokkHome.x, kArlokkHome.y, kArlokkHome.z, kArlokkHome.o);
@@ -714,13 +716,21 @@ protected:
         SetDaggers(true);
         if (!me->IsInEvadeMode() && me->IsAlive() && me->GetExactDist2d(kArlokkHome.x, kArlokkHome.y) > 2.f)
         {
+            me->SetReactState(REACT_PASSIVE);
             me->SetWalk(false);
             me->GetMotionMaster()->MoveTargetedHome();
         }
     }
 
+    void JustReachedHome() override
+    {
+        RaidBossAI::JustReachedHome();
+        me->SetReactState(REACT_AGGRESSIVE);
+    }
+
     void OnPull(Unit* /*who*/) override
     {
+        me->SetReactState(REACT_AGGRESSIVE);    // a pull on her passive walk home (OnReset) fights back
         _f = FightState{};
         _seen.Clear(me, true);
         ++_serial;
@@ -1142,7 +1152,12 @@ private:
         me->GetMotionMaster()->Clear(false);
         me->GetMotionMaster()->MoveIdle();
         me->StopMoving();
-        me->SetVisible(false);
+        // AR8: a gong rung just before the vanish still shows everything unseen until it lapses (UpdateReveal hides
+        // her then); she takes damage while shown, so she is shown too (R-PRI-B m2).
+        bool const revealing = _f.revealUntil && now < _f.revealUntil;
+        me->SetVisible(revealing);
+        if (revealing)
+            DoCastSelf(SPELL_GONG_REVEAL, true);
         DoCastSelf(SPELL_PANTHER_FORM, true);
         SetDaggers(false);
 
@@ -1176,8 +1191,10 @@ private:
                 Creature* clone = me->SummonCreature(NPC_CLONE, pos, TEMPSUMMON_MANUAL_DESPAWN);
                 if (!clone)
                     continue;
-                clone->SetVisible(false);
+                clone->SetVisible(revealing);
                 clone->CastSpell(clone, SPELL_CLONE_LOOK, true);
+                if (revealing)
+                    clone->CastSpell(clone, SPELL_GONG_REVEAL, true);
                 Clone entry;
                 entry.guid = clone->GetGUID();
                 entry.at = *c;
@@ -1292,8 +1309,9 @@ private:
         }
     }
 
-    // AR2: found: the raid sees her, her pose, the emote and the strike's shapes; she can be hit. The sweep stops
-    // (BM-Z2 designer question 1's default: the bots go to the strike; clones are found by whoever passes them).
+    // AR2: found: the raid sees her, her pose, the emote and the strike's shapes; she can be hit. The sweep stops on
+    // normal (BM-Z2 designer question 1's default: the bots go to the strike); on heroic it runs on until every clone
+    // is found or the lanes lock (SweepDone: an unseen clone lane crosses the Ravage stack, R-PRI-B M2).
     void HerFound(Player* by, uint32 now)
     {
         _f.found = true;
@@ -1305,9 +1323,7 @@ private:
         DoCastSelf(PoseSpell(_f.strike), true);
         _f.nextPose = now + Tune::kPoseEveryMs;
         Talk(FoundText(_f.strike));
-        if (_f.search)
-            Mechanic::Cancel(me, _f.search);
-        _f.search = MechanicHandle{};
+        StopSweepIfDone();
         RegisterStrikeShapes(now);
         uint32 const into = now + Tune::kHuntMs > _f.strikeAt ? now + Tune::kHuntMs - _f.strikeAt : 0;
         LogCycle("found", Acore::StringFormat("by={} in={:.1f}s strike={} left={:.1f}s", by ? by->GetName()
@@ -1329,6 +1345,24 @@ private:
             c.locked ? std::optional<Spot>(c.lockPoint) : std::nullopt, TAG_SHADOW_POUNCE, now);
         LogCycle("clone", Acore::StringFormat("found by={} left={:.1f}s", by ? by->GetName() : std::string("-"),
             (_f.strikeAt > now ? _f.strikeAt - now : 0) / 1000.f));
+        StopSweepIfDone();
+    }
+
+    uint32 ClonesUnfound() const
+    {
+        uint32 n = 0;
+        for (Clone const& c : _f.clones)
+            if (!c.found)
+                ++n;
+        return n;
+    }
+
+    void StopSweepIfDone()
+    {
+        if (!_f.search || !SweepDone(RaidBossAI::Heroic(), _f.found, ClonesUnfound(), _f.locked))
+            return;
+        Mechanic::Cancel(me, _f.search);
+        _f.search = MechanicHandle{};
     }
 
     // AR3-AR5: the found strike's shapes on every Mark (telegraph only: the strike's damage is the script's, the same
@@ -1419,6 +1453,7 @@ private:
     void LockLanes()
     {
         _f.locked = true;
+        StopSweepIfDone();      // the heroic sweep for the clones ends at the lock: the bots take their strike spots
         NoteMarks();
         for (std::size_t i = 0; i < _f.marks.size(); ++i)
         {

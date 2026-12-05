@@ -48,8 +48,10 @@ MINTED_NAMES = ("SV_LIQUID_FIRE_6", "SV_GHOST_AURA_RED", "SV_GHOST_AURA_PURPLE",
 DISPLAY_NAMES = ("DISPLAY_SPIRIT_VENOXIS", "DISPLAY_SPIRIT_THEKAL", "DISPLAY_SPIRIT_LORKHAN", "DISPLAY_SPIRIT_ZATH",
                  "DISPLAY_LORKHAN_TIGER", "DISPLAY_ZATH_TIGER", "DISPLAY_ARLOKK_CLONE", "DISPLAY_VOID_DISC",
                  "DISPLAY_HIREEK_SHADE", "DISPLAY_ARLOKK_TROLL")
-# The stock boss-form displays whose model info must be non-zero (VR flag 11, Df-26), the minted displays aside.
-ATTACKABLE_FORM_DISPLAYS = (14558, 14792, 15013, 15102, 15191, 15226, 15269, 15296, 28871)
+# The stock boss-form displays whose model info must be non-zero (VR flag 11, Df-26), the minted displays aside: only
+# those no creature outside Zul'Gurub wears (R-INST m3). 14558, 15102 and 28871 are shared and stay stock.
+ATTACKABLE_FORM_DISPLAYS = (14792, 15013, 15191, 15226, 15269, 15296)
+SHARED_STOCK_DISPLAYS = (14558, 15102, 28871)
 TABLE_PREFIXES = (("DISPLAY_", "creature"), ("GODI_", "gameobject"), ("SV_", "spellvisual"),
                   ("SHIPPED_", "spellvisual"), ("JK_", "spellvisual"), ("VX_", "spellvisual"),
                   ("ML_", "spellvisual"), ("TK_", "spellvisual"), ("AR_", "spellvisual"), ("MK_", "spellvisual"),
@@ -280,7 +282,15 @@ class ModelInfoTest(unittest.TestCase):
     def test_every_attackable_stock_form_display_gets_a_row(self):
         self.assertEqual(tuple(sorted(d for d, *_ in patch.STOCK_MODEL_INFO)), ATTACKABLE_FORM_DISPLAYS)
         for display, *_ in patch.STOCK_MODEL_INFO:
-            self.assertLess(display, 90000)         # an upsert of stock rows, never of a minted id
+            self.assertLess(display, 90000)         # an update of stock rows, never of a minted id
+
+    def test_displays_worn_outside_zul_gurub_are_never_written(self):
+        self.assertEqual(tuple(sorted(patch.SHARED_STOCK_DISPLAYS)), SHARED_STOCK_DISPLAYS)
+        sql = patch.build_creature_model_info_sql()
+        for display in SHARED_STOCK_DISPLAYS:
+            self.assertNotIn(display, [d for d, *_ in patch.STOCK_MODEL_INFO])
+            self.assertNotIn(f"= {display};", sql)
+            self.assertNotIn(f"({display}, ", sql)
 
     def test_arlokks_troll_form_is_043_by_21_and_the_stock_15218_is_untouched(self):
         rows = {row[0]: row for row in patch.NEW_MODEL_INFO}
@@ -291,12 +301,7 @@ class ModelInfoTest(unittest.TestCase):
         rows = {row[0]: row for row in patch.NEW_MODEL_INFO}
         self.assertEqual(rows[90927], (90927, 0.5, 0.5, 2, 0))
 
-    def test_the_cobra_at_hethiss_scale_is_a_big_hit_box_and_the_troll_copies_are_the_trolls(self):
-        v = _visuals()
-        stock = {row[0]: row for row in patch.STOCK_MODEL_INFO}
-        self.assertEqual(stock[14558][1:3], v.MODEL_INFO_COBRA)
-        self.assertAlmostEqual(v.MODEL_INFO_COBRA[0] * v.HETHISS_SCALE, 3.0)
-        self.assertAlmostEqual(v.MODEL_INFO_COBRA[1] * v.HETHISS_SCALE, 5.0)
+    def test_the_troll_copies_are_the_trolls(self):
         for cdi in (90920, 90921):
             row = {r[0]: r for r in patch.NEW_MODEL_INFO}[cdi]
             self.assertEqual(row[1:3], (0.4284, 2.1))
@@ -305,11 +310,9 @@ class ModelInfoTest(unittest.TestCase):
         v = _visuals()
         stock = {row[0]: row[1:3] for row in patch.STOCK_MODEL_INFO}
         self.assertEqual(stock[15191], v.MODEL_INFO_BAT_FORM)
-        self.assertEqual(stock[15102], v.MODEL_INFO_SNAKE_FORM)
         self.assertEqual(stock[15226], v.MODEL_INFO_SPIDER_FORM)
         self.assertEqual(stock[14792], v.MODEL_INFO_THEKAL_TIGER)
         self.assertEqual(stock[15013], v.MODEL_INFO_PANTHER_FORM)
-        self.assertEqual(stock[28871], v.MODEL_INFO_TIGER_SPIRIT)
         self.assertEqual(stock[15269], v.MODEL_INFO_WUSHOOLAY)
         self.assertEqual(stock[15296], v.MODEL_INFO_LASHER_ILLUSION)
         new = {row[0]: row[1:3] for row in patch.NEW_MODEL_INFO}
@@ -328,7 +331,9 @@ class SqlTest(unittest.TestCase):
                         sql.index("INSERT INTO `creature_model_info`"))
         self.assertIn("DELETE FROM `creature_model_info` WHERE `DisplayID` IN (90920, 90921, 90922, 90923, 90924, "
                       "90925, 90926, 90927, 90928, 90929);", sql)
-        self.assertIn("ON DUPLICATE KEY UPDATE `BoundingRadius` = VALUES(`BoundingRadius`)", sql)
+        self.assertNotIn("ON DUPLICATE KEY UPDATE", sql)     # codestyle-sql: plain UPDATEs of the stock rows
+        self.assertIn("UPDATE `creature_model_info` SET `BoundingRadius` = 1.5, `CombatReach` = 3.5 WHERE "
+                      "`DisplayID` = 15191;", sql)
         for table in ("spellvisualkit", "spellvisualeffectname", "gameobjectdisplayinfo", "soundentries"):
             self.assertNotIn(table, sql)
 
@@ -343,8 +348,9 @@ class SqlTest(unittest.TestCase):
         sql = patch.build_creature_model_info_sql()
         self.assertEqual(sql.count("(90929, 0.43, 2.1, 1, 0)"), 1)
         self.assertEqual(sql.count("DELETE FROM"), 1)
-        for display, *_ in patch.STOCK_MODEL_INFO:
-            self.assertIn(f"({display}, ", sql)
+        for display, radius, reach, *_ in patch.STOCK_MODEL_INFO:
+            self.assertEqual(sql.count(f"SET `BoundingRadius` = {radius}, `CombatReach` = {reach} WHERE `DisplayID` = "
+                                       f"{display};"), 1)
 
 
 class ConstantsTest(unittest.TestCase):

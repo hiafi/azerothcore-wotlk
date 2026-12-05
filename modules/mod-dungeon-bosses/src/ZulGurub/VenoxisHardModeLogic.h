@@ -15,7 +15,10 @@
 
 #include "ZulGurubRework.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace ZgVenoxisHardMode
 {
@@ -83,6 +86,13 @@ namespace ZgVenoxisHardMode
         std::uint32_t constexpr kGrowStepMs = 10000;
         float constexpr kGrowStepYd = 1.f;
         float constexpr kPoolMaxRadiusYd = 20.f;
+        // Before the Molt the bot tank's park (D2's SetTankSpot) moves off the growing clouds: once a cloud's edge
+        // reaches the 5 yd park circle, to the nearest shelf point at least 9 yd from every cloud's edge (the park and
+        // 40 s of growth), on a 3 yd grid kept 6 yd inside the shelf's edge (ORCH F item: grown clouds over the spot).
+        float constexpr kTankSpotMoveAtYd = 5.f;
+        float constexpr kTankSpotClearYd = 9.f;
+        float constexpr kTankSpotGridYd = 3.f;
+        float constexpr kTankSpotEdgeYd = 6.f;
 
         // VX11 the Molt (ruling 56): the kill is the molt. A 4 s bar, then Hethiss rises at 40% of his full health
         // (142,800 per player); the spirit of Venoxis stands with the raid. No cleanse.
@@ -204,6 +214,54 @@ namespace ZgVenoxisHardMode
                 best = std::min(best, bTo < sFrom ? sFrom - bTo : bFrom - sTo);
             }
         }
+        return best;
+    }
+
+    // A cloud as the tank spot rule sees it: centre and radius.
+    struct Disc
+    {
+        float x = 0.f;
+        float y = 0.f;
+        float r = 0.f;
+    };
+
+    // True when some cloud's edge lies within `clearYd` of (x, y).
+    inline bool CloudWithin(std::vector<Disc> const& clouds, float x, float y, float clearYd)
+    {
+        for (Disc const& c : clouds)
+            if (std::hypot(x - c.x, y - c.y) < c.r + clearYd)
+                return true;
+        return false;
+    }
+
+    // The tank spot off the clouds: the grid point (kTankSpotGridYd) inside the shelf circle (cx, cy, shelfR, less
+    // kTankSpotEdgeYd) nearest (fromX, fromY) with every cloud's edge at least kTankSpotClearYd away and on the floor
+    // (`onFloor(x, y)`); nullopt when none (the spot stays).
+    template <class OnFloor>
+    std::optional<Disc> ClearTankSpot(std::vector<Disc> const& clouds, float fromX, float fromY, float cx, float cy,
+        float shelfR, OnFloor&& onFloor)
+    {
+        float const reach = shelfR - Tune::kTankSpotEdgeYd;
+        if (reach <= 0.f)
+            return std::nullopt;
+        int const n = int(reach / Tune::kTankSpotGridYd);
+        std::optional<Disc> best;
+        float bestYd = 0.f;
+        for (int i = -n; i <= n; ++i)
+            for (int j = -n; j <= n; ++j)
+            {
+                float const x = cx + float(i) * Tune::kTankSpotGridYd;
+                float const y = cy + float(j) * Tune::kTankSpotGridYd;
+                if (std::hypot(x - cx, y - cy) > reach || CloudWithin(clouds, x, y, Tune::kTankSpotClearYd))
+                    continue;
+                float const yd = std::hypot(x - fromX, y - fromY);
+                if (best && yd >= bestYd)
+                    continue;
+                if (!onFloor(x, y))
+                    continue;
+                best = Disc{ x, y, 0.f };
+                bestYd = yd;
+            }
         return best;
     }
 
