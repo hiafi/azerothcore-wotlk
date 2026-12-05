@@ -46,7 +46,7 @@ SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_thermap
 S0_SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_skeleton_gnomeregan.sql"
 HEROIC = TOOL_ROOT / "source" / "world" / "dungeons" / "gnomeregan.py"
 PACKAGE = TOOL_ROOT / "source" / "npcs" / "gnomeregan"
-BM_DRILL = Path(os.environ.get("BM_SRC", str(REPO_ROOT.parent / "boss-mechanics-gnomer" / "src"))) / "MechanicDrill.h"
+BM_DRILL = Path(os.environ.get("BM_SRC", str(REPO_ROOT / "modules" / "mod-boss-mechanics" / "src"))) / "MechanicDrill.h"
 
 SLICE = range(214540, 214580)
 (DOSE, GLOW, DUPLICATION, VENT, PUDDLE, MELTDOWN, MELTDOWN_AURA, LEAK, LEAK_AURA) = range(214540, 214549)

@@ -48,7 +48,7 @@ SCRIPT = MODULE_DIR / "boss_viscous_fallout_rework.cpp"
 MACHINE = MODULE_DIR / "ViscousFalloutMachine.cpp"
 SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_viscous_fallout_gnomeregan.sql"
 PACKAGE = TOOL_ROOT / "source" / "npcs" / "gnomeregan"
-BM_DRILL = Path(os.environ.get("BM_SRC", str(REPO_ROOT.parent / "boss-mechanics-gnomer" / "src"))) / "MechanicDrill.h"
+BM_DRILL = Path(os.environ.get("BM_SRC", str(REPO_ROOT / "modules" / "mod-boss-mechanics" / "src"))) / "MechanicDrill.h"
 
 SLICE = range(214340, 214380)
 (DOSE, GLOW, SICKNESS, PULSE, STUN, VOLLEY, POISON, POOL, SLOUGH, SATURATED, LOB, OOZE, HALF_LIFE, HEAL, MELTDOWN,
