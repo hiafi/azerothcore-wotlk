@@ -306,6 +306,8 @@ public:
         together.who = BossMechanics::Who::Dps;
         together.levelPct = HmTune::kOathLevelPct;
         together.floorPct = HmTune::kOathFloorPct;
+        together.evenPct = ZgThekal::Tune::kOathEvenPct;              // BR-TK: as phase 1
+        together.levelHoldPct = ZgThekal::Tune::kOathLevelHoldPct;
         Mechanic::AddKillTogether(d, together);
         // Lor'Khan, the Pale Tiger: the other tank's (rule 17), Lick Wounds on the kick list, the Maul swap trades him.
         d.targets.emplace_back(kEntryLorkhan, int8(1), BossMechanics::Who::AssistTank);

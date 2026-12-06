@@ -14,12 +14,14 @@
 #ifndef MOD_DUNGEON_BOSSES_ZG_VENOXIS_LOGIC_H
 #define MOD_DUNGEON_BOSSES_ZG_VENOXIS_LOGIC_H
 
+#include "DungeonKitArena.h"
 #include "ZulGurubRework.h"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace ZgVenoxis
@@ -117,6 +119,23 @@ namespace ZgVenoxis
     float constexpr kShelfZMax = 44.f;
     float constexpr kShelfFloorZ = 39.4f;                       // his spawn's z [DB]
     float constexpr kShelfFloorDz = 3.f;                        // a floor height this close to the shelf's is on it
+    // BR-VJ ruling 1: the nobody-inside leash also counts his room below the shelf, from the shelf's foot out to the
+    // room's entrance (the ridge the route crosses at (-11956, -1632), z 38.9). A polygon over the approach floor (z 30
+    // to 34) and the ridge's room side (z 34 to 37) [navmesh flood, BR-VJ report]; the west edge follows the ridge's
+    // drop to the basin outside (y -1628) and the wall west of the floor (y -1655). Only that evade uses it: the
+    // grips, the hold, the switch and his own leash keep the shelf.
+    std::size_t constexpr kRoomPointCount = 7;
+    inline constexpr Spot kRoomPolygon[kRoomPointCount] = {
+        { -11950.f, -1730.f },  // north-east corner, past the approach floor's north end
+        { -11950.f, -1652.f },
+        { -11960.f, -1628.f },  // the entrance: the ridge's west drop, just short of the route's crest
+        { -11997.f, -1628.f },
+        { -11999.f, -1655.f },  // the wall between the floor and the hill to the west
+        { -12036.f, -1655.f },
+        { -12036.f, -1730.f },  // south-east, under the shelf
+    };
+    float constexpr kRoomZMin = 29.5f;                          // the approach floor's lowest cells are z 30
+    float constexpr kRoomZMax = 38.f;                           // the ridge's top is z 37; the crest outside is 38.9
     // The off tank's pen: stock cobra 52323's spot, on the shelf [DB], 21 yd from the best disc (clear of the Nova).
     inline constexpr ZulGurubRework::Point3 kCobraPen{ -12021.2f, -1719.73f, 39.2625f, 0.85f };
     float constexpr kPenRadiusYd = 5.f;
@@ -316,6 +335,18 @@ namespace ZgVenoxis
     inline float ConsecratedLookScale(float radius)
     {
         return radius > Tune::kConsecratedLook8Yd ? radius / Tune::kConsecratedLook8Yd : 1.f;
+    }
+
+    // The nobody-inside leash's zone (BR-VJ ruling 1): the shelf circle plus the room below it to the entrance.
+    inline DungeonKit::Arena LeashRoomArena()
+    {
+        std::vector<DungeonKit::Vec2> room;
+        for (Spot const& p : kRoomPolygon)
+            room.push_back(DungeonKit::Vec2{ p.x, p.y });
+        DungeonKit::Arena arena(DungeonKit::ArenaRegion::Circle(DungeonKit::Vec2{ kBestDisc.x, kBestDisc.y },
+            kShelfRadiusYd, kShelfZMin, kShelfZMax));
+        arena.Add(DungeonKit::ArenaRegion::Polygon(std::move(room), kRoomZMin, kRoomZMax));
+        return arena;
     }
 
     inline float NovaPct(bool heroic)

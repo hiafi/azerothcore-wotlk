@@ -117,6 +117,7 @@ namespace ZgJeklik
     std::uint32_t constexpr kTagLiquidFire = 214;   // JK5 the fire ZoneSet and the bomb's impact (= kZgTagLiquidFire)
     std::uint32_t constexpr kTagScream = 219;       // JK10 Circle on her
     std::uint32_t constexpr kTagBurningWake = 221;  // JK12 the wake ZoneSet (= kZgTagBurningWake)
+    std::uint32_t constexpr kTagLandGather = 228;   // BR-VJ the gather on her landing spot (normal; a Stack, no hit)
 
     // ---- places (HANDOFF section 3.8, NAVMESH 1; section 7 #24 A: ZulGurubRework.h kJeklikGroundSpot) ---------------
     struct Point2
@@ -142,7 +143,11 @@ namespace ZgJeklik
         float constexpr kFrenzyFactor = 4.f;                // +300%
         // The intro: she flies from her ledge to the ground spot; the cycle's clock starts when she lands.
         float constexpr kIntroSpeedYdPerSec = 8.f;          // 116 yd in about 15 s: the raid walks in under her
-        std::uint32_t constexpr kIntroTimeoutMs = 25000;    // landed anyway (a stalled spline)
+        std::uint32_t constexpr kIntroTimeoutMs = 25000;    // landed anyway (a stalled spline): the cap
+        // BR-VJ ruling 3: the backstop is the flight's own time plus this (the landing from 6 yd up at kLandSpeed is
+        // under a second), at most kIntroTimeoutMs.
+        std::uint32_t constexpr kIntroSlackMs = 4000;
+        float constexpr kIntroHoverYd = 6.f;                // the intro flight ends this far over the ground spot
         std::uint32_t constexpr kLandTimeoutMs = 6000;
         float constexpr kHoverHeightYd = 18.f;              // above the floor between Dives
         float constexpr kDiveHeightYd = 2.5f;               // a Dive skims the floor
@@ -183,7 +188,12 @@ namespace ZgJeklik
         std::uint32_t constexpr kBombWarnMs = 2000;
         float constexpr kBombImpactPct = 30.f;
         float constexpr kFireRadiusYd = 6.f;
-        std::uint32_t constexpr kFireLifeMs = 45000;
+        std::uint32_t constexpr kFireLifeMs = 45000;        // heroic (and the hard mode's floor)
+        // BR-VJ ruling 3 (normal only): 20 s, under the 25 s air run. A run's first bombs are out before she lands and
+        // its last are out 20 s into the 45 s ground phase, so the melee get the second half of every ground phase on
+        // a clear floor and no run's fire meets the next run's. The run showed 45 s patches walling the melee off her
+        // landing spot through ground phases 2 to 4 (BR-DPS report).
+        std::uint32_t constexpr kNormalFireLifeMs = 20000;
         std::uint32_t constexpr kFireTickMs = 1000;
         float constexpr kFirePct = 20.f;
         float constexpr kBatBurnPctOfBat = 25.f;            // of a bat's own maximum health, each second
@@ -203,6 +213,13 @@ namespace ZgJeklik
         // mod-boss-mechanics' ring budget for map 309 (conf BossMechanics.Telegraph.ZoneSetMarkerBudget.Maps).
         std::uint32_t constexpr kMapRingBudget = 300;
         std::uint32_t constexpr kRiderLeaveMs = 8000;       // a released rider flies to the ledge and despawns
+        // BR-VJ ruling 3 (normal only): the raid gathers on the tank she will land on for the air run's last
+        // seconds, once the last Dive's Sonic Boom is down (a gather never meets a Dive lane), until she lands.
+        float constexpr kLandGatherYd = 10.f;
+        std::uint32_t constexpr kLandGatherLeadMs = 6000;   // at most this long before the run's end
+        // The Stack's window runs past the run's end by this: past the landing's backstop (kLandTimeoutMs), so the
+        // landing always cancels it before it would judge anyone (a gather posts no MissedStack).
+        std::uint32_t constexpr kLandGatherLandMs = 7000;
 
         // ---- JK6 the bat pack ----
         std::uint32_t constexpr kBatsPerK = 2;              // 1 per 2 players
@@ -318,6 +335,35 @@ namespace ZgJeklik
     inline std::uint32_t AirMs(bool heroic)
     {
         return heroic ? Tune::kHeroicAirMs : Tune::kAirMs;
+    }
+
+    // JK5: a Liquid Fire patch's life (BR-VJ ruling 3: shorter on normal; heroic keeps 45 s).
+    inline std::uint32_t FireLifeFor(bool heroic)
+    {
+        return heroic ? Tune::kFireLifeMs : Tune::kNormalFireLifeMs;
+    }
+
+    // JK1: the intro flight's time at kIntroSpeedYdPerSec over `distYd` (BR-VJ ruling 3).
+    inline std::uint32_t IntroFlightMs(float distYd)
+    {
+        if (distYd <= 0.f)
+            return 0;
+        return std::uint32_t(distYd / Tune::kIntroSpeedYdPerSec * 1000.f);
+    }
+
+    // ...and the backstop: the flight plus kIntroSlackMs, at most kIntroTimeoutMs.
+    inline std::uint32_t IntroTimeoutFor(float distYd)
+    {
+        return std::min(Tune::kIntroTimeoutMs, IntroFlightMs(distYd) + Tune::kIntroSlackMs);
+    }
+
+    // BR-VJ ruling 3: when the landing gather opens, in ms into the air run: kLandGatherLeadMs before the run's end,
+    // never before the last Dive's Sonic Boom has landed (`lastBoomMs`, on the run's clock), never after the run's end.
+    // The caller opens it on normal only.
+    inline std::uint32_t LandGatherAt(std::uint32_t airMs, std::uint32_t lastBoomMs)
+    {
+        std::uint32_t const lead = airMs > Tune::kLandGatherLeadMs ? airMs - Tune::kLandGatherLeadMs : 0;
+        return std::min(airMs, std::max(lead, lastBoomMs));
     }
 
     inline float Pct(bool heroic, float normal, float heroicPct)

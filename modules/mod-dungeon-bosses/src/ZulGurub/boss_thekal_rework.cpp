@@ -794,6 +794,7 @@ private:
         uint32 nextCleaveMs = 0;
         uint32 nextSilenceMs = 0;
         uint32 nextGreatHealMs = 0;
+        uint32 nextBalanceLogMs = 0;    // BR-TK: the "balance" log line
         bool furyOn = false;
         StormRun storm;
         PrayerRun prayer;
@@ -906,16 +907,23 @@ private:
                 together.units.push_back(lorkhan->GetGUID());
             if (zath)
                 together.units.push_back(zath->GetGUID());
-            together.priority = 1;
+            together.priority = Tune::kOathPriority;
             together.who = BossMechanics::Who::Dps;
             together.levelPct = Tune::kOathLevelPct;
             together.floorPct = Tune::kOathFloorPct;
+            together.evenPct = Tune::kOathEvenPct;              // BR-TK
+            together.levelHoldPct = Tune::kOathLevelHoldPct;
             Mechanic::AddKillTogether(d, together);
             BossMechanics::Condition const shieldUp = BossMechanics::Condition::AnyOf({
                 BossMechanics::Condition::HasAura(SPELL_PRAYER_SHIELD),
                 BossMechanics::Condition::HasAura(SPELL_LIGHTNING_SHIELD) });
-            // The shield first while it is up (SPEC "Bots": kill order), then the kick.
-            d.targets.emplace_back(kEntryLorkhan, int8(3), BossMechanics::Who::Dps, shieldUp);
+            // The shield first while it is up (SPEC "Bots": kill order), then the kick. BR-F (R-BR m2): by guid, as
+            // the group entry is (BM ranks a guid entry over an entry one, so by entry this one never applied); among
+            // guid entries the higher priority wins, so a shielded Lor'Khan is the pick and the leveling resumes once
+            // the shield is gone. The level backstop's ignore (15% under) still comes first.
+            if (lorkhan)
+                d.targets.push_back(BossMechanics::TargetEntry::ForUnit(lorkhan->GetGUID().GetRawValue(),
+                    Tune::kShieldFirstPriority, BossMechanics::Who::Dps, shieldUp));
             d.interrupts.emplace_back(kEntryLorkhan, uint32(SPELL_PRAYER_OF_HEALING), uint8(3), Ms(0),
                 BossMechanics::Condition::Not(shieldUp));
             d.interrupts.emplace_back(kEntryLorkhan, uint32(SPELL_GREAT_HEAL), uint8(2), Ms(Tune::kGreatHealEveryMs));
@@ -978,6 +986,11 @@ private:
             if (due[i])
                 Rise(Member(i), now);
         UpdateFury(now);
+        if (now >= _f.nextBalanceLogMs)
+        {
+            _f.nextBalanceLogMs = NextDue(_f.nextBalanceLogMs, Tune::kBalanceLogEveryMs, now);
+            LogBalance();
+        }
 
         // TK3: the Blessing's end and turn.
         if (_f.blessed >= 0 && now >= _f.blessingEndMs)
@@ -1000,6 +1013,30 @@ private:
             _f.nextSilenceMs = NextDue(_f.nextSilenceMs, Tune::kSilenceEveryMs, now);
             Silence(nullptr);
         }
+    }
+
+    // BR-TK: the three bars as the bots level them (Mechanic::AddKillTogether): the healthiest standing member (where
+    // the DPS should be), the spread and each member's health. Lying dead counts as down.
+    void LogBalance()
+    {
+        std::array<float, MEMBER_COUNT> pcts{};
+        std::array<bool, MEMBER_COUNT> up = _f.oath.Up();
+        for (uint8 i = 0; i < MEMBER_COUNT; ++i)
+        {
+            Creature* body = Body(Member(i));
+            pcts[i] = body ? body->GetHealthPct() : 0.f;
+            up[i] = up[i] && body && body->IsAlive();
+        }
+        OathBalance const b = BalanceOf(pcts, up);
+        auto down = [&up](Member m) { return up[m] ? "" : "(down)"; };
+        // BR-F: shield=1 while Lor'Khan's shield is up (the bots' pick is then Lor'Khan, shield first, not target=).
+        Creature* lorkhan = Body(MEMBER_LORKHAN);
+        bool const shield = lorkhan
+            && (lorkhan->HasAura(SPELL_PRAYER_SHIELD) || lorkhan->HasAura(SPELL_LIGHTNING_SHIELD));
+        Log("balance", Acore::StringFormat("target={} spread={:.1f} thekal={:.1f}{} lorkhan={:.1f}{} zath={:.1f}{} "
+            "shield={}", b.top < MEMBER_COUNT ? kMemberKeys[b.top] : "-", b.spread, pcts[MEMBER_THEKAL],
+            down(MEMBER_THEKAL), pcts[MEMBER_LORKHAN], down(MEMBER_LORKHAN), pcts[MEMBER_ZATH], down(MEMBER_ZATH),
+            shield ? 1 : 0));
     }
 
     // TK1: a broken oath.

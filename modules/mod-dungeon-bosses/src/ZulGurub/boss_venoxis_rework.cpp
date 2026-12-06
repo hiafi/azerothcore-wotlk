@@ -70,6 +70,7 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace Acore::ChatCommands;
@@ -280,7 +281,11 @@ struct boss_venoxis_rework : public DungeonKit::RaidBossAI, public VenoxisFight
     explicit boss_venoxis_rework(Creature* creature)
         : RaidBossAI(creature, kSlot, MakeSpec()), _queue(std::make_shared<HitQueue>())
     {
-        _arena.Configure(ShelfArena(), DungeonKit::LeashPreset("zg venoxis arena"));
+        // BR-VJ ruling 1: the nobody-inside evade counts the room below the shelf to its entrance (normal and heroic).
+        DungeonKit::ArenaGuardOptions leash = DungeonKit::LeashPreset("zg venoxis arena");
+        leash.noTargetInsideArena = LeashRoomArena();
+        leash.noTargetInsideZoneName = "shelf+room";
+        _arena.Configure(ShelfArena(), std::move(leash));
     }
 
     static DungeonKit::RaidBossSpec MakeSpec()
@@ -640,6 +645,8 @@ protected:
         bool const heroic = RaidBossAI::Heroic();
         _f.poisonNovaEvery = ZgVenoxis::PoisonNovaEveryMs(heroic);
         _arena.Engage(me);
+        Log("leash", Acore::StringFormat("zone={} nobody_inside_ms={}", _arena.Options().noTargetInsideZoneName,
+            _arena.Options().evadeNoTargetInsideMs));
 
         if (HardMode())
         {

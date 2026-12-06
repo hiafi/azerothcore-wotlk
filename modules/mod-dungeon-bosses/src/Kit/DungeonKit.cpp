@@ -164,20 +164,43 @@ namespace DungeonKit
 
     bool SeatInVehicle(Player* player, Creature* vehicle, int8 seat)
     {
-        if (!player || !vehicle || !player->IsAlive() || !vehicle->IsAlive() || !player->IsInWorld()
-            || player->IsBeingTeleported() || player->IsInFlight())
-            return false;
+        return SeatInVehicleWhy(player, vehicle, seat) == SeatRefusal::None;
+    }
+
+    SeatRefusal SeatInVehicleWhy(Player* player, Creature* vehicle, int8 seat, uint32* castResult)
+    {
+        if (castResult)
+            *castResult = SPELL_CAST_OK;
+        if (!player || !vehicle)
+            return SeatRefusal::NoUnit;
+        if (!player->IsAlive())
+            return SeatRefusal::PlayerDead;
+        if (!vehicle->IsAlive())
+            return SeatRefusal::VehicleDead;
+        if (!player->IsInWorld())
+            return SeatRefusal::NotInWorld;
+        if (player->IsBeingTeleported())
+            return SeatRefusal::Teleporting;
+        if (player->IsInFlight())
+            return SeatRefusal::InFlight;
         Vehicle* kit = vehicle->GetVehicleKit();
         if (!kit || !kit->HasEmptySeat(seat))
-            return false;
+            return SeatRefusal::NoSeat;
         if (player->GetVehicle())
             player->ExitVehicle();
         // Unit::EnterVehicle's cast, plus TRIGGERED_IGNORE_CASTER_AURAS: the ride spell's caster checks would refuse
-        // a stunned, feared or Ice Blocked player.
-        player->CastCustomSpell(VEHICLE_SPELL_RIDE_HARDCODED, SPELLVALUE_BASE_POINT0, seat + 1, vehicle,
-            TriggerCastFlags(TRIGGERED_IGNORE_CASTER_MOUNTED_OR_ON_VEHICLE | TRIGGERED_IGNORE_CASTER_AURAS));
+        // a stunned, feared or Ice Blocked player. 46598 is on the global cooldown category (133): without
+        // TRIGGERED_IGNORE_GCD a player who cast anything in the last 1.5 s was refused SPELL_FAILED_NOT_READY (BR-ML:
+        // 7 of 8 bots Mar'li wrapped in the bot run).
+        SpellCastResult const result = player->CastCustomSpell(VEHICLE_SPELL_RIDE_HARDCODED, SPELLVALUE_BASE_POINT0,
+            seat + 1, vehicle, TriggerCastFlags(TRIGGERED_IGNORE_GCD | TRIGGERED_IGNORE_SPELL_AND_CATEGORY_CD
+                | TRIGGERED_IGNORE_CASTER_MOUNTED_OR_ON_VEHICLE | TRIGGERED_IGNORE_CASTER_AURAS));
+        if (castResult)
+            *castResult = static_cast<uint32>(result);
         sScriptMgr->AnticheatSetUnderACKmount(player);
-        return player->GetVehicleBase() == vehicle;
+        if (player->GetVehicleBase() == vehicle)
+            return SeatRefusal::None;
+        return result != SPELL_CAST_OK ? SeatRefusal::CastFailed : SeatRefusal::NotSeated;
     }
 
     void EjectAll(Creature* vehicle)

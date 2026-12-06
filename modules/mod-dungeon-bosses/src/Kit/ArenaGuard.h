@@ -81,6 +81,11 @@ namespace DungeonKit
         // > 0: the boss also evades when nobody in combat with him has been on the arena this long (Scholomance's
         // "hold at the edge, evade after 10 s with no target inside", for an arena with no grips).
         uint32 evadeNoTargetInsideMs = 0;
+        // With evadeNoTargetInsideMs: a wider zone that also counts as inside for that evade only (Venoxis's room
+        // below his shelf, ZG BR-VJ); the grips, the hold, the switch and the boss's own leash keep the arena. Unset:
+        // the arena alone. `noTargetInsideZoneName` names it in the log lines.
+        std::optional<Arena> noTargetInsideArena;
+        std::string noTargetInsideZoneName = "arena";
         uint32 gripSpell = 0;                                   // the look the boss casts on a gripped unit (0: none)
         float jumpSpeedXY = 25.f;
         float minJumpSpeedZ = 8.f;                              // a short grip still arcs
@@ -168,6 +173,7 @@ namespace DungeonKit
         uint32 _checkMs = 0;
         uint32 _emptyMs = 0;
         uint32 _pullLeftMs = 0;                                 // pullGraceMs: the deferred pull grip's countdown
+        bool _wideOnly = false;                                 // noTargetInsideArena: only the wider zone holds him
         bool _holding = false;
         ObjectGuid _switchedTo;                                 // the unit the guard fixated (switchWhenVictimOff)
     };

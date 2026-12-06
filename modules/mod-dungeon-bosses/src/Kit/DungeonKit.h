@@ -187,9 +187,14 @@ namespace DungeonKit
 
     // Puts `player` into `vehicle`'s seat `seat`: Unit::EnterVehicle's hardcoded ride aura (46598, the Kologarn /
     // Ignis way), cast with TRIGGERED_IGNORE_CASTER_AURAS too, so a stunned, feared or Ice Blocked player is seated
-    // anyway. False when the player cannot ride now (dead, not in the world, teleporting, on a taxi; the seat taken
-    // or missing) or the ride did not take. A player already on another vehicle is taken off it first.
+    // anyway, and with TRIGGERED_IGNORE_GCD and the cooldown flag: 46598 is on the global cooldown category (133), so
+    // a player mid-rotation was refused SPELL_FAILED_NOT_READY (BR-ML). False when the player cannot ride now (dead,
+    // not in the world, teleporting, on a taxi; the seat taken or missing) or the ride did not take. A player already
+    // on another vehicle is taken off it first.
     bool SeatInVehicle(Player* player, Creature* vehicle, int8 seat);
+    // SeatInVehicle naming the check that refused (SeatRefusal::None when seated); `castResult` (if given) gets the
+    // ride spell's SpellCastResult (SPELL_CAST_OK = 255 when it was not cast or went out).
+    SeatRefusal SeatInVehicleWhy(Player* player, Creature* vehicle, int8 seat, uint32* castResult = nullptr);
     // Every passenger off `vehicle` now (each lands by its seat's vehicle_seat_addon exit). Call it on every path out
     // of the mechanic: its end, evade, death, despawn, wipe. (A despawn also ejects through Vehicle::Uninstall; this
     // makes the order explicit.)

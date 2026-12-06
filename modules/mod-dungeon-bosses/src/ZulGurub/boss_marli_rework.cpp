@@ -103,6 +103,13 @@ namespace
         ACTION_BROOD_GROW       = 6,    // Full Grown now (a Spawn hatched at the nest, ML14)
     };
 
+    // The cocoon AI's GetData ids (BR-ML: why its last seat was refused).
+    enum MarliData : uint32
+    {
+        DATA_COCOON_SEAT_REFUSAL = 1,   // DungeonKit::SeatRefusal
+        DATA_COCOON_SEAT_CAST    = 2,   // the ride spell's SpellCastResult
+    };
+
     uint32 constexpr kSeekPoint = 1;
     uint32 constexpr kBurstPoint = 2;
     uint32 constexpr kLeapPoint = 3;
@@ -339,8 +346,17 @@ struct boss_marli_rework : public DungeonKit::RaidBossAI, public MarliFight
                 cocoon->AI()->SetGUID(p->GetGUID(), ACTION_COCOON_SEAT);
             if (p->GetVehicleBase() != cocoon)
             {
-                Log("cocoon-refused", Acore::StringFormat("player={} (the seat refused: dead, teleporting or on a "
-                    "taxi)", p->GetName()));
+                // BR-ML: the check that refused (SeatInVehicleWhy), and the ride spell's cast result.
+                uint32 const why = cocoon->IsAIEnabled && cocoon->AI()
+                    ? cocoon->AI()->GetData(DATA_COCOON_SEAT_REFUSAL) : uint32(DungeonKit::SeatRefusal::NoUnit);
+                uint32 const cast = cocoon->IsAIEnabled && cocoon->AI()
+                    ? cocoon->AI()->GetData(DATA_COCOON_SEAT_CAST) : uint32(SPELL_CAST_OK);
+                Log("cocoon-refused", Acore::StringFormat("player={} why={} cast_result={} vehicle={} in_flight={} "
+                    "teleporting={} casting={}", p->GetName(),
+                    DungeonKit::SeatRefusalName(static_cast<DungeonKit::SeatRefusal>(why)), cast,
+                    p->GetVehicle() ? 1 : 0, p->IsInFlight() ? 1 : 0, p->IsBeingTeleported() ? 1 : 0,
+                    p->IsNonMeleeSpellCast(false) ? 1 : 0));
+                ++_f.seatRefused;
                 cocoon->DespawnOrUnsummon();
                 continue;
             }
@@ -987,6 +1003,7 @@ private:
         uint32 bursts = 0;
         uint32 leaps = 0;
         uint32 mothers = 0;
+        uint32 seatRefused = 0;     // BR-ML: cocoons whose seat refused (the wrap backfills the next candidate)
     };
 
     Fight _f;
@@ -997,10 +1014,12 @@ private:
     {
         return Acore::StringFormat("wraps={} cocoons={} opened={} died_inside={} lost={} hatched={} brood_killed={} "
             "latches={} full_grown={} taunts={} lanes={} shocks={} corrosive={} volleys={} drains={} enlarges={} "
-            "kicks={} skipped={} hatchlings={} waves={} webber_wraps={} bursts={} leaps={} mothers={} enraged={}",
+            "kicks={} skipped={} hatchlings={} waves={} webber_wraps={} bursts={} leaps={} mothers={} enraged={} "
+            "seat_refused={}",
             _f.wraps, _f.cocoonsMade, _f.opened, _f.diedInside, _f.lostAtNest, _f.hatched, _f.broodKilled, _f.latches,
             _f.fullGrown, _f.taunts, _f.lanes, _f.shocks, _f.corrosive, _f.volleys, _f.drains, _f.enlarges, _f.kicks,
-            _f.skipped, _f.hatchlings, _f.waves, _f.webberWraps, _f.bursts, _f.leaps, _f.mothers, _f.enraged ? 1 : 0);
+            _f.skipped, _f.hatchlings, _f.waves, _f.webberWraps, _f.bursts, _f.leaps, _f.mothers, _f.enraged ? 1 : 0,
+            _f.seatRefused);
     }
 
     uint32 ClosedCount()
@@ -1214,12 +1233,15 @@ private:
         for (std::size_t i = 0; i < order.size(); ++i)
             order[i] = i;
         Acore::Containers::RandomShuffle(order);
-        std::vector<uint64> const keys = PickWrapTargets(candidates, order, CocoonCount(Held()));
-        std::vector<Player*> picked;
+        // BR-ML: the whole shuffled order (still at most one tank); a refused seat falls to the next candidate until
+        // CocoonCount are wrapped or the list runs out (WrapBackfill).
+        uint32 const want = CocoonCount(Held());
+        std::vector<uint64> const keys = PickWrapTargets(candidates, order, uint32(candidates.size()));
+        std::vector<Player*> ordered;
         for (uint64 key : keys)
             for (Player* p : players)
                 if (p->GetGUID().GetRawValue() == key)
-                    picked.push_back(p);
+                    ordered.push_back(p);
 
         // "Shadra, make of me your avatar!" only when she becomes it (not on the hard mode: R-PRI-A n3).
         if (_f.sw.priestessTransforms)
@@ -1229,7 +1251,18 @@ private:
         _f.spider = true;
         Mechanic::SetPhase(me, kPhaseSpider);
 
-        uint32 const wrapped = WrapPlayers(picked, false);
+        std::vector<Player*> picked;
+        uint32 wrapped = 0;
+        uint32 tried = 0;
+        for (Player* p : ordered)
+        {
+            if (!WrapBackfillWants(want, wrapped, tried))
+                break;
+            ++tried;
+            picked.push_back(p);
+            wrapped += WrapPlayers({ p }, false);
+        }
+        uint32 const refused = tried - wrapped;
         for (Player* p : picked)
             if (IsWrapped(p))
                 Talk(EMOTE_WRAP, p);
@@ -1249,8 +1282,9 @@ private:
         std::string names;
         for (Player* p : picked)
             names += (names.empty() ? "" : ",") + std::string(p->GetName());
-        LogCycle("wrap", Acore::StringFormat("why={} n={} wrapped={} of={} candidates={} brood_next={} players={}",
-            why, _f.wraps, wrapped, CocoonCount(Held()), players.size(), _f.broodCount, names.empty() ? "-" : names));
+        LogCycle("wrap", Acore::StringFormat("why={} n={} wrapped={} of={} candidates={} refused={} brood_next={} "
+            "players={}", why, _f.wraps, wrapped, want, players.size(), refused, _f.broodCount,
+            names.empty() ? "-" : names));
         if (_hm)
             _hm->OnWrap(*this, picked);
         return wrapped > 0;
@@ -1746,8 +1780,21 @@ struct npc_marli_cocoon_rework : public NullCreatureAI
     {
         if (id != ACTION_COCOON_SEAT)
             return;
-        if (Player* p = ObjectAccessor::GetPlayer(*me, guid))
-            _carry.Seat(me, p, kCocoonSeat);
+        // A missing player is seated as nothing: LastRefusal says NoUnit.
+        _carry.Seat(me, ObjectAccessor::GetPlayer(*me, guid), kCocoonSeat);
+    }
+
+    uint32 GetData(uint32 id) const override
+    {
+        switch (id)
+        {
+            case DATA_COCOON_SEAT_REFUSAL:
+                return uint32(_carry.LastRefusal());
+            case DATA_COCOON_SEAT_CAST:
+                return _carry.LastCastResult();
+            default:
+                return 0;
+        }
     }
 
     void DoAction(int32 action) override
