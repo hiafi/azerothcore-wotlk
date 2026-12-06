@@ -178,7 +178,7 @@ BETHEKK_OBJECT_SCALE = BETHEKK_TOTAL_SCALE / 2.0
 AVATAR_TOTAL_SCALE = 3.0                # Mar'li's spider avatar: the row is x2.0, so the object scale is 1.5
 AVATAR_OBJECT_SCALE = AVATAR_TOTAL_SCALE / 2.0
 ALTAR_HIREEK_SIZE = 0.25                # GODI 7954 is 14.8 yd: a 3.7 yd altar
-ALTAR_SHADRA_SIZE = 1.5                 # the Egg of Shadra 301427 on the altar (GODI 6171 is a 1.8 yd egg)
+ALTAR_SHADRA_SIZE = 1.5                 # GODI 6171 is a 1.8 yd egg
 THEKAL_TIGER_ROW_SCALE = 2.5            # information: CDI 14792 holds it, the object scale stays 1
 
 # Ruling #25 A as built (KT-R, D6): Mandokir's ghost look is DISPLAY_GHOST_FORM 16031 set by SetDisplayId, no form.
@@ -294,7 +294,7 @@ ML_FEED = 7270                          # the mother feeds on the Spawn: the blo
 ML_BURST = 11510
 ML_ENRAGE = 870
 GODI_EGG = 6171                         # NastySpiderEgg (the egg, 1.8 yd)
-GODI_ALTAR_SHADRA = 2615                # the serpent altar, an egg on top (rev_altar_moves_zul_gurub, 2026-12-06)
+GODI_ALTAR_SHADRA = 6171                # the egg at ALTAR_SHADRA_SIZE, on a serpent altar base 301427 (2026-12-06)
 
 # ===== Thekal =====
 

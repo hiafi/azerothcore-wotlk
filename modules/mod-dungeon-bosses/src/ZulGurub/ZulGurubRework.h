@@ -497,7 +497,7 @@ namespace ZulGurubRework
         { DATA_VENOXIS, LOA_HETHISS, "Hethiss", "venoxis", NPC_VENOXIS, GO_ALTAR_HETHISS, 3014210,
           { -12028.85f, -1666.35f, 33.98f, 4.84f } },       // the shelf's floor (moved in game 2026-12-06)
         { DATA_MARLI, LOA_SHADRA, "Shadra", "marli", NPC_MARLI, GO_ALTAR_SHADRA, 3014220,
-          { -12260.8f, -1687.2f, 130.9f, 2.08f } },         // the terrace's south-east corner
+          { -12260.8f, -1687.2f, 130.9f, 2.08f } },         // the terrace's south-east corner (the egg sits 3.2 yd up)
         { DATA_THEKAL, LOA_SHIRVALLAH, "Shirvallah", "thekal", NPC_THEKAL, GO_ALTAR_SHIRVALLAH, 3014230,
           { -11697.25f, -1944.48f, 56.42f, 5.24f } },       // in the corridor (moved in game 2026-12-06)
         { DATA_ARLOKK, LOA_BETHEKK, "Bethekk", "arlokk", NPC_ARLOKK, GO_ALTAR_BETHEKK, 3014240,
