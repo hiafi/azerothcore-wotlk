@@ -48,6 +48,17 @@ E2 (WP-G, generate.py's side in lib/heroic_templates.py) adds the creature list 
   `source/world/heroic_ids.lock` (`creature_heroic` block), stats from the tier table (`heroic(tier=...)`) and the
   per-creature `heroic(overrides=...)`; `heroic_entries` then carries the normal -> heroic map to T2's emitters.
 
+Raid heroic (Zul'Gurub build DT-RH, `raid_heroic(...)` in place of `heroic(...)`): the same rows for a raid map's
+heroic difficulty, Difficulty 2 ("10 Player (Heroic)", the raid menu's only heroic entry) instead of 1. Everything
+keyed on the difficulty follows it: the MapDifficulty row (MaxPlayers 40 and a week's reset by default), the access
+row, the encounter copies, the spawnMask bit (4), `difficulty_entry_2`, the SmartAI difficulty flag (0x08) and the
+SpellDifficulty slot. A raid heroic also edits the map's NORMAL difficulty (`normal=raid_normal(...)`): the stock
+MapDifficulty row overridden under its stock id (server overlay and patch-Z; MaxPlayers, reset, Difficultystring) and
+the stock `dungeon_access_template` row rewritten under its id (the entry level). Heroic templates default to the
+bosses only (`trash_templates=False`: trash fights on heroic with its normal template, the engine's raid fallback) plus
+the `extra=` creatures (a boss kit's adds), at the normal row's own level and modifiers (`tier="raid"`: the boss
+scripts set health; `overrides=` may still set health / melee, solved at that level).
+
 Everything reads `Registry.dungeons` (one entry per call: `map_id`, `name`, `heroic` as a plain dict or None,
 `heroic_entries`, `creatures`, `skip`, `retired`).
 
@@ -67,13 +78,25 @@ from dataclasses import asdict, dataclass
 from .. import dbcfmt
 from . import registry as _registry
 
+DUNGEON_DIFFICULTY_NORMAL = 0  # DBCEnums.h Difficulty
 DUNGEON_DIFFICULTY_HEROIC = 1  # DBCEnums.h Difficulty; also dungeon_access_template.difficulty for a 5-man heroic
+RAID_DIFFICULTY_10MAN_HEROIC = 2  # DBCEnums.h; the raid heroic (the raid menu's "10 Player (Heroic)")
 DEFAULT_MAX_LEVEL = 80  # DBCEnums.h
 # Utgarde Keep's stock heroic row (MapDifficulty.dbc ID 143) - every 5-man heroic in the stock file has these.
 HEROIC_RESET_SECONDS = 86400
 HEROIC_MAX_PLAYERS = 5
 HEROIC_MESSAGE_MASK = 0xFF01FE  # Message_Lang_Mask of a row with an enUS message (0xFF01FC without one)
 HEROIC_DIFFICULTY_STRING = "DUNGEON_DIFFICULTY_5PLAYER_HEROIC"  # the client's Raid Info / tooltip name for it
+HEROIC_MESSAGE_MASK_EMPTY = 0xFF01FC  # Message_Lang_Mask of a row without a message (stock row 29, ZG)
+# A raid heroic (raid_heroic()): a week's lockout and 40 players, the stock vanilla raid shape (Onyxia 26 / 323). The
+# heroic's Difficultystring is the only stock heroic raid key the client has (GlobalStrings.lua: no 20 or 40 player
+# heroic string), so Raid Info reads "10 Player (Heroic)" (Zul'Gurub handoff Df-6).
+RAID_RESET_SECONDS = 604_800
+RAID_MAX_PLAYERS = 40
+RAID_HEROIC_DIFFICULTY_STRING = "RAID_DIFFICULTY_10PLAYER_HEROIC"
+RAID_NORMAL_DIFFICULTY_STRINGS = (
+    "RAID_DIFFICULTY_10PLAYER", "RAID_DIFFICULTY_20PLAYER", "RAID_DIFFICULTY_25PLAYER", "RAID_DIFFICULTY_40PLAYER",
+)
 MESSAGE_MAX_LENGTH = 200  # mapdifficulty_dbc.Message_Lang_enUS is varchar(200)
 ITEM_LEVEL_MAX = 0xFFFF  # dungeon_access_template.min_avg_item_level is smallint unsigned
 MAX_PLAYERS_MAX = 40
@@ -81,6 +104,8 @@ MAX_PLAYERS_MAX = 40
 # boss tier and INSTANCE_BIND on heroic; trash: the rank's tier; npc / critter / trigger: no heroic template.
 ROLES = ("boss", "trash", "npc", "critter", "trigger")
 # `heroic(tier=...)` names a table in lib/heroic_templates.py's TIERS; these are its row names (by rank, plus boss).
+# A raid heroic's default tier "raid" keeps the normal row's level and modifiers (heroic_templates.KEEP_LEVEL).
+RAID_TIER = "raid"
 TIER_ROWS = ("normal", "elite", "rare", "boss")
 OVERRIDE_KEYS = ("health", "melee", "tier", "columns")
 # creature_template columns an override's `columns` may not set: the row's identity and the inputs and outputs of the
@@ -115,6 +140,28 @@ class HeroicSpec:
     widen_smart_scripts: bool = True
     no_credit: tuple[int, ...] = ()  # normal DungeonEncounter ids whose heroic copy gets no instance_encounters row
     normal_only_creatures: tuple[int, ...] = ()  # creature entries whose spawns on the map stay normal-only
+    # Raid heroic (raid_heroic()): the difficulty (1 a 5-man heroic, 2 the raid heroic), the client's name for it,
+    # whether trash gets heroic templates and the edit of the map's normal difficulty (None: left alone).
+    difficulty: int = DUNGEON_DIFFICULTY_HEROIC
+    difficulty_string: str = HEROIC_DIFFICULTY_STRING
+    trash_templates: bool = True
+    normal: RaidNormalSpec | None = None
+
+
+@dataclass(frozen=True)
+class RaidNormalSpec:
+    """What `raid_normal()` returns: the edit of a raid map's normal difficulty (`raid_heroic(normal=...)`)."""
+
+    map_difficulty_id: int
+    access_id: int
+    min_level: int
+    max_level: int = 0
+    min_item_level: int = 0
+    reset_seconds: int = RAID_RESET_SECONDS
+    max_players: int = RAID_MAX_PLAYERS
+    message: str = ""
+    difficulty_string: str = "RAID_DIFFICULTY_40PLAYER"
+    access_comment: str = ""
 
 
 def heroic(
@@ -158,12 +205,111 @@ def heroic(
     spawns of those creature entries normal-only too (the dungeon quest givers of the dungeon-quests plan: heroic is
     level 60 and has no dungeon quests); their spawn rows are hand-written with `spawnMask` 1 and this keeps the
     emitter from adding the heroic bit to them."""
-    if message is None:
+    if message is None and _plain_int(min_level):
         message = f"Heroic Difficulty requires you to be level {min_level}."
-    label = f"heroic(map_difficulty_id={map_difficulty_id!r}, ...)"
+    return _heroic_spec(
+        f"heroic(map_difficulty_id={map_difficulty_id!r}, ...)", map_difficulty_id=map_difficulty_id,
+        access_id=access_id, min_level=min_level, max_level=max_level, min_item_level=min_item_level,
+        reset_seconds=reset_seconds, max_players=max_players, message=message, encounter_ids=encounter_ids,
+        spawn_mask=spawn_mask, event_spawns=event_spawns, tier=tier, tier_values=tier_values, overrides=overrides,
+        widen_smart_scripts=widen_smart_scripts, no_credit=no_credit, normal_only_creatures=normal_only_creatures,
+    )
+
+
+def raid_heroic(
+    *, map_difficulty_id: int, access_id: int, min_level: int, normal: RaidNormalSpec | None = None,
+    max_level: int = 0, min_item_level: int = 0, reset_seconds: int = RAID_RESET_SECONDS,
+    max_players: int = RAID_MAX_PLAYERS, message: str | None = None, encounter_ids=(), spawn_mask: bool = True,
+    event_spawns: bool = False, tier: str = RAID_TIER, tier_values: dict | None = None,
+    overrides: dict | None = None, widen_smart_scripts: bool = True, no_credit=(), normal_only_creatures=(),
+    trash_templates: bool = False, difficulty_string: str = RAID_HEROIC_DIFFICULTY_STRING,
+) -> HeroicSpec:
+    """The heroic difficulty of a RAID map (Difficulty 2, the raid menu's "10 Player (Heroic)"), for `dungeon(...,
+    heroic=...)` in place of `heroic(...)`. Every argument `heroic()` takes means the same here; the differences:
+
+    - Difficulty 2 everywhere a 5-man heroic says 1: the MapDifficulty and `dungeon_access_template` rows, the encounter
+      copies, the spawnMask bit 4, `difficulty_entry_2` on the normal rows, the SmartAI flag 0x08
+      (SMART_EVENT_FLAG_DIFFICULTY_2) and SpellDifficulty slot 3. A group whose leader picked a 25 player raid
+      difficulty steps down to normal (`GetDownscaledMapDifficultyData`); no 25 player rows are declared.
+    - `max_players` defaults to 40 and `reset_seconds` to a week (604,800, the stock raid lockout: every save of the
+      map's raids resets on the weekly reset day); `difficulty_string` is the client's Raid Info name (the only stock
+      heroic raid key); the default `message` is the stock raid refusal ("You must be level 60 and in a raid group to
+      enter.").
+    - `normal=raid_normal(...)`: the map's normal difficulty is edited in the same declaration (its stock MapDifficulty
+      row under the stock id, its stock access row under its id); None leaves both stock.
+    - `trash_templates=False` (the default): only the bosses (role boss: encounter credits and `roles=`) and the
+      `extra=` creatures (a boss kit's adds, the C++ summons) get a heroic template; trash keeps fighting with its
+      normal template on heroic (the engine falls back to it for a raid). True gives trash one too, by the tier.
+    - `tier="raid"` (the default) keeps the normal row's level, `exp` and modifiers (the boss scripts set health and
+      the stock melee stays); an override's `health=` / `melee=` is solved at the normal row's level. Any other tier
+      name works as for `heroic()` (its level, its rows).
+
+    Bosses keep `flags_extra` INSTANCE_BIND (0x1) on the heroic template (a kill perm-binds the instance)."""
+    if message is None and _plain_int(min_level):
+        message = f"You must be level {min_level} and in a raid group to enter."
+    label = f"raid_heroic(map_difficulty_id={map_difficulty_id!r}, ...)"
+    if normal is not None and not isinstance(normal, RaidNormalSpec):
+        raise ValueError(f"{label}: normal must come from raid_normal(...), got {normal!r}")
+    if not isinstance(trash_templates, bool):
+        raise ValueError(f"{label}: trash_templates must be True or False, got {trash_templates!r}")
+    if difficulty_string != RAID_HEROIC_DIFFICULTY_STRING and not _difficulty_string_ok(difficulty_string):
+        raise ValueError(f"{label}: difficulty_string must be a client GlobalStrings key (RAID_DIFFICULTY_...), got "
+                         f"{difficulty_string!r}")
+    if normal is not None and normal.map_difficulty_id == map_difficulty_id:
+        raise ValueError(f"{label}: the normal row and the heroic row share MapDifficulty id {map_difficulty_id}")
+    if normal is not None and normal.access_id == access_id:
+        raise ValueError(f"{label}: the normal and heroic access rows share dungeon_access_template id {access_id}")
+    return _heroic_spec(
+        label, map_difficulty_id=map_difficulty_id, access_id=access_id, min_level=min_level, max_level=max_level,
+        min_item_level=min_item_level, reset_seconds=reset_seconds, max_players=max_players, message=message,
+        encounter_ids=encounter_ids, spawn_mask=spawn_mask, event_spawns=event_spawns, tier=tier,
+        tier_values=tier_values, overrides=overrides, widen_smart_scripts=widen_smart_scripts, no_credit=no_credit,
+        normal_only_creatures=normal_only_creatures, difficulty=RAID_DIFFICULTY_10MAN_HEROIC,
+        difficulty_string=difficulty_string, trash_templates=trash_templates, normal=normal,
+    )
+
+
+def _difficulty_string_ok(value) -> bool:
+    return isinstance(value, str) and value.startswith("RAID_DIFFICULTY_") and value.replace("_", "").isalnum()
+
+
+def raid_normal(
+    *, map_difficulty_id: int, access_id: int, min_level: int, max_level: int = 0, min_item_level: int = 0,
+    reset_seconds: int = RAID_RESET_SECONDS, max_players: int = RAID_MAX_PLAYERS, message: str | None = None,
+    difficulty_string: str = "RAID_DIFFICULTY_40PLAYER", access_comment: str | None = None,
+) -> RaidNormalSpec:
+    """The edit of a raid map's NORMAL difficulty (Difficulty 0), for `raid_heroic(normal=...)`: both rows keep their
+    stock ids. `map_difficulty_id` is the map's STOCK MapDifficulty row (Zul'Gurub's 29): the overlay and patch-Z
+    carry the full row over it (`max_players`, `reset_seconds`: a week by default, `difficulty_string` one of the
+    client's RAID_DIFFICULTY_<n>PLAYER keys, `message` the refusal text, default the stock raid wording).
+    `access_id` is the map's live `dungeon_access_template` row for Difficulty 0 (Zul'Gurub's 20), rewritten with
+    `min_level` / `max_level` / `min_item_level` and `access_comment` (default "<name> - Normal").
+
+    generate.py stops when the MapDifficulty id is not the stock row of (map, 0) or the access id is a live row of
+    another map or difficulty. Dropping the declaration prunes the overlay row (the server falls back to the stock
+    row; the client keeps the shipped one until the next patch); the access row is a stock key, so it stays as last
+    written (the prune refuses a stock key)."""
+    label = f"raid_normal(map_difficulty_id={map_difficulty_id!r}, ...)"
+    if message is None and _plain_int(min_level):
+        message = f"You must be level {min_level} and in a raid group to enter."
     for name, value in (("map_difficulty_id", map_difficulty_id), ("access_id", access_id)):
-        if not _plain_int(value):
-            raise ValueError(f"{label}: {name} must be an int, got {value!r}")
+        if not _plain_int(value) or value <= 0:
+            raise ValueError(f"{label}: {name} must be a positive int (the stock row's id), got {value!r}")
+    _gate_checks(label, min_level=min_level, max_level=max_level, min_item_level=min_item_level,
+                 reset_seconds=reset_seconds, max_players=max_players, message=message)
+    if difficulty_string not in RAID_NORMAL_DIFFICULTY_STRINGS:
+        raise ValueError(f"{label}: difficulty_string must be one of {RAID_NORMAL_DIFFICULTY_STRINGS}, got "
+                         f"{difficulty_string!r}")
+    if access_comment is not None and (not isinstance(access_comment, str) or not access_comment.strip()):
+        raise ValueError(f"{label}: access_comment must be a non-empty string or None, got {access_comment!r}")
+    return RaidNormalSpec(
+        map_difficulty_id=map_difficulty_id, access_id=access_id, min_level=min_level, max_level=max_level,
+        min_item_level=min_item_level, reset_seconds=reset_seconds, max_players=max_players, message=message,
+        difficulty_string=difficulty_string, access_comment=access_comment or "",
+    )
+
+
+def _gate_checks(label: str, *, min_level, max_level, min_item_level, reset_seconds, max_players, message) -> None:
     if not _plain_int(min_level) or not 1 <= min_level <= DEFAULT_MAX_LEVEL:
         raise ValueError(f"{label}: min_level must be an int in 1..{DEFAULT_MAX_LEVEL}, got {min_level!r}")
     if not _plain_int(max_level) or not (max_level == 0 or min_level <= max_level <= DEFAULT_MAX_LEVEL):
@@ -184,6 +330,20 @@ def heroic(
             f"{label}: message must be a non-empty string of at most {MESSAGE_MAX_LENGTH} characters (an empty one "
             f"makes the server send no refusal text), got {message!r}"
         )
+
+
+def _heroic_spec(
+    label: str, *, map_difficulty_id, access_id, min_level, max_level, min_item_level, reset_seconds, max_players,
+    message, encounter_ids, spawn_mask, event_spawns, tier, tier_values, overrides, widen_smart_scripts, no_credit,
+    normal_only_creatures, difficulty: int = DUNGEON_DIFFICULTY_HEROIC,
+    difficulty_string: str = HEROIC_DIFFICULTY_STRING, trash_templates: bool = True,
+    normal: RaidNormalSpec | None = None,
+) -> HeroicSpec:
+    for name, value in (("map_difficulty_id", map_difficulty_id), ("access_id", access_id)):
+        if not _plain_int(value):
+            raise ValueError(f"{label}: {name} must be an int, got {value!r}")
+    _gate_checks(label, min_level=min_level, max_level=max_level, min_item_level=min_item_level,
+                 reset_seconds=reset_seconds, max_players=max_players, message=message)
     try:
         encounters = tuple(encounter_ids)
     except TypeError:
@@ -234,6 +394,7 @@ def heroic(
         encounter_ids=encounters, spawn_mask=spawn_mask, event_spawns=event_spawns, tier=tier,
         tier_values=tuple(values), overrides=_overrides(label, overrides or {}),
         widen_smart_scripts=widen_smart_scripts, no_credit=no_credit_ids, normal_only_creatures=normal_only,
+        difficulty=difficulty, difficulty_string=difficulty_string, trash_templates=trash_templates, normal=normal,
     )
 
 
@@ -331,27 +492,32 @@ def _check_block(caller: str, block_name: str, value: int) -> None:
         )
 
 
-def map_difficulty_row(map_id: int, spec: HeroicSpec, comment: str = "") -> dict:
-    """The full `mapdifficulty_dbc` / MapDifficulty.dbc row for `spec` (every column, other locales empty)."""
-    row = {"id": spec.map_difficulty_id, "ID": spec.map_difficulty_id, "MapID": map_id,
-           "Difficulty": DUNGEON_DIFFICULTY_HEROIC}
+def map_difficulty_row(map_id: int, spec: HeroicSpec | RaidNormalSpec, comment: str = "") -> dict:
+    """The full `mapdifficulty_dbc` / MapDifficulty.dbc row for `spec` (every column, other locales empty): a heroic's
+    row (its difficulty), or a raid normal edit's (`raid_normal()`, Difficulty 0 under the stock id)."""
+    difficulty = DUNGEON_DIFFICULTY_NORMAL if isinstance(spec, RaidNormalSpec) else spec.difficulty
+    row = {"id": spec.map_difficulty_id, "ID": spec.map_difficulty_id, "MapID": map_id, "Difficulty": difficulty}
     for locale in dbcfmt.LOCALE_SUFFIXES:
         row[f"Message_Lang_{locale}"] = ""
     row["Message_Lang_enUS"] = spec.message
-    row["Message_Lang_Mask"] = HEROIC_MESSAGE_MASK
+    row["Message_Lang_Mask"] = HEROIC_MESSAGE_MASK if spec.message else HEROIC_MESSAGE_MASK_EMPTY
     row["RaidDuration"] = spec.reset_seconds
     row["MaxPlayers"] = spec.max_players
-    row["Difficultystring"] = HEROIC_DIFFICULTY_STRING
+    row["Difficultystring"] = spec.difficulty_string
     row["comment"] = comment
     return row
 
 
-def access_row(map_id: int, name: str, spec: HeroicSpec) -> dict:
-    """The `dungeon_access_template` row for `spec`."""
+def access_row(map_id: int, name: str, spec: HeroicSpec | RaidNormalSpec) -> dict:
+    """The `dungeon_access_template` row for `spec` (a heroic's, or a raid normal edit's under the stock id)."""
+    if isinstance(spec, RaidNormalSpec):
+        difficulty, comment = DUNGEON_DIFFICULTY_NORMAL, spec.access_comment or f"{name} - Normal"
+    else:
+        difficulty, comment = spec.difficulty, f"{name} - Heroic"
     return {
-        "id": spec.access_id, "map_id": map_id, "difficulty": DUNGEON_DIFFICULTY_HEROIC,
+        "id": spec.access_id, "map_id": map_id, "difficulty": difficulty,
         "min_level": spec.min_level, "max_level": spec.max_level, "min_avg_item_level": spec.min_item_level,
-        "comment": f"{name} - Heroic",
+        "comment": comment,
     }
 
 
@@ -419,6 +585,11 @@ def dungeon(
             _check_block(f"{caller}: heroic encounter_ids", "dungeonencounter", encounter_id)
         registry.map_difficulties.append(map_difficulty_row(map_id, heroic, f"{name} - Heroic"))
         registry.dungeon_access.append(access_row(map_id, name, heroic))
+        if heroic.normal is not None:
+            # A raid heroic's edit of the normal difficulty: the stock ids (dungeon_checks.py checks them against the
+            # stock MapDifficulty.dbc and the live access rows; they are outside the reserved blocks on purpose).
+            registry.map_difficulties.append(map_difficulty_row(map_id, heroic.normal, f"{name} - Normal"))
+            registry.dungeon_access.append(access_row(map_id, name, heroic.normal))
     registry.dungeons.append(entry)
     return entry
 

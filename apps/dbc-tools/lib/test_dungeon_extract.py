@@ -225,6 +225,22 @@ class CliTest(unittest.TestCase):
             self.assertIn("ERROR: deadmines.py", text)
             self.assertEqual((out / "deadmines.py").read_text(), "no markers\n")
 
+    def test_a_raid_map_only_when_named(self):
+        """Zul'Gurub (309, dx.RAID_MAPS) is extracted when named with --map; the default run stays the 19 dungeons."""
+        seen = []
+
+        def fake_load(_mysql, _database, maps):
+            seen.append(list(maps))
+            return _world()
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(cli, "load_world", side_effect=fake_load), \
+                mock.patch("builtins.print") as printed:
+            self.assertEqual(cli.main(["--mysql", "mysql", "--out-dir", d, "--map", "309", "--check"]), 1)
+            cli.main(["--mysql", "mysql", "--out-dir", d, "--check"])
+        self.assertEqual(seen[0], [309])
+        self.assertEqual(sorted(seen[1]), sorted(dx.VANILLA_DUNGEONS))
+        self.assertIn("Zul'Gurub (map 309) -> zul_gurub.py: new", str(printed.call_args_list[0].args[0]))
+
     def test_bad_arguments(self):
         with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
             cli.main(["--mysql", "mysql", "--map", "531"])
@@ -233,8 +249,8 @@ class CliTest(unittest.TestCase):
 
 
 class CommittedFilesTest(unittest.TestCase):
-    def test_every_vanilla_dungeon_has_a_file_with_one_block(self):
-        for map_id, (name, stem) in dx.VANILLA_DUNGEONS.items():
+    def test_every_vanilla_dungeon_and_raid_has_a_file_with_one_block(self):
+        for map_id, (name, stem) in dx.EXTRACTABLE_MAPS.items():
             with self.subTest(map_id=map_id):
                 text = (cli.DUNGEON_DIR / f"{stem}.py").read_text()
                 self.assertEqual((text.count(dx.BLOCK_BEGIN), text.count(dx.BLOCK_END)), (1, 1))

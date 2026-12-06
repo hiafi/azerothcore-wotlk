@@ -20,13 +20,13 @@ id (181) keeps its stock name and item list unless `name=` is given; its stock b
 new set id comes from source/ids.yaml's `item_set` block and needs `name=`. The row's item list (what the client's
 set tooltip lists) is each piece's first tier (the Normal entry), in declaration order.
 
-**Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied
-from `like=`), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first tier takes
-`ilvl=` / `quality=` / `required_level=`), the Heroic flag on a `heroic_flag` tier and the tier label on the others,
-like an `item()` tier. `entries=` gives each tier's `item_template` entry (source/ids.yaml `item_set_token` block) and
-`costs=` its `ItemExtendedCost` id (`item_extended_cost` block): one token of that tier is the price of any piece of
-the token's slots at the same tier. Ids are explicit (a shipped id never moves; a removed token is retired by hand).
-`slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, robe).
+**Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied from
+`like=` without its spells), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first
+tier takes `ilvl=` / `quality=` / `required_level=`), the Heroic flag on a `heroic_flag` tier and the tier label on the
+others, like an `item()` tier. `entries=` gives each tier's `item_template` entry (source/ids.yaml `item_set_token`
+block) and `costs=` its `ItemExtendedCost` id (`item_extended_cost` block): one token of that tier is the price of any
+piece of the token's slots at the same tier. Ids are explicit (a shipped id never moves; a removed token is retired by
+hand). `slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, robe).
 
 **Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)` puts the `tiers` (ladder tier names; None: every tier) of
 every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token of the piece's slot at the piece's tier
@@ -51,8 +51,9 @@ MAX_SET_ITEMS_CLIENT = 17
 MAX_SET_SPELLS = 8  # MAX_ITEM_SET_SPELLS
 MAX_SET_PIECES_WORN = 19  # EQUIPMENT_SLOT_END: a threshold above it can never be reached
 TOKEN_ITEM_CLASS = 15  # ITEM_CLASS_MISCELLANEOUS
-# InventoryType values a set piece can have (ItemTemplate.h InventoryType): the armor slots.
-ARMOR_SLOTS = {1: "head", 3: "shoulders", 5: "chest", 20: "chest (robe)", 6: "waist", 7: "legs", 8: "feet",
+# InventoryType values a set piece can have (ItemTemplate.h InventoryType): the armor slots, and the neck (Zul'Gurub
+# gear Z12 A: the Zandalar Tribe neck pieces and their token). Rings (11), trinkets and cloaks stay out.
+ARMOR_SLOTS = {1: "head", 2: "neck", 3: "shoulders", 5: "chest", 20: "chest (robe)", 6: "waist", 7: "legs", 8: "feet",
                9: "wrist", 10: "hands"}
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # Columns a token takes from the declaration or the tier, never from `columns=`.
@@ -60,6 +61,13 @@ _TOKEN_OWNED = frozenset({"entry", "name", "ItemLevel", "Quality", "RequiredLeve
 # A token is a trade good every class and race can loot and carry: the piece it buys carries the class check
 # (BuyItemFromVendorSlot reads the bought item's AllowableClass), so a like= token's own restriction never applies.
 TOKEN_FORCED = {"AllowableClass": -1, "AllowableRace": -1}
+# A token carries no spell: the builder resets every spell column to the item_template default and clears
+# ITEM_FLAG_PLAYERCAST, so a donor with a Use (19787, Presence of Sight, enchants the head or legs and is consumed) can
+# lend its look without its spell (ZGG-R B1).
+TOKEN_SPELL_COLUMNS = tuple(f"{c}_{n}" for n in range(1, 6) for c in (
+    "spellid", "spelltrigger", "spellcharges", "spellppmRate", "spellcooldown", "spellcategory",
+    "spellcategorycooldown"))
+TOKEN_CLEARED_FLAGS = 0x40  # ITEM_FLAG_PLAYERCAST
 
 
 class SetDeclarationError(ValueError):
@@ -210,6 +218,9 @@ def set_token(
     forced = sorted(c for c in columns if c in TOKEN_FORCED)
     if forced:
         raise SetDeclarationError(f"{where}: {', '.join(forced)} are always -1 on a token (every class and race)")
+    spells = sorted(c for c in columns if c in TOKEN_SPELL_COLUMNS)
+    if spells:
+        raise SetDeclarationError(f"{where}: {', '.join(spells)}: a token carries no spell")
     decl = SetTokenDecl(
         key=key, name=name, slots=slots, ladder=ladder, like=like, entries=ordered[0], costs=ordered[1],
         ilvl=ilvl, quality=None if quality is None else int(quality), required_level=required_level,

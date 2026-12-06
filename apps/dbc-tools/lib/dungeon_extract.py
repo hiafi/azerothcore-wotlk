@@ -54,6 +54,12 @@ VANILLA_DUNGEONS: dict[int, tuple[str, str]] = {
     389: ("Ragefire Chasm", "ragefire_chasm"),
     429: ("Dire Maul", "dire_maul"),
 }
+# The vanilla raid maps a declaration covers (Zul'Gurub build DT-RH: a raid heroic, `raid_heroic()`). Extracted only
+# when named with `--map`; the default run stays the 19 dungeons.
+RAID_MAPS: dict[int, tuple[str, str]] = {
+    309: ("Zul'Gurub", "zul_gurub"),
+}
+EXTRACTABLE_MAPS: dict[int, tuple[str, str]] = {**VANILLA_DUNGEONS, **RAID_MAPS}
 
 ROLES = ("boss", "trash", "npc", "critter", "trigger")
 CREATURE_TYPE_CRITTER = 8  # SharedDefines.h CREATURE_TYPE_CRITTER
@@ -297,7 +303,7 @@ def event_only(
 def extract(world: World, map_id: int, name: str | None = None) -> DungeonExtract:
     """Every creature of `map_id`: spawned, encounter credit, summoned (fixed point)."""
     index = _Index(world)
-    name = name or VANILLA_DUNGEONS.get(map_id, (f"map {map_id}", ""))[0]
+    name = name or EXTRACTABLE_MAPS.get(map_id, (f"map {map_id}", ""))[0]
     guids_by_entry: dict[int, list[int]] = {}
     for row in world.creature_spawns:
         if _int(row.get("map")) != map_id:

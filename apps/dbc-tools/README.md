@@ -605,6 +605,36 @@ dungeon(36, "Deadmines", creatures=CREATURES,
   missing from the declaration (WARNING: rerun the extraction). Normal-only SmartAI rows (`event_flags` 0x02 without
   0x04) of the dungeon's scripts get `event_flags | 4` (`widen_smart_scripts=False` turns it into a WARNING).
 
+### Raid heroic (`raid_heroic()` / `raid_normal()`)
+
+A raid map's heroic is `raid_heroic(...)` in place of `heroic(...)` (Zul'Gurub, `source/world/dungeons/zul_gurub.py`):
+
+```python
+from lib.dsl.dungeon import dungeon, raid_heroic, raid_normal
+
+dungeon(309, "Zul'Gurub", creatures=CREATURES, extra=(...), heroic=raid_heroic(
+    map_difficulty_id=1011, access_id=133, min_level=60,
+    normal=raid_normal(map_difficulty_id=29, access_id=20, min_level=60),  # the STOCK normal rows, edited in place
+    encounter_ids=range(1125, 1135),
+))
+```
+
+- **Difficulty 2** (the raid menu's "10 Player (Heroic)") wherever a 5-man heroic says 1: the MapDifficulty and access
+  rows, the encounter copies, the spawnMask bit (`| 4`), `difficulty_entry_2` on the normal rows, the SmartAI flag
+  (`| 8`) and SpellDifficulty slot 3. Defaults: 40 players, a week's lockout (604,800), Difficultystring
+  `RAID_DIFFICULTY_10PLAYER_HEROIC` (the only stock heroic raid key), the stock raid refusal ("You must be level 60
+  and in a raid group to enter."). A "25 Player" pick steps down to normal (`GetDownscaledMapDifficultyData`).
+- **`normal=raid_normal(...)`** rewrites the map's normal difficulty under its STOCK ids: the MapDifficulty row
+  (overlay and patch-Z; `max_players`, `reset_seconds`, a `RAID_DIFFICULTY_<n>PLAYER` string) and the live access row
+  (`min_level`, comment). generate.py stops when the MapDifficulty id is not the stock row of (map, 0) or the access id
+  is a live row of another map or difficulty.
+- **Heroic templates**: bosses (role boss) and the `extra=` creatures only (`trash_templates=False`, the default:
+  trash fights on heroic with its normal template, the engine's raid fallback). The default tier `"raid"` keeps the
+  normal row's level, `exp` and modifiers (boss scripts set health); `overrides={entry: dict(health=..., melee=...)}`
+  are solved at that level. Bosses keep INSTANCE_BIND; a boss whose normal row lacks it is a WARNING.
+- `extract_dungeon_creatures.py --map 309` refreshes the raid's `CREATURES` block (raid maps only when named:
+  `lib/dungeon_extract.py`'s `RAID_MAPS`).
+
 ### New and repointed encounter rows (`dungeon_encounter()` / `repoint_encounter()`)
 
 A reworked dungeon with more bosses than the stock DungeonEncounter.dbc lists declares the extra rows next to its
@@ -1167,6 +1197,33 @@ for skill_id in (182, 186, 393):  # Herbalism, Mining, Skinning
 for sla_id in GATHERING_PERK_ROWS:  # Toughness, Master of Anatomy, Lifeblood: 18 stock rows, AcquireMethod 1
     override_skill_line_ability(sla_id, acquire_method=0)
 ```
+
+### Zul'Gurub DT-T: player titles (`CharTitles`)
+
+One more two-half table, declared in `lib/dsl/chartitles.py`: `char_title(id, name_male, name_female=None, *, bit)`. The
+server half is the `chartitles_dbc` overlay (`Player::SetTitle` refuses a title the server DBC lacks), the client half a
+merge over `CharTitles.dbc` into `patch-Z.mpq` (the character pane and chat name come from the client's copy).
+
+| Helper | Table | Id block (`source/ids.yaml`) |
+| --- | --- | --- |
+| `char_title()` | `CharTitles` / `chartitles_dbc` | `chartitles` 178-199 (stock ends at 177) |
+
+```python
+from lib.dsl.chartitles import char_title
+
+char_title(178, "Godslayer %s", bit=143)                             # one text for both genders
+char_title(179, "%s the Lorekeeper", "%s the Lorekeeperess", bit=144)  # male, female
+```
+
+`bit` is the title's index in the player's known-titles field: 192 bits (`PLAYER__FIELD_KNOWN_TITLES`, 3 x 64), stock rows
+use 0-142 one each, so a declared title takes **143-191**, one title per bit (two titles on one bit are granted and lost
+together). Names hold exactly one `%s`; only enUS is filled. `generate.py` and `--check` run `lib/char_titles.check()`
+after the enchant checks and stop on a declared id or bit that the stock file already holds, or on a missing stock file
+(`docker cp ac-worldserver:/azerothcore/env/dist/data/dbc/CharTitles.dbc var/extractors/dbc/`; a run declaring no title
+never reads it). Scoped runs and the drop guard treat it like the enchant tables (a declared row belongs to the scope of
+its source file; the `chartitles` block is guarded in both halves). Nothing here grants a title: a script calls
+`player->SetTitle(sCharTitlesStore.LookupEntry(id))`, as `.titles add` does. The first declaration is Zul'Gurub's
+Godslayer (`source/world/zul_gurub/titles.py`, id 178, bit 143). Tests: `lib/test_char_titles.py`.
 
 ### Crafting rework C1: enchants, random suffixes, gems and meta gem conditions
 

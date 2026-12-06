@@ -163,6 +163,8 @@ GN_ENCOUNTERS = frozenset({379, 1107})
 # Uldaman's two declared rows (source/world/dungeons/uldaman.py: 1114 the Obsidian Sentinel, 1115 the Stone Keepers;
 # the credit spell 215030 is declared by source/npcs/uldaman/, not loaded here)
 UL_ENCOUNTERS = frozenset({1114, 1115})
+# Zul'Gurub's repoint of its stock row 788 (the Edge of Madness by spell 216040, zul_gurub.py)
+ZG_ENCOUNTERS = frozenset({788})
 ZF_CREDIT_SPELLS = frozenset({213840, 213841})
 
 
@@ -218,7 +220,7 @@ class DeclarationTest(unittest.TestCase):
     def test_the_declared_encounters_are_fd_sms_seven_rows_and_the_repoint(self):
         # the dungeons package also holds Zul'Farrak's repoints of its stock rows 593-600 (no map on a repoint)
         decls = {d["id"]: d for d in self.reg.encounter_declarations
-                 if d["id"] not in ZF_STOCK_ENCOUNTERS | GN_ENCOUNTERS | UL_ENCOUNTERS}
+                 if d["id"] not in ZF_STOCK_ENCOUNTERS | GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS}
         self.assertEqual(sorted(decls), [449, *range(1074, 1081)])
         self.assertEqual({i: (decls[i]["order_index"], decls[i]["bit"], decls[i]["name"]) for i in range(1074, 1081)}, {
             1074: (250, 7, "Ironspine"), 1075: (500, 8, "Azshir the Sleepless and the Fallen Champion"),
@@ -527,7 +529,7 @@ class ExpansionTest(unittest.TestCase):
             cls.dsl["dungeons"] = [e if e["map_id"] == 189 else dict(e, heroic=None) for e in cls.dsl["dungeons"]]
             # Gnomeregan's and Uldaman's rows (credit creatures not loaded here) belong to their own heroic tests
             cls.dsl["encounter_declarations"] = [d for d in cls.dsl["encounter_declarations"]
-                                                 if d["id"] not in GN_ENCOUNTERS | UL_ENCOUNTERS]
+                                                 if d["id"] not in GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS]
             cls.index = spell_tables.load_spell_table_index()
             cls.encounters = dungeon_encounters.expand(cls.dsl, lambda: dungeon_encounters.load_inputs(
                 cls.index, {*existing, *(int(r["entry"]) for r in cls.dsl.get("creature_templates", []))},
@@ -739,7 +741,10 @@ class ExpansionTest(unittest.TestCase):
             back = dbcfile.read_dbc(path, dbcfmt.MAPDIFFICULTY)
         by_id = {r["ID"]: r for r in back}
         self.assertEqual((by_id[1006]["MapID"], by_id[1006]["Difficulty"], by_id[1006]["MaxPlayers"]), (189, 1, 5))
-        self.assertEqual({k: v for k, v in by_id.items() if k < 1000}, {r["ID"]: r for r in base})
+        # a raid's normal edit overrides its stock row under the stock id (Zul'Gurub's 29, raid_normal())
+        edited = {r["ID"] for r in self.dsl["map_difficulties"] if r["ID"] < 1000}
+        self.assertEqual({k: v for k, v in by_id.items() if k < 1000 and k not in edited},
+                         {r["ID"]: r for r in base if r["ID"] not in edited})
         order = [(r["MapID"], r["Difficulty"]) for r in back]
         self.assertEqual(order, sorted(order))
         self.assertEqual(sum(1 for r in back if r["MapID"] == 189 and r["Difficulty"] == 1), 1)

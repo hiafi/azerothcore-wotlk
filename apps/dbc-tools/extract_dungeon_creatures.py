@@ -8,7 +8,8 @@ lib/dungeon_extract.py's docstring). Read-only on the database: SELECTs through 
         --mysql "mysql -h127.0.0.1 -P3307 -uroot -p<password>" [--map 36 ...] [--check]
 
 - `--mysql` defaults to `$DBC_TOOLS_MYSQL` (the replay_diff.py convention); `--database` to `acore_world`.
-- `--map` limits the run to those map ids (repeatable); default all 19.
+- `--map` limits the run to those map ids (repeatable); default the 19 dungeons. A raid map of
+  `dungeon_extract.RAID_MAPS` (309 Zul'Gurub) is extracted only when named.
 - `--check` writes nothing: it prints, per dungeon, whether the file would change, and exits 1 when any would.
 
 A missing file is created with a heroic-off `dungeon(...)` call. An existing file keeps everything outside the
@@ -104,20 +105,21 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--mysql", default=os.environ.get("DBC_TOOLS_MYSQL"), help="mysql client command")
     parser.add_argument("--database", default="acore_world")
-    parser.add_argument("--map", type=int, action="append", dest="maps", help="map id (repeatable); default all 19")
+    parser.add_argument("--map", type=int, action="append", dest="maps",
+                        help="map id (repeatable); default the 19 dungeons (a raid map only when named)")
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 when a file would change")
     parser.add_argument("--out-dir", type=Path, default=DUNGEON_DIR)
     args = parser.parse_args(argv)
     if not args.mysql:
         parser.error("--mysql (or $DBC_TOOLS_MYSQL) is required")
     maps = args.maps or sorted(dungeon_extract.VANILLA_DUNGEONS)
-    unknown = [m for m in maps if m not in dungeon_extract.VANILLA_DUNGEONS]
+    unknown = [m for m in maps if m not in dungeon_extract.EXTRACTABLE_MAPS]
     if unknown:
-        parser.error(f"not a vanilla dungeon map: {unknown}")
+        parser.error(f"not a vanilla dungeon or raid map: {unknown}")
     world = load_world(shlex.split(args.mysql), args.database, maps)
     changed, failed = [], []
     for map_id in maps:
-        name, stem = dungeon_extract.VANILLA_DUNGEONS[map_id]
+        name, stem = dungeon_extract.EXTRACTABLE_MAPS[map_id]
         extract = dungeon_extract.extract(world, map_id, name)
         path = args.out_dir / f"{stem}.py"
         counts = extract.counts()

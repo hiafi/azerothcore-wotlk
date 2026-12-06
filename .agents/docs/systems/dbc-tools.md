@@ -21,6 +21,30 @@ table's use, entry 70001). If you're touching `var/extractors/dbc/Item.dbc`: it 
 `client/MPQs/enUS/`) — earlier patches (`patch-enUS.MPQ`, `patch-enUS-2.MPQ`) also contain an
 `Item.dbc` but it's shadowed/stale, smaller, and not what the client actually ends up using.
 
+## Player titles: `CharTitles` (Zul'Gurub DT-T)
+
+`lib/dsl/chartitles.py`'s `char_title(id, name_male, name_female=None, *, bit)` declares a `CharTitles.dbc` row. Both
+halves go out like SkillLine: the `chartitles_dbc` SPELL_TABLES entry (the server loads `CharTitles.dbc` plus that
+overlay; `Player::SetTitle` and `.titles add` refuse a title the server lacks) and a merge over the stock file into
+patch-Z (the client shows the name from its own copy, blank without it). Facts:
+
+- Id block `chartitles` 178-199 (stock ends at 177; `source/ids.yaml`). `bit` is the title's index in the
+  known-titles field (`PLAYER__FIELD_KNOWN_TITLES`, 3 x 64 = 192 bits, `SetTitle` sets `1 << bit`): stock uses 0-142
+  one per row, a declared title takes 143-191, one title per bit (the DSL refuses a repeat; `lib/char_titles.check()`
+  also refuses a bit or id the stock file holds).
+- Names carry exactly one `%s` (the character's name): "Godslayer %s" prefix, "%s the Insane" suffix. The female text
+  defaults to the male one. Only enUS is filled; both locale masks are the stock 16712190.
+- Condition_ID is a real column the client never uses; a declared row writes 0.
+- The stock file is not in `var/extractors/dbc/` until copied: `docker cp
+  ac-worldserver:/azerothcore/env/dist/data/dbc/CharTitles.dbc var/extractors/dbc/` (byte-identical to
+  `patch-enUS-2.MPQ`'s member, 142 rows, ordered by ID; checked 2026-12-03). A run declaring a title without it stops
+  with an ERROR naming the file and the command; a run declaring none never reads it.
+- The scoped-run, drop-guard and replay wiring follow the enchant tables: `scope.DBC_SPACES` / `TABLE_IDS`, a
+  declared row belongs to the scope of its file, the drop guard guards the `chartitles` block in both halves.
+- Declaring is half the job: a script grants it with `player->SetTitle(sCharTitlesStore.LookupEntry(id))`. The first
+  declaration is Zul'Gurub's Godslayer (`source/world/zul_gurub/titles.py`: id 178, bit 143, granted at a five-aspect
+  Hakkar kill). Tests: `lib/test_char_titles.py`.
+
 ## Enchant, suffix, gem and meta gem condition tables (crafting rework C1)
 
 `lib/dsl/enchants.py` declares rows of `SpellItemEnchantment`, `ItemRandomSuffix`, `GemProperties` and
@@ -437,16 +461,16 @@ any SQL or patch is written, every write run (full, `--scope`, `--only items` / 
 
 - **Live DB: drops.** The rendered SQL is read back (the same statement reader): for `spell_dbc`, `talent_dbc`,
   `talenttab_dbc`, `skilllineability_dbc`, `item_dbc`, `spellitemenchantment_dbc`, `itemrandomsuffix_dbc`,
-  `gemproperties_dbc`, `spellitemenchantmentcondition_dbc`, `item_template`, `itemset_dbc`, `itemextendedcost_dbc`,
-  `creature_template` and `creature_template_model`, a live id in the custom blocks that a DELETE covers (range,
-  list or key tuple) and no INSERT puts back is a drop.
+  `gemproperties_dbc`, `spellitemenchantmentcondition_dbc`, `chartitles_dbc`, `item_template`, `itemset_dbc`,
+  `itemextendedcost_dbc`, `creature_template` and `creature_template_model`, a live id in the custom blocks that a
+  DELETE covers (range, list or key tuple) and no INSERT puts back is a drop.
 - **Live DB: rewrites.** A live custom row the SQL re-inserts with other content (an older copy of a row another
   branch changed, a creature upsert that blanks a ScriptName) is refused when no INSERT of this checkout ever wrote
   the live content of that row and no UPDATE of it names the id: the run would revert another branch's change.
 - **Deployed patch-Z.** In every DBC of the deployed archive the guard knows (Spell, Talent, TalentTab,
   SkillLineAbility, ItemSet, ItemExtendedCost, MapDifficulty, DungeonEncounter, ItemLimitCategory, SpellRuneCost,
   SpellCategory, SkillLine, SpellItemEnchantment, ItemRandomSuffix, GemProperties, SpellItemEnchantmentCondition,
-  SpellDescriptionVariables, the four secondary DBCs; Item.dbc in repack runs), a custom id
+  CharTitles, SpellDescriptionVariables, the four secondary DBCs; Item.dbc in repack runs), a custom id
   the deployed file holds and this run's archive lacks is a drop. A full run replaces the archive, so a DBC it does not
   build loses every row, and a deployed DBC member the guard has no definition for is reported by name; a repack
   (`--scope`, `--only items`) leaves the members it does not replace alone. A full run leaves Item.dbc to the
@@ -1243,6 +1267,34 @@ package by the `source/world/` pass). Things that are not obvious:
   it gets no one-column `difficulty_entry_1` edit.
 - **SpellDifficulty.dbc** (`dbcfmt.SPELLDIFFICULTY`, read-only, not in ALL_TABLES) feeds an informational note only;
   without the file the check is skipped with a note (the shared checkout has no copy yet).
+
+### Raid heroic: `raid_heroic()` / `raid_normal()` (Zul'Gurub build DT-RH)
+
+Usage in `apps/dbc-tools/README.md`; tests `lib/test_raid_heroic.py` (fixtures) and `lib/test_zul_gurub_heroic.py`
+(the real declaration on the replay). Things that are not obvious:
+
+- **One switch, the spec's `difficulty`.** `HeroicSpec.difficulty` (1 or 2) drives every derived row:
+  `dungeon_heroic.spawn_bit()` (`1 << d`), `entry_column()` (`difficulty_entry_<d>`), the encounter copies'
+  Difficulty, `heroic_templates.smart_difficulty_flag()` (`1 << (d + 1)`) and the SpellDifficulty slot (`d + 1`,
+  falling back two modes like `GetSpellIdForDifficulty`). A heroic dict without the key is a 5-man one, so older
+  bookkeeping and hand-built test entries keep working.
+- **The normal edit uses stock ids on purpose.** `raid_normal()` rows skip the `mapdifficulty` / `dungeon_access` block
+  checks; `dungeon_checks.check_dungeons` instead stops on a MapDifficulty id that is the stock row of another (map,
+  difficulty), a live overlay row of another pair under the id, and an access id that is a live row of another map or
+  difficulty (checks that also guard every 5-man heroic). The overlay row replaces the stock DBC row on the server;
+  patch-Z replaces it in place. Dropping the declaration prunes the overlay row (back to stock) but the access row is a
+  base key, so the prune refuses it (it stays as last written).
+- **Other heroic tests compare the merged MapDifficulty.dbc against stock below id 1000**: they skip the ids a
+  declaration overrides (`edited`), since a raid's normal edit is a declared stock id.
+- **Heroic templates of a raid**: `entry_set(trash_templates=False)` skips role trash unless the creature came from
+  `extra=` (a boss kit's adds); tier `"raid"` (`heroic_templates.KEEP_LEVEL`) copies level, `exp` and the modifiers
+  (`solve_kept()` solves only an override's health / melee, at the normal level and exp). The lock and its mint order
+  are the 5-man ones (normal-entry order after the last line).
+- **A raid's lockout rides the normal template on normal.** `Unit::Kill` binds through the dying creature's current
+  template's `flags_extra` INSTANCE_BIND: the heroic copy always gets it (boss role), and on a raid heroic a boss
+  whose normal row lacks it is a WARNING (its normal kills would bind nobody).
+- **`--map 309`**: `lib/dungeon_extract.py`'s `RAID_MAPS` (in `EXTRACTABLE_MAPS`) lets the extraction write a raid's
+  block; the default run stays the 19 dungeons.
 
 ### New and repointed encounter rows: `dungeon_encounter()` / `repoint_encounter()` (Scarlet Monastery FD-SM)
 

@@ -448,6 +448,132 @@ class SweepIndexTests(unittest.TestCase):
                 live.add(names[name])
         self.assertEqual(live - known, set())
 
+    def test_zul_gurub_shapes_bars_and_groups(self):
+        # Zul'Gurub WP-G1: rows 1-4 and 12 over four 60 s cycles (240 s) at 20 bots, the hunt's sweep and Ravage as
+        # group failures, every gated tag barred on the reference members too, the live tags no row posts reported
+        e = self.entry("zul-gurub-shapes:4",
+                       actor_failures={"Hit": {"Zone/214": 3, "Zone/267": 2, "Zone/233": 4},
+                                       "Acted": {"Quiet/211": 2, "Quiet/314": 1}},
+                       ref_failures={"RestoShamanHealSim": {"Acted": {"Quiet/211": 2}}},
+                       group={"NotFound": {"Search/291": 2}},
+                       config={"durationMs": 240000})
+        self.assertEqual(self.bar_problems(e), ["bar: Quiet/211 x2 (bar 1), Zone/214 x3 (bar 2)",
+                                                "reference RestoShamanHealSim bar: Quiet/211 x2 (bar 1)",
+                                                "group bar: Search/291 x2 (bar 1)"])
+        self.assertEqual(e["reportedHits"], {"Zone/233": 4})
+        self.assertEqual(ms.program_length_ms("zul-gurub-shapes"), (240000, [("zul-gurub-shapes", 0)]))
+        self.assertEqual(ms.program_warnings("zul-gurub-shapes:4", 240000), [])
+        self.assertEqual(len(ms.program_warnings("zul-gurub-shapes:4", 120000)), 1)
+        self.assertEqual(ms.program_length_ms("zul-gurub-shapes-10"), (240000, [("zul-gurub-shapes-10", 0)]))
+        g20, g10 = ms.DRILL_BARS["zul-gurub-shapes"], ms.DRILL_BARS["zul-gurub-shapes-10"]
+        for bar in (g20, g10):
+            self.assertEqual(bar["references"], bar["gated"])
+            self.assertFalse(set(bar["group"]) & (set(bar["gated"]) | bar["reported"]))
+            self.assertFalse(set(bar["gated"]) & bar["reported"])
+            # every tag inside the Zul'Gurub block (200-449), above the world bosses' and the dungeons'
+            self.assertTrue(all(200 <= t <= 449 for t in set(bar["gated"]) | bar["reported"] | set(bar["group"])))
+        # the 10-bot pass judges a subset of the 20-bot drill's tags (no baseline), the same reported set
+        self.assertLessEqual(set(g10["gated"]), set(g20["gated"]))
+        self.assertEqual(set(g20["gated"]) - set(g10["gated"]), {200, 201})
+        self.assertEqual(g10["reported"], g20["reported"])
+        self.assertEqual(g10["group"], g20["group"])
+        # each drill at its own size only; the program drill at either
+        self.assertEqual(ms.program_bar("zul-gurub-shapes:4")["groups"], {20})
+        self.assertEqual(ms.program_bar("zul-gurub-shapes-10:4")["groups"], {10})
+        self.assertEqual(len(ms.group_problems(ms.program_bar("zul-gurub-shapes:4"), 10)), 1)
+        self.assertEqual(ms.group_problems(ms.program_bar("zul-gurub-together"), 20), [])
+        self.assertEqual(ms.group_problems(ms.program_bar("zul-gurub-together"), 10), [])
+        # a live RunOut/<tag> (Caustic Fire, a reported live tag) and a live Quiet/<tag> are judged like the drill's
+        live_bar = ms.program_bar("zul-gurub-shapes:4")
+        for live, drill in (("Quiet/211", "Zone/211"), ("RunOut/207", "Zone/207")):
+            fails_live = ms.judge_against_bar(live_bar, {"Hit": {live: 3}})[0]
+            fails_drill = ms.judge_against_bar(live_bar, {"Hit": {drill: 3}})[0]
+            self.assertEqual([f.split(" ", 1)[1] for f in fails_live], [f.split(" ", 1)[1] for f in fails_drill])
+            self.assertEqual(len(fails_live), 1)
+
+    def test_zul_gurub_together_bar(self):
+        # Zul'Gurub WP-G1 row 8: the program drill's watcher posts group failures only (Zone/202 a held add hit,
+        # Zone/430 the three died more than 10 s apart)
+        e = self.entry("zul-gurub-together:3", group={"Hit": {"Zone/202": 3, "Zone/430": 1}},
+                       config={"durationMs": 132000})
+        self.assertEqual(self.bar_problems(e), ["group bar: Zone/202 x3 (bar 2)"])
+        self.assertEqual(ms.program_length_ms("zul-gurub-together:3"), (132000, [("zul-gurub-together", 0)]))
+        bar = ms.DRILL_BARS["zul-gurub-together"]
+        self.assertEqual(set(bar["group"]), {202, 430})
+        self.assertFalse(bar["gated"] or bar["reported"] or bar["references"])
+
+    def test_zul_gurub_shapes_2_bars_and_groups(self):
+        # Zul'Gurub WP-G2: rows 5, 11, 13, 14 and 15 over three 60 s cycles (180 s) at 20 bots and at 10, every
+        # gated tag barred on the reference members too, the pool ledger's two failure kinds under one key
+        e = self.entry("zul-gurub-shapes-2:3",
+                       actor_failures={"MissedStack": {"Pools/396": 2, "Stack/355": 1},
+                                       "Hit": {"Pools/396": 1, "Zone/431": 1},
+                                       "OffSpot": {"Zone/433": 3, "Spot/323": 2},
+                                       "Acted": {"Zone/432": 1}},
+                       ref_failures={"RestoShamanHealSim": {"OffSpot": {"Zone/433": 2}}},
+                       config={"durationMs": 180000})
+        self.assertEqual(self.bar_problems(e), ["bar: Pools/396 x3 (bar 2), Spot/323 x2 (bar 1), "
+                                                "Zone/433 x3 (bar 2)"])
+        self.assertEqual(ms.program_length_ms("zul-gurub-shapes-2"), (180000, [("zul-gurub-shapes-2", 0)]))
+        self.assertEqual(ms.program_warnings("zul-gurub-shapes-2:3", 180000), [])
+        self.assertEqual(len(ms.program_warnings("zul-gurub-shapes-2:3", 120000)), 1)
+        self.assertEqual(ms.program_length_ms("zul-gurub-shapes-2-10"), (180000, [("zul-gurub-shapes-2-10", 0)]))
+        g20, g10 = ms.DRILL_BARS["zul-gurub-shapes-2"], ms.DRILL_BARS["zul-gurub-shapes-2-10"]
+        self.assertEqual(g20["gated"], g10["gated"])
+        for bar in (g20, g10):
+            self.assertEqual(bar["references"], bar["gated"])
+            self.assertTrue(all(200 <= t <= 449 for t in bar["gated"]))
+        self.assertEqual(ms.program_bar("zul-gurub-shapes-2:3")["groups"], {20})
+        self.assertEqual(ms.program_bar("zul-gurub-shapes-2-10:3")["groups"], {10})
+        self.assertEqual(len(ms.group_problems(ms.program_bar("zul-gurub-shapes-2:3"), 10)), 1)
+        # the live tags G2 gates are the boss WPs' own (judged as reported in zul-gurub-shapes, gated here)
+        self.assertLessEqual({323, 355, 396}, ms.DRILL_BARS["zul-gurub-shapes"]["reported"])
+
+    def test_zul_gurub_wave_2_program_drills(self):
+        # Zul'Gurub WP-G2 rows 6 and 7: the kill spots' verdicts are group failures (Pools/396), the pass's carrier
+        # spots per spec run (Spot/371, Spot/375); both at either size
+        e = self.entry("zul-gurub-killspot:3", group={"OffSpot": {"Pools/396": 2}}, config={"durationMs": 120000})
+        self.assertEqual(self.bar_problems(e), ["group bar: Pools/396 x2 (bar 1)"])
+        self.assertEqual(ms.program_length_ms("zul-gurub-killspot:3"), (120000, [("zul-gurub-killspot", 0)]))
+        e = self.entry("zul-gurub-pass:3", actor_failures={"OffSpot": {"Spot/371": 2, "Spot/375": 1}},
+                       config={"durationMs": 132000})
+        self.assertEqual(self.bar_problems(e), ["bar: Spot/371 x2 (bar 1)"])
+        self.assertEqual(ms.program_length_ms("zul-gurub-pass:3"), (132000, [("zul-gurub-pass", 0)]))
+        for name in ("zul-gurub-killspot", "zul-gurub-pass"):
+            self.assertIn(name, ms.PROGRAM_DRILL_BARS)
+            self.assertEqual(ms.group_problems(ms.program_bar(name), 20), [])
+            self.assertEqual(ms.group_problems(ms.program_bar(name), 10), [])
+        self.assertEqual(set(ms.DRILL_BARS["zul-gurub-killspot"]["group"]), {396})
+        self.assertEqual(ms.DRILL_BARS["zul-gurub-pass"]["references"], ms.DRILL_BARS["zul-gurub-pass"]["gated"])
+
+    ZUL_GURUB_LOGIC = Path(HERE).parent.parent / "mod-dungeon-bosses" / "src" / "ZulGurub"
+
+    @unittest.skipUnless(ZUL_GURUB_LOGIC.is_dir(), "mod-dungeon-bosses ZulGurub not found")
+    def test_zul_gurub_live_tags_have_bars(self):
+        # Zul'Gurub WP-G1 (LESSONS Z18, the T1 world bosses' U10 and Uldaman's F-2d): every registry tag a Zul'Gurub
+        # Logic header declares (`TAG_<NAME> = <n>` in an enum or a constant, `kTag<Name> = <n>;`, or a name of the
+        # shared table, `kZgTag<Name>`, mod-boss-mechanics src/ZulGurubDrillTags.h) is in that table and judged by
+        # the zul-gurub-shapes bar (gated, reported or group), so a live kill's hit is never unjudged. A boss WP that
+        # adds a tag adds it to the table and to the bars in the same change (D5 Arlokk's slot).
+        bar = ms.DRILL_BARS["zul-gurub-shapes"]
+        known = set(bar["gated"]) | bar["reported"] | set(bar["group"])
+        tags_header = boss_mechanics_src() / "ZulGurubDrillTags.h"
+        if not tags_header.is_file():
+            self.skipTest("mod-boss-mechanics src (BOSS_MECHANICS_SRC) has no ZulGurubDrillTags.h")
+        names = {n: int(v) for n, v in re.findall(r"constexpr std::uint32_t (kZgTag\w+) = (\d+);",
+                                                  tags_header.read_text())}
+        table = set(names.values())
+        live = set()
+        for header in sorted(self.ZUL_GURUB_LOGIC.glob("*Logic.h")):
+            text = header.read_text()
+            found = {int(t) for t in re.findall(r"\b(?:TAG_\w+|kTag\w+)\s*=\s*(\d+)\s*[,;]", text)}
+            for name in set(re.findall(r"\b(kZgTag\w+)\b", text)) - {"kZgTags"}:    # kZgTags: the table itself
+                self.assertIn(name, names, f"{header.name}: {name} is not in ZulGurubDrillTags.h")
+                found.add(names[name])
+            self.assertEqual(found - table, set(), f"{header.name}: tags missing from ZulGurubDrillTags.h")
+            live |= found
+        self.assertEqual(live - known, set())
+
     def test_comma_program_length_and_late_entries(self):
         length, starts = ms.program_length_ms("deadmines-followups,sfk-hunt,scholomance-shapes")
         self.assertEqual(length, 248000)
@@ -507,6 +633,11 @@ class SweepIndexTests(unittest.TestCase):
         self.assertIn("Bar (stratholme-drops", md_path.read_text())
 
 
+def self_text():
+    """mod-boss-mechanics src/MechanicDrill.h (the Defs a descriptor program drill names)."""
+    return (boss_mechanics_src() / "MechanicDrill.h").read_text()
+
+
 def boss_mechanics_src():
     env = os.environ.get("BOSS_MECHANICS_SRC")
     if env:
@@ -546,7 +677,12 @@ class BarTableMatchesTheModule(unittest.TestCase):
                              ("gnomeregan-shapes", "kGnBarTags"),
                              ("uldaman-shapes", "kUlBarTags"),
                              ("world-bosses-shapes", "kWbBarTags"),
-                             ("world-bosses-shapes-10", "kWb10BarTags")):
+                             ("world-bosses-shapes-10", "kWb10BarTags"),
+                             ("zul-gurub-shapes", "kZgBarTags"),
+                             ("zul-gurub-shapes-10", "kZg10BarTags"),
+                             ("zul-gurub-shapes-2", "kZg2BarTags"),
+                             ("zul-gurub-shapes-2-10", "kZg2g10BarTags"),
+                             ("zul-gurub-pass", "kZgPassBarTags")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["gated"]), self.array(array), drill)
         self.assertEqual(set(ms.DRILL_BARS["blackrock-depths-shapes-2"]["group"]), self.array("kBrd2GroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["scarlet-monastery-shapes"]["group"]), self.array("kSmGroupTags"))
@@ -566,10 +702,16 @@ class BarTableMatchesTheModule(unittest.TestCase):
         self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["group"]), self.array("kUlGroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["uldaman-shapes"]["references"]), self.array("kUlReferenceTags"))
         self.assertEqual(ms.DRILL_BARS["uldaman-shapes"]["reported"], self.array("kUlReportedTags"))
-        for drill, prefix in (("world-bosses-shapes", "kWb"), ("world-bosses-shapes-10", "kWb10")):
+        for drill, prefix in (("world-bosses-shapes", "kWb"), ("world-bosses-shapes-10", "kWb10"),
+                              ("zul-gurub-shapes", "kZg"), ("zul-gurub-shapes-10", "kZg10")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["group"]), self.array(prefix + "GroupTags"), drill)
             self.assertEqual(set(ms.DRILL_BARS[drill]["references"]), self.array(prefix + "ReferenceTags"), drill)
             self.assertEqual(ms.DRILL_BARS[drill]["reported"], self.array(prefix + "ReportedTags"), drill)
+        # Zul'Gurub WP-G2: the wave 2 drills (no group or reported tags) and the program drills' arrays
+        self.assertEqual(set(ms.DRILL_BARS["zul-gurub-shapes-2"]["references"]), self.array("kZg2ReferenceTags"))
+        self.assertEqual(set(ms.DRILL_BARS["zul-gurub-shapes-2-10"]["references"]),
+                         self.array("kZg2g10ReferenceTags"))
+        self.assertEqual(set(ms.DRILL_BARS["zul-gurub-killspot"]["group"]), self.array("kZgKillSpotGroupTags"))
 
     def test_every_tag_and_cycle(self):
         seen = set()
@@ -589,7 +731,32 @@ class BarTableMatchesTheModule(unittest.TestCase):
             used |= {int(t) + 1 for t in re.findall(r"\bmound [^;]*?\btag=(\d+)", block)}
             known = set(bar["gated"]) | bar["reported"] | set(bar["group"])
             self.assertEqual(used - known, set(), name)
-        self.assertEqual(seen, set(ms.DRILL_BARS))
+        self.assertEqual(seen, set(ms.DRILL_BARS) - ms.PROGRAM_DRILL_BARS)
+
+    def test_program_drill_bars(self):
+        # Zul'Gurub WP-G1: a DRILL_BARS entry for a descriptor program drill (MechanicDescriptorDrills.h) names a
+        # program drill there, its length is its waits plus the program gap, and its group tags are the watcher's
+        # (ZulGurubDrillTags.h kZgTagTogether, kZgTagTogetherSpread)
+        drills = (boss_mechanics_src() / "MechanicDescriptorDrills.h").read_text()
+        tags = (boss_mechanics_src() / "ZulGurubDrillTags.h").read_text()
+        names = {n: int(v) for n, v in re.findall(r"constexpr std::uint32_t (kZgTag\w+) = (\d+);", tags)}
+        for name in ms.PROGRAM_DRILL_BARS:
+            m = re.search(r'\{ "' + re.escape(name) + r'",\s*(?:"[^"]*"\s*)+,\s*((?:"[^"]*"\s*)+),\s*false \}',
+                          drills)
+            self.assertIsNotNone(m, name)
+            program = "".join(re.findall(r'"([^"]*)"', m.group(1)))
+            waits = sum(int(w) for w in re.findall(r"\bwait:(\d+)", program))
+            # Zul'Gurub WP-G2: a MechanicDrill.h Def named in the program (`<name>:<n>`) takes n of its cycles
+            for drill, n in re.findall(r"(?:^|,)([a-z0-9-]+):(\d+)(?=,|$)", program):
+                if drill in ("wait", "cast", "add", "debuff", "buff", "swap", "hold", "describe"):
+                    continue    # the descriptor entries (`wait:<s>` counted above)
+                block = re.search(r'\{ "' + re.escape(drill) + r'",\s*(?:"[^"]*"\s*)+,\s*(\d+),', self_text())
+                self.assertIsNotNone(block, f"{name}: {drill} is not a MechanicDrill.h Def")
+                waits += int(block.group(1)) * int(n) // 1000
+            bar = ms.DRILL_BARS[name]
+            self.assertEqual(bar["cycle_ms"], waits * 1000 + ms.PROGRAM_GAP_MS, name)
+        self.assertEqual(set(ms.DRILL_BARS["zul-gurub-together"]["group"]),
+                         {names["kZgTagTogether"], names["kZgTagTogetherSpread"]})
 
 
 if __name__ == "__main__":

@@ -81,6 +81,12 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitWings.{h,cpp}` | Engine: `WingPortals`, `PortalTravel`, `WingPortalAI`, `SealedArena`, `CreditEncounterBySpell` |
 | `src/Kit/DungeonKitWard.{h,cpp}` | Engine: `WardOfTheLiving` (L38: less damage per living add) |
 | `src/Kit/DungeonKitLedger.{h,cpp}` | Engine: `DamageLedger` (damage per player over 10 s, pets to owners, `Top`) |
+| `src/Kit/DungeonKitRaidCount.{h,cpp}` | The raid count: `Hold`, `Targets`, `LootItems`, `HealthFor`, `ApplyHealth`; `Read` (threat list, world bosses), `ReadMap` (non-GM players on the instance map, alive or dead) |
+| `src/Kit/DungeonKitLoot.{h,cpp}` | Raid loot: `AddDistinctLoot`; `Draw`, `PickDraw`, `ChestRows`; `AddLoot` / `AddLootItems` (corpse), `LootChest` (a script-filled chest) |
+| `src/Kit/DungeonKitRaidLogic.h` | Pure: `CountMapHeads`, `TestKnobs`, `FightBook`, `FightEnd`, `SpiritBook`, `CarryPath`, `RevealLatch`, `MeterTrack` |
+| `src/Kit/DungeonKitRaid.{h,cpp}` | Engine: `RaidBossAI` (the instanced raid boss frame on `BossAI`), `RaidTest` (test knobs per instance, the live fight) |
+| `src/Kit/DungeonKitSpirit.{h,cpp}` | Engine: `SpiritForm` (spirit form), `AddSC_dungeon_kit_raid` (its unit hook, the knobs' cleanup) |
+| `src/Kit/DungeonKitRaidUnits.{h,cpp}` | Engine: `CarryVehicle` (moving vehicle), `SeenNear` (seen only near), `PowerMeter` (power-bar meter) |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -194,6 +200,15 @@ so db-import and the dbc-tools replay see one history.
 | `src/Uldaman/ArchaedasFight.h`, `archaedas_hard_mode.cpp`, `ArchaedasHardModeLogic.h` | D9's hooks for The Makers' Lights (implemented), D9H consumes them: the hard mode package (colors, hammers, colored marchers, the Wall of Stone) |
 | `src/Uldaman/hard_mode_items.cpp` | The Makers' Lights hard mode item scripts: the Waking Stone's march and trample, the trample's knockback rule, the Lightbound Choker's schools and Two Lights, the Fragment of the Disks' recording and replay |
 | `src/Uldaman/UldamanHardModeItemsLogic.h` | Pure: Uldaman item effect ids (214680-214686, 301200), item spell test, march path and steps, knockback rule, Choker school memory, Disk record and replay split |
+| `src/ZulGurub/hard_mode_items.cpp` | Zul'Gurub hard mode item scripts (`spell_zg_item_*`): Wings of Vengeance, the Censer of Serenity and Blessed Ground, the Broodmother's Silk Leggings and Spiderling Bite, Bethekk's Shroud, the Mark of Arlokk and its panther, Heartspike and Corrupted Blood, the Bulwark of the Five Loa and the loa aids, the Scepter of the Soulflayer, and the shared one-roll-per-cast and wound-on-hit procs; `AddSC_zg_hard_mode_items()` |
+| `src/ZulGurub/ZulGurubHardModeItemsLogic.h` | Pure, host-tested by `tests/zul_gurub_hard_mode_items_test.cpp`: Zul'Gurub item effect and creature ids and slices (216420-216499, 301340-301349), the once-per-cast stamp, payout victim rule, Censer heal pick, spiderling and panther stay rules, enemy eligibility, Corrupted Blood jump and spread rules, the loa picker and the Scepter's rolls |
+| `src/ZulGurub/ZulGurubRework.h` | Pure: entries, 19 states (slots 0-12 the stock data ids, encounter order kept per slot, not bit; 13-18 the hard mode kills of the five priests and Hakkar), data ids (offerings, pull latches, aspects, ladder, summons, GM), DT-RH's encounter pairing, slices and creature ranges per WP, the gameobject block, the loa and the altars, the altar verdicts and texts, `PullArmed`, the aspects, the summon rules, the wave switch `kWave2Bound`, places, the "ZR1" save with the stock "Z G" reader |
+| `src/ZulGurub/instance_zulgurub_rework.cpp` | Instance (stock name, replaced at load; the stock creature, gameobject and spell scripts stay): every stock data id and GetGuidData key (plus the Vilebranch Speaker, Df-18), Arlokk's forcefield, the offerings (heroic, held through wipes, ended by the priest's death or a clean), the pull latch and the hard mode kill slots, Hakkar's aspects and the GM override, the Edge's spell credit at its DONE (Df-17), the one summon path for the Edge and Gahz'ranka with the bodies restored after a reload (Df-16), Hakkar Power retired (ruling 9) |
+| `src/ZulGurub/ZulGurubKit.{h,cpp}` | Glue: `ZgInstance`, `SlotState`, `IsHardModePull`, `AspectMask`, `IsBotPlayer`, `UseAltar`, `SummonEncounter`, `GrantGodslayer`; `go_zg_altar` (the five altars: offer and clean, bots refused, lit while armed) and `spell_zg_blood_offering` (never lethal) |
+| `src/ZulGurub/ZulGurubTestCommand.{h,cpp}` | The `.dbtest zg` shell (shell 12 of `kMaxShells` 16), `health`, `count`, `pull`, `summon`, `hardmode`, `aspects`, `lockout`, `wave`, `go` and `boss` |
+| `src/ZulGurub/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D10) on the raid boss frame (`DungeonKit::RaidBossAI`); wave 1 (the five priests) registers always, wave 2 only while `kWave2Bound` |
+| `src/ZulGurub/<boss>_hard_mode.cpp`, `<Boss>HardModeLogic.h` | The six hard modes (D1H-D5H, D10H); each fights on its boss's AI through the `<Boss>Fight.h` hooks its boss WP writes |
+| `src/ZulGurub/boss_edge_of_madness_rework.cpp`, `EdgeOfMadnessLogic.h` | The Edge of Madness (D8): the frame, the heroic bodies, the Illusions, the brazier and the Chain Burn |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -218,6 +233,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/zul_farrak_test.cpp`, `tests/zf_<boss>_test.cpp` | The Zul'Farrak skeleton and each WP |
 | `tests/gnomeregan_test.cpp`, `tests/gnomer_<boss>_test.cpp` | The Gnomeregan skeleton and each WP |
 | `tests/uldaman_test.cpp`, `tests/uldaman_<boss>_test.cpp` | The Uldaman skeleton and each WP |
+| `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -469,6 +485,40 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `archaedas` | `info` `state` `wake` `tremor` `harden` `guardians` `warders` `heroic [0\|1]` |
 | `makers` | `state` `reshuffle` `hammer [holy\|arcane]` (the selected player, else a random one) `wall` (start the Wall of Stone, or one more wall) |
 
+## Zul'Gurub `.dbtest zg` subcommands
+
+`.dbtest zg <key> <subcommand>` (GM, map 309). `ZulGurubTestCommand.h` gives the arguments; `state` adds the
+offerings, the pull latches, the aspects, the ladder, the summons and the raid frame's knobs and live fight.
+
+| Key | Subcommands |
+| --- | --- |
+| `health` | `<pct>`: the raid frame's test health scale for the next raid boss pull in this instance (1-100, 100 clears; refused while a fight runs) |
+| `count` | `<n>`: the held count for the next pull, exactly n (0 clears; 0-80) |
+| `pull` | `<jeklik\|venoxis\|marli\|arlokk\|thekal\|hakkar\|mandokir\|jindo\|gahzranka\|edge>`: pull now (the frame's `PullNow`: the nearest living non-GM player); a stock AI attacks that player |
+| `summon` | `<edge\|gahz>`: the item summon (Df-36: lootable, credited, logged as a test) |
+| `hardmode` | `<priest\|hakkar> <on\|off>`: a priest's offering (heroic; never while it fights or is dead); `hakkar`: the aspect override (on all five, off none) |
+| `aspects` | `<0-5\|clear>`: Hakkar's aspects for his next pull (the first n loa in drink order), or back to the earned ones |
+| `lockout` | (none): read only: the instance id, difficulty, reset time and each player's bind (perm or not) |
+| `wave` | (none): the wave switch and each encounter's live ScriptName |
+| `go` | `<entrance\|<boss key>\|altar-hireek\|altar-hethiss\|altar-shadra\|altar-shirvallah\|altar-bethekk>`: teleport |
+| `boss` | `<slot> <state>`: set a slot's state |
+| `jeklik` | `info` `state` (stage, cycle clock, run, dives, riders, bats, patches, counters) `shriek` (ground: the takeoff now) `land` (air: land now) `dive` (air: one Dive now) `bomb` (every rider bombs now) `bats` (a pack now) `pain` `flay` `heal` `scream` `leech` (ground: that beat now; casts take the slot first) `snatch` (heroic air: now) `frenzy` (the hard enrage now) |
+| `venoxis` | `info` `state` `spit` `nova` `cloud` `fire` `snake` `poisonnova` `caustic` `serpents` `enrage` `venom <n>` (the selected player, else self) |
+| `marli` | `info` `state` `wrap` `brood` `spray` `corrosive` `shock` `volley` `drain` `enlarge` `mother` (heroic) `wave` (heroic) `enrage` |
+| `thekal` | `info` `state` (oath, blessing, storm, prayer, strike, guardians) `fire <blessing\|bladestorm\|prayer\|shadowstrike\|smite\|greatheal\|cleave\|silence\|pounce\|punch\|roar\|guardians\|maul\|spiritlorkhan\|spiritzath>` (the selected player as target) `fall <thekal\|lorkhan\|zath>` `tiger` |
+| `arlokk` | `info` `state` `mark` `gouge` `pack` `vanish` (a hunt now; the strike 15 s later) `find` (found by the GM) `strike <ravage\|scatter\|pounce>` `leap` (heroic) `gong <stock\|floor>` (honors the 2 min cooldown) `reveal` `enrage` |
+| `mandokir` | `info` `state` `xp <n>` (adds experience now, runs the level-ups it crosses) `gaze` `whirlwind` `charge` `execute` `shout` `leap` `tribute` (heroic) `ride` (the ride down from the ledge, out of combat); the mechanics queue behind whatever he is doing |
+| `gahzranka` | `info` `state` `geyser` `breath` `coldsnap` `slam` `flood` (the next band now) `ebb` `freeze` (the selected player, else self) `enrage` `surface` (out of combat) |
+| `edge` | `info` `state` `form <0-3>` (normal: 0 Gri'lek, 1 Hazza'rah, 2 Renataki, 3 Wushoolay) `chase` `tremor` `sleep` (marks the Lucid; the Sleep 3 s later) `blades` `ambush` `cloud` `cone` `chain` `burn` `enrage` |
+| `jindo` | `info` `state` `curse` (the selected player, else the GM's nearest fight player, becomes a carrier) `shades` `wards` `shuffle` (heroic) `hex` `volunteers` `finale` `totem`; every one in a fight only |
+| `jeklikhm` | `info` (slot, latch, kill slot, aspects) `state` (phase, D1's stage, takeover time, next dive / shriek / snatch, counts, riders, fire patches) `flight` (the low flight now; D1's running mechanic finishes first) `dive` `shriek` `snatch` (low flight only: that beat due now, after the running mechanic) |
+| `venoxishm` | `info` `state` `molt` `splash` `blessing` `grow <steps>` |
+| `marlihm` | `info` `state` `nest` (Into the nest now) `feed` (the Avatar feeds now) `mend` `shock` (the nest shocks, nest only) `wave` (the nest's mixed wave, nest only) `hatch` (the live nest egg nearest the GM) |
+| `thekalhm` | `info` `state` `fire <pounce\|punch\|maul\|roar\|lick\|bloodletting\|scent\|spiritthekal\|spiritlorkhan\|spiritzath\|enrage>` (the selected player as target) `fall <thekal\|lorkhan\|zath>`; `.dbtest zg thekal tiger` brings the hard mode's phase 2 on |
+| `arlokkhm` | `info` `state` `fire <bethekk\|prowler\|shroud\|pass\|feast\|rend>` (bethekk: phase 2 now as if she died; prowler: one endless prowler; shroud: a bait now, on the selected player if they may carry it; pass: the Marks pass now; feast: the Feast now; rend: a Rend stack on her tank) `gaze <0-100>` (100 brings the Feast on the next beat); arm with `.dbtest zg hardmode arlokk on` on heroic |
+| `hakkar` | `info` `state` (cycle, drinks, pools, Sons, plague, pledge, cup, the ledger's last drink) `drink` (a drink now, no soak window) `tenth` (the endless drink now) `sons` (a wave now) `corrupt` `pledge` `dread` (heroic) `flay` (a stack on his tank) `pool` (a pool at the selected player, else self) `spoil` (spoil the pool under them); the mechanics in a fight only |
+| `hakkarhm` | `info` (+ the aspect names and the ladder paid) `state` `shriek` `dive` `wrap` `brood` `prowlers` `pass` `gaze <0-100>` `loa <0-4>` (that loa's course runs now; the aspect must be in force) `ladder` (what the kill would pay now, no chest); every one in a fight only but `info` and `ladder`; arm with `.dbtest zg aspects 5` (or `hardmode hakkar on`) on heroic |
+
 ## T1 world bosses `.wbtest` subcommands
 
 `.wbtest <subcommand>` (GM). Azuregos lives on map 1, Lord Kazzak on map 0; there is no instance. "The boss" is the
@@ -647,3 +697,33 @@ Tests: `tests/dungeon_kit_test.cpp` (`TestHealthPool`, `TestDamageTally`).
 
 Tests: `tests/dungeon_kit_test.cpp` (`TestGrowthPlan`, `TestNearestRung`, `TestBeamClock`, `TestBeamSegment`,
 `TestTravelers`, `TestSealClock`, `TestStragglers`, `TestCreditLatch`, `TestWardRule`).
+
+## Kit: the instanced raid boss frame (Zul'Gurub WP KT-R)
+
+- `RaidBossAI` (`DungeonKitRaid.h`, pure `DungeonKitRaidLogic.h`): a `BossAI` registered through
+  `RegisterDungeonReworkCreatureAI`, with the world bosses' frame ported (final `Reset`, `JustEngagedWith`,
+  `EnterEvadeMode`, `JustDied`, `UpdateAI`, `JustSummoned`, `SummonedCreatureDespawn`; hooks `OnReset`, `OnPull`,
+  `OnFightEnd`, `UpdateFight`, `UpdateIdle`, `OnBeat`, `OnKill`, `OnSummoned`, `IsHardModePull`, `HealthPerPlayer`).
+  At the pull: the count from `RaidCount::ReadMap` (non-GM players on the map, alive or dead, bots in), held for the
+  fight; health per player x the count clamped 10-40, percent kept; the hard mode loot bit when heroic and armed;
+  the pull line `pull count= read= health= heroic= hardmode= aspects= scale= test= loot=`. `Targets(k)` re-read per
+  cast; `LootCount()` = max(1, floor(held / 5)) unclamped. One end order for reset, evade, wipe, GM and kill:
+  `OnFightEnd`, the spec's fight auras stripped from every player on the map, summons despawned, the record closed,
+  BM's encounter ended at its next tick. `LogCycle` appends `hp=<pct>`.
+- Test knobs (`RaidTest`): `ArmHealth(map, pct)` and `ArmCount(map, n)` for `.dbtest <x> health|count`, armed per
+  instance, taken by the next pull (logged on its pull line), cleared when that fight ends, refused while a fight
+  runs; `AddHealthFor` scales an add another AI owns; `Describe` for `.dbtest <x> state`.
+- Loot (`DungeonKitLoot.h`): `AddLoot(me, listRef, count, draw)` (`Draw::Distinct` or `Draw::Repeat`) on the corpse from
+  `OnKill`; `LootChest(me, goEntry, draws)` spawns a chest filled by script, recipient the raid through
+  `GameObject::SetLootRecipient(Map*)`, rolled by the group's loot method on the first open, spilling into a second
+  chest past 18 rows. The chest template needs `data1` 0, `data3` 1 and `data15` 1 (logged when not).
+- `SpiritForm` (`DungeonKitSpirit.h`): while armed, a lethal hit on a player of the instance is caught (1 health, never
+  dead), the ghost aura and look go on, the ghost is sent to a spot and raised at full health within 3 yd of a target
+  unit, which is spent; a catch needs a free target; `Disarm` restores every ghost. The ghost aura must not carry aura
+  176 nor shapeshift form 32 (removing it kills). Needs `AddSC_dungeon_kit_raid()` in the loader.
+- `CarryVehicle`, `SeenNear`, `PowerMeter` (`DungeonKitRaidUnits.h`): a vehicle carrying a seated player along
+  `MovePoint` legs with every way out ejecting; units hidden until a viewer is near (raid-wide flip, or per viewer by
+  an invisibility type); a meter on a creature's power bar (energy by default, reasserted each beat, an aura stack
+  mirror as the fallback).
+
+Tests: `tests/kit_raid_test.cpp`.

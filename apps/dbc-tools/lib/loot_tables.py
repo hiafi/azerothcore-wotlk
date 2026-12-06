@@ -253,7 +253,14 @@ def build(
                 )
                 continue
             want = first_explicit_tier(ladder) if heroic else own_level_tier(ladder)
-            if want is None or want.name != spec.name:
+            # A hard mode group (LootMode 2) on a heroic lootid may also drop the ladder's explicit "heroic_hm" tier: a
+            # three-tier ladder (a raid set token: normal, heroic, heroic_hm) has Heroic for its first explicit tier,
+            # and its hard mode token is that group's own (Zul'Gurub L-1). A hard mode only ladder is unchanged.
+            hard_mode_tier = bool(
+                heroic and decl.loot_mode & loot_dsl.LOOT_MODE_HARD_MODE_1
+                and not decl.loot_mode & loot_dsl.LOOT_MODE_DEFAULT and spec.name == "heroic_hm" and spec.explicit
+            )
+            if not hard_mode_tier and (want is None or want.name != spec.name):
                 kind = "a heroic creature's lootid" if heroic else "a normal lootid"
                 plan.errors.append(
                     f"{where}: item {item_key!r} drops tier {decl.tier!r}, but {kind} drops "
@@ -580,7 +587,11 @@ def lint_rows(plan: LootPlan) -> list[str]:
         if any(r["Reference"] or r["MaxCount"] != 1 for r in rows):
             errors.append(f"{where}: a pool holds plain items that drop once")
         picks = plan.picks.get(ref, 1)
-        if picks > 1:
+        # A pool the engine never rolls (every row at a LootMode bit no kill sets: the raid bosses' kit-read lists,
+        # whose code draws the distinct items itself) has no duplicate skip to rely on, so it may hold a token
+        # (Zul'Gurub L-1).
+        rolls = any(int(r["LootMode"]) & (loot_dsl.LOOT_MODE_DEFAULT | loot_dsl.LOOT_MODE_HARD_MODE_1) for r in rows)
+        if picks > 1 and rolls:
             unequippable = [r["Item"] for r in rows if not plan.equippable.get(r["Item"], False)]
             if unequippable:
                 errors.append(f"{where}: {picks} distinct picks need equippable items (the duplicate skip covers "

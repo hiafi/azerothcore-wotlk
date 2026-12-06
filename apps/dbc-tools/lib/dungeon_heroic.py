@@ -39,6 +39,11 @@ What it derives, per declared heroic (map M):
      `creature_onkill_reputation`. A table in which the run already declares a row for the heroic entry is not copied
      for that entry (the declaration owns it).
 
+**Raid heroic** (Zul'Gurub build DT-RH, `raid_heroic()`): the declaration's `difficulty` (2) replaces 1 in every step:
+the encounter copies get Difficulty 2, the spawns bit 4 (`spawn_bit()`), the normal rows `difficulty_entry_2`
+(`entry_column()`), and the heroic templates come from lib/heroic_templates.py's raid rules (bosses and `extra=` only,
+the normal row's level). A heroic without the key (an older bookkeeping dict, a test's hand-built one) is a 5-man one.
+
 ERRORs (generate.py stops, also under `--check`): every engine refusal `ObjectMgr::CheckCreatureTemplate` can decide
 from the normal row and the entry map, plus the encounter and spawn problems below; WARNINGs for what still loads but
 is probably not meant (a heroic encounter with no kill credit, linked respawn partners split across difficulties, a
@@ -55,8 +60,24 @@ from . import dbcfmt, dungeon_encounters, heroic_templates, spawn_state, spell_t
 
 DIFFICULTY_NORMAL = 0
 DIFFICULTY_HEROIC = 1
+RAID_DIFFICULTY_HEROIC = 2  # RAID_DIFFICULTY_10MAN_HEROIC: a raid_heroic()
 HEROIC_SPAWN_BIT = 1 << DIFFICULTY_HEROIC  # a spawn is filed under each bit of its mask (ObjectMgr::AddCreatureToGrid)
 DIFFICULTY_ENTRY_COLUMNS = ("difficulty_entry_1", "difficulty_entry_2", "difficulty_entry_3")
+
+
+def difficulty_of(spec: dict | None) -> int:
+    """A declared heroic's difficulty: 1 (a 5-man heroic, also a dict without the key) or 2 (a raid heroic)."""
+    return int((spec or {}).get("difficulty") or DIFFICULTY_HEROIC)
+
+
+def spawn_bit(difficulty: int) -> int:
+    """The spawnMask bit of `difficulty` (1 << difficulty: 2 for a 5-man heroic, 4 for the raid heroic)."""
+    return 1 << difficulty
+
+
+def entry_column(difficulty: int) -> str:
+    """The normal row's column that names the template of `difficulty` (CreatureTemplate::DifficultyEntry[d - 1])."""
+    return DIFFICULTY_ENTRY_COLUMNS[difficulty - 1]
 # linked_respawn.linkType (ObjectMgr::LoadLinkedRespawn): which spawn table the slave (guid) and master (linkedGuid)
 # live in.
 LINK_TABLES = {0: ("creature", "creature"), 1: ("creature", "gameobject"), 2: ("gameobject", "gameobject"),
@@ -105,6 +126,7 @@ class LiveWorld:
     live_encounters: list[dict] = field(default_factory=list)
     instance_encounters: dict[int, dict] = field(default_factory=dict)
     heroic_maps: set[int] = field(default_factory=set)  # maps with a stock or live Difficulty 1 MapDifficulty row
+    raid_heroic_maps: set[int] = field(default_factory=set)  # maps with a stock or live Difficulty 2 row
     spawns: dict[str, dict[int, dict]] = field(default_factory=dict)  # "creature" / "gameobject" -> guid -> row
     linked_respawn: list[dict] = field(default_factory=list)
     pools: dict[str, dict[int, int]] = field(default_factory=dict)  # spawn table -> guid -> pool_entry
@@ -158,6 +180,11 @@ def heroic_entry_maps(dsl_classes: dict) -> dict[int, dict[int, int]]:
     }
 
 
+def heroic_entry_columns(dsl_classes: dict) -> dict[int, str]:
+    """map id -> the normal rows' difficulty column its heroic fills (`difficulty_entry_1`, a raid's `_2`)."""
+    return {e["map_id"]: entry_column(difficulty_of(e["heroic"])) for e in _heroics(dsl_classes)}
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Live state
 
@@ -185,11 +212,14 @@ def load_live_world(
         "instance_encounters", spell_tables.INSTANCE_ENCOUNTERS_COLUMNS, ("entry",),
     )
     heroic_maps: set[int] = set()
+    raid_heroic_maps: set[int] = set()
     map_difficulty_path = base_dir / dbcfmt.MAPDIFFICULTY.dbc_filename
     stock_md = state.read_dbc_cached(map_difficulty_path, dbcfmt.MAPDIFFICULTY) if map_difficulty_path.is_file() else []
     for row in [*stock_md, *spell_table_index.live_rows("mapdifficulty_dbc")]:
         if _int(row.get("Difficulty")) == DIFFICULTY_HEROIC:
             heroic_maps.add(_int(row.get("MapID")))
+        elif _int(row.get("Difficulty")) == RAID_DIFFICULTY_HEROIC:
+            raid_heroic_maps.add(_int(row.get("MapID")))
     spawns = {table: spawn_state.load_spawn_state(table).by_guid() for table in spawn_state.SPAWN_TABLES}
     linked = trainer_state.load_replayed_table_rows(
         "linked_respawn", ("guid", "linkedGuid", "linkType"), ("guid", "linkType"),
@@ -225,7 +255,8 @@ def load_live_world(
     return LiveWorld(
         creature_templates=creature_templates, side_rows=side_rows, stock_encounters=stock_encounters,
         live_encounters=spell_table_index.live_rows("dungeonencounter_dbc"),
-        instance_encounters={_int(r.get("entry")): r for r in instance}, heroic_maps=heroic_maps, spawns=spawns,
+        instance_encounters={_int(r.get("entry")): r for r in instance}, heroic_maps=heroic_maps,
+        raid_heroic_maps=raid_heroic_maps, spawns=spawns,
         linked_respawn=linked, pools=pools, event_guids=events,
         class_level_stats={(_int(r.get("level")), _int(r.get("class"))): r for r in stats}, smart_scripts=smart,
         spell_difficulty=spell_difficulty,
@@ -249,6 +280,7 @@ def normal_encounters(map_id: int, live: LiveWorld, skip_ids: set[int] = frozens
 
 def _encounter_rows(entry: dict, live: LiveWorld, all_declared_ids: set[int], out: Expansion):
     spec, map_id, name = entry["heroic"], entry["map_id"], entry["name"]
+    difficulty = difficulty_of(spec)
     ids = list(spec.get("encounter_ids") or ())
     if not ids:
         return [], []
@@ -274,11 +306,12 @@ def _encounter_rows(entry: dict, live: LiveWorld, all_declared_ids: set[int], ou
             )
     held = sorted(
         _int(r.get("ID")) for r in [*live.stock_encounters.values(), *live.live_encounters]
-        if _int(r.get("MapID")) == map_id and _int(r.get("Difficulty")) == DIFFICULTY_HEROIC
+        if _int(r.get("MapID")) == map_id and _int(r.get("Difficulty")) == difficulty
         and _int(r.get("ID")) not in all_declared_ids
     )
     if held:
-        out.errors.append(f"{label}: the map already has heroic encounter rows {held} (stock, live or declared)")
+        out.errors.append(f"{label}: the map already has heroic encounter rows {held} (difficulty {difficulty}; "
+                          f"stock, live or declared)")
     normals = normal_encounters(map_id, live, all_declared_ids)
     no_credit = {_int(e) for e in spec.get("no_credit") or ()}
     unknown = sorted(no_credit - {_int(r.get("ID")) for r in normals})
@@ -298,7 +331,7 @@ def _encounter_rows(entry: dict, live: LiveWorld, all_declared_ids: set[int], ou
     dbc_rows, credit_rows = [], []
     for encounter_id, normal in zip(ids, normals):
         row = {column: normal.get(column) for column in dbcfmt.DUNGEONENCOUNTER.columns}
-        row.update(ID=encounter_id, Difficulty=DIFFICULTY_HEROIC, OrderIndex=_signed(normal.get("OrderIndex")))
+        row.update(ID=encounter_id, Difficulty=difficulty, OrderIndex=_signed(normal.get("OrderIndex")))
         dbc_rows.append(row)
         if _int(normal["ID"]) in no_credit:
             continue
@@ -344,16 +377,16 @@ def _wrap(values: list[int], indent: str = "    ") -> str:
     return "\n".join(lines)
 
 
-def render_spawn_mask_update(table: str, label: str, spawns: list[dict]) -> str:
-    """`UPDATE <table> SET spawnMask = spawnMask | 2 WHERE id IN (...) AND guid IN (...)` for `spawns` (rows with
-    `guid` and `id`), behind a comment line; "" for none."""
+def render_spawn_mask_update(table: str, label: str, spawns: list[dict], bit: int = HEROIC_SPAWN_BIT) -> str:
+    """`UPDATE <table> SET spawnMask = spawnMask | <bit> WHERE id IN (...) AND guid IN (...)` for `spawns` (rows with
+    `guid` and `id`; `bit` 2 for a 5-man heroic, 4 for a raid heroic), behind a comment line; "" for none."""
     if not spawns:
         return ""
     entries = sorted({spawn_state.spawn_entry(r) for r in spawns})
     guids = sorted({_int(r["guid"]) for r in spawns})
     return (
-        f"-- {label}: {len(guids)} {table} spawn(s) also spawn on heroic (spawnMask bit {HEROIC_SPAWN_BIT})\n"
-        f"UPDATE `{table}` SET `spawnMask` = `spawnMask` | {HEROIC_SPAWN_BIT} WHERE `id` IN (\n{_wrap(entries)}\n"
+        f"-- {label}: {len(guids)} {table} spawn(s) also spawn on heroic (spawnMask bit {bit})\n"
+        f"UPDATE `{table}` SET `spawnMask` = `spawnMask` | {bit} WHERE `id` IN (\n{_wrap(entries)}\n"
         f") AND `guid` IN (\n{_wrap(guids)}\n);"
     )
 
@@ -362,6 +395,7 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
     """Emits the map's spawnMask UPDATEs into `out` and returns the planned masks of the map's spawns."""
     spec, map_id, name = entry["heroic"], entry["map_id"], entry["name"]
     label = f"{name} (map {map_id}) heroic"
+    bit = spawn_bit(difficulty_of(spec))
     planned: dict[str, dict[int, int]] = {}
     summary = []
     for table in spawn_state.SPAWN_TABLES:
@@ -375,10 +409,10 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
         quest_givers = set(spec.get("normal_only_creatures") or ()) if table == "creature" else set()
         pinned = [r for r in rows if spawn_state.spawn_entry(r) in quest_givers and r not in excluded]
         wanted = [r for r in rows if r not in excluded and r not in pinned]
-        todo = [r for r in wanted if not spawn_state.spawn_mask(r) & HEROIC_SPAWN_BIT]
+        todo = [r for r in wanted if not spawn_state.spawn_mask(r) & bit]
         for r in todo:
-            planned[table][_int(r["guid"])] |= HEROIC_SPAWN_BIT
-        block = render_spawn_mask_update(table, label, todo)
+            planned[table][_int(r["guid"])] |= bit
+        block = render_spawn_mask_update(table, label, todo, bit)
         if block:
             out.spawn_blocks.append(block)
         summary.append(
@@ -396,6 +430,7 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
 def _spawn_lints(entry: dict, planned: dict[str, dict[int, int]], live: LiveWorld, out: Expansion) -> None:
     map_id, name = entry["map_id"], entry["name"]
     label = f"dungeon({map_id}, {name!r}) heroic"
+    bit = spawn_bit(difficulty_of(entry["heroic"]))
 
     def mask(table: str, guid: int) -> int | None:
         if guid in planned.get(table, {}):
@@ -417,14 +452,14 @@ def _spawn_lints(entry: dict, planned: dict[str, dict[int, int]], live: LiveWorl
         if not slave_mask & master_mask:
             out.errors.append(f"{label}: {what}: masks {slave_mask} and {master_mask} no longer overlap - the engine "
                               f"drops the link (ObjectMgr::LoadLinkedRespawn)")
-        elif bool(slave_mask & HEROIC_SPAWN_BIT) != bool(master_mask & HEROIC_SPAWN_BIT):
+        elif bool(slave_mask & bit) != bool(master_mask & bit):
             out.warnings.append(f"{label}: {what}: only one of the two spawns is on heroic (masks {slave_mask} and "
                                 f"{master_mask}), so on heroic the respawn link points at nothing")
     for table in spawn_state.SPAWN_TABLES:
         by_pool: dict[int, set[bool]] = {}
         for guid, pool in live.pools.get(table, {}).items():
             if guid in planned.get(table, {}):
-                by_pool.setdefault(pool, set()).add(bool(planned[table][guid] & HEROIC_SPAWN_BIT))
+                by_pool.setdefault(pool, set()).add(bool(planned[table][guid] & bit))
         for pool in sorted(p for p, bits in by_pool.items() if len(bits) > 1):
             out.warnings.append(f"{label}: pool {pool} has {table} spawns both on and off heroic - the pool spawns "
                                 f"from fewer members there (PoolMgr checks each member's mask)")
@@ -438,8 +473,11 @@ def _spawn_lints(entry: dict, planned: dict[str, dict[int, int]], live: LiveWorl
 
 def _difficulty_entry_errors(
     entry_maps: dict[int, dict[int, int]], live: LiveWorld, declared_full: dict[int, dict],
-    declared_heroic_maps: set[int],
+    declared_heroic_maps: set[int], columns: dict[int, str] | None = None,
 ) -> tuple[list[str], list[str]]:
+    """`columns` (map -> `difficulty_entry_<d>`, heroic_entry_columns()) names each map's column; missing maps use
+    `difficulty_entry_1` (a 5-man heroic)."""
+    columns = columns or {}
     errors, warnings = [], []
     owners: dict[int, tuple[int, int]] = {}  # normal -> (map, heroic)
     heroic_owner: dict[int, tuple[int, int]] = {}  # heroic -> (map, normal)
@@ -464,6 +502,7 @@ def _difficulty_entry_errors(
         spawned_on.setdefault(spawn_state.spawn_entry(row), set()).add(_int(row.get("map")))
     for normal, (map_id, heroic_entry) in sorted(owners.items()):
         label = f"dungeon({map_id}) creature {normal} -> heroic {heroic_entry}"
+        column = columns.get(map_id, DIFFICULTY_ENTRY_COLUMNS[0])
         row = live.creature_templates.get(normal)
         if row is None:
             errors.append(f"{label}: no live creature_template row {normal}")
@@ -474,10 +513,10 @@ def _difficulty_entry_errors(
         heroic_row = declared_full.get(heroic_entry) or live.creature_templates.get(heroic_entry)
         if heroic_row is None:
             errors.append(f"{label}: heroic entry {heroic_entry} is neither declared this run nor live - "
-                          f"difficulty_entry_1 would point at nothing")
-        current = _int(row.get("difficulty_entry_1"))
+                          f"{column} would point at nothing")
+        current = _int(row.get(column))
         if current and current != heroic_entry:
-            errors.append(f"{label}: the normal row already has difficulty_entry_1 = {current}")
+            errors.append(f"{label}: the normal row already has {column} = {current}")
         others = [(e, c) for e, c in pointed_at.get(normal, []) if e != normal]
         if others:
             errors.append(f"{label}: {normal} is itself the {others[0][1]} of creature {others[0][0]}, and a "
@@ -487,29 +526,36 @@ def _difficulty_entry_errors(
             errors.append(f"{label}: {heroic_entry} is already the {shared[0][1]} of creature {shared[0][0]}")
         if heroic_row is not None and any(_int(heroic_row.get(c)) for c in DIFFICULTY_ENTRY_COLUMNS):
             errors.append(f"{label}: the heroic row {heroic_entry} has difficulty entries of its own")
-        if normal in declared_full and _int(declared_full[normal].get("difficulty_entry_1")) != heroic_entry:
-            errors.append(f"{label}: creature_template({normal}) declares the full row - set difficulty_entry_1 "
+        if normal in declared_full and _int(declared_full[normal].get(column)) != heroic_entry:
+            errors.append(f"{label}: creature_template({normal}) declares the full row - set {column} "
                           f"there instead of a one-column edit")
+        live_maps = live.raid_heroic_maps if column == DIFFICULTY_ENTRY_COLUMNS[1] else live.heroic_maps
+        difficulty = DIFFICULTY_ENTRY_COLUMNS.index(column) + 1
         for other_map in sorted(spawned_on.get(normal, set()) - {map_id}):
             if other_map in declared_heroic_maps:
                 if normal not in entry_maps.get(other_map, {}):
                     warnings.append(f"{label}: {normal} also spawns on map {other_map}, whose declared heroic will "
                                     f"use {heroic_entry} for it as well")
-            elif other_map in live.heroic_maps:
+            elif other_map in live_maps:
                 errors.append(f"{label}: {normal} also spawns on map {other_map}, which has a stock or live "
-                              f"difficulty 1 row: its difficulty 1 would switch to {heroic_entry} too")
+                              f"difficulty {difficulty} row: its difficulty {difficulty} would switch to "
+                              f"{heroic_entry} too")
     return errors, warnings
 
 
-def _difficulty_entry_edits(dsl_classes: dict, entry_maps: dict[int, dict[int, int]]) -> list[str]:
-    """Adds `difficulty_entry_1` to each normal entry's `creature_template_edits` row (a new derived row, or the
-    column joins a `creature_template_columns()` edit of the same entry). Returns the ERRORs of a clash with such an
-    edit that names the column itself."""
+def _difficulty_entry_edits(
+    dsl_classes: dict, entry_maps: dict[int, dict[int, int]], columns: dict[int, str] | None = None,
+) -> list[str]:
+    """Adds `difficulty_entry_1` (a raid heroic's map: `difficulty_entry_2`, `columns`) to each normal entry's
+    `creature_template_edits` row (a new derived row, or the column joins a `creature_template_columns()` edit of the
+    same entry). Returns the ERRORs of a clash with such an edit that names the column itself."""
+    columns = columns or {}
     errors = []
     edits = dsl_classes.setdefault("creature_template_edits", [])
     by_entry = {int(r["entry"]): r for r in edits}
     full = {int(r["entry"]) for r in dsl_classes.get("creature_templates", []) if not r.get(DERIVED)}
-    for mapping in entry_maps.values():
+    for map_id, mapping in entry_maps.items():
+        column = columns.get(map_id, DIFFICULTY_ENTRY_COLUMNS[0])
         for normal, heroic_entry in sorted(mapping.items()):
             if normal in full:
                 continue  # a creature_template() row owns the column (checked by _difficulty_entry_errors)
@@ -518,17 +564,18 @@ def _difficulty_entry_edits(dsl_classes: dict, entry_maps: dict[int, dict[int, i
                 row = {"entry": normal, "id": normal, "_update_columns": (), DERIVED: True}
                 edits.append(row)
                 by_entry[normal] = row
-            elif "difficulty_entry_1" in row["_update_columns"]:
-                ours = row.get(DERIVED) or row.get("_difficulty_from_heroic")  # a second mapping: already an ERROR
-                if not ours and _int(row.get("difficulty_entry_1")) != heroic_entry:
-                    errors.append(f"creature {normal}: creature_template_columns() declares difficulty_entry_1 = "
-                                  f"{row.get('difficulty_entry_1')!r} but its heroic entry is {heroic_entry}")
+            elif column in row["_update_columns"]:
+                ours = row.get(DERIVED) or column in row.get("_difficulty_from_heroic", ())  # a second mapping: ERROR
+                if not ours and _int(row.get(column)) != heroic_entry:
+                    errors.append(f"creature {normal}: creature_template_columns() declares {column} = "
+                                  f"{row.get(column)!r} but its heroic entry is {heroic_entry}")
                 continue
             elif not row.get(DERIVED):
-                row["_difficulty_from_heroic"] = True
-            row["difficulty_entry_1"] = heroic_entry
-            if "difficulty_entry_1" not in row["_update_columns"]:
-                row["_update_columns"] = (*row["_update_columns"], "difficulty_entry_1")
+                # the columns this module joined to a declared edit (_clear_derived takes them back out)
+                row["_difficulty_from_heroic"] = (*row.get("_difficulty_from_heroic", ()), column)
+            row[column] = heroic_entry
+            if column not in row["_update_columns"]:
+                row["_update_columns"] = (*row["_update_columns"], column)
     return errors
 
 
@@ -635,9 +682,11 @@ def _clear_derived(dsl_classes: dict) -> None:
     for row in dsl_classes.get("creature_template_edits", []):
         if row.get(DERIVED):
             continue
-        if "difficulty_entry_1" in row.get("_update_columns", ()) and row.get("_difficulty_from_heroic"):
-            row = {k: v for k, v in row.items() if k not in ("difficulty_entry_1", "_difficulty_from_heroic")}
-            row["_update_columns"] = tuple(c for c in row["_update_columns"] if c != "difficulty_entry_1")
+        joined = row.get("_difficulty_from_heroic")
+        if joined:
+            joined = DIFFICULTY_ENTRY_COLUMNS[:1] if joined is True else tuple(joined)
+            row = {k: v for k, v in row.items() if k not in (*joined, "_difficulty_from_heroic")}
+            row["_update_columns"] = tuple(c for c in row["_update_columns"] if c not in joined)
         edits.append(row)
     dsl_classes["creature_template_edits"] = edits
 
@@ -733,19 +782,20 @@ def expand(
     _heroic_templates(dsl_classes, heroics, live, out, ids_cfg, lock)
     entry_maps = heroic_entry_maps(dsl_classes)
     if entry_maps:
+        columns = heroic_entry_columns(dsl_classes)
         declared_full = {int(r["entry"]): r for r in dsl_classes.get("creature_templates", [])}
         errors, warnings = _difficulty_entry_errors(
-            entry_maps, live, declared_full, {e["map_id"] for e in heroics},
+            entry_maps, live, declared_full, {e["map_id"] for e in heroics}, columns,
         )
         out.errors += errors
         out.warnings += warnings
-        out.errors += _difficulty_entry_edits(dsl_classes, entry_maps)
+        out.errors += _difficulty_entry_edits(dsl_classes, entry_maps, columns)
         for key, rows in side_table_copies(entry_maps, live, dsl_classes).items():
             dsl_classes.setdefault(key, []).extend(rows)
         out.errors += _model_errors(entry_maps, dsl_classes)
         out.notes.append(
-            f"dungeons: heroic creatures - difficulty_entry_1 on {sum(len(m) for m in entry_maps.values())} normal "
-            f"row(s), side-table copies: " + ", ".join(
+            f"dungeons: heroic creatures - difficulty_entry_1 / _2 on {sum(len(m) for m in entry_maps.values())} "
+            f"normal row(s), side-table copies: " + ", ".join(
                 f"{len([r for r in dsl_classes[s.registry_key] if r.get(DERIVED)])} {s.name}" for s in SIDE_TABLES
             )
         )

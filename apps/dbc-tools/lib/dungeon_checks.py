@@ -53,6 +53,7 @@ def check_dungeons(
     if stock_map_difficulties is not None:
         stock_maps = {int(r["MapID"]) for r in stock_map_difficulties.values()}
         stock_pairs = {(int(r["MapID"]), int(r["Difficulty"])): int(r["ID"]) for r in stock_map_difficulties.values()}
+        stock_by_id = {int(r["ID"]): (int(r["MapID"]), int(r["Difficulty"])) for r in stock_map_difficulties.values()}
     live_pairs: dict[tuple[int, int], set[int]] = {}
     for r in live_map_difficulties:
         live_pairs.setdefault((int(r["MapID"]), int(r["Difficulty"])), set()).add(int(r["ID"]))
@@ -64,6 +65,12 @@ def check_dungeons(
                 errors.append(
                     f"{label}: map {pair[0]} has no stock MapDifficulty row, so it is not an instance map - wrong id? "
                     f"dungeon() takes a Map.dbc id"
+                )
+            owner = stock_by_id.get(row_id)
+            if owner is not None and owner != pair:
+                errors.append(
+                    f"{label}: {row_id} is the stock MapDifficulty row of map {owner[0]} difficulty {owner[1]} - "
+                    f"the overlay would replace that row (a raid_normal() edit names its own map's stock row)"
                 )
             stock_id = stock_pairs.get(pair)
             if stock_id is not None and stock_id != row_id:
@@ -77,13 +84,28 @@ def check_dungeons(
                 f"{label}: live mapdifficulty_dbc row(s) {clashes} already cover this map and difficulty "
                 f"(module or migration SQL) - remove them or declare that id"
             )
+        others = sorted(p for p, ids in live_pairs.items() if row_id in ids and p != pair)
+        if others:
+            errors.append(
+                f"{label}: live mapdifficulty_dbc row {row_id} is map {others[0][0]} difficulty {others[0][1]} "
+                f"(module or migration SQL) - the declaration would overwrite it; pick another id"
+            )
     access_pairs: dict[tuple[int, int], set[int]] = {}
+    access_by_id: dict[int, tuple[int, int]] = {}
     for r in live_access:
         if r.get("map_id") in (None, "") or r.get("difficulty") in (None, ""):
             continue
         access_pairs.setdefault((int(r["map_id"]), int(r["difficulty"])), set()).add(int(r["id"]))
+        access_by_id[int(r["id"])] = (int(r["map_id"]), int(r["difficulty"]))
     for row in dungeon_access:
         row_id, pair = int(row["id"]), (int(row["map_id"]), int(row["difficulty"]))
+        owner = access_by_id.get(row_id)
+        if owner is not None and owner != pair:
+            errors.append(
+                f"dungeon({pair[0]}) dungeon_access_template {row_id} (difficulty {pair[1]}): the live row {row_id} "
+                f"is map {owner[0]} difficulty {owner[1]} - the declaration would overwrite another gate; pick the "
+                f"row of this map and difficulty"
+            )
         clashes = sorted(access_pairs.get(pair, set()) - {row_id})
         if clashes:
             errors.append(
@@ -102,11 +124,21 @@ def summary_notes(dungeons: list[dict], expansion=None) -> list[str]:
         if not spec:
             continue
         cap = f"-{spec['max_level']}" if spec["max_level"] else "+"
+        difficulty = spec.get("difficulty", 1)
+        kind = "heroic" if difficulty == 1 else f"raid heroic (difficulty {difficulty})"
         notes.append(
-            f"dungeons: {entry['name']} (map {entry['map_id']}) heroic - MapDifficulty {spec['map_difficulty_id']} "
+            f"dungeons: {entry['name']} (map {entry['map_id']}) {kind} - MapDifficulty {spec['map_difficulty_id']} "
             f"(reset {spec['reset_seconds']} s, {spec['max_players']} players), dungeon_access_template "
             f"{spec['access_id']} (level {spec['min_level']}{cap}, item level {spec['min_item_level']})"
         )
+        normal = spec.get("normal")
+        if normal:
+            notes.append(
+                f"dungeons: {entry['name']} (map {entry['map_id']}) normal edited - stock MapDifficulty "
+                f"{normal['map_difficulty_id']} (reset {normal['reset_seconds']} s, {normal['max_players']} players, "
+                f"{normal['difficulty_string']}), dungeon_access_template {normal['access_id']} (level "
+                f"{normal['min_level']}+)"
+            )
     if expansion is not None:
         notes += expansion.notes
     return notes

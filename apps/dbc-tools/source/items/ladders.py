@@ -75,3 +75,34 @@ QUEST_REWARD = ladder("quest_reward", normal=tier(step=0, label=None))
 # tier (open-world bosses have no heroic, spec ruling 46); each item passes its own level, Epic quality and required
 # level. Raids have no other ladder yet. Tooltip line "Normal" (gear G2 A).
 WORLD_BOSS_T1 = ladder("world_boss_t1", normal=tier(step=0, label="Normal"))
+
+# Zul'Gurub gear (.agents/plans/zul-gurub-gear/, user rulings Z1 B, Z2 B, Z3 B 2026-12-03). T1 raid: Normal 66,
+# Heroic 76, hard mode 81, all Epic. Three ladders, because the lists differ in tiers:
+#   RAID_T1       the 112 list items. Each declaration passes ilvl=66 and quality Epic on its first tier (the stock
+#                 row's own level and quality are replaced); Heroic is the minted 76 copy with the stock 0x8 flag. A
+#                 `scale="budget"` effect is declared at the Heroic tier (76 Epic) and the Normal tier carries a copy
+#                 scaled by budget(66 Epic) / budget(76 Epic), about 0.91. Sockets on both tiers (Z3 B): no
+#                 `sockets=False` here.
+#   RAID_T1_HARD_MODE  the 16 hard mode items, one tier at 81 Epic, label "Hard Mode" (Z2 B, not "Heroic Hard Mode").
+#                 Its effects are declared flat at 81 (no scale=, no copies).
+#   RAID_T1_SET   the 15 tokens now (5 slots x 3 tiers) and the 17 sets' pieces later. The tier names normal, heroic
+#                 and heroic_hm equal the dungeon ladders', so a vendor prices a piece by the token of the same tier
+#                 name. Tokens are Epic on every tier (they follow the piece).
+# Steps follow the dungeon numbering (0 Normal, 1 Heroic, 2 the hard mode tier on the set ladder); nothing reads raid
+# steps today. The label "Hard Mode" is a new string for the generated ItemTierLabels table; the client prints any.
+RAID_T1 = ladder(
+    "raid_t1",
+    effect_reference="heroic",
+    normal=tier(step=0, label="Normal"),
+    heroic=tier(step=1, ilvl=76, quality=EPIC, required_level=REQUIRED_LEVEL, heroic_flag=True, label="Heroic"),
+)
+RAID_T1_HARD_MODE = ladder(
+    "raid_t1_hard_mode",
+    heroic_hm=tier(step=1, ilvl=81, quality=EPIC, required_level=REQUIRED_LEVEL, label="Hard Mode"),
+)
+RAID_T1_SET = ladder(
+    "raid_t1_set",
+    normal=tier(step=0, label="Normal"),
+    heroic=tier(step=1, ilvl=76, quality=EPIC, required_level=REQUIRED_LEVEL, heroic_flag=True, label="Heroic"),
+    heroic_hm=tier(step=2, ilvl=81, quality=EPIC, required_level=REQUIRED_LEVEL, label="Hard Mode"),
+)

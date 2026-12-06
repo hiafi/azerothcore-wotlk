@@ -316,6 +316,9 @@ class Registry:
     item_random_suffixes: list[dict] = field(default_factory=list)
     gem_properties: list[dict] = field(default_factory=list)
     enchant_conditions: list[dict] = field(default_factory=list)
+    # Zul'Gurub DT-T (lib/dsl/chartitles.py): chartitles_dbc rows of the declared char_title() entries, which
+    # generate.py also merges into patch-Z's CharTitles.dbc. A plain SPELL_TABLES entry.
+    char_titles: list[dict] = field(default_factory=list)
     # Crafting rework C4 (lib/dsl/enchants.py suffix_pool()): item_enchantment_template rows of the declared random
     # suffix pools ({"id": "entry:ench", entry, ench, chance}). A plain SPELL_TABLES entry.
     item_enchantment_pools: list[dict] = field(default_factory=list)
@@ -366,6 +369,7 @@ MERGE_KEYS = (
     "lfg_group_declarations", "lfg_dungeon_declarations", "lfg_dungeons", "lfg_dungeon_templates", "lfg_groups",
     "item_declarations", "loot_declarations", "item_limit_categories", "skill_lines",
     "spell_item_enchantments", "item_random_suffixes", "gem_properties", "enchant_conditions", "item_enchantment_pools",
+    "char_titles",
     "item_set_declarations", "item_set_rows", "item_extended_cost_rows", "npc_vendor_rows",
 )
 

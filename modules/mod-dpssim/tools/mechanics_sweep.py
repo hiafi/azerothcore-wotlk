@@ -359,7 +359,106 @@ DRILL_BARS: dict[str, dict] = {
         "group": {16: 2, 51: 1},
         "cycle_ms": 60000, "default_cycles": 2, "groups": (10,),
     },
+    "zul-gurub-shapes": {
+        # Zul'Gurub WP-G1 (HANDOFF §3.9 rows 1-4 and 12; tags in mod-boss-mechanics src/ZulGurubDrillTags.h, shared
+        # with the boss Logic headers): four 60 s cycles at 20 bots (`--programs zul-gurub-shapes:4 --duration 240
+        # --group 20 --jobs 1`). Cycle 0: Spread/200 and Zone/201 the baseline, Quiet/211 a Shriek window and
+        # Quiet/408 Hir'eek's (an Acted failure: a cast still running at the bar's end), Quiet/314 the Gaze (2
+        # watched, 6 s of NoAttack). Cycle 1, three hunts: Search/291 a hidden point not found (D5's live tag; 3 a
+        # run-cycle: at most 1), and the strikes as damage stand-ins (live, D5's are telegraph only): Stack/206
+        # Ravage, RunOut/207 Scatter the Herd's bystander, Zone/208 the Pounce lane. Cycle 2: Zone/209 a prowler
+        # stand-in caught the Mark (the screen posts no failure; its coverage is an INFO line). Cycle 3: Zone/267 the
+        # egg ring and loose eggs (a tick a second: 2), Spread/255 the nest's Poison Shock, Zone/214 the 390 fire
+        # patches (2), Spread/204 a Spread among
+        # them. Reported: every live tag no G1 row posts (the boss WPs' own shapes; a drill row or a live sweep gates
+        # them; WP-G2 added the wave 2 bosses' live tags, D5H-D10, and gates 323, 355, 371, 375 and 396 in its drills;
+        # W2-SETUP added D10H's 410, 411, 424).
+        # Every gated tag barred on the reference members too. To be set on the first sweep.
+        "gated": {200: 1, 201: 1, 204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1,
+                  408: 1},
+        "reported": {212, 219, 221, 232, 233, 234, 237, 238, 241, 242, 245, 246, 247, 248, 253, 258, 260, 265, 270,
+                     273, 275, 280, 281, 284, 287, 288, 289, 292, 293, 294, 295, 299, 300, 301,
+                     305, 308, 309, 315, 316, 321, 323, 324, 325, 330, 333, 334, 336, 338, 339, 340, 345, 346, 351,
+                     353, 355, 358, 359, 361, 362, 367, 369, 371, 372, 374, 375, 376, 394, 396, 398,
+                     410, 411, 424},
+        "cross_specs": 3,
+        "references": {200: 1, 201: 1, 204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2,
+                       314: 1, 408: 1},
+        "group": {291: 1},
+        "cycle_ms": 60000, "default_cycles": 4, "groups": (20,),
+    },
+    "zul-gurub-shapes-10": {
+        # Zul'Gurub WP-G1: the same four cycles at the 10-player counts (`--programs zul-gurub-shapes-10:4 --duration
+        # 240 --group 10`): no baseline, 1 watched in the Gaze, a screen of 3, 5 loose eggs, 2
+        # Spreads, 98 fire patches. The same tags and bars as zul-gurub-shapes.
+        "gated": {204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1, 408: 1},
+        "reported": {212, 219, 221, 232, 233, 234, 237, 238, 241, 242, 245, 246, 247, 248, 253, 258, 260, 265, 270,
+                     273, 275, 280, 281, 284, 287, 288, 289, 292, 293, 294, 295, 299, 300, 301,
+                     305, 308, 309, 315, 316, 321, 323, 324, 325, 330, 333, 334, 336, 338, 339, 340, 345, 346, 351,
+                     353, 355, 358, 359, 361, 362, 367, 369, 371, 372, 374, 375, 376, 394, 396, 398,
+                     410, 411, 424},
+        "cross_specs": 3,
+        "references": {204: 1, 206: 1, 207: 1, 208: 1, 209: 1, 211: 1, 214: 2, 255: 1, 267: 2, 314: 1, 408: 1},
+        "group": {291: 1},
+        "cycle_ms": 60000, "default_cycles": 4, "groups": (10,),
+    },
+    "zul-gurub-together": {
+        # Zul'Gurub WP-G1, §3.9 row 8 (TK1, HK16): a descriptor program drill (MechanicDescriptorDrills.h, not a
+        # MechanicDrill.h Def): three Drill Adds killed together, leveled within 10% and held at a 3% floor. Its
+        # watcher posts group failures only: Zone/202 a held add that lost health or died while the others still
+        # held (a poll every 0.5 s: at most 2 a run), Zone/430 the three died more than 10 s apart (at most 1). One
+        # run is 40 s plus the 4 s program gap (cycle_ms); any group size (the three adds are fixed).
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {},
+        "group": {202: 2, 430: 1},
+        "cycle_ms": 44000, "default_cycles": 1, "groups": (10, 20),
+    },
+    "zul-gurub-shapes-2": {
+        # Zul'Gurub WP-G2 (HANDOFF §3.9 rows 5, 11, 13, 14, 15; tags in ZulGurubDrillTags.h): three 60 s cycles at 20
+        # bots (`--programs zul-gurub-shapes-2:3 --duration 180 --group 20 --jobs 1`). Cycle 0, row 5: Pools/396 (D10's
+        # live ledger key) a soaker in no pool in a drink's window (MissedStack) or a player in a pool out of it (Hit),
+        # three drinks (2). Cycle 1: Zone/432 the pledge dropped early (Acted) or kept 2 s late (Hit); Stack/355 a Lucid
+        # not within 3 yd of a sleeper at its Stack (three visits). Cycle 2: Zone/433 a member off the cone floe in a
+        # flood (a tick a second: 2), Spot/323 the runner not at its spot, Zone/431 a chaser caught the runner. Every
+        # gated tag barred on the reference members too. To be set on the first sweep.
+        "gated": {323: 1, 355: 1, 396: 2, 431: 1, 432: 1, 433: 2},
+        "reported": set(),
+        "cross_specs": 3,
+        "references": {323: 1, 355: 1, 396: 2, 431: 1, 432: 1, 433: 2},
+        "group": {},
+        "cycle_ms": 60000, "default_cycles": 3, "groups": (20,),
+    },
+    "zul-gurub-shapes-2-10": {
+        # Zul'Gurub WP-G2: the same three cycles at the 10-player counts (`--programs zul-gurub-shapes-2-10:3
+        # --duration 180 --group 10`): one Mark and two pools, two Lucid and two sleepers. The same tags and bars.
+        "gated": {323: 1, 355: 1, 396: 2, 431: 1, 432: 1, 433: 2},
+        "reported": set(),
+        "cross_specs": 3,
+        "references": {323: 1, 355: 1, 396: 2, 431: 1, 432: 1, 433: 2},
+        "group": {},
+        "cycle_ms": 60000, "default_cycles": 3, "groups": (10,),
+    },
+    "zul-gurub-killspot": {
+        # Zul'Gurub WP-G2, §3.9 row 6 (HK2): a descriptor program drill: two Drill Adds for the assist tank, each
+        # parked on its own clean kill spot (`killspot ... add=300405 auto=1`), the bots held at 40% off it. Its
+        # ledger posts a group Pools/396 (D10's live key) per add that dies off its spot (OffSpot) or in a pool (Hit):
+        # at most 1 a run. One run is 36 s plus the 4 s program gap; any group size.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {},
+        "group": {396: 1},
+        "cycle_ms": 40000, "default_cycles": 1, "groups": (10, 20),
+    },
+    "zul-gurub-pass": {
+        # Zul'Gurub WP-G2, §3.9 row 7 (JD1, JD6): a descriptor program drill: Marked passed at raid size, the hexed
+        # tank (Taunt Swap (drill)) first; whoever holds it walks to three named spots: Spot/371 and Spot/375 a holder
+        # not on its spot at the end of its 8 s (per spec run: at most 1 each). The pass itself is judged by the
+        # index's descriptor counters. One run is 40 s plus the 4 s program gap; either group size.
+        "gated": {371: 1, 375: 1}, "reported": set(), "cross_specs": 3, "references": {371: 1, 375: 1},
+        "group": {},
+        "cycle_ms": 44000, "default_cycles": 1, "groups": (10, 20),
+    },
 }
+# The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
+# MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
+PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

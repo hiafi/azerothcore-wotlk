@@ -5,6 +5,7 @@
 
 // The shared dungeon kit (KT-1): spell_dungeon_refflat_damage / spell_dungeon_refflat_periodic
 void AddSC_dungeon_kit_spells();
+void AddSC_dungeon_kit_raid();
 
 // Deadmines (map 36): the shared kit
 void AddSC_instance_deadmines_rework();
@@ -224,6 +225,29 @@ void AddSC_boss_archaedas_rework();             // D9: boss_archaedas_rework (Ar
 void AddSC_archaedas_hard_mode();               // D9H: The Makers' Lights (`.dbtest uldaman makers`)
 void AddSC_instance_uldaman_rework();           // S0: the instance
 void AddSC_dungeon_bosses_uldaman_commandscript();
+// Zul'Gurub (map 309): the Zul'Gurub skeleton (WP-S0): the bosses (one file per WP on the raid boss frame; wave 1, the
+// five priests, bound; wave 2 registers only while ZulGurubRework::kWave2Bound), the hard mode packages, the kit (the
+// altars go_zg_altar, spell_zg_blood_offering), the instance (registered under the stock name instance_zulgurub,
+// replacing the stock one; the stock creature, gameobject and spell scripts stay registered) and the `.dbtest zg` shell
+void AddSC_boss_jeklik_rework();                // D1: boss_jeklik_rework
+void AddSC_boss_venoxis_rework();               // D2: boss_venoxis_rework
+void AddSC_boss_marli_rework();                 // D3: boss_marli_rework
+void AddSC_boss_thekal_rework();                // D4: boss_thekal_rework
+void AddSC_boss_arlokk_rework();                // D5: boss_arlokk_rework
+void AddSC_zg_jeklik_hard_mode();               // D1H: The low flight (`.dbtest zg jeklikhm`)
+void AddSC_zg_venoxis_hard_mode();              // D2H: Serenity (`.dbtest zg venoxishm`)
+void AddSC_zg_marli_hard_mode();                // D3H: Two bodies (`.dbtest zg marlihm`)
+void AddSC_zg_thekal_hard_mode();               // D4H: Tigers (`.dbtest zg thekalhm`)
+void AddSC_zg_arlokk_hard_mode();               // D5H: Bethekk (`.dbtest zg arlokkhm`)
+void AddSC_boss_mandokir_rework();              // D6: boss_mandokir_rework (wave 2)
+void AddSC_boss_gahzranka_rework();             // D7: boss_gahzranka_rework (wave 2)
+void AddSC_boss_edge_of_madness_rework();       // D8: boss_edge_of_madness_rework (wave 2)
+void AddSC_boss_jindo_rework();                 // D9: boss_jindo_rework (wave 2)
+void AddSC_boss_hakkar_rework();                // D10: boss_hakkar_rework (wave 2)
+void AddSC_zg_hakkar_hard_mode();               // D10H: Aspects (`.dbtest zg hakkarhm`)
+void AddSC_zul_gurub_kit();                     // S0: go_zg_altar, spell_zg_blood_offering
+void AddSC_instance_zulgurub_rework();          // S0: the instance
+void AddSC_dungeon_bosses_zg_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -276,6 +300,13 @@ void AddSC_uldaman_hard_mode_items();       // spell_uldaman_item_waking_stone, 
                                             // spell_uldaman_item_fragment_of_the_disks,
                                             // spell_uldaman_item_disk_replay
 
+// Zul'Gurub hard mode items (zul gurub gear): the sixteen Hakkari-tier item effects
+void AddSC_zg_hard_mode_items();            // spell_zg_item_* (Wings of Vengeance, Censer of Serenity, Blessed
+                                            // Ground, Broodmother's Silk Leggings, Spiderling Bite, Bethekk's Shroud,
+                                            // Mark of Arlokk, Shadow Panther, Heartspike, Corrupted Blood, Bulwark of
+                                            // the Five Loa, loa aids, Scepter of the Soulflayer, one roll per cast,
+                                            // wound on hit)
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -288,6 +319,7 @@ void AddSC_zealot_set_bonuses();            // spell_zealot_* bonus scripts, Zea
 void Addmod_dungeon_bossesScripts()
 {
     AddSC_dungeon_kit_spells();
+    AddSC_dungeon_kit_raid();
     AddSC_instance_deadmines_rework();
     AddSC_boss_rhahk_zor_rework();
     AddSC_boss_miner_johnson_rework();
@@ -443,6 +475,24 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_archaedas_rework();
     AddSC_archaedas_hard_mode();
     AddSC_instance_uldaman_rework();
+    AddSC_boss_jeklik_rework();
+    AddSC_boss_venoxis_rework();
+    AddSC_boss_marli_rework();
+    AddSC_boss_thekal_rework();
+    AddSC_boss_arlokk_rework();
+    AddSC_zg_jeklik_hard_mode();
+    AddSC_zg_venoxis_hard_mode();
+    AddSC_zg_marli_hard_mode();
+    AddSC_zg_thekal_hard_mode();
+    AddSC_zg_arlokk_hard_mode();
+    AddSC_boss_mandokir_rework();
+    AddSC_boss_gahzranka_rework();
+    AddSC_boss_edge_of_madness_rework();
+    AddSC_boss_jindo_rework();
+    AddSC_boss_hakkar_rework();
+    AddSC_zg_hakkar_hard_mode();
+    AddSC_zul_gurub_kit();
+    AddSC_instance_zulgurub_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -454,12 +504,13 @@ void Addmod_dungeon_bossesScripts()
     AddSC_zf_sulthraze_join();
     AddSC_gnomer_hard_mode_items();
     AddSC_uldaman_hard_mode_items();
+    AddSC_zg_hard_mode_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` tables from their AddSC_ functions
+    // `.dbtest uldaman` / `.dbtest zg` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -471,4 +522,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_zf_commandscript();
     AddSC_dungeon_bosses_gnomer_commandscript();
     AddSC_dungeon_bosses_uldaman_commandscript();
+    AddSC_dungeon_bosses_zg_commandscript();
 }

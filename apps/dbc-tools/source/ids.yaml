@@ -113,7 +113,10 @@ skilllineability:
 # 70826 and Dusk Amethyst 70827; item_template in hand-written pending world SQL from write_gem_items.py; checked free
 # 2026-11-11), 70900-70901 (dungeon quests Q1: the Deadmines quest items; item_template in hand-written pending world
 # SQL, `reservations: deadmines`), 70910 (dungeon quests Q2: the Shadowfang Keep quest item, `reservations:
-# shadowfang_keep`). Crafting rework C6 enchant items take 79000-79199, carved off the top of item_minted
+# shadowfang_keep`), 70990-70999 (Zul'Gurub: the Delusions of Jin'do 70990, D9; item_template in
+# rev_jindo_zul_gurub.sql; moved off 70630 by SF-2, where the Zul'Gurub gear stage's raid tokens 70630-70644 and its
+# item_set_token block to 70699 sit; checked free 2026-12-04: no item_template, item_dbc, items.csv or pending SQL row
+# in any tree). Crafting rework C6 enchant items take 79000-79199, carved off the top of item_minted
 # below (79000-79057 leveling, 79060-79117 endgame, 79120-79123 tinkers, 79130 belt buckle; item_template in
 # hand-written pending world SQL from write_enchant_items.py; checked free 2026-11-11: no item_template, item_dbc or
 # items.csv row above 72150).
@@ -200,18 +203,25 @@ item_enchantment_pool:
 
 # Dungeon sets (lib/item_sets.py, lib/dsl/sets.py; Haunted set track 2026-11-06). Checked free 2026-11-06:
 #   item_set_token: set token item_template entries (explicit per tier in source/items/haunted_set.py), inside the
-#     `item` block so the item_dbc block DELETE covers them; only 70100-70103 (items.csv) are taken in 70000-70999.
+#     `item` block so the item_dbc block DELETE covers them; items.csv rows inside the block are NOT tokens and the
+#     token check refuses a taken entry (lib/item_sets.py): 70100-70103, and since the Zul'Gurub gear stage 70600-70603
+#     (Stratholme relics), 70610 (Father Flame) and 70620-70623 (the Blackrock Depths Vault bags and event items).
 #     Haunted 70500-70539 (8 slots x 5 tiers), Molten 70540-70579 (reserved for Blackrock Spire / Depths), Zealot's
 #     70580-70591 (3 slots x 4 tiers, Scarlet Monastery heroic; 70592-70599 spare).
+#     Widened to 70699 for the Zul'Gurub gear stage (2026-12-03, Z12 A): the raid tokens 70630-70644 (5 slots x 3 tiers:
+#     wrist 70630-70632, waist 70633-70635, shoulders 70636-70638, legs 70639-70641, neck 70642-70644). The nine
+#     non-token rows inside the block are 70600-70603, 70610 and 70620-70623 (above). 70700 (the Satchel) stays
+#     outside. Checked free 2026-12-03: no item_template row in 70630-70699 live or in items.csv.
 #   item_set: new ItemSet.dbc ids (stock ends at 901, itemset_dbc is empty): Haunted Protector's 1000, Shadowguard
 #     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets).
 #   item_extended_cost: ItemExtendedCost.dbc ids, one per token tier (stock ends at 2997, itemextendedcost_dbc is
-#     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091.
+#     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091, Zul'Gurub 3092-3106 (15 tokens, gear stage
+#     2026-12-03; live ends at 3091).
 #   Zealot's checked free 2026-11-19: no item_template row in 70580-70599, itemset_dbc ends at 1003,
 #     itemextendedcost_dbc ends at 3079 (live), no declaration or pending SQL.
 item_set_token:
   start: 70500
-  end: 70599
+  end: 70699
 
 item_set:
   start: 1000
@@ -273,9 +283,12 @@ spell_group:
 # own table).
 # Widened to 301399 for Uldaman (2026-11-26): no live creature_template row, declaration or pending SQL names a
 # creature in 301200-301399 (the 3012xx-3013xx ids in source/ are gameobjects, their own table).
+# Widened to 309999 for Zul'Gurub (WP-0, 2026-12-03; zul-gurub-build.HANDOFF.md s3.3): creature_heroic starts at 310000.
+# Checked free 2026-12-03: no live creature_template row in 301400-309999 (the 3014xx ids in source/ are gameobjects,
+# their own table), no pending or module SQL row and no other worktree's ids.yaml names them.
 creature:
   start: 300000
-  end: 301399
+  end: 309999
 
 # Test and tool NPCs that belong to no class rework - declared with the same creature_template()
 # helper as the block above, from source/npcs/training_dummies.py (dpssim stage MT0,
@@ -501,6 +514,13 @@ creature_heroic:
 gameobject:
   start: 301000
   end: 301999
+
+# CharTitles.dbc ids (Zul'Gurub WP-0, 2026-12-03; handoff s3.3, DT-T mints the rows). Stock 3.3.5a tops out at id
+# 177 (title bit 142); the live chartitles_dbc overlay is empty. Zul'Gurub's Godslayer title takes bit 143. DT-T's
+# reader (lib/char_titles.py) checks it.
+chartitles:
+  start: 178
+  end: 199
 
 # Per-class reservations (and non-class owners, see `healsim` below), one entry per table the owner draws ids from,
 # each inside the tool-wide block of the same name above (or the spell/talent/... blocks earlier in this file).
@@ -999,3 +1019,35 @@ reservations:
     spellvisual: {start: 90850, end: 90899}  # SpellVisual, Kit and EffectName
     creaturedisplayinfo: {start: 90900, end: 90919}
     creaturemodeldata: {start: 90900, end: 90919}
+  # Zul'Gurub gear stage (WP-0, 2026-12-03; .agents/plans/zul-gurub-gear/zul-gurub-gear.HANDOFF.md s5.4 / s6): the
+  # list effects and hard mode item effects (source/items/zul_gurub_effects.py, zul_gurub_hard_mode_effects.py; their
+  # per-tier copies mint from `item_copies`, from 219114) and the hard mode effects' look-alike creatures
+  # (source/npcs/zul_gurub/hard_mode_items.py). Checked free 2026-12-03: no live spell_dbc row in 216400-216599 (live
+  # below 219000 ends at 215319), no live creature_template row in 301340-301399, and no worktree's ids.yaml names
+  # them; clear of the Zul'Gurub build's `zul_gurub` (spell 215400-216399, creature 301400-301519) and
+  # `world_bosses_t1` (creature 301300-301339). Slices: spells 216400-216419 list effects (216410-216419 helpers),
+  # 216420-216449 hard mode (FX-1), 216450-216499 hard mode (FX-2); creatures 301340 spiderling, 301341 panther,
+  # 301342-301346 the five loa, 301347-301349 spare. Items are minted by the item pipeline (items 75266-75414, limit
+  # categories 1133-1141, extended costs 3092-3106, tokens 70630-70644), not reserved here.
+  zul_gurub_items:
+    spell: {start: 216400, end: 216499}
+    creature: {start: 301340, end: 301349}
+  # Zul'Gurub build (WP-0, 2026-12-03; .agents/plans/zul-gurub-build/zul-gurub-build.HANDOFF.md s3.3): the ten raid
+  # bosses. Checked free 2026-12-03: no live spell_dbc row in 215400-216399, creature_template row in 301400-301519
+  # (or to 309999), gameobject_template row in 301420-301469, spellvisual row in 90900-90949, creaturedisplayinfo /
+  # creaturemodeldata row in 90920-90949, gameobjectdisplayinfo row in 90085-90094 or soundentries row in 90171-90180,
+  # no pending or module SQL row, and no other worktree's ids.yaml names them. Slices in the handoff s3.3. The world
+  # bosses' gameobjectdisplayinfo and sound reserves were never declared, so none are dropped. Headroom after the
+  # display slice is 90950-90999 only. Shared heroic ids (no separate reservation): mapdifficulty 1011,
+  # dungeon_access 133, dungeonencounter 1125-1134, loot_reference 1700902-1700959 (the loot_reference block).
+  # Released (SF-2, 2026-12-04): creatures 301440-301444, D4H's slice (ThekalLogic.h kCreaturesD4H), never used; spare
+  # inside this block. The Delusions of Jin'do item is 70990 (the `item` block comment), outside this reservation.
+  zul_gurub:
+    spell: {start: 215400, end: 216399}
+    creature: {start: 301400, end: 301519}
+    gameobject: {start: 301420, end: 301469}
+    spellvisual: {start: 90900, end: 90949}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90920, end: 90949}
+    creaturemodeldata: {start: 90920, end: 90949}
+    gameobjectdisplayinfo: {start: 90085, end: 90094}
+    soundentries: {start: 90171, end: 90180}

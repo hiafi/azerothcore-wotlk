@@ -14,7 +14,8 @@ reads only 10 ids and never uses them for the count; whether the client marks a 
 tooltip's list is a playtest check (the bonus lines follow the server's count either way).
 
 **Tokens.** Every non-deferred tier of a `set_token()`'s ladder is one `item_template` row, copied whole from the
-`like=` stock token (class 15, its display and bonding), with the declaration's name and description, the tier's
+`like=` stock token (class 15, its display and bonding) except its spells (every spell column reset, no PLAYERCAST
+flag: a token has no Use), with the declaration's name and description, the tier's
 level, quality and required level (the first tier: the token's own), the Heroic flag on a `heroic_flag` tier and the
 tier's label in the tooltip label table on the others. The rows join lib/item_emit.py's minted rows (so the
 `item_template` upsert, the `item_dbc` block and the client Item.dbc carry them, a full run and `--only items` alike),
@@ -329,11 +330,12 @@ def _expand_tokens(out, tokens, ids_cfg, live_item_rows, item_expansion, items_c
             row = {c: like.get(c, defaults.get(c)) for c in spell_tables.ITEM_TEMPLATE_COLUMNS}
             row.update(dict(token.columns))
             row.update(sets_dsl.TOKEN_FORCED)
+            row.update({c: defaults.get(c) for c in sets_dsl.TOKEN_SPELL_COLUMNS})
             if spec.explicit:
                 ilvl, quality, required = spec.ilvl, spec.quality, spec.required_level
             else:
                 ilvl, quality, required = token.ilvl, token.quality, token.required_level
-            flags = _int(row.get("Flags"))
+            flags = _int(row.get("Flags")) & ~sets_dsl.TOKEN_CLEARED_FLAGS
             heroic = items_dsl.HEROIC_TOOLTIP_FLAG
             flags = flags | heroic if spec.heroic_flag else flags & ~heroic
             row.update(entry=entry, name=token.name, description=token.description, ItemLevel=ilvl, Quality=quality,
