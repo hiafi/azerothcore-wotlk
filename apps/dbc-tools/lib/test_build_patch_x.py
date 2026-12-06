@@ -30,6 +30,8 @@ class PackableTest(unittest.TestCase):
             ("Interface/FrameXML/FrameXML.toc", True),
             ("Interface/AddOns/X/x.xml", True),
             ("Interface/Icons/a.blp", True),
+            ("Interface/Glues/Models/UI_MainMenu_Northrend/UI_MainMenu_Northrend.m2", True),
+            ("Interface/Glues/Models/UI_MainMenu_Northrend/UI_MainMenu_Northrend00.skin", True),
             ("Interface/FrameXML/.ItemTierLabel.lua.swp", False),
             ("Interface/FrameXML/ItemTierLabel.lua.orig", False),
             ("Interface/FrameXML/ItemTierLabel.lua~", False),

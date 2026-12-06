@@ -20,6 +20,8 @@ A client loads only whole files, so:
      path (W/X/Y/Z), or when it is byte-identical to Reforged's; our copy is packed otherwise.
    A model family (.m2/.mdx with its .skin/.anim, a .wmo with its groups) split differently between the two sides
    stops the build: mixing one side's mesh with the other's skins breaks the model.
+   A Lua file in LUA_SPLICES (AccountLogin.lua) is neither: Reforged's copy is packed with our marked login scene block
+   spliced in, because each side's whole file goes with that side's own XML.
 2. DBCs: Reforged's copy plus only our diff against stock: rows we added, stock rows we changed and stock rows we
    deleted. Our untouched stock rows never overwrite Reforged's, or every Reforged HD swap would be lost. Rows compare
    by value (strings as text, floats bit for bit), and every merged file is written with a fresh string block.
@@ -143,6 +145,17 @@ CONTINENT_MAPS = frozenset({0, 1, 530, 571, 609})
 
 MODEL_EXTENSIONS = (".m2", ".mdx", ".skin", ".anim", ".wmo")
 
+# Lua files both sides rewrite, where neither whole file may win: Reforged's AccountLogin.lua goes with its own
+# AccountLogin.xml (saved password, hidden buttons), and ours picks the login scene of the open expansion (client UI
+# repo, Interface/GlueXML/AccountLogin.lua). The overlay packs Reforged's copy with our marked block spliced in
+# (splice_login_scene), so it changes whenever either side does.
+LUA_SPLICES = frozenset({"interface\\gluexml\\accountlogin.lua"})
+SCENE_BEGIN = "-- server: login scene begin"
+SCENE_END = "-- server: login scene end"
+SCENE_CALL = "AccountLogin_SetLoginScene(self);"
+# The stock model pick in AccountLogin_OnLoad, which Reforged keeps: replaced by our scene call.
+STOCK_MODEL_PICK = re.compile(r"\tif \(IsStreamingTrial\(\)\) then\r?\n.*?\r?\n\tend\r?\n", re.S)
+
 
 def norm(path: str) -> str:
     """Archive path as the client looks it up: backslashes, case-insensitive."""
@@ -234,6 +247,27 @@ def classify_file(ours: bytes, rf: bytes, stock: bytes | None, ours_after_rf: bo
     if ours == rf:
         return None, "identical to Reforged's"
     return "ours", "our copy packed"
+
+
+def splice_login_scene(ours: bytes, rf: bytes) -> bytes:
+    """Reforged's AccountLogin.lua with our login scene block (SCENE_BEGIN..SCENE_END) put first and the stock model
+    pick in AccountLogin_OnLoad replaced by our scene call. Latin-1 keeps every byte of either file."""
+    ours_text, rf_text = ours.decode("latin-1"), rf.decode("latin-1")
+    begin, end = ours_text.find(SCENE_BEGIN), ours_text.find(SCENE_END)
+    if begin < 0 or end < begin:
+        raise SystemExit(f"our AccountLogin.lua has no {SCENE_BEGIN!r} .. {SCENE_END!r} block to splice")
+    call = next((line for line in ours_text.splitlines() if SCENE_CALL in line and "function" not in line), None)
+    if call is None:
+        raise SystemExit(f"our AccountLogin.lua never calls {SCENE_CALL}")
+    if SCENE_BEGIN in rf_text:
+        raise SystemExit("Reforged's AccountLogin.lua already has a login scene block")
+    newline = "\r\n" if "\r\n" in rf_text else "\n"
+    picks = STOCK_MODEL_PICK.findall(rf_text)
+    if len(picks) != 1 or "SetModel" not in picks[0]:
+        raise SystemExit(f"Reforged's AccountLogin.lua: expected one IsStreamingTrial model pick, found {len(picks)}")
+    block = ours_text[begin:end + len(SCENE_END)].replace("\r\n", "\n").replace("\n", newline)
+    rf_text = rf_text.replace(picks[0], call.rstrip("\r") + newline)
+    return (block + newline + newline + rf_text).encode("latin-1")
 
 
 def model_family(key: str) -> str | None:
@@ -652,6 +686,11 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
     # Rule 1: non-DBC files.
     reasons: dict[str, int] = {}
     for k in other_paths:
+        if k in LUA_SPLICES:
+            files[rf_win[k][1].replace("/", "\\")] = splice_login_scene(ours_blob(k), rf_blob(k))
+            reason = "Lua spliced: Reforged's copy with our block"
+            reasons[reason] = reasons.get(reason, 0) + 1
+            continue
         client_rf = max(rf_copies(k), key=lambda p: p.name.lower())
         action, reason = classify_file(ours_blob(k), rf_blob(k), stock_blobs[k], loads_after(ours_win[k][0], client_rf))
         reasons[reason] = reasons.get(reason, 0) + 1
