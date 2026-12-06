@@ -8,7 +8,7 @@ same ids and lib/test_gnomeregan_hard_mode.py diffs them). The engine side is sr
 (the console, package SchematicsA through D6's ThermapluggFight.h, D1's Duplicator and D2's DoseField); the console's
 gameobject_template, gossip and npc_text and the texts are data/sql/updates/pending_db_world/
 rev_thermaplugg_hard_mode_gnomeregan.sql. Every hard mode value of SP 1799 (faces, Override, bomb health, blasts,
-mines, Detonator, lockout) and the 1,000,000 health are D6's (thermaplugg.py, ThermapluggLogic.h). The hard mode's units
+mines, Detonator, lockout) and the 750,000 health are D6's (thermaplugg.py, ThermapluggLogic.h). The hard mode's units
 have no heroic templates (helpers: Thermaplugg deals every hit).
 
 - 301135 Wandering Puddle: MT19, the nature disc (WP-V's MT_PUDDLE at disc_scale(4)) a leaking player drops; it forms

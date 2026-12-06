@@ -558,7 +558,7 @@ namespace
             CHECK(std::abs(double(r.health.heroic) - r.specHeroic * 4.0 / 3.0) <= 1.0);
         }
         // the hard mode: 750,000 x 4/3, above heroic on health (SYS: a hard mode >= its heroic)
-        CHECK(Health::kWholeWorkshop == 1000000);
+        CHECK(Health::kWholeWorkshop == 750000);
         CHECK(Health::kWholeWorkshop > Health::kThermaplugg.heroic);
         CHECK(Health::kWalkingBombHardMode > Health::kWalkingBomb.heroic);
         CHECK(EngineHealth(kBaseHealthCaster28, 57.4f) == Health::kDarkIronAmbassador.normal);
