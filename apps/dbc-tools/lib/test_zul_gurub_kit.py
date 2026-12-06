@@ -197,6 +197,21 @@ class ZulGurubSkeletonTest(unittest.TestCase):
         first, last = _header_range("kSpellsFramework")
         self.assertTrue(first <= spell_id <= last)
 
+    def test_the_intoxicating_venom(self):
+        spell_id = self.common.SPELL_INTOXICATING_VENOM
+        self.assertEqual(spell_id, _header_int("SPELL_INTOXICATING_VENOM"))
+        self.assertEqual(spell_id, 216331)
+        row = self.spells[spell_id]
+        self.assertEqual(int(row["duration_ms"]), 60000, "drunk for 1 minute (user 2026-12-06)")
+        effects = [row[f"effect{i}"] for i in (1, 2, 3) if row.get(f"effect{i}")]
+        self.assertEqual([int(e["type"]) for e in effects], [6], "one APPLY_AURA, no Inebriate (100)")
+        self.assertIn((spell_id, "spell_zg_intoxicating_venom"), self.script_rows)
+        self.assertIn("spell_zg_intoxicating_venom", _registered(r"RegisterSpellScript\((\w+)\)"))
+        first, last = _header_range("kSpellsFramework")
+        self.assertTrue(first <= spell_id <= last)
+        rev = (REPO_ROOT / "data/sql/updates/pending_db_world/rev_intoxicating_venom_zul_gurub.sql").read_text()
+        self.assertIn(f"(14532, 0, 0, 0, 0, 0, 100, 1, 5000, 7000, 11000, 13000, 0, 0, 11, {spell_id}, 1,", rev)
+
     def test_slices_and_ranges_match_the_header_and_tile_the_reservation(self):
         res = id_blocks.RESERVATIONS["zul_gurub"]
         spells = {key: tuple(v) for key, v in self.common.SPELL_SLICES.items()}

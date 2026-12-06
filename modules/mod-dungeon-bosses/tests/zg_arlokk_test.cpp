@@ -193,7 +193,10 @@ int main()
     CHECK(InPlaza(kGongOfBethekk.x + 1.f, kGongOfBethekk.y));
     CHECK(InPlaza(kGongFloor.x, kGongFloor.y));
     CHECK(InPlaza(kArlokkSummon.x, kArlokkSummon.y));
-    CHECK(InPlaza(-11497.5f, -1603.5f));                 // the altar of Bethekk, in the nook
+    // The altar of Bethekk (moved in game 2026-12-06) stands in the nook's corner by the door, 1 yd past the
+    // outline: the outline frames the fight, and the altar is used out of combat.
+    CHECK(!InPlaza(-11492.87f, -1600.28f));
+    CHECK(InPlaza(-11495.f, -1601.f));
     CHECK(InPlaza(kArlokkHome.x, kArlokkHome.y, kFloorZ));
     CHECK(!InPlaza(-11516.2f, -1648.1f, 49.5f));         // the gallery gong is above the floor's band
     CHECK(!InPlaza(-11600.f, -1628.f));
