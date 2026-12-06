@@ -81,6 +81,52 @@ def ids(rows):
     return [r["ID"] for r in rows]
 
 
+class LoginSceneSpliceTest(unittest.TestCase):
+    """AccountLogin.lua: Reforged's copy with our login scene block, never either whole file."""
+    PICK = ('\tif (IsStreamingTrial()) then\r\n\t\tAccountLoginCinematicsButton:Disable();\r\n'
+            '\t\tAccountLogin:SetModel("a.m2");\r\n\telse\r\n\t\tAccountLogin:SetModel("b.m2");\r\n\tend\r\n')
+    OURS = ("-- server: login scene begin\r\nLOGIN_SCENE = \"classic\";\r\n"
+            "function AccountLogin_SetLoginScene(self)\r\nend\r\n-- server: login scene end\r\n\r\n"
+            "function AccountLogin_OnLoad(self)\r\n\tself:SetCamera(0);\r\n"
+            "\tAccountLogin_SetLoginScene(self); -- server: login scene\r\nend\r\n")
+    RF = ("function AccountLogin_OnLoad(self)\r\n\tself:SetCamera(0);\r\n" + PICK +
+          "\r\n\t-- Remover bot\xf5es\r\n\tAccountLoginTOSButton:Hide();\r\nend\r\n")
+
+    def splice(self, ours=OURS, rf=RF):
+        return rf_splice(ours, rf)
+
+    def test_reforged_keeps_its_code_and_gets_our_block_and_call(self):
+        out = self.splice()
+        self.assertTrue(out.startswith("-- server: login scene begin\r\nLOGIN_SCENE"))
+        self.assertIn("AccountLoginTOSButton:Hide();", out)
+        self.assertIn("bot\xf5es", out)
+        self.assertIn("\tself:SetCamera(0);\r\n\tAccountLogin_SetLoginScene(self); -- server: login scene\r\n", out)
+        self.assertNotIn("SetModel", out)
+        self.assertNotIn("IsStreamingTrial", out)
+
+    def test_line_endings_follow_reforged(self):
+        out = self.splice(rf=self.RF.replace("\r\n", "\n"))
+        self.assertNotIn("\r", out)
+        self.assertIn("LOGIN_SCENE", out)
+
+    def test_missing_pieces_stop_the_build(self):
+        with self.assertRaises(SystemExit):
+            self.splice(ours=self.OURS.replace("-- server: login scene end", ""))
+        with self.assertRaises(SystemExit):
+            self.splice(ours=self.OURS.replace("\tAccountLogin_SetLoginScene(self);", "\tfoo();"))
+        with self.assertRaises(SystemExit):
+            self.splice(rf=self.RF.replace(self.PICK, ""))
+        with self.assertRaises(SystemExit):
+            self.splice(rf=self.OURS + self.RF)
+
+    def test_only_account_login_is_spliced(self):
+        self.assertEqual(rf.LUA_SPLICES, {"interface\\gluexml\\accountlogin.lua"})
+
+
+def rf_splice(ours: str, reforged: str) -> str:
+    return rf.splice_login_scene(ours.encode("latin-1"), reforged.encode("latin-1")).decode("latin-1")
+
+
 class DbcDiffTest(unittest.TestCase):
     STOCK = {"CreatureModelData": [model(1, "a.mdx"), model(2, "b.mdx"), model(3, "c.mdx")]}
 

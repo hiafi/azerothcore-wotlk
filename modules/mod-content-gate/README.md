@@ -80,6 +80,16 @@ the only random queue and covers 15-60; at 70 with Northrend closed, Random Burn
   the server locks for level is hidden. Without it a level 59-60 player cannot pick Random Classic.
 - The reward tiers already exist: `lfg_dungeon_rewards` has Random Classic 56-60 and Random Burning Crusade 65-70.
 
+### Login screen
+
+The client shows the login screen before it talks to the server, so the gate cannot switch it. The scene ships in
+patch-X instead: `LOGIN_SCENE` at the top of `client/ui-overrides/Interface/GlueXML/AccountLogin.lua` is `"classic"`
+(Dark Portal, HD textures), `"tbc"` (Burning Crusade Dark Portal) or `"wrath"` (Reforged's Icecrown Citadel), and it
+also picks the login music. **When an expansion opens**, flip it in the client UI repo, run
+`apps/dbc-tools/build_patch_x.py --deploy` (it also rebuilds the Reforged overlay, whose patch-ZZ splices the same
+block into Reforged's own AccountLogin.lua) and refresh both manifests (`docker exec patch-manifest-gen python3
+/manifest_gen.py`, and the same in `patch-manifest-gen-reforged`).
+
 ## Bundles
 
 A bundle is one row in `content_gate_bundle` plus member rows in `content_gate_bundle_disable`:

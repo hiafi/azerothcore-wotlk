@@ -10,9 +10,11 @@ the item set tooltip hook ItemSetTooltip.lua with its generated table ItemSetMem
 the hand-written frames (Professions, Gathering Ranks, Wardrobe: WardrobeFrame.xml/.lua with its Interface/Transmogrify
 textures and its apply sound), the Class Advancement window ClassAdvancementFrame.xml/.lua with its generated table
 ClassAdvancementData.lua (write_class_advancement.py) and its textures under Interface/ClassAdvancement/ and
-Interface/Icons/, and the FrameXML.toc override that loads them after the tooltip frames. It replaces
+Interface/Icons/, the FrameXML.toc override that loads them after the tooltip frames, and the login screen (GlueXML
+AccountLogin.lua picks the scene of the open expansion from LOGIN_SCENE; its models and textures under
+Interface/Glues/Models/). It replaces
 the hand `smpq -c` line the README used to carry. Every UI file under Interface/ (PACKED_SUFFIXES: .lua .xml .toc
-.blp .tga) and every sound under Sound/ (SOUND_SUFFIXES: .ogg, e.g. the Wardrobe's
+.blp .tga .m2 .skin) and every sound under Sound/ (SOUND_SUFFIXES: .ogg, e.g. the Wardrobe's
 Sound/Interface/ui_transmogrify_apply.ogg) is packed at its path relative to the source directory; dotfiles, editor
 swap and backup files (.swp, .orig, ~), other file types under Sound/ and files outside Interface/ and Sound/
 (README.md, tools/) are not.
@@ -55,8 +57,9 @@ TOC = "Interface/FrameXML/FrameXML.toc"
 TOC_LISTED = ("ItemTierLabels.lua", "ItemTierLabel.lua", "ItemSetMembers.lua", "ItemSetTooltip.lua",
               "ProfessionsFrame.xml", "GatheringRanksFrame.xml", "CraftingCategories.lua", "TradeSkillCategories.lua",
               "WardrobeFrame.xml", "ClassAdvancementData.lua", "ClassAdvancementFrame.xml", "FeralApTooltip.lua")
-# What a UI override can be (R1 N11): anything else under Interface/ (swap files, .orig, notes) is left out.
-PACKED_SUFFIXES = (".lua", ".xml", ".toc", ".blp", ".tga")
+# What a UI override can be (R1 N11): anything else under Interface/ (swap files, .orig, notes) is left out. .m2 and
+# .skin are the login scene models (Interface/Glues/Models/UI_MainMenu_*, picked by the GlueXML AccountLogin.lua).
+PACKED_SUFFIXES = (".lua", ".xml", ".toc", ".blp", ".tga", ".m2", ".skin")
 # Sounds the UI plays with PlaySoundFile (Sound/**): only these suffixes are packed from Sound/.
 SOUND_SUFFIXES = (".ogg",)
 
