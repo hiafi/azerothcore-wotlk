@@ -282,7 +282,7 @@ class WhitemaneDeclarationTest(unittest.TestCase):
         self.assertIn("seared.minStacks = 1;", code)
         # Boss data: Heal and Smite kicks, the shield's purge, kill together by percent of health, the tank on him.
         self.assertIn("d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HEAL, kHealKickPriority(_heroic)", code)
-        self.assertIn("d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HOLY_SMITE, kSmiteKickPriority)", code)
+        self.assertIn("d.interrupts.emplace_back(NPC_WHITEMANE, SPELL_WM_HOLY_SMITE, kSmiteKickPriority(_heroic))", code)
         self.assertIn("d.purges.emplace_back(NPC_MOGRAINE, SPELL_WM_POWER_WORD_SHIELD, kShieldPurgePriority)", code)
         self.assertIn("KillTogether(NPC_MOGRAINE,", code)
         self.assertIn("BossMechanics::Who::Tank", code)
