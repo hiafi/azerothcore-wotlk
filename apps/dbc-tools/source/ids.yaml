@@ -1051,3 +1051,16 @@ reservations:
     creaturemodeldata: {start: 90920, end: 90949}
     gameobjectdisplayinfo: {start: 90085, end: 90094}
     soundentries: {start: 90171, end: 90180}
+  # Stormwind Stockade gear stage (WP-0, 2026-12-05; .agents/plans/stormwind-stockade-gear/, HANDOFF s4): the list
+  # effects and the three Bazil Thredd hard mode item effects (source/items/stormwind_stockade_effects.py,
+  # stormwind_stockade_hard_mode_effects.py; their per-tier copies mint from `item_copies`, from 219126) and the hard
+  # mode effects' look-alike creatures (source/npcs/stormwind_stockade/hard_mode_items.py). Checked free 2026-12-05: no
+  # live spell_dbc row in 216500-217039 (live below 219000 ends at 216481), no live creature_template row in
+  # 301350-301399 or 301520-301619, and no worktree's ids.yaml names them. The gear block is the start of the build
+  # research's proposal (FACTS-STOCK s8.2): the dungeon build reserves `stormwind_stockade` after it (spells from
+  # 216540, creatures from 301520). Slices: spells 216500-216519 list effects, 216520-216539 hard mode; creatures
+  # 301350 the Riot Leader's Whistle guard, 301351-301354 spare (a lantern or smoke carrier if one is needed). Items are
+  # minted by the item pipeline (from 75415, limit categories from 1142), not reserved here.
+  stormwind_stockade_items:
+    spell: {start: 216500, end: 216539}
+    creature: {start: 301350, end: 301354}

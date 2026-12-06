@@ -307,6 +307,11 @@ void AddSC_zg_hard_mode_items();            // spell_zg_item_* (Wings of Vengean
                                             // the Five Loa, loa aids, Scepter of the Soulflayer, one roll per cast,
                                             // wound on hit)
 
+// Stormwind Stockade gear: the list effects and the three hard mode items
+void AddSC_stockade_items();                // spell_stockade_item_* (Token of the Reprieve, Thandol Span Charge, fuse
+                                            // and blast, Smoke Bomb, Prison Shank, Guard's Lantern, Riot Leader's
+                                            // Whistle, Blade Left in the Dark), npc_stockade_item_riot_guard
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -505,6 +510,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_gnomer_hard_mode_items();
     AddSC_uldaman_hard_mode_items();
     AddSC_zg_hard_mode_items();
+    AddSC_stockade_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
