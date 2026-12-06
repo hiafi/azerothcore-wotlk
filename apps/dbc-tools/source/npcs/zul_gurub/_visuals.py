@@ -294,7 +294,7 @@ ML_FEED = 7270                          # the mother feeds on the Spawn: the blo
 ML_BURST = 11510
 ML_ENRAGE = 870
 GODI_EGG = 6171                         # NastySpiderEgg (the egg, 1.8 yd)
-GODI_ALTAR_SHADRA = 6171                # the egg at GO size ALTAR_SHADRA_SIZE
+GODI_ALTAR_SHADRA = 6171                # the egg at ALTAR_SHADRA_SIZE, on a serpent altar base 301427 (2026-12-06)
 
 # ===== Thekal =====
 

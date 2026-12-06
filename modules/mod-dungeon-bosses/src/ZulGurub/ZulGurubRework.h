@@ -394,6 +394,8 @@ namespace ZulGurubRework
     // The framework slice (S0, apps/dbc-tools/source/npcs/zul_gurub/instance.py).
     std::uint32_t constexpr SPELL_BLOOD_OFFERING = 216330;     // the altar's offering: 500 shadow on the offerer,
                                                                // SV 2376; spell_zg_blood_offering never lets it kill
+    std::uint32_t constexpr SPELL_INTOXICATING_VENOM = 216331; // the Razzashi Venombrood's venom (trash, user
+                                                               // 2026-12-06): fully drunk while the 1 minute aura holds
     // Df-17: the Edge of Madness credits by spell (DungeonEncounter 788 / 1129 repointed by DT-RH). D8 declares it
     // (a server-side DUMMY, the first id of its slice); the instance reports it when slot 9 goes DONE.
     std::uint32_t constexpr SPELL_EDGE_CREDIT = 216040;
@@ -485,7 +487,7 @@ namespace ZulGurubRework
         std::uint32_t entry;
         std::uint32_t altar;        // the altar's gameobject entry
         std::uint32_t altarGuid;    // its spawn guid (the S0 rev)
-        Point3 altarSpot;           // NAVMESH "Altar spots" [navmesh estimate]; o faces the fight floor
+        Point3 altarSpot;           // NAVMESH "Altar spots", three moved by .gps in game; o faces the fight floor
     };
 
     // In loa (drink) order.
@@ -493,13 +495,13 @@ namespace ZulGurubRework
         { DATA_JEKLIK, LOA_HIREEK, "Hir'eek", "jeklik", NPC_JEKLIK, GO_ALTAR_HIREEK, 3014200,
           { -12183.2f, -1494.8f, 132.0f, 2.25f } },         // the plateau's south-east rim, 152 yd from her ledge
         { DATA_VENOXIS, LOA_HETHISS, "Hethiss", "venoxis", NPC_VENOXIS, GO_ALTAR_HETHISS, 3014210,
-          { -12034.2f, -1674.2f, 39.9f, 4.84f } },          // the shelf's north-west lobe, 34 yd from him
+          { -12028.85f, -1666.35f, 33.98f, 4.84f } },       // the shelf's floor (moved in game 2026-12-06)
         { DATA_MARLI, LOA_SHADRA, "Shadra", "marli", NPC_MARLI, GO_ALTAR_SHADRA, 3014220,
-          { -12260.8f, -1687.2f, 130.9f, 2.08f } },         // the terrace's south-east corner
+          { -12260.8f, -1687.2f, 130.9f, 2.08f } },         // the terrace's south-east corner (the egg sits 1.5 yd up)
         { DATA_THEKAL, LOA_SHIRVALLAH, "Shirvallah", "thekal", NPC_THEKAL, GO_ALTAR_SHIRVALLAH, 3014230,
-          { -11728.2f, -1950.2f, 59.2f, 5.24f } },          // the west corridor's mouth
+          { -11697.25f, -1944.48f, 56.42f, 5.24f } },       // in the corridor (moved in game 2026-12-06)
         { DATA_ARLOKK, LOA_BETHEKK, "Bethekk", "arlokk", NPC_ARLOKK, GO_ALTAR_BETHEKK, 3014240,
-          { -11497.5f, -1603.5f, 41.5f, 3.50f } },          // the plaza nook beside the door, inside the room
+          { -11492.87f, -1600.28f, 41.30f, 3.50f } },       // the nook's corner by the door (moved 2026-12-06)
     } };
 
     // The priest of a boss slot / loa / altar entry (nullptr when none).

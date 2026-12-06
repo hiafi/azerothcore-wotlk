@@ -265,7 +265,7 @@ namespace
         // Both spots and the altar's corridor mouth inside the pick radius.
         CHECK(Dist2d(kThekalTankSpot, kHallCenter) < kPickRadiusYd);
         CHECK(Dist2d(kZathTankSpot, kHallCenter) < kPickRadiusYd);
-        Spot const altar{ -11728.2f, -1950.2f, 59.2f };
+        Spot const altar{ -11697.25f, -1944.48f, 56.42f };
         CHECK(Dist2d(altar, kHallCenter) < kPickRadiusYd);
         // The arena's boxes hold the spawn and the corridor.
         Spot const spawn{ kThekalSpawn.x, kThekalSpawn.y, kThekalSpawn.z };

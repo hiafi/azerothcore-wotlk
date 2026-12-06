@@ -86,6 +86,7 @@ TEXT_RANGE_MAP = 3
 
 # The framework slice (ZulGurubRework.h kSpellsFramework): S0's ids.
 SPELL_BLOOD_OFFERING = 216330           # the altar's offering (instance.py; spell_zg_blood_offering)
+SPELL_INTOXICATING_VENOM = 216331       # the Venombrood's venom, drunk for 1 minute (instance.py)
 # Df-17: the Edge's credit spell (D8 declares it; DT-RH's EDGE_CREDIT_SPELL in world/dungeons/zul_gurub.py; the
 # instance reports it when the Edge's slot goes DONE: ZulGurubRework.h SPELL_EDGE_CREDIT).
 SPELL_EDGE_CREDIT = 216040

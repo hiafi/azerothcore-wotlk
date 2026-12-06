@@ -146,6 +146,7 @@ namespace
                 CHECK(spells[i].first == spells[i - 1].last + 1);
         }
         CHECK(kSpellsFramework.Contains(SPELL_BLOOD_OFFERING));
+        CHECK(kSpellsFramework.Contains(SPELL_INTOXICATING_VENOM));
         CHECK(kSpellsEdge.first == SPELL_EDGE_CREDIT);
         // The creature ranges tile 301400-301519.
         std::vector<IdRange> const creatures{ kCreaturesJeklik, kCreaturesVenoxis, kCreaturesMarli, kCreaturesThekal,
@@ -188,7 +189,7 @@ namespace
         CHECK(PriestOfSlot(DATA_HAKKAR) == nullptr && PriestOfAltar(GO_GONG_FLOOR) == nullptr);
         // NAVMESH "Altar spots" (section 3.8).
         CHECK(std::fabs(kPriests[LOA_HIREEK].altarSpot.x + 12183.2f) < 0.01f);
-        CHECK(std::fabs(kPriests[LOA_BETHEKK].altarSpot.y + 1603.5f) < 0.01f);
+        CHECK(std::fabs(kPriests[LOA_BETHEKK].altarSpot.y + 1600.28f) < 0.01f);    // moved in game 2026-12-06
         // Data ids: offerings 20-24 and latches 30-35 stay clear of the stock ids and of each other.
         for (Priest const& p : kPriests)
         {
@@ -523,6 +524,9 @@ namespace
                     rev = text;
             }
         CHECK(!rev.empty());
+        std::string const moves = std::filesystem::exists(sqlDir / "rev_altar_moves_zul_gurub.sql")
+            ? ReadFile(sqlDir / "rev_altar_moves_zul_gurub.sql") : std::string();
+        CHECK(!moves.empty());
         for (Priest const& p : kPriests)
         {
             std::ostringstream row;
@@ -530,7 +534,13 @@ namespace
             row.precision(1);
             row << "(" << p.altarGuid << ", " << p.altar << ", 309, 0, 0, 5, 1, " << p.altarSpot.x << ", "
                 << p.altarSpot.y << ", " << p.altarSpot.z << ", ";
-            CHECK(Has(rev, row.str()));
+            // Three altars moved in game (2026-12-06): rev_altar_moves_zul_gurub.sql's UPDATE holds their spot.
+            std::ostringstream moved;
+            moved.setf(std::ios::fixed);
+            moved.precision(2);
+            moved << "`position_x` = " << p.altarSpot.x << ", `position_y` = " << p.altarSpot.y << ", `position_z` = "
+                << p.altarSpot.z << "\n    WHERE `id` = " << p.altar << " AND `guid` = " << p.altarGuid << ";";
+            CHECK(Has(rev, row.str()) || Has(moves, moved.str()));
             CHECK(Has(rev, "(" + std::to_string(p.altar) + ", 2, "));
         }
         CHECK(Has(rev, std::to_string(kAltarGossipMenu) + ", 0, 0, 'Offer your blood.'"));

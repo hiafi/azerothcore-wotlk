@@ -131,9 +131,9 @@ namespace ZgArlokk
     };
 
     // The plaza's outline (the BM-Z2 test's polygon, its nook's west side widened to NM 5's rows x -11505 to -11495, y
-    // to -1600, so the altar of Bethekk (-11497.5, -1603.5) is inside): the spur (home 8 yd from its tip), the body x
-    // -11555 to -11505 by y -1657 to -1600 and the nook toward the door. Floor z 41.4 to 41.5; the gallery above is z
-    // 49.5 to 50 (never inside), the ramp outside the door climbs from 42.2 to 46.2.
+    // to -1600; the altar of Bethekk, moved to -11492.9, -1600.3, stands 1 yd past it): the spur (home 8 yd from its
+    // tip), the body x -11555 to -11505 by y -1657 to -1600 and the nook toward the door. Floor z 41.4 to 41.5; the
+    // gallery above is z 49.5 to 50 (never inside), the ramp outside the door climbs from 42.2 to 46.2.
     std::size_t constexpr kPlazaVertexCount = 12;
     inline constexpr Spot kPlaza[kPlazaVertexCount] = {
         { -11570.f, -1636.f }, { -11555.f, -1636.f }, { -11555.f, -1657.f }, { -11505.f, -1657.f },

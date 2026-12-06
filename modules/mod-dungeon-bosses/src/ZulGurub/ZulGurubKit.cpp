@@ -245,8 +245,47 @@ class spell_zg_blood_offering : public SpellScript
     }
 };
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Intoxicating Venom 216331 (user 2026-12-06): the stock Razzashi Venombrood cast without its Inebriate 100, which
+// sobered one point every 9 s (15 minutes drunk). The player is fully drunk while the 1 minute aura holds and gets the
+// earlier drunk value back when it ends (death already sobers, so a death removal leaves it at 0).
+// ---------------------------------------------------------------------------------------------------------------------
+class spell_zg_intoxicating_venom : public AuraScript
+{
+    PrepareAuraScript(spell_zg_intoxicating_venom);
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Player* player = GetTarget()->ToPlayer();
+        if (!player)
+            return;
+        _before = player->GetDrunkValue();
+        player->SetDrunkValue(kFullyDrunk);
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Player* player = GetTarget()->ToPlayer();
+        if (!player || GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_DEATH)
+            return;
+        player->SetDrunkValue(_before);
+    }
+
+    void Register() override
+    {
+        OnEffectApply += AuraEffectApplyFn(spell_zg_intoxicating_venom::HandleApply, EFFECT_0, SPELL_AURA_DUMMY,
+            AURA_EFFECT_HANDLE_REAL);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_zg_intoxicating_venom::HandleRemove, EFFECT_0, SPELL_AURA_DUMMY,
+            AURA_EFFECT_HANDLE_REAL);
+    }
+
+    static constexpr uint8 kFullyDrunk = 100;
+    uint8 _before = 0;
+};
+
 void AddSC_zul_gurub_kit()
 {
     RegisterDungeonReworkGameObjectAI(go_zg_altar, ZulGurubRework::kInstanceScriptName);
     RegisterSpellScript(spell_zg_blood_offering);
+    RegisterSpellScript(spell_zg_intoxicating_venom);
 }
