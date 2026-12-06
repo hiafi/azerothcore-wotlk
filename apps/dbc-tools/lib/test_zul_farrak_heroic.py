@@ -48,9 +48,8 @@ KIT_DIR = TOOL_ROOT / "source" / "npcs" / "zul_farrak"
 COMMON_FILE = KIT_DIR / "_common.py"
 HEADER = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "ZulFarrak" / "ZulFarrakRework.h"
 CONTENT_GATE_DIST = REPO_ROOT / "modules" / "mod-content-gate" / "conf" / "content_gate.conf.dist"
-WORKTREES = REPO_ROOT.parent
-BM_CONF_DIST = WORKTREES / "boss-mechanics-zf" / "conf" / "mod_boss_mechanics.conf.dist"
-DD_CONF_DIST = WORKTREES / "mod-dungeon-difficulties-zf" / "conf" / "mod_dungeon_difficulties.conf.dist"
+BM_CONF_DIST = REPO_ROOT / "modules" / "mod-boss-mechanics" / "conf" / "mod_boss_mechanics.conf.dist"
+DD_CONF_DIST = REPO_ROOT / "modules" / "mod-dungeon-difficulties" / "conf" / "mod_dungeon_difficulties.conf.dist"
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
 
 # The eight stock encounters in kill order, and the heroic copies in (OrderIndex, Bit, ID) order of the re-pointed

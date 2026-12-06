@@ -191,8 +191,9 @@ class BaelgarTest(unittest.TestCase):
     def test_no_boss_kit_add_is_declared(self):
         # the Spawn of Bael'Gar 9436 is retired and the Boulder is an object: nothing of this WP is a creature
         self.assertNotIn(9436, self.creatures)
-        # 300828 is D12's Hand of Incendius (the Lord of the Lake's stand-in), not this WP's
-        self.assertFalse([e for e in self.creatures if 300797 <= e <= 300829 and e != 300828])
+        # 300828 is D12's Hand of Incendius (the Lord of the Lake's stand-in) and 300797-300798 the dungeon quest
+        # givers (dungeon_quests.py, Q4), not this WP's
+        self.assertFalse([e for e in self.creatures if 300797 <= e <= 300829 and e not in (300797, 300798, 300828)])
 
     def test_the_boulder_carrier_is_never_the_tank(self):
         # R-1-B m11 (orchestrator default): the carrier pick excludes the tank, the Rockfall circles do not.

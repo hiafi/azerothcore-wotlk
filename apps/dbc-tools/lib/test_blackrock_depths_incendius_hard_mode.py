@@ -46,7 +46,7 @@ SCRIPT = MODULE_DIR / "incendius_hard_mode.cpp"
 SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_incendius_hard_mode_blackrock_depths.sql"
 HEROIC = TOOL_ROOT / "source" / "world" / "dungeons" / "blackrock_depths.py"
 PACKAGE = TOOL_ROOT / "source" / "npcs" / "blackrock_depths"
-BM_DRILL = Path(os.environ.get("BOSS_MECHANICS_SRC", str(REPO_ROOT.parent / "boss-mechanics-brd" / "src"))) \
+BM_DRILL = Path(os.environ.get("BOSS_MECHANICS_SRC", str(REPO_ROOT / "modules" / "mod-boss-mechanics" / "src"))) \
     / "MechanicDrill.h"
 
 SLICE = range(211180, 211230)

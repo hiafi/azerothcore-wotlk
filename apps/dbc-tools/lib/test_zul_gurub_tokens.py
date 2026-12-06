@@ -150,7 +150,10 @@ class ZulGurubTokensTest(unittest.TestCase):
         for i, token in enumerate(self.tokens.values()):
             self.assertEqual([token.entry(tier) for tier in TIERS], [70630 + 3 * i + n for n in range(3)])
         # nothing else takes them: no live row, no items.csv row, no other declaration, no other token
-        self.assertFalse({e for e in entries if e in self.rows}, "a live item_template row")
+        # a live row there is only the deployed token itself (ZG went live 2026-12-05)
+        names = {t.entry(tier): t.name for t in self.tokens.values() for tier in TIERS}
+        self.assertFalse({e for e in entries if e in self.rows and self.rows[e]["name"] != names[e]},
+                         "a live item_template row")
         self.assertFalse(set(entries) & _items_csv_ids())
         other_entries = {e for t in self.other_tokens for _, e in t.entries}
         self.assertFalse(set(entries) & other_entries)
@@ -235,7 +238,8 @@ class ZulGurubTokensTest(unittest.TestCase):
             self.assertNotRegex(crafted, rf"\b{donor}\b", donor)
             self.assertEqual(int(self.rows[donor]["class"]), 15, donor)
         # the names are free in the live item_template and in every other set token and item declaration
-        live = {row["name"] for row in self.rows.values()}
+        own = set(range(70630, 70645))  # the deployed tokens themselves
+        live = {row["name"] for entry, row in self.rows.items() if entry not in own}
         declared = {d.name for d in self.items if d.name} | {t.name for t in self.other_tokens}
         for key, (name, *_rest) in TOKENS.items():
             self.assertNotIn(name, live, key)
