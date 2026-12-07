@@ -82,7 +82,7 @@ namespace
     std::array<Place, 11> constexpr kPlaces{ {
         { "landing",  kFinderStart },
         { "targorr",  { 154.8f, 0.8f, -25.6f, 0.f } },              // the room's largest free disc, facing north
-        { "bruegal",  { 147.5f, 43.5f, -34.8f, 0.f } },             // the cell's open floor (s7 #18 A)
+        { "bruegal",  { 139.5f, 44.4f, -34.8f, 0.f } },             // inside the cell door, 13.9 yd from his spawn
         { "westhall", { 153.2f, 108.3f, -35.12f, 1.07f } },         // the west hall's center, facing the chamber door
         { "dextren",  { 165.2f, 130.8f, -33.94f, 0.24f } },         // the chamber's largest free disc
         { "kam",      { 133.0f, -67.0f, -34.86f, 0.f } },           // inside his door
