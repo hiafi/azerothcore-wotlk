@@ -254,9 +254,11 @@ tests=(
   dire_maul_kalendris_test
   dire_maul_prince_test
   dire_maul_immolthar_test
+  dire_maul_immolthar_hard_mode_test
   dire_maul_moldar_test
   dire_maul_kreeg_test
   dire_maul_fengus_test
+  dire_maul_slipkik_test
 )
 
 status=0
