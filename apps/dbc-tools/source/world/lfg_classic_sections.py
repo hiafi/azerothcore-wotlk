@@ -119,3 +119,16 @@ lfg_dungeon(
     324, "Uldaman - Temple of the Keepers", map_id=70, like=22, min_level=35, max_level=45, target_level=40,
     last_encounter=554, position=(50.04, 247.25, -26.52, 0.20),
 )
+
+# Dire Maul's West section's Finder credit (Dire Maul build, WP-FD-DM; handoff 2.5, 3.4 F6 and 7 #7 A, ruling 47).
+# Stock has three entries on map 429, 34 "Dire Maul - East" (ends at Alzzin the Wildshaper, 346), 36 "Dire Maul - West"
+# and 38 "Dire Maul - North" (ends at King Gordok, 368). Stock ends West at Prince Tortheldrin (361). The rework turns
+# the Prince into the West gate (he is hostile on sight and his death opens Immol'thar's prison), so the run ends at
+# Immol'thar (349): 349 takes the link, 361 loses it. East and North already end on their rework's last boss, so only
+# West is edited. The heroic entries 329-331 (WP-H, source/world/lfg_classic_heroic.py) copy each row's start and
+# complete on the heroic copy of the same boss.
+#
+# The client's lockout list keeps the stock order (Immol'thar 6000 before the Prince 7000): handoff 7 #7 A, cosmetic
+# only, so no DungeonEncounter row is repointed. Cho'Rush's row 367 (7 #8 A) needs no data: the stock row already
+# credits creature 14324 (no lastEncounterDungeon) and the instance script's CreditChoRush fires it at the King's death.
+lfg_override(36, last_encounter=349)
