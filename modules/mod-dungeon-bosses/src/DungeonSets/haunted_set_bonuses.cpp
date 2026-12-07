@@ -53,6 +53,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -860,19 +861,20 @@ private:
         Player* player = attacker ? attacker->ToPlayer() : nullptr;
         if (!player || !target || !target->IsAlive())
             return;
-        bool const venom = player->HasAura(SPELL_WRAITH_VENOM) && !player->HasSpellCooldown(SPELL_WRAITH_VENOM) &&
+        bool const venom = player->HasAura(SPELL_WRAITH_VENOM) &&
+            !player->GetSpellHistory()->HasCooldown(SPELL_WRAITH_VENOM) &&
             RollSetChance(player, kWraithVenomPct);
-        bool const rot = player->HasAura(SPELL_GRAVE_ROT) && !player->HasSpellCooldown(SPELL_GRAVE_ROT) &&
+        bool const rot = player->HasAura(SPELL_GRAVE_ROT) && !player->GetSpellHistory()->HasCooldown(SPELL_GRAVE_ROT) &&
             RollSetChance(player, kGraveRotPct);
         if (!venom && !rot)
             return;
         // gear-scaling GS2 (docs/Systems.md section 5): set bonus rolls take Proc Chance, so do their ICDs.
         if (venom)
-            player->AddSpellCooldown(SPELL_WRAITH_VENOM, 0,
-                ProcChanceCooldown::ScaleFor(player, kWraithVenomCooldownMs, float(kWraithVenomPct)));
+            player->GetSpellHistory()->AddCooldown(SPELL_WRAITH_VENOM, 0,
+                Milliseconds(ProcChanceCooldown::ScaleFor(player, kWraithVenomCooldownMs, float(kWraithVenomPct))));
         if (rot)
-            player->AddSpellCooldown(SPELL_GRAVE_ROT, 0,
-                ProcChanceCooldown::ScaleFor(player, kGraveRotCooldownMs, float(kGraveRotPct)));
+            player->GetSpellHistory()->AddCooldown(SPELL_GRAVE_ROT, 0,
+                Milliseconds(ProcChanceCooldown::ScaleFor(player, kGraveRotCooldownMs, float(kGraveRotPct))));
 
         ObjectGuid const playerGuid = player->GetGUID();
         ObjectGuid const targetGuid = target->GetGUID();

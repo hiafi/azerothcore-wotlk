@@ -1411,7 +1411,7 @@ private:
         me->StopMoving();
         me->SetFacingToObject(champion);
         // Triggered (MN-5): a kicked Holy Light locks his Holy school and an untriggered cast would be refused
-        // (Spell::CheckCast, IsSpellProhibited); a triggered channel still shows its bar (Spell::prepare).
+        // (Spell::CheckCast, SpellHistory::IsSchoolLocked); a triggered channel still shows its bar (Spell::prepare).
         SpellCastResult const result = me->CastSpell(me, SPELL_CV_LAST_VIGIL, true);
         if (result != SPELL_CAST_OK)
             Log("vigil-bar-refused", Acore::StringFormat("result={}", uint32(result)));

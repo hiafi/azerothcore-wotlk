@@ -64,6 +64,7 @@
 #include "SoloLesson.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -1388,7 +1389,7 @@ void boss_doctor_theolen_krastinov_rework::UpdateTestLesson(uint32 diff)
 
 // KR2 Wrench Free 206227: the bench's vehicle button, cast by the bench (its passenger controls it). Refused while the
 // bench's cooldown runs (the server never adds a cooldown to a vehicle's cast by itself; mod-playerbots reads it with
-// Creature::HasSpellCooldown); on a hit, the running operation decides (interrupt, wasted, escape).
+// SpellHistory::HasCooldown); on a hit, the running operation decides (interrupt, wasted, escape).
 class spell_sc_krastinov_wrench_free : public SpellScript
 {
     PrepareSpellScript(spell_sc_krastinov_wrench_free);
@@ -1398,7 +1399,7 @@ class spell_sc_krastinov_wrench_free : public SpellScript
         Creature* bench = GetCaster() ? GetCaster()->ToCreature() : nullptr;
         if (!bench || bench->GetEntry() != NPC_SC_WORK_BENCH)
             return SPELL_FAILED_BAD_TARGETS;
-        if (bench->HasSpellCooldown(SPELL_KR_WRENCH_FREE))
+        if (bench->GetSpellHistory()->HasCooldown(SPELL_KR_WRENCH_FREE))
             return SPELL_FAILED_NOT_READY;
         return SPELL_CAST_OK;
     }
@@ -1408,7 +1409,7 @@ class spell_sc_krastinov_wrench_free : public SpellScript
         Creature* bench = GetCaster() ? GetCaster()->ToCreature() : nullptr;
         if (!bench)
             return;
-        bench->AddSpellCooldown(SPELL_KR_WRENCH_FREE, 0, 0);      // RecoveryTime 3 s; told to the passenger
+        bench->GetSpellHistory()->StartCooldown(GetSpellInfo(), 0); // RecoveryTime 3 s; told to the passenger
         Player* presser = nullptr;
         if (Vehicle* kit = bench->GetVehicleKit())
             if (Unit* passenger = kit->GetPassenger(kBenchSeat))

@@ -33,6 +33,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -259,11 +260,12 @@ class spell_rog_blade_flurry_rework : public SpellScript
         Rogue::OnBladeFlurryCast(rogue);
 
         // Custom: warrior-rework S2 (R6): a rogue who also knows the Arms Sweeping Strikes puts it on the full 30 s,
-        // never shortening a longer cooldown. end_time is a duration in ms; the resend shows it on the client.
+        // never shortening a longer cooldown. The resend shows it on the client.
+        SpellHistory* history = rogue->GetSpellHistory();
         if (rogue->HasSpell(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS) &&
-            rogue->GetSpellCooldownDelay(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS) < BLADE_FLURRY_SWEEPING_LOCK_MS)
+            history->GetRemainingCooldown(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS) < BLADE_FLURRY_SWEEPING_LOCK_MS)
         {
-            rogue->AddSpellCooldown(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS, 0, BLADE_FLURRY_SWEEPING_LOCK_MS, true);
+            history->AddCooldown(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS, 0, Milliseconds(BLADE_FLURRY_SWEEPING_LOCK_MS));
             rogue->ResendSpellCooldown(SPELL_WARRIOR_SWEEPING_STRIKES_ARMS);
         }
     }

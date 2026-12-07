@@ -41,6 +41,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -1132,8 +1133,8 @@ class spell_pal_aura_press : public SpellScript
         _active = true;
 
         // Remember when each sibling's own cooldown ends and restore any longer one after the press (QC7). Since the
-        // category fix in Player::AddSpellAndCategoryCooldowns the 15 s category write no longer shortens a longer
-        // own cooldown, so this is only a guard now; the re-announce below is still needed.
+        // category fix in SpellHistory::StartCooldown the 15 s category cooldown no longer shortens a longer own
+        // cooldown, so this is only a guard now; the re-announce below is still needed.
         uint32 const now = uint32(GameTime::GetGameTimeMS().count());
         size_t slot = 0;
         for (uint32 auraId : PALADIN_AURA_BUTTONS)
@@ -1142,7 +1143,7 @@ class spell_pal_aura_press : public SpellScript
                 continue;
 
             _otherIds[slot] = auraId;
-            _otherEnds[slot] = now + player->GetSpellCooldownDelay(auraId);
+            _otherEnds[slot] = now + player->GetSpellHistory()->GetRemainingCooldown(auraId);
             ++slot;
         }
     }
@@ -1165,10 +1166,11 @@ class spell_pal_aura_press : public SpellScript
             uint32 const now = uint32(GameTime::GetGameTimeMS().count());
             for (size_t i = 0; i < ids.size(); ++i)
             {
-                int32 const delta = int32(ends[i] - now) - int32(player->GetSpellCooldownDelay(ids[i]));
+                uint32 const remaining = player->GetSpellHistory()->GetRemainingCooldown(ids[i]);
+                int32 const delta = int32(ends[i] - now) - int32(remaining);
                 // Below the minimum it is the GameTime/getMSTime skew, not a shortened cooldown
                 if (delta > AURA_RESTORE_MIN_DELTA_MS)
-                    player->ModifySpellCooldown(ids[i], delta);
+                    player->GetSpellHistory()->ModifyCooldown(ids[i], delta);
             }
 
             // The restore above and the pressed aura's Cooldown Haste correction (queued earlier, so it runs
@@ -1177,7 +1179,7 @@ class spell_pal_aura_press : public SpellScript
             // shared-cooldown sweep matches the server again.
             PacketCooldowns cooldowns;
             for (uint32 auraId : ids)
-                if (uint32 const remaining = player->GetSpellCooldownDelay(auraId))
+                if (uint32 const remaining = player->GetSpellHistory()->GetRemainingCooldown(auraId))
                     cooldowns[auraId] = remaining;
 
             if (!cooldowns.empty())

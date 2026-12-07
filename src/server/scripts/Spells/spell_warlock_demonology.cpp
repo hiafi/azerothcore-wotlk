@@ -36,6 +36,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "Containers.h"
+#include "CooldownMechanics.h"
 #include "DBCStores.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -53,6 +54,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellDefines.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -422,18 +424,17 @@ class spell_warl_shadow_bolt_demonology : public SpellScript
         if (rank)
         {
             uint32 const rankId = Warlock::RANKS_DEMONIC_CALLING[rank - 1];
-            if (!player->HasSpellCooldown(rankId))
+            if (!player->GetSpellHistory()->HasCooldown(rankId))
             {
                 AuraEffect const* eff = player->GetAuraEffect(rankId, EFFECT_0);
                 int32 const chancePct = eff ? eff->GetAmount() : 0;
                 if (chancePct > 0 &&
                     roll_chance_f(float(chancePct) * (1.0f + player->GetProcChancePercentage() / 100.0f)))
                 {
-                    player->RemoveSpellCooldown(Warlock::SPELL_HAND_OF_GULDAN, true);
-                    // Custom: gear-scaling GS2 (Systems.md section 5) - 10 s / (1 + Proc Chance). AddSpellCooldown
-                    // takes a duration: the old "game time + 10000" made the ICD last the server's uptime + 10 s.
-                    player->AddSpellCooldown(rankId, 0, ProcChanceCooldown::ScaleFor(player, DEMONIC_CALLING_ICD_MS,
-                        float(chancePct)));
+                    CooldownMechanics::ResetSpellCooldown(player, Warlock::SPELL_HAND_OF_GULDAN);
+                    // Custom: gear-scaling GS2 (Systems.md section 5) - 10 s / (1 + Proc Chance).
+                    player->GetSpellHistory()->AddCooldown(rankId, 0, Milliseconds(ProcChanceCooldown::ScaleFor(player,
+                        DEMONIC_CALLING_ICD_MS, float(chancePct))));
                 }
             }
         }
@@ -480,8 +481,8 @@ private:
         if (!Warlock::IsInDarkApotheosis(player))
         {
             AuraEffect const* eff = player->GetAuraEffect(rankId, EFFECT_0);
-            if (eff && player->HasSpellCooldown(Warlock::SPELL_METAMORPHOSIS))
-                player->ModifySpellCooldown(Warlock::SPELL_METAMORPHOSIS, -eff->GetAmount());
+            if (eff && player->GetSpellHistory()->HasCooldown(Warlock::SPELL_METAMORPHOSIS))
+                player->GetSpellHistory()->ModifyCooldown(Warlock::SPELL_METAMORPHOSIS, -eff->GetAmount());
             return;
         }
 

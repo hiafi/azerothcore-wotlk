@@ -28,6 +28,7 @@
 #include "SimProfile.h"
 #include "SimTank.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
@@ -1454,7 +1455,8 @@ namespace
         setup.DurationMs = 180000;
         setup.Hook = [&state, revenge](uint32 elapsedMs, Player* actor, std::vector<Creature*> const&)
         {
-            bool const usable = actor->HasSpell(SPELL_REVENGE) && !actor->HasSpellCooldown(SPELL_REVENGE) &&
+            bool const usable = actor->HasSpell(SPELL_REVENGE) &&
+                !actor->GetSpellHistory()->HasCooldown(SPELL_REVENGE) &&
                 actor->HasAuraState(AURA_STATE_DEFENSE) && actor->GetShapeshiftForm() == FORM_DEFENSIVESTANCE &&
                 int32(actor->GetPower(POWER_RAGE)) >= revenge->CalcPowerCost(actor, revenge->GetSchoolMask());
             size_t const step = elapsedMs / TANK_TEST_STEP_MS;

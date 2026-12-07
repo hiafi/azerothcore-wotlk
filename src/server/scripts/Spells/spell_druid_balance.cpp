@@ -48,6 +48,7 @@
 #include "SpellAuraDefines.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -166,7 +167,7 @@ class spell_dru_fury_of_elune : public SpellScript
         if (!caster)
             return;
 
-        if (uint32 remaining = caster->GetSpellCooldownDelay(Druid::SPELL_STARSURGE))
+        if (uint32 remaining = caster->GetSpellHistory()->GetRemainingCooldown(Druid::SPELL_STARSURGE))
             Druid::ReduceSpellCooldown(caster, Druid::SPELL_STARSURGE, remaining / 2);
     }
 

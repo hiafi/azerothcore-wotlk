@@ -28,7 +28,7 @@
  *    !IsTriggered(). Totem, guardian and triggered heals never roll the shaman's procs.
  *  - Once per cast: Tidal Waves grants, Rip Current, Rainfall, Kindling, the Improved Water Shield capstone, the Tidal
  *    Mastery extension and the Undulation count. Per target: the Riptide consume (first target only, stock).
- *  - Proc Chance rolls go through Shaman::RollProcChance; real-second cooldown cuts through ModifySpellCooldown.
+ *  - Proc Chance rolls go through Shaman::RollProcChance; real-second cooldown cuts through ModifyCooldown.
  *  - Smart picks choose players only (Heal::SelectMostInjured).
  *  - Amounts passed to CastCustomSpell / SetHitHeal are live values (SKILL "Sign convention").
  */
@@ -46,6 +46,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -402,7 +403,7 @@ class spell_sha_resto_chain_heal : public SpellScript
             return;
 
         if (Shaman::RollProcChance(player, float(ShamanData::KINDLING_CHANCE)))
-            player->ModifySpellCooldown(ShamanData::SPELL_UNDULATING_CURRENTS_TOTEM,
+            player->GetSpellHistory()->ModifyCooldown(ShamanData::SPELL_UNDULATING_CURRENTS_TOTEM,
                 -int32(ShamanData::KINDLING_CDR_MS));
     }
 
@@ -741,7 +742,7 @@ class spell_sha_resto_earth_shield : public AuraScript
 
     bool CheckProc(ProcEventInfo& /*eventInfo*/)
     {
-        return !GetTarget()->HasSpellCooldown(SPELL_EARTH_SHIELD_HEAL);
+        return !GetTarget()->GetSpellHistory()->HasCooldown(SPELL_EARTH_SHIELD_HEAL);
     }
 
     void TryTidalWavesCapstone()
@@ -767,7 +768,7 @@ class spell_sha_resto_earth_shield : public AuraScript
         Unit* target = GetTarget();
         SpellCastResult const result = target->CastCustomSpell(SPELL_EARTH_SHIELD_HEAL, SPELLVALUE_BASE_POINT0,
             aurEff->GetAmount(), target, true, nullptr, aurEff, GetCasterGUID());
-        target->AddSpellCooldown(SPELL_EARTH_SHIELD_HEAL, 0, EARTH_SHIELD_HEAL_THROTTLE_MS);
+        target->GetSpellHistory()->AddCooldown(SPELL_EARTH_SHIELD_HEAL, 0, Milliseconds(EARTH_SHIELD_HEAL_THROTTLE_MS));
 
         if (result == SPELL_CAST_OK)
             TryTidalWavesCapstone();

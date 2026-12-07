@@ -42,6 +42,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -794,7 +795,7 @@ class spell_sha_enh_molten_fury : public SpellScript
 // spells' own duration is 30 s, so each new totem is cut to COTE_SUMMON_MS after it appears (its guardian leaves
 // with it) and its totem bar entry is re-sent with the new time.
 // The client starts its own cooldown swipe for any spell of its own the moment it receives that spell's SMSG_SPELL_GO
-// (Player::AddSpellAndCategoryCooldowns, CDH comment), triggered or not, so each summon cast here greys its button for
+// (Player::ApplyCustomCooldownRules, CDH comment), triggered or not, so each summon cast here greys its button for
 // the spell's full 2 min although the server stored nothing. One tick later (after the SMSG_SPELL_GO packets) the
 // client is told the truth: a real cooldown the elemental already had is re-announced with its remaining time, no
 // cooldown at all is cleared.
@@ -858,10 +859,10 @@ class spell_sha_ele_call_of_the_elements : public SpellScript
 
             for (uint32 const spellId : spellIds)
             {
-                if (self->HasSpellCooldown(spellId))
+                if (self->GetSpellHistory()->HasCooldown(spellId))
                     self->ResendSpellCooldown(spellId);         // clear-then-set with the real remaining time
                 else
-                    self->RemoveSpellCooldown(spellId, true);   // nothing stored: SMSG_CLEAR_COOLDOWN only
+                    self->SendClearCooldown(spellId, self);     // nothing stored: SMSG_CLEAR_COOLDOWN only
             }
         }, 1ms);
     }

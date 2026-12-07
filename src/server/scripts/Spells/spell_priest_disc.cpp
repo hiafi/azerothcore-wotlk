@@ -37,6 +37,7 @@
 
 #include "Player.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -333,7 +334,7 @@ class spell_pri_absolution : public SpellScript
         if (CountDispellableCharges(caster, target) >= _chargesBefore)
             return;
 
-        if (caster->HasSpellCooldown(SPELL_PRIEST_ABSOLUTION_BUFF))
+        if (caster->GetSpellHistory()->HasCooldown(SPELL_PRIEST_ABSOLUTION_BUFF))
             return;
 
         // Rank 1 and rank 3 sit in the same ranked chain, so one lookup covers all three and the
@@ -342,7 +343,8 @@ class spell_pri_absolution : public SpellScript
         if (!talent)
             return;
 
-        caster->AddSpellCooldown(SPELL_PRIEST_ABSOLUTION_BUFF, 0, PRIEST_ABSOLUTION_INTERNAL_COOLDOWN_MS);
+        caster->GetSpellHistory()->AddCooldown(SPELL_PRIEST_ABSOLUTION_BUFF, 0,
+            Milliseconds(PRIEST_ABSOLUTION_INTERNAL_COOLDOWN_MS));
         caster->CastCustomSpell(SPELL_PRIEST_ABSOLUTION_BUFF, SPELLVALUE_BASE_POINT0, talent->GetAmount(), caster, true);
     }
 
@@ -391,10 +393,10 @@ class spell_pri_focused_will : public AuraScript
  * Improved Flash Heal (6,2) capstone: "Flash Heal casts reduce the cooldown of Inner Focus by
  * 1 sec." Registered on Flash Heal itself, gated on rank 3's spell id.
  *
- * Done as clear-then-set rather than Player::ModifySpellCooldown: the SMSG_MODIFY_COOLDOWN delta
- * that function sends was confirmed on this fork to have no client-side effect at all (see the
- * comment above Player::ApplyCooldownHasteCorrection in Player.cpp), which would leave the
- * cooldown moving server-side while the client kept showing the old timer.
+ * Done as clear-then-set through Player::ApplyCooldownHasteCorrection: SMSG_MODIFY_COOLDOWN was
+ * confirmed on this fork to have no client-side effect at all (see that method's comment in
+ * Player.cpp), which would leave the cooldown moving server-side while the client kept showing
+ * the old timer.
  */
 class spell_pri_improved_flash_heal_capstone : public SpellScript
 {
@@ -411,7 +413,7 @@ class spell_pri_improved_flash_heal_capstone : public SpellScript
         if (!caster || !caster->HasAura(SPELL_PRIEST_IMPROVED_FLASH_HEAL_R3))
             return;
 
-        uint32 remaining = caster->GetSpellCooldownDelay(SPELL_PRIEST_INNER_FOCUS);
+        uint32 remaining = caster->GetSpellHistory()->GetRemainingCooldown(SPELL_PRIEST_INNER_FOCUS);
         if (!remaining)
             return;
 

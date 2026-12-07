@@ -17,6 +17,7 @@
 
 #include "WarriorMechanics.h"
 #include "CellImpl.h"
+#include "CooldownMechanics.h"
 #include "DataMap.h"
 #include "EngagementMechanics.h"
 #include "GameTime.h"
@@ -29,6 +30,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Timer.h"
@@ -139,7 +141,7 @@ namespace Warrior
         }
 
         // The cooldown length the cast will end up with once Cooldown Haste's deferred correction has landed:
-        // Player::AddSpellAndCategoryCooldowns' own math (SPELLMOD_COOLDOWN on rec / catrec, SPELL_AURA_MOD_COOLDOWN
+        // SpellHistory::StartCooldown's own math (SPELLMOD_COOLDOWN on rec / catrec, SPELL_AURA_MOD_COOLDOWN
         // on rec for own spells, then rec or catrec divided by 1 + CDH% when its base is >= 30 s). The allow / deny
         // lists there name no warrior spell; keep in sync if one is added.
         uint32 HastedCooldownLengthMs(Player* warrior, SpellInfo const* spellInfo)
@@ -199,7 +201,7 @@ namespace Warrior
             warrior->CastSpell(warrior, WarriorData::SPELL_SWORD_AND_BOARD_BUFF, true);
             // Shield Slam is single-rank (trainers teach 23922 only), so one SMSG_CLEAR_COOLDOWN does it. Clearing
             // category 1209 instead would also reset Shield of Righteousness (53600/61411) on the classless realm.
-            warrior->RemoveSpellCooldown(WarriorData::SPELL_SHIELD_SLAM, true);
+            CooldownMechanics::ResetSpellCooldown(warrior, WarriorData::SPELL_SHIELD_SLAM);
         }
 
         // Delay past the triggering cast's GCD (Player.cpp GetCooldownHasteCorrectionDelay, bug log CDH-GCD-FIX):
@@ -1112,9 +1114,10 @@ namespace Warrior
     {
         // How long until spellId's own GCD sweep has ended (+ the margin); 0 when the spell is not on cooldown or its
         // GCD is over. The client drops only the GCD stored in the cleared spell's own record, so another spell's
-        // running GCD needs no wait (S1-CODE-REVIEW M1). The entry's cast start is end - maxduration: exact for a
-        // spell whose base gets no Cooldown Haste correction (Shield Slam, Mortal Strike: 6 s) and whose end nothing
-        // else moves. The sweep is the GCD the cast really got (S2 fix pass m3), not the unhasted StartRecoveryTime.
+        // running GCD needs no wait (S1-CODE-REVIEW M1). SpellHistory keeps no cast time: the entry's cast start is
+        // its end - the length the cast got (HastedCooldownLengthMs), exact for a spell whose end nothing else moves
+        // (Shield Slam, Mortal Strike: 6 s). The sweep is the GCD the cast really got (S2 fix pass m3), not the
+        // unhasted StartRecoveryTime.
         if (!warrior)
             return 0;
 
@@ -1122,28 +1125,33 @@ namespace Warrior
         if (!spellInfo || !spellInfo->StartRecoveryCategory || !spellInfo->StartRecoveryTime)
             return 0;
 
-        SpellCooldowns const& cooldowns = warrior->GetSpellCooldownMap();
+        SpellHistory::CooldownStorageType const& cooldowns = warrior->GetSpellHistory()->GetSpellCooldowns();
         auto const itr = cooldowns.find(spellId);
-        if (itr == cooldowns.end() || itr->second.end < itr->second.maxduration)
+        if (itr == cooldowns.end())
+            return 0;
+
+        uint32 const endMs = CooldownMechanics::GetCooldownEndMs(itr->second);
+        uint32 const lengthMs = HastedCooldownLengthMs(warrior, spellInfo);
+        if (endMs < lengthMs)
             return 0;
 
         // The unhasted StartRecoveryTime bounds the sweep from above; the GCD the cast really got (flat GLOBAL_COOLDOWN
         // mods, spell haste: Spell::TriggerGlobalCooldown) is what the player's GCD list holds. A running GCD entry is
         // this spell's own while the bounded sweep runs: another GCD cast cannot start inside it. If the list says the
         // GCD is over, so is the sweep (the margin is dropped then).
-        uint32 const castStartMs = itr->second.end - itr->second.maxduration;
+        uint32 const castStartMs = endMs - lengthMs;
         uint32 const boundEndMs = castStartMs + spellInfo->StartRecoveryTime + GCD_SAFE_MARGIN_MS;
         uint32 const now = NowMs();
         if (boundEndMs <= now)
             return 0;
 
-        uint32 const gcdLeftMs = warrior->GetGlobalCooldownMgr().GetGlobalCooldown(spellInfo);
+        uint32 const gcdLeftMs = warrior->GetSpellHistory()->GetRemainingGlobalCooldown(spellInfo);
         return gcdLeftMs ? std::min(boundEndMs - now, gcdLeftMs + GCD_SAFE_MARGIN_MS) : 0;
     }
 
     void ResetMortalStrike(Player* warrior)
     {
-        if (!warrior || !warrior->HasSpellCooldown(WarriorData::SPELL_MORTAL_STRIKE))
+        if (!warrior || !warrior->GetSpellHistory()->HasCooldown(WarriorData::SPELL_MORTAL_STRIKE))
             return;
 
         // D9: while Mortal Strike's own GCD sweep still runs (a white crit right after it), once to its end + 100 ms;
@@ -1152,12 +1160,12 @@ namespace Warrior
         {
             warrior->m_Events.AddEventAtOffset([warrior]()
             {
-                warrior->RemoveSpellCooldown(WarriorData::SPELL_MORTAL_STRIKE, true);
+                CooldownMechanics::ResetSpellCooldown(warrior, WarriorData::SPELL_MORTAL_STRIKE);
             }, Milliseconds(waitMs));
             return;
         }
 
-        warrior->RemoveSpellCooldown(WarriorData::SPELL_MORTAL_STRIKE, true);
+        CooldownMechanics::ResetSpellCooldown(warrior, WarriorData::SPELL_MORTAL_STRIKE);
     }
 
     void RollOncePerCastMeleeProcs(Player* warrior, Unit* firstTarget)
@@ -1529,7 +1537,7 @@ namespace Warrior
             return;
         }
 
-        SpellCooldowns const& cooldowns = warrior->GetSpellCooldownMap();
+        SpellHistory::CooldownStorageType const& cooldowns = warrior->GetSpellHistory()->GetSpellCooldowns();
         auto const itr = cooldowns.find(spellId);
         if (itr == cooldowns.end())
             return;
@@ -1539,7 +1547,7 @@ namespace Warrior
         if (!spellInfo || spellInfo->IsCooldownStartedOnEvent())
             return;
 
-        uint32 const end = itr->second.end;
+        uint32 const end = CooldownMechanics::GetCooldownEndMs(itr->second);
         uint32 const now = NowMs();
         if (end <= now)
             return;
@@ -1554,9 +1562,9 @@ namespace Warrior
             cut = std::min<int64>(cut, int64(end) - floorEnd.count());
         }
 
-        // ModifySpellCooldown resends the entry to the client (clear-then-set, PLAN A8).
+        // ModifyCooldown resends the entry to the client (clear-then-set, PLAN A8).
         if (cut > 0)
-            warrior->ModifySpellCooldown(spellId, -int32(cut));
+            warrior->GetSpellHistory()->ModifyCooldown(spellId, -int32(cut));
     }
 
     void RecordLastStandCast(Player* warrior, Milliseconds hastedCooldownLength)

@@ -80,6 +80,7 @@
 #include "ScarletMonasteryTestCommand.h"
 #include "ScriptedCreature.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
@@ -1724,7 +1725,8 @@ private:
         if (result != SPELL_CAST_OK)
         {
             SpellInfo const* info = sSpellMgr->GetSpellInfo(SPELL_WM_HEAL);
-            locked = result == SPELL_FAILED_NOT_READY && info && me->IsSpellProhibited(info->GetSchoolMask());
+            locked = result == SPELL_FAILED_NOT_READY && info &&
+                me->GetSpellHistory()->IsSchoolLocked(info->GetSchoolMask());
             LogWm("heal-refused", Acore::StringFormat("result={} wait={}ms", uint32(result), HealRetryMs(locked)));
             return false;
         }

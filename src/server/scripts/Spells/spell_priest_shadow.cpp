@@ -29,6 +29,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "Containers.h"
+#include "CooldownMechanics.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "GridNotifiers.h"
@@ -40,6 +41,7 @@
 #include "PriestMechanics.h"
 #include "Random.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -730,7 +732,7 @@ class spell_pri_darkness : public AuraScript
     {
         Unit* caster = GetTarget();
         if (Player* player = caster->ToPlayer())
-            player->RemoveSpellCooldown(SPELL_PRIEST_MIND_BLAST, true);
+            CooldownMechanics::ResetSpellCooldown(player, SPELL_PRIEST_MIND_BLAST);
 
         caster->CastSpell(caster, SPELL_PRIEST_DARKNESS_BUFF, true);
     }

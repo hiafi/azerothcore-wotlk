@@ -30,6 +30,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellDefines.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
@@ -837,9 +838,9 @@ namespace Warlock
         if (!player)
             return;
 
-        // No-op when Chaos Bolt isn't currently cooling down (ModifySpellCooldown, Player.cpp:11391,
-        // returns early when the spell has no cooldown entry to modify).
-        player->ModifySpellCooldown(SPELL_CHAOS_BOLT, -int32(ms));
+        // No-op when Chaos Bolt isn't currently cooling down (SpellHistory::ModifyCooldown returns early
+        // when the spell has no cooldown entry to modify).
+        player->GetSpellHistory()->ModifyCooldown(SPELL_CHAOS_BOLT, -int32(ms));
     }
 
     // ------------------------------------------------------------------

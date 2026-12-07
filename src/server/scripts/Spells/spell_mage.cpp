@@ -1119,7 +1119,7 @@ private:
 // matches Improved Frostbolt's own classmask this session), Blizzard by its (524416 - matches
 // Improved Blizzard's own classmask). "Versus monsters" excludes players and player-controlled
 // pets/guardians (PvP), not just non-hostile targets. Frozen Orb has no cooldown of its own to
-// reduce until it's actually been cast, so Player::ModifySpellCooldown's no-op-if-not-cooling-down
+// reduce until it's actually been cast, so SpellHistory::ModifyCooldown's no-op-if-not-cooling-down
 // behavior is exactly right here - nothing to guard for.
 class spell_mage_chilled_to_the_bone : public AuraScript
 {
@@ -1158,7 +1158,7 @@ class spell_mage_chilled_to_the_bone : public AuraScript
             reduce = (++_blizzardTicks % 3) == 0;
 
         if (reduce)
-            caster->ModifySpellCooldown(SPELL_MAGE_FROZEN_ORB, -1000);
+            caster->GetSpellHistory()->ModifyCooldown(SPELL_MAGE_FROZEN_ORB, -1000);
     }
 
     void Register() override
@@ -2498,7 +2498,7 @@ class spell_mage_playing_with_fire : public AuraScript
             return;
 
         int32 reduction = (eventInfo.GetHitMask() & PROC_HIT_CRITICAL) ? -2000 : -1000;
-        caster->ModifySpellCooldown(SPELL_MAGE_DRAGONS_BREATH, reduction);
+        caster->GetSpellHistory()->ModifyCooldown(SPELL_MAGE_DRAGONS_BREATH, reduction);
     }
 
     void Register() override
@@ -4606,7 +4606,7 @@ class spell_mage_temporal_convergence : public SpellScript
 
     void ReduceCooldown(Player* player, uint32 spellId, uint32 reductionMs)
     {
-        uint32 remaining = player->GetSpellCooldownDelay(spellId);
+        uint32 remaining = player->GetSpellHistory()->GetRemainingCooldown(spellId);
         if (!remaining)
             return;
 

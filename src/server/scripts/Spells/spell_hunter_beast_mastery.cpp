@@ -21,6 +21,7 @@
  * Hunter:: aliases in HunterMechanics.h; stock ids the hunter DSL never declares stay named constants below.
  */
 
+#include "CooldownMechanics.h"
 #include "CreatureAI.h"
 #include "DBCStores.h"
 #include "GridDefines.h"
@@ -34,6 +35,7 @@
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -931,7 +933,7 @@ class spell_hun_cobra_strikes_bm : public AuraScript
         if (!player || player->getClass() != CLASS_HUNTER)
             return;
 
-        player->RemoveSpellCooldown(HunterData::SPELL_ARCANE_SHOT, true);
+        CooldownMechanics::ResetSpellCooldown(player, HunterData::SPELL_ARCANE_SHOT);
     }
 
     void Register() override

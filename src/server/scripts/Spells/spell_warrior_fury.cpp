@@ -43,6 +43,7 @@
  * spell_warr_deathmaker                       -204671    D16: only strike casts and white swings roll
  */
 
+#include "CooldownMechanics.h"
 #include "GameTime.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -50,6 +51,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellPotency.h"
@@ -654,7 +656,7 @@ class spell_warr_dance_of_death : public AuraScript
             charge = charge->GetNextRankSpell())
         {
             if (player->HasSpell(charge->Id))
-                player->RemoveSpellCooldown(charge->Id, true);
+                CooldownMechanics::ResetSpellCooldown(player, charge->Id);
         }
     }
 

@@ -51,6 +51,7 @@
 #include "ReveloshLogic.h"
 #include "ScriptedCreature.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -449,7 +450,7 @@ private:
             return;
         uint32 locked = 0;
         for (uint32 mask : kBoltSchoolMasks)
-            if (me->IsSpellProhibited(SpellSchoolMask(mask)))
+            if (me->GetSpellHistory()->IsSchoolLocked(SpellSchoolMask(mask)))
                 locked |= mask;
         std::optional<std::size_t> const pick = PickBoltSchool(locked, urand(0, 1000));
         if (!pick)

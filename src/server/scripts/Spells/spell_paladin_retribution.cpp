@@ -32,6 +32,7 @@
  * beyond the find-only tracker calls.
  */
 
+#include "CooldownMechanics.h"
 #include "PaladinMechanics.h"
 #include "Generated/PaladinData.h"
 #include "Creature.h"
@@ -45,6 +46,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellDefines.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellPotency.h"
@@ -670,7 +672,7 @@ class spell_pal_art_of_war : public AuraScript
     void AfterProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
     {
         if (Player* player = GetPlayer(GetTarget()))
-            player->RemoveSpellCooldown(PaladinData::SPELL_EXORCISM, true);
+            CooldownMechanics::ResetSpellCooldown(player, PaladinData::SPELL_EXORCISM);
     }
 
     void Register() override
@@ -852,7 +854,7 @@ class spell_pal_divine_purpose_ret : public AuraScript
         // Known, off cooldown, and not under Forbearance (61988 is the "Divine Shield Exclude Aura"
         // Divine Shield and Hand of Protection apply; redundant with Forbearance but mirrors a manual cast).
         if (!player->HasSpell(PaladinData::SPELL_DIVINE_SHIELD)
-            || player->HasSpellCooldown(PaladinData::SPELL_DIVINE_SHIELD)
+            || player->GetSpellHistory()->HasCooldown(PaladinData::SPELL_DIVINE_SHIELD)
             || player->HasAura(PaladinData::SPELL_FORBEARANCE)
             || player->HasAura(SPELL_DIVINE_SHIELD_EXCLUDE_AURA))
             return;
@@ -866,9 +868,9 @@ class spell_pal_divine_purpose_ret : public AuraScript
             TriggerCastFlags(TRIGGERED_FULL_MASK & ~TRIGGERED_IGNORE_SPELL_AND_CATEGORY_CD));
 
         // Fallback (CORE-AUDIT §6): a triggered cast that skipped its cooldown start.
-        if (!player->HasSpellCooldown(PaladinData::SPELL_DIVINE_SHIELD))
+        if (!player->GetSpellHistory()->HasCooldown(PaladinData::SPELL_DIVINE_SHIELD))
             if (SpellInfo const* shield = sSpellMgr->GetSpellInfo(PaladinData::SPELL_DIVINE_SHIELD))
-                player->AddSpellAndCategoryCooldowns(shield, 0);
+                player->GetSpellHistory()->StartCooldown(shield, 0);
     }
 
     void Register() override

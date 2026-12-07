@@ -33,11 +33,13 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CooldownMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Player.h"
 #include "PriestMechanics.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -385,7 +387,7 @@ class spell_pri_kindled_faith : public AuraScript
         if (!player)
             return;
 
-        player->RemoveSpellCooldown(SPELL_PRIEST_HOLY_FIRE, true);
+        CooldownMechanics::ResetSpellCooldown(player, SPELL_PRIEST_HOLY_FIRE);
         player->CastSpell(player, SPELL_PRIEST_KINDLED_FAITH_BUFF, true);
     }
 
@@ -813,11 +815,9 @@ class spell_pri_holy_word_engine : public SpellScript
         if (player->HasAura(SPELL_PRIEST_APOTHEOSIS))
             ms *= 3;
 
-        // Clear-then-set rather than Player::ModifySpellCooldown: the SMSG_MODIFY_COOLDOWN delta
-        // that function sends has no client-side effect on this fork (see the comment above
-        // Player::ApplyCooldownHasteCorrection in Player.cpp) - same fix as
-        // spell_pri_improved_flash_heal_capstone in spell_priest_disc.cpp.
-        uint32 remaining = player->GetSpellCooldownDelay(holyWord);
+        // Clear-then-set through Player::ApplyCooldownHasteCorrection (see its comment in Player.cpp),
+        // same fix as spell_pri_improved_flash_heal_capstone in spell_priest_disc.cpp.
+        uint32 remaining = player->GetSpellHistory()->GetRemainingCooldown(holyWord);
         if (!remaining)
             return;
 

@@ -29,6 +29,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -683,11 +684,12 @@ namespace Shaman
             for (ElementalInfo const& info : ELEMENTALS)
             {
                 // Never shorten a longer cooldown (the other elemental's own 2 min, or a longer lockout).
-                if (info.summonSpellId == castSpellId || self->GetSpellCooldownDelay(info.summonSpellId) >= lockMs)
+                if (info.summonSpellId == castSpellId ||
+                    self->GetSpellHistory()->GetRemainingCooldown(info.summonSpellId) >= lockMs)
                     continue;
 
-                // End = now + lockMs. The send flag keeps the entry in the login packet and the save (m1).
-                self->AddSpellCooldown(info.summonSpellId, 0, lockMs, true);
+                // End = now + lockMs; SpellHistory keeps it in the login packet and the save (m1).
+                self->GetSpellHistory()->AddCooldown(info.summonSpellId, 0, Milliseconds(lockMs));
                 self->ResendSpellCooldown(info.summonSpellId);         // clear-then-set, so the button greys
             }
         }, 1ms);
@@ -1318,8 +1320,9 @@ namespace
         if (immediate)
         {
             // Logout / teleport in progress: no later tick will run, and the saved cooldown must survive (WP-R L6).
-            if (player->GetSpellCooldownDelay(ShamanData::SPELL_CLOUDBURST_TOTEM) < remainingMs)
-                player->AddSpellCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM, 0, remainingMs, true);
+            SpellHistory* history = player->GetSpellHistory();
+            if (history->GetRemainingCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM) < remainingMs)
+                history->AddCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM, 0, Milliseconds(remainingMs));
             return;
         }
 
@@ -1327,10 +1330,11 @@ namespace
         player->m_Events.AddEventAtOffset([guid, remainingMs]()
         {
             Player* self = ObjectAccessor::FindPlayer(guid);
-            if (!self || self->GetSpellCooldownDelay(ShamanData::SPELL_CLOUDBURST_TOTEM) >= remainingMs)
+            if (!self ||
+                self->GetSpellHistory()->GetRemainingCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM) >= remainingMs)
                 return;
 
-            self->AddSpellCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM, 0, remainingMs, true);
+            self->GetSpellHistory()->AddCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM, 0, Milliseconds(remainingMs));
             self->ResendSpellCooldown(ShamanData::SPELL_CLOUDBURST_TOTEM);
         }, 1ms);
     }

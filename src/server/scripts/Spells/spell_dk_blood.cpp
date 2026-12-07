@@ -21,6 +21,7 @@
  * in deathknight_hooks.cpp and DeathKnightMechanics.cpp; this file holds the spell and aura scripts.
  */
 
+#include "CooldownMechanics.h"
 #include "DataMap.h"
 #include "DeathKnightMechanics.h"
 #include "DynamicObject.h"
@@ -31,6 +32,7 @@
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -491,7 +493,7 @@ class spell_dk_crimson_scourge_buff : public AuraScript
     void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
         if (Player* player = GetPlayerCaster(GetTarget()))
-            player->RemoveSpellCooldown(DeathKnightData::SPELL_DEATH_AND_DECAY, true);
+            CooldownMechanics::ResetSpellCooldown(player, DeathKnightData::SPELL_DEATH_AND_DECAY);
     }
 
     void Register() override

@@ -144,13 +144,13 @@ namespace Druid
     // Every druid "reduce the remaining cooldown of spellId by ms" effect goes through this one
     // helper (PLAN §3.9): clamps the reduction so Barkskin (22812) never drops below its floor
     // (Feral's 30 s floor, added when the Feral pass lands), then calls
-    // `player->ModifySpellCooldown(spellId, -int32(ms))` - PLAN A8 made that client-visible.
+    // `player->GetSpellHistory()->ModifyCooldown(spellId, -int32(ms))` - PLAN A8 made that client-visible.
     // Balance's callers: Starweaver (200329's capstone on Starsurge), Wrath of Cenarius (33605's
     // capstone on Solar Beam), Fury of Elune (halves the running Starsurge cooldown on cast).
     void ReduceSpellCooldown(Player* player, uint32 spellId, uint32 ms);
 
     // Feral talent-ID internal cooldowns (FERAL-WP-BRIEF §5): several talents gate their own proc
-    // by a Has/AddSpellCooldown pair on the talent's own rank-1 spell id as a marker with no real
+    // by a SpellHistory Has/AddCooldown pair on the talent's own rank-1 spell id as a marker with no real
     // cooldown UI. Returns false (does nothing) if the marker is already on cooldown; otherwise
     // starts it for icdMs and returns true. Callers place every other guard (aura checks, amount
     // checks) before calling this, so the marker is only started once the effect is actually going
@@ -654,7 +654,7 @@ namespace Druid
     void RestartWithStacks(Unit* target, uint32 spellId, uint8 stacks, int32 durationMs);
 
     // Barkskin's 30 s floor (B7, CORE-AUDIT row 34). OnBarkskinCast records the cast time per GUID
-    // (after Cooldown Haste the entry's maxduration is no longer the time since the cast, FERAL
+    // (after Cooldown Haste the entry no longer says when Barkskin was cast, FERAL
     // §0.15). ApplyBarkskinFloor raises the remaining cooldown to FLOOR - elapsed when it is lower;
     // spell_druid_feral.cpp's Barkskin SpellScript calls it 2 ms after the cast, after Cooldown
     // Haste's own 1 ms deferred correction. ReduceSpellCooldown (above) clamps Barkskin reductions

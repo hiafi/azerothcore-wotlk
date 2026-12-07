@@ -26,6 +26,7 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CooldownMechanics.h"
 #include "CritOverflow.h"
 #include "DataMap.h"
 #include "Duration.h"
@@ -66,8 +67,8 @@ namespace Druid
         constexpr uint32 ICON_IMPROVED_INSECT_SWARM = 1790;
 
         // Barkskin cast times (game-time ms) by player GUID, for the 30 s floor (B7, CORE-AUDIT row
-        // 34; FERAL §0.15: once Cooldown Haste has shortened the entry, its maxduration no longer
-        // says when Barkskin was cast). Process-wide rather than the player's CustomData so a relog
+        // 34; FERAL §0.15: once Cooldown Haste has shortened the entry, it no longer says when
+        // Barkskin was cast). Process-wide rather than the player's CustomData so a relog
         // inside the window keeps the floor; locked because maps update on several threads.
         std::mutex barkskinCastTimesLock;
         std::unordered_map<ObjectGuid, uint32> barkskinCastTimeByPlayer;
@@ -192,32 +193,33 @@ namespace Druid
         // earlier than the cast time + BARKSKIN_COOLDOWN_FLOOR_MS (Iron Hide is the Feral caller).
         if (spellId == SPELL_BARKSKIN)
         {
-            SpellCooldowns const& cooldowns = player->GetSpellCooldownMap();
+            SpellHistory::CooldownStorageType const& cooldowns = player->GetSpellHistory()->GetSpellCooldowns();
             auto const itr = cooldowns.find(SPELL_BARKSKIN);
             if (itr == cooldowns.end())
                 return;
 
             if (uint32 const floorEnd = GetBarkskinFloorEnd(player))
             {
-                if (itr->second.end <= floorEnd)
+                uint32 const end = CooldownMechanics::GetCooldownEndMs(itr->second);
+                if (end <= floorEnd)
                     return;
 
-                ms = std::min(ms, itr->second.end - floorEnd);
+                ms = std::min(ms, end - floorEnd);
             }
         }
 
-        // PLAN A8 (CORE-AUDIT row 36): ModifySpellCooldown() now resends the corrected cooldown
-        // to the client itself (Player::ResendSpellCooldown), and is a safe no-op if spellId has
-        // no tracked cooldown entry (e.g. Shooting Stars having just cleared Starsurge's).
-        player->ModifySpellCooldown(spellId, -int32(ms));
+        // PLAN A8 (CORE-AUDIT row 36): ModifyCooldown() resends the corrected cooldown to the
+        // client itself (SpellHistory::ResendCooldown), and is a safe no-op if spellId has no
+        // tracked cooldown entry (e.g. Shooting Stars having just cleared Starsurge's).
+        player->GetSpellHistory()->ModifyCooldown(spellId, -int32(ms));
     }
 
     bool TryStartInternalCooldown(Player* player, uint32 markerId, uint32 icdMs)
     {
-        if (!player || player->HasSpellCooldown(markerId))
+        if (!player || player->GetSpellHistory()->HasCooldown(markerId))
             return false;
 
-        player->AddSpellCooldown(markerId, 0, icdMs);
+        player->GetSpellHistory()->AddCooldown(markerId, 0, Milliseconds(icdMs));
         return true;
     }
 
@@ -1218,13 +1220,17 @@ namespace Druid
         if (!floorEnd)
             return;
 
-        SpellCooldowns const& cooldowns = player->GetSpellCooldownMap();
+        SpellHistory::CooldownStorageType const& cooldowns = player->GetSpellHistory()->GetSpellCooldowns();
         auto const itr = cooldowns.find(SPELL_BARKSKIN);
-        if (itr == cooldowns.end() || itr->second.end >= floorEnd)
+        if (itr == cooldowns.end())
+            return;
+
+        uint32 const end = CooldownMechanics::GetCooldownEndMs(itr->second);
+        if (end >= floorEnd)
             return;
 
         // Positive delta: pushes the entry's end out to the floor and resends it (PLAN A8).
-        player->ModifySpellCooldown(SPELL_BARKSKIN, int32(floorEnd - itr->second.end));
+        player->GetSpellHistory()->ModifyCooldown(SPELL_BARKSKIN, int32(floorEnd - end));
     }
 
     float GetHeartOfTheWildMasteryPct(Player const* player)

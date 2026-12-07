@@ -35,6 +35,7 @@
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -291,7 +292,7 @@ private:
             me->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) != NULL_MOTION_TYPE)
             return;
 
-        if (me->HasSilenceAura() || me->IsSpellProhibited(SPELL_SCHOOL_MASK_NATURE))
+        if (me->HasSilenceAura() || me->GetSpellHistory()->IsSchoolLocked(SPELL_SCHOOL_MASK_NATURE))
             return;
 
         if (!me->IsWithinDistInMap(target, strike->GetMaxRange(false, me)) || !me->IsWithinLOSInMap(target))

@@ -57,6 +57,7 @@
 #include "ScriptMgr.h"
 #include "ScriptedCreature.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
@@ -492,7 +493,7 @@ struct boss_bloodmage_thalnos_rework : public BossAI, public ThalnosFight
         // A kick's school lockout (a kicked Shadow cast locks the Bolt, the Lance and the novas a few seconds): the
         // beat stays due, quietly.
         if (SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId))
-            if (me->IsSpellProhibited(info->GetSchoolMask()))
+            if (me->GetSpellHistory()->IsSchoolLocked(info->GetSchoolMask()))
                 return false;
         me->StopMoving();
         SpellCastResult const result = me->CastSpell(target ? target : me, spellId, false);

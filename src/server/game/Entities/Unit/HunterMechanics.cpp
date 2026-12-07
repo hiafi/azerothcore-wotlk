@@ -20,6 +20,7 @@
 #include "CharmInfo.h"
 #include "Config.h"
 #include "Containers.h"
+#include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DBCStores.h"
 #include "GameTime.h"
@@ -34,6 +35,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -85,7 +87,7 @@ namespace Hunter
         if (!player || !ms)
             return;
 
-        player->ModifySpellCooldown(spellId, -int32(ms));
+        player->GetSpellHistory()->ModifyCooldown(spellId, -int32(ms));
     }
 
     bool IsClasslessRealm()
@@ -2744,7 +2746,7 @@ namespace Hunter
         // gear-scaling GS2 (Systems.md section 5): the 3 s ICD marker lasts 3 s / (1 + Proc Chance) when the roll that
         // granted it was under 100% (the fire pulse's 5/10/15%; rank 3's 100% Frost Trap clause keeps 3 s).
         ProcChanceCooldown::ScaleMarkerAura(hunter->GetAura(SPELL_LOCK_AND_LOAD_MARKER), listedChancePct);
-        hunter->RemoveCategoryCooldown(CATEGORY_ARCANE_EXPLOSIVE);
+        CooldownMechanics::ResetCategoryCooldown(hunter, CATEGORY_ARCANE_EXPLOSIVE);
 
         // "Known" = the rank's passive aura (GetKnownRank's rule). eff2 DUMMY bp 1999, live 2000 ms (V-m15).
         if (hunter->HasAura(SPELL_LOCK_AND_LOAD_R3))
@@ -2975,13 +2977,14 @@ namespace Hunter
     void ReduceCategoryCooldown(Player* player, uint32 category, uint32 ms)
     {
         // §0.19 / A12. Only spells the player knows (brief resolution 6: item and other stray entries share the map)
-        // whose category matches. ReduceSpellCooldown re-sends the entry (Player::ResendSpellCooldown erases and
-        // re-inserts it), so the ids are collected first and the map is never changed while it is iterated.
+        // whose category matches. ReduceSpellCooldown re-sends the entry (SpellHistory::ModifyCooldown may erase it),
+        // so the ids are collected first and the map is never changed while it is iterated. SpellHistory stores a
+        // category cooldown on the spell that started it, and ModifyCooldown moves that entry's category end too.
         if (!player || !category || !ms)
             return;
 
         std::vector<uint32> spellIds;
-        for (auto const& entry : player->GetSpellCooldownMap())
+        for (auto const& entry : player->GetSpellHistory()->GetSpellCooldowns())
         {
             if (!player->HasSpell(entry.first))
                 continue;

@@ -23,6 +23,7 @@
  * Paladin:: Protection section (Bulwark state, internal cooldowns, hooks) is in PaladinMechanics.cpp.
  */
 
+#include "CooldownMechanics.h"
 #include "PaladinMechanics.h"
 #include "Generated/PaladinData.h"
 #include "CellImpl.h"
@@ -34,6 +35,7 @@
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -396,7 +398,7 @@ class spell_pal_avenging_light : public AuraScript
         if (!owner)
             return;
 
-        owner->RemoveSpellCooldown(PaladinData::SPELL_AVENGER_S_SHIELD, true);
+        CooldownMechanics::ResetSpellCooldown(owner, PaladinData::SPELL_AVENGER_S_SHIELD);
         owner->CastSpell(owner, PaladinData::SPELL_AVENGING_LIGHT_BUFF, TRIGGERED_FULL_MASK);
     }
 
@@ -732,8 +734,9 @@ class spell_pal_shield_of_the_templar_capstone : public AuraScript
 
         // Client-visible real seconds, never Cooldown Haste
         Player* owner = GetPlayerOrNull(GetTarget());
-        if (owner && owner->HasSpellCooldown(PaladinData::SPELL_DIVINE_PROTECTION))
-            owner->ModifySpellCooldown(PaladinData::SPELL_DIVINE_PROTECTION, -SHIELD_OF_THE_TEMPLAR_REFUND_MS);
+        if (owner && owner->GetSpellHistory()->HasCooldown(PaladinData::SPELL_DIVINE_PROTECTION))
+            owner->GetSpellHistory()->ModifyCooldown(PaladinData::SPELL_DIVINE_PROTECTION,
+                -SHIELD_OF_THE_TEMPLAR_REFUND_MS);
     }
 
     void Register() override
