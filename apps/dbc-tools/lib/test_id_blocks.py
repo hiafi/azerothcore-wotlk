@@ -57,7 +57,7 @@ CONSTANT_BLOCKS = {"ICON": "spellicon", "SOUND": "soundentries", "EFFECT": "spel
 
 
 def scanned_used_ids(scripts: list[Path] | None = None) -> dict[str, list[tuple[int, str]]]:
-    """Every custom (90000-90999) id the patch scripts name as a module-level constant, by block: the scan keeps the
+    """Every custom (90000-94999) id the patch scripts name as a module-level constant, by block: the scan keeps the
     test from going stale when a script mints a new id (a hard-coded maximum would not notice). A constant that
     names a stock id (`EFFECT_POISON_BOMB_VIAL_STOCK = 5597` in patch_rogue_vfx_models.py, `SOUND_*` 3087 in the druid
     script) is below 90000 and is skipped, whatever its prefix. `scripts` replaces the real list (tests plant files)."""
@@ -73,7 +73,7 @@ def scanned_used_ids(scripts: list[Path] | None = None) -> dict[str, list[tuple[
             name, value = node.targets[0].id, node.value
             block = CONSTANT_BLOCKS.get(name.split("_")[0])
             is_int = isinstance(value, ast.Constant) and isinstance(value.value, int)
-            if block and is_int and 90000 <= value.value < 91000:
+            if block and is_int and 90000 <= value.value < 95000:
                 found.setdefault(block, []).append((value.value, f"{path.name}:{name}"))
     return found
 
@@ -119,6 +119,7 @@ DUNGEON_VFX_SCRIPTS = {
     "gnomeregan": "patch_gnomeregan_vfx_models.py",
     "uldaman": "patch_uldaman_vfx_models.py",
     "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
+    "dire_maul": "patch_dire_maul_vfx_models.py",
 }
 
 
