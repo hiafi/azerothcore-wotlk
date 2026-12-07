@@ -266,6 +266,48 @@ namespace
         // The fire's look budget keeps a full normal run 3 at 40 (10 riders x 6 bombs) and its ground bombs.
         CHECK(Tune::kMaxFireLooks >= 10u * (Tune::kAirMs / Tune::kBombEveryAirMs) + 4u * 6u);
     }
+
+    // BR-VJ ruling 3 (normal only; heroic unchanged).
+    void TestBrVj()
+    {
+        // The fire: 20 s on normal (in the 20-25 s ruling, under the 25 s air run), heroic keeps 45 s.
+        CHECK(FireLifeFor(false) == 20000u && FireLifeFor(true) == 45000u);
+        CHECK(FireLifeFor(false) >= 20000u && FireLifeFor(false) <= 25000u);
+        CHECK(FireLifeFor(false) < AirMs(false));
+        CHECK(FireLifeFor(true) == Tune::kFireLifeMs);
+        // A run's last fire is out before the ground phase's second half.
+        CHECK(FireLifeFor(false) <= Tune::kGroundMs / 2);
+
+        // The intro: 116 yd at 8 yd/s is about 14.6 s; the backstop is that plus 4 s, under the old 25 s cap.
+        float const introYd = std::hypot(kJeklikGroundSpot.x - (-12291.9f), kJeklikGroundSpot.y - (-1380.08f));
+        CHECK(introYd > 110.f && introYd < 125.f);
+        std::uint32_t const flight = IntroFlightMs(introYd);
+        CHECK(flight > 14000u && flight < 15500u);
+        CHECK(IntroTimeoutFor(introYd) == flight + Tune::kIntroSlackMs);
+        CHECK(IntroTimeoutFor(introYd) < Tune::kIntroTimeoutMs);
+        CHECK(IntroTimeoutFor(1000.f) == Tune::kIntroTimeoutMs);
+        CHECK(IntroFlightMs(0.f) == 0u && IntroTimeoutFor(0.f) == Tune::kIntroSlackMs);
+
+        // The landing gather: kLandGatherLeadMs before the run's end, never before the last Sonic Boom, never after
+        // the end. Run 1 (3 Dives): the last boom lands 20.5 s in, so the gather opens then (4.5 s before the end).
+        std::uint32_t const air = AirMs(false);
+        CHECK(LandGatherAt(air, 0) == air - Tune::kLandGatherLeadMs);
+        CHECK(LandGatherAt(air, 21000) == 21000u);
+        CHECK(LandGatherAt(air, air + 500) == air);
+        for (std::uint32_t run = 1; run <= 6; ++run)
+        {
+            DivePlan const p = PlanDives(run, false);
+            std::uint32_t const boom = p.LastStrike() + Tune::kSonicBoomDelayMs;
+            std::uint32_t const at = LandGatherAt(air, boom);
+            CHECK(at >= boom);                                  // never while a Dive is still to strike
+            CHECK(at <= air);
+            CHECK(air - at <= Tune::kLandGatherLeadMs);
+        }
+        CHECK(LandGatherAt(air, PlanDives(1, false).LastStrike() + Tune::kSonicBoomDelayMs) == 20500u);
+        CHECK(Tune::kLandGatherYd >= Tune::kFireRadiusYd);      // a patch inside it leaves room to stand
+        CHECK(Tune::kLandGatherLandMs > Tune::kLandTimeoutMs);  // the landing cancels it before it judges
+        CHECK(kTagLandGather > kTagBurningWake && kTagLandGather <= 229u);
+    }
 }
 
 int main()
@@ -277,5 +319,6 @@ int main()
     TestGroundPlan();
     TestNumbers();
     TestFireCap();
+    TestBrVj();
     return Report("zg_jeklik_test");
 }

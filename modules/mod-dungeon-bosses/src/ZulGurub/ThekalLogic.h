@@ -354,6 +354,19 @@ namespace ZgThekal
         // 6.8 s: inside the window with 3 s to spare. Spec DPS clears it in 3.4 s. Leveled within 10%.
         float constexpr kOathFloorPct = 3.f;
         float constexpr kOathLevelPct = 10.f;
+        // BR-TK (bot run 2026-12-06: the three fell one at a time). Evened: the bots go to the healthiest once two
+        // are 2% apart, so the bars reach the floor together (a member held at 3% lost 38,343 to DoTs and pets in 9 s
+        // in that run and fell). The backstop: a DPS bot ignores a member 15% below the healthiest other.
+        float constexpr kOathEvenPct = 2.f;
+        float constexpr kOathLevelHoldPct = 15.f;
+        // BR-F (R-BR m2): the target priorities of phase 1. The three are one kill-together group (by guid) at
+        // kOathPriority; Lor'Khan's shield first (SPEC "Bots": kill order) is a guid entry above it while his Prayer
+        // or Lightning Shield is up. By entry it lost to the group's guid entry (BM picks a guid entry over any entry
+        // one), so the bots leveled a shielded Lor'Khan as a plain member.
+        std::int8_t constexpr kOathPriority = 1;
+        std::int8_t constexpr kShieldFirstPriority = 3;
+        // The "zg thekal balance" log line (the members' health and spread) every this often in phase 1.
+        std::uint32_t constexpr kBalanceLogEveryMs = 5000;
         // The bots' measured share of the spec's raid DPS (section 3.6 "Bot throughput": about half).
         std::uint32_t constexpr kBotThroughputPct = 50;
         std::uint32_t constexpr kEffectiveRaidDps20 = 24800;
@@ -452,6 +465,30 @@ namespace ZgThekal
             if (up[i])
                 best = std::max(best, pcts[i]);
         return best;
+    }
+
+    // BR-TK: the bars as the bots should see them: the healthiest member standing (where the DPS goes) and the spread
+    // (its percent minus the lowest standing one's). Nobody standing: MEMBER_COUNT and 0.
+    struct OathBalance
+    {
+        Member top = MEMBER_COUNT;
+        float spread = 0.f;
+    };
+
+    inline OathBalance BalanceOf(std::array<float, MEMBER_COUNT> const& pcts, std::array<bool, MEMBER_COUNT> const& up)
+    {
+        OathBalance b;
+        for (std::uint8_t i = 0; i < MEMBER_COUNT; ++i)
+            if (up[i] && (b.top == MEMBER_COUNT || pcts[i] > pcts[b.top]))
+                b.top = static_cast<Member>(i);
+        if (b.top == MEMBER_COUNT)
+            return b;
+        float low = pcts[b.top];
+        for (std::uint8_t i = 0; i < MEMBER_COUNT; ++i)
+            if (up[i])
+                low = std::min(low, pcts[i]);
+        b.spread = pcts[b.top] - low;
+        return b;
     }
 
     // TK3: the member the Blessing goes to on turn `turn` (0, 1, 2, ... in the order Thekal, Lor'Khan, Zath). A

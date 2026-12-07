@@ -229,6 +229,9 @@ namespace
 
         // the intro and the landings
         uint32 introBy = kNever;
+        uint32 introRelaunches = 0;         // BR-VJ: the intro flight launched again after something replaced it
+        MechanicHandle landGather;          // BR-VJ (normal): the gather on her landing spot, open until she lands
+        bool landGatherDone = false;        // this run's gather has opened
         uint32 landBy = kNever;
         ObjectGuid tank;                    // her victim at the takeoff: she lands on it
 
@@ -292,6 +295,7 @@ namespace
         uint32 booms = 0;
         uint32 bombs = 0;
         uint32 batsSummoned = 0;
+        uint32 landGathers = 0;
         uint32 batsEaten = 0;
         uint32 batBurns = 0;
         uint32 pains = 0;
@@ -790,9 +794,11 @@ protected:
 
         RefreshDescriptor();
         // JK5 the lasting fire and JK12 the wake: one ZoneSet each (section 7 #3 A), live until the encounter ends.
+        // BR-VJ ruling 4: the fire is Crossable (both difficulties): bots keep out of it, but a melee or ring route
+        // with no clean way may walk through it (BossMechanics.Bots.Route.CrossLastingMs) instead of stranding.
         _f.fireSet = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kFireTickMs)).ZTolerance(8.f))
             .Damage(Tune::kFirePct).TankDamage(Tune::kFirePct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_FIRE_BURN)
-            .Color(BossMechanics::Color::Orange).Tag(kTagLiquidFire);
+            .Color(BossMechanics::Color::Orange).Tag(kTagLiquidFire).Crossable();
         if (Heroic())
             _f.wakeSet = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kFireTickMs))
                 .ZTolerance(8.f)).Damage(Tune::kWakePct).TankDamage(Tune::kWakePct).School(SPELL_SCHOOL_FIRE)
@@ -801,17 +807,14 @@ protected:
         // JK1: up from the ledge, to the ground spot.
         SetStage(Stage::Intro);
         SetBatForm(false);
-        Position const spot = FloorPos(GroundSpot());
-        me->GetMotionMaster()->Clear();
-        me->GetMotionMaster()->MovePoint(POINT_INTRO, spot.GetPositionX(), spot.GetPositionY(),
-            spot.GetPositionZ() + 6.f, FORCED_MOVEMENT_NONE, Tune::kIntroSpeedYdPerSec, 0.f, false);
-        _f.introBy = _f.clock + Tune::kIntroTimeoutMs;
+        FlyIntro("pull");
 
         if (_hm)
             _hm->OnEngage(*this);
-        Log("plan", Acore::StringFormat("ground={}s air={}s riders={}+run bats={} pain={} fire={} wake={}",
-            Tune::kGroundMs / 1000, AirMs(Heroic()) / 1000, Targets(Tune::kRidersPerK), Targets(Tune::kBatsPerK),
-            PainTargets(Targets(5)), _f.fireSet ? 1 : 0, _f.wakeSet ? 1 : 0));
+        Log("plan", Acore::StringFormat("ground={}s air={}s riders={}+run bats={} pain={} fire={} wake={} "
+            "fire_life={}s fire_crossable=1 land_gather={}", Tune::kGroundMs / 1000, AirMs(Heroic()) / 1000,
+            Targets(Tune::kRidersPerK), Targets(Tune::kBatsPerK), PainTargets(Targets(5)), _f.fireSet ? 1 : 0,
+            _f.wakeSet ? 1 : 0, FireLife() / 1000, Heroic() ? 0 : 1));
     }
 
     std::string PullDetail() const override
@@ -921,6 +924,17 @@ protected:
         switch (_f.stage)
         {
             case Stage::Intro:
+                // BR-VJ: the intro is an effect spline (the flight, then the landing); anything else on her motion
+                // master replaced it. Fly again from where she is (twice at most), and say what it was.
+                if (now < _f.introBy && _f.introRelaunches < 2
+                    && me->GetMotionMaster()->GetCurrentMovementGeneratorType() != EFFECT_MOTION_TYPE)
+                {
+                    ++_f.introRelaunches;
+                    LogCycle("intro", Acore::StringFormat("replaced motion={} relaunch={} at=({:.1f}, {:.1f}, {:.1f})",
+                        uint32(me->GetMotionMaster()->GetCurrentMovementGeneratorType()), _f.introRelaunches,
+                        me->GetPositionX(), me->GetPositionY(), me->GetPositionZ()));
+                    FlyIntro("relaunch");
+                }
                 if (now >= _f.introBy)
                 {
                     Position const spot = FloorPos(GroundSpot());
@@ -1004,7 +1018,8 @@ private:
     {
         if (_f.fireLifeMs)
             return *_f.fireLifeMs;
-        return _hm ? _hm->FireLifeMs(*this, Tune::kFireLifeMs) : Tune::kFireLifeMs;
+        uint32 const life = FireLifeFor(Heroic());     // BR-VJ: 20 s normal, 45 s heroic
+        return _hm ? _hm->FireLifeMs(*this, life) : life;
     }
 
     uint32 WakeLife() const
@@ -1067,9 +1082,33 @@ private:
 
     // ---- JK1 the cycle ---------------------------------------------------------------------------------------------
 
+    // BR-VJ ruling 3: the intro flight is a straight effect spline (MoveTakeoff, no navmesh path). The point move it
+    // replaces always asks the navmesh for a path (PointMovementGenerator launches MoveTo with generatePath on, its
+    // own flag aside), and her ledge is an island the bowl does not join (NAVMESH 1), so the flight could end on the
+    // ledge or stall to the 25 s backstop (run tr-20261206-122154-2: "ground why=intro-timeout"). The ledge channel
+    // goes first: a cast holds a move.
+    void FlyIntro(char const* why)
+    {
+        me->InterruptNonMeleeSpells(false);
+        Position const spot = FloorPos(GroundSpot());
+        Position const over(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ() + Tune::kIntroHoverYd,
+            spot.GetOrientation());
+        float const dist = me->GetExactDist(&over);
+        me->GetMotionMaster()->Clear();
+        me->GetMotionMaster()->MoveTakeoff(POINT_INTRO, over, Tune::kIntroSpeedYdPerSec, true);
+        if (_f.introBy == kNever)
+            _f.introBy = _f.clock + IntroTimeoutFor(dist);
+        LogCycle("intro", Acore::StringFormat("fly why={} dist={:.1f} expect={}ms by={}ms", why, dist,
+            IntroFlightMs(dist), _f.introBy - _f.stageAt));
+    }
+
     void BeginGround(char const* why)
     {
         bool const first = _f.cycleStart == kNever;
+        if (first)
+            LogCycle("intro", Acore::StringFormat("landed why={} ms={} relaunches={}", why, _f.clock - _f.stageAt,
+                _f.introRelaunches));
+        CloseLandGather();
         if (first)
             _f.cycleStart = _f.clock;
         SetStage(Stage::Ground);
@@ -1340,6 +1379,7 @@ private:
     void TakeOff()
     {
         SetStage(Stage::Air);
+        _f.landGatherDone = false;
         SetBatForm(false);
         me->GetMotionMaster()->Clear();
         me->GetMotionMaster()->MoveTakeoff(POINT_TAKEOFF, me->GetPositionX(), me->GetPositionY(),
@@ -1381,8 +1421,55 @@ private:
                 }
             }
         }
+        // BR-VJ ruling 3 (normal): the raid gathers on her landing spot for the run's last seconds.
+        if (!Heroic() && !_f.landGatherDone && _f.nextDive >= _f.plan.count && _f.dives.empty())
+        {
+            uint32 const lastBoom = _f.plan.count ? _f.plan.LastStrike() + Tune::kSonicBoomDelayMs : 0;
+            if (in >= LandGatherAt(AirMs(false), lastBoom))
+                OpenLandGather(airEnd > now ? airEnd - now : 0);
+        }
         if (now >= airEnd && _f.nextDive >= _f.plan.count && _f.dives.empty())
             Land();
+    }
+
+    // BR-VJ ruling 3 (normal only): a Stack on the tank she lands on (LandingSpot), no hit and no failure, open from
+    // the run's last seconds until she lands (BeginGround cancels it). The bots gather on it, so the melee stand at
+    // her landing spot instead of wherever the Dives and bombs left them; its get-in circle shows humans the spot.
+    void OpenLandGather(uint32 leftMs)
+    {
+        _f.landGatherDone = true;
+        Unit* tank = LandingTank();
+        if (!tank)
+        {
+            LogCycle("land-gather", Acore::StringFormat("open run={} skipped=no-tank", _f.run));
+            return;
+        }
+        uint32 const windowMs = leftMs + Tune::kLandGatherLandMs;
+        _f.landGather = Mechanic::Stack(me, tank, Tune::kLandGatherYd, Ms(windowMs)).Tag(kTagLandGather);
+        Track(_f.landGather);
+        ++_f.landGathers;
+        LogCycle("land-gather", Acore::StringFormat("open run={} on={} at=({:.1f}, {:.1f}) r={:.0f} left={}ms "
+            "window={}ms", _f.run, tank->GetName(), tank->GetPositionX(), tank->GetPositionY(), Tune::kLandGatherYd,
+            leftMs, windowMs));
+    }
+
+    // At the landing: how many of the raid stand within the gather's radius of her, then the gather goes.
+    void CloseLandGather()
+    {
+        if (!_f.landGather)
+            return;
+        uint32 inside = 0;
+        uint32 players = 0;
+        for (Player* p : FightPlayers())
+        {
+            ++players;
+            if (p->GetExactDist2d(me) <= Tune::kLandGatherYd)
+                ++inside;
+        }
+        Mechanic::Cancel(me, _f.landGather);
+        _f.landGather = MechanicHandle();
+        LogCycle("land-gather", Acore::StringFormat("close run={} inside={} of={} r={:.0f}", _f.run, inside, players,
+            Tune::kLandGatherYd));
     }
 
     // The cycle's Dive: a lane through a random player (H: and the crossing lane through another).
@@ -1619,7 +1706,8 @@ private:
 
     // ---- landing -------------------------------------------------------------------------------------------------
 
-    Position LandingSpot()
+    // The tank she lands on: her victim at the takeoff, else the top of her threat list (kept for the landing).
+    Unit* LandingTank()
     {
         Unit* tank = _f.tank.IsEmpty() ? nullptr : ObjectAccessor::GetUnit(*me, _f.tank);
         if (!tank || !tank->IsAlive() || tank->GetExactDist2d(kJeklikGroundSpot.x, kJeklikGroundSpot.y)
@@ -1628,6 +1716,12 @@ private:
             tank = SelectTarget(SelectTargetMethod::MaxThreat, 0);
             _f.tank = tank ? tank->GetGUID() : ObjectGuid::Empty;
         }
+        return tank;
+    }
+
+    Position LandingSpot()
+    {
+        Unit* tank = LandingTank();
         if (!tank)
             return FloorPos(GroundSpot());
         return Position(tank->GetPositionX(), tank->GetPositionY(), tank->GetPositionZ(), tank->GetOrientation());

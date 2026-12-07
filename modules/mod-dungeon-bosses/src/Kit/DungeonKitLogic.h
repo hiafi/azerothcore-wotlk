@@ -18,6 +18,7 @@
  *   MotionTrack        a mover's recent positions, sampled by the caller (handoff kit #5, MotionSampler; Illucia S10)
  *   PredictSpot        where a tracked mover will be `aheadMs` from now at its heading and speed; on it when still
  *   TrailRecorder      a mover's path cut into pieces, each released once the mover is clear of it (kit #6)
+ *   SeatRefusal        why SeatInVehicle refused a seat, and its log name (BR-ML)
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_LOGIC_H
@@ -577,6 +578,41 @@ namespace DungeonKit
         Vec2 _lastSample;
         std::deque<Vec2> _ends;
     };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // SeatRefusal: why DungeonKit::SeatInVehicle refused a seat (BR-ML: the log names the check that failed)
+    // ----------------------------------------------------------------------------------------------------------------
+    enum class SeatRefusal : std::uint8_t
+    {
+        None,           // seated
+        NoUnit,         // no player or no vehicle
+        PlayerDead,
+        VehicleDead,
+        NotInWorld,
+        Teleporting,
+        InFlight,       // on a taxi
+        NoSeat,         // the vehicle has no kit, or the seat is taken or missing
+        CastFailed,     // the ride spell's CheckCast refused (the cast result is logged beside it)
+        NotSeated,      // the ride spell went out but the player is not in the seat after it
+    };
+
+    inline char const* SeatRefusalName(SeatRefusal r)
+    {
+        switch (r)
+        {
+            case SeatRefusal::None:        return "seated";
+            case SeatRefusal::NoUnit:      return "no player or vehicle";
+            case SeatRefusal::PlayerDead:  return "player dead";
+            case SeatRefusal::VehicleDead: return "vehicle dead";
+            case SeatRefusal::NotInWorld:  return "player not in world";
+            case SeatRefusal::Teleporting: return "player teleporting";
+            case SeatRefusal::InFlight:    return "player on a taxi";
+            case SeatRefusal::NoSeat:      return "seat taken or missing";
+            case SeatRefusal::CastFailed:  return "ride spell refused";
+            case SeatRefusal::NotSeated:   return "ride did not take";
+        }
+        return "unknown";
+    }
 }
 
 #endif

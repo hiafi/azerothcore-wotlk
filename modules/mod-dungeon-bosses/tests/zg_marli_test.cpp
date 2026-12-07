@@ -221,6 +221,27 @@ namespace
         CHECK(w.size() == 2 && w[0] == 2 && w[1] == 4);
         CHECK(PickWrapTargets(c, {}, 4).empty());
         CHECK(PickWrapTargets(c, { 0, 1 }, 0).empty());
+        // BR-ML: the whole order for the backfill still holds one tank
+        w = PickWrapTargets(c, { 0, 2, 1, 3, 4 }, std::uint32_t(c.size()));
+        CHECK(w.size() == 4 && w[0] == 1 && w[3] == 5);
+
+        // BR-ML backfill: try while short of the count, at most 2 x the count tries
+        CHECK(WrapBackfillWants(4, 0, 0));
+        CHECK(WrapBackfillWants(4, 3, 6));
+        CHECK(!WrapBackfillWants(4, 4, 4));
+        CHECK(!WrapBackfillWants(4, 1, 8));
+        CHECK(!WrapBackfillWants(0, 0, 0));
+        // the bot run's wrap 1: four refused, then four more tries wrap the rest
+        std::uint32_t wrapped = 0;
+        std::uint32_t tried = 0;
+        for (bool const seats : { false, false, false, false, true, true, true, true, true })
+        {
+            if (!WrapBackfillWants(4, wrapped, tried))
+                break;
+            ++tried;
+            wrapped += seats ? 1 : 0;
+        }
+        CHECK(tried == 8 && wrapped == 4);
 
         // the cocoon a brood unit goes for: the fewest claims, then the nearest
         CHECK(!PickCocoon({}).has_value());

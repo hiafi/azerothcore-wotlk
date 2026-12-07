@@ -23,6 +23,7 @@
 #define MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_RAID_UNITS_H
 
 #include "Define.h"
+#include "DungeonKitLogic.h"
 #include "DungeonKitRaidLogic.h"
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -60,7 +61,8 @@ namespace DungeonKit
         static constexpr uint32 kPollMs = 500;
         static constexpr uint32 kStallMs = 3000;   // no progress this long on a leg: the leg is sent again
 
-        // Seats `player` in `vehicle`'s `seat` (DungeonKit::SeatInVehicle). False when the player cannot ride now.
+        // Seats `player` in `vehicle`'s `seat` (DungeonKit::SeatInVehicle). False when the player cannot ride now;
+        // LastRefusal / LastCastResult then say why (SeatInVehicleWhy).
         bool Seat(Creature* vehicle, Player* player, int8 seat = 0);
         // Walks (or runs) `legs` from where the vehicle stands, one MovePoint a leg.
         void Start(Creature* vehicle, std::vector<Position> const& legs, bool run = false);
@@ -75,6 +77,8 @@ namespace DungeonKit
         bool Moving() const { return !_path.Empty() && !_path.Done(); }
         bool Arrived() const { return !_path.Empty() && _path.Done(); }
         ObjectGuid Passenger() const { return _passenger; }
+        SeatRefusal LastRefusal() const { return _lastRefusal; }
+        uint32 LastCastResult() const { return _lastCast; }
         std::size_t LegIndex() const { return _path.NextIndex(); }
         // Yards left on the path from where the vehicle stands.
         float RemainingYd(Creature const* vehicle) const;
@@ -88,6 +92,8 @@ namespace DungeonKit
         uint32 _pollMs = 0;
         uint32 _stallMs = 0;
         float _lastLeft = 0.f;
+        SeatRefusal _lastRefusal = SeatRefusal::None;
+        uint32 _lastCast = 0;
     };
 
     // ----------------------------------------------------------------------------------------------------------------

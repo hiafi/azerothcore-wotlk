@@ -2074,6 +2074,23 @@ namespace
         WardRule const off{ 0.f, 50.f };
         CHECK(off.Stacks(5) == 0 && Approx(off.ReductionPct(5), 0.f) && off.Scale(100, 5) == 100);
     }
+
+    void TestSeatRefusalNames()
+    {
+        // BR-ML: every refusal has its own log name; "seated" only for None.
+        std::vector<std::string> seen;
+        for (std::uint8_t i = 0; i <= std::uint8_t(SeatRefusal::NotSeated); ++i)
+        {
+            std::string const name = SeatRefusalName(static_cast<SeatRefusal>(i));
+            CHECK(name != "unknown");
+            for (std::string const& other : seen)
+                CHECK(other != name);
+            seen.push_back(name);
+        }
+        CHECK(std::string(SeatRefusalName(SeatRefusal::None)) == "seated");
+        CHECK(std::string(SeatRefusalName(SeatRefusal::CastFailed)) == "ride spell refused");
+        CHECK(std::string(SeatRefusalName(static_cast<SeatRefusal>(200))) == "unknown");
+    }
 }
 
 int main()
@@ -2130,5 +2147,6 @@ int main()
     TestStragglers();
     TestCreditLatch();
     TestWardRule();
+    TestSeatRefusalNames();
     return Report("dungeon_kit_test");
 }

@@ -251,6 +251,29 @@ namespace
         CHECK(FloorClearSeconds(20, Tune::kOathFloorPct, 13020, true) < 10.f);
         // The level band is wider than the floor (a member held at the floor never blocks the others' leveling).
         CHECK(Tune::kOathLevelPct > Tune::kOathFloorPct);
+        // BR-TK: evened inside the floor (the bars reach it within 2%), the backstop outside the level band.
+        CHECK(Tune::kOathEvenPct > 0.f && Tune::kOathEvenPct <= Tune::kOathFloorPct);
+        CHECK(Tune::kOathLevelHoldPct > Tune::kOathLevelPct);
+        // BR-F (R-BR m2): Lor'Khan's shield first outranks the kill-together group (both by guid: the higher
+        // priority wins; BM zg_bmz1_test TestThekalShieldFirst pins the pick on this descriptor shape).
+        CHECK(Tune::kShieldFirstPriority > Tune::kOathPriority);
+        CHECK(Tune::kOathPriority > 0);
+    }
+
+    // BR-TK: the "zg thekal balance" readout.
+    void TestBalance()
+    {
+        std::array<bool, MEMBER_COUNT> const all{ { true, true, true } };
+        // The run at 13:47:29: Lor'Khan held at the floor with Thekal at 71.
+        OathBalance b = BalanceOf({ { 71.f, 3.f, 60.f } }, all);
+        CHECK(b.top == MEMBER_THEKAL && Near(b.spread, 68.f, 0.01f));
+        b = BalanceOf({ { 40.f, 41.5f, 39.f } }, all);
+        CHECK(b.top == MEMBER_LORKHAN && Near(b.spread, 2.5f, 0.01f));
+        // A member lying dead is left out of both.
+        b = BalanceOf({ { 50.f, 0.f, 45.f } }, { { true, false, true } });
+        CHECK(b.top == MEMBER_THEKAL && Near(b.spread, 5.f, 0.01f));
+        b = BalanceOf({ { 50.f, 60.f, 45.f } }, { { false, false, false } });
+        CHECK(b.top == MEMBER_COUNT && b.spread == 0.f);
     }
 
     void TestHall()
@@ -319,6 +342,7 @@ int main()
     TestBladestorm();
     TestMaulAndShield();
     TestFloor();
+    TestBalance();
     TestHall();
     TestBeats();
     return Report("zg_thekal_test");

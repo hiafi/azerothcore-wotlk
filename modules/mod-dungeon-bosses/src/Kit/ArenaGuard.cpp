@@ -89,6 +89,7 @@ namespace DungeonKit
         _checkMs = 0;
         _emptyMs = 0;
         _pullLeftMs = 0;
+        _wideOnly = false;
         _holding = false;
         _switchedTo.Clear();
     }
@@ -96,6 +97,13 @@ namespace DungeonKit
     bool ArenaGuard::Contains(WorldObject const* o) const
     {
         return o && _arena.Contains(PlaneOf(o), o->GetPositionZ());
+    }
+
+    bool ArenaGuard::BossInsideLeash(Creature const* boss) const
+    {
+        if (!_options.bossLeashArena)
+            return Contains(boss);
+        return boss && _options.bossLeashArena->Contains(PlaneOf(boss), boss->GetPositionZ());
     }
 
     bool ArenaGuard::Grippable(Creature const* boss, Unit const* unit) const
@@ -163,7 +171,7 @@ namespace DungeonKit
         _checkMs = 0;
 
         if (_options.evadeWhenBossOff
-            && _leash.Update(Contains(boss), _options.leashSkipAirborne
+            && _leash.Update(BossInsideLeash(boss), _options.leashSkipAirborne
                 && (boss->HasUnitState(UNIT_STATE_JUMPING) || boss->IsFalling()), elapsed, _options.bossGraceMs))
         {
             _leash.Reset();
@@ -177,16 +185,37 @@ namespace DungeonKit
         if (_options.evadeNoTargetInsideMs)
         {
             bool anyInside = false;
+            Unit* wideOnly = nullptr;                           // the first unit only the wider zone holds
             for (Unit* unit : CombatUnits(boss))
-                if (unit->IsAlive() && Contains(unit))
+            {
+                if (!unit->IsAlive())
+                    continue;
+                if (Contains(unit))
                 {
                     anyInside = true;
                     break;
                 }
-            _emptyMs = anyInside ? 0 : _emptyMs + elapsed;
+                if (!wideOnly && _options.noTargetInsideArena
+                    && _options.noTargetInsideArena->Contains(PlaneOf(unit), unit->GetPositionZ()))
+                    wideOnly = unit;
+            }
+            bool const heldByZone = !anyInside && wideOnly;
+            if (heldByZone != _wideOnly)
+            {
+                _wideOnly = heldByZone;
+                if (heldByZone)
+                    LOG_INFO(kLogCategory, "{} grip leash held zone={} unit={} at=({:.1f}, {:.1f}, {:.1f})",
+                        _options.logPrefix, _options.noTargetInsideZoneName, wideOnly->GetName(),
+                        wideOnly->GetPositionX(), wideOnly->GetPositionY(), wideOnly->GetPositionZ());
+                else
+                    LOG_INFO(kLogCategory, "{} grip leash held zone={} ends inside={}", _options.logPrefix,
+                        _options.noTargetInsideZoneName, anyInside ? 1 : 0);
+            }
+            _emptyMs = anyInside || heldByZone ? 0 : _emptyMs + elapsed;
             if (_emptyMs >= _options.evadeNoTargetInsideMs)
             {
-                LOG_INFO(kLogCategory, "{} grip leash nobody-inside ms={}", _options.logPrefix, _emptyMs);
+                LOG_INFO(kLogCategory, "{} grip leash nobody-inside ms={} zone={}", _options.logPrefix, _emptyMs,
+                    _options.noTargetInsideArena ? _options.noTargetInsideZoneName : std::string("arena"));
                 _emptyMs = 0;
                 if (boss->IsAIEnabled && boss->AI())
                     boss->AI()->EnterEvadeMode(CreatureAI::EVADE_REASON_BOUNDARY);
@@ -336,6 +365,7 @@ namespace DungeonKit
         _checkMs = 0;
         _emptyMs = 0;
         _pullLeftMs = 0;
+        _wideOnly = false;
         _holding = false;
         _switchedTo.Clear();
     }

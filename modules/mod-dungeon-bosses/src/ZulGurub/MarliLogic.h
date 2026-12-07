@@ -521,6 +521,14 @@ namespace ZgMarli
         return out;
     }
 
+    // BR-ML: the wrap walks PickWrapTargets' whole order and wraps one at a time; a refused seat falls to the next
+    // candidate. Another try while short of `want`, at most 2 x `want` tries (a seat refusing everyone costs only
+    // that many cocoon-refused lines).
+    inline bool WrapBackfillWants(std::uint32_t want, std::uint32_t wrapped, std::uint32_t tried)
+    {
+        return wrapped < want && tried < 2 * want;
+    }
+
     struct CocoonSlot
     {
         std::uint64_t key = 0;

@@ -208,6 +208,56 @@ int main()
     for (auto const& s : kCobraSpots)
         CHECK(std::hypot(s.x - kBestDisc.x, s.y - kBestDisc.y) < kShelfRadiusYd);
 
+    // BR-VJ ruling 1: the nobody-inside leash counts the room below the shelf out to its entrance. The 7 survivors
+    // of run tr-20261206-122154-2 (evaded at 1.1% with "nobody-inside") stood below the shelf: inside now.
+    {
+        DungeonKit::Arena const shelf = DungeonKit::Arena(DungeonKit::ArenaRegion::Circle(
+            DungeonKit::Vec2{ kBestDisc.x, kBestDisc.y }, kShelfRadiusYd, kShelfZMin, kShelfZMax));
+        DungeonKit::Arena const room = LeashRoomArena();
+        struct P
+        {
+            float x, y, z;
+        };
+        P const below[] = {
+            { -12017.6f, -1685.5f, 34.8f },     // Demdurgus (the tank)
+            { -12002.7f, -1695.0f, 32.3f },     // Silrynn
+            { -12016.1f, -1686.3f, 33.5f },     // Klitko
+            { -12015.6f, -1685.8f, 32.3f },     // Ilianne
+            { -12010.2f, -1690.5f, 32.3f },     // Meriela
+            { -12001.8f, -1709.0f, 32.3f },     // Meriela's earlier safe spot
+            { -12013.7f, -1689.2f, 34.2f },     // the tank's fallback before the collapse
+            { -11986.5f, -1636.6f, 34.7f },     // a healer's safe spot on the ridge, by the entrance
+            { -11983.8f, -1650.1f, 34.0f },
+            { -11988.5f, -1672.5f, 32.4f },     // the route across the approach floor
+            { -11976.5f, -1659.5f, 33.3f },
+            { -11966.5f, -1643.5f, 36.5f },     // the route's last step inside the entrance
+        };
+        for (P const& p : below)
+        {
+            CHECK(!shelf.Contains(DungeonKit::Vec2{ p.x, p.y }, p.z));    // off the shelf: the old evade
+            CHECK(room.Contains(DungeonKit::Vec2{ p.x, p.y }, p.z));
+        }
+        // The shelf itself still counts.
+        CHECK(room.Contains(DungeonKit::Vec2{ kBestDisc.x, kBestDisc.y }, kShelfFloorZ));
+        CHECK(room.Contains(DungeonKit::Vec2{ -12022.5f, -1702.5f }, 39.75f));
+        // Out of the room: the route's crest at the entrance and the path beyond it, the basin west of the ridge,
+        // the hill west of the floor's wall, the high ground south of the shelf, and under the floor.
+        P const outside[] = {
+            { -11956.5f, -1632.5f, 38.9f },     // the route's crest (the entrance)
+            { -11949.5f, -1615.5f, 40.2f },
+            { -11948.5f, -1604.5f, 37.7f },     // the route out, inside the band's z
+            { -11946.5f, -1593.5f, 37.6f },
+            { -11980.0f, -1610.0f, 30.5f },     // the basin west of the ridge
+            { -12010.0f, -1640.0f, 36.5f },     // the hill west of the floor's wall
+            { -12055.0f, -1680.0f, 44.5f },     // south of the shelf, above it
+            { -12017.6f, -1685.5f, 25.0f },     // under the room's floor band
+        };
+        for (P const& p : outside)
+            CHECK(!room.Contains(DungeonKit::Vec2{ p.x, p.y }, p.z));
+        // The polygon's band tops out under the shelf's floor.
+        CHECK(kRoomZMax < kShelfFloorZ && kRoomZMin < kShelfZMin);
+    }
+
     // R-PRI-A m4: grown holy ground scales its look to its radius; the 6 and 8 yd rungs stay at scale 1.
     CHECK(ConsecratedLookScale(6.f) == 1.f && ConsecratedLookScale(8.f) == 1.f);
     CHECK(ConsecratedLookScale(16.f) == 2.f && ConsecratedLookScale(20.f) == 2.5f);

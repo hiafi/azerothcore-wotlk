@@ -23,7 +23,8 @@ namespace DungeonKit
 
     bool CarryVehicle::Seat(Creature* vehicle, Player* player, int8 seat)
     {
-        if (!SeatInVehicle(player, vehicle, seat))
+        _lastRefusal = SeatInVehicleWhy(player, vehicle, seat, &_lastCast);
+        if (_lastRefusal != SeatRefusal::None)
             return false;
         _passenger = player->GetGUID();
         return true;
