@@ -91,7 +91,8 @@ namespace Acore::Time
     // drives Map::Update() with its own (possibly accelerated) diff instead of running
     // World::Update() at real pace: spell cooldown/GCD *storage* goes through
     // GameTime::GetGameTimeMS() (itself refreshed from GetTimeMS() below, see GameTime.cpp), but
-    // *expiry checks* read getMSTime() directly (Player::HasSpellCooldown and friends) - without
+    // *expiry checks* read getMSTime() directly (aura and proc timers; SpellHistory's cooldowns read
+    // GameTime::GetSystemTime(), see SystemNow() below) - without
     // this override the two decorrelate within seconds of an accelerated sim run and every
     // cooldown/the GCD reads as already-expired. Inactive (`< 0`) by default: zero behavior
     // change for the normal server. Only the sim daemon's own tick loop should ever call
@@ -122,6 +123,22 @@ namespace Acore::Time
             return GetApplicationStartTime() + std::chrono::duration_cast<TimePoint::duration>(Milliseconds(simOverride));
 
         return std::chrono::steady_clock::now();
+    }
+
+    // Custom: system_clock::now() on the sim clock when the override is active, the real system_clock::now()
+    // otherwise. For SpellHistory's cooldowns, GCDs and school lockouts, which run on GameTime::GetSystemTime(). The
+    // anchor is the system time of GetApplicationStartTime(), so sim ms map to the same instant SteadyNow() gives.
+    inline SystemTimePoint SystemNow()
+    {
+        if (int64 const simOverride = SimClockOverrideMs.load(std::memory_order_relaxed); simOverride >= 0)
+        {
+            static SystemTimePoint const anchor = std::chrono::system_clock::now() -
+                std::chrono::duration_cast<SystemTimePoint::duration>(std::chrono::steady_clock::now() -
+                GetApplicationStartTime());
+            return anchor + std::chrono::duration_cast<SystemTimePoint::duration>(Milliseconds(simOverride));
+        }
+
+        return std::chrono::system_clock::now();
     }
 }
 

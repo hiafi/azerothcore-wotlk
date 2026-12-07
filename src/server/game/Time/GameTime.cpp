@@ -65,7 +65,7 @@ namespace GameTime
     {
         GameTime = GetEpochTime();
         GameMSTime = GetTimeMS();
-        GameTimeSystemPoint = system_clock::now();
+        GameTimeSystemPoint = Acore::Time::SystemNow(); // Custom: mod-dpssim - cooldowns follow the sim clock
         GameTimeSteadyPoint = steady_clock::now();
     }
 }
