@@ -252,6 +252,7 @@ tests=(
   dire_maul_tendris_test
   dire_maul_illyanna_test
   dire_maul_kalendris_test
+  dire_maul_prince_test
 )
 
 status=0
