@@ -574,6 +574,43 @@ class SweepIndexTests(unittest.TestCase):
             live |= found
         self.assertEqual(live - known, set())
 
+    def test_stockade_shapes_bars(self):
+        # Stormwind Stockade WP-G1: rows 1-7 over seven 60 s cycles (420 s), one boss a cycle; the casts, crawls and
+        # catches as group failures, every gated tag barred on the reference members too, the 4 yd chain reported;
+        # the program drills (rows 4 and 8) at 64 s, row 8 reported only
+        e = self.entry("stockade-shapes:7",
+                       actor_failures={"Hit": {"Zone/450": 2, "Zone/463": 2, "Zone/459": 3},
+                                       "MissedStack": {"Stack/456": 3}},
+                       ref_failures={"RestoShamanHealSim": {"Hit": {"Zone/470": 3}}},
+                       group={"MissedSoak": {"Soak/460": 4, "Soak/453": 2}},
+                       config={"durationMs": 420000})
+        self.assertEqual(self.bar_problems(e), ["bar: Stack/456 x3 (bar 2), Zone/450 x2 (bar 1)",
+                                                "reference RestoShamanHealSim bar: Zone/470 x3 (bar 2)",
+                                                "group bar: Soak/460 x4 (bar 3)"])
+        self.assertEqual(e["reportedHits"], {"Zone/459": 3})
+        self.assertEqual(ms.program_length_ms("stockade-shapes"), (420000, [("stockade-shapes", 0)]))
+        self.assertEqual(ms.program_warnings("stockade-shapes:7", 420000), [])
+        self.assertEqual(len(ms.program_warnings("stockade-shapes:7", 120000)), 1)
+        bar = ms.DRILL_BARS["stockade-shapes"]
+        self.assertEqual(bar["references"], bar["gated"])
+        self.assertFalse(set(bar["group"]) & (set(bar["gated"]) | bar["reported"]))
+        self.assertFalse(set(bar["gated"]) & bar["reported"])
+        # R-1-B m-5: Kam's keg blast (Zone/479) is reported, never a bar
+        self.assertIn(479, bar["reported"])
+        k = self.entry("stockade-shapes:7", actor_failures={"Hit": {"Zone/479": 9}}, config={"durationMs": 420000})
+        self.assertEqual(self.bar_problems(k), [])
+        self.assertEqual(k["reportedHits"], {"Zone/479": 9})
+        # one block, above Zul'Gurub's 200-449
+        for name in ("stockade-shapes", "stockade-risen", "stockade-duels"):
+            b = ms.DRILL_BARS[name]
+            self.assertTrue(all(450 <= t <= 479 for t in set(b["gated"]) | b["reported"] | set(b["group"])), name)
+        for name in ("stockade-risen", "stockade-duels"):
+            self.assertIn(name, ms.PROGRAM_DRILL_BARS)
+            self.assertEqual(ms.program_length_ms(name + ":1"), (64000, [(name, 0)]))
+            self.assertFalse(ms.DRILL_BARS[name]["gated"] or ms.DRILL_BARS[name]["group"])
+        self.assertEqual(self.bar_problems(self.entry("stockade-duels:1", actor_failures={"MissedStack":
+                                                      {"Stack/474": 9}}, config={"durationMs": 64000})), [])
+
     def test_comma_program_length_and_late_entries(self):
         length, starts = ms.program_length_ms("deadmines-followups,sfk-hunt,scholomance-shapes")
         self.assertEqual(length, 248000)
@@ -682,7 +719,8 @@ class BarTableMatchesTheModule(unittest.TestCase):
                              ("zul-gurub-shapes-10", "kZg10BarTags"),
                              ("zul-gurub-shapes-2", "kZg2BarTags"),
                              ("zul-gurub-shapes-2-10", "kZg2g10BarTags"),
-                             ("zul-gurub-pass", "kZgPassBarTags")):
+                             ("zul-gurub-pass", "kZgPassBarTags"),
+                             ("stockade-shapes", "kStkBarTags")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["gated"]), self.array(array), drill)
         self.assertEqual(set(ms.DRILL_BARS["blackrock-depths-shapes-2"]["group"]), self.array("kBrd2GroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["scarlet-monastery-shapes"]["group"]), self.array("kSmGroupTags"))
@@ -712,6 +750,12 @@ class BarTableMatchesTheModule(unittest.TestCase):
         self.assertEqual(set(ms.DRILL_BARS["zul-gurub-shapes-2-10"]["references"]),
                          self.array("kZg2g10ReferenceTags"))
         self.assertEqual(set(ms.DRILL_BARS["zul-gurub-killspot"]["group"]), self.array("kZgKillSpotGroupTags"))
+        # Stormwind Stockade WP-G1: the shapes drill's arrays and the duels program drill's reported tags
+        stk = ms.DRILL_BARS["stockade-shapes"]
+        self.assertEqual(set(stk["group"]), self.array("kStkGroupTags"))
+        self.assertEqual(set(stk["references"]), self.array("kStkReferenceTags"))
+        self.assertEqual(stk["reported"], self.array("kStkReportedTags"))
+        self.assertEqual(ms.DRILL_BARS["stockade-duels"]["reported"], self.array("kStkDuelsReportedTags"))
 
     def test_every_tag_and_cycle(self):
         seen = set()

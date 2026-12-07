@@ -3,10 +3,11 @@
 # Pure headers only (src/<Dungeon>/*Logic.h, src/DungeonSets/*Logic.h, DeadminesKitMath.h, DeadminesRework.h,
 # ShadowfangKeepRework.h, ScholomanceRework.h, SoloLessonLogic.h, StratholmeRework.h, BlackrockSpireRework.h,
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
-# UldamanRework.h, ZulGurubRework.h,
+# UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
-# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic}.h, the
+# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
+# GuardLogic,LanternLogic}.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -52,6 +53,7 @@ tests=(
   gnomeregan_hard_mode_items_test
   uldaman_hard_mode_items_test
   zul_gurub_hard_mode_items_test
+  stockade_items_test
   haunted_set_test
   molten_set_test
   zealot_set_test
@@ -108,6 +110,7 @@ tests=(
   kit_swap_test
   kit_raid_count_test
   kit_loot_test
+  kit_stockade_test
   blackrock_spire_test
   brs_omokk_test
   brs_voshgajin_test
@@ -227,6 +230,14 @@ tests=(
   zg_thekal_hard_mode_test
   zg_arlokk_hard_mode_test
   zg_hakkar_hard_mode_test
+  stockade_test
+  stockade_targorr_test
+  stockade_bruegal_test
+  stockade_dextren_test
+  stockade_kam_test
+  stockade_hamhock_test
+  stockade_bazil_test
+  stockade_hard_mode_test
 )
 
 status=0
@@ -237,7 +248,7 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
-      -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$here" \
+      -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1

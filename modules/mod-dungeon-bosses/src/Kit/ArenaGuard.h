@@ -29,7 +29,11 @@
  *   - evadeWhenBossOff: the boss evades (EVADE_REASON_BOUNDARY) once he has been off it himself for bossGraceMs (0:
  *     at the first check; the leash). With leashSkipAirborne a check while he jumps or falls (his own leap, a drop
  *     between floors) neither counts nor evades;
- *   - evadeNoTargetInsideMs: ... or when nobody in combat with him has been on it that long (a grip-less arena).
+ *   - evadeNoTargetInsideMs: ... or when nobody in combat with him has been on it that long (a grip-less arena);
+ *     with insidePlayerSideOnly only players and the units they control count (a friendly NPC on his threat list,
+ *     the Stockade's freed guards, does not keep him there);
+ *   - evadeNoPlayersMs: he evades (EVADE_REASON_NO_HOSTILES) when no living player or player-controlled unit has
+ *     been on his threat list that long, wherever it stands (a wipe with friendly NPCs still fighting him).
  *   A grip: the boss casts `gripSpell` (the look; triggered) on the unit, then the unit jumps (JumpTo; with teleport:
  *   a near teleport) to `landing`
  *   (default: landYd from the boss toward where it was, clamped into landBox; the floor height under it, searched
@@ -86,6 +90,12 @@ namespace DungeonKit
         // unless bossLeashArena). Unset: the arena alone. `noTargetInsideZoneName` names it in the log lines.
         std::optional<Arena> noTargetInsideArena;
         std::string noTargetInsideZoneName = "arena";
+        // evadeNoTargetInsideMs (the arena and the wider zone alike) counts only players and the units they control
+        // (pets, guardians, charms, totems). Off: every unit in combat with him counts (every caller but the Stockade).
+        bool insidePlayerSideOnly = false;
+        // > 0: the boss evades (EVADE_REASON_NO_HOSTILES) when no living player-side unit has been on his threat list
+        // this long, inside or out (Stormwind Stockade R-1-FW M-1: freed guards at 0 threat keep a wiped fight going).
+        uint32 evadeNoPlayersMs = 0;
         // With evadeWhenBossOff: a wider zone the boss's own leash uses instead of the arena (Venoxis's shelf plus
         // the room below it, ZG ruling 1). Unset: the arena. The grips, the hold and the switch keep the arena.
         std::optional<Arena> bossLeashArena;
@@ -121,7 +131,15 @@ namespace DungeonKit
         uint32 bossGraceMs = 2000;
         uint32 noTargetInsideMs = 10000;
         bool switchToInside = true;
+        // ArenaGuardOptions::insidePlayerSideOnly and evadeNoPlayersMs (off by default: the old leash).
+        bool playerSideOnly = false;
+        uint32 noPlayersMs = 0;
     };
+
+    // A player, or a unit a player controls (pet, guardian, charm, totem): who a fight is with (R-1-FW M-1).
+    bool IsPlayerSide(Unit const* unit);
+    // `boss` has a living player-side unit on his threat list (props excluded, as everywhere in the guard).
+    bool HasPlayerSideInCombat(Creature const* boss);
 
     // `logPrefix` names the guard's log lines ("strat baron arena").
     ArenaGuardOptions LeashPreset(std::string const& logPrefix, LeashSpec const& spec = {});
@@ -176,6 +194,7 @@ namespace DungeonKit
         LeashTimer _leash;
         uint32 _checkMs = 0;
         uint32 _emptyMs = 0;
+        EmptyFightTimer _noPlayers;                             // evadeNoPlayersMs
         uint32 _pullLeftMs = 0;                                 // pullGraceMs: the deferred pull grip's countdown
         bool _wideOnly = false;                                 // noTargetInsideArena: only the wider zone holds him
         bool _holding = false;

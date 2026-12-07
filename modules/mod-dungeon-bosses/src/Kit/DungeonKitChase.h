@@ -6,7 +6,8 @@
  *   Chaser        a unit that runs at one target at a set speed: taunt immune, stopped 1 s by a toss or a stun,
  *                 a new target when its target dies (or every N s: no-threat mode), an arrival callback (#3)
  *   CrawlPickups  walk-over pickups on a unit of their own (a shard): a telegraph-only Soak anchored on it for the
- *                 bots (MissedSoak Never), taken on touch, crawling to a goal unit or point after a wait (#4)
+ *                 bots (MissedSoak Never), taken on touch, crawling to a goal unit or point after a wait (#4); or
+ *                 along a fixed straight trail, leg by leg (Stormwind Stockade KT-S, F21: Kam's sparks)
  *   FallWatch     catches players and their pets a set height under a deck, inside a region, before they land (#5)
  *
  * Lambdas kept by these helpers capture guids only, never a Unit*.
@@ -20,6 +21,7 @@
 #include "DungeonKitArena.h"
 #include "DungeonKitChaseLogic.h"
 #include "DungeonKitLogic.h"
+#include "DungeonKitTrailLogic.h"
 #include "Duration.h"
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -155,6 +157,17 @@ namespace DungeonKit
         std::function<void(Player* taker, Position const& at)> onPick;
         std::function<void(ObjectGuid goal, Position const& at)> onReach;
         std::function<void(Position const& at)> onExpire;
+        // Stormwind Stockade KT-S (F21): a fixed trail. Non-empty (two or more points): the crawl walks these points in
+        // straight legs, one MovePoint per leg with no path generation (FloorPathOnMap is not used, so it never bends
+        // round the mesh), at crawlSpeed (TrailSpeedFor(length, ms) for a timed run). It joins the trail at the
+        // segment nearest where it was added (a spark lit mid-trail walks the rest). The goal is the trail's last point
+        // unless Add's goal names a unit or a point; `reach` is measured along the trail (the yards still to walk), so
+        // with reach 0 onReach fires when the last leg ends. A leg is done once the unit has stopped within
+        // trailLegReach yd of its point (never cut short while it moves: no corner cut at a bend); a stalled leg (the
+        // unit idle farther off) is re-issued. Legs are stepped on every Update call, not the 250 ms poll, so a bend
+        // costs at most one map update. With wait 0 the first leg starts in Add.
+        std::vector<Position> trail;
+        float trailLegReach = TrailWalk::kLegReachYd;
     };
 
     // Walk-over pickups on units, owned by one AI (`owner` is the encounter of their Soaks: a boss, or an
@@ -202,6 +215,7 @@ namespace DungeonKit
             uint32 repathMs = 0;
             bool moving = false;
             Position last;
+            TrailWalk walk;         // KT-S F21: the legs of a trail pickup (unused without spec.trail)
         };
 
         void Remove(Creature* owner, Entry& e);
@@ -209,6 +223,9 @@ namespace DungeonKit
         bool GoalPosition(Map* map, CrawlGoal const& goal, Position& out) const;
         // RF-2 m-1: the player holds a claim on the Soak of a live pickup with a retakeGap other than `id`.
         bool ClaimsAnother(BossMechanics::Registry const* reg, uint32 id, ObjectGuid player) const;
+        // KT-S F21: starts a trail pickup's walk where its unit stands, and steps its legs on every Update call.
+        void StartTrail(Entry& e, Creature* unit);
+        void StepTrails(Map* map, uint32 diff);
 
         std::vector<Entry> _pickups;
         GuidSet _carriers;

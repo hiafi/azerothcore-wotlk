@@ -52,7 +52,8 @@
 1182 9 2 11 23 25 8000 -  # Brass-studded Bracers -- Agi / Crit; white->green; ilvl 10->11; type Agi (mail, even entry)
 1183 10 2 12 24 26 4000 -  # Elastic Wristguards -- Int / Haste; white->green; ilvl 10->12; type Int (cloth); round 8
 #   step-down (ruling 37): share 8000->4000 so Haste is at least 1
-1264 27 2 32 22 72 8000 -  # Headbasher -- Str / CDH; green; ilvl 26->32
+1264 27 2 32 22 26 8000 -  # Headbasher -- Str / Haste; green; ilvl 26->32; Stormwind Stockade Q (the dungeon doc's
+#   stats for 386 / 377 / 378): Haste instead of CDH
 1270 15 2 20 0 72 0 -  # Finely Woven Cloak -- - / CDH; green; ilvl 15->20; no primary (jewelry/cloak)
 1273 26 2 31 71 26 8000 -  # Forest Chain -- Spi / Haste; green; ilvl 25->31
 1275 25 2 30 71 28 8000 -  # Deputy Chain Coat -- Spi / Vers; green; ilvl 25->30
@@ -63,7 +64,8 @@
 1304 20 2 25 1 27 8000 -  # Riding Gloves -- Int+SP / Mastery; green; ilvl 20->25
 1306 20 2 25 23 72 8000 -  # Wolfmane Wristguards -- Agi / CDH; green; ilvl 20->25
 1310 20 2 25 12 27 8000 -  # Smith's Trousers -- Str+AP / Mastery; green; ilvl 20->25
-1317 25 2 30 71 28 8000 -  # Hardened Root Staff -- Spi / Vers; green; ilvl 25->30
+1317 25 2 30 71 26 8000 -  # Hardened Root Staff -- Spi / Haste; green; ilvl 25->30; Stormwind Stockade Q (dungeon doc):
+#   Haste instead of Vers
 1319 21 2 26 0 73 0 -  # Ring of Iron Will -- - / Proc; green; ilvl 25->26; no primary (jewelry/cloak)
 1359 8 2 10 23 28 4000 -  # Lion-stamped Gloves -- Agi / Vers; white->green; ilvl 8->10; type Agi (leather); round 8
 #   step-down (ruling 37): share 8000->4000 so Vers is at least 1
@@ -87,7 +89,8 @@
 2000 30 2 35 22 27 8000 all  # Archeus -- Str / Mastery; green; ilvl 35 kept (target 35); keeps spell 1; FB no stock
 #   primary: type Str (two-handed sword)
 2032 36 2 41 24 72 8000 -  # Gallan Cuffs -- Int / CDH; green; ilvl 36->41
-2033 26 2 31 23 73 8000 -  # Ambassador's Boots -- Agi / Proc; green; ilvl 25->31
+2033 26 2 31 23 26 8000 -  # Ambassador's Boots -- Agi / Haste; green; ilvl 25->31; Stormwind Stockade Q (dungeon doc):
+#   Haste instead of Proc
 2036 18 2 23 12 27 8000 -  # Dusty Mining Gloves -- Str+AP / Mastery; green; ilvl 18->23
 2037 18 2 23 71 28 8000 -  # Tunneler's Boots -- Spi / Vers; green; ilvl 18->23
 2041 22 4 27 23 36 6000 -  # Tunic of Westfall -- Agi / Mastery+Vers; blue->epic (dungeon quests Q1: quest 166, the
@@ -153,7 +156,8 @@
 2904 16 2 21 23 25 8000 -  # Daryl's Hunting Rifle -- Agi / Crit; green; ilvl 16->21; FB no stock primary: type Agi
 #   (gun)
 2905 9 2 11 0 26 0 -  # Goat Fur Cloak -- - / Haste; white->green; ilvl 10->11; no primary (jewelry/cloak)
-2906 26 2 31 6 27 8000 -  # Darkshire Mail Leggings -- Spi+SP / Mastery; green; ilvl 26->31
+2906 26 2 31 24 25 8000 -  # Darkshire Mail Leggings -- Int / Crit; green; ilvl 26->31; Stormwind Stockade Q (dungeon
+#   doc): Intellect and Crit (was Spi+SP / Mastery)
 2907 20 2 25 22 28 8000 -  # Dwarven Tree Chopper -- Str / Vers; green; ilvl 20->25; FB no stock primary: type Str (two-
 #   handed axe)
 2908 20 2 25 23 72 8000 -  # Thornblade -- Agi / CDH; green; ilvl 20->25
@@ -161,7 +165,8 @@
 2913 28 2 33 8 28 8000 -  # Silk Mantle of Gamn -- Int+Spi+SP / Vers; green; ilvl 28->33
 2916 31 2 36 6 25 8000 -  # Gold Lion Shield -- Spi+SP / Crit; green; ilvl 34->36
 2917 31 2 36 0 26 0 -  # Tranquil Ring -- - / Haste; green; ilvl 33->36; no primary (jewelry/cloak)
-2933 31 3 36 0 75 0 -  # Seal of Wrynn -- - / Mastery+Proc; blue; ilvl 31->36; no primary (jewelry/cloak)
+2933 31 4 40 0 42 0 -  # Seal of Wrynn -- - / Crit/Haste/Mastery; epic; ilvl 31->40 (ruling 6 sets 40); no primary
+#   (jewelry/cloak); Stormwind Stockade Q (An Audience with the King): was blue 36, Mastery+Proc
 2943 30 2 35 81 28 8000 -  # Eye of Paleth -- SP / Vers; green; ilvl 31->35; round 7: Spell Power (Solo) (ruling 33)
 #   (was SP+Int / Vers share 8000)
 2949 25 2 30 23 28 8000 -  # Mariner Boots -- Agi / Vers; green; ilvl 25->30
@@ -212,8 +217,8 @@
 #   share 8000->6000 so Haste is at least 1
 3324 25 2 30 8 25 8000 -  # Ghostly Mantle -- Int+Spi+SP / Crit; green; ilvl 28->30
 3344 16 2 21 71 27 8000 -  # Captain Sanders' Sash -- Spi / Mastery; green; ilvl 15->21
-3400 25 2 30 22 72 8000 -  # Lucine Longsword -- Str / CDH; green; ilvl 25->30; FB no stock primary: type Str (one-
-#   handed sword, even entry)
+3400 25 2 30 22 25 8000 -  # Lucine Longsword -- Str / Crit; green; ilvl 25->30; FB no stock primary: type Str (one-
+#   handed sword, even entry); Stormwind Stockade Q (dungeon doc): Crit instead of CDH
 3431 25 2 30 22 73 8000 -  # Bone-studded Leather -- Str / Proc; green; ilvl 25->30
 3435 7 2 9 23 28 8000 -  # Zombie Skin Bracers -- Agi / Vers; white->green; ilvl 8->9; type Agi (leather)
 3437 7 2 9 24 73 4000 -  # Clasped Belt -- Int / Proc; white->green; ilvl 8->9; type Int (mail, odd entry); round 8
@@ -255,7 +260,8 @@
 3559 21 2 26 22 26 8000 -  # Night Watch Gauntlets -- Str / Haste; green; ilvl 21->26
 3560 30 2 35 8 27 8000 -  # Mantle of Honor -- Int+Spi+SP / Mastery; green; ilvl 35 kept (target 35)
 3561 26 2 31 0 28 0 -  # Resilient Poncho -- - / Vers; green; ilvl 26->31; no primary (jewelry/cloak)
-3562 27 2 32 23 72 8000 -  # Belt of Vindication -- Agi / CDH; green; ilvl 27->32
+3562 27 2 32 23 25 8000 -  # Belt of Vindication -- Agi / Crit; green; ilvl 27->32; Stormwind Stockade Q (dungeon doc):
+#   Crit instead of CDH
 3565 22 2 27 81 26 8000 -  # Beerstained Gloves -- SP / Haste; green; ilvl 20->27; round 7: Spell Power (Solo) (ruling
 #   33) (was SP+Int / Haste share 8000)
 3566 29 2 34 23 27 8000 all  # Raptorbane Armor -- Agi / Mastery; green; ilvl 29->34; keeps spell 1; FB no stock

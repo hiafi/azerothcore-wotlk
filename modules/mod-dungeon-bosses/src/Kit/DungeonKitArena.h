@@ -10,6 +10,8 @@
  *   GripTracker        per unit: how long it has been off the arena, and its post-grip cooldown
  *   GripCooldownMs     a grip's cooldown: at least its flight time plus a margin (no second grip mid-air)
  *   LeashTimer         the boss's own leash: off the arena for a grace (not counted while he jumps or falls)
+ *   FightUnit          who in combat with the boss keeps him fighting (KeepsFight, AnyKeepsFight), and
+ *   EmptyFightTimer    how long nobody has (the no-target and no-players evades)
  *   LandingToward      where a gripped unit lands: `landYd` from the boss toward where it was, clamped into a box
  *   LandingOrBoss      a landing outside the arena falls back to the boss's own spot
  */
@@ -298,6 +300,49 @@ namespace DungeonKit
 
     private:
         std::uint32_t _offMs = 0;
+    };
+
+    // One unit in combat with a boss, as the guard's no-target rules see it (Stormwind Stockade R-1-FW M-1: friendly
+    // NPCs on the boss's threat list, the freed guards, must not keep a fight going after the group wiped).
+    struct FightUnit
+    {
+        bool alive = false;
+        bool playerSide = false;    // a player, or a unit a player controls (pet, guardian, charm, totem)
+        bool inside = false;        // on the boss's arena
+    };
+
+    // The unit keeps the boss fighting: alive, a player-side unit when `playerSideOnly`, on the arena when
+    // `needInside`.
+    inline bool KeepsFight(FightUnit const& u, bool playerSideOnly, bool needInside)
+    {
+        return u.alive && (!playerSideOnly || u.playerSide) && (!needInside || u.inside);
+    }
+
+    inline bool AnyKeepsFight(std::vector<FightUnit> const& units, bool playerSideOnly, bool needInside)
+    {
+        return std::any_of(units.begin(), units.end(),
+            [&](FightUnit const& u) { return KeepsFight(u, playerSideOnly, needInside); });
+    }
+
+    // How long nobody has kept the fight: Update returns true (and starts over) once that reaches `limitMs`. A limit
+    // of 0 never fires.
+    class EmptyFightTimer
+    {
+    public:
+        bool Update(bool anyone, std::uint32_t diff, std::uint32_t limitMs)
+        {
+            _emptyMs = anyone ? 0 : _emptyMs + diff;
+            if (!limitMs || _emptyMs < limitMs)
+                return false;
+            _emptyMs = 0;
+            return true;
+        }
+
+        void Reset() { _emptyMs = 0; }
+        std::uint32_t EmptyMs() const { return _emptyMs; }
+
+    private:
+        std::uint32_t _emptyMs = 0;
     };
 
     // Where a gripped unit lands: `landYd` from the boss toward where it was (the boss itself when they stand on each

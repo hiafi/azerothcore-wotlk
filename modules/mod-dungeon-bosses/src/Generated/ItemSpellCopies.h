@@ -340,8 +340,63 @@ namespace ItemSpellCopies
         { 219123, 216409, 219123 },  // zg_vial_of_the_low_tide normal
         { 219124, 216407, 219124 },  // zg_renatakis_thousand_cuts normal
         { 219125, 216408, 219124 },  // zg_renatakis_thousand_cuts normal
+        { 219126, 216500, 219126 },  // stockade_token_of_the_reprieve normal
+        { 219127, 216501, 219126 },  // stockade_token_of_the_reprieve normal
+        { 219128, 216500, 219128 },  // stockade_token_of_the_reprieve empowered_1
+        { 219129, 216501, 219128 },  // stockade_token_of_the_reprieve empowered_1
+        { 219130, 216500, 219130 },  // stockade_token_of_the_reprieve empowered_2
+        { 219131, 216501, 219130 },  // stockade_token_of_the_reprieve empowered_2
+        { 219132, 216500, 219132 },  // stockade_token_of_the_reprieve empowered_3
+        { 219133, 216501, 219132 },  // stockade_token_of_the_reprieve empowered_3
+        { 219134, 216508, 219134 },  // stockade_prison_shank normal
+        { 219135, 216509, 219134 },  // stockade_prison_shank normal
+        { 219136, 216508, 219136 },  // stockade_prison_shank empowered_1
+        { 219137, 216509, 219136 },  // stockade_prison_shank empowered_1
+        { 219138, 216508, 219138 },  // stockade_prison_shank empowered_2
+        { 219139, 216509, 219138 },  // stockade_prison_shank empowered_2
+        { 219140, 216508, 219140 },  // stockade_prison_shank empowered_3
+        { 219141, 216509, 219140 },  // stockade_prison_shank empowered_3
+        { 219142, 216502, 219142 },  // stockade_morbents_last_draught normal
+        { 219143, 216502, 219143 },  // stockade_morbents_last_draught empowered_1
+        { 219144, 216502, 219144 },  // stockade_morbents_last_draught empowered_2
+        { 219145, 216502, 219145 },  // stockade_morbents_last_draught empowered_3
+        { 219146, 216503, 219146 },  // stockade_thandol_span_charge normal
+        { 219147, 216504, 219146 },  // stockade_thandol_span_charge normal
+        { 219148, 216505, 219146 },  // stockade_thandol_span_charge normal
+        { 219149, 216503, 219149 },  // stockade_thandol_span_charge empowered_1
+        { 219150, 216504, 219149 },  // stockade_thandol_span_charge empowered_1
+        { 219151, 216505, 219149 },  // stockade_thandol_span_charge empowered_1
+        { 219152, 216503, 219152 },  // stockade_thandol_span_charge empowered_2
+        { 219153, 216504, 219152 },  // stockade_thandol_span_charge empowered_2
+        { 219154, 216505, 219152 },  // stockade_thandol_span_charge empowered_2
+        { 219155, 216503, 219155 },  // stockade_thandol_span_charge empowered_3
+        { 219156, 216504, 219155 },  // stockade_thandol_span_charge empowered_3
+        { 219157, 216505, 219155 },  // stockade_thandol_span_charge empowered_3
+        { 219158, 216506, 219158 },  // stockade_thredds_last_smoke_bomb normal
+        { 219159, 216507, 219158 },  // stockade_thredds_last_smoke_bomb normal
+        { 219160, 216506, 219160 },  // stockade_thredds_last_smoke_bomb empowered_1
+        { 219161, 216507, 219160 },  // stockade_thredds_last_smoke_bomb empowered_1
+        { 219162, 216506, 219162 },  // stockade_thredds_last_smoke_bomb empowered_2
+        { 219163, 216507, 219162 },  // stockade_thredds_last_smoke_bomb empowered_2
+        { 219164, 216506, 219164 },  // stockade_thredds_last_smoke_bomb empowered_3
+        { 219165, 216507, 219164 },  // stockade_thredds_last_smoke_bomb empowered_3
+        { 219166, 216524, 219166 },  // stockade_hm_riot_leaders_whistle empowered_1_hm
+        { 219167, 216529, 219166 },  // stockade_hm_riot_leaders_whistle empowered_1_hm
+        { 219168, 216524, 219168 },  // stockade_hm_riot_leaders_whistle empowered_2_hm
+        { 219169, 216529, 219168 },  // stockade_hm_riot_leaders_whistle empowered_2_hm
+        { 219170, 216524, 219170 },  // stockade_hm_riot_leaders_whistle empowered_3_hm
+        { 219171, 216529, 219170 },  // stockade_hm_riot_leaders_whistle empowered_3_hm
+        { 219172, 216526, 219172 },  // stockade_hm_blade_left_in_the_dark empowered_1_hm
+        { 219173, 216527, 219172 },  // stockade_hm_blade_left_in_the_dark empowered_1_hm
+        { 219174, 216528, 219172 },  // stockade_hm_blade_left_in_the_dark empowered_1_hm
+        { 219175, 216526, 219175 },  // stockade_hm_blade_left_in_the_dark empowered_2_hm
+        { 219176, 216527, 219175 },  // stockade_hm_blade_left_in_the_dark empowered_2_hm
+        { 219177, 216528, 219175 },  // stockade_hm_blade_left_in_the_dark empowered_2_hm
+        { 219178, 216526, 219178 },  // stockade_hm_blade_left_in_the_dark empowered_3_hm
+        { 219179, 216527, 219178 },  // stockade_hm_blade_left_in_the_dark empowered_3_hm
+        { 219180, 216528, 219178 },  // stockade_hm_blade_left_in_the_dark empowered_3_hm
     };
-    inline constexpr std::size_t kCopyCount = 316;
+    inline constexpr std::size_t kCopyCount = 371;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

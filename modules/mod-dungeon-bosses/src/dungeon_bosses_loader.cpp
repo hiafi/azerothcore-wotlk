@@ -248,6 +248,20 @@ void AddSC_zg_hakkar_hard_mode();               // D10H: Aspects (`.dbtest zg ha
 void AddSC_zul_gurub_kit();                     // S0: go_zg_altar, spell_zg_blood_offering
 void AddSC_instance_zulgurub_rework();          // S0: the instance
 void AddSC_dungeon_bosses_zg_commandscript();
+// Stormwind Stockade (map 34): the Stockade skeleton (WP-S0): the bosses (one file per WP, all six bound by S0's
+// dbc-tools files), the hard mode package, the hostage tricks (no AddSC_: the bosses and the hard mode call them), the
+// instance (registered under the stock name instance_the_stockade, replacing the empty stock one; also the guards'
+// AIs npc_stockade_captured_guard, npc_stockade_rescued_guard and npc_stockade_dialogue_guard) and the
+// `.dbtest stockade` shell
+void AddSC_boss_targorr_rework();               // D1: boss_targorr_rework
+void AddSC_boss_bruegal_ironknuckle_rework();   // D2: boss_bruegal_ironknuckle_rework
+void AddSC_boss_dextren_ward_rework();          // D3: boss_dextren_ward_rework
+void AddSC_boss_kam_deepfury_rework();          // D4: boss_kam_deepfury_rework
+void AddSC_boss_hamhock_rework();               // D5: boss_hamhock_rework
+void AddSC_boss_bazil_thredd_rework();          // D6: boss_bazil_thredd_rework (BazilFight.h's registry)
+void AddSC_bazil_hard_mode();                   // D6H: Storm the Room (`.dbtest stockade stormroom`)
+void AddSC_instance_the_stockade_rework();      // S0: the instance and the guards' AIs
+void AddSC_dungeon_bosses_stockade_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -306,6 +320,11 @@ void AddSC_zg_hard_mode_items();            // spell_zg_item_* (Wings of Vengean
                                             // Mark of Arlokk, Shadow Panther, Heartspike, Corrupted Blood, Bulwark of
                                             // the Five Loa, loa aids, Scepter of the Soulflayer, one roll per cast,
                                             // wound on hit)
+
+// Stormwind Stockade gear: the list effects and the three hard mode items
+void AddSC_stockade_items();                // spell_stockade_item_* (Token of the Reprieve, Thandol Span Charge, fuse
+                                            // and blast, Smoke Bomb, Prison Shank, Guard's Lantern, Riot Leader's
+                                            // Whistle, Blade Left in the Dark), npc_stockade_item_riot_guard
 
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
@@ -493,6 +512,14 @@ void Addmod_dungeon_bossesScripts()
     AddSC_zg_hakkar_hard_mode();
     AddSC_zul_gurub_kit();
     AddSC_instance_zulgurub_rework();
+    AddSC_boss_targorr_rework();
+    AddSC_boss_bruegal_ironknuckle_rework();
+    AddSC_boss_dextren_ward_rework();
+    AddSC_boss_kam_deepfury_rework();
+    AddSC_boss_hamhock_rework();
+    AddSC_boss_bazil_thredd_rework();
+    AddSC_bazil_hard_mode();
+    AddSC_instance_the_stockade_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -505,12 +532,13 @@ void Addmod_dungeon_bossesScripts()
     AddSC_gnomer_hard_mode_items();
     AddSC_uldaman_hard_mode_items();
     AddSC_zg_hard_mode_items();
+    AddSC_stockade_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` tables from their AddSC_ functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -523,4 +551,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_gnomer_commandscript();
     AddSC_dungeon_bosses_uldaman_commandscript();
     AddSC_dungeon_bosses_zg_commandscript();
+    AddSC_dungeon_bosses_stockade_commandscript();
 }

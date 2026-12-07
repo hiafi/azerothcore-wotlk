@@ -455,10 +455,51 @@ DRILL_BARS: dict[str, dict] = {
         "group": {},
         "cycle_ms": 44000, "default_cycles": 1, "groups": (10, 20),
     },
+    "stockade-shapes": {
+        # Stormwind Stockade WP-G1 (HANDOFF §3.9 rows 1-7, §7 #34 A: each row gates only its own boss's heroic
+        # sign-off; tags in mod-boss-mechanics src/MechanicDrill.h kStkTag*, 450-479): seven 60 s cycles, one boss a
+        # cycle (`--programs stockade-shapes:7 --duration 420`). Cycle 0, Targorr: Zone/450 the Chop lane, Zone/451
+        # the chained Chops inside an Execution, Soak/452 the shielded part kicked or cut (a do-not-kick bar: 15 a run,
+        # at most 1), Soak/453 the part after the break nobody kicked (15 a run: at most 2). Cycle 1, Bruegal: Stack/454
+        # the cuffed carrier outside 8 yd (a tick a second: 2), Zone/455 the Haymaker. Cycle 2, the heroic chain:
+        # Stack/456 a link at 8, 6 or 5 yd (2), Zone/458 the Haymaker pairs; the 4 yd stage reported (Stack/457,
+        # Zone/459). Cycle 3, Dextren: Soak/460 a Risen reached the guards (45 a run: at most 3), Zone/461 Grave Dust.
+        # Cycle 4, Kam: Soak/462 a spark reached its keg (45 a run: 3), Zone/463 a trail strip (a tick a second: 2),
+        # Zone/464 the bombs, Soak/465 a lit spark (10 a run: 1), Zone/479 a spark's 8 yd keg blast (KD2, R-1-B m-5:
+        # reported, since a drill circle cannot be canceled by the stamp as the live one is). Cycle 5, Hamhock:
+        # Soak/466 a guard nobody caught (30 a run: 2), Zone/467 a body, Spread/468 and Spread/469 the 8 yd and
+        # per-player Static spreads (2). Cycle 6, Bazil in the hall: Zone/470 the smoke (2), Zone/471 the boss in a
+        # cloud on his tank (a tick a second: 2), Zone/472 the marks, Zone/473 the Flurry. Every gated pool takes any
+        # member, the tank included: barred on the reference members too. To be set on the first sweep.
+        "gated": {450: 1, 451: 1, 454: 2, 455: 1, 456: 2, 458: 1, 461: 1, 463: 2, 464: 1, 467: 1, 468: 2, 469: 2,
+                  470: 2, 471: 2, 472: 1, 473: 1},
+        "reported": {457, 459, 479},
+        "cross_specs": 3,
+        "references": {450: 1, 451: 1, 454: 2, 455: 1, 456: 2, 458: 1, 461: 1, 463: 2, 464: 1, 467: 1, 468: 2,
+                       469: 2, 470: 2, 471: 2, 472: 1, 473: 1},
+        "group": {452: 1, 453: 2, 460: 3, 462: 3, 465: 1, 466: 2},
+        "cycle_ms": 60000, "default_cycles": 7,
+    },
+    "stockade-risen": {
+        # Stormwind Stockade WP-G1, §3.9 row 4 (DW1): a descriptor program drill: Drill Adds above the dummy in waves
+        # of two, three and four, each gone after 13 s. No ledger tag: judged by the index's descriptor counters
+        # (msLowerTarget, focusSwitches), so it gates nothing here. One run is 60 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 64000, "default_cycles": 1,
+    },
+    "stockade-duels": {
+        # Stormwind Stockade WP-G1, §3.9 row 8 (the hard mode, reported): a descriptor program drill: a stream of Drill
+        # Adds above the dummy, then Lights Out (`stockade-lights`: one lantern a player, Stack/474 a member out of
+        # its lantern; Frontal/475 the Flurry, no damage on the dummy) with four Drill Copies on the frontal protect
+        # list. Reported only. One run is 60 s plus the 4 s program gap.
+        "gated": {}, "reported": {474, 475}, "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 64000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
-PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass"}
+PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
+                      "stockade-duels"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

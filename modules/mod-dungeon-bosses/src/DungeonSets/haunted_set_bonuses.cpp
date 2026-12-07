@@ -57,6 +57,7 @@
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
+#include "StockadeItemsLogic.h"
 #include "UldamanHardModeItemsLogic.h"
 #include "Unit.h"
 #include "ZealotSetLogic.h"
@@ -812,8 +813,9 @@ public:
     {
         // the Molten set's payouts (Obsidian Shard and the like), the Zealot's (Kennel Call's hound bite), the
         // Scarlet Monastery hard mode items' (Garrison Volley, every tier), the Ragefire Chasm ones' (the Fang's
-        // bite, the Felstorm spin) and the Uldaman ones' (the Waking Stone's trample) are melee or ranged class too:
-        // they never consume it
+        // bite, the Felstorm spin), the Uldaman ones' (the Waking Stone's trample) and the Stormwind Stockade
+        // items' (the Blade's strike, the Whistle guards' Riot Strike) are melee or ranged class too: they never
+        // consume it
         // (the class test comes first: each IsItemSpell scans the copy table)
         if (damage <= 0 || !target || !attacker || !spellInfo || !attacker->IsPlayer())
             return;
@@ -823,7 +825,8 @@ public:
             ZealotSet::kSpellsZealotSet.Contains(spellInfo->Id) ||
             ScarletMonasteryHardModeItems::IsItemSpell(spellInfo->Id) ||
             RagefireChasmHardModeItems::IsItemSpell(spellInfo->Id) ||
-            UldamanHardModeItems::IsItemSpell(spellInfo->Id))
+            UldamanHardModeItems::IsItemSpell(spellInfo->Id) ||
+            StockadeItems::IsItemSpell(spellInfo->Id))
             return;
         Aura* mark = target->GetAura(SPELL_HAUNTING_MARK_DEBUFF, attacker->GetGUID());
         if (!mark)

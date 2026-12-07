@@ -118,6 +118,7 @@ DUNGEON_VFX_SCRIPTS = {
     "stratholme": "patch_stratholme_vfx_models.py",
     "gnomeregan": "patch_gnomeregan_vfx_models.py",
     "uldaman": "patch_uldaman_vfx_models.py",
+    "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
 }
 
 
@@ -1721,6 +1722,78 @@ class ZulGurubIdsTest(unittest.TestCase):
 
     def test_chartitles_block(self):
         self.assertEqual(BLOCKS["chartitles"], {"start": 178, "end": 199})
+
+
+class StockadeGearIdsTest(unittest.TestCase):
+    """Stormwind Stockade gear stage WP-0 (2026-12-05): the `stormwind_stockade_items` reservation, pinned exactly
+    (stormwind-stockade-gear.HANDOFF.md s4). The dungeon build reserves `stormwind_stockade` after it (spells from
+    216540, creatures from 301520; build FACTS-STOCK s8.2) and pins it in its own class; the ladder test below keeps
+    the two apart before that reservation exists (the Zul'Gurub Delusions lesson, build LESSONS P6)."""
+
+    BUILD_SPELL_START = 216540
+    BUILD_CREATURE_START = 301520
+
+    def test_stormwind_stockade_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["stormwind_stockade_items"].items()}
+        self.assertEqual(got, {"spell": (216500, 216539), "creature": (301350, 301354)})
+
+    def test_stormwind_stockade_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "stormwind_stockade_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_stormwind_stockade_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_block_sits_below_the_build_block(self):
+        # the id ladder: gear spells end before the build's first spell, gear creatures before its first creature
+        cfg = RESERVATIONS["stormwind_stockade_items"]
+        self.assertLess(cfg["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(cfg["creature"]["end"], self.BUILD_CREATURE_START)
+        build = RESERVATIONS.get("stormwind_stockade")
+        if build is not None:  # after the build's WP-0 (rebased onto this branch)
+            self.assertEqual(build["spell"]["start"], self.BUILD_SPELL_START)
+            self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
+
+    def test_item_copies_pool_holds_the_first_copy_id(self):
+        # the per-tier copies of the effect spells mint from 219126 (the lock ends at 219125): inside the `more` range
+        self.assertTrue(any(r["start"] <= 219126 <= r["end"] for r in BLOCKS["item_spell_copy"]["more"]))
+
+    def test_minted_item_ids_and_limit_categories_sit_inside_their_blocks(self):
+        # items from 75415 (the lock ends at 75414; about 178 for the gear stage), limit categories from 1142
+        self.assertTrue(BLOCKS["item_minted"]["start"] <= 75415 and 75415 + 250 <= BLOCKS["item_minted"]["end"])
+        self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1142
+                        and 1142 + 20 <= BLOCKS["item_limit_category"]["end"])
+
+
+class StockadeIdsTest(unittest.TestCase):
+    """Stormwind Stockade build WP-0 (2026-12-06): the `stormwind_stockade` reservation, pinned exactly
+    (stormwind-stockade-build.HANDOFF.md s3.3)."""
+
+    def test_stormwind_stockade_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["stormwind_stockade"].items()}
+        self.assertEqual(got, {
+            "spell": (216540, 217039),
+            "creature": (301520, 301619),
+            "gameobject": (301470, 301489),
+            "spellvisual": (90950, 90999),
+            "creaturedisplayinfo": (90950, 90979),
+            "creaturemodeldata": (90950, 90979),
+            "gameobjectdisplayinfo": (90095, 90099),
+            "soundentries": (90181, 90185),
+        })
+
+    def test_stormwind_stockade_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "stormwind_stockade" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_stormwind_stockade_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
 
 
 if __name__ == "__main__":

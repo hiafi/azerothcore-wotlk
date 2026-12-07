@@ -8,9 +8,10 @@ once everything is loaded:
 - `lfg_random(...)`: an LFGDungeons random row (TypeID 6, MapID 0). Server overlay `lfgdungeons_dbc` plus patch-Z.
   `LFGMgr::LoadLFGDungeons` files every non-random row under its Group_Id and a random row draws from its own group, so
   a random needs a group of its own.
-- `lfg_override(...)`: an edit of a STOCK LFGDungeons row (type, group, flags, level window, entrance position): the
-  whole row goes to the overlay and patch-Z over the stock one (the Blackrock Spire build turns Upper Blackrock Spire,
-  a raid-type row the Finder cannot queue, into a dungeon entry so it can be queued and joins Random Classic).
+- `lfg_override(...)`: an edit of a STOCK LFGDungeons row (type, group, flags, level window, faction, entrance
+  position): the whole row goes to the overlay and patch-Z over the stock one (the Blackrock Spire build turns Upper
+  Blackrock Spire, a raid-type row the Finder cannot queue, into a dungeon entry so it can be queued and joins Random
+  Classic; the Stormwind Stockade build opens its Alliance-only row to both factions).
   `last_encounter=` moves the row's final boss (below).
 - `lfg_dungeon(...)`: a NEW normal dungeon row (TypeID 1, Difficulty 0): one more finder entry (a section) of an
   instance map, its texture and description copied from a stock row, filed in a normal group (Classic Dungeons, so it
@@ -34,6 +35,7 @@ entry of that normal row completes on the heroic copy of the new final boss.
     lfg_random(300, "Random Classic Heroic", group=12, like=260, expansion=0, min_level=60, max_level=62)
     lfg_heroic(301, normal=6, group=12)  # Deadmines
     lfg_override(44, type_id=1, group=1, flags=3, min_level=55, max_level=65, position=(98.25, -300.75, 63.1, 4.94))
+    lfg_override(12, faction=-1)  # Stormwind Stockade is listed for both factions (the heroic copy follows)
     lfg_override(30, last_encounter=230)  # BRD - Prison now ends at the Ring of Law (Gerstahn's link is cleared)
     lfg_dungeon(308, "Blackrock Depths - Shadowforge City", map_id=230, like=30, min_level=48, max_level=58,
                 target_level=53, last_encounter=235, position=(595.0, -92.0, -45.0, 0.0))
@@ -145,7 +147,10 @@ def _encounter(label: str, value) -> int:
 OVERRIDE_COLUMNS = {
     "type_id": "TypeID", "group": "Group_Id", "flags": "Flags", "min_level": "MinLevel", "max_level": "MaxLevel",
     "target_level": "Target_Level", "target_level_min": "Target_Level_Min", "target_level_max": "Target_Level_Max",
+    "faction": "Faction",
 }
+# LFGDungeons.dbc Faction (client only: the server ignores it, DBCStructure.h): -1 both factions, 0 Horde, 1 Alliance.
+FACTION_VALUES = (-1, 0, 1)
 
 
 def lfg_override(
@@ -153,10 +158,13 @@ def lfg_override(
     min_level: int | None = None, max_level: int | None = None, target_level: int | None = None,
     target_level_min: int | None = None, target_level_max: int | None = None,
     position: tuple[float, float, float, float] | None = None, last_encounter: int | None = None,
+    faction: int | None = None,
 ) -> dict:
     """An edit of the STOCK LFGDungeons row `dungeon_id`: each argument given replaces that column of the stock row
-    (`type_id` TypeID, `group` Group_Id, `flags` Flags, the level window, the target levels); the rest of the row
-    (names, map, texture, expansion) stays stock. `position` is the entrance `(x, y, z, orientation)` of the row's
+    (`type_id` TypeID, `group` Group_Id, `flags` Flags, the level window, the target levels, `faction` Faction: -1 both
+    factions, 0 Horde, 1 Alliance; client only, the server ignores it, so it opens or closes the entry in the client's
+    Finder list); the rest of the row (names, map, texture, expansion) stays stock. `position` is the entrance
+    `(x, y, z, orientation)` of the row's
     `lfg_dungeon_template`, for a row that has none (the Finder then falls back to the map's entrance areatrigger,
     which a wing of a map shared with another entry cannot use, or to move a stock one).
 
@@ -180,9 +188,13 @@ def lfg_override(
                          f"lfg_random() / lfg_dungeon() / lfg_heroic()); lfg_override edits a stock row")
     values = {"type_id": type_id, "group": group, "flags": flags, "min_level": min_level, "max_level": max_level,
               "target_level": target_level, "target_level_min": target_level_min,
-              "target_level_max": target_level_max}
+              "target_level_max": target_level_max, "faction": faction}
     edits = {name: value for name, value in values.items() if value is not None}
+    if "faction" in edits and (not _plain_int(faction) or faction not in FACTION_VALUES):
+        raise ValueError(f"{label}: faction must be -1 (both), 0 (Horde) or 1 (Alliance), got {faction!r}")
     for name, value in edits.items():
+        if name == "faction":
+            continue
         limit = 255 if "level" in name else 0xFFFFFFFF
         if not _plain_int(value) or not 0 <= value <= limit:
             raise ValueError(f"{label}: {name} must be an int in 0..{limit}, got {value!r}")

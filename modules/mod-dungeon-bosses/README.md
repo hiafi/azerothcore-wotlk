@@ -87,6 +87,11 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitRaid.{h,cpp}` | Engine: `RaidBossAI` (the instanced raid boss frame on `BossAI`), `RaidTest` (test knobs per instance, the live fight) |
 | `src/Kit/DungeonKitSpirit.{h,cpp}` | Engine: `SpiritForm` (spirit form), `AddSC_dungeon_kit_raid` (its unit hook, the knobs' cleanup) |
 | `src/Kit/DungeonKitRaidUnits.{h,cpp}` | Engine: `CarryVehicle` (moving vehicle), `SeenNear` (seen only near), `PowerMeter` (power-bar meter) |
+| `src/Kit/DungeonKitTrailLogic.h` | Pure: `TrailLength`, `NearestOnTrail`, `NearTrail`, `PointAlong`, `TrailSpeedFor`, `TrailWalk` (straight legs) |
+| `src/Kit/DungeonKitGuardLogic.h` | Pure: `GuardBook` (trio, Bound / Free / Dead, duel capacity), `DuelBook` (death timer, oldest duel), `PickDuelGuard`, `HitClock` |
+| `src/Kit/DungeonKitGuards.{h,cpp}` | Engine: `GuardRoster` (friendly guards: factions 35 / 495, threat drop, spots, duels with a timer ring, oldest-duel condition) |
+| `src/Kit/DungeonKitLanternLogic.h` | Pure: `LanternBook` (alive, darkened, light at a spot), `AssignLanterns` (tank nearest the boss, melee with him, no churn) |
+| `src/Kit/DungeonKitLanterns.{h,cpp}` | Engine: `LanternAssigner` (one Stack per lantern for its players, glow aura, `LitCondition`, `ProtectEntries`) |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -202,6 +207,15 @@ so db-import and the dbc-tools replay see one history.
 | `src/Uldaman/UldamanHardModeItemsLogic.h` | Pure: Uldaman item effect ids (214680-214686, 301200), item spell test, march path and steps, knockback rule, Choker school memory, Disk record and replay split |
 | `src/ZulGurub/hard_mode_items.cpp` | Zul'Gurub hard mode item scripts (`spell_zg_item_*`): Wings of Vengeance, the Censer of Serenity and Blessed Ground, the Broodmother's Silk Leggings and Spiderling Bite, Bethekk's Shroud, the Mark of Arlokk and its panther, Heartspike and Corrupted Blood, the Bulwark of the Five Loa and the loa aids, the Scepter of the Soulflayer, and the shared one-roll-per-cast and wound-on-hit procs; `AddSC_zg_hard_mode_items()` |
 | `src/ZulGurub/ZulGurubHardModeItemsLogic.h` | Pure, host-tested by `tests/zul_gurub_hard_mode_items_test.cpp`: Zul'Gurub item effect and creature ids and slices (216420-216499, 301340-301349), the once-per-cast stamp, payout victim rule, Censer heal pick, spiderling and panther stay rules, enemy eligibility, Corrupted Blood jump and spread rules, the loa picker and the Scepter's rolls |
+| `src/Stockade/stockade_items.cpp` | Stormwind Stockade item scripts (`spell_stockade_item_*`): Token of the Reprieve, Thandol Span Charge and its fuse and blast, the Smoke Bomb and its smoke, Prison Shank, the Guard's Lantern, the Riot Leader's Whistle and its guards (Riot Strike), Blade Left in the Dark; `AddSC_stockade_items()` |
+| `src/Stockade/StockadeItemsLogic.h` | Pure, host-tested by `tests/stockade_items_test.cpp`: ids (216500-216539, 301350-301354), `BaseOf` / `IsItemSpell`, one roll per cast, payout filter, heal threshold, fuse and mark ends, boss rule, holdable rule, guard picker, holds (a dead guard holds nothing), Riot Strike rate and guard health, Lantern gate |
+| `src/Stockade/StockadeRework.h` | Pure: entries, 7 states (slot = encounter bit for 0-4; 5 Bruegal, no DBC row; 6 the hard mode kill), data ids, guid keys, slices (216540-217039) and creatures (301520-301619) per WP, points (spawns, the twelve hostage spots, the chain anchors, Bazil's door, the roster spots, the hallway, the dialogue guard), the rescued mask (bit = trio x 3 + guard) and its commit, the trio rules, the Bazil gate, the door roster, Bruegal's roll, the hard mode's offer, verdict and loot bit, rooms (Bazil's leash is Hamhock's hall, s10 #20), props, health, the "STK" save |
+| `src/Stockade/instance_the_stockade_rework.cpp` | Instance (stock name `instance_the_stockade`, replaced at load; the stock one is empty): the respawn veto, the hostages summoned bound and rebuilt at a boss's wipe, the commit at his DONE, Bruegal's saved roll, Bazil's party at Hamhock's DONE and after a restart, the door roster, the hard mode flag (the dialogue guard's gossip), verdict, slot 6 and loot bit; the guards' AIs `npc_stockade_captured_guard`, `npc_stockade_rescued_guard`, `npc_stockade_dialogue_guard` |
+| `src/Stockade/StockadeKit.{h,cpp}` | Glue: `StockadeRework::NoAssist`, leash options, `OnBossPull`, `<Room>FloorBounds`, instance helpers, the hostage helpers (`TrioGuards`, `LivingTrioGuards`, `RescuedGuard`, `ReportHostageLost`, `ReleaseShackles`, `BindHostage`) |
+| `src/Stockade/HostageTricks.h`, `HostageTrick{Execution,Gnaw,KegSpark,Toss}.cpp` | The hostage tricks contract (s3.2 item 10): the Execution (D1), the raise and Gnaw (D3), the keg and spark (D4), the toss (D5), owner-parameterized so the hard mode's lieutenants (D6H) run the bosses' code |
+| `src/Stockade/StockadeTestCommand.{h,cpp}` | The `.dbtest stockade` shell (shell 13 of `kMaxShells` 16), `hostages`, `spawn`, `gate`, `hardmode`, `roster`, `go`, `where`, `slot` and `reset` |
+| `src/Stockade/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D6), each bound by S0's dbc-tools file |
+| `src/Stockade/BazilFight.h`, `bazil_hard_mode.cpp`, `BazilHardModeLogic.h` | D6's hooks for Storm the Room; D6H consumes them |
 | `src/ZulGurub/ZulGurubRework.h` | Pure: entries, 19 states (slots 0-12 the stock data ids, encounter order kept per slot, not bit; 13-18 the hard mode kills of the five priests and Hakkar), data ids (offerings, pull latches, aspects, ladder, summons, GM), DT-RH's encounter pairing, slices and creature ranges per WP, the gameobject block, the loa and the altars, the altar verdicts and texts, `PullArmed`, the aspects, the summon rules, the wave switch `kWave2Bound`, places, the "ZR1" save with the stock "Z G" reader |
 | `src/ZulGurub/instance_zulgurub_rework.cpp` | Instance (stock name, replaced at load; the stock creature, gameobject and spell scripts stay): every stock data id and GetGuidData key (plus the Vilebranch Speaker, Df-18), Arlokk's forcefield, the offerings (heroic, held through wipes, ended by the priest's death or a clean), the pull latch and the hard mode kill slots, Hakkar's aspects and the GM override, the Edge's spell credit at its DONE (Df-17), the one summon path for the Edge and Gahz'ranka with the bodies restored after a reload (Df-16), Hakkar Power retired (ruling 9) |
 | `src/ZulGurub/ZulGurubKit.{h,cpp}` | Glue: `ZgInstance`, `SlotState`, `IsHardModePull`, `AspectMask`, `IsBotPlayer`, `UseAltar`, `SummonEncounter`, `GrantGodslayer`; `go_zg_altar` (the five altars: offer and clean, bots refused, lit while armed) and `spell_zg_blood_offering` (never lethal) |
@@ -234,6 +248,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/gnomeregan_test.cpp`, `tests/gnomer_<boss>_test.cpp` | The Gnomeregan skeleton and each WP |
 | `tests/uldaman_test.cpp`, `tests/uldaman_<boss>_test.cpp` | The Uldaman skeleton and each WP |
 | `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
+| `tests/stockade_test.cpp`, `tests/stockade_<boss>_test.cpp`, `tests/stockade_hard_mode_test.cpp` | The Stormwind Stockade skeleton, each boss and the hard mode |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -485,6 +500,31 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `archaedas` | `info` `state` `wake` `tremor` `harden` `guardians` `warders` `heroic [0\|1]` |
 | `makers` | `state` `reshuffle` `hammer [holy\|arcane]` (the selected player, else a random one) `wall` (start the Wall of Stone, or one more wall) |
 
+## Stormwind Stockade `.dbtest stockade` subcommands
+
+`.dbtest stockade <key> <subcommand>` (GM, map 34). `StockadeTestCommand.cpp`'s header comment gives the arguments;
+`state` adds the rescued mask, the trios, Bruegal's roll, the Bazil gate and the hard mode. A boss's mechanics are
+`.dbtest stockade <boss key> <mechanic>` (the handoff's "`boss <boss> <mechanic>`").
+
+| Key | Subcommands |
+| --- | --- |
+| `hostages` | (none): the mask, each trio and hostage; `mask <0-4095>`: set the committed mask; `kill <0-11>`: kill that bound hostage (counted lost) |
+| `spawn` | `bruegal [present\|absent]`: the saved roll (present respawns him) |
+| `gate` | `[summon\|clear]`: the Bazil gate (Bazil, his Insurgent and Convict, the dialogue guard); `summon` as at Hamhock's DONE |
+| `hardmode` | `[arm\|clear]`: the armed flag (heroic only to arm; never while Bazil fights or is DONE; skips the 9-rescued check) |
+| `roster` | (none): the door roster's Rescued Stockade Guards by bit |
+| `go` | `<landing\|targorr\|bruegal\|westhall\|dextren\|kam\|hamhock\|door\|bazil\|hallway\|marlowe>`: teleport |
+| `where` | (none): the Stockade rooms holding the GM's position, and the props |
+| `slot` | `<slot> <state>`: set a slot's state |
+| `reset` | (none): every slot NOT_STARTED, the mask and the flag 0 (the roll kept), the summons rebuilt, the dead bosses respawned |
+| `targorr` | `info` `state` `chop` `execution` `frenzy` |
+| `bruegal` | `info` `state` `cuff` `haymaker` `shank` `snap` (`spawn bruegal present` brings him up when the roll left him out) |
+| `dextren` | `info` `state` `draught` `dust` (DW5 comes with the guards' deaths: `hostages kill 3`, 4, 5) |
+| `kam` | `info` `state` `light` `lightall` `bombs` `trailbomb` `blow` `shield` `slam` |
+| `hamhock` | `info` `state` `toss` `chain` `crush` `bloodlust` `static` `body` |
+| `bazil` | `info` `state` `rally` `smoke` `dash` `marks` `flurry` `ambush` `cloud` (a cloud under the GM, in his fight) |
+| `stormroom` | `state` `rioter` `lieutenant [headsman\|bottleman\|sapper\|brute]` (default: the next in order) `trick` `marzon` `stalk` `lightsout` `torch`; arm with `hardmode arm` on heroic, then pull Bazil |
+
 ## Zul'Gurub `.dbtest zg` subcommands
 
 `.dbtest zg <key> <subcommand>` (GM, map 309). `ZulGurubTestCommand.h` gives the arguments; `state` adds the
@@ -727,3 +767,36 @@ Tests: `tests/dungeon_kit_test.cpp` (`TestGrowthPlan`, `TestNearestRung`, `TestB
   mirror as the fallback).
 
 Tests: `tests/kit_raid_test.cpp`.
+
+## Kit: guard roster, straight trails, lantern assigner (Stormwind Stockade WP KT-S)
+
+All in `src/Kit/`, namespace `DungeonKit`, each owned by one AI (`Update` from UpdateAI; `Clear` / `Disarm` from Reset,
+JustDied and EnterEvadeMode). Callbacks named `on*` run from the owner's `Update`. BM conditions they hand out capture a
+shared state cell only (never a Unit* or the helper), so a bot's stale descriptor copy stays safe.
+
+- `GuardRoster` (`DungeonKitGuards.h`, pure `DungeonKitGuardLogic.h`): friendly NPCs that fight beside the group (F2,
+  F44-F46). `Track` / `Summon` with an origin trio and a duel capacity (2 for Hamhock's trio); `Bind` (faction 35, not
+  selectable, passive) and `Free` (faction 495, selectable, defensive); `Place` (teleport) and `RunTo` (MovePoint; the
+  spot becomes his home on arrival, `onArrive`). `ShieldFrom(boss)`: every `Update` call drops every guard's threat on
+  that boss to 0 (he never turns on them). Optional `hitPerSec`: a free guard not dueling deals that much per second to
+  a named boss he fights within reach (`DealDamage`, no armor; TG5 45 / 625, HM3 190). Duels: `StartDuel` (the guard
+  and the rioter attack each other, the rioter fixates the guard), a death timer (30 s) drawn as a red BM timer ring
+  (a Decoy donut on the guard, the second duel's ring one step wider), the guard killed when it runs out; a rioter's
+  death frees the guard, a guard's death looses the rioter (`onDuelEnd` with `DuelEnd`). `PickDuelGuard` (rule 43:
+  fewest duels, then nearest), `OldestDuelRioter` and `OldestDuelCondition()` for the kill order entry on the rioter
+  entry. An idle free guard re-aims at the nearest named boss in combat.
+- `CrawlPickupSpec::trail` (`DungeonKitChase.h`, pure `DungeonKitTrailLogic.h`, F21): a crawl along fixed points, one
+  straight `MovePoint` per leg with no path generation, joined at the nearest segment (a spark lit mid-trail walks the
+  rest), stepped on every `Update` call (a bend costs at most one map update), `reach` measured along the trail.
+  `TrailSpeedFor(length, 8000)` gives Kam's 8 s run; `NearTrail(points, landing, 1)` his bomb rule. Pickups without a
+  trail behave as before.
+- `LanternAssigner` (`DungeonKitLanterns.h`, pure `DungeonKitLanternLogic.h`, F53, F54, section 7 #23 A): lanterns on
+  units (the living guards, 5 yd, 8 yd for Dextren's); every 250 ms, and on the next `Update` after `AddLantern`,
+  `RemoveLantern` or `Darken` (6 s), each living player is sent to a usable lantern by one persistent registry Stack per lantern whose
+  carriers are the players sent there: the tank to the lantern nearest the boss (3 yd hysteresis, so the boss is
+  brought into light), the melee with him, the others kept where they are while their lantern holds and has room
+  (`perLantern` 2), else the nearest with room. `litAura` (optional) is kept on usable lanterns only. `LitCondition()`
+  and `ProtectEntries()` (BM-S `FrontalProtectEntry::ForUnit` per lantern) read the assigner's own usable set, so the
+  bots' frontal protect list and the light assignment always agree on which lanterns are alive and lit.
+
+Tests: `tests/kit_stockade_test.cpp`.

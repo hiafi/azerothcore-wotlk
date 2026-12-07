@@ -879,6 +879,12 @@ class CreatureModelTest(unittest.TestCase):
         self.assertEqual((row["Idx"], row["DisplayScale"], row["Probability"]), (1, 0.5, 0.3))
         self.assertEqual(row["id"], "300170:1")
 
+    def test_a_fifth_model_is_refused(self):
+        # creature_template_model_chk_1 (Idx <= 3) failed the Stormwind Stockade db-import on a fifth model.
+        _load_creature('from lib.dsl.registry import creature_model\ncreature_model(300170, 11686, idx=3)\n')
+        with self.assertRaisesRegex(ValueError, "creature_template_model_chk_1"):
+            _load_creature('from lib.dsl.registry import creature_model\ncreature_model(300170, 11686, idx=4)\n')
+
 
 class MergeNpcDeclarationsTest(unittest.TestCase):
     """`generate._merge_npc_declarations`: source/npcs/ folds into the class registry's dict."""
