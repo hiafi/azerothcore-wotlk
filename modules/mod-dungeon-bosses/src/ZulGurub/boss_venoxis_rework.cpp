@@ -284,6 +284,8 @@ struct boss_venoxis_rework : public DungeonKit::RaidBossAI, public VenoxisFight
         // BR-VJ ruling 1: the nobody-inside evade counts the room below the shelf to its entrance (normal and heroic).
         DungeonKit::ArenaGuardOptions leash = DungeonKit::LeashPreset("zg venoxis arena");
         leash.noTargetInsideArena = LeashRoomArena();
+        leash.bossLeashArena = LeashRoomArena();                // ruling 1 again: run tr-20261207-081100-1 had him
+                                                                // chase onto the room floor (z 34.2) and evade at 100%
         leash.noTargetInsideZoneName = "shelf+room";
         _arena.Configure(ShelfArena(), std::move(leash));
     }
@@ -645,8 +647,9 @@ protected:
         bool const heroic = RaidBossAI::Heroic();
         _f.poisonNovaEvery = ZgVenoxis::PoisonNovaEveryMs(heroic);
         _arena.Engage(me);
-        Log("leash", Acore::StringFormat("zone={} nobody_inside_ms={}", _arena.Options().noTargetInsideZoneName,
-            _arena.Options().evadeNoTargetInsideMs));
+        Log("leash", Acore::StringFormat("zone={} nobody_inside_ms={} boss_leash={}",
+            _arena.Options().noTargetInsideZoneName, _arena.Options().evadeNoTargetInsideMs,
+            _arena.Options().bossLeashArena ? "shelf+room" : "shelf"));
 
         if (HardMode())
         {

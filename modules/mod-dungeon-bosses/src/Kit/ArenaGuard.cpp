@@ -99,6 +99,13 @@ namespace DungeonKit
         return o && _arena.Contains(PlaneOf(o), o->GetPositionZ());
     }
 
+    bool ArenaGuard::BossInsideLeash(Creature const* boss) const
+    {
+        if (!_options.bossLeashArena)
+            return Contains(boss);
+        return boss && _options.bossLeashArena->Contains(PlaneOf(boss), boss->GetPositionZ());
+    }
+
     bool ArenaGuard::Grippable(Creature const* boss, Unit const* unit) const
     {
         return unit && unit->IsInWorld() && unit->IsAlive() && unit->IsInMap(boss) && !unit->IsTotem()
@@ -164,7 +171,7 @@ namespace DungeonKit
         _checkMs = 0;
 
         if (_options.evadeWhenBossOff
-            && _leash.Update(Contains(boss), _options.leashSkipAirborne
+            && _leash.Update(BossInsideLeash(boss), _options.leashSkipAirborne
                 && (boss->HasUnitState(UNIT_STATE_JUMPING) || boss->IsFalling()), elapsed, _options.bossGraceMs))
         {
             _leash.Reset();

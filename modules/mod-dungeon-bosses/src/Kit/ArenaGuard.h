@@ -82,10 +82,13 @@ namespace DungeonKit
         // "hold at the edge, evade after 10 s with no target inside", for an arena with no grips).
         uint32 evadeNoTargetInsideMs = 0;
         // With evadeNoTargetInsideMs: a wider zone that also counts as inside for that evade only (Venoxis's room
-        // below his shelf, ZG BR-VJ); the grips, the hold, the switch and the boss's own leash keep the arena. Unset:
-        // the arena alone. `noTargetInsideZoneName` names it in the log lines.
+        // below his shelf, ZG BR-VJ); the grips, the hold and the switch keep the arena (the boss's own leash too,
+        // unless bossLeashArena). Unset: the arena alone. `noTargetInsideZoneName` names it in the log lines.
         std::optional<Arena> noTargetInsideArena;
         std::string noTargetInsideZoneName = "arena";
+        // With evadeWhenBossOff: a wider zone the boss's own leash uses instead of the arena (Venoxis's shelf plus
+        // the room below it, ZG ruling 1). Unset: the arena. The grips, the hold and the switch keep the arena.
+        std::optional<Arena> bossLeashArena;
         uint32 gripSpell = 0;                                   // the look the boss casts on a gripped unit (0: none)
         float jumpSpeedXY = 25.f;
         float minJumpSpeedZ = 8.f;                              // a short grip still arcs
@@ -152,6 +155,7 @@ namespace DungeonKit
         void Reset();
 
         bool Contains(WorldObject const* o) const;
+        bool BossInsideLeash(Creature const* boss) const;   // bossLeashArena when set, else the arena
         bool Grippable(Creature const* boss, Unit const* unit) const;
         bool Holding() const { return _holding; }
         // True from a deferred pull (pullGraceMs) until its grip has run.
