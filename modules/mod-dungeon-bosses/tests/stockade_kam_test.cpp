@@ -1,8 +1,9 @@
 // Host tests for KamLogic.h (Stormwind Stockade D4, Kam Deepfury (1666)): the trails and the trail 2 bend, the 1 yd
 // point-to-segment bomb rule, the spark speed per heroic round and its floor, the Singed convention and the heroic
 // Singed schedule, the keg blast and burning floor sets, the bomb count, the shield's front half, the beat clocks, the
-// park, the spell slice, and the Slam against the bombs (R-1-B M-1, m-1, m-2: the rules, the two cadences, and the
-// boss file's pins). Handoff section 5 `stockade_kam_test`.
+// park, the spell slice, the Slam against the bombs (R-1-B M-1, m-1, m-2: the rules, the two cadences, and the
+// boss file's pins), and the burning trail's strip against the stamp claim (CLEAR1 DIAG Q4). Handoff section 5
+// `stockade_kam_test`.
 #include "../src/Stockade/KamLogic.h"
 #include "check.h"
 #include <cmath>
@@ -366,6 +367,33 @@ namespace
         std::size_t const volley = text.find("Volley(\"timer\");");
         CHECK(slam != std::string::npos && volley != std::string::npos && slam < volley);
     }
+
+    // CLEAR1 DIAG Q4 (every claim "not-reached", all three guards dead): beside a binding strip the bots' margins leave
+    // no spot inside the stamp's touch, so a burning trail's strip binds nobody. The boss file re-draws a trail's strip
+    // when its spark starts (binds nobody) and when it is stamped (binds again).
+    void TestStripsAndStamp()
+    {
+        CHECK(!ClaimClearsStrip(Tune::kSparkTouchYd, Tune::kTrailWidthYd, Tune::kBotMarginYd));
+        CHECK(ClaimClearsStrip(4.f, Tune::kTrailWidthYd, Tune::kBotMarginYd));
+        CHECK(ClaimClearsStrip(Tune::kSparkTouchYd, Tune::kTrailWidthYd, 0.f));     // G1's model had no margins
+        CHECK(StripBinds(false) && !StripBinds(true));
+
+        std::string const text = ReadBossFile();
+        CHECK(text.find("bool const binds = StripBinds(_kegs[i].lit);") != std::string::npos);
+        CHECK(text.find("nobody.roles = BossMechanics::Role::None;") != std::string::npos);
+        CHECK(text.find("ref.Eligible(nobody);") != std::string::npos);
+        std::size_t const lit = text.find("_kegs[i].lit = true;\n        DrawStrip(i);");
+        CHECK(lit != std::string::npos);
+        std::size_t const saved = text.find("++_stamped;");
+        std::size_t const redraw = text.find("DrawStrip(i);   // lightable again");
+        CHECK(saved != std::string::npos && redraw != std::string::npos && saved < redraw);
+        // Every strip goes through DrawStrip (one Line registration in the file).
+        std::size_t lines = 0;
+        for (std::size_t at = text.find("Mechanic::Line("); at != std::string::npos;
+            at = text.find("Mechanic::Line(", at + 1))
+            ++lines;
+        CHECK(lines == 1);
+    }
 }
 
 int main()
@@ -382,5 +410,6 @@ int main()
     TestShieldAndClocks();
     TestSlamAgainstBombs();
     TestBossFilePins();
+    TestStripsAndStamp();
     return Report("stockade_kam_test");
 }

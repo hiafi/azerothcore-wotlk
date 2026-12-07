@@ -495,6 +495,7 @@ public:
 
         void Watch()
         {
+            HoldBruegalAbsent();
             for (uint32 trio = 0; trio < kTrioCount; ++trio)
                 RefreshTrio(trio);
             RefreshBazilParty("watch");
@@ -507,6 +508,18 @@ public:
         uint32 RollBruegal()
         {
             return DungeonKit::RollOnce(this, DATA_BRUEGAL_ROLL, kBruegalPresentPct);
+        }
+
+        // The backstop of his own Reset (CLEAR1 DIAG Q3): an absent roll never leaves a living Bruegal standing out of
+        // combat, whatever cancelled the despawn queued at his create.
+        void HoldBruegalAbsent()
+        {
+            Creature* bruegal = GetCreature(kGuidBossBase + BOSS_BRUEGAL);
+            if (!bruegal || !bruegal->IsInWorld()
+                || !BruegalDespawnNow(_bruegalRoll, Slot(BOSS_BRUEGAL), bruegal->IsAlive(), bruegal->IsInCombat()))
+                return;
+            DungeonKit::LogMechanic(kLogDungeon, "bruegal", "roll", "absent (despawned at watch)");
+            bruegal->DespawnOrUnsummon();
         }
 
         void GmBruegal(uint32 data)

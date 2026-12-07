@@ -12,7 +12,8 @@
  *   LeashOptions          the arena guard of a Stockade boss: the arena leash, no grips (the kit's LeashPreset);
  *                         only the group keeps him fighting (kLeashPlayerSideOnly, kLeashNoPlayersMs).
  *   OnBossPull            the pull line: "stockade-build <boss> pull health=<max> heroic=<0|1> hardmode=<0|1>".
- *   <Room>FloorBounds     the bots' hard bounds (`.Within(...)`, section 3.5 rule 14): a room's arena with its z band.
+ *   <Room>FloorBounds     the bots' hard bounds (`.Within(...)`, section 3.5 rule 14): a room's arena with its z band,
+ *                         Strict for Kam, Hamhock and Bazil (FloorBoundsStrict: a bot outside walks in).
  *   Instance helpers      StockadeInstance (the instance or nullptr off map 34), SlotState, RescuedMask,
  *                         IsHardModeArmed.
  *   Hostage helpers       HostageGuard / TrioGuards / LivingTrioGuards (by HostageBit through GetGuidData, never by
@@ -66,6 +67,8 @@ namespace StockadeRework
 
     // The bots' bounds of a room (polygons and circles of the arena, with their z bands).
     BossMechanics::SpotBounds BoundsOf(Arena const& arena);
+    // A slot's room (ArenaFor), Strict where FloorBoundsStrict (StockadeRework.h) says so: Kam, Hamhock, Bazil.
+    BossMechanics::SpotBounds FloorBoundsOf(uint32 slot);
     BossMechanics::SpotBounds TargorrFloorBounds();
     BossMechanics::SpotBounds BruegalFloorBounds();
     BossMechanics::SpotBounds DextrenFloorBounds();     // the chamber and the west hall

@@ -100,6 +100,21 @@ struct boss_bruegal_ironknuckle_rework : public BossAI
         Cleanup();
         if (me->IsAlive())
             me->SetFullHealth();    // rule 47 (RB-71)
+        HoldAbsentRoll();           // after _Reset: its KillAllEvents cancels a despawn queued before it
+    }
+
+    // Section 3.2 item 7 (CLEAR1 DIAG Q3): an absent roll keeps him away. The instance's despawn at his create is a
+    // queued event that _Reset cancels on his first update; this queues it again (the instance's watch backs it up).
+    void HoldAbsentRoll()
+    {
+        InstanceScript* stockade = StockadeInstance(me);
+        if (!stockade || !me->IsInWorld())
+            return;
+        if (!BruegalDespawnNow(stockade->GetData(DATA_BRUEGAL_ROLL), SlotState(stockade, BOSS_BRUEGAL), me->IsAlive(),
+            me->IsInCombat()))
+            return;
+        DungeonKit::LogMechanic(kLogDungeon, kKey, "roll", "absent (despawned at reset)");
+        me->DespawnOrUnsummon(Milliseconds(kBruegalDespawnDelayMs));
     }
 
     void JustEngagedWith(Unit* who) override

@@ -535,6 +535,14 @@ namespace StockadeRework
         return roll == DungeonKit::Roll::Absent && bruegalSlot != DungeonKit::State::Done;
     }
 
+    // CLEAR1 DIAG Q3: the create-time despawn is an event on his own queue, and BossAI::_Reset (KillAllEvents) on his
+    // first update cancels it, so an absent roll never held. His Reset() queues it again after _Reset, and the
+    // instance's watch is the backstop: a living Bruegal out of combat goes while the roll hides him.
+    constexpr bool BruegalDespawnNow(std::uint32_t roll, std::uint32_t bruegalSlot, bool alive, bool inCombat)
+    {
+        return alive && !inCombat && BruegalHidden(roll, bruegalSlot);
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // The hard mode (section 3.2 item 6, section 3.7, rulings 32, 33, s7 #13 A; RB-24): the gossip arms the flag
     // (saved) -> Bazil's pull: D6 sends the verdict -> armed -> the loot bit at the verdict -> slot 6 at his kill.
@@ -652,6 +660,17 @@ namespace StockadeRework
         arena.Add(BazilChamberRegion());
         arena.Add(ArenaRegion::Circle(kBazilDoor.XY(), kBazilDoorNeckRadius, -37.f, -30.f));
         return arena;
+    }
+
+    // The bots' floor bounds of a slot are Strict (BM SpotBounds::Strict: a bot standing outside walks in, and a
+    // Fallback ranks a spot outside as one more broken rule) where the fight only works with the party on the floor:
+    // Kam (his bombs pick players in the room, a Fallback walked a bot out onto the corridor's trash) and Hamhock's
+    // hall (Hamhock and Bazil, and the hard mode in it: their chains, catches, Crushes and marks pick players on the
+    // floor; CLEAR1 DIAG: four bots held in the corridor and the tank fought alone). Targorr, Bruegal and Dextren stay
+    // loose: their beats pick from the threat list (Bruegal's cuffs from his cell), and the clear killed each of them.
+    constexpr bool FloorBoundsStrict(std::uint32_t slot)
+    {
+        return slot == BOSS_KAM || slot == BOSS_HAMHOCK || slot == BOSS_BAZIL || slot == BOSS_STORM_THE_ROOM;
     }
 
     // The arena of a slot (the hard mode is Bazil's).

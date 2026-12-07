@@ -65,12 +65,21 @@ namespace StockadeRework
         return bounds;
     }
 
-    BossMechanics::SpotBounds TargorrFloorBounds() { return BoundsOf(TargorrArena()); }
-    BossMechanics::SpotBounds BruegalFloorBounds() { return BoundsOf(BruegalArena()); }
-    BossMechanics::SpotBounds DextrenFloorBounds() { return BoundsOf(DextrenArena()); }
-    BossMechanics::SpotBounds KamFloorBounds() { return BoundsOf(KamArena()); }
-    BossMechanics::SpotBounds HamhockFloorBounds() { return BoundsOf(HamhockArena()); }
-    BossMechanics::SpotBounds BazilFloorBounds() { return BoundsOf(BazilArena()); }
+    // A slot's room, Strict where FloorBoundsStrict says the party belongs on the floor (CLEAR1 DIAG cause 1).
+    BossMechanics::SpotBounds FloorBoundsOf(uint32 slot)
+    {
+        BossMechanics::SpotBounds bounds = BoundsOf(ArenaFor(slot));
+        if (FloorBoundsStrict(slot))
+            bounds.Strict();
+        return bounds;
+    }
+
+    BossMechanics::SpotBounds TargorrFloorBounds() { return FloorBoundsOf(BOSS_TARGORR); }
+    BossMechanics::SpotBounds BruegalFloorBounds() { return FloorBoundsOf(BOSS_BRUEGAL); }
+    BossMechanics::SpotBounds DextrenFloorBounds() { return FloorBoundsOf(BOSS_DEXTREN); }
+    BossMechanics::SpotBounds KamFloorBounds() { return FloorBoundsOf(BOSS_KAM); }
+    BossMechanics::SpotBounds HamhockFloorBounds() { return FloorBoundsOf(BOSS_HAMHOCK); }
+    BossMechanics::SpotBounds BazilFloorBounds() { return FloorBoundsOf(BOSS_BAZIL); }
 
     InstanceScript* StockadeInstance(WorldObject const* o)
     {

@@ -319,10 +319,14 @@ namespace StockadeKam
         std::uint32_t constexpr kSlamBombGuardMs = kSlamStunMs + kSlamGuardMarginMs;
 
         // The trail strips (F22): a persistent white 2 yd line on every trail for the fight, a tick a second, no
-        // damage, every player (a stamper takes the spark from beside it: the 2 yd touch reaches its middle).
+        // damage, every player while the trail is lightable (StripBinds: a burning trail's strip binds nobody, so the
+        // stamper stands on it; beside it the bots' margins leave no spot inside the touch, ClaimClearsStrip).
         float constexpr kTrailWidthYd = 2.f;
         std::uint32_t constexpr kTrailTickMs = 1000;
         std::uint32_t constexpr kTrailLifeMs = 900000;
+        // The bots' region margin (BM BossMechanics.Bots.SafetyMarginYd, default 0.75): a bot plans its claim spot this
+        // far inside the claim and its spots this far outside a zone (ClaimClearsStrip).
+        float constexpr kBotMarginYd = 0.75f;
 
         // The bots' park (re-registered before it ends) and the kegs' watch (out of combat too: room dressing).
         std::uint32_t constexpr kParkMs = 120000;
@@ -400,6 +404,20 @@ namespace StockadeKam
     constexpr std::uint32_t BlastWarnMs(std::uint32_t runMs)
     {
         return SparkWaitMs(runMs) + runMs + Tune::kBlastMarginMs;
+    }
+
+    // F22 and the stamp (CLEAR1 DIAG Q4): can a bot stand in its stamp claim (the touch less the margin, round the
+    // spark on the trail's middle) and still keep off a binding strip (half its width plus the margin)?
+    constexpr bool ClaimClearsStrip(float touchYd, float widthYd, float marginYd)
+    {
+        return touchYd - marginYd > widthYd * 0.5f + marginYd;
+    }
+
+    // A trail's strip keeps the players off it (binds) only while a bomb could light it: not while its own spark runs
+    // (a burning trail is not lightable), so the stamper may stand on it. The strip still draws.
+    constexpr bool StripBinds(bool lit)
+    {
+        return !lit;
     }
 
     // KD3: a spark lit by a bomb starts away from its trail's start (more than 1 yd along it).

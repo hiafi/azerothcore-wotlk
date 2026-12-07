@@ -31,9 +31,9 @@
  *
  * Beats are timers (rule 11, NextDue); nothing holds the bombs (Light the Trail's bar is the only cast and the throws
  * are triggered), so the restart offset of every beat is its own cadence (RB-66). The bots' tank holds him off the
- * trails (a tank-only Park at kParkSpot). Every firing logs one INFO line "stockade-build kam <mechanic> ...";
- * `.dbtest stockade kam <mechanic>` fires one (light, lightall, bombs, trailbomb, blow, shield, slam) and `state`
- * prints the clocks and the kegs.
+ * trails (a tank-only Park at kParkSpot); a burning trail's strip binds nobody (StripBinds). Every firing logs one
+ * INFO line "stockade-build kam <mechanic> ..."; `.dbtest stockade kam <mechanic>` fires one (light, lightall, bombs,
+ * trailbomb, blow, shield, slam) and `state` prints the clocks and the kegs.
  */
 
 #include "ArenaGuard.h"
@@ -353,6 +353,8 @@ struct boss_kam_deepfury_rework : public BossAI
         if (outcome == HostageTricks::Outcome::Saved)
         {
             ++_stamped;
+            if (_engaged)
+                DrawStrip(i);   // lightable again: the strip binds again
             return;
         }
         KegBlown(i);
@@ -577,20 +579,33 @@ private:
     void DrawTrails()
     {
         for (std::size_t i = 0; i < kKegCount; ++i)
+            DrawStrip(i);
+    }
+
+    // Trail i's white strip, drawn again whenever its spark starts or is stamped. While a spark runs on it the strip
+    // binds nobody (StripBinds, CLEAR1 DIAG Q4): a burning trail cannot be lit again, and the stamper's claim lies
+    // wholly on the strip (ClaimClearsStrip), so a binding strip left every claim "not-reached". It still draws.
+    void DrawStrip(std::size_t i)
+    {
+        ClearStrip(i);
+        if (_kegs[i].blown)
+            return;
+        bool const binds = StripBinds(_kegs[i].lit);
+        std::span<Vec2 const> const pts = kTrails[i].Points();
+        for (std::size_t s = 0; s + 1 < pts.size(); ++s)
         {
-            ClearStrip(i);
-            if (_kegs[i].blown)
-                continue;
-            std::span<Vec2 const> const pts = kTrails[i].Points();
-            for (std::size_t s = 0; s + 1 < pts.size(); ++s)
+            MechanicRef ref = Mechanic::Line(me, BossMechanics::Anchor(OnFloor(pts[s])),
+                BossMechanics::Anchor(OnFloor(pts[s + 1])), Tune::kTrailWidthYd, Ms(Tune::kTrailTickMs));
+            ref.Persistent(Ms(Tune::kTrailLifeMs), Ms(Tune::kTrailTickMs)).Damage(0.f).NoFillTimer().Crossable()
+                .Color(BossMechanics::Color::White).Within(_bounds).Tag(TAG_TRAIL);
+            if (!binds)
             {
-                MechanicRef ref = Mechanic::Line(me, BossMechanics::Anchor(OnFloor(pts[s])),
-                    BossMechanics::Anchor(OnFloor(pts[s + 1])), Tune::kTrailWidthYd, Ms(Tune::kTrailTickMs));
-                ref.Persistent(Ms(Tune::kTrailLifeMs), Ms(Tune::kTrailTickMs)).Damage(0.f).NoFillTimer().Crossable()
-                    .Color(BossMechanics::Color::White).Within(_bounds).Tag(TAG_TRAIL);
-                if (ref.Handle())
-                    _kegs[i].strip.push_back(ref.Handle());
+                BossMechanics::Eligibility nobody;
+                nobody.roles = BossMechanics::Role::None;   // BM's "nobody: never a hazard, never hits"
+                ref.Eligible(nobody);
             }
+            if (ref.Handle())
+                _kegs[i].strip.push_back(ref.Handle());
         }
     }
 
@@ -716,6 +731,7 @@ private:
         if (!TrickFor(_sparkMs).Light(guard, KegSpot(i), OnFloor(from)))
             return false;
         _kegs[i].lit = true;
+        DrawStrip(i);       // burning: the strip binds nobody while the spark runs (StripBinds)
         if (throwMatch)
             if (TempSummon* stalker = me->SummonCreature(NPC_FIRE_STALKER, OnFloor(from), TEMPSUMMON_TIMED_DESPAWN,
                 Tune::kBombStalkerMs))

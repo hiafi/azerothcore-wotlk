@@ -33,8 +33,8 @@
  *   Death      the instance commits the trio and summons Bazil's party (the gate): nothing here. Every registry shape,
  *              body prop, walk and player aura of his goes with the fight (s10 #20: Bazil fights on this floor next).
  *
- * Every firing logs one INFO line "stockade-build hamhock <mechanic> ..."; `.dbtest stockade hamhock <mechanic>` fires
- * one (toss, chain, crush, bloodlust, static, body) and `state` prints the fight.
+ * Every firing logs one INFO line "stockade-build hamhock <mechanic> ... hp=<his health %> t=<fight s>"; `.dbtest
+ * stockade hamhock <mechanic>` fires one (toss, chain, crush, bloodlust, static, body) and `state` prints the fight.
  */
 
 #include "ArenaGuard.h"
@@ -83,11 +83,6 @@ namespace
         return Milliseconds(ms);
     }
 
-    void LogHh(char const* mechanic, std::string const& detail = {})
-    {
-        DungeonKit::LogMechanic(kLogDungeon, kKey, mechanic, detail);
-    }
-
     bool CountsAsPlayer(Player const* player)
     {
         return player && player->IsInWorld() && player->IsAlive() && !player->IsGameMaster();
@@ -105,6 +100,14 @@ struct boss_hamhock_rework : public BossAI
         : BossAI(creature, BOSS_HAMHOCK), _arena(HamhockArena(), LeashOptions(kKey)), _hall(HamhockArena()),
         _bounds(HamhockFloorBounds())
     {
+    }
+
+    // Every line carries his health and the fight clock, as Targorr's and Bruegal's do (CLEAR1 DIAG: a clear reads
+    // his DPS progress from them).
+    void LogHh(char const* mechanic, std::string const& detail = {}) const
+    {
+        DungeonKit::LogMechanic(kLogDungeon, kKey, mechanic, Acore::StringFormat("{}{}hp={:.1f} t={:.1f}", detail,
+            detail.empty() ? "" : " ", me->GetHealthPct(), float(_now) / 1000.f));
     }
 
     void Reset() override

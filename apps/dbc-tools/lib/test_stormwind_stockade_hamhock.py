@@ -203,7 +203,7 @@ class HamhockTest(unittest.TestCase):
         self.assertTrue(int(prop["unit_flags"]) & 0x02000000)   # not selectable
         self.assertTrue(int(prop["unit_flags"]) & 0x2)          # not attackable
         self.assertEqual(int(prop["lootid"]), 0)
-        self.assertEqual(sorted(int(m["CreatureDisplayID"]) for m in self.models), sorted(visuals.DISPLAY_INMATES))
+        self.assertEqual(sorted(int(m["CreatureDisplayID"]) for m in self.models), sorted(visuals.DISPLAY_INMATES[:4]))
         self.assertRegex(self.header, r"NPC_DEAD_INMATE\s*=\s*301525")
 
     # --- the texts ----------------------------------------------------------------------------------------------------

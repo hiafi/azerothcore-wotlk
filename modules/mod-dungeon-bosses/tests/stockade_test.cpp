@@ -531,6 +531,64 @@ namespace
     }
 
     // The hostage tricks: one stub file per trick, each defining its factory (HostageTricks.h); the boss WPs own them.
+    // CLEAR1 DIAG cause 1: the party stood in the corridor outside Hamhock's hall on non-strict bounds and the tank
+    // fought alone. Hamhock's, Bazil's (the same hall) and Kam's floor bounds are Strict (a bot outside walks in);
+    // the DIAG's corridor spots are outside the hall, its tank's spot inside.
+    void TestStrictFloors()
+    {
+        CHECK(FloorBoundsStrict(BOSS_HAMHOCK) && FloorBoundsStrict(BOSS_BAZIL) && FloorBoundsStrict(BOSS_KAM));
+        CHECK(FloorBoundsStrict(BOSS_STORM_THE_ROOM));
+        CHECK(!FloorBoundsStrict(BOSS_TARGORR) && !FloorBoundsStrict(BOSS_BRUEGAL) && !FloorBoundsStrict(BOSS_DEXTREN));
+        for (Vec2 const p : { Vec2{ 113.6f, -89.9f }, Vec2{ 119.1f, -82.7f }, Vec2{ 118.1f, -83.6f },
+            Vec2{ 116.9f, -78.0f }, Vec2{ 105.6f, -63.9f } })
+            CHECK(!HamhockArena().Contains(p, -33.9f) && !BazilArena().Contains(p, -33.9f));
+        CHECK(HamhockArena().Contains(Vec2{ 110.8f, -96.2f }, -33.9f));     // the tank at the engage
+        CHECK(!KamArena().Contains(Vec2{ 100.2f, -62.6f }, -34.9f));       // the Fallback onto the Convicts
+        std::string const kit = ReadFile(SourceDir() / "StockadeKit.cpp");
+        CHECK(Count(kit, "if (FloorBoundsStrict(slot))") == 1 && Count(kit, "bounds.Strict();") == 1);
+        for (char const* slot : { "BOSS_TARGORR", "BOSS_BRUEGAL", "BOSS_DEXTREN", "BOSS_KAM", "BOSS_HAMHOCK",
+            "BOSS_BAZIL" })
+            CHECK(Count(kit, std::string("return FloorBoundsOf(") + slot + ");") == 1);
+    }
+
+    // CLEAR1 DIAG Q3: an absent roll left him up in every instance (BossAI::_Reset cancels the despawn queued at his
+    // create). His Reset queues it again after _Reset; the instance's watch backs it up.
+    void TestBruegalAbsentHolds()
+    {
+        namespace R = DungeonKit::Roll;
+        for (std::uint32_t state : { S::NotStarted, S::InProgress, S::Fail, S::Done, S::Special })
+        {
+            CHECK(BruegalDespawnNow(R::Absent, state, true, false) == (state != S::Done));
+            CHECK(!BruegalDespawnNow(R::Absent, state, true, true));    // never mid-fight (a GM flip)
+            CHECK(!BruegalDespawnNow(R::Absent, state, false, false));  // already gone
+            CHECK(!BruegalDespawnNow(R::Present, state, true, false));
+            CHECK(!BruegalDespawnNow(R::Unrolled, state, true, false));
+        }
+        std::string const boss = ReadFile(SourceDir() / "boss_bruegal_ironknuckle_rework.cpp");
+        std::size_t const reset = boss.find("void Reset() override");
+        std::size_t const base = boss.find("_Reset();", reset);
+        std::size_t const hold = boss.find("HoldAbsentRoll();", reset);
+        std::size_t const end = boss.find("void HoldAbsentRoll()", reset);
+        CHECK(reset != std::string::npos && base < hold && hold < end);
+        CHECK(Count(boss, "BruegalDespawnNow(stockade->GetData(DATA_BRUEGAL_ROLL), SlotState(stockade, BOSS_BRUEGAL)")
+            == 1);
+        CHECK(Count(boss, "me->DespawnOrUnsummon(Milliseconds(kBruegalDespawnDelayMs));") == 1);
+        std::string const inst = ReadFile(SourceDir() / "instance_the_stockade_rework.cpp");
+        std::size_t const watch = inst.find("void Watch()");
+        CHECK(watch != std::string::npos && inst.find("HoldBruegalAbsent();", watch) < inst.find("RefreshTrio", watch));
+        CHECK(Count(inst, "BruegalDespawnNow(_bruegalRoll, Slot(BOSS_BRUEGAL), bruegal->IsAlive(), "
+            "bruegal->IsInCombat())") == 1);
+    }
+
+    // CLEAR1 DIAG fix 3: every Hamhock line carries his health and the fight clock, as Bruegal's do.
+    void TestHamhockLogLine()
+    {
+        std::string const text = ReadFile(SourceDir() / "boss_hamhock_rework.cpp");
+        CHECK(Count(text, "void LogHh(char const* mechanic, std::string const& detail = {}) const") == 1);
+        CHECK(Count(text, "\"{}{}hp={:.1f} t={:.1f}\"") == 1);
+        CHECK(Count(text, "DungeonKit::LogMechanic(") == 1);  // every line goes through LogHh
+    }
+
     void TestHostageTrickStubs()
     {
         std::filesystem::path const dir = SourceDir();
@@ -567,5 +625,8 @@ int main()
     TestNoAssistInEveryBossFile();
     TestInstanceSource();
     TestHostageTrickStubs();
+    TestStrictFloors();
+    TestBruegalAbsentHolds();
+    TestHamhockLogLine();
     return Report("stockade_test");
 }
