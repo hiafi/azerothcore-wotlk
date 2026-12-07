@@ -248,7 +248,10 @@ tests=(
   dire_maul_hydrospawn_test
   dire_maul_lethtendris_test
   dire_maul_alzzin_test
+  dire_maul_alzzin_hard_mode_test
   dire_maul_tendris_test
+  dire_maul_illyanna_test
+  dire_maul_kalendris_test
 )
 
 status=0

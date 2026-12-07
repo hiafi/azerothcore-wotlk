@@ -521,11 +521,47 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 44000, "default_cycles": 1,
     },
+    "dire-maul-west-shapes": {
+        # Dire Maul WP G1-W (HANDOFF §3.9 rows 5-9; tags in mod-boss-mechanics src/MechanicDrill.h kDmwTag*, 510-549):
+        # five 60 s cycles (`--programs dire-maul-west-shapes:5 --duration 300`). Cycle 0, Tendris heroic: Zone/511
+        # Trample, Zone/512 Entangle, Zone/513 the Protector's Trample, Soak/514 a one-seat seed short (12 a run, held
+        # 2 s: 2); Zone/510 the bed's Park circle nobody is eligible for is reported (it never posts). Cycle 1,
+        # Illyanna: Zone/520 a trap set off, Zone/521 Sic 'Em, Zone/522 Volley (a tick a second: 2), Zone/523 Ferra's
+        # charge. Cycle 2, Kalendris: Spread/528 the ranged Spread (a tick a second: 2), Zone/529 a Pain jump (a member
+        # within 12 yd of a carrier), Stack/530 a carrier outside 10 yd of him (a tick: 2). Cycle 3, the Prince:
+        # Soak/536 a stream short (5 a run, held 5 s: 2), Quiet/537 Counterspell, Zone/538 Flame Sweep, Zone/539 Frost
+        # Lance (through his tank: the tank sidesteps), Zone/540 Arcane Step. Cycle 4, Immol'thar's hard mode:
+        # reported only (544-547). To be set on the first sweep.
+        "gated": {511: 1, 512: 1, 513: 1, 520: 1, 521: 1, 522: 2, 523: 1, 528: 2, 529: 1, 530: 2, 537: 1, 538: 1,
+                  539: 1, 540: 1},
+        "reported": {510, 544, 545, 546, 547},
+        "cross_specs": 3,
+        "references": {511: 1, 512: 1, 513: 1, 520: 1, 521: 1, 522: 2, 523: 1, 528: 2, 529: 1, 530: 2, 537: 1,
+                       538: 1, 539: 1, 540: 1},
+        "group": {514: 2, 536: 2},
+        "cycle_ms": 60000, "default_cycles": 5,
+    },
+    "dire-maul-die-together": {
+        # Dire Maul WP G1-W, §3.9 row 6 (Illyanna IR11 heroic Die Together; F42): a descriptor program drill: a Drill
+        # Add (Ferra) and a Drill Caster (Illyanna) on the plain order for 4 s (phase 1), then a kill-together group
+        # leveled within 10% and evened at 2% (phase 2) for 30 s. No ledger tag: judged by the index's descriptor
+        # counters, so it gates nothing here. One run is 34 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 38000, "default_cycles": 1,
+    },
+    "dire-maul-kalendris": {
+        # Dire Maul WP G1-W, §3.9 row 7 (Kalendris MK1, MK4, MK8 heroic; F44, F46): a descriptor program drill: Magic
+        # Affliction (the Pain) on two members every 12 s, its dispel held near a Pain-free player (phase 1), always
+        # (phase 2, Shadowform) and away from the Magister (phase 3, a Drill Add the weapon users take while the spell
+        # users stay on the owner). No ledger tag: judged by the index's descriptor counters. 48 s plus the 4 s gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 52000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
-                      "stockade-duels", "dire-maul-pimgib"}
+                      "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 
