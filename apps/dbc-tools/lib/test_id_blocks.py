@@ -118,6 +118,7 @@ DUNGEON_VFX_SCRIPTS = {
     "stratholme": "patch_stratholme_vfx_models.py",
     "gnomeregan": "patch_gnomeregan_vfx_models.py",
     "uldaman": "patch_uldaman_vfx_models.py",
+    "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
 }
 
 
@@ -1765,6 +1766,34 @@ class StockadeGearIdsTest(unittest.TestCase):
         self.assertTrue(BLOCKS["item_minted"]["start"] <= 75415 and 75415 + 250 <= BLOCKS["item_minted"]["end"])
         self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1142
                         and 1142 + 20 <= BLOCKS["item_limit_category"]["end"])
+
+
+class StockadeIdsTest(unittest.TestCase):
+    """Stormwind Stockade build WP-0 (2026-12-06): the `stormwind_stockade` reservation, pinned exactly
+    (stormwind-stockade-build.HANDOFF.md s3.3)."""
+
+    def test_stormwind_stockade_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["stormwind_stockade"].items()}
+        self.assertEqual(got, {
+            "spell": (216540, 217039),
+            "creature": (301520, 301619),
+            "gameobject": (301470, 301489),
+            "spellvisual": (90950, 90999),
+            "creaturedisplayinfo": (90950, 90979),
+            "creaturemodeldata": (90950, 90979),
+            "gameobjectdisplayinfo": (90095, 90099),
+            "soundentries": (90181, 90185),
+        })
+
+    def test_stormwind_stockade_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "stormwind_stockade" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_stormwind_stockade_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["stormwind_stockade"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
 
 
 if __name__ == "__main__":

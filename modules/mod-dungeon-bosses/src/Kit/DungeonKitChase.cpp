@@ -8,6 +8,7 @@
 #include "Map.h"
 #include "MechanicRegistry.h"
 #include "MotionMaster.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "TemporarySummon.h"
@@ -302,10 +303,55 @@ namespace DungeonKit
         e.last = at;
         if (spec.onlyWhileCarriers)
             spec.who.carriers = _carriers;
+        // KT-S F21: a trail's goal is its last point unless the caller named one.
+        if (spec.trail.size() >= 2 && !e.goal.unit && !e.goal.point)
+            e.goal.point = spec.trail.back();
         e.spec = std::move(spec);
         RegisterSoak(owner, e, unit);
+        if (e.spec.trail.size() >= 2 && e.spec.crawl && !Ms(e.spec.wait))
+            StartTrail(e, unit);
         _pickups.push_back(std::move(e));
         return _pickups.back().id;
+    }
+
+    // KT-S F21: one straight MovePoint per leg, no path generation (never FloorPathOnMap), at crawlSpeed.
+    void CrawlPickups::StartTrail(Entry& e, Creature* unit)
+    {
+        if (!unit || e.spec.trail.size() < 2)
+            return;
+        std::vector<Vec2> pts;
+        pts.reserve(e.spec.trail.size());
+        for (Position const& p : e.spec.trail)
+            pts.push_back({ p.GetPositionX(), p.GetPositionY() });
+        TrailWalk::Step const step = e.walk.Start(std::move(pts), PlaneOf(unit), e.spec.trailLegReach);
+        e.moving = true;
+        if (step.order == TrailWalk::Order::Move)
+        {
+            Position const& to = e.spec.trail[step.index];
+            unit->GetMotionMaster()->MovePoint(kCrawlPointId, to.GetPositionX(), to.GetPositionY(),
+                to.GetPositionZ(), FORCED_MOVEMENT_NONE, e.spec.crawlSpeed, 0.f, false);
+        }
+    }
+
+    // Every Update call (not only the 250 ms poll), so a bend costs at most one map update.
+    void CrawlPickups::StepTrails(Map* map, uint32 diff)
+    {
+        for (Entry& e : _pickups)
+        {
+            if (e.spec.trail.size() < 2 || !e.moving || !e.walk.Started() || e.walk.Done())
+                continue;
+            Creature* unit = map->GetCreature(e.unit);
+            if (!unit || !unit->IsInWorld() || !unit->IsAlive())
+                continue;
+            bool const idle = !unit->movespline || unit->movespline->Finalized();
+            TrailWalk::Step const step = e.walk.Update(PlaneOf(unit), idle, diff, e.spec.trailLegReach);
+            if (step.order == TrailWalk::Order::Move)
+            {
+                Position const& to = e.spec.trail[step.index];
+                unit->GetMotionMaster()->MovePoint(kCrawlPointId, to.GetPositionX(), to.GetPositionY(),
+                    to.GetPositionZ(), FORCED_MOVEMENT_NONE, e.spec.crawlSpeed, 0.f, false);
+            }
+        }
     }
 
     // Telegraph only: the Soak shows the pickup to the bots and never posts a failure (the arrival is the cost). A
@@ -424,6 +470,8 @@ namespace DungeonKit
     {
         if (!owner || !owner->IsInWorld() || _pickups.empty())
             return;
+        Map* map = owner->GetMap();
+        StepTrails(map, diff);
         _pollMs += diff;
         if (_pollMs < kPollMs)
             return;
@@ -431,7 +479,6 @@ namespace DungeonKit
         _pollMs = 0;
         _clockMs += elapsed;
 
-        Map* map = owner->GetMap();
         BossMechanics::Registry const* reg = BossMechanics::Registry::Get(map);
         for (uint32 const id : Ids())
         {
@@ -507,7 +554,10 @@ namespace DungeonKit
 
             Position goal;
             bool const hasGoal = GoalPosition(map, it->goal, goal);
-            float const dist = hasGoal ? unit->GetExactDist2d(goal.GetPositionX(), goal.GetPositionY()) : 0.f;
+            bool const onTrail = it->spec.trail.size() >= 2;
+            float dist = hasGoal ? unit->GetExactDist2d(goal.GetPositionX(), goal.GetPositionY()) : 0.f;
+            if (onTrail && it->walk.Started())
+                dist = it->walk.Done() ? 0.f : it->walk.RemainingYd(PlaneOf(unit));     // along the trail (F21)
             switch (it->clock.Update(elapsed, hasGoal, dist))
             {
                 case CrawlStep::Reach:
@@ -530,6 +580,13 @@ namespace DungeonKit
                 }
                 case CrawlStep::Crawl:
                 {
+                    if (onTrail)
+                    {
+                        // Fixed legs: started once, stepped by StepTrails (no re-path; the trail does not move).
+                        if (!it->moving || !it->walk.Started())
+                            StartTrail(*it, unit);
+                        break;
+                    }
                     it->repathMs += elapsed;
                     if (it->moving && it->repathMs < Ms(it->spec.repath))
                         break;
@@ -545,8 +602,9 @@ namespace DungeonKit
                 case CrawlStep::Wait:
                     if (it->moving)
                     {
-                        // The goal went: lie still where it is.
+                        // The goal went: lie still where it is (a trail pickup starts its walk again from here).
                         it->moving = false;
+                        it->walk.Clear();
                         unit->GetMotionMaster()->Clear(false);
                         unit->StopMoving();
                     }

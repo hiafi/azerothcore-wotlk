@@ -103,3 +103,13 @@ lfg_heroic(322, normal=320, group=CLASSIC_HEROIC)  # Gnomeregan - The Workshop
 lfg_heroic(325, normal=22, group=CLASSIC_HEROIC)  # Uldaman
 lfg_heroic(326, normal=323, group=CLASSIC_HEROIC)  # Uldaman - Stonevault
 lfg_heroic(327, normal=324, group=CLASSIC_HEROIC)  # Uldaman - Temple of the Keepers
+
+# Stormwind Stockade (map 34, the Stormwind Stockade build, WP-H): one section, one 5-player heroic map. The stock
+# normal row 12 (levels 20 to 30) is Alliance-only on the client (Faction 1; the server ignores the column,
+# DBCStructure.h), so Horde players never see it in the Finder: lfg_override(12, faction=-1) opens it to both factions
+# (as Deadmines and Gnomeregan are; handoff 7 #26 A), and the heroic copy takes the edited row's Faction. The stock row
+# has no lfg_dungeon_template row (the Finder falls back to the areatrigger 101), so the heroic entry copies none
+# either. It completes on the heroic copy of Bazil Thredd (1139, the stock final boss 539 of the normal entry): one
+# heroic bind for the five encounter rows.
+lfg_override(12, faction=-1)
+lfg_heroic(328, normal=12, group=CLASSIC_HEROIC)  # Stormwind Stockade

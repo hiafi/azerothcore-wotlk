@@ -1064,3 +1064,18 @@ reservations:
   stormwind_stockade_items:
     spell: {start: 216500, end: 216539}
     creature: {start: 301350, end: 301354}
+  # Stormwind Stockade build (WP-0, 2026-12-06; .agents/plans/stormwind-stockade-build/, HANDOFF s3.3). Checked free
+  # 2026-12-06: no live spell_dbc row in 216540-217039, creature_template in 301520-301619, gameobject_template in
+  # 301470-301489, spellvisual_dbc row or spell_dbc SpellVisualID in 90950-90999, and no pending SQL names them.
+  # Spell slices: S0 216540-216579, Targorr 216580-216639, Bruegal 216640-216689, Dextren 216690-216749, Kam
+  # 216750-216809, Hamhock 216810-216869, Bazil 216870-216929, hard mode 216930-217009, spare 217010-217039.
+  # SpellVisual 90950-90999 is the last free block in 90001-90999: the next build widens the range first.
+  stormwind_stockade:
+    spell: {start: 216540, end: 217039}
+    creature: {start: 301520, end: 301619}
+    gameobject: {start: 301470, end: 301489}
+    spellvisual: {start: 90950, end: 90999}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90950, end: 90979}
+    creaturemodeldata: {start: 90950, end: 90979}
+    gameobjectdisplayinfo: {start: 90095, end: 90099}
+    soundentries: {start: 90181, end: 90185}

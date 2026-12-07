@@ -364,6 +364,26 @@ class OverrideTest(unittest.TestCase):
             self.assertEqual(edited[column], stock[column], column)
         self.assertEqual(_ubrs_stock()[44]["TypeID"], 2)  # the stock input is not touched
 
+    def test_faction_edits_the_stock_rows_faction_and_the_heroic_copy_follows(self):
+        """lfg_override(faction=): the Stormwind Stockade's Alliance-only row 12 opened to both factions (-1)."""
+        text = DECLARATIONS.replace(HEADER, HEADER_OVERRIDE) + "lfg_override(6, faction=-1)\n"
+        alliance = {**STOCK_DUNGEONS, 6: dict(STOCK_DUNGEONS[6], Faction=1)}
+        decl = next(d for d in _load(text)["lfg_dungeon_declarations"] if d["kind"] == "override")
+        self.assertEqual(decl["edits"], {"faction": -1})
+        dsl, out = _expand(text, stock_dungeons=alliance)
+        self.assertEqual(out.errors, [])
+        rows = {r["ID"]: r for r in dsl["lfg_dungeons"]}
+        self.assertEqual((rows[6]["Faction"], rows[301]["Faction"]), (-1, -1))  # the heroic copy takes the edit
+        self.assertEqual(alliance[6]["Faction"], 1)  # the stock input is not touched
+        for column in ("Name_Lang_enUS", "MapID", "TypeID", "Group_Id", "Flags", "MinLevel", "MaxLevel"):
+            self.assertEqual(rows[6][column], alliance[6][column], column)  # the rest of the row stays stock
+        client = lfg_dungeons.client_dungeon_rows(dsl["lfg_dungeons"])
+        self.assertEqual(client[6]["Faction"], -1)
+        for call in ("lfg_override(6, faction=2)", "lfg_override(6, faction=-2)", "lfg_override(6, faction=True)",
+                     "lfg_override(6, faction='1')"):
+            with self.subTest(call=call), self.assertRaises(ValueError):
+                _load(HEADER_OVERRIDE + call + "\n")
+
     def test_a_heroic_entry_takes_the_edited_row_as_its_normal(self):
         dsl, out = self._run()
         self.assertEqual(out.errors, [])
@@ -546,6 +566,11 @@ RFC_HEROIC = {1098: (431, 4)}  # heroic id -> (normal, lfg)
 ZF_ENCOUNTERS = {600: "Chief Ukorz Sandscalp"}
 ZF_CREDITS = {600: (7267, 24)}
 ZF_HEROIC = {1104: (600, 24)}  # heroic id -> (normal, lfg)
+# Stormwind Stockade (the Stormwind Stockade build): the stock final boss Bazil Thredd (539) ends entry 12; its heroic
+# copy 1139 ends 328. Entry 12 is Alliance-only on the client (Faction 1), opened to both factions by lfg_override().
+SS_ENCOUNTERS = {539: "Bazil Thredd"}
+SS_CREDITS = {539: (1716, 12)}
+SS_HEROIC = {1139: (539, 12)}  # heroic id -> (normal, lfg)
 # Gnomeregan (the Gnomeregan build): stock entry 14 ended at Thermaplugg (382); the build moves its end to
 # Electrocutioner (380) and ends the new entry 320 at Thermaplugg. The heroic copies 1110 and 1113 complete 321 and 322.
 GN_HEROIC_FIRST = 1108
@@ -600,6 +625,20 @@ def _rfc_normal_credits() -> dict:
 def _zf_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": ZF_ENCOUNTERS[e]} for e, (c, lfg) in ZF_CREDITS.items()}
+
+
+def _ss_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": SS_ENCOUNTERS[e]} for e, (c, lfg) in SS_CREDITS.items()}
+
+
+def _ss_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in SS_HEROIC.items():
+        row = _credit(heroic_id, lfg, SS_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
 
 
 def _zf_heroic_credits() -> list[dict]:
@@ -1021,6 +1060,8 @@ class RealSourceTest(unittest.TestCase):
             (321, "heroic", 14), (322, "heroic", 320),
             # Uldaman: the three heroic entries (325 of the stock entry 22, 326 of the new 323, 327 of the new 324)
             (325, "heroic", 22), (326, "heroic", 323), (327, "heroic", 324),
+            # Stormwind Stockade: entry 12 opened to both factions, then its heroic entry (328)
+            (12, "override", None), (328, "heroic", 12),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1044,11 +1085,13 @@ class RealSourceTest(unittest.TestCase):
                                                                (389, "Ragefire Chasm"),
                                                                (209, "Zul'Farrak"),
                                                                (90, "Gnomeregan"),
-                                                               (70, "Uldaman"))]
+                                                               (70, "Uldaman"),
+                                                               (34, "Stormwind Stockade"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
-                                      *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits()]
+                                      *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
+                                      *_ss_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
@@ -1069,11 +1112,14 @@ class RealSourceTest(unittest.TestCase):
                         **{e: {"ID": e, "MapID": 90, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in GN_ENCOUNTERS.items()},
                         **{e: {"ID": e, "MapID": 70, "Difficulty": 0, "Name_Lang_enUS": n}
-                           for e, n in UL_ENCOUNTERS.items()}},
+                           for e, n in UL_ENCOUNTERS.items()},
+                        **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
+                           for e, n in SS_ENCOUNTERS.items()}},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
-                     **_gn_normal_credits(), **_ul_normal_credits()},
+                     **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
-                          **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits()},
+                          **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
+                          **_ss_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1112,6 +1158,9 @@ class RealSourceTest(unittest.TestCase):
             325: ("Uldaman", 70, 5, 1, 12),
             326: ("Uldaman - Stonevault", 70, 5, 1, 12),
             327: ("Uldaman - Temple of the Keepers", 70, 5, 1, 12),
+            # Stormwind Stockade: the stock row 12 opened to both factions (a stock row edit) and its heroic entry
+            12: ("Stormwind Stockade", 34, 1, 0, 1),
+            328: ("Stormwind Stockade", 34, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1139,6 +1188,18 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in UL_HEROIC},
                          {1118: 325, 1122: 326, 1124: 327})
+        # Stormwind Stockade: the heroic Bazil Thredd (1139) completes the heroic entry 328; the normal row 539 is
+        # untouched. Row 12 is Alliance-only in the stock file: both it and its heroic copy list for both factions.
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in SS_HEROIC}, {1139: 328})
+        stock_rows = {int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)}
+        self.assertEqual(int(stock_rows[12]["Faction"]), 1)
+        rows_by_id = {r["ID"]: r for r in dsl["lfg_dungeons"]}
+        self.assertEqual((int(rows_by_id[12]["Faction"]), int(rows_by_id[328]["Faction"])), (-1, -1))
+        for column in ("Name_Lang_enUS", "MapID", "TypeID", "Group_Id", "Flags", "MinLevel", "MaxLevel",
+                       "TextureFilename"):
+            self.assertEqual(rows_by_id[12][column], stock_rows[12][column], column)  # only the faction moves
+        self.assertNotIn(328, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 12 has no start row
         # row 44: a dungeon entry (Flags 3, levels 55-65), the rest of the stock row kept; row 307 copies it
         edited = next(r for r in dsl["lfg_dungeons"] if r["ID"] == 44)
         stock_44 = next(r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS) if r["ID"] == 44)
@@ -1195,7 +1256,9 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        self.assertEqual(len(back), len(base) + 28)  # twenty-eight new ids (300-327); row 44 replaces a stock row
+        # twenty-nine new ids (300-328); the edited stock rows 44 and 12 replace theirs
+        self.assertEqual(len(back), len(base) + 29)
+        self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 
 

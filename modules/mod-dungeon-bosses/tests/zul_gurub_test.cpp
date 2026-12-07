@@ -508,7 +508,10 @@ namespace
         CHECK(Has(instance, "InstanceMapScript(kInstanceScriptName, kMapZulGurub)"));
         CHECK(Has(instance, "SetBossNumber(kBossCount)") && Has(instance, "SetHeaders(kSaveHeader)"));
         CHECK(!Has(instance, "SPELL_STOCK_HAKKAR_POWER_DOWN, true"));    // ruling 9: never cast
-        CHECK(Has(loader, "AddSC_dungeon_bosses_zg_commandscript();\n}"));
+        // The shell is called after the boss files (later dungeons' shells may follow it, Stormwind Stockade S0).
+        CHECK(Has(loader, "    AddSC_dungeon_bosses_zg_commandscript();\n"));
+        CHECK(loader.find("    AddSC_dungeon_bosses_zg_commandscript();")
+            > loader.find("    AddSC_instance_zulgurub_rework();"));
         std::string const shell = ReadFile(ModuleDir() / "src" / "Kit" / "DungeonTestCommand.cpp");
         CHECK(Has(shell, "kMaxShells = 16;"));
 

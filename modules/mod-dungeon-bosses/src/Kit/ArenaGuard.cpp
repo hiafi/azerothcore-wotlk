@@ -54,6 +54,21 @@ namespace DungeonKit
         }
     }
 
+    bool IsPlayerSide(Unit const* unit)
+    {
+        return unit && (unit->IsPlayer() || unit->IsControlledByPlayer());
+    }
+
+    bool HasPlayerSideInCombat(Creature const* boss)
+    {
+        if (!boss || !boss->CanHaveThreatList())
+            return false;
+        for (Unit* unit : CombatUnits(boss))
+            if (KeepsFight({ unit->IsAlive(), IsPlayerSide(unit), false }, true, false))
+                return true;
+        return false;
+    }
+
     ArenaGuardOptions LeashPreset(std::string const& logPrefix, LeashSpec const& spec)
     {
         ArenaGuardOptions o;
@@ -64,6 +79,8 @@ namespace DungeonKit
         o.evadeWhenBossOff = true;
         o.bossGraceMs = spec.bossGraceMs;
         o.evadeNoTargetInsideMs = spec.noTargetInsideMs;
+        o.insidePlayerSideOnly = spec.playerSideOnly;
+        o.evadeNoPlayersMs = spec.noPlayersMs;
         o.logPrefix = logPrefix;
         return o;
     }
@@ -88,6 +105,7 @@ namespace DungeonKit
         _leash.Reset();
         _checkMs = 0;
         _emptyMs = 0;
+        _noPlayers.Reset();
         _pullLeftMs = 0;
         _wideOnly = false;
         _holding = false;
@@ -188,7 +206,9 @@ namespace DungeonKit
             Unit* wideOnly = nullptr;                           // the first unit only the wider zone holds
             for (Unit* unit : CombatUnits(boss))
             {
-                if (!unit->IsAlive())
+                // The player-side filter (Stockade) holds for the wider zone too (ZG Venoxis): a freed guard
+                // standing in either never keeps the fight.
+                if (!KeepsFight({ unit->IsAlive(), IsPlayerSide(unit), true }, _options.insidePlayerSideOnly, false))
                     continue;
                 if (Contains(unit))
                 {
@@ -221,6 +241,16 @@ namespace DungeonKit
                     boss->AI()->EnterEvadeMode(CreatureAI::EVADE_REASON_BOUNDARY);
                 return false;
             }
+        }
+
+        if (_options.evadeNoPlayersMs
+            && _noPlayers.Update(HasPlayerSideInCombat(boss), elapsed, _options.evadeNoPlayersMs))
+        {
+            LOG_INFO(kLogCategory, "{} grip leash no-players ms={}", _options.logPrefix, _options.evadeNoPlayersMs);
+            _emptyMs = 0;
+            if (boss->IsAIEnabled && boss->AI())
+                boss->AI()->EnterEvadeMode(CreatureAI::EVADE_REASON_NO_HOSTILES);
+            return false;
         }
 
         _grip.ForgetIf([boss](std::uint64_t raw) { return LeftMap(boss, raw); });
@@ -364,6 +394,7 @@ namespace DungeonKit
         _leash.Reset();
         _checkMs = 0;
         _emptyMs = 0;
+        _noPlayers.Reset();
         _pullLeftMs = 0;
         _wideOnly = false;
         _holding = false;

@@ -3,10 +3,11 @@
 # Pure headers only (src/<Dungeon>/*Logic.h, src/DungeonSets/*Logic.h, DeadminesKitMath.h, DeadminesRework.h,
 # ShadowfangKeepRework.h, ScholomanceRework.h, SoloLessonLogic.h, StratholmeRework.h, BlackrockSpireRework.h,
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
-# UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h,
+# UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
-# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic}.h, the
+# WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
+# GuardLogic,LanternLogic}.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -109,6 +110,7 @@ tests=(
   kit_swap_test
   kit_raid_count_test
   kit_loot_test
+  kit_stockade_test
   blackrock_spire_test
   brs_omokk_test
   brs_voshgajin_test
@@ -228,6 +230,14 @@ tests=(
   zg_thekal_hard_mode_test
   zg_arlokk_hard_mode_test
   zg_hakkar_hard_mode_test
+  stockade_test
+  stockade_targorr_test
+  stockade_bruegal_test
+  stockade_dextren_test
+  stockade_kam_test
+  stockade_hamhock_test
+  stockade_bazil_test
+  stockade_hard_mode_test
 )
 
 status=0
