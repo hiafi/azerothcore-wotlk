@@ -224,6 +224,7 @@ LT_GORGED = 4056                        # a State
 LT_VOID_BOLT = 758
 LT_VOID_ARC = 8990
 LT_VOID_ARC_ALT = 9296
+LT_SUMMON = 12200                       # the summon effect (D3 request; not wired yet)
 LT_VOLLEY = 2318
 LT_BLAST = 965
 LT_BLAST_ALT = 11220                    # the BM circle is the telegraph

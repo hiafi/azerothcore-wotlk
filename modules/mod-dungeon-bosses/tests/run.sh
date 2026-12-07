@@ -244,6 +244,10 @@ tests=(
   stockade_hard_mode_test
   dire_maul_test
   dire_maul_kit_test
+  dire_maul_zevrim_test
+  dire_maul_hydrospawn_test
+  dire_maul_lethtendris_test
+  dire_maul_alzzin_test
 )
 
 status=0

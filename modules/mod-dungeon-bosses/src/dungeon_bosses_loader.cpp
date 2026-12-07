@@ -268,6 +268,10 @@ void AddSC_dungeon_bosses_stockade_commandscript();
 // orchestrator.
 void AddSC_dire_maul_kit();                     // S0: go_dm_fel_ripe_pod, go_dm_arcane_limiter
 void AddSC_instance_dire_maul_rework();         // S0: the instance
+void AddSC_boss_zevrim_thornhoof_rework();      // D1: boss_zevrim_thornhoof_rework, npc_dm_thorn_bindings
+void AddSC_boss_hydrospawn_rework();            // D2: boss_hydrospawn_rework, npc_hydroling_rework
+void AddSC_boss_lethtendris_rework();           // D3: boss_lethtendris_rework and Pimgib's AI
+void AddSC_boss_alzzin_rework();                // D4: boss_alzzin_rework (AlzzinFight.h's hooks)
 void AddSC_dungeon_bosses_diremaul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
@@ -541,6 +545,10 @@ void Addmod_dungeon_bossesScripts()
     AddSC_instance_the_stockade_rework();
     AddSC_dire_maul_kit();
     AddSC_instance_dire_maul_rework();
+    AddSC_boss_zevrim_thornhoof_rework();
+    AddSC_boss_hydrospawn_rework();
+    AddSC_boss_lethtendris_rework();
+    AddSC_boss_alzzin_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();

@@ -495,11 +495,37 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": {474, 475}, "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 64000, "default_cycles": 1,
     },
+    "dire-maul-east-shapes": {
+        # Dire Maul WP G1-E (HANDOFF §3.9 rows 1-4; tags in mod-boss-mechanics src/MechanicDrill.h kDmeTag*, 480-509):
+        # five 60 s cycles (`--programs dire-maul-east-shapes:5 --duration 300`). Cycle 0, Zevrim heroic: Zone/480 a
+        # pool tick (2), Zone/481 a root lane through a non-tank, Zone/483 a Bloodroot wall tick (2), Zone/484 the
+        # stand-in fed in a pool (OffSpot on its tank, a tick a second: 2); Zone/482 the tank's own lane is reported
+        # (FF flag 20: the parked tank eats it by design). Cycle 1, Hydrospawn: Soak/486 a normal spout short (3 a run:
+        # at most 1), Zone/487 the normal wave, Zone/488 the geysers, Zone/489 Riptide, Soak/490 a heroic one-seat
+        # spout short (25 a run: 2), Zone/491 a heroic wave; HoldStill/492 a rider moving in its flight (the launch's
+        # stand-in) is reported. Cycle 2, Lethtendris: Spread/493 the ranged Spread (a tick a second: 2), Zone/494 Blast
+        # Wave at the Web, Zone/495 her within 15 yd of the Web (OffSpot on her tank, a tick a second: 2); 496 the Park
+        # donut nobody is eligible for. Cycles 3 and 4, Alzzin's hard mode: reported only (498-504). Every gated pool
+        # takes any member, the tank included: barred on the reference members too. To be set on the first sweep.
+        "gated": {480: 2, 481: 1, 483: 2, 484: 2, 487: 1, 488: 1, 489: 1, 491: 1, 493: 2, 494: 1, 495: 2},
+        "reported": {482, 492, 496, 498, 499, 500, 501, 502, 503, 504},
+        "cross_specs": 3,
+        "references": {480: 2, 481: 1, 483: 2, 484: 2, 487: 1, 488: 1, 489: 1, 491: 1, 493: 2, 494: 1, 495: 2},
+        "group": {486: 1, 490: 2},
+        "cycle_ms": 60000, "default_cycles": 5,
+    },
+    "dire-maul-pimgib": {
+        # Dire Maul WP G1-E, §3.9 row 3 (Lethtendris LT1, LT5): a descriptor program drill: one Drill Add ignored for
+        # 20 s (phase 1), then the DPS's first target for 20 s (phase 2). No ledger tag: judged by the index's
+        # descriptor counters, so it gates nothing here. One run is 40 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 44000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
-                      "stockade-duels"}
+                      "stockade-duels", "dire-maul-pimgib"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 
