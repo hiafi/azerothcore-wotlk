@@ -242,6 +242,7 @@ tests=(
   stockade_hamhock_test
   stockade_bazil_test
   stockade_hard_mode_test
+  dire_maul_test
 )
 
 status=0

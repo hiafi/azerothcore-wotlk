@@ -262,6 +262,13 @@ void AddSC_boss_bazil_thredd_rework();          // D6: boss_bazil_thredd_rework 
 void AddSC_bazil_hard_mode();                   // D6H: Storm the Room (`.dbtest stockade stormroom`)
 void AddSC_instance_the_stockade_rework();      // S0: the instance and the guards' AIs
 void AddSC_dungeon_bosses_stockade_commandscript();
+// Dire Maul (map 429): the Dire Maul skeleton (WP-S0): the kit (go_dm_fel_ripe_pod, go_dm_arcane_limiter, the
+// henchman move registry), the instance (registered under the stock name instance_dire_maul, replacing the stock
+// one; stock boss_isalien stays) and the `.dbtest diremaul` shell. The boss WPs add their lines here through the
+// orchestrator.
+void AddSC_dire_maul_kit();                     // S0: go_dm_fel_ripe_pod, go_dm_arcane_limiter
+void AddSC_instance_dire_maul_rework();         // S0: the instance
+void AddSC_dungeon_bosses_diremaul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -532,6 +539,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_bazil_thredd_rework();
     AddSC_bazil_hard_mode();
     AddSC_instance_the_stockade_rework();
+    AddSC_dire_maul_kit();
+    AddSC_instance_dire_maul_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -553,7 +562,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dire_maul_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` tables from their AddSC_ functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` tables from their AddSC_
+    // functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -567,4 +577,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_uldaman_commandscript();
     AddSC_dungeon_bosses_zg_commandscript();
     AddSC_dungeon_bosses_stockade_commandscript();
+    AddSC_dungeon_bosses_diremaul_commandscript();
 }
