@@ -19,6 +19,19 @@
  *                         opt-in that D14's AI forwards (KromcrushOptInHello / KromcrushOptInSelect).
  *   GO scripts            go_dm_fel_ripe_pod, go_dm_arcane_limiter (AddSC_dire_maul_kit).
  *
+ * The KT-DM kit (handoff section 3.11; pure half and ids: DireMaulKitLogic.h; shared kit: DungeonKitTurned.h,
+ * DungeonKitControlCount.h, DungeonKitObjectJobs.h):
+ *   Yield                 F4, rule 58: a henchman yields alive (the instance's commit, then his unit part and the walk
+ *                         to his throne spot); D10 to D14 call it once their favor's condition is met.
+ *   TurnedTemplate        F36, rule 59, s7 #29 A: the TurnedSpec of Turned 217220 (released at half health, topped up
+ *                         at the turn, the floor hook on); D4H arms a DungeonKit::TurnedSet with it.
+ *   ForgeJob              F52, IM9: the ObjectJobSpec of Forge the Chain (217225 for humans, a 5 s DPS dwell at
+ *                         anchor 301621 for bots); D9H opens a DungeonKit::ObjectJobs job per dark pylon.
+ *   ShrugItOff            F62, GF3: the ControlCounterSpec of Fengus's count (full, half, none per kind per chase);
+ *                         D12 (and D15H's Fengus) arms a DungeonKit::ControlCounter with it.
+ *   go_dm_dwell_object    the job object's script (a DungeonKit::JobObjectAI); AddSC_dire_maul_kit also registers the
+ *                         Turned floor hook (DungeonKit::AddSC_dungeon_kit_turned).
+ *
  * The instance (instance_dire_maul_rework.cpp) owns: the 18 slots and the DONE-stays-DONE rule, the stock words 0 to 4,
  * the West gate, the pods, the Limiter's spawn, the favors and the yield commit, the favor buffs, the throne line-up
  * after a reload, the three hard mode flags, their pull snapshot, loot bit and kill slot, every chest (yield, hard
@@ -31,14 +44,23 @@
 
 #include "ArenaGuard.h"
 #include "Define.h"
+#include "DireMaulKitLogic.h"
 #include "DireMaulRework.h"
+#include "DungeonKitControlCount.h"
+#include "DungeonKitObjectJobs.h"
+#include "DungeonKitTurned.h"
 #include "MechanicRegistry.h"
 #include "Position.h"
+#include <functional>
 #include <string>
+#include <vector>
 
 class Creature;
+class GameObject;
 class InstanceScript;
 class Player;
+class SummonList;
+class Unit;
 class WorldObject;
 
 namespace DireMaulRework
@@ -103,6 +125,57 @@ namespace DireMaulRework
     uint32 constexpr kKromcrushOptInAction = 5300033;
     bool KromcrushOptInHello(Player* player, Creature* kromcrush);
     bool KromcrushOptInSelect(Player* player, Creature* kromcrush, uint32 action);
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The KT-DM kit (handoff section 3.11)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // F4, rule 58 (section 3.2 item 7; S0's commit): a henchman yields alive. Call it from the henchman's UpdateAI
+    // (never from DamageTaken or SpellHit: keep him alive there and yield on the next tick) once his favor's condition
+    // is met.
+    //   1. instance->SetData(DATA_YIELD, slot): the instance checks it (a henchman slot, his own, not DONE, his body
+    //      alive) and commits it: favor and yielded bits, slot DONE, his encounter credit, the favor buffs, his chest
+    //      at his feet, the save. This helper never credits, sets DONE or places a chest (S0's deviation).
+    //   2. Read back IsYielded(henchman): a refused commit returns Refused and changes nothing (the fight goes on).
+    //   3. The unit part: his registry encounter ended (Mechanic::EndEncounter: zones, Soaks, the descriptor), the
+    //      spec's summons despawned and fight auras taken off every player, other casters' auras off him (DoTs would
+    //      pull him back into combat), full health, ApplyYieldedState (friendly 35, quiet, passive, his npcflags back,
+    //      kept loaded), home set to ThroneSpot(favor) and a walk there (kYieldWalkPoint).
+    // Afterwards his AI must stay passive: stop its events and scheduler, keep its arena guard off, and return early in
+    // UpdateAI while IsYielded(me) (S0's contract). Logs "dire-maul-build <favor> yield-helper <result> why=<why>".
+    struct YieldSpec
+    {
+        char const* why = "condition";              // the favor's condition, for the log ("door-broken", "contest")
+        std::vector<uint32> clearPlayerAuras;       // the fight's auras taken off every player in the instance
+        SummonList* summons = nullptr;              // despawned (BossAI's `summons`)
+        bool fullHealth = true;                     // he stands at his throne at full health
+        bool walk = true;                           // false: he stays where he is (his home is still the spot)
+    };
+    YieldResult Yield(Creature* henchman, uint32 slot, YieldSpec const& spec = {});
+    // A yielded henchman's UpdateAI, every tick (then return): a walk that ended short of his spot (a path cut on the
+    // long North walks, a stuck step) is finished by a teleport to his home (the throne spot).
+    void YieldedTick(Creature* henchman);
+
+    // F36, rule 59: Turned 217220 for a Dire Maul boss (D4H, The Nightmare Grove): released at kTurnedReleasePct of
+    // max health, topped up to kTurnedFillPct at the turn, the floor hook on, the all-turned end the kit's KillTurned
+    // unless `onAllTurned` is given. Arm a DungeonKit::TurnedSet with it at the hard mode pull; Describe() it into the
+    // descriptor (bots attack a Turned teammate, the tank included; healers skip them).
+    DungeonKit::TurnedSpec TurnedTemplate(char const* boss,
+        std::function<void(Player* player, DungeonKit::TurnedRelease why)> onRelease = {},
+        std::function<void(Player* player)> onTurn = {},
+        std::function<void(std::vector<Player*> const& turned)> onAllTurned = {});
+
+    // F52, IM9: Forge the Chain for a Dire Maul job object (D9H, Chain Him Yourselves): humans cast 217225 at the
+    // object (5 s; the marker 217226), bots hold a 3 yd, 5 s Soak at anchor 301621 (bots only, DPS by default; D9H adds
+    // its gaze aura to `who.excludeAuras`). One taker, then the job closes and the object locks.
+    DungeonKit::ObjectJobSpec ForgeJob(char const* boss, std::function<void(Player* taker, GameObject* object)> onDone);
+
+    // F62, GF3: Fengus's Shrug It Off for the unit of `entry` (D12; D15H's Fengus by `guid`): the count of
+    // ShrugItOffRule, the bots' ControlEntry worth synced for every kind (pass `syncKinds` without the taunt for an
+    // entry that never taunts), the push by script (a dungeon boss's knockback is voided by the core).
+    DungeonKit::ControlCounterSpec ShrugItOff(uint32 entry,
+        std::function<void(Unit* caster, DungeonKit::ControlVerdict const& verdict)> onUse, char const* boss = "fengus",
+        uint64 guid = 0, uint8 syncKinds = DungeonKit::kControlKindAll);
 }
 
 #endif

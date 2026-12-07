@@ -15,8 +15,11 @@
 #include "InstanceScript.h"
 #include "Log.h"
 #include "Map.h"
+#include "MotionMaster.h"
 #include "Player.h"
+#include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
+#include "SpellAuras.h"
 #include "StringFormat.h"
 #include "WorldSession.h"
 #include <array>
@@ -153,6 +156,10 @@ namespace DireMaulRework
         if (CreatureTemplate const* tmpl = henchman->GetCreatureTemplate())
             henchman->ReplaceAllNpcFlags(NPCFlags(tmpl->npcflag));
         henchman->setActive(true);
+        // KT-DM: no patrol or wander back after a yield or a reload (Fengus's and Slip'kik's paths, Mol'dar's wander
+        // would carry him off his spot); the caller then walks or teleports him there.
+        henchman->SetDefaultMovementType(IDLE_MOTION_TYPE);
+        henchman->GetMotionMaster()->Initialize();
         DungeonKit::LogMechanic(kLogDungeon, kFavorNames[favor], "yielded-state");
     }
 
@@ -237,6 +244,122 @@ namespace DireMaulRework
         if (DireMaulInstance(kromcrush) && IsYielded(kromcrush))
             ArmHardMode(player, SECTION_NORTH);
         return true;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The KT-DM kit
+    // ----------------------------------------------------------------------------------------------------------------
+    YieldResult Yield(Creature* henchman, uint32 slot, YieldSpec const& spec)
+    {
+        InstanceScript* instance = DireMaulInstance(henchman);
+        std::optional<uint32> const own = henchman ? SlotOfBossEntry(henchman->GetEntry()) : std::nullopt;
+        std::optional<uint32> const favor = FavorOfSlot(slot);
+        bool const his = own && *own == slot && favor.has_value();
+        bool const before = instance && his && IsYielded(henchman);
+        if (instance && his && !before)
+            instance->SetData(DATA_YIELD, slot);
+        bool const after = instance && his && IsYielded(henchman);
+        YieldResult const result = YieldOutcome(instance != nullptr, his, before, after);
+        DungeonKit::LogMechanic(kLogDungeon, favor ? kFavorNames[*favor] : "henchmen", "yield-helper",
+            Acore::StringFormat("{} slot={} why={} entry={}", YieldResultName(result), slot, spec.why,
+            henchman ? henchman->GetEntry() : 0));
+        if (result != YieldResult::Yielded)
+            return result;
+
+        // The unit part (rule 58): his fight ends without a death.
+        Mechanic::EndEncounter(henchman);
+        if (spec.summons)
+            spec.summons->DespawnAll();
+        for (uint32 aura : spec.clearPlayerAuras)
+            instance->DoRemoveAurasDueToSpellOnPlayers(aura);
+        ObjectGuid const self = henchman->GetGUID();
+        henchman->RemoveAppliedAuras([self](AuraApplication const* app)
+        {
+            return app->GetBase()->GetCasterGUID() != self;
+        });
+        henchman->InterruptNonMeleeSpells(true);
+        if (spec.fullHealth)
+            henchman->SetFullHealth();
+        ApplyYieldedState(henchman, *favor);
+        Position const spot = ThroneSpot(*favor);
+        henchman->SetHomePosition(spot);
+        if (spec.walk)
+        {
+            henchman->SetWalk(true);
+            henchman->GetMotionMaster()->MovePoint(kYieldWalkPoint, spot.GetPositionX(), spot.GetPositionY(),
+                spot.GetPositionZ(), FORCED_MOVEMENT_NONE, 0.f, spot.GetOrientation());
+        }
+        DungeonKit::LogMechanic(kLogDungeon, kFavorNames[*favor], "yield-walk", Acore::StringFormat(
+            "to=({:.1f}, {:.1f}, {:.1f}) dist={:.1f} walk={}", spot.GetPositionX(), spot.GetPositionY(),
+            spot.GetPositionZ(), henchman->GetExactDist(&spot), spec.walk ? 1 : 0));
+        return result;
+    }
+
+    void YieldedTick(Creature* henchman)
+    {
+        if (!henchman || !henchman->IsAlive() || henchman->IsInCombat())
+            return;
+        if (henchman->GetMotionMaster()->GetCurrentMovementGeneratorType() == POINT_MOTION_TYPE)
+            return;
+        Position const home = henchman->GetHomePosition();
+        if (henchman->GetExactDist(&home) <= 5.f)
+            return;
+        DungeonKit::LogMechanic(kLogDungeon, "henchmen", "yield-walk-short", Acore::StringFormat(
+            "entry={} dist={:.1f}: teleported", henchman->GetEntry(), henchman->GetExactDist(&home)));
+        henchman->NearTeleportTo(home.GetPositionX(), home.GetPositionY(), home.GetPositionZ(), home.GetOrientation());
+    }
+
+    DungeonKit::TurnedSpec TurnedTemplate(char const* boss,
+        std::function<void(Player* player, DungeonKit::TurnedRelease why)> onRelease,
+        std::function<void(Player* player)> onTurn,
+        std::function<void(std::vector<Player*> const& turned)> onAllTurned)
+    {
+        DungeonKit::TurnedSpec spec;
+        spec.aura = SPELL_KIT_TURNED;
+        spec.releasePct = kTurnedReleasePct;
+        spec.fillPct = kTurnedFillPct;
+        spec.floor = true;
+        spec.onRelease = std::move(onRelease);
+        spec.onTurn = std::move(onTurn);
+        spec.onAllTurned = std::move(onAllTurned);
+        spec.dungeon = kLogDungeon;
+        spec.boss = boss;
+        return spec;
+    }
+
+    DungeonKit::ObjectJobSpec ForgeJob(char const* boss, std::function<void(Player* taker, GameObject* object)> onDone)
+    {
+        DungeonKit::ObjectJobSpec spec;
+        spec.useSpell = SPELL_KIT_FORGE;
+        spec.doneAura = SPELL_KIT_FORGED;
+        spec.useRangeYd = kForgeUseRangeYd;
+        spec.yieldBackMs = kForgeYieldBackMs;
+        spec.anchorEntry = NPC_KIT_DWELL_POINT;
+        spec.radius = kForgeRadiusYd;
+        spec.dwell = Milliseconds(kForgeDwellMs);
+        spec.who.roles = BossMechanics::Role::Damage;
+        spec.botsOnly = true;
+        spec.onDone = std::move(onDone);
+        spec.dungeon = kLogDungeon;
+        spec.boss = boss;
+        spec.name = "forge";
+        return spec;
+    }
+
+    DungeonKit::ControlCounterSpec ShrugItOff(uint32 entry,
+        std::function<void(Unit* caster, DungeonKit::ControlVerdict const& verdict)> onUse, char const* boss,
+        uint64 guid, uint8 syncKinds)
+    {
+        DungeonKit::ControlCounterSpec spec;
+        spec.rule = ShrugItOffRule();
+        spec.entry = entry;
+        spec.guid = guid;
+        spec.syncKinds = syncKinds;
+        spec.scriptKnockback = true;
+        spec.onUse = std::move(onUse);
+        spec.dungeon = kLogDungeon;
+        spec.boss = boss;
+        return spec;
     }
 }
 
@@ -398,8 +521,19 @@ struct go_dm_arcane_limiter : public GameObjectAI
     }
 };
 
+// ---------------------------------------------------------------------------------------------------------------------
+// go_dm_dwell_object (KT-DM, F52): a job object (D9H's dark pylons; gameobject_template ScriptName kDwellObjectScript,
+// a clickable type). A human's use casts the open job's spell (Forge the Chain); with no job open it does nothing.
+// ---------------------------------------------------------------------------------------------------------------------
+struct go_dm_dwell_object : public DungeonKit::JobObjectAI
+{
+    explicit go_dm_dwell_object(GameObject* go) : DungeonKit::JobObjectAI(go) { }
+};
+
 void AddSC_dire_maul_kit()
 {
     RegisterDungeonReworkGameObjectAI(go_dm_fel_ripe_pod, DireMaulRework::kInstanceScriptName);
     RegisterDungeonReworkGameObjectAI(go_dm_arcane_limiter, DireMaulRework::kInstanceScriptName);
+    RegisterDungeonReworkGameObjectAI(go_dm_dwell_object, DireMaulRework::kInstanceScriptName);
+    DungeonKit::AddSC_dungeon_kit_turned();     // Turned's floor hook (KT-DM, F36)
 }

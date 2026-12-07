@@ -243,6 +243,7 @@ tests=(
   stockade_bazil_test
   stockade_hard_mode_test
   dire_maul_test
+  dire_maul_kit_test
 )
 
 status=0
