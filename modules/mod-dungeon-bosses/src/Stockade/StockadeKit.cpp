@@ -70,7 +70,7 @@ namespace StockadeRework
     {
         BossMechanics::SpotBounds bounds = BoundsOf(ArenaFor(slot));
         if (FloorBoundsStrict(slot))
-            bounds.Strict();
+            bounds.Strict().InsideFirst();   // CLEAR2 DIAG: a bot with no clean spot takes one inside first
         return bounds;
     }
 

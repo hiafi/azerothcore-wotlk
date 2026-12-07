@@ -545,7 +545,7 @@ namespace
         CHECK(HamhockArena().Contains(Vec2{ 110.8f, -96.2f }, -33.9f));     // the tank at the engage
         CHECK(!KamArena().Contains(Vec2{ 100.2f, -62.6f }, -34.9f));       // the Fallback onto the Convicts
         std::string const kit = ReadFile(SourceDir() / "StockadeKit.cpp");
-        CHECK(Count(kit, "if (FloorBoundsStrict(slot))") == 1 && Count(kit, "bounds.Strict();") == 1);
+        CHECK(Count(kit, "if (FloorBoundsStrict(slot))") == 1 && Count(kit, "bounds.Strict().InsideFirst();") == 1);
         for (char const* slot : { "BOSS_TARGORR", "BOSS_BRUEGAL", "BOSS_DEXTREN", "BOSS_KAM", "BOSS_HAMHOCK",
             "BOSS_BAZIL" })
             CHECK(Count(kit, std::string("return FloorBoundsOf(") + slot + ");") == 1);
