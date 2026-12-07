@@ -326,6 +326,15 @@ void AddSC_stockade_items();                // spell_stockade_item_* (Token of t
                                             // and blast, Smoke Bomb, Prison Shank, Guard's Lantern, Riot Leader's
                                             // Whistle, Blade Left in the Dark), npc_stockade_item_riot_guard
 
+// Dire Maul list items (dire maul gear): the list effects (Pimgib's Collar, Mindtap Talisman, Last Call Bell)
+void AddSC_dire_maul_items();  // Dire Maul gear: spell_dmaul_item_* (list effects)
+
+// Dire Maul hard mode items (dire maul gear): The Nightmare Grove, Chain Him Yourselves and Da Court items
+void AddSC_dire_maul_hard_mode_items();     // spell_dmaul_item_* (Fel-ripe Seed, Wildshaper's Hide, Felvine
+                                            // Scythe, Link of the Binding Chain, Eye of Immol'thar, Summoner's
+                                            // Severed Cuffs, Cho'Rush's Gavel, Chain of Da Court, Kingslayer's
+                                            // Pauldrons)
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -334,6 +343,9 @@ void AddSC_molten_set_bonuses();            // spell_molten_* bonus scripts (Hea
 
 // Dungeon sets (scarlet gear): the Zealot's set bonuses
 void AddSC_zealot_set_bonuses();            // spell_zealot_* bonus scripts, ZealotSetUnitHooks
+
+// Dungeon sets (dire maul gear): the four 2 piece jewelry sets
+void AddSC_dire_maul_set_bonuses();         // spell_dmaul_set_* Dire Maul jewelry set bonuses
 
 void Addmod_dungeon_bossesScripts()
 {
@@ -533,9 +545,12 @@ void Addmod_dungeon_bossesScripts()
     AddSC_uldaman_hard_mode_items();
     AddSC_zg_hard_mode_items();
     AddSC_stockade_items();
+    AddSC_dire_maul_items();
+    AddSC_dire_maul_hard_mode_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
+    AddSC_dire_maul_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
     // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` tables from their AddSC_ functions

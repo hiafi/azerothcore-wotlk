@@ -261,8 +261,10 @@ def _expand_sets(out, sets, items, tier_rows, ids_cfg, stock_sets, declared_spel
             if not item.tiers:
                 out.errors.append(f"{where}: item {key!r} has no minted tier")
                 continue
-            if item.inventory_type not in sets_dsl.ARMOR_SLOTS:
-                out.errors.append(f"{where}: item {key!r} is not armor (InventoryType {item.inventory_type})")
+            if item.inventory_type not in sets_dsl.PIECE_SLOTS:
+                out.errors.append(
+                    f"{where}: item {key!r} is not armor or a ring (InventoryType {item.inventory_type})"
+                )
             for tier in item.tiers:
                 row = tier_rows.get(tier.entry)
                 itemset = _int(row.get("itemset")) if row is not None else None

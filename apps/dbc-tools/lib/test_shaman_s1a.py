@@ -101,8 +101,11 @@ REWRITTEN_STOCK = (403, 421, 1535, 8349, 8042, 8050, 8056, 16166, 16246, 51490, 
 
 # Group membership as the live DB holds it before the DSL: spell_group 1122 (stock "spell casting speed" group).
 STOCK_GROUPS = {1122: {2825, 10060, 32182}, 1258: set()}
+# 217047 / 217081: the Dire Maul gear's Last Call (Last Call Bell) and Elder Magus's Guile (set bonus) casting speed
+# buffs, G10 A (shaman_haste_group.py declares their rows; their spells live in source/items).
+DIRE_MAUL_HASTE = (217047, 217081)
 HASTE_GROUPS = {
-    1122: ({10060, 12472, 64701}, AURA_MOD_CASTING_SPEED_NOT_STACK),
+    1122: ({10060, 12472, 64701, *DIRE_MAUL_HASTE}, AURA_MOD_CASTING_SPEED_NOT_STACK),
     1258: ({26297, 3045, 200732}, AURA_HASTE_ALL),
 }
 RULE_EXCLUSIVE_SAME_EFFECT = 3
@@ -522,6 +525,15 @@ def _class_member_rows(class_dirs=("hunter", "warlock", "mage"), wanted=(3045, 2
     return out
 
 
+def _dire_maul_member_rows() -> dict[int, dict]:
+    """Built rows of the two Dire Maul gear casting speed buffs that join group 1122 (G10 A), from source/items."""
+    from lib.test_hard_mode_item_effects import _load_items_registry  # noqa: PLC0415
+
+    reuse = ReuseContext({}, _shaman_loader_kwargs()["ids_cfg"])
+    return {int(e["id"]): build.build_spell_row(e, reuse) for e in _load_items_registry().spells
+            if int(e["id"]) in DIRE_MAUL_HASTE}
+
+
 def _data():
     d = _shaman_data()
     if not _S1A:
@@ -536,6 +548,7 @@ def _data():
         members = _class_member_rows()
         for i in (10060, 64701, 26297):
             members[i] = d["rows_by_id"].get(i) or stock[i]
+        members.update(_dire_maul_member_rows())
         _S1A.update(names=names, levels=levels, members=members)
     return {**d, **_S1A}
 
@@ -831,10 +844,11 @@ class ShamanS1aNegativeTest(unittest.TestCase):
 
     def test_haste_groups(self):
         adds = [{"id": 1122, "spell_id": 12472}, {"id": 1122, "spell_id": 64701},
+                {"id": 1122, "spell_id": 217047}, {"id": 1122, "spell_id": 217081},
                 {"id": 1258, "spell_id": 26297}, {"id": 1258, "spell_id": 3045}, {"id": 1258, "spell_id": 200732}]
         removals = [{"id": 1122, "spell_id": 2825}, {"id": 1122, "spell_id": 32182}]
         rules = [{"group_id": 1258, "stack_rule": 3}]
-        aura = {10060: 65, 12472: 65, 64701: 65, 26297: 193, 3045: 193, 200732: 193}
+        aura = {10060: 65, 12472: 65, 64701: 65, 217047: 65, 217081: 65, 26297: 193, 3045: 193, 200732: 193}
         rows = {i: _row(i, EffectAura_1=a) for i, a in aura.items()}
         self.assertEqual(check_haste_groups(adds, removals, rules, rows), [])
         # Bloodlust / Heroism not removed

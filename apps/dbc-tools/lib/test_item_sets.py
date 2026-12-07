@@ -6,7 +6,8 @@ Checks:
     have, non-armor slots, owned token columns, and register under their own ids (a duplicate is a DuplicateIdError);
   - item sets: a stock set keeps its stock name and gets the declared bonuses (stock bonuses gone), a new set needs
     a name and an id from the `item_set` block, the item list is each piece's first tier, every tier of a piece must
-    carry the set's itemset, a piece sits in one set only;
+    carry the set's itemset, a piece sits in one set only, a piece is armor, a neck or a ring (Dire Maul's jewelry
+    sets; trinkets and cloaks refused);
   - tokens: one row per non-deferred ladder tier, copied from the like= token, the tier's level and quality (the
     first tier: the token's own), the Heroic flag only on the heroic tier, the tier label on the others, one Item.dbc
     entry and one ItemExtendedCost row (one token of that tier) each, ids inside their blocks and never taken twice;
@@ -191,14 +192,38 @@ class ItemSetTest(unittest.TestCase):
         first = exp.items[0].tiers[0].entry
         self.assertEqual((out.set_rows[0]["Name_Lang_enUS"], out.set_rows[0]["ItemID_1"]), ("Protector's", first))
 
-    def test_neck_piece_is_accepted_ring_piece_still_refused(self):
+    def test_neck_piece_is_accepted(self):
         exp, _, out, _ = run([neck()], [S.item_set(1000, name="Zandalar", items=("set_neck",),
                                                    bonuses=((1, 205700),))])
         self.assertFalse(out.errors, out.errors)
         self.assertEqual(out.set_rows[0]["ItemID_1"], exp.items[0].tiers[0].entry)
-        _, _, out, _ = run([E.ring(itemset=1000)], [S.item_set(1000, name="X", items=("dm_ring",),
-                                                               bonuses=((1, 205700),))])
-        self.assertIn("is not armor (InventoryType 11)", " ".join(out.errors))
+
+    def test_ring_piece_is_accepted_beside_a_neck(self):
+        """Dire Maul gear: a 2 piece jewelry set, a ring and a neck, one bonus at 2; every tier of both carries it."""
+        exp, _, out, _ = run([E.ring(itemset=1000, unique_equip=True), neck()],
+                             [S.item_set(1000, name="Jewelry", items=("dm_ring", "set_neck"),
+                                         bonuses=((2, 205700),))])
+        self.assertFalse(out.errors, out.errors)
+        by_key = {item.decl.key: item for item in exp.items}
+        self.assertEqual((out.set_rows[0]["ItemID_1"], out.set_rows[0]["ItemID_2"]),
+                         (by_key["dm_ring"].tiers[0].entry, by_key["set_neck"].tiers[0].entry))
+        self.assertEqual((out.set_rows[0]["SetSpellID_1"], out.set_rows[0]["SetThreshold_1"]), (205700, 2))
+        self.assertEqual(out.members[1000]["pieces"][0], [t.entry for t in by_key["dm_ring"].tiers])
+        self.assertEqual(S.PIECE_SLOTS[11], "finger")
+        self.assertTrue(set(S.ARMOR_SLOTS) < set(S.PIECE_SLOTS))
+
+    def test_ring_piece_must_still_carry_the_set_on_every_tier(self):
+        _, _, out, _ = run([E.ring(itemset=0)], [S.item_set(1000, name="X", items=("dm_ring",),
+                                                            bonuses=((1, 205700),))])
+        self.assertIn("has itemset 0", " ".join(out.errors))
+        self.assertNotIn("is not armor", " ".join(out.errors))
+
+    def test_trinket_piece_still_refused(self):
+        decl = D.item("set_odd", base=19147, secondary="Crit (Solo)", ladder=F.ladder_dungeon(), itemset=1000)
+        _, _, out, _ = run([decl], [S.item_set(1000, name="X", items=("set_odd",), bonuses=((1, 205700),))])
+        self.assertIn("is not armor or a ring (InventoryType 12)", " ".join(out.errors))
+        self.assertNotIn(12, S.PIECE_SLOTS)
+        self.assertNotIn(16, S.PIECE_SLOTS)  # a cloak
 
     def test_members_list_every_tier_of_every_piece(self):
         exp, _, out, _ = run([girdle()], [S.item_set(1000, name="Protector's", items=("dm_girdle",),

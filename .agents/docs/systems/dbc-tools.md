@@ -365,6 +365,9 @@ and the Item.dbc merge before they are used) and in the full run's SQL and patch
   as on the hard mode ladders). The reused stock pieces are `like=` copies with the stock name and look, the stock
   entries untouched; the sets code needed no change for 3 slots, 4 tiers and no Normal tier. A Zealot's token on a
   normal loot list is an ERROR by design.
+- **Ring pieces (Dire Maul gear):** the `item_set()` piece check uses `PIECE_SLOTS` (`ARMOR_SLOTS` plus 11 finger);
+  tokens keep `ARMOR_SLOTS`. The server counts pieces by `itemset`, so one set ring worn twice (or two of its tiers)
+  completes a set alone: a set ring passes `unique_equip=True`.
 - **Stock spell moved onto potency:** an id owned by `source/spells/*.csv` becomes a DSL `spell()` in `source/items/` by
   deleting its csv row (one owner per spell). The potency shape lint (`lint.check_percent_field_potency`) only lets a
   non-damage/heal/absorb effect carry potency if its (spell id, effect index) is in `_POTENCY_FLAT_BONUS_SPELLS`

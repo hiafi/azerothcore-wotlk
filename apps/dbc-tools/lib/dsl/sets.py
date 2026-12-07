@@ -18,7 +18,9 @@ Item.cpp), so every tier of a piece counts toward the same set: the pieces' `ite
 `base=` piece, `itemset=` for a new one) must name the set on every tier, which lib/item_sets.py checks. A stock set
 id (181) keeps its stock name and item list unless `name=` is given; its stock bonuses are replaced by `bonuses=`. A
 new set id comes from source/ids.yaml's `item_set` block and needs `name=`. The row's item list (what the client's
-set tooltip lists) is each piece's first tier (the Normal entry), in declaration order.
+set tooltip lists) is each piece's first tier (the Normal entry), in declaration order. A piece is armor, a neck or a
+ring (`PIECE_SLOTS`; Dire Maul's jewelry sets); since the server counts by `itemset`, two copies of one set ring (or
+two of its tiers) would complete a set alone, so a set ring passes `unique_equip=True`.
 
 **Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied from
 `like=` without its spells), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first
@@ -51,10 +53,13 @@ MAX_SET_ITEMS_CLIENT = 17
 MAX_SET_SPELLS = 8  # MAX_ITEM_SET_SPELLS
 MAX_SET_PIECES_WORN = 19  # EQUIPMENT_SLOT_END: a threshold above it can never be reached
 TOKEN_ITEM_CLASS = 15  # ITEM_CLASS_MISCELLANEOUS
-# InventoryType values a set piece can have (ItemTemplate.h InventoryType): the armor slots, and the neck (Zul'Gurub
+# InventoryType values a set token can buy (ItemTemplate.h InventoryType): the armor slots, and the neck (Zul'Gurub
 # gear Z12 A: the Zandalar Tribe neck pieces and their token). Rings (11), trinkets and cloaks stay out.
 ARMOR_SLOTS = {1: "head", 2: "neck", 3: "shoulders", 5: "chest", 20: "chest (robe)", 6: "waist", 7: "legs", 8: "feet",
                9: "wrist", 10: "hands"}
+# InventoryType values an item_set() piece can have: the armor slots and the finger (Dire Maul gear: the 2 piece jewelry
+# sets, rings beside necks). Tokens keep ARMOR_SLOTS, so a ring token is still refused; trinkets and cloaks stay out.
+PIECE_SLOTS = {**ARMOR_SLOTS, 11: "finger"}
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # Columns a token takes from the declaration or the tier, never from `columns=`.
 _TOKEN_OWNED = frozenset({"entry", "name", "ItemLevel", "Quality", "RequiredLevel", "description"})
