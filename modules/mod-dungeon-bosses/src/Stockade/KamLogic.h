@@ -286,6 +286,12 @@ namespace StockadeKam
         float constexpr kBombYd = 3.f;
         std::uint32_t constexpr kBombFlightMs = 1500;
         static_assert(kBombFlightMs >= kWarningFloorMs, "the bombs' flight meets the warning floor");
+        // RF-CF m-5, Designer question 1 (option b): a trail just saved by a stamp is safe from a bomb relight this
+        // long, for humans and bots alike (a bomb thrown at a player on the burning trail, the stamper too, lands
+        // after the stamp). The bomb's flight plus a second for the re-bound strip to move the stamper off. A match
+        // still lights it (the grace is bombs only).
+        std::uint32_t constexpr kStampGraceMs = 2500;
+        static_assert(kStampGraceMs >= kBombFlightMs + 1000, "the stamp grace covers a bomb thrown just before it");
         inline constexpr NH<float> kBombPct{ 30.f, 40.f };
         bool constexpr kBombWeakened = false;           // s7 #28 A
         float constexpr kBombLightsYd = 1.f;            // ruling 49
@@ -418,6 +424,19 @@ namespace StockadeKam
     constexpr bool StripBinds(bool lit)
     {
         return !lit;
+    }
+
+    // RF-CF m-5 (option b): is a trail stamped at `savedAt` (the fight clock; 0: not stamped this pull, the first
+    // stamp comes 12 s in at the earliest) still inside its stamp grace at `now`?
+    constexpr bool InStampGrace(std::uint32_t savedAt, std::uint32_t now)
+    {
+        return savedAt != 0 && now >= savedAt && now - savedAt < Tune::kStampGraceMs;
+    }
+
+    // KD3 with m-5: the trails a bomb landing may light are the lightable ones outside their stamp grace.
+    constexpr std::uint8_t BombLightableMask(std::uint8_t lightable, std::uint8_t grace)
+    {
+        return std::uint8_t(lightable & ~grace & kAllKegs);
     }
 
     // KD3: a spark lit by a bomb starts away from its trail's start (more than 1 yd along it).

@@ -21,7 +21,8 @@
  *   KD3        Dark Iron Bombs: from 5 s, every 5 s (heroic 3 s from 3 s): 1 (heroic 2) plus one per blown keg, each at
  *              a different random player in the room (the tank included, never a stunned one, unmarked first), a 3 yd
  *              circle in 1.5 s: 30% (heroic 40%) Fire, no Weakened (s7 #28 A); heroic, the landing burns 6 s (15% per
- *              2 s). A landing within 1 yd of a lightable trail lights a spark there (ruling 49, the emote).
+ *              2 s). A landing within 1 yd of a lightable trail lights a spark there (ruling 49, the emote), unless
+ *              the trail was stamped under 2.5 s ago (RF-CF m-5 option b, Tune::kStampGraceMs; logged why=grace).
  *   KD4        Shield Up: from 20 s, every 20 s, 6 s: the emote, every hit from his front half is zeroed (DamageTaken),
  *              the bots' tank-exempt 180 degree Frontal (no damage) sends them behind him.
  *   KD5        Shield Slam: from 6 s, every 12 s: 15% (heroic 25%) of the tank row, Physical, a 2 s stun rider; held
@@ -353,6 +354,7 @@ struct boss_kam_deepfury_rework : public BossAI
         if (outcome == HostageTricks::Outcome::Saved)
         {
             ++_stamped;
+            _kegs[i].savedAt = _now;    // m-5: safe from a bomb relight for Tune::kStampGraceMs
             if (_engaged)
                 DrawStrip(i);   // lightable again: the strip binds again
             return;
@@ -368,6 +370,7 @@ private:
         bool blown = false;
         bool lit = false;       // a spark runs to it
         bool warned = false;    // the guard's "The fuse!" said this pull
+        uint32 savedAt = 0;     // the fight clock at its last stamp (m-5's grace; 0: none this pull)
         std::vector<MechanicHandle> strip;  // its trail's white lines (the fight)
     };
 
@@ -456,6 +459,16 @@ private:
     uint8 LightableMask() const
     {
         return uint8(LivingGuardMask() & ~BlownMask() & ~LitMask() & kAllKegs);
+    }
+
+    // RF-CF m-5: the trails stamped less than Tune::kStampGraceMs ago (a bomb landing cannot light them).
+    uint8 StampGraceMask() const
+    {
+        uint8 mask = 0;
+        for (std::size_t i = 0; i < kKegCount; ++i)
+            if (InStampGrace(_kegs[i].savedAt, _now))
+                mask = uint8(mask | KegBit(i));
+        return mask;
     }
 
     uint32 LiveKegs() const
@@ -862,7 +875,8 @@ private:
         }
     }
 
-    // A landing within 1 yd of a lightable trail lights a spark at its foot (ruling 49); heroic, the landing burns.
+    // A landing within 1 yd of a lightable trail lights a spark at its foot (ruling 49), unless that trail is inside
+    // its stamp grace (m-5, BombLightableMask); heroic, the landing burns.
     void UpdateLandings()
     {
         std::vector<Landing> landed;
@@ -879,9 +893,18 @@ private:
         for (Landing const& l : landed)
         {
             Vec2 const p{ l.at.GetPositionX(), l.at.GetPositionY() };
-            std::size_t const i = TrailLitByLanding(p, LightableMask());
+            uint8 const grace = StampGraceMask();
+            std::size_t const i = TrailLitByLanding(p, BombLightableMask(LightableMask(), grace));
             if (i < kKegCount && LightTrail(i, LandingFoot(i, p), "bomb", false))
                 Talk(EMOTE_BOMB_LIGHTS);
+            else if (i >= kKegCount)
+            {
+                // m-5: a landing on a trail inside its stamp grace lights nothing; say so.
+                std::size_t const spared = TrailLitByLanding(p, uint8(LightableMask() & grace));
+                if (spared < kKegCount)
+                    LogKd("trail-lit", Acore::StringFormat("refused why=grace trail={} at=({:.1f},{:.1f}) "
+                        "since_stamp_ms={}", spared, p.x, p.y, _now - _kegs[spared].savedAt));
+            }
             if (_heroic)
             {
                 DungeonKit::LingerSpec fire;

@@ -2,8 +2,8 @@
 // point-to-segment bomb rule, the spark speed per heroic round and its floor, the Singed convention and the heroic
 // Singed schedule, the keg blast and burning floor sets, the bomb count, the shield's front half, the beat clocks, the
 // park, the spell slice, the Slam against the bombs (R-1-B M-1, m-1, m-2: the rules, the two cadences, and the
-// boss file's pins), and the burning trail's strip against the stamp claim (CLEAR1 DIAG Q4). Handoff section 5
-// `stockade_kam_test`.
+// boss file's pins), the burning trail's strip against the stamp claim (CLEAR1 DIAG Q4), and the stamp's grace against
+// a bomb relight (RF-CF m-5). Handoff section 5 `stockade_kam_test`.
 #include "../src/Stockade/KamLogic.h"
 #include "check.h"
 #include <cmath>
@@ -394,6 +394,42 @@ namespace
             ++lines;
         CHECK(lines == 1);
     }
+
+    // RF-CF m-5, Designer question 1 (option b): a trail just saved by a stamp is safe from a bomb relight for the
+    // bomb's flight plus a second, for everyone. A bomb on the trail's middle in the grace lights nothing; after it,
+    // the trail lights again. The boss file stamps the time at Saved, masks the landing check, and logs the refusal.
+    void TestStampGrace()
+    {
+        CHECK(Tune::kStampGraceMs >= Tune::kBombFlightMs + 1000);
+        std::uint32_t const saved = 40000;
+        CHECK(!InStampGrace(0, 1000));                              // never stamped this pull
+        CHECK(InStampGrace(saved, saved));
+        CHECK(InStampGrace(saved, saved + Tune::kBombFlightMs));    // a bomb thrown just before the stamp
+        CHECK(InStampGrace(saved, saved + Tune::kStampGraceMs - 1));
+        CHECK(!InStampGrace(saved, saved + Tune::kStampGraceMs));
+        CHECK(!InStampGrace(saved, saved - 1));                     // a stale stamp from a later clock
+
+        for (std::size_t i = 0; i < kKegCount; ++i)
+        {
+            std::span<Vec2 const> const pts = kTrails[i].Points();
+            Vec2 const mid = DungeonKit::PointAlong(pts, DungeonKit::TrailLength(pts) / 2.f);
+            std::uint8_t const grace = KegBit(i);
+            CHECK(TrailLitByLanding(mid, BombLightableMask(kAllKegs, grace)) == kKegCount);
+            CHECK(TrailLitByLanding(mid, BombLightableMask(kAllKegs, 0)) == i);
+            CHECK(BombLightableMask(kAllKegs, grace) == std::uint8_t(kAllKegs & ~KegBit(i)));
+        }
+        CHECK(BombLightableMask(0, kAllKegs) == 0);
+
+        std::string const text = ReadBossFile();
+        std::size_t const stamped = text.find("++_stamped;");
+        std::size_t const savedAt = text.find("_kegs[i].savedAt = _now;");
+        CHECK(stamped != std::string::npos && savedAt != std::string::npos && stamped < savedAt);
+        CHECK(text.find("TrailLitByLanding(p, BombLightableMask(LightableMask(), grace))") != std::string::npos);
+        CHECK(text.find("InStampGrace(_kegs[i].savedAt, _now)") != std::string::npos);
+        CHECK(text.find("\"refused why=grace trail={}") != std::string::npos);
+        // The grace is bombs only: the match still picks from the plain lightable mask.
+        CHECK(text.find("LightPicks(_heroic, LightableMask(), urand(0, 0xFFFF))") != std::string::npos);
+    }
 }
 
 int main()
@@ -411,5 +447,6 @@ int main()
     TestSlamAgainstBombs();
     TestBossFilePins();
     TestStripsAndStamp();
+    TestStampGrace();
     return Report("stockade_kam_test");
 }
