@@ -23,6 +23,7 @@
  * record) lives in warrior_hooks.cpp.
  */
 
+#include "CooldownMechanics.h"
 #include "EngagementMechanics.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -30,6 +31,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "Unit.h"
@@ -569,12 +571,13 @@ class spell_warr_vigilance_focused_rage : public AuraScript
             return;
 
         // The passive rank's own id doubles as the 1 s gate key (it is never cast).
-        if (warrior->HasSpellCooldown(WarriorData::SPELL_FOCUSED_RAGE_29792))
+        if (warrior->GetSpellHistory()->HasCooldown(WarriorData::SPELL_FOCUSED_RAGE_29792))
             return;
 
         warrior->EnergizeBySpell(warrior, WarriorData::SPELL_FOCUSED_RAGE_29792, FOCUSED_RAGE_CAPSTONE_RAGE,
             POWER_RAGE);
-        warrior->AddSpellCooldown(WarriorData::SPELL_FOCUSED_RAGE_29792, 0, FOCUSED_RAGE_CAPSTONE_GATE_MS);
+        warrior->GetSpellHistory()->AddCooldown(WarriorData::SPELL_FOCUSED_RAGE_29792, 0,
+            Milliseconds(FOCUSED_RAGE_CAPSTONE_GATE_MS));
     }
 
     void Register() override
@@ -598,8 +601,8 @@ class spell_warr_vigilance_trigger_growl : public SpellScript
     void HandleScript(SpellEffIndex /*effIndex*/)
     {
         Player* target = GetHitPlayer();
-        if (target && target->HasSpell(SPELL_GROWL) && target->HasSpellCooldown(SPELL_GROWL))
-            target->RemoveSpellCooldown(SPELL_GROWL, true);
+        if (target && target->HasSpell(SPELL_GROWL) && target->GetSpellHistory()->HasCooldown(SPELL_GROWL))
+            CooldownMechanics::ResetSpellCooldown(target, SPELL_GROWL);
     }
 
     void Register() override

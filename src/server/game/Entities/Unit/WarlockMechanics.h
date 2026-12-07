@@ -556,8 +556,8 @@ namespace Warlock
 
     // ------------------------------------------------------------------
     // Chaos Bolt cooldown reduction (A8, DESTRUCTION.md §2.6) - real seconds off Chaos Bolt's
-    // (50796) remaining cooldown. `ModifySpellCooldown(50796, -ms)`; a no-op when Chaos Bolt isn't
-    // currently cooling down (Player.cpp:11391).
+    // (50796) remaining cooldown. `SpellHistory::ModifyCooldown(50796, -ms)`; a no-op when Chaos Bolt
+    // isn't currently cooling down.
     // ------------------------------------------------------------------
     void ReduceChaosBoltCooldown(Player* player, uint32 ms);
 

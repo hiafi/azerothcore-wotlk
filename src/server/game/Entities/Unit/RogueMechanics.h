@@ -186,7 +186,7 @@ namespace Rogue
     // ReduceCooldown). Hidden = Stealth 1784 | Vanish's aura 11327 | Shadowed 51713 everywhere. State on CustomData,
     // nothing file-static.
 
-    // Takes ms off spellId's running cooldown (the Druid::ReduceSpellCooldown shape: ModifySpellCooldown, which clears
+    // Takes ms off spellId's running cooldown (the Druid::ReduceSpellCooldown shape: ModifyCooldown, which clears
     // and resends the record; bug doc 1172). No-op when the spell is not on cooldown.
     void ReduceCooldown(Player* rogue, uint32 spellId, uint32 ms);
 

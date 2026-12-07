@@ -30,6 +30,7 @@
  *  - Amounts passed to ChangeAmount are live values (SKILL "Sign convention").
  */
 
+#include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DataMap.h"
 #include "GameTime.h"
@@ -42,6 +43,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -242,9 +244,9 @@ namespace
             return;
 
         if (uint32 const category = spellInfo->GetCategory())
-            player->RemoveCategoryCooldown(category);
+            CooldownMechanics::ResetCategoryCooldown(player, category);
 
-        player->RemoveSpellCooldown(spellId, true);
+        CooldownMechanics::ResetSpellCooldown(player, spellId);
     }
 
     // Shamanism: each Lightning Bolt / Chain Lightning damage event (copies included) has SHAMANISM_CHANCE x Proc
@@ -258,8 +260,8 @@ namespace
             return;
 
         int32 const cut = -int32(ShamanData::SHAMANISM_CDR_MS);
-        player->ModifySpellCooldown(ShamanData::SPELL_ELEMENTAL_MASTERY, cut);
-        player->ModifySpellCooldown(ShamanData::SPELL_THUNDERSTORM, cut);
+        player->GetSpellHistory()->ModifyCooldown(ShamanData::SPELL_ELEMENTAL_MASTERY, cut);
+        player->GetSpellHistory()->ModifyCooldown(ShamanData::SPELL_THUNDERSTORM, cut);
     }
 
     // Stunned, feared or silenced: the states Astral Shift covers

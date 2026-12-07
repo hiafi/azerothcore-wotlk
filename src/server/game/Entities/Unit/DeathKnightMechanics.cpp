@@ -16,6 +16,7 @@
  */
 
 #include "DeathKnightMechanics.h"
+#include "CooldownMechanics.h"
 #include "Creature.h"
 #include "CritOverflow.h"
 #include "DataMap.h"
@@ -29,6 +30,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellPotency.h"
@@ -1069,14 +1071,14 @@ namespace DeathKnight
         if (!dk->HasAura(DeathKnightData::SPELL_THICK_BLOOD_203126))
             return;
 
-        if (!dk->HasSpellCooldown(DeathKnightData::SPELL_VAMPIRIC_BLOOD))
+        if (!dk->GetSpellHistory()->HasCooldown(DeathKnightData::SPELL_VAMPIRIC_BLOOD))
             return;
 
         // RED_THIRST_MS_PER_10_RP per 10 displayed runic power = per 100 internal units; real ms (U22).
         int32 const msPer10 = std::max<int32>(0, int32(DeathKnightData::RED_THIRST_MS_PER_10_RP));
         uint64 const ms = uint64(cost) * uint64(msPer10) / 100;
         if (ms)
-            dk->ModifySpellCooldown(DeathKnightData::SPELL_VAMPIRIC_BLOOD, -ClampToInt32(ms));
+            dk->GetSpellHistory()->ModifyCooldown(DeathKnightData::SPELL_VAMPIRIC_BLOOD, -ClampToInt32(ms));
     }
 
     int32 GetBloodGorgedPct(Player const* dk)
@@ -1580,7 +1582,7 @@ namespace DeathKnight
             return;
 
         dk->CastSpell(dk, DeathKnightData::SPELL_FREEZING_FOG, TRIGGERED_FULL_MASK);
-        dk->RemoveSpellCooldown(DeathKnightData::SPELL_HOWLING_BLAST, true);
+        CooldownMechanics::ResetSpellCooldown(dk, DeathKnightData::SPELL_HOWLING_BLAST);
     }
 
     void ExtendPillar(Player* dk, int32 ms)

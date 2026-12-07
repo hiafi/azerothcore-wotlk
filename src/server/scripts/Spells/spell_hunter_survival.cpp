@@ -23,6 +23,7 @@
  * SpellScript instance or is captured by value (N9); the shared state lives in HunterMechanics (N15).
  */
 
+#include "CooldownMechanics.h"
 #include "HunterMechanics.h"
 #include "Log.h"
 #include "Map.h"
@@ -35,6 +36,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -641,7 +643,8 @@ class spell_hun_demolitions : public AuraScript
 
 // 202105 Volatile Payload rank 3 - a Wildfire Bomb cast resets both fire traps (SURVIVAL §0.11, §6 (7,1), S3a A10).
 // The spell_proc row is CAST phase on d1 b6, chance from the DBC (Proc Chance applies). Explosive and Immolation Trap
-// share category 1250; RemoveCategoryCooldown clears the client timer of every spell in it (0-verify (6)).
+// share category 1250; CooldownMechanics::ResetCategoryCooldown clears the client timer of every spell in it
+// (0-verify (6)).
 class spell_hun_volatile_payload : public AuraScript
 {
     PrepareAuraScript(spell_hun_volatile_payload);
@@ -661,7 +664,7 @@ class spell_hun_volatile_payload : public AuraScript
         PreventDefaultAction();
 
         if (Player* player = GetHunterPlayer(GetUnitOwner()))
-            player->RemoveCategoryCooldown(Hunter::CATEGORY_FIRE_TRAPS);
+            CooldownMechanics::ResetCategoryCooldown(player, Hunter::CATEGORY_FIRE_TRAPS);
     }
 
     void Register() override

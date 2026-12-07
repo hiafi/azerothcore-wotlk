@@ -40,6 +40,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -803,8 +804,8 @@ class spell_pal_zealous_exorcism : public AuraScript
         PreventDefaultAction(); // X5
 
         Player* player = GetPlayerOrNull(GetTarget());
-        if (player && aurEff->GetAmount() > 0 && player->HasSpellCooldown(PaladinData::SPELL_EXORCISM))
-            player->ModifySpellCooldown(PaladinData::SPELL_EXORCISM, -aurEff->GetAmount());
+        if (player && aurEff->GetAmount() > 0 && player->GetSpellHistory()->HasCooldown(PaladinData::SPELL_EXORCISM))
+            player->GetSpellHistory()->ModifyCooldown(PaladinData::SPELL_EXORCISM, -aurEff->GetAmount());
     }
 
     void Register() override
@@ -1019,10 +1020,11 @@ class spell_pal_lights_fervor : public AuraScript
         if (IsHolyLight(info) || IsFlashOfLight(info))
         {
             AuraEffect const* csEff = aurEff->GetBase()->GetEffect(EFFECT_1);
-            if (aurEff->GetAmount() > 0 && player->HasSpellCooldown(PaladinData::SPELL_HOLY_SHOCK))
-                player->ModifySpellCooldown(PaladinData::SPELL_HOLY_SHOCK, -aurEff->GetAmount());
-            if (csEff && csEff->GetAmount() > 0 && player->HasSpellCooldown(PaladinData::SPELL_CRUSADER_STRIKE))
-                player->ModifySpellCooldown(PaladinData::SPELL_CRUSADER_STRIKE, -csEff->GetAmount());
+            SpellHistory* history = player->GetSpellHistory();
+            if (aurEff->GetAmount() > 0 && history->HasCooldown(PaladinData::SPELL_HOLY_SHOCK))
+                history->ModifyCooldown(PaladinData::SPELL_HOLY_SHOCK, -aurEff->GetAmount());
+            if (csEff && csEff->GetAmount() > 0 && history->HasCooldown(PaladinData::SPELL_CRUSADER_STRIKE))
+                history->ModifyCooldown(PaladinData::SPELL_CRUSADER_STRIKE, -csEff->GetAmount());
         }
 
         // Rank 2 capstone: Daybreak roll (Proc Chance applies)
@@ -1302,8 +1304,8 @@ class spell_pal_overflowing_light : public AuraScript
 
         // Rank 3 capstone: Holy Light crits cut Lay on Hands (real seconds)
         if (GetSpellInfo()->Id == PaladinData::SPELL_OVERFLOWING_LIGHT_TALENT_R3 && IsHolyLight(info) &&
-            player->HasSpellCooldown(PaladinData::SPELL_LAY_ON_HANDS))
-            player->ModifySpellCooldown(PaladinData::SPELL_LAY_ON_HANDS, -OVERFLOWING_LAY_ON_HANDS_MS);
+            player->GetSpellHistory()->HasCooldown(PaladinData::SPELL_LAY_ON_HANDS))
+            player->GetSpellHistory()->ModifyCooldown(PaladinData::SPELL_LAY_ON_HANDS, -OVERFLOWING_LAY_ON_HANDS_MS);
     }
 
     void Register() override

@@ -48,6 +48,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "StringFormat.h"
@@ -215,10 +216,10 @@ namespace
         if (actor->IsNonMeleeSpellCast(false))
             return false;
 
-        if (actor->GetGlobalCooldownMgr().HasGlobalCooldown(frostbolt))
+        if (actor->GetSpellHistory()->HasGlobalCooldown(frostbolt))
             return false;
 
-        if (actor->HasSpellCooldown(frostbolt->Id))
+        if (actor->GetSpellHistory()->HasCooldown(frostbolt->Id))
             return false;
 
         SpellCastResult result = actor->CastSpell(target, frostbolt->Id, false);
@@ -469,7 +470,7 @@ namespace
     {
         // Every iteration starts with nothing on cooldown: pre-loop casts (SimBot::Create()'s spell-teaching
         // casts, gear equip spells) and the previous iteration's cooldowns would otherwise carry over.
-        player->RemoveAllSpellCooldown();
+        player->GetSpellHistory()->ResetAllCooldowns();
 
         // A hunter run keeps its pet for every iteration: revived if it died, tamed again if it is gone (the
         // iteration reset resurrects a dead actor, which drops its permanent pet). Before the pre-pull buff phase,
@@ -1019,8 +1020,8 @@ namespace
         // school lockouts gone, non-passive auras off (health and power are refilled by RefillResources() below).
         if (Pet* pet = player->GetPet())
         {
-            pet->m_CreatureSpellCooldowns.clear();
-            std::fill(std::begin(pet->m_ProhibitSchoolTime), std::end(pet->m_ProhibitSchoolTime), 0u);
+            pet->GetSpellHistory()->ResetAllCooldowns();
+            pet->GetSpellHistory()->ResetSchoolLockouts();
             pet->RemoveAppliedAuras(removeNonPassive);
         }
 
@@ -1053,7 +1054,7 @@ namespace
         std::vector<Creature*> const bossList = {boss};
 
         // Same start-of-iteration housekeeping as RunPlayerbotIteration()
-        player->RemoveAllSpellCooldown();
+        player->GetSpellHistory()->ResetAllCooldowns();
         if (!bot.EnsurePet())
             LOG_ERROR("server.dpssim", "mod-dpssim: the hunter pet could not be restored for this iteration - it runs "
                 "without one.");
@@ -1562,7 +1563,7 @@ namespace
         auto const wallStart = std::chrono::steady_clock::now();
 
         // Same start-of-iteration housekeeping as RunPlayerbotIteration()
-        player->RemoveAllSpellCooldown();
+        player->GetSpellHistory()->ResetAllCooldowns();
         if (!bot.EnsurePet())
             LOG_ERROR("server.dpssim", "mod-dpssim: the hunter pet could not be restored for this iteration - it runs "
                 "without one.");
@@ -2353,7 +2354,7 @@ namespace
         for (size_t i = 0; i < size; ++i)
         {
             Player* player = scenario.GetPlayer(i);
-            player->RemoveAllSpellCooldown();
+            player->GetSpellHistory()->ResetAllCooldowns();
             if (!scenario.GetBot(i).EnsurePet())
                 LOG_ERROR("server.dpssim", "mod-dpssim: member {}'s hunter pet could not be restored for this "
                     "iteration - it runs without one.", i);
@@ -2723,7 +2724,7 @@ namespace
             for (size_t i = 0; i < size; ++i)
             {
                 Player* player = scenario.GetPlayer(i);
-                player->RemoveAllSpellCooldown();
+                player->GetSpellHistory()->ResetAllCooldowns();
                 if (!scenario.GetBot(i).EnsurePet())
                     LOG_ERROR("server.dpssim", "mod-dpssim: member {}'s hunter pet could not be restored for kill pull "
                         "{} - it runs without one.", i, pull + 1);

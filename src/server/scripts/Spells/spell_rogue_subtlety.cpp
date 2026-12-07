@@ -23,6 +23,7 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CooldownMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Player.h"
@@ -32,6 +33,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -504,7 +506,7 @@ class spell_rog_cheat_death_rework : public AuraScript
         victim->CastSpell(victim, Priest::SPELL_CHEATED_DEATH_MARKER, TRIGGERED_FULL_MASK);
 
         if (victim->HasAura(RogueData::SPELL_CHEAT_DEATH_31230))
-            victim->RemoveSpellCooldown(RogueData::SPELL_VANISH, true);
+            CooldownMechanics::ResetSpellCooldown(victim, RogueData::SPELL_VANISH);
     }
 
     void Register() override

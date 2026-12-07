@@ -36,6 +36,7 @@
  * The stock spell_dru_barkskin AuraScript stays bound to 22812 next to spell_dru_barkskin_floor.
  */
 
+#include "CooldownMechanics.h"
 #include "DruidMechanics.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -45,6 +46,7 @@
 #include "SpellAuraDefines.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -854,7 +856,7 @@ class spell_dru_feral_charge : public SpellScript
         uint32 const spellId = GetSpellInfo()->Id;
         if (spellId == SPELL_DRUID_FERAL_CHARGE_BEAR)
         {
-            caster->RemoveSpellCooldown(Druid::SPELL_MANGLE_BEAR, true);
+            CooldownMechanics::ResetSpellCooldown(caster, Druid::SPELL_MANGLE_BEAR);
             caster->CastSpell(caster, Druid::SPELL_STAMPEDE_BEAR, TRIGGERED_FULL_MASK);
         }
         else if (spellId == SPELL_DRUID_FERAL_CHARGE_CAT)

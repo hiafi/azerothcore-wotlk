@@ -29,6 +29,7 @@
 
 #include "Cell.h"
 #include "CellImpl.h"
+#include "CooldownMechanics.h"
 #include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -38,6 +39,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -247,7 +249,7 @@ class spell_sha_flametongue_proc : public AuraScript
         if (!Shaman::RollProcChance(player, chance))
             return;
 
-        player->RemoveSpellCooldown(ShamanData::SPELL_LAVA_LASH, true);
+        CooldownMechanics::ResetSpellCooldown(player, ShamanData::SPELL_LAVA_LASH);
         player->CastSpell(player, ShamanData::SPELL_VOLCANIC_ERUPTION_BUFF, true, nullptr, aurEff);
     }
 

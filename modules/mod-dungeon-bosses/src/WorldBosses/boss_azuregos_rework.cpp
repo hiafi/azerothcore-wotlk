@@ -28,7 +28,7 @@
  *
  * The kick lockout (section 7 #8 A, section 3.2.10): every bar and the Blast are cast with TRIGGERED_IGNORE_GCD, a
  * flag inside TRIGGERED_FULL_MASK, so Spell::IsTriggered() is true and Spell::CheckCast skips
- * Creature::IsSpellProhibited (Spell.cpp:5932); the cast time and the bar stay (TRIGGERED_CAST_DIRECTLY is not set,
+ * SpellHistory::IsSchoolLocked (Spell::CheckCast); the cast time and the bar stay (TRIGGERED_CAST_DIRECTLY is not set,
  * Spell.cpp:3696, :3789; CAST_FLAG_PENDING only for a 0 ms cast, :4916), and Spell::EffectInterruptCast has no
  * triggered check (SpellEffects.cpp:4063-4075), so the Blast stays kickable. The bars have InterruptFlags 0.
  *

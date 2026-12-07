@@ -21,6 +21,7 @@
 #include "Player.h"
 #include "PriestMechanics.h"
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h" // Custom: Rapture's internal cooldown
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -1107,10 +1108,10 @@ class spell_pri_power_word_shield_aura : public AuraScript
         if (!rapture)
             return;
 
-        if (caster->HasSpellCooldown(rapture->GetId()))
+        if (caster->GetSpellHistory()->HasCooldown(rapture->GetId()))
             return;
 
-        caster->AddSpellCooldown(rapture->GetId(), 0, PRIEST_RAPTURE_INTERNAL_COOLDOWN_MS);
+        caster->GetSpellHistory()->AddCooldown(rapture->GetId(), 0, Milliseconds(PRIEST_RAPTURE_INTERNAL_COOLDOWN_MS));
 
         int32 selfMana = int32(CalculatePct(float(caster->GetMaxPower(POWER_MANA)), GetRaptureSelfManaPct(rapture)));
         if (selfMana > 0)

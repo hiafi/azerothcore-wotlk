@@ -19,10 +19,10 @@
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
 #include "AreaDefines.h"
+#include "ArenaSeasonMgr.h"
 #include "ArenaSpectator.h"
 #include "ArenaTeam.h"
 #include "ArenaTeamMgr.h"
-#include "ArenaSeasonMgr.h"
 #include "Battlefield.h"
 #include "BattlefieldMgr.h"
 #include "BattlefieldWG.h"
@@ -30,10 +30,10 @@
 #include "BattlegroundAV.h"
 #include "BattlegroundMgr.h"
 #include "CellImpl.h"
-#include "CharmInfo.h"
 #include "Channel.h"
 #include "CharacterCache.h"
 #include "CharacterDatabaseCleaner.h"
+#include "CharmInfo.h"
 #include "Chat.h"
 #include "CombatLogPackets.h"
 #include "Common.h"
@@ -55,11 +55,13 @@
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
+#include "ItemRecovery.h"
 #include "LFGMgr.h"
 #include "Log.h"
 #include "LootItemStorage.h"
 #include "MapMgr.h"
 #include "MiscPackets.h"
+#include "MovementTypedefs.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "OutdoorPvP.h"
@@ -78,6 +80,7 @@
 #include "SpellAuraDefines.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "StringConvert.h"
 #include "TicketMgr.h"
@@ -434,6 +437,7 @@ Player::Player(WorldSession* session): Unit(), m_mover(this), _cinematicMgr(*thi
 
     m_lastFallTime = 0;
     m_lastFallZ = 0;
+    m_lastFallFromClient = false;
 
     m_grantableLevels = 0;
 
@@ -2605,6 +2609,18 @@ void Player::GiveLevel(uint8 level)
     InitTaxiNodesForLevel();
     InitGlyphsForLevel();
 
+    // Per-level amounts are only computed on apply, so passives (e.g. Magic Absorption) would keep the old level's value
+    for (auto const& [spellId, aura] : GetOwnedAuras())
+    {
+        if (!aura->IsPassive() || aura->GetCasterGUID() != GetGUID())
+            continue;
+
+        for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            if (AuraEffect* effect = aura->GetEffect(i))
+                if (aura->GetSpellInfo()->Effects[i].RealPointsPerLevel != 0.0f)
+                    effect->RecalculateAmount(this);
+    }
+
     UpdateAllStats();
 
     if (sWorld->getBoolConfig(CONFIG_ALWAYS_MAXSKILL)) // Max weapon skill when leveling up
@@ -2858,12 +2874,9 @@ bool Player::HasActivePowerType(Powers power)
 
 void Player::SendInitialSpells()
 {
-    uint32 curTime = GameTime::GetGameTimeMS().count();
-    uint32 infTime = GameTime::GetGameTimeMS().count() + infinityCooldownDelayCheck;
-
     uint16 spellCount = 0;
 
-    WorldPacket data(SMSG_INITIAL_SPELLS, (1 + 2 + 4 * m_spells.size() + 2 + m_spellCooldowns.size() * (4 + 2 + 2 + 4 + 4)));
+    WorldPacket data(SMSG_INITIAL_SPELLS, (1 + 2 + 4 * m_spells.size() + 2 + GetSpellHistory()->GetCooldownsSizeForPacket() * (4 + 2 + 2 + 4 + 4)));
     data << uint8(0);
 
     std::size_t countPos = data.wpos();
@@ -2927,34 +2940,7 @@ void Player::SendInitialSpells()
 
     data.put<uint16>(countPos, spellCount);                  // write real count value
 
-    uint16 spellCooldowns = m_spellCooldowns.size();
-    data << uint16(spellCooldowns);
-    for (SpellCooldowns::const_iterator itr = m_spellCooldowns.begin(); itr != m_spellCooldowns.end(); ++itr)
-    {
-        if (!itr->second.needSendToClient)
-            continue;
-
-        SpellInfo const* sEntry = sSpellMgr->GetSpellInfo(itr->first);
-        if (!sEntry)
-            continue;
-
-        data << uint32(itr->first);
-
-        data << uint16(itr->second.itemid);                 // cast item id
-        data << uint16(itr->second.category);               // spell category
-
-        // send infinity cooldown in special format
-        if (itr->second.end >= infTime)
-        {
-            data << uint32(1);                              // cooldown
-            data << uint32(0x80000000);                     // category cooldown
-            continue;
-        }
-
-        uint32 cooldown = itr->second.end > curTime ? itr->second.end - curTime : 0;
-        data << uint32(itr->second.category ? 0 : cooldown);    // cooldown
-        data << uint32(itr->second.category ? cooldown : 0);    // category cooldown
-    }
+    GetSpellHistory()->WritePacket<Player>(data);
 
     SendDirectMessage(&data);
 }
@@ -3773,152 +3759,37 @@ bool Player::Has310Flyer(bool checkAllSpells, uint32 excludeSpellId)
     return false;
 }
 
-void Player::RemoveSpellCooldown(uint32 spell_id, bool update /* = false */)
-{
-    m_spellCooldowns.erase(spell_id);
-
-    if (update)
-        SendClearCooldown(spell_id, this);
-}
-
-void Player::RemoveCategoryCooldown(uint32 cat)
-{
-    SpellCategoryStore::const_iterator i_scstore = sSpellsByCategoryStore.find(cat);
-    if (i_scstore != sSpellsByCategoryStore.end())
-        for (SpellCategorySet::const_iterator i_scset = i_scstore->second.begin(); i_scset != i_scstore->second.end(); ++i_scset)
-            RemoveSpellCooldown(i_scset->second, true);
-}
-
 void Player::RemoveArenaSpellCooldowns(bool removeActivePetCooldowns)
 {
     // remove cooldowns on spells that have < 10 min CD
-    uint32 infTime = GameTime::GetGameTimeMS().count() + infinityCooldownDelayCheck;
-    SpellCooldowns::iterator itr, next;
-    for (itr = m_spellCooldowns.begin(); itr != m_spellCooldowns.end(); itr = next)
+    SpellHistory::Clock::time_point const longCooldownEnd = GameTime::GetSystemTime() + 10min;
+    GetSpellHistory()->ResetCooldowns([longCooldownEnd](SpellHistory::CooldownStorageType::iterator itr) -> bool
     {
-        next = itr;
-        ++next;
-        SpellInfo const* spellInfo = sSpellMgr->CheckSpellInfo(itr->first);
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(itr->first);
         if (!spellInfo)
-        {
-            continue;
-        }
+            return false;
 
         if (spellInfo->HasAttribute(SPELL_ATTR4_IGNORE_DEFAULT_ARENA_RESTRICTIONS))
-            RemoveSpellCooldown(itr->first, true);
-        else if (spellInfo->RecoveryTime < 10 * MINUTE * IN_MILLISECONDS && spellInfo->CategoryRecoveryTime < 10 * MINUTE * IN_MILLISECONDS && itr->second.end < infTime// xinef: dont remove active cooldowns - bugz
-                 && itr->second.maxduration < 10 * MINUTE * IN_MILLISECONDS) // xinef: dont clear cooldowns that have maxduration > 10 minutes (eg item cooldowns with no spell.dbc cooldown info)
-            RemoveSpellCooldown(itr->first, true);
-    }
+            return true;
+
+        // cooldowns on hold start when their aura or summon ends
+        if (itr->second.OnHold)
+            return false;
+
+        // script cooldowns carry no DBC or item durations, judge them by the time left
+        if (itr->second.CooldownEnd >= longCooldownEnd)
+            return false;
+
+        int32 cooldown = -1;
+        int32 categoryCooldown = -1;
+        SpellHistory::GetCooldownDurations(spellInfo, itr->second.ItemId, &cooldown, nullptr, &categoryCooldown);
+        return cooldown < 10 * MINUTE * IN_MILLISECONDS && categoryCooldown < 10 * MINUTE * IN_MILLISECONDS;
+    }, true);
 
     // pet cooldowns
     if (removeActivePetCooldowns)
         if (Pet* pet = GetPet())
-        {
-            // notify player
-            for (CreatureSpellCooldowns::const_iterator itr2 = pet->m_CreatureSpellCooldowns.begin(); itr2 != pet->m_CreatureSpellCooldowns.end(); ++itr2)
-                SendClearCooldown(itr2->first, pet);
-
-            // actually clear cooldowns
-            pet->m_CreatureSpellCooldowns.clear();
-        }
-}
-
-void Player::RemoveAllSpellCooldown()
-{
-    uint32 infTime = GameTime::GetGameTimeMS().count() + infinityCooldownDelayCheck;
-    if (!m_spellCooldowns.empty())
-    {
-        for (SpellCooldowns::const_iterator itr = m_spellCooldowns.begin(); itr != m_spellCooldowns.end(); ++itr)
-            if (itr->second.end < infTime)
-                SendClearCooldown(itr->first, this);
-
-        m_spellCooldowns.clear();
-    }
-}
-
-void Player::_LoadSpellCooldowns(PreparedQueryResult result)
-{
-    // some cooldowns can be already set at aura loading...
-
-    //QueryResult* result = CharacterDatabase.Query("SELECT spell, category, item, time FROM character_spell_cooldown WHERE guid = '{}'", GetGUID().GetCounter()());
-
-    if (result)
-    {
-        time_t curTime = GameTime::GetGameTime().count();
-
-        do
-        {
-            Field* fields = result->Fetch();
-            uint32 spell_id = fields[0].Get<uint32>();
-            uint16 category = fields[1].Get<uint16>();
-            uint32 item_id  = fields[2].Get<uint32>();
-            uint32 db_time  = fields[3].Get<uint32>();
-            bool needSend   = fields[4].Get<bool>();
-
-            if (!sSpellMgr->GetSpellInfo(spell_id))
-            {
-                LOG_ERROR("entities.player", "Player {} has unknown spell {} in `character_spell_cooldown`, skipping.", GetGUID().ToString(), spell_id);
-                continue;
-            }
-
-            // skip outdated cooldown
-            if (db_time <= curTime)
-                continue;
-
-            _AddSpellCooldown(spell_id, category, item_id, (db_time - curTime) * IN_MILLISECONDS, needSend);
-
-            LOG_DEBUG("entities.player.loading", "Player ({}) spell {}, item {} cooldown loaded ({} secs).", GetGUID().ToString(), spell_id, item_id, uint32(db_time - curTime));
-        } while (result->NextRow());
-    }
-}
-
-void Player::_SaveSpellCooldowns(CharacterDatabaseTransaction trans, bool logout)
-{
-    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_SPELL_COOLDOWN);
-    stmt->SetData(0, GetGUID().GetRawValue());
-    trans->Append(stmt);
-
-    time_t curTime = GameTime::GetGameTime().count();
-    uint32 curMSTime = GameTime::GetGameTimeMS().count();
-    uint32 infTime = curMSTime + infinityCooldownDelayCheck;
-
-    bool first_round = true;
-    std::ostringstream ss;
-
-    // remove outdated and save active
-    for (SpellCooldowns::iterator itr = m_spellCooldowns.begin(); itr != m_spellCooldowns.end();)
-    {
-        // Xinef: dummy cooldown for procs
-        if (itr->first == uint32(-1))
-        {
-            ++itr;
-            continue;
-        }
-
-        if (itr->second.end <= curMSTime + 1000)
-            m_spellCooldowns.erase(itr++);
-        else if (itr->second.end <= infTime && (logout || itr->second.end > (curMSTime + 5 * MINUTE * IN_MILLISECONDS)))             // not save locked cooldowns, it will be reset or set at reload
-        {
-            if (first_round)
-            {
-                ss << "INSERT INTO character_spell_cooldown (guid, spell, category, item, time, needSend) VALUES ";
-                first_round = false;
-            }
-            // next new/changed record prefix
-            else
-                ss << ',';
-
-            uint64 cooldown = uint64(((itr->second.end - curMSTime) / IN_MILLISECONDS) + curTime);
-            ss << '(' << GetGUID().GetCounter() << ',' << itr->first << ',' << itr->second.category << "," << itr->second.itemid << ',' << cooldown << ',' << (itr->second.needSendToClient ? '1' : '0') << ')';
-            ++itr;
-        }
-        else
-            ++itr;
-    }
-    // if something changed execute
-    if (!first_round)
-        trans->Append(ss.str().c_str());
+            pet->GetSpellHistory()->ResetAllCooldowns();
 }
 
 uint32 Player::resetTalentsCost() const
@@ -4389,6 +4260,10 @@ void Player::DeleteFromDB(ObjectGuid::LowType lowGuid, uint32 accountId, bool up
                 stmt->SetData(0, lowGuid);
                 trans->Append(stmt);
 
+                stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_ITEM_REFUND_INSTANCE_BY_OWNER);
+                stmt->SetData(0, lowGuid);
+                trans->Append(stmt);
+
                 stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_SOCIAL_BY_FRIEND);
                 stmt->SetData(0, lowGuid);
                 trans->Append(stmt);
@@ -4406,6 +4281,10 @@ void Player::DeleteFromDB(ObjectGuid::LowType lowGuid, uint32 accountId, bool up
                 trans->Append(stmt);
 
                 stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_BY_OWNER);
+                stmt->SetData(0, lowGuid);
+                trans->Append(stmt);
+
+                stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_AUTOCAST);
                 stmt->SetData(0, lowGuid);
                 trans->Append(stmt);
 
@@ -4467,6 +4346,15 @@ void Player::DeleteFromDB(ObjectGuid::LowType lowGuid, uint32 accountId, bool up
                 trans->Append(stmt);
 
                 stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_SETTINGS);
+                stmt->SetData(0, lowGuid);
+                trans->Append(stmt);
+
+                // Loot rows are found through their recovery_item row, so they go first
+                stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_RECOVERY_ITEM_LOOT_BY_GUID);
+                stmt->SetData(0, lowGuid);
+                trans->Append(stmt);
+
+                stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_RECOVERY_ITEM_BY_GUID);
                 stmt->SetData(0, lowGuid);
                 trans->Append(stmt);
 
@@ -4566,19 +4454,22 @@ void Player::DeleteOldRecoveryItems(uint32 keepDays)
     if (result)
     {
         LOG_INFO("server.loading", "Player::DeleteOldRecoveryItems: Found {} item(s) to delete", result->GetRowCount());
+
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
         do
         {
             Field* fields = result->Fetch();
 
-            uint32 guid = fields[0].Get<uint32>();
-            uint32 itemEntry = fields[1].Get<uint32>();
+            uint32 recoveryId = fields[0].Get<uint32>();
+            uint32 guid = fields[1].Get<uint32>();
+            uint32 itemEntry = fields[2].Get<uint32>();
 
-            CharacterDatabasePreparedStatement* deleteStmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_RECOVERY_ITEM_BY_GUID);
-            deleteStmt->SetData(0, guid);
-            CharacterDatabase.Execute(deleteStmt);
+            ItemRecovery::DeleteFromDB(trans, recoveryId);
 
             LOG_INFO("server.loading", "Deleted item from recovery_item table where guid {} and item id {}", guid, itemEntry);
         } while (result->NextRow());
+
+        CharacterDatabase.CommitTransaction(trans);
     }
 }
 
@@ -4588,6 +4479,8 @@ void Player::DeleteOldRecoveryItems(uint32 keepDays)
 */
 void Player::BuildPlayerRepop()
 {
+    RemoveGhoul();
+
     WorldPacket data(SMSG_PRE_RESURRECT, GetPackGUID().size());
     data << GetPackGUID();
     SendDirectMessage(&data);
@@ -4634,10 +4527,25 @@ void Player::BuildPlayerRepop()
     sScriptMgr->OnPlayerReleasedGhost(this);
 }
 
+static constexpr uint32 SPELL_DK_RAISE_ALLY = 46619;
+
+bool Player::IsGhouled() const
+{
+    return HasAura(SPELL_DK_RAISE_ALLY);
+}
+
+// The Raise Ally aura script despawns the possessed ghoul when the aura goes away
+void Player::RemoveGhoul()
+{
+    RemoveAurasDueToSpell(SPELL_DK_RAISE_ALLY);
+}
+
 void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 {
     if (!sScriptMgr->OnPlayerCanResurrect(this))
         return;
+
+    RemoveGhoul();
 
     WorldPacket data(SMSG_DEATH_RELEASE_LOC, 4 * 4);        // remove spirit healer position
     data << uint32(-1);
@@ -4718,6 +4626,10 @@ void Player::ResurrectPlayer(float restore_percent, bool applySickness)
 
 void Player::KillPlayer()
 {
+    // Death only releases a vehicle we control (via the charm), so a dead passenger would keep its seat
+    // and the client would never offer to release the spirit
+    ExitVehicle();
+
     if (IsFlying() && !GetTransport())
         GetMotionMaster()->MoveFall();
 
@@ -7333,6 +7245,26 @@ void Player::UpdateItemObtainSpells(Item* item, uint8 bag, uint8 slot)
         ApplyItemObtainSpells(item, true);
 }
 
+// Items dropped while the inventory loads never go through RemoveItem/DestroyItem,
+// so their saved obtain auras would otherwise stay on the player forever.
+void Player::RemoveOrphanedItemObtainSpells()
+{
+    bool removed = false;
+    RemoveOwnedAuras([&](Aura const* aura)
+    {
+        ObjectGuid castItemGuid = aura->GetCastItemGUID();
+        if (!castItemGuid || aura->GetCasterGUID() != GetGUID() || !sObjectMgr->IsItemObtainSpell(aura->GetId()) || GetItemByGuid(castItemGuid))
+            return false;
+
+        removed = true;
+        return true;
+    });
+
+    // another held item may grant the same spell and skipped its cast while the stale aura was up
+    if (removed)
+        CastAllObtainSpells();
+}
+
 // this one rechecks weapon auras and stores them in BaseModGroup container
 // needed for things like axe specialization applying only to axe weapons in case of dual-wield
 void Player::UpdateWeaponDependentCritAuras(WeaponAttackType attackType)
@@ -7746,7 +7678,7 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets, uint8
             continue;
         }
 
-        if (HasSpellCooldown(spellInfo->Id))
+        if (GetSpellHistory()->HasCooldown(spellInfo->Id, item->GetEntry()))
         {
             // Notify client so it can clean up the pending spell cast.
             // Without this the client orphans the cast and blocks auto-attack.
@@ -7797,7 +7729,7 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets, uint8
                 continue;
             }
 
-            if (HasSpellCooldown(spellInfo->Id))
+            if (GetSpellHistory()->HasCooldown(spellInfo->Id, item->GetEntry()))
             {
                 Spell::SendCastResult(ToPlayer(), spellInfo, cast_count,
                     SPELL_FAILED_NOT_READY);
@@ -9903,31 +9835,7 @@ void Player::PetSpellInitialize()
 
     data.put<uint8>(spellsCountPos, addlist);
 
-    uint8 cooldownsCount = pet->m_CreatureSpellCooldowns.size();
-    data << uint8(cooldownsCount);
-
-    uint32 curTime = GameTime::GetGameTimeMS().count();
-    uint32 infTime = GameTime::GetGameTimeMS().count() + infinityCooldownDelayCheck;
-
-    for (CreatureSpellCooldowns::const_iterator itr = pet->m_CreatureSpellCooldowns.begin(); itr != pet->m_CreatureSpellCooldowns.end(); ++itr)
-    {
-        uint16 category = itr->second.category;
-        uint32 cooldown = (itr->second.end > curTime) ? itr->second.end - curTime : 0;
-
-        data << uint32(itr->first);                         // spellid
-        data << uint16(itr->second.category);               // spell category
-
-        // send infinity cooldown in special format
-        if (itr->second.end >= infTime)
-        {
-            data << uint32(1);                              // cooldown
-            data << uint32(0x80000000);                     // category cooldown
-            continue;
-        }
-
-        data << uint32(category ? 0 : cooldown);            // cooldown
-        data << uint32(category ? cooldown : 0);            // category cooldown
-    }
+    pet->GetSpellHistory()->WritePacket<Pet>(data);
 
     SendDirectMessage(&data);
 }
@@ -9966,7 +9874,7 @@ void Player::VehicleSpellInitialize()
     if (!vehicle)
         return;
 
-    uint8 cooldownCount = vehicle->m_CreatureSpellCooldowns.size();
+    uint8 cooldownCount = uint8(vehicle->GetSpellHistory()->GetCooldownsSizeForPacket());
 
     WorldPacket data(SMSG_PET_SPELLS, 8 + 2 + 4 + 4 + 4 * 10 + 1 + 1 + cooldownCount * (4 + 2 + 4 + 4));
     data << vehicle->GetGUID();                             // Guid
@@ -10006,31 +9914,7 @@ void Player::VehicleSpellInitialize()
 
     data << uint8(0); // Auras?
 
-    // Cooldowns
-    data << uint8(cooldownCount);
-
-    uint32 curTime = GameTime::GetGameTimeMS().count();
-    uint32 infTime = GameTime::GetGameTimeMS().count() + infinityCooldownDelayCheck;
-
-    for (CreatureSpellCooldowns::const_iterator itr = vehicle->m_CreatureSpellCooldowns.begin(); itr != vehicle->m_CreatureSpellCooldowns.end(); ++itr)
-    {
-        uint16 category = itr->second.category;
-        uint32 cooldown = (itr->second.end > curTime) ? itr->second.end - curTime : 0;
-
-        data << uint32(itr->first);              // spellid
-        data << uint16(itr->second.category);    // spell category
-
-        // send infinity cooldown in special format
-        if (itr->second.end >= infTime)
-        {
-            data << uint32(1);                  // cooldown
-            data << uint32(0x80000000);         // category cooldown
-            continue;
-        }
-
-        data << uint32(category ? 0 : cooldown); // cooldown
-        data << uint32(category ? cooldown : 0); // category cooldown
-    }
+    vehicle->GetSpellHistory()->WritePacket<Pet>(data);
 
     SendDirectMessage(&data);
 }
@@ -10826,39 +10710,6 @@ void Player::SendTaxiNodeStatusMultiple()
     });
 }
 
-void Player::ProhibitSpellSchool(SpellSchoolMask idSchoolMask, uint32 unTimeMs)
-{
-    PacketCooldowns cooldowns;
-    WorldPacket data;
-
-    for (PlayerSpellMap::const_iterator itr = m_spells.begin(); itr != m_spells.end(); ++itr)
-    {
-        if (itr->second->State == PLAYERSPELL_REMOVED)
-            continue;
-        uint32 unSpellId = itr->first;
-        SpellInfo const* spellInfo = sSpellMgr->AssertSpellInfo(unSpellId);
-
-        // Not send cooldown for this spells
-        if (spellInfo->IsCooldownStartedOnEvent())
-            continue;
-
-        if (spellInfo->PreventionType != SPELL_PREVENTION_TYPE_SILENCE)
-            continue;
-
-        if ((idSchoolMask & spellInfo->GetSchoolMask()) && GetSpellCooldownDelay(unSpellId) < unTimeMs)
-        {
-            cooldowns[unSpellId] = unTimeMs;
-            AddSpellCooldown(unSpellId, 0, unTimeMs, true);
-        }
-    }
-
-    if (!cooldowns.empty())
-    {
-        BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, cooldowns);
-        SendDirectMessage(&data);
-    }
-}
-
 void Player::InitDataForForm(bool reapplyMods)
 {
     ShapeshiftForm form = GetShapeshiftForm();
@@ -11197,371 +11048,158 @@ uint32 Player::GetMaxPersonalArenaRatingRequirement(uint32 minarenaslot) const
     return max_personal_rating;
 }
 
-void Player::AddSpellAndCategoryCooldowns(SpellInfo const* spellInfo, uint32 itemId, Spell* spell, bool infinityCooldown)
+void Player::ApplyCustomCooldownRules(SpellInfo const* spellInfo, uint32 itemId, uint32 categoryId, int32 cooldown,
+                                      int32 categoryCooldown)
 {
-    // init cooldown values
-    uint32 cat   = 0;
-    int32 rec    = -1;
-    int32 catrec = -1;
+    // Custom: the fork's rules from the old Player::AddSpellAndCategoryCooldowns, run by
+    // SpellHistory::StartCooldown (upstream #28578 moved cooldowns there) once the cast's own cooldown is
+    // stored. cooldown / categoryCooldown are the final rec / catrec, after spell mods.
+    int32 const rec = cooldown;
+    int32 const catrec = categoryCooldown;
+    int32 const recTime = rec ? rec : catrec;
 
-    // some special item spells without correct cooldown in SpellInfo
-    // cooldown information stored in item prototype
-    // This used in same way in WorldSession::HandleItemQuerySingleOpcode data sending to client.
-
-    if (itemId)
-    {
-        if (ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId))
-        {
-            for (uint8 idx = 0; idx < MAX_ITEM_SPELLS; ++idx)
-            {
-                if (uint32(proto->Spells[idx].SpellId) == spellInfo->Id)
-                {
-                    cat    = proto->Spells[idx].SpellCategory;
-                    rec    = proto->Spells[idx].SpellCooldown;
-                    catrec = proto->Spells[idx].SpellCategoryCooldown;
-                    break;
-                }
-            }
-        }
-    }
-
-    // if no cooldown found above then base at DBC data
-    if (rec < 0 && catrec < 0)
-    {
-        cat = spellInfo->GetCategory();
-        rec = spellInfo->RecoveryTime;
-        catrec = spellInfo->CategoryRecoveryTime;
-    }
-
-    time_t catrecTime;
-    time_t recTime;
-
-    bool needsCooldownPacket = false;
-
-    // Custom: Cooldown Haste stat's adjustment to this cast's own (spellInfo->Id) cooldown, in
-    // ms, applied via ModifySpellCooldown() after the native cooldown is stored - see the block
+    // Custom: Cooldown Haste's adjustment to this cast's own (spellInfo->Id) cooldown, in
+    // ms, applied via SpellHistory::ModifyCooldown() after the native cooldown is stored - see the block
     // below for why it can't just divide rec/catrec in place like a normal spellmod would.
     int32 cooldownHasteDeltaMs = 0;
 
-    // overwrite time for selected category
-    if (infinityCooldown)
+    // Custom: Cooldown Haste stat - only affects abilities whose baseline (unmodified)
+    // cooldown is at or above CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS (>=, not > - a
+    // spell whose base cooldown lands exactly on the floor, e.g. Ice Barrier's flat 30 sec,
+    // would otherwise be silently excluded). Named "haste", not "reduction", because it
+    // works like one: divided by (1 + CDH%/100), not multiplied by (1 - CDH%/100), so 100%
+    // CDH only halves the cooldown, 200% only takes it to a third, etc. - full
+    // 100%-reduction-to-zero degeneracy is mathematically impossible at any finite rating.
+    // gtcombatratings_dbc's CR_COOLDOWN_HASTE curve (id 22) is Crit Rating's (CR_CRIT_SPELL,
+    // rows 1000-1099) x 6/14 at every level: 6 rating per 1% at level 60, against 14 for crit
+    // (CR_PROC_CHANCE is crit's x 4/14, 4 per 1%). It was 1:1 with crit from the secondary stat
+    // curve rework (2026-11-20) until the S21 ruling (2026-11-22) made both cheaper.
+    //
+    // Deliberately NOT applied by dividing rec/catrec in place before they're stored, the
+    // way a normal spellmod (e.g. Ice Floes' SPELLMOD_COOLDOWN, applied above) would be:
+    // confirmed live that the client starts its OWN cooldown swipe for the spell it just
+    // cast off its own local Spell.dbc data the instant the cast succeeds, before any
+    // server packet can reach it, and a same-spell SMSG_SPELL_COOLDOWN "set" packet arriving
+    // an instant later does not retroactively shrink that already-running swipe (unlike
+    // SPELLMOD_COOLDOWN reductions, which the client can already see for itself via the
+    // modifying aura and so independently arrives at the same shorter number - Cooldown
+    // Haste has no client-visible aura to mirror, being a raw rating with a server-only
+    // formula). So instead: let the FULL native cooldown get stored and sent below exactly
+    // as the client already expects, then shave the difference off via ModifyCooldown
+    // (SMSG_MODIFY_COOLDOWN) once it's already an active, tracked cooldown - the same
+    // "adjust an in-flight cooldown by a delta" mechanism Frozen Orb's own pulse already
+    // uses on itself (see SPELL_MAGE_FROZEN_ORB in spell_mage.cpp) and which does correctly
+    // shrink the client's swipe, unlike the "set" packet.
+    //
+    // Ordering fix (2026-08-31): cooldowns start from Spell::SendSpellCooldown(),
+    // which Spell::cast() calls BEFORE Spell::SendSpellGo() - both synchronous, same tick.
+    // A ModifyCooldown() called inline right here would race SMSG_SPELL_GO to the
+    // client and lose: the client's own local-prediction cooldown start (driven by
+    // SMSG_SPELL_GO, off its local Spell.dbc) clobbers whatever SMSG_MODIFY_COOLDOWN just
+    // told it, because that correction arrived for a spell the client wasn't tracking yet.
+    // Frozen Orb's pulse-based ModifyCooldown works precisely because it fires ~1s
+    // after the initiating cast, i.e. comfortably after SMSG_SPELL_GO. So instead of calling
+    // ModifyCooldown() inline below, it's deferred one world tick via m_Events so it
+    // always lands after SendSpellGo() has already gone out.
+    // Custom: paladin-rework A7 - seals are on CUSTOM_COOLDOWN_HASTE_DENY_LIST (SHARED B5.12)
+    // Custom: 10-31 bug F (Systems.md section 4) - never on a cooldown started from an item (itemId set:
+    // on-use trinkets, potions, item spells whose cooldown comes from item_template).
+    // Custom: gear-scaling GS5 S6 - Improved Crusader Strike's clause: Crusader Strike's cooldown is also divided
+    // by (1 + spell haste), through the same deferred correction (Paladin::GetCooldownSpellHasteDivisor, else 1).
+    float const spellHasteCooldownDivisor = Paladin::GetCooldownSpellHasteDivisor(this, spellInfo);
+    if (float const cdh = GetCooldownHastePercentage();
+        (cdh > 0.0f || spellHasteCooldownDivisor > 1.0f) && !itemId &&
+        std::find(CUSTOM_COOLDOWN_HASTE_DENY_LIST.begin(), CUSTOM_COOLDOWN_HASTE_DENY_LIST.end(), spellInfo->Id) ==
+            CUSTOM_COOLDOWN_HASTE_DENY_LIST.end())
     {
-        // use +MONTH as infinity mark for spell cooldown (will checked as MONTH/2 at save ans skipped)
-        // but not allow ignore until reset or re-login
-        catrecTime = catrec > 0 ? infinityCooldownDelay : 0;
-        recTime    = rec    > 0 ? infinityCooldownDelay : catrecTime;
-    }
-    else
-    {
-        // shoot spells used equipped item cooldown values already assigned in GetAttackTime(RANGED_ATTACK)
-        // prevent 0 cooldowns set by another way
-        if (rec <= 0 && catrec <= 0 && (cat == 76 || (spellInfo->IsAutoRepeatRangedSpell() && spellInfo->Id != 75)))
-            rec = GetAttackTime(RANGED_ATTACK);
-
-        // Now we have cooldown data (if found any), time to apply mods
-        if (rec > 0)
-            ApplySpellMod(spellInfo->Id, SPELLMOD_COOLDOWN, rec, spell);
-
-        if (catrec > 0 && !spellInfo->HasAttribute(SPELL_ATTR6_NO_CATEGORY_COOLDOWN_MODS))
-        {
-            ApplySpellMod(spellInfo->Id, SPELLMOD_COOLDOWN, catrec, spell);
-        }
-
-        if (int32 cooldownMod = GetTotalAuraModifier(SPELL_AURA_MOD_COOLDOWN))
-        {
-            // Apply SPELL_AURA_MOD_COOLDOWN only to own spells
-            if (HasSpell(spellInfo->Id))
-            {
-                needsCooldownPacket = true;
-                rec += cooldownMod * IN_MILLISECONDS;   // SPELL_AURA_MOD_COOLDOWN does not affect category cooldows, verified with shaman shocks
-            }
-        }
-
-        // replace negative cooldowns by 0
-        if (rec < 0) rec = 0;
-        if (catrec < 0) catrec = 0;
-
-        // no cooldown after applying spell mods
-        if (rec == 0 && catrec == 0)
-            return;
-
-        catrecTime = catrec ? catrec : 0;
-        recTime    = rec ? rec : catrecTime;
-
-        // Custom: Cooldown Haste stat - only affects abilities whose baseline (unmodified)
-        // cooldown is at or above CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS (>=, not > - a
-        // spell whose base cooldown lands exactly on the floor, e.g. Ice Barrier's flat 30 sec,
-        // would otherwise be silently excluded). Named "haste", not "reduction", because it
-        // works like one: divided by (1 + CDH%/100), not multiplied by (1 - CDH%/100), so 100%
-        // CDH only halves the cooldown, 200% only takes it to a third, etc. - full
-        // 100%-reduction-to-zero degeneracy is mathematically impossible at any finite rating.
-        // gtcombatratings_dbc's CR_COOLDOWN_HASTE curve (id 22) is Crit Rating's (CR_CRIT_SPELL,
-        // rows 1000-1099) x 6/14 at every level: 6 rating per 1% at level 60, against 14 for crit
-        // (CR_PROC_CHANCE is crit's x 4/14, 4 per 1%). It was 1:1 with crit from the secondary stat
-        // curve rework (2026-11-20) until the S21 ruling (2026-11-22) made both cheaper.
-        //
-        // Deliberately NOT applied by dividing rec/catrec in place before they're stored, the
-        // way a normal spellmod (e.g. Ice Floes' SPELLMOD_COOLDOWN, applied above) would be:
-        // confirmed live that the client starts its OWN cooldown swipe for the spell it just
-        // cast off its own local Spell.dbc data the instant the cast succeeds, before any
-        // server packet can reach it, and a same-spell SMSG_SPELL_COOLDOWN "set" packet arriving
-        // an instant later does not retroactively shrink that already-running swipe (unlike
-        // SPELLMOD_COOLDOWN reductions, which the client can already see for itself via the
-        // modifying aura and so independently arrives at the same shorter number - Cooldown
-        // Haste has no client-visible aura to mirror, being a raw rating with a server-only
-        // formula). So instead: let the FULL native cooldown get stored and sent below exactly
-        // as the client already expects, then shave the difference off via ModifySpellCooldown
-        // (SMSG_MODIFY_COOLDOWN) once it's already an active, tracked cooldown - the same
-        // "adjust an in-flight cooldown by a delta" mechanism Frozen Orb's own pulse already
-        // uses on itself (see SPELL_MAGE_FROZEN_ORB in spell_mage.cpp) and which does correctly
-        // shrink the client's swipe, unlike the "set" packet.
-        //
-        // Ordering fix (2026-08-31): this function is invoked from Spell::SendSpellCooldown(),
-        // which Spell::cast() calls BEFORE Spell::SendSpellGo() - both synchronous, same tick.
-        // A ModifySpellCooldown() called inline right here would race SMSG_SPELL_GO to the
-        // client and lose: the client's own local-prediction cooldown start (driven by
-        // SMSG_SPELL_GO, off its local Spell.dbc) clobbers whatever SMSG_MODIFY_COOLDOWN just
-        // told it, because that correction arrived for a spell the client wasn't tracking yet.
-        // Frozen Orb's pulse-based ModifySpellCooldown works precisely because it fires ~1s
-        // after the initiating cast, i.e. comfortably after SMSG_SPELL_GO. So instead of calling
-        // ModifySpellCooldown() inline below, it's deferred one world tick via m_Events so it
-        // always lands after SendSpellGo() has already gone out - see the two call sites below.
-        // Custom: paladin-rework A7 - seals are on CUSTOM_COOLDOWN_HASTE_DENY_LIST (SHARED B5.12)
-        // Custom: 10-31 bug F (Systems.md section 4) - never on a cooldown started from an item (itemId set:
-        // on-use trinkets, potions, item spells whose cooldown comes from item_template).
-        // Custom: gear-scaling GS5 S6 - Improved Crusader Strike's clause: Crusader Strike's cooldown is also divided
-        // by (1 + spell haste), through the same deferred correction (Paladin::GetCooldownSpellHasteDivisor, else 1).
-        float const spellHasteCooldownDivisor = Paladin::GetCooldownSpellHasteDivisor(this, spellInfo);
-        if (float const cdh = GetCooldownHastePercentage();
-            (cdh > 0.0f || spellHasteCooldownDivisor > 1.0f) && !itemId &&
-            std::find(CUSTOM_COOLDOWN_HASTE_DENY_LIST.begin(), CUSTOM_COOLDOWN_HASTE_DENY_LIST.end(), spellInfo->Id) ==
-                CUSTOM_COOLDOWN_HASTE_DENY_LIST.end())
-        {
-            // Custom: gear-scaling GS5 S13 - half strength on CUSTOM_COOLDOWN_HASTE_HALF_LIST (Shadow Dance).
-            bool const halfCooldownHaste = std::find(CUSTOM_COOLDOWN_HASTE_HALF_LIST.begin(),
-                CUSTOM_COOLDOWN_HASTE_HALF_LIST.end(), spellInfo->Id) != CUSTOM_COOLDOWN_HASTE_HALF_LIST.end();
-            float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / (halfCooldownHaste ? 200.0f : 100.0f);
-            // Custom: druid-rework A3 (PLAN §1A row A3, BALANCE.md §9) - an allow-listed spell is
-            // always eligible; otherwise eligibility compares only the base, unaltered
-            // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:
-            // a talent that cuts a cooldown below 30 s no longer removes eligibility).
-            auto const& allowList = CUSTOM_COOLDOWN_HASTE_ALLOW_LIST;
-            bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end() ||
-                Paladin::IsCooldownHasteEligible(this, spellInfo); // Custom: gear-scaling GS5 S6
-            int32 hastedRec = (allowListed || spellInfo->RecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
-                ? int32(rec / cooldownHasteDivisor) : rec;
-            int32 hastedCatrec = (allowListed || spellInfo->CategoryRecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
-                ? int32(catrec / cooldownHasteDivisor) : catrec;
-            hastedRec = int32(hastedRec / spellHasteCooldownDivisor);       // Custom: gear-scaling GS5 S6
-            hastedCatrec = int32(hastedCatrec / spellHasteCooldownDivisor); // Custom: gear-scaling GS5 S6
-            int32 const hastedCatrecTime = hastedCatrec ? hastedCatrec : 0;
-            int32 const hastedRecTime    = hastedRec ? hastedRec : hastedCatrecTime;
-            cooldownHasteDeltaMs = hastedRecTime - int32(recTime); // <= 0
-        }
+        // Custom: gear-scaling GS5 S13 - half strength on CUSTOM_COOLDOWN_HASTE_HALF_LIST (Shadow Dance).
+        bool const halfCooldownHaste = std::find(CUSTOM_COOLDOWN_HASTE_HALF_LIST.begin(),
+            CUSTOM_COOLDOWN_HASTE_HALF_LIST.end(), spellInfo->Id) != CUSTOM_COOLDOWN_HASTE_HALF_LIST.end();
+        float const cooldownHasteDivisor = 1.0f + std::max(cdh, 0.0f) / (halfCooldownHaste ? 200.0f : 100.0f);
+        // Custom: druid-rework A3 (PLAN §1A row A3, BALANCE.md §9) - an allow-listed spell is
+        // always eligible; otherwise eligibility compares only the base, unaltered
+        // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:
+        // a talent that cuts a cooldown below 30 s no longer removes eligibility).
+        auto const& allowList = CUSTOM_COOLDOWN_HASTE_ALLOW_LIST;
+        bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end() ||
+            Paladin::IsCooldownHasteEligible(this, spellInfo); // Custom: gear-scaling GS5 S6
+        int32 hastedRec = (allowListed || spellInfo->RecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
+            ? int32(rec / cooldownHasteDivisor) : rec;
+        int32 hastedCatrec = (allowListed || spellInfo->CategoryRecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
+            ? int32(catrec / cooldownHasteDivisor) : catrec;
+        hastedRec = int32(hastedRec / spellHasteCooldownDivisor);       // Custom: gear-scaling GS5 S6
+        hastedCatrec = int32(hastedCatrec / spellHasteCooldownDivisor); // Custom: gear-scaling GS5 S6
+        int32 const hastedCatrecTime = hastedCatrec ? hastedCatrec : 0;
+        int32 const hastedRecTime    = hastedRec ? hastedRec : hastedCatrecTime;
+        cooldownHasteDeltaMs = hastedRecTime - recTime; // <= 0
     }
 
-    // category spells
-    if (cat && catrec > 0)
+    // Cooldown Haste: shrink the just-stored cooldown via ModifyCooldown() (client-
+    // visible for free since PLAN A8/CORE-AUDIT row 36 - see the comment where
+    // cooldownHasteDeltaMs is computed) instead of baking it into recTime above.
+    if (cooldownHasteDeltaMs)
     {
-        _AddSpellCooldown(spellInfo->Id, 0, itemId, recTime, true, true);
-        if (needsCooldownPacket)
+        uint32 const deferredSpellId = spellInfo->Id;
+        int32 const deferredDeltaMs = cooldownHasteDeltaMs;
+        m_Events.AddEventAtOffset([this, deferredSpellId, deferredDeltaMs]()
         {
-            WorldPacket data;
-            BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, spellInfo->Id, recTime);
-            SendDirectMessage(&data);
-        }
-        // Cooldown Haste: shrink the just-stored cooldown via ModifySpellCooldown() (client-
-        // visible for free since PLAN A8/CORE-AUDIT row 36 - see the comment where
-        // cooldownHasteDeltaMs is computed) instead of baking it into recTime above.
-        if (cooldownHasteDeltaMs)
-        {
-            uint32 const deferredSpellId = spellInfo->Id;
-            int32 const deferredDeltaMs = cooldownHasteDeltaMs;
-            m_Events.AddEventAtOffset([this, deferredSpellId, deferredDeltaMs]()
-            {
-                ModifySpellCooldown(deferredSpellId, deferredDeltaMs); // Custom: druid-rework A8
-            }, GetCooldownHasteCorrectionDelay(spellInfo)); // Custom: CDH-GCD-FIX
-        }
-
-        PacketCooldowns forcedCategoryCooldowns;
-        constexpr uint32 SPELL_CATEGORY_MELEE_INTERRUPT = 88; // Custom: Kick/Pummel/Mind Freeze/Rebuke/Skull Bash
-
-        SpellCategoryStore::const_iterator i_scstore = sSpellsByCategoryStore.find(cat);
-        if (i_scstore != sSpellsByCategoryStore.end())
-        {
-            for (SpellCategorySet::const_iterator i_scset = i_scstore->second.begin(); i_scset != i_scstore->second.end(); ++i_scset)
-            {
-                if (i_scset->second == spellInfo->Id) // skip main spell, already handled above
-                {
-                    continue;
-                }
-
-                // If spell category is applied by item, then other spells should be exists in item templates
-                if ((itemId > 0) != i_scset->first)
-                {
-                    continue;
-                }
-
-                // Only within the same spellfamily
-                SpellInfo const* categorySpellInfo = sSpellMgr->GetSpellInfo(i_scset->second);
-                // Custom: the melee kicks (Kick, Pummel, Mind Freeze, Rebuke, Skull Bash) share one lockout across
-                // class families, so a Freepick kit with several of them can't chain them. Both the cast spell and
-                // the sibling must be one of them (Counterspell, Shield Bash keep the stock behaviour), the player
-                // must know the sibling, and the client is told explicitly since its own category check is per
-                // family.
-                bool const crossFamilyKick = cat == SPELL_CATEGORY_MELEE_INTERRUPT && categorySpellInfo &&
-                    categorySpellInfo->SpellFamilyName != spellInfo->SpellFamilyName &&
-                    IsCustomMeleeKick(spellInfo->Id) && IsCustomMeleeKick(i_scset->second) &&
-                    HasSpell(i_scset->second);
-                if (!categorySpellInfo ||
-                    (categorySpellInfo->SpellFamilyName != spellInfo->SpellFamilyName && !crossFamilyKick))
-                {
-                    continue;
-                }
-
-                // Custom: a category cooldown never shortens a longer cooldown the spell already has from its own
-                // cast or another category. Stock overwrote it: Presence of Mind reset Arcane Power's 2 min
-                // cooldown to 1.5 s, and Arcane Power cut Presence of Mind's to 15 s. A hold this same category set
-                // (a cooldown-on-event spell) is still replaced, so it resolves to the real category cooldown; a
-                // spell with its own running cooldown keeps it through such a hold instead of taking the hold.
-                if (SpellCooldowns::const_iterator const existing = m_spellCooldowns.find(i_scset->second);
-                    existing != m_spellCooldowns.end() && existing->second.category != cat)
-                {
-                    uint32 const remaining = GetSpellCooldownDelay(i_scset->second);
-                    if (remaining && (infinityCooldown || remaining >= uint32(catrecTime)))
-                        continue;
-                }
-
-                _AddSpellCooldown(i_scset->second, cat, itemId, catrecTime, !spellInfo->IsCooldownStartedOnEvent() && catrec && rec && catrec != rec);
-
-                // Custom: crossFamilyKick, see above
-                if (spellInfo->HasAttribute(SPELL_ATTR0_CU_FORCE_SEND_CATEGORY_COOLDOWNS) || crossFamilyKick)
-                {
-                    forcedCategoryCooldowns[i_scset->second] = catrecTime;
-                }
-            }
-        }
-
-        if (!forcedCategoryCooldowns.empty())
-        {
-            WorldPacket data;
-            BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, forcedCategoryCooldowns);
-            SendDirectMessage(&data);
-        }
-    }
-    else
-    {
-        // self spell cooldown
-        if (recTime > 0)
-        {
-            _AddSpellCooldown(spellInfo->Id, 0, itemId, recTime, true, true);
-
-            if (needsCooldownPacket)
-            {
-                WorldPacket data;
-                BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, spellInfo->Id, rec);
-                SendDirectMessage(&data);
-            }
-            // Cooldown Haste: shrink the just-stored cooldown via ModifySpellCooldown() (client-
-            // visible for free since PLAN A8/CORE-AUDIT row 36) instead of baking it into rec
-            // above - see cooldownHasteDeltaMs's own comment.
-            if (cooldownHasteDeltaMs)
-            {
-                uint32 const deferredSpellId = spellInfo->Id;
-                int32 const deferredDeltaMs = cooldownHasteDeltaMs;
-                m_Events.AddEventAtOffset([this, deferredSpellId, deferredDeltaMs]()
-                {
-                    ModifySpellCooldown(deferredSpellId, deferredDeltaMs); // Custom: druid-rework A8
-                }, GetCooldownHasteCorrectionDelay(spellInfo)); // Custom: CDH-GCD-FIX
-            }
-        }
-    }
-}
-
-void Player::_AddSpellCooldown(uint32 spellid, uint16 categoryId, uint32 itemid, uint32 end_time, bool needSendToClient, bool forceSendToSpectator)
-{
-    SpellCooldown sc;
-    sc.end = GameTime::GetGameTimeMS().count() + end_time;
-    sc.category = categoryId;
-    sc.itemid = itemid;
-    sc.maxduration = end_time;
-    sc.sendToSpectator = false;
-    sc.needSendToClient = needSendToClient;
-
-    if (end_time >= SPECTATOR_COOLDOWN_MIN * IN_MILLISECONDS && end_time <= SPECTATOR_COOLDOWN_MAX * IN_MILLISECONDS)
-    {
-        if (NeedSendSpectatorData() && forceSendToSpectator && (itemid || HasActiveSpell(spellid)))
-        {
-            sc.sendToSpectator = true;
-            ArenaSpectator::SendCommand_Cooldown(FindMap(), GetGUID(), "ACD", spellid, end_time / IN_MILLISECONDS, end_time / IN_MILLISECONDS);
-        }
+            GetSpellHistory()->ModifyCooldown(deferredSpellId, deferredDeltaMs); // Custom: druid-rework A8
+        }, GetCooldownHasteCorrectionDelay(spellInfo)); // Custom: CDH-GCD-FIX
     }
 
-    m_spellCooldowns[spellid] = std::move(sc);
-}
-
-void Player::AddSpellCooldown(uint32 spellid, uint32 itemid, uint32 end_time, bool needSendToClient, bool forceSendToSpectator)
-{
-    _AddSpellCooldown(spellid, 0, itemid, end_time, needSendToClient, forceSendToSpectator);
-}
-
-void Player::ModifySpellCooldown(uint32 spellId, int32 cooldown)
-{
-    SpellCooldowns::iterator itr = m_spellCooldowns.find(spellId);
-    if (itr == m_spellCooldowns.end())
+    // Custom: the melee kicks (Kick, Pummel, Mind Freeze, Rebuke, Skull Bash) share one lockout across
+    // class families, so a Freepick kit with several of them can't chain them. SpellHistory only links a
+    // category within one spell family, so each known sibling kick gets its own cooldown here. Both the cast
+    // spell and the sibling must be one of them (Counterspell, Shield Bash keep the stock behaviour), the
+    // player must know the sibling, and the client is told explicitly since its own category check is per
+    // family. A category cooldown never shortens a longer cooldown the sibling already has.
+    constexpr uint32 SPELL_CATEGORY_MELEE_INTERRUPT = 88; // Custom: Kick/Pummel/Mind Freeze/Rebuke/Skull Bash
+    if (categoryId != SPELL_CATEGORY_MELEE_INTERRUPT || catrec <= 0 || itemId || !IsCustomMeleeKick(spellInfo->Id))
         return;
 
-    itr->second.end += cooldown;
+    SpellCategoryStore::const_iterator i_scstore = sSpellsByCategoryStore.find(categoryId);
+    if (i_scstore == sSpellsByCategoryStore.end())
+        return;
 
-    WorldPacket data(SMSG_MODIFY_COOLDOWN, 4 + 8 + 4);
-    data << uint32(spellId);            // Spell ID
-    data << GetGUID();                  // Player GUID
-    data << int32(cooldown);            // Cooldown mod in milliseconds
-    SendDirectMessage(&data);
+    PacketCooldowns forcedCategoryCooldowns;
+    for (auto const& [itemBased, categorySpellId] : i_scstore->second)
+    {
+        if (itemBased || categorySpellId == spellInfo->Id)
+            continue;
 
-    ResendSpellCooldown(spellId); // Custom: druid-rework A8 (CORE-AUDIT row 36) - see its own definition
+        SpellInfo const* categorySpellInfo = sSpellMgr->GetSpellInfo(categorySpellId);
+        bool const crossFamilyKick = categorySpellInfo &&
+            categorySpellInfo->SpellFamilyName != spellInfo->SpellFamilyName &&
+            IsCustomMeleeKick(categorySpellId) && HasSpell(categorySpellId);
+        if (!crossFamilyKick)
+            continue;
+
+        if (GetSpellHistory()->GetRemainingCooldown(categorySpellInfo) >= uint32(catrec))
+            continue;
+
+        GetSpellHistory()->AddCooldown(categorySpellId, 0, Milliseconds(catrec));
+        forcedCategoryCooldowns[categorySpellId] = uint32(catrec);
+    }
+
+    if (!forcedCategoryCooldowns.empty())
+    {
+        WorldPacket data;
+        BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, forcedCategoryCooldowns);
+        SendDirectMessage(&data);
+    }
 }
 
 void Player::ResendSpellCooldown(uint32 spellId)
 {
-    // Custom: druid-rework A8 (CORE-AUDIT row 36) - stock SMSG_MODIFY_COOLDOWN above has no
-    // effect on this 3.3.5a client (docs/bugs-and-fixes.md, "ModifySpellCooldown"), so every
-    // ModifySpellCooldown() caller silently failed to move the button on the client's action
-    // bars. Clear-then-set: the same proven shape ApplyCooldownHasteCorrection() above already
-    // uses - a "set" SMSG_SPELL_COOLDOWN is confirmed client-visible for a spell the client isn't
-    // already tracking, so clear the tracked entry first (SMSG_CLEAR_COOLDOWN) and, if time
-    // remains, re-add and re-announce it with the same category/item, max duration and
-    // needSendToClient/sendToSpectator flags as the entry already had - only `end` actually
-    // changes. Written directly into m_spellCooldowns (not via _AddSpellCooldown, which always
-    // sets maxduration = the passed-in end_time and would collapse it to the shortened remaining
-    // time - code review caught this).
-    SpellCooldowns::const_iterator itr = m_spellCooldowns.find(spellId);
-    if (itr == m_spellCooldowns.end())
-        return;
-
-    SpellCooldown const original = itr->second;
-    uint32 const now = GameTime::GetGameTimeMS().count();
-    uint32 const remaining = original.end > now ? uint32(original.end - now) : 0;
-
-    RemoveSpellCooldown(spellId, true); // erases the entry + sends SMSG_CLEAR_COOLDOWN
-
-    if (!remaining)
-        return;
-
-    SpellCooldown resent = original;
-    resent.end = now + remaining;
-    m_spellCooldowns[spellId] = resent;
-
-    WorldPacket data;
-    BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, spellId, remaining);
-    SendDirectMessage(&data);
+    // Custom: druid-rework A8 (CORE-AUDIT row 36) - see SpellHistory::ResendCooldown.
+    GetSpellHistory()->ResendCooldown(spellId);
 }
 
 void Player::ApplyCooldownHasteCorrection(uint32 spellId, uint32 itemId, uint32 correctedRecMs)
 {
     // Custom: Cooldown Haste's client-visibility fix, take 2 (2026-08-31). The delta-based
-    // ModifySpellCooldown()/SMSG_MODIFY_COOLDOWN approach (see the comment above
-    // cooldownHasteDeltaMs's computation in AddSpellAndCategoryCooldowns) was confirmed, via
+    // ModifyCooldown()/SMSG_MODIFY_COOLDOWN approach (see the comment above
+    // cooldownHasteDeltaMs's computation in ApplyCustomCooldownRules) was confirmed, via
     // live logging, to be correctly deferred until after SendSpellGo() - the ordering bug that
     // was the leading hypothesis - and STILL had no client-side effect (GetSpellCooldown() kept
     // returning the full, un-corrected duration). That rules out packet ordering and points at
@@ -11577,28 +11215,16 @@ void Player::ApplyCooldownHasteCorrection(uint32 spellId, uint32 itemId, uint32 
     // Cold Snap use, and definitely honored client-side), then re-add and re-announce it fresh
     // with the already-corrected duration, landing in the same "untracked spell" case that's
     // proven to work.
-    RemoveSpellCooldown(spellId, true); // erases m_spellCooldowns entry + sends SMSG_CLEAR_COOLDOWN
+    GetSpellHistory()->ResetCooldown(spellId, true); // erases the entry + sends SMSG_CLEAR_COOLDOWN
 
     if (!correctedRecMs)
         return;
 
-    _AddSpellCooldown(spellId, 0, itemId, correctedRecMs, true, true);
+    GetSpellHistory()->AddCooldown(spellId, itemId, Milliseconds(correctedRecMs));
+    GetSpellHistory()->AnnounceToSpectators(spellId, correctedRecMs);
 
     WorldPacket data;
     BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, spellId, correctedRecMs);
-    SendDirectMessage(&data);
-}
-
-void Player::SendCooldownEvent(SpellInfo const* spellInfo, uint32 itemId /*= 0*/, Spell* spell /*= nullptr*/, bool setCooldown /*= true*/)
-{
-    // start cooldowns at server side, if any
-    if (setCooldown)
-        AddSpellAndCategoryCooldowns(spellInfo, itemId, spell);
-
-    // Send activate cooldown timer (possible 0) at client side
-    WorldPacket data(SMSG_COOLDOWN_EVENT, 4 + 8);
-    data << uint32(spellInfo->Id);
-    data << GetGUID();
     SendDirectMessage(&data);
 }
 
@@ -12354,15 +11980,15 @@ void Player::ApplyEquipCooldown(Item* pItem)
             continue;
 
         // Don't replace longer cooldowns by equip cooldown if we have any.
-        SpellCooldowns::iterator itr = m_spellCooldowns.find(spellData.SpellId);
-        if (itr != m_spellCooldowns.end() && itr->second.itemid == pItem->GetEntry() && itr->second.end > GameTime::GetGameTimeMS().count() + 30 * IN_MILLISECONDS)
+        if (spellInfo && GetSpellHistory()->HasItemCooldown(spellData.SpellId, pItem->GetEntry()) && GetSpellHistory()->GetRemainingCooldown(spellInfo) > 30 * IN_MILLISECONDS)
             continue;
 
         // xinef: dont apply eqiup cooldown for spells with this attribute
         if (spellInfo && spellInfo->HasAttribute(SPELL_ATTR0_NOT_IN_COMBAT_ONLY_PEACEFUL))
             continue;
 
-        AddSpellCooldown(spellData.SpellId, pItem->GetEntry(), 30 * IN_MILLISECONDS, true, true);
+        GetSpellHistory()->AddCooldown(spellData.SpellId, pItem->GetEntry(), 30s);
+        GetSpellHistory()->AnnounceToSpectators(spellData.SpellId, 30 * IN_MILLISECONDS);
 
         WorldPacket data(SMSG_ITEM_COOLDOWN, 12);
         data << pItem->GetGUID();
@@ -13201,6 +12827,28 @@ bool Player::CanNoReagentCast(SpellInfo const* spellInfo) const
 
 void Player::RemoveItemDependentAurasAndCasts(Item* pItem)
 {
+    // Disarm keeps the weapon equipped, keep active auras (e.g. Deterrence)
+    auto hasDisarmedFitWeapon = [this, pItem](SpellInfo const* spellInfo)
+    {
+        if (spellInfo->EquippedItemClass != ITEM_CLASS_WEAPON || spellInfo->IsPassive())
+            return false;
+
+        static constexpr std::pair<uint8, AuraType> disarmSlots[] =
+        {
+            { EQUIPMENT_SLOT_MAINHAND, SPELL_AURA_MOD_DISARM },
+            { EQUIPMENT_SLOT_OFFHAND,  SPELL_AURA_MOD_DISARM_OFFHAND },
+            { EQUIPMENT_SLOT_RANGED,   SPELL_AURA_MOD_DISARM_RANGED }
+        };
+
+        for (auto const& [slot, disarmAura] : disarmSlots)
+            if (HasAuraType(disarmAura))
+                if (Item* item = GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+                    if (item != pItem && item->IsFitToSpellRequirements(spellInfo))
+                        return true;
+
+        return false;
+    };
+
     for (AuraMap::iterator itr = m_ownedAuras.begin(); itr != m_ownedAuras.end();)
     {
         Aura* aura = itr->second;
@@ -13214,7 +12862,7 @@ void Player::RemoveItemDependentAurasAndCasts(Item* pItem)
         }
 
         // skip if not item dependent or have alternative item
-        if (HasItemFitToSpellRequirements(spellInfo, pItem))
+        if (HasItemFitToSpellRequirements(spellInfo, pItem) || hasDisarmedFitWeapon(spellInfo))
         {
             ++itr;
             continue;
@@ -13281,7 +12929,7 @@ uint32 Player::GetResurrectionSpellId()
     }
 
     // Reincarnation (passive spell)  // prio: 1                  // Glyph of Renewed Life
-    if (prio < 1 && HasSpell(20608) && !HasSpellCooldown(21169) && (HasAura(58059) || HasItemCount(17030)))
+    if (prio < 1 && HasSpell(20608) && !GetSpellHistory()->HasCooldown(21169) && (HasAura(58059) || HasItemCount(17030)))
         spell_id = 21169;
 
     return spell_id;
@@ -13445,6 +13093,8 @@ uint32 Player::GetBaseWeaponSkillValue(WeaponAttackType attType) const
 
 void Player::ResurectUsingRequestData()
 {
+    RemoveGhoul();
+
     /// Teleport before resurrecting by player, otherwise the player might get attacked from creatures near his corpse
     TeleportTo(m_resurrectMap, m_resurrectX, m_resurrectY, m_resurrectZ, GetOrientation());
 
@@ -13545,6 +13195,20 @@ void Player::SetMover(Unit* target)
     m_mover->m_movedByPlayer = this;
     if (m_mover->IsCreature())
         m_mover->GetMotionMaster()->Initialize();
+}
+
+void Player::ResyncCanFlyToClient()
+{
+    if (!_pendingCanFlyResync || GetClientControlling() != this)
+        return;
+
+    // a queued fear/confuse keeps the client out of control even without its unit flag
+    if (HasUnitState(UNIT_STATE_FLEEING | UNIT_STATE_CONFUSED))
+        return;
+
+    bool const enable = *_pendingCanFlyResync;
+    _pendingCanFlyResync.reset();
+    SetCanFly(enable);
 }
 
 uint32 Player::GetCorpseReclaimDelay(bool pvp) const
@@ -14501,6 +14165,8 @@ static constexpr float   FALL_DMG_EQU_SLOPE         = 0.018f;
 static constexpr float   FALL_DMG_EQU_INTERCEPT     = -0.2426f;
 static constexpr float   MIN_FALL_DMG_DIST          = 13.48f;       // Minimum fall distance that deals damage
 // 13.48 can be calculated by resolving damageperc to 0 in the fall damage equation below, and assuming safe_fall reduction = 0
+static constexpr float   FALL_TIME_TOLERANCE        = 0.1f;         // seconds, client frame granularity
+static constexpr float   FALL_DIST_TOLERANCE        = 5.0f;         // yards, start height comes from the last packet before the fall
 
 static constexpr uint32  SPELL_GUST_OF_WIND         = 43621;
 static constexpr uint32  SPELL_DIVINE_PROTECTION    = 498;
@@ -14509,6 +14175,28 @@ void Player::HandleFall(MovementInfo const& movementInfo)
 {
     // calculate total z distance of the fall
     float z_diff = m_lastFallZ - movementInfo.pos.GetPositionZ();
+
+    // A glitched start height must not count more than the reported fall time allows. Starts set server side
+    // (spline falls, vehicle exits, teleports) and transport falls (moving frame) keep the plain height difference.
+    if (m_lastFallFromClient && !movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT) &&
+        !m_movementInfo.HasMovementFlag(MOVEMENTFLAG_ONTRANSPORT))
+    {
+        // m_movementInfo is the previous packet here, since relocation runs after HandleFall. zspeed is positive
+        // downwards (knockbacks send -speedZ); an upward start is ignored, which can only loosen the bound.
+        float startSpeed = 0.0f;
+        if (m_movementInfo.HasMovementFlag(MOVEMENTFLAG_FALLING) && m_movementInfo.jump.zspeed > 0.0f)
+            startSpeed = m_movementInfo.jump.zspeed;
+
+        float maxFallDist = Movement::computeFallElevation(Movement::MSToSec(movementInfo.fallTime) + FALL_TIME_TOLERANCE,
+            false, startSpeed) + FALL_DIST_TOLERANCE;
+
+        if (z_diff > maxFallDist)
+        {
+            LOG_DEBUG("entities.player", "Player::HandleFall: {} fall height {} capped to {} (fallTime {})",
+                GetGUID().ToString(), z_diff, maxFallDist, movementInfo.fallTime);
+            z_diff = maxFallDist;
+        }
+    }
 
     //Players with low fall distance, Feather Fall or physical immunity (charges used) are ignored
     if (z_diff >= MIN_FALL_DMG_DIST && !isDead() && !IsGameMaster() && !GetCommandStatus(CHEAT_GOD) &&
@@ -17028,24 +16716,6 @@ void Player::SetSummonPoint(uint32 mapid, float x, float y, float z, uint32 dela
 bool Player::IsSummonAsSpectator() const
 {
     return m_summon_asSpectator && m_summon_expire >= GameTime::GetGameTime().count();
-}
-
-bool Player::HasSpellCooldown(uint32 spell_id) const
-{
-    SpellCooldowns::const_iterator itr = m_spellCooldowns.find(spell_id);
-    return itr != m_spellCooldowns.end() && itr->second.end > getMSTime();
-}
-
-bool Player::HasSpellItemCooldown(uint32 spell_id, uint32 itemid) const
-{
-    SpellCooldowns::const_iterator itr = m_spellCooldowns.find(spell_id);
-    return itr != m_spellCooldowns.end() && itr->second.end > getMSTime() && itr->second.itemid == itemid;
-}
-
-uint32 Player::GetSpellCooldownDelay(uint32 spell_id) const
-{
-    SpellCooldowns::const_iterator itr = m_spellCooldowns.find(spell_id);
-    return uint32(itr != m_spellCooldowns.end() && itr->second.end > getMSTime() ? itr->second.end - getMSTime() : 0);
 }
 
 std::string Player::GetDebugInfo() const

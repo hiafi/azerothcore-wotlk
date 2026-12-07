@@ -51,6 +51,7 @@
 #include "RagefireChasmTestCommand.h"
 #include "ScriptedCreature.h"
 #include "Spell.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -377,9 +378,9 @@ private:
     bool ShortenKickLock(SpellInfo const* spell)
     {
         SpellSchoolMask const school = spell->GetSchoolMask();
-        if (!me->IsSpellProhibited(school))
+        if (!me->GetSpellHistory()->IsSchoolLocked(school))
             return false;
-        me->ProhibitSpellSchool(school, Tune::kKickLockMs);
+        me->GetSpellHistory()->LockSpellSchool(school, Tune::kKickLockMs);
         return true;
     }
 

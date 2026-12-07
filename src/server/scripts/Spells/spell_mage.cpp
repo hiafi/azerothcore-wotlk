@@ -30,6 +30,7 @@
 #include "PlayerScript.h"
 #include "ProcChanceCooldown.h" // Custom: gear-scaling GS2
 #include "SpellAuraEffects.h"
+#include "SpellHistory.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -1118,7 +1119,7 @@ private:
 // matches Improved Frostbolt's own classmask this session), Blizzard by its (524416 - matches
 // Improved Blizzard's own classmask). "Versus monsters" excludes players and player-controlled
 // pets/guardians (PvP), not just non-hostile targets. Frozen Orb has no cooldown of its own to
-// reduce until it's actually been cast, so Player::ModifySpellCooldown's no-op-if-not-cooling-down
+// reduce until it's actually been cast, so SpellHistory::ModifyCooldown's no-op-if-not-cooling-down
 // behavior is exactly right here - nothing to guard for.
 class spell_mage_chilled_to_the_bone : public AuraScript
 {
@@ -1157,7 +1158,7 @@ class spell_mage_chilled_to_the_bone : public AuraScript
             reduce = (++_blizzardTicks % 3) == 0;
 
         if (reduce)
-            caster->ModifySpellCooldown(SPELL_MAGE_FROZEN_ORB, -1000);
+            caster->GetSpellHistory()->ModifyCooldown(SPELL_MAGE_FROZEN_ORB, -1000);
     }
 
     void Register() override
@@ -1841,22 +1842,13 @@ class spell_mage_cold_snap : public SpellScript
 
     void HandleDummy(SpellEffIndex /*effIndex*/)
     {
-        Player* caster = GetCaster()->ToPlayer();
         // immediately finishes the cooldown on Frost spells
-
-        PlayerSpellMap const& spellMap = caster->GetSpellMap();
-        for (PlayerSpellMap::const_iterator itr = spellMap.begin(); itr != spellMap.end(); ++itr)
+        GetCaster()->GetSpellHistory()->ResetCooldowns([](SpellHistory::CooldownStorageType::iterator itr) -> bool
         {
-            SpellInfo const* spellInfo = sSpellMgr->AssertSpellInfo(itr->first);
-            if (spellInfo->SpellFamilyName == SPELLFAMILY_MAGE && (spellInfo->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST) && spellInfo->Id != SPELL_MAGE_COLD_SNAP && spellInfo->GetRecoveryTime() > 0)
-            {
-                SpellCooldowns::iterator citr = caster->GetSpellCooldownMap().find(spellInfo->Id);
-                if (citr != caster->GetSpellCooldownMap().end() && citr->second.needSendToClient)
-                    caster->RemoveSpellCooldown(spellInfo->Id, true);
-                else
-                    caster->RemoveSpellCooldown(spellInfo->Id, false);
-            }
-        }
+            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(itr->first);
+            return spellInfo && spellInfo->SpellFamilyName == SPELLFAMILY_MAGE && (spellInfo->GetSchoolMask() & SPELL_SCHOOL_MASK_FROST) &&
+                spellInfo->Id != SPELL_MAGE_COLD_SNAP && spellInfo->GetRecoveryTime() > 0;
+        }, true);
     }
 
     void Register() override
@@ -2506,7 +2498,7 @@ class spell_mage_playing_with_fire : public AuraScript
             return;
 
         int32 reduction = (eventInfo.GetHitMask() & PROC_HIT_CRITICAL) ? -2000 : -1000;
-        caster->ModifySpellCooldown(SPELL_MAGE_DRAGONS_BREATH, reduction);
+        caster->GetSpellHistory()->ModifyCooldown(SPELL_MAGE_DRAGONS_BREATH, reduction);
     }
 
     void Register() override
@@ -3059,10 +3051,12 @@ class spell_mage_summon_water_elemental : public SpellScript
         if (Creature* pet = ObjectAccessor::GetCreature(*caster, caster->GetPetGUID()))
             if (pet->GetCharmInfo() && caster->ToPlayer())
             {
-                pet->m_CreatureSpellCooldowns.clear();
+                pet->GetSpellHistory()->ResetAllCooldowns();
                 SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(31707);
                 pet->GetCharmInfo()->ToggleCreatureAutocast(spellInfo, true);
                 pet->GetCharmInfo()->SetSpellAutocast(spellInfo, true);
+                // the forced state above is the default the elemental always arrives with; a remembered off wins
+                ApplySavedPetAutocast(caster->ToPlayer(), pet);
                 caster->ToPlayer()->CharmSpellInitialize();
             }
     }
@@ -3128,21 +3122,13 @@ class spell_mage_fingers_of_frost : public AuraScript
 
     void PrepareProc(ProcEventInfo& eventInfo)
     {
+        // A channel start (e.g. Blizzard) must not consume a charge; its triggered ticks do.
         if (Spell const* spell = eventInfo.GetProcSpell())
         {
-            bool isTriggered = spell->IsTriggered();
-            bool isCastPhase = (eventInfo.GetSpellPhaseMask() & PROC_SPELL_PHASE_CAST) != 0;
-            bool isChanneled = spell->GetSpellInfo()->IsChanneled();
-            bool prevent = false;
+            // Upstream #28609: the CAST-phase filter moved into spell_proc (SpellPhaseMask = 1 for 74396).
+            bool prevent = !spell->IsTriggered() && spell->GetSpellInfo()->IsChanneled();
 
-            if (isTriggered)
-                prevent = false;
-            else if (isChanneled)
-                prevent = true;
-            else if (!isCastPhase)
-                prevent = true;
-
-            // Shattering Cold guard (docs/frost-mage-redesign.md: "Not consumed while Shattering
+            // Custom: Shattering Cold guard (docs/frost-mage-redesign.md: "Not consumed while Shattering
             // Cold is active on the target") - same guard FrostMageRework::
             // ConsumeFingersOfFrostIfSoleSource applies for Glacial Spike's explicit consumption
             // path, mirrored here for the generic spell_proc-driven consumption every other Frost
@@ -3355,7 +3341,7 @@ class spell_mage_glyph_of_ice_block : public AuraScript
             if (spellInfo->SpellFamilyName == SPELLFAMILY_MAGE &&
                 (spellInfo->SpellFamilyFlags[0] & 0x00000040))
             {
-                player->RemoveSpellCooldown(spellInfo->Id, true);
+                player->GetSpellHistory()->ResetCooldown(spellInfo->Id, true);
             }
         }
     }
@@ -4620,7 +4606,7 @@ class spell_mage_temporal_convergence : public SpellScript
 
     void ReduceCooldown(Player* player, uint32 spellId, uint32 reductionMs)
     {
-        uint32 remaining = player->GetSpellCooldownDelay(spellId);
+        uint32 remaining = player->GetSpellHistory()->GetRemainingCooldown(spellId);
         if (!remaining)
             return;
 

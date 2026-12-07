@@ -49,6 +49,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellPotency.h"
@@ -1665,11 +1666,12 @@ class spell_sha_enh_improved_ghost_wolf : public AuraScript
         if (!player || !player->IsInWorld() || player->GetSession()->PlayerLoading() || !player->IsAlive())
             return;
 
-        if (player->HasSpellCooldown(ShamanData::SPELL_GHOST_WOLF_SPRINT))
+        if (player->GetSpellHistory()->HasCooldown(ShamanData::SPELL_GHOST_WOLF_SPRINT))
             return;
 
         player->CastSpell(player, ShamanData::SPELL_GHOST_WOLF_SPRINT, true);
-        player->AddSpellCooldown(ShamanData::SPELL_GHOST_WOLF_SPRINT, 0, uint32(ShamanData::IGW_SPRINT_ICD_MS));
+        player->GetSpellHistory()->AddCooldown(ShamanData::SPELL_GHOST_WOLF_SPRINT, 0,
+            Milliseconds(ShamanData::IGW_SPRINT_ICD_MS));
     }
 
     void Register() override

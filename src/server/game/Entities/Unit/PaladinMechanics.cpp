@@ -29,6 +29,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellDefines.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
@@ -1619,10 +1620,10 @@ namespace Paladin
 
     bool TryStartInternalCooldown(Player* player, uint32 markerId, uint32 icdMs)
     {
-        if (!player || player->HasSpellCooldown(markerId))
+        if (!player || player->GetSpellHistory()->HasCooldown(markerId))
             return false;
 
-        player->AddSpellCooldown(markerId, 0, icdMs);
+        player->GetSpellHistory()->AddCooldown(markerId, 0, Milliseconds(icdMs));
         return true;
     }
 

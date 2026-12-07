@@ -36,6 +36,7 @@
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellDefines.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "TemporarySummon.h"
@@ -1530,7 +1531,7 @@ namespace Rogue
         // Dance or Vanish in the same update adds Premeditation's points after the spend (S2-CODE-REVIEW L1); kept
         // points stay at or above the cast's count.
         bool const executionerBelow = target && target->HealthBelowPct(RogueData::EXECUTIONER_HEALTH_PCT);
-        bool const danceCoolingAtCast = rogue->HasSpellCooldown(RogueData::SPELL_SHADOW_DANCE);
+        bool const danceCoolingAtCast = rogue->GetSpellHistory()->HasCooldown(RogueData::SPELL_SHADOW_DANCE);
         // S3 (R4): the same event then runs Combat's spent clauses (Restless Blades, Hair Trigger), which mark the
         // finisher spent for the Anticipation release scheduled after Ruthlessness's point below. Deadly Throw runs
         // them at cast and releases from a poll once its points drop (its missile clears them at impact).
@@ -2135,12 +2136,12 @@ namespace Rogue
 
     void ReduceCooldown(Player* rogue, uint32 spellId, uint32 ms)
     {
-        if (!rogue || !ms || !rogue->HasSpellCooldown(spellId))
+        if (!rogue || !ms || !rogue->GetSpellHistory()->HasCooldown(spellId))
             return;
 
         // Clear-then-set on the spell's own record (bug doc 1172). Shadow Dance is off the GCD, so a finisher's GCD
         // sweep is not touched (0-verify item 6); a reduction past the remainder ends the cooldown.
-        rogue->ModifySpellCooldown(spellId, -int32(ms));
+        rogue->GetSpellHistory()->ModifyCooldown(spellId, -int32(ms));
     }
 
     bool IsHidden(Unit const* unit)

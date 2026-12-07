@@ -42,6 +42,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "SpellScript.h"
@@ -532,10 +533,10 @@ class spell_warr_sweeping_strikes_rework : public SpellScript
     {
         Player* player = GetCaster()->ToPlayer();
         if (!player || !player->HasSpell(SPELL_BLADE_FLURRY)
-            || player->GetSpellCooldownDelay(SPELL_BLADE_FLURRY) >= SWEEPING_PEER_LOCKOUT_MS)
+            || player->GetSpellHistory()->GetRemainingCooldown(SPELL_BLADE_FLURRY) >= SWEEPING_PEER_LOCKOUT_MS)
             return;
 
-        player->AddSpellCooldown(SPELL_BLADE_FLURRY, 0, SWEEPING_PEER_LOCKOUT_MS, true);
+        player->GetSpellHistory()->AddCooldown(SPELL_BLADE_FLURRY, 0, Milliseconds(SWEEPING_PEER_LOCKOUT_MS));
         player->ResendSpellCooldown(SPELL_BLADE_FLURRY);
     }
 

@@ -34,6 +34,8 @@
  * Protection r3) alongside the kept stock `-30299` binding.
  */
 
+#include "CooldownMechanics.h"
+#include "SpellHistory.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
 #include "CellImpl.h"
@@ -637,7 +639,7 @@ class spell_warl_molten_skin : public AuraScript
     void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
     {
         if (Player* player = GetTarget() ? GetTarget()->ToPlayer() : nullptr)
-            player->RemoveSpellCooldown(Warlock::SPELL_SHADOWFURY, true);
+            CooldownMechanics::ResetSpellCooldown(player, Warlock::SPELL_SHADOWFURY);
     }
 
     void Register() override
@@ -807,7 +809,7 @@ class spell_warl_shadowburn_destruction : public AuraScript
             return;
 
         if (caster->isHonorOrXPTarget(target))
-            caster->RemoveSpellCooldown(Warlock::SPELL_SHADOWBURN, true);
+            CooldownMechanics::ResetSpellCooldown(caster, Warlock::SPELL_SHADOWBURN);
 
         // Independent of the XP/honor gate above (§11 Q21) - each qualifying death grants its own
         // 4 s off Chaos Bolt.

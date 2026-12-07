@@ -136,9 +136,8 @@ namespace Warrior
         uint32 deferMs = 0);
 
     // Last Stand cast record (D4): the dispatcher records the cast time and the hasted cooldown length at cast
-    // (SpellCooldown::maxduration is the UNHASTED length and `end - maxduration` stops being the cast time once
-    // Cooldown Haste's correction lands). Floor end = cast + 50% x hasted length, game-time ms; 0 when no record
-    // (server restart since the cast).
+    // (SpellHistory keeps no cast time or length, and its end moves once Cooldown Haste's correction lands). Floor
+    // end = cast + 50% x hasted length, game-time ms; 0 when no record (server restart since the cast).
     void RecordLastStandCast(Player* warrior, Milliseconds hastedCooldownLength);
     Milliseconds GetLastStandFloorEnd(Player const* warrior);
 
@@ -213,10 +212,10 @@ namespace Warrior
     void OnMortalStrikeHit(Player* warrior, Unit* target);
 
     // ---- Sudden Death (D9) ----
-    // RemoveSpellCooldown(Mortal Strike, true) now, or deferred once to Mortal Strike's own GCD end + 100 ms while that
-    // sweep still runs (never wait on the GCD category).
+    // CooldownMechanics::ResetSpellCooldown(Mortal Strike) now, or deferred once to Mortal Strike's own GCD end
+    // + 100 ms while that sweep still runs (never wait on the GCD category).
     void ResetMortalStrike(Player* warrior);
-    // Milliseconds left of spellId's OWN recovery sweep + 100 ms: bounded by end - maxduration + StartRecoveryTime, and
+    // Milliseconds left of spellId's OWN recovery sweep + 100 ms: bounded by its cast start + StartRecoveryTime, and
     // by the player's running GCD entry, which holds the hasted length the cast really got (S2 fix pass m3); S1's
     // ShieldSlamGcdRemainingMs generalised (S1's caller keeps its behaviour, now with the hasted GCD).
     uint32 OwnGcdRemainingMs(Player* warrior, uint32 spellId);
