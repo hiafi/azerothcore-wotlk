@@ -113,9 +113,9 @@ struct boss_miner_johnson_rework : public BossAI
         ForgetMiner(summon->GetGUID());
     }
 
-    void JustEngagedWith(Unit* /*who*/) override
+    void JustEngagedWith(Unit* who) override
     {
-        _JustEngagedWith();
+        _JustEngagedWith(who);
         Talk(SAY_JOHNSON_AGGRO);
 
         BossMechanics::EncounterOptions options;

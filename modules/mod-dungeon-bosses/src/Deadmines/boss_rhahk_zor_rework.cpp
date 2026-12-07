@@ -126,7 +126,7 @@ struct boss_rhahk_zor_rework : public BossAI
 
     void JustEngagedWith(Unit* who) override
     {
-        _JustEngagedWith();
+        _JustEngagedWith(who);
         Talk(SAY_RHAHKZOR_AGGRO);
 
         BossMechanics::EncounterOptions opt;
