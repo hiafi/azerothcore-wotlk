@@ -1796,5 +1796,67 @@ class StockadeIdsTest(unittest.TestCase):
             self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
 
 
+class DireMaulGearIdsTest(unittest.TestCase):
+    """Dire Maul gear stage WP-0 (2026-12-07): the `dire_maul_items` reservation, pinned exactly
+    (dire-maul-gear.HANDOFF.md s5). The dungeon build reserves `dire_maul` after it (spells from 217160, creatures from
+    301620) and pins it in its own class; the ladder test below keeps the two apart before that reservation exists
+    (build LESSONS P6). The gear sits above the Stormwind Stockade's blocks, which reach this base on the rebase."""
+
+    BUILD_SPELL_START = 217160
+    BUILD_CREATURE_START = 301620
+
+    def test_dire_maul_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["dire_maul_items"].items()}
+        self.assertEqual(got, {"spell": (217040, 217159), "creature": (301355, 301359)})
+
+    def test_dire_maul_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["dire_maul_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "dire_maul_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_dire_maul_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["dire_maul_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_block_sits_below_the_build_block(self):
+        # the id ladder: gear spells end before the build's first spell, gear creatures before its first creature
+        cfg = RESERVATIONS["dire_maul_items"]
+        self.assertLess(cfg["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(cfg["creature"]["end"], self.BUILD_CREATURE_START)
+        build = RESERVATIONS.get("dire_maul")
+        if build is not None:  # after the build's WP-0 (stacked on this branch)
+            self.assertEqual(build["spell"]["start"], self.BUILD_SPELL_START)
+            self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
+
+    def test_gear_block_sits_above_the_stockade(self):
+        # the Stockade's gear (216500-216539, 301350-301354) and build (216540-217039, 301520-301619) blocks come
+        # first on the ladder once they reach this base; the build's creatures must start at or above 301620 too
+        cfg = RESERVATIONS["dire_maul_items"]
+        for owner in ("stormwind_stockade_items", "stormwind_stockade"):
+            other = RESERVATIONS.get(owner)
+            if other is not None:
+                self.assertLess(other["spell"]["end"], cfg["spell"]["start"], owner)
+        build = RESERVATIONS.get("stormwind_stockade")
+        if build is not None:
+            self.assertLess(build["creature"]["end"], self.BUILD_CREATURE_START)
+
+    def test_item_copies_pool_holds_the_predicted_copies(self):
+        # copies mint from 219181 (the Stockade's lock ends at 219180); about 130 predicted, 150 checked
+        self.assertTrue(any(r["start"] <= 219181 and 219181 + 149 <= r["end"]
+                            for r in BLOCKS["item_spell_copy"]["more"]))
+
+    def test_minted_item_ids_and_limit_categories_sit_inside_their_blocks(self):
+        # items from 75604 (about 515 for the gear stage), limit categories from 1151 (about 21)
+        self.assertTrue(BLOCKS["item_minted"]["start"] <= 75604 and 75604 + 600 <= BLOCKS["item_minted"]["end"])
+        self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1151
+                        and 1151 + 30 <= BLOCKS["item_limit_category"]["end"])
+
+    def test_jewelry_set_ids_sit_inside_the_item_set_block(self):
+        # Eye of the Demon 1014, Emerald Tempest 1015, Elder Magus's Guile 1016, Vigor of the Ogre King 1017
+        block = BLOCKS["item_set"]
+        self.assertTrue(block["start"] <= 1014 and 1017 <= block["end"])
+
+
 if __name__ == "__main__":
     unittest.main()

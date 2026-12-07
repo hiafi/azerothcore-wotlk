@@ -64,6 +64,8 @@ scopes:
     reservations: [zul_gurub_items, zul_gurub]
   stormwind_stockade:  # gear stage (2026-12-05) + the Stockade build (WP-0 2026-12-06, the same-name reservation)
     reservations: [stormwind_stockade_items, stormwind_stockade]
+  dire_maul:  # gear stage (2026-12-07); the dungeon build adds its same-name reservation (WP-0), as Zul'Gurub
+    reservations: [dire_maul_items]
 
   # Dungeon sets and tools.
   haunted_set:

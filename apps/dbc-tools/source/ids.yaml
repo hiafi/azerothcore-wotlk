@@ -213,7 +213,9 @@ item_enchantment_pool:
 #     non-token rows inside the block are 70600-70603, 70610 and 70620-70623 (above). 70700 (the Satchel) stays
 #     outside. Checked free 2026-12-03: no item_template row in 70630-70699 live or in items.csv.
 #   item_set: new ItemSet.dbc ids (stock ends at 901, itemset_dbc is empty): Haunted Protector's 1000, Shadowguard
-#     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets).
+#     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets); Dire
+#     Maul's 2 piece jewelry sets 1014-1017 (gear stage 2026-12-07: Eye of the Demon 1014, Emerald Tempest 1015,
+#     Elder Magus's Guile 1016, Vigor of the Ogre King 1017; live itemset_dbc ends at 1013).
 #   item_extended_cost: ItemExtendedCost.dbc ids, one per token tier (stock ends at 2997, itemextendedcost_dbc is
 #     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091, Zul'Gurub 3092-3106 (15 tokens, gear stage
 #     2026-12-03; live ends at 3091).
@@ -1079,3 +1081,21 @@ reservations:
     creaturemodeldata: {start: 90950, end: 90979}
     gameobjectdisplayinfo: {start: 90095, end: 90099}
     soundentries: {start: 90181, end: 90185}
+  # Dire Maul gear stage (WP-0, 2026-12-07; .agents/plans/dire-maul-gear/dire-maul-gear.HANDOFF.md s5): the list
+  # effects (source/items/dire_maul_effects.py), the four 2 piece jewelry set bonuses (source/items/dire_maul_sets.py,
+  # ItemSet 1014-1017 from the `item_set` block) and the nine hard mode item effects of Alzzin, Immol'thar and King
+  # Gordok (source/items/dire_maul_hard_mode_effects.py); their per-tier copies mint from `item_copies` (from 219181
+  # once the Stockade's lock lines are in the base). Creatures: the effects' look-alike helpers
+  # (source/npcs/dire_maul/items.py), in the free pocket after the Stockade gear's 301350-301354 so the build's creature
+  # range stays contiguous after the Stockade build (301520-301619). Checked free 2026-12-07: no live spell_dbc,
+  # spell_proc or spell_script_names row in 217040-218999 (live below 219000 ends at 216944, the Stockade build), no
+  # live creature_template row in 301355-301399 or 301620-301699, live itemset_dbc ends at 1013, and no source,
+  # module or pending SQL file in any worktree or the shared checkout names them. Slices: spells 217040-217069 list
+  # effects (FX-1), 217070-217089 set bonuses (SETS), 217090-217119 Alzzin and Immol'thar hard mode (HM-1),
+  # 217120-217139 King Gordok hard mode (HM-2), 217140-217159 spare; creatures 301355 Pimgib's imp (FX-1), 301356
+  # Fel-ripe Seed and 301357 Eye of Immol'thar (HM-1, if a look needs one), 301358-301359 spare. The dungeon build
+  # reserves `dire_maul` after it (spells from 217160, creatures from 301620). Items are minted by the item pipeline
+  # (from 75604, limit categories from 1151, after the Stockade's 75415-75603 and 1142-1150), not reserved here.
+  dire_maul_items:
+    spell: {start: 217040, end: 217159}
+    creature: {start: 301355, end: 301359}
