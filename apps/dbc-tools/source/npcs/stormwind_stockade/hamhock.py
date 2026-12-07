@@ -126,7 +126,7 @@ dead_inmate_301525 = creature_template(
     DEAD_INMATE, 'Dead Inmate', **{**KIT_HELPER, 'minlevel': 25, 'maxlevel': 25, 'rank': 0, 'unit_class': 1,
                                    'type': TYPE_HUMANOID},
 )
-for _idx, _display in enumerate(DISPLAY_INMATES):
+for _idx, _display in enumerate(DISPLAY_INMATES[:4]):  # creature_template_model allows Idx 0-3 (chk_1)
     creature_model(DEAD_INMATE, display_id=_display, idx=_idx)
 
 

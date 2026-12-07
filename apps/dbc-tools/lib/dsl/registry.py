@@ -1387,6 +1387,10 @@ def creature_template_columns(entry: int, **columns) -> dict:
     return row
 
 
+# creature_template_model's CHECK constraint chk_1: `Idx <= 3`, four models per creature.
+CREATURE_MODEL_MAX_IDX = 3
+
+
 def creature_model(
     entry: int, display_id: int, scale: float = 1.0, idx: int = 0, probability: float = 1.0,
     verified_build: int | None = 0,
@@ -1402,7 +1406,13 @@ def creature_model(
     model is added later with its own nonzero weight and the first one's `0` no longer reads as
     "equal chance"). `VerifiedBuild` is 0 by default, same convention as every other helper here;
     `verified_build=None` reproduces a live row whose column is NULL (the training dummies'
-    hand-written migrations) so a re-declaration compares as unchanged."""
+    hand-written migrations) so a re-declaration compares as unchanged.
+
+    `idx` is 0 to 3: the table's CHECK constraint `creature_template_model_chk_1` (`Idx <= 3`) refuses a fifth
+    model at import time (the Stormwind Stockade deploy, 2026-12-07), so it is refused here at generate time."""
+    if not isinstance(idx, int) or isinstance(idx, bool) or not 0 <= idx <= CREATURE_MODEL_MAX_IDX:
+        raise ValueError(f"creature_model({entry}): idx {idx!r} is outside 0..{CREATURE_MODEL_MAX_IDX} "
+                         f"(creature_template_model_chk_1)")
     row = {
         "id": f"{entry}:{idx}",
         "CreatureID": entry,
