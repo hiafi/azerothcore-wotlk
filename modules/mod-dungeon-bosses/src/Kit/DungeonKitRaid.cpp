@@ -72,7 +72,7 @@ namespace DungeonKit
 
     void RaidBossAI::JustEngagedWith(Unit* who)
     {
-        BossAI::_JustEngagedWith();
+        BossAI::_JustEngagedWith(who);
         if (!me->IsEngaged() || me->IsInEvadeMode() || !me->IsAlive())
             return;     // BossAI evaded (a required boss is not done)
         StartFight(who);
