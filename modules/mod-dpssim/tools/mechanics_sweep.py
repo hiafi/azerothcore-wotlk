@@ -557,11 +557,49 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 52000, "default_cycles": 1,
     },
+    "dire-maul-north-shapes": {
+        # Dire Maul WP G1-N (HANDOFF §3.9 rows 10-16; tags in mod-boss-mechanics src/MechanicDrill.h kDmnTag*,
+        # 550-639): eight 60 s cycles (`--programs dire-maul-north-shapes:8 --duration 480`). Cycle 0, Mol'dar heroic:
+        # Zone/550 the Door (a judge, a tick a second: 2), Zone/551 Shield Charge, Zone/552 the chained lanes, Hide/553
+        # the marked player outside a pillar's shadow, Zone/554 Shield Bash. Cycle 1, Kreeg: Soak/558 a mug short (8 a
+        # run: 2), Zone/559 Booze Spit, Zone/560 Whirlwind, RunOut/561 Volatile Rum, Zone/562 the Firewater puddle and
+        # Zone/563 the lit Spit (ticks: 2). Cycle 2, Fengus: Zone/568 a catch on the chased (ticks: 2), Zone/569 Shield
+        # Charge. Cycle 3, Slip'kik: Zone/576, 577, 579 a trap set off, Zone/578 the fire patch and Zone/580 a wire
+        # (ticks: 2), Zone/581 Shield Charge, Zone/583 the Yank's line through a trap or wire (the judge; the drawn
+        # Yank Zone/582 is reported), Zone/584 Gotcha. Cycle 4, Kromcrush: Zone/588 Smash 'Em, Zone/589 Flamestrike,
+        # Zone/590 Mortal Cleave, Zone/591 the little one caught (ticks: 2), Zone/592 a Reaver's Cleave, Zone/593 a
+        # Shout, Zone/594 the patch (ticks: 2), Cast/595 an order nobody kicked (3 a run: 1). Cycle 5, Gordok:
+        # Zone/600-602, Zone/603 the patch (ticks: 2), Zone/604-609 the tag team beats, RunOut/611 the Pain burst,
+        # Spread/612 the tag team's Spread (ticks: 2), Cast/613 a set-up nobody kicked (2 a run: 1). Cycles 6 and 7,
+        # Da Court (the King's hard mode): reported only (616-636). 610 is live only. To be set on the first sweep.
+        "gated": {550: 2, 551: 1, 552: 1, 553: 1, 554: 1, 559: 1, 560: 1, 561: 1, 562: 2, 563: 2, 568: 2, 569: 1,
+                  576: 1, 577: 1, 578: 2, 579: 1, 580: 2, 581: 1, 583: 1, 584: 1, 588: 1, 589: 1, 590: 1, 591: 2,
+                  592: 1, 593: 1, 594: 2, 600: 1, 601: 1, 602: 1, 603: 2, 604: 1, 605: 1, 606: 1, 607: 1, 608: 1,
+                  609: 1, 611: 1, 612: 2},
+        "reported": {582, 616, 617, 618, 619, 620, 621, 622, 623, 624, 625, 626, 627, 628, 629, 630, 631, 632, 633,
+                     634, 635, 636},
+        "cross_specs": 3,
+        "references": {550: 2, 551: 1, 552: 1, 553: 1, 554: 1, 559: 1, 560: 1, 561: 1, 562: 2, 563: 2, 568: 2,
+                       569: 1, 576: 1, 577: 1, 578: 2, 579: 1, 580: 2, 581: 1, 583: 1, 584: 1, 588: 1, 589: 1,
+                       590: 1, 591: 2, 592: 1, 593: 1, 594: 2, 600: 1, 601: 1, 602: 1, 603: 2, 604: 1, 605: 1,
+                       606: 1, 607: 1, 608: 1, 609: 1, 611: 1, 612: 2},
+        "group": {558: 2, 595: 1, 613: 1},
+        "cycle_ms": 60000, "default_cycles": 8,
+    },
+    "dire-maul-kromcrush": {
+        # Dire Maul WP G1-N, §3.9 row 14 (Kromcrush CK1, CK2, CK7 heroic; F76): a descriptor program drill: a Drill
+        # Caster (Kromcrush) and squad Drill Adds, the squads first (phase 1), then the 12% hold (phase 2: he is held
+        # while a squad member stands within 60 yd). No ledger tag: judged by the index's descriptor counters, so it
+        # gates nothing here. One run is 48 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 52000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
-                      "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris"}
+                      "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
+                      "dire-maul-kromcrush"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

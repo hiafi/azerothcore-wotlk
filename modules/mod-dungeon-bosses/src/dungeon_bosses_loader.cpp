@@ -278,6 +278,9 @@ void AddSC_boss_illyanna_ravenoak_rework();     // D6: boss_illyanna_ravenoak_re
 void AddSC_boss_magister_kalendris_rework();    // D7: boss_magister_kalendris_rework, npc_dm_shade_of_kalendris
 void AddSC_boss_prince_tortheldrin_rework();    // D8: boss_prince_tortheldrin_rework
 void AddSC_boss_immolthar_rework();             // D9: boss_immolthar_rework (ImmoltharFight.h's hooks)
+void AddSC_boss_guard_moldar_rework();          // D10: boss_guard_moldar_rework + Da Court lane and door moves
+void AddSC_boss_stomper_kreeg_rework();         // D11: boss_stomper_kreeg_rework + Da Court round move
+void AddSC_boss_guard_fengus_rework();          // D12: boss_guard_fengus_rework + Da Court chase and whirlwind
 void AddSC_dungeon_bosses_diremaul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
@@ -561,6 +564,9 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_magister_kalendris_rework();
     AddSC_boss_prince_tortheldrin_rework();
     AddSC_boss_immolthar_rework();
+    AddSC_boss_guard_moldar_rework();
+    AddSC_boss_stomper_kreeg_rework();
+    AddSC_boss_guard_fengus_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();

@@ -420,6 +420,7 @@ GF_SHRUG = 4343
 GF_CHARGE = 4259
 GF_WINDED = 6859
 GF_BLOOD_AIR = 32
+GF_WHIRL = SK_WHIRL                      # D12 request: Fengus's Whirlwind reuses Kreeg's
 
 # ===== D13 Guard Slip'kik (GS) =====
 

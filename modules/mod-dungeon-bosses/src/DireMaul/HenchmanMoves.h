@@ -76,4 +76,12 @@ namespace DireMaulHenchmen
     uint32 RunHenchmanMove(HenchmanMove move, HenchmanMoveArgs const& args);
 }
 
+// D12 Fengus's Da Court hooks (boss_guard_fengus_rework.cpp): the court owner's AI forwards SpellHit to
+// FengusCourtSpellHit so Shrug It Off counts and pushes; FengusCourtCancel(owner) ends a run early (a wipe, the round's
+// end). The owner must be hostile to players during the round (the yielded Fengus is faction 35).
+class SpellInfo;
+class Unit;
+void FengusCourtSpellHit(Creature* owner, Unit* caster, SpellInfo const* spell);
+void FengusCourtCancel(Creature* owner);
+
 #endif
