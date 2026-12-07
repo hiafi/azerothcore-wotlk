@@ -302,7 +302,12 @@ class TestSql(unittest.TestCase):
             if path != SQL:
                 others += path.read_text(encoding="utf-8", errors="replace")
         self.assertNotRegex(others, r"\(\s*3015350\s*,")
-        self.assertNotIn("301535", re.sub(r"--[^\n]*", "", others), "no other rev names the quest NPC's entry")
+        # The write run's rev carries Marlowe's own template and model rows (dungeon_quests.py declares them); every
+        # other statement must leave the entry alone.
+        statements = re.sub(r"--[^\n]*", "", others).split(";")
+        own = re.compile(r"^\s*(INSERT INTO|DELETE FROM) `creature_template(_model)?` ")
+        rest = ";".join(s for s in statements if not own.match(s))
+        self.assertNotIn("301535", rest, "no other rev names the quest NPC's entry")
 
     def test_starters_and_enders(self):
         def rows(table):
