@@ -408,7 +408,11 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
         excluded = [r for r in rows if _int(r["guid"]) in events and not spec.get("event_spawns")]
         quest_givers = set(spec.get("normal_only_creatures") or ()) if table == "creature" else set()
         pinned = [r for r in rows if spawn_state.spawn_entry(r) in quest_givers and r not in excluded]
-        wanted = [r for r in rows if r not in excluded and r not in pinned]
+        # A spawn with spawnMask 0 is hidden on every difficulty (a rework's hand rev retiring a stock spawn: the Dire
+        # Maul build's Kromcrush hall garrison). `spawnMask | bit` would turn it into a heroic-only spawn, so it stays
+        # hidden on heroic too.
+        hidden = [r for r in rows if r not in excluded and r not in pinned and spawn_state.spawn_mask(r) == 0]
+        wanted = [r for r in rows if r not in excluded and r not in pinned and r not in hidden]
         todo = [r for r in wanted if not spawn_state.spawn_mask(r) & bit]
         for r in todo:
             planned[table][_int(r["guid"])] |= bit
@@ -419,6 +423,7 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
             f"{len(todo)} of {len(rows)} {table} spawn(s) to set"
             + (f", {len(excluded)} game event spawn(s) left normal-only" if excluded else "")
             + (f", {len(pinned)} normal_only_creatures spawn(s) left normal-only" if pinned else "")
+            + (f", {len(hidden)} hidden (spawnMask 0) spawn(s) left hidden" if hidden else "")
         )
     if spec.get("spawn_mask") and not any(planned.values()):
         out.errors.append(f"dungeon({map_id}, {name!r}) heroic spawn_mask: no creature or gameobject spawn on the map")

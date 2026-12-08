@@ -625,6 +625,37 @@ def _dm_normal_credits(links: dict | None = None) -> dict:
                 "comment": DM_ENCOUNTERS[e]} for e, (c, _lfg) in DM_CREDITS.items()}
 
 
+# Dire Maul heroic (the Dire Maul build, WP-H): the sixteen heroic copies 1140-1155 in (OrderIndex, Bit, ID) order,
+# heroic id -> (normal id, the stock link its normal row carries). The heroic Alzzin (1143) ends 329, the heroic
+# Immol'thar (1147) ends 330 (FD-DM moved West's end from the Prince, whose heroic copy 1148 gives it up), the heroic
+# King (1155) ends 331.
+DM_HEROIC = {
+    1140: (343, 0), 1141: (344, 0), 1142: (345, 0), 1143: (346, 34), 1144: (350, 0), 1145: (347, 0), 1146: (348, 0),
+    1147: (349, 0), 1148: (361, 36), 1149: (362, 0), 1150: (363, 0), 1151: (364, 0), 1152: (365, 0), 1153: (366, 0),
+    1154: (367, 0), 1155: (368, 38),
+}
+DM_HEROIC_ENDS = {1143: 329, 1147: 330, 1155: 331}
+DM_STARTS = {  # lfg_dungeon_template rows 34, 36 and 38 (live, 2026-12-07)
+    34: ("Dire Maul - East", 44.4499, -154.822, -2.71201, 0.0),
+    36: ("Dire Maul - West", -62.9658, 159.867, -3.46206, 3.14788),
+    38: ("Dire Maul - North", 255.249, -16.0561, -2.58737, 4.7),
+}
+
+
+def _dm_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in DM_HEROIC.items():
+        row = _credit(heroic_id, lfg, DM_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
+def _dm_positions() -> dict:
+    return {i: {"dungeonId": i, "name": n, "position_x": x, "position_y": y, "position_z": z, "orientation": o,
+                "VerifiedBuild": 0} for i, (n, x, y, z, o) in DM_STARTS.items()}
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1166,12 +1197,14 @@ class RealSourceTest(unittest.TestCase):
             (325, "heroic", 22), (326, "heroic", 323), (327, "heroic", 324),
             # Stormwind Stockade: entry 12 opened to both factions, then its heroic entry (328)
             (12, "override", None), (328, "heroic", 12),
+            # Dire Maul: the three heroic entries (329 of the stock entry 34, 330 of 36, 331 of 38)
+            (329, "heroic", 34), (330, "heroic", 36), (331, "heroic", 38),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
             # Uldaman: entry 22 now ends at Ironaya, the new 323 at Grimlok and the new 324 at Archaedas
             (22, "override", None), (323, "dungeon", None), (324, "dungeon", None),
-            # Dire Maul: West (36) now ends at Immol'thar; the heroic entries 329-331 are WP-H's
+            # Dire Maul: West (36) now ends at Immol'thar (the heroic entries 329-331 are in the first block)
             (36, "override", None),
         ])
         random = self.dsl["lfg_dungeon_declarations"][0]
@@ -1198,11 +1231,11 @@ class RealSourceTest(unittest.TestCase):
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
-                                      *_ss_heroic_credits()]
+                                      *_ss_heroic_credits(), *_dm_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
-            positions={**POSITIONS, **_sm_positions(), 14: GN_START_14, 22: UL_START_22,
+            positions={**POSITIONS, **_sm_positions(), **_dm_positions(), 14: GN_START_14, 22: UL_START_22,
                        32: {"dungeonId": 32, "name": "Lower Blackrock Spire", "position_x": 78.5083,
                                          "position_y": -225.044, "position_z": 49.839, "orientation": 5.1,
                                          "VerifiedBuild": 0},
@@ -1270,6 +1303,10 @@ class RealSourceTest(unittest.TestCase):
             # Stormwind Stockade: the stock row 12 opened to both factions (a stock row edit) and its heroic entry
             12: ("Stormwind Stockade", 34, 1, 0, 1),
             328: ("Stormwind Stockade", 34, 5, 1, 12),
+            # Dire Maul: the three heroic entries of the stock sections East, West and North (the Dire Maul build)
+            329: ("Dire Maul - East", 429, 5, 1, 12),
+            330: ("Dire Maul - West", 429, 5, 1, 12),
+            331: ("Dire Maul - North", 429, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1302,6 +1339,17 @@ class RealSourceTest(unittest.TestCase):
         # untouched. Row 12 is Alliance-only in the stock file: both it and its heroic copy list for both factions.
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in SS_HEROIC}, {1139: 328})
+        # Dire Maul: the heroic Alzzin (1143) completes 329, the heroic Immol'thar (1147) 330 (the Prince's heroic copy
+        # 1148 gives the West link up with its normal row 361) and the heroic King (1155) 331; the other thirteen end
+        # nothing. The heroic entries copy the three stock starts (and only those: 34, 36 and 38 are not rewritten).
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in DM_HEROIC},
+                         {h: DM_HEROIC_ENDS.get(h, 0) for h in DM_HEROIC})
+        dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
+                     for t in dsl["lfg_dungeon_templates"]}
+        for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
+            self.assertEqual(dm_starts[heroic_id], DM_STARTS[normal_id][1:], heroic_id)
+        self.assertTrue({34, 36, 38}.isdisjoint(dm_starts))
         stock_rows = {int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(int(stock_rows[12]["Faction"]), 1)
         rows_by_id = {r["ID"]: r for r in dsl["lfg_dungeons"]}
@@ -1366,8 +1414,8 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # twenty-nine new ids (300-328); the edited stock rows 44 and 12 replace theirs
-        self.assertEqual(len(back), len(base) + 29)
+        # thirty-two new ids (300-331); the edited stock rows 44 and 12 replace theirs
+        self.assertEqual(len(back), len(base) + 32)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 
