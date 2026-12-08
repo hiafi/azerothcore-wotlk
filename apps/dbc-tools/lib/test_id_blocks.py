@@ -1993,5 +1993,48 @@ class WailingCavernsGearIdsTest(unittest.TestCase):
         self.assertLess(162, BLOCKS["item_set"]["start"])
 
 
+class WailingCavernsIdsTest(unittest.TestCase):
+    """Wailing Caverns build WP-0 (2026-12-08): the `wailing_caverns` reservation pinned exactly, stacked after the
+    gear's `wailing_caverns_items` (wailing-caverns-build.HANDOFF.md s3.3)."""
+
+    def test_wailing_caverns_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["wailing_caverns"].items()}
+        self.assertEqual(got, {
+            "spell": (219400, 219999),
+            "creature": (301750, 301869),
+            "gameobject": (301540, 301569),
+            "spellvisual": (94050, 94079),
+            "creaturedisplayinfo": (90990, 90994),
+            "creaturemodeldata": (90990, 90994),
+            "gameobjectdisplayinfo": (90070, 90074),
+        })
+
+    def test_wailing_caverns_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["wailing_caverns"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "wailing_caverns" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_wailing_caverns_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["wailing_caverns"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spells_clear_the_item_copies_pool(self):
+        cfg = RESERVATIONS["wailing_caverns"]["spell"]
+        for pool in [BLOCKS["item_spell_copy"]] + list(BLOCKS["item_spell_copy"].get("more") or ()):
+            self.assertFalse(_overlap(cfg, pool), pool)
+
+    def test_ladder_follows_the_gear_and_dire_maul(self):
+        build = RESERVATIONS["wailing_caverns"]
+        gear = RESERVATIONS["wailing_caverns_items"]
+        self.assertLess(gear["spell"]["end"], build["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], build["creature"]["start"])
+        dire_maul = RESERVATIONS.get("dire_maul")
+        if dire_maul is not None:
+            self.assertLess(dire_maul["spell"]["end"], build["spell"]["start"])
+            self.assertLess(dire_maul["creature"]["end"], build["creature"]["start"])
+            self.assertLess(dire_maul["gameobject"]["end"], build["gameobject"]["start"])
+            self.assertLess(dire_maul["spellvisual"]["end"], build["spellvisual"]["start"])
+
 if __name__ == "__main__":
     unittest.main()
