@@ -603,6 +603,18 @@ class HeroicCopyTest(unittest.TestCase):
         self.assertTrue(any("group 7: live, but neither declared nor a copy" in w for w in plan.warnings),
                         plan.warnings)
 
+    def test_hand_row_into_a_declared_pool_is_no_warning(self):
+        # a heroic group whose rows all reference a loot_pool() of this run is hand-written on purpose (Pimgib's
+        # Heroic Collar); a plain hand row, or a reference to a pool the run does not own, still warns
+        self.decls += _declare((L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="heroic", why="Collar")))
+        pool_row = _row(310004, 1700000, group=7, reference=1700000, chance=14.0)
+        plan = self.plan(self.live + [pool_row])
+        self.assertEqual(plan.errors, [])
+        self.assertFalse(any("group 7: live, but neither declared" in w for w in plan.warnings), plan.warnings)
+        for extra in (_row(310004, 9999, group=7, chance=100.0), _row(310004, 1, group=7, reference=1000777)):
+            plan = self.plan(self.live + [extra])
+            self.assertTrue(any("group 7: live, but neither declared" in w for w in plan.warnings), plan.warnings)
+
 
 def _cond(group, entry, ctype, v1=0, v2=0, source=loot_tables.SOURCE_CREATURE_LOOT, comment=None) -> dict:
     row = {c: 0 for c in loot_tables.CONDITION_COLUMNS}

@@ -69,7 +69,8 @@ dire_maul_north_2.py, the nine hard mode items in dire_maul_hard_mode.py (the ge
       the Major Mana / Healing Potions and the Schematic: Major Recombobulator (the group of three explicit chances of
       the stock rows) stay as the generic pool; the 11 stock gear rows and the per-bit reference 12007 go. The instance
       sets the chest's loot mode to every bit (0x3F), which every row (LootMode 1) passes.
-  Alzzin's stock Felvine Shard chest 179559 (loot 16594) stays his death reward; Fengus's Chest 179516 (the Courtyard
+  The stock Felvine Shard chest 179559 (loot 16594) stays as it is: the Corrupted Crystal Vine 179502 summons it on
+  the Felvine quest once Alzzin has died (east word 4, written at his DONE); Fengus's Chest 179516 (the Courtyard
   Key) and the Prince's Chest 179545 (the Gauntlet of Gordok Might) stay stock.
 - **Kept** (a test lists them): every quest drop (Lethtendris's Web 18426, Ogre Warbeads 21982), the keys (Mol'dar's
   Inner Door Key 18268, the Shackle Key 18250 on the four Guards), cloth, Dried King Bolete, Runecloth, Heart of the
@@ -245,14 +246,16 @@ MASTIFF_MOVED_ITEMS = (18475, 18477, 18479, 18528, 18530, 18533)  # Oddly Magica
 remove_loot_rows(GORDOK_MASTIFF, MASTIFF_MOVED_ITEMS, group=0,
                  why="the six moved items are boss list items now (user R10 A); the Mastiffs keep their other rows")
 
-# Pimgib (14349; user R4 A, R9 A): his loot stays stock, with the Heroic tier of the Collar on his heroic body. The
-# stock row (group 0, 14%, rolled when he dies before Lethtendris) comes out of group 0 so that the heroic copy of his
-# group 0 does not carry the Normal tier, and goes back as a `loot_chance()` row of group 1 at the same 14% (the Normal
-# tier on his normal lootid). His heroic lootid (310711, `_HEROIC_LOOTID`) takes the copies of his other rows
-# (`copy_normal_loot()`), and its Collar row is hand SQL (rev_loot_dire_maul.sql): a grouped reference row at 14% into
-# the one-item pool below, the Collar at the Heroic tier. A `loot_chance()` row would name the Heroic entry, which the
-# first write run mints (a loot_chance() row naming an entry with no item_template row is an ERROR of `check_live`), so
-# like the chests the row names a pool, never a minted id.
+# Pimgib (14349; user R4 A, R9 A, R13 A): his loot stays stock, with the Heroic tier of the Collar on his heroic body.
+# The Collar rolls once per fight, from the corpse standing when Lethtendris dies (the script, not this file, clears
+# his loot at each death in the fight and fills it once at hers). The stock row (group 0, 14%) comes out of group 0 so
+# that the heroic copy of his group 0 does not carry the Normal tier, and goes back as a `loot_chance()` row of group 1
+# at the same 14% (the Normal tier on his normal lootid). His heroic lootid (310711, `_HEROIC_LOOTID`) takes the copies
+# of his other rows (`copy_normal_loot()`), and its Collar row is hand SQL (rev_loot_dire_maul.sql): a grouped reference
+# row at 14% into the one-item pool below, the Collar at the Heroic tier. A `loot_chance()` row would name the Heroic
+# entry, which the first write run mints (a loot_chance() row naming an entry with no item_template row is an ERROR of
+# `check_live`), so like the chests the row names a pool, never a minted id. The copy step knows such a group (every
+# row a reference into a pool this run declares) and does not warn about it (`loot_tables._is_pool_hand_group`).
 PIMGIB = 14349
 PIMGIBS_COLLAR = 18354
 PIMGIBS_COLLAR_GROUP = 1

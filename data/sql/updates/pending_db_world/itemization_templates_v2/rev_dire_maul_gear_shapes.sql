@@ -1,6 +1,6 @@
 -- Dire Maul gear (the 117 list items): the four shapes the item files need
 -- (docs/dungeons/dire-maul-rework.md "Loot", dungeon-loot-vanilla.md "Dire Maul": four items carry three secondaries
--- with no Even trio in the catalogue, and Distracting Dagger is an Agility dagger with Parry and Proc Chance, while
+-- with no Even trio in the catalog, and Distracting Dagger is an Agility dagger with Parry and Proc Chance, while
 -- every Parry shape but 83, 98 and 104 needs a Strength primary).
 --
 -- Shapes (modeled exactly on the existing secondary rows: dist 4 "Even" for three stats, dist 2 for a pair, the stat

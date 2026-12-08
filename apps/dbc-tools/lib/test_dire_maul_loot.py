@@ -467,7 +467,8 @@ class HeroicLootidTest(unittest.TestCase):
         lock = parse_lock(LOCK_PATH.read_text(encoding="utf-8"))
         fix = ("The heroic ids are predictions and the mint has shifted. Fix: take the real heroic entry of each unit "
                "from source/world/heroic_ids.lock and update `_HEROIC_ID` in source/world/dungeons/dire_maul.py (this "
-               "WP's lists and chests read it; the chest SQL names no heroic creature entry).")
+               "WP's lists and chests read it; the chest SQL names no heroic creature entry, but the heroic Pimgib row "
+               "of rev_loot_dire_maul.sql names 310711, so move it too).")
         pairs = {normal: self.heroic_id[normal] for normal in (*LISTS, PIMGIB)}
         ours = {normal: lock.pairs[normal] for normal in pairs if normal in lock.pairs}
         if ours:  # after the write run: the lock is the truth

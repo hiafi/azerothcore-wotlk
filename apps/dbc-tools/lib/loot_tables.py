@@ -481,10 +481,19 @@ def _derive_copies(plan: LootPlan, live_creature: list[dict]) -> None:
             rows = _without_removed(plan, (normal, group), rows)
             if rows:
                 plan.copies[(heroic, group)] = [{**{c: r.get(c) for c in COLUMNS}, "Entry": heroic} for r in rows]
-        for (entry, group) in sorted(live):
+        for (entry, group), rows in sorted(live.items()):
             if entry == heroic and (heroic, group) not in plan.groups and (heroic, group) not in plan.copies:
+                if _is_pool_hand_group(plan, rows):
+                    continue
                 plan.warnings.append(f"{CREATURE_LOOT} {heroic} group {group}: live, but neither declared nor a "
                                      f"copy of normal lootid {normal} any more; left in place")
+
+
+def _is_pool_hand_group(plan: LootPlan, rows: list[dict]) -> bool:
+    """A live heroic group every row of which is a grouped reference row into a pool this run's declarations own
+    (`loot_pool()` or a `loot_chance()` pool) is hand-written on purpose (a heroic tier row that names a pool, never a
+    minted item id: Dire Maul's Heroic Pimgib's Collar), so it is no drift."""
+    return bool(rows) and all(_int(r.get("Reference")) in plan.references for r in rows)
 
 
 def _loot_items(rows) -> set[int]:
