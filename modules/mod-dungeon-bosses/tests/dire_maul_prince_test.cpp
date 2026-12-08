@@ -5,6 +5,10 @@
 #include "../src/DireMaul/PrinceLogic.h"
 #include "check.h"
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -413,6 +417,24 @@ namespace
         // Heroic with every stream missed: two stacks a draught.
         CHECK(NormalSeconds(2900.f, false) > normal);
     }
+
+    // R2 B (user 2026-12-07): Flame Sweep hits the tank too (a plain Cone with the tank row, no Frontal exemption).
+    void TestFlameSweepSource()
+    {
+        std::ifstream in(std::filesystem::path(__FILE__).parent_path().parent_path() / "src" / "DireMaul"
+            / "boss_prince_tortheldrin_rework.cpp");
+        std::stringstream text;
+        text << in.rdbuf();
+        std::string const boss = text.str();
+        CHECK(!boss.empty());
+        std::size_t const at = boss.find("bool FlameSweep(float pct)");
+        CHECK(at != std::string::npos);
+        if (at == std::string::npos)
+            return;
+        std::string const body = boss.substr(at, boss.find("bool FrostLance(", at) - at);
+        CHECK(body.find("TankExempt::Yes") == std::string::npos);
+        CHECK(body.find(".TankDamage(pct)") != std::string::npos);
+    }
 }
 
 int main()
@@ -429,5 +451,6 @@ int main()
     TestLedger();
     TestRoom();
     TestRule18();
+    TestFlameSweepSource();
     return Report("dire_maul_prince_test");
 }

@@ -391,7 +391,7 @@ unleashed_217677 = spell(
 
 raise_look_217678 = _visual_on_target(
     RAISE_LOOK, 'Up, Old Friend', IR_RAISE,
-    f'{_D6}, IR11 (heroic): the survivor still up 15 s after the first fell raises the other at 50% (yell line 3); '
+    f'{_D6}, IR11 (heroic): the survivor still up 18 s after the first fell raises the other at 50% (yell line 3); '
     'cast by the survivor on the risen one (V IR_RAISE, SV 344). Visual only.',
     icon=_ICON_REVIVE, school=School.NATURE,
 )

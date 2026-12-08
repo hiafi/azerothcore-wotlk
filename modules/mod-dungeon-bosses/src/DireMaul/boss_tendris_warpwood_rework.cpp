@@ -7,7 +7,7 @@
  * TendrisLogic.h.
  *
  *   TW1 Ancients, Rise at the pull, then every 20 s (heroic 15 s): a 2 s marker and an emote (the first bed is called
- *       by his stock aggro yell), then 3 Warpwood Saplings (301655, 5,000, rooted, harmless) break out within 6 yd of a
+ *       by his stock aggro yell), then 3 Warpwood Saplings (301655, 3,000 / 5,000, rooted) break out within 6 yd of a
  *       point 15 to 25 yd from him. A Sapling alive after 15 s (heroic 12 s) hardens into an Ironbark Protector
  *       (301656, 25,000 / 45,000, melee and TW6). Heroic: one more Sapling and 1.5 yd wider each bed, no design cap.
  *   TW2 Trample at 8 s, then every 12 s: a 3 s bar, he stands still, then 12 yd round him takes 60% (heroic 90%),

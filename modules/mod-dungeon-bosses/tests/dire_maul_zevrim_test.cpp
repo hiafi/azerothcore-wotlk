@@ -64,7 +64,7 @@ namespace
     {
         using namespace Tune;
         CHECK(kBossHealth(false) == 175000 && kBossHealth(true) == 250000);
-        CHECK(kBindingsHealth(false) == 12000 && kBindingsHealth(true) == 20000);
+        CHECK(kBindingsHealth(false) == 4000 && kBindingsHealth(true) == 4800);
         CHECK(kSacrificeFirstMs == 10000);
         CHECK(kSacrificeEveryMs(false) == 25000 && kSacrificeEveryMs(true) == 12500);   // ruling 16
         CHECK(kSacrificeCastMs == 2000 && kBoundMs == 8000);
@@ -313,12 +313,14 @@ namespace
 
     void TestRule18()
     {
-        // The group's add throughput (bots about 700 DPS on an add): the bindings outlive the 8 s window
-        // (designer question 1: built as specified).
-        CHECK(SecondsToKill(Tune::kBindingsHealth(false), 700.f) > 8.f);
-        CHECK(SecondsToKill(Tune::kBindingsHealth(true), 700.f) > 8.f);
-        // A full group on the bindings (about 1,500 per DPS, three DPS) frees the victim inside 8 s on normal.
-        CHECK(SecondsToKill(Tune::kBindingsHealth(false), 4500.f) < 8.f);
+        // R1 B: bots (about 700 add DPS per three DPS) free the victim inside the 8 s bind with about 15% to spare
+        // on heroic (6.9 s) and more on normal (5.7 s); heroic stays the harder (more health, same bind).
+        float const bound = float(Tune::kBoundMs) / 1000.f;
+        CHECK(SecondsToKill(Tune::kBindingsHealth(false), 700.f) * 1.15f <= bound);
+        CHECK(SecondsToKill(Tune::kBindingsHealth(true), 700.f) * 1.15f <= bound);
+        CHECK(Tune::kBindingsHealth(true) > Tune::kBindingsHealth(false));
+        // A full group on the bindings (about 1,500 per DPS, three DPS) frees the victim well inside 8 s.
+        CHECK(SecondsToKill(Tune::kBindingsHealth(true), 4500.f) < 2.f);
     }
 
     void TestFilePins()

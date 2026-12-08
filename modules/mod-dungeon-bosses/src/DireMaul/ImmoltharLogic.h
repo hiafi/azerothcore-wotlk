@@ -204,8 +204,11 @@ namespace DireMaulImmolthar
     // ----------------------------------------------------------------------------------------------------------------
     namespace Tune
     {
-        // Section 3.6 (the spec's health; the template carries normal, WP-H heroic; the script sets the tier's).
-        inline constexpr NHM<std::uint32_t> kBossHealth{ 240000, 340000, 650000 };
+        // Section 3.6 (the spec's health; the template carries normal, WP-H heroic; the script sets the tier's). The
+        // hard mode is retuned to bot throughput (R1 B, was 650,000; with kHardModeGrowthMs and kHmChainHoldMs): bots
+        // at half the spec's net rate (about 1,820) kill 360,000 in about 198 s, inside the chains' supply (No One
+        // Left at about 233 s, about 18% to spare); it stays above heroic's 340,000.
+        inline constexpr NHM<std::uint32_t> kBossHealth{ 240000, 340000, 360000 };
         inline constexpr NHM<std::uint32_t> kEyeHealth{ 5000, 5000, 6000 };
 
         // IM1 The Five Chains (normal and heroic): a chain breaks each time his health passes a mark.
@@ -261,14 +264,14 @@ namespace DireMaulImmolthar
         float constexpr kFrenzyPerCountPct = 10.f;              // H and HM, damage and attack speed per count past one
         float constexpr kFrenzyScalePct = 15.f;                 // "larger": the stock Frenzy 8269's +15%
 
-        // IM8 the counts (heroic: +1 per later chain, then every 20 s once loose; HM: every 15 s from the pull, the
-        // package may set 10 s after No One Left through SetGrowthPeriod)
+        // IM8 the counts (heroic: +1 per later chain, then every 20 s once loose; HM: every 18 s from the pull, the
+        // package may set 10 s after No One Left through SetGrowthPeriod). R1 B: the HM was every 15 s.
         std::uint32_t constexpr kHeroicLooseGrowthMs = 20000;
-        std::uint32_t constexpr kHardModeGrowthMs = 15000;
+        std::uint32_t constexpr kHardModeGrowthMs = 18000;
         std::uint32_t constexpr kHeroicEnrageMarkMs = 40000;    // "40 s after the last chain": logged, the counts do it
 
         // IM9 (HM) a forged chain (D9 runs the hold and the snap; D9H forges)
-        std::uint32_t constexpr kHmChainHoldMs = 30000;
+        std::uint32_t constexpr kHmChainHoldMs = 60000;        // R1 B (was 30 s): the supply lasts the bots' kill
         std::uint32_t constexpr kHmPartReturnCount = 1;
 
         // IM11 no one in reach (N and H, while any chain holds)

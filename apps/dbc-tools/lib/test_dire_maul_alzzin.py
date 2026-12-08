@@ -231,7 +231,7 @@ class AlzzinDeclarationTest(unittest.TestCase):
         minion = self.edits[MINION]
         self.assertEqual(minion["ScriptName"], "npc_dm_alzzins_minion")
         self.assertEqual(minion["AIName"], "")
-        self.assertAlmostEqual(2699 * float(minion["HealthModifier"]), 2500, delta=1)
+        self.assertAlmostEqual(2699 * float(minion["HealthModifier"]), 900, delta=1)
 
     def test_sql_rev(self):
         sql = SQL_REV.read_text(encoding="utf-8")

@@ -11,7 +11,7 @@
  * (the leash polygon: the west end hall and the corridor, its three statue holes), the trap rules (IR1-IR4: kinds,
  * cadence, the cap, the throw at her feet, a valid trap spot), the lane geometry (IR5, IR10: the end 5 yd past the mark
  * clipped at the wall, Ferra's leap back, the traps her path crosses, IR6), the Explosive Trap's push (IR4), Grief's
- * rising Multi-Shot (IR9), the bond (IR9-IR11: who went down, the heroic 15 s window and the raise), the heroic
+ * rising Multi-Shot (IR9), the bond (IR9-IR11: who went down, the heroic 18 s window and the raise), the heroic
  * balance switch (bots), the beat clock (rule 11, RB-17) and the spec's numbers (rule 18).
  *
  * Frame: WoW's map axes (+x north, +y west); NAVMESH West 2 ("west_illy.out", 2026-12-07).
@@ -269,8 +269,9 @@ namespace DireMaulIllyanna
         std::uint32_t constexpr kUnleashedLaneMs = 1500;
         inline constexpr NH<float> kUnleashedPct{ 50.f, 70.f };    // section 7 #31 (a)
 
-        // IR11 Die Together (heroic)
-        std::uint32_t constexpr kWindowMs = 15000;
+        // IR11 Die Together (heroic). R1 B (was 15 s): the bots' leveling leaves the second half at most 15% (Ferra
+        // 28,500) when the first falls; bots (half of 4,625 x 0.8) deal 33,300 in 18 s, about 17% to spare.
+        std::uint32_t constexpr kWindowMs = 18000;
         float constexpr kRaisePct = 50.f;
         std::uint8_t constexpr kHeldBodyHolds = 200;            // rule 48: the raises' technical ceiling (no cap)
 

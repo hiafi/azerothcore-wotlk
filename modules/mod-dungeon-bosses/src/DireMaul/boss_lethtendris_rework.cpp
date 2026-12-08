@@ -21,7 +21,7 @@
  *   LT9 as Withdrawal ends she casts Come Back, Pimgib (3 s, yell line 3): he stands again at the Web at full health,
  *       joins the fight and the Flow starts from zero; her loop restarts at Void Bolt. A pull with Pimgib dead or
  *       missing starts here.
- *   LT10 heroic: at 120 s yell line 4 and Starved: 50% to every player of the fight every second (the hard enrage).
+ *   LT10 heroic: at 210 s yell line 4 and Starved: 50% to every player of the fight every second (the hard enrage).
  *
  * Boss data: the interrupt list (Void Arc 3, Shadow Bolt Volley 2, Void Bolt 1); Pimgib ignored until she holds 4
  * Gorged, then the DPS's first target (BM-D1's OwnerStacksAtLeast, F23); the tank parks her in a donut 15-50 yd round

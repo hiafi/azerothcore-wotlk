@@ -10,7 +10,7 @@
  *       hits carry it: fire leaves a 4 s burn on the one hit, frost a 4 s 30% slow, arcane ignores armor (the aura).
  *   PT2-PT4 each enchant ends in its finisher (one, plus one per Borrowed Power, 1.5 s apart, the last landing as the
  *       enchant ends; rule 48 ceiling 7 a set): Flame Sweep (a 10 yd half circle on his facing, 2 s, 60% / 90% Fire,
- *       the tank exempt: the spec's Frontal), Frost Lance (a 4 by 30 yd lane from him through his tank, fixed at the
+ *       the tank included, R2 B), Frost Lance (a 4 by 30 yd lane from him through his tank, fixed at the
  *       bar's start, 2 s, 50% / 80% Frost and a 50% slow for 4 s), Arcane Step (he blinks to the farthest player and
  *       whirls, an 8 yd circle where he lands, 2 s, 60% / 90% Arcane; then he goes back to his tank). Every finisher is
  *       x (1 + 15% a Borrowed Power).
@@ -330,13 +330,14 @@ struct boss_prince_tortheldrin_rework : public BossAI
             Log("bar-refused", Acore::StringFormat("spell={} result={}", spellId, uint32(result)));
     }
 
-    // PT2: the half circle on his facing; his tank is exempt (the spec's Frontal) and turns it from the group.
+    // PT2: the half circle on his facing. R2 B (user 2026-12-07): it hits the tank too (mechanics include the tank;
+    // the spec's Frontal spared him); his bot tank holds the facing from the group and steps out like the rest.
     bool FlameSweep(float pct)
     {
         CastBarLook(SPELL_FLAME_SWEEP);
-        MechanicRef ref = Mechanic::Cone(me, me, Tune::kSweepArcDeg, Tune::kSweepYd, Ms(Tune::kFinisherWarnMs),
-            BossMechanics::TankExempt::Yes);
-        ref.Damage(pct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_FLAME_SWEEP_HIT).HoldTankFacing().Tag(kTagFlameSweep);
+        MechanicRef ref = Mechanic::Cone(me, me, Tune::kSweepArcDeg, Tune::kSweepYd, Ms(Tune::kFinisherWarnMs));
+        ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_FLAME_SWEEP_HIT).HoldTankFacing()
+            .Tag(kTagFlameSweep);
         return Track(ref.Handle());
     }
 

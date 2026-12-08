@@ -212,7 +212,8 @@ namespace DireMaulAlzzin
         // Health (section 3.6; the spec's figures: normal 220,000, heroic 400,000, hard mode 650,000)
         inline NHM<std::uint32_t> constexpr kBossHealth{ 220000, 400000, 650000 };
         inline NHM<std::uint32_t> constexpr kNodeHealth{ 8000, 14000, 16000 };
-        inline NHM<std::uint32_t> constexpr kMinionHealth{ 2500, 4500, 5000 };
+        // The imp: R1 B (was 2,500 / 4,500 / 5,000), with kPlantMs, so bots keep the first wave's seeds (below).
+        inline NHM<std::uint32_t> constexpr kMinionHealth{ 900, 1000, 1000 };
 
         // AZ1 the shapes
         std::uint32_t constexpr kFormMs = 20000;
@@ -295,7 +296,10 @@ namespace DireMaulAlzzin
         std::uint32_t constexpr kBreachFirstWave = 6;
         inline NHM<std::uint32_t> constexpr kWaveSize{ 2, 3, 3 };
         std::uint32_t constexpr kWaveEveryMs = 15000;
-        inline NHM<std::uint32_t> constexpr kPlantMs{ 6000, 4000, 4000 };
+        // R1 B (was 6 / 4 / 4 s): the first wave's six imps walk about 5.5 s from the wall and plant in 6 / 5 / 5 s;
+        // bots (about 700 add DPS per three DPS) kill all six in 7.7 s of 11.5 s (normal) and 8.6 s of 10.5 s
+        // (heroic, hard mode; about 22% to spare).
+        inline NHM<std::uint32_t> constexpr kPlantMs{ 6000, 5000, 5000 };
         float constexpr kPlantMinFromVineYd = 15.f;
         float constexpr kPlantClearYd = 1.5f;
         float constexpr kPlantArriveYd = 1.5f;

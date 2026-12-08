@@ -224,6 +224,12 @@ class MoldarDeclarationTest(unittest.TestCase):
         self.assertIn("DELETE FROM `smart_scripts` WHERE `entryorguid` = 14326 AND `source_type` = 0 AND `id` "
                       "BETWEEN 0 AND 7;", sql)
         self.assertIn("DELETE FROM `creature_text` WHERE `CreatureID` = 14326 AND `GroupID` BETWEEN 1 AND 9;", sql)
+        # R5 A: the inert stock option 5735/0 is hidden (deleted with its show conditions); the menu stays.
+        self.assertIn("DELETE FROM `gossip_menu_option` WHERE `MenuID` = 5735 AND `OptionID` = 0;", sql)
+        self.assertIn("DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 15 AND `SourceGroup` = 5735 AND "
+                      "`SourceEntry` = 0;", sql)
+        self.assertNotIn("INSERT INTO `gossip_menu_option`", sql)
+        self.assertNotIn("DELETE FROM `gossip_menu`", sql)
         lines = re.findall(r"\((\d+), (\d+), 0, '((?:[^']|'')*)', (\d+),", sql)
         self.assertEqual({int(e) for e, _, _, _ in lines}, {MOLDAR})
         groups = {int(g): int(t) for _, g, _, t in lines}

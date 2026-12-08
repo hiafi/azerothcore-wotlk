@@ -193,6 +193,10 @@ namespace DireMaulHydrospawn
         // reaches any spout before the erupt: the surfacing distance is capped at what it runs before the set's erupt
         // minus a margin.
         std::uint32_t constexpr kHydrolingsPerWave = 1;
+        // Its health (s3.6 was 8,000 / 9,000; R1 B retunes it to bot throughput: about 700 add DPS kills it in
+        // 1.7 s / 1.9 s, inside the shortest run, 15 yd less the 2 yd drink reach at 6 yd/s = 2.2 s, with 15% to
+        // spare on heroic). Normal: hydrospawn.py's HealthModifier; heroic: WP-H's template.
+        inline constexpr NH<std::uint32_t> kHydrolingHealth{ 1200, 1300 };
         float constexpr kSurfaceMinYd = 15.f;
         float constexpr kSurfaceMaxYd = 25.f;
         float constexpr kHydrolingRunYdPerSec = 6.f;

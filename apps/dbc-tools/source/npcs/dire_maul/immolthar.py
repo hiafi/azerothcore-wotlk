@@ -7,7 +7,7 @@ the same ids at the same offsets (lib/test_dire_maul_immolthar.py pins both side
 immolthar_hard_mode.py (kSpellsChainHim).
 
 - 11496 Immol'thar: boss_immolthar_rework (boss_columns: SmartAI off, this WP's rev drops his nine SmartAI rows;
-  HealthModifier for 240,000 on the level 61 class 1 base 3,144; heroic 340,000 is WP-H's; the hard mode's 650,000
+  HealthModifier for 240,000 on the level 61 class 1 base 3,144; heroic 340,000 is WP-H's; the hard mode's 360,000
   the script sets; immunity set -251 kept). DamageModifier stays the stock 8 (his melee).
 - 11466 Highborne Summoner (18 on the ring): npc_dm_highborne_summoner, SmartAI off (their stock attack on him goes:
   this WP's rev drops their four rows), friendly, not attackable and not selectable: scenery the script kills as the
@@ -222,7 +222,7 @@ chain_heat_217841 = _channel(
 strain_217842 = cast_bar(
     SPELL_STRAIN, 'Strain', STRAIN_MS, 'Strains against a chain.',
     f'{_D9}, IM2: his 3 s bar as a chain is about to break (normal and heroic at 90 / 75 / 60 / 45 / 30% health; the '
-    'hard mode 30 s after a chain is forged), with his strain emote. Not kickable (it must land). The 6 yd lane '
+    'hard mode 60 s after a chain is forged), with his strain emote. Not kickable (it must land). The 6 yd lane '
     '(217843) is the registry\'s, registered with the bar (tag 547).',
     icon=_ICON_CHAINS,
 )

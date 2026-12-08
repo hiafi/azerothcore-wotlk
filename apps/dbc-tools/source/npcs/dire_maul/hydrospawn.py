@@ -8,9 +8,9 @@ his texts and the spawn's wander are the core SQL rev rev_hydrospawn_dire_maul.s
 - 13280 Hydrospawn: boss_hydrospawn_rework (boss_columns: SmartAI off, the s3.6 normal HealthModifier 65.11 = 145,000,
   INSTANCE_BIND with both assist flags, detection 12). His stock immunity set -253 stays (the digest: "set -253 kept",
   not the kit's 1972). MovementType 0 (the stock wander 5 ends; the rev clears the spawn's). Heroic 245,000 is WP-H's.
-- 14350 Hydroling: npc_hydroling_rework (SmartAI off), HealthModifier 2.874 = 8,000 at level 57 (heroic 9,000 WP-H's),
-  6 yd per second (speed_run 0.857: HS4's walk, HydrospawnLogic.h Tune::kHydrolingRunYdPerSec), not stun immune (its
-  stock set -6 stays: slows, roots and stuns are the counter).
+- 14350 Hydroling: npc_hydroling_rework (SmartAI off), HealthModifier 0.431 = 1,200 at level 57 (R1 B; heroic 1,300
+  WP-H's), 6 yd per second (speed_run 0.857: HS4's walk, HydrospawnLogic.h Tune::kHydrolingRunYdPerSec), not stun
+  immune (its stock set -6 stays: slows, roots and stuns are the counter).
 - 14122 Massive Geyser: SmartAI off (no longer summoned: the geyser is a registry circle).
 - 301635 Waterspout, 301636 Water Stalker: passive helpers nobody targets (KIT_HELPER), the invisible stalker.
 
@@ -91,7 +91,7 @@ RIPTIDE_CAST_MS = 2000              # Tune::kRiptideCastMs
 SUBMERSION_MS = 10000               # Tune::kSubmersionMs
 
 HEALTH_MODIFIER_HYDROSPAWN = 65.11  # 145,000 / 2,227 (class 2, level 57)
-HEALTH_MODIFIER_HYDROLING = 2.874   # 8,000 / 2,784 (class 1, level 57)
+HEALTH_MODIFIER_HYDROLING = 0.431   # 1,200 / 2,784 (class 1, level 57; Tune::kHydrolingHealth, R1 B)
 HYDROLING_SPEED_RUN = 0.857         # 6 yd/s / 7: Tune::kHydrolingRunYdPerSec
 STOCK_IMMUNITY_SET = -253           # the digest: "set -253 kept"
 

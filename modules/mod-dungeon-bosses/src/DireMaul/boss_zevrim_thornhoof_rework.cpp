@@ -8,7 +8,7 @@
  *
  *   ZT1 Sacrifice at 10 s, then every 25 s (heroic 12.5 s, one victim): yell line 1, he leaps beside the stone and
  *       casts a 2 s bar, then pulls a random non-tank player onto the stone (s7 #33 (a): its top, z -36.0) and wraps
- *       them in Thorn Bindings (301630, 12,000 / 20,000, top of the kill order): a root, so the victim keeps acting.
+ *       them in Thorn Bindings (301630, 4,000 / 4,800, top of the kill order): a root, so the victim keeps acting.
  *       While bound the victim is leeched 5% a second and he heals the same. Killing the bindings frees them. At 8 s
  *       the knife falls (yell line 3): 40% to the victim (heroic: the victim dies), the bindings go and he gains 3
  *       Stolen Bark. He melees the tank throughout the bind.

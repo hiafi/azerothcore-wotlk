@@ -67,7 +67,7 @@ namespace
     {
         using namespace Tune;
         CHECK(kBossHealth(false) == 180000 && kBossHealth(true) == 300000);
-        CHECK(kSaplingHealth(false) == 5000 && kSaplingHealth(true) == 5000);
+        CHECK(kSaplingHealth(false) == 3000 && kSaplingHealth(true) == 5000);
         CHECK(kProtectorHealth(false) == 25000 && kProtectorHealth(true) == 45000);
         CHECK(kBedFirstMs == 0 && kBedEveryMs(false) == 20000 && kBedEveryMs(true) == 15000);
         CHECK(kBedMarkerMs == 2000 && kBedSaplings == 3 && Near(kBedRadiusYd, 6.f) && Near(kBedGrowthYd, 1.5f));
@@ -283,12 +283,14 @@ namespace
 
     void TestRule18()
     {
-        // A Sapling by hand (about 700 add DPS from three bot DPS): 7 s, inside its 15 s (heroic 12 s) growth.
+        // A Sapling by hand (about 700 add DPS from three bot DPS): 4.3 s, inside its 15 s (heroic 12 s) growth.
         CHECK(SecondsToKill(Tune::kSaplingHealth(false), 700.f) < Tune::kGrowMs(false) / 1000.f);
-        // A whole normal bed by hand at 700 DPS takes 21 s, over its 15 s growth (designer question 6): bots rely on
-        // the tank's park and his Trample; a human group at 1,500 per DPS clears it in 3.3 s.
-        CHECK(SecondsToKill(Tune::kSaplingHealth(false) * Tune::kBedSaplings, 700.f) > Tune::kGrowMs(false) / 1000.f);
+        // R1 B: a whole normal bed by hand at 700 DPS takes 12.9 s, inside its 15 s growth with about 15% to spare;
+        // a human group at 1,500 per DPS clears it in 2 s.
+        float const bedBots = SecondsToKill(Tune::kSaplingHealth(false) * Tune::kBedSaplings, 700.f);
+        CHECK(bedBots * 1.15f <= Tune::kGrowMs(false) / 1000.f);
         CHECK(SecondsToKill(Tune::kSaplingHealth(false) * Tune::kBedSaplings, 4500.f) < 4.f);
+        CHECK(Tune::kSaplingHealth(true) > Tune::kSaplingHealth(false));
         // A Protector at 700 add DPS: about 36 s normal, 64 s heroic.
         CHECK(SecondsToKill(Tune::kProtectorHealth(false), 700.f) > 30.f);
         CHECK(SecondsToKill(Tune::kProtectorHealth(true), 700.f) > 60.f);

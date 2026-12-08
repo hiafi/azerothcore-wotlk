@@ -9,7 +9,7 @@ same ids at the same offsets (lib/test_dire_maul_zevrim.py pins both sides).
   SmartAI rows; HealthModifier for 175,000 on the level 57 elite base 2,784; heroic 250,000 is WP-H's; immunity set
   -251 kept (s3.5 D1 digest); INSTANCE_BIND with both assist flags; detection 12). DamageModifier stays the stock 6.5
   (ZT7: his stock melee).
-- 301630 Thorn Bindings: the Sacrifice's kill target on the victim (npc_dm_thorn_bindings): 12,000 / 20,000 (the
+- 301630 Thorn Bindings: the Sacrifice's kill target on the victim (npc_dm_thorn_bindings): 4,000 / 4,800 (R1 B; the
   script sets both, so the heroic row needs no health of its own), rooted, no melee, the Ulduar Iron Roots look.
 - 301631 Blood on the Stone: the pool's look (a kit helper), the minted bloodsplat quad scaled radius / 6.5.
 
@@ -118,7 +118,7 @@ SPELLS_USED = 17
 
 BASE_HP_57_ELITE = 2784             # creature_classlevelstats level 57, class 1, basehp0 (his and the bindings' row)
 BOSS_HEALTH = 175000
-BINDINGS_HEALTH = 12000             # heroic 20,000: the script sets it (Tune::kBindingsHealth)
+BINDINGS_HEALTH = 4000              # heroic 4,800: the script sets it (Tune::kBindingsHealth; R1 B)
 SACRIFICE_CAST_MS = 2000
 BOUND_MS = 8000
 LEECH_HUNDREDTHS = 500              # 5% a second

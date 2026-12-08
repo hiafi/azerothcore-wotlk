@@ -107,8 +107,8 @@ namespace
     {
         // s3.6 health
         CHECK(Tune::kBossHealthNormal == 140000 && Tune::kBossHealthHeroic == 225000);
-        CHECK(Tune::kSquadHealthNormal[0] == 12000 && Tune::kSquadHealthNormal[2] == 4000);
-        CHECK(Tune::kSquadHealthHeroic[1] == 19000 && Tune::kSquadHealthHeroic[3] == 16000);
+        CHECK(Tune::kSquadHealthNormal[0] == 8000 && Tune::kSquadHealthNormal[2] == 2500);      // R1 B
+        CHECK(Tune::kSquadHealthHeroic[1] == 12000 && Tune::kSquadHealthHeroic[3] == 10000);
         // CK1, CK2
         CHECK(Tune::kCallFirstMs == 10000 && Tune::kCallEveryMs == 30000 && Tune::kRunIntoYd == 8.f);
         // CK3-CK5 orders
@@ -184,10 +184,20 @@ namespace
         inFight[3] = true;
         CHECK(NextGroupToCall(inFight) == -1);
         // Rule 18: the squad's totals.
-        CHECK(GroupHealth(0, false) == 40000 && GroupHealth(1, false) == 36000);
-        CHECK(GroupHealth(2, false) == 48000 && GroupHealth(3, false) == 46000);
-        CHECK(SquadHealth(false) == 170000 && SquadHealth(true) == 270500);
+        CHECK(GroupHealth(0, false) == 26000 && GroupHealth(1, false) == 23500);
+        CHECK(GroupHealth(2, false) == 32000 && GroupHealth(3, false) == 30000);
+        CHECK(GroupHealth(2, true) == 48000 && GroupHealth(3, true) == 46000);
+        CHECK(SquadHealth(false) == 111500 && SquadHealth(true) == 170000);
         CHECK(GroupHealth(kGroupCount, false) == 0);
+        // R1 B: bots (half the spec's 2,900 / 4,625 at 0.85) kill each group inside the 30 s call gap with about 15%
+        // to spare, so a group is down before the next is called.
+        float const gapS = float(Tune::kCallEveryMs) / 1000.f;
+        for (bool heroic : { false, true })
+        {
+            float const bots = (heroic ? 4625.f : 2900.f) * 0.85f / 2.f;
+            for (std::size_t g = 0; g < kGroupCount; ++g)
+                CHECK(float(GroupHealth(g, heroic)) / bots * 1.15f <= gapS);
+        }
     }
 
     void TestOrders()

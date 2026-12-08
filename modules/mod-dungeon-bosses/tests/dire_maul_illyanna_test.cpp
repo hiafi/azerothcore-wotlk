@@ -175,8 +175,8 @@ namespace
     }
 
     // Rule 18: the spec's group kills the pair in about 85 s normal and 100 s heroic; bots bring about half. The
-    // heroic window holds 15 s of the group's damage: the second half must be at or under it when the first goes
-    // down, which the bots' leveling (10%, evened 5%) keeps reachable.
+    // heroic window holds 18 s of the group's damage (R1 B, was 15 s): the second half must be at or under it when
+    // the first goes down, which the bots' leveling (10%, evened 5%, held at 15%) keeps with about 15% to spare.
     void TestNumbers()
     {
         float const normalPool = float(Tune::kHealth.normal + Tune::kFerraHealth.normal);
@@ -190,11 +190,12 @@ namespace
 
         float const humanWindow = WindowHealth(kHeroicGroupDps, kHeroicUptime);
         float const botWindow = WindowHealth(kHeroicGroupDps * kBotShare, kHeroicUptime);
-        CHECK(humanWindow > 55000.f && humanWindow < 56000.f);
-        CHECK(botWindow > 27000.f && botWindow < 28500.f);
-        // the bots' leveling leaves Ferra at most 15% (28.5k) when Illyanna falls: about one window
+        CHECK(humanWindow > 66000.f && humanWindow < 67000.f);
+        CHECK(botWindow > 33000.f && botWindow < 33500.f);
+        // the bots' leveling leaves the second half at most 15% (Ferra 28.5k) when the first falls
         float const ferraAtSwitch = float(Tune::kFerraHealth.heroic) * Tune::kBalanceLevelHoldPct / 100.f;
-        CHECK(ferraAtSwitch < botWindow * 1.05f);
+        float const illyannaAtSwitch = float(Tune::kHealth.heroic) * Tune::kBalanceLevelHoldPct / 100.f;
+        CHECK(ferraAtSwitch * 1.15f <= botWindow && illyannaAtSwitch * 1.15f <= botWindow);
     }
 }
 

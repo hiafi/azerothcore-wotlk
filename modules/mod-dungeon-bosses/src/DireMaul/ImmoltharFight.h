@@ -28,17 +28,17 @@
  * keeps its clock and does nothing at its beat.
  *
  * What D9 runs on every tier, the hard mode included, at the Build spec's N / H / HM values (ImmoltharLogic.h Tune):
- * his health (240,000 / 340,000 / 650,000), the Eye (5,000 / 5,000 / 6,000) and Withering Gaze (4% / 6% / 6% a second,
+ * his health (240,000 / 340,000 / 360,000), the Eye (5,000 / 5,000 / 6,000) and Withering Gaze (4% / 6% / 6% a second,
  * rising as much every 3 s), Infected Bite (30% and 9% / 40% and 12%, +10% and +3% a count past one on H and HM), the
  * Portal (50% / 70% / 80%), the Trample (60% / 80% / 90%, a stomp per count 2 s apart and 3 yd wider), Frenzy (25% and
  * 40% / 30% and 50%, +10% and +10% a count past one on H and HM), Chain Snap (60% / 70% / 70%), the strain (3 s), the
  * hold (a chain on him roots him where he stands), the growth clock (IM8: heroic every 20 s once loose; the hard mode
- * every 15 s from the pull until the package changes it), the Summoners (18 stock 11466, unattackable scenery, never
+ * every 18 s from the pull until the package changes it), the Summoners (18 stock 11466, unattackable scenery, never
  * despawned; dead ones stand back up at the encounter's end).
  * Normal and heroic only: the Five Chains at 90/75/60/45/30% (IM1), the Summoners behind a chain dying when it breaks,
  * the no-reach pulse (IM11).
  * The hard mode pull (D9's, package or not): the pylons swapped to Dark, no chain on him, every part at 1 (Frenzy
- * included), the growth every 15 s, the Summoner's yell (group 2: the package never yells it).
+ * included), the growth every 18 s, the Summoner's yell (group 2: the package never yells it).
  * The package adds IM9 (Forge the Chain: the dwell jobs on the dark pylons, through KT-DM's ObjectJobs with the pylon
  * objects Pylon(i) gives), the supply (two Summoners per snapped chain, KillSummoners), IM10 (No One Left: the pylons
  * Shattered, SetGrowthPeriod(10000), the Summoners' last yell) and the snap emote with the count (BossEmote).
@@ -47,7 +47,7 @@
  *   the pull          BossAI's engage (slot 8 IN_PROGRESS), the tier, his health, D9's encounter (the pylons in their
  *                     tier's state, the counts, the clocks), the package made, then OnEngage, then the descriptors
  *                     (D9's, then DescribeExtra), then the Summoner's pull yell (group 2 at an armed pull, group 1
- *                     otherwise), then the pull line ("dire-maul-build immolthar pull health=650000 heroic=1
+ *                     otherwise), then the pull line ("dire-maul-build immolthar pull health=360000 heroic=1
  *                     hardmode=1").
  *   every tick        D9's clocks (the chains' strains and snaps, the growth, the Eyes and their gazes, the Bite, the
  *                     Portals, the Trample's stomps, Frenzy's reassert, the no-reach pulse), then OnUpdate, then the

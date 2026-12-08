@@ -281,8 +281,8 @@ flame_sweep_217785 = cast_bar(
 
 flame_sweep_hit_217786 = resolve_copy(
     FLAME_SWEEP_HIT, 'Flame Sweep', School.FIRE, 'Seared by the sweep.',
-    f'{_D8}, PT2: the cone\'s hit, 60% (heroic 90%) of the reference row times Borrowed Power. Copy of the resolve '
-    'spell 205002 (Fire).',
+    f'{_D8}, PT2: the cone\'s hit, 60% (heroic 90%) of the reference row times Borrowed Power, the tank included (his '
+    'row; R2 B). Copy of the resolve spell 205002 (Fire).',
     icon=_ICON_FLAMETONGUE,
 )
 

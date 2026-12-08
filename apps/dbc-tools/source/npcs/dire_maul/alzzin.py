@@ -12,8 +12,8 @@ src/DireMaul/boss_alzzin_rework.cpp; the hard mode (The Nightmare Grove) is WP-D
   detection 12, the normal HealthModifier 95.7771 (220,000 on base 2,297, class 2 level 58). Heroic 400,000 and the
   hard mode's 650,000 are WP-H's template and the script's (AlzzinLogic.h Tune::kBossHealth, set at every pull).
 - 11460 Alzzin's Minion (stock entry, in place: it spawns only in this fight): npc_dm_alzzins_minion, SmartAI off
-  (the rev drops row 0), HealthModifier 0.92627 (2,500 on base 2,699, class 1 level 56), neither calls nor answers
-  assistance. Its heroic body (level 60, 4,500) is WP-H's; the script sets 2,500 / 4,500 / 5,000.
+  (the rev drops row 0), HealthModifier 0.33346 (900 on base 2,699, class 1 level 56; R1 B), neither calls nor answers
+  assistance. Its heroic body (level 60, 1,000) is WP-H's; the script sets 900 / 1,000 / 1,000.
 - 301645 Felvine Node: a tendril's kill target at its tip (8,000 / 14,000 / 16,000, set by the script; the template's
   2.78649 is 8,000 at level 58 class 1). Rooted and passive (npc_dm_felvine_node), no loot. Heroic: WP-H.
 - 301646 Felvine Tendril (stalker): a tendril's registry line owner at its Vine end; channels the beam to its Node.
@@ -161,7 +161,7 @@ _FOREVER_MS = -1
 alzzin_11492 = creature_template_columns(ALZZIN, **boss_columns('boss_alzzin_rework', 95.7771))
 
 alzzins_minion_11460 = creature_template_columns(
-    ALZZINS_MINION, ScriptName='npc_dm_alzzins_minion', AIName='', HealthModifier=0.92627,
+    ALZZINS_MINION, ScriptName='npc_dm_alzzins_minion', AIName='', HealthModifier=0.33346,
     flags_extra=FLAGS_EXTRA_DONT_CALL_ASSISTANCE | FLAGS_EXTRA_IGNORE_ALL_ASSISTANCE_CALLS,
 )
 
@@ -489,7 +489,7 @@ wild_regeneration_217442 = spell(
 plant_seed_217446 = _look(
     PLANT_SEED, 'Plant Seed', 0, _ICON_ROOTS, _PLANT_MARKER_MS,
     f'{_D4}, AZ9: a planting imp\'s marker (the script, on the imp itself): the bots\' kill order puts a minion with '
-    'it first. The plant clock (6 / 4 / 4 s, paused while the imp is stunned) is the script\'s.',
+    'it first. The plant clock (6 / 5 / 5 s, paused while the imp is stunned) is the script\'s.',
     target=TARGET_UNIT_CASTER, debuff=False,
 )
 

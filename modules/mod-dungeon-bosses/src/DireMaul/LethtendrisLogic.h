@@ -139,7 +139,9 @@ namespace DireMaulLethtendris
     {
         // Health (section 3.6, ruling 27; HealthModifier in lethtendris.py, heroic WP-H's)
         inline constexpr NH<std::uint32_t> kHealth{ 415000, 700000 };
-        inline constexpr NH<std::uint32_t> kPimgibHealth{ 20000, 40000 };
+        // Pimgib: R1 B (was 20,000 / 40,000): bots (half the spec's DPS on him, 1,305 / 2,080) kill him in about
+        // 3.8 s, inside the 5 s to her next Gorged stack, so they cut at the hold's 4 stacks as the spec does.
+        inline constexpr NH<std::uint32_t> kPimgibHealth{ 5000, 8000 };
 
         // LT1 The Flow and Gorged
         std::uint32_t constexpr kGorgedFirstMs = 5000;         // after the pull or the summon
@@ -183,8 +185,9 @@ namespace DireMaulLethtendris
         // LT9 Come Back, Pimgib
         std::uint32_t constexpr kComeBackCastMs = 3000;
 
-        // LT10 Starved (heroic): the hard enrage (ruling 22)
-        std::uint32_t constexpr kEnrageMs = 120000;
+        // LT10 Starved (heroic): the hard enrage (ruling 22). R1 B (was 120 s): bots cutting at 4 stacks kill her in
+        // about 183 s, so the enrage falls at 210 s (about 15% to spare); the spec's group needs about 98 s.
+        std::uint32_t constexpr kEnrageMs = 210000;
         float constexpr kStarvedPct = 50.f;                    // every fight player, every second: the group dies
         std::uint32_t constexpr kStarvedEveryMs = 1000;
 

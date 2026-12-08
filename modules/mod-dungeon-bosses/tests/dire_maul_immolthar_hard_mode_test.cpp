@@ -74,10 +74,10 @@ namespace
         CHECK(Near(Tune::kForgeUseRangeYd, DireMaulRework::kForgeUseRangeYd));
         CHECK(Near(Tune::kForgeBotRadiusYd, DireMaulRework::kForgeRadiusYd));
         // D9's hard mode column the package stands on (ImmoltharLogic.h, D9's: read only).
-        CHECK(IM::Tune::kHardModeGrowthMs == 15000);
-        CHECK(IM::Tune::kHmChainHoldMs == 30000 && IM::Tune::kHmPartReturnCount == 1);
+        CHECK(IM::Tune::kHardModeGrowthMs == 18000);                                        // R1 B (was 15 s)
+        CHECK(IM::Tune::kHmChainHoldMs == 60000 && IM::Tune::kHmPartReturnCount == 1);      // R1 B (was 30 s)
         CHECK(Near(IM::Tune::kSnapPct(IM::Tier::HardMode), 70.f));
-        CHECK(IM::Tune::kBossHealth(IM::Tier::HardMode) == 650000);
+        CHECK(IM::Tune::kBossHealth(IM::Tier::HardMode) == 360000);                       // R1 B
         CHECK(IM::Tune::kEyeHealth(IM::Tier::HardMode) == 6000);
         CHECK(Near(IM::Tune::kPortalPct(IM::Tier::HardMode), 80.f));
         CHECK(Near(IM::Tune::kTramplePct(IM::Tier::HardMode), 90.f));
@@ -203,8 +203,8 @@ namespace
         uint32_t boundS = 0;    // part-seconds bound
     };
 
-    // Second by second from the pull: growth every 15 s (every 10 s after No One Left), the bots name one pylon at a
-    // count of 3 and forge it `forgeS` later (walk + the 5 s dwell), D9 holds it 30 s, strains 3 s and snaps it (the
+    // Second by second from the pull: growth every 18 s (every 10 s after No One Left), the bots name one pylon at a
+    // count of 3 and forge it `forgeS` later (walk + the 5 s dwell), D9 holds it 60 s, strains 3 s and snaps it (the
     // part back at 1, two Summoners), until No One Left. Returns the counts' peak before No One Left.
     SimResult SimulateBots(uint32_t forgeS, uint32_t seconds)
     {
@@ -276,9 +276,9 @@ namespace
 
     void TestSpecChecks()
     {
-        // "With none it reaches 12" (about 3 min at a rise every 15 s).
-        CHECK(UnboundCount(165) == 12);
-        CHECK(UnboundCount(0) == 1 && UnboundCount(15) == 2 && UnboundCount(30) == 3);
+        // "With none it reaches 12" (about 3.3 min at a rise every 18 s, R1 B).
+        CHECK(UnboundCount(198) == 12 && UnboundCount(197) == 11);
+        CHECK(UnboundCount(0) == 1 && UnboundCount(18) == 2 && UnboundCount(36) == 3);
         // A bot forge 8 s after the naming (a 3 s walk plus the 5 s dwell).
         SimResult const r = SimulateBots(8, 400);
         std::printf("bot sim (forge 8 s after naming): forges=%u snaps=%u peak=%u no-one-left=%us bound=%us\n",
@@ -286,12 +286,13 @@ namespace
         CHECK(r.forges == Tune::kChainsInFight);
         CHECK(r.snaps == Tune::kChainsInFight);
         CHECK(r.noOneLeftS > 0);
-        // "A part peaks at a count of 3 or 4" while the supply lasts (one bot channel at a time).
-        CHECK(r.peak >= 3 && r.peak <= 5);
-        // The supply lasts well into the spec's 3 min fight and ends inside it at the spec's group rate.
-        CHECK(r.noOneLeftS >= 120 && r.noOneLeftS <= 240);
-        // About 9 x 30 s of a part bound.
-        CHECK(r.boundS >= 9 * 30 && r.boundS <= 9 * 34);
+        // "A part peaks at a count of 3 or 4" while the supply lasts (one bot channel at a time); the 60 s holds of
+        // R1 B let the loose parts climb one or two more (host sim: 6).
+        CHECK(r.peak >= 3 && r.peak <= 6);
+        // R1 B: the supply lasts the bots' kill (about 233 s in the sim; see TestRule18).
+        CHECK(r.noOneLeftS >= 220 && r.noOneLeftS <= 250);
+        // About 9 x 60 s of a part bound.
+        CHECK(r.boundS >= 9 * 60 && r.boundS <= 9 * 64);
         // Faster forges spend the supply sooner.
         SimResult const fast = SimulateBots(5, 400);
         CHECK(fast.forges == 9 && fast.noOneLeftS <= r.noOneLeftS);
@@ -301,14 +302,20 @@ namespace
 
     void TestRule18()
     {
-        // Spec: 650,000 at a group 5,550 x 0.85 = 4,720, less 700 (Eyes) and 375 (nine channels): about 3,650, 3 min.
+        // Spec: a group 5,550 x 0.85 = 4,720, less 700 (Eyes) and 375 (nine channels): about 3,650 net. The spec's
+        // 650,000 was about 178 s for it and about 356 s for bots, No One Left most of their fight (designer
+        // question 6). R1 B: 360,000 (above heroic's 340,000) is about 99 s for the spec's group and about 198 s
+        // for bots, inside the supply (No One Left about 233 s) with about 15% to spare.
         float const net = 5550.f * 0.85f - 700.f - 375.f;
         CHECK(Near(net, 3642.5f, 0.5f));
-        float const spec = IM::SecondsToBurn(650000, net, 1.f);
-        CHECK(spec > 175.f && spec < 182.f);
-        // Bots at about half the group rate: about 6 min, so No One Left (about 2-4 min in) is most of the fight.
-        float const bots = IM::SecondsToBurn(650000, net / 2.f, 1.f);
-        CHECK(bots > 350.f && bots < 360.f);
+        uint32_t const hp = IM::Tune::kBossHealth(IM::Tier::HardMode);
+        float const spec = IM::SecondsToBurn(hp, net, 1.f);
+        CHECK(spec > 95.f && spec < 102.f);
+        float const bots = IM::SecondsToBurn(hp, net / 2.f, 1.f);
+        CHECK(bots > 195.f && bots < 201.f);
+        SimResult const r = SimulateBots(8, 400);
+        CHECK(bots * 1.15f <= float(r.noOneLeftS));
+        CHECK(hp >= IM::Tune::kBossHealth(IM::Tier::Heroic));
         // The nine channels cost 9 x 60% of a player's health in healing.
         CHECK(Near(ForgeBurnTotalPct() * float(Tune::kChainsInFight), 540.f));
     }

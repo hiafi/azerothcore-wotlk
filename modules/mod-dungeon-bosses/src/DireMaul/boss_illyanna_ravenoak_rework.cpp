@@ -25,7 +25,7 @@
  *       each time.
  *   IR10 Illyanna down: Ferra is Unleashed (emote line 1): +50% / +75% damage, +30% attack speed, a charge every 8 s
  *       at a random player (a 1.5 s lane, 50% / 70%, the knockdown); no more traps.
- *   IR11 heroic Die Together: the first to fall lies as a body; the survivor still up 15 s later raises it at 50%
+ *   IR11 heroic Die Together: the first to fall lies as a body; the survivor still up 18 s later raises it at 50%
  *       (yell line 3) and heals to full, no cap; the survivor down inside the window ends the fight.
  *
  * One brain: Illyanna owns every mechanic and the bond; Ferra's AI only fights and does what she is told (a leap, a
@@ -1780,7 +1780,7 @@ namespace
     bool HandleFall(ChatHandler* handler)
     {
         return Fire(handler, boss_illyanna_ravenoak_rework::TestMechanic::Fall,
-            "her fall (IR10: Ferra Unleashed; heroic: the 15 s window)");
+            "her fall (IR10: Ferra Unleashed; heroic: the 18 s window)");
     }
 
     bool HandleFerraFall(ChatHandler* handler)

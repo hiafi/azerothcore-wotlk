@@ -65,7 +65,7 @@ namespace DireMaulTendris
     // ----------------------------------------------------------------------------------------------------------------
     enum TendrisCreatures : std::uint32_t
     {
-        NPC_SAPLING     = 301655,   // TW1 Warpwood Sapling: 5,000, rooted, harmless (CDI 9590 grown by scale)
+        NPC_SAPLING     = 301655,   // TW1 Warpwood Sapling: 3,000 / 5,000, rooted, harmless (CDI 9590 grown by scale)
         NPC_PROTECTOR   = 301656,   // TW1 / TW6 the fight's Ironbark Protector (25,000 / 45,000, CDI 13489; not 11459)
         NPC_SEED        = 301657,   // TW5 heroic Windblown Seed: a kit helper under the one-seat Soak (a sprout look)
     };
@@ -99,7 +99,9 @@ namespace DireMaulTendris
     {
         // Section 3.6 (the spec's health; the heroic body is WP-H's template, the adds' set by script).
         inline constexpr NH<std::uint32_t> kBossHealth{ 180000, 300000 };
-        inline constexpr NH<std::uint32_t> kSaplingHealth{ 5000, 5000 };
+        // The Sapling: R1 B (normal was 5,000): bots (about 700 add DPS per three DPS) clear a normal bed of three in
+        // 12.9 s of its 15 s growth (about 16% to spare). Heroic keeps 5,000 (90% less by hand: his Trample's bed).
+        inline constexpr NH<std::uint32_t> kSaplingHealth{ 3000, 5000 };
         inline constexpr NH<std::uint32_t> kProtectorHealth{ 25000, 45000 };
 
         // TW1 Ancients, Rise

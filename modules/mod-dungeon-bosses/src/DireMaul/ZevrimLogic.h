@@ -70,7 +70,7 @@ namespace DireMaulZevrim
     // ----------------------------------------------------------------------------------------------------------------
     enum ZevrimCreatures : std::uint32_t
     {
-        NPC_THORN_BINDINGS      = 301630,   // ZT1 the kill target on the victim (12,000 / 20,000, Iron Roots CDI 28634)
+        NPC_THORN_BINDINGS      = 301630,   // ZT1 the kill target on the victim (4,000 / 4,800, Iron Roots CDI 28634)
         NPC_BLOOD_POOL          = 301631,   // ZT2 the pool's look (CDI 90980, scale = radius / 6.5): a kit helper
     };
 
@@ -98,9 +98,11 @@ namespace DireMaulZevrim
     // ----------------------------------------------------------------------------------------------------------------
     namespace Tune
     {
-        // Section 3.6 (the spec's health; the heroic body is WP-H's template, the bindings' set by script).
+        // Section 3.6 (the spec's health; the heroic body is WP-H's template, the bindings' set by script). The
+        // bindings are retuned to bot throughput (R1 B, was 12,000 / 20,000): about 700 add DPS frees the victim in
+        // 5.7 s / 6.9 s of the 8 s bind (heroic margin about 16%).
         inline constexpr NH<std::uint32_t> kBossHealth{ 175000, 250000 };
-        inline constexpr NH<std::uint32_t> kBindingsHealth{ 12000, 20000 };
+        inline constexpr NH<std::uint32_t> kBindingsHealth{ 4000, 4800 };
 
         // ZT1 Sacrifice
         std::uint32_t constexpr kSacrificeFirstMs = 10000;

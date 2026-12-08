@@ -69,8 +69,8 @@ namespace
             && kBossHealth(Tier::HardMode) == 650000);
         CHECK(kNodeHealth(Tier::Normal) == 8000 && kNodeHealth(Tier::Heroic) == 14000
             && kNodeHealth(Tier::HardMode) == 16000);
-        CHECK(kMinionHealth(Tier::Normal) == 2500 && kMinionHealth(Tier::Heroic) == 4500
-            && kMinionHealth(Tier::HardMode) == 5000);
+        CHECK(kMinionHealth(Tier::Normal) == 900 && kMinionHealth(Tier::Heroic) == 1000
+            && kMinionHealth(Tier::HardMode) == 1000);
         // AZ1, AZ2
         CHECK(kFormMs == 20000);
         CHECK(kTendrilWidthYd == 3.f && kTendrilMaxYd == 40.f && kTendrilMinYd == 15.f);
@@ -111,7 +111,18 @@ namespace
         CHECK(kBreachFirstWave == 6);
         CHECK(kWaveSize(Tier::Normal) == 2 && kWaveSize(Tier::Heroic) == 3 && kWaveSize(Tier::HardMode) == 3);
         CHECK(kWaveEveryMs == 15000);
-        CHECK(kPlantMs(Tier::Normal) == 6000 && kPlantMs(Tier::Heroic) == 4000 && kPlantMs(Tier::HardMode) == 4000);
+        CHECK(kPlantMs(Tier::Normal) == 6000 && kPlantMs(Tier::Heroic) == 5000 && kPlantMs(Tier::HardMode) == 5000);
+        // Rule 18 (R1 B): bots (about 700 add DPS per three DPS) kill the first wave's six imps inside the walk from
+        // the wall (about 5.5 s) plus the plant clock, with at least 15% to spare on every tier.
+        for (Tier t : { Tier::Normal, Tier::Heroic, Tier::HardMode })
+        {
+            float const killS = float(kBreachFirstWave * kMinionHealth(t)) / 700.f;
+            float const windowS = 5.5f + float(kPlantMs(t)) / 1000.f;
+            CHECK(killS * 1.15f <= windowS);
+        }
+        CHECK(kMinionHealth(Tier::Heroic) > kMinionHealth(Tier::Normal));
+        CHECK(kPlantMs(Tier::Heroic) < kPlantMs(Tier::Normal));
+        CHECK(kPlantMs(Tier::HardMode) <= kPlantMs(Tier::Heroic));
         CHECK(kPlantMinFromVineYd == 15.f);
         // AZ10
         CHECK(kPulseEveryMs == 5000);

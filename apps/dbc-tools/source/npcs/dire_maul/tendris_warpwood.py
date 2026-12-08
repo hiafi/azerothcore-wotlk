@@ -8,7 +8,7 @@ the same ids at the same offsets (lib/test_dire_maul_tendris.py pins both sides)
 - 11489 Tendris Warpwood: boss_tendris_warpwood_rework (boss_columns: SmartAI off, this WP's rev drops his four
   SmartAI rows and his formation; HealthModifier for 180,000 on the level 60 elite base 3,052; heroic 300,000 is
   WP-H's; immunity set -251 kept). DamageModifier stays the stock 8 (TW7: his stock melee).
-- 301655 Warpwood Sapling: TW1's add (npc_dm_warpwood_sapling): 5,000 (the script sets it), rooted, harmless, the
+- 301655 Warpwood Sapling: TW1's add (npc_dm_warpwood_sapling): 3,000 / 5,000 (R1 B; the script sets both), rooted, the
   Sapling look grown by scale 0.4 to 1.0. Heroic Saplings take 90% less damage (217609, No Other Tool).
 - 301656 Ironbark Protector: a grown Sapling (npc_dm_warpwood_protector): 25,000 / 45,000 (the script sets both),
   elite melee at the stock 11459's DamageModifier 6 (designer question 5), its own Trample (TW6). Not the stock 11459.
@@ -98,7 +98,7 @@ SPELLS_USED = 13
 
 BASE_HP_60_ELITE = 3052             # creature_classlevelstats level 60, class 1, basehp0 (his and the adds' row)
 BOSS_HEALTH = 180000
-SAPLING_HEALTH = 5000               # the script sets it (Tune::kSaplingHealth)
+SAPLING_HEALTH = 3000               # heroic 5,000: the script sets it (Tune::kSaplingHealth; R1 B)
 PROTECTOR_HEALTH = 25000            # heroic 45,000: the script sets it (Tune::kProtectorHealth)
 PROTECTOR_DAMAGE_MODIFIER = 6.0     # the stock Ironbark Protector 11459's (designer question 5)
 TRAMPLE_CAST_MS = 3000

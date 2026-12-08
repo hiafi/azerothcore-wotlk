@@ -122,8 +122,8 @@ namespace
         CHECK(!BlastWaveDue(true, false, 9999, 10000, 2.f));
         CHECK(!BlastWaveDue(false, false, 10000, 0, 2.f));
         CHECK(Tune::kBlastWaveRadiusYd > Tune::kBlastWaveTriggerYd);
-        CHECK(StarvedDue(true, false, 120000) && !StarvedDue(true, false, 119999));
-        CHECK(!StarvedDue(false, false, 500000) && !StarvedDue(true, true, 130000));
+        CHECK(StarvedDue(true, false, 210000) && !StarvedDue(true, false, 209999));
+        CHECK(!StarvedDue(false, false, 500000) && !StarvedDue(true, true, 220000));
     }
 
     void TestRoom()
@@ -169,23 +169,28 @@ namespace
         CHECK(Near(float(Tune::kHealth.normal) / (2900.f * 0.9f * CycleRate(4, 7.f)), 90.f, 1.5f));
     }
 
-    // Rule 18: the bots bring about half the spec's group DPS. Pimgib's kill takes them longer, so they cut at more
-    // stacks than the hold's 4 (designer question 1), and the heroic 120 s check fails (question 2).
+    // Rule 18 (R1 B): the bots bring about half the spec's group DPS. Pimgib dies to them inside the 5 s to her next
+    // stack with about 15% to spare, so they cut at the hold's 4 like the spec's group; the heroic enrage leaves them
+    // about 15% over their kill.
     void TestBotNumbers()
     {
         float const botNormal = 2900.f * 0.9f / 2.f;      // ~1,305
         float const botHeroic = 4625.f * 0.9f / 2.f;      // ~2,080
-        float const killNormal = float(Tune::kPimgibHealth.normal) / botNormal;     // ~15 s
-        float const killHeroic = float(Tune::kPimgibHealth.heroic) / botHeroic;     // ~19 s
-        CHECK(killNormal > 14.f && killNormal < 16.f);
-        CHECK(killHeroic > 18.f && killHeroic < 20.f);
+        float const killNormal = float(Tune::kPimgibHealth.normal) / botNormal;     // ~3.8 s
+        float const killHeroic = float(Tune::kPimgibHealth.heroic) / botHeroic;     // ~3.8 s
+        float const stackS = float(Tune::kGorgedEveryMs) / 1000.f;
+        CHECK(killNormal * 1.15f <= stackS && killHeroic * 1.15f <= stackS);
+        CHECK(Tune::kPimgibHealth.heroic > Tune::kPimgibHealth.normal);
         std::uint32_t const cutNormal = StacksAtCut(Tune::kHoldStacks, killNormal);
         std::uint32_t const cutHeroic = StacksAtCut(Tune::kHoldStacks, killHeroic);
-        CHECK(cutNormal == 7 && cutHeroic == 7);
+        CHECK(cutNormal == Tune::kHoldStacks && cutHeroic == Tune::kHoldStacks);
         float const heroicTtk = float(Tune::kHealth.heroic) / (botHeroic * CycleRate(cutHeroic, killHeroic));
-        CHECK(heroicTtk > float(Tune::kEnrageMs) / 1000.f);          // the bots meet Starved
+        CHECK(heroicTtk > 175.f && heroicTtk < 190.f);                        // about 183 s
+        CHECK(heroicTtk * 1.14f <= float(Tune::kEnrageMs) / 1000.f);         // under Starved with about 15% spare
         float const normalTtk = float(Tune::kHealth.normal) / (botNormal * CycleRate(cutNormal, killNormal));
-        CHECK(normalTtk > 140.f && normalTtk < 200.f);
+        CHECK(normalTtk > 160.f && normalTtk < 185.f);                        // about 173 s, no enrage
+        // the spec's group (Pimgib 1.9 s / 1.9 s now): far under the enrage
+        CHECK(float(Tune::kHealth.heroic) / (4625.f * 0.9f * CycleRate(4, 2.f)) < 100.f);
     }
 }
 

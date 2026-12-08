@@ -241,8 +241,11 @@ namespace DireMaulKromcrush
         // (the copies are never in the heroic templates).
         std::uint32_t constexpr kBossHealthNormal = 140000;
         std::uint32_t constexpr kBossHealthHeroic = 225000;
-        inline std::array<std::uint32_t, kKindCount> constexpr kSquadHealthNormal{ { 12000, 12000, 4000, 10000 } };
-        inline std::array<std::uint32_t, kKindCount> constexpr kSquadHealthHeroic{ { 19000, 19000, 6500, 16000 } };
+        // R1 B (was 12,000 / 12,000 / 4,000 / 10,000, heroic 19,000 / 19,000 / 6,500 / 16,000): the biggest group
+        // (32,000 / 48,000) falls to bots (half the spec's DPS on him: about 1,230 / 1,965) inside the 30 s to the next
+        // call with 15% / 23% to spare, so the groups no longer stack up.
+        inline std::array<std::uint32_t, kKindCount> constexpr kSquadHealthNormal{ { 8000, 8000, 2500, 6000 } };
+        inline std::array<std::uint32_t, kKindCount> constexpr kSquadHealthHeroic{ { 12000, 12000, 4000, 10000 } };
 
         // CK1 the call: 10 s, then every 30 s, the next group not yet in the fight.
         std::uint32_t constexpr kCallFirstMs = 10000;

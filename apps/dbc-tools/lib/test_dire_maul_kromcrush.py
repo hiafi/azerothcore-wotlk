@@ -262,6 +262,14 @@ class KromcrushTest(unittest.TestCase):
         for entry in (d.SQUAD_CAPTAIN, d.SQUAD_REAVER, d.SQUAD_MASTIFF, d.SQUAD_MAGE_LORD):
             self.assertEqual(squad[entry]["ScriptName"], "npc_kromcrush_squad_rework", entry)
             self.assertEqual(int(squad[entry]["faction"]), 45, entry)
+        # The template gives the normal squad health the script sets (Tune::kSquadHealthNormal, Kind order).
+        normal = re.search(r"kSquadHealthNormal\{\s*\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)\s*\}", self.logic)
+        self.assertIsNotNone(normal)
+        # The stock rows' base health at the top level (the DT file's _SQUAD base_hp column).
+        bases = {d.SQUAD_CAPTAIN: 2442, d.SQUAD_REAVER: 2961, d.SQUAD_MASTIFF: 2961, d.SQUAD_MAGE_LORD: 2010}
+        for entry, health in zip(bases, normal.groups()):
+            self.assertAlmostEqual(bases[entry] * float(squad[entry]["HealthModifier"]), int(health), delta=1,
+                                   msg=entry)
 
     def test_style(self):
         for path in (DT_FILE, SQL, Path(__file__)):

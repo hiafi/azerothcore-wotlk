@@ -98,9 +98,13 @@ class HydrospawnTest(unittest.TestCase):
         self.assertLessEqual(5000 + 4000 * (ceiling - 1), self.dt.CHANNEL_MS)
 
     def test_health_and_speed(self):
-        # s3.6: 145,000 (class 2, level 57 base 2,227) and the Hydroling 8,000 (class 1, level 57 base 2,784).
+        # s3.6: 145,000 (class 2, level 57 base 2,227); the Hydroling 1,200 (class 1, level 57 base 2,784; R1 B,
+        # Tune::kHydrolingHealth's normal figure).
         self.assertAlmostEqual(self.dt.HEALTH_MODIFIER_HYDROSPAWN * 2227, 145000, delta=50)
-        self.assertAlmostEqual(self.dt.HEALTH_MODIFIER_HYDROLING * 2784, 8000, delta=10)
+        hydroling = re.search(r"kHydrolingHealth\{\s*(\d+),\s*(\d+)\s*\}", self.logic)
+        self.assertIsNotNone(hydroling)
+        self.assertEqual(int(hydroling.group(1)), 1200)
+        self.assertAlmostEqual(self.dt.HEALTH_MODIFIER_HYDROLING * 2784, int(hydroling.group(1)), delta=10)
         run = float(_header_value(self.logic, "kHydrolingRunYdPerSec"))
         self.assertAlmostEqual(self.dt.HYDROLING_SPEED_RUN * 7.0, run, delta=0.01)
         self.assertEqual(self.dt.STOCK_IMMUNITY_SET, -253)

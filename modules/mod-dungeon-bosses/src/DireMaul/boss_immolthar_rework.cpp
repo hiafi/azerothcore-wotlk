@@ -24,10 +24,10 @@
  *   IM7  Frenzy: 25% damage and 40% attack speed (heroic and hard mode 30% and 50%, +10% and +10% a count past one),
  *        larger. Its chain is the last: he is loose.
  *   IM8  The counts: heroic +1 to every loose part at each later chain, then every 20 s once loose; the hard mode
- *        every 15 s from the pull (the package sets 10 s after No One Left).
+ *        every 18 s from the pull (the package sets 10 s after No One Left).
  *   IM11 No one in reach (normal and heroic, while any chain holds): no player in his melee reach, a 30% pulse to
  *        everyone every 2 s.
- *   The hard mode pull (D9's): the pylons dark, no chain, every part at 1, growth every 15 s, the Summoner's yell.
+ *   The hard mode pull (D9's): the pylons dark, no chain, every part at 1, growth every 18 s, the Summoner's yell.
  *   IM9, IM10 and the supply are the package's (ForgeChain, KillSummoners, SetPylonState, SetGrowthPeriod).
  *
  * Boss data: the kill order (the Eyes, then him), the dispel list (Infected Bite, optional), the Summoners ignored.
@@ -748,7 +748,7 @@ public:
         Log("bound", Acore::StringFormat("tier={} chains={}", TierName(_tier), ChainCount()));
     }
 
-    // The hard mode: the pylons dark, no chain, every part loose at 1, growth every 15 s (IM8).
+    // The hard mode: the pylons dark, no chain, every part loose at 1, growth every 18 s (IM8).
     void StartHardModePull()
     {
         for (uint32 i = 0; i < kPartCount; ++i)

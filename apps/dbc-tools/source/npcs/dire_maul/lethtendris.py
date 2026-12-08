@@ -10,8 +10,8 @@ Web, places the Web (GO 301499) and its Flow stalker (301640), and writes her li
 - 14327 Lethtendris: boss_lethtendris_rework (boss_columns: SmartAI off, INSTANCE_BIND with both assist flags,
   detection 12); HealthModifier 186.35 = 415,001 on the level 57 paladin base 2,227 (s3.6, ruling 27; heroic 700,000 is
   WP-H's); her stock immunity set -251 kept (the build spec: stun immune, interrupts work).
-- 14349 Pimgib: npc_pimgib_rework (SmartAI off); HealthModifier 9.264 = 20,001 on the level 56 base 2,159 (heroic
-  40,000 is WP-H's); his stock immunity set -158 kept. He channels at the Web and never moves or melees.
+- 14349 Pimgib: npc_pimgib_rework (SmartAI off); HealthModifier 2.316 = 5,001 on the level 56 base 2,159 (R1 B;
+  heroic 8,000 is WP-H's); his stock immunity set -158 kept. He channels at the Web and never moves or melees.
 - 301640 Web Flow: a kit helper on the Web (its DB spawn 3016400): channels the Flow's beam into Pimgib and wears the
   floor patch.
 
@@ -83,10 +83,10 @@ LETHTENDRIS = 14327
 PIMGIB = 14349
 NPC_WEB_FLOW = 301640
 
-# s3.6 (ruling 27): 415,000 on the class 2 level 57 base 2,227; Pimgib 20,000 on the level 56 base 2,159. Heroic
-# (700,000 and 40,000 at level 60) is WP-H's override.
+# s3.6 (ruling 27): 415,000 on the class 2 level 57 base 2,227; Pimgib 5,000 (R1 B, was 20,000) on the level 56
+# base 2,159. Heroic (700,000 and Pimgib 8,000 at level 60) is WP-H's override.
 HEALTH_MODIFIER_LETHTENDRIS = 186.35
-HEALTH_MODIFIER_PIMGIB = 9.264
+HEALTH_MODIFIER_PIMGIB = 2.316
 # Her stock immunity set (-251: charm, fear, root, silence, sleep, stun, ... not interrupt), kept by the build spec.
 IMMUNITY_LETHTENDRIS = -251
 
@@ -389,7 +389,7 @@ starved_217388 = spell(
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0,
                     implicit_target_a=TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_MANA_BURN,
-    notes=f'{_D3}, LT10 (heroic, ruling 22): at 120 s she says line 4 and wears this until she dies; every second the '
+    notes=f'{_D3}, LT10 (heroic, ruling 22): at 210 s she says line 4 and wears this until she dies; every second the '
           'script drains every player of the fight (217389). The hard enrage. A DUMMY aura for the look (V LT_STARVED, '
           'SV 870). Not dispellable.',
     raw_overrides=kit_raw('Starved.', 'Draining the room.', instant=True, SpellVisualID_1=LT_STARVED,

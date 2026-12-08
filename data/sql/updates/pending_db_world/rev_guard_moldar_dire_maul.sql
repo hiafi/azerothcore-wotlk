@@ -7,8 +7,14 @@
 -- row 2 Strike 15580 (the script casts it), row 3 Frenzy 8269 at 50%, row 4 the frenzy emote (text 0, kept and said
 -- by the script at the Door's break), row 5 the call for help, row 6 the death's instance data 4 = 1 (not carried:
 -- the rework instance owns the North words), row 7 the gossip 5735 select casting Mol'dar's Moxie 22818 (the favor
--- buff 217161 replaces it, s7 #16 A). The gossip menu, its option and its conditions are not touched.
+-- buff 217161 replaces it, s7 #16 A).
 DELETE FROM `smart_scripts` WHERE `entryorguid` = 14326 AND `source_type` = 0 AND `id` BETWEEN 0 AND 7;
+
+-- R5 A (user 2026-12-07): his stock gossip option 5735/0 goes, now inert with row 7 gone (stock row: icon 0,
+-- 'Call me "Boss".  What have you got for me!', type 1, npcflag 1, action menu 5735), with its two show conditions
+-- (no aura 22818; level 63 or lower). The menu and its two texts (6907 / 6908 by aura 22818) stay.
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 15 AND `SourceGroup` = 5735 AND `SourceEntry` = 0;
+DELETE FROM `gossip_menu_option` WHERE `MenuID` = 5735 AND `OptionID` = 0;
 
 -- His lines (MoldarLogic.h MoldarTexts, 0-based): group 0 is his stock frenzy emote (BroadcastTextId 38630), kept.
 DELETE FROM `creature_text` WHERE `CreatureID` = 14326 AND `GroupID` BETWEEN 1 AND 9;

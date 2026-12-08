@@ -31,7 +31,7 @@
  *        a second each. It ends with the form or when every rooted Node is dead.
  *   AZ9  The Breach at 50% / 50% / 65%: yell line 5, instance data 0 = 3 (the stock Crumble Wall 177220 opens itself),
  *        six of Alzzin's Minions through the wall at once, then 2 / 3 / 3 every 15 s. Each runs to a random spot 15
- *        yd or more from the Vine and plants a seed in 6 / 4 / 4 s (stuns pause it); a planted seed becomes a tendril
+ *        yd or more from the Vine and plants a seed in 6 / 5 / 5 s (stuns pause it); a planted seed becomes a tendril
  *        from that spot to the Vine with its Node at the seed, and the imp is spent.
  *   AZ10 Felvine Pulse (heroic and hard mode): every 5 s everyone takes 3% / 4% Nature per living tendril, no cap.
  *   AZ20 His melee (fast in wolf form).

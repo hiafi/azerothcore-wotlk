@@ -181,7 +181,7 @@ class LethtendrisDataTest(unittest.TestCase):
         pimgib = self.edits[14349]
         self.assertEqual(pimgib["ScriptName"], "npc_pimgib_rework")
         self.assertEqual(pimgib["AIName"], "")
-        self.assertAlmostEqual(pimgib["HealthModifier"] * 2159, 20000, delta=10)
+        self.assertAlmostEqual(pimgib["HealthModifier"] * 2159, 5000, delta=10)
         cpp = BOSS.read_text()
         self.assertIn("RegisterDungeonReworkCreatureAI(boss_lethtendris_rework,", cpp)
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_pimgib_rework,", cpp)

@@ -11,7 +11,7 @@ pins both sides).
   -251 kept). DamageModifier stays the stock 5 (his melee; the Temper raises it).
 - 301710-301713 the squad copies (s7 #27 A): Gordok Captain, Reaver, Mastiff and Mage-Lord with the stock looks, levels,
   damage, loot and gold of 11445, 11450, 13036 and 11444, bound to npc_kromcrush_squad_rework. The script sets their
-  health (12,000 / 12,000 / 4,000 / 10,000; heroic 19,000 / 19,000 / 6,500 / 16,000); the template's HealthModifier
+  health (R1 B: 8,000 / 8,000 / 2,500 / 6,000; heroic 12,000 / 12,000 / 4,000 / 10,000); the template's HealthModifier
   gives the normal value at the top level. The stock entries elsewhere in the wing are untouched; this WP's rev hides
   the stock hall garrison the squad replaces (designer question 1).
 - 301714 Gordok Reaver: Da Court's round 3 Reaver (the stock Reaver look, friendly, not attackable or selectable).
@@ -242,13 +242,13 @@ STANDING_MS = 600000                # Tune::kStandingMs: heroic standing orders 
 # the top level, normal health, display).
 _SQUAD = {
     SQUAD_CAPTAIN: ('Gordok Captain', 59, 60, 1, 2, TYPE_HUMANOID, 0, 6.0, 2.0, 2000, 1.14286, 20.0, 11445, 11441, 0,
-                    445, 3117, 2442, 12000, DISPLAY_CAPTAIN),
+                    445, 3117, 2442, 8000, DISPLAY_CAPTAIN),
     SQUAD_REAVER: ('Gordok Reaver', 58, 59, 1, 1, TYPE_HUMANOID, 0, 5.0, 2.0, 2000, 1.14286, 20.0, 11450, 11441, 0,
-                   411, 2877, 2961, 12000, DISPLAY_REAVER),
+                   411, 2877, 2961, 8000, DISPLAY_REAVER),
     SQUAD_MASTIFF: ('Gordok Mastiff', 57, 59, 0, 1, TYPE_BEAST, 25, 3.9, 1.0, 1500, 1.42857, 18.0, 13036, 0, 13036,
-                    0, 0, 2961, 4000, DISPLAY_MASTIFF),
+                    0, 0, 2961, 2500, DISPLAY_MASTIFF),
     SQUAD_MAGE_LORD: ('Gordok Mage-Lord', 57, 58, 1, 8, TYPE_HUMANOID, 0, 5.0, 2.0, 2000, 1.14286, 20.0, 11444, 11441,
-                      0, 397, 2781, 2010, 10000, DISPLAY_MAGELORD),
+                      0, 397, 2781, 2010, 6000, DISPLAY_MAGELORD),
 }
 
 # --- engine values (SharedDefines.h, SpellAuraDefines.h) --------------------------------------------------------------

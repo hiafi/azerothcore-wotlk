@@ -19,7 +19,7 @@
  *       from one of the last set (emote 1).
  *   HS3 Massive Geyser at 8 s, then every 12 s (through the flood): 2 red 5 yd circles under random players on ground
  *       (tank included, never on a spout), 2 s, then 50% / 70% Frost and a 12 yd launch straight up.
- *   HS4 Thirsty Hydroling (14350, 8,000 / 9,000): one per set, surfacing on ground 15 to 25 yd from a spout (as far
+ *   HS4 Thirsty Hydroling (14350, 1,200 / 1,300): one per set, surfacing on ground 15 to 25 yd from a spout (as far
  *       as it can run before the erupt), emote 2. It walks to its spout and drinks it dry on arrival (the spout is
  *       gone). Kill order: first while the flood casts. A survivor goes for the next heroic set and melees after the
  *       flood.

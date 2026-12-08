@@ -23,8 +23,8 @@
  *   AZ1 the shapes (satyr, wolf, tree, 20 s each), AZ2 the tendrils (forks and regrowth on H and HM: 30 s / 25 s),
  *   AZ3 the Shards (+10% / +10% / +25% for 20 s), AZ4 Wither along the Vine (50% / 70% / 80%), AZ5 Enervate, AZ6 Run
  *   the Vine (60% / 80% / 90%), AZ7 Mangle, AZ8 Take Root, AZ9 the Breach (at 50% / 50% / 65%; 2 / 3 / 3 imps per
- *   wave, planting in 6 / 4 / 4 s), AZ10 the Felvine Pulse (H 3%, HM 4% per tendril every 5 s), his health (220,000
- *   / 400,000 / 650,000), the Node (8,000 / 14,000 / 16,000) and the imp (2,500 / 4,500 / 5,000). The standing
+ *   wave, planting in 6 / 5 / 5 s), AZ10 the Felvine Pulse (H 3%, HM 4% per tendril every 5 s), his health (220,000
+ *   / 400,000 / 650,000), the Node (8,000 / 14,000 / 16,000) and the imp (900 / 1,000 / 1,000). The standing
  *   damage on a tendril is 5% / 25% / 30% per second.
  * The package adds AZ11 to AZ19 on top (Corruption, Fel Seep, the Gift, Turned, the Dream, Thorn Blades, Bonds, the
  * Meteor, the Heir's Lash and drain) and reaches D4's surfaces only through this object.

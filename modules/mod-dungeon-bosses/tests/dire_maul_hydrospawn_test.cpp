@@ -350,10 +350,19 @@ namespace
     void TestWindows()
     {
         float const window = float(EruptMs(0) - Tune::kHydrolingArriveMarginMs) / 1000.f;   // at most 4 s
+        // The shortest run: it surfaces at least 15 yd out and drinks within 2 yd (about 2.2 s at 6 yd/s).
+        float const shortest = (Tune::kSurfaceMinYd - Tune::kDrinkReachYd) / Tune::kHydrolingRunYdPerSec;
+        CHECK(shortest > 2.1f && shortest < window);
         float const specDps = 2300.f;                 // the spec's add DPS from three damage dealers
         float const botAddDps = 700.f;                // LESSONS 5: about 700 add DPS per three bot DPS at 60
-        CHECK(specDps * window > 8000.f);             // the spec's group kills it before it drinks
-        CHECK(botAddDps * window < 8000.f);           // the bots do not without a control (report: designer question)
+        // R1 B: the bots kill it inside even the shortest run with about 15% to spare (heroic the tighter).
+        for (bool heroic : { false, true })
+        {
+            float const hp = float(Tune::kHydrolingHealth(heroic));
+            CHECK(hp / botAddDps * 1.15f <= shortest);
+            CHECK(hp / specDps < shortest);
+        }
+        CHECK(Tune::kHydrolingHealth(true) > Tune::kHydrolingHealth(false));
     }
 
     void TestFilePins()
