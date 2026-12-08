@@ -14,6 +14,7 @@ keys at one ladder tier, emitted by lib/loot_tables.py as `creature_loot_templat
     copy_normal_loot(310070, why="the encounter's list is on Vectus")                   # heroic Marduk: copies only
     loot_chance(310160, 13335, 2, group=4)                                              # a drop at an explicit chance
     loot_chance(310160, 13335, 8, group=4, loot_mode=2, reference=1700008)             # ... and a hard mode extra
+    loot_pool(1700960, ("dmaul_hedgecutter",), tier="normal", why="Guard Mol'dar")      # a pool for hand SQL (a chest)
 
 **The loot rule** (docs/dungeons/boss-rework-systems.md section 2, Loot lists): every boss list is one loot group of
 equal-chance entries (Chance 0), so the group always yields an item; a stock generic pool kept on the boss rolls in a
@@ -74,6 +75,15 @@ rows of the group the declaration drops on purpose, as for `boss_loot()`.
 token's entry at the declared tier, which is the token the kill gives (Normal on a normal lootid, Heroic on a heroic
 one). A token drops from a group of its own (one equal-chance entry always drops).
 
+**`loot_pool()`** (Dire Maul, WP L) declares a `reference_loot_template` pool of equal-chance `item()` keys at one
+ladder tier that no creature row owns: hand-written loot rows reference it (a chest's `gameobject_loot_template` grouped
+reference row, `Item` = `Reference` = the pool, GroupId >= 1, MinCount = MaxCount = 1; in this core a grouped reference
+row is an equal-chance member of its group and the pool rolls once per row). The chest SQL names only the pool id, so
+it never depends on the minted item ids (a build whose gear and loot ship in one write run has none to name). The pool
+is one Chance 0 group (`REFERENCE_POOL_GROUP`), every row LootMode 1; its id is in source/ids.yaml's `loot_reference`
+block. The generator renders the pool only; the rows that reference it are the SQL's, and a pool nothing references is a
+boot error, so a test pins every declared pool to its users.
+
 `remove_reference_pool()` deletes a whole stock `reference_loot_template` Entry that nothing uses once the lists
 replace it (an unused Entry is a boot ERROR). lib/loot_tables.py refuses it while a loot row of any loot table still
 references it after the run.
@@ -125,16 +135,19 @@ class LootDecl:
     item_entry: int = 0  # loot_chance(): the item_template entry of the row
     label: str = ""  # loot_chance(): the item's name for the row comment
     hard_mode_only: bool = False  # boss_loot(hard_mode_only=True): a hard mode group on a lootid with no gear list
+    pool_decl: bool = False  # loot_pool(): a reference pool for hand-written loot rows, no creature lootid
 
     @property
     def listing(self) -> bool:
         """A boss_loot() or remove_loot_group() declaration (one (lootid, group) of creature_loot_template)."""
-        return not (self.row_removal or self.pool_removal or self.copy_only)
+        return not (self.row_removal or self.pool_removal or self.copy_only or self.pool_decl)
 
     @property
     def where(self) -> str:
         if self.chance is not None:
             return f"loot_chance({self.lootid}, {self.item_entry}, group={self.group})"
+        if self.pool_decl:
+            return f"loot_pool({self.reference})"
         if self.pool_removal:
             return f"remove_reference_pool({self.reference})"
         if self.copy_only:
@@ -163,7 +176,9 @@ def _check_target(where: str, lootid, group) -> None:
 def _register(decl: LootDecl) -> LootDecl:
     active = _registry._active
     if active is not None:
-        if decl.pool_removal:
+        if decl.pool_decl:
+            key = ("loot-pool-decl", decl.reference, 0)
+        elif decl.pool_removal:
             key = ("loot-pool", decl.reference, 0)
         elif decl.copy_only:
             key = ("loot-copy", decl.lootid, 0)
@@ -330,3 +345,26 @@ def copy_normal_loot(lootid: int, *, why: str) -> LootDecl:
     if not isinstance(why, str) or not why.strip():
         raise LootDeclarationError(f"{where}: why= (where the boss's list is) is required")
     return _register(LootDecl(lootid=lootid, group=0, copy_only=True, why=why.strip()))
+
+
+def loot_pool(reference: int, items, *, tier: str, why: str) -> LootDecl:
+    """The `reference_loot_template` pool `reference` (source/ids.yaml's `loot_reference` block) of the equal-chance
+    `items` (`item()` keys) at ladder tier `tier`, for hand-written loot rows to reference (a chest's grouped
+    reference row). No creature lootid owns it; `why` names the list for the row comments. See the module docstring."""
+    where = f"loot_pool({reference!r})"
+    if not _plain_int(reference) or reference <= 0:
+        raise LootDeclarationError(f"{where}: reference must be a positive int (a reference_loot_template Entry)")
+    if isinstance(items, str) or not isinstance(items, (tuple, list)) or not items:
+        raise LootDeclarationError(f"{where}: items must be a non-empty tuple of item() keys")
+    if not all(isinstance(key, str) and key for key in items):
+        raise LootDeclarationError(f"{where}: every item must be an item() key (a non-empty string)")
+    duplicates = sorted({key for key in items if list(items).count(key) > 1})
+    if duplicates:
+        raise LootDeclarationError(f"{where}: {duplicates} listed twice (each item is one equal-chance entry)")
+    if not isinstance(tier, str) or not tier:
+        raise LootDeclarationError(f"{where}: tier must be a ladder tier name (e.g. 'normal', 'heroic')")
+    if not isinstance(why, str) or not why.strip():
+        raise LootDeclarationError(f"{where}: why= (the list the pool is) is required")
+    return _register(LootDecl(
+        lootid=0, group=0, items=tuple(items), tier=tier, reference=reference, why=why.strip(), pool_decl=True,
+    ))

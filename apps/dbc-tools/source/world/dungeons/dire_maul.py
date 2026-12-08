@@ -216,11 +216,14 @@ CREATURES = (
 # END GENERATED CREATURES
 
 # A heroic boss drops its own loot: `lootid` = its own heroic entry, whose groups source/items/dire_maul_loot.py
-# declares (the loot WP), for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
-# and generate.py --check stops on one, so the flag, the tuple and that file go together (the test follows both). Off
-# until the loot WP declares the groups: the heroic bosses drop the normal lists meanwhile.
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+# declares (the loot WP, on), for the bosses named in `_HEROIC_LOOTID`: the fifteen encounters with a list. A lootid
+# with no loot_template rows drops nothing, and generate.py --check stops on one, so the flag, the tuple and that file
+# go together (lib/test_dire_maul_loot.py follows all three). Cho'Rush (his four items are the King's), Ferra (world
+# drops) and Pimgib (his loot stays stock, user R4 A) read their normal lootids.
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (
+    11486, 11487, 11488, 11489, 11490, 11492, 11496, 11501, 13280, 14321, 14322, 14323, 14325, 14326, 14327,
+)
 
 # normal entry -> the heroic id the first write run mints (lib/test_dire_maul_heroic.py recomputes the stock part from
 # the declaration and the live spawns and pins this table to it): the stock set in entry order from 310655, then the
