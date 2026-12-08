@@ -261,6 +261,7 @@ tests=(
   dire_maul_slipkik_test
   dire_maul_kromcrush_test
   dire_maul_gordok_test
+  dire_maul_gordok_hard_mode_test
 )
 
 status=0

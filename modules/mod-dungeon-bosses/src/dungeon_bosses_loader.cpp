@@ -285,6 +285,7 @@ void AddSC_boss_guard_fengus_rework();          // D12: boss_guard_fengus_rework
 void AddSC_boss_guard_slipkik_rework();         // D13: boss_guard_slipkik_rework + Da Court web move
 void AddSC_boss_captain_kromcrush_rework();     // D14: Kromcrush, his squads, Da Court orders
 void AddSC_boss_king_gordok_rework();           // D15: King Gordok and Cho'Rush (GordokFight.h's hooks)
+void AddSC_gordok_hard_mode();                  // D15H: Da Court (`.dbtest diremaul court`)
 void AddSC_dungeon_bosses_diremaul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
@@ -575,6 +576,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_guard_slipkik_rework();
     AddSC_boss_captain_kromcrush_rework();
     AddSC_boss_king_gordok_rework();
+    AddSC_gordok_hard_mode();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
