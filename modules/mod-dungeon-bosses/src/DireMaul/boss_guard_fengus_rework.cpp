@@ -30,9 +30,10 @@
  *       and ignores threat. The bots' flee rule: a persistent circle on him (tag 568) with the mark's bearer as its
  *       only carrier, round the nine pillars and the block, toward the ranged; a marked tank stands (normal) or runs
  *       (heroic: Tank bots run too).
- *   GF2 Ferocity: a stack every 3 s of a chase (normal ten, all dropped at each mark; heroic no cap, half kept rounded
- *       up); his run speed 70% of a player's plus 10% a stack, his swing 2 s at 10% more attack speed a stack, each
- *       blow 30% / 40% (Strike 218082: Physical, melee class, so dodge, parry, miss and armor apply).
+ *   GF2 Ferocity: a stack every 3 s of a chase (normal ten; heroic no cap), all dropped at each mark (heroic too: R20
+ *       D, user 2026-12-08, CLEAR1); his run speed 70% of a player's plus 10% a stack, his swing 2 s at 10% more
+ *       attack speed a stack, each blow 30% / 40% (Strike 218082: Physical, melee class, so dodge, parry, miss and
+ *       armor apply).
  *   GF3 Shrug It Off (KT-DM's ControlCounter): per chase, slows, roots, stuns and knockbacks work in full (at most
  *       4 s), then half, then not at all ("Dat not work twice!"); the taunt turns him 3 s, then 1.5 s, then nothing. A
  *       knockback the core voids on a dungeon boss is pushed by the counter (F-1 QUEUE [BM-D2 -> D12]: the descriptor's
@@ -41,8 +42,8 @@
  *       the player's spot (clipped 1.5 yd short of a pillar, the block or the edge; tag 569), 50% / 70%; he charges
  *       down it as the bar ends, then the chase goes on.
  *   GF5 Winded: a chase that runs its 30 s with no blow landed on a player stuns him 5 s with 50% more damage taken.
- *   GF6 heroic Blood in the Air: every blow that lands (not a dodge, parry or miss) gives two Ferocity stacks and heals
- *       him 1% of his health ("More! MORE!").
+ *   GF6 heroic Blood in the Air: every blow that lands (not a dodge, parry or miss) gives one Ferocity stack (R20
+ *       D: was two) and heals him 1% of his health ("More! MORE!").
  *   GF7 The yield: two Winded before 10% health: at 10% he yields (KT-DM's Yield: credit, favor, chest, no death).
  *       Crossing 10% with fewer: he fights to his death (the favor is lost for the pull).
  *   GF8 The chased player dies: the chase ends as if timed out, never Winded; the next mark at once.

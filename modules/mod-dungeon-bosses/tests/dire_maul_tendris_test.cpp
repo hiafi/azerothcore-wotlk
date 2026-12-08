@@ -69,7 +69,7 @@ namespace
         CHECK(kBossHealth(false) == 180000 && kBossHealth(true) == 300000);
         CHECK(kSaplingHealth(false) == 3000 && kSaplingHealth(true) == 5000);
         CHECK(kProtectorHealth(false) == 25000 && kProtectorHealth(true) == 45000);
-        CHECK(kBedFirstMs == 0 && kBedEveryMs(false) == 20000 && kBedEveryMs(true) == 15000);
+        CHECK(kBedFirstMs == 0 && kBedEveryMs == 20000);     // normal; heroic beds follow the Trample (R19 B)
         CHECK(kBedMarkerMs == 2000 && kBedSaplings == 3 && Near(kBedRadiusYd, 6.f) && Near(kBedGrowthYd, 1.5f));
         CHECK(Near(kBedRingMinYd, 15.f) && Near(kBedRingMaxYd, 25.f));
         CHECK(kGrowMs(false) == 15000 && kGrowMs(true) == 12000);
@@ -215,6 +215,30 @@ namespace
         CHECK(NextDue(8000, 12000, 30000) == 36000);
     }
 
+    // R19 B (user 2026-12-08, CLEAR1): a heroic bed is laid as each Trample lands, so the tank has a whole Trample
+    // cycle to park him on it, and the next Trample lands before that bed hardens; normal keeps its 20 s timer.
+    void TestBedPhase()
+    {
+        using namespace Tune;
+        CHECK(BedFollowsTrample(true) && !BedFollowsTrample(false));
+        CHECK(NextBedDue(false, 0, 0) == 20000 && NextBedDue(false, 20000, 26000) == 40000);
+        CHECK(NextBedDue(true, 0, 0) == kNoBedDue && NextBedDue(true, 11000, 11000) == kNoBedDue);
+        // The pull's bed hardens after the first Trample lands.
+        CHECK(kBedFirstMs + kBedMarkerMs + kGrowMs(true) > kTrampleFirstMs + kTrampleCastMs);
+        for (std::uint64_t k = 0; k < 20; ++k)
+        {
+            std::uint64_t const landAt = kTrampleFirstMs + kTrampleCastMs + k * kTrampleEveryMs;
+            std::uint64_t const nextBar = landAt + kTrampleEveryMs - kTrampleCastMs;
+            std::uint64_t const nextLand = landAt + kTrampleEveryMs;
+            // The tank's Park window: from the bed to the next bar, 9 s (7 s when a landed Vines starts it early).
+            CHECK(nextBar - landAt == 9000);
+            CHECK(nextBar - landAt - (kVinesLeadMs - kVinesCastMs) >= 7000);
+            // The bed's Saplings break out and stand inside the next Trample's window, then harden 2 s after it.
+            CHECK(landAt + kBedMarkerMs < nextBar);
+            CHECK(landAt + kBedMarkerMs + kGrowMs(true) == nextLand + 2000);
+        }
+    }
+
     void TestPull()
     {
         Vec2 const boss = PlaneOf(kSpawn);
@@ -329,6 +353,15 @@ namespace
         // F39: the tank's Park is canceled when a Trample starts; F40: the seeds never take the tank.
         CHECK(Contains(boss, "ref.Park(me).NoTelegraph().Eligible(tankOnly)"));
         CHECK(Contains(boss, "spec.who.roles = BossMechanics::Role::Healer | BossMechanics::Role::Damage;"));
+        // R19 B: heroic beds wait on a Trample landing, which lays the next one and parks the tank on it.
+        CHECK(Contains(boss, "_bedDue = NextBedDue(_heroic, _bedDue, _clockMs);"));
+        std::size_t const land = boss.find("void LandTrample()");
+        std::size_t const vines = boss.find("void StartVines(");
+        CHECK(land != std::string::npos && vines != std::string::npos);
+        std::string const landBody = boss.substr(land, vines - land);
+        CHECK(Contains(landBody, "if (BedFollowsTrample(_heroic))"));
+        CHECK(Contains(landBody, "UpdateBed();"));
+        CHECK(Contains(landBody, "if (!_park && NewestBedLives())"));
         // The upstream cooldown APIs are not used.
         for (char const* api : { "HasSpellCooldown", "AddSpellCooldown", "RemoveSpellCooldown", "ModifySpellCooldown",
                  "GetSpellCooldownDelay", "_AddCreatureSpellCooldown", "RemoveAllSpellCooldown", "ProhibitSpellSchool",
@@ -350,6 +383,7 @@ int main()
     TestBeds();
     TestGrowth();
     TestTrample();
+    TestBedPhase();
     TestPull();
     TestSeeds();
     TestRule18();

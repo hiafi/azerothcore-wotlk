@@ -1,10 +1,10 @@
 // Host tests for FengusLogic.h (Dire Maul D12, Guard Fengus 14321): the spell slice, the texts, the stock ids and the
 // North drill tags (568, 569, 620, 621); the tuning against the Build spec (docs/dungeons/dire-maul-3-north.md GF1-GF8,
 // Build spec 643-688; Da Court HM6/HM7) and the handoff's digest; the courtyard (the room, the pillars and the block,
-// the kept patrol nodes); the Ferocity count (normal ten a chase, all dropped; heroic no cap, half kept, Blood in the
-// Air); Winded and the yield; the Shield Charge rule and lane clip; the mark pick; Da Court's timeline; the rule 18
-// numbers; the file pins (NoAssist first in UpdateAI, the slot, the arena guard, rule 47, KT-DM's Yield, the
-// KnockbackByScript ControlEntry, the court moves' registration, no cooldown API).
+// the kept patrol nodes); the Ferocity count (normal ten a chase; heroic no cap, one a blow from Blood in the Air;
+// all dropped at each mark, R20 D); Winded and the yield; the Shield Charge rule and lane clip; the mark pick; Da
+// Court's timeline; the rule 18 numbers; the file pins (NoAssist first in UpdateAI, the slot, the arena guard, rule
+// 47, KT-DM's Yield, the KnockbackByScript ControlEntry, the court moves' registration, no cooldown API).
 #include "../src/DireMaul/FengusLogic.h"
 #include "check.h"
 #include <cmath>
@@ -70,7 +70,7 @@ namespace
         CHECK(Near(Tune::kChargeWidthYd, 4.f));
         CHECK(Near(Tune::kChargePct(false), 50.f) && Near(Tune::kChargePct(true), 70.f));
         CHECK(Tune::kWindedMs == 5000 && Tune::kWindedDamageTakenPct == 50);
-        CHECK(Tune::kBloodStacksPerBlow == 2 && Near(Tune::kBloodHealPct, 1.f));
+        CHECK(Tune::kBloodStacksPerBlow == 1 && Near(Tune::kBloodHealPct, 1.f));     // R20 D: one a blow (was two)
         CHECK(Tune::kYieldWinded == 2 && Near(Tune::kYieldPct, 10.f));
         CHECK(Tune::kRetryMs == 1000);
         // Da Court: four chases of 5 s, 90% plus 10% a second, 90% blows, the 8 yd Whirlwind on a 1 s telegraph
@@ -146,13 +146,15 @@ namespace
         f.OnBlow();
         f.OnBlow();
         f.OnBlow();
-        CHECK(f.Stacks() == 16);    // two a blow, no cap
+        CHECK(f.Stacks() == 13);    // R20 D: one a blow (was two), no cap
         f.NewChase();
-        CHECK(f.Stacks() == 8);     // half kept
+        CHECK(f.Stacks() == 0 && f.Raw() == 0);     // R20 D: every stack dropped at a new mark (no half carry)
         f.SetElapsed(3000);
-        CHECK(f.Stacks() == 9);
+        CHECK(f.Stacks() == 1);
+        f.OnBlow();
+        CHECK(f.Stacks() == 2);
         f.NewChase();
-        CHECK(f.Stacks() == 5);     // half of 9, rounded up
+        CHECK(f.Stacks() == 0);
         CHECK(Near(RunPct(5), 120.f) && Near(RunPct(8), 150.f));    // the spec's heroic examples
         for (int k = 0; k < 100; ++k)
             f.OnBlow();

@@ -106,7 +106,9 @@ namespace DireMaulTendris
 
         // TW1 Ancients, Rise
         std::uint32_t constexpr kBedFirstMs = 0;                // the pull (the aggro yell calls the first bed)
-        inline constexpr NH<std::uint32_t> kBedEveryMs{ 20000, 15000 };
+        // Normal's own bed timer. Heroic has none: R19 B (user 2026-12-08, CLEAR1) lays each heroic bed as a Trample
+        // lands (BedFollowsTrample), so the tank has a whole Trample cycle to park him on it (was every 15 s).
+        std::uint32_t constexpr kBedEveryMs = 20000;
         std::uint32_t constexpr kBedMarkerMs = 2000;            // the marker, then the Saplings break out
         std::uint32_t constexpr kBedSaplings = 3;               // normal; heroic one more each bed
         float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed
@@ -440,6 +442,21 @@ namespace DireMaulTendris
     constexpr std::uint64_t NextDue(std::uint64_t dueMs, std::uint32_t periodMs, std::uint64_t nowMs)
     {
         return std::max<std::uint64_t>(dueMs + periodMs, nowMs + periodMs / 2);
+    }
+
+    // TW1 heroic (R19 B, user 2026-12-08, CLEAR1): a heroic bed is laid as each Trample lands (the first at the pull),
+    // never on a timer; normal keeps its 20 s timer.
+    constexpr bool BedFollowsTrample(bool heroic)
+    {
+        return heroic;
+    }
+
+    std::uint64_t constexpr kNoBedDue = ~std::uint64_t(0);     // heroic: the next bed waits on a Trample landing
+
+    // When the next bed is due after one was laid (due at `dueMs`, laid at `nowMs`).
+    constexpr std::uint64_t NextBedDue(bool heroic, std::uint64_t dueMs, std::uint64_t nowMs)
+    {
+        return BedFollowsTrample(heroic) ? kNoBedDue : NextDue(dueMs, Tune::kBedEveryMs, nowMs);
     }
 
     // When the Vines bar starts for a Trample due at `trampleDueMs` (never before the pull).
