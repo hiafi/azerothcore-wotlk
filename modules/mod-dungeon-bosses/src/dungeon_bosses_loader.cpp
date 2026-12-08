@@ -262,6 +262,31 @@ void AddSC_boss_bazil_thredd_rework();          // D6: boss_bazil_thredd_rework 
 void AddSC_bazil_hard_mode();                   // D6H: Storm the Room (`.dbtest stockade stormroom`)
 void AddSC_instance_the_stockade_rework();      // S0: the instance and the guards' AIs
 void AddSC_dungeon_bosses_stockade_commandscript();
+// Dire Maul (map 429): the Dire Maul skeleton (WP-S0): the kit (go_dm_fel_ripe_pod, go_dm_arcane_limiter, the
+// henchman move registry), the instance (registered under the stock name instance_dire_maul, replacing the stock
+// one; stock boss_isalien stays) and the `.dbtest diremaul` shell. The boss WPs add their lines here through the
+// orchestrator.
+void AddSC_dire_maul_kit();                     // S0: go_dm_fel_ripe_pod, go_dm_arcane_limiter
+void AddSC_instance_dire_maul_rework();         // S0: the instance
+void AddSC_boss_zevrim_thornhoof_rework();      // D1: boss_zevrim_thornhoof_rework, npc_dm_thorn_bindings
+void AddSC_boss_hydrospawn_rework();            // D2: boss_hydrospawn_rework, npc_hydroling_rework
+void AddSC_boss_lethtendris_rework();           // D3: boss_lethtendris_rework and Pimgib's AI
+void AddSC_boss_alzzin_rework();                // D4: boss_alzzin_rework (AlzzinFight.h's hooks)
+void AddSC_alzzin_hard_mode();                  // D4H: The Nightmare Grove (`.dbtest diremaul grove`)
+void AddSC_boss_tendris_warpwood_rework();      // D5: boss_tendris_warpwood_rework
+void AddSC_boss_illyanna_ravenoak_rework();     // D6: boss_illyanna_ravenoak_rework, npc_ferra_rework
+void AddSC_boss_magister_kalendris_rework();    // D7: boss_magister_kalendris_rework, npc_dm_shade_of_kalendris
+void AddSC_boss_prince_tortheldrin_rework();    // D8: boss_prince_tortheldrin_rework
+void AddSC_boss_immolthar_rework();             // D9: boss_immolthar_rework (ImmoltharFight.h's hooks)
+void AddSC_immolthar_hard_mode();               // D9H: Chain Him Yourselves (`.dbtest diremaul chains`)
+void AddSC_boss_guard_moldar_rework();          // D10: boss_guard_moldar_rework + Da Court lane and door moves
+void AddSC_boss_stomper_kreeg_rework();         // D11: boss_stomper_kreeg_rework + Da Court round move
+void AddSC_boss_guard_fengus_rework();          // D12: boss_guard_fengus_rework + Da Court chase and whirlwind
+void AddSC_boss_guard_slipkik_rework();         // D13: boss_guard_slipkik_rework + Da Court web move
+void AddSC_boss_captain_kromcrush_rework();     // D14: Kromcrush, his squads, Da Court orders
+void AddSC_boss_king_gordok_rework();           // D15: King Gordok and Cho'Rush (GordokFight.h's hooks)
+void AddSC_gordok_hard_mode();                  // D15H: Da Court (`.dbtest diremaul court`)
+void AddSC_dungeon_bosses_diremaul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -326,6 +351,15 @@ void AddSC_stockade_items();                // spell_stockade_item_* (Token of t
                                             // and blast, Smoke Bomb, Prison Shank, Guard's Lantern, Riot Leader's
                                             // Whistle, Blade Left in the Dark), npc_stockade_item_riot_guard
 
+// Dire Maul list items (dire maul gear): the list effects (Pimgib's Collar, Mindtap Talisman, Last Call Bell)
+void AddSC_dire_maul_items();  // Dire Maul gear: spell_dmaul_item_* (list effects)
+
+// Dire Maul hard mode items (dire maul gear): The Nightmare Grove, Chain Him Yourselves and Da Court items
+void AddSC_dire_maul_hard_mode_items();     // spell_dmaul_item_* (Fel-ripe Seed, Wildshaper's Hide, Felvine
+                                            // Scythe, Link of the Binding Chain, Eye of Immol'thar, Summoner's
+                                            // Severed Cuffs, Cho'Rush's Gavel, Chain of Da Court, Kingslayer's
+                                            // Pauldrons)
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -334,6 +368,9 @@ void AddSC_molten_set_bonuses();            // spell_molten_* bonus scripts (Hea
 
 // Dungeon sets (scarlet gear): the Zealot's set bonuses
 void AddSC_zealot_set_bonuses();            // spell_zealot_* bonus scripts, ZealotSetUnitHooks
+
+// Dungeon sets (dire maul gear): the four 2 piece jewelry sets
+void AddSC_dire_maul_set_bonuses();         // spell_dmaul_set_* Dire Maul jewelry set bonuses
 
 void Addmod_dungeon_bossesScripts()
 {
@@ -520,6 +557,26 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_bazil_thredd_rework();
     AddSC_bazil_hard_mode();
     AddSC_instance_the_stockade_rework();
+    AddSC_dire_maul_kit();
+    AddSC_instance_dire_maul_rework();
+    AddSC_boss_zevrim_thornhoof_rework();
+    AddSC_boss_hydrospawn_rework();
+    AddSC_boss_lethtendris_rework();
+    AddSC_boss_alzzin_rework();
+    AddSC_alzzin_hard_mode();
+    AddSC_boss_tendris_warpwood_rework();
+    AddSC_boss_illyanna_ravenoak_rework();
+    AddSC_boss_magister_kalendris_rework();
+    AddSC_boss_prince_tortheldrin_rework();
+    AddSC_boss_immolthar_rework();
+    AddSC_immolthar_hard_mode();
+    AddSC_boss_guard_moldar_rework();
+    AddSC_boss_stomper_kreeg_rework();
+    AddSC_boss_guard_fengus_rework();
+    AddSC_boss_guard_slipkik_rework();
+    AddSC_boss_captain_kromcrush_rework();
+    AddSC_boss_king_gordok_rework();
+    AddSC_gordok_hard_mode();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -533,12 +590,16 @@ void Addmod_dungeon_bossesScripts()
     AddSC_uldaman_hard_mode_items();
     AddSC_zg_hard_mode_items();
     AddSC_stockade_items();
+    AddSC_dire_maul_items();
+    AddSC_dire_maul_hard_mode_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
+    AddSC_dire_maul_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` tables from their AddSC_ functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` tables from their AddSC_
+    // functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -552,4 +613,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_uldaman_commandscript();
     AddSC_dungeon_bosses_zg_commandscript();
     AddSC_dungeon_bosses_stockade_commandscript();
+    AddSC_dungeon_bosses_diremaul_commandscript();
 }

@@ -1468,8 +1468,6 @@
 #   Spell Power (Solo) (ruling 33); keeps spell 1 (was SP+Int / Haste+Mastery share 6000)
 18473 60 3 62 82 34 6000 -  # Royal Seal of Eldre'Thalas -- AP / Haste+Mastery; blue; ilvl 62 kept (target 60); round 7:
 #   Attack Power (Solo) (ruling 33) (was AP+Str / Haste+Mastery share 6000)
-18491 57 3 60 8 34 6000 -  # Lorespinner -- Int+Spi+SP / Haste+Mastery; blue; ilvl 57->60; FB MP5 lost: Spirit primary
-#   kept (MP5 forbids Spirit)
 18535 60 3 60 71 65 6000 all  # Milli's Shield -- Spi / Haste+CDH; blue; ilvl 59->60; keeps spell 1
 18536 60 3 60 24 50 6000 -  # Milli's Lexicon -- Int / MP5+Mastery; blue; ilvl 59->60; MP5 kept
 18585 40 3 45 0 38 0 -  # Band of Allegiance -- - / Haste+CDH; blue; ilvl 35->45; no primary (jewelry/cloak)

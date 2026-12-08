@@ -57,7 +57,7 @@ CONSTANT_BLOCKS = {"ICON": "spellicon", "SOUND": "soundentries", "EFFECT": "spel
 
 
 def scanned_used_ids(scripts: list[Path] | None = None) -> dict[str, list[tuple[int, str]]]:
-    """Every custom (90000-90999) id the patch scripts name as a module-level constant, by block: the scan keeps the
+    """Every custom (90000-94999) id the patch scripts name as a module-level constant, by block: the scan keeps the
     test from going stale when a script mints a new id (a hard-coded maximum would not notice). A constant that
     names a stock id (`EFFECT_POISON_BOMB_VIAL_STOCK = 5597` in patch_rogue_vfx_models.py, `SOUND_*` 3087 in the druid
     script) is below 90000 and is skipped, whatever its prefix. `scripts` replaces the real list (tests plant files)."""
@@ -73,7 +73,7 @@ def scanned_used_ids(scripts: list[Path] | None = None) -> dict[str, list[tuple[
             name, value = node.targets[0].id, node.value
             block = CONSTANT_BLOCKS.get(name.split("_")[0])
             is_int = isinstance(value, ast.Constant) and isinstance(value.value, int)
-            if block and is_int and 90000 <= value.value < 91000:
+            if block and is_int and 90000 <= value.value < 95000:
                 found.setdefault(block, []).append((value.value, f"{path.name}:{name}"))
     return found
 
@@ -119,6 +119,7 @@ DUNGEON_VFX_SCRIPTS = {
     "gnomeregan": "patch_gnomeregan_vfx_models.py",
     "uldaman": "patch_uldaman_vfx_models.py",
     "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
+    "dire_maul": "patch_dire_maul_vfx_models.py",
 }
 
 
@@ -993,7 +994,7 @@ class ZulFarrakIdsTest(unittest.TestCase):
                          RESERVATIONS["zul_farrak"]["spell"]["start"])
         self.assertEqual(RESERVATIONS["zul_farrak_items"]["creature"]["end"] + 1,
                          RESERVATIONS["zul_farrak"]["creature"]["start"])
-        self.assertEqual(BLOCKS["spellvisual"]["end"], 90999)
+        self.assertGreaterEqual(BLOCKS["spellvisual"]["end"], 90999)  # 94999 since the Dire Maul build
 
 
 class DungeonKitIdsTest(unittest.TestCase):
@@ -1007,8 +1008,8 @@ class DungeonKitIdsTest(unittest.TestCase):
         # 90999 since the Zul'Farrak build (ZulFarrakIdsTest); the kit's widening still holds
         self.assertEqual(BLOCKS["spellvisual"]["start"], 90001)
         self.assertGreaterEqual(BLOCKS["spellvisual"]["end"], 90699)
-        # the scan of the patch scripts' constants still covers it (90000-90999)
-        self.assertLess(BLOCKS["spellvisual"]["end"], 91000)
+        # the scan of the patch scripts' constants covers 90000-90999 only; the Dire Maul build widened the block to
+        # 94999 (DireMaulIdsTest), so a script constant at 94000+ is not scanned
 
     def test_each_dungeon_reserves_its_slice(self):
         for dungeon, (low, high) in self.SLICES.items():
@@ -1794,6 +1795,129 @@ class StockadeIdsTest(unittest.TestCase):
     def test_stormwind_stockade_sits_inside_the_blocks(self):
         for table, cfg in RESERVATIONS["stormwind_stockade"].items():
             self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+
+class DireMaulGearIdsTest(unittest.TestCase):
+    """Dire Maul gear stage WP-0 (2026-12-07): the `dire_maul_items` reservation, pinned exactly
+    (dire-maul-gear.HANDOFF.md s5). The dungeon build reserves `dire_maul` after it (spells from 217160, creatures from
+    301620) and pins it in its own class; the ladder test below keeps the two apart before that reservation exists
+    (build LESSONS P6). The gear sits above the Stormwind Stockade's blocks, which reach this base on the rebase."""
+
+    BUILD_SPELL_START = 217160
+    BUILD_CREATURE_START = 301620
+
+    def test_dire_maul_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["dire_maul_items"].items()}
+        self.assertEqual(got, {"spell": (217040, 217159), "creature": (301355, 301359)})
+
+    def test_dire_maul_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["dire_maul_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "dire_maul_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_dire_maul_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["dire_maul_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_block_sits_below_the_build_block(self):
+        # the id ladder: gear spells end before the build's first spell, gear creatures before its first creature
+        cfg = RESERVATIONS["dire_maul_items"]
+        self.assertLess(cfg["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(cfg["creature"]["end"], self.BUILD_CREATURE_START)
+        build = RESERVATIONS.get("dire_maul")
+        if build is not None:  # after the build's WP-0 (stacked on this branch)
+            self.assertEqual(build["spell"]["start"], self.BUILD_SPELL_START)
+            self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
+
+    def test_gear_block_sits_above_the_stockade(self):
+        # the Stockade's gear (216500-216539, 301350-301354) and build (216540-217039, 301520-301619) blocks come
+        # first on the ladder once they reach this base; the build's creatures must start at or above 301620 too
+        cfg = RESERVATIONS["dire_maul_items"]
+        for owner in ("stormwind_stockade_items", "stormwind_stockade"):
+            other = RESERVATIONS.get(owner)
+            if other is not None:
+                self.assertLess(other["spell"]["end"], cfg["spell"]["start"], owner)
+        build = RESERVATIONS.get("stormwind_stockade")
+        if build is not None:
+            self.assertLess(build["creature"]["end"], self.BUILD_CREATURE_START)
+
+    def test_item_copies_pool_holds_the_predicted_copies(self):
+        # copies mint from 219181 (the Stockade's lock ends at 219180); about 130 predicted, 150 checked
+        self.assertTrue(any(r["start"] <= 219181 and 219181 + 149 <= r["end"]
+                            for r in BLOCKS["item_spell_copy"]["more"]))
+
+    def test_minted_item_ids_and_limit_categories_sit_inside_their_blocks(self):
+        # items from 75604 (about 515 for the gear stage), limit categories from 1151 (about 21)
+        self.assertTrue(BLOCKS["item_minted"]["start"] <= 75604 and 75604 + 600 <= BLOCKS["item_minted"]["end"])
+        self.assertTrue(BLOCKS["item_limit_category"]["start"] <= 1151
+                        and 1151 + 30 <= BLOCKS["item_limit_category"]["end"])
+
+    def test_jewelry_set_ids_sit_inside_the_item_set_block(self):
+        # Eye of the Demon 1014, Emerald Tempest 1015, Elder Magus's Guile 1016, Vigor of the Ogre King 1017
+        block = BLOCKS["item_set"]
+        self.assertTrue(block["start"] <= 1014 and 1017 <= block["end"])
+
+
+class DireMaulIdsTest(unittest.TestCase):
+    """Dire Maul build WP-0 (2026-12-07): the `dire_maul` reservation pinned exactly, the spellvisual block widened to
+    94999 and the id ladder (dire-maul-build.HANDOFF.md s3.3). Written to hold with or without the Stormwind Stockade
+    build's rows in `ids.yaml` (its reservations reach this base on the rebase, PR #182)."""
+
+    def test_dire_maul_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["dire_maul"].items()}
+        self.assertEqual(got, {
+            "spell": (217160, 218559),
+            "creature": (301620, 301749),
+            "gameobject": (301490, 301539),
+            "spellvisual": (94000, 94049),
+            "creaturedisplayinfo": (90980, 90989),
+            "creaturemodeldata": (90980, 90989),
+            "gameobjectdisplayinfo": (90035, 90039),
+            "soundentries": (90186, 90190),
+        })
+
+    def test_dire_maul_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["dire_maul"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "dire_maul" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_dire_maul_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["dire_maul"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spellvisual_block_widened_to_94999(self):
+        self.assertEqual(BLOCKS["spellvisual"], {"start": 90001, "end": 94999})
+
+    def test_ladder_follows_the_gear_and_clears_the_stockade(self):
+        # gear (217040-217159, 301355-301359) then the build; the Stockade's blocks (spells to 217039, creatures
+        # 301520-301619, GOs 301470-301489, spellvisual 90950-90999, displays 90950-90979, GODI 90095-90099, sounds
+        # 90181-90185) sit below or beside, checked only when they are present (they reach this base on the rebase)
+        build = RESERVATIONS["dire_maul"]
+        gear = RESERVATIONS["dire_maul_items"]
+        self.assertEqual(gear["spell"]["end"] + 1, build["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], build["creature"]["start"])
+        for owner in ("stormwind_stockade_items", "stormwind_stockade"):
+            other = RESERVATIONS.get(owner)
+            if other is None:
+                continue
+            for table, cfg in other.items():
+                if table in build:
+                    self.assertFalse(_overlap(cfg, build[table]), f"{table} vs {owner}")
+            self.assertLess(other["spell"]["end"], build["spell"]["start"], owner)
+        stockade = RESERVATIONS.get("stormwind_stockade")
+        if stockade is not None:
+            self.assertLess(stockade["creature"]["end"], build["creature"]["start"])
+            self.assertLess(stockade["spellvisual"]["end"], build["spellvisual"]["start"])
+
+    def test_heroic_and_shared_ids_sit_inside_their_blocks(self):
+        # mapdifficulty 1013, dungeon_access 135, dungeonencounter 1140-1155, lfgdungeons 329-331, loot_reference
+        # 1700960-1700999 (record-only: no reservation block of their own)
+        for table, low, high in (("mapdifficulty", 1013, 1013), ("dungeon_access", 135, 135),
+                                 ("dungeonencounter", 1140, 1155), ("lfgdungeons", 329, 331),
+                                 ("loot_reference", 1700960, 1700999)):
+            self.assertTrue(BLOCKS[table]["start"] <= low and high <= BLOCKS[table]["end"], table)
 
 
 if __name__ == "__main__":

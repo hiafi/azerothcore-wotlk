@@ -3,7 +3,8 @@
 # Pure headers only (src/<Dungeon>/*Logic.h, src/DungeonSets/*Logic.h, DeadminesKitMath.h, DeadminesRework.h,
 # ShadowfangKeepRework.h, ScholomanceRework.h, SoloLessonLogic.h, StratholmeRework.h, BlackrockSpireRework.h,
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
-# UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h,
+# UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
+# DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
@@ -54,9 +55,12 @@ tests=(
   uldaman_hard_mode_items_test
   zul_gurub_hard_mode_items_test
   stockade_items_test
+  dire_maul_items_test
+  dire_maul_hard_mode_items_test
   haunted_set_test
   molten_set_test
   zealot_set_test
+  dire_maul_set_bonuses_test
   shadowfang_keep_test
   sfk_rethilgore_test
   sfk_razorclaw_test
@@ -238,6 +242,26 @@ tests=(
   stockade_hamhock_test
   stockade_bazil_test
   stockade_hard_mode_test
+  dire_maul_test
+  dire_maul_kit_test
+  dire_maul_zevrim_test
+  dire_maul_hydrospawn_test
+  dire_maul_lethtendris_test
+  dire_maul_alzzin_test
+  dire_maul_alzzin_hard_mode_test
+  dire_maul_tendris_test
+  dire_maul_illyanna_test
+  dire_maul_kalendris_test
+  dire_maul_prince_test
+  dire_maul_immolthar_test
+  dire_maul_immolthar_hard_mode_test
+  dire_maul_moldar_test
+  dire_maul_kreeg_test
+  dire_maul_fengus_test
+  dire_maul_slipkik_test
+  dire_maul_kromcrush_test
+  dire_maul_gordok_test
+  dire_maul_gordok_hard_mode_test
 )
 
 status=0
@@ -248,7 +272,8 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
-      -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$here" \
+      -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
+      -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1

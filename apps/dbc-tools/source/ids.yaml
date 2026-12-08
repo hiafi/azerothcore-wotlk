@@ -213,7 +213,9 @@ item_enchantment_pool:
 #     non-token rows inside the block are 70600-70603, 70610 and 70620-70623 (above). 70700 (the Satchel) stays
 #     outside. Checked free 2026-12-03: no item_template row in 70630-70699 live or in items.csv.
 #   item_set: new ItemSet.dbc ids (stock ends at 901, itemset_dbc is empty): Haunted Protector's 1000, Shadowguard
-#     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets).
+#     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets); Dire
+#     Maul's 2 piece jewelry sets 1014-1017 (gear stage 2026-12-07: Eye of the Demon 1014, Emerald Tempest 1015,
+#     Elder Magus's Guile 1016, Vigor of the Ogre King 1017; live itemset_dbc ends at 1013).
 #   item_extended_cost: ItemExtendedCost.dbc ids, one per token tier (stock ends at 2997, itemextendedcost_dbc is
 #     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091, Zul'Gurub 3092-3106 (15 tokens, gear stage
 #     2026-12-03; live ends at 3091).
@@ -368,9 +370,14 @@ soundentries:
 # Widened from 90699 to 90999 by the Zul'Farrak build (WP-0, 2026-11-25; zul-farrak-build.HANDOFF.md s3.3): the
 # 50-id dungeon slices had filled 90370-90699. Checked free 2026-11-25: no spellvisual_dbc row and no
 # spell_dbc.SpellVisualID_1/_2 in 90700-90999 live, no slice in any worktree's ids.yaml.
+# Widened from 90999 to 94999 by the Dire Maul build (WP-0, 2026-12-07; dire-maul-build.HANDOFF.md s3.3): 90950-90999
+# went to the Stockade and the 50-id slices were full. SpellVisual, Kit and EffectName share the numbers. Checked free
+# 2026-12-07: no spellvisual_dbc row above 90957 live, no spell_dbc.SpellVisualID_1/_2 in 91000-94999, and no
+# worktree's ids.yaml names 91000-94999 for spellvisual (the 91000-93999 numbers of the marker displays belong to the
+# creaturedisplayinfo / creaturemodeldata blocks, a different table).
 spellvisual:
   start: 90001
-  end: 90999
+  end: 94999
 
 # Widened from 90499 to 90699 by boss mechanics M1 (mod-boss-mechanics marker displays: the bossmechanics slice
 # 90500-90699, handoff dungeon-mechanics.STAGE-M1-HANDOFF.md s3.1; the rogue slice 90490-90499 ended the old block),
@@ -1079,3 +1086,64 @@ reservations:
     creaturemodeldata: {start: 90950, end: 90979}
     gameobjectdisplayinfo: {start: 90095, end: 90099}
     soundentries: {start: 90181, end: 90185}
+  # Dire Maul gear stage (WP-0, 2026-12-07; .agents/plans/dire-maul-gear/dire-maul-gear.HANDOFF.md s5): the list
+  # effects (source/items/dire_maul_effects.py), the four 2 piece jewelry set bonuses (source/items/dire_maul_sets.py,
+  # ItemSet 1014-1017 from the `item_set` block) and the nine hard mode item effects of Alzzin, Immol'thar and King
+  # Gordok (source/items/dire_maul_hard_mode_effects.py); their per-tier copies mint from `item_copies` (from 219181
+  # once the Stockade's lock lines are in the base). Creatures: the effects' look-alike helpers
+  # (source/npcs/dire_maul/items.py), in the free pocket after the Stockade gear's 301350-301354 so the build's creature
+  # range stays contiguous after the Stockade build (301520-301619). Checked free 2026-12-07: no live spell_dbc,
+  # spell_proc or spell_script_names row in 217040-218999 (live below 219000 ends at 216944, the Stockade build), no
+  # live creature_template row in 301355-301399 or 301620-301699, live itemset_dbc ends at 1013, and no source,
+  # module or pending SQL file in any worktree or the shared checkout names them. Slices: spells 217040-217069 list
+  # effects (FX-1), 217070-217089 set bonuses (SETS), 217090-217119 Alzzin and Immol'thar hard mode (HM-1),
+  # 217120-217139 King Gordok hard mode (HM-2), 217140-217159 spare; creatures 301355 Pimgib's imp (FX-1), 301356
+  # Fel-ripe Seed and 301357 Eye of Immol'thar (HM-1, if a look needs one), 301358-301359 spare. The dungeon build
+  # reserves `dire_maul` after it (spells from 217160, creatures from 301620). Items are minted by the item pipeline
+  # (from 75604, limit categories from 1151, after the Stockade's 75415-75603 and 1142-1150), not reserved here.
+  dire_maul_items:
+    spell: {start: 217040, end: 217159}
+    creature: {start: 301355, end: 301359}
+  # Dire Maul build (WP-0, 2026-12-07; .agents/plans/dire-maul-build/dire-maul-build.HANDOFF.md s3.3): fifteen
+  # encounters in three Finder sections and three hard modes. Checked free 2026-12-07: no live spell_dbc row in
+  # 217040-218999 (live below 219000 ends at 216944; 219000-219180 are the Stockade's item copies), no live
+  # creature_template row in 301540-309999 or gameobject_template row in 301428-301999, no spellvisual_dbc row above
+  # 90957 and no spell_dbc.SpellVisualID_1/_2 in 91000-94999, no creaturedisplayinfo / creaturemodeldata row in
+  # 90980-90989, gameobjectdisplayinfo row in 90035-90039, soundentries row in 90186-90190, mapdifficulty above 1012,
+  # dungeon_access above 134, dungeonencounter above 1139, lfgdungeons above 328, reference_loot_template in
+  # 1700960-1700999 (live ends 1700959), gossip_menu / gossip_menu_option in 5300031-5300060 or npc_text in
+  # 900100-900119, and no worktree's ids.yaml, source, module or pending SQL names them (the unmerged Stockade build
+  # holds spells 216540-217039, creatures 301520-301619, gameobjects 301470-301489, spellvisual 90950-90999, displays
+  # 90950-90979, gameobjectdisplayinfo 90095-90099 and sounds 90181-90185: all below or beside these). Slices:
+  #   spells: S0 217160-217219 (Weakened copy, five favor buffs, yield and judge auras); KT-DM 217220-217249 (Turned
+  #   base, dwell channel); D1 Zevrim 217250-217309; D2 Hydrospawn 217310-217369; D3 Lethtendris 217370-217429; D4
+  #   Alzzin 217430-217499; D4H 217500-217599; D5 Tendris 217600-217659; D6 Illyanna 217660-217719; D7 Kalendris
+  #   217720-217779; D8 Prince 217780-217839; D9 Immol'thar 217840-217899; D9H 217900-217959; D10 Mol'dar
+  #   217960-218019; D11 Kreeg 218020-218079; D12 Fengus 218080-218139; D13 Slip'kik 218140-218199; D14 Kromcrush
+  #   218200-218269; D15 Gordok 218270-218339; D15H 218340-218459; spare 218460-218559.
+  #   creatures: 301620-301629 S0 and KT-DM; D1 301630-301634; D2 301635-301639; D3 301640-301644; D4 / D4H
+  #   301645-301654; D5 301655-301664; D6 301665-301669; D7 301670-301674; D8 301675-301679; D9 / D9H 301680-301689;
+  #   D10 301690-301694; D11 301695-301699; D12 301700-301704; D13 301705-301709; D14 301710-301729; D15 / D15H
+  #   301730-301749.
+  #   gameobjects: 301490-301494 yield chests; 301495-301497 hard mode chests; 301498 tribute chest; 301499 the Web;
+  #   301500 Felvine Shard; 301501-301502 Fel-ripe Pod; 301503-301505 Illyanna's traps; 301506-301508 Binding Pylon;
+  #   301509 the Arcane Limiter; 301510-301511 Mol'dar's pillar and rubble; 301512-301516 Kreeg's mugs; 301517-301519
+  #   Slip'kik's traps; 301520-301524 the heroic yield chests (L); 301525-301539 spare. spellvisual 94000-94049
+  #   (Kit and EffectName share them; the visuals report uses 94000-94021); creaturedisplayinfo / creaturemodeldata
+  #   90980-90989 (90980 the blood pool); gameobjectdisplayinfo 90035-90039 (90035 ogre post, 90036 rubble);
+  #   soundentries 90186-90190.
+  # Shared heroic ids (no separate reservation, inside the shared blocks): mapdifficulty 1013, dungeon_access 135,
+  # dungeonencounter 1140-1155, lfgdungeons 329-331 (heroic copies of 34, 36, 38), creature_heroic lock lines from
+  # 310655, loot_reference 1700960-1700999 (the loot_reference block). Record-only picks: gossip_menu 5300031-5300060,
+  # npc_text 900100-900119 (the Arcane Limiter, Kromcrush's opt-in, the pods' confirm); creature_immunities 1976 is
+  # D12's (Guard Fengus, rev_guard_fengus_dire_maul.sql; 1974 and 1975 are the T1 world bosses'). L uses loot_reference
+  # 1700960-1700974 (1700975-1700999 free).
+  dire_maul:
+    spell: {start: 217160, end: 218559}
+    creature: {start: 301620, end: 301749}
+    gameobject: {start: 301490, end: 301539}
+    spellvisual: {start: 94000, end: 94049}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90980, end: 90989}
+    creaturemodeldata: {start: 90980, end: 90989}
+    gameobjectdisplayinfo: {start: 90035, end: 90039}
+    soundentries: {start: 90186, end: 90190}

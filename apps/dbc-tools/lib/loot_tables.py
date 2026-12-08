@@ -29,6 +29,9 @@ out `plan.conditions`, `render` writes each set that differs from the replayed `
 `copy_normal_loot()` gives a heroic lootid with no list the copies alone. The hand-named ids (`remove_loot_rows()`,
 `replaces_*`) must exist: an item_template row, a live or removed pool.
 
+**`loot_pool()`** (Dire Maul, WP L) renders a `reference_loot_template` pool no creature row owns: hand-written rows
+(a chest's grouped reference row) reference it, so they name no minted item id (`_build_pool_decl`).
+
 **The rules** (docs/dungeons/boss-rework-systems.md section 2, Loot lists; `lint_rows` and `check_live`):
 
 - a list is one group of equal-chance entries: Chance 0, MinCount = MaxCount = 1, GroupId 1-127, no item twice, so
@@ -203,8 +206,9 @@ def build(
     for decl in all_decls:
         if not decl.pool_removal:
             continue
-        if any(d.reference == decl.reference for d in decls):
-            plan.errors.append(f"{decl.where}: the pool is a declared list's (boss_loot(reference=))")
+        if any(d.reference == decl.reference for d in decls) or any(
+                d.pool_decl and d.reference == decl.reference for d in all_decls):
+            plan.errors.append(f"{decl.where}: the pool is a declared list's (boss_loot(reference=), loot_pool())")
         elif block and block["start"] <= decl.reference <= block["end"]:
             plan.errors.append(f"{decl.where}: the pool is in the {REFERENCE_BLOCK} block ({block['start']}-"
                                f"{block['end']}), whose pools belong to boss_loot(); drop the declaration instead")
@@ -220,6 +224,10 @@ def build(
     by_entry: dict[int, list[loot_dsl.LootDecl]] = {}
     for decl in decls:
         by_entry.setdefault(decl.lootid, []).append(decl)
+
+    for decl in all_decls:
+        if decl.pool_decl:
+            _build_pool_decl(plan, decl, items, block)
 
     _build_chance_groups(plan, [d for d in decls if d.chance is not None], decls, by_entry, block, creature_rows)
 
@@ -330,6 +338,49 @@ def build(
     return plan
 
 
+def _build_pool_decl(plan: LootPlan, decl: loot_dsl.LootDecl, items: dict, block: dict | None) -> None:
+    """A `loot_pool()`: the pool's rows (one group, Chance 0, LootMode 1) at the declared tier, for hand-written rows
+    (a chest) to reference. The tier is checked against each item's ladder only (a pool has no lootid to read the
+    difficulty from; the Dire Maul loot test pins the Normal and Heroic pools to their tiers)."""
+    where = decl.where
+    ref = decl.reference
+    if block is None:
+        plan.errors.append(f"{where}: source/ids.yaml has no {REFERENCE_BLOCK} block")
+        return
+    if not block["start"] <= ref <= block["end"]:
+        plan.errors.append(f"{where}: reference={ref} is outside source/ids.yaml's {REFERENCE_BLOCK} block "
+                           f"({block['start']}-{block['end']})")
+        return
+    if ref in plan.references:
+        plan.errors.append(f"{where}: reference={ref} is already another declaration's pool")
+        return
+    if ref in plan.pool_removals:
+        plan.errors.append(f"{where}: reference={ref} is also removed by remove_reference_pool()")
+        return
+    rows = []
+    for item_key in decl.items:
+        item = items.get(item_key)
+        if item is None:
+            plan.errors.append(f"{where}: {item_key!r} is not a resolved item() key (unknown, or its declaration has "
+                               f"errors)")
+            continue
+        spec = item.decl.ladder.tier(decl.tier)
+        if spec is None or spec.deferred:
+            plan.errors.append(f"{where}: item {item_key!r} has no {'minted ' if spec else ''}tier {decl.tier!r} on "
+                               f"ladder {item.decl.ladder.name!r} ({', '.join(item.decl.ladder.names)})")
+            continue
+        tier = next((t for t in item.tiers if t.tier == decl.tier), None)
+        if tier is None:
+            plan.errors.append(f"{where}: item {item_key!r} tier {decl.tier!r} has no item_template entry")
+            continue
+        rows.append(_row(ref, tier.entry, f"{decl.why} pool - {_item_name(item, tier)} ({tier.label})",
+                         group=REFERENCE_POOL_GROUP))
+    if len(rows) != len(decl.items):
+        return
+    plan.references[ref] = rows
+    plan.picks[ref] = 1
+
+
 def _build_chance_groups(
     plan: LootPlan, chance_decls: list[loot_dsl.LootDecl], decls: list[loot_dsl.LootDecl],
     by_entry: dict[int, list[loot_dsl.LootDecl]], block: dict | None, creature_rows: dict[int, dict],
@@ -430,10 +481,19 @@ def _derive_copies(plan: LootPlan, live_creature: list[dict]) -> None:
             rows = _without_removed(plan, (normal, group), rows)
             if rows:
                 plan.copies[(heroic, group)] = [{**{c: r.get(c) for c in COLUMNS}, "Entry": heroic} for r in rows]
-        for (entry, group) in sorted(live):
+        for (entry, group), rows in sorted(live.items()):
             if entry == heroic and (heroic, group) not in plan.groups and (heroic, group) not in plan.copies:
+                if _is_pool_hand_group(plan, rows):
+                    continue
                 plan.warnings.append(f"{CREATURE_LOOT} {heroic} group {group}: live, but neither declared nor a "
                                      f"copy of normal lootid {normal} any more; left in place")
+
+
+def _is_pool_hand_group(plan: LootPlan, rows: list[dict]) -> bool:
+    """A live heroic group every row of which is a grouped reference row into a pool this run's declarations own
+    (`loot_pool()` or a `loot_chance()` pool) is hand-written on purpose (a heroic tier row that names a pool, never a
+    minted item id: Dire Maul's Heroic Pimgib's Collar), so it is no drift."""
+    return bool(rows) and all(_int(r.get("Reference")) in plan.references for r in rows)
 
 
 def _loot_items(rows) -> set[int]:

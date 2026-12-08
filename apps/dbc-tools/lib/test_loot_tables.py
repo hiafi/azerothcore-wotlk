@@ -603,6 +603,18 @@ class HeroicCopyTest(unittest.TestCase):
         self.assertTrue(any("group 7: live, but neither declared nor a copy" in w for w in plan.warnings),
                         plan.warnings)
 
+    def test_hand_row_into_a_declared_pool_is_no_warning(self):
+        # a heroic group whose rows all reference a loot_pool() of this run is hand-written on purpose (Pimgib's
+        # Heroic Collar); a plain hand row, or a reference to a pool the run does not own, still warns
+        self.decls += _declare((L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="heroic", why="Collar")))
+        pool_row = _row(310004, 1700000, group=7, reference=1700000, chance=14.0)
+        plan = self.plan(self.live + [pool_row])
+        self.assertEqual(plan.errors, [])
+        self.assertFalse(any("group 7: live, but neither declared" in w for w in plan.warnings), plan.warnings)
+        for extra in (_row(310004, 9999, group=7, chance=100.0), _row(310004, 1, group=7, reference=1000777)):
+            plan = self.plan(self.live + [extra])
+            self.assertTrue(any("group 7: live, but neither declared" in w for w in plan.warnings), plan.warnings)
+
 
 def _cond(group, entry, ctype, v1=0, v2=0, source=loot_tables.SOURCE_CREATURE_LOOT, comment=None) -> dict:
     row = {c: 0 for c in loot_tables.CONDITION_COLUMNS}
@@ -1102,6 +1114,97 @@ def _loot_of(file_name: str) -> tuple[dict, list[L.LootDecl]]:
     finally:
         registry.stop_provenance()
     return merged, mine
+
+
+class LootPoolTest(unittest.TestCase):
+    """`loot_pool()` (Dire Maul, WP L): a reference pool no creature row owns, for hand-written rows (a chest)."""
+
+    def setUp(self):
+        self.hammer = _item("dm_hammer", base=5187)
+        self.girdle = _item("dm_girdle")
+        self.fuse = _item("dm_fuse", ladder=HARD_MODE, inventory_type=12)
+        self.exp = _expansion(self.hammer, self.girdle, self.fuse)
+
+    def entry(self, item, tier):
+        return next(t.entry for t in item.tiers if t.tier == tier)
+
+    def test_argument_checks(self):
+        bad = [
+            dict(args=(0, ("a",)), kwargs=dict(tier="normal", why="x")),
+            dict(args=(1700000, ()), kwargs=dict(tier="normal", why="x")),
+            dict(args=(1700000, "a"), kwargs=dict(tier="normal", why="x")),
+            dict(args=(1700000, ("a", "a")), kwargs=dict(tier="normal", why="x")),
+            dict(args=(1700000, ("a",)), kwargs=dict(tier="", why="x")),
+            dict(args=(1700000, ("a",)), kwargs=dict(tier="normal", why=" ")),
+            dict(args=(1700000, (5,)), kwargs=dict(tier="normal", why="x")),
+        ]
+        for case in bad:
+            with self.subTest(case=case), self.assertRaises(L.LootDeclarationError):
+                L.loot_pool(*case["args"], **case["kwargs"])
+
+    def test_one_declaration_per_pool(self):
+        with self.assertRaises(registry.DuplicateIdError):
+            _declare(
+                (L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="normal", why="a")),
+                (L.loot_pool, (1700000, ("dm_girdle",)), dict(tier="normal", why="b")),
+            )
+
+    def test_the_pool_is_one_equal_chance_group_at_the_declared_tier(self):
+        decls = _declare(
+            (L.loot_pool, (1700000, ("dm_hammer", "dm_girdle")), dict(tier="normal", why="Rhahk'Zor")),
+            (L.loot_pool, (1700001, ("dm_hammer", "dm_girdle")), dict(tier="heroic", why="Rhahk'Zor")),
+            (L.loot_pool, (1700002, ("dm_fuse",)), dict(tier="heroic_hm", why="Hard mode")),
+        )
+        plan = _build(decls, self.exp)
+        self.assertEqual(plan.errors, [])
+        self.assertEqual(plan.groups, {})
+        self.assertEqual([r["Item"] for r in plan.references[1700000]], [5187, self.entry(self.girdle, "normal")])
+        self.assertEqual([r["Item"] for r in plan.references[1700001]],
+                         [self.entry(self.hammer, "heroic"), self.entry(self.girdle, "heroic")])
+        self.assertEqual([r["Item"] for r in plan.references[1700002]], [self.entry(self.fuse, "heroic_hm")])
+        for rows in plan.references.values():
+            for row in rows:
+                self.assertEqual((row["Chance"], row["GroupId"], row["MinCount"], row["MaxCount"], row["LootMode"],
+                                  row["Reference"], row["QuestRequired"]), (0, 1, 1, 1, 1, 0, 0))
+        self.assertEqual(plan.references[1700001][0]["Comment"], "Rhahk'Zor pool - Stock dm_hammer (Heroic)")
+
+    def test_rules(self):
+        plan = _build(_declare(
+            (L.loot_pool, (1699999, ("dm_hammer",)), dict(tier="normal", why="a")),
+            (L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="mythic", why="b")),
+            (L.loot_pool, (1700001, ("dm_nothing",)), dict(tier="normal", why="c")),
+            (L.boss_loot, (643, ("dm_hammer", "dm_girdle")), dict(tier="normal", picks=2, reference=1700002)),
+            (L.loot_pool, (1700002, ("dm_girdle",)), dict(tier="normal", why="d")),
+        ), self.exp)
+        self.assertTrue(any("outside source/ids.yaml's loot_reference block" in e for e in plan.errors), plan.errors)
+        self.assertTrue(any("has no tier 'mythic'" in e for e in plan.errors), plan.errors)
+        self.assertTrue(any("not a resolved item() key" in e for e in plan.errors), plan.errors)
+        self.assertTrue(any("already another" in e for e in plan.errors), plan.errors)
+
+    def test_a_pool_and_its_removal_do_not_mix(self):
+        plan = _build(_declare(
+            (L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="normal", why="a")),
+            (L.remove_reference_pool, (1700000,), dict(why="x")),
+        ), self.exp)
+        self.assertTrue(any("is a declared list's" in e for e in plan.errors), plan.errors)
+
+    def test_rendering_is_one_delete_and_insert_and_silent_after_import(self):
+        plan = _build(_declare(
+            (L.loot_pool, (1700000, ("dm_hammer", "dm_girdle")), dict(tier="normal", why="Rhahk'Zor")),
+        ), self.exp)
+        out = loot_tables.render(plan, [], [])
+        self.assertEqual(out.references, [1700000])
+        self.assertIn("DELETE FROM `reference_loot_template` WHERE `Entry` = 1700000;", out.blocks[0])
+        self.assertIn("INSERT INTO `reference_loot_template`", out.blocks[0])
+        again = loot_tables.render(plan, [], plan.references[1700000])
+        self.assertEqual((again.blocks, again.references), ([], []))
+
+    def test_live_check_accepts_a_declared_pool_in_the_block(self):
+        plan = _build(_declare(
+            (L.loot_pool, (1700000, ("dm_hammer",)), dict(tier="normal", why="a")),
+        ), self.exp)
+        loot_tables.check_live(plan, [], plan.references[1700000], IDS_CFG)
+        self.assertEqual(plan.errors, [])
 
 
 class DeadminesSourceTest(unittest.TestCase):

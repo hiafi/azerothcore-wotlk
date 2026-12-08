@@ -404,6 +404,21 @@ class SpawnMaskTest(unittest.TestCase):
         self.assertNotIn("1729", out.spawn_blocks[0])
         self.assertIn("2 normal_only_creatures spawn(s)", "\n".join(out.notes))
 
+    def test_a_hidden_spawn_stays_hidden_on_heroic(self):
+        """spawnMask 0 (a rework's hand rev retiring a stock spawn) must not become `0 | 2`, a heroic-only spawn."""
+        creatures = {**self.CREATURES, **_spawns((14, 11445, 36, 0), (15, 11445, 36, 0))}
+        objects = {**self.OBJECTS, **_spawns((52, 16399, 36, 0))}
+        out = self._expand(spawns={"creature": creatures, "gameobject": objects})
+        self.assertEqual(out.errors, [])
+        creature, gameobject = out.spawn_blocks
+        self.assertIn("`id` IN (\n    644, 1729\n) AND `guid` IN (\n    10, 11\n);", creature)
+        self.assertNotIn("11445", creature)
+        self.assertEqual(gameobject.split("`guid` IN (")[1].split(")")[0].split(), ["50"])
+        notes = "\n".join(out.notes)
+        self.assertIn("2 of 6 creature spawn(s) to set, 1 game event spawn(s) left normal-only, "
+                      "2 hidden (spawnMask 0) spawn(s) left hidden", notes)
+        self.assertIn("1 hidden (spawnMask 0) spawn(s) left hidden", notes)
+
     def test_event_spawns_opt_in(self):
         out = self._expand(_heroic(event_spawns=True))
         self.assertIn("644, 1729, 15000", out.spawn_blocks[0])

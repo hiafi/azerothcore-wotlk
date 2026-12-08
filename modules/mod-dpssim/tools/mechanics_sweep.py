@@ -495,11 +495,112 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": {474, 475}, "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 64000, "default_cycles": 1,
     },
+    "dire-maul-east-shapes": {
+        # Dire Maul WP G1-E (HANDOFF §3.9 rows 1-4; tags in mod-boss-mechanics src/MechanicDrill.h kDmeTag*, 480-509):
+        # five 60 s cycles (`--programs dire-maul-east-shapes:5 --duration 300`). Cycle 0, Zevrim heroic: Zone/480 a
+        # pool tick (2), Zone/481 a root lane through a non-tank, Zone/483 a Bloodroot wall tick (2), Zone/484 the
+        # stand-in fed in a pool (OffSpot on its tank, a tick a second: 2); Zone/482 the tank's own lane is reported
+        # (FF flag 20: the parked tank eats it by design). Cycle 1, Hydrospawn: Soak/486 a normal spout short (3 a run:
+        # at most 1), Zone/487 the normal wave, Zone/488 the geysers, Zone/489 Riptide, Soak/490 a heroic one-seat
+        # spout short (25 a run: 2), Zone/491 a heroic wave; HoldStill/492 a rider moving in its flight (the launch's
+        # stand-in) is reported. Cycle 2, Lethtendris: Spread/493 the ranged Spread (a tick a second: 2), Zone/494 Blast
+        # Wave at the Web, Zone/495 her within 15 yd of the Web (OffSpot on her tank, a tick a second: 2); 496 the Park
+        # donut nobody is eligible for. Cycles 3 and 4, Alzzin's hard mode: reported only (498-504). Every gated pool
+        # takes any member, the tank included: barred on the reference members too. To be set on the first sweep.
+        "gated": {480: 2, 481: 1, 483: 2, 484: 2, 487: 1, 488: 1, 489: 1, 491: 1, 493: 2, 494: 1, 495: 2},
+        "reported": {482, 492, 496, 498, 499, 500, 501, 502, 503, 504},
+        "cross_specs": 3,
+        "references": {480: 2, 481: 1, 483: 2, 484: 2, 487: 1, 488: 1, 489: 1, 491: 1, 493: 2, 494: 1, 495: 2},
+        "group": {486: 1, 490: 2},
+        "cycle_ms": 60000, "default_cycles": 5,
+    },
+    "dire-maul-pimgib": {
+        # Dire Maul WP G1-E, §3.9 row 3 (Lethtendris LT1, LT5): a descriptor program drill: one Drill Add ignored for
+        # 20 s (phase 1), then the DPS's first target for 20 s (phase 2). No ledger tag: judged by the index's
+        # descriptor counters, so it gates nothing here. One run is 40 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 44000, "default_cycles": 1,
+    },
+    "dire-maul-west-shapes": {
+        # Dire Maul WP G1-W (HANDOFF §3.9 rows 5-9; tags in mod-boss-mechanics src/MechanicDrill.h kDmwTag*, 510-549):
+        # five 60 s cycles (`--programs dire-maul-west-shapes:5 --duration 300`). Cycle 0, Tendris heroic: Zone/511
+        # Trample, Zone/512 Entangle, Zone/513 the Protector's Trample, Soak/514 a one-seat seed short (12 a run, held
+        # 2 s: 2); Zone/510 the bed's Park circle nobody is eligible for is reported (it never posts). Cycle 1,
+        # Illyanna: Zone/520 a trap set off, Zone/521 Sic 'Em, Zone/522 Volley (a tick a second: 2), Zone/523 Ferra's
+        # charge (any member, the tank too). Cycle 2, Kalendris: Spread/528 the Spread on the ranged and healers (a tick
+        # a second: 2), Zone/529 a Pain jump (a member within 12 yd of a carrier), Stack/530 a carrier outside 10 yd of
+        # him (a tick: 2). Cycle 3, the Prince: Soak/536 a stream short (5 a run, held 5 s: 2), Quiet/537 Counterspell,
+        # Zone/538 Flame Sweep (a cone that hits the tank too, R2 B), Zone/539 Frost Lance (through his tank: the tank
+        # sidesteps), Zone/540 Arcane Step. Cycle 4, Immol'thar's hard mode: reported only (544-547). To be set on the
+        # first sweep.
+        "gated": {511: 1, 512: 1, 513: 1, 520: 1, 521: 1, 522: 2, 523: 1, 528: 2, 529: 1, 530: 2, 537: 1, 538: 1,
+                  539: 1, 540: 1},
+        "reported": {510, 544, 545, 546, 547},
+        "cross_specs": 3,
+        "references": {511: 1, 512: 1, 513: 1, 520: 1, 521: 1, 522: 2, 523: 1, 528: 2, 529: 1, 530: 2, 537: 1,
+                       538: 1, 539: 1, 540: 1},
+        "group": {514: 2, 536: 2},
+        "cycle_ms": 60000, "default_cycles": 5,
+    },
+    "dire-maul-die-together": {
+        # Dire Maul WP G1-W, §3.9 row 6 (Illyanna IR11 heroic Die Together; F42): a descriptor program drill: a Drill
+        # Add (Ferra) and a Drill Caster (Illyanna) on the plain order for 4 s (phase 1), then a kill-together group
+        # leveled within 10% and evened at 2% (phase 2) for 30 s. No ledger tag: judged by the index's descriptor
+        # counters, so it gates nothing here. One run is 34 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 38000, "default_cycles": 1,
+    },
+    "dire-maul-kalendris": {
+        # Dire Maul WP G1-W, §3.9 row 7 (Kalendris MK1, MK4, MK8 heroic; F44, F46): a descriptor program drill: Magic
+        # Affliction (the Pain) on two members every 12 s, its dispel held near a Pain-free player (phase 1), always
+        # (phase 2, Shadowform) and away from the Magister (phase 3, a Drill Add the weapon users take while the spell
+        # users stay on the owner). No ledger tag: judged by the index's descriptor counters. 48 s plus the 4 s gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 52000, "default_cycles": 1,
+    },
+    "dire-maul-north-shapes": {
+        # Dire Maul WP G1-N (HANDOFF §3.9 rows 10-16; tags in mod-boss-mechanics src/MechanicDrill.h kDmnTag*,
+        # 550-639): eight 60 s cycles (`--programs dire-maul-north-shapes:8 --duration 480`). Cycle 0, Mol'dar heroic:
+        # Zone/550 the Door (a judge, a tick a second: 2), Zone/551 Shield Charge, Zone/552 the chained lanes, Hide/553
+        # the marked player outside a pillar's shadow, Zone/554 Shield Bash. Cycle 1, Kreeg: Soak/558 a mug short (8 a
+        # run: 2), Zone/559 Booze Spit, Zone/560 Whirlwind, RunOut/561 Volatile Rum, Zone/562 the Firewater puddle and
+        # Zone/563 the lit Spit (ticks: 2). Cycle 2, Fengus: Zone/568 a catch on the chased (ticks: 2), Zone/569 Shield
+        # Charge. Cycle 3, Slip'kik: Zone/576, 577, 579 a trap set off, Zone/578 the fire patch and Zone/580 a wire
+        # (ticks: 2), Zone/581 Shield Charge, Zone/583 the Yank's line through a trap or wire (the judge; the drawn
+        # Yank Zone/582 is reported), Zone/584 Gotcha. Cycle 4, Kromcrush: Zone/588 Smash 'Em, Zone/589 Flamestrike,
+        # Zone/590 Mortal Cleave, Zone/591 the little one caught (ticks: 2), Zone/592 a Reaver's Cleave, Zone/593 a
+        # Shout, Zone/594 the patch (ticks: 2), Cast/595 an order nobody kicked (3 a run: 1). Cycle 5, Gordok:
+        # Zone/600-602, Zone/603 the patch (ticks: 2), Zone/604-609 the tag team beats, RunOut/611 the Pain burst,
+        # Spread/612 the tag team's Spread (ticks: 2), Cast/613 a set-up nobody kicked (2 a run: 1). Cycles 6 and 7,
+        # Da Court (the King's hard mode): reported only (616-636). 610 is live only. To be set on the first sweep.
+        "gated": {550: 2, 551: 1, 552: 1, 553: 1, 554: 1, 559: 1, 560: 1, 561: 1, 562: 2, 563: 2, 568: 2, 569: 1,
+                  576: 1, 577: 1, 578: 2, 579: 1, 580: 2, 581: 1, 583: 1, 584: 1, 588: 1, 589: 1, 590: 1, 591: 2,
+                  592: 1, 593: 1, 594: 2, 600: 1, 601: 1, 602: 1, 603: 2, 604: 1, 605: 1, 606: 1, 607: 1, 608: 1,
+                  609: 1, 611: 1, 612: 2},
+        "reported": {582, 616, 617, 618, 619, 620, 621, 622, 623, 624, 625, 626, 627, 628, 629, 630, 631, 632, 633,
+                     634, 635, 636},
+        "cross_specs": 3,
+        "references": {550: 2, 551: 1, 552: 1, 553: 1, 554: 1, 559: 1, 560: 1, 561: 1, 562: 2, 563: 2, 568: 2,
+                       569: 1, 576: 1, 577: 1, 578: 2, 579: 1, 580: 2, 581: 1, 583: 1, 584: 1, 588: 1, 589: 1,
+                       590: 1, 591: 2, 592: 1, 593: 1, 594: 2, 600: 1, 601: 1, 602: 1, 603: 2, 604: 1, 605: 1,
+                       606: 1, 607: 1, 608: 1, 609: 1, 611: 1, 612: 2},
+        "group": {558: 2, 595: 1, 613: 1},
+        "cycle_ms": 60000, "default_cycles": 8,
+    },
+    "dire-maul-kromcrush": {
+        # Dire Maul WP G1-N, §3.9 row 14 (Kromcrush CK1, CK2, CK7 heroic; F76): a descriptor program drill: a Drill
+        # Caster (Kromcrush) and squad Drill Adds, the squads first (phase 1), then the 12% hold (phase 2: he is held
+        # while a squad member stands within 60 yd). No ledger tag: judged by the index's descriptor counters, so it
+        # gates nothing here. One run is 48 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 52000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
-                      "stockade-duels"}
+                      "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
+                      "dire-maul-kromcrush"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

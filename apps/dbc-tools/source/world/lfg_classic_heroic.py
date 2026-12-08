@@ -113,3 +113,14 @@ lfg_heroic(327, normal=324, group=CLASSIC_HEROIC)  # Uldaman - Temple of the Kee
 # heroic bind for the five encounter rows.
 lfg_override(12, faction=-1)
 lfg_heroic(328, normal=12, group=CLASSIC_HEROIC)  # Stormwind Stockade
+
+# Dire Maul (map 429, the Dire Maul build, WP-H): three sections of one 5-player heroic map, each a heroic entry of its
+# normal row (34, 36 and 38 are stock; both factions, no lfg_override needed) that copies the normal row's start and
+# completes on the heroic copy of the section's last boss: the heroic Alzzin the Wildshaper (the stock final boss 346
+# of entry 34), the heroic Immol'thar (entry 36 after FD-DM's `lfg_override(36, last_encounter=349)` in
+# source/world/lfg_classic_sections.py, was the Prince 361) and the heroic King Gordok (368, entry 38). One map, one
+# instance, one heroic lock for all three (a player who ran East heroic today is bound to the same instance for West
+# and North).
+lfg_heroic(329, normal=34, group=CLASSIC_HEROIC)  # Dire Maul - East
+lfg_heroic(330, normal=36, group=CLASSIC_HEROIC)  # Dire Maul - West
+lfg_heroic(331, normal=38, group=CLASSIC_HEROIC)  # Dire Maul - North

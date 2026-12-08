@@ -221,6 +221,14 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
     the item at 1%; the heroic lootid group G holds the item at 2% (LootMode 1) plus a grouped reference row at 8%
     (LootMode 2). A hard mode kill has both loot-mode bits, so both rows survive the filter and one roll takes
     2% + 8% = 10%; a plain heroic kill keeps only the 2% row.
+- `loot_pool(reference, items, tier=, why=)` declares a `reference_loot_template` pool of equal-chance `item()` keys at
+  one tier that no creature row owns, for hand-written rows to reference: a chest's `gameobject_loot_template` grouped
+  reference row (`Item` = `Reference` = the pool, Chance 0, GroupId >= 1, MinCount = MaxCount = 1; in this core a
+  grouped reference row is an equal-chance member of its group and the pool rolls once). The SQL names no minted item
+  id, so a build whose gear and loot ship in one write run can write chest loot before the ids exist (Dire Maul's yield
+  chests, hard mode caches and Gordok Tribute: `source/items/dire_maul_loot.py`, `rev_loot_dire_maul.sql`). Ids come
+  from the `loot_reference` block; a pool nothing references is a boot error, so the loot test pins every pool to its
+  users.
 - Replay note: the replayed loot rows omit columns an INSERT left out; `loot_tables.load_live` fills the schema
   defaults so a declared row compares equal to the live one.
 
@@ -365,6 +373,9 @@ and the Item.dbc merge before they are used) and in the full run's SQL and patch
   as on the hard mode ladders). The reused stock pieces are `like=` copies with the stock name and look, the stock
   entries untouched; the sets code needed no change for 3 slots, 4 tiers and no Normal tier. A Zealot's token on a
   normal loot list is an ERROR by design.
+- **Ring pieces (Dire Maul gear):** the `item_set()` piece check uses `PIECE_SLOTS` (`ARMOR_SLOTS` plus 11 finger);
+  tokens keep `ARMOR_SLOTS`. The server counts pieces by `itemset`, so one set ring worn twice (or two of its tiers)
+  completes a set alone: a set ring passes `unique_equip=True`.
 - **Stock spell moved onto potency:** an id owned by `source/spells/*.csv` becomes a DSL `spell()` in `source/items/` by
   deleting its csv row (one owner per spell). The potency shape lint (`lint.check_percent_field_potency`) only lets a
   non-damage/heal/absorb effect carry potency if its (spell id, effect index) is in `_POTENCY_FLAT_BONUS_SPELLS`
