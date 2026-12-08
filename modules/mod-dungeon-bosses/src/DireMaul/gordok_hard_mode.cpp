@@ -28,8 +28,8 @@
  *                   the farthest player (tag 637, live only) and the drag to 2.5 yd in front of him: 30% times
  *                   KingDamageMult; every armed web trap on the drag is sprung on them (90% and D13's root each; the
  *                   trap detonated so D13 removes it and its wires). Wires crossed by the drag are D13's poll.
- *   HM16 sudden     from 365 s (R1 B: the spec's 245 s, retuned; the report's rule 18 numbers): "Da king not lose! Da
- *                   death       king get ANGRY!" and 10% more damage at once and every 10 s (fight.SetExtraDamagePct).
+ *   HM16 sudden     from the spec's 245 s (R15 B; was 365 s under R1 B): "Da king not lose! Da king get ANGRY!" and
+ *   death           10% more damage at once and every 10 s (fight.SetExtraDamagePct).
  *
  * Callbacks (rule 11): the burn's OnHit only queues; OnUpdate does the rest. Units come from fight.Summon (D15
  * despawns them); handles go to fight.Track (D15 cancels them); OnEnd cancels the henchmen's runs and shows the

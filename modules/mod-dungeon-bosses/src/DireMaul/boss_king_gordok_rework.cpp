@@ -61,6 +61,7 @@
 #include "Player.h"
 #include "Random.h"
 #include "ScriptedCreature.h"
+#include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
@@ -93,9 +94,11 @@ namespace
     float constexpr kJumpSpeedXY = 25.f;
     float constexpr kJumpSpeedZ = 10.f;
     float constexpr kChargeSpeed = 42.f;
+    float constexpr kLaneStartSlackYd = 2.f;     // farther than this from a lane's start at its charge: set back
     uint32 constexpr kStandStateSit = 1;    // UNIT_STAND_STATE_SIT (stock row 20: Set Bytes1 1)
     uint32 constexpr kOogFactionCheckMs = 5000;
     uint32 constexpr kLookStalkerMs = 3000;
+    float constexpr kMizzleSearchYd = 150.f;    // his summon spot to the throne end of his path: about 115 yd
 
     Milliseconds Ms(uint64 ms)
     {
@@ -237,6 +240,7 @@ private:
         float base = 0.f;
         uint32 step = 0;
         uint64 nextAt = 0;              // the next step's registration (the last one's resolve: the end)
+        std::vector<MechanicHandle> cones;  // the latest step's cones (the only ones not yet resolved)
     };
 
     struct SetUpRec
@@ -274,6 +278,7 @@ private:
         ObjectGuid target;
         Position spot;
         Position end;
+        Position from;                  // where the lane was drawn from (No One Spared, Burning Path)
         bool pained = false;
         bool bursts = false;
         uint64 resolveAt = 0;
@@ -524,6 +529,10 @@ public:
         if (_held == hold)
             return;
         _held = hold;
+        // R-1-GK M-1: a Royal Whirl outlasts the round's 5 s call (6.5 s); the hold ends it so it never runs into
+        // the round (rooted under the beat-1 leap, cones on top of the round's beats).
+        if (hold && _whirl.active)
+            EndWhirl("hold");
         if (!hold && _moveDue < _now + Tune::kResumeAfterHoldMs)
             _moveDue = _now + Tune::kResumeAfterHoldMs;
         Log("hold", hold ? "on" : "off");
@@ -620,10 +629,17 @@ public:
 
     void ChoRushDamaged(Creature* cho, uint32& damage)
     {
-        if (!_engaged || _hardMode)
+        if (!_engaged)
         {
-            if (_hardMode)
-                damage = 0;
+            // R-1-GK N-1: before the King's engage has run (the knock-out guard arms at the tag team's start) he never
+            // dies: a lethal blow leaves him at 1 health.
+            if (damage >= cho->GetHealth())
+                damage = cho->GetHealth() > 1 ? cho->GetHealth() - 1 : 0;
+            return;
+        }
+        if (_hardMode)
+        {
+            damage = 0;
             return;
         }
         if (_koActive)
@@ -985,6 +1001,16 @@ private:
         me->GetMotionMaster()->MoveCharge(x, y, GroundZ(me, x, y, at.GetPositionZ()), kChargeSpeed);
     }
 
+    // R-1-GK N-2: a lane's charge starts where the lane was drawn; he melee-chased during the warning, so he is set
+    // back on the lane's start first when he strayed.
+    void ChargeFrom(Position const& from, Position const& at)
+    {
+        if (me->GetExactDist2d(from.GetPositionX(), from.GetPositionY()) > kLaneStartSlackYd)
+            me->NearTeleportTo(from.GetPositionX(), from.GetPositionY(), from.GetPositionZ(),
+                me->GetAngle(at.GetPositionX(), at.GetPositionY()));
+        ChargeTo(at);
+    }
+
     // KG3 / HM2: the bar, 10 yd on him; Aftershock with it once gained.
     uint32 StartStomp(bool fromRotation)
     {
@@ -1057,6 +1083,7 @@ private:
 
     void WhirlStep(uint32 warnMs)
     {
+        _whirl.cones.clear();
         for (uint32 c = 0; c < Tune::kWhirlCones; ++c)
         {
             Position apex = _whirl.at;
@@ -1066,7 +1093,25 @@ private:
             Hit(ref, Pct(Tune::kHardModeBeatPct), kSchoolPhysical, SPELL_WHIRL_HIT).Within(_bounds)
                 .Tag(TAG_ROYAL_WHIRL);
             Track(ref.Handle());
+            if (ref.Handle())
+                _whirl.cones.push_back(ref.Handle());
         }
+    }
+
+    // Ends a running Royal Whirl now: its bar stopped, its unresolved cones canceled, his root released.
+    void EndWhirl(char const* why)
+    {
+        if (!_whirl.active)
+            return;
+        if (Spell* bar = me->GetCurrentSpell(CURRENT_GENERIC_SPELL))
+            if (bar->GetSpellInfo()->Id == SPELL_WHIRL_BAR)
+                me->InterruptSpell(CURRENT_GENERIC_SPELL, false);
+        for (MechanicHandle const& handle : _whirl.cones)
+            Mechanic::Cancel(me, handle);
+        uint32 const step = _whirl.step;
+        _whirl = WhirlRec();
+        me->SetControlled(false, UNIT_STATE_ROOT);
+        Log("royal-whirl-ended", Acore::StringFormat("why={} step={}", why, step));
     }
 
     void UpdateWhirl()
@@ -1087,6 +1132,11 @@ private:
     // HM9 (and KG8's leap): he leaps to the player's spot now; 10 yd there.
     uint32 LeapStomp(ObjectGuid wanted)
     {
+        if (_whirl.active)      // rooted mid-Whirl: no jump (R-1-GK M-1; the hold ends a Whirl, this is the guard)
+        {
+            Log("leap-refused", "whirl");
+            return 0;
+        }
         Player* target = PlayerOf(wanted);
         if (!target)
             target = RandomPlayer();
@@ -1496,6 +1546,7 @@ private:
             DireMaulRework::kWarningFloorMs));
         float const pct = Pct(Tune::kBeatPct(_heroic));
         Position const from = me->GetPosition();
+        p.from = from;
         switch (p.form)
         {
             case Form::Shaman:
@@ -1613,7 +1664,7 @@ private:
                 break;
             }
             case Form::Mage:
-                ChargeTo(p.end);
+                ChargeFrom(p.from, p.end);
                 if (p.bursts)
                     for (PatchRec const& patch : _patches)
                         if (Creature* stalker = ObjectAccessor::GetCreature(*me, patch.stalker))
@@ -1624,7 +1675,7 @@ private:
                 _flameLooks.clear();
                 break;
             case Form::Priest:
-                ChargeTo(p.spot);
+                ChargeFrom(p.from, p.spot);
                 if (target)
                 {
                     target->RemoveAurasDueToSpell(SPELL_SPARE_MARK);
@@ -1801,6 +1852,8 @@ private:
                 cho->Respawn();
             return;
         }
+        cho->DeMorph();     // R-1-GK N-4: his own look and weapons again, not his last tag-team form's
+        cho->LoadEquipment(cho->GetOriginalEquipmentId(), true);
         if (won)
         {
             if (cho->IsAIEnabled)
@@ -1954,12 +2007,22 @@ private:
             return;
         if (me->GetFaction() != 35)
             me->SetFaction(35);
+        // R-1-GK N-3: the King's JustDied summons Mizzle (stock row 7); after a restart or a reload with the King DONE
+        // nobody would. Once per helper life: no Mizzle in the hall, he is summoned at the stock spot (his own path and
+        // gossip, King of the Gordok 22799, run as on the kill).
+        if (!_mizzleChecked)
+        {
+            _mizzleChecked = true;
+            if (!me->FindNearestCreature(NPC_MIZZLE, kMizzleSearchYd, true))
+                me->SummonCreature(NPC_MIZZLE, kMizzleX, kMizzleY, kMizzleZ, kMizzleO, TEMPSUMMON_MANUAL_DESPAWN);
+        }
         if (me->GetExactDist2d(me->GetHomePosition().GetPositionX(), me->GetHomePosition().GetPositionY()) < 2.f
             && me->getStandState() != kStandStateSit)
             me->SetStandState(kStandStateSit);
     }
 
     uint32 _factionCheckMs = 0;
+    bool _mizzleChecked = false;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -345,6 +345,38 @@ namespace
             CHECK(!Contains(boss, api));
         // D11's request: the King's hits read Sloshed.
         CHECK(Contains(boss, "218023"));
+        // F-1f fixes (STAGE-R-1-GK). A method's body: its signature to the next closing brace at member depth.
+        auto body = [&boss](char const* signature)
+        {
+            std::size_t const at = boss.find(signature);
+            if (at == std::string::npos)
+                return std::string();
+            std::size_t const end = boss.find("\n    }\n", at);
+            return boss.substr(at, end == std::string::npos ? std::string::npos : end - at);
+        };
+        // M-1: the hold ends a running Royal Whirl (its cones canceled, unrooted); the leap refuses while he whirls.
+        std::string const hold = body("void HoldKing(bool hold) override");
+        CHECK(Contains(hold, "if (hold && _whirl.active)") && Contains(hold, "EndWhirl(\"hold\");"));
+        std::string const endWhirl = body("void EndWhirl(char const* why)");
+        CHECK(Contains(endWhirl, "Mechanic::Cancel(me, handle);") && Contains(endWhirl, "SPELL_WHIRL_BAR")
+            && Contains(endWhirl, "me->SetControlled(false, UNIT_STATE_ROOT);"));
+        CHECK(Contains(body("void WhirlStep(uint32 warnMs)"), "_whirl.cones.push_back(ref.Handle());"));
+        std::string const leap = body("uint32 LeapStomp(ObjectGuid wanted)");
+        CHECK(Contains(leap, "if (_whirl.active)") && leap.find("if (_whirl.active)") < leap.find("LeapTo(spot);"));
+        // N-1: before the engage, a lethal blow on Cho'Rush leaves him at 1 health.
+        std::string const choHit = body("void ChoRushDamaged(Creature* cho, uint32& damage)");
+        CHECK(Contains(choHit, "if (!_engaged)") && Contains(choHit, "cho->GetHealth() - 1"));
+        // N-2: the lane forms' charges start from the warned lane's start.
+        CHECK(Contains(boss, "ChargeFrom(p.from, p.end);") && Contains(boss, "ChargeFrom(p.from, p.spot);"));
+        CHECK(!Contains(boss, "ChargeTo(p.end);") && !Contains(boss, "ChargeTo(p.spot);"));
+        CHECK(Contains(body("void ChargeFrom(Position const& from, Position const& at)"), "NearTeleportTo("));
+        // N-3: Cho'Rush's helper summons Mizzle after a reload with the King DONE (once, when none is in the hall).
+        std::string const kingDead = body("void ApplyKingDead()");
+        CHECK(Contains(kingDead, "FindNearestCreature(NPC_MIZZLE")
+            && Contains(kingDead, "SummonCreature(NPC_MIZZLE, kMizzleX"));
+        // N-4: his own look and weapons after the fight.
+        std::string const restore = body("void RestoreChoRush(bool won)");
+        CHECK(Contains(restore, "cho->DeMorph();") && Contains(restore, "GetOriginalEquipmentId()"));
         // The S0 list names this file.
         bool listed = false;
         for (char const* f : DireMaulRework::kBossFiles)

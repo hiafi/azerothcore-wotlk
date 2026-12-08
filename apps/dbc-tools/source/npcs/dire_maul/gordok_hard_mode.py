@@ -179,7 +179,7 @@ yank_trap_hit_218343 = spell(
 
 sudden_look_218344 = self_visual(
     SPELL_SUDDEN_LOOK, 'Sudden Death', HM_SUDDEN,
-    f'{_D15H}, HM16: the King\'s pulse when sudden death begins (365 s, R1 B) and at each +10% step after; the damage '
+    f'{_D15H}, HM16: the King\'s pulse when sudden death begins (245 s, R15 B) and at each +10% step after; the damage '
     'is D15\'s anger aura (SetExtraDamagePct). V HM_SUDDEN (SV 870). Visual only.',
     icon=_ICON_ANGER,
 )

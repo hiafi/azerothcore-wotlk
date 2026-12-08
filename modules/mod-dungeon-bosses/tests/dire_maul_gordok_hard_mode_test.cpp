@@ -4,8 +4,8 @@
 // ahead, a late round's gap), each round's beats against the henchmen's contracts (D10's Door one beat before its
 // Stomp, D13's spring on beats 9 and 11, D11's round ending on beat 9, D14's wave beats, D12's four chases), the
 // gains and Mortal Strike's rounds, the numbers (HM1, HM13 with D13's GS5 values, at least heroic), sudden death's
-// steps, rule 18 numbers (R1 B: the bot model that places sudden death at 365 s), the Yank's geometry, the leap's
-// pick; plus source checks on gordok_hard_mode.cpp (the factory and the `.dbtest` key, queue-only callbacks, Summon
+// steps, rule 18 numbers (R15 B: sudden death at the spec's 245 s; the kill-time model reported), the Yank's
+// geometry, the leap's pick; plus source checks on gordok_hard_mode.cpp (the factory and the `.dbtest` key, queue-only callbacks, Summon
 // only through the fight, no cooldown API, no loot or kill-slot writes, no East or West state, the knights' AI) and
 // that D15's and the henchmen's files name no D15H id.
 #include "DireMaulKitLogic.h"
@@ -153,6 +153,9 @@ namespace
     void TestClock()
     {
         CHECK(Tune::kBeatMs == 2500 && Tune::kCallLeadMs == 5000);
+        // R-1-GK M-1: a Royal Whirl (6.5 s) outlasts the call's lead, so the call's hold must end one (D15's
+        // HoldKing, pinned in dire_maul_gordok_test).
+        CHECK(GK::RoyalWhirlMs() > Tune::kCallLeadMs);
         CHECK(Tune::kRoundStartMs[0] == 20000 && Tune::kRoundStartMs[1] == 65000);
         CHECK(Tune::kRoundStartMs[2] == 115000 && Tune::kRoundStartMs[3] == 185000);
         CHECK(RoundFixedMs(0) == 20000 && RoundFixedMs(1) == 22500 && RoundFixedMs(2) == 0 && RoundFixedMs(3) == 30000);
@@ -317,7 +320,7 @@ namespace
 
     void TestSudden()
     {
-        CHECK(Tune::kSuddenDeathSpecMs == 245000 && Tune::kSuddenDeathMs == 365000);
+        CHECK(Tune::kSuddenDeathSpecMs == 245000 && Tune::kSuddenDeathMs == 245000);     // R15 B
         CHECK(Tune::kSuddenStepMs == 10000 && Near(Tune::kSuddenStepPct, 10.f));
         CHECK(Near(SuddenExtraPct(0), 10.f) && Near(SuddenExtraPct(9999), 10.f));
         CHECK(Near(SuddenExtraPct(10000), 20.f) && Near(SuddenExtraPct(95000), 100.f));
@@ -326,7 +329,7 @@ namespace
         CHECK(Near(GK::KingDamageMult(SuddenExtraPct(0), 0), 1.1f, 0.001f));
     }
 
-    // ---- rule 18 numbers (R1 B) -------------------------------------------------------------------------------------
+    // ---- rule 18 numbers (R15 B: hard modes are human-only; the bot numbers are reported, not tuned to) -------------
 
     void TestRule18()
     {
@@ -343,16 +346,17 @@ namespace
         std::printf("rule 18: spec group kill %.1f s, bots %.1f s, bots at 85%% %.1f s, sudden %u s (spec %u s)\n",
             double(spec) / 1000.0, double(bots) / 1000.0, double(margin) / 1000.0, Tune::kSuddenDeathMs / 1000,
             Tune::kSuddenDeathSpecMs / 1000);
-        // The spec's group kills inside the spec's kill window (215-245 s): the spec's clock holds for it.
-        CHECK(spec > 215000 && spec < Tune::kSuddenDeathSpecMs);
-        // Bots would kill about 81 s into the spec's sudden death (+90% by then): the window fails R1 B.
-        CHECK(bots > Tune::kSuddenDeathSpecMs + 60000);
+        // The spec's group kills inside the spec's kill window (215-245 s), about 16 s before sudden death (R15 B).
+        CHECK(spec > 215000 && spec < Tune::kSuddenDeathMs);
+        CHECK(Tune::kSuddenDeathMs - spec < 20000);
+        // Bots would kill about 81 s into sudden death (+90% by then). R15 B accepts it: bots never arm Da Court.
+        CHECK(bots > Tune::kSuddenDeathMs + 60000);
         CHECK(bots > 325000 && bots < 328000);
-        // The retune: sudden death after the bots' kill at 85% (a 15% margin), rounded up to 5 s.
         CHECK(margin > 360000 && margin < 362000);
-        CHECK(Tune::kSuddenDeathMs >= margin && Tune::kSuddenDeathMs < margin + 5000);
         CHECK(Tune::kSuddenDeathMs % 5000 == 0);
-        // Keeping 245 s would need about 225,000 health (below heroic's 350,000): never.
+        // Sudden death starts after the final round's nominal end (the kill window opens first).
+        CHECK(Tune::kSuddenDeathMs > RoundNominalEndMs(kRoundCount - 1));
+        // Bots by 245 s at 85%: below heroic's health, reported for the record (R15 B).
         std::uint64_t const dmgBy245 = std::uint64_t(Model::kBotGroupDps) * Model::kUptimePct * Model::kMarginPct
             * (Model::DamageMsBeforeKillWindow() + (Tune::kSuddenDeathSpecMs - RoundNominalEndMs(3)
             - Model::kRetargetMs)) / 10000 / 1000;

@@ -43,7 +43,7 @@
  *                            steps 1.5 s apart each turned 45 degrees the same way; he stands still throughout. Tag
  *                            619. Returns RoyalWhirlMs() (6,500 ms). Refused while he casts.
  *   KING_MOVE_LEAP_STOMP     he leaps to targets[0]'s spot now (else a random fight player's); 10 yd there, 2 s
- *                            warning. Tag 623. Returns 2,000 ms.
+ *                            warning. Tag 623. Returns 2,000 ms. Refused while a Royal Whirl roots him.
  *   KING_MOVE_STOMP_LOOK     his stomp pose and dust only (no shape): the package draws the Door's full Stomp through
  *                            Mol'dar's move. Returns 500 ms.
  * A move returns 0 when refused (not engaged, an unknown id, he is casting for the two bars, nobody to aim at). The
@@ -140,7 +140,8 @@ namespace DireMaulGordok
         virtual bool GainMove(uint32 move, bool quiet = false) = 0;
         virtual bool Gained(uint32 move) const = 0;
         // Holds his rotation (true) until released (false): no new Charge, Stomp or Whirl of his own; a move already
-        // running finishes. A rotation move overdue at the release waits 2 s. D15 releases it at the end.
+        // running finishes, except a Royal Whirl, which the hold ends at once (bar, unresolved cones and root; R-1-GK
+        // M-1). A rotation move overdue at the release waits 2 s. D15 releases it at the end.
         virtual void HoldKing(bool hold) = 0;
         virtual bool KingHeld() const = 0;
         // Mortal Strike on the tank (ruling 108: during the rounds only in round 3). On from the pull; D15 resets it.

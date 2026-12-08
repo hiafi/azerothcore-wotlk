@@ -3,15 +3,15 @@
  * tests/dire_maul_gordok_hard_mode_test.cpp). Spec docs/dungeons/dire-maul-3-north.md "Hard mode" (1426-1570) and the
  * Build spec's hard mode rows HM1-HM16 (1640-1710); hub rulings 95, 99, 101, 102, 104, 106, 107, 108, 110, 111; handoff
  * .agents/plans/dire-maul-build/dire-maul-build.HANDOFF.md section 3.5 D15H, 3.6, 3.7, section 7 #26 A, #31 and the
- * user rulings of section 10 (R1 B: every window beatable at bot throughput, a retune with a margin where the spec's
- * number fails; R2 B: mechanics include the tank). The engine half is gordok_hard_mode.cpp (the package D15's King
- * asks for at an armed pull, GordokFight.h).
+ * user rulings of section 10 (R2 B: mechanics include the tank; R15 B: sudden death at the spec's 245 s, since hard
+ * modes are human-only and R1 B's bot retune does not apply). The engine half is gordok_hard_mode.cpp (the package
+ * D15's King asks for at an armed pull, GordokFight.h).
  *
  * What lives here: the spell ids (inside DireMaulRework::kSpellsDaCourt; apps/dbc-tools source/npcs/dire_maul/
  * gordok_hard_mode.py declares the same ids), the five knights (301735-301739 of D15 / D15H's 301730-301749), their
  * posts round the challenge circle (navmesh, 2026-12-07), G1-N's Da Court tags this package registers, the clock of
  * rounds and each round's beats, every percent and timer (`namespace Tune`, rule 24), the Yank's geometry, sudden
- * death and the rule 18 bot model that sets its start (R1 B).
+ * death and the rule 18 model of the kill times (R15 B: reported only; sudden death is the spec's).
  *
  * Frame: +x north, +y west (WoW's own). The circle is GordokLogic.h's: 35 yd round (832.5, 483.0), section 7 #26 A.
  */
@@ -206,7 +206,7 @@ namespace DireMaulCourt
         std::uint32_t constexpr kYankLandSlackMs = 150;             // the landing's hits this long after the flight
 
         // ---- HM16 sudden death ----
-        std::uint32_t constexpr kSuddenDeathSpecMs = 245000;        // the spec's start (R1 B: retuned below)
+        std::uint32_t constexpr kSuddenDeathSpecMs = 245000;        // the spec's start (R15 B: the built one too)
         std::uint32_t constexpr kSuddenStepMs = 10000;
         float constexpr kSuddenStepPct = 10.f;                      // "10% more every 10 sec"
 
@@ -350,7 +350,7 @@ namespace DireMaulCourt
         return std::min(pct, float(DireMaulGordok::Tune::kAngerCeilingPct));
     }
 
-    // ---- rule 18 numbers (R1 B): the bot model that places sudden death ---------------------------------------------
+    // ---- rule 18 numbers: the kill-time model (R15 B: reported only, sudden death stays the spec's) -----------------
     //
     // The King is targetable outside the rounds only (ruling 110): 0-20, 40-65, 87.5-115, 164-185 s and from 215 s.
     // Each window loses the bots' retarget (2 s) and the King's own moves cost a share of uptime (85%). Bots deal half
@@ -416,21 +416,17 @@ namespace DireMaulCourt
             return KillMs(kSpecGroupDps, kUptimePct * 100);
         }
 
-        // The start of sudden death: the bots' kill with the margin, rounded up to 5 s.
-        constexpr std::uint32_t SuddenDeathMs()
-        {
-            std::uint64_t const k = BotKillMs();
-            return std::uint32_t((k + 4999) / 5000 * 5000);
-        }
     }
 
     namespace Tune
     {
-        // R1 B: the spec's 245 s would cost bots about 80 s of rising damage; 460,000 stays (ruling 111, above heroic's
-        // 350,000) and sudden death starts after the bots' kill with the margin.
-        std::uint32_t constexpr kSuddenDeathMs = Model::SuddenDeathMs();
-        static_assert(kSuddenDeathMs == 365000, "the R1 B retune (rule 18 numbers in the D15H report)");
-        static_assert(kSuddenDeathMs > kSuddenDeathSpecMs, "R1 B: later than the spec's, never sooner");
+        // R15 B (user 2026-12-07): the spec's 245 s (was 365 s, R1 B's bot retune). Hard modes are human-only (Da
+        // Court needs Slip'kik's humans-only favor), so bots never meet this clock; a spec-rate group kills about
+        // 16 s before it (Model::SpecKillMs). 460,000 health stays (ruling 111, above heroic's 350,000).
+        std::uint32_t constexpr kSuddenDeathMs = kSuddenDeathSpecMs;
+        static_assert(kSuddenDeathMs == 245000, "R15 B: the spec's sudden death");
+        static_assert(Model::SpecKillMs() < kSuddenDeathMs, "a spec-rate human group kills before sudden death");
+        static_assert(kSuddenDeathMs > RoundNominalEndMs(kRoundCount - 1), "sudden death after the final round");
     }
 
     // ---- HM13 the Yank's geometry -----------------------------------------------------------------------------------
