@@ -84,7 +84,7 @@ namespace
     void TestTuning()
     {
         CHECK(Tune::kBossHealth(Tier::Normal) == 240000 && Tune::kBossHealth(Tier::Heroic) == 340000);
-        CHECK(Tune::kBossHealth(Tier::HardMode) == 360000);           // R1 B (was 650,000)
+        CHECK(Tune::kBossHealth(Tier::HardMode) == 630000);           // R7 (was 650,000, R1 B's 360,000)
         CHECK(Tune::kBossHealth(Tier::HardMode) >= Tune::kBossHealth(Tier::Heroic));
         CHECK(Tune::kEyeHealth(Tier::Normal) == 5000 && Tune::kEyeHealth(Tier::Heroic) == 5000);
         CHECK(Tune::kEyeHealth(Tier::HardMode) == 6000);
@@ -108,8 +108,8 @@ namespace
         CHECK(Tune::kTrampleAfterPortalMs == 4000 && Tune::kTrampleCastMs == 3000 && Tune::kTrampleGapMs == 2000);
         CHECK(Tune::kFrenzyDamagePct(Tier::Normal) == 25.f && Tune::kFrenzyHastePct(Tier::Normal) == 40.f);
         CHECK(Tune::kFrenzyDamagePct(Tier::Heroic) == 30.f && Tune::kFrenzyHastePct(Tier::Heroic) == 50.f);
-        CHECK(Tune::kHeroicLooseGrowthMs == 20000 && Tune::kHardModeGrowthMs == 18000);    // R1 B (was 15 s)
-        CHECK(Tune::kHmChainHoldMs == 60000 && Tune::kHmPartReturnCount == 1);             // R1 B (was 30 s)
+        CHECK(Tune::kHeroicLooseGrowthMs == 20000 && Tune::kHardModeGrowthMs == 17000);    // R7 (was 15 s, R1 B 18)
+        CHECK(Tune::kHmChainHoldMs == 20000 && Tune::kHmPartReturnCount == 1);             // R7 (was 30 s, R1 B 60)
         CHECK(Tune::kPulseEveryMs == 2000 && Tune::kPulsePct == 30.f);
         // Hard mode at least heroic (the spec's list).
         for (auto const& n : { Tune::kSnapPct, Tune::kPortalPct, Tune::kTramplePct, Tune::kGazePct, Tune::kBiteTakenPct,
@@ -200,9 +200,9 @@ namespace
         CHECK(NextChainCrossed(50.f, 1) == 1u);                 // several passed: the next only
         CHECK(!NextChainCrossed(80.f, 1));
         CHECK(!NextChainCrossed(10.f, 5));
-        // The hard mode at 18 s: none at the pull, 12 after 198 s (the spec's "with none it reaches 12").
+        // The hard mode at 17 s: 1 at the pull, 12 after 187 s (the spec's "with none it reaches 12").
         Counts hm = HardModePullCounts();
-        for (std::uint32_t t = Tune::kHardModeGrowthMs; t <= 198000; t += Tune::kHardModeGrowthMs)
+        for (std::uint32_t t = Tune::kHardModeGrowthMs; t <= 187000; t += Tune::kHardModeGrowthMs)
             Grow(hm);
         CHECK(hm[0] == 12);
     }
@@ -329,8 +329,8 @@ namespace
         CHECK(SecondsToBurn(Tune::kBossHealth(Tier::Normal), 1450.f, 0.85f) > 190.f);
         // Each normal chain is 36,000 health: about 15 s at the spec's rate.
         CHECK(Near(SecondsToBurn(Tune::kBossHealth(Tier::Normal) * 15 / 100, 2900.f, 0.85f), 14.6f, 0.2f));
-        // The hard mode (R1 B): 360,000 at the spec's 3,650 net is about 99 s; the bots' half about 198 s.
-        CHECK(Near(SecondsToBurn(Tune::kBossHealth(Tier::HardMode), 3650.f, 1.f), 98.6f, 1.f));
+        // The hard mode (R7): 630,000 at the spec's 3,650 net is about 173 s (the original 650,000 about 178 s).
+        CHECK(Near(SecondsToBurn(Tune::kBossHealth(Tier::HardMode), 3650.f, 1.f), 172.6f, 1.f));
     }
 
     void TestFilePins()

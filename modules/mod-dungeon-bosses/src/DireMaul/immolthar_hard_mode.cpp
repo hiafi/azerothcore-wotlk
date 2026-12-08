@@ -6,7 +6,7 @@
  * (DireMaulChains); the job at a named object is KT-DM's kit (DungeonKitObjectJobs.h, DireMaulRework::ForgeJob).
  *
  * D9 runs the hard mode pull itself (the five Binding Pylons dark, no chain, every part at a count of 1, growth every
- * 18 s, the Summoner's pull yell) and every forged chain's life (ForgeChain: the part off, he is held, 60 s, the 3 s
+ * 17 s, the Summoner's pull yell) and every forged chain's life (ForgeChain: the part off, he is held, 20 s, the 3 s
  * strain, the 70% Chain Snap, the part back at 1, the pylon dark again). The package adds:
  *
  *   IM9 Forge the Chain  a Forge job on every dark pylon while chains are left (the kit's ObjectJobs: a human clicks

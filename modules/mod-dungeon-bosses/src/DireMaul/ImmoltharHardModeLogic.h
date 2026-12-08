@@ -4,8 +4,8 @@
  * Forge the Chain, the Summoners as the supply, IM10 No One Left) and the Build spec's HM column (1064-1129); hub
  * rulings 56, 58, 59, 127; handoff section 3.5 D9H, 3.7, section 7 #15 A, #22 A. The engine half is
  * immolthar_hard_mode.cpp (the package D9's boss_immolthar_rework.cpp builds at an armed pull through
- * ImmoltharFight.h). D9's own hard mode column (the dark pylons at the pull, every part at 1, growth every 18 s, the
- * forged chain's 60 s hold, its strain and its 70% snap) is ImmoltharLogic.h; this header holds only what the package
+ * ImmoltharFight.h). D9's own hard mode column (the dark pylons at the pull, every part at 1, growth every 17 s, the
+ * forged chain's 20 s hold, its strain and its 70% snap) is ImmoltharLogic.h; this header holds only what the package
  * adds: the forge's burn and look, the supply (two Summoners a snapped chain, nine chains), No One Left, the bots'
  * pick of the pylon to name, and the snap emote's count.
  *
