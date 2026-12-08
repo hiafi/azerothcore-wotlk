@@ -235,6 +235,13 @@ namespace DireMaulLethtendris
         return 1.f + Tune::kGorgedScalePerStack * float(std::min(stacks, Tune::kGorgedScaleCapStacks));
     }
 
+    // R13 A: a Pimgib death keeps its loot only when she is not fighting (dead, or never engaged); a death inside her
+    // fight is emptied, and her death fills the corpse that stands then (one Collar roll per fight).
+    constexpr bool PimgibDeathKeepsLoot(bool herAlive, bool herEngaged)
+    {
+        return !(herAlive && herEngaged);
+    }
+
     // Withdrawal's damage taken bonus (LT7): 50% a stack spent.
     constexpr std::int32_t WithdrawalPct(std::uint32_t spent)
     {

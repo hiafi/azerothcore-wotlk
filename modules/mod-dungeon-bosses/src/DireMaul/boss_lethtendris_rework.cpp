@@ -41,8 +41,10 @@
 #include "DireMaulTestCommand.h"
 #include "DungeonKit.h"
 #include "DungeonKitFields.h"
+#include "Group.h"
 #include "InstanceScript.h"
 #include "LethtendrisLogic.h"
+#include "LootMgr.h"
 #include "Map.h"
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
@@ -194,10 +196,60 @@ struct boss_lethtendris_rework : public BossAI
         // Her death ends the Flow: a living Pimgib goes (the respawn hold keeps him away while the slot is DONE; her
         // own _JustDied writes DONE, so the backstop's wait for both halves never matters here).
         if (Creature* pimgib = FindPimgib(me))
+        {
             if (pimgib->IsAlive())
                 pimgib->DespawnOrUnsummon();
+            else
+                FillPimgibCorpse(pimgib, killer);
+        }
         StopBeams();
         BossAI::JustDied(killer);
+    }
+
+    // R13 A (R-1-LOOT m2): Pimgib's loot rolls once per fight, on the corpse standing at her death. His deaths while
+    // she fights drop nothing (npc_pimgib_rework::JustDied empties them); this fills the standing corpse once, the way
+    // Unit::Kill does: the group's round robin looter (UpdateLooterGuid, SendLooter), his template's lootid (the heroic
+    // template's on heroic: Creature::InitEntry makes it his template) and his gold. The group roll itself starts when
+    // someone opens the corpse (Player::SendLoot on LOOT_NONE), as for any kill. The corpse timer restarts here.
+    void FillPimgibCorpse(Creature* pimgib, Unit* killer)
+    {
+        if (!pimgib->GetLootMode())
+            return;
+        Player* looter = pimgib->GetLootRecipient();
+        if (!looter || !looter->IsInMap(pimgib))
+            looter = killer ? killer->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+        if (!looter || !looter->IsInMap(pimgib))
+            looter = me->GetLootRecipient();
+        if (!looter || !looter->IsInMap(pimgib))
+        {
+            Log("pimgib-loot", "no looter on the map: the corpse stays empty");
+            return;
+        }
+        Group* group = looter->GetGroup();
+        if (group)
+        {
+            group->UpdateLooterGuid(pimgib, true);
+            if (group->GetLooterGuid() && group->GetLootMethod() != FREE_FOR_ALL)
+                if (Player* next = ObjectAccessor::FindPlayer(group->GetLooterGuid()))
+                    looter = next;
+        }
+        pimgib->SetLootRecipient(looter);
+        Loot& loot = pimgib->loot;
+        loot.clear();
+        if (uint32 const lootId = pimgib->GetCreatureTemplate()->lootid)
+            loot.FillLoot(lootId, LootTemplates_Creature, looter, false, false, pimgib->GetLootMode(), pimgib);
+        loot.generateMoneyLoot(pimgib->GetCreatureTemplate()->mingold, pimgib->GetCreatureTemplate()->maxgold);
+        if (group)
+        {
+            group->SendLooter(pimgib, group->GetLootMethod() != FREE_FOR_ALL ? looter : nullptr);
+            if (!loot.empty())
+                group->UpdateLooterGuid(pimgib);
+        }
+        if (!loot.isLooted())
+            pimgib->SetDynamicFlag(UNIT_DYNFLAG_LOOTABLE);
+        pimgib->SetCorpseRemoveTime(pimgib->GetCorpseDelay());     // his corpse may be 23 s old: a full timer again
+        Log("pimgib-loot", Acore::StringFormat("items={} looter={} lootid={}", loot.items.size(), looter->GetName(),
+            pimgib->GetCreatureTemplate()->lootid));
     }
 
     // A loop bar or the summon finished.
@@ -862,19 +914,31 @@ private:
         return out;
     }
 
-    // A random player of the fight, the tank included; rule 46: not `avoid` while anyone else qualifies.
+    // A random player of the fight on her floor, the tank included; rule 46: not `avoid` while anyone else
+    // qualifies. Rule 5 (R-1-E MINOR-3): nobody off `_floor` (the stair, the floor below), as FightPlayers.
     Player* PickFight(ObjectGuid avoid) const
     {
-        DungeonKit::PickRule rule;
-        rule.nonTank = false;
+        DungeonKit::PickRule anyone;
+        anyone.nonTank = false;
+        ExcludeOffFloor(anyone);
+        DungeonKit::PickRule rule = anyone;
         if (avoid)
             rule.exclude.push_back(avoid.GetRawValue());
         Creature* self = me;
         if (Player* player = DungeonKit::PickPlayer(self, rule))
             return player;
-        DungeonKit::PickRule anyone;
-        anyone.nonTank = false;
         return DungeonKit::PickPlayer(self, anyone);
+    }
+
+    // Every threat-list unit off her floor goes into `rule.exclude` (the floor test FightPlayers uses).
+    void ExcludeOffFloor(DungeonKit::PickRule& rule) const
+    {
+        for (ThreatReference const* ref : me->GetThreatMgr().GetUnsortedThreatList())
+        {
+            Unit* unit = ref->GetVictim();
+            if (unit && !_floor.Contains(DungeonKit::PlaneOf(unit), unit->GetPositionZ()))
+                rule.exclude.push_back(unit->GetGUID().GetRawValue());
+        }
     }
 
     void Track(MechanicHandle handle)
@@ -985,8 +1049,8 @@ private:
 // ---------------------------------------------------------------------------------------------------------------------
 // Pimgib (14349): her half. Channels at the Web (the beams are her script's), never moves or melees, walks back to the
 // Web if knocked off it. Passive out of combat (the group walks past him to reach her); attacked, he pulls her. His
-// death, the cut, is read by her script; she brings him back with Come Back, Pimgib. His stock loot rolls at each death
-// (the corpse the group can loot is the last one; see the D3 report).
+// death, the cut, is read by her script; she brings him back with Come Back, Pimgib. His loot rolls once per fight
+// (R13 A): a death while she fights drops nothing, and her JustDied fills the corpse standing at her death.
 // ---------------------------------------------------------------------------------------------------------------------
 struct npc_pimgib_rework : public ScriptedAI
 {
@@ -1009,6 +1073,17 @@ struct npc_pimgib_rework : public ScriptedAI
         if (Creature* boss = FindLethtendris(me))
             if (boss->IsAlive() && !boss->IsEngaged() && who)
                 boss->EngageWithTarget(who);
+    }
+
+    // R13 A: Unit::Kill filled his loot before this; while she lives and fights, the corpse stays empty (she fills
+    // the one standing at her death, FillPimgibCorpse), so the Collar rolls once per fight, not at every cut.
+    void JustDied(Unit* /*killer*/) override
+    {
+        Creature* boss = FindLethtendris(me);
+        if (!boss || PimgibDeathKeepsLoot(boss->IsAlive(), boss->IsEngaged()))
+            return;
+        me->loot.clear();
+        me->RemoveDynamicFlag(UNIT_DYNFLAG_LOOTABLE);
     }
 
     void UpdateAI(uint32 diff) override

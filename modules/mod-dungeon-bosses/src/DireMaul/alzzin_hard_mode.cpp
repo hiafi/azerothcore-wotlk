@@ -950,15 +950,11 @@ namespace
             Player* tank = boss->GetVictim() ? boss->GetVictim()->ToPlayer() : nullptr;
             if (tank && std::find(pool.begin(), pool.end(), tank) == pool.end())
                 tank = nullptr;
-            Player* a = tank;
-            if (!a)
-            {
-                std::size_t const k = RandBelow(pool.size());
-                a = pool[k];
-            }
+            // AZ17: two random players, the tank included (R-1-E MINOR-7: never the tank by default).
+            Player* a = pool[RandBelow(pool.size())];
             pool.erase(std::remove(pool.begin(), pool.end(), a), pool.end());
             Player* b = pool[RandBelow(pool.size())];
-            // The tank anchors ("the other comes to him"); else the first pick.
+            // The tank anchors when picked ("the other comes to him"); else the first pick.
             bool const swap = BondsAnchor(a == tank, b == tank) == 1;
             Player* anchor = swap ? b : a;
             Player* mover = swap ? a : b;
@@ -981,7 +977,7 @@ namespace
             fight.Track(_bonds->stack);
             ++_bondsCount;
             fight.Log("grove-bonds", Acore::StringFormat("n={} why={} anchor={} mover={} tank={}", _bondsCount, why,
-                anchor->GetName(), mover->GetName(), tank ? 1 : 0));
+                anchor->GetName(), mover->GetName(), (a == tank || b == tank) ? 1 : 0));
             return true;
         }
 

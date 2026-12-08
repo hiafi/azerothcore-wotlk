@@ -281,6 +281,7 @@ private:
         std::size_t next = 0;
         uint64 markAt = 0;
         uint64 resolveAt = 0;
+        uint64 dashUntil = 0;   // the current dash's end: the run ends after the last one (R-1-E MINOR-8)
     };
 
     struct RootState
@@ -844,6 +845,8 @@ public:
             shardAt = node->GetPosition();
             if (despawnNode && node->IsAlive())
                 node->DespawnOrUnsummon();
+            else if (!node->IsAlive())
+                node->DespawnOrUnsummon(Ms(Tune::kNodeCorpseMs));  // manual despawn: the corpse goes on its own
         }
         if (t.grown)
             DropShard(shardAt);
@@ -1160,6 +1163,7 @@ public:
                 Tune::kRunSpeedYdPerSec);
             me->CastSpell(me, SPELL_RUN_LOOK, true);
             _run.resolveAt = 0;
+            _run.dashUntil = _clockMs + RunDashMs(from.GetExactDist2d(to.GetPositionX(), to.GetPositionY()));
         }
         if (_run.resolveAt || _clockMs < _run.markAt)
             return;
@@ -1168,7 +1172,8 @@ public:
             ++_run.next;
         if (_run.next >= _run.lanes.size())
         {
-            EndRun();
+            if (_clockMs >= _run.dashUntil)     // the last dash plays out first
+                EndRun();
             return;
         }
         RunLaneOut const& lane = _run.lanes[_run.next];

@@ -314,13 +314,14 @@ withdrawal_217381 = spell(
     attributes=ATTR0_AURA_IS_DEBUFF | ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
     mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=WITHDRAWAL_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_TAKEN, base_points=0,
-                    die_sides=1, misc_value=_SCHOOL_MASK_ALL, implicit_target_a=TARGET_UNIT_CASTER,
+                    die_sides=0, misc_value=_SCHOOL_MASK_ALL, implicit_target_a=TARGET_UNIT_CASTER,
                     potency_excluded=_SCRIPT_AMOUNT)],
     spell_icon_id=_ICON_MANA_BURN,
     notes=f'{_D3}, LT7: when Pimgib dies she casts it on herself for 20 s: +50% damage taken for every Gorged stack '
-          'she had (the script sets the amount: 50 x the stacks spent; 0 when he died before the first stack). Her '
-          'three casts stop; the leak (217382) runs; at the end she summons him back (217383). Not dispellable. The '
-          'shipped skull State (V LT_WITHDRAWAL, SV 90506).',
+          'she had (the script sets the amount: 50 x the stacks spent; 0 when he died before the first stack; '
+          'die_sides 0 so CalcValue adds no +1 to the script\'s base point). Her three casts stop; the leak (217382) '
+          'runs; at the end she summons him back (217383). Not dispellable. The shipped skull State (V LT_WITHDRAWAL, '
+          'SV 90506).',
     raw_overrides=kit_raw('Starved of the flow.', 'Damage taken increased by $s1%.', instant=True,
                           SpellVisualID_1=LT_WITHDRAWAL, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),

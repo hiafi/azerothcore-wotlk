@@ -108,6 +108,8 @@ class HydrospawnTest(unittest.TestCase):
         run = float(_header_value(self.logic, "kHydrolingRunYdPerSec"))
         self.assertAlmostEqual(self.dt.HYDROLING_SPEED_RUN * 7.0, run, delta=0.01)
         self.assertEqual(self.dt.STOCK_IMMUNITY_SET, -253)
+        # R-1-E MINOR-6: the stock -6 is Frost school immunity; the Hydroling takes Frost slows, roots and damage.
+        self.assertIn("speed_run=HYDROLING_SPEED_RUN, CreatureImmunitiesId=0,", self.dt_text)
 
     def test_script_names(self):
         self.assertIn("'boss_hydrospawn_rework'", self.dt_text)

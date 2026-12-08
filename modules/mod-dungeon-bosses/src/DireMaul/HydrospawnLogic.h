@@ -12,7 +12,7 @@
  * and the placement rules (spouts 8 to 15 yd from the group, heroic sets 6 to 10 yd from the last set, the fallback).
  *
  * Frame: +x north, +y west (WoW's own). The raster is NAVMESH's cavern mask (navmesh/scripts e_hydro.py's flood of
- * the cavern's ground polys, 0.5 yd raster) resampled at 1 yd cell centres: a spout cell is ground whose clearance to
+ * the cavern's ground polys, 0.5 yd raster) resampled at 1 yd cell centers: a spout cell is ground whose clearance to
  * the mesh edge, a pool or a hole is at least 4 yd (the whole 4 yd circle on ground); a ground cell has at least 1 yd.
  * Inside the 40 yd leash: 2,191 spout cells (NAVMESH 2,158 sq yd), 2,916 ground cells (NAVMESH 3,019 sq yd).
  */
@@ -166,7 +166,7 @@ namespace DireMaulHydrospawn
         float constexpr kSpoutZBandYd = 3.f;                        // a player on it: within this of its floor
         float constexpr kSpoutRingMinYd = 8.f;
         float constexpr kSpoutRingMaxYd = 15.f;
-        float constexpr kSpoutApartYd = 8.f;                        // centre to centre: the circles never overlap
+        float constexpr kSpoutApartYd = 8.f;                        // center to center: the circles never overlap
         float constexpr kNextSpoutMinYd = 6.f;
         float constexpr kNextSpoutMaxYd = 10.f;
         float constexpr kLiftPct = 10.f;
@@ -330,7 +330,7 @@ namespace DireMaulHydrospawn
         std::uint8_t seats = 1;
         std::vector<std::uint64_t> claimers;    // arrival order
 
-        // `onNow`: the players standing on it this poll, nearest the centre first (the order new arrivals claim in);
+        // `onNow`: the players standing on it this poll, nearest the center first (the order new arrivals claim in);
         // `takenElsewhere`: players who hold a seat of another spout (one seat each). True when the claimers changed.
         bool Update(std::span<std::uint64_t const> onNow, std::span<std::uint64_t const> takenElsewhere = {})
         {
@@ -459,7 +459,7 @@ namespace DireMaulHydrospawn
         0xfffffffffffffe00ull, 0xffffull,     // x 44.1
     } };
 
-    // Ground with 1 yd clearance (a geyser's centre, a Hydroling's surfacing spot).
+    // Ground with 1 yd clearance (a geyser's center, a Hydroling's surfacing spot).
     inline std::array<std::uint64_t, kGridCells * 2> constexpr kGroundGrid{ {
         0x00000007ffffffc0ull, 0xfff0ull,     // x -34.9
         0x00000007ffffffc0ull, 0xfff0ull,     // x -33.9
@@ -566,7 +566,7 @@ namespace DireMaulHydrospawn
         return ((word >> bit) & 1u) != 0;
     }
 
-    inline Vec2 CellCentre(std::size_t i, std::size_t j)
+    inline Vec2 CellCenter(std::size_t i, std::size_t j)
     {
         return { kGridOriginX + float(i) + 0.5f, kGridOriginY + float(j) + 0.5f };
     }
@@ -579,7 +579,7 @@ namespace DireMaulHydrospawn
         return GridCell(p, &i, &j) && GridBit(kSpoutGrid, i, j);
     }
 
-    // Ground (not a pool, a statue or a wall): a geyser's centre, a Hydroling's surfacing spot.
+    // Ground (not a pool, a statue or a wall): a geyser's center, a Hydroling's surfacing spot.
     inline bool Ground(Vec2 p)
     {
         std::size_t i = 0;
@@ -598,6 +598,13 @@ namespace DireMaulHydrospawn
         return z >= Tune::kArenaZMin && z <= Tune::kArenaZMax;
     }
 
+    // HS1: the wave reaches a player whose live z is in the band, or whose ground under them is (R-1-E MINOR-4: a
+    // geyser's launch holds a human above the band for up to 2 s; only Riding the Spout spares, never the arc).
+    inline bool WaveReaches(float liveZ, float groundZ)
+    {
+        return InLeashBand(liveZ) || InLeashBand(groundZ);
+    }
+
     // His arena: the 40 yd leash circle with the cavern floor's band (rule 64).
     inline DireMaulRework::Arena HydrospawnArena()
     {
@@ -605,41 +612,41 @@ namespace DireMaulHydrospawn
             Tune::kArenaZMin, Tune::kArenaZMax));
     }
 
-    // Every cell centre of `grid` inside the leash (whole circle inside: the spout radius in from the edge for spouts).
-    inline std::vector<Vec2> GridCentres(std::array<std::uint64_t, kGridCells * 2> const& grid, float leashMargin)
+    // Every cell center of `grid` inside the leash (whole circle inside: the spout radius in from the edge for spouts).
+    inline std::vector<Vec2> GridCenters(std::array<std::uint64_t, kGridCells * 2> const& grid, float leashMargin)
     {
         std::vector<Vec2> out;
         for (std::size_t i = 0; i < kGridCells; ++i)
             for (std::size_t j = 0; j < kGridCells; ++j)
                 if (GridBit(grid, i, j))
-                    if (Vec2 const c = CellCentre(i, j); InLeash(c, leashMargin))
+                    if (Vec2 const c = CellCenter(i, j); InLeash(c, leashMargin))
                         out.push_back(c);
         return out;
     }
 
-    inline std::vector<Vec2> const& SpoutCentres()
+    inline std::vector<Vec2> const& SpoutCenters()
     {
-        static std::vector<Vec2> const centres = GridCentres(kSpoutGrid, Tune::kSpoutRadiusYd);
-        return centres;
+        static std::vector<Vec2> const centers = GridCenters(kSpoutGrid, Tune::kSpoutRadiusYd);
+        return centers;
     }
 
-    inline std::vector<Vec2> const& GroundCentres()
+    inline std::vector<Vec2> const& GroundCenters()
     {
-        static std::vector<Vec2> const centres = GridCentres(kGroundGrid, 0.f);
-        return centres;
+        static std::vector<Vec2> const centers = GridCenters(kGroundGrid, 0.f);
+        return centers;
     }
 
     // A circle the placement keeps clear of (a live geyser).
     struct Keepout
     {
-        Vec2 centre;
+        Vec2 center;
         float radius = 0.f;
     };
 
     inline bool ClearOf(Vec2 p, float radius, std::span<Keepout const> keepouts)
     {
         for (Keepout const& k : keepouts)
-            if (DungeonKit::Distance(p, k.centre) < k.radius + radius)
+            if (DungeonKit::Distance(p, k.center) < k.radius + radius)
                 return false;
         return true;
     }
@@ -652,21 +659,19 @@ namespace DireMaulHydrospawn
         return true;
     }
 
-    // One random candidate passing `ok`, or nullopt (a random start, then the first that passes: uniform enough over
-    // a list in raster order, and deterministic under a fixed pick).
+    // One random candidate passing `ok`, or nullopt: uniform over the candidates that pass (R-1-E MAJOR-2: a random
+    // start then the first pass let every start outside the passing rows roll on to the same cell), and
+    // deterministic under a fixed pick.
     template <typename Pred>
     std::optional<Vec2> PickCandidate(std::vector<Vec2> const& candidates, RandomIndexFn const& randomIndex, Pred ok)
     {
-        if (candidates.empty())
-            return std::nullopt;
-        std::size_t const start = randomIndex(candidates.size()) % candidates.size();
+        std::vector<std::size_t> passing;
         for (std::size_t n = 0; n < candidates.size(); ++n)
-        {
-            Vec2 const& c = candidates[(start + n) % candidates.size()];
-            if (ok(c))
-                return c;
-        }
-        return std::nullopt;
+            if (ok(candidates[n]))
+                passing.push_back(n);
+        if (passing.empty())
+            return std::nullopt;
+        return candidates[passing[randomIndex(passing.size()) % passing.size()]];
     }
 
     struct SpoutPlan
@@ -675,14 +680,14 @@ namespace DireMaulHydrospawn
         std::uint32_t widened = 0;      // spots placed by the fallback (any ground in the leash), logged
     };
 
-    // HS2, the first set of a cast: `count` spouts 8 to 15 yd from the group's centre, 8 yd apart, clear of the
+    // HS2, the first set of a cast: `count` spouts 8 to 15 yd from the group's center, 8 yd apart, clear of the
     // keepouts; what does not fit there goes anywhere on ground inside the leash (section 7 #23 A's fallback), then
     // without the keepouts. Fewer than `count` only when the leash holds no more (never at 3 or 5: 36 fit).
     inline SpoutPlan PlaceFirstSet(Vec2 group, std::uint32_t count, std::span<Keepout const> keepouts,
         RandomIndexFn const& randomIndex)
     {
         SpoutPlan plan;
-        std::vector<Vec2> const& all = SpoutCentres();
+        std::vector<Vec2> const& all = SpoutCenters();
         auto inRing = [group](Vec2 c)
         {
             float const d = DungeonKit::Distance(c, group);
@@ -713,7 +718,7 @@ namespace DireMaulHydrospawn
         std::span<Keepout const> keepouts, RandomIndexFn const& randomIndex)
     {
         SpoutPlan plan;
-        std::vector<Vec2> const& all = SpoutCentres();
+        std::vector<Vec2> const& all = SpoutCenters();
         for (std::size_t k = 0; k < count && k < previous.size(); ++k)
         {
             Vec2 const old = previous[k];
@@ -744,16 +749,16 @@ namespace DireMaulHydrospawn
         return plan;
     }
 
-    // HS3: the geyser's centre for a player at `player` (on ground, section 7 #23 A): never on a spout. A player on a
+    // HS3: the geyser's center for a player at `player` (on ground, section 7 #23 A): never on a spout. A player on a
     // spout is not picked (nullopt); a circle that would overlap one is pushed straight away from it until the rims
-    // touch (the player stays inside: at most 5 yd from the moved centre). Nullopt when it cannot clear every spout,
-    // or the centre would leave the ground.
-    inline std::optional<Vec2> GeyserCentre(Vec2 player, std::span<Vec2 const> spouts)
+    // touch (the player stays inside: at most 5 yd from the moved center). Nullopt when it cannot clear every spout,
+    // or the center would leave the ground.
+    inline std::optional<Vec2> GeyserCenter(Vec2 player, std::span<Vec2 const> spouts)
     {
         if (!Ground(player))
             return std::nullopt;
         float const clear = Tune::kGeyserRadiusYd + Tune::kSpoutRadiusYd;
-        Vec2 centre = player;
+        Vec2 center = player;
         for (Vec2 const& s : spouts)
             if (DungeonKit::Distance(player, s) <= Tune::kSpoutRadiusYd)
                 return std::nullopt;
@@ -762,30 +767,30 @@ namespace DireMaulHydrospawn
             bool moved = false;
             for (Vec2 const& s : spouts)
             {
-                float const d = DungeonKit::Distance(centre, s);
+                float const d = DungeonKit::Distance(center, s);
                 if (d >= clear - 0.01f)
                     continue;
-                float const dx = d > 0.001f ? (centre.x - s.x) / d : 1.f;
-                float const dy = d > 0.001f ? (centre.y - s.y) / d : 0.f;
-                centre = { s.x + dx * clear, s.y + dy * clear };
+                float const dx = d > 0.001f ? (center.x - s.x) / d : 1.f;
+                float const dy = d > 0.001f ? (center.y - s.y) / d : 0.f;
+                center = { s.x + dx * clear, s.y + dy * clear };
                 moved = true;
             }
             if (!moved)
                 break;
         }
         for (Vec2 const& s : spouts)
-            if (DungeonKit::Distance(centre, s) < clear - 0.02f)
+            if (DungeonKit::Distance(center, s) < clear - 0.02f)
                 return std::nullopt;
-        if (DungeonKit::Distance(centre, player) > Tune::kGeyserRadiusYd + 0.01f || !Ground(centre))
+        if (DungeonKit::Distance(center, player) > Tune::kGeyserRadiusYd + 0.01f || !Ground(center))
             return std::nullopt;
-        return centre;
+        return center;
     }
 
     // HS4: where a Hydroling surfaces for a spout at `spout`: ground inside the leash, `minYd` to `maxYd` from it;
     // the fallback any ground in the leash at least `minYd` away, then the nearest ground cell to `fallback`.
     inline Vec2 HydrolingSurface(Vec2 spout, float minYd, float maxYd, Vec2 fallback, RandomIndexFn const& randomIndex)
     {
-        std::vector<Vec2> const& all = GroundCentres();
+        std::vector<Vec2> const& all = GroundCenters();
         if (std::optional<Vec2> const pick = PickCandidate(all, randomIndex, [&](Vec2 c)
             {
                 float const d = DungeonKit::Distance(c, spout);
@@ -830,8 +835,8 @@ namespace DireMaulHydrospawn
         return best;
     }
 
-    // The group's centre (the spouts' anchor): the mean of the players' positions; nullopt with nobody.
-    inline std::optional<Vec2> GroupCentre(std::span<Vec2 const> players)
+    // The group's center (the spouts' anchor): the mean of the players' positions; nullopt with nobody.
+    inline std::optional<Vec2> GroupCenter(std::span<Vec2 const> players)
     {
         if (players.empty())
             return std::nullopt;

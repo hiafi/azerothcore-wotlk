@@ -218,6 +218,14 @@ class NightmareGroveDeclarationTest(unittest.TestCase):
         for spell_id, s in self.spells.items():
             self.assertNotIn(_raw(s, "SpellVisualID_1"), (8629, 8372, 7597), spell_id)
 
+    def test_bonds_pick_two_random_players(self):
+        # AZ17 (R-1-E MINOR-7): two random players, the tank included; the tank anchors only when picked.
+        body = self.cpp[self.cpp.index("bool StartBonds(AlzzinFight& fight"):]
+        body = body[:body.index("\n        }\n")]
+        self.assertNotIn("Player* a = tank;", body)
+        self.assertIn("Player* a = pool[RandBelow(pool.size())];", body)
+        self.assertIn("BondsAnchor(a == tank, b == tank)", body)
+
     def test_sql_rev(self):
         sql = SQL_REV.read_text(encoding="utf-8")
         self.assertIn("DELETE FROM `creature_text` WHERE `CreatureID` = 301651;", sql)

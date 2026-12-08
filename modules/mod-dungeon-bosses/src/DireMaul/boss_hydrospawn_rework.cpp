@@ -116,7 +116,7 @@ struct npc_hydroling_rework : public ScriptedAI
         me->SetReactState(REACT_AGGRESSIVE);
     }
 
-    // Hydrospawn: walk to `to` (a spout's centre), deaf to everything on the way.
+    // Hydrospawn: walk to `to` (a spout's center), deaf to everything on the way.
     void WalkTo(Position const& to)
     {
         _walking = true;
@@ -420,15 +420,20 @@ private:
         return out;
     }
 
-    // HS1: everyone the wave reaches (60 yd of him, his fight, his floor's band).
+    // HS1: everyone the wave reaches (60 yd of him, his fight, on his floor: the band, or airborne over it).
     std::vector<Player*> FloodPlayers() const
     {
         std::vector<Player*> out;
         for (auto const& ref : me->GetMap()->GetPlayers())
         {
             Player* player = ref.GetSource();
-            if (CountsAsPlayer(player) && me->IsInCombatWith(player)
-                && me->GetExactDist2d(player) <= Tune::kFloodRangeYd && InLeashBand(player->GetPositionZ()))
+            if (!CountsAsPlayer(player) || !me->IsInCombatWith(player)
+                || me->GetExactDist2d(player) > Tune::kFloodRangeYd)
+                continue;
+            float const z = player->GetPositionZ();
+            float const ground = InLeashBand(z) ? z
+                : player->GetMapHeight(player->GetPositionX(), player->GetPositionY(), z);
+            if (WaveReaches(z, ground))
                 out.push_back(player);
         }
         return out;
@@ -584,8 +589,8 @@ private:
             std::vector<Vec2> positions;
             for (Player* player : FightPlayers())
                 positions.push_back(DungeonKit::PlaneOf(player));
-            if (std::optional<Vec2> const centre = GroupCentre(positions))
-                group = *centre;
+            if (std::optional<Vec2> const center = GroupCenter(positions))
+                group = *center;
             plan = PlaceFirstSet(group, count, keepouts, RandomIndex);
         }
         else
@@ -658,6 +663,13 @@ private:
         if (_claimPollMs < Tune::kClaimPollMs)
             return;
         _claimPollMs = 0;
+        ClaimPass(false);
+    }
+
+    // One claim pass. `atErupt`: the erupt's own pass (R-1-E MINOR-5: a player who stepped onto a free seat in the
+    // last poll interval still rides); the soaks go with the erupt, so no re-registration.
+    void ClaimPass(bool atErupt)
+    {
         std::vector<Player*> const players = FightPlayers();
         for (std::size_t k = 0; k < _set.size(); ++k)
         {
@@ -685,7 +697,8 @@ private:
             if (full != spout.full)
             {
                 spout.full = full;
-                RegisterSoak(k, _setEruptAt - _now);
+                if (!atErupt && _setEruptAt > _now)
+                    RegisterSoak(k, _setEruptAt - _now);
                 Log(full ? "spout-taken" : "spout-open", Acore::StringFormat("spout={} claimers={}", k + 1,
                     spout.seats.claimers.size()));
             }
@@ -695,6 +708,8 @@ private:
     // 0.5 s before the wave: every claimer still on a spout rides it; the spouts go.
     void EruptSet(uint32 wave)
     {
+        if (!_set.empty())
+            ClaimPass(true);
         uint32 riders = 0;
         uint32 empty = 0;
         int32 lifted = 0;
@@ -950,8 +965,8 @@ private:
         std::vector<std::pair<Player*, Vec2>> fresh;
         std::vector<std::pair<Player*, Vec2>> marked;
         for (Player* player : FightPlayers())
-            if (std::optional<Vec2> const centre = GeyserCentre(DungeonKit::PlaneOf(player), spouts))
-                (_lastGeyserAims.count(player->GetGUID()) ? marked : fresh).emplace_back(player, *centre);
+            if (std::optional<Vec2> const center = GeyserCenter(DungeonKit::PlaneOf(player), spouts))
+                (_lastGeyserAims.count(player->GetGUID()) ? marked : fresh).emplace_back(player, *center);
         std::shuffle(fresh.begin(), fresh.end(), RandomEngine::Instance());
         std::shuffle(marked.begin(), marked.end(), RandomEngine::Instance());
         fresh.insert(fresh.end(), marked.begin(), marked.end());     // rule 46: last volley's aims go last
@@ -960,12 +975,12 @@ private:
         float const speedZ = LaunchSpeedZ(Tune::kGeyserLaunchYd);
         std::string names;
         uint32 placed = 0;
-        for (auto const& [player, centre] : fresh)
+        for (auto const& [player, center] : fresh)
         {
             if (placed >= Tune::kGeyserCount)
                 break;
-            float const z = FloorZ(me, centre);
-            Position const at(centre.x, centre.y, z, 0.f);
+            float const z = FloorZ(me, center);
+            Position const at(center.x, center.y, z, 0.f);
             MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(at), Tune::kGeyserRadiusYd,
                 Ms(Tune::kGeyserWarnMs));
             ref.Damage(pct).TankDamage(pct).School(kSchoolFrost).Spell(SPELL_GEYSER_HIT)
@@ -977,8 +992,8 @@ private:
                             p->KnockbackFrom(p->GetPositionX(), p->GetPositionY(), 0.f, speedZ);
                 });
             Track(ref.Handle());
-            _liveGeysers.push_back({ centre, _now + Tune::kGeyserWarnMs });
-            SummonLook(centre, z, SPELL_GEYSER_LOOK, _now + Tune::kGeyserWarnMs);
+            _liveGeysers.push_back({ center, _now + Tune::kGeyserWarnMs });
+            SummonLook(center, z, SPELL_GEYSER_LOOK, _now + Tune::kGeyserWarnMs);
             _lastGeyserAims.insert(player->GetGUID());
             names += Acore::StringFormat(" {}", player->GetName());
             ++placed;

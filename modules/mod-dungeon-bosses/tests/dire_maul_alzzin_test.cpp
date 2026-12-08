@@ -305,6 +305,9 @@ namespace
             || heroic.length - normal.length < 1.6f);
         CHECK(RunLanes(3) == 3 && RunLanes(30) == Tune::kRunLaneCeiling);
         CHECK(RunLaneResolveMs(0) == 1500 && RunLaneResolveMs(10) == 16500);
+        // R-1-E MINOR-8: the last dash at 40 yd/s, capped at one lane's mark; the ceiling run still ends in form.
+        CHECK(RunDashMs(0.f) == 0 && RunDashMs(20.f) == 500 && RunDashMs(30.5f) == 763 && RunDashMs(200.f) == 1500);
+        CHECK(Tune::kRunStartMs + RunLaneResolveMs(Tune::kRunLaneCeiling - 1) + RunDashMs(1000.f) <= Tune::kFormMs);
         CHECK(Tune::kRunStartMs + RunLaneResolveMs(Tune::kRunLaneCeiling - 1) < Tune::kFormMs);
     }
 
@@ -412,6 +415,13 @@ namespace
             CHECK(cpp.find(fn) != std::string::npos);
         CHECK(fight.find("class AlzzinHardMode") != std::string::npos);
         CHECK(cpp.find("kGuidBossBase + BOSS_ALZZIN") != std::string::npos);
+
+        // R-1-E nit: a dead Node's corpse goes a few seconds after its death (manual despawn summons).
+        CHECK(cpp.find("node->DespawnOrUnsummon(Ms(Tune::kNodeCorpseMs));") != std::string::npos);
+        CHECK(Tune::kNodeCorpseMs >= 1000 && Tune::kNodeCorpseMs <= 10000);
+
+        // R-1-E MINOR-8: the run ends after the last dash, not in the tick its charge starts.
+        CHECK(cpp.find("if (_clockMs >= _run.dashUntil)     // the last dash plays out first") != std::string::npos);
 
         // AZ9: the East word 3 at the Breach (the stock wall opens itself); never the loot bit, credit or chests.
         CHECK(cpp.find("SetData(DATA_EAST_WING, kEastAlzzinHalf)") != std::string::npos);

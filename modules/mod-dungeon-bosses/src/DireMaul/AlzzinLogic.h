@@ -212,6 +212,7 @@ namespace DireMaulAlzzin
         // Health (section 3.6; the spec's figures: normal 220,000, heroic 400,000, hard mode 650,000)
         inline NHM<std::uint32_t> constexpr kBossHealth{ 220000, 400000, 650000 };
         inline NHM<std::uint32_t> constexpr kNodeHealth{ 8000, 14000, 16000 };
+        std::uint32_t constexpr kNodeCorpseMs = 3000;      // a dead Node's corpse goes this long after its death
         // The imp: R1 B (was 2,500 / 4,500 / 5,000), with kPlantMs, so bots keep the first wave's seeds (below).
         inline NHM<std::uint32_t> constexpr kMinionHealth{ 900, 1000, 1000 };
 
@@ -669,6 +670,15 @@ namespace DireMaulAlzzin
     constexpr std::uint32_t RunLaneResolveMs(std::uint32_t i)
     {
         return (i + 1) * Tune::kRunLaneWarnMs;
+    }
+
+    // AZ6 how long his dash down a lane of `lengthYd` lasts at kRunSpeedYdPerSec (whole ms, at most one lane's mark):
+    // the run ends only after the last dash, so his chase never cancels it (R-1-E MINOR-8).
+    constexpr std::uint32_t RunDashMs(float lengthYd)
+    {
+        float const ms = (lengthYd > 0.f ? lengthYd : 0.f) * 1000.f / Tune::kRunSpeedYdPerSec;
+        std::uint32_t const whole = std::uint32_t(ms) + (float(std::uint32_t(ms)) < ms ? 1u : 0u);
+        return whole < Tune::kRunLaneWarnMs ? whole : Tune::kRunLaneWarnMs;
     }
 
     // AZ9 a wave's size against the imps alive (the ceiling, rule 48).

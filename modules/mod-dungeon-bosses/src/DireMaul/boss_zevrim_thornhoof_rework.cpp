@@ -602,7 +602,7 @@ struct boss_zevrim_thornhoof_rework : public BossAI
         std::string who;
         for (std::size_t i = 0; i < lanes.size(); ++i)
         {
-            RegisterLane(lanes[i], i == parked);
+            RegisterLane(lanes[i], i == parked, targets[i] == tank);
             if (_heroic)
                 RegisterWall(lanes[i]);
             who += Acore::StringFormat("{}{}{}", i ? "," : "", targets[i]->GetName(),
@@ -616,7 +616,7 @@ struct boss_zevrim_thornhoof_rework : public BossAI
         return true;
     }
 
-    void RegisterLane(Lane const& lane, bool park)
+    void RegisterLane(Lane const& lane, bool park, bool throughTank)
     {
         if (lane.length <= Tune::kAltarSafeYd)
             return;
@@ -625,7 +625,7 @@ struct boss_zevrim_thornhoof_rework : public BossAI
         MechanicRef ref = Mechanic::Line(me, start, lane.facing, lane.length, Tune::kLaneWidthYd,
             Ms(Tune::kRootsWarnMs));
         ref.Damage(pct).TankDamage(pct).School(kSchoolNature).Spell(SPELL_ROOTS_HIT).Rider(SPELL_ROOTS_ROOT)
-            .ExcludeSourceEnd(Tune::kAltarSafeYd).Tag(kTagLane).Within(_bounds);
+            .ExcludeSourceEnd(Tune::kAltarSafeYd).Tag(throughTank ? kTagLaneTank : kTagLane).Within(_bounds);
         if (park)
             ref.Park(me).ParkClear();   // BM-D1 F18 on the short-lived lane only (F-1 QUEUE [BM-D1 -> D1])
         Track(ref.Handle());

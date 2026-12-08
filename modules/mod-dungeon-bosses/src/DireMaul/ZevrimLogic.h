@@ -91,7 +91,8 @@ namespace DireMaulZevrim
     // pools, lanes and walls as the drill's.
     std::uint32_t constexpr kTagPool = 480;     // ZT2 the growing persistent circle
     std::uint32_t constexpr kTagLane = 481;     // ZT3 the lane from the altar (the parked one carries Park+ParkClear)
-    std::uint32_t constexpr kTagWall = 482;     // ZT5 heroic: the persistent Bloodroot wall
+    std::uint32_t constexpr kTagLaneTank = 482; // ZT3 the lane through the tank (G1-E RootsTank: reported, eaten)
+    std::uint32_t constexpr kTagWall = 483;     // ZT5 heroic: the persistent Bloodroot wall (G1-E Wall, gated 2)
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tuning (rule 24: every percent a constexpr, every timer named, warnings checked against the 1.5 s floor)

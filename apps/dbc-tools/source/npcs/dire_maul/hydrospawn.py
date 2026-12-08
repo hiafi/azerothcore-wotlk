@@ -9,8 +9,9 @@ his texts and the spawn's wander are the core SQL rev rev_hydrospawn_dire_maul.s
   INSTANCE_BIND with both assist flags, detection 12). His stock immunity set -253 stays (the digest: "set -253 kept",
   not the kit's 1972). MovementType 0 (the stock wander 5 ends; the rev clears the spawn's). Heroic 245,000 is WP-H's.
 - 14350 Hydroling: npc_hydroling_rework (SmartAI off), HealthModifier 0.431 = 1,200 at level 57 (R1 B; heroic 1,300
-  WP-H's), 6 yd per second (speed_run 0.857: HS4's walk, HydrospawnLogic.h Tune::kHydrolingRunYdPerSec), not stun
-  immune (its stock set -6 stays: slows, roots and stuns are the counter).
+  WP-H's), 6 yd per second (speed_run 0.857: HS4's walk, HydrospawnLogic.h Tune::kHydrolingRunYdPerSec), no immunity
+  set (CreatureImmunitiesId 0: the stock -6 is Frost school immunity, SchoolMask 16, which turned off Frost Nova,
+  Frost Trap, Chains of Ice and every Frost hit; the spec's "slows, roots and stuns work", R-1-E MINOR-6).
 - 14122 Massive Geyser: SmartAI off (no longer summoned: the geyser is a registry circle).
 - 301635 Waterspout, 301636 Water Stalker: passive helpers nobody targets (KIT_HELPER), the invisible stalker.
 
@@ -116,7 +117,7 @@ hydrospawn_13280 = creature_template_columns(HYDROSPAWN, **boss_columns(
 
 hydroling_14350 = creature_template_columns(
     HYDROLING, ScriptName='npc_hydroling_rework', AIName='', HealthModifier=HEALTH_MODIFIER_HYDROLING,
-    speed_run=HYDROLING_SPEED_RUN,
+    speed_run=HYDROLING_SPEED_RUN, CreatureImmunitiesId=0,
 )
 
 massive_geyser_14122 = creature_template_columns(MASSIVE_GEYSER, AIName='')

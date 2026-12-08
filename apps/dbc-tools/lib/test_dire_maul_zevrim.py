@@ -157,6 +157,8 @@ class ZevrimDeclarationTest(unittest.TestCase):
             self.assertEqual(s["effect1"]["base_points"] + 1, round(_header_number(name) * 100), refflat)
             self.assertEqual(_raw(s, "EffectMiscValueB_1"), 0, refflat)     # heroic as normal
             self.assertTrue(_raw(s, "AttributesEx3") & ATTR3_IGNORE_CASTER_MODIFIERS, refflat)
+        # R-1-E MINOR-2: the normal knife is Shadow (armor never cuts the 40%), like the heroic one.
+        self.assertEqual(self.spells[KNIFE]["school"], 32)
         lethal = self.spells[KNIFE_LETHAL]
         self.assertEqual(lethal["effect1"]["type"], EFFECT_INSTAKILL)
         self.assertIn((KNIFE_LETHAL, LETHAL), self.scripts)
@@ -182,6 +184,8 @@ class ZevrimDeclarationTest(unittest.TestCase):
         self.assertEqual(pain["effect1"]["amplitude"], int(_header_number("kPainTickMs")))
         self.assertEqual(pain["duration_ms"], int(_header_number("kPainDurationMs")))
         self.assertIn((INTENSE_PAIN, PAIN_SCRIPT), self.scripts)
+        # Rule 2 (R-1-E MINOR-1): never grounded or reflected; still dispellable.
+        self.assertEqual(_raw(pain, "AttributesEx") & 0x88, 0x88)
         self.assertIn(f"RegisterSpellScript({PAIN_SCRIPT})", self.cpp)
         for spell_id in (THORN_BINDINGS, ROOTS_ROOT, STOLEN_BARK, BLOODFED):
             self.assertEqual(self.spells[spell_id]["dispel"], 0, spell_id)

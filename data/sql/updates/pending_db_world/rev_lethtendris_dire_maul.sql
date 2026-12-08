@@ -35,8 +35,8 @@ INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconNa
     `Data0`, `Data1`, `Data2`, `Data3`, `Data4`, `Data5`, `Data6`, `Data7`, `Data8`, `Data9`, `Data10`, `Data11`,
     `Data12`, `Data13`, `Data14`, `Data15`, `Data16`, `Data17`, `Data18`, `Data19`, `Data20`, `Data21`, `Data22`,
     `Data23`, `AIName`, `ScriptName`, `VerifiedBuild`) VALUES
-(301499, 5, 6688, 'The Web', '', '', '', 0.35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, '',
-    '', 0)
+(301499, 5, 6688, 'The Web', '', '', '', 0.35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, '', '', 0)
 ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
     `size` = VALUES(`size`), `AIName` = VALUES(`AIName`), `ScriptName` = VALUES(`ScriptName`);
 
@@ -45,18 +45,20 @@ INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`,
     `artkit2`, `artkit3`) VALUES
 (301499, 0, 0, 0, 0, 0, 0, 0, 0);
 
+-- Both spawns carry spawnMask 3 here (rule 21): the generated heroic rev sorts before this file, so its
+-- `spawnMask | 2` UPDATE would find no row yet (docs/bugs-and-fixes.md, Blackrock Spire 2026-11-16).
 DELETE FROM `gameobject` WHERE `guid` = 3014990;
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `position_x`,
     `position_y`, `position_z`, `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`,
     `animprogress`, `state`, `ScriptName`, `VerifiedBuild`, `Comment`) VALUES
-(3014990, 301499, 429, 0, 0, 1, 1, -50, -450, 16.41, 1.5708, 0, 0, 0.707108, 0.707106, 7200, 255, 1, '', 0,
+(3014990, 301499, 429, 0, 0, 3, 1, -50, -450, 16.41, 1.5708, 0, 0, 0.707108, 0.707106, 7200, 255, 1, '', 0,
     'Dire Maul D3: The Web (Lethtendris, the Flow''s source)');
 
 DELETE FROM `creature` WHERE `guid` = 3016400;
 INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `MovementType`, `VerifiedBuild`,
     `CreateObject`, `Comment`) VALUES
-(3016400, 301640, 429, 0, 0, 1, 1, 0, -50, -450, 16.41, 0, 300, 0, 12340, 0,
+(3016400, 301640, 429, 0, 0, 3, 1, 0, -50, -450, 16.41, 0, 300, 0, 12340, 0,
     'Dire Maul D3: Web Flow (the Flow''s source on the Web)');
 
 -- Her lines (no stock rows; SP "Lines", hub ruling 130). Group 1 (each Gorged stack) is a plain monster emote so the

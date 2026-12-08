@@ -12,7 +12,9 @@ Checks:
   - Gorged is +15% damage done a stack, permanent, 255 stacks, not dispellable; Withdrawal a 20 s script-amount
     damage-taken aura; the Flow channels keep running through an action;
   - the boss and Pimgib bind the scripts the C++ registers, with the s3.6 health modifiers;
-  - the rev drops both SmartAI scripts, the patrol and the formation, and writes the six text groups.
+  - the rev drops both SmartAI scripts, the patrol and the formation, and writes the six text groups;
+  - the Web and its Flow stalker spawn with spawnMask 3 (rule 21: the generated heroic rev sorts before this file);
+  - every hand INSERT row in the East revs has as many values as the INSERT names columns (R-1-W B1).
 
 Run directly:
 
@@ -35,7 +37,12 @@ from lib import test_dire_maul_kit as skeleton  # noqa: E402
 MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "DireMaul"
 LOGIC = MODULE_DIR / "LethtendrisLogic.h"
 BOSS = MODULE_DIR / "boss_lethtendris_rework.cpp"
-REV = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_lethtendris_dire_maul.sql"
+PENDING = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
+REV = PENDING / "rev_lethtendris_dire_maul.sql"
+EAST_REVS = (
+    "rev_zevrim_thornhoof_dire_maul.sql", "rev_hydrospawn_dire_maul.sql", "rev_lethtendris_dire_maul.sql",
+    "rev_alzzin_dire_maul.sql", "rev_alzzin_hard_mode_dire_maul.sql",
+)
 
 _AURA_DUMMY = 4
 _AURA_MOD_DECREASE_SPEED = 33
@@ -76,6 +83,58 @@ def _effects(row) -> list:
 
 def _raw(row, key, default=0):
     return int(row["raw_overrides"].get(key, default))
+
+
+def _top_level_groups(text: str) -> list:
+    """The parenthesized groups at depth 0 of `text`, quotes respected ('' is an escaped quote)."""
+    groups, depth, start, quoted = [], 0, 0, False
+    for i, ch in enumerate(text):
+        if quoted:
+            quoted = ch != "'"
+            continue
+        if ch == "'":
+            quoted = True
+        elif ch == "(":
+            depth += 1
+            if depth == 1:
+                start = i + 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                groups.append(text[start:i])
+    return groups
+
+
+def _value_count(row: str) -> int:
+    """The number of comma-separated values in one VALUES row, quotes and nested parentheses respected."""
+    count, depth, quoted = 1, 0, False
+    for ch in row:
+        if quoted:
+            quoted = ch != "'"
+            continue
+        if ch == "'":
+            quoted = True
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            count += 1
+    return count
+
+
+def insert_shape_problems(sql: str) -> list:
+    """Every INSERT row whose value count differs from its column list, as (table, columns, values, row head)."""
+    sql = re.sub(r"--[^\n]*", "", sql)
+    problems = []
+    for m in re.finditer(r"INSERT INTO `(\w+)` \((.*?)\) VALUES(.*?);", sql, re.S):
+        columns = len(m.group(2).split(","))
+        body = re.split(r"\bON DUPLICATE KEY\b", m.group(3))[0]
+        for row in _top_level_groups(body):
+            values = _value_count(row)
+            if values != columns:
+                problems.append((m.group(1), columns, values, row.strip()[:40]))
+    return problems
 
 
 class LethtendrisDataTest(unittest.TestCase):
@@ -158,6 +217,8 @@ class LethtendrisDataTest(unittest.TestCase):
         self.assertEqual(int(_field(_effects(withdrawal)[0], "apply_aura")), _AURA_MOD_DAMAGE_PERCENT_TAKEN)
         self.assertEqual(int(withdrawal["duration_ms"]), 20000)
         self.assertEqual(int(withdrawal["dispel"]), 0)
+        # The script's base point is the whole amount (R-1-E nit: die_sides 1 made 4 stacks +201%).
+        self.assertEqual(int(_field(_effects(withdrawal)[0], "die_sides")), 0)
         slow = self._spell("BLAST_WAVE_SLOW")
         self.assertEqual(int(_field(_effects(slow)[0], "apply_aura")), _AURA_MOD_DECREASE_SPEED)
         self.assertEqual(int(_field(_effects(slow)[0], "base_points")) + 1, -50)
@@ -199,6 +260,36 @@ class LethtendrisDataTest(unittest.TestCase):
         self.assertEqual(sorted(int(g) for g in groups), list(range(6)))
         for line in sql.splitlines():
             self.assertLessEqual(len(line), 120, line)
+
+    def test_off_floor_never_picked(self):
+        # Rule 5 (R-1-E MINOR-3): Void Arc's first target and the missiles pick from her floor only.
+        cpp = BOSS.read_text()
+        body = cpp[cpp.index("Player* PickFight(ObjectGuid avoid) const"):]
+        body = body[:body.index("\n    }\n")]
+        self.assertIn("ExcludeOffFloor(anyone);", body)
+        self.assertIn("_floor.Contains(DungeonKit::PlaneOf(unit), unit->GetPositionZ())", cpp)
+
+    def test_pimgib_loot_once_per_fight(self):
+        # R13 A: his deaths while she fights are emptied; her death fills the standing corpse once.
+        cpp = BOSS.read_text()
+        pimgib = cpp[cpp.index("struct npc_pimgib_rework"):]
+        self.assertIn("me->loot.clear();", pimgib)
+        self.assertIn("me->RemoveDynamicFlag(UNIT_DYNFLAG_LOOTABLE);", pimgib)
+        self.assertIn("FillPimgibCorpse(pimgib, killer);", cpp)
+        self.assertIn("loot.FillLoot(lootId, LootTemplates_Creature, looter, false, false, pimgib->GetLootMode(), "
+                      "pimgib)", cpp)
+
+    def test_web_and_stalker_spawn_on_heroic(self):
+        sql = REV.read_text()
+        self.assertIn("(3014990, 301499, 429, 0, 0, 3, 1,", sql)
+        self.assertIn("(3016400, 301640, 429, 0, 0, 3, 1,", sql)
+
+    def test_east_rev_insert_shapes(self):
+        self.assertEqual(insert_shape_problems("INSERT INTO `t` (`a`, `b`) VALUES (1, 'x,(it''s'), (2);"),
+                         [("t", 2, 1, "2")])
+        for name in EAST_REVS:
+            with self.subTest(rev=name):
+                self.assertEqual(insert_shape_problems((PENDING / name).read_text()), [])
 
 
 if __name__ == "__main__":

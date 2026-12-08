@@ -15,7 +15,7 @@ src/DireMaul/boss_alzzin_rework.cpp; the hard mode (The Nightmare Grove) is WP-D
   (the rev drops row 0), HealthModifier 0.33346 (900 on base 2,699, class 1 level 56; R1 B), neither calls nor answers
   assistance. Its heroic body (level 60, 1,000) is WP-H's; the script sets 900 / 1,000 / 1,000.
 - 301645 Felvine Node: a tendril's kill target at its tip (8,000 / 14,000 / 16,000, set by the script; the template's
-  2.78649 is 8,000 at level 58 class 1). Rooted and passive (npc_dm_felvine_node), no loot. Heroic: WP-H.
+  2.78649 is 8,000 at level 58 class 1). Rooted and passive (npc_dm_felvine_node), no loot, no XP. Heroic: WP-H.
 - 301646 Felvine Tendril (stalker): a tendril's registry line owner at its Vine end; channels the beam to its Node.
 - 301647 Felvine Seed (stalker): a planting imp's seed, its look while it is planted.
 
@@ -108,6 +108,11 @@ _ATTR0_DO_NOT_DISPLAY = 0x00000080
 _ATTR0_DO_NOT_LOG = 0x00000100
 _ATTR1_IS_CHANNELED = 0x00000004
 _ATTR1_NO_THREAT = 0x00000400
+_ATTR1_NO_REDIRECTION = 0x00000008      # rule 2: script hits are never grounded
+_ATTR1_NO_REFLECTION = 0x00000080       # rule 2: nor reflected back at him
+_ATTR1_SCRIPT_HIT = _ATTR1_NO_THREAT | _ATTR1_NO_REDIRECTION | _ATTR1_NO_REFLECTION
+_INTERRUPT_KICK = 0x08                  # SPELL_INTERRUPT_FLAG_INTERRUPT (BM's InterruptibleCasts reads it too)
+_PREVENTION_SILENCE = 1                 # Spell::EffectInterruptCast needs it with the flag
 _ATTR2_IGNORE_LINE_OF_SIGHT = 0x00000004
 _ATTR3_ALWAYS_HIT = 0x00040000
 _ATTR3_NOT_A_PROC = 0x00000200
@@ -121,6 +126,7 @@ _DISPEL_DISEASE = 3
 _MECHANIC_BLEED = 15
 _MECHANIC_SNARE = 11
 _DEFENSE_MAGIC = 1
+_FLAGS_EXTRA_NO_XP = 0x40          # CREATURE_FLAG_EXTRA_NO_XP: a Node is a fight object, not a kill (R-1-E nit)
 
 # Icons (the working-copy Spell.dbc, 2026-12-07).
 _ICON_SHAPESHIFT = 67               # Dire Wolf Form 22660 / Tree Form 22688
@@ -170,7 +176,8 @@ felvine_node_301645 = creature_template(
     FELVINE_NODE, 'Felvine Node', **{
         **KIT_CREATURE, 'type': TYPE_ELEMENTAL, 'minlevel': 58, 'maxlevel': 58, 'rank': 0, 'unit_class': 1,
         'HealthModifier': 2.78649, 'DamageModifier': 0.0, 'unit_flags': 0, 'BaseAttackTime': 2000,
-        'flags_extra': FLAGS_EXTRA_DONT_CALL_ASSISTANCE | FLAGS_EXTRA_IGNORE_ALL_ASSISTANCE_CALLS,
+        'flags_extra': FLAGS_EXTRA_DONT_CALL_ASSISTANCE | FLAGS_EXTRA_IGNORE_ALL_ASSISTANCE_CALLS
+        | _FLAGS_EXTRA_NO_XP,
         'detection_range': 0.0, 'lootid': 0, 'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0,
         'ScriptName': 'npc_dm_felvine_node', 'difficulty_entry_1': heroic_entry(FELVINE_NODE),
     },
@@ -372,7 +379,7 @@ wither_dot_217437 = spell(
           'Disease: the dispel list (a paladin\'s reward). Wither 22662\'s SV 139.',
     raw_overrides=kit_raw('Withered by the Felvine.', '$s1 Nature damage every $t1 sec.', CastingTimeIndex=1,
                           DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=AZ_WITHER, EffectMiscValueB_1=_WITHER_DOT[1],
-                          AttributesEx=_ATTR1_NO_THREAT, AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT,
+                          AttributesEx=_ATTR1_SCRIPT_HIT, AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS | _ATTR3_ALWAYS_HIT,
                           AttributesEx4=ATTR4_NO_CAST_LOG, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )
@@ -394,11 +401,15 @@ enervate_217438 = spell(
                     implicit_target_a=_TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=_ICON_ENERVATE,
     notes=f'{_D4}, AZ5: his own Enervate (the stock 22661 is never cast or edited), 9 s into satyr form: a 2 s cast '
-          'on a random mana user within 30 yd, kickable (the interrupt list). Lands a 10 s marker; while it is up '
-          'the script drains 4% / 6% / 6% of their maximum mana a second (217451 flashes each tick). No dispel type '
-          '(designer question 4: the stock one was a poison). Enervate 22661\'s SV 19.',
+          'on a random mana user within 30 yd, kickable (the interrupt list: InterruptFlags 0x08 and PreventionType '
+          '1, which Spell::EffectInterruptCast and BM\'s InterruptibleCasts both need; R-1-E MAJOR-3). Lands a 10 s '
+          'marker; while it is up the script drains 4% / 6% / 6% of their maximum mana a second (217451 flashes each '
+          'tick). No dispel type (designer question 4: the stock one was a poison). Not grounded or reflected (rule '
+          '2). Enervate 22661\'s SV 19.',
     raw_overrides=kit_raw('Drains the target\'s mana.', 'Losing $s1% of maximum mana every second.',
                           DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=AZ_ENERVATE, AttributesEx4=ATTR4_NO_CAST_LOG,
+                          InterruptFlags=_INTERRUPT_KICK, PreventionType=_PREVENTION_SILENCE,
+                          AttributesEx=_ATTR1_NO_REDIRECTION | _ATTR1_NO_REFLECTION,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )
 
@@ -512,7 +523,7 @@ felvine_pulse_217445 = spell(
           'living tendril, no cap (the fight\'s enrage is the count). The script sets the value (CastCustomSpell, '
           'RefFlatOn), triggered.',
     raw_overrides=kit_raw('The Felvine pulses.', instant=True, DefenseType=_DEFENSE_MAGIC,
-                          AttributesEx=_ATTR1_NO_THREAT, AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT,
+                          AttributesEx=_ATTR1_SCRIPT_HIT, AttributesEx2=_ATTR2_IGNORE_LINE_OF_SIGHT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS | _ATTR3_ALWAYS_HIT | _ATTR3_NOT_A_PROC,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
 )

@@ -137,11 +137,19 @@ class AlzzinDeclarationTest(unittest.TestCase):
         self.assertEqual(_raw(self.spells[HEIR_BAR], "InterruptFlags"), 0)
         enervate = self.spells[ENERVATE]
         self.assertEqual(enervate["cast_time_ms"], int(_header_number("kEnervateCastMs")))
-        self.assertNotIn("InterruptFlags", enervate.get("raw_overrides") or {})     # the stock kickable default
+        # Kickable (R-1-E MAJOR-3): Spell::EffectInterruptCast and BM's InterruptibleCasts need both fields.
+        self.assertEqual(_raw(enervate, "InterruptFlags"), 0x08)
+        self.assertEqual(_raw(enervate, "PreventionType"), 1)
         self.assertEqual(enervate["duration_ms"], int(_header_number("kEnervateDrainMs")))
         self.assertEqual(enervate["range_yards"], _header_number("kEnervateRangeYd"))
         for bar in (WITHER_BAR, HEIR_BAR, ENERVATE):
             self.assertGreaterEqual(self.spells[bar]["cast_time_ms"], 1500)
+
+    def test_magic_hits_not_redirected(self):
+        # Rule 2 (R-1-E MINOR-9): his magic script hits and Enervate carry NO_REDIRECTION | NO_REFLECTION.
+        for spell_id in (WITHER_DOT, FELVINE_PULSE, ENERVATE):
+            with self.subTest(spell=spell_id):
+                self.assertEqual(_raw(self.spells[spell_id], "AttributesEx") & 0x88, 0x88)
 
     def test_registry_hits(self):
         for resolve in (CREEPING_FELVINE, WITHER_PULSE, RUN_THE_VINE):
@@ -212,6 +220,7 @@ class AlzzinDeclarationTest(unittest.TestCase):
             self.assertIn(entry, self.creatures)
             self.assertEqual(int(self.creatures[entry]["lootid"]), 0)
         self.assertEqual(self.creatures[NODE]["ScriptName"], "npc_dm_felvine_node")
+        self.assertTrue(int(self.creatures[NODE]["flags_extra"]) & 0x40)       # no XP (R-1-E nit)
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_dm_felvine_node", self.cpp)
         self.assertIn("RegisterDungeonReworkCreatureAI(npc_dm_alzzins_minion", self.cpp)
         self.assertEqual(id_blocks.out_of_reservation("dire_maul", {"creature": [NODE, TENDRIL_STALKER,

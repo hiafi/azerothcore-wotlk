@@ -57,7 +57,8 @@ namespace
         CHECK(SPELL_LEAP_LOOK <= kSpellsZevrim.last);
         CHECK(NPC_THORN_BINDINGS == 301630 && NPC_BLOOD_POOL == 301631);
         CHECK(YELL_AGGRO == 0 && YELL_DEATH == 4);
-        CHECK(kTagPool == 480 && kTagLane == 481 && kTagWall == 482);
+        // G1-E's table (INT / F-1 QUEUE): 482 is the tank's own lane, 483 the heroic wall.
+        CHECK(kTagPool == 480 && kTagLane == 481 && kTagLaneTank == 482 && kTagWall == 483);
     }
 
     void TestTuning()

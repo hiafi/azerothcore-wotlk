@@ -300,9 +300,10 @@ leech_beam_217255 = spell(
 )
 
 knife_217256 = _refflat_hit(
-    SPELL_KNIFE, 'The Knife Falls', School.NORMAL, KNIFE_HUNDREDTHS, 'The knife falls.',
+    SPELL_KNIFE, 'The Knife Falls', School.SHADOW, KNIFE_HUNDREDTHS, 'The knife falls.',
     f'{_D1}, ZT1 normal: 8 s after the bind, unless the bindings died, 40% of the reference row to the victim; he '
-    'gains 3 Stolen Bark (ZT4). Physical, the blood burst (V ZT_KNIFE, SV 121).',
+    'gains 3 Stolen Bark (ZT4). Shadow like the heroic knife, so armor never cuts the 40% (R-1-E MINOR-2: Physical '
+    'took 22-53% off on plate). The blood burst (V ZT_KNIFE, SV 121).',
     icon=_ICON_SACRIFICE, visual=ZT_KNIFE,
 )
 
@@ -414,9 +415,10 @@ intense_pain_217265 = spell(
           'tank included): Magic, 8% of the reference row each 3 s for 15 s (40% in all); on heroic each tick 50% '
           'larger than the last until dispelled (8, 12, 18, 27, 40.5%). spell_dm_zevrim_intense_pain sets the amount '
           '(boss_zevrim_thornhoof_rework.cpp). The descriptor\'s dispel list, priority 1. Ignores caster modifiers. '
-          'The stock Intense Pain look (V ZT_PAIN, SV 6519).',
+          'Never grounded or reflected (rule 2; R-1-E MINOR-1). The stock Intense Pain look (V ZT_PAIN, SV 6519).',
     raw_overrides=kit_raw('Searing pain.', 'Taking Shadow damage every $t1 sec.', instant=True,
-                          DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=ZT_PAIN, AttributesEx=ATTR1_NO_THREAT,
+                          DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=ZT_PAIN,
+                          AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),

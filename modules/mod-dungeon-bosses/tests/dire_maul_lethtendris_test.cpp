@@ -194,6 +194,18 @@ namespace
     }
 }
 
+namespace
+{
+    // R13 A: one Collar roll per fight. A death inside her fight is emptied; one outside it keeps its loot.
+    void TestPimgibLoot()
+    {
+        CHECK(!PimgibDeathKeepsLoot(true, true));
+        CHECK(PimgibDeathKeepsLoot(true, false));
+        CHECK(PimgibDeathKeepsLoot(false, false));
+        CHECK(PimgibDeathKeepsLoot(false, true));
+    }
+}
+
 int main()
 {
     TestSpells();
@@ -205,5 +217,6 @@ int main()
     TestRoom();
     TestRates();
     TestBotNumbers();
+    TestPimgibLoot();
     return Report("dire_maul_lethtendris_test");
 }

@@ -3,16 +3,19 @@
 // the flood's beat (normal and Wave After Wave, the technical ceiling, the casts at about 20, 50, 84 and 122 s); the
 // seats (first come, one seat each, the extras not lifted); the cavern's floor raster against NAVMESH's numbers; the
 // spout sets (8 to 15 yd from the group, 8 yd apart, on ground; the rim fallback; heroic sets 6 to 10 yd from the last
-// one); the geyser's centre (never on a spout, ground only); the Hydroling's surfacing and spout; Riptide's guard; the
+// one); the geyser's center (never on a spout, ground only); the Hydroling's surfacing and spout; Riptide's guard; the
 // file pins (NoAssist, the slot, the arena guard, rule 47).
 #include "../src/DireMaul/HydrospawnLogic.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace DireMaulHydrospawn;
@@ -196,14 +199,14 @@ namespace
 
     void TestFloor()
     {
-        // NAVMESH: 2,158 sq yd of spout centres and 3,019 sq yd of ground inside the leash; the 1 yd resample counts
+        // NAVMESH: 2,158 sq yd of spout centers and 3,019 sq yd of ground inside the leash; the 1 yd resample counts
         // 2,191 and 2,916 cells (the whole circle inside the leash cuts the spout count further).
         std::size_t spout = 0;
         std::size_t ground = 0;
         for (std::size_t i = 0; i < kGridCells; ++i)
             for (std::size_t j = 0; j < kGridCells; ++j)
             {
-                Vec2 const c = CellCentre(i, j);
+                Vec2 const c = CellCenter(i, j);
                 if (!InLeash(c))
                     continue;
                 spout += GridBit(kSpoutGrid, i, j) ? 1 : 0;
@@ -212,7 +215,7 @@ namespace
             }
         CHECK(spout == 2191);
         CHECK(ground == 2916);
-        CHECK(SpoutCentres().size() > 1500 && SpoutCentres().size() < spout);
+        CHECK(SpoutCenters().size() > 1500 && SpoutCenters().size() < spout);
         // He stands in the pool: no ground under him; NAVMESH's group points.
         CHECK(!Ground(Tune::kLeashCenter) && !SpoutGround(Tune::kLeashCenter));
         CHECK(!Ground({ 5.f, -423.f }));            // the pool's west rim point (in water)
@@ -269,7 +272,7 @@ namespace
             SpoutPlan const avoid = PlaceFirstSet(east, 3, std::span<Keepout const>(&geyser, 1), rnd);
             CheckSet(avoid, 3);
             for (Vec2 const& s : avoid.spots)
-                CHECK(Distance(s, geyser.centre) >= geyser.radius + Tune::kSpoutRadiusYd || avoid.widened > 0);
+                CHECK(Distance(s, geyser.center) >= geyser.radius + Tune::kSpoutRadiusYd || avoid.widened > 0);
         }
         // Heroic later sets: spout k 6 to 10 yd from spout k of the last set, all 8 yd apart.
         SpoutPlan set = PlaceFirstSet(east, 5, {}, rnd);
@@ -295,13 +298,64 @@ namespace
             CHECK(Near(a.spots[k].x, b.spots[k].x) && Near(a.spots[k].y, b.spots[k].y));
     }
 
+    // R-1-E MAJOR-2: the pick is uniform over the cells that pass, so no spout cell or set repeats often enough to
+    // wait on ("Waiting on a spout spot is impossible"), and heroic riders keep a spout a short run away.
+    void TestSpoutSpread()
+    {
+        Walk walk;
+        RandomIndexFn rnd = [&walk](std::size_t n) { return walk(n); };
+        Vec2 const east{ 4.6f, -453.4f };
+        auto key = [](Vec2 v) { return std::make_pair(int(std::lround(v.x * 2.f)), int(std::lround(v.y * 2.f))); };
+        int constexpr kRuns = 400;
+        std::map<std::pair<int, int>, int> firstCell;
+        std::map<std::vector<std::pair<int, int>>, int> wholeSet;
+        for (int run = 0; run < kRuns; ++run)
+        {
+            SpoutPlan const plan = PlaceFirstSet(east, Tune::kSpoutCount(false), {}, rnd);
+            CHECK(!plan.spots.empty());
+            if (plan.spots.empty())
+                continue;
+            ++firstCell[key(plan.spots[0])];
+            std::vector<std::pair<int, int>> cells;
+            for (Vec2 const& s : plan.spots)
+                cells.push_back(key(s));
+            ++wholeSet[cells];
+        }
+        int topCell = 0;
+        for (auto const& [cell, n] : firstCell)
+            topCell = std::max(topCell, n);
+        int repeats = 0;
+        for (auto const& [cells, n] : wholeSet)
+            repeats += n - 1;
+        CHECK(topCell * 100 <= kRuns * 5);          // was 59% of casts on one cell
+        CHECK(repeats * 100 <= kRuns * 2);          // was 25% of sets repeated
+        CHECK(firstCell.size() >= 100);
+        // Heroic chains: spout k of the next set within 10 yd of spout k of the last one nearly always.
+        int far = 0;
+        int total = 0;
+        for (int chain = 0; chain < 40; ++chain)
+        {
+            SpoutPlan set = PlaceFirstSet(east, Tune::kSpoutCount(true), {}, rnd);
+            for (int wave = 1; wave < 6; ++wave)
+            {
+                SpoutPlan const next = PlaceNextSet(set.spots, Tune::kSpoutCount(true), {}, rnd);
+                for (std::size_t k = 0; k < next.spots.size() && k < set.spots.size(); ++k, ++total)
+                    if (Distance(next.spots[k], set.spots[k]) > Tune::kNextSpoutMaxYd + 0.01f)
+                        ++far;
+                set = next;
+            }
+        }
+        CHECK(total > 0);
+        CHECK(far * 100 <= total * 2);              // was about 6% by the fifth cast
+    }
+
     void TestGeyser()
     {
         std::vector<Vec2> const spouts{ { 5.f, -455.f } };
         // A player on a spout is never picked.
-        CHECK(!GeyserCentre({ 6.f, -455.f }, spouts).has_value());
+        CHECK(!GeyserCenter({ 6.f, -455.f }, spouts).has_value());
         // A player beside one: the circle moves off the spout, the player still inside it.
-        std::optional<Vec2> const beside = GeyserCentre({ 5.f, -461.f }, spouts);
+        std::optional<Vec2> const beside = GeyserCenter({ 5.f, -461.f }, spouts);
         CHECK(beside.has_value());
         if (beside)
         {
@@ -309,10 +363,10 @@ namespace
             CHECK(Distance(*beside, { 5.f, -461.f }) <= Tune::kGeyserRadiusYd + 0.01f);
         }
         // Far from every spout: under the player.
-        std::optional<Vec2> const free = GeyserCentre({ 30.f, -438.f }, spouts);
+        std::optional<Vec2> const free = GeyserCenter({ 30.f, -438.f }, spouts);
         CHECK(free.has_value() && Near(free->x, 30.f) && Near(free->y, -438.f));
         // A player in the pool (section 7 #23 A: ground only) is not picked.
-        CHECK(!GeyserCentre(Tune::kLeashCenter, {}).has_value());
+        CHECK(!GeyserCenter(Tune::kLeashCenter, {}).has_value());
     }
 
     void TestHydroling()
@@ -340,10 +394,10 @@ namespace
         taken = { 0, 0, 0 };
         CHECK(SpoutForHydroling({ 19.f, 0.f }, spouts, taken) == std::size_t(2));
         CHECK(!SpoutForHydroling({ 0.f, 0.f }, {}, {}).has_value());
-        // The group's centre.
+        // The group's center.
         std::vector<Vec2> const group{ { 0.f, 0.f }, { 10.f, 0.f } };
-        CHECK(GroupCentre(group).has_value() && Near(GroupCentre(group)->x, 5.f));
-        CHECK(!GroupCentre({}).has_value());
+        CHECK(GroupCenter(group).has_value() && Near(GroupCenter(group)->x, 5.f));
+        CHECK(!GroupCenter({}).has_value());
     }
 
     // Rule 18 numbers (the report's table reads them): the Hydroling's window against the spec's DPS and the bots'.
@@ -365,6 +419,19 @@ namespace
         CHECK(Tune::kHydrolingHealth(true) > Tune::kHydrolingHealth(false));
     }
 
+    // R-1-E MINOR-4: a geyser's launch (above the band, the cavern floor under) never dodges the wave; a player whose
+    // ground is off the band (a ledge above, the floor below) is not on his floor.
+    void TestWaveReach()
+    {
+        float const floor = -60.f;
+        CHECK(WaveReaches(floor, floor));
+        CHECK(WaveReaches(floor + 10.f, floor));            // 12 yd geyser arc: above the band, floor under
+        CHECK(WaveReaches(-45.f, floor));
+        CHECK(!WaveReaches(-45.f, -46.f));                  // a ledge above the band
+        CHECK(!WaveReaches(-70.f, -71.f));                  // the floor below
+        CHECK(!WaveReaches(-45.f, -200000.f));              // no ground found (INVALID_HEIGHT)
+    }
+
     void TestFilePins()
     {
         std::string const boss = ReadSource("boss_hydrospawn_rework.cpp");
@@ -378,6 +445,10 @@ namespace
         CHECK(Contains(boss, "DireMaulTest::RegisterBoss(\"hydrospawn\""));
         CHECK(Contains(boss, "RegisterDungeonReworkCreatureAI(npc_hydroling_rework"));
         CHECK(!Contains(boss, "JustDied(Unit* killer) override\n    {\n        SetHardModeLoot"));
+        // R-1-E MINOR-5: the erupt runs its own claim pass first; MINOR-4: the wave judges the ground under a player.
+        CHECK(Contains(boss,
+            "void EruptSet(uint32 wave)\n    {\n        if (!_set.empty())\n            ClaimPass(true);"));
+        CHECK(Contains(boss, "if (WaveReaches(z, ground))"));
         // The S0 list names this file.
         bool listed = false;
         for (char const* f : DireMaulRework::kBossFiles)
@@ -394,9 +465,11 @@ int main()
     TestSeats();
     TestFloor();
     TestSpoutSets();
+    TestSpoutSpread();
     TestGeyser();
     TestHydroling();
     TestWindows();
+    TestWaveReach();
     TestFilePins();
     return Report("dire_maul_hydrospawn_test");
 }
