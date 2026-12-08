@@ -55,11 +55,11 @@ UPDATE `quest_template` SET
 
 -- Unfinished Gordok Business (1318, 7703): Captain Kromcrush now lives only if he yielded (in stock he could be skipped
 -- and so was always alive), so Cho'Rush the Observer, who always survives, becomes a second giver and ender. The
--- quest giver flag: Cho'Rush's template npcflag 1 (gossip) becomes 3 (gossip and quests). He is faction 45 (hostile to
--- every player, and a hostile unit offers and takes no quest) until the King's death turns him friendly (faction 35,
--- the King's script), so the flag is live exactly once the King is dead; the Ogre Suit's Force Reaction is for faction
--- 829 (Kromcrush's), not 45. The Gauntlet of Gordok Might stays in the Prince's chest in West (a second wing run, as
--- in stock), and Kromcrush keeps his own rows.
+-- quest giver flag: Cho'Rush's template npcflag 1 (gossip) becomes 3 (gossip and quests). His template 45 is faction 38
+-- (hostile to every player, and a hostile unit offers and takes no quest) until the King's death turns him friendly
+-- (faction 35, the King's script), so the flag is live exactly once the King is dead; the Ogre Suit's Force Reaction is
+-- for faction 829 (Kromcrush's template 1374), not 38 (Cho'Rush's template 45). The Gauntlet of Gordok Might stays in
+-- the Prince's chest in West (a second wing run, as in stock), and Kromcrush keeps his own rows.
 UPDATE `creature_template` SET `npcflag` = 3 WHERE `entry` = 14324 AND `npcflag` = 1;
 
 DELETE FROM `creature_queststarter` WHERE `id` = 14324 AND `quest` IN (1318, 7703);

@@ -16,7 +16,8 @@ choices; the gear stage's QUESTIONS G18 A for the secondaries): the five epic ch
   **Weaver's Slippers** (cloth boots, Spirit, Crit / Mastery: the healer's), **Webbreaker Bulwark** (shield, Strength,
   Parry / Mastery: the tank's), **Webcutter** (one-handed sword, Agility, Crit / Mastery: the Agility melee's) and
   **Strand of the Web** (cloak, Strength, Haste / Mastery: the Strength melee's). Ruling 24: no tank stat on the
-  cloak, the Intellect dagger or the Spirit boots; plate takes Parry (ruling 12); every healer piece is cloth.
+  cloak, the Intellect dagger or the Spirit boots; the shield's Strength and Parry are G18 A and ruling 130 ("Strength
+  and Parry, for tanks"); every healer piece is cloth.
 
 **Lorespinner (18491) is a stock item.** Its `quest_rewards.lock` line (blue, item level 57 -> 60, the stock
 Int + Spirit + Spell Power shape, Haste / Mastery with the Haste lead) was deleted and the item is declared here
@@ -31,8 +32,8 @@ source/items load in alphabetical order, so this one is named `dire_maul_x_...` 
 gear stage's last file) and before `gnomeregan.py`: the gear's 513 ids stay as verified (75604-76116) and these four
 follow them (76117-76120). A name that sorted earlier would shift the gear's sets and West ids.
 The SQL (rev_dungeon_quests_dire_maul.sql) sets the minted ids as literals and guards each reward UPDATE on the
-expected item name, and lib/test_dire_maul_quest_rewards.py pins the ids against item_ids.lock once the write run has minted them (the deploy
-gate: run it between the write run and db-import with DMAULQ_REQUIRE_MINTED=1).
+expected item name, and lib/test_dire_maul_quest_rewards.py pins the ids against item_ids.lock once the write run has
+minted them (the deploy gate: run it between the write run and db-import with DMAULQ_REQUIRE_MINTED=1).
 
 Each new item looks like a stock item of the same slot and level range (`like=`: class, subclass, display, material,
 inventory type, sheath, delay): Arachnidian Footpads, Rock Golem Bulwark, Hanzo Sword and Arachnidian Cape. The
@@ -58,7 +59,8 @@ item("dmaulq_weavers_slippers", name="Weaver's Slippers", like=14290, ilvl=ILEVE
      required_level=REQUIRED_LEVEL, bonding=BOP, ladder=QUEST_REWARD, primary="Spirit (Solo)",
      secondary="Crit/Mastery", primary_share=PAIR_SHARE, unique_equip=False)
 
-# The tank's shield (the look is Rock Golem Bulwark). Strength, Parry / Mastery (ruling 12: plate takes Parry).
+# The tank's shield (the look is Rock Golem Bulwark). Strength, Parry / Mastery (G18 A and ruling 130: "Strength and
+# Parry, for tanks").
 item("dmaulq_webbreaker_bulwark", name="Webbreaker Bulwark", like=11785, ilvl=ILEVEL_WEB, quality=EPIC,
      required_level=REQUIRED_LEVEL, bonding=BOP, ladder=QUEST_REWARD, primary="Strength (Solo)",
      secondary="Parry/Mastery", primary_share=PAIR_SHARE, unique_equip=False)

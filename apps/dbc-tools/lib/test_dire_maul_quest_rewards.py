@@ -283,7 +283,7 @@ class TestItems(unittest.TestCase):
             for word in ("Dodge", "Parry", "Block"):
                 self.assertNotIn(word, self.decls[key].secondary, key)
         self.assertEqual(self.decls["dmaulq_webbreaker_bulwark"].secondary, "Parry/Mastery",
-                         "ruling 12: plate takes Parry")
+                         "G18 A and ruling 130: Strength and Parry, for tanks")
 
     def test_the_healer_piece_is_cloth(self):
         self.assertEqual(LIKE_SLOT[self.decls["dmaulq_weavers_slippers"].like][0], "cloth")
@@ -340,9 +340,15 @@ class TestLocks(unittest.TestCase):
         self.assertEqual(got, list(range(got[0], got[0] + 4)))
 
     def test_the_predicted_ids_follow_the_gears_last_id(self):
-        """generate.py --check: the gear's 513 ids are 75604-76116 and the file sorts after dire_maul_west.py."""
+        """generate.py --check: the gear's 513 ids are 75604-76116 and the file sorts after dire_maul_west.py.
+
+        The sort position matters only until the write run has minted the ids; after that item_ids.lock holds them
+        and the load order no longer moves them, so the neighbor asserts run only while nothing is minted.
+        """
         got = [int(v) for _, v in re.findall(r"`RewardChoiceItemID([2-5])` = (\d+)", _code(SQL.read_text("utf-8")))][:4]
         self.assertEqual(got, [76117, 76118, 76119, 76120])
+        if _minted():
+            return
         items = TOOL_ROOT / "source" / "items"
         names = sorted(p.name for p in items.glob("*.py") if not p.name.startswith("_"))
         i = names.index("dire_maul_x_quest_rewards.py")
