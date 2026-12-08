@@ -50,7 +50,7 @@ _AURA_MOD_CHARM = 6                     # SPELL_AURA_MOD_CHARM (SpellAuraDefines
 _SCHOOL_MASK_ALL = 127
 _ATTR0_NO_AURA_CANCEL = 0x80000000
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
-_INTERRUPT_MOVE_PUSHBACK_INTERRUPT = 15     # InterruptFlags: movement, pushback, the interrupt, the auto attack
+_INTERRUPT_MOVE_INTERRUPT = 13     # InterruptFlags: movement, the interrupt, the auto attack (no pushback: 5 s flat)
 
 _ICON_BRAIN_WASH = 99                   # Brain Wash 24261 (Jin'do's charm, the precedent)
 _ICON_ARCANE_CHANNEL = 81              # Arcane Bubble 9438 (the arcane look; an existing icon)
@@ -92,13 +92,13 @@ forge_the_chain_217225 = spell(
     spell_icon_id=_ICON_ARCANE_CHANNEL,
     notes=f'{_KT}, F52, IM9 (Chain Him Yourselves): the human\'s 5 s use of a dark pylon. The pylon\'s gossip '
           '(go_dm_dwell_object, a DungeonKit::JobObjectAI armed by D9H\'s DungeonKit::ObjectJobs) makes the player '
-          'cast it on themselves, not triggered: the bar shows; moving, a pushback or an interrupt breaks it '
-          '(InterruptFlags 15). Finished, it triggers the marker 217226; the job\'s poll finds the marker on a player '
+          'cast it on themselves, not triggered: the bar shows; moving or an interrupt breaks it, damage never pushes it '
+          'back (InterruptFlags 13). Finished, it triggers the marker 217226; the job\'s poll finds the marker on a player '
           'who used that pylon and is within 8 yd of it and forges the chain (D9H\'s onDone). Bots do the same job as '
           'a held 5 s Soak at the pylon (anchor 301621). The Scarlet Monastery gravestones\' Disturb the Grave 212487 '
           'is the pattern (this repository).',
     raw_overrides=kit_raw('Forge a chain of arcane force at the pylon.',
-                          InterruptFlags=_INTERRUPT_MOVE_PUSHBACK_INTERRUPT, AttributesEx=ATTR1_NO_THREAT,
+                          InterruptFlags=_INTERRUPT_MOVE_INTERRUPT, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
