@@ -559,12 +559,17 @@ namespace
             if (!std::filesystem::exists(dir / file))
                 continue;   // a boss WP still in flight
             std::string const text = ReadFile(dir / file);
-            std::size_t const bosses = Count(text, "\nstruct boss_");
-            CHECK(bosses >= 1);
+            std::size_t bosses = Count(text, "\nstruct boss_");
             std::size_t checked = 0;
             for (std::size_t at = text.find("\nstruct boss_"); at != std::string::npos;
                 at = text.find("\nstruct boss_", at + 1))
             {
+                std::size_t const eol = text.find('\n', at + 1);
+                if (eol != std::string::npos && text[eol - 1] == ';')
+                {
+                    --bosses;   // a forward declaration (Kromcrush's squads name their boss)
+                    continue;
+                }
                 std::size_t const next = text.find("\nstruct ", at + 1);
                 std::string const body = text.substr(at, next == std::string::npos ? std::string::npos : next - at);
                 std::size_t const update = body.find("void UpdateAI(");
@@ -576,6 +581,7 @@ namespace
                 CHECK(call != std::string::npos && (victim == std::string::npos || call < victim));
                 ++checked;
             }
+            CHECK(bosses >= 1);
             CHECK(checked == bosses);
         }
         for (auto const& entry : std::filesystem::directory_iterator(dir))
