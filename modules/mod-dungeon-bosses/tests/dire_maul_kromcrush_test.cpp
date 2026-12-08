@@ -248,6 +248,25 @@ namespace
         // The clamp: squad standing, he can die; squad down, a hit never kills (the yield is the next tick's).
         CHECK(ClampedDamage(100, 50, 1) == 100 && ClampedDamage(10, 50, 0) == 10);
         CHECK(ClampedDamage(100, 50, 0) == 49 && ClampedDamage(100, 1, 0) == 0);
+        // F-1e (R16): each rank's early-pull spot reaches that rank and no rank behind it (the ranks in front are in
+        // the fight already: the next waiting rank is always the first not in it, and run-into skips called members).
+        std::vector<SquadSlot> const layout = SquadLayout();
+        for (std::size_t g = 0; g < kGroupCount; ++g)
+        {
+            Vec2 const spot = RankPullSpot(g);
+            bool reachesOwn = false;
+            bool reachesLater = false;
+            for (SquadSlot const& slot : layout)
+                if (DungeonKit::Distance(spot, slot.at) <= Tune::kRunIntoYd)
+                {
+                    if (slot.group == g)
+                        reachesOwn = true;
+                    else if (slot.group > g)
+                        reachesLater = true;
+                }
+            CHECK(reachesOwn && !reachesLater);
+            CHECK(DungeonKit::Distance(spot, kHome) < kRankBehindYd[g]);
+        }
     }
 
     void TestCourt()

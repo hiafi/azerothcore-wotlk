@@ -25,13 +25,14 @@
  *       one!"); a Mastiff gives nothing ("Dat just a dog.").
  *   CK8 The favor No One Left to Order: with all 19 dead he yields at 10% (KT-DM Yield: credit, chest and favor are
  *       the instance's); dead with any member alive, no favor. The bots' DPS hold him at 12% while any member lives
- *       (s7 #28 A).
+ *       (s7 #28 A). R16 (F-1e): no health floor; a bot-heavy group earns the favor by pulling the ranks early (CK2's
+ *       run-into from RankPullSpot, the bot side is F-1b's) so the squad dies before he reaches 12%.
  *   CK9 The squad's moves: Dark Strike, Sunder Armor, Rend, Frostbolt (heroic: Shadow Shock, Demoralizing Shout,
  *       Mortal Strike, Cleave, stacking Rend, Tendon Rip, Pack, Frostbolt's slow, Flamestrike's patch, Fire Blast).
  *
  * His scripted hits carry the Temper by hand (TemperMult; resolve copies ignore his modifiers, rule 2). Every firing
  * logs one INFO line "dire-maul-build kromcrush <mechanic> ... hp=<pct> t=<s>"; `.dbtest diremaul kromcrush
- * info|state|call|order|shields|chase|smash|cleave|squad|favor` fires one on demand.
+ * info|state|call|order|shields|chase|smash|cleave|squad|favor|pull` fires one on demand.
  *
  * Mirrored stock code (AGENTS.md credit rule): none (the stock fight was SmartAI rows).
  */
@@ -102,6 +103,7 @@ namespace
         ACTION_TEST_CLEAVE      = 6,
         ACTION_TEST_SQUAD_DOWN  = 7,
         ACTION_TEST_FAVOR       = 8,
+        ACTION_TEST_PULL        = 9,    // F-1e (R16): the next waiting rank pulled early, as a run-into would
     };
     uint32 constexpr DATA_TEST_ENGAGED = 1;
 
@@ -263,6 +265,17 @@ struct npc_kromcrush_squad_rework : public ScriptedAI
         Unit* target = who ? who : me->SelectNearestPlayer(120.f);
         if (target)
             AttackStart(target);
+    }
+
+    // F-1e (R-1-N Minor 6): a called member that evaded (back at its rank, out of combat, so the bots' ignore and the
+    // DC's never-target box keep them off it) rejoins on `who` while Kromcrush still fights.
+    bool Rejoin(Unit* who)
+    {
+        if (_waiting || !who || !me->IsAlive() || me->IsInCombat() || me->IsInEvadeMode() || me->GetVictim() == who)
+            return false;
+        me->SetReactState(REACT_AGGRESSIVE);
+        AttackStart(who);
+        return true;
     }
 
     // Kromcrush died (the rest stand as trash) or the member was left: orders off, normal moves.
@@ -794,6 +807,9 @@ struct boss_captain_kromcrush_rework : public BossAI
     {
         if (IsYielded(me))
             return;
+        // F-1e (R-1-N Minor 5): a pull in the first idle second (a re-aggro right after an evade, a fresh grid) has no
+        // squad yet: place it now (SpawnSquad refuses a done slot and a squad already placed).
+        SpawnSquad();
         BossAI::JustEngagedWith(who);
         if (!me->IsEngaged())
             return;     // BossAI evaded
@@ -876,7 +892,7 @@ struct boss_captain_kromcrush_rework : public BossAI
     }
 
     // CK8: with the squad down the hit that would kill him leaves him standing; the yield is decided on the next tick
-    // (never inside the damage hook: KT-DM's Yield contract).
+    // (never inside the damage hook: KT-DM's Yield contract). No floor while the squad stands (R16).
     void DamageTaken(Unit* /*attacker*/, uint32& damage, DamageEffectType /*type*/, SpellSchoolMask /*mask*/) override
     {
         if (!_engaged || _yieldRefused)
@@ -901,11 +917,25 @@ struct boss_captain_kromcrush_rework : public BossAI
     }
 
     // Rule 15: a bar that ended without its cast leaves nothing behind; a kicked order is the yell and the ring.
+    // F-1e (R-1-N Minor 4): a bar the cleanup or the yield interrupts (InterruptSpell calls this at once) is cleared
+    // quietly: no yell, no ring, no count.
     void OnSpellFailed(SpellInfo const* spell) override
     {
         if (!spell)
             return;
         Order o = Order::Shields;
+        if (!_engaged || _yielding)
+        {
+            if (OrderOfSpell(spell->Id, o) && _orderPending)
+            {
+                _orderPending = false;
+                ClearSigns();
+                ++_orderIndex;
+            }
+            else if (spell->Id == SPELL_MORTAL_CLEAVE)
+                CancelHandle(_cleaveZone);
+            return;
+        }
         if (OrderOfSpell(spell->Id, o) && _orderPending)
         {
             _orderPending = false;
@@ -960,6 +990,13 @@ struct boss_captain_kromcrush_rework : public BossAI
             case ACTION_TEST_FAVOR:
                 me->SetHealth(std::max<uint32>(1, uint32(float(me->GetMaxHealth()) * Tune::kYieldPct / 100.f)));
                 break;
+            case ACTION_TEST_PULL:
+            {
+                int const g = NextWaitingGroup();
+                if (g >= 0)
+                    PullGroup(std::size_t(g), me->GetVictim(), "test-pull");
+                break;
+            }
             default:
                 break;
         }
@@ -977,9 +1014,10 @@ struct boss_captain_kromcrush_rework : public BossAI
         for (std::size_t g = 0; g < kGroupCount; ++g)
             groups += Acore::StringFormat("{}{}:{}", g ? " " : "", g + 1, GroupInFight(g) ? "in" : "waiting");
         return Acore::StringFormat("engaged={} heroic={} t={}s hp={:.1f} | squad alive={} of {} dead={} [{}] | call in "
-            "{} | order {} ({}) in {}{} stopped={} | cleave in {} | temper={} | mark={} chasers={} smashes={} | "
-            "favor={}", _engaged ? 1 : 0, _heroic ? 1 : 0, _now / 1000, me->GetHealthPct(), SquadAlive(), kSquadSize,
-            _deadCount, groups, Until(_callAt), _orderIndex + 1, OrderName(OrderAt(_orderIndex)), Until(_orderAt),
+            "{} | early pull {} | order {} ({}) in {}{} stopped={} | cleave in {} | temper={} | mark={} chasers={} "
+            "smashes={} | favor={}", _engaged ? 1 : 0, _heroic ? 1 : 0, _now / 1000, me->GetHealthPct(), SquadAlive(),
+            kSquadSize, _deadCount, groups, Until(_callAt), PullSpotText(), _orderIndex + 1,
+            OrderName(OrderAt(_orderIndex)), Until(_orderAt),
             _orderPending ? " (casting)" : "", _ordersStopped, Until(_cleaveAt), _temper,
             _mark.IsEmpty() ? std::string("-") : std::to_string(_mark.GetCounter()), _flee.size(), _smashes.size(),
             _yieldRefused ? "refused" : (SquadAlive() ? "squad-standing" : "open"));
@@ -998,6 +1036,8 @@ struct boss_captain_kromcrush_rework : public BossAI
         {
             _pollMs = 0;
             PollRunInto();
+            if (_engaged)
+                PollStrays();
         }
         if (!me->IsInCombat())
             UpdateIdle(diff);
@@ -1188,6 +1228,24 @@ private:
         return _deadCount >= kSquadSize ? 0 : uint32(kSquadSize) - _deadCount;
     }
 
+    // F-1e (R16): the next rank not yet in the fight (the one a bot group pulls early), or -1.
+    int NextWaitingGroup() const
+    {
+        std::array<bool, kGroupCount> inFight{};
+        for (std::size_t g = 0; g < kGroupCount; ++g)
+            inFight[g] = GroupInFight(g);
+        return NextGroupToCall(inFight);
+    }
+
+    std::string PullSpotText() const
+    {
+        int const g = NextWaitingGroup();
+        if (g < 0)
+            return "none";
+        Vec2 const at = RankPullSpot(std::size_t(g));
+        return Acore::StringFormat("rank {} at ({:.1f}, {:.1f})", g + 1, at.x, at.y);
+    }
+
     bool GroupInFight(std::size_t g) const
     {
         for (Member const& m : _members)
@@ -1241,11 +1299,13 @@ private:
         Log("squad-placed", Acore::StringFormat("members={} of {} heroic={}", placed, kSquadSize, heroic ? 1 : 0));
     }
 
-    void DespawnSquad()
+    // `corpses` false: a dead member's body stays (the yield, R-1-N M1); a wipe or reset despawns the lot.
+    void DespawnSquad(bool corpses = true)
     {
         for (Member const& m : _members)
             if (Creature* c = MemberCreature(m))
-                c->DespawnOrUnsummon();
+                if (corpses || c->IsAlive())
+                    c->DespawnOrUnsummon();
         _members.clear();
         _deadCount = 0;
         _squadSpawned = false;
@@ -1289,8 +1349,8 @@ private:
         bool const early = std::string(why) != "call";
         if (early && me->IsAlive())
             Talk(SAY_NOT_CALLED);
-        Log(early ? "pulled-early" : "call", Acore::StringFormat("group={} members={} who={}", g + 1, joined,
-            who ? who->GetName() : "-"));
+        Log(early ? "pulled-early" : "call", Acore::StringFormat("group={} why={} members={} who={}", g + 1, why,
+            joined, who ? who->GetName() : "-"));
         if (!_engaged && me->IsAlive() && !me->IsInCombat() && who && who->IsAlive())
             AttackStart(who);
     }
@@ -1309,7 +1369,8 @@ private:
         PullGroup(std::size_t(g), target, "call");
     }
 
-    // CK2 "run into": a player within 8 yd of a waiting member pulls its group (bots never do: DC contract).
+    // CK2 "run into": a player within 8 yd of a waiting member pulls its group. R16 (F-1e): this is also the bots'
+    // early pull: a bot standing on RankPullSpot(next rank) brings exactly that rank in (F-1b owns the bot side).
     void PollRunInto()
     {
         if (!_squadSpawned || !me->IsAlive() || me->IsInEvadeMode())
@@ -1329,6 +1390,27 @@ private:
                     PullGroup(m.group, player, "run-into");
                     return;
                 }
+        }
+    }
+
+    // F-1e (R-1-N Minor 6): a called member that evaded walks back to its rank out of combat; while he fights, it
+    // rejoins on his victim (the tank he is reaching), so the favor's last bodies never stand out of the bots' reach.
+    void PollStrays()
+    {
+        Unit* victim = me->GetVictim();
+        if (!victim || !victim->IsAlive())
+            return;
+        for (Member const& m : _members)
+        {
+            if (!m.called || m.dead)
+                continue;
+            Creature* c = MemberCreature(m);
+            npc_kromcrush_squad_rework* ai = SquadAI(c);
+            if (!ai || !ai->Rejoin(victim))
+                continue;
+            Mechanic::TrackUnit(me, c);
+            Log("rejoin", Acore::StringFormat("kind={} group={} on={}", KindName(m.kind), m.group + 1,
+                victim->GetName()));
         }
     }
 
@@ -1649,14 +1731,17 @@ private:
     // ---- CK8 the favor ---------------------------------------------------------------------------------------------
 
     // Returns true when he yielded (the AI stands down).
+    // `summons` holds only his own summons (looks, stalkers): the squad is not in it (JustSummoned), so the kit's
+    // Yield never despawns the squad's corpses (R-1-N M1).
     bool DecideTheFavor()
     {
-        Talk(SAY_YIELD);
         YieldSpec spec;
         spec.why = "no-one-left-to-order";
         spec.clearPlayerAuras = { SPELL_MARK, SPELL_MORTAL_WOUND, SPELL_DEMORALIZED, SPELL_REND, SPELL_TENDON_RIP };
         spec.summons = &summons;
+        _yielding = true;   // F-1e (R-1-N Minor 4): the kit's interrupt is no kicked order
         YieldResult const result = Yield(me, BOSS_KROMCRUSH, spec);
+        _yielding = false;
         Log("yield", Acore::StringFormat("result={} temper={} stopped={}", YieldResultName(result), _temper,
             _ordersStopped));
         if (result != YieldResult::Yielded)
@@ -1664,6 +1749,7 @@ private:
             _yieldRefused = true;   // refused: the fight goes on to his death (no favor)
             return false;
         }
+        Talk(SAY_YIELD);    // F-1e (R-1-N nit): only once the yield is known
         StandDown();
         return true;
     }
@@ -1684,7 +1770,9 @@ private:
         events.Reset();
         scheduler.CancelAll();
         me->RemoveAurasDueToSpell(SPELL_TEMPER);
-        DespawnSquad();     // all dead: their bodies go
+        // F-1e (R-1-N M1): the bodies stay for their loot (Ogre Warbeads, the Shackle Key) and go with corpse decay;
+        // only a living member (none, at a yield) is despawned.
+        DespawnSquad(false);
     }
 
     // ---- idle ------------------------------------------------------------------------------------------------------
@@ -1803,6 +1891,7 @@ private:
         _flee.clear();
         _smashes.clear();
         _cleaveZone = {};
+        _orderPending = false;  // F-1e (R-1-N Minor 4): the interrupt below is no kicked order
         ClearSigns();
         summons.DespawnAll();
         if (me->IsAlive())
@@ -1868,6 +1957,7 @@ private:
     bool _orderPending = false;
     bool _squadSpawned = false;
     bool _yieldRefused = false;
+    bool _yielding = false;
     bool _kingDeadApplied = false;
 };
 
@@ -2008,6 +2098,7 @@ namespace
     bool HandleCleave(ChatHandler* handler) { return Fire(handler, ACTION_TEST_CLEAVE, "cleave"); }
     bool HandleSquad(ChatHandler* handler) { return Fire(handler, ACTION_TEST_SQUAD_DOWN, "squad"); }
     bool HandleFavor(ChatHandler* handler) { return Fire(handler, ACTION_TEST_FAVOR, "favor"); }
+    bool HandlePull(ChatHandler* handler) { return Fire(handler, ACTION_TEST_PULL, "pull"); }
 
     ChatCommandTable const& KromcrushTestCommands()
     {
@@ -2023,6 +2114,7 @@ namespace
             { "cleave",     HandleCleave,     SEC_GAMEMASTER, Console::No },
             { "squad",      HandleSquad,      SEC_GAMEMASTER, Console::No },
             { "favor",      HandleFavor,      SEC_GAMEMASTER, Console::No },
+            { "pull",       HandlePull,       SEC_GAMEMASTER, Console::No },
         };
         return commands;
     }

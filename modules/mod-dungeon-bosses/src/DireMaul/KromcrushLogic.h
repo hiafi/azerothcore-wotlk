@@ -253,6 +253,7 @@ namespace DireMaulKromcrush
         // CK2 "run into": a player this close to a waiting member pulls its group (unruled; below the stock aggro
         // radius so the tank spot at the hall's mouth does not pull rank 1, 17 to 30 yd away).
         float constexpr kRunIntoYd = 8.f;
+        float constexpr kRankPullStandYd = 5.f;         // F-1e (R16): RankPullSpot's offset in front of a rank
         std::uint32_t constexpr kRunIntoPollMs = 250;
 
         // CK3-CK5 orders: first at 14 s, then every 15 s (heroic 10 s), in turn; the bar 2.5 s (heroic 2 s).
@@ -438,6 +439,17 @@ namespace DireMaulKromcrush
         return out;
     }
 
+    // CK2 early pull (F-1e, R16: bot-heavy groups bring the ranks in early so the squad dies before he reaches 12%):
+    // the spot on the hall's center line kRankPullStandYd short of rank `g` (toward him). Standing there is within
+    // kRunIntoYd of the rank's middle members, so the run-into poll pulls that group, and more than kRunIntoYd from
+    // every rank behind it (ranks are 10 yd apart). Rank g - 1 is only 5 yd away, which is harmless: pulls go in rank
+    // order, so it is already called and the run-into skips called members; the spot pulls exactly one group.
+    // mod-dungeon-clear (F-1b) mirrors kRunIntoYd 8 and kRankPullStandYd 5: change them together.
+    inline Vec2 RankPullSpot(std::size_t g)
+    {
+        return { kHome.x + kRankBehindYd[std::min(g, kGroupCount - 1)] - Tune::kRankPullStandYd, kHome.y };
+    }
+
     // CK1: the group the call at `index` (0-based) would bring: the first group not in the fight yet, or -1.
     inline int NextGroupToCall(std::array<bool, kGroupCount> const& inFight)
     {
@@ -604,7 +616,8 @@ namespace DireMaulKromcrush
     }
 
     // DamageTaken's clamp: with the squad down a hit never takes him below 1 (the yield is decided on the next tick,
-    // never inside the damage hook: KT-DM's contract); with the squad standing he can die (no favor).
+    // never inside the damage hook: KT-DM's contract); with the squad standing he can die (no favor). No health floor
+    // while the squad stands (R16: the favor is earned by pulling the ranks early or slowing the damage).
     constexpr std::uint32_t ClampedDamage(std::uint32_t damage, std::uint32_t health, std::uint32_t squadAlive)
     {
         if (squadAlive || damage < health)

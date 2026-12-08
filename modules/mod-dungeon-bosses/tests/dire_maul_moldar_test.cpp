@@ -170,6 +170,15 @@ namespace
         Vec2 const onLane = DungeonKit::Advance(from, DungeonKit::BearingTo(from, past), 5.f);
         CHECK(InLane(from, past, Tune::kLaneWidthYd, onLane));
         CHECK(!InLane(from, stop, Tune::kLaneWidthYd, past));
+        // F-1e (Minor 2): a rectangle, not a capsule: behind him (melee on his back) and past the stop are not hit.
+        float const o = DungeonKit::BearingTo(from, past);
+        CHECK(!InLane(from, past, Tune::kLaneWidthYd, DungeonKit::Advance(from, o + 3.14159265f, 2.f)));
+        CHECK(!InLane(from, stop, Tune::kLaneWidthYd, DungeonKit::Advance(stop, o, 1.f)));
+        CHECK(InLane(from, past, Tune::kLaneWidthYd, DungeonKit::Advance(onLane, o + 1.5707963f, 2.9f)));
+        CHECK(!InLane(from, past, Tune::kLaneWidthYd, DungeonKit::Advance(onLane, o + 1.5707963f, 3.1f)));
+        CHECK(!InLane(from, from, Tune::kLaneWidthYd, from));
+        // F-1e (Minor 1): the Door cuts only within its 30 yd half circle.
+        CHECK(DoorCovers(true, 29.9f) && DoorCovers(true, 30.f) && !DoorCovers(true, 35.f) && !DoorCovers(false, 5.f));
     }
 
     void TestKnockback()

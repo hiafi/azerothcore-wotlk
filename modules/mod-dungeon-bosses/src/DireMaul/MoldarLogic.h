@@ -341,10 +341,28 @@ namespace DireMaulMoldar
         return DungeonKit::Advance(from, o, stop);
     }
 
-    // Who a lane hits: within half the width of the segment from..to (rule 44: the lane ends where he stops).
+    // Who a lane hits: within half the width of the segment from..to (rule 44: the lane ends where he stops). F-1e
+    // (R-1-N Minor 2): a rectangle from his center to the stop, as the bots' registry Line (BM MechanicGeometry,
+    // s >= 0), not a capsule: melee behind him or past the stop are not hit. A lane under 0.5 yd hits nobody.
     inline bool InLane(Vec2 from, Vec2 to, float width, Vec2 p)
     {
-        return DungeonKit::SegmentDistance(from, to, p) <= width * 0.5f;
+        float const len = DungeonKit::Distance(from, to);
+        if (len < 0.5f)
+            return false;
+        float const ux = (to.x - from.x) / len;
+        float const uy = (to.y - from.y) / len;
+        float const along = (p.x - from.x) * ux + (p.y - from.y) * uy;
+        if (along < 0.f || along > len)
+            return false;
+        float const across = std::fabs((p.x - from.x) * uy - (p.y - from.y) * ux);
+        return across <= width * 0.5f;
+    }
+
+    // GM1 the Door's cut (F-1e, R-1-N Minor 1): an attacker in his front half AND within the Door's 30 yd (the bots'
+    // judge is the same 30 yd half circle, s7 #31 g); a hit from farther is not cut.
+    constexpr bool DoorCovers(bool inFrontHalf, float distYd)
+    {
+        return inFrontHalf && distYd <= Tune::kDoorRadiusYd;
     }
 
     // The knockback out of a lane (s7 #31 d, 8 yd; rule 44): sideways, away from the lane's center line on the

@@ -384,6 +384,13 @@ namespace DireMaulSlipkik
         return DungeonKit::SegmentDistance(a, b, center) <= r;
     }
 
+    // GS9 (F-1e, R-1-N Minor 9, provisional Q3): a Gotcha walk step that ENTERS the Fixed Trap's circle (it started
+    // outside it). A Slip'kik parked on the trap is not caught: only after he has left the circle can a walk catch him.
+    inline bool SlipEntersCircle(Vec2 from, Vec2 to, Vec2 center, float r)
+    {
+        return DungeonKit::Distance(from, center) > r && SlipSegmentNearPoint(from, to, center, r);
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // GS1 the Ice Trap's spot: 5 yd behind the player on the side away from him. NAVMESH: 23% of straight-behind spots
     // are off the floor, so the spot turns 30, 60 then 90 degrees either way before the player is skipped; it keeps
@@ -516,6 +523,17 @@ namespace DireMaulSlipkik
         return best;
     }
 
+    // GS4 (F-1e, R-1-N nit): the Shield Charge's lane from `from` to the player at `to`, cut at the column and the
+    // walls (the charge has no path, so it never runs through the column): the full distance when the lane is clear.
+    inline float ChargeLaneLength(Vec2 from, Vec2 to)
+    {
+        float const full = DungeonKit::Distance(from, to);
+        if (full < 0.01f)
+            return 0.f;
+        float const clear = ThrowLength(from, DungeonKit::BearingTo(from, to), full);
+        return clear >= full - 0.5f ? full : clear;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // GS13 Around the Fixed Trap: when his straight line to where he goes passes within kDetourAvoidYd of the trap,
     // the point kDetourOffsetYd beside it on his side of the line (the side nearer his own line), on the floor;
@@ -608,6 +626,29 @@ namespace DireMaulSlipkik
     inline bool GotchaStillDue(bool rooted, bool alive)
     {
         return rooted && alive;
+    }
+
+    // GS6 a Gotcha walk's tick (F-1e, R-1-N M3, provisional Q2, the spec's Q3 wording): a dispel of the root does not
+    // end the walk; it runs (and so its Catch check, GS9) to the arrival or the 8 s give-up, and only the blow on
+    // arrival is skipped when the player is no longer frozen. A target gone (dead, left the map) ends it at once.
+    enum class GotchaStep : std::uint8_t
+    {
+        Walk,       // keep walking
+        WindUp,     // arrived and the player is still frozen: the blow
+        Saved,      // arrived and the root is gone: no blow
+        GiveUp,     // the 8 s give-up
+        Lost,       // the target is dead or gone
+    };
+
+    constexpr GotchaStep GotchaWalkStep(bool targetThere, bool rooted, bool arrived, bool timedOut)
+    {
+        if (!targetThere)
+            return GotchaStep::Lost;
+        if (timedOut)
+            return GotchaStep::GiveUp;
+        if (arrived)
+            return rooted ? GotchaStep::WindUp : GotchaStep::Saved;
+        return GotchaStep::Walk;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

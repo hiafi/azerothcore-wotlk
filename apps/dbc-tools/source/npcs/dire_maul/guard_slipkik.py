@@ -368,9 +368,9 @@ charge_look_218152 = self_visual(
 yank_cast_218153 = _bar_at(
     spell_id=SPELL_YANK_CAST, name='Yank', cast_ms=YANK_CAST_MS, icon=_ICON_CHAIN, visual=GS_YANK,
     school=School.NORMAL, desc='Swings a ball and chain at the farthest foe.',
-    notes=f'{_D13}, GS5: the 1.5 s bar at the farthest player (the hook and chain, V GS_YANK, SV 11055: Scourge Hook\'s '
-          'iron chain beam), with the registry\'s line (tag 585, no damage). Not kickable: the drag (218154) is the '
-          'script\'s.',
+    notes=f'{_D13}, GS5: the 1.5 s bar at the farthest player (the hook and chain, V GS_YANK, SV 11055: Scourge '
+          'Hook\'s iron chain beam), with the registry\'s line (tag 585, no damage). Not kickable: the drag (218154) '
+          'is the script\'s.',
 )
 
 yank_hit_218154 = _script_hit(

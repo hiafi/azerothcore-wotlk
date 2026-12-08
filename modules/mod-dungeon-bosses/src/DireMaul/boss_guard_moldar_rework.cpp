@@ -400,7 +400,8 @@ struct boss_guard_moldar_rework : public BossAI
         if (!_engaged || !damage)
             return;
         bool const doorWhole = !_broken && _door.Whole();
-        bool const fromFront = attacker && attacker != me && me->isInFront(attacker, float(M_PI));
+        bool const fromFront = attacker && attacker != me
+            && DoorCovers(me->isInFront(attacker, float(M_PI)), me->GetExactDist2d(attacker));  // F-1e Minor 1
         DoorSplit const split = SplitHit(damage, doorWhole, _onKnee, Stunned(), fromFront);
         damage = split.toBoss;
         _doorPending += split.toDoor;

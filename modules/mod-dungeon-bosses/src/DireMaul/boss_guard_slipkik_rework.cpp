@@ -24,13 +24,15 @@
  *        farthest player (3 yd stick, re-picked every second) carries BM-D3's standing clear line (tag 582).
  *   GS6  Gotcha: a player frozen by one of his Ice Traps: he leaves the tank (taunt immune until it lands), walks to
  *        them and, if they are still frozen when he arrives, winds up 3 s: 4 yd on the spot, 60% / 90%. One per frozen
- *        player, in order; a walk that has not arrived after 8 s gives up.
+ *        player, in order; a walk that has not arrived after 8 s gives up. A root dispelled mid-walk does not end
+ *        the walk (GS9 can still catch him); only the blow on arrival is skipped (F-1e, R-1-N Q2).
  *   GS7  Take a trap apart: a human's 3 s use of an armed trap (the kit's job object; bots never, ruling 105): the trap
  *        and its wires are gone and the player gains one Trap Parts (lost on death) while the favor is open.
  *   GS8  Knot's repair: a carrier within 6 yd of Knot hands the parts over (A Broken Trap turned in counts as one,
  *        SetData 1 1 from the Broken Trap's quest row). At three the Broken Trap becomes the Fixed Trap.
- *   GS9  Caught: a Gotcha walk that crosses the Fixed Trap (4 yd) stops him: frozen 6 s (SetControlled, rule 8; the
- *        look 218160), "Doh!", the Gotcha dropped. The Fixed Trap is spent (the Broken Trap is back).
+ *   GS9  Caught: a Gotcha walk that enters the Fixed Trap (4 yd) stops him: frozen 6 s (SetControlled, rule 8; the
+ *        look 218160), "Doh!", the Gotcha dropped. The Fixed Trap is spent (the Broken Trap is back). A walk that
+ *        starts inside the circle (parked on it) does not catch him (F-1e, R-1-N Q3).
  *   GS10 Frenzy for the rest of the fight when the ice ends (218161 / heroic 218162).
  *   GS11 The yield: caught above 10%, at 10% he yields (KT-DM's Yield). Otherwise he fights to his death.
  *   GS12 Strike 15580 on the tank every 5 to 8 s.
@@ -675,8 +677,8 @@ struct boss_guard_slipkik_rework : public BossAI
     // root waits for the landing.
     void SpringOn(Trap& trap, Player* player, char const* why, std::optional<float> throwBearing, uint32 rootDelayMs)
     {
-        if (trap.gone || !player)
-            return;
+        if (trap.gone || !player || !player->IsAlive())
+            return;     // F-1e (R-1-N nit): a player an earlier trap on the path killed springs nothing more
         TrapKind const kind = trap.kind;
         Vec2 const at = trap.at;
         float const z = trap.z;
@@ -791,6 +793,8 @@ struct boss_guard_slipkik_rework : public BossAI
         Vec2 const landing = DungeonKit::Advance(from, bearing, length);
         uint32 const flightMs = uint32(kThrowFlightSec * 1000.f);
         SpringPath(player, from, landing, why, flightMs);
+        if (!player->IsAlive())
+            return;     // F-1e (R-1-N nit): killed by a trap on the path: no jump
         if (length >= kThrowMinYd)
             DungeonKit::JumpTo(player, Position(landing.x, landing.y, FloorZ(landing), bearing),
                 std::max(10.f, length / kThrowFlightSec), Tune::kThrowSpeedZ);
@@ -803,8 +807,12 @@ struct boss_guard_slipkik_rework : public BossAI
     {
         PathSprings const springs = SpringsOnPath(from, to, TrapsOnFloor(), WiresOnFloor());
         for (uint32 id : springs.traps)
+        {
+            if (!player->IsAlive())
+                break;  // F-1e (R-1-N nit)
             if (Trap* trap = FindTrap(id))
                 SpringOn(*trap, player, why, std::nullopt, rootDelayMs);
+        }
     }
 
     void HandlePendingRoots()
@@ -833,7 +841,29 @@ struct boss_guard_slipkik_rework : public BossAI
         std::vector<WireOnFloor> live = WiresOnFloor();
         std::vector<TrapOnFloor> const none;
         Creature* knot = Knot();
-        for (Player* player : HallPlayers())
+        std::vector<Player*> const players = HallPlayers();
+        // F-1e (R-1-N Minor 10): a player not in the hall this poll (dead, gone) loses the last spot, so a return is
+        // never judged as one step from the old spot across live wires.
+        for (auto it = _lastPos.begin(); it != _lastPos.end();)
+        {
+            bool const seen = std::any_of(players.begin(), players.end(),
+                [&it](Player const* p) { return p->GetGUID() == it->first; });
+            it = seen ? std::next(it) : _lastPos.erase(it);
+        }
+        // F-1e (R-1-N M4): Knot freed before the favor (the instance's quest gate is F-1a's): logged once when a
+        // carrier reaches his chain spot, so a lost favor is never silent.
+        if (!knot && !_ledger.Repaired() && !_knotMissingLogged)
+            for (Player* player : players)
+                if (player->HasAura(SPELL_TRAP_PARTS)
+                    && DungeonKit::Distance(DungeonKit::PlaneOf(player), Vec2{ kKnotSpot.x, kKnotSpot.y })
+                        <= Tune::kKnotHandYd)
+                {
+                    _knotMissingLogged = true;
+                    Log("knot-missing", Acore::StringFormat("player={} parts={}: Knot is not in the hall (freed?), "
+                        "no hand-in", player->GetName(), player->GetAuraCount(SPELL_TRAP_PARTS)));
+                    break;
+                }
+        for (Player* player : players)
         {
             Vec2 const now = DungeonKit::PlaneOf(player);
             auto it = _lastPos.find(player->GetGUID());
@@ -956,19 +986,34 @@ struct boss_guard_slipkik_rework : public BossAI
         std::vector<Player*> players = HallPlayers();
         Shuffle(players);
         Vec2 const from = DungeonKit::PlaneOf(me);
+        // F-1e (R-1-N nit): MoveCharge has no path, so the lane stops at the column: a player with a clear lane
+        // first, else the first whose lane, cut at the column, is still long enough (he stops at the column).
         Player* target = nullptr;
-        for (Player* player : players)
-            if (DungeonKit::Distance(from, DungeonKit::PlaneOf(player)) >= Tune::kChargeMinYd)
+        float lane = 0.f;
+        for (bool clearOnly : { true, false })
+        {
+            for (Player* player : players)
             {
+                Vec2 const at = DungeonKit::PlaneOf(player);
+                float const full = DungeonKit::Distance(from, at);
+                if (full < Tune::kChargeMinYd)
+                    continue;
+                float const cut = ChargeLaneLength(from, at);
+                if ((clearOnly && cut < full) || cut < Tune::kChargeMinYd)
+                    continue;
                 target = player;
+                lane = cut;
                 break;
             }
+            if (target)
+                break;
+        }
         if (!target)
             return false;
         EndDetour("charge");
-        Vec2 const end = DungeonKit::PlaneOf(target);
-        float const facing = DungeonKit::BearingTo(from, end);
-        float const length = DungeonKit::Distance(from, end);
+        float const facing = DungeonKit::BearingTo(from, DungeonKit::PlaneOf(target));
+        Vec2 const end = DungeonKit::Advance(from, facing, lane);
+        float const length = lane;
         me->SetCombatMovement(false);
         me->GetMotionMaster()->Clear();
         me->StopMoving();
@@ -1064,8 +1109,11 @@ struct boss_guard_slipkik_rework : public BossAI
     void UpdateYankLine()
     {
         uint64 const leftMs = _yankAt > _clockMs ? _yankAt - _clockMs : 0;
-        if (leftMs < Tune::kYankRepickMs)
+        bool const lineLive = _yankLine && _clockMs < _yankLineUntil;
+        if (leftMs < Tune::kYankRepickMs && lineLive)
             return;     // the Yank is about to mark: keep the line as it is
+        // F-1e (R-1-N nit): a line that ran out (a late Yank) is drawn again for at least one re-pick.
+        uint64 const lifeMs = std::max<uint64>(leftMs, Tune::kYankRepickMs);
         std::vector<Player*> const players = HallPlayers();
         Player* carrier = FarthestOf(players, _yankCarrier.IsEmpty() ? 0 : _yankCarrier.GetRawValue(),
             Tune::kYankStickYd);
@@ -1074,17 +1122,18 @@ struct boss_guard_slipkik_rework : public BossAI
             CancelYankLine();
             return;
         }
-        if (_yankLine && carrier->GetGUID() == _yankCarrier)
+        if (lineLive && carrier->GetGUID() == _yankCarrier)
             return;
         CancelYankLine();
         BossMechanics::Eligibility only;
         only.carriers.insert(carrier->GetGUID());
         only.playersOnly = true;
         MechanicRef ref = Mechanic::Line(me, BossMechanics::Anchor(me), BossMechanics::Anchor(carrier), 2.f,
-            Ms(leftMs));
+            Ms(lifeMs));
         ref.NoTelegraph().Eligible(only).DropSpot(BossMechanics::DropSpotRule().ClearLine().KeepFarthest()
             .MaxRange(Tune::kYankMaxRangeYd).Within(HallBounds())).Tag(kTagYank);
         _yankLine = ref.Handle();
+        _yankLineUntil = _clockMs + lifeMs;
         _yankCarrier = carrier->GetGUID();
         Log("yank-line", Acore::StringFormat("carrier={} left={}ms tag={}", carrier->GetName(), leftMs, kTagYank));
     }
@@ -1132,6 +1181,13 @@ struct boss_guard_slipkik_rework : public BossAI
             float const yd = DungeonKit::Distance(from, landing);
             uint32 const flightMs = uint32(yd / Tune::kYankSpeedXY * 1000.f) + 100;
             SpringPath(player, from, landing, "yank", flightMs);
+            if (!player->IsAlive())
+            {
+                Log("yank-lost", "killed by a trap on the drag");   // F-1e (R-1-N nit): no hit, no jump on a corpse
+                ResumeFight();
+                _yankLineAt = _clockMs;
+                return;
+            }
             float const pct = Tune::kYankPct(_heroic);
             int32 const amount = int32(DungeonKit::RefFlatOn(me, player, pct));
             me->CastCustomSpell(player, SPELL_YANK_HIT, &amount, nullptr, nullptr, true);
@@ -1198,29 +1254,38 @@ struct boss_guard_slipkik_rework : public BossAI
 
     void UpdateGotchaWalk()
     {
-        // GS9: a walk that crosses the Fixed Trap catches him.
+        // GS9: a walk step that enters the Fixed Trap catches him (F-1e, Minor 9 / Q3: parked on it, he is not).
         Vec2 const now = DungeonKit::PlaneOf(me);
         Vec2 const trap{ kBrokenTrapSpot.x, kBrokenTrapSpot.y };
-        if (FixedTrapStands() && SlipSegmentNearPoint(_walkLast, now, trap, Tune::kFixedTrapRadiusYd))
+        if (FixedTrapStands() && SlipEntersCircle(_walkLast, now, trap, Tune::kFixedTrapRadiusYd))
         {
             Catch();
             return;
         }
         _walkLast = now;
+        // F-1e (M3, Q2): a dispel does not end the walk; it skips only the blow on arrival.
         Player* player = _gotchaTarget.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*me, _gotchaTarget);
-        if (!player || player->GetMap() != me->GetMap()
-            || !GotchaStillDue(player->HasAura(SPELL_ICE_ROOT), CountsAsPlayer(player)))
+        bool const there = player && player->GetMap() == me->GetMap() && CountsAsPlayer(player);
+        bool const arrived = there
+            && (_gotchaArrived || me->GetExactDist2d(player) <= Tune::kGotchaReachYd + kGotchaArriveSlackYd);
+        switch (GotchaWalkStep(there, there && player->HasAura(SPELL_ICE_ROOT), arrived,
+            _clockMs >= _gotchaStart + Tune::kGotchaWalkMaxMs))
         {
-            EndGotcha("saved");
-            return;
+            case GotchaStep::Walk:
+                break;
+            case GotchaStep::WindUp:
+                WindUp(player);
+                break;
+            case GotchaStep::Saved:
+                EndGotcha("saved");
+                break;
+            case GotchaStep::GiveUp:
+                EndGotcha("gave-up");
+                break;
+            case GotchaStep::Lost:
+                EndGotcha("lost");
+                break;
         }
-        if (_clockMs >= _gotchaStart + Tune::kGotchaWalkMaxMs)
-        {
-            EndGotcha("gave-up");
-            return;
-        }
-        if (_gotchaArrived || me->GetExactDist2d(player) <= Tune::kGotchaReachYd + kGotchaArriveSlackYd)
-            WindUp(player);
     }
 
     void WindUp(Player* player)
@@ -1643,6 +1708,7 @@ private:
         _strikeAt = 0;
         _pollAt = 0;
         _yankLineAt = 0;
+        _yankLineUntil = 0;
         _detourCheckAt = 0;
         _detourStart = 0;
         _knowStepAt = 0;
@@ -1700,6 +1766,7 @@ private:
     uint64 _strikeAt = 0;
     uint64 _pollAt = 0;
     uint64 _yankLineAt = 0;
+    uint64 _yankLineUntil = 0;
     uint64 _detourCheckAt = 0;
     uint64 _detourStart = 0;
     uint64 _knowStepAt = 0;
@@ -1707,7 +1774,10 @@ private:
     bool _gotchaArrived = false;
     bool _detouring = false;
     bool _heroic = false;
-    bool _questPart = false;                // A Broken Trap turned in (kept across pulls: it was for the instance)
+    // A Broken Trap turned in: kept across pulls in this AI only (R-1-N Minor 11: an instance reload forgets it, and
+    // quest 1193 cannot be repeated, so that group then needs all three disarms; instance storage is F-1a's request).
+    bool _questPart = false;
+    bool _knotMissingLogged = false;        // F-1e (R-1-N M4): the "Knot is gone" line, once
     bool _yieldNow = false;
     bool _favorLostLogged = false;
     bool _ceilingLogged = false;

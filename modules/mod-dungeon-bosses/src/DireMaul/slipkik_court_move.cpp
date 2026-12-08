@@ -276,7 +276,16 @@ namespace
                 continue;
             live.push_back({ w.id, w.a, w.b, a->at, b->at, true });
         }
-        for (Player* player : CourtPlayers(owner, *run))
+        std::vector<Player*> const players = CourtPlayers(owner, *run);
+        // F-1e (R-1-N Minor 10): a player not counted this poll (dead, gone) loses the last spot, so a return is never
+        // judged as one step from the old spot across live wires.
+        for (auto it = run->last.begin(); it != run->last.end();)
+        {
+            bool const seen = std::any_of(players.begin(), players.end(),
+                [&it](Player const* p) { return p->GetGUID() == it->first; });
+            it = seen ? std::next(it) : run->last.erase(it);
+        }
+        for (Player* player : players)
         {
             Vec2 const now = DungeonKit::PlaneOf(player);
             auto it = run->last.find(player->GetGUID());

@@ -429,7 +429,7 @@ private:
         float const radius = rum ? Tune::kRumStompRadiusYd : Tune::kStompRadiusYd;
         float const pct = (rum ? Tune::kRumStompPct : Tune::StompPct(_heroic)) * Mult();
         me->CastSpell(me, SPELL_STOMP_LOOK, true);
-        Vec2 const centre = DungeonKit::PlaneOf(me);
+        Vec2 const center = DungeonKit::PlaneOf(me);
         float const speedXY = DungeonKit::PushSpeedXY(Tune::kStompThrowYd, Tune::kStompSpeedZ);
         uint32 hit = 0;
         uint32 shortened = 0;
@@ -443,8 +443,8 @@ private:
             if (!player->IsAlive())
                 continue;
             Vec2 const at = DungeonKit::PlaneOf(player);
-            float bearing = DungeonKit::Distance(centre, at) < 0.5f ? frand(0.f, DungeonKit::kTwoPi)
-                : DungeonKit::BearingTo(centre, at);
+            float bearing = DungeonKit::Distance(center, at) < 0.5f ? frand(0.f, DungeonKit::kTwoPi)
+                : DungeonKit::BearingTo(center, at);
             float const yd = ThrowOnFloor(at, bearing, Tune::kStompThrowYd);
             if (yd < Tune::kStompThrowYd - 0.01f)
                 ++shortened;

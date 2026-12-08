@@ -193,6 +193,18 @@ namespace
         CHECK(Near(SlipSegmentGap({ 0.f, 0.f }, { 1.f, 0.f }, { 0.f, 1.f }, { 1.f, 1.f }), 1.f));
         CHECK(SlipSegmentNearPoint({ 0.f, 0.f }, { 10.f, 0.f }, { 5.f, 3.f }, 4.f));
         CHECK(!SlipSegmentNearPoint({ 0.f, 0.f }, { 10.f, 0.f }, { 5.f, 5.f }, 4.f));
+        // F-1e (nit): the Charge lane stops at the column, and is whole when clear.
+        Vec2 const west{ kColumnMinX - 10.f, 0.5f * (kColumnMinY + kColumnMaxY) };
+        Vec2 const east{ kColumnMaxX + 10.f, west.y };
+        float const cut = ChargeLaneLength(west, east);
+        CHECK(cut > 8.5f && cut <= 10.f);
+        Vec2 const clearTo{ west.x, west.y - 15.f };
+        CHECK(OnHallFloor(clearTo) && ChargeLaneLength(west, clearTo) == DungeonKit::Distance(west, clearTo));
+        // F-1e (Minor 9, Q3): only a step that enters the circle catches him; parked on it, a zero step does not.
+        CHECK(SlipEntersCircle({ 0.f, 0.f }, { 10.f, 0.f }, { 5.f, 3.f }, 4.f));
+        CHECK(!SlipEntersCircle({ 5.f, 1.f }, { 5.f, 1.f }, { 5.f, 0.f }, 4.f));
+        CHECK(!SlipEntersCircle({ 5.f, 1.f }, { 12.f, 1.f }, { 5.f, 0.f }, 4.f));
+        CHECK(SlipEntersCircle({ 12.f, 1.f }, { 5.f, 1.f }, { 5.f, 0.f }, 4.f));
     }
 
     void TestThrow()
@@ -251,6 +263,14 @@ namespace
         ledger.Reset(false);
         CHECK(ledger.Parts() == 0);
         CHECK(GotchaStillDue(true, true) && !GotchaStillDue(false, true) && !GotchaStillDue(true, false));
+        // F-1e (M3, Q2): a dispel mid-walk keeps the walk (and its Catch check); only the blow is skipped on arrival.
+        CHECK(GotchaWalkStep(true, false, false, false) == GotchaStep::Walk);
+        CHECK(GotchaWalkStep(true, true, false, false) == GotchaStep::Walk);
+        CHECK(GotchaWalkStep(true, true, true, false) == GotchaStep::WindUp);
+        CHECK(GotchaWalkStep(true, false, true, false) == GotchaStep::Saved);
+        CHECK(GotchaWalkStep(true, false, false, true) == GotchaStep::GiveUp);
+        CHECK(GotchaWalkStep(true, true, true, true) == GotchaStep::GiveUp);
+        CHECK(GotchaWalkStep(false, true, false, false) == GotchaStep::Lost);
     }
 
     void TestCourt()
