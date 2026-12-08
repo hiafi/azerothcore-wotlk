@@ -527,11 +527,12 @@ DRILL_BARS: dict[str, dict] = {
         # Trample, Zone/512 Entangle, Zone/513 the Protector's Trample, Soak/514 a one-seat seed short (12 a run, held
         # 2 s: 2); Zone/510 the bed's Park circle nobody is eligible for is reported (it never posts). Cycle 1,
         # Illyanna: Zone/520 a trap set off, Zone/521 Sic 'Em, Zone/522 Volley (a tick a second: 2), Zone/523 Ferra's
-        # charge. Cycle 2, Kalendris: Spread/528 the ranged Spread (a tick a second: 2), Zone/529 a Pain jump (a member
-        # within 12 yd of a carrier), Stack/530 a carrier outside 10 yd of him (a tick: 2). Cycle 3, the Prince:
-        # Soak/536 a stream short (5 a run, held 5 s: 2), Quiet/537 Counterspell, Zone/538 Flame Sweep, Zone/539 Frost
-        # Lance (through his tank: the tank sidesteps), Zone/540 Arcane Step. Cycle 4, Immol'thar's hard mode:
-        # reported only (544-547). To be set on the first sweep.
+        # charge (any member, the tank too). Cycle 2, Kalendris: Spread/528 the Spread on the ranged and healers (a tick
+        # a second: 2), Zone/529 a Pain jump (a member within 12 yd of a carrier), Stack/530 a carrier outside 10 yd of
+        # him (a tick: 2). Cycle 3, the Prince: Soak/536 a stream short (5 a run, held 5 s: 2), Quiet/537 Counterspell,
+        # Zone/538 Flame Sweep (a cone that hits the tank too, R2 B), Zone/539 Frost Lance (through his tank: the tank
+        # sidesteps), Zone/540 Arcane Step. Cycle 4, Immol'thar's hard mode: reported only (544-547). To be set on the
+        # first sweep.
         "gated": {511: 1, 512: 1, 513: 1, 520: 1, 521: 1, 522: 2, 523: 1, 528: 2, 529: 1, 530: 2, 537: 1, 538: 1,
                   539: 1, 540: 1},
         "reported": {510, 544, 545, 546, 547},
