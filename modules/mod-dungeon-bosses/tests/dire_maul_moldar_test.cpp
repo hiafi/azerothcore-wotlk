@@ -177,6 +177,7 @@ namespace
         CHECK(InLane(from, past, Tune::kLaneWidthYd, DungeonKit::Advance(onLane, o + 1.5707963f, 2.9f)));
         CHECK(!InLane(from, past, Tune::kLaneWidthYd, DungeonKit::Advance(onLane, o + 1.5707963f, 3.1f)));
         CHECK(!InLane(from, from, Tune::kLaneWidthYd, from));
+        CHECK(InLane(from, stop, Tune::kLaneWidthYd, stop));    // RF-1: the mark on the end point is hit
         // F-1e (Minor 1): the Door cuts only within its 30 yd half circle.
         CHECK(DoorCovers(true, 29.9f) && DoorCovers(true, 30.f) && !DoorCovers(true, 35.f) && !DoorCovers(false, 5.f));
     }

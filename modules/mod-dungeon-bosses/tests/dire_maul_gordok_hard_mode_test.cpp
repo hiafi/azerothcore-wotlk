@@ -5,9 +5,9 @@
 // Stomp, D13's spring on beats 9 and 11, D11's round ending on beat 9, D14's wave beats, D12's four chases), the
 // gains and Mortal Strike's rounds, the numbers (HM1, HM13 with D13's GS5 values, at least heroic), sudden death's
 // steps, rule 18 numbers (R15 B: sudden death at the spec's 245 s; the kill-time model reported), the Yank's
-// geometry, the leap's pick; plus source checks on gordok_hard_mode.cpp (the factory and the `.dbtest` key, queue-only callbacks, Summon
-// only through the fight, no cooldown API, no loot or kill-slot writes, no East or West state, the knights' AI) and
-// that D15's and the henchmen's files name no D15H id.
+// geometry, the leap's pick; plus source checks on gordok_hard_mode.cpp (the factory and the `.dbtest` key,
+// queue-only callbacks, Summon only through the fight, no cooldown API, no loot or kill-slot writes, no East or West
+// state, the knights' AI) and that D15's and the henchmen's files name no D15H id.
 #include "DireMaulKitLogic.h"
 #include "DireMaulRework.h"
 #include "FengusLogic.h"

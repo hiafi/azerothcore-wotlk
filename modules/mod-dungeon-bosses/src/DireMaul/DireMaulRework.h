@@ -612,10 +612,10 @@ namespace DireMaulRework
         return !WestGateOpen(princeSlot);
     }
 
-    // The Prince's Chest 179545 (template flags NOT_SELECTABLE | NO_DESPAWN): its stock SmartAI clears flag 16 only
-    // while the West word is exactly 2, so a chest created after Immol'thar's DONE (word 3, a reload) would stay
-    // locked. The instance clears the flag itself whenever the Prince's slot is DONE (create, the slot change, the
-    // watch).
+    // The Prince's Chest 179545 (template flags 20 = NOT_SELECTABLE 0x10 | INTERACT_COND 0x04): its stock SmartAI
+    // clears flag 16 only while the West word is exactly 2, so a chest created after Immol'thar's DONE (word 3, a
+    // reload) would stay locked. The instance clears the flag itself whenever the Prince's slot is DONE (create, the
+    // slot change, the watch).
     std::uint32_t constexpr kGoFlagNotSelectable = 0x00000010;
 
     constexpr bool PrincesChestOpen(std::uint32_t princeSlot)

@@ -352,7 +352,8 @@ namespace DireMaulMoldar
         float const ux = (to.x - from.x) / len;
         float const uy = (to.y - from.y) / len;
         float const along = (p.x - from.x) * ux + (p.y - from.y) * uy;
-        if (along < 0.f || along > len)
+        // RF-1: 0.5 yd slack at the far end, so a mark standing on the lane's end point is not lost to float rounding.
+        if (along < 0.f || along > len + 0.5f)
             return false;
         float const across = std::fabs((p.x - from.x) * uy - (p.y - from.y) * ux);
         return across <= width * 0.5f;
