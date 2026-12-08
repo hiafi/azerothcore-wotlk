@@ -85,5 +85,7 @@ void FengusCourtSpellHit(Creature* owner, Unit* caster, SpellInfo const* spell);
 void FengusCourtCancel(Creature* owner);
 // D13 Slip'kik's Da Court hook (slipkik_court_move.cpp): ends a web run early (a wipe, the round's end).
 void SlipkikCourtCancel(Creature* owner);
+// D14 Kromcrush's Da Court hook (kromcrush_court_move.cpp): ends an orders run early (a wipe, the round's end).
+void KromcrushCourtCancel(Creature* owner);
 
 #endif
