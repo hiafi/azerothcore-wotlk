@@ -580,7 +580,9 @@ class ExpansionTest(unittest.TestCase):
                          {e: next((h for h, (_n, end) in FINDER.items() if end == e), 0) for e in HEROIC_ENCOUNTER_IDS})
         self.assertEqual({e: int(by_entry[e]["lastEncounterDungeon"]) for e in ENCOUNTERS},
                          {**{e: 0 for e in ENCOUNTERS}, 346: 34, 349: 36, 368: 38})
-        self.assertEqual(int(self.credits[361]["lastEncounterDungeon"]), 36)  # the deployed link FD-DM's move undoes
+        # the deployed link FD-DM's move undoes: 36 live before the write run, 0 once W (which carries the move) is
+        # on disk, since live_rows replays the pending revs
+        self.assertIn(int(self.credits[361]["lastEncounterDungeon"]), (36, 0))
         self.assertEqual(int(by_entry[361]["lastEncounterDungeon"]), 0)
 
     def test_the_creature_set(self):
