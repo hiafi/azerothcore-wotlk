@@ -278,11 +278,12 @@ namespace
         in.yieldedMask = instance->GetData(DATA_YIELDED_MASK);
         for (uint32 s = 0; s < kSectionCount; ++s)
             in.killSlots[s] = Slot(instance, KillSlotOf(s + 1));
+        bool const heroic = instance->instance->IsHeroic();
         for (uint32 c = 0; c < kChestCount; ++c)
         {
             Point3 const spot = ChestReloadSpot(c);
             handler->PSendSysMessage("  {} ({}): earned {}, reload spot ({:.1f}, {:.1f}, {:.1f})", kChestNames[c],
-                kChestEntries[c], ChestEarned(c, in) ? 1 : 0, spot.x, spot.y, spot.z);
+                ChestEntry(c, heroic), ChestEarned(c, in) ? 1 : 0, spot.x, spot.y, spot.z);
         }
         return true;
     }

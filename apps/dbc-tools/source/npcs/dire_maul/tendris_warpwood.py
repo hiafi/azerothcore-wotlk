@@ -57,6 +57,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_ELEMENTAL,
     boss_columns,
+    heroic_entry,
     cast_bar,
     kit_raw,
     resolve_copy,
@@ -136,7 +137,7 @@ warpwood_sapling_301655 = creature_template(
     **{**KIT_CREATURE, 'type': TYPE_ELEMENTAL, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'unit_class': 1,
        'HealthModifier': health_modifier(BASE_HP_60_ELITE, SAPLING_HEALTH), 'DamageModifier': 0.0,
        'detection_range': 0.0, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'flags_extra': _FLAGS_EXTRA_NO_XP,
-       'lootid': 0, 'ScriptName': 'npc_dm_warpwood_sapling'},
+       'lootid': 0, 'ScriptName': 'npc_dm_warpwood_sapling', 'difficulty_entry_1': heroic_entry(NPC_SAPLING)},
 )
 creature_model(NPC_SAPLING, display_id=DISPLAY_SAPLING)
 
@@ -146,7 +147,7 @@ ironbark_protector_301656 = creature_template(
        'HealthModifier': health_modifier(BASE_HP_60_ELITE, PROTECTOR_HEALTH),
        'DamageModifier': PROTECTOR_DAMAGE_MODIFIER, 'detection_range': 20.0,
        'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'flags_extra': _FLAGS_EXTRA_NO_XP, 'lootid': 0,
-       'ScriptName': 'npc_dm_warpwood_protector'},
+       'ScriptName': 'npc_dm_warpwood_protector', 'difficulty_entry_1': heroic_entry(NPC_PROTECTOR)},
 )
 creature_model(NPC_PROTECTOR, display_id=DISPLAY_PROTECTOR)
 

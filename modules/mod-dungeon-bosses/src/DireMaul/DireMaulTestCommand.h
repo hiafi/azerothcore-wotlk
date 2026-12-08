@@ -6,9 +6,12 @@
  * `east pods`, `west gate|limiter`, `north favors|yield`, `chests`, `go`, `where` and `boss`
  * (DireMaulTestCommand.cpp). Each boss WP registers its own table from its AddSC_ function under its key:
  *
- *     zevrim (D1)  hydrospawn (D2)  lethtendris (D3)  alzzin (D4, D4H)  tendris (D5)  illyanna (D6)  kalendris (D7)
- *     prince (D8)  immolthar (D9, D9H)  moldar (D10)  kreeg (D11)  fengus (D12)  slipkik (D13)  kromcrush (D14)
- *     gordok (D15, D15H)
+ *     zevrim (D1)  hydrospawn (D2)  lethtendris (D3)  alzzin (D4)  grove (D4H)  tendris (D5)  illyanna (D6)
+ *     kalendris (D7)  prince (D8)  immolthar (D9)  chains (D9H)  moldar (D10)  kreeg (D11)  fengus (D12)
+ *     slipkik (D13)  kromcrush (D14)  gordok (D15)  court (D15H)
+ *
+ * A hard mode registers its own key (RegisterBoss refuses a duplicate of its boss's). The README's "Dire Maul
+ * `.dbtest diremaul` subcommands" table lists every key's subcommands.
  *
  * A WP adds its subcommands like the Uldaman ones (UldamanTestCommand.h shows the pattern):
  *

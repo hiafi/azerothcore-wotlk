@@ -1088,7 +1088,7 @@ public:
             if (GameObject* old = _chests[chest] ? instance->GetGameObject(_chests[chest]) : nullptr)
                 if (old->isSpawned())
                     return;
-            uint32 const entry = kChestEntries[chest];
+            uint32 const entry = ChestEntry(chest, Heroic());
             if (!sObjectMgr->GetGameObjectTemplate(entry))
             {
                 if (!(_chestMissingLogged & ChestBit(chest)))

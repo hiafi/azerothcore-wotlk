@@ -132,11 +132,16 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual(patch.VISUAL_BLOCK, {"start": 90950, "end": 90999})
 
     def test_the_block_is_the_last_free_block_of_the_spellvisual_range(self):
-        # VR flag 20: the next build widens the range before it reserves a slice.
-        self.assertEqual(IDS["spellvisual"]["end"], patch.VISUAL_BLOCK["end"])
+        # VR flag 20: the next build widens the range before it reserves a slice. The block was the last one of the
+        # 90001-90999 range; the Dire Maul build widened the range to 94999 and took 94000 on, so the block still ends
+        # at 90999 and no other reservation overlaps it.
+        self.assertEqual(patch.VISUAL_BLOCK["end"], 90999)
+        self.assertGreaterEqual(IDS["spellvisual"]["end"], patch.VISUAL_BLOCK["end"])
         for owner, tables in IDS["reservations"].items():
             if owner != "stormwind_stockade" and "spellvisual" in tables:
-                self.assertLess(tables["spellvisual"]["end"], patch.VISUAL_BLOCK["start"], owner)
+                block = tables["spellvisual"]
+                outside = block["end"] < patch.VISUAL_BLOCK["start"] or block["start"] > patch.VISUAL_BLOCK["end"]
+                self.assertTrue(outside, owner)
 
     @NEEDS_DBC
     def test_every_minted_id_is_inside_the_reservation(self):

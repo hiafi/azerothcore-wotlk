@@ -10,11 +10,13 @@ dire_maul_north_2.py, the nine hard mode items in dire_maul_hard_mode.py (the ge
 - **Lists** (one item per kill, 15 encounters, 116 items): Zevrim 6, Hydrospawn 6, Lethtendris 4, Alzzin 10, Tendris 5,
   Illyanna 4, Kalendris 5, the Prince 11, Immol'thar 10, Mol'dar 9, Kreeg 6, Fengus 9, Slip'kik 8, Kromcrush 8 and King
   Gordok 15 (Cho'Rush's four and the two stock tribute items Treant's Bane and the Rod of the Ogre Magi among them).
-  **Pimgib's Collar** (the 117th gear list item) stays on Pimgib's stock row (user R4 A: his loot stays stock, a 14% row
-  of his lootid 14349, rolled when he dies before her): Lethtendris's list is four items. The Collar's row is untouched
-  here, so Pimgib's heroic body (it reads the normal lootid, it is not in `_HEROIC_LOOTID`) drops the Collar's Normal
-  tier on heroic (see "Open" in the report; the Heroic tier has no drop until a `loot_chance` line names its minted
-  entry).
+  **Pimgib's Collar** (the 117th gear list item) is Pimgib's own 14% row, not a list item (user R4 A: his loot stays
+  stock, rolled when he dies before her): Lethtendris's list is four items. Heroic Pimgib drops the Heroic tier (user
+  R9 A, 2026-12-07): his heroic body has its own lootid (`_HEROIC_LOOTID`), the stock group 0 row of the Collar (18354,
+  14%) is cut from the normal lootid (and with it from the heroic copy of group 0) and comes back as a `loot_chance()`
+  row of group 1 on 14349 (the Normal tier). The Heroic tier is a hand SQL row on the heroic lootid, 14% into a
+  one-item pool (1700974: no minted id named, as the chests). His other rows (Dried King Bolete, Runecloth, the world
+  reference group 2) are copied to the heroic lootid unchanged.
 - **Where each list sits** (live SELECT of creature_loot_template and reference_loot_template 2026-12-07). A stock group
   whose rows are all `item(base=)` declarations is replaced in place (Zevrim, Hydrospawn, Lethtendris, Tendris,
   Illyanna and Kalendris group 1, Fengus's and Kromcrush's group 1, Alzzin's group 1 is new). Where the live group 1
@@ -33,9 +35,9 @@ dire_maul_north_2.py, the nine hard mode items in dire_maul_hard_mode.py (the ge
   flipped by this WP at the request of H's report, the fifteen bosses above). Besides the list they keep everything the
   normal boss drops, copied unchanged in the same groups (lib/loot_tables.py derive_heroic_copies): group 0's quest
   drops (Lethtendris's Web 100% quest required, Ogre Warbeads 80% quest required), the keys (Mol'dar's Inner Door Key
-  100%, the Shackle Key 13% on the four Guards), cloth, food and the world reference groups. Cho'Rush's, Ferra's and
-  Pimgib's heroic bodies read their normal lootids. The heroic lootids are PREDICTIONS until the write run
-  (lib/test_dire_maul_loot.py `test_the_heroic_lootids_are_the_dungeon_files_table`).
+  100%, the Shackle Key 13% on the four Guards), cloth, food and the world reference groups. Cho'Rush's and Ferra's
+  heroic bodies read their normal lootids (Pimgib's has its own, R9 A, above). The heroic lootids are PREDICTIONS
+  until the write run (lib/test_dire_maul_loot.py `test_the_heroic_lootids_are_the_dungeon_files_table`).
 - **No tokens** (Dire Maul has no family set), no flex copies; the four jewelry sets (ItemSet 1014-1017) drop as list
   items. A quest drop stays on its row (rule 54); no hard mode group on a corpse (below).
 - **Chests** (hand SQL, data/sql/updates/pending_db_world/rev_loot_dire_maul.sql: the DSL writes creature lists only).
@@ -56,13 +58,14 @@ dire_maul_north_2.py, the nine hard mode items in dire_maul_hard_mode.py (the ge
       Cache of the Nightmare Grove 301495 (Alzzin: Fel-ripe Seed, Wildshaper's Hide, Felvine Scythe, pool 1700971),
       Cache of the Chained 301496 (Immol'thar: Link of the Binding Chain, Eye of Immol'thar, Summoner's Severed Cuffs,
       pool 1700972) and Cache of Da Court 301497 (the King: Cho'Rush's Gavel, Chain of Da Court, Kingslayer's
-      Pauldrons, pool 1700973), one of three at the Heroic Hard Mode tier. The instance's loot bit on the corpse
+      Pauldrons, pool 1700973), one of three at the Heroic Hard Mode tier. The King's hard mode item is the Cache's
+      only (user R8 A, 2026-12-07): the Gordok Tribute holds none. The instance's loot bit on the corpse
       (`ApplyHardModeLoot`) therefore has no rows to roll: no corpse carries a hard mode group (a second item would be
       a double).
     * the **tribute chest** (the stock Gordok Tribute 179564, loot 16577; hub rulings 116 and 122: placed only at the
-      Da Court kill): three items, one of King Gordok's list at the Heroic tier (pool 1700970), one of his three hard
-      mode items (pool 1700973) and one at random from the five henchmen's lists (a group of the five Heroic yield
-      pools, one of the five lists, then one of its items); the stock Morning Glory Dew and Roasted Quail (100%) and
+      Da Court kill): two list items, one of King Gordok's list at the Heroic tier (pool 1700970) and one at random from
+      the five henchmen's lists (a group of the five Heroic yield pools, one of the five lists, then one of its
+      items), no hard mode item (R8 A); the stock Morning Glory Dew and Roasted Quail (100%) and
       the Major Mana / Healing Potions and the Schematic: Major Recombobulator (the group of three explicit chances of
       the stock rows) stay as the generic pool; the 11 stock gear rows and the per-bit reference 12007 go. The instance
       sets the chest's loot mode to every bit (0x3F), which every row (LootMode 1) passes.
@@ -72,14 +75,16 @@ dire_maul_north_2.py, the nine hard mode items in dire_maul_hard_mode.py (the ge
   Inner Door Key 18268, the Shackle Key 18250 on the four Guards), cloth, Dried King Bolete, Runecloth, Heart of the
   Wild, Savage Frond, Book of Cower IV, the Libram groups (2% each), the world reference groups (35016, 35029, 24016
   ...)
-  and the trash (the six moved items still drop from a Gordok Mastiff at 0.02%: stock trash, a designer question).
+  and the trash. The six moved items no longer drop from a Gordok Mastiff (13036; user R10 A, 2026-12-07).
 """
 
 import ast
 import re
 from pathlib import Path
 
-from lib.dsl.loot import boss_loot, loot_pool, remove_loot_group, remove_loot_rows, remove_reference_pool
+from lib.dsl.loot import (
+    boss_loot, copy_normal_loot, loot_chance, loot_pool, remove_loot_group, remove_loot_rows, remove_reference_pool,
+)
 
 _DUNGEON_FILE = Path(__file__).resolve().parents[1] / "world" / "dungeons" / "dire_maul.py"
 
@@ -231,6 +236,35 @@ remove_loot_group(CHORUSH, group=1, why="Cho'Rush's four items are King Gordok's
 PUSILLIN = 14354
 CRESCENT_KEY = 18249
 remove_loot_rows(PUSILLIN, (CRESCENT_KEY,), group=0, why="the Crescent Key leaves the loot (hub ruling 13)")
+
+# The Gordok Mastiffs (13036, heroic 310695 reads the same lootid): six of the moved items sat in their stock rows at
+# 0.02% each (user R10 A: cut them). They are boss list items now, and no other creature drops them.
+GORDOK_MASTIFF = 13036
+MASTIFF_MOVED_ITEMS = (18475, 18477, 18479, 18528, 18530, 18533)  # Oddly Magical Belt, Shaggy Leggings, Carrion Scorpid
+# Helm, Cyclone Spaulders, Ogre Forged Hauberk, Gordok Bracers of Power
+remove_loot_rows(GORDOK_MASTIFF, MASTIFF_MOVED_ITEMS, group=0,
+                 why="the six moved items are boss list items now (user R10 A); the Mastiffs keep their other rows")
+
+# Pimgib (14349; user R4 A, R9 A): his loot stays stock, with the Heroic tier of the Collar on his heroic body. The
+# stock row (group 0, 14%, rolled when he dies before Lethtendris) comes out of group 0 so that the heroic copy of his
+# group 0 does not carry the Normal tier, and goes back as a `loot_chance()` row of group 1 at the same 14% (the Normal
+# tier on his normal lootid). His heroic lootid (310711, `_HEROIC_LOOTID`) takes the copies of his other rows
+# (`copy_normal_loot()`), and its Collar row is hand SQL (rev_loot_dire_maul.sql): a grouped reference row at 14% into
+# the one-item pool below, the Collar at the Heroic tier. A `loot_chance()` row would name the Heroic entry, which the
+# first write run mints (a loot_chance() row naming an entry with no item_template row is an ERROR of `check_live`), so
+# like the chests the row names a pool, never a minted id.
+PIMGIB = 14349
+PIMGIBS_COLLAR = 18354
+PIMGIBS_COLLAR_GROUP = 1
+PIMGIBS_COLLAR_CHANCE = 14
+PIMGIBS_COLLAR_HEROIC_POOL = 1700974
+remove_loot_rows(PIMGIB, (PIMGIBS_COLLAR,), group=0,
+                 why="the Collar's 14% is a group 1 row now (user R9 A): the heroic copy of group 0 must not carry "
+                     "the Normal tier")
+loot_chance(PIMGIB, PIMGIBS_COLLAR, PIMGIBS_COLLAR_CHANCE, PIMGIBS_COLLAR_GROUP, name="Pimgib's Collar")
+copy_normal_loot(HEROIC_ID[PIMGIB], why="Pimgib's other rows are copied unchanged; his Heroic Collar is the hand SQL "
+                                        "row of rev_loot_dire_maul.sql (a pool, no minted id)")
+loot_pool(PIMGIBS_COLLAR_HEROIC_POOL, ("dmaul_pimgibs_collar",), tier="heroic", why="Pimgib's Collar (Heroic)")
 
 # --- the pools the chests reference (rev_loot_dire_maul.sql) ----------------------------------------------------------
 

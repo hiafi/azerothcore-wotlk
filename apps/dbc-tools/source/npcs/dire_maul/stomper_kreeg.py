@@ -75,6 +75,7 @@ from ._visuals import (
     SK_RUM,
     SK_SLOSHED,
     SK_SPIT,
+    SK_STAGGER,
     SK_STOMP,
     SK_WHIRL,
 )
@@ -134,7 +135,6 @@ _SCHOOL_MASK_ALL = 127
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000     # leaving Dire Maul drops it
 _ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000
 _ATTR3_NOT_A_PROC = 0x00010000              # the heal is never a proc source
-_SV_STAGGER_DUST = 12200                    # the stock dust kick (WP-V to name it SK_STAGGER in _visuals.py)
 
 _SCRIPT_PCT = f'{_D11}: a flat percent modifier, not a damage value'
 _SCRIPT_EXACT = f'{_D11}: an exact amount from the script (CastCustomSpell base point 0, RefFlatOn)'
@@ -279,7 +279,7 @@ sloshed_218023 = spell(
 # --- SK6 Stagger ------------------------------------------------------------------------------------------------------
 
 stagger_look_218024 = _look(
-    spell_id=SPELL_STAGGER_LOOK, name='Stagger', visual=_SV_STAGGER_DUST, icon=_ICON_DRUNK,
+    spell_id=SPELL_STAGGER_LOOK, name='Stagger', visual=SK_STAGGER, icon=_ICON_DRUNK,
     notes=f'{_D11}, SK6: the dust at a lurch, cast by the lurching player on itself (SV 12200). Look only.',
 )
 

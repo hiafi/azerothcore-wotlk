@@ -117,19 +117,20 @@ from ._visuals import (
     CK_SIGN_CHASE,
     CK_SIGN_SHIELDS,
     CK_SIGN_SMASH,
+    CK_SMASH,
     CK_STOP,
     CK_TEMPER,
     DISPLAY_CAPTAIN,
     DISPLAY_MAGELORD,
     DISPLAY_MASTIFF,
     DISPLAY_REAVER,
+    HM_JUMP_OUT,
     HM_SIGN_BLUE,
     HM_SIGN_GREEN,
     HM_SIGN_RED,
     HM_SIGN_WHITE,
     KG_FLAME_PATCH,
     KG_LEAP,
-    KG_STOMP,
 )
 
 _D14 = 'Dire Maul build WP-D14 (Captain Kromcrush)'
@@ -263,8 +264,6 @@ _MECHANIC_SNARE = 11
 _AURA_MOD_RESISTANCE = 22                   # SPELL_AURA_MOD_RESISTANCE (SpellAuraDefines.h): flat armor with misc 1
 _ARMOR_MASK = 1                             # its misc value: armor
 _REFFLAT_PERIODIC = 'spell_dungeon_refflat_periodic'
-_SV_SMASH = KG_STOMP                        # 8083 (WP-V to name it CK_SMASH in _visuals.py)
-_SV_JUMP_OUT = 867                          # the stock leap away (WP-V to name it HM_JUMP_OUT in _visuals.py)
 
 _SCRIPT_PCT = f'{_D14}: a flat percent modifier, not a damage value'
 _SCRIPT_EXACT = f'{_D14}: an exact amount from the script (CastCustomSpell base point 0, RefFlatOn)'
@@ -538,7 +537,7 @@ sign_smash_218218 = _look(
 )
 
 smash_look_218219 = _look(
-    spell_id=SPELL_SMASH_LOOK, name='Smash \'Em', visual=_SV_SMASH, icon=_ICON_STOMP,
+    spell_id=SPELL_SMASH_LOOK, name='Smash \'Em', visual=CK_SMASH, icon=_ICON_STOMP,
     notes=f'{_D14}, CK5: the stomp on a smasher at its strike (SV 8083). Look only.',
 )
 
@@ -776,11 +775,11 @@ court_jump_in_218248 = _look(
     notes=f'{_D14}, Da Court HM14: a Reaver\'s leap from the owner to its spot (V KG_LEAP, SV 12500). Look only.',
 )
 court_jump_out_218249 = _look(
-    spell_id=SPELL_COURT_JUMP_OUT, name='Leap', visual=_SV_JUMP_OUT,
+    spell_id=SPELL_COURT_JUMP_OUT, name='Leap', visual=HM_JUMP_OUT,
     notes=f'{_D14}, Da Court HM14: a Reaver\'s leap back out (SV 867). Look only.',
 )
 court_stomp_look_218250 = _look(
-    spell_id=SPELL_COURT_STOMP_LOOK, name='Stomp!', visual=_SV_SMASH, icon=_ICON_STOMP,
+    spell_id=SPELL_COURT_STOMP_LOOK, name='Stomp!', visual=CK_SMASH, icon=_ICON_STOMP,
     notes=f'{_D14}, Da Court HM14: a Reaver\'s stomp at its strike (SV 8083). Look only.',
 )
 court_split_look_218251 = _look(

@@ -67,6 +67,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_DEMON,
     boss_columns,
+    heroic_entry,
     cast_bar,
     kit_raw,
     resolve_copy,
@@ -162,7 +163,7 @@ eye_301681 = creature_template(
     **{**KIT_CREATURE, 'type': TYPE_DEMON, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'unit_class': 1,
        'HealthModifier': health_modifier(BASE_HP_60, EYE_HEALTH), 'DamageModifier': 0.0,
        'detection_range': 0.0, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'flags_extra': _FLAGS_EXTRA_NO_XP,
-       'lootid': 0, 'ScriptName': 'npc_dm_eye_of_immolthar'},
+       'lootid': 0, 'ScriptName': 'npc_dm_eye_of_immolthar', 'difficulty_entry_1': heroic_entry(NPC_EYE)},
 )
 creature_model(NPC_EYE, display_id=DISPLAY_EYE)
 

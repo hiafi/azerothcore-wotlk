@@ -408,6 +408,7 @@ SK_RUM = 1463
 SK_FIREWATER = SHIPPED_LIQUID_FIRE_6
 SK_LIT_SPIT = SV_FIRE_BREATH_CONE
 SK_EVERMURKY = SHIPPED_KEENED_SKULL
+SK_STAGGER = 12200                      # D11 request: the stagger lurch's dust kick
 
 # ===== D12 Guard Fengus (GF) =====
 
@@ -460,6 +461,7 @@ CK_MARK = 3239
 CK_TEMPER = SHIPPED_RED_AURA
 CK_CLEAVE = 39
 CK_STOP = 4343
+CK_SMASH = 8083                         # D14 request: the Smash 'Em stomp (the King's stomp look)
 
 # ===== D15 / D15H King Gordok + Cho'Rush (KG, HM) =====
 
@@ -489,6 +491,7 @@ KG_KNOCKOUT_ALT = 6859
 KG_ANGER = SHIPPED_RED_AURA
 HM_WHIRL = 8377
 HM_YANK = 11055
+HM_JUMP_OUT = 867                       # D14 request: a Court Reaver's leap back out
 HM_SIGN_RED = SHIPPED_CAT_MARK_RED
 HM_SIGN_BLUE = SHIPPED_CAT_MARK_BLUE
 HM_SIGN_GREEN = SHIPPED_CAT_MARK_GREEN

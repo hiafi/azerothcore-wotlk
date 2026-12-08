@@ -40,9 +40,12 @@ The game objects S0 declares (hand SQL in the S0 rev: data/sql/updates/pending_d
 build WP-S0" one): the yield chests 301490-301494, the hard mode chests 301495-301497, the Fel-ripe Pod 301501 and its
 used look 301502, the Arcane Limiter 301509; gossip menus 5300031-5300033 and npc_text 900100-900111.
 
-New boss-kit combat adds get their heroic template from WP-H (source/world/dungeons/dire_maul.py `extra=`); stalkers
-and helpers nobody targets get none.
+New boss-kit combat adds get their heroic template from WP-H (source/world/dungeons/dire_maul.py `extra=`); their full
+creature_template() row names that heroic entry itself: `difficulty_entry_1` = heroic_entry(<entry>) (HEROIC_PREDICTED
+below until the write run mints the lock lines). Stalkers and helpers nobody targets get none.
 """
+
+from pathlib import Path
 
 from lib.dsl.dungeon_kit import (  # noqa: F401 - re-exported for the boss files
     ATTR0_AURA_IS_DEBUFF,
@@ -134,6 +137,31 @@ LIMITER_GOSSIP_MENU = 5300032
 KROMCRUSH_GOSSIP_MENU = 5300033
 NPC_TEXT_FIRST = 900100
 NPC_TEXT_LAST = 900111
+
+# The heroic entries the first write run mints for the build's kit units (WP-H's prediction: source/world/dungeons/
+# dire_maul.py `_HEROIC_ID`, the kit part; never move one once shipped; lib/test_dire_maul_heroic.py pins the two
+# together). A unit not listed here has no heroic body and runs on its normal entry.
+HEROIC_PREDICTED: dict[int, int] = {
+    301630: 310721,     # Thorn Bindings (D1)
+    301645: 310722,     # Felvine Node (D4)
+    301655: 310723,     # Warpwood Sapling (D5)
+    301656: 310724,     # Ironbark Protector (D5)
+    301670: 310725,     # Shade of Kalendris (D7)
+    301681: 310726,     # Eye of Immol'thar (D9)
+    301730: 310727,     # Lightning Totem (D15)
+}
+
+
+def heroic_entry(entry: int) -> int:
+    """The heroic entry of a build unit for its `difficulty_entry_1`: its line in source/world/heroic_ids.lock
+    ("<normal> <heroic> <map> <name>") once a write run has minted it, else `HEROIC_PREDICTED`."""
+    lock = Path(__file__).resolve().parents[2] / 'world' / 'heroic_ids.lock'
+    if lock.exists():
+        for line in lock.read_text(encoding='utf-8').splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[0] == str(entry) and parts[1].isdigit():
+                return int(parts[1])
+    return HEROIC_PREDICTED[entry]
 
 
 def boss_columns(script_name: str, health_modifier: float | None = None, *, damage_modifier: float | None = None,

@@ -266,6 +266,16 @@ namespace
         CHECK(kFavorBuffs[FAVOR_MOLDAR] == SPELL_MOLDARS_MOXIE);
         CHECK(kFavorBuffs[FAVOR_KROMCRUSH] == SPELL_KROMCRUSHS_ORDERS);
         CHECK(kYieldChests[FAVOR_SLIPKIK] == kChestEntries[YieldChest(FAVOR_SLIPKIK)]);
+        // On heroic a yield chest is placed as its heroic twin (L: 301520-301524, the Heroic tier list); the hard mode
+        // chests and the tribute keep their one entry.
+        CHECK(GO_YIELD_CHEST_HEROIC_FIRST == 301520);
+        for (std::uint32_t c = 0; c < kChestCount; ++c)
+        {
+            CHECK(ChestEntry(c, false) == kChestEntries[c]);
+            CHECK(ChestEntry(c, true) == (c < CHEST_HARD_MODE_EAST ? 301520 + c : kChestEntries[c]));
+            CHECK(kGameObjectsReservation.Contains(ChestEntry(c, true)) || c == CHEST_TRIBUTE);
+        }
+        CHECK(ChestEntry(kChestCount, true) == 0);
     }
 
     void TestArmChecks()

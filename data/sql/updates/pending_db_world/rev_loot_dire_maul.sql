@@ -4,7 +4,7 @@
 -- docs/dungeons/dire-maul-rework.md "Loot" (hub rulings 60, 108, 115, 116, 120, 122).
 --
 -- None of these rows names a minted item id (the gear and the build ship in one write run, which mints them): every
--- list a chest carries is a `reference_loot_template` pool of the `loot_reference` block (1700960-1700973, declared by
+-- list a chest carries is a `reference_loot_template` pool of the `loot_reference` block (1700960-1700974, declared by
 -- `loot_pool()`), and a row here is a grouped reference row into it (Item = Reference = the pool, Chance 0, MinCount =
 -- MaxCount = 1, GroupId >= 1: in this core an equal-chance member of its group; the pool rolls once).
 -- gameobject_loot_template is keyed (Entry, Item): every pool and item appears once per chest (BRD LESSONS section 5).
@@ -87,9 +87,10 @@ INSERT INTO `gameobject_loot_template` (`Entry`, `Item`, `Reference`, `Chance`, 
 (301497, 1700973, 1700973, 0, 0, 1, 1, 1, 1, 'Cache of Da Court - one of King Gordok''s three hard mode items');
 
 -- The Gordok Tribute (stock GO 179564, loot 16577; placed by the instance only at the Da Court kill, hub rulings 116
--- and 122, with every loot mode bit 0x3F, which these LootMode 1 rows pass). Three items: group 2 one of King
--- Gordok's list (Heroic tier, pool 1700970), group 3 one of his three hard mode items (pool 1700973), group 4 one of
--- the five henchmen's lists (the five Heroic pools of the yield chests: a henchman at random, then one of his items).
+-- and 122, with every loot mode bit 0x3F, which these LootMode 1 rows pass). Two list items: group 2 one of King
+-- Gordok's list (Heroic tier, pool 1700970), group 3 one of the five henchmen's lists (the five Heroic pools of the
+-- yield chests: a henchman at random, then one of his items). No hard mode item: the King's hard mode item drops from
+-- the Cache of Da Court (301497) only (user R8 A, 2026-12-07).
 -- The stock consumables stay as they were: Morning Glory Dew and Roasted Quail (100%, 15 to 20) and the group of
 -- three explicit chances (Major Mana Potion 9.9%, Major Healing Potion 8.2%, Schematic: Major Recombobulator 3.5%,
 -- the stock rows). The 11 stock gear rows and the five per-bit reference rows of 12007 (the henchman-count shifts
@@ -104,10 +105,19 @@ INSERT INTO `gameobject_loot_template` (`Entry`, `Item`, `Reference`, `Chance`, 
 (16577, 13446, 0, 8.2, 0, 1, 1, 2, 5, 'Gordok Tribute - Major Healing Potion'),
 (16577, 18655, 0, 3.5, 0, 1, 1, 1, 1, 'Gordok Tribute - Schematic: Major Recombobulator'),
 (16577, 1700970, 1700970, 0, 0, 1, 2, 1, 1, 'Gordok Tribute - one of King Gordok''s list (Heroic)'),
-(16577, 1700973, 1700973, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - one of King Gordok''s hard mode items'),
-(16577, 1700961, 1700961, 0, 0, 1, 4, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Mol''dar (Heroic)'),
-(16577, 1700963, 1700963, 0, 0, 1, 4, 1, 1, 'Gordok Tribute - a henchman''s list: Stomper Kreeg (Heroic)'),
-(16577, 1700965, 1700965, 0, 0, 1, 4, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Fengus (Heroic)'),
-(16577, 1700967, 1700967, 0, 0, 1, 4, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Slip''kik (Heroic)'),
-(16577, 1700969, 1700969, 0, 0, 1, 4, 1, 1, 'Gordok Tribute - a henchman''s list: Captain Kromcrush (Heroic)');
+(16577, 1700961, 1700961, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Mol''dar (Heroic)'),
+(16577, 1700963, 1700963, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - a henchman''s list: Stomper Kreeg (Heroic)'),
+(16577, 1700965, 1700965, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Fengus (Heroic)'),
+(16577, 1700967, 1700967, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - a henchman''s list: Guard Slip''kik (Heroic)'),
+(16577, 1700969, 1700969, 0, 0, 1, 3, 1, 1, 'Gordok Tribute - a henchman''s list: Captain Kromcrush (Heroic)');
 DELETE FROM `reference_loot_template` WHERE `Entry` = 12007;
+
+-- Heroic Pimgib's Collar (user R9 A, 2026-12-07; his loot stays stock, R4 A). Pimgib's heroic body (310711, the
+-- predicted mint of the dungeon file's `_HEROIC_ID`) drops the Heroic tier of Pimgib's Collar at the stock 14% (the
+-- Normal tier is the stock 18354 row, now group 1 of 14349): a grouped reference row at 14% into the one-item pool
+-- 1700974, so no minted item id is named. His other rows are the generated copies of groups 0 and 2; group 1 is this
+-- row's alone.
+DELETE FROM `creature_loot_template` WHERE `Entry` = 310711 AND `GroupId` = 1;
+INSERT INTO `creature_loot_template` (`Entry`, `Item`, `Reference`, `Chance`, `QuestRequired`, `LootMode`, `GroupId`,
+    `MinCount`, `MaxCount`, `Comment`) VALUES
+(310711, 1700974, 1700974, 14, 0, 1, 1, 1, 1, 'Pimgib - Pimgib''s Collar (Heroic, 14%)');

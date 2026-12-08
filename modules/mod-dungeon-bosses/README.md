@@ -92,6 +92,12 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitGuards.{h,cpp}` | Engine: `GuardRoster` (friendly guards: factions 35 / 495, threat drop, spots, duels with a timer ring, oldest-duel condition) |
 | `src/Kit/DungeonKitLanternLogic.h` | Pure: `LanternBook` (alive, darkened, light at a spot), `AssignLanterns` (tank nearest the boss, melee with him, no churn) |
 | `src/Kit/DungeonKitLanterns.{h,cpp}` | Engine: `LanternAssigner` (one Stack per lantern for its players, glow aura, `LitCondition`, `ProtectEntries`) |
+| `src/Kit/DungeonKitTurnedLogic.h` | Pure: `ReleaseLine`, `FloorDamage`, `ShouldRelease`, `FillTarget` (a mind-controlled player held until beaten to a health line; Dire Maul KT-DM) |
+| `src/Kit/DungeonKitTurned.{h,cpp}` | Engine: `TurnedSet` (Turned: the charm, the top-up, the damage-taken cut, the release at the line with no overkill, the callbacks; generalizes Arugal's and Jin'do's charms) |
+| `src/Kit/DungeonKitControlCountLogic.h` | Pure: `ControlKindId` (BM's `ControlKind` order), `ControlCountRule` (per kind: 100 / 50 / 0 percent and the longest duration), the verdicts |
+| `src/Kit/DungeonKitControlCount.{h,cpp}` | Engine: `ControlCounter` (controls landed on a boss counted by kind from `SpellHit`, the aura cut to the verdict; Fengus's Shrug It Off) |
+| `src/Kit/DungeonKitObjectJobLogic.h` | Pure: `JobUserStep`, `JobSoakWanted`, `PickJobTaker` (a job at a named object: humans use it, bots dwell) |
+| `src/Kit/DungeonKitObjectJobs.{h,cpp}` | Engine: `ObjectJobs`, `JobObjectAI` (humans cast at the object, bots get a held Soak on an anchor while named; Immol'thar's Forge the Chain) |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -227,6 +233,15 @@ so db-import and the dbc-tools replay see one history.
 | `src/DireMaul/DireMaulItemsLogic.h` | Pure, host-tested by `tests/dire_maul_items_test.cpp`: ids (217040-217069, 301355), BaseOf / IsItemSpell, one roll per cast, payout filter, imp target pick and stay, mana check, Last Call charge rule |
 | `src/DireMaul/dire_maul_hard_mode_items.cpp` | Dire Maul hard mode item scripts (`spell_dmaul_item_*`): the Fel-ripe Seed and its bloom, Wildshaper's Hide and its wolf look, the Felvine Scythe and the vine's jump, Link of the Binding Chain and the spread, the Eye of Immol'thar's growing gaze, the Summoner's Severed Cuffs' HoT copy, Cho'Rush's Gavel's interrupt hooks (an AllSpellScript: a stopped cast's stamp, the wearer's interrupt credit), Chain of Da Court's fifth-hit strike, Kingslayer's Pauldrons' 30% guard and lockout; `AddSC_dire_maul_hard_mode_items()` |
 | `src/DireMaul/DireMaulHardModeItemsLogic.h` | Pure, host-tested by `tests/dire_maul_hard_mode_items_test.cpp`: Dire Maul hard mode item ids and slices (217090-217139, 301355-301359), the once-per-cast stamp, payout and jump target rules, heal picks, the seed's bloom ticks, the wolf look rule, the spread arithmetic, the gaze growth, the Cuffs' cast rule and cooldown, the Gavel's interrupt stamp and credit, the chain counter, the Pauldrons' crossing |
+| `src/DireMaul/DireMaulRework.h` | Pure: entries (bosses, halves, stock adds, the build's creatures and gameobjects), 18 slot states (15 boss slots by encounter, 3 hard mode kill slots), the three sections and their Finder ids (34/36/38, heroic 329-331), the West and East data words, the favors and yields (North), the hard mode flags and arm checks, the chests (`kChestEntries`, `ChestEntry` with the heroic yield chests 301520-301524), id slices per WP, rooms and spots, the respawn hold, the "DMR" save with the stock "DML" reader |
+| `src/DireMaul/instance_dire_maul_rework.cpp` | Instance (stock name, replaced at load): the slots and words, the respawn hold, the section of a run, the favors and the yield commit, the hard mode flags, the Fel-ripe Pods and the Arcane Limiter, the chests (placed at the event, placed again after a reload until emptied; heroic yield chests on heroic), the credits (Immol'thar ends West, Cho'Rush's row) |
+| `src/DireMaul/DireMaulKit.{h,cpp}`, `DireMaulKitLogic.h` | Glue: `DireMaulRework::NoAssist`, leash options, `OnBossPull`, `FloorBounds`, instance helpers, the henchman move registry; KT-DM's kit units: `Yield`, `TurnedTemplate`, `ShrugItOff`, `ForgeJob`, `go_dm_dwell_object` (pure half host-tested by `tests/dire_maul_kit_test.cpp`) |
+| `src/DireMaul/DireMaulTestCommand.{h,cpp}` | The `.dbtest diremaul` shell (map 429): `section`, `hardmode`, `east pods`, `west gate\|limiter`, `north favors\|yield`, `chests`, `go`, `where`, `boss`, and each boss WP's key (below) |
+| `src/DireMaul/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (D1-D15): Zevrim Thornhoof, Hydrospawn, Lethtendris (with Pimgib), Alzzin, Tendris Warpwood, Illyanna Ravenoak (with Ferra), Magister Kalendris, Prince Tortheldrin, Immol'thar, Guard Mol'dar, Stomper Kreeg, Guard Fengus, Guard Slip'kik, Captain Kromcrush, King Gordok (with Cho'Rush); each bound by its dbc-tools file in `source/npcs/dire_maul/` |
+| `src/DireMaul/AlzzinFight.h`, `alzzin_hard_mode.cpp`, `AlzzinHardModeLogic.h` | D4's hooks for The Nightmare Grove; D4H consumes them (the Turned mind control, Corruption, the Dream seats) |
+| `src/DireMaul/ImmoltharFight.h`, `immolthar_hard_mode.cpp`, `ImmoltharHardModeLogic.h` | D9's hooks for Chain Him Yourselves; D9H consumes them (Forge the Chain at the pylons, No One Left) |
+| `src/DireMaul/GordokFight.h`, `gordok_hard_mode.cpp`, `GordokHardModeLogic.h` | D15's hooks for Da Court; D15H consumes them (the rounds, the stand-in knights, sudden death) |
+| `src/DireMaul/HenchmanMoves.h`, `kreeg_court_move.cpp`, `slipkik_court_move.cpp`, `kromcrush_court_move.cpp` | The henchmen's Da Court moves (owner-parameterized; D10 Mol'dar's lane and door and D12 Fengus's chase and whirlwind live in their boss files), run by D15H |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -255,6 +270,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/uldaman_test.cpp`, `tests/uldaman_<boss>_test.cpp` | The Uldaman skeleton and each WP |
 | `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
 | `tests/stockade_test.cpp`, `tests/stockade_<boss>_test.cpp`, `tests/stockade_hard_mode_test.cpp` | The Stormwind Stockade skeleton, each boss and the hard mode |
+| `tests/dire_maul_test.cpp`, `tests/dire_maul_kit_test.cpp`, `tests/dire_maul_<boss>_test.cpp`, `tests/dire_maul_<boss>_hard_mode_test.cpp` | The Dire Maul skeleton, the KT-DM kit, each boss and the three hard modes (`dire_maul_items_test.cpp` and `dire_maul_hard_mode_items_test.cpp` are the gear's) |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -530,6 +546,42 @@ bosses' tables have `hardmode` (arms their hard mode past the trigger).
 | `hamhock` | `info` `state` `toss` `chain` `crush` `bloodlust` `static` `body` |
 | `bazil` | `info` `state` `rally` `smoke` `dash` `marks` `flurry` `ambush` `cloud` (a cloud under the GM, in his fight) |
 | `stormroom` | `state` `rioter` `lieutenant [headsman\|bottleman\|sapper\|brute]` (default: the next in order) `trick` `marzon` `stalk` `lightsout` `torch`; arm with `hardmode arm` on heroic, then pull Bazil |
+
+## Dire Maul `.dbtest diremaul` subcommands
+
+`.dbtest diremaul <key> <subcommand>` (GM, map 429). `DireMaulTestCommand.cpp`'s header comment gives S0's arguments;
+each boss file's `<Boss>TestCommands()` table its own. `state` (no key) prints the 18 slot states, the words, the
+section, the favors, the hard modes, the pods and the chests.
+
+| Key | Subcommands |
+| --- | --- |
+| `section` | `<1\|2\|3>`: teleport to the Finder section's start; prints its Finder ids and end boss |
+| `hardmode` | `<east\|west\|north> [arm\|clear]`: a section's hard mode flag (heroic only to arm; never while its end boss fights or is DONE) |
+| `east` | `pods [repick\|place]`: the five Fel-ripe Pods |
+| `west` | `gate`, `limiter`: the Prince, the force field, Immol'thar's flag, the Arcane Limiter |
+| `north` | `favors [mask\|all\|none]`; `yield <moldar\|kreeg\|fengus\|slipkik\|kromcrush>`: the yield commit now |
+| `chests` | `[place]`: every chest (entry for this difficulty), earned, reload spot; `place` places those due |
+| `go` | `<place>`: east, west, north, a boss key, limiter, throne |
+| `where` | (none): the section and the rooms of the GM's position |
+| `boss` | `<slot> <state>`: set a slot's state, past the DONE-stays-DONE rule |
+| `zevrim` | `info` `state` `sacrifice` `roots` `pain` `bark` |
+| `hydrospawn` | `info` `state` `flood` `geyser` `riptide` `submersion` `bolt` `hydroling` |
+| `lethtendris` | `info` `state` `bolt` `arc` `volley` `stack` `cut` `summon` `starved` |
+| `alzzin` | `info` `state` `satyr` `wolf` `tree` `tendril` `wither` `enervate` `run` `root` `breach` `pulse` `shard` |
+| `grove` | (D4H, The Nightmare Grove) `state` `corruption` `turn` `dream` `blades` `bonds` `meteor` `seep` `lash` `heir` |
+| `tendris` | `info` `state` `bed` `trample` `vines` `entangle` `grow` |
+| `illyanna` | `info` `state` `trap` `sicem` `volley` `multi` `fall` `ferrafall` `raise` |
+| `kalendris` | `info` `state` `shape` `pain` `spread` `dispel` `blast` `mend` `flay` `split` `trade` |
+| `prince` | `info` `state` `enchant` `sweep` `lance` `step` `draught` `counterspell` `borrowed` `overcharge` |
+| `immolthar` | `info` `state` `snap` `eye` `bite` `portal` `trample` `grow` `pulse` |
+| `chains` | (D9H, Chain Him Yourselves) `state` `forge` `name` `spend` |
+| `moldar` | `info` `state` `charge` `bash` `pillar` `knee` `door` `break` `pillars` |
+| `kreeg` | `info` `state` `round` `spit` `whirlwind` `stagger` `contest` `grog` `stout` `rum` `firewater` `evermurky` |
+| `fengus` | `info` `state` `mark` `charge` `winded` `yield` `whirl` |
+| `slipkik` | `info` `state` `trap` `charge` `yank` `part` `catch` `yield` `web` |
+| `kromcrush` | `info` `state` `call` `order` `shields` `chase` `smash` `cleave` `squad` `favor` |
+| `gordok` | `info` `state` `charge` `stomp` `setup` `tagteam` `knockout` `triple` `aftershock` `whirl` `leap` `gain` |
+| `court` | (D15H, Da Court) `state` `round` `yank` `sudden` |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

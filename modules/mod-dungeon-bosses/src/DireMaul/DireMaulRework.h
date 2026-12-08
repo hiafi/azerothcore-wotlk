@@ -217,6 +217,7 @@ namespace DireMaulRework
         GO_MOLDAR_FIRST         = 301510,   // D10: 301510-301511
         GO_KREEG_MUG_FIRST      = 301512,   // D11: 301512-301516
         GO_SLIPKIK_TRAP_FIRST   = 301517,   // D13: 301517-301519
+        GO_YIELD_CHEST_HEROIC_FIRST = 301520,   // L: the heroic yield chests 301520-301524 (by favor order, Heroic tier)
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -966,6 +967,17 @@ namespace DireMaulRework
     inline std::array<char const*, kChestCount> constexpr kChestNames{ { "yield-moldar", "yield-kreeg",
         "yield-fengus", "yield-slipkik", "yield-kromcrush", "hardmode-east", "hardmode-west", "hardmode-north",
         "tribute" } };
+
+    // The entry a chest is placed as: on heroic a yield chest takes its heroic twin (GO_YIELD_CHEST_HEROIC_FIRST + the
+    // favor: the Heroic tier list); the hard mode chests and the tribute have one entry each.
+    constexpr std::uint32_t ChestEntry(std::uint32_t chest, bool heroic)
+    {
+        if (chest >= kChestCount)
+            return 0;
+        if (heroic && chest < CHEST_HARD_MODE_EAST)
+            return GO_YIELD_CHEST_HEROIC_FIRST + (chest - CHEST_YIELD_FIRST);
+        return kChestEntries[chest];
+    }
 
     constexpr std::uint32_t ChestBit(std::uint32_t chest)
     {

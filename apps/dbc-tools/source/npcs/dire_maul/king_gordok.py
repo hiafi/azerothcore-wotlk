@@ -91,6 +91,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_ELEMENTAL,
     boss_columns,
+    heroic_entry,
     kit_raw,
     resolve_copy,
 )
@@ -307,7 +308,7 @@ lightning_totem_301730 = creature_template(
        'unit_class': 1, 'HealthModifier': health_modifier(BASE_HP_60_WARRIOR, TOTEM_HEALTH), 'DamageModifier': 0.0,
        'detection_range': 0.0, 'lootid': 0, 'mingold': 0, 'maxgold': 0,
        'flags_extra': 0x40 | FLAGS_EXTRA_DONT_CALL_ASSISTANCE | FLAGS_EXTRA_IGNORE_ALL_ASSISTANCE_CALLS,
-       'ScriptName': 'npc_dm_gordok_lightning_totem'},
+       'ScriptName': 'npc_dm_gordok_lightning_totem', 'difficulty_entry_1': heroic_entry(LIGHTNING_TOTEM)},
 )
 creature_model(LIGHTNING_TOTEM, display_id=DISPLAY_TOTEM)
 

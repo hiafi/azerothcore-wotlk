@@ -6,7 +6,8 @@ chest rows of data/sql/updates/pending_db_world/rev_loot_dire_maul.sql.
 The fifteen encounters (Zevrim, Hydrospawn, Lethtendris, Alzzin, Tendris, Illyanna, Kalendris, the Prince, Immol'thar,
 Mol'dar, Kreeg, Fengus, Slip'kik, Kromcrush and King Gordok with Cho'Rush's four): each list at the Normal tier on the
 normal lootid and the Heroic tier on the heroic body's own lootid, the lists the gear stage assigned (116 items;
-Pimgib's Collar stays on Pimgib's stock row, user R4 A), the stock reference lists and rows cut, the quest drops,
+Pimgib's Collar is Pimgib's own 14% row on both tiers, user R4 A and R9 A), the stock reference lists and rows
+cut, the quest drops,
 keys, cloth and world reference groups untouched; the chest pools (`loot_pool()`) and the chest rows: the five yield
 chests and their heroic entries, the three hard mode chests and the Gordok Tribute. The rows themselves (and their
 rules and rendering) are test_loot_tables.py's; the real plan (tiers, the live stock groups) is `generate.py
@@ -80,6 +81,11 @@ SIZES = {
 GEAR = (east, west, north_1, north_2)
 COLLAR = "dmaul_pimgibs_collar"
 PIMGIB = 14349
+PIMGIBS_COLLAR = 18354
+LIVE_PIMGIB_GROUPS = {0, 2}  # live creature_loot_template groups of 14349 (SELECT 2026-12-07)
+COLLAR_POOL = 1700974  # the one-item pool of the Collar's Heroic tier (the hand SQL row of heroic Pimgib)
+GORDOK_MASTIFF = 13036
+MASTIFF_MOVED_ITEMS = {18475, 18477, 18479, 18528, 18530, 18533}
 FERRA = 14308
 CHORUSH = 14324
 PUSILLIN = 14354
@@ -237,15 +243,45 @@ class LootDeclarationTest(unittest.TestCase):
         self.assertEqual(len(everything), 117)
         self.assertNotIn(COLLAR, seen)
 
-    def test_pimgibs_collar_stays_on_pimgibs_stock_row(self):
-        # user R4 A: Pimgib's loot stays stock. No declaration names his lootid or the Collar's key, and his heroic body
-        # reads the normal lootid.
-        self.assertEqual(self.items[COLLAR].base, 18354)
-        self.assertNotIn(PIMGIB, {d.lootid for d in self.decls})
-        self.assertNotIn(self.heroic_id[PIMGIB], {d.lootid for d in self.decls})
+    def test_pimgibs_collar_is_his_own_fourteen_percent_row_on_both_tiers(self):
+        # user R4 A (his loot stays stock, no list) and R9 A (heroic Pimgib drops the Heroic tier of the Collar): the
+        # Collar is on no list; the stock group 0 row is cut and returns as a group 1 loot_chance() row of the Normal
+        # tier at the stock 14%, the Heroic tier is a hand SQL row into a one-item pool (no minted entry is named:
+        # `check_live` refuses a loot_chance() row whose item_template row does not exist yet)
+        self.assertEqual(self.items[COLLAR].base, PIMGIBS_COLLAR)
         for decl in self.decls:
-            self.assertNotIn(COLLAR, decl.items, decl.where)
-            self.assertNotIn(18354, decl.rows, decl.where)
+            self.assertNotIn(COLLAR, [i for i in decl.items if not decl.pool_decl], decl.where)
+        heroic = self.heroic_id[PIMGIB]
+        chance_rows = [d for d in self.decls if d.chance is not None and d.lootid in (PIMGIB, heroic)]
+        self.assertEqual([(d.lootid, d.group, d.chance, d.loot_mode, d.item_entry, d.reference) for d in chance_rows],
+                         [(PIMGIB, 1, 14.0, L.LOOT_MODE_DEFAULT, PIMGIBS_COLLAR, None)])
+        # the stock row leaves group 0 of the normal lootid (and with it the heroic copy of group 0): only that row
+        cut = [d for d in self.decls if d.row_removal and d.lootid == PIMGIB]
+        self.assertEqual([(d.group, d.rows, d.ref_rows) for d in cut], [(0, (PIMGIBS_COLLAR,), ())])
+        self.assertTrue(cut[0].why)
+        # his other stock rows (Dried King Bolete, Runecloth, the world reference group) are never touched
+        self.assertFalse({8948, 14047, 35029} & set(cut[0].rows + cut[0].ref_rows))
+        # the heroic lootid takes the copies of his other rows and declares no list of its own
+        self.assertEqual([(d.group, d.copy_only) for d in self.decls if d.lootid == heroic and not d.pool_decl],
+                         [(0, True)])
+        # the Heroic Collar: a pool of the one item at the Heroic tier
+        pool = next(d for d in self.decls if d.pool_decl and d.reference == COLLAR_POOL)
+        self.assertEqual((pool.items, pool.tier), ((COLLAR,), "heroic"))
+
+    def test_heroic_pimgibs_collar_row_is_hand_sql_into_the_collar_pool(self):
+        text = LOOT_SQL.read_text(encoding="utf-8")
+        rows = _parse_rows(text, "creature_loot_template")
+        heroic = self._heroic_pimgib()
+        # (Entry, Item, Reference, Chance, QuestRequired, LootMode, GroupId, MinCount, MaxCount, Comment)
+        self.assertEqual([r[:9] for r in rows], [[heroic, COLLAR_POOL, COLLAR_POOL, 14, 0, 1, 1, 1, 1]])
+        self.assertIn(f"DELETE FROM `creature_loot_template` WHERE `Entry` = {heroic} AND `GroupId` = 1;", text)
+        self.assertLess(text.index("DELETE FROM `creature_loot_template`"),
+                        text.index("INSERT INTO `creature_loot_template`"))
+        # group 1 is free on the heroic lootid: the generated copies are groups 0 and 2 (live groups of 14349: 0, 2)
+        self.assertEqual(LIVE_PIMGIB_GROUPS, {0, 2})
+
+    def _heroic_pimgib(self) -> int:
+        return self.heroic_id[PIMGIB]
 
     def test_stock_items_keep_their_stock_entries_as_the_normal_tier(self):
         stock = {k: decl.base for k, decl in self.items.items() if decl.base}
@@ -295,12 +331,22 @@ class LootDeclarationTest(unittest.TestCase):
         self.assertEqual({lootid for (lootid, _g) in self.lists}, want)
         self.assertEqual(len(self.lists), 30)
 
-    def test_no_declaration_names_pimgib_ferra_or_a_trash_lootid(self):
+    def test_only_pimgibs_collar_rows_name_pimgib_and_nothing_names_ferra_or_a_trash_lootid(self):
         named = {d.lootid for d in self.decls if d.lootid}
-        self.assertFalse(named & {PIMGIB, FERRA, self.heroic_id[FERRA], self.heroic_id[PIMGIB]})
+        self.assertFalse(named & {FERRA, self.heroic_id[FERRA]})
+        # Pimgib (R9 A): his stock Collar row cut, the Normal Collar row of group 1, the heroic copies, nothing else
+        pimgib = {PIMGIB, self.heroic_id[PIMGIB]}
+        self.assertEqual(sorted((d.lootid, d.group, bool(d.row_removal), d.chance, bool(d.copy_only))
+                                for d in self.decls if d.lootid in pimgib),
+                         sorted([(PIMGIB, 0, True, None, False), (PIMGIB, 1, False, 14.0, False),
+                                 (self.heroic_id[PIMGIB], 0, False, None, True)]))
         # Cho'Rush: only his group 1 goes, on the normal lootid (his heroic body reads it)
         self.assertEqual([k for k in {(d.lootid, d.group) for d in self.decls if d.lootid == CHORUSH}], [(CHORUSH, 1)])
         self.assertNotIn(self.heroic_id[CHORUSH], named)
+        # the Gordok Mastiffs (R10 A): only the six cut rows, on the normal lootid (the heroic body reads it)
+        self.assertEqual([(d.group, set(d.rows)) for d in self.decls if d.lootid == GORDOK_MASTIFF],
+                         [(0, MASTIFF_MOVED_ITEMS)])
+        self.assertNotIn(self.heroic_id[GORDOK_MASTIFF], named)
 
 
 class StockRowTest(unittest.TestCase):
@@ -323,7 +369,8 @@ class StockRowTest(unittest.TestCase):
 
     def test_the_removals_are_exactly_these(self):
         keys = sorted(self.row_removals)
-        want = sorted({(lootid, 0) for lootid in STOCK_LISTS} | {(14322, 0), (PUSILLIN, 0)})
+        want = sorted({(lootid, 0) for lootid in STOCK_LISTS}
+                      | {(14322, 0), (PUSILLIN, 0), (PIMGIB, 0), (GORDOK_MASTIFF, 0)})
         self.assertEqual(keys, want)
         self.assertEqual(sorted(self.group_removals), [(CHORUSH, 1)])
         self.assertTrue(self.group_removals[(CHORUSH, 1)].why)
@@ -342,16 +389,31 @@ class StockRowTest(unittest.TestCase):
             self.assertEqual(decl.replaces_items, (), decl.where)
             self.assertEqual(decl.replaces_references, (), decl.where)
 
+    def test_the_gordok_mastiffs_lose_the_six_moved_items_and_keep_every_other_row(self):
+        # user R10 A: the six moved items (live: 0.02% rows of lootid 13036) are boss list items now
+        decl = self.row_removals[(GORDOK_MASTIFF, 0)]
+        self.assertEqual(set(decl.rows), MASTIFF_MOVED_ITEMS)
+        self.assertEqual(len(decl.rows), 6)
+        self.assertEqual(decl.ref_rows, ())
+        self.assertTrue(decl.why)
+        stock = {s for module in GEAR for k, (b, s, _st) in module.LIST.items() if s is not None}
+        self.assertLessEqual(MASTIFF_MOVED_ITEMS, stock)
+        # the six are among the 20 stock tribute items the henchmen's and the King's lists carry
+        self.assertLessEqual(MASTIFF_MOVED_ITEMS, {e for entries in TRIBUTE_MOVED.values() for e in entries})
+
     def test_the_moved_stock_items_do_not_also_drop_from_the_group_zero_cuts(self):
-        # only Kreeg's Mug is an item row cut; every other cut is a reference pool of its own boss
+        # the item rows cut: Kreeg's Mug, the Crescent Key, the Collar (it returns as a group 1 row) and the Mastiffs'
+        # six; every other cut is a reference pool of its own boss
         cut_items = {i for d in self.decls if d.row_removal for i in d.rows}
-        self.assertEqual(cut_items, {KREEGS_MUG, CRESCENT_KEY})
+        self.assertEqual(cut_items, {KREEGS_MUG, CRESCENT_KEY, PIMGIBS_COLLAR} | MASTIFF_MOVED_ITEMS)
 
     def test_no_hard_mode_or_token_group_sits_on_a_corpse(self):
         # handoff 7 #34 A: the hard mode items are in the hard mode chests; a second item on the corpse would be a
         # double
         for decl in self.decls:
-            if decl.listing and not decl.removal:
+            if decl.chance is not None:  # Pimgib's Collar rows (R9 A): default-mode explicit chances
+                self.assertEqual(decl.loot_mode, L.LOOT_MODE_DEFAULT, decl.where)
+            elif decl.listing and not decl.removal:
                 self.assertEqual(decl.loot_mode, L.LOOT_MODE_DEFAULT, decl.where)
                 self.assertEqual(decl.picks, 1, decl.where)
                 self.assertIsNone(decl.reference, decl.where)
@@ -372,11 +434,17 @@ class HeroicLootidTest(unittest.TestCase):
     def test_the_dungeon_file_flag_is_on(self):
         self.assertRegex(self.text, r"(?m)^_HEROIC_BOSS_OWN_LOOT\s*=\s*True\s*$")
 
-    def test_the_dungeon_file_gives_the_fifteen_bosses_their_own_lootid(self):
-        self.assertEqual(self.own, set(LISTS))
+    def test_the_dungeon_file_gives_the_fifteen_bosses_and_pimgib_their_own_lootid(self):
+        self.assertEqual(self.own, set(LISTS) | {PIMGIB})
 
-    def test_pimgib_ferra_and_cho_rush_keep_the_normal_entrys_loot(self):
-        self.assertFalse(self.own & {PIMGIB, FERRA, CHORUSH})
+    def test_ferra_and_cho_rush_keep_the_normal_entrys_loot(self):
+        self.assertFalse(self.own & {FERRA, CHORUSH})
+
+    def test_heroic_pimgib_reads_his_own_lootid_and_the_gordok_mastiff_the_normal_one(self):
+        # R9 A: the heroic body drops the Heroic tier of the Collar from its own lootid; R10 A touches the normal
+        # Mastiff lootid only, so the heroic Mastiff must keep reading it
+        self.assertIn(PIMGIB, self.own)
+        self.assertNotIn(GORDOK_MASTIFF, self.own)
 
     def test_the_loot_file_reads_the_dungeon_files_heroic_table(self):
         text = LOOT_FILE.read_text(encoding="utf-8")
@@ -388,7 +456,7 @@ class HeroicLootidTest(unittest.TestCase):
         # lib/loot_tables.py `_check_creatures`: a heroic boss on its own lootid with no declaration drops nothing
         _, mine = _declarations()
         declared = {d.lootid for d in mine}
-        for normal in LISTS:
+        for normal in (*LISTS, PIMGIB):
             self.assertIn(self.heroic_id[normal], declared, normal)
 
     def test_the_heroic_lootids_are_the_dungeon_files_predicted_mint(self):
@@ -400,7 +468,7 @@ class HeroicLootidTest(unittest.TestCase):
         fix = ("The heroic ids are predictions and the mint has shifted. Fix: take the real heroic entry of each unit "
                "from source/world/heroic_ids.lock and update `_HEROIC_ID` in source/world/dungeons/dire_maul.py (this "
                "WP's lists and chests read it; the chest SQL names no heroic creature entry).")
-        pairs = {normal: self.heroic_id[normal] for normal in LISTS}
+        pairs = {normal: self.heroic_id[normal] for normal in (*LISTS, PIMGIB)}
         ours = {normal: lock.pairs[normal] for normal in pairs if normal in lock.pairs}
         if ours:  # after the write run: the lock is the truth
             for normal, heroic in pairs.items():
@@ -420,11 +488,12 @@ class PoolTest(unittest.TestCase):
         cls.pools = {d.reference: d for d in cls.decls if d.pool_decl}
         cls.lists = {(d.lootid, d.group): d for d in cls.decls if d.listing and not d.removal and d.chance is None}
 
-    def test_fourteen_pools_in_the_dire_maul_block(self):
-        self.assertEqual(sorted(self.pools), list(range(1700960, 1700974)))
+    def test_fifteen_pools_in_the_dire_maul_block(self):
+        # the fourteen chest pools and the Collar's Heroic pool (heroic Pimgib's hand SQL row)
+        self.assertEqual(sorted(self.pools), list(range(1700960, 1700975)))
         self.assertTrue(all(ref in POOL_RANGE for ref in self.pools))
         # the block starts above the live maximum (1700959); an id declared twice would not register
-        self.assertEqual(len([d for d in self.decls if d.pool_decl]), 14)
+        self.assertEqual(len([d for d in self.decls if d.pool_decl]), 15)
 
     def test_a_yield_pool_is_the_henchmans_list_at_the_chests_tier(self):
         for name, (lootid, normal, heroic, _go_n, _go_h) in HENCHMEN.items():
@@ -521,7 +590,9 @@ class ChestSqlTest(unittest.TestCase):
 
     def test_every_pool_is_referenced_and_every_reference_is_a_declared_pool(self):
         used = {r["ref"] for rows in self.rows.values() for r in rows if r["ref"]}
-        self.assertEqual(used, set(self.pools))
+        # the Collar's pool is read by heroic Pimgib's creature_loot_template row (ChestSqlTest covers chests only)
+        self.assertEqual(used | {COLLAR_POOL}, set(self.pools))
+        self.assertNotIn(COLLAR_POOL, used)
         for rows in self.rows.values():
             for r in rows:
                 if r["ref"]:
@@ -610,17 +681,16 @@ class ChestSqlTest(unittest.TestCase):
             self.assertEqual(self.pools[pool].tier, "heroic_hm")
             self.assertEqual(len(self.pools[pool].items), 3)
 
-    def test_the_tribute_holds_three_items_and_the_stock_consumables(self):
+    def test_the_tribute_holds_two_list_items_and_the_stock_consumables(self):
         rows = self.rows[TRIBUTE]
         refs = {r["group"]: [] for r in rows if r["ref"]}
         for r in rows:
             if r["ref"]:
                 refs[r["group"]].append(r["ref"])
-        king_hm = HARD_MODE_CHESTS[301497][0]
-        self.assertEqual(refs, {2: [KING_POOL], 3: [king_hm], 4: [h for _l, _n, h, _g, _gh in HENCHMEN.values()]})
+        # R8 A: two list items (the King's, a henchman's), no hard mode item
+        self.assertEqual(refs, {2: [KING_POOL], 3: [h for _l, _n, h, _g, _gh in HENCHMEN.values()]})
         self.assertEqual(self.pools[KING_POOL].tier, "heroic")
-        self.assertEqual({self.pools[p].tier for p in refs[4]}, {"heroic"})
-        self.assertEqual(self.pools[king_hm].tier, "heroic_hm")
+        self.assertEqual({self.pools[p].tier for p in refs[3]}, {"heroic"})
         # the stock consumables at the stock chances (live SELECT of loot 16577, 2026-12-07)
         plain = {r["item"]: (r["chance"], r["group"], r["mn"], r["mx"]) for r in rows if not r["ref"]}
         self.assertEqual(plain, {8766: (100, 0, 15, 20), 8952: (100, 0, 15, 20), 13444: (9.9, 1, 2, 5),
@@ -630,30 +700,39 @@ class ChestSqlTest(unittest.TestCase):
         self.assertEqual({r["mode"] for r in rows}, {1})
 
     def test_the_tribute_never_hands_out_a_list_item_twice(self):
-        # the King's list, his hard mode items and the five henchmen's lists are disjoint (one chest, three groups)
-        groups = {2: self.pools[KING_POOL].items, 3: self.pools[HARD_MODE_CHESTS[301497][0]].items}
+        # the King's list and the five henchmen's lists are disjoint (one chest, two groups)
+        groups = {2: self.pools[KING_POOL].items}
         henchmen: set[str] = set()
         for _lootid, _n, heroic, _g, _gh in HENCHMEN.values():
             self.assertFalse(henchmen & set(self.pools[heroic].items))
             henchmen |= set(self.pools[heroic].items)
-        groups[4] = tuple(sorted(henchmen))
-        self.assertEqual(len(groups[4]), 40)
-        for a in groups:
-            for b in groups:
-                if a < b:
-                    self.assertFalse(set(groups[a]) & set(groups[b]), (a, b))
+        groups[3] = tuple(sorted(henchmen))
+        self.assertEqual(len(groups[3]), 40)
+        self.assertFalse(set(groups[2]) & set(groups[3]))
 
     def test_the_tribute_has_no_row_of_a_moved_stock_item_and_the_per_bit_pool_is_gone(self):
         plain = {r["item"] for r in self.rows[TRIBUTE] if not r["ref"]}
         self.assertFalse(plain & {e for entries in TRIBUTE_MOVED.values() for e in entries})
         self.assertNotIn(12007, {r["ref"] for r in self.rows[TRIBUTE]})
 
-    def test_the_hard_mode_pool_of_the_king_serves_the_cache_and_the_tribute(self):
-        # handoff 7 #34 A (a hard mode chest at each hard mode kill) and hub ruling 116 (the tribute's hard mode item)
-        # both name the King's hard mode item: designer question 1 of the report
+    def test_the_kings_hard_mode_item_drops_from_the_cache_of_da_court_only(self):
+        # user R8 A (2026-12-07): the Cache (301497) holds one of the three; the Gordok Tribute holds none of them
         pool = HARD_MODE_CHESTS[301497][0]
-        self.assertIn(pool, self._pools_of(301497))
-        self.assertIn(pool, self._pools_of(TRIBUTE))
+        self.assertEqual(self._pools_of(301497), [pool])
+        self.assertNotIn(pool, self._pools_of(TRIBUTE))
+        hard_mode = set(self.pools[pool].items)
+        self.assertEqual(len(hard_mode), 3)
+        for r in self.rows[TRIBUTE]:
+            if r["ref"]:
+                self.assertFalse(hard_mode & set(self.pools[r["ref"]].items), r["ref"])
+                self.assertNotEqual(self.pools[r["ref"]].tier, "heroic_hm", r["ref"])
+        # no pool of the tribute is a hard mode pool, and no hard mode pool other than the Cache's is the King's
+        self.assertEqual({self.pools[r["ref"]].tier for r in self.rows[TRIBUTE] if r["ref"]}, {"heroic"})
+        # the six hard mode items of the other two bosses sit in their own caches, none in the tribute
+        self.assertEqual(sum(1 for rows in self.rows.values() for r in rows if r["ref"] == pool), 1)
+
+    def test_the_tribute_groups_are_consecutive_after_the_consumables(self):
+        self.assertEqual(sorted({r["group"] for r in self.rows[TRIBUTE]}), [0, 1, 2, 3])
 
 
 class FormatTest(unittest.TestCase):

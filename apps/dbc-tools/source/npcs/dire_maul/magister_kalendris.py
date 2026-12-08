@@ -55,6 +55,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_HUMANOID,
     boss_columns,
+    heroic_entry,
     cast_bar,
     kit_raw,
     resolve_copy,
@@ -87,7 +88,8 @@ shade_301670 = creature_template(
     NPC_SHADE, 'Shade of Kalendris',
     **{**KIT_CREATURE, 'type': TYPE_HUMANOID, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'unit_class': 2,
        'HealthModifier': HEALTH_MODIFIER_KALENDRIS, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN,
-       'flags_extra': FLAGS_EXTRA_NO_PARRY_HASTEN, 'lootid': 0, 'ScriptName': 'npc_dm_shade_of_kalendris'},
+       'flags_extra': FLAGS_EXTRA_NO_PARRY_HASTEN, 'lootid': 0, 'ScriptName': 'npc_dm_shade_of_kalendris',
+       'difficulty_entry_1': heroic_entry(NPC_SHADE)},
 )
 creature_model(NPC_SHADE, display_id=DISPLAY_KALENDRIS)
 

@@ -68,6 +68,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_ELEMENTAL,
     boss_columns,
+    heroic_entry,
     cast_bar,
     kit_raw,
     resolve_copy,
@@ -174,7 +175,7 @@ thorn_bindings_301630 = creature_template(
     **{**KIT_CREATURE, 'type': TYPE_ELEMENTAL, 'minlevel': 57, 'maxlevel': 57, 'rank': 1, 'unit_class': 1,
        'HealthModifier': health_modifier(BASE_HP_57_ELITE, BINDINGS_HEALTH), 'DamageModifier': 0.0,
        'detection_range': 0.0, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'flags_extra': _FLAGS_EXTRA_NO_XP,
-       'lootid': 0, 'ScriptName': 'npc_dm_thorn_bindings'},
+       'lootid': 0, 'ScriptName': 'npc_dm_thorn_bindings', 'difficulty_entry_1': heroic_entry(NPC_THORN_BINDINGS)},
 )
 creature_model(NPC_THORN_BINDINGS, display_id=DISPLAY_THORN_BINDINGS)
 

@@ -70,6 +70,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_ELEMENTAL,
     boss_columns,
+    heroic_entry,
     cast_bar,
     kit_raw,
     resolve_copy,
@@ -171,7 +172,7 @@ felvine_node_301645 = creature_template(
         'HealthModifier': 2.78649, 'DamageModifier': 0.0, 'unit_flags': 0, 'BaseAttackTime': 2000,
         'flags_extra': FLAGS_EXTRA_DONT_CALL_ASSISTANCE | FLAGS_EXTRA_IGNORE_ALL_ASSISTANCE_CALLS,
         'detection_range': 0.0, 'lootid': 0, 'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0,
-        'ScriptName': 'npc_dm_felvine_node',
+        'ScriptName': 'npc_dm_felvine_node', 'difficulty_entry_1': heroic_entry(FELVINE_NODE),
     },
 )
 creature_model(FELVINE_NODE, display_id=DISPLAY_NODE)

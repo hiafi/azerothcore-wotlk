@@ -1128,13 +1128,16 @@ reservations:
   #   gameobjects: 301490-301494 yield chests; 301495-301497 hard mode chests; 301498 tribute chest; 301499 the Web;
   #   301500 Felvine Shard; 301501-301502 Fel-ripe Pod; 301503-301505 Illyanna's traps; 301506-301508 Binding Pylon;
   #   301509 the Arcane Limiter; 301510-301511 Mol'dar's pillar and rubble; 301512-301516 Kreeg's mugs; 301517-301519
-  #   Slip'kik's traps; 301520-301539 spare. spellvisual 94000-94049 (Kit and EffectName share them; the visuals report
-  #   uses 94000-94021); creaturedisplayinfo / creaturemodeldata 90980-90989 (90980 the blood pool); gameobjectdisplay
-  #   info 90035-90039 (90035 ogre post, 90036 rubble); soundentries 90186-90190.
+  #   Slip'kik's traps; 301520-301524 the heroic yield chests (L); 301525-301539 spare. spellvisual 94000-94049
+  #   (Kit and EffectName share them; the visuals report uses 94000-94021); creaturedisplayinfo / creaturemodeldata
+  #   90980-90989 (90980 the blood pool); gameobjectdisplayinfo 90035-90039 (90035 ogre post, 90036 rubble);
+  #   soundentries 90186-90190.
   # Shared heroic ids (no separate reservation, inside the shared blocks): mapdifficulty 1013, dungeon_access 135,
   # dungeonencounter 1140-1155, lfgdungeons 329-331 (heroic copies of 34, 36, 38), creature_heroic lock lines from
   # 310655, loot_reference 1700960-1700999 (the loot_reference block). Record-only picks: gossip_menu 5300031-5300060,
-  # npc_text 900100-900119 (the Arcane Limiter, Kromcrush's opt-in, the pods' confirm).
+  # npc_text 900100-900119 (the Arcane Limiter, Kromcrush's opt-in, the pods' confirm); creature_immunities 1976 is
+  # D12's (Guard Fengus, rev_guard_fengus_dire_maul.sql; 1974 and 1975 are the T1 world bosses'). L uses loot_reference
+  # 1700960-1700974 (1700975-1700999 free).
   dire_maul:
     spell: {start: 217160, end: 218559}
     creature: {start: 301620, end: 301749}
