@@ -13,10 +13,10 @@
  *       flood is the script's (no registry shape: a 60 yd zone nobody can leave would walk bots out of the leash).
  *   HS2 Waterspouts with every wave: normal 3 spouts of 2 seats, heroic 5 of 1; 4 yd circles on ground with a whole
  *       circle of clearance (s7 #23 A), 8 to 15 yd from the group, 8 yd apart (the fallback: any ground in the leash,
- *       logged). The first players on a spout claim its seats (polled every 250 ms); a full spout turns white (its
- *       claimers only). 0.5 s before the wave the claimers still on it are thrown straight up (10% Frost, 10 yd, 2 s,
- *       Riding the Spout): the wave passes under them. Heroic: set k+1 rises as wave k lands, each spout 6 to 10 yd
- *       from one of the last set (emote 1).
+ *       logged). The first players on a spout claim its seats (polled every 250 ms); a full spout turns white
+ *       (the boss's own marker; its Soak keeps one id for its life, so the bots' claims hold). 0.5 s before the wave
+ *       the claimers still on it are thrown straight up (10% Frost, 10 yd, 2 s, Riding the Spout): the wave passes
+ *       under them. Heroic: set k+1 rises as wave k lands, each spout 6 to 10 yd from one of the last set (emote 1).
  *   HS3 Massive Geyser at 8 s, then every 12 s (through the flood): 2 red 5 yd circles under random players on ground
  *       (tank included, never on a spout), 2 s, then 50% / 70% Frost and a 12 yd launch straight up.
  *   HS4 Thirsty Hydroling (14350, 1,200 / 1,300): one per set, surfacing on ground 15 to 25 yd from a spout (as far
@@ -36,6 +36,7 @@
 
 #include "ArenaGuard.h"
 #include "BossMechanics.h"
+#include "BossMechanicsConfig.h"
 #include "Chat.h"
 #include "Creature.h"
 #include "DireMaulKit.h"
@@ -47,6 +48,8 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "MechanicDescriptor.h"
+#include "MechanicMath.h"
+#include "MechanicTelegraph.h"
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -369,7 +372,9 @@ private:
         ObjectGuid stalker;
         MechanicHandle soak;
         SpoutSeats seats;
-        bool full = false;
+        SpoutLook look;                     // Blue with a seat free, White when full (the boss's marker)
+        std::vector<ObjectGuid> marks;      // that marker's pieces
+        uint32 registrations = 0;           // its Soak's registrations: 1 for its life (logged at each flip)
         bool drunk = false;
     };
 
@@ -616,6 +621,8 @@ private:
             RegisterSoak(_set.size() - 1, eruptIn);
         }
         _setEruptAt = _flood.start + EruptMs(wave);
+        for (Spout& spout : _set)
+            DrawSpoutLook(spout);     // Blue: every seat free
         Log("spouts", Acore::StringFormat("cast={} set={} count={} placed={} seats={} widened={} "
             "group=({:.1f}, {:.1f}) erupt_in={}", _floods, wave + 1, count, plan.spots.size(), uint32(seats),
             plan.widened, group.x, group.y, eruptIn));
@@ -627,7 +634,9 @@ private:
         RetargetHydrolings();
     }
 
-    // The spout's Soak: open (its seat count, blue), or taken (its claimers only, white).
+    // The spout's Soak (STAGE-CLEAR1 Failure 1): registered once when its set rises, its seat count, and kept under
+    // one id until the erupt, a drink or the set's removal (the bots' claims live on that id). It draws nothing: the
+    // spout's Blue / White look is the boss's own marker (DrawSpoutLook), redrawn on each taken / open flip.
     void RegisterSoak(std::size_t k, uint32 warnMs)
     {
         Spout& spout = _set[k];
@@ -637,20 +646,44 @@ private:
         if (warnMs == 0 || spout.drunk)
             return;
         Position const at(spout.at.x, spout.at.y, spout.z, 0.f);
-        MechanicRef ref = Mechanic::Soak(me, BossMechanics::Anchor(at), Tune::kSpoutRadiusYd, spout.seats.seats,
-            Ms(warnMs));
-        ref.OneClaimPerBot().MissedSoak(BossMechanics::MissedSoakMode::Never).Within(_bounds)
-            .Tag(_heroic ? TAG_SPOUT_WAVE : TAG_SPOUT);
-        if (spout.full)
+        spout.soak = Mechanic::Soak(me, BossMechanics::Anchor(at), Tune::kSpoutRadiusYd, spout.seats.seats, Ms(warnMs))
+            .OneClaimPerBot().MissedSoak(BossMechanics::MissedSoakMode::Never).Within(_bounds).NoTelegraph()
+            .Color(BossMechanics::Color::Blue).Tag(_heroic ? TAG_SPOUT_WAVE : TAG_SPOUT).Handle();
+        ++spout.registrations;
+    }
+
+    // The spout's look: BM's own outline of a circle of its radius (the pieces and scale the registry would draw), in
+    // Blue (a seat free) or White (full), lifted as BM lifts its markers. Each piece is a BM marker creature that
+    // despawns by itself after the erupt (a backstop: ClearSpoutLook removes it first).
+    void DrawSpoutLook(Spout& spout)
+    {
+        ClearSpoutLook(spout);
+        if (spout.drunk || _setEruptAt <= _now)
+            return;
+        uint8 const color = uint8(spout.look.white ? BossMechanics::Color::White : BossMechanics::Color::Blue);
+        BossMechanics::VisualPick const pick = BossMechanics::PickVisual(
+            BossMechanics::Shape::Circle(Tune::kSpoutRadiusYd), color, BossMechanics::MarkerLayer::Outline);
+        float const lift = BossMechanics::GetConfig().lift;
+        for (BossMechanics::VisualPiece const& piece : pick.pieces)
         {
-            BossMechanics::Eligibility taken;
-            for (uint64 raw : spout.seats.claimers)
-                taken.carriers.insert(ObjectGuid(raw));
-            ref.Eligible(taken).Color(BossMechanics::Color::White);
+            Position const at(spout.at.x + piece.forward * std::cos(piece.facingOffset),
+                spout.at.y + piece.forward * std::sin(piece.facingOffset), (piece.hasZ ? piece.z : spout.z) + lift,
+                piece.facingOffset);
+            if (Creature* mark = BossMechanics::Telegraph::SummonMarker(me->GetMap(), at, me, piece.display,
+                piece.scale))
+            {
+                mark->DespawnOrUnsummon(Ms(_setEruptAt - _now + kLookMs));
+                spout.marks.push_back(mark->GetGUID());
+            }
         }
-        else
-            ref.Color(BossMechanics::Color::Blue);
-        spout.soak = ref.Handle();
+    }
+
+    void ClearSpoutLook(Spout& spout)
+    {
+        for (ObjectGuid const& g : spout.marks)
+            if (Creature* mark = me->GetMap()->GetCreature(g))
+                mark->DespawnOrUnsummon();
+        spout.marks.clear();
     }
 
     // Every 250 ms: who stands on each spout (2D within 4 yd, within 3 yd of its floor), nearest first; the first N
@@ -667,7 +700,7 @@ private:
     }
 
     // One claim pass. `atErupt`: the erupt's own pass (R-1-E MINOR-5: a player who stepped onto a free seat in the
-    // last poll interval still rides); the soaks go with the erupt, so no re-registration.
+    // last poll interval still rides); the soaks and looks go with the erupt, so no redraw.
     void ClaimPass(bool atErupt)
     {
         std::vector<Player*> const players = FightPlayers();
@@ -693,14 +726,13 @@ private:
                     elsewhere.insert(elsewhere.end(), _set[j].seats.claimers.begin(), _set[j].seats.claimers.end());
             if (!spout.seats.Update(onNow, elsewhere))
                 continue;
-            bool const full = spout.seats.Full();
-            if (full != spout.full)
+            // STAGE-CLEAR1 Failure 1: a taken / open flip redraws the look only; the Soak keeps its id.
+            if (spout.look.Update(spout.seats))
             {
-                spout.full = full;
-                if (!atErupt && _setEruptAt > _now)
-                    RegisterSoak(k, _setEruptAt - _now);
-                Log(full ? "spout-taken" : "spout-open", Acore::StringFormat("spout={} claimers={}", k + 1,
-                    spout.seats.claimers.size()));
+                if (!atErupt)
+                    DrawSpoutLook(spout);
+                Log(spout.look.white ? "spout-taken" : "spout-open", Acore::StringFormat("spout={} claimers={} "
+                    "soak-registrations={}", k + 1, spout.seats.claimers.size(), spout.registrations));
             }
         }
     }
@@ -718,6 +750,7 @@ private:
             if (spout.soak)
                 Mechanic::Cancel(me, spout.soak);
             spout.soak = {};
+            ClearSpoutLook(spout);
             if (spout.drunk)
                 continue;
             if (Creature* stalker = spout.stalker.IsEmpty() ? nullptr : me->GetMap()->GetCreature(spout.stalker))
@@ -760,6 +793,7 @@ private:
         {
             if (spout.soak)
                 Mechanic::Cancel(me, spout.soak);
+            ClearSpoutLook(spout);
             if (Creature* stalker = spout.stalker.IsEmpty() ? nullptr : me->GetMap()->GetCreature(spout.stalker))
             {
                 stalker->DespawnOrUnsummon();
@@ -918,6 +952,7 @@ private:
             if (spout.soak)
                 Mechanic::Cancel(me, spout.soak);
             spout.soak = {};
+            ClearSpoutLook(spout);
             if (Creature* stalker = spout.stalker.IsEmpty() ? nullptr : me->GetMap()->GetCreature(spout.stalker))
                 stalker->DespawnOrUnsummon();
             spout.stalker.Clear();

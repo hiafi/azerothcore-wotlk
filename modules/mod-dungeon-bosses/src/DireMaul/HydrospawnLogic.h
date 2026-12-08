@@ -365,6 +365,26 @@ namespace DireMaulHydrospawn
         bool Holds(std::uint64_t g) const { return std::find(claimers.begin(), claimers.end(), g) != claimers.end(); }
     };
 
+    // The spout's Soak and its look (STAGE-CLEAR1 Failure 1). The Soak is registered once when its set rises (its
+    // seat count, OneClaimPerBot, no telegraph of its own) and keeps one id for the spout's life: BM keys a bot's claim
+    // to the Soak's id (its reservations, claimedSince), so a re-registration on every seat flip dropped the claims and
+    // sent two bots swapping between neighbor spouts until the erupt. The look is the boss's own marker on the spout:
+    // Blue while a seat is free, White once every seat is claimed (bots and humans alike), so a human never runs to a
+    // spout a bot already holds. Update after each seat change: true when the look flips (the marker is redrawn).
+    struct SpoutLook
+    {
+        bool white = false;
+
+        bool Update(SpoutSeats const& seats)
+        {
+            bool const full = seats.Full();
+            if (full == white)
+                return false;
+            white = full;
+            return true;
+        }
+    };
+
     // ----------------------------------------------------------------------------------------------------------------
     // The cavern's floor (section 7 #23 A, NAVMESH section 1.2): 80 x 80 cells of 1 yd from (kGridOriginX,
     // kGridOriginY), the leash's bounding square. Row i is x = origin + i .. i + 1 (north), bit j of a row (low word
