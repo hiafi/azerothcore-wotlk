@@ -6,10 +6,11 @@ src/DireMaul/DireMaulRework.h) is S0's, then the orchestrator's:
   217160         reserved: a script-applied Weakened copy (s3.5 rule 22), if a WP needs one beyond the registry's own
   217161-217165  the favor buffs (s7 #16 A), one per henchman who yields, by favor order: Mol'dar, Kreeg, Fengus,
                  Slip'kik, Kromcrush. The instance (instance_dire_maul_rework.cpp ApplyFavorBuffs) puts each on every
-                 living player in the instance while the favor is held and King Gordok is not dead (s7 #16 A: every
-                 2 s and at the zone-in; never taken at the King's death, only not put on again). They persist through
-                 death, end on a map change and cannot be canceled. The values are the designer question in the S0
-                 report (defaults built).
+                 living player standing in the North wing while the favor is held and King Gordok is not dead (s7 #16
+                 A, R11 A: every 2 s and at the zone-in; taken off a player who leaves North, never taken at the
+                 King's death, only not put on again). They persist through death, end on a map change and cannot be
+                 canceled. Values (S0 Q1, R12): Stamina +10%, Haste +5%, attack power +5%, spell crit +3%,
+                 Versatility +3%.
   217166         Fel-ripe Glow: the ripe pod's fel ring, a lasting aura on the glow stalker 301620 under each ripe pod
   217167         Fel-ripe Burst: the pod's use (one cast by the stalker on itself, visual only)
   217168-217219  spare
@@ -66,10 +67,10 @@ def _favor_buff(spell_id: int, name: str, effects: list[Effect], icon: int, desc
         id=spell_id, name=name, school=School.NORMAL, dispel=0, mechanic=0, attributes=_ATTR0_NO_AURA_CANCEL,
         cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
         duration_ms=-1, effects=effects, spell_icon_id=icon,
-        notes=f'{_S0}: the favor buff of {henchman} (s7 #16 A). On every living player in the instance while the '
-              'favor is held and King Gordok is not dead (the instance AddAuras it every 2 s and at the zone-in). '
-              'Persists through death, ends on a map change, not cancelable. Values: S0 report designer question '
-              '(defaults built).',
+        notes=f'{_S0}: the favor buff of {henchman} (s7 #16 A). On every living player in the North wing while the '
+              'favor is held and King Gordok is not dead (R11 A: the instance AddAuras it every 2 s and at the '
+              'zone-in, and takes it off a player who leaves North). Persists through death, ends on a map change, '
+              'not cancelable. Values: S0 Q1 with R12 (Kromcrush 3%).',
         raw_overrides=kit_raw(desc, desc, instant=True, AttributesEx=ATTR1_NO_THREAT,
                               AttributesEx3=_ATTR3_ALLOW_AURA_WHILE_DEAD, AttributesEx4=ATTR4_NO_CAST_LOG,
                               AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
@@ -98,8 +99,8 @@ slipkiks_savvy_217164 = _favor_buff(
 
 kromcrushs_orders_217165 = _favor_buff(
     SPELL_KROMCRUSHS_ORDERS, "Kromcrush's Orders",
-    [_aura(AuraType.MOD_CUSTOM_STAT_PCT, 5, 1 << _CR_VERSATILITY)], _ICON_COMMANDING,
-    'Captain Kromcrush tells his men to make way. Versatility increased by 5%.', 'Captain Kromcrush')
+    [_aura(AuraType.MOD_CUSTOM_STAT_PCT, 3, 1 << _CR_VERSATILITY)], _ICON_COMMANDING,
+    'Captain Kromcrush tells his men to make way. Versatility increased by 3%.', 'Captain Kromcrush')
 
 fel_ripe_glow_217166 = spell(
     id=SPELL_FEL_RIPE_GLOW, name='Fel-ripe Glow', school=School.NORMAL, dispel=0, mechanic=0,

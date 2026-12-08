@@ -42,22 +42,25 @@ stale with the S0 and boss revs: an extractor rerun after the deploy drops it an
 The extras are the build's own combat adds that fight on heroic with a body of their own (handoff row H and the F-1
 QUEUE lines `-> H`): the Thorn Bindings 301630, the Felvine Node 301645, the Warpwood Sapling 301655 and Ironbark
 Protector 301656, the Shade of Kalendris 301670, the Eye of Immol'thar 301681 and the Lightning Totem 301730. Every
-other unit of the kit is a helper, stalker, prop or script copy that nobody targets, and runs on its normal entry: the
-Blood Pool 301631, the Waterspout and Water stalker 301635 / 301636, the Felvine Tendril and Seed stalkers, the hard
-modes' units 301650-301653, 301682 and 301735-301739, the Windblown Seed 301657, the stream stalker 301675, the Binding
-Pylon 301680, the Mug and Puddle 301695 / 301696, the Burning Patches 301705 and 301715, the squad copies 301710-301713
-and the Court Reaver 301714 (their health is the script's on both difficulties), the Flame Patch and Look Stalker
-301731 / 301732, the dwell point 301621 and the Fel-ripe glow 301620. D3's hand-spawned Web Flow stalker 301640 is
-listed in `extra=` as a trigger (so the clean check sees its spawn) and gets no heroic body either. The stock Alzzin's
-Minion 11460 and Hydroling 14350 are in the set already (the extraction lists them); their heroic bodies carry the
-figures below.
+other unit of the kit runs on its normal entry: the helpers, stalkers and props, and the script copies that are fought
+but take their health from the script on both difficulties (the squad copies 301710-301713 and the Court Reaver 301714).
+They are the Blood Pool 301631, the Waterspout and Water stalker 301635 / 301636, the Felvine Tendril and Seed stalkers,
+the hard modes' units 301650-301653, 301682 and 301735-301739, the Windblown Seed 301657, the stream stalker 301675, the
+Binding Pylon 301680, the Mug and Puddle 301695 / 301696, the Burning Patches 301705 and 301715, the squad copies and
+the Court Reaver, the Flame Patch and Look Stalker 301731 / 301732, the dwell point 301621 and the Fel-ripe glow 301620.
+D3's hand-spawned Web Flow stalker 301640 is listed in `extra=` as a trigger (so the clean check sees its spawn) and
+gets no heroic body either. The stock Alzzin's Minion 11460 and Hydroling 14350 are in the set already (the extraction
+lists them); their heroic bodies carry the figures below.
 
-**Spawns.** Every non-event spawn of the map takes the heroic bit, hand spawns of the boss revs included (D3's Web
-object 301499 and Flow stalker 301640, the yield chests, the pods). The 17 stock hall spawns the Kromcrush rev hides
-(spawnMask 0: five Captains, four Reavers, the Mage-Lord and seven Mastiffs) stay hidden on heroic too: the generator
-leaves a spawn with spawnMask 0 alone (lib/dungeon_heroic.py; `0 | 2` would have made them heroic-only). Revanchion
-14690 and the Isalien event stay normal-only (a game event). No dungeon quest giver stands in this build (the stock
-quest changes are data on stock NPCs), so `normal_only_creatures` is empty.
+**Spawns.** Every non-event spawn of the live map takes the heroic bit through the generated `spawnMask | 2` UPDATE.
+That UPDATE lands in the write run's `rev_<time_ns>.sql`, which sorts before the named boss revs (`'1' < 'l'`), so on a
+fresh deploy it runs before their INSERTs and cannot reach them: a hand spawn in a named rev carries its final spawnMask
+(3) itself (D3's Web object 3014990 and Flow stalker 3016400; R-1-FW M-1). The yield chests, the hard mode chests, the
+pods and the Limiter are placed by the instance at run time, not spawned. The 17 stock hall spawns the Kromcrush rev
+hides (spawnMask 0: five Captains, four Reavers, the Mage-Lord and seven Mastiffs) stay hidden on heroic too: the
+generator leaves a spawn with spawnMask 0 alone (lib/dungeon_heroic.py; `0 | 2` would have made them heroic-only).
+Revanchion 14690 and the Isalien event stay normal-only (a game event). No dungeon quest giver stands in this build (the
+stock quest changes are data on stock NPCs), so `normal_only_creatures` is empty.
 
 **Trash** takes the tier as it is (elite 46,250 health and 550 a 2.0 s swing, normal 15,000 and 200, rare 92,500 and
 900, as every earlier vanilla heroic): no override, except the units below.

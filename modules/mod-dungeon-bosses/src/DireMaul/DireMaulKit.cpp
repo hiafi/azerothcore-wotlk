@@ -23,6 +23,7 @@
 #include "StringFormat.h"
 #include "WorldSession.h"
 #include <array>
+#include <atomic>
 #include <utility>
 #include <vector>
 
@@ -215,8 +216,13 @@ namespace DireMaulRework
         InstanceScript* instance = DireMaulInstance(kromcrush);
         if (!instance || !IsYielded(instance, FAVOR_KROMCRUSH) || IsBotPlayer(player))
             return false;   // not his time (or a bot): D14 shows its own menu
+        // The opt-in menu without the template's options (R-1-N Minor 7: the stock suit line 5739/0 led to a menu the
+        // yielded Kromcrush ignores); his quests stay.
         CreatureTemplate const* tmpl = kromcrush->GetCreatureTemplate();
-        player->PrepareGossipMenu(kromcrush, tmpl ? tmpl->GossipMenuId : 0, true);
+        player->PlayerTalkClass->ClearMenus();
+        player->PlayerTalkClass->GetGossipMenu().SetMenuId(tmpl ? tmpl->GossipMenuId : 0);
+        if (kromcrush->HasNpcFlag(UNIT_NPC_FLAG_QUESTGIVER))
+            player->PrepareQuestMenu(kromcrush->GetGUID());
         bool const heroic = DungeonKit::IsHeroicMap(kromcrush);
         uint32 const mask = FavorMask(instance);
         uint32 const king = SlotState(instance, BOSS_GORDOK);
@@ -376,9 +382,10 @@ namespace DireMaulHenchmen
             return moves;
         }
 
-        std::array<bool, kHenchmanMoveCount>& MissingLogged()
+        // Written from map-update threads (one log line per move per process): atomic flags.
+        std::array<std::atomic<bool>, kHenchmanMoveCount>& MissingLogged()
         {
-            static std::array<bool, kHenchmanMoveCount> logged{};
+            static std::array<std::atomic<bool>, kHenchmanMoveCount> logged{};
             return logged;
         }
     }
@@ -404,9 +411,8 @@ namespace DireMaulHenchmen
     {
         if (!HasHenchmanMove(move) || !args.owner)
         {
-            if (move < kHenchmanMoveCount && !MissingLogged()[move])
+            if (move < kHenchmanMoveCount && !MissingLogged()[move].exchange(true))
             {
-                MissingLogged()[move] = true;
                 DungeonKit::LogMechanic(kLogDungeon, "henchmen", "move-skipped", Acore::StringFormat(
                     "move={} registered={} owner={}", uint32(move), HasHenchmanMove(move) ? 1 : 0, args.owner ? 1 : 0));
             }

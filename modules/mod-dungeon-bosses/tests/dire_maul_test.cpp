@@ -201,7 +201,13 @@ namespace
         {
             CHECK(WestGateOpen(state) == (state == S::Done));
             CHECK(ImmoltharHeld(state) == (state != S::Done));
+            // the Prince's Chest unlocks at his DONE, whatever the West word (a reload after Immol'thar reads 3)
+            CHECK(PrincesChestOpen(state) == (state == S::Done));
+            // Knot's quests wait for Slip'kik's DONE (a yield or a kill)
+            CHECK(KnotQuestsOpen(state) == (state == S::Done));
         }
+        CHECK(WestWordFloor(0, S::Done, S::Done) == kWestImmoltharDead && PrincesChestOpen(S::Done));
+        CHECK(SectionOfEntry(NPC_KNOT) == SECTION_NORTH && kSlotSection[BOSS_SLIPKIK] == SECTION_NORTH);
         // the Limiter waits for the Prince
         ArmInputs in;
         in.heroic = true;
@@ -244,10 +250,19 @@ namespace
             for (std::uint32_t f = 0; f < kFavorCount; ++f)
             {
                 bool const held = (s.favorMask & FavorBit(f)) != 0;
-                CHECK(FavorBuffDue(s.favorMask, f, S::NotStarted) == held);
-                CHECK(FavorBuffDue(s.favorMask, f, S::Fail) == held);
-                CHECK(!FavorBuffDue(s.favorMask, f, S::Done));
-                CHECK(FavorBuffDue(s.favorMask, f, S::InProgress) == held);
+                CHECK(FavorBuffDue(s.favorMask, f, S::NotStarted, SECTION_NORTH) == held);
+                CHECK(FavorBuffDue(s.favorMask, f, S::Fail, SECTION_NORTH) == held);
+                CHECK(!FavorBuffDue(s.favorMask, f, S::Done, SECTION_NORTH));
+                CHECK(FavorBuffDue(s.favorMask, f, S::InProgress, SECTION_NORTH) == held);
+                // R11 A: North only; a player outside North never gets it and loses it
+                for (std::uint32_t section : { std::uint32_t(SECTION_NONE), std::uint32_t(SECTION_EAST),
+                    std::uint32_t(SECTION_WEST) })
+                {
+                    CHECK(!FavorBuffDue(s.favorMask, f, S::NotStarted, section));
+                    CHECK(FavorBuffOff(s.favorMask, f, section));
+                }
+                CHECK(FavorBuffOff(s.favorMask, f, SECTION_NORTH) == !held);
+                CHECK(!FavorBuffOff(s.favorMask | FavorBit(f), f, SECTION_NORTH));   // the King's death never takes it
             }
             ArmInputs in;
             in.heroic = true;
@@ -617,6 +632,22 @@ namespace
         CHECK(Count(text, "PickPods(") == 1);
         CHECK(Count(text, "JustDied(") == 0);    // the instance never rides a boss's death hook
         CHECK(Count(text, "AddSC_instance_dire_maul()") == 0);
+        // R-1-FW m-1: a heroic yield binds the lock, inside CommitYield
+        std::size_t const commit = text.find("void CommitYield(");
+        std::size_t const bind = text.find("map->PermBindAllPlayers();");
+        CHECK(commit != std::string::npos && bind != std::string::npos && bind > commit
+            && bind < text.find("void WatchThrone(", commit));
+        CHECK(Count(text, "PermBindAllPlayers") == 1 && Count(text, "instance->IsRaidOrHeroicDungeon()") == 1);
+        // R11 A: the favor buffs by the player's section
+        CHECK(Count(text, "SectionAt(player->GetPositionX(), player->GetPositionY())") == 1);
+        CHECK(Count(text, "FavorBuffDue(_favorMask, favor, king, section)") == 1);
+        CHECK(Count(text, "FavorBuffOff(_favorMask, favor, section)") == 1);
+        // INT 8: the Prince's Chest on create, at the Prince's slot change and in the watch
+        CHECK(Count(text, "ApplyPrincesChest(") == 4);
+        CHECK(Count(text, "case GO_PRINCES_CHEST:") == 1);
+        // R-1-N M4: Knot on create, at Slip'kik's slot change and in the watch
+        CHECK(Count(text, "ApplyKnotQuests(") == 4);
+        CHECK(Count(text, "case NPC_KNOT:") == 1 && Count(text, "case BOSS_SLIPKIK:") == 1);
         std::string const loader = ReadFile(SourceDir().parent_path() / "dungeon_bosses_loader.cpp");
         for (char const* call : { "    AddSC_dire_maul_kit();", "    AddSC_instance_dire_maul_rework();",
             "    AddSC_dungeon_bosses_diremaul_commandscript();" })
@@ -625,6 +656,8 @@ namespace
         CHECK(Count(kit, "RegisterDungeonReworkGameObjectAI(go_dm_fel_ripe_pod") == 1);
         CHECK(Count(kit, "RegisterDungeonReworkGameObjectAI(go_dm_arcane_limiter") == 1);
         CHECK(Count(kit, "IsBotPlayer(player)") >= 3);
+        // R-1-N Minor 7: the yielded Kromcrush's opt-in menu leaves out the stock suit option
+        CHECK(Count(kit, "PrepareGossipMenu(") == 0 && Count(kit, "PrepareQuestMenu(kromcrush->GetGUID())") == 1);
     }
 }
 

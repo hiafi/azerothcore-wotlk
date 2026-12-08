@@ -67,6 +67,7 @@ static_assert(DungeonKit::State::NotStarted == NOT_STARTED && DungeonKit::State:
     "DungeonKitState.h mirrors InstanceScript.h's EncounterState");
 static_assert(kMapDireMaul == MAP_DIRE_MAUL, "map 429");
 static_assert(kImmoltharHeldFlag == uint32(UNIT_FLAG_NON_ATTACKABLE), "Immol'thar's held flag");
+static_assert(kGoFlagNotSelectable == uint32(GO_FLAG_NOT_SELECTABLE), "the Prince's Chest's lock flag");
 
 namespace
 {
@@ -203,6 +204,9 @@ public:
                 case GO_FORCE_FIELD:
                     ApplyForceField(go);
                     break;
+                case GO_PRINCES_CHEST:
+                    ApplyPrincesChest(go);
+                    break;
                 default:
                     break;
             }
@@ -216,6 +220,10 @@ public:
             {
                 case NPC_IMMOLTHAR:
                     ApplyImmoltharGate(creature);
+                    break;
+                case NPC_KNOT:
+                    _knot = creature->GetGUID();
+                    ApplyKnotQuests(creature);
                     break;
                 case NPC_ALZZIN:
                 case NPC_GORDOK:
@@ -556,6 +564,8 @@ public:
             WatchChests("watch");
             WatchThrone();
             ApplyFavorBuffsAll();
+            ApplyPrincesChest(GetGameObject(kGuidPrincesChest));
+            ApplyKnotQuests(_knot ? instance->GetCreature(_knot) : nullptr);
         }
 
         void OnSlotChanged(uint32 id, EncounterState state)
@@ -567,6 +577,10 @@ public:
             {
                 case BOSS_PRINCE:
                     ApplyWestGate();
+                    ApplyPrincesChest(GetGameObject(kGuidPrincesChest));
+                    break;
+                case BOSS_SLIPKIK:
+                    ApplyKnotQuests(_knot ? instance->GetCreature(_knot) : nullptr);
                     break;
                 case BOSS_ALZZIN:
                     if (state == DONE)
@@ -673,6 +687,42 @@ public:
             ApplyImmoltharGate(Boss(BOSS_IMMOLTHAR));
         }
 
+        // The Prince's Chest (INT section 8, R-1-W): unlocked whenever the Prince's slot is DONE. Its stock SmartAI
+        // only unlocks it while the West word is exactly 2, which a reload after Immol'thar's DONE (word 3) skips.
+        void ApplyPrincesChest(GameObject* go)
+        {
+            if (!go || !PrincesChestOpen(Slot(BOSS_PRINCE))
+                || !go->HasGameObjectFlag(GO_FLAG_NOT_SELECTABLE))
+                return;
+            go->RemoveGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
+            DungeonKit::LogMechanic(kLogDungeon, "prince", "chest-unlocked");
+        }
+
+        // ------------------------------------------------------------------------------------------------------------
+        // Knot Thingan (R-1-N M4): no quest giver flag while Slip'kik's slot is not DONE, so an early Shackle Key
+        // cannot free (and despawn) him before Slip'kik's Trap Part hand-in. His template's flag comes back at the
+        // DONE (a respawn restores the template flags: the watch clears them again).
+        // ------------------------------------------------------------------------------------------------------------
+        void ApplyKnotQuests(Creature* knot)
+        {
+            if (!knot || !knot->IsAlive())
+                return;
+            CreatureTemplate const* tmpl = knot->GetCreatureTemplate();
+            bool const giver = tmpl && (tmpl->npcflag & UNIT_NPC_FLAG_QUESTGIVER);
+            bool const open = KnotQuestsOpen(Slot(BOSS_SLIPKIK));
+            bool const has = knot->HasNpcFlag(UNIT_NPC_FLAG_QUESTGIVER);
+            if (!open && has)
+            {
+                knot->RemoveNpcFlag(UNIT_NPC_FLAG_QUESTGIVER);
+                DungeonKit::LogMechanic(kLogDungeon, "slipkik", "knot-quests", "held");
+            }
+            else if (open && giver && !has)
+            {
+                knot->SetNpcFlag(UNIT_NPC_FLAG_QUESTGIVER);
+                DungeonKit::LogMechanic(kLogDungeon, "slipkik", "knot-quests", "open");
+            }
+        }
+
         // ------------------------------------------------------------------------------------------------------------
         // The hard modes (section 3.7, s7 #15 A, #17 A)
         // ------------------------------------------------------------------------------------------------------------
@@ -744,7 +794,7 @@ public:
                     break;
                 case DONE:
                 {
-                    // His loot is already filled (Unit::Kill, before JustDied), the hard mode list included.
+                    // His loot is already filled (Unit::Kill, before JustDied); the hard mode items are in the chest.
                     if (_pullArmed[i])
                     {
                         ForceBossState(KillSlotOf(section), DONE);
@@ -769,8 +819,9 @@ public:
             }
         }
 
-        // Item variants IV7 (the Deadmines pattern): the end boss's heroic lootid holds the hard mode list at LootMode
-        // 2; the bit rides him while the pull is armed and he is not dead (rule 1: at the pull, never in JustDied).
+        // Item variants IV7 (the Deadmines pattern): the bit (LootMode 2) rides the end boss while the pull is armed
+        // and he is not dead (rule 1: at the pull, never in JustDied). Under s7 #34 A his lootid has no LootMode 2
+        // rows (the hard mode items are only in the caches 301495-301497), so the bit drops nothing today.
         void ApplyHardModeLoot(uint32 section, Creature* boss = nullptr)
         {
             if (section < SECTION_EAST || section > SECTION_NORTH)
@@ -820,6 +871,11 @@ public:
             _yieldedMask |= FavorBit(favor);
             ForceBossState(slot, DONE);
             instance->UpdateEncounterState(ENCOUNTER_CREDIT_KILL_CREATURE, henchman->GetEntry(), henchman);
+            // A yield binds the heroic lock as a kill does (Unit::Kill binds only for a killed INSTANCE_BIND creature;
+            // UpdateEncounterState credits without binding).
+            if (instance->IsRaidOrHeroicDungeon())
+                if (InstanceMap* map = instance->ToInstanceMap())
+                    map->PermBindAllPlayers();
             DungeonKit::LogMechanic(kLogDungeon, kFavorNames[favor], "yield", Acore::StringFormat(
                 "favors={} yielded={} gm={}", _favorMask, _yieldedMask, gm ? 1 : 0));
             ApplyFavorBuffsAll();
@@ -864,21 +920,23 @@ public:
             return false;
         }
 
-        // s7 #16 A: on every living player in the instance while the favor is held and the King is not DONE; taken
-        // off only when the favor goes (GM); never at the King's death (it just is not put on again). Leaving the map
-        // ends it (the spell's CHANGE_MAP interrupt).
+        // s7 #16 A, R11 A: on every living player standing in the North wing while the favor is held and the King is
+        // not DONE; taken off a player outside North (where he stands at each watch: ruling 12) or when the favor goes
+        // (GM); never at the King's death (it just is not put on again). Leaving the map ends it (the spell's
+        // CHANGE_MAP interrupt).
         void ApplyFavorBuffs(Player* player)
         {
             if (!player || !player->IsInWorld() || !player->IsAlive() || player->IsGameMaster())
                 return;
             uint32 const king = Slot(BOSS_GORDOK);
+            uint32 const section = SectionAt(player->GetPositionX(), player->GetPositionY());
             for (uint32 favor = 0; favor < kFavorCount; ++favor)
             {
                 uint32 const spell = kFavorBuffs[favor];
                 bool const has = player->HasAura(spell);
-                if (!has && FavorBuffDue(_favorMask, favor, king) && BuffSpellKnown(favor))
+                if (!has && FavorBuffDue(_favorMask, favor, king, section) && BuffSpellKnown(favor))
                     player->AddAura(spell, player);
-                else if (has && !(_favorMask & FavorBit(favor)))
+                else if (has && FavorBuffOff(_favorMask, favor, section))
                     player->RemoveAurasDueToSpell(spell);
             }
         }
@@ -1175,6 +1233,7 @@ public:
         std::array<ObjectGuid, kChestCount> _chests{};
         std::array<Position, kChestCount> _chestSpots{};
         uint32 _pendingThrone = 0;
+        ObjectGuid _knot;                   // Knot Thingan 14338 (his quests wait for Slip'kik's DONE)
         uint32 _deathPending = 0;
         bool _gmSlotWrite = false;          // DATA_GM_SLOT's write in flight: past the DONE-stays-DONE rule
         bool _retiredWriteLogged = false;

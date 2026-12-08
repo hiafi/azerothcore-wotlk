@@ -217,7 +217,7 @@ namespace DireMaulRework
         GO_MOLDAR_FIRST         = 301510,   // D10: 301510-301511
         GO_KREEG_MUG_FIRST      = 301512,   // D11: 301512-301516
         GO_SLIPKIK_TRAP_FIRST   = 301517,   // D13: 301517-301519
-        GO_YIELD_CHEST_HEROIC_FIRST = 301520,   // L: the heroic yield chests 301520-301524 (by favor order, Heroic tier)
+        GO_YIELD_CHEST_HEROIC_FIRST = 301520,   // L: heroic yield chests 301520-301524 (by favor order, Heroic tier)
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -612,6 +612,17 @@ namespace DireMaulRework
         return !WestGateOpen(princeSlot);
     }
 
+    // The Prince's Chest 179545 (template flags NOT_SELECTABLE | NO_DESPAWN): its stock SmartAI clears flag 16 only
+    // while the West word is exactly 2, so a chest created after Immol'thar's DONE (word 3, a reload) would stay
+    // locked. The instance clears the flag itself whenever the Prince's slot is DONE (create, the slot change, the
+    // watch).
+    std::uint32_t constexpr kGoFlagNotSelectable = 0x00000010;
+
+    constexpr bool PrincesChestOpen(std::uint32_t princeSlot)
+    {
+        return princeSlot == DungeonKit::State::Done;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // The North favors (section 3.2 item 5, s7 #16 A, #18 A; rulings 63, 104, 108, 121, 124). The five henchmen by
     // favor order (slots 9 to 13). A favor is committed only by a yield (the instance's DATA_YIELD); a wipe commits
@@ -668,8 +679,8 @@ namespace DireMaulRework
     }
 
     // The throne line-up (section 3.2 item 5; NAVMESH "Henchmen before the throne", 14 yd from the throne on bearings
-    // 135 to 225, facing south like the King; Kromcrush before the arena at (758, 482, 28.6), facing the hall). The
-    // two middle spots (823.7, 484.8) and (823.7, 477.6) are spare.
+    // 135 to 225, facing south like the King; Kromcrush before the arena at (758, 482, 28.6), facing the arena: 0,
+    // +x, R-1-N Q5 as built). The two middle spots (823.7, 484.8) and (823.7, 477.6) are spare.
     inline std::array<Point3, kFavorCount> constexpr kThroneSpots{ {
         { 827.3f, 491.1f, 37.4f, 3.14f },      // Mol'dar
         { 825.1f, 488.2f, 37.4f, 3.14f },      // Kreeg
@@ -713,13 +724,30 @@ namespace DireMaulRework
         return slotState == DungeonKit::State::Done && (yieldedMask & FavorBit(favor)) != 0;
     }
 
-    // The favor buffs (s7 #16 A): on every living player in the instance while the favor is held and the King is not
-    // DONE, on any difficulty; re-applied on zone-in, gone on leaving map 429 (the spell's CHANGE_MAP interrupt), never
-    // taken at the King's death (only not put on again). A stat buff on the player, not a mechanic reading the favor:
-    // ruling 12 is kept (no East or West mechanic reads it). North only is a designer question in the S0 report.
-    constexpr bool FavorBuffDue(std::uint32_t favorMask, std::uint32_t favor, std::uint32_t kingSlot)
+    // The favor buffs (s7 #16 A, R11 A): on every living player standing in the North wing (SectionAt, the player's
+    // position at apply time) while the favor is held and the King is not DONE, on any difficulty; re-applied on
+    // zone-in and every watch, taken off a player who leaves North (ruling 12: no stat effect crosses wings), gone on
+    // leaving map 429 (the spell's CHANGE_MAP interrupt), never taken at the King's death (only not put on again).
+    constexpr bool FavorBuffDue(std::uint32_t favorMask, std::uint32_t favor, std::uint32_t kingSlot,
+        std::uint32_t playerSection)
     {
-        return (favorMask & FavorBit(favor)) && kingSlot != DungeonKit::State::Done;
+        return playerSection == SECTION_NORTH && (favorMask & FavorBit(favor)) && kingSlot != DungeonKit::State::Done;
+    }
+
+    // A player who has the favor buff loses it: the favor is gone (GM) or the player is outside North (R11 A). The
+    // King's death alone never takes it.
+    constexpr bool FavorBuffOff(std::uint32_t favorMask, std::uint32_t favor, std::uint32_t playerSection)
+    {
+        return playerSection != SECTION_NORTH || !(favorMask & FavorBit(favor));
+    }
+
+    // Knot Thingan 14338 (R-1-N M4): his quests wait for Slip'kik's slot DONE (a yield or a kill). An early Shackle
+    // Key would free him (Free Knot! 5525 / 7429) and despawn him (his SmartAI, 13 s after the reward), and Slip'kik's
+    // Trap Part hand-in (D13 GS8) would have no one to take it. The flag is all or nothing, so his Gordok Ogre Suit
+    // quests 5518 / 5519 wait too.
+    constexpr bool KnotQuestsOpen(std::uint32_t slipkikSlot)
+    {
+        return slipkikSlot == DungeonKit::State::Done;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -782,8 +810,9 @@ namespace DireMaulRework
         return heroic && flag != 0;
     }
 
-    // The loot bit (LootMode 2 on the end boss's heroic lootid, if L puts rows there): lit while the pull is armed and
-    // he is not dead; set at the pull, never in JustDied (rule 1).
+    // The loot bit (LootMode 2 on the end boss's heroic lootid): lit while the pull is armed and he is not dead; set
+    // at the pull, never in JustDied (rule 1). L put no rows at LootMode 2 (s7 #34 A: the hard mode items are only in
+    // the caches 301495-301497), so the bit marks the pull and drops nothing.
     constexpr bool HardModeLootLit(bool pullArmed, std::uint32_t endSlot)
     {
         return pullArmed && endSlot != DungeonKit::State::Done;
@@ -1321,7 +1350,9 @@ namespace DireMaulRework
     // The stock save (instance_dire_maul.cpp: SetHeaders("DML"), no boss states, then "east west pylons north
     // northBosses"; section 3.2 item 1): a fresh run that keeps the East and North words (sanitized to the stock
     // range) and drops the rest; the completed-encounter mask the engine kept marks its slots DONE (the corpses and
-    // the lockout agree). False on anything else.
+    // the lockout agree). The West word is not read: it starts at 0 and WestWordFloor (SanitizeDmSave here, then the
+    // instance's ApplyWordFloors at Settle) raises it to 2 for a DONE Prince and 3 for a DONE Immol'thar; the East
+    // and North words take EastWordFloor and NorthWordFloor the same way. False on anything else.
     inline bool ReadStockSave(std::string const& in, std::uint32_t encounterMask, DmSave& out)
     {
         std::vector<std::uint32_t> fields;

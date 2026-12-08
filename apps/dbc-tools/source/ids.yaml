@@ -370,8 +370,8 @@ soundentries:
 # Widened from 90699 to 90999 by the Zul'Farrak build (WP-0, 2026-11-25; zul-farrak-build.HANDOFF.md s3.3): the
 # 50-id dungeon slices had filled 90370-90699. Checked free 2026-11-25: no spellvisual_dbc row and no
 # spell_dbc.SpellVisualID_1/_2 in 90700-90999 live, no slice in any worktree's ids.yaml.
-# Widened from 90999 to 94999 by the Dire Maul build (WP-0, 2026-12-07; dire-maul-build.HANDOFF.md s3.3): 90950-90999 went
-# to the Stockade and the 50-id slices were full. SpellVisual, Kit and EffectName share the numbers. Checked free
+# Widened from 90999 to 94999 by the Dire Maul build (WP-0, 2026-12-07; dire-maul-build.HANDOFF.md s3.3): 90950-90999
+# went to the Stockade and the 50-id slices were full. SpellVisual, Kit and EffectName share the numbers. Checked free
 # 2026-12-07: no spellvisual_dbc row above 90957 live, no spell_dbc.SpellVisualID_1/_2 in 91000-94999, and no
 # worktree's ids.yaml names 91000-94999 for spellvisual (the 91000-93999 numbers of the marker displays belong to the
 # creaturedisplayinfo / creaturemodeldata blocks, a different table).

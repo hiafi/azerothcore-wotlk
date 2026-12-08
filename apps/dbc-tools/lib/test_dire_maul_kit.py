@@ -7,7 +7,8 @@ Checks:
     the creature and gameobject ranges agree;
   - S0's ids agree on both sides (the favor buffs, the pod spells, the glow stalker, the game objects, the gossip
     menus and the npc_text range);
-  - instance.py declares the seven S0 spells in the shared slice and the glow stalker 301620;
+  - instance.py declares the seven S0 spells in the shared slice and the glow stalker 301620; the favor buff values
+    (S0 Q1, R12: Kromcrush's Orders Versatility +3%);
   - the S0 rev places the game object templates with the script names DireMaulKit.cpp registers, the gossip menus and
     texts, and drops the Prince's hostility poll.
 
@@ -145,6 +146,18 @@ class DireMaulSkeletonTest(unittest.TestCase):
             self.assertEqual(int(row["raw_overrides"]["AttributesEx3"]) & 0x00100000, 0x00100000,
                              "the favor buffs persist through death")
         self.assertIn(self.common.NPC_FEL_RIPE_GLOW, self.creatures)
+
+    def test_favor_buff_values(self):
+        """S0 Q1 with R12 (user 2026-12-07): Stamina +10%, Haste +5%, attack power +5%, spell crit +3%, Versatility
+        +3% (Kromcrush's Orders, was +5%). The shown value (BasePoints + 1) and the tooltip agree."""
+        want = {217161: (10, "10%"), 217162: (5, "5%"), 217163: (5, "5%"), 217164: (3, "3%"), 217165: (3, "3%")}
+        for spell_id, (value, text) in want.items():
+            with self.subTest(spell=spell_id):
+                row = self.spells[spell_id]
+                self.assertEqual(int(row["effect1"]["base_points"]) + 1, value)
+                for key in ("Description_Lang_enUS", "AuraDescription_Lang_enUS"):
+                    self.assertTrue(row["raw_overrides"][key].endswith(f"increased by {text}."), key)
+        self.assertEqual(int(self.spells[217165]["effect1"]["misc_value"]), 1 << 21, "Versatility (CR 21)")
 
     def test_the_s0_rev(self):
         rev = _s0_rev()
