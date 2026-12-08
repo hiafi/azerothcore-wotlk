@@ -53,8 +53,8 @@ INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconNa
 ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
     `size` = VALUES(`size`), `Data0` = VALUES(`Data0`), `Data1` = VALUES(`Data1`), `Data3` = VALUES(`Data3`),
     `AIName` = VALUES(`AIName`), `ScriptName` = VALUES(`ScriptName`);
-DELETE FROM `gameobject_template_addon` WHERE `entry` IN (301490, 301491, 301492, 301493, 301494, 301495, 301496,
-    301497, 301501, 301502, 301509);
+DELETE FROM `gameobject_template_addon` WHERE `entry` BETWEEN 301490 AND 301497;
+DELETE FROM `gameobject_template_addon` WHERE `entry` IN (301501, 301502, 301509);
 INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`, `maxgold`, `artkit0`, `artkit1`,
     `artkit2`, `artkit3`) VALUES
 (301490, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -74,7 +74,8 @@ INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`,
 -- Kromcrush's opt-in (menu 5300033) is shown by D14's AI through DireMaulRework::KromcrushOptInHello while he stands
 -- yielded, after his own stock options.
 DELETE FROM `npc_text` WHERE `ID` BETWEEN 900100 AND 900111;
-INSERT INTO `npc_text` (`ID`, `text0_0`, `text0_1`, `BroadcastTextID0`, `lang0`, `Probability0`) VALUES
+INSERT INTO `npc_text` (`ID`, `text0_0`, `text0_1`, `BroadcastTextID0`, `lang0`,
+    `Probability0`) VALUES
 (900100, 'The pod pulses with a sickly green light. Something inside it is ripe, and it wants out.$B$BBreak it open and the fel will reach Alzzin the Wildshaper.',
     'The pod pulses with a sickly green light. Something inside it is ripe, and it wants out.$B$BBreak it open and the fel will reach Alzzin the Wildshaper.',
     0, 0, 1),

@@ -47,14 +47,14 @@ INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`,
 
 -- Both spawns carry spawnMask 3 here (rule 21): the generated heroic rev sorts before this file, so its
 -- `spawnMask | 2` UPDATE would find no row yet (docs/bugs-and-fixes.md, Blackrock Spire 2026-11-16).
-DELETE FROM `gameobject` WHERE `guid` = 3014990;
+DELETE FROM `gameobject` WHERE `guid` = 3014990 AND `id` = 301499;
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `position_x`,
     `position_y`, `position_z`, `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`,
     `animprogress`, `state`, `ScriptName`, `VerifiedBuild`, `Comment`) VALUES
 (3014990, 301499, 429, 0, 0, 3, 1, -50, -450, 16.41, 1.5708, 0, 0, 0.707108, 0.707106, 7200, 255, 1, '', 0,
     'Dire Maul D3: The Web (Lethtendris, the Flow''s source)');
 
-DELETE FROM `creature` WHERE `guid` = 3016400;
+DELETE FROM `creature` WHERE `guid` = 3016400 AND `id` = 301640;
 INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `MovementType`, `VerifiedBuild`,
     `CreateObject`, `Comment`) VALUES
