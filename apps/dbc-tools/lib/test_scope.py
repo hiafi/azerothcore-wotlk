@@ -71,7 +71,8 @@ class ScopeFileTest(unittest.TestCase):
             "items/haunted_set_bonuses.py": "haunted_set",
             "items/ladders.py": None,
             "world/lfg.py": None,
-            "world/dungeons/wailing_caverns.py": None,
+            "world/dungeons/wailing_caverns.py": "wailing_caverns",  # gear stage WP-0, 2026-12-08
+            "world/dungeons/razorfen_kraul.py": None,
         }
         for rel, want in cases.items():
             with self.subTest(path=rel):

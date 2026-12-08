@@ -215,7 +215,9 @@ item_enchantment_pool:
 #   item_set: new ItemSet.dbc ids (stock ends at 901, itemset_dbc is empty): Haunted Protector's 1000, Shadowguard
 #     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets); Dire
 #     Maul's 2 piece jewelry sets 1014-1017 (gear stage 2026-12-07: Eye of the Demon 1014, Emerald Tempest 1015,
-#     Elder Magus's Guile 1016, Vigor of the Ogre King 1017; live itemset_dbc ends at 1013).
+#     Elder Magus's Guile 1016, Vigor of the Ogre King 1017; live itemset_dbc ends at 1013). The Wailing Caverns gear
+#     stage (2026-12-08) takes no new id: it restates stock set 162 (Embrace of the Viper, ruling 65: new 3 and 5 piece
+#     bonuses, source/items/wailing_caverns_sets.py); live itemset_dbc ends at 1017, so the next new set is 1018.
 #   item_extended_cost: ItemExtendedCost.dbc ids, one per token tier (stock ends at 2997, itemextendedcost_dbc is
 #     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091, Zul'Gurub 3092-3106 (15 tokens, gear stage
 #     2026-12-03; live ends at 3091).
@@ -1147,3 +1149,22 @@ reservations:
     creaturemodeldata: {start: 90980, end: 90989}
     gameobjectdisplayinfo: {start: 90035, end: 90039}
     soundentries: {start: 90186, end: 90190}
+  # Wailing Caverns gear stage (WP-0, 2026-12-08; .agents/plans/wailing-caverns-gear/wailing-caverns-gear.HANDOFF.md
+  # s5): the list effects (source/items/wailing_caverns_effects.py), Embrace of the Viper's new 3 and 5 piece bonuses
+  # (source/items/wailing_caverns_sets.py; stock ItemSet 162 restated, no new item_set id) and the three Mutanus hard
+  # mode item effects (source/items/wailing_caverns_hard_mode_effects.py); their per-tier copies mint from
+  # `item_copies` (from 219268). Creatures: the effects' look-alike helpers (source/npcs/wailing_caverns/items.py,
+  # hard_mode_items.py), in the free pocket after the Dire Maul gear's 301355-301359 (gameobject_template 301360-301379
+  # is Zul'Farrak's, another table). Checked free 2026-12-08: no live spell_dbc, spell_proc, spell_script_names,
+  # spell_linked_spell or spell_group row in 218560-218999 (live below 219000 ends at 218344, the Dire Maul build), no
+  # live creature_template row in 301360-301399 or 301750-301869, and no source, module or pending SQL file in any
+  # worktree or the shared checkout names them as spells or creatures. Slices: spells 218560-218589 list effects (FX),
+  # 218590-218604 set bonuses (SETS), 218605-218634 hard mode (HM), 218635-218659 spare; creatures 301360 Ripclaw
+  # (Ripclaw's Collar, FX), 301361 a Fragment of Nightmare look (HM, only if no ground visual fits), 301362-301364
+  # spare. Dire Maul's spares (spells 218460-218559, creatures 301740-301749) stay Dire Maul's. The dungeon build
+  # reserves `wailing_caverns` after it (spells from 219400, past the item_copies pool, so the pool's next widening
+  # starts at 220000; creatures from 301750). Items are minted by the item pipeline (from 76121, limit categories from
+  # 1172), not reserved here.
+  wailing_caverns_items:
+    spell: {start: 218560, end: 218659}
+    creature: {start: 301360, end: 301364}
