@@ -808,9 +808,7 @@ public:
                     break;
                 }
                 case SeedEvent::Kind::Sprouted:
-                    if (SummonSapling(at, _newestBed, true))
-                        if (Creature* last = ObjectAccessor::GetCreature(*me, _saplings.back().guid))
-                            last->CastSpell(last, SPELL_BED_LOOK, true);
+                    SummonSapling(at, _newestBed, true);     // it casts the bed look itself (R-1-W n7)
                     ++_sprouted;
                     Log("seed-sprouted", Acore::StringFormat("at=({:.1f}, {:.1f}) live={}", at.x, at.y,
                         _seedRecs.size()));

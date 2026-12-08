@@ -152,6 +152,7 @@ class ChainHimYourselvesDeclarationTest(unittest.TestCase):
         self.assertTrue(_raw(s, "AttributesEx3") & ATTR3_IGNORE_CASTER_MODIFIERS)
         self.assertTrue(_raw(s, "AttributesEx3") & ATTR3_ALWAYS_HIT)
         self.assertTrue(_raw(s, "AttributesEx2") & ATTR2_IGNORE_LINE_OF_SIGHT)
+        self.assertTrue(_raw(s, "AttributesEx7") & 0x40)    # DONT_CAUSE_SPELL_PUSHBACK: the forge stays 5 s (m1)
         ex1 = _raw(s, "AttributesEx")
         self.assertEqual(ex1 & (ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION), ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION)
         self.assertEqual(int(s.get("dispel", 0) or 0), 0)

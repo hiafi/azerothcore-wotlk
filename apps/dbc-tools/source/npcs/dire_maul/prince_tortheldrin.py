@@ -273,7 +273,7 @@ blade_chill_217784 = standing_in_it(
 # --- PT2-PT4 the finishers --------------------------------------------------------------------------------------------
 
 flame_sweep_217785 = cast_bar(
-    FLAME_SWEEP, 'Flame Sweep', FINISHER_CAST_MS, 'Sweeps his burning blades behind and around him.',
+    FLAME_SWEEP, 'Flame Sweep', FINISHER_CAST_MS, 'Sweeps his burning blades through everything in front of him.',
     f'{_D8}, PT2: the fire finisher\'s 2 s bar (one plus one per Borrowed Power a fire enchant, 1.5 s apart). The '
     'registry Cone (180 degrees, 10 yd) owns the hit (217786). Not interruptible. V PT_SWEEP (SV 94003).',
     icon=_ICON_FLAMETONGUE, visual=PT_SWEEP, school=School.FIRE,

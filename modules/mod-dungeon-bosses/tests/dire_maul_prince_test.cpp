@@ -288,6 +288,15 @@ namespace
         CHECK(!SourceSpotClear({ 150.f, 540.f }) && !SourceSpotClear({ 134.6f, 528.7f }));
         CHECK(!SourceSpotClear({ 143.f, 540.f }) && SourceSpotClear({ 140.f, 540.f }));
 
+        // R-1-W m8, PT4 Arcane Step: 1.5 yd short of the player on open floor; the player's own spot when the short
+        // point would sit on or against the bookshelf block or in a hole margin.
+        Vec2 const open = StepLanding({ 120.f, 600.f }, { 140.f, 600.f });
+        CHECK(Near(open.x, 138.5f) && Near(open.y, 600.f));
+        Vec2 const blocked = StepLanding({ 130.f, 540.f }, { 164.5f, 540.f });
+        CHECK(Near(blocked.x, 164.5f) && Near(blocked.y, 540.f));
+        Vec2 const close = StepLanding({ 120.f, 600.f }, { 121.f, 600.f });
+        CHECK(Near(close.x, 121.f));
+
         // Normal: one spot 20 yd out; heroic: two, opposite.
         SourcePick one = PickSources(spawn, 1, [](std::uint32_t) { return 0u; });
         CHECK(one.spots.size() == 1 && Near(one.yd, 20.f) && Near(one.bearing, 0.f));

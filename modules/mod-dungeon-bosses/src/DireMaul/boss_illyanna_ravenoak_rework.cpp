@@ -321,7 +321,19 @@ struct npc_ferra_rework : public ScriptedAI
 
     Mode GetMode() const { return _mode; }
     bool Fallen() const { return _body.Fallen(); }
-    bool Revive(float pct) { return _body.Revive(me, pct); }
+    // IR11 Raise: she stands fighting. The body restores the react state she fell with, which is PASSIVE after a fall
+    // in a leap, lane wait, charge or Freezing Trap (R-1-W M2), so whatever move she fell in ends here.
+    bool Revive(float pct)
+    {
+        if (!_body.Revive(me, pct))
+            return false;
+        ReleaseHold();
+        _mode = Mode::Free;
+        _modeMs = 0;
+        _charging = false;
+        me->SetReactState(REACT_AGGRESSIVE);
+        return true;
+    }
     bool Finish(Unit* killer) { return _body.Finish(me, killer); }
     ObjectGuid LastHitter() const { return _lastHitter; }
 
@@ -613,7 +625,7 @@ struct boss_illyanna_ravenoak_rework : public BossAI
         if (!phase)
             return;
         Log(half == Half::Ferra ? "ferra-down" : "illyanna-down", Acore::StringFormat("phase={} window={}",
-            BondPhaseName(*phase), _heroic ? "15s" : "none"));
+            BondPhaseName(*phase), _heroic ? Acore::StringFormat("{}s", Tune::kWindowMs / 1000) : "none"));
         switch (*phase)
         {
             case BondPhase::Grief:
@@ -1239,6 +1251,7 @@ struct boss_illyanna_ravenoak_rework : public BossAI
         rule.nonTank = true;
         rule.tankIfAlone = true;
         DungeonKit::ExcludeGuids(rule, targets);
+        ExcludeOffFloor(me, rule);
         for (Player* player : DungeonKit::PickPlayers(me, rule, Tune::kMultiTargets - uint32(targets.size())))
             targets.insert(player->GetGUID());
         if (targets.empty())
@@ -1478,18 +1491,33 @@ private:
         return out;
     }
 
+    // Rule 5: a random pick is a player on the gallery floor (FightPlayers' polygon and z band). Everyone on `owner`'s
+    // threat list off it (the stairs, the hall below) is excluded, so no mark, trap or shot aims off the floor
+    // (R-1-W m4).
+    void ExcludeOffFloor(Creature* owner, DungeonKit::PickRule& rule) const
+    {
+        if (!owner)
+            return;
+        for (ThreatReference const* ref : owner->GetThreatMgr().GetUnsortedThreatList())
+        {
+            Unit* unit = ref->GetVictim();
+            if (unit && !_floor.Contains(DungeonKit::PlaneOf(unit), unit->GetPositionZ()))
+                rule.exclude.push_back(unit->GetGUID().GetRawValue());
+        }
+    }
+
     // Rule 46: the tank is a fair pick.
     Player* PickFight(ObjectGuid avoid) const
     {
         DungeonKit::PickRule rule;
         rule.nonTank = false;
+        ExcludeOffFloor(me, rule);
+        DungeonKit::PickRule anyone = rule;
         if (avoid)
             rule.exclude.push_back(avoid.GetRawValue());
         Creature* self = me;
         if (Player* player = DungeonKit::PickPlayer(self, rule))
             return player;
-        DungeonKit::PickRule anyone;
-        anyone.nonTank = false;
         return DungeonKit::PickPlayer(self, anyone);
     }
 
@@ -1498,6 +1526,7 @@ private:
     {
         DungeonKit::PickRule rule;
         rule.nonTank = false;
+        ExcludeOffFloor(ferra, rule);
         if (Player* player = DungeonKit::PickPlayer(ferra, rule))
             return player;
         std::vector<Player*> const players = FightPlayers();
@@ -1571,7 +1600,13 @@ private:
         if (!ferra)
             return;
         if (!ferra->IsAlive())
+        {
+            // R-1-W m6 (designer question 1, default): she returns for the next pull, but a copy respawned after a
+            // death carries no loot, so a wipe never lets her be looted twice. Respawn keeps the loot mode.
             ferra->Respawn(true);
+            ferra->SetLootMode(0);
+            Log("ferra-respawn", "loot=none (died this lockout)");
+        }
         else if (ferra->IsEngaged() && ferra->IsAIEnabled)
             ferra->AI()->EnterEvadeMode();
         else if (ferra->IsAIEnabled)

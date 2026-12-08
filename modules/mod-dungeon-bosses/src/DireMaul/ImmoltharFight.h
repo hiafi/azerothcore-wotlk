@@ -148,8 +148,9 @@ namespace DireMaulImmolthar
         virtual uint32 PartCount(Part part) const = 0;
         // Sets a part's count now (0 switches it off; held at Tune::kCountCeiling). Frenzy's aura follows at once.
         virtual void SetPartCount(Part part, uint32 count) = 0;
-        // The growth clock: every `ms` every loose part rises by 1 (0 stops it). The hard mode pull sets 15,000;
-        // heroic sets 20,000 at the last chain. A new period starts counting now.
+        // The growth clock: every `ms` every loose part rises by 1 (0 stops it). The hard mode pull sets
+        // Tune::kHardModeGrowthMs (17,000, R7); heroic sets kHeroicLooseGrowthMs (20,000) at the last chain. A new
+        // period starts counting now.
         virtual void SetGrowthPeriod(uint32 ms) = 0;
         virtual uint32 GrowthPeriod() const = 0;
 

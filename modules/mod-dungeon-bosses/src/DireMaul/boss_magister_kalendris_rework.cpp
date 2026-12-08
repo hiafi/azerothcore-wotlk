@@ -18,7 +18,7 @@
  *       within 10 yd of the Magister, anywhere else it jumps and doubles. A doubling is a stack (rule 48 ceiling 128).
  *   MK5 Mind Blast 12 s into Shadowform, every 12 s: a 2.5 s bar on a random player (the tank included), 30% / 40%
  *       plus 15% / 20% for every Pain in the group, no cap; line 3 at three Pains or more.
- *   MK6 Mend the Shade 4 s into his own shape, every 8 s, three a shape: a 3 s kickable bar (cast triggered: a kick
+ *   MK6 Mend the Shade 3.5 s into his own shape, every 8 s, three a shape: a 3 s kickable bar (cast triggered: a kick
  *       never locks the next one, the D3 pattern); it heals 4% plus 2% / 3% a Pain. Its schedule is anchored on the
  *       shape's start, so a kick does not move the next Mend (rule 42's restart offset: none).
  *   MK7 Mind Flay every 8 s in Shadowform from 2 s into it: a 3 s channel on the tank, 15% / 20% a second and a 50%

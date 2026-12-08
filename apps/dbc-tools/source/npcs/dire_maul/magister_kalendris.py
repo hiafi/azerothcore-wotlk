@@ -78,7 +78,7 @@ NPC_SHADE = 301670
 HEALTH_MODIFIER_KALENDRIS = 69.62
 # His stock immunity set (-251: charm, fear, root, silence, sleep, stun, ... not interrupt), kept by the build spec.
 IMMUNITY_KALENDRIS = -251
-FLAGS_EXTRA_NO_PARRY_HASTEN = 0x40          # the Shade never melees; harmless if it ever did
+FLAGS_EXTRA_NO_XP = 0x40                    # CREATURE_FLAG_EXTRA_NO_XP: the Shade's death gives no XP (R-1-W n9)
 
 kalendris_11487 = creature_template_columns(
     KALENDRIS, **boss_columns('boss_magister_kalendris_rework', HEALTH_MODIFIER_KALENDRIS,
@@ -88,7 +88,7 @@ shade_301670 = creature_template(
     NPC_SHADE, 'Shade of Kalendris',
     **{**KIT_CREATURE, 'type': TYPE_HUMANOID, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'unit_class': 2,
        'HealthModifier': HEALTH_MODIFIER_KALENDRIS, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN,
-       'flags_extra': FLAGS_EXTRA_NO_PARRY_HASTEN, 'lootid': 0, 'ScriptName': 'npc_dm_shade_of_kalendris',
+       'flags_extra': FLAGS_EXTRA_NO_XP, 'lootid': 0, 'ScriptName': 'npc_dm_shade_of_kalendris',
        'difficulty_entry_1': heroic_entry(NPC_SHADE)},
 )
 creature_model(NPC_SHADE, display_id=DISPLAY_KALENDRIS)

@@ -172,8 +172,10 @@ namespace DireMaulKalendris
         inline constexpr NH<float> kBlastPerPainPct{ 15.f, 20.f };
         std::uint32_t constexpr kBlastYellPains = 3;
 
-        // MK6 Mend the Shade: 4 s into the Magister, every 8 s, 3 a shape (heroic after 75%: every 8 s, no pause)
-        std::uint32_t constexpr kMendFirstMs = 4000;
+        // MK6 Mend the Shade: 3.5 s into the Magister, every 8 s, 3 a shape (heroic after 75%: every 8 s, no pause).
+        // The spec's 4 / 12 / 20 s left the third Mend no slack: an update landing even 1 ms after 20 s failed Fits()
+        // and the Mend was skipped for the shape (R-1-W M1). 3.5 / 11.5 / 19.5 s leaves kBeatSlackMs.
+        std::uint32_t constexpr kMendFirstMs = 3500;
         std::uint32_t constexpr kMendEveryMs = 8000;
         std::uint32_t constexpr kMendPerShape = 3;
         std::uint32_t constexpr kMendCastMs = 3000;
@@ -205,13 +207,14 @@ namespace DireMaulKalendris
         std::uint32_t constexpr kRetryMs = 1000;               // a refused bar tries again (rule 15)
         std::uint32_t constexpr kReassertMs = 1000;            // rule 25: Pain stacks, shape auras, the jobs
         std::uint32_t constexpr kBarLostSlackMs = 500;
+        std::uint32_t constexpr kBeatSlackMs = 500;            // how late an update may reach a due beat and still fit
 
         static_assert(kShiftCastMs >= DireMaulRework::kWarningFloorMs, "MK1 warning under the 1.5 s floor");
         static_assert(kBlastCastMs >= DireMaulRework::kWarningFloorMs, "MK5 warning under the 1.5 s floor");
         static_assert(kMendCastMs >= DireMaulRework::kWarningFloorMs, "MK6 warning under the 1.5 s floor");
         static_assert(kTradeCastMs >= DireMaulRework::kWarningFloorMs, "MK8 warning under the 1.5 s floor");
-        static_assert(kMendFirstMs + (kMendPerShape - 1) * kMendEveryMs + kMendCastMs <= kShapeMs - kShiftCastMs,
-            "MK6: three Mends fit in a Magister shape before the shift bar");
+        static_assert(kMendFirstMs + (kMendPerShape - 1) * kMendEveryMs + kMendCastMs + kBeatSlackMs
+            <= kShapeMs - kShiftCastMs, "MK6: three Mends fit in a Magister shape before the shift bar, with slack");
         static_assert(kEndNearMagisterYd > kWalkYd, "the walk's ring sits inside the end rule");
         static_assert(kRunOutYd >= kJumpYd, "a run-out clears the jump reach");
     }

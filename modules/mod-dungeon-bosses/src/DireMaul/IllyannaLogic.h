@@ -445,8 +445,36 @@ namespace DireMaulIllyanna
     // IR5 / IR10 the lanes
     // ----------------------------------------------------------------------------------------------------------------
 
+    // Distance along the ray from `origin` (bearing `o`) to the rim of the first statue hole it meets (rule 44),
+    // nullopt when it meets none. A hole the origin already stands in is ignored (the ray is leaving it).
+    inline std::optional<float> RayToHole(Vec2 origin, float o)
+    {
+        float const dx = std::cos(o);
+        float const dy = std::sin(o);
+        std::optional<float> best;
+        for (Vec2 const& hole : kHoles)
+        {
+            float const vx = hole.x - origin.x;
+            float const vy = hole.y - origin.y;
+            float const c = vx * vx + vy * vy - kHoleYd * kHoleYd;
+            if (c <= 0.f)
+                continue;
+            float const along = vx * dx + vy * dy;
+            if (along <= 0.f)
+                continue;
+            float const disc = along * along - c;
+            if (disc < 0.f)
+                continue;
+            float const t = along - std::sqrt(disc);
+            if (!best || t < *best)
+                best = t;
+        }
+        return best;
+    }
+
     // The lane's far end: `overrun` past `mark` along from -> mark, stopped kLaneWallInsetYd short of the gallery's
-    // edge when the edge comes first. `from` == `mark` (nothing to aim along) ends at the mark.
+    // edge or of a statue hole's rim when one comes first (rule 44, R-1-W m5: her charge runs this lane, so she never
+    // runs into a hole). `from` == `mark` (nothing to aim along) ends at the mark.
     inline Vec2 LaneEnd(Vec2 from, Vec2 mark, float overrun = Tune::kLaneOverrunYd)
     {
         float const dist = DungeonKit::Distance(from, mark);
@@ -456,6 +484,8 @@ namespace DireMaulIllyanna
         float want = dist + overrun;
         if (std::optional<float> const wall = DungeonKit::RayToPolygonEdge(kGallery, from, o))
             want = std::min(want, std::max(0.f, *wall - Tune::kLaneWallInsetYd));
+        if (std::optional<float> const hole = RayToHole(from, o))
+            want = std::min(want, std::max(0.f, *hole - Tune::kLaneWallInsetYd));
         return DungeonKit::Advance(from, o, want);
     }
 

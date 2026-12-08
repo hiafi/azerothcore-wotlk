@@ -496,6 +496,19 @@ namespace DireMaulPrince
         return true;
     }
 
+    // PT4 Arcane Step's landing: kStepLandShortYd short of the farthest player on the line from him, or the player's
+    // own spot when that point is off the room, on or against the bookshelf block or in a hole margin (R-1-W m8; the
+    // script also falls back on a failed height or line-of-sight check).
+    inline Vec2 StepLanding(Vec2 boss, Vec2 target)
+    {
+        float const d = DungeonKit::Distance(boss, target);
+        if (d <= Tune::kStepLandShortYd)
+            return target;
+        float const k = (d - Tune::kStepLandShortYd) / d;
+        Vec2 const land{ boss.x + (target.x - boss.x) * k, boss.y + (target.y - boss.y) * k };
+        return SourceSpotClear(land) ? land : target;
+    }
+
     // Every bearing (5 degree steps from 0) whose source `yd` from `boss` is clear and `ok`.
     inline std::vector<float> SourceBearings(Vec2 boss, float yd, std::function<bool(Vec2)> const& ok = {})
     {

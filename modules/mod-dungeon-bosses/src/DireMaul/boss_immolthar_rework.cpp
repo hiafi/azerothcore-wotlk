@@ -892,6 +892,11 @@ public:
         if (!chain.forged)
         {
             ++_broken;
+            // The last chain: the yell comes first, while a Summoner still stands to say it (the snap kills this
+            // sector's, and by now the others are gone; R-1-W m3).
+            bool const loose = !ChainCount();
+            if (loose)
+                SummonerSay(YELL_SUMMONER_LOOSE);
             died = KillSector(p);
             if (_heroic)
             {
@@ -903,9 +908,8 @@ public:
             }
             else
                 SetPartCount(part, 1);
-            if (!ChainCount())
+            if (loose)
             {
-                SummonerSay(YELL_SUMMONER_LOOSE);
                 _looseAt = _clockMs;
                 if (_heroic)
                     SetGrowthPeriod(Tune::kHeroicLooseGrowthMs);

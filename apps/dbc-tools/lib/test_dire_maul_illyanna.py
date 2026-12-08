@@ -157,6 +157,8 @@ class IllyannaDataTest(unittest.TestCase):
         row = self._spell("UNLEASHED")
         auras = [int(_field(e, "apply_aura")) for e in _effects(row)]
         self.assertEqual(auras, [_AURA_MOD_DAMAGE_PERCENT_DONE, _AURA_MOD_MELEE_HASTE])
+        # the script's amounts are exact: a DieSides of 1 would add 1 (SpellEffectInfo::CalcValue), 51% and 31%
+        self.assertEqual([int(_field(e, "die_sides") or 0) for e in _effects(row)], [0, 0])
         self.assertEqual(int(row["duration_ms"]), -1)
         self.assertEqual(int(row["dispel"]), 0)
         self.assertEqual(int(self._spell("FERRA_FROZEN")["duration_ms"]), _logic_int("kSpringHoldMs"))

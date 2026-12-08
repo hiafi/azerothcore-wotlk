@@ -511,17 +511,21 @@ namespace
             return best;
         }
 
-        // The bot holding pylon `i`'s Soak: the nearest bot inside its circle and z band that no Eye watches.
+        // The bot holding pylon `i`'s Soak: the nearest damage-dealer bot (the job's role, ForgeJob) inside its circle
+        // and z band that no Eye watches. A tank or healer standing near the pylon is never burned (R-1-W m2).
         Player* BotOnPylon(ImmoltharFight& fight, std::vector<Player*> const& players, uint32 i)
         {
             GameObject* go = fight.Pylon(i);
             if (!go)
                 return nullptr;
+            BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
             Player* best = nullptr;
             float bestDist = Tune::kForgeBotRadiusYd;
             for (Player* p : players)
             {
                 if (!DireMaulRework::IsBotPlayer(p) || p->HasAura(DireMaulImmolthar::SPELL_GAZE))
+                    continue;
+                if (!BossMechanics::HasRole(roles.Get(fight.Boss(), p), BossMechanics::Role::Damage))
                     continue;
                 if (std::fabs(p->GetPositionZ() - go->GetPositionZ()) > Tune::kForgeZBandYd)
                     continue;

@@ -64,6 +64,7 @@ _ATTR3_SUPPRESS_CASTER_PROCS = 0x00080000
 _ATTR3_SUPPRESS_TARGET_PROCS = 0x00100000
 _ATTR5_ALLOW_ACTION_DURING_CHANNEL = 0x00000001
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
+_ATTR7_DONT_CAUSE_SPELL_PUSHBACK = 0x00000040     # SharedDefines.h; Unit::DealDamage skips Spell::Delayed
 
 _ICON_CHAINS = 2126                 # Arcane Chains 45630 (D9's chain icon)
 
@@ -87,8 +88,10 @@ forge_burn_217900 = spell(
           'the bot holding the named pylon\'s held Soak), Immol\'thar burns them for 12% of the reference row at once '
           'and every second after (five ticks, 60%), the tank row on the tank. The script\'s amount (CastCustomSpell, '
           'RefFlatOn with him as the owner, rule 2) with the resolve attribute set: no caster modifiers, never misses, '
-          'never redirected or reflected.',
-    raw_overrides=kit_raw('The chain burns as it is forged.', **RESOLVE_RAW),
+          'never redirected or reflected. It never pushes back the forger\'s cast (R-1-W m1: each tick delayed '
+          'Forge the Chain 500 ms, a sixth tick, 72%).',
+    raw_overrides=kit_raw('The chain burns as it is forged.', **RESOLVE_RAW,
+                          AttributesEx7=_ATTR7_DONT_CAUSE_SPELL_PUSHBACK),
 )
 
 forge_heat_217901 = spell(

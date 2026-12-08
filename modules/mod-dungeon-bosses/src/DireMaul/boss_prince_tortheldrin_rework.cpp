@@ -369,16 +369,12 @@ struct boss_prince_tortheldrin_rework : public BossAI
         Vec2 const at = DungeonKit::PlaneOf(me);
         Vec2 const p = DungeonKit::PlaneOf(farthest);
         float const d = DungeonKit::Distance(at, p);
-        Vec2 land = p;
-        if (d > Tune::kStepLandShortYd)
-        {
-            float const k = (d - Tune::kStepLandShortYd) / d;
-            land = { at.x + (p.x - at.x) * k, at.y + (p.y - at.y) * k };
-        }
+        Vec2 land = StepLanding(at, p);
         float z = me->GetMap()->GetHeight(me->GetPhaseMask(), land.x, land.y,
             farthest->GetPositionZ() + kHeightSearchYd);
         if (z <= INVALID_HEIGHT || std::fabs(z - farthest->GetPositionZ()) > kHeightBandYd
-            || !_floor.Contains(land, z))
+            || !_floor.Contains(land, z)
+            || !farthest->IsWithinLOS(land.x, land.y, z + kEyeHeightYd))
         {
             land = p;
             z = farthest->GetPositionZ();
@@ -745,9 +741,11 @@ struct boss_prince_tortheldrin_rework : public BossAI
 
     void Passives()
     {
-        for (uint32 spell : { SPELL_DUAL_WIELD, SPELL_THRASH })
-            if (!me->HasAura(spell))
-                me->CastSpell(me, spell, true);
+        // 674 is a plain effect (no aura): HasAura never sees it, so it is gated on the flag it sets (R-1-W m9).
+        if (!me->CanDualWield())
+            me->CastSpell(me, SPELL_DUAL_WIELD, true);
+        if (!me->HasAura(SPELL_THRASH))
+            me->CastSpell(me, SPELL_THRASH, true);
     }
 
     void Reassert(uint32 diff)

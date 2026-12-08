@@ -4,6 +4,8 @@
 #include "../src/DireMaul/KalendrisLogic.h"
 #include "check.h"
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 using namespace DireMaulKalendris;
@@ -67,8 +69,10 @@ namespace
         CHECK(!c.ShiftBarDue(24000) && !c.SwitchDue(24999) && c.SwitchDue(25000));
         CHECK(c.Switch(25000) == Shape::Magister && c.Shifts() == 1 && c.Phase() == FightPhase::Magister);
         CHECK(c.ShiftBarAt() == 48000 && c.EndsAt() == 50000 && !c.BarIsStarted());
-        // MK6: three Mends at 4 / 12 / 20 s each end by the shift bar
-        CHECK(c.Fits(25000 + 4000, Tune::kMendCastMs) && c.Fits(25000 + 20000, Tune::kMendCastMs));
+        // MK6: three Mends at 3.5 / 11.5 / 19.5 s each end by the shift bar, the third with kBeatSlackMs to spare
+        CHECK(Tune::kMendFirstMs == 3500 && Tune::kBeatSlackMs == 500);
+        CHECK(c.Fits(25000 + 3500, Tune::kMendCastMs) && c.Fits(25000 + 19500, Tune::kMendCastMs));
+        CHECK(c.Fits(25000 + 19500 + Tune::kBeatSlackMs, Tune::kMendCastMs));
         CHECK(!c.Fits(25000 + 21000, Tune::kMendCastMs));
         CHECK(c.Fits(48000, 0) && !c.Fits(48001, 0));
         // A bar refused never stops the change (the clock rules)
@@ -84,13 +88,52 @@ namespace
         b.EnterShadow(1000);
         CHECK(b.painDue == 6000 && b.blastDue == 13000 && b.flayDue == 3000 && b.mendDue == 0);
         b.EnterMagister(26000);
-        CHECK(b.mendDue == 30000 && b.painDue == 0 && b.blastDue == 0 && b.flayDue == 0 && b.mends == 0);
-        CHECK(!MendDue(b, 29999, false) && MendDue(b, 30000, false));
+        CHECK(b.mendDue == 29500 && b.painDue == 0 && b.blastDue == 0 && b.flayDue == 0 && b.mends == 0);
+        CHECK(!MendDue(b, 29499, false) && MendDue(b, 29500, false));
         b.mends = Tune::kMendPerShape;
         CHECK(!MendDue(b, 40000, false) && MendDue(b, 40000, true));    // the split's Mends have no cap
         Beats s;
         s.EnterShade(70000);
         CHECK(s.painDue == 75000 && s.flayDue == 72000 && s.tradeBarAt == 93000);
+    }
+
+    // R-1-W M1: the script's Magister-shape Mend gate (MendDue, Fits, NextDue) run on a clock that steps in uneven
+    // world updates. Every step must still give three Mends a shape (the old 4 / 12 / 20 s gave two at any step
+    // that missed 20 s exactly).
+    std::uint32_t MendsInOneShape(std::uint32_t const* steps, std::size_t stepCount)
+    {
+        ShapeClock c;
+        c.Start(0);
+        c.Switch(Tune::kShapeMs);
+        std::uint64_t now = Tune::kShapeMs;
+        Beats b;
+        b.EnterMagister(now);
+        std::uint64_t castEnds = 0;
+        for (std::size_t i = 0; now < c.ShiftBarAt(); ++i)
+        {
+            now += steps[i % stepCount];
+            if (MendDue(b, now, false) && c.Fits(now, Tune::kMendCastMs) && now >= castEnds)
+            {
+                ++b.mends;
+                castEnds = now + Tune::kMendCastMs;
+                b.mendDue = NextDue(b.mendDue, Tune::kMendEveryMs, now);
+            }
+        }
+        return b.mends;
+    }
+
+    void TestMendJitter()
+    {
+        std::uint32_t const exact[] = { 500 };
+        std::uint32_t const fifty[] = { 50 };
+        std::uint32_t const jittered[] = { 37, 61, 49, 113, 52, 44, 71, 33, 250, 58 };
+        std::uint32_t const slow[] = { 400 };
+        std::uint32_t const odd[] = { 333, 17, 149 };
+        CHECK(MendsInOneShape(exact, 1) == Tune::kMendPerShape);
+        CHECK(MendsInOneShape(fifty, 1) == Tune::kMendPerShape);
+        CHECK(MendsInOneShape(jittered, 10) == Tune::kMendPerShape);
+        CHECK(MendsInOneShape(slow, 1) == Tune::kMendPerShape);
+        CHECK(MendsInOneShape(odd, 3) == Tune::kMendPerShape);
     }
 
     void TestNumbers()
@@ -212,6 +255,7 @@ int main()
     TestTimers();
     TestShapeClock();
     TestBeats();
+    TestMendJitter();
     TestNumbers();
     TestSpread();
     TestDispel();

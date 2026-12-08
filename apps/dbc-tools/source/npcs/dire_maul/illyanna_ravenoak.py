@@ -376,13 +376,14 @@ unleashed_217677 = spell(
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
     duration_ms=-1,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DAMAGE_PERCENT_DONE, base_points=0,
-                    die_sides=1, misc_value=_SCHOOL_MASK_ALL, implicit_target_a=TARGET_UNIT_CASTER,
+                    die_sides=0, misc_value=_SCHOOL_MASK_ALL, implicit_target_a=TARGET_UNIT_CASTER,
                     potency_excluded=_SCRIPT_PCT),
-             Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_MELEE_HASTE, base_points=0, die_sides=1,
+             Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_MELEE_HASTE, base_points=0, die_sides=0,
                     implicit_target_a=TARGET_UNIT_CASTER, potency_excluded=_SCRIPT_PCT)],
     spell_icon_id=_ICON_FRENZY,
     notes=f'{_D6}, IR10: while Illyanna is down Ferra wears it (emote line 1): +50% (heroic +75%) damage done and +30% '
-          'attack speed (the script sets both: base points 0 and 1), reasserted every second (rule 25). Removed when '
+          'attack speed (the script sets both: base points 0 and 1; DieSides 0, so the amounts are exact, R-1-W n3), '
+          'reasserted every second (rule 25). Removed when '
           'Illyanna stands again (heroic). Not dispellable. Frenzy\'s look is not set (Ferra\'s model shows it badly; '
           'the emote and the charges carry it).',
     raw_overrides=kit_raw('Unleashed.', 'Damage dealt increased by $s1%. Attack speed increased by $s2%.',

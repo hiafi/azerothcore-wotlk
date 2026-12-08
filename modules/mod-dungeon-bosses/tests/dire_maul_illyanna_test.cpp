@@ -98,6 +98,20 @@ namespace
         // nothing to aim along
         Vec2 const same = LaneEnd({ -90.f, 520.f }, { -90.f, 520.f });
         CHECK(Near(same.x, -90.f) && Near(same.y, 520.f));
+        // R-1-W m5 (rule 44): a lane across the statue hole at (-61.4, 572.5) stops a yard short of its 4 yd rim
+        Vec2 const hole = LaneEnd({ -90.f, 572.5f }, { -50.f, 572.5f });
+        CHECK(Near(hole.y, 572.5f) && Near(hole.x, -61.4f - kHoleYd - Tune::kLaneWallInsetYd, 0.05f));
+        CHECK(SpotClear(hole, 0.f));
+        // a mark short of the hole keeps its 5 yd overrun when the hole is farther
+        Vec2 const shortOfHole = LaneEnd({ -100.f, 572.5f }, { -80.f, 572.5f });
+        CHECK(Near(shortOfHole.x, -75.f));
+        // a lane passing beside the hole is not clipped; a ray starting inside a hole ignores that hole
+        Vec2 const beside = LaneEnd({ -90.f, 562.f }, { -50.f, 562.f });
+        CHECK(Near(beside.x, -45.f) && Near(beside.y, 562.f));
+        CHECK(!RayToHole({ -61.4f, 572.5f }, DungeonKit::kPi / 2.f));    // inside a hole, nothing north of it
+        std::optional<float> const next = RayToHole({ -61.4f, 572.5f }, 0.f);     // east: the hole at x 13.2
+        CHECK(next && Near(*next, 13.2f + 61.4f - kHoleYd, 0.05f));
+        CHECK(RayToHole({ -90.f, 572.5f }, 0.f) && Near(*RayToHole({ -90.f, 572.5f }, 0.f), 90.f - 61.4f - kHoleYd));
 
         // the leap back: 15 yd away from the tank on open floor
         std::optional<Vec2> const leap = LeapSpot({ -85.f, 520.f }, { -80.f, 520.f });
