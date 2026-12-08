@@ -1774,8 +1774,9 @@ private:
     bool _gotchaArrived = false;
     bool _detouring = false;
     bool _heroic = false;
-    // A Broken Trap turned in: kept across pulls in this AI only (R-1-N Minor 11: an instance reload forgets it, and
-    // quest 1193 cannot be repeated, so that group then needs all three disarms; instance storage is F-1a's request).
+    // A Broken Trap turned in: kept across pulls in this AI only (R-1-N Minor 11: an instance reload forgets it; quest
+    // 1193 is repeatable (live SpecialFlags 1), so the group can hand it in again for the part; instance storage is
+    // F-1a's request).
     bool _questPart = false;
     bool _knotMissingLogged = false;        // F-1e (R-1-N M4): the "Knot is gone" line, once
     bool _yieldNow = false;
