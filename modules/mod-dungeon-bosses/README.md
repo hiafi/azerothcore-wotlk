@@ -579,7 +579,7 @@ section, the favors, the hard modes, the pods and the chests.
 | `kreeg` | `info` `state` `round` `spit` `whirlwind` `stagger` `contest` `grog` `stout` `rum` `firewater` `evermurky` |
 | `fengus` | `info` `state` `mark` `charge` `winded` `yield` `whirl` |
 | `slipkik` | `info` `state` `trap` `charge` `yank` `part` `catch` `yield` `web` |
-| `kromcrush` | `info` `state` `call` `order` `shields` `chase` `smash` `cleave` `squad` `favor` |
+| `kromcrush` | `info` `state` `call` `order` `shields` `chase` `smash` `cleave` `squad` `favor` `pull` |
 | `gordok` | `info` `state` `charge` `stomp` `setup` `tagteam` `knockout` `triple` `aftershock` `whirl` `leap` `gain` |
 | `court` | (D15H, Da Court) `state` `round` `yank` `sudden` |
 
