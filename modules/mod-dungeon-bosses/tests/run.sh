@@ -260,6 +260,7 @@ tests=(
   dire_maul_fengus_test
   dire_maul_slipkik_test
   dire_maul_kromcrush_test
+  dire_maul_gordok_test
 )
 
 status=0
