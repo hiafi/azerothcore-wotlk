@@ -120,6 +120,7 @@ DUNGEON_VFX_SCRIPTS = {
     "uldaman": "patch_uldaman_vfx_models.py",
     "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
     "dire_maul": "patch_dire_maul_vfx_models.py",
+    "wailing_caverns": "patch_wailing_caverns_vfx_models.py",
 }
 
 
