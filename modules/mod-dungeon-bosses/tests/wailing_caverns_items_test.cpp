@@ -69,7 +69,7 @@ namespace
         CHECK(expected == kSpellsListDeclared.last + 1);
 
         // Not ours: the spare list ids, the set bonuses, the hard mode slice, Dire Maul's, the copy pool's ranges.
-        for (std::uint32_t id : { 218571u, 218589u, 218590u, 218605u, 218659u, 218559u, 217040u, 219268u, 205410u })
+        for (std::uint32_t id : { 218571u, 218589u, 218590u, 218605u, 218659u, 218559u, 217040u, 219400u, 205410u })
             CHECK(!IsItemSpell(id));
 
         // Every generated copy whose base is ours resolves back to it (none until the write run; the loop runs on the
