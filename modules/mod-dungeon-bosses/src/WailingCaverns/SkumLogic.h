@@ -233,10 +233,11 @@ namespace WailingSkum
         // Heroic stalagmites: 3 at the pull (uniform on floor cells with 3 yd clear, 10 yd apart, 8 yd from him), each
         // holding 60 Static, draining 5 a second from everyone within 3 yd (him within 3 yd plus his body's radius);
         // spent at 0 or broken by a Stampede passing over it (the lane's half width plus his body's half length, 6
-        // yd). Each wall impact drops a new one at a marked spot: a 2 s marker, 4 yd, 50% and Weakened; the spot
-        // uniform over floor cells with 4 yd clear, 6 yd from the live ones. Technical ceiling (rule 48, logged): 10
-        // live.
+        // yd). Each wall impact drops two new ones (U6 B) at marked spots: a 2 s marker, 4 yd, 50% and Weakened; each
+        // spot uniform over floor cells with 4 yd clear, 6 yd from the live and falling ones. Technical ceiling (rule
+        // 48, logged): 10 live.
         std::uint32_t constexpr kStalagmitesAtPull = 3;
+        std::uint32_t constexpr kStalactitesPerImpact = 2;      // U6 B (2026-12-09; was 1)
         float constexpr kStalagmiteHolds = 60.f;
         float constexpr kDrainYd = 3.f;
         float constexpr kDrainPerSec = 5.f;
@@ -312,6 +313,13 @@ namespace WailingSkum
         std::uint32_t const base = healthPct < Tune::kCorneredBelowPct ? Tune::kCorneredEveryMs
             : Tune::kStampedeEveryMs(heroic);
         return ChargedPeriod(base, charged);
+    }
+
+    // R-1-S m3: the first tick under 25% pulls a Stampede due later than one Cornered period in (both difficulties),
+    // once; a nearer one stands.
+    constexpr std::uint32_t CorneredDue(std::uint32_t due, std::uint32_t now, std::uint32_t corneredPeriod)
+    {
+        return std::min(due, now + corneredPeriod);
     }
 
     // ----------------------------------------------------------------------------------------------------------------

@@ -63,8 +63,9 @@ modifier, 12% normal and 25% heroic), so their template melee only seeds the scr
 modifier; the solve has no zero). Script-set figures (the bodies' health at summon) agree with the template.
 
 **The boss columns.** The heroic copy reads the normal row after the run's `creature_template_columns()` edits
-(lib/dungeon_heroic.py `with_declared_templates`): the stun immunity set 1972, INSTANCE_BIND with both assist flags and
-detection range 12 come across without being stated here; the test pins the copies to the edited normal rows.
+(lib/dungeon_heroic.py `with_declared_templates`): the immunity set 1977 (fear, horror and stun, s10 U7 B),
+INSTANCE_BIND with both assist flags and detection range 12 come across without being stated here; the test pins the
+copies to the edited normal rows.
 
 **How a boss WP asks for a heroic override** (the orchestrator relays the request to the owner of this file): a line
 `<entry>: dict(health=<n>[, melee=<n>])` in `_KIT_ADD_HEROIC` (a kit unit; applied once a source file declares its

@@ -9,7 +9,7 @@ binding below. His texts and the Waking Light's GO template are the core SQL rev
 S0's rev drops his stock SmartAI (rows 0-7).
 
 - 3669 Lord Cobrahn: WP-S0's binding (boss_columns: boss_lord_cobrahn_rework, SmartAI off, HealthModifier 73.91 =
-  32,004 on the level 20 paladin base 433: the normal pool he shares with the Dream Serpent, stun immunity 1972,
+  32,004 on the level 20 paladin base 433: the normal pool he shares with the Dream Serpent, stun immunity 1977,
   INSTANCE_BIND with both assist flags, detection 12), unchanged: the DamageModifier stays stock (s3.6). Heroic 200,000
   is WP-H's override.
 - 301770 Dream Serpent: the second body (CB1), summoned on his spawn at the pull and put in the dream (phase 2) by the

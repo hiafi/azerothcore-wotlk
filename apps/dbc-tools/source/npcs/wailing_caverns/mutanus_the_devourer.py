@@ -10,7 +10,7 @@ thorn's GO template are the core SQL rev rev_mutanus_wailing_caverns.sql; S0's r
 and the action lists 367800 / 367900.
 
 - 3654 Mutanus: WP-S0's binding (boss_columns: boss_mutanus_the_devourer_rework, SmartAI off, HealthModifier 78.52 =
-  38,004 on the level 20 warrior base 484, stun immunity 1972, INSTANCE_BIND with both assist flags, detection 12),
+  38,004 on the level 20 warrior base 484, stun immunity 1977, INSTANCE_BIND with both assist flags, detection 12),
   unchanged: the DamageModifier stays stock (s3.6). Heroic 500,000 is WP-H's override; the hard mode's 800,000 the
   script's. The Disciple's ritual summons him at his stop beside the bed.
 - 3678 the Disciple of Naralex: npc_disciple_of_naralex_rework (npc_naralex_awakening_rework.cpp), SmartAI off, the

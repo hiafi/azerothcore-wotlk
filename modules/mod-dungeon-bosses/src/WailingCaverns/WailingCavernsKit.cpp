@@ -291,7 +291,8 @@ namespace WailingCavernsRework
     bool PlainWakeOfferedNow(WorldObject const* any)
     {
         InstanceScript const* instance = WailingInstance(any);
-        return instance && PlainWakeOffered(instance->GetData(DATA_AWAKENING), instance->GetData(DATA_HARD_MODE));
+        return instance && PlainWakeOffered(instance->GetData(DATA_AWAKENING), instance->GetData(DATA_HARD_MODE),
+            instance->GetData(DATA_HARD_MODE_OFFERED) != 0);
     }
 
     bool HardModeOfferedNow(WorldObject const* any)

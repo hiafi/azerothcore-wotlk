@@ -120,6 +120,14 @@ namespace WailingCavernsMutanus
     bool MutanusHardModeRegistered();
     // The fight on `map` (nullptr between pulls or off map 43).
     MutanusFight* FindMutanusFight(Map* map);
+
+    // The stand-down (HANDOFF s10 U8 B; D9's Disciple AI in npc_naralex_awakening_rework.cpp defines both, D9H's
+    // `.dbtest wailing wakeall standdown` calls them). Offered to `player` now (MutanusHardModeLogic.h
+    // StandDownOffered: heroic, the flag armed, Waiting, Mutanus neither fighting nor DONE, never a bot, never in
+    // combat). StandDownHardMode clears the flag through the instance (DATA_HARD_MODE_STAND_DOWN; the instance marks
+    // the Fragments spent) and logs it; true when the flag is off now.
+    bool StandDownOfferedNow(Creature const* disciple, Player const* player);
+    bool StandDownHardMode(Creature* disciple, Player* who, char const* how);
 }
 
 #endif

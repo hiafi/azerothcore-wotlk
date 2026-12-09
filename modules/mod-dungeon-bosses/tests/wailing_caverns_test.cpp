@@ -298,7 +298,7 @@ namespace
         CHECK(DiscipleMenu(AWAKE_DONE) == kGossipMenuDone);
         CHECK(NaralexRestored(false, S::NotStarted) == NARALEX_ASLEEP && NaralexRestored(true, S::InProgress)
             == NARALEX_ASLEEP);
-        CHECK(NaralexRestored(false, S::Done) == NARALEX_AWAKE && NaralexRestored(true, S::Done) == NARALEX_ABSENT);
+        CHECK(NaralexRestored(false, S::Done) == NARALEX_AWAKE && NaralexRestored(true, S::Done) == NARALEX_AWAKE);
         // the flight: the straight line fits the watchdog at Owl Form's run speed (7 yd/s + 150%)
         float const flight = std::hypot(kRitualSpot.x - kDiscipleSpawn.x, kRitualSpot.y - kDiscipleSpawn.y);
         CHECK(flight > 250.f && flight < 300.f);
@@ -399,6 +399,14 @@ namespace
         // armed, the plain wake goes; after a wipe the second gossip shows again (Waiting, slot 7 NOT_STARTED)
         CHECK(PlainWakeOffered(AWAKE_WAITING, 0) && !PlainWakeOffered(AWAKE_WAITING, 1));
         CHECK(!PlainWakeOffered(AWAKE_FIGHT, 0));
+        // R-1-MU n2: a flag the count cannot back (a GM arm below four) leaves the plain wake; never an empty menu
+        CHECK(!PlainWakeOffered(AWAKE_WAITING, 1, true) && PlainWakeOffered(AWAKE_WAITING, 1, false));
+        CHECK(PlainWakeOffered(AWAKE_WAITING, 0, false) && !PlainWakeOffered(AWAKE_RITUAL, 1, false));
+        for (std::uint32_t count = 0; count <= kLordCount; ++count)
+        {
+            bool const wakeAll = HardModeOffered(true, count, 4, AWAKE_WAITING, S::NotStarted);
+            CHECK(PlainWakeOffered(AWAKE_WAITING, 1, wakeAll) != wakeAll);
+        }
         CHECK(HardModeOffered(true, 4, 4, AwakeningOnMutanusState(AWAKE_FIGHT, S::NotStarted), S::NotStarted));
         // the verdict and the loot bit (rule 1: at the verdict, never at the death)
         CHECK(HardModeArmed(true, 1, kVerdictArmed) && !HardModeArmed(true, 1, kVerdictPlain));
@@ -495,6 +503,65 @@ namespace
         CHECK(!LedgeUpFires(true, false, kLedgeMainRecentMs + 1) && !LedgeUpFires(true, true, 0)
             && !LedgeUpFires(false, false, 0));
         CHECK(kLedgePollMs == 500 && kLedgeStaggerMs == 400 && kSlowFallMs == 15000 && kLedgeBotRadiusYd == 20.f);
+
+        // R-1-S m2: the top is the opening's whole rim (8 yd round the mouth, DC's lip 7.2 yd off inside it), at the
+        // shelf's height; the lethal island edge by the hole (NM ways down: (-48.5, 40.5), a 72.8 yd fall) is in it
+        CHECK(Dist2D(kShaftLip.x, kShaftLip.y, kShaftMouth) < kShaftTopRadiusYd);
+        CHECK(AtShaftTop(-48.5f, 40.5f, -32.9f) && AtShaftTop(kShaftMouth.x + 7.5f, kShaftMouth.y, -29.f));
+        CHECK(AtShaftTop(kShaftMouth.x, kShaftMouth.y - 7.9f, -30.f) && !AtShaftTop(kShaftMouth.x, kShaftMouth.y
+            + 8.5f, -29.f));
+        CHECK(!AtShaftTop(kShaftMouth.x + 7.5f, kShaftMouth.y, -40.f));
+        // the column: anyone falling under the mouth, the top band and the pool excluded (Kresh's water stays clear)
+        for (float z : { -34.f, -52.6f, -70.f, -99.5f })
+            CHECK(InShaftColumn(kShaftMouth.x + 3.f, kShaftMouth.y - 3.f, z));
+        CHECK(!InShaftColumn(kShaftMouth.x, kShaftMouth.y, -29.f) && !InShaftColumn(kShaftMouth.x, kShaftMouth.y,
+            kPoolLanding.z) && !InShaftColumn(kShaftMouth.x + 6.5f, kShaftMouth.y, -60.f));
+        CHECK(!InShaftColumn(kKreshSpawn.x, kKreshSpawn.y, kKreshSpawn.z));
+        for (Vec2 const& p : kKreshPathPoints)
+            CHECK(!InShaftColumn(p.x, p.y, -106.f));
+        CHECK(!InShaftColumn(kVerdanSpawn.x, kVerdanSpawn.y, kVerdanSpawn.z));
+
+        // R-1-S m1: the ways are level-triggered. A way is open while latched and a human was seen on its far side
+        // within the hold; a bot at the near end moves once it is out of combat, never twice within the requeue
+        CHECK(LedgeWayOpen(true, 0, kLedgeUpHoldMs) && LedgeWayOpen(true, kLedgeUpHoldMs, kLedgeUpHoldMs));
+        CHECK(!LedgeWayOpen(true, kLedgeUpHoldMs + 1, kLedgeUpHoldMs) && !LedgeWayOpen(false, 0, kLedgeUpHoldMs));
+        CHECK(LedgeWayOpen(true, kLedgeDownHoldMs, kLedgeDownHoldMs) && !LedgeWayOpen(true, kLedgeDownHoldMs + 1,
+            kLedgeDownHoldMs));
+        CHECK(kLedgeUpHoldMs == 120000 && kLedgeDownHoldMs == 30000 && kLedgeRequeueMs == 3000);
+        std::uint32_t constexpr never = UINT32_MAX;
+        CHECK(LedgeMoveDue(true, true, false, false, never));                        // at the lip, out of combat
+        CHECK(!LedgeMoveDue(true, true, true, false, never));                        // in combat: waits ...
+        CHECK(LedgeMoveDue(true, true, false, false, never));                        // ... and goes the poll it drops
+        CHECK(!LedgeMoveDue(true, false, false, false, never));                      // not at the lip yet (late bot)
+        CHECK(!LedgeMoveDue(false, true, false, false, never));                      // the way is shut
+        CHECK(!LedgeMoveDue(true, true, false, true, never));                        // its move is queued
+        CHECK(!LedgeMoveDue(true, true, false, false, kLedgeRequeueMs - 1));         // a jump still in the air
+        CHECK(LedgeMoveDue(true, true, false, false, kLedgeRequeueMs));              // a failed jump retries
+        // a bot that lags 25 yd behind is not at the near end; the same bot at the lip later is
+        CHECK(!MainSideNearLip(kLedgeLip.x - 25.f, kLedgeLip.y, kLedgeLip.z)
+            && MainSideNearLip(kLedgeLip.x - 5.f, kLedgeLip.y, kLedgeLip.z));
+    }
+
+    // R-1-FW m4, R-1-MU n3: the instance's dream backstop runs only when no fight runs, any section, any slot.
+    void TestDreamBackstop()
+    {
+        BossStates states{};
+        CHECK(DreamBackstopDue(states, false) && !DreamBackstopDue(states, true));     // a GM's own dream holds it
+        for (std::uint32_t slot = 0; slot < kBossCount; ++slot)
+        {
+            BossStates fight{};
+            fight[slot] = S::InProgress;
+            CHECK(!DreamBackstopDue(fight, false));
+            fight[slot] = S::Done;
+            CHECK(DreamBackstopDue(fight, false));
+            fight[slot] = S::Fail;
+            CHECK(DreamBackstopDue(fight, false));
+        }
+        // a cleared run (every slot DONE) and a wipe's reset both wake whoever still dreams
+        for (std::uint32_t& state : states)
+            state = S::Done;
+        CHECK(DreamBackstopDue(states, false));
+        CHECK(kPhaseAwake == 1);
     }
 
     void TestRooms()
@@ -738,7 +805,13 @@ namespace
         // the loot bit at the verdict; the marker on enter and at each kill; bots-only groups left to DC
         CHECK(Count(text, "DungeonKit::SetHardModeLoot(") == 1);
         CHECK(Count(text, "ApplyFragmentMarker(player);") == 1 && Count(text, "MarkAllPlayers();") >= 2);
-        CHECK(Count(text, "GroupHasHuman(group)") == 2);
+        // only a human member opens a way (R-1-S m1); the dream backstop at the watch and at the GM reset (R-1-FW m4)
+        CHECK(Count(text, "if (!group || IsBotPlayer(player))") == 1);
+        CHECK(Count(text, "LedgeMoveDue(true, atNearEnd, bot->IsInCombat(), pending, sinceMove)") == 1);
+        CHECK(Count(text, "if ((atTop || falling) && !player->HasAura(SPELL_LEDGE_SLOW_FALL))") == 1);
+        CHECK(Count(text, "if (DreamBackstopDue(States(), _gmDreamHold))") == 1);
+        CHECK(Count(text, "WakeEveryDreamer(\"gm-reset\");") == 1);
+        CHECK(Count(text, "DungeonKit::StripDream(player, why)") == 1);
         std::string const loader = ReadFile(SourceDir().parent_path() / "dungeon_bosses_loader.cpp");
         for (char const* call : { "    AddSC_wailing_caverns_kit();", "    AddSC_instance_wailing_caverns_rework();",
             "    AddSC_dungeon_bosses_wailing_commandscript();" })
@@ -753,6 +826,9 @@ namespace
         CHECK(Count(command, "shell.mapId = kMapWailingCaverns;") == 1);
         CHECK(Count(command, "{ \"enter\", HandleDreamEnter,") == 1);
         CHECK(Count(command, "{ \"wake\", HandleDreamWake,") == 1);
+        CHECK(Count(command, "SetData(DATA_GM_DREAM_HOLD, 1);") == 1
+            && Count(command, "SetData(DATA_GM_DREAM_HOLD, 0);") == 1);
+        CHECK(Count(kit, "instance->GetData(DATA_HARD_MODE_OFFERED) != 0);") == 1);   // R-1-MU n2: the plain wake's
     }
 }
 
@@ -767,6 +843,7 @@ int main()
     TestHardMode();
     TestRareAndLook();
     TestLedge();
+    TestDreamBackstop();
     TestRooms();
     TestDreamPlans();
     TestHealth();

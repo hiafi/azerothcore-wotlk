@@ -12,8 +12,10 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace WailingCavernsVerdan;
@@ -127,6 +129,78 @@ namespace
         CHECK(Tune::kSwingMs + Tune::kSlamWindupMs < Tune::kVinesFirstMs + Tune::kVinesWarnMs);
         CHECK(NextDue(6000, 12000, 6000) == 18000);
         CHECK(NextDue(6000, 12000, 40000) == 46000);                        // rule 11: never starved
+    }
+
+    // R-1-S m4: the time to the next wind-up, and a heroic pull on the swing clock: no vine mark window (its Spots
+    // stand in his front) overlaps a Slam or Earthshaker wind-up, and the vines keep their 12 s cadence.
+    void TestVineMarksClearOfBlows()
+    {
+        CHECK(MsToNextBlow(0, 0, false, false) == Tune::kSwingMs);         // attack 1 is a swing, attack 2 the Slam
+        CHECK(MsToNextBlow(1, 1200, false, false) == 1200);
+        CHECK(MsToNextBlow(2, 3000, false, false) == 6000);                // at a landing: a swing, then the blow
+        CHECK(MsToNextBlow(2, 3000, true, false) == 0 && MsToNextBlow(2, 3000, false, true) == 0);
+        CHECK(VineMarkMayOpen(Tune::kVineMarkLeadMs, 0) && !VineMarkMayOpen(Tune::kVineMarkLeadMs - 1, 0));
+        CHECK(VineMarkMayOpen(0, Tune::kVineMarkDeferMaxMs));
+        for (std::uint32_t lag : { 0u, 300u, 700u, 1500u, 2200u })       // the pull's first swing late by `lag`
+        {
+            std::uint64_t t = 0;
+            std::uint32_t timer = lag;
+            std::uint32_t attacks = 0;
+            bool winding = false;
+            std::uint64_t landAt = 0;
+            std::uint64_t vinesDue = Tune::kVinesFirstMs;
+            std::uint64_t held = 0;
+            bool marked = false;
+            std::uint32_t vines = 0;
+            std::uint32_t overlaps = 0;
+            std::vector<std::pair<std::uint64_t, std::uint64_t>> windups;
+            std::vector<std::uint64_t> marks;
+            while (t < 240000)
+            {
+                t += 100;
+                timer = timer > 100 ? timer - 100 : 0;
+                if (winding && t >= landAt)
+                {
+                    winding = false;
+                    timer = Tune::kAfterSlamSwingMs;
+                }
+                if (!marked && t + Tune::kVineMarkLeadMs >= vinesDue + held)
+                {
+                    std::uint32_t const toBlow = MsToNextBlow(attacks, timer, winding, false);
+                    if (VineMarkMayOpen(toBlow, std::uint32_t(held)))
+                    {
+                        marked = true;
+                        marks.push_back(t);
+                    }
+                    else
+                        held = t + Tune::kVineMarkLeadMs - vinesDue;
+                }
+                if (t >= vinesDue + held)
+                {
+                    vinesDue = NextDue(vinesDue, Tune::kVinesEveryMs, t);
+                    held = 0;
+                    marked = false;
+                    ++vines;
+                }
+                if (!winding && timer == 0)
+                {
+                    Blow const b = BlowOf(++attacks);
+                    timer = Tune::kSwingMs;
+                    if (b != Blow::Swing)
+                    {
+                        winding = true;
+                        landAt = t + (b == Blow::Slam ? Tune::kSlamWindupMs : Tune::kEarthshakerWindupMs);
+                        windups.emplace_back(t, landAt);
+                    }
+                }
+            }
+            for (std::uint64_t m : marks)
+                for (auto const& [from, to] : windups)
+                    overlaps += m < to && from < m + Tune::kVineMarkLeadMs;
+            CHECK(overlaps == 0);
+            CHECK(vines >= 19);                                            // 240 s / 12 s, the first at 6 s
+            CHECK(marks.size() >= vines);
+        }
     }
 
     void TestOvergrowth()
@@ -257,10 +331,35 @@ namespace
         for (int deg = 0; deg < 360; deg += 20)
         {
             Vec2 const from = DungeonKit::Advance(apex, float(deg) * kPi / 180.f, 20.f);
-            Vec2 const at = DragLanding(apex, from, 6.75f);
-            CHECK(Distance(apex, at) <= 6.76f);
-            CHECK(at.x == apex.x || LandingOk(at));
+            std::optional<Vec2> const at = DragLanding(apex, from, 6.75f);
+            CHECK(at.has_value());
+            if (at)
+                CHECK(Distance(apex, *at) <= 6.76f && SpotOk(*at));
         }
+        // R-1-S m5 (rule 80): from anywhere on his floor, the landing is a SpotOk one or none (never his own spot by
+        // default, never the rim, the edge or the shaft); standing near the east rim, other bearings still find one.
+        std::uint32_t nearRim = 0;
+        std::uint32_t nearRimFound = 0;
+        for (float x = -110.f; x <= -40.f; x += 1.f)
+            for (float y = 0.f; y <= 80.f; y += 1.f)
+            {
+                Vec2 const p{ x, y };
+                if (!InRoom(p))
+                    continue;
+                for (int deg = 0; deg < 360; deg += 90)
+                {
+                    std::optional<Vec2> const at = DragLanding(p, DungeonKit::Advance(p, float(deg) * kPi / 180.f,
+                        20.f), 6.75f);
+                    if (at)
+                        CHECK(SpotOk(*at) && Distance(p, *at) <= 6.76f);
+                    if (DistanceToRim(p) < 3.f)
+                    {
+                        ++nearRim;
+                        nearRimFound += at.has_value();
+                    }
+                }
+            }
+        CHECK(nearRim > 0 && nearRimFound > 0);
         // His floor is inside the island box (the arena guard's bounds, NAVMESH "island").
         for (Vec2 const& p : Room())
             CHECK(WailingCavernsRework::kIslandBox.Contains(p.x, p.y, -25.f));
@@ -328,6 +427,10 @@ namespace
             CHECK(!Contains(cpp, other));
         // Every registration in the logic file of the cpp's tags sits in 710-719.
         CHECK(!Contains(cpp, "Tag(7") && !Contains(cpp, "Tag(6"));
+        // R-1-S m4: the marks go through the wait; a blow drops live vine Spots. m5: no landing, no pull.
+        CHECK(Contains(cpp, "TryMarkVines();") && Contains(cpp, "VineMarkMayOpen(toBlow"));
+        CHECK(cpp.find("CancelAimSpot();\n        CancelVineSpot();") != std::string::npos);
+        CHECK(Contains(cpp, "\"drag-no-landing\""));
     }
 }
 
@@ -336,6 +439,7 @@ int main()
     TestIds();
     TestTuning();
     TestCadence();
+    TestVineMarksClearOfBlows();
     TestOvergrowth();
     TestPrune();
     TestAim();

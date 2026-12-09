@@ -36,6 +36,7 @@
 #include "Creature.h"
 #include "CreatureAI.h"
 #include "DungeonKit.h"
+#include "DungeonKitDream.h"
 #include "EventMap.h"
 #include "Group.h"
 #include "InstanceMapScript.h"
@@ -43,6 +44,7 @@
 #include "Log.h"
 #include "Map.h"
 #include "MotionMaster.h"
+#include "MutanusHardModeLogic.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -52,6 +54,7 @@
 #include "TemporarySummon.h"
 #include "WailingCavernsKit.h"
 #include "WailingCavernsRework.h"
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 #include <vector>
@@ -93,7 +96,6 @@ namespace
 
     uint32 constexpr kWatchMs = 2000;
     uint32 constexpr kPointFlight = 1;      // the Disciple's flight MovePoint id (his AI ignores it)
-    uint32 constexpr kNaralexAwayS = 7 * 24 * 3600;     // heroic, Mutanus DONE: Naralex stays away (acceptance 11)
 
     bool Alive(Creature const* c)
     {
@@ -116,6 +118,19 @@ namespace
         bool onPad = false;
         bool atShaftTop = false;
         bool inPool = false;
+        uint64 lastMoveMs = 0;      // a bot: the helper's last move of it (kLedgeRequeueMs)
+        bool moved = false;
+        bool waitLogged = false;    // a bot: its "waits, in combat" line is out for the current wait
+    };
+
+    // A human-led group's ways up and down (R-1-S m1): latched by a human member's landing, held while one is seen on
+    // the far side (LedgeWayOpen).
+    struct LedgeWays
+    {
+        bool up = false;
+        uint64 upSeenMs = 0;
+        bool down = false;
+        uint64 downSeenMs = 0;
     };
 }
 
@@ -239,10 +254,12 @@ public:
                     SetVerdict(data);
                     return;
                 case DATA_HARD_MODE_STAND_DOWN:
+                    // s10 U8 B: the Fragments stay spent (no re-arm offer for the rest of the lockout).
                     if (data && HardModeStandDownAllowed(Heroic(), _hardMode, _awakening, Slot(BOSS_MUTANUS)))
                     {
                         _hardMode = 0;
-                        DungeonKit::LogMechanic(kLogDungeon, "mutanus", "hardmode-flag", "0 how=stand-down");
+                        _hardModeSpent = true;
+                        DungeonKit::LogMechanic(kLogDungeon, "mutanus", "hardmode-flag", "0 how=stand-down spent=1");
                         SaveToDB();
                     }
                     return;
@@ -278,6 +295,7 @@ public:
                     if (Heroic())
                     {
                         _fragments = GmFragments(data);
+                        _hardModeSpent = false;     // the GM's fresh Fragments are not spent
                         DungeonKit::LogMechanic(kLogDungeon, "instance", "fragments", Acore::StringFormat(
                             "count={} how=gm", _fragments.Count()));
                         MarkAllPlayers();
@@ -317,6 +335,10 @@ public:
                         SaveToDB();
                     }
                     return;
+                case DATA_GM_DREAM_HOLD:
+                    _gmDreamHold = data != 0;
+                    DungeonKit::LogMechanic(kLogDungeon, "dream", "gm-hold", _gmDreamHold ? "1" : "0");
+                    return;
                 default:
                     return;
             }
@@ -348,8 +370,7 @@ public:
                 case DATA_HARD_MODE:
                     return _hardMode;
                 case DATA_HARD_MODE_OFFERED:
-                    return HardModeOffered(Heroic(), _fragments.Count(), FangLordsDone(States()), _awakening,
-                        Slot(BOSS_MUTANUS)) ? 1 : 0;
+                    return WakeAllOfferedNow() ? 1 : 0;
                 case DATA_HARD_MODE_VERDICT:
                     return _verdict;
                 case DATA_HARD_MODE_KILLED:
@@ -418,7 +439,7 @@ public:
             save.hardMode = _hardMode;
             save.rareRoll = _rareRoll;
             save.dreamLook = _dreamLook;
-            return FormatWcSave(save);
+            return WailingCavernsWakeAll::AppendSpent(FormatWcSave(save), _hardModeSpent);
         }
 
         // Reads this script's "W C R" string, or the stock five numbers (the engine set the completed-encounter mask
@@ -445,6 +466,7 @@ public:
             _awakening = save.awakening;
             _fragments = save.fragments;
             _hardMode = save.hardMode;
+            _hardModeSpent = WailingCavernsWakeAll::ReadSpent(in, Heroic());
             _rareRoll = save.rareRoll;
             _dreamLook = save.dreamLook;
             // Loading: each slot is TO_BE_DECIDED, so the base stores the state and skips the code after it.
@@ -534,6 +556,27 @@ public:
             HoldRareAbsent();
             PlaceDisciple();
             RestoreNaralex();
+            if (DreamBackstopDue(States(), _gmDreamHold))
+                WakeEveryDreamer("instance-backstop");
+        }
+
+        // The dream backstop (R-1-FW m4, R-1-MU n3; DreamBackstopDue): no fight runs, so every dream aura on the map
+        // goes (owner-free, DungeonKit::StripDream) and the Disciple stands in the waking world again (the hard mode's
+        // swallow puts him in both). The watch calls it with no slot IN_PROGRESS; the GM reset calls it at once.
+        void WakeEveryDreamer(char const* why)
+        {
+            uint32 woken = 0;
+            for (auto const& ref : instance->GetPlayers())
+                if (Player* player = ref.GetSource())
+                    if (DungeonKit::StripDream(player, why))
+                        ++woken;
+            Creature* disciple = Disciple();
+            bool const disciplePhased = disciple && disciple->GetPhaseMask() != kPhaseAwake;
+            if (disciplePhased)
+                disciple->SetPhaseMask(kPhaseAwake, true);
+            if (woken || disciplePhased)
+                DungeonKit::LogMechanic(kLogDungeon, "dream", "backstop", Acore::StringFormat(
+                    "why={} woken={} disciple-phase={}", why, woken, disciplePhased ? 1 : 0));
         }
 
         // ------------------------------------------------------------------------------------------------------------
@@ -748,21 +791,12 @@ public:
                 kAwakeningNames[_awakening]));
         }
 
-        // The watch: Naralex as the slots say (NaralexRestored). D9's scene stands him up at Mutanus's death; this is
-        // the restart path (and the GM's reset).
+        // The watch: Naralex as the slots say (NaralexRestored: awake at his bed on both difficulties once Mutanus is
+        // DONE, s10 U11 B). D9's scene stands him up at Mutanus's death; this is the restart path (and the GM's reset).
         void RestoreNaralex()
         {
             Creature* naralex = Naralex();
             uint32 const look = NaralexRestored(Heroic(), Slot(BOSS_MUTANUS));
-            if (look == NARALEX_ABSENT)
-            {
-                if (Alive(naralex) && _awakening == AWAKE_DONE && !_naralexScene)
-                {
-                    DungeonKit::LogMechanic(kLogDungeon, "awakening", "naralex", "absent (heroic, Mutanus DONE)");
-                    naralex->DespawnOrUnsummon(Milliseconds(0), Seconds(kNaralexAwayS));
-                }
-                return;
-            }
             if (!naralex)
                 return;
             if (!naralex->IsAlive())
@@ -813,14 +847,20 @@ public:
             }
         }
 
+        // "Wake him all at once." now: HardModeOffered, and the Fragments not spent by a stand-down (s10 U8 B).
+        bool WakeAllOfferedNow() const
+        {
+            return WailingCavernsWakeAll::WakeAllOffered(HardModeOffered(Heroic(), _fragments.Count(),
+                FangLordsDone(States()), _awakening, Slot(BOSS_MUTANUS)), _hardModeSpent);
+        }
+
         void ArmHardMode(char const* how)
         {
-            if (!HardModeOffered(Heroic(), _fragments.Count(), FangLordsDone(States()), _awakening,
-                Slot(BOSS_MUTANUS)))
+            if (!WakeAllOfferedNow())
             {
                 DungeonKit::LogMechanic(kLogDungeon, "mutanus", "hardmode-refused", Acore::StringFormat(
-                    "how={} heroic={} count={} awakening={} slot7={}", how, Heroic() ? 1 : 0, _fragments.Count(),
-                    kAwakeningNames[_awakening], Slot(BOSS_MUTANUS)));
+                    "how={} heroic={} count={} awakening={} slot7={} spent={}", how, Heroic() ? 1 : 0,
+                    _fragments.Count(), kAwakeningNames[_awakening], Slot(BOSS_MUTANUS), _hardModeSpent ? 1 : 0));
                 return;
             }
             if (_hardMode)
@@ -909,19 +949,8 @@ public:
         // ------------------------------------------------------------------------------------------------------------
         // The ledge helper and the way down (section 3.2 item 6, s7 #16 A, #17 A)
         // ------------------------------------------------------------------------------------------------------------
-        // A group with a human: the helper's. A bots-only group is a DC-led run: DC moves it (its Jump and DropInHole
-        // events), never the helper.
-        static bool GroupHasHuman(Group* group)
-        {
-            if (!group)
-                return false;
-            for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-                if (Player* member = ref->GetSource())
-                    if (!IsBotPlayer(member))
-                        return true;
-            return false;
-        }
-
+        // A group with a human: the helper's (only a human member opens a way, PollLedge). A bots-only group is a
+        // DC-led run: DC moves it (its Jump and DropInHole events), never the helper.
         std::vector<Player*> GroupBotsHere(Group* group)
         {
             std::vector<Player*> bots;
@@ -937,6 +966,7 @@ public:
 
         void PollLedge()
         {
+            std::vector<Group*> humanGroups;
             for (auto const& ref : instance->GetPlayers())
             {
                 Player* player = ref.GetSource();
@@ -953,62 +983,106 @@ public:
                 }
                 bool const onPad = OnPad(x, y, z);
                 uint32 const sinceMain = track.seenMainSide ? uint32(_clockMs - track.lastMainSideMs) : UINT32_MAX;
-                if (LedgeUpFires(onPad, track.onPad, sinceMain))
-                    HelpUp(player);
+                bool const landed = LedgeUpFires(onPad, track.onPad, sinceMain);
                 track.onPad = onPad;
 
+                // R-1-S m2: the opening's whole rim, and anyone already falling down the column.
                 bool const atTop = AtShaftTop(x, y, z);
-                if (atTop && !player->HasAura(SPELL_LEDGE_SLOW_FALL))
+                bool const falling = InShaftColumn(x, y, z);
+                if ((atTop || falling) && !player->HasAura(SPELL_LEDGE_SLOW_FALL))
                 {
                     player->AddAura(SPELL_LEDGE_SLOW_FALL, player);
                     if (!track.atShaftTop)
                         DungeonKit::LogMechanic(kLogDungeon, "ledge", "slow-fall", Acore::StringFormat(
-                            "player={} bot={}", player->GetName(), IsBotPlayer(player) ? 1 : 0));
+                            "player={} bot={} where={}", player->GetName(), IsBotPlayer(player) ? 1 : 0,
+                            atTop ? "top" : "column"));
                 }
-                track.atShaftTop = atTop;
+                track.atShaftTop = atTop || falling;
 
                 bool const inPool = InPool(x, y, z);
-                if (inPool && !track.inPool)
-                    HelpDown(player);
+                bool const enteredPool = inPool && !track.inPool;
                 track.inPool = inPool;
+
+                // The ways are opened and held by the group's humans only (a bot's landing or swim moves nobody).
+                Group* group = player->GetGroup();
+                if (!group || IsBotPlayer(player))
+                    continue;
+                LedgeWays& ways = _ledgeWays[group->GetGUID()];
+                if (landed)
+                {
+                    ways.up = true;
+                    ways.down = false;
+                    ways.upSeenMs = _clockMs;
+                    DungeonKit::LogMechanic(kLogDungeon, "ledge", "up-open", Acore::StringFormat("lander={}",
+                        player->GetName()));
+                }
+                else if (ways.up && OnIsland(x, y, z))
+                    ways.upSeenMs = _clockMs;
+                if (inPool)
+                {
+                    if (enteredPool && !ways.down)
+                        DungeonKit::LogMechanic(kLogDungeon, "ledge", "down-open", Acore::StringFormat("lander={}",
+                            player->GetName()));
+                    ways.down = true;
+                    ways.up = false;
+                    ways.downSeenMs = _clockMs;
+                }
+                if (std::find(humanGroups.begin(), humanGroups.end(), group) == humanGroups.end())
+                    humanGroups.push_back(group);
             }
+            for (Group* group : humanGroups)
+                MoveGroupBots(group);
         }
 
-        // A member landed on the pad from the main side: the group's bots by the lip jump after it, staggered.
-        void HelpUp(Player* lander)
+        bool LedgeMovePending(ObjectGuid bot) const
         {
-            Group* group = lander->GetGroup();
-            if (!GroupHasHuman(group))
+            return std::any_of(_ledgeMoves.begin(), _ledgeMoves.end(),
+                [bot](LedgeMove const& move) { return move.bot == bot; });
+        }
+
+        // Every poll, a human-led group's open way (LedgeWayOpen) moves each of its bots at the near end: up, the bots
+        // on the main side by the lip jump after the humans; down, the bots still on the island come down the same way
+        // (the Slow Fall copy, then the landing). Staggered. A bot in combat waits for a later poll (R-1-S m1).
+        void MoveGroupBots(Group* group)
+        {
+            auto const it = _ledgeWays.find(group->GetGUID());
+            if (it == _ledgeWays.end())
+                return;
+            LedgeWays& ways = it->second;
+            bool const up = LedgeWayOpen(ways.up, uint32(_clockMs - ways.upSeenMs), kLedgeUpHoldMs);
+            bool const down = LedgeWayOpen(ways.down, uint32(_clockMs - ways.downSeenMs), kLedgeDownHoldMs);
+            if (ways.up != up || ways.down != down)
+                DungeonKit::LogMechanic(kLogDungeon, "ledge", "closed", ways.up != up ? "up" : "down");
+            ways.up = up;
+            ways.down = down;
+            if (!up && !down)
                 return;
             uint32 n = 0;
             for (Player* bot : GroupBotsHere(group))
             {
-                if (bot == lander || !MainSideNearLip(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ()))
+                float const x = bot->GetPositionX();
+                float const y = bot->GetPositionY();
+                float const z = bot->GetPositionZ();
+                bool const atNearEnd = up ? MainSideNearLip(x, y, z) : OnIsland(x, y, z);
+                LedgeTrack& track = _ledge[bot->GetGUID()];
+                uint32 const sinceMove = track.moved ? uint32(_clockMs - track.lastMoveMs) : UINT32_MAX;
+                bool const pending = LedgeMovePending(bot->GetGUID());
+                if (atNearEnd && bot->IsInCombat() && !pending)
+                {
+                    if (!track.waitLogged)
+                        DungeonKit::LogMechanic(kLogDungeon, "ledge", "wait-combat", Acore::StringFormat(
+                            "bot={} way={}", bot->GetName(), up ? "up" : "down"));
+                    track.waitLogged = true;
                     continue;
-                _ledgeMoves.push_back({ bot->GetGUID(), uint32(_clockMs) + (n + 1) * kLedgeStaggerMs, true });
+                }
+                if (!LedgeMoveDue(true, atNearEnd, bot->IsInCombat(), pending, sinceMove))
+                    continue;
+                track.waitLogged = false;
+                _ledgeMoves.push_back({ bot->GetGUID(), uint32(_clockMs) + (n + 1) * kLedgeStaggerMs, up });
                 ++n;
             }
-            DungeonKit::LogMechanic(kLogDungeon, "ledge", "up", Acore::StringFormat("lander={} bots={}",
-                lander->GetName(), n));
-        }
-
-        // A member reached the pool below the shaft: the group's bots still on the island come down the same way
-        // (the Slow Fall copy, then the landing), staggered.
-        void HelpDown(Player* lander)
-        {
-            Group* group = lander->GetGroup();
-            if (!GroupHasHuman(group))
-                return;
-            uint32 n = 0;
-            for (Player* bot : GroupBotsHere(group))
-            {
-                if (bot == lander || !OnIsland(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ()))
-                    continue;
-                _ledgeMoves.push_back({ bot->GetGUID(), uint32(_clockMs) + (n + 1) * kLedgeStaggerMs, false });
-                ++n;
-            }
-            DungeonKit::LogMechanic(kLogDungeon, "ledge", "down", Acore::StringFormat("lander={} bots={}",
-                lander->GetName(), n));
+            if (n)
+                DungeonKit::LogMechanic(kLogDungeon, "ledge", up ? "up" : "down", Acore::StringFormat("bots={}", n));
         }
 
         void RunLedgeMoves()
@@ -1024,8 +1098,13 @@ public:
                     continue;
                 }
                 Player* bot = ObjectAccessor::GetPlayer(instance, move.bot);
-                if (!bot || !bot->IsAlive() || bot->IsInCombat())
+                if (!bot || !bot->IsAlive())
                     continue;
+                if (bot->IsInCombat())
+                    continue;   // the next poll asks again while the way is open (MoveGroupBots)
+                LedgeTrack& track = _ledge[move.bot];
+                track.moved = true;
+                track.lastMoveMs = _clockMs;
                 if (move.up)
                 {
                     Position const landing(kLedgeLanding.x, kLedgeLanding.y, kLedgeLanding.z, kLedgeLanding.o);
@@ -1050,6 +1129,7 @@ public:
             _mutanus.Clear();
             _fragments = Fragments{};
             _hardMode = 0;
+            _hardModeSpent = false;
             _verdict = kVerdictNone;
             _naralexScene = false;
             for (uint32 id = 0; id < kBossCount; ++id)
@@ -1063,6 +1143,10 @@ public:
                     instance->ForceCreatureRespawn(spawn.guid);     // RB-20: a dead stock boss comes back
             if (!Alive(Naralex()))
                 instance->ForceCreatureRespawn(kNaralexSpawnGuid);
+            // R-1-FW m4, R-1-MU n3: Mutanus went without his end path (no evade, no death), so his dream and the
+            // swallow's phase never released: the backstop's sweep now, not at the next watch.
+            _gmDreamHold = false;
+            WakeEveryDreamer("gm-reset");
             MarkAllPlayers();
             DungeonKit::LogMechanic(kLogDungeon, "instance", "reset", "gm");
             SaveToDB();
@@ -1078,16 +1162,19 @@ public:
         uint32 _awakening = AWAKE_IDLE;
         Fragments _fragments;
         uint32 _hardMode = 0;
+        bool _hardModeSpent = false;    // s10 U8 B: stood down, the Fragments spent (MutanusHardModeLogic.h ReadSpent)
         uint32 _rareRoll = DungeonKit::Roll::Unrolled;
         uint32 _dreamLook = 0;
         // Per load / per pull
         ObjectGuid _mutanus;
         uint32 _verdict = kVerdictNone;
         uint32 _flightMs = 0;
-        // Set at Mutanus's DONE: D9's scene owns Naralex's stand state and his heroic exit from then until a restart.
+        // Set at Mutanus's DONE: D9's scene owns Naralex's stand state from then until a restart.
         bool _naralexScene = false;
         std::unordered_map<ObjectGuid, LedgeTrack> _ledge;
+        std::unordered_map<ObjectGuid, LedgeWays> _ledgeWays;     // by group
         std::vector<LedgeMove> _ledgeMoves;
+        bool _gmDreamHold = false;      // DATA_GM_DREAM_HOLD: a GM's dream outside a fight holds the backstop
     };
 
     InstanceScript* GetInstanceScript(InstanceMap* map) const override

@@ -155,7 +155,6 @@ namespace
         CHECK(TierOf(true, true) == Tier::HardMode && TierOf(false, true) == Tier::Normal);   // heroic only
         // the scene: the 10 s channel; Naralex's lines at 367900's pace
         CHECK(Tune::kRitualMs == 10000 && Tune::kNaralexPulledMs == 7000 && Tune::kNaralexFarewellMs == 14000);
-        CHECK(Tune::kNaralexLeaveMs > Tune::kNaralexFarewellMs);
     }
 
     void TestThorns()
@@ -167,7 +166,7 @@ namespace
         ThornCount const big = ThornsThisDream(Tier::Heroic, 1000);
         CHECK(big.count == Tune::kThornsCeiling && big.ceiling);
         CHECK(!ThornsThisDream(Tier::Heroic, Tune::kThornsCeiling - 6).ceiling);
-        // the ring: neighbours at least the spacing apart, never under 4 yd, every thorn inside the chamber
+        // the ring: neighbors at least the spacing apart, never under 4 yd, every thorn inside the chamber
         R::Arena const room = R::NaralexChamberArena();
         for (std::uint32_t n = 1; n <= Tune::kThornsCeiling; ++n)
         {
@@ -377,6 +376,14 @@ namespace
         CHECK(Has(text, "Condition::NearUnit(NPC_MUTANUS, Tune::kKeepAwayYd)"));
         CHECK(Has(text, "_dream.Describe(d);"));
         CHECK(Has(text, "d.dispels.emplace_back(uint32(SPELL_TERRIFY_FEAR)"));
+        // R-1-N M1: a bar that ended with neither hook is dropped before the gate (as Skum's CheckBoltBar)
+        CHECK(update.find("CheckBar();") < update.find("_bar.bar != Bar::None)\n            return;"));
+        std::string const check = Body(text, "void CheckBar()");
+        CHECK(Has(check, "me->FindCurrentSpellBySpellId(_bar.spell)") && Has(check, "RetryBar();"));
+        // R-1-MU B1: a despawn re-enters DropFromPile, so ClearPile swaps the pile out before it despawns anything
+        std::string const clear = Body(text, "void ClearPile(char const* why)");
+        CHECK(!clear.empty() && clear.find("pile.swap(_pile);") < clear.find("DespawnOrUnsummon"));
+        CHECK(Has(clear, ": pile)") && !Has(clear, ": _pile)"));
         // the ectoplasm corpses keep their loot: never on the summon list
         CHECK(Has(text, "if (summon->GetEntry() == NPC_NIGHTMARE_ECTOPLASM)\n            return;"));
         // the hard mode's hooks defined here (MutanusFight.h)

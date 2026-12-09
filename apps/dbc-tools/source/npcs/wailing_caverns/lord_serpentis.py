@@ -9,7 +9,7 @@ and the binding below. His texts, the pets' soothe emote and the twins' npc_spel
 rev_lord_serpentis_wailing_caverns.sql; S0's rev drops his stock SmartAI (rows 0-4).
 
 - 3673 Lord Serpentis: WP-S0's binding (boss_columns: boss_lord_serpentis_rework, SmartAI off, HealthModifier 46.19 =
-  20,001 on the level 20 paladin base 433, stun immunity 1972, INSTANCE_BIND with both assist flags, detection 12),
+  20,001 on the level 20 paladin base 433, stun immunity 1977, INSTANCE_BIND with both assist flags, detection 12),
   unchanged: the DamageModifier stays stock (s3.6). Heroic 220,000 is WP-H's override (gap 10: a guess).
 - 301790 Zephyra (wind serpent, CDI 2703), 301791 Ripclaw (raptor, CDI 2573; not the gear's look-only Ripclaw 301360),
   301792 Old Coil (great snake, CDI 25164): the Stable, summoned by him (the pull, 70%, 40%). Beasts of the Fang

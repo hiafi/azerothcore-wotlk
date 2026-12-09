@@ -15,7 +15,7 @@
  *                   Fragments, a confirm box, which arms the hard mode): a 10 s channel while he cannot be attacked,
  *                   Naralex thrashes, Mutanus tears out of the nightmare beside the bed (his stop). A wipe despawns him
  *                   and every add and gives the Disciple his gossip back. At his death Naralex wakes (his stock lines 3
- *                   to 5) and stays at his bed with the Disciple (normal; heroic he leaves after his lines).
+ *                   to 5) and stays at his bed with the Disciple (both difficulties, s10 U11 B).
  *   MU1 Naralex's Nightmare  a 2 s bar at 15 s and every 30 s: 3 / 6 Nightmare Thorns grow on dream Naralex
  *                   (heroic: +1 for every thing he has eaten, Nothing Wasted), the Disciple opens the red Nightmare
  *                   Portal by the bed (1 / 2 places, 10 s; a dream lasts up to 12 s) and one Nightmare Ectoplasm spills
@@ -286,8 +286,6 @@ namespace WailingCavernsMutanus
         std::uint32_t constexpr kNaralexPulledMs = 7000;    // his stock line 4, then 5 (367900's delays)
         std::uint32_t constexpr kNaralexFarewellMs = 14000;
         std::uint32_t constexpr kDiscipleAwakeMs = 3000;    // the Disciple's stock line 10
-        std::uint32_t constexpr kNaralexLeaveMs = 17000;    // heroic: Owl Form and gone (367900's 17 s)
-        std::uint32_t constexpr kNaralexAwaySec = 7 * 24 * 3600;
     }
 
     // Rule 81 (bosses at 20): no normal warning under 1.5 s; the ladder (30% at 1.5 s, 40% at 2 s).
@@ -306,7 +304,7 @@ namespace WailingCavernsMutanus
     static_assert(Tune::kThornsBase.heroic > Tune::kThornsBase.normal);
     static_assert(Tune::kLungeEveryMs.heroic < Tune::kLungeEveryMs.normal
         && Tune::kCrackEveryMs.heroic < Tune::kCrackEveryMs.normal);
-    // Bots: a thorn's held Soak lasts its use; two neighbouring Soaks never overlap.
+    // Bots: a thorn's held Soak lasts its use; two neighboring Soaks never overlap.
     static_assert(Tune::kThornSpacingYd > 2.f * Tune::kThornSoakYd);
     // Devour's reach and the keep-away are one number (s7 #10 A).
     static_assert(Tune::kKeepAwayYd == Tune::kDevourReachYd);
@@ -330,7 +328,7 @@ namespace WailingCavernsMutanus
         return { std::uint32_t(want), false };
     }
 
-    // The ring round the bed the thorns lie on: wide enough that neighbours stay kThornSpacingYd apart.
+    // The ring round the bed the thorns lie on: wide enough that neighbors stay kThornSpacingYd apart.
     inline float ThornRingRadius(std::uint32_t n)
     {
         if (n < 2)

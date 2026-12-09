@@ -4,7 +4,7 @@
  * 3.8 (his corridor), 3.9 drill row 3 and the user's rulings in section 10: #14 B (he stays faction 7, neutral: he
  * never aggroes, keeps path 273680 and the group opens the fight by attacking him), #26 B amended (the window "on his
  * back" is a stun on the stock turtle, CDI 5126, with V's stun stars SV 8538; no flip, no new model, no Zzz), #28 A
- * (stun immune, set 1972: the script holds him itself), #10 A (the bots' baiter stands on BM's LongestRay). Bound by
+ * (stun immune, set 1977: the script holds him itself), #10 A (the bots' baiter stands on BM's LongestRay). Bound by
  * apps/dbc-tools source/npcs/wailing_caverns/kresh.py (S0's binding); pure rules: KreshLogic.h.
  *
  *   KR1 Ancient Shell: damage taken -50% (heroic -75%) the whole fight but the window on his back.
@@ -433,7 +433,7 @@ struct boss_kresh_rework : public BossAI
         Talk(EMOTE_KR_FLIP);
         SetShell(false);
         me->CastSpell(me, SPELL_KR_FLIPPED, true);
-        // #26 B amended: the stunned state itself (no stun spell: he is stun immune, set 1972, and that set blocks
+        // #26 B amended: the stunned state itself (no stun spell: he is stun immune, set 1977, and that set blocks
         // player stuns only); his own Flipped look carries no stun mechanic, so nothing in the set strips it (rule 8).
         me->SetCombatMovement(false);
         me->GetMotionMaster()->Clear();

@@ -1,11 +1,21 @@
 -- Wailing Caverns build WP-S0, the skeleton (.agents/plans/wailing-caverns-build/wailing-caverns-build.HANDOFF.md
 -- s3.1, s3.2 item 11, s7 #13 A, #24 A, s10 #14 B, #27 A). The stock instance is replaced at load by
 -- modules/mod-dungeon-bosses src/WailingCaverns/instance_wailing_caverns_rework.cpp (same script name). The nine
--- bosses' bindings (ScriptName, AIName '', the normal HealthModifier, the stun immunity set 1972 in place of the stock
+-- bosses' bindings (ScriptName, AIName '', the normal HealthModifier, the immunity set 1977 below in place of the stock
 -- -93, INSTANCE_BIND with both assist flags, detection 12), the Disciple's and Naralex's scripts and the Disciple's
 -- template menu are apps/dbc-tools rows (source/npcs/wailing_caverns/<boss>.py, boss_columns: one owner per column),
 -- as are the instance's creatures 301750-301754 and the shared spells 219401-219404. Kresh keeps faction 7 (s10 #14 B:
 -- no faction change here).
+
+-- The bosses' immunity set (HANDOFF s10 U7 B: fear, horror and stun; the user kept the stock -93's horror immunity):
+-- the kit's 1972 (-229 + STUN) plus HORROR. A new row, since 1972 has 353 other users (SELECT 2026-12-09); 1977 is the
+-- next free id (live max 1976, Dire Maul's Guard Fengus; no pending SQL names 1977). No stock row matches: 679, 1557
+-- and 1733 carry the same mask but add Effects or Auras. Every reworked Wailing Caverns boss uses it (normal and,
+-- through the heroic copy, heroic: source/npcs/wailing_caverns/_common.py IMMUNITY_WC_BOSS).
+DELETE FROM `creature_immunities` WHERE `ID` = 1977;
+INSERT INTO `creature_immunities` (`ID`, `SchoolMask`, `DispelTypeMask`, `MechanicsMask`, `Effects`, `Auras`,
+    `ImmuneAoE`, `ImmuneChain`, `Comment`) VALUES
+(1977, 0, 0, 1234599078, '', '', 0, 0, 'Wailing Caverns bosses: 1972 (-229 + STUN) + HORROR, mech=0x24CB3E53');
 
 -- The stock SmartAI the rework scripts in C++, so no boss WP deletes it again (rule 9, RB-6; SELECT 2026-12-08, FS
 -- 2.4 and 2.8): Mutanus 3654 (rows 0-6: the walk to the bed, Naralex's Nightmare, Terrify, Thundercrack, the two death
@@ -68,7 +78,7 @@ INSERT INTO `gossip_menu_option` (`MenuID`, `OptionID`, `OptionIcon`, `OptionTex
     `BoxBroadcastTextID`, `VerifiedBuild`) VALUES
 (5300061, 0, 0, 'Wake him.', 0, 1, 1, 0, 0, 0, 0, '', 0, 0),
 (5300061, 1, 0, 'Wake him all at once.', 0, 1, 1, 0, 0, 0, 0,
-    'Wake him all at once? Mutanus fights as Wake Him All at Once (heroic hard mode) until he falls. No way back.',
+    'Wake him all at once (heroic hard mode)? After a wipe the Disciple can stand it down; the Fragments stay spent.',
     0, 0);
 
 -- The shared GO templates (section 3.3, s7 #27 A): the lords' Dream Portal 301540 (V's GODI 90071, the green

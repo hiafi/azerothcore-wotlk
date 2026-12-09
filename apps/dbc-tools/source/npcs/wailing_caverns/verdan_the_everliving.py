@@ -6,7 +6,7 @@ s3.6, s3.8, s7 #10 A, #23 A, #28 A, #29 A; build spec docs/dungeons/wailing-cave
 (S:1417-1577, Build spec 1550-1570; rulings 49-53).
 
 - 5775 Verdan the Everliving: WP-S0's binding as written (boss_verdan_the_everliving_rework, SmartAI off, the S0 rev
-  drops his stock row 0, Grasping Vines 8142; HealthModifier 70.25 for 34,001 on 484; immunity set 1972; detection
+  drops his stock row 0, Grasping Vines 8142; HealthModifier 70.25 for 34,001 on 484; immunity set 1977; detection
   12; the stock DamageModifier 7.5 and BaseAttackTime 3500 left alone). His swing (ruling 51, s7 #29 A: a 3 s swing of
   about 12% / 25% of the tank row) and his 60% run speed are the script's on both difficulties (ApplySwing solves the
   weapon range for the template's DamageModifier; DungeonKit::SetRunSpeedPct), so neither this binding nor WP-H's

@@ -34,8 +34,9 @@ src/WailingCaverns/WailingCavernsRework.h; ids.yaml reservation `wailing_caverns
   reservation (218560-218659, 301360-301364) is source/items/wailing_caverns*.py (never edited by the build).
 
 All nine bosses are bound by S0 (each boss's file above, with boss_columns: the script, SmartAI off, the normal
-HealthModifier, the stun immunity set 1972 in place of the stock -93, INSTANCE_BIND with both assist flags, detection
-12); the S0 rev (data/sql/updates/pending_db_world/rev_skeleton_wailing_caverns.sql) drops their stock SmartAI rows.
+HealthModifier, the immunity set IMMUNITY_WC_BOSS 1977 in place of the stock -93, INSTANCE_BIND with both assist flags,
+detection 12); the S0 rev (data/sql/updates/pending_db_world/rev_skeleton_wailing_caverns.sql) drops their stock SmartAI
+rows.
 
 New boss-kit combat adds that WP-H lists in source/world/dungeons/wailing_caverns.py's `extra=` get their heroic
 template in the same run; their full creature_template() row names that heroic entry itself: `difficulty_entry_1` =
@@ -64,6 +65,13 @@ from lib.dsl.dungeon_kit import (  # noqa: F401 - re-exported for the boss files
     self_visual,
     timer_aura,
 )
+
+# The bosses' immunity set (HANDOFF s10 U7 B: fear, horror and stun; the stock -93 was fear and horror): the kit's
+# IMMUNITY_BOSS_STUN 1972 (-229 + STUN) plus HORROR, a new creature_immunities row because 1972 has other users. The S0
+# rev (data/sql/updates/pending_db_world/rev_skeleton_wailing_caverns.sql) inserts it; dbc-tools has no
+# creature_immunities table. lib/test_wailing_caverns_npcs.py pins the row's mask against this one.
+IMMUNITY_WC_BOSS = 1977
+IMMUNITY_WC_BOSS_MECHANICS = 1217821862 | (1 << 24)     # 1972's MechanicsMask + MECHANIC_HORROR (1 << mechanic)
 
 # The Wailing Caverns' factions (SELECT 2026-12-08, FS 2.1): 270 the Fang lords, the rare, Mutanus and the Deviates;
 # 14 Skum, the Ectoplasms, Mad Magglish; 7 Kresh (neutral to everyone, kept: s10 #14 B); 35 the Disciple and Naralex.
@@ -181,15 +189,16 @@ def boss_columns(script_name: str, health_modifier: float, *, damage_modifier: f
                  **more) -> dict:
     """The normal-row columns WP-S0's skeleton sets on every reworked boss (handoff s3.2 item 11, s4.1 row S0): the
     C++ script, SmartAI off (the stock smart_scripts rows are dropped by the S0 rev), the normal HealthModifier of s3.6
-    (WailingCavernsRework.h `HealthModifier`), the kit's stun immunity set 1972 (s7 #28 A; the stock set -93 replaced,
-    Kresh's empty set too), INSTANCE_BIND with both assist flags, and detection range 12. The DamageModifier stays
-    stock (s3.6: the stock tank hits on normal) unless `damage_modifier` is given. The faction is never touched (Kresh
-    stays 7, s10 #14 B). `more` adds or overrides columns."""
+    (WailingCavernsRework.h `HealthModifier`), the immunity set IMMUNITY_WC_BOSS (fear, horror and stun: s7 #28 A
+    widened by s10 U7 B; the stock set -93 replaced, Kresh's empty set too), INSTANCE_BIND with both assist flags,
+    and detection range 12. The DamageModifier stays stock (s3.6: the stock tank hits on normal) unless
+    `damage_modifier` is given. The faction is never touched (Kresh stays 7, s10 #14 B). `more` adds or overrides
+    columns."""
     columns = {
         'ScriptName': script_name,
         'AIName': '',
         'HealthModifier': health_modifier,
-        'CreatureImmunitiesId': IMMUNITY_BOSS_STUN,
+        'CreatureImmunitiesId': IMMUNITY_WC_BOSS,
         'flags_extra': BOSS_FLAGS_EXTRA,
         'detection_range': BOSS_DETECTION_RANGE,
     }

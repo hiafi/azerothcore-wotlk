@@ -156,6 +156,37 @@ namespace
         CHECK(StampedePeriod(false, 20.f, 0) == 10000);
         CHECK(StampedePeriod(true, 20.f, 0) == 10000);
         CHECK(StampedePeriod(true, 80.f, 2) < 15000);
+        // R-1-S m3: under 25% the due Stampede is pulled in to one Cornered period at once; a nearer one stands
+        CHECK(CorneredDue(41000, 21000, 10000) == 31000);
+        CHECK(CorneredDue(25000, 21000, 10000) == 25000);
+        CHECK(CorneredDue(31000, 21000, 10000) == 31000);
+    }
+
+    // U6 B (2026-12-09): heroic walls drop two stalagmites per impact.
+    void TestStalactitesPerImpact()
+    {
+        CHECK(Tune::kStalactitesPerImpact == 2);
+        CHECK(Tune::kStalactitesPerImpact * 2 < Tune::kStalagmiteCeiling);
+        std::string const cpp = ReadSource("../src/WailingCaverns/boss_skum_rework.cpp");
+        CHECK(cpp.find("for (uint32 n = 0; n < Tune::kStalactitesPerImpact; ++n)\n"
+            "                DropStalactite(\"wall\");") != std::string::npos);
+    }
+
+    // R-1-S M2, m3, m6 and n2 on the source: the park never follows the run; Cornered checked every tick before the
+    // Stampede; the no-lane line once a cycle; the spell hooks chain to BossAI.
+    void TestSourceFixes()
+    {
+        std::string const cpp = ReadSource("../src/WailingCaverns/boss_skum_rework.cpp");
+        CHECK(cpp.find("Vec2 const skum = _run.phase != RunPhase::None ? _run.lane.from : DungeonKit::PlaneOf(me);")
+            != std::string::npos);
+        std::size_t const update = cpp.find("void UpdateAI(uint32 diff) override");
+        CHECK(update != std::string::npos);
+        CHECK(cpp.find("CheckCornered();", update) < cpp.find("StampedeMayStart(FloorActive())", update));
+        CHECK(cpp.find("_cornered = false;") != std::string::npos);
+        CHECK(cpp.find("if (!_noLaneLogged)") < cpp.find("Log(\"stampede-no-lane\""));
+        CHECK(cpp.find("_noLaneLogged = false;") != std::string::npos);
+        CHECK(cpp.find("BossAI::OnSpellCast(spell);") != std::string::npos);
+        CHECK(cpp.find("BossAI::OnSpellFailed(spell);") != std::string::npos);
     }
 
     void TestRoomAndLanes()
@@ -344,6 +375,8 @@ int main()
     TestTeachingTier();
     TestStaticMeter();
     TestCharged();
+    TestStalactitesPerImpact();
+    TestSourceFixes();
     TestRoomAndLanes();
     TestChains();
     TestFloorCellsAndPicks();

@@ -6,12 +6,12 @@ Checks:
   - the spells sit in Kresh's slice (219520-219533 of 219520-219559) and KreshLogic.h names the same ids at the same
     offsets and the same count;
   - the shell is -50% / -75% taken and the window +100%, both with no mechanic and no dispel (his stun immunity set
-    1972 never strips them, s10 #26 B amended), at the header's numbers; the window's look is V's stun stars;
+    1977 never strips them, s10 #26 B amended), at the header's numbers; the window's look is V's stun stars;
   - the bars (the 2.5 s wind-up, the 1.5 s leg, the 2 s spin) are the header's times, not kickable, and the spin is
     usable while he is held stunned; the lane, spin and churn hits are resolve copies; the quake and the bite are
     script hits that ignore caster modifiers, the bite melee class;
   - Unbroken stacks to the header's aura limit; the looks carry WP-V's KR_ ids;
-  - the boss's binding is S0's (boss_kresh_rework, SmartAI off, immunity 1972, no faction: he stays 7, s10 #14 B, no
+  - the boss's binding is S0's (boss_kresh_rework, SmartAI off, immunity 1977, no faction: he stays 7, s10 #14 B, no
     DamageModifier);
   - the SQL rev writes his four boss emotes (groups 0-3, type 41, 13 values a row) and touches no faction, path or
     SmartAI.
@@ -56,7 +56,7 @@ RESOLVE = "spell_boss_mechanics_resolve"
 ATTR0_NO_IMMUNITIES = 0x20000000
 ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
 ATTR5_ALLOW_WHILE_STUNNED = 0x00000008
-IMMUNITY_BOSS_STUN = 1972
+IMMUNITY_BOSS_STUN = 1977
 CREATURE_TEXT_COLUMNS = 13          # SELECT 2026-12-08 (information_schema)
 
 
@@ -159,7 +159,7 @@ class KreshDeclarationTest(unittest.TestCase):
         self.assertEqual(int(_value(e, "base_points")) + int(_value(e, "die_sides")),
                          int(_header_number("kFlippedTakenPct")))
         self.assertEqual(int(flipped["duration_ms"]), int(_header_number("kFlipMs")))
-        self.assertEqual(int(flipped.get("mechanic") or 0), 0)        # never a stun: set 1972 would strip it
+        self.assertEqual(int(flipped.get("mechanic") or 0), 0)        # never a stun: set 1977 would strip it
         self.assertEqual(int(flipped.get("dispel") or 0), 0)
         self.assertEqual(_raw(flipped, "SpellVisualID_1"), _visual("KR_STUN"))
 

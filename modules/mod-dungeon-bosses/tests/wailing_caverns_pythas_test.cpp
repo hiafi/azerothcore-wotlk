@@ -426,6 +426,14 @@ namespace
         CHECK(Has(text, "OnBossPull(me, kKey);"));
         // never Healing Touch (ruling 35), never a WRONG look (s3.10)
         CHECK(!Has(text, "HEALING_TOUCH") && !Has(text, "15199") && !Has(text, "12437"));
+        // R-1-S M1 / R-1-N M1: a bar that ended with neither hook is cleared every tick before the bar gate
+        std::size_t const tick = text.find("void UpdateAI(uint32 diff) override");
+        std::size_t const lost = text.find("CheckBar();", tick);
+        CHECK(lost != std::string::npos);
+        CHECK(lost < text.find("if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None || _leap.flying "
+            "|| _leap.waiting)", tick));
+        CHECK(Has(text, "if (_bar.bar == Bar::None || me->FindCurrentSpellBySpellId(_bar.spell))"));
+        CHECK(Has(text, "\"bar-lost\""));
     }
 }
 

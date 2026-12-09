@@ -146,7 +146,9 @@ namespace
     }
 
     // A GM's dream outside a fight (KT-WC request 6): no owner DreamWorld, so the auras are registered here for the
-    // kit's sweeps and StripDream, and the wake is the owner-free strip.
+    // kit's sweeps and StripDream, and the wake is the owner-free strip. Enter holds the instance's dream backstop
+    // (DATA_GM_DREAM_HOLD, R-1-FW m4) and wake releases it: the backstop then wakes any other dreamer at its next watch
+    // unless a fight runs.
     Player* DreamTarget(ChatHandler* handler)
     {
         Player* target = handler->getSelectedPlayer();
@@ -171,6 +173,7 @@ namespace
             return true;
         }
         uint32 const overlay = DreamOverlayOf(instance->GetData(DATA_DREAM_LOOK));
+        instance->SetData(DATA_GM_DREAM_HOLD, 1);
         target->CastSpell(target, SPELL_DREAMING, true);
         target->CastSpell(target, overlay, true);
         handler->PSendSysMessage("{} dreaming {} (overlay {}, phase {}); `.dbtest wailing dream wake` to leave",
@@ -180,10 +183,12 @@ namespace
 
     bool HandleDreamWake(ChatHandler* handler)
     {
-        if (!WailingCavernsTest::GmInstance(handler))
+        InstanceScript* instance = WailingCavernsTest::GmInstance(handler);
+        if (!instance)
             return false;
         Player* target = DreamTarget(handler);
         DungeonKit::RegisterDreamAuras(SPELL_DREAMING, { kDreamOverlays.begin(), kDreamOverlays.end() });
+        instance->SetData(DATA_GM_DREAM_HOLD, 0);
         bool const woke = DungeonKit::StripDream(target, "gm");
         handler->PSendSysMessage("{} {} (phase {})", target->GetName(), woke ? "woken" : "was not dreaming",
             target->GetPhaseMask());

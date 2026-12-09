@@ -376,6 +376,7 @@ struct boss_mutanus_the_devourer_rework : public BossAI, public WailingCavernsMu
         if (!fighting || !me->IsAlive())
             return;
 
+        CheckBar();
         if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)
             return;
         Bar const next = NextBar(!_swallowed && _now >= _nightmareAt, !_swallowed && _now >= _devourAt,
@@ -411,13 +412,30 @@ struct boss_mutanus_the_devourer_rework : public BossAI, public WailingCavernsMu
     }
 
     // No bar of his can be interrupted (InterruptFlags 0); if one fails anyway (a death, a charm) its registry shape
-    // is cancelled and the bar is tried again in a second (rule 15).
+    // is canceled and the bar is tried again in a second (rule 15).
     void OnSpellFailed(SpellInfo const* spell) override
     {
         BossAI::OnSpellFailed(spell);
         if (!spell || !_engaged || _bar.bar == Bar::None || spell->Id != _bar.spell || !me->IsAlive())
             return;
         LogMu("bar-failed", Acore::StringFormat("bar={}", BarName(_bar.bar)));
+        RetryBar();
+    }
+
+    // A bar whose cast ended with neither hook (Spell::_cast's CheckCast failing at completion, Spell::update's
+    // cancel): without this the gate in UpdateAI would hold every later bar and his melee for the pull (R-1-N M1, as
+    // Skum's CheckBoltBar). Treated as a failed bar.
+    void CheckBar()
+    {
+        if (_bar.bar == Bar::None || me->FindCurrentSpellBySpellId(_bar.spell))
+            return;
+        LogMu("bar-lost", Acore::StringFormat("bar={} (the cast ended without landing)", BarName(_bar.bar)));
+        RetryBar();
+    }
+
+    // The failed bar's shape canceled and the bar tried again in a second.
+    void RetryBar()
+    {
         if (_bar.shape)
             Mechanic::Cancel(me, _bar.shape);
         switch (_bar.bar)
@@ -710,7 +728,7 @@ private:
             me->InterruptNonMeleeSpells(false);
         me->SetEmoteState(EMOTE_ONESHOT_NONE);
         if (was != Bar::None)
-            LogMu("bar-cancelled", Acore::StringFormat("bar={} why={}", BarName(was), why));
+            LogMu("bar-canceled", Acore::StringFormat("bar={} why={}", BarName(was), why));
     }
 
     void StartBar(Bar bar)
@@ -1194,10 +1212,15 @@ private:
         return true;
     }
 
+    // Take the pile out before despawning: a TempSummon's despawn calls SummonedCreatureDespawn -> DropFromPile
+    // synchronously, which would erase the node this loop stands on (R-1-MU B1). DropFromPile then finds nothing.
     void ClearPile(char const* why)
     {
+        std::map<ObjectGuid, PileUnit> pile;
+        pile.swap(_pile);
+        _eatAt.clear();
         uint32 n = 0;
-        for (auto const& [guid, unit] : _pile)
+        for (auto const& [guid, unit] : pile)
         {
             if (unit.keepAway)
                 Mechanic::Cancel(me, unit.keepAway);
@@ -1208,8 +1231,6 @@ private:
                     ++n;
                 }
         }
-        _pile.clear();
-        _eatAt.clear();
         if (n)
             LogMu("pile-cleared", Acore::StringFormat("why={} units={}", why, n));
     }

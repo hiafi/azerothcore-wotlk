@@ -8,7 +8,7 @@ helpers 301775-301777 and the binding below. His texts and the two Lightning Rod
 rev_lord_pythas_wailing_caverns.sql; S0's rev drops his stock SmartAI (Healing Touch is removed: ruling 35).
 
 - 3670 Lord Pythas: WP-S0's binding (boss_columns: boss_lord_pythas_rework, SmartAI off, HealthModifier 62.36 = 27,002
-  on the level 20 paladin base 433, stun immunity 1972, INSTANCE_BIND with both assist flags, detection 12), unchanged:
+  on the level 20 paladin base 433, stun immunity 1977, INSTANCE_BIND with both assist flags, detection 12), unchanged:
   the DamageModifier and the 2 s swing stay stock (s3.6; his swing is the storm's clock). Heroic 380,000 is WP-H's
   override.
 - 301775 Rod Anchor: the planted rod's foot in the waking world (phase 1): the rod's orbs (219633), the strike looks and

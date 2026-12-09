@@ -317,6 +317,7 @@ struct boss_lord_pythas_rework : public BossAI
             return;
 
         UpdateLeapFlight();
+        CheckBar();     // R-1-S M1 / R-1-N M1: a bar that ended with no hook is cleared before the gate
         if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None || _leap.flying || _leap.waiting)
             return;
         Bar const next = NextBar(_heroic, _now >= _slumberAt, _now >= _clapAt, _now >= _eyeAt);
@@ -352,13 +353,30 @@ struct boss_lord_pythas_rework : public BossAI
     }
 
     // No bar of his can be interrupted (InterruptFlags 0); if one fails anyway (a death, a charm) its registry shape
-    // is cancelled and the bar is tried again in a second.
+    // is canceled and the bar is tried again in a second.
     void OnSpellFailed(SpellInfo const* spell) override
     {
         BossAI::OnSpellFailed(spell);
         if (!spell || !_engaged || _bar.bar == Bar::None || spell->Id != _bar.spell || !me->IsAlive())
             return;
         LogPy("bar-failed", Acore::StringFormat("bar={}", BarName(_bar.bar)));
+        DropBar();
+    }
+
+    // R-1-N M1: a bar can end with neither OnSpellCast nor OnSpellFailed (Spell::_cast re-runs CheckCast at the bar's
+    // end and only finishes on a failure; every bar of his is on himself, so this is a guard, not a known path). A bar
+    // with no cast of its spell running is lost: handled as a failed one.
+    void CheckBar()
+    {
+        if (_bar.bar == Bar::None || me->FindCurrentSpellBySpellId(_bar.spell))
+            return;
+        LogPy("bar-lost", Acore::StringFormat("bar={} (the cast ended without landing)", BarName(_bar.bar)));
+        DropBar();
+    }
+
+    // A failed or lost bar: its registry shape canceled, the bar tried again in a second.
+    void DropBar()
+    {
         if (_bar.shape)
             Mechanic::Cancel(me, _bar.shape);
         switch (_bar.bar)

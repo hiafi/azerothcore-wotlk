@@ -8,12 +8,13 @@
  *   The instance (S0) owns Idle -> Flying -> Waiting (the Disciple's Owl Form flight to the ritual spot, its watchdog,
  *   the reload rule, his placing and Naralex's restore after a restart) and writes Done at Mutanus's DONE.
  *   This file owns Waiting -> Ritual -> Fight: the Waiting menu (5300061: option 0 "Wake him." while the hard mode flag
- *   is off; option 1 "Wake him all at once." on heroic at four Fragments, its confirm box, never to a bot: rule 34),
+ *   is off; option 1 "Wake him all at once." on heroic at four Fragments, its confirm box, never to a bot: rule 34;
+ *   after a wipe with the flag armed D9H's "Stand down" with its box, s10 U8 B, never to a bot or in combat),
  *   the 10 s channel (219403, the 6271 copy) while he cannot be attacked, Naralex thrashing (his stock emotes 0 and 1),
  *   Mutanus summoned at his stop beside the bed and sent at the chamber's players (ACTION_EMERGE). The wipe is
  *   Mutanus's (he despawns and writes Waiting); the Disciple's look follows the state (his gossip back, attackable
- *   again). At Mutanus's death Naralex says his stock lines 3 to 5 and stays awake at his bed (normal: the Waking
- *   Naralex ender); heroic he takes Owl Form and leaves after his lines (S0's restore keeps him away).
+ *   again). At Mutanus's death Naralex says his stock lines 3 to 5 and stays awake at his bed on both difficulties
+ *   (s10 U11 B; the Waking Naralex ender on normal only: the quest NPCs are normal only).
  *
  * What the Disciple's AI keeps (NaralexAwakening.h): in Idle and Flying it never moves him or changes his flags; it
  * never evades him off the ritual spot and never despawns him; his stock group 0 is the instance's to say.
@@ -25,6 +26,8 @@
 #include "GossipDef.h"
 #include "InstanceScript.h"
 #include "Map.h"
+#include "MutanusFight.h"
+#include "MutanusHardModeLogic.h"
 #include "MutanusLogic.h"
 #include "NaralexAwakening.h"
 #include "Player.h"
@@ -48,6 +51,9 @@ namespace
 
     uint32 constexpr kActionWake = GOSSIP_ACTION_INFO_DEF + 1;
     uint32 constexpr kActionWakeAll = GOSSIP_ACTION_INFO_DEF + 2;
+    // D9H's stand-down (s10 U8 B), built here: the engine runs this AI's sGossipHello after the script hooks.
+    uint32 constexpr kActionStandDown = GOSSIP_ACTION_INFO_DEF + WailingCavernsWakeAll::kActionStandDownOffset;
+    static_assert(kActionWakeAll == GOSSIP_ACTION_INFO_DEF + WailingCavernsWakeAll::kActionWakeAllOffset);
 
     void LogScene(char const* mechanic, std::string const& detail = {})
     {
@@ -119,6 +125,10 @@ struct npc_disciple_of_naralex_rework : public ScriptedAI
             if (o.all)
                 AddGossipItemFor(player, kGossipMenuWaiting, kGossipOptionWakeAll, GOSSIP_SENDER_MAIN,
                     kActionWakeAll);
+            // After a wipe with the hard mode armed: stand it down (never to a bot or in combat; a confirm box).
+            if (StandDownOfferedNow(me, player))
+                AddGossipItemFor(player, GOSSIP_ICON_CHAT, std::string(WailingCavernsWakeAll::kStandDownText),
+                    GOSSIP_SENDER_MAIN, kActionStandDown, std::string(WailingCavernsWakeAll::kStandDownBox), 0, false);
         }
         SendGossipMenuFor(player, text, me->GetGUID());
     }
@@ -148,6 +158,17 @@ struct npc_disciple_of_naralex_rework : public ScriptedAI
                 return;
             }
             StartRitual(player, true, "gossip-all");
+        }
+        else if (action == kActionStandDown)
+        {
+            // Rule 34 / U8 B: never a bot (never shown one either), never in combat, only while it is offered.
+            if (!StandDownOfferedNow(me, player))
+            {
+                LogScene("stand-down-refused", Acore::StringFormat("player={} bot={}", player->GetName(),
+                    IsBotPlayer(player) ? 1 : 0));
+                return;
+            }
+            StandDownHardMode(me, player, "gossip");
         }
     }
 
@@ -256,7 +277,8 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Naralex (3679): asleep until Mutanus dies, then his stock lines 3 to 5 (367900's timing) and awake at his bed
+// Naralex (3679): asleep until Mutanus dies, then his stock lines 3 to 5 (367900's timing) and awake at his bed (both
+// difficulties, s10 U11 B)
 // ---------------------------------------------------------------------------------------------------------------------
 struct npc_naralex_rework : public ScriptedAI
 {
@@ -305,20 +327,10 @@ struct npc_naralex_rework : public ScriptedAI
         {
             ++_step;
             Talk(SAY_NARALEX_FAREWELL);
-            if (!_heroic)
-            {
-                _scene = false;     // normal: he stays awake at his bed (the Waking Naralex ender, s7 #32 A)
-                LogScene("naralex-stays");
-            }
-        }
-        if (_step == 3 && _heroic && _sceneMs >= Tune::kNaralexLeaveMs)
-        {
-            // Heroic: he leaves (S0's restore keeps him away after a restart: NaralexRestored ABSENT).
-            ++_step;
+            // He stays awake at his bed on both difficulties (s10 U11 B; the Waking Naralex ender on normal only,
+            // s7 #32 A: the quest NPCs are normal only). S0's restore keeps him so after a restart (NaralexRestored).
             _scene = false;
-            me->AddAura(SPELL_DISCIPLE_OWL_FORM, me);
-            me->DespawnOrUnsummon(Milliseconds(1500), Seconds(Tune::kNaralexAwaySec));
-            LogScene("naralex-leaves", "heroic");
+            LogScene("naralex-stays", Acore::StringFormat("heroic={}", _heroic ? 1 : 0));
         }
     }
 
@@ -328,6 +340,36 @@ private:
     bool _scene = false;
     bool _heroic = false;
 };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The stand-down (MutanusFight.h; s10 U8 B): the Disciple's option above and D9H's `.dbtest wailing wakeall standdown`
+// ---------------------------------------------------------------------------------------------------------------------
+namespace WailingCavernsMutanus
+{
+    bool StandDownOfferedNow(Creature const* disciple, Player const* player)
+    {
+        InstanceScript* instance = disciple ? WailingInstance(disciple) : nullptr;
+        if (!instance || !player)
+            return false;
+        return WailingCavernsWakeAll::StandDownOffered(DungeonKit::IsHeroicMap(disciple),
+            instance->GetData(DATA_HARD_MODE), AwakeningStateOf(disciple), SlotState(instance, BOSS_MUTANUS),
+            IsBotPlayer(player), player->IsInCombat());
+    }
+
+    bool StandDownHardMode(Creature* disciple, Player* who, char const* how)
+    {
+        InstanceScript* instance = disciple ? WailingInstance(disciple) : nullptr;
+        if (!instance)
+            return false;
+        instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);
+        bool const off = instance->GetData(DATA_HARD_MODE) == 0;
+        bool const bot = who && IsBotPlayer(who);
+        DungeonKit::LogMechanic(kLogDungeon, "wakeall", "stand-down", Acore::StringFormat("player={} bot={} how={} "
+            "off={} fragments={} wake-all-offered-again={}", who ? who->GetName() : "-", bot ? 1 : 0, how,
+            off ? 1 : 0, instance->GetData(DATA_FRAGMENT_COUNT), HardModeOfferedNow(disciple) ? 1 : 0));
+        return off;
+    }
+}
 
 void AddSC_npc_naralex_awakening_rework()
 {

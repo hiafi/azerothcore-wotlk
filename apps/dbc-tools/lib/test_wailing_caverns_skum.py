@@ -246,7 +246,7 @@ class SkumTest(unittest.TestCase):
         self.assertEqual(len(self.edits), 1)
         row = self.edits[0]
         self.assertEqual(row["ScriptName"], "boss_skum_rework")
-        self.assertEqual(int(row["CreatureImmunitiesId"]), 1972)
+        self.assertEqual(int(row["CreatureImmunitiesId"]), 1977)    # U7 B: IMMUNITY_WC_BOSS (F-1a)
         self.assertNotIn("faction", row)
         self.assertIn("RegisterDungeonReworkCreatureAI(boss_skum_rework,", self.script)
         self.assertIn('RegisterBoss("skum",', self.script)

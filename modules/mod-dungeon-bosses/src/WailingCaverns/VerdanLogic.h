@@ -133,6 +133,10 @@ namespace WailingCavernsVerdan
         // their circles, each with a Spot inside his reach in front of him (the bots' "Bait with an eligibility set",
         // S:1539). 0 turns it off: the circles land wherever the named stand.
         std::uint32_t constexpr kVineMarkLeadMs = 3000;
+        // R-1-S m4: the marks (and their Spots in his front) never open while a Slam or an Earthshaker winds up or is
+        // due to start inside the lead: they wait for the blow to land (about 6 s clear follow), at most this long,
+        // then mark anyway (logged). The vines' 12 s cadence keeps its plan (the wait is under half a period).
+        std::uint32_t constexpr kVineMarkDeferMaxMs = 6000;
 
         // Overgrowth. Normal: a stack every 20 s and one a catch, cap 8. Heroic: no cap; a vine gives one as it takes
         // root and one every 10 s it lives, a catch one; nothing from time alone.
@@ -188,6 +192,11 @@ namespace WailingCavernsVerdan
         static_assert(kVinesRootMs <= 2000, "the root is 2 s (S:1458)");
         static_assert(kSwingMs + kSlamWindupMs + kAfterSlamSwingMs == 8000, "a swing, then a slam, every 8 s");
         static_assert(kVineMarkLeadMs < kVinesFirstMs, "the first mark comes after the pull");
+        static_assert(kVineMarkDeferMaxMs <= kVinesEveryMs / 2, "a held mark never shifts the vines' cadence");
+        static_assert(kVineMarkLeadMs + kVinesWarnMs <= kAfterSlamSwingMs + kSwingMs,
+            "a mark opened at a blow's landing ends, circles included, before the next wind-up");
+        // R-1-S m5: the drag's landing tries bearings this far apart round the line to the dragged player.
+        float constexpr kDragBearingStepDeg = 30.f;
     }
 
     // A beat's next due time: never starved (rule 11, RB-17).
@@ -460,17 +469,43 @@ namespace WailingCavernsVerdan
         return std::nullopt;
     }
 
-    // The drag's landing: `standYd` from him toward the dragged player, stepping in to 1 yd, else his own spot.
-    inline Vec2 DragLanding(Vec2 apex, Vec2 player, float standYd)
+    // The drag's landing (rule 80, R-1-S m5): `standYd` from him toward the dragged player, stepping in to 1 yd; then
+    // the same on bearings 30 degrees either side of it, out to behind him. Every candidate is a SpotOk one (his
+    // floor, 3 yd off its edge and the east rim, 6 yd off the shaft mouth). None: nullopt (the caller skips the pull).
+    inline std::optional<Vec2> DragLanding(Vec2 apex, Vec2 player, float standYd)
     {
-        float const bearing = DungeonKit::BearingTo(apex, player);
-        for (float d = std::max(1.f, standYd); d >= 1.f - 1e-3f; d -= 1.f)
+        float const toward = DungeonKit::BearingTo(apex, player);
+        float const step = Tune::kDragBearingStepDeg * DungeonKit::kPi / 180.f;
+        int const sides = int(std::lround(180.f / Tune::kDragBearingStepDeg));
+        for (int k = 0; k <= 2 * sides; ++k)
         {
-            Vec2 const p = DungeonKit::Advance(apex, bearing, d);
-            if (LandingOk(p))
-                return p;
+            int const slot = (k % 2 == 1) ? (k + 1) / 2 : -(k / 2);
+            float const bearing = toward + float(slot) * step;
+            for (float d = std::max(1.f, standYd); d >= 1.f - 1e-3f; d -= 1.f)
+            {
+                Vec2 const p = DungeonKit::Advance(apex, bearing, d);
+                if (SpotOk(p))
+                    return p;
+            }
         }
-        return apex;
+        return std::nullopt;
+    }
+
+    // R-1-S m4: ms until the next Slam or Earthshaker starts its wind-up. A wind-up under way or a refused blow
+    // waiting for its retry is now (0); else the swing timer, plus one swing when the next attack is a plain swing
+    // (the cadence alternates). A target out of his reach only delays it, so the estimate errs early, never late.
+    constexpr std::uint32_t MsToNextBlow(std::uint32_t attacks, std::uint32_t attackTimerMs, bool windingUp,
+        bool retryPending)
+    {
+        if (windingUp || retryPending)
+            return 0;
+        return BlowOf(attacks + 1) == Blow::Swing ? attackTimerMs + Tune::kSwingMs : attackTimerMs;
+    }
+
+    // The marks may open now: their whole lead fits before the next wind-up, or they have waited the longest allowed.
+    constexpr bool VineMarkMayOpen(std::uint32_t msToNextBlow, std::uint32_t heldMs)
+    {
+        return msToNextBlow >= Tune::kVineMarkLeadMs || heldMs >= Tune::kVineMarkDeferMaxMs;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

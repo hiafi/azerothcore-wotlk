@@ -398,7 +398,7 @@ class DeclarationTest(unittest.TestCase):
         common = _load_common()
         self.assertEqual(common.BOSS_FLAGS_EXTRA, 0x00000001 | 0x02000000 | 0x04000000)
         self.assertEqual(common.BOSS_DETECTION_RANGE, 12.0)
-        self.assertEqual(common.IMMUNITY_BOSS_STUN, 1972)
+        self.assertEqual(common.IMMUNITY_WC_BOSS, 1977)   # s10 U7 B: fear, horror and stun (1972 + HORROR)
 
     def test_the_finder_exclusion_is_dropped_for_this_map_only(self):
         """handoff 7 #6 A: `lfg_exclude(43)` is gone (the prune pass emits the DELETE of its `disables` row); the
@@ -642,14 +642,14 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(int(row["lootid"]), lootid)
                 self.assertEqual(int(row["KillCredit1"]), 0)
                 self.assertNotIn(boss, normal_rows)  # a stock row: edited by creature_template_columns() only
-        # every reworked boss keeps the kit's columns on heroic: the stun immunity set 1972, both assist flags and
-        # detection range 12 (S0's boss_columns)
+        # every reworked boss keeps the kit's columns on heroic: the immunity set 1977 (fear, horror and stun, s10
+        # U7 B), both assist flags and detection range 12 (S0's boss_columns)
         common = _load_common()
         for boss in BOSSES:
             row = rows[heroic_entry[boss]]
             self.assertEqual(int(row["flags_extra"]) & common.BOSS_FLAGS_EXTRA, common.BOSS_FLAGS_EXTRA, boss)
             self.assertEqual(float(row["detection_range"]), common.BOSS_DETECTION_RANGE, boss)
-            self.assertEqual(int(row["CreatureImmunitiesId"]), common.IMMUNITY_BOSS_STUN, boss)
+            self.assertEqual(int(row["CreatureImmunitiesId"]), common.IMMUNITY_WC_BOSS, boss)
 
     def test_the_boss_melee_is_decision_4b(self):
         for boss in BOSSES:

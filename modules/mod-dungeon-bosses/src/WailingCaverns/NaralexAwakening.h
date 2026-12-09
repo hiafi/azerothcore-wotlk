@@ -13,8 +13,9 @@
  *            the Owl Form copy (SPELL_DISCIPLE_OWL_FORM) and flies a straight line to kRitualSpot; at arrival, or after
  *            kFlightWatchdogMs, the instance sets him down there (home = the spot) and writes Waiting.
  *   Waiting  the Disciple at kRitualSpot with the Waiting menu (kGossipMenuWaiting): option 0 "Wake him." (plain, while
- *            the hard mode flag is off: PlainWakeOffered) and, on heroic with four Fragments, option 1 "Wake him all at
- *            once." with its confirm box (HardModeOffered; it arms the flag through ArmHardModeAt). D9.
+ *            the hard mode flag is off or option 1 cannot show: PlainWakeOffered) and, on heroic with four Fragments,
+ *            option 1 "Wake him all at once." with its confirm box (HardModeOffered; it arms the flag through
+ *            ArmHardModeAt). D9.
  *   Ritual   D9: the 10 s channel (SPELL_DISCIPLE_AWAKENING, the 6271 copy) while UNIT_FLAG_NON_ATTACKABLE; Naralex
  *            thrashes; no waves.
  *   Fight    D9: Mutanus (3654) summoned beside the bed at kMutanusStop (NM misfit 2: not the river spot), his slot 7.
@@ -22,12 +23,12 @@
  *            (ForceCreatureRespawn where a unit must return, rule 12) and writes Waiting. The instance's backstop does
  *            the same write when slot 7 leaves IN_PROGRESS without DONE.
  *   Done     the instance, at slot 7's DONE. D9's scene: Naralex says his stock lines 3 to 5, stands up and stays at
- *            his bed with the Disciple (the Waking Naralex ender, normal only; no fly-off).
+ *            his bed with the Disciple on both difficulties (the Waking Naralex ender on normal only; no fly-off).
  *
  * After a restart (S0, the instance's watch): the state settles by the slots (AwakeningSettled: four lords -> Waiting,
  * slot 7 DONE -> Done; a flight, a ritual or a fight cut by the restart starts over at Waiting); the Disciple stands at
  * the ritual spot from Waiting on (placed by the instance, home there); Naralex per NaralexRestored (asleep; awake at
- * his bed on normal once slot 7 is DONE; absent on heroic).
+ * his bed once slot 7 is DONE, on normal and heroic alike: s10 U11 B).
  *
  * What D9's Disciple AI keeps (the instance flies and places him):
  *   - In Idle and Flying it never moves him or changes his flight flags; it returns early from movement code while

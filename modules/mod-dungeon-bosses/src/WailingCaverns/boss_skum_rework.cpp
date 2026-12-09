@@ -17,7 +17,8 @@
  *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player to the wall
  *              (clipped, s7 #19 A), fixed at the bar's start; he charges out (18 yd/s), stops 1 s at the wall and runs
  *              back to where he started. A tracked registry Line, out and back: 40% (heroic 60%) and Weakened, once
- *              per pass. Heroic: a stalagmite in his way breaks; the wall impact drops a new one on a 2 s marker.
+ *              per pass. Heroic: a stalagmite in his way breaks; the wall impact drops two new ones (U6 B) on 2 s
+ *              markers.
  *   Pool       first at 5 s, every 10 s: a 4 yd circle under a random player (one not already in a live pool when
  *              there is one, rule 46) on a 2 s marker: 20% (heroic 50%) and Weakened, then 20 s at 5% (heroic 20%) a
  *              second under a lightning disc. At most 2 live: a third ends the oldest.
@@ -177,6 +178,7 @@ struct boss_skum_rework : public BossAI
     // Chained Bolt's bar finished: it lands on its target and jumps.
     void OnSpellCast(SpellInfo const* spell) override
     {
+        BossAI::OnSpellCast(spell);
         if (spell && spell->Id == SPELL_CHAINED_BOLT)
             ResolveBolt();
     }
@@ -184,6 +186,7 @@ struct boss_skum_rework : public BossAI
     // A kick (the reward: no hit), or anything else that ended the bar.
     void OnSpellFailed(SpellInfo const* spell) override
     {
+        BossAI::OnSpellFailed(spell);
         if (!spell)
             return;
         if (spell->Id == SPELL_CHAINED_BOLT && !_boltTarget.IsEmpty())
@@ -287,6 +290,7 @@ struct boss_skum_rework : public BossAI
 
         // The fight clock, the meters, the run and the lasting shapes move every tick, cast bar or not.
         _now += diff;
+        CheckCornered();
         UpdateStatic(diff);
         UpdateRun();
         UpdatePools();
@@ -712,7 +716,10 @@ private:
         if (!lane)
         {
             _stampedeAt = _now + Tune::kBarRetryMs;
-            Log("stampede-no-lane", Acore::StringFormat("target={}", target->GetName()));
+            if (!_noLaneLogged)     // R-1-S m6: once a cycle, not every retry
+                Log("stampede-no-lane", Acore::StringFormat("target={} (retried each second, logged once)",
+                    target->GetName()));
+            _noLaneLogged = true;
             return false;
         }
         me->StopMoving();
@@ -724,6 +731,7 @@ private:
             return false;
         }
         _stampedeAt = NextDue(_stampedeAt, Period(StampedePeriod(_heroic, me->GetHealthPct(), 0)), _now);
+        _noLaneLogged = false;
         ++_stampedes;
         me->SetCombatMovement(false);
         me->GetMotionMaster()->Clear();
@@ -819,7 +827,20 @@ private:
         me->CastSpell(me, SPELL_DUST_LOOK, true);
         Log("stampede-wall", Acore::StringFormat("at=({:.1f}, {:.1f})", me->GetPositionX(), me->GetPositionY()));
         if (_heroic)
-            DropStalactite("wall");
+            for (uint32 n = 0; n < Tune::kStalactitesPerImpact; ++n)
+                DropStalactite("wall");     // U6 B: two per impact, each 6 yd from the live and falling ones
+    }
+
+    // R-1-S m3: Cornered takes hold on the first tick under 25%, not at the next scheduling (a Stampede already due a
+    // full 20 s / 15 s out is pulled in to one Cornered period), once a pull.
+    void CheckCornered()
+    {
+        if (_cornered || me->GetHealthPct() >= Tune::kCorneredBelowPct)
+            return;
+        _cornered = true;
+        uint32 const was = _stampedeAt;
+        _stampedeAt = CorneredDue(_stampedeAt, _now, Period(StampedePeriod(_heroic, me->GetHealthPct(), 0)));
+        Log("cornered", Acore::StringFormat("stampede_in={} (was {})", Until(_stampedeAt), Until(was)));
     }
 
     void EndStampede(char const* why)
@@ -1083,8 +1104,8 @@ private:
                 RemoveStalagmite(i, "spent");
     }
 
-    // A wall impact drops a new one at a marked spot (rule 82: uniform over floor cells with 4 yd clear, 6 yd from the
-    // live and falling ones; a fallback over any floor cell is logged).
+    // One new stalagmite at a marked spot (a wall impact calls it twice, U6 B; rule 82: uniform over floor cells with
+    // 4 yd clear, 6 yd from the live and falling ones; a fallback over any floor cell is logged).
     void DropStalactite(char const* why)
     {
         if (_stalagmites.size() + _falling.size() >= Tune::kStalagmiteCeiling)
@@ -1194,9 +1215,11 @@ private:
     }
 
     // The tank parks him beside the stalagmite nearest him (one in the safe quarter while the floor warns or burns).
+    // R-1-S M2: while he paws, runs or stands at the wall, the spot is measured from where the run comes home
+    // (lane.from), not from his body, so the tank holds its place and never follows the run.
     void UpdatePark()
     {
-        Vec2 const skum = DungeonKit::PlaneOf(me);
+        Vec2 const skum = _run.phase != RunPhase::None ? _run.lane.from : DungeonKit::PlaneOf(me);
         std::optional<Vec2> best;
         float bestD = 0.f;
         for (Stalagmite const& s : _stalagmites)
@@ -1407,6 +1430,8 @@ private:
         _charged = 0;
         _chargedReassertMs = 0;
         _periodFloorLogged = false;
+        _cornered = false;
+        _noLaneLogged = false;
         _skumDischargeAt = 0;
         _skumDischargedOnce = false;
         _stampedes = 0;
@@ -1466,6 +1491,8 @@ private:
     bool _engaged = false;
     bool _skumDischargedOnce = false;
     bool _periodFloorLogged = false;
+    bool _cornered = false;
+    bool _noLaneLogged = false;
 };
 
 namespace

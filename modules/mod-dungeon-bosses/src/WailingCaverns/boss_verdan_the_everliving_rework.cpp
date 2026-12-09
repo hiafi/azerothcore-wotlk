@@ -347,6 +347,7 @@ public:
         _blowReach = reach.yd;
         _landAt = _clockMs + windup;
         CancelAimSpot();
+        CancelVineSpot();
         // tank-dist: his center to the tank (the reach is measured from his center; designer question 4).
         Log(BlowName(blow), Acore::StringFormat("n={} stacks={} reach={:.1f} pct={:.0f} facing={:.2f} tank={} "
             "tank-dist={:.1f} combat-reach={:.1f}", slam ? _slams : _earthshakers, _stacks, reach.yd, pct,
@@ -447,14 +448,16 @@ public:
 
     void UpdateVines()
     {
-        if (_heroic && Tune::kVineMarkLeadMs && !_marked && _clockMs + Tune::kVineMarkLeadMs >= _vinesDue)
-            MarkVines();
-        if (_clockMs >= _vinesDue)
+        uint64 const due = _vinesDue + _vinesHeldMs;
+        if (_heroic && Tune::kVineMarkLeadMs && !_marked && _clockMs + Tune::kVineMarkLeadMs >= due)
+            TryMarkVines();
+        if (_clockMs >= _vinesDue + _vinesHeldMs)
         {
             if (StartVines())
                 _vinesDue = NextDue(_vinesDue, Tune::kVinesEveryMs, _clockMs);
             else
                 _vinesDue = _clockMs + Tune::kRetryMs;
+            _vinesHeldMs = 0;
             _marked = false;
         }
         if (_circles.empty())
@@ -470,6 +473,24 @@ public:
                 SpawnVine(it->at, it->z);
             it = _circles.erase(it);
         }
+    }
+
+    // R-1-S m4: the marks wait while a blow winds up or is due inside their lead (their Spots stand in his front);
+    // the vines wait with them so the 3 s lead holds (U10), at most kVineMarkDeferMaxMs, then they mark anyway.
+    void TryMarkVines()
+    {
+        uint32 const timer = uint32(std::max<int32>(0, me->getAttackTimer(BASE_ATTACK)));
+        uint32 const toBlow = MsToNextBlow(_attacks, timer, _blow != Blow::Swing, _retryBlow != Blow::Swing);
+        if (!VineMarkMayOpen(toBlow, uint32(_vinesHeldMs)))
+        {
+            _vinesHeldMs = _clockMs + Tune::kVineMarkLeadMs - _vinesDue;
+            return;
+        }
+        if (_vinesHeldMs)
+            Log("vine-mark-held", Acore::StringFormat("by={}ms next-blow-in={}ms{}", _vinesHeldMs, toBlow,
+                toBlow < Tune::kVineMarkLeadMs ? " (the longest wait: marked anyway)" : ""));
+        MarkVines();
+        _vineSpotUntil = _clockMs + Tune::kVineMarkLeadMs;
     }
 
     // The players the vines will name: random on his floor, the tank included (s7 #30 h A).
@@ -519,7 +540,8 @@ public:
         {
             MechanicRef ref = Mechanic::Spot(me, map, Ms(Tune::kVineMarkLeadMs), Tune::kSpotRadiusYd);
             ref.Within(_bounds).Tag(kTagVineSpot);
-            Track(ref.Handle());
+            _vineSpot = ref.Handle();
+            Track(_vineSpot);
         }
         Log("vine-mark", Acore::StringFormat("named={} reach={:.1f} spots:{}", targets.size(), reach.yd, where));
     }
@@ -686,7 +708,18 @@ public:
         if (!CountsAsPlayer(target))
             return;
         Vec2 const apex = DungeonKit::PlaneOf(me);
-        Vec2 const at = DragLanding(apex, DungeonKit::PlaneOf(target), me->GetCombatReach());
+        std::optional<Vec2> const landing = DragLanding(apex, DungeonKit::PlaneOf(target), me->GetCombatReach());
+        if (!landing)
+        {
+            // Rule 80 (R-1-S m5): no landing off the rim, the edge and the shaft round him: no pull, he still grows.
+            ++_drags;
+            uint32 const before = _stacks;
+            ChangeStacks(int32(Tune::kDragStacks(_heroic)), "drag");
+            Log("drag-no-landing", Acore::StringFormat("player={} at=({:.1f}, {:.1f}) stacks={}->{} tag={}",
+                target->GetName(), apex.x, apex.y, before, _stacks, kTagDrag));
+            return;
+        }
+        Vec2 const at = *landing;
         float const facing = DungeonKit::BearingTo(at, apex);
         DungeonKit::JumpTo(target, Position(at.x, at.y, FloorZ(at), facing), Tune::kDragSpeedXY,
             Tune::kDragMinSpeedZ, SPELL_DRAG_BEAM, me);
@@ -797,6 +830,20 @@ public:
         _aimSpot = MechanicHandle();
     }
 
+    // R-1-S m4, the guard behind the held marks (a mark forced by the longest wait, a blow the estimate missed): a
+    // blow that starts while the vine Spots stand in his front takes them down, so nobody is told to stand in it.
+    void CancelVineSpot()
+    {
+        if (_vineSpot && _clockMs < _vineSpotUntil)
+        {
+            Mechanic::Cancel(me, _vineSpot);
+            Log("vine-spot-dropped", Acore::StringFormat("blow={} left={}ms (a wind-up began under the Spots)",
+                BlowName(_blow), _vineSpotUntil - _clockMs));
+        }
+        _vineSpot = MechanicHandle();
+        _vineSpotUntil = 0;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // Boss data (spec "Boss data": no interrupt, dispel or kill order lists)
     // ----------------------------------------------------------------------------------------------------------------
@@ -845,6 +892,8 @@ public:
                 {
                     MarkVines();
                     _vinesDue = _clockMs + Tune::kVineMarkLeadMs;
+                    _vinesHeldMs = 0;
+                    _vineSpotUntil = _clockMs + Tune::kVineMarkLeadMs;
                     _marked = true;
                 }
                 else if (!StartVines())
@@ -998,6 +1047,9 @@ private:
         _landAt = 0;
         _retryAt = 0;
         _vinesDue = 0;
+        _vinesHeldMs = 0;
+        _vineSpotUntil = 0;
+        _vineSpot = MechanicHandle();
         _reassertMs = 0;
         _lockedFacing = 0.f;
         _blowReach = 0.f;
@@ -1030,6 +1082,7 @@ private:
     std::vector<MechanicHandle> _live;      // circles, Spots, registry hits
     MechanicHandle _blowZone;
     MechanicHandle _aimSpot;
+    MechanicHandle _vineSpot;               // heroic: the marked players' Spots in his front (tag 713)
     std::vector<CircleRec> _circles;        // the landing circles (heroic: each leaves a vine)
     std::vector<VineRec> _vines;
     std::vector<ObjectGuid> _pending;       // heroic: the marked players, named at the circles
@@ -1041,6 +1094,8 @@ private:
     uint64 _landAt = 0;
     uint64 _retryAt = 0;
     uint64 _vinesDue = 0;
+    uint64 _vinesHeldMs = 0;                // R-1-S m4: how long the marks (and the vines) wait out a blow
+    uint64 _vineSpotUntil = 0;              // the vine Spots' end (canceled when a blow starts before it)
     uint32 _reassertMs = 0;
     float _lockedFacing = 0.f;
     float _blowReach = 0.f;

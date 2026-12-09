@@ -30,13 +30,12 @@
  * handle, takes the clocks off the players and gives the Disciple and Mutanus their looks back (RB-1).
  *
  * The stand-down (HANDOFF s10 U8 B, 2026-12-09): after a wipe with the flag armed the Disciple's Waiting menu carries
- * "Stand down" (never shown to a bot or in combat; a confirm box). D9's AI builds that menu, so this file adds the
- * option through the core's AllCreatureScript gossip hooks, which run before his hello (the menu is built here, with
- * D9's option 1 kept, only while the stand-down is offered) and after his select (he ignores an action he does not
- * know). It clears the flag through the instance (DATA_HARD_MODE_STAND_DOWN, logged how=stand-down: refused while
- * Mutanus fights or is DONE); the next pull is plain heroic (D9's plain verdict: the loot bit stays off). The Fragments
- * stay counted, so "Wake him all at once." is offered again at once (a trivial re-arm; the report's shared-file
- * request names a "spent" field).
+ * "Stand down" (never shown to a bot or in combat; a confirm box). D9's Disciple AI builds and handles it
+ * (npc_naralex_awakening_rework.cpp; R-1-MU M1: the engine always runs the AI's sGossipHello after the script hooks,
+ * so a hook's menu would be overwritten). It clears the flag through the instance (DATA_HARD_MODE_STAND_DOWN, logged
+ * how=stand-down: refused while Mutanus fights or is DONE) and the instance marks the Fragments spent (saved): the
+ * next pull is plain heroic (D9's plain verdict: the loot bit stays off) and "Wake him all at once." is not offered
+ * again for the lockout. This file's `standdown` command calls the same functions (MutanusFight.h).
  *
  * `.dbtest wailing wakeall state|garden|storm|kc|strike|swallow|out|standdown` (state; one echo now; the swallow now;
  * out of time now; the stand-down as the gossip does it). A fight command only queues a request; the map thread acts
@@ -65,7 +64,6 @@
 #include "Player.h"
 #include "Random.h"
 #include "ScriptMgr.h"
-#include "ScriptedGossip.h"
 #include "SpellAuras.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -937,7 +935,7 @@ namespace
         }
 
         // The swallow's looks undone (its end, his death, a wipe): his size, the Disciple's world and channel, the
-        // void floor, the clocks, the set pieces back in the waking world, the ring and the burn cancelled.
+        // void floor, the clocks, the set pieces back in the waking world, the ring and the burn canceled.
         void EndSwallowLooks(MutanusFight& fight)
         {
             Creature* boss = fight.Boss();
@@ -1016,7 +1014,7 @@ namespace
         std::array<EchoRun, kEchoCount> _echoes{};
         std::vector<StormRun> _storms;
         std::vector<Look> _looks;
-        std::vector<std::pair<MechanicHandle, uint64>> _handles;    // (handle, its end): cancelled at OnEnd
+        std::vector<std::pair<MechanicHandle, uint64>> _handles;    // (handle, its end): canceled at OnEnd
         SwallowClock _swallow;
         BossMechanics::SpotBounds _safeBounds;
         ObjectGuid _shade;
@@ -1032,85 +1030,6 @@ namespace
         uint32 _failed = 0;
         float _baseScale = 1.f;
         bool _ended = false;
-    };
-
-    // ----------------------------------------------------------------------------------------------------------------
-    // The stand-down (s10 U8 B): the Disciple's option after a wipe
-    // ----------------------------------------------------------------------------------------------------------------
-
-    uint32 constexpr kActionWakeAll = GOSSIP_ACTION_INFO_DEF + kActionWakeAllOffset;   // D9's kActionWakeAll
-    uint32 constexpr kActionStandDown = GOSSIP_ACTION_INFO_DEF + kActionStandDownOffset;
-    char constexpr kStandDownText[] = "Stand down. Wake him as before.";
-    char constexpr kStandDownBox[] = "Stand down Wake Him All at Once? The next fight is the heroic Mutanus. The "
-        "Fragments stay with you: you can wake him all at once again.";
-
-    bool IsDisciple(Creature const* creature)
-    {
-        return creature && creature->GetEntry() == NPC_DISCIPLE && creature->GetMapId() == kMapWailingCaverns;
-    }
-
-    // Offered to `player` now (a GM's command passes bot false and its own combat state).
-    bool StandDownOfferedNow(Creature const* disciple, Player const* player)
-    {
-        InstanceScript* instance = disciple ? WailingInstance(disciple) : nullptr;
-        if (!instance || !player)
-            return false;
-        return StandDownOffered(DungeonKit::IsHeroicMap(disciple), instance->GetData(DATA_HARD_MODE),
-            AwakeningStateOf(disciple), SlotState(instance, BOSS_MUTANUS), IsBotPlayer(player), player->IsInCombat());
-    }
-
-    // The flag off through the instance (DATA_HARD_MODE_STAND_DOWN; refused while Mutanus fights or once he is DONE).
-    // True when it is off now.
-    bool StandDown(Creature* disciple, Player* who, char const* how)
-    {
-        InstanceScript* instance = WailingInstance(disciple);
-        if (!instance)
-            return false;
-        instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);
-        bool const off = instance->GetData(DATA_HARD_MODE) == 0;
-        DungeonKit::LogMechanic(kLogDungeon, kKey, "stand-down", Acore::StringFormat("player={} bot={} how={} off={} "
-            "fragments={} wake-all-offered-again={}", who ? who->GetName() : "-", who && IsBotPlayer(who) ? 1 : 0, how,
-            off ? 1 : 0, instance->GetData(DATA_FRAGMENT_COUNT), HardModeOfferedNow(disciple) ? 1 : 0));
-        return off;
-    }
-
-    // The core's gossip hooks round D9's Disciple AI: hello runs first (true: his own hello is skipped), select runs
-    // after his (he ignores an action he does not know).
-    class wc_wake_all_stand_down : public AllCreatureScript
-    {
-    public:
-        wc_wake_all_stand_down() : AllCreatureScript("wc_wake_all_stand_down") { }
-
-        bool CanCreatureGossipHello(Player* player, Creature* creature) override
-        {
-            if (!IsDisciple(creature) || !StandDownOfferedNow(creature, player))
-                return false;
-            // D9's Waiting menu while the flag is armed (no plain "Wake him.": PlainWakeOffered), plus the stand-down.
-            ClearGossipMenuFor(player);
-            player->PlayerTalkClass->GetGossipMenu().SetMenuId(kGossipMenuWaiting);
-            if (HardModeOfferedNow(creature))
-                AddGossipItemFor(player, kGossipMenuWaiting, kGossipOptionWakeAll, GOSSIP_SENDER_MAIN, kActionWakeAll);
-            AddGossipItemFor(player, GOSSIP_ICON_CHAT, std::string(kStandDownText), GOSSIP_SENDER_MAIN,
-                kActionStandDown, std::string(kStandDownBox), 0, false);
-            SendGossipMenuFor(player, kNpcTextWaiting, creature->GetGUID());
-            return true;
-        }
-
-        bool CanCreatureGossipSelect(Player* player, Creature* creature, uint32 /*sender*/, uint32 action) override
-        {
-            if (!IsDisciple(creature) || action != kActionStandDown)
-                return false;
-            CloseGossipMenuFor(player);
-            // Rule 34 / U8 B: never a bot (never shown one either), never in combat, only while it is offered.
-            if (!StandDownOfferedNow(creature, player))
-            {
-                DungeonKit::LogMechanic(kLogDungeon, kKey, "stand-down-refused", Acore::StringFormat("player={} "
-                    "bot={}", player->GetName(), IsBotPlayer(player) ? 1 : 0));
-                return true;
-            }
-            StandDown(creature, player, "gossip");
-            return true;
-        }
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -1154,7 +1073,7 @@ namespace
             gm && DungeonKit::IsHeroicMap(gm) ? 1 : 0, instance->GetData(DATA_HARD_MODE),
             instance->GetData(DATA_FRAGMENT_COUNT), instance->GetData(DATA_HARD_MODE_OFFERED),
             instance->GetData(DATA_HARD_MODE_VERDICT), instance->GetData(DATA_HARD_MODE_KILLED),
-            StandDownOfferedNow(disciple, gm) ? 1 : 0);
+            WailingCavernsMutanus::StandDownOfferedNow(disciple, gm) ? 1 : 0);
         Creature* boss = WailingCavernsTest::FindBoss(handler, NPC_MUTANUS);
         if (!boss)
             return true;
@@ -1202,13 +1121,13 @@ namespace
             return false;
         Player* gm = handler->GetPlayer();
         Creature* disciple = gm ? FindDisciple(gm) : nullptr;
-        if (!StandDownOfferedNow(disciple, gm))
+        if (!WailingCavernsMutanus::StandDownOfferedNow(disciple, gm))
         {
             handler->SendErrorMessage("The stand-down is not offered now (heroic, the flag armed, the awakening "
                 "Waiting, Mutanus neither fighting nor dead, you out of combat).");
             return false;
         }
-        bool const off = StandDown(disciple, gm, "gm");
+        bool const off = WailingCavernsMutanus::StandDownHardMode(disciple, gm, "gm");
         handler->PSendSysMessage("wakeall standdown: flag {}.", off ? "off (the next pull is plain heroic)"
             : "still armed (refused by the instance)");
         return off;
@@ -1241,8 +1160,6 @@ void AddSC_mutanus_hard_mode()
             return nullptr;
         return std::make_unique<WakeHimAllAtOnce>(fight);
     });
-    // The stand-down's gossip hooks on the Disciple (s10 U8 B).
-    new wc_wake_all_stand_down();
     // "mutanus" is D9's key; the hard mode's own is "wakeall" (WailingCavernsRework.h kBossKeys).
     WailingCavernsTest::RegisterBoss("wakeall", TestCommands());
 }

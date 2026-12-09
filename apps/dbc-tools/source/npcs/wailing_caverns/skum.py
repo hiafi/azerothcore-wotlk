@@ -7,7 +7,7 @@ SkumLogic.h names the same ids and holds every number. His stalagmite GOs (30155
 rev_skum_wailing_caverns.sql. He has no text (S: "a thunder lizard, no text").
 
 - 3674 Skum: WP-S0's binding (boss_skum_rework, SmartAI off: the S0 rev drops his row 0, Chained Bolt 6254; the s3.6
-  normal health 30,004 = HealthModifier 61.99 on the level 20 warrior base 484; stun immunity 1972, no interrupt
+  normal health 30,004 = HealthModifier 61.99 on the level 20 warrior base 484; stun immunity 1977, no interrupt
   immunity: Chained Bolt can be kicked; INSTANCE_BIND with both assist flags; detection 12; faction 14 kept). D5 adds
   nothing to it. Heroic 400,000 is WP-H's override (source/world/dungeons/wailing_caverns.py).
 - 301780 Skum Stalker: a passive helper (KIT_HELPER, the invisible stalker) summoned for 3 s to play a look where it
@@ -316,9 +316,9 @@ chained_bolt_hit_219684 = resolve_copy(
 
 stalactite_hit_219685 = resolve_copy(
     219685, 'Falling Stalagmite', School.NATURE, 'The ceiling gives way.',
-    f'{_D5}, heroic: each Stampede wall impact drops a stalagmite at a marked spot (uniform over the floor cells, 6 yd '
-    'from the others): a 2 s, 4 yd marker, 50% (times Charged) and Weakened, the tank row on the tank. Registry tag '
-    '692. Copy of the resolve spell 205001 (Nature).',
+    f'{_D5}, heroic: each Stampede wall impact drops two stalagmites (U6 B) at marked spots (uniform over the floor '
+    'cells, 6 yd from the others): a 2 s, 4 yd marker, 50% (times Charged) and Weakened, the tank row on the tank. '
+    'Registry tag 692. Copy of the resolve spell 205001 (Nature).',
     icon=_ICON_LANDSLIDE,
 )
 

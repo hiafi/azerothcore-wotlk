@@ -7,7 +7,7 @@ src/WailingCaverns/WailingCavernsRework.h); DeviateFaerieDragonLogic.h names the
 
 - 5912 Deviate Faerie Dragon: boss_deviate_faerie_dragon_rework, bound by WP-S0 (boss_columns: SmartAI off, the S0 rev
   drops its one SmartAI row, the 85% despawn at AI init; HealthModifier 35.64 = 16,003 on the level 19 warrior base 449,
-  s3.6 x2.0; heroic 235,000 is WP-H's override; stun immunity 1972 in place of the stock -93; INSTANCE_BIND with both
+  s3.6 x2.0; heroic 235,000 is WP-H's override; stun immunity 1977 in place of the stock -93; INSTANCE_BIND with both
   assist flags; detection 12). The stock DamageModifier 1.7 stays (his melee is the stock tank and spank between the
   two mechanics). His 15% roll is the instance's (s7 #15 A, saved once per instance), not this file's: his Reset()
   and respawn read it and send him away when it is absent.

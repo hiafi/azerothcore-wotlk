@@ -31,7 +31,8 @@
  *                         what is drawn; the void disc CDI 90927 is the devoured floor). Out of time: 50% to each
  *                         dreamer, everyone woken, he heals to 40% and keeps a stack of Gorged (+25% damage).
  *   The stand-down        (HANDOFF s10 U8 B) after a wipe with the flag armed the Disciple offers to stand it down
- *                         (never to a bot or in combat): StandDownOffered; the next pull is plain heroic.
+ *                         (never to a bot or in combat): StandDownOffered; the next pull is plain heroic and the
+ *                         Fragments stay spent (the instance's saved spent bit: no re-arm for the lockout).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_WAILING_CAVERNS_MUTANUS_HARD_MODE_LOGIC_H
@@ -49,6 +50,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace WailingCavernsWakeAll
@@ -522,14 +524,47 @@ namespace WailingCavernsWakeAll
     // ----------------------------------------------------------------------------------------------------------------
     // The stand-down (HANDOFF s10 U8 B, 2026-12-09): after a wipe with the hard mode armed the Disciple offers to stand
     // it down (never to a bot, never in combat); the next pull is a plain heroic one (D9 sends the plain verdict, so
-    // the instance leaves the loot bit off and slot 9 alone). The Fragments stay counted: with the instance's data as
-    // it is (the four Fragments, the flag only) "Wake him all at once." is offered again at once, so a re-arm is
-    // trivial (built; a "spent" field is a shared-file request).
+    // the instance leaves the loot bit off and slot 9 alone). "The Fragments stay spent": the instance sets a saved
+    // spent bit at the stand-down, and while it is set "Wake him all at once." is not offered again (WakeAllOffered)
+    // for the rest of the lockout. Only the GM's `.dbtest wailing reset` and `fragments` clear it.
     // ----------------------------------------------------------------------------------------------------------------
-    // The Disciple's menu actions (npc_naralex_awakening_rework.cpp kActionWake / kActionWakeAll are INFO_DEF + 1 and
-    // + 2; the host test reads them there). Offsets from GOSSIP_ACTION_INFO_DEF (ScriptedGossip.h).
+    // The Disciple's menu actions (npc_naralex_awakening_rework.cpp kActionWake / kActionWakeAll / kActionStandDown are
+    // INFO_DEF + 1, + 2 and + 3). Offsets from GOSSIP_ACTION_INFO_DEF (ScriptedGossip.h).
     std::uint32_t constexpr kActionWakeAllOffset = 2;
     std::uint32_t constexpr kActionStandDownOffset = 3;
+
+    // The stand-down's option and its confirm box (D9's Disciple menu, a script item: no gossip_menu_option row).
+    char constexpr kStandDownText[] = "Stand down. Wake him as before.";
+    char constexpr kStandDownBox[] = "Stand down Wake Him All at Once? The next fight is the heroic Mutanus. The "
+        "Fragments are spent: you cannot wake him all at once again.";
+
+    // "Wake him all at once." with the Fragments spent: never (the instance's HardModeOffered and its spent bit).
+    constexpr bool WakeAllOffered(bool offered, bool spent)
+    {
+        return offered && !spent;
+    }
+
+    // The spent bit is saved by the instance as one field after the WcSave's (header, 10 states, 10 extras, then
+    // this): ParseWcSave reads only its own count and ignores it, and an older save without it reads 0 (not spent).
+    // Fold it into WcSave as EXTRA 10 if the save gains a field (the static_assert stops a silent clash).
+    static_assert(WailingCavernsRework::kSaveExtraCount == 10, "the spent field follows the WcSave's ten extras");
+    std::size_t constexpr kSpentField = WailingCavernsRework::kBossCount + WailingCavernsRework::kSaveExtraCount;
+
+    inline std::string AppendSpent(std::string save, bool spent)
+    {
+        save += spent ? " 1" : " 0";
+        return save;
+    }
+
+    // The saved bit, heroic only (the hard mode exists on heroic only); false for a save without the field.
+    inline bool ReadSpent(std::string const& save, bool heroic)
+    {
+        std::vector<std::uint32_t> fields;
+        if (!heroic || !DungeonKit::ReadSaveFields(save, WailingCavernsRework::kSaveHeader, kSpentField + 1,
+            kSpentField + 1, fields))
+            return false;
+        return fields[kSpentField] != 0;
+    }
 
     constexpr bool StandDownOffered(bool heroic, std::uint32_t flag, std::uint32_t awakening,
         std::uint32_t mutanusSlot, bool bot, bool inCombat)

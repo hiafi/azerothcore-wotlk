@@ -7,7 +7,7 @@ KreshLogic.h names the same ids at the same offsets (lib/test_wailing_caverns_kr
 of its own: every shape is a registry Zone on him.
 
 - 3653 Kresh: WP-S0's binding below (boss_columns: boss_kresh_rework, SmartAI off (he has none), the s3.6 normal
-  HealthModifier for 35,000, the stun immunity set 1972, INSTANCE_BIND with both assist flags, detection 12). Faction 7
+  HealthModifier for 35,000, the stun immunity set 1977, INSTANCE_BIND with both assist flags, detection 12). Faction 7
   stays (s10 #14 B: he never aggroes; the group starts his fight; path 273680 is kept). The stock display 5126 stays
   (s10 #26 B amended). Heroic 350,000 is WP-H's. One creature_template_columns call for 3653 (never declare it twice).
 
@@ -123,7 +123,7 @@ def _shell(spell_id: int, heroic: bool):
         spell_icon_id=_ICON,
         notes=f'{_D2}, KR1 ({which}): his shell, {-pct}% less damage taken, the whole fight but the 8 s on his back '
               '(the script removes it at the flip and puts it back as he rights himself; reasserted every second, '
-              'rule 25). Not dispellable or purgeable (Dispel none), no mechanic: his stun immunity set 1972 never '
+              'rule 25). Not dispellable or purgeable (Dispel none), no mechanic: his stun immunity set 1977 never '
               'touches it. V KR_SHELL (SV 94050: Shell Shield 26064\'s bubble scaled to a 4.4 yd turtle).',
         raw_overrides=kit_raw('An ancient shell turns most blows aside.', 'Damage taken reduced.', instant=True,
                               SpellVisualID_1=KR_SHELL, AttributesEx=ATTR1_NO_THREAT,
@@ -198,7 +198,7 @@ flipped_219526 = spell(
     notes=f'{_D2}, KR4: a run of 30 yd or more (heroic: every leg) cracks him on the rock: 8 s with his shell off and '
           'double damage taken. s10 #26 B amended: shown as a stun on the stock turtle: the stars overhead (V '
           'KR_STUN, SV 8538, StunSwirl with no animation), and the script holds him with SetControlled(true, '
-          'UNIT_STATE_STUNNED) for the 8 s, not a stun spell (he is stun immune, set 1972, which blocks player stuns '
+          'UNIT_STATE_STUNNED) for the 8 s, not a stun spell (he is stun immune, set 1977, which blocks player stuns '
           'only). This aura has no stun effect and no mechanic, so the set never strips it (rule 8). Not dispellable.',
     raw_overrides=kit_raw('Cracked against the rock.', 'On his back: damage taken doubled.', instant=True,
                           SpellVisualID_1=KR_STUN, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),

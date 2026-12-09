@@ -152,7 +152,7 @@ struct boss_deviate_faerie_dragon_rework : public BossAI
     {
         if (!spell || spell->Id != SPELL_DREAM_MIST_CAST || _clock.stage != Stage::Windup)
             return;
-        Log("mist-stopped", "the bar ended early: the cone is cancelled");
+        Log("mist-stopped", "the bar ended early: the cone is canceled");
         if (_mist)
             Mechanic::Cancel(me, _mist);
         _mist = MechanicHandle();

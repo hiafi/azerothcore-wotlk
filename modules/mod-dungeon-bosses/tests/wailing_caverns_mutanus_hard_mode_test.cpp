@@ -2,10 +2,11 @@
 // mode): the slice and the tags (drill row 10's block 730-739); the echoes against the spec (S:1685-1691) and the
 // lords' exports; the stagger (no two echoes land inside the same 2 s, every join order and time); Swallowed Whole's
 // clock (the 3 s pull, 45 steps from 30 to 8 yd, the pull-out, no burst after a long tick), the heal to 40% and the
-// re-armed threshold; the stand-down after a wipe (HANDOFF s10 U8 B: never a bot, the next pull plain); the picks
+// re-armed threshold; the stand-down after a wipe (HANDOFF s10 U8 B: never a bot, the next pull plain, the Fragments
+// spent and saved); the picks
 // (uniform, distinct, inside their rings); the chamber (the burn covers it, the serpent's ring has floor); the spec's
 // length; and the package's source wiring (D9's hooks, rule 77 / 78, the Decoy ring and the undrawn burn, the loot bit
-// left to the instance, the Disciple's menu hooks, sections apart).
+// left to the instance, the stand-down in D9's Disciple AI, sections apart).
 #include "../src/WailingCaverns/MutanusHardModeLogic.h"
 #include "check.h"
 #include <algorithm>
@@ -56,6 +57,24 @@ namespace
         if (at == std::string::npos)
             return {};
         std::size_t const end = text.find("\n        }\n", at);
+        return text.substr(at, end == std::string::npos ? std::string::npos : end - at);
+    }
+
+    std::size_t Count(std::string const& text, char const* needle)
+    {
+        std::size_t n = 0;
+        for (std::size_t at = text.find(needle); at != std::string::npos; at = text.find(needle, at + 1))
+            ++n;
+        return n;
+    }
+
+    // A member of a creature AI struct at file scope (its closing brace at 4 spaces: D9's Disciple).
+    std::string AiBody(std::string const& text, char const* signature)
+    {
+        std::size_t const at = text.find(signature);
+        if (at == std::string::npos)
+            return {};
+        std::size_t const end = text.find("\n    }\n", at);
         return text.substr(at, end == std::string::npos ? std::string::npos : end - at);
     }
 
@@ -437,8 +456,8 @@ namespace
     }
 
     // The stand-down (HANDOFF s10 U8 B): after a wipe with the flag armed, never a bot or in combat, never while he
-    // fights or once he is dead; afterwards the next pull is plain (the plain wake offered, the stand-down gone) and,
-    // with the Fragments counted, "Wake him all at once." is offered again (the trivial re-arm built).
+    // fights or once he is dead; afterwards the next pull is plain (the plain wake offered, the stand-down gone) and
+    // the Fragments stay spent: "Wake him all at once." is not offered again.
     void TestStandDown()
     {
         using R::AWAKE_WAITING;
@@ -458,7 +477,8 @@ namespace
         // armed after a wipe: no plain wake; stood down: the plain wake back, the stand-down gone, option 1 again
         CHECK(!R::PlainWakeOffered(AWAKE_WAITING, 1) && R::PlainWakeOffered(AWAKE_WAITING, 0));
         CHECK(!StandDownOffered(true, 0, AWAKE_WAITING, notStarted, false, false));
-        CHECK(R::HardModeOffered(true, R::kLordCount, R::kLordCount, AWAKE_WAITING, notStarted));
+        bool const offered = R::HardModeOffered(true, R::kLordCount, R::kLordCount, AWAKE_WAITING, notStarted);
+        CHECK(offered && WakeAllOffered(offered, false) && !WakeAllOffered(offered, true));     // spent: never again
         // the next pull's verdict follows the flag (D9 asks for the package only with it armed): plain, no loot bit
         CHECK(!R::HardModeArmed(true, 0, R::kVerdictPlain) && !R::HardModeLootLit(false, notStarted));
         // the GM disarm the stand-down uses is allowed exactly where it is offered
@@ -466,28 +486,61 @@ namespace
             && !R::GmHardModeAllowed(true, done, 0));
         // the actions: D9's two (INFO_DEF + 1, + 2) and this one, distinct
         CHECK(kActionWakeAllOffset == 2 && kActionStandDownOffset == 3);
+        CHECK(Has(kStandDownBox, "The Fragments are spent") && !Has(kStandDownBox, "you can wake him all at once"));
+
+        // R-1-MU M1: the engine runs the AI's sGossipHello after the script hooks, so the option lives in D9's
+        // Disciple AI (no AllCreatureScript hook overwritten by his menu).
         std::string const scene = ReadFile(SourceDir() / "npc_naralex_awakening_rework.cpp");
         CHECK(Has(scene, "uint32 constexpr kActionWake = GOSSIP_ACTION_INFO_DEF + 1;"));
         CHECK(Has(scene, "uint32 constexpr kActionWakeAll = GOSSIP_ACTION_INFO_DEF + 2;"));
-        // D9's select ignores an unknown action (an if / else if on its two, no else)
-        CHECK(Has(scene, "else if (action == kActionWakeAll)"));
+        CHECK(Has(scene, "uint32 constexpr kActionStandDown = GOSSIP_ACTION_INFO_DEF + "
+            "WailingCavernsWakeAll::kActionStandDownOffset;"));
+        std::string const hello = AiBody(scene, "void sGossipHello(Player* player) override");
+        CHECK(!hello.empty() && hello.find("if (StandDownOfferedNow(me, player))") < hello.find("kActionStandDown"));
+        CHECK(hello.find("kActionStandDown") < hello.find("SendGossipMenuFor(player"));
+        CHECK(Has(hello, "WailingCavernsWakeAll::kStandDownBox"));
+        std::string const select = AiBody(scene, "void sGossipSelect(Player* player, uint32 /*menuId*/, uint32 "
+            "gossipListId) override");
+        CHECK(select.find("else if (action == kActionStandDown)") < select.find("StandDownOfferedNow(me, player)"));
+        CHECK(select.find("StandDownOfferedNow(me, player)") < select.find("StandDownHardMode(me, player, "
+            "\"gossip\")"));
+        CHECK(Has(scene, "IsBotPlayer(player), player->IsInCombat());"));
+        CHECK(Has(scene, "instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);"));
 
         std::string const text = ReadFile(SourceDir() / "mutanus_hard_mode.cpp");
-        CHECK(Has(text, "class wc_wake_all_stand_down : public AllCreatureScript"));
-        CHECK(Has(text, "new wc_wake_all_stand_down();"));
-        std::string const hello = Body(text, "bool CanCreatureGossipHello(Player* player, Creature* creature) "
-            "override");
-        CHECK(hello.find("StandDownOfferedNow(creature, player)") < hello.find("ClearGossipMenuFor(player);"));
-        CHECK(Has(hello, "kGossipOptionWakeAll, GOSSIP_SENDER_MAIN, kActionWakeAll"));
-        CHECK(!Has(hello, "kGossipOptionWake,"));       // armed: no plain wake (PlainWakeOffered)
-        std::string const select = Body(text, "bool CanCreatureGossipSelect(Player* player, Creature* creature, "
-            "uint32 /*sender*/, uint32 action) override");
-        CHECK(select.find("action != kActionStandDown") < select.find("StandDown(creature, player, \"gossip\")"));
-        CHECK(select.find("StandDownOfferedNow(creature, player)") < select.find("StandDown(creature, player, "
-            "\"gossip\")"));
-        CHECK(Has(text, "IsBotPlayer(player), player->IsInCombat())"));
-        CHECK(Has(text, "instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);"));
+        CHECK(!Has(text, "AllCreatureScript") && !Has(text, "CanCreatureGossipHello"));
+        CHECK(Has(text, "WailingCavernsMutanus::StandDownHardMode(disciple, gm, \"gm\")"));
         CHECK(Has(text, "{ \"standdown\", HandleStandDown, SEC_GAMEMASTER, Console::No },"));
+
+        // M2: the instance's spent bit (set at the stand-down, saved, cleared by the GM's reset and fragments)
+        std::string const inst = ReadFile(SourceDir() / "instance_wailing_caverns_rework.cpp");
+        std::string const standDown = inst.substr(inst.find("case DATA_HARD_MODE_STAND_DOWN:"),
+            inst.find("case DATA_RARE_ROLL:") - inst.find("case DATA_HARD_MODE_STAND_DOWN:"));
+        CHECK(Has(standDown, "_hardModeSpent = true;") && Has(standDown, "how=stand-down"));
+        CHECK(Has(inst, "WakeAllOffered(HardModeOffered(") && Count(inst, "if (!WakeAllOfferedNow())") == 1);
+        CHECK(Has(inst, "return WakeAllOfferedNow() ? 1 : 0;"));
+        CHECK(Has(inst, "AppendSpent(FormatWcSave(save), _hardModeSpent)"));
+        CHECK(Has(inst, "_hardModeSpent = WailingCavernsWakeAll::ReadSpent(in, Heroic());"));
+        CHECK(Count(inst, "_hardModeSpent = false;") == 3);     // the member, DATA_GM_FRAGMENTS and GmReset
+    }
+
+    // M2's saved bit: after the WcSave's fields, read back on heroic only; an older save (no field) is not spent; the
+    // WcSave itself still parses with the field on.
+    void TestSpentSave()
+    {
+        R::WcSave save;
+        save.states[R::BOSS_MUTANUS] = R::State::NotStarted;
+        save.hardMode = 0;
+        std::string const plain = R::FormatWcSave(save);
+        CHECK(!ReadSpent(plain, true));                                    // an older save: not spent
+        std::string const spent = AppendSpent(plain, true);
+        CHECK(ReadSpent(spent, true) && !ReadSpent(spent, false));         // heroic only
+        CHECK(!ReadSpent(AppendSpent(plain, false), true));
+        R::WcSave back;
+        CHECK(R::ParseWcSave(spent, back, true));                          // ParseWcSave ignores the extra field
+        CHECK(R::FormatWcSave(back) == plain);
+        CHECK(kSpentField == R::kBossCount + R::kSaveExtraCount);
+        CHECK(!ReadSpent("garbage", true) && !ReadSpent("", true));
     }
 
     // Rule 76: the package reads no lord's state (their Logic constants only) and no other slot.
@@ -498,11 +551,8 @@ namespace
             "BOSS_SERPENTIS", "BOSS_VERDAN", "BOSS_FAERIE_DRAGON", "kLordSlot", "GetBossState(",
             "DATA_FRAGMENT_HEALTH_BASE" })
             CHECK(!Has(text, other));
-        // the one write to the instance: the stand-down's flag off
-        std::size_t writes = 0;
-        for (std::size_t at = text.find("SetData("); at != std::string::npos; at = text.find("SetData(", at + 1))
-            ++writes;
-        CHECK(writes == 1 && Has(text, "SetData(DATA_HARD_MODE_STAND_DOWN, 1)"));
+        // no write to the instance (the stand-down's is D9's Disciple AI's, MutanusFight.h StandDownHardMode)
+        CHECK(!Has(text, "SetData("));
         std::string const logic = ReadFile(SourceDir() / "MutanusHardModeLogic.h");
         CHECK(!Has(logic, "GetData(") && !Has(logic, "InstanceScript"));
     }
@@ -536,6 +586,7 @@ int main()
     TestLength();
     TestPackageSource();
     TestStandDown();
+    TestSpentSave();
     TestSectionsApart();
     TestD9Contract();
     return Report("wailing_caverns_mutanus_hard_mode_test");

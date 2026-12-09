@@ -47,7 +47,9 @@
 #include "Player.h"
 #include "ScriptedCreature.h"
 #include "SerpentisLogic.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
 #include "WailingCavernsKit.h"
@@ -413,6 +415,7 @@ struct boss_lord_serpentis_rework : public BossAI
         if (_now >= _kcAt)
             KillCommand("timer");
 
+        CheckBar();     // R-1-S M1: a bar that ended with no hook is cleared before the gate
         if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)
             return;
         switch (NextBar(_now >= _slumberAt, _now >= _healAt, _now >= _boltAt))
@@ -1117,8 +1120,38 @@ private:
     // ----------------------------------------------------------------------------------------------------------------
     // The bars: Druid's Slumber, Healing Touch, Lightning Bolt
     // ----------------------------------------------------------------------------------------------------------------
+    // R-1-S M1 / R-1-N M1: a bar can end with neither OnSpellCast nor OnSpellFailed (Spell::_cast re-runs CheckCast at
+    // the bar's end and only finishes on a failure: the heal's pet died, the bolt's victim died, left line of sight or
+    // entered the dream; Spell::update cancels when the target leaves the map). A bar with no cast of its spell
+    // running is lost: cleared (no kick counted, no effect), Slumber retried in a second as OnSpellFailed does.
+    void CheckBar()
+    {
+        if (_bar.bar == Bar::None || me->FindCurrentSpellBySpellId(_bar.spell))
+            return;
+        LogLs("bar-lost", Acore::StringFormat("bar={} (the cast ended without landing)", BarName(_bar.bar)));
+        if (_bar.bar == Bar::Slumber)
+            _slumberAt = _now + Tune::kBarRetryMs;
+        _bar = BarState{};
+    }
+
+    // R-1-S n1: a kicked Healing Touch locks his Nature school (the heal and the bolt both): the bars wait it out in
+    // silence, one line a lockout.
+    bool SchoolLocked(Bar bar, uint32 spell)
+    {
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(spell);
+        if (!info || !me->GetSpellHistory()->IsSchoolLocked(info->GetSchoolMask()))
+            return false;
+        if (!_lockLogged)
+            LogLs("bar-locked", Acore::StringFormat("bar={} (school locked by a kick; retried each second)",
+                BarName(bar)));
+        _lockLogged = true;
+        return true;
+    }
+
     bool StartBar(Bar bar, uint32 spell, Unit* target, int32 const* bp0 = nullptr)
     {
+        if (SchoolLocked(bar, spell))
+            return false;
         SpellCastResult const r = bp0 ? me->CastCustomSpell(target, spell, bp0, nullptr, nullptr, false)
             : me->CastSpell(target, spell, false);
         if (r != SPELL_CAST_OK)
@@ -1129,6 +1162,7 @@ private:
         _bar.bar = bar;
         _bar.spell = spell;
         _bar.target = target ? target->GetGUID() : ObjectGuid::Empty;
+        _lockLogged = false;
         return true;
     }
 
@@ -1280,6 +1314,7 @@ private:
         _guardShown = 0;
         _killPick.Clear();
         _kcs = _sootheCount = _cycleSoothes = _healsLanded = _kicks = _portals = _dreamersTotal = _raises = 0;
+        _lockLogged = false;
         _feralTotal = 0;
         _arena.Reset();
         _ending = false;
@@ -1319,6 +1354,7 @@ private:
     bool _ending = false;               // an end path (reset, evade, death) is releasing the dream
     bool _heroic = false;
     bool _engaged = false;
+    bool _lockLogged = false;           // R-1-S n1: one bar-locked line a lockout
 };
 
 namespace

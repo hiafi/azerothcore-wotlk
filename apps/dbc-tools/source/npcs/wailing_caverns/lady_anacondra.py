@@ -8,7 +8,7 @@ lib/test_wailing_caverns_anacondra.py), its helpers 301765-301766 and the bindin
 GO template are the core SQL rev rev_lady_anacondra_wailing_caverns.sql; S0's rev drops her stock SmartAI.
 
 - 3671 Lady Anacondra: WP-S0's binding (boss_columns: boss_lady_anacondra_rework, SmartAI off, HealthModifier 64.67 =
-  28,003 on the level 20 paladin base 433, stun immunity 1972, INSTANCE_BIND with both assist flags, detection 12),
+  28,003 on the level 20 paladin base 433, stun immunity 1977, INSTANCE_BIND with both assist flags, detection 12),
   unchanged: the DamageModifier stays stock (s3.6). Heroic 420,000 is WP-H's override. Her kneel
   (creature_template_addon bytes1 8, aura 13236) stays in the data: the script clears it at the pull and restores it
   at home (s7 #30 (j) A).

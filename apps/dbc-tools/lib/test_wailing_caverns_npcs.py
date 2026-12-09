@@ -6,14 +6,17 @@ rev.
 Checks:
   - the nine bosses (Anacondra 3671, Cobrahn 3669, Kresh 3653, Pythas 3670, Skum 3674, the rare 5912, Serpentis 3673,
     Verdan 5775, Mutanus 3654) are bound by a creature_template_columns() edit to the header's script name, with
-    SmartAI off, immunity 1972, INSTANCE_BIND with both assist flags, detection range 12, the stock DamageModifier (not
-    set), no faction (Kresh stays 7, s10 #14 B) and the normal health of handoff s3.6 (the header's Health table, on
-    the class and level base); the Disciple, Naralex and the Ectoplasm carry their S0 columns;
+    SmartAI off, immunity 1977 (s10 U7 B: fear, horror and stun), INSTANCE_BIND with both assist flags, detection range
+    12, the stock DamageModifier (not set), no faction (Kresh stays 7, s10 #14 B) and the normal health of handoff
+    s3.6 (the header's Health table, on the class and level base); the Disciple, Naralex and the Ectoplasm carry their
+    S0 columns;
   - a registered name is always bound, and a bound name is registered once its WP's file exists (a registered,
     unbound name logs "is not assigned" at boot, R-1-FW m-4);
   - the S0 rev drops the SmartAI of exactly those eleven entries and the two action lists, the five condition rows,
     the Disciple's summon groups, hides Shambler 45724, and writes the Disciple's menus and texts and the two portal
     GO templates the header names;
+  - the S0 rev inserts the bosses' immunity set 1977: 1972's mask plus HORROR, so fear, horror and stun are all in it
+    (U7 B), with no school, dispel, effect or aura immunity;
   - the header's spell slices tile the `wailing_caverns` spell reservation; S0's spells sit in instance.py and are the
     header's numbers; the instance's creatures are the header's.
 
@@ -43,6 +46,9 @@ PACKAGE = TOOL_ROOT / "source" / "npcs" / "wailing_caverns"
 S0_REV = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_skeleton_wailing_caverns.sql"
 
 IMMUNITY_BOSS_STUN = 1972
+IMMUNITY_WC_BOSS = 1977
+KIT_1972_MECHANICS = 1217821862       # creature_immunities 1972 MechanicsMask (SELECT 2026-12-09)
+MECHANIC_FEAR, MECHANIC_STUN, MECHANIC_HORROR = 5, 12, 24   # SharedDefines.h; the mask is 1 << mechanic
 BOSS_FLAGS_EXTRA = 0x1 | 0x02000000 | 0x04000000
 BOSS_DETECTION_RANGE = 12.0
 
@@ -135,7 +141,7 @@ class WailingCavernsSkeletonTest(unittest.TestCase):
                 self.assertIsNotNone(row, "no creature_template_columns() edit")
                 self.assertEqual(row["ScriptName"], script)
                 self.assertEqual(row["AIName"], "")
-                self.assertEqual(row["CreatureImmunitiesId"], IMMUNITY_BOSS_STUN)
+                self.assertEqual(row["CreatureImmunitiesId"], IMMUNITY_WC_BOSS)
                 self.assertEqual(int(row["flags_extra"]), BOSS_FLAGS_EXTRA)
                 self.assertEqual(float(row["detection_range"]), BOSS_DETECTION_RANGE)
                 self.assertNotIn("DamageModifier", row, "s3.6: the stock tank hits on normal")
@@ -222,12 +228,28 @@ class WailingCavernsSkeletonTest(unittest.TestCase):
         self.assertRegex(sql, rf"\({waiting}, {self._header_number('kGossipOptionWake')}, 0, 'Wake him\.'")
         self.assertRegex(sql, rf"\({waiting}, {self._header_number('kGossipOptionWakeAll')}, 0, 'Wake him all at "
                               r"once\.'")
+        # U8 B: the hard mode can be stood down after a wipe and the Fragments stay spent (R-1-MU m1)
+        self.assertNotIn("No way back", sql)
+        self.assertIn("the Fragments stay spent", sql)
         # the two portals: GOOBERs run by the kit's job object, not selectable until a job opens them
         for name in ("GO_DREAM_PORTAL", "GO_NIGHTMARE_PORTAL"):
             entry = self._header_number(name)
             self.assertRegex(sql, rf"\({entry}, 10, \d+, '[A-Za-z ]+', '', '', '', 1, ")
             self.assertRegex(sql, rf"\({entry}, 0, 16, 0, 0, 0, 0, 0, 0\)")
         self.assertEqual(sql.count("'go_wc_dwell_object'"), 2)
+
+    def test_the_boss_immunity_set(self):
+        common = (PACKAGE / "_common.py").read_text(encoding="utf-8")
+        self.assertRegex(common, rf"\nIMMUNITY_WC_BOSS = {IMMUNITY_WC_BOSS}\n")
+        self.assertIn("'CreatureImmunitiesId': IMMUNITY_WC_BOSS,", common)
+        mask = KIT_1972_MECHANICS | (1 << MECHANIC_HORROR)
+        for mechanic in (MECHANIC_FEAR, MECHANIC_HORROR, MECHANIC_STUN):
+            self.assertTrue(mask >> mechanic & 1, mechanic)
+        self.assertIn(f"DELETE FROM `creature_immunities` WHERE `ID` = {IMMUNITY_WC_BOSS}", self.rev)
+        rows = [s for s in self.rev if s.startswith("INSERT INTO `creature_immunities`")]
+        self.assertEqual(len(rows), 1)
+        self.assertIn(f"({IMMUNITY_WC_BOSS}, 0, 0, {mask}, '', '', 0, 0, '", rows[0])
+        self.assertNotEqual(IMMUNITY_WC_BOSS, IMMUNITY_BOSS_STUN, "1972 has other users: never widened (U7 B)")
 
     def test_slices_tile_the_reservation(self):
         spell = id_blocks.RESERVATIONS["wailing_caverns"]["spell"]

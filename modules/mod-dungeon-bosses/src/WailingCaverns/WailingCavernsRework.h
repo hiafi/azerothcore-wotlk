@@ -314,6 +314,9 @@ namespace WailingCavernsRework
         DATA_GM_RARE            = 194,  // Set(1 present | 2 absent): the saved roll; present also respawns him
         DATA_GM_RESET           = 195,  // Set(1): every slot NOT_STARTED, Fragments whole, flag off, awakening Idle
         DATA_GM_DREAM_LOOK      = 196,  // Set(n < 3): the dream look variant (`.dbtest wailing dream look <n>`)
+        // Set(1 | 0): a GM's dream outside a fight is on (`.dbtest wailing dream enter`) or over (`wake`): the watch's
+        // dream backstop holds while it is on (DreamBackstopDue). Not saved; the GM reset clears it.
+        DATA_GM_DREAM_HOLD      = 197,
     };
 
     // The stock ids' slots: 0 Cobrahn, 1 Pythas, 2 Anacondra, 3 Serpentis, 4 Mutanus.
@@ -372,6 +375,21 @@ namespace WailingCavernsRework
             if (s[slot] == State::Done)
                 ++n;
         return n;
+    }
+
+    // The instance's dream backstop (R-1-FW m4, R-1-MU n3): every dream lives inside an engaged boss, so with no slot
+    // IN_PROGRESS nobody should be dreaming. The watch then strips every dream aura on the map (owner-free: a dream
+    // whose owner was removed without its end path, a GM despawn or reset) and puts the Disciple back in the waking
+    // world. It reads only whether any fight runs, never a section's progress (rule 76). A GM's own dream outside a
+    // fight (DATA_GM_DREAM_HOLD) holds it.
+    constexpr bool DreamBackstopDue(BossStates const& s, bool gmDreamHold)
+    {
+        if (gmDreamHold)
+            return false;
+        for (std::uint32_t state : s)
+            if (state == State::InProgress)
+                return false;
+        return true;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -451,20 +469,18 @@ namespace WailingCavernsRework
         return state == AWAKE_WAITING || state == AWAKE_RITUAL || state == AWAKE_FIGHT || state == AWAKE_DONE;
     }
 
-    // Naralex after a restart (s3.5 D9, acceptance 11): asleep on his bed until Mutanus is DONE; then awake at his bed
-    // on normal (the Waking Naralex ender) and absent on heroic.
+    // Naralex after a restart (s3.5 D9, acceptance 11; HANDOFF s10 U11 B): asleep on his bed until Mutanus is DONE;
+    // then awake at his bed on normal and heroic alike (the quest ender on normal only: the quest NPCs are normal
+    // only).
     enum NaralexLook : std::uint32_t
     {
         NARALEX_ASLEEP  = 0,
         NARALEX_AWAKE   = 1,
-        NARALEX_ABSENT  = 2,
     };
 
-    constexpr std::uint32_t NaralexRestored(bool heroic, std::uint32_t mutanusSlot)
+    constexpr std::uint32_t NaralexRestored(bool /*heroic*/, std::uint32_t mutanusSlot)
     {
-        if (mutanusSlot != State::Done)
-            return NARALEX_ASLEEP;
-        return heroic ? std::uint32_t(NARALEX_ABSENT) : std::uint32_t(NARALEX_AWAKE);
+        return mutanusSlot == State::Done ? std::uint32_t(NARALEX_AWAKE) : std::uint32_t(NARALEX_ASLEEP);
     }
 
     // The flight (section 3.2 item 2): Owl Form, a straight line to the ritual spot, a watchdog that places him.
@@ -572,9 +588,11 @@ namespace WailingCavernsRework
     }
 
     // While the flag is armed the plain "Wake him." is not offered: every pull is the hard mode until Mutanus is DONE.
-    constexpr bool PlainWakeOffered(std::uint32_t awakening, std::uint32_t flag)
+    // `wakeAllShows` (R-1-MU n2): the plain wake hides only behind a "Wake him all at once." that shows, so a flag the
+    // count cannot back (a GM arm below four Fragments) never leaves the Waiting menu empty.
+    constexpr bool PlainWakeOffered(std::uint32_t awakening, std::uint32_t flag, bool wakeAllShows = true)
     {
-        return awakening == AWAKE_WAITING && !flag;
+        return awakening == AWAKE_WAITING && (!flag || !wakeAllShows);
     }
 
     std::uint32_t constexpr kVerdictNone = 0;
@@ -593,8 +611,9 @@ namespace WailingCavernsRework
         return armed && mutanusSlot != State::Done;
     }
 
-    // The stand-down after a wipe (s10 U8 B, D9H): the armed flag off on heroic while the awakening is Waiting and
-    // Mutanus neither fights nor is DONE. The Fragments stay counted (a trivial re-arm).
+    // The stand-down after a wipe (s10 U8 B): D9's Disciple AI offers it (R-1-MU M1) and sends
+    // DATA_HARD_MODE_STAND_DOWN; the instance turns the armed flag off on heroic while the awakening is Waiting and
+    // Mutanus neither fights nor is DONE. The Fragments stay spent: no re-arm offer (the instance's spent bit).
     constexpr bool HardModeStandDownAllowed(bool heroic, std::uint32_t flag, std::uint32_t awakening,
         std::uint32_t mutanusSlot)
     {
@@ -670,11 +689,15 @@ namespace WailingCavernsRework
 
     // ----------------------------------------------------------------------------------------------------------------
     // The ledge helper and the way down (section 3.2 item 6, s7 #16 A, #17 A; NAVMESH "The island"). An instance poll
-    // on two boxes; no mmap change. Up: a group member lands on the pad having been on the main side within the last
-    // 3 s: every bot of that group within 20 yd of the lip on the main side gets a scripted jump to DC's landing,
-    // staggered. Down: anyone at the shaft mouth or DC's lip gets the Slow Fall copy; a group member in the pool box
-    // below moves that group's bots still on the island down the same way. A group with no human is a DC-led run: DC
-    // moves it (its Jump and DropInHole events), the helper leaves it alone.
+    // on two boxes; no mmap change. Up: a human member lands on the pad having been on the main side within the last
+    // 3 s: the group's way up opens, and stays open while a human member is on the island (and kLedgeUpHoldMs after,
+    // a wipe's respawn). While it is open, every poll gives each bot of that group on the main side within 20 yd of the
+    // lip a scripted jump to DC's landing, staggered: a bot that reaches the lip late (it follows its master there) or
+    // was in combat is helped as soon as it is there and out of combat (R-1-S m1). Down: anyone at the top of the shaft
+    // (within 8 yd of the mouth, or 3 yd of DC's lip) or falling down its column gets the Slow Fall copy (R-1-S m2); a
+    // human member in the pool box below opens the group's way down for kLedgeDownHoldMs: the bots still on the island
+    // come down the same way, each once it is out of combat. Opening one way closes the other. A group with no human is
+    // a DC-led run: DC moves it (its Jump and DropInHole events), the helper leaves it alone.
     // ----------------------------------------------------------------------------------------------------------------
     Point3 constexpr kDropSpot{ -291.5797f, -5.584662f, -58.554615f, 0.9959512f };  // ruling 70 [spec]
     Vec2 constexpr kDropHeading{ 0.544f, 0.839f };                                   // cos, sin of 0.996 [derived]
@@ -689,7 +712,14 @@ namespace WailingCavernsRework
     std::uint32_t constexpr kLedgeMainRecentMs = 3000;      // "on the main side in the last 3 s"
     float constexpr kLedgeBotRadiusYd = 20.f;               // bots within this of the lip are helped up
     std::uint32_t constexpr kLedgeStaggerMs = 400;
-    float constexpr kShaftRadiusYd = 3.f;
+    std::uint32_t constexpr kLedgeUpHoldMs = 120000;        // the way up stays open this long after a human was up
+    std::uint32_t constexpr kLedgeDownHoldMs = 30000;       // the way down stays open this long after a human landed
+    std::uint32_t constexpr kLedgeRequeueMs = 3000;         // a bot moved by the helper is not moved again before this
+    float constexpr kShaftRadiusYd = 3.f;                   // round DC's lip
+    float constexpr kShaftTopRadiusYd = 8.f;                // round the mouth: the opening's rim (DC's lip is 7.2 yd)
+    float constexpr kShaftColumnRadiusYd = 6.f;             // the open column below the mouth
+    float constexpr kShaftColumnTopZ = -33.f;               // the column: below the shelf band ...
+    float constexpr kShaftColumnBottomZ = -100.f;           // ... above the pool (its surface -105.8, Kresh's water)
     float constexpr kPoolRadiusYd = 12.f;
     std::uint32_t constexpr kSlowFallMs = 15000;
 
@@ -732,12 +762,20 @@ namespace WailingCavernsRework
         return kIslandBox.Contains(x, y, z) && !MainSideNearLip(x, y, z);
     }
 
-    // At the top of the way down: within 3 yd of the shaft mouth or DC's lip, at the shelf's height.
+    // At the top of the way down, at the shelf's height: the opening's rim (8 yd round the mouth: a step into the hole
+    // from any side of it, R-1-S m2) or 3 yd round DC's lip.
     inline bool AtShaftTop(float x, float y, float z)
     {
         if (z < -33.f || z > -25.f)
             return false;
-        return Dist2D(x, y, kShaftMouth) <= kShaftRadiusYd || Dist2D(x, y, kShaftLip) <= kShaftRadiusYd;
+        return Dist2D(x, y, kShaftMouth) <= kShaftTopRadiusYd || Dist2D(x, y, kShaftLip) <= kShaftRadiusYd;
+    }
+
+    // Falling down the shaft: the open column under the mouth, between the shelf band and the pool (R-1-S m2: a fall
+    // the top's 500 ms poll missed still gets the Slow Fall before the landing; feather fall works mid-fall).
+    inline bool InShaftColumn(float x, float y, float z)
+    {
+        return z < kShaftColumnTopZ && z > kShaftColumnBottomZ && Dist2D(x, y, kShaftMouth) <= kShaftColumnRadiusYd;
     }
 
     // In the pool below (the way down's landing).
@@ -750,6 +788,20 @@ namespace WailingCavernsRework
     constexpr bool LedgeUpFires(bool onPadNow, bool wasOnPad, std::uint32_t msSinceMainSide)
     {
         return onPadNow && !wasOnPad && msSinceMainSide <= kLedgeMainRecentMs;
+    }
+
+    // A way (up or down) is open while it is latched and a human member was seen on its far side within `holdMs`.
+    constexpr bool LedgeWayOpen(bool latched, std::uint32_t msSinceSeen, std::uint32_t holdMs)
+    {
+        return latched && msSinceSeen <= holdMs;
+    }
+
+    // A bot is moved through an open way when it stands at the near end (the main side by the lip, or the island) and
+    // is out of combat, with no move of its own pending and none run within kLedgeRequeueMs (a jump still in the air).
+    // A bot in combat waits: the next poll asks again (R-1-S m1).
+    constexpr bool LedgeMoveDue(bool open, bool atNearEnd, bool inCombat, bool pending, std::uint32_t msSinceMove)
+    {
+        return open && atNearEnd && !inCombat && !pending && msSinceMove >= kLedgeRequeueMs;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

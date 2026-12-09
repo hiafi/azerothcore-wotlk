@@ -270,7 +270,7 @@ namespace WailingCavernsDragon
     }
 
     // A pick on `from` itself (the fixed spot the fight passes) or outside the random disc is the fallback: the fight
-    // logs it (rule 82). A random candidate lands within 0.01 yd of the centre with probability about 1e-7.
+    // logs it (rule 82). A random candidate lands within 0.01 yd of the center with probability about 1e-7.
     inline bool IsFallbackSpot(Vec2 from, Vec2 spot)
     {
         float const d = DungeonKit::Distance(from, spot);

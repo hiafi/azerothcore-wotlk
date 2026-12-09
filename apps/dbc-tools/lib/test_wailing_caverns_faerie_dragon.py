@@ -8,7 +8,7 @@ Checks:
   - the breath's bar is 2 s (the header's kMistWarnMs), Nature, not kickable (InterruptFlags 0, PreventionType 0) and
     carries V's breath look; the two hits are resolve copies (Arcane and Nature); the two self visuals carry V's blink
     and fog ids;
-  - his binding: boss_deviate_faerie_dragon_rework, SmartAI off, immunity 1972, the stock DamageModifier, no faction,
+  - his binding: boss_deviate_faerie_dragon_rework, SmartAI off, immunity 1977, the stock DamageModifier, no faction,
     16,000 normal health on the level 19 warrior base 449 (the header's Health table);
   - the stalker: a level 19 helper nobody can target, the invisible stalker display, no script, no heroic copy.
 
@@ -46,7 +46,7 @@ SLICE = range(219710, 219730)
 STALKER = 301785
 DRAGON = 5912
 BASE_HP = 449
-IMMUNITY = 1972
+IMMUNITY = 1977                             # U7 B: _common IMMUNITY_WC_BOSS (fear, horror, stun; F-1a)
 RESOLVE = "spell_boss_mechanics_resolve"
 SCHOOL_ARCANE, SCHOOL_NATURE = 64, 8        # the spell's school mask (SPELL_SCHOOL_MASK_ARCANE, _NATURE)
 
