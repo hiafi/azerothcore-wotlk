@@ -535,7 +535,7 @@ namespace WailingCavernsWakeAll
 
     // The stand-down's option and its confirm box (D9's Disciple menu, a script item: no gossip_menu_option row).
     char constexpr kStandDownText[] = "Stand down. Wake him as before.";
-    char constexpr kStandDownBox[] = "Stand down Wake Him All at Once? The next fight is the heroic Mutanus. The "
+    char constexpr kStandDownBox[] = "Stand down Wake him all at once? The next fight is the heroic Mutanus. The "
         "Fragments are spent: you cannot wake him all at once again.";
 
     // "Wake him all at once." with the Fragments spent: never (the instance's HardModeOffered and its spent bit).
