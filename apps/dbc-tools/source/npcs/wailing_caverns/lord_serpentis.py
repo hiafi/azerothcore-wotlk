@@ -74,6 +74,7 @@ from ._common import (
     TARGET_UNIT_TARGET_ANY,
     TYPE_BEAST,
     boss_binding,
+    heroic_entry,
     kit_raw,
     resolve_copy,
 )
@@ -178,11 +179,11 @@ _PET = {
     'ScriptName': 'npc_wc_serpentis_pet',
 }
 
-zephyra_301790 = creature_template(ZEPHYRA, 'Zephyra', **_PET)
+zephyra_301790 = creature_template(ZEPHYRA, 'Zephyra', **{**_PET, 'difficulty_entry_1': heroic_entry(ZEPHYRA)})
 creature_model(ZEPHYRA, display_id=DISPLAY_ZEPHYRA)
-ripclaw_301791 = creature_template(RIPCLAW, 'Ripclaw', **_PET)
+ripclaw_301791 = creature_template(RIPCLAW, 'Ripclaw', **{**_PET, 'difficulty_entry_1': heroic_entry(RIPCLAW)})
 creature_model(RIPCLAW, display_id=DISPLAY_RIPCLAW)
-old_coil_301792 = creature_template(OLD_COIL, 'Old Coil', **_PET)
+old_coil_301792 = creature_template(OLD_COIL, 'Old Coil', **{**_PET, 'difficulty_entry_1': heroic_entry(OLD_COIL)})
 creature_model(OLD_COIL, display_id=DISPLAY_OLDCOIL)
 
 _TWIN = {

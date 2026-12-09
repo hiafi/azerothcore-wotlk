@@ -152,10 +152,17 @@ GOSSIP_MENU_WAITING = 5300061
 GOSSIP_MENU_IDLE = 5300062
 GOSSIP_MENU_DONE = 5300063
 
-# The heroic entries the first write run mints for the build's units (WP-H fills this from
-# source/world/dungeons/wailing_caverns.py `_HEROIC_ID`; predictions until the write run mints the lock lines; never
-# move one once shipped). A unit not listed here has no heroic body.
-HEROIC_PREDICTED: dict[int, int] = {}
+# The heroic entries the first write run mints for the build's units (WP-H's prediction:
+# source/world/dungeons/wailing_caverns.py `_HEROIC_ID`, the kit part; lib/test_wailing_caverns_heroic.py pins the two
+# together; predictions until the write run mints the lock lines; never move one once shipped). A unit not listed here
+# has no heroic body.
+HEROIC_PREDICTED: dict[int, int] = {
+    301770: 310751,     # Dream Serpent (D3)
+    301790: 310752,     # Zephyra (D7)
+    301791: 310753,     # Ripclaw (D7)
+    301792: 310754,     # Old Coil (D7)
+    301812: 310755,     # Nightmare Thorn (D9)
+}
 
 
 def heroic_entry(entry: int) -> int:

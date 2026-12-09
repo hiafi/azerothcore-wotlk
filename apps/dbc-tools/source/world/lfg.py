@@ -15,5 +15,4 @@ emits the DELETE). Applies on worldserver start or `.reload disables`.
 
 from lib.dsl.registry import lfg_exclude
 
-lfg_exclude(43, "Wailing Caverns")
 lfg_exclude(109, "Sunken Temple")

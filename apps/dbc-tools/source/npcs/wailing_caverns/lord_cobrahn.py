@@ -77,6 +77,7 @@ from ._common import (
     TYPE_BEAST,
     TYPE_NOT_SPECIFIED,
     boss_binding,
+    heroic_entry,
     kit_raw,
     resolve_copy,
 )
@@ -190,6 +191,7 @@ dream_serpent_301770 = creature_template(
         'speed_walk': 1.0, 'speed_run': 1.0, 'CreatureImmunitiesId': IMMUNITY_BOSS_STUN, 'RegenHealth': 0,
         'flags_extra': _SERPENT_FLAGS_EXTRA, 'lootid': 0, 'pickpocketloot': 0, 'skinloot': 0,
         'mingold': 0, 'maxgold': 0, 'ScriptName': 'npc_wc_dream_serpent',
+        'difficulty_entry_1': heroic_entry(NPC_DREAM_SERPENT),
     },
 )
 creature_model(NPC_DREAM_SERPENT, display_id=DISPLAY_SERPENT)

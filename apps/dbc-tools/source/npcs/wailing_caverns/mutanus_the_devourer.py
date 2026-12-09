@@ -82,6 +82,7 @@ from ._common import (
     TYPE_HUMANOID,
     TYPE_NOT_SPECIFIED,
     boss_binding,
+    heroic_entry,
     kit_raw,
     resolve_copy,
 )
@@ -213,7 +214,7 @@ nightmare_thorn_301812 = creature_template(
         'maxlevel': HELPER_LEVEL, 'rank': 0, 'unit_class': 1, 'HealthModifier': 1.0, 'DamageModifier': 0.0,
         'detection_range': 0.0, 'speed_walk': 1.0, 'speed_run': 1.0, 'RegenHealth': 0, 'lootid': 0,
         'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'flags_extra': FLAGS_EXTRA_NO_XP,
-        'ScriptName': 'npc_wc_nightmare_thorn',
+        'ScriptName': 'npc_wc_nightmare_thorn', 'difficulty_entry_1': heroic_entry(NIGHTMARE_THORN),
     },
 )
 creature_model(NIGHTMARE_THORN, display_id=DISPLAY_THORN_WAKING, scale=WAKING_THORN_SCALE)
