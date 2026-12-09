@@ -106,11 +106,17 @@ namespace DireMaulTendris
 
         // TW1 Ancients, Rise
         std::uint32_t constexpr kBedFirstMs = 0;                // the pull (the aggro yell calls the first bed)
-        inline constexpr NH<std::uint32_t> kBedEveryMs{ 20000, 15000 };
+        // Normal's own bed timer. Heroic has none: R19 B (user 2026-12-08, CLEAR1) lays each heroic bed as a Trample
+        // lands (BedFollowsTrample), so the tank has a whole Trample cycle to park him on it (was every 15 s).
+        std::uint32_t constexpr kBedEveryMs = 20000;
         std::uint32_t constexpr kBedMarkerMs = 2000;            // the marker, then the Saplings break out
         std::uint32_t constexpr kBedSaplings = 3;               // normal; heroic one more each bed
-        float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed
+        float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed, to the cap
         float constexpr kBedGrowthYd = 1.5f;
+        // R23 A (user 2026-12-09, CLEAR3): the heroic bed stays at 6 yd, so a Trample landing anywhere in the 6 yd
+        // tank spot still covers it (6 + 6 = 12 yd); the Sapling count keeps growing. R21 A's 10.5 yd cap (was a 20
+        // yd ceiling) lost edge Saplings to off-center landings.
+        float constexpr kBedRadiusCapYd = 6.f;
         float constexpr kBedRingMinYd = 15.f;                   // the bed's center from him
         float constexpr kBedRingMaxYd = 25.f;
         inline constexpr NH<std::uint32_t> kGrowMs{ 15000, 12000 };
@@ -119,9 +125,8 @@ namespace DireMaulTendris
         std::uint32_t constexpr kGrowStepMs = 1000;             // the scale steps once a second
         float constexpr kSaplingSpacingYd = 1.5f;
         float constexpr kSaplingEdgeYd = 1.f;                   // a Sapling stands this far off every wall
-        // Rule 48: the heroic beds have no design cap; past these the count and the spread are held (logged).
+        // Rule 48: the heroic Sapling count has no design cap; past this it is held (logged).
         std::uint32_t constexpr kBedSaplingsCeiling = 24;
-        float constexpr kBedRadiusCeilingYd = 20.f;
         std::uint32_t constexpr kLiveAddsCeiling = 60;          // Saplings and Protectors alive at once
         std::uint32_t constexpr kLiveSeedsCeiling = 40;         // registry cap 256 (rule 49)
 
@@ -270,8 +275,10 @@ namespace DireMaulTendris
         bool ceilingHit = false;    // rule 48: log it (heroic only)
     };
 
-    // The `index`-th bed of a pull (0-based): normal 3 Saplings in 6 yd; heroic one more Sapling and 1.5 yd wider each
-    // bed, no design cap (held at the technical ceilings).
+    // The `index`-th bed of a pull (0-based): normal 3 Saplings in 6 yd; heroic one more Sapling each bed (held at the
+    // technical ceiling) in the same 6 yd (R23 A, a design cap, not logged).
+    static_assert(Tune::kBedRadiusCapYd + Tune::kParkRadiusYd <= Tune::kTrampleRadiusYd,
+        "R23 A: a Trample landing anywhere in the tank spot covers the whole heroic bed");
     constexpr BedSize BedSizeOf(bool heroic, std::uint32_t index)
     {
         if (!heroic)
@@ -286,13 +293,7 @@ namespace DireMaulTendris
         }
         else
             size.saplings = std::uint32_t(want);
-        if (radius >= Tune::kBedRadiusCeilingYd)
-        {
-            size.radius = Tune::kBedRadiusCeilingYd;
-            size.ceilingHit = true;
-        }
-        else
-            size.radius = radius;
+        size.radius = radius < Tune::kBedRadiusCapYd ? radius : Tune::kBedRadiusCapYd;
         return size;
     }
 
@@ -440,6 +441,21 @@ namespace DireMaulTendris
     constexpr std::uint64_t NextDue(std::uint64_t dueMs, std::uint32_t periodMs, std::uint64_t nowMs)
     {
         return std::max<std::uint64_t>(dueMs + periodMs, nowMs + periodMs / 2);
+    }
+
+    // TW1 heroic (R19 B, user 2026-12-08, CLEAR1): a heroic bed is laid as each Trample lands (the first at the pull),
+    // never on a timer; normal keeps its 20 s timer.
+    constexpr bool BedFollowsTrample(bool heroic)
+    {
+        return heroic;
+    }
+
+    std::uint64_t constexpr kNoBedDue = ~std::uint64_t(0);     // heroic: the next bed waits on a Trample landing
+
+    // When the next bed is due after one was laid (due at `dueMs`, laid at `nowMs`).
+    constexpr std::uint64_t NextBedDue(bool heroic, std::uint64_t dueMs, std::uint64_t nowMs)
+    {
+        return BedFollowsTrample(heroic) ? kNoBedDue : NextDue(dueMs, Tune::kBedEveryMs, nowMs);
     }
 
     // When the Vines bar starts for a Trample due at `trampleDueMs` (never before the pull).

@@ -650,6 +650,7 @@ public:
         Log("form", Acore::StringFormat("form={} why={} tendrils={}", FormName(form), why, TendrilCount()));
         if (_hm)
             _hm->OnForm(*this, form);
+        Describe();     // the Nodes grown before this form now rank as rootable (RankNodeAsRootable)
     }
 
     void RemoveFormAuras()
@@ -705,7 +706,7 @@ public:
             target = PickRandom([](Player*) { return true; });
         float const aim = target ? DungeonKit::BearingTo(kVine, DungeonKit::PlaneOf(target))
             : Rand01() * DungeonKit::kTwoPi;
-        std::optional<Lane> lane = VineLane(aim);
+        std::optional<Lane> lane = VineLane(aim, Tune::kTendrilMaxYd(_tier));
         if (!lane)
         {
             Log("tendril-no-lane", Acore::StringFormat("aim={:.0f}", RadToDeg(aim)));
@@ -721,10 +722,13 @@ public:
         std::vector<float> taken;
         for (Tendril const& t : _tendrils)
             taken.push_back(t.lane.bearing);
-        std::optional<Lane> lane = ForkLane(parent.lane.bearing, Rand01() < 0.5f ? 1 : -1, taken);
+        std::optional<Lane> lane = ForkLane(parent.lane.bearing, Rand01() < 0.5f ? 1 : -1, taken,
+            Tune::kTendrilMaxYd(_tier));
         if (!lane)
         {
-            Log("fork-no-lane", Acore::StringFormat("parent={}", parent.info.id));
+            // CLEAR4: no free bearing on either side; a fork never stacks on a live tendril's lane.
+            Log("fork-skip", Acore::StringFormat("parent={} bearing={:.0f} taken={}", parent.info.id,
+                RadToDeg(parent.lane.bearing), taken.size()));
             return;
         }
         ++_forkCount;
@@ -800,6 +804,9 @@ public:
             {
                 SetCreatureHealth(node, Tune::kNodeHealth(_tier));
                 t.info.node = node->GetGUID();
+                // CLEAR2: a quiet summon is in no one's combat, so BM sees a Node only when it is tracked (as
+                // Kalendris's Shades are); untracked far fork Nodes went uncut for 60-80 s.
+                Mechanic::TrackUnit(me, node);
                 if (Creature* stalker = ObjectAccessor::GetCreature(*me, t.info.stalker))
                     stalker->CastSpell(node, SPELL_TENDRIL_BEAM, true);
             }
@@ -809,6 +816,7 @@ public:
             Log("tendril-grown", Acore::StringFormat("id={} node={} count={}", t.info.id, node ? 1 : 0,
                 TendrilCount()));
             TendrilInfo const info = t.info;
+            Describe();
             if (_hm)
                 _hm->OnTendrilGrown(*this, info);
             break;  // one a tick: OnTendrilGrown may change the list
@@ -856,6 +864,7 @@ public:
         ++_cutCount;
         Log("tendril-cut", Acore::StringFormat("id={} why={} regrow={}s count={}", id, why, regrowMs / 1000,
             TendrilCount()));
+        Describe();
         if (_root.rooted.erase(id))
             OnRootedNodeGone();
         if (_hm && t.grown)
@@ -1275,7 +1284,7 @@ public:
         for (Tendril const& t : _tendrils)
         {
             Creature* node = t.grown ? ObjectAccessor::GetCreature(*me, t.info.node) : nullptr;
-            if (!node || !node->IsAlive())
+            if (!node || !node->IsAlive() || !MayRoot(_tier, t.info.grownAtMs, _formStartMs))
                 continue;
             float const d = me->GetExactDist2d(node);
             if (d < best)
@@ -1317,15 +1326,26 @@ public:
         me->SetControlled(true, UNIT_STATE_ROOT);
         me->CastSpell(me, SPELL_TAKE_ROOT, true);
         me->CastSpell(me, SPELL_ROOT_LOOK, true);
-        _root.rooted.insert(_root.tendril);
+        std::vector<RootCandidate> candidates{ { _root.tendril, -1.f } };   // the Node he walked to always roots
         float const radius = Tune::kRootRadiusYd(_tier);
         if (radius > 0.f)
         {
             Vec2 const here = DungeonKit::PlaneOf(me);
             for (Tendril const& t : _tendrils)
-                if (t.grown && DungeonKit::SegmentDistance(t.lane.from, t.lane.to, here) <= radius)
-                    _root.rooted.insert(t.info.id);
+            {
+                if (t.info.id == _root.tendril || !t.grown || !MayRoot(_tier, t.info.grownAtMs, _formStartMs))
+                    continue;
+                float const d = DungeonKit::SegmentDistance(t.lane.from, t.lane.to, here);
+                if (d <= radius)
+                    candidates.push_back({ t.info.id, d });
+            }
         }
+        std::size_t const qualifying = candidates.size();
+        for (uint32 id : CapRooted(_tier, std::move(candidates)))
+            _root.rooted.insert(id);
+        if (_root.rooted.size() < qualifying)
+            Log("root-cap", Acore::StringFormat("qualifying={} rooted={} cap={}", qualifying, _root.rooted.size(),
+                Tune::kRootCap(_tier)));
         _root.rootedNow = true;
         _root.healMs = 0;
         Rechase();      // rooted: he swings at whoever comes to him
@@ -1594,6 +1614,11 @@ public:
         d.targets.emplace_back(NPC_ALZZINS_MINION, 4, Who::Dps);
         for (ObjectGuid const& node : RootedNodes())
             d.targets.push_back(TargetEntry::ForUnit(node.GetRawValue(), 3, Who::Dps));
+        // CLEAR4: one entry per Node the next Tree may root, so the bots leave the fresh near cluster for them.
+        for (Tendril const& t : _tendrils)
+            if (t.grown && !t.info.node.IsEmpty()
+                && RankNodeAsRootable(_tier, uint32(t.info.grownAtMs), uint32(_formStartMs), _root.rootedNow))
+                d.targets.push_back(TargetEntry::ForUnit(t.info.node.GetRawValue(), 3, Who::Dps));
         d.targets.emplace_back(NPC_FELVINE_NODE, 2, Who::Dps);
         d.targets.emplace_back(NPC_ALZZIN, 1, Who::Dps);
         d.interrupts.emplace_back(NPC_ALZZIN, SPELL_ENERVATE, 1);

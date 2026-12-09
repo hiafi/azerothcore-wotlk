@@ -177,6 +177,16 @@ class FengusDeclarationTest(unittest.TestCase):
         self.assertEqual(ferocity["effect1"]["apply_aura"], AURA_DUMMY)
         self.assertEqual(_raw(ferocity, "CumulativeAura"), int(_header_number("kStackCeiling")))
 
+    def test_r20_ferocity_notes_match_the_header(self):
+        # R20 D (user 2026-12-08, CLEAR1): heroic Blood in the Air gives one stack a blow and every mark drops every
+        # stack (no half carry); the notes state the header's numbers.
+        self.assertEqual(int(_header_number("kBloodStacksPerBlow")), 1)
+        self.assertNotIn("_kept", _header())
+        ferocity = self.spells[FEROCITY]["notes"]
+        self.assertNotIn("half kept", ferocity)
+        self.assertIn("one more a blow landed", ferocity)
+        self.assertIn("one Ferocity stack", self.spells[BLOOD_HEAL]["notes"])
+
     def test_looks(self):
         looks = {
             MARK: "GF_MARK", FEROCITY: "GF_FEROCITY", CHARGE_LOOK: "GF_CHARGE", WINDED: "GF_WINDED",

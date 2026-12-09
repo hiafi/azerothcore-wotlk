@@ -197,6 +197,65 @@ namespace
         CHECK(h.Update(on, elsewhere) && h.claimers.empty());
     }
 
+    // STAGE-CLEAR1 Failure 1: the run 5 churn (two bots crossing two heroic spouts every poll) flipped a seat taken
+    // and open about 20 times in 3 s, and each flip re-registered the Soak under a new id (BM dropped the claims).
+    // Now the look (Blue / White) flips with every taken / open change, bots and humans alike, while the Soak stays
+    // the one registration from the set's rise.
+    void TestSoakStable()
+    {
+        struct Replay
+        {
+            int seatChanges = 0;
+            int lookFlips = 0;
+            int registrations = 1;      // the set's rise; nothing in the replay registers again
+            bool white = false;
+        };
+        auto replay = [](std::uint8_t seats, std::vector<std::vector<std::uint64_t>> const& polls)
+        {
+            SpoutSeats s;
+            s.seats = seats;
+            SpoutLook look;
+            Replay r;
+            for (auto const& on : polls)
+            {
+                if (!s.Update(on))
+                    continue;
+                ++r.seatChanges;
+                r.lookFlips += look.Update(s) ? 1 : 0;
+            }
+            r.white = look.white;
+            return r;
+        };
+        // Heroic, bots swapping on and off one spout for 3 s: the look flips on every poll, the Soak never moves.
+        std::vector<std::vector<std::uint64_t>> churn;
+        for (int i = 0; i < 12; ++i)
+        {
+            std::vector<std::uint64_t> on;
+            if (i % 2 == 0)
+                on.push_back(std::uint64_t(1 + i % 4));
+            churn.push_back(on);
+        }
+        Replay const heroic = replay(1, churn);
+        CHECK(heroic.seatChanges == 12);
+        CHECK(heroic.lookFlips == 12);
+        CHECK(heroic.registrations == 1);
+        CHECK(!heroic.white);           // the last poll left it empty: Blue
+        // Normal, two bots and a passer-by: White at two claimers, Blue when one steps off, White again, Blue.
+        Replay const normal = replay(2, { { 1 }, { 1, 2 }, { 1, 2, 3 }, { 2 }, { 2, 3 }, {} });
+        CHECK(normal.lookFlips == 4 && normal.registrations == 1 && !normal.white);
+        // A spout a bot holds reads White to a human (the mixed-group regression): heroic, one bot on it.
+        Replay const botHeld = replay(1, { { 7 } });
+        CHECK(botHeld.white && botHeld.lookFlips == 1 && botHeld.registrations == 1);
+        // A seat change that keeps it full (a claimer swapped) does not redraw.
+        SpoutSeats s;
+        s.seats = 2;
+        SpoutLook look;
+        std::vector<std::uint64_t> on{ 1, 2 };
+        CHECK(s.Update(on) && look.Update(s) && look.white);
+        on = { 2, 3 };
+        CHECK(s.Update(on) && !look.Update(s) && look.white);
+    }
+
     void TestFloor()
     {
         // NAVMESH: 2,158 sq yd of spout centers and 3,019 sq yd of ground inside the leash; the 1 yd resample counts
@@ -449,6 +508,19 @@ namespace
         CHECK(Contains(boss,
             "void EruptSet(uint32 wave)\n    {\n        if (!_set.empty())\n            ClaimPass(true);"));
         CHECK(Contains(boss, "if (WaveReaches(z, ground))"));
+        // STAGE-CLEAR1 Failure 1: the Soak registers once, at the set's rise, and draws nothing; a taken / open flip
+        // redraws the boss's own look and never registers again.
+        CHECK(!Contains(boss, "spout.full = full;\n                if (!atErupt"));
+        std::size_t registers = 0;
+        for (std::size_t at = boss.find("RegisterSoak("); at != std::string::npos;
+            at = boss.find("RegisterSoak(", at + 1))
+            ++registers;
+        CHECK(registers == 2);          // the definition and RaiseSet's call
+        CHECK(Contains(boss, "_set.push_back(spout);\n            RegisterSoak(_set.size() - 1, eruptIn);"));
+        CHECK(Contains(boss, ".NoTelegraph()"));
+        CHECK(Contains(boss, "if (spout.look.Update(spout.seats))\n            {\n                if (!atErupt)\n"
+            "                    DrawSpoutLook(spout);"));
+        CHECK(Contains(boss, "spout.look.white ? BossMechanics::Color::White : BossMechanics::Color::Blue"));
         // The S0 list names this file.
         bool listed = false;
         for (char const* f : DireMaulRework::kBossFiles)
@@ -463,6 +535,7 @@ int main()
     TestTuning();
     TestBeats();
     TestSeats();
+    TestSoakStable();
     TestFloor();
     TestSpoutSets();
     TestSpoutSpread();

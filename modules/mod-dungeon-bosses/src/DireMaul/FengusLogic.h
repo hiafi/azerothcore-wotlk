@@ -127,8 +127,8 @@ namespace DireMaulFengus
         std::uint32_t constexpr kWindedMs = 5000;
         std::uint32_t constexpr kWindedDamageTakenPct = 50;
 
-        // GF6 Blood in the Air (heroic)
-        std::uint32_t constexpr kBloodStacksPerBlow = 2;
+        // GF6 Blood in the Air (heroic). R20 D (user 2026-12-08, CLEAR1): one stack a blow (was two).
+        std::uint32_t constexpr kBloodStacksPerBlow = 1;
         float constexpr kBloodHealPct = 1.f;
         std::uint32_t constexpr kBloodYellGapMs = 8000;
 
@@ -257,18 +257,17 @@ namespace DireMaulFengus
         return runPct / 100.f * factor;
     }
 
-    // One pull's Ferocity count (GF2, GF6): normal ten stacks a chase, all dropped at each mark; heroic no cap (the
-    // technical ceiling, rule 48), half kept rounded up at each mark (No Rest), two more per blow (Blood in the Air).
+    // One pull's Ferocity count (GF2, GF6): normal ten stacks a chase; heroic no cap (the technical ceiling, rule 48)
+    // and one more per blow (Blood in the Air). Every mark drops every stack, heroic too (R20 D, user 2026-12-08: the
+    // spec's No Rest half carry is cut).
     class FerocityCount
     {
     public:
         explicit FerocityCount(bool heroic = false) : _heroic(heroic) { }
 
-        // A new mark: normal drops every stack; heroic keeps half of the current count, rounded up.
+        // A new mark drops every stack (normal and heroic; R20 D).
         void NewChase()
         {
-            std::uint32_t const now = Stacks();
-            _kept = _heroic ? (now + 1) / 2 : 0;
             _fromTime = 0;
             _fromBlows = 0;
         }
@@ -276,14 +275,14 @@ namespace DireMaulFengus
         // The chase has run `elapsedMs` (time stacks: one every 3 s).
         void SetElapsed(std::uint32_t elapsedMs) { _fromTime = elapsedMs / Tune::kStackEveryMs; }
 
-        // A blow landed on a player (heroic: two more stacks).
+        // A blow landed on a player (heroic: one more stack).
         void OnBlow()
         {
             if (_heroic)
                 _fromBlows += Tune::kBloodStacksPerBlow;
         }
 
-        std::uint32_t Raw() const { return _kept + _fromTime + _fromBlows; }
+        std::uint32_t Raw() const { return _fromTime + _fromBlows; }
 
         std::uint32_t Stacks() const
         {
@@ -294,12 +293,11 @@ namespace DireMaulFengus
         }
 
         bool CeilingHit() const { return _heroic && Raw() >= Tune::kStackCeiling; }
-        void Reset() { _kept = _fromTime = _fromBlows = 0; }
+        void Reset() { _fromTime = _fromBlows = 0; }
         bool Heroic() const { return _heroic; }
 
     private:
         bool _heroic = false;
-        std::uint32_t _kept = 0;
         std::uint32_t _fromTime = 0;
         std::uint32_t _fromBlows = 0;
     };

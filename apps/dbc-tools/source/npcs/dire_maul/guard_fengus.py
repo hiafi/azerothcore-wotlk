@@ -167,9 +167,9 @@ ferocity_218081 = _self_aura(
     desc='Faster with every step.', aura_desc='Faster and swinging faster with every stack.',
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0,
                     implicit_target_a=TARGET_UNIT_CASTER)],
-    notes=f'{_D12}, GF2: the stack count on him (a stack every 3 s of a chase; normal ten, all dropped at each mark; '
-          'heroic no cap, half kept, two more a blow landed). A DUMMY: the script sets his run speed (70% of a '
-          'player\'s plus 10% a stack, slows on top) and his swing (2 s at 10% more attack speed a stack). '
+    notes=f'{_D12}, GF2: the stack count on him (a stack every 3 s of a chase; normal ten; heroic no cap and one more '
+          'a blow landed; every stack dropped at each mark, heroic too: R20 D). A DUMMY: the script sets his run speed '
+          '(70% of a player\'s plus 10% a stack, slows on top) and his swing (2 s at 10% more attack speed a stack). '
           'V GF_FEROCITY (SV 6682).',
 )
 
@@ -242,7 +242,7 @@ blood_heal_218088 = spell(
                     potency_excluded=_SCRIPT_HEAL)],
     spell_icon_id=_ICON_FRENZY,
     notes=f'{_D12}, GF6 heroic: every blow that lands on a player (not a dodge, parry or miss) heals him 1% of his '
-          'maximum health (the script\'s exact amount) and gives two Ferocity stacks ("More! MORE!"). '
+          'maximum health (the script\'s exact amount) and gives one Ferocity stack (R20 D: was two; "More! MORE!"). '
           'V GF_BLOOD_AIR (SV 32).',
     raw_overrides=kit_raw('Smells blood.', instant=True, SpellVisualID_1=GF_BLOOD_AIR, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),

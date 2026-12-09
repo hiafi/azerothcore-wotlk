@@ -6,10 +6,11 @@
  * rev drops his four SmartAI rows: Trample 5568, Grasping Vines 22924, Entangle 22994 and the aggro say). Pure rules:
  * TendrisLogic.h.
  *
- *   TW1 Ancients, Rise at the pull, then every 20 s (heroic 15 s): a 2 s marker and an emote (the first bed is called
- *       by his stock aggro yell), then 3 Warpwood Saplings (301655, 3,000 / 5,000, rooted) break out within 6 yd of a
- *       point 15 to 25 yd from him. A Sapling alive after 15 s (heroic 12 s) hardens into an Ironbark Protector
- *       (301656, 25,000 / 45,000, melee and TW6). Heroic: one more Sapling and 1.5 yd wider each bed, no design cap.
+ *   TW1 Ancients, Rise at the pull, then every 20 s (heroic: as each Trample lands, R19 B, user 2026-12-08, CLEAR1):
+ *       a 2 s marker and an emote (the first bed is called by his stock aggro yell), then 3 Warpwood Saplings
+ *       (301655, 3,000 / 5,000, rooted) break out within 6 yd of a point 15 to 25 yd from him. A Sapling alive
+ *       after 15 s (heroic 12 s) hardens into an Ironbark Protector (301656, 25,000 / 45,000, melee and TW6).
+ *       Heroic: one more Sapling and 1.5 yd wider each bed, no design cap.
  *   TW2 Trample at 8 s, then every 12 s: a 3 s bar, he stands still, then 12 yd round him takes 60% (heroic 90%),
  *       the tank included. Every Sapling inside dies at once; a Protector is not harmed (heroic: it loses half its
  *       health).
@@ -341,7 +342,7 @@ public:
         if (_clockMs >= _bedDue && !_pendingBed)
         {
             StartBed();
-            _bedDue = NextDue(_bedDue, Tune::kBedEveryMs(_heroic), _clockMs);
+            _bedDue = NextBedDue(_heroic, _bedDue, _clockMs);
         }
     }
 
@@ -596,7 +597,12 @@ public:
                 ++crushed;
             }
         }
-        if (NewestBedLives())
+        if (BedFollowsTrample(_heroic))
+        {
+            _bedDue = _clockMs;     // R19 B: heroic lays the next bed now (it parks the tank on it)
+            UpdateBed();            // a bed still breaking (never at the 12 s beat) lays it on the tick it breaks
+        }
+        if (!_park && NewestBedLives())
             Park(_newestCenter);
         Log("trample-land", Acore::StringFormat("n={} saplings-killed={} protectors-cut={} seeds-live={}",
             _trampleNumber, killedAt.size(), crushed, _seedRecs.size()));

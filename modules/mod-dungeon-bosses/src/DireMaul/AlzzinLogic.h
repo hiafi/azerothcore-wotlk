@@ -6,7 +6,8 @@
  * Spec: docs/dungeons/dire-maul-1-east.md "Alzzin the Wildshaper" (E 680-1031, Build spec 944-1031: AZ1-AZ10, AZ20;
  * AZ11-AZ19 are D4H's), hub rulings 24, 25, 28, 34, 113, 129, 130; handoff section 3.5 D4 digest and rules 1-75, the
  * kick table, sections 3.6 (health), 3.8 (the cavern), 3.9 row 4, 3.10 (VR AZ), section 7 #12 A (his path goes), #24 A
- * (tendrils clipped at the first column or wall, 15 to 40 yd), section 10 (all as recommended).
+ * (tendrils clipped at the first column or wall, 15 to 40 yd; R24 made the top 25 / 25 / 35 yd, seeds keep 40),
+ * section 10 (all as recommended).
  *
  * The cavern (NAVMESH East 4, re-measured for this WP from the B0 mesh: the outer contour of the cavern's floor,
  * eroded 1 yd and simplified to 1 yd, the Crumble Wall's corridor cut at its mouth): kCavern below, the six solid
@@ -115,7 +116,7 @@ namespace DireMaulAlzzin
     {
         Grown,          // AZ2: at the pull and at each form change, toward a random player
         Fork,           // AZ2 heroic and hard mode: a branch of a tendril alive at a form change
-        Regrowth,       // AZ2 heroic and hard mode: a cut tendril back from its stump (30 s / 25 s)
+        Regrowth,       // AZ2 heroic and hard mode: a cut tendril back from its stump (60 s / 25 s)
         Seed,           // AZ9: a planted seed's tendril, from the seed's spot toward the Vine
     };
 
@@ -222,13 +223,18 @@ namespace DireMaulAlzzin
         // AZ2 the tendrils
         float constexpr kTendrilWidthYd = 3.f;
         float constexpr kTendrilHalfYd = kTendrilWidthYd / 2.f;
-        float constexpr kTendrilMaxYd = 40.f;
+        // R24 (user 2026-12-09, CLEAR4): shorter lanes put the Nodes nearer the middle, so the edge spots are easier
+        // to reach (was 40 yd on every tier); the hard mode keeps a longer reach than heroic.
+        inline NHM<float> constexpr kTendrilMaxYd{ 25.f, 25.f, 35.f };
         float constexpr kTendrilMinYd = 15.f;               // s7 #24 A: a bearing whose first 15 yd are clear
         float constexpr kSeedTendrilMinYd = 10.f;           // a seed's tendril (unruled: the plant spot's pick floor)
+        float constexpr kSeedTendrilMaxYd = 40.f;           // a seed's tendril keeps the s7 #24 A 40 yd (R24 left it)
         std::uint32_t constexpr kGrowMs = 2000;             // "grows over 2 s behind a line marker"
         std::uint32_t constexpr kTendrilTickMs = 1000;
         inline NHM<float> constexpr kTendrilPct{ 5.f, 25.f, 30.f };
-        inline NHM<std::uint32_t> constexpr kRegrowMs{ 0, 30000, 25000 };   // 0: no regrowth (normal)
+        // 0: no regrowth (normal). R22 A (user 2026-12-09, CLEAR3): heroic 60 s (was 30 s), so the bots' cuts
+        // outpace it; the hard mode keeps 25 s.
+        inline NHM<std::uint32_t> constexpr kRegrowMs{ 0, 60000, 25000 };
         inline NHM<bool> constexpr kForks{ false, true, true };
         float constexpr kForkDeg = 25.f;                    // a fork's bearing off its parent's (unruled)
         float constexpr kBearingStepDeg = 5.f;              // the bearing search (NAVMESH's 5 degree steps)
@@ -289,6 +295,13 @@ namespace DireMaulAlzzin
         float constexpr kRootReachYd = 3.f;                 // he stops this short of the Node
         inline NHM<float> constexpr kRootRadiusYd{ 0.f, 30.f, 30.f };       // 0: the nearest Node only (normal)
         float constexpr kRootHealPct = 2.f;                 // of his health per second per rooted tendril
+        // R22 B (user 2026-12-09, CLEAR3): heroic roots only tendrils grown before the tree form began; one grown or
+        // forked at the change gives the bots no time to cut it. Normal and the hard mode root every tendril.
+        inline NHM<bool> constexpr kRootOnlyOlder{ false, true, false };
+        // R24 B (user 2026-12-09, CLEAR4): heroic roots at most 3 tendrils (6%/s), the nearest to him, so one missed
+        // far Node costs a slice of his health, not a full reset. Normal roots one (its radius is 0); 0: the hard mode
+        // roots every tendril in reach (uncapped).
+        inline NHM<std::uint32_t> constexpr kRootCap{ 1, 3, 0 };
         std::uint32_t constexpr kRootHealTickMs = 1000;
         std::int32_t constexpr kRootArmor = 3000;           // the stock Tree Form's armor, carried by the root
 
@@ -462,8 +475,9 @@ namespace DireMaulAlzzin
 
     // s7 #24 A: the lane from the Vine toward `aim` (a bearing, radians): the aim itself when its first kTendrilMinYd
     // are clear, else the nearest bearing (5 degree steps, alternating sides) that is; clipped at the first column or
-    // wall, at most kTendrilMaxYd. nullopt: no bearing has 15 clear yards (never in this cavern; logged).
-    inline std::optional<Lane> VineLane(float aim, float maxYd = Tune::kTendrilMaxYd)
+    // wall, at most `maxYd` (the tier's kTendrilMaxYd). nullopt: no bearing has 15 clear yards (never in this cavern;
+    // logged).
+    inline std::optional<Lane> VineLane(float aim, float maxYd)
     {
         float const step = DegToRad(Tune::kBearingStepDeg);
         int const steps = static_cast<int>(std::lround(180.f / Tune::kBearingStepDeg));
@@ -481,9 +495,11 @@ namespace DireMaulAlzzin
     }
 
     // A fork of a tendril whose bearing is `parentBearing`: a Vine lane kForkDeg to one side (the `firstSide` sign
-    // first, then the other), each searched as VineLane searches; never on a bearing within kBearingStepDeg of one in
-    // `taken` (the live tendrils' bearings) when another fits.
-    inline std::optional<Lane> ForkLane(float parentBearing, int firstSide, std::vector<float> const& taken)
+    // first, then the other), each searched as VineLane searches (at most `maxYd`); never on a bearing within
+    // kBearingStepDeg of one in `taken` (the live tendrils' bearings). nullopt: both sides clash or find no lane, and
+    // the fork does not grow (CLEAR4: a fallback onto a taken bearing stacked 8 Nodes on one spot).
+    inline std::optional<Lane> ForkLane(float parentBearing, int firstSide, std::vector<float> const& taken,
+        float maxYd)
     {
         auto clash = [&taken](float b)
         {
@@ -496,27 +512,22 @@ namespace DireMaulAlzzin
             }
             return false;
         };
-        std::optional<Lane> fallback;
         for (int side : { firstSide, -firstSide })
         {
             float const aim = NormalizeBearing(parentBearing + float(side) * DegToRad(Tune::kForkDeg));
-            std::optional<Lane> lane = VineLane(aim);
-            if (!lane)
-                continue;
-            if (!clash(lane->bearing))
+            std::optional<Lane> lane = VineLane(aim, maxYd);
+            if (lane && !clash(lane->bearing))
                 return lane;
-            if (!fallback)
-                fallback = lane;
         }
-        return fallback;
+        return std::nullopt;
     }
 
     // AZ9 a seed's tendril: its Node at the seed, its band toward the Vine, clipped at the first column or wall seen
-    // from the seed, at most kTendrilMaxYd and never past the Vine. `from` is the Vine end.
+    // from the seed, at most kSeedTendrilMaxYd and never past the Vine. `from` is the Vine end.
     inline Lane SeedLane(Vec2 seed)
     {
         float const toVine = DungeonKit::BearingTo(seed, kVine);
-        float const maxYd = std::min(Tune::kTendrilMaxYd, DungeonKit::Distance(seed, kVine));
+        float const maxYd = std::min(Tune::kSeedTendrilMaxYd, DungeonKit::Distance(seed, kVine));
         float const run = ClearRunYd(seed, toVine, maxYd, Tune::kTendrilHalfYd);
         Vec2 const end = DungeonKit::Advance(seed, toVine, run);
         return Lane{ end, seed, NormalizeBearing(toVine + DungeonKit::kPi), run };
@@ -691,6 +702,44 @@ namespace DireMaulAlzzin
     constexpr float PulsePct(Tier t, std::uint32_t tendrils)
     {
         return Tune::kPulsePct(t) * float(tendrils);
+    }
+
+    // R22 B: whether a tendril grown at `grownAtMs` may root a tree form begun at `formStartMs`.
+    constexpr bool MayRoot(Tier tier, std::uint32_t grownAtMs, std::uint32_t formStartMs)
+    {
+        return !Tune::kRootOnlyOlder(tier) || grownAtMs < formStartMs;
+    }
+
+    // AZ8 a Node the Tree may root, with its tendril's distance from him (its band's nearest point).
+    struct RootCandidate
+    {
+        std::uint32_t id = 0;
+        float distYd = 0.f;
+    };
+
+    // R24 B: the tendrils that root, nearest first (ties: the lower id), at most kRootCap (0: all). The Node he walked
+    // to goes in with a negative distance, so it always roots.
+    inline std::vector<std::uint32_t> CapRooted(Tier tier, std::vector<RootCandidate> candidates)
+    {
+        std::sort(candidates.begin(), candidates.end(), [](RootCandidate const& a, RootCandidate const& b)
+        {
+            return a.distYd != b.distYd ? a.distYd < b.distYd : a.id < b.id;
+        });
+        std::uint32_t const cap = Tune::kRootCap(tier);
+        if (cap && candidates.size() > cap)
+            candidates.resize(cap);
+        std::vector<std::uint32_t> out;
+        for (RootCandidate const& c : candidates)
+            out.push_back(c.id);
+        return out;
+    }
+
+    // CLEAR4: a heroic Node the next Tree may root (R22 B: grown before the current form began) gets its own kill-order
+    // entry above the other Nodes, so the bots cut it before the fresh near ones (BM breaks equal priorities by current
+    // target and health, never by distance). While he is rooted only the rooted Nodes rank there.
+    constexpr bool RankNodeAsRootable(Tier tier, std::uint32_t grownAtMs, std::uint32_t formStartMs, bool rootedNow)
+    {
+        return Tune::kRootOnlyOlder(tier) && !rootedNow && MayRoot(tier, grownAtMs, formStartMs);
     }
 
     // AZ8 the heal per tick: kRootHealPct of `maxHealth` per rooted tendril.
