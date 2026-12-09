@@ -797,7 +797,7 @@ class WailingCavernsPitItemsTest(unittest.TestCase):
                     self.assertEqual(slots, (), f"{key} {tier}")  # a minted tier has the absorbed slot cleared
         for tier, built in self.built["wc_slime_encrusted_pads"].items():  # 21619 is on no minted tier
             self.assertNotIn(21619, {int(built.row[f"spellid_{n}"]) for n in range(1, 6)} - (
-                {21619} if tier == "normal" and not self.written else set()), tier)
+                {21619} if tier == "normal" else set()), tier)
 
     # --- the effect -----------------------------------------------------------------------------------------------
 

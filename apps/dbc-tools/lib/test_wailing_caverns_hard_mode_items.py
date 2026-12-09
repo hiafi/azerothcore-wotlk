@@ -238,7 +238,11 @@ class WailingCavernsHardModeItemsTest(unittest.TestCase):
 
     def test_names_are_free(self):
         rows = id_blocks.spell_tables.load_live_item_template_rows()
-        taken = {str(r.get("name", "")) for r in rows.values()}
+        # After the write run the pending SQL holds our own rows: exclude the entries the lock mints for DOC_LIST.
+        lock = Path(__file__).resolve().parents[1] / "source" / "items" / "item_ids.lock"
+        own = {int(f[0]) for f in (line.split() for line in lock.read_text().splitlines())
+               if len(f) > 1 and f[0].isdigit() and f[1] in DOC_LIST}
+        taken = {str(r.get("name", "")) for entry, r in rows.items() if int(entry) not in own}
         for name, *_ in DOC_LIST.values():
             self.assertNotIn(name, taken, name)
 
