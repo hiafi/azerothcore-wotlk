@@ -58,7 +58,8 @@ class RetireDataTest(unittest.TestCase):
         self.assertLessEqual(set(R.TRAINERS), set(R.RETIRED))
         self.assertLessEqual({spell for spell, _name in R.RECIPE_ITEMS.values()}, set(R.RETIRED))
         self.assertLessEqual(set(R.STARTER_SLA.values()), set(R.RETIRED))
-        self.assertEqual(len(R.DISABLED_QUESTS), 44)
+        self.assertEqual(len(R.DISABLED_QUESTS), 43)
+        self.assertNotIn(1487, R.DISABLED_QUESTS)  # Wailing Caverns dungeon quest (ruling 68, user Q1 A)
         self.assertFalse(set(R.COLLATERAL_QUESTS) & set(R.DISABLED_QUESTS))
         self.assertNotIn(48248, R.RETIRED)  # Scroll of Recall stays
         self.assertFalse(KEPT_SPOT_CHECKS & set(R.RETIRED))

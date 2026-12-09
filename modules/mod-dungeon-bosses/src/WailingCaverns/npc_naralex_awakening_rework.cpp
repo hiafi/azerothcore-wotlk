@@ -319,7 +319,12 @@ struct npc_naralex_rework : public ScriptedAI
 
     void DoAction(int32 action) override
     {
-        if (action != ACTION_NARALEX_WAKES || _scene)
+        if (action != ACTION_NARALEX_WAKES)
+            return;
+        // Mutanus's BossAI::JustDied has set his slot DONE before he sends this, so the turn-in flag goes up in the
+        // tick of the kill credit and the client's quest giver status query sees it (the 2 s poll covers a restart).
+        SyncQuestEnder();
+        if (_scene)
             return;
         _scene = true;
         _sceneMs = 0;

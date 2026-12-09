@@ -15,6 +15,9 @@
 -- also carries a fail-closed name guard: it applies only when item_template.entry N already has the expected name, so
 -- a shifted id leaves the quest unchanged instead of paying another item. The guard is a check, not a lookup.
 --
+-- Every UPDATE is guarded on the stock (or stub) values it replaces, so it changes nothing once applied: a text or
+-- value change after the first import goes in a new file, not here (R-Q n3).
+--
 -- The C++ half is one hook in modules/mod-dungeon-bosses/src/WailingCaverns/npc_naralex_awakening_rework.cpp:
 -- Naralex (3679) carries the quest giver flag (his template npcflag stays 0) only on normal and only once Mutanus's
 -- slot is DONE, so his ender row below works exactly when he is awake at his bed on normal.
@@ -69,8 +72,10 @@ UPDATE `quest_template` SET `RequiredNpcOrGoCount1` = 4, `RequiredNpcOrGoCount2`
 
 -- 1487's rewards: the crafting rework (C7, decision 1e) retired Pattern: Deviate Scale Belt (6476 now "no longer teaches
 -- anything") and disabled 1487 for it (rev_crafting_c7_retire.sql). Ruling 68 brings 1487 back as a dungeon quest, so
--- the retired pattern leaves the choice (Sizzle Stick 8071 and Dagmire Gauntlets 6481 move up to slots 1 and 2) and the
--- disable row goes (designer question in the stage report: a third choice, or none).
+-- the retired pattern leaves the choice (Sizzle Stick 8071 and Dagmire Gauntlets 6481 move up to slots 1 and 2; user
+-- ruling Q1 A: a choice of two) and the disable row goes. Crafting C7's data no longer lists 1487
+-- (apps/dbc-tools/lib/crafting_retire_data.py), so its regenerated file neither inserts the row nor brings it back;
+-- this DELETE covers a database where the older C7 file already inserted it.
 UPDATE `quest_template` SET `RewardChoiceItemID1` = 8071, `RewardChoiceItemID2` = 6481, `RewardChoiceItemID3` = 0,
     `RewardChoiceItemQuantity3` = 0
     WHERE `ID` = 1487 AND `RewardChoiceItemID1` = 6476 AND `RewardChoiceItemID2` = 8071 AND `RewardChoiceItemID3` = 6481
@@ -150,20 +155,26 @@ INSERT INTO `quest_template_addon` (`ID`, `SpecialFlags`) VALUES (90120, 0);
 -- keeps 3654 on the object, so a heroic kill credits it with no KillCredit row (Player::KilledMonsterCredit matches
 -- the object's entry); the hard mode (Wake Him All at Once) is the same entry, and both kills end in BossAI::JustDied
 -- with a player killer. Quest level 25 -> 22, minimum 10 -> 15, XP difficulty 7, QuestType 0 (autocomplete) -> 2,
--- QuestInfoID 1 (Group) -> 81 (Dungeon); neutral and sharable already. The blue choice of three at item level 27:
--- Bulwark of the Waking (tank), Dreamtender's Vestments (healer), Band of the Waking Dream (damage dealer). Guarded on
--- the stub's empty columns and on the new items' names.
+-- QuestInfoID 1 (Group) -> 81 (Dungeon); neutral and sharable already. Two UPDATEs (R-Q m1): the quest itself, guarded
+-- only on the stub's empty columns, so the Disciples never offer the empty autocomplete stub (QuestType 0 turns in at
+-- once, for nothing, and a dungeon quest pays once); then its blue choice of three at item level 27, Bulwark of the
+-- Waking (tank), Dreamtender's Vestments (healer) and Band of the Waking Dream (damage dealer), guarded on the revived
+-- quest, its empty slots and the new items' names. If the ids moved, the quest still pays its XP with no item (as
+-- 90120), never another item; the deploy gate (WCQ_REQUIRE_MINTED=1) catches that before the import.
 UPDATE `quest_template` SET `QuestType` = 2, `QuestLevel` = 22, `MinLevel` = 15, `QuestInfoID` = 81,
     `RewardXPDifficulty` = 7, `RequiredNpcOrGo1` = 3654, `RequiredNpcOrGoCount1` = 1,
-    `RewardChoiceItemID1` = 76372, `RewardChoiceItemQuantity1` = 1,
-    `RewardChoiceItemID2` = 76373, `RewardChoiceItemQuantity2` = 1,
-    `RewardChoiceItemID3` = 76374, `RewardChoiceItemQuantity3` = 1,
     `LogDescription` = 'Defeat the four Fang lords, help the Disciple of Naralex wake Naralex, and slay Mutanus the Devourer in the Wailing Caverns.',
     `QuestDescription` = 'Naralex sleeps in the deepest chamber of these caverns, and his dream has turned to nightmare. Everything twisted you see down here grows out of it.$B$BThe Fang lords feed on that dream. While Cobrahn, Anacondra, Pythas and Serpentis live, the nightmare holds him. Put them down, and the Disciple of Naralex can begin the waking.$B$BSomething in the nightmare will not let Naralex go quietly, $N. When it shows itself, destroy it.',
     `AreaDescription` = '',
     `QuestCompletionLog` = 'Return to Naralex, or to Disciple Tamra or Disciple Halwen in the Wailing Caverns.'
     WHERE `ID` = 1500 AND `QuestType` = 0 AND `RequiredNpcOrGo1` = 0 AND `RewardChoiceItemID1` = 0
-    AND `LogDescription` = '' AND `QuestDescription` = ''
+    AND `LogDescription` = '' AND `QuestDescription` = '';
+UPDATE `quest_template` SET
+    `RewardChoiceItemID1` = 76372, `RewardChoiceItemQuantity1` = 1,
+    `RewardChoiceItemID2` = 76373, `RewardChoiceItemQuantity2` = 1,
+    `RewardChoiceItemID3` = 76374, `RewardChoiceItemQuantity3` = 1
+    WHERE `ID` = 1500 AND `QuestType` = 2 AND `RequiredNpcOrGo1` = 3654
+    AND `RewardChoiceItemID1` = 0 AND `RewardChoiceItemID2` = 0 AND `RewardChoiceItemID3` = 0
     AND EXISTS (SELECT 1 FROM `item_template` WHERE `entry` = 76372 AND `name` = 'Bulwark of the Waking')
     AND EXISTS (SELECT 1 FROM `item_template` WHERE `entry` = 76373 AND `name` = 'Dreamtender''s Vestments')
     AND EXISTS (SELECT 1 FROM `item_template` WHERE `entry` = 76374 AND `name` = 'Band of the Waking Dream');

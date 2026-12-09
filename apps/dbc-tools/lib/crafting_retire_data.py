@@ -1934,8 +1934,10 @@ STARTER_SLA = {
     16543: 48116,
 }
 
+# 1487 Deviate Eradication is not here: the Wailing Caverns dungeon quests brought it back without the retired
+# pattern (docs/dungeons/wailing-caverns-rework.md ruling 68, user ruling Q1 A 2026-12-09;
+# rev_dungeon_quests_wailing_caverns.sql).
 DISABLED_QUESTS = {
-    1487: 'Deviate Eradication',
     1578: 'Supplying the Front',
     1582: 'Moonglow Vest',
     1618: 'Gearing Redridge',
