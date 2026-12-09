@@ -595,6 +595,25 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 52000, "default_cycles": 1,
     },
+    "wailing-caverns-shapes": {
+        # Wailing Caverns WP G1-A (HANDOFF §3.9 row 1, the phased bot; tags in mod-boss-mechanics src/MechanicDrill.h
+        # kWcTag* and kDreamTag*, 640-649): two 60 s cycles (`--programs wailing-caverns-shapes:2 --duration 120`).
+        # Cycle 0: a two-place portal, then a one-place one; cycle 1: four places (three bots may go in a group of
+        # five), then everyone at once. Zone/640 a named bot not through the portal, Zone/641 a dream-only circle on a
+        # dreamer, Soak/642 the one-seat dream Soak short (2 a run: 1), Zone/643 a dreamer woken by its timer (the dream
+        # object not held), Zone/644 an awake-only circle on the waking, Zone/646 a bot's helpful cast check at a member
+        # in another phase (a healer picking a dreamer, PB-W1: 0), Zone/647 a dreamer's combat with the stand-in lost
+        # on a dungeon map (0), Zone/649 a bot the portal rule forbids taking a place (0). Reported: Zone/645 a harmful
+        # cast check at a unit in another phase (a dreamer at the stand-in: one probe a dream is plausible) and
+        # Zone/648 the combat lost on an open-world map (the sim and the dummy: the core's 15 s range check ends it).
+        # The judges post once per player a step. Needs the deploy (spell 219440). To be set on the first sweep.
+        "gated": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0},
+        "reported": {645, 648},
+        "cross_specs": 3,
+        "references": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0},
+        "group": {642: 1},
+        "cycle_ms": 60000, "default_cycles": 2,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
