@@ -73,7 +73,11 @@ namespace
             && kMinionHealth(Tier::HardMode) == 1000);
         // AZ1, AZ2
         CHECK(kFormMs == 20000);
-        CHECK(kTendrilWidthYd == 3.f && kTendrilMaxYd == 40.f && kTendrilMinYd == 15.f);
+        CHECK(kTendrilWidthYd == 3.f && kTendrilMinYd == 15.f);
+        // R24: lanes top out at 25 / 25 / 35 yd (the hard mode reaches further than heroic); seeds keep 40.
+        CHECK(kTendrilMaxYd(Tier::Normal) == 25.f && kTendrilMaxYd(Tier::Heroic) == 25.f
+            && kTendrilMaxYd(Tier::HardMode) == 35.f);
+        CHECK(kTendrilMaxYd(Tier::HardMode) >= kTendrilMaxYd(Tier::Heroic) && kSeedTendrilMaxYd == 40.f);
         CHECK(kGrowMs == 2000 && kTendrilTickMs == 1000);
         CHECK(kTendrilPct(Tier::Normal) == 5.f && kTendrilPct(Tier::Heroic) == 25.f
             && kTendrilPct(Tier::HardMode) == 30.f);
@@ -109,6 +113,9 @@ namespace
         CHECK(!MayRoot(Tier::Heroic, 41500, 40000));
         CHECK(MayRoot(Tier::Normal, 41500, 40000) && MayRoot(Tier::HardMode, 41500, 40000));
         CHECK(kRootRadiusYd(Tier::Normal) == 0.f && kRootRadiusYd(Tier::Heroic) == 30.f);
+        // R24 B: normal roots one, heroic at most 3 (6%/s), the hard mode uncapped (0).
+        CHECK(kRootCap(Tier::Normal) == 1 && kRootCap(Tier::Heroic) == 3 && kRootCap(Tier::HardMode) == 0);
+        CHECK(RootHealPerTick(100, kRootCap(Tier::Heroic)) == 6);
         // AZ9
         CHECK(kBreachPct(Tier::Normal) == 50.f && kBreachPct(Tier::Heroic) == 50.f);
         CHECK(kBreachPct(Tier::HardMode) == 65.f);
@@ -203,40 +210,53 @@ namespace
 
     // ---- the tendrils (s7 #24 A) -----------------------------------------------------------------------------------
 
-    // Every bearing in 5 degree steps gives a lane: from the Vine, at least 15 yd, at most 40, its band on the floor
-    // and off every column along its whole length.
+    // At each tier's top (R24: 25 / 25 / 35 yd), every bearing in 5 degree steps gives a lane: from the Vine, at
+    // least 15 yd, at most the top, its band on the floor and off every column along its whole length.
     void TestVineLanes()
     {
-        int lanes = 0;
-        int clipped = 0;
-        for (int deg = 0; deg < 360; deg += 5)
+        for (Tier tier : { Tier::Normal, Tier::Heroic, Tier::HardMode })
         {
-            std::optional<Lane> lane = VineLane(DegToRad(float(deg)));
-            CHECK(lane.has_value());
-            if (!lane)
-                continue;
-            ++lanes;
-            CHECK(lane->from.x == kVine.x && lane->from.y == kVine.y);
-            CHECK(lane->length + 1e-3f >= Tune::kTendrilMinYd);
-            CHECK(lane->length <= Tune::kTendrilMaxYd + 1e-3f);
-            CHECK(Near(DungeonKit::Distance(lane->from, lane->to), lane->length, 0.05f));
-            if (lane->length < Tune::kTendrilMaxYd - 0.01f)
-                ++clipped;
-            for (float s = Tune::kClipStepYd; s <= lane->length; s += Tune::kClipStepYd)
-                CHECK(FloorClear(DungeonKit::Advance(lane->from, lane->bearing, s), Tune::kTendrilHalfYd));
+            float const maxYd = Tune::kTendrilMaxYd(tier);
+            int lanes = 0;
+            int clipped = 0;
+            int full = 0;
+            for (int deg = 0; deg < 360; deg += 5)
+            {
+                std::optional<Lane> lane = VineLane(DegToRad(float(deg)), maxYd);
+                CHECK(lane.has_value());
+                if (!lane)
+                    continue;
+                ++lanes;
+                CHECK(lane->from.x == kVine.x && lane->from.y == kVine.y);
+                CHECK(lane->length + 1e-3f >= Tune::kTendrilMinYd);
+                CHECK(lane->length <= maxYd + 1e-3f);
+                CHECK(InCavern(lane->to));
+                CHECK(Near(DungeonKit::Distance(lane->from, lane->to), lane->length, 0.05f));
+                if (lane->length < maxYd - 0.01f)
+                    ++clipped;
+                else
+                    ++full;
+                for (float s = Tune::kClipStepYd; s <= lane->length; s += Tune::kClipStepYd)
+                    CHECK(FloorClear(DungeonKit::Advance(lane->from, lane->bearing, s), Tune::kTendrilHalfYd));
+            }
+            CHECK(lanes == 72);
+            CHECK(clipped > 0);     // the Vine sits in a corner: some bearings meet a wall or a column first
+            CHECK(full > 0);        // and the open ones run the tier's whole top
         }
-        CHECK(lanes == 72);
-        CHECK(clipped > 0);     // the Vine sits in a corner: some bearings meet a wall or a column first
+        // The CLEAR4 edge lanes (bearing 294 to (293.8, -459.8), the west ones near x 241-247) end nearer the Vine.
+        std::optional<Lane> const edge = VineLane(DegToRad(294.f), Tune::kTendrilMaxYd(Tier::Heroic));
+        CHECK(edge && DungeonKit::Distance(edge->to, kVine) <= 25.f + 1e-3f);
     }
 
     // Toward the cavern's middle the aim is kept; toward the north wall it turns to the nearest clear bearing.
     void TestVineLaneAim()
     {
         float const middle = DungeonKit::BearingTo(kVine, Vec2{ 262.f, -470.f });
-        std::optional<Lane> const kept = VineLane(middle);
+        float const maxYd = Tune::kTendrilMaxYd(Tier::Heroic);
+        std::optional<Lane> const kept = VineLane(middle, maxYd);
         CHECK(kept && Near(kept->bearing, NormalizeBearing(middle), 1e-3f));
         float const north = DungeonKit::BearingTo(kVine, Vec2{ 277.7f, -400.f });   // into the north wall
-        std::optional<Lane> const turned = VineLane(north);
+        std::optional<Lane> const turned = VineLane(north, maxYd);
         CHECK(turned.has_value());
         if (turned)
             CHECK(!Near(turned->bearing, NormalizeBearing(north), 1e-3f));
@@ -244,12 +264,13 @@ namespace
 
     void TestForks()
     {
-        std::optional<Lane> const parent = VineLane(DungeonKit::BearingTo(kVine, Vec2{ 262.f, -470.f }));
+        float const maxYd = Tune::kTendrilMaxYd(Tier::Heroic);
+        std::optional<Lane> const parent = VineLane(DungeonKit::BearingTo(kVine, Vec2{ 262.f, -470.f }), maxYd);
         CHECK(parent.has_value());
         if (!parent)
             return;
         std::vector<float> taken{ parent->bearing };
-        std::optional<Lane> const fork = ForkLane(parent->bearing, 1, taken);
+        std::optional<Lane> const fork = ForkLane(parent->bearing, 1, taken, maxYd);
         CHECK(fork.has_value());
         if (!fork)
             return;
@@ -257,12 +278,92 @@ namespace
         d = std::min(d, DungeonKit::kTwoPi - d);
         CHECK(RadToDeg(d) >= Tune::kBearingStepDeg - 0.01f);
         CHECK(fork->length + 1e-3f >= Tune::kTendrilMinYd);
+        CHECK(fork->length <= maxYd + 1e-3f);
         // A side taken already: the other side.
         taken.push_back(fork->bearing);
-        std::optional<Lane> const other = ForkLane(parent->bearing, 1, taken);
+        std::optional<Lane> const other = ForkLane(parent->bearing, 1, taken, maxYd);
         CHECK(other.has_value());
         if (other)
             CHECK(!Near(other->bearing, fork->bearing, 1e-3f));
+        // CLEAR4: both sides taken: no fork (it never falls back onto a taken bearing).
+        if (other)
+            taken.push_back(other->bearing);
+        CHECK(!ForkLane(parent->bearing, 1, taken, maxYd).has_value());
+        CHECK(!ForkLane(parent->bearing, -1, taken, maxYd).has_value());
+        // Every bearing taken: no fork from any parent.
+        std::vector<float> all;
+        for (int deg = 0; deg < 360; deg += 5)
+            all.push_back(DegToRad(float(deg)));
+        for (int deg = 0; deg < 360; deg += 5)
+            CHECK(!ForkLane(DegToRad(float(deg)), 1, all, maxYd).has_value());
+    }
+
+    // CLEAR4: a family forking at every beat (the CLEAR4 294 edge tendril's) never puts two Nodes on one bearing; once
+    // its side is full the forks stop instead of stacking.
+    void TestForksNeverStack()
+    {
+        for (Tier tier : { Tier::Heroic, Tier::HardMode })
+        {
+            float const maxYd = Tune::kTendrilMaxYd(tier);
+            for (float start : { 294.f, 200.f, 250.f })
+            {
+                std::optional<Lane> const first = VineLane(DegToRad(start), maxYd);
+                CHECK(first.has_value());
+                if (!first)
+                    continue;
+                std::vector<Lane> live{ *first };
+                int skipped = 0;
+                for (int beat = 0; beat < 6; ++beat)
+                {
+                    std::vector<Lane> const parents = live;
+                    for (std::size_t i = 0; i < parents.size(); ++i)
+                    {
+                        std::vector<float> taken;
+                        for (Lane const& l : live)
+                            taken.push_back(l.bearing);
+                        std::optional<Lane> const fork = ForkLane(parents[i].bearing, (i % 2) ? -1 : 1, taken, maxYd);
+                        if (!fork)
+                        {
+                            ++skipped;
+                            continue;
+                        }
+                        CHECK(fork->length <= maxYd + 1e-3f);
+                        live.push_back(*fork);
+                    }
+                }
+                CHECK(skipped > 0);     // 6 doublings outrun the 72 bearings: the skip path runs
+                for (std::size_t i = 0; i < live.size(); ++i)
+                    for (std::size_t j = i + 1; j < live.size(); ++j)
+                    {
+                        float d = std::fabs(NormalizeBearing(live[i].bearing - live[j].bearing));
+                        d = std::min(d, DungeonKit::kTwoPi - d);
+                        CHECK(RadToDeg(d) >= Tune::kBearingStepDeg - 0.01f);
+                        CHECK(DungeonKit::Distance(live[i].to, live[j].to) > 0.5f);
+                    }
+            }
+        }
+    }
+
+    // R24 B: the Tree roots the Node he walked to, then the nearest, up to the tier's cap.
+    void TestRootCap()
+    {
+        std::vector<RootCandidate> const c{ { 7, -1.f }, { 3, 20.f }, { 9, 2.f }, { 4, 12.f }, { 5, 2.f },
+            { 6, 29.f } };
+        std::vector<std::uint32_t> const heroic = CapRooted(Tier::Heroic, c);
+        CHECK(heroic.size() == 3 && heroic[0] == 7 && heroic[1] == 5 && heroic[2] == 9);   // ties: the lower id
+        CHECK(CapRooted(Tier::HardMode, c).size() == c.size());
+        std::vector<std::uint32_t> const normal = CapRooted(Tier::Normal, c);
+        CHECK(normal.size() == 1 && normal[0] == 7);
+        std::vector<std::uint32_t> const few = CapRooted(Tier::Heroic, { { 7, -1.f }, { 2, 5.f } });
+        CHECK(few.size() == 2 && few[0] == 7 && few[1] == 2);
+        CHECK(RootHealPerTick(400000, uint32_t(heroic.size())) == 24000);     // 6%/s at most
+
+        // CLEAR4: the heroic kill order ranks the Nodes grown before the form began, never while he is rooted.
+        CHECK(RankNodeAsRootable(Tier::Heroic, 39999, 40000, false));
+        CHECK(!RankNodeAsRootable(Tier::Heroic, 40000, 40000, false));
+        CHECK(!RankNodeAsRootable(Tier::Heroic, 39999, 40000, true));
+        CHECK(!RankNodeAsRootable(Tier::Normal, 1000, 40000, false));
+        CHECK(!RankNodeAsRootable(Tier::HardMode, 1000, 40000, false));
     }
 
     void TestSeedLanes()
@@ -271,7 +372,7 @@ namespace
         CHECK(PlantSpotOk(seed));
         Lane const lane = SeedLane(seed);
         CHECK(lane.to.x == seed.x && lane.to.y == seed.y);     // the Node at the seed
-        CHECK(lane.length <= Tune::kTendrilMaxYd + 1e-3f);
+        CHECK(lane.length <= Tune::kSeedTendrilMaxYd + 1e-3f);
         CHECK(lane.length + 1e-3f >= Tune::kSeedTendrilMinYd);
         // Its Vine end lies toward the Vine.
         CHECK(DungeonKit::Distance(lane.from, kVine) < DungeonKit::Distance(seed, kVine));
@@ -332,7 +433,7 @@ namespace
     {
         std::vector<Lane> tendrils;
         for (float deg : { 200.f, 240.f, 280.f })
-            if (std::optional<Lane> l = VineLane(DegToRad(deg)))
+            if (std::optional<Lane> l = VineLane(DegToRad(deg), Tune::kTendrilMaxYd(Tier::Heroic)))
                 tendrils.push_back(*l);
         Rng rng(11);
         Vec2 const center = kSpawn;
@@ -463,6 +564,8 @@ int main()
     TestVineLanes();
     TestVineLaneAim();
     TestForks();
+    TestForksNeverStack();
+    TestRootCap();
     TestSeedLanes();
     TestRunLanes();
     TestCuts();

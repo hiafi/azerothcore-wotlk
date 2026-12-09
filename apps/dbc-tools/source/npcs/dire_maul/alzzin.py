@@ -488,8 +488,8 @@ wild_regeneration_217442 = spell(
                     potency_excluded=_SCRIPT_BP)],
     spell_icon_id=_ICON_REGENERATION,
     notes=f'{_D4}, AZ8: rooted, he heals 2% of his health a second per rooted tendril (the script\'s value, '
-          'CastCustomSpell on himself, triggered; heroic and hard mode root into every tendril within 30 yd). Wild '
-          'Regeneration 7948\'s SV 32 (the stock 7948 is never edited).',
+          'CastCustomSpell on himself, triggered; heroic roots the 3 nearest tendrils within 30 yd (R24 B), the hard '
+          'mode every one). Wild Regeneration 7948\'s SV 32 (the stock 7948 is never edited).',
     raw_overrides=kit_raw('Drinks from the Vine.', instant=True, SpellVisualID_1=AZ_ROOT_HEAL,
                           AttributesEx=_ATTR1_NO_THREAT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS | _ATTR3_NOT_A_PROC,
