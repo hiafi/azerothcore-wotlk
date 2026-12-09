@@ -111,8 +111,11 @@ namespace DireMaulTendris
         std::uint32_t constexpr kBedEveryMs = 20000;
         std::uint32_t constexpr kBedMarkerMs = 2000;            // the marker, then the Saplings break out
         std::uint32_t constexpr kBedSaplings = 3;               // normal; heroic one more each bed
-        float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed
+        float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed, to the cap
         float constexpr kBedGrowthYd = 1.5f;
+        // R21 A (user 2026-12-09, CLEAR2): the heroic bed stops widening at 10.5 yd (the 4th bed), inside the 12 yd
+        // Trample, so a centered landing always clears it; the Sapling count keeps growing. Was a 20 yd ceiling.
+        float constexpr kBedRadiusCapYd = 10.5f;
         float constexpr kBedRingMinYd = 15.f;                   // the bed's center from him
         float constexpr kBedRingMaxYd = 25.f;
         inline constexpr NH<std::uint32_t> kGrowMs{ 15000, 12000 };
@@ -121,9 +124,8 @@ namespace DireMaulTendris
         std::uint32_t constexpr kGrowStepMs = 1000;             // the scale steps once a second
         float constexpr kSaplingSpacingYd = 1.5f;
         float constexpr kSaplingEdgeYd = 1.f;                   // a Sapling stands this far off every wall
-        // Rule 48: the heroic beds have no design cap; past these the count and the spread are held (logged).
+        // Rule 48: the heroic Sapling count has no design cap; past this it is held (logged).
         std::uint32_t constexpr kBedSaplingsCeiling = 24;
-        float constexpr kBedRadiusCeilingYd = 20.f;
         std::uint32_t constexpr kLiveAddsCeiling = 60;          // Saplings and Protectors alive at once
         std::uint32_t constexpr kLiveSeedsCeiling = 40;         // registry cap 256 (rule 49)
 
@@ -272,8 +274,8 @@ namespace DireMaulTendris
         bool ceilingHit = false;    // rule 48: log it (heroic only)
     };
 
-    // The `index`-th bed of a pull (0-based): normal 3 Saplings in 6 yd; heroic one more Sapling and 1.5 yd wider each
-    // bed, no design cap (held at the technical ceilings).
+    // The `index`-th bed of a pull (0-based): normal 3 Saplings in 6 yd; heroic one more Sapling each bed (held at the
+    // technical ceiling) and 1.5 yd wider each bed up to the R21 A cap (a design cap, not logged).
     constexpr BedSize BedSizeOf(bool heroic, std::uint32_t index)
     {
         if (!heroic)
@@ -288,13 +290,7 @@ namespace DireMaulTendris
         }
         else
             size.saplings = std::uint32_t(want);
-        if (radius >= Tune::kBedRadiusCeilingYd)
-        {
-            size.radius = Tune::kBedRadiusCeilingYd;
-            size.ceilingHit = true;
-        }
-        else
-            size.radius = radius;
+        size.radius = radius < Tune::kBedRadiusCapYd ? radius : Tune::kBedRadiusCapYd;
         return size;
     }
 

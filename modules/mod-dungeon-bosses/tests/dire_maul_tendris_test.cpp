@@ -123,12 +123,15 @@ namespace
         CHECK(first.saplings == 3 && Near(first.radius, 6.f) && !first.ceilingHit);
         BedSize const fourth = BedSizeOf(true, 3);
         CHECK(fourth.saplings == 6 && Near(fourth.radius, 10.5f) && !fourth.ceilingHit);
-        // The radius ceiling (20 yd) arrives at the 10th bed; the Sapling ceiling (24) at the 22nd.
-        CHECK(!BedSizeOf(true, 8).ceilingHit);
-        CHECK(BedSizeOf(true, 10).ceilingHit && Near(BedSizeOf(true, 10).radius, 20.f));
+        // R21 A: the radius stops at 10.5 yd from the 4th bed on (no log), inside the 12 yd Trample; the Sapling count
+        // grows to its ceiling (24) at the 22nd bed.
+        CHECK(Tune::kBedRadiusCapYd < Tune::kTrampleRadiusYd);
+        CHECK(Near(BedSizeOf(true, 4).radius, 10.5f) && Near(BedSizeOf(true, 10).radius, 10.5f));
+        CHECK(BedSizeOf(true, 10).saplings == 13 && !BedSizeOf(true, 20).ceilingHit);
+        CHECK(BedSizeOf(true, 21).saplings == Tune::kBedSaplingsCeiling && BedSizeOf(true, 21).ceilingHit);
         CHECK(BedSizeOf(true, 25).saplings == Tune::kBedSaplingsCeiling);
         CHECK(BedSizeOf(true, 1000000).saplings == Tune::kBedSaplingsCeiling);
-        CHECK(Near(BedSizeOf(true, 1000000).radius, Tune::kBedRadiusCeilingYd));
+        CHECK(Near(BedSizeOf(true, 1000000).radius, Tune::kBedRadiusCapYd));
     }
 
     void TestBeds()
@@ -145,7 +148,7 @@ namespace
         std::size_t whole = 0;
         std::size_t picks = 0;
         for (Vec2 const& boss : bosses)
-            for (std::uint32_t index : { 0u, 4u, 12u })
+            for (std::uint32_t index : { 0u, 4u, 12u, 21u })
             {
                 BedSize const size = BedSizeOf(true, index);
                 BedCenter const c = PickBedCenter(walk, boss, size.radius);
