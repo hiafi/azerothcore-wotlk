@@ -390,7 +390,7 @@ namespace
         CHECK(Has(text, "_dream.Arm(me, std::move(spec));"));
         CHECK(text.find("spec.dream.onWake") < text.find("_dream.Arm(me, std::move(spec));"));
         CHECK(text.find("spec.portal.onClosed") < text.find("_dream.Arm(me, std::move(spec));"));
-        CHECK(text.find("spec.portal.onEnter") < text.find("_dream.Arm(me, std::move(spec));"));
+        CHECK(text.find("spec.dream.onEnter") < text.find("_dream.Arm(me, std::move(spec));"));
         CHECK(Has(text, "if (_dream.HoldsEvade(me, why))"));
         CHECK(text.find("if (_dream.HoldsEvade(me, why))") < text.find("BossAI::EnterEvadeMode(why);"));
         // D1's pitfalls: every bundle end path guarded by Armed(), the _ending flag before it

@@ -165,7 +165,7 @@ struct boss_lord_pythas_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_PYTHAS);
         spec.portal.tag = TAG_PORTAL;
-        spec.portal.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };
+        spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
         {
@@ -508,14 +508,15 @@ private:
     // The fight's players and the floor
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The players of his fight: alive, in combat with him; `awakeOnly` leaves the dreamers out (rule 78).
+    // The players of his fight: alive, in combat with him or dreaming his dream (either world: a dreamer's threat ref
+    // is offline); `awakeOnly` leaves the dreamers out (rule 78).
     std::vector<Player*> FightPlayers(bool awakeOnly) const
     {
         std::vector<Player*> out;
         for (auto const& ref : me->GetMap()->GetPlayers())
         {
             Player* p = ref.GetSource();
-            if (!Counts(p) || !p->IsInCombatWith(me))
+            if (!Counts(p) || !(p->IsInCombatWith(me) || _dream.World().IsDreaming(p)))
                 continue;
             if (awakeOnly && DungeonKit::IsDreaming(p))
                 continue;
@@ -1205,7 +1206,7 @@ private:
             s.lastOfRod = false;
     }
 
-    // The portal's onEnter: the job is the rod already lying under the cloud.
+    // The world's onEnter: the job is the rod already lying under the cloud.
     void OnDreamerEntered(Player* dreamer)
     {
         if (!dreamer)

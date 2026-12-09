@@ -14,9 +14,9 @@
  * dreamer stomps, the sprouts when they are left.
  *
  * The Shared Dream is KT-WC's kit through FangLordDream.h: one DungeonKit::DreamFight armed at the pull from
- * LordDreamFight(me, LORD_ANACONDRA), this fight's callbacks added before Arm (the portal's onEnter and onClosed, the
- * world's onWake), every end path through the bundle (HoldsEvade, Evaded, Reset, OwnerDied, OnSummonDied), the bots'
- * Fragment rule through Describe. The heroic Fragment of Nightmare stands up with each portal (the bundle's
+ * LordDreamFight(me, LORD_ANACONDRA), this fight's callbacks added before Arm (the portal's onClosed, the world's
+ * onEnter and onWake), every end path through the bundle (HoldsEvade, Evaded, Reset, OwnerDied, OnSummonDied), the
+ * bots' Fragment rule through Describe. The heroic Fragment of Nightmare stands up with each portal (the bundle's
  * OpenPortal, rule 79).
  *
  * Every firing logs one INFO line "wailing-caverns-build anacondra <mechanic> hp=<pct> t=<s> ..."; `.dbtest wailing
@@ -173,7 +173,7 @@ struct boss_lady_anacondra_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_ANACONDRA);
         spec.portal.tag = TAG_PORTAL;
-        spec.portal.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };
+        spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
         {
@@ -895,8 +895,8 @@ private:
     void BoltLanded(ObjectGuid targetGuid)
     {
         Player* target = targetGuid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*me, targetGuid);
-        if (!Counts(target))
-            return;
+        if (!Counts(target) || DungeonKit::IsDreaming(target))
+            return;     // it crossed during the bar: RegistryHit cannot reach a dreamer (D3 note 2, rule 78)
         float const pct = BoltPct(_heroic, _wreathed);
         DungeonKit::RegistryHitSpec spec;
         spec.pct = pct;
@@ -955,7 +955,7 @@ private:
             _dream.Carried().IsUp() ? 1 : 0));
     }
 
-    // The portal's onEnter: this dreamer's seeds (N 3, H 6) in the dream, one held one-seat Soak each for that dreamer
+    // The world's onEnter: this dreamer's seeds (N 3, H 6) in the dream, one held one-seat Soak each for that dreamer
     // (drill row 2).
     void OnDreamerEntered(Player* dreamer)
     {

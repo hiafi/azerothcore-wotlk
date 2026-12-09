@@ -241,7 +241,7 @@ struct boss_lord_serpentis_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_SERPENTIS);
         spec.portal.tag = TAG_PORTAL;
-        spec.portal.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };
+        spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
         {
@@ -1065,7 +1065,7 @@ private:
         _cycleSoothes = 0;
     }
 
-    // The portal's onEnter: with no pet to soothe there is nothing to do (a clean wake).
+    // The world's onEnter: with no pet to soothe there is nothing to do (a clean wake).
     void OnDreamerEntered(Player* dreamer)
     {
         if (!dreamer)
@@ -1192,8 +1192,8 @@ private:
     void BoltLanded(ObjectGuid targetGuid)
     {
         Player* target = targetGuid.IsEmpty() ? nullptr : ObjectAccessor::GetPlayer(*me, targetGuid);
-        if (!Counts(target))
-            return;
+        if (!Counts(target) || DungeonKit::IsDreaming(target))
+            return;     // it crossed during the bar: RegistryHit cannot reach a dreamer (D3 note 2, rule 78)
         DungeonKit::RegistryHitSpec spec;
         spec.pct = Tune::kBoltPct(_heroic);
         spec.tankPct = Tune::kBoltPct(_heroic);

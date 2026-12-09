@@ -295,8 +295,11 @@ void AddSC_wailing_caverns_kit();               // S0: go_wc_dwell_object
 void AddSC_instance_wailing_caverns_rework();   // S0: the instance
 void AddSC_boss_lady_anacondra_rework();         // D1: Lady Anacondra (.dbtest wailing anacondra)
 void AddSC_boss_kresh_rework();                 // D2: Kresh (.dbtest wailing kresh)
+void AddSC_boss_lord_cobrahn_rework();          // D3: Lord Cobrahn and the Dream Serpent (.dbtest wailing cobrahn)
+void AddSC_boss_lord_pythas_rework();           // D4: Lord Pythas (.dbtest wailing pythas)
 void AddSC_boss_skum_rework();                  // D5: Skum (.dbtest wailing skum)
 void AddSC_boss_deviate_faerie_dragon_rework(); // D6: the Deviate Faerie Dragon, the rare (.dbtest wailing dragon)
+void AddSC_boss_lord_serpentis_rework();        // D7: Lord Serpentis and the Stable (.dbtest wailing serpentis)
 void AddSC_boss_verdan_the_everliving_rework(); // D8: Verdan and the Living Vine (.dbtest wailing verdan)
 void AddSC_dungeon_bosses_wailing_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
@@ -603,8 +606,11 @@ void Addmod_dungeon_bossesScripts()
     AddSC_instance_wailing_caverns_rework();
     AddSC_boss_lady_anacondra_rework();
     AddSC_boss_kresh_rework();
+    AddSC_boss_lord_cobrahn_rework();
+    AddSC_boss_lord_pythas_rework();
     AddSC_boss_skum_rework();
     AddSC_boss_deviate_faerie_dragon_rework();
+    AddSC_boss_lord_serpentis_rework();
     AddSC_boss_verdan_the_everliving_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();

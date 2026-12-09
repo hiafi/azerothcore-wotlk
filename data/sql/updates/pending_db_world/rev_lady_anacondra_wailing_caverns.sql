@@ -9,11 +9,11 @@
 DELETE FROM `creature_text` WHERE `CreatureID` = 3671 AND `GroupID` BETWEEN 1 AND 4;
 INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
     `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(3671, 1, 0, '%s tears open a door into the dream. Her seeds are stirring!', 16, 0, 100, 0, 0, 0, 0, 0,
+(3671, 1, 0, '%s tears open a door into the dream. Her seeds are stirring!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Lady Anacondra - AN7 Druid''s Slumber (emote)'),
 (3671, 2, 0, 'Come. See what the dreamer sees.', 14, 0, 100, 0, 0, 0, 0, 0,
     'Lady Anacondra - AN7 Druid''s Slumber (yell)'),
-(3671, 3, 0, 'The seeds left in the dream take root!', 16, 0, 100, 0, 0, 0, 0, 0,
+(3671, 3, 0, 'The seeds left in the dream take root!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Lady Anacondra - AN7 seeds sprout (emote)'),
 (3671, 4, 0, 'The garden... will outlive you...', 14, 0, 100, 0, 0, 0, 0, 0, 'Lady Anacondra - death');
 

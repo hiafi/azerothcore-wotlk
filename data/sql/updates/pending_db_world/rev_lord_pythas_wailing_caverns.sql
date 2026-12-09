@@ -9,14 +9,14 @@
 DELETE FROM `creature_text` WHERE `CreatureID` = 3670 AND `GroupID` BETWEEN 1 AND 6;
 INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
     `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(3670, 1, 0, '%s tears open a door into the dream. The storm gathers there!', 16, 0, 100, 0, 0, 0, 0, 0,
+(3670, 1, 0, '%s tears open a door into the dream. The storm gathers there!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Lord Pythas - PY3 Druid''s Slumber (emote)'),
 (3670, 2, 0, 'Sleep, and see where the storm is born.', 14, 0, 100, 0, 0, 0, 0, 0,
     'Lord Pythas - PY3 Druid''s Slumber (yell)'),
-(3670, 3, 0, 'A Lightning Rod stands. The storm bends to it!', 16, 0, 100, 0, 0, 0, 0, 0,
+(3670, 3, 0, 'A Lightning Rod stands. The storm bends to it!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Lord Pythas - PY3 the rod planted (emote)'),
-(3670, 4, 0, '%s leaps at $n!', 16, 0, 100, 0, 0, 0, 0, 0, 'Lord Pythas - PY2 heroic Storm Leap (emote)'),
-(3670, 5, 0, '%s spins his blade. Get to his feet!', 16, 0, 100, 0, 0, 0, 0, 0,
+(3670, 4, 0, '%s leaps at $n!', 41, 0, 100, 0, 0, 0, 0, 0, 'Lord Pythas - PY2 heroic Storm Leap (emote)'),
+(3670, 5, 0, '%s spins his blade. Get to his feet!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Lord Pythas - PY4 heroic Eye of the Storm (emote)'),
 (3670, 6, 0, 'The storm... passes...', 14, 0, 100, 0, 0, 0, 0, 0, 'Lord Pythas - death');
 
