@@ -104,6 +104,35 @@ class ClientDropsTest(unittest.TestCase):
             self.assertIn(name, drop_guard.client_table_defs())
 
 
+class CustomRangesTest(unittest.TestCase):
+    """`_ranges` reads a block's `more:` ranges too (ids.yaml `loot_reference` outgrew its first range)."""
+
+    MORE_IDS = {
+        "loot_reference": {"start": 1700000, "end": 1700999, "more": [{"start": 1702000, "end": 1702999}]},
+        "item": {"start": 70000, "end": 79999},
+    }
+
+    def test_more_ranges_are_guarded_after_the_first(self):
+        table = {"reference_loot_template": ("Entry", ("loot_reference",))}
+        with mock.patch.dict(drop_guard.GUARDED_TABLES, table):
+            ranges = drop_guard.custom_ranges("reference_loot_template", self.MORE_IDS)
+        self.assertEqual(ranges, [(1700000, 1700999), (1702000, 1702999)])
+        self.assertTrue(drop_guard._in(1702500, ranges))
+        self.assertFalse(drop_guard._in(1701500, ranges))
+
+    def test_single_range_blocks_and_pseudo_blocks_are_unchanged(self):
+        self.assertEqual(drop_guard._ranges(("item",), self.MORE_IDS), [(70000, 79999)])
+        self.assertEqual(drop_guard._ranges(("missing",), self.MORE_IDS), [])
+        self.assertEqual(drop_guard._ranges((drop_guard.ALL_IDS,), self.MORE_IDS), [(-(2 ** 31), 2 ** 31 - 1)])
+
+    def test_live_where_clause_covers_every_range(self):
+        table = {"reference_loot_template": ("Entry", ("loot_reference",))}
+        with mock.patch.dict(drop_guard.GUARDED_TABLES, table):
+            ranges = drop_guard.custom_ranges("reference_loot_template", self.MORE_IDS)
+        where = " OR ".join(f"`Entry` BETWEEN {a} AND {b}" for a, b in ranges)
+        self.assertIn("BETWEEN 1702000 AND 1702999", where)
+
+
 class CheckTest(unittest.TestCase):
     def archive(self, tmp: Path, ids) -> Path:
         path = tmp / "patch-Z.mpq"
