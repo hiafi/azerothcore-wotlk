@@ -82,6 +82,24 @@ def foreign_ids(id_range: dict) -> dict[int, str]:
     return {int(k): str(v) for k, v in (id_range.get("foreign") or {}).items()}
 
 
+def block_ranges(block: dict) -> list[tuple[int, int]]:
+    """A block's id ranges in order: its own `start`-`end`, then each `more:` entry (a block that outgrew its first
+    range, which sits between other reservations and cannot be widened: `loot_reference`, `item_spell_copy`)."""
+    return [(int(block["start"]), int(block["end"]))] + [
+        (int(r["start"]), int(r["end"])) for r in (block.get("more") or ())
+    ]
+
+
+def in_block(entry_id: int, block: dict) -> bool:
+    """Whether `entry_id` sits in any range of `block` (its first range or a `more:` entry)."""
+    return any(low <= entry_id <= high for low, high in block_ranges(block))
+
+
+def block_text(block: dict) -> str:
+    """The block's ranges for a message: `1700000-1700999` or `1700000-1700999, 1702000-1702999`."""
+    return ", ".join(f"{low}-{high}" for low, high in block_ranges(block))
+
+
 def in_range(entry_id: int, id_range: dict) -> bool:
     """Whether `entry_id` is ours to generate: inside the block and not one of its `foreign_ids`."""
     return id_range["start"] <= entry_id <= id_range["end"] and entry_id not in foreign_ids(id_range)

@@ -1207,6 +1207,87 @@ class LootPoolTest(unittest.TestCase):
         self.assertEqual(plan.errors, [])
 
 
+class SecondRangeTest(unittest.TestCase):
+    """The `loot_reference` block's `more:` range (Wailing Caverns loot WP, 1702000-1702999): every in-block check of
+    lib/loot_tables.py reads it (picks pool, loot_pool, loot_chance pool, pool removal, unowned live Entry)."""
+
+    MORE_CFG = {"loot_reference": {"start": 1700000, "end": 1700999, "more": [{"start": 1702000, "end": 1702999}]}}
+
+    def setUp(self):
+        self.hammer = _item("dm_hammer", base=5187)
+        self.girdle = _item("dm_girdle")
+        self.blade = _item("dm_blade", base=2169)
+        self.exp = _expansion(self.hammer, self.girdle, self.blade)
+
+    def build(self, decls, ids_cfg=None):
+        return loot_tables.build(decls, self.exp, ids_cfg=ids_cfg or self.MORE_CFG, heroic_pairs=HEROIC_PAIRS,
+                                 creature_rows=_creatures(), strict_lootid=True, require_heroic_lists=False)
+
+    def test_the_second_range_is_in_the_block_and_the_gap_is_not(self):
+        for ref, ok in ((1700999, True), (1702000, True), (1702999, True), (1701000, False), (1701999, False),
+                        (1703000, False)):
+            with self.subTest(reference=ref):
+                plan = self.build(_declare(
+                    (L.loot_pool, (ref, ("dm_hammer",)), dict(tier="normal", why="a")),
+                ))
+                if ok:
+                    self.assertEqual(plan.errors, [])
+                    self.assertIn(ref, plan.references)
+                else:
+                    self.assertTrue(any("outside source/ids.yaml's loot_reference block (1700000-1700999, "
+                                        "1702000-1702999)" in e for e in plan.errors), plan.errors)
+
+    def test_without_more_the_second_range_is_still_outside(self):
+        plan = self.build(_declare(
+            (L.loot_pool, (1702000, ("dm_hammer",)), dict(tier="normal", why="a")),
+        ), ids_cfg=IDS_CFG)
+        self.assertTrue(any("outside source/ids.yaml's loot_reference block (1700000-1700999)" in e
+                            for e in plan.errors), plan.errors)
+
+    def test_a_picks_pool_and_a_chance_pool_may_sit_in_the_second_range(self):
+        plan = self.build(_declare(
+            (L.boss_loot, (643, ("dm_hammer", "dm_girdle")), dict(tier="normal", picks=2, reference=1702001)),
+            (L.loot_chance, (644, 5187, 2.0, 3), dict(reference=1702002)),
+        ))
+        self.assertEqual(plan.errors, [])
+        self.assertIn(1702001, plan.references)
+        self.assertIn(1702002, plan.references)
+
+    def test_a_chance_pool_outside_both_ranges_is_refused(self):
+        plan = self.build(_declare(
+            (L.loot_chance, (644, 5187, 2.0, 3), dict(reference=1701500)),
+        ))
+        self.assertTrue(any("outside source/ids.yaml's loot_reference block" in e for e in plan.errors), plan.errors)
+
+    def test_a_pool_removal_in_the_second_range_is_refused_like_the_first(self):
+        for ref in (1700500, 1702500):
+            with self.subTest(reference=ref):
+                plan = self.build(_declare((L.remove_reference_pool, (ref,), dict(why="x"))))
+                self.assertTrue(any("is in the loot_reference block" in e for e in plan.errors), plan.errors)
+        plan = self.build(_declare((L.remove_reference_pool, (35030,), dict(why="x"))))
+        self.assertEqual(plan.errors, [])
+
+    def test_an_unowned_live_entry_in_the_second_range_is_an_error(self):
+        plan = self.build(_declare((L.loot_pool, (1702000, ("dm_hammer",)), dict(tier="normal", why="a"))))
+        loot_tables.check_live(plan, [], [*plan.references[1702000], _row(1702005, 1, comment="x")], self.MORE_CFG)
+        self.assertTrue(any("Entry 1702005 sits in the loot_reference block (1700000-1700999, 1702000-1702999)" in e
+                            for e in plan.errors), plan.errors)
+        plan = self.build(_declare((L.loot_pool, (1702000, ("dm_hammer",)), dict(tier="normal", why="a"))))
+        loot_tables.check_live(plan, [], [*plan.references[1702000], _row(1701500, 1, comment="x")], self.MORE_CFG)
+        self.assertEqual(plan.errors, [])  # the gap between the ranges is not the block's
+        plan = self.build(_declare((L.loot_pool, (1702000, ("dm_hammer",)), dict(tier="normal", why="a"))))
+        loot_tables.check_live(plan, [], plan.references[1702000], self.MORE_CFG)
+        self.assertEqual(plan.errors, [])
+
+    def test_rendering_a_second_range_pool_is_silent_after_import(self):
+        plan = self.build(_declare((L.loot_pool, (1702000, ("dm_hammer", "dm_girdle")), dict(tier="normal", why="a"))))
+        out = loot_tables.render(plan, [], [])
+        self.assertEqual(out.references, [1702000])
+        self.assertIn("DELETE FROM `reference_loot_template` WHERE `Entry` = 1702000;", out.blocks[0])
+        again = loot_tables.render(plan, [], plan.references[1702000])
+        self.assertEqual((again.blocks, again.references), ([], []))
+
+
 class DeadminesSourceTest(unittest.TestCase):
     """The real declarations in source/items/deadmines_loot.py (item keys from deadmines.py)."""
 

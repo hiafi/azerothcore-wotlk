@@ -97,7 +97,10 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitControlCountLogic.h` | Pure: `ControlKindId` (BM's `ControlKind` order), `ControlCountRule` (per kind: 100 / 50 / 0 percent and the longest duration), the verdicts |
 | `src/Kit/DungeonKitControlCount.{h,cpp}` | Engine: `ControlCounter` (controls landed on a boss counted by kind from `SpellHit`, the aura cut to the verdict; Fengus's Shrug It Off) |
 | `src/Kit/DungeonKitObjectJobLogic.h` | Pure: `JobUserStep`, `JobSoakWanted`, `PickJobTaker` (a job at a named object: humans use it, bots dwell) |
-| `src/Kit/DungeonKitObjectJobs.{h,cpp}` | Engine: `ObjectJobs`, `JobObjectAI` (humans cast at the object, bots get a held Soak on an anchor while named; Immol'thar's Forge the Chain) |
+| `src/Kit/DungeonKitObjectJobs.{h,cpp}` | Engine: `ObjectJobs`, `JobObjectAI` (humans cast at the object, bots get a held Soak on an anchor while named; Immol'thar's Forge the Chain); optional `botCarriers`, `anchorPhaseMask`, `configure` (Wailing Caverns KT-WC) |
+| `src/Kit/DungeonKitDreamLogic.h` | Pure: the release steps, the hold, the dream sides, the portal's bot order, the crossing plan, the carried unit's rules (Wailing Caverns KT-WC; host-tested by `tests/kit_dream_test.cpp`) |
+| `src/Kit/DungeonKitDream.{h,cpp}` | Engine: `DreamWorld` (phase 2 in and out, the release paths, the hold), `DreamPortal`, `DreamJobSpec`, `ClickJobs`, `DreamCrossing`, `CarriedUnit` (AI `npc_dungeon_kit_carried_unit`), `DreamFight`, `ApplySide`, the login / logout / map change / death sweeps (`AddSC_dungeon_kit_dream`) |
+| `src/Kit/DungeonKitStatic.h` | Pure: `StaticMeter` (the Static meter: rules, charge, drain), a copy of Gnomeregan's (parity in `tests/kit_dream_test.cpp`) |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -242,6 +245,16 @@ so db-import and the dbc-tools replay see one history.
 | `src/DireMaul/ImmoltharFight.h`, `immolthar_hard_mode.cpp`, `ImmoltharHardModeLogic.h` | D9's hooks for Chain Him Yourselves; D9H consumes them (Forge the Chain at the pylons, No One Left) |
 | `src/DireMaul/GordokFight.h`, `gordok_hard_mode.cpp`, `GordokHardModeLogic.h` | D15's hooks for Da Court; D15H consumes them (the rounds, the stand-in knights, sudden death) |
 | `src/DireMaul/HenchmanMoves.h`, `kreeg_court_move.cpp`, `slipkik_court_move.cpp`, `kromcrush_court_move.cpp` | The henchmen's Da Court moves (owner-parameterized; D10 Mol'dar's lane and door and D12 Fengus's chase and whirlwind live in their boss files), run by D15H |
+| `src/WailingCaverns/WailingCavernsRework.h` | Pure: entries, 10 slots (0-7 the DBC encounter bits, 8 the rare, 9 the hard mode kill), the two Finder sections (`kFinderSections`: 1 / 333 end Cobrahn, 332 / 334 end Verdan), the stock data ids 0-4 as aliases, data ids from 100, id slices per WP, the awakening states, the Fragments, the hard mode flag and arm checks, the rare's roll, rooms with z bands, the ledge boxes, the dream plans per lord, health, the "WCR" save with the stock reader; host-tested by `tests/wailing_caverns_test.cpp` |
+| `src/WailingCaverns/instance_wailing_caverns_rework.cpp` | Instance (stock name `instance_wailing_caverns`, replaced at load): the slots and respawn (DONE stays DONE), Serpentis's line and the Disciple's flight at the fourth fang lord, the awakening, the Fragments and their marker, the hard mode flag, verdict, loot bit and slot 9, the rare's roll, the ledge helper (the jump up, the Slow Fall down) |
+| `src/WailingCaverns/WailingCavernsKit.{h,cpp}` | Glue: `WailingCavernsRework::NoAssist`, leash options, `OnBossPull`, `BoundsOf` / `FloorBounds`, `WailingInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`, `go_wc_dwell_object`; `AddSC_wailing_caverns_kit()` also loads the dream kit (`AddSC_dungeon_kit_dream`) |
+| `src/WailingCaverns/FangLordDream.h` | The Shared Dream contract: the dream plan by difficulty, the dream look, the Fragment API (`FragmentSpot`, `ReportFragment`); KT-WC's wiring (`KitDreamSpells`, `LordDreamFight`, `DreamJob`, `SootheJob`, `CobrahnCrossing`, `ApplyDreamSide`) |
+| `src/WailingCaverns/NaralexAwakening.h`, `MutanusFight.h` | The awakening's state helpers and D9's rules; Mutanus's hooks for Wake Him All at Once (D9 fills, D9H consumes) |
+| `src/WailingCaverns/WailingCavernsTestCommand.{h,cpp}` | The `.dbtest wailing` shell (shell 15 of `kMaxShells` 24): `section`, `dream look\|enter\|wake`, `fragments`, `awaken`, `hardmode`, `ledge`, `spawn dragon`, `go`, `where`, `boss`, `reset` |
+| `src/WailingCaverns/npc_naralex_awakening_rework.cpp` | The awakening scene (D9): the Disciple's "Wake him." gossip (and the heroic hard mode and stand-down options, never shown to bots), the 10 s ritual, Mutanus beside the bed, the wipe and kill paths, the awake Naralex |
+| `src/WailingCaverns/mutanus_hard_mode.cpp` | Wake Him All at Once (D9H), Mutanus's heroic hard mode: the echoes of the four fang lords at 80 / 60 / 40 / 20, Swallowed Whole at 20% (the shrinking safe ring, the burn, out of time heals him to 40% and stacks Gorged), the stand-down after a wipe lives in D9's Disciple menu (the Fragments stay spent; never shown to bots), `.dbtest wailing wakeall`; `AddSC_mutanus_hard_mode()` |
+| `src/WailingCaverns/MutanusHardModeLogic.h` | Pure (D9H): the echo thresholds and the stagger planner, the swallow's ring steps and burn, the stand-down rule; host-tested by `tests/wailing_caverns_mutanus_hard_mode_test.cpp` |
+| `src/WailingCaverns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP: Lady Anacondra (D1, `AnacondraLogic.h`), Kresh (D2, `KreshLogic.h`), Lord Cobrahn with the Dream Serpent `npc_wc_dream_serpent` (D3, `CobrahnLogic.h`), Lord Pythas (D4, `PythasLogic.h`), Skum (D5, `SkumLogic.h`), the Deviate Faerie Dragon (D6, the rare, `DeviateFaerieDragonLogic.h`), Lord Serpentis with the Stable `npc_wc_serpentis_pet` (D7, `SerpentisLogic.h`), Verdan the Everliving with the Living Vine (D8, `VerdanLogic.h`), Mutanus the Devourer with the Nightmare Ectoplasm and Nightmare Thorn (D9, `MutanusLogic.h`; `MutanusFight.h` holds the hard mode's hooks); the Logic headers are pure, host-tested by `tests/wailing_caverns_<boss>_test.cpp`; each bound by its dbc-tools file in `source/npcs/wailing_caverns/` |
 | `src/WailingCaverns/wailing_caverns_items.cpp` | Wailing Caverns list item scripts (`spell_wc_item_*`): one roll per cast and the target rules for Pythas's Lightning Rod, Stinging Viper, Venomstrike and Naralex's Dreamcatcher; Ripclaw's Collar's refusal, Ripclaw's leap and the deferred pounce; `AddSC_wailing_caverns_items()` |
 | `src/WailingCaverns/WailingCavernsItemsLogic.h` | Pure, host-tested by `tests/wailing_caverns_items_test.cpp`: ids (218560-218589, 301360), BaseOf / IsItemSpell, one roll per cast, payout filter, damage and heal cast checks, the Collar's refusal, Ripclaw's leap and strike timing and strike rule |
 | `src/WailingCaverns/wailing_caverns_hard_mode_items.cpp` | Wailing Caverns hard mode item scripts (`spell_wc_item_*`): Fragment of Nightmare (one roll per damaging cast, the fragment's ground look and the queued burst at the kept spot, the burst's in-combat and spot-sight filter), The Devourer's Maw (one roll per melee cast, Devour and a stack of Fed); Waking Light is data only; `AddSC_wailing_caverns_hard_mode_items()` |
@@ -277,6 +290,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
 | `tests/stockade_test.cpp`, `tests/stockade_<boss>_test.cpp`, `tests/stockade_hard_mode_test.cpp` | The Stormwind Stockade skeleton, each boss and the hard mode |
 | `tests/dire_maul_test.cpp`, `tests/dire_maul_kit_test.cpp`, `tests/dire_maul_<boss>_test.cpp`, `tests/dire_maul_<boss>_hard_mode_test.cpp` | The Dire Maul skeleton, the KT-DM kit, each boss and the three hard modes (`dire_maul_items_test.cpp` and `dire_maul_hard_mode_items_test.cpp` are the gear's) |
+| `tests/wailing_caverns_test.cpp`, `tests/kit_dream_test.cpp`, `tests/wailing_caverns_<boss>_test.cpp` | The Wailing Caverns skeleton, the KT-WC dream kit (with `BM_SRC`, also the drill's portal order against the kit's) and each boss |
 | `tests/wailing_caverns_items_test.cpp`, `tests/wailing_caverns_hard_mode_items_test.cpp`, `tests/wailing_caverns_set_bonuses_test.cpp` | The Wailing Caverns gear's pure logic: the list effects, the hard mode items and Embrace of the Viper |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
@@ -589,6 +603,25 @@ section, the favors, the hard modes, the pods and the chests.
 | `kromcrush` | `info` `state` `call` `order` `shields` `chase` `smash` `cleave` `squad` `favor` `pull` |
 | `gordok` | `info` `state` `charge` `stomp` `setup` `tagteam` `knockout` `triple` `aftershock` `whirl` `leap` `gain` |
 | `court` | (D15H, Da Court) `state` `round` `yank` `sudden` |
+
+## Wailing Caverns `.dbtest wailing` subcommands
+
+`.dbtest wailing <key> <subcommand>` (GM, map 43). `WailingCavernsTestCommand.cpp`'s header comment gives S0's
+arguments (`section`, `dream look|enter|wake`, `fragments`, `awaken`, `hardmode`, `ledge`, `spawn dragon`, `go`,
+`where`, `boss`, `reset`); each boss file's test table its own.
+
+| Key | Subcommands |
+| --- | --- |
+| `anacondra` | `info` `state` `sow` `sowme` `slumber` `heal` `bolt` `sprout` `grow` `volley` |
+| `kresh` | `info` (entry, health, slot state) `state` (phase, slides, legs, flips, Unbroken, the next slide) `slide` (a Shell Slide now, through the selected player, else the farthest; heroic runs the chain's legs) `flip` (the 8 s window now, with Righting Spin) |
+| `cobrahn` | `info` `state` `strike` `stagger` `slumber` `heal` `bolt` `merge` (normal) `twin` (heroic: fells the serpent) `shudder` (heroic) |
+| `pythas` | `info` `state` `storm` `clap` `slumber` `leap` `eye` `rod` `overload` (a planted rod only) |
+| `skum` | `info` `state` `stampede` `pool` `bolt` `static` `skumstatic` `floor` `stalactite` `charged` (`floor`, `stalactite` and `charged` heroic only) |
+| `dragon` | (D6, the rare) `info` `state` `shift` `mist` |
+| `serpentis` | `info` `state` `kc` (Kill Command) `slumber` `heal` `bolt` `call` `feral` `fall` (the newest standing pet takes its health in damage: normal dies, heroic falls) |
+| `verdan` | `info` `state` `slam` `earthshaker` `vines` `drag` `vine` (a Living Vine at the GM's feet) `grow <n>` (+-n Overgrowth) `aim bm\|spot` (one AI's heroic aim mode; a respawn goes back to bm) |
+| `mutanus` | `info` `state` (awakening, flag, hooks, clocks) `ritual` (the scene from Waiting, no gossip) `nightmare` `crack` `terrify` `devour` `spill` `thorn` `eat` `lunge` `wipe` |
+| `wakeall` | (D9H, Wake Him All at Once, heroic) `state` (flag, Fragments, offered, verdict, stand-down, the package's swallow and echoes) `garden` `storm` `kc` `strike` (one echo now) `swallow` (Swallowed Whole now) `out` (out of time now) `standdown` (the gossip's rule and action) |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

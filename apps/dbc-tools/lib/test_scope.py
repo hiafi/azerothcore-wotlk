@@ -141,6 +141,20 @@ class OwnershipTest(unittest.TestCase):
         block = {"start": 200000, "end": 399999, "foreign": {205350: "mod-x"}}
         self.assertEqual(own.scope_ranges("spell", block), [(205200, 205299), (205301, 205349), (205351, 205399)])
 
+    def test_scope_ranges_clip_to_every_range_of_a_block_with_more(self):
+        """A block with `more:` ranges (the `loot_reference` block's 1702000-1702999, lib/source.py block_ranges): a
+        reservation is clipped to each of them, so a scope's ids in the second range are not lost, and the gap between
+        the ranges is never cleared."""
+        own = scope.Ownership(frozenset({"wailing_caverns"}))
+        own.ranges["loot_reference"] = [(1700900, 1702100, "wailing_caverns"), (1702500, 1702599, "other")]
+        own.declare("loot_reference", 1702050, "other")
+        block = {"start": 1700000, "end": 1700999, "more": [{"start": 1702000, "end": 1702999}]}
+        self.assertEqual(own.scope_ranges("loot_reference", block),
+                         [(1700900, 1700999), (1702000, 1702049), (1702051, 1702100)])
+        # the old behavior without `more`: the reservation is clipped to the first range only
+        plain = {"start": 1700000, "end": 1700999}
+        self.assertEqual(own.scope_ranges("loot_reference", plain), [(1700900, 1700999)])
+
     def test_row_owner_by_declared_key_then_id_column(self):
         own = _ownership()
         own.key_columns["spell_script_names"] = ("spell_id", "ScriptName")

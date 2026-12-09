@@ -106,3 +106,4 @@ caster 26 4 1-59 0.6270 -0.2000  # caster InventoryType 26 ilvl 1-59 (7 live ite
 physical 13 4 1-59 0.7180 0.0000  # physical InventoryType 13 ilvl 1-59 (76 live items) 2026-11-24
 physical 17 4 1-59 1.0000 0.0567  # physical InventoryType 17 ilvl 1-59 (39 live items) 2026-11-25
 physical 21 3 1-59 0.5490 0.0000  # physical InventoryType 21 Quality 3 (12 live items) 2026-11-25
+tank 14 4 1-59 0.8640 0.0000  # tank InventoryType 14 ilvl 1-59 (10 live items) 2026-12-09

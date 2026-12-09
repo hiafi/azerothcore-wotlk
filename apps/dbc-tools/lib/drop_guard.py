@@ -44,6 +44,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import dbcfmt, patch_repack, replay_diff, scope, sql_dump, sqlcorpus, trainer_state
+from .source import block_ranges
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BASE_SQL_DIR = REPO_ROOT / "data" / "sql" / "base" / "db_world"
@@ -118,7 +119,8 @@ def _ranges(block_names, ids_cfg: dict) -> list[tuple[int, int]]:
             continue
         block = ids_cfg.get(name)
         if isinstance(block, dict) and "start" in block:
-            out.append((int(block["start"]), int(block["end"])))
+            # Its own range, then each `more:` range (a block that outgrew its first one, e.g. `loot_reference`).
+            out.extend(block_ranges(block))
     return out
 
 

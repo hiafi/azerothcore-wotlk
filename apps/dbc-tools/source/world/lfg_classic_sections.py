@@ -30,7 +30,8 @@ A section's last boss moves `lastEncounterDungeon` (the Finder's completion link
 section 1 edit, nothing to write by hand), 230 the Ring -> 30, 235 Bael'Gar -> 308, 237 Argelmach -> 309; 245 the
 Emperor stays 276. The same edit is what the heroic copies follow.
 
-Gnomeregan's two sections (14 and 320) and Uldaman's three (22, 323 and 324) follow at the end of the file.
+Gnomeregan's two sections (14 and 320), Uldaman's three (22, 323 and 324), Dire Maul West's credit move (36) and
+Wailing Caverns' two sections (1 and 332) follow at the end of the file.
 
 Shared file (no --scope owns it): only a full generate.py run writes these rows. `instance_encounters` rows naming 308
 and 309 need `lfgdungeons_dbc` 308 / 309 loaded first (ObjectMgr::LoadInstanceEncounters skips the row otherwise): the
@@ -132,3 +133,30 @@ lfg_dungeon(
 # only, so no DungeonEncounter row is repointed. Cho'Rush's row 367 (7 #8 A) needs no data: the stock row already
 # credits creature 14324 (no lastEncounterDungeon) and the instance script's CreditChoRush fires it at the King's death.
 lfg_override(36, last_encounter=349)
+
+# Wailing Caverns' two Dungeon Finder sections (Wailing Caverns build, WP-FD-WC; handoff 3.4 F4 / F5, 4.1 and 7 #7 A,
+# ruled as recommended in 10).
+# Stock has one entry on map 43, 1 "Wailing Caverns" (levels 15-25, target 19, no `lfg_dungeon_template` row: the
+# queue lands on areatrigger 228's target, the Barrens entrance), ended by Mutanus the Devourer (592). The rework
+# splits the dungeon in two runs, each with its own start and last boss (the heroic entries 333 and 334 are WP-H's,
+# source/world/lfg_classic_heroic.py; they copy each row's start and complete on the heroic copy of the same boss):
+#
+# | Section | Finder entry | Window (target) | Start | Last boss (completes the run) |
+# | 1 The Pit of Fangs | 1 (stock row) | 15-25 (19), stock | the entrance (areatrigger 228) | Lord Cobrahn (586) |
+# | 2 The Winding Chasm | 332 (new) | 15-25 (19) | (-118.1, -73.1, -68.1) | Verdan the Everliving (591) |
+#
+# Section 1: the stock row's final boss moves from Mutanus (592) to Cobrahn (586); `lfg_override` sets 592 to
+# `lastEncounterDungeon` 0 in the same step (the stock key is updated, never deleted). Section 2: `like=1` gives the
+# texture (WAILINGCAVERNS), description, expansion and order of the stock row, so the entry joins Random Classic (258)
+# with it; Verdan (591) takes the new link. Mutanus completes NO Finder entry (he is the full clear's boss, after all
+# four fang lords: the lockout still lists him, bit 7); the rare Deviate Faerie Dragon has no DungeonEncounter or
+# `instance_encounters` row and gets none (handoff 7 #7 A). No new normal DungeonEncounter row is written.
+#
+# Section 2 start: handoff 3.8 (ruling 24) and the navmesh report put the Winding Chasm landing at (-118.1, -73.1,
+# -68.1), facing 4.94. The checkpoint row for it is CP-WC's (mod-dungeon-checkpoint).
+lfg_override(1, last_encounter=586)
+
+lfg_dungeon(
+    332, "Wailing Caverns - The Winding Chasm", map_id=43, like=1, min_level=15, max_level=25, target_level=19,
+    last_encounter=591, position=(-118.1, -73.1, -68.1, 4.94),
+)

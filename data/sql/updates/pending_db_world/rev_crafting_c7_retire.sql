@@ -1329,15 +1329,14 @@ INSERT INTO `disables` (`sourceType`, `entry`, `flags`, `params_0`, `params_1`, 
 (0, 64267, 1, '', '', 'Crafting C7: retired recipe, Inscription - Glyph of Disease'),
 (0, 67600, 1, '', '', 'Crafting C7: retired recipe, Inscription - Glyph of Claw');
 
--- The 44 quests that rewarded a retired recipe and the 6 they strand are off for now
+-- The 43 quests that rewarded a retired recipe and the 6 they strand are off for now
 -- (decision 1e: kept as candidates for the later recipe quests).
-DELETE FROM `disables` WHERE `sourceType` = 1 AND `entry` IN (1487, 1578, 1582, 1618, 2751, 2752, 2753, 2754, 2755,
-    2758, 2759, 2760, 2761, 2762, 2763, 2764, 2765, 2847, 2848, 2849, 2850, 2851, 2852, 2853, 2854, 2855, 2856, 2857,
-    2858, 2859, 2860, 3402, 5124, 5127, 5305, 5306, 5307, 7604, 7649, 7650, 7651, 7653, 7654, 7655, 7656, 7657, 7658,
-    7659, 8869, 8878);
+DELETE FROM `disables` WHERE `sourceType` = 1 AND `entry` IN (1578, 1582, 1618, 2751, 2752, 2753, 2754, 2755, 2758,
+    2759, 2760, 2761, 2762, 2763, 2764, 2765, 2847, 2848, 2849, 2850, 2851, 2852, 2853, 2854, 2855, 2856, 2857, 2858,
+    2859, 2860, 3402, 5124, 5127, 5305, 5306, 5307, 7604, 7649, 7650, 7651, 7653, 7654, 7655, 7656, 7657, 7658, 7659,
+    8869, 8878);
 DELETE FROM `disables` WHERE `sourceType` = 1 AND `comment` LIKE 'Crafting C7: rewarded a retired recipe%';
 INSERT INTO `disables` (`sourceType`, `entry`, `flags`, `params_0`, `params_1`, `comment`) VALUES
-(1, 1487, 0, '', '', 'Crafting C7: rewarded a retired recipe (Deviate Eradication)'),
 (1, 1578, 0, '', '', 'Crafting C7: rewarded a retired recipe (Supplying the Front)'),
 (1, 1582, 0, '', '', 'Crafting C7: rewarded a retired recipe (Moonglow Vest)'),
 (1, 1618, 0, '', '', 'Crafting C7: rewarded a retired recipe (Gearing Redridge)'),

@@ -126,8 +126,9 @@ namespace
         }
 
     public:
-        // Zul'Gurub is shell 12; the raids after it need room (HANDOFF Df-3, Zul'Gurub WP-S0: 12 -> 16).
-        static std::size_t constexpr kMaxShells = 16;
+        // Zul'Gurub is shell 12; the raids after it need room (HANDOFF Df-3, Zul'Gurub WP-S0: 12 -> 16). Wailing
+        // Caverns is shell 15; Razorfen Kraul and the dungeons after it need room (Wailing Caverns KT-WC: 16 -> 24).
+        static std::size_t constexpr kMaxShells = 24;
 
         template <std::size_t... I>
         static auto ListThunks(std::index_sequence<I...>)

@@ -51,7 +51,7 @@ import yaml
 
 from . import dbcfile, resolve, sql_out
 from .dsl import registry as _registry
-from .source import foreign_ids
+from .source import block_ranges, foreign_ids
 
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_DIR = TOOL_ROOT / "source"
@@ -307,14 +307,16 @@ class Ownership:
         for start, end, scope in sorted(self.ranges.get(space, ())):
             if scope not in self.selected:
                 continue
-            start, end = max(start, int(block["start"])), min(end, int(block["end"]))
-            cursor = start
-            for hole in sorted(h for h in holes if start <= h <= end):
-                if cursor < hole:
-                    out.append((cursor, hole - 1))
-                cursor = hole + 1
-            if cursor <= end:
-                out.append((cursor, end))
+            # A block with `more:` ranges (lib/source.py block_ranges) clips the reservation to each of them.
+            for block_start, block_end in block_ranges(block):
+                low, high = max(start, block_start), min(end, block_end)
+                cursor = low
+                for hole in sorted(h for h in holes if low <= h <= high):
+                    if cursor < hole:
+                        out.append((cursor, hole - 1))
+                    cursor = hole + 1
+                if cursor <= high:
+                    out.append((cursor, high))
         return _merge_ranges(out)
 
     def owned_ids(self, space: str) -> set[int]:

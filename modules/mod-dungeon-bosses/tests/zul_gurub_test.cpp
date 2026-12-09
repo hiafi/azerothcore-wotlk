@@ -513,7 +513,9 @@ namespace
         CHECK(loader.find("    AddSC_dungeon_bosses_zg_commandscript();")
             > loader.find("    AddSC_instance_zulgurub_rework();"));
         std::string const shell = ReadFile(ModuleDir() / "src" / "Kit" / "DungeonTestCommand.cpp");
-        CHECK(Has(shell, "kMaxShells = 16;"));
+        // At least the 16 Zul'Gurub raised it to (Wailing Caverns KT-WC raised it to 24).
+        std::size_t const capAt = shell.find("kMaxShells = ");
+        CHECK(capAt != std::string::npos && std::stoul(shell.substr(capAt + 13)) >= 16);
 
         // The S0 rev: every altar row matches kPriests (guid, entry, map 309, spawnMask 5, the spot).
         std::filesystem::path const sqlDir = ModuleDir().parent_path().parent_path() / "data" / "sql" / "updates"

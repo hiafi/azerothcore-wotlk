@@ -482,8 +482,70 @@ namespace ItemSpellCopies
         { 219265, 217045, 219265 },  // dmaul_vigilance_charm empowered_1
         { 219266, 217045, 219266 },  // dmaul_vigilance_charm empowered_2
         { 219267, 217045, 219267 },  // dmaul_vigilance_charm empowered_3
+        { 219268, 218562, 219268 },  // wc_stinging_viper normal
+        { 219269, 218563, 219268 },  // wc_stinging_viper normal
+        { 219270, 218562, 219270 },  // wc_stinging_viper empowered_1
+        { 219271, 218563, 219270 },  // wc_stinging_viper empowered_1
+        { 219272, 218562, 219272 },  // wc_stinging_viper empowered_2
+        { 219273, 218563, 219272 },  // wc_stinging_viper empowered_2
+        { 219274, 218562, 219274 },  // wc_stinging_viper empowered_3
+        { 219275, 218563, 219274 },  // wc_stinging_viper empowered_3
+        { 219276, 218560, 219276 },  // wc_pythass_lightning_rod normal
+        { 219277, 218561, 219276 },  // wc_pythass_lightning_rod normal
+        { 219278, 218560, 219278 },  // wc_pythass_lightning_rod empowered_1
+        { 219279, 218561, 219278 },  // wc_pythass_lightning_rod empowered_1
+        { 219280, 218560, 219280 },  // wc_pythass_lightning_rod empowered_2
+        { 219281, 218561, 219280 },  // wc_pythass_lightning_rod empowered_2
+        { 219282, 218560, 219282 },  // wc_pythass_lightning_rod empowered_3
+        { 219283, 218561, 219282 },  // wc_pythass_lightning_rod empowered_3
+        { 219284, 218564, 219284 },  // wc_thunder_lizards_horn normal
+        { 219285, 218564, 219285 },  // wc_thunder_lizards_horn empowered_1
+        { 219286, 218564, 219286 },  // wc_thunder_lizards_horn empowered_2
+        { 219287, 218564, 219287 },  // wc_thunder_lizards_horn empowered_3
+        { 219288, 218567, 219288 },  // wc_venomstrike normal
+        { 219289, 218568, 219288 },  // wc_venomstrike normal
+        { 219290, 218567, 219290 },  // wc_venomstrike empowered_1
+        { 219291, 218568, 219290 },  // wc_venomstrike empowered_1
+        { 219292, 218567, 219292 },  // wc_venomstrike empowered_2
+        { 219293, 218568, 219292 },  // wc_venomstrike empowered_2
+        { 219294, 218567, 219294 },  // wc_venomstrike empowered_3
+        { 219295, 218568, 219294 },  // wc_venomstrike empowered_3
+        { 219296, 218565, 219296 },  // wc_ripclaws_collar normal
+        { 219297, 218566, 219296 },  // wc_ripclaws_collar normal
+        { 219298, 218565, 219298 },  // wc_ripclaws_collar empowered_1
+        { 219299, 218566, 219298 },  // wc_ripclaws_collar empowered_1
+        { 219300, 218565, 219300 },  // wc_ripclaws_collar empowered_2
+        { 219301, 218566, 219300 },  // wc_ripclaws_collar empowered_2
+        { 219302, 218565, 219302 },  // wc_ripclaws_collar empowered_3
+        { 219303, 218566, 219302 },  // wc_ripclaws_collar empowered_3
+        { 219304, 218605, 219304 },  // wc_hm_fragment_of_nightmare empowered_1_hm
+        { 219305, 218606, 219304 },  // wc_hm_fragment_of_nightmare empowered_1_hm
+        { 219306, 218607, 219304 },  // wc_hm_fragment_of_nightmare empowered_1_hm
+        { 219307, 218605, 219307 },  // wc_hm_fragment_of_nightmare empowered_2_hm
+        { 219308, 218606, 219307 },  // wc_hm_fragment_of_nightmare empowered_2_hm
+        { 219309, 218607, 219307 },  // wc_hm_fragment_of_nightmare empowered_2_hm
+        { 219310, 218605, 219310 },  // wc_hm_fragment_of_nightmare empowered_3_hm
+        { 219311, 218606, 219310 },  // wc_hm_fragment_of_nightmare empowered_3_hm
+        { 219312, 218607, 219310 },  // wc_hm_fragment_of_nightmare empowered_3_hm
+        { 219313, 218608, 219313 },  // wc_hm_the_devourers_maw empowered_1_hm
+        { 219314, 218609, 219313 },  // wc_hm_the_devourers_maw empowered_1_hm
+        { 219315, 218610, 219313 },  // wc_hm_the_devourers_maw empowered_1_hm
+        { 219316, 218608, 219316 },  // wc_hm_the_devourers_maw empowered_2_hm
+        { 219317, 218609, 219316 },  // wc_hm_the_devourers_maw empowered_2_hm
+        { 219318, 218610, 219316 },  // wc_hm_the_devourers_maw empowered_2_hm
+        { 219319, 218608, 219319 },  // wc_hm_the_devourers_maw empowered_3_hm
+        { 219320, 218609, 219319 },  // wc_hm_the_devourers_maw empowered_3_hm
+        { 219321, 218610, 219319 },  // wc_hm_the_devourers_maw empowered_3_hm
+        { 219322, 218569, 219322 },  // wc_naralexs_dreamcatcher normal
+        { 219323, 218570, 219322 },  // wc_naralexs_dreamcatcher normal
+        { 219324, 218569, 219324 },  // wc_naralexs_dreamcatcher empowered_1
+        { 219325, 218570, 219324 },  // wc_naralexs_dreamcatcher empowered_1
+        { 219326, 218569, 219326 },  // wc_naralexs_dreamcatcher empowered_2
+        { 219327, 218570, 219326 },  // wc_naralexs_dreamcatcher empowered_2
+        { 219328, 218569, 219328 },  // wc_naralexs_dreamcatcher empowered_3
+        { 219329, 218570, 219328 },  // wc_naralexs_dreamcatcher empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 458;
+    inline constexpr std::size_t kCopyCount = 520;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

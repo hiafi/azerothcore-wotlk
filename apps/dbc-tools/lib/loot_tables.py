@@ -59,6 +59,7 @@ from dataclasses import dataclass, field
 
 from . import item_variants, spell_tables, sql_dump, sql_out, trainer_state
 from .dsl import loot as loot_dsl
+from .source import block_text, in_block
 
 CREATURE_LOOT = "creature_loot_template"
 REFERENCE_LOOT = "reference_loot_template"
@@ -209,9 +210,9 @@ def build(
         if any(d.reference == decl.reference for d in decls) or any(
                 d.pool_decl and d.reference == decl.reference for d in all_decls):
             plan.errors.append(f"{decl.where}: the pool is a declared list's (boss_loot(reference=), loot_pool())")
-        elif block and block["start"] <= decl.reference <= block["end"]:
-            plan.errors.append(f"{decl.where}: the pool is in the {REFERENCE_BLOCK} block ({block['start']}-"
-                               f"{block['end']}), whose pools belong to boss_loot(); drop the declaration instead")
+        elif block and in_block(decl.reference, block):
+            plan.errors.append(f"{decl.where}: the pool is in the {REFERENCE_BLOCK} block ({block_text(block)}), "
+                               f"whose pools belong to boss_loot(); drop the declaration instead")
         else:
             plan.pool_removals[decl.reference] = decl.why
     for decl in copy_only:
@@ -302,9 +303,9 @@ def build(
             if block is None:
                 plan.errors.append(f"{where}: source/ids.yaml has no {REFERENCE_BLOCK} block")
                 continue
-            if not block["start"] <= ref <= block["end"]:
+            if not in_block(ref, block):
                 plan.errors.append(f"{where}: reference={ref} is outside source/ids.yaml's {REFERENCE_BLOCK} block "
-                                   f"({block['start']}-{block['end']})")
+                                   f"({block_text(block)})")
                 continue
             if ref in plan.references:
                 plan.errors.append(f"{where}: reference={ref} is already another list's pool")
@@ -347,9 +348,9 @@ def _build_pool_decl(plan: LootPlan, decl: loot_dsl.LootDecl, items: dict, block
     if block is None:
         plan.errors.append(f"{where}: source/ids.yaml has no {REFERENCE_BLOCK} block")
         return
-    if not block["start"] <= ref <= block["end"]:
+    if not in_block(ref, block):
         plan.errors.append(f"{where}: reference={ref} is outside source/ids.yaml's {REFERENCE_BLOCK} block "
-                           f"({block['start']}-{block['end']})")
+                           f"({block_text(block)})")
         return
     if ref in plan.references:
         plan.errors.append(f"{where}: reference={ref} is already another declaration's pool")
@@ -423,9 +424,9 @@ def _build_chance_groups(
             if block is None:
                 plan.errors.append(f"{where}: source/ids.yaml has no {REFERENCE_BLOCK} block")
                 valid = False
-            elif not block["start"] <= ref <= block["end"]:
+            elif not in_block(ref, block):
                 plan.errors.append(f"{where}: reference={ref} is outside source/ids.yaml's {REFERENCE_BLOCK} block "
-                                   f"({block['start']}-{block['end']})")
+                                   f"({block_text(block)})")
                 valid = False
             elif ref in plan.references:
                 plan.errors.append(f"{where}: reference={ref} is already another declaration's pool")
@@ -816,12 +817,12 @@ def check_live(
     if block:
         unowned = sorted({
             _int(r.get("Entry")) for r in live_reference
-            if block["start"] <= _int(r.get("Entry")) <= block["end"] and _int(r.get("Entry")) not in declared_refs
+            if in_block(_int(r.get("Entry")), block) and _int(r.get("Entry")) not in declared_refs
         })
         if unowned:
             plan.errors.append(
                 f"{REFERENCE_LOOT}: live Entry {', '.join(map(str, unowned))} sits in the {REFERENCE_BLOCK} block "
-                f"({block['start']}-{block['end']}) but no boss_loot() owns it"
+                f"({block_text(block)}) but no boss_loot() owns it"
             )
 
 

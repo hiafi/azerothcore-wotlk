@@ -287,6 +287,24 @@ void AddSC_boss_captain_kromcrush_rework();     // D14: Kromcrush, his squads, D
 void AddSC_boss_king_gordok_rework();           // D15: King Gordok and Cho'Rush (GordokFight.h's hooks)
 void AddSC_gordok_hard_mode();                  // D15H: Da Court (`.dbtest diremaul court`)
 void AddSC_dungeon_bosses_diremaul_commandscript();
+// Wailing Caverns (map 43): the Wailing Caverns skeleton (WP-S0): the kit (go_wc_dwell_object, the dream and Fragment
+// helpers, the awakening's helpers), the instance (registered under the stock name instance_wailing_caverns, replacing
+// the stock one) and the `.dbtest wailing` shell. The boss WPs (D1 to D9, D9H) add their lines here through the
+// orchestrator.
+void AddSC_wailing_caverns_kit();               // S0: go_wc_dwell_object
+void AddSC_instance_wailing_caverns_rework();   // S0: the instance
+void AddSC_boss_lady_anacondra_rework();         // D1: Lady Anacondra (.dbtest wailing anacondra)
+void AddSC_boss_kresh_rework();                 // D2: Kresh (.dbtest wailing kresh)
+void AddSC_boss_lord_cobrahn_rework();          // D3: Lord Cobrahn and the Dream Serpent (.dbtest wailing cobrahn)
+void AddSC_boss_lord_pythas_rework();           // D4: Lord Pythas (.dbtest wailing pythas)
+void AddSC_boss_skum_rework();                  // D5: Skum (.dbtest wailing skum)
+void AddSC_boss_deviate_faerie_dragon_rework(); // D6: the Deviate Faerie Dragon, the rare (.dbtest wailing dragon)
+void AddSC_boss_lord_serpentis_rework();        // D7: Lord Serpentis and the Stable (.dbtest wailing serpentis)
+void AddSC_boss_mutanus_the_devourer_rework(); // D9: Mutanus, the ectoplasms and thorns (.dbtest wailing mutanus)
+void AddSC_npc_naralex_awakening_rework();     // D9: the Disciple and Naralex, the awakening scene
+void AddSC_mutanus_hard_mode();                // D9H: Wake Him All at Once (.dbtest wailing wakeall)
+void AddSC_boss_verdan_the_everliving_rework(); // D8: Verdan and the Living Vine (.dbtest wailing verdan)
+void AddSC_dungeon_bosses_wailing_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -587,6 +605,19 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_captain_kromcrush_rework();
     AddSC_boss_king_gordok_rework();
     AddSC_gordok_hard_mode();
+    AddSC_wailing_caverns_kit();
+    AddSC_instance_wailing_caverns_rework();
+    AddSC_boss_lady_anacondra_rework();
+    AddSC_boss_kresh_rework();
+    AddSC_boss_lord_cobrahn_rework();
+    AddSC_boss_lord_pythas_rework();
+    AddSC_boss_skum_rework();
+    AddSC_boss_deviate_faerie_dragon_rework();
+    AddSC_boss_lord_serpentis_rework();
+    AddSC_boss_mutanus_the_devourer_rework();
+    AddSC_npc_naralex_awakening_rework();
+    AddSC_mutanus_hard_mode();
+    AddSC_boss_verdan_the_everliving_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -611,8 +642,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_wailing_caverns_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` tables from their AddSC_
-    // functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` tables from
+    // their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -627,4 +658,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_zg_commandscript();
     AddSC_dungeon_bosses_stockade_commandscript();
     AddSC_dungeon_bosses_diremaul_commandscript();
+    AddSC_dungeon_bosses_wailing_commandscript();
 }

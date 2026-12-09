@@ -120,6 +120,7 @@ DUNGEON_VFX_SCRIPTS = {
     "uldaman": "patch_uldaman_vfx_models.py",
     "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
     "dire_maul": "patch_dire_maul_vfx_models.py",
+    "wailing_caverns": "patch_wailing_caverns_vfx_models.py",
 }
 
 
@@ -151,14 +152,14 @@ class BlockShapeTest(unittest.TestCase):
             with self.subTest(block=name):
                 # `foreign` (lib/source.py foreign_ids): the spell block's hole for mod-transmog's 200100, pinned in
                 # lib/test_foreign_ids.py. No other block has one.
-                # `more`: the item_spell_copy block's further ranges (lib/item_spell_copies.py block_ranges), each an
-                # ordered pair above the one before it.
-                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}}.get(name, set())
+                # `more`: the item_spell_copy and loot_reference blocks' further ranges (lib/source.py block_ranges),
+                # each an ordered pair above the one before it.
+                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}, "loot_reference": {"more"}}.get(name, set())
                 self.assertEqual(set(cfg), {"start", "end"} | extra)
                 self.assertIsInstance(cfg["start"], int)
                 self.assertIsInstance(cfg["end"], int)
                 self.assertLessEqual(cfg["start"], cfg["end"])
-                if name == "item_spell_copy":
+                if name in ("item_spell_copy", "loot_reference"):
                     last = cfg["end"]
                     for more in cfg["more"]:
                         self.assertEqual(set(more), {"start", "end"})
@@ -1092,10 +1093,29 @@ class ItemVariantsIdsTest(unittest.TestCase):
         self.assertFalse([i for i in ids if BLOCKS["item_minted"]["start"] <= i <= BLOCKS["item_minted"]["end"]])
 
     def test_loot_reference_block(self):
-        self.assertEqual(BLOCKS["loot_reference"], {"start": 1700000, "end": 1700999})
+        block = BLOCKS["loot_reference"]
+        self.assertEqual({k: v for k, v in block.items() if k != "more"}, {"start": 1700000, "end": 1700999})
+        # Wailing Caverns loot WP: the first range is full, `more:` continues at 1702000-1702999.
+        self.assertEqual(block["more"], [{"start": 1702000, "end": 1702999}])
         live = spell_tables.load_base_table_rows("reference_loot_template", ("Entry",))
-        self.assertFalse([r for r in live if BLOCKS["loot_reference"]["start"] <= int(r["Entry"])
-                          <= BLOCKS["loot_reference"]["end"]])
+        self.assertFalse([r for r in live if source.in_block(int(r["Entry"]), block)])
+
+    def test_loot_reference_second_range_clears_every_other_loot_pool_block(self):
+        second = BLOCKS["loot_reference"]["more"][0]
+        for name in ("crafting_loot_reference", "event_loot_reference"):
+            self.assertFalse(_overlap(second, BLOCKS[name]), name)
+        self.assertLess(BLOCKS["event_loot_reference"]["end"], second["start"])
+
+    def test_block_helpers_read_more_ranges(self):
+        block = BLOCKS["loot_reference"]
+        self.assertEqual(source.block_ranges(block), [(1700000, 1700999), (1702000, 1702999)])
+        for inside in (1700000, 1700999, 1702000, 1702999):
+            self.assertTrue(source.in_block(inside, block), inside)
+        for outside in (1699999, 1701000, 1701999, 1703000):
+            self.assertFalse(source.in_block(outside, block), outside)
+        self.assertEqual(source.block_text(block), "1700000-1700999, 1702000-1702999")
+        self.assertEqual(source.block_ranges({"start": 5, "end": 9}), [(5, 9)])
+        self.assertEqual(source.block_text({"start": 5, "end": 9}), "5-9")
 
     def test_items_reservation_is_the_plan_row(self):
         self.assertEqual(RESERVATIONS["items"], {"spell": {"start": 205400, "end": 205599}})
@@ -1992,6 +2012,49 @@ class WailingCavernsGearIdsTest(unittest.TestCase):
         # stock set 162 is restated (ruling 65), so the gear takes no id from the item_set block
         self.assertLess(162, BLOCKS["item_set"]["start"])
 
+
+class WailingCavernsIdsTest(unittest.TestCase):
+    """Wailing Caverns build WP-0 (2026-12-08): the `wailing_caverns` reservation pinned exactly, stacked after the
+    gear's `wailing_caverns_items` (wailing-caverns-build.HANDOFF.md s3.3)."""
+
+    def test_wailing_caverns_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["wailing_caverns"].items()}
+        self.assertEqual(got, {
+            "spell": (219400, 219999),
+            "creature": (301750, 301869),
+            "gameobject": (301540, 301569),
+            "spellvisual": (94050, 94079),
+            "creaturedisplayinfo": (90990, 90994),
+            "creaturemodeldata": (90990, 90994),
+            "gameobjectdisplayinfo": (90070, 90074),
+        })
+
+    def test_wailing_caverns_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["wailing_caverns"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "wailing_caverns" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_wailing_caverns_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["wailing_caverns"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spells_clear_the_item_copies_pool(self):
+        cfg = RESERVATIONS["wailing_caverns"]["spell"]
+        for pool in [BLOCKS["item_spell_copy"]] + list(BLOCKS["item_spell_copy"].get("more") or ()):
+            self.assertFalse(_overlap(cfg, pool), pool)
+
+    def test_ladder_follows_the_gear_and_dire_maul(self):
+        build = RESERVATIONS["wailing_caverns"]
+        gear = RESERVATIONS["wailing_caverns_items"]
+        self.assertLess(gear["spell"]["end"], build["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], build["creature"]["start"])
+        dire_maul = RESERVATIONS.get("dire_maul")
+        if dire_maul is not None:
+            self.assertLess(dire_maul["spell"]["end"], build["spell"]["start"])
+            self.assertLess(dire_maul["creature"]["end"], build["creature"]["start"])
+            self.assertLess(dire_maul["gameobject"]["end"], build["gameobject"]["start"])
+            self.assertLess(dire_maul["spellvisual"]["end"], build["spellvisual"]["start"])
 
 if __name__ == "__main__":
     unittest.main()

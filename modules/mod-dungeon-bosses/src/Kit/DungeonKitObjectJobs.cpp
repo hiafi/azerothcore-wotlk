@@ -179,6 +179,7 @@ namespace DungeonKit
         if (job.soak)
             _soaks.Cancel(owner, job.soak);
         job.soak = 0;
+        job.carriers.clear();
         Creature* anchor = owner && !job.anchor.IsEmpty() ? ObjectAccessor::GetCreature(*owner, job.anchor) : nullptr;
         if (anchor)
             anchor->DespawnOrUnsummon();
@@ -197,6 +198,22 @@ namespace DungeonKit
                 Say(job.spec, "yield-to-human", Acore::StringFormat("id={}", job.id));
             }
             return;
+        }
+        // KT-WC: the script's own carriers (the portal's place order, the crossing plan), asked every poll.
+        GuidSet named;
+        if (job.spec.botCarriers)
+        {
+            for (ObjectGuid const& g : job.spec.botCarriers(owner))
+                named.insert(g);
+            if (named.empty() || (job.soak && named != job.carriers))
+            {
+                if (job.soak)
+                    _soaks.Cancel(owner, job.soak);     // the anchor stays: a new set registers below (or none)
+                job.soak = 0;
+                job.carriers.clear();
+                if (named.empty())
+                    return;
+            }
         }
         if (job.soak)
         {
@@ -218,6 +235,8 @@ namespace DungeonKit
                 Say(job.spec, "anchor-failed", Acore::StringFormat("id={} entry={}", job.id, job.spec.anchorEntry));
                 return;
             }
+            if (job.spec.anchorPhaseMask)
+                anchor->SetPhaseMask(job.spec.anchorPhaseMask, true);
             job.anchor = anchor->GetGUID();
         }
         DwellSoakSpec soak;
@@ -225,7 +244,14 @@ namespace DungeonKit
         soak.dwell = job.spec.dwell;
         soak.count = 1;
         soak.who = job.spec.who;
-        if (job.spec.botsOnly)
+        soak.configure = job.spec.configure;
+        if (job.spec.botCarriers)
+        {
+            soak.who.carriers = named;
+            soak.count = static_cast<uint8>(std::min<std::size_t>(named.size(), 255));
+            job.carriers = named;
+        }
+        else if (job.spec.botsOnly)
         {
             soak.who.carriers.clear();
             for (auto const& ref : owner->GetMap()->GetPlayers())

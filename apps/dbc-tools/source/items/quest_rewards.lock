@@ -645,12 +645,15 @@
 6414 27 3 32 0 35 0 -  # Seal of Sylvanas -- - / Haste+Vers; blue; ilvl 29->32; no primary (jewelry/cloak)
 6477 20 2 25 24 28 8000 -  # Grassland Sash -- Int / Vers; green; ilvl 20->25
 6480 17 2 22 23 25 8000 -  # Slick Deviate Leggings -- Agi / Crit; green; ilvl 20->22
-6481 21 2 26 22 26 8000 -  # Dagmire Gauntlets -- Str / Haste; green; ilvl 23->26
+6481 21 2 26 23 26 8000 -  # Dagmire Gauntlets -- Agi / Haste; green; ilvl 23->26; Str -> Agi (Wailing Caverns
+#   quests Q, ruling 68: Strength on mail is a dead primary)
 6482 24 2 29 6 27 8000 -  # Firewalker Boots -- Spi+SP / Mastery; green; ilvl 24->29
 6502 22 2 27 71 72 8000 -  # Violet Scale Armor -- Spi / CDH; green; ilvl 22->27
 6503 22 2 27 9 73 8000 -  # Harlequin Robes -- Spi+Int+SP / Proc; green; ilvl 22->27
-6504 22 3 27 23 35 6000 -  # Wingblade -- Agi / Haste+Vers; blue; ilvl 24->27
-6505 22 3 27 8 36 6000 -  # Crescent Staff -- Int+Spi+SP / Mastery+Vers; blue; ilvl 24->27
+6504 22 4 27 23 29 6000 -  # Wingblade -- Agi / Crit+Haste; blue->epic (Wailing Caverns quests Q: quest 914, ruling
+#   68); ilvl 24->27
+6505 22 4 27 24 30 6000 -  # Crescent Staff -- Int / Crit+Mastery; blue->epic (Wailing Caverns quests Q: quest 914,
+#   ruling 68; the stock Spirit and Spell Power go); ilvl 24->27
 6659 20 2 25 71 73 8000 -  # Scarab Trousers -- Spi / Proc; green; ilvl 20->25
 6664 26 2 31 71 72 8000 -  # Voodoo Mantle -- Spi / CDH; green; ilvl 26->31
 6665 26 2 31 23 73 8000 -  # Hexed Bracers -- Agi / Proc; green; ilvl 26->31
@@ -1006,7 +1009,8 @@
 #   (jewelry/cloak)
 10826 48 2 53 71 27 8000 -  # Staff of Lore -- Spi / Mastery; green; ilvl 48->53
 10827 48 2 53 6 28 8000 -  # Surveyor's Tunic -- Spi+SP / Vers; green; ilvl 48->53
-10919 18 2 23 8 73 8000 -  # Apothecary Gloves -- Int+Spi+SP / Proc; green; ilvl 18->23
+10919 18 2 23 24 25 8000 -  # Apothecary Gloves -- Int / Crit; green; ilvl 18->23; Int+Spi+SP / Proc -> Int / Crit
+#   (Wailing Caverns quests Q, ruling 68)
 11120 56 2 55 22 27 8000 -  # Belgrom's Hammer -- Str / Mastery; green; ilvl 55 kept (target 55)
 11122 50 2 55 0 72 0 all  # Carrot on a Stick -- - / CDH; green; ilvl 50->55; no primary (trinket, ruling 22); keeps
 #   spell 1

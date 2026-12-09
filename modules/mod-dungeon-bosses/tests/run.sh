@@ -5,11 +5,13 @@
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
-# WailingCavernsHardModeItemsLogic.h,
+# WailingCavernsHardModeItemsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses' AnacondraLogic.h,
+# KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
+# VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic}.h, the
+# GuardLogic,LanternLogic,DreamLogic}.h and DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -266,6 +268,18 @@ tests=(
   dire_maul_kromcrush_test
   dire_maul_gordok_test
   dire_maul_gordok_hard_mode_test
+  wailing_caverns_test
+  wailing_caverns_anacondra_test
+  wailing_caverns_kresh_test
+  wailing_caverns_cobrahn_test
+  wailing_caverns_pythas_test
+  wailing_caverns_skum_test
+  wailing_caverns_faerie_dragon_test
+  wailing_caverns_serpentis_test
+  wailing_caverns_mutanus_test
+  wailing_caverns_mutanus_hard_mode_test
+  wailing_caverns_verdan_test
+  kit_dream_test
 )
 
 status=0
@@ -325,6 +339,19 @@ if [[ -f "$bm_src/MechanicFront.h" ]]; then
   done
 else
   echo "== skip kit_fronts_parity_test (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# Wailing Caverns G1-A: the drill's copy of the portal's bot order (BM MechanicDrill.h) against the kit's.
+if [[ -f "$bm_src/MechanicDrill.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    echo "== $cxx kit_dream_test (drill parity)"
+    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -DKIT_DREAM_DRILL_PARITY -I "$root/src/Kit" -I "$root/src/Gnomeregan" \
+      -I "$bm_src" -I "$here" "$here/kit_dream_test.cpp" -o "$out/kit_dream_drill_parity_test-$cxx"
+    if ! "$out/kit_dream_drill_parity_test-$cxx"; then
+      status=1
+    fi
+  done
+else
+  echo "== skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # F-1d (Gnomeregan): Thermaplugg's plate plan against BM's claim model (one claim per bot, nearest free plate).
 if [[ -f "$bm_src/MechanicAssign.h" ]]; then

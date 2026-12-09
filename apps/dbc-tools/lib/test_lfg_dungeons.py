@@ -21,7 +21,9 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
 import generate  # noqa: E402
-from lib import dbcfile, dbcfmt, dungeon_heroic, lfg_dungeons, scope, source, spell_tables, state  # noqa: E402
+from lib import (  # noqa: E402
+    dbcfile, dbcfmt, drop_guard, dungeon_heroic, lfg_dungeons, scope, source, spell_tables, state,
+)
 from lib.dsl import registry  # noqa: E402
 from lib.table_testkit import codestyle_sql, generated_file, index_for, read_back, render, spec_for  # noqa: E402
 
@@ -656,6 +658,56 @@ def _dm_positions() -> dict:
                 "VerifiedBuild": 0} for i, (n, x, y, z, o) in DM_STARTS.items()}
 
 
+# Wailing Caverns (map 43, the Wailing Caverns build FD-WC): the stock entry 1 (levels 15-25, ended by Mutanus 592, no
+# start row) is split in two. 1 "The Pit of Fangs" now ends at Lord Cobrahn (586), the new 332 "The Winding Chasm"
+# (start (-118.1, -73.1, -68.1, 4.94)) at Verdan (591); Mutanus completes no entry and the rare has no row at all.
+WC_ENCOUNTERS = {
+    585: "Lady Anacondra", 586: "Lord Cobrahn", 587: "Kresh", 588: "Lord Pythas", 589: "Skum",
+    590: "Lord Serpentis", 591: "Verdan the Everliving", 592: "Mutanus the Devourer",
+}
+WC_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
+    585: (3671, 0), 586: (3669, 0), 587: (3653, 0), 588: (3670, 0), 589: (3674, 0), 590: (3673, 0), 591: (5775, 0),
+    592: (3654, 1),
+}
+WC_SECTIONS = (
+    "lfg_override(1, last_encounter=586)\n"
+    "lfg_dungeon(332, \"Wailing Caverns - The Winding Chasm\", map_id=43, like=1, min_level=15, max_level=25,\n"
+    "            target_level=19, last_encounter=591, position=(-118.1, -73.1, -68.1, 4.94))\n"
+)
+WC_PRE_WRITE = {586: 0, 591: 0, 592: 1}  # the deployed links (stock)
+WC_POST_WRITE = {586: 1, 591: 332, 592: 0}  # what the write run leaves
+# Wailing Caverns heroic (the Wailing Caverns build, WP-H): the eight heroic copies 1156-1163 in (OrderIndex, Bit, ID)
+# order, heroic id -> (normal id, the stock link its normal row carries). The heroic Cobrahn (1157) ends 333, the heroic
+# Verdan (1162) ends 334; the heroic Mutanus (1163) copies the stock link 1 of 592 and gives it up (entry 1 is ended
+# by Cobrahn and 333 by his heroic copy, one link per entry).
+WC_HEROIC = {1156: (585, 0), 1157: (586, 0), 1158: (587, 0), 1159: (588, 0), 1160: (589, 0), 1161: (590, 0),
+             1162: (591, 0), 1163: (592, 1)}
+WC_HEROIC_ENDS = {1157: 333, 1162: 334}
+
+
+def _wc_stock() -> dict:
+    return {**STOCK_DUNGEONS, 1: _dungeon_row(1, "Wailing Caverns", 43, texture="WAILINGCAVERNS")}
+
+
+def _wc_encounters() -> dict:
+    return {e: {"ID": e, "MapID": 43, "Difficulty": 0, "Name_Lang_enUS": n} for e, n in WC_ENCOUNTERS.items()}
+
+
+def _wc_normal_credits(links: dict | None = None) -> dict:
+    links = {**{e: lfg for e, (_c, lfg) in WC_CREDITS.items()}, **(links or {})}
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": links[e],
+                "comment": WC_ENCOUNTERS[e]} for e, (c, _lfg) in WC_CREDITS.items()}
+
+
+def _wc_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in WC_HEROIC.items():
+        row = _credit(heroic_id, lfg, WC_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1078,6 +1130,125 @@ class DireMaulSectionTest(unittest.TestCase):
                 self.assertTrue(any(needle in e for e in out.errors), out.errors)
 
 
+class WailingCavernsSectionTest(unittest.TestCase):
+    """Wailing Caverns' two Finder sections (the Wailing Caverns build FD-WC, handoff 4.1 and 7 #7 A):
+    `lfg_override(1, last_encounter=586)` moves entry 1's final boss from Mutanus (592) to Cobrahn (586), and
+    `lfg_dungeon(332, ...)` adds the Winding Chasm, ended by Verdan (591). Mutanus completes no entry (592 -> 0), the
+    other six normal rows and the rare get no link and no row."""
+
+    TEXT = DECLARATIONS.replace(HEADER, HEADER_SECTIONS) + WC_SECTIONS
+
+    @staticmethod
+    def _run(text: str = TEXT, live_links: dict | None = None, **kw):
+        kw.setdefault("stock_dungeons", _wc_stock())
+        kw.setdefault("encounters", _wc_encounters())
+        kw.setdefault("credits", _wc_normal_credits(live_links))
+        kw.setdefault("base_credits", _wc_normal_credits())
+        dsl = _load(text)
+        dsl["dungeons"] = [_heroic_dungeon(36, "Deadmines")]
+        dsl["instance_encounters"] = [_credit(1006, 6)]
+        out = lfg_dungeons.expand(dsl, lambda: _inputs(**kw))
+        return dsl, out
+
+    def test_the_declarations(self):
+        decls = {(d["id"], d["kind"]): d for d in _load(self.TEXT)["lfg_dungeon_declarations"]}
+        override = decls[(1, "override")]
+        self.assertEqual(override["last_encounter"], 586)
+        self.assertEqual([override.get(k) for k in ("type_id", "group", "flags", "min_level", "max_level", "position")],
+                         [None] * 6)
+        chasm = decls[(332, "dungeon")]
+        self.assertEqual((chasm["name"], chasm["map_id"], chasm["like"], chasm["min_level"], chasm["max_level"],
+                          chasm["target_level"], chasm["last_encounter"], chasm["position"]),
+                         ("Wailing Caverns - The Winding Chasm", 43, 1, 15, 25, 19, 591, (-118.1, -73.1, -68.1, 4.94)))
+
+    def test_the_credit_moves_from_mutanus_to_cobrahn_and_verdan(self):
+        dsl, out = self._run()
+        self.assertEqual(out.errors, [])
+        self.assertEqual(out.warnings, [])
+        # three rows are written: Cobrahn ends 1, Verdan ends 332, Mutanus gives 1 up (he ends nothing)
+        self.assertEqual(_links(dsl), WC_POST_WRITE)
+        rows = {r["entry"]: r for r in dsl["instance_encounters"] if r.get(lfg_dungeons.LINK)}
+        for entry in (586, 591, 592):
+            self.assertEqual((rows[entry]["creditType"], rows[entry]["creditEntry"], rows[entry]["comment"]),
+                             (0, WC_CREDITS[entry][0], WC_ENCOUNTERS[entry]), entry)
+
+    def test_the_winding_chasm_row_and_start(self):
+        dsl, out = self._run()
+        self.assertEqual(out.errors, [])
+        rows = {r["ID"]: r for r in dsl["lfg_dungeons"]}
+        stock = _wc_stock()[1]
+        chasm = rows[332]
+        self.assertEqual((chasm["Name_Lang_enUS"], chasm["MapID"], chasm["TypeID"], chasm["Difficulty"],
+                          chasm["Group_Id"], chasm["Flags"], chasm["MinLevel"], chasm["MaxLevel"],
+                          chasm["Target_Level"]),
+                         ("Wailing Caverns - The Winding Chasm", 43, 1, 0, 1, 3, 15, 25, 19))
+        for column in ("TextureFilename", "ExpansionLevel", "Faction"):  # like=1: the stock row's look and window
+            self.assertEqual(chasm[column], stock[column], column)
+        starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
+                  for t in dsl["lfg_dungeon_templates"]}
+        self.assertEqual(starts[332], (-118.1, -73.1, -68.1, 4.94))
+
+    def test_nothing_else_is_written(self):
+        dsl, out = self._run()
+        self.assertEqual(out.errors, [])
+        # a link-only edit of entry 1 writes no LFGDungeons row and no start (the stock row and its fallback to
+        # areatrigger 228 stay); the only new row is 332
+        self.assertEqual({r["ID"] for r in dsl["lfg_dungeons"]}, {300, 301, 332})
+        self.assertEqual({t["dungeonId"] for t in dsl["lfg_dungeon_templates"]} - {301}, {332})
+        # no row for the other five normal encounters, and none for the rare (it has no instance_encounters row)
+        written = {r["entry"] for r in dsl["instance_encounters"] if r.get(lfg_dungeons.LINK)}
+        self.assertEqual(written, {586, 591, 592})
+        self.assertNotIn(5912, {r.get("creditEntry") for r in dsl["instance_encounters"]})
+
+    def test_a_run_over_either_state_writes_the_same_rows(self):
+        """P44: the same declarations over the deployed (pre-write) links and over the post-write links."""
+        for label, live in (("pre-write", WC_PRE_WRITE), ("post-write", WC_POST_WRITE)):
+            with self.subTest(label):
+                dsl, out = self._run(live_links=live)
+                self.assertEqual(out.errors, [])
+                self.assertEqual(_links(dsl), WC_POST_WRITE)
+
+    def test_errors(self):
+        cases = {
+            # without the override, 332 taking Mutanus (592) would strip entry 1 of its final boss
+            "finder entry 1 loses its final boss": (
+                self.TEXT.replace("lfg_override(1, last_encounter=586)\n", "").replace("last_encounter=591",
+                                                                                       "last_encounter=592"), {}),
+            "is not a normal encounter of map 43": (self.TEXT.replace("last_encounter=591", "last_encounter=167"), {}),
+            "has no instance_encounters row": (self.TEXT, {"credits": {e: r for e, r in _wc_normal_credits().items()
+                                                                       if e != 591}}),
+        }
+        for needle, (text, kw) in cases.items():
+            with self.subTest(needle):
+                encounters = {**_wc_encounters(), 167: {"ID": 167, "MapID": 36, "Difficulty": 0,
+                                                        "Name_Lang_enUS": "VanCleef"}}
+                kw.setdefault("encounters", encounters)
+                _dsl, out = self._run(text, **kw)
+                self.assertTrue(any(needle in e for e in out.errors), out.errors)
+
+
+class WailingCavernsLiveCreditTest(unittest.TestCase):
+    """The deployed `instance_encounters` rows of map 43 against the Finder links (LESSONS P44): the test accepts
+    both the pre-write state (Mutanus ends entry 1) and the post-write one (Cobrahn ends 1, Verdan ends 332, Mutanus
+    ends nothing), so it neither fails before the write run nor stops the deploy after it. One SELECT through the
+    drop guard's client; skipped where there is no live DB."""
+
+    def test_the_map_43_links_are_one_of_the_two_states(self):
+        command = drop_guard.mysql_command()
+        if command is None:
+            self.skipTest("no live DB client configured")
+        ids = ",".join(str(e) for e in WC_ENCOUNTERS)
+        try:
+            text = drop_guard.run_sql(command, "SELECT entry, creditEntry, lastEncounterDungeon FROM "
+                                               f"instance_encounters WHERE entry IN ({ids});")
+        except drop_guard.GuardError as exc:
+            self.skipTest(f"live instance_encounters not readable: {exc}")
+        rows = {int(a): (int(b), int(c)) for a, b, c in (line.split("\t") for line in text.splitlines() if line)}
+        self.assertEqual({e: rows[e][0] for e in WC_ENCOUNTERS}, {e: c for e, (c, _lfg) in WC_CREDITS.items()})
+        zeros = {e: 0 for e in WC_ENCOUNTERS}
+        self.assertIn({e: rows[e][1] for e in WC_ENCOUNTERS}, ({**zeros, **WC_PRE_WRITE}, {**zeros, **WC_POST_WRITE}))
+
+
 class RenderTest(unittest.TestCase):
     TABLES = ("lfgdungeons_dbc", "lfg_dungeon_template", "instance_encounters")
 
@@ -1199,6 +1370,8 @@ class RealSourceTest(unittest.TestCase):
             (12, "override", None), (328, "heroic", 12),
             # Dire Maul: the three heroic entries (329 of the stock entry 34, 330 of 36, 331 of 38)
             (329, "heroic", 34), (330, "heroic", 36), (331, "heroic", 38),
+            # Wailing Caverns: the two heroic entries (333 of the stock entry 1, 334 of the new 332)
+            (333, "heroic", 1), (334, "heroic", 332),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1206,6 +1379,8 @@ class RealSourceTest(unittest.TestCase):
             (22, "override", None), (323, "dungeon", None), (324, "dungeon", None),
             # Dire Maul: West (36) now ends at Immol'thar (the heroic entries 329-331 are in the first block)
             (36, "override", None),
+            # Wailing Caverns: entry 1 now ends at Lord Cobrahn, the new 332 (The Winding Chasm) at Verdan
+            (1, "override", None), (332, "dungeon", None),
         ])
         random = self.dsl["lfg_dungeon_declarations"][0]
         self.assertEqual((random["min_level"], random["max_level"], random["group"]), (60, 62, 12))
@@ -1226,12 +1401,14 @@ class RealSourceTest(unittest.TestCase):
                                                                (90, "Gnomeregan"),
                                                                (70, "Uldaman"),
                                                                (34, "Stormwind Stockade"),
-                                                               (429, "Dire Maul"))]
+                                                               (429, "Dire Maul"),
+                                                               (43, "Wailing Caverns"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
-                                      *_ss_heroic_credits(), *_dm_heroic_credits()]
+                                      *_ss_heroic_credits(), *_dm_heroic_credits(),
+                                      *_wc_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
@@ -1255,13 +1432,13 @@ class RealSourceTest(unittest.TestCase):
                            for e, n in UL_ENCOUNTERS.items()},
                         **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in SS_ENCOUNTERS.items()},
-                        **_dm_encounters()},
+                        **_dm_encounters(), **_wc_encounters()},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
                      **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits(),
-                     **_dm_normal_credits()},
+                     **_dm_normal_credits(), **_wc_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
                           **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
-                          **_ss_normal_credits(), **_dm_normal_credits()},
+                          **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1307,6 +1484,11 @@ class RealSourceTest(unittest.TestCase):
             329: ("Dire Maul - East", 429, 5, 1, 12),
             330: ("Dire Maul - West", 429, 5, 1, 12),
             331: ("Dire Maul - North", 429, 5, 1, 12),
+            # Wailing Caverns: the new section 2 and the two heroic entries (the Wailing Caverns build); the heroic
+            # entries copy the stock name of entry 1 and the new name of 332
+            332: ("Wailing Caverns - The Winding Chasm", 43, 1, 0, 1),
+            333: ("Wailing Caverns", 43, 5, 1, 12),
+            334: ("Wailing Caverns - The Winding Chasm", 43, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1317,8 +1499,9 @@ class RealSourceTest(unittest.TestCase):
         # Gnomeregan: entry 14 now ends at Electrocutioner (380), the new 320 at Thermaplugg (382)
         # Uldaman: entry 22 now ends at Ironaya (549), the new 323 at Grimlok (553), the new 324 at Archaedas (554)
         # Dire Maul: entry 36 now ends at Immol'thar (349), the Prince (361) gives the link up
+        # Wailing Caverns: entry 1 now ends at Cobrahn (586), the new 332 at Verdan (591), Mutanus (592) gives 1 up
         self.assertEqual(_links(dsl), {227: 0, 230: 30, 235: 308, 237: 309, 349: 36, 361: 0, 380: 14, 382: 320,
-                                       549: 22, 553: 323, 554: 324})
+                                       549: 22, 553: 323, 554: 324, 586: 1, 591: 332, 592: 0})
         # Scarlet Monastery: each heroic section completes on the heroic copy of its stock last boss (Thalnos 1084 ends
         # 314, Doan 1088 ends 315, Herod 1091 ends 316, Whitemane 1094 ends 317); the four normal rows are untouched
         self.assertEqual(_sm_heroic_links(dsl), {1084: 314, 1088: 315, 1091: 316, 1094: 317})
@@ -1345,6 +1528,12 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in DM_HEROIC},
                          {h: DM_HEROIC_ENDS.get(h, 0) for h in DM_HEROIC})
+        # Wailing Caverns: the heroic Cobrahn (1157) completes 333, the heroic Verdan (1162) 334; the heroic Mutanus
+        # (1163) gives the stock link 1 up and the other five end nothing. 333 copies no start (entry 1 has no row),
+        # 334 copies 332's.
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in WC_HEROIC},
+                         {h: WC_HEROIC_ENDS.get(h, 0) for h in WC_HEROIC})
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
@@ -1392,6 +1581,11 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual(positions[324], (50.04, 247.25, -26.52, 0.2))
         self.assertEqual(positions[325], (-226.8, 49.09, -46.03, 1.39))
         self.assertEqual((positions[326], positions[327]), (positions[323], positions[324]))
+        # Wailing Caverns: 332 starts at the Winding Chasm landing; entry 1 keeps the areatrigger fallback (no row)
+        self.assertEqual(positions[332], (-118.1, -73.1, -68.1, 4.94))
+        self.assertNotIn(1, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})
+        self.assertEqual(positions[334], positions[332])  # the heroic Winding Chasm copies its normal start
+        self.assertNotIn(333, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 1 has no start row
         # Scarlet Monastery: each heroic entry copies the stock start of its normal entry
         for heroic, normal in ((314, 18), (315, 165), (316, 163), (317, 164)):
             self.assertEqual(positions[heroic], SM_STARTS[normal], heroic)
@@ -1414,8 +1608,8 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # thirty-two new ids (300-331); the edited stock rows 44 and 12 replace theirs
-        self.assertEqual(len(back), len(base) + 32)
+        # thirty-five new ids (300-334); the edited stock rows 44 and 12 replace theirs
+        self.assertEqual(len(back), len(base) + 35)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 

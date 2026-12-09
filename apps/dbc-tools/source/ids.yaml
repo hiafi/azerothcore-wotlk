@@ -237,9 +237,15 @@ item_extended_cost:
 
 # reference_loot_template entries for the declared boss loot tables (item-variants plan s7.3, IV7). Checked free
 # 2026-11-06: no reference_loot_template row above the stock maximum in the live DB, base dump or pending SQL.
+# Second range (Wailing Caverns loot WP, 2026-12-09): the first is full (Dire Maul's spares 1700975-1700999 stay
+# Dire Maul's), so `more:` continues at 1702000-1702999 (lib/source.py block_ranges; every in-block check of
+# lib/loot_tables.py and lib/scope.py reads it). Checked free 2026-12-09: no reference_loot_template row live above
+# 1701101, no source, pending SQL or worktree file names an id in 1702000-1702999 as a pool.
 loot_reference:
   start: 1700000
   end: 1700999
+  more:
+    - {start: 1702000, end: 1702999}
 
 # reference_loot_template entries of the crafted raid recipe pools (crafting rework C7; hand-written loot from
 # write_crafting_set_items.py, outside loot_reference, which boss_loot() owns whole). 1701001-1701003 the T1-T3 pools.
@@ -1168,3 +1174,25 @@ reservations:
   wailing_caverns_items:
     spell: {start: 218560, end: 218659}
     creature: {start: 301360, end: 301364}
+  # Wailing Caverns build (WP-0, 2026-12-08; .agents/plans/wailing-caverns-build/wailing-caverns-build.HANDOFF.md
+  # s3.3). Spells past the item_copies pool (which ends at 219399, so its next widening starts at 220000): S0
+  # 219400-219439, KT-WC 219440-219469, D1 Anacondra 219470-219519, D2 Kresh 219520-219559, D3 Cobrahn 219560-219619,
+  # D4 Pythas 219620-219669, D5 Skum 219670-219709, D6 the rare 219710-219729, D7 Serpentis 219730-219789, D8 Verdan
+  # 219790-219829, D9 Mutanus and the awakening 219830-219889, D9H 219890-219949, spare 219950-219999. Creatures: S0 and
+  # KT-WC 301750-301759, quest NPCs 301760-301764, D1 301765-301769, D3 301770-301774, D4 301775-301779, D5
+  # 301780-301784, D6 301785-301789, D7 301790-301804, D8 301805-301809, D9 301810-301824, D9H 301825-301834, spare
+  # 301835-301869. GOs: portals 301540-301541, S0 301542-301544, D1 301545-301546, D3 301547-301548, D4 301549-301550,
+  # D5 301551-301553, D9 301554-301556, D9H 301557-301559, spare 301560-301569. Displays 90990-90994 stay reserved but
+  # unused (user ruling 2026-12-08, s10 #26 B: Kresh keeps the stock turtle). Record-only picks: gossip_menu 5300061+,
+  # npc_text 900120+, quest 90120, MapDifficulty 1014, dungeon_access 136, DungeonEncounter 1156-1163, LFGDungeons
+  # 332-334, drill tags 640-739. Checked free 2026-12-08: no live spell_dbc, spell_proc or spell_script_names row in
+  # 219400-219999, no creature_template in 301750-301869, no gameobject_template in 301540-301569, no quest 90120; no
+  # pending SQL or module source names them.
+  wailing_caverns:
+    spell: {start: 219400, end: 219999}
+    creature: {start: 301750, end: 301869}
+    gameobject: {start: 301540, end: 301569}
+    spellvisual: {start: 94050, end: 94079}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90990, end: 90994}
+    creaturemodeldata: {start: 90990, end: 90994}
+    gameobjectdisplayinfo: {start: 90070, end: 90074}

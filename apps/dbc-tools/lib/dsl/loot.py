@@ -26,7 +26,7 @@ never touched.
 `MaxCount` N, Chance 0) and the list in `reference_loot_template` R, group 1, Chance 0. The engine processes the
 reference N times, and a group roll skips an equippable item the loot already holds from the same group, so the N
 items are distinct (`LootGroupInvalidSelector`, LootMgr.cpp). `reference=` is the id, from source/ids.yaml's
-`loot_reference` block; a shipped id never moves.
+`loot_reference` block (its first range or its `more:` range 1702000-1702999); a shipped id never moves.
 
 **`loot_mode`** is the rows' `LootMode` bit: the default 1 (`LOOT_MODE_DEFAULT`) always rolls; 2
 (`LOOT_MODE_HARD_MODE_1`) rolls only when the creature's loot mode has it at death, which the boss script sets with

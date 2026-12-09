@@ -18,6 +18,11 @@
  * JobObjectAI script. Open clears its GO_FLAG_NOT_SELECTABLE (usable), Close sets it again (spec.lockOnClose). An
  * object without the script still works for the bots (logged: humans cannot use it).
  *
+ * Wailing Caverns KT-WC (F16, F17) adds three optional spec fields, all off by default: `botCarriers` (the script
+ * names the bots, re-asked every poll: the Dream Portal's place order, the crossing doors' plan), `anchorPhaseMask` and
+ * `configure` (a job inside the dream: its anchor and its Soak's markers in the dream phase). DungeonKitDream.h builds
+ * on them (DreamPortal, DreamJobSpec, DreamCrossing).
+ *
  * Call Update from UpdateAI (in combat), Clear from Reset, JustDied and EnterEvadeMode. Callbacks run inside Update.
  *
  *     DungeonKit::ObjectJobs _forge;
@@ -64,6 +69,14 @@ namespace DungeonKit
         bool draw = true;
         std::optional<BossMechanics::Color> color;
         uint32 tag = 0;
+        // Wailing Caverns KT-WC (F16, F17), all optional; unset, a job behaves exactly as before.
+        // The bots the held Soak names, asked at every poll while the job is named: the Soak registers anew when the
+        // set changes, its count is the set's size, and an empty set means no Soak now. Replaces botsOnly's "every
+        // bot on the map" (the Dream Portal's place order; the crossing doors' plan).
+        std::function<std::vector<ObjectGuid>(Creature* owner)> botCarriers;
+        uint32 anchorPhaseMask = 0;         // the bots' anchor is put in this phase (0: the owner's; a dream job: 2)
+        // Extra registry options on every registration of the bots' Soak (a dream job: PhaseMask(2), BM-W1).
+        std::function<void(BossMechanics::MechanicRef&)> configure;
         // The job.
         bool closeOnDone = true;            // done closes it (false: it stays open for the next)
         bool lockOnClose = true;            // Close makes the object unusable again (GO_FLAG_NOT_SELECTABLE)
@@ -106,6 +119,7 @@ namespace DungeonKit
             ObjectGuid anchor;
             uint32 soak = 0;                // DwellSoaks id (0: none live)
             uint32 sinceHumanMs = 0;        // since a human last cast at it (counts up)
+            GuidSet carriers;               // botCarriers (KT-WC): the set the live Soak was registered with
         };
 
         Job* Find(uint32 id);
