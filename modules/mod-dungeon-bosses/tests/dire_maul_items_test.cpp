@@ -55,11 +55,15 @@ namespace
         }
         CHECK(expected == kSpellsListDeclared.last + 1);
 
-        // Not ours: the spare list ids, the set bonuses, the hard mode slice, the copy pool's ranges.
-        for (std::uint32_t id : { 217053u, 217069u, 217070u, 217090u, 217159u, 217039u, 219181u, 205410u })
+        // Not ours: the spare list ids, the set bonuses, the hard mode slice, an unminted copy pool id.
+        for (std::uint32_t id : { 217053u, 217069u, 217070u, 217090u, 217159u, 217039u, 219399u, 205410u })
             CHECK(!IsItemSpell(id));
 
-        // Every generated copy whose base is ours resolves back to it (none today; the loop runs on the real table).
+        // A minted copy of an item spell is ours (219181: Pimgib's Collar's normal copy of 217040).
+        CHECK(IsItemSpell(219181u));
+        CHECK(BaseOf(219181u) == SPELL_PIMGIBS_COLLAR);
+
+        // Every generated copy whose base is ours resolves back to it.
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
         {
             CHECK(!kSpellsListEffects.Contains(copy.copy));     // copies never mint from the reservation
