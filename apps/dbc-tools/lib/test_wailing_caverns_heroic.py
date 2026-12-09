@@ -269,13 +269,19 @@ class DeclarationTest(unittest.TestCase):
             self.assertEqual(by_entry[entry]["source"], "extracted", entry)  # the extraction lists him as trash
         for entry in NPCS:
             self.assertEqual(by_entry[entry]["role"], "npc", entry)  # no heroic body; the instance owns the scene
-        self.assertEqual(self.entry["skip"], ())
+        # the quests WP: Mad Magglish moved inside, declared and skipped (no heroic body, no shifted heroic ids)
+        self.assertEqual(self.entry["skip"], (3655,))
+        self.assertEqual(by_entry[3655]["source"], "extra")
         for extra in EXTRA_TRASH:
             self.assertEqual(by_entry[extra]["source"], "extra", extra)
             self.assertEqual(by_entry[extra]["role"], "trash", extra)
             self.assertTrue(by_entry[extra]["summoned_by"], extra)  # a summon: no spawns, free text names who
             self.assertEqual(by_entry[extra]["spawns"], 0, extra)
         for not_declared in NO_HEROIC:
+            if not_declared in NORMAL_ONLY:
+                # the quests WP declares the Disciples (npc role, spawned): no heroic body either way
+                self.assertEqual(by_entry[not_declared]["role"], "npc", not_declared)
+                continue
             self.assertNotIn(not_declared, by_entry)  # run on their normal entry or have no body at all
 
     def test_the_boss_overrides_are_the_headers_heroic_health_and_decision_4b_melee(self):

@@ -230,7 +230,14 @@ wailing_caverns = dungeon(
         creature(301812, "Nightmare Thorn", "trash", summoned_by=(
             "C++ boss_mutanus_the_devourer_rework (D9): the thorn dream, heroic",
         )),
+        # The dungeon quests WP (Q): Mad Magglish's one spawn moves inside (rev_dungeon_quests_wailing_caverns.sql,
+        # spawnMask 3) and the two quest Disciples (normal only, below). Magglish is in `skip=`: no heroic body (a new
+        # one would shift every heroic id the build predicted), so heroic shows his level 17 normal entry.
+        creature(3655, "Mad Magglish", "trash", spawns=1),
+        creature(301760, "Disciple Tamra", "npc", spawns=1),
+        creature(301761, "Disciple Halwen", "npc", spawns=1),
     ),
+    skip=(3655,),
     heroic=heroic(
         map_difficulty_id=1014, access_id=136, min_level=60, max_players=5,
         # The eight stock rows 585-592 in (OrderIndex, Bit, ID) order; the Finder ends are 1156 + the position of

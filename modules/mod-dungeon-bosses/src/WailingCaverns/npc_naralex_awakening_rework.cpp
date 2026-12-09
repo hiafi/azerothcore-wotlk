@@ -287,11 +287,35 @@ struct npc_naralex_rework : public ScriptedAI
     void Reset() override
     {
         me->SetReactState(REACT_PASSIVE);
+        // The Waking Naralex ender (the dungeon quests WP): checked at once and every 2 s, so the instance's restore
+        // after a restart (slot 7 loaded after this AI) and the kill both reach it without a hook of their own.
+        scheduler.CancelAll();
+        SyncQuestEnder();
+        scheduler.Schedule(Seconds(2), [this](TaskContext task)
+        {
+            SyncQuestEnder();
+            task.Repeat();
+        });
     }
 
     void AttackStart(Unit* /*who*/) override { }
     void MoveInLineOfSight(Unit* /*who*/) override { }
     void EnterEvadeMode(EvadeReason /*why*/) override { }
+
+    // Waking Naralex (1500) turns in at Naralex once Mutanus is DONE, on normal only: U11 B keeps him awake at his bed
+    // on heroic too, but the quest NPCs are normal only (s7 #32 A; shared doc section 14 rule 7). The quest giver flag
+    // is the gate (his template npcflag is 0): asleep, or on heroic, he offers no turn-in.
+    void SyncQuestEnder()
+    {
+        bool const ender = !DungeonKit::IsHeroicMap(me) && SlotState(WailingInstance(me), BOSS_MUTANUS) == DONE;
+        if (ender == me->HasNpcFlag(UNIT_NPC_FLAG_QUESTGIVER))
+            return;
+        if (ender)
+            me->SetNpcFlag(UNIT_NPC_FLAG_QUESTGIVER);
+        else
+            me->RemoveNpcFlag(UNIT_NPC_FLAG_QUESTGIVER);
+        LogScene("naralex-quest-ender", Acore::StringFormat("on={}", ender ? 1 : 0));
+    }
 
     void DoAction(int32 action) override
     {
@@ -308,6 +332,7 @@ struct npc_naralex_rework : public ScriptedAI
 
     void UpdateAI(uint32 diff) override
     {
+        scheduler.Update(diff);
         if (!_scene)
             return;
         _sceneMs += diff;
