@@ -1023,8 +1023,11 @@ public:
                     if (enteredPool && !ways.down)
                         DungeonKit::LogMechanic(kLogDungeon, "ledge", "down-open", Acore::StringFormat("lander={}",
                             player->GetName()));
+                    // RF-1 m1: only the entry closes the way up; a human staying in the pool must not re-close a way
+                    // up a later landing opened (a split group's late or in-combat bots still go up).
+                    if (enteredPool)
+                        ways.up = false;
                     ways.down = true;
-                    ways.up = false;
                     ways.downSeenMs = _clockMs;
                 }
                 if (std::find(humanGroups.begin(), humanGroups.end(), group) == humanGroups.end())
