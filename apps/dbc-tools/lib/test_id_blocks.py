@@ -152,14 +152,14 @@ class BlockShapeTest(unittest.TestCase):
             with self.subTest(block=name):
                 # `foreign` (lib/source.py foreign_ids): the spell block's hole for mod-transmog's 200100, pinned in
                 # lib/test_foreign_ids.py. No other block has one.
-                # `more`: the item_spell_copy block's further ranges (lib/item_spell_copies.py block_ranges), each an
-                # ordered pair above the one before it.
-                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}}.get(name, set())
+                # `more`: the item_spell_copy and loot_reference blocks' further ranges (lib/source.py block_ranges),
+                # each an ordered pair above the one before it.
+                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}, "loot_reference": {"more"}}.get(name, set())
                 self.assertEqual(set(cfg), {"start", "end"} | extra)
                 self.assertIsInstance(cfg["start"], int)
                 self.assertIsInstance(cfg["end"], int)
                 self.assertLessEqual(cfg["start"], cfg["end"])
-                if name == "item_spell_copy":
+                if name in ("item_spell_copy", "loot_reference"):
                     last = cfg["end"]
                     for more in cfg["more"]:
                         self.assertEqual(set(more), {"start", "end"})
@@ -1093,10 +1093,29 @@ class ItemVariantsIdsTest(unittest.TestCase):
         self.assertFalse([i for i in ids if BLOCKS["item_minted"]["start"] <= i <= BLOCKS["item_minted"]["end"]])
 
     def test_loot_reference_block(self):
-        self.assertEqual(BLOCKS["loot_reference"], {"start": 1700000, "end": 1700999})
+        block = BLOCKS["loot_reference"]
+        self.assertEqual({k: v for k, v in block.items() if k != "more"}, {"start": 1700000, "end": 1700999})
+        # Wailing Caverns loot WP: the first range is full, `more:` continues at 1702000-1702999.
+        self.assertEqual(block["more"], [{"start": 1702000, "end": 1702999}])
         live = spell_tables.load_base_table_rows("reference_loot_template", ("Entry",))
-        self.assertFalse([r for r in live if BLOCKS["loot_reference"]["start"] <= int(r["Entry"])
-                          <= BLOCKS["loot_reference"]["end"]])
+        self.assertFalse([r for r in live if source.in_block(int(r["Entry"]), block)])
+
+    def test_loot_reference_second_range_clears_every_other_loot_pool_block(self):
+        second = BLOCKS["loot_reference"]["more"][0]
+        for name in ("crafting_loot_reference", "event_loot_reference"):
+            self.assertFalse(_overlap(second, BLOCKS[name]), name)
+        self.assertLess(BLOCKS["event_loot_reference"]["end"], second["start"])
+
+    def test_block_helpers_read_more_ranges(self):
+        block = BLOCKS["loot_reference"]
+        self.assertEqual(source.block_ranges(block), [(1700000, 1700999), (1702000, 1702999)])
+        for inside in (1700000, 1700999, 1702000, 1702999):
+            self.assertTrue(source.in_block(inside, block), inside)
+        for outside in (1699999, 1701000, 1701999, 1703000):
+            self.assertFalse(source.in_block(outside, block), outside)
+        self.assertEqual(source.block_text(block), "1700000-1700999, 1702000-1702999")
+        self.assertEqual(source.block_ranges({"start": 5, "end": 9}), [(5, 9)])
+        self.assertEqual(source.block_text({"start": 5, "end": 9}), "5-9")
 
     def test_items_reservation_is_the_plan_row(self):
         self.assertEqual(RESERVATIONS["items"], {"spell": {"start": 205400, "end": 205599}})

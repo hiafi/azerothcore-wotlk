@@ -125,10 +125,11 @@ CREATURES = (
 
 # A heroic boss drops its own loot (`lootid` = its own heroic entry, whose groups source/items/wailing_caverns_loot.py
 # declares: the loot WP, L) for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
-# and generate.py --check stops on one, so the flag, the tuple and that file go together. Off until L lands them (the
-# heroic copy then reads the normal row's lootid, as every earlier vanilla heroic).
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+# and generate.py --check stops on one, so the flag, the tuple and that file go together. On since L: the nine bosses
+# (Anacondra, Kresh, Cobrahn, Pythas, Skum, the rare, Serpentis, Verdan, Mutanus); every other heroic copy (trash, the
+# kit's units, the Nightmare Ectoplasm) reads its normal row's lootid.
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (3671, 3653, 3669, 3670, 3674, 5912, 3673, 5775, 3654)
 
 # normal entry -> the heroic id the first write run mints (lib/test_wailing_caverns_heroic.py recomputes the stock part
 # from the declaration and the live spawns and pins this table to it): the stock set in entry order from 310728 (the

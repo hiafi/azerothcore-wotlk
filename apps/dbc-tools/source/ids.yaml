@@ -237,9 +237,15 @@ item_extended_cost:
 
 # reference_loot_template entries for the declared boss loot tables (item-variants plan s7.3, IV7). Checked free
 # 2026-11-06: no reference_loot_template row above the stock maximum in the live DB, base dump or pending SQL.
+# Second range (Wailing Caverns loot WP, 2026-12-09): the first is full (Dire Maul's spares 1700975-1700999 stay
+# Dire Maul's), so `more:` continues at 1702000-1702999 (lib/source.py block_ranges; every in-block check of
+# lib/loot_tables.py and lib/scope.py reads it). Checked free 2026-12-09: no reference_loot_template row live above
+# 1701101, no source, pending SQL or worktree file names an id in 1702000-1702999 as a pool.
 loot_reference:
   start: 1700000
   end: 1700999
+  more:
+    - {start: 1702000, end: 1702999}
 
 # reference_loot_template entries of the crafted raid recipe pools (crafting rework C7; hand-written loot from
 # write_crafting_set_items.py, outside loot_reference, which boss_loot() owns whole). 1701001-1701003 the T1-T3 pools.
