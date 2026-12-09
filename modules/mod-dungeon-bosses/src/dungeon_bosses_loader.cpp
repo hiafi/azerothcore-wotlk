@@ -360,6 +360,13 @@ void AddSC_dire_maul_hard_mode_items();     // spell_dmaul_item_* (Fel-ripe Seed
                                             // Severed Cuffs, Cho'Rush's Gavel, Chain of Da Court, Kingslayer's
                                             // Pauldrons)
 
+// Wailing Caverns list items (wailing caverns gear): the list effects (Pythas's Lightning Rod, Stinging Viper,
+// Venomstrike, Naralex's Dreamcatcher, Ripclaw's Collar)
+void AddSC_wailing_caverns_items();  // Wailing Caverns gear: spell_wc_item_* (list effects)
+
+// Wailing Caverns hard mode items (wailing caverns gear): Mutanus the Devourer, Wake Him All at Once
+void AddSC_wailing_caverns_hard_mode_items();  // spell_wc_item_* (Fragment of Nightmare, The Devourer's Maw)
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -371,6 +378,9 @@ void AddSC_zealot_set_bonuses();            // spell_zealot_* bonus scripts, Zea
 
 // Dungeon sets (dire maul gear): the four 2 piece jewelry sets
 void AddSC_dire_maul_set_bonuses();         // spell_dmaul_set_* Dire Maul jewelry set bonuses
+
+// Dungeon sets (wailing caverns gear): Embrace of the Viper (stock ItemSet 162, restated)
+void AddSC_wailing_caverns_set_bonuses();   // spell_wc_set_* Embrace of the Viper (ItemSet 162)
 
 void Addmod_dungeon_bossesScripts()
 {
@@ -592,10 +602,13 @@ void Addmod_dungeon_bossesScripts()
     AddSC_stockade_items();
     AddSC_dire_maul_items();
     AddSC_dire_maul_hard_mode_items();
+    AddSC_wailing_caverns_items();
+    AddSC_wailing_caverns_hard_mode_items();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
     AddSC_dire_maul_set_bonuses();
+    AddSC_wailing_caverns_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
     // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` tables from their AddSC_

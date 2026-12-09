@@ -4,7 +4,8 @@
 # ShadowfangKeepRework.h, ScholomanceRework.h, SoloLessonLogic.h, StratholmeRework.h, BlackrockSpireRework.h,
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
-# DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h,
+# DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
+# WailingCavernsHardModeItemsLogic.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
@@ -57,10 +58,13 @@ tests=(
   stockade_items_test
   dire_maul_items_test
   dire_maul_hard_mode_items_test
+  wailing_caverns_items_test
+  wailing_caverns_hard_mode_items_test
   haunted_set_test
   molten_set_test
   zealot_set_test
   dire_maul_set_bonuses_test
+  wailing_caverns_set_bonuses_test
   shadowfang_keep_test
   sfk_rethilgore_test
   sfk_razorclaw_test
@@ -273,7 +277,7 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
       -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
-      -I "$here" \
+      -I "$root/src/WailingCaverns" -I "$here" \
       "$here/$test.cpp" -o "$out/$test-$cxx"
     if ! "$out/$test-$cxx"; then
       status=1
