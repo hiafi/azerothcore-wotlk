@@ -800,6 +800,9 @@ public:
             {
                 SetCreatureHealth(node, Tune::kNodeHealth(_tier));
                 t.info.node = node->GetGUID();
+                // CLEAR2: a quiet summon is in no one's combat, so BM sees a Node only when it is tracked (as
+                // Kalendris's Shades are); untracked far fork Nodes went uncut for 60-80 s.
+                Mechanic::TrackUnit(me, node);
                 if (Creature* stalker = ObjectAccessor::GetCreature(*me, t.info.stalker))
                     stalker->CastSpell(node, SPELL_TENDRIL_BEAM, true);
             }
