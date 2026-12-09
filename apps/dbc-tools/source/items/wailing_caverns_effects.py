@@ -122,8 +122,8 @@ _HELPFUL_SPELLS = _PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_POS | _PROC_FLAG_DONE_SP
 _MELEE_HITS = _PROC_FLAG_DONE_MELEE_AUTO_ATTACK | _PROC_FLAG_DONE_SPELL_MELEE_DMG_CLASS                     # 0x14
 _RANGED_HITS = _PROC_FLAG_DONE_RANGED_AUTO_ATTACK | _PROC_FLAG_DONE_SPELL_RANGED_DMG_CLASS                  # 0x140
 # A damage over time's or a heal over time's application lands with no damage and no heal (Unit::ProcSkillsAndAuras
-# reports PROC_SPELL_TYPE_NO_DMG_HEAL, hit mask NORMAL): the scripts keep only real damage or heal spells.
-_DAMAGE_OR_APPLICATION = _PROC_SPELL_TYPE_DAMAGE | _PROC_SPELL_TYPE_NO_DMG_HEAL
+# reports PROC_SPELL_TYPE_NO_DMG_HEAL, hit mask NORMAL): the Dreamcatcher keeps them (a heal over time's application
+# rolls); the Rod does not (user U12 A: "your damaging spells" means hits that deal damage).
 _HEAL_OR_APPLICATION = _PROC_SPELL_TYPE_HEAL | _PROC_SPELL_TYPE_NO_DMG_HEAL
 
 # Stock looks and icons, read from Spell.dbc by spell (none checked in game yet).
@@ -229,16 +229,16 @@ pythass_lightning_rod_218560 = _equip_aura(
     _ICON_LIGHTNING_BOLT,
     'Wailing Caverns list, Pythas\'s Lightning Rod (Lord Pythas, new trinket, Intellect), the Equip (G5 A): a passive '
     'PROC_TRIGGER_SPELL aura that casts 218561 on the enemy hit. spell_proc: landed harmful magic and none class '
-    'spells (0x11000), damage or no-damage type (a damage over time\'s application lands with no damage; periodic '
-    'ticks are not in the flags), hit phase, normal or critical, 20%, 15 s internal cooldown (about one strike every '
-    '22 s while casting at 0.67 casts a second). spell_wc_item_pythass_lightning_rod: the wearer\'s own spell (not an '
-    'item\'s) that deals damage (a direct damage or leech effect, or a periodic damage, leech or trigger aura), the '
-    'enemy hit alive, attackable, in combat, not under a breakable crowd control and not on a player\'s side; one roll '
-    'per cast (an area spell rolls for its first such target). Item auras get no Proc Chance. scale="budget": the '
-    'copy carries its own strike and proc row.',
+    'spells (0x11000), damage type only (user U12 A: a damage over time\'s no-damage application does not roll; '
+    'periodic ticks are not in the flags), hit phase, normal or critical, 20%, 15 s internal cooldown (about one '
+    'strike every 22 s while casting at 0.67 casts a second). spell_wc_item_pythass_lightning_rod: the wearer\'s own '
+    'spell (not an item\'s) that deals damage (a direct damage or leech effect, or a periodic damage, leech or '
+    'trigger aura), the enemy hit alive, attackable, in combat, not under a breakable crowd control and not on a '
+    'player\'s side; one roll per cast (an area spell rolls for its first such target). Item auras get no Proc '
+    'Chance. scale="budget": the copy carries its own strike and proc row.',
     proc_type_mask=_HARMFUL_SPELLS, proc_chance=int(_ROD_CHANCE),
 )
-procs_on(pythass_lightning_rod_218560, proc_flags=_HARMFUL_SPELLS, spell_type_mask=_DAMAGE_OR_APPLICATION,
+procs_on(pythass_lightning_rod_218560, proc_flags=_HARMFUL_SPELLS, spell_type_mask=_PROC_SPELL_TYPE_DAMAGE,
          spell_phase_mask=_PROC_SPELL_PHASE_HIT, hit_mask=_PROC_HIT_NORMAL_OR_CRITICAL, chance=_ROD_CHANCE,
          cooldown_ms=_ROD_ICD_MS)
 scripted_by(pythass_lightning_rod_218560, 'spell_wc_item_pythass_lightning_rod')

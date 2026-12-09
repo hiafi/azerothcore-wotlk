@@ -264,7 +264,7 @@ class WailingCavernsListEffectsTest(unittest.TestCase):
     # --- each effect ---------------------------------------------------------------------------------------------
 
     def test_pythass_lightning_rod(self):
-        self.assertEqual(self._proc(ROD), (0x11000, 0x5, 0x2, 0x3, 0, 20.0, 15000, 0, 0))
+        self.assertEqual(self._proc(ROD), (0x11000, 0x1, 0x2, 0x3, 0, 20.0, 15000, 0, 0))  # U12 A: damage only
         aura = self._effect(ROD, 1)
         self.assertEqual((aura["apply_aura"], aura["trigger_spell"], aura["implicit_target_a"]),
                          (PROC_TRIGGER_SPELL, LIGHTNING, 1))
