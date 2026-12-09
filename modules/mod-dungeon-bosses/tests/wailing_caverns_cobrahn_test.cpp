@@ -98,7 +98,7 @@ namespace
         CHECK(Tune::kRearMs == 3000 && Tune::kShimmerMs == 1500);
         CHECK(Near(Tune::kLaneWidthYd, 8.f));
         CHECK(Near(Tune::kStrikePct.normal, 30.f) && Near(Tune::kStrikePct.heroic, 60.f));
-        CHECK(Tune::kStaggerDamage.normal == 180 && Tune::kStaggerDamage.heroic == 3750);
+        CHECK(Tune::kStaggerDamage.normal == 100 && Tune::kStaggerDamage.heroic == 3750);     // U2 B amended
         CHECK(Tune::kRecoilMs == 6000 && Tune::kRecoilPct == 25);
         CHECK(Tune::kNoDreamerSpeedup == 2);
         // CB5 (S:760-763)
@@ -158,13 +158,13 @@ namespace
         CHECK(Near(StrikePct(true, false, 0), 60.f));
         CHECK(Near(StrikePct(true, false, 2), 72.f));
         CHECK(Near(BoltPct(false, 3), 8.f) && Near(BoltPct(true, 0), 16.f) && Near(BoltPct(true, 1), 17.6f));
-        CHECK(!Staggered(179, false) && Staggered(180, false));
+        CHECK(!Staggered(99, false) && Staggered(100, false));
         CHECK(!Staggered(3749, true) && Staggered(3750, true));
         CHECK(MergeDue(false, false, 30.f) && MergeDue(false, false, 12.f));
         CHECK(!MergeDue(false, false, 30.5f) && !MergeDue(false, true, 20.f) && !MergeDue(true, false, 10.f));
         CHECK(HealAmount(false, 32004) == 1600 && HealAmount(true, 200000) == 20000);
-        // the stagger: one normal DPS at the spec's 60, two heroic dreamers at 1,250 (s3.6)
-        CHECK(Near(StaggerDps(false), 60.f) && Near(StaggerDps(true), 1250.f));
+        // the stagger: one normal DPS at about 33 (U2: 100 in 3 s, under the spec's 60), two heroic dreamers at 1,250
+        CHECK(Near(StaggerDps(false), 100.f / 3.f) && Near(StaggerDps(true), 1250.f));
     }
 
     void TestOneSoul()
@@ -187,6 +187,12 @@ namespace
         CHECK(NextBar(false, false, true) == Bar::Bolt);
         CHECK(NextBar(false, false, false) == Bar::None);
         CHECK(std::string(BarName(Bar::Heal)) == "heal");
+        // F-1c (R-1-N M1): a bar with no cast running is lost (it failed on completion); a running cast or none is not
+        CHECK(BarLost(Bar::Bolt, false) && BarLost(Bar::Slumber, false) && BarLost(Bar::Heal, false));
+        CHECK(!BarLost(Bar::Bolt, true) && !BarLost(Bar::None, false) && !BarLost(Bar::None, true));
+        // F-1c (R-1-N N1): a failed heal is a kick only while he stands (heroic: his fall interrupts it)
+        CHECK(HealFailCountsAsKick(Bar::Heal, false) && !HealFailCountsAsKick(Bar::Heal, true));
+        CHECK(!HealFailCountsAsKick(Bar::Bolt, false) && !HealFailCountsAsKick(Bar::Slumber, false));
         // CB6: normal always him; heroic the standing body with less health
         CHECK(HealTarget(false, 40.f, true, 10.f, true) == Body::Cobrahn);
         CHECK(HealTarget(true, 40.f, true, 10.f, true) == Body::Serpent);
@@ -287,6 +293,13 @@ namespace
         std::size_t const update = text.find("void UpdateAI(uint32 diff) override");
         CHECK(update != std::string::npos);
         CHECK(text.find("WailingCavernsRework::NoAssist(me);", update) < text.find("UpdateVictim();", update));
+        // F-1c (R-1-N M1): the lost-bar check runs before the bar gate and the melee; N1: the kick needs him standing
+        std::size_t const gate = text.find("if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)");
+        CHECK(gate != std::string::npos && Count(text, "CheckBar();") == 1);
+        CHECK(text.find("CheckBar();") < gate && gate < text.find("DoMeleeAttackIfReady();", gate));
+        CHECK(text.find("CheckBar();") > text.find("bool const fighting = !fallen && UpdateVictim();"));
+        CHECK(Has(text, "BarLost(_bar.bar, me->FindCurrentSpellBySpellId(_bar.spell) != nullptr)"));
+        CHECK(Has(text, "if (HealFailCountsAsKick(_bar.bar, _myBody.Fallen()))"));
         CHECK(Has(text, "LordDreamFight(me, LORD_COBRAHN)"));
         CHECK(Has(text, "_dream.Arm(me, std::move(spec));"));
         CHECK(text.find("spec.dream.onWake") < text.find("_dream.Arm(me, std::move(spec));"));

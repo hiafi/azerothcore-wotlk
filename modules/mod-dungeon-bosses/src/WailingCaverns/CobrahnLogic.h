@@ -17,7 +17,7 @@
  *                        either world, to the cavern's wall: the dream lane drawn the whole 3 s rear, the awake lane
  *                        (the shimmer) only the last 1.5 s; one strike, both land together: 30% / 60% + Weakened in
  *                        either world (heroic: + Venom 5% a second for 10 s, Poison).
- *   CB3 The stagger      180 / 3,750 damage to the serpent inside the rear cancels the strike: both bodies Recoil
+ *   CB3 The stagger      100 / 3,750 damage to the serpent inside the rear cancels the strike: both bodies Recoil
  *                        (+25% damage taken, 6 s).
  *   CB4 Druid's Slumber  normal: a 2.5 s bar (never kickable, rule 83), the Dream Portal (1 place, from 15 s, every
  *                        30 s, the dream 20 s: two strikes). Heroic: the open door (the portal and the Waking Light,
@@ -158,7 +158,7 @@ namespace WailingCavernsCobrahn
         std::uint32_t constexpr kStrikeFloorMs = 3500;
 
         // CB3 the stagger
-        NH<std::uint32_t> constexpr kStaggerDamage{ 180, 3750 };
+        NH<std::uint32_t> constexpr kStaggerDamage{ 100, 3750 };     // U2 B amended: normal 100 (was 180)
         std::uint32_t constexpr kRecoilMs = 6000;
         std::uint32_t constexpr kRecoilPct = 25;
 
@@ -405,6 +405,21 @@ namespace WailingCavernsCobrahn
         }
     }
 
+    // F-1c (R-1-N M1, R-1-S M1): a bar that ended without OnSpellCast or OnSpellFailed. The engine fails a cast on
+    // completion (CheckCast: the target dreaming, dead, out of line of sight or range) and calls neither hook, so the
+    // bar state would gate every later bar and the melee for good. Checked every tick before the gate.
+    constexpr bool BarLost(Bar bar, bool castRunning)
+    {
+        return bar != Bar::None && !castRunning;
+    }
+
+    // F-1c (R-1-N N1): a failed Healing Touch counts as a kick only while he stands. Heroic: his fall (HeldBody's
+    // LieDown) interrupts the bar through OnSpellFailed with nobody kicking.
+    constexpr bool HealFailCountsAsKick(Bar bar, bool fallen)
+    {
+        return bar == Bar::Heal && !fallen;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // CB8 Twin Death (heroic): one body down holds a 10 s window
     // ----------------------------------------------------------------------------------------------------------------
@@ -507,7 +522,7 @@ namespace WailingCavernsCobrahn
         return float(Tune::kStaggerDamage(heroic)) * 1000.f / float(Tune::kRearMs);
     }
 
-    static_assert(StaggerDps(false) <= kSpecDpsPerPlayerNormal + 0.01f);    // one DPS at the spec's normal target
+    static_assert(StaggerDps(false) <= kSpecDpsPerPlayerNormal + 0.01f);    // one DPS, below the spec's normal target
     static_assert(StaggerDps(true) <= 2.f * kSpecDpsPerPlayerHeroic);       // two heroic dreamers
 
     // ----------------------------------------------------------------------------------------------------------------

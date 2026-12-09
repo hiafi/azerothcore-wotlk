@@ -501,6 +501,7 @@ struct boss_lord_cobrahn_rework : public BossAI, public CobrahnHost
             return;
         }
 
+        CheckBar();     // F-1c (R-1-N M1): a bar that failed on completion never gates the rest
         if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)
             return;
         if (!_merged)
@@ -550,17 +551,20 @@ struct boss_lord_cobrahn_rework : public BossAI, public CobrahnHost
     }
 
     // Healing Touch kicked is the reward (normal) or expected (heroic); the other bars cannot be interrupted, and if
-    // one fails anyway (a death, a charm) it is tried again in a second (rule 15).
+    // one fails anyway (a death, a charm) it is tried again in a second (rule 15). Heroic, his fall interrupts a heal
+    // (HeldBody's LieDown, the body already fallen): logged, never a kick.
     void OnSpellFailed(SpellInfo const* spell) override
     {
         BossAI::OnSpellFailed(spell);
         if (!spell || !_engaged || _bar.bar == Bar::None || spell->Id != _bar.spell || !me->IsAlive())
             return;     // a death interrupts the bar before JustDied: no kick counted on the corpse
-        if (_bar.bar == Bar::Heal)
+        if (HealFailCountsAsKick(_bar.bar, _myBody.Fallen()))
         {
             ++_kicks;
             LogCb("heal-kicked", Acore::StringFormat("kicks={}", _kicks));
         }
+        else if (_bar.bar == Bar::Heal)
+            LogCb("heal-lost", "reason=fell (his hold's interrupt, not a kick)");     // F-1c (R-1-N N1)
         else
         {
             LogCb("bar-failed", Acore::StringFormat("bar={}", BarName(_bar.bar)));
@@ -1241,6 +1245,20 @@ private:
         _bar.spell = spell;
         _bar.target = target ? target->GetGUID() : ObjectGuid::Empty;
         return true;
+    }
+
+    // F-1c (R-1-N M1, R-1-S M1, as Skum's CheckBoltBar): a bar whose cast ended without OnSpellCast or OnSpellFailed
+    // (the engine fails it on completion when the target dreams, died, or left line of sight or range) is cleared and
+    // logged; a lost Slumber is tried again in a second, as OnSpellFailed does. No kick counts. It cannot fire on the
+    // bar's first tick: StartBar records the bar only after CastSpell returned OK, with the spell already current.
+    void CheckBar()
+    {
+        if (!BarLost(_bar.bar, me->FindCurrentSpellBySpellId(_bar.spell) != nullptr))
+            return;
+        LogCb("bar-lost", Acore::StringFormat("bar={} (the cast ended without landing)", BarName(_bar.bar)));
+        if (_bar.bar == Bar::Slumber)
+            _slumberAt = _now + Tune::kBarRetryMs;
+        _bar = BarState{};
     }
 
     void TrySlumber()

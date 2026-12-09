@@ -189,6 +189,9 @@ namespace
         CHECK(NextBar(false, false, true) == Bar::Bolt);
         CHECK(NextBar(false, false, false) == Bar::None);
         CHECK(std::string(BarName(Bar::Heal)) == "heal" && std::string(BarName(Bar::None)) == "none");
+        // F-1c (R-1-N M1): a bar with no cast running is lost (it failed on completion); a running cast or none is not
+        CHECK(BarLost(Bar::Bolt, false) && BarLost(Bar::Slumber, false) && BarLost(Bar::Heal, false));
+        CHECK(!BarLost(Bar::Bolt, true) && !BarLost(Bar::None, false) && !BarLost(Bar::None, true));
     }
 
     void TestSeeds()
@@ -208,6 +211,11 @@ namespace
         CHECK(!SproutsOnWake(DreamWake::OwnerDied) && !SproutsOnWake(DreamWake::FightEnd));
         CHECK(!SproutsOnWake(DreamWake::WakeAll));
         // rule 18: the heroic seed route (6 seeds on 40 yd in the 10 s dream) at a bot's run speed
+        // R1-Q2 B: heroic near-her seeds avoid only the awake radius (the dream-only rim is allowed); the rest, and
+        // every normal seed, avoid the dream's radius
+        CHECK(Near(SeedAvoidRadius(true, true, 4.f), 4.f));
+        CHECK(Near(SeedAvoidRadius(true, false, 4.f), DreamRadius(true, 4.f)) && DreamRadius(true, 4.f) > 4.f);
+        CHECK(Near(SeedAvoidRadius(false, true, 4.f), 4.f) && Near(SeedAvoidRadius(false, false, 4.f), 4.f));
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < 6.f);
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < float(WailingCavernsRework::kDreamPlans[0].dreamLimitMs(true))
             / 1000.f);
@@ -290,6 +298,23 @@ namespace
         CHECK(Has(text, "ref.PhaseMask(kPhaseDream);"));
         CHECK(Has(text, "WailingCavernsTest::RegisterBoss(\"anacondra\""));
         CHECK(Has(text, "void AddSC_boss_lady_anacondra_rework()"));
+        // F-1c (R-1-N M1): the lost-bar check runs every tick before the bar gate and the melee
+        std::size_t const update = text.find("void UpdateAI(uint32 diff) override");
+        std::size_t const gate = text.find("if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)",
+            update);
+        std::size_t const check = text.find("CheckBar();", update);
+        CHECK(update != std::string::npos && gate != std::string::npos && check != std::string::npos);
+        CHECK(check < gate && gate < text.find("DoMeleeAttackIfReady();", update));
+        CHECK(Has(text, "BarLost(_bar.bar, me->FindCurrentSpellBySpellId(_bar.spell) != nullptr)"));
+        // U5 B: the volley hits both worlds (her dreamers too), through the both-world phase mask
+        std::size_t const volley = text.find("void Volley(char const* why)");
+        CHECK(volley != std::string::npos);
+        CHECK(text.find("FightPlayers()", volley) < text.find("HitBothWorlds(", volley));
+        CHECK(text.find("AwakePlayers()", volley) > text.find("MechanicHandle HitBothWorlds(", volley));
+        CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);"));
+        // R1-Q2 B: the near-her seeds are picked as near-her (the awake radius on heroic)
+        CHECK(Has(text, "taken, \"seed-her\",\n                true));"));
+        CHECK(Has(text, "SeedAvoidRadius(_heroic, nearHer, p.radius)"));
         // never a WRONG look (s3.10): Thorns 467's SV 201 is not named, nor the seed pod's SV 10713
         CHECK(!Has(text, " 201;") && !Has(text, "10713"));
     }

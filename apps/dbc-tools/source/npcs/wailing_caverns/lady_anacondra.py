@@ -186,9 +186,9 @@ bramble_slow_219472 = standing_in_it(
 
 thorn_volley_219473 = resolve_copy(
     SPELL_THORN_VOLLEY, 'Thorn Volley', School.NATURE, 'A volley of thorns lashes out.',
-    f'{_D1}, AN3: at every Sow or sprout landing, every awake player of the fight (dreamers excluded: rule 78) takes '
-    '5% (heroic 8%) of the reference row, the tank row on the tank, unavoidable, no Weakened (tag 653; the kit\'s '
-    'RegistryHit). A copy of the resolve spell (Nature).',
+    f'{_D1}, AN3: at every Sow or sprout landing, every player of the fight in either world (her dreamers too: U5 B, '
+    'HANDOFF s10 batch 1) takes 5% (heroic 8%) of the reference row, the tank row on the tank, unavoidable, no '
+    'Weakened (tag 653; the kit\'s RegistryHit shape in both worlds). A copy of the resolve spell (Nature).',
     icon=_ICON_THORNS)
 
 volley_look_219482 = self_visual(

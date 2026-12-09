@@ -15,7 +15,8 @@
  *   AN2 Bramble Patch   a persistent 5 yd zone: 5% / 20% a second and a 50% slow. N: in both worlds, at most 12 (the
  *                       oldest withers). H: Overgrowth, 1 yd per 15 s (s7 #22 A), no cap; the awake zone at its radius,
  *                       the dream's 5 yd wider (rule 78: two registrations).
- *   AN3 Thorn Volley    every landing: 5% / 8% to every awake player of the fight (unavoidable).
+ *   AN3 Thorn Volley    every landing: 5% / 8% to every player of the fight in either world, dreamers too (U5 B;
+ *                       unavoidable).
  *   AN4 Thorns          while she stands in a patch: a thorn wreath (melee attackers take 3% / 6%) and her Lightning
  *                       Bolt hits 50% / 100% harder.
  *   AN5 Lightning Bolt  a 3 s Nature bar at her victim (not kickable, s7 #28 A), 8% / 16% of the tank row.
@@ -374,6 +375,14 @@ namespace WailingCavernsAnacondra
         }
     }
 
+    // F-1c (R-1-N M1, R-1-S M1): a bar that ended without OnSpellCast or OnSpellFailed. The engine fails a cast on
+    // completion (CheckCast: the target dreaming, dead, out of line of sight or range) and calls neither hook, so the
+    // bar state would gate every later bar and the melee for good. Checked every tick before the gate.
+    constexpr bool BarLost(Bar bar, bool castRunning)
+    {
+        return bar != Bar::None && !castRunning;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // AN7 the seeds and the sprouts
     // ----------------------------------------------------------------------------------------------------------------
@@ -390,6 +399,15 @@ namespace WailingCavernsAnacondra
     constexpr SeedLayout SeedLayoutFor(bool heroic)
     {
         return { Tune::kSeedsNearHer(heroic), Tune::kSeedsPerPlace(heroic) - Tune::kSeedsNearHer(heroic) };
+    }
+
+    // R1-Q2 B (HANDOFF s10, R-1 batch): heroic, her near-her seeds avoid only a patch's awake radius, so they may sit
+    // in its dream-only rim (her heroic Sow lands at her feet and the dream draws every patch 5 yd wider: avoiding the
+    // dream radius left them rarely a clear spot). Every other seed (the near-player ones, the near-her fallback, every
+    // normal seed: there the two radii are equal) avoids the dream's radius.
+    constexpr float SeedAvoidRadius(bool heroic, bool nearHer, float awakeYd)
+    {
+        return heroic && nearHer ? awakeYd : DreamRadius(heroic, awakeYd);
     }
 
     // The portal shut with `taken` of its `places` used: every place nobody took sprouts its whole set ("whether or not

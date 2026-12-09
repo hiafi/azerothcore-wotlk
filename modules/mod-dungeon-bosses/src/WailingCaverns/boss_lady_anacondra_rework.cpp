@@ -330,6 +330,7 @@ struct boss_lady_anacondra_rework : public BossAI
         if (_now >= _sowAt)
             Sow(false, "timer");
 
+        CheckBar();     // F-1c (R-1-N M1): a bar that failed on completion never gates the rest
         if (me->HasUnitState(UNIT_STATE_CASTING) || _bar.bar != Bar::None)
             return;
         switch (NextBar(_now >= _slumberAt, _now >= _healAt, _now >= _boltAt))
@@ -481,6 +482,20 @@ private:
         return out;
     }
 
+    // Every player of her fight in either world: the awake players and her own dream's dreamers (rule 76: another
+    // lord's dreamers are never hers). U5 B: the Thorn Volley's targets.
+    std::vector<Player*> FightPlayers() const
+    {
+        std::vector<Player*> out = AwakePlayers();
+        for (ObjectGuid const& guid : _dream.World().Dreamers())
+        {
+            Player* p = ObjectAccessor::GetPlayer(*me, guid);
+            if (Counts(p) && DungeonKit::IsDreaming(p) && std::find(out.begin(), out.end(), p) == out.end())
+                out.push_back(p);
+        }
+        return out;
+    }
+
     // A floor point of her cavern near `refZ` (the room polygon and z band, off the south-west rim), or nullopt.
     std::optional<float> FloorAt(Vec2 p, float refZ) const
     {
@@ -500,17 +515,18 @@ private:
         return out;
     }
 
-    // Rule 82 (s7 #21 A): a uniform floor pick minYd..maxYd from `near`, outside the patches (the dream's radius),
-    // apart from `taken`; logged when only the best effort was found.
+    // Rule 82 (s7 #21 A): a uniform floor pick minYd..maxYd from `near`, outside the patches (the dream's radius; a
+    // heroic near-her seed only the awake radius, R1-Q2 B: SeedAvoidRadius), apart from `taken`; logged when only the
+    // best effort was found.
     std::optional<Position> PickFloor(Position const& near, float minYd, float maxYd,
-        std::vector<Vec2> const& taken, char const* what) const
+        std::vector<Vec2> const& taken, char const* what, bool nearHer = false) const
     {
         DungeonKit::FloorSpotRules rules;
         rules.near = V(near);
         rules.minRange = minYd;
         rules.maxRange = maxYd;
-        for (PatchCircle const& c : PatchCircles(true))
-            rules.avoid.push_back({ c.center, c.radius });
+        for (Patch const& p : _patches)
+            rules.avoid.push_back({ V(p.at), SeedAvoidRadius(_heroic, nearHer, p.radius) });
         rules.avoidMargin = 1.f;
         rules.awayFrom = taken;
         rules.minFromAway = Tune::kSeedSpacingYd;
@@ -543,7 +559,8 @@ private:
             taken.push_back(V(*p));
         };
         for (uint32 i = 0; i < layout.nearHer; ++i)
-            keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, Tune::kSeedNearHerMaxYd, taken, "seed-her"));
+            keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, Tune::kSeedNearHerMaxYd, taken, "seed-her",
+                true));
         std::vector<Player*> awake = AwakePlayers();
         awake.erase(std::remove(awake.begin(), awake.end(), dreamer), awake.end());
         for (uint32 i = 0; i < layout.nearPlayers; ++i)
@@ -659,26 +676,49 @@ private:
         }
     }
 
-    // AN3: every awake player of the fight, unavoidable.
+    // AN3: every player of the fight in either world, unavoidable (U5 B, HANDOFF s10 batch 1: the dreamers too).
     void Volley(char const* why)
     {
         GuidSet targets;
-        for (Player* p : AwakePlayers())
+        for (Player* p : FightPlayers())
             targets.insert(p->GetGUID());
         if (targets.empty())
             return;
-        DungeonKit::RegistryHitSpec spec;
-        spec.pct = Tune::kVolleyPct(_heroic);
-        spec.tankPct = Tune::kVolleyPct(_heroic);
-        spec.school = SPELL_SCHOOL_NATURE;
-        spec.spellId = SPELL_THORN_VOLLEY;
-        spec.weakened = false;
-        spec.tag = TAG_VOLLEY;
-        DungeonKit::RegistryHit(me, targets, spec);
+        MechanicHandle const h = HitBothWorlds(targets, Tune::kVolleyPct(_heroic), SPELL_THORN_VOLLEY,
+            SPELL_SCHOOL_NATURE, TAG_VOLLEY);
         me->CastSpell(me, SPELL_VOLLEY_LOOK, true);
         ++_volleys;
-        LogAn("volley", Acore::StringFormat("why={} hit={} pct={:.0f} volleys={}", why, targets.size(), spec.pct,
-            _volleys));
+        LogAn("volley", Acore::StringFormat("why={} hit={} pct={:.0f} ok={} volleys={}", why, targets.size(),
+            Tune::kVolleyPct(_heroic), h ? 1 : 0, _volleys));
+    }
+
+    // The kit's RegistryHit (DungeonKitFields.h) in both worlds, as Cobrahn's Shudder: a RunOut measured from her on
+    // exactly these players, NoTelegraph, warn 0, no Weakened, with the both-world phase mask so its hidden resolve
+    // caster sees the dreamers too (rule 78).
+    MechanicHandle HitBothWorlds(GuidSet const& targets, float pct, uint32 spellId, uint8 school, uint32 tag)
+    {
+        GuidSet found;
+        float reach = 0.f;
+        float dz = 0.f;
+        for (ObjectGuid const& guid : targets)
+        {
+            Player* player = ObjectAccessor::GetPlayer(*me, guid);
+            if (!Counts(player))
+                continue;
+            found.insert(guid);
+            reach = std::max(reach, me->GetExactDist2d(player));
+            dz = std::max(dz, std::fabs(player->GetPositionZ() - me->GetPositionZ()));
+        }
+        if (found.empty())
+            return {};
+        float constexpr kMarginYd = 10.f;
+        BossMechanics::Eligibility who;
+        who.carriers = found;
+        MechanicRef ref = Mechanic::RunOut(me, nullptr, reach + kMarginYd, Ms(0));
+        ref.Targets(found).From(BossMechanics::MeasuredFrom::Owner).NoTelegraph().ZTolerance(dz + kMarginYd)
+            .Damage(pct).TankDamage(pct).School(school).Spell(spellId).Tag(tag);
+        ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);
+        return ref.Handle();
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -848,6 +888,20 @@ private:
         _bar.spell = spell;
         _bar.target = target ? target->GetGUID() : ObjectGuid::Empty;
         return true;
+    }
+
+    // F-1c (R-1-N M1, R-1-S M1, as Skum's CheckBoltBar): a bar whose cast ended without OnSpellCast or OnSpellFailed
+    // (the engine fails it on completion when the target dreams, died, or left line of sight or range) is cleared and
+    // logged; a lost Slumber is tried again in a second, as OnSpellFailed does. No kick counts. It cannot fire on the
+    // bar's first tick: StartBar records the bar only after CastSpell returned OK, with the spell already current.
+    void CheckBar()
+    {
+        if (!BarLost(_bar.bar, me->FindCurrentSpellBySpellId(_bar.spell) != nullptr))
+            return;
+        LogAn("bar-lost", Acore::StringFormat("bar={} (the cast ended without landing)", BarName(_bar.bar)));
+        if (_bar.bar == Bar::Slumber)
+            _slumberAt = _now + Tune::kBarRetryMs;
+        _bar = BarState{};
     }
 
     void TrySlumber()

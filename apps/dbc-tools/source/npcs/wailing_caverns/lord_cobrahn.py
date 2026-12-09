@@ -276,7 +276,7 @@ serpent_rear_219561 = cast_bar(
     SPELL_SERPENT_REAR, 'Serpent Strike', REAR_MS, 'The Dream Serpent rears to strike.',
     f'{_D3}, CB2: the serpent\'s 3 s rear, cast by the Dream Serpent 301770 on itself (its emote state 474, anim 52, '
     'is the pose). The bar only: the lanes run on the script\'s clock (a refused bar is logged, the strike still '
-    'comes). Never kickable (InterruptFlags 0; the kick table: the rear must land unless staggered: 180 / 3,750 damage '
+    'comes). Never kickable (InterruptFlags 0; the kick table: the rear must land unless staggered: 100 / 3,750 damage '
     'to the serpent inside it cancels the strike).',
     icon=_ICON_BITE, school=School.NATURE)
 
