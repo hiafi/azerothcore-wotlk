@@ -2,11 +2,16 @@
 // s10 #8 A, #9 A, #12 A, #30 a to c): the Shared Dream's pure rules (DungeonKitDreamLogic.h: every release path, the
 // hold, the worlds' phase masks, the portal's places, window and bot order, the crossing plan, the carried unit), the
 // promoted Static meter (DungeonKitStatic.h) against Gnomeregan's own copy sample for sample, and source checks on the
-// engine glue (the sweeps' hooks, every end path's release, the shell cap, the spell ids on both sides).
+// engine glue (the sweeps' hooks, every end path's release, the shell cap, the spell ids on both sides). Built with
+// KIT_DREAM_DRILL_PARITY and -I <mod-boss-mechanics>/src (tests/run.sh does both when BM's source is on hand), it also
+// pins the drill's copy of the portal's bot order (MechanicDrill.h Drill::PortalBotOrder, G1-A) to the kit's.
 #include "DungeonKitDreamLogic.h"
 #include "DungeonKitStatic.h"
 #include "ElectrocutionerLogic.h"
 #include "check.h"
+#ifdef KIT_DREAM_DRILL_PARITY
+#include "MechanicDrill.h"
+#endif
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -433,6 +438,62 @@ namespace
             CHECK(id.id >= 219440 && id.id <= 219469);
         }
     }
+#ifdef KIT_DREAM_DRILL_PARITY
+    // G1-A: the drill's copy of the portal's bot order names the same bots, in the same order, as the kit's under the
+    // default rules, over generated groups (roles, bots and humans, the dead, dreamers, the victim, distance ties).
+    void TestDrillPortalParity()
+    {
+        namespace Drill = BossMechanics::Drill;
+        std::mt19937 rng(77);
+        std::uniform_int_distribution<int> size(0, 6);
+        std::uniform_int_distribution<int> role(0, 3);
+        std::uniform_int_distribution<int> coin(0, 5);
+        std::uniform_int_distribution<int> dist(0, 4);
+        std::uniform_int_distribution<int> count(0, 6);
+        PortalRules const rules;
+        bool same = true;
+        int named = 0;
+        for (int i = 0; i < 20000; ++i)
+        {
+            std::vector<PortalCandidate> ours;
+            std::vector<Drill::PortalCandidate> theirs;
+            int const n = size(rng);
+            for (int k = 0; k < n; ++k)
+            {
+                PortalCandidate c;
+                c.guid = std::uint64_t(100 - k * 7 + (i % 3));
+                c.role = PortalRole(role(rng));
+                c.bot = coin(rng) != 0;
+                c.alive = coin(rng) != 0;
+                c.dreaming = coin(rng) == 0;
+                c.victim = coin(rng) == 0;
+                c.distYd = 5.f * float(dist(rng));
+                ours.push_back(c);
+                Drill::PortalCandidate d;
+                d.guid = c.guid;
+                d.role = Drill::PortalRole(std::uint8_t(c.role));
+                d.bot = c.bot;
+                d.alive = c.alive;
+                d.dreaming = c.dreaming;
+                d.victim = c.victim;
+                d.distYd = c.distYd;
+                theirs.push_back(d);
+            }
+            std::uint32_t const places = std::uint32_t(count(rng));
+            std::vector<std::uint64_t> const a = PortalBotOrder(ours, rules, places);
+            same = same && a == Drill::PortalBotOrder(theirs, places);
+            same = same && AwakeHealers(ours) == Drill::AwakeHealers(theirs);
+            named += int(a.size());
+        }
+        CHECK(same);
+        CHECK(named > 1000);
+        // The role enums line up value for value (the copy converts by value).
+        CHECK(std::uint8_t(Drill::PortalRole::Ranged) == std::uint8_t(PortalRole::Ranged));
+        CHECK(std::uint8_t(Drill::PortalRole::Melee) == std::uint8_t(PortalRole::Melee));
+        CHECK(std::uint8_t(Drill::PortalRole::Healer) == std::uint8_t(PortalRole::Healer));
+        CHECK(std::uint8_t(Drill::PortalRole::Tank) == std::uint8_t(PortalRole::Tank));
+    }
+#endif
 }
 
 int main()
@@ -445,5 +506,10 @@ int main()
     TestCarried();
     TestStaticParity();
     TestSources();
+#ifdef KIT_DREAM_DRILL_PARITY
+    TestDrillPortalParity();
+    return Report("kit_dream_test (drill parity)");
+#else
     return Report("kit_dream_test");
+#endif
 }

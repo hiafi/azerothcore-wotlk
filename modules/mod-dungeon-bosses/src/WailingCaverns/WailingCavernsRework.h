@@ -191,6 +191,7 @@ namespace WailingCavernsRework
         GO_NIGHTMARE_PORTAL     = 301541,   // S0: Mutanus's red Nightmare Portal (the same, red)
     };
     // 301542-301544: S0 spare; 301545 on: the boss WPs' (section 3.3).
+    // 301551-301553: D5 Skum (301551 the stalagmite, 301552 the falling piece, 301553 spare).
 
     // Phase masks (FF 1.1: every map 43 spawn is phase 1, so bit 2 is free). The dream is phase 2 (KT-WC's Dreaming
     // aura); a both-world unit or marker owner is phase 3.

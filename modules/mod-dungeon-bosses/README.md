@@ -251,6 +251,7 @@ so db-import and the dbc-tools replay see one history.
 | `src/WailingCaverns/FangLordDream.h` | The Shared Dream contract: the dream plan by difficulty, the dream look, the Fragment API (`FragmentSpot`, `ReportFragment`); KT-WC's wiring (`KitDreamSpells`, `LordDreamFight`, `DreamJob`, `SootheJob`, `CobrahnCrossing`, `ApplyDreamSide`) |
 | `src/WailingCaverns/NaralexAwakening.h`, `MutanusFight.h` | The awakening's state helpers and D9's rules; Mutanus's hooks for Wake Him All at Once (D9 fills, D9H consumes) |
 | `src/WailingCaverns/WailingCavernsTestCommand.{h,cpp}` | The `.dbtest wailing` shell (shell 15 of `kMaxShells` 24): `section`, `dream look\|enter\|wake`, `fragments`, `awaken`, `hardmode`, `ledge`, `spawn dragon`, `go`, `where`, `boss`, `reset` |
+| `src/WailingCaverns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP: Lady Anacondra (D1, `AnacondraLogic.h`), Kresh (D2, `KreshLogic.h`), Skum (D5, `SkumLogic.h`), the Deviate Faerie Dragon (D6, the rare, `DeviateFaerieDragonLogic.h`), Verdan the Everliving with the Living Vine (D8, `VerdanLogic.h`); the Logic headers are pure, host-tested by `tests/wailing_caverns_<boss>_test.cpp`; each bound by its dbc-tools file in `source/npcs/wailing_caverns/` |
 | `src/WailingCaverns/wailing_caverns_items.cpp` | Wailing Caverns list item scripts (`spell_wc_item_*`): one roll per cast and the target rules for Pythas's Lightning Rod, Stinging Viper, Venomstrike and Naralex's Dreamcatcher; Ripclaw's Collar's refusal, Ripclaw's leap and the deferred pounce; `AddSC_wailing_caverns_items()` |
 | `src/WailingCaverns/WailingCavernsItemsLogic.h` | Pure, host-tested by `tests/wailing_caverns_items_test.cpp`: ids (218560-218589, 301360), BaseOf / IsItemSpell, one roll per cast, payout filter, damage and heal cast checks, the Collar's refusal, Ripclaw's leap and strike timing and strike rule |
 | `src/WailingCaverns/wailing_caverns_hard_mode_items.cpp` | Wailing Caverns hard mode item scripts (`spell_wc_item_*`): Fragment of Nightmare (one roll per damaging cast, the fragment's ground look and the queued burst at the kept spot, the burst's in-combat and spot-sight filter), The Devourer's Maw (one roll per melee cast, Devour and a stack of Fed); Waking Light is data only; `AddSC_wailing_caverns_hard_mode_items()` |
@@ -286,6 +287,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/zul_gurub_test.cpp`, `tests/zg_<boss>_test.cpp`, `tests/zg_<boss>_hard_mode_test.cpp` | The Zul'Gurub skeleton, each boss and each hard mode |
 | `tests/stockade_test.cpp`, `tests/stockade_<boss>_test.cpp`, `tests/stockade_hard_mode_test.cpp` | The Stormwind Stockade skeleton, each boss and the hard mode |
 | `tests/dire_maul_test.cpp`, `tests/dire_maul_kit_test.cpp`, `tests/dire_maul_<boss>_test.cpp`, `tests/dire_maul_<boss>_hard_mode_test.cpp` | The Dire Maul skeleton, the KT-DM kit, each boss and the three hard modes (`dire_maul_items_test.cpp` and `dire_maul_hard_mode_items_test.cpp` are the gear's) |
+| `tests/wailing_caverns_test.cpp`, `tests/kit_dream_test.cpp`, `tests/wailing_caverns_<boss>_test.cpp` | The Wailing Caverns skeleton, the KT-WC dream kit (with `BM_SRC`, also the drill's portal order against the kit's) and each boss |
 | `tests/wailing_caverns_items_test.cpp`, `tests/wailing_caverns_hard_mode_items_test.cpp`, `tests/wailing_caverns_set_bonuses_test.cpp` | The Wailing Caverns gear's pure logic: the list effects, the hard mode items and Embrace of the Viper |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
@@ -598,6 +600,20 @@ section, the favors, the hard modes, the pods and the chests.
 | `kromcrush` | `info` `state` `call` `order` `shields` `chase` `smash` `cleave` `squad` `favor` `pull` |
 | `gordok` | `info` `state` `charge` `stomp` `setup` `tagteam` `knockout` `triple` `aftershock` `whirl` `leap` `gain` |
 | `court` | (D15H, Da Court) `state` `round` `yank` `sudden` |
+
+## Wailing Caverns `.dbtest wailing` subcommands
+
+`.dbtest wailing <key> <subcommand>` (GM, map 43). `WailingCavernsTestCommand.cpp`'s header comment gives S0's
+arguments (`section`, `dream look|enter|wake`, `fragments`, `awaken`, `hardmode`, `ledge`, `spawn dragon`, `go`,
+`where`, `boss`, `reset`); each boss file's test table its own.
+
+| Key | Subcommands |
+| --- | --- |
+| `anacondra` | `info` `state` `sow` `sowme` `slumber` `heal` `bolt` `sprout` `grow` `volley` |
+| `kresh` | `info` (entry, health, slot state) `state` (phase, slides, legs, flips, Unbroken, the next slide) `slide` (a Shell Slide now, through the selected player, else the farthest; heroic runs the chain's legs) `flip` (the 8 s window now, with Righting Spin) |
+| `skum` | `info` `state` `stampede` `pool` `bolt` `static` `skumstatic` `floor` `stalactite` `charged` (`floor`, `stalactite` and `charged` heroic only) |
+| `dragon` | (D6, the rare) `info` `state` `shift` `mist` |
+| `verdan` | `info` `state` `slam` `earthshaker` `vines` `drag` `vine` (a Living Vine at the GM's feet) `grow <n>` (+-n Overgrowth) `aim bm\|spot` (one AI's heroic aim mode; a respawn goes back to bm) |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 
