@@ -740,8 +740,11 @@ namespace
         CHECK(Count(kit, "rule.nonTank = false;") == 1);
         CHECK(Count(kit, "urand(0, kFragmentBearings - 1)") == 1);
         CHECK(Count(kit, "IsBotPlayer(player) || player->IsInCombat()") == 1);
+        CHECK(Count(kit, "DungeonKit::AddSC_dungeon_kit_dream();") == 1);     // the sweeps and the Fragment's AI
         std::string const command = ReadFile(SourceDir() / "WailingCavernsTestCommand.cpp");
         CHECK(Count(command, "shell.mapId = kMapWailingCaverns;") == 1);
+        CHECK(Count(command, "{ \"enter\", HandleDreamEnter,") == 1);
+        CHECK(Count(command, "{ \"wake\", HandleDreamWake,") == 1);
     }
 }
 

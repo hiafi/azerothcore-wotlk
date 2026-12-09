@@ -9,7 +9,7 @@
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic}.h, the
+# GuardLogic,LanternLogic,DreamLogic}.h and DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 set -euo pipefail
@@ -267,6 +267,7 @@ tests=(
   dire_maul_gordok_test
   dire_maul_gordok_hard_mode_test
   wailing_caverns_test
+  kit_dream_test
 )
 
 status=0

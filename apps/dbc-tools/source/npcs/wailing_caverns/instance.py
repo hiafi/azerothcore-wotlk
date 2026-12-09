@@ -161,12 +161,14 @@ for _stalker in (DREAM_PORTAL_ANCHOR, DREAM_STALKER, BOTH_WORLDS_STALKER, LEDGE_
 
 # The Fragment of Nightmare: a heroic-only level 60 body (no heroic copy), 30,000 health on the warrior base 3,052
 # (HealthModifier 9.83: ceil 30,002; KT-WC's helper sets the carried health at the summon), passive, rooted by its
-# script, no melee, no loot, no XP; faction 270 so dreamers can attack it.
+# script, no melee, no loot, no XP; faction 270 so dreamers can attack it. Its AI is KT-WC's carried unit
+# (DungeonKitDream.h kCarriedUnitScript); RegenHealth 0 so an evade never refills it.
 fragment_of_nightmare_301754 = creature_template(
     FRAGMENT_OF_NIGHTMARE, 'Fragment of Nightmare', **{
         **KIT_HELPER, 'faction': FACTION_FANG, 'minlevel': 60, 'maxlevel': 60, 'rank': 0, 'unit_class': 1,
         'type': TYPE_NOT_SPECIFIED, 'unit_flags': 0, 'flags_extra': FLAGS_EXTRA_NO_XP, 'HealthModifier': 9.83,
         'DamageModifier': 0.0, 'speed_walk': 1.0, 'speed_run': 1.0,
+        'ScriptName': 'npc_dungeon_kit_carried_unit', 'RegenHealth': 0,
     },
 )
 creature_model(FRAGMENT_OF_NIGHTMARE, display_id=DISPLAY_FRAGMENT, scale=FRAGMENT_SCALE)

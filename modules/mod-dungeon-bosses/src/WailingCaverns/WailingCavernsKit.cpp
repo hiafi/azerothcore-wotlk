@@ -343,4 +343,5 @@ struct go_wc_dwell_object : public DungeonKit::JobObjectAI
 void AddSC_wailing_caverns_kit()
 {
     RegisterDungeonReworkGameObjectAI(go_wc_dwell_object, WailingCavernsRework::kInstanceScriptName);
+    DungeonKit::AddSC_dungeon_kit_dream();      // the dream sweeps and the Fragment's AI (KT-WC)
 }

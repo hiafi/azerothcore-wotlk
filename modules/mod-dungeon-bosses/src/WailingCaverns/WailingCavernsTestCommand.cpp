@@ -6,6 +6,11 @@
  *                                                   end boss
  *   .dbtest wailing dream look [0|1|2]              the dream look variant (s7 #25 A: SE 282, 382, 123); no number
  *                                                   prints it
+ *   .dbtest wailing dream enter                     the selected player (or the GM) into the dream: Dreaming (phase
+ *                                                   2) and the current look's overlay, with no owner DreamWorld (no
+ *                                                   timer; the kit's login, logout, map change and death sweeps
+ *                                                   still strip it)
+ *   .dbtest wailing dream wake                      the selected player (or the GM) out of every dream aura
  *   .dbtest wailing fragments [show|set <n>|clear]  the Fragments of Nightmare (heroic): count, carried health, lost
  *   .dbtest wailing awaken [show|start|reset|<state>]
  *                                                   the awakening: `start` flies the Disciple now, `reset` settles it
@@ -27,6 +32,8 @@
 #include "Chat.h"
 #include "Creature.h"
 #include "DungeonKit.h"
+#include "DungeonKitDream.h"
+#include "FangLordDream.h"
 #include "Group.h"
 #include "InstanceScript.h"
 #include "Map.h"
@@ -135,6 +142,51 @@ namespace
         }
         handler->PSendSysMessage("dream look {} (0 SE 282, 1 SE 382, 2 SE 123); the next dreamer wears it",
             instance->GetData(DATA_DREAM_LOOK));
+        return true;
+    }
+
+    // A GM's dream outside a fight (KT-WC request 6): no owner DreamWorld, so the auras are registered here for the
+    // kit's sweeps and StripDream, and the wake is the owner-free strip.
+    Player* DreamTarget(ChatHandler* handler)
+    {
+        Player* target = handler->getSelectedPlayer();
+        return target ? target : handler->GetPlayer();
+    }
+
+    bool HandleDreamEnter(ChatHandler* handler)
+    {
+        InstanceScript* instance = WailingCavernsTest::GmInstance(handler);
+        if (!instance)
+            return false;
+        Player* target = DreamTarget(handler);
+        if (target->GetMap() != handler->GetPlayer()->GetMap() || !target->IsAlive())
+        {
+            handler->SendErrorMessage("The target must be alive and on this map.");
+            return false;
+        }
+        DungeonKit::RegisterDreamAuras(SPELL_DREAMING, { kDreamOverlays.begin(), kDreamOverlays.end() });
+        if (target->HasAura(SPELL_DREAMING))
+        {
+            handler->PSendSysMessage("{} is already dreaming", target->GetName());
+            return true;
+        }
+        uint32 const overlay = DreamOverlayOf(instance->GetData(DATA_DREAM_LOOK));
+        target->CastSpell(target, SPELL_DREAMING, true);
+        target->CastSpell(target, overlay, true);
+        handler->PSendSysMessage("{} dreaming {} (overlay {}, phase {}); `.dbtest wailing dream wake` to leave",
+            target->GetName(), target->HasAura(SPELL_DREAMING) ? "on" : "FAILED", overlay, target->GetPhaseMask());
+        return true;
+    }
+
+    bool HandleDreamWake(ChatHandler* handler)
+    {
+        if (!WailingCavernsTest::GmInstance(handler))
+            return false;
+        Player* target = DreamTarget(handler);
+        DungeonKit::RegisterDreamAuras(SPELL_DREAMING, { kDreamOverlays.begin(), kDreamOverlays.end() });
+        bool const woke = DungeonKit::StripDream(target, "gm");
+        handler->PSendSysMessage("{} {} (phase {})", target->GetName(), woke ? "woken" : "was not dreaming",
+            target->GetPhaseMask());
         return true;
     }
 
@@ -390,6 +442,8 @@ namespace
         static ChatCommandTable const commands =
         {
             { "look", HandleDreamLook, SEC_GAMEMASTER, Console::No },
+            { "enter", HandleDreamEnter, SEC_GAMEMASTER, Console::No },
+            { "wake", HandleDreamWake, SEC_GAMEMASTER, Console::No },
         };
         return commands;
     }

@@ -185,6 +185,9 @@ class WailingCavernsSkeletonTest(unittest.TestCase):
         fragment = self.rows[301754]
         self.assertEqual(int(fragment["unit_flags"]) & 0x02000002, 0, "dreamers attack the Fragment")
         self.assertEqual(int(fragment["minlevel"]), 60)
+        # KT-WC's carried unit (DungeonKitDream.h kCarriedUnitScript): its AI, and an evade never refills it
+        self.assertEqual(fragment["ScriptName"], "npc_dungeon_kit_carried_unit")
+        self.assertEqual(int(fragment["RegenHealth"]), 0)
         self.assertGreaterEqual(math.ceil(3052 * float(fragment["HealthModifier"])),
                                 self._header_number("kFragmentHealth"))
         for sid in (219401, 219402, 219403, 219404):
