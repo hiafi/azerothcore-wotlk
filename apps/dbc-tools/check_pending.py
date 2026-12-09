@@ -25,6 +25,13 @@ Anything else is this checkout's own removal or edit and is listed as a note. Re
 through `$DBC_TOOLS_MYSQL` / `LIVE_DB_MYSQL` (this checkout's or the main checkout's lib/local_config.py), nothing
 written. Exit 0 ok, 1 refused, 2 no DB command / DB error. `--allow-drop` reports and exits 0.
 
+A pending file whose name IS applied but whose sha1 differs from the live `updates.hash` is listed too, marked
+"RE-APPLY (hash changed)": DBUpdater re-applies it whole at the next import ("Reapplying update ... (it changed)"),
+which a name-only judgment misses (lib/update_hash.py; the 2026-12-09 `rev_crafting_c7_retire.sql`). Tested for the
+pending and custom files of the world, characters and auth databases (each against its own `updates` table); module
+SQL is excluded (db-import mounts only ./data). Informational: those files are listed, not judged by the drop and
+rewrite checks above, and they do not change the exit code.
+
 Known limit: a rev written by a stale checkout *after* the other branch's row went live, deleting it, is judged like a
 deliberate removal here (a later name than the row's writer); generate.py's write-time guard catches that case when
 the run can see the live DB.
@@ -38,7 +45,7 @@ from pathlib import Path
 TOOL_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import drop_guard, scope, source, trainer_state  # noqa: E402
+from lib import drop_guard, scope, source, trainer_state, update_hash  # noqa: E402
 
 PENDING_SQL_DIR = TOOL_ROOT.parents[1] / "data" / "sql" / "updates" / "pending_db_world"
 
@@ -48,8 +55,40 @@ def _shown(ids) -> str:
     return ", ".join(map(str, ids[:20])) + (" ..." if len(ids) > 20 else "")
 
 
+def _report_hash_changes(command, world_applied, pending_dir: Path, default_dirs: bool, hashes_reader, out) -> None:
+    """Lists the pending files of each database whose applied name carries a different hash (RE-APPLY lines).
+
+    `world_applied` is the world `updates` map (`{name: hash}`) already read, or a plain set of names (no hashes:
+    nothing to test). The characters and auth tables are read through `hashes_reader(db)` and only for the repository's
+    own pending dirs (`default_dirs`); a table that cannot be read is a WARNING, not a stop."""
+    changes: list[update_hash.HashChange] = []
+    tested = ["world"] if isinstance(world_applied, dict) else []
+    if isinstance(world_applied, dict):
+        changes += update_hash.changed(update_hash.pending_files("world", pending_dir), world_applied, "world")
+    if default_dirs:
+        for db in ("characters", "auth"):
+            files = update_hash.pending_files(db)
+            if not files:
+                continue
+            try:
+                applied = hashes_reader(db) if hashes_reader is not None else update_hash.read_applied(command, db)
+            except drop_guard.GuardError as error:
+                out(f"WARNING: check-pending: could not read the {db} `updates` table, its hashes are not checked: "
+                    f"{error}")
+                continue
+            tested.append(db)
+            changes += update_hash.changed(files, applied, db)
+    for change in changes:
+        out(change.line())
+    if changes:
+        out(f"check-pending: {len(changes)} pending file(s) RE-APPLY (hash changed): the import runs each whole "
+            "(a deploy must cover them; not judged by the drop and rewrite checks)")
+    elif tested:
+        out(f"check-pending: no applied pending file changed hash ({', '.join(tested)})")
+
+
 def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_guard.live_ids,
-        rows_reader=drop_guard.live_rows, out=print) -> int:
+        rows_reader=drop_guard.live_rows, out=print, hashes_reader=None) -> int:
     pending_dir = PENDING_SQL_DIR
     allow = "--allow-drop" in argv
     if "--pending-dir" in argv:
@@ -60,10 +99,10 @@ def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_
         return 2
     ids_cfg = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
     try:
-        if applied_reader is not None:
-            applied = applied_reader()
-        else:
-            applied = {line.strip() for line in drop_guard.run_sql(command, "SELECT `name` FROM `updates`;").split()}
+        # name -> hash (live) or, from a reader that only knows names, a set (the hash test is skipped)
+        applied_hashes = applied_reader() if applied_reader is not None else update_hash.read_applied(command, "world")
+        applied = set(applied_hashes)
+        _report_hash_changes(command, applied_hashes, pending_dir, "--pending-dir" not in argv, hashes_reader, out)
         all_files = trainer_state.update_files(pending_dir=pending_dir)
         second = trainer_state.second_pass_files(pending_dir=pending_dir)
         unapplied = [p for p in second if p.name not in applied]
