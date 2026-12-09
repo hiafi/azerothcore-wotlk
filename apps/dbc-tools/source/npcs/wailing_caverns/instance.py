@@ -1,7 +1,8 @@
 """
 Wailing Caverns build WP-S0: the instance's own ids (.agents/plans/wailing-caverns-build/
-wailing-caverns-build.HANDOFF.md s3.2, s3.3, s3.7, s7 #12 A, #13 A, #16 A, #17 A, rule 84). The shared slice 219400-219439 (kSpellsShared of
-modules/mod-dungeon-bosses src/WailingCaverns/WailingCavernsRework.h) is S0's, then the orchestrator's:
+wailing-caverns-build.HANDOFF.md s3.2, s3.3, s3.7, s7 #12 A, #13 A, #16 A, #17 A, rule 84). The shared slice
+219400-219439 (kSpellsShared of modules/mod-dungeon-bosses src/WailingCaverns/WailingCavernsRework.h) is S0's, then
+the orchestrator's:
 
   219400         reserved: a script-applied Weakened copy (rule 22), if a WP needs one beyond the registry's own
   219401         Nightmare Fragment: the group marker (stacks = the Fragments killed, 1 to 4; heroic). The instance puts

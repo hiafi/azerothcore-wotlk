@@ -33,10 +33,10 @@
  * "Stand down" (never shown to a bot or in combat; a confirm box). D9's AI builds that menu, so this file adds the
  * option through the core's AllCreatureScript gossip hooks, which run before his hello (the menu is built here, with
  * D9's option 1 kept, only while the stand-down is offered) and after his select (he ignores an action he does not
- * know). It clears the flag through the instance (DATA_GM_HARD_MODE 0, its one disarm today: refused while Mutanus
- * fights or is DONE); the next pull is plain heroic (D9's plain verdict: the loot bit stays off). The Fragments stay
- * counted, so "Wake him all at once." is offered again at once (a trivial re-arm; the report's shared-file request
- * names a "spent" field).
+ * know). It clears the flag through the instance (DATA_HARD_MODE_STAND_DOWN, logged how=stand-down: refused while
+ * Mutanus fights or is DONE); the next pull is plain heroic (D9's plain verdict: the loot bit stays off). The Fragments
+ * stay counted, so "Wake him all at once." is offered again at once (a trivial re-arm; the report's shared-file
+ * request names a "spent" field).
  *
  * `.dbtest wailing wakeall state|garden|storm|kc|strike|swallow|out|standdown` (state; one echo now; the swallow now;
  * out of time now; the stand-down as the gossip does it). A fight command only queues a request; the map thread acts
@@ -1059,14 +1059,14 @@ namespace
             AwakeningStateOf(disciple), SlotState(instance, BOSS_MUTANUS), IsBotPlayer(player), player->IsInCombat());
     }
 
-    // The flag off through the instance (its one disarm today; refused while Mutanus fights or once he is DONE). True
-    // when it is off now.
+    // The flag off through the instance (DATA_HARD_MODE_STAND_DOWN; refused while Mutanus fights or once he is DONE).
+    // True when it is off now.
     bool StandDown(Creature* disciple, Player* who, char const* how)
     {
         InstanceScript* instance = WailingInstance(disciple);
         if (!instance)
             return false;
-        instance->SetData(DATA_GM_HARD_MODE, 0);
+        instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);
         bool const off = instance->GetData(DATA_HARD_MODE) == 0;
         DungeonKit::LogMechanic(kLogDungeon, kKey, "stand-down", Acore::StringFormat("player={} bot={} how={} off={} "
             "fragments={} wake-all-offered-again={}", who ? who->GetName() : "-", who && IsBotPlayer(who) ? 1 : 0, how,

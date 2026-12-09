@@ -297,6 +297,8 @@ namespace WailingCavernsRework
         // not; only while slot 7 is IN_PROGRESS. The loot bit and slot 9 follow the verdict. Get: the verdict.
         DATA_HARD_MODE_VERDICT  = 123,
         DATA_HARD_MODE_KILLED   = 124,  // Get: 1 when slot 9 is DONE
+        // Set(1): the Disciple's stand-down after a wipe (s10 U8 B; HardModeStandDownAllowed); never a bot
+        DATA_HARD_MODE_STAND_DOWN = 125,
 
         // The rare's saved 15% roll (section 3.2 item 5, s7 #15 A): DungeonKit::Roll. Set(1 | 2) from Unrolled only.
         DATA_RARE_ROLL          = 130,
@@ -589,6 +591,15 @@ namespace WailingCavernsRework
     constexpr bool HardModeLootLit(bool armed, std::uint32_t mutanusSlot)
     {
         return armed && mutanusSlot != State::Done;
+    }
+
+    // The stand-down after a wipe (s10 U8 B, D9H): the armed flag off on heroic while the awakening is Waiting and
+    // Mutanus neither fights nor is DONE. The Fragments stay counted (a trivial re-arm).
+    constexpr bool HardModeStandDownAllowed(bool heroic, std::uint32_t flag, std::uint32_t awakening,
+        std::uint32_t mutanusSlot)
+    {
+        return heroic && flag && awakening == AWAKE_WAITING && mutanusSlot != State::InProgress
+            && mutanusSlot != State::Done;
     }
 
     // `.dbtest wailing hardmode arm|clear`: heroic only to arm (any count: the GM path); never while Mutanus fights or

@@ -238,6 +238,14 @@ public:
                 case DATA_HARD_MODE_VERDICT:
                     SetVerdict(data);
                     return;
+                case DATA_HARD_MODE_STAND_DOWN:
+                    if (data && HardModeStandDownAllowed(Heroic(), _hardMode, _awakening, Slot(BOSS_MUTANUS)))
+                    {
+                        _hardMode = 0;
+                        DungeonKit::LogMechanic(kLogDungeon, "mutanus", "hardmode-flag", "0 how=stand-down");
+                        SaveToDB();
+                    }
+                    return;
                 case DATA_RARE_ROLL:
                     if (_rareRoll == DungeonKit::Roll::Unrolled
                         && (data == DungeonKit::Roll::Present || data == DungeonKit::Roll::Absent))

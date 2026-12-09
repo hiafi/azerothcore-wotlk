@@ -293,7 +293,7 @@ class DeclarationTest(unittest.TestCase):
                     self.assertNotIn("columns", overrides[entry])  # the normal row's columns come across by themselves
 
     def test_the_heroic_loot_scaffold_is_consistent(self):
-        """Off until the loot WP (L) lands the groups: the flag, the tuple and the loot file go together."""
+        """On since the loot WP (L) landed the groups: the flag, the tuple and the loot file go together."""
         loot = _own_loot_entries()
         self.assertTrue(set(loot) <= set(BOSSES), "a heroic lootid names a non-boss")
         if not OWN_LOOT:

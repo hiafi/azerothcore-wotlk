@@ -6,8 +6,8 @@
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
 # WailingCavernsHardModeItemsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses' AnacondraLogic.h,
-# KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h and
-# VerdanLogic.h,
+# KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
+# VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
@@ -277,6 +277,7 @@ tests=(
   wailing_caverns_faerie_dragon_test
   wailing_caverns_serpentis_test
   wailing_caverns_mutanus_test
+  wailing_caverns_mutanus_hard_mode_test
   wailing_caverns_verdan_test
   kit_dream_test
 )

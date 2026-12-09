@@ -111,9 +111,10 @@ namespace
         std::set<std::uint32_t> ids{ DATA_AWAKENING, DATA_FANG_LORDS_DONE, DATA_FRAGMENT_COUNT, DATA_FRAGMENT_KILLED,
             DATA_FRAGMENT_LOST, DATA_FRAGMENT_HEALTH_BASE, DATA_FRAGMENT_HEALTH_BASE + 1, DATA_FRAGMENT_HEALTH_BASE + 2,
             DATA_FRAGMENT_HEALTH_BASE + 3, DATA_HARD_MODE, DATA_HARD_MODE_ARM, DATA_HARD_MODE_OFFERED,
-            DATA_HARD_MODE_VERDICT, DATA_HARD_MODE_KILLED, DATA_RARE_ROLL, DATA_DREAM_LOOK, DATA_GM_SLOT,
-            DATA_GM_FRAGMENTS, DATA_GM_HARD_MODE, DATA_GM_AWAKENING, DATA_GM_RARE, DATA_GM_RESET, DATA_GM_DREAM_LOOK };
-        CHECK(ids.size() == 23 && *ids.begin() >= 100 && *ids.rbegin() < kGuidBossBase);
+            DATA_HARD_MODE_VERDICT, DATA_HARD_MODE_KILLED, DATA_HARD_MODE_STAND_DOWN, DATA_RARE_ROLL, DATA_DREAM_LOOK,
+            DATA_GM_SLOT, DATA_GM_FRAGMENTS, DATA_GM_HARD_MODE, DATA_GM_AWAKENING, DATA_GM_RARE, DATA_GM_RESET,
+            DATA_GM_DREAM_LOOK };
+        CHECK(ids.size() == 24 && *ids.begin() >= 100 && *ids.rbegin() < kGuidBossBase);
         // the boss files and script names
         std::set<std::string> files(kBossFiles.begin(), kBossFiles.end());
         CHECK(files.size() == kBossFiles.size());
@@ -407,6 +408,13 @@ namespace
         CHECK(GmHardModeAllowed(true, S::NotStarted, 1) && !GmHardModeAllowed(false, S::NotStarted, 1));
         CHECK(GmHardModeAllowed(false, S::NotStarted, 0) && !GmHardModeAllowed(true, S::InProgress, 0));
         CHECK(!GmHardModeAllowed(true, S::Done, 1));
+        // the stand-down after a wipe (s10 U8 B): heroic, armed, Waiting, Mutanus neither fighting nor DONE
+        CHECK(HardModeStandDownAllowed(true, 1, AWAKE_WAITING, S::NotStarted));
+        CHECK(!HardModeStandDownAllowed(false, 1, AWAKE_WAITING, S::NotStarted));
+        CHECK(!HardModeStandDownAllowed(true, 0, AWAKE_WAITING, S::NotStarted));
+        CHECK(!HardModeStandDownAllowed(true, 1, AWAKE_RITUAL, S::NotStarted));
+        CHECK(!HardModeStandDownAllowed(true, 1, AWAKE_WAITING, S::InProgress));
+        CHECK(!HardModeStandDownAllowed(true, 1, AWAKE_WAITING, S::Done));
         // the flag x reload: heroic keeps it through a wipe; normal never has it; slot 9 needs Mutanus DONE and it
         WcSave s;
         s.hardMode = 1;

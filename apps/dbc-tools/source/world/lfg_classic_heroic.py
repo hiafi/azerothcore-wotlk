@@ -125,9 +125,9 @@ lfg_heroic(329, normal=34, group=CLASSIC_HEROIC)  # Dire Maul - East
 lfg_heroic(330, normal=36, group=CLASSIC_HEROIC)  # Dire Maul - West
 lfg_heroic(331, normal=38, group=CLASSIC_HEROIC)  # Dire Maul - North
 
-# Wailing Caverns (map 43, the Wailing Caverns build, WP-H): two sections of one 5-player heroic map, each a heroic entry
-# of its normal row (1 is stock, 332 is declared in source/world/lfg_classic_sections.py) that copies the normal row's
-# start and completes on the heroic copy of the section's last boss: 1157 Lord Cobrahn (the section 1 end, entry 1
+# Wailing Caverns (map 43, the Wailing Caverns build, WP-H): two sections of one 5-player heroic map, each a heroic
+# entry of its normal row (1 is stock, 332 is declared in source/world/lfg_classic_sections.py) that copies the normal
+# row's start and completes on the heroic copy of the section's last boss: 1157 Lord Cobrahn (the section 1 end, entry 1
 # after FD-WC's `lfg_override(1, last_encounter=586)`, was Mutanus 592) and 1162 Verdan the Everliving (entry 332). The
 # heroic Mutanus (1163) ends neither entry. One map, one instance, one heroic lock for both (a player who ran the Pit of
 # Fangs heroic today is bound to the same instance for the Winding Chasm). Entry 1 has no lfg_dungeon_template row (the

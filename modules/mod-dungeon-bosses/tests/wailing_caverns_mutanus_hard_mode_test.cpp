@@ -393,7 +393,7 @@ namespace
         CHECK(Has(engage, "Log(fight, \"armed\""));
         // the loot bit and slot 9 are the instance's (RB-23/24, rule 1): never here, never in a JustDied
         CHECK(!Has(text, "SetHardModeLoot(") && !Has(text, "void JustDied") && !Has(text, "SetBossState("));
-        CHECK(!Has(text, "SetData(DATA_HARD_MODE"));
+        CHECK(!Has(text, "SetData(DATA_HARD_MODE,") && !Has(text, "SetData(DATA_HARD_MODE_ARM"));
         // the swallow: D9's hooks (s7 #9 A), every player in with no limit (rule 77), the clean end
         std::string const begin = Body(text, "void BeginSwallow(MutanusFight& fight, char const* why)");
         CHECK(Has(begin, "fight.SetSwallowed(true, \"wake-all\");"));
@@ -486,7 +486,7 @@ namespace
         CHECK(select.find("StandDownOfferedNow(creature, player)") < select.find("StandDown(creature, player, "
             "\"gossip\")"));
         CHECK(Has(text, "IsBotPlayer(player), player->IsInCombat())"));
-        CHECK(Has(text, "instance->SetData(DATA_GM_HARD_MODE, 0);"));
+        CHECK(Has(text, "instance->SetData(DATA_HARD_MODE_STAND_DOWN, 1);"));
         CHECK(Has(text, "{ \"standdown\", HandleStandDown, SEC_GAMEMASTER, Console::No },"));
     }
 
@@ -502,7 +502,7 @@ namespace
         std::size_t writes = 0;
         for (std::size_t at = text.find("SetData("); at != std::string::npos; at = text.find("SetData(", at + 1))
             ++writes;
-        CHECK(writes == 1 && Has(text, "SetData(DATA_GM_HARD_MODE, 0)"));
+        CHECK(writes == 1 && Has(text, "SetData(DATA_HARD_MODE_STAND_DOWN, 1)"));
         std::string const logic = ReadFile(SourceDir() / "MutanusHardModeLogic.h");
         CHECK(!Has(logic, "GetData(") && !Has(logic, "InstanceScript"));
     }
