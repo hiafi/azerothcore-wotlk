@@ -4,6 +4,10 @@ Wailing Caverns (map 43): every creature of the dungeon as a reference declarati
 refresh the block and never edit inside the markers. Hand edits go in the `dungeon(...)` call: `extra=` (creatures the
 extraction cannot see, e.g. C++ summons), `roles=` (role corrections), `skip=` (entries that never get a heroic
 template) and `heroic=heroic(...)` (none yet: normal only, so this file emits nothing).
+
+Wailing Caverns build (.agents/plans/wailing-caverns-build/wailing-caverns-build.HANDOFF.md): WP-S0 set the roles below
+(the Deviate Faerie Dragon 5912 is a boss of the rework: his own slot 8, a script and a heroic boss body; Naralex 3679
+is an awakening NPC like the Disciple, not trash). WP-H adds the heroic (s4.1 row H) and owns this file after S0.
 """
 
 from lib.dsl.dungeon import creature, dungeon
@@ -46,4 +50,4 @@ CREATURES = (
 )
 # END GENERATED CREATURES
 
-wailing_caverns = dungeon(43, "Wailing Caverns", creatures=CREATURES)
+wailing_caverns = dungeon(43, "Wailing Caverns", creatures=CREATURES, roles={5912: "boss", 3678: "npc", 3679: "npc"})

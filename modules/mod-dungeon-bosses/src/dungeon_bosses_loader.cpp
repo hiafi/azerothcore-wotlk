@@ -287,6 +287,13 @@ void AddSC_boss_captain_kromcrush_rework();     // D14: Kromcrush, his squads, D
 void AddSC_boss_king_gordok_rework();           // D15: King Gordok and Cho'Rush (GordokFight.h's hooks)
 void AddSC_gordok_hard_mode();                  // D15H: Da Court (`.dbtest diremaul court`)
 void AddSC_dungeon_bosses_diremaul_commandscript();
+// Wailing Caverns (map 43): the Wailing Caverns skeleton (WP-S0): the kit (go_wc_dwell_object, the dream and Fragment
+// helpers, the awakening's helpers), the instance (registered under the stock name instance_wailing_caverns, replacing
+// the stock one) and the `.dbtest wailing` shell. The boss WPs (D1 to D9, D9H) add their lines here through the
+// orchestrator.
+void AddSC_wailing_caverns_kit();               // S0: go_wc_dwell_object
+void AddSC_instance_wailing_caverns_rework();   // S0: the instance
+void AddSC_dungeon_bosses_wailing_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -587,6 +594,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_captain_kromcrush_rework();
     AddSC_boss_king_gordok_rework();
     AddSC_gordok_hard_mode();
+    AddSC_wailing_caverns_kit();
+    AddSC_instance_wailing_caverns_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -611,8 +620,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_wailing_caverns_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` tables from their AddSC_
-    // functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` tables from
+    // their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -627,4 +636,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_zg_commandscript();
     AddSC_dungeon_bosses_stockade_commandscript();
     AddSC_dungeon_bosses_diremaul_commandscript();
+    AddSC_dungeon_bosses_wailing_commandscript();
 }

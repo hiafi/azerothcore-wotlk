@@ -5,7 +5,7 @@
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
-# WailingCavernsHardModeItemsLogic.h,
+# WailingCavernsHardModeItemsLogic.h, WailingCavernsRework.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
@@ -266,6 +266,7 @@ tests=(
   dire_maul_kromcrush_test
   dire_maul_gordok_test
   dire_maul_gordok_hard_mode_test
+  wailing_caverns_test
 )
 
 status=0
