@@ -300,6 +300,8 @@ void AddSC_boss_lord_pythas_rework();           // D4: Lord Pythas (.dbtest wail
 void AddSC_boss_skum_rework();                  // D5: Skum (.dbtest wailing skum)
 void AddSC_boss_deviate_faerie_dragon_rework(); // D6: the Deviate Faerie Dragon, the rare (.dbtest wailing dragon)
 void AddSC_boss_lord_serpentis_rework();        // D7: Lord Serpentis and the Stable (.dbtest wailing serpentis)
+void AddSC_boss_mutanus_the_devourer_rework(); // D9: Mutanus, the ectoplasms and thorns (.dbtest wailing mutanus)
+void AddSC_npc_naralex_awakening_rework();     // D9: the Disciple and Naralex, the awakening scene
 void AddSC_boss_verdan_the_everliving_rework(); // D8: Verdan and the Living Vine (.dbtest wailing verdan)
 void AddSC_dungeon_bosses_wailing_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
@@ -611,6 +613,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_skum_rework();
     AddSC_boss_deviate_faerie_dragon_rework();
     AddSC_boss_lord_serpentis_rework();
+    AddSC_boss_mutanus_the_devourer_rework();
+    AddSC_npc_naralex_awakening_rework();
     AddSC_boss_verdan_the_everliving_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();

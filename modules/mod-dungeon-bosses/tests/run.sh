@@ -276,6 +276,7 @@ tests=(
   wailing_caverns_skum_test
   wailing_caverns_faerie_dragon_test
   wailing_caverns_serpentis_test
+  wailing_caverns_mutanus_test
   wailing_caverns_verdan_test
   kit_dream_test
 )
