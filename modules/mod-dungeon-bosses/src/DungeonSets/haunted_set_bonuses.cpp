@@ -64,6 +64,7 @@
 #include "StockadeItemsLogic.h"
 #include "UldamanHardModeItemsLogic.h"
 #include "Unit.h"
+#include "WailingCavernsItemsLogic.h"
 #include "ZealotSetLogic.h"
 #include <algorithm>
 #include <list>
@@ -802,8 +803,9 @@ public:
 // deals the mark's amount (15%) more and consumes the mark. The ability that marked gains nothing: the mark lands
 // after its damage. The set's own payouts (and the Molten and Zealot's sets', and the Scarlet Monastery hard mode
 // items', the Ragefire Chasm ones' and the Uldaman ones' (the Waking Stone's trample), the Dire Maul ones' (the
-// Counterattack Lodestone's strike, Chain of Da Court's lash) and the Dire Maul jewelry sets' (Vigor of the Ogre
-// King's strike), with their tier copies) never consume it.
+// Counterattack Lodestone's strike, Chain of Da Court's lash), the Wailing Caverns ones' (Ripclaw's Pounce,
+// Venom Shot) and the Dire Maul jewelry sets' (Vigor of the Ogre King's strike), with their tier copies) never
+// consume it.
 // 205770 Wraith Venom / 205772 Grave Rot (Shadowcraft 3 and 5 piece): poisons roll nothing by the shared rogue rule,
 // so the rolls happen here, on every rogue poison damage hit (direct and periodic, Instant Poison included) and every
 // bleed tick the wearer deals, times Proc Chance, with an internal cooldown kept as a spell cooldown on the bonus id.
@@ -820,7 +822,8 @@ public:
         // Scarlet Monastery hard mode items' (Garrison Volley, every tier), the Ragefire Chasm ones' (the Fang's
         // bite, the Felstorm spin), the Uldaman ones' (the Waking Stone's trample), the Stormwind Stockade
         // items' (the Blade's strike, the Whistle guards' Riot Strike) and the Dire Maul ones' (the Counterattack
-        // Lodestone's strike, Chain of Da Court's lash, Vigor of the Ogre King's strike) are melee or ranged class
+        // Lodestone's strike, Chain of Da Court's lash, Vigor of the Ogre King's strike) and the Wailing Caverns
+        // ones' (Ripclaw's Pounce, Venom Shot) are melee or ranged class
         // too: they never consume it
         // (the class test comes first: each IsItemSpell scans the copy table)
         if (damage <= 0 || !target || !attacker || !spellInfo || !attacker->IsPlayer())
@@ -835,7 +838,8 @@ public:
             UldamanHardModeItems::IsItemSpell(spellInfo->Id) ||
             StockadeItems::IsItemSpell(spellInfo->Id) ||
             DireMaulItems::IsItemSpell(spellInfo->Id) ||
-            DireMaulHardModeItems::IsItemSpell(spellInfo->Id))
+            DireMaulHardModeItems::IsItemSpell(spellInfo->Id) ||
+            WailingCavernsItems::IsItemSpell(spellInfo->Id))
             return;
         Aura* mark = target->GetAura(SPELL_HAUNTING_MARK_DEBUFF, attacker->GetGUID());
         if (!mark)

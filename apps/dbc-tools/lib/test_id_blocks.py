@@ -1920,5 +1920,78 @@ class DireMaulIdsTest(unittest.TestCase):
             self.assertTrue(BLOCKS[table]["start"] <= low and high <= BLOCKS[table]["end"], table)
 
 
+class WailingCavernsGearIdsTest(unittest.TestCase):
+    """Wailing Caverns gear stage WP-0 (2026-12-08): the `wailing_caverns_items` reservation, pinned exactly
+    (wailing-caverns-gear.HANDOFF.md s5). The dungeon build reserves `wailing_caverns` after it (spells from 219400,
+    past the item_copies pool; creatures from 301750) and pins it in its own class; the ladder test below keeps the two
+    apart before that reservation exists (build LESSONS P6). The gear sits above both Dire Maul blocks."""
+
+    BUILD_SPELL_START = 219400
+    BUILD_CREATURE_START = 301750
+    FIRST_COPY = 219268  # item_spell_ids.lock ends at 219267
+    FIRST_ITEM = 76121  # item_ids.lock ends at 76120
+    FIRST_LIMIT_CATEGORY = 1172  # item_limit_ids.lock ends at 1171
+
+    def test_wailing_caverns_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["wailing_caverns_items"].items()}
+        self.assertEqual(got, {"spell": (218560, 218659), "creature": (301360, 301364)})
+
+    def test_wailing_caverns_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["wailing_caverns_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "wailing_caverns_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_wailing_caverns_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["wailing_caverns_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_block_sits_below_the_build_block(self):
+        # the id ladder: gear spells end before the build's first spell, gear creatures before its first creature
+        cfg = RESERVATIONS["wailing_caverns_items"]
+        self.assertLess(cfg["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(cfg["creature"]["end"], self.BUILD_CREATURE_START)
+        build = RESERVATIONS.get("wailing_caverns")
+        if build is not None:  # after the build's WP-0 (stacked on this branch)
+            self.assertEqual(build["spell"]["start"], self.BUILD_SPELL_START)
+            self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
+
+    def test_build_spells_start_past_the_item_copies_pool(self):
+        # the build's spells may not sit inside the pool the gear's copies mint from
+        for pool in BLOCKS["item_spell_copy"]["more"]:
+            self.assertFalse(pool["start"] <= self.BUILD_SPELL_START <= pool["end"])
+
+    def test_gear_block_sits_above_dire_maul(self):
+        # Dire Maul's gear (217040-217159, 301355-301359) and build (217160-218559 with its spare 218460-218559,
+        # 301620-301749) come first on the spell ladder; the gear's creatures take the pocket after Dire Maul's gear
+        cfg = RESERVATIONS["wailing_caverns_items"]
+        for owner in ("dire_maul_items", "dire_maul"):
+            other = RESERVATIONS.get(owner)
+            if other is not None:
+                self.assertLess(other["spell"]["end"], cfg["spell"]["start"], owner)
+        gear = RESERVATIONS.get("dire_maul_items")
+        if gear is not None:
+            self.assertLess(gear["creature"]["end"], cfg["creature"]["start"])
+        build = RESERVATIONS.get("dire_maul")
+        if build is not None:
+            self.assertLess(build["creature"]["end"], self.BUILD_CREATURE_START)
+
+    def test_item_copies_pool_holds_the_predicted_copies(self):
+        # copies mint from 219268; about 45-70 predicted, 100 checked (the pool ends at 219399)
+        self.assertTrue(any(r["start"] <= self.FIRST_COPY and self.FIRST_COPY + 99 <= r["end"]
+                            for r in BLOCKS["item_spell_copy"]["more"]))
+
+    def test_minted_item_ids_and_limit_categories_sit_inside_their_blocks(self):
+        # items from 76121 (249 for the gear, then the build's 7 quest rewards), limit categories from 1172 (about 9)
+        block = BLOCKS["item_minted"]
+        self.assertTrue(block["start"] <= self.FIRST_ITEM and self.FIRST_ITEM + 300 <= block["end"])
+        block = BLOCKS["item_limit_category"]
+        self.assertTrue(block["start"] <= self.FIRST_LIMIT_CATEGORY and self.FIRST_LIMIT_CATEGORY + 20 <= block["end"])
+
+    def test_embrace_of_the_viper_is_a_stock_set_id(self):
+        # stock set 162 is restated (ruling 65), so the gear takes no id from the item_set block
+        self.assertLess(162, BLOCKS["item_set"]["start"])
+
+
 if __name__ == "__main__":
     unittest.main()
