@@ -122,11 +122,11 @@ namespace
         BedSize const first = BedSizeOf(true, 0);
         CHECK(first.saplings == 3 && Near(first.radius, 6.f) && !first.ceilingHit);
         BedSize const fourth = BedSizeOf(true, 3);
-        CHECK(fourth.saplings == 6 && Near(fourth.radius, 10.5f) && !fourth.ceilingHit);
-        // R21 A: the radius stops at 10.5 yd from the 4th bed on (no log), inside the 12 yd Trample; the Sapling count
-        // grows to its ceiling (24) at the 22nd bed.
-        CHECK(Tune::kBedRadiusCapYd < Tune::kTrampleRadiusYd);
-        CHECK(Near(BedSizeOf(true, 4).radius, 10.5f) && Near(BedSizeOf(true, 10).radius, 10.5f));
+        CHECK(fourth.saplings == 6 && Near(fourth.radius, 6.f) && !fourth.ceilingHit);
+        // R23 A: the heroic bed stays 6 yd (no log), so a landing anywhere in the 6 yd tank spot covers it; the Sapling
+        // count grows to its ceiling (24) at the 22nd bed.
+        CHECK(Tune::kBedRadiusCapYd + Tune::kParkRadiusYd <= Tune::kTrampleRadiusYd);
+        CHECK(Near(BedSizeOf(true, 4).radius, 6.f) && Near(BedSizeOf(true, 10).radius, 6.f));
         CHECK(BedSizeOf(true, 10).saplings == 13 && !BedSizeOf(true, 20).ceilingHit);
         CHECK(BedSizeOf(true, 21).saplings == Tune::kBedSaplingsCeiling && BedSizeOf(true, 21).ceilingHit);
         CHECK(BedSizeOf(true, 25).saplings == Tune::kBedSaplingsCeiling);

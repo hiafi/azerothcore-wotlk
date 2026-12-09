@@ -77,7 +77,7 @@ namespace
         CHECK(kGrowMs == 2000 && kTendrilTickMs == 1000);
         CHECK(kTendrilPct(Tier::Normal) == 5.f && kTendrilPct(Tier::Heroic) == 25.f
             && kTendrilPct(Tier::HardMode) == 30.f);
-        CHECK(kRegrowMs(Tier::Normal) == 0 && kRegrowMs(Tier::Heroic) == 30000 && kRegrowMs(Tier::HardMode) == 25000);
+        CHECK(kRegrowMs(Tier::Normal) == 0 && kRegrowMs(Tier::Heroic) == 60000 && kRegrowMs(Tier::HardMode) == 25000);
         CHECK(!kForks(Tier::Normal) && kForks(Tier::Heroic) && kForks(Tier::HardMode));
         // AZ3
         CHECK(kShardPct(Tier::Normal) == 10.f && kShardPct(Tier::Heroic) == 10.f && kShardPct(Tier::HardMode) == 25.f);
@@ -104,6 +104,10 @@ namespace
         CHECK(kMangleTickMs == 2000 && kMangleMs == 20000 && kMangleSlowPct == 50.f);
         // AZ8
         CHECK(kRootAtMs == 3000 && kRootHealPct == 2.f);
+        // R22 B: heroic roots only tendrils grown before the tree form began; normal and the hard mode root any.
+        CHECK(MayRoot(Tier::Heroic, 39999, 40000) && !MayRoot(Tier::Heroic, 40000, 40000));
+        CHECK(!MayRoot(Tier::Heroic, 41500, 40000));
+        CHECK(MayRoot(Tier::Normal, 41500, 40000) && MayRoot(Tier::HardMode, 41500, 40000));
         CHECK(kRootRadiusYd(Tier::Normal) == 0.f && kRootRadiusYd(Tier::Heroic) == 30.f);
         // AZ9
         CHECK(kBreachPct(Tier::Normal) == 50.f && kBreachPct(Tier::Heroic) == 50.f);

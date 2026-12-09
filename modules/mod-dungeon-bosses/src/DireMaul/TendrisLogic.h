@@ -113,9 +113,10 @@ namespace DireMaulTendris
         std::uint32_t constexpr kBedSaplings = 3;               // normal; heroic one more each bed
         float constexpr kBedRadiusYd = 6.f;                     // normal; heroic 1.5 yd wider each bed, to the cap
         float constexpr kBedGrowthYd = 1.5f;
-        // R21 A (user 2026-12-09, CLEAR2): the heroic bed stops widening at 10.5 yd (the 4th bed), inside the 12 yd
-        // Trample, so a centered landing always clears it; the Sapling count keeps growing. Was a 20 yd ceiling.
-        float constexpr kBedRadiusCapYd = 10.5f;
+        // R23 A (user 2026-12-09, CLEAR3): the heroic bed stays at 6 yd, so a Trample landing anywhere in the 6 yd
+        // tank spot still covers it (6 + 6 = 12 yd); the Sapling count keeps growing. R21 A's 10.5 yd cap (was a 20
+        // yd ceiling) lost edge Saplings to off-center landings.
+        float constexpr kBedRadiusCapYd = 6.f;
         float constexpr kBedRingMinYd = 15.f;                   // the bed's center from him
         float constexpr kBedRingMaxYd = 25.f;
         inline constexpr NH<std::uint32_t> kGrowMs{ 15000, 12000 };
@@ -275,7 +276,9 @@ namespace DireMaulTendris
     };
 
     // The `index`-th bed of a pull (0-based): normal 3 Saplings in 6 yd; heroic one more Sapling each bed (held at the
-    // technical ceiling) and 1.5 yd wider each bed up to the R21 A cap (a design cap, not logged).
+    // technical ceiling) in the same 6 yd (R23 A, a design cap, not logged).
+    static_assert(Tune::kBedRadiusCapYd + Tune::kParkRadiusYd <= Tune::kTrampleRadiusYd,
+        "R23 A: a Trample landing anywhere in the tank spot covers the whole heroic bed");
     constexpr BedSize BedSizeOf(bool heroic, std::uint32_t index)
     {
         if (!heroic)

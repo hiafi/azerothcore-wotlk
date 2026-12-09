@@ -115,7 +115,7 @@ namespace DireMaulAlzzin
     {
         Grown,          // AZ2: at the pull and at each form change, toward a random player
         Fork,           // AZ2 heroic and hard mode: a branch of a tendril alive at a form change
-        Regrowth,       // AZ2 heroic and hard mode: a cut tendril back from its stump (30 s / 25 s)
+        Regrowth,       // AZ2 heroic and hard mode: a cut tendril back from its stump (60 s / 25 s)
         Seed,           // AZ9: a planted seed's tendril, from the seed's spot toward the Vine
     };
 
@@ -228,7 +228,9 @@ namespace DireMaulAlzzin
         std::uint32_t constexpr kGrowMs = 2000;             // "grows over 2 s behind a line marker"
         std::uint32_t constexpr kTendrilTickMs = 1000;
         inline NHM<float> constexpr kTendrilPct{ 5.f, 25.f, 30.f };
-        inline NHM<std::uint32_t> constexpr kRegrowMs{ 0, 30000, 25000 };   // 0: no regrowth (normal)
+        // 0: no regrowth (normal). R22 A (user 2026-12-09, CLEAR3): heroic 60 s (was 30 s), so the bots' cuts
+        // outpace it; the hard mode keeps 25 s.
+        inline NHM<std::uint32_t> constexpr kRegrowMs{ 0, 60000, 25000 };
         inline NHM<bool> constexpr kForks{ false, true, true };
         float constexpr kForkDeg = 25.f;                    // a fork's bearing off its parent's (unruled)
         float constexpr kBearingStepDeg = 5.f;              // the bearing search (NAVMESH's 5 degree steps)
@@ -289,6 +291,9 @@ namespace DireMaulAlzzin
         float constexpr kRootReachYd = 3.f;                 // he stops this short of the Node
         inline NHM<float> constexpr kRootRadiusYd{ 0.f, 30.f, 30.f };       // 0: the nearest Node only (normal)
         float constexpr kRootHealPct = 2.f;                 // of his health per second per rooted tendril
+        // R22 B (user 2026-12-09, CLEAR3): heroic roots only tendrils grown before the tree form began; one grown or
+        // forked at the change gives the bots no time to cut it. Normal and the hard mode root every tendril.
+        inline NHM<bool> constexpr kRootOnlyOlder{ false, true, false };
         std::uint32_t constexpr kRootHealTickMs = 1000;
         std::int32_t constexpr kRootArmor = 3000;           // the stock Tree Form's armor, carried by the root
 
@@ -691,6 +696,12 @@ namespace DireMaulAlzzin
     constexpr float PulsePct(Tier t, std::uint32_t tendrils)
     {
         return Tune::kPulsePct(t) * float(tendrils);
+    }
+
+    // R22 B: whether a tendril grown at `grownAtMs` may root a tree form begun at `formStartMs`.
+    constexpr bool MayRoot(Tier tier, std::uint32_t grownAtMs, std::uint32_t formStartMs)
+    {
+        return !Tune::kRootOnlyOlder(tier) || grownAtMs < formStartMs;
     }
 
     // AZ8 the heal per tick: kRootHealPct of `maxHealth` per rooted tendril.

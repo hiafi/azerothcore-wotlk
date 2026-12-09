@@ -1278,7 +1278,7 @@ public:
         for (Tendril const& t : _tendrils)
         {
             Creature* node = t.grown ? ObjectAccessor::GetCreature(*me, t.info.node) : nullptr;
-            if (!node || !node->IsAlive())
+            if (!node || !node->IsAlive() || !MayRoot(_tier, t.info.grownAtMs, _formStartMs))
                 continue;
             float const d = me->GetExactDist2d(node);
             if (d < best)
@@ -1326,7 +1326,8 @@ public:
         {
             Vec2 const here = DungeonKit::PlaneOf(me);
             for (Tendril const& t : _tendrils)
-                if (t.grown && DungeonKit::SegmentDistance(t.lane.from, t.lane.to, here) <= radius)
+                if (t.grown && MayRoot(_tier, t.info.grownAtMs, _formStartMs)
+                    && DungeonKit::SegmentDistance(t.lane.from, t.lane.to, here) <= radius)
                     _root.rooted.insert(t.info.id);
         }
         _root.rootedNow = true;
