@@ -596,23 +596,51 @@ DRILL_BARS: dict[str, dict] = {
         "cycle_ms": 52000, "default_cycles": 1,
     },
     "wailing-caverns-shapes": {
-        # Wailing Caverns WP G1-A (HANDOFF §3.9 row 1, the phased bot; tags in mod-boss-mechanics src/MechanicDrill.h
-        # kWcTag* and kDreamTag*, 640-649): two 60 s cycles (`--programs wailing-caverns-shapes:2 --duration 120`).
-        # Cycle 0: a two-place portal, then a one-place one; cycle 1: four places (three bots may go in a group of
-        # five), then everyone at once. Zone/640 a named bot not through the portal, Zone/641 a dream-only circle on a
-        # dreamer, Soak/642 the one-seat dream Soak short (2 a run: 1), Zone/643 a dreamer woken by its timer (the dream
-        # object not held), Zone/644 an awake-only circle on the waking, Zone/646 a bot's helpful cast check at a member
-        # in another phase (a healer picking a dreamer, PB-W1: 0), Zone/647 a dreamer's combat with the stand-in lost
-        # on a dungeon map (0), Zone/649 a bot the portal rule forbids taking a place (0). Reported: Zone/645 a harmful
-        # cast check at a unit in another phase (a dreamer at the stand-in: one probe a dream is plausible) and
-        # Zone/648 the combat lost on an open-world map (the sim and the dummy: the core's 15 s range check ends it).
-        # The judges post once per player a step. Needs the deploy (spell 219440). To be set on the first sweep.
-        "gated": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0},
-        "reported": {645, 648},
+        # Wailing Caverns WPs G1-A and G1-B (HANDOFF §3.9 rows 1-10; tags in mod-boss-mechanics src/MechanicDrill.h
+        # kWcTag* and kDreamTag*, 640-739): ten 60 s cycles (`--programs wailing-caverns-shapes:10 --duration 600`).
+        # Cycles 0-1, row 1 (the phased bot): a two-place portal, then a one-place one; four places (three bots may go
+        # in a group of five), then everyone at once. Zone/640 a named bot not through the portal, Zone/641 a
+        # dream-only circle on a dreamer, Soak/642 the one-seat dream Soak short (2 a run: 1), Zone/643 a dreamer woken
+        # by its timer (the dream object not held), Zone/644 an awake-only circle on the waking, Zone/646 a bot's
+        # helpful cast check at a member in another phase (a healer picking a dreamer, PB-W1: 0), Zone/647 a dreamer's
+        # combat with the stand-in lost on a dungeon map (0), Zone/649 a bot the portal rule forbids taking a place (0).
+        # Reported: Zone/645 a harmful cast check at a unit in another phase and Zone/648 the combat lost on an
+        # open-world map (the sim and the dummy: the core's 15 s range check ends it). The judges 645-649 post for
+        # every row's dream steps, once per player a step.
+        # Cycles 2-9, rows 2-10 (one heroic fight a cycle; rows 9 and 10 share cycle 9; the boss tags of D1 650-657,
+        # D2 660-664, D3 670-677, D4 680-688, D5 690-699, D7 700-705 and D8 710-714; D9 and D9H provisional):
+        # cycle 2 Anacondra: Zone/650 Sow, Zone/651 and 652 the awake and dream patches (ticks: 2), Soak/654 a seed
+        # short (12 a run: 3), Zone/655 a sprout, Zone/657 the portal; cycle 3 Kresh: Zone/660 the first lane, 661 a
+        # Ricochet leg, 662 the churn (ticks: 2), 663 Righting Spin (664 the baiter's carried line: reported); cycle 4
+        # Cobrahn: Zone/670 the dream lane, 671 the waking shimmer, 676 the door, 678 the crossing back late (679 the
+        # one-world kill order: reported); cycle 5 Pythas: Zone/680 a storm circle, 681 a dream-only one and 682
+        # charged ground (2 each), 683 the clap, Bait 684 the leap, 685 the Eye, 686 the overload, 687 the rod late,
+        # 688 the portal; cycle 6 Skum: 690 Stampede, 691 the pool (ticks: 2), 692
+        # the stalactite, Spread/693 Chained Bolt, Stack/696 a drain trip off its stalagmite (ticks: 2), 698 the Live
+        # Floor (ticks: 2), Zone/699 the tank walking while Skum runs (leash ticks; D5's risk; 697 the park circle:
+        # reported); cycle 7 Serpentis: 700-702 Kill Command's cone, pounce and lane, 703 the soothe late, 704 the
+        # portal, Cast/706 Healing Touch nobody kicked (2 a run: 1; 707 the flipping kill order: reported); cycle 8
+        # Verdan: 710 Slam,
+        # 711 Earthshaker, 712 the vines, OffSpot 713 a vine Spot and 714 the tank's aim Spot; cycle 9 Mutanus: Zone/720
+        # the tank in a keep-away circle and OffSpot/721 the stand-in in one (ticks: 2), 722 the portal, 723 the thorns
+        # late, 724 Thundercrack, Gaze/725 Terrify, 726 the dream lunge; then row 10 (the swallow, reported: 730-735,
+        # 739). Needs the deploy (spell 219440). To be set on the first sweep.
+        "gated": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0,
+                  650: 1, 651: 2, 652: 2, 655: 1, 657: 1, 660: 1, 661: 1, 662: 2, 663: 1,
+                  670: 1, 671: 1, 676: 1, 678: 1, 680: 2, 681: 2, 682: 2, 683: 1, 684: 1, 685: 1, 686: 1, 687: 1,
+                  688: 1,
+                  690: 1, 691: 2, 692: 1, 693: 1, 696: 2, 698: 2, 699: 1, 700: 1, 701: 1, 702: 1, 703: 1, 704: 1,
+                  710: 1, 711: 1, 712: 1, 713: 1, 714: 1, 720: 2, 721: 2, 722: 1, 723: 1, 724: 1, 725: 1, 726: 1},
+        "reported": {645, 648, 664, 679, 697, 707, 730, 731, 732, 733, 734, 735, 739},
         "cross_specs": 3,
-        "references": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0},
-        "group": {642: 1},
-        "cycle_ms": 60000, "default_cycles": 2,
+        "references": {640: 1, 641: 1, 643: 1, 644: 1, 646: 0, 647: 0, 649: 0,
+                       650: 1, 651: 2, 652: 2, 655: 1, 657: 1, 660: 1, 661: 1, 662: 2, 663: 1,
+                       670: 1, 671: 1, 676: 1, 678: 1, 680: 2, 681: 2, 682: 2, 683: 1, 684: 1, 685: 1, 686: 1,
+                       687: 1, 688: 1, 690: 1, 691: 2, 692: 1, 693: 1, 696: 2, 698: 2, 699: 1, 700: 1, 701: 1, 702: 1,
+                       703: 1, 704: 1, 710: 1, 711: 1, 712: 1, 713: 1, 714: 1, 720: 2, 721: 2, 722: 1, 723: 1,
+                       724: 1, 725: 1, 726: 1},
+        "group": {642: 1, 654: 3, 706: 1},
+        "cycle_ms": 60000, "default_cycles": 10,
     },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
