@@ -50,7 +50,8 @@ namespace ZulFarrakHardModeItems
         SPELL_SERGEANTS_WHISTLE         = 213806,   // Sergeant's Whistle, Use: the 12 sec aura
                                                     // (spell_zf_sergeants_whistle; its share grows per tier)
         SPELL_THE_CREWS_AID             = 213807,   // the copied heal (one spell for every tier)
-        // 213808 Call of Sul'thraze (SulthrazeJoinLogic.h); 213809-213839 spare
+        // 213808 Call of Sul'thraze (SulthrazeJoinLogic.h); 213809 Martyr's Reliquary (HealerTrinketsLogic.h);
+        // 213810-213839 spare
     };
 
     enum ZulFarrakHardModeItemCreatures : std::uint32_t

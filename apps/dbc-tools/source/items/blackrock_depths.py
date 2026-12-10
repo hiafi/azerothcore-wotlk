@@ -39,6 +39,10 @@ on every tier (they are not declared in source/items, so they cannot scale). Eve
 Every other stock spell slot (+attack power, +spell power, Beast Slaying, the
 relics' class equips) folds into the budget (`absorbed_spell_slots`), as the list's stats-only lines ask.
 
+**New effect** (healer trinket effects, 2026-12-09, user pick A): Undying Ember's Equip (your helpful spells leave an
+ember that bursts to heal its ally below 30% health), `spells=` naming blackrock_depths_effects.py's 206854 with
+`scale="budget"`; it pays the 0.7 effect discount on every tier.
+
 **Totem of Rage's "moved onto potency"**: its stock spell 27859 (the shock spell power Equip) is declared by
 blackrock_depths_hard_mode_effects.py with a potency line (30 at level 60, the stock value, level-scaled below it); the
 npc.csv row is gone (one owner per spell). The item keeps slot 27859 and is not `scale="budget"`.
@@ -68,6 +72,7 @@ tiers (automatic for an effect item).
 
 from lib.dsl.items import Quality, Socket, equip_spell, hit_spell, item, use_spell
 
+from .blackrock_depths_effects import undying_ember_206854
 from .blackrock_depths_hard_mode_effects import (
     black_anvil_bulwark_206835,
     electrons_lethal_coil_206847,
@@ -255,8 +260,11 @@ item("brd_mana_shaping_handwraps", base=22256, ladder=VANILLA_DUNGEON,
 
 # Lord Incendius (no stock item on his list: item level 60). Also drops the Molten wrist token (not here).
 # New: the second healer trinket (was Everburning Ember, renamed: a stock quest item has that name).
+# Equip: your helpful spells leave a Smoldering Ember that bursts to heal its ally below 30% health
+# (blackrock_depths_effects.py).
 item("brd_undying_ember", name="Undying Ember", like=11811, ilvl=60, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Crit/Haste")
+     primary="Intellect (Solo)", secondary="Crit/Haste",
+     spells=(equip_spell(undying_ember_206854, scale="budget"),))
 item("brd_anvilfire_grips", name="Anvilfire Grips", like=12464, ilvl=60, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Agility (Solo)", secondary="Haste/Mastery")
 item("brd_robe_of_the_elemental_lord", name="Robe of the Elemental Lord", like=8252, ilvl=60, bonding=BOP,
@@ -289,7 +297,7 @@ item("brd_royal_decorated_armor", base=11820, ladder=VANILLA_DUNGEON,
 # Golem Lord Argelmach (stock item level 59). Also drops the Molten waist token (not here).
 # Healer trinket: keeps its mana Use (15604, stock 15 min cooldown); the stock +spell power Equip folds away.
 item("brd_second_wind", base=11819, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Mastery/Versatility",
+     primary="Intellect (Solo)", secondary="Mastery/Versatility",
      spells=(use_spell(SPELL_SECOND_WIND, cooldown=STOCK_TRINKET_USE_COOLDOWN_MS, category_cooldown=0),))
 # Keeps Thorns (15438); one secondary (every two-stat ring pair is taken, ruling 92 BD9).
 item("brd_naglering", base=11669, ladder=VANILLA_DUNGEON, keep_spells=True,

@@ -88,7 +88,7 @@ namespace ScarletMonasteryHardModeItems
         SPELL_INQUISITORS_ROSARY            = 212022,   // Inquisitor's Rosary, Equip: the heal proc aura
                                                         // (spell_sm_inquisitors_rosary)
         SPELL_INQUISITORS_RESOLVE           = 212023,   // +3% Versatility, 8 sec, on the healer and the healed
-        // 212024-212099 spare
+        // 212024-212025 Whitemane's Vigil Candle (HealerTrinketsLogic.h); 212026-212099 spare
     };
 
     enum ScarletMonasteryHardModeItemCreatures : std::uint32_t

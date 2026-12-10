@@ -58,6 +58,10 @@ Every stock stat spell slot folds into the budget (`absorbed_spell_slots`, the d
 Grips' Attack Power (15807, 9142) and Gahz'rilla Scale Armor's Increased Mana Regen (21631, the dead MP5). None of
 the other stock rows carries a spell slot.
 
+**New effect** (healer trinket effects, 2026-12-09, user pick A): Martyr's Reliquary's Use (give up 10% health; healing
++30% for the next 3 helpful spells), `spells=` naming zul_farrak_effects.py's 213809. Not `scale="budget"`: nothing in
+it grows with the item level, so every tier casts the one spell. It pays the 0.7 effect discount on every tier.
+
 **Sul'thraze join** (user ruling 2026-11-25, option A: tier matched, mixed tiers refused). Stock: Jang'thraze's Use
 (Call of Sul'thraze 11654) is a Create Item spell (effect 24, item 9372, reagent 9379 Sang'thraze the Deflector x1, cast
 time 10 sec); the Use slot's charge count -1 uses Jang'thraze up. It names the Normal ids, so here every tier of
@@ -103,7 +107,7 @@ boss):
 from lib.dsl.items import Socket, hit_spell, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
-from .zul_farrak_effects import call_of_sulthraze_213808
+from .zul_farrak_effects import call_of_sulthraze_213808, martyrs_reliquary_213809
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -161,8 +165,10 @@ item("zf_bloodletter_scalpel", base=9511, keep_spells=True, ladder=VANILLA_DUNGE
      primary="Agility (Solo)", secondary="Crit (Solo)", overrides=BOP_ABOVE_NORMAL)
 item("zf_libram_of_the_persecuted", name="Libram of the Persecuted", like=23201, ilvl=THEKA, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Parry/Versatility (Any)")
+# Use: give up 10% health; healing +30% for the next 3 helpful spells (zul_farrak_effects.py). One spell for every tier.
 item("zf_martyrs_reliquary", name="Martyr's Reliquary", like=1713, ilvl=THEKA, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Versatility (Solo)")
+     primary="Intellect (Solo)", secondary="Versatility (Solo)",
+     spells=(use_spell(martyrs_reliquary_213809),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Antu'sul (item level 48; the stock items keep their own level 48-49)

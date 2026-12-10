@@ -35,7 +35,8 @@ Ids: the `ragefire_chasm_items` reservation 213500-213539 (source/ids.yaml); thi
   213506  Felstorm                3 sec, a PERIODIC_TRIGGER_SPELL every 1 sec: three spins of 213507. Data only.
   213507  Felstorm (the spin)     Physical, every enemy within 8 yd of the wearer, in combat or not, attack power
                                   potency 35, melee class. Data only.
-  213508-213539  spare
+  213508-213509  Shard of the Blood Filled Orb (ragefire_chasm_effects.py)
+  213510-213539  spare
 
 No in-combat filter (designer 2026-11-24, Scarlet Monastery ruling B8): an area of about 10 yd hits every enemy in it,
 in combat or not. The dungeon doc's "that are in combat" (2026-11-21) is superseded.

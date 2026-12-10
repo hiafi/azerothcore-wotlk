@@ -5,7 +5,8 @@
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
-# WailingCavernsHardModeItemsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses' AnacondraLogic.h,
+# WailingCavernsHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, WailingCavernsRework.h, the Wailing
+# Caverns bosses' AnacondraLogic.h,
 # KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
 # the shared kit's pure
@@ -118,6 +119,7 @@ tests=(
   dire_maul_hard_mode_items_test
   wailing_caverns_items_test
   wailing_caverns_hard_mode_items_test
+  healer_trinkets_test
   haunted_set_test
   molten_set_test
   zealot_set_test

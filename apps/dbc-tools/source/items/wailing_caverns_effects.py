@@ -419,7 +419,7 @@ naralexs_dreamcatcher_218569 = _equip_aura(
     'Your heals have a chance to leave a Pleasant Dream on the target, healing it for '
     + pot_text(pleasant_dream_218570) + ' every $218570t1 sec for $218570d.',
     _ICON_DREAM_VISION,
-    'Wailing Caverns list, Naralex\'s Dreamcatcher (Mutanus the Devourer, new trinket, Spirit), the Equip (G7 A): a '
+    'Wailing Caverns list, Naralex\'s Dreamcatcher (Mutanus the Devourer, new trinket, Intellect), the Equip (G7 A): a '
     'passive PROC_TRIGGER_SPELL aura that casts 218570 on the unit the heal landed on. spell_proc: landed helpful '
     'magic and none class spells (0x4400; periodic ticks are not in the flags, so a heal over time\'s ticks roll '
     'nothing), heal or no-heal type (a heal over time\'s application lands with no heal), hit phase, normal or '

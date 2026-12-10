@@ -46,7 +46,7 @@ item("rfc_taragamans_fang", name="Taragaman's Fang", like=19406, bonding=BOP, la
 # Equip: direct heals on a target below 30% health leave a Bloodward, a share of the heal (scaled). A trinket: no
 # socket.
 item("rfc_heart_of_the_starving", name="Heart of the Starving", like=13164, bonding=BOP, ladder=VANILLA_HARD_MODE,
-     primary="Spirit (Solo)", secondary="Mastery (Solo)",
+     primary="Intellect (Solo)", secondary="Mastery (Solo)",
      spells=(equip_spell(heart_of_the_starving_213503, scale="budget"),))
 # Two-hand sword, Equip: melee hits may start a 3 sec Felstorm around the wearer (scaled). One red socket.
 item("rfc_felstorm_greatblade", name="Felstorm Greatblade", like=25169, bonding=BOP, ladder=VANILLA_HARD_MODE,

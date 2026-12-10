@@ -73,7 +73,7 @@ namespace BlackrockDepthsHardModeItems
         SPELL_ORB_OF_THE_SORCERER_THANE = 206852,   // Orb of the Sorcerer-Thane, Equip: the spell proc aura
                                                     // (spell_brd_orb_of_the_sorcerer_thane)
         SPELL_SHADOW_BEAM               = 206853,   // the beam (potency, scaled per tier)
-        // 206854-206899 spare
+        // 206854-206857 Undying Ember (HealerTrinketsLogic.h); 206858-206899 spare
     };
 
     enum BlackrockDepthsHardModeItemCreatures : std::uint32_t

@@ -46,6 +46,7 @@ SCRIPT = MODULE_DIR / "hard_mode_items.cpp"
 
 FANG, BITE, FEED, HEART, BLOODWARD, GREATBLADE, FELSTORM, SPIN = range(213500, 213508)
 RESERVATION = range(213500, 213540)
+HARD_MODE = range(FANG, SPIN + 1)  # 213508-213509 are the list's Shard (test_healer_trinket_effects.py)
 
 SCHOOL_DAMAGE = 2
 DUMMY_EFFECT = 3
@@ -62,7 +63,7 @@ SUPPRESS_CASTER_PROCS = 0x00010000
 # copied: key -> (name, item_template class, subclass, InventoryType, the doc's stats in order).
 DOC_LIST = {
     "rfc_taragamans_fang": ("Taragaman's Fang", 4, 0, 12, ("Agility", "Haste")),
-    "rfc_heart_of_the_starving": ("Heart of the Starving", 4, 0, 12, ("Spirit", "Mastery")),
+    "rfc_heart_of_the_starving": ("Heart of the Starving", 4, 0, 12, ("Intellect", "Mastery")),
     "rfc_felstorm_greatblade": ("Felstorm Greatblade", 2, 8, 17, ("Strength", "Crit", "Haste")),
 }
 TRINKETS = {"rfc_taragamans_fang", "rfc_heart_of_the_starving"}
@@ -82,9 +83,9 @@ class RagefireChasmHardModeItemsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reg = _load_items_registry()
-        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
+        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in HARD_MODE}
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"] in DOC_LIST}
-        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in RESERVATION}
+        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in HARD_MODE}
 
     def _description(self, spell_id: int) -> str:
         return self.spells[spell_id]["raw_overrides"]["Description_Lang_enUS"]
@@ -151,7 +152,7 @@ class RagefireChasmHardModeItemsTest(unittest.TestCase):
     def test_every_binding_is_a_registered_script(self):
         registered = set(re.findall(r"RegisterSpellScript\((\w+)\)", SCRIPT.read_text()))
         bound = {(int(r["spell_id"]), r["ScriptName"]) for r in self.reg.spell_script_names
-                 if int(r["spell_id"]) in RESERVATION}
+                 if int(r["spell_id"]) in HARD_MODE}
         self.assertEqual(bound, {
             (FANG, "spell_rfc_taragamans_fang"), (BITE, "spell_rfc_hungering_bite"),
             (HEART, "spell_rfc_heart_of_the_starving"), (GREATBLADE, "spell_rfc_one_roll_per_cast"),

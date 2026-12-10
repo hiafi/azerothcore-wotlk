@@ -227,8 +227,8 @@ item("zg_band_of_jin", base=19925, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, prim
 # Ring: Crit, Cooldown Haste.
 item("zg_band_of_servitude", base=22721, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary=None, secondary="Crit/CDH",
      primary_share=0)
-# Trinket: Spirit, Cooldown Haste. Z6 B: the Use rebuilt on potency (216405, 3 min, stock 24268).
-item("zg_marlis_eye", base=19930, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary="Spirit (Solo)",
+# Trinket: Intellect, Cooldown Haste. Z6 B: the Use rebuilt on potency (216405, 3 min, stock 24268).
+item("zg_marlis_eye", base=19930, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary="Intellect (Solo)",
      secondary="CDH (Solo)", spells=(use_spell(brain_boost_216405, cooldown=180000, scale="budget"),))
 # Wand Ranged: Spirit, Haste.
 item("zg_marlis_touch", base=19927, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary="Spirit (Solo)",

@@ -73,7 +73,7 @@ LIST = {
     "stockade_chopping_block_legplates": (TARGORR, None, "Str Parry Mastery"),
     "stockade_death_row_shackles": (TARGORR, None, "Int Crit Proc"),
     "stockade_condemned_mans_cord": (TARGORR, None, "Int Crit Vers"),
-    "stockade_token_of_the_reprieve": (TARGORR, None, "Spi Crit"),
+    "stockade_token_of_the_reprieve": (TARGORR, None, "Int Crit"),
     "stockade_jimmied_handcuffs": (BRUEGAL, 3228, "Agi Haste Proc"),
     "stockade_prison_shank": (BRUEGAL, 2941, "Agi Crit"),
     "stockade_iron_knuckles": (BRUEGAL, 2942, "Agi Proc"),
@@ -207,7 +207,7 @@ STAT_TYPES = {3: "Agi", 4: "Str", 5: "Int", 6: "Spi", 7: "Sta", 13: "Dodge", 14:
               23: "Vers", 24: "CDH", 32: "Crit", 33: "Proc", 36: "Haste", 45: "SP"}
 # The doc's script check on the 34 list items (the Loot "Script counts"), and the primary split.
 DOC_COVERAGE = {"Crit": 16, "Haste": 11, "Mastery": 10, "Vers": 8, "Proc": 13, "CDH": 0, "Parry": 3, "Dodge": 1,
-                "Block": 1, "Str": 8, "Agi": 11, "Int": 7, "Spi": 5}
+                "Block": 1, "Str": 8, "Agi": 11, "Int": 8, "Spi": 4}
 
 # The one shape the list needs that does not exist yet: the integration adds it in the pending itemization file. It is
 # the rule-free copy of 76 Parry/Mastery (a Strength rule), like 83 Parry/Versatility (Any) and 89 Dodge/Mastery (Any).
@@ -522,7 +522,7 @@ class StormwindStockadeItemsTest(unittest.TestCase):
     def test_the_doc_coverage_counts(self):
         """The doc's script check on the 34 list items (Loot "Script counts"): Crit 16, Haste 11, Mastery 10,
         Versatility 8, Proc Chance 13, Cooldown Haste 0, Parry 3, Dodge 1, Block 1; Strength 8, Agility 11, Intellect
-        7, Spirit 5."""
+        8, Spirit 4 (the Token of the Reprieve moved from Spirit to Intellect)."""
         counts = dict.fromkeys(DOC_COVERAGE, 0)
         for _, _, stats in LIST.values():
             for stat in stats.split():

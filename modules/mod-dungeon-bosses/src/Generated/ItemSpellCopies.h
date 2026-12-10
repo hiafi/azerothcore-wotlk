@@ -544,8 +544,36 @@ namespace ItemSpellCopies
         { 219327, 218570, 219326 },  // wc_naralexs_dreamcatcher empowered_2
         { 219328, 218569, 219328 },  // wc_naralexs_dreamcatcher empowered_3
         { 219329, 218570, 219328 },  // wc_naralexs_dreamcatcher empowered_3
+        { 219330, 206854, 219330 },  // brd_undying_ember normal
+        { 219331, 206855, 219330 },  // brd_undying_ember normal
+        { 219332, 206856, 219330 },  // brd_undying_ember normal
+        { 219333, 206854, 219333 },  // brd_undying_ember empowered_1
+        { 219334, 206855, 219333 },  // brd_undying_ember empowered_1
+        { 219335, 206856, 219333 },  // brd_undying_ember empowered_1
+        { 219336, 206854, 219336 },  // brd_undying_ember empowered_2
+        { 219337, 206855, 219336 },  // brd_undying_ember empowered_2
+        { 219338, 206856, 219336 },  // brd_undying_ember empowered_2
+        { 219339, 206854, 219339 },  // brd_undying_ember empowered_3
+        { 219340, 206855, 219339 },  // brd_undying_ember empowered_3
+        { 219341, 206856, 219339 },  // brd_undying_ember empowered_3
+        { 219342, 213508, 219342 },  // rfc_shard_of_the_blood_filled_orb normal
+        { 219343, 213509, 219342 },  // rfc_shard_of_the_blood_filled_orb normal
+        { 219344, 213508, 219344 },  // rfc_shard_of_the_blood_filled_orb empowered_1
+        { 219345, 213509, 219344 },  // rfc_shard_of_the_blood_filled_orb empowered_1
+        { 219346, 213508, 219346 },  // rfc_shard_of_the_blood_filled_orb empowered_2
+        { 219347, 213509, 219346 },  // rfc_shard_of_the_blood_filled_orb empowered_2
+        { 219348, 213508, 219348 },  // rfc_shard_of_the_blood_filled_orb empowered_3
+        { 219349, 213509, 219348 },  // rfc_shard_of_the_blood_filled_orb empowered_3
+        { 219350, 212024, 219350 },  // sm_whitemanes_vigil_candle normal
+        { 219351, 212025, 219350 },  // sm_whitemanes_vigil_candle normal
+        { 219352, 212024, 219352 },  // sm_whitemanes_vigil_candle empowered_1
+        { 219353, 212025, 219352 },  // sm_whitemanes_vigil_candle empowered_1
+        { 219354, 212024, 219354 },  // sm_whitemanes_vigil_candle empowered_2
+        { 219355, 212025, 219354 },  // sm_whitemanes_vigil_candle empowered_2
+        { 219356, 212024, 219356 },  // sm_whitemanes_vigil_candle empowered_3
+        { 219357, 212025, 219356 },  // sm_whitemanes_vigil_candle empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 520;
+    inline constexpr std::size_t kCopyCount = 548;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

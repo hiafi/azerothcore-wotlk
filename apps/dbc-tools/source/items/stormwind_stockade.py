@@ -151,9 +151,9 @@ item("stockade_death_row_shackles", name="Death Row Shackles", like=2421, ilvl=T
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Crit/Proc")
 item("stockade_condemned_mans_cord", name="Condemned Man's Cord", like=3593, ilvl=TARGORR, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Crit/Versatility")
-# Spirit healer trinket. Equip: a heal on an ally below 30% (the wearer counts, G7 A) may grant Crit for 10 sec.
+# Intellect healer trinket. Equip: a heal on an ally below 30% (the wearer counts, G7 A) may grant Crit for 10 sec.
 item("stockade_token_of_the_reprieve", name="Token of the Reprieve", like=4031, ilvl=TARGORR, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Crit (Solo)",
+     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Crit (Solo)",
      spells=(equip_spell(token_of_the_reprieve_216500, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------

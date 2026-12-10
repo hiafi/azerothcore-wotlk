@@ -28,6 +28,10 @@ scale) and the item pays 0.7 of the budget for it (itemization-changes.md sectio
 spell slot (verified live 2026-11-24: spellid_1..5 all 0 on 14147, 14148, 14149, 14150, 14151), so nothing is absorbed.
 Crystalline Cuffs' Spell Power and Intellect lines are stat slots, not spells: they fold into the shape budget.
 
+**New effect** (healer trinket effects, 2026-12-09, user pick A): Shard of the Blood Filled Orb's Equip (your helpful
+spells may grant Haste rating), `spells=` naming ragefire_chasm_effects.py's 213508 with `scale="budget"`; it pays the
+0.7 effect discount on every tier and shares one unique-equipped limit category across its tiers.
+
 **Stat changes of the stock entries** (the shape replaces the stock stats): Robe of Evocation Intellect, Crit, Mastery
 (stock Intellect, Crit); Cavedweller Bracers Intellect, Haste, Versatility (stock Strength, Stamina: the dead primary
 fixed); Chanting Blade Intellect, Haste (stock Agility); Crystalline Cuffs Spirit, Crit, Haste (stock Spirit,
@@ -56,9 +60,10 @@ Crit. Picks, one per boss:
 Stock resistances and random properties: none of the six stock items carries one, so nothing is cleared.
 """
 
-from lib.dsl.items import Socket, item
+from lib.dsl.items import Socket, equip_spell, item
 
 from .ladders import VANILLA_DUNGEON
+from .ragefire_chasm_effects import shard_of_the_blood_filled_orb_213508
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -112,8 +117,12 @@ item("rfc_searing_blade_ritual_leggings", name="Searing Blade Ritual Leggings", 
 # The Spirit staff: Spirit is the healer's stat on cloth (Spirit, Haste, Crit, Mastery: a three-secondary standout).
 item("rfc_invokers_staff_of_embers", name="Invoker's Staff of Embers", like=890, ilvl=LEVEL, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Crit/Haste/Mastery")
+# Spirit healer trinket. Equip: your helpful spells may grant Haste rating for 10 sec (ragefire_chasm_effects.py).
+# The Normal tier (item level 18, at the 0.7 effect budget) rounds Haste to 0; a designer question
+# (test_ragefire_chasm_items THIN_NORMAL).
 item("rfc_shard_of_the_blood_filled_orb", name="Shard of the Blood Filled Orb", like=12805, ilvl=LEVEL, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Haste/Versatility")
+     ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Haste/Versatility",
+     spells=(equip_spell(shard_of_the_blood_filled_orb_213508, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Bazzalan (item level 18)

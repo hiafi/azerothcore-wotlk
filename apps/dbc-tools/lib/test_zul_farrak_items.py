@@ -73,7 +73,7 @@ LIST = {
     "zf_gutwrencher": (THEKA, 5616, "Agi Mastery"),
     "zf_bloodletter_scalpel": (THEKA, 9511, "Agi Crit"),
     "zf_libram_of_the_persecuted": (THEKA, None, "Str Parry Vers"),
-    "zf_martyrs_reliquary": (THEKA, None, "Spi Vers"),
+    "zf_martyrs_reliquary": (THEKA, None, "Int Vers"),
     # Antu'sul
     "zf_hand_of_antusul": (ANTUSUL, 9639, "Str Mastery"),
     "zf_sangthraze_the_deflector": (ANTUSUL, 9379, "Str Parry"),
@@ -738,9 +738,11 @@ class ZulFarrakItemsTest(unittest.TestCase):
 
     def test_kept_effects(self):
         """Eight stock procs are kept (the stock spells, same on every tier); the three stock stat spells fold into the
-        budget; only Jang'thraze writes its own spells (the join, test_the_join_is_on_every_tier_of_jangthraze)."""
+        budget; only Jang'thraze (the join, test_the_join_is_on_every_tier_of_jangthraze) and Martyr's Reliquary (the
+        healer trinket's Use) write their own spells."""
         self.assertEqual({k for k, d in self.decls.items() if d.keep_spells}, set(KEPT_EFFECTS))
-        self.assertEqual({k for k, d in self.decls.items() if d.spells is not None}, {JANGTHRAZE})
+        declared = {k for k, d in self.decls.items() if d.spells is not None}
+        self.assertEqual(declared, {JANGTHRAZE, "zf_martyrs_reliquary"})
         for key, decl in self.decls.items():
             if decl.base is None or key == JANGTHRAZE:
                 continue
