@@ -32,21 +32,35 @@ seconds up front to avoid burning that on something broken or pointless:
   — it compiles fine as a name lookup failure (`fatal error: use of undeclared identifier`), so
   nothing catches it before the build does.
 
-## Step 1 — Stop the running container first
+## Step 1 — Stop the running container first, inside the lock
 
 Always stop the target container before starting the build, even though the build itself doesn't
 strictly require it — a stale running server is easy to mistake for the new one once the build
-finishes, and this project's convention (confirmed by the user) is to stop it explicitly:
+finishes, and this project's convention (confirmed by the user) is to stop it explicitly. On this
+host the stop runs inside the shared host lock, right before the build (Step 2), so a refused build
+never leaves the server down. Check first:
 
 ```bash
-docker compose stop ac-worldserver
+LOCK=/home/plex/wow_server/azerothcore-wotlk/.agents/skills-private/dungeon-build/scripts/lock.sh
+"$LOCK" status
 ```
 
-## Step 2 — Build, with output you can actually read
+If it shows `hold: ON` or `image build: running`, wait and check again before going on.
+
+## Step 2 — Stop and build, with output you can actually read
 
 ```bash
-docker compose build ac-worldserver > /tmp/<scratch>/build.log 2>&1
+"$LOCK" heavy sh -c 'docker compose stop ac-worldserver && docker compose build ac-worldserver' \
+    > /tmp/<scratch>/build.log 2>&1
 ```
+
+The command goes through the shared host lock's heavy level (`lock.sh`, a private skill script): it waits for any
+other heavy job (compiles, full test suites, another image build), lets running light jobs finish and holds new ones
+off until the build ends, and only then stops the server and builds. It refuses with exit 75 (`REFUSED: ...` in the
+log) on an orchestrator hold, another image build or low memory, before anything was stopped. On 75 the old container
+is still running: leave it up (if it is down for another reason, `docker compose up -d ac-worldserver`), wait and
+retry Step 2. Two parallel compiles exhausted the host's RAM and hung it twice on 2026-12-02. On a host without
+`lock.sh`, run `docker compose stop ac-worldserver` and then the bare `docker compose build ac-worldserver`.
 
 Run this **in the background** (`run_in_background: true` on the Bash tool, or equivalent) — it's
 long. **Redirect straight to a file with `>`, never pipe through `| tail -N`.** `tail` buffers its

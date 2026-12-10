@@ -31,6 +31,12 @@ pip install -r apps/dbc-tools/requirements.txt
 sudo apt-get install smpq
 ```
 
+Tests: `cd apps/dbc-tools && .venv/bin/python run_tests.py` runs the whole suite as batches of 8 files in fresh
+pytest processes, a few at a time under a memory budget (about 32 min instead of 82 single-process, measured
+2026-12-09). Plain pytest on one file or `-k` is the quick check while editing. Avoid `pytest -n` for the whole suite:
+a pytest process grows to about 11 GB over a full run and every xdist worker grows the same way; `conftest.py` sizes
+`-n auto` to free memory (usually 1-2 workers), which suits a handful of heavy files.
+
 `smpq` (StormLib's CLI archiving tool) packs the client-patch MPQ — see `lib/mpq_writer.py`'s
 module docstring for why this is a real system dependency now rather than a pure-Python writer,
 and for a no-root fallback if `sudo` isn't available.
