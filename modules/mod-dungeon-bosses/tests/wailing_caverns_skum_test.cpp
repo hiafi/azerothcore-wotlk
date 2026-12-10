@@ -344,6 +344,69 @@ namespace
         CHECK(!FloorMayStart(true) && FloorMayStart(false));
     }
 
+    // CLEAR1-DIAG-SKUM (CP-11, CP-21, CP-24): a drain trip takes the nearest clean stalagmite (none clean: no Stack);
+    // the tank parks him with ParkTogether; the park is re-registered only when its spot moves.
+    void TestTripCovers()
+    {
+        Vec2 const bot = DungeonKit::Advance(kRoomCenter, QuarterBearing(0), 4.f);
+        Vec2 const nearLit = DungeonKit::Advance(kRoomCenter, QuarterBearing(1), 6.f);    // nearer, quarter 1
+        Vec2 const farSafe = DungeonKit::Advance(kRoomCenter, QuarterBearing(0), 12.f);   // quarter 0
+        std::vector<Vec2> const spots{ nearLit, farSafe };
+        CHECK(DungeonKit::Distance(bot, nearLit) < DungeonKit::Distance(bot, farSafe));
+
+        TripCovers covers;
+        CHECK(NearestClean(spots, bot, covers) == std::optional<std::size_t>(0));
+        // the floor warns or burns with quarter 0 safe: the lit one is skipped (Klethul's run 5 trip)
+        covers.safeQuarter = 0;
+        CHECK(!TripSpotClean(nearLit, covers) && TripSpotClean(farSafe, covers));
+        CHECK(NearestClean(spots, bot, covers) == std::optional<std::size_t>(1));
+        covers.safeQuarter.reset();
+
+        // a pool: its radius plus the drain's (4 + 3 yd)
+        covers.pools = { DungeonKit::Advance(nearLit, 0.f, Tune::kPoolRadiusYd + Tune::kDrainYd - 0.1f) };
+        CHECK(!TripSpotClean(nearLit, covers));
+        covers.pools = { DungeonKit::Advance(nearLit, 0.f, Tune::kPoolRadiusYd + Tune::kDrainYd + 0.1f) };
+        CHECK(TripSpotClean(nearLit, covers));
+        covers.pools.clear();
+
+        // a falling stalactite: its marker plus the drain (4 + 3 yd)
+        covers.falling = { DungeonKit::Advance(nearLit, 1.f, Tune::kStalactiteYd + Tune::kDrainYd - 0.1f) };
+        CHECK(!TripSpotClean(nearLit, covers));
+        covers.falling = { DungeonKit::Advance(nearLit, 1.f, Tune::kStalactiteYd + Tune::kDrainYd + 0.1f) };
+        CHECK(TripSpotClean(nearLit, covers));
+        covers.falling.clear();
+
+        // the Stampede's lane, widened by the drain's radius on every side
+        Lane lane;
+        lane.from = { 0.f, 0.f };
+        lane.bearing = 0.f;
+        lane.length = 20.f;
+        lane.end = { 20.f, 0.f };
+        covers.lane = lane;
+        float const half = Tune::kLaneWidthYd / 2.f + Tune::kDrainYd;
+        CHECK(!TripSpotClean({ 10.f, half - 0.1f }, covers));
+        CHECK(TripSpotClean({ 10.f, half + 0.1f }, covers));
+        CHECK(!TripSpotClean({ 22.9f, 0.f }, covers) && TripSpotClean({ 23.1f, 0.f }, covers));
+        CHECK(!TripSpotClean({ -2.9f, 0.f }, covers) && TripSpotClean({ -3.1f, 0.f }, covers));
+        CHECK(!NearestClean({ { 10.f, 0.f }, { 5.f, 2.f } }, { 0.f, 0.f }, covers));
+        CHECK(!NearestClean({}, bot, TripCovers{}));
+
+        std::string const cpp = ReadSource("../src/WailingCaverns/boss_skum_rework.cpp");
+        CHECK(cpp.find("NearestClean(spots, at, covers)") != std::string::npos);
+        CHECK(cpp.find("NearestWithin(spots, DungeonKit::PlaneOf(player), 1000.f)") == std::string::npos);
+        CHECK(cpp.find("ref.ParkTogether(me).NoTelegraph().Eligible(tankOnly)") != std::string::npos);
+        CHECK(cpp.find("ref.Park(me)") == std::string::npos);
+        // CP-24: two resets left, CancelPark's and Cleanup's
+        std::size_t resets = 0;
+        for (std::size_t at = cpp.find("_parkAt.reset();"); at != std::string::npos;
+            at = cpp.find("_parkAt.reset();", at + 1))
+            ++resets;
+        CHECK(resets == 2);
+        CHECK(cpp.find("Log(\"trip-start\"") != std::string::npos);
+        CHECK(cpp.find("Log(\"trip-end\"") != std::string::npos);
+        CHECK(cpp.find("\"carrier={} static={} trip={} pct={:.1f}") != std::string::npos);
+    }
+
     // Rule 76 (sections apart): the boss reads no other section's state (no instance data, no other slot), and rule
     // 29 (NoAssist every tick).
     void TestSectionsApart()
@@ -381,6 +444,7 @@ int main()
     TestChains();
     TestFloorCellsAndPicks();
     TestQuarters();
+    TestTripCovers();
     TestSectionsApart();
     return Report("wailing_caverns_skum_test");
 }

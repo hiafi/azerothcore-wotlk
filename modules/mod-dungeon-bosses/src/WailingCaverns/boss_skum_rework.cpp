@@ -28,7 +28,7 @@
  *   Heroic     Charged: every discharge (a player's or his own) is a stack on him, no cap: +10% damage (the aura on
  *              his melee, the multiplier on every registry hit) and each period 5% shorter. Stalagmites: 3 at the pull,
  *              each holds 60 Static and drains 5 a second within 3 yd (him too); bots above 12 take a drain trip (a
- *              Stack on the nearest, till 2), the bot tank parks him beside one (a tank-only Park circle). The Live
+ *              Stack on the nearest clean one, till 2), the bot tank parks him at one (a ParkTogether circle). The Live
  *              Floor: first at 20 s, every 30 s, three axis-aligned quarters from the room's center on a 4 s warning
  *              (the safe quarter drawn blue, never the last one), 60% and Weakened going live, then 30% a second for
  *              6 s. No Stampede starts while the floor warns or burns; the floor waits for a Stampede that runs.
@@ -65,6 +65,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 using namespace Acore::ChatCommands;
@@ -270,12 +271,13 @@ struct boss_skum_rework : public BossAI
     {
         return Acore::StringFormat("engaged={} heroic={} now={} run={} | stampede in {} pool in {} bolt in {} "
             "floor in {} ({}) | stampedes={} pools={} live-pools={} bolts={} kicked={} discharges={} "
-            "skum-discharges={} skum-static={} charged={} stalagmites={} falling={} trips={} carriers={}",
+            "skum-discharges={} skum-static={} charged={} stalagmites={} falling={} trips={} carriers={} "
+            "trip-no-clean={}",
             _engaged ? 1 : 0,
             _heroic ? 1 : 0, _now, uint32(_run.phase), Until(_stampedeAt), Until(_poolAt), Until(_boltAt),
             _heroic ? Until(_floorAt) : std::string("-"), FloorPhaseName(), _stampedes, _pools, _poolRecs.size(),
             _bolts, _kicked, _discharges, _skumDischarges, _skumStatic.Shown(), _charged, _stalagmites.size(),
-            _falling.size(), _onTrip.size(), StaticCarriers());
+            _falling.size(), _onTrip.size(), StaticCarriers(), _tripNoClean);
     }
 
     void UpdateAI(uint32 diff) override
@@ -517,21 +519,22 @@ private:
             _onTrip.erase(it->first);
             it = _static.erase(it);
         }
-        std::vector<Player*> discharged;
+        std::vector<std::pair<Player*, uint32>> discharged;     // with the meter shown before the sample
         for (Player* player : players)
         {
             DungeonKit::StaticMeter::Charge& charge = _static[player->GetGUID()];
             Vec2 const at = DungeonKit::PlaneOf(player);
+            uint32 const before = charge.Shown();
             if (!OnRoomFloor(at, player->GetPositionZ()))
                 charge.Forget();    // off the floor the meter holds; the first sample back starts where they stand
             else if (charge.Step(at, sample, rules))
-                discharged.push_back(player);
+                discharged.emplace_back(player, before);
             else if (_heroic)
                 DrainAt(charge, at, Tune::kDrainYd, sample);
             ShowStatic(player, charge.Shown());
         }
-        for (Player* player : discharged)
-            PlayerDischarge(player);
+        for (auto const& [player, before] : discharged)
+            PlayerDischarge(player, before);
 
         // His own: the yards he is dragged, never a Stampede (the run is skipped and forgotten).
         if (_run.phase != RunPhase::None)
@@ -601,8 +604,8 @@ private:
     }
 
     // A player's discharge: the carrier (Weakened) and the bolt (DischargeBolt: normal 8 yd round them, heroic the
-    // chain from them).
-    void PlayerDischarge(Player* carrier)
+    // chain from them). `staticBefore`: the carrier's meter before the sample that set it off (the log only).
+    void PlayerDischarge(Player* carrier, uint32 staticBefore)
     {
         ++_discharges;
         std::vector<Player*> const players = FloorPlayers();
@@ -627,8 +630,9 @@ private:
             names += Acore::StringFormat(" {}:{:.1f}", struck->GetName(), b.pct * mult);
         }
         LookAt(DungeonKit::PlaneOf(carrier), carrier->GetPositionZ(), SPELL_DISCHARGE_LOOK);
-        Log("discharge", Acore::StringFormat("carrier={} pct={:.1f} count={} bolt:{}", carrier->GetName(), pct,
-            _discharges, names.empty() ? std::string(" -") : names));
+        Log("discharge", Acore::StringFormat("carrier={} static={} trip={} pct={:.1f} count={} bolt:{}",
+            carrier->GetName(), staticBefore, _onTrip.count(carrier->GetGUID()) ? 1 : 0, pct, _discharges,
+            names.empty() ? std::string(" -") : names));
         if (_heroic)
             AddCharged("discharge");
     }
@@ -1076,7 +1080,6 @@ private:
             0.f, 0.f, 0.f, 0.f, kStalagmiteGoLifeSec))
             s.go = go->GetGUID();
         _stalagmites.push_back(s);
-        _parkAt.reset();    // the park is re-picked on the next check
         Log("stalagmite", Acore::StringFormat("why={} at=({:.1f}, {:.1f}) live={}", why, at.x, at.y,
             _stalagmites.size()));
     }
@@ -1158,8 +1161,23 @@ private:
         }
     }
 
-    // Every second: the drain trips (a Stack on each player's nearest stalagmite, above 12 till 2) and the tank's
-    // park beside one (bots only; G1-B's drill row 6).
+    // What covers a stalagmite for a trip now: the floor's lit quarters, pools, stalactite markers, the Stampede.
+    TripCovers Covers() const
+    {
+        TripCovers covers;
+        if (FloorActive())
+            covers.safeQuarter = _safeQuarter;
+        for (PoolRec const& rec : _poolRecs)
+            covers.pools.push_back(rec.at);
+        for (Falling const& f : _falling)
+            covers.falling.push_back(f.at);
+        if (_run.phase != RunPhase::None)
+            covers.lane = _run.lane;
+        return covers;
+    }
+
+    // Every second: the drain trips (a Stack on each player's nearest clean stalagmite, above 12 till 2; none clean:
+    // no Stack that second, the trip holds) and the tank's park beside one (bots only; G1-B's drill row 6).
     void UpdateTripsAndPark(uint32 diff)
     {
         _tripCheckMs += diff;
@@ -1167,25 +1185,43 @@ private:
             return;
         _tripCheckMs = 0;
         std::vector<Vec2> const spots = StalagmiteSpots(false);
+        TripCovers const covers = Covers();
         std::vector<GuidSet> carriers(_stalagmites.size());
         for (Player* player : FloorPlayers())
         {
-            auto it = _static.find(player->GetGUID());
+            ObjectGuid const guid = player->GetGUID();
+            auto it = _static.find(guid);
             uint32 const shown = it == _static.end() ? 0 : it->second.Shown();
-            bool on = _onTrip.count(player->GetGUID()) > 0;
+            auto trip = _onTrip.find(guid);
+            bool const was = trip != _onTrip.end();
+            bool on = was;
             if (on && (TripEnds(shown) || spots.empty()))
                 on = false;
             else if (!on && TripStarts(shown) && !spots.empty())
                 on = true;
             if (!on)
             {
-                _onTrip.erase(player->GetGUID());
+                if (was)
+                {
+                    Log("trip-end", Acore::StringFormat("{} static={} took={:.1f}", player->GetName(), shown,
+                        float(_now - trip->second) / 1000.f));
+                    _onTrip.erase(trip);
+                }
                 continue;
             }
-            _onTrip.insert(player->GetGUID());
-            std::optional<std::size_t> const near = NearestWithin(spots, DungeonKit::PlaneOf(player), 1000.f);
+            Vec2 const at = DungeonKit::PlaneOf(player);
+            std::optional<std::size_t> const near = NearestClean(spots, at, covers);
+            if (!was)
+            {
+                _onTrip.emplace(guid, _now);
+                Log("trip-start", near ? Acore::StringFormat("{} static={} stal=({:.1f}, {:.1f}) d={:.1f}",
+                    player->GetName(), shown, spots[*near].x, spots[*near].y, DungeonKit::Distance(spots[*near], at))
+                    : Acore::StringFormat("{} static={} stal=none", player->GetName(), shown));
+            }
             if (near)
-                carriers[*near].insert(player->GetGUID());
+                carriers[*near].insert(guid);
+            else
+                ++_tripNoClean;
         }
         for (std::size_t i = 0; i < _stalagmites.size(); ++i)
         {
@@ -1247,7 +1283,8 @@ private:
         float const z = FloorZ(*best).value_or(me->GetPositionZ());
         MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(At(*best, z)), Tune::kParkYd,
             Ms(Tune::kParkLifeMs));
-        ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_PARK);
+        // ParkTogether (CP-21): the tank stands in the circle with him, so its own trip can take this stalagmite.
+        ref.ParkTogether(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_PARK);
         _park = ref.Handle();
         _parkAt = *best;
         _parkRegisteredAt = _now;
@@ -1285,7 +1322,6 @@ private:
                 if (_now >= _floorEndAt)
                 {
                     _floor = FloorPhase::None;
-                    _parkAt.reset();
                     Log("floor-end", Acore::StringFormat("safe={}", _safeQuarter));
                 }
                 return;
@@ -1321,7 +1357,6 @@ private:
                     .Within(_bounds).Tag(TAG_LIVE_FLOOR);
             Track(ref.Handle());
         }
-        _parkAt.reset();
         Log("floor", Acore::StringFormat("count={} safe={} pct={:.1f} next_in={}", _floors, _safeQuarter, pct,
             _floorAt - _now));
     }
@@ -1397,6 +1432,7 @@ private:
         _parkRegisteredAt = 0;
         _onTrip.clear();
         _tripCheckMs = 0;
+        _tripNoClean = 0;
         _boltSpread = {};
         _boltTarget.Clear();
         _boltName.clear();
@@ -1458,7 +1494,7 @@ private:
     std::vector<Falling> _falling;
     std::vector<Vec2> _cells3;
     std::vector<Vec2> _cells4;
-    GuidSet _onTrip;
+    std::unordered_map<ObjectGuid, uint32> _onTrip;     // the players on a drain trip, by its start (_now)
     MechanicHandle _park;
     std::optional<Vec2> _parkAt;
     MechanicHandle _boltSpread;
@@ -1471,6 +1507,7 @@ private:
     uint32 _floorEndAt = 0;
     uint32 _parkRegisteredAt = 0;
     uint32 _tripCheckMs = 0;
+    uint32 _tripNoClean = 0;        // player-seconds on a trip with no clean stalagmite (the state line)
     uint32 _now = 0;
     uint32 _stampedeAt = 0;
     uint32 _poolAt = 0;

@@ -251,15 +251,16 @@ namespace WailingSkum
         float constexpr kStalactitePct = 50.f;
         float constexpr kStalactiteShowHeightYd = 6.f;  // the ceiling piece hangs this far over its marker
         std::uint32_t constexpr kStalagmiteCeiling = 10;
-        // The drain trip (bots and the marker): a Stack on the nearest live stalagmite for a player above 12 Static,
-        // held until the meter is down to 2 (hysteresis, a named switch) or the stalagmite is gone.
+        // The drain trip (bots and the marker): a Stack on the nearest clean live stalagmite (TripSpotClean) for a
+        // player above 12 Static, held until the meter is down to 2 (hysteresis, a named switch) or the stalagmite is
+        // gone.
         std::uint32_t constexpr kTripStartAbove = kMoveCostAbove;
         std::uint32_t constexpr kTripEndAtOrBelow = 2;
         std::uint32_t constexpr kTripCheckMs = 1000;
         std::uint32_t constexpr kTripStackWarnMs = 1000;
         std::uint32_t constexpr kTripStackLifeMs = 60000;
-        // The park (bots): a tank-only Park circle 4 yd round the stalagmite nearest him (a safe-quarter one while the
-        // floor warns or burns).
+        // The park (bots): a tank-only ParkTogether circle 4 yd round the stalagmite nearest him (a safe-quarter one
+        // while the floor warns or burns).
         float constexpr kParkYd = 4.f;
         std::uint32_t constexpr kParkLifeMs = 60000;
 
@@ -642,6 +643,63 @@ namespace WailingSkum
     constexpr bool FloorMayStart(bool stampedeRunning)
     {
         return !stampedeRunning;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Heroic drain trips: the stalagmite a trip may take (CLEAR1-DIAG-SKUM, CP-11)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // What covers a stalagmite now.
+    struct TripCovers
+    {
+        std::optional<std::uint32_t> safeQuarter;   // while the floor warns or burns: only this quarter is clean
+        std::vector<Vec2> pools;                    // live and landing pools
+        std::vector<Vec2> falling;                  // falling stalactite markers
+        std::optional<Lane> lane;                   // the Stampede's lane while he paws or runs
+    };
+
+    // A stalagmite at `p` is clean: in the safe quarter while the floor is on, its drain circle clear of every pool
+    // and stalactite marker, and outside the Stampede's lane widened by the drain's radius.
+    inline bool TripSpotClean(Vec2 p, TripCovers const& covers)
+    {
+        if (covers.safeQuarter && QuarterOf(p) != *covers.safeQuarter)
+            return false;
+
+        for (Vec2 const& pool : covers.pools)
+            if (DungeonKit::Distance(pool, p) <= Tune::kPoolRadiusYd + Tune::kDrainYd)
+                return false;
+
+        for (Vec2 const& marker : covers.falling)
+            if (DungeonKit::Distance(marker, p) <= Tune::kStalactiteYd + Tune::kDrainYd)
+                return false;
+
+        if (covers.lane)
+        {
+            float const along = AlongLane(*covers.lane, p);
+            if (OffLane(*covers.lane, p) <= Tune::kLaneWidthYd / 2.f + Tune::kDrainYd && along >= -Tune::kDrainYd
+                && along <= covers.lane->length + Tune::kDrainYd)
+                return false;
+        }
+        return true;
+    }
+
+    // The index of the nearest clean stalagmite of `spots` from `p` (nullopt: none is clean, so no trip Stack now).
+    inline std::optional<std::size_t> NearestClean(std::vector<Vec2> const& spots, Vec2 p, TripCovers const& covers)
+    {
+        std::optional<std::size_t> best;
+        float bestD = 0.f;
+        for (std::size_t i = 0; i < spots.size(); ++i)
+        {
+            if (!TripSpotClean(spots[i], covers))
+                continue;
+            float const d = DungeonKit::Distance(spots[i], p);
+            if (!best || d < bestD)
+            {
+                best = i;
+                bestD = d;
+            }
+        }
+        return best;
     }
 }
 
