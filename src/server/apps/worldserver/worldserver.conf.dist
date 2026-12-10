@@ -5108,6 +5108,19 @@ Respawn.DynamicEscortNPC = 0
 Respawn.ForceCompatibilityMode = 0
 
 #
+#    ClientExtensions.FamilySpellMods.Enable
+#        Description: Allow clients running the client extension DLL to receive family-aware spell
+#                     modifiers (SMSG_EXT_SPELLMODS), so the client computes costs, cast times, ranges
+#                     and cooldowns of cross-class abilities the way the server does. Only clients
+#                     that send CMSG_EXT_HELLO with the family spellmods feature bit ever receive the
+#                     packet; stock clients are unaffected. The stock spell modifier packets are sent
+#                     either way. Set to 0 to never send the extension packets.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ClientExtensions.FamilySpellMods.Enable = 1
+
+#
 ###################################################################################################
 
 ###################################################################################################

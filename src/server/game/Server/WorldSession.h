@@ -714,6 +714,10 @@ public:                                                 // opcodes handlers
 
     void HandleTC9PrepareForRedirect(WorldPacket& recvData);
 
+    // Client extension DLL handshake (ClientExtensions.cpp)
+    void HandleClientExtHelloOpcode(WorldPacket& recvData);
+    bool HasFamilySpellModsClient() const { return _familySpellModsClient; }
+
     // played time
     void HandlePlayedTime(WorldPackets::Character::PlayedTimeClient& packet);
 
@@ -1330,6 +1334,7 @@ private:
     ObjectGuid m_currentBankerGUID;
     uint32 _offlineTime;
     bool _kicked;
+    bool _familySpellModsClient = false; // client said hello with the family spellmods feature and the server allows it
     // Packets cooldown
     time_t _calendarEventCreationCooldown;
 

@@ -692,6 +692,7 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
 
     m_playerLogout = true;
     m_playerSave = save;
+    _familySpellModsClient = false; // Custom: the client says hello again after the next login
 
     if (_player)
     {
