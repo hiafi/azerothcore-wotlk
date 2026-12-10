@@ -106,8 +106,11 @@ namespace WailingCavernsVerdan
         std::uint32_t constexpr kSlamWindupMs = 2000;
         float constexpr kSlamArcDeg = 90.f;
         float constexpr kSlamBaseYd = 10.f;
-        // Earthshaker: every third Slam; fists up 2.5 s; around him, 8 yd + 1 a stack.
-        std::uint32_t constexpr kEarthshakerWindupMs = 2500;
+        // Earthshaker: every third Slam; fists up 3.5 s; around him, 8 yd + 1 a stack.
+        // R-C5 A (user 2026-12-10, CLEAR3): 2.5 s to 3.5 s; a melee tank 4-5 yd off his center outran 8 + stacks
+        // yd only to about 11-12 stacks (tanks died at 11 and 15, tr-20261210-092113-3 and tr-20261210-085703-2);
+        // 3.5 s reaches about 18-19.
+        std::uint32_t constexpr kEarthshakerWindupMs = 3500;
         std::uint32_t constexpr kEarthshakerEverySlams = 3;
         float constexpr kEarthshakerBaseYd = 8.f;
         float constexpr kReachPerStackYd = 1.f;

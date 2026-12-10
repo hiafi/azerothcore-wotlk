@@ -22,7 +22,7 @@ Slam and Earthshaker must land); the vine root is Magic, a dispel for a reward (
 
   219790  Slam                    the 2 s arms-up bar, facing locked on the tank (VD_SLAM 94051; must land)
   219791  Slam                    the 90 degree cone, 10 yd + 1 a stack: 40% / 60% + 10% a stack, Weakened
-  219792  Earthshaker             the 2.5 s fists-up bar, every third Slam (VD_SLAM; must land)
+  219792  Earthshaker             the 3.5 s fists-up bar, every third Slam (VD_SLAM; must land)
   219793  Earthshaker             8 yd + 1 a stack round him (a RunOut from him): as the Slam, Weakened
   219794  Tremor                  the shake after each Slam and Earthshaker: 4% to everyone, +25% of that a stack
   219795  Grasping Vines          a 4 yd circle under a named player: 20% / 50%, Weakened, the root (VD_VINES 838)
@@ -99,7 +99,7 @@ SPELLS_USED = 12
 # --- numbers (VerdanLogic.h Tune; the test pins them) -----------------------------------------------------------------
 
 SLAM_WINDUP_MS = 2000
-EARTHSHAKER_WINDUP_MS = 2500
+EARTHSHAKER_WINDUP_MS = 3500  # R-C5 A (CLEAR3): was 2500
 VINES_ROOT_MS = 2000
 VINE_MARK_LEAD_MS = 3000
 OVERGROWTH_CEILING = 200                # rules 48 / 25: heroic has no cap; the technical ceiling (the counter: 255)
@@ -173,7 +173,7 @@ slam_hit_219791 = resolve_copy(
 
 earthshaker_cast_219792 = cast_bar(
     SPELL_EARTHSHAKER_CAST, 'Earthshaker', EARTHSHAKER_WINDUP_MS, 'Lifts both fists to shake the earth around him.',
-    f'{_D8}: every third Slam is this instead: 2.5 s, then the circle round him (219793). Not kickable. V VD_SLAM. '
+    f'{_D8}: every third Slam is this instead: 3.5 s, then the circle round him (219793). Not kickable. V VD_SLAM. '
     'Registry tag 711.',
     icon=_ICON_TRAMPLE, visual=VD_SLAM, school=School.NATURE,
 )

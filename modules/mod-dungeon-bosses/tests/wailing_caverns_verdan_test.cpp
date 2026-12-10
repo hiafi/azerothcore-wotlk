@@ -83,7 +83,7 @@ namespace
         CHECK(kSwingMs == 3000 && Near(kSwingTankPct(false), 12.f) && Near(kSwingTankPct(true), 25.f));
         CHECK(Near(kRunSpeedPct, 60.f));
         CHECK(kSlamWindupMs == 2000 && Near(kSlamArcDeg, 90.f) && Near(kSlamBaseYd, 10.f));
-        CHECK(kEarthshakerWindupMs == 2500 && kEarthshakerEverySlams == 3 && Near(kEarthshakerBaseYd, 8.f));
+        CHECK(kEarthshakerWindupMs == 3500 && kEarthshakerEverySlams == 3 && Near(kEarthshakerBaseYd, 8.f));
         CHECK(Near(kReachPerStackYd, 1.f));
         CHECK(Near(kSlamPct(false), 40.f) && Near(kSlamPct(true), 60.f) && Near(kSlamPerStackPctHeroic, 10.f));
         CHECK(Near(kShakeBasePct, 4.f) && Near(kShakePerStack, 0.25f));
