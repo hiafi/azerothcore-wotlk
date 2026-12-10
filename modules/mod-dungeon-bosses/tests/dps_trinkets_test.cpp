@@ -125,6 +125,9 @@ namespace
         h.fromItem = true;
         CHECK(!BackupRecords(h));
         h = Recordable();
+        h.suppressCasterProcs = true;       // an item payout's tick (the Searing Blade's sear): no cast item (L1)
+        CHECK(!BackupRecords(h));
+        h = Recordable();
         h.magicOrNoneClass = false;         // a melee or ranged class spell (Rend's ticks)
         CHECK(!BackupRecords(h));
         h = Recordable();
@@ -192,6 +195,13 @@ namespace
         CHECK(!SoulTaken(true, false, true, creature));    // the wearer is dead
         CHECK(!SoulTaken(true, true, false, creature));    // the vessel is off
         CHECK(!SoulTaken(true, true, true, critter));
+
+        // The kill proc (review L4): an unmarked kill takes the soul; a marked one leaves it to the mark (never two).
+        CHECK(KillTakesSoul(false, true, creature));
+        CHECK(!KillTakesSoul(true, true, creature));
+        CHECK(!KillTakesSoul(false, false, creature));     // the wearer is dead
+        CHECK(!KillTakesSoul(false, true, critter));
+        CHECK(!KillTakesSoul(false, true, pet));
 
         CHECK(ReleaseCount(0) == 0);
         CHECK(ReleaseCount(3) == 3);

@@ -43,7 +43,7 @@ namespace DpsTrinkets
                                                 // (spell_sm_item_medal_of_the_proving_ground)
         SPELL_PROVEN                = 212032,   // the Strength (scaled per tier)
         // Zul'Farrak (`zul_farrak_items` 213800-213839)
-        SPELL_VESSEL_OF_LOST_SOULS  = 213810,   // Equip: marks (pure data, one spell for every tier)
+        SPELL_VESSEL_OF_LOST_SOULS  = 213810,   // Equip: marks (data), a kill takes the soul (script)
         SPELL_SOULMARK              = 213811,   // the mark (spell_zf_item_vessel_soulmark)
         SPELL_LOST_SOUL             = 213812,   // the souls held (one spell for every tier)
         SPELL_RELEASE_SOULS         = 213813,   // Use (spell_zf_item_vessel_of_lost_souls)
@@ -160,11 +160,14 @@ namespace DpsTrinkets
 
     // What a recorded hit is: damage of the wearer's own (not an item's) magic or none class spell or tick, on a unit
     // that is not the wearer and not on a player's side. A melee or ranged class spell's tick (Rend, Serpent Sting is
-    // magic) is not a spell's damage.
+    // magic) is not a spell's damage. Every item payout carries SUPPRESS_CASTER_PROCS, but the engine honors it for
+    // direct hits only: a payout's damage over time ticks (the Searing Blade, Smolderweb's Eye) still raise
+    // DONE_PERIODIC with no cast item, so the record rejects the attribute itself (review L1). No class spell has it.
     struct BackupHit
     {
         bool actorIsWearer = false;
         bool fromItem = false;
+        bool suppressCasterProcs = false;   // an item payout, its ticks included
         bool magicOrNoneClass = false;
         bool isReplay = false;          // the drive's own replay (it carries SUPPRESS_CASTER_PROCS too)
         bool victimIsWearer = false;
@@ -174,8 +177,8 @@ namespace DpsTrinkets
 
     constexpr bool BackupRecords(BackupHit const& hit)
     {
-        return hit.actorIsWearer && !hit.fromItem && hit.magicOrNoneClass && !hit.isReplay && !hit.victimIsWearer
-            && !hit.victimPlayerSide && hit.damage > 0;
+        return hit.actorIsWearer && !hit.fromItem && !hit.suppressCasterProcs && hit.magicOrNoneClass && !hit.isReplay
+            && !hit.victimIsWearer && !hit.victimPlayerSide && hit.damage > 0;
     }
 
     // The replay: `pct` percent (the Use's effect 1 amount, the tier's) of what was recorded, capped at the largest
@@ -232,6 +235,14 @@ namespace DpsTrinkets
     constexpr bool SoulTaken(bool byDeath, bool wearerAlive, bool wearsVessel, SoulVictim const& victim)
     {
         return byDeath && wearerAlive && wearsVessel && WorthASoul(victim);
+    }
+
+    // A kill proc of the Equip (the killing blow, a pet's or totem's kill, a KillCredit assist): a killing hit marks
+    // nothing (the procs run after the damage, so the mark is cast at a dead enemy), so the kill takes the soul itself,
+    // unless the enemy still carries the wearer's Soulmark (that one gives its soul at the death; never two).
+    constexpr bool KillTakesSoul(bool markedByWearer, bool wearerAlive, SoulVictim const& victim)
+    {
+        return !markedByWearer && wearerAlive && WorthASoul(victim);
     }
 
     // The bolts the Use releases: one a soul held, at most the stack cap (5).

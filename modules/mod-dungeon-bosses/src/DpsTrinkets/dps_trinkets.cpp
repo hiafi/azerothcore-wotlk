@@ -189,6 +189,7 @@ class spell_gnomer_item_backup_drive : public AuraScript
         BackupHit hit;
         hit.actorIsWearer = eventInfo.GetActor() == GetTarget();
         hit.fromItem = spell && spell->m_CastItem;
+        hit.suppressCasterProcs = spellInfo->HasAttribute(SPELL_ATTR3_SUPPRESS_CASTER_PROCS);
         hit.magicOrNoneClass = spellInfo->DmgClass == SPELL_DAMAGE_CLASS_MAGIC
             || spellInfo->DmgClass == SPELL_DAMAGE_CLASS_NONE;
         hit.isReplay = spellInfo->Id == SPELL_BACKUP_REPLAY;
@@ -422,6 +423,58 @@ class spell_sm_item_medal_of_the_proving_ground : public AuraScript
 // =====================================================================================================================
 // Zul'Farrak: Vessel of Lost Souls, Ill-gotten Coin
 
+static SoulVictim SoulVictimOf(Player* wearer, Unit* victim)
+{
+    SoulVictim soul;
+    soul.isPlayer = victim->IsPlayer();
+    soul.honorTarget = soul.isPlayer && wearer->isHonorOrXPTarget(victim);
+    soul.isCreature = victim->IsCreature();
+    soul.critter = victim->IsCritter();
+    soul.totem = victim->IsTotem();
+    soul.playerControlled = victim->IsControlledByPlayer();
+    return soul;
+}
+
+// 213810 Vessel of Lost Souls, the Equip: its damage procs trigger the Soulmark by the data. A kill proc (the killing
+// blow, the kill of the wearer's pet or totem, a KillCredit assist; Unit::Kill raises it before the death removes the
+// victim's auras) takes the soul at once when the enemy carries no Soulmark of the wearer's, since the killing hit's
+// own mark is cast at a dead enemy and fails (review L4).
+class spell_zf_item_vessel_of_lost_souls_equip : public AuraScript
+{
+    PrepareAuraScript(spell_zf_item_vessel_of_lost_souls_equip);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ SPELL_LOST_SOUL, SPELL_SOULMARK });
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        if (!(eventInfo.GetTypeMask() & PROC_FLAG_KILL))
+            return;   // a damage proc: the data marks the enemy hit
+
+        PreventDefaultAction();
+        Player* wearer = GetTarget()->ToPlayer();
+        Unit* victim = eventInfo.GetActionTarget();
+        if (!wearer || !victim || !wearer->IsInWorld())
+            return;
+
+        bool const marked = victim->HasAura(SPELL_SOULMARK, wearer->GetGUID());
+        if (!KillTakesSoul(marked, wearer->IsAlive(), SoulVictimOf(wearer, victim)))
+            return;
+
+        wearer->CastSpell(wearer, SPELL_LOST_SOUL, true, nullptr, aurEff);
+        LOG_DEBUG(kLog, "dps-trinkets vessel {} took a soul: killed {} unmarked", wearer->GetGUID().ToString(),
+            victim->GetGUID().ToString());
+    }
+
+    void Register() override
+    {
+        OnEffectProc += AuraEffectProcFn(spell_zf_item_vessel_of_lost_souls_equip::HandleProc, EFFECT_0,
+            SPELL_AURA_PROC_TRIGGER_SPELL);
+    }
+};
+
 // 213811 Soulmark, on an enemy the wearer damaged: ending by that enemy's death gives the wearer, alive and still
 // wearing the vessel, one Lost Soul when the death was worth one.
 class spell_zf_item_vessel_soulmark : public AuraScript
@@ -446,14 +499,8 @@ class spell_zf_item_vessel_soulmark : public AuraScript
         if (!wearer || !wearer->IsInWorld())
             return;
 
-        SoulVictim soul;
-        soul.isPlayer = victim->IsPlayer();
-        soul.honorTarget = soul.isPlayer && wearer->isHonorOrXPTarget(victim);
-        soul.isCreature = victim->IsCreature();
-        soul.critter = victim->IsCritter();
-        soul.totem = victim->IsTotem();
-        soul.playerControlled = victim->IsControlledByPlayer();
-        if (!SoulTaken(byDeath, wearer->IsAlive(), wearer->HasAura(SPELL_VESSEL_OF_LOST_SOULS), soul))
+        if (!SoulTaken(byDeath, wearer->IsAlive(), wearer->HasAura(SPELL_VESSEL_OF_LOST_SOULS),
+            SoulVictimOf(wearer, victim)))
             return;
 
         // One more soul (the spell data caps it at 5) and a fresh 2 min.
@@ -601,8 +648,9 @@ class spell_strat_item_ramsteins_lightning_bolts : public SpellScript
 
 // 205675 Cannonball Runner (and its tier copies), on the wearer for 10 sec: the look-only Crimson Cannon stands beside
 // the wearer; every 2 sec it fires at the wearer's target (its selection, else its victim) when a payout may reach it
-// within 40 yd of the cannon and in the cannon's sight. The shot is the cannon's look (205676) and the wearer's tier
-// Cannonball (205677). The cannon goes with the Use (or its own timer, 1 sec after).
+// within 40 yd of the cannon and in the cannon's sight; a selection a payout may not reach (dead, friendly) yields to
+// the victim. The shot is the cannon's look (205676) and the wearer's tier Cannonball (205677). The cannon goes with
+// the Use (or its own timer, 1 sec after).
 class spell_strat_item_cannonball_runner : public AuraScript
 {
     PrepareAuraScript(spell_strat_item_cannonball_runner);
@@ -619,7 +667,12 @@ class spell_strat_item_cannonball_runner : public AuraScript
 
     void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
+        // A buff restored at login applies before the player is in the world (Player::_LoadAuras): no cannon then.
+        // The shots fall back to firing from the wearer (review L3).
         Unit* wearer = GetTarget();
+        if (!wearer->IsInWorld())
+            return;
+
         if (Creature* old = Cannon())
             old->DespawnOrUnsummon();
 
@@ -640,6 +693,10 @@ class spell_strat_item_cannonball_runner : public AuraScript
         Unit* wearer = GetTarget();
         Creature* cannon = Cannon();
         Unit* target = WearersTarget(wearer);
+        // A dead or friendly selection while the wearer still fights: its victim (review L5).
+        if (!PayoutReaches(StateOf(wearer, target)))
+            target = wearer->GetVictim();
+
         WorldObject const* from = cannon ? static_cast<WorldObject const*>(cannon) : wearer;
         bool const inRange = target && from->IsWithinDistInMap(target, kCannonRange);
         bool const inSight = target && from->IsWithinLOSInMap(target);
@@ -689,6 +746,7 @@ void AddSC_dps_trinkets()
     RegisterSpellScript(spell_rfc_item_searing_blade_talisman);
     RegisterSpellScript(spell_sm_item_burning_page);
     RegisterSpellScript(spell_sm_item_medal_of_the_proving_ground);
+    RegisterSpellScript(spell_zf_item_vessel_of_lost_souls_equip);
     RegisterSpellScript(spell_zf_item_vessel_soulmark);
     RegisterSpellScript(spell_zf_item_vessel_of_lost_souls);
     RegisterSpellScript(spell_zf_item_ill_gotten_coin);
