@@ -15,9 +15,11 @@ usage: .venv/bin/python run_tests.py [-j N] [--batch K] [files...] [-- pytest ar
   files      test files (default: lib/test_*.py and test_generate.py)
   -j N       batch processes at once (default: (MemAvailable - RESERVE_GB) / PROC_GB, capped at 6 and the CPU count)
   --batch K  test files per batch (default 8)
-Environment: DBC_TESTS_PROC_GB (4), DBC_TESTS_RESERVE_GB (6), DBC_TESTS_FLOOR_GB (2).
+Environment: DBC_TESTS_PROC_GB (4), DBC_TESTS_RESERVE_GB (6), DBC_TESTS_FLOOR_GB (4, the light lock's floor).
 Output: one line per batch in batch order, the full pytest output of every failing batch, then a total line.
-Exit: 0 every batch passed, 1 any test failed or errored, 2 usage error.
+Exit: 0 every batch passed, 1 any test failed or errored, 2 usage error or nothing collected (a `-k` typo).
+The batches inherit the runner's open file descriptors, so a host lock taken by `lock.sh` lives until the last batch
+ends, even if the runner itself is killed; SIGTERM and SIGHUP stop the batches before the runner exits.
 """
 
 from __future__ import annotations
@@ -35,7 +37,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROC_GB = float(os.environ.get("DBC_TESTS_PROC_GB", "4"))
 RESERVE_GB = float(os.environ.get("DBC_TESTS_RESERVE_GB", "6"))
-FLOOR_GB = float(os.environ.get("DBC_TESTS_FLOOR_GB", "2"))
+FLOOR_GB = float(os.environ.get("DBC_TESTS_FLOOR_GB", "4"))
 MAX_JOBS = 6
 
 
@@ -79,10 +81,11 @@ def summary_counts(output: str) -> dict[str, int]:
 
 def main(argv: list[str]) -> int:
     args, extra = parse_args(argv)
-    os.chdir(HERE)
     if args.files:
-        files = args.files
-    else:
+        # Resolve against the caller's directory, then make them relative to this folder (pytest runs from here).
+        files = [os.path.relpath(Path(f).resolve(), HERE) for f in args.files]
+    os.chdir(HERE)
+    if not args.files:
         files = sorted(str(p.relative_to(HERE)) for p in (HERE / "lib").glob("test_*.py"))
         files.append("test_generate.py")
     batches = [files[i:i + args.batch] for i in range(0, len(files), args.batch)]
@@ -103,10 +106,26 @@ def main(argv: list[str]) -> int:
         log = (tmp / f"batch{index}.log").open("w")
         cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:xdist", "-p", "no:cacheprovider", *extra,
                *batches[index]]
-        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        # close_fds=False: the batch keeps the lock fds lock.sh passed down (heavy 8/9, light 7), so the host lock
+        # cannot be released while a batch still runs. Own session: the runner stops a batch with killpg.
+        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True, close_fds=False)
         log.close()
         running[index] = (proc, time.time())
 
+    def stop_all(signum=None, frame=None):  # noqa: ARG001 - signal handler signature
+        for proc, _ in running.values():
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        for proc, _ in running.values():
+            proc.wait()
+        running.clear()
+        if signum is not None:
+            sys.exit(128 + signum)
+
+    signal.signal(signal.SIGTERM, stop_all)
+    signal.signal(signal.SIGHUP, stop_all)
     try:
         while pending or running:
             for index, (proc, _) in list(running.items()):
@@ -129,8 +148,7 @@ def main(argv: list[str]) -> int:
                 continue
             time.sleep(1)
     except KeyboardInterrupt:
-        for proc, _ in running.values():
-            os.killpg(proc.pid, signal.SIGTERM)
+        stop_all()
         raise
 
     totals: dict[str, int] = {}
@@ -153,7 +171,12 @@ def main(argv: list[str]) -> int:
     for path in tmp.iterdir():
         path.unlink()
     tmp.rmdir()
-    return 1 if failed_batches else 0
+    if failed_batches:
+        return 1
+    if all(results[i][0] == 5 for i in results):
+        print("run_tests: no test collected (exit 5 in every batch): a filter that matches nothing?", file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

@@ -16,14 +16,15 @@
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 #
 # usage: run.sh [-j N] [filter]
-#   filter  an extended regex matched (unanchored) against each test name, e.g. `run.sh wailing_caverns` for one
-#           dungeon's tests or `run.sh '^kit_'` for the kit's; no filter runs every test. A filter matching no test is a
-#           usage error (exit 2), so a typo never passes silently.
+#   filter  a dungeon alias (`run.sh wailing_caverns`: its tests and its kit tests; `run.sh --aliases` lists them) or
+#           an extended regex matched (unanchored) against each test name, e.g. `run.sh '^kit_'`; no filter runs every
+#           test. A filter matching no test, or only skipped ones, is a usage error (exit 2), so a typo never passes.
 #   -j N    parallel compiles (or JOBS=N); the test programs then run one at a time, so timing checks run alone.
-#           Default sized from MemAvailable: (MemAvailable - RESERVE_MB) / JOB_MB, capped at JOBS_CAP (8, 2 under
-#           `lock.sh light`) and nproc, at least 1. A compile starts only while MemAvailable stays above RESERVE_MB +
-#           JOB_MB (else it waits for a running one to end), so the runner never eats the headroom the host lock's
-#           light jobs and the system need (the 2026-12-02 RAM hangs, mem:host-memory-crashes-1202).
+#           Default sized from MemAvailable: (MemAvailable - RESERVE_MB) / JOB_MB, capped at nproc; any value, -j
+#           included, is capped at JOBS_CAP (8, 2 under `lock.sh light`), at least 1. A compile starts only while
+#           MemAvailable stays above RESERVE_MB + JOB_MB (else it waits for a running one to end), so the runner never
+#           eats the headroom the host lock's light jobs and the system need (the 2026-12-02 RAM hangs,
+#           mem:host-memory-crashes-1202).
 #   CXX=... one compiler only (default: g++ and clang++, each when present). BM_SRC / DD_SRC: the parity tests' module
 #           sources (default: the sibling modules). ccache is used for the compiles when on PATH (NO_CCACHE=1: off).
 # Output: each test's "== <cxx> <test>" block in list order whatever order the compiles finish in, then one summary
@@ -34,6 +35,29 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
 
+# Per-dungeon filter aliases: `run.sh <dungeon>` runs that dungeon's tests whatever prefix they use (older dungeons use
+# abbreviations: strat_, scholo_, sfk_, brs_, brd_, sm_, rfc_, zf_, gnomer_, zg_), plus the kit tests written for that
+# dungeon. Any other filter is a regex. `run.sh --aliases` prints the map. A new dungeon adds its line here (S0).
+declare -A aliases=(
+  [deadmines]='^(rhahk_zor|miner_johnson|sneed|gilnid|mr_smite|cookie|greenskin|vancleef|hard_mode(_items)?)_test$'
+  [shadowfang_keep]='^(shadowfang_keep|sfk)_'
+  [scholomance]='^(scholomance|scholo)_'
+  [stratholme]='^(stratholme|strat)_|^kit_walls_test$'
+  [blackrock_spire]='^(blackrock_spire|brs)_|^kit_fronts(_parity)?_test$'
+  [blackrock_depths]='^(blackrock_depths|brd)_'
+  [scarlet_monastery]='^(scarlet_monastery|sm)_'
+  [ragefire_chasm]='^(ragefire_chasm|rfc)_|^kit_edge_test$'
+  [zul_farrak]='^(zul_farrak|zf)_|^kit_(water|edge|soak)_test$'
+  [gnomeregan]='^(gnomeregan|gnomer)_|^kit_(lights|mines|combo)_test$|^landing_marker_test$'
+  [uldaman]='^uldaman_|^kit_swap_test$'
+  [world_bosses]='^world_bosses_|^kit_(raid_count|loot)_test$'
+  [zul_gurub]='^(zul_gurub|zg)_|^kit_raid_test$'
+  [stockade]='^stockade_|^kit_stockade_test$'
+  [dire_maul]='^dire_maul_'
+  [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
+  [kit]='^(dungeon_)?kit_'
+)
+
 jobs="${JOBS:-}"
 filter=""
 while [[ $# -gt 0 ]]; do
@@ -41,9 +65,14 @@ while [[ $# -gt 0 ]]; do
     -j) jobs="${2:?-j needs a number}"; shift 2 ;;
     -j*) jobs="${1#-j}"; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d'; exit 0 ;;
+    --aliases) for k in $(printf '%s\n' "${!aliases[@]}" | sort); do echo "$k ${aliases[$k]}"; done; exit 0 ;;
     *) [[ -z "$filter" ]] || { echo "usage: run.sh [-j N] [filter]" >&2; exit 2; }; filter="$1"; shift ;;
   esac
 done
+if [[ -n "$filter" && -n "${aliases[$filter]:-}" ]]; then
+  echo "run.sh: filter '$filter' = '${aliases[$filter]}'"
+  filter="${aliases[$filter]}"
+fi
 
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
@@ -434,10 +463,10 @@ avail_mb() { awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo; }
 if [[ -z "$jobs" ]]; then
   jobs=$(( ($(avail_mb) - RESERVE_MB) / JOB_MB ))
   cores=$(nproc 2> /dev/null || echo 1)
-  (( jobs > JOBS_CAP )) && jobs=$JOBS_CAP
   (( jobs > cores )) && jobs=$cores
 fi
 [[ "$jobs" =~ ^[0-9]+$ ]] || { echo "run.sh: -j needs a number" >&2; exit 2; }
+(( jobs > JOBS_CAP )) && jobs=$JOBS_CAP   # caps an explicit -j / JOBS too (`lock.sh light` sets JOBS_CAP=2)
 (( jobs < 1 )) && jobs=1
 
 # Two phases: the compiles run a few at a time, then the test programs run one at a time in list order, alone on the
@@ -504,8 +533,17 @@ for i in "${!job_label[@]}"; do
   exe_name+=("${job_args[$i]%%$'\x1f'*}")
 done
 flush
+# A compile job that died before writing its result would stop the flush early: never report that as a pass.
+if [[ $next -lt ${#job_label[@]} ]]; then
+  echo "run.sh: ${job_label[$next]} left no result (and $(( ${#job_label[@]} - next - 1 )) after it); failing" >&2
+  exit 1
+fi
 
 total=$(( passed + ${#failed[@]} ))
+if [[ -n "$filter" && $total -eq 0 ]]; then
+  echo "run.sh: filter '$filter' matched only skipped tests; nothing ran" >&2
+  exit 2
+fi
 echo "run.sh: $passed of $total passed, ${#failed[@]} failed, $skipped skipped" \
   "(jobs=$jobs${filter:+, filter '$filter'})"
 for f in "${failed[@]}"; do
