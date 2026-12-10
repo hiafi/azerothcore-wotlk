@@ -32,6 +32,7 @@
 /apps/dbc-tools/var/
 /apps/dbc-tools/.venv/
 /apps/dbc-tools/lib/local_config.py
+/apps/dbc-tools/lib/trial_account.local.json
 /apps/item-tools/.venv/
 /apps/wow-tools-webui/.venv/
 /client/*

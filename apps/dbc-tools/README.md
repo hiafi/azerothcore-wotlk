@@ -88,6 +88,9 @@ dump or file that holds `USE`, `CREATE/ALTER/DROP DATABASE`, `PREPARE` (upstream
 server-wide statement or a name qualified with another schema of the server. That scan is a pre-check, not a privilege
 boundary: run it only with the live account's blessing (see the `trial_import.py` docstring). A worktree's `modules/` holds fewer
 module dirs than the main checkout, so it lists fewer module files than db-import sees.
+`trial_import.py` runs every scratch-schema statement as a restricted MySQL account (ALL PRIVILEGES on `trial%`.* only),
+created once by `python3 apps/dbc-tools/trial_account.py` (`--dry-run` shows the SQL); its password lives in the
+gitignored `lib/trial_account.local.json` and reaches the client through `MYSQL_PWD`, never a command line.
 
 Flags: `--no-prune`, `--check`, `--check --class NAME` (refused without `--check`), `--only items` (see
 `.agents/docs/systems/dbc-tools.md`; needs a deployed patch-Z, works with `--check`), `--no-cache`, `--rebuild-cache`,

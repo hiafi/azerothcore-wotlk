@@ -22,30 +22,36 @@ mysql client's exit status. In a worktree, `modules/` holds fewer module dirs th
 `--list` is read only (a SELECT on the live `updates` table): it prints the files and stops. The dump load runs on
 the live MySQL server (a ~85 MB gz): do not overlap it with a build or sims.
 
-Safety. The scratch schema is dropped at the end unless `--keep`; one that already exists is refused unless
-`--replace`; a live or system schema name is always refused. Every mysql call that names the scratch schema passes
-`--one-database`, and the dump (streamed in one pass: each block is scanned, then written to mysql) and each file
-(read once: the scanned bytes are the applied bytes) are scanned first. A pre-check, not a privilege boundary: it
-refuses `USE`, `CREATE|ALTER|DROP DATABASE|SCHEMA`, `PREPARE`, `SET GLOBAL`, `GRANT`, `CREATE|ALTER|DROP USER` and a
-name qualified with any schema the server holds (read from `information_schema.SCHEMATA`, minus the scratch one), after
-removing `/* */` comments and unwrapping `/*! */` ones. It cannot stop every spelling (a string built at run time); the
-client runs as the live account, so only a restricted MySQL account would. The mysql client command comes from
-`drop_guard.mysql_command()` like the other tools and is never printed (nor are credentials or the environment; a
-client error message is printed with command secrets redacted).
+Safety. Every statement that touches the scratch schema (create, dump load, file applies, the existing-schema check,
+the drop) runs as the restricted MySQL account of lib/trial_account.py (set up once with trial_account.py): ALL
+PRIVILEGES on `trial%`.* and nothing else, so the server itself refuses anything aimed at acore_world, acore_characters,
+acore_auth or any other schema, whatever its spelling. No fallback to the live admin account: without the account the
+run refuses and names trial_account.py. Its password travels in the client's MYSQL_PWD environment variable, never on a
+command line (lib/trial_account.py explains why `ps` and `docker inspect` do not show it). The live admin access is used
+only for read-only SELECTs (the `updates` table, the schema list). `--schema` must start with `trial`; one that already
+exists is refused unless `--replace`; the scratch schema is dropped at the end unless `--keep`. Every scratch call also
+passes `--one-database`. On top of that the dump (streamed in one pass: each block is scanned, then written to mysql)
+and each file (read once: the scanned bytes are the applied bytes) are scanned first, a pre-check that gives a clear
+message before the server's refusal: it rejects `USE`, `CREATE|ALTER|DROP DATABASE|SCHEMA`, `PREPARE`, `SET GLOBAL`,
+`GRANT`, `CREATE|ALTER|DROP USER` and a name qualified with any schema the server holds, after removing comments and
+string literals. The mysql client command comes from `drop_guard.mysql_command()` and is never printed (nor are
+credentials or the environment; client error text is printed with secrets redacted).
 """
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import drop_guard, frozen_replay, trainer_state, update_hash  # noqa: E402
+from lib import drop_guard, frozen_replay, trainer_state, trial_account, update_hash  # noqa: E402
 
 DEFAULT_SCHEMA = "trial"
 SYSTEM_SCHEMAS = {"mysql", "information_schema", "performance_schema", "sys"}
@@ -68,6 +74,9 @@ def check_schema(schema: str) -> str:
         raise TrialError(f"--schema {schema!r}: use letters, digits and underscores only")
     if schema.lower() in _live_names() | SYSTEM_SCHEMAS or schema.lower().startswith("acore_"):
         raise TrialError(f"--schema {schema}: refusing a live or system schema (it is dropped at the end)")
+    if not trial_account.SCHEMA_RE.match(schema):
+        raise TrialError(f"--schema {schema}: the restricted account may only touch schemas whose name starts with "
+                         f"`{trial_account.PREFIX}`")
     return schema
 
 
@@ -249,60 +258,71 @@ def _secrets(command: list[str]) -> set[str]:
     return {w for w in words if w}
 
 
-def _redact(text: str, command: list[str]) -> str:
-    for word in sorted(_secrets(command), key=len, reverse=True):
+def _redact(text: str, command: list[str], extra=()) -> str:
+    for word in sorted(_secrets(command) | set(extra), key=len, reverse=True):
         text = text.replace(word, "***")
     return text
 
 
-def _run(command, sql=None, database=None, data: bytes | None = None, label="", extra=()) -> None:
-    """One mysql client call, fed `data` (bytes) or `sql`. With a `database` it runs with `--one-database` (statements
-    for any other default database are skipped by the client)."""
-    args = [*command, *extra, *(["--one-database", database] if database else [])]
+@dataclass
+class Client:
+    """A mysql client: its argv, its environment (holds MYSQL_PWD) and the words to redact from its messages."""
+    argv: list[str]
+    env: dict
+    secrets: set
+
+
+def _run(client: Client, sql=None, database=None, data: bytes | None = None, label="", extra=()) -> str:
+    """One mysql client call, fed `data` (bytes) or `sql`; returns its stdout. With a `database` it runs with
+    `--one-database` (statements for any other default database are skipped by the client)."""
+    args = [*client.argv, *extra, *(["--one-database", database] if database else [])]
     try:
-        done = subprocess.run(args, input=data if data is not None else (sql or "").encode(),
+        done = subprocess.run(args, input=data if data is not None else (sql or "").encode(), env=client.env,
                               capture_output=True, timeout=3600)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise TrialError(f"{label or 'mysql'}: could not run the mysql client: {type(error).__name__}") from None
     if done.returncode != 0:
-        message = _redact(done.stderr.decode(errors="replace").strip(), command)
-        raise TrialError(f"{label + ': ' if label else ''}FAILED: {message[:600]}")
+        message = _redact(done.stderr.decode(errors="replace").strip(), [], client.secrets)
+        hint = f" (is the account set up? {trial_account.SETUP_HINT})" if "denied" in message.lower() else ""
+        raise TrialError(f"{label + ': ' if label else ''}FAILED: {message[:600]}{hint}")
+    return done.stdout.decode(errors="replace")
 
 
-def _load_dump(command, schema: str, dump: Path, schemas, block: int = 1 << 24) -> None:
+def _load_dump(client: Client, schema: str, dump: Path, schemas, block: int = 1 << 24) -> None:
     """Streams the dump into the scratch schema in one pass: gzip -> scan each block -> mysql. A refusal kills the
     client before the offending block reaches it; gzip's and mysql's exit statuses are both checked."""
     scanner = StreamScanner("dump", schemas)
     with tempfile.TemporaryFile() as client_err, \
             subprocess.Popen(["gzip", "-dc", str(dump)], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as unzip:
-        client = subprocess.Popen([*command, "--one-database", schema], stdin=subprocess.PIPE,
-                                  stdout=subprocess.DEVNULL, stderr=client_err)
+        mysql = subprocess.Popen([*client.argv, "--one-database", schema], stdin=subprocess.PIPE, env=client.env,
+                                 stdout=subprocess.DEVNULL, stderr=client_err)
         try:
             try:
                 for data in line_blocks(unzip.stdout, block):
                     scanner.feed(data)
-                    client.stdin.write(data)
+                    mysql.stdin.write(data)
             except BrokenPipeError:
                 pass  # the client died: its status below says why
             except TrialError:
-                client.kill()
+                mysql.kill()
                 raise
             finally:
                 try:
-                    client.stdin.close()
+                    mysql.stdin.close()
                 except BrokenPipeError:
                     pass
-            client.wait()
+            mysql.wait()
         finally:
-            if client.poll() is None:
-                client.kill()
-                client.wait()
+            if mysql.poll() is None:
+                mysql.kill()
+                mysql.wait()
             unzip.stdout.close()
         client_err.seek(0)
-        error = _redact(client_err.read().decode(errors="replace").strip(), command)
+        error = _redact(client_err.read().decode(errors="replace").strip(), [], client.secrets)
         gzip_error = unzip.stderr.read().decode(errors="replace").strip()[:200]
-        if client.returncode != 0:
-            raise TrialError(f"dump: FAILED: {error[:600]}")
+        if mysql.returncode != 0:
+            hint = f" (is the account set up? {trial_account.SETUP_HINT})" if "denied" in error.lower() else ""
+            raise TrialError(f"dump: FAILED: {error[:600]}{hint}")
         if unzip.wait() != 0:
             raise TrialError(f"dump: could not decompress it (gzip exit {unzip.returncode}): {gzip_error}")
 
@@ -346,8 +366,16 @@ def main(argv: list[str], out=print) -> int:
         dump = Path(args[0])
         if not dump.is_file():
             raise TrialError(f"no such dump file: {dump}")
-        held = _server_schemas(command)
-        exists = schema.lower() in {h.lower() for h in held}
+        try:
+            creds = trial_account.load()
+            argv, env = trial_account.client(command, creds)
+        except trial_account.AccountError as error:
+            raise TrialError(str(error)) from None
+        scratch = Client(argv, env, trial_account.secrets(creds) | _secrets(command))
+        held = _server_schemas(command)  # live admin access, read-only
+        exists = schema.lower() in _run(  # as the restricted account: it sees only its own schemas
+            scratch, f"SELECT `SCHEMA_NAME` FROM `SCHEMATA` WHERE `SCHEMA_NAME` = '{schema}';",
+            label="exists check", extra=("-B", "-N", "information_schema")).lower().split()
         if exists and not replace:
             raise TrialError(f"schema {schema} already exists (another run's, or a --keep): pass --replace to drop it "
                              "or choose another --schema")
@@ -357,18 +385,18 @@ def main(argv: list[str], out=print) -> int:
         upstream = set(released_files())  # upstream's own migrations may PREPARE; ours may not
         for path, data in contents.items():
             scan_bytes(data, path.name, schemas=others, allow_prepare=path in upstream)
-        _run(command, f"DROP DATABASE IF EXISTS `{schema}`; CREATE DATABASE `{schema}`;", label="create")
+        _run(scratch, f"DROP DATABASE IF EXISTS `{schema}`; CREATE DATABASE `{schema}`;", label="create")
         try:
-            _load_dump(command, schema, dump, others)
+            _load_dump(scratch, schema, dump, others)
             out("dump loaded")
             for path, data in contents.items():
-                _run(command, database=schema, data=data, label=path.name, extra=FILE_ARGS)
+                _run(scratch, database=schema, data=data, label=path.name, extra=FILE_ARGS)
                 out(f"OK {path.name}")
             out("ALL OK")
         finally:
             if not keep:
                 try:
-                    _run(command, f"DROP DATABASE IF EXISTS `{schema}`;", label="cleanup")
+                    _run(scratch, f"DROP DATABASE IF EXISTS `{schema}`;", label="cleanup")
                     out(f"dropped {schema}")
                 except TrialError as error:
                     out(f"WARNING: trial_import: could not drop the scratch schema {schema}: {error}")

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import check_pending  # noqa: E402
 import trial_import  # noqa: E402
-from lib import drop_guard, update_hash  # noqa: E402
+from lib import drop_guard, trial_account, update_hash  # noqa: E402
 
 TEXT = "DELETE FROM `creature_template` WHERE `entry` = 900001;\n"
 
@@ -239,8 +239,9 @@ class TrialImportTest(TmpCase):
 
     def test_schema_names(self):
         self.assertEqual(trial_import.check_schema("trial"), "trial")
-        self.assertEqual(trial_import.check_schema("wc_trial"), "wc_trial")
-        for bad in ("acore_world", "ACORE_AUTH", "acore_anything", "mysql", "sys", "a-b", "", "x;DROP", "a b"):
+        self.assertEqual(trial_import.check_schema("trial_wc"), "trial_wc")
+        for bad in ("wc_trial", "scratch_compare", "acore_world", "ACORE_AUTH", "acore_anything", "mysql", "sys", "a-b",
+                    "", "x;DROP", "a b"):
             with self.subTest(bad=bad), self.assertRaises(trial_import.TrialError):
                 trial_import.check_schema(bad)
 
@@ -325,8 +326,12 @@ class TrialScanTest(TmpCase):
         self.assertEqual(list(trial_import.line_blocks(io.BytesIO(b"no newline"), block=4)), [b"no newline"])
 
 
+CREDS = {"user": "trial_import", "password": "pw-secret", "host": "localhost"}
+
+
 class TrialRunTest(TmpCase):
-    """`main` end to end with a fake mysql client (a python script that logs its argv and stdin size)."""
+    """`main` end to end with a fake mysql client: a python script that logs its argv (after the log path), whether the
+    password reached it through MYSQL_PWD, and the start of its stdin. The live admin reads are mocked."""
 
     def setUp(self):
         super().setUp()
@@ -334,42 +339,54 @@ class TrialRunTest(TmpCase):
         self.client = self.tmp / "client.py"
         self.client.write_text(
             "import os, sys\n"
-            "data = sys.stdin.buffer.read()\n"
+            "data = sys.stdin.buffer.read().decode(errors='replace')\n"
             "fail = os.environ.get('FAKE_FAIL', '')\n"
+            "pw = '[pw]' if os.environ.get('MYSQL_PWD') == 'pw-secret' else '[NOPW]'\n"
             "with open(sys.argv[1], 'a') as log:\n"
-            "    log.write(' '.join(sys.argv[2:]) + ' | ' + data.decode(errors='replace')[:100].replace(chr(10), ' ')"
-            " + '\\n')\n"
-            "if fail and fail in data.decode(errors='replace'):\n"
-            "    sys.stderr.write('ERROR 1064 secretpw broke on ' + fail); sys.exit(1)\n")
-        self.command = [sys.executable, str(self.client), str(self.log)]
+            "    log.write(' '.join(sys.argv[2:]) + ' ' + pw + ' | ' + data[:100].replace(chr(10), ' ') + '\\n')\n"
+            "if 'SCHEMATA' in data and os.environ.get('FAKE_EXISTS'):\n"
+            "    print(os.environ['FAKE_EXISTS'])\n"
+            "if fail and fail in data:\n"
+            "    sys.stderr.write('ERROR 1064 pw-secret broke on ' + fail); sys.exit(1)\n")
+        # the live admin access path: a `mysql` word, then the root credentials that the trial client must not reuse
+        self.command = [sys.executable, str(self.client), str(self.log), "mysql", "-uroot", "-prootpw"]
         self.dump = self.tmp / "d.sql.gz"
         self.dump.write_bytes(gzip.compress(b"CREATE TABLE `t` (`a` int);\n"))
+        self.creds = {"v": CREDS}
 
-    def run_main(self, argv, files, applied=None, exists="", env=None, command=None, pass1=()):
+    def run_main(self, argv, files, applied=None, held="", env=None, command=None, pass1=(), creds=True):
         out: list[str] = []
+        missing = trial_account.AccountError(f"no restricted MySQL account is set up: {trial_account.SETUP_HINT}")
+        load = mock.Mock(return_value=self.creds["v"]) if creds else mock.Mock(side_effect=missing)
         with mock.patch.object(drop_guard, "mysql_command", return_value=command or self.command), \
                 mock.patch.object(trial_import.update_hash, "read_applied", return_value=applied or {}), \
                 mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=files), \
                 mock.patch.object(trial_import, "released_files", return_value=list(pass1)), \
-                mock.patch.object(drop_guard, "run_sql", return_value=exists), \
+                mock.patch.object(trial_account, "load", load), \
+                mock.patch.object(drop_guard, "run_sql", return_value=held), \
                 mock.patch.dict("os.environ", env or {}):
             code = trial_import.main(argv, out=out.append)
         return code, "\n".join(out)
 
+    def scratch(self, extra=()) -> trial_import.Client:
+        argv, env = trial_account.client(self.command, CREDS)
+        return trial_import.Client(argv, env, {"pw-secret"})
+
     def calls(self) -> list[str]:
         return self.log.read_text().splitlines() if self.log.is_file() else []
 
-    def test_list_is_read_only(self):
+    def test_list_is_read_only_and_needs_no_account(self):
         a = self.write("rev_a.sql", TEXT + "-- v2\n")
-        code, text = self.run_main(["--list"], [a], {"rev_a.sql": sha(TEXT.encode())})
+        code, text = self.run_main(["--list"], [a], {"rev_a.sql": sha(TEXT.encode())}, creds=False)
         self.assertEqual(code, 0)
         self.assertIn("1 file(s) to apply (1 re-applied, hash changed: rev_a.sql)", text)
         self.assertEqual(self.calls(), [])
 
-    def test_usage_no_command_and_live_schema_never_reach_mysql(self):
+    def test_usage_no_command_and_non_trial_schema_never_reach_mysql(self):
         for argv, command, expect in ((["--bogus"], True, "Usage"), ([], True, "Usage"),
                                       (["d.gz"], False, "no live DB command"),
-                                      (["d.gz", "--schema", "acore_world"], True, "refusing a live")):
+                                      (["d.gz", "--schema", "acore_world"], True, "refusing a live"),
+                                      (["d.gz", "--schema", "scratch_compare"], True, "starts with `trial`")):
             with self.subTest(argv=argv):
                 code, text = self.run_main(argv, [self.write("rev_a.sql")], command=None if command else [])
                 if not command:
@@ -377,6 +394,14 @@ class TrialRunTest(TmpCase):
                 self.assertIn(code, (1, 2))
                 self.assertIn(expect, text)
                 self.assertEqual(self.calls(), [])
+
+    def test_without_the_account_it_refuses_and_names_trial_account(self):
+        a = self.write("rev_a.sql")
+        code, text = self.run_main([str(self.dump)], [a], creds=False)
+        self.assertEqual(code, 1)
+        self.assertIn("no restricted MySQL account is set up", text)
+        self.assertIn("trial_account.py", text)
+        self.assertEqual(self.calls(), [])  # and nothing ran as root either
 
     def test_a_missing_dump_stops_before_mysql(self):
         code, text = self.run_main([str(self.tmp / "nope.sql.gz")], [self.write("rev_a.sql")])
@@ -392,13 +417,13 @@ class TrialRunTest(TmpCase):
         self.assertIn("nothing to apply", text)
         self.assertEqual(self.calls(), [])
 
-    def test_a_file_that_could_reach_another_schema_is_refused_before_mysql(self):
+    def test_a_file_that_could_reach_another_schema_is_refused_before_the_create(self):
         a = self.write("rev_a.sql")
         evil = self.write("rev_evil.sql", "DELETE FROM acore_playerbots.t WHERE 1;\n")
-        code, text = self.run_main([str(self.dump)], [a, evil], exists="acore_playerbots\ntrial_x\n")
+        code, text = self.run_main([str(self.dump)], [a, evil], held="acore_playerbots\ntrial_x\n")
         self.assertEqual(code, 1)
         self.assertIn("rev_evil.sql: line 1: refusing a qualified name of another schema", text)
-        self.assertEqual(self.calls(), [])
+        self.assertEqual([c for c in self.calls() if "DROP DATABASE" in c or "CREATE DATABASE" in c], [])
 
     def test_a_dump_that_could_reach_a_live_schema_never_reaches_the_client(self):
         a = self.write("rev_a.sql")
@@ -426,45 +451,60 @@ class TrialRunTest(TmpCase):
         self.assertIn("scanned", applied[0])
         self.assertNotIn("swapped", applied[0])
 
-    def test_full_run_uses_one_database_and_dbupdaters_client_options(self):
+    def test_full_run_runs_every_scratch_call_as_the_restricted_account(self):
         a = self.write("rev_a.sql")
-        code, text = self.run_main([str(self.dump), "--schema", "scratch1"], [a])
+        code, text = self.run_main([str(self.dump), "--schema", "trial_x"], [a])
         self.assertEqual(code, 0, text)
-        self.assertIn("dump loaded\nOK rev_a.sql\nALL OK\ndropped scratch1", text)
+        self.assertIn("dump loaded\nOK rev_a.sql\nALL OK\ndropped trial_x", text)
         calls = self.calls()
-        self.assertEqual(len(calls), 4)  # create, dump, file, drop
-        self.assertTrue(calls[0].startswith(" | DROP DATABASE IF EXISTS `scratch1`; CREATE DATABASE `scratch1`;"))
-        self.assertTrue(calls[1].startswith("--one-database scratch1 | CREATE TABLE"))  # no file-only options here
-        self.assertTrue(calls[2].startswith("--default-character-set=utf8 --max-allowed-packet=1GB "
-                                            "--one-database scratch1 | DELETE FROM"))
-        self.assertTrue(calls[3].startswith(" | DROP DATABASE IF EXISTS `scratch1`;"))
+        self.assertEqual(len(calls), 5)  # exists check, create, dump, file, drop
+        for call in calls:  # the restricted user and its password through the environment, never root
+            self.assertTrue(call.startswith("mysql -utrial_import "), call)
+            self.assertIn("[pw]", call)
+            self.assertNotIn("-uroot", call)
+            self.assertNotIn("rootpw", call)
+            self.assertNotIn("pw-secret", call.split(" | ")[0])  # not on the command line
+        self.assertIn("SCHEMATA", calls[0])
+        self.assertIn("DROP DATABASE IF EXISTS `trial_x`; CREATE DATABASE `trial_x`;", calls[1])
+        self.assertIn("--one-database trial_x [pw] | CREATE TABLE", calls[2])  # no file-only options for the dump
+        self.assertIn("--default-character-set=utf8 --max-allowed-packet=1GB --one-database trial_x [pw] | DELETE",
+                      calls[3])
+        self.assertIn("DROP DATABASE IF EXISTS `trial_x`;", calls[4])
 
     def test_an_existing_schema_is_refused_unless_replace(self):
         a = self.write("rev_a.sql")
-        code, text = self.run_main([str(self.dump)], [a], exists="trial\n")
+        code, text = self.run_main([str(self.dump)], [a], env={"FAKE_EXISTS": "trial"})
         self.assertEqual(code, 1)
         self.assertIn("schema trial already exists", text)
-        self.assertEqual(self.calls(), [])
-        code, text = self.run_main([str(self.dump), "--replace"], [a], exists="trial\n")
+        self.assertEqual([c for c in self.calls() if "CREATE DATABASE" in c], [])
+        code, text = self.run_main([str(self.dump), "--replace"], [a], env={"FAKE_EXISTS": "trial"})
         self.assertEqual(code, 0, text)
 
-    def test_failure_names_the_file_drops_the_schema_and_redacts(self):
+    def test_failure_names_the_file_drops_the_schema_and_redacts_the_password(self):
         a, b = self.write("rev_a.sql", "-- a\nSELECT 1;\n"), self.write("rev_b.sql", "-- b\nBOOM;\n")
-        code, text = self.run_main([str(self.dump)], [a, b], env={"FAKE_FAIL": "BOOM"},
-                                   command=[*self.command, "-psecretpw"])
+        code, text = self.run_main([str(self.dump)], [a, b], env={"FAKE_FAIL": "BOOM"})
         self.assertEqual(code, 1)
         self.assertIn("ERROR: trial_import: rev_b.sql: FAILED: ERROR 1064 *** broke on BOOM", text)
         self.assertIn("OK rev_a.sql", text)
         self.assertIn("dropped trial", text)
-        self.assertNotIn("secretpw", text)
-        self.assertTrue(self.calls()[-1].endswith("DROP DATABASE IF EXISTS `trial`;"))
+        self.assertNotIn("pw-secret", text)
+        self.assertNotIn("rootpw", text)
+        self.assertIn("DROP DATABASE IF EXISTS `trial`;", self.calls()[-1])
+
+    def test_access_denied_hints_at_the_setup_script(self):
+        denied = trial_import.Client([sys.executable, "-c", "import sys; sys.stderr.write('ERROR 1045 Access denied');"
+                                      " sys.exit(1)"], {}, set())
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import._run(denied, "SELECT 1;", label="create")
+        self.assertIn("trial_account.py", str(ctx.exception))
 
     def test_a_failing_cleanup_keeps_the_original_error(self):
         a = self.write("rev_a.sql", "BOOM;\n")
-        # create works, the file apply fails, and then the cleanup DROP fails too
-        with mock.patch.object(trial_import, "_run", side_effect=[None, trial_import.TrialError("rev_a.sql: FAILED: "
-                               "first"), trial_import.TrialError("cleanup: FAILED: second")]), \
+        # the exists check and create work, the file apply fails, and then the cleanup DROP fails too
+        with mock.patch.object(trial_import, "_run", side_effect=["", None, trial_import.TrialError("rev_a.sql: "
+                               "FAILED: first"), trial_import.TrialError("cleanup: FAILED: second")]), \
                 mock.patch.object(trial_import, "_load_dump"), \
+                mock.patch.object(trial_account, "load", return_value=CREDS), \
                 mock.patch.object(drop_guard, "mysql_command", return_value=["mysql"]), \
                 mock.patch.object(trial_import.update_hash, "read_applied", return_value={}), \
                 mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=[a]), \
@@ -488,24 +528,24 @@ class TrialRunTest(TmpCase):
 
     def test_the_server_schema_list_feeds_the_scan_and_the_scratch_schema_is_excluded(self):
         a = self.write("rev_a.sql", "DELETE FROM trial.t;\nDELETE FROM mysql.t;\n")
-        code, text = self.run_main([str(self.dump), "--replace"], [a], exists="trial\nmysql\n")
+        code, text = self.run_main([str(self.dump), "--replace"], [a], held="trial\nmysql\n")
         self.assertEqual(code, 1)
         self.assertIn("rev_a.sql: line 2: refusing a qualified name of another schema", text)  # line 1 (trial.) passes
 
     def test_the_load_is_a_single_scanned_pass_and_checks_the_client_status(self):
         big = self.tmp / "big.sql.gz"
         big.write_bytes(gzip.compress(b"INSERT INTO `t` VALUES (1);\n" * 200))
-        trial_import._load_dump(self.command, "trial", big, {"acore_world"}, block=300)
+        trial_import._load_dump(self.scratch(), "trial", big, {"acore_world"}, block=300)
         self.assertEqual(len(self.calls()), 1)
         bad = self.tmp / "bad2.sql.gz"
         bad.write_bytes(gzip.compress(b"SELECT 1;\n" * 100 + b"BOOM;\n"))
         with mock.patch.dict("os.environ", {"FAKE_FAIL": "BOOM"}), self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import._load_dump([*self.command, "-psecretpw"], "trial", bad, set(), block=200)
+            trial_import._load_dump(self.scratch(), "trial", bad, set(), block=200)
         self.assertIn("dump: FAILED: ERROR 1064 *** broke on BOOM", str(ctx.exception))
         split = self.tmp / "split.sql.gz"
         split.write_bytes(gzip.compress(b"SELECT 1;\n" * 30 + b"DROP\nDATABASE acore_world;\n"))
         with self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import._load_dump(self.command, "trial", split, {"acore_world"}, block=40)
+            trial_import._load_dump(self.scratch(), "trial", split, {"acore_world"}, block=40)
         self.assertIn("refusing CREATE/ALTER/DROP DATABASE", str(ctx.exception))
 
 
