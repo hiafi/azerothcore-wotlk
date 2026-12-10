@@ -984,7 +984,10 @@ class StormwindStockadeItemsTest(unittest.TestCase):
                 self.assertEqual(int(built[column]), int(row[column]), f"{key} {column}")
             self.assertEqual(int(built["bonding"]), 1, key)  # a Bind on Equip donor still binds on pickup
         self.assertEqual(len(set(DONORS.values())), 30)
-        taken = {entry for d in self.others for entry in (d.like, d.base) if entry is not None}
+        # The Razorfen Kraul gear alters stock rows in place (`base=`; stats only, the look columns stay), so a donor it
+        # owns keeps the look this list copies: its `base` entries are not counted (RKG-INT, 2026-12-10).
+        taken = {entry for d in self.others for entry in (d.like, d.base if not d.key.startswith("rfk_") else None)
+                 if entry is not None}
         self.assertFalse(set(DONORS.values()) & taken, "a donor another declaration looks like or owns")
         self.assertFalse(set(DONORS.values()) & STOCK_ENTRIES)
         crafted = (TOOL_ROOT / "lib" / "crafting_sets_data.py").read_text(encoding="utf-8")

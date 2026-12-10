@@ -1994,6 +1994,10 @@ GROUND_HASTE_ALLOW: frozenset[int] = frozenset({
     # hasted on purpose, the wearer's spell haste speeds the pool up like any of their periodic damage ("spell haste is
     # THE haste", user 2026-10-19). Its per-tier copies (item variants IV10) follow the base id.
     205626,
+    # Razorfen Kraul hard mode item Jawbone of the Risen Crone, Tainted Well (razorfen kraul gear): the 8 s well
+    # ticks hasted on purpose, like the wearer's other periodic damage (the Specimen Acid ruling). Its per-tier
+    # copies follow the base id.
+    218691,
 })
 
 
