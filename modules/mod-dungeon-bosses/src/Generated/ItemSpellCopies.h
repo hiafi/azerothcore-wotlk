@@ -572,8 +572,30 @@ namespace ItemSpellCopies
         { 219355, 212025, 219354 },  // sm_whitemanes_vigil_candle empowered_2
         { 219356, 212024, 219356 },  // sm_whitemanes_vigil_candle empowered_3
         { 219357, 212025, 219356 },  // sm_whitemanes_vigil_candle empowered_3
+        { 219358, 218690, 219358 },  // rfk_hm_jawbone_of_the_risen_crone empowered_1_hm
+        { 219359, 218691, 219358 },  // rfk_hm_jawbone_of_the_risen_crone empowered_1_hm
+        { 219360, 218690, 219360 },  // rfk_hm_jawbone_of_the_risen_crone empowered_2_hm
+        { 219361, 218691, 219360 },  // rfk_hm_jawbone_of_the_risen_crone empowered_2_hm
+        { 219362, 218690, 219362 },  // rfk_hm_jawbone_of_the_risen_crone empowered_3_hm
+        { 219363, 218691, 219362 },  // rfk_hm_jawbone_of_the_risen_crone empowered_3_hm
+        { 219364, 218660, 219364 },  // rfk_volatile_flask normal
+        { 219365, 218661, 219364 },  // rfk_volatile_flask normal
+        { 219366, 218660, 219366 },  // rfk_volatile_flask empowered_1
+        { 219367, 218661, 219366 },  // rfk_volatile_flask empowered_1
+        { 219368, 218660, 219368 },  // rfk_volatile_flask empowered_2
+        { 219369, 218661, 219368 },  // rfk_volatile_flask empowered_2
+        { 219370, 218660, 219370 },  // rfk_volatile_flask empowered_3
+        { 219371, 218661, 219370 },  // rfk_volatile_flask empowered_3
+        { 219372, 218662, 219372 },  // rfk_ramtusks_broken_tusk normal
+        { 219373, 218663, 219372 },  // rfk_ramtusks_broken_tusk normal
+        { 219374, 218662, 219374 },  // rfk_ramtusks_broken_tusk empowered_1
+        { 219375, 218663, 219374 },  // rfk_ramtusks_broken_tusk empowered_1
+        { 219376, 218662, 219376 },  // rfk_ramtusks_broken_tusk empowered_2
+        { 219377, 218663, 219376 },  // rfk_ramtusks_broken_tusk empowered_2
+        { 219378, 218662, 219378 },  // rfk_ramtusks_broken_tusk empowered_3
+        { 219379, 218663, 219378 },  // rfk_ramtusks_broken_tusk empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 548;
+    inline constexpr std::size_t kCopyCount = 570;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)
