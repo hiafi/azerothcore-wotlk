@@ -553,8 +553,6 @@ void WorldConfig::BuildConfigCache()
     SetConfigValue<bool>(CONFIG_RESPAWN_DYNAMIC_ESCORTNPC, "Respawn.DynamicEscortNPC", false);
     SetConfigValue<bool>(CONFIG_RESPAWN_FORCE_COMPATIBILITY_MODE, "Respawn.ForceCompatibilityMode", false);
 
-    SetConfigValue<bool>(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS, "ClientExtensions.FamilySpellMods.Enable", true);
-
     SetConfigValue<bool>(CONFIG_VMAP_INDOOR_CHECK, "vmap.enableIndoorCheck", true);
     SetConfigValue<bool>(CONFIG_VMAP_ENABLE_LOS, "vmap.enableLOS", true);
     SetConfigValue<bool>(CONFIG_VMAP_ENABLE_HEIGHT, "vmap.enableHeight", true);
@@ -661,6 +659,9 @@ void WorldConfig::BuildConfigCache()
     // ICC buff override
     SetConfigValue<uint32>(CONFIG_ICC_BUFF_HORDE, "ICC.Buff.Horde", 73822);
     SetConfigValue<uint32>(CONFIG_ICC_BUFF_ALLIANCE, "ICC.Buff.Alliance", 73828);
+
+    // Custom: client extension DLL, family-aware spell modifiers
+    SetConfigValue<bool>(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS, "ClientExtensions.FamilySpellMods.Enable", true);
 
     // packet spoof punishment
     SetConfigValue<uint32>(CONFIG_PACKET_SPOOF_BANMODE, "PacketSpoof.BanMode", 0, ConfigValueCache::Reloadable::Yes, [](uint32 const& value) { return value == 0; }, "== 0");

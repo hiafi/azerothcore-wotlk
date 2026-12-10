@@ -714,7 +714,7 @@ public:                                                 // opcodes handlers
 
     void HandleTC9PrepareForRedirect(WorldPacket& recvData);
 
-    // Client extension DLL handshake (ClientExtensions.cpp)
+    // Custom: client extension DLL handshake (ClientExtensions.cpp)
     void HandleClientExtHelloOpcode(WorldPacket& recvData);
     bool HasFamilySpellModsClient() const { return _familySpellModsClient; }
 
@@ -1334,7 +1334,7 @@ private:
     ObjectGuid m_currentBankerGUID;
     uint32 _offlineTime;
     bool _kicked;
-    bool _familySpellModsClient = false; // client said hello with the family spellmods feature and the server allows it
+    bool _familySpellModsClient = false; // Custom: the client said hello with the family spellmods feature
     // Packets cooldown
     time_t _calendarEventCreationCooldown;
 

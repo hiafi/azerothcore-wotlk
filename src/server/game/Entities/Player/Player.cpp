@@ -11872,6 +11872,8 @@ void Player::SendInitialPacketsAfterAddToMap()
             if (Group* group = GetGroup())
                 group->SendPendingRollsToPlayer(this, map);
 
+    // Custom: offer the client extension handshake every time the player enters the world (login, worldport, reconnect)
+    ClientExtensions::SendAdvertise(this);
 }
 
 void Player::SendUpdateToOutOfRangeGroupMembers()

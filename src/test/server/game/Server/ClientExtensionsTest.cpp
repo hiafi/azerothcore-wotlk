@@ -48,15 +48,18 @@ TEST(ClientExtensionsTest, OpPacketLayout)
     entries[0].Mask[2] = 0x80000001;
     entries[0].Type = 0;
     entries[0].Value = -150;
+    entries[0].SpellId = 200100;
     entries[1].Family = 0;
     entries[1].Type = 1;
     entries[1].Value = 25;
+    entries[1].SpellId = 54277;
 
     WorldPacket data;
     BuildSpellModsOp(data, SPELLMOD_COST, entries);
 
     EXPECT_EQ(data.GetOpcode(), uint16(SMSG_EXT_SPELLMODS));
-    ASSERT_EQ(data.size(), size_t(1 + 1 + 2 + 2 * 21));
+    ASSERT_EQ(SPELLMODS_ENTRY_WIRE_SIZE, 25u);
+    ASSERT_EQ(data.size(), size_t(1 + 1 + 2 + 2 * 25));
 
     EXPECT_EQ(data.read<uint8>(), uint8(SPELLMODS_CMD_SET_OP));
     EXPECT_EQ(data.read<uint8>(), uint8(SPELLMOD_COST));
@@ -68,6 +71,7 @@ TEST(ClientExtensionsTest, OpPacketLayout)
     EXPECT_EQ(data.read<uint32>(), 0x80000001u);
     EXPECT_EQ(data.read<uint8>(), uint8(0));
     EXPECT_EQ(data.read<int32>(), -150);
+    EXPECT_EQ(data.read<uint32>(), 200100u);
 
     EXPECT_EQ(data.read<uint32>(), 0u);
     EXPECT_EQ(data.read<uint32>(), 0u);
@@ -75,6 +79,19 @@ TEST(ClientExtensionsTest, OpPacketLayout)
     EXPECT_EQ(data.read<uint32>(), 0u);
     EXPECT_EQ(data.read<uint8>(), uint8(1));
     EXPECT_EQ(data.read<int32>(), 25);
+    EXPECT_EQ(data.read<uint32>(), 54277u);
+}
+
+TEST(ClientExtensionsTest, AdvertisePacketLayout)
+{
+    WorldPacket data;
+    BuildSpellModsAdvertise(data, SERVER_EXT_VERSION, FEATURE_FAMILY_SPELLMODS);
+
+    EXPECT_EQ(data.GetOpcode(), uint16(SMSG_EXT_SPELLMODS));
+    ASSERT_EQ(data.size(), 9u);
+    EXPECT_EQ(data.read<uint8>(), uint8(SPELLMODS_CMD_ADVERTISE));
+    EXPECT_EQ(data.read<uint32>(), 1u);
+    EXPECT_EQ(data.read<uint32>(), uint32(FEATURE_FAMILY_SPELLMODS));
 }
 
 TEST(ClientExtensionsTest, EmptyOpListIsStillAValidReplace)
@@ -95,6 +112,7 @@ TEST(ClientExtensionsTest, MakeSpellModEntryMapsTypeAndMask)
     mod.type = SPELLMOD_PCT;
     mod.value = -30;
     mod.mask = flag96(1, 2, 3);
+    mod.spellId = 54274;
 
     SpellModEntry pct = MakeSpellModEntry(mod, 8);
     EXPECT_EQ(pct.Family, 8u);
@@ -103,6 +121,7 @@ TEST(ClientExtensionsTest, MakeSpellModEntryMapsTypeAndMask)
     EXPECT_EQ(pct.Mask[2], 3u);
     EXPECT_EQ(pct.Type, 1);
     EXPECT_EQ(pct.Value, -30);
+    EXPECT_EQ(pct.SpellId, 54274u);
 
     mod.type = SPELLMOD_FLAT;
     EXPECT_EQ(MakeSpellModEntry(mod, 8).Type, 0);

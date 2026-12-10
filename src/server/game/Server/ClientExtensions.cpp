@@ -40,6 +40,7 @@ namespace ClientExtensions
         entry.Mask[2] = mask[2];
         entry.Type = mod.type == SPELLMOD_PCT ? 1 : 0;
         entry.Value = mod.value;
+        entry.SpellId = mod.spellId;
         return entry;
     }
 
@@ -53,7 +54,7 @@ namespace ClientExtensions
     {
         uint16 const count = uint16(std::min<std::size_t>(entries.size(), std::numeric_limits<uint16>::max()));
 
-        data.Initialize(SMSG_EXT_SPELLMODS, 1 + 1 + 2 + count * 21);
+        data.Initialize(SMSG_EXT_SPELLMODS, 1 + 1 + 2 + count * SPELLMODS_ENTRY_WIRE_SIZE);
         data << uint8(SPELLMODS_CMD_SET_OP);
         data << uint8(op);
         data << uint16(count);
@@ -67,7 +68,30 @@ namespace ClientExtensions
             data << uint32(entry.Mask[2]);
             data << uint8(entry.Type);
             data << int32(entry.Value);
+            data << uint32(entry.SpellId);
         }
+    }
+
+    void BuildSpellModsAdvertise(WorldPacket& data, uint32 version, uint32 features)
+    {
+        data.Initialize(SMSG_EXT_SPELLMODS, 1 + 4 + 4);
+        data << uint8(SPELLMODS_CMD_ADVERTISE);
+        data << uint32(version);
+        data << uint32(features);
+    }
+
+    void SendAdvertise(Player* player)
+    {
+        WorldSession* session = player->GetSession();
+
+        // bots have no socket; a player not in world (a transfer started during login) gets it after the worldport ack
+        if (!sWorld->getBoolConfig(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS) || session->IsSocketClosed() ||
+            !player->IsInWorld())
+            return;
+
+        WorldPacket data;
+        BuildSpellModsAdvertise(data, SERVER_EXT_VERSION, FEATURE_FAMILY_SPELLMODS);
+        session->SendPacket(&data);
     }
 
     static void SendOp(Player* player, uint8 op)
@@ -119,12 +143,16 @@ void WorldSession::HandleClientExtHelloOpcode(WorldPacket& recvData)
     uint32 features;
     recvData >> extVersion >> features;
 
-    _familySpellModsClient = (features & ClientExtensions::FEATURE_FAMILY_SPELLMODS)
-        && sWorld->getBoolConfig(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS);
+    LOG_DEBUG("network", "CMSG_EXT_HELLO from account {}: version {}, features {:#x}", GetAccountId(), extVersion,
+        features);
 
-    LOG_DEBUG("network", "CMSG_EXT_HELLO from account {}: version {}, features {:#x}, family spellmods {}",
-        GetAccountId(), extVersion, features, _familySpellModsClient);
+    // Switched off by a config reload: leave the session as it is. A marked session keeps its updates until logout, so
+    // the client never sits in family mode with a list that stopped updating.
+    if (!sWorld->getBoolConfig(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS))
+        return;
 
-    if (_familySpellModsClient && _player)
+    _familySpellModsClient = (features & ClientExtensions::FEATURE_FAMILY_SPELLMODS) != 0;
+
+    if (_familySpellModsClient)
         ClientExtensions::SendFullSpellMods(_player);
 }
