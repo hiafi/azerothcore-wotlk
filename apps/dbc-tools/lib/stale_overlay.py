@@ -108,12 +108,9 @@ def load_overlay_state(table: DbcTable) -> OverlayState:
         return apply_file(state, table, sqlcorpus.read_text(path), _is_generated(path))
 
     head = [base_path] if base_path.is_file() else []
-    state = sqlcorpus.checkpointed(
-        "overlay_provenance", (table.name, table.sql_table), head + stable, OverlayState, step,
+    return sqlcorpus.replay(
+        "overlay_provenance", (table.name, table.sql_table), head + stable, volatile, OverlayState, step,
     )
-    for path in volatile:
-        step(state, path)
-    return state
 
 
 @dataclass

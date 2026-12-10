@@ -184,12 +184,10 @@ def load_table_rows(table_name: str, project: tuple[str, ...] | None = None) -> 
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name))
-    rows = sqlcorpus.checkpointed(
-        "table_rows", (table_name, project), ([base_path] if base_path.is_file() else []) + stable, list, step,
+    return sqlcorpus.replay(
+        "table_rows", (table_name, project), ([base_path] if base_path.is_file() else []) + stable, volatile, list,
+        step,
     )
-    for path in volatile:
-        step(rows, path)
-    return rows
 
 
 # The statement words that can stand right before a table name, when the name is written without backticks.
@@ -286,12 +284,10 @@ def load_keyed_table_rows(table_name: str, columns: tuple[str, ...]) -> dict[int
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name, loose=True))
-    rows = sqlcorpus.checkpointed(
-        "keyed_rows", (table_name, tuple(columns)), ([base_path] if base_path.is_file() else []) + stable, dict, step,
+    return sqlcorpus.replay(
+        "keyed_rows", (table_name, tuple(columns)), ([base_path] if base_path.is_file() else []) + stable, volatile,
+        dict, step,
     )
-    for path in volatile:
-        step(rows, path)
-    return rows
 
 
 def load_replayed_table_rows(
@@ -352,23 +348,23 @@ def load_replayed_table_rows(
     defaults = sql_dump.parse_create_table_defaults(base_path, table_name) if base_path.is_file() else {}
     int_columns = sql_dump.parse_create_table_int_columns(base_path, table_name) if base_path.is_file() else None
 
+    replay_index = sql_dump.ReplayIndex(tuple(key_columns))  # one key index for the whole replay, not one per file
+
     def step(rows: dict[tuple, dict], path: Path) -> dict[tuple, dict]:
         text = sqlcorpus.read_text(path)
         sql_dump.apply_composite_key_statements(
             rows, columns, key_columns, table_name, text, reporter(path), fill_missing, defaults=defaults,
-            source=path.name, int_columns=int_columns,
+            source=path.name, int_columns=int_columns, replay_index=replay_index,
         )
         if path != base_path:
             _record_invisible(table_name, path, text, reporter(path))
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name, loose=True))
-    rows = sqlcorpus.checkpointed(
+    rows = sqlcorpus.replay(
         "replayed_rows", (table_name, tuple(columns), tuple(key_columns), warn_skipped, fill_missing),
-        ([base_path] if base_path.is_file() else []) + stable, dict, step,
+        ([base_path] if base_path.is_file() else []) + stable, volatile, dict, step,
     )
-    for path in volatile:
-        step(rows, path)
     return list(rows.values())
 
 

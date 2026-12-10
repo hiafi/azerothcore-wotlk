@@ -1048,7 +1048,8 @@ def expand(
                 continue
             wanted.append(item_ids.Wanted(decl.key, spec.name, decl.base if spec is first else None))
     taken = set(live_rows) | csv_ids | edited
-    needs_mint = any(w.base is None and (w.key, w.tier) not in lock.by_pair for w in wanted)
+    locked_pairs = lock.by_pair  # a property that builds the dict: once, not once per wanted tier
+    needs_mint = any(w.base is None and (w.key, w.tier) not in locked_pairs for w in wanted)
     if needs_mint and item_dbc_ids_loader is not None:
         taken |= set(item_dbc_ids_loader())
     wanted_pairs = {(w.key, w.tier) for w in wanted}

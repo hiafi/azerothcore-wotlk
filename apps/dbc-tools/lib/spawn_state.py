@@ -216,15 +216,29 @@ def _columns(table: str) -> list[str]:
     return ["id" if c == "id1" else c for c in columns]
 
 
-def _project(state: SpawnState) -> None:
-    for key, row in list(state.rows.items()):
-        if len(row) > len(KEPT_COLUMNS) or any(c not in KEPT_COLUMNS for c in row):
-            state.rows[key] = {c: row[c] for c in KEPT_COLUMNS if c in row}
+_KEPT = frozenset(KEPT_COLUMNS)
+
+
+def _project(state: SpawnState, replay_index: sql_dump.ReplayIndex | None = None) -> None:
+    """Every row down to `KEPT_COLUMNS` (a new dict for each row holding another column; the others are left as they
+    are). Runs after every file over every row, so the test is the set's own `issuperset` (a row's keys are distinct,
+    so it is true exactly when the row holds no other column)."""
+    rows = state.rows
+    kept = _KEPT.issuperset
+    if all(map(kept, rows.values())):
+        return
+    for key, row in list(rows.items()):
+        if not kept(row):
+            projected = {c: row[c] for c in KEPT_COLUMNS if c in row}
+            rows[key] = projected
+            if replay_index is not None:
+                replay_index.replaced(rows, row, projected)
 
 
 def make_step(table: str, base_path: Path):
     columns = tuple(_columns(table))
     key = ("guid",)
+    replay_index = sql_dump.ReplayIndex(key)  # one key index for every file of the replay
 
     def step(state: SpawnState, path: Path) -> SpawnState:
         raw = sqlcorpus.read_text(path)
@@ -235,18 +249,25 @@ def make_step(table: str, base_path: Path):
 
         spans = _guidless_spans(text, table) if path != base_path else []
         if not spans:
-            sql_dump.apply_composite_key_statements(state.rows, columns, key, table, text, report)
+            sql_dump.apply_composite_key_statements(
+                state.rows, columns, key, table, text, report, replay_index=replay_index,
+            )
         else:
             last = 0
             for span in spans:
                 variables = _variables_before(text, span[0])
                 chunk = _prefix(_variables_before(text, last)) + text[last:span[0]]
-                sql_dump.apply_composite_key_statements(state.rows, columns, key, table, chunk, report)
+                sql_dump.apply_composite_key_statements(
+                    state.rows, columns, key, table, chunk, report, replay_index=replay_index,
+                )
                 _apply_guidless(state, table, path, text, span, variables)
+                replay_index.invalidate()  # it deleted and edited rows behind the index's back
                 last = span[1]
             chunk = _prefix(_variables_before(text, last)) + text[last:]
-            sql_dump.apply_composite_key_statements(state.rows, columns, key, table, chunk, report)
-        _project(state)
+            sql_dump.apply_composite_key_statements(
+                state.rows, columns, key, table, chunk, report, replay_index=replay_index,
+            )
+        _project(state, replay_index)
         return state
 
     return step
@@ -260,9 +281,4 @@ def load_spawn_state(table: str) -> SpawnState:
     base_path = trainer_state.BASE_SQL_DIR / f"{table}.sql"
     step = make_step(table, base_path)
     stable, volatile = trainer_state._split_stable(trainer_state._migration_files_mentioning(table))
-    state = sqlcorpus.checkpointed(
-        "spawn_state", (table, KEPT_COLUMNS), [base_path, *stable], SpawnState, step,
-    )
-    for path in volatile:
-        step(state, path)
-    return state
+    return sqlcorpus.replay("spawn_state", (table, KEPT_COLUMNS), [base_path, *stable], volatile, SpawnState, step)

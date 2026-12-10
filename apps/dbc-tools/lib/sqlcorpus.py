@@ -326,6 +326,20 @@ def code_version(roots: list[Path], extra: str = "") -> str:
     return h.hexdigest()[:24]
 
 
+# The checkout this code runs from. A snapshot names its files relative to it, so a cache copied into another
+# worktree (or a harness sandbox) of the same code still matches; the replayed content is keyed by hash anyway.
+_TREE_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _file_key(path: Path) -> str:
+    """A snapshot's name for `path`: relative to the checkout (as given, not resolved: a module directory may be a
+    symlink), else the absolute path."""
+    try:
+        return str(Path(path).relative_to(_TREE_ROOT))
+    except ValueError:
+        return str(path)
+
+
 class Corpus:
     """One run's view of the SQL files, plus the on-disk cache. Use `activate()`; do not build directly."""
 
@@ -339,7 +353,7 @@ class Corpus:
         self._index: dict[str, dict] | None = None  # file digest -> {"heads": [...], "m": {key: bool}}
         self._index_dirty = False
         self._seen_digests: set[str] = set()
-        self.stats = {"hit": 0, "extend": 0, "miss": 0, "corrupt": 0}
+        self.stats = {"hit": 0, "extend": 0, "resume": 0, "miss": 0, "corrupt": 0}
 
     # -- files ---------------------------------------------------------------------------------------------------
 
@@ -428,6 +442,7 @@ class Corpus:
     def checkpointed(
         self, kind: str, params: object, stable: list[Path], init: Callable[[], object],
         step: Callable[[object, Path], object],
+        resume: Callable[[], tuple[object, str, int]] | None = None,
     ) -> tuple[object, str]:
         """`state = init(); for path in stable: state = step(state, path)`, remembered on disk.
 
@@ -442,8 +457,11 @@ class Corpus:
         file edited, removed, or inserted before the end) rebuilds from scratch. A corrupt, truncated or stale file is
         a miss, never an error: the answer then comes from the full replay. `step` must be a pure function of the
         file contents and the code; whatever the caller replays after this (pending and module files, which change
-        every run) is applied to the returned object and is not part of the snapshot."""
-        files = [(str(p), self.digest(p)) for p in stable]
+        every run) is applied to the returned object and is not part of the snapshot.
+
+        `resume` (used by `replay`) replaces `init` on a miss: it returns `(state, what it printed, n)`, the state after
+        the first `n` files of `stable` from somewhere cheaper (a shorter snapshot), and only the rest is replayed."""
+        files = [(_file_key(p), self.digest(p)) for p in stable]
         name = hashlib.sha256(repr((kind, params, self.version)).encode()).hexdigest()[:20]
         path = self._snapshot_path(f"{kind}-{name}")
         header = {"kind": kind, "code": self.version, "params": repr(params)}
@@ -464,30 +482,34 @@ class Corpus:
             sys.stderr.write(cached.get("err", ""))
             SKIPS.entries.extend(cached.get("skips", ()))
             return cached["state"], cached["out"]
-        # Label each file the replay is about to read with the hash of the very text it will read (the memoised copy
-        # `step` gets), not of an earlier read of the same path: a file rewritten in between must not be stored under
-        # the old hash. (A binary input, the extracted .dbc, is hashed once and read once by its own reader.)
-        for i in range(done, len(stable)):
-            if stable[i].suffix == ".sql":
-                files[i] = (str(stable[i]), self.read_text(stable[i]).digest)
         buf, err_buf = io.StringIO(), io.StringIO()
         if cached is not None:
             SKIPS.entries.extend(cached.get("skips", ()))
         skips_from = len(SKIPS.entries) - (len(cached.get("skips", ())) if cached is not None else 0)
+        out_before = err_before = ""
         try:
             with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(err_buf):
-                if cached is None:
-                    state = init()
-                    out_before = err_before = ""
-                else:
+                if cached is not None:
                     state, out_before, err_before = cached["state"], cached["out"], cached.get("err", "")
+                elif resume is not None:
+                    # What the shorter replay wrote to stderr lands in `err_buf`; its stdout comes back as text.
+                    state, out_before, done = resume()
+                else:
+                    state = init()
+                # Label each file the replay is about to read with the hash of the very text it will read (the
+                # memoised copy `step` gets), not of an earlier read of the same path: a file rewritten in between must
+                # not be stored under the old hash. (A binary input, the extracted .dbc, is hashed once and read once
+                # by its own reader.)
+                for i in range(done, len(stable)):
+                    if stable[i].suffix == ".sql":
+                        files[i] = (_file_key(stable[i]), self.read_text(stable[i]).digest)
                 for p in stable[done:]:
                     state = step(state, p)
         except BaseException:
-            sys.stdout.write((cached["out"] if cached is not None else "") + buf.getvalue())
+            sys.stdout.write((cached["out"] if cached is not None else out_before) + buf.getvalue())
             sys.stderr.write((cached.get("err", "") if cached is not None else "") + err_buf.getvalue())
             raise
-        self.stats["extend" if cached is not None else "miss"] += 1
+        self.stats["extend" if cached is not None else "resume" if resume is not None else "miss"] += 1
         out = out_before + buf.getvalue()
         err = err_before + err_buf.getvalue()
         sys.stderr.write(err)
@@ -501,6 +523,21 @@ class Corpus:
                 print(f"warning: dbc-tools cache: could not write {path.name}: {exc}", file=sys.stderr)
         # The caller mutates `state` (it replays pending files on top); the blob on disk stays as written above.
         return state, out
+
+    def replay(
+        self, kind: str, params: object, stable: list[Path], volatile: list[Path], init: Callable[[], object],
+        step: Callable[[object, Path], object],
+    ) -> tuple[object, str]:
+        """`checkpointed` over `stable` and then `volatile` (the pending, custom and module files), remembered on disk
+        at both points. The whole list's snapshot (`kind` + `+second-pass`) answers a run whose files are all as the
+        last run saw them, or extends it when files were only appended; any other change (a pending file edited,
+        added among the others or removed) resumes from the `stable` snapshot, the same thing a run without this
+        level replays, and writes the whole-list snapshot again."""
+        def resume() -> tuple[object, str, int]:
+            state, out = self.checkpointed(kind, params, stable, init, step)
+            return state, out, len(stable)
+
+        return self.checkpointed(f"{kind}+second-pass", params, [*stable, *volatile], init, step, resume=resume)
 
     # -- lifecycle ------------------------------------------------------------------------------------------------
 
@@ -605,5 +642,22 @@ def checkpointed(
             state = step(state, path)
         return state
     state, out = corpus.checkpointed(kind, params, stable, init, step)
+    sys.stdout.write(out)
+    return state
+
+
+def replay(
+    kind: str, params: object, stable: list[Path], volatile: list[Path], init: Callable[[], object],
+    step: Callable[[object, Path], object],
+) -> object:
+    """`Corpus.replay` when active (printing the captured output); a plain replay of `stable` then `volatile`
+    otherwise. The loaders' "promoted prefix cached, the rest replayed on top" in one call. Returns the state."""
+    corpus = _ACTIVE
+    if corpus is None:
+        state = init()
+        for path in [*stable, *volatile]:
+            state = step(state, path)
+        return state
+    state, out = corpus.replay(kind, params, stable, volatile, init, step)
     sys.stdout.write(out)
     return state
