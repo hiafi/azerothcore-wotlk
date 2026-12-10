@@ -164,6 +164,50 @@ class CompositeIndexTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertEqual(self._replay(script, True), self._replay(script, False), script)
 
+    def test_index_kept_across_files_matches_a_fresh_one_per_file(self):
+        """`ReplayIndex` (one index for every file of a replay) against today's one index per file and against the
+        scan, row order included: a multi-row UPDATE that moves keys re-files its rows in the order it found them."""
+        rng = random.Random(23)
+
+        def replay(files: list[str], how: str) -> list:
+            rows: dict = {}
+            keep = sql_dump.ReplayIndex(COMPOSITE_KEYS)
+            for text in files:
+                if how == "kept":
+                    sql_dump.apply_composite_key_statements(
+                        rows, COMPOSITE_COLUMNS, COMPOSITE_KEYS, "t", text, replay_index=keep,
+                    )
+                elif how == "fresh":
+                    sql_dump.apply_composite_key_statements(rows, COMPOSITE_COLUMNS, COMPOSITE_KEYS, "t", text)
+                else:
+                    with mock.patch.object(sql_dump._KeyIndex, "lookup", lambda self, key: None), \
+                            mock.patch.object(sql_dump._KeyIndex, "pinned_rows", lambda self, pins: None), \
+                            mock.patch.object(sql_dump._KeyIndex, "candidates", lambda self, pins: None):
+                        sql_dump.apply_composite_key_statements(rows, COMPOSITE_COLUMNS, COMPOSITE_KEYS, "t", text)
+            return [(k, dict(v)) for k, v in rows.items()]
+
+        # A re-INSERT of a key the partial-key map already holds, then (next file) a move over that bucket: the bucket
+        # must still list the rows in dict order, as a map rebuilt for the second file would.
+        reinsert = [
+            "INSERT INTO `t` (`a`, `b`, `v`, `w`) VALUES (1, 1, 0, 0), (1, 2, 0, 0), (1, 3, 0, 0);\n"
+            "UPDATE `t` SET `v` = 3 WHERE `a` IN (1);\n"
+            "INSERT INTO `t` (`a`, `b`, `v`, `w`) VALUES (1, 1, 5, 5);",
+            "UPDATE `t` SET `a` = `a` | 8 WHERE `a` IN (1);",
+        ]
+        self.assertEqual([k for k, _ in replay(reinsert, "kept")], [(9, 1), (9, 2), (9, 3)])
+        self.assertEqual(replay(reinsert, "kept"), replay(reinsert, "fresh"))
+        for n in range(300):
+            files = []
+            for _ in range(rng.randint(2, 6)):
+                script = _composite_script(rng)
+                if rng.random() < 0.5:  # a partial-key UPDATE that moves every row it finds
+                    script += f"\nUPDATE `t` SET `a` = `a` | 8 WHERE `a` IN ({rng.randint(1, 4)});"
+                files.append(script)
+            with self.subTest(n=n):
+                kept = replay(files, "kept")
+                self.assertEqual(kept, replay(files, "fresh"), files)
+                self.assertEqual(kept, replay(files, "scan"), files)
+
     def test_index_matches_scan_with_preloaded_rows_missing_a_key_column(self):
         rows_a = {(1, 1): {"a": 1, "v": 0}, (2, 1): {"a": 2, "b": 1, "v": 0}}
         rows_b = {k: dict(v) for k, v in rows_a.items()}

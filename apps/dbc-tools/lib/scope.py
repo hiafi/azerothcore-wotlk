@@ -579,39 +579,42 @@ def _literal(token: str):
         return float(token)
 
 
+_SPLIT_STOPS: dict[str, re.Pattern] = {}
+
+
 def _split_top(text: str, sep: str = ",") -> list[str]:
-    """`text` split on `sep` outside parentheses and quotes."""
-    parts, depth, quote, cur, i = [], 0, None, [], 0
-    while i < len(text):
-        ch = text[i]
+    """`text` split on `sep` outside parentheses and quotes. Jumps from one character that can matter (a quote, a
+    backslash, a parenthesis, `sep`) to the next instead of walking every character (the drop guard splits every row
+    of every spell block: 16,000 rows a run)."""
+    stops = _SPLIT_STOPS.get(sep)
+    if stops is None:
+        stops = _SPLIT_STOPS[sep] = re.compile("[" + re.escape("\\'\"()" + sep) + "]")
+    parts, depth, quote, start, i, n = [], 0, None, 0, 0, len(text)
+    while True:
+        m = stops.search(text, i)
+        if m is None:
+            break
+        j = m.start()
+        ch = text[j]
+        i = j + 1
         if quote:
-            cur.append(ch)
-            if ch == "\\" and i + 1 < len(text):
-                cur.append(text[i + 1])
-                i += 2
-                continue
-            if ch == quote:
-                if i + 1 < len(text) and text[i + 1] == quote:
-                    cur.append(text[i + 1])
-                    i += 2
-                    continue
-                quote = None
+            if ch == "\\":
+                i = j + 2  # the escaped character, whatever it is
+            elif ch == quote:
+                if j + 1 < n and text[j + 1] == quote:
+                    i = j + 2  # a doubled quote stays inside the string
+                else:
+                    quote = None
         elif ch in "'\"":
             quote = ch
-            cur.append(ch)
         elif ch == "(":
             depth += 1
-            cur.append(ch)
         elif ch == ")":
             depth -= 1
-            cur.append(ch)
         elif ch == sep and depth == 0:
-            parts.append("".join(cur))
-            cur = []
-        else:
-            cur.append(ch)
-        i += 1
-    parts.append("".join(cur))
+            parts.append(text[start:j])
+            start = i
+    parts.append(text[start:])
     return parts
 
 

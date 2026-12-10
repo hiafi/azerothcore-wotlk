@@ -270,6 +270,98 @@ class CacheHardeningTest(CheckpointTest):
             sqlcorpus.deactivate()
 
 
+class SecondPassTest(unittest.TestCase):
+    """`Corpus.replay`: the promoted prefix (`stable`) and the pending files (`volatile`) each have a snapshot. Every
+    answer equals the plain replay of both lists; a run whose volatile files changed resumes from the stable one."""
+
+    write = CheckpointTest.write
+    files = CheckpointTest.files
+
+    def setUp(self):
+        CheckpointTest.setUp(self)
+        self.pending = self.root / "pending"
+        self.pending.mkdir()
+        self.write_pending("p1.sql", "INSERT INTO `t` VALUES (10);")
+        self.write_pending("p2.sql", "INSERT INTO `t` VALUES (20);")
+
+    def write_pending(self, name: str, text: str) -> Path:
+        path = self.pending / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def replay_once(self) -> tuple[list, str, _Replay, sqlcorpus.Corpus]:
+        replay = _Replay()
+        corpus = sqlcorpus.Corpus(self.cache, self.version)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            result, printed = corpus.replay(
+                "t", None, self.files(), sorted(self.pending.glob("*.sql")), replay.init, replay.step,
+            )
+        corpus.close()
+        return result, printed, replay, corpus
+
+    def test_unchanged_files_are_one_hit_that_reads_nothing(self):
+        first, printed_first, replay1, corpus1 = self.replay_once()
+        self.assertEqual([r["n"] for r in first], [1, 2, 10, 20])
+        self.assertEqual(replay1.steps, ["a.sql", "b.sql", "p1.sql", "p2.sql"])
+        self.assertEqual((corpus1.stats["miss"], corpus1.stats["resume"]), (1, 1))
+        second, printed_second, replay2, corpus2 = self.replay_once()
+        self.assertEqual(second, first)
+        self.assertEqual(printed_second, printed_first)
+        self.assertEqual(printed_second, "read a.sql\nread b.sql\nread p1.sql\nread p2.sql\n")
+        self.assertEqual((replay2.steps, replay2.inits), ([], 0))
+        self.assertEqual(corpus2.stats["hit"], 1)
+
+    def test_an_edited_pending_file_resumes_from_the_promoted_snapshot(self):
+        self.replay_once()
+        self.write_pending("p1.sql", "INSERT INTO `t` VALUES (11);")
+        result, printed, replay, corpus = self.replay_once()
+        self.assertEqual([r["n"] for r in result], [1, 2, 11, 20])
+        self.assertEqual(replay.steps, ["p1.sql", "p2.sql"])  # the promoted files come from their own snapshot
+        self.assertEqual(printed, "read a.sql\nread b.sql\nread p1.sql\nread p2.sql\n")
+        self.assertEqual((corpus.stats["hit"], corpus.stats["resume"]), (1, 1))
+        again, _printed, replay3, _corpus = self.replay_once()
+        self.assertEqual(again, result)
+        self.assertEqual(replay3.steps, [])
+
+    def test_a_pending_file_added_among_the_others_resumes(self):
+        self.replay_once()
+        self.write_pending("p15.sql", "INSERT INTO `t` VALUES (15);")  # sorts between p1 and p2
+        result, _printed, replay, _corpus = self.replay_once()
+        self.assertEqual([r["n"] for r in result], [1, 2, 10, 15, 20])
+        self.assertEqual(replay.steps, ["p1.sql", "p15.sql", "p2.sql"])
+
+    def test_a_pending_file_added_last_extends(self):
+        self.replay_once()
+        self.write_pending("p3.sql", "INSERT INTO `t` VALUES (30);")
+        result, _printed, replay, corpus = self.replay_once()
+        self.assertEqual([r["n"] for r in result], [1, 2, 10, 20, 30])
+        self.assertEqual(replay.steps, ["p3.sql"])
+        self.assertEqual(corpus.stats["extend"], 1)
+
+    def test_a_removed_pending_file_resumes(self):
+        self.replay_once()
+        (self.pending / "p2.sql").unlink()
+        result, _printed, replay, _corpus = self.replay_once()
+        self.assertEqual([r["n"] for r in result], [1, 2, 10])
+        self.assertEqual(replay.steps, ["p1.sql"])
+
+    def test_an_edited_promoted_file_replays_everything(self):
+        self.replay_once()
+        self.write("b.sql", "INSERT INTO `t` VALUES (5);")
+        result, _printed, replay, _corpus = self.replay_once()
+        self.assertEqual([r["n"] for r in result], [1, 5, 10, 20])
+        self.assertEqual(replay.steps, ["a.sql", "b.sql", "p1.sql", "p2.sql"])
+
+    def test_inactive_module_replay_is_the_plain_replay(self):
+        replay = _Replay()
+        with redirect_stdout(io.StringIO()):
+            result = sqlcorpus.replay(
+                "t", None, self.files(), sorted(self.pending.glob("*.sql")), replay.init, replay.step,
+            )
+        self.assertEqual([r["n"] for r in result], [1, 2, 10, 20])
+
+
 class FileIndexTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

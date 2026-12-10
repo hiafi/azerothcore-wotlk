@@ -950,7 +950,8 @@ def _print_replay_skips() -> None:
 
 def _cache_summary(corpus: sqlcorpus.Corpus) -> str:
     stats = corpus.stats
-    return f"{stats['hit']} hit, {stats['extend']} extended, {stats['miss']} miss, {stats['corrupt']} corrupt"
+    return (f"{stats['hit']} hit, {stats['extend']} extended, {stats.get('resume', 0)} resumed, {stats['miss']} miss, "
+            f"{stats['corrupt']} corrupt")
 
 
 def _apply_stale_overlay(stale_inputs: tuple, ids_cfg: dict) -> tuple[dict[str, list[int]], set[str]]:

@@ -440,5 +440,60 @@ class WholeFileTest(unittest.TestCase):
         self.assertEqual(scope.foreign_file_changes(old, new, "copies", own), [])
 
 
+
+def _split_top_reference(text: str, sep: str = ",") -> list[str]:
+    """`scope._split_top` as it was before the skip-ahead rewrite (character by character), the reference."""
+    parts, depth, quote, cur, i = [], 0, None, [], 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            cur.append(ch)
+            if ch == "\\" and i + 1 < len(text):
+                cur.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                if i + 1 < len(text) and text[i + 1] == quote:
+                    cur.append(text[i + 1])
+                    i += 2
+                    continue
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+            cur.append(ch)
+        elif ch == "(":
+            depth += 1
+            cur.append(ch)
+        elif ch == ")":
+            depth -= 1
+            cur.append(ch)
+        elif ch == sep and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    parts.append("".join(cur))
+    return parts
+
+
+class SplitTopTest(unittest.TestCase):
+    def test_matches_the_character_walk_on_random_text(self):
+        import random
+
+        rng = random.Random(7)
+        alphabet = ["a", "1", " ", ",", ";", "'", '"', "\\", "(", ")", "''", "\\'", "x,y", "-2.5"]
+        for n in range(3000):
+            text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 30)))
+            for sep in (",", ";"):
+                with self.subTest(n=n, sep=sep, text=text):
+                    self.assertEqual(scope._split_top(text, sep), _split_top_reference(text, sep))
+
+    def test_real_row_shape(self):
+        row = "1, 'Bob''s \\'axe\\', (heroic)', -2.5, \"q,r\", (1, 2), ''"
+        self.assertEqual(scope._split_top(row), _split_top_reference(row))
+        self.assertEqual(len(scope._split_top(row)), 6)
+
+
 if __name__ == "__main__":
     unittest.main()

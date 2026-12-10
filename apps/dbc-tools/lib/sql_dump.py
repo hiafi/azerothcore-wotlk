@@ -2074,6 +2074,52 @@ def _pop(rows: dict, key: tuple, index: "_KeyIndex | None") -> None:
 _MISSING = object()
 
 
+def _swap(mapping: dict[tuple, list[dict]], cols: tuple[str, ...], old: dict | None, new: dict, content: tuple) -> None:
+    """`new` into `mapping` under `content`; `old` (the row it replaced, if any) out of its bucket. Same values in
+    `cols`: `new` takes `old`'s slot."""
+    if old is not None:
+        old_content = tuple(old.get(c, _MISSING) for c in cols)
+        bucket = mapping.get(old_content)
+        if bucket:
+            for i, held in enumerate(bucket):
+                if held is old:
+                    if old_content == content:
+                        bucket[i] = new
+                        return
+                    del bucket[i]
+                    break
+    mapping.setdefault(content, []).append(new)
+
+
+class ReplayIndex:
+    """One `_KeyIndex` kept across every file of one replay (`apply_composite_key_statements(..., replay_index=)`),
+    instead of a new one per call that rebuilds its maps over every row at the file's first keyed WHERE (generate.py
+    spent minutes there: the spawn and trainer tables replay hundreds of files each). The index follows every change
+    the replay itself makes; a caller that changes `rows` itself between calls (deletes or edits rows, swaps a row
+    object, re-keys the dict) calls `invalidate()` or `replaced()` first. A different `rows` object (a snapshot loaded
+    from the cache) gets a fresh index."""
+
+    def __init__(self, key_columns: tuple[str, ...]):
+        self.key_columns = tuple(key_columns)
+        self._index: _KeyIndex | None = None
+
+    def for_rows(self, rows: dict, key_columns: tuple[str, ...]) -> "_KeyIndex":
+        if tuple(key_columns) != self.key_columns:
+            raise ValueError(f"ReplayIndex for {self.key_columns} used with key columns {tuple(key_columns)}")
+        if self._index is None or self._index.rows is not rows:
+            self._index = _KeyIndex(rows, self.key_columns)
+        return self._index
+
+    def invalidate(self) -> None:
+        if self._index is not None:
+            self._index.invalidate()
+
+    def replaced(self, rows: dict, old: dict, new: dict) -> None:
+        """The caller swapped `old` for `new` under the same dict key of `rows`."""
+        if self._index is not None and self._index.rows is rows:
+            self._index.replaced(old, new)
+
+
 class _KeyIndex:
     """Rows of a composite-key replay looked up by what they *contain* in the key columns.
 
@@ -2097,22 +2143,22 @@ class _KeyIndex:
     def replaced(self, old: dict | None, new: dict) -> None:
         """An INSERT stored `new` under a dict key, dropping `old` if that key held a row: keep the maps current instead
         of rebuilding them (a migration that INSERTs a creature and then UPDATEs it would otherwise rebuild per
-        pair)."""
-        if old is not None:
-            self.removed(old)
+        pair). `new` takes `old`'s place in its bucket when both hold the same values, as it takes the old row's place
+        in the dict, so a bucket lists its rows in dict order whether the map was built before or after the INSERT
+        (the index outlives a file when the caller keeps it, `ReplayIndex`)."""
         for cols, mapping in self._partial.items():
             content = tuple(new.get(c, _MISSING) for c in cols)
             if _MISSING in content:
                 self._partial = {}
                 break
-            mapping.setdefault(content, []).append(new)
+            _swap(mapping, cols, old, new, content)
         if self._map is None or _MISSING in self._map:
             return
         content = tuple(new.get(c, _MISSING) for c in self.key_columns)
         if _MISSING in content:
             self._map = {_MISSING: []}
         else:
-            self._map.setdefault(content, []).append(new)
+            _swap(self._map, self.key_columns, old, new, content)
 
     def removed(self, row: dict) -> None:
         """A DELETE dropped `row`: take it out of the maps instead of rebuilding them (a SmartAI file deletes and
@@ -2398,6 +2444,7 @@ def apply_composite_key_statements(
     table_name: str, sql_text: str, on_skip: Callable[[str], None] | None = None,
     fill_missing: bool = False, defaults: dict | None = None, source: str | None = None,
     int_columns: frozenset | None = None, after_statement: Callable[[], None] | None = None,
+    replay_index: ReplayIndex | None = None,
 ) -> None:
     """`apply_statements`'s composite-key cousin - see this section's module-level comment for why
     it exists. Handles exactly the statement shapes this repo's real migrations and `sql_out.py`'s
@@ -2438,14 +2485,17 @@ def apply_composite_key_statements(
     assignments to an existing one. An UPDATE that assigns a key column moves the row to its new key.
 
     `after_statement` is called after each statement on the table (applied or skipped), for a caller that follows
-    how a value changes statement by statement (`trainer_pricing`'s hand-written price)."""
+    how a value changes statement by statement (`trainer_pricing`'s hand-written price).
+
+    `replay_index` keeps the key index across calls on the same `rows` (see `ReplayIndex`); without it every call
+    builds its own."""
     pos = 0
     variables: dict = {}
     defaults = defaults or {}
     int_columns = int_columns or frozenset()
     layout = list(columns)
     case = _ColumnCase(columns)
-    index = _KeyIndex(rows, key_columns)
+    index = replay_index.for_rows(rows, key_columns) if replay_index is not None else _KeyIndex(rows, key_columns)
     while True:
         m = _next_statement(sql_text, pos, table_name, "IDUSATX")
         if m is None:

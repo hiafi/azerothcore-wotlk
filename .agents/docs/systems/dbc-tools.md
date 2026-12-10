@@ -571,17 +571,26 @@ Plan and review notes: `.agents/plans/dbc-tools-generate-speed/` (local).
   pickled to `var/dbc-tools-cache/<code version>/snap-*.bin` with the ordered `(path, content hash)` list it was built
   from, the loader code version and the parameters. It is used only when that list is a prefix of today's: files
   appended since extend it, anything else (edited, removed, inserted-before-the-end file, new code, a truncated or
-  garbled snapshot) rebuilds from scratch. `pending_db_world` and module SQL change every run and are replayed on top
-  each time; whatever a replay printed (stdout, stderr) is stored and printed again. Files are compared by content
-  hash (sha256), not mtime. Code version = `generate.CACHE_CODE_FILES` plus `item_lib/*.py`: edit a loader or parser
-  and the next run is cold (the previous version's directory is kept, older ones are deleted). `--rebuild-cache`
-  ignores the cache and rewrites it, `--no-cache` skips the disk (the in-process memo stays). Tests:
-  `lib/test_sqlcorpus_cache.py`.
-- **A new cached loader** = a `step(state, path)` function plus `sqlcorpus.checkpointed(kind, params, stable, init,
-  step)`, then replay the volatile (pending, module) files on the returned state yourself. `params` must name
-  everything the replay depends on besides the files (columns, key columns, flags). A projection
+  garbled snapshot) rebuilds from scratch. Whatever a replay printed (stdout, stderr) is stored and printed again.
+  Files are compared by content hash (sha256), not mtime, and named relative to the checkout, so a cache copied into
+  a worktree is used there.
+- **The second pass** (`Corpus.replay`, round 2: `.agents/plans/generate-speed-2/`): the pending, custom and module
+  files have their own snapshot (`<kind>+second-pass`) on top of the promoted one. A run whose second-pass files are all
+  as the last run saw them reads nothing; files appended at the end extend it; any other change (a new rev sorts among
+  the named revs and module files, so usually this) resumes from the promoted snapshot and replays the second pass,
+  which is what every run did before. The cache directory is about twice as large (~500 MB per code version). Code
+  version = `generate.CACHE_CODE_FILES` plus `item_lib/*.py`: edit a loader or parser and the next run is cold (the
+  previous version's directory is kept, older ones are deleted). `--rebuild-cache` ignores the cache and rewrites it,
+  `--no-cache` skips the disk (the in-process memo stays). Tests: `lib/test_sqlcorpus_cache.py`.
+- **A new cached loader** = a `step(state, path)` function plus `sqlcorpus.replay(kind, params, stable, volatile,
+  init, step)` (`trainer_state._split_stable` gives the two lists). `step` must be a pure function of the file's
+  content, its path and the code: the second pass is cached too. A composite-key replay passes one
+  `sql_dump.ReplayIndex` for all its files (see `trainer_state.load_replayed_table_rows`); a step that changes the rows
+  itself between files calls its `invalidate()` or `replaced()`. Hand the replay the corpus' own text: a slice or a
+  rewritten copy is a plain `str` without the head index, and the replay searches it with the regex again. `params`
+  must name everything the replay depends on besides the files (columns, key columns, flags). A projection
   (`load_table_rows(project=...)`) keeps a 150k-row dump out of the snapshot. `load_live_item_template_rows` calls
-  item-tools' overlay, which replays with this `sql_dump` through `sqlcorpus.checkpointed` (`item_lib/replay.py`):
+  item-tools' overlay, which replays with this `sql_dump` through `sqlcorpus.replay` (`item_lib/replay.py`):
   change `item_lib/` and re-run the harness.
 - **`--check --class NAME`** (`generate._run_scoped_check`) loads `source/classes/NAME` only and runs the same lint
   block (`_check_report`) over it, with the live state the DSL helpers need behind `lib/lazy.py`. It leaves out what

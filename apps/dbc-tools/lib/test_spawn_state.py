@@ -133,5 +133,76 @@ class ReplayTest(unittest.TestCase):
             spawn_state.load_spawn_state("pool_creature")
 
 
+def _rewrite_reference(text: str) -> str:
+    """`spawn_state._rewrite_double_quoted` before the skip-ahead rewrite (character by character): the reference."""
+    if '"' not in text:
+        return text
+    out: list[str] = []
+    i, n, start = 0, len(text), 0
+    while i < n:
+        ch = text[i]
+        if ch == "-" and text.startswith("--", i) or ch == "#":
+            j = text.find("\n", i)
+            i = n if j == -1 else j + 1
+            continue
+        if ch == "/" and text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j == -1 else j + 2
+            continue
+        if ch == "'":
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == "'":
+                    if i + 1 < n and text[i + 1] == "'":
+                        i += 2
+                        continue
+                    break
+                i += 1
+            i += 1
+            continue
+        if ch == '"':
+            j = i + 1
+            buf: list[str] = []
+            while j < n:
+                if text[j] == "\\" and j + 1 < n:
+                    buf.append(text[j:j + 2])
+                    j += 2
+                    continue
+                if text[j] == '"':
+                    if j + 1 < n and text[j + 1] == '"':
+                        buf.append('"')
+                        j += 2
+                        continue
+                    break
+                buf.append("''" if text[j] == "'" else text[j])
+                j += 1
+            out.append(text[start:i])
+            out.append("'" + "".join(buf) + "'")
+            i = start = j + 1
+            continue
+        i += 1
+    out.append(text[start:])
+    return "".join(out)
+
+
+class RewriteDoubleQuotedTest(unittest.TestCase):
+    def test_matches_the_character_walk_on_random_text(self):
+        import random
+
+        rng = random.Random(5)
+        alphabet = ['"', "'", "\\", "-", "--", "#", "/", "/*", "*/", "\n", "a", " ", '""', "''", "x;"]
+        for n in range(4000):
+            text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 40)))
+            with self.subTest(n=n, text=text):
+                self.assertEqual(spawn_state._rewrite_double_quoted(text), _rewrite_reference(text))
+
+    def test_a_text_with_nothing_to_rewrite_is_returned_itself(self):
+        text = "INSERT INTO `t` VALUES (1, 'say \"hi\"'); -- a \"note\"\n"
+        self.assertIs(spawn_state._rewrite_double_quoted(text), text)
+        self.assertEqual(spawn_state._rewrite_double_quoted('(1, "a\'b")'), "(1, 'a''b')")
+
 if __name__ == "__main__":
     unittest.main()

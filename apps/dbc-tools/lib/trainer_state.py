@@ -41,6 +41,8 @@ content itself.
 
 from __future__ import annotations
 
+import os
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -102,10 +104,62 @@ def update_files(promoted_dir: Path | None = None, pending_dir: Path | None = No
     `data/sql/archive/db_world` is not read: its files are older than the base dumps, which already hold them (the
     base dump's `updates` rows mark them applied). Raises `DuplicateUpdateName` where DBUpdater would.
     `promoted_dir` / `pending_dir` replace the two update directories (`state.py` keeps its own, which tests point
-    elsewhere)."""
-    released = sorted(_sql_tree(promoted_dir or PROMOTED_SQL_DIR), key=lambda p: p.name)
+    elsewhere).
+
+    Inside a `generate.py` run (an active corpus) the listing is remembered and reused while no directory it walks
+    has changed (every directory's mtime is part of the key, so a file added or removed anywhere lists again): the
+    loaders ask for it a few hundred times a run, and each walk built ~1,400 paths."""
+    roots = (promoted_dir or PROMOTED_SQL_DIR, pending_dir or PENDING_SQL_DIR, CUSTOM_SQL_DIR,
+             frozen_replay.FROZEN_ROOT, MODULES_DIR)
+    if sqlcorpus.active() is None:
+        return _list_update_files(*roots[:2])
+    stamps = _dir_stamps(roots)
+    key = (roots, stamps)
+    found = _update_files_memo.get(key)
+    if found is None:
+        found = _list_update_files(*roots[:2])
+        # A directory's mtime moves in coarse steps, so a file added just after it changed can leave it as it was:
+        # a listing taken while any directory is that fresh is not remembered.
+        fresh = time.time_ns() - _FRESH_NS
+        if all(mtime is not None and mtime < fresh for _path, mtime in stamps):
+            _update_files_memo[key] = found
+    return list(found)
+
+
+_update_files_memo: dict[tuple, list[Path]] = {}
+_FRESH_NS = 2_000_000_000
+sqlcorpus.register_reset(_update_files_memo.clear)
+
+
+def _dir_stamps(roots: tuple[Path, ...]) -> tuple:
+    """`(path, mtime_ns)` of every directory `update_files` walks (symlinks followed): the update directories, the
+    frozen root (and its `SLOT` files, which say where each frozen phase goes), the modules directory itself and each
+    module's `data/sql` tree (not the modules' source trees)."""
+    *sql_roots, frozen, modules = roots
+    sql_roots.append(frozen)
+    walk = list(sql_roots)
+    if modules.is_dir():
+        walk += [m / "data" / "sql" for m in sorted(modules.iterdir())]
+    stamps: list[tuple] = [(str(modules), _mtime(modules))]
+    for root in walk:
+        for dirpath, _dirnames, _files in os.walk(root, followlinks=True):
+            stamps.append((dirpath, _mtime(Path(dirpath))))
+    if frozen.is_dir():
+        stamps += [(str(slot), _mtime(slot)) for slot in sorted(frozen.glob("*/SLOT"))]
+    return tuple(stamps)
+
+
+def _mtime(path: Path) -> int | None:
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return None
+
+
+def _list_update_files(promoted_dir: Path, pending_dir: Path) -> list[Path]:
+    released = sorted(_sql_tree(promoted_dir), key=lambda p: p.name)
     second = sorted(
-        [*_sql_tree(pending_dir or PENDING_SQL_DIR), *_sql_tree(CUSTOM_SQL_DIR), *module_sql_files()],
+        [*_sql_tree(pending_dir), *_sql_tree(CUSTOM_SQL_DIR), *module_sql_files()],
         key=lambda p: p.name,
     )
     seen: dict[str, Path] = {}
@@ -184,12 +238,10 @@ def load_table_rows(table_name: str, project: tuple[str, ...] | None = None) -> 
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name))
-    rows = sqlcorpus.checkpointed(
-        "table_rows", (table_name, project), ([base_path] if base_path.is_file() else []) + stable, list, step,
+    return sqlcorpus.replay(
+        "table_rows", (table_name, project), ([base_path] if base_path.is_file() else []) + stable, volatile, list,
+        step,
     )
-    for path in volatile:
-        step(rows, path)
-    return rows
 
 
 # The statement words that can stand right before a table name, when the name is written without backticks.
@@ -250,7 +302,8 @@ def _migration_files_mentioning(table_name: str, loose: bool = False) -> list[Pa
 def _split_stable(files: list[Path]) -> tuple[list[Path], list[Path]]:
     """`files` (from `_migration_files_mentioning`) as `(promoted prefix, the rest)`. The promoted `db_world` files and
     the frozen inputs spliced among them are immutable history, so a replay of them can be cached
-    (`sqlcorpus.checkpointed`); pending and module files change from run to run and are replayed on top every time."""
+    (`sqlcorpus.checkpointed`); pending and module files change from run to run, so `sqlcorpus.replay` caches them
+    apart (a second snapshot, rebuilt from the first when any of them changed)."""
     n = 0
     while n < len(files) and (is_promoted(files[n]) or frozen_replay.is_frozen(files[n])):
         n += 1
@@ -286,12 +339,10 @@ def load_keyed_table_rows(table_name: str, columns: tuple[str, ...]) -> dict[int
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name, loose=True))
-    rows = sqlcorpus.checkpointed(
-        "keyed_rows", (table_name, tuple(columns)), ([base_path] if base_path.is_file() else []) + stable, dict, step,
+    return sqlcorpus.replay(
+        "keyed_rows", (table_name, tuple(columns)), ([base_path] if base_path.is_file() else []) + stable, volatile,
+        dict, step,
     )
-    for path in volatile:
-        step(rows, path)
-    return rows
 
 
 def load_replayed_table_rows(
@@ -352,23 +403,23 @@ def load_replayed_table_rows(
     defaults = sql_dump.parse_create_table_defaults(base_path, table_name) if base_path.is_file() else {}
     int_columns = sql_dump.parse_create_table_int_columns(base_path, table_name) if base_path.is_file() else None
 
+    replay_index = sql_dump.ReplayIndex(tuple(key_columns))  # one key index for the whole replay, not one per file
+
     def step(rows: dict[tuple, dict], path: Path) -> dict[tuple, dict]:
         text = sqlcorpus.read_text(path)
         sql_dump.apply_composite_key_statements(
             rows, columns, key_columns, table_name, text, reporter(path), fill_missing, defaults=defaults,
-            source=path.name, int_columns=int_columns,
+            source=path.name, int_columns=int_columns, replay_index=replay_index,
         )
         if path != base_path:
             _record_invisible(table_name, path, text, reporter(path))
         return rows
 
     stable, volatile = _split_stable(_migration_files_mentioning(table_name, loose=True))
-    rows = sqlcorpus.checkpointed(
+    rows = sqlcorpus.replay(
         "replayed_rows", (table_name, tuple(columns), tuple(key_columns), warn_skipped, fill_missing),
-        ([base_path] if base_path.is_file() else []) + stable, dict, step,
+        ([base_path] if base_path.is_file() else []) + stable, volatile, dict, step,
     )
-    for path in volatile:
-        step(rows, path)
     return list(rows.values())
 
 

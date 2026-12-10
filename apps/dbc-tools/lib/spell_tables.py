@@ -240,11 +240,10 @@ def load_generated_table_rows(table_name: str, key_columns: tuple[str, ...]) -> 
         return state
 
     stable, volatile = trainer_state._split_stable(trainer_state._migration_files_mentioning(table_name))
-    state = sqlcorpus.checkpointed(
-        "generated_rows", (table_name, tuple(key_columns), fallback_columns), stable, lambda: [{}, False], step,
+    state = sqlcorpus.replay(
+        "generated_rows", (table_name, tuple(key_columns), fallback_columns), stable, volatile, lambda: [{}, False],
+        step,
     )
-    for path in volatile:
-        step(state, path)
     return [] if state[1] else list(state[0].values())
 
 
@@ -882,7 +881,7 @@ def load_live_item_template_rows() -> dict[int, dict]:
     """Every live `item_template` row by entry: base dump plus every merged and pending migration (subdirectories
     included), the frozen phase 0 and module SQL, via apps/item-tools' `item_lib.overlay.resolve_current_rows()`
     (imported lazily - it lives outside this tool). The overlay replays with this tool's own `sql_dump` and, inside
-    a generate.py run, caches the promoted part through `sqlcorpus.checkpointed` like the other loaders."""
+    a generate.py run, caches both passes through `sqlcorpus.replay` like the other loaders."""
     import sys
 
     item_tools = str(trainer_state.REPO_ROOT / "apps" / "item-tools")
@@ -913,9 +912,7 @@ def load_generated_item_entries() -> list[dict]:
         return entries
 
     stable, volatile = trainer_state._split_stable(trainer_state._migration_files_mentioning("item_template"))
-    entries = sqlcorpus.checkpointed("generated_item_entries", None, stable, dict, step)
-    for path in volatile:
-        step(entries, path)
+    entries = sqlcorpus.replay("generated_item_entries", None, stable, volatile, dict, step)
     return list(entries.values())
 
 
@@ -1174,11 +1171,9 @@ def load_removed_keys(table_name: str, key_columns: tuple[str, ...]) -> set[tupl
         return state
 
     stable, volatile = trainer_state._split_stable(trainer_state._migration_files_mentioning(table_name))
-    state = sqlcorpus.checkpointed(
-        "removed_keys", (table_name, tuple(key_columns)), stable, lambda: [set(), False], step,
+    state = sqlcorpus.replay(
+        "removed_keys", (table_name, tuple(key_columns)), stable, volatile, lambda: [set(), False], step,
     )
-    for path in volatile:
-        step(state, path)
     return set() if state[1] else state[0]
 
 

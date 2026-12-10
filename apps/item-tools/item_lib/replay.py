@@ -174,7 +174,7 @@ def _names_in_effect(files: list[Path], names: tuple[str, ...]) -> dict[Path, st
 
 
 def _step(rows: dict, path: Path, name: str, names: tuple[str, ...], schema: Schema,
-          on_skip: Callable[[str, str], None] | None) -> dict:
+          on_skip: Callable[[str, str], None] | None, replay_index: sql_dump.ReplayIndex | None = None) -> dict:
     """Replays one file onto `rows` under `name` (the table's name when the file starts), switching to the new name
     at a `RENAME TABLE name TO ...`."""
     text = sqlcorpus.read_text(path)
@@ -186,19 +186,23 @@ def _step(rows: dict, path: Path, name: str, names: tuple[str, ...], schema: Sch
                 segments.append((name, text[pos:m.start()]))
                 pos = m.end()
                 name = m.group("new")
-    segments.append((name, text[pos:]))
+    # The whole file when nothing renamed the table: a slice is a plain `str`, which loses the corpus text's head
+    # index and makes the replay search the text with the regex again.
+    segments.append((name, text[pos:] if pos else text))
     for current, chunk in segments:
         if current not in chunk:
             continue
         report = (lambda s: on_skip(path.name, s)) if on_skip else None
         sql_dump.apply_composite_key_statements(
             rows, schema.columns, schema.key_columns, current, chunk, report, defaults=schema.defaults,
-            source=path.name, int_columns=schema.int_columns,
+            source=path.name, int_columns=schema.int_columns, replay_index=replay_index,
         )
         if path.parent != BASE_DIR:
             trainer_state._record_invisible(current, path, chunk, report)
     if path.parent != BASE_DIR and _sets_key(text, schema.key_columns):
         _rekey(rows, schema.key_columns)
+        if replay_index is not None:  # the dict's order changed: rebuild, so the buckets follow it again
+            replay_index.invalidate()
     return rows
 
 
@@ -219,22 +223,22 @@ def load_table(
     names = table_names(table)
     name_at = _names_in_effect(files, names)
 
+    replay_index = sql_dump.ReplayIndex(tuple(schema.key_columns))  # one key index for every file of the replay
+
     def step(rows: dict, path: Path) -> dict:
-        return _step(rows, path, name_at[path], names, schema, on_skip)
+        return _step(rows, path, name_at[path], names, schema, on_skip, replay_index)
 
     n = 0
     while n < len(files) and (files[n].parent == BASE_DIR or _is_stable(files[n])):
         n += 1
     if applied is None and on_skip is None:
-        rows = sqlcorpus.checkpointed(
-            "item_tools_rows", (table, schema.key_columns, schema.columns, names), files[:n], dict, step,
+        rows = sqlcorpus.replay(
+            "item_tools_rows", (table, schema.key_columns, schema.columns, names), files[:n], files[n:], dict, step,
         )
     else:  # the check: never from (or into) the cache, since `applied` / `on_skip` are not part of its key
         rows = {}
-        for path in files[:n]:
+        for path in files:
             step(rows, path)
-    for path in files[n:]:
-        step(rows, path)
     columns = final_columns(table, files, names)
     for row in rows.values():
         for column in columns:
@@ -284,7 +288,8 @@ def session(cache: bool = False):
     webui, a test), one is activated for the block and dropped after it, so its file texts and statement indexes do
     not stay in memory. `cache` also keeps each table's replay of the immutable files (base dump, promoted, frozen)
     on disk under `var/item-tools-cache/` (dbc-tools' snapshot cache: keyed by the files' content hashes and
-    `cache_version()`), so only pending and module SQL is replayed after the first load. Inside a dbc-tools run the
+    `cache_version()`), and the pending and module SQL on top of it, replayed again only when one of those files
+    changed. Inside a dbc-tools run the
     active corpus is used as it is. Yields the skip log position at the start, for `warn_skips(since=...)`; skips
     recorded in the block are kept after it (the corpus' reset would otherwise clear them)."""
     if sqlcorpus.active() is not None:

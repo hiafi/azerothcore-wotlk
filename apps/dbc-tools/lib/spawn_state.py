@@ -71,20 +71,30 @@ def spawn_mask(row: dict) -> int:
 # Text normalisation
 
 
+_REWRITE_STOP_RE = re.compile(r"""--|[#'"]|/\*""")
+
+
 def _rewrite_double_quoted(text: str) -> str:
     """Every double-quoted string literal outside comments and single-quoted strings, written single-quoted (with
-    `'` doubled and `""` undoubled). Returns `text` itself when it holds no double quote."""
+    `'` doubled and `""` undoubled). Returns `text` itself when it holds no such literal (a double quote only inside
+    single-quoted strings or comments, as in the generated revs' tooltips), so a corpus text keeps its head index.
+    Jumps between the characters that can start a comment or a string instead of walking every character."""
     if '"' not in text:
         return text
     out: list[str] = []
     i, n, start = 0, len(text), 0
+    stop = _REWRITE_STOP_RE.search
     while i < n:
+        m = stop(text, i)
+        if m is None:
+            break
+        i = m.start()
         ch = text[i]
-        if ch == "-" and text.startswith("--", i) or ch == "#":
+        if ch == "-" or ch == "#":
             j = text.find("\n", i)
             i = n if j == -1 else j + 1
             continue
-        if ch == "/" and text.startswith("/*", i):
+        if ch == "/":
             j = text.find("*/", i + 2)
             i = n if j == -1 else j + 2
             continue
@@ -102,27 +112,27 @@ def _rewrite_double_quoted(text: str) -> str:
                 i += 1
             i += 1
             continue
-        if ch == '"':
-            j = i + 1
-            buf: list[str] = []
-            while j < n:
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
+        # ch == '"'
+        j = i + 1
+        buf: list[str] = []
+        while j < n:
+            if text[j] == "\\" and j + 1 < n:
+                buf.append(text[j:j + 2])
+                j += 2
+                continue
+            if text[j] == '"':
+                if j + 1 < n and text[j + 1] == '"':
+                    buf.append('"')
                     j += 2
                     continue
-                if text[j] == '"':
-                    if j + 1 < n and text[j + 1] == '"':
-                        buf.append('"')
-                        j += 2
-                        continue
-                    break
-                buf.append("''" if text[j] == "'" else text[j])
-                j += 1
-            out.append(text[start:i])
-            out.append("'" + "".join(buf) + "'")
-            i = start = j + 1
-            continue
-        i += 1
+                break
+            buf.append("''" if text[j] == "'" else text[j])
+            j += 1
+        out.append(text[start:i])
+        out.append("'" + "".join(buf) + "'")
+        i = start = j + 1
+    if not out:
+        return text
     out.append(text[start:])
     return "".join(out)
 
@@ -216,15 +226,29 @@ def _columns(table: str) -> list[str]:
     return ["id" if c == "id1" else c for c in columns]
 
 
-def _project(state: SpawnState) -> None:
-    for key, row in list(state.rows.items()):
-        if len(row) > len(KEPT_COLUMNS) or any(c not in KEPT_COLUMNS for c in row):
-            state.rows[key] = {c: row[c] for c in KEPT_COLUMNS if c in row}
+_KEPT = frozenset(KEPT_COLUMNS)
+
+
+def _project(state: SpawnState, replay_index: sql_dump.ReplayIndex | None = None) -> None:
+    """Every row down to `KEPT_COLUMNS` (a new dict for each row holding another column; the others are left as they
+    are). Runs after every file over every row, so the test is the set's own `issuperset` (a row's keys are distinct,
+    so it is true exactly when the row holds no other column)."""
+    rows = state.rows
+    kept = _KEPT.issuperset
+    if all(map(kept, rows.values())):
+        return
+    for key, row in list(rows.items()):
+        if not kept(row):
+            projected = {c: row[c] for c in KEPT_COLUMNS if c in row}
+            rows[key] = projected
+            if replay_index is not None:
+                replay_index.replaced(rows, row, projected)
 
 
 def make_step(table: str, base_path: Path):
     columns = tuple(_columns(table))
     key = ("guid",)
+    replay_index = sql_dump.ReplayIndex(key)  # one key index for every file of the replay
 
     def step(state: SpawnState, path: Path) -> SpawnState:
         raw = sqlcorpus.read_text(path)
@@ -235,18 +259,25 @@ def make_step(table: str, base_path: Path):
 
         spans = _guidless_spans(text, table) if path != base_path else []
         if not spans:
-            sql_dump.apply_composite_key_statements(state.rows, columns, key, table, text, report)
+            sql_dump.apply_composite_key_statements(
+                state.rows, columns, key, table, text, report, replay_index=replay_index,
+            )
         else:
             last = 0
             for span in spans:
                 variables = _variables_before(text, span[0])
                 chunk = _prefix(_variables_before(text, last)) + text[last:span[0]]
-                sql_dump.apply_composite_key_statements(state.rows, columns, key, table, chunk, report)
+                sql_dump.apply_composite_key_statements(
+                    state.rows, columns, key, table, chunk, report, replay_index=replay_index,
+                )
                 _apply_guidless(state, table, path, text, span, variables)
+                replay_index.invalidate()  # it deleted and edited rows behind the index's back
                 last = span[1]
             chunk = _prefix(_variables_before(text, last)) + text[last:]
-            sql_dump.apply_composite_key_statements(state.rows, columns, key, table, chunk, report)
-        _project(state)
+            sql_dump.apply_composite_key_statements(
+                state.rows, columns, key, table, chunk, report, replay_index=replay_index,
+            )
+        _project(state, replay_index)
         return state
 
     return step
@@ -254,15 +285,10 @@ def make_step(table: str, base_path: Path):
 
 def load_spawn_state(table: str) -> SpawnState:
     """The replayed spawns of `table` ("creature" or "gameobject"); the promoted prefix is cached on disk like every
-    other loader (`sqlcorpus.checkpointed`), pending and module files are replayed on top each run."""
+    other loader (`sqlcorpus.replay`), and so is the pending, custom and module pass on top of it."""
     if table not in SPAWN_TABLES:
         raise ValueError(f"load_spawn_state: {table!r} is not one of {SPAWN_TABLES}")
     base_path = trainer_state.BASE_SQL_DIR / f"{table}.sql"
     step = make_step(table, base_path)
     stable, volatile = trainer_state._split_stable(trainer_state._migration_files_mentioning(table))
-    state = sqlcorpus.checkpointed(
-        "spawn_state", (table, KEPT_COLUMNS), [base_path, *stable], SpawnState, step,
-    )
-    for path in volatile:
-        step(state, path)
-    return state
+    return sqlcorpus.replay("spawn_state", (table, KEPT_COLUMNS), [base_path, *stable], volatile, SpawnState, step)
