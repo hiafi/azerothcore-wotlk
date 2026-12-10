@@ -326,6 +326,11 @@ namespace
         CHECK(Has(text, "bool const mustMeet = dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd;"));
         CHECK(Has(text, "            if (mustMeet)\n                ref.MustMeet();"));
         CHECK(Near(Tune::kSeedMustMeetYd, 8.f));
+        // CLEAR4: a dreamer's seeds are placed nearest first (the claim group serves the lowest id first)
+        std::size_t const entered = text.find("void OnDreamerEntered(Player* dreamer)");
+        CHECK(entered != std::string::npos);
+        CHECK(text.find("std::stable_sort(spots.begin(), spots.end()", entered) < text.find("PlaceSeed(dreamer, at)",
+            entered));
         // R-C4 B (CLEAR3): sprouts landing together share one volley
         CHECK(Tune::kSproutVolleyShareMs == 1000);
         CHECK(Has(text, "if (l.sprout && _now < _sproutVolleyUntil)"));

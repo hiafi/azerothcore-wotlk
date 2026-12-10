@@ -1030,7 +1030,14 @@ private:
         if (!dreamer)
             return;
         ++_dreamersTotal;
-        std::vector<Position> const spots = SeedSpots(SeedLayoutFor(_heroic), dreamer);
+        std::vector<Position> spots = SeedSpots(SeedLayoutFor(_heroic), dreamer);
+        // R-C4 A follow-up (CLEAR4): the seeds are one exclusive claim group served lowest id first, so place them
+        // nearest the dreamer first; a far seed placed first held his one claim while his near MustMeet seeds were
+        // left (tr-20261210-184527-1: must=2 and 3, no stomps).
+        std::stable_sort(spots.begin(), spots.end(), [dreamer](Position const& a, Position const& b)
+        {
+            return dreamer->GetExactDist2d(a) < dreamer->GetExactDist2d(b);
+        });
         uint32 placed = 0;
         uint32 mustMeet = 0;    // R-C4 A: placed within kSeedMustMeetYd of the dreamer
         for (Position const& at : spots)
