@@ -151,8 +151,23 @@ void WorldSession::HandleClientExtHelloOpcode(WorldPacket& recvData)
     if (!sWorld->getBoolConfig(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS))
         return;
 
-    _familySpellModsClient = (features & ClientExtensions::FEATURE_FAMILY_SPELLMODS) != 0;
+    // Only protocol version 1 is spoken. A client of another version gets stock packets, as if it never said hello.
+    if (extVersion != ClientExtensions::SERVER_EXT_VERSION)
+    {
+        LOG_INFO("network", "CMSG_EXT_HELLO from account {}: unsupported extension version {}, ignored", GetAccountId(),
+            extVersion);
+        return;
+    }
 
+    // Every loading screen says hello again. A marked session already has the full state and has mirrored every change
+    // since (the client only drops its state at login, which starts an unmarked session), so a repeat sends nothing and
+    // can never unmark the session.
     if (_familySpellModsClient)
-        ClientExtensions::SendFullSpellMods(_player);
+        return;
+
+    if (!(features & ClientExtensions::FEATURE_FAMILY_SPELLMODS))
+        return;
+
+    _familySpellModsClient = true;
+    ClientExtensions::SendFullSpellMods(_player);
 }
