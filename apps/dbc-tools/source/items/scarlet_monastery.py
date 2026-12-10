@@ -30,19 +30,20 @@ models an existing shape, name order as below, stat types in parentheses):
   - "Dodge/Versatility (Any)"   secondary, Even pair (13, 23), no rule (the rule-free copy of 87, like 89
                                 Dodge/Mastery (Any)): Deadman's Hand, which has no primary
 
-**Kept stock effects**: Ravager's Chance on hit (Bladestorm 9632, `keep_spells=True`: its only slot) and Deadman's
-Hand's Equip (27867, `keep_spells=True`: its only slot). The Dog Whistle's Use (9515) is named with `spells=` instead:
-the stock row carries `spellcharges -3` (a consumable that is used up) and the trinket must not be, so the slot is
-rewritten with a 2 minute cooldown (designer ruling A3, 2026-11-20; stock 10 minutes), the stock 1 minute category
-cooldown (24) and no charges. Every other stock
-spell slot (Loksey's Training Stick Attack Power 14049, Gauntlets of Divinity Attack Power 15807, Branded Leather
+**Kept stock effects**: Ravager's Chance on hit (Bladestorm 9632, `keep_spells=True`: its only slot). The Dog
+Whistle's Use (9515) is named with `spells=` instead: the stock row carries `spellcharges -3` (a consumable that is
+used up) and the trinket must not be, so the slot is rewritten with a 2 minute cooldown (designer ruling A3,
+2026-11-20; stock 10 minutes), the stock 1 minute category cooldown (24) and no charges. Every other stock spell slot (Loksey's Training Stick Attack Power 14049, Gauntlets of Divinity Attack Power 15807, Branded Leather
 Bracers' flat slot) folds into the budget (`absorbed_spell_slots`), as the list's stats-only lines ask. The stock
 spells are the same on every tier (they are not declared in source/items, so they cannot scale); each effect item pays
 0.7 of the budget (docs/archive/itemization-changes.md section 3), the default for an item with an effect.
 
 **New effect** (healer trinket effects, 2026-12-09, user pick A): Whitemane's Vigil Candle's Use (a vigil on an ally:
 the first blow that would kill them leaves them at 1 health, then heals them), `spells=` naming
-scarlet_monastery_effects.py's 212024 with `scale="budget"`; it pays the 0.7 effect discount on every tier.
+scarlet_monastery_effects.py's 212024 with `scale="budget"`; it pays the 0.7 effect discount on every tier. Deadman's
+Hand's Use (tank trinket effects, 2026-12-10, user pick A: for 10 sec, enemies that strike you in melee attack 20%
+slower for 8 sec) replaces its stock Equip (27867, Freeze, a root that does nothing to a boss): `spells=` naming
+scarlet_monastery_effects.py's 212026, no scale (a percent and times), the same 0.7 discount.
 
 **Type and slot changes**: Gauntlets of Divinity mail -> plate (`subclass=4`, `Material=6`, display unchanged, the
 Deathdealer Breastplate precedent: the dungeon's Plate Intellect piece). The Dog Whistle becomes a trinket (class 4,
@@ -64,7 +65,7 @@ Stock resistances and random properties: none of the stock items on this list ca
 from lib.dsl.items import Quality, Socket, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
-from .scarlet_monastery_effects import whitemanes_vigil_212024
+from .scarlet_monastery_effects import deadmans_hand_212026, whitemanes_vigil_212024
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -228,10 +229,12 @@ item("sm_illusionary_rod", base=7713, ladder=VANILLA_DUNGEON,
 item("sm_hypnotic_blade", base=7714, ladder=VANILLA_DUNGEON,
      primary="Intellect (Solo)", secondary="Haste (Solo)", budget_mult=CASTER_MAIN_HAND_MULT)
 # Stock Epic: Rare on Normal. The stock row is a ring; the doc lists a trinket (review M1, designer 2026-11-20), so
-# every tier is InventoryType 12. Dodge and Versatility and no primary; keeps its Equip (Freeze, 27867: a chance to freeze
-# the attacker).
-item("sm_deadmans_hand", base=34227, quality=RARE, keep_spells=True, ladder=VANILLA_DUNGEON,
-     primary=None, secondary="Dodge/Versatility (Any)", primary_share=0, InventoryType=INVTYPE_TRINKET)
+# every tier is InventoryType 12. Dodge and Versatility and no primary. Use: for 10 sec, enemies that strike you in
+# melee attack 20% slower for 8 sec (scarlet_monastery_effects.py, tank trinket effects; replaces the stock Equip 27867,
+# Freeze). Percents and times only, so no scale.
+item("sm_deadmans_hand", base=34227, quality=RARE, ladder=VANILLA_DUNGEON,
+     primary=None, secondary="Dodge/Versatility (Any)", primary_share=0, InventoryType=INVTYPE_TRINKET,
+     spells=(use_spell(deadmans_hand_212026),))
 item("sm_arcanists_cord", name="Arcanist's Cord", like=14217, ilvl=38, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Intellect (Solo)", secondary="Haste/Versatility")
 item("sm_totem_of_righteous_fire", name="Totem of Righteous Fire", like=22395, ilvl=38, bonding=BOP,

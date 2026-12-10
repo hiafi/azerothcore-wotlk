@@ -40,7 +40,8 @@ General Drakkisath
   206810  The Humbler             mace, Equip: a passive PROC_TRIGGER_SPELL aura. Landed melee hits (auto attacks and
                                   melee-class spells), 15%, casts 206811 on the target. Data only.
   206811  Humbled                 the debuff: -5% damage done, all schools, 8 sec.
-  206812-206829  spare
+  206812-206813  Heart of the Scale (blackrock_spire_effects.py)
+  206814-206829  spare
 
 Chances, durations, the 4 sec lockout, radii and the hit-based proc flags are proposals waiting for the designer
 (STAGE-BRS report, designer questions). None of the looks were checked in game.

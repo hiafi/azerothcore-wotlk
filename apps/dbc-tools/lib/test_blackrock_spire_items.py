@@ -45,6 +45,7 @@ SCRIPT = MODULE_DIR / "hard_mode_items.cpp"
 (WAR_HORN, WAR_CRY, WARD, WARD_BUFF, SHARDSTAFF, STOLEN_POWER, TROPHY, MARK, CHAMPIONS_TROPHY, ORDERS, HUMBLER,
  HUMBLED) = range(206800, 206812)
 RESERVATION = range(206800, 206830)
+HARD_MODE = range(WAR_HORN, HUMBLED + 1)  # 206812-206813: the list's Heart of the Scale (test_tank_trinket_effects.py)
 
 HARD_MODE_KEYS = ("brs_bloodaxe_war_horn", "brs_ward_of_the_three_tribes", "brs_shardstaff_of_stolen_power",
                   "brs_trophy_of_the_champion", "brs_orders_of_the_general", "brs_the_humbler")
@@ -163,9 +164,9 @@ JEWELRY = {"brs_talisman_of_evasion", "brs_rosewine_circle", "brs_halycons_spike
 PRIMARYLESS_TRINKETS = {"brs_smolderwebs_eye", "brs_heart_of_the_scale", "brs_bloodaxe_war_horn",
                         "brs_trophy_of_the_champion"}
 KEPT_EFFECTS = {"brs_keris_of_zulserak", "brs_venomspitter", "brs_smolderwebs_eye", "brs_chillpike",
-                "brs_heart_of_wyrmthalak", "brs_mark_of_the_dragon_lord", "brs_heart_of_the_scale",
-                "brs_blackhand_doomsaw", "brs_felstriker", "brs_seeping_willow", "brs_blackblade_of_shahram",
-                "brs_draconic_infused_emblem"}
+                "brs_heart_of_wyrmthalak", "brs_mark_of_the_dragon_lord", "brs_blackhand_doomsaw", "brs_felstriker",
+                "brs_seeping_willow", "brs_blackblade_of_shahram", "brs_draconic_infused_emblem"}
+# Heart of the Scale's stock Use (17275) gave way to its own (tank trinket effects, test_tank_trinket_effects.py).
 # Stock resistances and random properties cleared on every tier.
 CLEARED = {
     "brs_wolfshear_leggings": {"nature_res": 0}, "brs_wildfire_cape": {"fire_res": 0},
@@ -200,7 +201,7 @@ class BlackrockSpireItemsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reg = _load_items_registry()
-        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
+        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in HARD_MODE}
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"].startswith("brs_")}
 
     # --- the list ------------------------------------------------------------------------------------------------
@@ -344,7 +345,7 @@ class BlackrockSpireItemsTest(unittest.TestCase):
     def test_every_binding_is_a_registered_script(self):
         registered = set(re.findall(r"RegisterSpellScript\((\w+)\)", SCRIPT.read_text()))
         bound = {(int(r["spell_id"]), r["ScriptName"]) for r in self.reg.spell_script_names
-                 if int(r["spell_id"]) in RESERVATION}
+                 if int(r["spell_id"]) in HARD_MODE}
         self.assertEqual(bound, {
             (WARD, "spell_brs_ward_of_the_three_tribes"), (MARK, "spell_brs_champions_mark"),
         })
@@ -379,7 +380,7 @@ class BlackrockSpireItemsTest(unittest.TestCase):
                 self.assertNotIn(effect["type"], (2, 10, 31, 58), spell_id)  # damage, heal, weapon damage
                 self.assertFalse(effect.get("_potency"), spell_id)
                 self.assertNotEqual(effect.get("apply_aura"), 69, spell_id)  # absorb
-        self.assertEqual({int(r["entry"]) for r in self.reg.spell_bonus_data if int(r["entry"]) in RESERVATION}, set())
+        self.assertEqual({int(r["entry"]) for r in self.reg.spell_bonus_data if int(r["entry"]) in HARD_MODE}, set())
 
     def test_tooltips(self):
         for spell_id, spell in self.spells.items():
@@ -441,7 +442,7 @@ class BlackrockSpireItemsTest(unittest.TestCase):
         self.assertEqual((orders["duration_ms"], orders["cooldown_ms"]), (8000, 120000))
 
     def test_proc_rows(self):
-        procs = {int(r["SpellId"]): r for r in self.reg.spell_procs if int(r["SpellId"]) in RESERVATION}
+        procs = {int(r["SpellId"]): r for r in self.reg.spell_procs if int(r["SpellId"]) in HARD_MODE}
         self.assertEqual(set(procs), {SHARDSTAFF, TROPHY, HUMBLER})
         shardstaff = procs[SHARDSTAFF]
         self.assertEqual(shardstaff["HitMask"], 0x2)  # critical hits only

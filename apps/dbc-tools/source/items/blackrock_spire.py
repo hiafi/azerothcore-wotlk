@@ -33,9 +33,12 @@ file; each models an existing Even pair, name order as below, stat types in pare
 
 **Kept stock effects** (`keep_spells=True`, the list's "keeps ..."): Numbing Pain (Keris of Zul'Serak), the poison
 (Venomspitter, Smolderweb's Eye), Frost Blast (Chillpike), Flame Lash (Heart of Wyrmthalak), the Mark of the Dragon
-Lord and Heart of the Scale Uses, Wound (Blackhand Doomsaw), Felstriker, Seeping Willow's cloud, Shahram (Blackblade)
+Lord Use, Wound (Blackhand Doomsaw), Felstriker, Seeping Willow's cloud, Shahram (Blackblade)
 and Chromatic Infusion (Draconic Infused Emblem). Their effect costs 0.7 of the budget like any effect item
-(docs/archive/itemization-changes.md section 3).
+(docs/archive/itemization-changes.md section 3). Heart of the Scale's stock Use (17275, +20 Fire resistance and 20
+Fire damage to melee attackers) was kept until the tank trinket effects (2026-12-10, user pick A) replaced it with
+blackrock_spire_effects.py's 206812 (`spells=`, `scale="budget"`: a fire burn on melee attackers and armor, both
+growing with the tier), at the same 0.7 discount.
 The stock spells are the same on every tier (they are not declared in source/items,
 so they cannot scale). Finkle's Skinner keeps only its Skinning bonus (16718): `spells=` names that one stock spell, so
 its other stock line (Beast Slaying, 18067) is dropped rather than kept (`keep_spells` is all or nothing). Every other
@@ -65,6 +68,7 @@ except the two trinkets. Nothing there scales by item level (every number is a p
 
 from lib.dsl.items import Quality, Socket, equip_spell, item, use_spell
 
+from .blackrock_spire_effects import heart_of_the_scale_206812
 from .blackrock_spire_hard_mode_effects import (
     bloodaxe_war_horn_206800,
     orders_of_the_general_206809,
@@ -229,9 +233,11 @@ item("brs_heart_of_wyrmthalak", base=22321, ladder=VANILLA_DUNGEON, keep_spells=
 # Stock epic, Rare on Normal. Keeps its mana shield Use (17252).
 item("brs_mark_of_the_dragon_lord", base=13143, quality=RARE, ladder=VANILLA_DUNGEON, keep_spells=True,
      primary=None, secondary="Mastery/Proc", primary_share=0)
-# Keeps its fire shield Use (17275); a tank trinket with no primary.
-item("brs_heart_of_the_scale", base=13164, ladder=VANILLA_DUNGEON, keep_spells=True,
-     primary=None, secondary="Parry/Versatility (Any)", primary_share=0)
+# A tank trinket with no primary. Use: for 12 sec melee attackers take Fire damage and your armor rises
+# (blackrock_spire_effects.py, tank trinket effects; replaces the stock 17275).
+item("brs_heart_of_the_scale", base=13164, ladder=VANILLA_DUNGEON,
+     primary=None, secondary="Parry/Versatility (Any)", primary_share=0,
+     spells=(use_spell(heart_of_the_scale_206812, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Pyroguard Emberseer (stock item level 61)

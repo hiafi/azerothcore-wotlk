@@ -57,6 +57,11 @@ other user of 13494 and 11826, and every tier carries the same stock spell and t
 Every stock stat spell slot folds into the budget (`absorbed_spell_slots`, the default): Spidertank Oilrag's and
 Gnomebot Operating Boots' Increased Mana Regen (21361, 21618, the dead MP5). No other stock row carries a spell slot.
 
+**New effect** (tank trinket effects, 2026-12-10, user pick A): Ringside Bell's Equip, "Saved by the Bell" (when a hit
+leaves you below 35% health, a shield absorbs damage for 10 sec, once a minute), `spells=` naming
+gnomeregan_effects.py's 214248 with `scale="budget"`; it pays the 0.7 effect discount on every tier and shares one
+unique-equipped limit category across its tiers.
+
 **Moves and stat changes.** Every doc stat has a point on every tier (tested on the materialized rows). The stock rows
 lose their dead stats (Spell Power, MP5, Spirit on a ring, a primary on a ring: the shape replaces them), the random
 properties of Emissary Cuffs (1072), Charged Gear (3481) and the Gnomeregan Amulet (3506) (`RandomProperty=0`), and the
@@ -87,8 +92,9 @@ those takes Haste or Crit. Picks, one per boss (the Ambassador's rare holds none
     Mekgineer Thermaplugg   Mekgineer's Blast Visor (Plate Tank head)            blue   +4 Dodge
 """
 
-from lib.dsl.items import NEW_ITEM_LEVEL_GAP, Quality, Socket, item, use_spell
+from lib.dsl.items import NEW_ITEM_LEVEL_GAP, Quality, Socket, equip_spell, item, use_spell
 
+from .gnomeregan_effects import ringside_bell_214248
 from .ladders import VANILLA_DUNGEON
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
@@ -267,9 +273,11 @@ item("gnomer_grease_monkeys_jerkin", name="Grease Monkey's Jerkin", like=14562, 
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Haste/CDH")
 item("gnomer_piston_fist", name="Piston Fist", like=20954, ilvl=PUMMELER, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Agility (Solo)", secondary="Crit/Haste")
-# A tank trinket with no effect in the doc: no primary, Dodge and Versatility (the Deadman's Hand precedent).
+# A tank trinket: no primary, Dodge and Versatility (the Deadman's Hand precedent). Equip: when a hit leaves you below
+# 35% health, a shield absorbs damage for 10 sec, once a minute (gnomeregan_effects.py, tank trinket effects).
 item("gnomer_ringside_bell", name="Ringside Bell", like=21568, ilvl=PUMMELER, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary=None, secondary="Dodge/Versatility (Any)", primary_share=0)
+     primary=None, secondary="Dodge/Versatility (Any)", primary_share=0,
+     spells=(equip_spell(ringside_bell_214248, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Mekgineer Thermaplugg (item level 37: the four stock items')

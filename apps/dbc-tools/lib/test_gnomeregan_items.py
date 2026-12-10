@@ -753,9 +753,11 @@ class GnomereganItemsTest(unittest.TestCase):
 
     def test_kept_effects(self):
         """Seven stock effects are kept (the stock spells, same on every tier); the two stock stat spells fold into the
-        budget; no declaration writes its own spells."""
+        budget; besides the two stock Uses, only the Ringside Bell writes its own spell (tank trinket effects,
+        test_tank_trinket_effects.py)."""
         self.assertEqual({k for k, d in self.decls.items() if d.keep_spells}, set(KEPT_EFFECTS) - set(USE_COOLDOWNS))
-        self.assertEqual({k for k, d in self.decls.items() if d.spells is not None}, set(USE_COOLDOWNS))
+        self.assertEqual({k for k, d in self.decls.items() if d.spells is not None},
+                         set(USE_COOLDOWNS) | {"gnomer_ringside_bell"})
         for key in USE_COOLDOWNS:  # the stock spell and trigger, nothing scaled
             self.assertEqual(tuple((s.spell_id, int(s.trigger)) for s in self.decls[key].spells), KEPT_EFFECTS[key])
             self.assertTrue(all(s.scale is None and s.charges == 0 for s in self.decls[key].spells), key)
