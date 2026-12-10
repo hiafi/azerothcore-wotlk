@@ -587,6 +587,7 @@ class RazorfenKraulWarrensItemsTest(unittest.TestCase):
                 self.assertEqual(STOCK_ROWS[stock][1], STOCK_ROWS[stock][0] - 5, key)
         self.assertEqual({STOCK_ROWS[s][1] for _, (b, s, _) in LIST.items() if b == CHARLGA and s is not None},
                          {27, 30})
+
     def test_resolved_levels(self):
         """Each tier row: Normal at the rule's level (item level and required level) and Rare (Epic never on Normal);
         Heroic 66 and the three empowered steps Epic at required level 60; Bind on Pickup on every tier."""

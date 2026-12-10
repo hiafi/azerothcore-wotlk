@@ -10,7 +10,7 @@ All three are new items on the hard mode ladder (`vanilla_hard_mode`: 71 / 81 / 
 ladders.py), Bind on Pickup, unique-equipped across their tiers (automatic for an effect item: one limit category
 each), and pay 0.7 of the budget (the effect discount, the default). Keys `rfk_hm_` (HANDOFF section 3). The look of
 each is a stock item (`like=`, look only, verified live: class, subclass and slot match; none checked in game): a bone
-staff, a boar shield, a vial of blood.
+staff, a bristled shield, a vial of blood.
 
 Shapes are `item_shape.name` strings; every item also gets the budget's baseline Stamina, so only the primary and the
 secondaries are listed (Even shapes). No new shape: Crit/Haste, Block/Mastery and the Solo primaries are live. The Vial
@@ -51,7 +51,9 @@ HM_SOCKETED_THIN_MULT = 0.6       # a socketed hard mode shield with an effect (
 BOP = 1  # ITEM_BIND_ON_ACQUIRE: a new boss item binds when picked up, whatever the item it looks like does
 
 LOOK_CRYPTBONE_STAFF = 2013     # staff (2 / 10 / 17), a bone staff
-LOOK_SAVAGE_BOARS_GUARD = 10767  # shield (4 / 6 / 14), a boar's head shield
+# shield (4 / 6 / 14); boar bristles. Not Savage Boar's Guard 10767: the Razorfen Downs design alters it (m3 A,
+# 2026-12-10); no dungeon design lists this one
+LOOK_BRISTLEBARK_BUCKLER = 15894
 LOOK_DEMONS_BLOOD = 10779       # trinket (4 / 0 / 12), a vial of blood
 
 # --- Charlga Razorflank, The Plagued Well ----------------------------------------------------------------------------
@@ -64,7 +66,7 @@ item("rfk_hm_jawbone_of_the_risen_crone", name="Jawbone of the Risen Crone", lik
      spells=(equip_spell(jawbone_of_the_risen_crone_218690, scale="budget"),))
 # Shield, Equip: blocking may make you Swollen, larger with +5% damage done for 10 sec (a percent: one spell for every
 # tier). Strength, Block, Mastery. One blue socket, +4 Block (tank gear). The socketed shield's multiplier.
-item("rfk_hm_bulwark_of_the_boar_god", name="Bulwark of the Boar God", like=LOOK_SAVAGE_BOARS_GUARD, bonding=BOP,
+item("rfk_hm_bulwark_of_the_boar_god", name="Bulwark of the Boar God", like=LOOK_BRISTLEBARK_BUCKLER, bonding=BOP,
      ladder=VANILLA_HARD_MODE, primary="Strength (Solo)", secondary="Block/Mastery",
      budget_mult=HM_SOCKETED_THIN_MULT, sockets=(Socket.BLUE,), socket_bonus=BONUS_BLOCK_4,
      spells=(equip_spell(bulwark_of_the_boar_god_218692),))

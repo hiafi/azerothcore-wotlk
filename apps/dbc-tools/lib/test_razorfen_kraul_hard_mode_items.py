@@ -260,6 +260,13 @@ class RazorfenKraulHardModeItemsTest(unittest.TestCase):
             got = (int(donor["class"]), int(donor["subclass"]), int(donor["InventoryType"]))
             self.assertEqual(got, (item_class, subclass, inventory_type), key)
 
+    def test_the_bulwarks_look_is_no_altered_item(self):
+        # m3 A (user, 2026-12-10): Savage Boar's Guard 10767 is an Alter in the Razorfen Downs design, so its altered
+        # shield and this one would look alike; the Bulwark takes Bristlebark Buckler 15894 instead.
+        like = self.decls["rfk_hm_bulwark_of_the_boar_god"].like
+        self.assertNotEqual(like, 10767)
+        self.assertEqual(like, 15894)
+
     def test_names_are_free(self):
         """No other equippable item carries the three names. After the write run the pending SQL holds our own rows:
         the entries the lock mints for DOC_LIST are left out. The build's heroic trigger Vial of Tainted Blood (its own
@@ -436,10 +443,16 @@ class RazorfenKraulHardModeItemsTest(unittest.TestCase):
         self.assertTrue(int(self._raw(WELL)["AttributesEx2"]) & IGNORE_LINE_OF_SIGHT)  # the well's sight decides
         jawbone = self._script("spell_rfk_item_jawbone_of_the_risen_crone")
         check = jawbone.split("bool CheckProc", 1)[1].split("void HandleProc", 1)[0]
-        for rule in ("FirstRollOfCast(_rolled, eventInfo.GetProcSpell())", "MayOpenWell(NowMs(), _wellEndsMs)",
-                     "PayoutReaches(StateOf(wearer, victim))"):
-            self.assertIn(rule, check)
-        self.assertLess(check.index("FirstRollOfCast"), check.index("PayoutReaches"))  # a refused target never rolls
+        self.assertIn("JawboneRolls(_rolled, StampOf(eventInfo.GetProcSpell()), NowMs(), _wellEndsMs, "
+                      "StateOf(wearer, victim))", check)
+        # the filters run first, as the Flask's: a refused target never spends the cast's one roll (RKG-R m2); the
+        # host test's TestJawboneRollsOnce proves it on the pure rule
+        rolls = self.header.split("constexpr bool JawboneRolls(", 1)[1].split("\n    }\n", 1)[0]
+        for rule in ("MayOpenWell(nowMs, lastWellEndsMs)", "PayoutReaches(victim)", "TakeRoll(rolled, now)"):
+            self.assertIn(rule, rolls)
+        self.assertLess(rolls.index("MayOpenWell"), rolls.index("TakeRoll"))
+        self.assertLess(rolls.index("PayoutReaches"), rolls.index("TakeRoll"))
+        self.assertNotIn("FirstRollOfCast", self.source)
         handle = jawbone.split("void HandleProc", 1)[1]
         for rule in ("TierSpell(GetSpellInfo(), SPELL_TAINTED_WELL)",
                      "WellSpot const spot{ victim->GetPositionX(), victim->GetPositionY(), victim->GetPositionZ() }",
@@ -509,6 +522,9 @@ class RazorfenKraulHardModeItemsTest(unittest.TestCase):
                          AURA_IS_DEBUFF | NO_IMMUNITIES | NO_AURA_CANCEL)
         self.assertEqual(int(burn["_spell"].dispel), 0)                     # no dispel type
         self.assertTrue(int(self._raw(BURN)["AttributesEx2"]) & CANT_CRIT)
+        # physical (RKG-R M1): no partial resist roll and no school ward shrinks the tick (Unit::CalcAbsorbResist
+        # rolls resists for magic schools only); the percent tick runs no armor step
+        self.assertEqual(int(burn["school"]), int(School.NORMAL))
         tick = self._effect(BURN)
         self.assertEqual((burn["duration_ms"], tick["apply_aura"], tick["amplitude"], self._amount(BURN),
                           tick["implicit_target_a"]),
@@ -603,8 +619,8 @@ class RazorfenKraulHardModeItemsTest(unittest.TestCase):
 
     def test_host_test_covers_the_rules(self):
         text = HOST_TEST.read_text()
-        for name in ("TestIds", "TestTierIds", "TestOneRollPerCast", "TestPayoutTarget", "TestWellFilter",
-                     "TestWellSpotAndOneWell", "TestSwollen", "TestBurn"):
+        for name in ("TestIds", "TestTierIds", "TestOneRollPerCast", "TestPayoutTarget", "TestJawboneRollsOnce",
+                     "TestWellFilter", "TestOneWell", "TestSwollen", "TestBurn"):
             self.assertIn(f"    {name}();", text, name)
 
 

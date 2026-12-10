@@ -68,9 +68,11 @@ namespace RazorfenKraulHardModeItems
     {
         if (IsDeclared(spellId))
             return true;
+
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
             if (copy.copy == spellId)
                 return IsDeclared(copy.base);
+
         return false;
     }
 
@@ -80,6 +82,7 @@ namespace RazorfenKraulHardModeItems
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
             if (copy.copy == spellId)
                 return copy.base;
+
         return spellId;
     }
 
@@ -90,9 +93,11 @@ namespace RazorfenKraulHardModeItems
         std::size_t n = 0;
         if (n < cap)
             out[n++] = baseId;
+
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
             if (copy.base == baseId && n < cap)
                 out[n++] = copy.copy;
+
         return n;
     }
 
@@ -101,11 +106,12 @@ namespace RazorfenKraulHardModeItems
 
     // ----------------------------------------------------------------------------------------------------------------
     // One roll per cast (Systems.md section 5): every target a cast reaches raises its own proc event; the first one
-    // rolls, the others are refused. A cast is known by its Spell object, spell id and cast count (Spell::m_cast_count)
-    // and its moment: a delayed (traveling) spell's launch moment (Spell::GetDelayStart, the same for every target it
-    // reaches later), else the game time of the update the immediate spell hits in. An event without a spell has a
-    // null `spell`: every such event is its own attempt. The script records the stamp in DoCheckProc, which the engine
-    // runs before the chance roll and the internal cooldown's start (the Zul'Gurub CastStamp).
+    // that passes the effect's own rule rolls, the others are refused. A cast is known by its Spell object, spell id
+    // and cast count (Spell::m_cast_count) and its moment: a delayed (traveling) spell's launch moment
+    // (Spell::GetDelayStart, the same for every target it reaches later), else the game time of the update the
+    // immediate spell hits in. An event without a spell has a null `spell`: every such event is its own attempt. The
+    // script records the stamp in DoCheckProc, which the engine runs before the chance roll and the internal
+    // cooldown's start (the Zul'Gurub CastStamp).
     struct CastStamp
     {
         void const* spell = nullptr;
@@ -123,6 +129,17 @@ namespace RazorfenKraulHardModeItems
     {
         return now.spell != nullptr && last.spell == now.spell && last.spellId == now.spellId
             && last.castCount == now.castCount && last.moment == now.moment;
+    }
+
+    // The cast's one roll: true the first time a cast reaches it (the stamp is recorded), false for the cast's later
+    // targets.
+    constexpr bool TakeRoll(CastStamp& rolled, CastStamp const& now)
+    {
+        if (SameCast(rolled, now))
+            return false;
+
+        rolled = now;
+        return true;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -177,6 +194,19 @@ namespace RazorfenKraulHardModeItems
         return nowMs >= lastWellEndsMs;
     }
 
+    // The Jawbone's proc check (DoCheckProc, before the engine's chance roll): the filters first, then the cast's one
+    // roll, as the Volatile Flask does (RKG-R m2). A target the payout rule refuses (a sheep, an enemy out of combat)
+    // or a hit while this wearer's well is still open never spends the roll, so a later target of the same cast that
+    // passes still rolls.
+    constexpr bool JawboneRolls(CastStamp& rolled, CastStamp const& now, std::uint64_t nowMs,
+                                std::uint64_t lastWellEndsMs, PayoutTarget const& victim)
+    {
+        if (!MayOpenWell(nowMs, lastWellEndsMs) || !PayoutReaches(victim))
+            return false;
+
+        return TakeRoll(rolled, now);
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // Swollen (the Bulwark's buff; pure data, the engine's own refresh): no stack (CumulativeAura 0), so a new proc
     // by the same wearer keeps one stack and refreshes the duration. Its percent is the aura's amount, the same on
@@ -185,11 +215,6 @@ namespace RazorfenKraulHardModeItems
     {
         std::uint8_t const limit = cap == 0 ? 1 : cap;
         return stacks >= limit ? limit : static_cast<std::uint8_t>(stacks + 1);
-    }
-
-    constexpr bool SwollenRefreshesOnProc()
-    {
-        return true;
     }
 
     constexpr std::int32_t SwollenDamagePct(std::uint8_t stacks, std::int32_t pct)
@@ -223,8 +248,10 @@ namespace RazorfenKraulHardModeItems
     }
 
     // One tick of a PERIODIC_DAMAGE_PERCENT aura: `pct` of maximum health, rounded up (the engine's
-    // AuraEffect::HandlePeriodicDamageAurasTick ceils it, so ten 10% ticks always kill). No damage taken modifier
-    // applies to it.
+    // AuraEffect::HandlePeriodicDamageAurasTick ceils it, so ten 10% ticks always kill). No damage taken modifier and
+    // no armor applies to the percent branch. The burn is physical (RKG-R M1), so no partial resist and no school
+    // ward shrinks it (Unit::CalcAbsorbResist rolls resists for magic schools only); an all-school absorb (Power
+    // Word: Shield) still takes a tick.
     constexpr std::uint32_t BurnTickDamage(std::uint32_t maxHealth, std::uint32_t pct)
     {
         std::uint64_t const scaled = static_cast<std::uint64_t>(maxHealth) * pct;

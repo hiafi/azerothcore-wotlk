@@ -57,13 +57,11 @@ namespace
             CHECK(BaseOf(id) == id);                        // a base spell stands for itself
         }
         CHECK(expected == 218666u);
-        // the slice's own spare edges are never declared (the write run mints nothing there)
-        CHECK(!IsItemSpell(218666u) && !IsItemSpell(218689u));
-        // not ours: a declared hard mode spell of this gear and a live Wailing Caverns gear spell (never an id inside a
-        // copy pool: the write run mints there)
+        // not ours: a declared hard mode spell of this gear and stock spells (never an id inside a reservation or a
+        // copy pool: a spare may be declared later and the write run mints in the pools)
         CHECK(!IsItemSpell(218690u));
-        CHECK(!IsItemSpell(218560u));
-        CHECK(BaseOf(218605u) == 0u);
+        CHECK(!IsItemSpell(845u) && BaseOf(845u) == 0u);
+        CHECK(!IsItemSpell(42842u) && BaseOf(42842u) == 0u);
     }
 
     void TestCopies()

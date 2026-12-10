@@ -43,6 +43,7 @@ this file 218690-218695.
                                    (PERIODIC_DAMAGE_PERCENT; 20% in all). A debuff with no dispel type, NO_IMMUNITIES
                                    (Divine Shield, Ice Block and Cloak of Shadows neither refuse nor purge it),
                                    NO_AURA_CANCEL, its own aura: clicking the damage buff off leaves it running (G12 A).
+                                   Physical school: no partial resist and no school ward shrinks it.
   218696-218719  spare
 
 **Sizing** (the Zul'Gurub hard mode method, G-1 C, as Dire Maul's and Wailing Caverns'): an effect is worth
@@ -266,7 +267,7 @@ procs_on(bulwark_of_the_boar_god_218692, proc_flags=_TAKEN_MELEE, hit_mask=_PROC
 # --- Vial of Tainted Blood (trinket, Use) ----------------------------------------------------------------------------
 
 tainted_blood_218695 = spell(
-    id=218695, name='Tainted Blood', school=School.SHADOW,
+    id=218695, name='Tainted Blood', school=School.NORMAL,
     attributes=_ATTR0_AURA_IS_DEBUFF | _ATTR0_NO_IMMUNITIES | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=_VIAL_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE_PERCENT, amplitude=_BURN_TICK_MS,
@@ -280,7 +281,11 @@ tainted_blood_218695 = spell(
           'dispel or Mass Dispel removes it); AURA_IS_DEBUFF and NO_AURA_CANCEL (no right-click); NO_IMMUNITIES: an '
           'immune wearer still takes it and an immunity never purges it (Unit::IsImmunedToSpell, '
           'Unit::IsImmunedToDamage and SpellInfo::CanDispelAura honor it; the healer trinket REVIEW finding 3); its '
-          'own aura, so clicking the damage buff off leaves it running; it can kill a wearer nobody heals. CANT_CRIT. '
+          'own aura, so clicking the damage buff off leaves it running; it can kill a wearer nobody heals. Physical '
+          'school (RKG-R M1): no partial resist roll and no school ward (Shadow Ward) shrinks it '
+          '(Unit::CalcAbsorbResist rolls resists for magic schools only); armor never applies (the percent branch of '
+          'AuraEffect::HandlePeriodicDamageAurasTick runs no armor step); an all-school absorb (Power Word: Shield) '
+          'still takes it, at the healer\'s cost. CANT_CRIT. '
           'A share of health is no level curve (potency_excluded) and no number grows (G9 A): one spell for every '
           'tier. SUPPRESS_CASTER_PROCS and SUPPRESS_TARGET_PROCS: the wearer\'s own procs never feed on it. Look: '
           'stock Tainted Blood 20429 (SV 5599), icon 153.',

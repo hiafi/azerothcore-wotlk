@@ -1,9 +1,9 @@
 // Host tests for RazorfenKraulHardModeItemsLogic.h (the Razorfen Kraul gear stage, RKG-HM): the ids sit in the
 // `razorfen_kraul_items` reservation's hard mode slice and clear the list slice, the item spell copy pools and the
 // build's `razorfen_kraul` block; IsItemSpell / BaseOf / TierIdsOf; the once-per-cast stamp; the payout rule; the
-// well's area check and its sight gate; the well's spot (kept by value when the target dies) and the one-well rule;
-// Swollen's refresh without a stack; the burn's landing (never off the map instance, never on a dead wearer) and its
-// tick.
+// Jawbone's filters before its one roll (a refused target never spends it); the well's area check and its sight
+// gate; the one-well rule; Swollen without a stack; the burn's landing (never off the map instance, never on a dead
+// wearer) and its tick.
 #include "../src/RazorfenKraul/RazorfenKraulHardModeItemsLogic.h"
 #include "check.h"
 #include <cstdint>
@@ -40,9 +40,11 @@ namespace
             CHECK(BaseOf(id) == id);                        // a base spell stands for itself
         }
         CHECK(expected == 218696u);
-        CHECK(!IsDeclared(218689u) && !IsDeclared(218696u) && !IsDeclared(218719u) && !IsDeclared(218720u));
-        CHECK(!IsItemSpell(218660u));                       // a list effect is not a hard mode item spell
-        CHECK(!IsItemSpell(218605u));                       // nor a Wailing Caverns one
+        CHECK(!IsItemSpell(218660u));                       // a declared list effect is not a hard mode item spell
+        // not ours: stock spells (never an id inside a reservation or a copy pool: a spare may be declared later and
+        // the write run mints in the pools)
+        CHECK(!IsDeclared(845u) && !IsItemSpell(845u) && BaseOf(845u) == 845u);
+        CHECK(!IsDeclared(42842u) && !IsItemSpell(42842u));
     }
 
     void TestTierIds()
@@ -84,6 +86,12 @@ namespace
         CHECK(CastMoment(800, 1000) == 800u && CastMoment(0, 1000) == 1000u);
         rolled = CastStamp{ &spellA, 116u, 1, CastMoment(800, 1000) };
         CHECK(SameCast(rolled, CastStamp{ &spellA, 116u, 1, CastMoment(800, 1400) }));
+        // TakeRoll records the stamp: the first target rolls, the same cast's next target does not
+        CastStamp taken;
+        CHECK(TakeRoll(taken, first));
+        CHECK(!TakeRoll(taken, first));
+        CHECK(TakeRoll(taken, CastStamp{ &spellA, 42842u, 4, CastMoment(0, 1000) }));   // the next cast rolls
+        CHECK(TakeRoll(taken, CastStamp{}) && TakeRoll(taken, CastStamp{}));             // no spell: every one rolls
     }
 
     PayoutTarget Enemy()
@@ -116,6 +124,34 @@ namespace
         CHECK(!PayoutReaches(PayoutTarget{}));
     }
 
+    void TestJawboneRollsOnce()
+    {
+        // RKG-R m2: the filters run before the cast's one roll (the Flask's order). A Blizzard whose first target is
+        // sheeped, then reaches an enemy in combat: the refused target spends nothing, the valid one rolls, and a
+        // third target of the same cast rolls nothing.
+        int blizzard = 0;
+        CastStamp rolled;
+        CastStamp const cast{ &blizzard, 42940u, 2, CastMoment(0, 5000) };
+        PayoutTarget sheeped = Enemy();
+        sheeped.breakableCrowdControl = true;
+        CHECK(!JawboneRolls(rolled, cast, 5000, 0, sheeped));
+        CHECK(!SameCast(rolled, cast));                     // the refused target left the stamp alone
+        CHECK(JawboneRolls(rolled, cast, 5000, 0, Enemy()));
+        CHECK(SameCast(rolled, cast));                      // the valid target spent the roll
+        CHECK(!JawboneRolls(rolled, cast, 5000, 0, Enemy()));
+        PayoutTarget calm = Enemy();
+        calm.inCombat = false;
+        CHECK(!JawboneRolls(rolled, CastStamp{ &blizzard, 42940u, 3, CastMoment(0, 6000) }, 6000, 0, calm));
+
+        // a hit while the wearer's well is open spends nothing either: once it closes, the same cast's next target
+        // that passes still rolls
+        CastStamp open;
+        CastStamp const during{ &blizzard, 42940u, 4, CastMoment(0, 7000) };
+        CHECK(!JawboneRolls(open, during, 7000, 9000, Enemy()));
+        CHECK(!SameCast(open, during));
+        CHECK(JawboneRolls(open, during, 9000, 9000, Enemy()));
+    }
+
     void TestWellFilter()
     {
         CHECK(WellHolds(Enemy(), true));
@@ -139,16 +175,8 @@ namespace
         CHECK(WellHolds(Enemy(), true) != WellHolds(Enemy(), false));
     }
 
-    void TestWellSpotAndOneWell()
+    void TestOneWell()
     {
-        // The spot is kept by value: whatever the target does after the proc (it walks off, dies, despawns), the
-        // well stays where it stood. Nothing in the rules reads the target again.
-        WellSpot const spot{ 2100.5f, 1580.25f, 42.0f };
-        WellSpot moved = spot;
-        moved.x += 12.0f;
-        CHECK(spot.x == 2100.5f && spot.y == 1580.25f && spot.z == 42.0f);
-        CHECK(moved.x != spot.x);
-
         // the one-well rule: no well while the last one is open
         std::uint64_t ends = 0;
         CHECK(MayOpenWell(1000, ends));                     // no well yet
@@ -176,7 +204,6 @@ namespace
         CHECK(stacks == 1);                                 // a second proc does not stack (Charlga's does)
         stacks = SwollenStacksAfterProc(stacks, 0);
         CHECK(stacks == 1);
-        CHECK(SwollenRefreshesOnProc());
         // mutation: a stacking aura (cap 3) would climb, so the cap 0 reading matters
         CHECK(SwollenStacksAfterProc(1, 3) == 2);
         CHECK(SwollenStacksAfterProc(3, 3) == 3);
@@ -208,8 +235,6 @@ namespace
         CHECK(!BurnLands(start, now));                      // another copy of the dungeon
         now.wearerInstanceId = 11;
         CHECK(BurnLands(start, now));
-        // nothing in the landing reads the damage buff: clicking it off in between does not spare the burn
-        CHECK(BurnLands(start, now) == BurnLands(start, now));
 
         // a tick: 2% of maximum health, rounded up as the engine does
         CHECK(BurnTickDamage(7000, 2) == 140u);
@@ -235,8 +260,9 @@ int main()
     TestTierIds();
     TestOneRollPerCast();
     TestPayoutTarget();
+    TestJawboneRollsOnce();
     TestWellFilter();
-    TestWellSpotAndOneWell();
+    TestOneWell();
     TestSwollen();
     TestBurn();
     return Report("razorfen_kraul_hard_mode_items_test");

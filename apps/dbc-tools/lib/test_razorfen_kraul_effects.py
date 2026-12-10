@@ -397,6 +397,9 @@ class RazorfenKraulListEffectsTest(unittest.TestCase):
                          AURA_IS_DEBUFF | NO_IMMUNITIES | NO_AURA_CANCEL)
         self.assertEqual(int(burn["_spell"].dispel), 0)                     # no dispel type
         self.assertTrue(int(self._raw(BURN)["AttributesEx2"]) & CANT_CRIT)
+        # physical (RKG-R M1): no partial resist roll and no school ward shrinks the tick (Unit::CalcAbsorbResist
+        # rolls resists for magic schools only); the percent tick runs no armor step
+        self.assertEqual(int(burn["school"]), int(School.NORMAL))
         tick = self._effect(BURN)
         self.assertEqual((burn["duration_ms"], tick["apply_aura"], tick["amplitude"], self._amount(BURN),
                           tick["implicit_target_a"]),
@@ -426,6 +429,7 @@ class RazorfenKraulListEffectsTest(unittest.TestCase):
         shape = AURA_IS_DEBUFF | NO_IMMUNITIES | NO_AURA_CANCEL
         self.assertEqual(int(burn["attributes"]) & shape, int(vial_burn["attributes"]) & shape)
         self.assertEqual(int(burn["_spell"].dispel), int(vial_burn["_spell"].dispel))
+        self.assertEqual(int(burn["school"]), int(vial_burn["school"]))         # both physical (RKG-R M1)
         self.assertEqual(self._amount(BURN), vial_burn["effect1"]["base_points"] + 1)   # the same tick share
 
         def total(entry):

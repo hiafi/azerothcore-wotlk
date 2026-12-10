@@ -60,18 +60,6 @@ static CastStamp StampOf(Spell const* spell)
         CastMoment(spell->GetDelayStart(), NowMs()) };
 }
 
-// True the first time a cast reaches the proc check, false for its later targets. Called from DoCheckProc, before
-// the engine's chance roll.
-static bool FirstRollOfCast(CastStamp& rolled, Spell const* spell)
-{
-    CastStamp const now = StampOf(spell);
-    if (SameCast(rolled, now))
-        return false;
-
-    rolled = now;
-    return true;
-}
-
 // A player, or any unit a player controls (a pet, a guardian, a charmed player).
 static bool PlayerSide(Unit const* unit)
 {
@@ -93,8 +81,9 @@ static PayoutTarget StateOf(Unit* wearer, Unit* victim)
 // Charlga Razorflank, The Plagued Well: Jawbone of the Risen Crone
 
 // 218690 Jawbone of the Risen Crone (and its tier copies): a landed damaging spell may open a Tainted Well under the
-// target. One roll per cast; only an enemy alive, in combat, not under a breakable crowd control, never player side,
-// and only when no well of this wearer is still open. The spot is the target's position now; the well stays there.
+// target. Only an enemy alive, in combat, not under a breakable crowd control, never player side, and only when no
+// well of this wearer is still open; then one roll per cast (JawboneRolls: the filters first, as the Flask's, so a
+// refused target never spends the cast's roll). The spot is the target's position now; the well stays there.
 class spell_rfk_item_jawbone_of_the_risen_crone : public AuraScript
 {
     PrepareAuraScript(spell_rfk_item_jawbone_of_the_risen_crone);
@@ -111,13 +100,7 @@ class spell_rfk_item_jawbone_of_the_risen_crone : public AuraScript
         if (!victim || victim == wearer || !wearer->IsAlive())
             return false;
 
-        if (!FirstRollOfCast(_rolled, eventInfo.GetProcSpell()))
-            return false;
-
-        if (!MayOpenWell(NowMs(), _wellEndsMs))
-            return false;
-
-        return PayoutReaches(StateOf(wearer, victim));
+        return JawboneRolls(_rolled, StampOf(eventInfo.GetProcSpell()), NowMs(), _wellEndsMs, StateOf(wearer, victim));
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)

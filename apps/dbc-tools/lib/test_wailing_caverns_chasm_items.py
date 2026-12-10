@@ -568,8 +568,8 @@ class WailingCavernsChasmItemsTest(unittest.TestCase):
     # --- shapes ---------------------------------------------------------------------------------------------------
 
     def test_shapes_exist(self):
-        """Every shape the list names exists (the catalog ended at 108 here; the Razorfen Kraul gear's rev adds 109):
-        no new shape is needed."""
+        """Every shape the list names exists (the catalog ended at 108 here; later gear revs add more): no new shape
+        is needed."""
         from lib import item_variants  # noqa: PLC0415
 
         _, catalog = item_variants.load_itemization_tables()
@@ -577,7 +577,8 @@ class WailingCavernsChasmItemsTest(unittest.TestCase):
         for key, decl in self.decls.items():
             for name in (decl.primary, decl.secondary):
                 self.assertIn(name, known, f"{key}: {name}")
-        self.assertEqual(max(shape["shape_id"] for shape in catalog.values()), 109)
+        # a floor, not a pin: the next gear's shape rev must not break this list's test (RKG-R nit 6)
+        self.assertGreaterEqual(max(shape["shape_id"] for shape in catalog.values()), 108)
         by_count = {}
         for key, (_, _, stats) in LIST.items():
             secondaries = [s for s in stats.split() if s not in ("Str", "Agi", "Int", "Spi")]
@@ -918,9 +919,13 @@ class WailingCavernsChasmItemsTest(unittest.TestCase):
                 self.assertEqual(spells, want, f"{key} {tier}")
         self.assertEqual(len(set(DONORS.values())), len(DONORS))  # fifteen different donors
         # The Razorfen Kraul gear alters stock rows in place (`base=`; stats only, the look columns stay), so a donor it
-        # owns keeps the look this list copies: its `base` entries are not counted (RKG-INT, 2026-12-10).
-        taken = {entry for d in self.others for entry in (d.like, d.base if not d.key.startswith("rfk_") else None)
-                 if entry is not None}
+        # owns keeps the look this list copies: the `base` of its three alters that share a look with a dungeon list
+        # (Whisperwind Headdress 6688, Death Speaker Mantle 6685, Stygian Bone Amulet 6695) is not counted (RKG-INT,
+        # 2026-12-10); any other `rfk_` alter's base still is (RKG-R nit 11).
+        shared = {6688, 6685, 6695}
+        taken = {d.like for d in self.others if d.like is not None}
+        taken |= {d.base for d in self.others
+                  if d.base is not None and not (d.key.startswith("rfk_") and d.base in shared)}
         self.assertFalse(set(DONORS.values()) & taken, "a donor another declaration looks like or owns")
         self.assertFalse(set(DONORS.values()) & STOCK_ENTRIES)
         crafted = (TOOL_ROOT / "lib" / "crafting_sets_data.py").read_text(encoding="utf-8")

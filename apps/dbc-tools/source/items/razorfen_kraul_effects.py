@@ -38,6 +38,7 @@ file 218660-218665.
   218665  Boar God's Burn          the burn (G12 A): 15 sec on the wearer, 2% of maximum health every 3 sec
                                    (PERIODIC_DAMAGE_PERCENT; 10% in all). A debuff with no dispel type, NO_IMMUNITIES,
                                    NO_AURA_CANCEL, its own aura: clicking the healing buff off leaves it running.
+                                   Physical school: no partial resist and no school ward shrinks it.
   218666-218689  spare
 
 **Why flat chances, not procs per minute** (G4 A): docs/Systems.md section 5 makes every new proc a flat percent with
@@ -59,7 +60,7 @@ Potency at level 60 and about 600 spell power (lib/potency.py).
 The numbers are in the STAGE-RKG-FX report; lib/test_razorfen_kraul_effects.py recomputes them from the data.
 
 **Leveling caveat** (HANDOFF 4): a Normal copy scales by the tier ratio, budget(own level) / budget(66). The Flask's
-Normal tick is potency 20 x 0.2942 = 5.9 (about 31 a tick at level 30 and 150 spell power, about 93 an ignition); the
+Normal tick is potency 20 x 0.2942 = 5.9 (about 13 a tick at level 30 and 150 spell power, about 38 an ignition); the
 Tusk's Normal Haste rating is 50 x 0.2885 = 14 (a level 30 player's rating buys more haste per point than a level 60
 player's). The Draught's percents are the same at every level.
 
@@ -268,7 +269,7 @@ scripted_by(ramtusks_broken_tusk_218662, 'spell_rfk_item_ramtusks_broken_tusk')
 # --- Draught of the Boar God (new trinket, Intellect (G3 A), Use) ----------------------------------------------------
 
 boar_gods_burn_218665 = spell(
-    id=218665, name="Boar God's Burn", school=School.NATURE,
+    id=218665, name="Boar God's Burn", school=School.NORMAL,
     attributes=_ATTR0_AURA_IS_DEBUFF | _ATTR0_NO_IMMUNITIES | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=_DRAUGHT_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE_PERCENT, amplitude=_BURN_TICK_MS,
@@ -283,11 +284,14 @@ boar_gods_burn_218665 = spell(
           '(no dispel or Mass Dispel removes it); AURA_IS_DEBUFF and NO_AURA_CANCEL (no right-click); NO_IMMUNITIES: '
           'an immune wearer still takes it and an immunity never purges it (Divine Shield, Ice Block, Cloak of '
           'Shadows; the healer trinket REVIEW finding 3); its own aura, so clicking the healing buff off leaves it '
-          'running; it can kill a wearer nobody heals. Its ticks are hasted like the Vial\'s burn (the wearer\'s spell '
-          'haste shortens the tick; Q-HM1). CANT_CRIT. A share of health is no level curve (potency_excluded) and no '
-          'number grows (G9 A): one spell for every tier. SUPPRESS_CASTER_PROCS and SUPPRESS_TARGET_PROCS: the '
-          'wearer\'s own procs never feed on it. The Vial\'s burn 218695 is another spell: nothing shared. Look: stock '
-          'Corrupted Blood 24328 (SV 7273), icon 160.',
+          'running; it can kill a wearer nobody heals. Physical school (RKG-R M1): no partial resist roll and no '
+          'school ward (Shadow Ward, Fire Ward) shrinks it (Unit::CalcAbsorbResist rolls resists for magic schools '
+          'only); armor never applies (the percent branch of AuraEffect::HandlePeriodicDamageAurasTick runs no armor '
+          'step); an all-school absorb (Power Word: Shield) still takes it, at the healer\'s cost. Its ticks are '
+          'hasted like the Vial\'s burn (the wearer\'s spell haste shortens the tick; Q-HM1). CANT_CRIT. A share of '
+          'health is no level curve (potency_excluded) and no number grows (G9 A): one spell for every tier. '
+          'SUPPRESS_CASTER_PROCS and SUPPRESS_TARGET_PROCS: the wearer\'s own procs never feed on it. The Vial\'s '
+          'burn 218695 is another spell: nothing shared. Look: stock Corrupted Blood 24328 (SV 7273), icon 160.',
     raw_overrides=_raw('Burns you for $s1% of your maximum health every $t1 sec for $d.',
                        'Losing $s1% of maximum health every $t1 sec.', spell_level=1,
                        SpellVisualID_1=_SV_CORRUPTED_BLOOD, AttributesEx2=_ATTR2_CANT_CRIT,

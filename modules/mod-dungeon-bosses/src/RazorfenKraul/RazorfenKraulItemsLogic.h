@@ -61,9 +61,11 @@ namespace RazorfenKraulItems
     {
         if (kSpellsListDeclared.Contains(spellId))
             return spellId;
+
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
             if (copy.copy == spellId)
                 return kSpellsListDeclared.Contains(copy.base) ? copy.base : 0;
+
         return 0;
     }
 
@@ -173,7 +175,8 @@ namespace RazorfenKraulItems
     }
 
     // One tick of a PERIODIC_DAMAGE_PERCENT aura: `pct` of maximum health, rounded up (the engine's
-    // AuraEffect::HandlePeriodicDamageAurasTick ceils it).
+    // AuraEffect::HandlePeriodicDamageAurasTick ceils it). No damage taken modifier and no armor applies to the
+    // percent branch. The burn is physical (RKG-R M1), so no partial resist and no school ward shrinks it.
     constexpr std::uint32_t BurnTickDamage(std::uint32_t maxHealth, std::uint32_t pct)
     {
         std::uint64_t const scaled = static_cast<std::uint64_t>(maxHealth) * pct;
