@@ -249,7 +249,8 @@ class TrialScanTest(TmpCase):
     def test_refused_statements(self):
         for text in ("USE acore_world;\n", "  use `acore_world`;\n", "/*!40000 USE x */;\n",
                      "CREATE DATABASE IF NOT EXISTS `acore_world`;\n", "drop schema x;\n",
-                     "INSERT INTO `acore_world`.`creature` VALUES (1);\n", "UPDATE acore_characters.characters SET a=1;\n",
+                     "INSERT INTO `acore_world`.`creature` VALUES (1);\n",
+                     "UPDATE acore_characters.characters SET a=1;\n",
                      "DELETE FROM ACORE_AUTH . account;\n"):
             with self.subTest(text=text), self.assertRaises(trial_import.TrialError):
                 trial_import.scan_bytes(("SELECT 1;\n" + text).encode(), "f.sql")

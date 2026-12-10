@@ -27,8 +27,8 @@ written. Exit 0 ok, 1 refused, 2 no DB command / DB error. `--allow-drop` report
 
 A pending file whose name IS applied but whose sha1 differs from the live `updates.hash` is listed too, marked
 "RE-APPLY (hash changed)": DBUpdater re-applies it whole at the next import ("Reapplying update ... (it changed)"),
-which a name-only judgment misses (lib/update_hash.py; the 2026-12-09 `rev_crafting_c7_retire.sql`). The hash is compared
-exactly as DBUpdater does (a lowercase live hash counts as changed). Tested for the pending, custom and module files of
+which a name-only judgment misses (lib/update_hash.py; the 2026-12-09 `rev_crafting_c7_retire.sql`). The hash is
+compared exactly as DBUpdater does (a lowercase live hash counts as changed). Tested for the pending, custom and module files of
 the world, characters and auth databases, each against its own `updates` table; a module file is labeled "module:
 re-applies after the next image rebuild" (db-import has the modules COPYed into its image).
 
