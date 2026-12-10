@@ -6,7 +6,9 @@
  *
  *   FloorPathOnMap      FloorPath with the map's floor as the probe; MoveAlongFloor runs a unit along it (#12)
  *   PuddleField         a union of telegraph-only persistent Zones: bots avoid them, the script applies its effect
- *                       once per tick to each player inside any of them, however many overlap (#16)
+ *                       once per tick to each player inside any of them, however many overlap (#16); Razorfen Kraul
+ *                       KT-RFK H1 (rule 85) adds the patch network: Neighbors, Chain, Touching and Grow (the pure
+ *                       rules in DungeonKitFieldsLogic.h)
  *   RegistryHit         a script-picked hit on exact players through the registry: damage, Weakened, rider, ledger
  *                       and cleanup like any mechanic, no marker (#18)
  *   WeightedShares      a shared hit split evenly, each share raised by the taker's stacks (#19)
@@ -25,6 +27,7 @@
 #include "ArenaGuard.h"
 #include "BossMechanics.h"
 #include "DungeonKit.h"
+#include "DungeonKitFieldsLogic.h"
 #include "DungeonKitFloor.h"
 #include "DungeonKitFlow.h"
 #include "Duration.h"
@@ -115,20 +118,66 @@ namespace DungeonKit
         std::vector<std::pair<uint64, uint32>> const& Inside() const { return _inside; }
         uint64 ClockMs() const { return _clockMs; }
 
-        // The registry zone of puddle `id` (empty once it is gone): a DropSpotRule's enterable preferred spot.
+        // The registry zone of puddle `id` (empty once it is gone): a DropSpotRule's enterable preferred spot. Grow
+        // replaces it: read it again after a Grow.
         BossMechanics::MechanicHandle ZoneOf(uint32 id) const
         {
             auto it = _zones.find(id);
             return it == _zones.end() ? BossMechanics::MechanicHandle{} : it->second;
         }
 
+        // ---- The patch network (KT-RFK H1, rule 85; DungeonKitFieldsLogic.h). Live puddles (not expired); arming
+        // ones count unless `armedOnly`. Ids in add order; none when `id` is gone. ----
+
+        // The puddles whose centers lie within `yd` of puddle `id`'s center, on its floor (Roogug's heroic chain: touch
+        // = centers within 10 yd).
+        std::vector<uint32> Neighbors(uint32 id, float yd, bool armedOnly = false) const
+        {
+            return PuddleNeighbors(_set, _clockMs, id, yd, armedOnly);
+        }
+
+        // Puddle `id` first, then every puddle linked to it by neighbor steps of `yd` (a lit slick lights its chain).
+        std::vector<uint32> Chain(uint32 id, float yd, bool armedOnly = false) const
+        {
+            return PuddleChain(_set, _clockMs, id, yd, armedOnly);
+        }
+
+        // The puddles a registry shape posed at `pose` touches (any shared point; |dz| within its zTolerance). A cone
+        // or line points along pose's orientation plus its facingOffsetDeg: Belch from the boss,
+        // `Touching(BossMechanics::Shape::Cone(60.f, 20.f), bossPos)` with bossPos.SetOrientation(aim); a Purity flare,
+        // `Touching(BossMechanics::Shape::Circle(6.f), drinker->GetPosition())`.
+        std::vector<uint32> Touching(BossMechanics::Shape const& shape, Position const& pose,
+            bool armedOnly = false) const;
+        std::vector<uint32> Touching(PatchShape const& shape, PatchPose const& pose, bool armedOnly = false) const
+        {
+            return PuddlesTouching(_set, _clockMs, shape, pose, armedOnly);
+        }
+
+        // Grows puddle `id` by `deltaYd` (negative shrinks), at most `capYd` (0: no cap): the set's radius at once
+        // (Contains, the tick, the merge rule), and its registry zone re-registered at the new radius (the new one
+        // first, then the old one canceled: the bots never see a gap; warn 0 once armed, the rest of its arming time
+        // before; the same color, tag and remaining life). Returns the new radius; nullopt when the puddle is gone or
+        // expired, or the step would take it to 0 or below (nothing changes: Remove it). Festering Ground:
+        // `_stains.GrowAll(me, 1.f)` every 10 s.
+        std::optional<float> Grow(Creature* owner, uint32 id, float deltaYd, float capYd = 0.f);
+        // Grow on every live puddle (from a copy of the ids); returns how many changed radius.
+        uint32 GrowAll(Creature* owner, float deltaYd, float capYd = 0.f);
+
     private:
+        struct ZoneLook
+        {
+            std::optional<BossMechanics::Color> color;
+            bool fillTimer = true;
+            uint32 tag = 0;
+        };
+
         void CancelZone(Creature* owner, uint32 id);
 
         Milliseconds _tick;
         PuddleSet _set;
         InsideClock _clock;
         std::unordered_map<uint32, BossMechanics::MechanicHandle> _zones;
+        std::unordered_map<uint32, ZoneLook> _looks;    // Add's look of each zone, for Grow's re-registration
         std::vector<std::pair<uint64, uint32>> _inside;
         uint64 _clockMs = 0;
         uint32 _pollMs = 0;
