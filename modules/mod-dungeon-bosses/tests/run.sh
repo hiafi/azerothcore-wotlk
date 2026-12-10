@@ -14,10 +14,37 @@
 # GuardLogic,LanternLogic,DreamLogic}.h and DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
+#
+# usage: run.sh [-j N] [filter]
+#   filter  an extended regex matched (unanchored) against each test name, e.g. `run.sh wailing_caverns` for one
+#           dungeon's tests or `run.sh '^kit_'` for the kit's; no filter runs every test. A filter matching no test is a
+#           usage error (exit 2), so a typo never passes silently.
+#   -j N    parallel compiles (or JOBS=N); the test programs then run one at a time, so timing checks run alone.
+#           Default sized from MemAvailable: (MemAvailable - RESERVE_MB) / JOB_MB, capped at JOBS_CAP (8, 2 under
+#           `lock.sh light`) and nproc, at least 1. A compile starts only while MemAvailable stays above RESERVE_MB +
+#           JOB_MB (else it waits for a running one to end), so the runner never eats the headroom the host lock's
+#           light jobs and the system need (the 2026-12-02 RAM hangs, mem:host-memory-crashes-1202).
+#   CXX=... one compiler only (default: g++ and clang++, each when present). BM_SRC / DD_SRC: the parity tests' module
+#           sources (default: the sibling modules). ccache is used for the compiles when on PATH (NO_CCACHE=1: off).
+# Output: each test's "== <cxx> <test>" block in list order whatever order the compiles finish in, then one summary
+# line.
+# Exit: 0 every test compiled and passed, 1 any compile or test failure, 2 usage error.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
+
+jobs="${JOBS:-}"
+filter=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -j) jobs="${2:?-j needs a number}"; shift 2 ;;
+    -j*) jobs="${1#-j}"; shift ;;
+    -h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d'; exit 0 ;;
+    *) [[ -z "$filter" ]] || { echo "usage: run.sh [-j N] [filter]" >&2; exit 2; }; filter="$1"; shift ;;
+  esac
+done
+
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 
@@ -282,20 +309,47 @@ tests=(
   kit_dream_test
 )
 
-status=0
+# ---- job list: one entry per (compiler, test), in the order the output prints ----
+JOB_MB="${JOB_MB:-512}"
+RESERVE_MB="${RESERVE_MB:-6144}"
+JOBS_CAP="${JOBS_CAP:-8}"
+ccache=""
+if [[ -z "${NO_CCACHE:-}" ]] && command -v ccache > /dev/null; then
+  ccache="ccache"
+fi
+job_label=()
+job_cxx=()
+job_args=()
+job_skip=()
+matches() { [[ -z "$filter" || "$1" =~ $filter ]]; }
+# add_job <match name> <compiler> <label> <output name> <args...>: args are the compile flags and the source.
+add_job() {
+  local name="$1" cxx="$2" label="$3" exe="$4"
+  shift 4
+  matches "$name" || return 0
+  job_label+=("$label")
+  job_cxx+=("$cxx")
+  job_skip+=("")
+  local IFS=$'\x1f'
+  job_args+=("$exe$IFS$*")
+}
+add_skip() {
+  matches "$1" || return 0
+  job_label+=("$2")
+  job_cxx+=("")
+  job_skip+=("1")
+  job_args+=("")
+}
+base_flags=(-std=c++20 -Wall -Wextra -Werror -O1)
+
 for cxx in "${compilers[@]}"; do
   for test in "${tests[@]}"; do
-    echo "== $cxx $test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Deadmines" \
+    add_job "$test" "$cxx" "$cxx $test" "$test-$cxx" "${base_flags[@]}" -I "$root/src/Kit" -I "$root/src/Deadmines" \
       -I "$root/src/ShadowfangKeep" -I "$root/src/Scholomance" -I "$root/src/Stratholme" -I "$root/src/Generated" \
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
       -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
-      -I "$root/src/WailingCaverns" -I "$here" \
-      "$here/$test.cpp" -o "$out/$test-$cxx"
-    if ! "$out/$test-$cxx"; then
-      status=1
-    fi
+      -I "$root/src/WailingCaverns" -I "$here" "$here/$test.cpp"
   done
 done
 
@@ -304,88 +358,157 @@ done
 core_unit="$(dirname "$(dirname "$root")")/src/server/game/Entities/Unit"
 if [[ -f "$core_unit/LandingMechanics.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx landing_marker_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$core_unit" \
-      -I "$here" "$here/landing_marker_test.cpp" -o "$out/landing_marker_test-$cxx"
-    if ! "$out/landing_marker_test-$cxx"; then status=1; fi
+    add_job landing_marker_test "$cxx" "$cxx landing_marker_test" "landing_marker_test-$cxx" "${base_flags[@]}" \
+      -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$core_unit" -I "$here" "$here/landing_marker_test.cpp"
   done
 else
-  echo "== skip landing_marker_test (no core LandingMechanics.h next to the module)"
+  add_skip landing_marker_test "skip landing_marker_test (no core LandingMechanics.h next to the module)"
 fi
 # WP-KT-B1: the kit's flex rules against mod-dungeon-difficulties' FlexMath.h, when DD's source is on hand.
 dd_src="${DD_SRC:-$(dirname "$root")/mod-dungeon-difficulties/src}"
 if [[ -f "$dd_src/FlexMath.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx kit_flex_parity_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$dd_src" -I "$here" \
-      "$here/kit_flex_parity_test.cpp" -o "$out/kit_flex_parity_test-$cxx"
-    if ! "$out/kit_flex_parity_test-$cxx"; then
-      status=1
-    fi
+    add_job kit_flex_parity_test "$cxx" "$cxx kit_flex_parity_test" "kit_flex_parity_test-$cxx" "${base_flags[@]}" \
+      -I "$root/src/Kit" -I "$dd_src" -I "$here" "$here/kit_flex_parity_test.cpp"
   done
 else
-  echo "== skip kit_flex_parity_test (no mod-dungeon-difficulties source: set DD_SRC)"
+  add_skip kit_flex_parity_test "skip kit_flex_parity_test (no mod-dungeon-difficulties source: set DD_SRC)"
 fi
 # WP-KT-B2: the kit's front rules against mod-boss-mechanics' MechanicFront.h, when BM's source is on hand.
 bm_src="${BM_SRC:-$(dirname "$root")/mod-boss-mechanics/src}"
 if [[ -f "$bm_src/MechanicFront.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx kit_fronts_parity_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$bm_src" -I "$here" \
-      "$here/kit_fronts_parity_test.cpp" -o "$out/kit_fronts_parity_test-$cxx"
-    if ! "$out/kit_fronts_parity_test-$cxx"; then
-      status=1
-    fi
+    add_job kit_fronts_parity_test "$cxx" "$cxx kit_fronts_parity_test" "kit_fronts_parity_test-$cxx" \
+      "${base_flags[@]}" -I "$root/src/Kit" -I "$bm_src" -I "$here" "$here/kit_fronts_parity_test.cpp"
   done
 else
-  echo "== skip kit_fronts_parity_test (no mod-boss-mechanics source: set BM_SRC)"
+  add_skip kit_fronts_parity_test "skip kit_fronts_parity_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # Wailing Caverns G1-A: the drill's copy of the portal's bot order (BM MechanicDrill.h) against the kit's.
 if [[ -f "$bm_src/MechanicDrill.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx kit_dream_test (drill parity)"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -DKIT_DREAM_DRILL_PARITY -I "$root/src/Kit" -I "$root/src/Gnomeregan" \
-      -I "$bm_src" -I "$here" "$here/kit_dream_test.cpp" -o "$out/kit_dream_drill_parity_test-$cxx"
-    if ! "$out/kit_dream_drill_parity_test-$cxx"; then
-      status=1
-    fi
+    add_job kit_dream_test "$cxx" "$cxx kit_dream_test (drill parity)" "kit_dream_drill_parity_test-$cxx" \
+      "${base_flags[@]}" -DKIT_DREAM_DRILL_PARITY -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" \
+      -I "$here" "$here/kit_dream_test.cpp"
   done
 else
-  echo "== skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
+  add_skip kit_dream_test "skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # F-1d (Gnomeregan): Thermaplugg's plate plan against BM's claim model (one claim per bot, nearest free plate).
 if [[ -f "$bm_src/MechanicAssign.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx gnomer_plate_plan_bm_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" \
-      -I "$here" "$here/gnomer_plate_plan_bm_test.cpp" -o "$out/gnomer_plate_plan_bm_test-$cxx"
-    if ! "$out/gnomer_plate_plan_bm_test-$cxx"; then status=1; fi
+    add_job gnomer_plate_plan_bm_test "$cxx" "$cxx gnomer_plate_plan_bm_test" "gnomer_plate_plan_bm_test-$cxx" \
+      "${base_flags[@]}" -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" -I "$here" \
+      "$here/gnomer_plate_plan_bm_test.cpp"
   done
 else
-  echo "== skip gnomer_plate_plan_bm_test (no mod-boss-mechanics source: set BM_SRC)"
+  add_skip gnomer_plate_plan_bm_test "skip gnomer_plate_plan_bm_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # STAGE-HEROIC-11 A and B (Gnomeregan): the Mobile Alert System heroic's look-ahead trap on BM's solver.
 if [[ -f "$bm_src/MechanicSolver.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx gnomer_alert_bm_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" \
-      -I "$here" "$here/gnomer_alert_bm_test.cpp" -o "$out/gnomer_alert_bm_test-$cxx"
-    if ! "$out/gnomer_alert_bm_test-$cxx"; then status=1; fi
+    add_job gnomer_alert_bm_test "$cxx" "$cxx gnomer_alert_bm_test" "gnomer_alert_bm_test-$cxx" "${base_flags[@]}" \
+      -I "$root/src/Kit" -I "$root/src/Gnomeregan" -I "$bm_src" -I "$here" "$here/gnomer_alert_bm_test.cpp"
   done
 else
-  echo "== skip gnomer_alert_bm_test (no mod-boss-mechanics source: set BM_SRC)"
+  add_skip gnomer_alert_bm_test "skip gnomer_alert_bm_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # WP-B10: Emberseer's pulses against BM's solver and brain model (the bots' ring and nova hits).
 if [[ -f "$bm_src/MechanicFront.h" && -f "$bm_src/../tests/brain_model.h" ]]; then
   for cxx in "${compilers[@]}"; do
-    echo "== $cxx brs_emberseer_bots_test"
-    "$cxx" -std=c++20 -Wall -Wextra -Werror -O1 -I "$root/src/Kit" -I "$root/src/BlackrockSpire" -I "$here" \
-      -I "$bm_src" -I "$bm_src/../tests" "$here/brs_emberseer_bots_test.cpp" -o "$out/brs_emberseer_bots_test-$cxx"
-    if ! "$out/brs_emberseer_bots_test-$cxx"; then
-      status=1
-    fi
+    add_job brs_emberseer_bots_test "$cxx" "$cxx brs_emberseer_bots_test" "brs_emberseer_bots_test-$cxx" \
+      "${base_flags[@]}" -I "$root/src/Kit" -I "$root/src/BlackrockSpire" -I "$here" -I "$bm_src" \
+      -I "$bm_src/../tests" "$here/brs_emberseer_bots_test.cpp"
   done
 else
-  echo "== skip brs_emberseer_bots_test (no mod-boss-mechanics source: set BM_SRC)"
+  add_skip brs_emberseer_bots_test "skip brs_emberseer_bots_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
-exit $status
+
+if [[ ${#job_label[@]} -eq 0 ]]; then
+  echo "run.sh: filter '$filter' matches no test" >&2
+  exit 2
+fi
+
+# ---- runner: a few compiles at a time under a memory budget, then the runs in list order ----
+avail_mb() { awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo; }
+if [[ -z "$jobs" ]]; then
+  jobs=$(( ($(avail_mb) - RESERVE_MB) / JOB_MB ))
+  cores=$(nproc 2> /dev/null || echo 1)
+  (( jobs > JOBS_CAP )) && jobs=$JOBS_CAP
+  (( jobs > cores )) && jobs=$cores
+fi
+[[ "$jobs" =~ ^[0-9]+$ ]] || { echo "run.sh: -j needs a number" >&2; exit 2; }
+(( jobs < 1 )) && jobs=1
+
+# Two phases: the compiles run a few at a time, then the test programs run one at a time in list order, alone on the
+# runner (BM's solver and route tests check timing limits that parallel compiles would break).
+# run_job <index>: compile one test; the log first, then the exit code file (renamed in, so it appears whole).
+run_job() {
+  local i="$1" log="$out/log.$1" rc=0 exe
+  local IFS=$'\x1f'
+  local -a a
+  read -r -a a <<< "${job_args[$i]}"
+  exe="$out/${a[0]}"
+  local cxx="${job_cxx[$i]}"
+  {
+    echo "== ${job_label[$i]}"
+    if [[ -n "$ccache" ]]; then
+      $ccache "$cxx" "${a[@]:1}" -c -o "$exe.o" && "$cxx" "$exe.o" -o "$exe" || rc=3
+    else
+      "$cxx" "${a[@]:1}" -o "$exe" || rc=3
+    fi
+  } > "$log" 2>&1
+  echo "$rc" > "$out/rc.$i.tmp"
+  mv "$out/rc.$i.tmp" "$out/rc.$i"
+}
+
+next=0
+passed=0
+failed=()
+skipped=0
+flush() {
+  while [[ $next -lt ${#job_label[@]} && -f "$out/rc.$next" ]]; do
+    cat "$out/log.$next"
+    rc="$(cat "$out/rc.$next")"
+    if [[ "$rc" == 0 ]]; then
+      "$out/${exe_name[$next]}" || rc=1
+    fi
+    case "$rc" in
+      0) passed=$((passed + 1)) ;;
+      skip) skipped=$((skipped + 1)) ;;
+      3) failed+=("${job_label[$next]} (compile)") ;;
+      *) failed+=("${job_label[$next]}") ;;
+    esac
+    next=$((next + 1))
+  done
+}
+
+running=0
+for i in "${!job_label[@]}"; do
+  if [[ -n "${job_skip[$i]}" ]]; then
+    echo "== ${job_label[$i]}" > "$out/log.$i"
+    echo skip > "$out/rc.$i"
+    continue
+  fi
+  # Wait for a free slot, and while memory is short wait for a running job to end (never below one running job).
+  while (( running >= jobs )) || { (( running > 0 )) && (( $(avail_mb) < RESERVE_MB + JOB_MB )); }; do
+    wait -n || true
+    running=$((running - 1))
+  done
+  run_job "$i" &
+  running=$((running + 1))
+done
+wait
+exe_name=()
+for i in "${!job_label[@]}"; do
+  exe_name+=("${job_args[$i]%%$'\x1f'*}")
+done
+flush
+
+total=$(( passed + ${#failed[@]} ))
+echo "run.sh: $passed of $total passed, ${#failed[@]} failed, $skipped skipped" \
+  "(jobs=$jobs${filter:+, filter '$filter'})"
+for f in "${failed[@]}"; do
+  echo "FAILED: $f"
+done
+[[ ${#failed[@]} -eq 0 ]]
