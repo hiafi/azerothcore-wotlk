@@ -20,7 +20,8 @@ Not modeled: archived files (`Updates.ArchivedRedundancy = 0` live) and a file's
 mysql client's exit status. In a worktree, `modules/` holds fewer module dirs than the main checkout's.
 
 `--list` is read only (a SELECT on the live `updates` table): it prints the files and stops. The dump load runs on
-the live MySQL server (a ~85 MB gz): do not overlap it with a build or sims.
+the live MySQL server (a ~85 MB gz): do not overlap it with a build or sims. A run also writes about 1 GB of ROW binlog
+(3-day expiry), so mind the disk.
 
 Safety. Every statement that touches the scratch schema (create, dump load, file applies, the existing-schema check,
 the drop) runs as the restricted MySQL account of lib/trial_account.py (set up once with trial_account.py): ALL

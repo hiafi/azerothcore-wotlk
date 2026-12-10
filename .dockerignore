@@ -15,3 +15,7 @@
 
 # mod-dpssim's sim reports (GBs of JSON) are never part of the build
 /modules/mod-dpssim/reports
+
+# dbc-tools machine-local secrets: never part of an image (apps/docker/Dockerfile client-data does `COPY apps apps`)
+/apps/dbc-tools/lib/trial_account.local.json
+/apps/dbc-tools/lib/local_config.py

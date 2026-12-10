@@ -163,6 +163,14 @@ class SetupScriptTest(unittest.TestCase):
         self.assertNotIn(pw_holder["pw"], "\n".join(out))
         self.assertIn("***", "\n".join(out))
 
+    def test_a_wildcard_host_is_refused(self):
+        for host in ("%", "10.0.0.1"):
+            code, text = self.run_setup(["--host", host])
+            self.assertEqual(code, 2)
+            self.assertIn("only `localhost` is allowed", text)
+        self.assertEqual(self.sql, [])
+        self.assertEqual(self.run_setup(["--host", "localhost", "--dry-run"])[0], 0)
+
     def test_bad_arguments(self):
         code, text = self.run_setup(["--bogus"])
         self.assertEqual(code, 2)

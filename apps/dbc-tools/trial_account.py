@@ -9,7 +9,7 @@ Usage:
 What it does, as the live admin account (`$DBC_TOOLS_MYSQL` / `LIVE_DB_MYSQL`, the same access path the other dbc-tools
 use):
 - `CREATE USER IF NOT EXISTS 'trial_import'@'localhost'` (the `docker exec ... mysql` path connects over the container's
-  socket, so the host is `localhost`; `--host` overrides it);
+  socket, so the host is `localhost`; `--host` only accepts `localhost`: `%` would expose it on the MySQL port);
 - `REVOKE ALL PRIVILEGES, GRANT OPTION` from it (every level), then `GRANT ALL PRIVILEGES ON `trial%`.*` and
   nothing else:
   no global privilege, no GRANT OPTION, no access to acore_world, acore_characters, acore_auth or any schema whose name
@@ -73,6 +73,10 @@ def main(argv: list[str], out=print, command=None, run=None) -> int:
             out("ERROR: --host needs a value")
             return 2
         host = argv[i + 1]
+        if host != trial_account.HOST:
+            out(f"ERROR: --host {host}: only `{trial_account.HOST}` is allowed (any other host, `%` above all, "
+                "would make the account reachable over the published MySQL port)")
+            return 2
     unknown = [a for i, a in enumerate(argv) if a.startswith("-") and a not in ("--dry-run", "--rotate", "--host")]
     if unknown:
         out("Usage: trial_account.py [--dry-run] [--rotate] [--host HOST]")
