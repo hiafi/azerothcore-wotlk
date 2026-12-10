@@ -129,6 +129,9 @@ namespace
         // The drain trip's hysteresis and the bots' move cost.
         CHECK(Tune::kTripStartAbove == 12 && Tune::kMoveCostAbove == 12);
         CHECK(!TripStarts(12) && TripStarts(13));
+        // R-C3 C (heroic): above 4; R-C3 D: reach 20 - Static - 2.
+        CHECK(Tune::kTripStartAboveHeroic == 4 && !TripStarts(4, true) && TripStarts(5, true));
+        CHECK(Near(TripReachYd(5), 13.f) && TripReachYd(18) <= 0.f);
         CHECK(TripEnds(2) && !TripEnds(3));
 
         // His own discharge: capped on normal (15 s), uncapped on heroic.
@@ -390,9 +393,13 @@ namespace
         CHECK(!TripSpotClean({ -2.9f, 0.f }, covers) && TripSpotClean({ -3.1f, 0.f }, covers));
         CHECK(!NearestClean({ { 10.f, 0.f }, { 5.f, 2.f } }, { 0.f, 0.f }, covers));
         CHECK(!NearestClean({}, bot, TripCovers{}));
+        // R-C3 D: a clean stalagmite beyond the reach is skipped; the nearer one in reach is taken.
+        CHECK(NearestClean({ { 30.f, 0.f } }, { 0.f, 0.f }, TripCovers{}, 13.f) == std::nullopt);
+        CHECK(NearestClean({ { 30.f, 0.f }, { 0.f, 12.f } }, { 0.f, 0.f }, TripCovers{}, 13.f)
+            == std::optional<std::size_t>(1));
 
         std::string const cpp = ReadSource("../src/WailingCaverns/boss_skum_rework.cpp");
-        CHECK(cpp.find("NearestClean(spots, at, covers)") != std::string::npos);
+        CHECK(cpp.find("NearestClean(spots, at, covers, reach)") != std::string::npos);
         CHECK(cpp.find("NearestWithin(spots, DungeonKit::PlaneOf(player), 1000.f)") == std::string::npos);
         CHECK(cpp.find("ref.ParkTogether(me).NoTelegraph().Eligible(tankOnly)") != std::string::npos);
         CHECK(cpp.find("ref.Park(me)") == std::string::npos);

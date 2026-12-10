@@ -1197,7 +1197,7 @@ private:
             bool on = was;
             if (on && (TripEnds(shown) || spots.empty()))
                 on = false;
-            else if (!on && TripStarts(shown) && !spots.empty())
+            else if (!on && TripStarts(shown, _heroic) && !spots.empty())
                 on = true;
             if (!on)
             {
@@ -1210,13 +1210,15 @@ private:
                 continue;
             }
             Vec2 const at = DungeonKit::PlaneOf(player);
-            std::optional<std::size_t> const near = NearestClean(spots, at, covers);
+            float const reach = _heroic ? TripReachYd(shown) : std::numeric_limits<float>::max();     // R-C3 D
+            std::optional<std::size_t> const near = NearestClean(spots, at, covers, reach);
             if (!was)
             {
                 _onTrip.emplace(guid, _now);
                 Log("trip-start", near ? Acore::StringFormat("{} static={} stal=({:.1f}, {:.1f}) d={:.1f}",
                     player->GetName(), shown, spots[*near].x, spots[*near].y, DungeonKit::Distance(spots[*near], at))
-                    : Acore::StringFormat("{} static={} stal=none", player->GetName(), shown));
+                    : Acore::StringFormat("{} static={} stal=none reach={:.1f}", player->GetName(), shown,
+                        _heroic ? TripReachYd(shown) : -1.f));
             }
             if (near)
                 carriers[*near].insert(guid);

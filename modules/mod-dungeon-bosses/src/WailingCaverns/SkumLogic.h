@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -255,6 +256,12 @@ namespace WailingSkum
         // player above 12 Static, held until the meter is down to 2 (hysteresis, a named switch) or the stalagmite is
         // gone.
         std::uint32_t constexpr kTripStartAbove = kMoveCostAbove;
+        // Heroic (no drain standing still): R-C3 C (user 2026-12-10, CLEAR2) bots start the trip above 4, not 12, and
+        // R-C3 D only take a stalagmite within kDischargeAt - Static - kTripReachMarginYd yd (the walk itself charges
+        // 1 a yard; CLEAR2 run 2: every trip from 13-16 Static discharged on the way). Bot guidance only.
+        std::uint32_t constexpr kTripStartAboveHeroic = 4;
+        float constexpr kTripReachMarginYd = 2.f;
+        static_assert(kTripStartAboveHeroic < kTripStartAbove, "heroic trips start earlier (R-C3 C)");
         std::uint32_t constexpr kTripEndAtOrBelow = 2;
         std::uint32_t constexpr kTripCheckMs = 1000;
         std::uint32_t constexpr kTripStackWarnMs = 1000;
@@ -331,10 +338,16 @@ namespace WailingSkum
         return heroic ? DungeonKit::StaticMeter::NoDrainRules() : DungeonKit::StaticMeter::Rules{};
     }
 
-    // The drain trip: starts above 12, ends at 2 or below (or when the stalagmite is gone).
-    constexpr bool TripStarts(std::uint32_t shown)
+    // The drain trip: starts above 12 (heroic: above 4, R-C3 C), ends at 2 or below (or when the stalagmite is gone).
+    constexpr bool TripStarts(std::uint32_t shown, bool heroic = false)
     {
-        return shown > Tune::kTripStartAbove;
+        return shown > (heroic ? Tune::kTripStartAboveHeroic : Tune::kTripStartAbove);
+    }
+
+    // R-C3 D (heroic): how far a trip may walk before the walk itself discharges (20 - Static - 2; <= 0: nowhere).
+    constexpr float TripReachYd(std::uint32_t shown)
+    {
+        return DungeonKit::StaticMeter::Tune::kDischargeAt - float(shown) - Tune::kTripReachMarginYd;
     }
 
     constexpr bool TripEnds(std::uint32_t shown)
@@ -684,7 +697,9 @@ namespace WailingSkum
     }
 
     // The index of the nearest clean stalagmite of `spots` from `p` (nullopt: none is clean, so no trip Stack now).
-    inline std::optional<std::size_t> NearestClean(std::vector<Vec2> const& spots, Vec2 p, TripCovers const& covers)
+    // maxYd (R-C3 D, heroic): a stalagmite farther than this is out of reach and skipped.
+    inline std::optional<std::size_t> NearestClean(std::vector<Vec2> const& spots, Vec2 p, TripCovers const& covers,
+        float maxYd = std::numeric_limits<float>::max())
     {
         std::optional<std::size_t> best;
         float bestD = 0.f;
@@ -693,6 +708,8 @@ namespace WailingSkum
             if (!TripSpotClean(spots[i], covers))
                 continue;
             float const d = DungeonKit::Distance(spots[i], p);
+            if (d > maxYd)
+                continue;
             if (!best || d < bestD)
             {
                 best = i;
