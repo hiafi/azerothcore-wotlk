@@ -318,9 +318,10 @@ namespace
         // R1-Q2 B: the near-her seeds are picked as near-her (the awake radius on heroic)
         CHECK(Has(text, "taken, \"seed-her\",\n                true, keepOff));"));
         CHECK(Has(text, "SeedAvoidRadius(_heroic, nearHer, p.radius)"));
-        // CLEAR1-DIAG-ANACONDRA: the seed Soak and the portal opt in to MustMeet (CP-8); an empty portal's sprouts
-        // keep off the live seeds (CP-11)
-        CHECK(Has(text, "ref.PhaseMask(kPhaseDream).MustMeet();"));
+        // CLEAR1-DIAG-ANACONDRA: the portal opts in to MustMeet (CP-8); the seed Soak does not (R-C2 A, CLEAR2:
+        // dreamers died walking through dream patches); an empty portal's sprouts keep off the live seeds (CP-11)
+        CHECK(Has(text, "ref.PhaseMask(kPhaseDream);\n"));
+        CHECK(!Has(text, "ref.PhaseMask(kPhaseDream).MustMeet();"));
         CHECK(Has(text, "spec.portal.mustMeet = true;"));
         CHECK(Has(text, "SeedSpots(SeedLayoutFor(_heroic), nullptr, live)"));
         CHECK(Has(text, "rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });"));

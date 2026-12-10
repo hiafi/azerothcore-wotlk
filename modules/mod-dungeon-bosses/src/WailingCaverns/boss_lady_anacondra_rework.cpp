@@ -1057,9 +1057,10 @@ private:
         spec.tag = TAG_SEED;
         spec.configure = [](MechanicRef& ref)
         {
-            // BM-W1 (F18): drawn and judged in the dream. MustMeet (CLEAR1-DIAG-ANACONDRA, CP-8): a seed in a
-            // patch's dream rim is still stomped (the dip R1-Q2 B expects), not held off from outside.
-            ref.PhaseMask(kPhaseDream).MustMeet();
+            // BM-W1 (F18): drawn and judged in the dream. No MustMeet: R-C2 A (user 2026-12-10, CLEAR2) after
+            // the seed MustMeet walked heroic dreamers 14-41 yd through 20%/s dream patches to their deaths
+            // (6 of 10 deaths, run tr-20261210-040744-1). The portal keeps its MustMeet.
+            ref.PhaseMask(kPhaseDream);
         };
         uint32 const serial = seed.serial;
         spec.onDone = [this, serial](Player* taker, Unit* /*anchor*/)
