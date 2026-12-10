@@ -216,6 +216,9 @@ namespace
         CHECK(Near(SeedAvoidRadius(true, true, 4.f), 4.f));
         CHECK(Near(SeedAvoidRadius(true, false, 4.f), DreamRadius(true, 4.f)) && DreamRadius(true, 4.f) > 4.f);
         CHECK(Near(SeedAvoidRadius(false, true, 4.f), 4.f) && Near(SeedAvoidRadius(false, false, 4.f), 4.f));
+        // CP-11: a sprout keeps its dream patch (heroic 5 + 5 yd) plus a stomp circle off every live seed
+        CHECK(Near(SproutKeepOffSeedYd(true), Tune::kSproutRadiusYd + Tune::kDreamWiderYd + Tune::kSeedStompYd));
+        CHECK(Near(SproutKeepOffSeedYd(false), Tune::kSproutRadiusYd + Tune::kSeedStompYd));
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < 6.f);
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < float(WailingCavernsRework::kDreamPlans[0].dreamLimitMs(true))
             / 1000.f);
@@ -295,7 +298,7 @@ namespace
         CHECK(Has(text, "_dream.OpenPortal(me, at)"));
         CHECK(Has(text, "Kneel(false);") && Has(text, "Kneel(true);"));
         CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Awake);"));
-        CHECK(Has(text, "ref.PhaseMask(kPhaseDream);"));
+        CHECK(Has(text, "ref.PhaseMask(kPhaseDream)"));
         CHECK(Has(text, "WailingCavernsTest::RegisterBoss(\"anacondra\""));
         CHECK(Has(text, "void AddSC_boss_lady_anacondra_rework()"));
         // F-1c (R-1-N M1): the lost-bar check runs every tick before the bar gate and the melee
@@ -313,8 +316,19 @@ namespace
         CHECK(text.find("AwakePlayers()", volley) > text.find("MechanicHandle HitBothWorlds(", volley));
         CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);"));
         // R1-Q2 B: the near-her seeds are picked as near-her (the awake radius on heroic)
-        CHECK(Has(text, "taken, \"seed-her\",\n                true));"));
+        CHECK(Has(text, "taken, \"seed-her\",\n                true, keepOff));"));
         CHECK(Has(text, "SeedAvoidRadius(_heroic, nearHer, p.radius)"));
+        // CLEAR1-DIAG-ANACONDRA: the seed Soak and the portal opt in to MustMeet (CP-8); an empty portal's sprouts
+        // keep off the live seeds (CP-11)
+        CHECK(Has(text, "ref.PhaseMask(kPhaseDream).MustMeet();"));
+        CHECK(Has(text, "spec.portal.mustMeet = true;"));
+        CHECK(Has(text, "SeedSpots(SeedLayoutFor(_heroic), nullptr, live)"));
+        CHECK(Has(text, "rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });"));
+        std::string const pythas = ReadFile(SourceDir() / "boss_lord_pythas_rework.cpp");
+        CHECK(!pythas.empty() && !Has(pythas, "mustMeet"));     // Pythas's storms: a designer call, left off
+        std::string const kit = ReadFile(SourceDir().parent_path() / "Kit" / "DungeonKitDream.cpp");
+        CHECK(Has(kit, "if (spec.mustMeet)\n            job.configure = [](BossMechanics::MechanicRef& ref) "
+            "{ ref.MustMeet(); };"));
         // never a WRONG look (s3.10): Thorns 467's SV 201 is not named, nor the seed pod's SV 10713
         CHECK(!Has(text, " 201;") && !Has(text, "10713"));
     }

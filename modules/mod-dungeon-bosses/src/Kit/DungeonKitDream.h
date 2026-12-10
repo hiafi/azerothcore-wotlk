@@ -227,6 +227,9 @@ namespace DungeonKit
         float radius = 3.f;
         Milliseconds dwell{ 0 };                // on touch: the portal is an instant use
         bool bots = true;                       // false: no bot ever takes a place
+        // The bots' Soak is MustMeet (BM): with no clean way in, a named bot still goes in by the least time in the
+        // hazards, instead of holding a clean spot outside (Wailing Caverns CLEAR1, Anacondra's patches). Opt-in.
+        bool mustMeet = false;
         PortalRules rules;
         bool draw = true;
         std::optional<BossMechanics::Color> color;

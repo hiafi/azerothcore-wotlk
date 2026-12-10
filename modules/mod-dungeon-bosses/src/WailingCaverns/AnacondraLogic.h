@@ -410,6 +410,13 @@ namespace WailingCavernsAnacondra
         return heroic && nearHer ? awakeYd : DreamRadius(heroic, awakeYd);
     }
 
+    // CP-11 (CLEAR1-DIAG-ANACONDRA): an empty portal's sprout keeps this far from every live seed, so its dream patch
+    // (the sprout's radius, dream-wide) never covers a seed's stomp circle.
+    constexpr float SproutKeepOffSeedYd(bool heroic)
+    {
+        return DreamRadius(heroic, Tune::kSproutRadiusYd) + Tune::kSeedStompYd;
+    }
+
     // The portal shut with `taken` of its `places` used: every place nobody took sprouts its whole set ("whether or not
     // anyone takes it"; normal: all 3 when nobody went in).
     constexpr std::uint32_t UntakenSprouts(bool heroic, std::uint32_t places, std::uint32_t taken)

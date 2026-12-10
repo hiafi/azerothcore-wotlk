@@ -173,6 +173,7 @@ struct boss_lady_anacondra_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_ANACONDRA);
         spec.portal.tag = TAG_PORTAL;
+        spec.portal.mustMeet = true;    // CLEAR1-DIAG-ANACONDRA: a bot named to the portal crosses a patch to it
         spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
@@ -516,10 +517,11 @@ private:
     }
 
     // Rule 82 (s7 #21 A): a uniform floor pick minYd..maxYd from `near`, outside the patches (the dream's radius; a
-    // heroic near-her seed only the awake radius, R1-Q2 B: SeedAvoidRadius), apart from `taken`; logged when only the
-    // best effort was found.
+    // heroic near-her seed only the awake radius, R1-Q2 B: SeedAvoidRadius) and SproutKeepOffSeedYd from every
+    // `keepOff` seed (CP-11), apart from `taken`; logged when only the best effort was found.
     std::optional<Position> PickFloor(Position const& near, float minYd, float maxYd,
-        std::vector<Vec2> const& taken, char const* what, bool nearHer = false) const
+        std::vector<Vec2> const& taken, char const* what, bool nearHer = false,
+        std::vector<Vec2> const& keepOff = {}) const
     {
         DungeonKit::FloorSpotRules rules;
         rules.near = V(near);
@@ -527,6 +529,8 @@ private:
         rules.maxRange = maxYd;
         for (Patch const& p : _patches)
             rules.avoid.push_back({ V(p.at), SeedAvoidRadius(_heroic, nearHer, p.radius) });
+        for (Vec2 const& seed : keepOff)
+            rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });
         rules.avoidMargin = 1.f;
         rules.awayFrom = taken;
         rules.minFromAway = Tune::kSeedSpacingYd;
@@ -547,7 +551,9 @@ private:
 
     // AN7: one place's seed (or sprout) spots: N 1 / H 2 within 3-8 yd of her, the rest 2-6 yd from random awake
     // players (with none awake: near her too). `dreamer` is left out of the awake players (it is dreaming anyway).
-    std::vector<Position> SeedSpots(SeedLayout layout, Player const* dreamer) const
+    // `keepOff`: live seeds a sprout keeps off (CP-11).
+    std::vector<Position> SeedSpots(SeedLayout layout, Player const* dreamer,
+        std::vector<Vec2> const& keepOff = {}) const
     {
         std::vector<Position> out;
         std::vector<Vec2> taken;
@@ -560,7 +566,7 @@ private:
         };
         for (uint32 i = 0; i < layout.nearHer; ++i)
             keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, Tune::kSeedNearHerMaxYd, taken, "seed-her",
-                true));
+                true, keepOff));
         std::vector<Player*> awake = AwakePlayers();
         awake.erase(std::remove(awake.begin(), awake.end(), dreamer), awake.end());
         for (uint32 i = 0; i < layout.nearPlayers; ++i)
@@ -568,12 +574,12 @@ private:
             if (awake.empty())
             {
                 keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, 2.f * Tune::kSeedNearHerMaxYd, taken,
-                    "seed-her-fallback"));
+                    "seed-her-fallback", false, keepOff));
                 continue;
             }
             Player const* p = awake[urand(0, uint32(awake.size()) - 1)];
             keep(PickFloor(p->GetPosition(), Tune::kSeedNearPlayerMinYd, Tune::kSeedNearPlayerMaxYd, taken,
-                "seed-player"));
+                "seed-player", false, keepOff));
         }
         return out;
     }
@@ -1051,7 +1057,9 @@ private:
         spec.tag = TAG_SEED;
         spec.configure = [](MechanicRef& ref)
         {
-            ref.PhaseMask(kPhaseDream);             // BM-W1 (F18): drawn and judged in the dream
+            // BM-W1 (F18): drawn and judged in the dream. MustMeet (CLEAR1-DIAG-ANACONDRA, CP-8): a seed in a
+            // patch's dream rim is still stomped (the dip R1-Q2 B expects), not held off from outside.
+            ref.PhaseMask(kPhaseDream).MustMeet();
         };
         uint32 const serial = seed.serial;
         spec.onDone = [this, serial](Player* taker, Unit* /*anchor*/)
@@ -1155,8 +1163,12 @@ private:
             UntakenSprouts(_heroic, _portalPlaces, taken)));
         if (!_engaged || _ending)
             return;
+        std::vector<Vec2> live;     // CP-11: an empty place's sprouts keep off the dreamers' live seeds
+        for (Seed const& seed : _seeds)
+            if (!seed.stomped)
+                live.push_back(V(seed.at));
         for (uint32 i = 0; i < untaken; ++i)
-            for (Position const& at : SeedSpots(SeedLayoutFor(_heroic), nullptr))
+            for (Position const& at : SeedSpots(SeedLayoutFor(_heroic), nullptr, live))
                 Sprout(at, "portal-empty");
     }
 
