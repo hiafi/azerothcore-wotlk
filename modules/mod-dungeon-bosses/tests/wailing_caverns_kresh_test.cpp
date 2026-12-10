@@ -257,6 +257,27 @@ namespace
         CHECK(!PickFarthest(deep));
         CHECK(!PickFarthest({}));
 
+        // CLEAR1-DIAG-KRESH: the farthest player the lane reaches (lane + 1 yd >= distance); a farther one behind a
+        // bank (run 4's Nadelania, 25.6 yd, a 5.9 yd lane) loses to a nearer one the lane reaches
+        std::vector<Candidate> r(3);
+        r[0] = { 30, 3.f, 0.f, true, true, false, true, 3.f };         // the tank on him
+        r[1] = { 31, 19.5f, 0.f, true, false, true, false, 69.f };     // the healer down a long lane
+        r[2] = { 32, 25.6f, 0.f, true, false, false, false, 5.9f };    // behind the bank notch
+        CHECK(PickFarthest(r) == std::optional<std::size_t>(1));
+        CHECK(Reaches(r[1]) && !Reaches(r[2]));
+        // the slack: a lane 1 yd short still reaches; 1.1 yd short does not
+        r[2].reach = 24.6f;
+        CHECK(PickFarthest(r) == std::optional<std::size_t>(2));
+        r[2].reach = 24.5f;
+        CHECK(PickFarthest(r) == std::optional<std::size_t>(1));
+        // reached but too deep: still never aimed at; the farthest reached one wins
+        r[1].waterDepth = 2.f;
+        CHECK(PickFarthest(r) == std::optional<std::size_t>(0));
+        // nobody reached: the plain farthest (a lane is always drawn, rule 15)
+        r[0].reach = 0.f;
+        r[1] = { 31, 19.5f, 0.f, true, false, true, false, 2.f };
+        CHECK(PickFarthest(r) == std::optional<std::size_t>(2));
+
         // the bots' baiter: a ranged damage dealer bot, lowest guid; sticky
         std::vector<Candidate> b{
             { 40, 2.f, 0.f, true, true, false, false },     // bot tank: never
@@ -334,6 +355,11 @@ namespace
         // BM-W1: the relative-angle collision form, never the five-argument overload
         CHECK(Contains(cpp, "GetFirstCollisionPosition(Tune::kRayYd, bearing - me->GetOrientation())"));
         CHECK(!Contains(cpp, "GetFirstCollisionPosition(me->GetPositionX()"));
+        // CLEAR1-DIAG-KRESH: the aim pick measures each lane's reach, and both lane logs carry dist= and reach=
+        CHECK(Contains(cpp, "PickFarthest(Candidates(players, true))"));
+        CHECK(Contains(cpp, "c.reach = AimLane(player).length;"));
+        CHECK(Contains(cpp, "\"slide\", Acore::StringFormat(\"n={} legs={} aim={} tank={} dist={:.1f} reach={}"));
+        CHECK(Contains(cpp, "\"ricochet\", Acore::StringFormat(\"leg={}/{} aim={} tank={} dist={:.1f} reach={}"));
         // #10 A: LongestRay on a carried line (a Bait carries no drop rule)
         CHECK(Contains(cpp, "LongestRay(") && Contains(cpp, "NoTelegraph()") && Contains(cpp, "KeepFarthest("));
         // the faction is never changed (s10 #14 B)
