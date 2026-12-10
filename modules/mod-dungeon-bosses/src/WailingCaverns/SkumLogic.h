@@ -224,10 +224,12 @@ namespace WailingSkum
         inline constexpr NH<float> kBoltGrowth{ 1.f, 1.25f };
         std::uint8_t constexpr kBoltKickPriority = 2;
 
-        // Heroic Charged: each discharge (a player's or his own) gives him a stack, no cap: +10% damage and every
+        // Heroic Charged: each discharge (a player's or his own) gives him a stack, no cap: +5% damage and every
         // period 5% shorter a stack (compounding: 0.95 to the stacks, so it never reaches zero). Warnings and casts
         // keep their length (the floor of rule 81 holds). Technical floor (rule 48, logged): no period under 4 s.
-        float constexpr kChargedDamagePct = 10.f;
+        // R-C6 A (user 2026-12-10, CLEAR4): 10 to 5; at 10 a bot's own discharge hit it for 100% at 10 stacks, about
+        // 80 s in (3 heroic wipes, tr-20261210-190958-2, -193136-3, -194442-4); at 5 that takes 20 stacks.
+        float constexpr kChargedDamagePct = 5.f;
         float constexpr kChargedPeriodFactor = 0.95f;
         std::uint32_t constexpr kChargedPeriodFloorMs = 4000;
 

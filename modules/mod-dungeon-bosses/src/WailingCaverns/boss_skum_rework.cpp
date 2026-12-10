@@ -25,7 +25,7 @@
  *   Bolt       Chained Bolt: first at 8 s, every 12 s, a 1.8 s Nature cast at a random player (kickable, s7 #28 A;
  *              the descriptor's interrupt), a registry Spread of 8 yd while it casts; it lands on the target and jumps
  *              to the nearest player within 8 yd of the last, 2 jumps (heroic no limit, each 25% more), 15% (30%).
- *   Heroic     Charged: every discharge (a player's or his own) is a stack on him, no cap: +10% damage (the aura on
+ *   Heroic     Charged: every discharge (a player's or his own) is a stack on him, no cap: +5% damage (the aura on
  *              his melee, the multiplier on every registry hit) and each period 5% shorter. Stalagmites: 3 at the pull,
  *              each holds 60 Static and drains 5 a second within 3 yd (him too); bots above 12 take a drain trip (a
  *              Stack on the nearest clean one, till 2), the bot tank parks him at one (a ParkTogether circle). The Live

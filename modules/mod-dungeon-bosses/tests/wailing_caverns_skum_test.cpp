@@ -144,7 +144,7 @@ namespace
     void TestCharged()
     {
         CHECK(Near(ChargedMultiplier(0), 1.f));
-        CHECK(Near(ChargedMultiplier(4), 1.4f));
+        CHECK(Near(ChargedMultiplier(4), 1.2f));     // R-C6 A: +5% a stack
         CHECK(ChargedPeriod(12000, 0) == 12000);
         CHECK(ChargedPeriod(12000, 3) >= 10000);
         CHECK(ChargedPeriod(12000, 4) < 10000);     // S: "at 4 stacks it drops under 10 sec"
