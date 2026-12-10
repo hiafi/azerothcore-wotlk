@@ -1,0 +1,27 @@
+{
+  "name": "launcher-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Account API for the player launcher (SRP6 accounts in AzerothCore's format, invite codes, sessions).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "cli": "tsx src/cli.ts",
+    "auth-probe": "tsx tools/auth-probe.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "mysql2": "^3.26.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

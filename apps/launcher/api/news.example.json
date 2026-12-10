@@ -1,0 +1,9 @@
+{
+  "news": [
+    {
+      "title": "Welcome",
+      "date": "2026-12-09",
+      "body": "Hand-edit this file (mounted at /data/news.json); GET /api/status serves it. No restart needed."
+    }
+  ]
+}

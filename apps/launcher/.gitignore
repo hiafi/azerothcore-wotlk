@@ -1,0 +1,11 @@
+# api (launcher account API)
+api/node_modules
+api/dist
+api/.env
+api/data
+
+# app (Electron launcher)
+app/node_modules
+app/out
+app/dist
+app/smoke-out

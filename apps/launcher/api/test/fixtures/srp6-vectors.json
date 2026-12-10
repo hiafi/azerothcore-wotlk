@@ -1,0 +1,52 @@
+[
+  {
+    "username": "TEST",
+    "password": "PASSWORD",
+    "salt": "f7c7701d0117e9f1f0ce9508abb11519c45a3c0407fcc90458a59f7b9d762617",
+    "verifier": "918a7f3a02eefec4fd1ec979102b9fbf14d71df093dcbce2e417a270321dce12"
+  },
+  {
+    "username": "ADMIN",
+    "password": "HUNTER2",
+    "salt": "2eb61dd803807ce1f73f10aa8ae9771199ac1683940b45d38e10a54d7bd95a44",
+    "verifier": "85d10d7d7449386ad4e7f030fcb7d9fd5b5d714732eeb46ba5045723d7994d0f"
+  },
+  {
+    "username": "A1",
+    "password": "SECRET!",
+    "salt": "3fa7ee3374e087aa04f18212015524b579a8602a0d13967f29138e372406ef58",
+    "verifier": "4e0790883c9a9217dc8d015304c3f4fe05cb9972b2d64b9a41b9a26490e71f6e"
+  },
+  {
+    "username": "LEETNOOB",
+    "password": "P@SS WORD 1",
+    "salt": "c51cf48724ab4e740a6a46a9ce0a2d45274cf4d827c7d5760a9062c3597e5795",
+    "verifier": "ec46f00a918044c41824ef33b8a3ee625138c5758f5366c02654197017b3822f"
+  },
+  {
+    "username": "PLAYERONE",
+    "password": "ABCDEFGHIJKLMNOP",
+    "salt": "d177790bc8ee78ded198e12b70bbc784d0704b461fc72f6a6fc41ef0871ad4d7",
+    "verifier": "31ae1a5e4065b332817515287b04ffff37ced1b9ec80ad8e4e9c7f64b1380c5d"
+  },
+  {
+    "username": "X",
+    "password": "Y",
+    "salt": "7c60d1d1a841a431581bb3b3cff62894e8f144f827d9d7fbb852cbc972b81214",
+    "verifier": "80a6520390f0ba67a6cbe6a72bbffd1d0582d4b7fcca25c458a1af5412603587"
+  },
+  {
+    "username": "PADDED",
+    "password": "ZEROTOP",
+    "salt": "a4a454f6b9d59d7b43d9dec51310e99a73c79ce1025a09979c371bceaa72b38d",
+    "verifier": "0aeb7a13fdbd7ecc78dd28cf6e4deb8950d74b902996b453ae36010c7de07b00",
+    "note": "verifier top byte is 0 (zero padding at the END of the LE array)"
+  },
+  {
+    "username": "UMLAUT",
+    "password": "CAF\u00c9123",
+    "salt": "2deb920a4480d4acc194d1664f94f09e08a992a456dd8a57bd361684c53eef19",
+    "verifier": "187ca8d1b9bf9ca4ce671500e8f7b9a073a059844ee37661c44157752c771f88",
+    "note": "non-ASCII letters are not upper-cased by Utf8ToUpperOnlyLatin; password given already normalised"
+  }
+]

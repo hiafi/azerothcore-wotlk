@@ -1,0 +1,34 @@
+# Launcher API service. Not part of the main AzerothCore stack; it joins two EXISTING networks:
+#   patch-service_default      so patch-caddy can reach it as launcher-api:8080
+#   azerothcore-wotlk_ac-network   to reach ac-database / ac-authserver / ac-worldserver
+# Run from this directory:  docker compose -f docker-compose.launcher-api.yml up -d --build
+# Config comes from ./.env (see .env.example); ./data holds news.json.
+
+services:
+  launcher-api:
+    build: .
+    image: launcher-api:local
+    container_name: launcher-api
+    restart: unless-stopped
+    env_file: .env
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./data:/data:ro
+    networks:
+      - patch
+      - ac
+    # No ports published: only patch-caddy (and `docker exec`) reach it.
+
+networks:
+  patch:
+    name: patch-service_default
+    external: true
+  ac:
+    name: azerothcore-wotlk_ac-network
+    external: true
