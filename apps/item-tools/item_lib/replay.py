@@ -186,7 +186,9 @@ def _step(rows: dict, path: Path, name: str, names: tuple[str, ...], schema: Sch
                 segments.append((name, text[pos:m.start()]))
                 pos = m.end()
                 name = m.group("new")
-    segments.append((name, text[pos:]))
+    # The whole file when nothing renamed the table: a slice is a plain `str`, which loses the corpus text's head
+    # index and makes the replay search the text with the regex again.
+    segments.append((name, text[pos:] if pos else text))
     for current, chunk in segments:
         if current not in chunk:
             continue

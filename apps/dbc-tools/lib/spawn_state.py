@@ -71,20 +71,30 @@ def spawn_mask(row: dict) -> int:
 # Text normalisation
 
 
+_REWRITE_STOP_RE = re.compile(r"""--|[#'"]|/\*""")
+
+
 def _rewrite_double_quoted(text: str) -> str:
     """Every double-quoted string literal outside comments and single-quoted strings, written single-quoted (with
-    `'` doubled and `""` undoubled). Returns `text` itself when it holds no double quote."""
+    `'` doubled and `""` undoubled). Returns `text` itself when it holds no such literal (a double quote only inside
+    single-quoted strings or comments, as in the generated revs' tooltips), so a corpus text keeps its head index.
+    Jumps between the characters that can start a comment or a string instead of walking every character."""
     if '"' not in text:
         return text
     out: list[str] = []
     i, n, start = 0, len(text), 0
+    stop = _REWRITE_STOP_RE.search
     while i < n:
+        m = stop(text, i)
+        if m is None:
+            break
+        i = m.start()
         ch = text[i]
-        if ch == "-" and text.startswith("--", i) or ch == "#":
+        if ch == "-" or ch == "#":
             j = text.find("\n", i)
             i = n if j == -1 else j + 1
             continue
-        if ch == "/" and text.startswith("/*", i):
+        if ch == "/":
             j = text.find("*/", i + 2)
             i = n if j == -1 else j + 2
             continue
@@ -102,27 +112,27 @@ def _rewrite_double_quoted(text: str) -> str:
                 i += 1
             i += 1
             continue
-        if ch == '"':
-            j = i + 1
-            buf: list[str] = []
-            while j < n:
-                if text[j] == "\\" and j + 1 < n:
-                    buf.append(text[j:j + 2])
+        # ch == '"'
+        j = i + 1
+        buf: list[str] = []
+        while j < n:
+            if text[j] == "\\" and j + 1 < n:
+                buf.append(text[j:j + 2])
+                j += 2
+                continue
+            if text[j] == '"':
+                if j + 1 < n and text[j + 1] == '"':
+                    buf.append('"')
                     j += 2
                     continue
-                if text[j] == '"':
-                    if j + 1 < n and text[j + 1] == '"':
-                        buf.append('"')
-                        j += 2
-                        continue
-                    break
-                buf.append("''" if text[j] == "'" else text[j])
-                j += 1
-            out.append(text[start:i])
-            out.append("'" + "".join(buf) + "'")
-            i = start = j + 1
-            continue
-        i += 1
+                break
+            buf.append("''" if text[j] == "'" else text[j])
+            j += 1
+        out.append(text[start:i])
+        out.append("'" + "".join(buf) + "'")
+        i = start = j + 1
+    if not out:
+        return text
     out.append(text[start:])
     return "".join(out)
 
