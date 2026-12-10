@@ -92,6 +92,7 @@ SCRIPTS = {
     EARTHBORER: "spell_rfc_item_eye_of_the_earthborer",
     PAGE: "spell_sm_item_burning_page",
     MEDAL: "spell_sm_item_medal_of_the_proving_ground",
+    VESSEL: "spell_zf_item_vessel_of_lost_souls_equip",
     SOULMARK: "spell_zf_item_vessel_soulmark",
     RELEASE: "spell_zf_item_vessel_of_lost_souls",
     HEADS: "spell_zf_item_ill_gotten_coin",
@@ -156,6 +157,7 @@ MELEE_HITS = 0x14
 WEAPON_HITS = 0x154
 HARMFUL_SPELLS = 0x11000
 ALL_DAMAGE = 0x51154
+PROC_FLAG_KILL = 0x2
 BACKUP_RECORDS = 0x51000
 TRIGGERED_CAN_PROC = 0x2
 SUPPRESS_CASTER_PROCS = 0x00010000
@@ -292,7 +294,7 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         self.assertEqual(self._proc(EARTHBORER), (WEAPON_HITS, 0x1, 0x2, 0x2, 0, 50.0, 15000))
         self.assertEqual(self._proc(PAGE), (HARMFUL_SPELLS, 0x5, *landed, 0, 100.0, 0))
         self.assertEqual(self._proc(MEDAL), (PROC_FLAG_MELEE_ABILITY, 0x5, *landed, 0, 100.0, 0))
-        self.assertEqual(self._proc(VESSEL), (ALL_DAMAGE, 0x1, *landed, 0, 100.0, 0))
+        self.assertEqual(self._proc(VESSEL), (ALL_DAMAGE | PROC_FLAG_KILL, 0x1, *landed, 0, 100.0, 0))
         self.assertEqual(self._proc(DIRECTIVE), (PROC_FLAG_MELEE_ABILITY, 0x5, *landed, 0, 100.0, 0))
         self.assertEqual(self._proc(WYRMTHALAK), (MELEE_HITS, 0x1, *landed, 0, 15.0, 15000))
         self.assertEqual(set(self.procs) & ALL,
@@ -380,6 +382,10 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         release = self.spells[RELEASE]
         self.assertEqual((release["cooldown_ms"], int(self._raw(RELEASE)["CasterAuraSpell"])), (60000, LOST_SOUL))
         self.assertEqual(self._effect(RELEASE)["type"], DUMMY)
+        # review L2: a reflected or missed release would spend the souls or the cooldown for nothing
+        self.assertTrue(int(self._raw(RELEASE)["AttributesEx"]) & NO_REFLECTION)
+        self.assertTrue(int(self._raw(RELEASE)["AttributesEx3"]) & ALWAYS_HIT)
+        self.assertTrue(int(self._raw(RELEASE)["AttributesEx3"]) & SUPPRESS_CASTER_PROCS)
 
     def test_ill_gotten_coin(self):
         heads, tails = self._effect(HEADS), self._effect(TAILS)

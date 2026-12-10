@@ -217,8 +217,9 @@ backup_drive_214251 = spell(
           'type, hit phase, normal or critical, 100%, TRIGGERED_CAN_PROC (a talent\'s triggered damage is the '
           'wearer\'s spell damage too). spell_gnomer_item_backup_drive records the damage (after absorbs and resists) '
           'of the wearer\'s own magic or none class spells on any unit but itself and the player side; never an '
-          'item\'s Use (m_CastItem) or an item payout (SUPPRESS_CASTER_PROCS: every item payout carries it, and its '
-          'ticks still raise periodic events), never the replay. When the 10 s run out (not on death or a cancel) '
+          'item\'s Use (m_CastItem) or an item payout (the script rejects SUPPRESS_CASTER_PROCS, which every item '
+          'payout carries: the engine honors it for direct hits only, so a payout\'s ticks reach the script), never '
+          'the replay. When the 10 s run out (not on death or a cancel) '
           'it queues the replay of 214252 on the wearer\'s target, or on the last enemy the backup recorded when the '
           'target is not one a payout may reach. A positive self aura: the bots\' "use trinket" presses it. '
           'SUPPRESS_CASTER_PROCS. scale="budget": the copy carries its own share. Look: stock Arcane Power SV 4370, '
@@ -254,7 +255,7 @@ volt_discharge_214254 = spell(
           'there). DefenseType MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock Chain Lightning '
           '421 (SV 36), Electric Discharge icon 320.',
     raw_overrides=kit.payout_raw('Discharges chain lightning at the enemy, dealing {pot1} Nature damage to it and up '
-                                 'to 2 nearby enemies.', SpellVisualID_1=_SV_CHAIN_LIGHTNING,
+                                 'to 2 nearby enemies in combat.', SpellVisualID_1=_SV_CHAIN_LIGHTNING,
                                  EffectChainAmplitude_1=1.0),
 )
 scripted_by(volt_discharge_214254, 'spell_gnomer_item_volt_discharge')
@@ -264,8 +265,8 @@ volt_capacitor_214253 = kit.equip_aura(
     [Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=volt_discharge_214254.id,
             implicit_target_a=kit.TARGET_UNIT_CASTER)],
     'Your melee hits have a chance to discharge chain lightning at the target, dealing '
-    + pot_text(volt_discharge_214254) + f' Nature damage to it and up to 2 nearby enemies. This cannot occur more '
-    f'than once every {_CAPACITOR_ICD_MS // 1000} sec.',
+    + pot_text(volt_discharge_214254) + ' Nature damage to it and up to 2 nearby enemies in combat. This cannot '
+    f'occur more than once every {_CAPACITOR_ICD_MS // 1000} sec.',
     _ICON_ELECTRIC_DISCHARGE,
     'Gnomeregan list, 6000 Volt Capacitor (Electrocutioner 6000, trinket, Strength), the Equip (dps trinket '
     'effects, user pick A): a passive PROC_TRIGGER_SPELL aura that casts 214254 on the enemy hit. spell_proc: landed '

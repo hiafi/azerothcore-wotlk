@@ -182,8 +182,8 @@ searing_blade_213511 = spell(
           'exempt, a tick every 2 s for 6 s (3 ticks): about 160 a tick, 481 a sear, at level 60 on the Heroic tier; '
           'the tier copies scale it. One per target per wearer: a new sear replaces the old (the engine refreshes '
           'the same caster\'s aura). No dispel type. DefenseType MAGIC, ALWAYS_HIT, NO_REFLECTION, '
-          'SUPPRESS_CASTER_PROCS (its ticks feed nothing of the wearer\'s items that roll; a tick still raises a '
-          'periodic event, which the Backup Drive leaves out by the same attribute). Look: stock Searing Pain 5676 '
+          'SUPPRESS_CASTER_PROCS (the engine honors it for the direct hit only: a tick still raises a periodic '
+          'event, so the Backup Drive\'s script rejects the attribute itself). Look: stock Searing Pain 5676 '
           '(SV 945, icon 816).',
     raw_overrides=kit.payout_raw('Sears the enemy for {pot1} Fire damage every $t1 sec for $d.',
                                  'Seared: {pot1} Fire damage every $t1 sec.', SpellVisualID_1=_SV_SEARING_PAIN),

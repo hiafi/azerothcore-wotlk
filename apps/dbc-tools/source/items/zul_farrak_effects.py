@@ -23,7 +23,9 @@ mixed tiers are refused and nothing is used up.
   213810  Vessel of Lost Souls    Equip (not tier scaled), the caster and melee trinkets (dps trinket effects stage
                                   1, 2026-12-10, .agents/plans/dps-trinket-effects/, user pick A; dps_trinket_kit.py
                                   has the shared rules; scripts in src/DpsTrinkets/dps_trinkets.cpp): any landed damage
-                                  (0x51154), 100%, marks the enemy hit with 213811. Data only.
+                                  (0x51154), 100%, marks the enemy hit with 213811; a kill (0x2) takes the soul of
+                                  an unmarked enemy at once (spell_zf_item_vessel_of_lost_souls_equip: a killing hit
+                                  cannot mark).
   213811  Soulmark                5 sec debuff, no effect. spell_zf_item_vessel_soulmark: an enemy that dies marked
                                   gives the wearer (still wearing the vessel) a Lost Soul.
   213812  Lost Soul               the souls: a visible stacking buff, up to 5, 2 min, refreshed by each soul.
@@ -228,18 +230,24 @@ vessel_of_lost_souls_213810 = kit.equip_aura(
     213810, 'Vessel of Lost Souls', School.SHADOW,
     [Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=soulmark_213811.id,
             implicit_target_a=kit.TARGET_UNIT_CASTER)],
-    'Your damage marks the enemy for $213811d. When a marked enemy dies, the vessel takes its soul, holding up to '
-    f'{_SOULS_MAX}.',
+    'Your damage marks the enemy for $213811d. When a marked enemy dies, or you kill an enemy, the vessel takes its '
+    f'soul, holding up to {_SOULS_MAX}.',
     _ICON_DRAIN_SOUL,
     "Zul'Farrak list, Vessel of Lost Souls (Zum'rah, trinket), the Equip (dps trinket effects, user pick A): a passive "
     'PROC_TRIGGER_SPELL aura that marks the enemy hit (213811). spell_proc: landed weapon swings and abilities, '
-    'harmful spells and periodic ticks (0x51154), damage type, hit phase, normal or critical, 100%: data only, no '
-    'script (a mark is no payout; refreshing it costs nothing). Not tier scaled (no number in it: the souls\' worth '
+    'harmful spells and periodic ticks (0x51154), damage type, hit phase, normal or critical, 100% (a mark is no '
+    'payout; refreshing it costs nothing), plus kills (PROC_FLAG_KILL, 0x2; review L4). A killing hit marks '
+    'nothing (the procs run after the damage, so the mark is cast at a dead enemy), so '
+    'spell_zf_item_vessel_of_lost_souls_equip takes the soul on a kill proc itself: the killing blow, the kill of the '
+    'wearer\'s pet or totem and a KillCredit assist (Unit::Kill and KillCredit.cpp raise the kill proc for each), '
+    'when the enemy carries no live Soulmark of the wearer\'s (that one gives its soul at the death) and was worth a '
+    'soul. Not tier scaled (no number in it: the souls\' worth '
     'lives in the Use\'s Soul Bolt); every tier\'s item carries this one spell. Item auras get no Proc Chance.',
-    proc_type_mask=kit.ALL_DAMAGE, proc_chance=100,
+    proc_type_mask=kit.ALL_DAMAGE | kit.PROC_FLAG_KILL, proc_chance=100,
 )
-procs_on(vessel_of_lost_souls_213810, proc_flags=kit.ALL_DAMAGE, spell_type_mask=kit.PROC_SPELL_TYPE_DAMAGE,
-         spell_phase_mask=kit.PROC_SPELL_PHASE_HIT, hit_mask=kit.PROC_HIT_NORMAL_OR_CRITICAL, chance=100.0)
+procs_on(vessel_of_lost_souls_213810, proc_flags=kit.ALL_DAMAGE | kit.PROC_FLAG_KILL,
+         spell_type_mask=kit.PROC_SPELL_TYPE_DAMAGE, spell_phase_mask=kit.PROC_SPELL_PHASE_HIT,
+         hit_mask=kit.PROC_HIT_NORMAL_OR_CRITICAL, chance=100.0)
 
 release_souls_213813 = spell(
     id=213813, name='Release Souls', school=School.SHADOW, cast_time_ms=0, cooldown_ms=_RELEASE_COOLDOWN_MS,
@@ -251,14 +259,18 @@ release_souls_213813 = spell(
           'spell_zf_item_vessel_of_lost_souls: CheckCast refuses a target a payout may not reach; on the hit it '
           'reads the Lost Soul stacks, removes them and casts the tier\'s Soul Bolt once per soul. An enemy Use with '
           'an explicit target: the bots\' "use trinket" presses it at their target (playerbots b231cf67). '
-          'scale="budget": the copy carries its own Soul Bolt. SUPPRESS_CASTER_PROCS.',
+          'scale="budget": the copy carries its own Soul Bolt. ALWAYS_HIT and NO_REFLECTION (review L2: a reflected '
+          'or missed release would spend the souls or the cooldown for nothing; immunity is still checked first), '
+          'SUPPRESS_CASTER_PROCS.',
     raw_overrides=kit.use_raw('Release the lost souls held in the vessel at the enemy, each striking it for '
                               + pot_text(soul_bolt_213814) + ' Shadow damage.',
                               CasterAuraSpell=lost_soul_213812.id, SpellVisualID_1=_SV_RIBBON_OF_SOULS,
-                              DefenseType=kit.DMG_CLASS_MAGIC),
+                              DefenseType=kit.DMG_CLASS_MAGIC, AttributesEx=kit.ATTR1_NO_REFLECTION,
+                              AttributesEx3=kit.ATTR3_ALWAYS_HIT),
 )
 scripted_by(release_souls_213813, 'spell_zf_item_vessel_of_lost_souls')
 scripted_by(soulmark_213811, 'spell_zf_item_vessel_soulmark')
+scripted_by(vessel_of_lost_souls_213810, 'spell_zf_item_vessel_of_lost_souls_equip')
 
 # --- Ill-gotten Coin (Sandfury Executioner / Bly, trinket, Use) ------------------------------------------------------
 

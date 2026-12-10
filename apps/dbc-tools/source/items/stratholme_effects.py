@@ -69,7 +69,7 @@ ramsteins_pulse_205674 = spell(
           '2,675 at level 60 on the Heroic tier; the tier copies scale it. '
           'spell_strat_item_ramsteins_lightning_bolts filters the area to enemies a payout may reach. DefenseType '
           'MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock 17669 (SV 4680, icon 320).',
-    raw_overrides=kit.payout_raw('Strikes every enemy within $a1 yd for {pot1} Nature damage.',
+    raw_overrides=kit.payout_raw('Strikes every enemy in combat within $a1 yd for {pot1} Nature damage.',
                                  SpellVisualID_1=_SV_RAMSTEIN_PULSE),
 )
 scripted_by(ramsteins_pulse_205674, 'spell_strat_item_ramsteins_lightning_bolts')
@@ -87,7 +87,8 @@ ramsteins_lightning_bolts_205673 = spell(
           'GCD, a 1 s aura on the wearer whose periodic casts 205674 once (the stock shape). A positive self aura '
           '(the periodic\'s triggered spell targets enemies): the bots\' "use trinket" presses it. scale="budget": '
           'the copy carries its own pulse. Look: stock 17668 (SV 4679, icon 320).',
-    raw_overrides=kit.use_raw('Harness the power of lightning to strike every enemy within $205674a1 yd for '
+    raw_overrides=kit.use_raw('Harness the power of lightning to strike every enemy in combat within $205674a1 yd '
+                              'for '
                               + pot_text(ramsteins_pulse_205674) + ' Nature damage.',
                               'Harnessing the power of lightning.', SpellVisualID_1=_SV_RAMSTEIN_USE),
 )

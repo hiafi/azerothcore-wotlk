@@ -11,8 +11,10 @@ line only (no spell power or attack power coefficient: sp_potency and ap_potency
 no spell_bonus_data row), rebase exempt (the Heart of the Scale precedent, blackrock_spire_effects.py), so its size is
 the tier copy's base potency alone (`scale="budget"`: base potency x the tier's budget ratio). The wearer's level
 (C(L), flat at the 60 cap), done-% modifiers, Versatility and crit still move it, as for every potency spell. Every
-payout carries ALWAYS_HIT (the tank review's finding 3: a level 63 boss would otherwise dodge about 17% of a spell's
-hits and cut the flat number); immunity is still checked first.
+payout carries ALWAYS_HIT. This fork already makes players and their minions land every spell and melee hit on a
+non-player target (WorldObject::MagicSpellHitResult, Unit::MeleeSpellHitResult), so on a creature the attribute
+changes nothing; it keeps a payout from missing a player target and from a reflect roll. Immunity is still checked
+first.
 
 **Sizing** (the wailing_caverns_effects.py "Sizing" method at the Heroic tier): the 0.7 effect discount takes
 0.3 x 66 x 0.5625 = about 11 stat points off a trinket, about 1.1% of a 2,000 output: about 22 damage a second, spread
@@ -21,7 +23,9 @@ over the effect's rate or uptime. A rebase exempt base potency point is about 2.
 2 sec tick = 357 a tick).
 
 **Proc rules** (docs/Systems.md section 5): item auras get no Proc Chance; a cast rolls once (the scripts' CastStamp);
-triggered spells and periodic ticks never roll; every payout carries SUPPRESS_CASTER_PROCS; an internal cooldown
+triggered spells and periodic ticks never roll; every payout carries SUPPRESS_CASTER_PROCS (the engine honors it for
+direct hits only: a damage over time payout's ticks still raise DONE_PERIODIC, so a script that counts ticks, the
+Backup Drive's, rejects the attribute itself); an internal cooldown
 wherever attempts scale with target count or haste. Item AoEs and reactive damage only touch enemies already in
 combat, never one under a crowd control that damage breaks, never a unit on a player's side (the Wailing Caverns
 payout rule).
@@ -66,6 +70,7 @@ HASTE_RATING_MASK = (1 << 17) | (1 << 18) | (1 << 19)
 STAT_STRENGTH = 0
 
 # spell_proc (SpellMgr.h)
+PROC_FLAG_KILL = 0x00000002
 PROC_FLAG_DONE_MELEE_AUTO_ATTACK = 0x00000004
 PROC_FLAG_DONE_SPELL_MELEE_DMG_CLASS = 0x00000010
 PROC_FLAG_DONE_RANGED_AUTO_ATTACK = 0x00000040
@@ -119,5 +124,5 @@ def equip_aura(spell_id: int, name: str, school: int, effects: list, desc: str, 
 
 def use_raw(desc: str, aura_desc: str = '', **more) -> dict:
     """A Use's raw columns: off the GCD (StartRecoveryCategory 0), procs nothing."""
-    return raw(desc, aura_desc, StartRecoveryCategory=0, StartRecoveryTime=0,
-               AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, **more)
+    attributes_ex3 = ATTR3_SUPPRESS_CASTER_PROCS | more.pop('AttributesEx3', 0)
+    return raw(desc, aura_desc, StartRecoveryCategory=0, StartRecoveryTime=0, AttributesEx3=attributes_ex3, **more)
