@@ -261,14 +261,14 @@ class JergoshDeclarationTest(unittest.TestCase):
         cast = code[code.index("bool CastImmolate(Player* forced)"):]
         self.assertLess(cast.index("ImmolateFull(burning.size())"), cast.index("PickPlayer("))
         # Only an existing lock is cut (a silence makes none), after the engine's own.
-        self.assertRegex(code, r"if \(!me->IsSpellProhibited\(school\)\)\s+return false;\s+"
-                               r"me->ProhibitSpellSchool\(school, Tune::kKickLockMs\);")
+        self.assertRegex(code, r"if \(!me->GetSpellHistory\(\)->IsSchoolLocked\(school\)\)\s+return false;\s+"
+                               r"me->GetSpellHistory\(\)->LockSpellSchool\(school, Tune::kKickLockMs\);")
         failed = code[code.index("void OnSpellFailed"):code.index("void OnChannelFinished")]
         self.assertEqual(failed.count("ShortenKickLock(spell)"), 2)
         # The engine locks before it interrupts (the hook sees the lock), and OnSpellFailed is the interrupt's.
         effects = (REPO_ROOT / "src/server/game/Spells/SpellEffects.cpp").read_text(encoding="utf-8")
         effect = effects[effects.index("void Spell::EffectInterruptCast("):]
-        self.assertLess(effect.index("ProhibitSpellSchool("), effect.index("InterruptSpell("))
+        self.assertLess(effect.index("LockSpellSchool("), effect.index("InterruptSpell("))
         unit = (REPO_ROOT / "src/server/game/Entities/Unit/Unit.cpp").read_text(encoding="utf-8")
         interrupt = unit[unit.index("void Unit::InterruptSpell("):]
         self.assertIn("OnSpellFailed(", interrupt[:interrupt.index("\n}")])

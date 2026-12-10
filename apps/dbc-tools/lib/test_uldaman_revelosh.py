@@ -140,7 +140,7 @@ class ReveloshTest(unittest.TestCase):
         masks = re.search(r"kBoltSchoolMasks\{ \{ ([^}]+) \} \}", self.logic).group(1)
         self.assertEqual([int(m, 16) for m in masks.split(", ")], list(BOLTS.values()))
         self.assertIn("args.AddSpellBP0(int32(amount));", self.script)
-        self.assertIn("me->IsSpellProhibited(SpellSchoolMask(mask))", self.script)
+        self.assertIn("me->GetSpellHistory()->IsSchoolLocked(SpellSchoolMask(mask))", self.script)
 
     def test_only_the_command_can_be_kicked(self):
         # s7 #9 A: Command the Shaft is the Shadow kick; the surge is a Physical bar nobody interrupts; nothing else of
