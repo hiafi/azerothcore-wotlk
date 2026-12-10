@@ -45,8 +45,15 @@ docker compose stop ac-worldserver
 ## Step 2 — Build, with output you can actually read
 
 ```bash
-docker compose build ac-worldserver > /tmp/<scratch>/build.log 2>&1
+LOCK=/home/plex/wow_server/azerothcore-wotlk/.agents/skills-private/dungeon-build/scripts/lock.sh
+"$LOCK" heavy docker compose build ac-worldserver > /tmp/<scratch>/build.log 2>&1
 ```
+
+On this host the build goes through the shared host lock's heavy level (`lock.sh`, a private skill script): it waits
+for any other heavy job (compiles, full test suites, sims, another image build), lets running light jobs finish and
+holds new ones off until the build ends, and refuses with exit 75 (`REFUSED: ...` in the log) on an orchestrator hold,
+another image build or low memory: wait and retry. Two parallel compiles exhausted the host's RAM and hung it twice on
+2026-12-02. On a host without `lock.sh`, run the bare `docker compose build ac-worldserver`.
 
 Run this **in the background** (`run_in_background: true` on the Bash tool, or equivalent) — it's
 long. **Redirect straight to a file with `>`, never pipe through `| tail -N`.** `tail` buffers its
