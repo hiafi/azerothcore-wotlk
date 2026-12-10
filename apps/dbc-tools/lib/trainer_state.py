@@ -42,6 +42,7 @@ content itself.
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -112,14 +113,21 @@ def update_files(promoted_dir: Path | None = None, pending_dir: Path | None = No
              frozen_replay.FROZEN_ROOT, MODULES_DIR)
     if sqlcorpus.active() is None:
         return _list_update_files(*roots[:2])
-    key = (roots, _dir_stamps(roots))
+    stamps = _dir_stamps(roots)
+    key = (roots, stamps)
     found = _update_files_memo.get(key)
     if found is None:
-        found = _update_files_memo[key] = _list_update_files(*roots[:2])
+        found = _list_update_files(*roots[:2])
+        # A directory's mtime moves in coarse steps, so a file added just after it changed can leave it as it was:
+        # a listing taken while any directory is that fresh is not remembered.
+        fresh = time.time_ns() - _FRESH_NS
+        if all(mtime is not None and mtime < fresh for _path, mtime in stamps):
+            _update_files_memo[key] = found
     return list(found)
 
 
 _update_files_memo: dict[tuple, list[Path]] = {}
+_FRESH_NS = 2_000_000_000
 sqlcorpus.register_reset(_update_files_memo.clear)
 
 

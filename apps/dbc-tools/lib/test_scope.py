@@ -440,9 +440,6 @@ class WholeFileTest(unittest.TestCase):
         self.assertEqual(scope.foreign_file_changes(old, new, "copies", own), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 def _split_top_reference(text: str, sep: str = ",") -> list[str]:
     """`scope._split_top` as it was before the skip-ahead rewrite (character by character), the reference."""
@@ -496,3 +493,7 @@ class SplitTopTest(unittest.TestCase):
         row = "1, 'Bob''s \\'axe\\', (heroic)', -2.5, \"q,r\", (1, 2), ''"
         self.assertEqual(scope._split_top(row), _split_top_reference(row))
         self.assertEqual(len(scope._split_top(row)), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()

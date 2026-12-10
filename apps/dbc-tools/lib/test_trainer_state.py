@@ -14,6 +14,7 @@ Run directly:
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -294,6 +295,23 @@ class TrainerStateTest(unittest.TestCase):
             self.assertEqual(names(), names())
         finally:
             sqlcorpus.deactivate()
+
+    def test_update_files_memo_keeps_only_a_listing_of_settled_directories(self):
+        (self._promoted / "2026_08_21_01.sql").write_text("-- x\n")
+        sqlcorpus.activate(None, "test")
+        try:
+            trainer_state.update_files()
+            self.assertEqual(trainer_state._update_files_memo, {})  # every directory was just made
+            for path in (self._tmp_root(), *self._tmp_root().rglob("*")):
+                if path.is_dir():
+                    os.utime(path, ns=(10**18, 10**18))
+            self.assertEqual([p.name for p in trainer_state.update_files()], ["2026_08_21_01.sql"])
+            self.assertEqual(len(trainer_state._update_files_memo), 1)
+        finally:
+            sqlcorpus.deactivate()
+
+    def _tmp_root(self) -> Path:
+        return Path(self._tmp.name)
 
     def test_existing_trainer_spells_indexed_by_composite_key(self):
         self._write(self._promoted, "ts.sql", "trainer_spell",

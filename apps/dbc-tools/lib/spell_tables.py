@@ -881,7 +881,7 @@ def load_live_item_template_rows() -> dict[int, dict]:
     """Every live `item_template` row by entry: base dump plus every merged and pending migration (subdirectories
     included), the frozen phase 0 and module SQL, via apps/item-tools' `item_lib.overlay.resolve_current_rows()`
     (imported lazily - it lives outside this tool). The overlay replays with this tool's own `sql_dump` and, inside
-    a generate.py run, caches the promoted part through `sqlcorpus.checkpointed` like the other loaders."""
+    a generate.py run, caches both passes through `sqlcorpus.replay` like the other loaders."""
     import sys
 
     item_tools = str(trainer_state.REPO_ROOT / "apps" / "item-tools")

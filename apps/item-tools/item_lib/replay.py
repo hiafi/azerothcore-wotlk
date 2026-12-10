@@ -288,7 +288,8 @@ def session(cache: bool = False):
     webui, a test), one is activated for the block and dropped after it, so its file texts and statement indexes do
     not stay in memory. `cache` also keeps each table's replay of the immutable files (base dump, promoted, frozen)
     on disk under `var/item-tools-cache/` (dbc-tools' snapshot cache: keyed by the files' content hashes and
-    `cache_version()`), so only pending and module SQL is replayed after the first load. Inside a dbc-tools run the
+    `cache_version()`), and the pending and module SQL on top of it, replayed again only when one of those files
+    changed. Inside a dbc-tools run the
     active corpus is used as it is. Yields the skip log position at the start, for `warn_skips(since=...)`; skips
     recorded in the block are kept after it (the corpus' reset would otherwise clear them)."""
     if sqlcorpus.active() is not None:
