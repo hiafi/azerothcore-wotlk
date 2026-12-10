@@ -89,7 +89,7 @@ namespace ScarletMonasteryHardModeItems
                                                         // (spell_sm_inquisitors_rosary)
         SPELL_INQUISITORS_RESOLVE           = 212023,   // +3% Versatility, 8 sec, on the healer and the healed
         // 212024-212025 Whitemane's Vigil Candle (HealerTrinketsLogic.h); 212026-212027 Deadman's Hand
-        // (scarlet_monastery_effects.py, data only); 212028-212099 spare
+        // (scarlet_monastery_effects.py, data only); 212028-212032 DpsTrinketsLogic.h; 212033-212099 spare
     };
 
     enum ScarletMonasteryHardModeItemCreatures : std::uint32_t
