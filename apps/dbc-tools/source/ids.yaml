@@ -148,11 +148,18 @@ item_minted:
 # of headroom for the dungeons after it). Checked free 2026-11-19: no declaration, source file, pending or merged SQL
 # or live spell_dbc row (live ends at 211669) at or above 212000 outside the scarlet reservations; the dungeon build's
 # own spell blocks start at 212300, so the pool sits clear of seven thousand ids of dungeon work.
+# Razorfen Kraul gear stage (WP-0, 2026-12-09): the second range had 42 ids left (item_spell_ids.lock ends at 219357)
+# and cannot be widened (219400-219999 is the Wailing Caverns build), so a third range 220000-220399 follows in the
+# `item_copies_2` pool reservation (the "next widening starts at 220000" the Wailing Caverns gear stage left). Checked
+# free 2026-12-09: no live spell_dbc, spell_proc, spell_script_names, spell_group or spell_linked_spell row in
+# 220000-220999 (live max 219896), and no source, module, lock or pending SQL file in the shared checkout or any
+# worktree names an id there as a spell.
 item_spell_copy:
   start: 205410
   end: 205599
   more:
     - {start: 219000, end: 219399}
+    - {start: 220000, end: 220399}
 
 # ItemLimitCategory ids (item variants IV10 follow-up 1; lib/item_limits.py): one unique-equip category per item with
 # an effect, shared by all its tiers, recorded in source/items/item_limit_ids.lock. Server overlay itemlimitcategory_dbc
@@ -709,6 +716,10 @@ reservations:
   # like `items`, each copy owned by the dungeon whose item declared it (source/scopes.yaml `pools`).
   item_copies:
     spell: {start: 219000, end: 219399}
+  # The third range of `item_spell_copy` (Razorfen Kraul gear stage WP-0, 2026-12-09): a pool like `item_copies`
+  # (source/scopes.yaml `pools`). The dungeon build after it takes spells from 220400.
+  item_copies_2:
+    spell: {start: 220000, end: 220399}
 
   # Wave 1 dungeon items (item variants, 2026-11-06): the hand-declared hard mode item effect spells of Shadowfang Keep,
   # Scholomance and Stratholme (source/items/<dungeon>_hard_mode_effects.py); their per-tier copies mint from the
@@ -1196,3 +1207,22 @@ reservations:
     creaturedisplayinfo: {start: 90990, end: 90994}
     creaturemodeldata: {start: 90990, end: 90994}
     gameobjectdisplayinfo: {start: 90070, end: 90074}
+  # Razorfen Kraul gear stage (WP-0, 2026-12-09; .agents/plans/razorfen-kraul-gear/razorfen-kraul-gear.HANDOFF.md
+  # s5): its own core PR off origin/Playerbot, merged before the dungeon build branches (dungeon-build skill s1, user
+  # 2026-12-09). The list effects (source/items/razorfen_kraul_effects.py: Volatile Flask, Ramtusk's Broken Tusk,
+  # Draught of the Boar God) and the three Charlga hard mode item effects (source/items/
+  # razorfen_kraul_hard_mode_effects.py); no set. Their per-tier copies mint from the `item_spell_copy` pools
+  # (219358-219399 first, then `item_copies_2` from 220000). Creatures: an optional look-only helper
+  # (source/npcs/razorfen_kraul/hard_mode_items.py), in the free pocket after the Wailing Caverns gear's
+  # 301360-301364 (gameobject_template 301360-301379 is Zul'Farrak's, another table). Checked free 2026-12-09: no live
+  # spell_dbc, spell_proc, spell_script_names, spell_group or spell_linked_spell row in 218660-218999 (live below
+  # 219000 ends at 218611, the Wailing Caverns gear), no live creature_template row in 301365-301399, no
+  # `spell_rfk_*` script name, and no source, module, lock or pending SQL file in the shared checkout or any worktree
+  # names them as spells or creatures. Slices: spells 218660-218689 list effects (RKG-FX), 218690-218719 hard mode
+  # (RKG-HM), 218720-218759 spare; creatures 301365 a Tainted Well look (RKG-HM, only if no ground visual fits),
+  # 301366-301369 spare. Items are minted by the item pipeline (from 76377, limit categories from 1185 at the time of
+  # writing), not reserved here. The dungeon build reserves `razorfen_kraul` after it: spells from 220400 (past the
+  # `item_copies_2` pool), creatures from 301870, gameobjects from 301570, SpellVisual from 94080.
+  razorfen_kraul_items:
+    spell: {start: 218660, end: 218759}
+    creature: {start: 301365, end: 301369}

@@ -50,7 +50,8 @@ in source/items.
 **Ids**: `source/items/item_spell_ids.lock`, append-only like `item_ids.lock`: one `<spell id> <item key> <tier> <base
 spell id>` line per copy, minted from source/ids.yaml's `item_spell_copy` block (205410-205599, inside the `items`
 spell reservation, then the `more:` ranges listed under it, each inside a pool reservation: 219000-219399 since the
-scarlet gear stage) after the highest id in the file, skipping every declared spell id and every live `spell_dbc` row.
+scarlet gear stage, 220000-220399 since the Razorfen Kraul gear stage) after the highest id in the file, skipping every
+declared spell id and every live `spell_dbc` row.
 A (key, tier, base) keeps its id forever. A line no declaration wants any more stops the run unless it is marked
 `retired <date>` (its id is never reused; the item row of a retired tier still names it, so keep the spell declared if
 players hold the item). `--check` reports the lines a full run would append and never writes.
