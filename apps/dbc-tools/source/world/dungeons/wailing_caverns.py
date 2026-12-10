@@ -253,7 +253,7 @@ wailing_caverns = dungeon(
             3653: _boss(3653, 350_000),  # Kresh (Health::kKresh)
             3669: _boss(3669, 200_000),  # Lord Cobrahn (Health::kCobrahn; each body, the Dream Serpent's too)
             3670: _boss(3670, 380_000),  # Lord Pythas (Health::kPythas)
-            3674: _boss(3674, 400_000),  # Skum (Health::kSkum)
+            3674: _boss(3674, 340_000),  # Skum (Health::kSkum; R-C7, CLEAR5: was 400,000)
             5912: _boss(5912, 235_000),  # Deviate Faerie Dragon (Health::kFaerieDragon)
             3673: _boss(3673, 220_000),  # Lord Serpentis (Health::kSerpentis)
             5775: _boss(5775, 430_000),  # Verdan the Everliving (Health::kVerdan)

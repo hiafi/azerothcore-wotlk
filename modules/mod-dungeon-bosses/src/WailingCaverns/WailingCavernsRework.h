@@ -1006,7 +1006,7 @@ namespace WailingCavernsRework
         NH<std::uint32_t> constexpr kKresh{ 35000, 350000 };
         NH<std::uint32_t> constexpr kCobrahn{ 32000, 200000 };      // normal: the shared pool; heroic: each body
         NH<std::uint32_t> constexpr kPythas{ 27000, 380000 };
-        NH<std::uint32_t> constexpr kSkum{ 30000, 400000 };
+        NH<std::uint32_t> constexpr kSkum{ 30000, 340000 };          // R-C7 (CLEAR5): heroic was 400,000
         NH<std::uint32_t> constexpr kFaerieDragon{ 16000, 235000 };
         NH<std::uint32_t> constexpr kSerpentis{ 20000, 220000 };    // gap 10: a guess, set from the clears
         NH<std::uint32_t> constexpr kSerpentisPet{ 2000, 40000 };
