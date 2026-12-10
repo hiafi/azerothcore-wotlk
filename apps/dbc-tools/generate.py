@@ -1167,6 +1167,17 @@ def _item_limit_problems(expansion, spell_table_index, dsl_classes: dict) -> lis
     return problems
 
 
+def _defer_stale_header(item_expansion, stale_header_error: str | None) -> None:
+    """`--check` only: adds the stale `ItemSpellCopies.h` error to the item errors AFTER the item block has run.
+
+    The block's later steps (item limits, sets, FrameXML tables, loot) skip when `item_expansion.errors` is not empty,
+    so appending the stale-header error where it is found hid their notes (a new ItemLimitCategory id, the set
+    members, the tier labels) from a reader who then only saw the header error. The error is still reported, in the
+    same list, so the exit code stays non-zero."""
+    if stale_header_error:
+        item_expansion.errors.append(stale_header_error)
+
+
 def _run_only_items(
     progress, *, check: bool, ids_cfg: dict, item_entries: list[dict], item_live_rows: dict, item_table_index,
     dsl_classes: dict, item_expansion, item_emission, item_rendered, patch_base, corpus: sqlcorpus.Corpus,
@@ -1548,6 +1559,7 @@ def _run(
     # Added to the declarations before anything renders, so the spell blocks, the client Spell.dbc, the --check lints
     # and the item rows (each tier names its own copy, ResolvedTier.spells) all see them.
     item_spell_expansion = None
+    stale_header_error = None
     if item_expansion.assignment is not None and not item_expansion.errors:
         item_spell_expansion = item_spell_copies.expand(
             item_expansion, dsl_classes, ids_cfg,
@@ -1558,9 +1570,10 @@ def _run(
             print(f"note: {note}")
         if not item_spell_expansion.errors:
             item_spell_expansion.apply(dsl_classes, spell_entries)
-            header_problem = item_spell_copies.header_problem(item_spell_expansion.header_text)
-            if header_problem and "--check" in sys.argv and not only_items:
-                item_expansion.errors.append(header_problem)
+            if "--check" in sys.argv and not only_items:
+                # Held back, not appended yet: an error here would stop the rest of the item block (limits, sets,
+                # FrameXML notes) below, and a stale header is only a regenerate away (`_defer_stale_header`).
+                stale_header_error = item_spell_copies.header_problem(item_spell_expansion.header_text)
     # Crafting rework C7: recipe spells name the minted item they create by its item() key (lib/item_key_refs.py);
     # swap each placeholder for the entry before anything builds a spell row.
     item_expansion.errors += item_key_refs.resolve(
@@ -1635,6 +1648,8 @@ def _run(
                 lock_text=dungeon_expansion.lock_text if dungeon_expansion and dungeon_expansion.lock_appended
                 else None, item_entries=item_live_rows.keys(),
             )
+    # The stale ItemSpellCopies.h error joins the list only now, after the item block above printed its notes.
+    _defer_stale_header(item_expansion, stale_header_error)
     # Crafting rework C1: the enchant / suffix / gem checks (dangling references, gem and suffix part gotchas, suffix
     # pools). They read the declared items too, so they sit after the item expansion, and before anything is written
     # (the potency sheets below, the --only items hand-over). A missing stock file only stops a run that needs it.

@@ -146,19 +146,27 @@ def client_table_defs() -> dict:
 # Inputs
 # ---------------------------------------------------------------------------------------------------------------------
 
-def _main_checkout_config() -> dict:
-    """`LIVE_DB_MYSQL` / `DEPLOY_ROOT` of the main checkout's lib/local_config.py when this tree is a git worktree
-    without its own (read for the guard only). Empty when there is none or this is the main checkout."""
+def main_checkout_root() -> Path | None:
+    """The main checkout's root when this tree is a git worktree of it (also this tree's own root in the main
+    checkout), else None."""
     try:
         common = subprocess.run(
             ["git", "-C", str(REPO_ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
             capture_output=True, text=True, timeout=10,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return {}
+        return None
     if common.returncode != 0 or not common.stdout.strip():
+        return None
+    return Path(common.stdout.strip()).parent
+
+
+def _main_checkout_config() -> dict:
+    """`LIVE_DB_MYSQL` / `DEPLOY_ROOT` of the main checkout's lib/local_config.py when this tree is a git worktree
+    without its own (read for the guard only). Empty when there is none or this is the main checkout."""
+    main_root = main_checkout_root()
+    if main_root is None:
         return {}
-    main_root = Path(common.stdout.strip()).parent
     path = main_root / LOCAL_CONFIG_REL
     if main_root.resolve() == REPO_ROOT.resolve() or not path.is_file():
         return {}

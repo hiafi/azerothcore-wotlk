@@ -19,7 +19,7 @@ not-yet-promoted migration, and treating it as "still missing" here would be
 a false failure for exactly the case this is meant to help with.
 
 **Module SQL and the frozen phase 0 count too.** `DBUpdater` applies every
-module's own `data/sql/db-world/*.sql` at worldserver start (`module_sql_files`).
+module's own `data/sql/<dir containing "world">/*.sql` at worldserver start (`module_sql_files`).
 mod-progression's phase 0, applied once on 2026-09-02, is where this server's
 class trainers got rewired (`UPDATE creature_default_trainer SET TrainerId =
 @TrainerId+N WHERE CreatureId IN (...)`: every mage trainer moves from the
@@ -64,9 +64,11 @@ def _sql_tree(directory: Path) -> list[Path]:
     return list(directory.rglob("*.sql")) if directory.is_dir() else []
 
 
-def module_sql_files() -> list[Path]:
-    """Every module SQL file `DBUpdater` would apply to the world DB: each module's `data/sql/<dir>/` whose name
-    contains `db-world` (`UpdateFetcher::ReceiveIncludedDirectories`), recursively, by bare file name."""
+def module_sql_files(db: str = "world") -> list[Path]:
+    """Every module SQL file `DBUpdater` would apply to the `db` database (`world`, `characters`, `auth`): each module's
+    `data/sql/<dir>/` whose name contains the bare database name (`UpdateFetcher::ReceiveIncludedDirectories`:
+    `dirName.find(_dbModuleName)`, so `db-world`, `world` and `db_world_extra` all match), recursively, by bare file
+    name."""
     if not MODULES_DIR.is_dir():
         return []
     files: list[Path] = []
@@ -74,8 +76,8 @@ def module_sql_files() -> list[Path]:
         sql_dir = module_dir / "data" / "sql"
         if not sql_dir.is_dir():
             continue
-        for world in sorted(d for d in sql_dir.iterdir() if d.is_dir() and "db-world" in d.name):
-            files.extend(_sql_tree(world))
+        for sub in sorted(d for d in sql_dir.iterdir() if d.is_dir() and db in d.name):
+            files.extend(_sql_tree(sub))
     return sorted(files, key=lambda p: p.name)
 
 
