@@ -109,10 +109,11 @@ writing when it would delete a live or deployed custom row no SQL file of this c
 `build_patch_x.py` (the FrameXML overrides, patch-X) only builds unless given `--deploy`. `build_patch_w.py`
 (vanilla dungeon world maps, patch-W) builds and deploys like `build_patch_i.py`; see
 `.agents/docs/systems/dbc-tools.md`.
-A run replays the base dumps and every promoted `db_world` file to learn what is live; that replay is cached under
-the gitignored `var/dbc-tools-cache/` and reused while the files, the loader code and the parameters are unchanged
-(see `.agents/docs/systems/dbc-tools.md`, "generate.py speed"). A run after a change that touches the cache's inputs
-is slower once. Timings and the harness that proves the output unchanged: `apps/dbc-tools/bench/equivalence.py`.
+A run replays the base dumps, every promoted `db_world` file and then the pending, custom and module SQL to learn
+what is live; both parts are cached under the gitignored `var/dbc-tools-cache/` and reused while the files, the loader
+code and the parameters are unchanged (see `.agents/docs/systems/dbc-tools.md`, "generate.py speed"). A run after a
+pending file changed replays the pending part again; a run after a loader change is cold once. A cache copied into a
+new worktree is used there. Timings and the harness that proves the output unchanged: `apps/dbc-tools/bench/equivalence.py`.
 
 The replay reads session variables and expressions over them (`SET @PATH := @CGUID * 10;`, `(@GUID+15)`, `-@GUID`
 in VALUES and WHERE), double-quoted strings, `INSERT IGNORE`, `TRUNCATE`, `ALTER TABLE` column renames and WHEREs on

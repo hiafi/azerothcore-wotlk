@@ -13,6 +13,8 @@ and re-parsing identical base dumps. This module is the one place that owns the 
 - `checkpointed(...)`: the disk cache. A loader's replay of the base dump plus the (immutable) promoted `db_world`
   files is stored as a pickled snapshot; the next run reloads it instead of replaying, and extends it when files were
   appended. See that method for the invalidation rules.
+- `replay(...)`: `checkpointed` twice, once over the promoted files and once more after the pending, custom and module
+  files (the second pass), so an unchanged second pass is not replayed either.
 
 **Off by default.** Without `activate()` nothing is memoised and nothing touches the disk: `read_text` is a plain
 `Path.read_text`, `mentions` a plain substring test, `checkpointed` just runs the replay. So tests and the other tools

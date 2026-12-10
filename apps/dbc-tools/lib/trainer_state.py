@@ -41,6 +41,7 @@ content itself.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Callable
 
@@ -102,10 +103,55 @@ def update_files(promoted_dir: Path | None = None, pending_dir: Path | None = No
     `data/sql/archive/db_world` is not read: its files are older than the base dumps, which already hold them (the
     base dump's `updates` rows mark them applied). Raises `DuplicateUpdateName` where DBUpdater would.
     `promoted_dir` / `pending_dir` replace the two update directories (`state.py` keeps its own, which tests point
-    elsewhere)."""
-    released = sorted(_sql_tree(promoted_dir or PROMOTED_SQL_DIR), key=lambda p: p.name)
+    elsewhere).
+
+    Inside a `generate.py` run (an active corpus) the listing is remembered and reused while no directory it walks
+    has changed (every directory's mtime is part of the key, so a file added or removed anywhere lists again): the
+    loaders ask for it a few hundred times a run, and each walk built ~1,400 paths."""
+    roots = (promoted_dir or PROMOTED_SQL_DIR, pending_dir or PENDING_SQL_DIR, CUSTOM_SQL_DIR,
+             frozen_replay.FROZEN_ROOT, MODULES_DIR)
+    if sqlcorpus.active() is None:
+        return _list_update_files(*roots[:2])
+    key = (roots, _dir_stamps(roots))
+    found = _update_files_memo.get(key)
+    if found is None:
+        found = _update_files_memo[key] = _list_update_files(*roots[:2])
+    return list(found)
+
+
+_update_files_memo: dict[tuple, list[Path]] = {}
+sqlcorpus.register_reset(_update_files_memo.clear)
+
+
+def _dir_stamps(roots: tuple[Path, ...]) -> tuple:
+    """`(path, mtime_ns)` of every directory `update_files` walks (symlinks followed): the update directories, the
+    frozen root (and its `SLOT` files, which say where each frozen phase goes), the modules directory itself and each
+    module's `data/sql` tree (not the modules' source trees)."""
+    *sql_roots, frozen, modules = roots
+    sql_roots.append(frozen)
+    walk = list(sql_roots)
+    if modules.is_dir():
+        walk += [m / "data" / "sql" for m in sorted(modules.iterdir())]
+    stamps: list[tuple] = [(str(modules), _mtime(modules))]
+    for root in walk:
+        for dirpath, _dirnames, _files in os.walk(root, followlinks=True):
+            stamps.append((dirpath, _mtime(Path(dirpath))))
+    if frozen.is_dir():
+        stamps += [(str(slot), _mtime(slot)) for slot in sorted(frozen.glob("*/SLOT"))]
+    return tuple(stamps)
+
+
+def _mtime(path: Path) -> int | None:
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return None
+
+
+def _list_update_files(promoted_dir: Path, pending_dir: Path) -> list[Path]:
+    released = sorted(_sql_tree(promoted_dir), key=lambda p: p.name)
     second = sorted(
-        [*_sql_tree(pending_dir or PENDING_SQL_DIR), *_sql_tree(CUSTOM_SQL_DIR), *module_sql_files()],
+        [*_sql_tree(pending_dir), *_sql_tree(CUSTOM_SQL_DIR), *module_sql_files()],
         key=lambda p: p.name,
     )
     seen: dict[str, Path] = {}
@@ -248,7 +294,8 @@ def _migration_files_mentioning(table_name: str, loose: bool = False) -> list[Pa
 def _split_stable(files: list[Path]) -> tuple[list[Path], list[Path]]:
     """`files` (from `_migration_files_mentioning`) as `(promoted prefix, the rest)`. The promoted `db_world` files and
     the frozen inputs spliced among them are immutable history, so a replay of them can be cached
-    (`sqlcorpus.checkpointed`); pending and module files change from run to run and are replayed on top every time."""
+    (`sqlcorpus.checkpointed`); pending and module files change from run to run, so `sqlcorpus.replay` caches them
+    apart (a second snapshot, rebuilt from the first when any of them changed)."""
     n = 0
     while n < len(files) and (is_promoted(files[n]) or frozen_replay.is_frozen(files[n])):
         n += 1

@@ -285,7 +285,7 @@ def make_step(table: str, base_path: Path):
 
 def load_spawn_state(table: str) -> SpawnState:
     """The replayed spawns of `table` ("creature" or "gameobject"); the promoted prefix is cached on disk like every
-    other loader (`sqlcorpus.checkpointed`), pending and module files are replayed on top each run."""
+    other loader (`sqlcorpus.replay`), and so is the pending, custom and module pass on top of it."""
     if table not in SPAWN_TABLES:
         raise ValueError(f"load_spawn_state: {table!r} is not one of {SPAWN_TABLES}")
     base_path = trainer_state.BASE_SQL_DIR / f"{table}.sql"

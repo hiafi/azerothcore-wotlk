@@ -21,7 +21,7 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import frozen_replay, trainer_state  # noqa: E402
+from lib import frozen_replay, sqlcorpus, trainer_state  # noqa: E402
 
 CREATE_TABLE_SQL = {
     "creature_default_trainer": (
@@ -272,6 +272,28 @@ class TrainerStateTest(unittest.TestCase):
         (self._modules / "mod-b" / "data" / "sql" / "db-world" / "rev_2.sql").write_text("-- x\n")
         with self.assertRaises(trainer_state.DuplicateUpdateName):  # DBUpdater refuses two files of one name
             trainer_state.update_files()
+
+    def test_update_files_memo_lists_again_after_a_file_is_added_or_removed(self):
+        # Inside a generate run the listing is remembered; adding or removing a file anywhere it walks must show.
+        (self._promoted / "2026_08_21_01.sql").write_text("-- x\n")
+        sql_dir = self._modules / "mod-a" / "data" / "sql" / "db-world"
+        sql_dir.mkdir(parents=True)
+        sqlcorpus.activate(None, "test")
+        try:
+            names = lambda: [p.name for p in trainer_state.update_files()]  # noqa: E731
+            self.assertEqual(names(), ["2026_08_21_01.sql"])
+            (self._pending / "deeper").mkdir()
+            (self._pending / "deeper" / "rev_1.sql").write_text("-- x\n")
+            self.assertEqual(names(), ["2026_08_21_01.sql", "rev_1.sql"])
+            (sql_dir / "zz_mod.sql").write_text("-- x\n")
+            self.assertEqual(names(), ["2026_08_21_01.sql", "rev_1.sql", "zz_mod.sql"])
+            (self._pending / "deeper" / "rev_1.sql").unlink()
+            self.assertEqual(names(), ["2026_08_21_01.sql", "zz_mod.sql"])
+            self._frozen_phase_00({"phase_00-x.sql": "-- x\n"})
+            self.assertEqual(names(), ["2026_08_21_01.sql", "phase_00-x.sql", "zz_mod.sql"])
+            self.assertEqual(names(), names())
+        finally:
+            sqlcorpus.deactivate()
 
     def test_existing_trainer_spells_indexed_by_composite_key(self):
         self._write(self._promoted, "ts.sql", "trainer_spell",
