@@ -15,9 +15,9 @@ blackrock_spire_hard_mode_effects.py, this file takes 206812-206813, 206814-2068
   206812  Heart of the Scale  Use (2 min, off the GCD): 12 sec on the wearer. Effect 1 PROC_TRIGGER_SPELL: a melee
                               attack taken (auto attack or melee-class ability, triggered ones included) that lands
                               (normal, critical, partly or fully blocked, or absorbed: hit mask normal, critical,
-                              block, absorb), 100%, casts 206813 at the attacker; one payout per hit, no internal
-                              cooldown. Effect 2 armor +1,000 (MOD_RESISTANCE, physical; a stat aura, so it grows with
-                              the tier).
+                              block, absorb), 100%, casts 206813 at the attacker; a 1.5 sec internal cooldown
+                              (user ruling 2026-12-10). Effect 2 armor +1,000 (MOD_RESISTANCE, physical; a stat
+                              aura, so it grows with the tier).
   206813  Scale Burn          Fire, the attacker, base potency 40 (no spell power or attack power coefficient; rebase
                               exempt: about 107 on average at level 60 on the Heroic tier); ALWAYS_HIT, so it never
                               misses (an immune unit is still immune).
@@ -35,14 +35,20 @@ partial resist roll (about 15 Fire resistance on a level 63 boss) still applies.
 **Melee attackers only, in combat only**: the proc row takes melee hits only (0x28), so only a unit striking the
 wearer in melee is burned, and it is in combat with the wearer by then. TRIGGERED_CAN_PROC: a boss's melee ability cast
 as a triggered spell (a script or a SmartAI CAST_TRIGGERED) counts too. No loop: the burn is magic class, so it never
-fires a melee-taken proc, and it carries SUPPRESS_CASTER_PROCS. A pack pays once per landed hit of each
-attacker, by design ("one payout per hit taken"): a 12 sec tanking cooldown.
+fires a melee-taken proc, and it carries SUPPRESS_CASTER_PROCS.
+
+**A 1.5 sec internal cooldown** on the proc row (user ruling 2026-12-10, review finding 1; docs/Systems.md section 5:
+internal cooldowns are the throttle where attempts scale with target count or haste). A boss on a 2.0 sec swing still
+burns on every landed hit, so the boss sizing below holds. A pack is capped at one burn per 1.5 sec, at most 8 per
+12 sec Use (about 860 on the Heroic tier, against about 500 from one boss), not one per hit of each attacker (about
+2,000 to 3,200 from a 4 to 5 mob pack without it). The cooldown is the wearer's aura's, shared by every attacker.
 
 **Sizing** (the wailing_caverns_effects.py "Sizing" method at the Heroic tier, against the tank targets: about 750 DPS
 and 80 sec survival, the tank sim boss hitting 2,250 to 2,750 before armor every 2.0 sec): the 0.7 discount takes about
 11 stat points off the trinket (0.3 x 66 x 0.5625), about 1.1% of a tank's output; split about half to the burn and
 half to the armor. Burn: half of 1.1% of 750 DPS is about 4 DPS, about 500 every 2 min; a boss swinging every 2 sec
-lands about 4 to 5 of its 6 swings in 12 sec (the rest avoided), so about 107 a hit. Armor: +1,000 armor on a tank near
+lands about 4 to 5 of its 6 swings in 12 sec (the rest avoided), so about 107 a hit (the 1.5 sec internal cooldown
+never drops a 2.0 sec swing). Armor: +1,000 armor on a tank near
 9,000 against a level 63 attacker (armor / (armor + 7,285)) cuts physical damage taken by about 6% for 12 sec, about
 0.6% over the 2 min: the other half. Every payout carries SUPPRESS_CASTER_PROCS. The looks were not checked in game.
 """
@@ -92,6 +98,7 @@ _SCALES_MS = 12000
 _SCALES_COOLDOWN_MS = 120000
 _SCALES_ARMOR = 1000
 _BURN_POTENCY = 40.0
+_BURN_INTERNAL_COOLDOWN_MS = 1500   # under a 2.0 sec boss swing; caps a pack (user ruling 2026-12-10)
 
 
 def _raw(desc: str = '', aura_desc: str = '', spell_level: int = 0, **more) -> dict:
@@ -139,8 +146,9 @@ heart_of_the_scale_206812 = spell(
           'visible 12 s buff on the wearer. Effect 1 PROC_TRIGGER_SPELL: spell_proc melee attacks taken (auto attacks '
           'and melee-class abilities, 0x28, triggered ones included: TRIGGERED_CAN_PROC), every spell type, no '
           'phase mask (TAKEN flags ignore it), hit mask normal, critical, block or absorb (a partly blocked hit is '
-          'normal, a fully blocked one carries only block; a dodge, parry or miss never struck), 100%, no '
-          'internal cooldown (one payout per hit taken, the plan\'s); the engine casts 206813 at the proc target, '
+          'normal, a fully blocked one carries only block; a dodge, parry or miss never struck), 100%, a 1.5 s '
+          'internal cooldown (user ruling 2026-12-10: a boss on a 2.0 s swing burns on every hit, a pack at most 8 '
+          'times per Use); the engine casts 206813 at the proc target, '
           'which for a hit taken is the attacker. Effect 2 armor +1,000 (MOD_RESISTANCE, physical; BasePoints 999 + '
           'DieSides 1; a stat aura: the tier copies scale it). Item auras get no Proc Chance. A positive aura on the '
           'caster, so the bots\' "use trinket" action presses it. SUPPRESS_CASTER_PROCS. Pure data. scale="budget": '
@@ -152,4 +160,5 @@ heart_of_the_scale_206812 = spell(
                        ProcTypeMask=_MELEE_TAKEN, ProcChance=100, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
 procs_on(heart_of_the_scale_206812, proc_flags=_MELEE_TAKEN, spell_type_mask=_PROC_SPELL_TYPE_MASK_ALL,
-         hit_mask=_STRUCK, attributes_mask=_PROC_ATTR_TRIGGERED_CAN_PROC, chance=100.0)
+         hit_mask=_STRUCK, attributes_mask=_PROC_ATTR_TRIGGERED_CAN_PROC, chance=100.0,
+         cooldown_ms=_BURN_INTERNAL_COOLDOWN_MS)

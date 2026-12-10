@@ -38,9 +38,12 @@ payout carries SUPPRESS_CASTER_PROCS. The looks were not checked in game.
 to a boss). One spell for every tier, no `scale`: nothing in it grows with the item level (a percent and times).
 It must work on bosses, so the chill carries no mechanic (a boss's mechanic immunities never stop it) and no dispel
 type, and its damage class is NONE, so it never misses or is resisted (Unit::SpellHitResult). A unit immune to Frost
-(a frost elemental) is still immune to it. MOD_MELEE_HASTE is the aura Thunder Clap uses, but the chill is not in
-Thunder Clap's spell group, so the two multiply (a Thunder Clap at -10% and the chill make about -28%). Two wearers'
-chills on one attacker multiply too (one aura per caster). The proc row takes melee hits only (0x28), so only a unit
+(a frost elemental) is still immune to it. MOD_MELEE_HASTE is the aura Thunder Clap uses, and the chill is in
+Thunder Clap's attack speed slow group 1059 (EXCLUSIVE_SAME_EFFECT, user ruling 2026-12-10), like every custom slow:
+only the strongest slow on a unit counts, so it never stacks with Thunder Clap, Frost Fever or Infected Wounds (the
+chill's -20% wins over a -10% Thunder Clap). The row lives in source/classes/warrior/warrior_protection.py, because
+source/items loads with no spell_group ids. Two wearers' chills on one attacker are the same spell, so only one counts
+too. The proc row takes melee hits only (0x28), so only a unit
 striking the wearer in melee is chilled, and it is in combat with the wearer by then. TRIGGERED_CAN_PROC: a boss's
 melee ability cast as a triggered spell counts too. No loop: the chill deals no damage and carries
 SUPPRESS_CASTER_PROCS.
@@ -187,8 +190,8 @@ deadmans_chill_212027 = spell(
     notes='Scarlet Monastery list, Deadman\'s Hand: the chill, cast by the wearer (triggered by 212026) on the unit '
           'that struck it in melee. 8 s, melee attack speed -20% (MOD_MELEE_HASTE 138, the Thunder Clap aura; '
           'BasePoints -21 + DieSides 1), no stacks: a new hit refreshes it. No mechanic (a boss\'s mechanic '
-          'immunities never stop it), no dispel type, damage class NONE (never misses or is resisted). Not in Thunder '
-          'Clap\'s spell group: the two multiply (module docstring). One spell for every tier (a percent). 40 yd (a '
+          'immunities never stop it), no dispel type, damage class NONE (never misses or is resisted). In Thunder '
+          'Clap\'s slow group 1059: the strongest slow counts (module docstring). One spell for every tier. 40 yd (a '
           'triggered cast still checks range). NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock Chilled SV 675, '
           'Freeze icon 35.',
     raw_overrides=_raw('Melee attack speed slowed by $s1%.', 'Melee attack speed slowed by $s1%.', spell_level=1,

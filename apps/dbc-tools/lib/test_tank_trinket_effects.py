@@ -15,6 +15,7 @@ Checks:
     for 8 sec, no mechanic, no dispel type, damage class NONE; the burn never misses (ALWAYS_HIT);
   - the tier copies: what scales (shield, burn, armor) and what stays (the 35% threshold, rebase exempt, DefenseType,
     ALWAYS_HIT), and the lockout is in no copy family;
+  - the burn's 1.5 sec internal cooldown; the chill is in the attack speed slow group 1059;
   - payouts never proc, the lockout has NO_IMMUNITIES, the tooltips show every number (the Hand's rendered), the
     lints pass.
 
@@ -178,7 +179,8 @@ class TankTrinketEffectsTest(unittest.TestCase):
     def test_proc_rows(self):
         self.assertEqual(self._proc(BELL), (TAKEN_DAMAGE, 0, 0, 0, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
         # a boss's triggered melee ability counts too (review finding 4); a fully blocked hit counts (finding 5)
-        self.assertEqual(self._proc(SCALES), (MELEE_TAKEN, 0x7, 0, STRUCK, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
+        # the burn: a 1.5 sec internal cooldown, under a 2.0 sec boss swing, caps a pack (user ruling 2026-12-10)
+        self.assertEqual(self._proc(SCALES), (MELEE_TAKEN, 0x7, 0, STRUCK, TRIGGERED_CAN_PROC, 100.0, 1500, 0, 0))
         self.assertEqual(self._proc(HAND), (MELEE_TAKEN, 0x7, 0, STRUCK, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
         self.assertEqual(set(self.procs) & ALL, {BELL, SCALES, HAND})
 
@@ -257,6 +259,18 @@ class TankTrinketEffectsTest(unittest.TestCase):
         self.assertEqual(self._render(HAND, "Description_Lang_enUS"),
                          "For 10 sec, enemies that strike you in melee are chilled, attacking 20% slower for 8 sec.")
         self.assertEqual(self._render(CHILL, "Description_Lang_enUS"), "Melee attack speed slowed by 20%.")
+
+    def test_the_chill_is_in_the_attack_speed_slow_group(self):
+        """User ruling 2026-12-10 (review finding 2): Deadman's Chill joins the stock attack speed slow group 1059
+        (EXCLUSIVE_SAME_EFFECT, Thunder Clap's) like every custom slow, so only the strongest slow counts. Item files
+        load with no spell_group ids, so the row lives in warrior_protection.py."""
+        reg = _load(TOOL_ROOT / "source" / "classes" / "warrior" / "warrior_protection.py")
+        members = {(int(r["id"]), int(r["spell_id"])) for r in reg.spell_groups}
+        self.assertIn((1059, CHILL), members)
+        self.assertIn((1059, 200065), members)              # the Thunderstruck echo, the same group
+        self.assertEqual(self._effect(CHILL, 1)["apply_aura"], MOD_MELEE_HASTE)    # the group's aura type
+        for reg in self.regs.values():                      # no item file declares it a second time
+            self.assertFalse(any(int(r["spell_id"]) == CHILL for r in reg.spell_groups))
 
     def _render(self, spell_id: int, key: str) -> str:
         """The client's rendering of $s / $d tokens (own spell or $<id>), from the declared entries: $sN is
