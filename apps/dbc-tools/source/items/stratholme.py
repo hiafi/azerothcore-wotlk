@@ -57,6 +57,7 @@ integration (data/sql/updates/pending_db_world/itemization_templates_v2, modeled
 from lib.dsl.items import Quality, Socket, equip_spell, item, use_spell
 
 from .ladders import VANILLA_DUNGEON, VANILLA_HARD_MODE
+from .stratholme_effects import cannonball_runner_205675, ramsteins_lightning_bolts_205673
 from .stratholme_hard_mode_effects import (
     blade_of_the_condemned_205668,
     carrion_signet_205660,
@@ -166,9 +167,11 @@ item("strat_idol_of_the_moon", base=23197, ladder=VANILLA_DUNGEON,
 
 item("strat_willeys_portable_howitzer", base=13380, ammo_type=NO_AMMO, ladder=VANILLA_DUNGEON,
      primary="Agility (Solo)", secondary="Crit (Solo)")
-# Keeps Use: Summon Crimson Cannon (6251).
-item("strat_cannonball_runner", base=13382, ladder=VANILLA_DUNGEON, keep_spells=True,
-     primary="Agility (Solo)", secondary="Haste (Solo)")
+# Use: a Crimson Cannon fires at your target for 10 sec (stratholme_effects.py, dps trinket effects; replaces the
+# stock Summon Crimson Cannon 6251).
+item("strat_cannonball_runner", base=13382, ladder=VANILLA_DUNGEON,
+     primary="Agility (Solo)", secondary="Haste (Solo)",
+     spells=(use_spell(cannonball_runner_205675, scale="budget"),))
 item("strat_barrage_girdle", base=18721, ladder=VANILLA_DUNGEON,
      primary="Intellect (Solo)", secondary="Crit (Solo)")
 item("strat_dianas_pearl_necklace", base=22403, ladder=VANILLA_DUNGEON,
@@ -326,9 +329,11 @@ item("strat_soulstealer_mantle", base=13374, ladder=VANILLA_DUNGEON,
 # Strength tank shield; keeps its damage on block (17495).
 item("strat_crest_of_retribution", base=13375, ladder=VANILLA_DUNGEON, keep_spells=True,
      primary="Strength (Solo)", secondary="Parry (Solo)")
-# Keeps its Use (17668).
-item("strat_ramsteins_lightning_bolts", base=13515, ladder=VANILLA_DUNGEON, keep_spells=True,
-     primary="Strength (Solo)", secondary="Crit (Solo)")
+# Use: lightning strikes every enemy within 10 yd (stratholme_effects.py, dps trinket effects; replaces the stock
+# 17668).
+item("strat_ramsteins_lightning_bolts", base=13515, ladder=VANILLA_DUNGEON,
+     primary="Strength (Solo)", secondary="Crit (Solo)",
+     spells=(use_spell(ramsteins_lightning_bolts_205673, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Baron Rivendare (stock item level 62-63, two drops per kill)

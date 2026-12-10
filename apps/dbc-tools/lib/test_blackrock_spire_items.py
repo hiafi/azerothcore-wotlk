@@ -163,10 +163,12 @@ JEWELRY = {"brs_talisman_of_evasion", "brs_rosewine_circle", "brs_halycons_spike
 # Trinkets with no primary: the list's two Use/proc stat sticks, the tank trinket and the hard mode trinkets.
 PRIMARYLESS_TRINKETS = {"brs_smolderwebs_eye", "brs_heart_of_the_scale", "brs_bloodaxe_war_horn",
                         "brs_trophy_of_the_champion"}
-KEPT_EFFECTS = {"brs_keris_of_zulserak", "brs_venomspitter", "brs_smolderwebs_eye", "brs_chillpike",
-                "brs_heart_of_wyrmthalak", "brs_mark_of_the_dragon_lord", "brs_blackhand_doomsaw", "brs_felstriker",
-                "brs_seeping_willow", "brs_blackblade_of_shahram", "brs_draconic_infused_emblem"}
-# Heart of the Scale's stock Use (17275) gave way to its own (tank trinket effects, test_tank_trinket_effects.py).
+KEPT_EFFECTS = {"brs_keris_of_zulserak", "brs_venomspitter", "brs_chillpike", "brs_mark_of_the_dragon_lord",
+                "brs_blackhand_doomsaw", "brs_felstriker", "brs_seeping_willow", "brs_blackblade_of_shahram",
+                "brs_draconic_infused_emblem"}
+# Heart of the Scale's stock Use (17275) gave way to its own (tank trinket effects, test_tank_trinket_effects.py);
+# Smolderweb's Eye's Use (17330) and the Heart of Wyrmthalak's Flame Lash (27656) to theirs (dps trinket effects,
+# test_dps_trinket_effects.py).
 # Stock resistances and random properties cleared on every tier.
 CLEARED = {
     "brs_wolfshear_leggings": {"nature_res": 0}, "brs_wildfire_cape": {"fire_res": 0},

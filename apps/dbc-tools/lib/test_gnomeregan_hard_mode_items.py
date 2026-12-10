@@ -165,9 +165,11 @@ class GnomereganHardModeItemsTest(unittest.TestCase):
 
     def test_ids_sit_in_their_reservation(self):
         self.assertEqual(sorted(self.spells), list(DECLARED))
-        ringside_bell = {214248, 214249, 214250}  # the list's Ringside Bell (test_tank_trinket_effects.py)
+        # the list's Ringside Bell (test_tank_trinket_effects.py), Backup Drive and 6000 Volt Capacitor
+        # (test_dps_trinket_effects.py)
+        list_effects = {214248, 214249, 214250, 214251, 214252, 214253, 214254}
         self.assertEqual(sorted(int(e["id"]) for e in self.reg.spells
-                                if int(e["id"]) in RESERVATION and int(e["id"]) not in ringside_bell), list(DECLARED))
+                                if int(e["id"]) in RESERVATION and int(e["id"]) not in list_effects), list(DECLARED))
         self.assertEqual(id_blocks.out_of_reservation("gnomeregan_items", {"spell": set(self.spells)}), [])
 
     def test_the_cpp_header_names_the_same_ids(self):

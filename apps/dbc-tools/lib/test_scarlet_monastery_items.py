@@ -308,8 +308,10 @@ class ScarletMonasteryItemsTest(unittest.TestCase):
         self.assertEqual((whistle[0].cooldown, whistle[0].category, whistle[0].category_cooldown),
                          (120000, 24, 60000))  # 2 minutes (designer ruling A3, 2026-11-20)
         for key, decl in self.decls.items():
-            # the candle and the hand: the healer and tank trinket effects
-            if key not in ("sm_dog_whistle", "sm_whitemanes_vigil_candle", "sm_deadmans_hand"):
+            # the candle and the hand: the healer and tank trinket effects; the page and the medal: the dps trinket
+            # effects
+            if key not in ("sm_dog_whistle", "sm_whitemanes_vigil_candle", "sm_deadmans_hand", "sm_burning_page",
+                           "sm_medal_of_the_proving_ground"):
                 self.assertIsNone(decl.spells, key)  # no other item declares an effect
 
     def test_declared_multipliers(self):

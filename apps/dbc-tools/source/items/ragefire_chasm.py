@@ -63,7 +63,11 @@ Stock resistances and random properties: none of the six stock items carries one
 from lib.dsl.items import Socket, equip_spell, item
 
 from .ladders import VANILLA_DUNGEON
-from .ragefire_chasm_effects import shard_of_the_blood_filled_orb_213508
+from .ragefire_chasm_effects import (
+    eye_of_the_earthborer_213512,
+    searing_blade_talisman_213510,
+    shard_of_the_blood_filled_orb_213508,
+)
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -97,8 +101,10 @@ item("rfc_oggleflints_skullthumper", name="Oggleflint's Skullthumper", like=1440
      ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit (Solo)")
 item("rfc_ring_of_the_cleft", name="Ring of the Cleft", like=20821, ilvl=LEVEL, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary=None, secondary="Crit/Haste", primary_share=0)
+# Equip: weapon critical strikes may erupt the earth under the target (ragefire_chasm_effects.py, dps trinket effects).
 item("rfc_eye_of_the_earthborer", name="Eye of the Earthborer", like=5079, ilvl=LEVEL, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Crit/Mastery")
+     ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Crit/Mastery",
+     spells=(equip_spell(eye_of_the_earthborer_213512, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Jergosh the Invoker (item level 18)
@@ -159,5 +165,7 @@ item("rfc_crested_helm_of_the_beast", name="Crested Helm of the Beast", like=939
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Versatility")
 item("rfc_libram_of_the_hungerer", name="Libram of the Hungerer", like=23203, ilvl=LEVEL, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit/Mastery")
+# Equip: damaging spell critical strikes sear the target (ragefire_chasm_effects.py, dps trinket effects).
 item("rfc_searing_blade_talisman", name="Searing Blade Talisman", like=21120, ilvl=LEVEL, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Crit/Haste")
+     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Crit/Haste",
+     spells=(equip_spell(searing_blade_talisman_213510, scale="budget"),))

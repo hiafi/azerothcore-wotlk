@@ -95,7 +95,8 @@ High Inquisitor Whitemane, The Truth
                                   (designer 2026-11-19: Versatility for both, not healing taken).
   212024-212025  Whitemane's Vigil Candle (scarlet_monastery_effects.py)
   212026-212027  Deadman's Hand (scarlet_monastery_effects.py)
-  212028-212099  spare
+  212028-212032  the caster and melee trinkets (scarlet_monastery_effects.py)
+  212033-212099  spare
 
 Chances, internal cooldowns, potencies, radii and durations are proposals waiting for the designer (STAGE-SM-HM report,
 designer questions). None of the looks were checked in game.

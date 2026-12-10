@@ -738,11 +738,13 @@ class ZulFarrakItemsTest(unittest.TestCase):
 
     def test_kept_effects(self):
         """Eight stock procs are kept (the stock spells, same on every tier); the three stock stat spells fold into the
-        budget; only Jang'thraze (the join, test_the_join_is_on_every_tier_of_jangthraze) and Martyr's Reliquary (the
-        healer trinket's Use) write their own spells."""
+        budget; only Jang'thraze (the join, test_the_join_is_on_every_tier_of_jangthraze), Martyr's Reliquary (the
+        healer trinket's Use), the Vessel of Lost Souls and the Ill-gotten Coin (dps trinket effects,
+        test_dps_trinket_effects.py) write their own spells."""
         self.assertEqual({k for k, d in self.decls.items() if d.keep_spells}, set(KEPT_EFFECTS))
         declared = {k for k, d in self.decls.items() if d.spells is not None}
-        self.assertEqual(declared, {JANGTHRAZE, "zf_martyrs_reliquary"})
+        self.assertEqual(declared,
+                         {JANGTHRAZE, "zf_martyrs_reliquary", "zf_vessel_of_lost_souls", "zf_ill_gotten_coin"})
         for key, decl in self.decls.items():
             if decl.base is None or key == JANGTHRAZE:
                 continue

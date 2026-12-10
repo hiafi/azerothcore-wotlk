@@ -10,7 +10,8 @@ copies (lib/item_spell_copies.py) of the Use (its armor, a stat aura) and of the
 the cooldown and the proc row stay. Pure data: no script.
 
 Ids: the `blackrock_spire_items` reservation 206800-206829 (source/ids.yaml); 206800-206811 are
-blackrock_spire_hard_mode_effects.py, this file takes 206812-206813, 206814-206829 spare.
+blackrock_spire_hard_mode_effects.py, this file takes 206812-206816 (206814-206816 are the caster and melee trinkets
+below), 206817-206829 spare.
 
   206812  Heart of the Scale  Use (2 min, off the GCD): 12 sec on the wearer. Effect 1 PROC_TRIGGER_SPELL: a melee
                               attack taken (auto attack or melee-class ability, triggered ones included) that lands
@@ -51,10 +52,29 @@ lands about 4 to 5 of its 6 swings in 12 sec (the rest avoided), so about 107 a 
 never drops a 2.0 sec swing). Armor: +1,000 armor on a tank near
 9,000 against a level 63 attacker (armor / (armor + 7,285)) cuts physical damage taken by about 6% for 12 sec, about
 0.6% over the 2 min: the other half. Every payout carries SUPPRESS_CASTER_PROCS. The looks were not checked in game.
+
+**The caster and melee trinkets** (dps trinket effects stage 1, 2026-12-10, .agents/plans/dps-trinket-effects/, user
+pick A; dps_trinket_kit.py has the shared rules). Both replace a kept stock spell and are `scale="budget"`; the scripts
+are modules/mod-dungeon-bosses src/DpsTrinkets/dps_trinkets.cpp.
+
+  206814  Heart of Wyrmthalak     Equip (replaces the stock 22321's Flame Lash 27656): a passive
+                                  PROC_TRIGGER_SPELL aura. spell_proc: landed melee swings and abilities (0x14),
+                                  damage type, hit phase, normal or critical, 15%, 15 sec internal cooldown; the engine
+                                  casts the tier's 206815 at the enemy hit. spell_brs_item_heart_of_wyrmthalak: the
+                                  wearer's own hit, an enemy a payout may reach, one roll per cast.
+  206815  Flame Lash              Fire, base potency 160 only (rebase exempt: about 428 at level 60 on the Heroic
+                                  tier). One every 15 sec at best, about 1 every 22 sec: about 19 damage a second.
+  206816  Smolderweb's Eye        Use (replaces the stock 13213's poison Use 17330): 2 min, off the GCD,
+                                  30 yd, the enemy poisoned for base potency 150 a tick only (rebase exempt, 2 sec
+                                  ticks: about 535 a tick at level 60 on the Heroic tier), 5 ticks in 10 sec, about
+                                  2,675 every 2 min: about 22 damage a second. Dispel type Poison.
+                                  spell_brs_item_smolderwebs_eye: CheckCast refuses a target a payout may not reach.
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
-from lib.dsl.registry import pot_text, procs_on, spell
+from lib.dsl.registry import pot_text, procs_on, scripted_by, spell
+
+from source.items import dps_trinket_kit as kit
 
 _TEXT_MASKS = {
     'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '',
@@ -162,3 +182,78 @@ heart_of_the_scale_206812 = spell(
 procs_on(heart_of_the_scale_206812, proc_flags=_MELEE_TAKEN, spell_type_mask=_PROC_SPELL_TYPE_MASK_ALL,
          hit_mask=_STRUCK, attributes_mask=_PROC_ATTR_TRIGGERED_CAN_PROC, chance=100.0,
          cooldown_ms=_BURN_INTERNAL_COOLDOWN_MS)
+
+# =====================================================================================================================
+# The caster and melee trinkets (dps trinket effects stage 1, 2026-12-10)
+
+_SV_FLAME_LASH = 4759           # the plan's pick
+_ICON_FLAME_LASH = 678
+_ICON_HEART = 502
+_SV_POISON = 19                 # Poison 18197 (the Stinging Viper's look)
+_ICON_POISON = 68
+
+_WYRMTHALAK_CHANCE = 15.0
+_WYRMTHALAK_ICD_MS = 15000
+_FLAME_LASH_POTENCY = 160.0
+_SMOLDERWEB_POTENCY = 150.0     # a tick
+_SMOLDERWEB_TICK_MS = 2000
+_SMOLDERWEB_MS = 10000
+_SMOLDERWEB_RANGE = 30.0
+
+# --- Heart of Wyrmthalak 22321 (Overlord Wyrmthalak, trinket, Equip) -------------------------------------------------
+
+flame_lash_206815 = spell(
+    id=206815, name='Flame Lash', school=School.FIRE, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
+    mana_cost=0, mana_cost_pct=0, range_yards=kit.PAYOUT_RANGE, duration_ms=0,
+    effects=[Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=_FLAME_LASH_POTENCY, potency_kind='direct',
+                    rebase_exempt=True,  # a flat amount per item level (user rule 2026-12-10)
+                    time_basis_ms=kit.PAYOUT_MS, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY)],
+    spell_icon_id=_ICON_FLAME_LASH,
+    notes='Blackrock Spire list, Heart of Wyrmthalak: the lash, cast by the engine (triggered by 206814) at the enemy '
+          'hit. Fire, base potency 160 only, rebase exempt, T 1.5 s: about 428 at level 60 on the Heroic tier; the '
+          'tier copies scale it. DefenseType MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: SV 4759, '
+          'icon 678.',
+    raw_overrides=kit.payout_raw('Lashes the enemy with flame for {pot1} Fire damage.', SpellVisualID_1=_SV_FLAME_LASH),
+)
+
+heart_of_wyrmthalak_206814 = kit.equip_aura(
+    206814, 'Heart of Wyrmthalak', School.FIRE,
+    [Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PROC_TRIGGER_SPELL, trigger_spell=flame_lash_206815.id,
+            implicit_target_a=kit.TARGET_UNIT_CASTER)],
+    'Your melee hits have a chance to lash the target with flame for ' + pot_text(flame_lash_206815)
+    + ' Fire damage. This cannot occur more than once every 15 sec.',
+    _ICON_HEART,
+    'Blackrock Spire list, Heart of Wyrmthalak 22321 (Overlord Wyrmthalak, trinket), the Equip (dps trinket effects, '
+    'user pick A; replaces the kept stock 27656): a passive PROC_TRIGGER_SPELL aura. spell_proc: landed melee swings '
+    'and abilities (0x14), damage type, hit phase, normal or critical, 15%, 15 s internal cooldown. '
+    'spell_brs_item_heart_of_wyrmthalak: the wearer\'s own hit (not an item\'s), an enemy a payout may reach, one '
+    'roll per cast. Item auras get no Proc Chance. scale="budget": the copy carries its own Flame Lash.',
+    proc_type_mask=kit.MELEE_HITS, proc_chance=int(_WYRMTHALAK_CHANCE),
+)
+procs_on(heart_of_wyrmthalak_206814, proc_flags=kit.MELEE_HITS, spell_type_mask=kit.PROC_SPELL_TYPE_DAMAGE,
+         spell_phase_mask=kit.PROC_SPELL_PHASE_HIT, hit_mask=kit.PROC_HIT_NORMAL_OR_CRITICAL,
+         chance=_WYRMTHALAK_CHANCE, cooldown_ms=_WYRMTHALAK_ICD_MS)
+scripted_by(heart_of_wyrmthalak_206814, 'spell_brs_item_heart_of_wyrmthalak')
+
+# --- Smolderweb's Eye 13213 (Mother Smolderweb, trinket, Use) --------------------------------------------------------
+
+smolderwebs_eye_206816 = spell(
+    id=206816, name="Smolderweb's Eye", school=School.NATURE, cast_time_ms=0, cooldown_ms=kit.ITEM_USE_COOLDOWN_MS,
+    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=_SMOLDERWEB_RANGE, duration_ms=_SMOLDERWEB_MS,
+    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, base_potency=_SMOLDERWEB_POTENCY,
+                    potency_kind='periodic', rebase_exempt=True,  # a flat amount per item level (user rule)
+                    amplitude=_SMOLDERWEB_TICK_MS, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY)],
+    spell_icon_id=_ICON_POISON,
+    notes="Blackrock Spire list, Smolderweb's Eye 13213 (Mother Smolderweb, trinket), the Use (dps trinket effects, "
+          'user pick A; replaces the kept stock 17330): 2 min cooldown, off the GCD, 30 yd, the enemy poisoned: '
+          'Nature, base potency 150 a tick only, rebase exempt, a tick every 2 s for 10 s (about 535 a tick at level '
+          '60 on the Heroic tier, about 2,675 in all); the tier copies scale it. Dispel type Poison, DefenseType '
+          'MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. spell_brs_item_smolderwebs_eye: CheckCast refuses '
+          'a target a payout may not reach (not in combat, under a breakable crowd control, on a player\'s side). '
+          'An enemy Use with an explicit target: the bots\' "use trinket" presses it at their target (playerbots '
+          'b231cf67). Look: stock Poison 18197 (SV 19, icon 68).',
+    raw_overrides=kit.payout_raw('Poisons the enemy for {pot1} Nature damage every $t1 sec for $d.',
+                                 'Poisoned: {pot1} Nature damage every $t1 sec.', DispelType=kit.DISPEL_POISON,
+                                 SpellVisualID_1=_SV_POISON, StartRecoveryCategory=0, StartRecoveryTime=0),
+)
+scripted_by(smolderwebs_eye_206816, 'spell_brs_item_smolderwebs_eye')
