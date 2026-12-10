@@ -2127,5 +2127,50 @@ class RazorfenKraulGearIdsTest(unittest.TestCase):
                                 - BLOCKS["item_spell_copy"]["more"][-1]["start"] + 1, 100)
 
 
+class RazorfenKraulIdsTest(unittest.TestCase):
+    """Razorfen Kraul build WP-0 (2026-12-10): the `razorfen_kraul` reservation pinned exactly, stacked after the gear's
+    `razorfen_kraul_items` and the `item_copies_2` pool (razorfen-kraul-build.HANDOFF.md s3.3). Reads ids.yaml only."""
+
+    def test_razorfen_kraul_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["razorfen_kraul"].items()}
+        self.assertEqual(got, {
+            "spell": (220400, 220999),
+            "creature": (301870, 301919),
+            "gameobject": (301570, 301579),
+            "spellvisual": (94080, 94109),
+            "creaturedisplayinfo": (90995, 90999),
+            "creaturemodeldata": (90995, 90999),
+        })
+
+    def test_razorfen_kraul_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["razorfen_kraul"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_kraul" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_razorfen_kraul_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["razorfen_kraul"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spells_clear_every_copy_pool(self):
+        cfg = RESERVATIONS["razorfen_kraul"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_ladder_follows_the_gear_and_wailing_caverns(self):
+        build = RESERVATIONS["razorfen_kraul"]
+        for owner in ("razorfen_kraul_items", "wailing_caverns", "wailing_caverns_items", "dire_maul"):
+            other = RESERVATIONS[owner]
+            self.assertLess(other["spell"]["end"], build["spell"]["start"], owner)
+            self.assertLess(other["creature"]["end"], build["creature"]["start"], owner)
+        self.assertLess(RESERVATIONS["wailing_caverns"]["gameobject"]["end"], build["gameobject"]["start"])
+        self.assertLess(RESERVATIONS["wailing_caverns"]["spellvisual"]["end"], build["spellvisual"]["start"])
+
+    def test_scope_pairs_the_gear_and_the_build(self):
+        scopes_yaml = (TOOL_ROOT / "source" / "scopes.yaml").read_text()
+        self.assertIn("reservations: [razorfen_kraul_items, razorfen_kraul]", scopes_yaml)
+
+
 if __name__ == "__main__":
     unittest.main()
