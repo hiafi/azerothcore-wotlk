@@ -12,13 +12,15 @@
  * Every number a tooltip shows lives in the spell data, not here: chances, internal cooldowns, durations, the haste
  * rating, the ember's health threshold (Smoldering Ember's effect 1 amount), the heals' potency, the healing bonus and
  * its charges, the Reliquary's health cost (its effect 2 amount). Only the "helpful spell" rule, the one-roll-per-cast
- * bookkeeping and the burst, save and cost decisions are script rules.
+ * bookkeeping, the self-only test and the burst, save and cost decisions are script rules.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_HEALER_TRINKETS_LOGIC_H
 #define MOD_DUNGEON_BOSSES_HEALER_TRINKETS_LOGIC_H
 
 #include "ItemSpellCopies.h"
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace HealerTrinkets
@@ -69,15 +71,54 @@ namespace HealerTrinkets
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // "Your helpful spells" (user ruling 2026-12-09): a landed positive spell the wearer itself cast (not another
-    // unit's, never an item's: a Use, a potion, a grenade), the wearer alive, on a living friendly unit (the wearer
-    // included). The proc flags already keep landed positive magic and none class casts; periodic ticks and triggered
-    // spells never reach the check (no TRIGGERED_CAN_PROC).
+    // Self-only spells (user decision 2026-12-09, option B): a spell that can only ever land on its caster (a seal, a
+    // form, a mount, tracking, a craft, a self-only buff such as Inner Fire) is not a helpful spell. Read from the
+    // spell's effects: every present effect's implicit targets are none or TARGET_UNIT_CASTER. One effect that can
+    // take another unit (a single target ally, a party or raid area, a chain) makes the spell count, also when it is
+    // cast on the wearer itself (a Flash Heal on yourself counts). Only the target shape matters, not the effect.
+    std::uint32_t constexpr kTargetNone = 0;            // SharedDefines.h Targets
+    std::uint32_t constexpr kTargetUnitCaster = 1;      // TARGET_UNIT_CASTER
+    std::size_t constexpr kMaxSpellEffects = 3;
+
+    struct EffectTargets
+    {
+        bool present = false;           // the effect exists (SpellEffectInfo::IsEffect)
+        std::uint32_t targetA = kTargetNone;
+        std::uint32_t targetB = kTargetNone;
+    };
+
+    constexpr bool IsCasterOnlyTarget(std::uint32_t target)
+    {
+        return target == kTargetNone || target == kTargetUnitCaster;
+    }
+
+    // True when the spell has at least one effect and every effect lands on the caster only.
+    constexpr bool IsSelfOnlySpell(std::array<EffectTargets, kMaxSpellEffects> const& effects)
+    {
+        bool any = false;
+        for (EffectTargets const& effect : effects)
+        {
+            if (!effect.present)
+                continue;
+
+            any = true;
+            if (!IsCasterOnlyTarget(effect.targetA) || !IsCasterOnlyTarget(effect.targetB))
+                return false;
+        }
+        return any;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // "Your helpful spells" (user ruling 2026-12-09, option B on 2026-12-09): a landed positive spell the wearer itself
+    // cast (not another unit's, never an item's: a Use, a potion, a grenade), the wearer alive, on a living friendly
+    // unit (the wearer included), and not a self-only spell. The proc flags already keep landed positive magic and none
+    // class casts; periodic ticks and triggered spells never reach the check (no TRIGGERED_CAN_PROC).
     struct HelpfulCast
     {
         bool actorIsWearer = false;
         bool wearerAlive = false;
         bool fromItem = false;
+        bool selfOnlySpell = false;     // IsSelfOnlySpell of the cast spell
         bool targetExists = false;
         bool targetAlive = false;
         bool targetFriendly = false;    // the wearer itself, or a unit friendly to it
@@ -85,8 +126,8 @@ namespace HealerTrinkets
 
     constexpr bool IsHelpfulCast(HelpfulCast const& cast)
     {
-        return cast.actorIsWearer && cast.wearerAlive && !cast.fromItem && cast.targetExists && cast.targetAlive
-            && cast.targetFriendly;
+        return cast.actorIsWearer && cast.wearerAlive && !cast.fromItem && !cast.selfOnlySpell && cast.targetExists
+            && cast.targetAlive && cast.targetFriendly;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -119,11 +160,22 @@ namespace HealerTrinkets
     // ----------------------------------------------------------------------------------------------------------------
     // Whitemane's Vigil
 
-    // The save: a blow that would kill (damage at or above the unit's health), and not a player off the map's bounds
-    // (a fall off the world kills anyway, Spirit of Redemption's guard). A smaller hit passes untouched.
-    constexpr bool VigilSaves(std::uint32_t damage, std::uint32_t health, bool outOfBounds)
+    // The part of a blow the vigil absorbs (user decision 2026-12-09): only what would kill, so the unit is left at 1
+    // health, then healed. `otherAbsorbs` is what the unit's other absorbs (shields, Mana Shield) can still take of
+    // the blow's school (review finding 1): the engine sorts most absorbs in no set order, so the vigil may see the
+    // blow before a shield does; a blow those absorbs stop is not lethal and the vigil stays. 0 when the blow does not
+    // kill, or for a player off the map's bounds (a fall off the world kills anyway, Spirit of Redemption's guard).
+    constexpr std::uint32_t VigilAbsorb(std::uint32_t damage, std::uint64_t otherAbsorbs, std::uint32_t health,
+        bool outOfBounds)
     {
-        return damage >= health && !outOfBounds;
+        if (outOfBounds || health == 0 || std::uint64_t(damage) <= otherAbsorbs)
+            return 0;
+
+        std::uint64_t const through = std::uint64_t(damage) - otherAbsorbs;
+        if (through < health)
+            return 0;
+
+        return std::uint32_t(through - (std::uint64_t(health) - 1u));
     }
 
     // ----------------------------------------------------------------------------------------------------------------

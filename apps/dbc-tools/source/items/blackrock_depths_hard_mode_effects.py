@@ -15,7 +15,7 @@ Korv's half are percents and stay one spell. The scripts are modules/mod-dungeon
 hard_mode_items.cpp (ids mirrored in BlackrockDepthsHardModeItemsLogic.h); the two summoned looks are
 source/npcs/blackrock_depths/hard_mode_items.py (creatures 300655 Lava Spawn, 300656 Mending Servo).
 
-Ids: the `blackrock_depths_items` reservation 206830-206899 (source/ids.yaml); this file takes 206830-206854.
+Ids: the `blackrock_depths_items` reservation 206830-206899 (source/ids.yaml); this file takes 206830-206853.
 
 The Ring of Law, the Encore
   206830  Theldren's Executioner  Equip: a passive DUMMY aura. Effect 1 amount 10 = percent more melee damage, effect 2
@@ -80,7 +80,8 @@ Emperor Dagran Thaurissan, the Avatar of Ragnaros
                                   the target and every other enemy in combat on the line from the wearer to it take the
                                   tier's 206853.
   206853  Shadow Beam             Shadow, one enemy, spell power potency 120 (T 1.5 sec).
-  206854-206899  spare
+  206854-206857  Undying Ember (blackrock_depths_effects.py)
+  206858-206899  spare
 
 Chances, internal cooldowns, potencies, radii and durations are proposals waiting for the designer (STAGE-BRD report,
 designer questions). None of the looks were checked in game.

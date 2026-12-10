@@ -25,20 +25,24 @@ blackrock_depths_hard_mode_effects.py, this file takes 206854-206857, 206858-206
                             wearer on the map, alive and without Burnt Out; then the ally casts the tier's 206856 on
                             itself for the wearer (the wearer's spell power and crit), the wearer gets Burnt Out, and
                             the charge ends the ember.
-  206856  Ember's Rebirth   the burst: a heal, spell power potency 75 (heal, T 1.5 sec).
+  206856  Ember's Rebirth   the burst: a heal, spell power potency 150 (heal, T 1.5 sec).
   206857  Burnt Out         30 sec on the wearer (the internal cooldown): a visible debuff marker; while it lasts the
                             wearer places no ember and no ember of the wearer's bursts. One spell for every tier.
 
 **"Your helpful spells"** (user ruling 2026-12-09, docs/Systems.md section 5): any landed spell the wearer casts on an
-ally (positive, friendly target, self included), not only heals. Item procs get no Proc Chance; one roll per cast.
+ally (positive, friendly target, self included), not only heals. Self-only spells never count (user decision
+2026-12-09, option B): a spell whose every effect lands on the caster only (a seal, a form, a mount, tracking, a craft,
+a self buff); a heal or another spell that can take an ally still counts when cast on yourself (IsSelfOnlySpell,
+HealerTrinketsLogic.h). Item procs get no Proc Chance; one roll per cast.
 
 **Sizing** (the wailing_caverns_effects.py "Sizing" method at the Heroic tier): the effect is worth about the stat
 budget the 0.7 discount took off the trinket, 0.3 x 66 x 0.5625 = about 11 stat points: about 22 a second on the
 method's 2,000 output (Naralex's Dreamcatcher pays about 30 healing a second before overhealing). Ember's Rebirth at
-potency 75 heals about 1,540 at level 60 and 600 spell power, and lands on a unit below 30% health, so it barely
-overheals. At most one burst every 30 sec (about 51 healing a second); at one burst every 50 sec in a pull, about 31
-healing a second. The internal cooldown (30 sec) was the plan's proposal to take. Every payout carries
-SUPPRESS_CASTER_PROCS. The looks were not checked in game.
+potency 150 (user decision 2026-12-09: double the first proposal of 75) heals about 3,080 at level 60 and 600 spell
+power, and lands on a unit below 30% health, so it barely overheals. At most one burst every 30 sec (about 100
+healing a second); at one burst every 50 sec in a pull, about 60 healing a second, above the method's 22 on purpose:
+it pays only when someone is in danger. The internal cooldown (30 sec) was the plan's proposal, kept by the user. Every
+payout carries SUPPRESS_CASTER_PROCS. The looks were not checked in game.
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -55,6 +59,7 @@ _TARGET_UNIT_TARGET_ALLY = 21
 
 _ATTR0_PASSIVE = 0x00000040
 _ATTR0_AURA_IS_DEBUFF = 0x04000000
+_ATTR0_NO_IMMUNITIES = 0x20000000
 _ATTR3_SUPPRESS_CASTER_PROCS = 0x00010000
 
 _DMG_CLASS_MAGIC = 1
@@ -89,7 +94,7 @@ _PAYOUT_RANGE = 100.0
 _EMBER_MS = 10000
 _EMBER_THRESHOLD_PCT = 30
 _EMBER_ICD_MS = 30000           # Burnt Out: the plan's proposed value
-_REBIRTH_POTENCY = 75.0
+_REBIRTH_POTENCY = 150.0
 
 
 def _raw(desc: str = '', aura_desc: str = '', spell_level: int = 0, **more) -> dict:
@@ -103,16 +108,19 @@ def _raw(desc: str = '', aura_desc: str = '', spell_level: int = 0, **more) -> d
 # --- Undying Ember (trinket, Equip) ----------------------------------------------------------------------------------
 
 burnt_out_206857 = spell(
-    id=206857, name='Burnt Out', school=School.FIRE, attributes=_ATTR0_AURA_IS_DEBUFF, cast_time_ms=0, cooldown_ms=0,
-    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=_EMBER_ICD_MS,
+    id=206857, name='Burnt Out', school=School.FIRE, attributes=_ATTR0_AURA_IS_DEBUFF | _ATTR0_NO_IMMUNITIES,
+    cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
+    duration_ms=_EMBER_ICD_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, implicit_target_a=_TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_FIRE_BLAST,
     notes='Blackrock Depths list, Undying Ember: the internal cooldown, cast by the wearer on itself (triggered) from '
           'spell_brd_item_smoldering_ember when one of its embers bursts. 30 s (the plan\'s proposal), a visible DUMMY '
           'marker: while it lasts spell_brd_item_undying_ember places no ember and no ember of the wearer\'s bursts. '
           'A debuff (AURA_IS_DEBUFF), so the wearer cannot right-click it away; no dispel type, so nothing dispels '
-          'it. One spell for every tier (no text names it, so no tier copies it). SUPPRESS_CASTER_PROCS. Look: Fire '
-          'Blast icon 12.',
+          'it. NO_IMMUNITIES (the Cannon Master Willey debuffs\' shape): an immune wearer (Divine Shield, Ice Block, '
+          'a Fire immunity) still gets it, and an immunity that purges harmful effects cannot strip it (review '
+          'finding 3). One spell for every tier (no text names it, so no tier copies it). SUPPRESS_CASTER_PROCS. '
+          'Look: Fire Blast icon 12.',
     raw_overrides=_raw('Your Undying Ember cannot burst.', 'Your Undying Ember cannot burst.', spell_level=1,
                        AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
@@ -126,9 +134,12 @@ embers_rebirth_206856 = spell(
     notes='Blackrock Depths list, Undying Ember: the burst, cast by the ally on itself (triggered) from '
           'spell_brd_item_smoldering_ember with the wearer as the original caster, so it takes the wearer\'s spell '
           'power, healing bonuses and crit (Spell::EffectHeal) and needs no range or sight from the wearer. Spell '
-          'power potency 75 (heal, T 1.5 s, an off-GCD payout): about 1,540 at 66 and 600 spell power. DefenseType '
-          'MAGIC (a DmgClass NONE heal would get no spell power). SUPPRESS_CASTER_PROCS: it feeds no proc. Look: '
-          'stock Flash Heal SV 3077, Cauterize icon 1930.',
+          'power potency 150 (heal, T 1.5 s, an off-GCD payout): about 3,080 at 66 and 600 spell power. DefenseType '
+          'MAGIC (a DmgClass NONE heal would get no spell power). SUPPRESS_CASTER_PROCS: it feeds no proc. '
+          'The base amount (the potency\'s level part) reads the casting ally\'s level, the bonus the wearer\'s: '
+          'near-level groups differ by a few points; casting it from the wearer instead would bring back range, '
+          'sight and a dead wearer (review finding 4, kept). '
+          'Look: stock Flash Heal SV 3077, Cauterize icon 1930.',
     raw_overrides=_raw('Heals you for {pot1}.', spell_level=1, DefenseType=_DMG_CLASS_MAGIC,
                        SpellVisualID_1=_SV_FLASH_HEAL, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
@@ -146,13 +157,13 @@ smoldering_ember_206855 = spell(
           'triggered spell counts), 100%, 1 charge. spell_brd_item_smoldering_ember: the ally alive and below 30% of '
           'its health after the hit, the wearer on the map, alive and without Burnt Out 206857; then the ally casts '
           'the tier\'s 206856 on itself for the wearer, the wearer gets 206857, and the spent charge ends the ember. A '
-          'killing blow ends it unspent. No dispel type. 100 yd (a triggered cast still checks range). Look: stock '
-          'Fire Ward SV 290, Cauterize icon 1930.',
+          'killing blow ends it unspent. No dispel type. SUPPRESS_CASTER_PROCS (placing it raises no helpful proc). '
+          '100 yd (a triggered cast still checks range). Look: stock Fire Ward SV 290, Cauterize icon 1930.',
     raw_overrides=_raw('If you fall below $s1% health, the ember bursts and heals you for '
                        + pot_text(embers_rebirth_206856) + '.',
                        'Below $s1% health the ember bursts, healing you for ' + pot_text(embers_rebirth_206856) + '.',
                        spell_level=1, SpellVisualID_1=_SV_FIRE_WARD, ProcTypeMask=_PROC_FLAG_TAKEN_DAMAGE,
-                       ProcChance=100, ProcCharges=1),
+                       ProcChance=100, ProcCharges=1, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
 procs_on(smoldering_ember_206855, proc_flags=_PROC_FLAG_TAKEN_DAMAGE, attributes_mask=_PROC_ATTR_TRIGGERED_CAN_PROC,
          chance=100.0, charges=1)

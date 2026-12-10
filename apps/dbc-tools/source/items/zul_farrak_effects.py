@@ -28,10 +28,17 @@ about the stat budget the 0.7 discount took off the trinket, 0.3 x 66 x 0.5625 =
 output. Three helpful casts at +30% add 0.9 of an average cast every 2 min; at about 0.65 helpful casts a second that
 is 0.9 / (120 x 0.65) = about 1.15% of the wearer's healing, less the charges a buff or a shield spends and the health
 cost. The values are the plan's (30%, 3 spells, 15 sec, 10% health, 2 min); no tier copies (nothing in it grows with
-the item level: the bonus is a share of the wearer's own healing). **Healing done, not per spell**: the server applies
-MOD_HEALING_DONE_PERCENT to every heal and heal over time tick while the aura lasts (Spell::EffectHeal's Swiftmend note),
-so heal over time ticks during the window gain too and a heal over time cast in it loses the bonus when the aura ends.
-"Your next 3 helpful spells" is when it ends, not which heals it touches.
+the item level: the bonus is a share of the wearer's own healing). A heal over time cast in the window keeps the
+bonus for its whole duration, past the 15 sec, so the real share is a little higher.
+
+**How the bonus lands** (review finding 2): MOD_HEALING_DONE_PERCENT is read when a heal is computed. A direct heal
+computes every target at launch (Spell::EffectHeal, LAUNCH_TARGET), before any target's hit spends a charge, so an
+area direct heal gains on every target, the last charge included. A heal over time snapshots its tick at application
+(AuraEffect::CalculateAmount; ticks recompute only for dynamic objects), so one cast in the window keeps +30% on every
+tick even after the aura ends, and one cast before the window gains nothing. An area heal over time (Wild Growth)
+computes each target at its own hit, after the first target's hit spends a charge: on the third charge the aura ends
+there, and only that first target gains. Accepted as is (the last charge of three, on one spell shape); deferring the
+removal by an update would fix it if it matters.
 
 The stock spell 11654 and the items it names stay as they are. Only 9380, a second stock Jang'thraze entry that nothing
 hands out, still casts it.
@@ -73,7 +80,8 @@ scripted_by(call_of_sulthraze_213808, 'spell_zf_call_of_sulthraze')
 
 # spell_proc (SpellMgr.h): "your helpful spells", landed positive magic and none class spells (0x4400; periodic ticks
 # are not in the flags), a heal or a spell that neither heals nor damages (a buff, a shield, a heal over time's
-# application). User ruling 2026-12-09 (docs/Systems.md section 5).
+# application). User ruling 2026-12-09 (docs/Systems.md section 5); the script leaves out self-only spells (seals,
+# forms, mounts: every effect on the caster only; user decision 2026-12-09, option B), so they spend no charge.
 _PROC_FLAG_DONE_SPELL_NONE_DMG_CLASS_POS = 0x00000400
 _PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_POS = 0x00004000
 _HELPFUL_SPELLS = _PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_POS | _PROC_FLAG_DONE_SPELL_NONE_DMG_CLASS_POS
@@ -107,8 +115,9 @@ martyrs_reliquary_213809 = spell(
           'combat log line, the Life Tap way); spell_proc: landed helpful magic and none class spells (0x4400), heal '
           'or no-heal type, hit phase, normal or critical, 100%, a charge each, and the aura script passes only the '
           'wearer\'s own spell (not an item\'s, so not the Use itself) on a living friendly unit, once per cast (an '
-          'area heal spends one charge and every unit it heals gains). The third charge ends the aura. Healing done is '
-          'one multiplier for every heal while it lasts (module docstring). One spell for every tier: nothing in it '
+          'area heal spends one charge). The third charge ends the aura. A direct heal gains on every target; a heal '
+          'over time keeps the bonus it was applied with; on the last charge an area heal over time gains on its '
+          'first target only (module docstring, "How the bonus lands"). One spell for every tier: nothing in it '
           'grows with the item level. A positive aura on the caster, so the bots\' "use trinket" action presses it. '
           'SUPPRESS_CASTER_PROCS. Look: stock Divine Favor SV 7424, Blood Link icon 3224.',
     raw_overrides={

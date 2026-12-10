@@ -93,7 +93,8 @@ High Inquisitor Whitemane, The Truth
                                   and on the healed player.
   212023  Inquisitor's Resolve    +3% Versatility (aura 306 MOD_CUSTOM_STAT_PCT, Systems.md: never MOD_RATING), 8 sec
                                   (designer 2026-11-19: Versatility for both, not healing taken).
-  212024-212099  spare
+  212024-212025  Whitemane's Vigil Candle (scarlet_monastery_effects.py)
+  212026-212099  spare
 
 Chances, internal cooldowns, potencies, radii and durations are proposals waiting for the designer (STAGE-SM-HM report,
 designer questions). None of the looks were checked in game.

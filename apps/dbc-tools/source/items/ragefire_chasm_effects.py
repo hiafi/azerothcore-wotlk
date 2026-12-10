@@ -20,7 +20,10 @@ ragefire_chasm_hard_mode_effects.py, this file takes 213508-213509, 213510-21353
   213509  Orb's Quickening               10 sec on the wearer: Haste rating +60 (MOD_RATING, the stock haste mask).
 
 **"Your helpful spells"** (user ruling 2026-12-09, docs/Systems.md section 5): any landed spell the wearer casts on an
-ally (positive, friendly target, self included), not only heals. Item procs get no Proc Chance; one roll per cast.
+ally (positive, friendly target, self included), not only heals. Self-only spells never count (user decision
+2026-12-09, option B): a spell whose every effect lands on the caster only (a seal, a form, a mount, tracking, a craft,
+a self buff); a heal or another spell that can take an ally still counts when cast on yourself (IsSelfOnlySpell,
+HealerTrinketsLogic.h). Item procs get no Proc Chance; one roll per cast.
 
 **Sizing** (the wailing_caverns_effects.py "Sizing" method at the Heroic tier): the effect is worth about the stat
 budget the 0.7 discount took off the trinket, 0.3 x 66 x 0.5625 = about 11 stat points. At about 0.65 landed helpful

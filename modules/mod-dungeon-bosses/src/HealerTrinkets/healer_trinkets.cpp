@@ -14,13 +14,16 @@
  *                                                 first hit that leaves the ally alive below the threshold bursts it:
  *                                                 the ally casts the tier's 206856 on itself for the wearer, and the
  *                                                 wearer gets Burnt Out.
- *   spell_sm_item_whitemanes_vigil                212024 Whitemane's Vigil (Use, SCHOOL_ABSORB). Absorbs the first
- *                                                 blow that would kill, ends, and the ally casts the tier's 212025 on
- *                                                 itself for the wearer (Guardian Spirit's shape).
+ *   spell_sm_item_whitemanes_vigil                212024 Whitemane's Vigil (Use, SCHOOL_ABSORB). Absorbs the lethal
+ *                                                 part of the first blow that would kill (the ally is left at 1
+ *                                                 health), ends, and on the ally's next update the ally casts the
+ *                                                 tier's 212025 on itself for the wearer.
  *   spell_zf_item_martyrs_reliquary               213809 Martyr's Reliquary (Use). The spell takes the health cost
  *                                                 (effect 2's percent, never below 1 health); the aura spends a
  *                                                 charge only on the wearer's own helpful cast, one per cast.
  * Orb's Quickening (213509), Ember's Rebirth (206856), Burnt Out (206857) and Vigil's Mercy (212025) are pure data.
+ *
+ * "Helpful spells" leave out self-only spells (every effect lands on the caster only: seals, forms, mounts, crafts).
  *
  * Every payout logs one DEBUG line, "healer-trinkets <effect> ...", in module.dungeonbosses.
  */
@@ -37,6 +40,7 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include "Unit.h"
+#include <array>
 
 using namespace HealerTrinkets;
 
@@ -64,15 +68,31 @@ static bool FirstRollOfCast(CastStamp& rolled, Spell const* spell)
     return true;
 }
 
-// The helpful rule's inputs: who cast, from what, on whom.
+// The spell lands on its caster only: every effect's implicit targets are none or TARGET_UNIT_CASTER.
+static bool SelfOnly(SpellInfo const* spellInfo)
+{
+    std::array<EffectTargets, kMaxSpellEffects> effects{};
+    for (uint8 i = 0; i < MAX_SPELL_EFFECTS && i < kMaxSpellEffects; ++i)
+    {
+        SpellEffectInfo const& effect = spellInfo->Effects[i];
+        effects[i].present = effect.IsEffect();
+        effects[i].targetA = effect.TargetA.GetTarget();
+        effects[i].targetB = effect.TargetB.GetTarget();
+    }
+    return IsSelfOnlySpell(effects);
+}
+
+// The helpful rule's inputs: who cast, what, from what, on whom.
 static HelpfulCast HelpfulOf(Unit* wearer, ProcEventInfo& eventInfo)
 {
     Spell const* spell = eventInfo.GetProcSpell();
+    SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
     Unit* target = eventInfo.GetActionTarget();
     HelpfulCast cast;
     cast.actorIsWearer = eventInfo.GetActor() == wearer;
     cast.wearerAlive = wearer->IsAlive();
     cast.fromItem = spell && spell->m_CastItem;
+    cast.selfOnlySpell = !spellInfo || SelfOnly(spellInfo);
     cast.targetExists = target && target->IsInWorld();
     cast.targetAlive = cast.targetExists && target->IsAlive();
     cast.targetFriendly = cast.targetExists && (target == wearer || wearer->IsFriendlyTo(target));
@@ -190,10 +210,25 @@ class spell_brd_item_smoldering_ember : public AuraScript
 // =====================================================================================================================
 // Scarlet Monastery: Whitemane's Vigil Candle
 
-// 212024 (and its tier copies), on the ally: an unlimited absorb that takes only a blow that would kill. That blow is
-// absorbed whole, the vigil ends (before the heal, so nothing else reads it), and the ally casts the tier's heal on
-// itself with the wearer as its original caster. Absorbing only the lethal part would let the heal, which lands before
-// the hit, overheal and leave the ally at 1 health. A player off the map's bounds dies anyway.
+// What the ally's other absorbs can still take of a blow of `school`: the other SCHOOL_ABSORB effects with an amount
+// left (an unlimited one, -1, is another cheat death and is not counted) and Mana Shield (its amount, not capped by
+// the mana it would drain: an estimate). The vigil may be asked before them (AbsorbAuraOrderPred ranks few absorbs).
+static uint64 OtherAbsorbs(Unit const* ally, AuraEffect const* vigil, SpellSchoolMask school)
+{
+    uint64 total = 0;
+    for (AuraType type : { SPELL_AURA_SCHOOL_ABSORB, SPELL_AURA_MANA_SHIELD })
+        for (AuraEffect const* absorb : ally->GetAuraEffectsByType(type))
+            if (absorb != vigil && absorb->GetAmount() > 0 && (absorb->GetMiscValue() & school))
+                total += uint64(absorb->GetAmount());
+
+    return total;
+}
+
+// 212024 (and its tier copies), on the ally: an unlimited absorb that takes only the lethal part of a blow (user
+// decision 2026-12-09): the ally is left at 1 health, the vigil ends, and on the ally's next update (after the blow
+// has landed, so the heal cannot overheal into it) the ally casts the tier's heal on itself with the wearer as its
+// original caster. A blow the ally's other absorbs would stop does not spend it (review finding 1). A player off the
+// map's bounds dies anyway.
 class spell_sm_item_whitemanes_vigil : public AuraScript
 {
     PrepareAuraScript(spell_sm_item_whitemanes_vigil);
@@ -208,22 +243,27 @@ class spell_sm_item_whitemanes_vigil : public AuraScript
         amount = -1;
     }
 
-    void Absorb(AuraEffect* /*aurEff*/, DamageInfo& dmgInfo, uint32& absorbAmount)
+    void Absorb(AuraEffect* aurEff, DamageInfo& dmgInfo, uint32& absorbAmount)
     {
         Unit* ally = GetTarget();
         Player const* player = ally->ToPlayer();
         bool const outOfBounds = player && player->HasPlayerFlag(PLAYER_FLAGS_IS_OUT_OF_BOUNDS);
-        if (!VigilSaves(dmgInfo.GetDamage(), ally->GetHealth(), outOfBounds))
-        {
-            absorbAmount = 0;
+        absorbAmount = VigilAbsorb(dmgInfo.GetDamage(), OtherAbsorbs(ally, aurEff, dmgInfo.GetSchoolMask()),
+            ally->GetHealth(), outOfBounds);
+        if (!absorbAmount)
             return;
-        }
 
         uint32 const mercy = TierSpell(GetSpellInfo(), SPELL_VIGILS_MERCY);
         ObjectGuid const wearerGuid = GetCasterGUID();
-        absorbAmount = dmgInfo.GetDamage();
         Remove(AURA_REMOVE_BY_ENEMY_SPELL);
-        ally->CastSpell(ally, mercy, true, nullptr, nullptr, wearerGuid);
+        // The ally's own event queue: it goes with the ally, so the pointer is valid when it runs.
+        ally->m_Events.AddEventAtOffset([ally, mercy, wearerGuid]()
+        {
+            if (!ally->IsInWorld() || !ally->IsAlive())
+                return;
+
+            ally->CastSpell(ally, mercy, true, nullptr, nullptr, wearerGuid);
+        }, Milliseconds(0));
         LOG_DEBUG(kLog, "healer-trinkets vigil {} saved {}", wearerGuid.ToString(), ally->GetGUID().ToString());
     }
 

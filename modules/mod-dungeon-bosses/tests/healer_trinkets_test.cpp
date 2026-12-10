@@ -1,6 +1,7 @@
 // Host tests for HealerTrinketsLogic.h (healer trinket effects stage 1): the ids sit in their dungeons' item
 // reservations, the once-per-cast stamp, the helpful spell rule, the ember's placement and burst, the vigil's save
-// and the Reliquary's health cost (never below 1 health).
+// (only the lethal part, other absorbs first), the self-only spell test and the Reliquary's health cost (never below
+// 1 health).
 #include "../src/HealerTrinkets/HealerTrinketsLogic.h"
 #include "check.h"
 #include <cstdint>
@@ -106,10 +107,48 @@ namespace
 
     void TestVigil()
     {
-        CHECK(VigilSaves(5000, 4000, false));
-        CHECK(VigilSaves(4000, 4000, false));           // exactly lethal
-        CHECK(!VigilSaves(3999, 4000, false));          // survives: passes untouched
-        CHECK(!VigilSaves(5000, 4000, true));           // off the map's bounds
+        // Only the lethal part: the ally is left at 1 health.
+        CHECK(VigilAbsorb(5000, 0, 4000, false) == 1001);
+        CHECK(VigilAbsorb(4000, 0, 4000, false) == 1);  // exactly lethal
+        CHECK(VigilAbsorb(3999, 0, 4000, false) == 0);  // survives: passes untouched
+        CHECK(VigilAbsorb(5000, 0, 4000, true) == 0);   // off the map's bounds
+        // Other absorbs come first (review finding 1).
+        CHECK(VigilAbsorb(5000, 2000, 4000, false) == 0);   // the shield stops it: the vigil stays
+        CHECK(VigilAbsorb(5000, 5000, 4000, false) == 0);
+        CHECK(VigilAbsorb(5000, 500, 4000, false) == 501);  // 4,499 gets through the shield: 1 health left
+        CHECK(VigilAbsorb(5000, 0, 1, false) == 5000);
+        CHECK(VigilAbsorb(5000, 0, 0, false) == 0);
+    }
+
+    void TestSelfOnly()
+    {
+        auto const effect = [](std::uint32_t a, std::uint32_t b)
+        {
+            EffectTargets e;
+            e.present = true;
+            e.targetA = a;
+            e.targetB = b;
+            return e;
+        };
+        std::uint32_t const unitTargetAlly = 21;    // TARGET_UNIT_TARGET_ALLY
+        std::uint32_t const casterAreaParty = 20;   // TARGET_UNIT_CASTER_AREA_PARTY
+        // A seal, a form, a self buff: caster only.
+        CHECK(IsSelfOnlySpell({ effect(kTargetUnitCaster, kTargetNone), EffectTargets{}, EffectTargets{} }));
+        CHECK(IsSelfOnlySpell({ effect(kTargetUnitCaster, kTargetNone), effect(kTargetNone, kTargetNone),
+            EffectTargets{} }));
+        // A single target heal, also when cast on yourself.
+        CHECK(!IsSelfOnlySpell({ effect(unitTargetAlly, kTargetNone), EffectTargets{}, EffectTargets{} }));
+        // A party heal around the caster; one effect reaching others is enough.
+        CHECK(!IsSelfOnlySpell({ effect(kTargetUnitCaster, kTargetNone), effect(casterAreaParty, kTargetNone),
+            EffectTargets{} }));
+        CHECK(!IsSelfOnlySpell({ effect(kTargetUnitCaster, casterAreaParty), EffectTargets{}, EffectTargets{} }));
+        // No effect at all: not a self-only spell.
+        CHECK(!IsSelfOnlySpell({ EffectTargets{}, EffectTargets{}, EffectTargets{} }));
+
+        HelpfulCast c = Helpful();
+        c.selfOnlySpell = true;
+        CHECK(!IsHelpfulCast(c));
+        CHECK(!EmberPlaced(c, false));
     }
 
     void TestReliquary()
@@ -130,6 +169,7 @@ int main()
     TestHelpful();
     TestEmber();
     TestVigil();
+    TestSelfOnly();
     TestReliquary();
     return Report("healer_trinkets_test");
 }

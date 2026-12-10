@@ -80,6 +80,8 @@ TAKEN_DAMAGE = 0x00100000
 TRIGGERED_CAN_PROC = 0x2
 SUPPRESS_CASTER_PROCS = 0x00010000
 PASSIVE = 0x40
+NO_IMMUNITIES = 0x20000000
+AURA_IS_DEBUFF = 0x04000000
 HASTE_RATING_MASK = (1 << 17) | (1 << 18) | (1 << 19)
 APPLY_AURA = 6
 HEAL = 10
@@ -204,8 +206,11 @@ class HealerTrinketEffectsTest(unittest.TestCase):
         self.assertEqual(self.spells[SMOLDERING]["duration_ms"], 10000)
         self.assertGreaterEqual(self.spells[SMOLDERING]["range_yards"], 40.0)
         self.assertEqual(self._effect(REBIRTH, 1)["type"], HEAL)
-        self.assertEqual(self._declared(REBIRTH).sp_potency, 75.0)
+        self.assertEqual(self._declared(REBIRTH).sp_potency, 150.0)     # user decision 2026-12-09 (doubled)
         self.assertEqual(self.spells[BURNT_OUT]["duration_ms"], 30000)
+        # review finding 3: no immunity refuses or purges the lockout, and the wearer cannot cancel it
+        self.assertEqual(int(self.spells[BURNT_OUT]["attributes"]) & (NO_IMMUNITIES | AURA_IS_DEBUFF),
+                         NO_IMMUNITIES | AURA_IS_DEBUFF)
         self.assertIn("30 sec", self._description(EMBER))
 
     def test_vigil(self):
@@ -214,7 +219,12 @@ class HealerTrinketEffectsTest(unittest.TestCase):
         self.assertEqual((self.spells[VIGIL]["cooldown_ms"], self.spells[VIGIL]["duration_ms"]), (180000, 10000))
         self.assertEqual(self.spells[VIGIL]["range_yards"], 40.0)
         self.assertEqual(self._effect(MERCY, 1)["type"], HEAL)
-        self.assertEqual(self._declared(MERCY).sp_potency, 150.0)
+        self.assertEqual(self._declared(MERCY).sp_potency, 98.0)        # about 2,000 at 66 (user decision)
+        self.assertIn("leaves them at 1 health instead", self._description(VIGIL))
+        # only the lethal part, after the other absorbs; the heal waits for the blow (user decision, review 1)
+        script = self.source.split("class spell_sm_item_whitemanes_vigil ", 1)[1].split("\n};\n", 1)[0]
+        self.assertIn("VigilAbsorb(dmgInfo.GetDamage(), OtherAbsorbs(", script)
+        self.assertIn("m_Events.AddEventAtOffset", script)
 
     def test_reliquary(self):
         bonus, cost = self._effect(RELIQUARY, 1), self._effect(RELIQUARY, 2)
@@ -227,8 +237,21 @@ class HealerTrinketEffectsTest(unittest.TestCase):
     # --- rules every effect follows ------------------------------------------------------------------------------
 
     def test_payouts_never_proc(self):
-        for spell_id in (QUICKENING, REBIRTH, VIGIL, MERCY, RELIQUARY):
+        # every spell the effects cast or apply (all but the two Equip auras) carries SUPPRESS_CASTER_PROCS
+        payouts = set(HEADER_IDS.values()) - {SHARD, EMBER}
+        self.assertEqual(payouts, {QUICKENING, SMOLDERING, REBIRTH, BURNT_OUT, VIGIL, MERCY, RELIQUARY})
+        for spell_id in payouts:
             self.assertTrue(int(self._raw(spell_id)["AttributesEx3"]) & SUPPRESS_CASTER_PROCS, spell_id)
+
+    def test_helpful_spells_leave_out_self_only_spells(self):
+        # user decision 2026-12-09, option B: one predicate (IsSelfOnlySpell) in the helpful rule every proc uses
+        self.assertIn("constexpr bool IsSelfOnlySpell(", self.header)
+        self.assertIn("!cast.selfOnlySpell", self.header)
+        self.assertIn("cast.selfOnlySpell = !spellInfo || SelfOnly(spellInfo);", self.source)
+        for name in ("spell_rfc_item_shard_of_the_blood_filled_orb", "spell_brd_item_undying_ember",
+                     "spell_zf_item_martyrs_reliquary_aura"):
+            script = self.source.split(f"class {name} ", 1)[1].split("\n};\n", 1)[0]
+            self.assertIn("HelpfulOf(", script, name)
 
     def test_tooltips(self):
         for spell_id in HEADER_IDS.values():
