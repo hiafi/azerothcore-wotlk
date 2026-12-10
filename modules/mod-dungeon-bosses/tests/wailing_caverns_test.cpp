@@ -798,6 +798,10 @@ namespace
         CHECK(Count(text, "AwakeningOnMutanusState(_awakening, uint32(state))") == 1);
         CHECK(Count(text, "DungeonKit::RollOnce(this, DATA_RARE_ROLL, kRarePresentPct)") == 1);
         CHECK(Count(text, "kFlightWatchdogMs") == 1);
+        // CLEAR1-DIAG-KRESH: the Disciple's flight is a straight line (the core paths point moves over the navmesh
+        // otherwise), cleared on every way out of the flight (EndFlightLook)
+        CHECK(Count(text, "disciple->AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 1);
+        CHECK(Count(text, "disciple->ClearUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 1);
         // the stock side effects moved here; the stock instance is never registered by the module
         CHECK(Count(text, "Talk(kSaySerpentisOnCobrahn)") == 1 && Count(text, "Talk(kSayDiscipleFourLords)") == 1);
         CHECK(Count(text, "AddSC_instance_wailing_caverns()") == 0);
