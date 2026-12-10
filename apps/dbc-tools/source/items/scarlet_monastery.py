@@ -317,4 +317,4 @@ item("sm_cinch_of_the_faithful", name="Cinch of the Faithful", like=9853, ilvl=4
      ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Haste/Mastery",
      sockets=(R,), socket_bonus=BONUS_HASTE_4)
 item("sm_whitemanes_vigil_candle", name="Whitemane's Vigil Candle", like=21119, ilvl=44, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Haste/Mastery/Versatility")
+     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Mastery/Versatility")

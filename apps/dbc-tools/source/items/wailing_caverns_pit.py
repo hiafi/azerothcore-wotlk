@@ -227,8 +227,8 @@ item("wc_nightmare_thorn", name="Nightmare Thorn", like=12989, ilvl=MUTANUS, req
 item("wc_libram_of_the_awakening", name="Libram of the Awakening", like=27983, ilvl=MUTANUS,
      required_level=MUTANUS_REQUIRED, quality=RARE, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Strength (Solo)", secondary="Haste/Mastery")
-# Spirit healer trinket. Equip: your heals may leave a Pleasant Dream on the target, healing it over 6 sec (G7 A).
+# Intellect healer trinket. Equip: your heals may leave a Pleasant Dream on the target, healing it over 6 sec (G7 A).
 item("wc_naralexs_dreamcatcher", name="Naralex's Dreamcatcher", like=2922, ilvl=MUTANUS,
      required_level=MUTANUS_REQUIRED, quality=RARE, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Crit (Solo)",
+     primary="Intellect (Solo)", secondary="Crit (Solo)",
      spells=(equip_spell(naralexs_dreamcatcher_218569, scale="budget"),))

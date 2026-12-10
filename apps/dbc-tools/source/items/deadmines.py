@@ -182,5 +182,5 @@ item("dm_blackguards_signet", name="Blackguard's Signet", like=1076, bonding=BOP
      spells=(equip_spell(blackguards_signet_205403, scale="budget"),))
 # Use (90 sec): the next direct heal leaves a 10 sec zone, -10% damage taken.
 item("dm_lantern_of_the_roaring_flame", name="Lantern of the Roaring Flame", like=3791, bonding=BOP,
-     ladder=VANILLA_HARD_MODE, primary="Spirit (Solo)", secondary="Versatility (Solo)", budget_mult=0.7,
+     ladder=VANILLA_HARD_MODE, primary="Intellect (Solo)", secondary="Versatility (Solo)", budget_mult=0.7,
      spells=(use_spell(lantern_of_the_roaring_flame_205406, scale="budget"),))

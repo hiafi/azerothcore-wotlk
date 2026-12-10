@@ -162,7 +162,7 @@ item("zf_bloodletter_scalpel", base=9511, keep_spells=True, ladder=VANILLA_DUNGE
 item("zf_libram_of_the_persecuted", name="Libram of the Persecuted", like=23201, ilvl=THEKA, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Parry/Versatility (Any)")
 item("zf_martyrs_reliquary", name="Martyr's Reliquary", like=1713, ilvl=THEKA, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Versatility (Solo)")
+     primary="Intellect (Solo)", secondary="Versatility (Solo)")
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Antu'sul (item level 48; the stock items keep their own level 48-49)

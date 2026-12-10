@@ -256,7 +256,7 @@ item("brd_mana_shaping_handwraps", base=22256, ladder=VANILLA_DUNGEON,
 # Lord Incendius (no stock item on his list: item level 60). Also drops the Molten wrist token (not here).
 # New: the second healer trinket (was Everburning Ember, renamed: a stock quest item has that name).
 item("brd_undying_ember", name="Undying Ember", like=11811, ilvl=60, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Crit/Haste")
+     primary="Intellect (Solo)", secondary="Crit/Haste")
 item("brd_anvilfire_grips", name="Anvilfire Grips", like=12464, ilvl=60, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Agility (Solo)", secondary="Haste/Mastery")
 item("brd_robe_of_the_elemental_lord", name="Robe of the Elemental Lord", like=8252, ilvl=60, bonding=BOP,
@@ -289,7 +289,7 @@ item("brd_royal_decorated_armor", base=11820, ladder=VANILLA_DUNGEON,
 # Golem Lord Argelmach (stock item level 59). Also drops the Molten waist token (not here).
 # Healer trinket: keeps its mana Use (15604, stock 15 min cooldown); the stock +spell power Equip folds away.
 item("brd_second_wind", base=11819, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Mastery/Versatility",
+     primary="Intellect (Solo)", secondary="Mastery/Versatility",
      spells=(use_spell(SPELL_SECOND_WIND, cooldown=STOCK_TRINKET_USE_COOLDOWN_MS, category_cooldown=0),))
 # Keeps Thorns (15438); one secondary (every two-stat ring pair is taken, ruling 92 BD9).
 item("brd_naglering", base=11669, ladder=VANILLA_DUNGEON, keep_spells=True,

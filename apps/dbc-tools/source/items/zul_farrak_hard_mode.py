@@ -48,5 +48,5 @@ item("zf_stormcharged_fang", name="Stormcharged Fang", like=6904, bonding=BOP, l
      spells=(equip_spell(stormcharged_fang_213803, scale="budget"),))
 # Use (2 min): call the crew for 12 sec, single target heals are shared (scaled). A trinket: no socket.
 item("zf_sergeants_whistle", name="Sergeant's Whistle", like=3456, bonding=BOP, ladder=VANILLA_HARD_MODE,
-     primary="Spirit (Solo)", secondary="Haste (Solo)",
+     primary="Intellect (Solo)", secondary="Haste (Solo)",
      spells=(use_spell(sergeants_whistle_213806, scale="budget"),))
