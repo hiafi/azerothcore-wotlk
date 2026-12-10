@@ -678,7 +678,15 @@ private:
             Landing const l = *it;
             it = _landings.erase(it);
             AddPatch(l.at, l.sprout ? "sprout" : "sow");
+            if (l.sprout && _now < _sproutVolleyUntil)
+            {
+                // R-C4 B: this sprout shares the volley that just fired
+                LogAn("volley-shared", Acore::StringFormat("why=sprout volleys={}", _volleys));
+                continue;
+            }
             Volley(l.sprout ? "sprout" : "sow");
+            if (l.sprout)
+                _sproutVolleyUntil = _now + Tune::kSproutVolleyShareMs;
         }
     }
 
@@ -1024,11 +1032,16 @@ private:
         ++_dreamersTotal;
         std::vector<Position> const spots = SeedSpots(SeedLayoutFor(_heroic), dreamer);
         uint32 placed = 0;
+        uint32 mustMeet = 0;    // R-C4 A: placed within kSeedMustMeetYd of the dreamer
         for (Position const& at : spots)
             if (PlaceSeed(dreamer, at))
+            {
                 ++placed;
-        LogAn("seeds", Acore::StringFormat("dreamer={} bot={} placed={} of {}", dreamer->GetName(),
-            IsBotPlayer(dreamer) ? 1 : 0, placed, SeedLayoutFor(_heroic).Total()));
+                if (dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd)
+                    ++mustMeet;
+            }
+        LogAn("seeds", Acore::StringFormat("dreamer={} bot={} placed={} of {} must={}", dreamer->GetName(),
+            IsBotPlayer(dreamer) ? 1 : 0, placed, SeedLayoutFor(_heroic).Total(), mustMeet));
         if (!placed)
             _dream.World().Wake(me, dreamer, DungeonKit::DreamWake::Job);   // no seed could stand: nothing to do
     }
@@ -1055,12 +1068,16 @@ private:
         spec.who.minStacks = 1;
         spec.oneClaimPerBot = true;                 // one seed at a time: a route
         spec.tag = TAG_SEED;
-        spec.configure = [](MechanicRef& ref)
+        // BM-W1 (F18): drawn and judged in the dream. MustMeet only near the dreamer: R-C2 A (user 2026-12-10,
+        // CLEAR2) took it off after it walked heroic dreamers 14-41 yd through 20%/s dream patches to their deaths
+        // (run tr-20261210-040744-1); R-C4 A (user 2026-12-10, CLEAR3) puts it back within kSeedMustMeetYd, since
+        // unstomped seeds sprouted into stacked volleys. The portal keeps its MustMeet.
+        bool const mustMeet = dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd;
+        spec.configure = [mustMeet](MechanicRef& ref)
         {
-            // BM-W1 (F18): drawn and judged in the dream. No MustMeet: R-C2 A (user 2026-12-10, CLEAR2) after
-            // the seed MustMeet walked heroic dreamers 14-41 yd through 20%/s dream patches to their deaths
-            // (6 of 10 deaths, run tr-20261210-040744-1). The portal keeps its MustMeet.
             ref.PhaseMask(kPhaseDream);
+            if (mustMeet)
+                ref.MustMeet();
         };
         uint32 const serial = seed.serial;
         spec.onDone = [this, serial](Player* taker, Unit* /*anchor*/)
@@ -1219,6 +1236,7 @@ private:
         _sowAt = _slumberAt = _healAt = _boltAt = kNever;
         _thornsClock = 0;
         _sproutLineAt = 0;
+        _sproutVolleyUntil = 0;
         _sows = _sprouts = _stompCount = _healsLanded = _kicks = _portals = _volleys = _dreamersTotal = 0;
         _arena.Reset();
         _ending = false;
@@ -1244,6 +1262,7 @@ private:
     uint32 _thornsClock = 0;
     uint32 _thornsPollAt = Tune::kThornsPollMs;
     uint32 _sproutLineAt = 0;
+    uint32 _sproutVolleyUntil = 0;      // R-C4 B: sprouts landing before this share the last sprout volley
     uint32 _patchSerial = 0;
     uint32 _seedSerial = 0;
     uint32 _sows = 0;

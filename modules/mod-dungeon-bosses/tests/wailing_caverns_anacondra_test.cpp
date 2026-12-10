@@ -322,6 +322,14 @@ namespace
         // dreamers died walking through dream patches); an empty portal's sprouts keep off the live seeds (CP-11)
         CHECK(Has(text, "ref.PhaseMask(kPhaseDream);\n"));
         CHECK(!Has(text, "ref.PhaseMask(kPhaseDream).MustMeet();"));
+        // R-C4 A (CLEAR3): only a seed within kSeedMustMeetYd of its dreamer is MustMeet
+        CHECK(Has(text, "bool const mustMeet = dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd;"));
+        CHECK(Has(text, "            if (mustMeet)\n                ref.MustMeet();"));
+        CHECK(Near(Tune::kSeedMustMeetYd, 8.f));
+        // R-C4 B (CLEAR3): sprouts landing together share one volley
+        CHECK(Tune::kSproutVolleyShareMs == 1000);
+        CHECK(Has(text, "if (l.sprout && _now < _sproutVolleyUntil)"));
+        CHECK(Has(text, "_sproutVolleyUntil = _now + Tune::kSproutVolleyShareMs;"));
         CHECK(Has(text, "spec.portal.mustMeet = true;"));
         CHECK(Has(text, "SeedSpots(SeedLayoutFor(_heroic), nullptr, live)"));
         CHECK(Has(text, "rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });"));
