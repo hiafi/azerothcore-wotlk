@@ -173,6 +173,7 @@ struct boss_lady_anacondra_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_ANACONDRA);
         spec.portal.tag = TAG_PORTAL;
+        spec.portal.mustMeet = true;    // CLEAR1-DIAG-ANACONDRA: a bot named to the portal crosses a patch to it
         spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
@@ -516,10 +517,11 @@ private:
     }
 
     // Rule 82 (s7 #21 A): a uniform floor pick minYd..maxYd from `near`, outside the patches (the dream's radius; a
-    // heroic near-her seed only the awake radius, R1-Q2 B: SeedAvoidRadius), apart from `taken`; logged when only the
-    // best effort was found.
+    // heroic near-her seed only the awake radius, R1-Q2 B: SeedAvoidRadius) and SproutKeepOffSeedYd from every
+    // `keepOff` seed (CP-11), apart from `taken`; logged when only the best effort was found.
     std::optional<Position> PickFloor(Position const& near, float minYd, float maxYd,
-        std::vector<Vec2> const& taken, char const* what, bool nearHer = false) const
+        std::vector<Vec2> const& taken, char const* what, bool nearHer = false,
+        std::vector<Vec2> const& keepOff = {}) const
     {
         DungeonKit::FloorSpotRules rules;
         rules.near = V(near);
@@ -527,6 +529,8 @@ private:
         rules.maxRange = maxYd;
         for (Patch const& p : _patches)
             rules.avoid.push_back({ V(p.at), SeedAvoidRadius(_heroic, nearHer, p.radius) });
+        for (Vec2 const& seed : keepOff)
+            rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });
         rules.avoidMargin = 1.f;
         rules.awayFrom = taken;
         rules.minFromAway = Tune::kSeedSpacingYd;
@@ -547,7 +551,9 @@ private:
 
     // AN7: one place's seed (or sprout) spots: N 1 / H 2 within 3-8 yd of her, the rest 2-6 yd from random awake
     // players (with none awake: near her too). `dreamer` is left out of the awake players (it is dreaming anyway).
-    std::vector<Position> SeedSpots(SeedLayout layout, Player const* dreamer) const
+    // `keepOff`: live seeds a sprout keeps off (CP-11).
+    std::vector<Position> SeedSpots(SeedLayout layout, Player const* dreamer,
+        std::vector<Vec2> const& keepOff = {}) const
     {
         std::vector<Position> out;
         std::vector<Vec2> taken;
@@ -560,7 +566,7 @@ private:
         };
         for (uint32 i = 0; i < layout.nearHer; ++i)
             keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, Tune::kSeedNearHerMaxYd, taken, "seed-her",
-                true));
+                true, keepOff));
         std::vector<Player*> awake = AwakePlayers();
         awake.erase(std::remove(awake.begin(), awake.end(), dreamer), awake.end());
         for (uint32 i = 0; i < layout.nearPlayers; ++i)
@@ -568,12 +574,12 @@ private:
             if (awake.empty())
             {
                 keep(PickFloor(me->GetPosition(), Tune::kSeedNearHerMinYd, 2.f * Tune::kSeedNearHerMaxYd, taken,
-                    "seed-her-fallback"));
+                    "seed-her-fallback", false, keepOff));
                 continue;
             }
             Player const* p = awake[urand(0, uint32(awake.size()) - 1)];
             keep(PickFloor(p->GetPosition(), Tune::kSeedNearPlayerMinYd, Tune::kSeedNearPlayerMaxYd, taken,
-                "seed-player"));
+                "seed-player", false, keepOff));
         }
         return out;
     }
@@ -672,7 +678,15 @@ private:
             Landing const l = *it;
             it = _landings.erase(it);
             AddPatch(l.at, l.sprout ? "sprout" : "sow");
+            if (l.sprout && _now < _sproutVolleyUntil)
+            {
+                // R-C4 B: this sprout shares the volley that just fired
+                LogAn("volley-shared", Acore::StringFormat("why=sprout volleys={}", _volleys));
+                continue;
+            }
             Volley(l.sprout ? "sprout" : "sow");
+            if (l.sprout)
+                _sproutVolleyUntil = _now + Tune::kSproutVolleyShareMs;
         }
     }
 
@@ -1016,13 +1030,25 @@ private:
         if (!dreamer)
             return;
         ++_dreamersTotal;
-        std::vector<Position> const spots = SeedSpots(SeedLayoutFor(_heroic), dreamer);
+        std::vector<Position> spots = SeedSpots(SeedLayoutFor(_heroic), dreamer);
+        // R-C4 A follow-up (CLEAR4): the seeds are one exclusive claim group served lowest id first, so place them
+        // nearest the dreamer first; a far seed placed first held his one claim while his near MustMeet seeds were
+        // left (tr-20261210-184527-1: must=2 and 3, no stomps).
+        std::stable_sort(spots.begin(), spots.end(), [dreamer](Position const& a, Position const& b)
+        {
+            return dreamer->GetExactDist2d(a) < dreamer->GetExactDist2d(b);
+        });
         uint32 placed = 0;
+        uint32 mustMeet = 0;    // R-C4 A: placed within kSeedMustMeetYd of the dreamer
         for (Position const& at : spots)
             if (PlaceSeed(dreamer, at))
+            {
                 ++placed;
-        LogAn("seeds", Acore::StringFormat("dreamer={} bot={} placed={} of {}", dreamer->GetName(),
-            IsBotPlayer(dreamer) ? 1 : 0, placed, SeedLayoutFor(_heroic).Total()));
+                if (dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd)
+                    ++mustMeet;
+            }
+        LogAn("seeds", Acore::StringFormat("dreamer={} bot={} placed={} of {} must={}", dreamer->GetName(),
+            IsBotPlayer(dreamer) ? 1 : 0, placed, SeedLayoutFor(_heroic).Total(), mustMeet));
         if (!placed)
             _dream.World().Wake(me, dreamer, DungeonKit::DreamWake::Job);   // no seed could stand: nothing to do
     }
@@ -1049,9 +1075,16 @@ private:
         spec.who.minStacks = 1;
         spec.oneClaimPerBot = true;                 // one seed at a time: a route
         spec.tag = TAG_SEED;
-        spec.configure = [](MechanicRef& ref)
+        // BM-W1 (F18): drawn and judged in the dream. MustMeet only near the dreamer: R-C2 A (user 2026-12-10,
+        // CLEAR2) took it off after it walked heroic dreamers 14-41 yd through 20%/s dream patches to their deaths
+        // (run tr-20261210-040744-1); R-C4 A (user 2026-12-10, CLEAR3) puts it back within kSeedMustMeetYd, since
+        // unstomped seeds sprouted into stacked volleys. The portal keeps its MustMeet.
+        bool const mustMeet = dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd;
+        spec.configure = [mustMeet](MechanicRef& ref)
         {
-            ref.PhaseMask(kPhaseDream);             // BM-W1 (F18): drawn and judged in the dream
+            ref.PhaseMask(kPhaseDream);
+            if (mustMeet)
+                ref.MustMeet();
         };
         uint32 const serial = seed.serial;
         spec.onDone = [this, serial](Player* taker, Unit* /*anchor*/)
@@ -1155,8 +1188,12 @@ private:
             UntakenSprouts(_heroic, _portalPlaces, taken)));
         if (!_engaged || _ending)
             return;
+        std::vector<Vec2> live;     // CP-11: an empty place's sprouts keep off the dreamers' live seeds
+        for (Seed const& seed : _seeds)
+            if (!seed.stomped)
+                live.push_back(V(seed.at));
         for (uint32 i = 0; i < untaken; ++i)
-            for (Position const& at : SeedSpots(SeedLayoutFor(_heroic), nullptr))
+            for (Position const& at : SeedSpots(SeedLayoutFor(_heroic), nullptr, live))
                 Sprout(at, "portal-empty");
     }
 
@@ -1206,6 +1243,7 @@ private:
         _sowAt = _slumberAt = _healAt = _boltAt = kNever;
         _thornsClock = 0;
         _sproutLineAt = 0;
+        _sproutVolleyUntil = 0;
         _sows = _sprouts = _stompCount = _healsLanded = _kicks = _portals = _volleys = _dreamersTotal = 0;
         _arena.Reset();
         _ending = false;
@@ -1231,6 +1269,7 @@ private:
     uint32 _thornsClock = 0;
     uint32 _thornsPollAt = Tune::kThornsPollMs;
     uint32 _sproutLineAt = 0;
+    uint32 _sproutVolleyUntil = 0;      // R-C4 B: sprouts landing before this share the last sprout volley
     uint32 _patchSerial = 0;
     uint32 _seedSerial = 0;
     uint32 _sows = 0;

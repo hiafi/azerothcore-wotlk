@@ -163,6 +163,9 @@ namespace WailingCavernsAnacondra
 
         // AN3 Thorn Volley
         NH<float> constexpr kVolleyPct{ 5.f, 8.f };
+        // R-C4 B (user 2026-12-10, CLEAR3): sprouts landing within this window of a sprout volley share it, so a
+        // dream's leftover seeds cost one volley, not one each (10-12 at 8% killed groups in run tr-20261210-084431-1)
+        std::uint32_t constexpr kSproutVolleyShareMs = 1000;
 
         // AN4 Thorns in the Garden
         NH<float> constexpr kThornsPct{ 3.f, 6.f };         // of the non-tank row, per melee hit on her
@@ -195,6 +198,9 @@ namespace WailingCavernsAnacondra
         float constexpr kSeedSpacingYd = 4.f;               // seeds of one dreamer apart
         float constexpr kSeedStompYd = 2.f;                 // walking over it: within 2 yd
         float constexpr kSeedZBandYd = 4.f;
+        // R-C4 A (user 2026-12-10, CLEAR3): a seed placed within this of its dreamer is a MustMeet Soak (bots stomp
+        // it even through a patch); a farther one is not (R-C2 A: the long walks killed dreamers)
+        float constexpr kSeedMustMeetYd = 8.f;
         NH<std::uint32_t> constexpr kSproutWarnMs{ 2000, 1500 };
         float constexpr kSproutRadiusYd = 5.f;
         NH<float> constexpr kSproutPct{ 20.f, 50.f };
@@ -408,6 +414,13 @@ namespace WailingCavernsAnacondra
     constexpr float SeedAvoidRadius(bool heroic, bool nearHer, float awakeYd)
     {
         return heroic && nearHer ? awakeYd : DreamRadius(heroic, awakeYd);
+    }
+
+    // CP-11 (CLEAR1-DIAG-ANACONDRA): an empty portal's sprout keeps this far from every live seed, so its dream patch
+    // (the sprout's radius, dream-wide) never covers a seed's stomp circle.
+    constexpr float SproutKeepOffSeedYd(bool heroic)
+    {
+        return DreamRadius(heroic, Tune::kSproutRadiusYd) + Tune::kSeedStompYd;
     }
 
     // The portal shut with `taken` of its `places` used: every place nobody took sprouts its whole set ("whether or not

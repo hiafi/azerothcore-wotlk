@@ -595,6 +595,8 @@ namespace DungeonKit
         job.draw = spec.draw;
         job.color = spec.color;
         job.tag = spec.tag;
+        if (spec.mustMeet)
+            job.configure = [](BossMechanics::MechanicRef& ref) { ref.MustMeet(); };
         job.botCarriers = [this](Creature* o) { return BotOrder(o); };
         job.closeOnDone = false;            // open for the next taker until the places are spent (rule 77)
         job.lockOnClose = true;

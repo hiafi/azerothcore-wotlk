@@ -24,7 +24,7 @@ cannot be dispelled, purged or stripped by a bubble (rule 27).
 
   219670  Static                a player's meter (stacks, SV 7867), the script sets the count
   219671  Static                his own meter when dragged (stacks, SV 90751)
-  219672  Charged               heroic: +10% damage done a stack (his melee; the registry hits multiply in script)
+  219672  Charged               heroic: +5% damage done a stack (his melee; the registry hits multiply in script)
   219673  Discharge             a player's discharge on the carrier: resolve copy
   219674  Discharge             the discharge's bolt on the others: resolve copy (SV 36)
   219675  Discharge             the look on a stalker (SV 3)
@@ -94,7 +94,7 @@ BOLT_CAST_MS = 1800                 # Tune::kBoltCastMs
 POOL_RADIUS_YD = 4.0                # Tune::kPoolRadiusYd
 STACK_LIMIT = 255                   # Tune::kStackLimit (the client's counter)
 STATIC_MS = 5000                    # Tune::kStaticAuraMs: the player aura's life, refreshed while it shows
-CHARGED_DAMAGE_PCT = 10             # Tune::kChargedDamagePct
+CHARGED_DAMAGE_PCT = 5              # Tune::kChargedDamagePct (R-C6 A, CLEAR4: was 10)
 
 _DEFENSE_MAGIC = 1
 _PREVENTION_SILENCE = 1
@@ -193,7 +193,7 @@ charged_219672 = spell(
                     implicit_target_a=TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_SUPERCHARGE,
     notes=f'{_D5}, heroic Charged: one stack per discharge, a player\'s or his own, no cap (the client shows up to '
-          '255; the script\'s count goes on). Each stack is +10% damage done (SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, '
+          '255; the script\'s count goes on). Each stack is +5% damage done (SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, '
           'every school: his melee; his registry hits ignore caster modifiers and take the same multiplier in script, '
           'so the reference hits stay exact) and his periods 5% shorter (script). Reasserted every second (rule 25). '
           'Not purgeable; gone on his reset, evade or death. No look of its own (his big Static stays on him).',

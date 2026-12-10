@@ -268,9 +268,10 @@ struct boss_kresh_rework : public BossAI
         bool const drawn = DrawLane(lane, Tune::kSlideWindupMs, TAG_KR_SLIDE);
         _phase = Phase::Windup;
         _phaseAt = _clockMs + Tune::kSlideWindupMs;
-        Log("slide", Acore::StringFormat("n={} legs={} aim={} tank={} lane={:.1f} run={:.1f} edge={} drawn={} "
-            "pct={:.0f} tag={}", _slides, count.legs, aim->GetName(), aim == me->GetVictim() ? 1 : 0, lane.length,
-            lane.run, lane.atEdge ? 1 : 0, drawn ? 1 : 0, Tune::kLanePct(_heroic), uint32(TAG_KR_SLIDE)));
+        Log("slide", Acore::StringFormat("n={} legs={} aim={} tank={} dist={:.1f} reach={} lane={:.1f} run={:.1f} "
+            "edge={} drawn={} pct={:.0f} tag={}", _slides, count.legs, aim->GetName(), aim == me->GetVictim() ? 1 : 0,
+            AimDist(aim), AimReached(aim, lane) ? 1 : 0, lane.length, lane.run, lane.atEdge ? 1 : 0, drawn ? 1 : 0,
+            Tune::kLanePct(_heroic), uint32(TAG_KR_SLIDE)));
         return true;
     }
 
@@ -292,10 +293,25 @@ struct boss_kresh_rework : public BossAI
         bool const drawn = DrawLane(lane, Tune::kLegWarnMs, TAG_KR_RICOCHET);
         _phase = Phase::LegMark;
         _phaseAt = _clockMs + Tune::kLegWarnMs;
-        Log("ricochet", Acore::StringFormat("leg={}/{} aim={} tank={} lane={:.1f} run={:.1f} edge={} drawn={} "
-            "pct={:.0f} tag={}", _chain.runs.size() + 1, _chain.legs, aim->GetName(), aim == me->GetVictim() ? 1 : 0,
-            lane.length, lane.run, lane.atEdge ? 1 : 0, drawn ? 1 : 0, Tune::kLanePct(_heroic),
-            uint32(TAG_KR_RICOCHET)));
+        Log("ricochet", Acore::StringFormat("leg={}/{} aim={} tank={} dist={:.1f} reach={} lane={:.1f} run={:.1f} "
+            "edge={} drawn={} pct={:.0f} tag={}", _chain.runs.size() + 1, _chain.legs, aim->GetName(),
+            aim == me->GetVictim() ? 1 : 0, AimDist(aim), AimReached(aim, lane) ? 1 : 0, lane.length, lane.run,
+            lane.atEdge ? 1 : 0, drawn ? 1 : 0, Tune::kLanePct(_heroic), uint32(TAG_KR_RICOCHET)));
+    }
+
+    // The logs' aim distance and whether the lane reaches them (PickFarthest's Reaches; `lane=` is the lane's own
+    // length, to its first collision, not the aim's distance).
+    float AimDist(Unit const* aim) const
+    {
+        return me->GetExactDist2d(aim);
+    }
+
+    bool AimReached(Unit const* aim, Lane const& lane) const
+    {
+        Candidate c;
+        c.distance = AimDist(aim);
+        c.reach = lane.length;
+        return Reaches(c);
     }
 
     // The lane from his spot through `aim` to the wall (the charge's own collision test, the relative-angle form: the
@@ -591,7 +607,8 @@ struct boss_kresh_rework : public BossAI
         return out;
     }
 
-    std::vector<Candidate> Candidates(std::vector<Player*> const& players) const
+    // `withReach`: each one's lane length too (one collision cast a player; PickFarthest only).
+    std::vector<Candidate> Candidates(std::vector<Player*> const& players, bool withReach = false) const
     {
         std::vector<Candidate> out;
         out.reserve(players.size());
@@ -602,6 +619,8 @@ struct boss_kresh_rework : public BossAI
             c.id = player->GetGUID().GetRawValue();
             c.distance = me->GetExactDist2d(player);
             c.waterDepth = WaterDepth(player);
+            if (withReach)
+                c.reach = AimLane(player).length;
             c.bot = IsBotPlayer(player);
             BossMechanics::Role const role = roles.Get(me, player);
             c.tank = role == BossMechanics::Role::Tank || player == me->GetVictim();
@@ -615,7 +634,7 @@ struct boss_kresh_rework : public BossAI
     Player* Farthest() const
     {
         std::vector<Player*> const players = FightPlayers();
-        std::optional<std::size_t> const pick = PickFarthest(Candidates(players));
+        std::optional<std::size_t> const pick = PickFarthest(Candidates(players, true));
         return pick ? players[*pick] : nullptr;
     }
 

@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -223,10 +224,12 @@ namespace WailingSkum
         inline constexpr NH<float> kBoltGrowth{ 1.f, 1.25f };
         std::uint8_t constexpr kBoltKickPriority = 2;
 
-        // Heroic Charged: each discharge (a player's or his own) gives him a stack, no cap: +10% damage and every
+        // Heroic Charged: each discharge (a player's or his own) gives him a stack, no cap: +5% damage and every
         // period 5% shorter a stack (compounding: 0.95 to the stacks, so it never reaches zero). Warnings and casts
         // keep their length (the floor of rule 81 holds). Technical floor (rule 48, logged): no period under 4 s.
-        float constexpr kChargedDamagePct = 10.f;
+        // R-C6 A (user 2026-12-10, CLEAR4): 10 to 5; at 10 a bot's own discharge hit it for 100% at 10 stacks, about
+        // 80 s in (3 heroic wipes, tr-20261210-190958-2, -193136-3, -194442-4); at 5 that takes 20 stacks.
+        float constexpr kChargedDamagePct = 5.f;
         float constexpr kChargedPeriodFactor = 0.95f;
         std::uint32_t constexpr kChargedPeriodFloorMs = 4000;
 
@@ -251,15 +254,22 @@ namespace WailingSkum
         float constexpr kStalactitePct = 50.f;
         float constexpr kStalactiteShowHeightYd = 6.f;  // the ceiling piece hangs this far over its marker
         std::uint32_t constexpr kStalagmiteCeiling = 10;
-        // The drain trip (bots and the marker): a Stack on the nearest live stalagmite for a player above 12 Static,
-        // held until the meter is down to 2 (hysteresis, a named switch) or the stalagmite is gone.
+        // The drain trip (bots and the marker): a Stack on the nearest clean live stalagmite (TripSpotClean) for a
+        // player above 12 Static, held until the meter is down to 2 (hysteresis, a named switch) or the stalagmite is
+        // gone.
         std::uint32_t constexpr kTripStartAbove = kMoveCostAbove;
+        // Heroic (no drain standing still): R-C3 C (user 2026-12-10, CLEAR2) bots start the trip above 4, not 12, and
+        // R-C3 D only take a stalagmite within kDischargeAt - Static - kTripReachMarginYd yd (the walk itself charges
+        // 1 a yard; CLEAR2 run 2: every trip from 13-16 Static discharged on the way). Bot guidance only.
+        std::uint32_t constexpr kTripStartAboveHeroic = 4;
+        float constexpr kTripReachMarginYd = 2.f;
+        static_assert(kTripStartAboveHeroic < kTripStartAbove, "heroic trips start earlier (R-C3 C)");
         std::uint32_t constexpr kTripEndAtOrBelow = 2;
         std::uint32_t constexpr kTripCheckMs = 1000;
         std::uint32_t constexpr kTripStackWarnMs = 1000;
         std::uint32_t constexpr kTripStackLifeMs = 60000;
-        // The park (bots): a tank-only Park circle 4 yd round the stalagmite nearest him (a safe-quarter one while the
-        // floor warns or burns).
+        // The park (bots): a tank-only ParkTogether circle 4 yd round the stalagmite nearest him (a safe-quarter one
+        // while the floor warns or burns).
         float constexpr kParkYd = 4.f;
         std::uint32_t constexpr kParkLifeMs = 60000;
 
@@ -330,10 +340,16 @@ namespace WailingSkum
         return heroic ? DungeonKit::StaticMeter::NoDrainRules() : DungeonKit::StaticMeter::Rules{};
     }
 
-    // The drain trip: starts above 12, ends at 2 or below (or when the stalagmite is gone).
-    constexpr bool TripStarts(std::uint32_t shown)
+    // The drain trip: starts above 12 (heroic: above 4, R-C3 C), ends at 2 or below (or when the stalagmite is gone).
+    constexpr bool TripStarts(std::uint32_t shown, bool heroic = false)
     {
-        return shown > Tune::kTripStartAbove;
+        return shown > (heroic ? Tune::kTripStartAboveHeroic : Tune::kTripStartAbove);
+    }
+
+    // R-C3 D (heroic): how far a trip may walk before the walk itself discharges (20 - Static - 2; <= 0: nowhere).
+    constexpr float TripReachYd(std::uint32_t shown)
+    {
+        return DungeonKit::StaticMeter::Tune::kDischargeAt - float(shown) - Tune::kTripReachMarginYd;
     }
 
     constexpr bool TripEnds(std::uint32_t shown)
@@ -642,6 +658,67 @@ namespace WailingSkum
     constexpr bool FloorMayStart(bool stampedeRunning)
     {
         return !stampedeRunning;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Heroic drain trips: the stalagmite a trip may take (CLEAR1-DIAG-SKUM, CP-11)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // What covers a stalagmite now.
+    struct TripCovers
+    {
+        std::optional<std::uint32_t> safeQuarter;   // while the floor warns or burns: only this quarter is clean
+        std::vector<Vec2> pools;                    // live and landing pools
+        std::vector<Vec2> falling;                  // falling stalactite markers
+        std::optional<Lane> lane;                   // the Stampede's lane while he paws or runs
+    };
+
+    // A stalagmite at `p` is clean: in the safe quarter while the floor is on, its drain circle clear of every pool
+    // and stalactite marker, and outside the Stampede's lane widened by the drain's radius.
+    inline bool TripSpotClean(Vec2 p, TripCovers const& covers)
+    {
+        if (covers.safeQuarter && QuarterOf(p) != *covers.safeQuarter)
+            return false;
+
+        for (Vec2 const& pool : covers.pools)
+            if (DungeonKit::Distance(pool, p) <= Tune::kPoolRadiusYd + Tune::kDrainYd)
+                return false;
+
+        for (Vec2 const& marker : covers.falling)
+            if (DungeonKit::Distance(marker, p) <= Tune::kStalactiteYd + Tune::kDrainYd)
+                return false;
+
+        if (covers.lane)
+        {
+            float const along = AlongLane(*covers.lane, p);
+            if (OffLane(*covers.lane, p) <= Tune::kLaneWidthYd / 2.f + Tune::kDrainYd && along >= -Tune::kDrainYd
+                && along <= covers.lane->length + Tune::kDrainYd)
+                return false;
+        }
+        return true;
+    }
+
+    // The index of the nearest clean stalagmite of `spots` from `p` (nullopt: none is clean, so no trip Stack now).
+    // maxYd (R-C3 D, heroic): a stalagmite farther than this is out of reach and skipped.
+    inline std::optional<std::size_t> NearestClean(std::vector<Vec2> const& spots, Vec2 p, TripCovers const& covers,
+        float maxYd = std::numeric_limits<float>::max())
+    {
+        std::optional<std::size_t> best;
+        float bestD = 0.f;
+        for (std::size_t i = 0; i < spots.size(); ++i)
+        {
+            if (!TripSpotClean(spots[i], covers))
+                continue;
+            float const d = DungeonKit::Distance(spots[i], p);
+            if (d > maxYd)
+                continue;
+            if (!best || d < bestD)
+            {
+                best = i;
+                bestD = d;
+            }
+        }
+        return best;
     }
 }
 

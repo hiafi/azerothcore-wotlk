@@ -106,8 +106,11 @@ namespace WailingCavernsVerdan
         std::uint32_t constexpr kSlamWindupMs = 2000;
         float constexpr kSlamArcDeg = 90.f;
         float constexpr kSlamBaseYd = 10.f;
-        // Earthshaker: every third Slam; fists up 2.5 s; around him, 8 yd + 1 a stack.
-        std::uint32_t constexpr kEarthshakerWindupMs = 2500;
+        // Earthshaker: every third Slam; fists up 3.5 s; around him, 8 yd + 1 a stack.
+        // R-C5 A (user 2026-12-10, CLEAR3): 2.5 s to 3.5 s; a melee tank 4-5 yd off his center outran 8 + stacks
+        // yd only to about 11-12 stacks (tanks died at 11 and 15, tr-20261210-092113-3 and tr-20261210-085703-2);
+        // 3.5 s reaches about 18-19.
+        std::uint32_t constexpr kEarthshakerWindupMs = 3500;
         std::uint32_t constexpr kEarthshakerEverySlams = 3;
         float constexpr kEarthshakerBaseYd = 8.f;
         float constexpr kReachPerStackYd = 1.f;
@@ -135,8 +138,9 @@ namespace WailingCavernsVerdan
         std::uint32_t constexpr kVineMarkLeadMs = 3000;
         // R-1-S m4: the marks (and their Spots in his front) never open while a Slam or an Earthshaker winds up or is
         // due to start inside the lead: they wait for the blow to land (about 6 s clear follow), at most this long,
-        // then mark anyway (logged). The vines' 12 s cadence keeps its plan (the wait is under half a period).
-        std::uint32_t constexpr kVineMarkDeferMaxMs = 6000;
+        // then mark anyway (logged). The vines' 12 s cadence keeps its plan (the wait, its lead and the circles fit in
+        // one period). R-C5 A: the longest wait is a full lead plus an Earthshaker wind-up (was 6000 at 2.5 s).
+        std::uint32_t constexpr kVineMarkDeferMaxMs = kVineMarkLeadMs + kEarthshakerWindupMs;
 
         // Overgrowth. Normal: a stack every 20 s and one a catch, cap 8. Heroic: no cap; a vine gives one as it takes
         // root and one every 10 s it lives, a catch one; nothing from time alone.
@@ -192,7 +196,8 @@ namespace WailingCavernsVerdan
         static_assert(kVinesRootMs <= 2000, "the root is 2 s (S:1458)");
         static_assert(kSwingMs + kSlamWindupMs + kAfterSlamSwingMs == 8000, "a swing, then a slam, every 8 s");
         static_assert(kVineMarkLeadMs < kVinesFirstMs, "the first mark comes after the pull");
-        static_assert(kVineMarkDeferMaxMs <= kVinesEveryMs / 2, "a held mark never shifts the vines' cadence");
+        static_assert(kVineMarkDeferMaxMs + kVineMarkLeadMs + kVinesWarnMs < kVinesEveryMs,
+            "a held mark never shifts the vines' cadence");
         static_assert(kVineMarkLeadMs + kVinesWarnMs <= kAfterSlamSwingMs + kSwingMs,
             "a mark opened at a blow's landing ends, circles included, before the next wind-up");
         // R-1-S m5: the drag's landing tries bearings this far apart round the line to the dragged player.

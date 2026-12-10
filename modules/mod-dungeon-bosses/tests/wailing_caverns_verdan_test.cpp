@@ -83,7 +83,7 @@ namespace
         CHECK(kSwingMs == 3000 && Near(kSwingTankPct(false), 12.f) && Near(kSwingTankPct(true), 25.f));
         CHECK(Near(kRunSpeedPct, 60.f));
         CHECK(kSlamWindupMs == 2000 && Near(kSlamArcDeg, 90.f) && Near(kSlamBaseYd, 10.f));
-        CHECK(kEarthshakerWindupMs == 2500 && kEarthshakerEverySlams == 3 && Near(kEarthshakerBaseYd, 8.f));
+        CHECK(kEarthshakerWindupMs == 3500 && kEarthshakerEverySlams == 3 && Near(kEarthshakerBaseYd, 8.f));
         CHECK(Near(kReachPerStackYd, 1.f));
         CHECK(Near(kSlamPct(false), 40.f) && Near(kSlamPct(true), 60.f) && Near(kSlamPerStackPctHeroic, 10.f));
         CHECK(Near(kShakeBasePct, 4.f) && Near(kShakePerStack, 0.25f));
@@ -119,11 +119,11 @@ namespace
         }
         CHECK(swings == 30 && slams == 20 && shakers == 10);
         // A cycle is the swing (3 s) plus the wind-up plus the 3 s to the next swing: about 8 s; three blows (two
-        // Slams, an Earthshaker) take about 24.5 s (S:1444: Earthshaker about every 24 s).
+        // Slams, an Earthshaker) take about 25.5 s (S:1444: Earthshaker about every 24 s; R-C5 A: a 3.5 s wind-up).
         std::uint32_t const cycle = Tune::kSwingMs + Tune::kSlamWindupMs + Tune::kAfterSlamSwingMs;
         CHECK(cycle == 8000);
         std::uint32_t const three = 2 * cycle + Tune::kSwingMs + Tune::kEarthshakerWindupMs + Tune::kAfterSlamSwingMs;
-        CHECK(three == 24500);
+        CHECK(three == 25500);
         // The first Slam lands 5 s in (a swing at the pull): before the first vines land (8 s). It teaches the bot
         // tank the cone with nothing to aim at (BM-W1: the first Slam cannot be aimed).
         CHECK(Tune::kSwingMs + Tune::kSlamWindupMs < Tune::kVinesFirstMs + Tune::kVinesWarnMs);

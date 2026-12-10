@@ -154,6 +154,9 @@ namespace WcKresh
 
         // A player in water deeper than this is never aimed at (rule 5 as substituted: wading water is floor).
         inline constexpr float kDeepWaterYd = 1.5f;
+
+        // CLEAR1-DIAG-KRESH: a lane reaches its aim when it runs to within this of them (the body's width).
+        inline constexpr float kReachSlackYd = 1.f;
     }
 
     // Rule 81 (teaching tier): no normal warning under 1.5 s.
@@ -276,6 +279,7 @@ namespace WcKresh
         bool tank = false;
         bool healer = false;
         bool melee = false;         // a melee damage dealer
+        float reach = 0.f;          // the lane's length toward them (PickFarthest only; 0: not measured)
     };
 
     constexpr bool TooDeep(float waterDepth)
@@ -283,15 +287,26 @@ namespace WcKresh
         return waterDepth > Tune::kDeepWaterYd;
     }
 
-    // The lane's aim: the farthest player (the tank and the healer included), nobody in water over 1.5 yd deep; ties
-    // to the lowest guid. nullopt when nobody qualifies.
+    // The lane runs through them: it is no shorter than their distance, less the slack (CLEAR1-DIAG-KRESH).
+    constexpr bool Reaches(Candidate const& c)
+    {
+        return c.reach + Tune::kReachSlackYd >= c.distance;
+    }
+
+    // The lane's aim: the farthest player (the tank and the healer included) the lane reaches, nobody in water over
+    // 1.5 yd deep; ties to the lowest guid. With nobody reached (a bank or a ledge lip cuts every lane short), the
+    // plain farthest, so a lane is always drawn (rule 15). nullopt when nobody qualifies.
     inline std::optional<std::size_t> PickFarthest(std::vector<Candidate> const& candidates)
     {
+        bool const anyReached = std::any_of(candidates.begin(), candidates.end(), [](Candidate const& c)
+        {
+            return !TooDeep(c.waterDepth) && Reaches(c);
+        });
         std::optional<std::size_t> best;
         for (std::size_t i = 0; i < candidates.size(); ++i)
         {
             Candidate const& c = candidates[i];
-            if (TooDeep(c.waterDepth))
+            if (TooDeep(c.waterDepth) || (anyReached && !Reaches(c)))
                 continue;
             if (!best || c.distance > candidates[*best].distance + 1e-3f
                 || (std::fabs(c.distance - candidates[*best].distance) <= 1e-3f && c.id < candidates[*best].id))

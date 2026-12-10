@@ -713,6 +713,10 @@ public:
             disciple->SetCanFly(true);
             disciple->SetDisableGravity(true);
             disciple->SetWalk(false);
+            // The core's point movement paths over the navmesh whatever generatePath says (a 512 yd walk, past the
+            // watchdog): this state makes the path the straight 274 yd line (CLEAR1-DIAG-KRESH). EndFlightLook clears
+            // it on every way out of the flight.
+            disciple->AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);
             disciple->GetMotionMaster()->Clear();
             disciple->GetMotionMaster()->MovePoint(kPointFlight, kRitualSpot.x, kRitualSpot.y,
                 kRitualSpot.z + kFlightHeightYd, FORCED_MOVEMENT_NONE, kFlightSpeedYdS, kRitualSpot.o, false);
@@ -738,6 +742,8 @@ public:
             disciple->RemoveAurasDueToSpell(SPELL_DISCIPLE_OWL_FORM);
             disciple->SetCanFly(false);
             disciple->SetDisableGravity(false);
+            if (!disciple->HasFlagsExtra(CREATURE_FLAG_EXTRA_IGNORE_PATHFINDING))
+                disciple->ClearUnitState(UNIT_STATE_IGNORE_PATHFINDING);
         }
 
         void LandDisciple(char const* how)

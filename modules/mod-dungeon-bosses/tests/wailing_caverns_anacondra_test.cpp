@@ -216,6 +216,9 @@ namespace
         CHECK(Near(SeedAvoidRadius(true, true, 4.f), 4.f));
         CHECK(Near(SeedAvoidRadius(true, false, 4.f), DreamRadius(true, 4.f)) && DreamRadius(true, 4.f) > 4.f);
         CHECK(Near(SeedAvoidRadius(false, true, 4.f), 4.f) && Near(SeedAvoidRadius(false, false, 4.f), 4.f));
+        // CP-11: a sprout keeps its dream patch (heroic 5 + 5 yd) plus a stomp circle off every live seed
+        CHECK(Near(SproutKeepOffSeedYd(true), Tune::kSproutRadiusYd + Tune::kDreamWiderYd + Tune::kSeedStompYd));
+        CHECK(Near(SproutKeepOffSeedYd(false), Tune::kSproutRadiusYd + Tune::kSeedStompYd));
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < 6.f);
         CHECK(SeedRouteSeconds(kHeroicSeedRouteYd) < float(WailingCavernsRework::kDreamPlans[0].dreamLimitMs(true))
             / 1000.f);
@@ -295,7 +298,7 @@ namespace
         CHECK(Has(text, "_dream.OpenPortal(me, at)"));
         CHECK(Has(text, "Kneel(false);") && Has(text, "Kneel(true);"));
         CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Awake);"));
-        CHECK(Has(text, "ref.PhaseMask(kPhaseDream);"));
+        CHECK(Has(text, "ref.PhaseMask(kPhaseDream)"));
         CHECK(Has(text, "WailingCavernsTest::RegisterBoss(\"anacondra\""));
         CHECK(Has(text, "void AddSC_boss_lady_anacondra_rework()"));
         // F-1c (R-1-N M1): the lost-bar check runs every tick before the bar gate and the melee
@@ -313,8 +316,33 @@ namespace
         CHECK(text.find("AwakePlayers()", volley) > text.find("MechanicHandle HitBothWorlds(", volley));
         CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);"));
         // R1-Q2 B: the near-her seeds are picked as near-her (the awake radius on heroic)
-        CHECK(Has(text, "taken, \"seed-her\",\n                true));"));
+        CHECK(Has(text, "taken, \"seed-her\",\n                true, keepOff));"));
         CHECK(Has(text, "SeedAvoidRadius(_heroic, nearHer, p.radius)"));
+        // CLEAR1-DIAG-ANACONDRA: the portal opts in to MustMeet (CP-8); the seed Soak does not (R-C2 A, CLEAR2:
+        // dreamers died walking through dream patches); an empty portal's sprouts keep off the live seeds (CP-11)
+        CHECK(Has(text, "ref.PhaseMask(kPhaseDream);\n"));
+        CHECK(!Has(text, "ref.PhaseMask(kPhaseDream).MustMeet();"));
+        // R-C4 A (CLEAR3): only a seed within kSeedMustMeetYd of its dreamer is MustMeet
+        CHECK(Has(text, "bool const mustMeet = dreamer->GetExactDist2d(at) <= Tune::kSeedMustMeetYd;"));
+        CHECK(Has(text, "            if (mustMeet)\n                ref.MustMeet();"));
+        CHECK(Near(Tune::kSeedMustMeetYd, 8.f));
+        // CLEAR4: a dreamer's seeds are placed nearest first (the claim group serves the lowest id first)
+        std::size_t const entered = text.find("void OnDreamerEntered(Player* dreamer)");
+        CHECK(entered != std::string::npos);
+        CHECK(text.find("std::stable_sort(spots.begin(), spots.end()", entered) < text.find("PlaceSeed(dreamer, at)",
+            entered));
+        // R-C4 B (CLEAR3): sprouts landing together share one volley
+        CHECK(Tune::kSproutVolleyShareMs == 1000);
+        CHECK(Has(text, "if (l.sprout && _now < _sproutVolleyUntil)"));
+        CHECK(Has(text, "_sproutVolleyUntil = _now + Tune::kSproutVolleyShareMs;"));
+        CHECK(Has(text, "spec.portal.mustMeet = true;"));
+        CHECK(Has(text, "SeedSpots(SeedLayoutFor(_heroic), nullptr, live)"));
+        CHECK(Has(text, "rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });"));
+        std::string const pythas = ReadFile(SourceDir() / "boss_lord_pythas_rework.cpp");
+        CHECK(!pythas.empty() && !Has(pythas, "mustMeet"));     // Pythas's storms: a designer call, left off
+        std::string const kit = ReadFile(SourceDir().parent_path() / "Kit" / "DungeonKitDream.cpp");
+        CHECK(Has(kit, "if (spec.mustMeet)\n            job.configure = [](BossMechanics::MechanicRef& ref) "
+            "{ ref.MustMeet(); };"));
         // never a WRONG look (s3.10): Thorns 467's SV 201 is not named, nor the seed pod's SV 10713
         CHECK(!Has(text, " 201;") && !Has(text, "10713"));
     }
