@@ -28,9 +28,10 @@ A; dps_trinket_kit.py has the shared rules; scripts in src/DpsTrinkets/dps_trink
   214251  Backup Drive       Use (2 min, off the GCD): 10 sec on the wearer, effect 1 DUMMY amount 15 = the share in
                              percent (scale_amount: it grows with the tier). spell_proc: landed harmful magic and none
                              class spells and periodic ticks (0x51000), damage type, 100%, TRIGGERED_CAN_PROC.
-                             spell_gnomer_item_backup_drive records the damage of the wearer's own spells (not an
-                             item's, not a payout's) on enemies; when the 10 sec run out it casts 214252 with the share
-                             of the record at the wearer's target (else the last enemy it recorded).
+                             spell_gnomer_item_backup_drive locks the wearer's target at the start (user ruling M1 =
+                             A, 2026-12-10) and records the damage of the wearer's own spells (not an item's, not a
+                             payout's) on that target alone; when the 10 sec run out it casts 214252 with the share of
+                             the record at that target.
   214252  Backup Replay      Arcane, the replay, sized by the script: no potency, no crit, no caster modifiers.
   214253  6000 Volt Capacitor  Equip: PROC_TRIGGER_SPELL. Landed melee swings and abilities (0x14), damage type,
                              20%, 10 sec internal cooldown; the engine casts the tier's 214254 at the enemy hit.
@@ -215,19 +216,23 @@ backup_drive_214251 = spell(
           '+ DieSides 1) = the share replayed, in percent; scale_amount, so it grows with the tier (3 / 15 / 16 / 17 '
           '/ 18). spell_proc: the wearer\'s harmful magic and none class spells and periodic ticks (0x51000), damage '
           'type, hit phase, normal or critical, 100%, TRIGGERED_CAN_PROC (a talent\'s triggered damage is the '
-          'wearer\'s spell damage too). spell_gnomer_item_backup_drive records the damage (after absorbs and resists) '
-          'of the wearer\'s own magic or none class spells on any unit but itself and the player side; never an '
+          'wearer\'s spell damage too). spell_gnomer_item_backup_drive (a spell and aura script pair; user ruling M1 = '
+          'A, 2026-12-10): the Use is refused without a target a payout may reach (the wearer\'s selection, else its '
+          'victim), and on apply that target is locked. The aura records the damage (after absorbs and resists) of '
+          'the wearer\'s own magic or none class spells on the locked target alone (damage to any other unit never '
+          'counts, so an AoE adds only its hits on the target); never an '
           'item\'s Use (m_CastItem) or an item payout (the script rejects SUPPRESS_CASTER_PROCS, which every item '
           'payout carries: the engine honors it for direct hits only, so a payout\'s ticks reach the script), never '
-          'the replay. When the 10 s run out (not on death or a cancel) '
-          'it queues the replay of 214252 on the wearer\'s target, or on the last enemy the backup recorded when the '
-          'target is not one a payout may reach. A positive self aura: the bots\' "use trinket" presses it. '
+          'the replay. When the 10 s run out (not on death or a cancel) it queues the replay of 214252 on the locked '
+          'target; out of range, out of sight or no longer one a payout may reach, it gets nothing. A positive self '
+          'aura: the bots\' "use trinket" presses it. '
           'SUPPRESS_CASTER_PROCS. scale="budget": the copy carries its own share. Look: stock Arcane Power SV 4370, '
           'Arcane Eruption icon 1480.',
     raw_overrides=kit.use_raw(
-        'Start a backup for $d. When it ends, the drive replays $s1% of the spell damage you dealt during it as '
-        'Arcane damage to your target.',
-        'Backing up your spell damage.', SpellVisualID_1=_SV_ARCANE_POWER,
+        'Start a backup of your target for $d. When it ends, the drive replays $s1% of the spell damage you dealt '
+        'to that target during it as Arcane damage to it. Only damage to that target counts. Needs an enemy target '
+        'in combat.',
+        'Backing up your spell damage to your target.', SpellVisualID_1=_SV_ARCANE_POWER,
         ProcTypeMask=_BACKUP_RECORDS, ProcChance=100,
     ),
 )

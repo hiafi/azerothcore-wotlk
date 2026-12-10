@@ -11,10 +11,12 @@ stratholme_hard_mode_effects.py, this file takes 205673-205677, 205678-205699 sp
 
   205673  Ramstein's Lightning Bolts  Use (2 min, off the GCD): a 1 sec aura on the wearer, a PERIODIC_TRIGGER_SPELL
                                   every 1 sec that casts 205674 once (the stock 17668's shape).
-  205674  Ramstein's Lightning Bolts  the pulse: Nature, every enemy within 10 yd of the wearer, base potency 1,000
-                                  only (rebase exempt: about 2,675 at level 60 on the Heroic tier).
-                                  spell_strat_item_ramsteins_lightning_bolts: the area keeps only enemies a payout may
-                                  reach (in combat, no breakable crowd control, not on a player's side).
+  205674  Ramstein's Lightning Bolts  the pulse: Nature, up to 5 enemies within 10 yd of the wearer (MaxTargets 5),
+                                  base potency 333 only (rebase exempt: about 890 a target at level 60 on the Heroic
+                                  tier). spell_strat_item_ramsteins_lightning_bolts: the area keeps only enemies a
+                                  payout may reach (in combat, no breakable crowd control, not on a player's side);
+                                  the engine then keeps 5 of them at random (Spell::SelectImplicitAreaTargets trims to
+                                  MaxAffectedTargets after the script's filter).
   205675  Cannonball Runner       Use (2 min, off the GCD): 10 sec on the wearer, a PERIODIC_DUMMY every 2 sec.
                                   spell_strat_item_cannonball_runner: on apply it sets the look-only Crimson Cannon
                                   (300470) beside the wearer; each tick the cannon fires at the wearer's target (its
@@ -27,8 +29,8 @@ stratholme_hard_mode_effects.py, this file takes 205673-205677, 205678-205699 sp
                                   the Heroic tier); 5 shots, about 2,675 every 2 min.
 
 **Sizing**: the 0.7 discount takes about 22 damage a second (dps_trinket_kit.py "Sizing"), about 2,640 every 2 min.
-Each Use pays about 2,675 against one enemy. Ramstein's hits every enemy within 10 yd, so a pack takes it several
-times over: a strong AoE button, flagged for the designer (STAGE-1 report). The Cannonball is Fire, not Physical, so
+User ruling M2 = A (2026-12-10): Ramstein's is an AoE button sized for 3 targets, about 890 a target (3 x 890 = about
+2,670 a Use), at most 5 enemies (about 4,450 a Use); one enemy takes about 890. The Cannonball is Fire, not Physical, so
 armor never cuts the flat number (a design call).
 
 Both Uses are positive self auras: the bots' "use trinket" presses them. The scripts are modules/mod-dungeon-bosses
@@ -49,7 +51,8 @@ _CANNON_SHOT_SPEED = 25.0
 
 _RAMSTEIN_MS = 1000             # SpellDuration 36 (17668): one pulse
 _RAMSTEIN_RADIUS = 10.0         # radius index 13 (17669)
-_RAMSTEIN_POTENCY = 1000.0
+_RAMSTEIN_POTENCY = 333.0       # user ruling M2 = A: sized for 3 targets, about 890 each
+_RAMSTEIN_MAX_TARGETS = 5
 _CANNON_MS = 10000
 _CANNON_TICK_MS = 2000
 _CANNONBALL_POTENCY = 200.0
@@ -65,12 +68,13 @@ ramsteins_pulse_205674 = spell(
                     implicit_target_b=kit.TARGET_UNIT_SRC_AREA_ENEMY, radius_yards=_RAMSTEIN_RADIUS)],
     spell_icon_id=_ICON_RAMSTEIN,
     notes="Stratholme list, Ramstein's Lightning Bolts: the pulse, cast by the wearer (triggered by 205673's "
-          'periodic) on every enemy within 10 yd. Nature, base potency 1,000 only, rebase exempt, T 1.5 s: about '
-          '2,675 at level 60 on the Heroic tier; the tier copies scale it. '
-          'spell_strat_item_ramsteins_lightning_bolts filters the area to enemies a payout may reach. DefenseType '
+          'periodic) on up to 5 enemies within 10 yd (MaxTargets 5; user ruling M2 = A, 2026-12-10). Nature, base '
+          'potency 333 only, rebase exempt, T 1.5 s: about 890 a target at level 60 on the Heroic tier (sized for 3 '
+          'targets: about 2,670 a Use); the tier copies scale it. spell_strat_item_ramsteins_lightning_bolts filters '
+          'the area to enemies a payout may reach; the engine then keeps 5 at random. DefenseType '
           'MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock 17669 (SV 4680, icon 320).',
-    raw_overrides=kit.payout_raw('Strikes every enemy in combat within $a1 yd for {pot1} Nature damage.',
-                                 SpellVisualID_1=_SV_RAMSTEIN_PULSE),
+    raw_overrides=kit.payout_raw('Strikes up to $i enemies in combat within $a1 yd for {pot1} Nature damage.',
+                                 SpellVisualID_1=_SV_RAMSTEIN_PULSE, MaxTargets=_RAMSTEIN_MAX_TARGETS),
 )
 scripted_by(ramsteins_pulse_205674, 'spell_strat_item_ramsteins_lightning_bolts')
 
@@ -87,8 +91,8 @@ ramsteins_lightning_bolts_205673 = spell(
           'GCD, a 1 s aura on the wearer whose periodic casts 205674 once (the stock shape). A positive self aura '
           '(the periodic\'s triggered spell targets enemies): the bots\' "use trinket" presses it. scale="budget": '
           'the copy carries its own pulse. Look: stock 17668 (SV 4679, icon 320).',
-    raw_overrides=kit.use_raw('Harness the power of lightning to strike every enemy in combat within $205674a1 yd '
-                              'for '
+    raw_overrides=kit.use_raw(f'Harness the power of lightning to strike up to {_RAMSTEIN_MAX_TARGETS} enemies in '
+                              'combat within $205674a1 yd for '
                               + pot_text(ramsteins_pulse_205674) + ' Nature damage.',
                               'Harnessing the power of lightning.', SpellVisualID_1=_SV_RAMSTEIN_USE),
 )

@@ -158,8 +158,9 @@ namespace DpsTrinkets
     // ----------------------------------------------------------------------------------------------------------------
     // Backup Drive
 
-    // What a recorded hit is: damage of the wearer's own (not an item's) magic or none class spell or tick, on a unit
-    // that is not the wearer and not on a player's side. A melee or ranged class spell's tick (Rend, Serpent Sting is
+    // What a recorded hit is: damage of the wearer's own (not an item's) magic or none class spell or tick, on the
+    // replay target locked when the backup started (user ruling M1 = A: damage to any other unit never counts), which
+    // is not the wearer and not on a player's side. A melee or ranged class spell's tick (Rend, Serpent Sting is
     // magic) is not a spell's damage. Every item payout carries SUPPRESS_CASTER_PROCS, but the engine honors it for
     // direct hits only: a payout's damage over time ticks (the Searing Blade, Smolderweb's Eye) still raise
     // DONE_PERIODIC with no cast item, so the record rejects the attribute itself (review L1). No class spell has it.
@@ -172,13 +173,14 @@ namespace DpsTrinkets
         bool isReplay = false;          // the drive's own replay (it carries SUPPRESS_CASTER_PROCS too)
         bool victimIsWearer = false;
         bool victimPlayerSide = false;
+        bool victimIsReplayTarget = false;  // the target locked when the backup started
         std::uint32_t damage = 0;
     };
 
     constexpr bool BackupRecords(BackupHit const& hit)
     {
         return hit.actorIsWearer && !hit.fromItem && !hit.suppressCasterProcs && hit.magicOrNoneClass && !hit.isReplay
-            && !hit.victimIsWearer && !hit.victimPlayerSide && hit.damage > 0;
+            && hit.victimIsReplayTarget && !hit.victimIsWearer && !hit.victimPlayerSide && hit.damage > 0;
     }
 
     // The replay: `pct` percent (the Use's effect 1 amount, the tier's) of what was recorded, capped at the largest

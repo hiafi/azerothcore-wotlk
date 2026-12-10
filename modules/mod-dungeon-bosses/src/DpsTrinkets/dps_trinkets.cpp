@@ -5,9 +5,10 @@
  * scaled effect casts its tier's copy (ItemSpellCopies::Resolve, the generated ItemSpellCopies.h). Ids are mirrored in
  * DpsTrinketsLogic.h.
  *
- *   spell_gnomer_item_backup_drive          214251 Backup Drive (Use). Records the wearer's spell damage for 10 sec;
- *                                           when it runs out the wearer replays the share (effect 1's amount) as
- *                                           214252 at its target (else the last enemy recorded).
+ *   spell_gnomer_item_backup_drive          214251 Backup Drive (Use, a spell and aura script pair). Locks the
+ *                                           wearer's target at the start and records the wearer's spell damage to it
+ *                                           alone for 10 sec; when it runs out the wearer replays the share (effect
+ *                                           1's amount) as 214252 at that target.
  *   spell_gnomer_item_6000_volt_capacitor   214253 (Equip). One roll per cast of the wearer's landed melee hit on an
  *                                           enemy a payout may reach; the data triggers the tier's 214254.
  *   spell_gnomer_item_volt_discharge        214254 Volt Discharge. Drops the chain's jumps a payout may not reach.
@@ -163,18 +164,61 @@ class spell_dps_trinket_weapon_proc : public AuraScript
 // =====================================================================================================================
 // Gnomeregan: Backup Drive
 
-// 214251 Backup Drive (and its tier copies), on the wearer for 10 sec: every landed hit or tick of the wearer's own
-// magic or none class spells (not an item's, not the replay) on a unit not on a player's side adds its damage (after
-// absorbs and resists) to the record. When the 10 sec run out, the wearer replays effect 1's share of the record as
-// 214252 (custom base points, no caster modifiers: the record already carried them) at its target, else at the last
-// enemy recorded; a target a payout may not reach, out of range or out of sight gets nothing.
-class spell_gnomer_item_backup_drive : public AuraScript
+// The Backup Drive's replay target (user ruling M1 = A, 2026-12-10): the wearer's target when the backup starts, an
+// enemy a payout may reach (its selection, else its victim). Locked at the start: only damage to it is recorded, and
+// the replay lands on it alone.
+static Unit* BackupTarget(Unit* wearer)
 {
-    PrepareAuraScript(spell_gnomer_item_backup_drive);
+    Unit* target = WearersTarget(wearer);
+    if (!target || !PayoutReaches(StateOf(wearer, target)))
+        target = wearer->GetVictim();
+
+    return target && PayoutReaches(StateOf(wearer, target)) ? target : nullptr;
+}
+
+// 214251 Backup Drive (and its tier copies), the Use: refused without a target a payout may reach (the cooldown is not
+// spent), since the backup records only damage to that target.
+class spell_gnomer_item_backup_drive : public SpellScript
+{
+    PrepareSpellScript(spell_gnomer_item_backup_drive);
+
+    SpellCastResult CheckTarget()
+    {
+        Unit* wearer = GetCaster();
+        if (!wearer || !BackupTarget(wearer))
+            return SPELL_FAILED_BAD_TARGETS;
+
+        return SPELL_CAST_OK;
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_gnomer_item_backup_drive::CheckTarget);
+    }
+};
+
+// 214251 Backup Drive (and its tier copies), on the wearer for 10 sec: on apply it locks the replay target
+// (BackupTarget). Every landed hit or tick of the wearer's own magic or none class spells (not an item's, not the
+// replay) on that target adds its damage (after absorbs and resists) to the record; damage to any other unit never
+// counts. When the 10 sec run out, the wearer replays effect 1's share of the record as 214252 (custom base points,
+// no caster modifiers: the record already carried them) at the locked target; out of range, out of sight or no
+// longer one a payout may reach, it gets nothing. A buff restored at login (not in the world yet) locks nothing and
+// replays nothing.
+class spell_gnomer_item_backup_drive_aura : public AuraScript
+{
+    PrepareAuraScript(spell_gnomer_item_backup_drive_aura);
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ SPELL_BACKUP_REPLAY });
+    }
+
+    void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* wearer = GetTarget();
+        Unit* target = wearer->IsInWorld() ? BackupTarget(wearer) : nullptr;
+        _target = target ? target->GetGUID() : ObjectGuid::Empty;
+        _recorded = 0;
     }
 
     bool CheckProc(ProcEventInfo& eventInfo)
@@ -195,6 +239,7 @@ class spell_gnomer_item_backup_drive : public AuraScript
         hit.isReplay = spellInfo->Id == SPELL_BACKUP_REPLAY;
         hit.victimIsWearer = victim == GetTarget();
         hit.victimPlayerSide = PlayerSide(victim);
+        hit.victimIsReplayTarget = !_target.IsEmpty() && victim->GetGUID() == _target;
         hit.damage = damage->GetDamage();
         return BackupRecords(hit);
     }
@@ -202,13 +247,8 @@ class spell_gnomer_item_backup_drive : public AuraScript
     void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
     {
         PreventDefaultAction();
-        DamageInfo const* damage = eventInfo.GetDamageInfo();
-        Unit* victim = eventInfo.GetActionTarget();
-        if (!damage || !victim)
-            return;
-
-        _recorded += damage->GetDamage();
-        _lastVictim = victim->GetGUID();
+        if (DamageInfo const* damage = eventInfo.GetDamageInfo())
+            _recorded += damage->GetDamage();
     }
 
     void HandleRemove(AuraEffect const* aurEff, AuraEffectHandleModes /*mode*/)
@@ -217,14 +257,15 @@ class spell_gnomer_item_backup_drive : public AuraScript
         AuraApplication const* application = GetTargetApplication();
         bool const expired = application && application->GetRemoveMode() == AURA_REMOVE_BY_EXPIRE;
         int32 const amount = BackupReplayAmount(_recorded, aurEff->GetAmount());
+        ObjectGuid const replayTarget = _target;
         _recorded = 0;
-        if (!BackupReplays(expired, wearer->IsAlive(), amount) || !wearer->IsInWorld())
+        _target.Clear();
+        if (!BackupReplays(expired, wearer->IsAlive(), amount) || replayTarget.IsEmpty() || !wearer->IsInWorld())
             return;
 
-        ObjectGuid const lastVictim = _lastVictim;
         uint32 const mapId = wearer->GetMapId();
         uint32 const instanceId = wearer->GetInstanceId();
-        wearer->m_Events.AddEventAtOffset([wearer, lastVictim, amount, mapId, instanceId]()
+        wearer->m_Events.AddEventAtOffset([wearer, replayTarget, amount, mapId, instanceId]()
         {
             if (!wearer->IsInWorld() || !wearer->IsAlive() || wearer->GetMapId() != mapId
                 || wearer->GetInstanceId() != instanceId)
@@ -232,16 +273,9 @@ class spell_gnomer_item_backup_drive : public AuraScript
 
             SpellInfo const* replay = sSpellMgr->GetSpellInfo(SPELL_BACKUP_REPLAY);
             float const range = replay ? replay->GetMaxRange(false) : 0.0f;
-            auto reaches = [wearer, range](Unit* unit)
-            {
-                return unit && PayoutReaches(StateOf(wearer, unit)) && wearer->IsWithinDistInMap(unit, range)
-                    && wearer->IsWithinLOSInMap(unit);
-            };
-
-            Unit* target = WearersTarget(wearer);
-            if (!reaches(target))
-                target = ObjectAccessor::GetUnit(*wearer, lastVictim);
-            if (!reaches(target))
+            Unit* target = ObjectAccessor::GetUnit(*wearer, replayTarget);
+            if (!target || !PayoutReaches(StateOf(wearer, target)) || !wearer->IsWithinDistInMap(target, range)
+                || !wearer->IsWithinLOSInMap(target))
                 return;
 
             wearer->CastCustomSpell(target, SPELL_BACKUP_REPLAY, &amount, nullptr, nullptr, true);
@@ -252,14 +286,16 @@ class spell_gnomer_item_backup_drive : public AuraScript
 
     void Register() override
     {
-        DoCheckProc += AuraCheckProcFn(spell_gnomer_item_backup_drive::CheckProc);
-        OnEffectProc += AuraEffectProcFn(spell_gnomer_item_backup_drive::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
-        AfterEffectRemove += AuraEffectRemoveFn(spell_gnomer_item_backup_drive::HandleRemove, EFFECT_0,
+        AfterEffectApply += AuraEffectApplyFn(spell_gnomer_item_backup_drive_aura::HandleApply, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+        DoCheckProc += AuraCheckProcFn(spell_gnomer_item_backup_drive_aura::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_gnomer_item_backup_drive_aura::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_gnomer_item_backup_drive_aura::HandleRemove, EFFECT_0,
             SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
     }
 
     uint64 _recorded = 0;
-    ObjectGuid _lastVictim;
+    ObjectGuid _target;
 };
 
 // =====================================================================================================================
@@ -741,7 +777,7 @@ void AddSC_dps_trinkets()
     RegisterSpellScriptWithArgs(spell_dps_trinket_weapon_proc, "spell_rfc_item_eye_of_the_earthborer");
     RegisterSpellScriptWithArgs(spell_dps_trinket_weapon_proc, "spell_uldaman_item_directive_core");
     RegisterSpellScriptWithArgs(spell_dps_trinket_weapon_proc, "spell_brs_item_heart_of_wyrmthalak");
-    RegisterSpellScript(spell_gnomer_item_backup_drive);
+    RegisterSpellAndAuraScriptPair(spell_gnomer_item_backup_drive, spell_gnomer_item_backup_drive_aura);
     RegisterSpellScript(spell_gnomer_item_volt_discharge);
     RegisterSpellScript(spell_rfc_item_searing_blade_talisman);
     RegisterSpellScript(spell_sm_item_burning_page);

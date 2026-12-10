@@ -126,13 +126,13 @@ PAYOUTS = {
     ERADICATE: (64, 80.0, False),
     FLAME_LASH: (4, 160.0, False),
     SMOLDERWEB: (8, 150.0, True),
-    PULSE: (8, 1000.0, False),
+    PULSE: (8, 333.0, False),            # user ruling M2 = A: sized for 3 targets
     CANNONBALL: (4, 200.0, False),
 }
 # the payout's average at level 60 on the Heroic tier (the report's numbers)
 PAYOUT_AVERAGES = {
     DISCHARGE: 294.25, ERUPTION: 628.6, PAGE_FIRE: 334.4, SOUL_BOLT: 267.5, ERADICATE: 214.0, FLAME_LASH: 428.0,
-    PULSE: 2675.0, CANNONBALL: 535.0,
+    PULSE: 890.8, CANNONBALL: 535.0,
 }
 
 # the copy families (the declared root first)
@@ -237,6 +237,7 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         ours = {(i, n) for i, n in self.bound if i in ALL}
         self.assertEqual(ours, set(SCRIPTS.items()))
         registered = set(re.findall(r"RegisterSpellScript\((\w+)\)", self.source))
+        registered |= set(re.findall(r"RegisterSpellAndAuraScriptPair\((\w+), \w+\)", self.source))
         registered |= set(re.findall(r"RegisterSpellScriptWithArgs\(\w+, \"(\w+)\"\)", self.source))
         self.assertEqual(registered, set(SCRIPTS.values()))
         self.assertIn("void AddSC_dps_trinkets()", self.source)
@@ -354,6 +355,10 @@ class DpsTrinketEffectsTest(unittest.TestCase):
                          IGNORE_CASTER_MODIFIERS)
         self.assertEqual(int(self._raw(BACKUP_REPLAY)["DefenseType"]), 0)
         self.assertIn("$s1%", self._description(BACKUP_DRIVE))
+        # user ruling M1 = A: only damage to the target locked at the start counts, and the tooltip says so
+        self.assertIn("Only damage to that target counts.", self._description(BACKUP_DRIVE))
+        self.assertIn("RegisterSpellAndAuraScriptPair(spell_gnomer_item_backup_drive, "
+                      "spell_gnomer_item_backup_drive_aura)", self.source)
 
     def test_burning_page(self):
         lines = self._effect(PAGE)
@@ -401,6 +406,10 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         self.assertEqual((ramstein["apply_aura"], ramstein["amplitude"], self.spells[RAMSTEIN]["duration_ms"]),
                          (PERIODIC_TRIGGER_SPELL, 1000, 1000))         # one pulse
         self.assertEqual(self._declared(PULSE).radius_yards, 10.0)
+        # user ruling M2 = A: at most 5 enemies in combat, and both tooltips say so
+        self.assertEqual(int(self._raw(PULSE)["MaxTargets"]), 5)
+        self.assertIn("up to $i enemies in combat", self._description(PULSE))
+        self.assertIn("up to 5 enemies in combat", self._description(RAMSTEIN))
         runner = self._effect(RUNNER)
         self.assertEqual((runner["apply_aura"], runner["amplitude"], self.spells[RUNNER]["duration_ms"]),
                          (PERIODIC_DUMMY, 2000, 10000))                # five shots

@@ -31,6 +31,7 @@ namespace
         BackupHit h;
         h.actorIsWearer = true;
         h.magicOrNoneClass = true;
+        h.victimIsReplayTarget = true;
         h.damage = 500;
         return h;
     }
@@ -126,6 +127,9 @@ namespace
         CHECK(!BackupRecords(h));
         h = Recordable();
         h.suppressCasterProcs = true;       // an item payout's tick (the Searing Blade's sear): no cast item (L1)
+        CHECK(!BackupRecords(h));
+        h = Recordable();
+        h.victimIsReplayTarget = false;     // another enemy (an AoE's other targets): never counts (ruling M1 = A)
         CHECK(!BackupRecords(h));
         h = Recordable();
         h.magicOrNoneClass = false;         // a melee or ranged class spell (Rend's ticks)
