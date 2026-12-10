@@ -177,7 +177,10 @@ def check_cote_clears_client_cooldown(text: str) -> list[str]:
     if "RestoreSummonCooldownDisplay" not in text:
         return ["spell_shaman_totems.cpp: no RestoreSummonCooldownDisplay"]
     body = text[text.index("RestoreSummonCooldownDisplay"):]
-    for token in ("HasSpellCooldown", "ResendSpellCooldown", "RemoveSpellCooldown(spellId, true)", "AddEventAtOffset"):
+    # SpellHistory port (#183): HasSpellCooldown -> GetSpellHistory()->HasCooldown, and the "nothing stored" branch's
+    # RemoveSpellCooldown(spellId, true) -> SendClearCooldown(spellId, self) (the same SMSG_CLEAR_COOLDOWN).
+    for token in ("GetSpellHistory()->HasCooldown", "ResendSpellCooldown", "SendClearCooldown(spellId, self)",
+                  "AddEventAtOffset"):
         if token not in body:
             bad.append(f"RestoreSummonCooldownDisplay: no {token}")
     if "TRIGGERED_FULL_MASK" not in text or "summoned.push_back" not in text:
@@ -315,7 +318,8 @@ class ShamanPlaytestFix2NegativeTest(unittest.TestCase):
     def test_cote_check(self):
         good = ("class spell_sha_elemental_lockout { if (GetSpell()->IsTriggered()) return; Shaman::ApplyElementalLockout(p, 1); }\n"
                 "TRIGGERED_FULL_MASK summoned.push_back(1);\n"
-                "RestoreSummonCooldownDisplay() { AddEventAtOffset; HasSpellCooldown; ResendSpellCooldown; RemoveSpellCooldown(spellId, true); }")
+                "RestoreSummonCooldownDisplay() { AddEventAtOffset; GetSpellHistory()->HasCooldown; ResendSpellCooldown; "
+                "SendClearCooldown(spellId, self); }")
         self.assertEqual(check_cote_clears_client_cooldown(good), [])
         self.assertTrue(check_cote_clears_client_cooldown("class spell_sha_elemental_lockout {}"))
         self.assertTrue(check_cote_clears_client_cooldown(good.replace("ResendSpellCooldown;", "")))
