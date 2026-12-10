@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -121,6 +122,7 @@ def main(argv: list[str]) -> int:
         for proc, _ in running.values():
             proc.wait()
         running.clear()
+        shutil.rmtree(tmp, ignore_errors=True)
         if signum is not None:
             sys.exit(128 + signum)
 
@@ -168,9 +170,7 @@ def main(argv: list[str]) -> int:
     shown = ", ".join(f"{n} {k}" for k, n in sorted(totals.items()))
     print(f"run_tests: {shown}; {len(failed_batches)} of {len(batches)} batches failed; jobs={jobs}, "
           f"{len(files)} files, {retries} batch restarts, {time.time() - started:.0f} s")
-    for path in tmp.iterdir():
-        path.unlink()
-    tmp.rmdir()
+    shutil.rmtree(tmp, ignore_errors=True)
     if failed_batches:
         return 1
     if all(results[i][0] == 5 for i in results):
