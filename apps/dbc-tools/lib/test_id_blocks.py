@@ -1156,13 +1156,12 @@ class ItemVariantsIdsTest(unittest.TestCase):
         # scarlet gear stage: the first range was full, `more:` continues in the `item_copies` pool reservation;
         # Razorfen Kraul gear stage (2026-12-09): the second was nearly full, a third range is the `item_copies_2` pool
         block = BLOCKS["item_spell_copy"]
-        # dps trinket effects (2026-12-10): a third range, the `item_copies_3` pool reservation
-        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}, {"start": 220000, "end": 220399},
-                                         {"start": 221000, "end": 221399}])
+        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}, {"start": 220000, "end": 220399}])
         declared = declared_ids(TOOL_ROOT / "source" / "items").get("spell", [])
-        for name, more in zip(("item_copies", "item_copies_2", "item_copies_3"), block["more"]):
+        for name, want in (("item_copies", {"start": 219000, "end": 219399}),
+                           ("item_copies_2", {"start": 220000, "end": 220399})):
             pool = RESERVATIONS[name]["spell"]
-            self.assertEqual(pool, more, name)
+            self.assertEqual(pool, want)
             self.assertTrue(BLOCKS["spell"]["start"] <= pool["start"] and pool["end"] <= BLOCKS["spell"]["end"])
             for owner, tables in RESERVATIONS.items():
                 if owner != name and "spell" in tables:

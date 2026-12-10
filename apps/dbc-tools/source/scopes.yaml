@@ -86,6 +86,6 @@ scopes:
               world/crafting_utility_enchants.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
-# copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the
-# dungeon whose item declared it).
-pools: [items, item_copies, item_copies_2, item_copies_3]
+# copies of `item_spell_copy` sit in `items`, `item_copies` and `item_copies_2`, each owned by the dungeon whose item
+# declared it).
+pools: [items, item_copies, item_copies_2]

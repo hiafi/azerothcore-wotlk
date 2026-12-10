@@ -160,10 +160,6 @@ item_spell_copy:
   more:
     - {start: 219000, end: 219399}
     - {start: 220000, end: 220399}
-    # The third range (dps trinket effects, 2026-12-10, the `item_copies_3` pool reservation below), after the
-    # Razorfen Kraul gear stage's `item_copies_2`: copies mint in order, so the tank and caster and melee trinkets'
-    # 112 copies take what is left of the first two ranges before this one.
-    - {start: 221000, end: 221399}
 
 # ItemLimitCategory ids (item variants IV10 follow-up 1; lib/item_limits.py): one unique-equip category per item with
 # an effect, shared by all its tiers, recorded in source/items/item_limit_ids.lock. Server overlay itemlimitcategory_dbc
@@ -724,14 +720,6 @@ reservations:
   # (source/scopes.yaml `pools`). The dungeon build after it takes spells from 220400.
   item_copies_2:
     spell: {start: 220000, end: 220399}
-
-  # The third range of the `item_spell_copy` block (dps trinket effects, 2026-12-10,
-  # .agents/plans/dps-trinket-effects/): a pool like `items` and `item_copies`. Checked free 2026-12-10: no
-  # declaration, source file, pending or merged SQL, plan or other worktree names 221000-221399 (the Razorfen Kraul
-  # gear stage and build take 220000-220999); the live DB was not read (generate.py's live-row check refuses a taken
-  # id).
-  item_copies_3:
-    spell: {start: 221000, end: 221399}
 
   # Wave 1 dungeon items (item variants, 2026-11-06): the hand-declared hard mode item effect spells of Shadowfang Keep,
   # Scholomance and Stratholme (source/items/<dungeon>_hard_mode_effects.py); their per-tier copies mint from the
