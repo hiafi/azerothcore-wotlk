@@ -5,7 +5,8 @@
 # BlackrockDepthsRework.h, ScarletMonasteryRework.h, RagefireChasmRework.h, ZulFarrakRework.h, GnomereganRework.h,
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
-# WailingCavernsHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, WailingCavernsRework.h, the Wailing
+# WailingCavernsHardModeItemsLogic.h, the Razorfen Kraul gear's RazorfenKraulItemsLogic.h and
+# RazorfenKraulHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, WailingCavernsRework.h, the Wailing
 # Caverns bosses' AnacondraLogic.h,
 # KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
@@ -56,6 +57,7 @@ declare -A aliases=(
   [stockade]='^stockade_|^kit_stockade_test$'
   [dire_maul]='^dire_maul_'
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
+  [razorfen_kraul]='^razorfen_kraul_'
   [kit]='^(dungeon_)?kit_'
 )
 
@@ -119,6 +121,8 @@ tests=(
   dire_maul_hard_mode_items_test
   wailing_caverns_items_test
   wailing_caverns_hard_mode_items_test
+  razorfen_kraul_items_test
+  razorfen_kraul_hard_mode_items_test
   healer_trinkets_test
   haunted_set_test
   molten_set_test
@@ -380,7 +384,7 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
       -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
-      -I "$root/src/WailingCaverns" -I "$here" "$here/$test.cpp"
+      -I "$root/src/WailingCaverns" -I "$root/src/RazorfenKraul" -I "$here" "$here/$test.cpp"
   done
 done
 

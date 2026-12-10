@@ -385,6 +385,13 @@ void AddSC_wailing_caverns_items();  // Wailing Caverns gear: spell_wc_item_* (l
 // Wailing Caverns hard mode items (wailing caverns gear): Mutanus the Devourer, Wake Him All at Once
 void AddSC_wailing_caverns_hard_mode_items();  // spell_wc_item_* (Fragment of Nightmare, The Devourer's Maw)
 
+// Razorfen Kraul list items (razorfen kraul gear): the list effects (Volatile Flask, Ramtusk's Broken Tusk,
+// Draught of the Boar God)
+void AddSC_razorfen_kraul_items();  // Razorfen Kraul gear: spell_rfk_item_* (list effects)
+
+// Razorfen Kraul hard mode items (razorfen kraul gear): Charlga Razorflank, The Plagued Well
+void AddSC_razorfen_kraul_hard_mode_items();  // spell_rfk_item_* (Jawbone of the Risen Crone, Vial of Tainted Blood)
+
 // Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
@@ -639,6 +646,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dire_maul_hard_mode_items();
     AddSC_wailing_caverns_items();
     AddSC_wailing_caverns_hard_mode_items();
+    AddSC_razorfen_kraul_items();
+    AddSC_razorfen_kraul_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();

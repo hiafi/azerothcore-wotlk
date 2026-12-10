@@ -1152,19 +1152,22 @@ class ItemVariantsIdsTest(unittest.TestCase):
         declared = declared_ids(TOOL_ROOT / "source" / "items").get("spell", [])
         self.assertFalse([i for i in declared if block["start"] <= i <= block["end"]])
 
-    def test_item_spell_copy_second_range_is_the_item_copies_pool(self):
-        # scarlet gear stage: the first range was full, `more:` continues in the `item_copies` pool reservation
+    def test_item_spell_copy_more_ranges_are_the_item_copies_pools(self):
+        # scarlet gear stage: the first range was full, `more:` continues in the `item_copies` pool reservation;
+        # Razorfen Kraul gear stage (2026-12-09): the second was nearly full, a third range is the `item_copies_2` pool
         block = BLOCKS["item_spell_copy"]
-        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}])
-        pool = RESERVATIONS["item_copies"]["spell"]
-        self.assertEqual(pool, {"start": 219000, "end": 219399})
-        self.assertTrue(BLOCKS["spell"]["start"] <= pool["start"] and pool["end"] <= BLOCKS["spell"]["end"])
-        for owner, tables in RESERVATIONS.items():
-            if owner != "item_copies" and "spell" in tables:
-                with self.subTest(owner=owner):
-                    self.assertFalse(_overlap(pool, tables["spell"]))
+        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}, {"start": 220000, "end": 220399}])
         declared = declared_ids(TOOL_ROOT / "source" / "items").get("spell", [])
-        self.assertFalse([i for i in declared if pool["start"] <= i <= pool["end"]])
+        for name, want in (("item_copies", {"start": 219000, "end": 219399}),
+                           ("item_copies_2", {"start": 220000, "end": 220399})):
+            pool = RESERVATIONS[name]["spell"]
+            self.assertEqual(pool, want)
+            self.assertTrue(BLOCKS["spell"]["start"] <= pool["start"] and pool["end"] <= BLOCKS["spell"]["end"])
+            for owner, tables in RESERVATIONS.items():
+                if owner != name and "spell" in tables:
+                    with self.subTest(pool=name, owner=owner):
+                        self.assertFalse(_overlap(pool, tables["spell"]))
+            self.assertFalse([i for i in declared if pool["start"] <= i <= pool["end"]], name)
 
 
 class _AnyRows(dict):
@@ -2055,6 +2058,74 @@ class WailingCavernsIdsTest(unittest.TestCase):
             self.assertLess(dire_maul["creature"]["end"], build["creature"]["start"])
             self.assertLess(dire_maul["gameobject"]["end"], build["gameobject"]["start"])
             self.assertLess(dire_maul["spellvisual"]["end"], build["spellvisual"]["start"])
+
+
+class RazorfenKraulGearIdsTest(unittest.TestCase):
+    """Razorfen Kraul gear stage WP-0 (2026-12-09): the `razorfen_kraul_items` reservation and the `item_copies_2` pool,
+    pinned exactly (razorfen-kraul-gear.HANDOFF.md s5). The gear is its own PR, merged before the build branches; the
+    build reserves `razorfen_kraul` after it (spells from 220400, past the new pool; creatures from 301870) and pins it
+    in its own class. Reads ids.yaml only (no lock, no live row), so it passes before and after the write run
+    (RB-109)."""
+
+    BUILD_SPELL_START = 220400
+    BUILD_CREATURE_START = 301870
+
+    def test_razorfen_kraul_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["razorfen_kraul_items"].items()}
+        self.assertEqual(got, {"spell": (218660, 218759), "creature": (301365, 301369)})
+
+    def test_razorfen_kraul_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["razorfen_kraul_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_kraul_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_razorfen_kraul_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["razorfen_kraul_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_spells_clear_every_copy_pool(self):
+        # the gear's hand-declared effect spells may never sit where the write run mints copies
+        cfg = RESERVATIONS["razorfen_kraul_items"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_gear_block_sits_above_wailing_caverns_and_below_the_build(self):
+        # the id ladder: Wailing Caverns' gear (218560-218659, 301360-301364) and build (219400-219999, 301750-301869)
+        # come first; this gear's spells sit in the pocket below the 219000 pool, its creatures after the WC gear's
+        cfg = RESERVATIONS["razorfen_kraul_items"]
+        gear = RESERVATIONS["wailing_caverns_items"]
+        self.assertLess(gear["spell"]["end"], cfg["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], cfg["creature"]["start"])
+        self.assertLess(cfg["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(cfg["creature"]["end"], self.BUILD_CREATURE_START)
+        wc_build = RESERVATIONS["wailing_caverns"]
+        self.assertLess(wc_build["spell"]["end"], self.BUILD_SPELL_START)
+        self.assertLess(wc_build["creature"]["end"], self.BUILD_CREATURE_START)
+        build = RESERVATIONS.get("razorfen_kraul")
+        if build is not None:  # after the build's WP-0
+            self.assertEqual(build["spell"]["start"], self.BUILD_SPELL_START)
+            self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
+
+    def test_build_spells_start_past_every_copy_pool(self):
+        for pool in BLOCKS["item_spell_copy"]["more"]:
+            self.assertFalse(pool["start"] <= self.BUILD_SPELL_START <= pool["end"], pool)
+        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], self.BUILD_SPELL_START)
+
+    def test_the_new_pool_is_a_scope_pool(self):
+        # a pool nobody owns: each copy belongs to the dungeon whose item declared it (lib/scope.py `pools`)
+        scopes_yaml = (TOOL_ROOT / "source" / "scopes.yaml").read_text()
+        self.assertIn("pools: [items, item_copies, item_copies_2]", scopes_yaml)
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s5): 216 items, about 6 limit categories, about 25-45 copies; checked against the blocks'
+        # ends only, never against a lock tail or a live row (both move with the write run, RB-109)
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 76376, 300)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1184, 20)
+        self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"]
+                                - BLOCKS["item_spell_copy"]["more"][-1]["start"] + 1, 100)
+
 
 if __name__ == "__main__":
     unittest.main()
