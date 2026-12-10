@@ -9,7 +9,8 @@ applied live with one hash and regenerated with another; the deploy had to cover
 The comparison is exact, like DBUpdater's `std::string !=`: the live hash is used as stored (a lowercase row from a
 hand-inserted `sha1sum` is a change, DBUpdater re-applies it), against the file's upper-case hash.
 
-Tested: the pending and custom files under `data/sql/` and every module's own SQL (`modules/*/data/sql/*db-<db>*`).
+Tested: the pending and custom files under `data/sql/` and every module's own SQL (`modules/*/data/sql/*<db>*`, the
+bare database name, as DBUpdater matches it).
 db-import COPYs `modules/` into its image and runs with `Updates.AllowedModules = "all"`, so a module file edited after
 it was applied is re-run whole at the first db-import after the next image rebuild (`HashChange.module`, labeled so).
 An applied row with an empty hash is DBUpdater's "rehash" case (with `Updates.AllowRehash = 1`, the live value: it fills
@@ -110,20 +111,9 @@ def sql_files(directory: Path) -> list[Path]:
 
 
 def module_files(db: str) -> list[Path]:
-    """Every module SQL file DBUpdater would apply to `db`: each module's `data/sql/<dir>/` whose name contains
-    `db-<db>` (`UpdateFetcher::ReceiveIncludedDirectories`), recursively. (World's own list is
-    `trainer_state.module_sql_files`.)"""
-    if db == "world":
-        return trainer_state.module_sql_files()
-    root = trainer_state.MODULES_DIR
-    files: list[Path] = []
-    if root.is_dir():
-        for module_dir in sorted(root.iterdir()):
-            sql_dir = module_dir / "data" / "sql"
-            if sql_dir.is_dir():
-                for sub in sorted(d for d in sql_dir.iterdir() if d.is_dir() and f"db-{db}" in d.name):
-                    files.extend(sql_files(sub))
-    return sorted(files, key=lambda p: p.name)
+    """Every module SQL file DBUpdater would apply to `db`: each module's `data/sql/<dir>/` whose name contains the bare
+    database name (`UpdateFetcher.cpp`: `dirName.find(_dbModuleName)`), recursively."""
+    return trainer_state.module_sql_files(db)
 
 
 def pending_files(db: str, pending_dir: Path | None = None) -> list[Path]:

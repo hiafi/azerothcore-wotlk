@@ -24,10 +24,14 @@ the live MySQL server (a ~85 MB gz): do not overlap it with a build or sims.
 
 Safety. The scratch schema is dropped at the end unless `--keep`; one that already exists is refused unless
 `--replace`; a live or system schema name is always refused. Every mysql call that names the scratch schema passes
-`--one-database`, and before anything touches the database the dump and each file are scanned line by line: a `USE`,
-`CREATE/DROP DATABASE|SCHEMA` or a name qualified with a live schema (`acore_world.x`) is refused, so neither can write
-to the live schemas. The mysql client command comes from `drop_guard.mysql_command()` like the other tools and is never
-printed (nor are credentials or the environment; a client error message is printed with command words redacted).
+`--one-database`, and the dump (streamed in one pass: each block is scanned, then written to mysql) and each file
+(read once: the scanned bytes are the applied bytes) are scanned first. A pre-check, not a privilege boundary: it
+refuses `USE`, `CREATE|ALTER|DROP DATABASE|SCHEMA`, `PREPARE`, `SET GLOBAL`, `GRANT`, `CREATE|ALTER|DROP USER` and a
+name qualified with any schema the server holds (read from `information_schema.SCHEMATA`, minus the scratch one), after
+removing `/* */` comments and unwrapping `/*! */` ones. It cannot stop every spelling (a string built at run time); the
+client runs as the live account, so only a restricted MySQL account would. The mysql client command comes from
+`drop_guard.mysql_command()` like the other tools and is never printed (nor are credentials or the environment; a
+client error message is printed with command secrets redacted).
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parent
@@ -66,49 +71,123 @@ def check_schema(schema: str) -> str:
     return schema
 
 
-def forbidden_pattern() -> re.Pattern:
-    """What must never reach mysql: `USE`, `CREATE|DROP DATABASE|SCHEMA`, a name qualified with a live schema.
-    (Only the live schemas, not every `acore_*`: table comments in a dump say `acore_string.entry`.)"""
-    names = "|".join(sorted({re.escape(n) for n in _live_names()} | {r"acore_(?:world|characters|auth)\w*"}))
-    return re.compile(
-        rb"(?P<use>^\s*(?:/\*!\d*\s*)?USE\s)|(?P<ddl>\b(?:CREATE|DROP)\s+(?:DATABASE|SCHEMA)\b)|"
-        + rb"(?P<qual>`?(?:" + names.encode() + rb")`?\s*\.\s*`?\w)",
+_SP = rb"[\s]*"  # statement start: line start or after a semicolon (comments are already blanked)
+_START = rb"(?:^|;)" + _SP
+_KINDS = {
+    "use": "a USE statement", "ddl": "CREATE/ALTER/DROP DATABASE", "admin": "a server-wide statement (SET GLOBAL, "
+    "GRANT, user DDL)", "prepare": "PREPARE", "qual": "a qualified name of another schema",
+}
+
+
+_ANCHORS = (b"use", b"database", b"schema", b"prepare", b"grant", b"revoke", b"global", b"persist", b"user")
+_NAMES: dict[re.Pattern, tuple] = {}
+
+
+def pattern_names(pattern: re.Pattern) -> tuple:
+    """The lower-case schema names a compiled `forbidden_pattern` was built from (for the literal pre-filter)."""
+    return _NAMES.get(pattern, ())
+
+
+def forbidden_pattern(schemas, allow_prepare: bool = False) -> re.Pattern:
+    """What must never reach mysql (run on text from `_normalize`): `USE`, `CREATE|ALTER|DROP DATABASE|SCHEMA`,
+    `PREPARE` (unless `allow_prepare`: upstream's released migrations use it for conditional ALTERs), server-wide
+    statements, and a name qualified with one of `schemas` (`information_schema` aside: it is read-only metadata that
+    upstream migrations read)."""
+    schemas = {n for n in schemas if n.lower() != "information_schema"}
+    names = sorted({re.escape(n) for n in schemas} | {re.escape(n) for n in _live_names()}, key=len, reverse=True)
+    names_re = "|".join(names).encode() or rb"(?!)"
+    compiled = re.compile(
+        rb"(?P<use>" + _START + rb"USE[\s`])"
+        rb"|(?P<ddl>\b(?:CREATE|ALTER|DROP)\s+(?:DATABASE|SCHEMA)\b)"
+        rb"|(?P<admin>" + _START + rb"(?:SET\s+(?:GLOBAL|PERSIST|PERSIST_ONLY|@@GLOBAL|@@PERSIST)\b|GRANT\s|REVOKE\s)"
+        rb"|\b(?:CREATE|ALTER|DROP|RENAME)\s+USER\b)"
+        + (rb"" if allow_prepare else rb"|(?P<prepare>" + _START + rb"PREPARE\s)")
+        + rb"|(?P<qual>(?<![\w$])[`\"]?(?:" + names_re + rb")[`\"]?\s*\.\s*[`\"]?[\w$])",
         re.IGNORECASE | re.MULTILINE,
     )
+    _NAMES[compiled] = tuple(sorted({n.lower().encode() for n in set(schemas) | _live_names()}))
+    return compiled
 
 
-def scan_bytes(data: bytes, label: str, first_line: int = 1, pattern: re.Pattern | None = None) -> None:
+# One left-to-right pass, so a quote inside a comment or a comment marker inside a string cannot confuse it.
+_TOKEN = re.compile(
+    rb"""(?P<str>'[^'\\]*(?:(?:\\.|'')[^'\\]*)*'|"[^"\\]*(?:(?:\\.|"")[^"\\]*)*")"""
+    rb"""|(?P<bt>`[^`]*`)"""
+    rb"""|(?P<cm>/\*(?!!).*?\*/|--(?:[ \t\r][^\n]*|(?=\n|$))|\#[^\n]*)""",
+    re.DOTALL,
+)
+
+
+def _blank(match: re.Match) -> bytes:
+    """A string literal becomes an empty one and a comment a space (newlines kept); a quoted identifier stays."""
+    kind = match.lastgroup
+    if kind == "bt":
+        return match.group()
+    lines = b"\n" * match.group().count(b"\n")
+    return b"'" + lines + b"'" if kind == "str" else b" " + lines
+
+
+def _normalize(data: bytes) -> bytes:
+    """What mysql would execute, roughly, for the scan: string literals are emptied (prose in a value cannot look like
+    a statement), `/* */`, `-- ` and `#` comments become a space (newlines kept), and the markers of versioned
+    `/*! */` comments are blanked so their body runs. Line numbers stay put."""
+    data = _TOKEN.sub(_blank, data)
+    if b"/*!" in data:
+        data = re.sub(rb"/\*!\d*", lambda m: b" " * len(m.group()), data)
+    if b"*/" in data:
+        data = data.replace(b"*/", b"  ")
+    return data
+
+
+def scan_bytes(data: bytes, label: str, first_line: int = 1, pattern: re.Pattern | None = None,
+               schemas=(), allow_prepare: bool = False) -> None:
     """Raises TrialError at the first line of `data` that could leave the scratch schema (the line is not printed)."""
-    hit = (pattern or forbidden_pattern()).search(data)
+    data = _normalize(data)
+    if pattern is None:
+        pattern = forbidden_pattern(schemas, allow_prepare)
+    # literal pre-filter (C speed): the regex only runs on text that holds one of the words it is about
+    low = data.lower()
+    if not any(word in low for word in _ANCHORS + pattern_names(pattern)):
+        return
+    hit = pattern.search(data)
     if hit:
-        kind = {"use": "a USE statement", "ddl": "CREATE/DROP DATABASE", "qual": "a live-schema qualified name"}
-        line = first_line + data.count(b"\n", 0, hit.end(hit.lastgroup))
-        if hit.lastgroup == "use" and data[hit.end() - 1:hit.end()] == b"\n":
-            line -= 1
-        raise TrialError(f"{label}: line {line}: refusing {kind[hit.lastgroup]}: the trial must not be able to touch a "
-                         "live schema (use a single-database dump and unqualified table names)")
+        text = hit.group()
+        at = hit.start() + len(text) - len(text.lstrip(b" \t\r\n;"))  # the first real character of the match
+        line = first_line + data.count(b"\n", 0, at)
+        raise TrialError(f"{label}: line {line}: refusing {_KINDS[hit.lastgroup]}: the trial must not be able to touch "
+                         "another schema (use a single-database dump and unqualified table names)")
 
 
-def scan_dump(dump: Path, label: str = "dump", block: int = 1 << 24) -> None:
-    """`scan_bytes` over the decompressed dump in whole-line blocks; raises when gzip fails (not gzip, truncated)."""
-    pattern = forbidden_pattern()
-    with subprocess.Popen(["gzip", "-dc", str(dump)], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as unzip:
-        carry, line = b"", 1
-        while True:
-            chunk = unzip.stdout.read(block)
-            data = carry + chunk
-            if chunk:  # keep the unfinished last line for the next block
-                cut = data.rfind(b"\n") + 1
-                data, carry = data[:cut], data[cut:]
+class StreamScanner:
+    """`scan_bytes` over a stream of whole-line blocks. The last `overlap` bytes (cut at a line start) are scanned again
+    with the next block, so a statement split across two blocks (`DROP` / `DATABASE`) is still seen."""
+
+    def __init__(self, label: str, schemas, overlap: int = 4096):
+        self.label, self.pattern, self.overlap = label, forbidden_pattern(schemas), overlap
+        self.tail, self.line = b"", 1  # `line` is the number of the first line of `tail`
+
+    def feed(self, data: bytes) -> None:
+        buf = self.tail + data
+        scan_bytes(buf, self.label, self.line, self.pattern)
+        cut = buf.rfind(b"\n", 0, max(len(buf) - self.overlap, 0)) + 1
+        self.line += buf.count(b"\n", 0, cut)
+        self.tail = buf[cut:]
+
+
+def line_blocks(stream, block: int = 1 << 24):
+    """Yields the stream's bytes in blocks that end on a line end (the last one may not)."""
+    carry = b""
+    while True:
+        chunk = stream.read(block)
+        data = carry + chunk
+        if not chunk:
             if data:
-                scan_bytes(data, label, line, pattern)
-                line += data.count(b"\n")
-            if not chunk:
-                break
-        unzip.stdout.close()
-        error = unzip.stderr.read().decode(errors="replace").strip()[:200]
-        if unzip.wait() != 0:
-            raise TrialError(f"{label}: could not decompress it (gzip exit {unzip.returncode}): {error}")
+                yield data
+            return
+        cut = data.rfind(b"\n") + 1
+        carry = data[cut:]
+        if cut:
+            yield data[:cut]
 
 
 def released_files() -> list[Path]:
@@ -116,13 +195,22 @@ def released_files() -> list[Path]:
     return [p for p in update_hash.sql_files(trainer_state.PROMOTED_SQL_DIR) if not frozen_replay.is_frozen(p)]
 
 
-def files_to_apply(pass1, pass2, applied: dict[str, str]):
+def archive_names() -> set[str]:
+    """The archived world files' names: DBUpdater's `available` holds them, so a copy of one is not a rename."""
+    return {p.name for p in update_hash.sql_files(update_hash.REPO_ROOT / "data" / "sql" / "archive" / "db_world")}
+
+
+def files_to_apply(pass1, pass2, applied: dict[str, str], archived=()):
     """`(files db-import would run, the hash-changed ones among them, {skipped file: old name} renames)`, in apply
-    order: unapplied names (minus renames), and applied ones whose hash differs."""
+    order: unapplied names (minus renames), and applied ones whose hash differs. `archived` are names of files that
+    exist but are not run (DBUpdater keeps them in `available`, so they block a rename)."""
     files = [*pass1, *pass2]
     changed = {c.path: c for c in update_hash.changed(files, applied, "world")}
-    on_disk = {p.name for p in files}
-    by_hash = {h: n for n, h in applied.items() if h}
+    on_disk = {p.name for p in files} | set(archived)
+    by_hash: dict[str, str] = {}
+    for name in sorted(applied):  # DBUpdater's hashToName.insert keeps the first name per hash
+        if applied[name]:
+            by_hash.setdefault(applied[name], name)
     todo: list[Path] = []
     renames: dict[Path, str] = {}
     for path in files:
@@ -167,12 +255,12 @@ def _redact(text: str, command: list[str]) -> str:
     return text
 
 
-def _run(command, sql=None, database=None, stdin=None, label="", extra=()) -> None:
-    """One mysql client call. With a `database` it runs with `--one-database` (statements for any other default
-    database are skipped by the client)."""
+def _run(command, sql=None, database=None, data: bytes | None = None, label="", extra=()) -> None:
+    """One mysql client call, fed `data` (bytes) or `sql`. With a `database` it runs with `--one-database` (statements
+    for any other default database are skipped by the client)."""
     args = [*command, *extra, *(["--one-database", database] if database else [])]
     try:
-        done = subprocess.run(args, input=None if stdin is not None else (sql or "").encode(), stdin=stdin,
+        done = subprocess.run(args, input=data if data is not None else (sql or "").encode(),
                               capture_output=True, timeout=3600)
     except (OSError, subprocess.TimeoutExpired) as error:
         raise TrialError(f"{label or 'mysql'}: could not run the mysql client: {type(error).__name__}") from None
@@ -181,14 +269,48 @@ def _run(command, sql=None, database=None, stdin=None, label="", extra=()) -> No
         raise TrialError(f"{label + ': ' if label else ''}FAILED: {message[:600]}")
 
 
-def _load_dump(command, schema: str, dump: Path) -> None:
-    with subprocess.Popen(["gzip", "-dc", str(dump)], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as unzip:
+def _load_dump(command, schema: str, dump: Path, schemas, block: int = 1 << 24) -> None:
+    """Streams the dump into the scratch schema in one pass: gzip -> scan each block -> mysql. A refusal kills the
+    client before the offending block reaches it; gzip's and mysql's exit statuses are both checked."""
+    scanner = StreamScanner("dump", schemas)
+    with tempfile.TemporaryFile() as client_err, \
+            subprocess.Popen(["gzip", "-dc", str(dump)], stdout=subprocess.PIPE, stderr=subprocess.PIPE) as unzip:
+        client = subprocess.Popen([*command, "--one-database", schema], stdin=subprocess.PIPE,
+                                  stdout=subprocess.DEVNULL, stderr=client_err)
         try:
-            _run(command, database=schema, stdin=unzip.stdout, label="dump")
+            try:
+                for data in line_blocks(unzip.stdout, block):
+                    scanner.feed(data)
+                    client.stdin.write(data)
+            except BrokenPipeError:
+                pass  # the client died: its status below says why
+            except TrialError:
+                client.kill()
+                raise
+            finally:
+                try:
+                    client.stdin.close()
+                except BrokenPipeError:
+                    pass
+            client.wait()
         finally:
+            if client.poll() is None:
+                client.kill()
+                client.wait()
             unzip.stdout.close()
+        client_err.seek(0)
+        error = _redact(client_err.read().decode(errors="replace").strip(), command)
+        gzip_error = unzip.stderr.read().decode(errors="replace").strip()[:200]
+        if client.returncode != 0:
+            raise TrialError(f"dump: FAILED: {error[:600]}")
         if unzip.wait() != 0:
-            raise TrialError(f"dump: gzip failed while loading it (exit {unzip.returncode}); the load is partial")
+            raise TrialError(f"dump: could not decompress it (gzip exit {unzip.returncode}): {gzip_error}")
+
+
+def _server_schemas(command) -> set[str]:
+    """Every schema the server holds (read-only SELECT)."""
+    text = drop_guard.run_sql(command, "SELECT `SCHEMA_NAME` FROM `SCHEMATA`;", "information_schema")
+    return {line.strip() for line in text.splitlines() if line.strip()}
 
 
 def main(argv: list[str], out=print) -> int:
@@ -213,7 +335,8 @@ def main(argv: list[str], out=print) -> int:
     try:
         check_schema(schema)
         applied = update_hash.read_applied(command, "world")
-        todo, changes, renames = files_to_apply(released_files(), trainer_state.second_pass_files(), applied)
+        todo, changes, renames = files_to_apply(
+            released_files(), trainer_state.second_pass_files(), applied, archive_names())
         out(summary(todo, changes, renames))
         if list_only:
             return 0
@@ -223,22 +346,23 @@ def main(argv: list[str], out=print) -> int:
         dump = Path(args[0])
         if not dump.is_file():
             raise TrialError(f"no such dump file: {dump}")
-        # refuse anything that could leave the scratch schema BEFORE a single statement reaches mysql
-        scan_dump(dump)
-        for path in todo:
-            scan_bytes(path.read_bytes(), path.name)
-        exists = drop_guard.run_sql(
-            command, f"SELECT `SCHEMA_NAME` FROM `SCHEMATA` WHERE `SCHEMA_NAME` = '{schema}';", "information_schema")
-        if exists.strip() and not replace:
+        held = _server_schemas(command)
+        exists = schema.lower() in {h.lower() for h in held}
+        if exists and not replace:
             raise TrialError(f"schema {schema} already exists (another run's, or a --keep): pass --replace to drop it "
                              "or choose another --schema")
+        others = {h for h in held if h.lower() != schema.lower()}
+        # read each file once: the bytes that are scanned are the bytes that are applied
+        contents = {path: path.read_bytes() for path in todo}
+        upstream = set(released_files())  # upstream's own migrations may PREPARE; ours may not
+        for path, data in contents.items():
+            scan_bytes(data, path.name, schemas=others, allow_prepare=path in upstream)
         _run(command, f"DROP DATABASE IF EXISTS `{schema}`; CREATE DATABASE `{schema}`;", label="create")
         try:
-            _load_dump(command, schema, dump)
+            _load_dump(command, schema, dump, others)
             out("dump loaded")
-            for path in todo:
-                with path.open("rb") as handle:
-                    _run(command, database=schema, stdin=handle, label=path.name, extra=FILE_ARGS)
+            for path, data in contents.items():
+                _run(command, database=schema, data=data, label=path.name, extra=FILE_ARGS)
                 out(f"OK {path.name}")
             out("ALL OK")
         finally:

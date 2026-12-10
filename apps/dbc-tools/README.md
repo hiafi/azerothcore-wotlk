@@ -84,7 +84,9 @@ a changed world file with the unapplied ones; a changed characters or auth file 
 pending/custom/module ones, unapplied or hash-changed, minus renames (an unapplied name whose hash matches an applied
 row whose file is gone). `trial_import.py <world dump .sql.gz> [--schema NAME] [--keep] [--replace]` applies them to a
 scratch schema (default `trial`) of a single-database dump; it refuses an existing schema without `--replace`, and a
-dump or file with `USE`, `CREATE/DROP DATABASE` or a live-schema qualified name. A worktree's `modules/` holds fewer
+dump or file that holds `USE`, `CREATE/ALTER/DROP DATABASE`, `PREPARE` (upstream's released files may), a
+server-wide statement or a name qualified with another schema of the server. That scan is a pre-check, not a privilege
+boundary: run it only with the live account's blessing (see the `trial_import.py` docstring). A worktree's `modules/` holds fewer
 module dirs than the main checkout, so it lists fewer module files than db-import sees.
 
 Flags: `--no-prune`, `--check`, `--check --class NAME` (refused without `--check`), `--only items` (see

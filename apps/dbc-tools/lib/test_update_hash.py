@@ -246,58 +246,83 @@ class TrialImportTest(TmpCase):
 
 
 class TrialScanTest(TmpCase):
+    SCHEMAS = {"acore_world", "acore_playerbots", "mysql", "scratch_compare", "trial"}
+
+    def refused(self, text: str, schemas=SCHEMAS):
+        with self.assertRaises(trial_import.TrialError):
+            trial_import.scan_bytes(("SELECT 1;\n" + text).encode(), "f.sql", schemas=schemas)
+
     def test_refused_statements(self):
         for text in ("USE acore_world;\n", "  use `acore_world`;\n", "/*!40000 USE x */;\n",
-                     "CREATE DATABASE IF NOT EXISTS `acore_world`;\n", "drop schema x;\n",
+                     "CREATE DATABASE IF NOT EXISTS `acore_world`;\n", "drop schema x;\n", "ALTER DATABASE x;\n",
                      "INSERT INTO `acore_world`.`creature` VALUES (1);\n",
                      "UPDATE acore_characters.characters SET a=1;\n",
-                     "DELETE FROM ACORE_AUTH . account;\n"):
-            with self.subTest(text=text), self.assertRaises(trial_import.TrialError):
-                trial_import.scan_bytes(("SELECT 1;\n" + text).encode(), "f.sql")
+                     "DELETE FROM ACORE_AUTH . account;\n",
+                     "SET GLOBAL max_connections = 1;\n", "SET @@GLOBAL.sql_mode = '';\n", "GRANT ALL ON *.* TO x;\n",
+                     "CREATE USER x;\n", "PREPARE s FROM @q;\n"):
+            with self.subTest(text=text):
+                self.refused(text)
+
+    def test_the_forms_the_review_listed(self):
+        for text in ("USE`acore_world`;\n", "SELECT 1; /*!40101 USE acore_world */;\n", "/*!USE`acore_world`*/;\n",
+                     "SELECT 1; USE acore_world;\n", "/* x */ USE acore_world;\n",
+                     "DROP/**/DATABASE acore_world;\n", "DROP /* x */ DATABASE acore_world;\n",
+                     "DROP\nDATABASE acore_world;\n",
+                     "DELETE FROM `acore_world`/**/.`creature`;\n", "DELETE FROM acore_world /* */ . creature;\n",
+                     "DELETE FROM acore_world./**/creature;\n",
+                     "SET @s=CONCAT('DELETE FROM acore','_world.creature'); PREPARE s FROM @s; EXECUTE s;\n"):
+            with self.subTest(text=text):
+                self.refused(text)
+
+    def test_qualified_names_come_from_the_servers_schema_list(self):
+        self.refused("DELETE FROM acore_playerbots.playerbots_random_bots;\n")
+        self.refused("UPDATE mysql.user SET a = 1;\n")
+        self.refused("DELETE FROM scratch_compare.t;\n")
+        trial_import.scan_bytes(b"DELETE FROM acore_playerbots.t;\n", "f.sql", schemas={"acore_world"})  # not a schema
+        # the scratch schema itself is not in the list handed to the scan: its own qualified names are fine
+        trial_import.scan_bytes(b"DELETE FROM trial.t;\n", "f.sql", schemas=self.SCHEMAS - {"trial"})
 
     def test_ordinary_sql_and_dump_text_pass(self):
         text = ("-- Host: localhost    Database: acore_world\n"
                 "CREATE TABLE `t` (\n  `entry` int unsigned NOT NULL COMMENT 'acore_string.entry',\n);\n"
                 "INSERT INTO `item_template` VALUES (1, 'Use: Restores health. Use the thing', 'use');\n"
-                "UPDATE `x` SET `a` = 1 WHERE `b` = 2;\n")
-        trial_import.scan_bytes(text.encode(), "f.sql")
+                "/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;\n"
+                "/* a plain comment: USE acore_world */\nUPDATE `x` SET `a` = 1 WHERE `b` = 2;\n")
+        trial_import.scan_bytes(text.encode(), "f.sql", schemas=self.SCHEMAS)
+
+    def test_prose_inside_string_literals_and_comments_is_not_a_statement(self):
+        text = ("INSERT INTO `quest` VALUES (1, 'Well done; use the salve. See acore_world.x', 'a; USE b');\n"
+                "-- it's fine; USE acore_world\n# PREPARE x\nSELECT 1;\n"
+                "SELECT 1 FROM `INFORMATION_SCHEMA`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE();\n")
+        trial_import.scan_bytes(text.encode(), "f.sql", schemas=self.SCHEMAS | {"information_schema"})
+
+    def test_prepare_is_allowed_only_for_upstream_files(self):
+        text = b"SET @sql = IF(1, 'ALTER TABLE `t` ADD COLUMN `c` INT', 'SELECT 1');\nPREPARE stmt FROM @sql;\n"
+        self.refused(text.decode())
+        trial_import.scan_bytes(text, "2026_02_18_01.sql", schemas=self.SCHEMAS, allow_prepare=True)
+        with self.assertRaises(trial_import.TrialError):  # the rest still applies to them
+            trial_import.scan_bytes(b"USE x;\n" + text, "u.sql", schemas=self.SCHEMAS, allow_prepare=True)
 
     def test_the_message_names_the_line_not_its_content(self):
         with self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import.scan_bytes(b"a;\nb;\nUSE acore_world;\n", "f.sql")
-        self.assertIn("f.sql: line 3: refusing a USE statement", str(ctx.exception))
+            trial_import.scan_bytes(b"a;\n/* c\n d */\nb;\nUSE acore_world;\n", "f.sql", schemas=self.SCHEMAS)
+        self.assertIn("f.sql: line 5: refusing a USE statement", str(ctx.exception))
         self.assertNotIn("acore_world", str(ctx.exception))
 
-    def write_gz(self, text: str, name="dump.sql.gz") -> Path:
-        path = self.tmp / name
-        path.write_bytes(gzip.compress(text.encode()))
-        return path
-
-    def test_scan_dump_refuses_a_databases_style_dump_and_accepts_a_single_database_one(self):
-        ok = self.write_gz("-- Database: acore_world\nDROP TABLE IF EXISTS `t`;\nCREATE TABLE `t` (`a` int);\n")
-        trial_import.scan_dump(ok)
-        bad = self.write_gz("CREATE DATABASE /*!32312 IF NOT EXISTS*/ `acore_world`;\n\nUSE `acore_world`;\n",
-                            "bad.sql.gz")
+    def test_stream_scanner_sees_a_statement_split_across_blocks(self):
+        scanner = trial_import.StreamScanner("dump", self.SCHEMAS, overlap=16)
+        scanner.feed(b"INSERT INTO `t` VALUES (1);\n" * 3 + b"DROP\n")
         with self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import.scan_dump(bad)
-        self.assertIn("dump: line 1: refusing CREATE/DROP DATABASE", str(ctx.exception))
+            scanner.feed(b"DATABASE acore_world;\n")
+        self.assertIn("dump: line 4: refusing CREATE/ALTER/DROP DATABASE", str(ctx.exception))
 
-    def test_scan_dump_reads_in_blocks_and_counts_lines_across_them(self):
-        path = self.write_gz("INSERT INTO `t` VALUES (1);\n" * 50 + "USE acore_world;\n")
-        with self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import.scan_dump(path, block=100)  # many blocks, the last line split across them
-        self.assertIn("line 51:", str(ctx.exception))
-
-    def test_scan_dump_checks_gzip_status(self):
-        notgz = self.tmp / "plain.sql"
-        notgz.write_text("SELECT 1;\n")
-        with self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import.scan_dump(notgz)
-        self.assertIn("could not decompress", str(ctx.exception))
-        truncated = self.tmp / "cut.sql.gz"
-        truncated.write_bytes(gzip.compress(b"SELECT 1;\n" * 5000)[:-30])
-        with self.assertRaises(trial_import.TrialError):
-            trial_import.scan_dump(truncated)
+    def test_line_blocks_end_on_line_ends(self):
+        import io
+        text = b"".join(b"line %d\n" % i for i in range(40))
+        blocks = list(trial_import.line_blocks(io.BytesIO(text), block=50))
+        self.assertEqual(b"".join(blocks), text)
+        self.assertTrue(all(b.endswith(b"\n") for b in blocks))
+        self.assertEqual(list(trial_import.line_blocks(io.BytesIO(b"no newline"), block=4)), [b"no newline"])
 
 
 class TrialRunTest(TmpCase):
@@ -367,18 +392,39 @@ class TrialRunTest(TmpCase):
         self.assertIn("nothing to apply", text)
         self.assertEqual(self.calls(), [])
 
-    def test_a_dump_or_file_that_could_reach_a_live_schema_is_refused_before_mysql(self):
+    def test_a_file_that_could_reach_another_schema_is_refused_before_mysql(self):
+        a = self.write("rev_a.sql")
+        evil = self.write("rev_evil.sql", "DELETE FROM acore_playerbots.t WHERE 1;\n")
+        code, text = self.run_main([str(self.dump)], [a, evil], exists="acore_playerbots\ntrial_x\n")
+        self.assertEqual(code, 1)
+        self.assertIn("rev_evil.sql: line 1: refusing a qualified name of another schema", text)
+        self.assertEqual(self.calls(), [])
+
+    def test_a_dump_that_could_reach_a_live_schema_never_reaches_the_client(self):
         a = self.write("rev_a.sql")
         bad = self.tmp / "bad.sql.gz"
-        bad.write_bytes(gzip.compress(b"USE `acore_world`;\nDROP TABLE `creature`;\n"))
+        bad.write_bytes(gzip.compress(b"CREATE TABLE `t` (`a` int);\nUSE `acore_world`;\nDROP TABLE `creature`;\n"))
         code, text = self.run_main([str(bad)], [a])
         self.assertEqual(code, 1)
-        self.assertIn("dump: line 1: refusing a USE statement", text)
-        evil = self.write("rev_evil.sql", "DELETE FROM acore_world.creature WHERE 1;\n")
-        code, text = self.run_main([str(self.dump)], [a, evil])
-        self.assertEqual(code, 1)
-        self.assertIn("rev_evil.sql: line 1: refusing a live-schema qualified name", text)
-        self.assertEqual(self.calls(), [])
+        self.assertIn("dump: line 2: refusing a USE statement", text)
+        self.assertIn("dropped trial", text)  # the scratch schema is cleaned up
+        self.assertFalse(any("USE" in c or "DROP TABLE" in c for c in self.calls()), self.calls())
+
+    def test_the_scanned_bytes_are_the_applied_bytes(self):
+        a = self.write("rev_a.sql", "SELECT 'scanned';\n")
+        real_scan = trial_import.scan_bytes
+
+        def scan_then_swap(data, *args, **kwargs):
+            real_scan(data, *args, **kwargs)
+            a.write_text("USE acore_world; SELECT 'swapped';\n")  # a write run rewrites the rev after the scan
+
+        with mock.patch.object(trial_import, "scan_bytes", scan_then_swap):
+            code, text = self.run_main([str(self.dump)], [a])
+        self.assertEqual(code, 0, text)
+        applied = [c for c in self.calls() if "default-character-set" in c]
+        self.assertEqual(len(applied), 1)
+        self.assertIn("scanned", applied[0])
+        self.assertNotIn("swapped", applied[0])
 
     def test_full_run_uses_one_database_and_dbupdaters_client_options(self):
         a = self.write("rev_a.sql")
@@ -419,7 +465,6 @@ class TrialRunTest(TmpCase):
         with mock.patch.object(trial_import, "_run", side_effect=[None, trial_import.TrialError("rev_a.sql: FAILED: "
                                "first"), trial_import.TrialError("cleanup: FAILED: second")]), \
                 mock.patch.object(trial_import, "_load_dump"), \
-                mock.patch.object(trial_import, "scan_dump"), \
                 mock.patch.object(drop_guard, "mysql_command", return_value=["mysql"]), \
                 mock.patch.object(trial_import.update_hash, "read_applied", return_value={}), \
                 mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=[a]), \
@@ -432,18 +477,58 @@ class TrialRunTest(TmpCase):
         self.assertIn("ERROR: trial_import: rev_a.sql: FAILED: first", text)
         self.assertIn("WARNING: trial_import: could not drop the scratch schema trial: cleanup: FAILED: second", text)
 
-    def test_a_bad_gzip_stops_the_run_and_the_load_checks_gzip_status(self):
+    def test_a_bad_gzip_stops_the_run_and_cleans_up(self):
         a = self.write("rev_a.sql")
         plain = self.tmp / "plain.sql.gz"
         plain.write_text("not gzip")
         code, text = self.run_main([str(plain)], [a])
         self.assertEqual(code, 1)
-        self.assertIn("could not decompress", text)
-        self.assertEqual(self.calls(), [])
-        with mock.patch.object(drop_guard, "mysql_command", return_value=self.command), \
-                self.assertRaises(trial_import.TrialError) as ctx:
-            trial_import._load_dump(self.command, "trial", plain)
-        self.assertIn("gzip failed while loading", str(ctx.exception))
+        self.assertIn("dump: could not decompress it", text)
+        self.assertIn("dropped trial", text)
+
+    def test_the_server_schema_list_feeds_the_scan_and_the_scratch_schema_is_excluded(self):
+        a = self.write("rev_a.sql", "DELETE FROM trial.t;\nDELETE FROM mysql.t;\n")
+        code, text = self.run_main([str(self.dump), "--replace"], [a], exists="trial\nmysql\n")
+        self.assertEqual(code, 1)
+        self.assertIn("rev_a.sql: line 2: refusing a qualified name of another schema", text)  # line 1 (trial.) passes
+
+    def test_the_load_is_a_single_scanned_pass_and_checks_the_client_status(self):
+        big = self.tmp / "big.sql.gz"
+        big.write_bytes(gzip.compress(b"INSERT INTO `t` VALUES (1);\n" * 200))
+        trial_import._load_dump(self.command, "trial", big, {"acore_world"}, block=300)
+        self.assertEqual(len(self.calls()), 1)
+        bad = self.tmp / "bad2.sql.gz"
+        bad.write_bytes(gzip.compress(b"SELECT 1;\n" * 100 + b"BOOM;\n"))
+        with mock.patch.dict("os.environ", {"FAKE_FAIL": "BOOM"}), self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import._load_dump([*self.command, "-psecretpw"], "trial", bad, set(), block=200)
+        self.assertIn("dump: FAILED: ERROR 1064 *** broke on BOOM", str(ctx.exception))
+        split = self.tmp / "split.sql.gz"
+        split.write_bytes(gzip.compress(b"SELECT 1;\n" * 30 + b"DROP\nDATABASE acore_world;\n"))
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import._load_dump(self.command, "trial", split, {"acore_world"}, block=40)
+        self.assertIn("refusing CREATE/ALTER/DROP DATABASE", str(ctx.exception))
+
+
+class FilesToApplyEdgeTest(TmpCase):
+    def test_a_rename_uses_the_first_name_per_hash_and_archived_files_block_it(self):
+        moved = self.write("2026_12_01_00.sql")
+        applied = {"b_old.sql": sha(TEXT.encode()), "a_old.sql": sha(TEXT.encode())}
+        _todo, _c, renames = trial_import.files_to_apply([moved], [], applied)
+        self.assertEqual(renames, {moved: "a_old.sql"})  # DBUpdater keeps the first name inserted per hash
+        todo, _c, renames = trial_import.files_to_apply([moved], [], applied, archived={"a_old.sql"})
+        self.assertEqual((todo, renames), ([moved], {}))  # the old file still exists (archived): a new file
+
+    def test_module_dirs_match_the_bare_database_name(self):
+        modules = self.tmp / "modules"
+        sql = modules / "mod-x" / "data" / "sql"
+        files = {db: self.write(f"{db}.sql", TEXT, sql / d) for db, d in
+                 (("world", "world"), ("characters", "characters"), ("auth", "db-auth"), ("world2", "db_world"))}
+        with mock.patch.object(update_hash.trainer_state, "MODULES_DIR", modules):
+            self.assertEqual({p.name for p in update_hash.module_files("world")}, {"world.sql", "world2.sql"})
+            self.assertEqual(update_hash.module_files("characters"), [files["characters"]])
+            self.assertEqual(update_hash.module_files("auth"), [files["auth"]])
+            world = update_hash.trainer_state.module_sql_files()
+            self.assertEqual({p.name for p in world}, {"world.sql", "world2.sql"})
 
 
 if __name__ == "__main__":
