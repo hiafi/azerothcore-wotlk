@@ -58,7 +58,7 @@ from pathlib import Path
 from lib import dbcfile, dbcfmt
 from lib.sql_out import _table_block
 from patch_priest_vfx_models import DBC_DIR, NOFIELD, _kit_row, _merge, _row, model_path
-from patch_rogue_vfx_models import ASCENSION_DATA, SPELLS_DIR, _extract_one
+from patch_rogue_vfx_models import ASCENSION_DATA, NO_ATTACHMENT, SPELLS_DIR, _extract_one
 from patch_uldaman_vfx_models import _check_block, _flat_model_row, _same_row, _signed, _state_visual, _stock
 
 # Dire Maul blocks (ids.yaml `reservations: dire_maul:`).
@@ -66,7 +66,6 @@ VISUAL_BLOCK = {"start": 94000, "end": 94049}
 DISPLAY_BLOCK = {"start": 90980, "end": 90989}
 GODI_BLOCK = {"start": 90035, "end": 90039}
 SOUND_BLOCK = {"start": 90186, "end": 90190}
-NO_ATTACHMENT = 4294967295      # MissileAttachment "none" in the client file (signed in the SQL)
 EXTRA_DIR = SPELLS_DIR.parent / "EXTRA"
 
 # --- SpellVisual ids (SpellVisual = Kit = EffectName number where they have them) ---
