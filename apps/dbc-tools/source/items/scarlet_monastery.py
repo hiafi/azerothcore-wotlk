@@ -33,7 +33,8 @@ models an existing shape, name order as below, stat types in parentheses):
 **Kept stock effects**: Ravager's Chance on hit (Bladestorm 9632, `keep_spells=True`: its only slot). The Dog
 Whistle's Use (9515) is named with `spells=` instead: the stock row carries `spellcharges -3` (a consumable that is
 used up) and the trinket must not be, so the slot is rewritten with a 2 minute cooldown (designer ruling A3,
-2026-11-20; stock 10 minutes), the stock 1 minute category cooldown (24) and no charges. Every other stock spell slot (Loksey's Training Stick Attack Power 14049, Gauntlets of Divinity Attack Power 15807, Branded Leather
+2026-11-20; stock 10 minutes), the stock 1 minute category cooldown (24) and no charges. Every other stock spell
+slot (Loksey's Training Stick Attack Power 14049, Gauntlets of Divinity Attack Power 15807, Branded Leather
 Bracers' flat slot) folds into the budget (`absorbed_spell_slots`), as the list's stats-only lines ask. The stock
 spells are the same on every tier (they are not declared in source/items, so they cannot scale); each effect item pays
 0.7 of the budget (docs/archive/itemization-changes.md section 3), the default for an item with an effect.

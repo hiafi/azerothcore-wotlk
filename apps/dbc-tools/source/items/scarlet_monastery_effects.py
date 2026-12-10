@@ -21,8 +21,9 @@ scarlet_monastery_hard_mode_effects.py, this file takes 212024-212027, 212028-21
                              would not kill, or that the unit's other absorbs would stop, passes untouched.
   212025  Vigil's Mercy      the heal: spell power potency 98 (heal, T 1.5 sec).
   212026  Deadman's Hand     Use (2 min, off the GCD): 10 sec on the wearer, PROC_TRIGGER_SPELL. A melee attack taken
-                             (auto attack or melee-class ability) that lands (normal, critical, blocked or absorbed),
-                             100%, casts 212027 on the attacker. Pure data.
+                             (auto attack or melee-class ability, triggered ones included) that lands (normal,
+                             critical, partly or fully blocked, or absorbed), 100%, casts 212027 on the attacker.
+                             Pure data.
   212027  Deadman's Chill    the debuff on the attacker: melee attack speed -20% (MOD_MELEE_HASTE, the Thunder Clap
                              aura) for 8 sec; a new hit refreshes it.
 
@@ -40,7 +41,9 @@ type, and its damage class is NONE, so it never misses or is resisted (Unit::Spe
 (a frost elemental) is still immune to it. MOD_MELEE_HASTE is the aura Thunder Clap uses, but the chill is not in
 Thunder Clap's spell group, so the two multiply (a Thunder Clap at -10% and the chill make about -28%). Two wearers'
 chills on one attacker multiply too (one aura per caster). The proc row takes melee hits only (0x28), so only a unit
-striking the wearer in melee is chilled, and it is in combat with the wearer by then.
+striking the wearer in melee is chilled, and it is in combat with the wearer by then. TRIGGERED_CAN_PROC: a boss's
+melee ability cast as a triggered spell counts too. No loop: the chill deals no damage and carries
+SUPPRESS_CASTER_PROCS.
 
 **Deadman's Hand sizing** (the same method, against the tank targets: about 750 DPS and 80 sec survival): the 0.7
 discount takes about 11 stat points, about 1.1% of the tank's survival. 20% slower swings cut the melee damage of a
@@ -79,11 +82,13 @@ _ICON_DIVINE_HYMN = 3209        # Divine Hymn 64843
 _PROC_FLAG_TAKEN_MELEE_AUTO_ATTACK = 0x00000008
 _PROC_FLAG_TAKEN_SPELL_MELEE_DMG_CLASS = 0x00000020
 _PROC_SPELL_TYPE_MASK_ALL = 0x7
-_PROC_HIT_NORMAL = 0x1          # a blocked, glancing or crushing hit is normal too (DamageInfo)
+_PROC_HIT_NORMAL = 0x1          # a partly blocked, glancing or crushing hit is normal too (DamageInfo)
 _PROC_HIT_CRITICAL = 0x2
+_PROC_HIT_BLOCK = 0x40          # partial or full block: a fully blocked hit carries no NORMAL, but it still struck
 _PROC_HIT_ABSORB = 0x400        # partial or full absorb: a hit a shield soaked still struck
+_PROC_ATTR_TRIGGERED_CAN_PROC = 0x2     # a boss's melee ability cast as a triggered spell counts too
 _MELEE_TAKEN = _PROC_FLAG_TAKEN_MELEE_AUTO_ATTACK | _PROC_FLAG_TAKEN_SPELL_MELEE_DMG_CLASS    # 0x28
-_STRUCK = _PROC_HIT_NORMAL | _PROC_HIT_CRITICAL | _PROC_HIT_ABSORB                          # 0x403
+_STRUCK = _PROC_HIT_NORMAL | _PROC_HIT_CRITICAL | _PROC_HIT_BLOCK | _PROC_HIT_ABSORB        # 0x443
 
 # Deadman's Hand looks: stock Freeze 27868 (the stock Equip's root; icon 35), Chilled 6136 (SV 675), Frost Armor 168
 # (SV 124).
@@ -200,8 +205,9 @@ deadmans_hand_212026 = spell(
     notes='Scarlet Monastery list, Deadman\'s Hand (Arcanist Doan, trinket, no primary), the Use (tank trinket '
           'effects, user pick A; replaces the stock Equip 27867): 2 min cooldown, off the GCD (StartRecoveryCategory '
           '0), a visible 10 s buff on the wearer, PROC_TRIGGER_SPELL. spell_proc: melee attacks taken (auto attacks '
-          'and melee-class abilities, 0x28), every spell type, no phase mask (TAKEN flags ignore it), hit mask '
-          'normal, critical or absorb (a blocked hit is normal; a dodge, parry or miss never struck), 100%, no '
+          'and melee-class abilities, 0x28, triggered ones included: TRIGGERED_CAN_PROC), every spell type, no '
+          'phase mask (TAKEN flags ignore it), hit mask normal, critical, block or absorb (a partly blocked hit is '
+          'normal, a fully blocked one carries only block; a dodge, parry or miss never struck), 100%, no '
           'internal cooldown (each hit refreshes the chill); the engine casts 212027 at the proc target, which for a '
           'hit taken is the attacker. Item auras get no Proc Chance. A positive aura on the caster, so the bots\' '
           '"use trinket" action presses it. One spell for every tier (no scale). SUPPRESS_CASTER_PROCS. Pure data. '
@@ -212,4 +218,4 @@ deadmans_hand_212026 = spell(
                        AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )
 procs_on(deadmans_hand_212026, proc_flags=_MELEE_TAKEN, spell_type_mask=_PROC_SPELL_TYPE_MASK_ALL, hit_mask=_STRUCK,
-         chance=100.0)
+         attributes_mask=_PROC_ATTR_TRIGGERED_CAN_PROC, chance=100.0)

@@ -1,18 +1,22 @@
 """
 The tank trinket effects (tank trinket effects stage 1, 2026-12-10; .agents/plans/tank-trinket-effects/, user pick A
 for all three): Ringside Bell (source/items/gnomeregan_effects.py, scripted in modules/mod-dungeon-bosses
-src/TankTrinkets/tank_trinkets.cpp, ids mirrored in TankTrinketsLogic.h), Heart of the Scale (blackrock_spire_effects.py)
-and Deadman's Hand (scarlet_monastery_effects.py), both pure data.
+src/TankTrinkets/tank_trinkets.cpp, ids mirrored in TankTrinketsLogic.h), Heart of the Scale
+(blackrock_spire_effects.py) and Deadman's Hand (scarlet_monastery_effects.py), both pure data.
 
 Checks:
   - the ids sit in their dungeons' `<dungeon>_items` reservations; the C++ header names the bell's ids; the one
     scripted_by() name is a script tank_trinkets.cpp registers, and the loader calls it;
   - each effect's item carries it with the right trigger and scale, and no item keeps its stock spell;
-  - the proc rows: the bell's any-damage-taken row counts triggered hits; the two Uses take landed melee hits only;
+  - the proc rows: every row counts triggered hits; the bell's takes any damage, the two Uses landed melee hits only
+    (blocked and absorbed ones included);
   - the numbers: the 35% threshold, the shield's base potency and the 60 sec lockout; the burn's base potency with no
     spell power or attack power coefficient (user rule 2026-12-10), the armor, the 12 sec and 2 min; the chill's -20%
-    for 8 sec, no mechanic, no dispel type, damage class NONE;
-  - payouts never proc, the lockout has NO_IMMUNITIES, the tooltips show every number, the lints pass.
+    for 8 sec, no mechanic, no dispel type, damage class NONE; the burn never misses (ALWAYS_HIT);
+  - the tier copies: what scales (shield, burn, armor) and what stays (the 35% threshold, rebase exempt, DefenseType,
+    ALWAYS_HIT), and the lockout is in no copy family;
+  - payouts never proc, the lockout has NO_IMMUNITIES, the tooltips show every number (the Hand's rendered), the
+    lints pass.
 
 Run directly:
 
@@ -63,9 +67,10 @@ HEADER_IDS = {"SPELL_RINGSIDE_BELL": BELL, "SPELL_SAVED_BY_THE_BELL": SAVED, "SP
 
 TAKEN_DAMAGE = 0x00100000
 MELEE_TAKEN = 0x28              # TAKEN_MELEE_AUTO_ATTACK | TAKEN_SPELL_MELEE_DMG_CLASS
-STRUCK = 0x403                  # PROC_HIT_NORMAL | PROC_HIT_CRITICAL | PROC_HIT_ABSORB
+STRUCK = 0x443                  # PROC_HIT_NORMAL | PROC_HIT_CRITICAL | PROC_HIT_BLOCK | PROC_HIT_ABSORB
 TRIGGERED_CAN_PROC = 0x2
 SUPPRESS_CASTER_PROCS = 0x00010000
+ALWAYS_HIT = 0x00040000
 PASSIVE = 0x40
 NO_IMMUNITIES = 0x20000000
 AURA_IS_DEBUFF = 0x04000000
@@ -76,6 +81,16 @@ PROC_TRIGGER_SPELL = 42
 SCHOOL_ABSORB = 69
 MOD_RESISTANCE = 22
 MOD_MELEE_HASTE = 138
+
+# tier: (item level, quality, the Bell's ratio, the Heart's ratio, the Heart's armor); the Heroic 66 Epic tier is the
+# reference (ratio 1, declared values). The Bell's normal tier is 34 Rare, the Heart's 61 Rare.
+TIERS = {
+    "normal": (None, 3, 0.3115, 0.8481, 848),
+    "empowered_1": (76, 4, 1.0962, 1.0962, 1096),
+    "empowered_2": (86, 4, 1.1346, 1.1346, 1135),
+    "empowered_3": (96, 4, 1.2308, 1.2308, 1231),
+}
+NORMAL_ILVL = {BELL: 34, SCALES: 61}
 
 
 def _load(path: Path):
@@ -162,8 +177,9 @@ class TankTrinketEffectsTest(unittest.TestCase):
 
     def test_proc_rows(self):
         self.assertEqual(self._proc(BELL), (TAKEN_DAMAGE, 0, 0, 0, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
-        self.assertEqual(self._proc(SCALES), (MELEE_TAKEN, 0x7, 0, STRUCK, 0, 100.0, 0, 0, 0))
-        self.assertEqual(self._proc(HAND), (MELEE_TAKEN, 0x7, 0, STRUCK, 0, 100.0, 0, 0, 0))
+        # a boss's triggered melee ability counts too (review finding 4); a fully blocked hit counts (finding 5)
+        self.assertEqual(self._proc(SCALES), (MELEE_TAKEN, 0x7, 0, STRUCK, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
+        self.assertEqual(self._proc(HAND), (MELEE_TAKEN, 0x7, 0, STRUCK, TRIGGERED_CAN_PROC, 100.0, 0, 0, 0))
         self.assertEqual(set(self.procs) & ALL, {BELL, SCALES, HAND})
 
     def test_lints_on_the_declarations(self):
@@ -208,7 +224,8 @@ class TankTrinketEffectsTest(unittest.TestCase):
         self.assertEqual((self._effect(SCALES, 1)["apply_aura"], self._declared(SCALES).trigger_spell),
                          (PROC_TRIGGER_SPELL, BURN))
         armor = self._effect(SCALES, 2)
-        self.assertEqual((armor["apply_aura"], armor["misc_value"], armor["base_points"] + 1), (MOD_RESISTANCE, 1, 1000))
+        self.assertEqual((armor["apply_aura"], armor["misc_value"], armor["base_points"] + 1),
+                         (MOD_RESISTANCE, 1, 1000))
         burn = self._effect(BURN, 1)
         self.assertEqual(burn["type"], SCHOOL_DAMAGE)
         # user rule 2026-12-10: base potency only, so the fire damage is a flat number per item level tier
@@ -218,6 +235,8 @@ class TankTrinketEffectsTest(unittest.TestCase):
         self.assertEqual(self._raw(BURN)["EffectBonusMultiplier_1"], 0.0)   # no spell power coefficient
         self.assertNotIn(BURN, self.bonus)                                   # no spell_bonus_data row (no AP)
         self.assertEqual(int(self._raw(BURN)["DefenseType"]), 1)             # done-% mods and crit apply
+        # never misses, so the flat number holds against a level 63 boss (review finding 3); immunity still applies
+        self.assertTrue(int(self._raw(BURN)["AttributesEx3"]) & ALWAYS_HIT)
         # 40 base potency is 107 on average at level 60, rebase exempt (a = 1), direct: the baked minimum is / 1.05
         resolved = potency.PotencyEffect(base_potency=40.0, kind=potency.KIND_DIRECT, rebase_exempt=True)
         self.assertAlmostEqual(potency.resolve(resolved, spell_level=1).level60_value * potency.DIRECT_MIN_DIVISOR,
@@ -235,7 +254,86 @@ class TankTrinketEffectsTest(unittest.TestCase):
         # it must work on bosses: no mechanic, no dispel type, damage class NONE (never misses)
         self.assertEqual(int(self.spells[CHILL].get("dispel") or 0), 0)
         self.assertEqual(int(self._raw(CHILL).get("DefenseType", 0)), 0)
-        self.assertIn("20% slower", self._description(HAND).replace("$212027s1%", "20% slower"))
+        self.assertEqual(self._render(HAND, "Description_Lang_enUS"),
+                         "For 10 sec, enemies that strike you in melee are chilled, attacking 20% slower for 8 sec.")
+        self.assertEqual(self._render(CHILL, "Description_Lang_enUS"), "Melee attack speed slowed by 20%.")
+
+    def _render(self, spell_id: int, key: str) -> str:
+        """The client's rendering of $s / $d tokens (own spell or $<id>), from the declared entries: $sN is
+        |BasePoints + 1| (the client prints a slow's magnitude), $d the duration in seconds."""
+        def sub(m):
+            ref = int(m.group(1)) if m.group(1) else spell_id
+            self.assertIn(ref, self.spells, m.group(0))
+            entry = self.spells[ref]
+            if m.group(2) == "d":
+                return f"{entry['duration_ms'] // 1000} sec"
+            effect = entry[f"effect{m.group(3)}"]
+            self.assertLessEqual(int(effect.get("die_sides") or 0), 1, m.group(0))      # a single value
+            return str(abs(int(effect["base_points"]) + 1))
+
+        text = re.sub(r"\$(\d*)(?:(d)|s(\d))", sub, self._raw(spell_id)[key])
+        self.assertNotIn("$", text)
+        return text
+
+    # --- tier copies ---------------------------------------------------------------------------------------------
+
+    def test_tier_copies(self):
+        """What the generator's copies scale and keep (review: test gaps): the shield, the burn's base potency and the
+        armor grow by the tier's ratio; the 35% threshold, rebase exempt, DefenseType, ALWAYS_HIT, the durations and
+        the trigger (remapped to the tier's burn) stay; Ringing Ears is in no copy family, so one lockout serves every
+        tier, and the script casts it by its base id."""
+        from lib import item_spell_copies  # noqa: PLC0415
+
+        spells = [{**entry, "_source_class": item_spell_copies.SOURCE_CLASS}
+                  for reg in self.regs.values() for entry in reg.spells]
+        linked = [row for reg in self.regs.values() for row in reg.linked_spells]
+        index = item_spell_copies.SpellIndex.build({"spells": spells, "linked_spells": linked})
+        self.assertEqual(index.family(BELL), [BELL, SAVED])
+        self.assertEqual(index.family(SCALES), [SCALES, BURN])
+        self.assertNotIn(RINGING_EARS, index.family(SAVED))
+        script = self.source.split("class spell_gnomer_item_ringside_bell ", 1)[1].split("\n};\n", 1)[0]
+        self.assertNotIn("Resolve(GetSpellInfo()->Id, SPELL_RINGING_EARS)", script)
+        self.assertIn("SPELL_RINGING_EARS", script)
+        self._assert_generator_ratios(item_spell_copies)
+        remap = {spell_id: 900000 + spell_id % 1000 for spell_id in ALL}
+        for tier, (_, _, bell_ratio, heart_ratio, armor) in TIERS.items():
+            copies = item_spell_copies.build_copies(index, index.family(BELL), remap, bell_ratio, "test")
+            copies.update(item_spell_copies.build_copies(index, index.family(SCALES), remap, heart_ratio, "test"))
+            self.assertEqual(copies[BELL].effects[0].base_points + 1, 35, tier)               # the threshold stays
+            shield = copies[SAVED].effects[0]
+            self.assertAlmostEqual(shield.base_potency, 100.0 * bell_ratio, msg=tier)
+            self.assertTrue(shield.rebase_exempt, tier)
+            self.assertEqual(copies[SAVED].duration_ms, 10000, tier)
+            self.assertEqual(copies[SCALES].effects[1].base_points + 1, armor, tier)
+            self.assertEqual(copies[SCALES].effects[0].trigger_spell, remap[BURN], tier)    # its own tier's burn
+            self.assertEqual(copies[SCALES].duration_ms, 12000, tier)
+            burn = copies[BURN].effects[0]
+            self.assertAlmostEqual(burn.base_potency, 40.0 * heart_ratio, msg=tier)
+            self.assertEqual((burn.sp_potency, burn.ap_potency), (0.0, 0.0), tier)            # still base potency only
+            self.assertTrue(burn.rebase_exempt, tier)
+            raw = copies[BURN].raw_overrides
+            self.assertEqual(int(raw["DefenseType"]), 1, tier)
+            self.assertTrue(int(raw["AttributesEx3"]) & ALWAYS_HIT, tier)
+            self.assertTrue(int(raw["AttributesEx3"]) & SUPPRESS_CASTER_PROCS, tier)
+
+    def _assert_generator_ratios(self, copies_lib):
+        """The ratios above are the generator's own on the replayed itemization tables (skipped on a bare checkout)."""
+        from lib import item_variants  # noqa: PLC0415
+
+        try:
+            tables, _ = item_variants.load_itemization_tables()
+        except Exception:  # noqa: BLE001 - the replay needs the repo's SQL; the literals above still pin the copies
+            return
+        trinket, epic = 12, 4
+        reference = item_variants.ResolvedTier("k", "a", "a", 1, False, 66, epic, 60, False, None, {}, {})
+
+        def ratio(ilvl, quality):
+            other = item_variants.ResolvedTier("k", "b", "b", 0, False, ilvl, quality, 60, False, None, {}, {})
+            return copies_lib.tier_ratio(tables, reference, other, trinket)
+
+        for tier, (ilvl, quality, bell_ratio, heart_ratio, _) in TIERS.items():
+            self.assertEqual(ratio(ilvl or NORMAL_ILVL[BELL], quality), bell_ratio, tier)
+            self.assertEqual(ratio(ilvl or NORMAL_ILVL[SCALES], quality), heart_ratio, tier)
 
     # --- rules every effect follows ------------------------------------------------------------------------------
 
