@@ -77,10 +77,15 @@ Dungeon and class work writes with `--scope <name>` (source/scopes.yaml); a plai
 is done last, right before a merge or deploy. Every write run (full, scoped, `--only items`) runs the drop guard
 first; it judges that run against what is live and deployed now, so revs already written are checked again right
 before db-import with `python3 apps/dbc-tools/check_pending.py`.
-It also lists pending files already applied live whose sha1 differs from `updates.hash` ("RE-APPLY (hash changed)":
-db-import re-runs them whole). `python3 apps/dbc-tools/trial_import.py --list` shows the files a db-import would run
-(unapplied plus hash-changed); `trial_import.py <world dump .sql.gz> [--schema NAME] [--keep]` applies them to a
-scratch schema (default `trial`) of a dump.
+It also lists pending, custom and module files already applied live whose sha1 differs from `updates.hash`
+("RE-APPLY (hash changed)": db-import re-runs them whole; a module file only after the next image rebuild) and judges
+a changed world file with the unapplied ones; a changed characters or auth file exits 1 ("needs manual review").
+`python3 apps/dbc-tools/trial_import.py --list` shows the files a db-import would run: the released files and the
+pending/custom/module ones, unapplied or hash-changed, minus renames (an unapplied name whose hash matches an applied
+row whose file is gone). `trial_import.py <world dump .sql.gz> [--schema NAME] [--keep] [--replace]` applies them to a
+scratch schema (default `trial`) of a single-database dump; it refuses an existing schema without `--replace`, and a
+dump or file with `USE`, `CREATE/DROP DATABASE` or a live-schema qualified name. A worktree's `modules/` holds fewer
+module dirs than the main checkout, so it lists fewer module files than db-import sees.
 
 Flags: `--no-prune`, `--check`, `--check --class NAME` (refused without `--check`), `--only items` (see
 `.agents/docs/systems/dbc-tools.md`; needs a deployed patch-Z, works with `--check`), `--no-cache`, `--rebuild-cache`,

@@ -27,10 +27,16 @@ written. Exit 0 ok, 1 refused, 2 no DB command / DB error. `--allow-drop` report
 
 A pending file whose name IS applied but whose sha1 differs from the live `updates.hash` is listed too, marked
 "RE-APPLY (hash changed)": DBUpdater re-applies it whole at the next import ("Reapplying update ... (it changed)"),
-which a name-only judgment misses (lib/update_hash.py; the 2026-12-09 `rev_crafting_c7_retire.sql`). Tested for the
-pending and custom files of the world, characters and auth databases (each against its own `updates` table); module
-SQL is excluded (db-import mounts only ./data). Informational: those files are listed, not judged by the drop and
-rewrite checks above, and they do not change the exit code.
+which a name-only judgment misses (lib/update_hash.py; the 2026-12-09 `rev_crafting_c7_retire.sql`). The hash is compared
+exactly as DBUpdater does (a lowercase live hash counts as changed). Tested for the pending, custom and module files of
+the world, characters and auth databases, each against its own `updates` table; a module file is labeled "module:
+re-applies after the next image rebuild" (db-import has the modules COPYed into its image).
+
+A hash-changed WORLD file is judged with the unapplied ones, through the same drop and rewrite checks (it runs whole,
+DELETEs included), and is not counted as a writer of the live rows: they hold its earlier content, which this checkout
+no longer has, so a row only the earlier version wrote reads as "no SQL file of this checkout wrote it" (pass
+--allow-drop after checking by hand). The characters and auth databases have no guarded tables: a hash-changed file
+there is listed and the run exits 1 ("RE-APPLY needs manual review"), `--allow-drop` exits 0.
 
 Known limit: a rev written by a stale checkout *after* the other branch's row went live, deleting it, is judged like a
 deliberate removal here (a later name than the row's writer); generate.py's write-time guard catches that case when
@@ -55,16 +61,19 @@ def _shown(ids) -> str:
     return ", ".join(map(str, ids[:20])) + (" ..." if len(ids) > 20 else "")
 
 
-def _report_hash_changes(command, world_applied, pending_dir: Path, default_dirs: bool, hashes_reader, out) -> None:
-    """Lists the pending files of each database whose applied name carries a different hash (RE-APPLY lines).
+def _report_hash_changes(command, world_applied, pending_dir: Path, default_dirs: bool, hashes_reader, out
+                         ) -> tuple[list[update_hash.HashChange], list[update_hash.HashChange]]:
+    """Lists the pending files of each database whose applied name carries a different hash (RE-APPLY lines) and
+    returns `(world changes, characters and auth changes)`.
 
     `world_applied` is the world `updates` map (`{name: hash}`) already read, or a plain set of names (no hashes:
     nothing to test). The characters and auth tables are read through `hashes_reader(db)` and only for the repository's
     own pending dirs (`default_dirs`); a table that cannot be read is a WARNING, not a stop."""
-    changes: list[update_hash.HashChange] = []
+    world: list[update_hash.HashChange] = []
+    other: list[update_hash.HashChange] = []
     tested = ["world"] if isinstance(world_applied, dict) else []
     if isinstance(world_applied, dict):
-        changes += update_hash.changed(update_hash.pending_files("world", pending_dir), world_applied, "world")
+        world = update_hash.changed(update_hash.pending_files("world", pending_dir), world_applied, "world")
     if default_dirs:
         for db in ("characters", "auth"):
             files = update_hash.pending_files(db)
@@ -77,14 +86,25 @@ def _report_hash_changes(command, world_applied, pending_dir: Path, default_dirs
                     f"{error}")
                 continue
             tested.append(db)
-            changes += update_hash.changed(files, applied, db)
-    for change in changes:
+            other += update_hash.changed(files, applied, db)
+    for change in [*world, *other]:
         out(change.line())
-    if changes:
-        out(f"check-pending: {len(changes)} pending file(s) RE-APPLY (hash changed): the import runs each whole "
-            "(a deploy must cover them; not judged by the drop and rewrite checks)")
-    elif tested:
+    if world:
+        out(f"check-pending: {len(world)} world file(s) RE-APPLY (hash changed): judged below with the unapplied ones")
+    if not world and not other and tested:
         out(f"check-pending: no applied pending file changed hash ({', '.join(tested)})")
+    return world, other
+
+
+def _manual_review(changes, allow: bool, out) -> int:
+    """Characters / auth files that re-apply: no guarded tables there, so nothing judges them; stop the exit-code-only
+    consumers (exit 1) unless `--allow-drop`."""
+    out(f"ERROR: check-pending: RE-APPLY needs manual review: {len(changes)} characters/auth file(s) re-run whole at "
+        "import and the drop guard covers world tables only")
+    if allow:
+        out("WARNING: check-pending: --allow-drop, exiting 0 anyway")
+        return 0
+    return 1
 
 
 def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_guard.live_ids,
@@ -102,15 +122,21 @@ def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_
         # name -> hash (live) or, from a reader that only knows names, a set (the hash test is skipped)
         applied_hashes = applied_reader() if applied_reader is not None else update_hash.read_applied(command, "world")
         applied = set(applied_hashes)
-        _report_hash_changes(command, applied_hashes, pending_dir, "--pending-dir" not in argv, hashes_reader, out)
+        reapply, reapply_other = _report_hash_changes(
+            command, applied_hashes, pending_dir, "--pending-dir" not in argv, hashes_reader, out)
+        reapply_paths = {c.path for c in reapply}
         all_files = trainer_state.update_files(pending_dir=pending_dir)
         second = trainer_state.second_pass_files(pending_dir=pending_dir)
-        unapplied = [p for p in second if p.name not in applied]
+        new = [p for p in second if p.name not in applied]
+        unapplied = [p for p in second if p.name not in applied or p in reapply_paths]  # a re-applied file runs whole
         if not unapplied:
+            if reapply_other:
+                return _manual_review(reapply_other, allow, out)
             out("check-pending: every pending file is applied live, nothing to check")
             return 0
-        out(f"check-pending: {len(unapplied)} pending file(s) not applied live: "
-            f"{', '.join(p.name for p in unapplied[:10])}{' ...' if len(unapplied) > 10 else ''}")
+        if new:
+            out(f"check-pending: {len(new)} pending file(s) not applied live: "
+                f"{', '.join(p.name for p in new[:10])}{' ...' if len(new) > 10 else ''}")
         live = live_reader(command, list(drop_guard.GUARDED_TABLES), ids_cfg)
         texts = {p: p.read_text(encoding="utf-8") for p in unapplied}
         combined = "\n".join(texts.values())
@@ -184,11 +210,13 @@ def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_
             out(f"note: check-pending: {table}: updating {len(own)} live row(s): {_shown(own)}")
     if not problems:
         out("check-pending: ok, no unapplied pending file deletes or reverts another branch's live custom row")
-        return 0
+        return _manual_review(reapply_other, allow, out) if reapply_other else 0
     for (table, what, reason, rev, writer), ids in sorted(problems.items()):
         if reason == "unknown":
+            again = " (a re-applied file: its earlier version, which wrote the live rows, is not counted)" \
+                if rev in {p.name for p in reapply_paths} else ""
             out(f"ERROR: check-pending: {rev}: {table}: {len(ids)} live row(s) {what} that no SQL file of this "
-                f"checkout wrote: {_shown(ids)}")
+                f"checkout wrote{again}: {_shown(ids)}")
         else:
             out(f"ERROR: check-pending: {rev}: {table}: {len(ids)} live row(s) {what}, written by {writer}, which is "
                 f"applied after {rev}: the rev predates them (a stale branch's rev): {_shown(ids)}")

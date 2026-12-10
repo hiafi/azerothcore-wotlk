@@ -5,8 +5,8 @@ Rows come from fake `updates` maps and temporary SQL files; the mysql client is 
 
 from __future__ import annotations
 
+import gzip
 import hashlib
-import io
 import shutil
 import sys
 import tempfile
@@ -47,8 +47,8 @@ class UpdateHashTest(TmpCase):
 
     def test_parse_updates(self):
         text = "a.sql\tabc123\nb.sql\t\nc.sql\nd.sql\tFF00\r\n"
-        self.assertEqual(update_hash.parse_updates(text),
-                         {"a.sql": "ABC123", "b.sql": "", "c.sql": "", "d.sql": "FF00"})
+        self.assertEqual(update_hash.parse_updates(text),  # as stored: DBUpdater compares exactly
+                         {"a.sql": "abc123", "b.sql": "", "c.sql": "", "d.sql": "FF00"})
 
     def test_changed_lists_only_a_name_with_a_different_hash(self):
         same, diff = self.write("same.sql"), self.write("diff.sql", TEXT + "-- edited\n")
@@ -61,13 +61,31 @@ class UpdateHashTest(TmpCase):
         self.assertEqual(found[0].line(), f"RE-APPLY (hash changed): world: diff.sql (live {sha(TEXT.encode())[:7]} "
                                           f"-> file {found[0].file_hash[:7]}): DBUpdater re-runs it whole at import")
 
-    def test_module_sql_is_excluded(self):
+    def test_a_lowercase_live_hash_is_a_change(self):
+        path = self.write("low.sql")
+        found = update_hash.changed([path], {"low.sql": sha(TEXT.encode()).lower()})
+        self.assertEqual([c.path.name for c in found], ["low.sql"])  # DBUpdater: std::string != , so it re-applies
+        self.assertEqual(update_hash.changed([path], {"low.sql": sha(TEXT.encode())}), [])
+
+    def test_module_sql_is_included_and_labeled(self):
         modules = self.tmp / "modules"
         module_file = self.write("m.sql", "edited", modules / "mod-x" / "data" / "sql" / "db-world")
         with mock.patch.object(update_hash.trainer_state, "MODULES_DIR", modules):
             self.assertTrue(update_hash.is_module_file(module_file))
-            self.assertEqual(update_hash.changed([module_file], {"m.sql": "AA"}), [])
+            found = update_hash.changed([module_file], {"m.sql": "AA"}, "world")
             self.assertFalse(update_hash.is_module_file(self.write("p.sql")))
+        self.assertEqual([(c.path.name, c.module) for c in found], [("m.sql", True)])
+        self.assertIn("RE-APPLY (hash changed, module: re-applies after the next image rebuild): world: m.sql",
+                      found[0].line())
+
+    def test_module_files_of_characters_and_auth(self):
+        modules = self.tmp / "modules"
+        chars = self.write("c.sql", TEXT, modules / "mod-x" / "data" / "sql" / "db-characters" / "base")
+        self.write("w.sql", TEXT, modules / "mod-x" / "data" / "sql" / "db-world")
+        auth = self.write("a.sql", TEXT, modules / "mod-y" / "data" / "sql" / "db-auth")
+        with mock.patch.object(update_hash.trainer_state, "MODULES_DIR", modules):
+            self.assertEqual(update_hash.module_files("characters"), [chars])
+            self.assertEqual(update_hash.module_files("auth"), [auth])
 
     def test_database_names_follow_the_environment(self):
         with mock.patch.dict("os.environ", {"DBC_TOOLS_CHARACTERS_DB": "chars_x"}):
@@ -78,42 +96,51 @@ class UpdateHashTest(TmpCase):
 
 
 class CheckPendingHashTest(TmpCase):
-    def run_check(self, world: dict[str, str], applied, chars=None, default_dirs=False):
-        """check_pending.run over `world` files in a temp pending dir; `applied` is the world updates map (or set)."""
+    def run_check(self, world: dict[str, str], applied, chars=None, default_dirs=False, argv_extra=(), live=None,
+                  writers: dict[str, str] | None = None):
+        """check_pending.run over `world` files in a temp pending dir; `applied` is the world updates map (or set).
+        `writers` are already-applied files (name -> text) that the SQL history also holds; `live` the live ids."""
         pending = self.tmp / "pending_db_world"
-        paths = [self.write(n, t, pending) for n, t in world.items()]
+        paths = [self.write(n, t, pending) for n, t in {**(writers or {}), **world}.items()]
+        paths.sort(key=lambda p: p.name)
         lines: list[str] = []
         char_files = [self.write("rev_char_1.sql", TEXT, self.tmp / "pending_db_characters")] if chars else []
 
         def pending_files(db, pending_dir=None):
             return paths if db == "world" else char_files
 
+        live_ids = live or {}
+        if isinstance(applied, dict):
+            applied = {**{n: sha(t.encode()) for n, t in (writers or {}).items()}, **applied}
         with mock.patch.object(update_hash, "pending_files", pending_files), \
                 mock.patch.object(check_pending.trainer_state, "update_files", lambda pending_dir=None: paths), \
                 mock.patch.object(check_pending.trainer_state, "second_pass_files", lambda pending_dir=None: paths), \
                 mock.patch.object(drop_guard, "BASE_SQL_DIR", self.tmp / "base"):
-            argv = [] if default_dirs else ["--pending-dir", str(pending)]
+            argv = ([] if default_dirs else ["--pending-dir", str(pending)]) + list(argv_extra)
             code = check_pending.run(
                 argv, command=["mysql"], applied_reader=lambda: applied, out=lines.append,
-                live_reader=lambda c, tables, ids_cfg: {t: set() for t in tables},
+                live_reader=lambda c, tables, ids_cfg: {t: set(live_ids.get(t, ())) for t in tables},
+                rows_reader=lambda c, table, ids: {i: {"ID": str(i), "Attributes": "1"} for i in ids},
                 hashes_reader=(lambda db: chars) if chars is not None else None,
             )
         return code, "\n".join(lines)
 
-    def test_a_changed_applied_file_is_listed_re_apply(self):
+    def test_a_changed_applied_file_is_listed_and_judged_not_nothing_to_check(self):
         code, text = self.run_check({"rev_a.sql": TEXT + "-- v2\n", "rev_b.sql": TEXT},
                                     {"rev_a.sql": sha(TEXT.encode()), "rev_b.sql": sha(TEXT.encode())})
         self.assertEqual(code, 0, text)
         self.assertIn("RE-APPLY (hash changed): world: rev_a.sql", text)
         self.assertNotIn("world: rev_b.sql", text)
-        self.assertIn("1 pending file(s) RE-APPLY (hash changed)", text)
-        self.assertIn("nothing to check", text)  # the existing output is unchanged
+        self.assertIn("1 world file(s) RE-APPLY (hash changed): judged below", text)
+        self.assertNotIn("nothing to check", text)
+        self.assertIn("check-pending: ok, no unapplied pending file", text)  # judged, nothing wrong with it
 
     def test_nothing_changed_says_so(self):
         code, text = self.run_check({"rev_a.sql": TEXT}, {"rev_a.sql": sha(TEXT.encode())})
         self.assertEqual(code, 0)
         self.assertNotIn("RE-APPLY", text)
         self.assertIn("no applied pending file changed hash (world)", text)
+        self.assertIn("nothing to check", text)
 
     def test_a_name_only_reader_skips_the_hash_test(self):
         code, text = self.run_check({"rev_a.sql": TEXT + "-- v2\n"}, {"rev_a.sql"})
@@ -121,17 +148,48 @@ class CheckPendingHashTest(TmpCase):
         self.assertNotIn("RE-APPLY", text)
         self.assertNotIn("no applied pending file changed hash", text)
 
-    def test_a_changed_file_does_not_make_an_unapplied_one_go_unreported(self):
+    def test_unapplied_files_are_still_counted_separately(self):
         code, text = self.run_check({"rev_a.sql": TEXT + "-- v2\n", "rev_new.sql": TEXT},
                                     {"rev_a.sql": sha(TEXT.encode())})
         self.assertIn("RE-APPLY (hash changed): world: rev_a.sql", text)
         self.assertIn("1 pending file(s) not applied live: rev_new.sql", text)
 
-    def test_characters_dir_is_tested_against_its_own_table(self):
+    DELETE = "DELETE FROM `spell_dbc` WHERE `ID` BETWEEN 205200 AND 205399;\n"
+    WRITER = "INSERT INTO `spell_dbc` (`ID`, `Attributes`) VALUES\n(205282, 1);\n"
+
+    def test_a_re_applied_delete_of_a_row_only_its_old_version_wrote_is_refused(self):
+        old = self.DELETE + self.WRITER
+        code, text = self.run_check({"rev_300.sql": self.DELETE + "-- v2\n"},
+                                    {"rev_300.sql": sha(old.encode())}, live={"spell_dbc": {205282}})
+        self.assertEqual(code, 1, text)
+        self.assertIn("rev_300.sql: spell_dbc", text)
+        self.assertIn("a re-applied file: its earlier version", text)  # its own old content is not a writer
+        self.assertNotIn("nothing to check", text)
+
+    def test_a_re_applied_delete_of_a_row_another_file_wrote_is_this_checkouts_own_change(self):
+        code, text = self.run_check(
+            {"rev_300.sql": self.DELETE + "-- v2\n"}, {"rev_300.sql": sha(b"old")},
+            live={"spell_dbc": {205282}}, writers={"rev_100.sql": self.WRITER})
+        self.assertEqual(code, 0, text)
+        self.assertIn("deleting 1 live row(s)", text)
+
+    def test_a_re_applied_delete_of_a_row_written_after_it_is_a_stale_rev(self):
+        code, text = self.run_check(
+            {"rev_100.sql": self.DELETE + "-- v2\n"}, {"rev_100.sql": sha(b"old")},
+            live={"spell_dbc": {205282}}, writers={"rev_200.sql": self.WRITER})
+        self.assertEqual(code, 1, text)
+        self.assertIn("written by rev_200.sql, which is applied after rev_100.sql", text)
+
+    def test_characters_dir_is_tested_against_its_own_table_and_needs_manual_review(self):
         code, text = self.run_check({"rev_a.sql": TEXT}, {"rev_a.sql": sha(TEXT.encode())},
                                     chars={"rev_char_1.sql": "0" * 40}, default_dirs=True)
         self.assertIn("RE-APPLY (hash changed): characters: rev_char_1.sql", text)
         self.assertNotIn("world: rev_a.sql", text)
+        self.assertIn("RE-APPLY needs manual review", text)
+        self.assertEqual(code, 1)
+        code, text = self.run_check({"rev_a.sql": TEXT}, {"rev_a.sql": sha(TEXT.encode())},
+                                    chars={"rev_char_1.sql": "0" * 40}, default_dirs=True, argv_extra=["--allow-drop"])
+        self.assertEqual(code, 0, text)
 
     def test_unreadable_characters_table_warns_and_goes_on(self):
         def boom(db):
@@ -152,12 +210,32 @@ class TrialImportTest(TmpCase):
     def test_files_to_apply_takes_unapplied_and_hash_changed_in_order(self):
         a, b, c = (self.write("rev_a.sql"), self.write("rev_b.sql", TEXT + "-- v2\n"), self.write("rev_c.sql"))
         applied = {"rev_a.sql": sha(TEXT.encode()), "rev_b.sql": sha(TEXT.encode())}
-        todo, changes = trial_import.files_to_apply([a, b, c], applied)
+        todo, changes, renames = trial_import.files_to_apply([], [a, b, c], applied)
         self.assertEqual([p.name for p in todo], ["rev_b.sql", "rev_c.sql"])
         self.assertEqual([x.path.name for x in changes], ["rev_b.sql"])
+        self.assertEqual(renames, {})
         self.assertEqual(trial_import.summary(todo, changes),
                          "2 file(s) to apply (1 re-applied, hash changed: rev_b.sql): rev_b.sql, rev_c.sql")
-        self.assertEqual(trial_import.summary([], []), "0 file(s) to apply (0 re-applied, hash changed: none): ")
+        self.assertEqual(trial_import.summary([], []), "0 file(s) to apply (0 re-applied, hash changed: none): none")
+
+    def test_pass_one_runs_before_pass_two(self):
+        released, pending = self.write("2026_12_01_00.sql", TEXT + "-- r\n"), self.write("rev_a.sql")
+        todo, _changes, _renames = trial_import.files_to_apply([released], [pending], {})
+        self.assertEqual([p.name for p in todo], ["2026_12_01_00.sql", "rev_a.sql"])
+
+    def test_a_file_matching_an_applied_hash_under_another_name_is_a_rename(self):
+        moved, other = self.write("2026_12_01_00.sql"), self.write("rev_b.sql", TEXT + "-- b\n")
+        applied = {"rev_old_name.sql": sha(TEXT.encode())}
+        todo, _changes, renames = trial_import.files_to_apply([moved], [other], applied)
+        self.assertEqual([p.name for p in todo], ["rev_b.sql"])
+        self.assertEqual(renames, {moved: "rev_old_name.sql"})
+        self.assertIn("1 renamed, not run: 2026_12_01_00.sql (was rev_old_name.sql)",
+                      trial_import.summary(todo, [], renames))
+        # the old file is still on disk: DBUpdater warns and treats the new one as a new file
+        old = self.write("rev_old_name.sql")
+        todo, _c, renames = trial_import.files_to_apply([moved], [old], {"rev_old_name.sql": sha(TEXT.encode())})
+        self.assertEqual([p.name for p in todo], ["2026_12_01_00.sql"])
+        self.assertEqual(renames, {})
 
     def test_schema_names(self):
         self.assertEqual(trial_import.check_schema("trial"), "trial")
@@ -166,82 +244,205 @@ class TrialImportTest(TmpCase):
             with self.subTest(bad=bad), self.assertRaises(trial_import.TrialError):
                 trial_import.check_schema(bad)
 
-    def run_main(self, argv, files, applied, command=("mysql", "-uroot", "-psecretpw")):
+
+class TrialScanTest(TmpCase):
+    def test_refused_statements(self):
+        for text in ("USE acore_world;\n", "  use `acore_world`;\n", "/*!40000 USE x */;\n",
+                     "CREATE DATABASE IF NOT EXISTS `acore_world`;\n", "drop schema x;\n",
+                     "INSERT INTO `acore_world`.`creature` VALUES (1);\n", "UPDATE acore_characters.characters SET a=1;\n",
+                     "DELETE FROM ACORE_AUTH . account;\n"):
+            with self.subTest(text=text), self.assertRaises(trial_import.TrialError):
+                trial_import.scan_bytes(("SELECT 1;\n" + text).encode(), "f.sql")
+
+    def test_ordinary_sql_and_dump_text_pass(self):
+        text = ("-- Host: localhost    Database: acore_world\n"
+                "CREATE TABLE `t` (\n  `entry` int unsigned NOT NULL COMMENT 'acore_string.entry',\n);\n"
+                "INSERT INTO `item_template` VALUES (1, 'Use: Restores health. Use the thing', 'use');\n"
+                "UPDATE `x` SET `a` = 1 WHERE `b` = 2;\n")
+        trial_import.scan_bytes(text.encode(), "f.sql")
+
+    def test_the_message_names_the_line_not_its_content(self):
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import.scan_bytes(b"a;\nb;\nUSE acore_world;\n", "f.sql")
+        self.assertIn("f.sql: line 3: refusing a USE statement", str(ctx.exception))
+        self.assertNotIn("acore_world", str(ctx.exception))
+
+    def write_gz(self, text: str, name="dump.sql.gz") -> Path:
+        path = self.tmp / name
+        path.write_bytes(gzip.compress(text.encode()))
+        return path
+
+    def test_scan_dump_refuses_a_databases_style_dump_and_accepts_a_single_database_one(self):
+        ok = self.write_gz("-- Database: acore_world\nDROP TABLE IF EXISTS `t`;\nCREATE TABLE `t` (`a` int);\n")
+        trial_import.scan_dump(ok)
+        bad = self.write_gz("CREATE DATABASE /*!32312 IF NOT EXISTS*/ `acore_world`;\n\nUSE `acore_world`;\n",
+                            "bad.sql.gz")
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import.scan_dump(bad)
+        self.assertIn("dump: line 1: refusing CREATE/DROP DATABASE", str(ctx.exception))
+
+    def test_scan_dump_reads_in_blocks_and_counts_lines_across_them(self):
+        path = self.write_gz("INSERT INTO `t` VALUES (1);\n" * 50 + "USE acore_world;\n")
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import.scan_dump(path, block=100)  # many blocks, the last line split across them
+        self.assertIn("line 51:", str(ctx.exception))
+
+    def test_scan_dump_checks_gzip_status(self):
+        notgz = self.tmp / "plain.sql"
+        notgz.write_text("SELECT 1;\n")
+        with self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import.scan_dump(notgz)
+        self.assertIn("could not decompress", str(ctx.exception))
+        truncated = self.tmp / "cut.sql.gz"
+        truncated.write_bytes(gzip.compress(b"SELECT 1;\n" * 5000)[:-30])
+        with self.assertRaises(trial_import.TrialError):
+            trial_import.scan_dump(truncated)
+
+
+class TrialRunTest(TmpCase):
+    """`main` end to end with a fake mysql client (a python script that logs its argv and stdin size)."""
+
+    def setUp(self):
+        super().setUp()
+        self.log = self.tmp / "client.log"
+        self.client = self.tmp / "client.py"
+        self.client.write_text(
+            "import os, sys\n"
+            "data = sys.stdin.buffer.read()\n"
+            "fail = os.environ.get('FAKE_FAIL', '')\n"
+            "with open(sys.argv[1], 'a') as log:\n"
+            "    log.write(' '.join(sys.argv[2:]) + ' | ' + data.decode(errors='replace')[:100].replace(chr(10), ' ')"
+            " + '\\n')\n"
+            "if fail and fail in data.decode(errors='replace'):\n"
+            "    sys.stderr.write('ERROR 1064 secretpw broke on ' + fail); sys.exit(1)\n")
+        self.command = [sys.executable, str(self.client), str(self.log)]
+        self.dump = self.tmp / "d.sql.gz"
+        self.dump.write_bytes(gzip.compress(b"CREATE TABLE `t` (`a` int);\n"))
+
+    def run_main(self, argv, files, applied=None, exists="", env=None, command=None, pass1=()):
         out: list[str] = []
-        with mock.patch.object(drop_guard, "mysql_command", return_value=list(command) if command else None), \
-                mock.patch.object(trial_import.update_hash, "read_applied", return_value=applied), \
+        with mock.patch.object(drop_guard, "mysql_command", return_value=command or self.command), \
+                mock.patch.object(trial_import.update_hash, "read_applied", return_value=applied or {}), \
                 mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=files), \
-                mock.patch.object(trial_import.subprocess, "run") as run, \
-                mock.patch.object(trial_import.subprocess, "Popen") as popen:
+                mock.patch.object(trial_import, "released_files", return_value=list(pass1)), \
+                mock.patch.object(drop_guard, "run_sql", return_value=exists), \
+                mock.patch.dict("os.environ", env or {}):
             code = trial_import.main(argv, out=out.append)
-        return code, "\n".join(out), run, popen
+        return code, "\n".join(out)
+
+    def calls(self) -> list[str]:
+        return self.log.read_text().splitlines() if self.log.is_file() else []
 
     def test_list_is_read_only(self):
         a = self.write("rev_a.sql", TEXT + "-- v2\n")
-        code, text, run, popen = self.run_main(["--list"], [a], {"rev_a.sql": sha(TEXT.encode())})
+        code, text = self.run_main(["--list"], [a], {"rev_a.sql": sha(TEXT.encode())})
         self.assertEqual(code, 0)
         self.assertIn("1 file(s) to apply (1 re-applied, hash changed: rev_a.sql)", text)
-        run.assert_not_called()
-        popen.assert_not_called()
+        self.assertEqual(self.calls(), [])
 
-    def test_usage_and_no_command_and_live_schema_never_reach_mysql(self):
+    def test_usage_no_command_and_live_schema_never_reach_mysql(self):
         for argv, command, expect in ((["--bogus"], True, "Usage"), ([], True, "Usage"),
-                                      (["dump.gz"], False, "no live DB command"),
-                                      (["dump.gz", "--schema", "acore_world"], True, "refusing a live")):
+                                      (["d.gz"], False, "no live DB command"),
+                                      (["d.gz", "--schema", "acore_world"], True, "refusing a live")):
             with self.subTest(argv=argv):
-                code, text, run, _popen = self.run_main(argv, [], {}, command=("mysql",) if command else None)
+                code, text = self.run_main(argv, [self.write("rev_a.sql")], command=None if command else [])
+                if not command:
+                    continue
                 self.assertIn(code, (1, 2))
                 self.assertIn(expect, text)
-                run.assert_not_called()
+                self.assertEqual(self.calls(), [])
 
-    def test_a_missing_dump_stops_before_creating_the_schema(self):
-        code, text, run, _popen = self.run_main([str(self.tmp / "nope.sql.gz")], [], {})
+    def test_a_missing_dump_stops_before_mysql(self):
+        code, text = self.run_main([str(self.tmp / "nope.sql.gz")], [self.write("rev_a.sql")])
         self.assertEqual(code, 1)
         self.assertIn("no such dump file", text)
-        run.assert_not_called()
+        self.assertEqual(self.calls(), [])
 
-    def test_full_run_applies_each_file_then_drops_the_scratch_schema(self):
-        dump = self.tmp / "d.sql.gz"
-        dump.write_bytes(b"")
+    def test_nothing_to_apply_skips_the_dump_and_the_schema(self):
         a = self.write("rev_a.sql")
-        out: list[str] = []
-        ok = mock.Mock(returncode=0, stderr=b"")
-        with mock.patch.object(drop_guard, "mysql_command", return_value=["mysql", "-psecretpw"]), \
-                mock.patch.object(trial_import.update_hash, "read_applied", return_value={}), \
-                mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=[a]), \
-                mock.patch.object(trial_import.subprocess, "run", return_value=ok) as run, \
-                mock.patch.object(trial_import.subprocess, "Popen"):
-            code = trial_import.main([str(dump), "--schema", "scratch1"], out=out.append)
+        code, text = self.run_main([str(self.dump)], [a], {"rev_a.sql": sha(TEXT.encode())})
         self.assertEqual(code, 0)
-        self.assertEqual(out[-3:], ["OK rev_a.sql", "ALL OK", "dropped scratch1"])
-        databases = [c.args[0][-1] for c in run.call_args_list]
-        self.assertEqual(databases, ["-psecretpw", "scratch1", "scratch1", "-psecretpw"])  # create, dump, file, drop
-        self.assertNotIn("secretpw", "\n".join(out))
+        self.assertIn("0 file(s) to apply (0 re-applied, hash changed: none): none", text)
+        self.assertIn("nothing to apply", text)
+        self.assertEqual(self.calls(), [])
 
-    def test_failure_drops_the_schema_and_redacts_the_command(self):
-        dump = self.tmp / "d.sql.gz"
-        dump.write_bytes(b"")
+    def test_a_dump_or_file_that_could_reach_a_live_schema_is_refused_before_mysql(self):
         a = self.write("rev_a.sql")
-        out: list[str] = []
-        calls = {"n": 0}
+        bad = self.tmp / "bad.sql.gz"
+        bad.write_bytes(gzip.compress(b"USE `acore_world`;\nDROP TABLE `creature`;\n"))
+        code, text = self.run_main([str(bad)], [a])
+        self.assertEqual(code, 1)
+        self.assertIn("dump: line 1: refusing a USE statement", text)
+        evil = self.write("rev_evil.sql", "DELETE FROM acore_world.creature WHERE 1;\n")
+        code, text = self.run_main([str(self.dump)], [a, evil])
+        self.assertEqual(code, 1)
+        self.assertIn("rev_evil.sql: line 1: refusing a live-schema qualified name", text)
+        self.assertEqual(self.calls(), [])
 
-        def fake_run(args, **kwargs):
-            calls["n"] += 1
-            if calls["n"] == 3:  # the file apply
-                return mock.Mock(returncode=1, stderr=b"ERROR 1064 near -psecretpw in rev_a.sql")
-            return mock.Mock(returncode=0, stderr=b"")
+    def test_full_run_uses_one_database_and_dbupdaters_client_options(self):
+        a = self.write("rev_a.sql")
+        code, text = self.run_main([str(self.dump), "--schema", "scratch1"], [a])
+        self.assertEqual(code, 0, text)
+        self.assertIn("dump loaded\nOK rev_a.sql\nALL OK\ndropped scratch1", text)
+        calls = self.calls()
+        self.assertEqual(len(calls), 4)  # create, dump, file, drop
+        self.assertTrue(calls[0].startswith(" | DROP DATABASE IF EXISTS `scratch1`; CREATE DATABASE `scratch1`;"))
+        self.assertTrue(calls[1].startswith("--one-database scratch1 | CREATE TABLE"))  # no file-only options here
+        self.assertTrue(calls[2].startswith("--default-character-set=utf8 --max-allowed-packet=1GB "
+                                            "--one-database scratch1 | DELETE FROM"))
+        self.assertTrue(calls[3].startswith(" | DROP DATABASE IF EXISTS `scratch1`;"))
 
-        with mock.patch.object(drop_guard, "mysql_command", return_value=["mysql", "-psecretpw"]), \
+    def test_an_existing_schema_is_refused_unless_replace(self):
+        a = self.write("rev_a.sql")
+        code, text = self.run_main([str(self.dump)], [a], exists="trial\n")
+        self.assertEqual(code, 1)
+        self.assertIn("schema trial already exists", text)
+        self.assertEqual(self.calls(), [])
+        code, text = self.run_main([str(self.dump), "--replace"], [a], exists="trial\n")
+        self.assertEqual(code, 0, text)
+
+    def test_failure_names_the_file_drops_the_schema_and_redacts(self):
+        a, b = self.write("rev_a.sql", "-- a\nSELECT 1;\n"), self.write("rev_b.sql", "-- b\nBOOM;\n")
+        code, text = self.run_main([str(self.dump)], [a, b], env={"FAKE_FAIL": "BOOM"},
+                                   command=[*self.command, "-psecretpw"])
+        self.assertEqual(code, 1)
+        self.assertIn("ERROR: trial_import: rev_b.sql: FAILED: ERROR 1064 *** broke on BOOM", text)
+        self.assertIn("OK rev_a.sql", text)
+        self.assertIn("dropped trial", text)
+        self.assertNotIn("secretpw", text)
+        self.assertTrue(self.calls()[-1].endswith("DROP DATABASE IF EXISTS `trial`;"))
+
+    def test_a_failing_cleanup_keeps_the_original_error(self):
+        a = self.write("rev_a.sql", "BOOM;\n")
+        # create works, the file apply fails, and then the cleanup DROP fails too
+        with mock.patch.object(trial_import, "_run", side_effect=[None, trial_import.TrialError("rev_a.sql: FAILED: "
+                               "first"), trial_import.TrialError("cleanup: FAILED: second")]), \
+                mock.patch.object(trial_import, "_load_dump"), \
+                mock.patch.object(trial_import, "scan_dump"), \
+                mock.patch.object(drop_guard, "mysql_command", return_value=["mysql"]), \
                 mock.patch.object(trial_import.update_hash, "read_applied", return_value={}), \
                 mock.patch.object(trial_import.trainer_state, "second_pass_files", return_value=[a]), \
-                mock.patch.object(trial_import.subprocess, "run", side_effect=fake_run), \
-                mock.patch.object(trial_import.subprocess, "Popen"):
-            code = trial_import.main([str(dump), "--keep"], out=out.append)
+                mock.patch.object(trial_import, "released_files", return_value=[]), \
+                mock.patch.object(drop_guard, "run_sql", return_value=""):
+            out: list[str] = []
+            code = trial_import.main([str(self.dump)], out=out.append)
         text = "\n".join(out)
         self.assertEqual(code, 1)
-        self.assertIn("ERROR: trial_import: FAILED: ERROR 1064 near *** in rev_a.sql", text)
-        self.assertNotIn("secretpw", text)
-        self.assertNotIn("dropped", text)  # --keep
+        self.assertIn("ERROR: trial_import: rev_a.sql: FAILED: first", text)
+        self.assertIn("WARNING: trial_import: could not drop the scratch schema trial: cleanup: FAILED: second", text)
+
+    def test_a_bad_gzip_stops_the_run_and_the_load_checks_gzip_status(self):
+        a = self.write("rev_a.sql")
+        plain = self.tmp / "plain.sql.gz"
+        plain.write_text("not gzip")
+        code, text = self.run_main([str(plain)], [a])
+        self.assertEqual(code, 1)
+        self.assertIn("could not decompress", text)
+        self.assertEqual(self.calls(), [])
+        with mock.patch.object(drop_guard, "mysql_command", return_value=self.command), \
+                self.assertRaises(trial_import.TrialError) as ctx:
+            trial_import._load_dump(self.command, "trial", plain)
+        self.assertIn("gzip failed while loading", str(ctx.exception))
 
 
 if __name__ == "__main__":
