@@ -8,8 +8,8 @@ mirrored in DpsTrinketsLogic.h).
 
 Checks:
   - the ids sit in their dungeons' `<dungeon>_items` reservations; the C++ header names every id; every scripted_by()
-    name is a script dps_trinkets.cpp registers, and the loader calls it; the copy pool `item_copies_3` is a
-    `more:` range of `item_spell_copy` and a scopes.yaml pool;
+    name is a script dps_trinkets.cpp registers, and the loader calls it; the copies fit the existing pools (no
+    new range: the Razorfen Kraul build takes spells from 220400, right after `item_copies_2`);
   - each effect's item carries it with the right trigger and scale, and no item keeps its stock spell;
   - the proc rows;
   - every damage payout is base potency only, rebase exempt (user rule 2026-12-10), never misses (ALWAYS_HIT), procs
@@ -246,13 +246,12 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         self.assertIn("    AddSC_dps_trinkets();", loader)
 
     def test_the_copy_pool(self):
+        # no third range: the Razorfen Kraul build takes spells from 220400, right after `item_copies_2`; the 112
+        # trinket copies fit what is left of `item_copies` and `item_copies_2`
         ids = yaml.safe_load((TOOL_ROOT / "source" / "ids.yaml").read_text())
         more = [(r["start"], r["end"]) for r in ids["item_spell_copy"]["more"]]
-        self.assertIn((221000, 221399), more)
-        reserved = ids["reservations"]["item_copies_3"]["spell"]
-        self.assertEqual((reserved["start"], reserved["end"]), (221000, 221399))
-        scopes = yaml.safe_load((TOOL_ROOT / "source" / "scopes.yaml").read_text())
-        self.assertIn("item_copies_3", scopes["pools"])
+        self.assertEqual(more, [(219000, 219399), (220000, 220399)])
+        self.assertNotIn("item_copies_3", ids["reservations"])
 
     def test_the_cannon_look(self):
         reg = _load(NPC_FILE)
