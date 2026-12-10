@@ -92,7 +92,7 @@ LIST = {
     "zg_talisman_of_protection": (MARLI, 19871, "Vers Mastery"),
     "zg_band_of_jin": (MARLI, 19925, "Haste Vers"),
     "zg_band_of_servitude": (MARLI, 22721, "Crit CDH"),
-    "zg_marlis_eye": (MARLI, 19930, "Spi CDH"),
+    "zg_marlis_eye": (MARLI, 19930, "Int CDH"),
     "zg_marlis_touch": (MARLI, 19927, "Spi Haste"),
     "zg_ritualistic_legguards": (THEKAL, 19899, "Spi Crit Vers"),
     "zg_betrayers_boots": (THEKAL, 19897, "Int Haste Vers"),

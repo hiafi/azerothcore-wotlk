@@ -385,6 +385,10 @@ void AddSC_wailing_caverns_items();  // Wailing Caverns gear: spell_wc_item_* (l
 // Wailing Caverns hard mode items (wailing caverns gear): Mutanus the Devourer, Wake Him All at Once
 void AddSC_wailing_caverns_hard_mode_items();  // spell_wc_item_* (Fragment of Nightmare, The Devourer's Maw)
 
+// Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
+// Martyr's Reliquary
+void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -635,6 +639,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dire_maul_hard_mode_items();
     AddSC_wailing_caverns_items();
     AddSC_wailing_caverns_hard_mode_items();
+    AddSC_healer_trinkets();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();

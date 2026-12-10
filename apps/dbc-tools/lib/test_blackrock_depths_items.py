@@ -46,6 +46,7 @@ SCRIPT = MODULE_DIR / "hard_mode_items.cpp"
 (EXECUTIONER, SHIV, WOUND, FETISH, CHAIN, BULWARK, ERUPTION, FIST, SLAM, SCEPTER, LAVA_SPAWN, HURL, CORE, ORB_STRIKE,
  ROD, SERVO, MEND, COIL, ATTRACTION, ARC, HEARTSTONE, HEARTSTONE_ERUPTION, ORB, BEAM) = range(206830, 206854)
 RESERVATION = range(206830, 206900)
+HARD_MODE = range(EXECUTIONER, BEAM + 1)  # 206854-206857 are the list's Undying Ember (test_healer_trinket_effects.py)
 LAVA_SPAWN_NPC, SERVO_NPC = 300655, 300656
 
 SCHOOL_DAMAGE = 2
@@ -104,9 +105,9 @@ class BlackrockDepthsItemsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reg = _load_items_registry()
-        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
+        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in HARD_MODE}
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"].startswith("brd_")}
-        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in RESERVATION}
+        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in HARD_MODE}
 
     # --- the list ------------------------------------------------------------------------------------------------
 
@@ -227,7 +228,7 @@ class BlackrockDepthsItemsTest(unittest.TestCase):
     def test_every_binding_is_a_registered_script(self):
         registered = set(re.findall(r"RegisterSpellScript\((\w+)\)", SCRIPT.read_text()))
         bound = {(int(r["spell_id"]), r["ScriptName"]) for r in self.reg.spell_script_names
-                 if int(r["spell_id"]) in RESERVATION}
+                 if int(r["spell_id"]) in HARD_MODE}
         self.assertEqual(bound, {
             (FETISH, "spell_brd_korvs_spirit_fetish"), (SCEPTER, "spell_brd_scepter_of_the_molten_lake"),
             (LAVA_SPAWN, "spell_brd_lava_spawn"), (CORE, "spell_brd_prototype_power_core"),

@@ -88,7 +88,7 @@ LIST = {
     "wc_leggings_of_the_long_sleep": (MUTANUS, None, "Int Crit Vers"),
     "wc_nightmare_thorn": (MUTANUS, None, "Agi Crit Haste Proc"),
     "wc_libram_of_the_awakening": (MUTANUS, None, "Str Haste Mastery"),
-    "wc_naralexs_dreamcatcher": (MUTANUS, None, "Spi Crit"),
+    "wc_naralexs_dreamcatcher": (MUTANUS, None, "Int Crit"),
 }
 NAMES = {
     "wc_serpents_shoulders": "Serpent's Shoulders",

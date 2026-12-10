@@ -111,7 +111,7 @@ LIST = {
     "sm_triune_amulet": ("Whitemane", 7722, "Crit Haste"),
     "sm_hand_of_righteousness": ("Whitemane", 7721, "Spi Crit"),
     "sm_cinch_of_the_faithful": ("Whitemane", None, "Spi Haste Mastery"),
-    "sm_whitemanes_vigil_candle": ("Whitemane", None, "Spi Haste Mastery Vers"),
+    "sm_whitemanes_vigil_candle": ("Whitemane", None, "Int Haste Mastery Vers"),
 }
 BOSS_COUNT = {"Vishas": 5, "Ironspine": 5, "Azshir": 6, "Thalnos": 5, "Loksey": 5, "Kell": 4, "Hollis": 4, "Doan": 5,
               "Crell": 4, "Halden": 4, "Herod": 4, "Thorne": 4, "LastStand": 5, "Whitemane": 4}
@@ -308,7 +308,7 @@ class ScarletMonasteryItemsTest(unittest.TestCase):
         self.assertEqual((whistle[0].cooldown, whistle[0].category, whistle[0].category_cooldown),
                          (120000, 24, 60000))  # 2 minutes (designer ruling A3, 2026-11-20)
         for key, decl in self.decls.items():
-            if key != "sm_dog_whistle":
+            if key not in ("sm_dog_whistle", "sm_whitemanes_vigil_candle"):  # the candle: healer trinket effects
                 self.assertIsNone(decl.spells, key)  # no other item declares an effect
 
     def test_declared_multipliers(self):

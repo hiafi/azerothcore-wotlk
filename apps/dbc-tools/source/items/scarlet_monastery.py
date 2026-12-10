@@ -40,6 +40,10 @@ Bracers' flat slot) folds into the budget (`absorbed_spell_slots`), as the list'
 spells are the same on every tier (they are not declared in source/items, so they cannot scale); each effect item pays
 0.7 of the budget (docs/archive/itemization-changes.md section 3), the default for an item with an effect.
 
+**New effect** (healer trinket effects, 2026-12-09, user pick A): Whitemane's Vigil Candle's Use (a vigil on an ally:
+the first blow that would kill them leaves them alive and heals them), `spells=` naming scarlet_monastery_effects.py's
+212024 with `scale="budget"`; it pays the 0.7 effect discount on every tier.
+
 **Type and slot changes**: Gauntlets of Divinity mail -> plate (`subclass=4`, `Material=6`, display unchanged, the
 Deathdealer Breastplate precedent: the dungeon's Plate Intellect piece). The Dog Whistle becomes a trinket (class 4,
 subclass 0, InventoryType 12, Material -1; its display stays). Deadman's Hand, a ring in the stock data, becomes the
@@ -60,6 +64,7 @@ Stock resistances and random properties: none of the stock items on this list ca
 from lib.dsl.items import Quality, Socket, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
+from .scarlet_monastery_effects import whitemanes_vigil_212024
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -316,5 +321,8 @@ item("sm_hand_of_righteousness", base=7721, ladder=VANILLA_DUNGEON,
 item("sm_cinch_of_the_faithful", name="Cinch of the Faithful", like=9853, ilvl=44, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Haste/Mastery",
      sockets=(R,), socket_bonus=BONUS_HASTE_4)
+# Use: a vigil on an ally; the first blow that would kill them leaves them alive and heals them
+# (scarlet_monastery_effects.py).
 item("sm_whitemanes_vigil_candle", name="Whitemane's Vigil Candle", like=21119, ilvl=44, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Mastery/Versatility")
+     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Mastery/Versatility",
+     spells=(use_spell(whitemanes_vigil_212024, scale="budget"),))

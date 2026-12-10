@@ -51,6 +51,7 @@ SCRIPT = MODULE_DIR / "hard_mode_items.cpp"
  RIFLE, VOLLEY, BULWARK, PILLAR, STAFF, CONSECRATED_PILLAR, FATHERS_VERDICT, VERDICT, TREADS, DENIAL, ROSARY,
  RESOLVE) = range(212000, 212024)
 RESERVATION = range(212000, 212100)
+HARD_MODE = range(STANDARD, RESOLVE + 1)  # 212024-212025 are the list's Vigil (test_healer_trinket_effects.py)
 BANNER_NPC = 300880
 
 SCHOOL_DAMAGE = 2
@@ -116,9 +117,9 @@ class ScarletMonasteryHardModeItemsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reg = _load_items_registry()
-        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
+        cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in HARD_MODE}
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"] in DOC_LIST}
-        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in RESERVATION}
+        cls.procs = {int(r["SpellId"]): r for r in cls.reg.spell_procs if int(r["SpellId"]) in HARD_MODE}
 
     # --- the list ------------------------------------------------------------------------------------------------
 
@@ -198,7 +199,7 @@ class ScarletMonasteryHardModeItemsTest(unittest.TestCase):
     def test_every_binding_is_a_registered_script(self):
         registered = set(re.findall(r"RegisterSpellScript\((\w+)\)", SCRIPT.read_text()))
         bound = {(int(r["spell_id"]), r["ScriptName"]) for r in self.reg.spell_script_names
-                 if int(r["spell_id"]) in RESERVATION}
+                 if int(r["spell_id"]) in HARD_MODE}
         once = "spell_sm_one_roll_per_cast"
         self.assertEqual(bound, {
             (STANDARD, "spell_sm_pureblood_rallying_standard"),
@@ -286,7 +287,7 @@ class ScarletMonasteryHardModeItemsTest(unittest.TestCase):
         The Fissure (6 yd), the Volley (5 yd) and the Verdict's extra targets (8 yd) carry no in-combat filter."""
         for spell_id, radius in ((FISSURE, 6.0), (VOLLEY, 5.0), (FATHERS_VERDICT, 8.0)):
             self.assertLessEqual(self.spells[spell_id]["effect1"]["radius_yards"], 10.0, spell_id)
-        bound = {int(r["spell_id"]) for r in self.reg.spell_script_names if int(r["spell_id"]) in RESERVATION}
+        bound = {int(r["spell_id"]) for r in self.reg.spell_script_names if int(r["spell_id"]) in HARD_MODE}
         self.assertNotIn(FISSURE, bound)
         self.assertNotIn(VOLLEY, bound)
         source = SCRIPT.read_text()
