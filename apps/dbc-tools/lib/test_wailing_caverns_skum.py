@@ -203,7 +203,7 @@ class SkumTest(unittest.TestCase):
         self.assertEqual(self._tune("kChargedDamagePct"), f"{sk.CHARGED_DAMAGE_PCT}.f")
         # the spec's numbers (S Build spec 1162-1185)
         self.assertEqual(self._tune("kStampedePct"), "40.f,60.f")
-        self.assertEqual(self._tune("kStampedeEveryMs"), "20000,15000")
+        self.assertEqual(self._tune("kStampedeEveryMs"), "20000,20000")     # R-C9 B (CLEAR6): heroic was 15000
         self.assertEqual(self._tune("kPoolPct"), "20.f,50.f")
         self.assertEqual(self._tune("kPoolTickPct"), "5.f,20.f")
         self.assertEqual(self._tune("kBoltPct"), "15.f,30.f")
@@ -213,6 +213,7 @@ class SkumTest(unittest.TestCase):
         self.assertEqual(self._tune("kFloorPct"), "60.f")
         self.assertEqual(self._tune("kFloorTickPct"), "30.f")
         self.assertIn("d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove)", self.script)
+        self.assertIn("if (Tune::kMoveCostOn(_heroic))", self.script)     # R-C8 B: normal only
 
     def test_static_and_charged_stack_and_cannot_be_dispelled(self):
         for spell_id in (STATIC, SKUM_STATIC, CHARGED):

@@ -169,9 +169,9 @@ static_219670 = _stacks(
           'none), from 5 s after the pull; normal drains 2 a second standing still, heroic never (only a stalagmite, '
           '5 a second within 3 yd). Set by the script every 250 ms (its life refreshed while it shows, so one left by '
           'a crash runs out). At 20 the player discharges (219673, 219674) and it resets. The descriptor\'s move cost '
-          'reads this count (bots above 12 make no optional move); heroic drain trips start above 12. Not '
-          'dispellable, NO_IMMUNITIES. Static Charge 31715\'s SV 7867 (V SK_STATIC). Removed on his reset, evade or '
-          'death.',
+          'reads this count on normal only (bots above 12 make no optional move; heroic none, R-C8 B); heroic drain '
+          'trips start above 4 (R-C3 C). Not dispellable, NO_IMMUNITIES. Static Charge 31715\'s SV 7867 (V '
+          'SK_STATIC). Removed on his reset, evade or death.',
 )
 
 skum_static_219671 = _stacks(
@@ -239,19 +239,20 @@ stampede_paw_219677 = spell(
     mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=0,
     effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_TRAMPLE,
-    notes=f'{_D5}, the Stampede\'s paw: a 2.5 s bar (every 20 s, heroic 15 s, 10 s under 25%) while the lane through a '
-          'random player to the wall is drawn. Physical and not interruptible (InterruptFlags 0, PreventionType 0): '
-          'his kickable Chained Bolt locks Nature only (rule 26). No visual of its own: he paws with emote state 474 '
-          'and the dust 219680. The tracked registry Line beside it is the hit. Leaves his swing timer alone.',
+    notes=f'{_D5}, the Stampede\'s paw: a 2.5 s bar (every 20 s, 10 s under 25%; R-C9 B) while the lane through a '
+          'random player toward the wall (at most 15 yd, R-C9 A) is drawn. Physical and not interruptible '
+          '(InterruptFlags 0, PreventionType 0): his kickable Chained Bolt locks Nature only (rule 26). No visual of '
+          'its own: he paws with emote state 474 and the dust 219680. The tracked registry Line beside it is the hit. '
+          'Leaves his swing timer alone.',
     raw_overrides=kit_raw('Skum paws the ground, then charges.', InterruptFlags=0, PreventionType=0,
                           AttributesEx2=_ATTR2_DO_NOT_RESET_COMBAT_TIMERS, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 stampede_hit_219678 = resolve_copy(
     219678, 'Stampede', School.NATURE, 'Trampled by a charging thunder lizard.',
-    f'{_D5}, a Stampede pass: the 8 yd lane out to the wall and back, once per pass, 40% (heroic 60%, times Charged) '
-    'of the reference row and Weakened, the tank row on the tank. Registry tag 690. Copy of the resolve spell 205001 '
-    '(Nature: the ladder holds on any armor).',
+    f'{_D5}, a Stampede pass: the 8 yd lane out (to the wall, at most 15 yd) and back, once per pass, 40% (heroic '
+    '60%, times Charged) of the reference row and Weakened, the tank row on the tank. Registry tag 690. Copy of the '
+    'resolve spell 205001 (Nature: the ladder holds on any armor).',
     icon=_ICON_TRAMPLE,
 )
 
@@ -331,7 +332,7 @@ stalactite_look_219686 = self_visual(
 
 live_floor_hit_219687 = resolve_copy(
     219687, 'Live Floor', School.NATURE, 'The floor comes alive with lightning.',
-    f'{_D5}, heroic Live Floor: first at 20 s, then every 30 s, three of the room\'s four quarters on a 4 s warning '
+    f'{_D5}, heroic Live Floor: first at 20 s, then every 40 s, three of the room\'s four quarters on a 4 s warning '
     '(the safe one drawn blue, never the last one): 60% (times Charged) and Weakened as they go live, the tank row on '
     'the tank. Registry tag 698. Copy of the resolve spell 205001 (Nature).',
     icon=_ICON_THUNDERCLAP,

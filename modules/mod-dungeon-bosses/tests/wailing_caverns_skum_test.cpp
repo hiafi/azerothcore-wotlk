@@ -128,6 +128,8 @@ namespace
 
         // The drain trip's hysteresis and the bots' move cost.
         CHECK(Tune::kTripStartAbove == 12 && Tune::kMoveCostAbove == 12);
+        // R-C8 B: normal keeps the move cost, heroic has none.
+        CHECK(Tune::kMoveCostOn(false) && !Tune::kMoveCostOn(true));
         CHECK(!TripStarts(12) && TripStarts(13));
         // R-C3 C (heroic): above 4; R-C3 D: reach 20 - Static - 2.
         CHECK(Tune::kTripStartAboveHeroic == 4 && !TripStarts(4, true) && TripStarts(5, true));
@@ -155,10 +157,10 @@ namespace
         for (std::uint32_t s = 0; s < 300; ++s)
             CHECK(ChargedPeriod(30000, s) <= ChargedPeriod(30000, s == 0 ? 0 : s - 1));
         CHECK(StampedePeriod(false, 80.f, 0) == 20000);
-        CHECK(StampedePeriod(true, 80.f, 0) == 15000);
+        CHECK(StampedePeriod(true, 80.f, 0) == 20000);     // R-C9 B (was 15 s)
         CHECK(StampedePeriod(false, 20.f, 0) == 10000);
         CHECK(StampedePeriod(true, 20.f, 0) == 10000);
-        CHECK(StampedePeriod(true, 80.f, 2) < 15000);
+        CHECK(StampedePeriod(true, 80.f, 2) < 20000);
         // R-1-S m3: under 25% the due Stampede is pulled in to one Cornered period at once; a nearer one stands
         CHECK(CorneredDue(41000, 21000, 10000) == 31000);
         CHECK(CorneredDue(25000, 21000, 10000) == 25000);
@@ -200,7 +202,7 @@ namespace
         CHECK(OnRoomFloor(spawn, WailingCavernsRework::kSkumSpawn.z));
         CHECK(!OnRoomFloor(spawn, -80.f));          // the z band (rule 5, RB-80)
 
-        // s7 #19 A: from his spawn, every lane is clipped at the wall: at most 45 yd, never past the polygon.
+        // s7 #19 A: from his spawn, every lane is clipped at the wall, never past the polygon; R-C9 A: at most 15 yd.
         float shortest = 1e9f;
         float longest = 0.f;
         for (int deg = 0; deg < 360; deg += 10)
@@ -212,14 +214,24 @@ namespace
                 continue;
             shortest = std::min(shortest, lane->length);
             longest = std::max(longest, lane->length);
-            CHECK(lane->length <= 45.f);
+            CHECK(lane->length <= Tune::kLaneMaxYd + 0.001f);
             CHECK(DungeonKit::PointInPolygon(std::span<Vec2 const>(RoomPolygon()), lane->end));
-            CHECK(EdgeDistance(lane->end) <= Tune::kLaneWallInsetYd + 0.05f);
+            // short of the cap the lane ends at the wall's inset; at the cap the wall lies farther ahead
+            std::optional<float> const wall = DungeonKit::RayToPolygonEdge(std::span<Vec2 const>(RoomPolygon()),
+                spawn, lane->bearing);
+            CHECK(wall.has_value());
+            if (wall && *wall - Tune::kLaneWallInsetYd < Tune::kLaneMaxYd)
+                CHECK(EdgeDistance(lane->end) <= Tune::kLaneWallInsetYd + 0.05f);
+            else
+                CHECK(Near(lane->length, Tune::kLaneMaxYd));
             CHECK(Near(DungeonKit::Distance(lane->from, lane->end), lane->length, 0.05f));
         }
-        // NM misfit 3: 12.5-27 yd of run from the spawn (the hull, less the 2 yd inset: about 9 to 30)
-        CHECK(shortest >= 8.f && shortest <= 16.f);
-        CHECK(longest >= 20.f && longest <= 32.f);
+        // NM misfit 3: 12.5-27 yd to the wall from the spawn (the hull, less the 2 yd inset: about 9 to 30); the
+        // longest now stop at the 15 yd cap (R-C9 A).
+        CHECK(shortest >= 8.f && shortest <= Tune::kLaneMaxYd);
+        CHECK(Near(longest, Tune::kLaneMaxYd));
+        CHECK(Near(Tune::kLaneMaxYd, 15.f) && Tune::kStampedeEveryMs.heroic == 20000);
+        CHECK(Tune::kFloorEveryMs == 40000);       // R-C10 A
 
         // A target on his own spot runs along his facing; off the polygon: no lane.
         std::optional<Lane> const own = PlanLane(spawn, spawn, 1.f);
@@ -241,6 +253,16 @@ namespace
         CHECK(BreaksStalagmite(lane, side, lane.length / 2.f));
         CHECK(!BreaksStalagmite(lane, out, lane.length / 2.f));
         CHECK(!BreaksStalagmite(lane, side, lane.length / 2.f - Tune::kBreakAlongYd - 1.f));
+        // DIAG-SKUM CLEAR6 bug 1: the park's stalagmite beside his start (ahead, behind or to the side, within 5 yd)
+        // survives both passes; one just past 5 yd ahead still breaks when his body reaches it.
+        for (float a : { 0.f, DungeonKit::kPi, DungeonKit::kPi / 2.f, 0.6f })
+        {
+            Vec2 const beside = DungeonKit::Advance(lane.from, lane.bearing + a, Tune::kBreakSkipStartYd - 0.5f);
+            for (float body = 0.f; body <= lane.length; body += 0.5f)
+                CHECK(!BreaksStalagmite(lane, beside, body));
+        }
+        Vec2 const ahead = DungeonKit::Advance(lane.from, lane.bearing, Tune::kBreakSkipStartYd + 0.5f);
+        CHECK(BreaksStalagmite(lane, ahead, 0.f));
 
         CHECK(RunMs(18.f) == 1000);
         CHECK(RunMs(0.f) == 0);
@@ -402,6 +424,14 @@ namespace
         CHECK(cpp.find("NearestClean(spots, at, covers, reach)") != std::string::npos);
         CHECK(cpp.find("NearestWithin(spots, DungeonKit::PlaneOf(player), 1000.f)") == std::string::npos);
         CHECK(cpp.find("ref.ParkTogether(me).NoTelegraph().Eligible(tankOnly)") != std::string::npos);
+        // DIAG-SKUM CLEAR6 bug 4: the park holds unless gone (or ineligible) or another is 4 yd nearer.
+        CHECK(Near(Tune::kParkSwitchGainYd, 4.f));
+        CHECK(ParkSwitches(std::nullopt, 10.f));
+        CHECK(!ParkSwitches(8.f, 8.f));
+        CHECK(!ParkSwitches(8.f, 4.5f));
+        CHECK(ParkSwitches(8.f, 4.f));
+        CHECK(ParkSwitches(12.f, 3.f));
+        CHECK(cpp.find("if (!ParkSwitches(currentD, bestD))") != std::string::npos);
         CHECK(cpp.find("ref.Park(me)") == std::string::npos);
         // CP-24: two resets left, CancelPark's and Cleanup's
         std::size_t resets = 0;
@@ -432,7 +462,8 @@ namespace
         // the kick: Chained Bolt cast untriggered, the one interrupt entry
         CHECK(cpp.find("me->CastSpell(target, SPELL_CHAINED_BOLT, false)") != std::string::npos);
         CHECK(cpp.find("d.interrupts.emplace_back(0u, uint32(SPELL_CHAINED_BOLT)") != std::string::npos);
-        CHECK(cpp.find("d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove)") != std::string::npos);
+        CHECK(cpp.find("if (Tune::kMoveCostOn(_heroic))\n            d.moveCosts.emplace_back(uint32(SPELL_STATIC), "
+            "Tune::kMoveCostAbove)") != std::string::npos);
         std::string const logic = ReadSource("../src/WailingCaverns/SkumLogic.h");
         CHECK(logic.find("#include \"Kit/") == std::string::npos);
         CHECK(logic.find("FangLordDream.h") == std::string::npos);  // Skum is not a dream fight

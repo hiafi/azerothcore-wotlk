@@ -225,6 +225,16 @@ namespace WailingCavernsPythas
         float constexpr kPortalPlanMinYd = 10.f;
         float constexpr kPortalPlanMaxYd = 20.f;
         std::uint32_t constexpr kPortalBearings = 36;
+        // R-C11 A (user 2026-12-11, CLEAR6; reverses C1 A): the bots' portal Soak is MustMeet, so the named bot goes in
+        // by the least time in the hazards instead of holding a fallback outside (run 2, tr-20261211-021317-2: portals
+        // taken 0,1,0,0,0,0, the claimant 7 yd off each portal under a storm circle, 31 unchecked haste stacks).
+        bool constexpr kPortalMustMeet = true;
+        // ...and no storm circle lands over a live portal: an awake circle's center keeps its radius, the bots' portal
+        // Soak (DreamPortalSpec::radius, 3 yd) and 1 yd off it while the portal is open (cells: plus the jitter's
+        // 0.7 yd). Aimed circles skip a player standing that close. The rod's storms keep the rod (the payoff).
+        float constexpr kPortalSoakYd = 3.f;
+        float constexpr kStormPortalClearYd = kCircleRadiusYd + kPortalSoakYd + 1.f;
+        float constexpr kCellJitterYd = 0.7f;
 
         // NM: the default cloud and rod spot (bearing 160 from his spawn, 25 yd, clearance 14).
         Vec2 constexpr kRodDefault{ 13.3f, -232.6f };
@@ -455,6 +465,24 @@ namespace WailingCavernsPythas
     inline Vec2 Jitter(Vec2 center, float u, float v)
     {
         return { center.x + (u - 0.5f) * 0.98f, center.y + (v - 0.5f) * 0.98f };
+    }
+
+    // R-C11 A: may an awake storm circle land at `spot` while the portal stands at `portal` (nullopt: none open)?
+    inline bool ClearOfPortal(Vec2 spot, std::optional<Vec2> portal)
+    {
+        return !portal || DungeonKit::Distance(spot, *portal) >= Tune::kStormPortalClearYd;
+    }
+
+    // R-C11 A: drop the cells whose jittered spot could land a circle over the live portal.
+    inline void DropCellsNearPortal(FloorGrid const& g, std::vector<std::size_t>& cells, std::optional<Vec2> portal)
+    {
+        if (!portal)
+            return;
+
+        std::erase_if(cells, [&](std::size_t i)
+        {
+            return DungeonKit::Distance(g.Center(i), *portal) < Tune::kStormPortalClearYd + Tune::kCellJitterYd;
+        });
     }
 
     // ----------------------------------------------------------------------------------------------------------------

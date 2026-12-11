@@ -160,6 +160,11 @@ namespace WailingSkum
         std::uint32_t constexpr kStaticGraceMs = 5000;
         std::uint32_t constexpr kStaticAuraMs = 5000;   // the player aura's life, refreshed while it shows
         std::uint32_t constexpr kMoveCostAbove = DungeonKit::StaticMeter::Tune::kBotStandAbove;     // 12 (BM MoveCost)
+        // R-C8 B (user 2026-12-11, CLEAR6): heroic has no move cost for the bots (they chase at any Static; "we
+        // should ideally optimize movement, but we shouldn't restrict it"). Heroic never drains standing still, so a
+        // melee bot held above 12 stood out of reach until a forced move (17-24% of melee time, DIAG-SKUM CLEAR6
+        // lever 1). Normal keeps kMoveCostAbove. Bot guidance only.
+        inline constexpr NH<bool> kMoveCostOn{ true, false };
 
         // A player's discharge at 20: the carrier takes 30% (heroic 50%) and Weakened. Normal: a bolt for 15% to every
         // other player within 8 yd of the carrier (Build spec row "At 20: 30% to the player, 15% within 8 yd").
@@ -175,14 +180,16 @@ namespace WailingSkum
         inline constexpr NH<std::uint32_t> kSkumDischargeGapMs{ 15000, 0 };
         float constexpr kSkumBoundingYd = 1.2f;         // VR: CDI 4203's model info 1.2 / 1.75 (his body's radius)
 
-        // Stampede: first at 15 s, every 20 s (heroic 15 s), every 10 s under 25% (Cornered). A random player on the
-        // floor (tank included, s7 #30 h); a 2.5 s Physical bar (InterruptFlags 0, never the kick's school); the lane
-        // 8 yd wide from where he stands through the player to the wall (s7 #19 A: clipped there, 12.5-27 yd of run),
-        // fixed at the bar's start; he charges out, stops at the wall, and runs back down it to where he started. 40%
-        // (heroic 60%) and Weakened, once per pass. Named switches: his charge speed, the stop at the wall, the
-        // wall's inset (his 1.2 yd body and a margin) and the watchdog's slack.
+        // Stampede: first at 15 s, every 20 s, every 10 s under 25% (Cornered). A random player on the floor (tank
+        // included, s7 #30 h); a 2.5 s Physical bar (InterruptFlags 0, never the kick's school); the lane 8 yd wide
+        // from where he stands through the player toward the wall (s7 #19 A: clipped there; R-C9 A: at most
+        // kLaneMaxYd), fixed at the bar's start; he charges out, stops at the lane's end (the impact), and runs back
+        // down it to where he started. 40% (heroic 60%) and Weakened, once per pass. Named switches: his charge
+        // speed, the stop at the end, the wall's inset (his 1.2 yd body and a margin) and the watchdog's slack.
         std::uint32_t constexpr kStampedeFirstMs = 15000;
-        inline constexpr NH<std::uint32_t> kStampedeEveryMs{ 20000, 15000 };
+        // R-C9 B (user 2026-12-11, CLEAR6): heroic 15 s to 20 s, the normal value (Stampede away time cost melee
+        // 10-22% of their uptime, DIAG-SKUM CLEAR6 lever 2). Cornered (10 s under 25%) unchanged.
+        inline constexpr NH<std::uint32_t> kStampedeEveryMs{ 20000, 20000 };
         std::uint32_t constexpr kCorneredEveryMs = 10000;
         float constexpr kCorneredBelowPct = 25.f;
         std::uint32_t constexpr kPawMs = 2500;
@@ -193,6 +200,11 @@ namespace WailingSkum
         std::uint32_t constexpr kWallPauseMs = 1000;
         float constexpr kLaneWallInsetYd = 2.f;
         float constexpr kLaneMinYd = 6.f;               // shorter than this: no lane (he stays and paws again later)
+        // R-C9 A (user 2026-12-11, CLEAR6): the run stops at 15 yd even when the wall is farther (the room is 45 yd
+        // across; CLEAR1-6 lanes ran a median 20.9 yd, 54 of 77 over 15); the stop counts as the impact (the two
+        // stalactites still drop). PlanLane has one lane for both difficulties, so normal is capped too.
+        float constexpr kLaneMaxYd = 15.f;
+        static_assert(kLaneMaxYd > kLaneMinYd, "a capped lane is still a lane");
         std::uint32_t constexpr kRunSlackMs = 1500;     // a run that does not arrive is finished by a teleport
         std::uint32_t constexpr kBarRetryMs = 1000;     // a refused bar is retried (rule 15)
 
@@ -248,6 +260,9 @@ namespace WailingSkum
         float constexpr kPullFromSkumYd = 8.f;
         float constexpr kNewApartYd = 6.f;
         float constexpr kBreakAlongYd = 6.f;            // half his 11.9 yd body (VR flag 22)
+        // A stalagmite this close to where the run starts stands beside him, not in his way: the tank's park (a 4 yd
+        // circle round one) broke on the run's first tick in 46 of 77 CLEAR1-6 stampedes (DIAG-SKUM CLEAR6 bug 1).
+        float constexpr kBreakSkipStartYd = 5.f;
         std::uint32_t constexpr kStalactiteWarnMs = 2000;
         static_assert(kStalactiteWarnMs >= kWarningFloorMs, "the stalactite meets the warning floor (rule 81)");
         float constexpr kStalactiteYd = 4.f;
@@ -272,13 +287,18 @@ namespace WailingSkum
         // while the floor warns or burns).
         float constexpr kParkYd = 4.f;
         std::uint32_t constexpr kParkLifeMs = 60000;
+        // The park holds while its stalagmite lives (and, while the floor is on, stands in the safe quarter); another
+        // takes it only when at least this much nearer him (DIAG-SKUM CLEAR6 bug 4: 23 re-parks for a nearer one).
+        float constexpr kParkSwitchGainYd = 4.f;
 
-        // Heroic Live Floor: first at 20 s, every 30 s; three of the room's four axis-aligned quarters (from the
+        // Heroic Live Floor: first at 20 s, every 40 s; three of the room's four axis-aligned quarters (from the
         // room's center) light up on a 4 s warning and stay live 6 s: 60% and Weakened as they go live, then 30% a
         // second. The safe quarter is never the last one. No Stampede starts while the floor warns or burns, and the
         // floor waits for a Stampede that runs (the spec's timing rule both ways).
         std::uint32_t constexpr kFloorFirstMs = 20000;
-        std::uint32_t constexpr kFloorEveryMs = 30000;
+        // R-C10 A (user 2026-12-11, CLEAR6): 30 s to 40 s. One value: the Live Floor is heroic only. The floor drove
+        // 70% of player discharges and 48% of the boss drags in CLEAR1-6 (DIAG-SKUM CLEAR6 lever 3).
+        std::uint32_t constexpr kFloorEveryMs = 40000;
         std::uint32_t constexpr kFloorWarnMs = 4000;
         static_assert(kFloorWarnMs >= kWarningFloorMs, "the floor meets the warning floor (rule 81)");
         std::uint32_t constexpr kFloorLiveMs = 6000;
@@ -317,7 +337,7 @@ namespace WailingSkum
         return scaled < float(Tune::kChargedPeriodFloorMs) && periodMs > Tune::kChargedPeriodFloorMs;
     }
 
-    // The Stampede's period now: Cornered under 25% (both difficulties), else 20 s / 15 s; Charged on top.
+    // The Stampede's period now: Cornered under 25% (both difficulties), else 20 s; Charged on top.
     inline std::uint32_t StampedePeriod(bool heroic, float healthPct, std::uint32_t charged)
     {
         std::uint32_t const base = healthPct < Tune::kCorneredBelowPct ? Tune::kCorneredEveryMs
@@ -452,8 +472,8 @@ namespace WailingSkum
         float length = 0.f;
     };
 
-    // The lane from `from` through `through` to the room wall. A target on his own spot runs along `facing`. nullopt:
-    // no wall ahead (he stands off the polygon) or a run under kLaneMinYd.
+    // The lane from `from` through `through` toward the room wall, at most kLaneMaxYd (R-C9 A). A target on his own
+    // spot runs along `facing`. nullopt: no wall ahead (he stands off the polygon) or a run under kLaneMinYd.
     inline std::optional<Lane> PlanLane(Vec2 from, Vec2 through, float facing)
     {
         Lane lane;
@@ -463,7 +483,7 @@ namespace WailingSkum
             lane.bearing);
         if (!hit)
             return std::nullopt;
-        lane.length = *hit - Tune::kLaneWallInsetYd;
+        lane.length = std::min(*hit - Tune::kLaneWallInsetYd, Tune::kLaneMaxYd);
         if (lane.length < Tune::kLaneMinYd)
             return std::nullopt;
         lane.end = DungeonKit::Advance(from, lane.bearing, lane.length);
@@ -493,15 +513,27 @@ namespace WailingSkum
     }
 
     // Heroic: a stalagmite at `p` breaks when his body (at `skumAlong`) reaches it: inside the lane's half width and
-    // within his body's half length ahead of his center, on either pass.
+    // within his body's half length ahead of his center, on either pass. One within kBreakSkipStartYd of the run's
+    // start never breaks.
     inline bool BreaksStalagmite(Lane const& lane, Vec2 p, float skumAlong)
     {
+        if (DungeonKit::Distance(lane.from, p) <= Tune::kBreakSkipStartYd)
+            return false;
+
         if (OffLane(lane, p) > Tune::kLaneWidthYd / 2.f)
             return false;
         float const along = AlongLane(lane, p);
         if (along < -Tune::kBreakAlongYd || along > lane.length + Tune::kBreakAlongYd)
             return false;
         return std::fabs(along - skumAlong) <= Tune::kBreakAlongYd;
+    }
+
+    // The park's hysteresis: `currentYd` is the current park stalagmite's distance from him (nullopt: no park, its
+    // stalagmite gone, or outside the safe quarter while the floor is on), `bestYd` the nearest eligible one's. True:
+    // move the park.
+    constexpr bool ParkSwitches(std::optional<float> currentYd, float bestYd)
+    {
+        return !currentYd || bestYd + Tune::kParkSwitchGainYd <= *currentYd;
     }
 
     // The time a run of `yd` takes at his charge speed.

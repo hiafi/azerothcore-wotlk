@@ -121,10 +121,19 @@ namespace
     }
 }
 
+// CLEAR6 bug 3: his own leash is the room grown by kPythasBossLeashOutsetYd, so a tank on the room's edge never
+// leaves him outside it; the bots' bounds stay the room.
+static DungeonKit::ArenaGuardOptions PythasLeashOptions()
+{
+    DungeonKit::ArenaGuardOptions leash = LeashOptions(kKey);
+    leash.bossLeashArena = PythasBossLeashArena();
+    return leash;
+}
+
 struct boss_lord_pythas_rework : public BossAI
 {
     explicit boss_lord_pythas_rework(Creature* creature)
-        : BossAI(creature, BOSS_PYTHAS), _arena(PythasArena(), LeashOptions(kKey)), _room(PythasArena()),
+        : BossAI(creature, BOSS_PYTHAS), _arena(PythasArena(), PythasLeashOptions()), _room(PythasArena()),
         _bounds(FloorBounds(BOSS_PYTHAS))
     {
     }
@@ -165,6 +174,7 @@ struct boss_lord_pythas_rework : public BossAI
         _slumberAt = plan.firstMs > Tune::kSlumberCastMs ? plan.firstMs - Tune::kSlumberCastMs : 0;
         DungeonKit::DreamFightSpec spec = LordDreamFight(me, LORD_PYTHAS);
         spec.portal.tag = TAG_PORTAL;
+        spec.portal.mustMeet = Tune::kPortalMustMeet;      // R-C11 A (CLEAR6; reverses C1 A)
         spec.dream.onEnter = [this](Player* dreamer) { OnDreamerEntered(dreamer); };    // every entry (D3 note 4)
         spec.portal.onClosed = [this](uint32 taken) { OnPortalClosed(taken); };
         spec.dream.onWake = [this](Player* player, ObjectGuid guid, DungeonKit::DreamWake why)
@@ -584,10 +594,12 @@ private:
     }
 
     // A uniform floor spot in a ring round `center` on his level (rule 82); nullopt when no cell qualifies.
-    std::optional<Position> PickFloor(Vec2 center, float minYd, float maxYd, float clearYd, float refZ) const
+    // `avoid`: a live portal no cell may land a storm circle over (R-C11 A).
+    std::optional<Position> PickFloor(Vec2 center, float minYd, float maxYd, float clearYd, float refZ,
+        std::optional<Vec2> avoid = std::nullopt) const
     {
-        std::vector<std::size_t> const cells = CellsInRing(_grid, center, minYd, maxYd, refZ, Tune::kSameLevelYd,
-            clearYd);
+        std::vector<std::size_t> cells = CellsInRing(_grid, center, minYd, maxYd, refZ, Tune::kSameLevelYd, clearYd);
+        DropCellsNearPortal(_grid, cells, avoid);
         std::optional<std::size_t> const cell = PickCell(cells, RandBelow);
         if (!cell)
             return std::nullopt;
@@ -715,11 +727,13 @@ private:
             how = "rod";
             return _rod.at;
         }
+        std::optional<Vec2> const portal = dream ? std::nullopt : LivePortal();      // R-C11 A: off the live portal
         if (!dream && i < s.aimed.size() && s.aimed[i])
         {
             // The tank included (s7 #30 h A); both worlds (the storm falls in the dream too); a player not yet aimed
-            // at by this storm first.
+            // at by this storm first; never one at the live portal (R-C11 A: a random spot instead).
             std::vector<Player*> pool = FightPlayers(false);
+            std::erase_if(pool, [&portal](Player* p) { return !ClearOfPortal(V(p->GetPosition()), portal); });
             std::vector<Player*> fresh;
             for (Player* p : pool)
                 if (s.aimedAt.find(p->GetGUID()) == s.aimedAt.end())
@@ -735,7 +749,10 @@ private:
         }
         how = dream ? "dream" : "random";
         std::optional<Position> spot = PickFloor(V(me->GetPosition()), 0.f, Tune::kStormDiscYd, 0.f,
-            me->GetPositionZ());
+            me->GetPositionZ(), portal);
+        if (!spot && portal)
+            spot = PickFloor(V(me->GetPosition()), 0.f, Tune::kStormDiscYd, 0.f, me->GetPositionZ());
+
         if (!spot)
         {
             how = "fallback";
@@ -1029,10 +1046,17 @@ private:
         return Position(Tune::kRodDefault.x, Tune::kRodDefault.y, z, 0.f);
     }
 
+    // The open portal's spot (R-C11 A: the storm keeps off it), nullopt while none is open.
+    std::optional<Vec2> LivePortal()
+    {
+        return _dream.Portal().IsOpen() ? _portalAt : std::nullopt;
+    }
+
     void OpenPortal()
     {
         Position const at = PortalSpot();
         GameObject* portal = _dream.OpenPortal(me, at);
+        _portalAt = V(at);
         ++_portals;
         LogPy("portal", Acore::StringFormat("at=({:.1f}, {:.1f}, {:.1f}) ok={} fragment={}", at.GetPositionX(),
             at.GetPositionY(), at.GetPositionZ(), portal ? 1 : 0, _dream.Carried().IsUp() ? 1 : 0));
@@ -1349,6 +1373,7 @@ private:
     uint32 _bolts = 0;
     uint32 _claps = 0;
     uint32 _portals = 0;
+    std::optional<Vec2> _portalAt;
     uint32 _dreamersTotal = 0;
     uint32 _rodsPlanted = 0;
     uint32 _rodStormsTotal = 0;

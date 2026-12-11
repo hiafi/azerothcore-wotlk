@@ -12,10 +12,12 @@
  *              discharge: 30% (heroic 50%) and Weakened on the carrier; normal 15% to every player within 8 yd of
  *              them, heroic a bolt jumping 8 yd from the carrier with no limit (25%, each jump 25% more). His own meter
  *              (SPELL_SKUM_STATIC) counts the yards he is dragged (never a Stampede): at 20 he discharges on the room,
- *              15% (heroic 25%), at most once each 15 s on normal. The descriptor's move cost: Static above 12.
- *   Stampede   first at 15 s, every 20 s (heroic 15 s, 10 s under 25%): a random player on the floor (tank
- *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player to the wall
- *              (clipped, s7 #19 A), fixed at the bar's start; he charges out (18 yd/s), stops 1 s at the wall and runs
+ *              15% (heroic 25%), at most once each 15 s on normal. The descriptor's move cost: Static above 12
+ *              (normal only, R-C8 B).
+ *   Stampede   first at 15 s, every 20 s (10 s under 25%; R-C9 B), a random player on the floor (tank
+ *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player toward the wall
+ *              (clipped there, s7 #19 A; at most 15 yd, R-C9 A), fixed at the bar's start; he charges out (18 yd/s),
+ *              stops 1 s at the lane's end and runs
  *              back to where he started. A tracked registry Line, out and back: 40% (heroic 60%) and Weakened, once
  *              per pass. Heroic: a stalagmite in his way breaks; the wall impact drops two new ones (U6 B) on 2 s
  *              markers.
@@ -29,9 +31,10 @@
  *              his melee, the multiplier on every registry hit) and each period 5% shorter. Stalagmites: 3 at the pull,
  *              each holds 60 Static and drains 5 a second within 3 yd (him too); bots above 12 take a drain trip (a
  *              Stack on the nearest clean one, till 2), the bot tank parks him at one (a ParkTogether circle). The Live
- *              Floor: first at 20 s, every 30 s, three axis-aligned quarters from the room's center on a 4 s warning
- *              (the safe quarter drawn blue, never the last one), 60% and Weakened going live, then 30% a second for
- *              6 s. No Stampede starts while the floor warns or burns; the floor waits for a Stampede that runs.
+ *              Floor: first at 20 s, every 40 s (R-C10 A), three axis-aligned quarters from the room's center on a
+ *              4 s warning (the safe quarter drawn blue, never the last one), 60% and Weakened going live, then 30% a
+ *              second for 6 s. No Stampede starts while the floor warns or burns; the floor waits for a Stampede
+ *              that runs.
  *
  * Every firing logs one INFO line "wailing-caverns-build skum <mechanic> hp=<pct> t=<s> ..."; `.dbtest wailing skum
  * <mechanic>` fires one (stampede, pool, bolt, static, skumstatic, floor, stalactite, charged) and `state` prints the
@@ -836,7 +839,7 @@ private:
     }
 
     // R-1-S m3: Cornered takes hold on the first tick under 25%, not at the next scheduling (a Stampede already due a
-    // full 20 s / 15 s out is pulled in to one Cornered period), once a pull.
+    // full 20 s out is pulled in to one Cornered period), once a pull.
     void CheckCornered()
     {
         if (_cornered || me->GetHealthPct() >= Tune::kCorneredBelowPct)
@@ -1254,17 +1257,21 @@ private:
 
     // The tank parks him beside the stalagmite nearest him (one in the safe quarter while the floor warns or burns).
     // R-1-S M2: while he paws, runs or stands at the wall, the spot is measured from where the run comes home
-    // (lane.from), not from his body, so the tank holds its place and never follows the run.
+    // (lane.from), not from his body, so the tank holds its place and never follows the run. CLEAR6 bug 4: the park
+    // holds while its stalagmite lives and is eligible, unless another is kParkSwitchGainYd nearer (ParkSwitches).
     void UpdatePark()
     {
         Vec2 const skum = _run.phase != RunPhase::None ? _run.lane.from : DungeonKit::PlaneOf(me);
         std::optional<Vec2> best;
         float bestD = 0.f;
+        std::optional<float> currentD;
         for (Stalagmite const& s : _stalagmites)
         {
             if (FloorActive() && QuarterOf(s.at) != _safeQuarter)
                 continue;
             float const d = DungeonKit::Distance(skum, s.at);
+            if (_parkAt && DungeonKit::Distance(*_parkAt, s.at) < 0.1f)
+                currentD = d;
             if (!best || d < bestD)
             {
                 best = s.at;
@@ -1275,6 +1282,11 @@ private:
         {
             CancelPark();
             return;
+        }
+        if (!ParkSwitches(currentD, bestD))
+        {
+            best = *_parkAt;
+            bestD = *currentD;
         }
         bool const expiring = _park && _now + 2000 >= _parkRegisteredAt + Tune::kParkLifeMs;
         if (_parkAt && DungeonKit::Distance(*_parkAt, *best) < 0.1f && !expiring)
@@ -1387,12 +1399,13 @@ private:
 
     // Boss data (S "Boss data"; the kick table): Chained Bolt is the interrupt (a reward on normal, expected on
     // heroic; caster 0: the heroic copy has another entry). Nothing is dispelled (Static cannot be). The move cost:
-    // Static above 12, on both difficulties (S "Move cost: Static above 12").
+    // Static above 12 on normal (S "Move cost: Static above 12"); none on heroic (R-C8 B).
     void Describe()
     {
         BossMechanics::Descriptor d;
         d.interrupts.emplace_back(0u, uint32(SPELL_CHAINED_BOLT), Tune::kBoltKickPriority, Ms(Tune::kBoltEveryMs));
-        d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove);
+        if (Tune::kMoveCostOn(_heroic))
+            d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove);
         Mechanic::Describe(me, std::move(d));
     }
 
