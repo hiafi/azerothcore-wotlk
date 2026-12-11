@@ -339,7 +339,8 @@ namespace
         CHECK(Has(text, "SeedSpots(SeedLayoutFor(_heroic), nullptr, live)"));
         CHECK(Has(text, "rules.avoid.push_back({ seed, SproutKeepOffSeedYd(_heroic) });"));
         std::string const pythas = ReadFile(SourceDir() / "boss_lord_pythas_rework.cpp");
-        CHECK(!pythas.empty() && !Has(pythas, "mustMeet"));     // Pythas's storms: a designer call, left off
+        // R-C11 A (CLEAR6) reversed C1 A: Pythas's portal is MustMeet too (wailing_caverns_pythas_test pins it)
+        CHECK(!pythas.empty() && Has(pythas, "spec.portal.mustMeet = Tune::kPortalMustMeet;"));
         std::string const kit = ReadFile(SourceDir().parent_path() / "Kit" / "DungeonKitDream.cpp");
         CHECK(Has(kit, "if (spec.mustMeet)\n            job.configure = [](BossMechanics::MechanicRef& ref) "
             "{ ref.MustMeet(); };"));

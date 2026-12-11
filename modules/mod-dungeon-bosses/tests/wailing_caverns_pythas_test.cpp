@@ -474,9 +474,48 @@ namespace
     }
 }
 
+namespace
+{
+    // R-C11 A (CLEAR6): the portal's bot Soak is MustMeet, and no awake storm circle lands over a live portal.
+    void TestPortalMustMeetAndStorms()
+    {
+        CHECK(Tune::kPortalMustMeet);
+        CHECK(Near(Tune::kStormPortalClearYd, Tune::kCircleRadiusYd + Tune::kPortalSoakYd + 1.f));
+        Vec2 const portal{ 22.f, 10.f };
+        CHECK(ClearOfPortal({ 0.f, 0.f }, std::nullopt));
+        CHECK(ClearOfPortal({ 22.f + Tune::kStormPortalClearYd, 10.f }, portal));
+        CHECK(!ClearOfPortal({ 22.f + Tune::kStormPortalClearYd - 0.1f, 10.f }, portal));
+        CHECK(!ClearOfPortal(portal, portal));
+
+        FloorGrid const g = Room();
+        std::vector<std::size_t> const all = CellsInRing(g, { 15.f, 10.f }, 0.f, 20.f, -79.5f, 8.f, 0.f);
+        std::vector<std::size_t> none = all;
+        DropCellsNearPortal(g, none, std::nullopt);
+        CHECK(none.size() == all.size());
+        std::vector<std::size_t> kept = all;
+        DropCellsNearPortal(g, kept, portal);
+        CHECK(!kept.empty() && kept.size() < all.size());
+        // every jittered spot of every kept cell keeps the circle and the Soak off the portal
+        for (std::size_t i : kept)
+            for (float u : { 0.f, 0.999f })
+                for (float v : { 0.f, 0.999f })
+                    CHECK(ClearOfPortal(Jitter(g.Center(i), u, v), portal));
+
+        std::string const text = ReadFile(SourceDir() / "boss_lord_pythas_rework.cpp");
+        CHECK(Has(text, "spec.portal.mustMeet = Tune::kPortalMustMeet;"));
+        CHECK(text.find("spec.portal.mustMeet") < text.find("_dream.Arm(me, std::move(spec));"));
+        CHECK(Has(text, "std::optional<Vec2> const portal = dream ? std::nullopt : LivePortal();"));
+        CHECK(Has(text, "return !ClearOfPortal(V(p->GetPosition()), portal);"));
+        CHECK(Has(text, "me->GetPositionZ(), portal);"));
+        CHECK(Has(text, "DropCellsNearPortal(_grid, cells, avoid);"));
+        CHECK(Has(text, "_portalAt = V(at);"));
+    }
+}
+
 int main()
 {
     TestBossLeash();
+    TestPortalMustMeetAndStorms();
     TestSlice();
     TestTune();
     TestSwingClock();
