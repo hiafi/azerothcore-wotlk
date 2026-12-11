@@ -6,9 +6,10 @@
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
 # WailingCavernsHardModeItemsLogic.h, the Razorfen Kraul gear's RazorfenKraulItemsLogic.h and
-# RazorfenKraulHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, the tank trinkets'
-# TankTrinketsLogic.h, the dps trinkets' DpsTrinketsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses'
-# AnacondraLogic.h,
+# RazorfenKraulHardModeItemsLogic.h, the Blackfathom Deeps gear's BlackfathomDeepsItemsCommon.h,
+# BlackfathomDeepsItemsLogic.h and BlackfathomDeepsHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h,
+# the tank trinkets' TankTrinketsLogic.h, the dps trinkets' DpsTrinketsLogic.h, WailingCavernsRework.h, the
+# Wailing Caverns bosses' AnacondraLogic.h,
 # KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h, RazorfenKraulRework.h, RazorfenKraulKitLogic.h, the
 # Razorfen Kraul bosses' RoogugLogic.h, JargbaLogic.h, AggemLogic.h, RamtuskLogic.h, HalmgarLogic.h,
@@ -61,6 +62,7 @@ declare -A aliases=(
   [dire_maul]='^dire_maul_'
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch)_test$'
+  [blackfathom_deeps]='^blackfathom_deeps_'
   [kit]='^(dungeon_)?kit_'
 )
 
@@ -126,6 +128,8 @@ tests=(
   wailing_caverns_hard_mode_items_test
   razorfen_kraul_items_test
   razorfen_kraul_hard_mode_items_test
+  blackfathom_deeps_items_test
+  blackfathom_deeps_hard_mode_items_test
   healer_trinkets_test
   tank_trinkets_test
   dps_trinkets_test
@@ -404,7 +408,8 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/BlackrockSpire" -I "$root/src/BlackrockDepths" -I "$root/src/ScarletMonastery" \
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
       -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
-      -I "$root/src/WailingCaverns" -I "$root/src/RazorfenKraul" -I "$here" "$here/$test.cpp"
+      -I "$root/src/WailingCaverns" -I "$root/src/RazorfenKraul" -I "$root/src/BlackfathomDeeps" -I "$here" \
+      "$here/$test.cpp"
   done
 done
 
