@@ -146,9 +146,16 @@ SCRIPT_NAMES = {
 }
 
 # The heroic entries the first write run mints for the build's units (WP-H's prediction:
-# source/world/dungeons/razorfen_kraul.py, the kit part; predictions until the write run mints the lock lines; never
-# move one once shipped). A unit not listed here has no heroic body.
-HEROIC_PREDICTED: dict[int, int] = {}
+# source/world/dungeons/razorfen_kraul.py `_HEROIC_ID`, the kit part; predictions until the write run mints the lock
+# lines; never move one once shipped; lib/test_razorfen_kraul_heroic.py pins the two together). A unit not listed here
+# has no heroic body: 301889 Stone Rumbler and 301890 Earthbind Totem (D5), 301898 The Tainted Blood and 301899 Clot
+# (D9).
+HEROIC_PREDICTED: dict[int, int] = {
+    301889: 310800,
+    301890: 310801,
+    301898: 310802,
+    301899: 310803,
+}
 
 
 def heroic_entry(entry: int) -> int:

@@ -61,11 +61,12 @@ def _stock() -> dict[int, dict]:
 
 
 def _heroic(map_id=36, name="Deadmines", encounter_ids=(), spawn_mask=True, event_spawns=False, entries=None,
-            no_credit=(), normal_only_creatures=()):
+            no_credit=(), normal_only_creatures=(), normal_only_spawns=()):
     return {
         "id": map_id, "map_id": map_id, "name": name, "heroic_entries": dict(entries or {}),
         "heroic": {"encounter_ids": tuple(encounter_ids), "spawn_mask": spawn_mask, "event_spawns": event_spawns,
-                   "no_credit": tuple(no_credit), "normal_only_creatures": tuple(normal_only_creatures)},
+                   "no_credit": tuple(no_credit), "normal_only_creatures": tuple(normal_only_creatures),
+                   "normal_only_spawns": tuple(normal_only_spawns)},
     }
 
 
@@ -197,6 +198,9 @@ class DeclarationTest(unittest.TestCase):
             (", normal_only_creatures=['x']", "positive creature entries"),
             (", normal_only_creatures=5", "sequence of creature entries"),
             (", spawn_mask=False, normal_only_creatures=[1]", "needs spawn_mask"),
+            (", normal_only_spawns=['x']", "positive creature guids"),
+            (", normal_only_spawns=5", "sequence of creature spawn guids"),
+            (", spawn_mask=False, normal_only_spawns=[1]", "needs spawn_mask"),
         ):
             with self.subTest(args=args), self.assertRaisesRegex(ValueError, pattern):
                 self._load(args)
@@ -403,6 +407,15 @@ class SpawnMaskTest(unittest.TestCase):
         )
         self.assertNotIn("1729", out.spawn_blocks[0])
         self.assertIn("2 normal_only_creatures spawn(s)", "\n".join(out.notes))
+
+    def test_normal_only_spawns_keep_one_spawn_of_an_entry_off_heroic(self):
+        """A guid, not an entry: spawn 16 of entry 1729 stays normal-only while spawn 11 (same entry) is widened."""
+        creatures = {**self.CREATURES, **_spawns((16, 1729, 36, 1))}
+        out = self._expand(_heroic(normal_only_spawns=(16,)),
+                           spawns={"creature": creatures, "gameobject": dict(self.OBJECTS)})
+        self.assertEqual(out.errors, [])
+        self.assertIn("`id` IN (\n    644, 1729\n) AND `guid` IN (\n    10, 11\n);", out.spawn_blocks[0])
+        self.assertIn("1 normal_only_creatures spawn(s) left normal-only", "\n".join(out.notes))
 
     def test_a_hidden_spawn_stays_hidden_on_heroic(self):
         """spawnMask 0 (a rework's hand rev retiring a stock spawn) must not become `0 | 2`, a heroic-only spawn."""

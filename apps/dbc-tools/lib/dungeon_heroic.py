@@ -407,7 +407,9 @@ def _spawn_masks(entry: dict, live: LiveWorld, out: Expansion) -> dict[str, dict
         events = live.event_guids.get(table, set())
         excluded = [r for r in rows if _int(r["guid"]) in events and not spec.get("event_spawns")]
         quest_givers = set(spec.get("normal_only_creatures") or ()) if table == "creature" else set()
-        pinned = [r for r in rows if spawn_state.spawn_entry(r) in quest_givers and r not in excluded]
+        pinned_guids = {int(g) for g in spec.get("normal_only_spawns") or ()} if table == "creature" else set()
+        pinned = [r for r in rows if r not in excluded
+                  and (spawn_state.spawn_entry(r) in quest_givers or _int(r["guid"]) in pinned_guids)]
         # A spawn with spawnMask 0 is hidden on every difficulty (a rework's hand rev retiring a stock spawn: the Dire
         # Maul build's Kromcrush hall garrison). `spawnMask | bit` would turn it into a heroic-only spawn, so it stays
         # hidden on heroic too.

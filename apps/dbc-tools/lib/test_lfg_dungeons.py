@@ -708,6 +708,38 @@ def _wc_heroic_credits() -> list[dict]:
     return rows
 
 
+# Razorfen Kraul (map 47, the Razorfen Kraul build WP-H): the stock entry 16 (levels 22-32, no start row) is ended by
+# Charlga (443); its one heroic entry 335 completes on the heroic Charlga (1169). The six heroic copies 1164-1169 are in
+# (OrderIndex, Bit, ID) order (Jargba's OrderIndex is -1000, so he is first); nothing else of the map is edited.
+RK_ENCOUNTERS = {
+    438: "Roogug", 439: "Aggem Thorncurse", 440: "Death Speaker Jargba", 441: "Overlord Ramtusk",
+    443: "Charlga Razorflank", 883: "Agathelos the Raging",
+}
+RK_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
+    438: (6168, 0), 439: (4424, 0), 440: (4428, 0), 441: (4420, 0), 443: (4421, 16), 883: (4422, 0),
+}
+RK_HEROIC = {1164: (440, 0), 1165: (438, 0), 1166: (439, 0), 1167: (441, 0), 1168: (883, 0), 1169: (443, 16)}
+RK_HEROIC_ENDS = {1169: 335}
+
+
+def _rk_encounters() -> dict:
+    return {e: {"ID": e, "MapID": 47, "Difficulty": 0, "Name_Lang_enUS": n} for e, n in RK_ENCOUNTERS.items()}
+
+
+def _rk_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": RK_ENCOUNTERS[e]} for e, (c, lfg) in RK_CREDITS.items()}
+
+
+def _rk_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in RK_HEROIC.items():
+        row = _credit(heroic_id, lfg, RK_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1372,6 +1404,8 @@ class RealSourceTest(unittest.TestCase):
             (329, "heroic", 34), (330, "heroic", 36), (331, "heroic", 38),
             # Wailing Caverns: the two heroic entries (333 of the stock entry 1, 334 of the new 332)
             (333, "heroic", 1), (334, "heroic", 332),
+            # Razorfen Kraul: the one heroic entry (335) of its stock entry 16
+            (335, "heroic", 16),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1402,13 +1436,14 @@ class RealSourceTest(unittest.TestCase):
                                                                (70, "Uldaman"),
                                                                (34, "Stormwind Stockade"),
                                                                (429, "Dire Maul"),
-                                                               (43, "Wailing Caverns"))]
+                                                               (43, "Wailing Caverns"),
+                                                               (47, "Razorfen Kraul"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
                                       *_ss_heroic_credits(), *_dm_heroic_credits(),
-                                      *_wc_heroic_credits()]
+                                      *_wc_heroic_credits(), *_rk_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
@@ -1432,13 +1467,14 @@ class RealSourceTest(unittest.TestCase):
                            for e, n in UL_ENCOUNTERS.items()},
                         **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in SS_ENCOUNTERS.items()},
-                        **_dm_encounters(), **_wc_encounters()},
+                        **_dm_encounters(), **_wc_encounters(), **_rk_encounters()},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
                      **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits(),
-                     **_dm_normal_credits(), **_wc_normal_credits()},
+                     **_dm_normal_credits(), **_wc_normal_credits(), **_rk_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
                           **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
-                          **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits()},
+                          **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits(),
+                          **_rk_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1489,6 +1525,8 @@ class RealSourceTest(unittest.TestCase):
             332: ("Wailing Caverns - The Winding Chasm", 43, 1, 0, 1),
             333: ("Wailing Caverns", 43, 5, 1, 12),
             334: ("Wailing Caverns - The Winding Chasm", 43, 5, 1, 12),
+            # Razorfen Kraul: the one heroic entry of the stock entry 16 (the Razorfen Kraul build)
+            335: ("Razorfen Kraul", 47, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1534,6 +1572,13 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in WC_HEROIC},
                          {h: WC_HEROIC_ENDS.get(h, 0) for h in WC_HEROIC})
+        # Razorfen Kraul: the heroic Charlga (1169) completes 335 and gives the stock link 16 of 443 up (entry 16 is
+        # ended by the heroic copy, one link per entry); the other five end nothing. 335 copies no start (entry 16 has
+        # no row).
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in RK_HEROIC},
+                         {h: RK_HEROIC_ENDS.get(h, 0) for h in RK_HEROIC})
+        self.assertNotIn(335, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 16 has no start row
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
@@ -1608,8 +1653,8 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # thirty-five new ids (300-334); the edited stock rows 44 and 12 replace theirs
-        self.assertEqual(len(back), len(base) + 35)
+        # thirty-six new ids (300-335); the edited stock rows 44 and 12 replace theirs
+        self.assertEqual(len(back), len(base) + 36)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 
