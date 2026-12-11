@@ -1,8 +1,9 @@
 // Host tests for JargbaLogic.h (D2): the slice, the slot and the health (S0's stub checks); the spell ids and the drill
 // tags (G1's row 3 numbers); the kit a role gets; Break the Hold's ledger (F26: damage plus healing, heroic healing at
-// half, the 1,400 / 21,500 thresholds); the shared wounds and their per-hold cap; the bodies a Dominate Mind takes; the
-// normal hold's end; the Mending cap; the kit cadence; the heroic fifth body; and the boss file's source pins (W15
-// SummonSet, rule 86 latch per tick on both AIs, NoAssist in the body AI, the heal hook, the descriptor).
+// half, the s10 R1 900 / 8,400 thresholds and the bots' break times); the shared wounds, their per-hold cap and the
+// tank's exclusion (R-1-A Q1 B); Reclaim's rule 88 default (skip); the bodies a Dominate Mind takes; the normal hold's
+// end; the Mending cap; the kit cadence; the heroic fifth body; and the boss file's source pins (W15 SummonSet, rule 86
+// latch per tick on both AIs, NoAssist in the body AI, the heal hook, the descriptor with the Mending kick window).
 #include "../src/RazorfenKraul/JargbaLogic.h"
 #include "check.h"
 #include <cmath>
@@ -126,31 +127,47 @@ namespace
 
     void TestLedger()
     {
-        CHECK(Tune::kBreakAt(false) == 1400);   // s7 #4 A: the spec's absolute number
-        CHECK(Tune::kBreakAt(true) == 21500);   // 5% of 430,000
-        CHECK(Tune::kBreakAt(true) * 20 == Health::kJargba.heroic);
+        CHECK(Tune::kBreakAt(false) == 900);    // s10 R1 A (was 1,400, s7 #4 A)
+        CHECK(Tune::kBreakAt(true) == 8400);    // s10 R1 A (was 21,500, 5% of 430,000)
         HoldLedger l;
         CHECK(!l.Broken(false));
-        l.AddDamage(1000);
+        l.AddDamage(600);
         CHECK(!l.Broken(false));
-        l.AddHealing(399);
-        CHECK(l.Credit(false) == 1399 && !l.Broken(false));
+        l.AddHealing(299);
+        CHECK(l.Credit(false) == 899 && !l.Broken(false));
         l.AddHealing(1);
         CHECK(l.Broken(false));
         // heroic: healing at half
         HoldLedger h;
-        h.AddHealing(43000);
-        CHECK(h.Credit(true) == 21500 && h.Broken(true));
+        h.AddHealing(16800);
+        CHECK(h.Credit(true) == 8400 && h.Broken(true));
         HoldLedger h2;
-        h2.AddDamage(10000);
-        h2.AddHealing(22998);
-        CHECK(h2.Credit(true) == 21499 && !h2.Broken(true));
-        CHECK(h2.Credit(false) == 32998);
-        // a DPS spirit doubled: the spec's 117 x 2 a second reaches 1,400 in about 6 s
-        HoldLedger dps;
-        for (int s = 0; s < 6; ++s)
-            dps.AddDamage(234);
-        CHECK(dps.Broken(false));
+        h2.AddDamage(4000);
+        h2.AddHealing(8798);
+        CHECK(h2.Credit(true) == 8399 && !h2.Broken(true));
+        CHECK(h2.Credit(false) == 12798);
+        // Rule 20 (s10 R1 A), the bots' speed doubled by Out of Body. Normal: a DPS spirit at 30-60 DPS (60-120
+        // doubled, mid 90) breaks in about 10 s, inside the 15 s hold; the weakest (60 doubled) needs the whole 15 s.
+        auto secondsToBreak = [](std::uint32_t perSecond, bool heroic)
+        {
+            HoldLedger t;
+            std::uint32_t s = 0;
+            while (!t.Broken(heroic) && s < 1000)
+            {
+                t.AddDamage(perSecond);
+                ++s;
+            }
+            return s;
+        };
+        CHECK(secondsToBreak(90, false) == 10);
+        CHECK(secondsToBreak(120, false) == 8);
+        CHECK(secondsToBreak(60, false) * 1000 <= Tune::kHoldMs);
+        // heroic: about 466 doubled per DPS spirit breaks in about 18 s (a new body every 20 s)
+        CHECK(secondsToBreak(466, true) == 19);
+        CHECK(secondsToBreak(467, true) == 18);
+        CHECK(secondsToBreak(466, true) * 1000 <= Tune::kDominateEveryMs(true));
+        // the spec's own group (117 x 2 a second on normal) breaks in under 4 s
+        CHECK(secondsToBreak(234, false) == 4);
     }
 
     void TestWounds()
@@ -166,6 +183,10 @@ namespace
         CHECK(WoundShare(1000, true, 1000000, 0) == 1000);
         CHECK(Tune::kWoundCapPct(false) == 50 && Tune::kWoundCapPct(true) == 0);
         CHECK(Tune::kWoundSharePct(false) == 50 && Tune::kWoundSharePct(true) == 100);
+        // s10 R-1-A Q1 B: the tank's damage to a body never passes; everyone else's does
+        CHECK(!WoundsPass(true));
+        CHECK(WoundsPass(false));
+        CHECK(!Tune::kTankWoundsPass);
     }
 
     void TestBodiesAndHolds()
@@ -188,6 +209,12 @@ namespace
         // Reclaim
         CHECK(Tune::kReclaimMs == 6000 && Tune::kWholeAgainMs == 10000 && Tune::kWholeAgainPct == 20);
         CHECK(Tune::kReelPct == 25 && Tune::kReelMs == 5000);
+        // rule 88 (R-1-A m4): a Soak on clean floor is always entered; one in a hazard is skipped by default and
+        // entered only when paid (MustMeet)
+        CHECK(!Tune::kReclaimMustMeet);
+        CHECK(ReclaimEntered(false));
+        CHECK(!ReclaimEntered(true));
+        CHECK(ReclaimEntered(false, true) && ReclaimEntered(true, true));
         CHECK(!Tune::kCloneFallbackOnly);       // s7 #10 A: Clone Me! first
     }
 
@@ -219,9 +246,18 @@ namespace
         // s7 #10 A: the player casts Clone Me! on the body; the fallback is the native display
         CHECK(text.find("player->CastSpell(body, SPELL_CLONE_ME, true)") != std::string::npos);
         CHECK(text.find("GetNativeDisplayId()") != std::string::npos);
-        // the descriptor: Mending on the interrupt list, the body ignored by DPS and picked up by the tank
+        // the descriptor: Mending on the interrupt list, the body ignored by DPS (but for the kick: R-1-A M1, the
+        // ignore lifts while it casts Mending, a Damage hold covers that window) and picked up by the tank
         CHECK(text.find("d.interrupts.emplace_back(NPC_BODY, SPELL_MENDING") != std::string::npos);
-        CHECK(text.find("IgnoreEntry(NPC_BODY).For(Who::Dps)") != std::string::npos);
+        CHECK(text.find("IgnoreEntry(NPC_BODY).For(Who::Dps)") == std::string::npos);
+        CHECK(text.find("IgnoreEntry(NPC_BODY, Condition::Not(Condition::Custom(mending))).For(Who::Dps)")
+            != std::string::npos);
+        CHECK(text.find("HoldEntry::Damage(NPC_BODY, 0, BossMechanics::kSchoolMaskAll, Condition::Custom(mending))")
+            != std::string::npos);
+        CHECK(text.find("FindCurrentSpellBySpellId(SPELL_MENDING)") != std::string::npos);
+        // R-1-A Q1 B: the shared wounds read the attacker's role; rule 88: MustMeet only when paid
+        CHECK(text.find("if (!WoundsPass(") != std::string::npos);
+        CHECK(text.find("if (Tune::kReclaimMustMeet)") != std::string::npos);
         CHECK(text.find("d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank)") != std::string::npos);
         // every live tag is posted, the drill-only ones never
         for (char const* tag : { "Tag(TAG_MIGHT)", "Tag(TAG_FURY)", "Tag(TAG_AIM)", "Tag(TAG_RECLAIM)" })

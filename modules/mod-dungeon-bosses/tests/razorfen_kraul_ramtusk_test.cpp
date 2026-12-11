@@ -96,7 +96,7 @@ namespace
     void TestNumbers()
     {
         CHECK(Tune::kPlantedDamagePct(false) == 25.f && Tune::kPlantedDamagePct(true) == 50.f);
-        CHECK(Tune::kMendPct(false) == 1.f && Tune::kMendPct(true) == 2.f && Tune::kMendEveryMs == 2000);
+        CHECK(Tune::kMendPct(false) == 0.625f && Tune::kMendPct(true) == 2.f && Tune::kMendEveryMs == 2000);
         CHECK(Tune::kTearOutMs == 1000 && Tune::kSoakDwellMs == 1000);
         CHECK(Tune::kRallyPct == 10.f);
         CHECK(Tune::kReclaimCastMs == 3000 && Tune::kReclaimEveryMs == 12000 && Tune::kReclaimFrenzyMs == 9000);
@@ -202,10 +202,14 @@ namespace
         CHECK(!ReclaimHits(7, 9));      // passed in time: a whiff
         CHECK(!ReclaimHits(7, 0));      // thrown away or dropped: a whiff
         CHECK(!ReclaimHits(0, 0));
-        // S:651-652: holds of about 6 s cost 12%, 18%, 24%, 30%, 36% in turn
-        CHECK(Near(HoldCostPct(0, 6), 12.0) && Near(HoldCostPct(1, 6), 18.0) && Near(HoldCostPct(2, 6), 24.0));
-        CHECK(Near(HoldCostPct(3, 6), 30.0) && Near(HoldCostPct(4, 6), 36.0));
-        CHECK(Near(BurnPct(0), 2.0) && Near(BurnPct(4), 6.0));     // "their fifth hold burns 6% per sec"
+        // R-1-A m3: a charge only at a target on his floor
+        CHECK(ChargeAllowed(true, true));
+        CHECK(!ChargeAllowed(false, true) && !ChargeAllowed(true, false) && !ChargeAllowed(false, false));
+        // s10 R5 B: 2% a second plus 0.25% per Mark (the spec's 1% per Mark gave 12%, 18%, 24%, 30%, 36% a 6 s hold)
+        CHECK(Tune::kBurnBasePct == 2.f && Tune::kBurnPerMarkPct == 0.25f);
+        CHECK(Near(HoldCostPct(0, 6), 12.0) && Near(HoldCostPct(1, 6), 13.5) && Near(HoldCostPct(2, 6), 15.0));
+        CHECK(Near(HoldCostPct(3, 6), 16.5) && Near(HoldCostPct(4, 6), 18.0));
+        CHECK(Near(BurnPct(0), 2.0) && Near(BurnPct(4), 3.0));     // the fifth hold burns 3% a second (was 6%)
         CHECK(Near(DamageMult(true, false), 1.25) && Near(DamageMult(true, true), 1.5));
         CHECK(Near(DamageMult(false, false), 1.0) && Near(DamageMult(false, true), 1.0));
         // the worst failed Reclaim on normal stays under 100% even planted-free: 45% plus a spear and a clap (S:624)
@@ -243,10 +247,13 @@ namespace
         double const normalPool = double(Health::kRamtusk.normal) + 2.0 * double(Health::kSpearhide.normal);
         double const byHand = normalPool / (specNormal * 0.85);
         CHECK(byHand > 150.0 && byHand < 155.0);        // 56,000 at 433 x 0.85: about 152 s (the spec's 87 s on 32,000)
-        // the planted mend on him alone (1% of 48,000 every 2 s = 240 a second) outheals the bots' 216: the banner must
-        // be taken (D4 Q2)
-        double const mendNormal = double(Health::kRamtusk.normal) * Tune::kMendPct(false) / 100.0 / 2.0;
-        CHECK(Near(mendNormal, 240.0) && mendNormal > botNormal);
+        // s10 R4 A: the planted mend on him alone is about 150 a second (0.625% of 48,000 every 2 s), under the bots'
+        // 216, so a failed take costs time, not the kill (was 1%: 240 a second over 216, D4 Q2)
+        double const mendNormal = double(Health::kRamtusk.normal) * Tune::kMendPct(false) / 100.0
+            / (double(Tune::kMendEveryMs) / 1000.0);
+        CHECK(Near(mendNormal, 150.0) && mendNormal < botNormal);
+        // the bots' pool with the banner planted the whole time: 56,000 at 216 - 150 = 66 net on him, still a kill
+        CHECK(botNormal - mendNormal > 60.0);
         double const specHeroic = 4625.0;
         double const heroicPool = double(Health::kRamtusk.heroic) + 3.0 * 40000.0;
         CHECK(heroicPool / (specHeroic * 0.85) > 110.0 && heroicPool / (specHeroic * 0.85) < 120.0);
@@ -254,6 +261,18 @@ namespace
         double const wave = double(Health::kRamtusk.heroic) * Tune::kWaveHealPct / 100.0;
         CHECK(wave / specHeroic > 10.0 && wave / specHeroic < 11.0);
         CHECK(Health::kSpearhide.normal == 4000 && Health::kTotemic == 40000 && Health::kBerserker == 40000);
+        // s10 R5 B, rule 90: the bots' heroic at about half speed (450,000 at 2,312 x 0.85: about 230 s) is about 38
+        // holds of 6 s, about 8 a player (the Pass ranks the fewest Marks first). Marks stay uncapped; the eighth hold
+        // (7 Marks) costs 22.5% (was 54%) and the eight holds 138% of the row across 230 s (was 264%).
+        double const botHeroic = heroicPool / (specHeroic / 2.0 * 0.85);
+        CHECK(botHeroic > 225.0 && botHeroic < 235.0);
+        CHECK(Near(HoldCostPct(7, 6), 22.5));
+        double eight = 0.0;
+        for (std::uint32_t m = 0; m < 8; ++m)
+            eight += HoldCostPct(m, 6);
+        CHECK(Near(eight, 138.0));
+        // the worst-case growth stays bounded per hold: twice the bots' Marks (15) still costs under 35% a 6 s hold
+        CHECK(HoldCostPct(15, 6) < 35.0 && HoldCostPct(15, 6) > HoldCostPct(7, 6));
     }
 
     void TestSourcePins()
@@ -278,6 +297,9 @@ namespace
         CHECK(Count(s, "spec.strike.overrun = 0.f") == 1);
         // rule 89: one CleanSpot
         CHECK(Count(s, "RazorfenKraulKit::CleanSpot _clean") == 1);
+        // R-1-A m3: the charge only at a target on his floor (room box and z band, clean of the drops)
+        CHECK(Count(s, "if (!ChargeAllowed(inRoom, _clean.Clean(me, p->GetPosition())))") == 1);
+        CHECK(Count(s, "\"charge-off-floor\"") == 1);
         // ruling 35: the click and the Soak through the kit's ClickJobs, humans among the carriers
         CHECK(Count(s, "DungeonKit::ClickJobs _clicks") == 1 && Count(s, "spec.botCarriers =") == 1);
         CHECK(Count(s, "spec.tag = TAG_RT_RETAKE") == 1 && Count(s, "_clicks.NameForBots(me, id)") == 1);

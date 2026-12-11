@@ -74,6 +74,7 @@ SCHOOL_NORMAL = 0
 RESOLVE = "spell_boss_mechanics_resolve"
 ATTR0_AURA_IS_DEBUFF = 0x04000000
 ATTR0_NO_AURA_CANCEL = 0x80000000
+ATTR2_ALLOW_DEAD_TARGET = 0x00000001
 ATTR3_ALLOW_AURA_WHILE_DEAD = 0x00100000
 ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
 FLAGS_EXTRA_NO_XP = 0x40
@@ -192,6 +193,7 @@ class RamtuskDeclarationTest(unittest.TestCase):
         self.assertEqual(int(mark["duration_ms"]), -1)
         self.assertEqual(_raw(mark, "CumulativeAura"), int(_header_number("kMarkCeiling")))
         self.assertTrue(_raw(mark, "AttributesEx3") & ATTR3_ALLOW_AURA_WHILE_DEAD)
+        self.assertTrue(_raw(mark, "AttributesEx2") & ATTR2_ALLOW_DEAD_TARGET)   # R-1-A n1: a holder who just died
         self.assertTrue(_attrs(mark) & ATTR0_NO_AURA_CANCEL)
         self.assertEqual(_raw(mark, "SpellVisualID_1"), _visual("RA_MARKS"))
         rally = _effect(self.spells[RALLY])
@@ -213,6 +215,11 @@ class RamtuskDeclarationTest(unittest.TestCase):
             self.assertEqual(int(bar["cast_time_ms"]), int(_header_number(cast)))
             self.assertEqual(_raw(bar, "InterruptFlags"), 15)
             self.assertEqual(_raw(bar, "PreventionType"), 1)
+        # the kick table (R-1-A m1): his must-land bars never share a school with his kickable bandage, so a kick on
+        # it never locks Reclaim or Thunderclap (Healing Wave is the Totemic's, a different caster)
+        kickable = {int(self.spells[BANDAGE]["school"])}
+        for spell_id in (RECLAIM, CLAP_BAR):
+            self.assertNotIn(int(self.spells[spell_id]["school"]), kickable, spell_id)
         click = self.spells[TEAR_OUT]
         self.assertEqual(int(click["cast_time_ms"]), int(_header_number("kTearOutMs")))
         self.assertEqual(int(_effect(click)["apply_aura"]), AURA_DUMMY)

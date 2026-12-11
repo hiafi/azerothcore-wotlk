@@ -31,13 +31,13 @@ reads it). Kickable: Healing Wave and the bandage (InterruptFlags 15, silence); 
   220590  War Banner            RT1 his hands as he plants it (V RA_PLANT, SV 4363: never the banner itself)
   220591  Battle Shout          RT1/RT2 the war shout at the plant and each roar (V RA_SHOUT, SV 246)
   220592  War Banner            RT1 planted: the band deals 25% / 50% more (the script's bp)
-  220593  War Banner            RT1 planted: the band regains 1% / 2% every 2 s (script heal)
+  220593  War Banner            RT1 planted: the band regains 0.625% / 2% every 2 s (script heal; s10 R4)
   220594  Tear Out the Banner   RT1 a human's 1 s click (the ClickJob's marker aura on the banner)
   220595  Razorfen War Banner   RT1 normal: the banner on a player's back (V RA_HELD, SV 6823)
   220596  Death's Head Banner   RT1 heroic: the cursed banner (V RA_HELD_CURSED, SV 9584); the script burns
   220597  Rally                 RT1 normal: the party deals 10% more while a player holds it
   220598  Mark of the Dead      RT1 heroic: one per hold, never fades, no cap (V RA_MARKS)
-  220599  Death's Head Banner   RT1 heroic: the burn, 2% a second plus 1% per Mark (script hit, Shadow)
+  220599  Death's Head Banner   RT1 heroic: the burn, 2% a second plus 0.25% per Mark (script hit, Shadow; s10 R5)
   220600  Reclaim               RT2 the 3 s roar at the holder (must land)
   220601  War Cry               RT2 each roar: 4% / 6% to everyone (script hit, Nature)
   220602  Reclaim               RT2 the charge streak on him (V RA_CHARGE, SV 867)
@@ -45,7 +45,7 @@ reads it). Kickable: Healing Wave and the bandage (InterruptFlags 15, silence); 
   220604  Off Balance           RT2 a whiff: +20% damage taken for 4 s (V RA_OFF_BALANCE, SV 399 state)
   220605  Spear Throw           RT3 the 5 yd circle: 30% / 50% and Weakened (resolve copy, Physical)
   220606  Spear Throw           RT3 the spear missile (V RA_SPEAR, SV 11993)
-  220607  Thunderclap           RT4 the 2 s wind-up (V RA_CLAP, SV 145; must land)
+  220607  Thunderclap           RT4 the 2 s wind-up (V RA_CLAP, SV 145; must land; Physical, R-1-A m1)
   220608  Thunderclap           RT4 the 10 yd circle: 30% / 50% and Weakened (resolve copy, Nature)
   220609  Thunderclap           RT4 the 4 s slow (the registry's rider)
   220610  Healing Wave          RT5 heroic: the Totemic's 2.5 s cast (kickable; V RA_HEAL, SV 58)
@@ -202,6 +202,7 @@ _DMG_CLASS_MAGIC = 1
 _SCHOOL_MASK_ALL = 127
 _MECHANIC_SNARE = 11
 _ATTR0_NO_AURA_CANCEL = 0x80000000
+_ATTR2_ALLOW_DEAD_TARGET = 0x00000001           # a holder who just died still gets the Mark
 _ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000  # a finished bar leaves the swing timer alone
 _ATTR3_ALLOW_AURA_WHILE_DEAD = 0x00100000       # Marks of the Dead survive a death in the fight
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000         # leaving Razorfen Kraul drops it (rule 3)
@@ -360,7 +361,8 @@ war_banner_220592 = spell(
 banner_mend_220593 = _script_heal(
     spell_id=SPELL_RT_BANNER_MEND, name='War Banner', desc='The war banner mends its fighters.',
     notes=f'{_D4}, RT1: while the banner stands, every 2 s, each living member of the band (Ramtusk, the Spearhides, '
-          'the heroic Totemic and Berserker) heals itself 1% (heroic 2%) of its own maximum health.',
+          'the heroic Totemic and Berserker) heals itself 0.625% (heroic 2%) of its own maximum health (s10 R4 A: '
+          'about 150 a second on normal Ramtusk; the spec\'s 1% outhealed the bots).',
 )
 
 tear_out_220594 = spell(
@@ -423,20 +425,21 @@ mark_220598 = spell(
                     implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON,
     notes=f'{_D4}, RT1 heroic: one stack per hold (passed, thrown, reclaimed or a death), never fades in the fight, no '
-          'cap (the client counter tops at 255, logged: a technical ceiling, rule 48). Each adds 1% a second to the '
+          'cap (the client counter tops at 255, logged: a technical ceiling, rule 48). Each adds 0.25% a second to the '
           'cursed banner\'s burn; the bots\' Pass picks the fewest (BM-R1 RankByStacks). Survives a death in the '
           'fight; the script clears it at every end of the pull. V RA_MARKS (SV 94007, the shadow dots).',
     raw_overrides=kit_raw('Marked by the Death\'s Head banner.', aura_text('The cursed banner burns you hotter.'),
                           instant=True, SpellVisualID_1=RA_MARKS, CumulativeAura=MARK_CEILING,
-                          AttributesEx=ATTR1_NO_THREAT, AttributesEx3=_ATTR3_ALLOW_AURA_WHILE_DEAD,
-                          AttributesEx4=ATTR4_NO_CAST_LOG, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
+                          AttributesEx=ATTR1_NO_THREAT, AttributesEx2=_ATTR2_ALLOW_DEAD_TARGET,
+                          AttributesEx3=_ATTR3_ALLOW_AURA_WHILE_DEAD, AttributesEx4=ATTR4_NO_CAST_LOG,
+                          AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )
 
 burn_220599 = _script_hit(
     spell_id=SPELL_RT_BURN, name='Death\'s Head Banner', school=School.SHADOW,
     desc='The cursed banner burns its carrier.',
-    notes=f'{_D4}, RT1 heroic: every second, the holder takes 2% plus 1% per Mark of the reference row (the tank row '
-          'on the tank). Ramtusk is the caster.',
+    notes=f'{_D4}, RT1 heroic: every second, the holder takes 2% plus 0.25% per Mark (s10 R5 B) of the reference row '
+          '(the tank row on the tank). Ramtusk is the caster.',
 )
 
 # --- RT2 Reclaim ------------------------------------------------------------------------------------------------------
@@ -508,9 +511,10 @@ spear_look_220606 = spell(
 # --- RT4 Thunderclap --------------------------------------------------------------------------------------------------
 
 clap_bar_220607 = _bar(
-    SPELL_RT_CLAP_BAR, 'Thunderclap', School.NATURE, CLAP_CAST_MS, 'Ramtusk winds up a Thunderclap.',
+    SPELL_RT_CLAP_BAR, 'Thunderclap', School.NORMAL, CLAP_CAST_MS, 'Ramtusk winds up a Thunderclap.',
     f'{_D4}, RT4: every 15 s from 8 s, the 2 s wind-up (Thunderclap 15548 gains a wind-up, S:584); the registry\'s '
-    '10 yd circle (220608) resolves as it lands. Must land. V RA_CLAP (SV 145).',
+    '10 yd circle (220608) resolves as it lands. Must land. Physical (stock 15548\'s school; R-1-A m1): a must-land '
+    'bar never shares a school with his kickable bandage (Nature), so a kick never locks it. V RA_CLAP (SV 145).',
     visual=RA_CLAP, kickable=False,
 )
 

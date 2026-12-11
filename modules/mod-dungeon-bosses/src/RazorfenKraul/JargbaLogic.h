@@ -9,7 +9,7 @@
  *
  * Build spec: docs/dungeons/razorfen-kraul-rework.md "Death Speaker Jargba" (S:246-411, Build spec 383-411), rulings
  * 8, 9, 11, 12; HANDOFF s3.5 D2 and its kick table (Borrowed Mending the one kick; Dominate Mind and the body kits must
- * land), s3.6, s3.9 row 3, s7 #4 A (1,400 on normal, the spec's absolute number), #10 A (Clone Me! 45204 cast by the
+ * land), s3.6, s3.9 row 3, s7 #4 A (the break number; s10 R1 A lowers it), #10 A (Clone Me! 45204 cast by the
  * player), #32 A, #33 A, #35 A, s10. Health is RazorfenKraulRework.h Health::kJargba (never restated here). Mirrored
  * stock code (AGENTS.md credit rule): none (the stock unit ran SmartAI 4428: Shadow Bolt 9613 and Dominate Mind 14515,
  * dropped by the S0 rev; both are copies in the slice, rule 84).
@@ -207,17 +207,23 @@ namespace RazorfenKraulJargba
         inline constexpr NH<std::uint32_t> kMendingCap{ 2, 0 };     // landed heals per hold (0: no cap)
 
         // Shared wounds: 50% of the body's damage to its owner, at most 50% of the reference row a hold; heroic all
-        // of it, no cap.
+        // of it, no cap. The tank's damage (and its pets') never passes (s10 R-1-A Q1 B): the tank picks the bodies up.
         inline constexpr NH<std::uint32_t> kWoundSharePct{ 50, 100 };
         inline constexpr NH<std::uint32_t> kWoundCapPct{ 50, 0 };
+        inline constexpr bool kTankWoundsPass = false;
 
         // Break the Hold: the spirit's damage to him plus its healing since the hold began (heroic healing at half).
-        inline constexpr NH<std::uint32_t> kBreakAt{ 1400, 21500 };     // s7 #4 A: 1,400 is the spec's absolute number
+        // s10 R1 A (rule 20, the bots' speed): a bot spirit breaks in about 10 s on normal (doubled bot DPS 60-120,
+        // mid 90: 900) and about 18 s on heroic (doubled 466: 8,388, rounded to 8,400). Was 1,400 / 21,500 (s7 #4 A).
+        inline constexpr NH<std::uint32_t> kBreakAt{ 900, 8400 };
         inline constexpr NH<std::uint32_t> kHealWeightPct{ 100, 50 };
         inline constexpr std::uint32_t kReelPct = 25;
         inline constexpr std::uint32_t kReelMs = 5000;
 
-        // Reclaim: the fallen body lies 6 s; the owner within 3 yd takes Whole Again (+20%, 10 s).
+        // Reclaim: the fallen body lies 6 s; the owner within 3 yd takes Whole Again (+20%, 10 s). Rule 88: the Soak
+        // sits on the fallen body, which can lie in another body's Fury or Aim circle; the default is skip (no
+        // MustMeet: the owner's bot keeps out of the hazard and lets the claim lapse, the claim is optional).
+        inline constexpr bool kReclaimMustMeet = false;
         inline constexpr std::uint32_t kReclaimMs = 6000;
         inline constexpr float kReclaimYd = 3.f;
         inline constexpr float kReclaimReachYd = 3.5f;              // the poll's margin over the Soak circle
@@ -309,6 +315,19 @@ namespace RazorfenKraulJargba
         if (passed >= capAmount)
             return 0;
         return std::uint32_t(std::min<std::uint64_t>(share, capAmount - passed));
+    }
+
+    // Shared wounds from one hit on a body: none from the tank (s10 R-1-A Q1 B).
+    constexpr bool WoundsPass(bool attackerIsTank)
+    {
+        return !attackerIsTank || Tune::kTankWoundsPass;
+    }
+
+    // Rule 88: does the owner's bot walk into a Reclaim Soak that lies in a hazard? Clean floor: always; in a hazard:
+    // only when the Soak is MustMeet (pay), never by default (skip).
+    constexpr bool ReclaimEntered(bool soakInHazard, bool mustMeet = Tune::kReclaimMustMeet)
+    {
+        return !soakInHazard || mustMeet;
     }
 
     // Heroic: the fifth body comes when living players remain and none of them still has a body.

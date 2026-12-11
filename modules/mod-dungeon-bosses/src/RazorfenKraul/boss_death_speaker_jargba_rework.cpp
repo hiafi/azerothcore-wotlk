@@ -18,12 +18,12 @@
  *     him, two per hold on normal), Borrowed Fury (an 8 yd circle on the body, rooted while it spins), Borrowed Aim
  *     (5 yd at a random player's feet); 3 s after the body steps out, then every 6 s (heroic Mending every 10 s).
  *   - Shared wounds: half of the body's damage taken goes to its owner, capped at 50% of the reference row a hold
- *     (heroic all of it, no cap).
+ *     (heroic all of it, no cap); the tank's damage never passes (s10 R-1-A Q1 B).
  *   - Break the Hold (F26, the ledger is this file's): the spirit's damage to him plus its effective healing on
- *     players since the hold began (heroic healing at half; the heal side through the UnitScript below) reaches 1,400
- *     (heroic 21,500): "No! Be still!", he reels (+25% damage taken, 5 s), the body collapses and lies 6 s for Reclaim
- *     (an owner-only Soak; the owner within reach takes Whole Again, 10 s). A normal hold not broken ends at 15 s with
- *     nothing; heroic holds never end.
+ *     players since the hold began (heroic healing at half; the heal side through the UnitScript below) reaches 900
+ *     (heroic 8,400; s10 R1 A): "No! Be still!", he reels (+25% damage taken, 5 s), the body collapses and lies 6 s
+ *     for Reclaim (an owner-only Soak; the owner within reach takes Whole Again, 10 s). A normal hold not broken ends
+ *     at 15 s with nothing; heroic holds never end.
  *   - The Dead Listen: 3% (heroic 5%) of the reference row to everyone every 3 s while a body is out.
  *   - Heroic, the fifth body: when no living player still has a body he yells, and 3 s later every spirit dies.
  *   - Shadow Bolt (a copy of 9613): a 3 s must-land bar at his victim between his other casts.
@@ -388,11 +388,15 @@ struct boss_death_speaker_jargba_rework : public BossAI, public JargbaHost
             h->ledger.AddHealing(amount);
     }
 
-    // Shared wounds: half of what the body takes (heroic all of it), capped per hold.
-    void BodyWounded(Creature* body, Unit* /*attacker*/, uint32 damage) override
+    // Shared wounds: half of what the body takes (heroic all of it), capped per hold; never the tank's (s10 R-1-A Q1
+    // B: the tank picks the bodies up, its pets' damage counts as its own).
+    void BodyWounded(Creature* body, Unit* attacker, uint32 damage) override
     {
         Hold* h = HoldOfBody(body->GetGUID());
         if (!h || h->state != HoldState::Active || !damage)
+            return;
+        Player* from = attacker ? attacker->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
+        if (!WoundsPass(from && BossMechanics::GetRoleProvider().Get(me, from) == BossMechanics::Role::Tank))
             return;
         uint32 const share = WoundShare(damage, _heroic, h->woundsPassed, h->woundCap);
         h->woundsPassed += share;
@@ -617,6 +621,8 @@ private:
 
     void Describe()
     {
+        using BossMechanics::Condition;
+        using BossMechanics::HoldEntry;
         using BossMechanics::IgnoreEntry;
         using BossMechanics::InterruptEntry;
         using BossMechanics::TargetEntry;
@@ -630,8 +636,13 @@ private:
             d.interrupts.emplace_back(NPC_JARGBA, spell, uint8(0));
         for (uint32 spell : { uint32(SPELL_MIGHT), uint32(SPELL_FURY), uint32(SPELL_AIM) })
             d.interrupts.emplace_back(NPC_BODY, spell, uint8(0));
-        // The digest: DPS leave the bodies alone; the tank picks each one up (designer question 2: rule 34).
-        d.ignores.push_back(IgnoreEntry(NPC_BODY).For(Who::Dps));
+        // The digest: DPS leave the bodies alone; the tank picks each one up (designer question 2: rule 34). R-1-A M1:
+        // the ignore lifts while a body casts Borrowed Mending (BM's kick pass skips an ignored unit, and the bodies
+        // are stun immune, so only a warrior tank could kick otherwise); a Damage hold keeps the DPS's spells off it
+        // for that window, so only the kick lands. Captures nothing (BM: a Custom condition may run on a stale copy).
+        auto const mending = [](Unit const* unit) { return unit && unit->FindCurrentSpellBySpellId(SPELL_MENDING); };
+        d.ignores.push_back(IgnoreEntry(NPC_BODY, Condition::Not(Condition::Custom(mending))).For(Who::Dps));
+        d.holds.push_back(HoldEntry::Damage(NPC_BODY, 0, BossMechanics::kSchoolMaskAll, Condition::Custom(mending)));
         d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank);
         Mechanic::Describe(me, std::move(d));
     }
@@ -968,6 +979,9 @@ private:
         BossMechanics::MechanicRef ref = Mechanic::Soak(me, body, Tune::kReclaimYd, 1, Ms(Tune::kReclaimMs));
         ref.Eligible(only).MissedSoak(BossMechanics::MissedSoakMode::Never).Color(BossMechanics::Color::Blue)
             .Within(FloorBounds(BOSS_JARGBA)).Tag(TAG_RECLAIM);
+        // Rule 88 (R-1-A m4): the body may lie in another body's Fury or Aim circle; default skip (ReclaimEntered).
+        if (Tune::kReclaimMustMeet)
+            ref.MustMeet();
         h.reclaim = ref.Handle();
     }
 

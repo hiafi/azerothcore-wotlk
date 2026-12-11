@@ -161,17 +161,21 @@ namespace RazorfenKraulRamtusk
         inline constexpr float kPlantNearYd = 4.f;
         inline constexpr float kPlantSearchYd = 6.f;
         inline constexpr NH<float> kPlantedDamagePct{ 25.f, 50.f };
-        inline constexpr NH<float> kMendPct{ 1.f, 2.f };
+        // s10 R4 A (rule 20): normal about 150 health a second on him (0.625% of 48,000 every 2 s = 300 a tick), so
+        // a failed take costs the bots time, not the kill (was the spec's 1%, 240 a second over their 216 DPS).
+        inline constexpr NH<float> kMendPct{ 0.625f, 2.f };
         inline constexpr std::uint32_t kMendEveryMs = 2000;
         inline constexpr std::uint32_t kTearOutMs = 1000;           // the click's cast (DT pins it)
         inline constexpr std::uint32_t kSoakDwellMs = 1000;
         inline constexpr float kSoakYd = 3.f;
         inline constexpr float kClickUseYd = 10.f;                  // a completed click counts within this (2D)
         // Held. Normal: the party deals 10% more (gone on heroic, ruling 19). Heroic: the holder burns 2% a second
-        // plus 1% per Mark of the Dead; each hold leaves a Mark (no cap: the client counter tops at 255, logged).
+        // plus 0.25% per Mark of the Dead; each hold leaves a Mark (no cap: the client counter tops at 255, logged).
+        // s10 R5 B (rule 20): Marks stay uncapped, 0.25% per Mark (was the spec's 1%) so the bots' about 8 holds a
+        // player stay survivable: the eighth 6 s hold costs 22.5% (was 54%).
         inline constexpr float kRallyPct = 10.f;
         inline constexpr float kBurnBasePct = 2.f;
-        inline constexpr float kBurnPerMarkPct = 1.f;
+        inline constexpr float kBurnPerMarkPct = 0.25f;
         inline constexpr std::uint32_t kBurnTickMs = 1000;
         inline constexpr std::uint32_t kMarkCeiling = 255;
         // A throw (a human cancels the held aura; the bots' Pass moves it): to a friend within 30 yd; a new holder
@@ -370,6 +374,14 @@ namespace RazorfenKraulRamtusk
     constexpr bool ReclaimHits(std::uint64_t target, std::uint64_t holderNow)
     {
         return target != 0 && holderNow == target;
+    }
+
+    // R-1-A m3: he charges only at a target standing on his floor (inside the room's box and z band, and clean of the
+    // open drops); otherwise no charge: the Reclaim lands where he stands (a hit plants the banner there), as for a
+    // target that is gone.
+    constexpr bool ChargeAllowed(bool inRoom, bool clean)
+    {
+        return inRoom && clean;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

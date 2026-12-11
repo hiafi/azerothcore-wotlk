@@ -789,7 +789,7 @@ struct boss_overlord_ramtusk_rework : public BossAI
                 ++healed;
             }
         if (healed)
-            Log("mend", Acore::StringFormat("units={} pct={:.0f}", healed, Tune::kMendPct(_heroic)));
+            Log("mend", Acore::StringFormat("units={} pct={:.3f}", healed, Tune::kMendPct(_heroic)));
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -885,6 +885,15 @@ struct boss_overlord_ramtusk_rework : public BossAI
         if (!CountsAsPlayer(p) || !p->IsInMap(me))
         {
             Log("charge-none", Acore::StringFormat("hit={} (the target is gone: no charge)", hit ? 1 : 0));
+            Arrive(false);
+            return;
+        }
+        // R-1-A m3: never a charge into an open drop or off the room's floor (the room clip is 2D).
+        bool const inRoom = _room.Contains(DungeonKit::PlaneOf(p), p->GetPositionZ());
+        if (!ChargeAllowed(inRoom, _clean.Clean(me, p->GetPosition())))
+        {
+            Log("charge-off-floor", Acore::StringFormat("target={} hit={} z={:.1f} (no charge)", p->GetName(),
+                hit ? 1 : 0, p->GetPositionZ()));
             Arrive(false);
             return;
         }
