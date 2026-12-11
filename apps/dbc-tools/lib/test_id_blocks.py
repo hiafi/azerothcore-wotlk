@@ -2174,5 +2174,87 @@ class RazorfenKraulIdsTest(unittest.TestCase):
         self.assertIn("reservations: [razorfen_kraul_items, razorfen_kraul]", scopes_yaml)
 
 
+class BlackfathomDeepsGearIdsTest(unittest.TestCase):
+    """Blackfathom Deeps gear stage WP-0 (2026-12-11): the `blackfathom_deeps_items` reservation, pinned exactly
+    (blackfathom-deeps-gear.HANDOFF.md s5). The gear is its own PR, merged before the build branches; the build
+    reserves `blackfathom_deeps` after it, past the Razorfen Kraul build's blocks (spells 220400-220999, creatures
+    301870-301919, gameobjects 301570-301579, SpellVisual 94080-94109; in flight when this was written, so pinned
+    here as constants), and pins it in its own class. Reads ids.yaml and scopes.yaml only (no lock, no live row), so
+    it passes before and after the write run (RB-109) and before and after the Razorfen Kraul build merges."""
+
+    RFK_BUILD = {"spell": (220400, 220999), "creature": (301870, 301919), "gameobject": (301570, 301579),
+                 "spellvisual": (94080, 94109)}
+    BUILD_STARTS = {"spell": 221000, "creature": 301920, "gameobject": 301580, "spellvisual": 94110}
+
+    def test_blackfathom_deeps_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["blackfathom_deeps_items"].items()}
+        self.assertEqual(got, {"spell": (218760, 218859), "creature": (301370, 301374)})
+
+    def test_blackfathom_deeps_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["blackfathom_deeps_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "blackfathom_deeps_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+            low, high = self.RFK_BUILD.get(table, (0, -1))
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), f"{table} vs the Razorfen Kraul build")
+
+    def test_blackfathom_deeps_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["blackfathom_deeps_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_spells_clear_every_copy_pool(self):
+        # the gear's hand-declared effect spells may never sit where the write run mints copies
+        cfg = RESERVATIONS["blackfathom_deeps_items"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_gear_block_sits_above_razorfen_kraul_and_below_the_build(self):
+        # the id ladder: the Razorfen Kraul gear (218660-218759, 301365-301369) comes first; this gear's spells sit in
+        # the pocket below the 219000 pool, its creatures after the Razorfen Kraul gear's
+        cfg = RESERVATIONS["blackfathom_deeps_items"]
+        gear = RESERVATIONS["razorfen_kraul_items"]
+        self.assertLess(gear["spell"]["end"], cfg["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], cfg["creature"]["start"])
+        self.assertLess(cfg["spell"]["end"], BLOCKS["item_spell_copy"]["more"][0]["start"])
+        self.assertLess(cfg["spell"]["end"], self.BUILD_STARTS["spell"])
+        self.assertLess(cfg["creature"]["end"], self.BUILD_STARTS["creature"])
+
+    def test_build_starts_past_the_razorfen_kraul_build(self):
+        # the build's planned starts (HANDOFF s5) clear the Razorfen Kraul build, whether or not it has merged yet
+        for table, start in self.BUILD_STARTS.items():
+            self.assertGreater(start, self.RFK_BUILD[table][1], table)
+            rfk = RESERVATIONS.get("razorfen_kraul", {}).get(table)
+            if rfk is not None:  # after the Razorfen Kraul build merges
+                self.assertEqual((rfk["start"], rfk["end"]), self.RFK_BUILD[table], table)
+            for owner, tables in RESERVATIONS.items():
+                if owner != "blackfathom_deeps" and table in tables:
+                    self.assertFalse(tables[table]["start"] <= start <= tables[table]["end"], (table, owner))
+        build = RESERVATIONS.get("blackfathom_deeps")
+        if build is not None:  # after the build's WP-0
+            for table, start in self.BUILD_STARTS.items():
+                self.assertEqual(build[table]["start"], start, table)
+
+    def test_build_spells_start_past_every_copy_pool(self):
+        for low, high in [(r["start"], r["end"]) for r in BLOCKS["item_spell_copy"]["more"]]:
+            self.assertFalse(low <= self.BUILD_STARTS["spell"] <= high, (low, high))
+        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], self.BUILD_STARTS["spell"])
+
+    def test_the_scope_owns_the_reservation(self):
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("blackfathom_deeps_items", scopes.defs["blackfathom_deeps"].reservations)
+        self.assertEqual(scopes.source_scope("items/blackfathom_deeps_effects.py"), "blackfathom_deeps")
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s5): 227 items, 10 limit categories, about 50-80 copies; checked against the blocks' ends
+        # and the lock tails at WP-0 (76592, 1200, 220091) as constants, never against a lock or a live row (both move
+        # with the write run, RB-109)
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 76592, 300)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1200, 20)
+        self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"] - 220091, 100)
+
+
 if __name__ == "__main__":
     unittest.main()

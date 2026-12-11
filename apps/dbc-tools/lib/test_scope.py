@@ -73,6 +73,8 @@ class ScopeFileTest(unittest.TestCase):
             "world/lfg.py": None,
             "world/dungeons/wailing_caverns.py": "wailing_caverns",  # gear stage WP-0, 2026-12-08
             "world/dungeons/razorfen_kraul.py": "razorfen_kraul",  # gear stage WP-0, 2026-12-09
+            "world/dungeons/blackfathom_deeps.py": "blackfathom_deeps",  # gear stage WP-0, 2026-12-11
+            "items/blackfathom_deeps_hard_mode_effects.py": "blackfathom_deeps",
             "world/dungeons/sunken_temple.py": None,
         }
         for rel, want in cases.items():

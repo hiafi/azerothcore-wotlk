@@ -1257,3 +1257,25 @@ reservations:
     # D8H trigger vial 70920 (hand-picked items.csv row; item_template in rev_charlga_hard_mode_razorfen_kraul.sql);
     # 70921-70929 spare (Q may take them).
     item: {start: 70920, end: 70929}
+  # Blackfathom Deeps gear stage (WP-0, 2026-12-11; .agents/plans/blackfathom-deeps-gear/ HANDOFF s5): its own core
+  # PR off origin/Playerbot, merged before the dungeon build branches (the Razorfen Kraul way). The list effects
+  # (source/items/blackfathom_deeps_effects.py: Geyser Stone, Puffer Bladder, Twilight Dreamstone, Fang of Aku'mai and
+  # the three stock weapon procs rebuilt on potency: Darkwater Talwar, Bite of Serra'kis, Strike of the Hydra) and the
+  # three Aku'mai hard mode item effects (source/items/blackfathom_deeps_hard_mode_effects.py); no set. Their per-tier
+  # copies mint from the `item_spell_copy` pools (`item_copies_2`: item_spell_ids.lock ends at 220091, 308 ids left;
+  # this gear needs about 50-80). Creatures: optional look-only helpers (source/npcs/blackfathom_deeps/items.py,
+  # hard_mode_items.py), after the Razorfen Kraul gear's 301365-301369 (gameobject_template 301360-301399 is
+  # Zul'Farrak's and Gnomeregan's, another table). Checked free 2026-12-11: no live spell_dbc, spell_proc,
+  # spell_script_names, spell_group or spell_linked_spell row in 218760-218999 (live below 219000 ends at 218695, the
+  # Razorfen Kraul gear), no live creature_template row in 301370-301399, no `spell_bfd_*` script name, and no source,
+  # module, lock or pending SQL file in the shared checkout or any worktree names them as spells or creatures. Slices:
+  # spells 218760-218799 list effects (BFDG-FX), 218800-218829 hard mode (BFDG-HM), 218830-218859 spare; creatures
+  # 301370 a pufferfish look (FX, only if no missile or ground visual fits), 301371 a Cleansing Pool look (HM, only if
+  # no ground visual fits), 301372-301374 spare. 218860-218999 stay free for the next gear stage. Items are minted by
+  # the item pipeline (from 76593, limit categories from 1201 at the time of writing), not reserved here. The dungeon
+  # build reserves `blackfathom_deeps` after it, past the Razorfen Kraul build's 220400-220999 / 301870-301919 /
+  # 301570-301579 / 94080-94109 (in flight on feat/razorfen-kraul-build): spells from 221000, creatures from 301920,
+  # gameobjects from 301580, SpellVisual from 94110.
+  blackfathom_deeps_items:
+    spell: {start: 218760, end: 218859}
+    creature: {start: 301370, end: 301374}
