@@ -95,6 +95,13 @@ bolt is about 10-13 (the stock 16408 deals 25), the Bite's tick about 1-2 (stock
 a Corrode stack about 1-2, the Puffer's burst about 40-56 an enemy, a geyser about 3-6 an ally (STAGE-BFDG-FX report,
 Q-FX1; lib/test_blackfathom_deeps_effects.py pins them).
 
+**Normal floors** (review M2, ruled B by the user 2026-12-11; STAGE-BFDG-F2 report): four Normal copies keep at least
+a designer potency (`Effect(copy_floor={'normal': p})`: max(declared x ratio, floor), still potency, shown on the
+tooltip), set so the item's required level reads the stock value or more: the Talwar's bolt base potency 50 (about 25
+at level 21, the stock 16408's 25), the Bite's tick 7 (about 5 at 23, stock 4), the Hydra's tick 5 (about 7 at 26,
+stock 7), the geyser spell power potency 6 (about 15 an ally at level 20 and 60 spell power). The Heroic and the
+Empowered tiers are unchanged; the Puffer, Lucid and the Fang keep the plain ratio.
+
 Rules (HANDOFF section 4): damage reaches enemies already in combat only, never one under a crowd control damage
 breaks, never a player side unit; the heal reaches the wearer's group or raid members only; a cast rolls once (the
 scripts' CastStamp, filters first, then the roll); every payout carries SUPPRESS_CASTER_PROCS (none feeds a proc);
@@ -152,9 +159,11 @@ _AOE_MAX_TARGETS = 5                                  # the AoE trinket cap, siz
 _GEYSER_CHANCE, _GEYSER_ICD_MS = 25.0, 10000         # Naralex's Dreamcatcher's
 _GEYSER_RADIUS = 8.0                                  # the doc: "allies within 8 yd"
 _GEYSER_POTENCY = 8.0                                 # heal, T 1.5 sec: about 164 at 600 spell power
+_GEYSER_NORMAL_FLOOR = 6.0                            # M2 B: about 15 an ally at level 20 and 60 spell power
 # Darkwater Talwar (G5 A, G7 A)
 _TALWAR_CHANCE, _TALWAR_ICD_MS = 15.0, 10000
 _TALWAR_POTENCY = 95.0                                # direct, flat: about 254 at level 60
+_TALWAR_NORMAL_FLOOR = 50.0                           # M2 B: about 25 at level 21 (the stock 16408's 25)
 # Puffer Bladder (G8 A)
 _PUFFER_RANGE = 30.0
 _PUFFER_FUSE_SEC = 2                                  # the doc: "bursts after 2 sec"
@@ -167,10 +176,12 @@ _LUCID_CRIT_RATING = 100                              # the Thunder Lizard's Hor
 _BITE_CHANCE, _BITE_ICD_MS = 20.0, 15000
 _BITE_MS, _BITE_TICK_MS = 20000, 2000
 _BITE_POTENCY = 10.0                                  # a tick, flat: about 36
+_BITE_NORMAL_FLOOR = 7.0                              # M2 B: about 5 a tick at level 23 (the stock 8313's 4)
 # Strike of the Hydra (G5 A, G6 A, the stock 13526's shape without its armor reduction)
 _HYDRA_CHANCE, _HYDRA_ICD_MS = 20.0, 20000
 _HYDRA_MS, _HYDRA_TICK_MS = 30000, 3000
 _HYDRA_POTENCY = 17.0                                 # a tick, flat: about 91
+_HYDRA_NORMAL_FLOOR = 5.0                             # M2 B: about 7 a tick at level 26 (the stock 13526's 7)
 # Fang of Aku'mai (G9 A)
 _FANG_CHANCE, _FANG_ICD_MS = 30.0, 2000
 _CORRODE_MS, _CORRODE_TICK_MS = 6000, 2000            # the doc: "over 6 sec"
@@ -194,15 +205,18 @@ def _melee_proc(equip, chance: float, cooldown_ms: int) -> None:
 
 
 def _poison(spell_id: int, name: str, potency: float, duration_ms: int, tick_ms: int, sv: int, icon: int,
-            notes: str, *, stacks: int = 0, desc: str = '', aura_desc: str = '') -> object:
-    """A Nature damage over time on the enemy hit: base potency a tick only (rebase exempt), dispel type Poison."""
+            notes: str, *, stacks: int = 0, desc: str = '', aura_desc: str = '',
+            normal_floor: float | None = None) -> object:
+    """A Nature damage over time on the enemy hit: base potency a tick only (rebase exempt), dispel type Poison.
+    `normal_floor`: the Normal tier copy's base potency floor (M2 B)."""
     more = {'CumulativeAura': stacks} if stacks else {}
     return spell(
         id=spell_id, name=name, school=School.NATURE, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
         mana_cost=0, mana_cost_pct=0, range_yards=kit.PAYOUT_RANGE, duration_ms=duration_ms,
         effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE, base_potency=potency,
                         potency_kind='periodic', rebase_exempt=True,  # a flat amount per item level (G7 A)
-                        amplitude=tick_ms, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY)],
+                        amplitude=tick_ms, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY,
+                        copy_floor={'normal': normal_floor} if normal_floor else None)],
         spell_icon_id=icon, notes=notes,
         raw_overrides=kit.payout_raw(desc or 'Deals {pot1} Nature damage every $t1 sec for $d.',
                                      aura_desc or 'Poisoned: {pot1} Nature damage every $t1 sec.',
@@ -220,7 +234,8 @@ geyser_218761 = spell(
     mana_cost=0, mana_cost_pct=0, range_yards=kit.PAYOUT_RANGE, duration_ms=0,
     effects=[Effect(type=EffectType.HEAL, sp_potency=_GEYSER_POTENCY, potency_kind='heal',
                     time_basis_ms=kit.PAYOUT_MS, implicit_target_a=_TARGET_DEST_TARGET_ANY,
-                    implicit_target_b=_TARGET_UNIT_DEST_AREA_ALLY, radius_yards=_GEYSER_RADIUS)],
+                    implicit_target_b=_TARGET_UNIT_DEST_AREA_ALLY, radius_yards=_GEYSER_RADIUS,
+                    copy_floor={'normal': _GEYSER_NORMAL_FLOOR})],
     spell_icon_id=_ICON_GEYSER,
     notes='Blackfathom Deeps list, Geyser Stone: the geyser, cast by the wearer (triggered by 218760) at the unit its '
           'helpful spell landed on (TARGET_DEST_TARGET_ANY: the spot is that unit\'s position) and healing allies '
@@ -268,7 +283,8 @@ shadow_bolt_218763 = spell(
     mana_cost=0, mana_cost_pct=0, range_yards=kit.PAYOUT_RANGE, duration_ms=0,
     effects=[Effect(type=EffectType.SCHOOL_DAMAGE, base_potency=_TALWAR_POTENCY, potency_kind='direct',
                     rebase_exempt=True,  # a flat amount per item level (G7 A)
-                    time_basis_ms=kit.PAYOUT_MS, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY)],
+                    time_basis_ms=kit.PAYOUT_MS, implicit_target_a=kit.TARGET_UNIT_TARGET_ENEMY,
+                    copy_floor={'normal': _TALWAR_NORMAL_FLOOR})],
     spell_icon_id=_ICON_SHADOW_BOLT,
     notes='Blackfathom Deeps list, Darkwater Talwar 11121: the bolt (G5 A: the stock 16408 rebuilt on potency in the '
           'same shape), cast by the wearer (triggered by 218762) on the enemy hit. Shadow, base potency 95 only '
@@ -389,6 +405,7 @@ poison_218768 = _poison(
     'dispel type Poison, no stacks: a new one refreshes it. Up about 95% of the time (a proc every 18.8 s): about 17 '
     'damage a second. DefenseType MAGIC (8313\'s), ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock '
     'Poison 8313 (SV 19, icon 68). The stock 8313 is not touched.',
+    normal_floor=_BITE_NORMAL_FLOOR,
 )
 
 bite_of_serrakis_218767 = kit.equip_aura(
@@ -422,6 +439,7 @@ corrosive_poison_218770 = _poison(
     'time (a proc every 25 s): about 30 damage a second (a two-hander\'s budget). DefenseType MAGIC, ALWAYS_HIT, '
     'NO_REFLECTION, SUPPRESS_CASTER_PROCS. Look: stock Toxic Saliva SV 598 (a poison tint; not 13526\'s SV 835, the '
     'build\'s Aku\'mai Corrosion tint), Poison icon 68. The stock 13526 is not touched.',
+    normal_floor=_HYDRA_NORMAL_FLOOR,
 )
 
 strike_of_the_hydra_218769 = kit.equip_aura(

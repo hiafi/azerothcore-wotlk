@@ -11,6 +11,10 @@ Checks:
     amounts), every family id remapped inside the tier (trigger spells, $<id> tokens, pot_text expressions, linked
     spells, procs and script bindings), each tier's tooltip carrying its own numbers;
   - the refusals (a damage effect without potency, a hand bonus row, a bare id with scale=);
+  - `Effect(copy_floor={tier: potency})` (Blackfathom Deeps gear M2 B): the named tier's copy keeps at least the floor
+    (notes and tooltip follow), every other tier and every effect without one is byte-identical to the plain ratio,
+    the refusals; on the real source only the four Blackfathom Deeps Normal payouts declare one, and every other
+    item's copies are byte-identical with and without the tier name that selects floors;
   - the real source: the three VanCleef hard mode items get 21 copies at 205410-205430 with the expected families,
     and the committed ItemSpellCopies.h matches what those copies render.
 
@@ -552,6 +556,72 @@ class StatAuraTest(unittest.TestCase):
         self.assertEqual(sorted(C.SECONDARY_CURVE_RATINGS), [2, 3, 4, 8, 9, 10, 11, 17, 18, 19, 20, 21, 22, 24])
 
 
+class CopyFloorTest(unittest.TestCase):
+    """`Effect(copy_floor={"<tier>": potency})`: max(declared x ratio, floor) in that tier's copy only."""
+
+    LADDER = D.ladder(
+        "floored", effect_reference="heroic",
+        normal=D.tier(step=0, ilvl=71, quality=EPIC, required_level=60, label="Normal"),
+        heroic=D.tier(step=1, ilvl=101, quality=EPIC, required_level=60, label="Heroic"),
+    )
+    RATIO = round(55 / 69, 4)  # 0.7971: the heal's 80 becomes 63.8 without a floor
+
+    def _run(self, floor):
+        family = Family()
+        family.heal = Spell(id=104, name="Heal", effects=[
+            Effect(type=HEAL, sp_potency=80.0, potency_kind="heal", time_basis_ms=1500, implicit_target_a=1,
+                   copy_floor=floor)],
+            raw_overrides=_raw("Heals {pot1}.", DefenseType=1))
+        family.aura = Spell(id=103, name="Aura", duration_ms=20000, effects=[
+            Effect(type=APPLY_AURA, apply_aura=AURA_DUMMY, trigger_spell=104, base_points=-11, implicit_target_a=1)],
+            raw_overrides=_raw("Heals for " + pot_text(family.heal) + ", -$s1%.", "Number-free."))
+        family.spells = [family.use, family.look, family.blast, family.aura, family.heal, family.linked]
+        decl = D.item("floor_ring", name="Ring", like=1076, ladder=self.LADDER, primary=None, secondary="Crit (Solo)",
+                      spells=(D.equip_spell(family.aura, scale="budget"),))
+        out, _ = run([resolved_item(decl, RING, 72200)], family=family)
+        return out
+
+    @staticmethod
+    def _entries(out) -> dict:
+        return {e["id"]: {k: v for k, v in e.items() if k != "_spell"} for e in out.spells}
+
+    def test_the_named_tier_keeps_the_floor_and_shows_it(self):
+        plain, floored = self._run(None), self._run({"normal": 75.0})
+        self.assertFalse(plain.errors or floored.errors, (plain.errors, floored.errors))
+        self.assertEqual(floored.tiers[0].ratio, self.RATIO)
+        heal_id = floored.tiers[0].remap[104]
+        heal = by_id(floored)[heal_id]
+        self.assertEqual(heal["_spell"].effects[0].sp_potency, 75.0)
+        self.assertAlmostEqual(by_id(plain)[heal_id]["_spell"].effects[0].sp_potency, 80.0 * self.RATIO)
+        self.assertIn("potency floored at 75 (copy_floor)", heal["notes"])
+        twin = Spell(id=heal_id, name="Heal", effects=[
+            Effect(type=HEAL, sp_potency=75.0, potency_kind="heal", time_basis_ms=1500, implicit_target_a=1)],
+            raw_overrides=_raw("Heals {pot1}.", DefenseType=1)).to_entry()
+        self.assertEqual(heal["raw_overrides"]["Description_Lang_enUS"], twin["raw_overrides"]["Description_Lang_enUS"])
+        self.assertEqual(heal["effect1"]["base_points"], twin["effect1"]["base_points"])
+        aura = by_id(floored)[floored.tiers[0].remap[103]]
+        self.assertIn(C.tooltip_expressions(twin)[1][0], aura["raw_overrides"]["Description_Lang_enUS"])
+        self.assertNotEqual(self._entries(plain), self._entries(floored))
+
+    def test_a_floor_below_the_ratio_or_on_another_tier_changes_nothing(self):
+        plain = self._entries(self._run(None))
+        self.assertEqual(self._entries(self._run({"normal": 10.0})), plain)  # 63.8 is above it
+
+    def test_the_refusals(self):
+        for floor, needle in (({"normal": 90.0}, "at most the declared sp_potency 80"),
+                              ({"normal": 0}, "above 0"), ({"normal": True}, "above 0"),
+                              ({}, "non-empty"), ({"heroic": 50.0}, "not a copied tier"),
+                              ({"nope": 50.0}, "not a copied tier")):
+            out = self._run(floor)
+            self.assertTrue(any(needle in e for e in out.errors), (floor, out.errors))
+            self.assertEqual(out.spells, [], floor)
+        two = Effect(type=SCHOOL_DAMAGE, sp_potency=150.0, ap_potency=150.0, potency_kind=DIRECT, time_basis_ms=1500,
+                     copy_floor={"empowered_1_hm": 10.0})
+        self.assertIn("exactly one of", C._floor_problems(two, "x")[0])
+        self.assertEqual(C._floor_problems(Effect(type=HEAL, sp_potency=80.0, potency_kind="heal",
+                                                  copy_floor={"a": 80}), "x"), [])
+
+
 class PotTextRefTest(unittest.TestCase):
     """Wave 1 integration (the Stratholme trap): two spells with equal potency print the same pot_text() expression;
     the registry records which one each text named, so a family no longer swallows the other."""
@@ -634,7 +704,7 @@ class RealSourceTest(unittest.TestCase):
     def setUpClass(cls):
         from lib import test_hard_mode_item_effects as hm  # noqa: PLC0415
 
-        reg = hm._load_items_registry()
+        reg = cls.reg = hm._load_items_registry()
         cls.dsl = {key: list(getattr(reg, key)) for key in ("spells", "spell_bonus_data", "potency_corrections",
                                                             "spell_procs", "spell_script_names", "custom_attrs",
                                                             "linked_spells")}
@@ -678,6 +748,40 @@ class RealSourceTest(unittest.TestCase):
         text = by_id(self.out)[keg_tier.remap[205400]]["raw_overrides"]["Description_Lang_enUS"]
         self.assertIn(f"${keg_tier.remap[205401]}d", text)
         self.assertIn(f"${keg_tier.remap[205402]}a1", text)
+
+    def test_copy_floor_is_the_blackfathom_deeps_normal_payouts_only(self):
+        """Blackfathom Deeps gear M2 B: only its four Normal payouts declare a floor, and every other item's copies
+        are byte-identical whether or not the copy builder is given the tier names that select floors (the path
+        every item took before copy_floor existed is tier=None)."""
+        floors = {int(e["id"]): [x.copy_floor for x in e["_spell"].effects if x is not None and x.copy_floor]
+                  for e in self.dsl["spells"] if e.get("_spell") is not None}
+        self.assertEqual({k: v for k, v in floors.items() if v}, {
+            218761: [{"normal": 6.0}], 218763: [{"normal": 50.0}], 218768: [{"normal": 7.0}],
+            218770: [{"normal": 5.0}]})
+        index = C.SpellIndex.build(self.dsl)
+        floored = {218761, 218763, 218768, 218770}
+        checked = 0
+        for entry in self.reg.item_declarations:
+            decl = entry["_decl"]
+            reference = decl.ladder.effect_reference or decl.ladder.tiers[0].name
+            for item_spell in decl.spells or ():
+                if not item_spell.scale:
+                    continue
+                family = index.family(item_spell.spell_id)
+                remap = {base: 900000 + n for n, base in enumerate(family)}
+                for tier in decl.ladder.tiers:
+                    if tier.name == reference:
+                        continue
+                    for ratio in (0.2077, 1.2308):
+                        plain = C.build_copies(index, family, remap, ratio, "t")
+                        named = C.build_copies(index, family, remap, ratio, "t", None, tier.name)
+                        if floored & set(family) and tier.name == "normal" and ratio < 1:
+                            continue  # the floored families (test_blackfathom_deeps_effects pins them)
+                        for base in family:
+                            self.assertEqual(named[base].to_entry(), plain[base].to_entry(),
+                                             (decl.key, tier.name, base))
+                            checked += 1
+        self.assertGreater(checked, 500)
 
 
 if __name__ == "__main__":

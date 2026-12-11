@@ -134,6 +134,12 @@ class Effect:
     # aura's (Scarlet gear review m5, 2026-11-20: the Rallying Standard's damage and Treads of Denial's damage
     # taken). Only read by the copy builder; never written to a row.
     scale_amount: bool = False
+    # Item effect copies: {tier name: potency}, a floor on this effect's one scaled potency field in that tier's copy,
+    # so a low tier never reads below a designer number: the copy takes max(declared x ratio, floor) (Blackfathom
+    # Deeps gear M2 B, user 2026-12-11: the Normal tier at the stock procs' values). The reference tier keeps the
+    # declared value. Only read by the copy builder; never written to a row. None (every other effect) changes
+    # nothing.
+    copy_floor: dict | None = None
     # Potency rebase (level60-stat-curve HANDOFF 1.9, LS5b ruling 4): True resolves this effect at a = b = 1 and the
     # stock heal coefficient multiplier (lib.potency.PotencyEffect.rebase_exempt): the item absorbs that scale with
     # item level (the hunter pet abilities were ruled onto attack power potency). A strike's flat part on its own

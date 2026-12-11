@@ -42,6 +42,7 @@ Run directly:
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import random
 import re
@@ -154,21 +155,25 @@ TIER_RATIOS = {
 }
 NORMAL_TIER = {GEYSER_STONE: "normal_25", TALWAR: "normal_26", THROW: "normal_28", LUCID: "normal_29",
                BITE: "normal_28", HYDRA: "normal_31", FANG: "normal_31"}
-# root -> payout -> tier -> potency (base potency for damage, spell power potency for the heal)
+# root -> payout -> tier -> potency (base potency for damage, spell power potency for the heal). The Normal values of
+# the Geyser, the Talwar, the Bite and the Hydra are their copy_floor (review M2, ruled B 2026-12-11); the Heroic and
+# Empowered values are the plain ratio, unchanged by the floors.
 EXPECTED_POTENCY = {
-    GEYSER_STONE: (GEYSER, {"heroic": 8.0, "normal": 1.6616, "empowered_1": 8.7696, "empowered_2": 9.0768,
+    GEYSER_STONE: (GEYSER, {"heroic": 8.0, "normal": 6.0, "empowered_1": 8.7696, "empowered_2": 9.0768,
                             "empowered_3": 9.8464}),
-    TALWAR: (SHADOW_BOLT, {"heroic": 95.0, "normal": 19.7315, "empowered_1": 104.139, "empowered_2": 107.787,
+    TALWAR: (SHADOW_BOLT, {"heroic": 95.0, "normal": 50.0, "empowered_1": 104.139, "empowered_2": 107.787,
                            "empowered_3": 116.926}),
     THROW: (BURST, {"heroic": 330.0, "normal": 74.25, "empowered_1": 361.746, "empowered_2": 374.418,
                     "empowered_3": 406.164}),
-    BITE: (POISON, {"heroic": 10.0, "normal": 2.25, "empowered_1": 10.962, "empowered_2": 11.346,
+    BITE: (POISON, {"heroic": 10.0, "normal": 7.0, "empowered_1": 10.962, "empowered_2": 11.346,
                     "empowered_3": 12.308}),
-    HYDRA: (CORROSIVE, {"heroic": 17.0, "normal": 4.4132, "empowered_1": 18.6354, "empowered_2": 19.2882,
+    HYDRA: (CORROSIVE, {"heroic": 17.0, "normal": 5.0, "empowered_1": 18.6354, "empowered_2": 19.2882,
                         "empowered_3": 20.9236}),
     FANG: (CORRODE, {"heroic": 6.0, "normal": 1.5576, "empowered_1": 6.5772, "empowered_2": 6.8076,
                      "empowered_3": 7.3848}),
 }
+# payout -> the Normal copy's potency without its floor (the plain ratio: what M2 found thin) and the floor
+NORMAL_FLOORS = {GEYSER: (1.6616, 6.0), SHADOW_BOLT: (19.7315, 50.0), POISON: (2.25, 7.0), CORROSIVE: (4.4132, 5.0)}
 # tier -> Lucid's Crit rating (rounded, the copies' amount): 100 at 66
 EXPECTED_CRIT = {"heroic": 100, "normal": 22, "empowered_1": 135, "empowered_2": 183, "empowered_3": 249}
 
@@ -578,19 +583,63 @@ class BlackfathomDeepsListEffectsTest(unittest.TestCase):
 
     # --- tier copies ---------------------------------------------------------------------------------------------
 
-    def _copies(self, item_spell_copies, index, root, tier):
+    def _copies(self, item_spell_copies, index, root, tier, floors: bool = True):
         name = NORMAL_TIER[root] if tier == "normal" else tier
         remap = {spell_id: n for n, spell_id in enumerate(DECLARED, start=1)}
         ratio, rating_ratio = TIER_RATIOS[name][2], TIER_RATIOS[name][3]
-        return item_spell_copies.build_copies(index, index.family(root), remap, ratio, "test", rating_ratio)
+        return item_spell_copies.build_copies(index, index.family(root), remap, ratio, "test", rating_ratio,
+                                              tier if floors else None)
+
+    def _index(self, item_spell_copies):
+        spells = [{**entry, "_source_class": item_spell_copies.SOURCE_CLASS} for entry in self.reg.spells]
+        return item_spell_copies.SpellIndex.build({"spells": spells, "linked_spells": self.reg.linked_spells})
+
+    def test_normal_floors(self):
+        """Review M2, ruled B (user 2026-12-11): the Normal copies of the Geyser, the Talwar's bolt, the Bite's and the
+        Hydra's poisons keep at least their copy_floor; nothing else declares one, and only the Normal tier names it.
+        The floor is the copy's potency, so its tooltip and the item's text read it."""
+        from lib import item_spell_copies  # noqa: PLC0415
+
+        index = self._index(item_spell_copies)
+        for spell_id in DECLARED:
+            floors = {n: e.copy_floor for n, e in enumerate(self._effects(spell_id)) if e.copy_floor is not None}
+            if spell_id in NORMAL_FLOORS:
+                self.assertEqual(floors, {0: {"normal": NORMAL_FLOORS[spell_id][1]}}, spell_id)
+            else:
+                self.assertEqual(floors, {}, spell_id)
+        for root, (payout, expected) in EXPECTED_POTENCY.items():
+            if payout not in NORMAL_FLOORS:
+                continue
+            plain, floor = NORMAL_FLOORS[payout]
+            unfloored = self._copies(item_spell_copies, index, root, "normal", floors=False)
+            floored = self._copies(item_spell_copies, index, root, "normal")
+            field = "sp_potency" if payout == GEYSER else "base_potency"
+            self.assertAlmostEqual(getattr(unfloored[payout].effects[0], field), plain, places=3, msg=root)
+            self.assertEqual(getattr(floored[payout].effects[0], field), floor, root)
+            self.assertLess(plain, floor, root)
+            self.assertIn(f"potency floored at {floor:g} (copy_floor)", floored[payout].notes, root)
+            # The tooltip is a plain potency `floor` spell's: the payout's and the item's own text both read it.
+            plain_spell = self.spells[payout]["_spell"]
+            twin = dataclasses.replace(plain_spell, id=floored[payout].id, effects=[
+                dataclasses.replace(plain_spell.effects[0], copy_floor=None, **{field: floor})])
+            payout_text = floored[payout].to_entry()["raw_overrides"]["Description_Lang_enUS"]
+            self.assertEqual(payout_text, twin.to_entry()["raw_overrides"]["Description_Lang_enUS"], root)
+            self.assertNotEqual(payout_text,
+                                unfloored[payout].to_entry()["raw_overrides"]["Description_Lang_enUS"], root)
+            expression = item_spell_copies.tooltip_expressions(floored[payout].to_entry())[1][0]
+            self.assertIn(expression, floored[root].to_entry()["raw_overrides"]["Description_Lang_enUS"], root)
+            # Heroic keeps the declared spell; the Empowered tiers are above the floor and take the plain ratio.
+            for tier in ("empowered_1", "empowered_2", "empowered_3"):
+                copies = self._copies(item_spell_copies, index, root, tier)
+                self.assertAlmostEqual(getattr(copies[payout].effects[0], field), expected[tier], places=3)
+                self.assertNotIn("copy_floor", copies[payout].notes, (root, tier))
 
     def test_scaled_tiers(self):
         """The copy families and what grows: every payout's potency on the primary ratio, Lucid's rating on the
         secondary-curve ratio; durations, chances, cooldowns, stacks, radii and caps stay."""
         from lib import item_spell_copies  # noqa: PLC0415
 
-        spells = [{**entry, "_source_class": item_spell_copies.SOURCE_CLASS} for entry in self.reg.spells]
-        index = item_spell_copies.SpellIndex.build({"spells": spells, "linked_spells": self.reg.linked_spells})
+        index = self._index(item_spell_copies)
         families = {GEYSER_STONE: [GEYSER_STONE, GEYSER], TALWAR: [TALWAR, SHADOW_BOLT], THROW: [THROW, BURST],
                     LUCID: [LUCID], BITE: [BITE, POISON], HYDRA: [HYDRA, CORROSIVE], FANG: [FANG, CORRODE]}
         for root, family in families.items():
@@ -623,25 +672,31 @@ class BlackfathomDeepsListEffectsTest(unittest.TestCase):
     def test_normal_values_at_the_levels_that_wear_them(self):
         """The Normal tier's numbers where it drops (HANDOFF 4 and 8.1: the leveling caveat, Q-FX1): thin, the same
         budget share at a level 20-31 player's numbers; the stock procs dealt 25 (16408), 4 a tick (8313) and 7 a
-        tick (13526)."""
+        tick (13526). Review M2 B (2026-12-11) floors the Talwar, the Bite, the Hydra and the Geyser so the item's
+        required level reads the stock value or more (the Geyser about 15 an ally)."""
         from lib import potency  # noqa: PLC0415
 
         def normal(root):
             return EXPECTED_POTENCY[root][1]["normal"]
 
         # (root, kind, tick, level the item starts at, its own item level) -> values pinned in the report
-        self.assertAlmostEqual(_flat(potency, normal(TALWAR), "direct", 1500, 21), 9.7, delta=0.5)
-        self.assertAlmostEqual(_flat(potency, normal(TALWAR), "direct", 1500, 26), 12.6, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(TALWAR), "direct", 1500, 21), 25.5, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(TALWAR), "direct", 1500, 26), 31.5, delta=0.5)
         self.assertAlmostEqual(_flat(potency, normal(THROW), "direct", 1500, 23), 40.1, delta=1.0)
         self.assertAlmostEqual(_flat(potency, normal(THROW), "direct", 1500, 28), 55.7, delta=1.0)
-        self.assertAlmostEqual(_flat(potency, normal(BITE), "periodic", 2000, 23), 1.3, delta=0.5)
-        self.assertAlmostEqual(_flat(potency, normal(BITE), "periodic", 2000, 28), 2.0, delta=0.5)
-        self.assertAlmostEqual(_flat(potency, normal(HYDRA), "periodic", 3000, 26), 6.0, delta=1.0)
-        self.assertAlmostEqual(_flat(potency, normal(HYDRA), "periodic", 3000, 31), 8.0, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(BITE), "periodic", 2000, 23), 4.8, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(BITE), "periodic", 2000, 28), 7.0, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(HYDRA), "periodic", 3000, 26), 7.0, delta=0.5)
+        self.assertAlmostEqual(_flat(potency, normal(HYDRA), "periodic", 3000, 31), 10.0, delta=0.5)
         self.assertAlmostEqual(_flat(potency, normal(FANG), "periodic", 2000, 26), 2.0, delta=0.5)
         self.assertAlmostEqual(_flat(potency, normal(FANG), "periodic", 2000, 31), 2.0, delta=0.5)
-        self.assertAlmostEqual(_heal(potency, normal(GEYSER_STONE), 20, 60), 3.3, delta=0.5)
-        self.assertAlmostEqual(_heal(potency, normal(GEYSER_STONE), 25, 100), 5.7, delta=0.5)
+        self.assertAlmostEqual(_heal(potency, normal(GEYSER_STONE), 20, 60), 14.9, delta=0.5)
+        self.assertAlmostEqual(_heal(potency, normal(GEYSER_STONE), 25, 100), 21.8, delta=0.5)
+        # the floors hold at the required level: the stock values (25, 4, 7) and about 15 for the geyser
+        self.assertGreaterEqual(_flat(potency, normal(TALWAR), "direct", 1500, 21), 25)
+        self.assertGreaterEqual(_flat(potency, normal(BITE), "periodic", 2000, 23), 4)
+        self.assertGreaterEqual(_flat(potency, normal(HYDRA), "periodic", 3000, 26), 7)
+        self.assertAlmostEqual(_heal(potency, normal(GEYSER_STONE), 20, 60), 15, delta=0.5)
         self.assertEqual(EXPECTED_CRIT["normal"], 22)
         # the Heroic tier at 60 for comparison (the declared spells)
         self.assertAlmostEqual(_flat(potency, 95.0, "direct", 1500), 254.1, delta=1.0)

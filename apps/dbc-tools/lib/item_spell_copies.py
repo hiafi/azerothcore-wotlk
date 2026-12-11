@@ -28,7 +28,9 @@ Only spells declared in `source/items/` are followed: a reference to a stock or 
 flat absorbs) times the ratio too, rounded, every family id inside it remapped to the same tier's copy (trigger spells,
 `$<id>` tokens, `pot_text` expressions, linked spells), and everything else unchanged: name, icon, visuals, durations,
 cooldowns, ranges, radii, proc chance, percentages (a -10% damage taken or +30% speed stays, unless the effect is
-declared `Effect(..., scale_amount=True)`: then its amount is scaled like a stat aura's). Its own
+declared `Effect(..., scale_amount=True)`: then its amount is scaled like a stat aura's). An effect declared
+`Effect(..., copy_floor={"<tier>": <potency>})` keeps at least that potency in that tier's copy: max(declared x ratio,
+floor), on its one potency field (Blackfathom Deeps gear M2 B, 2026-12-11). Its own
 `{potN}` placeholders are expanded from the scaled effects by `Spell.to_entry()`, so every tooltip shows the tier's own
 numbers. The rows a spell owns by id are copied too: `spell_proc`, `spell_script_names` (the same C++ script runs for
 every copy), `spell_custom_attr`, `spell_linked_spell`, and the potency rows (`spell_bonus_data`,
@@ -424,6 +426,8 @@ def family_problems(index: SpellIndex, family: list[int], dsl_classes: dict, whe
             if damage and not effect.has_potency and not effect.potency_excluded:
                 problems.append(f"{where}: spell {spell_id} effect {n} deals damage or heals without potency, so "
                                 f"scale=\"budget\" cannot scale it (declare sp_potency / ap_potency)")
+            if effect.copy_floor is not None:
+                problems += _floor_problems(effect, f"{where}: spell {spell_id} effect {n}")
     for row in dsl_classes["spell_bonus_data"]:
         if int(row["entry"]) not in family_set:
             continue
@@ -432,6 +436,22 @@ def family_problems(index: SpellIndex, family: list[int], dsl_classes: dict, whe
             problems.append(f"{where}: spell {row['entry']} has a hand bonus_coefficients() row, which a per-tier "
                             f"copy cannot scale; use potency")
     return problems
+
+
+def _floor_problems(effect, where: str) -> list[str]:
+    """A `copy_floor` must be a {tier name: potency} dict on an effect with exactly one scaled potency field, each
+    floor a positive number no higher than the declared (reference tier) value."""
+    fields = [name for name in SCALED_FIELDS if getattr(effect, name)]
+    floors = effect.copy_floor
+    if not isinstance(floors, dict) or not floors or len(fields) != 1:
+        return [f"{where}: copy_floor needs a non-empty {{tier name: potency}} dict on an effect with exactly one of "
+                f"{', '.join(SCALED_FIELDS)} (has {fields or 'none'})"]
+    declared = getattr(effect, fields[0])
+    return [f"{where}: copy_floor[{tier!r}] = {floor!r} must be a number above 0 and at most the declared "
+            f"{fields[0]} {declared:g}"
+            for tier, floor in floors.items()
+            if not isinstance(tier, str) or isinstance(floor, bool) or not isinstance(floor, (int, float))
+            or not 0 < floor <= declared]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -454,14 +474,24 @@ def _scaled_amount(effect, ratio: float, rating_ratio: float | None = None) -> d
     return {k: v for k, v in changes.items() if v != getattr(effect, k)}
 
 
-def _scaled_effect(effect, ratio: float, remap: dict[int, int], rating_ratio: float | None = None):
+def _floor(effect, tier: str | None) -> float | None:
+    """The effect's `copy_floor` potency for `tier`, or None (no floor: the plain ratio)."""
+    if effect is None or tier is None or not effect.copy_floor:
+        return None
+    floor = effect.copy_floor.get(tier)
+    return None if floor is None else float(floor)
+
+
+def _scaled_effect(effect, ratio: float, remap: dict[int, int], rating_ratio: float | None = None,
+                   tier: str | None = None):
     if effect is None:
         return None
+    floor = _floor(effect, tier)
     changes = {}
     for name in SCALED_FIELDS:
         value = getattr(effect, name)
         if value:
-            changes[name] = value * ratio
+            changes[name] = value * ratio if floor is None else max(value * ratio, floor)
     changes.update(_scaled_amount(effect, ratio, rating_ratio))
     if effect.trigger_spell and int(effect.trigger_spell) in remap:
         changes["trigger_spell"] = remap[int(effect.trigger_spell)]
@@ -477,15 +507,16 @@ def _remap_text(text: str, remap: dict[int, int], expressions: dict[str, str]) -
 
 
 def build_copies(index: SpellIndex, family: list[int], remap: dict[int, int], ratio: float, note: str,
-                 rating_ratio: float | None = None) -> dict:
+                 rating_ratio: float | None = None, tier: str | None = None) -> dict:
     """The copies of `family` (base id -> copy Spell), `remap` base id -> copy id. Two passes: the scaled effects
     first (their tooltip expressions are what the texts point at), then the texts. `rating_ratio` (default `ratio`)
-    scales the secondary-curve rating auras."""
+    scales the secondary-curve rating auras; `tier` (the tier's name) picks each effect's `copy_floor`."""
     copies = {}
     for base in family:
         spell = index.spells[base]
         copies[base] = dataclasses.replace(
-            spell, id=remap[base], effects=[_scaled_effect(e, ratio, remap, rating_ratio) for e in spell.effects],
+            spell, id=remap[base],
+            effects=[_scaled_effect(e, ratio, remap, rating_ratio, tier) for e in spell.effects],
         )
     expressions: dict[str, str] = {}
     for base, copy in copies.items():
@@ -506,6 +537,11 @@ def build_copies(index: SpellIndex, family: list[int], remap: dict[int, int], ra
         if rating_ratio is not None and rating_ratio != ratio and any(
                 e is not None and is_secondary_curve_rating(e) for e in index.spells[base].effects):
             notes += f", secondary-curve rating auras x {rating_ratio:g}"
+        floors = [f"{_floor(e, tier):g}" for e in index.spells[base].effects
+                  if _floor(e, tier) is not None
+                  and any(getattr(e, f) * ratio < _floor(e, tier) for f in SCALED_FIELDS if getattr(e, f))]
+        if floors:
+            notes += f", potency floored at {', '.join(floors)} (copy_floor)"
         notes += "."
         if copy.notes:
             notes += f" Base notes: {copy.notes}"
@@ -615,6 +651,14 @@ def expand(
             out.errors += family_problems(index, family, dsl_classes, where)
             families[item_spell.spell_id] = family
         members = sorted({s for family in families.values() for s in family})
+        copied = {t.tier for t in item.tiers if t is not reference}
+        for spell_id in members:
+            for n, effect in enumerate(index.spells[spell_id].effects, 1):
+                floors = getattr(effect, "copy_floor", None)
+                unknown = sorted(set(floors) - copied, key=str) if isinstance(floors, dict) else []
+                if unknown:
+                    out.errors.append(f"{decl.where} spell {spell_id} effect {n}: copy_floor names {unknown}, not a "
+                                      f"copied tier of this item ({', '.join(sorted(copied))})")
         for tier in item.tiers:
             if tier is reference:
                 continue
@@ -679,7 +723,7 @@ def expand(
         decl = item.decl
         remap = {base: ids[(decl.key, tier.tier, base)] for base in members}
         note = f"Item variants IV10, {decl.key} tier {tier.tier} (ilvl {tier.ilvl})"
-        copies = build_copies(index, members, remap, ratio, note, rating_ratio)
+        copies = build_copies(index, members, remap, ratio, note, rating_ratio, tier.tier)
         for base, copy in copies.items():
             try:
                 entry = copy.to_entry()
