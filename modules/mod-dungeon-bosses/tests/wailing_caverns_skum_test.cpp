@@ -241,6 +241,16 @@ namespace
         CHECK(BreaksStalagmite(lane, side, lane.length / 2.f));
         CHECK(!BreaksStalagmite(lane, out, lane.length / 2.f));
         CHECK(!BreaksStalagmite(lane, side, lane.length / 2.f - Tune::kBreakAlongYd - 1.f));
+        // DIAG-SKUM CLEAR6 bug 1: the park's stalagmite beside his start (ahead, behind or to the side, within 5 yd)
+        // survives both passes; one just past 5 yd ahead still breaks when his body reaches it.
+        for (float a : { 0.f, DungeonKit::kPi, DungeonKit::kPi / 2.f, 0.6f })
+        {
+            Vec2 const beside = DungeonKit::Advance(lane.from, lane.bearing + a, Tune::kBreakSkipStartYd - 0.5f);
+            for (float body = 0.f; body <= lane.length; body += 0.5f)
+                CHECK(!BreaksStalagmite(lane, beside, body));
+        }
+        Vec2 const ahead = DungeonKit::Advance(lane.from, lane.bearing, Tune::kBreakSkipStartYd + 0.5f);
+        CHECK(BreaksStalagmite(lane, ahead, 0.f));
 
         CHECK(RunMs(18.f) == 1000);
         CHECK(RunMs(0.f) == 0);

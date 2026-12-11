@@ -248,6 +248,9 @@ namespace WailingSkum
         float constexpr kPullFromSkumYd = 8.f;
         float constexpr kNewApartYd = 6.f;
         float constexpr kBreakAlongYd = 6.f;            // half his 11.9 yd body (VR flag 22)
+        // A stalagmite this close to where the run starts stands beside him, not in his way: the tank's park (a 4 yd
+        // circle round one) broke on the run's first tick in 46 of 77 CLEAR1-6 stampedes (DIAG-SKUM CLEAR6 bug 1).
+        float constexpr kBreakSkipStartYd = 5.f;
         std::uint32_t constexpr kStalactiteWarnMs = 2000;
         static_assert(kStalactiteWarnMs >= kWarningFloorMs, "the stalactite meets the warning floor (rule 81)");
         float constexpr kStalactiteYd = 4.f;
@@ -493,9 +496,13 @@ namespace WailingSkum
     }
 
     // Heroic: a stalagmite at `p` breaks when his body (at `skumAlong`) reaches it: inside the lane's half width and
-    // within his body's half length ahead of his center, on either pass.
+    // within his body's half length ahead of his center, on either pass. One within kBreakSkipStartYd of the run's
+    // start never breaks.
     inline bool BreaksStalagmite(Lane const& lane, Vec2 p, float skumAlong)
     {
+        if (DungeonKit::Distance(lane.from, p) <= Tune::kBreakSkipStartYd)
+            return false;
+
         if (OffLane(lane, p) > Tune::kLaneWidthYd / 2.f)
             return false;
         float const along = AlongLane(lane, p);
