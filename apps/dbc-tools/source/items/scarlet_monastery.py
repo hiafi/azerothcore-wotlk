@@ -63,10 +63,15 @@ Cooldown Haste) or Crit (Versatility, Proc Chance), by the item's first secondar
 Stock resistances and random properties: none of the stock items on this list carries one, so nothing is cleared.
 """
 
-from lib.dsl.items import Quality, Socket, item, use_spell
+from lib.dsl.items import Quality, Socket, equip_spell, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
-from .scarlet_monastery_effects import deadmans_hand_212026, whitemanes_vigil_212024
+from .scarlet_monastery_effects import (
+    burning_page_212028,
+    deadmans_hand_212026,
+    medal_of_the_proving_ground_212031,
+    whitemanes_vigil_212024,
+)
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -216,8 +221,10 @@ item("sm_lectors_sash", name="Lector's Sash", like=3747, ilvl=37, bonding=BOP, l
      sockets=(R,), socket_bonus=BONUS_HASTE_4)
 item("sm_forbidden_tome", name="Forbidden Tome", like=33266, ilvl=37, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Spirit (Solo)", secondary="Haste/Versatility")
+# Equip: every 10th damaging spell burns the page into a firebolt (scarlet_monastery_effects.py, dps trinket effects).
 item("sm_burning_page", name="Burning Page", like=2802, ilvl=37, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Intellect (Solo)", secondary="Crit/Haste")
+     primary="Intellect (Solo)", secondary="Crit/Haste",
+     spells=(equip_spell(burning_page_212028, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Arcanist Doan (item level 38; the stock items keep their own level 36-39)
@@ -266,8 +273,10 @@ item("sm_drillmasters_longbow", name="Drillmaster's Longbow", like=4087, ilvl=41
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Haste (Solo)", budget_mult=BOW_MULT)
 item("sm_drillfield_cape", name="Drillfield Cape", like=7460, ilvl=41, bonding=BOP, ladder=VANILLA_DUNGEON,
      primary="Strength (Solo)", secondary="Crit/Mastery")
+# Use: for 15 sec each melee ability grants stacking Strength (scarlet_monastery_effects.py, dps trinket effects).
 item("sm_medal_of_the_proving_ground", name="Medal of the Proving Ground", like=18438, ilvl=41, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit/Versatility")
+     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit/Versatility",
+     spells=(use_spell(medal_of_the_proving_ground_212031, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Herod (item level 42)

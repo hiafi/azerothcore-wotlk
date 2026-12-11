@@ -152,7 +152,8 @@ class ZulFarrakHardModeItemsTest(unittest.TestCase):
     def test_ids_sit_in_their_reservation(self):
         self.assertEqual(sorted(self.spells), list(DECLARED))
         self.assertEqual(sorted(int(e["id"]) for e in self.reg.spells if int(e["id"]) in RESERVATION),
-                         [*DECLARED, 213808, 213809])  # and the list's join and Martyr's Reliquary
+                         [*DECLARED, *range(213808, 213817)])  # and the list's join, Martyr's Reliquary and the
+        # dps trinket effects (213810-213816, test_dps_trinket_effects.py)
         self.assertEqual(id_blocks.out_of_reservation("zul_farrak_items", {"spell": set(self.spells)}), [])
 
     def test_the_cpp_header_names_the_same_ids(self):

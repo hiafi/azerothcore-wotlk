@@ -104,10 +104,16 @@ boss):
     Gahz'rilla             Gauntlets of the Sacred Pool (Plate Intellect)      red          +4 Haste
 """
 
-from lib.dsl.items import Socket, hit_spell, item, use_spell
+from lib.dsl.items import Socket, equip_spell, hit_spell, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
-from .zul_farrak_effects import call_of_sulthraze_213808, martyrs_reliquary_213809
+from .zul_farrak_effects import (
+    call_of_sulthraze_213808,
+    ill_gotten_coin_213815,
+    martyrs_reliquary_213809,
+    release_souls_213813,
+    vessel_of_lost_souls_213810,
+)
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -211,8 +217,11 @@ item("zf_gravewalker_treads", name="Gravewalker Treads", like=10701, ilvl=ZUMRAH
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Versatility")
 item("zf_idol_of_the_restless_grave", name="Idol of the Restless Grave", like=23198, ilvl=ZUMRAH, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Haste/Versatility")
+# Equip: enemies you damage that die give the vessel their souls; Use: release them at the enemy (zul_farrak_effects.py,
+# dps trinket effects). The Equip carries no number, so one spell serves every tier; the Use scales.
 item("zf_vessel_of_lost_souls", name="Vessel of Lost Souls", like=7734, ilvl=ZUMRAH, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Mastery/Versatility")
+     ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Mastery/Versatility",
+     spells=(equip_spell(vessel_of_lost_souls_213810), use_spell(release_souls_213813, scale="budget")))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The Pyramid, one list on Sezz'ziz (item level 49)
@@ -260,8 +269,10 @@ item("zf_murtas_mending_wraps", name="Murta's Mending Wraps", like=4133, ilvl=BL
      ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Mastery/Versatility")
 item("zf_blastfuse_bandolier", name="Blastfuse Bandolier", like=15617, ilvl=BLY, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Haste/Versatility")
+# Use: flip the coin, critical strike or haste rating for 15 sec (zul_farrak_effects.py, dps trinket effects).
 item("zf_ill_gotten_coin", name="Ill-gotten Coin", like=17774, ilvl=BLY, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Agility (Solo)", secondary="Mastery/Versatility")
+     primary="Agility (Solo)", secondary="Mastery/Versatility",
+     spells=(use_spell(ill_gotten_coin_213815, scale="budget"),))
 # A Hunter gun, no ammo.
 item("zf_weeglis_blunderbuss", name="Weegli's Blunderbuss", like=10508, ilvl=BLY, bonding=BOP, ammo_type=NO_AMMO,
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Mastery (Solo)")

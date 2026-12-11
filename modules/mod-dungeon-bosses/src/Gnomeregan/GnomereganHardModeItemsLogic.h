@@ -53,7 +53,7 @@ namespace GnomereganHardModeItems
                                                     // (spell_gnomer_item_master_punch_card)
         SPELL_PUNCH_CARD_PUNCHED        = 214246,   // the punches on the wearer (one spell for every tier)
         SPELL_PUNCH_CARD_CLEARANCE      = 214247,   // Clearance: PRISMATIC (ratings, scaled per tier)
-        // 214248-214250 Ringside Bell (TankTrinketsLogic.h); 214251-214279 spare
+        // 214248-214250 Ringside Bell (TankTrinketsLogic.h); 214251-214254 DpsTrinketsLogic.h; 214255-214279 spare
     };
 
     enum GnomereganHardModeItemCreatures : std::uint32_t

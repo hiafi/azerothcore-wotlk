@@ -50,7 +50,8 @@ Ids: the `stratholme_items` reservation 205660-205699 (source/ids.yaml).
                                  The script adds it with AddAura (a mount spell cast would fail its "no mounts in
                                  dungeons" check) and removes it with the Spur. Casting a spell or attacking dismounts
                                  the look as for any mount; the speed and the trample go on.
-  205673-205699  spare
+  205673-205677  the caster and melee trinkets (stratholme_effects.py)
+  205678-205699  spare
 
 Proc chances, internal cooldowns, potencies, durations, radii and the shares are proposals waiting for the designer
 (STAGE-W1-STRAT report, designer questions). None of the looks were checked in game.

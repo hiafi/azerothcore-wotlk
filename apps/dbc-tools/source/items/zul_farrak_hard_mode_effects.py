@@ -38,7 +38,8 @@ Ids: the `zul_farrak_items` reservation 213800-213839 (source/ids.yaml); this fi
   213807  The Crew's Aid          the copied heal, sized by the script. No potency, no crit, no procs.
   213808         Call of Sul'thraze, the list's join (zul_farrak_effects.py)
   213809         Martyr's Reliquary (zul_farrak_effects.py)
-  213810-213839  spare
+  213810-213816  the caster and melee trinkets (zul_farrak_effects.py)
+  213817-213839  spare
 
 In-combat filter: both damage effects reach only enemies already in combat (designer text, ruling 47; gear handoff
 section 5), so neither pulls a pack. The Scarlet and Ragefire short areas (ruling B8, 1A) do not filter: a designer
