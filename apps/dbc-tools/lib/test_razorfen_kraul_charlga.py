@@ -194,7 +194,7 @@ class CharlgaDeclarationTest(unittest.TestCase):
             self.assertNotIn((spell_id, RESOLVE), self.scripts)
 
     def test_looks(self):
-        for spell_id, name in ((BOLT, "CH_BOLT"), (PURITY_HIT, "CH_PURITY_IMPACT"),
+        for spell_id, name in ((BOLT, "CH_BOLT"), (PURITY, "CH_PURITY_CAST"), (PURITY_HIT, "CH_PURITY_IMPACT"),
                                (PURITY_BURN, "CH_PURITY_IMPACT"), (DRINK, "CH_DRINK"), (SWOLLEN, "CH_SWOLLEN"),
                                (RENEW, "CH_RENEW"), (BLOOD, "CH_DRUNK"), (SPLASH_LOOK, "CH_SPLASH")):
             self.assertEqual(_raw(self.spells[spell_id], "SpellVisualID_1"), _visual(name), name)

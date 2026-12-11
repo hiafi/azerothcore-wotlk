@@ -50,7 +50,8 @@ and the core multiplies them by the object scale.
 # unlit slick (amber ground) never shares a color with the lit fill (VR flag 12). The playtest confirms these.
 MARKER_DEFAULT = "red"                  # what hurts: lit slick, lane, cone, stain, splash, spin, flare
 MARKER_GET_IN = "blue"                  # get-in: Gore, Tusk Sweep, banner Soak, Reclaim, pools
-MARKER_LINGERING = "yellow"             # a lingering harmless zone: the Earthbind slow area (the slick has no marker)
+MARKER_LINGERING = "yellow"             # a lingering harmless zone: the Earthbind slow area and the unlit slick
+# (DungeonKit::PuddleField always draws its zone marker; D1 designer question 1 asks whether the slick keeps it)
 BM_COLORS = ("red", "yellow", "blue", "purple", "orange", "green", "teal", "white", "black")
 
 # --- Minted (patch-M) -------------------------------------------------------------------------------------------------
@@ -256,6 +257,7 @@ CH_SWOLLEN = 860
 CH_DRINK = 147                          # the potion in hand (no quilboar drink pose)
 CH_RENEW = 280
 CH_BOLT = 36
+CH_PURITY_CAST = 154                    # the Purity bar: the stock Purity 8361's cast visual (D8 request, INT)
 CH_PURITY_IMPACT = 11117
 CH_PLAGUE_PATCH = SHIPPED_GOO_AREA      # Festering Ground: the green goo patch, area form
 CH_PLAGUE_PATCH_STATE = SHIPPED_GOO_STATE

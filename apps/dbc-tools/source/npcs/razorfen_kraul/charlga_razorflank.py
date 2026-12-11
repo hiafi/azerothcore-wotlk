@@ -71,6 +71,7 @@ from ._visuals import (
     CH_BOLT,
     CH_DRINK,
     CH_DRUNK,
+    CH_PURITY_CAST,
     CH_PURITY_IMPACT,
     CH_RENEW,
     CH_SPLASH,
@@ -244,9 +245,9 @@ purity_220733 = _bar(
     f'{_D8}, CH3: every 25 s from 20 s (5 s later when nobody has drunk yet) she yells (line 2) and casts this 3 s '
     'bar; as it lands every player carrying Boar God\'s Blood flares: a registry Spread 6 yd on each (tags 831, heroic '
     '843). The stock Purity 8361\'s name and icon (its immunity is gone, ruling 28). Holy and must land '
-    '(InterruptFlags 0, PreventionType 0); never Nature, so a kick on Chain Bolt never locks it. No visual constant '
-    'yet (STAGE-D8 shared-file request).',
-    icon=_ICON_PURITY, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
+    '(InterruptFlags 0, PreventionType 0); never Nature, so a kick on Chain Bolt never locks it. V CH_PURITY_CAST '
+    '(SV 154, the stock Purity 8361\'s cast).',
+    icon=_ICON_PURITY, visual=CH_PURITY_CAST, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
 )
 
 purity_hit_220734 = resolve_copy(
