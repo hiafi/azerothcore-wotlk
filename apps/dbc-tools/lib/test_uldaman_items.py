@@ -642,10 +642,10 @@ class UldamanItemsTest(unittest.TestCase):
                 self.assertIn(key, JEWELRY, key)
             self.assertNotEqual(decl.primary, NULL_PRIMARY_SHAPE, key)
             self.assertEqual(TYPES[key][1] in ("Finger", "Neck"), key in JEWELRY, key)
-        for key in TRINKETS:  # the one trinket is stat-only with the doc's primary
+        for key in TRINKETS:  # the one trinket keeps the doc's primary; its Use is the dps trinket effects'
             self.assertEqual(self.decls[key].primary, "Strength (Solo)", key)
             self.assertEqual(self.decls[key].secondary, "CDH (Solo)", key)
-            self.assertIsNone(self.decls[key].spells, key)
+            self.assertEqual([s.spell_id for s in self.decls[key].spells], [214687], key)
 
     def test_tank_pieces(self):
         """Dodge, Parry and Block go on tank gear only: strength or agility primary (the shape rules check the rest)."""
@@ -752,10 +752,11 @@ class UldamanItemsTest(unittest.TestCase):
 
     def test_kept_effects(self):
         """Five stock effects are kept (the stock spells, same on every tier): three through `keep_spells`, the two Uses
-        declared again with a shorter item cooldown; the two stock Attack Power spells fold into the budget; no other
-        declaration writes its own spells."""
+        declared again with a shorter item cooldown; the two stock Attack Power spells fold into the budget; besides
+        them only the Directive Core writes its own spell (dps trinket effects, test_dps_trinket_effects.py)."""
         self.assertEqual({k for k, d in self.decls.items() if d.keep_spells}, set(KEPT_EFFECTS) - set(USE_COOLDOWNS))
-        self.assertEqual({k for k, d in self.decls.items() if d.spells is not None}, set(USE_COOLDOWNS))
+        self.assertEqual({k for k, d in self.decls.items() if d.spells is not None},
+                         set(USE_COOLDOWNS) | {"uldaman_directive_core"})
         for key in USE_COOLDOWNS:  # the stock spell and trigger, nothing scaled
             self.assertEqual(tuple((s.spell_id, int(s.trigger)) for s in self.decls[key].spells), KEPT_EFFECTS[key])
             self.assertTrue(all(s.scale is None and s.charges == 0 for s in self.decls[key].spells), key)
@@ -774,9 +775,9 @@ class UldamanItemsTest(unittest.TestCase):
         for key in USE_COOLDOWNS:  # live since the gear deploy (2026-11-27): the 3 min item cooldown (G2 A); the stock
             # rows had 30 and 60 minutes
             self.assertEqual(int(self.rows[self.decls[key].base]["spellcooldown_1"]), 180000, key)
-        # the new items carry no effect (stat-only trinket and relics included)
+        # the new items carry no effect (the relics included) but the Directive Core's Use (dps trinket effects)
         for key, decl in self.decls.items():
-            if decl.base is None:
+            if decl.base is None and key != "uldaman_directive_core":
                 self.assertIsNone(decl.spells, key)
                 self.assertFalse(decl.keep_spells, key)
 

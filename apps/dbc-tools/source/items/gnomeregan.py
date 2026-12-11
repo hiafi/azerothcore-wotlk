@@ -94,7 +94,7 @@ those takes Haste or Crit. Picks, one per boss (the Ambassador's rare holds none
 
 from lib.dsl.items import NEW_ITEM_LEVEL_GAP, Quality, Socket, equip_spell, item, use_spell
 
-from .gnomeregan_effects import ringside_bell_214248
+from .gnomeregan_effects import backup_drive_214251, ringside_bell_214248, volt_capacitor_214253
 from .ladders import VANILLA_DUNGEON
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
@@ -171,9 +171,11 @@ item("gnomer_grounded_sabatons", name="Grounded Sabatons", like=9289, ilvl=TECHB
 item("gnomer_tech_support_headset", name="Tech Support Headset", like=1282, ilvl=TECHBOT, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Intellect (Solo)", secondary="Mastery/CDH",
      sockets=(R,), socket_bonus=BONUS_HASTE_4)
-# A trinket with no effect in the doc: stats only, Intellect and a Haste / Cooldown Haste pair.
+# Intellect and a Haste / Cooldown Haste pair. Use: for 10 sec it records your spell damage, then replays a share of
+# it as Arcane damage (gnomeregan_effects.py, dps trinket effects).
 item("gnomer_backup_drive", name="Backup Drive", like=7506, ilvl=TECHBOT, bonding=BOP, ladder=VANILLA_DUNGEON,
-     primary="Intellect (Solo)", secondary="Haste/CDH")
+     primary="Intellect (Solo)", secondary="Haste/CDH",
+     spells=(use_spell(backup_drive_214251, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Viscous Fallout (item level 32: Hydrocane's, Toxic Revenger's, Acidic Walkers')
@@ -219,9 +221,11 @@ item("gnomer_insulated_chain_leggings", name="Insulated Chain Leggings", like=25
 item("gnomer_conductive_hauberk", name="Conductive Hauberk", like=2869, ilvl=ELECTRO, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Crit/Haste/Mastery",
      sockets=(R,), socket_bonus=BONUS_HASTE_4)
-# A Strength trinket with no effect in the doc: stats only (Crit and Proc Chance, the Crit/Proc shape).
+# A Strength trinket (Crit and Proc Chance, the Crit/Proc shape). Equip: melee hits may discharge chain lightning
+# (gnomeregan_effects.py, dps trinket effects).
 item("gnomer_6000_volt_capacitor", name="6000 Volt Capacitor", like=4381, ilvl=ELECTRO, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit/Proc")
+     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="Crit/Proc",
+     spells=(equip_spell(volt_capacitor_214253, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The Mobile Alert System (item level 31: its moved-in stock's highest, the Amulet's and the Icemaker's)

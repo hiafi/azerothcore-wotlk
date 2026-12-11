@@ -101,6 +101,7 @@ the Deadmines Smelting Pants, Zul'Farrak Stonegaze Girdle and Gnomeregan Shock A
 from lib.dsl.items import Socket, item, use_spell
 
 from .ladders import VANILLA_DUNGEON
+from .uldaman_effects import directive_core_214687
 
 # Socket bonus enchants (stock SpellItemEnchantment ids, +4 each; see the module docstring).
 BONUS_CRIT_4 = 2874
@@ -219,9 +220,11 @@ item("uldaman_obsidian_shardblade", name="Obsidian Shardblade", like=6831, ilvl=
 # A ring: secondaries only.
 item("uldaman_reforged_splinter", name="Reforged Splinter", like=11999, ilvl=OBSIDIAN_SENTINEL, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary=None, secondary="CDH/Versatility", primary_share=0)
-# A trinket with no effect in the doc: stats only, Strength and Cooldown Haste.
+# Strength and Cooldown Haste. Use: for 12 sec each melee ability also deals Arcane damage (uldaman_effects.py, dps
+# trinket effects).
 item("uldaman_directive_core", name="Directive Core", like=4396, ilvl=OBSIDIAN_SENTINEL, bonding=BOP,
-     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="CDH (Solo)")
+     ladder=VANILLA_DUNGEON, primary="Strength (Solo)", secondary="CDH (Solo)",
+     spells=(use_spell(directive_core_214687, scale="budget"),))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The Ancient Stone Keeper (new items 45 / 40; the stock items are 45 / 40)

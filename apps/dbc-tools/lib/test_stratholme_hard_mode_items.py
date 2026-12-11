@@ -40,7 +40,9 @@ SCRIPT = MODULE_DIR / "hard_mode_items.cpp"
 
 (SIGNET, SWARM, DUST, TOME, LIE, LOCKET, WARD, LOCKOUT, BLADE, CONDEMNED, SPUR, TRAMPLE,
  LOOK) = range(205660, 205673)
-RESERVATION = range(205660, 205700)
+# The hard mode effects' slice of the `stratholme_items` reservation (205660-205699): 205673-205677 are the dps
+# trinket effects (stratholme_effects.py, test_dps_trinket_effects.py).
+RESERVATION = range(205660, 205673)
 
 SCHOOL_DAMAGE = 2
 APPLY_AURA = 6
@@ -76,9 +78,10 @@ RARE_ON_NORMAL = {"strat_windshrieker_pauldrons", "strat_banshees_touch", "strat
                   "strat_book_of_the_dead", "strat_runeblade_of_baron_rivendare"}
 JEWELRY = {"strat_dianas_pearl_necklace", "strat_star_of_mystaria", "strat_anastari_heirloom", "strat_band_of_flesh",
            "strat_seal_of_rivendare", "strat_carrion_signet", "strat_ysidas_locket"}
+# Cannonball Runner and Ramstein's Lightning Bolts gave their stock Uses way to their own (dps trinket effects).
 KEPT_EFFECTS = {"strat_soul_breaker", "strat_piccolo_of_the_flaming_fire", "strat_the_cruel_hand_of_timmy",
-                "strat_cannonball_runner", "strat_demonshear", "strat_book_of_the_dead", "strat_crest_of_retribution",
-                "strat_ramsteins_lightning_bolts", "strat_skullforge_reaver", "strat_runeblade_of_baron_rivendare"}
+                "strat_demonshear", "strat_book_of_the_dead", "strat_crest_of_retribution", "strat_skullforge_reaver",
+                "strat_runeblade_of_baron_rivendare"}
 
 
 class StratholmeItemsTest(unittest.TestCase):

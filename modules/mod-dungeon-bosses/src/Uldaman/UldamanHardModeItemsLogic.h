@@ -51,7 +51,7 @@ namespace UldamanHardModeItems
         SPELL_DISK_REPLAY               = 214685,   // the replay on the wearer (one spell for every tier;
                                                     // spell_uldaman_item_disk_replay)
         SPELL_DISK_REPLAY_HEAL          = 214686,   // one replayed heal (one spell for every tier)
-        // 214687-214719 spare
+        // 214687-214688 DpsTrinketsLogic.h; 214689-214719 spare
     };
 
     enum UldamanHardModeItemCreatures : std::uint32_t

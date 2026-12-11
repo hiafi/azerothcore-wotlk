@@ -168,9 +168,15 @@ JEWELRY = {"rfc_ring_of_the_cleft"}
 KEPT_EFFECTS = {"rfc_cursed_felblade"}  # Cripple 18381, Chance on hit (stock slot 1)
 
 # A shape stat that rounds to 0 on one tier's thin budget: the Shard's Normal tier (item level 18, a trinket at the 0.7
-# effect budget) gives Spirit and Versatility a point and Haste none. Reported as a designer question (healer trinket
-# effects STAGE-1 report); every other item and tier has every stat.
-THIN_NORMAL = {("rfc_shard_of_the_blood_filled_orb", "normal"): {36}}  # 36: Haste rating
+# effect budget) gives Spirit and Versatility a point and Haste none; the two dps trinkets' (dps trinket effects) do
+# the same: the Searing Blade Talisman's gives Intellect and Crit a point and Haste none, the Eye of the Earthborer's
+# Agility and Mastery a point and Crit none. Reported as designer questions (healer and dps trinket effects STAGE-1
+# reports); every other item and tier has every stat.
+THIN_NORMAL = {
+    ("rfc_shard_of_the_blood_filled_orb", "normal"): {36},     # 36: Haste rating
+    ("rfc_searing_blade_talisman", "normal"): {36},            # 36: Haste rating
+    ("rfc_eye_of_the_earthborer", "normal"): {32},             # 32: Crit rating
+}
 
 # Caster main-hand dagger (the stock level is below 60): the 60-100 physical cell on every tier.
 DECLARED_MULTS = {"rfc_chanting_blade": 0.445}
@@ -347,7 +353,9 @@ class RagefireChasmItemsTest(unittest.TestCase):
     def test_kept_effects(self):
         self.assertEqual({k for k, d in self.decls.items() if d.keep_spells}, KEPT_EFFECTS)
         for key, decl in self.decls.items():
-            if key != "rfc_shard_of_the_blood_filled_orb":  # the healer trinket's proc (healer trinket effects)
+            # the healer trinket's proc (healer trinket effects), the two dps trinkets' (dps trinket effects)
+            if key not in ("rfc_shard_of_the_blood_filled_orb", "rfc_searing_blade_talisman",
+                           "rfc_eye_of_the_earthborer"):
                 self.assertIsNone(decl.spells, key)  # no declared effect: the one stock spell is kept, not rewritten
 
     def test_declared_multipliers(self):

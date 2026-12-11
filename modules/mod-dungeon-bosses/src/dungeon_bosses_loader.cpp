@@ -399,6 +399,11 @@ void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_
 // Tank trinkets (tank trinket effects): Ringside Bell (Heart of the Scale and Deadman's Hand are pure data)
 void AddSC_tank_trinkets();                 // spell_gnomer_item_ringside_bell
 
+// Caster and melee trinkets (dps trinket effects): the thirteen Gnomeregan, Ragefire Chasm, Scarlet Monastery,
+// Zul'Farrak, Uldaman, Blackrock Spire and Stratholme effects
+void AddSC_dps_trinkets();                  // spell_gnomer_item_*, spell_rfc_item_*, spell_sm_item_*, spell_zf_item_*,
+                                            // spell_uldaman_item_*, spell_brs_item_*, spell_strat_item_*
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -653,6 +658,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_razorfen_kraul_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_tank_trinkets();
+    AddSC_dps_trinkets();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();
