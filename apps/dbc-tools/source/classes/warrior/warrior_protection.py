@@ -288,6 +288,13 @@ vigilance_talent_50720 = spell(
 # 201372 are in), the same way paladin_prot_spells.py does for 201372.
 spell_group(1059, 200065)
 
+# Deadman's Chill 212027 (source/items/scarlet_monastery_effects.py, the Deadman's Hand trinket's melee attack
+# speed -20%, aura 138) joins the same group (tank trinket effects review finding 2, user ruling 2026-12-10): only
+# the strongest slow counts, so it never multiplies with Thunder Clap or Frost Fever. source/items loads with no
+# spell_group ids, so the row lives here with a bare id (the shaman_haste_group.py precedent for item buffs).
+_DEADMANS_CHILL = 212027
+spell_group(1059, _DEADMANS_CHILL)
+
 
 # =====================================================================================================================
 # S1 script bindings and proc-row removals on stock / legacy ids (D2, D6, D7, D11, D13, D16, D21, D24, D32)

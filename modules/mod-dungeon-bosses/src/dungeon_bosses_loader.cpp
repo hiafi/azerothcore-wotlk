@@ -396,6 +396,9 @@ void AddSC_razorfen_kraul_hard_mode_items();  // spell_rfk_item_* (Jawbone of th
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
 
+// Tank trinkets (tank trinket effects): Ringside Bell (Heart of the Scale and Deadman's Hand are pure data)
+void AddSC_tank_trinkets();                 // spell_gnomer_item_ringside_bell
+
 // Dungeon sets (item variants, Haunted set track): the Haunted set bonuses
 void AddSC_haunted_set_bonuses();           // spell_haunted_* bonus scripts, HauntedSetSpellHooks, HauntedSetUnitHooks
 
@@ -649,6 +652,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_razorfen_kraul_items();
     AddSC_razorfen_kraul_hard_mode_items();
     AddSC_healer_trinkets();
+    AddSC_tank_trinkets();
     AddSC_haunted_set_bonuses();
     AddSC_molten_set_bonuses();
     AddSC_zealot_set_bonuses();

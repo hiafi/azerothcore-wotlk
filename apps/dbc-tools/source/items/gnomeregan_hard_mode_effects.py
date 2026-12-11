@@ -39,7 +39,8 @@ Ids: the `gnomeregan_items` reservation 214240-214279 (source/ids.yaml); this fi
   214246  Punched                 the punches on the wearer, up to 5, no duration. No effect of its own.
   214247  Clearance: PRISMATIC    10 sec on the wearer: haste rating +50 and critical strike rating +70 (MOD_RATING, the
                                   stock melee + ranged + spell masks; 5% each at level 60; they grow with the tier).
-  214248-214279  spare
+  214248-214250  Ringside Bell (gnomeregan_effects.py)
+  214251-214279  spare
 
 In-combat filter: both damage effects reach only enemies already in combat (designer text, handoff section 5), so
 neither pulls a pack. The Scarlet and Ragefire short areas (ruling B8, 1A) do not filter: a designer question, as on

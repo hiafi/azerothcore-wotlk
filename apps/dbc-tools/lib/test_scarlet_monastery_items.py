@@ -153,7 +153,7 @@ TRINKETS = {"sm_dog_whistle", "sm_burning_page", "sm_deadmans_hand", "sm_medal_o
 JEWELRY = {"sm_interrogators_thumbscrews", "sm_ironspines_eye", "sm_ghostshard_talisman", "sm_sanguine_signet",
            "sm_antiquarians_signet", "sm_pendant_of_the_scarlet_champion", "sm_triune_amulet"}
 PRIMARY_LESS_TRINKETS = {"sm_deadmans_hand"}
-KEPT_EFFECTS = {"sm_ravager", "sm_deadmans_hand"}
+KEPT_EFFECTS = {"sm_ravager"}  # Deadman's Hand's stock Equip gave way to its own Use (tank trinket effects)
 # Declared multipliers: the Blackrock gear review's S2 (a caster main-hand or bow below level 60 takes the 60-100 role
 # cell on every tier so the ladder step is the budget curve's alone).
 DECLARED_MULTS = {
@@ -308,7 +308,8 @@ class ScarletMonasteryItemsTest(unittest.TestCase):
         self.assertEqual((whistle[0].cooldown, whistle[0].category, whistle[0].category_cooldown),
                          (120000, 24, 60000))  # 2 minutes (designer ruling A3, 2026-11-20)
         for key, decl in self.decls.items():
-            if key not in ("sm_dog_whistle", "sm_whitemanes_vigil_candle"):  # the candle: healer trinket effects
+            # the candle and the hand: the healer and tank trinket effects
+            if key not in ("sm_dog_whistle", "sm_whitemanes_vigil_candle", "sm_deadmans_hand"):
                 self.assertIsNone(decl.spells, key)  # no other item declares an effect
 
     def test_declared_multipliers(self):

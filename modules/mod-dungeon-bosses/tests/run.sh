@@ -6,8 +6,8 @@
 # UldamanRework.h, ZulGurubRework.h, StockadeItemsLogic.h, StockadeRework.h, the Dire Maul gear's
 # DireMaulItemsLogic.h and DireMaulHardModeItemsLogic.h, the Wailing Caverns gear's WailingCavernsItemsLogic.h and
 # WailingCavernsHardModeItemsLogic.h, the Razorfen Kraul gear's RazorfenKraulItemsLogic.h and
-# RazorfenKraulHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, WailingCavernsRework.h, the Wailing
-# Caverns bosses' AnacondraLogic.h,
+# RazorfenKraulHardModeItemsLogic.h, the healer trinkets' HealerTrinketsLogic.h, the tank trinkets'
+# TankTrinketsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses' AnacondraLogic.h,
 # KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
 # the shared kit's pure
@@ -124,6 +124,7 @@ tests=(
   razorfen_kraul_items_test
   razorfen_kraul_hard_mode_items_test
   healer_trinkets_test
+  tank_trinkets_test
   haunted_set_test
   molten_set_test
   zealot_set_test
