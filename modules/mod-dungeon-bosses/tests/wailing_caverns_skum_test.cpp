@@ -128,6 +128,8 @@ namespace
 
         // The drain trip's hysteresis and the bots' move cost.
         CHECK(Tune::kTripStartAbove == 12 && Tune::kMoveCostAbove == 12);
+        // R-C8 B: normal keeps the move cost, heroic has none.
+        CHECK(Tune::kMoveCostOn(false) && !Tune::kMoveCostOn(true));
         CHECK(!TripStarts(12) && TripStarts(13));
         // R-C3 C (heroic): above 4; R-C3 D: reach 20 - Static - 2.
         CHECK(Tune::kTripStartAboveHeroic == 4 && !TripStarts(4, true) && TripStarts(5, true));
@@ -450,7 +452,8 @@ namespace
         // the kick: Chained Bolt cast untriggered, the one interrupt entry
         CHECK(cpp.find("me->CastSpell(target, SPELL_CHAINED_BOLT, false)") != std::string::npos);
         CHECK(cpp.find("d.interrupts.emplace_back(0u, uint32(SPELL_CHAINED_BOLT)") != std::string::npos);
-        CHECK(cpp.find("d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove)") != std::string::npos);
+        CHECK(cpp.find("if (Tune::kMoveCostOn(_heroic))\n            d.moveCosts.emplace_back(uint32(SPELL_STATIC), "
+            "Tune::kMoveCostAbove)") != std::string::npos);
         std::string const logic = ReadSource("../src/WailingCaverns/SkumLogic.h");
         CHECK(logic.find("#include \"Kit/") == std::string::npos);
         CHECK(logic.find("FangLordDream.h") == std::string::npos);  // Skum is not a dream fight

@@ -12,7 +12,8 @@
  *              discharge: 30% (heroic 50%) and Weakened on the carrier; normal 15% to every player within 8 yd of
  *              them, heroic a bolt jumping 8 yd from the carrier with no limit (25%, each jump 25% more). His own meter
  *              (SPELL_SKUM_STATIC) counts the yards he is dragged (never a Stampede): at 20 he discharges on the room,
- *              15% (heroic 25%), at most once each 15 s on normal. The descriptor's move cost: Static above 12.
+ *              15% (heroic 25%), at most once each 15 s on normal. The descriptor's move cost: Static above 12
+ *              (normal only, R-C8 B).
  *   Stampede   first at 15 s, every 20 s (heroic 15 s, 10 s under 25%): a random player on the floor (tank
  *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player to the wall
  *              (clipped, s7 #19 A), fixed at the bar's start; he charges out (18 yd/s), stops 1 s at the wall and runs
@@ -1396,12 +1397,13 @@ private:
 
     // Boss data (S "Boss data"; the kick table): Chained Bolt is the interrupt (a reward on normal, expected on
     // heroic; caster 0: the heroic copy has another entry). Nothing is dispelled (Static cannot be). The move cost:
-    // Static above 12, on both difficulties (S "Move cost: Static above 12").
+    // Static above 12 on normal (S "Move cost: Static above 12"); none on heroic (R-C8 B).
     void Describe()
     {
         BossMechanics::Descriptor d;
         d.interrupts.emplace_back(0u, uint32(SPELL_CHAINED_BOLT), Tune::kBoltKickPriority, Ms(Tune::kBoltEveryMs));
-        d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove);
+        if (Tune::kMoveCostOn(_heroic))
+            d.moveCosts.emplace_back(uint32(SPELL_STATIC), Tune::kMoveCostAbove);
         Mechanic::Describe(me, std::move(d));
     }
 

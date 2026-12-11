@@ -160,6 +160,11 @@ namespace WailingSkum
         std::uint32_t constexpr kStaticGraceMs = 5000;
         std::uint32_t constexpr kStaticAuraMs = 5000;   // the player aura's life, refreshed while it shows
         std::uint32_t constexpr kMoveCostAbove = DungeonKit::StaticMeter::Tune::kBotStandAbove;     // 12 (BM MoveCost)
+        // R-C8 B (user 2026-12-11, CLEAR6): heroic has no move cost for the bots (they chase at any Static; "we
+        // should ideally optimize movement, but we shouldn't restrict it"). Heroic never drains standing still, so a
+        // melee bot held above 12 stood out of reach until a forced move (17-24% of melee time, DIAG-SKUM CLEAR6
+        // lever 1). Normal keeps kMoveCostAbove. Bot guidance only.
+        inline constexpr NH<bool> kMoveCostOn{ true, false };
 
         // A player's discharge at 20: the carrier takes 30% (heroic 50%) and Weakened. Normal: a bolt for 15% to every
         // other player within 8 yd of the carrier (Build spec row "At 20: 30% to the player, 15% within 8 yd").
