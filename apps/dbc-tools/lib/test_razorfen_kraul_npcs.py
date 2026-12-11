@@ -170,7 +170,7 @@ class RazorfenKraulSkeletonTest(unittest.TestCase):
         self.assertEqual((int(row["minlevel"]), int(row["maxlevel"]), int(row["unit_class"])), (27, 27, 1))
         self.assertEqual(int(row["rank"]), 1)
         self._check_boss_columns(row, "kTaintedBlood", BASE_HEALTH[(1, 27)], IMMUNITY_RFK_BOSS)
-        self.assertEqual(int(row["lootid"]), 0, "L's list group")
+        self.assertEqual(int(row["lootid"]), 301898, "L's list group")
         self.assertEqual(int(self.models[TAINTED_BLOOD]["CreatureDisplayID"]), 11140)
         self.assertIn("boss_the_tainted_blood_rework.cpp", self.header[self.header.index("kBossFiles"):])
 

@@ -156,10 +156,10 @@ CREATURES = (
 
 # A heroic boss drops its own loot (`lootid` = its own heroic entry, whose groups source/items/razorfen_kraul_loot.py
 # declares: the loot WP, L) for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
-# and generate.py --check stops on one, so the flag, the tuple and that file go together. Off until L declares the
-# groups: L turns the flag on and lists the bosses (every other heroic copy reads its normal row's lootid).
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+# and generate.py --check stops on one, so the flag, the tuple and that file go together. L declared the groups
+# and lists the bosses (every other heroic copy reads its normal row's lootid).
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (6168, 4428, 4424, 4420, 4842, 4422, 4425, 4421, 301898)
 
 # normal entry -> the heroic id the first write run mints (lib/test_razorfen_kraul_heroic.py recomputes the stock part
 # from the declaration and the live spawns and pins this table to it): the stock set in entry order from 310756 (the

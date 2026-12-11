@@ -140,7 +140,7 @@ def heroic_link(entry: int) -> dict:
 the_tainted_blood_301898 = creature_template(
     THE_TAINTED_BLOOD, 'The Tainted Blood',
     **{**KIT_CREATURE, 'faction': FACTION_MONSTER, 'type': TYPE_NOT_SPECIFIED, 'minlevel': LEVEL, 'maxlevel': LEVEL,
-       'rank': 1, 'unit_class': 1, 'DamageModifier': 1.7, 'lootid': 0, 'pickpocketloot': 0, 'skinloot': 0,
+       'rank': 1, 'unit_class': 1, 'DamageModifier': 1.7, 'lootid': 301898, 'pickpocketloot': 0, 'skinloot': 0,
        'mingold': 0, 'maxgold': 0,
        **boss_columns(SCRIPT_NAMES[THE_TAINTED_BLOOD], HEALTH_MODIFIER[THE_TAINTED_BLOOD]),
        **heroic_link(THE_TAINTED_BLOOD)},
