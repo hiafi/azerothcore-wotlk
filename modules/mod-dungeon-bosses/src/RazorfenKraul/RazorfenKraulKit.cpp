@@ -157,8 +157,14 @@ namespace RazorfenKraulKit
             if (rayYd >= spec.rayYd - 0.1f)
                 rayYd = -1.f;   // nothing in the way within the ray
         }
-        return LanePlanFrom(from, to, spec.strike.overrun, mover->GetOrientation(), spec.room,
+        LanePlan plan = LanePlanFrom(from, to, spec.strike.overrun, mover->GetOrientation(), spec.room,
             mover->GetPositionZ(), rayYd, spec.strike.inset);
+        // D3, D4: the run ends on the floor at the lane's end (searched from the higher of the mover and the aim).
+        std::optional<float> const floor = FloorAt(mover, plan.end.x, plan.end.y,
+            LaneFloorSearchZ(mover->GetPositionZ(), aim.GetPositionZ()), 2.f * kLaneFloorMaxStepYd);
+        plan.endZ = LaneEndZ(mover->GetPositionZ(), floor);
+        plan.hasEndZ = true;
+        return plan;
     }
 
     LanePlan LaneCharge::Plan(Creature* mover, Unit const* aim, LaneChargeSpec const& spec) const
@@ -193,6 +199,7 @@ namespace RazorfenKraulKit
         _plan = plan;
         _spec = spec;
         _z = mover->GetPositionZ();
+        _endZ = plan.hasEndZ ? plan.endZ : _z;
         _hasPlan = true;
 
         DungeonKit::LineStrikeSpec strike = spec.strike;
@@ -210,6 +217,7 @@ namespace RazorfenKraulKit
         _plan = plan;
         _spec = spec;
         _z = mover->GetPositionZ();
+        _endZ = plan.hasEndZ ? plan.endZ : _z;
         _hasPlan = true;
         return Launch(mover);
     }
@@ -228,7 +236,7 @@ namespace RazorfenKraulKit
         if (_setIgnorePath)
             mover->AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);
         mover->SetFacingTo(_plan.bearing);
-        mover->GetMotionMaster()->MoveCharge(_plan.end.x, _plan.end.y, _z, _spec.speed, _spec.pointId);
+        mover->GetMotionMaster()->MoveCharge(_plan.end.x, _plan.end.y, _endZ, _spec.speed, _spec.pointId);
         _clock.Start(LaneRunMs(_plan.length, _spec.speed), _spec.slackMs);
         return true;
     }
@@ -243,7 +251,7 @@ namespace RazorfenKraulKit
                 break;
             case ChargeStep::TimedOut:
                 if (mover && mover->IsInWorld() && mover->IsAlive())
-                    mover->NearTeleportTo(_plan.end.x, _plan.end.y, _z, _plan.bearing);
+                    mover->NearTeleportTo(_plan.end.x, _plan.end.y, _endZ, _plan.bearing);
                 Restore(mover);
                 break;
             default:

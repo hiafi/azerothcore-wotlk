@@ -100,8 +100,8 @@ namespace RazorfenKraulKit
     class LaneCharge
     {
     public:
-        // The lane from `mover` through `aim` (the room clip, then the raycast cut). Pure geometry plus the raycast;
-        // nothing registered.
+        // The lane from `mover` through `aim` (the room clip, then the raycast cut) and the floor z at its end
+        // (LaneEndZ). Pure geometry plus the raycast and the height query; nothing registered.
         LanePlan Plan(Creature* mover, Position const& aim, LaneChargeSpec const& spec) const;
         LanePlan Plan(Creature* mover, Unit const* aim, LaneChargeSpec const& spec) const;
 
@@ -140,7 +140,8 @@ namespace RazorfenKraulKit
 
         LanePlan _plan;
         LaneChargeSpec _spec;
-        float _z = 0.f;
+        float _z = 0.f;         // the mover's z at Mark / Launch: the drawn lane's height
+        float _endZ = 0.f;      // the run's end: the plan's floor (LaneEndZ) when it has one, else _z
         ChargeClock _clock;
         bool _hasPlan = false;
         bool _setIgnorePath = false;

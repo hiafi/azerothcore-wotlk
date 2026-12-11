@@ -38,6 +38,20 @@ namespace
         LanePlan walled = LanePlanFrom({ 0.f, 0.f }, { 4.f, 0.f }, 5.f, 0.f, &room, 0.f, -1.f);
         CHECK(walled.clipped && walled.length < 6.f && walled.reaches);
         CHECK(LaneReaches(10.f, 9.f) && !LaneReaches(10.f, 8.9f));
+        // the pure plan carries no floor: a plan the engine did not floor runs at the mover's z
+        CHECK(!open.hasEndZ);
+    }
+
+    void TestLaneFloor()
+    {
+        // D3, D4 (INT): the run ends on the floor at the lane's end; searched from the higher of mover and aim
+        CHECK(Near(LaneFloorSearchZ(68.f, 75.f), 75.f) && Near(LaneFloorSearchZ(76.f, 70.f), 76.f));
+        CHECK(Near(LaneEndZ(70.f, 75.5f), 75.5f));             // uphill across Aggem's room (z 68-76)
+        CHECK(Near(LaneEndZ(76.f, 68.2f), 68.2f));             // downhill: the run no longer ends in the air
+        CHECK(Near(LaneEndZ(70.f, std::nullopt), 70.f));       // no floor found: the mover's z
+        CHECK(Near(LaneEndZ(70.f, 70.f + kLaneFloorMaxStepYd + 0.5f), 70.f));  // a floor above the room's: refused
+        CHECK(Near(LaneEndZ(70.f, 70.f - kLaneFloorMaxStepYd - 0.5f), 70.f));  // a ledge below: refused
+        CHECK(Near(LaneEndZ(70.f, 70.f + kLaneFloorMaxStepYd), 70.f + kLaneFloorMaxStepYd));
     }
 
     void TestAimPick()
@@ -151,6 +165,7 @@ namespace
 int main()
 {
     TestLanePlan();
+    TestLaneFloor();
     TestAimPick();
     TestCharge();
     TestWalk();

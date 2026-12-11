@@ -6,7 +6,8 @@
  *
  *   H2 lane charge     LanePlanFrom (the LineStrike path cut at the navmesh raycast, W24), LaneReaches (lane >= dist
  *                      - 1), FirstReaching (the aim pick: the first candidate whose lane reaches, else the fallback),
- *                      LaneRunMs and ChargeClock (a charge that does not arrive is finished by a teleport, logged)
+ *                      LaneRunMs and ChargeClock (a charge that does not arrive is finished by a teleport, logged),
+ *                      LaneFloorSearchZ and LaneEndZ (the run ends on the floor at the lane's end; INT, D3 and D4)
  *   H3 walker          WalkClock: Walking, Arrived, TargetGone, Stuck (no progress for a window); WalkRate (yd/s and
  *                      a slow as the engine's MOVE_RUN rate)
  *   CleanSpot (W23)    CleanFilter: one cover filter per boss (circles and lanes, a margin, the room), RingCandidates
@@ -57,7 +58,27 @@ namespace RazorfenKraulKit
         bool clipped = false;   // a wall (the room or the navmesh) stopped it short of aim + overrun
         bool reaches = false;   // LaneReaches(aimDist, length)
         bool valid = false;     // length >= kLaneMinYd
+        float endZ = 0.f;       // the floor at `end` (LaneEndZ); read only when hasEndZ
+        bool hasEndZ = false;   // set by the engine's LaneCharge::Plan; a plan without it runs at the mover's z
     };
+
+    // D3, D4 (INT): the run ends on the floor at the lane's end, not at the mover's height (rooms on a slope: Aggem's
+    // spans z 68-76, Ramtusk's east half falls away). The floor is searched from the higher of the mover and the aim
+    // (a lane run uphill toward its aim); a floor more than kLaneFloorMaxStepYd off the mover's z (a ledge, a floor
+    // above or below the room's) or none found keeps the mover's z.
+    float constexpr kLaneFloorMaxStepYd = 10.f;
+
+    constexpr float LaneFloorSearchZ(float moverZ, float aimZ)
+    {
+        return moverZ > aimZ ? moverZ : aimZ;
+    }
+
+    inline float LaneEndZ(float moverZ, std::optional<float> floorZ, float maxStepYd = kLaneFloorMaxStepYd)
+    {
+        if (!floorZ || std::fabs(*floorZ - moverZ) > maxStepYd)
+            return moverZ;
+        return *floorZ;
+    }
 
     // The lane from `from` through `aim`, `overrun` past it, clipped to `room` (nullptr: none) with `inset`, then cut
     // at `rayYd` (the navmesh raycast's free distance along the bearing, Unit::GetFirstCollisionPosition; a negative
