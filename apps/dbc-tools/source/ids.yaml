@@ -1272,10 +1272,10 @@ reservations:
   # spells 218760-218799 list effects (BFDG-FX), 218800-218829 hard mode (BFDG-HM), 218830-218859 spare; creatures
   # 301370 a pufferfish look (FX, only if no missile or ground visual fits), 301371 a Cleansing Pool look (HM, only if
   # no ground visual fits), 301372-301374 spare. 218860-218999 stay free for the next gear stage. Items are minted by
-  # the item pipeline (from 76593, limit categories from 1201 at the time of writing), not reserved here. The dungeon
+  # the item pipeline (from 76607 after the rebase, limit categories from 1201), not reserved here. The dungeon
   # build reserves `blackfathom_deeps` after it, past the Razorfen Kraul build's 220400-220999 / 301870-301919 /
-  # 301570-301579 / 94080-94109 (in flight on feat/razorfen-kraul-build): spells from 221000, creatures from 301920,
-  # gameobjects from 301580, SpellVisual from 94110.
+  # 301570-301579 / 94080-94109 (merged, #204): spells from 221000, creatures from 301920, gameobjects from 301580,
+  # SpellVisual from 94110.
   blackfathom_deeps_items:
     spell: {start: 218760, end: 218859}
     creature: {start: 301370, end: 301374}

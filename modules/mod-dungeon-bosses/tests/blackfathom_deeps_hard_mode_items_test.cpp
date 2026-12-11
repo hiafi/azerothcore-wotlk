@@ -42,7 +42,8 @@ namespace
         }
         CHECK(expected == 218808u);
         CHECK(!IsItemSpell(218760u));                       // a list effect (FX) is not a hard mode item spell
-        CHECK(!IsItemSpell(218808u));                       // a spare
+        CHECK(!IsItemSpell(218759u));                       // just below the reservation (never a spare inside it)
+        CHECK(!IsItemSpell(218860u));                       // just above it
         // not ours: stock spells (never an id inside a reservation or a copy pool: a spare may be declared later and
         // the write run mints in the pools)
         CHECK(!IsItemSpell(845u) && BaseOf(845u) == 0u);

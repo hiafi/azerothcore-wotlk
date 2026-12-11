@@ -184,10 +184,11 @@ namespace BlackfathomDeepsItems
 
     // G8 A: the Use needs the wearer's hostile target alive, attackable, in combat, not under a breakable crowd
     // control and not on a player's side (the spell's own range, 30 yd, checks the distance); a target a payout may
-    // not reach refuses the Use (the cooldown is not spent).
-    constexpr bool PufferAccepts(PayoutTarget const& target)
+    // not reach refuses the Use (the cooldown is not spent). A Nature-immune target refuses it too: the burst is
+    // Nature, so a lone immune target would take the throw and the 2 min cooldown for nothing (BFDG-R N7).
+    constexpr bool PufferAccepts(PayoutTarget const& target, bool natureImmune)
     {
-        return PayoutReaches(target);
+        return PayoutReaches(target) && !natureImmune;
     }
 
     // Where the burst goes off: the target's position when the fish lands (the Use's hit), kept by value (it never

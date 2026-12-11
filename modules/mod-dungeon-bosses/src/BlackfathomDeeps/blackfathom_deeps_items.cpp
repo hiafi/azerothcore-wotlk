@@ -37,7 +37,6 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include "Unit.h"
-#include <algorithm>
 #include <array>
 #include <list>
 
@@ -231,9 +230,9 @@ class spell_bfd_item_melee_proc : public AuraScript
 // Gelihast: Puffer Bladder
 
 // 218764 Throw Pufferfish (Puffer Bladder's Use, and its tier copies): refused on a target a payout may not reach (not
-// in combat, under a breakable crowd control, on a player's side). When the fish lands (the Use's hit, after its
-// flight), the spot is the target's position then; the wearer's event queue casts the tier's 218765 there after the
-// fuse, if the wearer is still alive in the world on the map instance it threw from.
+// in combat, under a breakable crowd control, on a player's side) or that is immune to Nature. When the fish lands (the
+// Use's hit, after its flight), the spot is the target's position then; the wearer's event queue casts the tier's
+// 218765 there after the fuse, if the wearer is still alive in the world on the map instance it threw from.
 class spell_bfd_item_puffer_bladder : public SpellScript
 {
     PrepareSpellScript(spell_bfd_item_puffer_bladder);
@@ -247,7 +246,8 @@ class spell_bfd_item_puffer_bladder : public SpellScript
     {
         Unit* wearer = GetCaster();
         Unit* target = GetExplTargetUnit();
-        if (!wearer || !PufferAccepts(StateOf(wearer, target)))
+        bool const natureImmune = target && target->IsImmunedToSchool(SPELL_SCHOOL_MASK_NATURE);
+        if (!wearer || !PufferAccepts(StateOf(wearer, target), natureImmune))
             return SPELL_FAILED_BAD_TARGETS;
 
         return SPELL_CAST_OK;

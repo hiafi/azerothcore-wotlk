@@ -317,19 +317,20 @@ namespace
 
     void TestPuffer()
     {
-        CHECK(PufferAccepts(Enemy()));
+        CHECK(PufferAccepts(Enemy(), false));
         PayoutTarget t = Enemy();
         t.inCombat = false;                                     // never pulls
-        CHECK(!PufferAccepts(t));
+        CHECK(!PufferAccepts(t, false));
         t = Enemy();
         t.breakableCrowdControl = true;
-        CHECK(!PufferAccepts(t));
+        CHECK(!PufferAccepts(t, false));
         t = Enemy();
         t.playerSide = true;
-        CHECK(!PufferAccepts(t));
+        CHECK(!PufferAccepts(t, false));
         t = Enemy();
         t.exists = false;                                       // no target
-        CHECK(!PufferAccepts(t));
+        CHECK(!PufferAccepts(t, false));
+        CHECK(!PufferAccepts(Enemy(), true));                   // Nature-immune: the burst would land on nothing
 
         // the fuse: the Use's DUMMY amount in seconds; the doc's 2 sec when missing
         CHECK(PufferFuseMs(2) == 2000u);

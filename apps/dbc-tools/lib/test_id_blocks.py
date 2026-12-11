@@ -2249,9 +2249,9 @@ class BlackfathomDeepsGearIdsTest(unittest.TestCase):
 
     def test_minted_blocks_have_room(self):
         # predicted (HANDOFF s5): 227 items, 10 limit categories, about 50-80 copies; checked against the blocks' ends
-        # and the lock tails at WP-0 (76592, 1200, 220091) as constants, never against a lock or a live row (both move
-        # with the write run, RB-109)
-        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 76592, 300)
+        # and the pre-build lock tails on the rebased tree (76606, 1200, 220091) as constants, never against a lock or a
+        # live row (both move with the write run, RB-109)
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 76606, 300)
         self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1200, 20)
         self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"] - 220091, 100)
 
