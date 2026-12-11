@@ -294,10 +294,14 @@ every tier but the ladder's effect reference tier its own copy of the spell and 
   potency rows from its own `to_entry()`. Everything else (durations, cooldowns, radius, proc chance, percentages such
   as damage taken %, speed %, an effect with `potency_excluded`) is unchanged; an aura declared
   `Effect(..., scale_amount=True)` has its amount scaled like a stat aura (a percent meant to grow with the tier: the
-  Scarlet Monastery Rallying Standard and Treads of Denial, 2026-11-20). A family damage or heal effect without
-  potency, a `weapon_potency` effect or a hand `bonus_coefficients()` row is an ERROR. The tier's item row names its
-  copies (`ResolvedTier.spells`); the reference tier keeps the declared ids. Show aura amounts with `$s1` in the
-  texts (a typed number would not follow the copy).
+  Scarlet Monastery Rallying Standard and Treads of Denial, 2026-11-20). An effect declared `Effect(...,
+  copy_floor={"<tier>": <potency>})` keeps at least that potency in that tier's copy (max(declared x ratio, floor) on
+  its one potency field, at most the declared value; Blackfathom Deeps Normal payouts, 2026-12-11), per tier name, for
+  every item whose family reaches the effect. A family damage or heal effect without potency, a `weapon_potency` effect,
+  a hand `bonus_coefficients()` row, two equal-potency family effects with different `copy_floor`s (they share one
+  tooltip expression) or a `copy_floor` outside any scaled family is an ERROR. The tier's item row names its copies
+  (`ResolvedTier.spells`); the reference tier keeps the declared ids. Show aura amounts with `$s1` in the texts (a typed
+  number would not follow the copy).
 - **Families and equal potency**: two spells with the same potency print the same `pot_text()` expression. The
   registry records which spell each `pot_text()` call was for and `spell()` keeps the ones its texts contain
   (`_pot_text_refs`), so a family follows exactly the named spell; only a text built outside the registry falls back to
