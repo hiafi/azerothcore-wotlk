@@ -121,10 +121,19 @@ namespace
     }
 }
 
+// CLEAR6 bug 3: his own leash is the room grown by kPythasBossLeashOutsetYd, so a tank on the room's edge never
+// leaves him outside it; the bots' bounds stay the room.
+static DungeonKit::ArenaGuardOptions PythasLeashOptions()
+{
+    DungeonKit::ArenaGuardOptions leash = LeashOptions(kKey);
+    leash.bossLeashArena = PythasBossLeashArena();
+    return leash;
+}
+
 struct boss_lord_pythas_rework : public BossAI
 {
     explicit boss_lord_pythas_rework(Creature* creature)
-        : BossAI(creature, BOSS_PYTHAS), _arena(PythasArena(), LeashOptions(kKey)), _room(PythasArena()),
+        : BossAI(creature, BOSS_PYTHAS), _arena(PythasArena(), PythasLeashOptions()), _room(PythasArena()),
         _bounds(FloorBounds(BOSS_PYTHAS))
     {
     }

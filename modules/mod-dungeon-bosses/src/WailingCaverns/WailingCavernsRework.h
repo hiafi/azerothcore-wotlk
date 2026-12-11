@@ -830,6 +830,50 @@ namespace WailingCavernsRework
             { 38.2f, -171.2f }, { 17.8f, -173.8f }, { -3.2f, -183.8f }, { -17.8f, -197.2f } }, -87.0f, -62.4f));
     }
 
+    // CLEAR6 run 1 (tr-20261211-015615-1): the bots' bounds are the leash polygon itself, so a tank dodging onto
+    // its edge left Pythas a melee reach outside it, and he evaded at 15.5% after the 2 s grace. His own leash is the
+    // room grown by this much on every side (the ZG Venoxis precedent: ArenaGuardOptions::bossLeashArena); the
+    // bots' bounds, grips and hold keep the room.
+    float constexpr kPythasBossLeashOutsetYd = 5.f;
+
+    // `arena` grown by `yd` on every side, z bands kept: each polygon plus a band along each edge and a disc at each
+    // vertex (its Minkowski sum with a disc, exact for any polygon); a circle grows its radius. Frame boxes are kept
+    // as they are.
+    inline Arena OutsetArena(Arena const& arena, float yd)
+    {
+        Arena out;
+        for (ArenaRegion const& r : arena.regions)
+        {
+            if (r.kind == ArenaRegion::Kind::Circle)
+            {
+                out.Add(ArenaRegion::Circle(r.center, r.radius + yd, r.zMin, r.zMax));
+                continue;
+            }
+            out.Add(r);
+            if (r.kind != ArenaRegion::Kind::Polygon)
+                continue;
+            for (std::size_t i = 0, j = r.polygon.size() - 1; i < r.polygon.size(); j = i++)
+            {
+                Vec2 const a = r.polygon[j];
+                Vec2 const b = r.polygon[i];
+                out.Add(ArenaRegion::Circle(b, yd, r.zMin, r.zMax));
+                float const len = std::hypot(b.x - a.x, b.y - a.y);
+                if (len <= 0.f)
+                    continue;
+                float const nx = -(b.y - a.y) / len * yd;
+                float const ny = (b.x - a.x) / len * yd;
+                out.Add(ArenaRegion::Polygon({ { a.x + nx, a.y + ny }, { b.x + nx, b.y + ny }, { b.x - nx, b.y - ny },
+                    { a.x - nx, a.y - ny } }, r.zMin, r.zMax));
+            }
+        }
+        return out;
+    }
+
+    inline Arena PythasBossLeashArena()
+    {
+        return OutsetArena(PythasArena(), kPythasBossLeashOutsetYd);
+    }
+
     inline Arena SkumArena()
     {
         return Arena(ArenaRegion::Polygon({ { -299.2f, -295.8f }, { -302.2f, -309.8f }, { -298.2f, -319.8f },

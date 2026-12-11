@@ -437,8 +437,46 @@ namespace
     }
 }
 
+namespace
+{
+    // CLEAR6 bug 3 (tr-20261211-015615-1): his own leash is the room grown 5 yd; the room stays the bots' bounds.
+    void TestBossLeash()
+    {
+        using WailingCavernsRework::PythasArena;
+        using WailingCavernsRework::PythasBossLeashArena;
+        DungeonKit::Arena const room = PythasArena();
+        DungeonKit::Arena const leash = PythasBossLeashArena();
+        float const z = -69.2f;
+        CHECK(Near(WailingCavernsRework::kPythasBossLeashOutsetYd, 5.f));
+        // the evade's spot (arena grip leash at=(-7.6, -254.6)) and the tank's dodge spots
+        for (Vec2 const p : { Vec2{ -7.6f, -254.6f }, Vec2{ -8.9f, -254.2f }, Vec2{ -13.1f, -250.0f } })
+            CHECK(leash.Contains(p, z));
+        CHECK(!room.Contains({ -7.6f, -256.0f }, z) && leash.Contains({ -7.6f, -256.0f }, z));
+        // every vertex and edge midpoint of the room: 4.5 yd outward is in the leash, 6 yd outward is not (the
+        // south edge, where no other edge is near); the z band holds
+        std::vector<Vec2> const& poly = room.regions.front().polygon;
+        for (std::size_t i = 0, j = poly.size() - 1; i < poly.size(); j = i++)
+        {
+            Vec2 const mid{ (poly[i].x + poly[j].x) / 2.f, (poly[i].y + poly[j].y) / 2.f };
+            float const len = std::hypot(poly[i].x - poly[j].x, poly[i].y - poly[j].y);
+            Vec2 const n{ -(poly[i].y - poly[j].y) / len, (poly[i].x - poly[j].x) / len };
+            float const side = room.Contains({ mid.x + n.x * 0.5f, mid.y + n.y * 0.5f }, z) ? -1.f : 1.f;
+            CHECK(leash.Contains(poly[i], z) && leash.Contains(mid, z));
+            CHECK(leash.Contains({ mid.x + side * n.x * 4.5f, mid.y + side * n.y * 4.5f }, z));
+        }
+        Vec2 const southMid{ 7.7f, -256.2f };
+        CHECK(leash.Contains({ southMid.x, southMid.y - 4.5f }, z));
+        CHECK(!leash.Contains({ southMid.x, southMid.y - 6.f }, z));
+        CHECK(!leash.Contains({ -7.6f, -254.6f }, -90.f));
+        std::string const text = ReadFile(SourceDir() / "boss_lord_pythas_rework.cpp");
+        CHECK(Has(text, "_arena(PythasArena(), PythasLeashOptions())"));
+        CHECK(Has(text, "leash.bossLeashArena = PythasBossLeashArena();"));
+    }
+}
+
 int main()
 {
+    TestBossLeash();
     TestSlice();
     TestTune();
     TestSwingClock();
