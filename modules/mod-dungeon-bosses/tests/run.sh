@@ -361,6 +361,7 @@ tests=(
   razorfen_kraul_charlga_test
   razorfen_kraul_charlga_hard_mode_test
   razorfen_kraul_tainted_blood_test
+  razorfen_kraul_willix_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----

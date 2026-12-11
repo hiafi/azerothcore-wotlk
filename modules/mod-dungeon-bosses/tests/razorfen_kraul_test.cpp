@@ -485,9 +485,9 @@ namespace
         CHECK(Count(kit, "strike.zTolerance = std::max(strike.zTolerance, LaneZTolerance(_z, _endZ));") == 1);
         std::string const command = ReadFile(SourceDir() / "RazorfenKraulTestCommand.cpp");
         CHECK(Count(command, "shell.mapId = kMapRazorfenKraul;") == 1);
-        // Willix's AI is not registered until Q binds 4508 (a registered but unbound name logs at boot)
+        // Q registers Willix's AI and the goblins' together with the DT binding (4508, 301875, 301876)
         std::string const willix = ReadFile(SourceDir() / "npc_willix_defense_rework.cpp");
-        CHECK(Count(willix, "\n    RegisterDungeonReworkCreatureAI(") == 0);
+        CHECK(Count(willix, "\n    RegisterDungeonReworkCreatureAI(") == 2);
         // the rares queue their despawn after _Reset (K53)
         for (char const* file : { "boss_earthcaller_halmgar_rework.cpp", "boss_blind_hunter_rework.cpp" })
         {

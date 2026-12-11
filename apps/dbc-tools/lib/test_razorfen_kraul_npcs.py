@@ -178,7 +178,8 @@ class RazorfenKraulSkeletonTest(unittest.TestCase):
         bound = {r.get("ScriptName") for r in (*self.edits.values(), *self.rows.values())} - {None, ""}
         self.assertEqual(self.creature_scripts - bound, set(), "a registered name nothing binds (R-1-FW m-4)")
         self.assertEqual(bound - self.creature_scripts, set(), "a bound name nothing registers")
-        self.assertNotIn("npc_willix_defense_rework", self.creature_scripts, "Q registers and binds Willix together")
+        self.assertIn("npc_willix_defense_rework", self.creature_scripts, "Q registers and binds Willix together")
+        self.assertIn("npc_willix_defense_rework", bound)
 
     def test_the_common_tables_agree(self):
         c = self.common

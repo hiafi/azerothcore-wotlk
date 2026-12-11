@@ -272,6 +272,10 @@ razorfen_kraul = dungeon(
         creature(301890, "Earthbind Totem", "trash", summoned_by=("C++ boss_earthcaller_halmgar_rework (D5)",)),
         creature(301898, "The Tainted Blood", "trash", spawns=1),
         creature(301899, "Clot", "trash", summoned_by=("C++ boss_the_tainted_blood_rework (D9)",)),
+        creature(301875, "Kizzik Bramblegrind", "npc", spawns=1),  # Q: the entrance quest goblin (hand spawn 3018750)
+        creature(301876, "Zazzi Bramblegrind", "npc", summoned_by=(
+            "C++ instance_razorfen_kraul_rework (Q): the end quest goblin at Charlga's death, normal only",
+        )),
     ),
     heroic=heroic(
         map_difficulty_id=1015, access_id=137, min_level=60, max_players=5,
