@@ -157,10 +157,10 @@ namespace
         for (std::uint32_t s = 0; s < 300; ++s)
             CHECK(ChargedPeriod(30000, s) <= ChargedPeriod(30000, s == 0 ? 0 : s - 1));
         CHECK(StampedePeriod(false, 80.f, 0) == 20000);
-        CHECK(StampedePeriod(true, 80.f, 0) == 15000);
+        CHECK(StampedePeriod(true, 80.f, 0) == 20000);     // R-C9 B (was 15 s)
         CHECK(StampedePeriod(false, 20.f, 0) == 10000);
         CHECK(StampedePeriod(true, 20.f, 0) == 10000);
-        CHECK(StampedePeriod(true, 80.f, 2) < 15000);
+        CHECK(StampedePeriod(true, 80.f, 2) < 20000);
         // R-1-S m3: under 25% the due Stampede is pulled in to one Cornered period at once; a nearer one stands
         CHECK(CorneredDue(41000, 21000, 10000) == 31000);
         CHECK(CorneredDue(25000, 21000, 10000) == 25000);
@@ -202,7 +202,7 @@ namespace
         CHECK(OnRoomFloor(spawn, WailingCavernsRework::kSkumSpawn.z));
         CHECK(!OnRoomFloor(spawn, -80.f));          // the z band (rule 5, RB-80)
 
-        // s7 #19 A: from his spawn, every lane is clipped at the wall: at most 45 yd, never past the polygon.
+        // s7 #19 A: from his spawn, every lane is clipped at the wall, never past the polygon; R-C9 A: at most 15 yd.
         float shortest = 1e9f;
         float longest = 0.f;
         for (int deg = 0; deg < 360; deg += 10)
@@ -214,14 +214,23 @@ namespace
                 continue;
             shortest = std::min(shortest, lane->length);
             longest = std::max(longest, lane->length);
-            CHECK(lane->length <= 45.f);
+            CHECK(lane->length <= Tune::kLaneMaxYd + 0.001f);
             CHECK(DungeonKit::PointInPolygon(std::span<Vec2 const>(RoomPolygon()), lane->end));
-            CHECK(EdgeDistance(lane->end) <= Tune::kLaneWallInsetYd + 0.05f);
+            // short of the cap the lane ends at the wall's inset; at the cap the wall lies farther ahead
+            std::optional<float> const wall = DungeonKit::RayToPolygonEdge(std::span<Vec2 const>(RoomPolygon()),
+                spawn, lane->bearing);
+            CHECK(wall.has_value());
+            if (wall && *wall - Tune::kLaneWallInsetYd < Tune::kLaneMaxYd)
+                CHECK(EdgeDistance(lane->end) <= Tune::kLaneWallInsetYd + 0.05f);
+            else
+                CHECK(Near(lane->length, Tune::kLaneMaxYd));
             CHECK(Near(DungeonKit::Distance(lane->from, lane->end), lane->length, 0.05f));
         }
-        // NM misfit 3: 12.5-27 yd of run from the spawn (the hull, less the 2 yd inset: about 9 to 30)
-        CHECK(shortest >= 8.f && shortest <= 16.f);
-        CHECK(longest >= 20.f && longest <= 32.f);
+        // NM misfit 3: 12.5-27 yd to the wall from the spawn (the hull, less the 2 yd inset: about 9 to 30); the
+        // longest now stop at the 15 yd cap (R-C9 A).
+        CHECK(shortest >= 8.f && shortest <= Tune::kLaneMaxYd);
+        CHECK(Near(longest, Tune::kLaneMaxYd));
+        CHECK(Near(Tune::kLaneMaxYd, 15.f) && Tune::kStampedeEveryMs.heroic == 20000);
 
         // A target on his own spot runs along his facing; off the polygon: no lane.
         std::optional<Lane> const own = PlanLane(spawn, spawn, 1.f);

@@ -14,9 +14,10 @@
  *              (SPELL_SKUM_STATIC) counts the yards he is dragged (never a Stampede): at 20 he discharges on the room,
  *              15% (heroic 25%), at most once each 15 s on normal. The descriptor's move cost: Static above 12
  *              (normal only, R-C8 B).
- *   Stampede   first at 15 s, every 20 s (heroic 15 s, 10 s under 25%): a random player on the floor (tank
- *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player to the wall
- *              (clipped, s7 #19 A), fixed at the bar's start; he charges out (18 yd/s), stops 1 s at the wall and runs
+ *   Stampede   first at 15 s, every 20 s (10 s under 25%; R-C9 B), a random player on the floor (tank
+ *              included), a 2.5 s Physical bar (the paw), the 8 yd lane from him through that player toward the wall
+ *              (clipped there, s7 #19 A; at most 15 yd, R-C9 A), fixed at the bar's start; he charges out (18 yd/s),
+ *              stops 1 s at the lane's end and runs
  *              back to where he started. A tracked registry Line, out and back: 40% (heroic 60%) and Weakened, once
  *              per pass. Heroic: a stalagmite in his way breaks; the wall impact drops two new ones (U6 B) on 2 s
  *              markers.
@@ -837,7 +838,7 @@ private:
     }
 
     // R-1-S m3: Cornered takes hold on the first tick under 25%, not at the next scheduling (a Stampede already due a
-    // full 20 s / 15 s out is pulled in to one Cornered period), once a pull.
+    // full 20 s out is pulled in to one Cornered period), once a pull.
     void CheckCornered()
     {
         if (_cornered || me->GetHealthPct() >= Tune::kCorneredBelowPct)

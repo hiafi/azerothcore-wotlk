@@ -180,14 +180,16 @@ namespace WailingSkum
         inline constexpr NH<std::uint32_t> kSkumDischargeGapMs{ 15000, 0 };
         float constexpr kSkumBoundingYd = 1.2f;         // VR: CDI 4203's model info 1.2 / 1.75 (his body's radius)
 
-        // Stampede: first at 15 s, every 20 s (heroic 15 s), every 10 s under 25% (Cornered). A random player on the
-        // floor (tank included, s7 #30 h); a 2.5 s Physical bar (InterruptFlags 0, never the kick's school); the lane
-        // 8 yd wide from where he stands through the player to the wall (s7 #19 A: clipped there, 12.5-27 yd of run),
-        // fixed at the bar's start; he charges out, stops at the wall, and runs back down it to where he started. 40%
-        // (heroic 60%) and Weakened, once per pass. Named switches: his charge speed, the stop at the wall, the
-        // wall's inset (his 1.2 yd body and a margin) and the watchdog's slack.
+        // Stampede: first at 15 s, every 20 s, every 10 s under 25% (Cornered). A random player on the floor (tank
+        // included, s7 #30 h); a 2.5 s Physical bar (InterruptFlags 0, never the kick's school); the lane 8 yd wide
+        // from where he stands through the player toward the wall (s7 #19 A: clipped there; R-C9 A: at most
+        // kLaneMaxYd), fixed at the bar's start; he charges out, stops at the lane's end (the impact), and runs back
+        // down it to where he started. 40% (heroic 60%) and Weakened, once per pass. Named switches: his charge
+        // speed, the stop at the end, the wall's inset (his 1.2 yd body and a margin) and the watchdog's slack.
         std::uint32_t constexpr kStampedeFirstMs = 15000;
-        inline constexpr NH<std::uint32_t> kStampedeEveryMs{ 20000, 15000 };
+        // R-C9 B (user 2026-12-11, CLEAR6): heroic 15 s to 20 s, the normal value (Stampede away time cost melee
+        // 10-22% of their uptime, DIAG-SKUM CLEAR6 lever 2). Cornered (10 s under 25%) unchanged.
+        inline constexpr NH<std::uint32_t> kStampedeEveryMs{ 20000, 20000 };
         std::uint32_t constexpr kCorneredEveryMs = 10000;
         float constexpr kCorneredBelowPct = 25.f;
         std::uint32_t constexpr kPawMs = 2500;
@@ -198,6 +200,11 @@ namespace WailingSkum
         std::uint32_t constexpr kWallPauseMs = 1000;
         float constexpr kLaneWallInsetYd = 2.f;
         float constexpr kLaneMinYd = 6.f;               // shorter than this: no lane (he stays and paws again later)
+        // R-C9 A (user 2026-12-11, CLEAR6): the run stops at 15 yd even when the wall is farther (the room is 45 yd
+        // across; CLEAR1-6 lanes ran a median 20.9 yd, 54 of 77 over 15); the stop counts as the impact (the two
+        // stalactites still drop). PlanLane has one lane for both difficulties, so normal is capped too.
+        float constexpr kLaneMaxYd = 15.f;
+        static_assert(kLaneMaxYd > kLaneMinYd, "a capped lane is still a lane");
         std::uint32_t constexpr kRunSlackMs = 1500;     // a run that does not arrive is finished by a teleport
         std::uint32_t constexpr kBarRetryMs = 1000;     // a refused bar is retried (rule 15)
 
@@ -328,7 +335,7 @@ namespace WailingSkum
         return scaled < float(Tune::kChargedPeriodFloorMs) && periodMs > Tune::kChargedPeriodFloorMs;
     }
 
-    // The Stampede's period now: Cornered under 25% (both difficulties), else 20 s / 15 s; Charged on top.
+    // The Stampede's period now: Cornered under 25% (both difficulties), else 20 s; Charged on top.
     inline std::uint32_t StampedePeriod(bool heroic, float healthPct, std::uint32_t charged)
     {
         std::uint32_t const base = healthPct < Tune::kCorneredBelowPct ? Tune::kCorneredEveryMs
@@ -463,8 +470,8 @@ namespace WailingSkum
         float length = 0.f;
     };
 
-    // The lane from `from` through `through` to the room wall. A target on his own spot runs along `facing`. nullopt:
-    // no wall ahead (he stands off the polygon) or a run under kLaneMinYd.
+    // The lane from `from` through `through` toward the room wall, at most kLaneMaxYd (R-C9 A). A target on his own
+    // spot runs along `facing`. nullopt: no wall ahead (he stands off the polygon) or a run under kLaneMinYd.
     inline std::optional<Lane> PlanLane(Vec2 from, Vec2 through, float facing)
     {
         Lane lane;
@@ -474,7 +481,7 @@ namespace WailingSkum
             lane.bearing);
         if (!hit)
             return std::nullopt;
-        lane.length = *hit - Tune::kLaneWallInsetYd;
+        lane.length = std::min(*hit - Tune::kLaneWallInsetYd, Tune::kLaneMaxYd);
         if (lane.length < Tune::kLaneMinYd)
             return std::nullopt;
         lane.end = DungeonKit::Advance(from, lane.bearing, lane.length);
