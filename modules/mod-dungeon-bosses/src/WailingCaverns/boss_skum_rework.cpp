@@ -1254,17 +1254,21 @@ private:
 
     // The tank parks him beside the stalagmite nearest him (one in the safe quarter while the floor warns or burns).
     // R-1-S M2: while he paws, runs or stands at the wall, the spot is measured from where the run comes home
-    // (lane.from), not from his body, so the tank holds its place and never follows the run.
+    // (lane.from), not from his body, so the tank holds its place and never follows the run. CLEAR6 bug 4: the park
+    // holds while its stalagmite lives and is eligible, unless another is kParkSwitchGainYd nearer (ParkSwitches).
     void UpdatePark()
     {
         Vec2 const skum = _run.phase != RunPhase::None ? _run.lane.from : DungeonKit::PlaneOf(me);
         std::optional<Vec2> best;
         float bestD = 0.f;
+        std::optional<float> currentD;
         for (Stalagmite const& s : _stalagmites)
         {
             if (FloorActive() && QuarterOf(s.at) != _safeQuarter)
                 continue;
             float const d = DungeonKit::Distance(skum, s.at);
+            if (_parkAt && DungeonKit::Distance(*_parkAt, s.at) < 0.1f)
+                currentD = d;
             if (!best || d < bestD)
             {
                 best = s.at;
@@ -1275,6 +1279,11 @@ private:
         {
             CancelPark();
             return;
+        }
+        if (!ParkSwitches(currentD, bestD))
+        {
+            best = *_parkAt;
+            bestD = *currentD;
         }
         bool const expiring = _park && _now + 2000 >= _parkRegisteredAt + Tune::kParkLifeMs;
         if (_parkAt && DungeonKit::Distance(*_parkAt, *best) < 0.1f && !expiring)

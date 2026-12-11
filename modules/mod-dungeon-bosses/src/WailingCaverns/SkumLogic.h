@@ -275,6 +275,9 @@ namespace WailingSkum
         // while the floor warns or burns).
         float constexpr kParkYd = 4.f;
         std::uint32_t constexpr kParkLifeMs = 60000;
+        // The park holds while its stalagmite lives (and, while the floor is on, stands in the safe quarter); another
+        // takes it only when at least this much nearer him (DIAG-SKUM CLEAR6 bug 4: 23 re-parks for a nearer one).
+        float constexpr kParkSwitchGainYd = 4.f;
 
         // Heroic Live Floor: first at 20 s, every 30 s; three of the room's four axis-aligned quarters (from the
         // room's center) light up on a 4 s warning and stay live 6 s: 60% and Weakened as they go live, then 30% a
@@ -509,6 +512,14 @@ namespace WailingSkum
         if (along < -Tune::kBreakAlongYd || along > lane.length + Tune::kBreakAlongYd)
             return false;
         return std::fabs(along - skumAlong) <= Tune::kBreakAlongYd;
+    }
+
+    // The park's hysteresis: `currentYd` is the current park stalagmite's distance from him (nullopt: no park, its
+    // stalagmite gone, or outside the safe quarter while the floor is on), `bestYd` the nearest eligible one's. True:
+    // move the park.
+    constexpr bool ParkSwitches(std::optional<float> currentYd, float bestYd)
+    {
+        return !currentYd || bestYd + Tune::kParkSwitchGainYd <= *currentYd;
     }
 
     // The time a run of `yd` takes at his charge speed.

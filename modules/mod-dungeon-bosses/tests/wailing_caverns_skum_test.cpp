@@ -412,6 +412,14 @@ namespace
         CHECK(cpp.find("NearestClean(spots, at, covers, reach)") != std::string::npos);
         CHECK(cpp.find("NearestWithin(spots, DungeonKit::PlaneOf(player), 1000.f)") == std::string::npos);
         CHECK(cpp.find("ref.ParkTogether(me).NoTelegraph().Eligible(tankOnly)") != std::string::npos);
+        // DIAG-SKUM CLEAR6 bug 4: the park holds unless gone (or ineligible) or another is 4 yd nearer.
+        CHECK(Near(Tune::kParkSwitchGainYd, 4.f));
+        CHECK(ParkSwitches(std::nullopt, 10.f));
+        CHECK(!ParkSwitches(8.f, 8.f));
+        CHECK(!ParkSwitches(8.f, 4.5f));
+        CHECK(ParkSwitches(8.f, 4.f));
+        CHECK(ParkSwitches(12.f, 3.f));
+        CHECK(cpp.find("if (!ParkSwitches(currentD, bestD))") != std::string::npos);
         CHECK(cpp.find("ref.Park(me)") == std::string::npos);
         // CP-24: two resets left, CancelPark's and Cleanup's
         std::size_t resets = 0;
