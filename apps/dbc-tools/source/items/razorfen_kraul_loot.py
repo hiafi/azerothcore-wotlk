@@ -43,7 +43,7 @@ the live tables (SELECT 2026-12-10).
   `TRIGGER_VIAL` below is the contract with D8H (lib/test_razorfen_kraul_loot.py pins it to D8H's file once that
   exists).
 - **Hard mode** (Charlga Razorflank, Our New Allies, heroic only; HANDOFF 3.7, 7 #7 A and #36 A): group 2 of her heroic
-  lootid (310759) holds the three hard mode items (Jawbone of the Risen Crone, Bulwark of the Boar God, the hard mode
+  lootid (310758) holds the three hard mode items (Jawbone of the Risen Crone, Bulwark of the Boar God, the hard mode
   Vial of Tainted Blood) at the Heroic Hard Mode tier with `LootMode` 2 (`LOOT_MODE_HARD_MODE_1`), one of the three on
   top of her heroic list item. Charlga's true death is the last unit to die (the risen crone is her own body rising),
   so she is the one carrier; the bit is set by the instance at the hard mode pull, never in `JustDied` (`Unit::Kill`

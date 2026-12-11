@@ -93,7 +93,7 @@ BOSSES = {
     4424: ("kAggem", 430_000),
     4420: ("kRamtusk", 330_000),
     4842: ("kHalmgar", 250_000),
-    4422: ("kAgathelos", 480_000),
+    4422: ("kAgathelos", 336_000),     # R3 (HANDOFF s10): 480,000 - 30%
     4425: ("kBlindHunter", 250_000),
     4421: ("kCharlga", 500_000),
     301898: ("kTaintedBlood", 250_000),
@@ -113,7 +113,7 @@ STOCK_ADDS = {
 KIT_ADDS = {
     301889: (150_000, "kStoneRumbler", None),   # Halmgar's Stone Rumbler (elite tier melee)
     301890: (4_000, "kEarthbindTotem", 1),      # Halmgar's Earthbind Totem
-    301899: (30_000, "kClot", 1),               # The Tainted Blood's Clot
+    301899: (15_000, "kClot", 1),               # The Tainted Blood's Clot (R2: 30,000 halved)
 }
 # units that never get a heroic body: the slick stalker, Stolen Body, the banner, the war band (heroic-only, level 60),
 # Charlga's pool and stain stalkers, the hard mode's units (D8H), the tainted puddle and the quest goblins
@@ -130,9 +130,13 @@ FIRST_HEROIC_ID = 310756  # the lock ends at 310755 (Wailing Caverns' Nightmare 
 # shared stock summons (the Lava Spout Totem, the Earthgrab Totem) that already hold their lines of Zul'Farrak's heroic:
 # this map skips them (as Uldaman and Dire Maul do) and the write run mints no second line
 ALREADY_LOCKED = {6017: 310504, 6066: 310505}
-STOCK_SET = (2630, 2992, 4420, 4421, 4422, 4424, 4425, 4427, 4428, 4435, 4436, 4437, 4438, 4440, 4442, 4511, 4512,
+# the PLAYER shaman's Earthbind Totem (spell 2484): skipped, never a heroic entry, or every shaman's totem on every
+# heroic map (and 25-player raid) is built from a level 60 heroic body (Creature::InitEntry; R-1-FW M-1)
+PLAYER_TOTEM = 2630
+SKIPPED = (PLAYER_TOTEM, *sorted(ALREADY_LOCKED))
+STOCK_SET = (2992, 4420, 4421, 4422, 4424, 4425, 4427, 4428, 4435, 4436, 4437, 4438, 4440, 4442, 4511, 4512,
              4514, 4515, 4516, 4517, 4518, 4519, 4520, 4522, 4523, 4525, 4526, 4528, 4530, 4531, 4532, 4534, 4535,
-             4538, 4539, 4541, 4623, 4625, 4842, 6016, 6021, 6035, 6168)  # the freshly minted stock set (44)
+             4538, 4539, 4541, 4623, 4625, 4842, 6016, 6021, 6035, 6168)  # the freshly minted stock set (43)
 KIT_RANGE = range(301870, 301920)
 BOSS_IMMUNITY = {4421: 1978}  # Charlga's set (s7 #8); every other boss reads 1977
 
@@ -288,7 +292,7 @@ class DeclarationTest(unittest.TestCase):
         self.assertEqual(by_entry[EXTRA_BOSS]["spawns"], 1)  # the hand spawn of rev_the_tainted_blood
         for entry in NPCS:
             self.assertEqual(by_entry[entry]["role"], "npc", entry)  # no heroic body, normal-only
-        self.assertEqual(self.entry["skip"], tuple(sorted(ALREADY_LOCKED)))  # the two shared totems of Zul'Farrak
+        self.assertEqual(self.entry["skip"], SKIPPED)  # the player totem and the two shared totems of Zul'Farrak
         for extra in EXTRA_TRASH:
             self.assertEqual(by_entry[extra]["source"], "extra", extra)
             self.assertEqual(by_entry[extra]["role"], "trash", extra)
@@ -355,9 +359,10 @@ class DeclarationTest(unittest.TestCase):
         self.assertTrue(set(BOSSES) <= set(ids))
         self.assertFalse(set(ids) & set(NO_HEROIC))
         self.assertFalse(set(ids) & set(NPCS))
-        # the stock set is 44 entries minted here (46 hostile entries less the two shared totems that hold lines)
-        self.assertEqual(len([e for e in ids if e < 300000]), 44)
-        self.assertFalse(set(ids) & set(ALREADY_LOCKED))
+        # the stock set is 43 entries minted here (46 hostile entries less the two shared totems that hold lines and
+        # the player totem)
+        self.assertEqual(len([e for e in ids if e < 300000]), 43)
+        self.assertFalse(set(ids) & set(SKIPPED))
 
     def test_the_npc_package_predictions_are_the_same_numbers(self):
         """HEROIC_PREDICTED of source/npcs/razorfen_kraul/_common.py is the kit part of `_HEROIC_ID`."""
@@ -595,6 +600,7 @@ class ExpansionTest(unittest.TestCase):
         self.assertEqual({e for e in mapping if e < 300000}, {e for e in ids if e < 300000})
         for entry in ALREADY_LOCKED:  # skipped here: their heroic entries are Zul'Farrak's, left as they stand
             self.assertNotIn(entry, mapping, entry)
+        self.assertNotIn(PLAYER_TOTEM, mapping)  # the player shaman's totem never gets a heroic entry
         for out in NO_HEROIC:
             self.assertNotIn(out, mapping)
         for boss in BOSSES:
@@ -633,7 +639,7 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(fresh[entry], ids[entry], entry)
         # nothing of this map is committed before the write run: the run appends one line per template (or none after)
         self.assertIn(len(self.out.lock_appended), (0, len(ids)))
-        self.assertFalse([line for line in self.out.lock_appended if int(line.split()[0]) in ALREADY_LOCKED])
+        self.assertFalse([line for line in self.out.lock_appended if int(line.split()[0]) in SKIPPED])
 
     def test_bosses(self):
         rows = {int(r["entry"]): r for r in self.dsl["creature_templates"] if r.get(dungeon_heroic.DERIVED)}
@@ -743,6 +749,17 @@ class ExpansionTest(unittest.TestCase):
         edits = [r for r in self.dsl.get("creature_template_edits", [])
                  if int(r["entry"]) in stock and "difficulty_entry_1" in r]
         self.assertEqual({int(r["entry"]): int(r["difficulty_entry_1"]) for r in edits}, stock)
+
+    def test_the_player_earthbind_totem_gets_no_heroic_link(self):
+        """R-1-FW M-1: the stock Earthbind Totem 2630 is the player shaman's totem (spell 2484). A difficulty_entry_1
+        on its normal row would build every shaman's totem on any heroic map from a level 60 body (Creature::InitEntry
+        picks DifficultyEntry for totems too). The run writes no link, no heroic template and no lock line for it."""
+        links = [r for r in self.dsl.get("creature_template_edits", [])
+                 if int(r["entry"]) == PLAYER_TOTEM and "difficulty_entry_1" in r]
+        self.assertEqual(links, [])
+        self.assertNotIn(PLAYER_TOTEM, self.entry["heroic_entries"])
+        locked = heroic_templates.parse_lock(heroic_templates.LOCK_PATH.read_text()).pairs
+        self.assertNotIn(PLAYER_TOTEM, locked)
 
     def test_the_smart_ai_widening_touches_no_script_the_rework_replaces(self):
         """The boss revs drop the SmartAI of the bosses (and the add bindings the rework replaces); whatever is

@@ -160,10 +160,65 @@ namespace
         CHECK(GrowthMult(0) == 1.f);
         CHECK(std::fabs(GrowthMult(1) - 1.15f) < 1e-5f);
         CHECK(std::fabs(GrowthMult(2) - 1.3225f) < 1e-4f);
-        CHECK(std::fabs(GrowthMult(10) - 4.0456f) < 1e-3f);        // no cap: ten living-totem slams are about 4x
+        CHECK(std::fabs(GrowthMult(10) - 4.0456f) < 1e-3f);        // no design cap: ten slams are about 4x
         CHECK(GrowthMult(20) > GrowthMult(10));
-        for (std::uint32_t n = 1; n < 40; ++n)
+        for (std::uint32_t n = 1; n <= Tune::kGrowCeiling; ++n)
             CHECK(GrowthMult(n) > GrowthMult(n - 1));
+        // Rule 48 (R-1-B M1): the technical ceiling holds the count and the multiplier; far past any live fight.
+        CHECK(Tune::kGrowCeiling == 40);
+        CHECK(GrownAfterSlam(0) == 1 && GrownAfterSlam(39) == 40 && GrownAfterSlam(40) == 40);
+        CHECK(GrownAfterSlam(1000) == Tune::kGrowCeiling);
+        CHECK(GrowthMult(Tune::kGrowCeiling + 1) == GrowthMult(Tune::kGrowCeiling));
+        CHECK(GrowthMult(100000) == GrowthMult(Tune::kGrowCeiling) && std::isfinite(GrowthMult(100000)));
+        CHECK(GrowthMult(Tune::kGrowCeiling) > 260.f && GrowthMult(Tune::kGrowCeiling) < 275.f);
+        // R-1-B Q1 C: a Rumbler kill resets the growth, whatever it was.
+        CHECK(GrownAfterRumblerDeath(0) == 0 && GrownAfterRumblerDeath(7) == 0);
+        CHECK(GrownAfterRumblerDeath(Tune::kGrowCeiling) == 0);
+        // The visual cap: the look grows with the damage up to 2x, then holds (the damage does not).
+        CHECK(Tune::kScaleCapMult == 2.f);
+        CHECK(ScaleMult(0) == 1.f && std::fabs(ScaleMult(1) - 1.15f) < 1e-5f);
+        CHECK(ScaleMult(4) < 2.f && ScaleMult(5) == 2.f && ScaleMult(22) == 2.f && ScaleMult(40) == 2.f);
+        CHECK(GrowthMult(5) > ScaleMult(5));
+        // ... so the melee range stays the nominal 5 yd at every growth (the engine scales the combat reach).
+        for (std::uint32_t n = 0; n <= Tune::kGrowCeiling + 2; ++n)
+            CHECK(RumblerMeleeYd(ScaleMult(n)) == 5.f);
+        // Uncapped it would not have: 22 slams (21.6x) is about 23 yd of combat reach (R-1-B M1), 3x already 5.5 yd.
+        CHECK(RumblerMeleeYd(GrowthMult(22)) > 25.f && RumblerMeleeYd(3.f) > 5.f);
+        // R-1-B m1: the damage factor is the engine's aura factor times the growth (the script re-derives it).
+        CHECK(GrownDamageFactor(1.f, 0) == 1.f);
+        CHECK(std::fabs(GrownDamageFactor(0.8f, 1) - 0.92f) < 1e-5f);       // a 20% debuff keeps the growth
+        CHECK(std::fabs(GrownDamageFactor(1.f, 2) - 1.3225f) < 1e-4f);
+        CHECK(GrownDamageFactor(0.8f, 0) == 0.8f);                          // and the growth keeps the debuff
+    }
+
+    // Rule 90 (R-1-B M1 and Q1 C): the growth at bot speed, with the recoveries the fight offers.
+    void TestRule90()
+    {
+        // D5's heroic bot-speed kill: 250,000 at about half of 3 x 1,250 DPS is about 133 s. Volleys at 6 s then every
+        // 12 s: 11 volleys of two totems, 22 slams.
+        std::uint32_t const fightMs = 133000;
+        std::uint32_t const volleys = 1 + (fightMs - Tune::kFirstTotemMs) / Tune::kTotemEveryMs;
+        CHECK(volleys == 11);
+        std::uint32_t const slams = volleys * Tune::kTotems.heroic;
+        CHECK(slams == 22);
+        // No totem killed and no Rumbler kill (the bots ignore the Rumbler): every slam grows it. 21.6x melee on the
+        // tank by the end; the look and the reach stay at the 2x cap. Under the technical ceiling: the ceiling is never
+        // the bound of a live fight.
+        std::uint32_t grown = 0;
+        for (std::uint32_t i = 0; i < slams; ++i)
+            grown = GrownAfterSlam(grown);
+        CHECK(grown == 22 && grown < Tune::kGrowCeiling);
+        CHECK(GrowthMult(grown) > 21.f && GrowthMult(grown) < 22.f);
+        CHECK(ScaleMult(grown) == 2.f && RumblerMeleeYd(ScaleMult(grown)) == 5.f);
+        // The bot-reachable recovery is the totem: a ranged pair at the bots' half throughput (2 x 625) kills a 4,000
+        // totem in 3.2 s, inside the first slam's 4 s bar, so one totem a volley dies and the growth halves (11).
+        CHECK(TotemKillSeconds(true, 625.f, 2) < float(Tune::kWindupMs.heroic) / 1000.f);
+        CHECK(GrowthMult(11) > 4.6f && GrowthMult(11) < 4.7f);
+        // Both totems (the second slam lands 2 s after the first, 6 s from the volley): 6.4 s for two at that pair's
+        // rate, just past the 6 s, so the second needs a third ranged or a faster pair.
+        CHECK(TotemKillSeconds(true, 625.f, 2) * 2.f > float(StepOf(true, 1).warnMs) / 1000.f);
+        // The human recovery (R-1-B Q1 C): a Rumbler kill (150,000) resets it to 0; the next one starts at its base.
+        CHECK(GrowthMult(GrownAfterRumblerDeath(grown)) == 1.f);
     }
 
     void TestClock()
@@ -243,6 +298,22 @@ namespace
         CHECK(Count(cpp, "\nstruct npc_rfk_stone_rumbler_rework") == 1);
         CHECK(Count(cpp, "\nstruct npc_rfk_earthbind_totem_rework") == 1);
         CHECK(Count(cpp, "RegisterDungeonReworkCreatureAI(") == 3);
+        // R-1-B M1 / Q1 C: the growth through the logic's rules (ceiling, reset, visual cap), logged at the ceiling.
+        CHECK(Count(cpp, "_grown = GrownAfterSlam(_grown);") == 1);
+        CHECK(Count(cpp, "_grown = GrownAfterRumblerDeath(_grown);") == 1);
+        CHECK(Count(cpp, "me->SetObjectScale(_baseScale * ScaleMult(grown));") == 1);
+        CHECK(Count(cpp, "\"growth-ceiling\"") == 1);
+        // R-1-B m1: the one main hand modifier write is the re-derived factor (auras times growth), every tick.
+        CHECK(Count(cpp, "SetStatPctModifier(") == 1 && Count(cpp, "GrownDamageFactor(auras, _grown)") == 1);
+        CHECK(Count(cpp, "SPELL_AURA_MOD_DAMAGE_PERCENT_DONE") == 1);
+        // R-1-B m2: the totem is the ranged's kill target (Uldaman's Magma Totem precedent).
+        CHECK(Count(cpp, "d.targets.emplace_back(uint32(NPC_EARTHBIND_TOTEM), int8(5), BossMechanics::Who::Ranged);")
+            == 1);
+        // R-1-B m4: the first bar starts on the volley's tick; a busy Rumbler retries on the next tick.
+        CHECK(Count(cpp, "DriveBars();") == 2 && Count(cpp, "rec.barDue = _now;") == 1);
+        // R-1-B m6: the Rumbler's own arena guard (the kit's leash), engaged, updated, reset; n3: it leaves with him.
+        CHECK(Count(cpp, "LeashOptions(\"halmgar-rumbler\")") == 1 && Count(cpp, "_arena.Update(me, diff)") == 2);
+        CHECK(Count(cpp, "_arena.Engage(me);") == 2 && Count(cpp, "LeaveWithoutHalmgar(diff)") == 1);
         // The saved roll is the instance's (#17 A): he reads it, never writes or rolls it.
         CHECK(Count(cpp, "SetData(") == 0 && Count(cpp, "RollOnce(") == 0 && Count(cpp, "urand(") == 0);
         CHECK(Count(cpp, "RareDespawnNow(") == 1);
@@ -305,6 +376,7 @@ int main()
     TestWalkOut();
     TestSlamSteps();
     TestGrowth();
+    TestRule90();
     TestClock();
     TestRoll();
     TestHealth();

@@ -135,8 +135,9 @@ namespace RazorfenKraulAllies
         inline constexpr std::uint32_t kPatchMs = 20000;
         inline constexpr std::uint32_t kPatchArmMs = 1000;
         inline constexpr std::uint32_t kPatchTickMs = 1000;
+        static_assert(kPatchTickMs == RazorfenKraulCharlga::Tune::kStainTickMs, "the patches tick in D8's one field");
         inline constexpr float kPatchPct = 10.f;
-        inline constexpr float kFieldZBandYd = 4.f;
+        inline constexpr float kFieldZBandYd = 4.f;             // D8's field's band (PuddleSet::kDefaultZBand)
 
         // Stage 2: the Risen Death's Head (two every 30 s; H3 walkers at the drill's crawl speed).
         inline constexpr std::uint32_t kRisenFirstMs = 20000;   // after stage 2 starts
@@ -181,8 +182,9 @@ namespace RazorfenKraulAllies
         inline constexpr std::uint32_t kFesterEveryMs = 10000;  // Festering Ground: every stain grows
         inline constexpr float kFesterGrowYd = 1.f;
         inline constexpr float kFesterCapYd = 8.f;              // RB-60: the spec's 50 s mark (3 yd + 5 steps)
-        inline constexpr float kFesterPct = 20.f;               // the stain's own tick (heroic's 20%)
+        inline constexpr float kFesterPct = 20.f;               // the stain's tick (heroic's 20%, Numbers().stainPct)
         inline constexpr std::uint32_t kFesterTickMs = 1000;
+        static_assert(kFesterTickMs == RazorfenKraulCharlga::Tune::kStainTickMs, "Festering Ground is D8's stain tick");
         inline constexpr std::uint32_t kBloatEveryMs = 3000;
         inline constexpr float kBloatPct = 3.f;                 // a Swollen stack she fell with
         inline constexpr std::uint32_t kRotEveryMs = 5000;
@@ -230,6 +232,7 @@ namespace RazorfenKraulAllies
         n.jumpPct = std::max(n.jumpPct, Tune::kJumpPct);
         n.purityPct = std::max(n.purityPct, Tune::kPurityPct);
         n.stirPct = std::max(n.stirPct, Tune::kStirPct);
+        n.stainPct = std::max(n.stainPct, Tune::kFesterPct);    // D8's stain tick, Festering Ground's in stage 3
         n.swollenCap = 0;   // uncapped, as heroic
         return n;
     }

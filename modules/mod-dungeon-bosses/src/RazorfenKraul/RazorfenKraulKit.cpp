@@ -18,6 +18,8 @@
 #include "TemporarySummon.h"
 #include "Unit.h"
 #include "WorldSession.h"
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -159,10 +161,15 @@ namespace RazorfenKraulKit
         }
         LanePlan plan = LanePlanFrom(from, to, spec.strike.overrun, mover->GetOrientation(), spec.room,
             mover->GetPositionZ(), rayYd, spec.strike.inset);
-        // D3, D4: the run ends on the floor at the lane's end (searched from the higher of the mover and the aim).
-        std::optional<float> const floor = FloorAt(mover, plan.end.x, plan.end.y,
-            LaneFloorSearchZ(mover->GetPositionZ(), aim.GetPositionZ()), 2.f * kLaneFloorMaxStepYd);
-        plan.endZ = LaneEndZ(mover->GetPositionZ(), floor);
+        // D3, D4: the run ends on the floor at the lane's end, searched from the higher of the mover and the aim and
+        // from two origins above it (R-1-A m2); the floor nearest the mover-to-aim slope wins.
+        float const moverZ = mover->GetPositionZ();
+        std::array<float, kLaneFloorSearches> const origins = LaneFloorSearchZs(moverZ, aim.GetPositionZ());
+        std::array<std::optional<float>, kLaneFloorSearches> floors;
+        for (std::size_t i = 0; i < kLaneFloorSearches; ++i)
+            floors[i] = FloorAt(mover, plan.end.x, plan.end.y, origins[i], 3.f * kLaneFloorMaxStepYd);
+        plan.endZ = LaneEndZPick(moverZ, LaneExpectedEndZ(moverZ, aim.GetPositionZ(), plan.aimDist, plan.length),
+            floors);
         plan.hasEndZ = true;
         return plan;
     }
@@ -205,6 +212,8 @@ namespace RazorfenKraulKit
         DungeonKit::LineStrikeSpec strike = spec.strike;
         strike.overrun = 0.f;       // the plan's end already has it
         strike.clip = nullptr;      // and the room clip
+        // R-1-A m2: a lane run up or down a slope hits players on that slope, not only those near the mover's z.
+        strike.zTolerance = std::max(strike.zTolerance, LaneZTolerance(_z, _endZ));
         Position const from = DungeonKit::ToPosition(plan.from, _z, plan.bearing);
         Position const to = DungeonKit::ToPosition(plan.end, _z, plan.bearing);
         return DungeonKit::LineStrike(owner, from, to, strike).handle;

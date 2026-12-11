@@ -17,8 +17,8 @@ level 60 warrior base 3,052:
 
   301894  Risen Death's Head   a Razorfen Downs zombie (V DISPLAY_RISEN), undead, no melee; npc_rfk_risen_deaths_head:
                                rises 2 s, walks at 2 yd/s to a pool (slows and roots work: no immunity set), drinks 2 s
-  301895  Plagued Abomination  CDI 11384 at x1.4 (V DISPLAY_ABOMINATION, ABOMINATION_SCALE), undead, elite; about 200
-                               a 2.0 s swing (DamageModifier 2.6, the Stockade lieutenants' 5% of the 34h:60 tank row);
+  301895  Plagued Abomination  CDI 11384 at x1.4 (V DISPLAY_ABOMINATION, ABOMINATION_SCALE), undead, elite; about 205
+                               a 2.0 s swing (DamageModifier 1.70, the Stockade lieutenants' 5% of the 34h:60 tank row);
                                npc_rfk_plagued_abomination: a 2 s cleave bar and its 8 yd cloud
   301897  Plague patch         the invisible stalker under a Plague Bolt patch (a kit helper); npc_rfk_plague_patch
 
@@ -131,14 +131,15 @@ BOLT_DOT_MS = 10000                 # kBoltDotMs
 BOLT_DOT_TICK_MS = 1000             # kBoltDotTickMs
 PLAGUED_BLOOD_PCT = 20              # kPlaguedBloodPct: less healing received a stack
 ROT_PCT = 10                        # kRotPct: more damage taken a stack
-VIAL_RANGE_YD = 10.0                # the vial is handed over from up close
+VIAL_RANGE_YD = 30.0                # R-1-C M1: past her 12 yd heroic aggro (_common BOSS_DETECTION_RANGE), so it is
+#                                     handed over from below the ramp without pulling her (about 20 yd in the playtest)
 STACK_LIMIT = 255                   # the aura counter's limit (Rot has no cap; Plagued Blood stops at the floor)
 
 # Health on the level 60 warrior base 3,052 (creature_classlevelstats basehp0, the Stockade D6H's SELECT 2026-12-06).
 _BASE_60 = 3052
 RISEN_HEALTH = 25000                # Health::kRisenDeathsHead
 ABOMINATION_HEALTH = 150000         # Health::kPlaguedAbomination
-ABOMINATION_DAMAGE = 2.6            # about 200 a 2.0 s swing at 60 (5% of the 34h:60 tank row 4,110)
+ABOMINATION_DAMAGE = 1.70           # about 205 a 2.0 s swing at 60 (5% of the 34h:60 tank row 4,110; R-1-C m2)
 
 # --- engine values (SharedDefines.h) ----------------------------------------------------------------------------------
 
@@ -260,7 +261,8 @@ vial_use_220790 = spell(
     spell_icon_id=_ICON_BLOOD,
     notes=f'{_D8H}, s7 #13 A: the trigger vial\'s use (item 70920, the TRIGGER vial, not the gear\'s hard mode trinket '
           'Vial of Tainted Blood 76385-76388). A DUMMY on the target (TARGET_UNIT_TARGET_ANY: a positive spell, so '
-          'giving it never pulls her); the D8H rev\'s conditions row keeps the target to Charlga 4421. '
+          'giving it never pulls her), 30 yd (outside her 12 yd heroic aggro, R-1-C M1); the D8H rev\'s conditions '
+          'row keeps the target to Charlga 4421. '
           'spell_rfk_vial_of_tainted_blood refuses in CheckCast with a notification and no consume: heroic, the '
           'flag not already set, slot 9 not DONE, Charlga alive and out of combat and not mid-pull, the user out of '
           'combat and a human (bots never trigger a hard mode). The landing sets the flag first (DATA_HARD_MODE_ARM, '
@@ -308,7 +310,7 @@ plague_bolts_220794 = _aura_look(
 
 patch_hit_220795 = resolve_copy(
     SPELL_PATCH_HIT, 'Plague Patch', School.NATURE, 'Standing in plague.',
-    f'{_D8H}, HM1: a Plague Bolt patch (4 yd, armed after 1 s, 20 s; the package\'s PuddleField, tag 837): 10% of the '
+    f'{_D8H}, HM1: a Plague Bolt patch (4 yd, armed after 1 s, 20 s; D8\'s one PuddleField, tag 837): 10% of the '
     'reference row a second to every player inside, the tank row on the tank (s7 #33 A). Players only, no Weakened '
     '(lingering). Copy of the resolve spell (Nature).', icon=_ICON_CHAIN_BOLT,
 )

@@ -13,7 +13,7 @@ The heroic follows the Wailing Caverns, Dire Maul, Stormwind Stockade, Uldaman a
 (wailing_caverns.py and the others): MapDifficulty 1015, dungeon_access_template 137 and DungeonEncounter 1164-1169 are
 the next ids of their blocks (source/ids.yaml; handoff 3.3), a level 60 heroic `creature_template` for each hostile
 creature (lib/heroic_templates.py: the vanilla tier table and the overrides below) and every non-event spawn on heroic.
-The heroic creature ids live in source/world/heroic_ids.lock, minted by a write run (48 lines from 310756); never move
+The heroic creature ids live in source/world/heroic_ids.lock, minted by a write run (47 lines from 310756); never move
 any of them once shipped. A 5-player row, not flex, minimum level 60, one lock for the map. One Finder entry (335, the
 heroic copy of stock entry 16, source/world/lfg_classic_heroic.py) that completes on the heroic Charlga Razorflank
 (1169). The content gate flips `47:N,H`.
@@ -25,21 +25,22 @@ Overlord Ramtusk (3000, bit 3) 1167, Agathelos the Raging (3500, bit 5) 1168 and
 (lib/test_razorfen_kraul_heroic.py pins the pairing against the stock DungeonEncounter.dbc). Charlga's stock row 443 is
 the final boss of Finder entry 16, so the heroic copy ends 335 and `lfg_override()` is not needed.
 
-**Creature set.** The extraction set plus the roles and extras below, less two shared stock summons (`skip=`): the Lava
-Spout Totem 6017 and the Earthgrab Totem 6066 already hold their heroic entries (310504 and 310505, minted for
-Zul'Farrak: one difficulty_entry_1 per creature), and the Death's Head Seer's and Totemic's summons read them on this
-map's heroic too. Earthcaller Halmgar 4842 (the extraction tags
-him trash: he is the rare of slot 6) and Blind Hunter 4425 (tagged npc: slot 7) are bosses on heroic, each with its
-own health; so is The Tainted Blood 301898 (the mini boss, an extra with a hand spawn, guid 3018980). The kit units
-that fight on heroic with a body of their own are in `extra=`: Halmgar's Stone Rumbler 301889 and Earthbind Totem
-301890 (D5) and the Tainted Blood's Clot 301899 (D9). The stock Boar Spirit 6021 (Aggem's, edited in place by D3) and
-the stock Razorfen Spearhide 4438 (Ramtusk's, edited in place by D4) take their numbers from the overrides. The units
-that get NO heroic body: the War Banner 301885 (no fight numbers), the war band Totemic 301886 and Berserker 301887
-(heroic-only summons already built at level 60, 40,000 each), Jargba's Stolen Body 301882 (the script sets its level
-and health), the slick stalker 301880, Charlga's blood pool 301891 and stain stalker 301892, the tainted puddle
+**Creature set.** The extraction set plus the roles and extras below, less three stock summons (`skip=`): the Lava Spout
+Totem 6017 and the Earthgrab Totem 6066 already hold their heroic entries (310504 and 310505, minted for Zul'Farrak: one
+difficulty_entry_1 per creature), and the Death's Head Seer's and Totemic's summons read them on this map's heroic too;
+and the player shaman's Earthbind Totem 2630 (spell 2484), which must never get a heroic entry (it would change every
+shaman's totem on every heroic map; nothing on this map summons it now: R-1-FW M-1). Earthcaller Halmgar 4842 (the
+extraction tags him trash: he is the rare of slot 6) and Blind Hunter 4425 (tagged npc: slot 7) are bosses on heroic,
+each with its own health; so is The Tainted Blood 301898 (the mini boss, an extra with a hand spawn, guid 3018980). The
+kit units that fight on heroic with a body of their own are in `extra=`: Halmgar's Stone Rumbler 301889 and Earthbind
+Totem 301890 (D5) and the Tainted Blood's Clot 301899 (D9). The stock Boar Spirit 6021 (Aggem's, edited in place by D3)
+and the stock Razorfen Spearhide 4438 (Ramtusk's, edited in place by D4) take their numbers from the overrides. The
+units that get NO heroic body: the War Banner 301885 (no fight numbers), the war band Totemic 301886 and Berserker
+301887 (heroic-only summons already built at level 60, 40,000 each), Jargba's Stolen Body 301882 (the script sets its
+level and health), the slick stalker 301880, Charlga's blood pool 301891 and stain stalker 301892, the tainted puddle
 stalker 301900 (helpers nobody targets), and the hard mode's units (D8H: 301894-301897, heroic only, level 60, sized by
-the script). Willix the Importer 4508, Heralath Fallowbrook 4510 (the escort quest) and the two quest goblins 301875
-and 301876 (the dungeon quests WP adds them) stay out of the heroic through `normal_only_creatures`.
+the script). Willix the Importer 4508, Heralath Fallowbrook 4510 (the escort quest) and the two quest goblins 301875 and
+301876 (the dungeon quests WP adds them) stay out of the heroic through `normal_only_creatures`.
 
 **Spawns.** Every non-event spawn of the live map takes the heroic bit through the generated `spawnMask | 2` UPDATE,
 except: the spawns a boss WP's rev hid (spawnMask 0: the generator leaves a mask 0 spawn alone, so Roogug's and
@@ -165,19 +166,20 @@ _HEROIC_LOOTID: tuple[int, ...] = (6168, 4428, 4424, 4420, 4842, 4422, 4425, 442
 # from the declaration and the live spawns and pins this table to it): the stock set in entry order from 310756 (the
 # lock ends at 310755, Wailing Caverns' Nightmare Thorn), then the build's units in entry order. The Lava Spout Totem
 # 6017 and the Earthgrab Totem 6066 are skipped (`skip=` below): shared stock summons that already hold their lock lines
-# (310504 and 310505, minted for Zul'Farrak's heroic). The kit part is a PREDICTION until the
+# (310504 and 310505, minted for Zul'Farrak's heroic). The player shaman's Earthbind Totem 2630 is skipped too (R-1-FW
+# M-1): no heroic id. The kit part is a PREDICTION until the
 # write run mints heroic_ids.lock: a unit that never lands shifts the later ones down (the test says which).
 # source/npcs/razorfen_kraul/_common.py HEROIC_PREDICTED reads the kit part from here.
 # RECONCILE: a boss WP that declares one more unit adds its line here AND to `extra=` and to HEROIC_PREDICTED (the kit
 # ids shift up by one for every unit that lands before it).
 _HEROIC_ID = {
-    2630: 310756, 2992: 310757, 4420: 310758, 4421: 310759, 4422: 310760, 4424: 310761, 4425: 310762, 4427: 310763,
-    4428: 310764, 4435: 310765, 4436: 310766, 4437: 310767, 4438: 310768, 4440: 310769, 4442: 310770, 4511: 310771,
-    4512: 310772, 4514: 310773, 4515: 310774, 4516: 310775, 4517: 310776, 4518: 310777, 4519: 310778, 4520: 310779,
-    4522: 310780, 4523: 310781, 4525: 310782, 4526: 310783, 4528: 310784, 4530: 310785, 4531: 310786, 4532: 310787,
-    4534: 310788, 4535: 310789, 4538: 310790, 4539: 310791, 4541: 310792, 4623: 310793, 4625: 310794, 4842: 310795,
-    6016: 310796, 6021: 310797, 6035: 310798, 6168: 310799,
-    301889: 310800, 301890: 310801, 301898: 310802, 301899: 310803,
+    2992: 310756, 4420: 310757, 4421: 310758, 4422: 310759, 4424: 310760, 4425: 310761, 4427: 310762, 4428: 310763,
+    4435: 310764, 4436: 310765, 4437: 310766, 4438: 310767, 4440: 310768, 4442: 310769, 4511: 310770, 4512: 310771,
+    4514: 310772, 4515: 310773, 4516: 310774, 4517: 310775, 4518: 310776, 4519: 310777, 4520: 310778, 4522: 310779,
+    4523: 310780, 4525: 310781, 4526: 310782, 4528: 310783, 4530: 310784, 4531: 310785, 4532: 310786, 4534: 310787,
+    4535: 310788, 4538: 310789, 4539: 310790, 4541: 310791, 4623: 310792, 4625: 310793, 4842: 310794, 6016: 310795,
+    6021: 310796, 6035: 310797, 6168: 310798,
+    301889: 310799, 301890: 310800, 301898: 310801, 301899: 310802,
 }
 
 
@@ -212,7 +214,7 @@ _NO_MELEE = 1
 _KIT_ADD_HEROIC = {
     301889: dict(health=150_000),  # Stone Rumbler (D5; normal 12,000; Halmgar's; elite tier melee)
     301890: dict(health=4_000, melee=_NO_MELEE),  # Earthbind Totem (D5; normal 100; Halmgar's; DamageModifier 0)
-    301899: dict(health=30_000, melee=_NO_MELEE),  # Clot (D9; normal 3,000; DamageModifier 0, the Clot never swings)
+    301899: dict(health=15_000, melee=_NO_MELEE),  # Clot (D9, R2; normal 3,000; DamageModifier 0, never swings)
 }
 
 # Entries that stay normal-only: Willix the Importer 4508 and Heralath Fallowbrook 4510 (the escort quest's NPCs, level
@@ -258,7 +260,10 @@ razorfen_kraul = dungeon(
     # The Lava Spout Totem 6017 and the Earthgrab Totem 6066 have their heroic entries (310504, 310505) from
     # Zul'Farrak's heroic: one difficulty_entry_1 per creature, so this map's heroic leaves them to that declaration
     # (as Uldaman and Dire Maul do); their summons read the existing entries here too.
-    skip=(6017, 6066),
+    # The Earthbind Totem 2630 is the PLAYER shaman's totem (spell 2484): a difficulty_entry_1 on it would build every
+    # shaman's totem on every heroic map and 25-player raid from a level 60 heroic body (Creature::InitEntry), and
+    # nothing on this map summons it any more (Halmgar summons his own 301890; s7 #12 A). R-1-FW M-1.
+    skip=(2630, 6017, 6066),
     # Halmgar (slot 6) and Blind Hunter (slot 7) are the rares of the rework, The Tainted Blood the mini boss: each its
     # own heroic boss body (the extraction tags the first trash and the second npc).
     roles={4842: "boss", 4425: "boss", 301898: "boss"},
@@ -285,7 +290,7 @@ razorfen_kraul = dungeon(
             4424: _boss(4424, 430_000),  # Aggem Thorncurse (Health::kAggem)
             4420: _boss(4420, 330_000),  # Overlord Ramtusk (Health::kRamtusk)
             4842: _boss(4842, 250_000),  # Earthcaller Halmgar, the 30% rare (Health::kHalmgar)
-            4422: _boss(4422, 480_000),  # Agathelos the Raging (Health::kAgathelos)
+            4422: _boss(4422, 336_000),  # Agathelos the Raging (Health::kAgathelos; R3: 480,000 - 30%)
             4425: _boss(4425, 250_000),  # Blind Hunter, the 30% rare (Health::kBlindHunter)
             4421: _boss(4421, 500_000),  # Charlga Razorflank (Health::kCharlga; the hard mode's 520,000 by script)
             301898: _boss(301898, 250_000),  # The Tainted Blood, the mini boss (Health::kTaintedBlood)

@@ -4,6 +4,7 @@
 #include "../src/RazorfenKraul/RazorfenKraulKitLogic.h"
 #include "../src/RazorfenKraul/RazorfenKraulRework.h"
 #include "check.h"
+#include <array>
 #include <cmath>
 #include <vector>
 
@@ -52,6 +53,41 @@ namespace
         CHECK(Near(LaneEndZ(70.f, 70.f + kLaneFloorMaxStepYd + 0.5f), 70.f));  // a floor above the room's: refused
         CHECK(Near(LaneEndZ(70.f, 70.f - kLaneFloorMaxStepYd - 0.5f), 70.f));  // a ledge below: refused
         CHECK(Near(LaneEndZ(70.f, 70.f + kLaneFloorMaxStepYd), 70.f + kLaneFloorMaxStepYd));
+
+        // R-1-A m2: the map height query looks only ~5 yd above its origin (FloorAt +3, GetMapHeight about +2), so one
+        // search from the higher of mover and aim misses an overrun's end 6+ yd up the slope. A model of that query
+        // over two surfaces (the slope's floor at 76.5 and a floor far below at 50):
+        auto query = [](float origin) -> std::optional<float>
+        {
+            float const reach = origin + 5.f;
+            for (float surface : { 76.5f, 50.f })   // highest first: the first one under the ray's start
+                if (surface <= reach)
+                    return surface;
+            return std::nullopt;
+        };
+        float const moverZ = 68.f;
+        float const aimZ = 71.f;                     // the aim 20 yd off, the lane 40 yd: the slope gives 74
+        CHECK(!query(LaneFloorSearchZ(moverZ, aimZ)) || *query(LaneFloorSearchZ(moverZ, aimZ)) < 60.f);  // the old miss
+        std::array<float, kLaneFloorSearches> const origins = LaneFloorSearchZs(moverZ, aimZ);
+        CHECK(Near(origins[0], 71.f) && Near(origins[1], 71.f + kLaneFloorMaxStepYd / 2.f)
+            && Near(origins[2], 71.f + kLaneFloorMaxStepYd));
+        std::array<std::optional<float>, kLaneFloorSearches> floors;
+        for (std::size_t i = 0; i < kLaneFloorSearches; ++i)
+            floors[i] = query(origins[i]);
+        float const expected = LaneExpectedEndZ(moverZ, aimZ, 20.f, 40.f);
+        CHECK(Near(expected, 74.f));
+        CHECK(Near(LaneEndZPick(moverZ, expected, floors), 76.5f));          // the slope's floor, not the mover's z
+        // the pick: nearest the slope within the band; none in the band keeps the mover's z
+        CHECK(Near(LaneEndZPick(70.f, 70.f, { 69.f, 75.f, std::nullopt }), 69.f));
+        CHECK(Near(LaneEndZPick(70.f, 76.f, { 69.f, 75.f, std::nullopt }), 75.f));
+        CHECK(Near(LaneEndZPick(70.f, 80.f, { 70.f + kLaneFloorMaxStepYd + 1.f, std::nullopt, std::nullopt }), 70.f));
+        CHECK(Near(LaneEndZPick(70.f, 70.f, { std::nullopt, std::nullopt, std::nullopt }), 70.f));
+        CHECK(Near(LaneExpectedEndZ(70.f, 90.f, 10.f, 40.f), 70.f + kLaneFloorMaxStepYd));  // held in the band
+        CHECK(Near(LaneExpectedEndZ(70.f, 72.f, 0.2f, 40.f), 72.f));                         // an aim at the feet
+        // the drawn lane's z band covers the rise (the registry default 6 yd otherwise)
+        CHECK(Near(LaneZTolerance(70.f, 70.f), kLaneDefaultZBandYd));
+        CHECK(Near(LaneZTolerance(68.f, 76.5f), 8.5f + kLaneZSlackYd));
+        CHECK(Near(LaneZTolerance(76.f, 68.f), 8.f + kLaneZSlackYd));
     }
 
     void TestAimPick()

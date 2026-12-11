@@ -44,6 +44,7 @@
 #include "StringFormat.h"
 #include "TemporarySummon.h"
 #include <cmath>
+#include <list>
 #include <set>
 #include <string>
 
@@ -481,7 +482,27 @@ public:
                 return;
             DungeonKit::LogMechanic(kLogDungeon, kBossKeys[slot], "roll",
                 Acore::StringFormat("absent (despawned at {})", when));
-            rare->DespawnOrUnsummon(Milliseconds(kRareDespawnDelayMs));
+            DespawnRare(rare, Milliseconds(kRareDespawnDelayMs));
+        }
+
+        // A despawn runs no Cleanup (R-1-B n3): Halmgar's MANUAL_DESPAWN Stone Rumbler and Earthbind Totem go with him.
+        void DespawnRare(Creature* rare, Milliseconds delay)
+        {
+            if (rare->GetEntry() == NPC_HALMGAR)
+            {
+                for (uint32 entry : { uint32(NPC_STONE_RUMBLER), uint32(NPC_EARTHBIND_TOTEM) })
+                {
+                    std::list<Creature*> found;
+                    rare->GetCreatureListWithEntryInGrid(found, entry, kRareSummonSearchYd);
+                    for (Creature* summon : found)
+                    {
+                        TempSummon* temp = summon->ToTempSummon();
+                        if (temp && temp->GetSummonerGUID() == rare->GetGUID())
+                            summon->DespawnOrUnsummon(delay);
+                    }
+                }
+            }
+            rare->DespawnOrUnsummon(delay);
         }
 
         // The backstop of his own Reset: an absent roll never leaves a living rare standing out of combat.
@@ -492,7 +513,7 @@ public:
                 || !RareDespawnNow(RollOf(slot), Slot(slot), rare->IsAlive(), rare->IsInCombat()))
                 return;
             DungeonKit::LogMechanic(kLogDungeon, kBossKeys[slot], "roll", "absent (despawned at watch)");
-            rare->DespawnOrUnsummon();
+            DespawnRare(rare, Milliseconds(0));
         }
 
         void GmRare(uint32 slot, uint32 roll)
@@ -521,7 +542,7 @@ public:
             if (roll == DungeonKit::Roll::Absent)
             {
                 if (rare && rare->IsAlive() && !rare->IsInCombat())
-                    rare->DespawnOrUnsummon(Milliseconds(kRareDespawnDelayMs));
+                    DespawnRare(rare, Milliseconds(kRareDespawnDelayMs));
                 return;
             }
             if (Slot(slot) == DONE)
@@ -625,22 +646,40 @@ public:
         {
             _walk = walk;
             _walkingThisLoad = walk == WALK_WALKING;
+            _walkAgeMs = 0;
             DungeonKit::LogMechanic(kLogDungeon, "agathelos", "walk", Acore::StringFormat("{} ({})",
                 kAgathelosWalkNames[walk], why));
             SaveToDB();
         }
 
         // A reloaded Agathelos past Penned (his respawn put him in the pen) stands at his stop; `force` (the GM's
-        // AtStop) also moves one that is walking now.
+        // AtStop) also moves one that is walking now, and so does a walk this load that never arrived
+        // (AgathelosWalkOverdue, R-1-FW m-2: the watch ages it).
         void PlaceAgathelos(char const* why, bool force)
         {
             Creature* agathelos = Boss(BOSS_AGATHELOS);
             if (!agathelos || !agathelos->IsInWorld())
                 return;
+            if (_walkingThisLoad && !agathelos->IsInCombat() && _walkAgeMs < kAgathelosWalkTimeoutMs)
+                _walkAgeMs += kWatchMs;     // only the watch calls this unforced, every kWatchMs
+            bool const overdue = AgathelosWalkOverdue(_walk, _walkingThisLoad, _walkAgeMs);
             float const dist = agathelos->GetExactDist2d(kAgathelosStop.x, kAgathelosStop.y);
             if (!PlaceAtStopDue(_walk, Slot(BOSS_AGATHELOS), agathelos->IsAlive(), agathelos->IsInCombat(), dist,
-                _walkingThisLoad && !force))
+                _walkingThisLoad && !force && !overdue))
+            {
+                // Overdue but already within reach of the stop (the walker's 1.5 yd never met): report, no move.
+                if (overdue && agathelos->IsAlive() && !agathelos->IsInCombat()
+                    && Slot(BOSS_AGATHELOS) != DungeonKit::State::Done && dist <= kAgathelosStopReachYd)
+                {
+                    agathelos->SetHomePosition(agathelos->GetPosition());
+                    SetWalk(WALK_AT_STOP, "timeout");
+                    DungeonKit::LogMechanic(kLogDungeon, "agathelos", "walk-timeout", Acore::StringFormat(
+                        "at-stop dist={:.1f}", dist));
+                }
                 return;
+            }
+            if (overdue)
+                why = "timeout";
             Position const stop = FloorPosition(kAgathelosStop);
             agathelos->GetMotionMaster()->Clear();
             agathelos->NearTeleportTo(stop.GetPositionX(), stop.GetPositionY(), stop.GetPositionZ(),
@@ -741,6 +780,7 @@ public:
         // This map's life
         bool _armedPull = false;
         bool _walkingThisLoad = false;
+        uint32 _walkAgeMs = 0;      // the watch's age of this load's walk (AgathelosWalkOverdue)
         ObjectGuid _endGoblin;
         ObjectGuid _willix;
         ObjectGuid _heralath;

@@ -264,7 +264,7 @@ namespace RazorfenKraulRework
 
     // The bosses' spots (where each stands at the pull). Roogug and Aggem are moved onto the trunk by D1 and D3's own
     // SQL (rule 95; z from the floor there): these are the new spots [navmesh estimate]; their stock DB spots follow.
-    Point3 constexpr kRoogugSpot{ 2018.5f, 1508.9f, 78.4f, 1.93f };
+    Point3 constexpr kRoogugSpot{ 2018.5f, 1508.9f, 78.62f, 1.93f };
     Point3 constexpr kAggemSpot{ 2170.9f, 1543.5f, 71.3f, 4.69f };
     Point3 constexpr kJargbaSpot{ 2146.43f, 1411.24f, 73.9538f, 1.5708f };         // guid 87400
     Point3 constexpr kRamtuskSpot{ 2203.13f, 1640.05f, 85.9022f, 4.7822f };        // guid 87386
@@ -320,6 +320,8 @@ namespace RazorfenKraulRework
     // ----------------------------------------------------------------------------------------------------------------
     std::uint32_t constexpr kRarePresentPct = 30;
     std::uint32_t constexpr kRareDespawnDelayMs = 1000;
+    // An absent Halmgar takes his own MANUAL_DESPAWN Rumbler and totem with him (R-1-B n3): searched this far.
+    float constexpr kRareSummonSearchYd = 200.f;
 
     constexpr bool IsRareSlot(std::uint32_t slot)
     {
@@ -414,6 +416,18 @@ namespace RazorfenKraulRework
     constexpr bool AgathelosWalkAdvance(std::uint32_t current, std::uint32_t wanted)
     {
         return wanted < kAgathelosWalkCount && wanted > current;
+    }
+
+    // A walk that never arrives (no path, shoved off it, an evade whose JustReachedHome never fires; R-1-FW m-2): the
+    // walker re-aims forever and DC's wait for AtStop (90 s) would stall. Past this age the instance's watch treats the
+    // walk as over: it places him at the stop (PlaceAtStopDue with walkingThisLoad false), or, when he already stands
+    // within kAgathelosStopReachYd, only reports AtStop. 94 yd at a walk of about 2.5 yd/s is about 38 s; 60 s leaves
+    // DC 30 s.
+    std::uint32_t constexpr kAgathelosWalkTimeoutMs = 60000;
+
+    constexpr bool AgathelosWalkOverdue(std::uint32_t walk, bool walkingThisLoad, std::uint32_t walkAgeMs)
+    {
+        return walk == WALK_WALKING && walkingThisLoad && walkAgeMs >= kAgathelosWalkTimeoutMs;
     }
 
     // The instance's watch (and the first one after a load): place him at the stop.
@@ -586,7 +600,7 @@ namespace RazorfenKraulRework
         NH<std::uint32_t> constexpr kAggem{ 56001, 430000 };        // 81.16 on 690
         NH<std::uint32_t> constexpr kRamtusk{ 48000, 330000 };      // 60.00 on 800
         NH<std::uint32_t> constexpr kHalmgar{ 34004, 250000 };      // 49.28 on 690
-        NH<std::uint32_t> constexpr kAgathelos{ 70000, 480000 };    // 87.50 on 800
+        NH<std::uint32_t> constexpr kAgathelos{ 70000, 336000 };    // 87.50 on 800; heroic R3 (s10): 480,000 - 30%
         NH<std::uint32_t> constexpr kBlindHunter{ 34000, 250000 };  // 42.50 on 800
         NH<std::uint32_t> constexpr kCharlga{ 76004, 500000 };      // 110.15 on 690
         std::uint32_t constexpr kOurNewAllies = 520000;             // the hard mode pull (D8H sets it)
@@ -602,7 +616,7 @@ namespace RazorfenKraulRework
         std::uint32_t constexpr kRisenCrone = 230000;               // D8H: Charlga's rise (LethalGuard, s7 #7 A)
         std::uint32_t constexpr kRisenDeathsHead = 25000;           // D8H
         std::uint32_t constexpr kPlaguedAbomination = 150000;       // D8H
-        NH<std::uint32_t> constexpr kClot{ 3000, 30000 };           // D9
+        NH<std::uint32_t> constexpr kClot{ 3000, 15000 };           // D9; heroic R2 (s10): 30,000 halved
     }
 
     // The bosses' creature_template HealthModifier (the S0 rev and the DT stubs; DT's test reads these lines).

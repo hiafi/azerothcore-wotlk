@@ -14,14 +14,18 @@
  *                then an 8 yd Circle on the totem's spot lands: 40% (heroic 60%) of the reference row, the tank row on
  *                the tank, and Weakened (registry tag 802). Heroic: the second totem's slam comes 2 s after the first
  *                (a 2 s bar that starts when the first lands); a slam that lands on a LIVING totem makes the
- *                Rumbler 15% bigger and stronger for good (scale and melee, compounding, no cap).
+ *                Rumbler 15% stronger (melee, compounding, no design cap; rule 48's technical ceiling 40, logged)
+ *                and bigger up to 2x its base scale (the visual cap keeps its melee reach nominal). A Rumbler kill
+ *                resets the growth (user ruling R-1-B Q1 C).
  *   The Rumbler  summoned out of combat (the watch keeps one up), dies with Halmgar, resummoned 5 s after its own death
  *                (a death cancels its pending slams: their circles, areas and totems lapse). Never a kill target.
+ *                Its own arena guard (the kit's leash) keeps it off the rim drops; it leaves if Halmgar is gone.
  *   Lightning Bolt  stock, kept: a 3 s bar at his victim every 3 to 3.5 s (a copy of 9532; not kickable: no
  *                interrupt list here), 5% (heroic 8%) of the reference row through the registry on landing.
  *   Flee at 15% is removed (the S0 rev dropped the SmartAI).
  *
- * Boss data: kill order the totem (priority 5, optional on normal), Halmgar; the Rumbler is on the ignore list. No
+ * Boss data: kill order the totem (priority 5, ranged only: it stands in the slam circle and the slow area, as
+ * Uldaman's Magma Totem), Halmgar; the Rumbler is on the ignore list. No
  * interrupt or dispel list; the registry's Circle (slam) is the bots' warning, the totem's slow area a telegraph-only
  * zone. Every timer runs on the AI's own clock (ms since the pull); one beat at a time (rule 11). Every firing logs one
  * INFO line "razorfen-kraul-build halmgar <mechanic> ... hp=<pct> t=<s>"; `.dbtest kraul halmgar
@@ -48,6 +52,7 @@
 #include "RazorfenKraulRework.h"
 #include "RazorfenKraulTestCommand.h"
 #include "ScriptedCreature.h"
+#include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -108,7 +113,8 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------
 struct npc_rfk_stone_rumbler_rework : public ScriptedAI
 {
-    explicit npc_rfk_stone_rumbler_rework(Creature* creature) : ScriptedAI(creature), _bars(kLogDungeon, kKey)
+    explicit npc_rfk_stone_rumbler_rework(Creature* creature)
+        : ScriptedAI(creature), _arena(HalmgarArena(), LeashOptions("halmgar-rumbler")), _bars(kLogDungeon, kKey)
     {
     }
 
@@ -122,12 +128,14 @@ struct npc_rfk_stone_rumbler_rework : public ScriptedAI
     void Reset() override
     {
         _bars.Reset();
+        _arena.Reset();
     }
 
     // Whoever strikes the Rumbler first pulls Halmgar too.
     void JustEngagedWith(Unit* who) override
     {
         ScriptedAI::JustEngagedWith(who);
+        _arena.Engage(me);
         if (Creature* boss = Boss())
             if (!boss->IsInCombat() && boss->IsAIEnabled)
                 boss->AI()->AttackStart(who);
@@ -137,12 +145,14 @@ struct npc_rfk_stone_rumbler_rework : public ScriptedAI
     {
         _bars.Cancel(me);
         _bars.Reset();
+        _arena.Reset();
         ScriptedAI::EnterEvadeMode(why);
     }
 
     void JustDied(Unit* killer) override
     {
         _bars.Reset();
+        _arena.Reset();
         ScriptedAI::JustDied(killer);
     }
 
@@ -171,25 +181,31 @@ struct npc_rfk_stone_rumbler_rework : public ScriptedAI
         return _bars.Start(me, me, spec);
     }
 
-    // Heroic: bigger and stronger for good, 15% a living-totem slam, no cap (scale and melee, compounding).
+    // Heroic: 15% stronger a living-totem slam (compounding, no design cap, held at rule 48's ceiling) and bigger up
+    // to the visual cap (its melee reach stays nominal). A Rumbler kill resets it (the next one starts at 0).
     void SetGrown(uint32 grown)
     {
         if (_baseScale <= 0.f)
             _baseScale = me->GetObjectScale();
-        float const mult = GrowthMult(grown);
-        me->SetObjectScale(_baseScale * mult);
-        me->SetStatPctModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT, mult);
+        me->SetObjectScale(_baseScale * ScaleMult(grown));
         _grown = grown;
+        ApplyGrowthDamage();
     }
 
     uint32 Grown() const { return _grown; }
 
-    void UpdateAI(uint32 /*diff*/) override
+    void UpdateAI(uint32 diff) override
     {
         RazorfenKraulRework::NoAssist(me);      // rule 29: every boss add, every tick, before UpdateVictim
         _bars.Check(me);                        // a stale bar clears itself (rule 86)
+        if (LeaveWithoutHalmgar(diff))
+            return;
+        if (_grown)
+            ApplyGrowthDamage();                // an aura that changed the factor since the last tick (R-1-B m1)
         if (!UpdateVictim())
             return;
+        if (!_arena.Update(me, diff))
+            return;     // off Halmgar's room (the rim drops): evading home, the boss re-points it (R-1-B m6)
         if (_bars.Busy(me))
             return;
         DoMeleeAttackIfReady();
@@ -201,10 +217,42 @@ private:
         return _boss.IsEmpty() ? nullptr : ObjectAccessor::GetCreature(*me, _boss);
     }
 
+    // The main hand's TOTAL_PCT is the engine's aura factor times the growth (GrownDamageFactor). The engine rewrites
+    // that modifier from the physical damage-done auras alone whenever one changes (Unit::UpdateDamagePctDoneMods),
+    // so the growth is re-derived from the same auras every tick: a debuff neither erases the growth nor is erased.
+    void ApplyGrowthDamage()
+    {
+        float const auras = me->GetTotalAuraMultiplier(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE, [this](AuraEffect const* eff)
+        {
+            return (eff->GetMiscValue() & SPELL_SCHOOL_MASK_NORMAL)
+                && me->CheckAttackFitToAuraRequirement(BASE_ATTACK, eff);
+        });
+        float const want = GrownDamageFactor(auras, _grown);
+        if (std::fabs(me->GetPctModifierValue(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT) - want) > 0.0001f)
+            me->SetStatPctModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT, want);
+    }
+
+    // Halmgar despawned (a GM despawn or the rare's hold runs no Cleanup, R-1-B n3): his Rumbler goes with him. A
+    // dead Halmgar is still found (his corpse) and his own death despawns the set.
+    bool LeaveWithoutHalmgar(uint32 diff)
+    {
+        _ownerMs += diff;
+        if (_ownerMs < Tune::kWatchMs)
+            return false;
+        _ownerMs = 0;
+        if (_boss.IsEmpty() || Boss())
+            return false;
+        DungeonKit::LogMechanic(kLogDungeon, kKey, "rumbler-orphaned", "Halmgar is gone: the Rumbler leaves");
+        me->DespawnOrUnsummon();
+        return true;
+    }
+
+    DungeonKit::ArenaGuard _arena;
     DungeonKit::BarLatch _bars;
     ObjectGuid _boss;
     float _baseScale = 0.f;
     uint32 _grown = 0;
+    uint32 _ownerMs = 0;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -503,6 +551,7 @@ struct boss_earthcaller_halmgar_rework : public BossAI
 
     // Kill the Rumbler first and Halmgar calls another after 5 s (S:748). Its pending slams cannot land without it:
     // their circles, areas and totems lapse (designer question 1: the slams it had not yet struck are the kill's gain).
+    // A kill also resets the heroic growth (user ruling R-1-B Q1 C): the next Rumbler starts at its base.
     void RumblerDied()
     {
         _rumbler.Clear();
@@ -511,8 +560,10 @@ struct boss_earthcaller_halmgar_rework : public BossAI
         uint32 const lapsed = CancelPending();
         if (me->IsInCombat())
             _resummonAt = ResummonDue(_now);
-        Log("rumbler-died", Acore::StringFormat("slams-lapsed={} resummon-in={}s grown={}", lapsed,
-            Tune::kResummonMs / 1000, _grown));
+        uint32 const shed = _grown;
+        _grown = GrownAfterRumblerDeath(_grown);
+        Log("rumbler-died", Acore::StringFormat("slams-lapsed={} resummon-in={}s grown={} (reset from {})", lapsed,
+            Tune::kResummonMs / 1000, _grown, shed));
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -539,6 +590,7 @@ struct boss_earthcaller_halmgar_rework : public BossAI
         uint32 const count = TotemCount(_heroic, uint32(picks.size()));
         for (uint32 i = 0; i < count; ++i)
             PlaceTotem(picks[i], i);
+        DriveBars();    // the first bar starts on the totems' own tick, so it ends on its slam (R-1-B m4)
     }
 
     void PlaceTotem(Player* under, uint32 index)
@@ -617,8 +669,11 @@ struct boss_earthcaller_halmgar_rework : public BossAI
             }
             DungeonKit::BarSpec const spec = SlamBar(_heroic, rec.index);
             Creature* totem = ObjectAccessor::GetCreature(*me, rec.totem);
-            if (ai->StartWindup(totem, spec) == DungeonKit::BarStart::Started)
+            DungeonKit::BarStart const started = ai->StartWindup(totem, spec);
+            if (started == DungeonKit::BarStart::Started)
                 rec.barStarted = true;
+            else if (started == DungeonKit::BarStart::Busy)
+                rec.barDue = _now;      // the first bar's last moments: the second starts on the next tick (m4)
             else
                 rec.barDue = _now + DungeonKit::BarLatch::RetryMs(spec);
         }
@@ -679,10 +734,18 @@ struct boss_earthcaller_halmgar_rework : public BossAI
             living ? "alive" : "killed", grows ? 1 : 0, _grown));
     }
 
-    // Heroic: a slam on a living totem makes the Rumbler 15% bigger and stronger for good (no cap, S:752).
+    // Heroic: a slam on a living totem makes the Rumbler 15% stronger (S:752; no design cap, a kill resets it), held
+    // at rule 48's technical ceiling (logged once a pull when reached).
     void Grow()
     {
-        ++_grown;
+        uint32 const before = _grown;
+        _grown = GrownAfterSlam(_grown);
+        if (_grown == before && !_ceilingLogged)
+        {
+            _ceilingLogged = true;
+            Log("growth-ceiling", Acore::StringFormat("held at {} (the technical ceiling, x{:.0f})", _grown,
+                GrowthMult(_grown)));
+        }
         if (npc_rfk_stone_rumbler_rework* ai = RumblerAI(Rumbler()))
             ai->SetGrown(_grown);
     }
@@ -775,11 +838,13 @@ struct boss_earthcaller_halmgar_rework : public BossAI
     // ----------------------------------------------------------------------------------------------------------------
 
     // Boss data (Build spec): kill the totem (priority 5, optional on normal), then Halmgar; the Rumbler is never a
-    // kill target. No interrupt, dispel or Soak list.
+    // kill target. The totem is the ranged's (R-1-B m2, Uldaman's Magma Totem): it stands in the middle of the slam
+    // circle and the slow area, both avoid shapes, so a melee bot sent at it stalls at the edge or eats the slam. No
+    // interrupt, dispel or Soak list.
     void Describe()
     {
         BossMechanics::Descriptor d;
-        d.targets.emplace_back(uint32(NPC_EARTHBIND_TOTEM), int8(5));
+        d.targets.emplace_back(uint32(NPC_EARTHBIND_TOTEM), int8(5), BossMechanics::Who::Ranged);
         d.ignores.emplace_back(uint32(NPC_STONE_RUMBLER));
         Mechanic::Describe(me, std::move(d));
     }
@@ -802,6 +867,7 @@ struct boss_earthcaller_halmgar_rework : public BossAI
             _set.Clear();
             _rumbler.Clear();
             _grown = 0;
+            _ceilingLogged = false;
         }
         else if (me->IsInWorld())
             for (Creature* summon : _set.Alive(me))
@@ -910,6 +976,7 @@ private:
     uint32 _bolts = 0;
     bool _heroic = false;
     bool _ending = false;
+    bool _ceilingLogged = false;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

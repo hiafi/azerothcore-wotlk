@@ -265,6 +265,19 @@ namespace
         CHECK(!PlaceAtStopDue(WALK_WALKING, S::NotStarted, true, true, 90.f, false));
         CHECK(!PlaceAtStopDue(WALK_WALKING, S::NotStarted, true, false, 2.f, false));
         CHECK(!PlaceAtStopDue(WALK_WALKING, S::NotStarted, true, false, 90.f, true));     // walking now
+        // a walk this load that never arrives (R-1-FW m-2): overdue past the timeout, then placed like a reload
+        CHECK(!AgathelosWalkOverdue(WALK_WALKING, true, kAgathelosWalkTimeoutMs - 1));
+        CHECK(AgathelosWalkOverdue(WALK_WALKING, true, kAgathelosWalkTimeoutMs));
+        CHECK(!AgathelosWalkOverdue(WALK_WALKING, false, kAgathelosWalkTimeoutMs));      // a reload: already due
+        CHECK(!AgathelosWalkOverdue(WALK_AT_STOP, true, kAgathelosWalkTimeoutMs));
+        CHECK(!AgathelosWalkOverdue(WALK_PENNED, true, kAgathelosWalkTimeoutMs));
+        {
+            bool const overdue = AgathelosWalkOverdue(WALK_WALKING, true, kAgathelosWalkTimeoutMs);
+            CHECK(PlaceAtStopDue(WALK_WALKING, S::NotStarted, true, false, 90.f, true && !overdue));
+            CHECK(!PlaceAtStopDue(WALK_WALKING, S::NotStarted, true, true, 90.f, true && !overdue));   // a fight first
+        }
+        // the timeout ends before DC's wait for AtStop (MoveToHoldUntilInstanceData 90 s) and after a 94 yd walk
+        static_assert(kAgathelosWalkTimeoutMs < 90000 && kAgathelosWalkTimeoutMs > 94000 / 2.5f);
         // x reload
         for (std::uint32_t walk = 0; walk < kAgathelosWalkCount; ++walk)
         {
@@ -442,6 +455,13 @@ namespace
         CHECK(Count(text, "DungeonKit::RollOnce(this, DATA_HUNTER_ROLL, kRarePresentPct)") == 1);
         CHECK(Count(text, "_armedPull = HardModePull(Heroic(), _hardMode);") == 1);
         CHECK(Count(text, "goblin->AI()->DoAction(kActionEndGoblinArrive);") == 1);     // W32
+        // R-1-FW m-2: a walk this load that never arrives is placed by the watch once overdue
+        CHECK(Count(text, "AgathelosWalkOverdue(_walk, _walkingThisLoad, _walkAgeMs)") == 1);
+        CHECK(Count(text, "_walkingThisLoad && !force && !overdue))") == 1);
+        CHECK(Count(text, "WALK_WALKING;\n            _walkAgeMs = 0;") == 1);       // every SetWalk restarts it
+        // R-1-B n3: every rare despawn goes through DespawnRare (Halmgar's summons with him)
+        CHECK(Count(text, "rare->DespawnOrUnsummon(") == 1);
+        CHECK(Count(text, "DespawnRare(rare, ") == 3);
         // the loot bit only through ApplyHardModeLoot, never at a death; the instance never rides a death hook
         CHECK(Count(text, "DungeonKit::SetHardModeLoot(") == 1);
         CHECK(Count(text, "JustDied(") == 0);
@@ -460,6 +480,9 @@ namespace
         CHECK(Count(kit, "AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 3);      // W25: the charge, the walks
         CHECK(Count(kit, "ClearUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 2);
         CHECK(Count(kit, "_core.TakeAll();") == 1);                                   // W15
+        // R-1-A m2: the lane's end floor from three origins, and the drawn lane's z band
+        CHECK(Count(kit, "LaneEndZPick(moverZ, LaneExpectedEndZ(") == 1);
+        CHECK(Count(kit, "strike.zTolerance = std::max(strike.zTolerance, LaneZTolerance(_z, _endZ));") == 1);
         std::string const command = ReadFile(SourceDir() / "RazorfenKraulTestCommand.cpp");
         CHECK(Count(command, "shell.mapId = kMapRazorfenKraul;") == 1);
         // Willix's AI is not registered until Q binds 4508 (a registered but unbound name logs at boot)

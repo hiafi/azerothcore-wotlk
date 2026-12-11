@@ -290,6 +290,9 @@ namespace
 
     void TestHaste()
     {
+        // R-1-B Q2 B: a stack only for a landed dive, only on heroic.
+        CHECK(SensesOnStrike(true, true) && !SensesOnStrike(true, false));
+        CHECK(!SensesOnStrike(false, true) && !SensesOnStrike(false, false));
         CHECK(HasteStacksAfter(0, 1) == 1 && HasteStacksAfter(5, 3) == 8);
         CHECK(HasteStacksAfter(254, 1) == 255 && HasteStacksAfter(255, 1) == 255 && HasteStacksAfter(250, 40) == 255);
         CHECK(HastePct(1) == 20 && HastePct(5) == 100 && HastePct(0) == 0);
@@ -352,7 +355,8 @@ namespace
         CHECK(ScreechesIn(builtNormal, 12000) >= 13 && ScreechesIn(builtNormal, 12000) <= 15);
         CHECK(ScreechesIn(specHeroic, 8000) == 7);
         CHECK(ScreechesIn(botHeroic, 8000) == 15 && ScreechesIn(botHeroic, 11000) == 11);
-        // Rule 90: the worst heroic haste (every player failing every Screech) against what the 5 players can do.
+        // Rule 90: the worst heroic haste (every player failing every Screech) against what the 5 players can do. An
+        // upper bound since R-1-B Q2 B: only a mover the dive reached adds a stack (not one struck at the close).
         CHECK(WorstStacks(15, 5) == 75);
         CHECK(HastePct(WorstStacks(15, 5)) == 1500);
         CHECK(SwingMs(2000.f, WorstStacks(15, 5)) < 150.f);
@@ -378,6 +382,9 @@ namespace
         CHECK(Count(cpp, "_bars.OnSpellCast(me, spell)") == 1 && Count(cpp, "_bars.OnSpellFailed(me, spell)") == 1);
         CHECK(Count(cpp, "_bars.Cancel(me)") == 1 && Count(cpp, "_bars.Reset()") == 1);
         CHECK(Count(cpp, ".kickable = false") == 1);
+        // R-1-B Q2 B: only the dive's own strike passes `dove`; the other four reasons strike with no stack.
+        CHECK(Count(cpp, "target, \"dive\", true);") == 1 && Count(cpp, "if (SensesOnStrike(_heroic, dove))") == 1);
+        CHECK(Count(cpp, "if (_heroic)\n            stacks = AddSenses();") == 0 && Count(cpp, "AddSenses();") == 1);
         CHECK(Count(cpp, "_barSpell") == 0);
         // The registry HoldStill is the one mechanic; the strict form only on heroic (section 7 #34).
         CHECK(Count(cpp, "Mechanic::HoldStill(") == 1 && Count(cpp, "TAG_SCREECH") >= 2);

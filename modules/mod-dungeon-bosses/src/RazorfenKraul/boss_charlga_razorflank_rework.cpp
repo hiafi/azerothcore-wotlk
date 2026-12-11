@@ -22,9 +22,11 @@
  *   Purity      every 25 s from 20 s (5 s later when nobody has drunk), a 3 s Holy bar and the yell: a 6 yd flare on
  *               every drinker (a registry Spread, SelfTrigger on the blood: 30% / 60% and Weakened to others, tags
  *               831 / 843), the drinker's price 5% / 8% a stack at the landing.
- *   Heroic      every drink leaves a 3 yd stain (one PuddleField, players only, 20% a second, tag 840); Stir the Blood
- *               every 20 s from 15 s, a 2 s bar: a 5 yd splash on every stain (50% and Weakened, tag 842); a Purity
- *               flare touching a stain splashes it at once (tag 841). The tank's park leads her out of a stain (836).
+ *   Heroic      every drink leaves a 3 yd stain (one PuddleField, players only, 20% a second, tag 840; not a Risen's
+ *               tainted drink); Stir the Blood every 20 s from 15 s, a 2 s bar: a 5 yd splash on every stain (50%
+ *               and Weakened, tag 842); a Purity flare touching a stain splashes it at once (tag 841). The tank's
+ *               park leads her out of a stain (836). The one field also holds D8H's Plague patches (AddFloorPatch)
+ *               and grows the stains in its stage 3 (GrowStains): the park, the splash and the CleanSpot read it.
  *   Hard mode   the instance's DATA_HARD_MODE_PULL: D8H's package (CharlgaFight.h), 520,000 health, the LethalGuard
  *               fall and the rise.
  *
@@ -557,8 +559,11 @@ struct boss_charlga_razorflank_rework : public BossAI, public CharlgaFight
         if (_package)
             _package->OnDrink(*this, pool, Drinker::Add, drinker);
         ++_addDrinks;
-        Log("drink-add", Acore::StringFormat("pool={} by={}", id, drinker ? drinker->GetName() : "-"));
-        AfterDrink(pool, "add");
+        Log("drink-add", Acore::StringFormat("pool={} by={} tainted={}", id, drinker ? drinker->GetName() : "-",
+            pool.tainted ? 1 : 0));
+        // R-1-C m3: a Risen's tainted drink makes an Abomination and no stain (S:1097-1100 names the stain only for
+        // its pure drink)
+        AfterDrink(pool, "add", !pool.tainted);
         return true;
     }
 
@@ -589,7 +594,45 @@ struct boss_charlga_razorflank_rework : public BossAI, public CharlgaFight
         return clean[RandomIndex(clean.size())];
     }
 
-    RazorfenKraulKit::CleanSpot& Clean() override { return _clean; }
+    RazorfenKraulKit::CleanSpot& Clean() override
+    {
+        RefreshHazards();
+        return _clean;
+    }
+
+    // Rule 85: the package's patches live in the one field; UpdateStains deals their tick (a stain over a patch).
+    uint32 AddFloorPatch(Position const& at, FloorPatch const& patch) override
+    {
+        DungeonKit::PuddleSpec spec;
+        spec.radius = patch.radius;
+        spec.armAfter = Ms(patch.armMs);
+        spec.life = Ms(patch.lifeMs);
+        spec.color = BossMechanics::Color::Red;
+        spec.tag = patch.tag;
+        DungeonKit::PuddleSet::AddResult const added = _stainField.Add(me, at, spec);
+        if (!added.id)
+            return 0;
+        _floorPatches[added.id] = patch;
+        return added.id;
+    }
+
+    // Festering Ground (R-1-C m1): the stains grow in the one field, so the tick, Touching (Purity's splash), the
+    // park's Contains and the CleanSpot all read the grown radius.
+    uint32 GrowStains(float deltaYd, float capYd) override
+    {
+        uint32 grown = 0;
+        for (StainRec& s : _stains)
+        {
+            std::optional<float> const r = _stainField.Grow(me, s.puddle, deltaYd, capYd);
+            if (!r || *r <= s.radius + 1e-3f)
+                continue;
+            if (Creature* stalker = ObjectAccessor::GetCreature(*me, s.stalker))
+                stalker->SetObjectScale(stalker->GetObjectScale() * *r / std::max(s.radius, 0.1f));
+            s.radius = *r;
+            ++grown;
+        }
+        return grown;
+    }
 
     bool Fallen() const override { return _fallen; }
 
@@ -952,10 +995,10 @@ private:
         AfterDrink(pool, "player");
     }
 
-    // Every drink: the heroic stain where the pool stood, then the pool goes.
-    void AfterDrink(Patch const& pool, char const* why)
+    // Every drink: the heroic stain where the pool stood (not a Risen's tainted drink), then the pool goes.
+    void AfterDrink(Patch const& pool, char const* why, bool leaveStain = true)
     {
-        if (_heroic)
+        if (_heroic && leaveStain)
             AddStain(pool.at, Tune::kStainRadiusYd);
         ClearPool(pool.id, why);
     }
@@ -1329,18 +1372,51 @@ private:
 
     // ---- heroic: the stains and Stir the Blood ---------------------------------------------------------------------
 
+    // The one field (rule 85): each tick, one hit for each player inside: a stain's (Numbers().stainPct, also stage
+    // 3's Festering Ground) over a package patch's (its FloorPatch).
     void UpdateStains(uint32 diff)
     {
-        if (_stains.empty())
+        if (!_stainField.Count())
             return;
         GuidSet inside;
-        _stainField.Update(me, diff, [&inside](Player* player, uint32 /*msInside*/)
+        std::vector<std::pair<FloorPatch, GuidSet>> patched;
+        _stainField.Update(me, diff, [&](Player* player, uint32 /*msInside*/)
         {
-            inside.insert(player->GetGUID());
+            FloorPatch const* patch = nullptr;
+            uint64 const clock = _stainField.ClockMs();
+            for (DungeonKit::Puddle const& p : _stainField.All())
+            {
+                if (!p.Armed(clock) || p.Expired(clock)
+                    || std::fabs(player->GetPositionZ() - p.z) > DungeonKit::PuddleSet::kDefaultZBand
+                    || player->GetExactDist2d(p.center.x, p.center.y) > p.radius)
+                    continue;
+                auto const it = _floorPatches.find(p.id);
+                if (it == _floorPatches.end())
+                {
+                    inside.insert(player->GetGUID());   // a stain
+                    return;
+                }
+                if (!patch)
+                    patch = &it->second;
+            }
+            if (!patch)
+                return;
+            auto group = std::find_if(patched.begin(), patched.end(), [patch](auto const& g)
+            {
+                return g.first.spellId == patch->spellId && g.first.tag == patch->tag;
+            });
+            if (group == patched.end())
+                group = patched.insert(patched.end(), { *patch, GuidSet() });
+            group->second.insert(player->GetGUID());
         });
         if (!inside.empty() && _numbers.stainPct > 0.f)
             Track(DungeonKit::RegistryHit(me, inside, HitSpec(_numbers.stainPct, SPELL_STAIN_HIT, TAG_STAIN, false,
                 SPELL_SCHOOL_NATURE)));
+        for (auto const& [patch, guids] : patched)
+            if (patch.pct > 0.f)
+                Track(DungeonKit::RegistryHit(me, guids, HitSpec(patch.pct, patch.spellId, patch.tag, false,
+                    patch.school)));
+        std::erase_if(_floorPatches, [this](auto const& kv) { return !_stainField.Find(kv.first); });
     }
 
     // One stain splashes now (a Purity flare set it off): everyone within 5 yd, Stir's numbers.
@@ -1392,6 +1468,8 @@ private:
 
     // ---- the tank's park (rules 89, 92): out of a stain -----------------------------------------------------------
 
+    // She stands in a puddle of the one field (a stain at its grown radius, or a package patch): the tank parks her
+    // on a spot the one CleanSpot finds clean (R-1-C m1).
     void UpdatePark(uint32 diff)
     {
         if (!_heroic)
@@ -1435,14 +1513,17 @@ private:
         _parkAt.reset();
     }
 
-    // The one filter (W23): every pool and stain is a hazard circle.
+    // The one filter (W23, rule 89): every pool, and every live puddle of the one field at its current radius (the
+    // stains, grown in stage 3, and the package's patches; R-1-C m1).
     void RefreshHazards()
     {
         _clean.Clear();
         for (PoolRec const& p : _pools)
             _clean.AddCircle(p.at, p.radius);
-        for (StainRec const& s : _stains)
-            _clean.AddCircle(s.at, s.radius);
+        uint64 const clock = _stainField.ClockMs();
+        for (DungeonKit::Puddle const& p : _stainField.All())
+            if (!p.Expired(clock))
+                _clean.AddCircle(Position(p.center.x, p.center.y, p.z), p.radius);
     }
 
     // ---- the hard mode: thresholds, the fall ------------------------------------------------------------------------
@@ -1634,6 +1715,7 @@ private:
         CancelPark();
         _soaks.Clear(me);
         _stainField.Clear(me);
+        _floorPatches.clear();
         _pools.clear();
         _stains.clear();
         _pendingDrinks.clear();
@@ -1696,6 +1778,7 @@ private:
     CharlgaNumbers _numbers;
     std::vector<PoolRec> _pools;
     std::vector<StainRec> _stains;
+    std::map<uint32, FloorPatch> _floorPatches;     // the package's patches in _stainField, by puddle id
     std::vector<PendingDrink> _pendingDrinks;
     std::map<ObjectGuid, uint32> _blood;    // Boar God's Blood per player (the truth)
     std::vector<MechanicHandle> _live;

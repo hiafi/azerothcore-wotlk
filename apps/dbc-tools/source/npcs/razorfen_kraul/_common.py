@@ -151,10 +151,10 @@ SCRIPT_NAMES = {
 # has no heroic body: 301889 Stone Rumbler and 301890 Earthbind Totem (D5), 301898 The Tainted Blood and 301899 Clot
 # (D9).
 HEROIC_PREDICTED: dict[int, int] = {
-    301889: 310800,
-    301890: 310801,
-    301898: 310802,
-    301899: 310803,
+    301889: 310799,
+    301890: 310800,
+    301898: 310801,
+    301899: 310802,
 }
 
 

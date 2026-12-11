@@ -73,7 +73,7 @@ struct boss_the_tainted_blood_rework : public BossAI
 {
     explicit boss_the_tainted_blood_rework(Creature* creature)
         : BossAI(creature, BOSS_TAINTED_BLOOD), _arena(TaintedBloodArena(), LeashOptions(kKey)),
-          _bars("rfk", kKey), _field(Ms(Tune::kPuddleTickMs)), _clean(BOSS_TAINTED_BLOOD)
+          _bars(kLogDungeon, kKey), _field(Ms(Tune::kPuddleTickMs)), _clean(BOSS_TAINTED_BLOOD)
     {
     }
 
@@ -533,6 +533,7 @@ struct npc_rfk_clot : public ScriptedAI
         _ageMs += diff;
         if (!_started)
             Begin();
+        CheckLine(diff);
         _walker.Update(me, diff);
         if (_started && !_arrived && _ageMs >= Tune::kClotSafetyMs)
             Arrive("safety");
@@ -550,6 +551,37 @@ struct npc_rfk_clot : public ScriptedAI
         }
         _started = true;
         _boss = boss->GetGUID();
+        _straight = StraightTo(boss);
+        StartWalk(boss);
+    }
+
+    // R-1-B m5 (rule 91): the line from the Clot to him, cut by the navmesh raycast, reaches him.
+    bool StraightTo(Unit* boss)
+    {
+        float const dist = me->GetExactDist2d(boss);
+        Position const free = me->GetFirstCollisionPosition(dist, me->GetRelativeAngle(boss));
+        return LineReaches(me->GetExactDist2d(free.GetPositionX(), free.GetPositionY()), dist);
+    }
+
+    // Every half second: the crawl stays straight while the line reaches him, and paths when it does not (he may have
+    // been pulled across the room since the shed: the shed bearing was floored from where he stood then).
+    void CheckLine(uint32 diff)
+    {
+        if (!_started || _arrived || !_walker.Active())
+            return;
+        _lineMs += diff;
+        if (_lineMs < Tune::kClotLineCheckMs)
+            return;
+        _lineMs = 0;
+        Unit* boss = ObjectAccessor::GetUnit(*me, _boss);
+        if (!boss || !boss->IsAlive())
+            return;
+        bool const straight = StraightTo(boss);
+        if (straight == _straight)
+            return;
+        _straight = straight;
+        DungeonKit::LogMechanic(kLogDungeon, kKey, "clot-line", straight ? "straight (the line reaches him)"
+            : "pathing (the line to him is cut)");
         StartWalk(boss);
     }
 
@@ -560,7 +592,7 @@ struct npc_rfk_clot : public ScriptedAI
         spec.honorSlows = true;
         spec.reach = Tune::kClotReachYd;
         spec.stuckMs = Tune::kClotStuckMs;
-        spec.ignorePathfinding = true;     // W25: the bearing was floored the whole way, so the line is the way
+        spec.ignorePathfinding = _straight;    // W25: straight only while the raycast reaches him (m5)
         spec.onArrive = [](Creature* walker, WorldObject* /*target*/)
         {
             if (auto* ai = walker && walker->IsAIEnabled ? dynamic_cast<npc_rfk_clot*>(walker->AI()) : nullptr)
@@ -610,8 +642,10 @@ private:
     RazorfenKraulKit::Walker _walker;
     ObjectGuid _boss;
     uint32 _ageMs = 0;
+    uint32 _lineMs = 0;
     bool _started = false;
     bool _arrived = false;
+    bool _straight = false;
 };
 
 // The tainted puddle stalker (301900): an invisible prop that carries a puddle's look (220853). The boss's PuddleField

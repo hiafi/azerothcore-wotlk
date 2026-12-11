@@ -226,6 +226,10 @@ class AlliesDeclarationTest(unittest.TestCase):
             self.assertIn(f"{script}(", SCRIPT.read_text(encoding="utf-8"))
         self.assertEqual(float(self.creatures[RISEN]["DamageModifier"]), 0.0)    # it never fights
         self.assertEqual(float(self.creatures[ABOMINATION]["DamageModifier"]), DT.ABOMINATION_DAMAGE)
+        # R-1-C m2: about 205 a 2.0 s swing, 5% of the 34h:60 tank row 4,110 (live 60/1: damage_base 33.9625, AP 252;
+        # (1.25 x base + AP / 14) x DamageModifier x 2.0 s, lib/heroic_templates.py)
+        swing = (1.25 * 33.9625 + 252 / 14) * DT.ABOMINATION_DAMAGE * 2.0
+        self.assertAlmostEqual(swing / 4110, 0.05, delta=0.002)
         self.assertEqual(int(self.creatures[ABOMINATION]["rank"]), 1)
         patch = self.creatures[PATCH]
         self.assertEqual(patch["ScriptName"], "npc_rfk_plague_patch")
@@ -294,6 +298,10 @@ class AlliesDeclarationTest(unittest.TestCase):
         self.assertEqual(int(_effect(use)["implicit_target_a"]), TARGET_UNIT_TARGET_ANY)
         self.assertEqual(int(use["cast_time_ms"]), 0)
         self.assertIn("RegisterSpellScript(spell_rfk_vial_of_tainted_blood)", SCRIPT.read_text(encoding="utf-8"))
+        # R-1-C M1: handed over from outside her heroic aggro (12 yd, no bounding radii), with room for the ramp
+        self.assertEqual(float(use["range_yards"]), DT.VIAL_RANGE_YD)
+        self.assertGreaterEqual(DT.VIAL_RANGE_YD, 30.0)
+        self.assertGreater(DT.VIAL_RANGE_YD, 2 * _common().BOSS_DETECTION_RANGE)
 
 
 class TriggerVialTest(unittest.TestCase):

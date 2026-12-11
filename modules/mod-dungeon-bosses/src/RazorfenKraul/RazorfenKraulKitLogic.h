@@ -23,6 +23,7 @@
 #include "DungeonKitLogic.h"
 #include "DungeonKitMath.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -78,6 +79,52 @@ namespace RazorfenKraulKit
         if (!floorZ || std::fabs(*floorZ - moverZ) > maxStepYd)
             return moverZ;
         return *floorZ;
+    }
+
+    // R-1-A m2: one downward search from the higher of the mover and the aim (the map height query looks only a few
+    // yd above its origin) misses ground more than about 5 yd above both, the end of a 40 yd overrun up a slope. The
+    // engine searches from each of these origins, lowest first: that z, then kLaneFloorMaxStepYd / 2 and
+    // kLaneFloorMaxStepYd above it.
+    std::size_t constexpr kLaneFloorSearches = 3;
+
+    inline std::array<float, kLaneFloorSearches> LaneFloorSearchZs(float moverZ, float aimZ)
+    {
+        float const base = LaneFloorSearchZ(moverZ, aimZ);
+        return { base, base + kLaneFloorMaxStepYd / 2.f, base + kLaneFloorMaxStepYd };
+    }
+
+    // The z the slope from the mover to the aim gives at the lane's end (`length` from the mover; the aim at
+    // `aimDist`), held within kLaneFloorMaxStepYd of the mover. A flat or very short aim: the aim's z.
+    inline float LaneExpectedEndZ(float moverZ, float aimZ, float aimDist, float length)
+    {
+        float const z = aimDist < 0.5f ? aimZ : moverZ + (aimZ - moverZ) * (length / aimDist);
+        return std::clamp(z, moverZ - kLaneFloorMaxStepYd, moverZ + kLaneFloorMaxStepYd);
+    }
+
+    // Of the floors the searches found, the one nearest `expectedZ` within the mover's step band (LaneEndZ's rule);
+    // none: the mover's z.
+    inline float LaneEndZPick(float moverZ, float expectedZ,
+        std::array<std::optional<float>, kLaneFloorSearches> const& floors, float maxStepYd = kLaneFloorMaxStepYd)
+    {
+        std::optional<float> best;
+        for (std::optional<float> const& f : floors)
+        {
+            if (!f || std::fabs(*f - moverZ) > maxStepYd)
+                continue;
+            if (!best || std::fabs(*f - expectedZ) < std::fabs(*best - expectedZ))
+                best = f;
+        }
+        return LaneEndZ(moverZ, best, maxStepYd);
+    }
+
+    // R-1-A m2: the drawn lane sits at the mover's z, and the registry's default band (6 yd) misses a player on the
+    // slope above or below it. The band covers the run's rise or fall plus kLaneZSlackYd, never under the default.
+    float constexpr kLaneDefaultZBandYd = 6.f;     // BossMechanics::kDefaultZToleranceYd (MechanicSearch.h)
+    float constexpr kLaneZSlackYd = 3.f;
+
+    inline float LaneZTolerance(float z, float endZ)
+    {
+        return std::max(kLaneDefaultZBandYd, std::fabs(endZ - z) + kLaneZSlackYd);
     }
 
     // The lane from `from` through `aim`, `overrun` past it, clipped to `room` (nullptr: none) with `inset`, then cut

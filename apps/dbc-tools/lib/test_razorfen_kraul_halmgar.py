@@ -13,7 +13,9 @@ Checks:
   - the looks are instant DUMMY self visuals with V's ids;
   - his binding (the S0 stub's one creature_template_columns call, unchanged) and the two adds' rows: the header's
     health on the level 27 warrior base 800, the script names the C++ registers, the elemental and totem types, the
-    boss immunity set on the Rumbler, no loot and no XP, the stock displays.
+    boss immunity set on the Rumbler, no loot and no XP, the stock displays;
+  - F-1d (R-1-B n2): the hand rev rev_earthcaller_halmgar_razorfen_kraul.sql takes his spawn's wander off (one UPDATE
+    by guid and id, no INSERT, no move).
 
 Run directly:
 
@@ -43,6 +45,7 @@ HEADER = MODULE_DIR / "RazorfenKraulRework.h"
 SCRIPT = MODULE_DIR / "boss_earthcaller_halmgar_rework.cpp"
 PACKAGE = TOOL_ROOT / "source" / "npcs" / "razorfen_kraul"
 VISUALS = PACKAGE / "_visuals.py"
+REV = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_earthcaller_halmgar_razorfen_kraul.sql"
 
 SLICE = range(220650, 220670)
 (BOLT, BOLT_HIT, TOTEM_LAND, SLOW, SLOW_HEROIC, WINDUP, WINDUP_HEROIC, WINDUP_SECOND, SLAM_HIT, SUMMON, SLAM_LOOK,
@@ -247,6 +250,15 @@ class HalmgarDeclarationTest(unittest.TestCase):
         # The heroic copy is WP-H's: when the lock or the prediction names it, the row points at it.
         for entry in (RUMBLER, TOTEM):
             self.assertIn("difficulty_entry_1", self.rows[entry])
+
+    def test_the_rev_stops_his_wander(self):
+        sql = REV.read_text(encoding="utf-8")
+        statements = [line for line in sql.splitlines() if line and not line.startswith("--")]
+        self.assertEqual(statements, ["UPDATE `creature` SET `wander_distance` = 0, `MovementType` = 0 "
+                                      "WHERE `id` = 4842 AND `guid` = 1975863;"])
+        self.assertNotIn("INSERT", sql)
+        self.assertTrue(sql.endswith("\n") and "\t" not in sql)
+        self.assertTrue(all(len(line) <= 120 for line in sql.splitlines()))
 
     def test_the_displays(self):
         self.assertEqual(_visual("DISPLAY_RUMBLER"), 9589)

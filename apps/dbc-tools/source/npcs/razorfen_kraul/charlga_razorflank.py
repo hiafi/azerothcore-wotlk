@@ -35,7 +35,7 @@ Blood (Physical) are InterruptFlags 0 and PreventionType 0 and never share the k
   220740  Burning Blood       every 3 s per stack (script hit, Fire)
   220741  Thirst              on her while she walks to a pool (the bots' slow window)
   220742  Bloodstain          heroic: a stain's tick: resolve copy (Nature)
-  220743  Stir the Blood      heroic: the 2 s bar (Physical, must land)
+  220743  Stir the Blood      heroic: the 2 s bar (Physical, must land, SV 8508)
   220744  Stir the Blood      heroic: a stain's splash: resolve copy (Nature)
   220745  Blood Splash        heroic: the splash on a stain's stalker (SV 15253)
   220746-220789 spare.
@@ -144,6 +144,11 @@ _ICON_RENEW = 321                   # Renew 6077
 _ICON_SWOLLEN = 63                  # Enlarge 8212
 _ICON_BLOOD = 2725                  # Blood Boil 48721 (the blood, the burn, the stains, Stir the Blood)
 _ICON_DRINK = 104                   # Drink Potion 3359 (her drink and her walk)
+
+# Stir the Blood's cast look (INT queue, F-1e): the stock Blood Heal 36476's SpellVisualID 8508 (stock Spell.dbc, read
+# 2026-12-10; precast kit 7191 BloodLust_Cast_Hand, cast kit 7278 beastwithin_state_base, impact kit 220
+# BloodyExplosion). Kept here until _visuals.py takes it as CH_STIR_CAST (STAGE-F-1e shared-file request).
+STIR_CAST_VISUAL = 8508
 
 _RAW_BAR = dict(
     AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
@@ -374,8 +379,9 @@ stain_hit_220742 = resolve_copy(
 stir_220743 = _bar(
     SPELL_STIR, 'Stir the Blood', School.NORMAL, STIR_CAST_MS, 'Stirs the spilled blood.',
     f'{_D8}, CH4 (heroic): every 20 s from 15 s, a 2 s bar; a 5 yd registry Zone on every stain (tag 842). Physical '
-    'and must land (InterruptFlags 0, PreventionType 0). No visual constant yet (the splash is 220745).',
-    icon=_ICON_BLOOD, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
+    'and must land (InterruptFlags 0, PreventionType 0). The stock Blood Heal 36476\'s look (SV 8508: red '
+    'Bloodlust hands while she stirs, a bloody burst on her at the landing); the splash on each stain is 220745.',
+    icon=_ICON_BLOOD, visual=STIR_CAST_VISUAL, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
 )
 
 stir_hit_220744 = resolve_copy(
@@ -390,4 +396,3 @@ splash_look_220745 = self_visual(
     f'{_D8}, CH4 (heroic): the splash on a stain\'s stalker as Stir the Blood lands or a flare sets it off '
     '(V CH_SPLASH, SV 15253, the blood rain impact). Visual only.', icon=_ICON_BLOOD, school=School.NATURE,
 )
-

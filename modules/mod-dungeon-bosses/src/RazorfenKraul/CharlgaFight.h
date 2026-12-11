@@ -37,10 +37,16 @@
  *                     the spots come from PoolSpot (nullopt: D8's PickPoolSpot, the fight's CleanSpot, W23: one filter
  *                     per boss). A tainted pool's held Soak is human-only (BM-R1 F59: bots never claim or count it,
  *                     KeepOutIneligible, tag 833); with no human on the map it has none.
+ *   the floor field   rule 85: one dealing PuddleField per boss, D8's. The package's floor hazards live in it too:
+ *                     AddFloorPatch (Plague Bolt's patches; D8 deals each patch's tick, a stain over a patch) and
+ *                     GrowStains (Festering Ground: every stain's radius, marker, tick, Touching and stalker grow).
+ *                     Clean() is rebuilt from every pool and every live puddle at its current radius, so the park,
+ *                     the pool picks and the package's own picks share one filter (rule 89, R-1-C m1).
  *   drinks            whoever drinks (a player by the dwell, Charlga by her drink, a package add by Drink), OnDrink
  *                     runs first: true means the package dealt the drink's effect (D8 skips Boar God's Blood, or
- *                     Swollen + Renew + the yell). Either way D8 then leaves the heroic stain and clears the pool.
- *                     BossSeeks lets the package keep her off a pool.
+ *                     Swollen + Renew + the yell). D8 then leaves the heroic stain and clears the pool; a package
+ *                     add's drink of a tainted pool leaves no stain (the spec names only the Abomination, S:1100;
+ *                     R-1-C m3). BossSeeks lets the package keep her off a pool.
  *   casts             CastAllowed(cast) before each of D8's timed actions (a wave, Chain Bolt, Purity, Stir, her walk
  *                     to a pool): false skips it this tick (asked again next tick). OnChainBolt at the bolt's
  *                     landing: true means the package replaced its damage (Plague Bolt).
@@ -100,6 +106,18 @@ namespace RazorfenKraulCharlga
         bool standing = false;  // a pool that has risen (its held Soak is up); stains: always
     };
 
+    // A package patch in D8's one field (AddFloorPatch).
+    struct FloorPatch
+    {
+        float radius = 0.f;
+        uint32 armMs = 0;
+        uint32 lifeMs = 0;      // 0: the whole fight
+        float pct = 0.f;
+        uint32 spellId = 0;
+        uint32 tag = 0;
+        uint8 school = 0;
+    };
+
     // D8's timed actions, as CastAllowed sees them.
     enum class CharlgaCast : uint8
     {
@@ -149,7 +167,16 @@ namespace RazorfenKraulCharlga
         virtual bool Drink(uint32 id, Unit* drinker) = 0;
         // D8's pool spot picker (the fight's CleanSpot, on the floor of her hall, rules 82, 88); nullopt: none.
         virtual std::optional<Position> PickPoolSpot(float radius) = 0;
+        // The fight's one CleanSpot, rebuilt now from every pool and every live puddle of D8's field (stains at their
+        // grown radius, the package's patches).
         virtual RazorfenKraulKit::CleanSpot& Clean() = 0;
+        // A package patch in D8's field (rule 85): `pct` of the reference row (the tank row on the tank) with `spellId`
+        // and `tag`, each tick to every player inside, no Weakened; a player in a stain as well takes the stain's
+        // hit only. Its marker is the field's. Returns the puddle's id (0: refused).
+        virtual uint32 AddFloorPatch(Position const& at, FloorPatch const& patch) = 0;
+        // Every stain grows by `deltaYd`, at most `capYd` (its marker, tick, Touching, the CleanSpot and its stalker's
+        // scale follow). Returns how many grew.
+        virtual uint32 GrowStains(float deltaYd, float capYd) = 0;
 
         // ---- The fall and the rise (s7 #7 A) ----
         virtual bool Fallen() const = 0;                // the guard fired: she is held at 1 health

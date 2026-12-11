@@ -9,7 +9,8 @@
  *              source/npcs/razorfen_kraul/earthcaller_halmgar.py
  *   Tune       every percent and cadence (rule 24), the teaching ladder and the walk-out sums asserted
  *   SlamStep   one totem's slam on the Rumbler's clock: its bar's start, length and spell, and the circle's warning
- *   Growth     heroic: a slam that lands on a living totem makes the Rumbler 15% bigger and stronger, no cap
+ *   Growth     heroic: a slam that lands on a living totem makes the Rumbler 15% stronger (no design cap; a kill
+ *              resets it, R-1-B Q1 C) and bigger up to a visual cap that keeps its melee reach nominal
  *   Clock      the totem volley's next due time (RB-17: a late beat never starves the next one)
  *
  * The mechanic (S:739-750): every 12 s from 6 s Halmgar sets an Earthbind Totem at a random player's feet (the tank
@@ -111,8 +112,18 @@ namespace RazorfenKraulHalmgar
         inline constexpr std::uint32_t kSlowArmMs = 500;        // the area marker shows, then counts
         inline constexpr std::uint32_t kSlowPulseMs = 3000;     // the totem's look pulse (SV 145)
 
-        // Heroic growth: a slam that lands on a living totem makes the Rumbler 15% bigger and stronger, no cap.
+        // Heroic growth: a slam that lands on a living totem makes the Rumbler 15% stronger, no design cap; a Rumbler
+        // kill resets it (user ruling R-1-B Q1 C, 2026-12-10). Rule 48: the technical ceiling below holds the count
+        // (logged once when reached) so the float and the client never see a runaway number.
         inline constexpr float kGrowPct = 15.f;
+        inline constexpr std::uint32_t kGrowCeiling = 40;       // 1.15^40 is about 268x: far past any live fight
+        // Its look grows with it only up to this multiple of its base scale (R-1-B Q1 C "keep a visual scale cap").
+        // The engine scales the combat reach and the bounding radius with the scale (Creature::SetObjectScale), so
+        // the cap keeps its melee range at the nominal 5 yd: 1.05 x 2.0 + 1.5 + 4/3 = 4.93 yd (static_assert below).
+        inline constexpr float kScaleCapMult = 2.f;
+        inline constexpr float kRumblerCombatReachYd = 1.05f;   // CDI 9589's combat reach (live SELECT, R-1-B M1)
+        inline constexpr float kPlayerCombatReachYd = 1.5f;     // a player's combat reach (the engine's default)
+        inline constexpr float kNominalMeleeYd = 5.f;           // NOMINAL_MELEE_RANGE
 
         // The Rumbler: out of combat, as today (S:735); resummoned 5 s after its own death (S:748).
         inline constexpr std::uint32_t kResummonMs = 5000;
@@ -232,7 +243,8 @@ namespace RazorfenKraulHalmgar
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Growth (heroic): the Rumbler's scale and melee, 15% a slam that landed on a living totem, no cap
+    // Growth (heroic): the Rumbler's melee 15% a slam that landed on a living totem (no design cap, a kill resets it),
+    // its scale up to the visual cap
     // ----------------------------------------------------------------------------------------------------------------
 
     constexpr bool GrowsOnSlam(bool heroic, bool totemAlive)
@@ -240,16 +252,56 @@ namespace RazorfenKraulHalmgar
         return heroic && totemAlive;
     }
 
-    // 1.15 ^ grown (a plain loop: the bound is the run's length, never a cap).
+    // The growth count after one more living-totem slam, held at the technical ceiling (rule 48: logged by the
+    // script when reached, never a design cap).
+    constexpr std::uint32_t GrownAfterSlam(std::uint32_t grown)
+    {
+        return grown >= Tune::kGrowCeiling ? Tune::kGrowCeiling : grown + 1;
+    }
+
+    // The growth after the Rumbler dies (R-1-B Q1 C): a kill resets it, the next Rumbler starts at its base.
+    constexpr std::uint32_t GrownAfterRumblerDeath(std::uint32_t /*grown*/)
+    {
+        return 0;
+    }
+
+    // 1.15 ^ grown: the damage multiplier (a plain loop, held at the technical ceiling).
     constexpr float GrowthMult(std::uint32_t grown)
     {
+        std::uint32_t const n = grown > Tune::kGrowCeiling ? Tune::kGrowCeiling : grown;
         float m = 1.f;
-        for (std::uint32_t i = 0; i < grown; ++i)
+        for (std::uint32_t i = 0; i < n; ++i)
             m *= 1.f + Tune::kGrowPct / 100.f;
         return m;
     }
     static_assert(GrowthMult(0) == 1.f && GrowthMult(1) > 1.149f && GrowthMult(1) < 1.151f, "15% a step");
     static_assert(GrowthMult(2) > GrowthMult(1), "it compounds");
+    static_assert(GrowthMult(Tune::kGrowCeiling + 5) == GrowthMult(Tune::kGrowCeiling), "held at the ceiling");
+
+    // The look: the growth multiple of the base scale, held at the visual cap.
+    constexpr float ScaleMult(std::uint32_t grown)
+    {
+        float const m = GrowthMult(grown);
+        return m < Tune::kScaleCapMult ? m : Tune::kScaleCapMult;
+    }
+
+    // The Rumbler's melee range on a player at a scale multiple (Unit::GetMeleeRange: both reaches + 4/3, at least
+    // the nominal 5 yd).
+    constexpr float RumblerMeleeYd(float scaleMult)
+    {
+        float const range = Tune::kRumblerCombatReachYd * scaleMult + Tune::kPlayerCombatReachYd + 4.f / 3.f;
+        return range > Tune::kNominalMeleeYd ? range : Tune::kNominalMeleeYd;
+    }
+    static_assert(RumblerMeleeYd(Tune::kScaleCapMult) == Tune::kNominalMeleeYd,
+        "the visual cap keeps the Rumbler's melee range at the nominal 5 yd");
+
+    // The main hand's TOTAL_PCT the Rumbler should carry (R-1-B m1): the engine's own factor from the physical
+    // damage-done auras (Unit::UpdateDamagePctDoneMods writes only that) times the growth. The script re-derives it
+    // every tick, so an aura applied or removed never erases the growth and the growth never erases an aura.
+    constexpr float GrownDamageFactor(float auraFactor, std::uint32_t grown)
+    {
+        return auraFactor * GrowthMult(grown);
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // The clock

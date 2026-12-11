@@ -86,6 +86,8 @@ namespace
         CHECK(Near(hard.purityPct, std::max(heroic.purityPct, 70.f)));
         CHECK(Near(hard.stirPct, std::max(heroic.stirPct, 60.f)));
         CHECK(hard.swollenCap == 0);
+        // R-1-C m1: Festering Ground is D8's own stain tick (no zeroing at the rise): at least the stain's 20%
+        CHECK(Near(hard.stainPct, std::max(heroic.stainPct, A::Tune::kFesterPct)) && hard.stainPct >= 20.f);
         CHECK(A::NumbersAtLeast(hard, heroic));
         CHECK(A::NumbersAtLeast(hard, C::NumbersFor(false)));
     }
@@ -229,12 +231,17 @@ namespace
             std::size_t const first = body.find_first_not_of(" \n", brace + 1);
             CHECK(body.compare(first, noAssist.size(), noAssist) == 0);
         }
-        // the kit's pieces: the latch (no local latch), one PuddleField (rule 85), the sets, the Walker
+        // the kit's pieces: the latch (no local latch), the sets, the Walker; rule 85 (R-1-C m1): no field of the
+        // package's own: the patches go into D8's one field and Festering Ground grows D8's stains, so D8's park,
+        // Purity's splash and the one CleanSpot see them; the stains' tick is never zeroed
         CHECK(Count(s, "DungeonKit::BarLatch _bars") == 2);
-        CHECK(Count(s, "DungeonKit::PuddleField _field") == 1);
+        CHECK(Count(s, "PuddleField _") == 0 && Count(s, "_field.") == 0);
         CHECK(Count(s, "RazorfenKraulKit::SummonSet _") >= 2);
         CHECK(Count(s, "RazorfenKraulKit::Walker _walker") == 1);
-        CHECK(Count(s, "_field.Grow(boss, f.puddle, Tune::kFesterGrowYd, Tune::kFesterCapYd)") == 1);
+        CHECK(Count(s, "fight.GrowStains(Tune::kFesterGrowYd, Tune::kFesterCapYd)") == 1);
+        CHECK(Count(s, "fight.AddFloorPatch(at, patch)") == 1);
+        CHECK(Count(s, "stainPct = 0") == 0 && Count(s, "RefreshClean") == 0);
+        CHECK(Count(s, "PoolSpot(CharlgaFight& fight") == 0);   // D8's PickPoolSpot sees every hazard itself
         // the flag first in the vial (rule 98), then her drink and the line
         std::size_t const arm = s.find("instance->SetData(DATA_HARD_MODE_ARM, 1);");
         std::size_t const drink = s.find("charlga->CastSpell(charlga, SPELL_VIAL_DRINK_LOOK, true);");

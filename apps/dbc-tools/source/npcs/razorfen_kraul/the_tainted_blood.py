@@ -14,7 +14,7 @@ the two hides and his texts are rev_the_tainted_blood_razorfen_kraul.sql.
   heroic only, one per kill: D8H's item, L's loot row, s7 #36). Heroic: his `difficulty_entry_1` is set once WP-H's
   HEROIC_PREDICTED (or the write run's lock) names it (heroic_entry); until then the row has no link.
 - 301899 Clot: the add he sheds (kill target, 3,000 health on normal: HealthModifier 3.75 on the warrior base 800;
-  heroic 30,000 is WP-H's override). Level 27 warrior, faction 16 and creature type 10 (his kin), no melee
+  heroic 15,000 (R2) is WP-H's override). Level 27 warrior, faction 16 and creature type 10 (his kin), no melee
   (DamageModifier 0), no loot, no gold, no XP, both assist flags (rule 29). npc_rfk_clot (REACT_PASSIVE: it crawls to
   him and never fights). Heroic body: `difficulty_entry_1` = heroic_entry(301899) once predicted (WP-H lists 301899 in
   `extra=` of source/world/dungeons/razorfen_kraul.py).

@@ -362,6 +362,13 @@ namespace RazorfenKraulBlindHunter
     // Haste (BH3)
     // ----------------------------------------------------------------------------------------------------------------
 
+    // BH3 (user ruling R-1-B Q2 B, S:960): a Senses stack comes only from a dive that landed, on heroic. A mover struck
+    // with no dive (too close to need one, no lane, a refused launch, the window's close) adds none.
+    constexpr bool SensesOnStrike(bool heroic, bool dove)
+    {
+        return heroic && dove;
+    }
+
     // The stacks after `landed` more dives, held at the client's counter (the technical ceiling, never a design cap).
     constexpr std::uint32_t HasteStacksAfter(std::uint32_t have, std::uint32_t landed)
     {

@@ -8,10 +8,10 @@ src/RazorfenKraul/RazorfenKraulRework.h); AgathelosLogic.h names the same ids at
 
 - 4422 Agathelos the Raging: WP-S0's binding (boss_binding: boss_agathelos_the_raging_rework, SmartAI off, the s3.6
   normal HealthModifier 87.50 for 70,000, immunity 1977, INSTANCE_BIND with both assist flags, detection 12). Faction
-  16, DamageModifier 1.7 and BaseAttackTime 2000 stay stock (his melee is stock; Rampage hastes it). Heroic 480,000 is
-  WP-H's. His spawn 87486 stays in the pen with its stock patrol (path 874860): the script turns the patrol off when
-  the Ward Keepers' door opens (SetData(1, 0), s7 #14 A) and walks him to the hall center (2081, 1995, s7 #24 A), so
-  no spawn SQL. His stock text group 0 ("%s goes into a frenzy!", type 16) stays: the 25% enrage uses it.
+  16, DamageModifier 1.7 and BaseAttackTime 2000 stay stock (his melee is stock; Rampage hastes it). Heroic 336,000
+  (R3) is WP-H's. His spawn 87486 stays in the pen with its stock patrol (path 874860): the script turns the patrol
+  off when the Ward Keepers' door opens (SetData(1, 0), s7 #14 A) and walks him to the hall center (2081, 1995,
+  s7 #24 A), so no spawn SQL. His stock text group 0 ("%s goes into a frenzy!", type 16) stays: the 25% enrage uses it.
 
 Spells. The hits are script hits (an exact amount, DungeonKit::RefFlatOn: the tank row on the tank, the boss the
 caster), Nature so armor never bends a percent; the bleed is the kit's spell_dungeon_refflat_periodic (Physical, a

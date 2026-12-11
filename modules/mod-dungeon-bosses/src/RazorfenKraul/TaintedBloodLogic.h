@@ -117,6 +117,11 @@ namespace RazorfenKraulTaintedBlood
         inline constexpr std::uint32_t kClotStuckMs = 4000;     // the walk's progress watch (a root: re-aim)
         inline constexpr std::uint32_t kClotSafetyMs = 45000;   // a Clot still alive this long arrives (logged)
         inline constexpr std::uint32_t kClotCorpseMs = 5000;
+        // R-1-B m5 (rule 91, W24, W25): the shed bearing was floored from where he stood, but the tank may hold him
+        // elsewhere since (s7 #23 A), so the straight crawl is re-checked against the navmesh raycast this often; a
+        // line that does not reach him (within the slack) is walked with the pathfinder instead.
+        inline constexpr std::uint32_t kClotLineCheckMs = 500;
+        inline constexpr float kClotLineSlackYd = 1.f;          // rule 91: the lane reaches if it is >= dist - 1
         inline constexpr float kHealPct = 10.f;                 // of his maximum health on arrival
         inline constexpr std::uint32_t kShedRetryMs = 1000;     // no valid bearing: look again
         inline constexpr std::uint32_t kShedGiveUpMs = 30000;   // none for this long: that shed is skipped (logged)
@@ -168,6 +173,13 @@ namespace RazorfenKraulTaintedBlood
         if (crawlMs == 0 || shedYd <= reachYd)
             return 0.f;
         return (shedYd - reachYd) / (static_cast<float>(crawlMs) / 1000.f);
+    }
+
+    // R-1-B m5: whether the straight crawl may stay straight: the raycast's free length reaches the Clot's goal
+    // (rule 91: lane >= dist - 1). A Clot already beside him always may.
+    constexpr bool LineReaches(float rayYd, float distYd)
+    {
+        return distYd <= Tune::kClotLineSlackYd || rayYd >= distYd - Tune::kClotLineSlackYd;
     }
 
     // The bearing of step i (radians, [0, 2pi)).

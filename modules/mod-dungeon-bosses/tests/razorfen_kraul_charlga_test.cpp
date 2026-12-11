@@ -201,6 +201,20 @@ namespace
         CHECK(Count(s, ".SelfTrigger(SPELL_BOAR_GODS_BLOOD, 1)") == 1);
         // the heroic flare sets stains off through the kit's Touching
         CHECK(Count(s, "_stainField.Touching(") == 1);
+        // R-1-C m1, rule 85: the one field holds the stains and D8H's patches; the stains grow in it; the CleanSpot
+        // reads every live puddle at its radius and Clean() rebuilds it; the tick takes a stain over a patch
+        CHECK(Count(s, "_stainField.Grow(me, s.puddle, deltaYd, capYd)") == 1);
+        CHECK(Count(s, "uint32 AddFloorPatch(Position const& at, FloorPatch const& patch) override") == 1);
+        CHECK(Count(s, "_floorPatches[added.id] = patch;") == 1 && Count(s, "_floorPatches.clear();") == 1);
+        CHECK(Count(s, "for (DungeonKit::Puddle const& p : _stainField.All())") == 2);    // the tick and the filter
+        CHECK(Count(s, "_clean.AddCircle(s.at, s.radius)") == 0);
+        {
+            std::size_t const clean = s.find("RazorfenKraulKit::CleanSpot& Clean() override");
+            CHECK(clean != std::string::npos && s.find("RefreshHazards();", clean) < s.find("return _clean;", clean));
+        }
+        // R-1-C m3: a Risen's tainted drink leaves no stain (S:1097-1100)
+        CHECK(Count(s, "AfterDrink(pool, \"add\", !pool.tainted);") == 1);
+        CHECK(Count(s, "if (_heroic && leaveStain)") == 1);
         // the hard mode: the package, its health, the guard, the rise
         CHECK(Count(s, "CreateCharlgaHardMode(*this)") == 1 && Count(s, "Health::kOurNewAllies") == 1);
         CHECK(Count(s, "_guard.Intercept(") == 1 && Count(s, "_guard.Disarm()") >= 2);
@@ -220,7 +234,7 @@ namespace
             "CastAllowed(", "PoolsPerWave(", "PoolTainted(", "PoolSpot(", "OnPoolAdded(", "OnPoolCleared(",
             "OnStainAdded(", "BossSeeks(", "OnDrink(", "OnChainBolt(", "OnFall(", "OnEnd(", "DescribeExtra(",
             "Numbers()", "AddPool(", "AddStain(", "ClearPool(", "Drink(", "PickPoolSpot(", "Rise(", "AddSwollen(",
-            "AddBlood(", "BloodStacks(", "Summon(", "Track(" })
+            "AddBlood(", "BloodStacks(", "Summon(", "Track(", "AddFloorPatch(", "GrowStains(" })
             CHECK(Count(h, name) >= 1);
     }
 }

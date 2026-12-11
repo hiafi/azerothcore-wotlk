@@ -401,15 +401,15 @@ struct boss_blind_hunter_rework : public BossAI
         ObjectGuid const target = _diveTarget;
         _diveTarget.Clear();
         if (!target.IsEmpty())
-            Strike(ObjectAccessor::GetPlayer(me->GetMap(), target), target, "dive");
+            Strike(ObjectAccessor::GetPlayer(me->GetMap(), target), target, "dive", true);
         if (!TryStartDive() && _clock.stage != Stage::Lost)
             ResumeChase();      // no mover left to dive on: back to the tank
     }
 
     // The hit, once per player a Screech: 40% (heroic 70%) of the reference row (the tank row on the tank) as the
-    // spell's base point so the target's own reductions apply, one Weakened, and (heroic) a haste stack for the dive
-    // that landed. A dead or gone player is marked struck and nothing lands.
-    void Strike(Player* player, ObjectGuid guid, char const* why)
+    // spell's base point so the target's own reductions apply, one Weakened, and (heroic) a haste stack only when a
+    // dive landed it (`dove`; R-1-B Q2 B). A dead or gone player is marked struck and nothing lands.
+    void Strike(Player* player, ObjectGuid guid, char const* why, bool dove = false)
     {
         if (!_ledger.Strike(guid.GetRawValue()))
             return;
@@ -426,7 +426,7 @@ struct boss_blind_hunter_rework : public BossAI
             .weakenedPlayers.insert(player->GetGUID());   // the encounter's end takes it off again like a hit's
         ++_strikes;
         uint32 stacks = 0;
-        if (_heroic)
+        if (SensesOnStrike(_heroic, dove))
             stacks = AddSenses();
         Log("strike", Acore::StringFormat("player={} why={} pct={:.0f} damage={} senses={} haste={}%",
             player->GetName(), why, pct, damage, stacks, HastePct(stacks)));

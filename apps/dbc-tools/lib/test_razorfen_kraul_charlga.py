@@ -198,6 +198,13 @@ class CharlgaDeclarationTest(unittest.TestCase):
                                (PURITY_BURN, "CH_PURITY_IMPACT"), (DRINK, "CH_DRINK"), (SWOLLEN, "CH_SWOLLEN"),
                                (RENEW, "CH_RENEW"), (BLOOD, "CH_DRUNK"), (SPLASH_LOOK, "CH_SPLASH")):
             self.assertEqual(_raw(self.spells[spell_id], "SpellVisualID_1"), _visual(name), name)
+        # Stir the Blood's bar (INT queue, F-1e): the stock Blood Heal 36476's look, SV 8508 (stock Spell.dbc)
+        self.assertEqual(_raw(self.spells[STIR], "SpellVisualID_1"), 8508)
+        self.assertIn("STIR_CAST_VISUAL = 8508", DT_FILE.read_text(encoding="utf-8"))
+
+    def test_the_file_ends_with_one_newline(self):
+        text = DT_FILE.read_text(encoding="utf-8")
+        self.assertTrue(text.endswith("\n") and not text.endswith("\n\n"))
 
     def test_renew_is_the_purge_reward(self):
         renew = self.spells[RENEW]

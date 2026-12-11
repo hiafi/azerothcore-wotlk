@@ -201,16 +201,13 @@ struct boss_agathelos_the_raging_rework : public BossAI
         if (id != kAgathelosWalkDataId || !me->IsAlive() || me->IsInCombat() || !instance
             || instance->GetData(DATA_AGATHELOS_WALK) != WALK_PENNED || _walker.Active())
             return;
-        Position stop(kAgathelosStop.x, kAgathelosStop.y, kAgathelosStop.z, kAgathelosStop.o);
-        float const floor = me->GetMapHeight(stop.GetPositionX(), stop.GetPositionY(), stop.GetPositionZ() + 2.f);
-        if (floor > INVALID_HEIGHT && std::fabs(floor - stop.GetPositionZ()) < 3.f)
-            stop.m_positionZ = floor;
+        Position const stop = StopOnFloor(me);
         // The pen patrol (MovementType 2, path 874860) ends for good: the walk's point move sits on the active slot,
         // and when it ends the idle slot must not walk him back into the pen.
         PenPatrolOff("walk");
         RazorfenKraulKit::WalkSpec spec;
         spec.reach = 1.5f;
-        spec.stuckMs = 0;           // the path is 94 yd through the door: no stuck call
+        spec.stuckMs = Tune::kWalkStuckMs;     // 20 s with no progress: placed at the stop (R-1-FW m-2)
         spec.combatMovementOff = false;
         spec.onArrive = [](Creature* walker, WorldObject* /*target*/)
         {
@@ -221,12 +218,37 @@ struct boss_agathelos_the_raging_rework : public BossAI
             DungeonKit::LogMechanic(kLogDungeon, kKey, "walk", Acore::StringFormat("at-stop ({:.1f}, {:.1f}, {:.1f})",
                 walker->GetPositionX(), walker->GetPositionY(), walker->GetPositionZ()));
         };
+        spec.onStuck = [](Creature* walker)
+        {
+            // The walk out of the pen stopped closing on the stop (no path, shoved off it): he is put there, as the
+            // instance does on a reload, so the hall's fight and the DC's wait never hang on the walk.
+            if (!walker || !walker->IsAlive() || walker->IsInCombat())
+                return;
+            Position const at = StopOnFloor(walker);
+            float const from = walker->GetExactDist2d(at.GetPositionX(), at.GetPositionY());
+            walker->NearTeleportTo(at.GetPositionX(), at.GetPositionY(), at.GetPositionZ(), at.GetOrientation());
+            walker->SetHomePosition(at);
+            if (InstanceScript* script = walker->GetInstanceScript())
+                script->SetData(DATA_AGATHELOS_WALK, WALK_AT_STOP);
+            DungeonKit::LogMechanic(kLogDungeon, kKey, "walk", Acore::StringFormat("at-stop (stuck {}s, placed from "
+                "{:.1f} yd)", Tune::kWalkStuckMs / 1000, from));
+        };
         if (!_walker.StartAt(me, stop, spec))
             return;
         me->SetHomePosition(stop);  // an evade on the way out ends at the stop, never in the pen
         instance->SetData(DATA_AGATHELOS_WALK, WALK_WALKING);
         DungeonKit::LogMechanic(kLogDungeon, kKey, "walk", Acore::StringFormat("start to=({:.1f}, {:.1f}, {:.1f})",
             stop.GetPositionX(), stop.GetPositionY(), stop.GetPositionZ()));
+    }
+
+    // His stop with the floor's height under it (the stock walk end's z within 3 yd of the floor).
+    static Position StopOnFloor(Creature const* me)
+    {
+        Position stop(kAgathelosStop.x, kAgathelosStop.y, kAgathelosStop.z, kAgathelosStop.o);
+        float const floor = me->GetMapHeight(stop.GetPositionX(), stop.GetPositionY(), stop.GetPositionZ() + 2.f);
+        if (floor > INVALID_HEIGHT && std::fabs(floor - stop.GetPositionZ()) < 3.f)
+            stop.m_positionZ = floor;
+        return stop;
     }
 
     // Past Penned (walked, or placed at the stop by the instance on a reload) his idle movement is standing still.
@@ -260,12 +282,11 @@ struct boss_agathelos_the_raging_rework : public BossAI
         }
         if (!UpdateVictim())
             return;
+        if (auto r = _bars.Check(me))     // every tick, before the gate (rule 86; R-1-B n4)
+            OnBarEnded(*r);
         _clockMs += diff;
         if (!_arena.Update(me, diff))
             return;     // off his hall, or nobody on it for 10 s: evading
-
-        if (auto r = _bars.Check(me))     // every tick, before the gate (rule 86)
-            OnBarEnded(*r);
 
         TickRage(diff);
         TickSeething(diff);

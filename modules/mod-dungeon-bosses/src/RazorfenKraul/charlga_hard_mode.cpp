@@ -15,9 +15,10 @@
  *                     heroic go into D8's Numbers() at the pull.
  *   npc_rfk_risen_deaths_head    301894: rises 2 s, walks (RazorfenKraulKit::Walker, slows and roots honored) to a
  *                     pool, drinks 2 s (the kit's latch), never fights.
- *   npc_rfk_plagued_abomination  301895: the tank holds it beside her (s7 #30 A); a 2 s cleave bar (40% in an 8 yd
+ *   npc_rfk_plagued_abomination  301895: the tank holds it beside her (s7 #30 A); its melee about 205 a 2.0 s swing
+ *                     (DamageModifier 1.70 on its row, 5% of the 34h:60 tank row), a 2 s cleave bar (40% in an 8 yd
  *                     frontal, the tank's hit on landing) and its 8 yd cloud (5% a second).
- *   npc_rfk_plague_patch          301897: wears a Plague Bolt patch's goo (the package's PuddleField deals the tick).
+ *   npc_rfk_plague_patch          301897: wears a Plague Bolt patch's goo (D8's one field deals the tick, rule 85).
  *   spell_rfk_vial_of_tainted_blood  the trigger vial's use (220790): heroic, out of combat, Charlga alive and out of
  *                     combat, slot 9 not DONE, a human user; it sets the flag first (DATA_HARD_MODE_ARM, rule 98),
  *                     then her drink and "Our new allies will avenge us!". The loot bit is the instance's at the pull.
@@ -547,8 +548,8 @@ private:
     bool _started = false;
 };
 
-// 301897 Plague patch stalker: an invisible prop that wears a Plague Bolt patch's goo (220796); the package's
-// PuddleField draws the marker and deals the tick.
+// 301897 Plague patch stalker: an invisible prop that wears a Plague Bolt patch's goo (220796); D8's one field
+// (CharlgaFight::AddFloorPatch, rule 85) draws the marker and deals the tick.
 struct npc_rfk_plague_patch : public NullCreatureAI
 {
     explicit npc_rfk_plague_patch(Creature* creature) : NullCreatureAI(creature) { }
@@ -581,8 +582,7 @@ class OurNewAllies final : public RazorfenKraulCharlga::CharlgaHardMode
 {
 public:
     explicit OurNewAllies(CharlgaFight& fight)
-        : _map(fight.Boss() ? fight.Boss()->GetMap() : nullptr),
-          _field(Ms(Tune::kPatchTickMs), Tune::kFieldZBandYd)
+        : _map(fight.Boss() ? fight.Boss()->GetMap() : nullptr)
     {
         if (Creature* boss = fight.Boss())
             _boss = boss->GetGUID();
@@ -644,7 +644,7 @@ public:
             BeginCrone(fight);
     }
 
-    void OnUpdate(CharlgaFight& fight, uint32 diff) override
+    void OnUpdate(CharlgaFight& fight, uint32 /*diff*/) override
     {
         Sync(fight);
         if (fight.Fallen())
@@ -654,7 +654,6 @@ public:
             return;
         }
         UpdateDarken(fight);
-        UpdateField(fight, diff);
         if (fight.Stage() == kStageAllies && _now >= _waveAt)
         {
             SpawnWave(fight, "timer");
@@ -681,38 +680,6 @@ public:
         return PoolTaintedAt(fight.Stage(), serial);
     }
 
-    // D8's picker (rules 82, 88) with the package's own patches and grown stains in the same CleanSpot (rule 89).
-    std::optional<Position> PoolSpot(CharlgaFight& fight, float radius) override
-    {
-        if (!_field.Count())
-            return std::nullopt;                // nothing of the package's on the floor: D8's own picker
-        Creature* boss = fight.Boss();
-        if (!boss)
-            return std::nullopt;
-        RefreshClean(fight);
-        Position center = boss->GetPosition();
-        if (!CharlgaHallRegion().Contains(Vec2{ boss->GetPositionX(), boss->GetPositionY() }, boss->GetPositionZ()))
-            center = Position(kCharlgaRampFoot.x, kCharlgaRampFoot.y, kCharlgaRampFoot.z);
-        std::vector<Position> clean;
-        for (Vec2 const c : RazorfenKraulCharlga::PoolRing({ center.GetPositionX(), center.GetPositionY() },
-            frand(0.f, 6.2831853f)))
-        {
-            float const z = boss->GetMap()->GetHeight(boss->GetPhaseMask(), c.x, c.y,
-                RazorfenKraulCharlga::kFloorProbeZ, true, RazorfenKraulCharlga::kFloorProbeDepth);
-            if (!RazorfenKraulCharlga::PoolFloorOk(c.x, c.y, z))
-                continue;
-            Position const spot(c.x, c.y, z);
-            if (fight.Clean().Clean(boss, spot, radius))
-                clean.push_back(spot);
-        }
-        if (clean.empty())
-        {
-            Log(fight, "pool-spot-none", Acore::StringFormat("puddles={}", _field.Count()));
-            return std::nullopt;
-        }
-        return clean[urand(0, uint32(clean.size() - 1))];
-    }
-
     void OnPoolAdded(CharlgaFight& fight, Patch const& pool) override
     {
         if (!pool.tainted)
@@ -726,12 +693,6 @@ public:
     void OnPoolCleared(CharlgaFight& /*fight*/, uint32 poolId, char const* /*why*/) override
     {
         std::erase_if(_darken, [poolId](Darken const& d) { return d.pool == poolId; });
-    }
-
-    void OnStainAdded(CharlgaFight& fight, Patch const& stain) override
-    {
-        if (fight.Stage() == kStageCrone)
-            AddFester(fight, stain);
     }
 
     bool OnDrink(CharlgaFight& fight, Patch const& pool, Drinker who, Unit* drinker) override
@@ -847,7 +808,6 @@ public:
         AbortRisen(fight, won ? "won" : "end");
         if (boss)
         {
-            _field.Clear(boss);
             boss->RemoveAurasDueToSpell(SPELL_PLAGUE_BOLTS);
             for (auto const& ref : boss->GetMap()->GetPlayers())
                 if (Player* player = ref.GetSource())
@@ -857,11 +817,10 @@ public:
                     player->RemoveAurasDueToSpell(SPELL_PLAGUE_BOLT_DOT);
                 }
         }
-        // D8's cleanup despawns every unit Summon() made (its SummonSet); the package's sets only forget them.
+        // D8's cleanup despawns every unit Summon() made (its SummonSet) and clears its one field (the patches and the
+        // grown stains); the package's sets only forget them.
         _risen.Clear();
         _aboms.Clear();
-        _kinds.clear();
-        _fester.clear();
         _darken.clear();
         _ranks.clear();
         Log(fight, "end", Acore::StringFormat("won={} {}", won ? 1 : 0, Describe()));
@@ -889,11 +848,11 @@ public:
     std::string Describe() const override
     {
         return Acore::StringFormat("allies: t={:.1f} fallen={} plague-left={:.1f} tainted={} player-taints={} "
-            "boss-taints={} risen={} pure={} aboms={} patches={} fester={} steps={} fall-swollen={} dots={} "
+            "boss-taints={} risen={} pure={} aboms={} patches={} fester-steps={} fall-swollen={} dots={} "
             "bloats={} rots={}",
             float(_now) / 1000.f, _fallen ? 1 : 0, _plagueUntil > _now ? float(_plagueUntil - _now) / 1000.f : 0.f,
             _taintedPools, _playerTaints, _bossTaints, _risenMade, _risenPure, _abomsMade, _patchesMade,
-            _fester.size(), _festerSteps, _fallSwollen, _dots, _bloats, _rots);
+            _festerSteps, _fallSwollen, _dots, _bloats, _rots);
     }
 
     // ---- `.dbtest kraul allies` ----
@@ -907,9 +866,7 @@ public:
     bool ForceTaintedPool(CharlgaFight& fight)
     {
         Sync(fight);
-        std::optional<Position> spot = PoolSpot(fight, RazorfenKraulCharlga::Tune::kPoolRadiusYd);
-        if (!spot)
-            spot = fight.PickPoolSpot(RazorfenKraulCharlga::Tune::kPoolRadiusYd);
+        std::optional<Position> const spot = fight.PickPoolSpot(RazorfenKraulCharlga::Tune::kPoolRadiusYd);
         return spot && fight.AddPool(*spot, RazorfenKraulCharlga::Tune::kPoolRadiusYd, true) != 0;
     }
 
@@ -923,24 +880,10 @@ public:
     }
 
 private:
-    enum class PuddleKind : uint8
-    {
-        Patch,      // a Plague Bolt patch (stages 1 and 2)
-        Fester,     // a grown stain (stage 3)
-    };
-
     struct Darken
     {
         uint32 pool = 0;
         uint64 at = 0;
-    };
-
-    struct FesterRec
-    {
-        uint32 puddle = 0;
-        uint32 stain = 0;
-        float radius = 0.f;
-        ObjectGuid stalker;
     };
 
     void Sync(CharlgaFight& fight)
@@ -975,7 +918,7 @@ private:
         });
     }
 
-    // ---- the package's PuddleField (rule 85): Plague Bolt patches, stage 3's grown stains ---------------------------
+    // ---- Plague Bolt's patches (rule 85): in D8's one field, which deals their tick -------------------------------
 
     void AddPatch(CharlgaFight& fight, Position const& under)
     {
@@ -984,103 +927,19 @@ private:
             return;
         Position const at(under.GetPositionX(), under.GetPositionY(),
             FloorZ(boss, under.GetPositionX(), under.GetPositionY(), under.GetPositionZ()));
-        DungeonKit::PuddleSpec spec;
-        spec.radius = Tune::kPatchYd;
-        spec.armAfter = Ms(Tune::kPatchArmMs);
-        spec.life = Ms(Tune::kPatchMs);
-        spec.color = BossMechanics::Color::Red;
-        spec.tag = TAG_PLAGUE_PATCH;
-        DungeonKit::PuddleSet::AddResult const added = _field.Add(boss, at, spec);
-        if (!added.id)
+        RazorfenKraulCharlga::FloorPatch patch;
+        patch.radius = Tune::kPatchYd;
+        patch.armMs = Tune::kPatchArmMs;
+        patch.lifeMs = Tune::kPatchMs;
+        patch.pct = Tune::kPatchPct;
+        patch.spellId = SPELL_PATCH_HIT;
+        patch.tag = TAG_PLAGUE_PATCH;
+        patch.school = SPELL_SCHOOL_NATURE;
+        if (!fight.AddFloorPatch(at, patch))
             return;
-        _kinds[added.id] = PuddleKind::Patch;
         ++_patchesMade;
         if (Creature* stalker = fight.Summon(NPC_PATCH, at, Tune::kPatchMs + 500, false))
             stalker->CastSpell(stalker, SPELL_PATCH_LOOK, true);
-    }
-
-    void AddFester(CharlgaFight& fight, Patch const& stain)
-    {
-        Creature* boss = fight.Boss();
-        if (!boss)
-            return;
-        for (FesterRec const& f : _fester)
-            if (f.stain == stain.id)
-                return;
-        DungeonKit::PuddleSpec spec;
-        spec.radius = stain.radius;
-        spec.armAfter = Ms(0);                  // the stain was already there
-        spec.life = Ms(0);
-        spec.color = BossMechanics::Color::Red;
-        spec.tag = TAG_FESTER;
-        DungeonKit::PuddleSet::AddResult const added = _field.Add(boss, stain.at, spec);
-        if (!added.id)
-            return;
-        _kinds[added.id] = PuddleKind::Fester;
-        _fester.push_back({ added.id, stain.id, stain.radius, stain.stalker });
-    }
-
-    // One hit a second for each player inside: a grown stain (20%) over a patch (10%); players only, no Weakened.
-    void UpdateField(CharlgaFight& fight, uint32 diff)
-    {
-        if (!_field.Count())
-            return;
-        Creature* boss = fight.Boss();
-        if (!boss)
-            return;
-        GuidSet fester;
-        GuidSet patch;
-        _field.Update(boss, diff, [&](Player* player, uint32 /*msInside*/)
-        {
-            bool inFester = false;
-            uint64 const clock = _field.ClockMs();
-            for (DungeonKit::Puddle const& p : _field.All())
-            {
-                if (!p.Armed(clock) || p.Expired(clock))
-                    continue;
-                if (std::fabs(player->GetPositionZ() - p.z) > Tune::kFieldZBandYd)
-                    continue;
-                if (player->GetExactDist2d(p.center.x, p.center.y) > p.radius)
-                    continue;
-                auto it = _kinds.find(p.id);
-                if (it != _kinds.end() && it->second == PuddleKind::Fester)
-                {
-                    inFester = true;
-                    break;
-                }
-            }
-            (inFester ? fester : patch).insert(player->GetGUID());
-        });
-        if (!fester.empty())
-            fight.Track(DungeonKit::RegistryHit(boss, fester, HitSpec(Tune::kFesterPct,
-                RazorfenKraulCharlga::SPELL_STAIN_HIT, TAG_FESTER, false, SPELL_SCHOOL_NATURE)));
-        if (!patch.empty())
-            fight.Track(DungeonKit::RegistryHit(boss, patch, HitSpec(Tune::kPatchPct, SPELL_PATCH_HIT,
-                TAG_PLAGUE_PATCH, false, SPELL_SCHOOL_NATURE)));
-        if (_kinds.size() > _field.Count() + 16)
-            std::erase_if(_kinds, [this](auto const& kv) { return !_field.Find(kv.first); });
-    }
-
-    // Every hazard of the floor in the fight's one CleanSpot (rule 89): the pools, the stains (grown ones at their
-    // size) and the package's patches.
-    void RefreshClean(CharlgaFight& fight)
-    {
-        RazorfenKraulKit::CleanSpot& clean = fight.Clean();
-        clean.Clear();
-        for (Patch const& p : fight.Pools())
-            clean.AddCircle(p.at, p.radius);
-        for (Patch const& s : fight.Stains())
-        {
-            float r = s.radius;
-            for (FesterRec const& f : _fester)
-                if (f.stain == s.id)
-                    r = std::max(r, f.radius);
-            clean.AddCircle(s.at, r);
-        }
-        uint64 const clock = _field.ClockMs();
-        for (DungeonKit::Puddle const& p : _field.All())
-            if (!p.Expired(clock))
-                clean.AddCircle(Position(p.center.x, p.center.y, p.z), p.radius);
     }
 
     // ---- stage 2: the Risen -----------------------------------------------------------------------------------------
@@ -1092,7 +951,6 @@ private:
         Creature* boss = fight.Boss();
         if (!boss)
             return 0;
-        RefreshClean(fight);
         std::vector<Patch> const pools = fight.Pools();
         std::vector<PoolView> views;
         for (Patch const& p : pools)
@@ -1139,6 +997,7 @@ private:
         std::vector<Vec2> const ring = aroundPool
             ? RisenRing({ near.GetPositionX(), near.GetPositionY() }, frand(0.f, 6.2831853f))
             : RazorfenKraulCharlga::PoolRing({ near.GetPositionX(), near.GetPositionY() }, frand(0.f, 6.2831853f));
+        RazorfenKraulKit::CleanSpot& hazards = fight.Clean();     // rebuilt now: pools, stains, patches (rule 89)
         std::vector<Position> clean;
         for (Vec2 const c : ring)
         {
@@ -1147,7 +1006,7 @@ private:
             if (!RazorfenKraulCharlga::PoolFloorOk(c.x, c.y, z))
                 continue;
             Position const spot(c.x, c.y, z);
-            if (fight.Clean().Clean(boss, spot, Tune::kRisenBodyYd))
+            if (hazards.Clean(boss, spot, Tune::kRisenBodyYd))
                 clean.push_back(spot);
         }
         if (clean.empty())
@@ -1208,14 +1067,11 @@ private:
         fight.SetStage(kStageCrone, "rise");
     }
 
-    // The crone stands: no more pools, the stains take the package's field (they grow), Bloat and Rot start.
+    // The crone stands: no more pools, D8's stains grow (Festering Ground, GrowStains), Bloat and Rot start.
     void BeginCrone(CharlgaFight& fight)
     {
         for (Patch const& p : fight.Pools())
             fight.ClearPool(p.id, "crone");
-        fight.Numbers().stainPct = 0.f;         // the package's field deals the stains' 20% from here
-        for (Patch const& s : fight.Stains())
-            AddFester(fight, s);
         _festerAt = _now + Tune::kFesterEveryMs;
         _bloatAt = _now + Tune::kBloatEveryMs;
         _rotAt = _now + Tune::kRotEveryMs;
@@ -1223,7 +1079,7 @@ private:
             boss->CastSpell(boss, SPELL_CRONE_RISE_LOOK, true);
         fight.Say(TEXT_RISE);
         Log(fight, "crone", Acore::StringFormat("health={} stains={} bloat={:.0f}", Health::kRisenCrone,
-            _fester.size(), BloatPct(_fallSwollen)));
+            fight.Stains().size(), BloatPct(_fallSwollen)));
     }
 
     void UpdateCrone(CharlgaFight& fight)
@@ -1235,20 +1091,14 @@ private:
         {
             _festerAt += Tune::kFesterEveryMs;
             ++_festerSteps;
-            uint32 grown = 0;
-            for (FesterRec& f : _fester)
-            {
-                std::optional<float> const r = _field.Grow(boss, f.puddle, Tune::kFesterGrowYd, Tune::kFesterCapYd);
-                if (!r || *r <= f.radius + 1e-3f)
-                    continue;
-                if (Creature* stalker = ObjectAccessor::GetCreature(*boss, f.stalker))
-                    stalker->SetObjectScale(stalker->GetObjectScale() * *r / std::max(f.radius, 0.1f));
-                f.radius = *r;
-                ++grown;
-            }
+            // Festering Ground grows D8's own stains (R-1-C m1): her park, Purity's splash and every pick see it.
+            uint32 const grown = fight.GrowStains(Tune::kFesterGrowYd, Tune::kFesterCapYd);
+            float radius = 0.f;
+            std::vector<Patch> const stains = fight.Stains();
+            for (Patch const& s : stains)
+                radius = std::max(radius, s.radius);
             Log(fight, "fester", Acore::StringFormat("step={} grown={} stains={} radius={:.1f} cap={:.0f}",
-                _festerSteps, grown, _fester.size(), _fester.empty() ? 0.f : _fester.front().radius,
-                Tune::kFesterCapYd));
+                _festerSteps, grown, stains.size(), radius, Tune::kFesterCapYd));
         }
         if (_now >= _bloatAt)
         {
@@ -1278,9 +1128,6 @@ private:
 
     Map const* _map = nullptr;
     ObjectGuid _boss;
-    DungeonKit::PuddleField _field;
-    std::unordered_map<uint32, PuddleKind> _kinds;
-    std::vector<FesterRec> _fester;
     std::vector<Darken> _darken;
     RazorfenKraulKit::SummonSet _risen;
     RazorfenKraulKit::SummonSet _aboms;

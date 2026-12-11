@@ -236,6 +236,7 @@ namespace DungeonKit
         uint32 tag = 0;
         Arena const* clip = nullptr;            // stop at this arena's walls (the region holding the source)
         float inset = 0.5f;                     // yd short of the wall
+        float zTolerance = 0.f;                 // > 0: the registry hitbox's ZTolerance (0: its default)
         std::optional<BossMechanics::Color> color;
         std::function<void(Unit* hit)> onHit;   // capture guids only, never a Unit*
     };

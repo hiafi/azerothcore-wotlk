@@ -1244,7 +1244,8 @@ reservations:
   # (reuse 1977), MapDifficulty 1015, dungeon_access 137, DungeonEncounter 1164-1169, LFGDungeons 335, quest 90121 and
   # 90122, gossip_menu 5300064+, npc_text 900123+, loot_reference 1700975-1700999 if L declares a pool, drill tags
   # 740-899 (S0 and KT 740-749, D1 750-769, D2 770-779, D3 780-789, D4 790-799, D5 800-809, D6 810-819, D7 820-829, D8
-  # 830-849, D8H 850-859, D9 860-869, spare 870-899). Checked free 2026-12-10, WP-0: see
+  # 830-849, D8H 850-859, D9 860-869, spare 870-899; D8H also posts its live tags 837, 839 and 844 inside D8's block,
+  # CharlgaHardModeLogic.h, no clash: R-1-FW n-2). Checked free 2026-12-10, WP-0: see
   # razorfen-kraul-build.STAGE-WP0-REPORT.md.
   razorfen_kraul:
     spell: {start: 220400, end: 220999}

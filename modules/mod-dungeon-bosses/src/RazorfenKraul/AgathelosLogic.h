@@ -191,6 +191,12 @@ namespace RazorfenKraulAgathelos
         // Nobody to aim at, no clean spot, a bar that did not start: again in 1 s (rule 15).
         inline constexpr std::uint32_t kRetryMs = 1000;
 
+        // The walk to his stop (R-1-FW m-2): no 1 yd of progress toward it this long (a lost path, a shove off it) and
+        // he is placed at the stop and reports AtStop, so the DC's wait for the walk never stalls. The 94 yd walk
+        // through the door closes on the stop at his run speed the whole way, so 20 s still is a stuck walk. The
+        // instance's own placement on a walk timeout (F-1a) is the backstop for a walk that never calls back.
+        inline constexpr std::uint32_t kWalkStuckMs = 20000;
+
         static_assert(kGoreWarnMs >= RazorfenKraulRework::kWarnFloorMs, "Gore's warning is at least 1.5 s");
         static_assert(kSweepWarnMs >= RazorfenKraulRework::kWarnFloorMs, "the Sweep's warning is at least 1.5 s");
         static_assert(kGoreEveryMs > kGoreWarnMs + 2000, "a Gore ends long before the next one");

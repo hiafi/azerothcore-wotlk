@@ -93,9 +93,10 @@ namespace
         double const built = std::ceil(double(kBaseHealthWarrior27) * double(HealthModifier::kTaintedBlood));
         CHECK(std::fabs(built - double(Health::kTaintedBlood.normal)) <= 5.0);
         CHECK(Health::kTaintedBlood.heroic > Health::kTaintedBlood.normal);
-        // the Clot: 3.75 on the warrior base 800 is the spec's 3,000; heroic 30,000 is H's override
+        // the Clot: 3.75 on the warrior base 800 is the spec's 3,000; heroic 15,000 is H's override (the spec's 30,000
+        // halved by the user's rule 20 ruling R2, HANDOFF s10)
         CHECK(std::lround(double(kBaseHealthWarrior27) * 3.75) == long(Health::kClot.normal));
-        CHECK(Health::kClot.normal == 3000 && Health::kClot.heroic == 30000);
+        CHECK(Health::kClot.normal == 3000 && Health::kClot.heroic == 15000);
     }
 
     void TestTextsTagsAndPriorities()
@@ -248,7 +249,19 @@ namespace
         double const heroicDps = double(Health::kClot.heroic) * double(kClotsPerShed.heroic)
             / (double(kCrawlMs) / 1000.0);
         CHECK(std::lround(normalDps) == 300);
-        CHECK(std::lround(heroicDps) == 6000);
+        CHECK(std::lround(heroicDps) == 3000);
+        // R2 (a bot group stops one of the two): the bots' half of the 4,625 group DPS at 0.90 uptime is about 2,081.
+        // One heroic Clot dies in about 7.2 s of the 10 s crawl (2.8 s for the switch); both would take 14.4 s, so
+        // one arrives. The spec's group (4,162 at that uptime) stops both in 7.2 s.
+        double const botDps = 4625.0 * 0.5 * 0.9;
+        double const oneClotS = double(Health::kClot.heroic) / botDps;
+        CHECK(oneClotS > 7.0 && oneClotS < 7.5 && oneClotS < double(kCrawlMs) / 1000.0);
+        CHECK(2.0 * oneClotS > double(kCrawlMs) / 1000.0);
+        CHECK(double(Health::kClot.heroic) * double(kClotsPerShed.heroic) / (4625.0 * 0.9) < 7.5);
+        // R-1-B m5: the straight crawl holds only while the raycast reaches him (rule 91: >= dist - 1).
+        CHECK(TB::LineReaches(13.f, 13.f) && TB::LineReaches(12.1f, 13.f) && !TB::LineReaches(11.9f, 13.f));
+        CHECK(TB::LineReaches(0.f, 1.f) && !TB::LineReaches(0.f, 3.f));
+        CHECK(kClotLineCheckMs == 500 && kClotLineSlackYd == 1.f);
     }
 
     void TestPuddle()
@@ -283,7 +296,10 @@ namespace
         CHECK(Count(text, "std::vector<ObjectGuid>") == 0 && Count(text, "GuidList") == 0);
         CHECK(Count(text, "RazorfenKraulRework::NoAssist(me);") == 2);                      // the boss and the Clot
         CHECK(Count(text, "REACT_PASSIVE") == 2);
-        CHECK(Count(text, "spec.ignorePathfinding = true;") == 1);                          // W25: floored bearings
+        CHECK(Count(text, "spec.ignorePathfinding = _straight;") == 1);                     // W25, R-1-B m5
+        CHECK(Count(text, "GetFirstCollisionPosition(dist, me->GetRelativeAngle(boss))") == 1);
+        CHECK(Count(text, "CheckLine(diff);") == 1 && Count(text, "_straight = StraightTo(boss);") == 1);
+        CHECK(Count(text, "_bars(kLogDungeon, kKey)") == 1 && Count(text, "_bars(\"rfk\"") == 0);     // R-1-B n1
         CHECK(Count(text, "RazorfenKraulKit::Walker _walker;") == 1);
         CHECK(Count(text, "SPELLVALUE_BASE_POINT0") == 1);                                  // the heal's base point
         CHECK(Count(text, "FloorAllTheWay(startZ, floors)") == 1 && Count(text, "PickBearings(") == 1);

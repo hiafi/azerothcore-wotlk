@@ -62,7 +62,8 @@ namespace
         CHECK(kSlot == BOSS_AGATHELOS);
         double const built = std::ceil(double(kBaseHealthWarrior27) * double(HealthModifier::kAgathelos));
         CHECK(std::fabs(built - double(Health::kAgathelos.normal)) <= 5.0);
-        CHECK(Health::kAgathelos.normal == 70000 && Health::kAgathelos.heroic == 480000);   // s3.6 (x2.0 on 35,000)
+        // s3.6 (x2.0 on 35,000); heroic 480,000 cut 30% to 336,000 (user rule 20 ruling R3, HANDOFF s10)
+        CHECK(Health::kAgathelos.normal == 70000 && Health::kAgathelos.heroic == 336000);
         CHECK(MarkSpell(false) == SPELL_AT_LEFT_FOR_DEAD && MarkSpell(true) == SPELL_AT_LEFT_FOR_DEAD_H);
     }
 
@@ -199,16 +200,25 @@ namespace
         CHECK(slow.at.size() == 4);
         for (float p : slow.pct)
             CHECK(Near(p, 30.f));
-        // Heroic at the spec's 115 s (4,625 group DPS; 50% near 57 s, 25% near 86 s), every attack taken: 40, 60, 80.
-        Fight const heroic = Simulate(true, 115, 86, true, 57);
-        CHECK(heroic.pct.size() == 3 && Near(heroic.pct.back(), 80.f));
-        // Heroic at half that throughput (230 s; the bots' about half): the fourth Rampage is 100% (a wipe). Rule 20
-        // gap, a designer question in the D6 report (pinned so a retune shows here).
-        Fight const heroicSlow = Simulate(true, 230, 172, true, 115);
-        CHECK(heroicSlow.pct.size() >= 4 && heroicSlow.pct[3] >= 100.f);
-        // Heroic, nothing taken: the fourth Rampage (100%) near 93 s (the spec: "the fourth wipes, at about 100 sec").
-        Fight const heroicLazy = Simulate(true, 115, 86, false, 57);
-        CHECK(heroicLazy.at.size() >= 4 && heroicLazy.at[3] >= 90 && heroicLazy.at[3] <= 100
+        // Heroic: the fight's length follows the body (R3: 336,000, HANDOFF s10), at 4,625 group DPS and 0.90
+        // uptime; 50% at half of it, the 25% enrage at three quarters.
+        std::uint32_t const heroicS = std::uint32_t(std::lround(double(Health::kAgathelos.heroic) / (4625.0 * 0.9)));
+        CHECK(heroicS == 81);
+        // Every attack taken at the spec's DPS: two Rampages, 40 and 60, the kill before the third.
+        Fight const heroic = Simulate(true, heroicS, heroicS * 3 / 4, true, heroicS / 2);
+        CHECK(heroic.pct.size() == 2 && Near(heroic.pct.back(), 60.f));
+        // Heroic at the bots' half (162 s): every attack taken, the fourth Rampage (100%) still lands near 144 s,
+        // about 17 s before the kill. R3 kept the Rampage as built and cut the body; the break-even is about 57% of
+        // the spec's DPS (a 142 s kill). Pinned so a retune shows here; the F-1d report carries the sum.
+        Fight const heroicSlow = Simulate(true, heroicS * 2, heroicS * 2 * 3 / 4, true, heroicS);
+        CHECK(heroicSlow.pct.size() == 4 && heroicSlow.at[3] >= 140 && heroicSlow.at[3] <= 148
+            && Near(heroicSlow.pct[3], 100.f));
+        Fight const heroicBreakEven = Simulate(true, 142, 106, true, 71);
+        CHECK(heroicBreakEven.pct.size() == 3 && Near(heroicBreakEven.pct.back(), 80.f));
+        // Heroic, nothing taken: the fourth Rampage (100%) near 81 s, as the spec's "the fourth wipes, at about 100
+        // sec" moved up by the shorter fight's earlier enrage.
+        Fight const heroicLazy = Simulate(true, heroicS, heroicS * 3 / 4, false, heroicS / 2);
+        CHECK(heroicLazy.at.size() >= 4 && heroicLazy.at[3] >= 78 && heroicLazy.at[3] <= 81
             && Near(heroicLazy.pct[3], 100.f));
     }
 
@@ -357,9 +367,11 @@ namespace
         CHECK(spec > 85.0 && spec < 95.0);
         double const built = double(Health::kAgathelos.normal) / (433.0 * 0.9);
         CHECK(built > 175.0 && built < 185.0);
-        // Heroic 480,000 at 4,625 and 0.90: about 115 s (S:889).
+        // Heroic 336,000 (R3: the spec's 480,000 less 30%) at 4,625 and 0.90: about 81 s (the spec's 115 s, S:889,
+        // before the cut); the bots' half about 161 s.
         double const heroic = double(Health::kAgathelos.heroic) / (4625.0 * 0.9);
-        CHECK(heroic > 110.0 && heroic < 120.0);
+        CHECK(heroic > 78.0 && heroic < 84.0);
+        CHECK(heroic * 2.0 > 158.0 && heroic * 2.0 < 165.0);
         // Nine attacks in 90 s and four non-tank players on a 25 s mark: a rotation of three covers the Gores.
         CHECK(Tune::kMarkMs < 3 * Tune::kGoreEveryMs);
     }
@@ -384,7 +396,11 @@ namespace
         // the walk: the kit's Walker, the two reports, his home at the stop, the pen patrol off
         CHECK(Count(s, "RazorfenKraulKit::Walker _walker") == 1);
         CHECK(Count(s, "instance->SetData(DATA_AGATHELOS_WALK, WALK_WALKING)") == 1);
-        CHECK(Count(s, "SetData(DATA_AGATHELOS_WALK, WALK_AT_STOP)") == 2);     // arrived; home after an evade
+        CHECK(Count(s, "SetData(DATA_AGATHELOS_WALK, WALK_AT_STOP)") == 3);     // arrived; home; stuck (R-1-FW m-2)
+        CHECK(Count(s, "spec.stuckMs = Tune::kWalkStuckMs;") == 1 && Count(s, "spec.onStuck = ") == 1);
+        CHECK(Count(s, "spec.stuckMs = 0;") == 0 && Tune::kWalkStuckMs == 20000);
+        // R-1-B n4: the bar latch is checked before the arena gate
+        CHECK(s.find("if (auto r = _bars.Check(me))") < s.find("if (!_arena.Update(me, diff))"));
         CHECK(Count(s, "me->SetHomePosition(stop)") == 1 && Count(s, "SetDefaultMovementType(IDLE_MOTION_TYPE)") == 1);
         CHECK(Count(s, "id != kAgathelosWalkDataId") == 1);
         // RB-1: one Cleanup on reset, engage, evade and death
