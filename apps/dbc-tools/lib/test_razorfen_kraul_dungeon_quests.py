@@ -423,12 +423,11 @@ class TestLocks(unittest.TestCase):
         self.assertFalse(names[i + 1].startswith("razorfen_kraul"), names[i + 1])
 
     def test_the_first_id_follows_the_gear(self):
-        """Before the write run: the highest minted id is the gear's last (76592), so the fourteen take 76593 on. After
-        it: the fourteen are the lock's last rfkq_ lines (checked below)."""
+        """The highest minted id below the fourteen is the gear's last (76592), before and after the write run, so the
+        fourteen take 76593 on. A later build minting above them does not change this (R-Q m1)."""
         ids = [int(m.group(1)) for m in re.finditer(r"^(\d+) (\w+) ", ID_LOCK.read_text(encoding="utf-8"), re.M)]
-        minted = _minted()
-        top = max(i for i in ids if i < 80000)
-        self.assertEqual(top, LAST_ID if minted else FIRST_ID - 1)
+        top = max(i for i in ids if i < FIRST_ID)
+        self.assertEqual(top, FIRST_ID - 1)
 
     def test_the_sql_ids_are_consecutive_in_declaration_order(self):
         text = _code(SQL.read_text(encoding="utf-8"))
