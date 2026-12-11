@@ -85,7 +85,7 @@ namespace
         CHECK(Tune::kBoltCastMs == 3000);
         CHECK(Near(Tune::kChainTouchYd, 10.f));
         // Every telegraph meets the warning floor.
-        CHECK(Tune::kSparkCastMs >= kWarningFloorMs && Tune::kBelchCastMs >= kWarningFloorMs);
+        CHECK(Tune::kSparkCastMs >= kWarnFloorMs && Tune::kBelchCastMs >= kWarnFloorMs);
     }
 
     void TestBeats()

@@ -86,8 +86,8 @@ namespace
         CHECK(Near(Tune::kStirYd, 5.f) && Near(Tune::kStirPct.heroic, 50.f));
         CHECK(Tune::kKickPriority.normal == 2 && Tune::kKickPriority.heroic == 3);
         // the warning floor (rule 16)
-        CHECK(Tune::kBoltCastMs >= kWarningFloorMs && Tune::kPurityCastMs >= kWarningFloorMs);
-        CHECK(Tune::kStirCastMs >= kWarningFloorMs && Tune::kDrinkCastMs >= kWarningFloorMs);
+        CHECK(Tune::kBoltCastMs >= kWarnFloorMs && Tune::kPurityCastMs >= kWarnFloorMs);
+        CHECK(Tune::kStirCastMs >= kWarnFloorMs && Tune::kDrinkCastMs >= kWarnFloorMs);
     }
 
     void TestPoolsAndSwollen()
@@ -174,7 +174,7 @@ namespace
             CHECK(own >= 830 && own <= 849);
             CHECK(seen.count(own) == 0);
         }
-        CHECK(kDrillTags.Contains(TAG_POOL) && kDrillTags.Contains(TAG_PURITY_H));
+        CHECK(kDrillTagBlock.Contains(TAG_POOL) && kDrillTagBlock.Contains(TAG_PURITY_H));
     }
 
     void TestSourcePins()

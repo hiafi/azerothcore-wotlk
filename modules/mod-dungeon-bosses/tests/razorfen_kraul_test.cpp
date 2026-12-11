@@ -60,7 +60,9 @@ namespace
             && BOSS_AGATHELOS == 5 && BOSS_HALMGAR == 6 && BOSS_BLIND_HUNTER == 7 && BOSS_TAINTED_BLOOD == 8
             && BOSS_OUR_NEW_ALLIES == 9);
         CHECK(kEncounterNormal[BOSS_CHARLGA] == 443 && kEncounterNormal[BOSS_AGATHELOS] == 883);
-        CHECK(kEncounterHeroic[0] == 1164 && kEncounterHeroic[5] == 1169);
+        CHECK(kEncounterHeroic[BOSS_ROOGUG] == 1165 && kEncounterHeroic[BOSS_AGGEM] == 1166
+            && kEncounterHeroic[BOSS_JARGBA] == 1164 && kEncounterHeroic[BOSS_RAMTUSK] == 1167
+            && kEncounterHeroic[BOSS_CHARLGA] == 1169 && kEncounterHeroic[BOSS_AGATHELOS] == 1168);
         CHECK(kLfgNormal == 16 && kLfgHeroic == 335);
         CHECK(std::string(kInstanceScriptName) == "instance_razorfen_kraul");
         CHECK(std::string(kSaveHeader) == "RFKR");
@@ -114,7 +116,7 @@ namespace
             std::uint32_t(NPC_STONE_RUMBLER), std::uint32_t(NPC_BLOOD_POOL), std::uint32_t(NPC_RISEN_DEATHS_HEAD),
             std::uint32_t(NPC_TAINTED_BLOOD), std::uint32_t(NPC_TAINTED_PUDDLE_STALKER) })
             CHECK(kCreaturesReservation.Contains(npc));
-        CHECK(kDrillTags.Contains(kDrillTagsShared.first) && kDrillTags.Contains(kDrillTagsShared.last));
+        CHECK(kDrillTagBlock.Contains(kDrillTagBlockShared.first) && kDrillTagBlock.Contains(kDrillTagBlockShared.last));
     }
 
     void TestEverySlotReload()

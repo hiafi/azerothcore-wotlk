@@ -267,9 +267,11 @@ class DeclarationTest(unittest.TestCase):
         self.assertIsNotNone(normal)
         self.assertIsNotNone(heroic)
         self.assertEqual(sorted(int(x) for x in normal[1].split(",")), sorted(ENCOUNTERS))
-        # the SET of heroic ids: the header lists them "by slot" (1164 first), the expansion pairs them by
-        # (OrderIndex, Bit, ID) (ENCOUNTERS above); the array is read by no code
+        # the header lists both arrays by slot; the heroic copy of each slot is the one the expansion pairs with its
+        # normal row by (OrderIndex, Bit, ID) (ENCOUNTERS above)
         self.assertEqual(sorted(int(x) for x in heroic[1].split(",")), list(HEROIC_ENCOUNTER_IDS))
+        by_slot = [(int(n), int(h)) for n, h in zip(normal[1].split(","), heroic[1].split(","))]
+        self.assertEqual(by_slot, [(n, ENCOUNTERS[n][0]) for n, _h in by_slot])
         (finder, (normal_entry, _end)), = FINDER.items()
         self.assertEqual(int(re.search(r"kLfgHeroic = (\d+);", text)[1]), finder)
         self.assertEqual(int(re.search(r"kLfgNormal = (\d+);", text)[1]), normal_entry)

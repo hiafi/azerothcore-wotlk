@@ -110,7 +110,7 @@ namespace
     {
         using namespace TB::Tune;
         CHECK(kCurseFirstMs == 5000 && kCurseEveryMs == 20000 && kCurseCastMs == 2000);
-        CHECK(kCurseCastMs >= kWarningFloorMs);                 // the teaching tier: a warning of at least 1.5 s
+        CHECK(kCurseCastMs >= kWarnFloorMs);                 // the teaching tier: a warning of at least 1.5 s
         CHECK(kCurseDurationMs == 120000 && kCursePct == 20);
         CHECK(kCurseEveryMs > kCurseCastMs);                    // the bar is over long before the next one is due
         // the casts in a 2 minute fight: 5, 25, 45, ..., 105 s
@@ -256,7 +256,7 @@ namespace
         using namespace TB::Tune;
         CHECK(kPuddleRadiusYd == 4.f && kPuddleTickPct == 20.f && kPuddleTickMs == 1000);
         CHECK(kPuddleTickHundredths == 2000);
-        CHECK(kPuddleArmMs >= kWarningFloorMs);                 // the marker shows 1.5 s before it counts
+        CHECK(kPuddleArmMs >= kWarnFloorMs);                 // the marker shows 1.5 s before it counts
         CHECK(kPuddleCleanMarginYd > 0.f);
         // a shed spot never lands on a puddle: the CleanSpot circle is radius + margin
         CHECK(kPuddleRadiusYd + kPuddleCleanMarginYd == 5.5f);

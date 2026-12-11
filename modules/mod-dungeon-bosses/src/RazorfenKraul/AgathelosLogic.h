@@ -82,7 +82,7 @@ namespace RazorfenKraulAgathelos
         TAG_AT_SWEEP_BAR    = 815,  // the Sweep bar's latch id
         TAG_AT_SWEEP_SPOT   = 816,  // the live Sweep circle in his CleanSpot filter (a heroic Gore keeps off it)
     };
-    // Named apart from RazorfenKraulRework::kDrillTags (both namespaces are open in the script).
+    // Named apart from RazorfenKraulRework::kDrillTagBlock (both namespaces are open in the script).
     inline constexpr std::uint32_t kAtTagFirst = 810;
     inline constexpr std::uint32_t kAtTagLast = 819;
 
@@ -191,8 +191,8 @@ namespace RazorfenKraulAgathelos
         // Nobody to aim at, no clean spot, a bar that did not start: again in 1 s (rule 15).
         inline constexpr std::uint32_t kRetryMs = 1000;
 
-        static_assert(kGoreWarnMs >= RazorfenKraulRework::kWarningFloorMs, "Gore's warning is at least 1.5 s");
-        static_assert(kSweepWarnMs >= RazorfenKraulRework::kWarningFloorMs, "the Sweep's warning is at least 1.5 s");
+        static_assert(kGoreWarnMs >= RazorfenKraulRework::kWarnFloorMs, "Gore's warning is at least 1.5 s");
+        static_assert(kSweepWarnMs >= RazorfenKraulRework::kWarnFloorMs, "the Sweep's warning is at least 1.5 s");
         static_assert(kGoreEveryMs > kGoreWarnMs + 2000, "a Gore ends long before the next one");
         static_assert(kKnockdownMs <= 2000, "the knockdown is inside the 2 s control limit");
         static_assert(kGoreMinYd - kGoreRadiusYd > kSweepRadiusYd, "a Gore circle never covers the boar's feet");

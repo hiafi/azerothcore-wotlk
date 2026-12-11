@@ -137,8 +137,8 @@ namespace RazorfenKraulHalmgar
         inline constexpr float kPlayerRunYdS = 7.f;             // a player's run speed (the walk-out sum)
 
         // Rule 81 (teaching tier): the normal warning clears the 1.5 s floor; the second bar is a warning too.
-        static_assert(kWindupMs.normal >= RazorfenKraulRework::kWarningFloorMs, "rule 81: the slam's warning");
-        static_assert(kSlamApartMs >= RazorfenKraulRework::kWarningFloorMs, "the second bar is a warning too");
+        static_assert(kWindupMs.normal >= RazorfenKraulRework::kWarnFloorMs, "rule 81: the slam's warning");
+        static_assert(kSlamApartMs >= RazorfenKraulRework::kWarnFloorMs, "the second bar is a warning too");
         static_assert(kBoltEveryMinMs <= kBoltEveryMaxMs && kBoltCastMs <= kBoltEveryMinMs, "the bolt cadence");
         static_assert(kSlowRiderMs >= 2 * kSlowTickMs, "the rider outlasts a tick: no flicker inside the area");
     }

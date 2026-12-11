@@ -113,7 +113,7 @@ namespace RazorfenKraulRamtusk
         char const* drillName;
         bool live;          // a live fight posts it (rule 29)
     };
-    // Named apart from RazorfenKraulRework::kDrillTags (both namespaces are open in the script).
+    // Named apart from RazorfenKraulRework::kDrillTagBlock (both namespaces are open in the script).
     inline constexpr std::array<RamtuskDrillTag, 6> kRamtuskDrillTags{ {
         { TAG_RT_CATCH, "kRfkTagRtCatch", false },
         { TAG_RT_SPEAR, "kRfkTagRtSpear", true },

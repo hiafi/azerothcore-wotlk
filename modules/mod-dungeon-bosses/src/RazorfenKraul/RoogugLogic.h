@@ -164,7 +164,7 @@ namespace RazorfenKraulRoogug
         // switched per cast (F17).
         inline constexpr std::uint32_t kSparkDelayMs = 1000;
         inline constexpr std::uint32_t kSparkCastMs = 3000;
-        static_assert(kSparkCastMs >= RazorfenKraulRework::kWarningFloorMs, "the Spark meets the warning floor");
+        static_assert(kSparkCastMs >= RazorfenKraulRework::kWarnFloorMs, "the Spark meets the warning floor");
         inline constexpr NH<float> kSparkPct{ 40.f, 60.f };
         inline constexpr std::uint8_t kKickPriority = 2;        // normal: the reward (any free interrupter)
         inline constexpr std::uint8_t kKickPriorityChain = 3;   // heroic, a chain of 2 or more would light
@@ -181,7 +181,7 @@ namespace RazorfenKraulRoogug
         inline constexpr float kChainTouchYd = 10.f;
         inline constexpr float kSpreadYd = 10.f;
         inline constexpr std::uint32_t kSpreadLeadMs = 1500;
-        static_assert(kSpreadLeadMs >= RazorfenKraulRework::kWarningFloorMs, "the Spread meets the warning floor");
+        static_assert(kSpreadLeadMs >= RazorfenKraulRework::kWarnFloorMs, "the Spread meets the warning floor");
 
         // Swig at 50%: a 2 s drink, then Fire-Belly for the fight. Heartburn 3% / 5% every 3 s. The Belch first 6 s
         // after the Swig, then every 12 s; the Pours resume 12 s after it, so a Belch always falls between two Pours.
@@ -193,7 +193,7 @@ namespace RazorfenKraulRoogug
         inline constexpr std::uint32_t kPourAfterSwigMs = 12000;
         inline constexpr std::uint32_t kBelchEveryMs = 12000;
         inline constexpr std::uint32_t kBelchCastMs = 2000;
-        static_assert(kBelchCastMs >= RazorfenKraulRework::kWarningFloorMs, "the Belch meets the warning floor");
+        static_assert(kBelchCastMs >= RazorfenKraulRework::kWarnFloorMs, "the Belch meets the warning floor");
         inline constexpr float kBelchAngleDeg = 60.f;
         inline constexpr float kBelchLengthYd = 20.f;
         inline constexpr NH<float> kBelchPct{ 30.f, 50.f };

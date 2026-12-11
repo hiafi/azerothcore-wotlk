@@ -114,7 +114,7 @@ namespace RazorfenKraulBlindHunter
         inline constexpr std::uint32_t kRetryMs = 1000;                     // a refused or locked bar tries again
 
         // Rule 81 (teaching tier): normal warnings at least 1.5 s; a hit at 2 s may carry up to 40%
-        static_assert(kScreechBarMs >= RazorfenKraulRework::kWarningFloorMs, "rule 81: the Screech's warning");
+        static_assert(kScreechBarMs >= RazorfenKraulRework::kWarnFloorMs, "rule 81: the Screech's warning");
         static_assert(kHastePctPerStack == 20, "BH3: 20% haste a stack");
         static_assert(kLostTakenPct == 25.f, "BH2: 25% more damage taken");
         static_assert(kFirstShockMinMs <= kFirstShockMaxMs && kShockMinMs <= kShockMaxMs, "ranges are ordered");

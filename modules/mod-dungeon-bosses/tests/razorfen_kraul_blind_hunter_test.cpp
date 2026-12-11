@@ -93,7 +93,7 @@ namespace
         // The stock Shock (109 to 117, mean 113) is 6.9% of the level 27 non-tank row of 1,644.
         CHECK(std::fabs(113.f / 1644.f * 100.f - Tune::kShockPct(false)) < 0.5f);
         // Rule 81: the bar clears the floor and the normal dive sits on the ladder.
-        CHECK(Tune::kScreechBarMs >= RazorfenKraulRework::kWarningFloorMs);
+        CHECK(Tune::kScreechBarMs >= RazorfenKraulRework::kWarnFloorMs);
         CHECK(LadderMaxPct(1000) == 20.f && LadderMaxPct(1500) == 30.f && LadderMaxPct(2000) == 40.f
             && LadderMaxPct(3000) == 50.f && LadderMaxPct(500) == 0.f);
         CHECK(Tune::kDivePct(false) <= LadderMaxPct(Tune::kScreechBarMs));

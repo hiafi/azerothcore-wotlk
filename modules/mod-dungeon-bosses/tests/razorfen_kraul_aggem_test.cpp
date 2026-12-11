@@ -67,7 +67,7 @@ namespace
         CHECK(kTagFirst == 780 && kTagLast == 789);
         for (std::uint32_t tag : { std::uint32_t(TAG_AG_THORNS), std::uint32_t(TAG_AG_LANE),
             std::uint32_t(TAG_AG_ON_BOAR), std::uint32_t(TAG_AG_SUMMON_BAR) })
-            CHECK(tag >= kTagFirst && tag <= kTagLast && kDrillTags.Contains(tag));
+            CHECK(tag >= kTagFirst && tag <= kTagLast && kDrillTagBlock.Contains(tag));
         CHECK(kTextCount == 4 && YELL_AG_DEATH == 3);
     }
 

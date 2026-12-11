@@ -97,7 +97,7 @@ namespace RazorfenKraulCharlga
         char const* drillName;
         bool live;          // a live fight posts it (rule 29)
     };
-    // Named kCharlgaDrillTags: RazorfenKraulRework.h already has a kDrillTags (the block's IdSlice).
+    // Named kCharlgaDrillTags, apart from the boss headers' kDrillTags arrays (RazorfenKraulRework.h: kDrillTagBlock).
     inline constexpr std::array<DrillTag, 7> kCharlgaDrillTags{ {
         { TAG_POOL, "kRfkTagChPool", true },
         { TAG_PURITY, "kRfkTagChPurity", true },
@@ -184,7 +184,7 @@ namespace RazorfenKraulCharlga
         inline constexpr float kWalkReachYd = 2.f;
         inline constexpr std::uint32_t kWalkStuckMs = 6000;     // a Chain Bolt and a Purity back to back is 5.5 s
         inline constexpr std::uint32_t kDrinkCastMs = 2000;
-        static_assert(kDrinkCastMs >= RazorfenKraulRework::kWarningFloorMs, "the drink meets the warning floor");
+        static_assert(kDrinkCastMs >= RazorfenKraulRework::kWarnFloorMs, "the drink meets the warning floor");
 
         // Swollen (her drink): +10% damage and size a stack for the fight, one more Chain Bolt jump every 2 stacks;
         // capped at 5 on normal, no cap on heroic (0). Renew 5% / 8% of her maximum health over 10 s, a tick every 2 s.
@@ -206,7 +206,7 @@ namespace RazorfenKraulCharlga
         // every 10 s from 6 s; 20% / 40% to the target, then up to 2 jumps (more with Swollen) to the nearest players
         // within 8 yd of it for 20% / 40% and Weakened. Kickable: the reward (priority 2; heroic 3).
         inline constexpr std::uint32_t kBoltCastMs = 2500;
-        static_assert(kBoltCastMs >= RazorfenKraulRework::kWarningFloorMs, "Chain Bolt meets the warning floor");
+        static_assert(kBoltCastMs >= RazorfenKraulRework::kWarnFloorMs, "Chain Bolt meets the warning floor");
         inline constexpr std::uint32_t kBoltFirstMs = 6000;
         inline constexpr std::uint32_t kBoltEveryMs = 10000;
         inline constexpr NH<float> kBoltPct{ 20.f, 40.f };
@@ -220,7 +220,7 @@ namespace RazorfenKraulCharlga
         inline constexpr std::uint32_t kPurityFirstMs = 20000;
         inline constexpr std::uint32_t kPurityEveryMs = 25000;
         inline constexpr std::uint32_t kPurityCastMs = 3000;
-        static_assert(kPurityCastMs >= RazorfenKraulRework::kWarningFloorMs, "Purity meets the warning floor");
+        static_assert(kPurityCastMs >= RazorfenKraulRework::kWarnFloorMs, "Purity meets the warning floor");
         inline constexpr std::uint32_t kPurityRetryMs = 5000;
         inline constexpr float kPurityYd = 6.f;
         inline constexpr NH<float> kPurityPct{ 30.f, 60.f };
@@ -236,7 +236,7 @@ namespace RazorfenKraulCharlga
         inline constexpr std::uint32_t kStirFirstMs = 15000;
         inline constexpr std::uint32_t kStirEveryMs = 20000;
         inline constexpr std::uint32_t kStirCastMs = 2000;
-        static_assert(kStirCastMs >= RazorfenKraulRework::kWarningFloorMs, "Stir the Blood meets the warning floor");
+        static_assert(kStirCastMs >= RazorfenKraulRework::kWarnFloorMs, "Stir the Blood meets the warning floor");
         inline constexpr std::uint32_t kStirRetryMs = 5000;
         inline constexpr float kStirYd = 5.f;
         inline constexpr NH<float> kStirPct{ 0.f, 50.f };

@@ -88,11 +88,13 @@ namespace RazorfenKraulRework
         "roogug", "aggem", "jargba", "ramtusk", "charlga", "agathelos", "halmgar", "hunter", "tainted", "allies",
     } };
 
-    // The DungeonEncounter rows by slot (FACTS-STOCK 4): normal stock; heroic WP-H's copies 1164 to 1169 in slot order.
+    // The DungeonEncounter rows by slot (FACTS-STOCK 4): normal stock; heroic WP-H's copies 1164 to 1169, paired with
+    // the normal rows by (OrderIndex, Bit, ID), so by slot: Roogug 1165, Aggem 1166, Jargba 1164 (OrderIndex -1000),
+    // Ramtusk 1167, Charlga 1169, Agathelos 1168 (DT test_razorfen_kraul_heroic pins the pairing).
     inline std::array<std::uint32_t, kEncounterBossCount> constexpr kEncounterNormal{ {
         438, 439, 440, 441, 443, 883 } };
     inline std::array<std::uint32_t, kEncounterBossCount> constexpr kEncounterHeroic{ {
-        1164, 1165, 1166, 1167, 1168, 1169 } };
+        1165, 1166, 1164, 1167, 1169, 1168 } };
     std::uint32_t constexpr kLfgNormal = 16;    // its final encounter 443 (Charlga)
     std::uint32_t constexpr kLfgHeroic = 335;   // WP-H's copy
     std::uint32_t constexpr kMapDifficultyHeroic = 1015;
@@ -237,8 +239,8 @@ namespace RazorfenKraulRework
     IdSlice constexpr kCreaturesReservation{ 301870, 301919 };
     IdSlice constexpr kGameObjectsReservation{ 301570, 301579 };
     IdSlice constexpr kSpellVisualsReservation{ 94080, 94109 };     // WP V
-    IdSlice constexpr kDrillTags{ 740, 899 };
-    IdSlice constexpr kDrillTagsShared{ 740, 749 };                 // S0 / KT
+    IdSlice constexpr kDrillTagBlock{ 740, 899 };                   // the drill tag block (boss headers own kDrillTags)
+    IdSlice constexpr kDrillTagBlockShared{ 740, 749 };             // S0 / KT
 
     // The S0 rev's immunity sets (s7 #8 A): every boss and the Tainted Blood 1977 (Wailing Caverns' boss set); Charlga
     // 1978 = 1977 without SNARE (mechanic 11): her Out-drink Her slow must land.
@@ -618,7 +620,7 @@ namespace RazorfenKraulRework
     }
 
     // The shortest warning a telegraph gets (rule 7).
-    std::uint32_t constexpr kWarningFloorMs = 1500;
+    std::uint32_t constexpr kWarnFloorMs = 1500;
 
     // ----------------------------------------------------------------------------------------------------------------
     // The save string (section 3.2 item 1): "R F K R <10 states> <extras>". The stock script saved nothing, so an
@@ -713,7 +715,9 @@ namespace RazorfenKraulRework
     }
 
     // The boss files whose `struct boss_` AIs call NoAssist first in UpdateAI (rule 29; tests/razorfen_kraul_test).
-    // The hard mode package (charlga_hard_mode.cpp) has no AI of its own (D8H runs inside Charlga's).
+    // The hard mode package (charlga_hard_mode.cpp) is not listed: no `struct boss_` (D8H runs inside Charlga's AI);
+    // its two combat adds (npc_rfk_risen_deaths_head, npc_rfk_plagued_abomination) call NoAssist first, pinned by
+    // tests/razorfen_kraul_charlga_hard_mode_test.cpp.
     inline std::array<char const*, 9> constexpr kBossFiles{ {
         "boss_roogug_rework.cpp", "boss_aggem_thorncurse_rework.cpp", "boss_death_speaker_jargba_rework.cpp",
         "boss_overlord_ramtusk_rework.cpp", "boss_charlga_razorflank_rework.cpp",

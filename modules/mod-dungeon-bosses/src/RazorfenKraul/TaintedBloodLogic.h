@@ -132,8 +132,8 @@ namespace RazorfenKraulTaintedBlood
     }
 
     // The 1.5 s warning floor (rule 7, the teaching tier): the cast bar and the puddle's arming never undercut it.
-    static_assert(Tune::kCurseCastMs >= RazorfenKraulRework::kWarningFloorMs);
-    static_assert(Tune::kPuddleArmMs >= RazorfenKraulRework::kWarningFloorMs);
+    static_assert(Tune::kCurseCastMs >= RazorfenKraulRework::kWarnFloorMs);
+    static_assert(Tune::kPuddleArmMs >= RazorfenKraulRework::kWarnFloorMs);
     static_assert(Tune::kBearingCount * Tune::kBearingStepDeg == 360.f);
     static_assert(Tune::kShedAtPct.size() == Tune::kShedCount);
     static_assert(Tune::kPuddleTickHundredths == Tune::kPuddleTickPct * 100.f);

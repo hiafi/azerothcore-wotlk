@@ -135,7 +135,7 @@ namespace
             ++points;
         }
         CHECK(points >= A::Tune::kRisenSpawnBearings);
-        CHECK(A::Tune::kRisenDrinkMs >= kWarningFloorMs && A::Tune::kCleaveCastMs >= kWarningFloorMs);
+        CHECK(A::Tune::kRisenDrinkMs >= kWarnFloorMs && A::Tune::kCleaveCastMs >= kWarnFloorMs);
     }
 
     void TestCrone()
@@ -194,7 +194,7 @@ namespace
         std::set<std::uint32_t> seen;
         for (C::DrillTag const& t : A::kAlliesDrillTags)
         {
-            CHECK(kDrillTags.Contains(t.tag));
+            CHECK(kDrillTagBlock.Contains(t.tag));
             CHECK(t.tag >= 850 && t.tag <= 859);
             CHECK(seen.insert(t.tag).second);
         }

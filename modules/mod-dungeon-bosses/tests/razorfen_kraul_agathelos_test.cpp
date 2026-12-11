@@ -75,7 +75,7 @@ namespace
         for (std::uint32_t tag : { std::uint32_t(TAG_AT_GORE), std::uint32_t(TAG_AT_SWEEP),
             std::uint32_t(TAG_AT_GORE_H), std::uint32_t(TAG_AT_SWEEP_H), std::uint32_t(TAG_AT_GORE_BAR),
             std::uint32_t(TAG_AT_SWEEP_BAR), std::uint32_t(TAG_AT_SWEEP_SPOT) })
-            CHECK(tag >= kAtTagFirst && tag <= kAtTagLast && kDrillTags.Contains(tag));
+            CHECK(tag >= kAtTagFirst && tag <= kAtTagLast && kDrillTagBlock.Contains(tag));
         // the same numbers in BM's drill (read when the BM tree sits beside this module)
         std::filesystem::path const drill =
             ModuleDir().parent_path() / "mod-boss-mechanics" / "src" / "MechanicDrill.h";

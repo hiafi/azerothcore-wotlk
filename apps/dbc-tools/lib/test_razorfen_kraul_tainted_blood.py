@@ -198,7 +198,7 @@ class TaintedBloodDeclarationTest(unittest.TestCase):
         self.assertEqual(int(s["school"]), SCHOOL_SHADOW)
         self.assertEqual(int(s["dispel"]), DISPEL_CURSE)
         self.assertEqual(int(s["cast_time_ms"]), int(_header_number("kCurseCastMs")))
-        self.assertGreaterEqual(int(s["cast_time_ms"]), int(_shared_number("kWarningFloorMs")))
+        self.assertGreaterEqual(int(s["cast_time_ms"]), int(_shared_number("kWarnFloorMs")))
         self.assertEqual(int(s["duration_ms"]), int(_header_number("kCurseDurationMs")))
         e = _effect(s)
         self.assertEqual(int(e["apply_aura"]), AURA_MOD_DAMAGE_PERCENT_TAKEN)

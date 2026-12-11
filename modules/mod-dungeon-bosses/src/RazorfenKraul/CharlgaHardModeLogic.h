@@ -89,7 +89,7 @@ namespace RazorfenKraulAllies
     };
 
     // The same numbers for the same mechanics as drill row 11 (rule 29). Named apart from RazorfenKraulRework.h's
-    // kDrillTags (the block) so a file using both namespaces never sees a clash.
+    // kDrillTagBlock (the IdSlice) so a file using both namespaces never sees a clash.
     inline constexpr std::array<RazorfenKraulCharlga::DrillTag, 3> kAlliesDrillTags{ {
         { TAG_HM_ABOM, "kRfkTagHmAbom", false },
         { TAG_HM_CLOUD, "kRfkTagHmCloud", true },
@@ -148,7 +148,7 @@ namespace RazorfenKraulAllies
         inline constexpr std::uint32_t kRisenStuckMs = 4000;
         inline constexpr std::uint32_t kRisenRepickMs = 1000;
         inline constexpr std::uint32_t kRisenDrinkMs = 2000;
-        static_assert(kRisenDrinkMs >= RazorfenKraulRework::kWarningFloorMs, "the Risen's drink meets the floor");
+        static_assert(kRisenDrinkMs >= RazorfenKraulRework::kWarnFloorMs, "the Risen's drink meets the floor");
         inline constexpr float kRisenBurstYd = 8.f;
         inline constexpr float kRisenBurstPct = 30.f;
         inline constexpr float kRisenSpawnMinYd = 14.f;         // from the pool it will drink (the drill's 16 yd)
@@ -161,7 +161,7 @@ namespace RazorfenKraulAllies
         inline constexpr std::uint32_t kCleaveFirstMs = 5000;
         inline constexpr std::uint32_t kCleaveEveryMs = 8000;
         inline constexpr std::uint32_t kCleaveCastMs = 2000;
-        static_assert(kCleaveCastMs >= RazorfenKraulRework::kWarningFloorMs, "the cleave meets the warning floor");
+        static_assert(kCleaveCastMs >= RazorfenKraulRework::kWarnFloorMs, "the cleave meets the warning floor");
         inline constexpr float kCleaveYd = 8.f;
         inline constexpr float kCleaveDeg = 90.f;
         inline constexpr float kCleavePct = 40.f;

@@ -75,7 +75,7 @@ namespace
         std::set<std::uint32_t> const tags{ TAG_AFFLICT_DRILL, TAG_TOTEM_DRILL, TAG_SLAM, TAG_SLOW_AREA, TAG_BOLT };
         CHECK(tags.size() == 5);
         for (std::uint32_t tag : tags)
-            CHECK(tag >= 800 && tag <= 809 && RazorfenKraulRework::kDrillTags.Contains(tag));
+            CHECK(tag >= 800 && tag <= 809 && RazorfenKraulRework::kDrillTagBlock.Contains(tag));
         CHECK(TAG_SLAM == 802 && TAG_AFFLICT_DRILL == 800 && TAG_TOTEM_DRILL == 801);
         // The slot, the name and the key S0 bound.
         CHECK(std::string(RazorfenKraulRework::kBossKeys[BOSS_HALMGAR]) == "halmgar");
@@ -102,8 +102,8 @@ namespace
         CHECK(Tune::kBoltEveryMinMs == 3000 && Tune::kBoltEveryMaxMs == 3500 && Tune::kBoltCastMs == 3000);
         CHECK(Tune::kBoltPct(false) == 5.f && Tune::kBoltPct(true) == 8.f);
         // Rule 81: the warnings clear the 1.5 s floor; the normal slam is on the ladder; both heroic bars are warnings.
-        CHECK(Tune::kWindupMs(false) >= RazorfenKraulRework::kWarningFloorMs);
-        CHECK(Tune::kSlamApartMs >= RazorfenKraulRework::kWarningFloorMs);
+        CHECK(Tune::kWindupMs(false) >= RazorfenKraulRework::kWarnFloorMs);
+        CHECK(Tune::kSlamApartMs >= RazorfenKraulRework::kWarnFloorMs);
         CHECK(LadderMaxPct(1000) == 20.f && LadderMaxPct(1500) == 30.f && LadderMaxPct(2000) == 40.f
             && LadderMaxPct(3000) == 50.f && LadderMaxPct(500) == 0.f);
         CHECK(Tune::kSlamPct(false) <= LadderMaxPct(Tune::kWindupMs(false)));
