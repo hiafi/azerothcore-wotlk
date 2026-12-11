@@ -37,7 +37,7 @@ player steps out. Texts carry no number (rule 99).
   220656  Ground Slam        heroic, the first slam: 4 s (s7 #21 A: the 70% walk-out is 3.8 s, a 3 s bar would not do)
   220657  Ground Slam        heroic, the second slam: a 2 s bar that starts when the first lands (slammed 2 s apart)
   220658  Ground Slam        the slam's hit: 40% (heroic 60%) and Weakened to everyone in the 8 yd circle (Physical)
-  220659  Summon Earth Rumbler  the Rumbler called up (SV 1643), cast by Halmgar on himself; the summon is the script's
+  220659  Summon Stone Rumbler  the Rumbler called up (SV 1643), cast by Halmgar on himself; the summon is the script's
   220660  Ground Slam        the impact on the totem's spot (SV 94051, Wailing Caverns' Ground Slam copy), by the totem
   220661  Earthbind          the slow area's pulse (SV 145), by the totem on itself every 3 s
   220662-220669 spare.
@@ -261,7 +261,7 @@ slam_look_220660 = self_visual(
 # --- the Rumbler called up -------------------------------------------------------------------------------------------
 
 summon_rumbler_220659 = self_visual(
-    SUMMON_RUMBLER, 'Summon Earth Rumbler', HA_RESUMMON,
+    SUMMON_RUMBLER, 'Summon Stone Rumbler', HA_RESUMMON,
     f'{_D5}: the look of the Rumbler called up (V HA_RESUMMON, SV 1643), cast by Halmgar on himself, triggered, out of '
     'combat and again 5 s after the Rumbler\'s death. The summon itself is the script\'s (SummonCreature 301889): a '
     'copy of 8270\'s effect would need a summon properties row of its own.',

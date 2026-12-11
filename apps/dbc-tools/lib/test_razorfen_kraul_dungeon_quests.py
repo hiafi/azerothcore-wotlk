@@ -236,7 +236,10 @@ class TestSql(unittest.TestCase):
         self.assertIn(f"DELETE FROM `waypoints` WHERE `entry` = {WILLIX}", self.stmts)
         cond = self._one("DELETE FROM `conditions`", f"`SourceEntry` = {WILLIX}")
         self.assertIn("`SourceTypeOrReferenceId` = 22", cond)
-        self.assertNotRegex(self.code, r"`creature_text`", "his lines stay")
+        texts = [st for st in self.stmts if "`creature_text`" in st]
+        self.assertEqual(len(texts), 1, "his lines stay but the start line (user text approval 2026-12-11)")
+        self.assertIn("WHERE `CreatureID` = 4508 AND `GroupID` = 0 AND `ID` = 0", texts[0])
+        self.assertIn("`BroadcastTextId` = 0", texts[0])
 
     def test_the_text_updates_are_guarded_on_the_stock_text(self):
         for quest in (1142, 1109, 1221, 1144):

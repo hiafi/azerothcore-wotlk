@@ -245,13 +245,18 @@ UPDATE `quest_template` SET `LogDescription` = 'Keep Willix the Importer alive w
 
 -- His SmartAI (rows 0-19: the escort on path 4508, faction 113, the ambush summons of 4514 and his lines), the
 -- condition on its row 19 (SourceType 22 SMART_EVENT, group 19 = row id + 1: "Raging agamar must invoke event") and
--- path 4508 (47 rows of `waypoints`, read only by that escort). His creature_text (groups 0-10) stays: the defense
--- speaks groups 0, 2 and 9. The conditions with SourceType 14/15 and group 4508 belong to an unrelated gossip menu 4508
--- and stay.
+-- path 4508 (47 rows of `waypoints`, read only by that escort). His creature_text (groups 0-10) stays (group 0
+-- rewritten below): the defense speaks groups 0, 2 and 9. The conditions with SourceType 14/15 and group 4508 belong
+-- to an unrelated gossip menu 4508 and stay.
 DELETE FROM `smart_scripts` WHERE `entryorguid` = 4508 AND `source_type` = 0;
 DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` = 19 AND `SourceEntry` = 4508
     AND `SourceId` = 0 AND `ConditionTypeOrReference` = 31 AND `ConditionValue2` = 4514;
 DELETE FROM `waypoints` WHERE `entry` = 4508;
+
+-- His start line (group 0) fits the defense, not the escort (user text approval 2026-12-11). BroadcastTextId 0 so the
+-- creature_text row speaks, not stock broadcast 1482.
+UPDATE `creature_text` SET `Text` = 'They\'re coming! Keep those boars off me!', `BroadcastTextId` = 0
+    WHERE `CreatureID` = 4508 AND `GroupID` = 0 AND `ID` = 0;
 
 -- 1144's ender row stays Willix (stock): the hand-in is on the spot, the moment the last wave dies.
 

@@ -18,7 +18,7 @@ same ids at the same offsets (lib/test_razorfen_kraul_ramtusk.py pins both sides
   friendly faction 35 so nobody attacks it, selectable; the boss's script sets its spellclick flag while it stands
   (npc_spellclick_spells in rev_overlord_ramtusk_razorfen_kraul.sql: 301885, 220594, cast_flags 1, user_type 0). No
   script, no melee, no XP, no loot.
-- 301886 War band Totemic and 301887 War band Berserker: heroic-only summons, so their templates are the level 60 rows
+- 301886 War Band Totemic and 301887 War Band Berserker: heroic-only summons, so their templates are the level 60 rows
   directly (no heroic entry needed): 40,000 each (Totemic: paladin row 2,442 x 16.38; Berserker: warrior row 3,052 x
   13.106). The Berserker's DamageModifier is 0: his swing is the script's 30% hit.
 
@@ -312,7 +312,7 @@ war_banner_301885 = creature_template(
 creature_model(NPC_WAR_BANNER, display_id=DISPLAY_BANNER, scale=BANNER_SCALE)
 
 war_band_totemic_301886 = creature_template(
-    NPC_TOTEMIC, 'War band Totemic', **{
+    NPC_TOTEMIC, 'War Band Totemic', **{
         **KIT_CREATURE, 'unit_flags': 0, 'minlevel': BAND_LEVEL, 'maxlevel': BAND_LEVEL, 'rank': 1, 'unit_class': 2,
         'HealthModifier': TOTEMIC_HEALTH_MODIFIER, 'DamageModifier': 1.0, 'detection_range': 12.0,
         'flags_extra': _BAND_FLAGS_EXTRA, 'ScriptName': 'npc_rfk_war_band_totemic_rework', **_NO_LOOT,
@@ -321,7 +321,7 @@ war_band_totemic_301886 = creature_template(
 creature_model(NPC_TOTEMIC, display_id=DISPLAY_TOTEMIC)
 
 war_band_berserker_301887 = creature_template(
-    NPC_BERSERKER, 'War band Berserker', **{
+    NPC_BERSERKER, 'War Band Berserker', **{
         **KIT_CREATURE, 'unit_flags': 0, 'minlevel': BAND_LEVEL, 'maxlevel': BAND_LEVEL, 'rank': 1, 'unit_class': 1,
         'HealthModifier': BERSERKER_HEALTH_MODIFIER, 'DamageModifier': 0.0, 'detection_range': 12.0,
         'flags_extra': _BAND_FLAGS_EXTRA, 'ScriptName': 'npc_rfk_war_band_berserker_rework', **_NO_LOOT,
@@ -544,7 +544,7 @@ clap_slow_220609 = spell(
 
 healing_wave_220610 = _bar(
     SPELL_RT_HEALING_WAVE, 'Healing Wave', School.NATURE, WAVE_CAST_MS, 'Heals a fighter of the war band.',
-    f'{_D4}, RT5 heroic: the War band Totemic\'s 2.5 s cast every 10 s from 6 s at the lowest of the band (Ramtusk, '
+    f'{_D4}, RT5 heroic: the War Band Totemic\'s 2.5 s cast every 10 s from 6 s at the lowest of the band (Ramtusk, '
     'the Spearhide, the Berserker, itself); a landed one heals 15% (220611). The expected interrupt (InterruptFlags '
     '15, silence; the descriptor\'s interrupt list, priority 2). V RA_HEAL (SV 58).',
     visual=RA_HEAL, kickable=True, target=TARGET_UNIT_TARGET_ANY, range_yd=40.0,
@@ -565,7 +565,7 @@ fixate_look_220617 = spell(
     spell_icon_id=_ICON,
     notes=f'{_D4}, RT5 heroic: the Berserker\'s mark on the holder he chases (V RA_FIXATE, SV 3239). Moved by the '
           'script with every pass; a dummy (the chase is DungeonKit::Chaser).',
-    raw_overrides=kit_raw('Hunted by the War band Berserker.', aura_text('The Berserker is after you.'),
+    raw_overrides=kit_raw('Hunted by the War Band Berserker.', aura_text('The Berserker is after you.'),
                           instant=True, SpellVisualID_1=RA_FIXATE, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
@@ -573,7 +573,7 @@ fixate_look_220617 = spell(
 
 berserker_swing_220618 = _script_hit(
     spell_id=SPELL_RT_BERSERKER_SWING, name='Berserker Swing', school=School.NATURE,
-    desc='The War band Berserker cuts down the banner\'s carrier.',
+    desc='The War Band Berserker cuts down the banner\'s carrier.',
     notes=f'{_D4}, RT5 heroic: the Berserker\'s swing every 2 s (1.33 s under half health) at the holder he chases '
           '(nobody holding: his threat target): 30% of the reference row (the tank row on the tank), times the '
           'planted banner\'s 1.5. Ramtusk owns the percent (rule 2); the Berserker is the caster.',

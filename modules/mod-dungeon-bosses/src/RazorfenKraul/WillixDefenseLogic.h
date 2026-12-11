@@ -58,7 +58,7 @@ namespace RazorfenKraulWillix
     // lines stay unused).
     enum WillixTexts : std::uint8_t
     {
-        SAY_START   = 0,    // "Woo hoo! Finally getting out of here. It's going to be rough though. Keep your eyes ..."
+        SAY_START   = 0,    // "They're coming! Keep those boars off me!" (rewritten in the quests rev)
         SAY_AGGRO   = 2,    // "Help! Get this $n off of me!" (a Raging Agam'ar engages him)
         SAY_WIN     = 9,    // "I think I'll rest a moment and catch my breath before heading back to Ratchet. ..."
     };

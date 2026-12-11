@@ -216,7 +216,7 @@ private:
     bool _checked = false;
 };
 
-// RT5 heroic: the War band Totemic (301886): Healing Wave on the lowest of the band, kickable (its own latch).
+// RT5 heroic: the War Band Totemic (301886): Healing Wave on the lowest of the band, kickable (its own latch).
 struct npc_rfk_war_band_totemic_rework : public RamtuskBandAI
 {
     explicit npc_rfk_war_band_totemic_rework(Creature* creature) : RamtuskBandAI(creature)
@@ -270,7 +270,7 @@ private:
     uint32 _kicks = 0;
 };
 
-// RT5 heroic: the War band Berserker (301887): fixates the holder (DungeonKit::Chaser), a scripted swing of 30%, 50%
+// RT5 heroic: the War Band Berserker (301887): fixates the holder (DungeonKit::Chaser), a scripted swing of 30%, 50%
 // faster under half health; with nobody holding the banner he fights his threat target. No plain melee (DamageModifier
 // 0 in the DT: the swing is the hit).
 struct npc_rfk_war_band_berserker_rework : public RamtuskBandAI

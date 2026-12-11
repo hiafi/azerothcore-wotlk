@@ -175,8 +175,8 @@ AG_FREED = 4343                         # the spirit freed
 
 DISPLAY_RAMTUSK = 4652
 DISPLAY_BANNER = 14542                  # BattleStandard_Horde at BANNER_SCALE (Blackrock Spire's Skull Banner display)
-DISPLAY_TOTEMIC = 6112                  # the War band Totemic
-DISPLAY_BERSERKER = 6103                # the War band Berserker
+DISPLAY_TOTEMIC = 6112                  # the War Band Totemic
+DISPLAY_BERSERKER = 6103                # the War Band Berserker
 DISPLAY_SPEARHIDE = 6078                # the stock Spearhide
 GODI_BANNER_ALT = 6707                  # ClanBanner07Warsong, a red banner with a fanged maw (0.9 x 2.4 x 6.5 yd)
 GODI_BANNER_ALT_2 = 5111
