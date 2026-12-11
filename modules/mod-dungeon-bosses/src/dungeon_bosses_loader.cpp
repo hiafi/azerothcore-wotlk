@@ -305,6 +305,22 @@ void AddSC_npc_naralex_awakening_rework();     // D9: the Disciple and Naralex, 
 void AddSC_mutanus_hard_mode();                // D9H: Wake Him All at Once (.dbtest wailing wakeall)
 void AddSC_boss_verdan_the_everliving_rework(); // D8: Verdan and the Living Vine (.dbtest wailing verdan)
 void AddSC_dungeon_bosses_wailing_commandscript();
+// Razorfen Kraul (map 47): the Razorfen Kraul skeleton (WP-S0): the instance (registered under the stock name
+// instance_razorfen_kraul, replacing the stock one), the boss stubs every boss WP fills and the `.dbtest kraul` shell.
+// The boss WPs (D1 to D9, D8H) and Q add their lines here through the orchestrator.
+void AddSC_instance_razorfen_kraul_rework();        // S0: the instance
+void AddSC_boss_roogug_rework();                    // D1: Roogug (.dbtest kraul roogug)
+void AddSC_boss_death_speaker_jargba_rework();      // D2: Death Speaker Jargba (.dbtest kraul jargba)
+void AddSC_boss_aggem_thorncurse_rework();          // D3: Aggem Thorncurse and the Boar Spirit (.dbtest kraul aggem)
+void AddSC_boss_overlord_ramtusk_rework();          // D4: Overlord Ramtusk and the Spearhides (.dbtest kraul ramtusk)
+void AddSC_boss_earthcaller_halmgar_rework();       // D5: Earthcaller Halmgar, the rare (.dbtest kraul halmgar)
+void AddSC_boss_agathelos_the_raging_rework();      // D6: Agathelos the Raging and his walk (.dbtest kraul agathelos)
+void AddSC_boss_blind_hunter_rework();              // D7: the Blind Hunter, the rare (.dbtest kraul hunter)
+void AddSC_boss_charlga_razorflank_rework();        // D8: Charlga Razorflank (CharlgaFight.h's hooks)
+void AddSC_charlga_hard_mode();                     // D8H: Our New Allies (.dbtest kraul allies)
+void AddSC_boss_the_tainted_blood_rework();         // D9: The Tainted Blood (.dbtest kraul tainted)
+void AddSC_npc_willix_defense_rework();             // Q: Willix's defense (registers nothing until Q binds 4508)
+void AddSC_dungeon_bosses_kraul_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -637,6 +653,18 @@ void Addmod_dungeon_bossesScripts()
     AddSC_npc_naralex_awakening_rework();
     AddSC_mutanus_hard_mode();
     AddSC_boss_verdan_the_everliving_rework();
+    AddSC_instance_razorfen_kraul_rework();
+    AddSC_boss_roogug_rework();
+    AddSC_boss_death_speaker_jargba_rework();
+    AddSC_boss_aggem_thorncurse_rework();
+    AddSC_boss_overlord_ramtusk_rework();
+    AddSC_boss_earthcaller_halmgar_rework();
+    AddSC_boss_agathelos_the_raging_rework();
+    AddSC_boss_blind_hunter_rework();
+    AddSC_boss_charlga_razorflank_rework();
+    AddSC_charlga_hard_mode();
+    AddSC_boss_the_tainted_blood_rework();
+    AddSC_npc_willix_defense_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -666,8 +694,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_wailing_caverns_set_bonuses();
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
-    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` tables from
-    // their AddSC_ functions
+    // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` /
+    // `.dbtest kraul` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -683,4 +711,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_stockade_commandscript();
     AddSC_dungeon_bosses_diremaul_commandscript();
     AddSC_dungeon_bosses_wailing_commandscript();
+    AddSC_dungeon_bosses_kraul_commandscript();
 }

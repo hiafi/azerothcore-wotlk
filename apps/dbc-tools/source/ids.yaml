@@ -113,13 +113,14 @@ skilllineability:
 # 70826 and Dusk Amethyst 70827; item_template in hand-written pending world SQL from write_gem_items.py; checked free
 # 2026-11-11), 70900-70901 (dungeon quests Q1: the Deadmines quest items; item_template in hand-written pending world
 # SQL, `reservations: deadmines`), 70910 (dungeon quests Q2: the Shadowfang Keep quest item, `reservations:
-# shadowfang_keep`), 70990-70999 (Zul'Gurub: the Delusions of Jin'do 70990, D9; item_template in
-# rev_jindo_zul_gurub.sql; moved off 70630 by SF-2, where the Zul'Gurub gear stage's raid tokens 70630-70644 and its
-# item_set_token block to 70699 sit; checked free 2026-12-04: no item_template, item_dbc, items.csv or pending SQL row
-# in any tree). Crafting rework C6 enchant items take 79000-79199, carved off the top of item_minted
-# below (79000-79057 leveling, 79060-79117 endgame, 79120-79123 tinkers, 79130 belt buckle; item_template in
-# hand-written pending world SQL from write_enchant_items.py; checked free 2026-11-11: no item_template, item_dbc or
-# items.csv row above 72150).
+# shadowfang_keep`), 70920 (Razorfen Kraul D8H: the Vial of Tainted Blood, the hard mode trigger; item_template in
+# rev_charlga_hard_mode_razorfen_kraul.sql, `reservations: razorfen_kraul`), 70990-70999 (Zul'Gurub: the Delusions of
+# Jin'do 70990, D9; item_template in rev_jindo_zul_gurub.sql; moved off 70630 by SF-2, where the Zul'Gurub gear
+# stage's raid tokens 70630-70644 and its item_set_token block to 70699 sit; checked free 2026-12-04: no
+# item_template, item_dbc, items.csv or pending SQL row in any tree). Crafting rework C6 enchant items take
+# 79000-79199, carved off the top of item_minted below (79000-79057 leveling, 79060-79117 endgame, 79120-79123
+# tinkers, 79130 belt buckle; item_template in hand-written pending world SQL from write_enchant_items.py; checked free
+# 2026-11-11: no item_template, item_dbc or items.csv row above 72150).
 # Crafting rework C7 takes 78000-78999, carved off the top of item_minted too: raid recipe items 78000-78799
 # (write_crafting_set_items.py, 78000-78125 so far), premium enchant items and recipes, flasks, buff scrolls, boss runes
 # and the Darkmoon tarot 78800-78999 (write_crafting_consumable_items.py); checked free 2026-11-12: no item_template,
@@ -1226,3 +1227,33 @@ reservations:
   razorfen_kraul_items:
     spell: {start: 218660, end: 218759}
     creature: {start: 301365, end: 301369}
+  # Razorfen Kraul build (WP-0, 2026-12-10; .agents/plans/razorfen-kraul-build/razorfen-kraul-build.HANDOFF.md s3.3),
+  # scope [razorfen_kraul_items, razorfen_kraul]. Spells past the `item_copies_2` pool (220000-220399), in per-WP
+  # slices: S0 220400-220429 (Weakened copy, .dbtest helpers, shared pulse copies), KT-RFK 220430-220439, D1 Roogug
+  # 220440-220489, D2 Jargba 220490-220549, D3 Aggem 220550-220589, D4 Ramtusk 220590-220649, D5 Halmgar 220650-220669,
+  # D6 Agathelos 220670-220709, D7 Blind Hunter 220710-220729, D8 Charlga 220730-220789, D8H 220790-220849 (the trigger
+  # vial's use spell included), D9 The Tainted Blood 220850-220879, Q 220880-220899, spare 220900-220999. Creatures:
+  # 301870-301874 S0 and KT (generic patch stalker, spare), 301875 entrance goblin, 301876 end goblin, 301877-301879 Q
+  # spare, 301880 D1 slick stalker, 301881 spare, 301882 D2 Stolen Body, 301883 spare, 301884 D3 spare, 301885 D4 War
+  # Banner, 301886 War band Totemic, 301887 War band Berserker, 301888 spare, 301889 D5 Stone Rumbler, 301890 Earthbind
+  # Totem, 301891 D8 blood pool, 301892 stain stalker, 301893 spare, 301894 D8H Risen Death's Head, 301895 Plagued
+  # Abomination, 301896 risen crone (only if s7 #7 B), 301897 Plague patch stalker, 301898 D9 The Tainted Blood, 301899
+  # Clot, 301900 tainted puddle stalker, 301901-301919 spare. GOs: the banner GO only if s7 #11 B, else spare.
+  # SpellVisual/Kit/EffectName: 94080-94083 required, 94084-94092 optional, rest spare. Displays 90995-90999 stay
+  # reserved but unused (s7 #26 A). Record-only picks (kinds ids.yaml has no table for): creature_immunities set 1978
+  # (reuse 1977), MapDifficulty 1015, dungeon_access 137, DungeonEncounter 1164-1169, LFGDungeons 335, quest 90121 and
+  # 90122, gossip_menu 5300064+, npc_text 900123+, loot_reference 1700975-1700999 if L declares a pool, drill tags
+  # 740-899 (S0 and KT 740-749, D1 750-769, D2 770-779, D3 780-789, D4 790-799, D5 800-809, D6 810-819, D7 820-829, D8
+  # 830-849, D8H 850-859, D9 860-869, spare 870-899; D8H also posts its live tags 837, 839 and 844 inside D8's block,
+  # CharlgaHardModeLogic.h, no clash: R-1-FW n-2). Checked free 2026-12-10, WP-0: see
+  # razorfen-kraul-build.STAGE-WP0-REPORT.md.
+  razorfen_kraul:
+    spell: {start: 220400, end: 220999}
+    creature: {start: 301870, end: 301919}
+    gameobject: {start: 301570, end: 301579}
+    spellvisual: {start: 94080, end: 94109}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90995, end: 90999}
+    creaturemodeldata: {start: 90995, end: 90999}
+    # D8H trigger vial 70920 (hand-picked items.csv row; item_template in rev_charlga_hard_mode_razorfen_kraul.sql);
+    # 70921-70929 spare (Q may take them).
+    item: {start: 70920, end: 70929}

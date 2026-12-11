@@ -99,11 +99,13 @@ namespace DungeonKit
         if (spec.tag)
             ref.Tag(spec.tag);
         _zones[added.id] = ref.Handle();
+        _looks[added.id] = ZoneLook{ spec.color, spec.fillTimer, spec.tag };
         return added;
     }
 
     void PuddleField::CancelZone(Creature* owner, uint32 id)
     {
+        _looks.erase(id);
         auto it = _zones.find(id);
         if (it == _zones.end())
             return;
@@ -166,6 +168,7 @@ namespace DungeonKit
         for (Puddle const& p : _set.All())
             CancelZone(owner, p.id);
         _zones.clear();
+        _looks.clear();
         _set.Clear();
         _clock.Clear();
         _inside.clear();
@@ -186,6 +189,101 @@ namespace DungeonKit
     std::optional<uint32> PuddleField::PuddleAt(Position const& p) const
     {
         return _set.PuddleAt(_clockMs, { p.GetPositionX(), p.GetPositionY() }, p.GetPositionZ());
+    }
+
+    std::vector<uint32> PuddleField::Touching(BossMechanics::Shape const& shape, Position const& pose,
+        bool armedOnly) const
+    {
+        PatchShape s;
+        switch (shape.type)
+        {
+            case BossMechanics::ShapeType::Circle:
+                s.type = PatchShapeType::Circle;
+                break;
+            case BossMechanics::ShapeType::Donut:
+                s.type = PatchShapeType::Donut;
+                break;
+            case BossMechanics::ShapeType::Cone:
+                s.type = PatchShapeType::Cone;
+                break;
+            case BossMechanics::ShapeType::Line:
+                s.type = PatchShapeType::Line;
+                break;
+        }
+        s.radius = shape.radius;
+        s.inner = shape.inner;
+        s.length = shape.length;
+        s.angleDeg = shape.angleDeg;
+        s.width = shape.width;
+        s.excludeStart = shape.excludeStart;
+        s.facingOffsetDeg = shape.facingOffsetDeg;
+        s.zTolerance = shape.zTolerance;
+        PatchPose const at{ pose.GetPositionX(), pose.GetPositionY(), pose.GetPositionZ(), pose.GetOrientation() };
+        return Touching(s, at, armedOnly);
+    }
+
+    std::optional<float> PuddleField::Grow(Creature* owner, uint32 id, float deltaYd, float capYd)
+    {
+        Puddle const* found = _set.Find(id);
+        if (!found || found->Expired(_clockMs))
+            return std::nullopt;
+        Puddle const p = *found;
+        std::optional<float> const next = PuddleGrownRadius(p.radius, deltaYd, capYd);
+        if (!next)
+            return std::nullopt;
+        if (std::fabs(*next - p.radius) < 0.01f)
+            return p.radius;
+        _set.Resize(id, *next);
+
+        // The zone at the new radius: registered first, then the old one canceled (no gap for the bots). Refused (no
+        // owner, the registry full): the old zone stays at the old radius; the tick already uses the new one.
+        if (!owner || !owner->IsInWorld())
+            return next;
+        bool const armed = p.Armed(_clockMs);
+        Milliseconds const warn(armed ? 0 : static_cast<int64>(p.armAt - _clockMs));
+        uint64 const liveFrom = std::max(_clockMs, p.armAt);
+        Milliseconds const persist = p.expireAt ? Milliseconds(static_cast<int64>(p.expireAt - liveFrom))
+            : kWholeFight;
+        ZoneLook look;
+        if (auto it = _looks.find(id); it != _looks.end())
+            look = it->second;
+        BossMechanics::MechanicHandle handle;
+        {
+            Position const at(p.center.x, p.center.y, p.z);
+            BossMechanics::MechanicRef ref = Mechanic::Zone(owner, BossMechanics::Shapes::Circle(at, *next), warn);
+            if (!ref.IsValid())
+                return next;
+            ref.Persistent(std::max(persist, Milliseconds(1)), Milliseconds(0));
+            if (armed || !look.fillTimer)
+                ref.NoFillTimer();
+            if (look.color)
+                ref.Color(*look.color);
+            if (look.tag)
+                ref.Tag(look.tag);
+            handle = ref.Handle();
+        }
+        if (auto it = _zones.find(id); it != _zones.end())
+            Mechanic::Cancel(owner, it->second);
+        _zones[id] = handle;
+        _looks[id] = look;
+        return next;
+    }
+
+    uint32 PuddleField::GrowAll(Creature* owner, float deltaYd, float capYd)
+    {
+        std::vector<uint32> ids;
+        for (Puddle const& p : _set.All())
+            if (!p.Expired(_clockMs))
+                ids.push_back(p.id);
+        uint32 changed = 0;
+        for (uint32 const id : ids)
+        {
+            float const before = _set.Find(id)->radius;
+            std::optional<float> const after = Grow(owner, id, deltaYd, capYd);
+            if (after && std::fabs(*after - before) >= 0.01f)
+                ++changed;
+        }
+        return changed;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

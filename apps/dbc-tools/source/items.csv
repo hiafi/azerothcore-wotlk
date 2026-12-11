@@ -155,6 +155,7 @@ id,class_id,subclass_id,sound_override_subclass_id,material,display_info_id,inve
 70900,12,0,-1,-1,8624,0,0,"dungeon-quests Q1: Juggernaut Casting Plans (quest 90100, drops from Gilnid); Venture Co. Engineering Plans 5718's look; item_template in rev_dungeon_quests_deadmines.sql"
 70901,12,0,-1,-1,1134,0,0,"dungeon-quests Q1: Edwin VanCleef's Ledger (quest 90101, drops from VanCleef); Gazlowe's Ledger 5080's look; item_template in rev_dungeon_quests_deadmines.sql"
 70910,12,0,-1,-1,6538,0,0,"dungeon-quests Q2: Silverlaine Signet (quest 90110, drops from Baron Silverlaine); Mistmantle Family Ring 3629's look; item_template in rev_dungeon_quests_shadowfang_keep.sql"
+70920,15,4,-1,-1,7206,0,0,"razorfen-kraul-build D8H: Vial of Tainted Blood, the hard mode TRIGGER (not the gear trinket 76385-76388); Vial of Innocent Blood 5620's look; use spell 220790 (source/npcs/razorfen_kraul/charlga_hard_mode.py); item_template in rev_charlga_hard_mode_razorfen_kraul.sql"
 70990,15,4,-1,3,32335,0,0,"zul-gurub-build D9: Delusions of Jin'do, the carried sight (Build spec gap 11: an item used on a friend, the Father Flame pattern); Jin'do's Evil Eye 19885's look, InventoryType 0; item_template in rev_jindo_zul_gurub.sql, use spell 216121 (source/npcs/zul_gurub/jindo.py)"
 78000,9,4,-1,-1,6270,0,0,Plans: Molten Plate Helms (crafting rework C7 raid recipe)
 78001,9,4,-1,-1,6270,0,0,Plans: Molten Plate Pauldrons (crafting rework C7 raid recipe)

@@ -280,6 +280,21 @@ namespace DungeonKit
 
         void Clear() { _puddles.clear(); }
 
+        // Sets puddle `id`'s radius (KT-RFK H1: PuddleField::Grow; the merge rule and Contains read the new radius at
+        // once). False when there is no such puddle or the radius is not above 0.
+        bool Resize(std::uint32_t id, float radius)
+        {
+            if (radius <= 0.f)
+                return false;
+            for (Puddle& p : _puddles)
+                if (p.id == id)
+                {
+                    p.radius = radius;
+                    return true;
+                }
+            return false;
+        }
+
         Puddle const* Find(std::uint32_t id) const
         {
             for (Puddle const& p : _puddles)

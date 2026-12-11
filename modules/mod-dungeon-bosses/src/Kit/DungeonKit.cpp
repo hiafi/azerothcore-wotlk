@@ -320,6 +320,8 @@ namespace DungeonKit
             ref.Rider(spec.rider);
         if (spec.excludeSourceEnd > 0.f)
             ref.ExcludeSourceEnd(spec.excludeSourceEnd);
+        if (spec.zTolerance > 0.f)
+            ref.ZTolerance(spec.zTolerance);
         if (spec.color)
             ref.Color(*spec.color);
         if (spec.tag)

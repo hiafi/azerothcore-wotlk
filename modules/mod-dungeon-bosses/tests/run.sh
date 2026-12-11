@@ -10,11 +10,13 @@
 # TankTrinketsLogic.h, the dps trinkets' DpsTrinketsLogic.h, WailingCavernsRework.h, the Wailing Caverns bosses'
 # AnacondraLogic.h,
 # KreshLogic.h, CobrahnLogic.h, PythasLogic.h, SkumLogic.h, DeviateFaerieDragonLogic.h, SerpentisLogic.h,
-# VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h,
+# VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h, RazorfenKraulRework.h, RazorfenKraulKitLogic.h, the
+# Razorfen Kraul bosses' RoogugLogic.h, JargbaLogic.h, AggemLogic.h, RamtuskLogic.h, HalmgarLogic.h,
+# AgathelosLogic.h, BlindHunterLogic.h, CharlgaLogic.h, CharlgaHardModeLogic.h and TaintedBloodLogic.h,
 # the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic,DreamLogic}.h and DungeonKitStatic.h, the
+# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch}.h and DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 #
@@ -58,7 +60,7 @@ declare -A aliases=(
   [stockade]='^stockade_|^kit_stockade_test$'
   [dire_maul]='^dire_maul_'
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
-  [razorfen_kraul]='^razorfen_kraul_'
+  [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch)_test$'
   [kit]='^(dungeon_)?kit_'
 )
 
@@ -345,6 +347,21 @@ tests=(
   wailing_caverns_mutanus_hard_mode_test
   wailing_caverns_verdan_test
   kit_dream_test
+  kit_fields_test
+  kit_bar_latch_test
+  razorfen_kraul_test
+  razorfen_kraul_kit_test
+  razorfen_kraul_roogug_test
+  razorfen_kraul_jargba_test
+  razorfen_kraul_aggem_test
+  razorfen_kraul_ramtusk_test
+  razorfen_kraul_halmgar_test
+  razorfen_kraul_agathelos_test
+  razorfen_kraul_blind_hunter_test
+  razorfen_kraul_charlga_test
+  razorfen_kraul_charlga_hard_mode_test
+  razorfen_kraul_tainted_blood_test
+  razorfen_kraul_willix_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----
@@ -431,6 +448,15 @@ if [[ -f "$bm_src/MechanicDrill.h" ]]; then
   done
 else
   add_skip kit_dream_test "skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# Razorfen Kraul KT-RFK H1: the kit's patch network against BM's MechanicGeometry.h, when BM's source is on hand.
+if [[ -f "$bm_src/MechanicGeometry.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    add_job kit_fields_test "$cxx" "$cxx kit_fields_test (geometry parity)" "kit_fields_geometry_parity_test-$cxx" \
+      "${base_flags[@]}" -DKIT_FIELDS_BM_PARITY -I "$root/src/Kit" -I "$bm_src" -I "$here" "$here/kit_fields_test.cpp"
+  done
+else
+  add_skip kit_fields_test "skip kit_fields_test geometry parity (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # F-1d (Gnomeregan): Thermaplugg's plate plan against BM's claim model (one claim per bot, nearest free plate).
 if [[ -f "$bm_src/MechanicAssign.h" ]]; then

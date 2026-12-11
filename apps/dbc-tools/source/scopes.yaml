@@ -68,8 +68,8 @@ scopes:
     reservations: [dire_maul_items, dire_maul]
   wailing_caverns:  # gear stage (2026-12-08) + the Wailing Caverns build (WP-0 2026-12-08)
     reservations: [wailing_caverns_items, wailing_caverns]
-  razorfen_kraul:  # gear stage (2026-12-09, its own PR before the build); the build's WP-0 adds `razorfen_kraul`
-    reservations: [razorfen_kraul_items]
+  razorfen_kraul:  # gear stage (2026-12-09) + the Razorfen Kraul build (WP-0 2026-12-10)
+    reservations: [razorfen_kraul_items, razorfen_kraul]
 
   # Dungeon sets and tools.
   haunted_set:

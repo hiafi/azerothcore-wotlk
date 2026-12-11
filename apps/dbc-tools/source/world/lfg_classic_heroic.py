@@ -134,3 +134,9 @@ lfg_heroic(331, normal=38, group=CLASSIC_HEROIC)  # Dire Maul - North
 # Finder falls back to the areatrigger 228), so 333 copies none; 334 copies 332's start.
 lfg_heroic(333, normal=1, group=CLASSIC_HEROIC)  # Wailing Caverns - The Pit of Fangs
 lfg_heroic(334, normal=332, group=CLASSIC_HEROIC)  # Wailing Caverns - The Winding Chasm
+
+# Razorfen Kraul (map 47, the Razorfen Kraul build, WP-H): one section, one 5-player heroic map. The stock normal row 16
+# (levels 22 to 32) has no lfg_dungeon_template row (the Finder falls back to the areatrigger 244), so the heroic entry
+# copies none either. It completes on the heroic copy of Charlga Razorflank (1169, the stock final boss 443 of the
+# normal entry; the heroic Agathelos 1168 ends nothing): one heroic bind for the six encounter rows.
+lfg_heroic(335, normal=16, group=CLASSIC_HEROIC)  # Razorfen Kraul

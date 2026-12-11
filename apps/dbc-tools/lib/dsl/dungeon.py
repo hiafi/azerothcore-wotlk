@@ -140,6 +140,7 @@ class HeroicSpec:
     widen_smart_scripts: bool = True
     no_credit: tuple[int, ...] = ()  # normal DungeonEncounter ids whose heroic copy gets no instance_encounters row
     normal_only_creatures: tuple[int, ...] = ()  # creature entries whose spawns on the map stay normal-only
+    normal_only_spawns: tuple[int, ...] = ()  # creature spawn guids that stay normal-only (one spawn of an entry)
     # Raid heroic (raid_heroic()): the difficulty (1 a 5-man heroic, 2 the raid heroic), the client's name for it,
     # whether trash gets heroic templates and the edit of the map's normal difficulty (None: left alone).
     difficulty: int = DUNGEON_DIFFICULTY_HEROIC
@@ -169,7 +170,7 @@ def heroic(
     reset_seconds: int = HEROIC_RESET_SECONDS, max_players: int = HEROIC_MAX_PLAYERS, message: str | None = None,
     encounter_ids=(), spawn_mask: bool = True, event_spawns: bool = False, tier: str = "vanilla",
     tier_values: dict | None = None, overrides: dict | None = None, widen_smart_scripts: bool = True,
-    no_credit=(), normal_only_creatures=(),
+    no_credit=(), normal_only_creatures=(), normal_only_spawns=(),
 ) -> HeroicSpec:
     """The heroic difficulty (Difficulty 1) of a 5-man dungeon, for `dungeon(..., heroic=...)`.
 
@@ -204,7 +205,9 @@ def heroic(
     bosses, Scourge Invasion), which stay normal-only by default. `normal_only_creatures=(entry, ...)` keeps the
     spawns of those creature entries normal-only too (the dungeon quest givers of the dungeon-quests plan: heroic is
     level 60 and has no dungeon quests); their spawn rows are hand-written with `spawnMask` 1 and this keeps the
-    emitter from adding the heroic bit to them."""
+    emitter from adding the heroic bit to them. `normal_only_spawns=(guid, ...)` does the same for single `creature`
+    spawns by guid (one of two spawns of an entry that heroic hides; a hand rev still owns the spawn's own row)
+    while the entry's other spawns take the heroic bit."""
     if message is None and _plain_int(min_level):
         message = f"Heroic Difficulty requires you to be level {min_level}."
     return _heroic_spec(
@@ -213,6 +216,7 @@ def heroic(
         reset_seconds=reset_seconds, max_players=max_players, message=message, encounter_ids=encounter_ids,
         spawn_mask=spawn_mask, event_spawns=event_spawns, tier=tier, tier_values=tier_values, overrides=overrides,
         widen_smart_scripts=widen_smart_scripts, no_credit=no_credit, normal_only_creatures=normal_only_creatures,
+        normal_only_spawns=normal_only_spawns,
     )
 
 
@@ -337,7 +341,7 @@ def _heroic_spec(
     message, encounter_ids, spawn_mask, event_spawns, tier, tier_values, overrides, widen_smart_scripts, no_credit,
     normal_only_creatures, difficulty: int = DUNGEON_DIFFICULTY_HEROIC,
     difficulty_string: str = HEROIC_DIFFICULTY_STRING, trash_templates: bool = True,
-    normal: RaidNormalSpec | None = None,
+    normal: RaidNormalSpec | None = None, normal_only_spawns=(),
 ) -> HeroicSpec:
     for name, value in (("map_difficulty_id", map_difficulty_id), ("access_id", access_id)):
         if not _plain_int(value):
@@ -375,6 +379,16 @@ def _heroic_spec(
         )
     if normal_only and not spawn_mask:
         raise ValueError(f"{label}: normal_only_creatures needs spawn_mask=True (it leaves spawns out of the mask)")
+    try:
+        normal_only_guids = tuple(sorted(set(normal_only_spawns)))
+    except TypeError:
+        raise ValueError(
+            f"{label}: normal_only_spawns must be a sequence of creature spawn guids, got {normal_only_spawns!r}"
+        ) from None
+    if not all(_plain_int(g) and g > 0 for g in normal_only_guids):
+        raise ValueError(f"{label}: normal_only_spawns must be positive creature guids, got {normal_only_spawns!r}")
+    if normal_only_guids and not spawn_mask:
+        raise ValueError(f"{label}: normal_only_spawns needs spawn_mask=True (it leaves spawns out of the mask)")
     if not isinstance(widen_smart_scripts, bool):
         raise ValueError(f"{label}: widen_smart_scripts must be True or False, got {widen_smart_scripts!r}")
     if not isinstance(tier, str) or not tier:
@@ -394,7 +408,8 @@ def _heroic_spec(
         encounter_ids=encounters, spawn_mask=spawn_mask, event_spawns=event_spawns, tier=tier,
         tier_values=tuple(values), overrides=_overrides(label, overrides or {}),
         widen_smart_scripts=widen_smart_scripts, no_credit=no_credit_ids, normal_only_creatures=normal_only,
-        difficulty=difficulty, difficulty_string=difficulty_string, trash_templates=trash_templates, normal=normal,
+        normal_only_spawns=normal_only_guids, difficulty=difficulty, difficulty_string=difficulty_string,
+        trash_templates=trash_templates, normal=normal,
     )
 
 
