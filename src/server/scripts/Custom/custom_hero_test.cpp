@@ -21,7 +21,7 @@
 // the switch every rune and runic power path reads, so those paths can be tested on a non-DK before the Hero class
 // exists. Not persisted: logout clears it. Off keeps the allocated runes, frozen, with converted runes reverted: an
 // aura that converted a rune skips its own cleanup once the class check is false, and would leave a dangling pointer
-// for the next toggle on.
+// behind. On always resets the runes (InitRunes), also when already on.
 
 #include "Chat.h"
 #include "ChatCommand.h"
