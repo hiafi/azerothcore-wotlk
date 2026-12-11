@@ -11,8 +11,8 @@ regen). A new class therefore overwrites rows, it never adds any, and only the s
 Each store has a server half, the `gt*_dbc` SQL overlay (a SPELL_TABLES entry, one registry list per store), and a
 client half in patch-Y (`patch_gt_tables.py`), where the character sheet takes the same tables from its own copy.
 `gtOCTRegenMP` is client-only: the server reads the file's table nowhere (DBCStores.cpp:328, commented out), so it
-has no SQL table. `write_client_rows()` writes the client half's input, `class-rows.tsv`, in the `table<TAB>id<TAB>value`
-shape `patch_gt_tables.py --server-values` reads.
+has no SQL table. `write_client_rows()` writes the client half's input, `class-rows.tsv`, in the
+`table<TAB>id<TAB>value` shape `patch_gt_tables.py --server-values` reads.
 """
 
 from __future__ import annotations

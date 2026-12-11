@@ -25,8 +25,8 @@ the game table rows as the `gt*_dbc` overlays and `class-rows.tsv`, the input of
 **Ids** come from `source/ids.yaml`'s blocks: `chrclass` (10), `skillraceclassinfo` and `charstartoutfit`. The stock
 files hold class ids 1-9 and 11, SkillRaceClassInfo ids 4-970 and CharStartOutfit ids 1-367.
 
-**Boot order.** Once class 10 has a ChrClasses row and a `playercreateinfo` row, a missing `player_class_stats` row makes
-the worldserver exit; the tables above are one import with `playercreateinfo` and `player_class_stats` (HC2).
+**Boot order.** Once class 10 has a ChrClasses row and a `playercreateinfo` row, a missing `player_class_stats` row
+makes the worldserver exit; the tables above are one import with `playercreateinfo` and `player_class_stats` (HC2).
 """
 
 from __future__ import annotations
@@ -97,9 +97,10 @@ def new_chr_class(
     tables key on (upper case, `HERO`). `power_type` is the `DisplayPower` (0 mana, 1 rage, 3 energy, 6 runic power),
     `spell_class_set` the `SpellFamilyName` the stock spell-mod lookup gates on, `cinematic` the class's first-login
     cinematic (0: the race's intro plays, `ChrClasses.CinematicSequence` before `ChrRaces`'s at
-    CharacterHandler.cpp:887-898), `required_expansion` the account expansion the class needs (CharacterHandler.cpp:325).
+    CharacterHandler.cpp:887-898), `required_expansion` the account expansion the class needs
+    (CharacterHandler.cpp:325).
     `field01` and `flags` are columns the core never reads (stock `Flags`: 2 mage, priest and rogue; 58 paladin); the
-    client may. The female and male name columns stay empty like every stock row, so the class name is the same for both.
+    client may. The female and male name columns stay empty like every stock row (one class name for both).
 
     Unlike `chr_class()` (a server-only edit of a stock row) this row also goes into patch-Z's `ChrClasses.dbc`: the
     create screen's class buttons, `UnitClass` and the class tables are built from the client's own copy. Returns the
@@ -108,7 +109,8 @@ def new_chr_class(
     class_id = _check_block(caller, "chrclass", class_id)
     _check_text(f"{caller}: name", name)
     if not isinstance(filename, str) or not filename.isalpha() or not filename.isupper():
-        raise ValueError(f"{caller}: filename {filename!r} must be an upper case token of letters (the UnitClass token)")
+        raise ValueError(f"{caller}: filename {filename!r} must be an upper case token of letters "
+                         f"(the UnitClass token)")
     row = _empty_row(dbcfmt.CHRCLASSES, class_id)
     row["Name_Lang_enUS"] = name
     row["Name_Lang_Mask"] = CHR_CLASS_NAME_MASK
@@ -119,7 +121,7 @@ def new_chr_class(
               "field01": field01, "flags": flags, "cinematic": cinematic, "required_expansion": required_expansion}
     for key, value in values.items():
         row[_CHRCLASS_COLUMN_KWARGS[key]] = _non_negative(caller, value, key)
-    row["_client"] = True  # bookkeeping: generate.py merges the row into patch-Z (a chr_class() override stays server-only)
+    row["_client"] = True  # bookkeeping: generate.py merges it into patch-Z (a chr_class() override stays server-only)
     return _register("chr_classes", caller, row)
 
 

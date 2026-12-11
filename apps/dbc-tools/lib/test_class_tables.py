@@ -1,7 +1,8 @@
 """
 The class tables of a new player class (Classless Hero HC1): lib/dsl/classes.py (new_chr_class, char_base_info,
-skill_race_class_info, override_skill_race_class_info, char_start_outfit, gt_class_rows), lib/class_tables.py (client rows
-and the stock-file checks), lib/gt_class_rows.py (the game table class slots and the patch-Y half) and the dbcfmt layouts.
+skill_race_class_info, override_skill_race_class_info, char_start_outfit, gt_class_rows), lib/class_tables.py (client
+rows and the stock-file checks), lib/gt_class_rows.py (the game table class slots and the patch-Y half) and the dbcfmt
+layouts.
 
 Everything declares a FIXTURE class 10 in test source only; the real data/DSL declares none (`test_the_real_source_
 declares_no_class`), so a real generate run changes nothing. The tests that need the stock files (var/extractors/dbc/,
@@ -299,13 +300,15 @@ class SkillRaceClassInfoTest(unittest.TestCase):
     def test_a_new_row(self):
         (row,) = _load("skill_race_class_info(2000, skill=44, class_mask=512, tier=3, flags=1040)\n")[
             "skill_race_class_infos"]
-        self.assertEqual(tuple(c for c in row if not c.startswith("_") and c != "id"), dbcfmt.SKILLRACECLASSINFO.columns)
+        self.assertEqual(tuple(c for c in row if not c.startswith("_") and c != "id"),
+                         dbcfmt.SKILLRACECLASSINFO.columns)
         self.assertEqual((row["ID"], row["SkillID"], row["ClassMask"], row["RaceMask"], row["SkillTierID"],
                           row["Flags"]), (2000, 44, 512, 0, 3, 1040))
         self.assertNotIn("_override", row)
 
     def test_an_override_adds_the_class_bit_and_keeps_the_rest(self):
-        dsl = _load("override_skill_race_class_info(57, add_class=10)\noverride_skill_race_class_info(107, add_class=10)\n")
+        dsl = _load("override_skill_race_class_info(57, add_class=10)\n"
+                    "override_skill_race_class_info(107, add_class=10)\n")
         merged, anyclass = dsl["skill_race_class_infos"]
         self.assertEqual(merged["ClassMask"], 1535 | 512)
         self.assertEqual({k: v for k, v in merged.items() if k not in ("ClassMask", "id", "_override")},
@@ -343,7 +346,8 @@ class SkillRaceClassInfoTest(unittest.TestCase):
 
 class CharStartOutfitTest(unittest.TestCase):
     def test_a_template_copy_keeps_the_items_and_the_unused_minus_ones(self):
-        (row,) = _load("char_start_outfit(1000, race=2, class_id=10, sex=0, template=(1, 2, 0))\n")["char_start_outfits"]
+        (row,) = _load("char_start_outfit(1000, race=2, class_id=10, sex=0, template=(1, 2, 0))\n")[
+            "char_start_outfits"]
         self.assertEqual(tuple(c for c in row if c != "id"), dbcfmt.CHARSTARTOUTFIT.columns)
         self.assertEqual((row["ID"], row["RaceID"], row["ClassID"], row["SexID"], row["OutfitID"]), (1000, 2, 10, 0, 0))
         self.assertEqual([row[f"ItemID_{i}"] for i in (1, 2, 3, 4)], [45, 2361, 6948, -1])
@@ -367,7 +371,8 @@ class CharStartOutfitTest(unittest.TestCase):
         for text, error in (
             ("char_start_outfit(1000, race=1, class_id=10, sex=0)\n", "give template"),
             ("char_start_outfit(1000, race=1, class_id=10, sex=2, items=[45])\n", "sex 2 must be 0"),
-            ("char_start_outfit(300, race=1, class_id=10, sex=0, items=[45])\n", "outside source/ids.yaml's charstartoutfit"),
+            ("char_start_outfit(300, race=1, class_id=10, sex=0, items=[45])\n",
+             "outside source/ids.yaml's charstartoutfit"),
             ("char_start_outfit(1000, race=1, class_id=10, sex=0, template=(9, 9, 0))\n", "no stock outfit"),
             ("char_start_outfit(1000, race=1, class_id=10, sex=0, items=[99999])\n", "not in the stock Item.dbc"),
             ("char_start_outfit(1000, race=1, class_id=10, sex=0, items=[(1, 2)])\n", "must be an item id or"),
@@ -498,7 +503,7 @@ class DryRunTest(unittest.TestCase):
         self.assertIn("(`ID`) IN ((1000), (1001))", outfit)
         self.assertEqual(len(re.findall(r"^\(\d+,", outfit, re.M)), 2)
         self.assertIn("-1", outfit)
-        crit = self.blocks["gtchancetomeleecrit_dbc"]  # every one of the class's 100 rows differs from the 0.5 placeholder
+        crit = self.blocks["gtchancetomeleecrit_dbc"]  # all 100 rows of the class differ from the 0.5 placeholder
         self.assertEqual(len(re.findall(r"^\(\d+,", crit, re.M)), 100)
         self.assertEqual(len(re.findall(r"^\(\d+,", self.blocks["gtchancetomeleecritbase_dbc"], re.M)), 1)
         self.assertEqual(len(re.findall(r"^\(\d+,", self.blocks["gtoctclasscombatratingscalar_dbc"], re.M)), 32)
@@ -524,7 +529,8 @@ class DryRunTest(unittest.TestCase):
         for store in gt_class_rows.SERVER_STORES:
             with self.subTest(table=store.sql_table):
                 live = read_back(self.blocks[store.sql_table], store.sql_table, gt_class_rows.SQL_COLUMNS)
-                self.assertEqual(render(store.sql_table, index_for(store.sql_table, live), self.dsl[store.registry_key]), "")
+                index = index_for(store.sql_table, live)
+                self.assertEqual(render(store.sql_table, index, self.dsl[store.registry_key]), "")
 
     def test_a_dropped_declaration_is_pruned_but_a_base_row_is_left(self):
         from lib.table_testkit import generated_file  # noqa: PLC0415
@@ -719,7 +725,8 @@ class WiringTest(unittest.TestCase):
             self.assertIn(key, registry.MERGE_KEYS)
 
     def test_the_server_tables_are_spell_tables_entries(self):
-        for table in ("skillraceclassinfo_dbc", "charstartoutfit_dbc", *(s.sql_table for s in gt_class_rows.SERVER_STORES)):
+        tables = ("skillraceclassinfo_dbc", "charstartoutfit_dbc", *(s.sql_table for s in gt_class_rows.SERVER_STORES))
+        for table in tables:
             spec = spec_for(table)
             self.assertEqual(spec.key_columns, ("ID",))
             self.assertTrue(spec.prune_when_empty)
@@ -756,7 +763,8 @@ class WiringTest(unittest.TestCase):
     def test_a_scoped_client_build_leaves_a_pair_keyed_table_to_the_full_run(self):
         table = dbcfmt.CHARBASEINFO
         blob = dbcfile.pack_client_dbc(table, [{"RaceID": 1, "ClassID": 10}], [])
-        result = scope.scoped_client_files({}, {table.dbc_filename: blob}, {table.dbc_filename: table}, None, {}, {}, {})
+        result = scope.scoped_client_files(
+            {}, {table.dbc_filename: blob}, {table.dbc_filename: table}, None, {}, {}, {})
         self.assertEqual(result.replacements, {})
         self.assertEqual(result.errors, [])
 

@@ -552,7 +552,8 @@ CHARBASEINFO = DbcTable(
 # "CharStartOutfit.dbc", "charstartoutfit_dbc"); the server reads Race, Class, Gender and ItemId[24] to equip a new
 # character, ObjectMgr / Player::Create) and the client reads its own copy for the create screen's preview model, so a
 # declared row goes out as both halves. fmt from DBCfmt.h's CharStartOutfitEntryfmt ("dbbbXiiii...", 77 fields: the
-# server's leading 'd' is its sort field, here the index 'n', and its 'X' is the unused byte OutfitID, here 'b'); the record is 296 bytes: ID, four bytes (RaceID,
+# server's leading 'd' is its sort field, here the index 'n', and its 'X' is the unused byte OutfitID, here 'b');
+# the record is 296 bytes: ID, four bytes (RaceID,
 # ClassID, SexID, OutfitID) and 72 int32 (24 ItemID, 24 DisplayItemID, 24 InventoryType). Columns from
 # data/sql/base/db_world/charstartoutfit_dbc.sql. An unused slot is -1 in the stock file (all three groups), so those
 # columns are signed. The stock file (126 rows, ids 1-367) is not ID-ordered and keeps its order. Stock file: the
