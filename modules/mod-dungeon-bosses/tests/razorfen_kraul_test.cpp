@@ -116,7 +116,8 @@ namespace
             std::uint32_t(NPC_STONE_RUMBLER), std::uint32_t(NPC_BLOOD_POOL), std::uint32_t(NPC_RISEN_DEATHS_HEAD),
             std::uint32_t(NPC_TAINTED_BLOOD), std::uint32_t(NPC_TAINTED_PUDDLE_STALKER) })
             CHECK(kCreaturesReservation.Contains(npc));
-        CHECK(kDrillTagBlock.Contains(kDrillTagBlockShared.first) && kDrillTagBlock.Contains(kDrillTagBlockShared.last));
+        CHECK(kDrillTagBlock.Contains(kDrillTagBlockShared.first)
+            && kDrillTagBlock.Contains(kDrillTagBlockShared.last));
     }
 
     void TestEverySlotReload()
