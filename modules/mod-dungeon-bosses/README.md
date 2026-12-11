@@ -649,16 +649,16 @@ arguments (`section`, `dream look|enter|wake`, `fragments`, `awaken`, `hardmode`
 
 | Key | Subcommands |
 | --- | --- |
-| `roogug` | (D1) `info` |
-| `jargba` | (D2) `info` |
-| `aggem` | (D3) `info` |
-| `ramtusk` | (D4) `info` |
-| `halmgar` | (D5, the rare) `info` |
-| `agathelos` | (D6) `info` |
-| `hunter` | (D7, the rare) `info` |
-| `charlga` | (D8) `info` |
-| `allies` | (D8H, Our New Allies, heroic) `info` (package, flag, arm allowed, this pull, slot 9) |
-| `tainted` | (D9) `info` |
+| `roogug` | (D1) `info` `state` `pour` `swig` `belch` `bolt` |
+| `jargba` | (D2) `info` `state` `steal` `break` `kit` `listen` `fifth` |
+| `aggem` | (D3) `info` `state` `curse` `boar` `lane` |
+| `ramtusk` | (D4) `info` `state` `plant` `take` `reclaim` `spear` `clap` `band` |
+| `halmgar` | (D5, the rare) `info` `state` `totem` `rumbler` (drill tags 800-804 of its block 800-809: 800 and 801 drill only, 802 the live slam, 803 the slow area's marker, 804 a bolt hit; bar ids 1 bolt and 2 slam are per caster latch) |
+| `agathelos` | (D6) `info` `state` `gore` `sweep` `rampage` `rage` |
+| `hunter` | (D7, the rare) `info` `state` `screech` `shock` `lost` |
+| `charlga` | (D8) `info` `state` `pool` `bolt` `purity` `stir` `seek` `blood` |
+| `allies` | (D8H, Our New Allies, heroic) `info` (package, flag, arm allowed, this pull, slot 9) `state` (the running pull) `vial` (adds item 70920) `risen` (a wave now) `taint` (a tainted pool now) `plague` (Plague Bolts for 20 s) |
+| `tainted` | (D9) `info` `state` `shed` `curse` `puddle` |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 
