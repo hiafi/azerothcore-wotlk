@@ -10740,6 +10740,9 @@ void Player::InitDataForForm(bool reapplyMods)
             }
         case FORM_BEAR:
         case FORM_DIREBEAR:
+        case FORM_BATTLESTANCE:     // Custom: a non-warrior (Classless Hero) gets rage in a stance, like Bear Form
+        case FORM_DEFENSIVESTANCE:
+        case FORM_BERSERKERSTANCE:
             {
                 if (getPowerType() != POWER_RAGE)
                     setPowerType(POWER_RAGE);
@@ -13770,7 +13773,8 @@ static RuneType runeSlotTypes[MAX_RUNES] =
 
 void Player::InitRunes()
 {
-    if (!IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY))
+    // Custom: a second call (the GM rune toggle, a Classless Hero) keeps the existing runes instead of leaking them
+    if (!IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY) || m_runes)
         return;
 
     m_runes = new Runes;
