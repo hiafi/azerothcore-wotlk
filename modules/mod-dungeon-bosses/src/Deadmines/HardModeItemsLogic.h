@@ -27,6 +27,8 @@ namespace HardModeItems
     // ids.yaml reservation `item_copies`: the item_spell_copy block's second range (scarlet gear stage), where the
     // per-tier copies mint once 205410-205599 is full.
     IdSlice constexpr kSpellsItemCopyPool{ 219000, 219399 };
+    // ids.yaml reservation `item_copies_2`: the block's third range (Razorfen Kraul gear stage), once 219399 is full.
+    IdSlice constexpr kSpellsItemCopyPool2{ 220000, 220399 };
 
     enum HardModeItemSpells : std::uint32_t
     {
