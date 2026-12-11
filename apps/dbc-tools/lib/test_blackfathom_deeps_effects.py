@@ -550,7 +550,8 @@ class BlackfathomDeepsListEffectsTest(unittest.TestCase):
         self.assertTrue(int(self._raw(BURST)["AttributesEx2"]) & IGNORE_LINE_OF_SIGHT)
         use = self._script("spell_bfd_item_puffer_bladder")
         for rule in ("PufferAccepts(StateOf(wearer, target), natureImmune)",
-                     "target->IsImmunedToSchool(SPELL_SCHOOL_MASK_NATURE)", "SPELL_FAILED_BAD_TARGETS", "OnCheckCast",
+                     "target->IsImmunedToDamageOrSchool(SPELL_SCHOOL_MASK_NATURE)", "SPELL_FAILED_BAD_TARGETS",
+                     "OnCheckCast",
                      "PufferFuseMs(GetSpellInfo()->Effects[effIndex].CalcValue())",
                      "wearer->m_Events.AddEventAtOffset(",
                      "PufferBursts(start, now)", "wearer->CastSpell(spot.x, spot.y, spot.z, burst, true)",

@@ -428,6 +428,7 @@ def family_problems(index: SpellIndex, family: list[int], dsl_classes: dict, whe
                                 f"scale=\"budget\" cannot scale it (declare sp_potency / ap_potency)")
             if effect.copy_floor is not None:
                 problems += _floor_problems(effect, f"{where}: spell {spell_id} effect {n}")
+    problems += _shared_expression_problems(index, family, where)
     for row in dsl_classes["spell_bonus_data"]:
         if int(row["entry"]) not in family_set:
             continue
@@ -435,6 +436,48 @@ def family_problems(index: SpellIndex, family: list[int], dsl_classes: dict, whe
         if not generated or any(row.get(k) != v for k, v in generated.items()):
             problems.append(f"{where}: spell {row['entry']} has a hand bonus_coefficients() row, which a per-tier "
                             f"copy cannot scale; use potency")
+    return problems
+
+
+def _floor_signature(effect) -> tuple | None:
+    floors = getattr(effect, "copy_floor", None)
+    if not floors:
+        return None
+    return tuple(sorted(floors.items(), key=repr)) if isinstance(floors, dict) else (repr(floors),)
+
+
+def _shared_expression_problems(index: SpellIndex, family: list[int], where: str) -> list[str]:
+    """Two family effects that print the same tooltip expression (equal declared potency) must declare the same
+    `copy_floor`: the texts are remapped through one base -> copy expression map, so a floor on one of them only
+    would let another spell's text print the wrong tier number."""
+    seen: dict[str, tuple] = {}
+    problems = []
+    for spell_id in family:
+        effects = index.spells[spell_id].effects
+        for n, exprs in tooltip_expressions(index.entries[spell_id]).items():
+            effect = effects[n - 1] if n <= len(effects) else None
+            signature = _floor_signature(effect)
+            clash = next((seen[e] for e in exprs if e in seen and seen[e][0] != signature), None)
+            if clash is not None:
+                problems.append(f"{where}: spell {spell_id} effect {n} and spell {clash[1]} effect {clash[2]} print "
+                                f"the same tooltip expression (equal declared potency) but declare different "
+                                f"copy_floor; give both the same copy_floor or neither")
+            for expression in exprs:
+                seen.setdefault(expression, (signature, spell_id, n))
+    return problems
+
+
+def _stray_floor_problems(dsl_classes: dict, reached: set[int]) -> list[str]:
+    """A `copy_floor` only acts inside a scale="budget" item's family; anywhere else it would be silently ignored."""
+    problems = []
+    for entry in dsl_classes["spells"]:
+        spell = entry.get("_spell")
+        if spell is None or entry.get("_item_copy_of") or int(entry["id"]) in reached:
+            continue
+        for n, effect in enumerate(getattr(spell, "effects", None) or (), 1):
+            if effect is not None and getattr(effect, "copy_floor", None) is not None:
+                problems.append(f"items: spell {entry['id']} effect {n}: copy_floor outside any scale=\"budget\" item "
+                                f"family does nothing; scale the item that uses it, or drop the copy_floor")
     return problems
 
 
@@ -619,7 +662,9 @@ def expand(
     scaled_items = [item for item in item_expansion.items
                     if any(s.scale for s in (item.decl.spells or ()))]
     if not scaled_items and not lock.lines:
-        out.header_text = render_header([])
+        out.errors += _stray_floor_problems(dsl_classes, set())
+        if not out.errors:
+            out.header_text = render_header([])
         return out
     if block is None:
         out.errors.append(f"items: source/ids.yaml has no {LOCK_BLOCK} block - item spell copies are minted from it")
@@ -630,6 +675,7 @@ def expand(
     # (key, tier, base) -> what it needs, in declaration order: items, tiers, family ids.
     wanted: list[tuple[str, str, int]] = []
     plans = []
+    reached: set[int] = set()  # every spell some scaled item's family reaches
     for item in scaled_items:
         decl = item.decl
         if len(item.tiers) < 2:
@@ -651,6 +697,7 @@ def expand(
             out.errors += family_problems(index, family, dsl_classes, where)
             families[item_spell.spell_id] = family
         members = sorted({s for family in families.values() for s in family})
+        reached.update(members)
         copied = {t.tier for t in item.tiers if t is not reference}
         for spell_id in members:
             for n, effect in enumerate(index.spells[spell_id].effects, 1):
@@ -670,6 +717,8 @@ def expand(
             rating_ratio = tier_rating_ratio(tables, reference, tier, item.inventory_type)
             plans.append((item, tier, ratio, rating_ratio, members))
             wanted += [(decl.key, tier.tier, base) for base in members]
+
+    out.errors += _stray_floor_problems(dsl_classes, reached)
 
     # Ids.
     by_triple = lock.by_triple

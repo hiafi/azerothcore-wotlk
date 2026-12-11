@@ -13,7 +13,8 @@ Checks:
   - the refusals (a damage effect without potency, a hand bonus row, a bare id with scale=);
   - `Effect(copy_floor={tier: potency})` (Blackfathom Deeps gear M2 B): the named tier's copy keeps at least the floor
     (notes and tooltip follow), every other tier and every effect without one is byte-identical to the plain ratio,
-    the refusals; on the real source only the four Blackfathom Deeps Normal payouts declare one, and every other
+    the refusals (including two equal-potency family effects with different floors, and a floor outside any scaled
+    family); on the real source only the four Blackfathom Deeps Normal payouts declare one, and every other
     item's copies are byte-identical with and without the tier name that selects floors;
   - the real source: the three VanCleef hard mode items get 21 copies at 205410-205430 with the expected families,
     and the committed ItemSpellCopies.h matches what those copies render.
@@ -621,6 +622,53 @@ class CopyFloorTest(unittest.TestCase):
         self.assertEqual(C._floor_problems(Effect(type=HEAL, sp_potency=80.0, potency_kind="heal",
                                                   copy_floor={"a": 80}), "x"), [])
 
+    def _twin_run(self, floor, twin_floor):
+        """The aura's text shows two equal-potency heals (104 and 107, 80 SP each): one tooltip expression."""
+        family = Family()
+        family.heal = Spell(id=104, name="Heal", effects=[
+            Effect(type=HEAL, sp_potency=80.0, potency_kind="heal", time_basis_ms=1500, implicit_target_a=1,
+                   copy_floor=floor)], raw_overrides=_raw("Heals {pot1}.", DefenseType=1))
+        twin = Spell(id=107, name="Twin", effects=[
+            Effect(type=HEAL, sp_potency=80.0, potency_kind="heal", time_basis_ms=1500, implicit_target_a=1,
+                   copy_floor=twin_floor)], raw_overrides=_raw("Heals {pot1}.", DefenseType=1))
+        family.aura = Spell(id=103, name="Aura", duration_ms=20000, effects=[
+            Effect(type=APPLY_AURA, apply_aura=AURA_DUMMY, trigger_spell=104, base_points=-11, implicit_target_a=1)],
+            raw_overrides=_raw("Heals for " + pot_text(family.heal) + ", then " + pot_text(twin) + "."))
+        family.spells = [family.use, family.look, family.blast, family.aura, family.heal, family.linked, twin]
+        decl = D.item("floor_ring", name="Ring", like=1076, ladder=self.LADDER, primary=None, secondary="Crit (Solo)",
+                      spells=(D.equip_spell(family.aura, scale="budget"),))
+        out, _ = run([resolved_item(decl, RING, 72200)], family=family)
+        return out
+
+    def test_equal_potency_effects_must_share_the_floor(self):
+        # RF m1: one base expression maps to one copy expression, so a floor on one of two equal-potency effects
+        # (or two different floors) would let the text print the wrong number. Refused; the same floor on both is not.
+        for floor, twin_floor in (({"normal": 75.0}, None), (None, {"normal": 75.0}),
+                                  ({"normal": 75.0}, {"normal": 70.0})):
+            out = self._twin_run(floor, twin_floor)
+            self.assertTrue(any("declare different copy_floor" in e for e in out.errors), (floor, twin_floor))
+            self.assertEqual(out.spells, [])
+        for floor in (None, {"normal": 75.0}):
+            out = self._twin_run(floor, floor)
+            self.assertEqual(out.errors, [], floor)
+            self.assertTrue(out.spells)
+
+    def test_a_floor_outside_any_scaled_family_is_refused(self):
+        # RF n3: a copy_floor no scale="budget" family reaches would be silently ignored.
+        family = Family()
+        family.linked = Spell(id=105, name="Linked", effects=[
+            Effect(type=HEAL, sp_potency=90.0, potency_kind="heal", time_basis_ms=1500, implicit_target_a=1,
+                   copy_floor={"normal": 75.0})], raw_overrides=_raw("Heals {pot1}.", DefenseType=1))
+        family.spells = [family.use, family.look, family.blast, family.aura, family.heal, family.linked]
+        needle = "spell 105 effect 1: copy_floor outside any scale=\"budget\" item family"
+        out, _ = run([ring(family)], family=family)  # the ring's family (103, 104) does not reach 105
+        self.assertTrue(any(needle in e for e in out.errors), out.errors)
+        self.assertEqual(out.spells, [])
+        out, _ = run([keg(family, scale=None)], family=family)  # no scaled item at all
+        self.assertTrue(any(needle in e for e in out.errors), out.errors)
+        out, _ = run([keg(family)], family=family)  # the keg's family reaches 105 (linked from 100)
+        self.assertFalse(any(needle in e for e in out.errors), out.errors)
+
 
 class PotTextRefTest(unittest.TestCase):
     """Wave 1 integration (the Stratholme trap): two spells with equal potency print the same pot_text() expression;
@@ -714,7 +762,11 @@ class RealSourceTest(unittest.TestCase):
         cls.items = [resolved_item(decls[key], slot, 74000 + 10 * n) for n, (key, slot) in enumerate((
             ("dm_powder_keg_fuse", TRINKET), ("dm_blackguards_signet", RING),
             ("dm_lantern_of_the_roaring_flame", TRINKET)))]
-        cls.out = C.expand(expansion(*cls.items), cls.dsl, hm.id_blocks.IDS, lock=C.Lock(), taken_loader=tuple)
+        # Only these three items are expanded, so a copy_floor spell of another item's family (the Blackfathom Deeps
+        # Normal payouts) would be refused as outside any scaled family; none is in a VanCleef family.
+        dsl = {**cls.dsl, "spells": [e for e in cls.dsl["spells"] if e.get("_spell") is None or not any(
+            x is not None and x.copy_floor for x in e["_spell"].effects)]}
+        cls.out = C.expand(expansion(*cls.items), dsl, hm.id_blocks.IDS, lock=C.Lock(), taken_loader=tuple)
 
     def test_twenty_one_copies_from_205410(self):
         self.assertFalse(self.out.errors, self.out.errors)
