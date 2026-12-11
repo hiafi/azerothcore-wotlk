@@ -19,7 +19,9 @@
 //
 // .hero runes [on|off] makes the GM's own character answer IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY) true,
 // the switch every rune and runic power path reads, so those paths can be tested on a non-DK before the Hero class
-// exists. Not persisted: logout clears it. Off keeps the allocated runes but no code reads them.
+// exists. Not persisted: logout clears it. Off keeps the allocated runes, frozen, with converted runes reverted: an
+// aura that converted a rune skips its own cleanup once the class check is false, and would leave a dangling pointer
+// for the next toggle on.
 
 #include "Chat.h"
 #include "ChatCommand.h"
@@ -39,7 +41,7 @@ class Custom_HeroTest : public PlayerScript
 public:
     Custom_HeroTest() : PlayerScript("Custom_HeroTest", { PLAYERHOOK_ON_PLAYER_IS_CLASS, PLAYERHOOK_ON_LOGOUT }) { }
 
-    // Asked for every class check on every player: the empty set is the common case and costs one compare.
+    // Asked for every class check on every player: the empty set is the common case and returns at once.
     Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context) override
     {
         if (RuneTesters.empty() || playerClass != CLASS_DEATH_KNIGHT || context != CLASS_CONTEXT_ABILITY)
@@ -90,8 +92,14 @@ public:
             RuneTesters.insert(guid);
             player->InitRunes();
         }
-        else
-            RuneTesters.erase(guid);
+        else if (RuneTesters.erase(guid))
+        {
+            for (uint8 i = 0; i < MAX_RUNES; ++i)
+            {
+                player->ConvertRune(i, player->GetBaseRune(i));
+                player->SetRuneConvertAura(i, nullptr);
+            }
+        }
 
         handler->PSendSysMessage("Hero rune test: {}.", on ? "on" : "off");
         return true;
