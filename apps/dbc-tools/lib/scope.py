@@ -1366,6 +1366,8 @@ def scoped_client_files(
     out = ClientResult()
     by_name = {name.replace("\\", "/").split("/")[-1].lower(): name for name in base_members}
     full_rows: dict[str, dict[int, dict]] = {}
+    # A table keyed by a column pair (CharBaseInfo.dbc, Classless Hero HC1) has no id space to own: a full run ships it.
+    full_files = {name: blob for name, blob in full_files.items() if tables[name].has_index}
     for filename, blob in full_files.items():
         table = tables[filename]
         full_rows[filename] = {int(r[table.index_column]): r for r in read_dbc_bytes(blob, table)}

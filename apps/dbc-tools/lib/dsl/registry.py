@@ -319,6 +319,25 @@ class Registry:
     # Zul'Gurub DT-T (lib/dsl/chartitles.py): chartitles_dbc rows of the declared char_title() entries, which
     # generate.py also merges into patch-Z's CharTitles.dbc. A plain SPELL_TABLES entry.
     char_titles: list[dict] = field(default_factory=list)
+    # Classless Hero HC1 (lib/dsl/classes.py): the class tables a new player class needs. `chr_classes` also holds
+    # new_chr_class()'s rows (flagged `_client`, which generate.py merges into patch-Z's ChrClasses.dbc);
+    # skill_race_class_infos and char_start_outfits are plain SPELL_TABLES entries that also ship to the client;
+    # char_base_infos is client-only (no SQL table); gt_class_slots is bookkeeping (one {"id": class} per
+    # gt_class_rows() call) and the nine gt_* lists are the rows of lib/gt_class_rows.py's STORES (a SPELL_TABLES
+    # entry each, except the client-only gt_oct_regen_mp).
+    skill_race_class_infos: list[dict] = field(default_factory=list)
+    char_start_outfits: list[dict] = field(default_factory=list)
+    char_base_infos: list[dict] = field(default_factory=list)
+    gt_class_slots: list[dict] = field(default_factory=list)
+    gt_melee_crit: list[dict] = field(default_factory=list)
+    gt_melee_crit_base: list[dict] = field(default_factory=list)
+    gt_spell_crit: list[dict] = field(default_factory=list)
+    gt_spell_crit_base: list[dict] = field(default_factory=list)
+    gt_regen_hp_per_spt: list[dict] = field(default_factory=list)
+    gt_oct_regen_hp: list[dict] = field(default_factory=list)
+    gt_regen_mp_per_spt: list[dict] = field(default_factory=list)
+    gt_oct_regen_mp: list[dict] = field(default_factory=list)
+    gt_class_rating_scalar: list[dict] = field(default_factory=list)
     # Crafting rework C4 (lib/dsl/enchants.py suffix_pool()): item_enchantment_template rows of the declared random
     # suffix pools ({"id": "entry:ench", entry, ench, chance}). A plain SPELL_TABLES entry.
     item_enchantment_pools: list[dict] = field(default_factory=list)
@@ -370,6 +389,9 @@ MERGE_KEYS = (
     "item_declarations", "loot_declarations", "item_limit_categories", "skill_lines",
     "spell_item_enchantments", "item_random_suffixes", "gem_properties", "enchant_conditions", "item_enchantment_pools",
     "char_titles",
+    "skill_race_class_infos", "char_start_outfits", "char_base_infos", "gt_class_slots", "gt_melee_crit",
+    "gt_melee_crit_base", "gt_spell_crit", "gt_spell_crit_base", "gt_regen_hp_per_spt", "gt_oct_regen_hp",
+    "gt_regen_mp_per_spt", "gt_oct_regen_mp", "gt_class_rating_scalar",
     "item_set_declarations", "item_set_rows", "item_extended_cost_rows", "npc_vendor_rows",
 )
 
@@ -1819,8 +1841,9 @@ def chr_class(class_id: int, **changed_columns) -> dict:
     `chr_class(6, CinematicSequenceID=0)` gives every new DK its race's intro, with no C++ and no client patch
     (the client plays what the server triggers - confirm in the DK0a playtest).
 
-    Server-side only: no client patch is produced. `class_id` must be a stock row; an unknown column raises
-    `KeyError`. Without the stock file `generate.py` stops with an ERROR naming it."""
+    Server-side only: no client patch is produced (a new class row is `lib.dsl.classes.new_chr_class()`).
+    `class_id` must be a stock row; an unknown column raises `KeyError`. Without the stock file `generate.py`
+    stops with an ERROR naming it."""
     stock_rows = _require_live("chrclasses_rows", "chr_class")
     if not stock_rows:
         raise MissingStockFileError(

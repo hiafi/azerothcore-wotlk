@@ -148,7 +148,8 @@ class FixtureTest(unittest.TestCase):
             "talent_rows", "item_template_rows", "item_template_columns", "item_template_defaults",
             "skilllineability_rows", "chrclasses_rows", "skilllineability_stock_rows", "skillline_rows",
             "spellitemenchantment_rows", "itemrandomsuffix_rows", "gemproperties_rows",
-            "spellitemenchantmentcondition_rows",
+            "spellitemenchantmentcondition_rows", "skillraceclassinfo_rows", "charstartoutfit_rows", "item_dbc_rows",
+            "gt_rows",
         })
 
 

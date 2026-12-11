@@ -1623,6 +1623,69 @@ row changed, so there is nothing to generate or deploy.
   checker is reusable: `capstone_problems("rogue", names)` works for any class whose package loads (druid and warlock
   need `SpellShapeshiftForm.dbc`). Adding a class key is enough: `ExpectedCapstonesTest` runs every key.
 
+## Class tables of a new player class (Classless Hero HC1)
+
+`lib/dsl/classes.py` declares what a new class (the Hero, class id 10) needs in the DBCs; `lib/class_tables.py` (client
+rows, `--check` errors) and `lib/gt_class_rows.py` (game table slots, patch-Y half) are the generate.py side. The module
+declares no content: a real run changes nothing until a `source/world/` file declares a class (the fixture class 10 lives
+in `lib/test_class_tables.py` only, which also asserts the source tree declares none).
+
+```python
+from lib.dsl.classes import (new_chr_class, char_base_info, skill_race_class_info, override_skill_race_class_info,
+                             char_start_outfit, gt_class_rows)
+new_chr_class(10, "Hero", "HERO", spell_class_set=16)          # mana (power_type=0), no class cinematic
+char_base_info(range(1, 12), 10)                               # create screen: class 10 for the eleven stock races
+skill_race_class_info(2000, skill=44, class_mask=1 << 9)       # a new row; race_mask 0 = any race
+override_skill_race_class_info(57, add_class=10)               # a stock row also allows class 10
+char_start_outfit(1000, race=1, class_id=10, sex=0, template=(1, 2, 0))   # copy Human Paladin male's items
+gt_class_rows(10, template=2, melee_crit_base=0.05, regen_mp_per_spt={60: 0.0066})
+```
+
+- **Halves.** `new_chr_class` (flagged `_client`; `chr_class()` overrides stay server-only), `skill_race_class_info`,
+  `override_skill_race_class_info` and `char_start_outfit` write the `chrclasses_dbc` / `skillraceclassinfo_dbc` /
+  `charstartoutfit_dbc` overlays and merge over the stock file into patch-Z. `char_base_info` is client-only (the server
+  loads no CharBaseInfo; the combination comes from `playercreateinfo`). The merge is `dbcfile.merge_client_rows`
+  (keyed by `DbcTable.row_key`: the ID, or the (RaceID, ClassID) pair of CharBaseInfo, which has no index field).
+  SkillRaceClassInfo and CharStartOutfit are not ID-ordered in the stock file, so `pack_client_dbc` keeps the stock
+  order (an overridden row stays, a new row goes last; `KEEP_STOCK_ORDER`), and both repack their stock file byte for
+  byte. ChrClasses repacks row for row only (a shorter string table).
+- **Ids** (`source/ids.yaml`): `chrclass` 10, `skillraceclassinfo` 2000-2999, `charstartoutfit` 1000-1999. Stock
+  SkillRaceClassInfo ids are 4-970, CharStartOutfit 1-367, ChrClasses 1-9 and 11. `override_skill_race_class_info`
+  takes a stock id outside the block.
+- **Layouts.** CharStartOutfit is 296 bytes: ID, four bytes (RaceID, ClassID, SexID, OutfitID), then ItemID,
+  DisplayItemID, InventoryType x 24 as int32 (unused slot = -1 in all three groups; the SQL default is 0, so a declared
+  row writes -1). CharBaseInfo is two bytes (race, class), 62 stock rows. SkillRaceClassInfo is eight int32.
+  `RaceMask` is 0xFFFFFFFF on some stock rows, which cannot go into the signed SQL `int` column: a declared row keeps
+  masks below 2^31 (0 = any, `GetSkillRaceClassInfo` treats 0 as a wildcard) and overriding such a stock row needs an
+  explicit `race_mask=`.
+- **Game tables.** `gt_class_rows(class_id, template=..., **overrides)` replaces the class's slot of nine stores (the
+  stock files already hold 11 slots; class 10 is a placeholder, so no row is added): per level (1-100) `melee_crit`,
+  `spell_crit`, `regen_hp_per_spt`, `oct_regen_hp`, `regen_mp_per_spt`, `oct_regen_mp`; per class `melee_crit_base`,
+  `spell_crit_base`; per combat rating (0-31) `class_rating_scalar`. Server index: `(class-1)*100 + level-1`, `class-1`,
+  `(class-1)*32 + rating + 1` (Player.cpp, DBCStores.cpp). Stock class 10 values: scalar 0.0 (every combat rating
+  converts to 0%), `regen_hp_per_spt` and `spell_crit` 0, `oct_regen_hp` and `oct_regen_mp` 1.0, `melee_crit` 0.01,
+  both base crits 0.2, `regen_mp_per_spt` 0. `gtOCTRegenMP` is not loaded by the server (client-only: no SQL). Template
+  rows are the stock file overlaid by the replayed `gt*_dbc` table (`spell_tables.class_table_loaders(index)`),
+  an override is a number, a `{level: value}` dict or `(position, template value) -> value`. Every class-10 key is in the
+  base dump, so the prune pass never deletes a declared gt row (it is reported as base-blocked): dropping a
+  declaration leaves the last values live.
+- **Client half of the game tables.** generate.py writes `var/dbc-patch/gt-tables/class-rows.tsv` (`table<TAB>id<TAB>value`,
+  removed again when nothing is declared; only a full unscoped run touches it) and `patch_gt_tables.py` reads it
+  (`--class-rows`, default that path) into the stock client copies of the nine files, on top of the ratings patch, in
+  patch-Y. Stock client copies: `docker cp ac-worldserver:/azerothcore/env/dist/data/dbc/gtChanceToMeleeCrit.dbc
+  var/extractors/dbc/GtChanceToMeleeCrit.dbc` (capital `Gt` in our copy).
+- **Checks** (`class_tables.check`, run by `generate.py` and `--check`; a run that declares nothing reads no file): a new
+  class id that is a stock id, a skill or outfit id that is stock (or a SkillRaceClassInfo / outfit row naming a class
+  no stock row or `new_chr_class` defines), an outfit that shadows a stock (race, class, sex), a pair CharBaseInfo
+  already has, a missing stock file (one error naming the `docker cp`), a gt row the stock file lacks.
+- **Wiring**: `Registry` lists and `MERGE_KEYS`, `SPELL_TABLES` (`skillraceclassinfo_dbc`, `charstartoutfit_dbc`, the
+  eight server gt tables), `_PRUNE_WHY`, `replay_diff.REPLAYED_TABLES`, drop guard (`chrclasses_dbc` block `chrclass`,
+  the other two all ids; `ChrClasses.dbc`, `SkillRaceClassInfo.dbc`, `CharStartOutfit.dbc`). Not wired: the scoped-run
+  ownership maps (`scope.TABLE_IDS` / `DBC_SPACES`), so a `--scope` run leaves these tables to a full run; a scoped client
+  build skips CharBaseInfo (no id space).
+- **Boot order** (plan section 3.2): once class 10 has a ChrClasses row and a `playercreateinfo` row, a missing
+  `player_class_stats` row exits the worldserver, so those ship in one import (HC2). Tests: `lib/test_class_tables.py`.
+
 ## Watch out: one client DBC, one patch archive
 
 Six scripts each own a patch letter: `generate.py` → `patch-Z.mpq` (Spell/Talent/Item/…),

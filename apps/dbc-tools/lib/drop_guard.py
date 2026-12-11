@@ -67,6 +67,11 @@ GUARDED_TABLES: dict[str, tuple[str, tuple[str, ...]]] = {
     # Zul'Gurub DT-T: only declared char_title() rows (no override form), so the block is the guarded range.
     "chartitles_dbc": ("ID", ("chartitles",)),
     "spellitemenchantmentcondition_dbc": ("ID", (ALL_IDS,)),
+    # Classless Hero HC1: a new class's rows. chrclasses_dbc also holds chr_class() overrides of stock ids, so only the
+    # new class's block is guarded; the other two hold only rows dbc-tools wrote (declared and stock overrides).
+    "chrclasses_dbc": ("ID", ("chrclass",)),
+    "skillraceclassinfo_dbc": ("ID", (ALL_IDS,)),
+    "charstartoutfit_dbc": ("ID", (ALL_IDS,)),
     "item_template": ("entry", ("item",)),
     "itemset_dbc": ("ID", ("item_set",)),
     "itemextendedcost_dbc": ("ID", ("item_extended_cost",)),
@@ -103,6 +108,10 @@ CLIENT_TABLES: dict[str, tuple[str | None, tuple[str, ...]]] = {
     "ItemRandomSuffix.dbc": ("itemrandomsuffix_dbc", ("itemrandomsuffix",)),
     "GemProperties.dbc": ("gemproperties_dbc", ("gemproperties",)),
     "CharTitles.dbc": ("chartitles_dbc", ("chartitles",)),
+    # Classless Hero HC1 (CharBaseInfo.dbc has no id column, so the guard does not read it).
+    "ChrClasses.dbc": ("chrclasses_dbc", ("chrclass",)),
+    "SkillRaceClassInfo.dbc": ("skillraceclassinfo_dbc", ("skillraceclassinfo",)),
+    "CharStartOutfit.dbc": ("charstartoutfit_dbc", ("charstartoutfit",)),
     "SpellItemEnchantmentCondition.dbc": ("spellitemenchantmentcondition_dbc", ("spellitemenchantmentcondition",)),
 }
 

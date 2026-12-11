@@ -48,6 +48,11 @@ Usage:
                    patch[-2..9,A..Z].mpq archives it finds in Data\\, so a second, independently
                    named one works exactly the same as folding these two files into the first - no
                    client-side reason to combine them. Pass an empty string to skip writing it.
+  --class-rows     `class-rows.tsv`, the class slot rows of a class declared with lib/dsl/classes.py's
+                   gt_class_rows() (same `table<TAB>id<TAB>value` shape as --server-values; a full generate.py run
+                   writes it to var/dbc-patch/gt-tables/). Its rows are written into the stock client copy of up to
+                   nine more files (GtChanceToMeleeCrit.dbc ... GtOCTRegenMP.dbc, lib/gt_class_rows.py's STORES) and
+                   into GtOCTClassCombatRatingScalar.dbc on top of the ratings patch. Absent file: nothing extra.
   --check          Report what would change without writing anything - use this first.
 
 Output (unless --check):
@@ -66,12 +71,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import gt_dbc  # noqa: E402
+from lib import gt_class_rows, gt_dbc  # noqa: E402
 from lib.mpq_writer import write_mpq  # noqa: E402
 
 DEFAULT_CLIENT_DBC_DIR = REPO_ROOT / "var" / "extractors" / "dbc"
 GT_OUT_DIR = REPO_ROOT / "var" / "dbc-patch" / "gt-tables"
 GT_LOOSE_DIR = GT_OUT_DIR / "DBFilesClient"
+DEFAULT_CLASS_ROWS = GT_OUT_DIR / gt_class_rows.CLASS_TSV_NAME
 
 # This machine's patch-distribution root (see the patcher util that serves it) - not a repo path,
 # just this box's deploy target. Named -Y, not -Z, specifically so it doesn't collide with
@@ -162,6 +168,22 @@ def report_class_scalar(changes: list[gt_dbc.Change]) -> None:
           f"{len(gt_dbc.WOTLK_CLASS_IDS)} classes).")
 
 
+def apply_class_rows(patched: dict[str, bytes], class_rows_path: Path, client_dbc_dir: Path) -> list[str]:
+    """Writes the declared class slot rows into `patched` (`{file: bytes}`, edited in place; a file already patched
+    keeps its changes) and returns the report lines. No file at `class_rows_path`: nothing to do."""
+    class_rows = gt_class_rows.read_client_rows(class_rows_path)
+    report = []
+
+    def current(filename: str) -> bytes:
+        return patched[filename] if filename in patched else _client_bytes(client_dbc_dir, filename)
+
+    for filename, (blob, changes) in gt_class_rows.apply_client_rows(class_rows, current).items():
+        patched[filename] = blob
+        changed = sum(1 for c in changes if c.old_value != c.new_value)
+        report.append(f"  {filename}: {len(changes)} class row(s) written, {changed} differ from the client's copy")
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--server-values", required=True, type=Path,
@@ -170,6 +192,9 @@ def main() -> int:
                          help=f"Directory with the stock client's Gt*.dbc files (default: {DEFAULT_CLIENT_DBC_DIR})")
     parser.add_argument("--deploy", type=str, default=str(DEFAULT_DEPLOY_MPQ) if DEFAULT_DEPLOY_MPQ else "",
                          help=f"This patch's own MPQ output path, or \"\" to skip it (default: {DEFAULT_DEPLOY_MPQ})")
+    parser.add_argument("--class-rows", type=Path, default=DEFAULT_CLASS_ROWS,
+                         help=f"class-rows.tsv of gt_class_rows() declarations (default: {DEFAULT_CLASS_ROWS}; "
+                              f"missing is fine)")
     parser.add_argument("--check", action="store_true", help="Report changes without writing any output")
     args = parser.parse_args()
 
@@ -187,6 +212,11 @@ def main() -> int:
     out_bytes, changes = gt_dbc.patch_values(client_bytes, server_values[TABLE_CLASS_SCALAR], class_scalar_indices())
     report_class_scalar(changes)
     patched["GtOCTClassCombatRatingScalar.dbc"] = out_bytes
+
+    class_report = apply_class_rows(patched, args.class_rows, args.client_dbc)
+    if class_report:
+        print(f"\nClass slot rows ({args.class_rows}):")
+        print("\n".join(class_report))
 
     if args.check:
         print("\n--check: nothing written.")

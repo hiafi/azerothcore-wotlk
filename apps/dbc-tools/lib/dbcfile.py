@@ -266,7 +266,7 @@ def pack_dbc_bytes(table: DbcTable, rows: list[dict], *, sort: bool = True) -> b
     the exact desired physical order to skip the default sort.
     """
     if sort:
-        rows = sorted(rows, key=lambda r: r[table.index_column])
+        rows = sorted(rows, key=table.row_key)
     size = record_size(table)
     string_pool, string_offsets = _pack_string_pool(rows, table)
 
@@ -279,6 +279,14 @@ def pack_dbc_bytes(table: DbcTable, rows: list[dict], *, sort: bool = True) -> b
         "<4sIIII", MAGIC, len(rows), len(table.fmt), size, len(string_pool)
     )
     return header + body + string_pool
+
+
+def merge_client_rows(table: DbcTable, base_rows: list[dict], new_rows: dict) -> list[dict]:
+    """The stock rows with `new_rows` (`{table.row_key(row): row}`) laid over: a declared row replaces its stock row in
+    place, a new one goes last. The input of `pack_client_dbc`."""
+    merged = {table.row_key(row): row for row in base_rows}
+    merged.update(new_rows)
+    return list(merged.values())
 
 
 def pack_client_dbc(table: DbcTable, rows: list[dict], base_rows: list[dict]) -> bytes:
@@ -299,6 +307,8 @@ def pack_client_dbc(table: DbcTable, rows: list[dict], base_rows: list[dict]) ->
       random row lands at the end of its type's block (lfg-classic-heroic). Same "keep the order" reasoning.
     - LFGDungeonGroup.dbc: stock is ordered by (OrderIndex, ID), the order the finder lists its sections in, so a
       new section lands where its OrderIndex puts it (lfg-classic-heroic). Same "keep the order" reasoning.
+    - SkillRaceClassInfo.dbc and CharStartOutfit.dbc: stock is not ID-ordered, so a merged file keeps the stock
+      order, an overridden row stays in place and a new row goes last (Classless Hero HC1). Same reasoning.
 
     lib/test_client_dbc_roundtrip.py checks that every client table repacks its stock file
     byte-identically through here, which also catches a string column read as an int."""
@@ -320,7 +330,14 @@ def pack_client_dbc(table: DbcTable, rows: list[dict], base_rows: list[dict]) ->
         return pack_dbc_bytes(table, sorted(rows, key=lambda r: (int(r["TypeID"]), r["ID"])), sort=False)
     if table.name == "LFGDungeonGroup":
         return pack_dbc_bytes(table, sorted(rows, key=lambda r: (int(r["OrderIndex"]), r["ID"])), sort=False)
+    if table.name in KEEP_STOCK_ORDER:
+        return pack_dbc_bytes(table, rows, sort=False)
     return pack_dbc_bytes(table, rows)
+
+
+# Client tables whose stock file is not ID-ordered: `rows` arrive in merged order (stock rows in file order, new rows
+# last) and are packed as given.
+KEEP_STOCK_ORDER = frozenset({"SkillRaceClassInfo", "CharStartOutfit"})
 
 
 def write_dbc(path: Path, table: DbcTable, rows: list[dict]) -> None:

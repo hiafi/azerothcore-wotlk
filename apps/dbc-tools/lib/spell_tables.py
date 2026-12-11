@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 
 from pathlib import Path
 
-from . import dbcfmt, sql_dump, sql_out, sqlcorpus, trainer_state
+from . import dbcfmt, gt_class_rows, sql_dump, sql_out, sqlcorpus, trainer_state
 
 # Column tuples mirror each table's CREATE TABLE in data/sql/base/db_world/,
 # minus the synthetic "id" the registry adds for duplicate-declaration
@@ -67,6 +67,11 @@ SPELLSHAPESHIFTFORM_COLUMNS = dbcfmt.SPELLSHAPESHIFTFORM.columns
 # lists. Order matters for the first: Blood, Unholy, Frost (see dbcfmt.SPELLRUNECOST).
 SPELLRUNECOST_COLUMNS = dbcfmt.SPELLRUNECOST.columns
 CHRCLASSES_COLUMNS = dbcfmt.CHRCLASSES.columns
+# Classless Hero HC1 (lib/dsl/classes.py): the other server overlays a new class needs. skillraceclassinfo_dbc and
+# charstartoutfit_dbc also ship to the client (merged over the stock files into patch-Z); the gt*_dbc overlays
+# (lib/gt_class_rows.py's STORES, columns ID and Data) go to the client through patch_gt_tables.py (patch-Y).
+SKILLRACECLASSINFO_COLUMNS = dbcfmt.SKILLRACECLASSINFO.columns
+CHARSTARTOUTFIT_COLUMNS = dbcfmt.CHARSTARTOUTFIT.columns
 # spell_threat (SpellMgr::LoadSpellThreats): flatMod is nullable, pctMod defaults 1, apPctMod 0.
 SPELL_THREAT_COLUMNS = ("entry", "flatMod", "pctMod", "apPctMod")
 # playercreateinfo_* (ObjectMgr::LoadPlayerInfo): what a newly created character starts with. Boot-only load.
@@ -361,6 +366,15 @@ SPELL_TABLES = (
     # NOT NULL DEFAULT 0 (or a nullable string), so the 0/None fallback in _same_row is already right.
     TableSpec("spellrunecost_dbc", SPELLRUNECOST_COLUMNS, ("ID",), "spell_rune_costs", prune_when_empty=True),
     TableSpec("chrclasses_dbc", CHRCLASSES_COLUMNS, ("ID",), "chr_classes", prune_when_empty=True),
+    # Classless Hero HC1: a new class's rows. "No class declared" is the normal state, so the last dropped declaration
+    # still prunes; every column is NOT NULL DEFAULT 0, so the 0/None fallback in _same_row is already right.
+    TableSpec("skillraceclassinfo_dbc", SKILLRACECLASSINFO_COLUMNS, ("ID",), "skill_race_class_infos",
+              prune_when_empty=True),
+    TableSpec("charstartoutfit_dbc", CHARSTARTOUTFIT_COLUMNS, ("ID",), "char_start_outfits", prune_when_empty=True),
+    # The game table class slots: every key exists in the base dump (the stock files hold the slot), so the prune pass
+    # never deletes one (base overlap): dropping a declaration leaves the last declared values live.
+    *(TableSpec(store.sql_table, gt_class_rows.SQL_COLUMNS, ("ID",), store.registry_key, prune_when_empty=True)
+      for store in gt_class_rows.SERVER_STORES),
     # flatMod is NULL and pctMod 1 / apPctMod 0 when a migration leaves the column out.
     TableSpec(
         "spell_threat", SPELL_THREAT_COLUMNS, ("entry",), "spell_threats",
@@ -629,6 +643,10 @@ _PRUNE_WHY = {
     "gemproperties_dbc": "Left in place, the gem item keeps its color and enchant.",
     "spellitemenchantmentcondition_dbc": "Left in place, the meta gem keeps its declared requirement.",
     "chartitles_dbc": "Left in place, the title stays grantable (and a granted one keeps its bit).",
+    "skillraceclassinfo_dbc": "Left in place, the class keeps (or loses) that skill row.",
+    "charstartoutfit_dbc": "Left in place, new characters of that race, class and sex keep that outfit.",
+    **{store.sql_table: "Left in place, the class slot keeps the last declared value."
+       for store in gt_class_rows.SERVER_STORES},
     "instance_encounters": "Left in place, the kill keeps crediting that encounter.",
     "creature_template_addon": "Left in place, the heroic creature keeps the copied auras and emote.",
     "creature_template_resistance": "Left in place, the heroic creature keeps the copied resistance.",
@@ -926,6 +944,10 @@ def dsl_live_data(
     itemrandomsuffix_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
     gemproperties_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
     spellitemenchantmentcondition_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
+    skillraceclassinfo_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
+    charstartoutfit_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
+    item_dbc_rows: dict[int, dict] | Callable[[], dict[int, dict]] | None = None,
+    gt_rows: dict[str, dict] | Callable[[], dict[str, dict]] | None = None,
 ) -> dict:
     """The `live_data` bundle `lib.dsl.registry.load_classes_dir` hands `retire_talent()`, `item_template()`,
     `override_skill_line_ability()`, `chr_class()`, `override_skill_line()` and the four `override_enchant()` family
@@ -940,7 +962,12 @@ def dsl_live_data(
     predates them (test_id_blocks.declared_ids, pull_dsl.py, potency_report.py, pull_talents.py --dsl) keeps working:
     the two helpers raise a clear error when their rows were not passed. Either value may be a zero-argument callable
     instead of a dict: `registry._require_live` calls it on first use, so a tool that never calls the helper does
-    not pay for replaying 1000+ migrations (about 13 s for SkillLineAbility)."""
+    not pay for replaying 1000+ migrations (about 13 s for SkillLineAbility).
+
+    Classless Hero HC1 (`lib/dsl/classes.py`): `skillraceclassinfo_rows` and `charstartoutfit_rows` are the stock rows
+    `override_skill_race_class_info()` and `char_start_outfit(template=)` copy, `item_dbc_rows` the stock Item.dbc
+    a bare item id of an outfit is looked up in, and `gt_rows` the `{store: {row id: value}}` template rows
+    `gt_class_rows()` copies (`class_table_loaders()` builds all four lazily)."""
     return {
         "talent_rows": talent_rows,
         "item_template_rows": item_rows,
@@ -954,6 +981,10 @@ def dsl_live_data(
         "itemrandomsuffix_rows": itemrandomsuffix_rows,
         "gemproperties_rows": gemproperties_rows,
         "spellitemenchantmentcondition_rows": spellitemenchantmentcondition_rows,
+        "skillraceclassinfo_rows": skillraceclassinfo_rows,
+        "charstartoutfit_rows": charstartoutfit_rows,
+        "item_dbc_rows": item_dbc_rows,
+        "gt_rows": gt_rows,
     }
 
 
@@ -970,6 +1001,26 @@ def stock_enchant_loaders() -> dict[str, Callable[[], dict[int, dict]]]:
     }
 
 
+def class_table_loaders(index: SpellTableIndex | None = None) -> dict[str, Callable[[], dict]]:
+    """The lazy loaders `dsl_live_data` takes for the new-class helpers (Classless Hero HC1), as keyword arguments:
+    `dsl_live_data(..., **class_table_loaders(index))`. `index` (the run's `SpellTableIndex`) lets `gt_class_rows()`
+    copy the replayed `gt*_dbc` rows, the table the server effectively reads; without it the stock files alone are the
+    template."""
+    from . import dbcfmt, state  # noqa: PLC0415
+
+    def live(store: gt_class_rows.GtStore) -> dict[int, float]:
+        if index is None:
+            return {}
+        return {int(row["ID"]): float(row["Data"]) for row in index.live_rows(store.sql_table)}
+
+    return {
+        "skillraceclassinfo_rows": lambda: state.load_stock_rows(dbcfmt.SKILLRACECLASSINFO),
+        "charstartoutfit_rows": lambda: state.load_stock_rows(dbcfmt.CHARSTARTOUTFIT),
+        "item_dbc_rows": lambda: state.load_stock_rows(dbcfmt.ITEM),
+        "gt_rows": lambda: gt_class_rows.template_rows(state.BASE_DBC_DIR, live),
+    }
+
+
 def load_dsl_live_data() -> dict:
     """`dsl_live_data` loaded from disk, for the tools besides generate.py that load source/classes/
     (pull_dsl.py, potency_report.py, pull_talents.py --dsl): without it any class file that calls
@@ -980,7 +1031,7 @@ def load_dsl_live_data() -> dict:
         state.load_existing_rows(dbcfmt.TALENT), load_live_item_template_rows(),
         lambda: state.load_existing_rows(dbcfmt.SKILLLINEABILITY), lambda: state.load_stock_rows(dbcfmt.CHRCLASSES),
         lambda: state.load_stock_rows(dbcfmt.SKILLLINEABILITY), lambda: state.load_stock_rows(dbcfmt.SKILLLINE),
-        **stock_enchant_loaders(),
+        **stock_enchant_loaders(), **class_table_loaders(),
     )
 
 
