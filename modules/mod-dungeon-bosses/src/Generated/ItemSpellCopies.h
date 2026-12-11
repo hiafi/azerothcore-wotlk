@@ -706,8 +706,75 @@ namespace ItemSpellCopies
         { 220089, 213816, 220088 },  // zf_ill_gotten_coin empowered_2
         { 220090, 213815, 220090 },  // zf_ill_gotten_coin empowered_3
         { 220091, 213816, 220090 },  // zf_ill_gotten_coin empowered_3
+        { 220092, 218766, 220092 },  // bfd_twilight_dreamstone normal
+        { 220093, 218766, 220093 },  // bfd_twilight_dreamstone empowered_1
+        { 220094, 218766, 220094 },  // bfd_twilight_dreamstone empowered_2
+        { 220095, 218766, 220095 },  // bfd_twilight_dreamstone empowered_3
+        { 220096, 218767, 220096 },  // bfd_bite_of_serrakis normal
+        { 220097, 218768, 220096 },  // bfd_bite_of_serrakis normal
+        { 220098, 218767, 220098 },  // bfd_bite_of_serrakis empowered_1
+        { 220099, 218768, 220098 },  // bfd_bite_of_serrakis empowered_1
+        { 220100, 218767, 220100 },  // bfd_bite_of_serrakis empowered_2
+        { 220101, 218768, 220100 },  // bfd_bite_of_serrakis empowered_2
+        { 220102, 218767, 220102 },  // bfd_bite_of_serrakis empowered_3
+        { 220103, 218768, 220102 },  // bfd_bite_of_serrakis empowered_3
+        { 220104, 218769, 220104 },  // bfd_strike_of_the_hydra normal
+        { 220105, 218770, 220104 },  // bfd_strike_of_the_hydra normal
+        { 220106, 218769, 220106 },  // bfd_strike_of_the_hydra empowered_1
+        { 220107, 218770, 220106 },  // bfd_strike_of_the_hydra empowered_1
+        { 220108, 218769, 220108 },  // bfd_strike_of_the_hydra empowered_2
+        { 220109, 218770, 220108 },  // bfd_strike_of_the_hydra empowered_2
+        { 220110, 218769, 220110 },  // bfd_strike_of_the_hydra empowered_3
+        { 220111, 218770, 220110 },  // bfd_strike_of_the_hydra empowered_3
+        { 220112, 218771, 220112 },  // bfd_fang_of_akumai normal
+        { 220113, 218772, 220112 },  // bfd_fang_of_akumai normal
+        { 220114, 218771, 220114 },  // bfd_fang_of_akumai empowered_1
+        { 220115, 218772, 220114 },  // bfd_fang_of_akumai empowered_1
+        { 220116, 218771, 220116 },  // bfd_fang_of_akumai empowered_2
+        { 220117, 218772, 220116 },  // bfd_fang_of_akumai empowered_2
+        { 220118, 218771, 220118 },  // bfd_fang_of_akumai empowered_3
+        { 220119, 218772, 220118 },  // bfd_fang_of_akumai empowered_3
+        { 220120, 218802, 220120 },  // bfd_hm_cloak_of_dark_protection empowered_1_hm
+        { 220121, 218803, 220120 },  // bfd_hm_cloak_of_dark_protection empowered_1_hm
+        { 220122, 218802, 220122 },  // bfd_hm_cloak_of_dark_protection empowered_2_hm
+        { 220123, 218803, 220122 },  // bfd_hm_cloak_of_dark_protection empowered_2_hm
+        { 220124, 218802, 220124 },  // bfd_hm_cloak_of_dark_protection empowered_3_hm
+        { 220125, 218803, 220124 },  // bfd_hm_cloak_of_dark_protection empowered_3_hm
+        { 220126, 218805, 220126 },  // bfd_hm_vial_of_clean_water empowered_1_hm
+        { 220127, 218806, 220126 },  // bfd_hm_vial_of_clean_water empowered_1_hm
+        { 220128, 218807, 220126 },  // bfd_hm_vial_of_clean_water empowered_1_hm
+        { 220129, 218805, 220129 },  // bfd_hm_vial_of_clean_water empowered_2_hm
+        { 220130, 218806, 220129 },  // bfd_hm_vial_of_clean_water empowered_2_hm
+        { 220131, 218807, 220129 },  // bfd_hm_vial_of_clean_water empowered_2_hm
+        { 220132, 218805, 220132 },  // bfd_hm_vial_of_clean_water empowered_3_hm
+        { 220133, 218806, 220132 },  // bfd_hm_vial_of_clean_water empowered_3_hm
+        { 220134, 218807, 220132 },  // bfd_hm_vial_of_clean_water empowered_3_hm
+        { 220135, 218760, 220135 },  // bfd_geyser_stone normal
+        { 220136, 218761, 220135 },  // bfd_geyser_stone normal
+        { 220137, 218760, 220137 },  // bfd_geyser_stone empowered_1
+        { 220138, 218761, 220137 },  // bfd_geyser_stone empowered_1
+        { 220139, 218760, 220139 },  // bfd_geyser_stone empowered_2
+        { 220140, 218761, 220139 },  // bfd_geyser_stone empowered_2
+        { 220141, 218760, 220141 },  // bfd_geyser_stone empowered_3
+        { 220142, 218761, 220141 },  // bfd_geyser_stone empowered_3
+        { 220143, 218762, 220143 },  // bfd_darkwater_talwar normal
+        { 220144, 218763, 220143 },  // bfd_darkwater_talwar normal
+        { 220145, 218762, 220145 },  // bfd_darkwater_talwar empowered_1
+        { 220146, 218763, 220145 },  // bfd_darkwater_talwar empowered_1
+        { 220147, 218762, 220147 },  // bfd_darkwater_talwar empowered_2
+        { 220148, 218763, 220147 },  // bfd_darkwater_talwar empowered_2
+        { 220149, 218762, 220149 },  // bfd_darkwater_talwar empowered_3
+        { 220150, 218763, 220149 },  // bfd_darkwater_talwar empowered_3
+        { 220151, 218764, 220151 },  // bfd_puffer_bladder normal
+        { 220152, 218765, 220151 },  // bfd_puffer_bladder normal
+        { 220153, 218764, 220153 },  // bfd_puffer_bladder empowered_1
+        { 220154, 218765, 220153 },  // bfd_puffer_bladder empowered_1
+        { 220155, 218764, 220155 },  // bfd_puffer_bladder empowered_2
+        { 220156, 218765, 220155 },  // bfd_puffer_bladder empowered_2
+        { 220157, 218764, 220157 },  // bfd_puffer_bladder empowered_3
+        { 220158, 218765, 220157 },  // bfd_puffer_bladder empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 682;
+    inline constexpr std::size_t kCopyCount = 749;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)
