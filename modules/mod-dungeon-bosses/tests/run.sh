@@ -187,6 +187,8 @@ tests=(
   kit_edge_test
   kit_soak_test
   kit_lights_test
+  kit_lanes_test
+  kit_touch_test
   kit_mines_test
   kit_combo_test
   kit_raid_test
