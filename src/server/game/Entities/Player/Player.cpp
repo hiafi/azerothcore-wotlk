@@ -13773,11 +13773,12 @@ static RuneType runeSlotTypes[MAX_RUNES] =
 
 void Player::InitRunes()
 {
-    // Custom: a second call (the GM rune toggle, a Classless Hero) keeps the existing runes instead of leaking them
-    if (!IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY) || m_runes)
+    if (!IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY))
         return;
 
-    m_runes = new Runes;
+    // Custom: a second call (.reset stats/level, the GM rune toggle) resets the existing runes instead of leaking them
+    if (!m_runes)
+        m_runes = new Runes;
 
     m_runes->runeState = 0;
     m_runes->lastUsedRune = RUNE_BLOOD;
