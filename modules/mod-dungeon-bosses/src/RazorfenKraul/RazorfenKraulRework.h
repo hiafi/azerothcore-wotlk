@@ -419,10 +419,10 @@ namespace RazorfenKraulRework
     }
 
     // A walk that never arrives (no path, shoved off it, an evade whose JustReachedHome never fires; R-1-FW m-2): the
-    // walker re-aims forever and DC's wait for AtStop (90 s) would stall. Past this age the instance's watch treats the
-    // walk as over: it places him at the stop (PlaceAtStopDue with walkingThisLoad false), or, when he already stands
-    // within kAgathelosStopReachYd, only reports AtStop. 94 yd at a walk of about 2.5 yd/s is about 38 s; 60 s leaves
-    // DC 30 s.
+    // walker re-aims forever and DC's wait for AtStop (150 s) would stall. Past this age the instance's watch treats
+    // the walk as over: it places him at the stop (PlaceAtStopDue with walkingThisLoad false), or, when he already
+    // stands within kAgathelosStopReachYd, only reports AtStop. The walker moves at his own run speed (WalkSpec.speed
+    // 0), so the 94 yd walk takes about 15 s; the boss's stuck check fires at 20 s, this at 60 s, DC waits 150 s.
     std::uint32_t constexpr kAgathelosWalkTimeoutMs = 60000;
 
     constexpr bool AgathelosWalkOverdue(std::uint32_t walk, bool walkingThisLoad, std::uint32_t walkAgeMs)

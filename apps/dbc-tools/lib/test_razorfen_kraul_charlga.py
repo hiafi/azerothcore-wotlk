@@ -196,11 +196,14 @@ class CharlgaDeclarationTest(unittest.TestCase):
     def test_looks(self):
         for spell_id, name in ((BOLT, "CH_BOLT"), (PURITY, "CH_PURITY_CAST"), (PURITY_HIT, "CH_PURITY_IMPACT"),
                                (PURITY_BURN, "CH_PURITY_IMPACT"), (DRINK, "CH_DRINK"), (SWOLLEN, "CH_SWOLLEN"),
-                               (RENEW, "CH_RENEW"), (BLOOD, "CH_DRUNK"), (SPLASH_LOOK, "CH_SPLASH")):
+                               (RENEW, "CH_RENEW"), (BLOOD, "CH_DRUNK"), (SPLASH_LOOK, "CH_SPLASH"),
+                               (STIR, "CH_STIR_CAST")):
             self.assertEqual(_raw(self.spells[spell_id], "SpellVisualID_1"), _visual(name), name)
-        # Stir the Blood's bar (INT queue, F-1e): the stock Blood Heal 36476's look, SV 8508 (stock Spell.dbc)
+        # Stir the Blood's bar (INT queue, F-1e; F-2 moved it to _visuals.py): the stock Blood Heal 36476's look,
+        # SV 8508 (stock Spell.dbc; precast kit 7191 BloodLust_Cast_Hand, cast 7278, impact 220 BloodyExplosion)
+        self.assertEqual(_visual("CH_STIR_CAST"), 8508)
         self.assertEqual(_raw(self.spells[STIR], "SpellVisualID_1"), 8508)
-        self.assertIn("STIR_CAST_VISUAL = 8508", DT_FILE.read_text(encoding="utf-8"))
+        self.assertNotIn("STIR_CAST_VISUAL", DT_FILE.read_text(encoding="utf-8"))
 
     def test_the_file_ends_with_one_newline(self):
         text = DT_FILE.read_text(encoding="utf-8")

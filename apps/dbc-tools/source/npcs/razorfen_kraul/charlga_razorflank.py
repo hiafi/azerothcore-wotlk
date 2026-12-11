@@ -75,6 +75,7 @@ from ._visuals import (
     CH_PURITY_IMPACT,
     CH_RENEW,
     CH_SPLASH,
+    CH_STIR_CAST,
     CH_SWOLLEN,
     DISPLAY_POOL,
     pool_scale,
@@ -144,11 +145,6 @@ _ICON_RENEW = 321                   # Renew 6077
 _ICON_SWOLLEN = 63                  # Enlarge 8212
 _ICON_BLOOD = 2725                  # Blood Boil 48721 (the blood, the burn, the stains, Stir the Blood)
 _ICON_DRINK = 104                   # Drink Potion 3359 (her drink and her walk)
-
-# Stir the Blood's cast look (INT queue, F-1e): the stock Blood Heal 36476's SpellVisualID 8508 (stock Spell.dbc, read
-# 2026-12-10; precast kit 7191 BloodLust_Cast_Hand, cast kit 7278 beastwithin_state_base, impact kit 220
-# BloodyExplosion). Kept here until _visuals.py takes it as CH_STIR_CAST (STAGE-F-1e shared-file request).
-STIR_CAST_VISUAL = 8508
 
 _RAW_BAR = dict(
     AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
@@ -381,7 +377,7 @@ stir_220743 = _bar(
     f'{_D8}, CH4 (heroic): every 20 s from 15 s, a 2 s bar; a 5 yd registry Zone on every stain (tag 842). Physical '
     'and must land (InterruptFlags 0, PreventionType 0). The stock Blood Heal 36476\'s look (SV 8508: red '
     'Bloodlust hands while she stirs, a bloody burst on her at the landing); the splash on each stain is 220745.',
-    icon=_ICON_BLOOD, visual=STIR_CAST_VISUAL, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
+    icon=_ICON_BLOOD, visual=CH_STIR_CAST, target=TARGET_UNIT_CASTER, range_yd=RANGE_SELF,
 )
 
 stir_hit_220744 = resolve_copy(

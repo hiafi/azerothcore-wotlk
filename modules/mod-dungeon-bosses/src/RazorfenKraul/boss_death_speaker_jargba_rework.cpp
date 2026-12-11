@@ -21,9 +21,9 @@
  *     (heroic all of it, no cap); the tank's damage never passes (s10 R-1-A Q1 B).
  *   - Break the Hold (F26, the ledger is this file's): the spirit's damage to him plus its effective healing on
  *     players since the hold began (heroic healing at half; the heal side through the UnitScript below) reaches 900
- *     (heroic 8,400; s10 R1 A): "No! Be still!", he reels (+25% damage taken, 5 s), the body collapses and lies 6 s
- *     for Reclaim (an owner-only Soak; the owner within reach takes Whole Again, 10 s). A normal hold not broken ends
- *     at 15 s with nothing; heroic holds never end.
+ *     (heroic 21,500; s10 R1 A, RF-1 Q1 A): "No! Be still!", he reels (+25% damage taken, 5 s), the body collapses
+ *     and lies 6 s for Reclaim (an owner-only Soak; the owner within reach takes Whole Again, 10 s). A normal hold
+ *     not broken ends at 15 s with nothing; heroic holds never end.
  *   - The Dead Listen: 3% (heroic 5%) of the reference row to everyone every 3 s while a body is out.
  *   - Heroic, the fifth body: when no living player still has a body he yells, and 3 s later every spirit dies.
  *   - Shadow Bolt (a copy of 9613): a 3 s must-land bar at his victim between his other casts.
@@ -621,8 +621,6 @@ private:
 
     void Describe()
     {
-        using BossMechanics::Condition;
-        using BossMechanics::HoldEntry;
         using BossMechanics::IgnoreEntry;
         using BossMechanics::InterruptEntry;
         using BossMechanics::TargetEntry;
@@ -636,13 +634,11 @@ private:
             d.interrupts.emplace_back(NPC_JARGBA, spell, uint8(0));
         for (uint32 spell : { uint32(SPELL_MIGHT), uint32(SPELL_FURY), uint32(SPELL_AIM) })
             d.interrupts.emplace_back(NPC_BODY, spell, uint8(0));
-        // The digest: DPS leave the bodies alone; the tank picks each one up (designer question 2: rule 34). R-1-A M1:
-        // the ignore lifts while a body casts Borrowed Mending (BM's kick pass skips an ignored unit, and the bodies
-        // are stun immune, so only a warrior tank could kick otherwise); a Damage hold keeps the DPS's spells off it
-        // for that window, so only the kick lands. Captures nothing (BM: a Custom condition may run on a stale copy).
-        auto const mending = [](Unit const* unit) { return unit && unit->FindCurrentSpellBySpellId(SPELL_MENDING); };
-        d.ignores.push_back(IgnoreEntry(NPC_BODY, Condition::Not(Condition::Custom(mending))).For(Who::Dps));
-        d.holds.push_back(HoldEntry::Damage(NPC_BODY, 0, BossMechanics::kSchoolMaskAll, Condition::Custom(mending)));
+        // The digest: DPS leave the bodies alone; the tank picks each one up (designer question 2: rule 34). R-1-A M1,
+        // RF-1 MJ-1: KicksOk keeps the body's listed casts (Borrowed Mending) kickable by the DPS (the bodies are stun
+        // immune), while every other pass (targets, attackers, AoE counts, pet recall) keeps the ignore, so no swing,
+        // pet or splash reaches the shared wounds; the 3.3.5 kicks deal no damage.
+        d.ignores.push_back(IgnoreEntry(NPC_BODY).For(Who::Dps).KicksOk());
         d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank);
         Mechanic::Describe(me, std::move(d));
     }

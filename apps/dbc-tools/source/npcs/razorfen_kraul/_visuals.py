@@ -259,6 +259,7 @@ CH_RENEW = 280
 CH_BOLT = 36
 CH_PURITY_CAST = 154                    # the Purity bar: the stock Purity 8361's cast visual (D8 request, INT)
 CH_PURITY_IMPACT = 11117
+CH_STIR_CAST = 8508                     # the Stir the Blood bar: the stock Blood Heal 36476's look (F-1e, F-2)
 CH_PLAGUE_PATCH = SHIPPED_GOO_AREA      # Festering Ground: the green goo patch, area form
 CH_PLAGUE_PATCH_STATE = SHIPPED_GOO_STATE
 CH_ABOM_CLOUD = SHIPPED_PLAGUE_CLOUD    # the Abomination's 8 yd cloud

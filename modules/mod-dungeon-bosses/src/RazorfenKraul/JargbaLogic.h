@@ -214,8 +214,10 @@ namespace RazorfenKraulJargba
 
         // Break the Hold: the spirit's damage to him plus its healing since the hold began (heroic healing at half).
         // s10 R1 A (rule 20, the bots' speed): a bot spirit breaks in about 10 s on normal (doubled bot DPS 60-120,
-        // mid 90: 900) and about 18 s on heroic (doubled 466: 8,388, rounded to 8,400). Was 1,400 / 21,500 (s7 #4 A).
-        inline constexpr NH<std::uint32_t> kBreakAt{ 900, 8400 };
+        // mid 90: 900). Heroic, s10 RF-1 Q1 A (about 600 per DPS bot, 1,200 doubled): 21,500 (5% of the heroic 430,000,
+        // s7 #4 A's number) breaks in about 18 s (17.9). Normal was 1,400 (s7 #4 A); heroic was 8,400 in F-1c.
+        inline constexpr NH<std::uint32_t> kBreakAt{ 900, 21500 };
+        static_assert(kBreakAt.heroic * 20 == RazorfenKraulRework::Health::kJargba.heroic, "heroic break: 5% of him");
         inline constexpr NH<std::uint32_t> kHealWeightPct{ 100, 50 };
         inline constexpr std::uint32_t kReelPct = 25;
         inline constexpr std::uint32_t kReelMs = 5000;

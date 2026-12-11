@@ -137,7 +137,6 @@ namespace RazorfenKraulAllies
         inline constexpr std::uint32_t kPatchTickMs = 1000;
         static_assert(kPatchTickMs == RazorfenKraulCharlga::Tune::kStainTickMs, "the patches tick in D8's one field");
         inline constexpr float kPatchPct = 10.f;
-        inline constexpr float kFieldZBandYd = 4.f;             // D8's field's band (PuddleSet::kDefaultZBand)
 
         // Stage 2: the Risen Death's Head (two every 30 s; H3 walkers at the drill's crawl speed).
         inline constexpr std::uint32_t kRisenFirstMs = 20000;   // after stage 2 starts
