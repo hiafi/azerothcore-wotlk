@@ -121,6 +121,7 @@ DUNGEON_VFX_SCRIPTS = {
     "stormwind_stockade": "patch_stormwind_stockade_vfx_models.py",
     "dire_maul": "patch_dire_maul_vfx_models.py",
     "wailing_caverns": "patch_wailing_caverns_vfx_models.py",
+    "razorfen_kraul": "patch_razorfen_kraul_vfx_models.py",
 }
 
 
@@ -2140,6 +2141,7 @@ class RazorfenKraulIdsTest(unittest.TestCase):
             "spellvisual": (94080, 94109),
             "creaturedisplayinfo": (90995, 90999),
             "creaturemodeldata": (90995, 90999),
+            "item": (70920, 70929),             # INT: D8H's trigger vial 70920, the rest spare
         })
 
     def test_razorfen_kraul_overlaps_no_other_reservation(self):

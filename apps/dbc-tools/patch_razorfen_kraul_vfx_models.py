@@ -85,16 +85,16 @@ STOCK_SV_VIAL = 14859                   # Slime Puddle: cast kit 13706 (anim 107
 STOCK_SV_SLICK_AREA = 90342             # Deadmines goo: PersistentAreaKit 90342 (WorldEffect 90341)
 STOCK_SV_SLICK_STATE = 90343            # Deadmines goo: StateKit 90343 (BaseEffect 90341)
 STOCK_SV_BELCH = 10940                  # Fire Brew belch: cast kit 10091 (anim 64, BreathEffect 4169, sound 11880)
-KIT_VIAL_SOURCE = 13706
-KIT_SLICK_AREA_SOURCE = 90342
-KIT_SLICK_STATE_SOURCE = 90343
-KIT_BELCH_SOURCE = 10091
+STOCK_KIT_VIAL = 13706
+STOCK_KIT_SLICK_AREA = 90342
+STOCK_KIT_SLICK_STATE = 90343
+STOCK_KIT_BELCH = 10091
 STOCK_EFFECTS = {                       # SVEN id -> lowercase FileName
     6042: "world\\expansion02\\doodads\\icecrown\\lab items\\icecrown_labbottle_02.mdx",
     1345: "spells\\flamebreath.mdx",
 }
 STOCK_SOURCE_VISUALS = (STOCK_SV_VIAL, STOCK_SV_SLICK_AREA, STOCK_SV_SLICK_STATE, STOCK_SV_BELCH)
-STOCK_SOURCE_KITS = (KIT_VIAL_SOURCE, KIT_SLICK_AREA_SOURCE, KIT_SLICK_STATE_SOURCE, KIT_BELCH_SOURCE)
+STOCK_SOURCE_KITS = (STOCK_KIT_VIAL, STOCK_KIT_SLICK_AREA, STOCK_KIT_SLICK_STATE, STOCK_KIT_BELCH)
 
 # --- Rows ---
 
@@ -122,13 +122,13 @@ def build_kit_rows() -> list[dict]:
     """The vial's cast (kit 13706 with the quilboar's anim), the two slick kits (stock goo kits on the amber effect)
     and the belch cast (kit 10091 with the scaled breath and anim 53)."""
     stock = _stock("SpellVisualKit.dbc", dbcfmt.SPELLVISUALKIT, set(STOCK_SOURCE_KITS))
-    vial = dict(stock[KIT_VIAL_SOURCE])
+    vial = dict(stock[STOCK_KIT_VIAL])
     vial.update(ID=KIT_PHLOGISTON_VIAL, AnimID=VIAL_ANIM)
-    area = dict(stock[KIT_SLICK_AREA_SOURCE])
+    area = dict(stock[STOCK_KIT_SLICK_AREA])
     area.update(ID=KIT_SLICK_AREA, WorldEffect=EFFECT_SLICK)
-    state = dict(stock[KIT_SLICK_STATE_SOURCE])
+    state = dict(stock[STOCK_KIT_SLICK_STATE])
     state.update(ID=KIT_SLICK_STATE, BaseEffect=EFFECT_SLICK)
-    belch = dict(stock[KIT_BELCH_SOURCE])
+    belch = dict(stock[STOCK_KIT_BELCH])
     belch.update(ID=KIT_BELCH_20, AnimID=BELCH_ANIM, BreathEffect=EFFECT_BELCH_20)
     return sorted([vial, area, state, belch], key=lambda r: r["ID"])
 
