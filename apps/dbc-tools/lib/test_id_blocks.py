@@ -2256,5 +2256,71 @@ class BlackfathomDeepsGearIdsTest(unittest.TestCase):
         self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"] - 220091, 100)
 
 
+
+class BlackfathomDeepsIdsTest(unittest.TestCase):
+    """Blackfathom Deeps build WP-0 (2026-12-11): the `blackfathom_deeps` reservation pinned exactly, stacked after the
+    gear's `blackfathom_deeps_items`, the `item_copies_2` pool and the Razorfen Kraul build
+    (blackfathom-deeps-build.HANDOFF.md s3.3). Each block is pinned by its own range, never a global max (LS N17).
+    Reads ids.yaml and scopes.yaml only (no lock, no live row), so it passes before and after the write run (RB-109)."""
+
+    def test_blackfathom_deeps_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["blackfathom_deeps"].items()}
+        self.assertEqual(got, {
+            "spell": (221000, 221599),
+            "creature": (301920, 301969),
+            "gameobject": (301580, 301589),
+            "spellvisual": (94110, 94139),
+            "creaturedisplayinfo": (90730, 90739),
+            "creaturemodeldata": (90730, 90739),
+        })
+
+    def test_blackfathom_deeps_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["blackfathom_deeps"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "blackfathom_deeps" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_blackfathom_deeps_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["blackfathom_deeps"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spells_clear_every_copy_pool(self):
+        cfg = RESERVATIONS["blackfathom_deeps"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], cfg["start"])
+
+    def test_ladder_follows_the_gear_and_the_earlier_builds(self):
+        build = RESERVATIONS["blackfathom_deeps"]
+        for owner in ("blackfathom_deeps_items", "razorfen_kraul", "razorfen_kraul_items", "wailing_caverns",
+                      "dire_maul"):
+            other = RESERVATIONS[owner]
+            self.assertLess(other["spell"]["end"], build["spell"]["start"], owner)
+            self.assertLess(other["creature"]["end"], build["creature"]["start"], owner)
+        rfk = RESERVATIONS["razorfen_kraul"]
+        for table in ("gameobject", "spellvisual"):
+            self.assertLess(rfk[table]["end"], build[table]["start"], table)
+
+    def test_slices_fit_the_blocks(self):
+        # HANDOFF s3.3: nine 60-id spell slices (Baron 221000 ... The Void 221480) then 221540-221599 for shared, the
+        # instance and the quests; the creature plan ends at 301969 with 301958-301969 spare
+        build = RESERVATIONS["blackfathom_deeps"]
+        self.assertEqual(build["spell"]["end"] - build["spell"]["start"] + 1, 10 * 60)
+        self.assertEqual(build["creature"]["end"] - build["creature"]["start"] + 1, 50)
+        self.assertEqual(build["gameobject"]["end"] - build["gameobject"]["start"] + 1, 10)
+        self.assertEqual(build["spellvisual"]["end"] - build["spellvisual"]["start"] + 1, 30)
+        self.assertEqual(build["creaturedisplayinfo"], build["creaturemodeldata"])
+
+    def test_scope_pairs_the_gear_and_the_build(self):
+        scopes_yaml = (TOOL_ROOT / "source" / "scopes.yaml").read_text()
+        self.assertIn("reservations: [blackfathom_deeps_items, blackfathom_deeps]", scopes_yaml)
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertEqual(scopes.defs["blackfathom_deeps"].reservations,
+                         ("blackfathom_deeps_items", "blackfathom_deeps"))
+
+
 if __name__ == "__main__":
     unittest.main()
