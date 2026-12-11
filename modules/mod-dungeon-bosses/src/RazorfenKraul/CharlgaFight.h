@@ -1,0 +1,165 @@
+/*
+ * mod-dungeon-bosses, Razorfen Kraul D8: Charlga Razorflank's hooks (engine side) for the hard mode package D8H (Our
+ * New Allies, The Plagued Well; charlga_hard_mode.cpp; handoff section 3.2 item 7, section 3.7, s7 #7 A). The
+ * Stockade BazilFight.h / Zul'Farrak PoolFight.h shape. WP-S0 wrote this stub; WP-D8 fills it (the registry functions
+ * live in boss_charlga_razorflank_rework.cpp, S0's stub already defines them); after D8 reports it is the
+ * orchestrator's. D8H never edits boss_charlga_razorflank_rework.cpp and shares only this file. Pure rules and numbers:
+ * CharlgaLogic.h (D8) and CharlgaHardModeLogic.h (D8H).
+ *
+ *   CharlgaFight      what D8 offers the package, valid from her pull to the encounter's end (passed to every hook;
+ *                     Charlga's AI implements it). Find it from anywhere (an add's AI, `.dbtest kraul allies`) with
+ *                     RazorfenKraulCharlga::FindCharlgaFight(map): nullptr between pulls.
+ *   CharlgaHardMode   the package's per-pull object. The package registers a factory once, from its AddSC_:
+ *                         RazorfenKraulCharlga::RegisterCharlgaHardMode(
+ *                             [](RazorfenKraulCharlga::CharlgaFight& fight)
+ *                             { return std::make_unique<X>(fight); });
+ *
+ * Arming (section 3.7): the vial's SpellScript (D8H) arms the flag (DATA_HARD_MODE_ARM); the instance decides at her
+ * pull that it is the hard mode (DATA_HARD_MODE_PULL, read by D8 in JustEngagedWith after BossAI's engage) and lights
+ * the loot bit. With the pull armed D8 asks the factory for one object, sets her health to
+ * RazorfenKraulRework::Health::kOurNewAllies (520,000) and runs the package's stages; with none made the pull is her
+ * plain heroic (the instance's loot bit stays lit: D8 logs `allies no-package`).
+ *
+ * The contract the handoff names (section 3.2 item 7), each a hook or a fight call below:
+ *   stage             Stage() / SetStage(n): the encounter's stage number (D8's normal and heroic use 0; D8H's three
+ *                     stages are 1 to 3, CharlgaHardModeLogic.h); OnStage fires on every change.
+ *   pools and stains  Pools() / Stains() and AddPool / AddStain / ClearPool (D8's blood pools and stains, the
+ *                     package's tainted pools); OnPoolAdded / OnPoolCleared / OnStainAdded follow every change. The
+ *                     spots come from PickPoolSpot (D8's picker, the package may override it with PoolSpot), which uses
+ *                     the fight's CleanSpot (W23: one filter per boss).
+ *   the fall and rise s7 #7 A: one creature. D8 holds her at 1 health with DungeonKit::LethalGuard on a hard mode pull;
+ *                     the first lethal hit calls OnFall (the package starts the rise: the risen crone's display, its
+ *                     health Health::kRisenCrone through Rise); Disarm lets her die: the true death, credit 443 and
+ *                     slot 4 DONE (the instance writes slot 9 DONE inside it). A pull without the package never arms
+ *                     the guard.
+ *   Swollen           SwollenCount(player) / AddSwollen(player, n): the package's stacking mark (the gear's Jawbone
+ *                     reads the aura, not this).
+ *
+ * Units the package summons come from Summon (despawned by D8's cleanup, a RazorfenKraulKit::SummonSet: W15) and
+ * registry handles go to Track (canceled with the fight). Registry owner: D8 (the boss) or a stalker (rule 31). Bot
+ * shapes take `.Within(RazorfenKraulRework::FloorBounds(BOSS_CHARLGA))` (rule 14).
+ */
+
+#ifndef MOD_DUNGEON_BOSSES_RAZORFEN_KRAUL_CHARLGA_FIGHT_H
+#define MOD_DUNGEON_BOSSES_RAZORFEN_KRAUL_CHARLGA_FIGHT_H
+
+#include "BossMechanics.h"
+#include "CharlgaLogic.h"
+#include "Define.h"
+#include "ObjectGuid.h"
+#include "Position.h"
+#include "RazorfenKraulKit.h"
+#include "RazorfenKraulRework.h"
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+class Creature;
+class InstanceScript;
+class Map;
+class Player;
+class Unit;
+class WorldObject;
+
+namespace RazorfenKraulCharlga
+{
+    class CharlgaHardMode;
+
+    // A pool or a stain of the fight: its id (D8's, rising, stable for its life), spot, radius and stalker (if any).
+    struct Patch
+    {
+        uint32 id = 0;
+        Position at;
+        float radius = 0.f;
+        ObjectGuid stalker;
+        bool tainted = false;   // a package pool (D8H), not D8's blood pool
+    };
+
+    // D8's encounter, as the hard mode sees it (valid from her pull to the encounter's end).
+    class CharlgaFight
+    {
+    public:
+        virtual ~CharlgaFight() = default;
+
+        virtual Creature* Boss() = 0;
+        virtual InstanceScript* Instance() = 0;
+        virtual bool Heroic() const = 0;
+        virtual bool HardMode() const = 0;              // the package was built at this pull
+        virtual uint64 ClockMs() const = 0;             // since her pull
+        // The players of the fight: on her threat list, alive, in the world, not game masters.
+        virtual std::vector<Player*> FightPlayers() = 0;
+
+        // ---- Stage ----
+        virtual uint32 Stage() const = 0;
+        virtual void SetStage(uint32 stage, char const* why) = 0;
+
+        // ---- Pools and stains ----
+        virtual std::vector<Patch> Pools() const = 0;
+        virtual std::vector<Patch> Stains() const = 0;
+        virtual uint32 AddPool(Position const& at, float radius, bool tainted) = 0;     // 0: refused
+        virtual uint32 AddStain(Position const& at, float radius) = 0;                  // 0: refused
+        virtual bool ClearPool(uint32 id, char const* why) = 0;
+        // D8's pool spot picker (the fight's CleanSpot, on the floor of her hall, rule 82); nullopt: none.
+        virtual std::optional<Position> PickPoolSpot(float radius) = 0;
+        virtual RazorfenKraulKit::CleanSpot& Clean() = 0;
+
+        // ---- The fall and the rise (s7 #7 A) ----
+        virtual bool Fallen() const = 0;                // the guard fired: she is held at 1 health
+        // The rise: her health set to `maxHealth` and full, the guard disarmed (her next death is the true one).
+        virtual void Rise(uint32 maxHealth, uint32 displayId) = 0;
+
+        // ---- Swollen ----
+        virtual uint32 SwollenCount(Unit const* player) const = 0;
+        virtual void AddSwollen(Unit* player, uint32 stacks) = 0;
+
+        // ---- Plumbing ----
+        virtual Creature* Summon(uint32 entry, Position const& at, uint32 despawnMs = 0, bool zoneInCombat = true) = 0;
+        virtual void Track(BossMechanics::MechanicHandle handle) = 0;
+        virtual void RefreshDescriptors() = 0;
+        virtual uint32 RefFlatOn(Unit const* target, float pct) = 0;
+        virtual void Say(uint8 group, WorldObject const* target = nullptr) = 0;
+        virtual void Log(char const* mechanic, std::string const& detail = {}) = 0;
+    };
+
+    // D8H's per-pull package. Every hook has a do-nothing default.
+    class CharlgaHardMode
+    {
+    public:
+        virtual ~CharlgaHardMode() = default;
+
+        virtual void OnEngage(CharlgaFight& /*fight*/) { }
+        virtual void OnUpdate(CharlgaFight& /*fight*/, uint32 /*diff*/) { }
+        // Health thresholds (percent, highest first) D8 reports once each through OnHealthPct.
+        virtual std::vector<float> HealthThresholds() const { return {}; }
+        virtual void OnHealthPct(CharlgaFight& /*fight*/, float /*pct*/) { }
+        virtual void OnStage(CharlgaFight& /*fight*/, uint32 /*from*/, uint32 /*to*/) { }
+        virtual void OnPoolAdded(CharlgaFight& /*fight*/, Patch const& /*pool*/) { }
+        virtual void OnPoolCleared(CharlgaFight& /*fight*/, uint32 /*poolId*/, char const* /*why*/) { }
+        virtual void OnStainAdded(CharlgaFight& /*fight*/, Patch const& /*stain*/) { }
+        // The package's own pool spot (nullopt: D8's PickPoolSpot).
+        virtual std::optional<Position> PoolSpot(CharlgaFight& /*fight*/, float /*radius*/) { return std::nullopt; }
+        // The guard fired (the first lethal hit): start the rise (Rise) now or later.
+        virtual void OnFall(CharlgaFight& /*fight*/) { }
+        // The encounter ends: her true death (won), a wipe or an evade. Undo everything here.
+        virtual void OnEnd(CharlgaFight& /*fight*/, bool /*won*/) { }
+        // Extra entries for the bots' boss data; D8's are already in `d`.
+        virtual void DescribeExtra(CharlgaFight& /*fight*/, BossMechanics::Descriptor& /*d*/) { }
+        // One line for `.dbtest kraul charlga state` (and the package's own `.dbtest kraul allies state`).
+        virtual std::string Describe() const { return {}; }
+    };
+
+    using CharlgaHardModeFactory = std::function<std::unique_ptr<CharlgaHardMode>(CharlgaFight& fight)>;
+
+    // D8H, from its AddSC_ function (once; a second call replaces the first; any AddSC_ order).
+    void RegisterCharlgaHardMode(CharlgaHardModeFactory factory);
+    // D8, at the hard mode pull: the registered package's object (nullptr: none registered, or it opted out).
+    std::unique_ptr<CharlgaHardMode> CreateCharlgaHardMode(CharlgaFight& fight);
+    // A package is registered.
+    bool CharlgaHardModeRegistered();
+    // The fight on `map` (nullptr between pulls or off map 47).
+    CharlgaFight* FindCharlgaFight(Map* map);
+}
+
+#endif
