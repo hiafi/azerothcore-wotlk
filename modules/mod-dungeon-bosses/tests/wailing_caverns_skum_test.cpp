@@ -231,6 +231,7 @@ namespace
         CHECK(shortest >= 8.f && shortest <= Tune::kLaneMaxYd);
         CHECK(Near(longest, Tune::kLaneMaxYd));
         CHECK(Near(Tune::kLaneMaxYd, 15.f) && Tune::kStampedeEveryMs.heroic == 20000);
+        CHECK(Tune::kFloorEveryMs == 40000);       // R-C10 A
 
         // A target on his own spot runs along his facing; off the polygon: no lane.
         std::optional<Lane> const own = PlanLane(spawn, spawn, 1.f);

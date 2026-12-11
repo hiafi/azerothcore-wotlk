@@ -31,9 +31,10 @@
  *              his melee, the multiplier on every registry hit) and each period 5% shorter. Stalagmites: 3 at the pull,
  *              each holds 60 Static and drains 5 a second within 3 yd (him too); bots above 12 take a drain trip (a
  *              Stack on the nearest clean one, till 2), the bot tank parks him at one (a ParkTogether circle). The Live
- *              Floor: first at 20 s, every 30 s, three axis-aligned quarters from the room's center on a 4 s warning
- *              (the safe quarter drawn blue, never the last one), 60% and Weakened going live, then 30% a second for
- *              6 s. No Stampede starts while the floor warns or burns; the floor waits for a Stampede that runs.
+ *              Floor: first at 20 s, every 40 s (R-C10 A), three axis-aligned quarters from the room's center on a
+ *              4 s warning (the safe quarter drawn blue, never the last one), 60% and Weakened going live, then 30% a
+ *              second for 6 s. No Stampede starts while the floor warns or burns; the floor waits for a Stampede
+ *              that runs.
  *
  * Every firing logs one INFO line "wailing-caverns-build skum <mechanic> hp=<pct> t=<s> ..."; `.dbtest wailing skum
  * <mechanic>` fires one (stampede, pool, bolt, static, skumstatic, floor, stalactite, charged) and `state` prints the

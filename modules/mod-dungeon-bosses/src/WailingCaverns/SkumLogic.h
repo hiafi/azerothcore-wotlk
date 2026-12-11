@@ -291,12 +291,14 @@ namespace WailingSkum
         // takes it only when at least this much nearer him (DIAG-SKUM CLEAR6 bug 4: 23 re-parks for a nearer one).
         float constexpr kParkSwitchGainYd = 4.f;
 
-        // Heroic Live Floor: first at 20 s, every 30 s; three of the room's four axis-aligned quarters (from the
+        // Heroic Live Floor: first at 20 s, every 40 s; three of the room's four axis-aligned quarters (from the
         // room's center) light up on a 4 s warning and stay live 6 s: 60% and Weakened as they go live, then 30% a
         // second. The safe quarter is never the last one. No Stampede starts while the floor warns or burns, and the
         // floor waits for a Stampede that runs (the spec's timing rule both ways).
         std::uint32_t constexpr kFloorFirstMs = 20000;
-        std::uint32_t constexpr kFloorEveryMs = 30000;
+        // R-C10 A (user 2026-12-11, CLEAR6): 30 s to 40 s. One value: the Live Floor is heroic only. The floor drove
+        // 70% of player discharges and 48% of the boss drags in CLEAR1-6 (DIAG-SKUM CLEAR6 lever 3).
+        std::uint32_t constexpr kFloorEveryMs = 40000;
         std::uint32_t constexpr kFloorWarnMs = 4000;
         static_assert(kFloorWarnMs >= kWarningFloorMs, "the floor meets the warning floor (rule 81)");
         std::uint32_t constexpr kFloorLiveMs = 6000;
