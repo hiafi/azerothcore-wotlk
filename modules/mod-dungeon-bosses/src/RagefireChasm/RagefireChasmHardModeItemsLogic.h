@@ -59,7 +59,8 @@ namespace RagefireChasmHardModeItems
                                                         // (spell_rfc_one_roll_per_cast)
         SPELL_FELSTORM                      = 213506,   // the 3 sec spin on the wearer (data only)
         SPELL_FELSTORM_SPIN                 = 213507,   // one second of it (potency, scaled per tier; data only)
-        // 213508-213509 Shard of the Blood Filled Orb (HealerTrinketsLogic.h); 213510-213539 spare
+        // 213508-213509 Shard of the Blood Filled Orb (HealerTrinketsLogic.h); 213510-213513
+        // DpsTrinketsLogic.h; 213514-213539 spare
     };
 
     // Taragaman's Fang: the leap moves the wearer only from outside melee range. Spell::CheckCast paths to the victim's

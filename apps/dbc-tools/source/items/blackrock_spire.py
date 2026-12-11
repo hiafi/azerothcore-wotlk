@@ -68,7 +68,7 @@ except the two trinkets. Nothing there scales by item level (every number is a p
 
 from lib.dsl.items import Quality, Socket, equip_spell, item, use_spell
 
-from .blackrock_spire_effects import heart_of_the_scale_206812
+from .blackrock_spire_effects import heart_of_the_scale_206812, heart_of_wyrmthalak_206814, smolderwebs_eye_206816
 from .blackrock_spire_hard_mode_effects import (
     bloodaxe_war_horn_206800,
     orders_of_the_general_206809,
@@ -163,9 +163,11 @@ item("brs_war_masters_hatchet", name="War Master's Hatchet", like=18498, ilvl=60
 # Keeps its poison on hit (18203).
 item("brs_venomspitter", base=13183, ladder=VANILLA_DUNGEON, keep_spells=True,
      primary="Agility (Solo)", secondary="Haste (Solo)")
-# Keeps its poison Use (17330); a trinket with no primary.
-item("brs_smolderwebs_eye", base=13213, ladder=VANILLA_DUNGEON, keep_spells=True,
-     primary=None, secondary="Mastery/CDH", primary_share=0)
+# A trinket with no primary. Use: poison the enemy (blackrock_spire_effects.py, dps trinket effects; replaces the stock
+# 17330).
+item("brs_smolderwebs_eye", base=13213, ladder=VANILLA_DUNGEON,
+     primary=None, secondary="Mastery/CDH", primary_share=0,
+     spells=(use_spell(smolderwebs_eye_206816, scale="budget"),))
 # New: the wave's Cloth Spirit waist.
 item("brs_smolderweb_silk_sash", name="Smolderweb Silk Sash", like=13956, ilvl=60, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Spirit (Solo)", secondary="Crit/Versatility",
@@ -227,9 +229,11 @@ item("brs_relentless_scythe", base=13163, ladder=VANILLA_DUNGEON,
 # Agility tank polearm; keeps Frost Blast on hit (19260).
 item("brs_chillpike", base=13148, ladder=VANILLA_DUNGEON, keep_spells=True,
      primary="Agility (Solo)", secondary="Dodge/Mastery")
-# Keeps Flame Lash on hit (27656).
-item("brs_heart_of_wyrmthalak", base=22321, ladder=VANILLA_DUNGEON, keep_spells=True,
-     primary="Strength (Solo)", secondary="Crit/Versatility")
+# Equip: melee hits may lash the target with flame (blackrock_spire_effects.py, dps trinket effects; replaces the
+# stock Flame Lash 27656).
+item("brs_heart_of_wyrmthalak", base=22321, ladder=VANILLA_DUNGEON,
+     primary="Strength (Solo)", secondary="Crit/Versatility",
+     spells=(equip_spell(heart_of_wyrmthalak_206814, scale="budget"),))
 # Stock epic, Rare on Normal. Keeps its mana shield Use (17252).
 item("brs_mark_of_the_dragon_lord", base=13143, quality=RARE, ladder=VANILLA_DUNGEON, keep_spells=True,
      primary=None, secondary="Mastery/Proc", primary_share=0)

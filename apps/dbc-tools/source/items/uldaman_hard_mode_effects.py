@@ -39,7 +39,7 @@ Ids: the `uldaman_items` reservation 214680-214719 (source/ids.yaml); this file 
                                   heals each recorded target a sixth of its share per tick (214686).
   214686  Echo of the Disks       the replayed heal, sized by the script. No potency, no crit, no caster modifiers, no
                                   procs.
-  214687-214719  spare
+  214687-214719  spare (214687-214688 are uldaman_effects.py, the Directive Core; 214689-214719 spare)
 
 In-combat filter: the trample reaches only enemies already in combat (handoff section 5), so a march never pulls a
 pack; enemies under a crowd control that damage breaks are skipped too (the Stormcharged Fang's rule). The replay is a

@@ -47,7 +47,8 @@ namespace BlackrockSpireHardModeItems
         SPELL_ORDERS_OF_THE_GENERAL     = 206809,   // Orders of the General, Use: -10% damage taken, 8 sec (data only)
         SPELL_THE_HUMBLER               = 206810,   // The Humbler, Equip: the melee proc (data only)
         SPELL_HUMBLED                   = 206811,   // the debuff: -5% damage done, 8 sec
-        // 206812-206813 Heart of the Scale (blackrock_spire_effects.py, data only); 206814-206829 spare
+        // 206812-206813 Heart of the Scale (blackrock_spire_effects.py, data only); 206814-206816
+        // DpsTrinketsLogic.h; 206817-206829 spare
     };
 
     // Ward of the Three Tribes: one stack per enemy attacking the wearer within the radius, at most `cap` (the aura's

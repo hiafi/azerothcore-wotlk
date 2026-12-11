@@ -51,7 +51,7 @@ namespace StratholmeHardModeItems
                                                     // (spell_strat_deathchargers_spur)
         SPELL_DEATHCHARGER_TRAMPLE      = 205671,   // the trample (potency, scaled per tier)
         SPELL_SPECTRAL_DEATHCHARGER     = 205672,   // the mount look, added and removed by the Spur's script
-        // 205673-205699 spare
+        // 205673-205677 DpsTrinketsLogic.h; 205678-205699 spare
     };
 
     // Ysida's Locket: a group member qualifies below `thresholdPct` percent of its maximum health (strictly below, as

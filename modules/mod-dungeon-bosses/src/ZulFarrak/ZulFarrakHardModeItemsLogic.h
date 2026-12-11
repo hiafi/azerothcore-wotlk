@@ -51,7 +51,7 @@ namespace ZulFarrakHardModeItems
                                                     // (spell_zf_sergeants_whistle; its share grows per tier)
         SPELL_THE_CREWS_AID             = 213807,   // the copied heal (one spell for every tier)
         // 213808 Call of Sul'thraze (SulthrazeJoinLogic.h); 213809 Martyr's Reliquary (HealerTrinketsLogic.h);
-        // 213810-213839 spare
+        // 213810-213816 DpsTrinketsLogic.h; 213817-213839 spare
     };
 
     enum ZulFarrakHardModeItemCreatures : std::uint32_t
