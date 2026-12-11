@@ -35,6 +35,7 @@
 #include "CharacterDatabaseCleaner.h"
 #include "CharmInfo.h"
 #include "Chat.h"
+#include "ClientExtensions.h"
 #include "CombatLogPackets.h"
 #include "Common.h"
 #include "ConditionMgr.h"
@@ -10093,6 +10094,7 @@ template AC_GAME_API void Player::ApplySpellMod(uint32 spellId, SpellModOp op, f
 void Player::AddSpellMod(SpellModifier* mod, bool apply)
 {
     LOG_DEBUG("spells.aura", "Player::AddSpellMod {}", mod->spellId);
+    uint32 const modOp = mod->op; // Custom: read before the remove path can delete the modifier
     uint16 Opcode = (mod->type == SPELLMOD_FLAT) ? SMSG_SET_FLAT_SPELL_MODIFIER : SMSG_SET_PCT_SPELL_MODIFIER;
 
     int i = 0;
@@ -10131,6 +10133,9 @@ void Player::AddSpellMod(SpellModifier* mod, bool apply)
         if (!mod->ownerAura)
             delete mod;
     }
+
+    // Custom: mirror the change to clients that opted into family-aware spell modifiers
+    ClientExtensions::SendSpellModsForOp(this, modOp);
 }
 
 // Restore spellmods in case of failed cast
@@ -11867,6 +11872,8 @@ void Player::SendInitialPacketsAfterAddToMap()
             if (Group* group = GetGroup())
                 group->SendPendingRollsToPlayer(this, map);
 
+    // Custom: offer the client extension handshake every time the player enters the world (login, worldport, reconnect)
+    ClientExtensions::SendAdvertise(this);
 }
 
 void Player::SendUpdateToOutOfRangeGroupMembers()

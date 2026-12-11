@@ -5014,6 +5014,24 @@ WeaponScaling.RangedApPerDps = 0
 WeaponScaling.ApPotencyReferenceItemLevel = 66
 
 #
+#    ClientExtensions.FamilySpellMods.Enable
+#        Description: Family-aware spell modifiers for clients running the client extension DLL. Each
+#                     time a player enters the world (login, far teleport, reconnect) the server
+#                     offers the extension (SMSG_EXT_SPELLMODS); stock clients ignore it. A DLL
+#                     client answers with CMSG_EXT_HELLO and then receives every spell modifier with
+#                     its own spell family, so it computes costs, cast times, ranges and cooldowns of
+#                     cross-class abilities the way the server does. The stock spell modifier
+#                     packets are sent either way. Set to 0 to stop offering the extension.
+#                     Switching it off with .reload config stops new handshakes only: a session that
+#                     already completed one keeps receiving the packets until the player logs out, so
+#                     restart the server to stop them for players already logged in. Switching it on
+#                     with .reload config reaches logged-in players at their next loading screen.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ClientExtensions.FamilySpellMods.Enable = 1
+
+#
 ###################################################################################################
 
 ###################################################################################################
