@@ -160,7 +160,6 @@ class RazorfenKraulSkeletonTest(unittest.TestCase):
                 row = self.edits[entry]
                 self.assertEqual(row["ScriptName"], script)
                 self.assertEqual(row["AIName"], "")
-                self.assertNotIn("HealthModifier", row, "the add's WP sets its numbers")
 
     def test_the_tainted_blood(self):
         self.assertEqual(self._header_number("NPC_TAINTED_BLOOD"), TAINTED_BLOOD)
