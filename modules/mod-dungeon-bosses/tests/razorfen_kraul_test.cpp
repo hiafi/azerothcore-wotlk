@@ -475,8 +475,11 @@ namespace
             "    AddSC_boss_agathelos_the_raging_rework();", "    AddSC_boss_blind_hunter_rework();",
             "    AddSC_boss_charlga_razorflank_rework();", "    AddSC_boss_the_tainted_blood_rework();" })
             CHECK(Count(loader, call) == 1);
-        std::string const kit = ReadFile(SourceDir() / "RazorfenKraulKit.cpp");
-        CHECK(Count(kit, "rule.nonTank = false;") == 1);
+        std::string const rfkKit = ReadFile(SourceDir() / "RazorfenKraulKit.cpp");
+        CHECK(Count(rfkKit, "rule.nonTank = false;") == 1);
+        // LaneCharge, Walker and SummonSet moved to the shared kit with the same code (Blackfathom Deeps KT-BFD F80)
+        std::string const kit = ReadFile(SourceDir().parent_path() / "Kit" / "DungeonKitLanes.cpp");
+        CHECK(Count(rfkKit, "DungeonKit::CleanSpot(ArenaFor(slot), margin)") == 1);
         CHECK(Count(kit, "AddUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 3);      // W25: the charge, the walks
         CHECK(Count(kit, "ClearUnitState(UNIT_STATE_IGNORE_PATHFINDING);") == 2);
         CHECK(Count(kit, "_core.TakeAll();") == 1);                                   // W15

@@ -14,7 +14,9 @@
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h, RazorfenKraulRework.h, RazorfenKraulKitLogic.h, the
 # Razorfen Kraul bosses' RoogugLogic.h, JargbaLogic.h, AggemLogic.h, RamtuskLogic.h, HalmgarLogic.h,
 # AgathelosLogic.h, BlindHunterLogic.h, CharlgaLogic.h, CharlgaHardModeLogic.h and TaintedBloodLogic.h,
-# the shared kit's pure
+# BlackfathomDeepsRework.h, BlackfathomDeepsSharedLogic.h, the Blackfathom Deeps bosses' BaronAquanisLogic.h,
+# GhamooraLogic.h, LadySarevessLogic.h, GelihastLogic.h, LorgusJettLogic.h, KelrisLogic.h, OldSerrakisLogic.h,
+# AkumaiLogic.h and TheVoidLogic.h, the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
 # GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch}.h and DungeonKitStatic.h, the
@@ -366,6 +368,17 @@ tests=(
   razorfen_kraul_charlga_hard_mode_test
   razorfen_kraul_tainted_blood_test
   razorfen_kraul_willix_test
+  blackfathom_deeps_test
+  blackfathom_deeps_shared_test
+  blackfathom_deeps_baron_aquanis_test
+  blackfathom_deeps_ghamoora_test
+  blackfathom_deeps_lady_sarevess_test
+  blackfathom_deeps_gelihast_test
+  blackfathom_deeps_lorgus_jett_test
+  blackfathom_deeps_kelris_test
+  blackfathom_deeps_old_serrakis_test
+  blackfathom_deeps_akumai_test
+  blackfathom_deeps_the_void_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----

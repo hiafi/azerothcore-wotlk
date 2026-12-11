@@ -9,7 +9,10 @@
  *                               visual carriers at each launch, the launch callback (Flame Wave)
  *   FrontDirector::StartWalls   a wall sequence (Rend RG6): Mechanic::LineFront per wall, each gap placed off the live
  *                               pools inside the usable span, a later wall's gap on the other side near the previous
- *                               one (a fallback chain always places one), carriers along the wall moving with it
+ *                               one (a fallback chain always places one), carriers along the wall moving with it.
+ *                               Several gaps a wall (Blackfathom Deeps KT-BFD, F41, the March of the Murlocs):
+ *                               WallSequence::gaps.count, the others minApartYd clear (Fronts::PlaceExtraWallGaps).
+ *                               Rows from different walls (its heroic) are separate sequences, one StartWalls each
  *                               Two-colored walls (Uldaman WP-KT-U, F58, the Wall of Stone): WallSequence::colors
  *                               makes every wall two LineFronts, one per color, each hitting only its color's players
  *                               and gapped where its own color's segments are; the colored carriers are the look
@@ -152,8 +155,10 @@ namespace DungeonKit
         std::vector<BossMechanics::MechanicHandle> Handles(uint32 id) const;
         // A ring sequence's plan (ms from its start; nullptr: none or a wall sequence).
         std::vector<Fronts::RingStep> const* RingPlan(uint32 id) const;
-        // A wall sequence's gaps placed so far, in wall order.
+        // A wall sequence's gaps placed so far, in wall order (each wall's first gap).
         std::vector<Fronts::GapPick> Gaps(uint32 id) const;
+        // F41: every gap of each wall registered so far (the first, then WallGapSpec::count - 1 extras), wall order.
+        std::vector<std::vector<Fronts::GapPick>> AllGaps(uint32 id) const;
         // A two-colored wall sequence's segments, per wall registered so far, in wall order.
         std::vector<std::vector<Fronts::ColorSegment>> ColorSegments(uint32 id) const;
         // ms since a sequence started (0: none).
@@ -169,6 +174,7 @@ namespace DungeonKit
             float sliceBearing = 0.f;       // rings
             float startYd = 0.f;            // rings
             std::optional<Fronts::GapPick> gap;     // walls, once registered
+            std::vector<Fronts::GapPick> moreGaps;  // F41: the wall's other gaps (WallGapSpec::count > 1)
             bool registered = false;
             bool launched = false;
             BossMechanics::MechanicHandle front;

@@ -277,6 +277,13 @@ so db-import and the dbc-tools replay see one history.
 | `src/BlackfathomDeeps/BlackfathomDeepsItemsCommon.h`, `BlackfathomDeepsItemsLogic.h` | Pure, host-tested by `tests/blackfathom_deeps_items_test.cpp`: ids (218760-218799 list slice of the 218760-218859 reservation), BaseOf / IsItemSpell, the once-per-cast stamp and `TakeRoll`, the enemy payout and ally filters, the wearer's-own-cast rule, the helpful-cast rule, the Geyser's pick of the most injured (5 targets), the melee proc, Corrode's stacks, the Pufferfish fuse and its 5 target cap; the Common header is shared with the hard mode items |
 | `src/BlackfathomDeeps/blackfathom_deeps_hard_mode_items.cpp` | Blackfathom Deeps hard mode item scripts (`spell_bfd_item_*`): the Void-touched Fang (one roll per damaging cast, Shadow Seep's stacks on the target), the Cloak of Dark Protection (the 35% health check after the damage, the 2 min lockout), the Vial of Clean Water's Cleansing Pool (the player-ally filter in sight and the tick's one wash per ally); `AddSC_blackfathom_deeps_hard_mode_items()` |
 | `src/BlackfathomDeeps/BlackfathomDeepsHardModeItemsLogic.h` | Pure, host-tested by `tests/blackfathom_deeps_hard_mode_items_test.cpp`: hard mode item ids (218800-218829 of 218760-218859), the Seep filter and stack rule, the below-35% check and lockout, the pool's ally filter and the one-wash pick, the Vial Use's positivity |
+| `src/BlackfathomDeeps/BlackfathomDeepsRework.h` | Pure: entries, 8 slots in DungeonEncounter bit order (Baron Aquanis bit 4, encounter 1170), the stock data ids 0-6 kept (the shrine, the four fires, the Aku'mai event, Aku'mai dead) and the build's from 100 (The Void's flag, the Reliquary, the wave count), id slices and drill tag blocks per WP, the waves' entries, the portal rule, the shrine and altar rules, The Void's Reliquary / arm / pull / loot rules, DONE stays DONE, rooms, spots (the user's `.gps` Reliquary and Aku'mai pools), health and `HealthModifier`, the "BFDR" save that also reads the stock "BFD" one, the completed-mask seed; host-tested by `tests/blackfathom_deeps_test.cpp` |
+| `src/BlackfathomDeeps/instance_blackfathom_deeps_rework.cpp` | Instance (stock name `instance_blackfathom_deeps`, replaced at load; the stock behavior carried by hand): the slots and respawn veto, the fires' data (each fire once, the S0 rev's conditions), the waves' units tracked by guid and the portal opened when all four fires are lit and none is left (rebuilt on load), the shrine and altar flags, the Reliquary's selectable flag, The Void's flag, pull verdict and loot bit, the GM hooks |
+| `src/BlackfathomDeeps/BlackfathomDeepsShared.{h,cpp}`, `BlackfathomDeepsSharedLogic.h` | Glue: `BlackfathomDeepsRework::NoAssist`, leash options, `OnBossPull`, `LogFiring`, `BoundsOf` / `FloorBounds`, `BfdInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`; the shared patterns P2 (`WaterBox`, `DwellClock`, `WaterBoxWatch`, `PickDrySpot`, `Fling` with the pet) and P5 (`AgeLadder`, `PublishAgeLadder` into the descriptor), the kit's `CleanSpot` (with the slot's room) and `SummonSet`; the pure half host-tested by `tests/blackfathom_deeps_shared_test.cpp` |
+| `src/BlackfathomDeeps/BlackfathomDeepsTestCommand.{h,cpp}` | The `.dbtest bfd` shell: `spawn baron`, `fires`, `hardmode`, `go`, `where`, `slot`, `reset`; each boss file registers its own key |
+| `src/BlackfathomDeeps/AkumaiFight.h` | Aku'mai's hooks for The Void (D8 fills the fight half, D8H the package half); the registry lives in `boss_akumai_rework.cpp` |
+| `src/BlackfathomDeeps/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): Baron Aquanis (D1, `BaronAquanisLogic.h`), Ghamoo-ra (D2, `GhamooraLogic.h`), Lady Sarevess (D3, `LadySarevessLogic.h`), Gelihast (D4, `GelihastLogic.h`), Lorgus Jett (D5, `LorgusJettLogic.h`), Twilight Lord Kelris (D6, `KelrisLogic.h`), Old Serra'kis (D7, `OldSerrakisLogic.h`), Aku'mai (D8, `AkumaiLogic.h`) |
+| `src/BlackfathomDeeps/akumai_hard_mode.cpp`, `go_twilight_reliquary.cpp`, `TheVoidLogic.h` | The Void (D8H, heroic hard mode): S0 stubs (`.dbtest bfd void info` and `state`, `.dbtest bfd reliquary info`; the Reliquary refuses bots and writes the flag through the instance's rules); the package is D8H's |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -314,6 +321,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/razorfen_kraul_test.cpp`, `tests/razorfen_kraul_kit_test.cpp`, `tests/razorfen_kraul_<boss>_test.cpp` | The Razorfen Kraul skeleton (every slot x reload, the saves, the hard mode, the rolls, the walk, Willix, rooms, health, the NoAssist and source pins), the shared patterns and each boss (`run.sh razorfen_kraul`) |
 | `tests/kit_fields_test.cpp`, `tests/kit_bar_latch_test.cpp` | The Razorfen Kraul KT-RFK kit: the patch network (with `BM_SRC`, also BM geometry parity) and the bar latch (with source pins and the rule-86 no-copy check over `src/RazorfenKraul/`) |
 | `tests/blackfathom_deeps_items_test.cpp`, `tests/blackfathom_deeps_hard_mode_items_test.cpp` | The Blackfathom Deeps gear's pure logic: the list effects and the hard mode items |
+| `tests/blackfathom_deeps_test.cpp`, `tests/blackfathom_deeps_shared_test.cpp`, `tests/blackfathom_deeps_<boss>_test.cpp`, `tests/blackfathom_deeps_the_void_test.cpp` | The Blackfathom Deeps skeleton (both saves, every slot x reload, the fires and the portal, the shrine, altar and The Void rules, rooms, health, the NoAssist and source pins), the shared patterns P2 and P5 and each boss (`run.sh blackfathom_deeps`) |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -664,6 +672,25 @@ arguments (`section`, `dream look|enter|wake`, `fragments`, `awaken`, `hardmode`
 | `charlga` | (D8) `info` `state` `pool` `bolt` `purity` `stir` `seek` `blood` |
 | `allies` | (D8H, Our New Allies, heroic) `info` (package, flag, arm allowed, this pull, slot 9) `state` (the running pull) `vial` (adds item 70920) `risen` (a wave now) `taint` (a tainted pool now) `plague` (Plague Bolts for 20 s) |
 | `tainted` | (D9) `info` `state` `shed` `curse` `puddle` |
+
+## Blackfathom Deeps `.dbtest bfd` subcommands
+
+`.dbtest bfd <key> <subcommand>` (GM, map 48). `BlackfathomDeepsTestCommand.cpp`'s header comment gives S0's arguments
+(`spawn baron`, `fires show|lit|unlit`, `hardmode show|arm|clear`, `go`, `where`, `slot <id> <state>`, `reset`); each
+boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key> <mechanic>` here.
+
+| Key | Subcommands |
+| --- | --- |
+| `baron` | (D1) `info` |
+| `ghamoora` | (D2) `info` |
+| `sarevess` | (D3) `info` |
+| `gelihast` | (D4) `info` |
+| `lorgus` | (D5) `info` |
+| `kelris` | (D6) `info` |
+| `serrakis` | (D7) `info` |
+| `akumai` | (D8) `info` |
+| `void` | (D8H, The Void, heroic) `info` `state` (package registered, fight live, hard mode pull) |
+| `reliquary` | (D8H) `info` (open, flag, used) |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

@@ -34,6 +34,16 @@ namespace DungeonKit
         {
             return p && p->IsInWorld() && p->IsAlive() && !p->IsGameMaster();
         }
+
+        // F24: a line from `stalker` along its facing (the registry turns it with the stalker).
+        BossMechanics::ZoneSpec LineOn(Creature* stalker, float lengthYd, float widthYd)
+        {
+            BossMechanics::ZoneSpec zone;
+            zone.anchor = BossMechanics::Anchor(stalker);
+            zone.anchor.followFacing = true;
+            zone.shape = BossMechanics::Shape::Line(lengthYd, widthYd);
+            return zone;
+        }
     }
 
     bool TurningLights::AnchorAt(Creature* owner, Position& out) const
@@ -54,7 +64,7 @@ namespace DungeonKit
     {
         Stop(owner);
         if (!owner || !owner->IsInWorld() || !spec.stalkerEntry || spec.count == 0 || spec.lengthYd <= 0.f
-            || spec.angleDeg <= 0.f)
+            || (spec.angleDeg <= 0.f && spec.widthYd <= 0.f))
             return false;
         _spec = std::move(spec);
         Position at;
@@ -87,8 +97,10 @@ namespace DungeonKit
             _stalkers.push_back(stalker->GetGUID());
             // The lit cone: the marker and the bots' live hazard, turning with its stalker. Telegraph-only: the
             // touch is the script's (Judge). During the dark it is a warning (the dim cone).
-            BossMechanics::MechanicRef ref = Mechanic::Cone(owner, stalker, _spec.angleDeg, _spec.lengthYd,
-                Milliseconds(_darkLeftMs));
+            // F24: a line light is a registry Line on its stalker, turning with it (FollowFacing).
+            BossMechanics::MechanicRef ref = IsLine()
+                ? Mechanic::Zone(owner, LineOn(stalker, _spec.lengthYd, _spec.widthYd), Milliseconds(_darkLeftMs))
+                : Mechanic::Cone(owner, stalker, _spec.angleDeg, _spec.lengthYd, Milliseconds(_darkLeftMs));
             if (!ref.IsValid())
             {
                 _cones.push_back({});
@@ -114,11 +126,17 @@ namespace DungeonKit
         RegisterLookAhead(owner);
         _aheadLeftMs = MsOf(_spec.lookAheadStep);
         _syncLeftMs = kSyncMs;
-        Say(_spec, "start", Acore::StringFormat("count={} bearing={:.0f}deg speed={:.1f}deg/s dir={} "
-            "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms ahead-reach={:.0f}yd", _clock.Count(),
-            _clock.Bearing() * 180.f / kPi, _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd,
-            _darkLeftMs, MsOf(_spec.life), MsOf(_spec.lookAhead),
-            LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd)));
+        if (IsLine())
+            Say(_spec, "start", Acore::StringFormat("count={} bearing={:.0f}deg speed={:.1f}deg/s dir={} "
+                "line={:.0f}x{:.1f}yd dark={}ms life={}ms ahead={}ms", _clock.Count(),
+                _clock.Bearing() * 180.f / kPi, _clock.DegPerSec(), _clock.Direction(), _spec.lengthYd, _spec.widthYd,
+                _darkLeftMs, MsOf(_spec.life), MsOf(_spec.lookAhead)));
+        else
+            Say(_spec, "start", Acore::StringFormat("count={} bearing={:.0f}deg speed={:.1f}deg/s dir={} "
+                "cone={:.0f}deg/{:.0f}yd dark={}ms life={}ms ahead={}ms ahead-reach={:.0f}yd", _clock.Count(),
+                _clock.Bearing() * 180.f / kPi, _clock.DegPerSec(), _clock.Direction(), _spec.angleDeg, _spec.lengthYd,
+                _darkLeftMs, MsOf(_spec.life), MsOf(_spec.lookAhead),
+                LookAheadReachYd(_spec.lengthYd, _spec.lookAheadLengthYd)));
         return true;
     }
 
@@ -258,34 +276,67 @@ namespace DungeonKit
             bool const found = AnchorAt(owner, at);
             for (uint8 i = 0; found && i < _clock.Count(); ++i)
             {
-                LightSector const sector = SweptSector(_clock.Ahead(i, horizon), _spec.angleDeg);
                 BossMechanics::ZoneSpec zone;
                 if (_spec.anchorUnit.IsEmpty())
                     zone.anchor = BossMechanics::Anchor(at);
                 else if (Unit* unit = ObjectAccessor::GetUnit(*owner, _spec.anchorUnit))
                     zone.anchor = BossMechanics::Anchor(unit);     // moves with him, keeps the sector's facing
                 zone.anchor.followFacing = false;
+                if (IsLine())
+                {
+                    // F24: the sector the line's middle sweeps (to its far corners) and the line at both ends of the
+                    // arc (its width past the sector's edges).
+                    LineSweep const sweep = LineSweptZones(_clock.Ahead(i, horizon), _spec.lengthYd, _spec.widthYd);
+                    if (sweep.sector.angleDeg > 0.f)
+                    {
+                        zone.anchor.point.SetOrientation(sweep.sector.bearing);
+                        zone.shape = sweep.sector.Full() ? BossMechanics::Shape::Circle(sweep.reachYd)
+                            : BossMechanics::Shape::Cone(sweep.sector.angleDeg, sweep.reachYd);
+                        AddLookAheadZone(owner, zone);
+                    }
+                    if (sweep.sector.Full())
+                        continue;
+                    zone.shape = BossMechanics::Shape::Line(_spec.lengthYd, _spec.widthYd);
+                    zone.anchor.point.SetOrientation(sweep.startBearing);
+                    AddLookAheadZone(owner, zone);
+                    zone.anchor.point.SetOrientation(sweep.endBearing);
+                    AddLookAheadZone(owner, zone);
+                    continue;
+                }
+                LightSector const sector = SweptSector(_clock.Ahead(i, horizon), _spec.angleDeg);
                 zone.anchor.point.SetOrientation(sector.bearing);
                 zone.shape = sector.Full() ? BossMechanics::Shape::Circle(aheadYd)
                     : BossMechanics::Shape::Cone(sector.angleDeg, aheadYd);
-                // Telegraph-only and hot at once: the floor the light crosses next; bots leave it.
-                BossMechanics::MechanicRef ref = Mechanic::Zone(owner, zone, Milliseconds(0));
-                if (!ref.IsValid())
-                    continue;
-                ref.Persistent(Milliseconds(kForeverMs), Milliseconds(0)).NoFillTimer().ZTolerance(_spec.zBand);
-                if (!_spec.drawLookAhead)
-                    ref.NoTelegraph();
-                if (_spec.lookAheadColor)
-                    ref.Color(*_spec.lookAheadColor);
-                if (_spec.tag)
-                    ref.Tag(_spec.tag);
-                if (_spec.configureLookAhead)
-                    _spec.configureLookAhead(ref);
-                _ahead.push_back(ref.Handle());
+                AddLookAheadZone(owner, zone);
             }
         }
         // The new sectors are live before the old ones go: no gap for the bots.
         CancelLookAhead(owner, old);
+    }
+
+    void TurningLights::AddLookAheadZone(Creature* owner, BossMechanics::ZoneSpec const& zone)
+    {
+        // Telegraph-only and hot at once: the floor the light crosses next; bots leave it.
+        BossMechanics::MechanicRef ref = Mechanic::Zone(owner, zone, Milliseconds(0));
+        if (!ref.IsValid())
+            return;
+        ref.Persistent(Milliseconds(kForeverMs), Milliseconds(0)).NoFillTimer().ZTolerance(_spec.zBand);
+        if (!_spec.drawLookAhead)
+            ref.NoTelegraph();
+        if (_spec.lookAheadColor)
+            ref.Color(*_spec.lookAheadColor);
+        if (_spec.tag)
+            ref.Tag(_spec.tag);
+        if (_spec.configureLookAhead)
+            _spec.configureLookAhead(ref);
+        _ahead.push_back(ref.Handle());
+    }
+
+    bool TurningLights::InLightOf(uint8 i, Vec2 apex, Vec2 p) const
+    {
+        if (IsLine())
+            return InLineLight(apex, _clock.BearingOf(i), _spec.lengthYd, _spec.widthYd, p);
+        return InLight(apex, _clock.BearingOf(i), _spec.angleDeg, _spec.lengthYd, p);
     }
 
     void TurningLights::CancelLookAhead(Creature* owner, std::vector<BossMechanics::MechanicHandle>& handles)
@@ -309,7 +360,7 @@ namespace DungeonKit
             Vec2 const p{ player->GetPositionX(), player->GetPositionY() };
             for (uint8 i = 0; i < _clock.Count(); ++i)
             {
-                if (!InLight(apex, _clock.BearingOf(i), _spec.angleDeg, _spec.lengthYd, p))
+                if (!InLightOf(i, apex, p))
                     continue;
                 if (_spec.eligible && !_spec.eligible(player))
                     break;
@@ -428,7 +479,7 @@ namespace DungeonKit
         Vec2 const p{ who->GetPositionX(), who->GetPositionY() };
         for (uint8 i = 0; i < _clock.Count(); ++i)
         {
-            if (!InLight(apex, _clock.BearingOf(i), _spec.angleDeg, _spec.lengthYd, p))
+            if (!InLightOf(i, apex, p))
                 continue;
             if (light)
                 *light = i;

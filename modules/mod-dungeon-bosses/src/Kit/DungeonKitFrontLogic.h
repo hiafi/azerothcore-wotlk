@@ -19,6 +19,10 @@
  *   PlaceWallGap / PlanWallGaps   Rend RG6: one gap per wall off live pools inside the usable span; a later wall's gap
  *                                 on the other side, near the previous one; when no lane is pool-free, the lane with
  *                                 the least floor under pools (LanePoolArea), so a gap is always placed
+ *   PlaceExtraWallGaps            (Blackfathom Deeps KT-BFD, F41: the March of the Murlocs, two 6 yd gaps a row) the
+ *                                 2nd.. gap of a wall (WallGapSpec::count): off pools and minApartYd clear of every gap
+ *                                 already placed, anywhere in the span; else the least pool floor keeping the spacing;
+ *                                 else just not overlapping; none when the span has no room left
  *   WallCarrierSlots              lateral spots for visual carriers along a wall, none in a gap
  *   RingCarrierBearings           bearings for visual carriers over a ring's band (none in the slice)
  *   PlanColorSegments, GapsOfColor, ColorCarrierSlots
@@ -367,6 +371,11 @@ namespace DungeonKit::Fronts
         float poolMarginYd = 1.f;           // a pool grown by this before it counts against a gap
         bool otherSide = true;              // a later wall's gap on the other side of the span's middle (RG6 heroic)
         float withinYd = 20.f;              // ... and within this of the previous gap (< 0: anywhere; RF question 3)
+        // F41 (Blackfathom Deeps KT-BFD): gaps per wall. The first is placed as above (it alone carries the side and
+        // the within rules of the next wall); the others by PlaceExtraWallGaps, `minApartYd` of solid wall at least
+        // between any two gaps of the wall.
+        std::uint32_t count = 1;
+        float minApartYd = 6.f;
     };
 
     // Where one gap went and which rules it kept.
@@ -377,6 +386,7 @@ namespace DungeonKit::Fronts
         float poolAreaSqYd = 0.f;           // else: the lane's floor under pools (the least the rules allowed)
         bool keptSide = true;               // the other side from the previous gap (true when no rule applied)
         bool keptWithin = true;             // within withinYd of the previous gap (true when no rule applied)
+        bool keptApart = true;              // an extra gap: minApartYd clear of the wall's other gaps (F41)
     };
 
     // The free centre range of a gap on a span centred on 0 (PlaceGap's rules without the blocked intervals).
@@ -513,6 +523,85 @@ namespace DungeonKit::Fronts
             GapPick const p = PlaceWallGap(f, g, pools, previous, u);
             out.push_back(p);
             previous = p.centre;
+        }
+        return out;
+    }
+
+    // F41: a wall's gaps after the first (WallGapSpec::count - 1 of them), each `minApartYd` of solid wall clear of
+    // every gap already placed (`firstCentre`, then the earlier extras). In this order: off every pool (`u` picks
+    // uniformly over the free centres), else the lane with the least floor under pools keeping the spacing, else the
+    // least floor merely not overlapping a gap (keptApart false); none left when the span has no room. `rolls` holds
+    // one u in [0, 1) per extra gap (fewer: 0.5 for the rest).
+    inline std::vector<GapPick> PlaceExtraWallGaps(WallFrame const& f, WallGapSpec const& g,
+        std::span<PoolCircle const> pools, float firstCentre, std::span<float const> rolls)
+    {
+        std::vector<GapPick> out;
+        if (g.count <= 1)
+            return out;
+        float const span = g.spanYd > 0.f ? std::min(g.spanYd, f.widthYd) : f.widthYd;
+        float const c = g.spanCentreYd;
+        float const apart = std::max(0.f, g.minApartYd);
+        std::vector<std::pair<float, float>> poolBlocks;
+        for (auto const& [lo, hi] : PoolBlocksAll(f, pools, g.poolMarginYd))
+            poolBlocks.push_back({ lo - c, hi - c });
+        std::vector<float> placed{ firstCentre - c };      // shifted centres
+
+        auto taken = [&](float margin)
+        {
+            std::vector<std::pair<float, float>> blocked;
+            for (float p : placed)
+                blocked.push_back({ p - g.gapYd * 0.5f - margin, p + g.gapYd * 0.5f + margin });
+            return blocked;
+        };
+        auto finish = [&](float x, bool keptApart)
+        {
+            GapPick p;
+            p.centre = x + c;
+            p.poolAreaSqYd = LanePoolArea(f, pools, g.poolMarginYd, p.centre, g.gapYd);
+            p.offPools = GapClear(x, g.gapYd, poolBlocks);
+            p.keptApart = keptApart;
+            return p;
+        };
+
+        for (std::uint32_t k = 1; k < g.count; ++k)
+        {
+            float const u = k - 1 < rolls.size() ? rolls[k - 1] : 0.5f;
+            std::vector<std::pair<float, float>> strict = poolBlocks;
+            for (auto const& b : taken(apart))
+                strict.push_back(b);
+            std::optional<GapPick> pick;
+            if (std::optional<float> at = PlaceGap(span, g.gapYd, strict, u, 0, g.edgeYd))
+                pick = finish(*at, true);
+            for (float margin : { apart, 0.f })
+            {
+                if (pick)
+                    break;
+                auto range = GapRange(span, g.gapYd, 0, g.edgeYd, 0.f, -1.f);
+                if (!range)
+                    break;
+                std::vector<std::pair<float, float>> const blocked = taken(margin);
+                float constexpr kStep = 0.25f;
+                std::vector<std::pair<float, float>> scored;        // shifted centre, area
+                for (float x = range->first; x <= range->second + 1e-4f; x += kStep)
+                    if (GapClear(x, g.gapYd, blocked))
+                        scored.push_back({ x, LanePoolArea(f, pools, g.poolMarginYd, x + c, g.gapYd) });
+                if (scored.empty())
+                    continue;
+                float best = scored.front().second;
+                for (auto const& [x, area] : scored)
+                    best = std::min(best, area);
+                std::vector<float> ties;
+                for (auto const& [x, area] : scored)
+                    if (area <= best + 0.5f)
+                        ties.push_back(x);
+                std::size_t const i = std::min(ties.size() - 1,
+                    static_cast<std::size_t>(std::clamp(u, 0.f, 0.9999f) * static_cast<float>(ties.size())));
+                pick = finish(ties[i], margin >= apart);
+            }
+            if (!pick)
+                break;
+            out.push_back(*pick);
+            placed.push_back(pick->centre - c);
         }
         return out;
     }
