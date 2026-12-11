@@ -642,12 +642,50 @@ DRILL_BARS: dict[str, dict] = {
         "group": {642: 1, 654: 3, 706: 1},
         "cycle_ms": 60000, "default_cycles": 10,
     },
+    "razorfen-kraul-shapes": {
+        # Razorfen Kraul WP G1 (HANDOFF §3.9 rows 1-11; tags in mod-boss-mechanics src/MechanicDrill.h kRfkTag*,
+        # 750-859; 740-749 are S0's and KT's shared block): ten 60 s cycles (`--programs razorfen-kraul-shapes:10
+        # --duration 600`), one row a cycle, rows 10 and 11 sharing cycle 9. Cycle 0 Roogug heroic: Zone/751 a
+        # burning pool (ticks: 2), Spread/754 the Spread before a Pour, 755 a slick lit under a player, 756 the chain
+        # lit by touch, 757 the Belch that crosses it (Cast/752 a do-not-kick Spark cut and Cast/753 a Spark nobody
+        # kicked: group); cycle 1 the Belch kept off live slicks by per-cast Avoid circles (§7 #9 A): 760 the cone,
+        # OffSpot/761 its judge=clear (the cone over a live slick); cycle 2 Jargba: OffSpot/770 a DPS on a body and
+        # 771 a body loose on a non-tank (ticks: 2), 772 Might, 773 Fury, 775 Aim (Cast/774 Mending and Soak/776
+        # Reclaim: group); cycle 3 Aggem: Spread/780 Thorns (ticks: 2), 781 the boar's lane, Stack/782 a carrier off
+        # the dazed boar; cycle 4 Ramtusk: 790 the Berserker's catch, 791 Spear Throw, 792 Thunderclap (Cast/793 the
+        # Reclaim cast cut and Soak/795 the banner not retaken: group); cycle 5 Halmgar: 802 the Ground Slam (the
+        # totem standing, 801: group, 5 a run: 2); cycle 6 Agathelos: Soaks 810-813 Gore and Tusk Sweep (group);
+        # cycle 7 the Blind Hunter: HoldStill/820 strict (Cast/821 the Screech cut: group); cycle 8 Charlga: 831
+        # Purity (Soak/830 a pool and Cast/832 Chain Bolt: group); cycle 9 rows 10 and 11: Zone/840 a stain (ticks:
+        # 2), 842 Stir the Blood, 843 Purity. Reported: 750 and 762 the unlit slicks (pct=0), 794 the charge (nobody
+        # passes in this drill), 800 the slow taken off early, 833 the human-only pool, 850-852 row 11 (the hard
+        # mode's allies). Every tag is G1's proposal until the boss WPs register the same numbers (LESSONS rule 29).
+        # To be set on the first sweep.
+        "gated": {751: 2, 754: 1, 755: 1, 756: 1, 757: 1, 760: 1, 761: 1, 770: 2, 771: 2, 772: 1, 773: 1, 775: 1,
+                  780: 2, 781: 1, 782: 1, 790: 1, 791: 1, 792: 1, 802: 1, 820: 1, 831: 1, 840: 2, 842: 1, 843: 1},
+        "reported": {750, 762, 794, 800, 833, 850, 851, 852},
+        "cross_specs": 3,
+        "references": {751: 2, 754: 1, 755: 1, 756: 1, 757: 1, 760: 1, 761: 1, 770: 2, 771: 2, 772: 1, 773: 1,
+                       775: 1, 780: 2, 781: 1, 782: 1, 790: 1, 791: 1, 792: 1, 802: 1, 820: 1, 831: 1, 840: 2, 842: 1,
+                       843: 1},
+        "group": {752: 1, 753: 1, 774: 1, 776: 1, 793: 1, 795: 1, 801: 2, 810: 1, 811: 1, 812: 1, 813: 1, 821: 1,
+                  830: 1, 832: 1},
+        "cycle_ms": 60000, "default_cycles": 10,
+    },
+    "razorfen-kraul-banner": {
+        # Razorfen Kraul WP G1, §3.9 row 5 (Ramtusk's heroic banner, BM-R1 F38): a descriptor program drill: Marked
+        # (the banner) thrown on the owner's do-not-kick cast to the member with the fewest Taunt Swap stacks, the
+        # thrower stacked. No ledger tag: judged by the index's descriptor counters, so it gates nothing here. One run
+        # is 48 s plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 52000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
                       "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
-                      "dire-maul-kromcrush"}
+                      "dire-maul-kromcrush", "razorfen-kraul-banner"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 
