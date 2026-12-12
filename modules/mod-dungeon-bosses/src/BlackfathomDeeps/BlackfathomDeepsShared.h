@@ -24,8 +24,9 @@
  *   BlackfathomDeepsShared::WaterBoxWatch  P2: who is in a WaterBox and for how long (the map's live players, and
  *                         their pets when asked); Update returns the ones in the water with their dwell.
  *   BlackfathomDeepsShared::Fling / FlingToDrySpot  P2: throw a unit to a spot (MotionMaster::MoveJump; a player's
- *                         pet and guardians follow to a spot 2 yd beside it) or to the nearest free dry spot of a list
- *                         (PickDrySpot) [unverified in game: a jump that starts under water].
+ *                         pet and guardians follow to a spot 2 yd past it, or back with PetSide::Back) or to the
+ *                         nearest free dry spot of a list (PickDrySpot) [unverified in game: a jump that starts
+ *                         under water].
  *   BlackfathomDeepsShared::PublishAgeLadder  P5: the ladder's priorities into the owner's descriptor (targets by
  *                         guid, oldest highest); the entries it wrote last time are replaced.
  *
@@ -134,9 +135,17 @@ namespace BlackfathomDeepsShared
         bool _withPets;
     };
 
+    // Where a flung player's pet lands: 2 yd past the spot along the throw (away from the take-off), or 2 yd back
+    // toward the take-off (a throw off a rock into the water, Baron's Wash: past would be on or under the shore lip).
+    enum class PetSide : uint8
+    {
+        Past,
+        Back,
+    };
+
     // Throws `who` to `spot` (MoveJump at speedXY / speedZ). A player's pet and guardians jump to a spot 2 yd beside
-    // it. False when `who` cannot be moved (dead, rooted by the engine, off the map).
-    bool Fling(Unit* who, Point3 const& spot, float speedXY, float speedZ);
+    // it, on `petSide`. False when `who` cannot be moved (dead, rooted by the engine, off the map).
+    bool Fling(Unit* who, Point3 const& spot, float speedXY, float speedZ, PetSide petSide = PetSide::Past);
 
     // Fling to the nearest free dry spot (PickDrySpot); the spot is appended to `taken`. std::nullopt (and no throw)
     // when none fits.

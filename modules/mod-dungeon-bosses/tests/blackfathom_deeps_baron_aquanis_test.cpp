@@ -445,6 +445,32 @@ namespace
         CHECK(text.find("WaterBox::Polygon({ { -364.f, -40.f }, { -270.f, -40.f }, { -270.f, 77.f },")
             != std::string::npos);
         CHECK(Near(kPoolPlane[0].x, -364.0) && Near(kPoolPlane[2].x, -270.0) && Near(kPoolPlane[2].y, 77.0));
+        // RF-m1: a hop's arc crosses air between the rock boxes, outside every region (ridge to small and small to
+        // big), so the guard must not switch his victim while the tank is in the air: BaronLeash turns the switch off.
+        for (std::uint8_t const to : { std::uint8_t(ROCK_SMALL), std::uint8_t(ROCK_BIG) })
+        {
+            R::Point3 const& a = kRocks[to == ROCK_SMALL ? ROCK_RIDGE : ROCK_SMALL].center;
+            R::Point3 const& b = kRocks[to].center;
+            float const z = R::kBaronRockTopZ + 2.f;
+            int gapSteps = 0;
+            for (int i = 1; i < 100; ++i)
+            {
+                float const x = a.x + (b.x - a.x) * float(i) / 100.f;
+                float const y = a.y + (b.y - a.y) * float(i) / 100.f;
+                bool overRock = false;
+                for (RockDef const& def : kRocks)
+                    overRock = overRock || def.box.ContainsPlane(x, y);
+                if (overRock)
+                    continue;
+                ++gapSteps;
+                CHECK(!in(x, y, z));
+            }
+            CHECK(gapSteps > 0);
+        }
+        std::size_t const leash = text.find("DungeonKit::ArenaGuardOptions BaronLeash()");
+        std::size_t const off = text.find("options.switchWhenVictimOff = false;", leash);
+        std::size_t const ret = text.find("return options;", leash);
+        CHECK(leash != std::string::npos && off != std::string::npos && ret != std::string::npos && off < ret);
     }
 
     // m-2: the shared Fling lands a pet 2 yd past its owner's landing, away from the take-off (the water for Baron),
@@ -456,6 +482,15 @@ namespace
             != std::string::npos);
         CHECK(text.find("std::atan2(player->GetPositionY() - spot.y, player->GetPositionX() - spot.x)")
             == std::string::npos);
+        // RF-n1: Wash (rock to water) keeps the pet back toward the rock; Spat Back (water to rock) keeps the default.
+        CHECK(text.find("petSide == PetSide::Back ? -kPetBesideYd : kPetBesideYd") != std::string::npos);
+        std::string const baron = ReadFile(SourceDir() / "boss_baron_aquanis_rework.cpp");
+        std::size_t const wash = baron.find("void Wash(Player* player, char const* why)");
+        std::size_t const back = baron.find("BlackfathomDeepsShared::PetSide::Back", wash);
+        std::size_t const washEnd = baron.find("++_washes;", wash);
+        CHECK(wash != std::string::npos && back != std::string::npos && washEnd != std::string::npos);
+        CHECK(back < washEnd);
+        CHECK(Count(baron, "PetSide::Back") == 1);
     }
 }
 

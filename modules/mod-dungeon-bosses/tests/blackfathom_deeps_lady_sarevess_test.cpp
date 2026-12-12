@@ -297,7 +297,11 @@ namespace
         CHECK(RodZ(-53.f, -53.f, false, false) == -53.f);      // no ground found
         CHECK(kRodMaxDropYd >= 6.f);                            // over the toss's 5.8 yd apex (15 yd/s up)
         std::string const text = ReadFile(SourceDir() / "boss_lady_sarevess_rework.cpp");
-        CHECK(text.find("return RodZ(z, ground, ground > INVALID_HEIGHT, p->IsInWater());") != std::string::npos);
+        // RF-n2: swimming is the engine's liquid read (bots never set the client swim flag Player::IsInWater reads).
+        CHECK(text.find("bool const swimming = (p->GetLiquidData().Status & MAP_LIQUID_STATUS_SWIMMING) != 0;")
+            != std::string::npos);
+        CHECK(text.find("return RodZ(z, ground, ground > INVALID_HEIGHT, swimming);") != std::string::npos);
+        CHECK(text.find("p->IsInWater()") == std::string::npos);
     }
 }
 

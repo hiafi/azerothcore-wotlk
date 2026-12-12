@@ -82,12 +82,14 @@ namespace
         .name = "forked-lightning" };
 
     // The rod's floor under a landing (RodZ, R-1-A n-1): the ground under the player, a tossed one too (up to 8 yd
-    // below); a swimmer's own height (the water's surface, never the pool's or the lake's bed).
+    // below); a swimmer's own height (the water's surface, never the pool's or the lake's bed). Swimming is the
+    // engine's liquid read, not Player::IsInWater (the client's swim flag, never set for a playerbot; RF-1 RF-n2).
     float LandingZ(Player const* p)
     {
         float const z = p->GetPositionZ();
         float const ground = p->GetMapHeight(p->GetPositionX(), p->GetPositionY(), z + 2.f);
-        return RodZ(z, ground, ground > INVALID_HEIGHT, p->IsInWater());
+        bool const swimming = (p->GetLiquidData().Status & MAP_LIQUID_STATUS_SWIMMING) != 0;
+        return RodZ(z, ground, ground > INVALID_HEIGHT, swimming);
     }
 
     // The bots' hard bounds on every shape of hers (R-1-A m-1, R-1 ruling 3 A): the island's floor less its pool.

@@ -468,6 +468,9 @@ namespace BlackfathomDeepsRework
 
     // The first pool: its floor (comp 43, x -363..-271 by y -39..76, z -72.5..-61.8), the three rocks (comps 44, 45,
     // 51, tops -53.13 [GPS]) and the water between; z up to 8 yd over the rock tops (Baron hovers at -56.1).
+    // His fight's guard does not use this box: it runs on BaronAquanis::BaronFightArena() (the rock columns plus the
+    // pool's water, no shore), so a group left only on the shore resets him after the leash's 10 s (R-1 ruling 2 A).
+    // His own leash (bossLeashArena) and every other consumer keep this box.
     inline Arena BaronArena() { return Arena(Box(-364.f, -270.f, -40.f, 77.f, -74.5f, -45.f)); }
     // The island (comp 0 part): x -485.8..-399.8 by y 166.2..248.8, z -54.9..-51.8 (5,430 sq yd)
     inline Arena GhamooraArena() { return Arena(Box(-486.8f, -398.8f, 165.2f, 249.8f, -56.9f, -48.8f)); }

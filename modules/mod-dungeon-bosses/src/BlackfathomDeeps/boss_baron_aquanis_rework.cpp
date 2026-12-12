@@ -117,11 +117,14 @@ namespace
 
     // S0's leash with the fight's own arena (R-1-A M-2): the rocks and the pool's water count as inside, the shore
     // does not, so nobody left on a rock or in the pool for 10 s resets him (the spec's reset rule). He hovers off
-    // every rock and above the water, so his own leash keeps S0's whole box.
+    // every rock and above the water, so his own leash keeps S0's whole box. No victim switch (RF-1 RF-m1): a hop, a
+    // Spat Back flight or a wash arc crosses air outside every region, and he is rooted and never chases, so a tank in
+    // the air keeps his aggro; the nobody-inside reset is unaffected.
     DungeonKit::ArenaGuardOptions BaronLeash()
     {
         DungeonKit::ArenaGuardOptions options = LeashOptions(kKey);
         options.bossLeashArena = ArenaFor(SLOT_BARON);
+        options.switchWhenVictimOff = false;
         return options;
     }
 
@@ -661,7 +664,9 @@ public:
         if (at && _fightMs < at + Tune::kWashRepeatMs)
             return;
         Point3 const spot = WashPoint(rock, player->GetPositionX(), player->GetPositionY());
-        if (!BlackfathomDeepsShared::Fling(player, spot, Tune::kWashSpeedXY, Tune::kWashSpeedZ))
+        // The pet lands 2 yd back toward the rock, not 2 yd further out toward the shore lip (RF-1 RF-n1).
+        if (!BlackfathomDeepsShared::Fling(player, spot, Tune::kWashSpeedXY, Tune::kWashSpeedZ,
+                BlackfathomDeepsShared::PetSide::Back))
             return;
         at = _fightMs;
         ++_washes;
