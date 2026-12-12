@@ -61,10 +61,10 @@ namespace Hero
     // ---- HC3: how class checks answer for a Hero (plan section 3.5, decision 8A) ----
 
     // The class kits the IsClass answers key on. A Hero knows a kit when it has any rank of one of the kit's key
-    // spells (GetKitKeySpells, below).
+    // spells (GetKitKeySpells, below); the rogue kit also counts every rogue energy spell (LoadRogueEnergySpells).
     enum class Kit : uint8
     {
-        Rogue,          // Stealth, Pick Pocket or a rogue energy spell: energy haste, pick pocket loot
+        Rogue,          // Stealth, Pick Pocket or any rogue energy spell: energy haste, combo carry, pick pocket loot
         DruidForm,      // any druid form: the shift-out snare clear, the form crit refresh, energy haste
         Priest,         // Holy Fire: the Divine Fury pre-filter
         Paladin,        // Righteous Fury: dropped on a spec switch
@@ -203,24 +203,55 @@ namespace Hero
         return {};
     }
 
+    // True when the player has any rank of any chain that starts at one of `firstRanks`. A higher rank learned alone
+    // (a GM .learn) leaves the first rank out of the spell map, so each chain is walked.
+    template <typename HasSpell, typename NextRank>
+    bool KnowsAnyRank(std::span<uint32 const> firstRanks, HasSpell&& hasSpell, NextRank&& nextRank)
+    {
+        for (uint32 firstRank : firstRanks)
+            for (uint32 spellId = firstRank; spellId; spellId = nextRank(spellId))
+                if (hasSpell(spellId))
+                    return true;
+
+        return false;
+    }
+
+    // Review fix (MEDIUM 4): every rank of every SPELLFAMILY_ROGUE spell that costs energy, so a Hero that picked
+    // Backstab, Garrote or Slice and Dice alone still knows the rogue kit. Built once from the spell store at
+    // startup (custom_hero_class.cpp); every id is a rank, so it is checked as is, without a chain walk.
+    void LoadRogueEnergySpells();
+    std::span<uint32 const> GetRogueEnergySpells();
+
     bool KnowsKit(Player const* player, Kit kit);
 
     // AnswerIsClass for a Hero player (the caller has checked IsHero).
     Optional<bool> AnswerIsClass(Player const* hero, Classes playerClass, ClassContext context);
+
+    // The OnPlayerIsClass answer: no answer for any class but the Hero (the Classic guarantee), else AnswerIsClass.
+    Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context);
 
     // Weapon scaling's ranged attack power from the ranged-slot weapon (Player::_ApplyItemBonuses): a hunter's
     // (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS)) and every Hero's. Equip and unequip must get the same answer, and a
     // Hero's STATS answer changes with its form.
     bool GetsRangedWeaponAttackPower(Player const* player);
 
-    // Ruling 11aB and decision 11 (every pool at once): rage, energy and runic power are active for a Hero in any
-    // form, besides the form's own power. Rage comes from melee dealt and damage taken and decays out of combat;
-    // energize effects reach energy and runic power outside Cat Form and without a rune spend. Mana keeps the stock
-    // rule (active while it is the display power).
+    // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
+    // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and
+    // decays out of combat; energize effects reach energy and runic power outside Cat Form and without a rune spend,
+    // and mana in a warrior stance, where a Hero still casts mana spells (review MEDIUM 1).
     constexpr bool HasActivePowerType(Powers power)
     {
-        return power == POWER_RAGE || power == POWER_ENERGY || power == POWER_RUNIC_POWER;
+        return power == POWER_MANA || power == POWER_RAGE || power == POWER_ENERGY || power == POWER_RUNIC_POWER;
     }
+
+    // The OnPlayerHasActivePowerType answer: false for any class but the Hero, so the stock rule decides.
+    bool OnPlayerHasActivePowerType(Player const* player, Powers power);
+
+    // Ruling 24B (and the same for energy entering Cat): a Hero keeps its pooled rage and energy across any shift.
+    // Entering a stance or Bear doesn't zero rage (Unit::setPowerType), entering Cat doesn't zero energy, and
+    // leaving a stance doesn't cap rage to the Stance Mastery amount (HandleAuraModShapeshift). Stock classes keep
+    // the stock resets.
+    bool KeepsPoolsOnShift(Unit const* unit);
 }
 
 #endif

@@ -135,13 +135,15 @@ public:
     Custom_WeaponScalingRangedAp() :
         PlayerScript("Custom_WeaponScalingRangedAp", { PLAYERHOOK_ON_GET_WEAPON_RANGED_AP_BONUS }) { }
 
-    // The core calls this only for a hunter's ranged-slot item, with the same arguments on equip and unequip, so the
-    // value it applies is the value it removes (k_h is startup-only).
+    // The core calls this only for a hunter's or a Hero's ranged-slot item, with the same arguments on equip and
+    // unequip, so the value it applies is the value it removes (k_h is startup-only). A wand gives none: hunters
+    // can't equip one, and a Hero's wand DPS sits on the two-hand curve (Classless Hero HC3 review MEDIUM 2).
     void OnPlayerGetWeaponRangedApBonus(Player* /*player*/, int32& ranged_ap, int32 dpsMod, ItemTemplate const* proto,
         uint8 slot) override
     {
         float const perDps = Hunter::GetWeaponRangedApPerDps();
-        if (perDps <= 0.0f || !proto || slot != EQUIPMENT_SLOT_RANGED || proto->Class != ITEM_CLASS_WEAPON)
+        if (perDps <= 0.0f || !proto || slot != EQUIPMENT_SLOT_RANGED || proto->Class != ITEM_CLASS_WEAPON
+            || proto->SubClass == ITEM_SUBCLASS_WEAPON_WAND)
             return;
 
         // dpsMod is the heirloom ScalingStatValues DPS bonus, as in the druid hook.

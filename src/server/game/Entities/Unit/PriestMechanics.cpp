@@ -260,8 +260,8 @@ namespace Priest
         // Holy-school damage from any class, not Priest-family only"), so this sits above the
         // priest-family gate below. The caster class check is only a cheap pre-filter: only a
         // Priest can carry the aura, so it spares every Paladin/Druid holy hit the dummy-aura scan.
-        if (damagetype != DOT && caster->IsClass(CLASS_PRIEST, CLASS_CONTEXT_ABILITY)
-            && (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_HOLY))
+        if (damagetype != DOT && (spellProto->GetSchoolMask() & SPELL_SCHOOL_MASK_HOLY)
+            && caster->IsClass(CLASS_PRIEST, CLASS_CONTEXT_ABILITY))
         {
             AuraEffect const* divineFury = caster->GetDummyAuraEffect(SPELLFAMILY_PRIEST, PRIEST_ICON_DIVINE_FURY,
                 EFFECT_1);

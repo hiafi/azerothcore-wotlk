@@ -22,8 +22,11 @@
 //   script that answers. rogue_hooks.cpp also answers (Rogue, ABILITY_REACTIVE), false for every player, and
 //   custom_hero_test.cpp answers (DK, ABILITY) true for its GM testers. A Hero gives the same answers to both pairs,
 //   so the order the loaders register these scripts in doesn't matter.
-// - OnPlayerHasActivePowerType: rage, energy and runic power are active for a Hero in any form (ruling 11aB).
-// Every other class returns at the class compare: Player::IsClass asks this for every class check on every player.
+// - OnPlayerHasActivePowerType: mana, rage, energy and runic power are active for a Hero in any form (ruling 11aB,
+//   23A).
+// - OnStartup: the rogue kit's energy spell list (Hero::LoadRogueEnergySpells), built once from the spell store.
+// Every other class returns at the class compare (Hero::OnPlayerIsClass): Player::IsClass asks this for every class
+// check on every player.
 
 #include "HeroMechanics.h"
 #include "Player.h"
@@ -37,19 +40,28 @@ public:
 
     Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context) override
     {
-        if (!Hero::IsHeroClass(player->getClass()))
-            return std::nullopt;
-
-        return Hero::AnswerIsClass(player, playerClass, context);
+        return Hero::OnPlayerIsClass(player, playerClass, context);
     }
 
     bool OnPlayerHasActivePowerType(Player const* player, Powers power) override
     {
-        return Hero::IsHeroClass(player->getClass()) && Hero::HasActivePowerType(power);
+        return Hero::OnPlayerHasActivePowerType(player, power);
+    }
+};
+
+class Custom_HeroClassWorld : public WorldScript
+{
+public:
+    Custom_HeroClassWorld() : WorldScript("Custom_HeroClassWorld", { WORLDHOOK_ON_STARTUP }) { }
+
+    void OnStartup() override
+    {
+        Hero::LoadRogueEnergySpells();
     }
 };
 
 void AddSC_custom_hero_class()
 {
     new Custom_HeroClass();
+    new Custom_HeroClassWorld();
 }

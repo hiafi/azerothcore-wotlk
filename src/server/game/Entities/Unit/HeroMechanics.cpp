@@ -19,7 +19,10 @@
 
 #include "HeroMechanics.h"
 #include "Player.h"
+#include "Log.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
+#include <vector>
 
 namespace Hero
 {
@@ -34,13 +37,41 @@ namespace Hero
         return player && !player->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY);
     }
 
+    namespace
+    {
+        std::vector<uint32> RogueEnergySpells;
+    }
+
+    void LoadRogueEnergySpells()
+    {
+        RogueEnergySpells.clear();
+        for (uint32 spellId = 1; spellId < sSpellMgr->GetSpellInfoStoreSize(); ++spellId)
+            if (SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId))
+                if (spellInfo->SpellFamilyName == SPELLFAMILY_ROGUE && spellInfo->PowerType == POWER_ENERGY)
+                    RogueEnergySpells.push_back(spellId);
+
+        LOG_INFO("server.loading", ">> Classless Hero: {} rogue energy spells count for the rogue kit",
+            RogueEnergySpells.size());
+    }
+
+    std::span<uint32 const> GetRogueEnergySpells()
+    {
+        return RogueEnergySpells;
+    }
+
     bool KnowsKit(Player const* player, Kit kit)
     {
-        // A higher rank learned alone (a GM .learn) leaves the first rank out of the spell map, so walk each chain.
-        for (uint32 firstRank : GetKitKeySpells(kit))
-            for (uint32 spellId = firstRank; spellId; spellId = sSpellMgr->GetNextSpellInChain(spellId))
-                if (player->HasSpell(spellId))
-                    return true;
+        auto hasSpell = [player](uint32 spellId) { return player->HasSpell(spellId); };
+        if (KnowsAnyRank(GetKitKeySpells(kit), hasSpell,
+            [](uint32 spellId) { return sSpellMgr->GetNextSpellInChain(spellId); }))
+            return true;
+
+        if (kit != Kit::Rogue)
+            return false;
+
+        for (uint32 spellId : RogueEnergySpells)
+            if (hasSpell(spellId))
+                return true;
 
         return false;
     }
@@ -49,6 +80,24 @@ namespace Hero
     {
         return AnswerIsClass(playerClass, context, hero->GetShapeshiftForm(),
             [hero](Kit kit) { return KnowsKit(hero, kit); });
+    }
+
+    Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context)
+    {
+        if (!IsHeroClass(player->getClass()))
+            return std::nullopt;
+
+        return AnswerIsClass(player, playerClass, context);
+    }
+
+    bool OnPlayerHasActivePowerType(Player const* player, Powers power)
+    {
+        return IsHeroClass(player->getClass()) && HasActivePowerType(power);
+    }
+
+    bool KeepsPoolsOnShift(Unit const* unit)
+    {
+        return IsHero(unit);
     }
 
     bool GetsRangedWeaponAttackPower(Player const* player)

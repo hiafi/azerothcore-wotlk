@@ -22,6 +22,7 @@
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
 #include <set>
+#include <vector>
 
 namespace
 {
@@ -138,7 +139,9 @@ TEST(HeroMechanicsTest, ReactiveStates)
     EXPECT_TRUE(FakeHero{ { Hero::Kit::Counterattack } }.IsClass(CLASS_HUNTER, CLASS_CONTEXT_ABILITY_REACTIVE));
 }
 
-// The StatSystem.cpp attack power chains take the first true branch, in this order.
+// The StatSystem.cpp attack power chains take the first true branch, in this order. These are copies of
+// Player::UpdateAttackPowerAndDamage (StatSystem.cpp:367-404 at HC3): a merge that touches those lines must update
+// them, or these tests keep passing against the old order.
 char const* MeleeApBranch(FakeHero const& hero)
 {
     if (hero.IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || hero.IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) ||
@@ -244,7 +247,7 @@ TEST(HeroMechanicsTest, ActivePowers)
     EXPECT_TRUE(Hero::HasActivePowerType(POWER_RAGE));
     EXPECT_TRUE(Hero::HasActivePowerType(POWER_ENERGY));
     EXPECT_TRUE(Hero::HasActivePowerType(POWER_RUNIC_POWER));
-    EXPECT_FALSE(Hero::HasActivePowerType(POWER_MANA));
+    EXPECT_TRUE(Hero::HasActivePowerType(POWER_MANA));
     EXPECT_FALSE(Hero::HasActivePowerType(POWER_FOCUS));
     EXPECT_FALSE(Hero::HasActivePowerType(POWER_HAPPINESS));
     EXPECT_FALSE(Hero::HasActivePowerType(POWER_RUNE));
@@ -260,6 +263,47 @@ TEST(HeroMechanicsTest, EveryKitHasKeySpells)
         for (uint32 spellId : Hero::GetKitKeySpells(kit))
             EXPECT_TRUE(seen.insert(spellId).second) << spellId;
     }
+}
+
+// A fake rank chain 100 -> 101 -> 102 and 200 -> 201, for the rank walk KnowsKit runs on each key spell.
+uint32 NextRank(uint32 spellId)
+{
+    switch (spellId)
+    {
+        case 100: return 101;
+        case 101: return 102;
+        case 200: return 201;
+        default:  return 0;
+    }
+}
+
+bool KnowsAny(std::set<uint32> const& known, std::initializer_list<uint32> firstRanks)
+{
+    std::vector<uint32> const ranks(firstRanks);
+    return Hero::KnowsAnyRank(ranks, [&known](uint32 spellId) { return known.contains(spellId); }, NextRank);
+}
+
+TEST(HeroMechanicsTest, KnowsAnyRankWalksTheChain)
+{
+    // A higher rank learned alone (a GM .learn) still counts, and so does the first rank.
+    EXPECT_TRUE(KnowsAny({ 102 }, { 100 }));
+    EXPECT_TRUE(KnowsAny({ 101 }, { 100 }));
+    EXPECT_TRUE(KnowsAny({ 100 }, { 100 }));
+    // The second key spell's chain counts too.
+    EXPECT_TRUE(KnowsAny({ 201 }, { 100, 200 }));
+    // Nothing on any chain, or a spell off every chain.
+    EXPECT_FALSE(KnowsAny({}, { 100, 200 }));
+    EXPECT_FALSE(KnowsAny({ 300 }, { 100, 200 }));
+    EXPECT_FALSE(KnowsAny({ 201 }, { 100 }));
+    EXPECT_FALSE(KnowsAny({ 100 }, {}));
+}
+
+TEST(HeroMechanicsTest, KnowsAnyRankStopsAtTheFirstHit)
+{
+    int asked = 0;
+    std::vector<uint32> const ranks{ 100, 200 };
+    EXPECT_TRUE(Hero::KnowsAnyRank(ranks, [&asked](uint32 spellId) { ++asked; return spellId == 101; }, NextRank));
+    EXPECT_EQ(asked, 2);
 }
 
 }
