@@ -1674,11 +1674,12 @@ gt_class_rows(10, template=2, melee_crit_base=0.05, regen_mp_per_spt={60: 0.0066
   both base crits 0.2, `regen_mp_per_spt` 0. `gtOCTRegenMP` is not loaded by the server (client-only: no SQL). Template
   rows are the stock file overlaid by the replayed `gt*_dbc` table (`spell_tables.class_table_loaders(index)`),
   an override is a number, a `{level: value}` dict or `(position, template value) -> value`. `class_id` must be a class
-  `new_chr_class()` declares (`--check` refuses a stock class), `template` another class, and a store may be named once
-  in `stores=`. Every class-10 key is in the base dump, so a retired declaration cannot be deleted: the prune pass
-  restores the stock row instead (`TableSpec.restore_base`: DELETE and INSERT of the base-dump row, one report line per
-  table, silent once the live row is the stock one), which matches the client half (patch-Y goes back to the stock
-  values when `class-rows.tsv` is gone).
+  `new_chr_class()` declares (`--check` refuses a stock class), `template` another class or a tuple of two or more
+  distinct classes (the mean of their rows, stored as a 32-bit float: the Hero's mana-class averages), and a store
+  may be named once in `stores=`. Every class-10 key is in the base dump, so a retired declaration cannot be deleted:
+  the prune pass restores the stock row instead (`TableSpec.restore_base`: DELETE and INSERT of the base-dump row,
+  one report line per table, silent once the live row is the stock one), which matches the client half (patch-Y goes
+  back to the stock values when `class-rows.tsv` is gone).
 - **Client half of the game tables.** generate.py writes `var/dbc-patch/gt-tables/class-rows.tsv`
   (`table<TAB>id<TAB>value`, removed again when nothing is declared; only a full unscoped run touches it) and prints a
   reminder on every run while the file exists. `patch_gt_tables.py` reads it (`--class-rows`, default that path) into
@@ -1765,6 +1766,12 @@ merged copy, so `build_patch_rf.py` builds an overlay, `patch-ZZ.mpq`, that only
   rebuilds the overlay (about a minute) only when `lib/local_config.py` sets `RF_DEPLOY_ROOT` and the deploy went
   to the live `DEPLOY_ROOT`. A failed rebuild prints a boxed error and exits 1. When Reforged changes, rerun the build
   and read its summary.
+- **Reforged variants** (`--variants-dir`, default `client/ui-overrides/reforged` of this checkout; Classless Hero
+  HC2): whole files of the client UI repo written against Reforged's own copy (the Hero's `CharacterCreate.lua` and
+  `.xml`), packed into the overlay as they are and winning over both sides. Each records the sha256 of the Reforged
+  copy it was made from; the build stops when that copy changed (rerun the client repo's
+  `tools/make_hero_character_create.py --base reforged`), when no Reforged archive ships the path, or when the folder
+  is missing (pass `--variants-dir ''` to build without them).
 
 ## Mined spell visuals and sounds (`patch_{mage,priest,druid}_vfx_models.py`)
 
