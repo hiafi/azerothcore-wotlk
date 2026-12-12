@@ -5284,7 +5284,7 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
         0.021080f, // Shaman
         0.036587f, // Mage
         0.024211f, // Warlock
-        0.0f,      // ??
+        0.036640f, // Custom: Hero (class 10) takes the Warrior's avoidance values (Classless Hero 4B)
         0.056097f  // Druid
     };
     // Crit/agility to dodge/agility coefficient multipliers; 3.2.0 increased required agility by 15%
@@ -5299,7 +5299,7 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
         1.60f / 1.15f,  // Shaman
         1.00f / 1.15f,  // Mage
         0.97f / 1.15f,  // Warlock (?)
-        0.0f,           // ??
+        0.85f / 1.15f,  // Custom: Hero (class 10), the Warrior's value
         2.00f / 1.15f   // Druid
     };
 

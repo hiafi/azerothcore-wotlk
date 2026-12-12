@@ -123,6 +123,47 @@ class LoginSceneSpliceTest(unittest.TestCase):
         self.assertEqual(rf.LUA_SPLICES, {"interface\\gluexml\\accountlogin.lua"})
 
 
+class ReforgedVariantTest(unittest.TestCase):
+    """reforged/** variants: packed as they are, only while their recorded base is Reforged's current copy."""
+    RF = b"-- Reforged CharacterCreate.lua\r\n"
+
+    def variant(self, base=RF):
+        digest = rf.hashlib.sha256(base).hexdigest()
+        return f"-- server: Reforged base sha256 {digest}\r\nMAX_CLASSES_PER_RACE = 11;\r\n".encode()
+
+    def test_a_variant_on_the_current_copy_passes(self):
+        rf.check_variant("x.lua", self.variant(), self.RF)
+
+    def test_a_changed_reforged_copy_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            rf.check_variant("x.lua", self.variant(), self.RF + b"-- patched\r\n")
+
+    def test_a_missing_or_doubled_base_line_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            rf.check_variant("x.lua", b"MAX_CLASSES_PER_RACE = 11;\r\n", self.RF)
+        with self.assertRaises(SystemExit):
+            rf.check_variant("x.lua", self.variant() + self.variant(), self.RF)
+
+    def test_a_path_reforged_no_longer_ships_stops_the_build(self):
+        with self.assertRaises(SystemExit):
+            rf.check_variant("x.lua", self.variant(), None)
+
+    def test_load_variants_keys_by_client_path_and_skips_dotfiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Interface" / "GlueXML").mkdir(parents=True)
+            (root / "Interface" / "GlueXML" / "CharacterCreate.lua").write_bytes(b"a")
+            (root / "Interface" / "GlueXML" / ".CharacterCreate.lua.swp").write_bytes(b"b")
+            out = rf.load_variants(root)
+        self.assertEqual(out, {"interface\\gluexml\\charactercreate.lua":
+                               ("Interface\\GlueXML\\CharacterCreate.lua", b"a")})
+
+    def test_a_missing_folder_stops_and_none_means_no_variants(self):
+        self.assertEqual(rf.load_variants(None), {})
+        with self.assertRaises(SystemExit):
+            rf.load_variants(Path("/nonexistent/reforged"))
+
+
 def rf_splice(ours: str, reforged: str) -> str:
     return rf.splice_login_scene(ours.encode("latin-1"), reforged.encode("latin-1")).decode("latin-1")
 

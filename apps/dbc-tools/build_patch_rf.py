@@ -22,6 +22,10 @@ A client loads only whole files, so:
    stops the build: mixing one side's mesh with the other's skins breaks the model.
    A Lua file in LUA_SPLICES (AccountLogin.lua) is neither: Reforged's copy is packed with our marked login scene block
    spliced in, because each side's whole file goes with that side's own XML.
+   A Reforged variant (client UI repo, reforged/**, --variants-dir) wins over both: our whole file written against
+   Reforged's own copy (the Hero's CharacterCreate.lua/.xml, Classless Hero HC2), packed as it is. Each variant
+   records the sha256 of the Reforged copy it was made from ("server: Reforged base sha256 <hex>"); a variant whose
+   base is no longer Reforged's winning copy, or whose path no Reforged archive ships, stops the build.
 2. DBCs: Reforged's copy plus only our diff against stock: rows we added, stock rows we changed and stock rows we
    deleted. Our untouched stock rows never overwrite Reforged's, or every Reforged HD swap would be lost. Rows compare
    by value (strings as text, floats bit for bit), and every merged file is written with a fresh string block.
@@ -51,12 +55,15 @@ Inputs:
 Usage:
     python3 apps/dbc-tools/build_patch_rf.py [--rf-dir DIR] [--rf-order A,B,...] [--ours-dir DIR]
                                              [--stock-data DIR] [--stock-dbc-dir DIR] [--out-name NAME]
-                                             [--deploy-root PATH]
+                                             [--variants-dir DIR] [--deploy-root PATH]
 
     --rf-order     Reforged archive priority, lowest first, as letters (A,B,C) or file names. Default: alphabetical,
                    which is what the client does; any other order prints a warning, because the overlay then
                    merges on a copy the client does not pick. Every archive found must be listed.
     --out-name     Overlay archive name (default patch-ZZ.mpq, see "Load order" above).
+    --variants-dir Reforged variants of our files (default: client/ui-overrides/reforged in this checkout; '' for
+                   none). A missing folder stops the build, so a run from a worktree without the client repo cannot
+                   drop the variants silently.
     --deploy-root  The Reforged patch root whose Data/ receives the overlay (default: RF_DEPLOY_ROOT from
                    lib/local_config.py; '' only builds apps/dbc-tools/var/dbc-patch/<out-name>). The copy is atomic:
                    it goes to <root>/.<out-name>.tmp first (manifest_gen.py skips dot files at the root).
@@ -68,6 +75,7 @@ DEPLOY_ROOT, which reruns this build when RF_DEPLOY_ROOT is configured.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -86,6 +94,7 @@ DEFAULT_OURS_DIR = Path.home() / "wow_server" / "patch-root" / "Data"
 STOCK_DATA = Path("/mnt/drive6/Permaseeds/World of Warcraft 3.3.5a/Data")
 DEFAULT_OUT_NAME = "patch-ZZ.mpq"  # must sort after every patch-<letter>.mpq and patch-RF-*.mpq
 LOCAL_OUT_DIR = TOOL_ROOT / "var" / "dbc-patch"
+DEFAULT_VARIANTS_DIR = TOOL_ROOT.parent.parent / "client" / "ui-overrides" / "reforged"
 
 try:
     from lib.local_config import DEPLOY_ROOT as _DEPLOY_ROOT
@@ -155,6 +164,9 @@ SCENE_END = "-- server: login scene end"
 SCENE_CALL = "AccountLogin_SetLoginScene(self);"
 # The stock model pick in AccountLogin_OnLoad, which Reforged keeps: replaced by our scene call.
 STOCK_MODEL_PICK = re.compile(r"\tif \(IsStreamingTrial\(\)\) then\r?\n.*?\r?\n\tend\r?\n", re.S)
+
+# A Reforged variant's record of the Reforged copy it was made from (see rule 1).
+VARIANT_BASE = re.compile(rb"server: Reforged base sha256 ([0-9a-f]{64})")
 
 
 def norm(path: str) -> str:
@@ -268,6 +280,35 @@ def splice_login_scene(ours: bytes, rf: bytes) -> bytes:
     block = ours_text[begin:end + len(SCENE_END)].replace("\r\n", "\n").replace("\n", newline)
     rf_text = rf_text.replace(picks[0], call.rstrip("\r") + newline)
     return (block + newline + newline + rf_text).encode("latin-1")
+
+
+def load_variants(variants_dir: Path | None) -> dict[str, tuple[str, bytes]]:
+    """{normalized path -> (path, bytes)} for every file under `variants_dir` (dotfiles skipped); None = no variants.
+    A missing folder stops the build."""
+    if variants_dir is None:
+        return {}
+    if not variants_dir.is_dir():
+        raise SystemExit(f"no Reforged variants folder {variants_dir} (pass --variants-dir '' to build without them)")
+    out = {}
+    for f in sorted(variants_dir.rglob("*")):
+        rel = f.relative_to(variants_dir)
+        if f.is_file() and not any(part.startswith(".") for part in rel.parts):
+            path = str(rel).replace("/", "\\")
+            out[norm(path)] = (path, f.read_bytes())
+    return out
+
+
+def check_variant(path: str, variant: bytes, rf: bytes | None) -> None:
+    """Stops the build unless `variant` names Reforged's current copy of its path as its base."""
+    if rf is None:
+        raise SystemExit(f"Reforged variant {path}: no Reforged archive ships this path any more")
+    found = VARIANT_BASE.findall(variant)
+    if len(found) != 1:
+        raise SystemExit(f"Reforged variant {path}: expected one 'server: Reforged base sha256 <hex>' line, "
+                         f"found {len(found)}")
+    if found[0].decode() != hashlib.sha256(rf).hexdigest():
+        raise SystemExit(f"Reforged variant {path}: Reforged's copy changed since the variant was made; rebuild it "
+                         f"on the new copy (client UI repo, tools/make_hero_character_create.py)")
 
 
 def model_family(key: str) -> str | None:
@@ -619,8 +660,10 @@ def load_stock(keys: list[str], stock_data: Path | None, stock_dbc_dir: Path | N
 # --------------------------------------------------------------------------------------------------------------------
 
 def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: Path | None,
-          stock_dbc_dir: Path | None, out_name: str) -> tuple[dict[str, bytes], list[str]]:
-    """Returns ({archive path -> bytes} for the overlay, summary lines)."""
+          stock_dbc_dir: Path | None, out_name: str,
+          variants: dict[str, tuple[str, bytes]] | None = None) -> tuple[dict[str, bytes], list[str]]:
+    """Returns ({archive path -> bytes} for the overlay, summary lines). `variants` comes from load_variants."""
+    variants = variants or {}
     rf_list = rf_archives(rf_dir, out_name, rf_order)
     ours_list = ours_archives(ours_dir)
     listings = {mpq: list_mpq(mpq) for mpq in rf_list + ours_list}
@@ -669,6 +712,10 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
             wanted.setdefault(mpq, set()).add(stored[mpq][k])
     for k in extra_keys.values():
         wanted.setdefault(rf_win[k][0], set()).add(rf_win[k][1])
+    for k, (path, _) in variants.items():
+        if k not in rf_win:
+            check_variant(path, b"", None)
+        wanted.setdefault(rf_win[k][0], set()).add(rf_win[k][1])
     blobs: dict[tuple[Path, str], bytes] = {}
     for mpq, paths in wanted.items():
         for path, blob in extract(mpq, sorted(paths)).items():
@@ -685,7 +732,14 @@ def build(rf_dir: Path, rf_order: list[str] | None, ours_dir: Path, stock_data: 
 
     # Rule 1: non-DBC files.
     reasons: dict[str, int] = {}
+    for k, (path, blob) in variants.items():
+        check_variant(path, blob, rf_blob(k))
+        files[rf_win[k][1].replace("/", "\\")] = blob
+    if variants:
+        summary.append(f"Reforged variants packed: {', '.join(path for path, _ in variants.values())}")
     for k in other_paths:
+        if k in variants:
+            continue
         if k in LUA_SPLICES:
             files[rf_win[k][1].replace("/", "\\")] = splice_login_scene(ours_blob(k), rf_blob(k))
             reason = "Lua spliced: Reforged's copy with our block"
@@ -773,11 +827,14 @@ def main() -> None:
     parser.add_argument("--stock-data", type=Path, default=STOCK_DATA)
     parser.add_argument("--stock-dbc-dir", type=Path)
     parser.add_argument("--out-name", type=str, default=DEFAULT_OUT_NAME)
+    parser.add_argument("--variants-dir", type=str, default=str(DEFAULT_VARIANTS_DIR))
     parser.add_argument("--deploy-root", type=str, default=str(_RF_DEPLOY_ROOT) if _RF_DEPLOY_ROOT else "")
     args = parser.parse_args()
 
     order = [s for s in args.rf_order.split(",") if s.strip()] or None
-    files, summary = build(args.rf_dir, order, args.ours_dir, args.stock_data, args.stock_dbc_dir, args.out_name)
+    variants = load_variants(Path(args.variants_dir) if args.variants_dir else None)
+    files, summary = build(args.rf_dir, order, args.ours_dir, args.stock_data, args.stock_dbc_dir, args.out_name,
+                           variants)
     for line in summary:
         print(line)
 

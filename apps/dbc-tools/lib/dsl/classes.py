@@ -309,14 +309,36 @@ def char_start_outfit(
 # Game tables
 
 
-def gt_class_rows(class_id: int, *, template: int | dict[str, int], stores: Iterable[str] | None = None, **overrides):
+def _check_templates(caller: str, store: str, template, class_id: int) -> int | tuple[int, ...]:
+    """One template class, or a tuple of distinct ones (their mean); none may be `class_id` or outside the slots."""
+    many = isinstance(template, (tuple, list))
+    classes = list(template) if many else [template]
+    if many and len(classes) < 2:
+        raise ValueError(f"{caller}: the {store} template {template!r} must name at least two classes to average")
+    if len(set(classes)) != len(classes):
+        raise ValueError(f"{caller}: the {store} template {template!r} names a class twice")
+    checked = []
+    for template_class in classes:
+        template_class = _check_byte_id(caller, template_class, "template class")
+        if template_class > _gt.MAX_CLASS_SLOT:
+            raise ValueError(f"{caller}: template class {template_class} is outside the stock slots")
+        if template_class == class_id:
+            raise ValueError(f"{caller}: template class {template_class} is the class itself - its rows are the "
+                             f"result of the last run, so an override would compound on every run")
+        checked.append(template_class)
+    return tuple(checked) if many else checked[0]
+
+
+def gt_class_rows(class_id: int, *, template: int | tuple[int, ...] | dict[str, int | tuple[int, ...]],
+                  stores: Iterable[str] | None = None, **overrides):
     """Declares class `class_id`'s slot of the game tables the crit and regen formulas read, copied from a template
     class's slot with the overrides laid over. The stock files already hold the slot (11 class slots, class 10 a
     placeholder), so this replaces rows: server `gt*_dbc` SQL and the patch-Y client copy (`class-rows.tsv`).
     `class_id` must be a class declared by `new_chr_class()` (generate.py refuses a stock class, whose rows the ratings
     patch and the live tables own); `template` is another class and may not be `class_id` itself.
 
-    `template`: the class whose rows are copied (`2`), or `{store: class}` with a `"default"` key for the stores not
+    `template`: the class whose rows are copied (`2`), a tuple of classes whose rows are averaged per level or rating
+    (`(2, 3, 5)`: the mean, as a float32), or `{store: class or tuple}` with a `"default"` key for the stores not
     named. `stores`: restrict to some of the stores (default: all). The stores (keyword names) are:
     `melee_crit`, `spell_crit`, `regen_hp_per_spt`, `oct_regen_hp`, `regen_mp_per_spt`, `oct_regen_mp` (per level 1-100;
     the last is client-only) and `melee_crit_base`, `spell_crit_base` (one row per class), plus `class_rating_scalar`
@@ -350,12 +372,7 @@ def gt_class_rows(class_id: int, *, template: int | dict[str, int], stores: Iter
         template_class = templates.get(name, templates.get("default"))
         if template_class is None:
             raise ValueError(f"{caller}: template names no class for {name} and has no 'default'")
-        template_class = _check_byte_id(caller, template_class, "template class")
-        if template_class > _gt.MAX_CLASS_SLOT:
-            raise ValueError(f"{caller}: template class {template_class} is outside the stock slots")
-        if template_class == class_id:
-            raise ValueError(f"{caller}: template class {template_class} is the class itself - its rows are the "
-                             f"result of the last run, so an override would compound on every run")
+        template_class = _check_templates(caller, name, template_class, class_id)
         source = sources.get(name)
         if source is None:
             raise _registry.MissingStockFileError(

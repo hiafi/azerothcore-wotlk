@@ -23,11 +23,12 @@
 // speeds up auto attacks alone. The mods are flat because Player::ApplySpellMod ignores a
 // pct GCD mod unless the same aura applied another mod to the spell. This file keeps the mod amounts in sync
 // with the owner's haste and teaches each player the aura of their own class (own family only: spell-mod
-// packets carry just a bit index and the client applies them to its own class's spells only, plan D8),
-// re-granting it if a bot randomize strips it.
+// packets carry just a bit index and the client applies them to its own class's spells only, plan D8;
+// the Classless Hero gets every family's), re-granting it if a bot randomize strips it.
 // Plan: .agents/plans/melee-haste-gcd/melee-haste-gcd.PLAN.md
 
 #include "DBCStores.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
@@ -38,6 +39,7 @@
 #include <array>
 #include <cmath>
 #include <mutex>
+#include <vector>
 
 namespace
 {
@@ -121,17 +123,22 @@ namespace
         return std::find(std::begin(HASTE_GCD_AURAS), std::end(HASTE_GCD_AURAS), spellId) != std::end(HASTE_GCD_AURAS);
     }
 
-    // The aura ID for the player's class, 0 for a class without one. The one place that decides who gets which
-    // family's aura: a class that needs several families (a future "Hero") changes only this function.
-    uint32 GetHasteGcdAuraFor(Player const* player)
+    // The auras of the player's class: its family's one (none for a class without one), or every family's for the
+    // Classless Hero, who casts every family's spells. The one place that decides who gets which family's aura.
+    std::vector<uint32> const& GetHasteGcdAurasFor(Player const* player)
     {
-        static std::array<uint32, MAX_CLASSES> auraByClass;
+        static std::array<std::vector<uint32>, MAX_CLASSES> aurasByClass;
         static std::once_flag built;
         std::call_once(built, []
         {
-            auraByClass.fill(0);
             for (uint32 classId = 1; classId < MAX_CLASSES; ++classId)
             {
+                if (Hero::IsHeroClass(classId))
+                {
+                    aurasByClass[classId].assign(std::begin(HASTE_GCD_AURAS), std::end(HASTE_GCD_AURAS));
+                    continue;
+                }
+
                 ChrClassesEntry const* classEntry = sChrClassesStore.LookupEntry(classId);
                 if (!classEntry)
                     continue;
@@ -140,27 +147,30 @@ namespace
                 {
                     SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(auraId);
                     if (spellInfo && spellInfo->SpellFamilyName == classEntry->spellfamily)
-                        auraByClass[classId] = auraId;
+                        aurasByClass[classId] = { auraId };
                 }
             }
         });
 
+        static std::vector<uint32> const none;
         uint8 const classId = player->getClass();
-        return classId < MAX_CLASSES ? auraByClass[classId] : 0;
+        return classId < MAX_CLASSES ? aurasByClass[classId] : none;
     }
 
-    // Teaches the aura silently (addSpell casts the passive; learnSpell would announce it and fire
-    // OnPlayerLearnSpell) and re-applies it if the spell is known but the aura is gone.
-    void EnsureHasteGcdAura(Player* player)
+    // Teaches the auras silently (addSpell casts the passive; learnSpell would announce it and fire
+    // OnPlayerLearnSpell) and re-applies one if the spell is known but the aura is gone.
+    void EnsureHasteGcdAuras(Player* player)
     {
-        uint32 const auraId = GetHasteGcdAuraFor(player);
-        if (!auraId || player->HasAura(auraId))
-            return;
+        for (uint32 const auraId : GetHasteGcdAurasFor(player))
+        {
+            if (player->HasAura(auraId))
+                continue;
 
-        if (!player->HasSpell(auraId))
-            player->addSpell(auraId, SPEC_MASK_ALL, true);
-        else
-            player->CastSpell(player, auraId, true);
+            if (!player->HasSpell(auraId))
+                player->addSpell(auraId, SPEC_MASK_ALL, true);
+            else
+                player->CastSpell(player, auraId, true);
+        }
     }
 }
 
@@ -171,12 +181,12 @@ public:
 
     void OnPlayerLogin(Player* player) override
     {
-        EnsureHasteGcdAura(player);
+        EnsureHasteGcdAuras(player);
 
         // A GM class change or stale data left another family's aura behind.
-        uint32 const ownAura = GetHasteGcdAuraFor(player);
+        std::vector<uint32> const& ownAuras = GetHasteGcdAurasFor(player);
         for (uint32 const auraId : HASTE_GCD_AURAS)
-            if (auraId != ownAura && player->HasSpell(auraId))
+            if (std::find(ownAuras.begin(), ownAuras.end(), auraId) == ownAuras.end() && player->HasSpell(auraId))
                 player->removeSpell(auraId, SPEC_MASK_ALL, false);
     }
 
@@ -187,7 +197,7 @@ public:
         if (spell->IsTriggered() || IsHasteGcdAura(spell->GetSpellInfo()->Id))
             return;
 
-        EnsureHasteGcdAura(player);
+        EnsureHasteGcdAuras(player);
     }
 };
 
