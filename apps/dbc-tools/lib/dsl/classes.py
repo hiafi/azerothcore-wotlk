@@ -42,13 +42,13 @@ from .enchants import NAME_LANG_MASK, NAME_MAX_LENGTH, _check_block, _empty_row,
 CHR_CLASS_NAME_MASK = 16712191
 CHR_CLASS_GENDER_NAME_MASK = 16712172
 MAX_RACE_OR_CLASS = 31  # a race or class is a bit of a 32-bit mask (1 << (id - 1))
-MAX_SQL_MASK = 0x7FFFFFFF  # the skillraceclassinfo_dbc masks are signed `int` columns
+MAX_SQL_MASK = 0x7FFFFFFF  # the skillraceclassinfo_dbc masks are signed `int` columns: 0xFFFFFFFF is stored as -1
 MAX_OUTFIT_ITEMS = 24  # MAX_OUTFIT_ITEMS (DBCStructure.h)
 UNUSED_OUTFIT_SLOT = -1  # what the stock rows hold in an unused ItemID / DisplayItemID / InventoryType slot
 
 # DBCStructure.h's ChrClassesEntry names, the same aliases `chr_class()` takes for the columns the core reads.
 _CHRCLASS_COLUMN_KWARGS = {
-    "power_type": "DisplayPower", "spell_class_set": "SpellClassSet", "pet_name_token": "PetNameToken",
+    "power_type": "DisplayPower", "spell_class_set": "SpellClassSet",
     "field01": "Field01", "flags": "Flags", "cinematic": "CinematicSequenceID",
     "required_expansion": "Required_Expansion",
 }
@@ -72,9 +72,11 @@ def _check_text(label: str, value, *, allow_empty: bool = False) -> str:
 
 
 def _check_mask(label: str, value, what: str) -> int:
-    if not _plain_int(value) or not 0 <= value <= MAX_SQL_MASK:
-        raise ValueError(f"{label}: {what} {value!r} must be an int in 0..{MAX_SQL_MASK} (0 = any; the SQL column is "
-                         f"a signed int, so a 0xFFFFFFFF mask is written as race bits or 0)")
+    """A 32-bit mask as the signed value the SQL column and the stock read hold: 0xFFFFFFFF (all bits) is -1."""
+    if _plain_int(value) and MAX_SQL_MASK < value <= 0xFFFFFFFF:
+        value -= 1 << 32
+    if not _plain_int(value) or not -(1 << 31) <= value <= MAX_SQL_MASK:
+        raise ValueError(f"{label}: {what} {value!r} must be a 32-bit mask (0 = any, -1 or 0xFFFFFFFF = every bit)")
     return int(value)
 
 
@@ -89,7 +91,7 @@ def _non_negative(label: str, value, what: str) -> int:
 
 
 def new_chr_class(
-    class_id: int, name: str, filename: str, *, power_type: int = 0, spell_class_set: int, pet_name_token: int = 0,
+    class_id: int, name: str, filename: str, *, power_type: int = 0, spell_class_set: int, pet_name_token: str = "PET",
     field01: int = 0, flags: int = 2, cinematic: int = 0, required_expansion: int = 0,
 ) -> dict:
     """Declares a NEW `ChrClasses` row (`class_id` from the `chrclass` block, a class the stock file lacks): `name` is
@@ -99,6 +101,9 @@ def new_chr_class(
     cinematic (0: the race's intro plays, `ChrClasses.CinematicSequence` before `ChrRaces`'s at
     CharacterHandler.cpp:887-898), `required_expansion` the account expansion the class needs
     (CharacterHandler.cpp:325).
+    `pet_name_token` is the client's `PetNameToken` string ("PET" on nine stock classes, "DEMON" on the Warlock, "" for
+    none): a string offset in the client file, so only the patch-Z row carries it; the server column is an int the core
+    never reads (DBCfmt.h `x`) and stays 0.
     `field01` and `flags` are columns the core never reads (stock `Flags`: 2 mage, priest and rogue; 58 paladin); the
     client may. The female and male name columns stay empty like every stock row (one class name for both).
 
@@ -117,7 +122,9 @@ def new_chr_class(
     row["Name_Female_Lang_Mask"] = CHR_CLASS_GENDER_NAME_MASK
     row["Name_Male_Lang_Mask"] = CHR_CLASS_GENDER_NAME_MASK
     row["Filename"] = filename
-    values = {"power_type": power_type, "spell_class_set": spell_class_set, "pet_name_token": pet_name_token,
+    _check_text(f"{caller}: pet_name_token", pet_name_token, allow_empty=True)
+    row["_pet_name_token"] = pet_name_token  # bookkeeping: the client row's string (the server column stays 0)
+    values = {"power_type": power_type, "spell_class_set": spell_class_set,
               "field01": field01, "flags": flags, "cinematic": cinematic, "required_expansion": required_expansion}
     for key, value in values.items():
         row[_CHRCLASS_COLUMN_KWARGS[key]] = _non_negative(caller, value, key)
@@ -163,7 +170,7 @@ def _srci_row(caller: str, row_id: int, values: dict) -> dict:
     if not _plain_int(row["SkillID"]) or row["SkillID"] <= 0:
         raise ValueError(f"{caller}: skill {row['SkillID']!r} must be a positive SkillLine id")
     for column in ("RaceMask", "ClassMask"):
-        _check_mask(caller, row[column], column)
+        row[column] = _check_mask(caller, row[column], column)
     for column in ("Flags", "MinLevel", "SkillTierID", "SkillCostIndex"):
         _non_negative(caller, row[column], column)
     return row
@@ -175,7 +182,8 @@ def skill_race_class_info(
 ) -> dict:
     """Declares a NEW `SkillRaceClassInfo` row (`row_id` from the `skillraceclassinfo` block): skill `skill` (a
     `SkillLine` id) is allowed for the classes in `class_mask` (`1 << (class - 1)`, bit 9 = class 10) and the races in
-    `race_mask` (0 = any race; the server and client treat 0 as a wildcard, GetSkillRaceClassInfo). `flags` is the
+    `race_mask` (0 = any race, the wildcard of GetSkillRaceClassInfo; -1 or 0xFFFFFFFF = every bit, which the stock
+    class spec skill rows hold). Masks are stored as the signed 32-bit value (-1), the SQL column's type. `flags` is the
     stock `Flags` (1040 on the weapon and language rows), `tier` the `SkillTierID` the rank cap comes from
     (`SkillTiers.dbc`, read by `Player::_LoadSkills` as `SkillTierID`), `min_level` and `cost_index` the stock columns
     the core ignores. `Player::_LoadSkills` deletes a skill with no row matching the character's race and class, so a
@@ -193,8 +201,8 @@ def override_skill_race_class_info(row_id: int, *, add_class: int | None = None,
     `skill`, `race_mask`, `class_mask`, `flags`, `min_level`, `tier`, `cost_index`, and `add_class=N` which ORs class
     N's bit into the stock `ClassMask` (a row that already means "any class", mask 0, stays as it is). Dropping the
     declaration restores the stock row. The overlay row replaces the whole row, so every column starts at the stock
-    value. A stock row with a 0xFFFFFFFF race mask cannot be written to the signed SQL column: pass `race_mask=0`
-    (any) or the race bits you mean."""
+    value, including a -1 (0xFFFFFFFF) mask: `override_skill_race_class_info(57, add_class=10)` keeps row 57's
+    race mask on the server and client halves. A class mask of -1 already covers every class, `add_class` leaves it."""
     caller = f"override_skill_race_class_info({row_id!r})"
     stock_rows = _registry._require_live("skillraceclassinfo_rows", "override_skill_race_class_info")
     if not stock_rows:
@@ -218,9 +226,6 @@ def override_skill_race_class_info(row_id: int, *, add_class: int | None = None,
         bit = 1 << (_check_byte_id(caller, add_class, "add_class") - 1)
         if values["ClassMask"]:
             values["ClassMask"] |= bit
-    if values["RaceMask"] > MAX_SQL_MASK:
-        raise ValueError(f"{caller}: the stock row's race mask {values['RaceMask']:#x} does not fit the signed SQL "
-                         f"column - pass race_mask=0 (any race) or the race bits")
     row = _srci_row(caller, row_id, values)
     row["_override"] = True  # bookkeeping: a stock id, outside the block
     return _register("skill_race_class_infos", caller, row)
@@ -308,6 +313,8 @@ def gt_class_rows(class_id: int, *, template: int | dict[str, int], stores: Iter
     """Declares class `class_id`'s slot of the game tables the crit and regen formulas read, copied from a template
     class's slot with the overrides laid over. The stock files already hold the slot (11 class slots, class 10 a
     placeholder), so this replaces rows: server `gt*_dbc` SQL and the patch-Y client copy (`class-rows.tsv`).
+    `class_id` must be a class declared by `new_chr_class()` (generate.py refuses a stock class, whose rows the ratings
+    patch and the live tables own); `template` is another class and may not be `class_id` itself.
 
     `template`: the class whose rows are copied (`2`), or `{store: class}` with a `"default"` key for the stores not
     named. `stores`: restrict to some of the stores (default: all). The stores (keyword names) are:
@@ -323,6 +330,9 @@ def gt_class_rows(class_id: int, *, template: int | dict[str, int], stores: Iter
     if class_id > _gt.MAX_CLASS_SLOT:
         raise ValueError(f"{caller}: the stock gt files hold class slots 1-{_gt.MAX_CLASS_SLOT}")
     chosen = list(_gt.STORES_BY_SHORT) if stores is None else list(stores)
+    repeated = sorted({name for name in chosen if chosen.count(name) > 1})
+    if repeated:
+        raise ValueError(f"{caller}: stores= names {', '.join(repeated)} more than once")
     unknown = [name for name in [*chosen, *overrides] if name not in _gt.STORES_BY_SHORT]
     if unknown:
         raise KeyError(f"{caller}: no such store(s): {', '.join(sorted(set(unknown)))} - valid: "
@@ -343,6 +353,9 @@ def gt_class_rows(class_id: int, *, template: int | dict[str, int], stores: Iter
         template_class = _check_byte_id(caller, template_class, "template class")
         if template_class > _gt.MAX_CLASS_SLOT:
             raise ValueError(f"{caller}: template class {template_class} is outside the stock slots")
+        if template_class == class_id:
+            raise ValueError(f"{caller}: template class {template_class} is the class itself - its rows are the "
+                             f"result of the last run, so an override would compound on every run")
         source = sources.get(name)
         if source is None:
             raise _registry.MissingStockFileError(

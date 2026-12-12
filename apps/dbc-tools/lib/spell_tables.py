@@ -327,6 +327,9 @@ class TableSpec:
     # Skip the prune circuit breaker (see rows_to_prune): zero declarations is a normal state for
     # this table, so retiring the last declaration must still DELETE it.
     prune_when_empty: bool = False
+    # A table whose base dump is a full stock copy of every key it can hold (the game tables' class slots): a retired
+    # declaration is restored from the base dump (DELETE + INSERT of the stock row) instead of left for a human.
+    restore_base: bool = False
 
 
 SPELL_TABLES = (
@@ -372,8 +375,9 @@ SPELL_TABLES = (
               prune_when_empty=True),
     TableSpec("charstartoutfit_dbc", CHARSTARTOUTFIT_COLUMNS, ("ID",), "char_start_outfits", prune_when_empty=True),
     # The game table class slots: every key exists in the base dump (the stock files hold the slot), so the prune pass
-    # never deletes one (base overlap): dropping a declaration leaves the last declared values live.
-    *(TableSpec(store.sql_table, gt_class_rows.SQL_COLUMNS, ("ID",), store.registry_key, prune_when_empty=True)
+    # cannot delete one; it restores the stock row instead (restore_base), the way patch-Y goes back to stock.
+    *(TableSpec(store.sql_table, gt_class_rows.SQL_COLUMNS, ("ID",), store.registry_key, prune_when_empty=True,
+                restore_base=True)
       for store in gt_class_rows.SERVER_STORES),
     # flatMod is NULL and pctMod 1 / apPctMod 0 when a migration leaves the column out.
     TableSpec(
@@ -529,6 +533,7 @@ class SpellTableIndex:
         # the old two-argument way simply has nothing to prune.
         self._emitted: dict[str, set[tuple]] = {}
         self._base: dict[str, set[tuple]] = {}
+        self._base_rows: dict[str, dict[tuple, dict]] = {}  # full stock rows, only for a `restore_base` table
         for spec in tables:
             keyed: dict[tuple, dict] = {}
             for row in existing.get(spec.name, []):
@@ -539,6 +544,10 @@ class SpellTableIndex:
             self._by_key[spec.name] = keyed
             self._emitted[spec.name] = self._key_set(spec, (emitted or {}).get(spec.name, []))
             self._base[spec.name] = self._key_set(spec, (base or {}).get(spec.name, []))
+            if spec.restore_base:
+                self._base_rows[spec.name] = {
+                    key: row for row in (base or {}).get(spec.name, []) if (key := self._key(spec, row)) is not None
+                }
 
     @staticmethod
     def _key(spec: TableSpec, row: dict) -> tuple | None:
@@ -577,6 +586,17 @@ class SpellTableIndex:
             out.append(row)
         return out
 
+
+    def rows_to_restore(self, spec: TableSpec, keys: list[tuple]) -> list[dict]:
+        """For a `restore_base` table: the stock rows of the orphaned `keys` whose live row is not already the stock
+        one (so a restored table stops reporting on the next run)."""
+        keyed = self._by_key.get(spec.name, {})
+        out = []
+        for key in keys:
+            stock = self._base_rows.get(spec.name, {}).get(key)
+            if stock is not None and ((live := keyed.get(key)) is None or not _same_row(live, stock, spec)):
+                out.append(stock)
+        return out
 
     def rows_to_prune(self, spec: TableSpec, declared: list[dict]) -> PruneResult:
         """Keys a past run emitted that `declared` no longer claims.
@@ -646,7 +666,7 @@ _PRUNE_WHY = {
     "skillraceclassinfo_dbc": "Left in place, the class keeps (or loses) that skill row.",
     "charstartoutfit_dbc": "Left in place, new characters of that race, class and sex keep that outfit.",
     **{store.sql_table: "Left in place, the class slot keeps the last declared value."
-       for store in gt_class_rows.SERVER_STORES},
+       for store in gt_class_rows.SERVER_STORES},  # (a restore, not a delete: the key is stock's too)
     "instance_encounters": "Left in place, the kill keeps crediting that encounter.",
     "creature_template_addon": "Left in place, the heroic creature keeps the copied auras and emote.",
     "creature_template_resistance": "Left in place, the heroic creature keeps the copied resistance.",
@@ -672,12 +692,25 @@ def render_prune_blocks(
                 f"declared none. Refusing to delete the lot; check source/classes/* loaded."
             )
             continue
-        for key in result.base_blocked:
-            report.append(
-                f"prune: NOT removing {spec.name} {_key_text(spec.key_columns, key)} - no longer "
-                f"declared, but the stock dump owns this key too, so deleting it would leave a "
-                f"hole where AzerothCore has a row. Resolve by hand."
-            )
+        if spec.restore_base:
+            restore = index.rows_to_restore(spec, result.base_blocked)
+            block = sql_out.render_generic_table_block(spec.name, spec.columns, spec.key_columns, restore)
+            if block:
+                report.append(
+                    f"prune: restoring {len(restore)} {spec.name} row(s) to the stock dump - no longer declared"
+                )
+                blocks.append(
+                    f"-- Prune: {len(restore)} {spec.name} row(s) emitted by an earlier generate.py run that "
+                    f"source/classes/*\n-- no longer declares, back to the stock values of the base dump."
+                    f"\n{block}"
+                )
+        else:
+            for key in result.base_blocked:
+                report.append(
+                    f"prune: NOT removing {spec.name} {_key_text(spec.key_columns, key)} - no longer "
+                    f"declared, but the stock dump owns this key too, so deleting it would leave a "
+                    f"hole where AzerothCore has a row. Resolve by hand."
+                )
         if not result.keys:
             continue
         for key in result.keys:
@@ -722,7 +755,8 @@ def load_spell_table_index() -> SpellTableIndex:
     return SpellTableIndex(
         {spec.name: trainer_state.load_table_rows(spec.name) for spec in SPELL_TABLES},
         emitted={spec.name: load_generated_table_rows(spec.name, spec.key_columns) for spec in SPELL_TABLES},
-        base={spec.name: load_base_table_rows(spec.name, spec.key_columns) for spec in SPELL_TABLES},
+        base={spec.name: load_base_table_rows(spec.name, None if spec.restore_base else spec.key_columns)
+              for spec in SPELL_TABLES},
     )
 
 

@@ -21,6 +21,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
@@ -50,8 +51,8 @@ def _have(*tables: dbcfmt.DbcTable) -> bool:
 # --- fixture stock data -------------------------------------------------------------------------------------------
 
 def _chr_row(class_id: int, name: str, token: str, family: int, power: int = 0) -> dict:
-    row = dbcfile.empty_row(dbcfmt.CHRCLASSES)
-    row.update(ID=class_id, DisplayPower=power, PetNameToken=1, Name_Lang_enUS=name, Name_Lang_Mask=16712191,
+    row = dbcfile.empty_row(dbcfmt.CHRCLASSES_CLIENT)
+    row.update(ID=class_id, DisplayPower=power, PetNameToken="PET", Name_Lang_enUS=name, Name_Lang_Mask=16712191,
                Name_Female_Lang_Mask=16712172, Name_Male_Lang_Mask=16712172, Filename=token, SpellClassSet=family,
                Flags=2)
     return row
@@ -67,9 +68,9 @@ def _srci_row(row_id: int, skill: int, race_mask: int, class_mask: int, flags: i
     return row
 
 
-# 57: swords for every stock class (1535); 301: a skill with the 0xFFFFFFFF race mask; 107: "any class" (mask 0).
-STOCK_SRCI = {57: _srci_row(57, 43, 1791, 1535), 301: _srci_row(301, 8, 4294967295, 128),
-              107: _srci_row(107, 26, 0, 0)}
+# 57 and 876 are the real stock rows (read signed, so 0xFFFFFFFF is -1): 57 Frost for mages with the every-race mask,
+# 876 a skill for every class; 107 is invented, an "any class" row (mask 0).
+STOCK_SRCI = {57: _srci_row(57, 6, -1, 128), 876: _srci_row(876, 759, 1023, -1, 0), 107: _srci_row(107, 26, 0, 0)}
 
 
 def _outfit_row(row_id: int, race: int, class_id: int, sex: int, items: list[tuple[int, int, int]]) -> dict:
@@ -194,11 +195,61 @@ class LayoutTest(unittest.TestCase):
 )
 class StockFileTest(unittest.TestCase):
     def test_each_new_table_repacks_its_stock_file_byte_identical(self):
-        for table in (dbcfmt.CHARBASEINFO, dbcfmt.CHARSTARTOUTFIT, dbcfmt.SKILLRACECLASSINFO):
+        for table in (dbcfmt.CHARBASEINFO, dbcfmt.CHARSTARTOUTFIT, dbcfmt.SKILLRACECLASSINFO, dbcfmt.CHRCLASSES_CLIENT):
             with self.subTest(table=table.name):
                 path = DBC_DIR / table.dbc_filename
                 rows = dbcfile.read_dbc(path, table)
                 self.assertEqual(dbcfile.pack_client_dbc(table, rows, rows), path.read_bytes())
+
+    def test_the_server_chrclasses_layout_would_corrupt_the_file(self):
+        # PetNameToken is a string offset in the client file: read as an int the repack drops "PET" and "DEMON"
+        path = DBC_DIR / "ChrClasses.dbc"
+        rows = dbcfile.read_dbc(path, dbcfmt.CHRCLASSES)
+        self.assertNotEqual(dbcfile.pack_client_dbc(dbcfmt.CHRCLASSES, rows, rows), path.read_bytes())
+        tokens = {r["ID"]: r["PetNameToken"] for r in dbcfile.read_dbc(path, dbcfmt.CHRCLASSES_CLIENT)}
+        self.assertEqual((tokens[1], tokens[9]), ("PET", "DEMON"))
+
+    def test_the_stock_masks_read_signed_and_the_overrides_keep_them(self):
+        stock = {r["ID"]: r for r in dbcfile.read_dbc(DBC_DIR / "SkillRaceClassInfo.dbc", dbcfmt.SKILLRACECLASSINFO)}
+        self.assertEqual((stock[57]["SkillID"], stock[57]["RaceMask"], stock[57]["ClassMask"]), (6, -1, 128))
+        self.assertEqual(stock[876]["ClassMask"], -1)
+        bundle = spell_tables.dsl_live_data({}, {}, skillraceclassinfo_rows=stock)
+        dsl = _load("override_skill_race_class_info(57, add_class=10)\n"
+                    "override_skill_race_class_info(876, add_class=10)\n", bundle)
+        over57, over876 = dsl["skill_race_class_infos"]
+        self.assertEqual({k: over57[k] for k in ("SkillID", "RaceMask", "ClassMask")}, {"SkillID": 6, "RaceMask": -1,
+                                                                                        "ClassMask": 128 | 512})
+        self.assertEqual((over876["RaceMask"], over876["ClassMask"]), (1023, -1))  # already every class
+        # the client half carries the same row, and both survive the SQL overlay and the file
+        client = class_tables.skill_race_class_client_rows(dsl["skill_race_class_infos"])
+        self.assertEqual(client[57]["RaceMask"], -1)
+        table = dbcfmt.SKILLRACECLASSINFO
+        stock_rows = dbcfile.read_dbc(DBC_DIR / table.dbc_filename, table)
+        packed = dbcfile.pack_client_dbc(table, dbcfile.merge_client_rows(table, stock_rows, client), stock_rows)
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / table.dbc_filename
+            path.write_bytes(packed)
+            back = {r["ID"]: r for r in dbcfile.read_dbc(path, table)}
+        self.assertEqual((back[57]["RaceMask"], back[57]["ClassMask"]), (-1, 128 | 512))
+        self.assertEqual(back[876], stock[876])
+        sql = render("skillraceclassinfo_dbc", index_for("skillraceclassinfo_dbc", []), dsl["skill_race_class_infos"])
+        self.assertIn("(57, 6, -1, 640,", sql)
+
+    def test_a_declared_class_gets_its_pet_token_in_the_patched_file(self):
+        table = dbcfmt.CHRCLASSES_CLIENT
+        stock = dbcfile.read_dbc(DBC_DIR / table.dbc_filename, table)
+        for token, expected in (("DEMON", "DEMON"), ("", ""), ("PET", "PET")):
+            dsl = _load(f'new_chr_class(10, "Hero", "HERO", spell_class_set=16, pet_name_token="{token}")\n')
+            declared = class_tables.chr_class_client_rows(dsl["chr_classes"])
+            packed = dbcfile.pack_client_dbc(table, dbcfile.merge_client_rows(table, stock, declared), stock)
+            with tempfile.TemporaryDirectory() as d:
+                path = Path(d) / table.dbc_filename
+                path.write_bytes(packed)
+                back = {r["ID"]: r for r in dbcfile.read_dbc(path, table)}
+            self.assertEqual(back[10]["PetNameToken"], expected)
+            self.assertEqual(back[10]["Filename"], "HERO")
+            for row in stock:  # every stock class keeps its token and its other strings
+                self.assertEqual(back[row["ID"]], row)
 
     def test_the_stock_facts_the_blocks_rely_on(self):
         outfits = dbcfile.read_dbc(DBC_DIR / "CharStartOutfit.dbc", dbcfmt.CHARSTARTOUTFIT)
@@ -236,16 +287,20 @@ class NewChrClassTest(unittest.TestCase):
         self.assertEqual(tuple(c for c in row if not c.startswith("_") and c != "id"), dbcfmt.CHRCLASSES.columns)
         self.assertEqual((row["ID"], row["Name_Lang_enUS"], row["Filename"]), (10, "Hero", "HERO"))
         self.assertEqual((row["DisplayPower"], row["SpellClassSet"], row["CinematicSequenceID"]), (0, 16, 0))
-        self.assertEqual((row["Required_Expansion"], row["Flags"], row["PetNameToken"]), (0, 2, 0))
+        self.assertEqual((row["Required_Expansion"], row["Flags"], row["PetNameToken"]), (0, 2, 0))  # server column: 0
+        self.assertEqual(row["_pet_name_token"], "PET")  # the client's string
         self.assertEqual(row["Name_Lang_Mask"], 16712191)
         self.assertTrue(row["_client"])
+        client = class_tables.chr_class_client_rows([row])[10]
+        self.assertEqual(client["PetNameToken"], "PET")
+        self.assertEqual(list(client), list(dbcfmt.CHRCLASSES_CLIENT.columns))
 
     def test_the_columns_can_be_set(self):
         text = ('new_chr_class(10, "Hero", "HERO", power_type=1, spell_class_set=16, flags=58, cinematic=165,\n'
-                '              required_expansion=2, pet_name_token=1, field01=9)\n')
+                '              required_expansion=2, pet_name_token="DEMON", field01=9)\n')
         (row,) = _load(text)["chr_classes"]
         self.assertEqual((row["DisplayPower"], row["Flags"], row["CinematicSequenceID"], row["Required_Expansion"],
-                          row["PetNameToken"], row["Field01"]), (1, 58, 165, 2, 1, 9))
+                          row["PetNameToken"], row["_pet_name_token"], row["Field01"]), (1, 58, 165, 2, 0, "DEMON", 9))
 
     def test_a_chr_class_override_stays_server_only(self):
         dsl = _load("from lib.dsl.registry import chr_class\nchr_class(1, CinematicSequenceID=0)\n")
@@ -308,28 +363,36 @@ class SkillRaceClassInfoTest(unittest.TestCase):
 
     def test_an_override_adds_the_class_bit_and_keeps_the_rest(self):
         dsl = _load("override_skill_race_class_info(57, add_class=10)\n"
-                    "override_skill_race_class_info(107, add_class=10)\n")
-        merged, anyclass = dsl["skill_race_class_infos"]
-        self.assertEqual(merged["ClassMask"], 1535 | 512)
+                    "override_skill_race_class_info(107, add_class=10)\n"
+                    "override_skill_race_class_info(876, add_class=10)\n")
+        merged, anyclass, every = dsl["skill_race_class_infos"]
+        self.assertEqual(merged["ClassMask"], 128 | 512)
         self.assertEqual({k: v for k, v in merged.items() if k not in ("ClassMask", "id", "_override")},
                          {k: v for k, v in STOCK_SRCI[57].items() if k != "ClassMask"})
+        self.assertEqual(merged["RaceMask"], -1)  # the stock mask, 0xFFFFFFFF, stays on both halves
         self.assertEqual(anyclass["ClassMask"], 0)  # "any class" already includes class 10
+        self.assertEqual(every["ClassMask"], -1)  # so does every bit
         self.assertTrue(merged["_override"])
 
     def test_an_override_can_change_the_named_columns(self):
-        (row,) = _load("override_skill_race_class_info(301, race_mask=0, min_level=5)\n")["skill_race_class_infos"]
+        (row,) = _load("override_skill_race_class_info(57, race_mask=0, min_level=5)\n")["skill_race_class_infos"]
         self.assertEqual((row["RaceMask"], row["MinLevel"], row["ClassMask"]), (0, 5, 128))
+
+    def test_a_mask_of_every_bit_is_stored_as_minus_one(self):
+        rows = _load("skill_race_class_info(2000, skill=44, class_mask=512, race_mask=0xFFFFFFFF)\n"
+                     "skill_race_class_info(2001, skill=44, class_mask=-1, race_mask=-1)\n")["skill_race_class_infos"]
+        self.assertEqual([(r["RaceMask"], r["ClassMask"]) for r in rows], [(-1, 512), (-1, -1)])
 
     def test_errors(self):
         for text, error in (
-            ("skill_race_class_info(2000, skill=44, class_mask=512, race_mask=4294967295)\n", "signed int"),
+            ("skill_race_class_info(2000, skill=44, class_mask=512, race_mask=1 << 32)\n", "32-bit mask"),
+            ("skill_race_class_info(2000, skill=44, class_mask=-(1 << 31) - 1)\n", "32-bit mask"),
             ("skill_race_class_info(57, skill=44, class_mask=512)\n", "outside source/ids.yaml's skillraceclassinfo"),
             ("skill_race_class_info(2000, skill=0, class_mask=512)\n", "positive SkillLine id"),
-            ("skill_race_class_info(2000, skill=44, class_mask=-1)\n", "ClassMask"),
+            ("skill_race_class_info(2000, skill=44, class_mask=1.5)\n", "ClassMask"),
             ("skill_race_class_info(2000, skill=44, class_mask=512)\n"
              "skill_race_class_info(2000, skill=45, class_mask=512)\n", "declared twice"),
             ("override_skill_race_class_info(58, add_class=10)\n", "no stock SkillRaceClassInfo row 58"),
-            ("override_skill_race_class_info(301, add_class=10)\n", "does not fit the signed SQL column"),
             ("override_skill_race_class_info(57, Skill=1)\n", "no such column"),
             ("override_skill_race_class_info(57, add_class=40)\n", "add_class"),
         ):
@@ -447,6 +510,9 @@ class GtClassRowsTest(unittest.TestCase):
             ("gt_class_rows(10, template=12)\n", "outside the stock slots"),
             ("gt_class_rows(10, template={'spell_crit': 2})\n", "has no 'default'"),
             ("gt_class_rows(10, template=2)\ngt_class_rows(10, template=3)\n", "declared twice"),
+            ("gt_class_rows(10, template=10, spell_crit=lambda p, v: v * 2)\n", "is the class itself"),
+            ("gt_class_rows(10, template={'default': 2, 'spell_crit': 10})\n", "is the class itself"),
+            ("gt_class_rows(10, template=2, stores=['spell_crit', 'spell_crit'])\n", "more than once"),
         ):
             with self.subTest(text=text), self.assertRaisesRegex(Exception, error):
                 self._declared(text)
@@ -541,19 +607,47 @@ class DryRunTest(unittest.TestCase):
             spec_for("charstartoutfit_dbc"), [])
         self.assertEqual(sorted(result.keys), [(1000.0,), (1001.0,)])
         self.assertFalse(result.breaker_tripped)
-        # a gt row the base dump also holds (the stock slot) is never deleted: it is reported for a human
+        # a gt row the base dump also holds (the stock slot) is never deleted: it is restored to the stock value
         table = "gtregenmpperspt_dbc"
         with generated_file(self.blocks[table]):
             emitted = spell_tables.load_generated_table_rows(table, ("ID",))
-        base = [{"ID": r["ID"]} for r in emitted]
-        result = index_for(table, emitted, emitted=emitted, base=base).rows_to_prune(spec_for(table), [])
+        base = [{"ID": r["ID"], "Data": 0.25} for r in emitted]
+        index = index_for(table, emitted, emitted=emitted, base=base)
+        result = index.rows_to_prune(spec_for(table), [])
         self.assertEqual(result.keys, [])
         self.assertEqual(len(result.base_blocked), 100)
+        restored = index.rows_to_restore(spec_for(table), result.base_blocked)
+        self.assertEqual({r["Data"] for r in restored}, {0.25})
+        self.assertEqual(len(restored), 100)
+
+    def test_a_dropped_gt_declaration_restores_the_stock_rows_with_one_line_and_then_goes_quiet(self):
+        from lib.table_testkit import generated_file  # noqa: PLC0415
+
+        table = "gtregenmpperspt_dbc"
+        spec = spec_for(table)
+        with generated_file(self.blocks[table]):
+            emitted = spell_tables.load_generated_table_rows(table, ("ID",))
+        base = [{"ID": r["ID"], "Data": 0.25} for r in emitted]
+        index = spell_tables.SpellTableIndex({table: emitted}, emitted={table: emitted}, base={table: base},
+                                             tables=(spec,))
+        with mock.patch.object(spell_tables, "SPELL_TABLES", (spec,)):
+            blocks, report = spell_tables.render_prune_blocks(index, {})
+            self.assertEqual(len(report), 1, report)
+            self.assertIn("prune: restoring 100 gtregenmpperspt_dbc row(s) to the stock dump", report[0])
+            (block,) = blocks
+            self.assertEqual(len(re.findall(r"^\(\d+, 0\.25\)", block, re.M)), 100)
+            self.assertIn("DELETE FROM `gtregenmpperspt_dbc`", block)
+            self.assertNotIn("NOT removing", "\n".join(report))
+            # after the restore is live (and the old rows are gone) the next run says nothing
+            restored = read_back(block, table, gt_class_rows.SQL_COLUMNS)
+            quiet = spell_tables.SpellTableIndex({table: restored}, emitted={table: emitted}, base={table: base},
+                                                 tables=(spec,))
+            self.assertEqual(spell_tables.render_prune_blocks(quiet, {}), ([], []))
 
     def test_the_client_rows_of_every_table(self):
         rows = class_tables.client_rows(self.dsl)
-        self.assertEqual(set(rows[dbcfmt.CHRCLASSES]), {10})
-        self.assertEqual(list(rows[dbcfmt.CHRCLASSES][10]), list(dbcfmt.CHRCLASSES.columns))
+        self.assertEqual(set(rows[dbcfmt.CHRCLASSES_CLIENT]), {10})
+        self.assertEqual(list(rows[dbcfmt.CHRCLASSES_CLIENT][10]), list(dbcfmt.CHRCLASSES_CLIENT.columns))
         self.assertEqual(set(rows[dbcfmt.CHARBASEINFO]), {(1, 10), (2, 10), (3, 10)})
         self.assertEqual(set(rows[dbcfmt.SKILLRACECLASSINFO]), {57, 2000})
         self.assertEqual(set(rows[dbcfmt.CHARSTARTOUTFIT]), {1000, 1001})
@@ -561,7 +655,7 @@ class DryRunTest(unittest.TestCase):
 
     def test_the_client_files_are_the_stock_rows_plus_the_declared_ones(self):
         stock = {
-            dbcfmt.CHRCLASSES: list(STOCK_CLASSES.values()), dbcfmt.CHARBASEINFO: list(STOCK_BASE_INFO.values()),
+            dbcfmt.CHRCLASSES_CLIENT: list(STOCK_CLASSES.values()), dbcfmt.CHARBASEINFO: list(STOCK_BASE_INFO.values()),
             dbcfmt.SKILLRACECLASSINFO: list(STOCK_SRCI.values()), dbcfmt.CHARSTARTOUTFIT: list(STOCK_OUTFITS.values()),
         }
         declared = class_tables.client_rows(self.dsl)
@@ -575,8 +669,8 @@ class DryRunTest(unittest.TestCase):
                     key = table.row_key(row)
                     self.assertEqual(back[key], declared[table].get(key, row))
                 self.assertEqual(set(back), {table.row_key(r) for r in base} | set(declared[table]))
-        # the class row the client reads
-        chr_row = dbcfile.read_dbc  # noqa: F841 (documentation of intent: the packed file reads back as read_dbc rows)
+        # the class row the client reads: the server layout's 0 never reaches it, the token string does
+        self.assertEqual(declared[dbcfmt.CHRCLASSES_CLIENT][10]["PetNameToken"], "PET")
 
     def test_the_class_rows_file_and_the_patch_y_half(self):
         with tempfile.TemporaryDirectory() as d:
@@ -685,6 +779,16 @@ class CheckTest(unittest.TestCase):
         errors = self._errors(text)
         self.assertEqual(len([e for e in errors if "neither a stock ChrClasses row nor declared" in e]), 4, errors)
 
+    def test_a_stock_class_may_not_declare_gt_rows(self):
+        dsl = _load("gt_class_rows(10, template=2)\n")
+        dsl["gt_class_slots"][0].update(id=2, ID=2)
+        errors = class_tables.check(dsl, load_stock=_stock, stock_directory=Path("/nonexistent"))
+        self.assertTrue(any("gt_class_rows(2): 2 is a stock class" in e for e in errors), errors)
+
+    def test_a_missing_stock_file_error_names_the_absolute_directory(self):
+        errors = self._errors(HERO, stock=lambda table: None)
+        self.assertTrue(any(f"{state.BASE_DBC_DIR}/" in e and e.startswith("CharBaseInfo.dbc") for e in errors), errors)
+
     def test_a_stock_skill_row_id_an_outfit_that_shadows_stock_and_a_stock_pair_are_refused(self):
         dsl = _load(HERO)
         dsl["skill_race_class_infos"][0]["ID"] = 57  # the new row now claims a stock id
@@ -769,7 +873,7 @@ class WiringTest(unittest.TestCase):
         self.assertEqual(result.errors, [])
 
     def test_the_new_helpers_are_not_in_the_client_roundtrip_set_by_accident(self):
-        # ChrClasses repacks row for row, not byte for byte (a shorter string table): dbc-tools.md notes it
+        # ChrClasses is in the byte-identical stock repack (StockFileTest), in its client layout
         self.assertEqual(dbcfile.KEEP_STOCK_ORDER, {"SkillRaceClassInfo", "CharStartOutfit"})
 
     def test_the_real_source_declares_no_class(self):

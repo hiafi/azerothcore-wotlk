@@ -146,10 +146,25 @@ grep patch-Z patch-root/manifest.txt
 
 Skip this step entirely if no `patch-` containers are running, or the change was server-only.
 
+## Step 5b — Class game tables (patch-Y), only if `class-rows.tsv` exists
+
+A class declared with `gt_class_rows()` (Classless Hero) ships its client half through `patch_gt_tables.py`, not
+`generate.py`: the character sheet's crit and regen numbers come from patch-Y. If this file exists, run the step on
+every deploy, even when this generate run did not change it (generate prints a reminder while it exists):
+
+```bash
+ls apps/dbc-tools/var/dbc-patch/gt-tables/class-rows.tsv   # absent: skip this step
+```
+
+Export the live values as that script's docstring describes (`--server-values`), run it with `--check` first, then
+without. It reads `class-rows.tsv` by default (`--class-rows`). When the file is gone but patch-Y still carries class
+rows (a declaration was dropped; the server rows were restored to stock by the prune), run it once more so patch-Y goes
+back to stock too. Then refresh the manifest as in Step 5. Skip when no `gt_class_rows()` was ever declared.
+
 ## Step 6 — Report
 
 State plainly, in order: what `generate.py` produced (or "nothing changed"), whether the Class Advancement
 data is current (Step 1b), whether a rebuild ran
 and its result, whether the migration applied cleanly, the restart/boot result, and whether the
-client patch step ran. If any step was skipped, say which and why (e.g. "no rebuild — this was
-data-only").
+client patch step ran (and patch-Y, Step 5b, when `class-rows.tsv` exists). If any step was skipped, say which and
+why (e.g. "no rebuild — this was data-only").

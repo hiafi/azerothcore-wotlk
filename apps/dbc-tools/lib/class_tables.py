@@ -35,7 +35,10 @@ def declared_any(dsl_classes: dict[str, list[dict]]) -> bool:
 
 
 def copy_command(table: dbcfmt.DbcTable) -> str:
-    return f"docker cp ac-worldserver:/azerothcore/env/dist/data/dbc/{table.dbc_filename} var/extractors/dbc/"
+    from . import state  # noqa: PLC0415
+
+    return (f"docker cp ac-worldserver:/azerothcore/env/dist/data/dbc/{table.dbc_filename} "
+            f"{state.BASE_DBC_DIR}/")
 
 
 def _client(table: dbcfmt.DbcTable, rows) -> dict:
@@ -43,8 +46,12 @@ def _client(table: dbcfmt.DbcTable, rows) -> dict:
 
 
 def chr_class_client_rows(dsl_rows: list[dict]) -> dict[int, dict]:
-    """The `new_chr_class()` rows as ChrClasses.dbc rows keyed by ID (a `chr_class()` override is left out)."""
-    return _client(dbcfmt.CHRCLASSES, (r for r in dsl_rows if r.get("_client")))
+    """The `new_chr_class()` rows as ChrClasses.dbc rows keyed by ID (a `chr_class()` override is left out), in the
+    client layout: PetNameToken is the row's token string, not the server column's 0."""
+    rows = _client(dbcfmt.CHRCLASSES_CLIENT, (r for r in dsl_rows if r.get("_client")))
+    for row in (r for r in dsl_rows if r.get("_client")):
+        rows[int(row["ID"])]["PetNameToken"] = row["_pet_name_token"]
+    return rows
 
 
 def skill_race_class_client_rows(dsl_rows: list[dict]) -> dict[int, dict]:
@@ -62,7 +69,7 @@ def char_base_info_client_rows(dsl_rows: list[dict]) -> dict[tuple, dict]:
 def client_rows(dsl_classes: dict[str, list[dict]]) -> dict[dbcfmt.DbcTable, dict]:
     """The patch-Z rows by table, for generate.py's `new_rows_by_table`."""
     return {
-        dbcfmt.CHRCLASSES: chr_class_client_rows(dsl_classes.get(CHR_CLASSES, [])),
+        dbcfmt.CHRCLASSES_CLIENT: chr_class_client_rows(dsl_classes.get(CHR_CLASSES, [])),
         dbcfmt.SKILLRACECLASSINFO: skill_race_class_client_rows(dsl_classes.get(SKILLS, [])),
         dbcfmt.CHARSTARTOUTFIT: char_start_outfit_client_rows(dsl_classes.get(OUTFITS, [])),
         dbcfmt.CHARBASEINFO: char_base_info_client_rows(dsl_classes.get(BASE_INFOS, [])),
@@ -128,7 +135,7 @@ def check(
         # an override keeps the stock row's classes (this checkout's stock list may be partial): check the added ones
         added = int(row["ClassMask"]) & ~int(stock(dbcfmt.SKILLRACECLASSINFO).get(row_id, {}).get("ClassMask", 0)) \
             if row.get("_override") else int(row["ClassMask"])
-        for class_id in _class_bits(added):
+        for class_id in _class_bits(added) if int(row["ClassMask"]) != -1 else ():  # -1: every class
             need_class(label, class_id)
     outfits = dsl_classes.get(OUTFITS, [])
     taken = {(r["RaceID"], r["ClassID"], r["SexID"]): int(i)
@@ -148,7 +155,12 @@ def check(
             errors.append(f"{label}: the stock CharBaseInfo.dbc already has this pair")
         need_class(label, int(row["ClassID"]))
     for row in dsl_classes.get(GT_SLOTS, []):
-        need_class(f"gt_class_rows({row['id']})", int(row["id"]))
+        label = f"gt_class_rows({row['id']})"
+        if int(row["id"]) in stock(dbcfmt.CHRCLASSES):
+            errors.append(f"{label}: {row['id']} is a stock class - only a class declared by new_chr_class() may "
+                          f"replace its game table slot")
+        else:
+            need_class(label, int(row["id"]))
     directory = Path(stock_directory) if stock_directory is not None else state.BASE_DBC_DIR
     errors += gt_class_rows.check(dsl_classes, directory)
     return errors

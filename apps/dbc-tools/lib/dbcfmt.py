@@ -43,7 +43,7 @@ it back.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 @dataclass(frozen=True)
@@ -533,6 +533,12 @@ CHRCLASSES = DbcTable(
     ),
 )
 
+# The CLIENT file's ChrClasses layout (patch-Z, `new_chr_class()`). PetNameToken is a string offset there ("PET" for
+# nine stock classes, "DEMON" for the Warlock): read as an int the repack drops the string and every stock offset
+# points at other text. The server never reads the column (`x` in DBCfmt.h) and its SQL column is an int, so the server
+# overlay keeps CHRCLASSES (PetNameToken 0). With this layout the stock file repacks byte for byte.
+CHRCLASSES_CLIENT = replace(CHRCLASSES, read_as_string=CHRCLASSES.read_as_string | {"PetNameToken"})
+
 # CharBaseInfo.dbc - the (race, class) pairs the client's character create screen offers (Classless Hero HC1,
 # lib/dsl/classes.py's char_base_info()). Client-only: nothing in the server loads it (no DBCfmt.h entry, no SQL
 # table). The record is two bytes, RaceID and ClassID, with no index field: the file header says field_count 2,
@@ -574,15 +580,18 @@ CHARSTARTOUTFIT = DbcTable(
 # character's race and class, so a new class needs rows for every skill it keeps. The client reads it too (the skills
 # window and trainers), so a declared row goes out as both halves. fmt from DBCfmt.h's SkillRaceClassInfofmt
 # ("diiiixix": the server reads SkillID, RaceMask, ClassMask, Flags and SkillTierID); columns from
-# data/sql/base/db_world/skillraceclassinfo_dbc.sql. RaceMask is 0xFFFFFFFF on some stock rows, which does not fit the
-# SQL `int` column, so a declared row keeps it below 2^31. The stock file (241 rows, ids 4-970) is not ID-ordered and
-# keeps its order. Stock file: the server's DBC directory. Not in ALL_TABLES.
+# data/sql/base/db_world/skillraceclassinfo_dbc.sql. The masks are signed (0xFFFFFFFF is -1, below). The stock file
+# (241 rows, ids 4-970) is not ID-ordered and keeps its order. Stock file: the server's DBC directory. Not in
+# ALL_TABLES.
 SKILLRACECLASSINFO = DbcTable(
     name="SkillRaceClassInfo",
     dbc_filename="SkillRaceClassInfo.dbc",
     sql_table="skillraceclassinfo_dbc",
     fmt="niiiixix",
     columns=_cols("ID", "SkillID", "RaceMask", "ClassMask", "Flags", "MinLevel", "SkillTierID", "SkillCostIndex"),
+    # 37 stock rows (the class spec skill lines) hold RaceMask 0xFFFFFFFF, row 876 ClassMask 0xFFFFFFFF. Read signed
+    # (-1) they fit the SQL `int` column, which the server reads back as 0xFFFFFFFF (Field::GetData for `_dbc`).
+    signed=frozenset(("RaceMask", "ClassMask")),
 )
 
 # Not part of ALL_TABLES - patched directly by the one-off VFX scripts (patch_druid_vfx_models.py

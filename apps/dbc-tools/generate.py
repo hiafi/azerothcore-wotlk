@@ -2388,7 +2388,7 @@ def _run(
         dbcfmt.ITEMLIMITCATEGORY: item_limits.client_rows(dsl_classes["item_limit_categories"]),
         dbcfmt.SKILLLINE: _skill_line_rows(dsl_classes["skill_lines"]),
         dbcfmt.CHARTITLES: char_titles.client_rows(dsl_classes["char_titles"]),
-        **class_tables.client_rows(dsl_classes),  # Classless Hero HC1: ChrClasses, CharBaseInfo, SkillRaceClassInfo, ...
+        **class_tables.client_rows(dsl_classes),  # Classless Hero HC1: ChrClasses, CharBaseInfo, SkillRaceClassInfo ...
         # Crafting rework C1: enchant(), suffix(), gem(), enchant_condition() and their overrides.
         **{table: enchant_tables.client_rows(table, dsl_classes[key]) for table, key in enchant_tables.TABLES},
         **(set_expansion.client_rows() if set_expansion is not None else {}),
@@ -2464,8 +2464,14 @@ def _run(
 
     wrote_sql = sql_out.write_pending_sql(out_path, sql_text)
     print(f"SQL: wrote {out_path.relative_to(REPO_ROOT)}" if wrote_sql else "SQL: nothing to emit")
-    if scopes is None and (gt_note := gt_class_rows.write_client_rows(dsl_classes, GT_CLASS_ROWS_PATH)):
-        print(f"note: {gt_note} - rerun patch_gt_tables.py for patch-Y")
+    if scopes is None:
+        if gt_note := gt_class_rows.write_client_rows(dsl_classes, GT_CLASS_ROWS_PATH):
+            print(f"note: {gt_note}")
+        if GT_CLASS_ROWS_PATH.is_file():  # every run: patch-Y is built by hand, a missed note would never come back
+            print(f"note: {GT_CLASS_ROWS_PATH.relative_to(REPO_ROOT)} holds class game table rows - deploy them with "
+                  f"patch_gt_tables.py (patch-Y); it reads the file by default")
+        elif gt_note:
+            print("note: rerun patch_gt_tables.py so patch-Y drops the class rows")
     # Dungeon difficulties E2 (WP-G): the heroic creature ids this run minted, appended to the committed lock file so
     # they never move (lib/heroic_templates.py). Written after the SQL that uses them.
     if dungeon_expansion.lock_appended:
