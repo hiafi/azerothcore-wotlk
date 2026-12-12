@@ -223,6 +223,7 @@ def load_inputs(progress=lambda _label: None) -> Inputs:
         existing_talents, Lazy(spell_tables.load_live_item_template_rows), live_skilllineabilities,
         lambda: state.load_stock_rows(dbcfmt.CHRCLASSES), lambda: state.load_stock_rows(dbcfmt.SKILLLINEABILITY),
         lambda: state.load_stock_rows(dbcfmt.SKILLLINE), **spell_tables.stock_enchant_loaders(),
+        **spell_tables.class_table_loaders(spell_table_index),
     )
     progress("loaded the live state the declarations validate against")
     dsl = dsl_registry.load_classes_dir(

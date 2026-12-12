@@ -1050,6 +1050,11 @@ no C++ and no client patch (confirm in the DK0a playtest). Stock row 6 in `ChrCl
 SpellClassSet 15, Required_Expansion 2, CinematicSequenceID 165, names "Death Knight". Without the stock file
 `generate.py` stops with an ERROR naming it.
 
+A NEW class row (not an edit of a stock one) is `new_chr_class()` in `lib/dsl/classes.py`, which also ships the row to
+the client; with `char_base_info()`, `skill_race_class_info()`, `char_start_outfit()` and `gt_class_rows()` it is the
+tool half of adding a player class (Classless Hero HC1). See `.agents/docs/systems/dbc-tools.md`, "Class tables of a new
+player class".
+
 **`override_skill_line_ability(sla_id, **columns)`** re-declares the STOCK `SkillLineAbility.dbc` row (not a
 promoted one, so deleting a keyword later restores that column's stock value; a row only a migration added falls
 back to its live row) with only the named columns changed, instead of copying every column by hand (the P0

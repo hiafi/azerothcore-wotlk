@@ -545,6 +545,19 @@ chartitles:
   start: 178
   end: 199
 
+# Class tables of a new player class (Classless Hero HC1, lib/dsl/classes.py). ChrClasses.dbc: 3.3.5a stock holds ids
+# 1-9 and 11; id 10 is the unused one (the plan's decision 1, class id 10 for the Hero). SkillRaceClassInfo.dbc stock
+# ids are 4-970 and CharStartOutfit.dbc ids 1-367; both live overlay tables are empty. Nothing declares rows yet.
+chrclass:
+  start: 10
+  end: 10
+skillraceclassinfo:
+  start: 2000
+  end: 2999
+charstartoutfit:
+  start: 1000
+  end: 1999
+
 # Per-class reservations (and non-class owners, see `healsim` below), one entry per table the owner draws ids from,
 # each inside the tool-wide block of the same name above (or the spell/talent/... blocks earlier in this file).
 # Kept under ONE key because every

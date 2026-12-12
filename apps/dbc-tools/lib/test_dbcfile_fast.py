@@ -101,7 +101,7 @@ def _old_pack_dbc_bytes(table: DbcTable, rows: list[dict], *, sort: bool = True)
     the exact desired physical order to skip the default sort.
     """
     if sort:
-        rows = sorted(rows, key=lambda r: r[table.index_column])
+        rows = sorted(rows, key=table.row_key)  # was the index column; a pair-keyed table (CharBaseInfo) has none
     record_size = sum(1 if ch in ("b", "X") else 4 for ch in table.fmt)  # a byte field is 1 byte (crafting C1)
     string_pool, string_offsets = _old_pack_string_pool(rows, table)
 

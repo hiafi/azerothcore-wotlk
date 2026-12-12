@@ -96,7 +96,7 @@ from lib import item_set_members  # noqa: E402
 from lib import item_spell_copies  # noqa: E402
 from lib import item_limits  # noqa: E402
 from lib import enchant_tables  # noqa: E402
-from lib import char_titles  # noqa: E402
+from lib import char_titles, class_tables, gt_class_rows  # noqa: E402
 from lib import item_sets  # noqa: E402
 from lib import patch_repack  # noqa: E402
 from lib import drop_guard, scope as scope_lib  # noqa: E402
@@ -119,6 +119,8 @@ from lib.reuse import ReuseContext  # noqa: E402
 SOURCE_DIR = TOOL_ROOT / "source"
 BASE_DBC_DIR = state.BASE_DBC_DIR
 PENDING_SQL_DIR = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
+# Classless Hero HC1: the declared gt_class_rows() values, the client half's input for patch_gt_tables.py (patch-Y).
+GT_CLASS_ROWS_PATH = REPO_ROOT / "var" / "dbc-patch" / "gt-tables" / gt_class_rows.CLASS_TSV_NAME
 
 SECONDARY_TABLES = {
     "spellcasttimes": dbcfmt.SPELLCASTTIMES,
@@ -757,7 +759,7 @@ def main() -> int:
 CACHE_DIR = REPO_ROOT / "var" / "dbc-tools-cache"
 CACHE_CODE_FILES = (
     "sqlcorpus.py", "sql_dump.py", "dbcfile.py", "dbcfmt.py", "state.py", "trainer_state.py", "spell_tables.py",
-    "trainer_pricing.py", "stale_overlay.py", "frozen_replay.py", "spawn_state.py",
+    "trainer_pricing.py", "stale_overlay.py", "frozen_replay.py", "spawn_state.py", "gt_class_rows.py",
 )
 
 
@@ -893,6 +895,7 @@ def _run_scoped_check(corpus: sqlcorpus.Corpus, class_name: str) -> int:
         existing_talents, item_live_rows, live_skilllineabilities, lambda: state.load_stock_rows(dbcfmt.CHRCLASSES),
         lambda: state.load_stock_rows(dbcfmt.SKILLLINEABILITY), lambda: state.load_stock_rows(dbcfmt.SKILLLINE),
         **spell_tables.stock_enchant_loaders(),
+        **spell_tables.class_table_loaders(spell_table_index),
     )
     try:
         dsl_classes = dsl_registry.load_classes_dir(
@@ -1460,6 +1463,7 @@ def _run(
         existing_talents, item_live_rows, live_skilllineabilities, lambda: state.load_stock_rows(dbcfmt.CHRCLASSES),
         lambda: state.load_stock_rows(dbcfmt.SKILLLINEABILITY), lambda: state.load_stock_rows(dbcfmt.SKILLLINE),
         **spell_tables.stock_enchant_loaders(),
+        **spell_tables.class_table_loaders(spell_table_index),
     )
     progress("loaded live Talent.dbc rows and item_template rows")
 
@@ -1672,6 +1676,16 @@ def _run(
     title_errors = char_titles.check(dsl_classes, load_stock=char_titles.stock_loader(BASE_DBC_DIR))
     if title_errors:
         for error in title_errors:
+            print(f"ERROR: {error}")
+        return 1
+    # Classless Hero HC1: the declared class tables (lib/dsl/classes.py) need the stock files as base layers and must
+    # not shadow stock ids, outfits or pairs; a run that declares none reads nothing.
+    class_errors = class_tables.check(
+        dsl_classes, load_stock=lambda table: class_tables.stock_loader(table, BASE_DBC_DIR)(),
+        stock_directory=BASE_DBC_DIR,
+    )
+    if class_errors:
+        for error in class_errors:
             print(f"ERROR: {error}")
         return 1
     # The Item.dbc guard compares the full build's custom items with the deployed file; a scoped run keeps every item
@@ -2374,6 +2388,7 @@ def _run(
         dbcfmt.ITEMLIMITCATEGORY: item_limits.client_rows(dsl_classes["item_limit_categories"]),
         dbcfmt.SKILLLINE: _skill_line_rows(dsl_classes["skill_lines"]),
         dbcfmt.CHARTITLES: char_titles.client_rows(dsl_classes["char_titles"]),
+        **class_tables.client_rows(dsl_classes),  # Classless Hero HC1: ChrClasses, CharBaseInfo, SkillRaceClassInfo ...
         # Crafting rework C1: enchant(), suffix(), gem(), enchant_condition() and their overrides.
         **{table: enchant_tables.client_rows(table, dsl_classes[key]) for table, key in enchant_tables.TABLES},
         **(set_expansion.client_rows() if set_expansion is not None else {}),
@@ -2403,11 +2418,10 @@ def _run(
             )
             continue
         base_rows = state.read_dbc_cached(dbc_path, table)  # read-only: shared with the stock-row loaders
-        merged = {row[table.index_column]: row for row in base_rows}
-        merged.update(new_rows)
+        merged = dbcfile.merge_client_rows(table, base_rows, new_rows)
         # Talent.dbc's and TalentTab.dbc's physical row order is load-bearing to the client - see
         # dbcfile.pack_client_dbc.
-        dbc_files[table.dbc_filename] = dbcfile.pack_client_dbc(table, list(merged.values()), base_rows)
+        dbc_files[table.dbc_filename] = dbcfile.pack_client_dbc(table, merged, base_rows)
         dbc_tables[table.dbc_filename] = table
         stock_by_file[table.dbc_filename] = base_rows
 
@@ -2450,6 +2464,14 @@ def _run(
 
     wrote_sql = sql_out.write_pending_sql(out_path, sql_text)
     print(f"SQL: wrote {out_path.relative_to(REPO_ROOT)}" if wrote_sql else "SQL: nothing to emit")
+    if scopes is None:
+        if gt_note := gt_class_rows.write_client_rows(dsl_classes, GT_CLASS_ROWS_PATH):
+            print(f"note: {gt_note}")
+        if GT_CLASS_ROWS_PATH.is_file():  # every run: patch-Y is built by hand, a missed note would never come back
+            print(f"note: {GT_CLASS_ROWS_PATH.relative_to(REPO_ROOT)} holds class game table rows - deploy them with "
+                  f"patch_gt_tables.py (patch-Y); it reads the file by default")
+        elif gt_note:
+            print("note: rerun patch_gt_tables.py so patch-Y drops the class rows")
     # Dungeon difficulties E2 (WP-G): the heroic creature ids this run minted, appended to the committed lock file so
     # they never move (lib/heroic_templates.py). Written after the SQL that uses them.
     if dungeon_expansion.lock_appended:

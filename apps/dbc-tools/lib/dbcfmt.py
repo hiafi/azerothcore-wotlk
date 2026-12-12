@@ -43,7 +43,7 @@ it back.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 
 @dataclass(frozen=True)
@@ -55,6 +55,9 @@ class DbcTable:
     columns: tuple           # column names, same order/length as fmt
     signed: frozenset = field(default_factory=frozenset)  # see module docstring
     read_as_string: frozenset = field(default_factory=frozenset)  # see module docstring
+    # The row key of a table with no 'n' index field (CharBaseInfo.dbc is just two bytes, race and class): the client
+    # merge, the sort and the checks key a row by these columns. Empty for every table that has an 'n' field.
+    key_columns: tuple = ()
 
     def __post_init__(self):
         if len(self.fmt) != len(self.columns):
@@ -62,10 +65,22 @@ class DbcTable:
                 f"{self.name}: fmt has {len(self.fmt)} fields but "
                 f"{len(self.columns)} column names were given"
             )
+        if ("n" not in self.fmt) != bool(self.key_columns):
+            raise ValueError(f"{self.name}: key_columns is for a table without an 'n' field, and only for one")
+
+    @property
+    def has_index(self) -> bool:
+        return "n" in self.fmt
 
     @property
     def index_column(self) -> str:
         return self.columns[self.fmt.index("n")]
+
+    def row_key(self, row: dict):
+        """The row's identity: its index column, or the tuple of `key_columns` for a table without one."""
+        if self.key_columns:
+            return tuple(row[column] for column in self.key_columns)
+        return row[self.index_column]
 
 
 def _cols(*groups) -> tuple:
@@ -488,10 +503,14 @@ SPELLRUNECOST = DbcTable(
     columns=("ID", "Blood", "Unholy", "Frost", "RunicPower"),
 )
 
-# ChrClasses.dbc - server-side only (Death Knight T1, lib/dsl/registry.py's chr_class()). The server picks the
+# ChrClasses.dbc - one row per player class (Death Knight T1, lib/dsl/registry.py's chr_class(); a new class,
+# lib/dsl/classes.py's new_chr_class(), Classless Hero HC1). The server picks the
 # first-login cinematic from `ChrClasses.CinematicSequence` of the class, else `ChrRaces.CinematicSequence`
 # (CharacterHandler.cpp HandlePlayerLogin), so a full-row override of class 6 with CinematicSequenceID 0 gives a
-# new DK its race's intro. fmt from DBCfmt.h's ChrClassesEntryfmt, columns from
+# new DK its race's intro; that override is server-only. A NEW row (class 10, unused in stock) goes out as both
+# halves: the `chrclasses_dbc` overlay and a merge over the stock file into patch-Z (the client builds the create
+# screen's class buttons, the class token and the UnitClass names from its own copy). fmt from DBCfmt.h's
+# ChrClassesEntryfmt, columns from
 # data/sql/base/db_world/chrclasses_dbc.sql (60 each). An overlay row REPLACES the whole row (power type,
 # SpellClassSet, Required_Expansion, names), which is why the helper starts from the stock row. The fmt reads
 # powerType (2), SpellClassSet (56), CinematicSequenceID (58) and Required_Expansion (59); Flags (57) is 'x'.
@@ -512,6 +531,67 @@ CHRCLASSES = DbcTable(
         {f"{base}_Lang_{loc}" for base in ("Name_Female", "Name_Male") for loc in LOCALE_SUFFIXES}
         | {"Filename"}
     ),
+)
+
+# The CLIENT file's ChrClasses layout (patch-Z, `new_chr_class()`). PetNameToken is a string offset there ("PET" for
+# nine stock classes, "DEMON" for the Warlock): read as an int the repack drops the string and every stock offset
+# points at other text. The server never reads the column (`x` in DBCfmt.h) and its SQL column is an int, so the server
+# overlay keeps CHRCLASSES (PetNameToken 0). With this layout the stock file repacks byte for byte.
+CHRCLASSES_CLIENT = replace(CHRCLASSES, read_as_string=CHRCLASSES.read_as_string | {"PetNameToken"})
+
+# CharBaseInfo.dbc - the (race, class) pairs the client's character create screen offers (Classless Hero HC1,
+# lib/dsl/classes.py's char_base_info()). Client-only: nothing in the server loads it (no DBCfmt.h entry, no SQL
+# table). The record is two bytes, RaceID and ClassID, with no index field: the file header says field_count 2,
+# record_size 2 (62 stock rows, sorted by race then class). `key_columns` is the row key. Stock file: the server's DBC
+# directory (it carries the extracted client copy), flattened into var/extractors/dbc/. Not in ALL_TABLES.
+CHARBASEINFO = DbcTable(
+    name="CharBaseInfo",
+    dbc_filename="CharBaseInfo.dbc",
+    sql_table="",
+    fmt="bb",
+    columns=("RaceID", "ClassID"),
+    key_columns=("RaceID", "ClassID"),
+)
+
+# CharStartOutfit.dbc - the items a new character is created with, per (race, class, sex) (Classless Hero HC1,
+# lib/dsl/classes.py's char_start_outfit()). Server-loaded (DBCStores.cpp: LOAD_DBC(sCharStartOutfitStore,
+# "CharStartOutfit.dbc", "charstartoutfit_dbc"); the server reads Race, Class, Gender and ItemId[24] to equip a new
+# character, ObjectMgr / Player::Create) and the client reads its own copy for the create screen's preview model, so a
+# declared row goes out as both halves. fmt from DBCfmt.h's CharStartOutfitEntryfmt ("dbbbXiiii...", 77 fields: the
+# server's leading 'd' is its sort field, here the index 'n', and its 'X' is the unused byte OutfitID, here 'b');
+# the record is 296 bytes: ID, four bytes (RaceID,
+# ClassID, SexID, OutfitID) and 72 int32 (24 ItemID, 24 DisplayItemID, 24 InventoryType). Columns from
+# data/sql/base/db_world/charstartoutfit_dbc.sql. An unused slot is -1 in the stock file (all three groups), so those
+# columns are signed. The stock file (126 rows, ids 1-367) is not ID-ordered and keeps its order. Stock file: the
+# server's DBC directory, flattened into var/extractors/dbc/. Not in ALL_TABLES (the SQL would go out twice).
+CHARSTARTOUTFIT = DbcTable(
+    name="CharStartOutfit",
+    dbc_filename="CharStartOutfit.dbc",
+    sql_table="charstartoutfit_dbc",
+    fmt="nbbbb" + "i" * 24 + "x" * 48,
+    columns=_cols("ID", "RaceID", "ClassID", "SexID", "OutfitID", ("ItemID", 24), ("DisplayItemID", 24),
+                  ("InventoryType", 24)),
+    signed=frozenset({f"{base}_{i}" for base in ("ItemID", "DisplayItemID", "InventoryType") for i in range(1, 25)}),
+)
+
+# SkillRaceClassInfo.dbc - which skill a (race mask, class mask) may have and at what tier (Classless Hero HC1,
+# lib/dsl/classes.py's skill_race_class_info()). Server-loaded (DBCStores.cpp: LOAD_DBC(sSkillRaceClassInfoStore,
+# "SkillRaceClassInfo.dbc", "skillraceclassinfo_dbc")): Player::_LoadSkills deletes a skill with no row matching the
+# character's race and class, so a new class needs rows for every skill it keeps. The client reads it too (the skills
+# window and trainers), so a declared row goes out as both halves. fmt from DBCfmt.h's SkillRaceClassInfofmt
+# ("diiiixix": the server reads SkillID, RaceMask, ClassMask, Flags and SkillTierID); columns from
+# data/sql/base/db_world/skillraceclassinfo_dbc.sql. The masks are signed (0xFFFFFFFF is -1, below). The stock file
+# (241 rows, ids 4-970) is not ID-ordered and keeps its order. Stock file: the server's DBC directory. Not in
+# ALL_TABLES.
+SKILLRACECLASSINFO = DbcTable(
+    name="SkillRaceClassInfo",
+    dbc_filename="SkillRaceClassInfo.dbc",
+    sql_table="skillraceclassinfo_dbc",
+    fmt="niiiixix",
+    columns=_cols("ID", "SkillID", "RaceMask", "ClassMask", "Flags", "MinLevel", "SkillTierID", "SkillCostIndex"),
+    # 37 stock rows (the class spec skill lines) hold RaceMask 0xFFFFFFFF, row 876 ClassMask 0xFFFFFFFF. Read signed
+    # (-1) they fit the SQL `int` column, which the server reads back as 0xFFFFFFFF (Field::GetData for `_dbc`).
+    signed=frozenset(("RaceMask", "ClassMask")),
 )
 
 # Not part of ALL_TABLES - patched directly by the one-off VFX scripts (patch_druid_vfx_models.py

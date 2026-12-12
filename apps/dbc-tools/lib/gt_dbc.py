@@ -67,7 +67,8 @@ RETUNED_COMBAT_RATINGS = {
 PATCHED_COMBAT_RATINGS = {**CUSTOM_COMBAT_RATINGS, **RETUNED_COMBAT_RATINGS}
 
 # Playable class IDs in 3.3.5a (ChrClasses.dbc) - 10 is unused (reserved/Monk in later
-# expansions), so there's no row worth touching for it.
+# expansions). The ratings patch leaves it alone; a class declared in the DSL gets its rows from gt_class_rows()
+# (lib/gt_class_rows.py).
 WOTLK_CLASS_IDS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 11)
 
 
@@ -157,3 +158,9 @@ def combat_ratings_index(cr: int, level: int) -> int:
 def class_scalar_index(class_id: int, cr: int) -> int:
     """Matches Player::GetRatingMultiplier's GtOCTClassCombatRatingScalar.dbc lookup exactly."""
     return (class_id - 1) * GT_MAX_RATING + cr + 1
+
+
+def class_level_index(class_id: int, level: int) -> int:
+    """Matches the per-class, per-level stores' lookups (Player.cpp: GtChanceToMeleeCrit, GtChanceToSpellCrit,
+    GtRegenHPPerSpt, GtRegenMPPerSpt, GtOCTRegenHP, GtOCTRegenMP)."""
+    return (class_id - 1) * GT_MAX_LEVEL + level - 1
