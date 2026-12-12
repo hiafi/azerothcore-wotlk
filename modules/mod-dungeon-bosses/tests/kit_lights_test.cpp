@@ -1,10 +1,16 @@
 // Host tests for the shared dungeon kit's turning lights (Gnomeregan WP-KT-G, F23, F53; SP MA1, MA2, MA4, MT23):
-// DungeonKitLightLogic.h (LightClock, SweptSector, InLight, TouchLatch).
+// DungeonKitLightLogic.h (LightClock, SweptSector, InLight, TouchLatch), and the line lights (Blackfathom Deeps
+// KT-BFD F24, Ghamoo-ra's Spout: InLineLight, LineSweptZones, InLineSweep); with KIT_LIGHTS_BM_PARITY and BM_SRC,
+// InLineLight against MechanicGeometry.h's Contains for a Line.
 #include "DungeonKitLightLogic.h"
 #include "check.h"
 #include <cmath>
 #include <cstdint>
 #include <vector>
+
+#ifdef KIT_LIGHTS_BM_PARITY
+#include "MechanicGeometry.h"       // tests/run.sh's parity job: -DKIT_LIGHTS_BM_PARITY -I "$BM_SRC"
+#endif
 
 using namespace DungeonKit;
 
@@ -297,6 +303,126 @@ namespace
     }
 }
 
+namespace
+{
+    // F24: Ghamoo-ra's Spout, a 45 by 4 yd jet, one turn in 16 s (22.5 degrees a second).
+    float constexpr kSpoutLen = 45.f;
+    float constexpr kSpoutWidth = 4.f;
+
+    void TestInLineLight()
+    {
+        Vec2 const apex{ 0.f, 0.f };
+        CHECK(InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 10.f, 1.9f }));
+        CHECK(InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 10.f, -2.f }));        // the edge
+        CHECK(!InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 10.f, 2.1f }));
+        CHECK(!InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { -0.5f, 0.f }));       // behind the apex
+        CHECK(InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 45.f, 0.f }));
+        CHECK(!InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 45.2f, 0.f }));
+        // turned 90 degrees (toward +y, west): the line runs along +y
+        CHECK(InLineLight(apex, Rad(90.f), kSpoutLen, kSpoutWidth, { 1.5f, 30.f }));
+        CHECK(!InLineLight(apex, Rad(90.f), kSpoutLen, kSpoutWidth, { 30.f, 1.5f }));
+        // a cone of the same length is 0 wide at the apex (FF flag 14): the line covers the inner band, the cone not
+        CHECK(InLineLight(apex, 0.f, kSpoutLen, kSpoutWidth, { 5.f, 1.8f }));
+        CHECK(!InLight(apex, 0.f, 5.f, kSpoutLen, { 5.f, 1.8f }));
+    }
+
+    // Every point the line covers while it turns through `arc` is in the look ahead's zones.
+    std::uint32_t SweepMisses(LightArc const& arc, LineSweep const& w)
+    {
+        std::uint32_t misses = 0;
+        Vec2 const apex{ 0.f, 0.f };
+        int constexpr kSteps = 120;
+        for (int i = 0; i <= kSteps; ++i)
+        {
+            float const b = arc.from + arc.sweep * static_cast<float>(i) / kSteps;
+            for (float along = 0.f; along <= kSpoutLen - 0.1f; along += 0.5f)
+                for (float across = -kSpoutWidth / 2.f; across <= kSpoutWidth / 2.f + 1e-3f; across += 0.5f)
+                {
+                    Vec2 const p{ along * std::cos(b) - across * std::sin(b),
+                        along * std::sin(b) + across * std::cos(b) };
+                    if (!InLineSweep(apex, w, kSpoutLen, kSpoutWidth, p))
+                        ++misses;
+                }
+        }
+        return misses;
+    }
+
+    void TestLineSweep()
+    {
+        // 1.5 s ahead at 22.5 degrees a second (rule 103's teaching warning): 33.75 degrees
+        LightClock turning(0.f, 22.5f, 1, 1);
+        LightArc const arc = turning.Ahead(0, 1500);
+        CHECK(Near(Deg(arc.sweep), 33.75f, 0.01f));
+        LineSweep const w = LineSweptZones(arc, kSpoutLen, kSpoutWidth);
+        CHECK(Near(w.sector.angleDeg, 33.75f, 0.01f) && !w.sector.Full());
+        CHECK(Near(w.reachYd, std::hypot(45.f, 2.f), 0.01f));
+        CHECK(Near(Deg(w.startBearing), 0.f) && Near(Deg(w.endBearing), 33.75f, 0.01f));
+        CHECK(SweepMisses(arc, w) == 0);
+        Vec2 const apex{ 0.f, 0.f };
+        // the floor the jet reaches in 1.5 s is marked; behind it and past the horizon is not
+        CHECK(InLineSweep(apex, w, kSpoutLen, kSpoutWidth, Advance(apex, Rad(30.f), 10.f)));
+        CHECK(InLineSweep(apex, w, kSpoutLen, kSpoutWidth, Advance(apex, Rad(33.f), 44.f)));
+        CHECK(!InLineSweep(apex, w, kSpoutLen, kSpoutWidth, Advance(apex, Rad(-20.f), 10.f)));
+        CHECK(!InLineSweep(apex, w, kSpoutLen, kSpoutWidth, Advance(apex, Rad(60.f), 10.f)));
+        // the inner band (5 yd from him) beside the line's start: the end line's width covers it
+        CHECK(InLineSweep(apex, w, kSpoutLen, kSpoutWidth, { 5.f, -1.5f }));
+
+        // clockwise (the direction alternates per Spout)
+        LightClock cw(Rad(90.f), 22.5f, 1, -1);
+        LightArc const back = cw.Ahead(0, 2000);
+        CHECK(Near(Deg(back.sweep), -45.f, 0.01f));
+        LineSweep const wb = LineSweptZones(back, kSpoutLen, kSpoutWidth);
+        CHECK(SweepMisses(back, wb) == 0);
+        CHECK(InLineSweep(apex, wb, kSpoutLen, kSpoutWidth, Advance(apex, Rad(50.f), 20.f)));
+        CHECK(!InLineSweep(apex, wb, kSpoutLen, kSpoutWidth, Advance(apex, Rad(100.f), 20.f)));
+
+        // a reversal: a 1 s stop, then the other way
+        LightClock rev(0.f, 22.5f, 1, 1);
+        rev.Reverse(1000);
+        LightArc const after = rev.Ahead(0, 3000);
+        CHECK(Near(Deg(after.sweep), -45.f, 0.01f));
+        CHECK(SweepMisses(after, LineSweptZones(after, kSpoutLen, kSpoutWidth)) == 0);
+
+        // still (held): the line alone, no sector
+        LightClock held(Rad(45.f), 0.f, 1, 1);
+        LineSweep const still = LineSweptZones(held.Ahead(0, 3000), kSpoutLen, kSpoutWidth);
+        CHECK(Near(still.sector.angleDeg, 0.f));
+        CHECK(InLineSweep(apex, still, kSpoutLen, kSpoutWidth, Advance(apex, Rad(45.f), 30.f)));
+        CHECK(!InLineSweep(apex, still, kSpoutLen, kSpoutWidth, Advance(apex, Rad(55.f), 30.f)));
+
+        // the whole Spout (16 s): a full circle
+        LineSweep const whole = LineSweptZones(turning.Ahead(0, 16000), kSpoutLen, kSpoutWidth);
+        CHECK(whole.sector.Full());
+        CHECK(InLineSweep(apex, whole, kSpoutLen, kSpoutWidth, Advance(apex, Rad(200.f), 40.f)));
+    }
+
+#ifdef KIT_LIGHTS_BM_PARITY
+    // The judge's line is the registry's: InLineLight against MechanicGeometry.h's Contains for a Line, |dz| 0.
+    void TestLineParity()
+    {
+        namespace Geo = BossMechanics::Geo;
+        BossMechanics::Shape const line = BossMechanics::Shape::Line(kSpoutLen, kSpoutWidth);
+        std::uint32_t disagree = 0;
+        std::uint32_t n = 0;
+        for (float o : { 0.f, 0.7f, 1.9f, 3.1f, 4.4f, 5.9f })
+        {
+            Geo::Pose const pose{ 3.f, -2.f, 0.f, o };
+            for (float x = -50.f; x <= 50.f; x += 0.7f)
+                for (float y = -50.f; y <= 50.f; y += 0.7f)
+                {
+                    bool const kit = InLineLight({ 3.f, -2.f }, o, kSpoutLen, kSpoutWidth, { x, y });
+                    bool const bm = Geo::Contains(line, pose, Geo::Vec3{ x, y, 0.f });
+                    if (kit != bm)
+                        ++disagree;
+                    ++n;
+                }
+        }
+        CHECK(n > 100000);
+        CHECK(disagree == 0);
+    }
+#endif
+}
+
 int main()
 {
     TestTurnTo();
@@ -309,5 +435,10 @@ int main()
     TestSectorCovers();
     TestLatch();
     TestLookAheadReach();
+    TestInLineLight();
+    TestLineSweep();
+#ifdef KIT_LIGHTS_BM_PARITY
+    TestLineParity();
+#endif
     return Report("kit_lights_test");
 }

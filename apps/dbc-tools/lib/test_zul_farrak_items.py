@@ -540,6 +540,7 @@ class ZulFarrakItemsTest(unittest.TestCase):
         parsed = {}
         for cells in _table(main, r"^### Loot list \(approved", r"^\*\*Hard mode", 6):
             slot, kind, stats, item, call, boss = cells[:6]
+            boss = boss.split(";")[0].strip()  # an effect item's Boss cell carries its effect text after "; "
             parsed[item.strip("*")] = (DOC_BOSS[boss], call, kind, slot, _short(stats), item.startswith("**"))
         self.assertEqual(set(parsed), set(by_name))
         # the loot copy: Boss | Item | Call | Type | Slot | Stats

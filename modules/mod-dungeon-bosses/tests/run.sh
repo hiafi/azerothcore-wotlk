@@ -14,10 +14,12 @@
 # VerdanLogic.h, MutanusLogic.h and MutanusHardModeLogic.h, RazorfenKraulRework.h, RazorfenKraulKitLogic.h, the
 # Razorfen Kraul bosses' RoogugLogic.h, JargbaLogic.h, AggemLogic.h, RamtuskLogic.h, HalmgarLogic.h,
 # AgathelosLogic.h, BlindHunterLogic.h, CharlgaLogic.h, CharlgaHardModeLogic.h and TaintedBloodLogic.h,
-# the shared kit's pure
+# BlackfathomDeepsRework.h, BlackfathomDeepsSharedLogic.h, the Blackfathom Deeps bosses' BaronAquanisLogic.h,
+# GhamooraLogic.h, LadySarevessLogic.h, GelihastLogic.h, LorgusJettLogic.h, KelrisLogic.h, OldSerrakisLogic.h,
+# AkumaiLogic.h and TheVoidLogic.h, the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch}.h and DungeonKitStatic.h, the
+# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic}.h and DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 #
@@ -61,8 +63,8 @@ declare -A aliases=(
   [stockade]='^stockade_|^kit_stockade_test$'
   [dire_maul]='^dire_maul_'
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
-  [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch)_test$'
-  [blackfathom_deeps]='^blackfathom_deeps_'
+  [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
+  [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
 )
 
@@ -185,6 +187,8 @@ tests=(
   kit_edge_test
   kit_soak_test
   kit_lights_test
+  kit_lanes_test
+  kit_touch_test
   kit_mines_test
   kit_combo_test
   kit_raid_test
@@ -366,6 +370,17 @@ tests=(
   razorfen_kraul_charlga_hard_mode_test
   razorfen_kraul_tainted_blood_test
   razorfen_kraul_willix_test
+  blackfathom_deeps_test
+  blackfathom_deeps_shared_test
+  blackfathom_deeps_baron_aquanis_test
+  blackfathom_deeps_ghamoora_test
+  blackfathom_deeps_lady_sarevess_test
+  blackfathom_deeps_gelihast_test
+  blackfathom_deeps_lorgus_jett_test
+  blackfathom_deeps_kelris_test
+  blackfathom_deeps_old_serrakis_test
+  blackfathom_deeps_akumai_test
+  blackfathom_deeps_the_void_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----
@@ -462,6 +477,15 @@ if [[ -f "$bm_src/MechanicGeometry.h" ]]; then
   done
 else
   add_skip kit_fields_test "skip kit_fields_test geometry parity (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# Blackfathom Deeps KT-BFD F24: the line light's judge against BM's MechanicGeometry.h (Line), when BM is on hand.
+if [[ -f "$bm_src/MechanicGeometry.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    add_job kit_lights_test "$cxx" "$cxx kit_lights_test (line parity)" "kit_lights_line_parity_test-$cxx" \
+      "${base_flags[@]}" -DKIT_LIGHTS_BM_PARITY -I "$root/src/Kit" -I "$bm_src" -I "$here" "$here/kit_lights_test.cpp"
+  done
+else
+  add_skip kit_lights_test "skip kit_lights_test line parity (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # F-1d (Gnomeregan): Thermaplugg's plate plan against BM's claim model (one claim per bot, nearest free plate).
 if [[ -f "$bm_src/MechanicAssign.h" ]]; then

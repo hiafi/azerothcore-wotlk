@@ -122,7 +122,7 @@ namespace DungeonKit
     uint32 FrontDirector::StartWalls(Unit* owner, Position const& start, WallSequence spec)
     {
         if (!owner || !owner->IsInWorld() || _busy || spec.walls == 0 || spec.travelYd <= 0.f || spec.widthYd <= 0.f
-            || spec.speed <= 0.f || spec.bandYd < 0.5f || spec.gaps.gapYd <= 0.f
+            || spec.speed <= 0.f || spec.bandYd < 0.5f || spec.gaps.gapYd <= 0.f || spec.gaps.count == 0
             || (spec.colors && spec.colors->segmentYd < 4.f * Fronts::kMinSegmentYd))
         {
             LogMechanic(spec.dungeon, spec.boss, "wall-front-refused", "invalid wall sequence");
@@ -273,6 +273,16 @@ namespace DungeonKit
         spec.bandYd = s.wall.bandYd;
         spec.speed = s.wall.speed;
         spec.gaps = { { gap.centre, s.wall.gaps.gapYd } };
+        if (s.wall.gaps.count > 1)
+        {
+            // F41: the wall's other gaps, clear of the first and of each other.
+            std::vector<float> rolls;
+            for (uint32 k = 1; k < s.wall.gaps.count; ++k)
+                rolls.push_back(frand(0.f, 1.f));
+            step.moreGaps = Fronts::PlaceExtraWallGaps(frame, s.wall.gaps, pools, gap.centre, rolls);
+            for (Fronts::GapPick const& more : step.moreGaps)
+                spec.gaps.push_back({ more.centre, s.wall.gaps.gapYd });
+        }
         {
             BossMechanics::MechanicRef ref = Mechanic::LineFront(owner, s.at, spec, warn);
             if (ref.IsValid())
@@ -294,6 +304,15 @@ namespace DungeonKit
             + (gap.offPools ? "" : " poolSqYd=" + std::to_string(static_cast<int>(std::lround(gap.poolAreaSqYd))))
             + (gap.keptSide ? "" : " sameSide=1")
             + (gap.keptWithin ? "" : " far=1"));
+        for (Fronts::GapPick const& more : step.moreGaps)
+            LogMechanic(s.wall.dungeon, s.wall.boss, "wall-front-gap", "wall=" + std::to_string(step.index) + " t="
+                + std::to_string(static_cast<int>(std::lround(more.centre))) + " extra=1"
+                + (more.offPools ? "" : " poolSqYd=" + std::to_string(static_cast<int>(std::lround(more.poolAreaSqYd))))
+                + (more.keptApart ? "" : " close=1"));
+        if (s.wall.gaps.count > 1 && step.moreGaps.size() + 1 < s.wall.gaps.count)
+            LogMechanic(s.wall.dungeon, s.wall.boss, "wall-front-gap-short", "wall=" + std::to_string(step.index)
+                + " placed=" + std::to_string(step.moreGaps.size() + 1) + " wanted="
+                + std::to_string(s.wall.gaps.count));
     }
 
     void FrontDirector::RegisterColored(Unit* owner, Sequence& s, Step& step, Milliseconds warn)
@@ -429,7 +448,9 @@ namespace DungeonKit
         if (c.entry && step.gap)
         {
             Fronts::WallFrame const frame = FrameOf(s);
-            std::vector<std::pair<float, float>> const gaps{ { step.gap->centre, s.wall.gaps.gapYd } };
+            std::vector<std::pair<float, float>> gaps{ { step.gap->centre, s.wall.gaps.gapYd } };
+            for (Fronts::GapPick const& more : step.moreGaps)
+                gaps.push_back({ more.centre, s.wall.gaps.gapYd });
             float const sFrom = s.wall.bandYd * 0.5f;
             float const sTo = std::max(sFrom, s.wall.travelYd - s.wall.bandYd * 0.5f);
             for (float t : Fronts::WallCarrierSlots(s.wall.widthYd, c.spacingYd, gaps, c.maxCount))
@@ -551,6 +572,20 @@ namespace DungeonKit
             for (Step const& step : s->steps)
                 if (step.gap)
                     out.push_back(*step.gap);
+        return out;
+    }
+
+    std::vector<std::vector<Fronts::GapPick>> FrontDirector::AllGaps(uint32 id) const
+    {
+        std::vector<std::vector<Fronts::GapPick>> out;
+        if (Sequence const* s = Find(id))
+            for (Step const& step : s->steps)
+                if (step.gap)
+                {
+                    std::vector<Fronts::GapPick> wall{ *step.gap };
+                    wall.insert(wall.end(), step.moreGaps.begin(), step.moreGaps.end());
+                    out.push_back(std::move(wall));
+                }
         return out;
     }
 

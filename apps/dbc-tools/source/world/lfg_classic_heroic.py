@@ -140,3 +140,9 @@ lfg_heroic(334, normal=332, group=CLASSIC_HEROIC)  # Wailing Caverns - The Windi
 # copies none either. It completes on the heroic copy of Charlga Razorflank (1169, the stock final boss 443 of the
 # normal entry; the heroic Agathelos 1168 ends nothing): one heroic bind for the six encounter rows.
 lfg_heroic(335, normal=16, group=CLASSIC_HEROIC)  # Razorfen Kraul
+
+# Blackfathom Deeps (map 48, the Blackfathom Deeps build, WP-H): one section, one 5-player heroic map. The stock normal
+# row 10 (levels 19 to 29) has no lfg_dungeon_template row (the Finder falls back to the areatrigger 257), so the
+# heroic entry copies none either. It completes on the heroic copy of Aku'mai (1178, the stock final boss 226 of the
+# normal entry): one heroic bind for the eight encounter rows.
+lfg_heroic(336, normal=10, group=CLASSIC_HEROIC)  # Blackfathom Deeps

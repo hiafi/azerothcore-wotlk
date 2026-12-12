@@ -19,6 +19,10 @@
  *                  TurnTo every 8 s; the look ahead covers the step's arc
  *   BestCover      the bearing whose cone covers the most points (Olaf turns toward the most players); ties go to the
  *                  smallest turn from the current bearing
+ *   Line lights    (Blackfathom Deeps KT-BFD, F24: Ghamoo-ra's Spout, a 45 by 4 yd jet turning about him) InLineLight:
+ *                  is a point on a line `widthYd` wide from the apex; LineSweptZones: the floor a turning line covers
+ *                  over its arc as one sector (the arc's opening, reaching the line's far corners) plus the line at
+ *                  each end of the arc; InLineSweep answers the union (the bot look ahead registers exactly these)
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_LIGHT_LOGIC_H
@@ -314,6 +318,50 @@ namespace DungeonKit
     private:
         std::unordered_map<std::uint64_t, std::uint32_t> _last;
     };
+
+    // ---- line lights (Blackfathom Deeps KT-BFD, F24) ----------------------------------------------------------------
+
+    // Is `p` on a line light from `apex` along `bearing`, `lengthYd` long and `widthYd` wide (the registry's Line from
+    // its source: 0 <= along <= length, |across| <= width / 2)? 2D, edges inside.
+    inline bool InLineLight(Vec2 apex, float bearing, float lengthYd, float widthYd, Vec2 p)
+    {
+        float const dx = p.x - apex.x;
+        float const dy = p.y - apex.y;
+        float const along = dx * std::cos(bearing) + dy * std::sin(bearing);
+        float const across = -dx * std::sin(bearing) + dy * std::cos(bearing);
+        float constexpr kEdge = 1e-3f;
+        return along >= -kEdge && along <= lengthYd + kEdge && std::fabs(across) <= widthYd * 0.5f + kEdge;
+    }
+
+    // The floor a line light covers while its middle sweeps `arc`: the sector of the arc (opening = the sweep,
+    // reaching the line's far corners) and the line at the arc's two ends (its width beyond the sector's edges). A
+    // still arc (sweep 0) is the line alone (the sector's opening 0: no sector).
+    struct LineSweep
+    {
+        LightSector sector;         // angleDeg 0: none
+        float reachYd = 0.f;        // the sector's length
+        float startBearing = 0.f;   // the line at the arc's start
+        float endBearing = 0.f;     // the line at the arc's end
+    };
+
+    inline LineSweep LineSweptZones(LightArc const& arc, float lengthYd, float widthYd)
+    {
+        LineSweep w;
+        w.sector = SweptSector(arc, 0.f);
+        w.reachYd = std::hypot(std::max(0.f, lengthYd), std::max(0.f, widthYd) * 0.5f);
+        w.startBearing = BeamClock::Wrap(arc.from);
+        w.endBearing = BeamClock::Wrap(arc.from + arc.sweep);
+        return w;
+    }
+
+    // Is `p` in a LineSweep's zones (the sector or either end line)? The look ahead's own rule, for the host test.
+    inline bool InLineSweep(Vec2 apex, LineSweep const& w, float lengthYd, float widthYd, Vec2 p)
+    {
+        if (w.sector.angleDeg > 0.f && InLight(apex, w.sector.bearing, w.sector.angleDeg, w.reachYd, p))
+            return true;
+        return InLineLight(apex, w.startBearing, lengthYd, widthYd, p)
+            || InLineLight(apex, w.endBearing, lengthYd, widthYd, p);
+    }
 }
 
 #endif

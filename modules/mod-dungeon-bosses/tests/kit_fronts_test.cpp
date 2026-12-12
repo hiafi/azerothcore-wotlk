@@ -1,5 +1,6 @@
 // Host tests for the shared dungeon kit's wave 2 additions (Blackrock Spire WP-KT-B2): the rolling front plans
-// (DungeonKitFrontLogic.h: timing, ring sequences, slices, pools, gaps, carriers) and the ring wall
+// (DungeonKitFrontLogic.h: timing, ring sequences, slices, pools, gaps (two a wall: Blackfathom Deeps KT-BFD F41),
+// carriers) and the ring wall
 // (DungeonKitRingLogic.h: geometry, crossings, the watch, the push-out, the grace). The BM parity of the mirrors is
 // tests/kit_fronts_parity_test.cpp.
 #include "DungeonKitFrontLogic.h"
@@ -304,6 +305,83 @@ namespace
         }
     }
 
+    // Blackfathom Deeps KT-BFD F41: the March of the Murlocs, a row wall to wall 57 yd wide with two 6 yd gaps.
+    void TestExtraWallGaps()
+    {
+        Fronts::WallFrame const f{ { 0.f, 0.f }, 0.f, 40.f, 57.f };
+        Fronts::WallGapSpec g;
+        g.gapYd = 6.f;
+        g.count = 2;
+        g.minApartYd = 6.f;
+
+        // count 1 (every older dungeon): no extra gap, the first gap as before
+        Fronts::WallGapSpec one = g;
+        one.count = 1;
+        CHECK(Fronts::PlaceExtraWallGaps(f, one, {}, 0.f, {}).empty());
+        CHECK(Near(Fronts::PlaceWallGap(f, one, {}, std::nullopt, 0.3f).centre,
+            Fronts::PlaceWallGap(f, g, {}, std::nullopt, 0.3f).centre));     // count leaves the first gap alone
+
+        // two gaps, no pools: inside the wall (1 yd edge), apart by at least 6 yd of wall, whatever the rolls
+        for (float first : { -24.5f, -10.f, 0.f, 13.f, 24.5f })
+            for (float u : { 0.f, 0.25f, 0.5f, 0.75f, 0.99f })
+            {
+                float const rolls[] = { u };
+                std::vector<Fronts::GapPick> const more = Fronts::PlaceExtraWallGaps(f, g, {}, first, rolls);
+                CHECK(more.size() == 1);
+                if (more.size() != 1)
+                    continue;
+                float const c = more[0].centre;
+                CHECK(std::fabs(c) <= 57.f / 2.f - 1.f - 3.f + 1e-3f);
+                CHECK(std::fabs(c - first) >= 6.f + 6.f - 1e-3f);           // gap widths / 2 x 2 + 6 yd of wall
+                CHECK(more[0].keptApart && more[0].offPools);
+            }
+
+        // three gaps: each apart from both others
+        Fronts::WallGapSpec three = g;
+        three.count = 3;
+        float const rolls3[] = { 0.1f, 0.9f };
+        std::vector<Fronts::GapPick> const m3 = Fronts::PlaceExtraWallGaps(f, three, {}, 0.f, rolls3);
+        CHECK(m3.size() == 2);
+        if (m3.size() == 2)
+        {
+            CHECK(std::fabs(m3[0].centre) >= 12.f - 1e-3f && std::fabs(m3[1].centre) >= 12.f - 1e-3f);
+            CHECK(std::fabs(m3[0].centre - m3[1].centre) >= 12.f - 1e-3f);
+        }
+
+        // a pool on the wall's right (t -26 to -2, grown by the 1 yd margin): the second gap off it and off the first
+        // (at 10): only t 22 to 24.5 is left
+        auto pool = [&f](float sAt, float t, float r)
+        {
+            return Fronts::PoolCircle{ Fronts::FromWallCoords(f, sAt, t), r };
+        };
+        std::vector<Fronts::PoolCircle> const right{ pool(20.f, -14.f, 12.f) };
+        for (float u : { 0.f, 0.5f, 0.99f })
+        {
+            float const rolls[] = { u };
+            std::vector<Fronts::GapPick> const more = Fronts::PlaceExtraWallGaps(f, g, right, 10.f, rolls);
+            CHECK(more.size() == 1);
+            if (more.size() == 1)
+            {
+                CHECK(more[0].offPools && more[0].keptApart);
+                CHECK(more[0].centre >= 22.f - 1e-3f && more[0].centre <= 24.5f + 1e-3f);
+            }
+        }
+
+        // a narrow wall: no room for the spacing, but room not to overlap: placed, keptApart false
+        Fronts::WallFrame const narrow{ { 0.f, 0.f }, 0.f, 40.f, 22.f };
+        float const half[] = { 0.5f };
+        std::vector<Fronts::GapPick> const tight = Fronts::PlaceExtraWallGaps(narrow, g, {}, 0.f, half);
+        CHECK(tight.size() == 1);
+        if (tight.size() == 1)
+        {
+            CHECK(!tight[0].keptApart);
+            CHECK(std::fabs(tight[0].centre) >= 6.f - 1e-3f && std::fabs(tight[0].centre) <= 7.f + 1e-3f);
+        }
+        // too narrow for a second gap at all: none
+        Fronts::WallFrame const tiny{ { 0.f, 0.f }, 0.f, 40.f, 10.f };
+        CHECK(Fronts::PlaceExtraWallGaps(tiny, g, {}, 0.f, half).empty());
+    }
+
     void TestCarriers()
     {
         std::vector<std::pair<float, float>> const gap{ { 0.f, 8.f } };
@@ -544,6 +622,7 @@ int main()
     TestWallFrame();
     TestPlaceGap();
     TestWallGaps();
+    TestExtraWallGaps();
     TestCarriers();
     TestRingGeometry();
     TestRingCrossings();

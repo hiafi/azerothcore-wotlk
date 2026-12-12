@@ -1,6 +1,7 @@
 /*
  * mod-dungeon-bosses, the shared dungeon kit (Gnomeregan WP-KT-G, handoff sections 3.11 and 3.4 F23, F53): turning
- * lights. The pure rules are DungeonKitLightLogic.h (LightClock, SweptSector, InLight, TouchLatch).
+ * lights. The pure rules are DungeonKitLightLogic.h (LightClock, SweptSector, InLight, TouchLatch; line lights:
+ * InLineLight, LineSweptZones).
  *
  *   TurningLights  `count` cones evenly spaced around an anchor (a fixed point, or a unit the lights ride on: the
  *                  Alert System's light stalker, Thermaplugg walking with his tank), turning continuously. Each light
@@ -21,6 +22,9 @@
  * onSpotted; the look ahead 3 s every 0.5 s, then (lookAheadLateAfter 5000, GN2-7) 5.5 s every 3 s, its sectors 60 yd
  * long (lookAheadLengthYd, STAGE-HEROIC-11 A; the lit cones stay 30). The Whole
  * Workshop (MT23): anchorUnit = Thermaplugg, lengthYd to the wall.
+ *
+ * Ghamoo-ra's Spout (Blackfathom Deeps D2, KT-BFD F24): count 1, anchorUnit = Ghamoo-ra, widthYd 4, lengthYd 45,
+ * degPerSec 22.5 (one turn in 16 s), direction alternating per Spout, life 16000, lookAhead at least 1500 (rule 103).
  *
  * Olaf's Guard (Uldaman LD4, WP-KT-U, F14): count 1, anchorUnit = Olaf, degPerSec 0 (it stands), angleDeg 120,
  * lengthYd 10, latch 2000 (the Shield Bash every 2 s from onSpotted), lookAheadStep 0; every 8 s TurnTo(BestCover(...)
@@ -67,6 +71,11 @@ namespace DungeonKit
         int direction = 1;                  // +1 counter-clockwise, -1 clockwise
         float angleDeg = 30.f;              // each cone's full opening
         float lengthYd = 30.f;
+        // F24 (Blackfathom Deeps KT-BFD): > 0 makes each light a line `widthYd` wide and `lengthYd` long from the
+        // anchor (a registry Line on its stalker, FollowFacing) instead of a cone; angleDeg and lookAheadLengthYd are
+        // then not used. Its look ahead is the swept sector reaching the line's far corners plus the line at both
+        // ends of the arc (LineSweptZones), so the floor the line crosses next is marked whatever its width.
+        float widthYd = 0.f;
         float zBand = 6.f;                  // |dz| from the anchor that is still lit (the registry's ZTolerance too)
         Milliseconds litAfter{ 0 };         // dark first: the cone shows as a warning, holds still, judges nobody
         Milliseconds life{ 0 };             // then Stop and onEnd (0: until Stop)
@@ -130,6 +139,8 @@ namespace DungeonKit
         // Is `who` inside a light now (2D cone and the zBand; the kit's own clock bearing, as the judge reads it)?
         // `light` gets the first light that covers it. False while dark or inactive.
         bool Covers(Creature* owner, WorldObject const* who, uint8* light = nullptr) const;
+        // A line light (spec widthYd > 0)?
+        bool IsLine() const { return _spec.widthYd > 0.f; }
         // Spots `who` through the shared latch (the 30 yd cameras, a netted player): onSpotted runs now when the latch
         // lets it. True when it did.
         bool TrySpot(Creature* owner, Player* who, uint8 light = kNoLight);
@@ -155,6 +166,8 @@ namespace DungeonKit
         void RegisterLookAhead(Creature* owner);
         void CancelLookAhead(Creature* owner, std::vector<BossMechanics::MechanicHandle>& handles);
         void Judge(Creature* owner, Position const& at, std::vector<std::pair<ObjectGuid, uint8>>& spotted);
+        bool InLightOf(uint8 i, Vec2 apex, Vec2 p) const;   // light i's cone, or its line (F24)
+        void AddLookAheadZone(Creature* owner, BossMechanics::ZoneSpec const& zone);
         void Fire(Creature* owner, std::vector<std::pair<ObjectGuid, uint8>> const& spotted);
         uint32 HorizonMs() const;
         void ApplyLateWindow();             // _spec.lookAhead / lookAheadStep from the late window at the current rate

@@ -672,6 +672,45 @@ DRILL_BARS: dict[str, dict] = {
                   830: 1, 832: 1},
         "cycle_ms": 60000, "default_cycles": 10,
     },
+    "blackfathom-deeps-shapes": {
+        # Blackfathom Deeps G1 (HANDOFF §3.9 rows 2-11; tags in mod-boss-mechanics src/MechanicDrill.h kBfdTag*,
+        # 900-1049): ten 60 s cycles (`--programs blackfathom-deeps-shapes:10 --duration 600`), one row a cycle. Row 1
+        # (Baron's rocks, 900-905) is `blackfathom-deeps-rocks`, a GM drill on map 48 only (the sweep cannot stand
+        # there: one instance a member), and row 9's depth part (1012-1029) has no drill line (BM-B2 adds no key).
+        # Cycle 0 Ghamoo-ra: 920 the turning Spout (a line light, Lethal for the bots), Zone/922 Shell Spin (ticks:
+        # 2), 923 Geysers in the orbit band, Zone/925 a dropped orb (ticks: 2); cycle 1 heroic: 927 the Spout,
+        # Zone/930 an orb dropped at the band's edge (ticks: 2); cycle 2 Sarevess: Spread/940 Cold Arrows, 942 and 943
+        # the forked lines (normal and heroic), 944 a tornado link (live length), 945 a tornado (ticks: 2); cycle 3
+        # Gelihast: 960 and 961 the March (two gaps), 962 Hurl Spear; cycle 4: 968 the Puffer (the Oracle 966, its
+        # Mending Cast/967, the net 964 and the Puffer's body 969: group); cycle 5 Lorgus: 980 Overload (the totem
+        # 981 and the casts 982, 983: group); cycle 6 Kelris: 1000 the Dream (its light), 1003 the Waking Nightmare
+        # (Cast/1004 Mind Blast and Soak/1005 the awake seat: group); cycle 7 Serra'kis on flat ground: 1010 the
+        # rush, 1011 Thrash (ticks: 2); cycle 8 Aku'mai: 1030 the Blast cone, 1032 Spit (Soak/1031 the pools: group);
+        # cycle 9 The Void: Zone/1043 Void Spit (ticks: 2; the Voidspawn 1041 and Cast/1042: group). Reported: 921 and
+        # 928 the Spouts' floors, 924 and 929 the orb carriers (pct=0), 941 the rods (pct=0), 963 the net (a root),
+        # 965 the Muckdwellers, 1001 the dream job, 1002 the nightmares (a touch), 1033 the park, 1034 the dark pool,
+        # 1040 the Voidspawn's walk. Every tag is G1's proposal until the boss WPs register the same numbers (LESSONS
+        # rule 29). To be set on the first sweep.
+        "gated": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2, 960: 1,
+                  961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1, 1043: 2},
+        "reported": {921, 924, 928, 929, 941, 963, 965, 1001, 1002, 1033, 1034, 1040},
+        "cross_specs": 3,
+        "references": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2,
+                       960: 1, 961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1,
+                       1043: 2},
+        "group": {964: 1, 966: 1, 967: 1, 969: 1, 981: 1, 982: 1, 983: 1, 1004: 1, 1005: 1, 1031: 1, 1041: 1,
+                  1042: 1},
+        "cycle_ms": 60000, "default_cycles": 10,
+    },
+    "blackfathom-deeps-static": {
+        # Blackfathom Deeps G1, §3.9 row 7 (Lorgus Jett's Static hold, BM-B1 F47): a descriptor program drill: one
+        # aiming Drill Add (the totem) and `blackfathom-deeps-static-marks` (two DPS at 2 Marked, the tank and the
+        # healer at 1); a bot at 2 (never the tank) takes the add and holds its attacks on the owner. No gated ledger
+        # tag (982, the kicked cast, is the shapes drill's group tag): judged by the index's descriptor counters and
+        # `.mech bots`, so it gates nothing here. One run is the 40 s marks drill plus the 4 s program gap.
+        "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
+        "cycle_ms": 44000, "default_cycles": 1,
+    },
     "razorfen-kraul-banner": {
         # Razorfen Kraul WP G1, §3.9 row 5 (Ramtusk's heroic banner, BM-R1 F38): a descriptor program drill: Marked
         # (the banner) thrown on the owner's do-not-kick cast to the member with the fewest Taunt Swap stacks, the
@@ -685,7 +724,7 @@ DRILL_BARS: dict[str, dict] = {
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
                       "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
-                      "dire-maul-kromcrush", "razorfen-kraul-banner"}
+                      "dire-maul-kromcrush", "razorfen-kraul-banner", "blackfathom-deeps-static"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

@@ -25,6 +25,9 @@
  *   RazorfenKraulKit::CleanSpot   W23: the one cover filter of a boss (its hazards, the room, the floor), used by its
  *                         park, claim and recovery picks.
  *   RazorfenKraulKit::SummonSet   W15: a boss's tracked summons; DespawnAll swaps into a local first.
+ *   (LaneCharge, Walker, SummonSet and CleanSpot's filter now live in the shared kit, src/Kit/DungeonKitLanes.h,
+ *   promoted by Blackfathom Deeps KT-BFD F80 with the same code; the names above are using-declarations of them, and
+ *   CleanSpot adds the slot's room.)
  *
  * Lambdas kept by these helpers capture guids only, never a Unit*.
  */
@@ -36,6 +39,7 @@
 #include "Define.h"
 #include "Duration.h"
 #include "DungeonKit.h"
+#include "DungeonKitLanes.h"
 #include "DungeonKitLogic.h"
 #include "MechanicRegistry.h"
 #include "ObjectGuid.h"
@@ -80,179 +84,24 @@ namespace RazorfenKraulRework
 
 namespace RazorfenKraulKit
 {
-    // ----------------------------------------------------------------------------------------------------------------
-    // H2: LaneCharge
-    // ----------------------------------------------------------------------------------------------------------------
-    uint32 constexpr kLaneChargePointId = 47001;    // the MoveCharge point id (MovementInform)
-
-    struct LaneChargeSpec
-    {
-        // The drawn lane (DungeonKit::LineStrike): width, overrun, warn, pct / tankPct, school, spellId, weakened,
-        // rider (the daze), tag, color, onHit. `strike.clip` is ignored: the room below clips.
-        DungeonKit::LineStrikeSpec strike;
-        Arena const* room = nullptr;        // the boss's room (ArenaFor(slot)); nullptr: no room clip
-        float rayYd = 40.f;                 // the navmesh raycast's length (W24); 0: no raycast
-        float speed = 24.f;                 // MoveCharge speed, yd/s
-        uint32 slackMs = 1000;              // past the run's time: finish by a teleport
-        uint32 pointId = kLaneChargePointId;
-    };
-
-    class LaneCharge
-    {
-    public:
-        // The lane from `mover` through `aim` (the room clip, then the raycast cut) and the floor z at its end
-        // (LaneEndZ). Pure geometry plus the raycast and the height query; nothing registered.
-        LanePlan Plan(Creature* mover, Position const& aim, LaneChargeSpec const& spec) const;
-        LanePlan Plan(Creature* mover, Unit const* aim, LaneChargeSpec const& spec) const;
-
-        // W24: the first of `candidates` (the caller's order) whose lane reaches; else the first valid one (`reached`
-        // false); nullptr when none is valid. `out` gets the chosen plan.
-        Unit* PickAim(Creature* mover, std::vector<Unit*> const& candidates, LaneChargeSpec const& spec, LanePlan& out,
-            bool* reached = nullptr) const;
-
-        // Registers the lane (LineStrike from plan.from to plan.end, no overrun: the plan has it), owner `owner` (the
-        // boss or a stalker: rule 31). Keeps the plan for Launch. Invalid handle: refused or too short.
-        BossMechanics::MechanicHandle Mark(Unit* owner, Creature* mover, LanePlan const& plan,
-            LaneChargeSpec const& spec);
-
-        // Runs `mover` down the kept plan (MoveCharge, IGNORE_PATHFINDING on; combat movement off for the run). False:
-        // no plan or the mover is gone.
-        bool Launch(Creature* mover);
-        // Run along `plan` directly (no Mark).
-        bool Launch(Creature* mover, LanePlan const& plan, LaneChargeSpec const& spec);
-
-        // Every tick while Running(): Arrived (MovementInform) or TimedOut (the mover is teleported to the lane's end,
-        // logged by the caller) end the run and restore the mover; Running otherwise.
-        ChargeStep Update(Creature* mover, uint32 diff);
-
-        // From the mover's AI MovementInform (any type with the spec's point id).
-        void MovementInform(uint32 type, uint32 id);
-
-        // Every exit (Reset, EnterEvadeMode, JustDied, a GM reset): the run stops, IGNORE_PATHFINDING cleared (unless
-        // the template has CREATURE_FLAG_EXTRA_IGNORE_PATHFINDING), combat movement back.
-        void Stop(Creature* mover);
-
-        bool Running() const { return _clock.Running(); }
-        LanePlan const& Kept() const { return _plan; }
-
-    private:
-        void Restore(Creature* mover);
-
-        LanePlan _plan;
-        LaneChargeSpec _spec;
-        float _z = 0.f;         // the mover's z at Mark / Launch: the drawn lane's height
-        float _endZ = 0.f;      // the run's end: the plan's floor (LaneEndZ) when it has one, else _z
-        ChargeClock _clock;
-        bool _hasPlan = false;
-        bool _setIgnorePath = false;
-        bool _prevCombatMovement = true;
-    };
+    // H2 LaneCharge, H3 Walker, SummonSet (W15): promoted to the shared kit (src/Kit/DungeonKitLanes.h, Blackfathom
+    // Deeps KT-BFD F80) with the same code; these are Razorfen Kraul's names for them.
+    using DungeonKit::kLaneChargePointId;
+    using DungeonKit::LaneChargeSpec;
+    using DungeonKit::LaneCharge;
+    using DungeonKit::kWalkPointId;
+    using DungeonKit::WalkSpec;
+    using DungeonKit::Walker;
+    using DungeonKit::SummonSet;
 
     // ----------------------------------------------------------------------------------------------------------------
-    // H3: Walker
+    // CleanSpot (W23): the kit's, with the room of a Razorfen Kraul slot
     // ----------------------------------------------------------------------------------------------------------------
-    uint32 constexpr kWalkPointId = 47002;
-
-    struct WalkSpec
-    {
-        float speed = 0.f;                  // yd/s (a player runs 7); 0: the walker's own run speed
-        bool honorSlows = true;             // slows on the walker cut `speed` (re-read at every re-aim)
-        float reach = 2.f;                  // yd (2D): arrived
-        uint32 repathMs = 500;              // re-aim period (a moving target)
-        uint32 stuckMs = 4000;              // no 1 yd of progress this long: onStuck (0: never)
-        bool ignorePathfinding = false;     // W25: a straight line (cleared on every exit)
-        bool combatMovementOff = true;      // the walker's AttackStart no longer chases its victim while walking
-        // Capture guids only. The walk is already over when these run (they may start another).
-        std::function<void(Creature* walker, WorldObject* target)> onArrive;
-        std::function<void(Creature* walker)> onTargetGone;
-        std::function<void(Creature* walker)> onStuck;
-    };
-
-    class Walker
-    {
-    public:
-        // To an object (a Creature or a GameObject; a stalker for a pool): re-aimed every repathMs. False: the walker
-        // or the target is not valid.
-        bool Start(Creature* walker, WorldObject const* target, WalkSpec spec);
-        // To a fixed point (onTargetGone never fires).
-        bool StartAt(Creature* walker, Position const& at, WalkSpec spec);
-
-        void Update(Creature* walker, uint32 diff);
-        // Every exit: the run speed, the combat movement and IGNORE_PATHFINDING back.
-        void Stop(Creature* walker);
-
-        bool Active() const { return _clock.Active(); }
-        ObjectGuid Target() const { return _target; }
-
-    private:
-        void Aim(Creature* walker, Position const& at);
-        void ApplySpeed(Creature* walker) const;
-        void Restore(Creature* walker);
-
-        WalkSpec _spec;
-        WalkClock _clock;
-        ObjectGuid _target;
-        Position _point;
-        bool _toPoint = false;
-        uint32 _repathLeftMs = 0;
-        bool _setIgnorePath = false;
-        bool _prevCombatMovement = true;
-    };
-
-    // ----------------------------------------------------------------------------------------------------------------
-    // CleanSpot (W23)
-    // ----------------------------------------------------------------------------------------------------------------
-    class CleanSpot
+    class CleanSpot : public DungeonKit::CleanSpot
     {
     public:
         // The room of `slot` (ArenaFor) is the filter's room.
         explicit CleanSpot(uint32 slot, float margin = kCleanMarginYd);
-
-        CleanFilter& Filter() { return _filter; }
-        CleanFilter const& Filter() const { return _filter; }
-
-        void AddCircle(Position const& center, float radius, uint32 tag = 0);
-        void AddLane(Position const& from, Position const& to, float width, uint32 tag = 0);
-        std::size_t Remove(uint32 tag) { return _filter.Remove(tag); }
-        void Clear() { _filter.Clear(); }
-
-        // The filter, then the floor (the vmap height within `floorDeltaYd` of `p`'s z).
-        bool Clean(WorldObject const* ref, Position const& p, float bodyRadius = 0.f, float floorDeltaYd = 3.f) const;
-
-        // The nearest clean spot on the floor to `near`, searched in rings of `count` points every `step` yd up to
-        // `maxRadius` (a random start angle); z from the floor. nullopt: none.
-        std::optional<Position> Pick(WorldObject const* ref, Position const& near, float maxRadius = 20.f,
-            float step = 2.f, uint32 count = 12, float bodyRadius = 0.f) const;
-
-    private:
-        CleanFilter _filter;
-    };
-
-    // ----------------------------------------------------------------------------------------------------------------
-    // SummonSet (W15)
-    // ----------------------------------------------------------------------------------------------------------------
-    class SummonSet
-    {
-    public:
-        bool Add(Creature* summon);
-        bool Add(ObjectGuid guid) { return _core.Add(guid.GetRawValue()); }
-        bool Remove(ObjectGuid guid) { return _core.Remove(guid.GetRawValue()); }
-        bool Contains(ObjectGuid guid) const { return _core.Contains(guid.GetRawValue()); }
-        std::size_t Size() const { return _core.Size(); }
-        bool Empty() const { return _core.Empty(); }
-
-        std::vector<ObjectGuid> Guids() const;
-        // The members in the world and alive (`ref` gives the map).
-        std::vector<Creature*> Alive(WorldObject const* ref) const;
-        uint32 CountAlive(WorldObject const* ref) const;
-
-        // W15: the guids move into a local first, then each member despawns; a SummonedCreatureDespawn that calls
-        // Remove meanwhile finds the set already empty.
-        void DespawnAll(WorldObject const* ref, Milliseconds delay = Milliseconds(0));
-        void Clear() { _core.TakeAll(); }
-
-    private:
-        GuidSetCore _core;
     };
 }
 

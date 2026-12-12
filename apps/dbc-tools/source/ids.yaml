@@ -1292,3 +1292,32 @@ reservations:
   blackfathom_deeps_items:
     spell: {start: 218760, end: 218859}
     creature: {start: 301370, end: 301374}
+  # Blackfathom Deeps build (WP-0, 2026-12-11; .agents/plans/blackfathom-deeps-build/blackfathom-deeps-build.HANDOFF.md
+  # s3.3), scope [blackfathom_deeps_items, blackfathom_deeps]. Past the Razorfen Kraul build (220400-220999 /
+  # 301870-301919 / 301570-301579 / 94080-94109, merged #204, live). Spells in per-WP slices of 60: D1 Baron 221000-
+  # 221059, D2 Ghamoo-ra 221060-221119, D3 Sarevess 221120-221179, D4 Gelihast 221180-221239, D5 Lorgus 221240-221299,
+  # D6 Kelris 221300-221359, D7 Serra'kis 221360-221419, D8 Aku'mai 221420-221479, D8H The Void 221480-221539, shared
+  # (S0 and KT-BFD helpers and copies), instance and quests (Q) 221540-221599. Creatures: 301920 Aku'mai Snapjaw wave
+  # copy, 301921 Barbed Crustacean wave copy (S0); Baron's rock stalkers 301922-301925; Ghamoo-ra's jet stalker, orb and
+  # geyser 301926-301929; Sarevess's rod and tornado 301930-301933; Gelihast's Oracle, Muckdweller, net, Puffer
+  # Carrier and marcher 301934-301939; Lorgus's Stormcall and Grounding totems 301940-301942; Kelris's light,
+  # nightmare, Waking Nightmare and twin 301943-301946; Frenzied Threshfin 301947-301949; Aku'mai's pool stalker,
+  # Corrosive Globule, Void Globule and Voidspawn 301950-301956; the entrance shaman 301957 (Q); spare 301958-301969.
+  # GOs: the Twilight Reliquary 301580 (D8H); 301581-301589 spare. SpellVisual/Kit/EffectName: about 10 used (VR
+  # proposes 94110-94129), 94130-94139 spare. Displays 90730-90739 (CDI and CMD; at most 4 new looks, overflow
+  # 90400-90439 only by s7 #3 B); no new GODI (the Reliquary takes a stock GODI), no new sounds (90191-90199 stay the
+  # gear's). Record-only picks (kinds ids.yaml has no table for): creature_immunities set (s7 #29: 1978 is NOT reused,
+  # its mask 0x499674A6 is the generic stun-immune boss set 1977 minus SNARE, Charlga's alone; the generic set is 1977,
+  # live; 1979 is the free next row, for a Baron set 1977 + Frost school if D1 keeps his stock Frost immunity),
+  # MapDifficulty 1016, dungeon_access 138, DungeonEncounter 1170 (Baron, bit 4, S0) and 1171-1178 (heroic copies, H),
+  # LFGDungeons 336, quest 90123, drill tags 900-1049 (Baron 900-919, Ghamoo-ra 920-939, Sarevess 940-959, Gelihast
+  # 960-979, Lorgus 980-999, Kelris 1000-1009, Serra'kis 1010-1029, Aku'mai and the hard mode 1030-1049), gossip_menu
+  # 5300066+, npc_text 900125+ (Q, D8H). Checked free 2026-12-11, WP-0: see
+  # blackfathom-deeps-build.STAGE-WP0-REPORT.md.
+  blackfathom_deeps:
+    spell: {start: 221000, end: 221599}
+    creature: {start: 301920, end: 301969}
+    gameobject: {start: 301580, end: 301589}
+    spellvisual: {start: 94110, end: 94139}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90730, end: 90739}
+    creaturemodeldata: {start: 90730, end: 90739}
