@@ -31,8 +31,8 @@ Harpoon Gun** (gun, Agility, Crit / Mastery), **Orb of the Sunken Moon** (held o
 **Vestments of Elune's Tears** (cloth chest, Spirit, Crit / Cooldown Haste; healer).
 
 **1200 / 6561 Blackfathom Villainy (epic, 32)**: beside the stock wand and shield (made epic by quest_rewards.lock),
-**Argent Guard's Blade** (one-hand sword, Strength, Crit / Versatility) and **Dawnwatcher's Cloak** (cloak, Agility,
-Crit / Mastery).
+**Argent Guard's Blade** (one-hand sword, Strength, Crit / Versatility; DPS cut to about 31, user ruling Q9 B) and
+**Dawnwatcher's Cloak** (cloak, Agility, Crit / Mastery).
 
 The eleven take the next eleven ids of item_ids.lock's `item_minted` block in declaration order. The files of
 source/items load in alphabetical order, so this one is named `blackfathom_deeps_x_quest_rewards.py` to sort after the
@@ -119,9 +119,13 @@ _pair("bfdq_vestments_of_elunes_tears", "Vestments of Elune's Tears", 4038, ILEV
 # ---------------------------------------------------------------------------------------------------------------------
 # 1200 / 6561 Blackfathom Villainy: the two new epics beside the stock wand and shield (quest_rewards.lock).
 
-# One-hand sword (the look is Nobles Brand). Strength, Crit / Versatility.
+# One-hand sword (the look is Nobles Brand). Strength, Crit / Versatility. The epic one-hand DPS curve is flat below
+# item level 51 (40.89 at item level 32 against 20.59 for a blue one-hand, +99%), so the blade takes a per-item DPS cut
+# (user ruling Q9 B, 2026-12-11; the Wingblade and Dancing Flame precedents of quest_rewards.py): -0.25 gives 30.67 DPS,
+# +49% over a same-level blue. The budget pays the cut DPS back as stats, as for any weapon below its curve.
+ARGENT_GUARDS_BLADE_EXTRA_DPS = -0.25
 _pair("bfdq_argent_guards_blade", "Argent Guard's Blade", 15214, ILEVEL_CAPSTONE, EPIC, "Strength (Solo)",
-      "Crit/Versatility")
+      "Crit/Versatility", extra_dps=ARGENT_GUARDS_BLADE_EXTRA_DPS)
 # Cloak (the look is Sylvan Cloak). Agility, Crit / Mastery.
 _pair("bfdq_dawnwatchers_cloak", "Dawnwatcher's Cloak", 4793, ILEVEL_CAPSTONE, EPIC, "Agility (Solo)",
       "Crit/Mastery")

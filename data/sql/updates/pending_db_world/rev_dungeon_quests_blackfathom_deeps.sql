@@ -8,8 +8,7 @@
 -- lines of source/items/quest_rewards.lock (the item_template, item_dbc and Item.dbc rows, the creature_template rows
 -- and the item ids are the deploy's write run; this file is named so it sorts after every `rev_<digits>.sql`).
 -- Everything below is hand-written: the quests' changes, the new quest 90123, the text, the entrance shaman's spawn,
--- the starter and ender rows, the globe's loot condition, the manuscript's party loot flag and the condition on
--- Morridune's teleport.
+-- the starter and ender rows, the globe's loot condition and item flag, and the condition on Morridune's teleport.
 -- The reward items are set by id, never looked up by name (Ragefire Chasm R-Q-m1): the ids are the ones the write run
 -- mints for the `bfdq_*` keys of apps/dbc-tools/source/items/item_ids.lock (76834-76844 at the time of writing: the
 -- next eleven after the Blackfathom Deeps gear's last, 76833), and
@@ -19,6 +18,11 @@
 -- a shifted id leaves the quest unchanged instead of paying another item. The guard is a check, not a lookup. The stock
 -- half of a change (factions, levels, counts, the stock items' slots) is its own UPDATE, guarded on the stock values
 -- only, so a shifted id never holds it back.
+--
+-- Ordering: the deploy's write run must mint items 76834-76844 before db-import applies this file (the name guards fail
+-- closed, and AC's updater records the file once it is applied, so a pass before the mint leaves 90123's choice
+-- cleared and the new slots of 1199, 1200, 6561 and 6921 empty, and rerunning db-import does not reapply it). Recovery
+-- if that ever happens: a new follow-up file that reruns the name-guarded UPDATEs.
 --
 -- Every UPDATE is guarded on the stock values it replaces, so it changes nothing once applied: a text or value change
 -- after the first import goes in a new file, not here.
@@ -63,12 +67,14 @@ UPDATE `quest_template` SET `AllowableRaces` = 0,
     WHERE `ID` = 971 AND `AllowableRaces` = 1101 AND `MinLevel` = 19 AND `RewardFactionID1` = 47
     AND `RewardFactionValue1` = 3 AND `RewardFactionID2` = 0;
 
--- The Lorgalis Manuscript becomes party loot (ITEM_FLAG_MULTI_DROP 0x800: every group member with the quest loots
--- their own copy from the Pitted Iron Chest; section 7 #31 A), so one chest serves five.
-UPDATE `item_template` SET `Flags` = 2048 WHERE `entry` = 5359 AND `Flags` = 0;
+-- The Lorgalis Manuscript (5359, Quality 1) needs no item change (section 7 #31 A asked for party loot, and the
+-- server already gives it): mod-quest-loot-party sets freeforall on every Quality 1 quest drop, so each group member
+-- with the quest gets their own copy, and the Pitted Iron Chest (13949, not consumable, personal fill) refills for each
+-- player who opens it in turn. An ITEM_FLAG_MULTI_DROP (2048) update on 5359 would be a no-op, so there is none.
 
 -- 1199 Twilight Falls becomes neutral and loses its Argent Dawn (529, 7) and Darnassus (69, 7) reputation; minimum
--- level 20 -> 19; 10 pendants -> 5 (the designer: five players need 25 of about 34 expected drops). The stock reward
+-- level 20 -> 19; 10 pendants -> 5 (the designer's ruled count; mod-quest-loot-party already gives every holder their
+-- own pendant per drop, so supply was never the constraint, section 7 #30 and review R-Q D1). The stock reward
 -- gave both items (6998 Nimbus Boots and 7000 Heartwood Girdle, FS flag 18): they become choice slots 1 and 2 (step
 -- 4), and the Strength green takes slot 3 (below).
 UPDATE `quest_template` SET `AllowableRaces` = 0, `MinLevel` = 19, `RequiredItemCount1` = 5,
@@ -88,9 +94,10 @@ UPDATE `quest_template` SET `RewardChoiceItemID3` = 76834, `RewardChoiceItemQuan
     AND EXISTS (SELECT 1 FROM `item_template` WHERE `entry` = 76834 AND `name` = 'Cultbreaker Gauntlets');
 
 -- 1275 Researching the Corruption becomes neutral and loses its Darnassus reputation (69, 5); minimum level 18 -> 19;
--- 8 stems -> 5 (the designer: 25 of about 66 expected). Its prerequisite 3765 (The Corruption Abroad, a talk step in
--- the world) goes: zone context only (shared doc section 14 rule 5). 3765 keeps its RewardNextQuest 1275, so it stays a
--- breadcrumb that can no longer be taken once 1275 is (Player::SatisfyQuestNextChain; the walkthrough's chain note).
+-- 8 stems -> 5 (the designer's ruled count, as the pendants). Its prerequisite 3765 (The Corruption Abroad, a talk step
+-- in the world) goes: zone context only (shared doc section 14 rule 5). 3765 keeps its RewardNextQuest 1275, so it
+-- stays a breadcrumb that can no longer be taken once 1275 is (Player::SatisfyQuestNextChain; the walkthrough's chain
+-- note).
 -- Its Beetle Clasps (7003) and Prelacy Cape (7004) stay.
 UPDATE `quest_template` SET `AllowableRaces` = 0, `MinLevel` = 19, `RequiredItemCount1` = 5,
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0
@@ -139,10 +146,12 @@ UPDATE `quest_template` SET `AllowableRaces` = 0, `MinLevel` = 19,
 -- group 12876 Baron's lootid, condition 6 TEAM 67 Horde), so both factions loot it; the heroic body's copy of the row
 -- (lib/loot_tables.py derive_heroic_copies) never had one. Its required level 21 goes too (stock: below the new quest
 -- minimum 19, a level 19 or 20 player could loot the globe but not start the quest with it; ruling 10's "no required
--- level").
+-- level"). The item itself is flagged Horde only (FlagsExtra 1, ITEM_FLAG2_FACTION_HORDE): the loot code hides it from
+-- the Alliance and the client refuses it, so the flag goes too (its own guarded UPDATE).
 DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 1 AND `SourceGroup` = 12876 AND `SourceEntry` = 16782
     AND `ConditionTypeOrReference` = 6 AND `ConditionValue1` = 67;
 UPDATE `item_template` SET `RequiredLevel` = 0 WHERE `entry` = 16782 AND `RequiredLevel` = 21;
+UPDATE `item_template` SET `FlagsExtra` = 0 WHERE `entry` = 16782 AND `FlagsExtra` = 1;
 
 -- 90123 The Old God's Pet (new; the dungeon_quest block's Blackfathom Deeps id, ids.yaml `blackfathom_deeps`): kill
 -- Aku'mai (4829). The objective names the normal entry: her heroic body is a difficulty_entry_1 copy and
@@ -203,7 +212,8 @@ INSERT INTO `quest_template_addon` (`ID`, `SpecialFlags`) VALUES
 (90123, 0);
 
 DELETE FROM `quest_request_items` WHERE `ID` = 90123;
-INSERT INTO `quest_request_items` (`ID`, `EmoteOnComplete`, `EmoteOnIncomplete`, `CompletionText`, `VerifiedBuild`) VALUES
+INSERT INTO `quest_request_items`
+    (`ID`, `EmoteOnComplete`, `EmoteOnIncomplete`, `CompletionText`, `VerifiedBuild`) VALUES
 (90123, 6, 6, 'The water still tastes of the Old God, $N. Is Aku''mai dead?', 0);
 
 DELETE FROM `quest_offer_reward` WHERE `ID` = 90123;
@@ -238,7 +248,7 @@ UPDATE `quest_template` SET `LogDescription` = 'Bring 5 Corrupted Brain Stems to
     WHERE `ID` = 1275 AND `LogDescription` = 'Gershala Nightwhisper in Auberdine wants 8 Corrupt Brain stems.' AND `QuestCompletionLog` = 'Return to Gershala Nightwhisper at Auberdine in Darkshore.';
 
 UPDATE `quest_template` SET `LogDescription` = 'Kill Lorgus Jett in Blackfathom Deeps, then return to Tarug Deepcaller at the entrance or to Morridune at the Altar of the Deeps.',
-    `QuestDescription` = 'This Twilight''s Hammer follower cannot be allowed to complete his plan. The Twilight''s Hammer do not understand the spirits of nature. They believe in the Old Gods--creatures of chaos and destruction that were long ago defeated. This Lorgus cannot be allowed to succeed. You must stop him, $N. I cannot do it myself--I am too weak.$B$BGo deeper into Blackfathom Deeps, find him, and kill him. Return to me when it''s done.',
+    `QuestDescription` = 'This Twilight''s Hammer follower cannot be allowed to complete his plan. The Twilight''s Hammer do not understand the spirits of nature. They believe in the Old Gods, creatures of chaos and destruction that were long ago defeated. This Lorgus cannot be allowed to succeed. You must stop him, $N. I cannot do it myself. I am too weak.$B$BGo deeper into Blackfathom Deeps, find him, and kill him. Return to me when it''s done.',
     `QuestCompletionLog` = 'Return to Tarug Deepcaller at the entrance of Blackfathom Deeps, or to Morridune at the Altar of the Deeps.'
     WHERE `ID` = 6565 AND `LogDescription` = 'Kill Lorgus Jett in Blackfathom Deeps and then return to Je''neu Sancrea in Ashenvale.' AND `QuestDescription` LIKE '%Return to me here at Zoram''gar when it''s done.' AND `QuestCompletionLog` = 'Return to Je''neu Sancrea at Zoram''gar Outpost in Ashenvale.';
 

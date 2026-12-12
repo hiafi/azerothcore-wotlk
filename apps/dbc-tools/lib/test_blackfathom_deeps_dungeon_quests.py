@@ -8,10 +8,11 @@ Checks:
     the new items' names); 971, 1199, 1275, 6565, 6921 and 6922 go neutral without reputation, at minimum level 19
     (section 7 #30 A); 1199 needs 5 pendants and its two stock items become choice slots 1-2 (slot 3 the new green, a
     separate name-guarded UPDATE: split guards); 1275 needs 5 stems; 1275's and 6565's prerequisites go; 6921 a green
-    choice of three; the globe's Horde-only loot condition goes and its required level; the manuscript is party loot
-    (section 7 #31 A); 90123 (kill Aku'mai) by upsert with its fail-closed clear; Morridune's teleport is Alliance only
-    (section 7 #32 A); the text UPDATEs are guarded on the stock text; the starters and enders per the walkthrough; the
-    entrance spawn at the designer's spot with spawnMask 1; no reward is looked up by name;
+    choice of three; the globe's Horde-only loot condition, required level and Horde-only item flag go; the
+    manuscript needs no item change (mod-quest-loot-party already gives each holder a copy); 90123 (kill Aku'mai) by
+    upsert with its fail-closed clear; Morridune's teleport is Alliance only (section 7 #32 A);
+    the text UPDATEs are guarded on the stock text; the starters and enders per the walkthrough; the entrance spawn at
+    the designer's spot with spawnMask 1; no reward is looked up by name;
   - kill credit: 90123 and 6565 name the normal entries of Aku'mai and Lorgus Jett, which get heroic bodies as
     difficulty_entry_1 copies (the heroic declaration's overrides), so a heroic kill credits them; no KillCredit row;
   - the NPCs: a faction 35 civilian quest giver at level 25 in Q's slot with no AI, no gossip, no loot and the
@@ -213,7 +214,11 @@ class TestSql(unittest.TestCase):
             self.assertIn(want, cond)
         self.assertIn("UPDATE `item_template` SET `RequiredLevel` = 0 WHERE `entry` = 16782 AND `RequiredLevel` = 21",
                       self.stmts)
-        self.assertIn("UPDATE `item_template` SET `Flags` = 2048 WHERE `entry` = 5359 AND `Flags` = 0", self.stmts)
+        # M1: the globe is flagged Horde only (ITEM_FLAG2_FACTION_HORDE) and the loot code hides it from the Alliance
+        self.assertIn("UPDATE `item_template` SET `FlagsExtra` = 0 WHERE `entry` = 16782 AND `FlagsExtra` = 1",
+                      self.stmts)
+        # the manuscript's party loot flag was a no-op (mod-quest-loot-party), so no 5359 change
+        self.assertNotIn("5359", self.code)
 
     def test_the_new_quest(self):
         pet = self._one("INSERT INTO `quest_template`", f"({PET}, ")
@@ -386,6 +391,31 @@ class TestItems(unittest.TestCase):
                     self.assertGreaterEqual(value, 1, f"{key} {tier}: stat {stat} rounds to 0 ({got})")
                 want = 1 if NEW_ITEMS[key][4] is None else (2 if NEW_ITEMS[key][2] == 2 else 3)
                 self.assertGreaterEqual(len(got), want, f"{key} {tier}: {got}")
+
+    def test_argent_guards_blade_dps_is_near_plus_50_percent_over_a_blue(self):
+        """User ruling Q9 B (2026-12-11): the epic one-hand curve is flat below item level 51 (40.89 at 32 against a
+        blue one-hand's 20.59), so the blade takes a per-item DPS cut to about 31 DPS (+49%), not +99%. The wand
+        (Gravestone Scepter) is kept as it is."""
+        from lib import item_variants, weapon_spell_power  # noqa: PLC0415
+        from lib.test_id_blocks import spell_tables  # noqa: PLC0415
+
+        decl = self.decls["bfdq_argent_guards_blade"]
+        self.assertEqual(decl.extra_dps, -0.25)
+        tables, catalog = item_variants.load_itemization_tables()
+        cells = item_variants.FrozenRoleCells(
+            item_variants.RoleCells(), item_variants.parse_cells_lock(item_variants.CELLS_LOCK_PATH.read_text()),
+        )
+        cells.physical = weapon_spell_power.PhysicalCells(dict(cells.frozen), cells.live)
+        errors, warnings = [], []
+        result = item_variants._resolve_item(
+            decl, spell_tables.load_live_item_template_rows(), tables, catalog, item_variants._shape_index(catalog),
+            tuple(spell_tables.ITEM_TEMPLATE_COLUMNS), errors, warnings, cells)
+        self.assertTrue(result is not None and not errors, errors)
+        plan = result[1][0]
+        dps = plan["baselines"]["dps"] + plan["itemization"]["dps_delta"]
+        blue = tables["item_weapon_dps_curve"][(32, 3, 0)]["dps"]
+        self.assertGreater(dps, blue * 1.4)
+        self.assertLess(dps, blue * 1.6)
 
     def test_names_are_unique_across_the_declarations(self):
         names = [e["_decl"].name for e in self.reg.item_declarations if e["_decl"].name]
