@@ -116,12 +116,15 @@ def template_rows(directory: Path, live: Callable[[GtStore], dict[int, float]] |
 
 
 def build_rows(
-    store: GtStore, class_id: int, template_class: int, source: dict[int, float], override=None, *, caller: str,
+    store: GtStore, class_id: int, template_class: int | tuple[int, ...], source: dict[int, float], override=None, *,
+    caller: str,
 ) -> list[dict]:
     """The `class_id` rows of `store`, copied from `template_class`'s slot of `source` with `override` laid over.
+    A tuple of template classes takes, per position, the mean of their rows (as the float32 the files store).
 
     `override`: None (a pure copy), a number (every row of the class), a `{position: value}` dict (only those levels
     or ratings) or a callable `(position, template value) -> value` (every row)."""
+    template_classes = template_class if isinstance(template_class, tuple) else (template_class,)
     rows = []
     unknown = set()
     if isinstance(override, dict):
@@ -130,11 +133,14 @@ def build_rows(
         raise ValueError(f"{caller}: {store.short} has no position(s) {sorted(unknown)} "
                          f"(valid: {positions(store).start}-{positions(store).stop - 1})")
     for position in positions(store):
-        source_id = row_id(store, template_class, position)
-        if source_id not in source:
-            raise ValueError(f"{caller}: the {store.short} store has no row {source_id} for template class "
-                             f"{template_class} (position {position})")
-        value = source[source_id]
+        values = []
+        for template in template_classes:
+            source_id = row_id(store, template, position)
+            if source_id not in source:
+                raise ValueError(f"{caller}: the {store.short} store has no row {source_id} for template class "
+                                 f"{template} (position {position})")
+            values.append(source[source_id])
+        value = values[0] if len(values) == 1 else float32_short(sum(values) / len(values))
         if callable(override):
             value = override(position, value)
         elif isinstance(override, dict):

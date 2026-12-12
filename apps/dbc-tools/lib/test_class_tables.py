@@ -876,11 +876,12 @@ class WiringTest(unittest.TestCase):
         # ChrClasses is in the byte-identical stock repack (StockFileTest), in its client layout
         self.assertEqual(dbcfile.KEEP_STOCK_ORDER, {"SkillRaceClassInfo", "CharStartOutfit"})
 
-    def test_the_real_source_declares_no_class(self):
+    def test_only_the_hero_file_declares_class_tables(self):
         pattern = re.compile(r"\b(new_chr_class|char_base_info|skill_race_class_info|override_skill_race_class_info|"
                              r"char_start_outfit|gt_class_rows)\(")
-        for path in (TOOL_ROOT / "source").rglob("*.py"):
-            self.assertIsNone(pattern.search(path.read_text()), f"{path} declares class tables")
+        declaring = {path.relative_to(TOOL_ROOT / "source").as_posix()
+                     for path in (TOOL_ROOT / "source").rglob("*.py") if pattern.search(path.read_text())}
+        self.assertEqual(declaring, {"world/hero_class.py"})
 
 
 if __name__ == "__main__":

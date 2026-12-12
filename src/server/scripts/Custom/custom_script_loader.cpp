@@ -34,6 +34,7 @@ void AddSC_custom_crafting_runes();
 void AddSC_custom_talent_ui();
 void AddSC_custom_weapon_scaling();
 void AddSC_custom_hero_test();
+void AddSC_custom_hero();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -56,4 +57,5 @@ void AddCustomScripts()
     AddSC_custom_talent_ui();
     AddSC_custom_weapon_scaling();
     AddSC_custom_hero_test();
+    AddSC_custom_hero();
 }
