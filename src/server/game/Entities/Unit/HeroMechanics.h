@@ -38,6 +38,10 @@ namespace Hero
 
     bool IsHero(Unit const* unit);
 
+    // A player whose rune switch, IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY), is false: any class but a Death
+    // Knight or a Hero. Its runes are null (or frozen, after the GM rune test), so no rune state may be read.
+    bool IsRunelessPlayer(Unit const* unit);
+
     // The character creation gate (decision 2A): on a Classic realm only a GM account may create a Hero; on a Classless
     // realm (worldserver.conf Custom.Realm.Classless) only the Hero may be created.
     constexpr bool MayCreateCharacter(uint8 classId, bool classlessRealm, bool gameMaster)

@@ -985,7 +985,8 @@ void Player::UpdateEnergyRegen()
 
 void Player::UpdateRuneRegen(RuneType rune)
 {
-    if (rune >= NUM_RUNE_TYPES)
+    // Custom: Classless Hero HC3 - a rune regen aura on a player without runes (any class but a Death Knight or a Hero)
+    if (rune >= NUM_RUNE_TYPES || !m_runes)
         return;
 
     uint32 cooldown = 0;

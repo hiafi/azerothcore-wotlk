@@ -18,12 +18,18 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
-#include "Unit.h"
+#include "Player.h"
 
 namespace Hero
 {
     bool IsHero(Unit const* unit)
     {
         return unit && unit->IsPlayer() && IsHeroClass(unit->getClass());
+    }
+
+    bool IsRunelessPlayer(Unit const* unit)
+    {
+        Player const* player = unit ? unit->ToPlayer() : nullptr;
+        return player && !player->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY);
     }
 }
