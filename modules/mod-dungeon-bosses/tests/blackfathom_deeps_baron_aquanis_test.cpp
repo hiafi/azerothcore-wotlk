@@ -1,9 +1,14 @@
 // Host tests for BaronAquanisLogic.h and boss_baron_aquanis_rework.cpp (D1, Baron Aquanis; the stub WP-S0 pre-wired,
 // handoff section 3.2): the spell slice and the tag block, the slot, the key and the script, the normal health against
-// the HealthModifier, and the stub's source rules (NoAssist before UpdateVictim, the arena guard, the registration). D1
-// extends it with its own rules.
+// the HealthModifier, and the stub's source rules (NoAssist before UpdateVictim, the arena guard, the registration).
+// D1's own: the ids and tags (G1's drill numbers), the Tune floors and value order, the rocks (BM-B1's island boxes,
+// pinned against mod-boss-mechanics MechanicLinks.h when that worktree is linked; the dry spots and wash points), the
+// rock picks (Swell's rock, the heroic dry rock never twice running, Surge's calm rock), the slot schedule (normal and
+// the heroic shrinking gap, the rule 20 row at the built heroic health), the fling's rocks, Waterlogged, and the
+// script's source rules (the body, the bounds on every mechanic, the boss data).
 #include "../src/BlackfathomDeeps/BaronAquanisLogic.h"
 #include "check.h"
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -75,6 +80,246 @@ namespace
         CHECK(text.find("OnBossPull(me, kKey") != std::string::npos);
         CHECK(text.find("void AddSC_boss_baron_aquanis_rework()") != std::string::npos);
     }
+
+    // ---- D1 ---------------------------------------------------------------------------------------------------------
+
+    bool Near(double a, double b, double eps = 1e-3)
+    {
+        return std::fabs(a - b) <= eps;
+    }
+
+    std::size_t Count(std::string const& text, std::string const& what)
+    {
+        std::size_t n = 0;
+        for (std::size_t at = text.find(what); at != std::string::npos; at = text.find(what, at + what.size()))
+            ++n;
+        return n;
+    }
+
+    void TestIds()
+    {
+        CHECK(SPELL_SWELL_HIT == 221000 && SPELL_WATERLOGGED_HIT == 221011);
+        CHECK(kSpellsUsed == 12);
+        CHECK(kSpellSlice.Contains(SPELL_SWELL_HIT) && kSpellSlice.Contains(SPELL_WATERLOGGED_HIT));
+        CHECK(NPC_ROCK_STALKER == 301922 && R::kCreaturesBaron.Contains(NPC_ROCK_STALKER));
+        // G1's drill numbers (BM MechanicDrill.h kBfdTagBa*): the same tag for the same mechanic.
+        CHECK(TAG_SWELL_RIDGE == 900 && TAG_SWELL_SMALL == 901 && TAG_SWELL_BIG == 902 && TAG_SURGE == 903);
+        CHECK(TAG_SLOWED == 904 && TAG_FROSTBOLT == 905 && TAG_SURGE_HIT == 906 && TAG_FLOOD == 907);
+        CHECK(kTagBlock.Contains(TAG_FLOOD));
+        CHECK(TEXT_AGGRO == 0 && TEXT_SWELL == 1 && TEXT_SURGE_YELL == 2 && TEXT_SURGE_EMOTE == 3 && TEXT_DEATH == 4);
+    }
+
+    void TestTune()
+    {
+        CHECK(Tune::kSwellWarnMs >= Tune::kWarnFloorMs && Tune::kSurgeBarMs >= Tune::kWarnFloorMs);
+        CHECK(Tune::kFrostboltCastMs >= Tune::kWarnFloorMs);
+        CHECK(Tune::kSwellPct.normal == 30.f && Tune::kSwellPct.heroic == 60.f);
+        CHECK(Tune::kSurgePct.normal == 50.f && Tune::kSurgePct.heroic == 150.f);
+        CHECK(Tune::kFrostboltPct.normal == 25.f && Tune::kFrostboltPct.heroic == 40.f);
+        CHECK(Tune::kSlowMs.normal == 4000 && Tune::kSlowMs.heroic == 0);
+        CHECK(Tune::kFloodMs.normal == 10000 && Tune::kFloodMs.heroic == 0);
+        CHECK(Tune::kSpatDwellMs == 1500);
+        CHECK(Tune::kScale == 5.f && Tune::kCombatReach == 15.f);
+        // Melee range at reach 15 (player reach 1.5 + 4/3): about 17.8 yd, the spec's number.
+        CHECK(Near(Tune::kCombatReach + 1.5 + 4.0 / 3.0, 17.83, 0.01));
+    }
+
+    void TestRocks()
+    {
+        // BM-B1's island boxes (MechanicLinks.h BlackfathomDeepsRocks), the z band above the water.
+        CHECK(Near(kRocks[ROCK_RIDGE].box.minX, -355.3) && Near(kRocks[ROCK_RIDGE].box.maxY, 44.3));
+        CHECK(Near(kRocks[ROCK_SMALL].box.minY, 47.3) && Near(kRocks[ROCK_SMALL].box.maxX, -328.7));
+        CHECK(Near(kRocks[ROCK_BIG].box.minX, -324.2) && Near(kRocks[ROCK_BIG].box.maxY, 63.3));
+        CHECK(Tune::kRockZMin == -56.f && Tune::kRockZMax == -50.f);
+        CHECK(Tune::kRockZMin > R::kFirstPoolSurfaceZ && Tune::kRockZMax > R::kBaronRockTopZ);
+        // Pinned against BM-B1's table when the worktree is linked beside this module.
+        std::filesystem::path const links = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
+            / "mod-boss-mechanics" / "src" / "MechanicLinks.h";
+        if (std::filesystem::exists(links))
+        {
+            std::string const text = ReadFile(links);
+            CHECK(text.find("\"ridge\", -355.3f, 31.7f, -331.3f, 44.3f, zMin, zMax") != std::string::npos);
+            CHECK(text.find("\"small island\", -345.3f, 47.3f, -328.7f, 61.7f, zMin, zMax") != std::string::npos);
+            CHECK(text.find("\"big island\", -324.2f, 33.3f, -298.3f, 63.3f, zMin, zMax") != std::string::npos);
+            CHECK(text.find("float const zMin = -56.f;") != std::string::npos);
+            CHECK(text.find("float const zMax = -50.f;") != std::string::npos);
+        }
+        // The boxes never overlap (a body is on one rock at most), and the rocks are a line.
+        for (std::uint8_t a = 0; a < ROCK_COUNT; ++a)
+            for (std::uint8_t b = a + 1; b < ROCK_COUNT; ++b)
+            {
+                RockBox const& p = kRocks[a].box;
+                RockBox const& q = kRocks[b].box;
+                CHECK(p.maxX < q.minX || q.maxX < p.minX || p.maxY < q.minY || q.maxY < p.minY);
+            }
+        CHECK(Neighbors(ROCK_RIDGE, ROCK_SMALL) && Neighbors(ROCK_SMALL, ROCK_BIG) && !Neighbors(ROCK_RIDGE, ROCK_BIG));
+        CHECK(!Neighbors(ROCK_SMALL, ROCK_SMALL) && !Neighbors(ROCK_NONE, ROCK_SMALL));
+        CHECK(FarEnd(ROCK_RIDGE) == ROCK_BIG && FarEnd(ROCK_BIG) == ROCK_RIDGE && FarEnd(ROCK_SMALL) == ROCK_NONE);
+        R::Point3 const baron = R::kBaronSpot;
+        for (std::uint8_t r = 0; r < ROCK_COUNT; ++r)
+        {
+            RockDef const& def = kRocks[r];
+            CHECK(def.swellTag == TAG_SWELL_RIDGE + r);
+            CHECK(RockAt(def.center.x, def.center.y, def.center.z) == r);
+            for (R::Point3 const& p : def.dry)
+            {
+                CHECK(RockAt(p.x, p.y, p.z) == r);      // on its own rock, inside the band
+                double const d = std::sqrt(double(p.x - baron.x) * (p.x - baron.x)
+                    + double(p.y - baron.y) * (p.y - baron.y) + double(p.z - baron.z) * (p.z - baron.z));
+                CHECK(d <= 15.6);                       // inside his reach: a flung melee can swing
+            }
+            for (R::Point3 const& w : def.wash)
+            {
+                CHECK(RockAt(w.x, w.y, w.z) == ROCK_NONE);     // in the water
+                CHECK(w.z == R::kFirstPoolSurfaceZ);
+                for (R::Point3 const& p : def.dry)
+                    CHECK(std::hypot(double(w.x - p.x), double(w.y - p.y)) >= 3.0);
+            }
+        }
+        CHECK(RockAt(-338.5f, 40.f, -58.1f) == ROCK_NONE);      // a swimmer over the ridge's box
+        CHECK(RockAt(baron.x, baron.y, baron.z) == ROCK_NONE);  // he hovers over the water between them
+        // The nearest wash point.
+        R::Point3 const w = WashPoint(ROCK_BIG, -300.f, 46.f);
+        CHECK(Near(w.x, -296.0) && Near(w.y, 45.0));
+    }
+
+    void TestPicks()
+    {
+        using Counts = std::array<std::uint32_t, ROCK_COUNT>;
+        CHECK(MostPopulated(Counts{ 1, 3, 1 }, ROCK_RIDGE) == ROCK_SMALL);
+        CHECK(MostPopulated(Counts{ 2, 2, 1 }, ROCK_SMALL) == ROCK_SMALL);     // a tie goes to the tank's rock
+        CHECK(MostPopulated(Counts{ 2, 0, 2 }, ROCK_SMALL) == ROCK_RIDGE);     // the tank not in the tie
+        CHECK(MostPopulated(Counts{ 0, 0, 0 }, ROCK_BIG) == ROCK_BIG);
+        CHECK(MostPopulated(Counts{ 0, 0, 0 }, ROCK_NONE) == ROCK_NONE);
+
+        // Heroic dry rock: a neighbor of the group's rock, never the last dry rock.
+        CHECK(HeroicDryRock(ROCK_SMALL, ROCK_SMALL, 0.f) == ROCK_RIDGE);
+        CHECK(HeroicDryRock(ROCK_SMALL, ROCK_SMALL, 0.99f) == ROCK_BIG);
+        CHECK(HeroicDryRock(ROCK_SMALL, ROCK_RIDGE, 0.f) == ROCK_BIG);
+        CHECK(HeroicDryRock(ROCK_RIDGE, ROCK_RIDGE, 0.5f) == ROCK_SMALL);
+        CHECK(HeroicDryRock(ROCK_RIDGE, ROCK_SMALL, 0.5f) == ROCK_SMALL);      // the fallback: the neighbor anyway
+        CHECK(HeroicDryRock(ROCK_NONE, ROCK_RIDGE, 0.f) == ROCK_SMALL);
+        // A run where the group always stands on the last dry rock: every Swell moves it to a neighbor.
+        std::uint8_t dry = ROCK_RIDGE;
+        float const rolls[] = { 0.1f, 0.9f, 0.4f, 0.6f, 0.0f, 0.99f, 0.5f, 0.3f };
+        for (float roll : rolls)
+        {
+            std::uint8_t const next = HeroicDryRock(dry, dry, roll);
+            CHECK(next != dry && Neighbors(next, dry));
+            dry = next;
+        }
+
+        // Surge's calm rock: never the group's; heroic the far end when there is one.
+        CHECK(CalmRock(true, ROCK_RIDGE, 0.f) == ROCK_BIG && CalmRock(true, ROCK_BIG, 0.9f) == ROCK_RIDGE);
+        CHECK(CalmRock(true, ROCK_SMALL, 0.f) == ROCK_RIDGE && CalmRock(true, ROCK_SMALL, 0.99f) == ROCK_BIG);
+        for (std::uint8_t g = 0; g < ROCK_COUNT; ++g)
+            for (float roll : rolls)
+                CHECK(CalmRock(false, g, roll) != g && ValidRock(CalmRock(false, g, roll)));
+        CHECK(ValidRock(CalmRock(false, ROCK_NONE, 0.7f)));
+
+        // Swell's rocks: normal the group's; heroic every rock but the dry one.
+        std::array<bool, ROCK_COUNT> const n = SwellRocks(false, ROCK_SMALL, ROCK_NONE);
+        CHECK(!n[0] && n[1] && !n[2]);
+        std::array<bool, ROCK_COUNT> const h = SwellRocks(true, ROCK_SMALL, ROCK_BIG);
+        CHECK(h[0] && h[1] && !h[2]);
+        CHECK(PickIndex(3, 1.f) == 2 && PickIndex(3, -1.f) == 0 && PickIndex(0, 0.5f) == 0);
+    }
+
+    void TestSchedule()
+    {
+        // Normal: 8, 23, 38 (Surge), 53, 68, 83 (Surge): the spec's timeline.
+        std::uint64_t const normal[] = { 8000, 23000, 38000, 53000, 68000, 83000 };
+        for (std::uint32_t k = 0; k < 6; ++k)
+            CHECK(SlotAtMs(false, k) == normal[k]);
+        CHECK(KindOfSlot(0) == SlotKind::Swell && KindOfSlot(1) == SlotKind::Swell && KindOfSlot(2) == SlotKind::Surge);
+        CHECK(KindOfSlot(5) == SlotKind::Surge && KindOfSlot(6) == SlotKind::Swell);
+        CHECK(!GapAtFloor(false, 100));
+
+        // Heroic: 15 s less 1 s a slot; the gaps down to 4 s add up to 114 s (the spec's number).
+        std::uint64_t const heroic[] = { 8000, 23000, 37000, 50000, 62000, 73000, 83000, 92000, 100000, 107000,
+            113000, 118000, 122000 };
+        for (std::uint32_t k = 0; k < 13; ++k)
+            CHECK(SlotAtMs(true, k) == heroic[k]);
+        std::uint64_t sum = 0;
+        for (std::uint32_t k = 0; k < 12; ++k)
+            sum += DesignGapMs(true, k);
+        CHECK(sum == 114000);
+        CHECK(DesignGapMs(true, 11) == 4000 && !GapAtFloor(true, 11));
+        CHECK(DesignGapMs(true, 12) == 3000 && GapAtFloor(true, 12));
+        CHECK(DesignGapMs(true, 15) == 0 && DesignGapMs(true, 40) == 0);       // no design floor
+        for (std::uint32_t k = 0; k < 60; ++k)
+        {
+            CHECK(GapMs(true, k) >= Tune::kGapTechnicalFloorMs);                // the technical floor
+            CHECK(GapMs(true, k) <= GapMs(false, k));                           // value order: heroic never slower
+        }
+
+        // Rule 20 (handoff section 3.6, rule 111): the built heroic health at the pinned basis (1,776 effective) is a
+        // 115 s kill; by then 11 slots have fired: 8 Swells and 3 Surges (37, 73 and 100 s), the gap at 5 s.
+        double const killMs = double(R::Health::kBaron.heroic) / 1776.0 * 1000.0;
+        CHECK(killMs > 115000.0 && killMs < 116000.0);
+        std::uint32_t swells = 0;
+        std::uint32_t surges = 0;
+        for (std::uint32_t k = 0; double(SlotAtMs(true, k)) <= killMs; ++k)
+            ++(KindOfSlot(k) == SlotKind::Surge ? surges : swells);
+        CHECK(swells == 8 && surges == 3);
+        CHECK(SlotAtMs(true, 2) == 37000 && SlotAtMs(true, 5) == 73000 && SlotAtMs(true, 8) == 100000);
+        CHECK(DesignGapMs(true, 10) == 5000);
+    }
+
+    void TestFlingAndWaterlogged()
+    {
+        using Flags = std::array<bool, ROCK_COUNT>;
+        Flags const none{ { false, false, false } };
+        Flags const a = FlingRocks(Flags{ { true, false, false } }, Flags{ { false, true, false } });
+        CHECK(!a[0] && !a[1] && a[2]);                          // dry and not about to be hit
+        Flags const b = FlingRocks(Flags{ { true, false, false } }, Flags{ { false, true, true } });
+        CHECK(!b[0] && b[1] && b[2]);                           // every dry rock is about to be hit: any dry one
+        Flags const c = FlingRocks(Flags{ { true, true, true } }, none);
+        CHECK(c[0] && c[1] && c[2]);                            // all flooded: anywhere
+        CHECK(DrySpotsOf(a).size() == kDrySpotsPerRock && DrySpotsOf(c).size() == 3 * kDrySpotsPerRock);
+        // Heroic Surge: every rock but the calm one is about to be hit, so a fling lands on the calm rock.
+        Flags const d = FlingRocks(none, Flags{ { true, false, true } });
+        CHECK(!d[0] && d[1] && !d[2]);
+
+        CHECK(Near(WaterloggedPct(60.f, 0), 60.0) && Near(WaterloggedPct(60.f, 1), 90.0));
+        CHECK(Near(WaterloggedPct(60.f, 2), 120.0));                           // the spec's 60, 90, 120
+        CHECK(Near(WaterloggedSurchargePct(150.f, 1), 75.0) && Near(WaterloggedSurchargePct(30.f, 0), 0.0));
+        CHECK(WaterloggedAfter(0) == 1 && WaterloggedAfter(254) == 255 && WaterloggedAfter(255) == 255);
+    }
+
+    void TestScriptSource()
+    {
+        std::string const text = ReadFile(SourceDir() / "boss_baron_aquanis_rework.cpp");
+        // The body: scale 5 first, then the reach (SetObjectScale rewrites it), gravity off, rooted.
+        std::size_t const scale = text.find("me->SetObjectScale(Tune::kScale);");
+        std::size_t const reach = text.find("me->SetFloatValue(UNIT_FIELD_COMBATREACH, Tune::kCombatReach);");
+        CHECK(scale != std::string::npos && reach != std::string::npos && scale < reach);
+        CHECK(text.find("me->SetDisableGravity(true);") != std::string::npos);
+        CHECK(text.find("me->SetControlled(true, UNIT_STATE_ROOT);") != std::string::npos);
+        // Every registry mechanic carries the rocks' bounds (the hops), and the shapes their height band.
+        std::size_t const registered = Count(text, "Mechanic::Zone(me, RockShape(") + Count(text,
+            "Mechanic::Stack(me, RockShape(");
+        CHECK(registered == 4);
+        CHECK(Count(text, ".Within(RockBounds())") == registered);
+        CHECK(Count(text, ".ZTolerance(Tune::kRockZToleranceYd)") == registered);
+        CHECK(text.find("bounds.InsideFirst();") != std::string::npos);
+        // Callbacks queue only (rule 11): the registry's resolves go through QueueHits.
+        CHECK(Count(text, "ai.QueueHits(result.hits") == 3);
+        // Boss data: Frostbolt the kick, the Surge bar do-not-kick, both slows on the dispel list.
+        CHECK(text.find("d.interrupts.emplace_back(NPC_BARON, SPELL_SURGE_BAR, uint8(0));") != std::string::npos);
+        CHECK(text.find("d.interrupts.emplace_back(NPC_BARON, SPELL_FROSTBOLT,") != std::string::npos);
+        CHECK(text.find("d.dispels.emplace_back(SPELL_FROSTBOLT_SLOW,") != std::string::npos);
+        CHECK(text.find("d.dispels.emplace_back(SPELL_FROSTBOLT_SLOW_HEROIC,") != std::string::npos);
+        // The texts (rule 33) and the test keys.
+        for (char const* t : { "Talk(TEXT_AGGRO);", "Talk(TEXT_SWELL);", "Talk(TEXT_SURGE_YELL);",
+            "Talk(TEXT_SURGE_EMOTE);", "Talk(TEXT_DEATH);" })
+            CHECK(text.find(t) != std::string::npos);
+        for (char const* key : { "\"info\"", "\"state\"", "\"swell\"", "\"surge\"", "\"fling\"", "\"frostbolt\"" })
+            CHECK(text.find(key) != std::string::npos);
+        // RB-1: the fight's player auras come off in the one Cleanup.
+        CHECK(text.find("p->RemoveAurasDueToSpell(SPELL_WATERLOGGED);") != std::string::npos);
+        CHECK(text.find("p->RemoveAurasDueToSpell(SPELL_FROSTBOLT_SLOW_HEROIC);") != std::string::npos);
+    }
 }
 
 int main()
@@ -83,5 +328,12 @@ int main()
     TestSlotKeyScript();
     TestHealth();
     TestSource();
+    TestIds();
+    TestTune();
+    TestRocks();
+    TestPicks();
+    TestSchedule();
+    TestFlingAndWaterlogged();
+    TestScriptSource();
     return Report("blackfathom_deeps_baron_aquanis_test");
 }
