@@ -54,9 +54,9 @@ Twilight Reliquary (spawnMask 2, heroic only) carry their masks themselves.
 
 **Health and melee** (handoff 3.6 and the user's boss-wave tuning rulings of 2026-12-11; the +25% heroic rule is
 already inside the spec numbers and is NOT applied again): each boss's heroic health is the `Health::k<Boss>` heroic
-figure of BlackfathomDeepsRework.h (handoff 3.6), except Kelris (200,000, the ruling; the header's 340,000 is the
-spec's), pinned by lib/test_blackfathom_deeps_heroic.py. The `HealthModifier` is DT's, solved on the class base at
-level 60 (never the boss report's). The heroic bosses' melee is about 10% of the tank row a swing (the `48h:60` tank
+figure of BlackfathomDeepsRework.h (handoff 3.6), including Kelris (200,000, the ruling, which the header carries too),
+pinned by lib/test_blackfathom_deeps_heroic.py. The `HealthModifier` is DT's, solved on the class base at level 60
+(never the boss report's). The heroic bosses' melee is about 10% of the tank row a swing (the `48h:60` tank
 row 4,110: 411 on a 2.0 s swing; Uldaman second-half decision 4 B, as Razorfen Kraul, the Stockade, Dire Maul and
 Wailing Caverns), not the tier's 2,500; tuned after the clears. A kit add that swings by data (a DamageModifier of
 1.0 or the Muckdweller's 0.85 at level 23-24) keeps its normal share of the normal tank row, so its heroic melee is
@@ -65,8 +65,7 @@ that share of the `48h:60` tank row (normal hit / 1,446 at level 23 or 1,499 at 
 The adds that deal nothing by data (the totems and the net: DamageModifier 0) carry a melee of 1 (a tiny modifier; the
 solve has no zero). The wave copies take the elite tier as the stock 4825 and 4823 do. The script sets its own health
 on each add at summon; the template agrees with it except where a 2026-12-11 ruling lowered a number (Muckdweller
-1,500, Corrosive Globule 1,500): the boss Logic headers still say 2,500 and 3,000 until their owners follow (the report
-lists the two lines).
+1,500, Corrosive Globule 1,500): the boss Logic headers carry the same numbers (BFD-T-2).
 
 **The boss columns.** The heroic copy reads the normal row after the run's `creature_template_columns()` edits
 (lib/dungeon_heroic.py `with_declared_templates`): the immunity set 1977, INSTANCE_BIND with both assist flags,
@@ -162,8 +161,8 @@ repoint_encounter(224, order_index=6500)  # Old Serra'kis (bit 5), was OrderInde
 # declares: the loot WP, L) for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
 # and generate.py --check stops on one, so the flag, the tuple and that file go together. L declares the groups and
 # lists the bosses (every other heroic copy reads its normal row's lootid).
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (12876, 4887, 4831, 6243, 12902, 4832, 4830, 4829)
 
 # normal entry -> the heroic id the first write run mints (lib/test_blackfathom_deeps_heroic.py recomputes the stock
 # part from the declaration and the live spawns and pins this table to it): the stock set in entry order from 310803
@@ -320,7 +319,7 @@ blackfathom_deeps = dungeon(
             4831: _boss(4831, 205_000),  # Lady Sarevess (Health::kSarevess)
             6243: _boss(6243, 200_000),  # Gelihast (Health::kGelihast)
             12902: _boss(12902, 318_000, columns={"rank": _LORGUS_RANK} if _LORGUS_RANK else {}),  # Lorgus Jett
-            4832: _boss(4832, 200_000),  # Twilight Lord Kelris (user 2026-12-11: about 200,000; header 340,000)
+            4832: _boss(4832, 200_000),  # Twilight Lord Kelris (user 2026-12-11: about 200,000; the header agrees)
             4830: _boss(4830, 297_000),  # Old Serra'kis (Health::kSerrakis)
             4829: _boss(4829, 180_000),  # Aku'mai (Health::kAkumai; the hard mode's 600,000 by script)
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
