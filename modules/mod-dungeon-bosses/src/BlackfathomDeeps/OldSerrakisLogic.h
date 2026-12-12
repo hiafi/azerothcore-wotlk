@@ -8,7 +8,7 @@
  *   Spells    221360-221372 of kSpellsSerrakis (221360-221419), declared in apps/dbc-tools
  *             source/npcs/blackfathom_deeps/old_serrakis.py at the same offsets
  *             (lib/test_blackfathom_deeps_old_serrakis.py pins both sides); 221373-221419 spare
- *   Creatures 301947 Frenzied Threshfin (heroic), 301948 the current (a helper at the dive's foot); 301949 spare
+ *   Creatures 301947 Frenzied Threshfin (heroic), 301948 the current (a helper beside the dive's foot); 301949 spare
  *   Tags      1010 Thresher's Rush and 1011 Thrash: G1's row 9 numbers (BM MechanicDrill.h kBfdRushWidthYd,
  *             kBfdThrashSpareDeg), the same mechanics; 1012 the wake is the live fight's own (no drill line)
  *   Tune      every percent and cadence (rule 24)
@@ -191,10 +191,11 @@ namespace OldSerrakis
         inline constexpr std::uint32_t kBreathEveryMs = 1000;
         inline constexpr std::uint32_t kAfterDeathMs = 60000;
 
-        // The current up (ruling 1): at his death a helper at the dive's foot throws every swimmer within 4 yd up
+        // The current up (ruling 1): at his death a helper beside the dive's foot throws every swimmer within 4 yd up
         // onto the walkway by the Fathom Stone, for 60 s; DC event 8 (the ramp) stays the bots' fallback. R-1 Q6 A
-        // (2026-12-11): 4 yd, not 8, so the Fathom Stone on the floor 7.2 yd off and the dive under its take-off keep
-        // kStoneClearYd clear (a swimmer by the Stone or diving there is never thrown back).
+        // (2026-12-11): 4 yd, not 8. RF-1 Q1 B (2026-12-11): off the dive line, so the dive landing, the take-off
+        // and the Fathom Stone each keep kStoneClearYd clear (a swimmer by the Stone or diving in is never thrown
+        // back).
         inline constexpr float kCurrentRadiusYd = 4.f;
         inline constexpr float kStoneClearYd = 3.f;
         inline constexpr float kCurrentTopMarginYd = 0.5f;  // a swimmer this far under the surface or deeper
@@ -227,8 +228,14 @@ namespace OldSerrakis
     // Places [navmesh] (D7's scratch read of the map 48 tiles, 2026-12-11: the walkway component by the Fathom Stone)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The current's spot: the dive's foot under the walkway (the user's floor point (-783.956, -70.516, -44.509)).
-    inline constexpr Point3 kCurrentSpot{ -783.956f, -70.516f, -42.5f, 0.f };
+    // The dive: the take-off is kFathomWalkway, the landing the user's floor point [GPS] (DC's DIVE_ENTRY and
+    // DIVE_FLOOR_1 share its xy); the swim on to him leaves it toward DC's DIVE_FLOOR_2 (-803.39, -110.30).
+    inline constexpr Point3 kDiveLanding{ -783.956f, -70.516f, -44.509f, 0.f };
+
+    // The current's spot (RF-1 Q1 B): beside the dive's foot, 8.3 yd off the landing on the side away from the take-off
+    // and from the swim on to him, over the same deep floor (the navmesh depth map's 12 to 15 yd band, open water
+    // above, no walkway) [navmesh map estimate]; the helper stands 2 yd over the landing's floor height.
+    inline constexpr Point3 kCurrentSpot{ -776.0f, -73.0f, -42.5f, 0.f };
 
     // The walkway's dry cells by the Fathom Stone (z about -29.5, 6.7 to 8.1 yd clear of its edge): the current's
     // landings (rule 100: mesh-validated cells, never a raw point), best clearance first.
@@ -267,14 +274,17 @@ namespace OldSerrakis
         * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd), "R-1 Q6 A: the Fathom Stone stays clear of the current");
     static_assert(Dist2dSq(kCurrentSpot.x, kCurrentSpot.y, BlackfathomDeepsRework::kFathomWalkway.x,
         BlackfathomDeepsRework::kFathomWalkway.y) >= (Tune::kCurrentRadiusYd + Tune::kStoneClearYd)
-        * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd), "R-1 Q6 A: the dive under the take-off stays clear");
+        * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd), "R-1 Q6 A: the take-off stays clear of the current");
+    static_assert(Dist2dSq(kCurrentSpot.x, kCurrentSpot.y, kDiveLanding.x, kDiveLanding.y)
+        >= (Tune::kCurrentRadiusYd + Tune::kStoneClearYd) * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd),
+        "RF-1 Q1 B: the dive landing (DC's DIVE_ENTRY) stays clear of the current");
 
     // ----------------------------------------------------------------------------------------------------------------
     // Rules (pure, host-tested)
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The current throws a swimmer at (p, z): within kCurrentRadiusYd of the dive's foot in the plane and under the
-    // surface (R-1 Q6 A: the Fathom Stone and the dive under its take-off are outside).
+    // The current throws a swimmer at (p, z): within kCurrentRadiusYd of kCurrentSpot in the plane and under the
+    // surface (R-1 Q6 A, RF-1 Q1 B: the Fathom Stone, the take-off and the dive landing are outside).
     constexpr bool InCurrent(Vec2 p, float z)
     {
         return Dist2dSq(p.x, p.y, kCurrentSpot.x, kCurrentSpot.y) <= Tune::kCurrentRadiusYd * Tune::kCurrentRadiusYd

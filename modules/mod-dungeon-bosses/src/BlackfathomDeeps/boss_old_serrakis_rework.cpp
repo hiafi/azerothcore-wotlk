@@ -24,9 +24,9 @@
  *                second, not dispellable); each bleed draws two Frenzied Threshfins (5,000) that chase the bleeder and
  *                ignore threat; the boss emote at most once every 30 s.
  *   The breath   while he lives (out of combat too) every player in the pool's water box keeps the pool's water
- *                breathing aura; at his death a helper at the dive's foot keeps it for 60 s more and throws every
+ *                breathing aura; at his death a helper beside the dive's foot keeps it for 60 s more and throws every
  *                swimmer within 4 yd up onto the walkway by the Fathom Stone (Baron's Spat Back fling, pets along;
- *                the Stone and the dive under its take-off stay clear, R-1 Q6 A).
+ *                the Stone, the take-off and the dive landing stay clear, R-1 Q6 A and RF-1 Q1 B).
  *
  * Rule 108: no marker is drawn on the pool floor until V's smoke answer (Tune::kDrawPoolMarkers false): every shape is
  * NoTelegraph, the bots read the registry all the same. Boss data: kill order Frenzied Threshfin (2), then him; no
@@ -210,8 +210,9 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 301948 the current (at his death, 60 s): the pool's breath for 60 s more, and every swimmer within 4 yd of the
-// dive's foot is thrown up onto the walkway (Baron's Spat Back fling; the pets follow). DC event 8 stays the fallback.
+// 301948 the current (at his death, 60 s): the pool's breath for 60 s more, and every swimmer within 4 yd of its spot
+// beside the dive's foot (off the dive line) is thrown up onto the walkway (Baron's Spat Back fling; the pets follow).
+// DC event 8 stays the fallback.
 // ---------------------------------------------------------------------------------------------------------------------
 struct npc_bfd_serrakis_current_rework : public ScriptedAI
 {
@@ -259,7 +260,7 @@ private:
             if (!player || !player->IsAlive() || player->IsGameMaster())
                 continue;
             if (!InCurrent(Vec2{ player->GetPositionX(), player->GetPositionY() }, player->GetPositionZ()))
-                continue;       // R-1 Q6 A: the Fathom Stone and the dive stay clear
+                continue;       // R-1 Q6 A, RF-1 Q1 B: the Stone, the take-off and the landing stay clear
             auto it = _flungAt.find(player->GetGUID());
             if (it != _flungAt.end() && _clock < it->second + Tune::kFlingRepeatMs)
                 continue;
@@ -997,7 +998,7 @@ struct boss_old_serrakis_rework : public BossAI
         _breathDiff = 0;
     }
 
-    // The helper at the dive's foot: 60 s of breath and the current up (despawns on its own).
+    // The helper beside the dive's foot: 60 s of breath and the current up (despawns on its own).
     bool SummonCurrent(char const* why)
     {
         TempSummon* current = me->SummonCreature(NPC_SERRAKIS_CURRENT, kCurrentSpot.x, kCurrentSpot.y,
@@ -1320,8 +1321,8 @@ namespace
             handler->SendErrorMessage("{}", "The current's helper did not stand up.");
             return false;
         }
-        handler->PSendSysMessage("{}", "Old Serra'kis: the current stands at the dive's foot for 60 s (breath and "
-            "the throw up to the walkway).");
+        handler->PSendSysMessage("{}", "Old Serra'kis: the current stands beside the dive's foot for 60 s (breath "
+            "and the throw up to the walkway).");
         return true;
     }
 

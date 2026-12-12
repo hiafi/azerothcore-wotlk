@@ -262,13 +262,16 @@ namespace
             for (std::size_t j = i + 1; j < kWalkwayDrySpots.size(); ++j)
                 CHECK(std::hypot(kWalkwayDrySpots[i].x - kWalkwayDrySpots[j].x,
                     kWalkwayDrySpots[i].y - kWalkwayDrySpots[j].y) >= Tune::kFlingSpacingYd - 0.01f);
-        // The current's foot is the user's floor point (-783.956, -70.516), 1.5 to 3 yd over its floor (-44.5).
-        CHECK(Near(kCurrentSpot.x, -783.956f) && Near(kCurrentSpot.y, -70.516f));
-        CHECK(kCurrentSpot.z > -44.509f && kCurrentSpot.z < -44.509f + 3.f);
+        // The landing is the user's floor point (DC's DIVE_ENTRY xy); the current stands beside it (RF-1 Q1 B), within
+        // 10 yd, 1.5 to 3 yd over the landing's floor (-44.5).
+        CHECK(Near(kDiveLanding.x, -783.956f) && Near(kDiveLanding.y, -70.516f) && Near(kDiveLanding.z, -44.509f));
+        float const off = std::hypot(kCurrentSpot.x - kDiveLanding.x, kCurrentSpot.y - kDiveLanding.y);
+        CHECK(off >= Tune::kCurrentRadiusYd + Tune::kStoneClearYd && off <= 10.f);
+        CHECK(kCurrentSpot.z > kDiveLanding.z && kCurrentSpot.z < kDiveLanding.z + 3.f);
     }
 
-    // R-1 Q6 A (R-1-C m1): the current throws a swimmer at the dive's foot, never one by the Fathom Stone (on the floor
-    // 7.2 yd off) or diving under its take-off.
+    // R-1 Q6 A (R-1-C m1), RF-1 Q1 B (RF-m2): the current throws a swimmer beside the dive's foot, never one by the
+    // Fathom Stone, at the take-off, on the dive line or at the landing (each at least kStoneClearYd outside).
     void TestCurrentClear()
     {
         float const surface = R::kForgottenPoolSurfaceZ;
@@ -280,13 +283,36 @@ namespace
         // The Stone and a swimmer beside it (kStoneClearYd round it) and the dive under the take-off.
         CHECK(!InCurrent(R::kFathomStone.XY(), R::kFathomStone.z));
         CHECK(!InCurrent(R::kFathomWalkway.XY(), surface - 1.f));
-        Vec2 const stone = R::kFathomStone.XY();
-        float const dx = kCurrentSpot.x - stone.x;
-        float const dy = kCurrentSpot.y - stone.y;
-        float const d = std::hypot(dx, dy);
-        CHECK(d > 7.f && d < 7.5f);
-        for (float r = 0.f; r <= Tune::kStoneClearYd; r += 0.5f)
-            CHECK(!InCurrent(Vec2{ stone.x + dx / d * r, stone.y + dy / d * r }, R::kFathomStone.z));
+        float const reach = Tune::kCurrentRadiusYd + Tune::kStoneClearYd;
+        auto clearOf = [&](Vec2 p) { return std::hypot(kCurrentSpot.x - p.x, kCurrentSpot.y - p.y) >= reach; };
+        CHECK(clearOf(R::kFathomStone.XY()) && clearOf(R::kFathomWalkway.XY()) && clearOf(kDiveLanding.XY()));
+        // Every point kStoneClearYd round the Stone, the take-off and the landing, at every depth.
+        for (Vec2 const c : { R::kFathomStone.XY(), R::kFathomWalkway.XY(), kDiveLanding.XY() })
+            for (int deg = 0; deg < 360; deg += 15)
+                for (float r = 0.f; r <= Tune::kStoneClearYd; r += 0.5f)
+                    for (float z = kDiveLanding.z; z < surface; z += 2.f)
+                    {
+                        float const a = float(deg) * 3.14159265f / 180.f;
+                        CHECK(!InCurrent(Vec2{ c.x + r * std::cos(a), c.y + r * std::sin(a) }, z));
+                    }
+        // RF-m2: the user's dive (take-off straight down to the landing, then the landing's column up to the
+        // surface: DC's DIVE_ENTRY) never enters it, nor the first 12 yd of the swim on to him (DC's DIVE_FLOOR_2).
+        CHECK(!InCurrent(kDiveLanding.XY(), kDiveLanding.z) && !InCurrent(kDiveLanding.XY(), -33.f));
+        for (float t = 0.f; t <= 1.f; t += 0.05f)
+        {
+            Vec2 const dive{ R::kFathomWalkway.x + (kDiveLanding.x - R::kFathomWalkway.x) * t,
+                R::kFathomWalkway.y + (kDiveLanding.y - R::kFathomWalkway.y) * t };
+            CHECK(!InCurrent(dive, surface - 1.f - t * (surface - 1.f - kDiveLanding.z)));
+            CHECK(clearOf(dive));
+        }
+        float const legX = -803.39f - kDiveLanding.x;
+        float const legY = -110.30f - kDiveLanding.y;
+        float const leg = std::hypot(legX, legY);
+        for (float s = 0.f; s <= 12.f; s += 0.5f)
+            CHECK(!InCurrent(Vec2{ kDiveLanding.x + legX / leg * s, kDiveLanding.y + legY / leg * s },
+                kDiveLanding.z + 1.5f));
+        // The old spot (the landing itself) is the RF-m2 bug: it held the landing.
+        CHECK(!(Near(kCurrentSpot.x, kDiveLanding.x) && Near(kCurrentSpot.y, kDiveLanding.y)));
         // The walkway landings stay out of it whatever the radius.
         for (Point3 const& spot : kWalkwayDrySpots)
             CHECK(!InCurrent(spot.XY(), surface - 1.f));
