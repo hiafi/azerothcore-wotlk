@@ -16,7 +16,7 @@ src/BlackfathomDeeps/BlackfathomDeepsRework.h); AkumaiLogic.h names the same ids
   (DISPLAY_POOL_DISC 90830) at disc_scale(3), shrunk a step a wash on heroic and swapped to the void disc 90927 when
   dark (the script). A helper nobody targets (KIT_HELPER, no heroic template).
 - 301951 Corrosive Globule: an add a stack washed, at the pool's rim, going for its washer
-  (npc_corrosive_globule_rework: slow, melee). 300 health on normal (warrior 24 x 0.4609); the script sets 3,000 on
+  (npc_corrosive_globule_rework: slow, melee). 300 health on normal (warrior 24 x 0.4609); the script sets 1,500 on
   heroic whatever the template (the heroic copy comes from WP-H's extra=: difficulty_entry_1 once predicted or
   minted).
 - 301954 Corrosive Puddle: heroic: the Spit puddle's stalker (the invisible stalker skin, the goo State aura 221431).
@@ -124,7 +124,7 @@ NPC_CORROSIVE_GLOBULE = 301951
 NPC_SPIT_PUDDLE = 301954
 LEVEL = 24
 POOL_RADIUS = 3.0                   # AkumaiLogic.h Tune::kPoolRadiusYd (the spec's 5 overlaps two GPS pools)
-GLOBULE_HEALTH = 300                # normal; the script sets heroic 3,000
+GLOBULE_HEALTH = 300                # normal; the script sets heroic 1,500
 GLOBULE_BASE_HEALTH = 651           # creature_classlevelstats warrior 24 basehp0 (SELECT 2026-12-11)
 GLOBULE_HEALTH_MODIFIER = 0.4609    # ceil(651 x 0.4609) = 301 (at least 300, within 5)
 GLOBULE_SPEED = 0.6                 # a slow add: 0.6 of the walk and run speeds

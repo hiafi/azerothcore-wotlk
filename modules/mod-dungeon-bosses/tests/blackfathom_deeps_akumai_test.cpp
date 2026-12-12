@@ -122,7 +122,7 @@ namespace
         CHECK(n.cloudEveryMs == 30000 && h.cloudEveryMs == 30000);
         CHECK(n.poolWashes == 0 && h.poolWashes == 8);
         CHECK(!n.globulesBurst && h.globulesBurst);
-        CHECK(n.globuleHealth == 300 && h.globuleHealth == 3000);
+        CHECK(n.globuleHealth == 300 && h.globuleHealth == 1500);
         CHECK(h.globuleBurstMs == 10000 && Near(h.burstPct, 20.f));
         CHECK(h.puddleLifeMs == 20000 && Near(h.puddlePct, 2.f));
         // Value order: heroic at or above normal on every value (a faster cadence is a smaller period).
@@ -256,7 +256,7 @@ namespace
         CHECK(Rule20::kCloudCasts == 3 && Rule20::kCloudStacks == 15);
         CHECK(Rule20::kBiteStacks == 12);
         CHECK(Rule20::kUnavoidableStacks == 27 && Rule20::kUnavoidableStacks <= Rule20::kWater);
-        CHECK(Rule20::kGlobuleSeconds == 45 && Rule20::kKillWithGlobulesS == 146);
+        CHECK(Rule20::kGlobuleSeconds == 22 && Rule20::kKillWithGlobulesS == 123);
     }
 
     void TestD8Source()

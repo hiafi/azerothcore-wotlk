@@ -134,7 +134,7 @@ namespace Gelihast
     namespace Health
     {
         inline constexpr BlackfathomDeepsRework::NH<std::uint32_t> kOracle{ 1500, 9000 };
-        inline constexpr BlackfathomDeepsRework::NH<std::uint32_t> kMuckdweller{ 250, 2500 };
+        inline constexpr BlackfathomDeepsRework::NH<std::uint32_t> kMuckdweller{ 250, 1500 };
         inline constexpr BlackfathomDeepsRework::NH<std::uint32_t> kNet{ 300, 1250 };
         inline constexpr std::uint32_t kPufferCarrier = 4000;      // heroic only
     }

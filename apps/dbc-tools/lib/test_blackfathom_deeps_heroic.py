@@ -98,16 +98,16 @@ BOSSES = {
     4831: ("kSarevess", 205_000),
     6243: ("kGelihast", 200_000),
     12902: ("kLorgus", 318_000),
-    4832: ("kKelris", 200_000),   # user 2026-12-11: about 200,000 (the header's spec value is 340,000 until D6 follows)
+    4832: ("kKelris", 200_000),   # user 2026-12-11: about 200,000 (the header agrees since BFD-T-2)
     4830: ("kSerrakis", 297_000),
     4829: ("kAkumai", 180_000),
 }
-# The 2026-12-11 boss-wave rulings that lower a number the boss Logic headers still carry: entry -> (the header file,
-# the constant, the value the header held when the ruling came). A header already on the ruled value is fine too.
+# The 2026-12-11 boss-wave rulings that lowered a number in the boss Logic headers: entry -> (the header file, the
+# constant, the ruled value). The headers follow since BFD-T-2, so the header must hold exactly the ruled value.
 RULED_BELOW_HEADER = {
-    4832: ("BlackfathomDeepsRework.h", "kKelris", 340_000),
-    301935: ("GelihastLogic.h", "kMuckdweller", 2_500),
-    301951: ("AkumaiLogic.h", "kGlobuleHealth", 3_000),
+    4832: ("BlackfathomDeepsRework.h", "kKelris", 200_000),
+    301935: ("GelihastLogic.h", "kMuckdweller", 1_500),
+    301951: ("AkumaiLogic.h", "kGlobuleHealth", 1_500),
 }
 LORGUS = 12902
 LORGUS_RANK = 3  # the user's ruling: rank boss (CREATURE_ELITE_WORLDBOSS)

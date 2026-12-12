@@ -159,7 +159,7 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
         self.assertEqual(self.spells[221183].duration_ms, 6000)
         self.assertEqual(self.spells[221181].duration_ms, 1500)
         self.assertEqual(self.spells[221195].duration_ms, 45000)
-        for name, value in (("kOracle", ("1500", "9000")), ("kMuckdweller", ("250", "2500")),
+        for name, value in (("kOracle", ("1500", "9000")), ("kMuckdweller", ("250", "1500")),
                             ("kNet", ("300", "1250"))):
             self.assertEqual(tuple(_cpp_tune(name).replace(",", "").split()), value, name)
 

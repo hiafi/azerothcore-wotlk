@@ -226,7 +226,7 @@ namespace
         CHECK(Tune::kPufferFuseMs == 2000 && Tune::kPufferBurstYd == 8.f && Tune::kPufferBurstPct == 60.f);
         CHECK(Health::kPufferCarrier == 4000);
         CHECK(Health::kOracle.normal == 1500 && Health::kOracle.heroic == 9000);
-        CHECK(Health::kMuckdweller.normal == 250 && Health::kMuckdweller.heroic == 2500);
+        CHECK(Health::kMuckdweller.normal == 250 && Health::kMuckdweller.heroic == 1500);
         CHECK(Health::kNet.normal == 300 && Health::kNet.heroic == 1250);
 
         CHECK(NextBeat(10000, 10000, 25000) == 35000);

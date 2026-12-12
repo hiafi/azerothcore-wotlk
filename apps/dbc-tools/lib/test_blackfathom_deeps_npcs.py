@@ -68,6 +68,7 @@ BOSSES = {
     4829: ("boss_akumai_rework", "kAkumai", (1, 24)),
 }
 BARON = 12876
+LORGUS = 12902
 
 # The stock SmartAI rows the S0 rev drops (SELECT 2026-12-11: 25 rows); Serra'kis 4830 has none.
 SMART_DROPPED = (12876, 4887, 4831, 6243, 12902, 4832, 4829)
@@ -249,6 +250,11 @@ class BlackfathomDeepsSkeletonTest(unittest.TestCase):
                 self.assertIn(f"{script}.cpp", self.header[self.header.index("kBossFiles"):])
                 if entry == BARON:
                     self.assertEqual((row["minlevel"], row["maxlevel"], row["rank"]), (23, 23, 1))
+                elif entry == LORGUS:
+                    # Q9 B (user 2026-12-11): Lorgus Jett is a boss, rank 3; his level stays the stock one
+                    self.assertEqual(row["rank"], 3)
+                    for column in ("minlevel", "maxlevel"):
+                        self.assertNotIn(column, row)
                 else:
                     for column in ("minlevel", "maxlevel", "rank"):
                         self.assertNotIn(column, row)

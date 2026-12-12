@@ -554,7 +554,7 @@ namespace BlackfathomDeepsRework
         NH<std::uint32_t> constexpr kSarevess{ 44000, 205000 };     // 82.56 on paladin 23
         NH<std::uint32_t> constexpr kGelihast{ 32000, 200000 };     // 49.16 on warrior 24
         NH<std::uint32_t> constexpr kLorgus{ 34400, 318000 };       // 60.25 on paladin 24
-        NH<std::uint32_t> constexpr kKelris{ 40000, 340000 };       // 70.06 on paladin 24
+        NH<std::uint32_t> constexpr kKelris{ 40000, 200000 };       // 70.06 on paladin 24
         NH<std::uint32_t> constexpr kSerrakis{ 39000, 297000 };     // 59.91 on warrior 24
         NH<std::uint32_t> constexpr kAkumai{ 44000, 180000 };       // 67.59 on warrior 24
         std::uint32_t constexpr kTheVoid = 600000;                  // the hard mode pull (D8H sets it)

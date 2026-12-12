@@ -230,10 +230,10 @@ namespace
     void TestRule20()
     {
         CHECK(Rule20::kEffectiveGroupDps == 1776);
-        CHECK(R::Health::kKelris.heroic == 340000);
-        CHECK(Rule20::kHeroicKillMs / 1000 == 191);
-        CHECK(Rule20::kHeroicDreams == 9);
-        CHECK(Rule20::kHeroicLastNightmares == 22);
+        CHECK(R::Health::kKelris.heroic == 200000);
+        CHECK(Rule20::kHeroicKillMs / 1000 == 112);
+        CHECK(Rule20::kHeroicDreams == 6);
+        CHECK(Rule20::kHeroicLastNightmares == 16);
         CHECK(Rule20::kHeroicLastNightmares <= Tune::kNightmareCeiling);
     }
 

@@ -247,7 +247,7 @@ namespace Akumai
         inline constexpr NH<std::uint32_t> kTankWashAt{ 3, 5 };
 
         // Corrosive Globules: one a stack washed, at the pool's rim, going for the washer.
-        inline constexpr NH<std::uint32_t> kGlobuleHealth{ 300, 3000 };
+        inline constexpr NH<std::uint32_t> kGlobuleHealth{ 300, 1500 };
         inline constexpr std::uint32_t kGlobuleSwellMs = 7000;      // heroic: it swells from here
         inline constexpr std::uint32_t kGlobuleBurstMs = 10000;     // heroic: alive this long, it bursts
         inline constexpr float kBurstPct = 20.f;
@@ -518,7 +518,7 @@ namespace Akumai
         inline constexpr std::uint32_t kBiteStacks = kBossKillS / (Tune::kBiteEveryMs.heroic / 1000);
         inline constexpr std::uint32_t kUnavoidableStacks = kCloudStacks + kBiteStacks;
         inline constexpr std::uint32_t kWater = Tune::kPoolWashes * 4;
-        // Every washed stack is a 3,000 globule: the group's extra seconds when all of them are washed.
+        // Every washed stack is a 1,500 globule: the group's extra seconds when all of them are washed.
         inline constexpr std::uint32_t kGlobuleSeconds = kUnavoidableStacks * Tune::kGlobuleHealth.heroic
             / Tune::kEffectiveGroupDps;
         inline constexpr std::uint32_t kKillWithGlobulesS = kBossKillS + kGlobuleSeconds;

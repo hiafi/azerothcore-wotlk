@@ -8,8 +8,9 @@ sides by tests/blackfathom_deeps_lorgus_jett_test.cpp and lib/test_blackfathom_d
 
 - 12902 Lorgus Jett: WP-S0's binding below (boss_binding: the boss script, SmartAI off (the S0 rev drops the stock
   rows), the s3.6 normal HealthModifier, immunity 1977, INSTANCE_BIND with both assist flags, detection 12): paladin
-  24 base 571 x 60.25 = 34,403; the stock DamageModifier 1.7, faction 128 and rank 2 stay. One
-  creature_template_columns call per entry (never declare it twice); D5 adds no column.
+  24 base 571 x 60.25 = 34,403; the stock DamageModifier 1.7 and faction 128 stay; the rank is 3 (boss, user ruling
+  2026-12-11, HANDOFF s10 Q9 B; the heroic row follows through _LORGUS_RANK in world/dungeons/blackfathom_deeps.py).
+  One creature_template_columns call per entry (never declare it twice).
 - 301940 Stormcall Totem: an air totem look (V DISPLAY_STORMCALL_TOTEM, CDI 90879), a totem, level 24, about 600
   health (HealthModifier 0.922 on the warrior base 651; the script sets 600, heroic 6,000), no melee, rooted and
   passive (npc_bfd_stormcall_totem_rework). While Lorgus is shielded each standing one adds a charge every 4 s.
@@ -134,9 +135,11 @@ _ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000      # a finished cast leaves his
 _ATTR4_CANNOT_BE_STOLEN = 0x00000040                # no Spellsteal: the charges are his alone
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000             # Static drops on a map change (the skum.py precedent)
 
+LORGUS_RANK = 3  # CREATURE_ELITE_WORLDBOSS (user 2026-12-11, HANDOFF s10 Q9 B); the heroic row reads the same
+
 # --- the creatures ---------------------------------------------------------------------------------------------------
 
-lorgus_jett_12902 = creature_template_columns(LORGUS_JETT, **boss_binding(LORGUS_JETT))
+lorgus_jett_12902 = creature_template_columns(LORGUS_JETT, **boss_binding(LORGUS_JETT, rank=LORGUS_RANK))
 
 
 def _heroic_column(entry: int) -> dict:

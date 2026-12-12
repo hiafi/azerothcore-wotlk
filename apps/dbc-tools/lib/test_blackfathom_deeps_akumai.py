@@ -255,7 +255,7 @@ class AkumaiDeclarationTest(unittest.TestCase):
         self.assertTrue(normal)
         self.assertGreaterEqual(health, int(normal.group(1)))
         self.assertLessEqual(health, int(normal.group(1)) + 5)
-        self.assertEqual(int(normal.group(2)), 3000)
+        self.assertEqual(int(normal.group(2)), 1500)
         self.assertLess(float(globule["speed_run"]), 1.0)
         self.assertEqual(int(self.models[GLOBULE]["CreatureDisplayID"]), _visual("DISPLAY_ACID_GLOBULE"))
         # The dark pool's display: the script's constant is V's void disc.

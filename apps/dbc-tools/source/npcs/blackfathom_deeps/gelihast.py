@@ -14,7 +14,7 @@ sides by tests/blackfathom_deeps_gelihast_test.cpp and lib/test_blackfathom_deep
   the stock murlocs; 1,500 health (heroic 9,000; the script sets both), stands back about 22 yd and casts (Mending
   Tide, Lightning Bolt). npc_bfd_tribe_oracle_rework.
 - 301935 Tribe Muckdweller: the stock Muckdweller's look (CDI 11293 at 1.75), level 23 normal warrior, 250 health
-  (heroic 2,500), DamageModifier 0.85 (about 28-37 a 2 s swing before armor), Leech Poison.
+  (heroic 1,500), DamageModifier 0.85 (about 28-37 a 2 s swing before armor), Leech Poison.
   npc_bfd_tribe_muckdweller_rework.
 - 301936 Gelihast's Net: the net model (V DISPLAY_NET 90731), level 24, 300 health (heroic 1,250), no melee, no
   regen, rooted (npc_bfd_gelihast_net_rework).

@@ -360,7 +360,7 @@ namespace Kelris
     namespace Rule20
     {
         inline constexpr std::uint32_t kEffectiveGroupDps = 1776;
-        // The kill at full uptime: 340,000 / 1,776 = 191 s.
+        // The kill at full uptime: 200,000 / 1,776 = 112 s.
         inline constexpr std::uint32_t kHeroicKillMs =
             std::uint32_t(std::uint64_t(BlackfathomDeepsRework::Health::kKelris.heroic) * 1000 / kEffectiveGroupDps);
         inline constexpr std::uint32_t kHeroicDreams = DreamsBy(kHeroicKillMs);
