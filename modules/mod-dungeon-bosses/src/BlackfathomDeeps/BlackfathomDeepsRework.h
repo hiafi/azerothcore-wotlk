@@ -173,7 +173,7 @@ namespace BlackfathomDeepsRework
         // New (section 3.3: 301920 to 301969)
         NPC_WAVE_SNAPJAW            = 301920,   // S0: the Snapjaw wave copy (section 7 #17 A)
         NPC_WAVE_CRUSTACEAN         = 301921,   // S0: the Barbed Crustacean wave copy
-        NPC_ENTRANCE_SHAMAN         = 301957,   // Q (S0 reserves the entry)
+        NPC_ENTRANCE_SHAMAN         = 301957,   // Q: Tarug Deepcaller, the entrance quest shaman
     };
 
     // A unit the portal waits for (the stock four less the two repointed entries; summons only, IsSummon kept).

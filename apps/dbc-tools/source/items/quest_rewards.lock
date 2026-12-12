@@ -774,12 +774,16 @@
 6985 10 2 15 22 25 8000 -  # Haggard's Sword -- Str / Crit; green; ilvl 15 kept (target 15); round 8: Warrior gear
 #   Agi->Crit (rulings 32, 38): Agi / Haste -> Str / Crit; FB no stock primary: type Agi (one-handed sword, odd entry)
 #   (was Str / Crit+Haste share 8000)
-6998 25 2 30 6 27 8000 -  # Nimbus Boots -- Spi+SP / Mastery; green; ilvl 25->30
-7000 25 2 30 71 72 8000 -  # Heartwood Girdle -- Spi / CDH; green; ilvl 25->30
-7001 27 3 32 71 75 6000 -  # Gravestone Scepter -- Spi / Mastery+Proc; blue; ilvl 29->32
-7002 27 3 32 71 29 6000 -  # Arctic Buckler -- Spi / Crit+Haste; blue; ilvl 29->32
+6998 25 2 30 71 27 8000 -  # Nimbus Boots -- Spi / Mastery; green; ilvl 25->30; Spell Power drops (Blackfathom Deeps
+#   quests Q)
+7000 25 2 30 23 25 8000 -  # Heartwood Girdle -- Agi / Crit; green; ilvl 25->30; Spi -> Agi (Blackfathom Deeps quests Q)
+7001 27 4 32 71 75 6000 -  # Gravestone Scepter -- Spi / Mastery+Proc; blue->epic; ilvl 32 kept (Blackfathom Deeps
+#   quests Q: the 1200 / 6561 capstone)
+7002 27 4 32 24 29 6000 -  # Arctic Buckler -- Int / Crit+Haste; blue->epic; ilvl 32 kept; Spi -> Int (Blackfathom
+#   Deeps quests Q: the 1200 / 6561 capstone)
 7003 24 2 29 23 26 8000 -  # Beetle Clasps -- Agi / Haste; green; ilvl 27->29
-7004 24 2 29 0 27 0 -  # Prelacy Cape -- - / Mastery; green; ilvl 27->29; no primary (jewelry/cloak)
+7004 24 2 29 24 27 8000 -  # Prelacy Cape -- Int / Mastery; green; ilvl 27->29; gains a primary (Blackfathom Deeps
+#   quests Q)
 7106 30 2 35 9 27 8000 -  # Zodiac Gloves -- Spi+Int+SP / Mastery; green; ilvl 33->35
 7107 30 2 35 22 28 8000 -  # Belt of the Stars -- Str / Vers; green; ilvl 33->35
 7115 11 2 16 22 73 4000 -  # Heirloom Axe -- Str / Proc; green; ilvl 15->16; FB no stock primary: type Str (one-handed
@@ -1373,6 +1377,10 @@
 16793 38 2 43 23 73 8000 -  # Arcmetal Shoulders -- Agi / Proc; green; ilvl 38->43
 16794 38 2 43 12 25 8000 -  # Gripsteel Wristguards -- Str+AP / Crit; green; ilvl 38->43
 16873 38 2 43 8 26 8000 -  # Braidfur Gloves -- Int+Spi+SP / Haste; green; ilvl 38->43
+16886 30 3 35 23 29 6000 -  # Outlaw Sabre -- Agi / Crit+Haste; blue; ilvl 30->35; the attack power Equip spell
+#   is absorbed (Blackfathom Deeps quests Q: 6922; a hand line, the seed left it out with dead quest 909)
+16887 30 3 35 24 30 6000 -  # Witch's Finger -- Int / Crit+Mastery; blue; ilvl 30->35 (Blackfathom Deeps quests
+#   Q: 6922; a hand line, the seed left it out with dead quest 909)
 16889 24 2 29 24 73 8000 -  # Polished Walking Staff -- Int / Proc; green; ilvl 24->29
 16890 24 2 29 12 25 8000 -  # Slatemetal Cutlass -- Str+AP / Crit; green; ilvl 24->29
 16891 21 2 26 23 26 8000 -  # Claystone Shortsword -- Agi / Haste; green; ilvl 21->26; FB no stock primary: type Agi

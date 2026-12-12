@@ -298,6 +298,7 @@ blackfathom_deeps = dungeon(
         creature(301941, "Grounding Totem", "trash", summoned_by=("C++ boss_lorgus_jett_rework (D5): heroic",)),
         creature(301945, "Waking Nightmare", "trash", summoned_by=("C++ boss_kelris_rework (D6)",)),
         creature(301947, "Frenzied Threshfin", "trash", summoned_by=("C++ boss_old_serrakis_rework (D7)",)),
+        creature(301957, "Tarug Deepcaller", "npc", spawns=1),  # Q: the entrance quest shaman (hand spawn 3019570)
         creature(301951, "Corrosive Globule", "trash", summoned_by=("C++ boss_akumai_rework (D8)",)),
         *_HARD_MODE_EXTRA,
     ),

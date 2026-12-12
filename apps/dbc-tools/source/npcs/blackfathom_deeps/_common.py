@@ -23,7 +23,7 @@ creatures 301920-301969, GOs 301580-301589):
   akumai.py                  D8     spells 221420-221479, creatures 301950-301956 (with D8H); S0 bound 4829
   akumai_hard_mode.py        D8H    spells 221480-221539 (The Void; the Twilight Reliquary GO 301580 is the S0 rev's)
   fires_of_akumai.py         S0     creatures 301920-301921 (the fire wave copies, s7 #17 A)
-  Q's file                   Q      the entrance shaman 301957
+  dungeon_quests.py          Q      creature 301957 (the entrance shaman); Morridune 6729's faction and npcflag
   The shared slice 221540-221599 (S0, the instance, Q) and the spare creatures 301958-301969: ask the orchestrator.
   KT-BFD's kit files are lib/dsl and MDB src/Kit (never this package). The gear's `blackfathom_deeps_items`
   reservation (218760-218859, 301370-301374) is source/items/blackfathom_deeps*.py (never edited by the build).
