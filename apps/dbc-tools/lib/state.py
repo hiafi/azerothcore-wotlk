@@ -84,7 +84,9 @@ def read_dbc_cached(path: Path, table: DbcTable) -> list[dict]:
     from several places). The list and its rows are shared: callers must not modify them."""
     if sqlcorpus.active() is None:
         return dbcfile.read_dbc(path, table)
-    key = (str(path), table.name)
+    # Two tables can share a name and file but decode it differently (CHRCLASSES and CHRCLASSES_CLIENT both read
+    # ChrClasses.dbc, one with string columns the other keeps as ints), so the key carries the decode shape too.
+    key = (str(path), table.name, table.fmt, tuple(table.columns), table.read_as_string)
     if key not in _dbc_cache:
         _dbc_cache[key] = dbcfile.read_dbc(path, table)
     return _dbc_cache[key]
