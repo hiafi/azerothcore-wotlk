@@ -20,8 +20,9 @@
  *   SA3 heroic Tornado: two (301931) at the pull and one more every second cycle (no cap in the design; ceiling 8,
  *       logged), roaming floor points within 30 yd of her at 4 yd a second. A 4 yd registry Circle on each (tag 945):
  *       40% Nature, a 1.5 s knock up and Weakened, once per 2 s per player. Each tornado is a fork node.
- *   Bots: the Spread, the lines and the circles are the registry's; the dispel list holds Chilled (normal priority 1,
- *   heroic 2); no interrupt list, no kill order (the rods and tornadoes are not attackable).
+ *   Bots: the Spread, the lines and the circles are the registry's, their spots on the island's floor less its pool
+ *   (SarevessFloorArena, R-1 ruling 3 A; the tornadoes roam the same floor); the dispel list holds Chilled (normal
+ *   priority 1, heroic 2); no interrupt list, no kill order (the rods and tornadoes are not attackable).
  *
  * Every firing logs one INFO line "blackfathom-deeps-build sarevess <mechanic> hp=<pct> t=<s> ..."; `.dbtest bfd
  * sarevess info|state|arrows|fork|tornado` fires one on demand.
@@ -80,13 +81,19 @@ namespace
     constexpr DungeonKit::BarSpec kForkBar{ .spell = SPELL_SA_FORK_CAST, .tag = TAG_SA_FORK_BAR,
         .name = "forked-lightning" };
 
-    // The rod's floor under a landing: the map height when it is near the player (not a fall or the lake's bed), else
-    // the player's own height (the water's surface).
+    // The rod's floor under a landing (RodZ, R-1-A n-1): the ground under the player, a tossed one too (up to 8 yd
+    // below); a swimmer's own height (the water's surface, never the pool's or the lake's bed).
     float LandingZ(Player const* p)
     {
         float const z = p->GetPositionZ();
         float const ground = p->GetMapHeight(p->GetPositionX(), p->GetPositionY(), z + 2.f);
-        return ground > INVALID_HEIGHT && std::fabs(ground - z) < 4.f ? ground : z;
+        return RodZ(z, ground, ground > INVALID_HEIGHT, p->IsInWater());
+    }
+
+    // The bots' hard bounds on every shape of hers (R-1-A m-1, R-1 ruling 3 A): the island's floor less its pool.
+    BossMechanics::SpotBounds IslandFloorBounds()
+    {
+        return BoundsOf(SarevessFloorArena());
     }
 }
 
@@ -94,7 +101,7 @@ struct boss_lady_sarevess_rework : public BossAI
 {
     explicit boss_lady_sarevess_rework(Creature* creature)
         : BossAI(creature, SLOT_SAREVESS), _arena(ArenaFor(SLOT_SAREVESS), LeashOptions(kKey)),
-        _room(ArenaFor(SLOT_SAREVESS))
+        _room(SarevessFloorArena())
     {
     }
 
@@ -282,7 +289,7 @@ struct boss_lady_sarevess_rework : public BossAI
         if (ref.IsValid())
         {
             ref.Targets(targets).Damage(burst).TankDamage(burst).Spell(SPELL_SA_BURST).Rider(ChilledSpell())
-                .Weakened().Within(FloorBounds(SLOT_SAREVESS)).Tag(TAG_SA_ARROWS);
+                .Weakened().Within(IslandFloorBounds()).Tag(TAG_SA_ARROWS);
             _spread = ref.Handle();
         }
         _landDue = _fightMs + Tune::kMarkMs;
@@ -405,7 +412,7 @@ struct boss_lady_sarevess_rework : public BossAI
                 continue;
             }
             ref.Damage(pct).TankDamage(pct).Spell(SPELL_SA_FORK_LINE).Rider(SPELL_SA_STRUCK).Weakened()
-                .Eligible(notStruck).Within(FloorBounds(SLOT_SAREVESS))
+                .Eligible(notStruck).Within(IslandFloorBounds())
                 .Tag(link ? TAG_SA_LINK : (_heroic ? TAG_SA_FORK_H : TAG_SA_FORK));
             if (link)
                 ref.LiveLength();
@@ -480,7 +487,7 @@ struct boss_lady_sarevess_rework : public BossAI
         {
             ref.Persistent(Ms(Tune::kTornadoLifeMs), Ms(Tune::kTornadoTickMs)).Damage(Tune::kTornadoPct)
                 .TankDamage(Tune::kTornadoPct).Spell(SPELL_SA_TORNADO_HIT).Rider(SPELL_SA_TORNADO_TOSS).Weakened()
-                .Eligible(notTossed).Within(FloorBounds(SLOT_SAREVESS)).Tag(TAG_SA_TORNADO);
+                .Eligible(notTossed).Within(IslandFloorBounds()).Tag(TAG_SA_TORNADO);
             _tornadoZones[t->GetGUID()] = ref.Handle();
         }
         _roamAt[t->GetGUID()] = _fightMs + Tune::kTornadoWarnMs;
@@ -668,7 +675,7 @@ private:
     }
 
     DungeonKit::ArenaGuard _arena;
-    DungeonKit::Arena const _room;                  // the tornadoes' floor (ArenaFor(SLOT_SAREVESS))
+    DungeonKit::Arena const _room;                  // the tornadoes' floor (SarevessFloorArena: no pool)
     BlackfathomDeepsShared::SummonSet _rods;        // W15
     BlackfathomDeepsShared::SummonSet _tornadoes;   // W15
     DungeonKit::BarLatch _bars{ kLogDungeon, kKey };

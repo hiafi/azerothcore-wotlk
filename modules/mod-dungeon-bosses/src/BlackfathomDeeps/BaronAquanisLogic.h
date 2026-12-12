@@ -262,6 +262,33 @@ namespace BaronAquanis
 
     constexpr bool ValidRock(std::uint8_t rock) { return rock < ROCK_COUNT; }
 
+    // ----------------------------------------------------------------------------------------------------------------
+    // The fight's arena (R-1-A M-2, R-1 ruling 2 A): the spec's "reset when no living player is on a rock or in the
+    // pool". The rocks (their boxes, from the water's surface up past a hop's arc) and the pool's water (S0's pool
+    // plane, from the floor up to just over the surface); the shore round the pool (comp 0: the DC take-off, the
+    // pocket top, the far corner, all at z -57.0 or higher [navmesh]) is neither, so a group that stands only there for
+    // the leash's 10 s resets him (no Swell or Surge covers the shore). His own leash keeps S0's box (ArenaFor): he
+    // hovers over the water between the rocks, above the surface and off every rock.
+    // ----------------------------------------------------------------------------------------------------------------
+    inline constexpr float kArenaWaterTopZ = BlackfathomDeepsRework::kFirstPoolSurfaceZ + 0.5f;  // -57.6
+    inline constexpr float kArenaRockTopZ = -45.f;      // a hop's arc over the highest top (-51.7 + 1.6), with room
+    inline constexpr float kArenaPoolFloorZ = -74.5f;   // S0's box: the pool floor comp 43 reaches -72.5
+    inline constexpr std::array<BlackfathomDeepsRework::Vec2, 4> kPoolPlane{ {
+        { -364.f, -40.f }, { -270.f, -40.f }, { -270.f, 77.f }, { -364.f, 77.f } } };     // S0's BaronArena() plane
+    static_assert(kArenaWaterTopZ < -57.f, "the shore's lowest edge (-57.0) stays out of the water region");
+    static_assert(kArenaWaterTopZ <= Tune::kRockZMin, "the rock columns start where the water ends");
+
+    inline BlackfathomDeepsRework::Arena BaronFightArena()
+    {
+        using BlackfathomDeepsRework::ArenaRegion;
+        BlackfathomDeepsRework::Arena arena;
+        for (RockDef const& def : kRocks)
+            arena.Add(ArenaRegion::Polygon({ { def.box.minX, def.box.minY }, { def.box.maxX, def.box.minY },
+                { def.box.maxX, def.box.maxY }, { def.box.minX, def.box.maxY } }, kArenaWaterTopZ, kArenaRockTopZ));
+        arena.Add(ArenaRegion::Polygon({ kPoolPlane.begin(), kPoolPlane.end() }, kArenaPoolFloorZ, kArenaWaterTopZ));
+        return arena;
+    }
+
     // The rock a body stands on (its box and the rocks' z band), else ROCK_NONE (in the water, in the air between).
     constexpr std::uint8_t RockAt(float x, float y, float z)
     {
@@ -356,6 +383,31 @@ namespace BaronAquanis
         for (std::uint8_t r = 0; r < ROCK_COUNT; ++r)
             hit[r] = heroic ? r != dry : r == group;
         return hit;
+    }
+
+    // The floods that stay up while a Surge bar casts (R-1-A M-1, R-1 ruling 1 A): none. Every held flood lifts as the
+    // bar starts, so the way to the calm rock never crosses a flooded rock (heroic floods hold until a Swell lands, and
+    // after two Swells the middle rock can be flooded between the group's end and the far end). The Surge's Zones on
+    // the other rocks are the bar's punishment; the next Swell floods again as built. On normal no flood is up at a
+    // Surge (a flood is gone before the next slot, Tune's static_assert), so this only changes heroic.
+    constexpr std::array<bool, ROCK_COUNT> FloodsDuringSurge(std::array<bool, ROCK_COUNT> const& /*flooded*/,
+        std::uint8_t /*calm*/)
+    {
+        return { { false, false, false } };
+    }
+
+    // The calm rock is reachable from `from` by hops (the rocks are a line) with no flooded rock to cross between
+    // them: `from` itself is where the group stands and `calm` is lifted, so only the rocks strictly between count.
+    constexpr bool CalmReachable(std::array<bool, ROCK_COUNT> const& flooded, std::uint8_t from, std::uint8_t calm)
+    {
+        if (!ValidRock(from) || !ValidRock(calm))
+            return true;    // nobody on a rock: they come from the water (Spat Back lands them on the calm rock)
+        std::uint8_t const lo = std::min(from, calm);
+        std::uint8_t const hi = std::max(from, calm);
+        for (std::uint8_t r = lo + 1; r < hi; ++r)
+            if (flooded[r])
+                return false;
+        return true;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

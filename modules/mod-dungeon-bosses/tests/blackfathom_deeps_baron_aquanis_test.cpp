@@ -76,7 +76,10 @@ namespace
             "BlackfathomDeepsRework::kInstanceScriptName)")
             != std::string::npos);
         CHECK(text.find("BlackfathomDeepsTest::RegisterBoss(kKey") != std::string::npos);
-        CHECK(text.find("_arena(ArenaFor(SLOT_BARON), LeashOptions(kKey))") != std::string::npos);
+        // S0's leash, on the fight's own arena (F-1c, R-1-A M-2): the rocks and the water; his leash keeps S0's box.
+        CHECK(text.find("_arena(BaronFightArena(), BaronLeash())") != std::string::npos);
+        CHECK(text.find("DungeonKit::ArenaGuardOptions options = LeashOptions(kKey);") != std::string::npos);
+        CHECK(text.find("options.bossLeashArena = ArenaFor(SLOT_BARON);") != std::string::npos);
         CHECK(text.find("OnBossPull(me, kKey") != std::string::npos);
         CHECK(text.find("void AddSC_boss_baron_aquanis_rework()") != std::string::npos);
     }
@@ -320,6 +323,140 @@ namespace
         CHECK(text.find("p->RemoveAurasDueToSpell(SPELL_WATERLOGGED);") != std::string::npos);
         CHECK(text.find("p->RemoveAurasDueToSpell(SPELL_FROSTBOLT_SLOW_HEROIC);") != std::string::npos);
     }
+
+    // ---- F-1c (R-1-A) ----------------------------------------------------------------------------------------------
+
+    // M-1 (R-1 ruling 1 A): a heroic run of Swells and Surges with the floods held between Swells. Before the fix the
+    // Surge lifted only the calm rock, and after two Swells the middle rock could stand flooded between the group's end
+    // and the far end (the calm rock); now every held flood lifts for the bar, so the calm rock is always reachable.
+    void TestSurgeFloods()
+    {
+        using Flags = std::array<bool, ROCK_COUNT>;
+        Flags const all{ { true, true, true } };
+        Flags const kept = FloodsDuringSurge(all, ROCK_BIG);
+        CHECK(!kept[0] && !kept[1] && !kept[2]);
+        CHECK(!CalmReachable(Flags{ { false, true, false } }, ROCK_RIDGE, ROCK_BIG));
+        CHECK(CalmReachable(Flags{ { true, false, true } }, ROCK_RIDGE, ROCK_BIG));     // ends: start and lifted calm
+        CHECK(CalmReachable(Flags{ { false, true, false } }, ROCK_RIDGE, ROCK_SMALL));
+        CHECK(CalmReachable(all, ROCK_NONE, ROCK_BIG));
+
+        // Every heroic run of 12 slots (8 Swells, 4 Surges), every start rock, every dry-rock roll (low or high).
+        std::uint32_t oldBlocked = 0;
+        std::uint32_t newBlocked = 0;
+        std::uint32_t surges = 0;
+        for (std::uint8_t start = 0; start < ROCK_COUNT; ++start)
+            for (std::uint32_t mask = 0; mask < 256; ++mask)
+            {
+                for (bool fixed : { false, true })
+                {
+                    Flags flooded{ { false, false, false } };
+                    std::uint8_t group = start;
+                    std::uint8_t lastDry = ROCK_NONE;
+                    std::uint32_t swell = 0;
+                    for (std::uint32_t slot = 0; slot < 12; ++slot)
+                    {
+                        if (KindOfSlot(slot) == SlotKind::Swell)
+                        {
+                            float const roll = (mask >> (swell++ % 8)) & 1u ? 0.99f : 0.f;
+                            std::uint8_t const dry = HeroicDryRock(group, lastDry, roll);
+                            flooded[dry] = false;       // lifted as the Swell is marked
+                            Flags const hit = SwellRocks(true, group, dry);
+                            for (std::uint8_t r = 0; r < ROCK_COUNT; ++r)
+                                flooded[r] = flooded[r] || hit[r];      // heroic: held until lifted
+                            group = dry;                // the group hops to the neighbor dry rock
+                            lastDry = dry;
+                            continue;
+                        }
+                        std::uint8_t const calm = CalmRock(true, group, 0.5f);
+                        if (fixed)
+                            flooded = FloodsDuringSurge(flooded, calm);
+                        else
+                            flooded[calm] = false;      // the old rule: the calm rock only
+                        bool const ok = CalmReachable(flooded, group, calm);
+                        if (fixed)
+                        {
+                            newBlocked += ok ? 0 : 1;
+                            ++surges;
+                        }
+                        else
+                            oldBlocked += ok ? 0 : 1;
+                        group = calm;
+                        lastDry = calm;
+                    }
+                }
+            }
+        CHECK(surges == 3u * 256u * 4u);
+        CHECK(oldBlocked > 0);      // the review's sequence: the old rule forced a flooded crossing
+        CHECK(newBlocked == 0);
+
+        // The script lifts through the rule, at the bar's start, before the Stack is registered.
+        std::string const text = ReadFile(SourceDir() / "boss_baron_aquanis_rework.cpp");
+        std::size_t const start = text.find("void StartSurge()");
+        std::size_t const rule = text.find("FloodsDuringSurge(FloodedRocks(), _calm)", start);
+        std::size_t const stack = text.find("Mechanic::Stack(me, RockShape(_calm)", start);
+        CHECK(start != std::string::npos && rule != std::string::npos && stack != std::string::npos);
+        CHECK(rule < stack);
+        CHECK(text.find("Lift(_calm, \"calm\");") == std::string::npos);
+    }
+
+    // M-2 (R-1 ruling 2 A): the fight's arena is the rocks and the pool's water; the shore is outside, so a group that
+    // stands only on the shore resets him (the leash's 10 s); his own leash keeps S0's box.
+    void TestFightArena()
+    {
+        R::Arena const arena = BaronFightArena();
+        auto in = [&arena](float x, float y, float z) { return arena.Contains(R::Vec2{ x, y }, z); };
+        // The shore (NAVMESH 5.1 and the DC chain): the take-off, the pocket top, the far corner, the shore by the big
+        // and the small island, two waterline points at -57.0 (the shore's lowest top layer inside S0's box).
+        CHECK(!in(-360.27f, 34.96f, -53.09f));
+        CHECK(R::ArenaFor(R::SLOT_BARON).Contains(R::Vec2{ -360.27f, 34.96f }, -53.09f));     // the bug: S0's box
+        CHECK(R::ArenaFor(R::SLOT_BARON).Contains(R::Vec2{ -314.77f, 68.71f }, -53.57f));     // held the shore
+        CHECK(!in(-358.1f, 32.8f, -54.9f));
+        CHECK(!in(-314.77f, 68.71f, -53.57f));
+        CHECK(!in(-316.3f, 67.5f, -53.8f));
+        CHECK(!in(-355.2f, 62.4f, -56.0f));
+        CHECK(!in(-364.f, 14.f, -57.0f));
+        CHECK(!in(-284.f, 17.f, -57.0f));
+        // Every rock's center and dry spots, a hop's apex, the hop captures (BM-B1's links).
+        for (RockDef const& def : kRocks)
+        {
+            CHECK(in(def.center.x, def.center.y, def.center.z));
+            CHECK(in(def.center.x, def.center.y, R::kBaronRockTopZ + 1.6f));
+            for (R::Point3 const& p : def.dry)
+                CHECK(in(p.x, p.y, p.z));
+            // A washed player swims under the surface at his wash point.
+            for (R::Point3 const& w : def.wash)
+                CHECK(in(w.x, w.y, w.z - 1.f));
+        }
+        CHECK(in(-337.728f, 42.625f, -53.128f) && in(-337.459f, 42.760f, -53.128f));
+        CHECK(in(-335.207f, 49.034f, -53.128f) && in(-329.717f, 49.536f, -53.128f));
+        CHECK(in(-323.251f, 49.448f, -53.128f) && in(-323.719f, 49.042f, -53.128f));
+        // The water: a swimmer at the surface beside him, the pool floor.
+        CHECK(in(R::kBaronSpot.x, R::kBaronSpot.y, R::kFirstPoolSurfaceZ - 0.5f));
+        CHECK(in(-330.f, 0.f, -70.f));
+        CHECK(in(-330.f, 0.f, R::kFirstPoolFloorZ));
+        // Off the room: below the floor, high over the rocks.
+        CHECK(!in(-330.f, 0.f, -76.f));
+        CHECK(!in(kRocks[ROCK_BIG].center.x, kRocks[ROCK_BIG].center.y, -40.f));
+        // He hovers off every rock over the surface: outside the fight's arena, inside his own leash (S0's box).
+        CHECK(!in(R::kBaronSpot.x, R::kBaronSpot.y, R::kBaronSpot.z));
+        CHECK(R::ArenaFor(R::SLOT_BARON).Contains(R::Vec2{ R::kBaronSpot.x, R::kBaronSpot.y }, R::kBaronSpot.z));
+        // The plane is S0's box (the water box Spat Back watches is the same plane).
+        std::string const text = ReadFile(SourceDir() / "boss_baron_aquanis_rework.cpp");
+        CHECK(text.find("WaterBox::Polygon({ { -364.f, -40.f }, { -270.f, -40.f }, { -270.f, 77.f },")
+            != std::string::npos);
+        CHECK(Near(kPoolPlane[0].x, -364.0) && Near(kPoolPlane[2].x, -270.0) && Near(kPoolPlane[2].y, 77.0));
+    }
+
+    // m-2: the shared Fling lands a pet 2 yd past its owner's landing, away from the take-off (the water for Baron),
+    // not back toward it.
+    void TestFlingPetSide()
+    {
+        std::string const text = ReadFile(SourceDir() / "BlackfathomDeepsShared.cpp");
+        CHECK(text.find("std::atan2(spot.y - player->GetPositionY(), spot.x - player->GetPositionX())")
+            != std::string::npos);
+        CHECK(text.find("std::atan2(player->GetPositionY() - spot.y, player->GetPositionX() - spot.x)")
+            == std::string::npos);
+    }
 }
 
 int main()
@@ -335,5 +472,8 @@ int main()
     TestSchedule();
     TestFlingAndWaterlogged();
     TestScriptSource();
+    TestSurgeFloods();
+    TestFightArena();
+    TestFlingPetSide();
     return Report("blackfathom_deeps_baron_aquanis_test");
 }

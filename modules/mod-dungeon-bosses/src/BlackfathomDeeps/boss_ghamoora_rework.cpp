@@ -797,8 +797,9 @@ private:
 
     void Track(MechanicHandle handle)
     {
+        PruneTracked(_live, _now);      // R-1-A n-3: ended mechanics leave the list
         if (handle)
-            _live.push_back(handle);
+            _live.push_back({ handle, _now });
     }
 
     // RB-1: everything of the pull in one place: the bar, the jet and its stalker, the registry handles, the orbs and
@@ -816,8 +817,8 @@ private:
         if (_shell)
             Mechanic::Cancel(me, _shell);
         _shell = {};
-        for (MechanicHandle const& handle : _live)
-            Mechanic::Cancel(me, handle);
+        for (Tracked<MechanicHandle> const& tracked : _live)
+            Mechanic::Cancel(me, tracked.handle);
         _live.clear();
         _orbs.Clear(me);
         _orbRecs.clear();
@@ -865,7 +866,7 @@ private:
     DungeonKit::TurningLights _jet;
     BlackfathomDeepsShared::SummonSet _helpers;
     std::vector<OrbRec> _orbRecs;
-    std::vector<MechanicHandle> _live;
+    std::vector<Tracked<MechanicHandle>> _live;    // the fight's registry handles, pruned at kTrackKeepMs
     MechanicHandle _shell;
     GhamooraPhase _phase = GhamooraPhase::Tank;
     int _direction = 1;

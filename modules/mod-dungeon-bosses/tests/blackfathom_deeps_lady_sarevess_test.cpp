@@ -225,6 +225,80 @@ namespace
         // no em dash in the file
         CHECK(text.find("\xE2\x80\x94") == std::string::npos);
     }
+
+    // ---- F-1c (R-1-A) ----------------------------------------------------------------------------------------------
+
+    // m-1 (R-1 ruling 3 A): the island's pool is out of the bots' Spread, line and tornado spots and the tornadoes'
+    // roam. The floor is S0's room less the pool's octagon (every vertex of comp 41's water polys inside it).
+    void TestFloorWithoutPool()
+    {
+        R::Arena const room = R::ArenaFor(R::SLOT_SAREVESS);
+        R::Arena const floor = SarevessFloorArena();
+        CHECK(floor.regions.size() == 8);
+        auto onFloor = [&floor](float x, float y, float z) { return floor.Contains(R::Vec2{ x, y }, z); };
+        // Pool water (navmesh samples of comp 41's water polys at the surface z, its four extremes last): never floor.
+        float const pool[][3] = { { -334.f, 329.f, -55.0f }, { -352.f, 310.f, -55.4f }, { -349.f, 309.f, -55.4f },
+            { -327.f, 300.f, -55.2f }, { -340.f, 297.f, -56.0f }, { -353.f, 317.f, -55.1f }, { -315.f, 313.f, -54.9f },
+            { -361.f, 316.f, -54.9f }, { -343.f, 332.f, -54.9f }, { -341.f, 289.f, -54.0f } };
+        for (auto const& p : pool)
+        {
+            CHECK(InPool(R::Vec2{ p[0], p[1] }));
+            CHECK(room.Contains(R::Vec2{ p[0], p[1] }, p[2]));      // the bug: S0's room holds the pool
+            CHECK(!onFloor(p[0], p[1], p[2]));
+        }
+        // Ground by the pool's rim (comp 41, within 3 yd of the octagon), her spot, the island's best disc, her stock
+        // spot and the island's far end: floor.
+        float const ground[][3] = { { -326.f, 292.f, -53.3f }, { -336.f, 335.f, -54.5f }, { -332.f, 334.f, -54.5f },
+            { -313.f, 319.f, -54.5f }, { -334.f, 333.f, -54.7f }, { -312.f, 316.f, -54.5f },
+            { R::kSarevessSpot.x, R::kSarevessSpot.y, R::kSarevessSpot.z }, { -309.8f, 339.8f, -52.8f },
+            { R::kSarevessStockSpot.x, R::kSarevessStockSpot.y, R::kSarevessStockSpot.z }, { -351.2f, 403.8f, -54.f } };
+        for (auto const& p : ground)
+        {
+            CHECK(!InPool(R::Vec2{ p[0], p[1] }));
+            CHECK(onFloor(p[0], p[1], p[2]));
+        }
+        // Everywhere in the room: floor exactly when outside the octagon; the octagon is about the pool's size (1,408
+        // sq yd of water, 1,661 with the margin and the 158 sq yd of rim ground it takes [navmesh]).
+        std::uint32_t cut = 0;
+        bool exact = true;
+        for (float x = -370.f; x <= -287.f; x += 0.5f)
+            for (float y = 286.5f; y <= 423.f; y += 0.5f)
+            {
+                R::Vec2 const p{ x, y };
+                bool const inRoom = room.Contains(p, -53.f);
+                exact = exact && onFloor(x, y, -53.f) == (inRoom && !InPool(p));
+                cut += inRoom && InPool(p) ? 1 : 0;
+            }
+        CHECK(exact);
+        float const cutSqYd = float(cut) * 0.25f;
+        CHECK(cutSqYd > 1408.f && cutSqYd < 1750.f);
+        // The room's z band carries over (a body far above or below is on no floor).
+        CHECK(!onFloor(R::kSarevessSpot.x, R::kSarevessSpot.y, -40.f));
+
+        // The script: every shape of hers takes the floor, the tornadoes roam it.
+        std::string const text = ReadFile(SourceDir() / "boss_lady_sarevess_rework.cpp");
+        CHECK(text.find("return BoundsOf(SarevessFloorArena());") != std::string::npos);
+        std::size_t within = 0;
+        for (std::size_t at = text.find(".Within(IslandFloorBounds())"); at != std::string::npos;
+            at = text.find(".Within(IslandFloorBounds())", at + 1))
+            ++within;
+        CHECK(within == 3);
+        CHECK(text.find("FloorBounds(SLOT_SAREVESS)") == std::string::npos);
+        CHECK(text.find("_room(SarevessFloorArena())") != std::string::npos);
+    }
+
+    // n-1: a rod planted under a tossed player stands on the ground, not in the air; a swimmer's on the water.
+    void TestRodZ()
+    {
+        CHECK(RodZ(-50.f, -53.f, true, false) == -53.f);       // standing, or 3 yd up
+        CHECK(RodZ(-47.f, -53.f, true, false) == -53.f);       // a toss's apex, about 6 yd up (was the air before)
+        CHECK(RodZ(-44.f, -53.f, true, false) == -44.f);       // past 8 yd: no ground of his
+        CHECK(RodZ(-55.f, -70.f, true, true) == -55.f);        // a swimmer: the surface, never the bed
+        CHECK(RodZ(-53.f, -53.f, false, false) == -53.f);      // no ground found
+        CHECK(kRodMaxDropYd >= 6.f);                            // over the toss's 5.8 yd apex (15 yd/s up)
+        std::string const text = ReadFile(SourceDir() / "boss_lady_sarevess_rework.cpp");
+        CHECK(text.find("return RodZ(z, ground, ground > INVALID_HEIGHT, p->IsInWater());") != std::string::npos);
+    }
 }
 
 int main()
@@ -239,5 +313,7 @@ int main()
     TestFork();
     TestRule20();
     TestSource();
+    TestFloorWithoutPool();
+    TestRodZ();
     return Report("blackfathom_deeps_lady_sarevess_test");
 }

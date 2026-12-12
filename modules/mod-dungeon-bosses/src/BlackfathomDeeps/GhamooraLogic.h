@@ -219,6 +219,31 @@ namespace Ghamoora
         inline constexpr float kGeyserRangeYd = 25.f;
         inline constexpr float kGeyserKnockUpZ = 14.5f;            // 2 x 14.5 / 19.29 = 1.5 s up and down, 5.4 yd high
         inline constexpr std::uint32_t kGeyserLookMs = 1500;       // the eruption plays, then the stalker goes
+
+        // The fight's tracked registry handles (R-1-A n-3): one is dropped from the list once it is this old, long
+        // after its mechanic ended (the longest tracked one, an orb's follow, lives kOrbWarnMs; a hit or a geyser
+        // less). Cleanup still cancels whatever is younger.
+        inline constexpr std::uint32_t kTrackKeepMs = 10000;
+        static_assert(kTrackKeepMs > 2 * kOrbWarnMs && kTrackKeepMs > 2 * kGeyserWarnMs,
+            "a tracked handle outlives its mechanic before it is dropped");
+    }
+
+    // A tracked handle: `at` is the fight clock when it was registered.
+    template <typename Handle>
+    struct Tracked
+    {
+        Handle handle;
+        std::uint32_t at = 0;
+    };
+
+    // Drops the entries registered kTrackKeepMs or more before `now` (n-3: the list stays bounded in a long pull).
+    template <typename Handle>
+    void PruneTracked(std::vector<Tracked<Handle>>& tracked, std::uint32_t now)
+    {
+        tracked.erase(std::remove_if(tracked.begin(), tracked.end(), [now](Tracked<Handle> const& t)
+        {
+            return now >= t.at && now - t.at >= Tune::kTrackKeepMs;
+        }), tracked.end());
     }
 
     // ----------------------------------------------------------------------------------------------------------------

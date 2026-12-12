@@ -19,6 +19,8 @@
 #include "BlackfathomDeepsRework.h"
 #include "BlackfathomDeepsSharedLogic.h"
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -242,6 +244,91 @@ namespace LadySarevess
     constexpr bool IsLink(Edge e, std::size_t rods)
     {
         return (e.a >= 0 && std::size_t(e.a) >= rods) || (e.b >= 0 && std::size_t(e.b) >= rods);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The island's floor without its pool (R-1-A m-1, R-1 ruling 3 A)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // The pool (NAVMESH 5.3: comp 41's 17 water polys, 1,408 sq yd, x -361.2..-314.8 by y 288.8..331.8) as the octagon
+    // that holds every vertex of its water polys: for the direction at k x 45 degrees (0 north, +x; 90 west, +y),
+    // the largest n . p over those vertices [navmesh], widened by kPoolMarginYd. The floor the bots' Spread, line and
+    // tornado spots take, and the tornadoes' roam, is S0's room less this octagon.
+    inline constexpr std::array<float, 8> kPoolOctagonD{ { -314.67f, 3.02f, 332.27f, 478.76f, 361.33f, 42.43f,
+        -288.53f, -438.59f } };
+    inline constexpr float kPoolMarginYd = 0.5f;
+
+    inline Vec2 PoolOctagonNormal(std::size_t k)
+    {
+        float const a = float(k) * 0.78539816339744830962f;
+        return { std::cos(a), std::sin(a) };
+    }
+
+    // Inside the pool's octagon (its margin included).
+    inline bool InPool(Vec2 p)
+    {
+        for (std::size_t k = 0; k < kPoolOctagonD.size(); ++k)
+        {
+            Vec2 const n = PoolOctagonNormal(k);
+            if (n.x * p.x + n.y * p.y >= kPoolOctagonD[k] + kPoolMarginYd)
+                return false;
+        }
+        return true;
+    }
+
+    // The convex polygon `poly` cut to its part with n . p >= d (Sutherland-Hodgman with one plane).
+    inline std::vector<Vec2> ClipToOutside(std::vector<Vec2> const& poly, Vec2 n, float d)
+    {
+        std::vector<Vec2> out;
+        for (std::size_t i = 0; i < poly.size(); ++i)
+        {
+            Vec2 const a = poly[i];
+            Vec2 const b = poly[(i + 1) % poly.size()];
+            float const da = n.x * a.x + n.y * a.y - d;
+            float const db = n.x * b.x + n.y * b.y - d;
+            if (da >= 0.f)
+                out.push_back(a);
+            if ((da >= 0.f) != (db >= 0.f))
+            {
+                float const t = da / (da - db);
+                out.push_back({ a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t });
+            }
+        }
+        return out;
+    }
+
+    // S0's room (ArenaFor(kSlot): one box) less the pool's octagon: the union of the box's parts outside each of the
+    // octagon's eight edges, each with the room's z band. A point is in it exactly when it is in the room and outside
+    // the octagon (the octagon is the meet of its eight inner half-planes).
+    inline BlackfathomDeepsRework::Arena SarevessFloorArena()
+    {
+        BlackfathomDeepsRework::Arena const room = BlackfathomDeepsRework::ArenaFor(kSlot);
+        BlackfathomDeepsRework::Arena floor;
+        for (BlackfathomDeepsRework::ArenaRegion const& region : room.regions)
+            for (std::size_t k = 0; k < kPoolOctagonD.size(); ++k)
+            {
+                std::vector<Vec2> part = ClipToOutside(region.polygon, PoolOctagonNormal(k),
+                    kPoolOctagonD[k] + kPoolMarginYd);
+                if (part.size() >= 3)
+                    floor.Add(BlackfathomDeepsRework::ArenaRegion::Polygon(std::move(part), region.zMin,
+                        region.zMax));
+            }
+        return floor;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The rod's height (R-1-A n-1)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // A tornado's toss throws a player about 5.8 yd up (15 yd/s): a rod planted under him takes the ground when it lies
+    // up to this far below. A swimmer's rod stands on the water at his height, never on the pool's or the lake's bed.
+    inline constexpr float kRodMaxDropYd = 8.f;
+
+    constexpr float RodZ(float playerZ, float groundZ, bool groundValid, bool inWater)
+    {
+        if (inWater || !groundValid || groundZ > playerZ + 2.f || playerZ - groundZ > kRodMaxDropYd)
+            return playerZ;
+        return groundZ;
     }
 
     // Rule 20: the heroic kill in seconds at the pinned basis (rounded to the nearest second).

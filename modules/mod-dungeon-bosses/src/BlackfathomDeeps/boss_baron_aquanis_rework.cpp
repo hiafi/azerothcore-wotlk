@@ -26,10 +26,14 @@
  *               more Swell and Surge damage a stack (the script's surcharge hit on top of the registry's), no cap.
  *   Surge       a 6 s bar that must land (Physical, never Frost: a Frostbolt kick never locks it), a yell and an
  *               emote, a Stack on the calm rock (tag 903; never the group's rock, heroic the far end of the line), and
- *               Zones on every other rock (tag 906): 50% (heroic 150%) Frost, no Weakened, washed off.
+ *               Zones on every other rock (tag 906): 50% (heroic 150%) Frost, no Weakened, washed off. Every held
+ *               flood lifts as the bar starts (R-1 ruling 1 A), so the way to the calm rock is never flooded.
  *   Frostbolt   a 3 s kickable bar (Frost) at a random player, the tank included: 25% (heroic 40%) and a 50% slow
  *               (Magic) for 4 s (heroic until dispelled). Normal: one after each Swell or Surge lands; heroic every 12
  *               s; the filler at his victim while nobody is in his reach.
+ *
+ * The arena (R-1 ruling 2 A): the rocks and the pool's water (BaronFightArena); with nobody in either for 10 s he
+ * resets, so the shore round the pool is no place to fight him from.
  *
  * Boss data: the interrupt list (Frostbolt; the Surge bar do-not-kick) and the dispel list (both slows). The bots cross
  * the rocks by BM-B1's hop links whenever a solve puts their spot on another rock: every Swell Zone, flood, Surge Zone
@@ -111,6 +115,16 @@ namespace
         return bounds;
     }
 
+    // S0's leash with the fight's own arena (R-1-A M-2): the rocks and the pool's water count as inside, the shore
+    // does not, so nobody left on a rock or in the pool for 10 s resets him (the spec's reset rule). He hovers off
+    // every rock and above the water, so his own leash keeps S0's whole box.
+    DungeonKit::ArenaGuardOptions BaronLeash()
+    {
+        DungeonKit::ArenaGuardOptions options = LeashOptions(kKey);
+        options.bossLeashArena = ArenaFor(SLOT_BARON);
+        return options;
+    }
+
     BlackfathomDeepsShared::WaterBox PoolBox()
     {
         // BaronArena()'s plane (the pool floor comp 43 with a yard of margin), under the surface down to the floor.
@@ -165,7 +179,7 @@ private:
 
 public:
     explicit boss_baron_aquanis_rework(Creature* creature)
-        : BossAI(creature, SLOT_BARON), _arena(ArenaFor(SLOT_BARON), LeashOptions(kKey)), _bars(kLogDungeon, kKey),
+        : BossAI(creature, SLOT_BARON), _arena(BaronFightArena(), BaronLeash()), _bars(kLogDungeon, kKey),
           _water(PoolBox(), Tune::kSpatGraceMs, true)
     {
     }
@@ -530,7 +544,11 @@ public:
         }
         std::uint8_t const group = GroupRock();
         _calm = CalmRock(_heroic, group, frand(0.f, 1.f));
-        Lift(_calm, "calm");
+        // R-1-A M-1: every held flood lifts for the bar (the calm rock's and any rock on the way to it).
+        std::array<bool, ROCK_COUNT> const held = FloodsDuringSurge(FloodedRocks(), _calm);
+        for (std::uint8_t r = 0; r < ROCK_COUNT; ++r)
+            if (!held[r])
+                Lift(r, r == _calm ? "calm" : "surge");
         MechanicRef stack = Mechanic::Stack(me, RockShape(_calm), Ms(Tune::kSurgeBarMs));
         stack.ZTolerance(Tune::kRockZToleranceYd).Within(RockBounds()).Color(BossMechanics::Color::Blue)
             .Tag(TAG_SURGE);

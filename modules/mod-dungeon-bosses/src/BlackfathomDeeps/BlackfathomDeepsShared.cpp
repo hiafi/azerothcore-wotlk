@@ -197,8 +197,9 @@ namespace BlackfathomDeepsShared
             return false;
         if (Player* player = who->ToPlayer())
         {
-            // The pet lands beside its owner, on the side away from where it came from.
-            float const angle = std::atan2(player->GetPositionY() - spot.y, player->GetPositionX() - spot.x);
+            // The pet lands beside its owner, on the side away from where it came from: the throw's own heading (the
+            // player still stands at the take-off), 2 yd past the spot (R-1-A m-2: it was 2 yd back toward the water).
+            float const angle = std::atan2(spot.y - player->GetPositionY(), spot.x - player->GetPositionX());
             float const px = spot.x + kPetBesideYd * std::cos(angle);
             float const py = spot.y + kPetBesideYd * std::sin(angle);
             Jump(player->GetPet(), px, py, spot.z, speedXY, speedZ);

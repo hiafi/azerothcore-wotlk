@@ -16,6 +16,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace Ghamoora;
 namespace R = BlackfathomDeepsRework;
@@ -314,6 +315,34 @@ namespace
         CHECK(Count(text, "ref.Damage(Tune::kGeyserPct).TankDamage(Tune::kGeyserPct)") == 1);
         CHECK(Count(text, ".Damage(shell).TankDamage(shell)") == 1);
     }
+
+    // F-1c (R-1-A n-3): the tracked registry handles are pruned in the fight, not only by Cleanup.
+    void TestTrackedPrune()
+    {
+        std::vector<Tracked<int>> live;
+        for (std::uint32_t at = 0; at <= 60000; at += 500)
+        {
+            PruneTracked(live, at);
+            live.push_back({ int(at), at });
+        }
+        // A 60 s pull registers 121 handles; only those of the last kTrackKeepMs stay listed.
+        CHECK(live.size() == Tune::kTrackKeepMs / 500);
+        for (Tracked<int> const& t : live)
+            CHECK(60000 - t.at < Tune::kTrackKeepMs);
+        // A fresh one, and one exactly at the keep, the edges.
+        std::vector<Tracked<int>> edge{ { 1, 0 }, { 2, 5000 } };
+        PruneTracked(edge, Tune::kTrackKeepMs - 1);
+        CHECK(edge.size() == 2);
+        PruneTracked(edge, Tune::kTrackKeepMs);
+        CHECK(edge.size() == 1 && edge[0].handle == 2);
+        CHECK(Tune::kTrackKeepMs > Tune::kOrbWarnMs && Tune::kTrackKeepMs > Tune::kGeyserWarnMs);
+
+        std::string const text = ReadFile(SourceDir() / "boss_ghamoora_rework.cpp");
+        std::size_t const track = text.find("void Track(MechanicHandle handle)");
+        CHECK(track != std::string::npos);
+        CHECK(text.find("PruneTracked(_live, _now);", track) != std::string::npos);
+        CHECK(text.find("std::vector<Tracked<MechanicHandle>> _live;") != std::string::npos);
+    }
 }
 
 int main()
@@ -329,5 +358,6 @@ int main()
     TestGeysers();
     TestThrow();
     TestWiring();
+    TestTrackedPrune();
     return Report("blackfathom_deeps_ghamoora_test");
 }
