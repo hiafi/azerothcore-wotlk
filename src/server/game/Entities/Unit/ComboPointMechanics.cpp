@@ -51,7 +51,8 @@
 
 bool Unit::KeepsComboPointsOnSelf() const
 {
-    return IsPlayer() && (getClass() == CLASS_ROGUE || getClass() == CLASS_DRUID);
+    // A Classless Hero keeps them when it knows a rogue kit or a druid form (custom_hero_class.cpp).
+    return IsPlayer() && (IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) || IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY));
 }
 
 // Re-points this unit's combo points at newTarget (this unit itself parks them), keeping the count,
