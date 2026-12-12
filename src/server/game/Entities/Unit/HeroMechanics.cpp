@@ -19,6 +19,7 @@
 
 #include "HeroMechanics.h"
 #include "Player.h"
+#include "SpellMgr.h"
 
 namespace Hero
 {
@@ -31,5 +32,27 @@ namespace Hero
     {
         Player const* player = unit ? unit->ToPlayer() : nullptr;
         return player && !player->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY);
+    }
+
+    bool KnowsKit(Player const* player, Kit kit)
+    {
+        // A higher rank learned alone (a GM .learn) leaves the first rank out of the spell map, so walk each chain.
+        for (uint32 firstRank : GetKitKeySpells(kit))
+            for (uint32 spellId = firstRank; spellId; spellId = sSpellMgr->GetNextSpellInChain(spellId))
+                if (player->HasSpell(spellId))
+                    return true;
+
+        return false;
+    }
+
+    Optional<bool> AnswerIsClass(Player const* hero, Classes playerClass, ClassContext context)
+    {
+        return AnswerIsClass(playerClass, context, hero->GetShapeshiftForm(),
+            [hero](Kit kit) { return KnowsKit(hero, kit); });
+    }
+
+    bool GetsRangedWeaponAttackPower(Player const* player)
+    {
+        return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 }

@@ -106,6 +106,8 @@ public:
     // IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY_REACTIVE), the only reader of that pair; answering false makes a
     // rogue's dodge set it (and the reactive timer) like a parry. A non-rogue already answers false, so no class test.
     // Player::IsClass asks this for every class check on a player: compare the two enums and nothing else.
+    // ScriptMgr takes the first answer; the Hero's table (custom_hero_class.cpp) also answers this pair false, so the
+    // order the two scripts register in doesn't matter.
     Optional<bool> OnPlayerIsClass(Player const* /*player*/, Classes playerClass, ClassContext context) override
     {
         if (playerClass == CLASS_ROGUE && context == CLASS_CONTEXT_ABILITY_REACTIVE)

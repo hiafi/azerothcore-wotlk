@@ -25,18 +25,18 @@
 // Bear/Dire Bear form; an off-hand and Moonkin form get nothing. With k_f at 0 everything stays stock.
 //
 // - The per-item value goes through PlayerScript::OnPlayerGetFeralApBonus, called from Player::_ApplyItemBonuses
-//   with the item's equipment slot for each item a druid equips or unequips. The core adds and removes it from
-//   Player::m_baseFeralAP, so apply and unapply stay symmetric as long as k_f does not change while players are
-//   online: it is read at startup only, never on .reload config.
+//   with the item's equipment slot for each item a druid or a Classless Hero equips or unequips. The core adds and
+//   removes it from Player::m_baseFeralAP, so apply and unapply stay symmetric as long as k_f does not change while
+//   players are online: it is read at startup only, never on .reload config.
 // - Moonkin form: StatSystem.cpp adds Druid::GetMoonkinWeaponFormAp(m_baseFeralAP), which is 0 with k_f above 0.
 //
 // Hunters (stage WSH0, user ruling 2026-11-17): with WeaponScaling.RangedApPerDps (k_h) above 0, the weapon in the
 // ranged slot (bow, gun, crossbow, thrown) gives ranged attack power k_h x DPS. The value goes through
-// PlayerScript::OnPlayerGetWeaponRangedApBonus, called from Player::_ApplyItemBonuses for a hunter's ranged-slot item;
-// the core adds it to (and on unequip removes it from) the UNIT_MOD_ATTACK_POWER_RANGED flat modifier, the same one
-// ITEM_MOD_RANGED_ATTACK_POWER uses. Melee attack power is untouched. The hunter's pet inherits it through its owner
-// ranged attack power share. Like k_f, k_h is read at startup only; with k_h at 0 the hook leaves the value at 0 and
-// the core does nothing.
+// PlayerScript::OnPlayerGetWeaponRangedApBonus, called from Player::_ApplyItemBonuses for a hunter's or a Classless
+// Hero's ranged-slot item; the core adds it to (and on unequip removes it from) the UNIT_MOD_ATTACK_POWER_RANGED flat
+// modifier, the same one ITEM_MOD_RANGED_ATTACK_POWER uses. Melee attack power is untouched. The hunter's pet
+// inherits it through its owner ranged attack power share. Like k_f, k_h is read at startup only; with k_h at 0 the
+// hook leaves the value at 0 and the core does nothing.
 //
 // Custom: gear-scaling GS2 D (.agents/plans/gear-scaling): WeaponScaling.ApPotencyReferenceItemLevel turns on the
 // attack power potency weapon factor (SpellPotency::Apply). Read at startup only, like k_f and k_h; the reference DPS

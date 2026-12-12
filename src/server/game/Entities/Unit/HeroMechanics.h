@@ -19,7 +19,12 @@
 #define __HEROMECHANICS_H
 
 #include "Define.h"
+#include "Optional.h"
+#include "SharedDefines.h"
+#include "UnitDefines.h"
+#include <span>
 
+class Player;
 class Unit;
 
 /*
@@ -28,7 +33,8 @@ class Unit;
  * CLASSMASK_ALL_PLAYABLE stays without bit 512: that keeps random bots off the class and makes the creation table
  * loaders refuse a class 10 mask. The Hero's creation data is its own class 10 rows (playercreateinfo, actions,
  * player_class_stats) plus the classMask 0 skill rows its SkillRaceClassInfo bit 512 lets through; the ChrClasses row
- * and the class tables are dbc-tools data (apps/dbc-tools/source/world/hero_class.py). Scripts: custom_hero.cpp.
+ * and the class tables are dbc-tools data (apps/dbc-tools/source/world/hero_class.py). Scripts: custom_hero.cpp,
+ * custom_hero_class.cpp (the class checks and resources, HC3).
  */
 namespace Hero
 {
@@ -50,6 +56,170 @@ namespace Hero
             return IsHeroClass(classId);
 
         return !IsHeroClass(classId) || gameMaster;
+    }
+
+    // ---- HC3: how class checks answer for a Hero (plan section 3.5, decision 8A) ----
+
+    // The class kits the IsClass answers key on. A Hero knows a kit when it has any rank of one of the kit's key
+    // spells (GetKitKeySpells, below).
+    enum class Kit : uint8
+    {
+        Rogue,          // Stealth, Pick Pocket or a rogue energy spell: energy haste, pick pocket loot
+        DruidForm,      // any druid form: the shift-out snare clear, the form crit refresh, energy haste
+        Priest,         // Holy Fire: the Divine Fury pre-filter
+        Paladin,        // Righteous Fury: dropped on a spec switch
+        Shaman,         // Rockbiter Weapon: the totem weapon enchant damage
+        Hunter,         // Multi-Shot or Aimed Shot: the Refocus item reset
+        Moonglade,      // Teleport: Moonglade: the Moonglade flight master and its quests
+        Counterattack,  // Counterattack: a parry lights the hunter parry state instead of Revenge's
+    };
+
+    // Cat, Bear and Dire Bear: the forms the Druid attack power formula covers. Not Ghost Wolf, which the stock
+    // IsInFeralForm counts.
+    constexpr bool IsDruidFeralForm(ShapeshiftForm form)
+    {
+        return form == FORM_CAT || form == FORM_BEAR || form == FORM_DIREBEAR;
+    }
+
+    constexpr bool IsBearForm(ShapeshiftForm form)
+    {
+        return form == FORM_BEAR || form == FORM_DIREBEAR;
+    }
+
+    /*
+     * The Hero's answer to Player::IsClass(playerClass, context). No answer (nullopt) falls back to the class
+     * compare, which is false for a Hero. `form` is the Hero's shapeshift form and `knows(Kit)` tells whether it knows
+     * a kit; it is only called for the pairs that need it.
+     *
+     * - (DK, ABILITY): every Hero, from login. It is the rune switch, so every Hero has runes and runic power.
+     * - (Warrior, ABILITY): outside Bear and Dire Bear, the warrior rage constants (Warrior::GetRageConstants).
+     * - (Rogue / Druid / Priest / Paladin / Shaman / Hunter, ABILITY): knows the kit.
+     * - ABILITY_REACTIVE: Hunter knows Counterattack; Warrior and Rogue false. The Warrior pair would add a combo
+     *   point on every dodge and clear the combo points when it lapses (Unit.cpp), and Overpower no longer reads it
+     *   (it uses the Overpower charge aura).
+     * - STATS: the attack power chains (StatSystem.cpp) take the first true branch. Warrior and Hunter answer outside
+     *   Cat, Bear and Dire Bear, so melee attack power uses the Warrior formula and ranged the Hunter's; in those
+     *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
+     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp).
+     * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
+     * - Every other pair: no answer.
+     */
+    template <typename KnowsKit>
+    Optional<bool> AnswerIsClass(Classes playerClass, ClassContext context, ShapeshiftForm form, KnowsKit&& knows)
+    {
+        switch (context)
+        {
+            case CLASS_CONTEXT_ABILITY:
+                switch (playerClass)
+                {
+                    case CLASS_DEATH_KNIGHT: return true;
+                    case CLASS_WARRIOR:      return !IsBearForm(form);
+                    case CLASS_ROGUE:        return knows(Kit::Rogue);
+                    case CLASS_DRUID:        return knows(Kit::DruidForm);
+                    case CLASS_PRIEST:       return knows(Kit::Priest);
+                    case CLASS_PALADIN:      return knows(Kit::Paladin);
+                    case CLASS_SHAMAN:       return knows(Kit::Shaman);
+                    case CLASS_HUNTER:       return knows(Kit::Hunter);
+                    default:                 return std::nullopt;
+                }
+            case CLASS_CONTEXT_ABILITY_REACTIVE:
+                switch (playerClass)
+                {
+                    case CLASS_HUNTER:  return knows(Kit::Counterattack);
+                    case CLASS_WARRIOR:
+                    case CLASS_ROGUE:   return false;
+                    default:            return std::nullopt;
+                }
+            case CLASS_CONTEXT_STATS:
+                switch (playerClass)
+                {
+                    case CLASS_WARRIOR:
+                    case CLASS_HUNTER:  return !IsDruidFeralForm(form);
+                    case CLASS_DRUID:   return true;
+                    default:            return std::nullopt;
+                }
+            case CLASS_CONTEXT_TAXI:
+            case CLASS_CONTEXT_QUEST:
+                if (playerClass == CLASS_DRUID)
+                    return knows(Kit::Moonglade);
+
+                return std::nullopt;
+            default:
+                return std::nullopt;
+        }
+    }
+
+    // The key spells, as first ranks (stock ids unless noted): KnowsKit checks every rank of each chain.
+    enum KitKeySpells : uint32
+    {
+        SPELL_STEALTH               = 1784,
+        SPELL_PICK_POCKET           = 921,
+        SPELL_SINISTER_STRIKE       = 1752,
+        SPELL_EVISCERATE            = 2098,
+        SPELL_CAT_FORM              = 768,
+        SPELL_BEAR_FORM             = 5487,     // form 8 on this server (druid-rework FERAL 0.16)
+        SPELL_DIRE_BEAR_FORM        = 9634,
+        SPELL_BESTIAL_FURY          = 200425,   // custom: the talent form, FORM_BEAR
+        SPELL_TRAVEL_FORM           = 783,
+        SPELL_AQUATIC_FORM          = 1066,
+        SPELL_MOONKIN_FORM          = 24858,
+        SPELL_TREE_OF_LIFE          = 33891,
+        SPELL_FLIGHT_FORM           = 33943,
+        SPELL_SWIFT_FLIGHT_FORM     = 40120,
+        SPELL_HOLY_FIRE             = 14914,
+        SPELL_RIGHTEOUS_FURY        = 25780,
+        SPELL_ROCKBITER_WEAPON      = 8017,
+        SPELL_MULTI_SHOT            = 2643,
+        SPELL_AIMED_SHOT            = 19434,
+        SPELL_TELEPORT_MOONGLADE    = 18960,
+        SPELL_COUNTERATTACK         = 19306,    // talent replaced by Mantis Strike (hunter rework), kept for a GM learn
+    };
+
+    inline constexpr uint32 ROGUE_KIT[] = { SPELL_STEALTH, SPELL_PICK_POCKET, SPELL_SINISTER_STRIKE, SPELL_EVISCERATE };
+    inline constexpr uint32 DRUID_FORM_KIT[] = { SPELL_CAT_FORM, SPELL_BEAR_FORM, SPELL_DIRE_BEAR_FORM,
+        SPELL_BESTIAL_FURY, SPELL_TRAVEL_FORM, SPELL_AQUATIC_FORM, SPELL_MOONKIN_FORM, SPELL_TREE_OF_LIFE,
+        SPELL_FLIGHT_FORM, SPELL_SWIFT_FLIGHT_FORM };
+    inline constexpr uint32 PRIEST_KIT[] = { SPELL_HOLY_FIRE };
+    inline constexpr uint32 PALADIN_KIT[] = { SPELL_RIGHTEOUS_FURY };
+    inline constexpr uint32 SHAMAN_KIT[] = { SPELL_ROCKBITER_WEAPON };
+    inline constexpr uint32 HUNTER_KIT[] = { SPELL_MULTI_SHOT, SPELL_AIMED_SHOT };
+    inline constexpr uint32 MOONGLADE_KIT[] = { SPELL_TELEPORT_MOONGLADE };
+    inline constexpr uint32 COUNTERATTACK_KIT[] = { SPELL_COUNTERATTACK };
+
+    constexpr std::span<uint32 const> GetKitKeySpells(Kit kit)
+    {
+        switch (kit)
+        {
+            case Kit::Rogue:         return ROGUE_KIT;
+            case Kit::DruidForm:     return DRUID_FORM_KIT;
+            case Kit::Priest:        return PRIEST_KIT;
+            case Kit::Paladin:       return PALADIN_KIT;
+            case Kit::Shaman:        return SHAMAN_KIT;
+            case Kit::Hunter:        return HUNTER_KIT;
+            case Kit::Moonglade:     return MOONGLADE_KIT;
+            case Kit::Counterattack: return COUNTERATTACK_KIT;
+        }
+
+        return {};
+    }
+
+    bool KnowsKit(Player const* player, Kit kit);
+
+    // AnswerIsClass for a Hero player (the caller has checked IsHero).
+    Optional<bool> AnswerIsClass(Player const* hero, Classes playerClass, ClassContext context);
+
+    // Weapon scaling's ranged attack power from the ranged-slot weapon (Player::_ApplyItemBonuses): a hunter's
+    // (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS)) and every Hero's. Equip and unequip must get the same answer, and a
+    // Hero's STATS answer changes with its form.
+    bool GetsRangedWeaponAttackPower(Player const* player);
+
+    // Ruling 11aB and decision 11 (every pool at once): rage, energy and runic power are active for a Hero in any
+    // form, besides the form's own power. Rage comes from melee dealt and damage taken and decays out of combat;
+    // energize effects reach energy and runic power outside Cat Form and without a rune spend. Mana keeps the stock
+    // rule (active while it is the display power).
+    constexpr bool HasActivePowerType(Powers power)
+    {
+        return power == POWER_RAGE || power == POWER_ENERGY || power == POWER_RUNIC_POWER;
     }
 }
 

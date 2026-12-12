@@ -53,6 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "HeroMechanics.h" // Custom: Classless Hero HC3 - the ranged weapon attack power gate
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
@@ -7090,8 +7091,9 @@ void Player::_ApplyItemBonuses(ItemTemplate const* proto, uint8 slot, bool apply
 
     // Custom: hunters get ranged attack power from the ranged-slot weapon's dps (weapon scaling,
     // custom_weapon_scaling.cpp). The same flat modifier the ITEM_MOD_RANGED_ATTACK_POWER stat uses, so apply and
-    // unapply (equip, unequip, broken item, login) go through the paths every other item bonus takes.
-    if (slot == EQUIPMENT_SLOT_RANGED && IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS))
+    // unapply (equip, unequip, broken item, login) go through the paths every other item bonus takes. Classless Hero
+    // HC3: every Hero too, whatever its form (HeroMechanics.h).
+    if (slot == EQUIPMENT_SLOT_RANGED && Hero::GetsRangedWeaponAttackPower(this))
     {
         int32 rangedAp = 0;
         int32 const rangedDpsMod = ssv ? int32(ssv->getDPSMod(ScalingStatValue)) : 0;
