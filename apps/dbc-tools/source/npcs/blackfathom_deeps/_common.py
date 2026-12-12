@@ -236,8 +236,9 @@ def say(group: int, text: str, **kw) -> dict:
 
 
 def boss_emote(group: int, text: str, **kw) -> dict:
-    """A raid-warning boss emote (type 41): the text starts with "%s " (the speaker's name)."""
-    if not text.startswith('%s '):
+    """A raid-warning boss emote (type 41): the text starts with "%s " (the speaker's name) or "%s'" (the speaker's
+    possessive, "%s's Lightning Shield ...")."""
+    if not text.startswith(('%s ', "%s'")):
         text = f'%s {text}'
     return _line(group, text, TEXT_TYPE_BOSS_EMOTE, **kw)
 

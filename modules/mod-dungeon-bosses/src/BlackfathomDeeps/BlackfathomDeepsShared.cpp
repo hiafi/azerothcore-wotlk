@@ -14,6 +14,7 @@
 #include "ObjectAccessor.h"
 #include "Pet.h"
 #include "Player.h"
+#include "ScriptMgr.h"
 #include "StringFormat.h"
 #include "Unit.h"
 #include "WorldSession.h"
@@ -183,6 +184,9 @@ namespace BlackfathomDeepsShared
             if (!who || !who->IsInWorld() || !who->IsAlive())
                 return false;
             who->GetMotionMaster()->MoveJump(x, y, z, speedXY, speedZ, kFlingPointId);
+            // As DungeonKit::JumpTo: a scripted jump is no movement cheat (washes and Spat Back fling often).
+            if (Player* player = who->ToPlayer())
+                sScriptMgr->AnticheatSetUnderACKmount(player);
             return true;
         }
     }

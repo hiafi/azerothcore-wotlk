@@ -58,7 +58,7 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitSoakLogic.h` | Pure: `SoakAt` (the dwell clock of a held Soak), `SoakRankAt`, `SoakPriorityOrder`, `SoakRegisterMask` |
 | `src/Kit/DungeonKitSoaks.{h,cpp}` | Engine: `DwellSoaks` (Soaks held for a dwell on any unit: onDone, onExpire, onLost; ranked with `rank`, `Reprioritize`, `SetRank`) |
 | `src/Kit/DungeonKitFrontLogic.h` | Pure: rolling front plans: timing, ring slices, gaps off pools, carrier spots |
-| `src/Kit/DungeonKitFronts.{h,cpp}` | Engine: `FrontDirector` (ring and wall sequences on BM's fronts), `PoolsOf` |
+| `src/Kit/DungeonKitFronts.{h,cpp}` | Engine: `FrontDirector` (ring and wall sequences on BM's fronts; several gaps a wall, `gaps.count`, Blackfathom Deeps F41), `PoolsOf` |
 | `src/Kit/DungeonKitRingLogic.h` | Pure: the ring wall (band, crossings, `RingWatch`, push-out plan, grace) |
 | `src/Kit/DungeonKitRing.{h,cpp}` | Engine: `LethalRing(s)` (a lethal ring wall with a push-out), `RingInside` |
 | `src/Kit/DungeonKitBodyLogic.h` | Pure: `DeathSpotBook` (death spots), `HeldBodyLatch`, `AllDown` |
@@ -70,7 +70,7 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitZoneLogic.h` | Pure: `GrowthPlan`, `NearestRung`, `BeamClock`, `BeamSegment` |
 | `src/Kit/DungeonKitZones.{h,cpp}` | Engine: `GrowingZone(s)` (a zone that grows per step), `TurningBeams` (L43) |
 | `src/Kit/DungeonKitLightLogic.h` | Pure: `LightClock` (turning lights: turn, reverse, hold, speed), `LightSector`, the per-player Spotted latch |
-| `src/Kit/DungeonKitLights.{h,cpp}` | Engine: `TurningLights` (searchlight cones on a unit or a point, Spotted by script, the bots' look ahead) |
+| `src/Kit/DungeonKitLights.{h,cpp}` | Engine: `TurningLights` (searchlight cones on a unit or a point, Spotted by script, the bots' look ahead; line lights, `widthYd`, Blackfathom Deeps F24) |
 | `src/Kit/DungeonKitMineLogic.h` | Pure: `MineRings`, `InBlast`, `MineBook` (arm, life, detonations) |
 | `src/Kit/DungeonKitMines.{h,cpp}` | Engine: `TwoRingMines` (a trigger ring and a blast ring per mine; `DetonateAll`) |
 | `src/Kit/DungeonKitComboLogic.h` | Pure: `ComboFrame`, `ComboShapeDef` (circle, donut, cone, rect, halves, lane), chain timing |
@@ -103,6 +103,8 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitStatic.h` | Pure: `StaticMeter` (the Static meter: rules, charge, drain), a copy of Gnomeregan's (parity in `tests/kit_dream_test.cpp`) |
 | `src/Kit/DungeonKitFieldsLogic.h` | Pure: the patch network behind `PuddleField`: `PatchShape` / `PatchPose` (BM's `Shape` / `Geo::Pose` without the engine), `ShapeTouchesDisk`, `PuddleNeighbors`, `PuddleChain`, `PuddlesTouching`, `PuddleGrownRadius` (Razorfen Kraul KT-RFK H1; host-tested by `tests/kit_fields_test.cpp`, BM parity in its `BM_SRC` job) |
 | `src/Kit/DungeonKitBarLatch.{h,cpp}` | `BarLatch`: the one cast-bar latch (Start with the school-lockout wait, Check per tick, Busy on the live spell, OnSpellCast / OnSpellFailed results Landed, Kicked, Interrupted, Lost, Died, Cancel); pure half host-tested and the engine half pinned by `tests/kit_bar_latch_test.cpp` (Razorfen Kraul KT-RFK H6, rule 86) |
+| `src/Kit/DungeonKitLaneLogic.h`, `src/Kit/DungeonKitLanes.{h,cpp}` | `LaneCharge` (a lane at an aim: room clip, navmesh raycast, the floor at its end, the drawn z band; swim mode: the lane on the pool floor, F62), `Walker`, `CleanSpot`, `SummonSet`: promoted from Razorfen Kraul (RK S0, INT, F-1a) by Blackfathom Deeps KT-BFD (F80); not in `DungeonKit.h`; host-tested by `tests/kit_lanes_test.cpp` and RK's `razorfen_kraul_kit_test.cpp` |
+| `src/Kit/DungeonKitTouchLogic.h`, `src/Kit/DungeonKitTouch.{h,cpp}` | `MovingTouch` (touches on moving units, `DreamTouchSpec` for dreamers only), `WakeAsAdd` (a dream unit wakes as an add), `OccupancyTwin` (a dream twin lit while an awake spot is occupied): Blackfathom Deeps KT-BFD F52, F55; host-tested by `tests/kit_touch_test.cpp` |
 | `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
@@ -263,7 +265,7 @@ so db-import and the dbc-tools replay see one history.
 | `src/WailingCaverns/WailingCavernsHardModeItemsLogic.h` | Pure, host-tested by `tests/wailing_caverns_hard_mode_items_test.cpp`: Wailing Caverns hard mode item ids and slices (218605-218634 of 218560-218659), the once-per-cast stamp, the payout rule, the burst picker and its sight gate, the fragment's fuse and wait, the Maw's roll gate, Fed's stacking and percent |
 | `src/RazorfenKraul/RazorfenKraulRework.h` | Pure: entries, 10 slots (0-5 the DBC encounter bits, 6-7 the rares, 8 the Tainted Blood, 9 the hard mode kill), data ids from 100, id slices per WP, the rares' rolls, the hard mode's arm / pull / loot rules, Agathelos's walk, Willix's defense, the end goblin, DONE stays DONE, rooms with z bands, spots, health and `HealthModifier`, the "RFKR" save and the completed-mask seed; host-tested by `tests/razorfen_kraul_test.cpp` |
 | `src/RazorfenKraul/instance_razorfen_kraul_rework.cpp` | Instance (stock name `instance_razorfen_kraul`, replaced at load): the slots and respawn veto (bosses, Spearhides, the Tainted Blood), the rares' saved rolls and holds, the hard mode flag (the vial arms it), the pull verdict and the loot bit, slot 9 inside slot 4's DONE, Agathelos's saved walk and placement, Willix's saved state, the end goblin (normal, `DoAction` sync), the GM hooks |
-| `src/RazorfenKraul/RazorfenKraulKit.{h,cpp}`, `RazorfenKraulKitLogic.h` | Glue: `RazorfenKraulRework::NoAssist`, leash options, `OnBossPull`, `BoundsOf` / `FloorBounds`, `KraulInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`; the shared patterns `RazorfenKraulKit::LaneCharge` (H2: raycast-checked lane, `LineStrike`, `MoveCharge` with IGNORE_PATHFINDING), `Walker` (H3), `CleanSpot` (W23), `SummonSet` (W15); the pure half host-tested by `tests/razorfen_kraul_kit_test.cpp` |
+| `src/RazorfenKraul/RazorfenKraulKit.{h,cpp}`, `RazorfenKraulKitLogic.h` | Glue: `RazorfenKraulRework::NoAssist`, leash options, `OnBossPull`, `BoundsOf` / `FloorBounds`, `KraulInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`; the shared patterns `RazorfenKraulKit::LaneCharge` (H2: raycast-checked lane, `LineStrike`, `MoveCharge` with IGNORE_PATHFINDING), `Walker` (H3), `CleanSpot` (W23), `SummonSet` (W15): LaneCharge, Walker, SummonSet and CleanSpot's filter live in the kit (`DungeonKitLanes.h`, Blackfathom Deeps KT-BFD), RK keeps using-declarations; the pure half host-tested by `tests/razorfen_kraul_kit_test.cpp` |
 | `src/RazorfenKraul/RazorfenKraulTestCommand.{h,cpp}` | The `.dbtest kraul` shell (shell 16 of `kMaxShells` 24): `spawn`, `hardmode`, `door`, `willix`, `body`, `go`, `where`, `slot`, `reset`; each boss file registers its own key |
 | `src/RazorfenKraul/CharlgaFight.h` | Charlga's hooks for Our New Allies (D8 fills, D8H consumes): the stage, pools and stains, the fall and rise, Swollen, the pool spot picker; the registry lives in `boss_charlga_razorflank_rework.cpp` |
 | `src/RazorfenKraul/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull line and `info`): Roogug (D1, `RoogugLogic.h`), Death Speaker Jargba (D2, `JargbaLogic.h`), Aggem Thorncurse with `npc_rfk_boar_spirit_rework` (D3, `AggemLogic.h`), Overlord Ramtusk with `npc_rfk_spearhide_rework` (D4, `RamtuskLogic.h`), Earthcaller Halmgar (D5, the rare, `HalmgarLogic.h`), Agathelos the Raging and his walk (D6, `AgathelosLogic.h`), the Blind Hunter (D7, the rare, `BlindHunterLogic.h`), Charlga Razorflank (D8, `CharlgaLogic.h`), The Tainted Blood (D9, `TaintedBloodLogic.h`) |
@@ -320,6 +322,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/razorfen_kraul_items_test.cpp`, `tests/razorfen_kraul_hard_mode_items_test.cpp` | The Razorfen Kraul gear's pure logic: the list effects and the hard mode items |
 | `tests/razorfen_kraul_test.cpp`, `tests/razorfen_kraul_kit_test.cpp`, `tests/razorfen_kraul_<boss>_test.cpp` | The Razorfen Kraul skeleton (every slot x reload, the saves, the hard mode, the rolls, the walk, Willix, rooms, health, the NoAssist and source pins), the shared patterns and each boss (`run.sh razorfen_kraul`) |
 | `tests/kit_fields_test.cpp`, `tests/kit_bar_latch_test.cpp` | The Razorfen Kraul KT-RFK kit: the patch network (with `BM_SRC`, also BM geometry parity) and the bar latch (with source pins and the rule-86 no-copy check over `src/RazorfenKraul/`) |
+| `tests/kit_lanes_test.cpp`, `tests/kit_touch_test.cpp` | The Blackfathom Deeps KT-BFD kit: lanes (swim band, RK alias identity, engine pins, no dungeon copy), touches and the occupancy latch |
 | `tests/blackfathom_deeps_items_test.cpp`, `tests/blackfathom_deeps_hard_mode_items_test.cpp` | The Blackfathom Deeps gear's pure logic: the list effects and the hard mode items |
 | `tests/blackfathom_deeps_test.cpp`, `tests/blackfathom_deeps_shared_test.cpp`, `tests/blackfathom_deeps_<boss>_test.cpp`, `tests/blackfathom_deeps_the_void_test.cpp` | The Blackfathom Deeps skeleton (both saves, every slot x reload, the fires and the portal, the shrine, altar and The Void rules, rooms, health, the NoAssist and source pins), the shared patterns P2 and P5 and each boss (`run.sh blackfathom_deeps`) |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
@@ -681,16 +684,16 @@ boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key>
 
 | Key | Subcommands |
 | --- | --- |
-| `baron` | (D1) `info` |
-| `ghamoora` | (D2) `info` |
-| `sarevess` | (D3) `info` |
-| `gelihast` | (D4) `info` |
-| `lorgus` | (D5) `info` |
-| `kelris` | (D6) `info` |
-| `serrakis` | (D7) `info` |
-| `akumai` | (D8) `info` |
-| `void` | (D8H, The Void, heroic) `info` `state` (package registered, fight live, hard mode pull) |
-| `reliquary` | (D8H) `info` (open, flag, used) |
+| `baron` | (D1) `info` `state` `swell` `surge` `fling` `frostbolt` |
+| `ghamoora` | (D2) `info` `state` `spout` (the crawl and the Spout now, between Spouts only) `orb` (a Water Orb now, any phase, any difficulty) |
+| `sarevess` | (D3) `info` `state` `arrows` (a volley now) `fork` (the bar now, through the standing rods and tornadoes) `tornado` (one more, any difficulty) |
+| `gelihast` | (D4) `info` `state` `call` `net` `march` `spear` `puffer` (each fires one now; `spear` and `puffer` work on normal too, with the heroic numbers only on a heroic map) |
+| `lorgus` | (D5) `info` `state` `burst` (ends the shield now) `totem` (plants one) `static` (gives the target 2 Static to test the hold) |
+| `kelris` | (D6) `info` `state` `dream` `mindblast` (both fire the bar now) `wake` (wakes every dreamer clean on the next tick, the Lucid included) |
+| `serrakis` | (D7) `info` `state` `murk` (the murk now) `thrash` (Thrash now) `bite` (bleeds the selected player, heroic only) `current` (stands the death helper up now, in or out of combat) |
+| `akumai` | (D8) `info` `state` `pools` `stack [n]` `blast` `spit` `cloud` `bite` |
+| `void` | (D8H, The Void, heroic) `info` `state` (package registered, fight live, hard mode pull) `shield` `seep [n]` `voidspawn` (kills the Voidspawn within 200 yd; a live hard mode pull only) `kit` |
+| `reliquary` | (D8H) `info` (open, flag, used) `wreath` `pour` |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

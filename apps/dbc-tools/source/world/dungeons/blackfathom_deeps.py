@@ -159,8 +159,8 @@ repoint_encounter(224, order_index=6500)  # Old Serra'kis (bit 5), was OrderInde
 
 # A heroic boss drops its own loot (`lootid` = its own heroic entry, whose groups source/items/blackfathom_deeps_loot.py
 # declares: the loot WP, L) for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
-# and generate.py --check stops on one, so the flag, the tuple and that file go together. L declares the groups and
-# lists the bosses (every other heroic copy reads its normal row's lootid).
+# and generate.py --check stops on one, so the flag, the tuple and that file go together. All eight bosses drop their
+# own heroic loot (L); every other heroic copy reads its normal row's lootid.
 _HEROIC_BOSS_OWN_LOOT = True
 _HEROIC_LOOTID: tuple[int, ...] = (12876, 4887, 4831, 6243, 12902, 4832, 4830, 4829)
 

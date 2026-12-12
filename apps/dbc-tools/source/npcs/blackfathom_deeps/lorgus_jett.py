@@ -14,8 +14,8 @@ sides by tests/blackfathom_deeps_lorgus_jett_test.cpp and lib/test_blackfathom_d
 - 301940 Stormcall Totem: an air totem look (V DISPLAY_STORMCALL_TOTEM, CDI 90879), a totem, level 24, about 600
   health (HealthModifier 0.922 on the warrior base 651; the script sets 600, heroic 6,000), no melee, rooted and
   passive (npc_bfd_stormcall_totem_rework). While Lorgus is shielded each standing one adds a charge every 4 s.
-- 301941 Grounding Totem (heroic only): an earth totem look (V SHIPPED_TOTEM_EARTH_DISPLAY, CDI 90878: V's
-  DISPLAY_GROUNDING_TOTEM is the Stormcall's own look, and the two must read apart; designer question), 8,000 health
+- 301941 Grounding Totem (heroic only): an earth totem look (V DISPLAY_GROUNDING_TOTEM, CDI 90878, so it reads apart
+  from the Stormcall's air look; INT repointed the constant), 8,000 health
   (HealthModifier 12.29; the script sets it), npc_bfd_grounding_totem_rework. While it stands Grounded gives no bonus.
 - 301942 spare.
 
@@ -62,10 +62,9 @@ from ._common import (
     KIT_CREATURE,
     TARGET_UNIT_CASTER,
     TARGET_UNIT_TARGET_ANY,
-    TEXT_TYPE_BOSS_EMOTE,
-    _line,
     aura_text,
     boss_binding,
+    boss_emote,
     heroic_entry,
     kit_raw,
     resolve_copy,
@@ -73,13 +72,13 @@ from ._common import (
     yell,
 )
 from ._visuals import (
+    DISPLAY_GROUNDING_TOTEM,
     DISPLAY_STORMCALL_TOTEM,
     LJ_GROUNDED,
     LJ_OVERLOAD,
     LJ_SHIELD,
     LJ_STATIC,
     LJ_STRIKE,
-    SHIPPED_TOTEM_EARTH_DISPLAY,
 )
 
 LORGUS_JETT = 12902
@@ -170,7 +169,7 @@ grounding_totem_301941 = creature_template(
     **{**_TOTEM, 'HealthModifier': GROUNDING_HEALTH_MODIFIER, 'ScriptName': 'npc_bfd_grounding_totem_rework',
        **_heroic_column(GROUNDING_TOTEM)},
 )
-creature_model(GROUNDING_TOTEM, display_id=SHIPPED_TOTEM_EARTH_DISPLAY)
+creature_model(GROUNDING_TOTEM, display_id=DISPLAY_GROUNDING_TOTEM)
 
 # --- Lightning Shield and Static -------------------------------------------------------------------------------------
 
@@ -305,7 +304,7 @@ stormcall_pulse_221250 = self_visual(
 
 TEXTS = [
     yell(0, 'The Old Gods have no use for you. The storm does.'),
-    _line(1, "%s's Lightning Shield is about to burst!", TEXT_TYPE_BOSS_EMOTE),
+    boss_emote(1, "%s's Lightning Shield is about to burst!"),
     yell(2, 'Again the storm answers!'),
     yell(3, 'The Hammer... falls...'),
 ]

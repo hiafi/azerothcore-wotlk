@@ -43,6 +43,7 @@
 #include "Map.h"
 #include "ScriptedCreature.h"
 #include "StringFormat.h"
+#include "TheVoidLogic.h"
 #include <array>
 #include <set>
 #include <string>
@@ -110,7 +111,12 @@ public:
             if (creature->IsSummon() && IsWaveEntry(creature->GetEntry()))
                 _waveUnits.insert(creature->GetGUID());
             else if (creature->GetEntry() == NPC_AKUMAI)
+            {
                 ApplyVoidLoot(creature);    // a fresh body starts unlit
+                // The wreath is read at her spawn (D8H): the Reliquary's poll only runs while its grid does.
+                TheVoidRework::SyncWreath(creature, TheVoid::WreathWanted(Heroic(), _voidArmed, Slot(SLOT_AKUMAI)),
+                    "spawn");
+            }
         }
 
         void OnUnitDeath(Unit* unit) override
@@ -259,6 +265,8 @@ public:
                         return;
                     _voidArmed = data ? 1 : 0;
                     DungeonKit::LogMechanic(kLogDungeon, kVoidKey, "flag", Acore::StringFormat("{} (gm)", _voidArmed));
+                    TheVoidRework::SyncWreath(Boss(SLOT_AKUMAI), TheVoid::WreathWanted(Heroic(), _voidArmed,
+                        Slot(SLOT_AKUMAI)), "gm");
                     SaveToDB();
                     return;
                 case DATA_GM_FIRES:

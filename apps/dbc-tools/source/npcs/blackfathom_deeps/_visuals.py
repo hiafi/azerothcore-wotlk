@@ -246,7 +246,7 @@ LJ_STRIKE = SHIPPED_STRIKE              # call lightning
 LJ_GROUNDED = SHIPPED_GROUNDED          # Grounded: the gray tint State
 LJ_GROUNDING = 319                      # Grounding Totem 8177: animation only, pair it with a totem display
 DISPLAY_STORMCALL_TOTEM = SHIPPED_TOTEM_AIR_DISPLAY
-DISPLAY_GROUNDING_TOTEM = SHIPPED_TOTEM_AIR_DISPLAY
+DISPLAY_GROUNDING_TOTEM = SHIPPED_TOTEM_EARTH_DISPLAY    # D5: reads apart from the Stormcall's air look
 DISPLAY_GROUNDING_TOTEM_ALT = 4590      # stock air totem (Grounding / Windfury / Sentry)
 
 # ===== KE Twilight Lord Kelris (CDI 4939 OrcMale ext 3165 x1.2) =====

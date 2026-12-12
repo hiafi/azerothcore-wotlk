@@ -122,6 +122,7 @@ DUNGEON_VFX_SCRIPTS = {
     "dire_maul": "patch_dire_maul_vfx_models.py",
     "wailing_caverns": "patch_wailing_caverns_vfx_models.py",
     "razorfen_kraul": "patch_razorfen_kraul_vfx_models.py",
+    "blackfathom_deeps": "patch_blackfathom_deeps_vfx_models.py",
 }
 
 
