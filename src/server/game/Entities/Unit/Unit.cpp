@@ -42,6 +42,7 @@
 #include "GameTime.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
+#include "HeroMechanics.h" // Custom: Classless Hero HC3 (rage kept across shifts)
 #include "KillCredit.h" // Custom: kill credit window (warrior-rework KC)
 #include "Log.h"
 #include "MageMechanics.h"
@@ -7014,7 +7015,8 @@ void Unit::setPowerType(Powers new_powertype)
             break;
         case POWER_RAGE:
             SetMaxPower(POWER_RAGE, uint32(std::ceil(GetCreatePowers(POWER_RAGE) * powerMultiplier)));
-            SetPower(POWER_RAGE, 0);
+            if (!Hero::KeepsPoolsOnShift(this)) // Custom: Classless Hero ruling 24B, a Hero keeps its pooled rage
+                SetPower(POWER_RAGE, 0);
             break;
         case POWER_FOCUS:
             SetMaxPower(POWER_FOCUS, uint32(std::ceil(GetCreatePowers(POWER_FOCUS) * powerMultiplier)));
