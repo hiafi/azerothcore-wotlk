@@ -121,13 +121,19 @@ namespace LorgusJett
         inline constexpr NH<std::uint32_t> kShieldLifeMs{ 0, 12000 };     // 0: until spent
         inline constexpr std::uint32_t kShieldAuraSlackMs = 500;
 
-        // The zap: 8% (heroic 15%) of the reference row (the tank row on the tank), 50% more per Static stack.
+        // The zap: 8% (heroic 15%) of the reference row (the tank row on the tank). Normal: 50% more per Static stack,
+        // counting at most 3. Heroic: a flat 15% a spend, no growth with Static (T-1 Q1 C, user 2026-12-11, handoff
+        // section 10 "Lorgus heroic Static"); heroic Static still stacks (the count of this shield's spends, shown on
+        // the player and read by the bot hold) up to the ceiling.
         inline constexpr NH<float> kZapPct{ 8.f, 15.f };
         inline constexpr float kStaticGrowth = 1.5f;
         inline constexpr NH<std::uint32_t> kStaticCap{ 3, 0 };           // 0: no design cap (heroic)
+        inline constexpr NH<std::uint32_t> kZapCountedStatic{ 3, 0 };    // the stacks the zap grows with (0: flat)
         inline constexpr std::uint32_t kStaticCeiling = 20;             // rule 48: heroic technical ceiling
         inline constexpr std::uint32_t kStaticMs = 10000;
-        inline constexpr std::uint32_t kHoldAtStatic = 2;               // bots hold fire at 2 Static, never the tank
+        // Bots hold fire on him at 2 Static (heroic 6: six flat zaps are 90% of the row; Rule20 below), never the
+        // tank. Normal unchanged.
+        inline constexpr NH<std::uint32_t> kHoldAtStatic{ 2, 6 };
 
         // Lightning Bolt: a 3 s bar at a random player, the tank included, only while shielded. Normal back to back
         // (0.5 s after the last one ended), heroic every 10 s from a bar's start.
@@ -181,6 +187,10 @@ namespace LorgusJett
             && kOverloadPct.heroic >= kOverloadPct.normal, "value order: heroic at or above normal");
         static_assert(kStormcallHealth.heroic >= kStormcallHealth.normal, "value order");
         static_assert(kBoltKickPriority.heroic >= kBoltKickPriority.normal, "value order");
+        static_assert(kHoldAtStatic.heroic >= kHoldAtStatic.normal, "value order");
+        static_assert(kZapCountedStatic.normal == kStaticCap.normal, "normal: the zap counts every capped stack");
+        static_assert(kHoldAtStatic.normal <= kStaticCap.normal && kHoldAtStatic.heroic <= kStaticCeiling,
+            "the hold's count is reachable");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -233,11 +243,11 @@ namespace LorgusJett
         return stacks >= cap ? cap : stacks + 1;
     }
 
-    // The zap's percent on an attacker that carries `stacks` Static before it: 8%, 12%, 18%, 27% (normal); heroic 15%,
-    // 22.5%, 33.75%, 50.6% and on.
+    // The zap's percent on an attacker that carries `stacks` Static before it: 8%, 12%, 18%, 27% (normal); heroic a
+    // flat 15% whatever the stacks.
     inline float ZapPct(bool heroic, std::uint32_t stacks)
     {
-        std::uint32_t const counted = std::min(stacks, StaticCap(heroic));
+        std::uint32_t const counted = std::min(stacks, Tune::kZapCountedStatic(heroic));
         return Tune::kZapPct(heroic) * std::pow(Tune::kStaticGrowth, float(counted));
     }
 
@@ -317,6 +327,26 @@ namespace LorgusJett
         inline constexpr std::uint32_t kGroupSize = 5;
         inline constexpr std::uint32_t kHeroicGroupSpendable = kHeroicSpendable * kGroupSize;
         static_assert(kHeroicGroupSpendable >= Tune::kChargeCeiling, "the group can spend every heroic shield");
+
+        // T-3 (the flat heroic zap and the bot hold at 6). The row line: each player's zaps of one shield stay under
+        // 100% of the row (the tank row on the tank): at a flat 15%, six zaps (90%) and no more.
+        inline constexpr float kRowPct = 100.f;
+        inline constexpr std::uint32_t kHeroicZapsUnderRow = 6;
+        static_assert(float(kHeroicZapsUnderRow) * Tune::kZapPct.heroic < kRowPct
+            && float(kHeroicZapsUnderRow + 1) * Tune::kZapPct.heroic >= kRowPct,
+            "six flat zaps, the most under the row");
+        static_assert(Tune::kHoldAtStatic.heroic == kHeroicZapsUnderRow, "a bot holds at the last zap under the row");
+        // The kill on the basis: 318,000 / about 36,000 a cycle = 8.8, so 9 shields (cycles 0-8, 8 to 24 charges).
+        inline constexpr std::uint32_t kHeroicKillCycles = 9;
+        // A bot group's spenders: the tank and three DPS (the healer deals no damage on map 48, handoff risk 9).
+        // Every one of them spends on its own gap, so a shield of C charges takes ceil(C / 4) each while C stays at
+        // or under 4 x 6 = 24: nobody passes the hold (the tank, who never holds, included) and nothing is thrown.
+        inline constexpr std::uint32_t kBotSpenders = 4;
+        inline constexpr std::uint32_t kBotGroupUnderRow = kBotSpenders * Tune::kHoldAtStatic.heroic;
+        static_assert(ShieldCharges(true, kHeroicKillCycles - 1) <= kBotGroupUnderRow,
+            "the bot group spends every shield of the kill with each bot under the row");
+        static_assert((kBotGroupUnderRow + kBotSpenders - 1) / kBotSpenders <= kHeroicSpendable,
+            "the even split fits inside the 12 s shield");
     }
 }
 

@@ -107,9 +107,13 @@ namespace
         CHECK(StaticAfterZap(true, 3) == 4 && StaticAfterZap(true, 20) == 20);
         CHECK(Near(ZapPct(false, 0), 8.f) && Near(ZapPct(false, 1), 12.f) && Near(ZapPct(false, 2), 18.f));
         CHECK(Near(ZapPct(false, 3), 27.f) && Near(ZapPct(false, 7), 27.f));
-        CHECK(Near(ZapPct(true, 0), 15.f) && Near(ZapPct(true, 1), 22.5f) && Near(ZapPct(true, 2), 33.75f));
-        CHECK(ZapPct(true, 4) > ZapPct(true, 3));
-        CHECK(Tune::kHoldAtStatic == 2);
+        // T-1 Q1 C: heroic is a flat 15% a spend whatever the Static (the old growth gave 22.5% at 1, 33.75% at 2);
+        // heroic Static still stacks to the ceiling (the spend count the bot hold reads).
+        CHECK(Near(ZapPct(true, 0), 15.f) && Near(ZapPct(true, 1), 15.f) && Near(ZapPct(true, 2), 15.f));
+        CHECK(Near(ZapPct(true, 6), 15.f) && Near(ZapPct(true, 20), 15.f) && Near(ZapPct(true, 99), 15.f));
+        CHECK(Tune::kZapCountedStatic.normal == 3 && Tune::kZapCountedStatic.heroic == 0);
+        CHECK(StaticAfterZap(true, 5) == 6 && StaticAfterZap(true, 19) == 20);
+        CHECK(Tune::kHoldAtStatic.normal == 2 && Tune::kHoldAtStatic.heroic == 6);
     }
 
     void TestSpendDispelRegen()
@@ -151,6 +155,45 @@ namespace
         CHECK(sum == 23);
     }
 
+    // One heroic shield of `charges`: `spenders` players try a direct hit on him every 0.5 s, in order, each on its
+    // own 1.5 s gap. Player 0 is the tank and never holds; with `bots`, every other one holds at `holdAt` Static. The
+    // shield ends spent out or at 12 s (the leftovers thrown).
+    struct ShieldRun
+    {
+        std::vector<std::uint32_t> zaps;
+        std::vector<float> pct;
+        std::uint32_t thrown = 0;
+        std::uint64_t spentOutMs = 0;
+    };
+
+    ShieldRun RunShield(std::uint32_t charges, std::uint32_t spenders, bool bots,
+        std::uint32_t holdAt = Tune::kHoldAtStatic.heroic)
+    {
+        ShieldRun run;
+        run.zaps.assign(spenders, 0);
+        run.pct.assign(spenders, 0.f);
+        std::vector<std::uint64_t> last(spenders, 0);
+        for (std::uint64_t now = 0; now < Tune::kShieldLifeMs.heroic && charges; now += 500)
+        {
+            for (std::uint32_t i = 0; i < spenders && charges; ++i)
+            {
+                std::uint32_t const stacks = run.zaps[i];       // every zap of one shield refreshes the 10 s Static
+                if (bots && i != 0 && stacks >= holdAt)
+                    continue;
+                if (!CanSpend(stacks != 0, last[i], now))
+                    continue;
+                last[i] = now;
+                --charges;
+                run.pct[i] += ZapPct(true, stacks);
+                run.zaps[i] = StaticAfterZap(true, stacks);
+                if (!charges)
+                    run.spentOutMs = now;
+            }
+        }
+        run.thrown = charges;
+        return run;
+    }
+
     void TestRule20()
     {
         CHECK(Rule20::kHeroicCycleMs == 25000);
@@ -179,6 +222,34 @@ namespace
             }
         }
         CHECK(spent == Rule20::kHeroicGroupSpendable);
+
+        // T-3: the flat zap and the hold at 6. Each heroic shield of the kill (cycles 0-8, 8 to 24 charges), for a bot
+        // group (the tank who never holds and three DPS bots who hold at 6 Static; the healer deals no damage) and
+        // for five humans who never hold: nothing thrown, every player's zaps of the shield under the row.
+        CHECK(Rule20::kHeroicZapsUnderRow == 6 && Rule20::kBotSpenders == 4 && Rule20::kBotGroupUnderRow == 24);
+        CHECK(Rule20::kHeroicKillCycles == 9 && ShieldCharges(true, Rule20::kHeroicKillCycles - 1) == 24);
+        for (std::uint32_t cycle = 0; cycle < Rule20::kHeroicKillCycles; ++cycle)
+        {
+            ShieldRun const bots = RunShield(ShieldCharges(true, cycle), Rule20::kBotSpenders, true);
+            CHECK(bots.thrown == 0);
+            for (std::uint32_t i = 0; i < Rule20::kBotSpenders; ++i)
+                CHECK(bots.zaps[i] <= Rule20::kHeroicZapsUnderRow && bots.pct[i] < Rule20::kRowPct);
+            ShieldRun const humans = RunShield(ShieldCharges(true, cycle), Rule20::kGroupSize, false);
+            CHECK(humans.thrown == 0);
+            for (std::uint32_t i = 0; i < Rule20::kGroupSize; ++i)
+                CHECK(humans.zaps[i] <= 5 && humans.pct[i] <= 75.f + 0.01f);
+        }
+        // The last shield of the kill: 6 zaps each, 90%, spent out by 7.5 s.
+        ShieldRun const last = RunShield(24, Rule20::kBotSpenders, true);
+        CHECK(last.zaps[0] == 6 && last.zaps[1] == 6 && last.zaps[3] == 6 && Near(last.pct[0], 90.f));
+        CHECK(last.spentOutMs == 7500);
+        // Past the kill (a slow group's cycle 10, 26 charges): the DPS bots hold at 6 and the tank spends the other 8
+        // (120% of his row) before the clock; nothing thrown. The bound the report names.
+        ShieldRun const over = RunShield(ShieldCharges(true, 9), Rule20::kBotSpenders, true);
+        CHECK(over.thrown == 0 && over.zaps[0] == 8 && over.zaps[1] == 6);
+        // The old hold at 2 on the same 24: the DPS bots stop at 2, the tank spends 8 on his gap, 10 are thrown.
+        ShieldRun const oldHold = RunShield(24, Rule20::kBotSpenders, true, Tune::kHoldAtStatic.normal);
+        CHECK(oldHold.thrown == 10);
     }
 
     void TestSource()

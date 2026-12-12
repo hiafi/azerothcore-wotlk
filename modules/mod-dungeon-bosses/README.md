@@ -688,7 +688,7 @@ boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key>
 | `ghamoora` | (D2) `info` `state` `spout` (the crawl and the Spout now, between Spouts only) `orb` (a Water Orb now, any phase, any difficulty) |
 | `sarevess` | (D3) `info` `state` `arrows` (a volley now) `fork` (the bar now, through the standing rods and tornadoes) `tornado` (one more, any difficulty) |
 | `gelihast` | (D4) `info` `state` `call` `net` `march` `spear` `puffer` (each fires one now; `spear` and `puffer` work on normal too, with the heroic numbers only on a heroic map) |
-| `lorgus` | (D5) `info` `state` `burst` (ends the shield now) `totem` (plants one) `static` (gives the target 2 Static to test the hold) |
+| `lorgus` | (D5) `info` `state` `burst` (ends the shield now) `totem` (plants one) `static` (gives the target the hold count of Static to test the hold: 2, heroic 6) |
 | `kelris` | (D6) `info` `state` `dream` `mindblast` (both fire the bar now) `wake` (wakes every dreamer clean on the next tick, the Lucid included) |
 | `serrakis` | (D7) `info` `state` `murk` (the murk now) `thrash` (Thrash now) `bite` (bleeds the selected player, heroic only) `current` (stands the death helper up now, in or out of combat) |
 | `akumai` | (D8) `info` `state` `pools` `stack [n]` `blast` `spit` `cloud` `bite` |

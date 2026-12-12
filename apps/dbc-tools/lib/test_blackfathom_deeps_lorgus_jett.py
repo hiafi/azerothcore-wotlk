@@ -146,6 +146,18 @@ class BlackfathomDeepsLorgusJettTest(unittest.TestCase):
         self.assertEqual(self.spells[221248].cast_time_ms, 3000)
         self.assertEqual(self.spells[221243].range_yards, 40.0)
 
+    def test_heroic_flat_zap_and_hold_match_the_header(self):
+        """T-3 (T-1 Q1 C): the heroic zap is a flat 15% (no growth with Static) and bots hold at 2 Static, heroic 6;
+        the notes say what the header builds."""
+        self.assertEqual(_cpp_tune("kZapPct"), "8.f, 15.f")
+        self.assertEqual(_cpp_tune("kZapCountedStatic"), "3, 0")
+        self.assertEqual(_cpp_tune("kHoldAtStatic"), "2, 6")
+        flat = re.sub(r"'\s+'", "", self.text)       # the notes' implicit string joins
+        self.assertIn("Heroic: the zap is a flat 15%", flat)
+        self.assertIn("hold their attacks on him at 2 (heroic 6)", flat)
+        self.assertIn("heroic a flat 15%", flat)
+        self.assertNotIn("heroic no cap). Bots", flat)
+
     def test_kick_table(self):
         for spell_id in (221243, 221248):
             s = self.spells[spell_id]

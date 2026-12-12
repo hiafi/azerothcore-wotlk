@@ -8,11 +8,11 @@
  *   Lightning Shield  he starts shielded: 6 charges (heroic 8, 10, 12, 14 and on, +2 a cycle) shown as stacks on him.
  *                A direct hit (melee, ranged or spell, never periodic) spends one, at most one every 1.5 s for each
  *                attacker (its own gap, D5 Q1 B), and zaps the attacker (a pet's or totem's hit zaps its owner and
- *                shares the owner's gap): 8% (heroic 15%) of the reference row (the tank row on the tank), 50% more
- *                per Static stack it already carries, then one more Static (10 s; normal at most 3, heroic no design
- *                cap). A Magic dispel on him strips every charge (heroic: half, rounded down). Heroic: the shield
- *                lasts 12 s; the charges still on him are thrown at random players, 50% each (spread round robin),
- *                and the shield bursts.
+ *                shares the owner's gap): 8% of the reference row (the tank row on the tank), 50% more per Static
+ *                stack it already carries (at most 3), heroic a flat 15% (T-1 Q1 C), then one more Static (10 s;
+ *                normal at most 3, heroic no design cap: the count of the shield's spends). A Magic dispel on him
+ *                strips every charge (heroic: half, rounded down). Heroic: the shield lasts 12 s; the charges still
+ *                on him are thrown at random players, 50% each (spread round robin), and the shield bursts.
  *   Lightning Bolt  while shielded, a 3 s kickable bar at a random player, the tank included: 20% (heroic 40%) Nature
  *                on landing. Normal back to back (0.5 s apart), heroic every 10 s.
  *   Stormcall Totem  planted about 10 yd from him with every shield (heroic 1, 2, 3, 4 and on); while he is shielded
@@ -24,8 +24,8 @@
  *                again.
  *
  * Boss data: kill order Grounding Totem (3), Stormcall Totem (2), then Lorgus; interrupts Lightning Bolt (2, heroic 3)
- * and the recast (2); purge his Lightning Shield (2); a bot at 2 Static, never the tank, holds every attack on him
- * while the shield is up (BM-B1's BotCondition, rule 104). Every timer runs on the AI's own clock (ms since the
+ * and the recast (2); purge his Lightning Shield (2); a bot at 2 Static (heroic 6), never the tank, holds every attack
+ * on him while the shield is up (BM-B1's BotCondition, rule 104). Every timer runs on the AI's own clock (ms since the
  * pull); every firing logs one INFO line "blackfathom-deeps-build lorgus <mechanic> hp=<pct> t=<s> ...";
  * `.dbtest bfd lorgus info|state|burst|totem|static` fires one on demand.
  * Mirrored stock code (AGENTS.md credit rule): none; the rooted passive totems follow Razorfen Kraul's Earthbind Totem
@@ -742,8 +742,10 @@ struct boss_lorgus_jett_rework : public BossAI
     // ----------------------------------------------------------------------------------------------------------------
 
     // Boss data (Build spec "Boss data", the kick table, rule 104): the totems first (Grounding, then Stormcall),
-    // then Lorgus; kick the bolt (expected on heroic) and the recast; purge the shield; a bot at 2 Static (DPS and
-    // healer, never the tank: it keeps threat with white swings) holds every attack on him while the shield is up.
+    // then Lorgus; kick the bolt (expected on heroic) and the recast; purge the shield; a bot at 2 Static, heroic 6
+    // (DPS and healer, never the tank: it keeps threat with white swings) holds every attack on him while the shield
+    // is up.
+    // Heroic 6: six flat 15% zaps are 90% of the row, and 4 spenders x 6 spend every shield of the kill (Rule20).
     void Describe()
     {
         BossMechanics::Descriptor d;
@@ -753,7 +755,7 @@ struct boss_lorgus_jett_rework : public BossAI
         d.interrupts.emplace_back(uint32(NPC_LORGUS), uint32(SPELL_SHIELD_RECAST), Tune::kRecastKickPriority);
         d.purges.emplace_back(uint32(NPC_LORGUS), uint32(SPELL_LIGHTNING_SHIELD), Tune::kPurgePriority);
         BossMechanics::BotCondition const held = BossMechanics::BotCondition::Stacks(SPELL_STATIC,
-            Tune::kHoldAtStatic).Tank(0);
+            Tune::kHoldAtStatic(_heroic)).Tank(0);
         d.holds.push_back(BossMechanics::HoldEntry::Attacks(NPC_LORGUS, SPELL_LIGHTNING_SHIELD).ForBotsAt(held));
         Mechanic::Describe(me, std::move(d));
     }
@@ -830,7 +832,8 @@ struct boss_lorgus_jett_rework : public BossAI
                 Player* target = selected && selected->IsPlayer() ? selected->ToPlayer() : gm;
                 if (!target)
                     return "Select a player.";
-                DungeonKit::AddStacks(target, SPELL_STATIC, int32(Tune::kHoldAtStatic), me, StaticCap(_heroic));
+                DungeonKit::AddStacks(target, SPELL_STATIC, int32(Tune::kHoldAtStatic(_heroic)), me,
+                    StaticCap(_heroic));
                 break;
             }
         }
@@ -994,7 +997,7 @@ namespace
     bool HandleStatic(ChatHandler* handler)
     {
         return Fire(handler, boss_lorgus_jett_rework::TestMechanic::Static,
-            "two Static stacks on the selected player (the bot hold's count)");
+            "the bot hold's Static count (2, heroic 6) on the selected player");
     }
 
     ChatCommandTable const& TestCommands()

@@ -181,10 +181,11 @@ lightning_shield_221240 = spell(
                     implicit_target_a=TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_LIGHTNING_SHIELD,
     notes=f'{_D5}: his shield. The stack count is the charges (6 on normal; heroic 8, then 2 more each cycle), set by '
-          'the script (AddAura, SetStackAmount): each direct hit on him spends one (at most one every 1.5 s) and zaps '
-          'the attacker (221242). Magic (Dispel 1): a purge or Dispel Magic takes one stack, and the script reads it '
-          'as a dispel (normal: every charge gone; heroic: half). Not stealable. Heroic: the script sets a 12 s '
-          'clock on it. Gone on his reset, evade or death. V LJ_SHIELD (SV 90751, the big lightning shield).',
+          'the script (AddAura, SetStackAmount): each direct hit on him spends one (at most one every 1.5 s per '
+          'attacker) and zaps the attacker (221242). Magic (Dispel 1): a purge or Dispel Magic takes one stack, and '
+          'the script reads it as a dispel (normal: every charge gone; heroic: half). Not stealable. Heroic: the '
+          'script sets a 12 s clock on it. Gone on his reset, evade or death. V LJ_SHIELD (SV 90751, the big '
+          'lightning shield).',
     raw_overrides=kit_raw('Lightning crackles around the caster. Each strike against him spends a charge.',
                           aura_text('Strikes against Lorgus spend a charge and shock the attacker.'), instant=True,
                           CumulativeAura=_STACK_LIMIT, SpellVisualID_1=LJ_SHIELD, AttributesEx=ATTR1_NO_THREAT,
@@ -198,8 +199,9 @@ static_221241 = spell(
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0, die_sides=0,
                     implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON_STATIC_CHARGE,
-    notes=f'{_D5}: one stack per zap on the attacker, 10 s (refreshed by each zap); each stack makes the next zap 50% '
-          'bigger (normal counts at most 3; heroic no cap). Bots (not the tank) hold their attacks on him at 2 '
+    notes=f'{_D5}: one stack per zap on the attacker, 10 s (refreshed by each zap). Normal: each stack makes the next '
+          'zap 50% bigger (at most 3 counted). Heroic: the zap is a flat 15% (T-1 Q1 C); the stacks still count the '
+          'shield\'s spends (no design cap, ceiling 20). Bots (not the tank) hold their attacks on him at 2 (heroic 6) '
           '(the descriptor\'s hold). Not dispellable (the kick table), NO_IMMUNITIES (rule 27). Static Charge '
           '31715\'s SV 7867 (V LJ_STATIC). Removed from every player on his reset, evade or death.',
     raw_overrides=kit_raw('Static builds up on you.', aura_text('Each shock from the shield grows stronger.'),
@@ -210,8 +212,9 @@ static_221241 = spell(
 
 zap_221242 = resolve_copy(
     ZAP, 'Lightning Shield', School.NATURE, 'The shield shocks the attacker.',
-    f'{_D5}: a spent charge\'s zap on the attacker (a pet\'s or totem\'s hit zaps its owner): 8% (heroic 15%) of the '
-    'reference row, 50% more per Static stack (live tag 984). A copy of the resolve spell (Nature).',
+    f'{_D5}: a spent charge\'s zap on the attacker (a pet\'s or totem\'s hit zaps its owner): 8% of the reference '
+    'row, 50% more per Static stack (at most 3); heroic a flat 15% (T-1 Q1 C) (live tag 984). A copy of the resolve '
+    'spell (Nature).',
     icon=_ICON_LIGHTNING_SHIELD)
 
 # --- Lightning Bolt --------------------------------------------------------------------------------------------------
