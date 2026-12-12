@@ -2,8 +2,9 @@
 // Reliquary; handoff section 3.5 D8H, 3.7): the spell slice and the tag block, the instance's arming rules the package
 // consumes (ReliquaryOpen, VoidArmAllowed, VoidPull, VoidLootLit, GmVoidAllowed), the hard mode at least heroic on
 // every value, Shadow Seep's math and the tenth stack, the Voidspawn ledger (the shield always falls), the Void kit and
-// the Seep def D8 runs, the Reliquary's refusals and menu, the rule 20 sums, the engine facts the Seep aura leans on,
-// and the source rules (NoAssist first in both adds, the factory, the bots refused before the write).
+// the Seep def D8 runs (and the thrown kit's puddle across the swap, R-1 Q7 A), the Reliquary's refusals and menu,
+// the rule 20 sums, the engine facts the Seep aura leans on, and the source rules (NoAssist first in both adds, the
+// factory, the bots refused before the write).
 #include "../src/BlackfathomDeeps/TheVoidLogic.h"
 #include "check.h"
 #include <cstdint>
@@ -143,6 +144,17 @@ namespace
         CHECK(corrosive.blastBar != k.blastBar && corrosive.stack == Akumai::StackKind::Corrosion);
         // The Voidspawn ranks above both globule ladders (10..6, 5..1).
         CHECK(Tune::kVoidspawnPriority > 10);
+        // R-1 Q7 A (R-1-C m2): a glob thrown before 50% (her kit) lands as its fading Nature puddle after the swap; one
+        // thrown after it (the Void kit) stays the fight as Shadow.
+        Akumai::PuddleSpec const before = Akumai::PuddleFor(corrosive, 20000);
+        CHECK(!before.stays && before.lifeMs == 20000 && before.school == 3 && before.tag == Akumai::TAG_PUDDLE);
+        CHECK(before.hit == corrosive.puddleHit && before.hit != k.puddleHit);
+        Akumai::PuddleSpec const after = Akumai::PuddleFor(k, 20000);
+        CHECK(after.stays && after.lifeMs == 0 && after.school == 5 && after.tag == TAG_VOID_PUDDLE);
+        CHECK(after.hit == SPELL_VOID_PUDDLE_HIT && after.look == SPELL_VOID_PUDDLE_LOOK);
+        // R-1-C n2: Seep's ledger reaches the death value; the aura shows its cap (9), as SeepAuraStacks.
+        CHECK(Akumai::ShownStacks(Tune::kSeepDeathStacks, Tune::kSeepAuraCap)
+            == SeepAuraStacks(Tune::kSeepDeathStacks));
     }
 
     void TestShieldAndLedger()

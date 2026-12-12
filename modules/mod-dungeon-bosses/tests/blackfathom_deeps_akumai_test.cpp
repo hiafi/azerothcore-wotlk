@@ -4,7 +4,8 @@
 // D8's rules: the ids, the numbers and their order (heroic at or above normal), the timeline (no cast window
 // overlaps another), the stacks and their ceiling, the wash and the pools' water, the glow steps, the GPS pools (no
 // overlap at the built radius, PoolAt), the puddles kept off the pools, the tank's pool, the lob, the globule's
-// clock, the rule 20 numbers and the source rules (rule 108 switch, the bots' Soak, the park, the add's NoAssist).
+// clock, the R-1-C fixes (the aura cap, the thrown kit's puddle, the pruned handles), the rule 20 numbers and the
+// source rules (rule 108 switch, the bots' Soak, the park, the add's NoAssist).
 #include "../src/BlackfathomDeeps/AkumaiLogic.h"
 #include "check.h"
 #include <algorithm>
@@ -16,6 +17,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace Akumai;
 namespace R = BlackfathomDeepsRework;
@@ -249,6 +251,41 @@ namespace
         CHECK(GlobuleStage(7000) == 1 && GlobuleStage(8600) == 2 && GlobuleStage(10000) == 3);
     }
 
+    // R-1-C n2: the aura shows the ledger up to its own cap; m2: the puddle of the kit a glob was thrown with; m3: the
+    // tracked handles pruned of the gone ones.
+    void TestReviewFixes()
+    {
+        CHECK(ShownStacks(5, 9) == 5 && ShownStacks(9, 9) == 9 && ShownStacks(10, 9) == 9);
+        CHECK(ShownStacks(40, 0) == 40);                    // no cap on the aura: the ledger itself
+        KitSpells const corrosive;
+        PuddleSpec const fades = PuddleFor(corrosive, 20000);
+        CHECK(!fades.stays && fades.lifeMs == 20000 && fades.school == 3);
+        CHECK(fades.hit == SPELL_PUDDLE_HIT && fades.look == SPELL_PUDDLE_LOOK && fades.tag == TAG_PUDDLE);
+        KitSpells stay = corrosive;
+        stay.puddlesStay = true;
+        CHECK(PuddleFor(stay, 20000).stays && PuddleFor(stay, 20000).lifeMs == 0);
+        std::vector<int> handles{ 1, 2, 3, 4, 5, 0 };
+        CHECK(PruneHandles(handles, [](int h) { return h != 0 && h % 2 == 1; }) == 3);
+        CHECK((handles == std::vector<int>{ 1, 3, 5 }));
+        CHECK(PruneHandles(handles, [](int) { return true; }) == 0 && handles.size() == 3);
+        std::string const text = ReadFile(SourceDir() / "boss_akumai_rework.cpp");
+        // m2: the spec is taken at the throw and the landing uses it, never the kit of the moment.
+        CHECK(text.find("lob.spec = PuddleFor(_kit, _numbers.puddleLifeMs);") != std::string::npos);
+        CHECK(text.find("AddPuddle(it->at, it->spec);") != std::string::npos);
+        std::size_t const add = text.find("    void AddPuddle(Position const& at, PuddleSpec const& spec)");
+        std::size_t const addEnd = text.find("    void UpdatePuddles()", add);
+        CHECK(add != std::string::npos && addEnd != std::string::npos);
+        CHECK(text.substr(add, addEnd - add).find("_kit.") == std::string::npos);
+        // n1: the cap's line once a pull.
+        CHECK(text.find("if (!_puddleCapLogged)") != std::string::npos);
+        // n2: SyncAura clamps to the aura's StackAmount.
+        CHECK(text.find("ShownStacks(stacks, info ? info->StackAmount : 0)") != std::string::npos);
+        // m3: pruned on the 1 s stack tick.
+        std::size_t const tick = text.find("_tickAt = NextDue(_tickAt, Tune::kStackTickMs, _now);");
+        CHECK(tick != std::string::npos && text.find("PruneTracked();", tick) == text.find("PruneTracked();"));
+        CHECK(text.find("PruneHandles(_handles,") != std::string::npos);
+    }
+
     // Rule 20 (rule 111): the built heroic timeline at the pinned basis.
     void TestRule20()
     {
@@ -301,6 +338,7 @@ int main()
     TestWash();
     TestPools();
     TestLobAndGlobule();
+    TestReviewFixes();
     TestRule20();
     TestD8Source();
     return Report("blackfathom_deeps_akumai_test");

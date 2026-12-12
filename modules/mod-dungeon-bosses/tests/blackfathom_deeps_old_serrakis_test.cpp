@@ -2,7 +2,8 @@
 // block, the slot, the key and the script, the normal health against the HealthModifier (WP-S0's stub tests, kept),
 // then D7's rules: the rushes a murk (heroic +1, the ceiling), the murk clock, the lane's overrun, the murk legs inside
 // the arena, the floor chase's z (ruling 2 A), the columns under the Kelris hall (ruling 1 A), the fins' ceiling, the
-// emote gap, the walkway landings, the rule 20 heroic timeline and the source rules (NoAssist, rule 108's
+// emote gap, the walkway landings, the current clear of the Fathom Stone (R-1 Q6 A), the pool's players (R-1-C n3),
+// the patrol off in the fight (R-1-C M1), the rule 20 heroic timeline and the source rules (NoAssist, rule 108's
 // NoTelegraph, the columns, the registrations).
 #include "../src/BlackfathomDeeps/OldSerrakisLogic.h"
 #include "check.h"
@@ -108,7 +109,7 @@ namespace
         CHECK(Tune::kFirstMurkMs == 15000 && Tune::kMurkEveryMs == 30000 && Tune::kMurkMs == 4000);
         CHECK(Tune::kBiteEveryMs == 20000 && Tune::kBleedMs == 15000 && Tune::kBleedHundredths == 400);
         CHECK(Tune::kFinsPerBleed == 2 && Tune::kFinHealth == 5000);
-        CHECK(Tune::kAfterDeathMs == 60000 && Near(Tune::kCurrentRadiusYd, 8.f));
+        CHECK(Tune::kAfterDeathMs == 60000 && Near(Tune::kCurrentRadiusYd, 4.f));    // R-1 Q6 A: 8 yd cut to 4
         // Ruling 2 A: within about 3 yd of the floor.
         CHECK(Near(Tune::kFloorBandYd, 3.f) && Tune::kFloorLiftYd < Tune::kFloorBandYd);
         // Rule 108: no pool marker before V's smoke answer.
@@ -266,6 +267,85 @@ namespace
         CHECK(kCurrentSpot.z > -44.509f && kCurrentSpot.z < -44.509f + 3.f);
     }
 
+    // R-1 Q6 A (R-1-C m1): the current throws a swimmer at the dive's foot, never one by the Fathom Stone (on the floor
+    // 7.2 yd off) or diving under its take-off.
+    void TestCurrentClear()
+    {
+        float const surface = R::kForgottenPoolSurfaceZ;
+        CHECK(Tune::kCurrentRadiusYd <= 4.f);
+        CHECK(InCurrent(kCurrentSpot.XY(), kCurrentSpot.z));
+        CHECK(InCurrent(Vec2{ kCurrentSpot.x + 3.9f, kCurrentSpot.y }, surface - 1.f));
+        CHECK(!InCurrent(Vec2{ kCurrentSpot.x + 4.1f, kCurrentSpot.y }, kCurrentSpot.z));
+        CHECK(!InCurrent(kCurrentSpot.XY(), surface - 0.2f));                     // at the surface: not under it
+        // The Stone and a swimmer beside it (kStoneClearYd round it) and the dive under the take-off.
+        CHECK(!InCurrent(R::kFathomStone.XY(), R::kFathomStone.z));
+        CHECK(!InCurrent(R::kFathomWalkway.XY(), surface - 1.f));
+        Vec2 const stone = R::kFathomStone.XY();
+        float const dx = kCurrentSpot.x - stone.x;
+        float const dy = kCurrentSpot.y - stone.y;
+        float const d = std::hypot(dx, dy);
+        CHECK(d > 7.f && d < 7.5f);
+        for (float r = 0.f; r <= Tune::kStoneClearYd; r += 0.5f)
+            CHECK(!InCurrent(Vec2{ stone.x + dx / d * r, stone.y + dy / d * r }, R::kFathomStone.z));
+        // The walkway landings stay out of it whatever the radius.
+        for (Point3 const& spot : kWalkwayDrySpots)
+            CHECK(!InCurrent(spot.XY(), surface - 1.f));
+        std::string const text = ReadFile(SourceDir() / "boss_old_serrakis_rework.cpp");
+        CHECK(text.find("if (!InCurrent(Vec2{ player->GetPositionX(), player->GetPositionY() }, "
+            "player->GetPositionZ()))") != std::string::npos);
+        CHECK(text.find("Tune::kCurrentRadiusYd") == std::string::npos);  // the radius lives in InCurrent only
+    }
+
+    // R-1-C n3: the murk's middle, the rushes and the wake count the players in the arena's circle and the water only.
+    void TestPoolFight()
+    {
+        float const surface = R::kForgottenPoolSurfaceZ;
+        Vec2 const c = R::kSerrakisCentroid.XY();
+        CHECK(InPoolFight(c, -45.f));
+        CHECK(InPoolFight(Vec2{ c.x + 29.f, c.y }, surface - 1.f));
+        CHECK(InPoolFight(Vec2{ c.x, c.y + 10.f }, surface + 0.5f));             // swimming at the surface
+        CHECK(!InPoolFight(Vec2{ c.x + 10.f, c.y }, -29.5f));                    // the walkway over the arena
+        CHECK(!InPoolFight(Vec2{ c.x + 31.f, c.y }, -45.f));                     // out of the arena's circle
+        CHECK(!InPoolFight(R::kFathomWalkway.XY(), R::kFathomWalkway.z));
+        std::string const text = ReadFile(SourceDir() / "boss_old_serrakis_rework.cpp");
+        CHECK(Count(text, "DungeonKit::PickPlayers(") == 1);                    // PoolPlayers() only
+        CHECK(Count(text, "PoolPlayers()") == 4);                                // its definition and 3 users
+        CHECK(text.find("return !InPoolFight(Vec2{ p->GetPositionX(), p->GetPositionY() }, p->GetPositionZ());")
+            != std::string::npos);
+    }
+
+    // R-1-C M1: his patrol stops at the pull (the idle motion, RK Agathelos's PenPatrolOff) and comes back once home.
+    void TestPatrol()
+    {
+        CHECK(PatrolBackDue(true, true, false, false, true));
+        CHECK(!PatrolBackDue(false, true, false, false, true));                  // never taken off
+        CHECK(!PatrolBackDue(true, false, false, false, true));                  // dead
+        CHECK(!PatrolBackDue(true, true, true, false, true));                    // in the fight
+        CHECK(!PatrolBackDue(true, true, false, true, true));                    // walking home (evading)
+        CHECK(!PatrolBackDue(true, true, false, false, false));                  // a move still running
+        std::string const text = ReadFile(SourceDir() / "boss_old_serrakis_rework.cpp");
+        std::size_t const engage = text.find("    void JustEngagedWith(Unit* who) override");
+        std::size_t const engageEnd = text.find("    void AttackStart(Unit* who) override", engage);
+        std::size_t const off = text.find("PatrolOff();", engage);
+        CHECK(engage != std::string::npos && engageEnd != std::string::npos && off != std::string::npos);
+        CHECK(off < engageEnd);
+        CHECK(text.find("me->SetDefaultMovementType(IDLE_MOTION_TYPE);\n        me->GetMotionMaster()->MoveIdle();")
+            != std::string::npos);
+        CHECK(text.find("me->SetDefaultMovementType(_patrolType);\n        me->GetMotionMaster()->Initialize();")
+            != std::string::npos);
+        // PatrolBack runs on every tick before the victim gate (out of combat too).
+        std::size_t const update = text.find("    void UpdateAI(uint32 diff) override\n    {\n        "
+            "BlackfathomDeepsRework::NoAssist(me);      // rule 29, LESSONS L1");
+        std::size_t const back = text.find("PatrolBack();", update);
+        std::size_t const victim = text.find("UpdateVictim()", update);
+        CHECK(update != std::string::npos && back != std::string::npos && back < victim);
+        // Cleanup never clears the latch (only PatrolBack does).
+        std::size_t const cleanup = text.find("    void Cleanup()\n");
+        std::size_t const cleanupEnd = text.find("_arena.Reset();", cleanup);
+        CHECK(cleanup != std::string::npos && text.substr(cleanup, cleanupEnd - cleanup).find("_patrolOff")
+            == std::string::npos);
+    }
+
     void TestRule20()
     {
         // 297,000 at 1,776 effective: about 167 s.
@@ -349,6 +429,9 @@ int main()
     TestColumns();
     TestFinsAndEmote();
     TestPlaces();
+    TestCurrentClear();
+    TestPoolFight();
+    TestPatrol();
     TestRule20();
     TestSource();
     return Report("blackfathom_deeps_old_serrakis_test");

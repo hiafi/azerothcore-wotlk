@@ -50,10 +50,12 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "MechanicDescriptor.h"
+#include "MechanicRegistry.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
 #include "SpellInfo.h"
+#include "SpellMgr.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
 #include <algorithm>
@@ -577,6 +579,7 @@ private:
         uint32 landAt = 0;
         uint32 lobSpell = 0;
         bool puddle = false;
+        PuddleSpec spec;            // R-1 Q7 A: the puddle of the kit it was thrown with
     };
 
     std::string Until(uint32 at) const
@@ -593,13 +596,16 @@ private:
         _defs[KindIndex(StackKind::Seep)] = StackDef();
     }
 
+    // The aura follows the ledger up to its own cap (R-1-C n2: a ledger past it is not synced again every tick).
     void SyncAura(Player* player, uint32 aura, uint32 stacks)
     {
         if (!player || !aura || !player->IsAlive())
             return;
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(aura);
+        uint32 const want = ShownStacks(stacks, info ? info->StackAmount : 0);
         uint32 const shown = DungeonKit::Stacks(player, aura);
-        if (shown != stacks)
-            DungeonKit::AddStacks(player, aura, int32(stacks) - int32(shown), player);
+        if (shown != want)
+            DungeonKit::AddStacks(player, aura, int32(want) - int32(shown), player);
     }
 
     uint32 TotalStacks(Player const* player) const
@@ -779,6 +785,7 @@ private:
             lob.landAt = _now + Tune::kSpitWarnMs;
             lob.lobSpell = _kit.spitLob;
             lob.puddle = _numbers.puddles;
+            lob.spec = PuddleFor(_kit, _numbers.puddleLifeMs);
             _lobs.push_back(lob);
         }
         Mechanic::NoteNextCastIn(me, _kit.spitLob, Ms(_numbers.spitEveryMs));
@@ -803,12 +810,14 @@ private:
                 continue;
             }
             if (it->puddle)
-                AddPuddle(it->at);
+                AddPuddle(it->at, it->spec);
             it = _lobs.erase(it);
         }
     }
 
-    void AddPuddle(Position const& at)
+    // A landed glob's puddle, of the kit it was thrown with (R-1 Q7 A: a hard mode lob thrown before 50% stays a fading
+    // Nature puddle when it lands after the Void kit swap).
+    void AddPuddle(Position const& at, PuddleSpec const& spec)
     {
         if (!PuddleClearOfPools(at.GetPositionX(), at.GetPositionY(), kAkumaiPools))
         {
@@ -817,18 +826,20 @@ private:
         }
         if (_puddles.size() >= Tune::kMaxPuddles)
         {
-            Log("puddle-capped", Acore::StringFormat("max={}", Tune::kMaxPuddles));
+            if (!_puddleCapLogged)      // R-1-C n1: once a pull
+                Log("puddle-capped", Acore::StringFormat("max={}", Tune::kMaxPuddles));
+            _puddleCapLogged = true;
             return;
         }
-        bool const stays = _kit.puddlesStay;
-        uint32 const lifeMs = stays ? 0 : _numbers.puddleLifeMs;
+        bool const stays = spec.stays;
+        uint32 const lifeMs = spec.lifeMs;
         BossMechanics::Eligibility players;
         players.playersOnly = true;
         MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(at), Tune::kPuddleRadiusYd,
             Ms(Tune::kPuddleArmMs));
         ref.Persistent(stays ? kWholeFight : Ms(lifeMs), Ms(Tune::kPuddleTickMs));
-        Hurts(ref, _numbers.puddlePct, _kit.school, _kit.puddleHit);
-        ref.Eligible(players).Within(_bounds).Tag(_kit.puddleTag);
+        Hurts(ref, _numbers.puddlePct, spec.school, spec.hit);
+        ref.Eligible(players).Within(_bounds).Tag(spec.tag);
         FloorMarker(ref, BossMechanics::Color::Red);
         PuddleRec rec;
         rec.zone = ref.Handle();
@@ -836,15 +847,15 @@ private:
         if (TempSummon* stalker = me->SummonCreature(NPC_SPIT_PUDDLE, at, TEMPSUMMON_MANUAL_DESPAWN))
         {
             stalker->SetReactState(REACT_PASSIVE);
-            if (_kit.puddleLook)
-                stalker->CastSpell(stalker, _kit.puddleLook, true);
+            if (spec.look)
+                stalker->CastSpell(stalker, spec.look, true);
             _summons.Add(stalker);
             rec.stalker = stalker->GetGUID();
         }
         _puddles.push_back(rec);
         ++_puddlesMade;
-        Log("puddle", Acore::StringFormat("at=({:.1f}, {:.1f}) live={} stays={}", at.GetPositionX(),
-            at.GetPositionY(), _puddles.size(), stays ? 1 : 0));
+        Log("puddle", Acore::StringFormat("at=({:.1f}, {:.1f}) live={} stays={} school={}", at.GetPositionX(),
+            at.GetPositionY(), _puddles.size(), stays ? 1 : 0, uint32(spec.school)));
     }
 
     void UpdatePuddles()
@@ -916,6 +927,7 @@ private:
         if (_now < _tickAt)
             return;
         _tickAt = NextDue(_tickAt, Tune::kStackTickMs, _now);
+        PruneTracked();
         uint32 hits = 0;
         for (std::size_t k = 0; k < kStackKinds; ++k)
         {
@@ -946,6 +958,19 @@ private:
         ++_ticks;
         if (hits && _ticks % 10 == 1)
             Log("corrosion-tick", Acore::StringFormat("count={} players={}", _ticks, hits));
+    }
+
+    // R-1-C m3: the tracked handles the registry no longer holds (resolved, expired, canceled) leave the list on the
+    // 1 s tick, so it holds only the live ones for the fight's Cleanup.
+    void PruneTracked()
+    {
+        BossMechanics::Registry const* reg = BossMechanics::Registry::Get(me->GetMap());
+        if (!reg)
+        {
+            _handles.clear();       // no registry on the map: nothing of ours is live
+            return;
+        }
+        PruneHandles(_handles, [reg](MechanicHandle const& h) { return h && reg->Find(h.id) != nullptr; });
     }
 
     // ---- the Cleansing Pools -------------------------------------------------------------------------------------
@@ -1291,6 +1316,7 @@ private:
             if (h)
                 Mechanic::Cancel(me, h);
         _handles.clear();
+        _puddleCapLogged = false;
         for (PoolRec const& p : _pools)
             if (p.soak)
                 Mechanic::Cancel(me, p.soak);
@@ -1364,6 +1390,7 @@ private:
     bool _hardMode = false;
     bool _engaged = false;
     bool _laddersDirty = false;
+    bool _puddleCapLogged = false;  // R-1-C n1: "puddle-capped" once a pull
     uint32 _now = 0;                // ms since the pull: every timer of the fight
     uint32 _blastAt = 0;
     uint32 _spitAt = 0;

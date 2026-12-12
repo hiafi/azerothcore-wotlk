@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace Akumai
 {
@@ -365,6 +366,48 @@ namespace Akumai
         if (want > std::int64_t(ceiling))
             return { ceiling, true };
         return { std::uint32_t(want), false };
+    }
+
+    // R-1-C n2: the count a kind's aura shows for a ledger of `stacks`: held at the aura's own cap (its StackAmount; 0:
+    // none). The ledger may pass it (Seep's death value 10 over its aura's 9): the shown aura is then synced once,
+    // not again every tick.
+    constexpr std::uint32_t ShownStacks(std::uint32_t stacks, std::uint32_t auraCap)
+    {
+        return auraCap && stacks > auraCap ? auraCap : stacks;
+    }
+
+    // R-1 Q7 A (R-1-C m2): a Spit's puddle takes the kit its glob was thrown with, not the kit when it lands, so a hard
+    // mode lob thrown before 50% lands as the fading Nature puddle its cast showed (never a whole-fight Void one).
+    struct PuddleSpec
+    {
+        std::uint8_t school = 3;
+        std::uint32_t hit = 0;
+        std::uint32_t look = 0;
+        std::uint32_t tag = 0;
+        bool stays = false;
+        std::uint32_t lifeMs = 0;       // 0 with `stays`: the whole fight
+    };
+
+    constexpr PuddleSpec PuddleFor(KitSpells const& thrownWith, std::uint32_t puddleLifeMs)
+    {
+        PuddleSpec p;
+        p.school = thrownWith.school;
+        p.hit = thrownWith.puddleHit;
+        p.look = thrownWith.puddleLook;
+        p.tag = thrownWith.puddleTag;
+        p.stays = thrownWith.puddlesStay;
+        p.lifeMs = thrownWith.puddlesStay ? 0 : puddleLifeMs;
+        return p;
+    }
+
+    // R-1-C m3: drops every handle `live(handle)` calls gone (resolved, expired or canceled); returns how many.
+    template <typename Handle, typename Live>
+    std::size_t PruneHandles(std::vector<Handle>& handles, Live live)
+    {
+        std::size_t const before = handles.size();
+        handles.erase(std::remove_if(handles.begin(), handles.end(), [&live](Handle const& h) { return !live(h); }),
+            handles.end());
+        return before - handles.size();
     }
 
     // A wash: which stacks the pool takes. `left` is the pool's water (no limit when `limited` is false). Seep goes

@@ -191,9 +191,13 @@ namespace OldSerrakis
         inline constexpr std::uint32_t kBreathEveryMs = 1000;
         inline constexpr std::uint32_t kAfterDeathMs = 60000;
 
-        // The current up (ruling 1): at his death a helper at the dive's foot throws every swimmer within 8 yd up
-        // onto the walkway by the Fathom Stone, for 60 s; DC event 8 (the ramp) stays the bots' fallback.
-        inline constexpr float kCurrentRadiusYd = 8.f;
+        // The current up (ruling 1): at his death a helper at the dive's foot throws every swimmer within 4 yd up
+        // onto the walkway by the Fathom Stone, for 60 s; DC event 8 (the ramp) stays the bots' fallback. R-1 Q6 A
+        // (2026-12-11): 4 yd, not 8, so the Fathom Stone on the floor 7.2 yd off and the dive under its take-off keep
+        // kStoneClearYd clear (a swimmer by the Stone or diving there is never thrown back).
+        inline constexpr float kCurrentRadiusYd = 4.f;
+        inline constexpr float kStoneClearYd = 3.f;
+        inline constexpr float kCurrentTopMarginYd = 0.5f;  // a swimmer this far under the surface or deeper
         inline constexpr float kFlingSpeedXY = 20.f;        // Baron's Spat Back numbers (BaronAquanisLogic.h)
         inline constexpr float kFlingSpeedZ = 10.f;
         inline constexpr float kFlingSpacingYd = 1.5f;     // the closest two walkway cells are 1.5 yd apart
@@ -201,6 +205,10 @@ namespace OldSerrakis
         inline constexpr std::uint32_t kCurrentEveryMs = 500;
 
         inline constexpr std::uint32_t kRetryMs = 1000;
+
+        // R-1-C n3: a player the murk, the rushes and the wake count is in his arena's circle and in the pool's water;
+        // the walkway over it (z about -29.5) is this far over the surface or more.
+        inline constexpr float kPoolTopMarginYd = 1.f;
 
         // Rule 108: no marker on the pool floor or the water until V reports section 7 #14's smoke. Every shape is
         // NoTelegraph while this is false (the bots read the registry all the same); the tells are the bars, the
@@ -248,9 +256,44 @@ namespace OldSerrakis
         return r > 0.f && dx * dx + dy * dy <= r * r;
     }
 
+    // The squared plane distance (constexpr: the static_asserts below).
+    constexpr float Dist2dSq(float ax, float ay, float bx, float by)
+    {
+        return (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+    }
+
+    static_assert(Dist2dSq(kCurrentSpot.x, kCurrentSpot.y, BlackfathomDeepsRework::kFathomStone.x,
+        BlackfathomDeepsRework::kFathomStone.y) >= (Tune::kCurrentRadiusYd + Tune::kStoneClearYd)
+        * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd), "R-1 Q6 A: the Fathom Stone stays clear of the current");
+    static_assert(Dist2dSq(kCurrentSpot.x, kCurrentSpot.y, BlackfathomDeepsRework::kFathomWalkway.x,
+        BlackfathomDeepsRework::kFathomWalkway.y) >= (Tune::kCurrentRadiusYd + Tune::kStoneClearYd)
+        * (Tune::kCurrentRadiusYd + Tune::kStoneClearYd), "R-1 Q6 A: the dive under the take-off stays clear");
+
     // ----------------------------------------------------------------------------------------------------------------
     // Rules (pure, host-tested)
     // ----------------------------------------------------------------------------------------------------------------
+
+    // The current throws a swimmer at (p, z): within kCurrentRadiusYd of the dive's foot in the plane and under the
+    // surface (R-1 Q6 A: the Fathom Stone and the dive under its take-off are outside).
+    constexpr bool InCurrent(Vec2 p, float z)
+    {
+        return Dist2dSq(p.x, p.y, kCurrentSpot.x, kCurrentSpot.y) <= Tune::kCurrentRadiusYd * Tune::kCurrentRadiusYd
+            && z <= BlackfathomDeepsRework::kForgottenPoolSurfaceZ - Tune::kCurrentTopMarginYd;
+    }
+
+    // R-1-C n3: a player the murk's middle, the rushes and the wake count: in his arena's circle and in the pool's
+    // water, never on the walkway over it.
+    inline bool InPoolFight(Vec2 p, float z)
+    {
+        return InArena(p, 0.f) && z <= BlackfathomDeepsRework::kForgottenPoolSurfaceZ + Tune::kPoolTopMarginYd;
+    }
+
+    // R-1-C M1: his stock patrol (path 274020) is off from the pull; it comes back once he is home: alive, out of
+    // combat, not evading, nothing but the idle motion left (the walk home done).
+    constexpr bool PatrolBackDue(bool patrolOff, bool alive, bool inCombat, bool evading, bool onlyIdleMotion)
+    {
+        return patrolOff && alive && !inCombat && !evading && onlyIdleMotion;
+    }
 
     // The rushes of murk `murk` (0 = the first): normal 2; heroic 3, 4, 5 and on, held at the technical ceiling.
     constexpr std::uint32_t RushesFor(bool heroic, std::uint32_t murk)

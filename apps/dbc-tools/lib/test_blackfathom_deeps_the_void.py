@@ -292,6 +292,10 @@ class TheVoidDeclarationTest(unittest.TestCase):
         self.assertEqual(int(wreath["duration_ms"]), -1)
         for spell_id in (VOID_CLOUD_LOOK, VOID_PUDDLE_LOOK, WREATHED, RELIQUARY_POUR):
             self.assertEqual(int(_effect(self.spells[spell_id])["type"]), EFFECT_APPLY_AURA, spell_id)
+        # R-1-LOOT N1: SV_MURK 94120 is Old Serra'kis's murk (Into the Murk), not a Kelris one.
+        cloud_notes = self.spells[VOID_CLOUD_LOOK].get("notes") or ""
+        self.assertIn("Old Serra'kis's murk", cloud_notes)
+        self.assertNotIn("Kelris murk", cloud_notes)
 
     def test_the_void_kit_matches_the_header(self):
         # VoidKit() names every kit field with the Void spells (the bars, hits, looks, the stack, Shadow).

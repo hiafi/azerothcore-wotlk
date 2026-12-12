@@ -358,8 +358,8 @@ void_cloud_221486 = _bar(
 
 void_cloud_look_221487 = _state_aura(
     SPELL_VOID_CLOUD_LOOK, 'Void Cloud', SV_MURK, CLOUD_LOOK_MS,
-    f'{_D8H}: the black fog on her for 3 s as the bar lands (SV_MURK 94120, the Kelris murk\'s BlackRadiationFog; a '
-    'State look, so an aura). Look only.', icon=_ICON_VOID_ZONE,
+    f'{_D8H}: the black fog on her for 3 s as the bar lands (SV_MURK 94120, Old Serra\'kis\'s murk, BlackRadiationFog; '
+    'a State look, so an aura). Look only.', icon=_ICON_VOID_ZONE,
 )
 
 void_spit_lob_221488 = spell(

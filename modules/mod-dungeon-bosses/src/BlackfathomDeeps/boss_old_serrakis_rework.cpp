@@ -8,7 +8,8 @@
  *   The floor    he fights on the Forgotten Pool floor (ruling 2 A): his combat movement is his own floor chase, the
  *                victim's spot with his z held within 3 yd of the floor under him (Mechanic::PoolFloorZ), so a tank
  *                swimming high never pulls him out of the floor bots' melee. His stock patrol (path 274020) runs out
- *                of combat only.
+ *                of combat only: off at the pull (the idle motion, RK Agathelos's PenPatrolOff), back once he is home
+ *                (R-1-C M1).
  *   Into the Murk  first at 15 s, then every 30 s (never sooner than 5 s after the last Thrash): the boss emote, his
  *                murk aura, and he circles the group at about 30 yd (clipped to the arena) for 4 s, attackable, no
  *                melee.
@@ -24,7 +25,8 @@
  *                ignore threat; the boss emote at most once every 30 s.
  *   The breath   while he lives (out of combat too) every player in the pool's water box keeps the pool's water
  *                breathing aura; at his death a helper at the dive's foot keeps it for 60 s more and throws every
- *                swimmer within 8 yd up onto the walkway by the Fathom Stone (Baron's Spat Back fling, pets along).
+ *                swimmer within 4 yd up onto the walkway by the Fathom Stone (Baron's Spat Back fling, pets along;
+ *                the Stone and the dive under its take-off stay clear, R-1 Q6 A).
  *
  * Rule 108: no marker is drawn on the pool floor until V's smoke answer (Tune::kDrawPoolMarkers false): every shape is
  * NoTelegraph, the bots read the registry all the same. Boss data: kill order Frenzied Threshfin (2), then him; no
@@ -208,7 +210,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 301948 the current (at his death, 60 s): the pool's breath for 60 s more, and every swimmer within 8 yd of the
+// 301948 the current (at his death, 60 s): the pool's breath for 60 s more, and every swimmer within 4 yd of the
 // dive's foot is thrown up onto the walkway (Baron's Spat Back fling; the pets follow). DC event 8 stays the fallback.
 // ---------------------------------------------------------------------------------------------------------------------
 struct npc_bfd_serrakis_current_rework : public ScriptedAI
@@ -256,9 +258,8 @@ private:
             Player* player = ref.GetSource();
             if (!player || !player->IsAlive() || player->IsGameMaster())
                 continue;
-            if (me->GetExactDist2d(player) > Tune::kCurrentRadiusYd
-                || player->GetPositionZ() > kForgottenPoolSurfaceZ - 0.5f)
-                continue;
+            if (!InCurrent(Vec2{ player->GetPositionX(), player->GetPositionY() }, player->GetPositionZ()))
+                continue;       // R-1 Q6 A: the Fathom Stone and the dive stay clear
             auto it = _flungAt.find(player->GetGUID());
             if (it != _flungAt.end() && _clock < it->second + Tune::kFlingRepeatMs)
                 continue;
@@ -318,6 +319,7 @@ struct boss_old_serrakis_rework : public BossAI
 
         Cleanup();      // a `.dbtest` firing out of combat may have left something behind
         me->SetCombatMovement(false);
+        PatrolOff();    // R-1-C M1: the waypoint in the idle slot would walk him along his path mid-fight
         _fightMs = 0;
         _now = 0;
         _heroic = IsHeroicMap(me);
@@ -411,6 +413,7 @@ struct boss_old_serrakis_rework : public BossAI
         if (auto r = _bars.Check(me))              // every tick, before any gate (rule 86)
             OnBarEnded(*r);
         UpdateBreath(diff);                         // while he lives, in combat or not
+        PatrolBack();                               // home after an evade: his patrol again (R-1-C M1)
         if (!UpdateVictim())
             return;
         _fightMs += diff;
@@ -460,6 +463,39 @@ struct boss_old_serrakis_rework : public BossAI
         }
         if (!_bars.Busy(me))
             DoMeleeAttackIfReady();
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // His patrol (R-1-C M1)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // Guid 274020 is MovementType 2: its waypoint generator holds the idle motion slot and nothing at the pull clears
+    // it, so each finished chase point would hand him back to the path. From the pull his idle motion is standing
+    // still (RK Agathelos's PenPatrolOff); the default type is kept for PatrolBack.
+    void PatrolOff()
+    {
+        if (_patrolOff || me->GetDefaultMovementType() == IDLE_MOTION_TYPE)
+            return;
+        _patrolType = me->GetDefaultMovementType();
+        _patrolOff = true;
+        me->SetDefaultMovementType(IDLE_MOTION_TYPE);
+        me->GetMotionMaster()->MoveIdle();
+        me->StopMoving();
+        Log("patrol-off", Acore::StringFormat("type={}", uint32(_patrolType)));
+    }
+
+    // Out of combat and home (the evade's walk done): the default type back and the motion rebuilt from it, so the
+    // pre-pull patrol (the DC arrival sits on its loop, R-1 Q9 A) runs again. Never inside a movement callback.
+    void PatrolBack()
+    {
+        if (!PatrolBackDue(_patrolOff, me->IsAlive(), me->IsInCombat(), me->IsInEvadeMode(),
+            me->GetMotionMaster()->GetCurrentMovementGeneratorType() == IDLE_MOTION_TYPE))
+            return;
+        _patrolOff = false;
+        me->SetDefaultMovementType(_patrolType);
+        me->GetMotionMaster()->Initialize();
+        DungeonKit::LogMechanic(kLogDungeon, kKey, "patrol-back", Acore::StringFormat("type={}",
+            uint32(_patrolType)));
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -550,7 +586,7 @@ struct boss_old_serrakis_rework : public BossAI
     void PlanMurkLegs()
     {
         _murkLegs.clear();
-        std::vector<Player*> const players = DungeonKit::PickPlayers(me, RandomPlayerRule(), 40);
+        std::vector<Player*> const players = PoolPlayers();
         Vec2 center{ me->GetPositionX(), me->GetPositionY() };
         if (!players.empty())
         {
@@ -612,10 +648,22 @@ struct boss_old_serrakis_rework : public BossAI
         return spec;
     }
 
+    // The players of the fight in the pool (R-1-C n3): on his threat list, in his arena's circle and in the water;
+    // one on the walkway over it is never aimed at, hit by the wake or counted in the murk's middle.
+    std::vector<Player*> PoolPlayers() const
+    {
+        std::vector<Player*> players = DungeonKit::PickPlayers(me, RandomPlayerRule(), 40);
+        players.erase(std::remove_if(players.begin(), players.end(), [](Player const* p)
+            {
+                return !InPoolFight(Vec2{ p->GetPositionX(), p->GetPositionY() }, p->GetPositionZ());
+            }), players.end());
+        return players;
+    }
+
     // The aim order: heroic the bleeding players first (shuffled), then the rest (shuffled); the tank included.
     std::vector<Player*> RushCandidates() const
     {
-        std::vector<Player*> players = DungeonKit::PickPlayers(me, RandomPlayerRule(), 40);
+        std::vector<Player*> players = PoolPlayers();
         Acore::Containers::RandomShuffle(players);
         if (_heroic)
             std::stable_partition(players.begin(), players.end(),
@@ -723,11 +771,11 @@ struct boss_old_serrakis_rework : public BossAI
         Wake();
     }
 
-    // The wake: every player in the fight takes 5% (heroic 8%) as he runs (no Weakened).
+    // The wake: every player of the fight in the pool takes 5% (heroic 8%) as he runs (no Weakened).
     void Wake()
     {
         GuidSet everyone;
-        for (Player* player : DungeonKit::PickPlayers(me, RandomPlayerRule(), 40))
+        for (Player* player : PoolPlayers())
             everyone.insert(player->GetGUID());
         if (everyone.empty())
             return;
@@ -1171,6 +1219,7 @@ private:
     uint64 _breathAt = 0;
     uint32 _breathDiff = 0;
     float _chaseZ = 0.f;
+    MovementGeneratorType _patrolType = IDLE_MOTION_TYPE;   // his default before the pull (PatrolBack restores it)
     uint32 _rushIndex = 0;                  // 0: the murk's first rush
     uint32 _rushesThis = 0;                 // this murk's rushes
     uint32 _murkLeg = 0;
@@ -1192,6 +1241,7 @@ private:
     bool _rushCeilingLogged = false;
     bool _finCeilingLogged = false;
     bool _hallLogged = false;
+    bool _patrolOff = false;                // R-1-C M1: the pull took his patrol off; never reset by Cleanup
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
