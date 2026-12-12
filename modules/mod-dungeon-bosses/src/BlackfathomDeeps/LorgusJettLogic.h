@@ -114,7 +114,8 @@ namespace LorgusJett
         inline constexpr std::uint32_t kHeroicChargeStep = 2;
         // Rule 48: the technical ceiling of the uncapped heroic charge count (logged once a pull when reached).
         inline constexpr std::uint32_t kChargeCeiling = 40;
-        // A direct hit spends at most one charge every 1.5 s (the group's, not each attacker's).
+        // A direct hit spends at most one charge every 1.5 s per attacker (each player's own gap; a pet's or totem's
+        // hit counts as its owner's). D5 Q1 B (user 2026-12-11, handoff section 10 "Boss-wave tuning").
         inline constexpr std::uint32_t kSpendGapMs = 1500;
         // Heroic: the shield lasts 12 s; the aura's clock runs 0.5 s past it so the script's end always comes first.
         inline constexpr NH<std::uint32_t> kShieldLifeMs{ 0, 12000 };     // 0: until spent
@@ -240,8 +241,8 @@ namespace LorgusJett
         return Tune::kZapPct(heroic) * std::pow(Tune::kStaticGrowth, float(counted));
     }
 
-    // At most one charge every 1.5 s: a hit at `nowMs` may spend one when none was spent yet or the last one is at
-    // least kSpendGapMs old.
+    // At most one charge every 1.5 s per attacker: a hit at `nowMs` may spend one when this attacker spent none of
+    // this shield yet or its own last one is at least kSpendGapMs old.
     constexpr bool CanSpend(bool spentBefore, std::uint64_t lastSpendMs, std::uint64_t nowMs)
     {
         return !spentBefore || (nowMs >= lastSpendMs && nowMs - lastSpendMs >= Tune::kSpendGapMs);
@@ -308,8 +309,14 @@ namespace LorgusJett
         // One heroic cycle with no stopped recast: the 12 s shield, the 2 s warning, 8 s Grounded, the 3 s recast.
         inline constexpr std::uint32_t kHeroicCycleMs = Tune::kShieldLifeMs.heroic + Tune::kOverloadWarnMs
             + Tune::kGroundedMs + Tune::kRecastCastMs;
-        // The most charges one heroic shield's hits can spend (one each 1.5 s, the first at once, none at 12 s).
+        // The most charges one attacker's hits can spend of one heroic shield (one each 1.5 s, the first at once,
+        // none at 12 s).
         inline constexpr std::uint32_t kHeroicSpendable = Tune::kShieldLifeMs.heroic / Tune::kSpendGapMs;
+        // The group's most (each attacker on its own gap, D5 Q1 B): five players spend up to 40 a 12 s shield, the
+        // technical charge ceiling, so no shield's count outgrows what the group can spend (the regen aside).
+        inline constexpr std::uint32_t kGroupSize = 5;
+        inline constexpr std::uint32_t kHeroicGroupSpendable = kHeroicSpendable * kGroupSize;
+        static_assert(kHeroicGroupSpendable >= Tune::kChargeCeiling, "the group can spend every heroic shield");
     }
 }
 

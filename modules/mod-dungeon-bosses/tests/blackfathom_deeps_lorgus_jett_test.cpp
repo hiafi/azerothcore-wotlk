@@ -156,6 +156,29 @@ namespace
         CHECK(Rule20::kHeroicCycleMs == 25000);
         CHECK(Rule20::kHeroicSpendable == 8);
         CHECK(ShieldCharges(true, 0) <= Rule20::kHeroicSpendable);     // the first heroic shield can be spent out
+        // D5 Q1 B: each attacker on its own 1.5 s gap, so five players spend up to 40 a 12 s shield, and every
+        // heroic shield up to the charge ceiling fits (the growth stays uncapped below the ceiling).
+        CHECK(Rule20::kGroupSize == 5 && Rule20::kHeroicGroupSpendable == 40);
+        CHECK(Tune::kChargeCeiling == 40);
+        for (std::uint32_t cycle = 0; cycle < 40; ++cycle)
+            CHECK(ShieldCharges(true, cycle) <= Rule20::kHeroicGroupSpendable);
+        CHECK(ShieldCharges(true, 8) == 24 && ShieldCharges(true, 16) == 40 && ShieldCharges(true, 30) == 40);
+        // Five attackers hitting every 0.5 s through one 12 s shield, each on its own gap: 8 spends each, 40 in all.
+        std::uint32_t spent = 0;
+        for (std::uint32_t attacker = 0; attacker < Rule20::kGroupSize; ++attacker)
+        {
+            bool before = false;
+            std::uint64_t last = 0;
+            for (std::uint64_t now = 0; now < Tune::kShieldLifeMs.heroic; now += 500)
+            {
+                if (!CanSpend(before, last, now))
+                    continue;
+                before = true;
+                last = now;
+                ++spent;
+            }
+        }
+        CHECK(spent == Rule20::kHeroicGroupSpendable);
     }
 
     void TestSource()
@@ -173,6 +196,10 @@ namespace
         CHECK(text.find("BlackfathomDeepsTest::RegisterBoss(kKey") != std::string::npos);
         CHECK(text.find("_arena(ArenaFor(SLOT_LORGUS), LeashOptions(kKey))") != std::string::npos);
         CHECK(text.find("OnBossPull(me, kKey") != std::string::npos);
+        // D5 Q1 B: the spend gap is kept per attacker (the owner player's guid), cleared with every shield.
+        CHECK(text.find("std::map<ObjectGuid, uint64> _lastSpendBy;") != std::string::npos);
+        CHECK(text.find("_lastSpendBy[player->GetGUID()] = _now;") != std::string::npos);
+        CHECK(text.find("_spentAny") == std::string::npos && text.find("_lastSpendAt") == std::string::npos);
         CHECK(text.find("void AddSC_boss_lorgus_jett_rework()") != std::string::npos);
 
         // D5 pins: the bars through the kit latch (rule 86), the hold (rule 104), the kicks and the purge, the totem

@@ -7,8 +7,9 @@ src/BlackfathomDeeps/BlackfathomDeepsRework.h); BaronAquanisLogic.h names the sa
 
 - 12876 Baron Aquanis: WP-S0's binding below (boss_binding: the boss script, SmartAI off (the S0 rev drops the stock
   rows), the s3.6 normal HealthModifier, immunity 1977, INSTANCE_BIND with both assist flags, detection 12): level 23
-  elite (stock 24 rare elite), paladin 23 base 533 x 67.55 = 36,005; the stock DamageModifier 7.5 and faction 91 stay
-  (s3.6 and lib/test_blackfathom_deeps_npcs.py pin the stock melee; D1's report asks for 1.7, a shared-file request).
+  elite (stock 24 rare elite), paladin 23 base 533 x 67.55 = 36,005; DamageModifier 1.7 (stock 7.5, about 52 DPS on
+  the tank from a rooted 2 s swing; D1 Q5, user ruling 2026-12-11, HANDOFF s10 "Boss-wave tuning"; the npcs test
+  exempts him from the stock-melee pin); the stock faction 91 stays.
   His spawn (guid 3019580) is the S0 rev's. One creature_template_columns call per entry (never declare it twice).
   His model row: display 110 at V's BARON_SCALE 5 (s7 #26 A), so he spawns at his size; the script sets his combat
   reach to 15 after it (Creature::SetObjectScale rewrites the reach) and keeps him rooted with gravity off. The hover
@@ -83,7 +84,10 @@ from ._visuals import (
 
 BARON_AQUANIS = 12876
 
-baron_aquanis_12876 = creature_template_columns(BARON_AQUANIS, **boss_binding(BARON_AQUANIS))
+# D1 Q5 (user 2026-12-11): melee DamageModifier 1.7, not the stock 7.5.
+BARON_DAMAGE_MODIFIER = 1.7
+baron_aquanis_12876 = creature_template_columns(
+    BARON_AQUANIS, **boss_binding(BARON_AQUANIS, damage_modifier=BARON_DAMAGE_MODIFIER))
 creature_model(BARON_AQUANIS, display_id=DISPLAY_BARON, scale=BARON_SCALE, idx=0)
 
 _D1 = 'Blackfathom Deeps build WP-D1 (Baron Aquanis)'

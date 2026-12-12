@@ -6,12 +6,13 @@
  * bound by apps/dbc-tools source/npcs/blackfathom_deeps/lorgus_jett.py. Pure rules and numbers: LorgusJettLogic.h.
  *
  *   Lightning Shield  he starts shielded: 6 charges (heroic 8, 10, 12, 14 and on, +2 a cycle) shown as stacks on him.
- *                A direct hit (melee, ranged or spell, never periodic) spends one, at most one every 1.5 s for the
- *                whole group, and zaps the attacker (a pet's or totem's hit zaps its owner): 8% (heroic 15%) of the
- *                reference row (the tank row on the tank), 50% more per Static stack it already carries, then one more
- *                Static (10 s; normal at most 3, heroic no design cap). A Magic dispel on him strips every charge
- *                (heroic: half, rounded down). Heroic: the shield lasts 12 s; the charges still on him are thrown at
- *                random players, 50% each (spread round robin), and the shield bursts.
+ *                A direct hit (melee, ranged or spell, never periodic) spends one, at most one every 1.5 s for each
+ *                attacker (its own gap, D5 Q1 B), and zaps the attacker (a pet's or totem's hit zaps its owner and
+ *                shares the owner's gap): 8% (heroic 15%) of the reference row (the tank row on the tank), 50% more
+ *                per Static stack it already carries, then one more Static (10 s; normal at most 3, heroic no design
+ *                cap). A Magic dispel on him strips every charge (heroic: half, rounded down). Heroic: the shield
+ *                lasts 12 s; the charges still on him are thrown at random players, 50% each (spread round robin),
+ *                and the shield bursts.
  *   Lightning Bolt  while shielded, a 3 s kickable bar at a random player, the tank included: 20% (heroic 40%) Nature
  *                on landing. Normal back to back (0.5 s apart), heroic every 10 s.
  *   Stormcall Totem  planted about 10 yd from him with every shield (heroic 1, 2, 3, 4 and on); while he is shielded
@@ -55,6 +56,7 @@
 #include "TemporarySummon.h"
 #include <functional>
 #include <limits>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -196,9 +198,9 @@ struct boss_lorgus_jett_rework : public BossAI
         BossAI::JustDied(killer);
     }
 
-    // A direct hit (melee, ranged or a spell's direct part; never periodic) spends a charge, at most one every 1.5 s;
-    // the zap is queued to the next tick (no registration inside the damage path, rule 11). A pet's or a totem's hit
-    // spends it for its owner.
+    // A direct hit (melee, ranged or a spell's direct part; never periodic) spends a charge, at most one every 1.5 s
+    // for each attacker (its own gap, D5 Q1 B); the zap is queued to the next tick (no registration inside the damage
+    // path, rule 11). A pet's or a totem's hit spends it for its owner, on the owner's gap.
     void DamageTaken(Unit* attacker, uint32& damage, DamageEffectType type, SpellSchoolMask /*mask*/) override
     {
         if (!_live || _phase != Phase::Shielded || !_charges || !damage || !attacker || attacker == me)
@@ -206,10 +208,12 @@ struct boss_lorgus_jett_rework : public BossAI
         if (type != DIRECT_DAMAGE && type != SPELL_DIRECT_DAMAGE)
             return;
         Player* player = attacker->GetCharmerOrOwnerPlayerOrPlayerItself();
-        if (!player || !CanSpend(_spentAny, _lastSpendAt, _now))
+        if (!player)
             return;
-        _spentAny = true;
-        _lastSpendAt = _now;
+        auto const last = _lastSpendBy.find(player->GetGUID());
+        if (!CanSpend(last != _lastSpendBy.end(), last != _lastSpendBy.end() ? last->second : 0, _now))
+            return;
+        _lastSpendBy[player->GetGUID()] = _now;
         --_charges;
         ++_spent;
         _zapQueue.push_back(player->GetGUID());
@@ -313,8 +317,7 @@ struct boss_lorgus_jett_rework : public BossAI
         }
         me->RemoveAurasDueToSpell(SPELL_GROUNDED);
         _shieldRaisedAt = _now;
-        _spentAny = false;
-        _lastSpendAt = 0;
+        _lastSpendBy.clear();
         _regenAt = _now + Tune::kRegenEveryMs;
         _boltAt = _now + Tune::kFirstBoltMs;
         _zapQueue.clear();
@@ -783,8 +786,7 @@ struct boss_lorgus_jett_rework : public BossAI
         _cycle = 0;
         _charges = 0;
         _maxCharges = 0;
-        _spentAny = false;
-        _lastSpendAt = 0;
+        _lastSpendBy.clear();
         _shieldRaisedAt = 0;
         _regenAt = 0;
         _boltAt = 0;
@@ -890,12 +892,12 @@ private:
     BlackfathomDeepsShared::SummonSet _stormcalls;
     BlackfathomDeepsShared::SummonSet _groundings;
     std::vector<ObjectGuid> _zapQueue;      // the attackers who spent a charge since the last tick
+    std::map<ObjectGuid, uint64> _lastSpendBy;  // this shield: each attacker's last spend (its own 1.5 s gap)
     MechanicHandle _overload;
     Phase _phase = Phase::Shielded;
     EndReason _lastEnd = EndReason::None;
     uint64 _fightMs = 0;                    // ms since the pull, for the death line
     uint64 _now = 0;                        // ms since the pull: every timer of the fight
-    uint64 _lastSpendAt = 0;
     uint64 _shieldRaisedAt = 0;
     uint64 _regenAt = 0;
     uint64 _boltAt = 0;
@@ -922,7 +924,6 @@ private:
     uint32 _regens = 0;
     bool _heroic = false;
     bool _live = false;                     // the pull's shield is up and the fight runs
-    bool _spentAny = false;                 // a charge of this shield was spent (the 1.5 s gap starts then)
     bool _overloadResolved = false;
     bool _chargeCeilingLogged = false;
     bool _staticCeilingLogged = false;

@@ -7,8 +7,8 @@ Checks:
   - the eight stock bosses (Baron Aquanis 12876, Ghamoo-ra 4887, Lady Sarevess 4831, Gelihast 6243, Lorgus Jett 12902,
     Twilight Lord Kelris 4832, Old Serra'kis 4830, Aku'mai 4829) are bound by a creature_template_columns() edit to
     their script name, with SmartAI off, immunity 1977, INSTANCE_BIND with both assist flags, detection range 12, the
-    stock DamageModifier and faction (not set) and the normal health of handoff s3.6 (the header's Health table, on
-    the class and level base); Baron alone is set to level 23 rank 1;
+    stock DamageModifier (not set; Baron alone 1.7, D1 Q5) and faction (not set) and the normal health of handoff
+    s3.6 (the header's Health table, on the class and level base); Baron alone is set to level 23 rank 1;
   - the wave copies 301920 and 301921 are full rows copying 4825 and 4823 (SELECT 2026-12-11), with their displays and
     the Snapjaw's Ravage, and the S0 rev points the fires' summon groups at them;
   - a registered creature name is always bound, and a bound name is registered (R-1-FW m-4);
@@ -240,7 +240,11 @@ class BlackfathomDeepsSkeletonTest(unittest.TestCase):
                 self.assertIsNotNone(row, "no creature_template_columns() edit")
                 self.assertEqual(row["ScriptName"], script)
                 self._check_boss_columns(row, name, BASE_HEALTH[base_key])
-                self.assertNotIn("DamageModifier", row, "s3.6: stock boss melee on normal")
+                if entry == BARON:
+                    # D1 Q5 (user 2026-12-11, HANDOFF s10 "Boss-wave tuning"): his melee 1.7, not the stock 7.5
+                    self.assertEqual(float(row["DamageModifier"]), 1.7)
+                else:
+                    self.assertNotIn("DamageModifier", row, "s3.6: stock boss melee on normal")
                 self.assertNotIn("faction", row, "the factions stay stock")
                 self.assertIn(f"{script}.cpp", self.header[self.header.index("kBossFiles"):])
                 if entry == BARON:
@@ -265,8 +269,12 @@ class BlackfathomDeepsSkeletonTest(unittest.TestCase):
                 row = self.rows[entry]
                 self.assertEqual(row["name"], name)
                 self.assertEqual(int(row["KillCredit1"]), stock)
+                # difficulty_entry_1 is WP-H's heroic link (the predicted heroic id; lib/test_blackfathom_deeps_heroic.py
+                # pins the number): every other column is the stock row's
                 for column, value in {**WAVE_COMMON, **own}.items():
-                    self.assertEqual(row[column], value, column)
+                    if column != "difficulty_entry_1":
+                        self.assertEqual(row[column], value, column)
+                self.assertGreaterEqual(int(row["difficulty_entry_1"]), 310000)
                 self.assertEqual(int(self.models[entry]["CreatureDisplayID"]), display)
         self.assertEqual(int(self.spells[(301920, 0)]["Spell"]), 8391)
         self.assertNotIn((301921, 0), self.spells)
