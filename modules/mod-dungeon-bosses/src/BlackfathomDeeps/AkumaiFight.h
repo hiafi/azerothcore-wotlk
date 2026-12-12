@@ -22,6 +22,13 @@
  * Units the package summons come from Summon (despawned by D8's cleanup, a DungeonKit::SummonSet: W15) and registry
  * handles go to Track (canceled with the fight). Registry owner: D8 (the boss) or a stalker (rule 31). Bot shapes take
  * `.Within(BlackfathomDeepsRework::FloorBounds(SLOT_AKUMAI))` (rule 14).
+ *
+ * The Void through D8's calls (WP-D8): SetStackDef(Seep, ...) once (its aura, no tick, NPC_VOID_GLOBULE, its burst,
+ * washAt 3 for every role), SetKit(<the Void kit>) at 50% (Shadow, Seep, puddlesStay), Numbers() for any value raised,
+ * RefillPool at a Voidspawn's death, Say(TEXT_VOID_PULL / TEXT_DARK_PROTECTION). D8 does the rest by the def: a wash
+ * takes Seep before Corrosion and raises a globule of each kind a stack (the Void Globule summoned by its entry, with
+ * its washer's threat, its AI the package's), the heroic burst at 10 s adds the globule's own kind, and the Void
+ * Globules rank over the Corrosive ones in the kill order (Tune::kVoidLadderTop).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_BLACKFATHOM_DEEPS_AKUMAI_FIGHT_H
@@ -40,6 +47,9 @@
 class Creature;
 class InstanceScript;
 class Map;
+class Player;
+class Unit;
+class WorldObject;
 
 namespace AkumaiRework
 {
@@ -65,6 +75,43 @@ namespace AkumaiRework
         virtual void Track(BossMechanics::MechanicHandle handle) = 0;
         // "blackfathom-deeps-build akumai <mechanic> hp=<pct> t=<s> <detail>"
         virtual void Log(char const* mechanic, std::string const& detail = {}) = 0;
+
+        // ---- D8 (WP-D8, AkumaiLogic.h): the fight's players, numbers, stacks, kit and pools ----------------------
+
+        // The players of the fight: alive, not a GM, in combat with her (rule 93: the tank included).
+        virtual std::vector<Player*> FightPlayers() = 0;
+        // This pull's values (NumbersFor(heroic) at the pull). Raise any in OnEngage or later; read every time.
+        virtual Akumai::AkumaiNumbers& Numbers() = 0;
+        // The reference-row amount of `pct` on `target` (DungeonKit::RefFlatOn with her as owner; the tank row on the
+        // tank), for a package hit of its own.
+        virtual uint32 RefFlatOn(Unit const* target, float pct) = 0;
+        // Her creature_text group `group` (Akumai::AkumaiTexts; 2 and 3 are the package's lines).
+        virtual void Say(uint8 group, WorldObject const* target = nullptr) = 0;
+
+        // The stacks. D8's ledger is the truth (rule 25), the kind's aura follows it; a kind whose def is unset
+        // (Seep until SetStackDef) is never added. AddStacks returns the new count (the technical ceiling applies,
+        // logged); a wash or the encounter's end clears them.
+        virtual uint32 Stacks(Unit const* unit, Akumai::StackKind kind) const = 0;
+        virtual uint32 AddStacks(Unit* unit, Akumai::StackKind kind, int32 delta) = 0;
+        // A kind's rules (Corrosion is D8's CorrosionDef; Seep: set it in OnEngage). The pools' bot rule (ClaimAt) is
+        // rebuilt from every set def at once: washAt / tankWashAt of each kind are terms of one BotCondition.
+        virtual void SetStackDef(Akumai::StackKind kind, Akumai::StackDef const& def) = 0;
+        virtual Akumai::StackDef const& StackDefOf(Akumai::StackKind kind) const = 0;
+        // What her Blast, Bite, Cloud and Spit cast and add from now on (the Void kit at 50%); a running bar or a
+        // registered shape keeps the kit it started with.
+        virtual void SetKit(Akumai::KitSpells const& kit) = 0;
+        virtual Akumai::KitSpells const& Kit() const = 0;
+
+        // The four Cleansing Pools (index 0-3: BlackfathomDeepsRework::kAkumaiPools; their stalkers are D8's).
+        virtual uint32 PoolCount() const = 0;
+        virtual Position PoolSpot(uint32 index) const = 0;
+        virtual uint32 WashesLeft(uint32 index) const = 0;      // 0 on normal (no limit) and when dark
+        virtual bool PoolDark(uint32 index) const = 0;
+        // Fills pool `index` to `washes` (a Voidspawn's death: 8); a dark pool glows again and the bots may claim it.
+        virtual void RefillPool(uint32 index, uint32 washes, char const* why) = 0;
+
+        // Rebuilds her boss data (Describe, DescribeExtra, the globules' kill order) after a phase change.
+        virtual void RefreshDescriptors() = 0;
     };
 
     // ----------------------------------------------------------------------------------------------------------------
