@@ -141,8 +141,19 @@ BARON_RANK = 1
 
 # The heroic entries the first write run mints for the build's units (WP-H's prediction:
 # source/world/dungeons/blackfathom_deeps.py, the kit part; predictions until the write run mints the lock lines;
-# never move one once shipped). Empty until H fills it.
-HEROIC_PREDICTED: dict[int, int] = {}
+# never move one once shipped). WP-H's: the kit part of `_HEROIC_ID` in that file (the test pins both).
+HEROIC_PREDICTED: dict[int, int] = {
+    301920: 310834,
+    301921: 310835,
+    301934: 310836,
+    301935: 310837,
+    301936: 310838,
+    301940: 310839,
+    301941: 310840,
+    301945: 310841,
+    301947: 310842,
+    301951: 310843,
+}
 
 
 def heroic_entry(entry: int) -> int:

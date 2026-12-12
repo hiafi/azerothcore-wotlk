@@ -740,6 +740,41 @@ def _rk_heroic_credits() -> list[dict]:
     return rows
 
 
+# Blackfathom Deeps (map 48, the Blackfathom Deeps build WP-H): the stock entry 10 (levels 19-29, no start row) is ended
+# by Aku'mai (226); its one heroic entry 336 completes on the heroic Aku'mai (1178). Baron's new normal row 1170 (S0)
+# sits with the stock 219-222 and 224-226; the eight heroic copies 1171-1178 are in (OrderIndex, Bit, ID) order (Baron
+# -1000, Ghamoo-ra 0, ... Kelris 6000, Serra'kis 6500, Aku'mai 7000).
+BFD_ENCOUNTERS = {
+    219: "Ghamoo-ra", 220: "Lady Sarevess", 221: "Gelihast", 222: "Lorgus Jett", 224: "Old Serra'kis",
+    225: "Twilight Lord Kelris", 226: "Aku'mai", 1170: "Baron Aquanis",
+}
+BFD_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
+    219: (4887, 0), 220: (4831, 0), 221: (6243, 0), 222: (12902, 0), 224: (4830, 0), 225: (4832, 0),
+    226: (4829, 10), 1170: (12876, 0),
+}
+BFD_HEROIC = {1171: (1170, 0), 1172: (219, 0), 1173: (220, 0), 1174: (221, 0), 1175: (222, 0), 1176: (225, 0),
+              1177: (224, 0), 1178: (226, 10)}
+BFD_HEROIC_ENDS = {1178: 336}
+
+
+def _bfd_encounters() -> dict:
+    return {e: {"ID": e, "MapID": 48, "Difficulty": 0, "Name_Lang_enUS": n} for e, n in BFD_ENCOUNTERS.items()}
+
+
+def _bfd_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": BFD_ENCOUNTERS[e]} for e, (c, lfg) in BFD_CREDITS.items()}
+
+
+def _bfd_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in BFD_HEROIC.items():
+        row = _credit(heroic_id, lfg, BFD_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1406,6 +1441,8 @@ class RealSourceTest(unittest.TestCase):
             (333, "heroic", 1), (334, "heroic", 332),
             # Razorfen Kraul: the one heroic entry (335) of its stock entry 16
             (335, "heroic", 16),
+            # Blackfathom Deeps: the one heroic entry (336) of its stock entry 10
+            (336, "heroic", 10),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1437,13 +1474,15 @@ class RealSourceTest(unittest.TestCase):
                                                                (34, "Stormwind Stockade"),
                                                                (429, "Dire Maul"),
                                                                (43, "Wailing Caverns"),
-                                                               (47, "Razorfen Kraul"))]
+                                                               (47, "Razorfen Kraul"),
+                                                               (48, "Blackfathom Deeps"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
                                       *_ss_heroic_credits(), *_dm_heroic_credits(),
-                                      *_wc_heroic_credits(), *_rk_heroic_credits()]
+                                      *_wc_heroic_credits(), *_rk_heroic_credits(),
+                                      *_bfd_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
@@ -1467,14 +1506,16 @@ class RealSourceTest(unittest.TestCase):
                            for e, n in UL_ENCOUNTERS.items()},
                         **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in SS_ENCOUNTERS.items()},
-                        **_dm_encounters(), **_wc_encounters(), **_rk_encounters()},
+                        **_dm_encounters(), **_wc_encounters(), **_rk_encounters(),
+                        **_bfd_encounters()},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
                      **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits(),
-                     **_dm_normal_credits(), **_wc_normal_credits(), **_rk_normal_credits()},
+                     **_dm_normal_credits(), **_wc_normal_credits(), **_rk_normal_credits(),
+                     **_bfd_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
                           **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
                           **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits(),
-                          **_rk_normal_credits()},
+                          **_rk_normal_credits(), **_bfd_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1527,6 +1568,8 @@ class RealSourceTest(unittest.TestCase):
             334: ("Wailing Caverns - The Winding Chasm", 43, 5, 1, 12),
             # Razorfen Kraul: the one heroic entry of the stock entry 16 (the Razorfen Kraul build)
             335: ("Razorfen Kraul", 47, 5, 1, 12),
+            # Blackfathom Deeps: the one heroic entry of the stock entry 10 (the Blackfathom Deeps build)
+            336: ("Blackfathom Deeps", 48, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1579,6 +1622,12 @@ class RealSourceTest(unittest.TestCase):
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in RK_HEROIC},
                          {h: RK_HEROIC_ENDS.get(h, 0) for h in RK_HEROIC})
         self.assertNotIn(335, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 16 has no start row
+        # Blackfathom Deeps: the heroic Aku'mai (1178) completes 336 and gives the stock link 10 of 226 up; the other
+        # seven end nothing. 336 copies no start (entry 10 has no row).
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in BFD_HEROIC},
+                         {h: BFD_HEROIC_ENDS.get(h, 0) for h in BFD_HEROIC})
+        self.assertNotIn(336, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 10 has no start row
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
@@ -1653,8 +1702,8 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # thirty-six new ids (300-335); the edited stock rows 44 and 12 replace theirs
-        self.assertEqual(len(back), len(base) + 36)
+        # thirty-seven new ids (300-336); the edited stock rows 44 and 12 replace theirs
+        self.assertEqual(len(back), len(base) + 37)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 
