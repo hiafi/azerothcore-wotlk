@@ -73,6 +73,27 @@ _CREATION_SKILL_ROWS = (
 for _row in _CREATION_SKILL_ROWS:
     override_skill_race_class_info(_row, add_class=HERO)
 
+# The professions (HC2 review): with ValidateSkillLearnedBySpells = 1, Player::_LoadSkills drops any skill with no
+# row for the class, so a Hero would lose every profession at relog. Each stock row is the profession's only one
+# (every race, ClassMask 1535). First Aid and Riding already list class 10 (ClassMask 262111).
+_PROFESSION_ROWS = (
+    243,  # Blacksmithing
+    899,  # Leatherworking
+    241,  # Alchemy
+    28,   # Herbalism
+    282,  # Cooking
+    29,   # Mining
+    284,  # Tailoring
+    244,  # Engineering
+    281,  # Enchanting
+    27,   # Fishing
+    30,   # Skinning
+    866,  # Jewelcrafting
+    900,  # Inscription
+)
+for _row in _PROFESSION_ROWS:
+    override_skill_race_class_info(_row, add_class=HERO)
+
 # The weapon skills of the start outfits: Two-Handed Swords, Two-Handed Maces, Two-Handed Axes, Thrown. The
 # Hero's first-login script grants them (custom_hero.cpp) so the outfit weapon equips; the full armor and weapon
 # list is HC6 (6A). New rows, any race, Flags 128 like the stock weapon rows.
@@ -84,7 +105,7 @@ for _offset, _skill in enumerate(_OUTFIT_WEAPON_SKILLS):
 # A racial with class variants is learned only from the SkillLineAbility row whose ClassMask holds the class. The Hero
 # takes the Shaman's variants (a mana hybrid of attack and spell power: Blood Fury 33697, Command 65222, Heroic Presence
 # 28878, Gift of the Naaru 59547, Shadow Resistance 59540); the Blood Elf's mana Arcane Torrent (28730, no Shaman
-# variant); the Night Elf's Elusiveness (21009) and Cloth (9078), which list every other non-Death Knight class; and
+# variant); the Night Elf's Elusiveness (21009, the stock row's own class list plus the Hero) and Cloth (9078); and
 # Block (107, Warrior, Paladin and Shaman) for shields (6A). Rows with ClassMask 0 need nothing.
 _HERO_SKILL_LINE_ABILITIES = {
     15035: 64 | HERO_MASK,     # Blood Fury 33697 (Orc, Shaman variant)

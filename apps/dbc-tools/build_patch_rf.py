@@ -26,6 +26,7 @@ A client loads only whole files, so:
    Reforged's own copy (the Hero's CharacterCreate.lua/.xml, Classless Hero HC2), packed as it is. Each variant
    records the sha256 of the Reforged copy it was made from ("server: Reforged base sha256 <hex>"); a variant whose
    base is no longer Reforged's winning copy, or whose path no Reforged archive ships, stops the build.
+   (A missing default variants folder only warns.)
 2. DBCs: Reforged's copy plus only our diff against stock: rows we added, stock rows we changed and stock rows we
    deleted. Our untouched stock rows never overwrite Reforged's, or every Reforged HD swap would be lost. Rows compare
    by value (strings as text, floats bit for bit), and every merged file is written with a fresh string block.
@@ -62,8 +63,8 @@ Usage:
                    merges on a copy the client does not pick. Every archive found must be listed.
     --out-name     Overlay archive name (default patch-ZZ.mpq, see "Load order" above).
     --variants-dir Reforged variants of our files (default: client/ui-overrides/reforged in this checkout; '' for
-                   none). A missing folder stops the build, so a run from a worktree without the client repo cannot
-                   drop the variants silently.
+                   none). A folder named here must exist; a missing default folder prints a warning and builds
+                   without variants, so every patch deploy's overlay refresh keeps working.
     --deploy-root  The Reforged patch root whose Data/ receives the overlay (default: RF_DEPLOY_ROOT from
                    lib/local_config.py; '' only builds apps/dbc-tools/var/dbc-patch/<out-name>). The copy is atomic:
                    it goes to <root>/.<out-name>.tmp first (manifest_gen.py skips dot files at the root).
@@ -282,13 +283,19 @@ def splice_login_scene(ours: bytes, rf: bytes) -> bytes:
     return (block + newline + newline + rf_text).encode("latin-1")
 
 
-def load_variants(variants_dir: Path | None) -> dict[str, tuple[str, bytes]]:
+def load_variants(variants_dir: Path | None, required: bool = True) -> dict[str, tuple[str, bytes]]:
     """{normalized path -> (path, bytes)} for every file under `variants_dir` (dotfiles skipped); None = no variants.
-    A missing folder stops the build."""
+    A missing folder stops the build when `required` (a folder named on the command line); the default folder may be
+    missing (a client UI checkout from before the variants, or none at all): a warning, and no variants."""
     if variants_dir is None:
         return {}
     if not variants_dir.is_dir():
-        raise SystemExit(f"no Reforged variants folder {variants_dir} (pass --variants-dir '' to build without them)")
+        if required:
+            raise SystemExit(f"no Reforged variants folder {variants_dir} (pass --variants-dir '' to build without "
+                             f"them)")
+        print(f"WARNING: no Reforged variants folder {variants_dir}: the overlay carries no variants (Reforged "
+              f"players keep Reforged's own create screen, which stops at ten classes)")
+        return {}
     out = {}
     for f in sorted(variants_dir.rglob("*")):
         rel = f.relative_to(variants_dir)
@@ -827,12 +834,15 @@ def main() -> None:
     parser.add_argument("--stock-data", type=Path, default=STOCK_DATA)
     parser.add_argument("--stock-dbc-dir", type=Path)
     parser.add_argument("--out-name", type=str, default=DEFAULT_OUT_NAME)
-    parser.add_argument("--variants-dir", type=str, default=str(DEFAULT_VARIANTS_DIR))
+    parser.add_argument("--variants-dir", type=str, default=None)
     parser.add_argument("--deploy-root", type=str, default=str(_RF_DEPLOY_ROOT) if _RF_DEPLOY_ROOT else "")
     args = parser.parse_args()
 
     order = [s for s in args.rf_order.split(",") if s.strip()] or None
-    variants = load_variants(Path(args.variants_dir) if args.variants_dir else None)
+    if args.variants_dir is None:
+        variants = load_variants(DEFAULT_VARIANTS_DIR, required=False)
+    else:
+        variants = load_variants(Path(args.variants_dir) if args.variants_dir else None)
     files, summary = build(args.rf_dir, order, args.ours_dir, args.stock_data, args.stock_dbc_dir, args.out_name,
                            variants)
     for line in summary:

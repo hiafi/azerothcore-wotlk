@@ -1770,8 +1770,9 @@ merged copy, so `build_patch_rf.py` builds an overlay, `patch-ZZ.mpq`, that only
   HC2): whole files of the client UI repo written against Reforged's own copy (the Hero's `CharacterCreate.lua` and
   `.xml`), packed into the overlay as they are and winning over both sides. Each records the sha256 of the Reforged
   copy it was made from; the build stops when that copy changed (rerun the client repo's
-  `tools/make_hero_character_create.py --base reforged`), when no Reforged archive ships the path, or when the folder
-  is missing (pass `--variants-dir ''` to build without them).
+  `tools/make_hero_character_create.py --base reforged`), when no Reforged archive ships the path, or when a folder
+  named with `--variants-dir` is missing. A missing default folder only warns, so the overlay refresh after every
+  patch deploy keeps working on a client checkout from before the variants.
 
 ## Mined spell visuals and sounds (`patch_{mage,priest,druid}_vfx_models.py`)
 

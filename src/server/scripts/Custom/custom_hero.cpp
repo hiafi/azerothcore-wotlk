@@ -33,6 +33,8 @@
 #include "Realm.h"
 #include "ScriptMgr.h"
 #include "World.h"
+#include "WorldSession.h"
+#include "WorldSessionMgr.h"
 
 class Custom_HeroCreationGate : public AccountScript
 {
@@ -42,7 +44,11 @@ public:
 
     bool CanAccountCreateCharacter(uint32 accountId, uint8 /*charRace*/, uint8 charClass) override
     {
-        bool const gameMaster = AccountMgr::IsGMAccount(AccountMgr::GetSecurity(accountId, realm.Id.Realm));
+        // The creating session's security level; the login DB only when no session is found.
+        WorldSession const* session = sWorldSessionMgr->FindSession(accountId);
+        uint32 const security = session ? uint32(session->GetSecurity())
+                                         : AccountMgr::GetSecurity(accountId, realm.Id.Realm);
+        bool const gameMaster = AccountMgr::IsGMAccount(security);
         return Hero::MayCreateCharacter(charClass, Hunter::IsClasslessRealm(), gameMaster);
     }
 };

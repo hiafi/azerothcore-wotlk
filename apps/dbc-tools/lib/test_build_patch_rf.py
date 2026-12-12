@@ -163,6 +163,11 @@ class ReforgedVariantTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             rf.load_variants(Path("/nonexistent/reforged"))
 
+    def test_a_missing_default_folder_only_warns(self):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(rf.load_variants(Path("/nonexistent/reforged"), required=False), {})
+        self.assertIn("WARNING", out.getvalue())
+
 
 def rf_splice(ours: str, reforged: str) -> str:
     return rf.splice_login_scene(ours.encode("latin-1"), reforged.encode("latin-1")).decode("latin-1")
