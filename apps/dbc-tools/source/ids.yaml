@@ -1321,3 +1321,24 @@ reservations:
     spellvisual: {start: 94110, end: 94139}  # SpellVisual, Kit and EffectName
     creaturedisplayinfo: {start: 90730, end: 90739}
     creaturemodeldata: {start: 90730, end: 90739}
+  # Razorfen Downs gear stage (WP-0, 2026-12-12; .agents/plans/razorfen-downs-gear/ HANDOFF s5): its own core PR off
+  # origin/Playerbot, merged before the dungeon build branches (user ruling A, 2026-12-12). The list effects
+  # (source/items/razorfen_downs_effects.py: Cinder of the Quenched Idol, Second Helping, Hand of the Coldbringer and
+  # the two stock weapon procs rebuilt on potency: Glutton's Cleaver's Rend, Coldrage Dagger's Frostbolt) and the
+  # three Amnennar hard mode item effects (source/items/razorfen_downs_hard_mode_effects.py: Longclimb Greaves,
+  # Rimeblade of the Coldbringer, Shroud of the Frost Spectre); no set. Their per-tier copies mint from the
+  # `item_spell_copy` pools (`item_copies_2`: item_spell_ids.lock ends at 220158, 241 ids left; this gear needs about
+  # 40-70). Creatures: optional look-only helpers (source/npcs/razorfen_downs/items.py, hard_mode_items.py), after the
+  # Blackfathom Deeps gear's 301370-301374. Checked free 2026-12-12: no live spell_dbc, spell_proc,
+  # spell_script_names, spell_group or spell_linked_spell row in 218860-218999 (live below 219000 ends at 218807, the
+  # Blackfathom Deeps gear), no live creature_template row in 301375-301399, no `spell_rfd_*` or `npc_rfd_*` script
+  # name, and no source, module, lock or pending SQL file in the shared checkout or any worktree names them as spells
+  # or creatures. Slices: spells 218860-218889 list effects (RFDG-FX), 218890-218914 hard mode (RFDG-HM),
+  # 218915-218939 spare; creatures 301375 (FX) and 301376 (HM), each only if no missile or ground visual fits,
+  # 301377-301379 spare. 218940-218999 stay free for the next gear stage. Items are minted by the item pipeline (from
+  # 76845, limit categories from 1211), not reserved here. The dungeon build reserves `razorfen_downs` after it, past
+  # the Blackfathom Deeps build's 221000-221599 / 301920-301969 / 301580-301589 / 94110-94139 (merged, #210): spells
+  # from 221600, creatures from 301970, gameobjects from 301590, SpellVisual from 94140, displays 90400-90419.
+  razorfen_downs_items:
+    spell: {start: 218860, end: 218939}
+    creature: {start: 301375, end: 301379}

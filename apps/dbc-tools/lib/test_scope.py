@@ -75,6 +75,9 @@ class ScopeFileTest(unittest.TestCase):
             "world/dungeons/razorfen_kraul.py": "razorfen_kraul",  # gear stage WP-0, 2026-12-09
             "world/dungeons/blackfathom_deeps.py": "blackfathom_deeps",  # gear stage WP-0, 2026-12-11
             "items/blackfathom_deeps_hard_mode_effects.py": "blackfathom_deeps",
+            "world/dungeons/razorfen_downs.py": "razorfen_downs",  # gear stage WP-0, 2026-12-12
+            "items/razorfen_downs_hard_mode_effects.py": "razorfen_downs",
+            "items/razorfen_kraul_hard_mode_effects.py": "razorfen_kraul",  # the two Razorfen prefixes stay apart
             "world/dungeons/sunken_temple.py": None,
         }
         for rel, want in cases.items():
