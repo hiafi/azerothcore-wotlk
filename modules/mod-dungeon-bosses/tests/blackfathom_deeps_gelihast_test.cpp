@@ -276,6 +276,92 @@ namespace
             "\"puffer\"" })
             CHECK(text.find(key) != std::string::npos);
     }
+
+    // The body of the member function `signature` (from its line to the next "\n    }\n" at member depth).
+    std::string Body(std::string const& text, std::string const& signature)
+    {
+        std::size_t const at = text.find(signature);
+        if (at == std::string::npos)
+            return {};
+        std::size_t const end = text.find("\n    }\n", at);
+        return text.substr(at, end == std::string::npos ? std::string::npos : end - at);
+    }
+
+    // ---- F-1d (R-1-B M1): the spear and the Carrier never pick a netted player while anyone else qualifies ----
+    void TestNettedPick()
+    {
+        // Five players: 1 the tank (rule 93: the random player includes him), 2 and 3 netted.
+        std::vector<DungeonKit::PickCandidate> candidates;
+        for (std::uint64_t id = 1; id <= 5; ++id)
+        {
+            DungeonKit::PickCandidate c;
+            c.id = id;
+            c.distance = 10.f;
+            c.tank = id == 1;
+            candidates.push_back(c);
+        }
+        DungeonKit::PickRule rule;
+        rule.nonTank = false;
+        std::vector<std::uint64_t> const netted{ 2, 3 };
+        bool seen[6] = {};
+        for (std::uint32_t r = 0; r < 30; ++r)
+        {
+            std::optional<std::size_t> const pick = PickUnnetted(candidates, rule, netted,
+                [r](std::uint32_t n) { return r % n; });
+            CHECK(pick.has_value());
+            if (!pick)
+                continue;
+            std::uint64_t const id = candidates[*pick].id;
+            CHECK(id != 2 && id != 3);
+            seen[id] = true;
+        }
+        CHECK(seen[1] && seen[4] && seen[5]);               // the tank and the free players stay in the pool
+        // Everyone netted: the plain rule picks (a spear and a Carrier still come).
+        std::vector<std::uint64_t> const all{ 1, 2, 3, 4, 5 };
+        CHECK(PickUnnetted(candidates, rule, all, [](std::uint32_t) { return 0u; }).has_value());
+        // No net: the plain random player.
+        CHECK(PickUnnetted(candidates, rule, {}, [](std::uint32_t) { return 2u; }) == std::optional<std::size_t>(2));
+        CHECK(WithoutNetted(rule, netted).exclude.size() == 2);
+
+        // The engine half: the spear's first pick, the Carrier's first pick and its retarget all go through it.
+        std::string const text = ReadFile(SourceDir() / "boss_gelihast_rework.cpp");
+        std::string const spear = Body(text, "bool StartSpear()");
+        CHECK(spear.find("PickUnnetted()") != std::string::npos);
+        CHECK(spear.find("RandomPlayer(me)") == std::string::npos);
+        std::string const carrier = Body(text, "Creature* SpawnCarrier(");
+        CHECK(carrier.find("PickUnnetted()") != std::string::npos);
+        CHECK(carrier.find("RandomPlayer(me)") == std::string::npos);
+        std::string const netted2 = Body(text, "std::vector<uint64> NettedIds() const");
+        CHECK(netted2.find("_netTargets") != std::string::npos && netted2.find("_holds") != std::string::npos);
+        std::string const remark = Body(text, "void Remark(ObjectGuid carrierGuid, ObjectGuid pick)");
+        CHECK(remark.find("IsNetted(") != std::string::npos && remark.find("->Redirect(") != std::string::npos);
+        CHECK(text.find("spec.onTarget = ") != std::string::npos);
+    }
+
+    // ---- F-1d (R-1-B m1, m2, m3, m4, n2) ----
+    void TestReviewFixes()
+    {
+        // m1 (section 10, R-1 Q5 A): Weakened on the heroic March too. m2: Hurl Spear carries none.
+        CHECK(Tune::kMarchWeakenedHeroic);
+        CHECK(!Tune::kSpearWeakened);
+        std::string const text = ReadFile(SourceDir() / "boss_gelihast_rework.cpp");
+        std::string const spear = Body(text, "bool StartSpear()");
+        CHECK(Count(spear, ".Weakened()") == 1);            // only behind the switch
+        CHECK(spear.find("if (Tune::kSpearWeakened)\n            circle.Weakened();") != std::string::npos);
+        // m3: the spear's target carries its own 2 s mark (the floor stays undrawn under rule 108).
+        CHECK(SPELL_SPEAR_MARK == kSpellSlice.first + 16 && kSpellsUsed == 17);
+        CHECK(spear.find("TimeAura(me->AddAura(SPELL_SPEAR_MARK, target), Tune::kSpearWarnMs)") != std::string::npos);
+        CHECK(Body(text, "void Cleanup()").find("RemoveAurasDueToSpell(SPELL_SPEAR_MARK)") != std::string::npos);
+        // m4: a Carrier that retargets marks its new player (queued, drained on his tick) and clears the old mark.
+        std::string const remark = Body(text, "void Remark(ObjectGuid carrierGuid, ObjectGuid pick)");
+        CHECK(remark.find("AddAura(SPELL_PUFFER_FIXATE, target)") != std::string::npos);
+        CHECK(remark.find("RemoveFixate();") != std::string::npos);
+        CHECK(Body(text, "void UpdatePuffers()").find("Remark(guid, pick)") != std::string::npos);
+        CHECK(Body(text, "void Cleanup()").find("_pufferRetargets.clear();") != std::string::npos);
+        // n2 (rule 82): the Oracle's stand point is floor-validated like the edges.
+        CHECK(text.find("ai->Stand(FloorSpotNear(stand), me, _heroic);") != std::string::npos);
+        CHECK(text.find("DungeonKit::ToPosition(stand,") == std::string::npos);
+    }
 }
 
 int main()
@@ -290,5 +376,7 @@ int main()
     TestMarch();
     TestHeroicAndClock();
     TestEngineSource();
+    TestNettedPick();
+    TestReviewFixes();
     return Report("blackfathom_deeps_gelihast_test");
 }

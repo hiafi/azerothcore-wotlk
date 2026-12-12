@@ -47,7 +47,8 @@ number). The bars have no effect of their own unless named: the bolt is a script
   221193  Pufferfish Burst   heroic, the arrival burst on players within 8 yd: resolve copy (Nature)
   221194  Pufferfish Burst   heroic, the dropped fish on each Muckdweller within 8 yd (script amount: its health)
   221195  Hunted             heroic, the mark on the player a Puffer Carrier walks at
-  221196-221239 spare.
+  221196  Hurl Spear         heroic, the 2 s mark on the spear's target (a clock; R-1-B m3)
+  221197-221239 spare.
 
 creature_text: TEXTS below, written by the hand rev
 data/sql/updates/pending_db_world/rev_gelihast_blackfathom_deeps.sql (dbc-tools has no creature_text table).
@@ -132,6 +133,7 @@ RENDING_SPEAR = 221192
 PUFFER_BURST = 221193
 PUFFER_BURST_ADDS = 221194
 PUFFER_FIXATE = 221195
+SPEAR_MARK = 221196
 GELIHAST_SPELLS = (221180, 221239)      # BlackfathomDeepsRework.h kSpellsGelihast
 
 # GelihastLogic.h Tune (lib/test_blackfathom_deeps_gelihast.py reads each back from the header).
@@ -430,9 +432,9 @@ scripted_by(leech_poison_221188, _REFFLAT_PERIODIC)
 
 march_hit_221189 = resolve_copy(
     MARCH_HIT, 'March of the Murlocs', School.NORMAL, 'The murlocs trample you.',
-    f'{_D4}: a row of tiny murlocs crossing the cavern (KT-BFD F41: two 6 yd gaps): 30% plus Weakened (heroic 60%, '
-    'no Weakened) of the reference row, the tank included (tags 960 normal, 961 heroic). A copy of the resolve spell '
-    '(Physical, the spec).',
+    f'{_D4}: a row of tiny murlocs crossing the cavern (KT-BFD F41: two 6 yd gaps): 30% plus Weakened (heroic 60% '
+    'plus Weakened, HANDOFF s10 R-1 Q5 A) of the reference row, the tank included (tags 960 normal, 961 heroic). '
+    'A copy of the resolve spell (Physical, the spec).',
     icon=_ICON_SPEAR)
 
 # --- GE5 heroic ------------------------------------------------------------------------------------------------------
@@ -440,13 +442,15 @@ march_hit_221189 = resolve_copy(
 spear_bar_221190 = _bar(
     SPEAR_BAR, 'Hurl Spear', School.NORMAL, SPEAR_WARN_MS, 'Hurls a spear at an enemy.',
     f'{_D4}: heroic, every 12 s: a 2 s bar at a random player, the tank included. Must land. The 4 yd circle on the '
-    'player\'s spot at the bar\'s start owns the hit (221191); the bar is the throw (Throw Spear 43413\'s missile, '
+    'player\'s spot at the bar\'s start owns the hit (221191); never a netted player while anyone else qualifies '
+    '(R-1-B M1); the target carries the 2 s mark (221196); the bar is the throw (Throw Spear 43413\'s missile, '
     'V GE_THROW_SPEAR SV 11993).',
     visual=GE_THROW_SPEAR, icon=_ICON_SPEAR, kickable=False, target=TARGET_UNIT_TARGET_ENEMY, range_yd=100.0)
 
 spear_hit_221191 = resolve_copy(
     SPEAR_HIT, 'Hurl Spear', School.NORMAL, 'A spear strikes the ground.',
-    f'{_D4}: heroic Hurl Spear\'s 4 yd circle: 60% of the reference row plus Weakened, the tank included (tag 962). '
+    f'{_D4}: heroic Hurl Spear\'s 4 yd circle: 60% of the reference row, no Weakened (the spec\'s Penalty column; '
+    'R-1-B m2), the tank included (tag 962). '
     'A copy of the resolve spell (Physical).',
     icon=_ICON_SPEAR)
 
@@ -483,9 +487,16 @@ puffer_burst_adds_221194 = _script_hit(
 puffer_fixate_221195 = _debuff_clock(
     PUFFER_FIXATE, 'Hunted', PUFFER_WALK_MAX_MS, 'A Puffer Carrier is walking at you.',
     'A Puffer Carrier is walking at you. Keep away or kill it.',
-    f'{_D4}: heroic, the mark on the player a Puffer Carrier walks at (45 s, its walk); the script removes it when '
-    'the Carrier bursts, dies or picks another player.',
+    f'{_D4}: heroic, the mark on the player a Puffer Carrier walks at (45 s, its walk; never a netted player while '
+    'anyone else qualifies, R-1-B M1); the script moves it to the new player when the Carrier picks another (R-1-B '
+    'm4) and removes it when the Carrier bursts or dies.',
     icon=_ICON_PUFFER)
+
+spear_mark_221196 = _debuff_clock(
+    SPEAR_MARK, 'Hurl Spear', SPEAR_WARN_MS, 'A spear is coming for you.', 'A spear is coming for you. Move!',
+    f'{_D4}: heroic, the mark on Hurl Spear\'s target while the bar casts (R-1-B m3: the target\'s own tell while '
+    'rule 108 keeps the floor undrawn). The script times it to the bar; it ends on its own.',
+    icon=_ICON_SPEAR)
 
 # --- creature_text (rule 99: no number; the hand rev renders these with creature_text_sql) ---------------------------
 

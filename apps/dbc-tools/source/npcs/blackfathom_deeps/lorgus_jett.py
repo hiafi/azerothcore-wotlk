@@ -25,7 +25,8 @@ Weakened is the registry's own (rule 22). Both bars are kickable (the kick table
 nothing of his must land. Texts carry no number (rule 99).
 
   221240  Lightning Shield   his buff: the stack count is the charges (the script sets it); Magic, so a purge or
-                             Dispel Magic strips it (normal: every charge; heroic: half, the script's)
+                             Dispel Magic strips it (normal: every charge; heroic: half of what is left, on every
+                             dispel, the script's; HANDOFF s10 R-1 Q4 B)
   221241  Static             the zapped attacker's stacks, 10 s; not dispellable (the kick table)
   221242  Lightning Shield   the zap of a spent charge: resolve copy (Nature)
   221243  Lightning Bolt     the 3 s bar at a random player (a copy of 12167: SV 173); kickable
@@ -183,7 +184,8 @@ lightning_shield_221240 = spell(
     notes=f'{_D5}: his shield. The stack count is the charges (6 on normal; heroic 8, then 2 more each cycle), set by '
           'the script (AddAura, SetStackAmount): each direct hit on him spends one (at most one every 1.5 s per '
           'attacker) and zaps the attacker (221242). Magic (Dispel 1): a purge or Dispel Magic takes one stack, and '
-          'the script reads it as a dispel (normal: every charge gone; heroic: half). Not stealable. Heroic: the '
+          'the script reads it as a dispel (normal: every charge gone; heroic: half of what is left, on every dispel, '
+          'HANDOFF s10 R-1 Q4 B). Not stealable. Heroic: the '
           'script sets a 12 s clock on it. Gone on his reset, evade or death. V LJ_SHIELD (SV 90751, the big '
           'lightning shield).',
     raw_overrides=kit_raw('Lightning crackles around the caster. Each strike against him spends a charge.',

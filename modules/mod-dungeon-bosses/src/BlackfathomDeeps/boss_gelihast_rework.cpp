@@ -7,7 +7,7 @@
  *
  *   slot      SLOT_GELIHAST (2); ScriptName boss_gelihast_rework
  *   numbers   BlackfathomDeepsRework::Health::kGelihast; the adds' health and every cadence in Gelihast::Tune
- *   spells    kSpellsGelihast 221180-221239 (16 used); creatures 301934-301939 (Oracle, Muckdweller, net, Puffer
+ *   spells    kSpellsGelihast 221180-221239 (17 used); creatures 301934-301939 (Oracle, Muckdweller, net, Puffer
  *             Carrier, marcher, pufferfish)
  *   notes     the instance makes the Shrine of Gelihast usable at his slot's DONE (data 0); five Blindlight murlocs
  *             hidden (section 7 #18, S0's rev)
@@ -434,19 +434,24 @@ struct npc_bfd_puffer_carrier_rework : public ScriptedAI
             _chase.Stop(me);
     }
 
-    // From Gelihast: walk at `target`; `onDone(arrived)` when it reaches it or its walk runs out.
-    bool Hunt(Unit* target, std::function<void(bool arrived)> onDone)
+    // From Gelihast: walk at `target`; `onDone(arrived)` when it reaches it or its walk runs out; `onRetarget(new
+    // target)` when its target went and the chase picked another (guids only: Gelihast re-marks it on his tick).
+    bool Hunt(Unit* target, std::function<void(bool arrived)> onDone, std::function<void(ObjectGuid)> onRetarget)
     {
-        DungeonKit::ChaserSpec spec;
-        spec.speed = Tune::kPufferSpeed;
-        spec.reach = Tune::kPufferReachYd;
-        spec.life = Ms(Tune::kPufferWalkMaxMs);
-        spec.endOnArrive = true;
-        spec.fixate = false;
-        spec.pick = RandomPlayerRule();     // its target gone: another random player (the tank included)
-        spec.onArrive = [onDone](Creature*, Unit*) { onDone(true); };
-        spec.onEnd = [onDone](Creature*, DungeonKit::ChaseEnd) { onDone(false); };
-        return _chase.Start(me, target, spec);
+        _onDone = std::move(onDone);
+        _onRetarget = std::move(onRetarget);
+        _walkedMs = 0;
+        return Walk(target, Tune::kPufferWalkMaxMs);
+    }
+
+    // From Gelihast: walk at `target` instead for what is left of the walk (R-1-B M1: the chase's own retarget may
+    // pick a netted player; he turns it off them).
+    bool Redirect(Unit* target)
+    {
+        if (!_chase.Active() || !target)
+            return false;
+        uint32 const left = _walkedMs < Tune::kPufferWalkMaxMs ? Tune::kPufferWalkMaxMs - uint32(_walkedMs) : 0;
+        return Walk(target, std::max<uint32>(left, 1000));
     }
 
     ObjectGuid Target() const { return _chase.Active() ? _chase.Target() : ObjectGuid::Empty; }
@@ -455,11 +460,38 @@ struct npc_bfd_puffer_carrier_rework : public ScriptedAI
     {
         BlackfathomDeepsRework::NoAssist(me);      // rule 29: every boss add, every tick
         if (_chase.Active())
+        {
+            _walkedMs += diff;
             _chase.Update(me, diff);
+        }
     }
 
 private:
+    bool Walk(Unit* target, uint32 lifeMs)
+    {
+        auto const onDone = _onDone;
+        auto const onRetarget = _onRetarget;
+        DungeonKit::ChaserSpec spec;
+        spec.speed = Tune::kPufferSpeed;
+        spec.reach = Tune::kPufferReachYd;
+        spec.life = Ms(lifeMs);
+        spec.endOnArrive = true;
+        spec.fixate = false;
+        spec.pick = RandomPlayerRule();     // its target gone: another random player (the tank included)
+        spec.onArrive = [onDone](Creature*, Unit*) { if (onDone) onDone(true); };
+        spec.onEnd = [onDone](Creature*, DungeonKit::ChaseEnd) { if (onDone) onDone(false); };
+        spec.onTarget = [onRetarget](Creature*, Unit* pick)
+        {
+            if (onRetarget && pick)
+                onRetarget(pick->GetGUID());
+        };
+        return _chase.Start(me, target, spec);
+    }
+
     DungeonKit::Chaser _chase;
+    std::function<void(bool arrived)> _onDone;
+    std::function<void(ObjectGuid)> _onRetarget;
+    uint64 _walkedMs = 0;                   // the walk's own clock: a redirect keeps what is left of its 45 s
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -686,7 +718,7 @@ struct boss_gelihast_rework : public BossAI
         {
             std::vector<Position> out;
             for (uint32 i = 0; i < count; ++i, ++n)
-                out.push_back(EdgeSpot(kWaveEdges[EdgeFor(first, n)]));
+                out.push_back(FloorSpotNear(kWaveEdges[EdgeFor(first, n)]));
             return out;
         };
         std::vector<Position> const oracleSpots = spots(plan.oracles);
@@ -703,7 +735,7 @@ struct boss_gelihast_rework : public BossAI
             if (auto* ai = dynamic_cast<npc_bfd_tribe_oracle_rework*>(add->AI()))
             {
                 Vec2 const stand = OracleStandSpot(boss, DungeonKit::PlaneOf(add));
-                ai->Stand(DungeonKit::ToPosition(stand, me->GetPositionZ()), me, _heroic);
+                ai->Stand(FloorSpotNear(stand), me, _heroic);      // rule 82 (R-1-B n2)
             }
 
         DungeonKit::WaveSpec muck;
@@ -726,8 +758,8 @@ struct boss_gelihast_rework : public BossAI
             _muckdwellers.CountAlive(me), _carriers.CountAlive(me)));
     }
 
-    // A floor spot within 3 yd of an edge point (rule 82; the point itself is the fallback).
-    Position EdgeSpot(Vec2 edge) const
+    // A floor spot within 3 yd of a point (an edge, an Oracle's stand; rule 82: the point itself is the fallback).
+    Position FloorSpotNear(Vec2 edge) const
     {
         DungeonKit::FloorSpotRules rules;
         rules.near = edge;
@@ -996,22 +1028,55 @@ struct boss_gelihast_rework : public BossAI
     }
 
     // ----------------------------------------------------------------------------------------------------------------
+    // GE5 heroic: who the spear and the Carrier pick (R-1-B M1: never a netted player while anyone else qualifies)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // The netted players: the marks of the net bar in flight and the rooted players of the live nets (raw guids).
+    std::vector<uint64> NettedIds() const
+    {
+        std::vector<uint64> out;
+        for (ObjectGuid const& guid : _netTargets)
+            out.push_back(guid.GetRawValue());
+        for (NetHold const& hold : _holds)
+            out.push_back(hold.player.GetRawValue());
+        return out;
+    }
+
+    bool IsNetted(ObjectGuid guid) const
+    {
+        std::vector<uint64> const netted = NettedIds();
+        return std::find(netted.begin(), netted.end(), guid.GetRawValue()) != netted.end();
+    }
+
+    // GelihastLogic.h PickUnnetted: a random player who is not netted; only when everyone is, any random player.
+    Player* PickUnnetted()
+    {
+        if (Player* pick = DungeonKit::PickPlayer(me, WithoutNetted(RandomPlayerRule(), NettedIds())))
+            return pick;
+        return RandomPlayer(me);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
     // GE5 heroic Hurl Spear
     // ----------------------------------------------------------------------------------------------------------------
     bool StartSpear()
     {
-        Player* target = RandomPlayer(me);
+        Player* target = PickUnnetted();
         if (!target || _bars.Start(me, target, kSpearBar) != DungeonKit::BarStart::Started)
         {
             _spearAt = _now + DungeonKit::BarLatch::RetryMs(kSpearBar);
             return false;
         }
-        // The spot is the player's when the bar starts: 2 s to step out of 4 yd. The bar is the look; the circle
-        // owns the hit and resolves on its own.
+        // The spot is the player's when the bar starts: 2 s to step out of 4 yd. The bar and the player's 2 s mark are
+        // the look (R-1-B m3: readable while rule 108 keeps the floor undrawn); the circle owns the hit and resolves on
+        // its own. No Weakened (R-1-B m2: the spec's Penalty column says none).
+        TimeAura(me->AddAura(SPELL_SPEAR_MARK, target), Tune::kSpearWarnMs);
         MechanicRef circle = Mechanic::Circle(me, target->GetPosition(), Tune::kSpearRadiusYd,
             Ms(Tune::kSpearWarnMs));
         circle.Damage(Tune::kSpearPct).TankDamage(Tune::kSpearPct).School(SPELL_SCHOOL_NORMAL).Spell(SPELL_SPEAR_HIT)
-            .Weakened().Within(FloorBounds(SLOT_GELIHAST)).Tag(TAG_SPEAR);
+            .Within(FloorBounds(SLOT_GELIHAST)).Tag(TAG_SPEAR);
+        if (Tune::kSpearWeakened)
+            circle.Weakened();
         FloorDraw(circle);
         bool const registered = circle.IsValid();
         _spearAt = _now + Tune::kSpearEveryMs;
@@ -1064,7 +1129,7 @@ struct boss_gelihast_rework : public BossAI
         }
         Creature* carrier = made.front();
         auto* ai = dynamic_cast<npc_bfd_puffer_carrier_rework*>(carrier->AI());
-        Player* target = RandomPlayer(me);
+        Player* target = PickUnnetted();
         Puffer puffer;
         puffer.carrier = carrier->GetGUID();
         if (Creature* fish = me->SummonCreature(NPC_PUFFERFISH, at, TEMPSUMMON_MANUAL_DESPAWN))
@@ -1089,6 +1154,10 @@ struct boss_gelihast_rework : public BossAI
         {
             if (boss_gelihast_rework* boss = GelihastOf(map, bossGuid))
                 boss->_pufferEnds.emplace_back(carrierGuid, arrived);      // queued: the burst runs on his tick
+        }, [map, bossGuid, carrierGuid](ObjectGuid pick)
+        {
+            if (boss_gelihast_rework* boss = GelihastOf(map, bossGuid))
+                boss->_pufferRetargets.emplace_back(carrierGuid, pick);    // queued: the re-mark runs on his tick
         });
         ++_carriersCalled;
         Log("puffer", Acore::StringFormat("on={} speed={:.1f} burst={:.0f}yd pct={:.0f} fish={} hunting={}",
@@ -1107,6 +1176,10 @@ struct boss_gelihast_rework : public BossAI
 
     void UpdatePuffers()
     {
+        std::vector<std::pair<ObjectGuid, ObjectGuid>> const retargets = std::move(_pufferRetargets);
+        _pufferRetargets.clear();
+        for (auto const& [guid, pick] : retargets)
+            Remark(guid, pick);
         std::vector<std::pair<ObjectGuid, bool>> const ends = std::move(_pufferEnds);
         _pufferEnds.clear();
         for (auto const& [guid, arrived] : ends)
@@ -1116,6 +1189,31 @@ struct boss_gelihast_rework : public BossAI
             if (!p.done && _now >= p.fuseAt)
                 BurstOnAdds(p);
         std::erase_if(_puffers, [](Puffer const& p) { return p.done; });
+    }
+
+    // A Carrier's chase picked `pick` after its target went (R-1-B m4, M1): a netted pick is turned to a player who
+    // is not netted when there is one; the new target gets the Hunted mark, the old one loses it.
+    void Remark(ObjectGuid carrierGuid, ObjectGuid pick)
+    {
+        Creature* carrier = me->GetMap()->GetCreature(carrierGuid);
+        auto* ai = carrier && carrier->IsAlive() ? dynamic_cast<npc_bfd_puffer_carrier_rework*>(carrier->AI())
+            : nullptr;
+        if (!ai || !PufferOf(carrierGuid) || ai->Target() != pick)
+            return;
+        Player* target = ObjectAccessor::GetPlayer(*me, pick);
+        bool redirected = false;
+        if (target && IsNetted(target->GetGUID()))
+            if (Player* other = DungeonKit::PickPlayer(me, WithoutNetted(RandomPlayerRule(), NettedIds())))
+                if (ai->Redirect(other))
+                {
+                    target = other;
+                    redirected = true;
+                }
+        if (target && Hittable(target, me))
+            me->AddAura(SPELL_PUFFER_FIXATE, target);
+        RemoveFixate();
+        Log("puffer-retarget", Acore::StringFormat("on={} redirected={}", target ? target->GetName() : "gone",
+            redirected ? 1 : 0));
     }
 
     // Arriving (or at the walk's end) the fish bursts: 60% Nature on every player within 8 yd; the pair goes.
@@ -1259,6 +1357,7 @@ struct boss_gelihast_rework : public BossAI
                     player->RemoveAurasDueToSpell(SPELL_NET_ROOT);
                     player->RemoveAurasDueToSpell(SPELL_RENDING_SPEAR);
                     player->RemoveAurasDueToSpell(SPELL_PUFFER_FIXATE);
+                    player->RemoveAurasDueToSpell(SPELL_SPEAR_MARK);
                     player->RemoveAurasDueToSpell(SPELL_LEECH_POISON);
                 }
         }
@@ -1274,6 +1373,7 @@ struct boss_gelihast_rework : public BossAI
         _netTargets.clear();
         _puffers.clear();
         _pufferEnds.clear();
+        _pufferRetargets.clear();
         _now = 0;
         _callAt = _netAt = _marchAt = _spearAt = _mendTurnAt = kNever;
         _lastMarchEnd = 0;
@@ -1313,7 +1413,7 @@ struct boss_gelihast_rework : public BossAI
                     return "No spear: nobody to throw at, or the bar was refused.";
                 break;
             case TestMechanic::Puffer:
-                if (!SpawnCarrier(EdgeSpot(kWaveEdges[urand(0, uint32(kWaveEdges.size()) - 1)])))
+                if (!SpawnCarrier(FloorSpotNear(kWaveEdges[urand(0, uint32(kWaveEdges.size()) - 1)])))
                     return "No Puffer Carrier (the summon was refused).";
                 break;
         }
@@ -1334,6 +1434,8 @@ struct boss_gelihast_rework : public BossAI
 
     // Puffer ends queued by the Carriers' chases (arrived or walked out), drained on his tick (rule 11).
     std::vector<std::pair<ObjectGuid, bool>> _pufferEnds;
+    // Carrier retargets queued by their chases (the Carrier, its new pick), drained on his tick (R-1-B m4).
+    std::vector<std::pair<ObjectGuid, ObjectGuid>> _pufferRetargets;
 
 private:
     void Log(char const* what, std::string const& detail) const

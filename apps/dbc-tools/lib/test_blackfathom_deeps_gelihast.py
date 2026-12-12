@@ -124,14 +124,14 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
 
     def test_spell_ids_match_the_header(self):
         cpp = {k: FIRST + v for k, v in _cpp_enum("GelihastSpells", "kSpellSlice.first").items()}
-        self.assertEqual(len(cpp), 16)
+        self.assertEqual(len(cpp), 17)
         self.assertEqual(set(self.spells), set(cpp.values()))
         found = re.findall(r"kSpellsGelihast\{ (\d+), (\d+) \}", REWORK.read_text(encoding="utf-8"))
         self.assertEqual(found, [("221180", "221239")])
         for name, value in cpp.items():
             self.assertRegex(self.text, rf"\n{name.removeprefix('SPELL_')} = {value}\n", name)
         logic = LOGIC.read_text(encoding="utf-8")
-        self.assertIn("kSpellsUsed = 16;", logic)
+        self.assertIn("kSpellsUsed = 17;", logic)
         for name, entry in (("NPC_TRIBE_ORACLE", 301934), ("NPC_TRIBE_MUCKDWELLER", 301935),
                             ("NPC_GELIHAST_NET", 301936), ("NPC_PUFFER_CARRIER", 301937),
                             ("NPC_MURLOC_MARCHER", 301938), ("NPC_PUFFERFISH", 301939)):
@@ -159,6 +159,7 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
         self.assertEqual(self.spells[221183].duration_ms, 6000)
         self.assertEqual(self.spells[221181].duration_ms, 1500)
         self.assertEqual(self.spells[221195].duration_ms, 45000)
+        self.assertEqual(self.spells[221196].duration_ms, 2000)         # R-1-B m3: the spear's mark, the bar's 2 s
         for name, value in (("kOracle", ("1500", "9000")), ("kMuckdweller", ("250", "1500")),
                             ("kNet", ("300", "1250"))):
             self.assertEqual(tuple(_cpp_tune(name).replace(",", "").split()), value, name)
@@ -177,7 +178,7 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
         self.assertEqual(int(self.spells[221190].school), _SCHOOL_NORMAL)
         self.assertEqual(int(self.spells[221187].school), _SCHOOL_NATURE)
         self.assertEqual(self.spells[221188].dispel, 4)                  # Leech Poison: Poison
-        for spell_id in (221181, 221183, 221184, 221192, 221195):
+        for spell_id in (221181, 221183, 221184, 221192, 221195, 221196):
             self.assertEqual(self.spells[spell_id].dispel, 0, spell_id)
         self.assertEqual(self.spells[221183].mechanic, 0)                # the net frees the player, not a freedom
         boss = BOSS.read_text(encoding="utf-8")
@@ -204,7 +205,7 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
         self.assertEqual(leech.effects[0].base_points + leech.effects[0].die_sides, 30)
         self.assertEqual(leech.effects[0].amplitude, 1000)
         self.assertEqual(leech.duration_ms, 45000)
-        for spell_id in (221181, 221195):
+        for spell_id in (221181, 221195, 221196):
             self.assertEqual(int(self.spells[spell_id].effects[0].apply_aura), _AURA_DUMMY, spell_id)
             self.assertTrue(self.spells[spell_id].attributes & _ATTR0_AURA_IS_DEBUFF, spell_id)
         # rule 99: number-free aura text on every new aura
@@ -238,6 +239,14 @@ class BlackfathomDeepsGelihastTest(unittest.TestCase):
         icons = {221180: 69, 221183: 69, 221185: 3786, 221187: 62, 221188: 194, 221190: 1236, 221192: 564}
         for spell_id, icon in icons.items():
             self.assertEqual(self.spells[spell_id].spell_icon_id, icon, spell_id)
+
+    def test_r1b_weakened_notes(self):
+        # HANDOFF s10 R-1 Q5 A: the heroic March applies Weakened; R-1-B m2: Hurl Spear does not.
+        self.assertEqual(_cpp_tune("kMarchWeakenedHeroic"), "true")
+        self.assertEqual(_cpp_tune("kSpearWeakened"), "false")
+        self.assertIn("heroic 60% '\n    'plus Weakened", self.text)
+        self.assertIn("60% of the reference row, no Weakened", self.text)
+        self.assertEqual(self.spells[221196].spell_icon_id, 1236)
 
     def test_the_units(self):
         boss = BOSS.read_text(encoding="utf-8")

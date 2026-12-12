@@ -17,10 +17,13 @@
  *                        No net in the 6 s before a March nor during one.
  *   GE4 March of the     40 s, then every 40 s: he raises his spear (emote, 3 s warning) and a row of tiny murlocs
  *       Murlocs          runs wall to wall across the cavern (57 yd in about 8 s) with two 6 yd gaps (KT-BFD F41):
- *                        30% and Weakened. Heroic 2, 3, 4 rows (then 4), each from another wall, 3 s apart: 60%.
- *   GE5 heroic           Hurl Spear (every 12 s, a 2 s bar at a random player, 4 yd on the spot, 60% Physical);
+ *                        30% and Weakened. Heroic 2, 3, 4 rows (then 4), each from another wall, 3 s apart: 60%
+ *                        and Weakened (section 10, R-1 Q5 A: Weakened carries across difficulties).
+ *   GE5 heroic           Hurl Spear (every 12 s, a 2 s bar at a random player who is not netted, marked 2 s, 4 yd on
+ *                        the spot, 60% Physical, no Weakened: the spec's Penalty column);
  *                        Rending Spear (every melee hit on the tank adds a stack, 5% more Physical damage taken, no
- *                        cap, cleared when he raises his spear); the Puffer Carrier (walks at a random player;
+ *                        cap, cleared when he raises his spear); the Puffer Carrier (walks at a random player who
+ *                        is not netted, marked while it walks at them;
  *                        arriving, the fish bursts 60% Nature within 8 yd; killed, the fish bursts 2 s later and
  *                        kills every Muckdweller within 8 yd).
  *
@@ -33,6 +36,7 @@
 
 #include "BlackfathomDeepsRework.h"
 #include "BlackfathomDeepsSharedLogic.h"
+#include "DungeonKitLogic.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -86,10 +90,11 @@ namespace Gelihast
         SPELL_PUFFER_BURST      = kSpellSlice.first + 13,   // GE5 heroic the arrival burst on players (script, Nature)
         SPELL_PUFFER_BURST_ADDS = kSpellSlice.first + 14,   // GE5 heroic the dropped fish on Muckdwellers (script)
         SPELL_PUFFER_FIXATE     = kSpellSlice.first + 15,   // GE5 heroic the mark on the hunted player
+        SPELL_SPEAR_MARK        = kSpellSlice.first + 16,   // GE5 heroic Hurl Spear's 2 s mark on its target
     };
-    inline constexpr std::uint32_t kSpellsUsed = 16;
-    static_assert(SPELL_PUFFER_FIXATE == kSpellSlice.first + kSpellsUsed - 1);
-    static_assert(SPELL_PUFFER_FIXATE <= kSpellSlice.last);
+    inline constexpr std::uint32_t kSpellsUsed = 17;
+    static_assert(SPELL_SPEAR_MARK == kSpellSlice.first + kSpellsUsed - 1);
+    static_assert(SPELL_SPEAR_MARK <= kSpellSlice.last);
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tags (G1's drill rows 5 and 6, STAGE-G1 report: the same numbers for the same mechanics; rule 29)
@@ -97,7 +102,7 @@ namespace Gelihast
     enum GelihastTags : std::uint32_t
     {
         TAG_MARCH               = kTagBlock.first + 0,      // 960 live: a normal row (30%, Weakened)
-        TAG_MARCH_HEROIC        = kTagBlock.first + 1,      // 961 live: a heroic row (60%)
+        TAG_MARCH_HEROIC        = kTagBlock.first + 1,      // 961 live: a heroic row (60%, Weakened)
         TAG_SPEAR               = kTagBlock.first + 2,      // 962 live: heroic Hurl Spear, 4 yd
         TAG_NET_ROOT            = kTagBlock.first + 3,      // 963 drill only (the live fight logs the root)
         TAG_NET                 = kTagBlock.first + 4,      // 964 drill only (the live net is a kill-order body)
@@ -201,7 +206,7 @@ namespace Gelihast
         inline constexpr float kMarchGapApartYd = 6.f;                 // KT-BFD Q1's default
         inline constexpr float kMarchGapSpanYd = 46.f;                 // the gaps sit in the middle 46 yd (floor)
         inline constexpr BlackfathomDeepsRework::NH<float> kMarchPct{ 30.f, 60.f };
-        inline constexpr bool kMarchWeakenedHeroic = false;            // the spec's penalty: Weakened (N)
+        inline constexpr bool kMarchWeakenedHeroic = true;             // section 10, R-1 Q5 A: heroic too
         inline constexpr std::uint32_t kMarchRowsHeroicFirst = 2;
         inline constexpr std::uint32_t kMarchRowsMax = 4;              // one a wall
         inline constexpr float kMarcherSpacingYd = 6.f;                // about 10 tiny murlocs a row
@@ -213,6 +218,7 @@ namespace Gelihast
         inline constexpr std::uint32_t kSpearWarnMs = 2000;
         inline constexpr float kSpearRadiusYd = 4.f;
         inline constexpr float kSpearPct = 60.f;
+        inline constexpr bool kSpearWeakened = false;                  // the spec's Penalty column: none
         inline constexpr std::uint32_t kRendingPct = 5;                // a stack, no cap
         inline constexpr std::uint32_t kRendingCeiling = 255;          // the client's counter, not a design cap
         inline constexpr float kPufferSpeed = 3.5f;                    // yd/s: it walks (a player runs 7)
@@ -387,6 +393,29 @@ namespace Gelihast
             travel = travel > w.travelYd ? travel : w.travelYd;
         std::uint32_t const runMs = std::uint32_t((travel + Tune::kMarchBandYd) / Tune::kMarchSpeed * 1000.f) + 1;
         return Tune::kMarchWarnMs + (rows ? rows - 1 : 0) * Tune::kMarchRowSpacingMs + runMs;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // GE5 heroic: who the spear and the Puffer Carrier pick
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // `rule` with every netted player excluded (`netted`: raw guids of the players a net bar marks or a net roots).
+    inline DungeonKit::PickRule WithoutNetted(DungeonKit::PickRule rule, std::vector<std::uint64_t> const& netted)
+    {
+        rule.exclude.insert(rule.exclude.end(), netted.begin(), netted.end());
+        return rule;
+    }
+
+    // R-1-B M1: Hurl Spear and the Puffer Carrier never pick a netted player (rooted, they cannot step out of 4 yd nor
+    // lead a Carrier anywhere) while anyone else qualifies; only when everyone is netted the plain rule picks. The
+    // engine half runs the same two PickPlayer calls (boss_gelihast_rework.cpp PickUnnetted).
+    template <class Rand>
+    std::optional<std::size_t> PickUnnetted(std::vector<DungeonKit::PickCandidate> const& candidates,
+        DungeonKit::PickRule const& rule, std::vector<std::uint64_t> const& netted, Rand&& rand)
+    {
+        if (std::optional<std::size_t> const pick = DungeonKit::PickFrom(candidates, WithoutNetted(rule, netted), rand))
+            return pick;
+        return DungeonKit::PickFrom(candidates, rule, rand);
     }
 
     // ----------------------------------------------------------------------------------------------------------------

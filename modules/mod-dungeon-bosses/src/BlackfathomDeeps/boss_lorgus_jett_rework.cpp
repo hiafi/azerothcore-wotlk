@@ -391,7 +391,8 @@ struct boss_lorgus_jett_rework : public BossAI
         aura->SetDuration(left);
     }
 
-    // A Magic dispel took stacks the script did not: normal strips every charge, heroic half (rounded down).
+    // A Magic dispel took stacks the script did not: normal strips every charge, heroic half of what is left (rounded
+    // down), on every dispel (section 10, R-1 Q4 B: repeated purges halve again; the floor is one charge).
     void PollDispel()
     {
         uint32 const have = DungeonKit::Stacks(me, SPELL_LIGHTNING_SHIELD);
@@ -832,8 +833,9 @@ struct boss_lorgus_jett_rework : public BossAI
                 Player* target = selected && selected->IsPlayer() ? selected->ToPlayer() : gm;
                 if (!target)
                     return "Select a player.";
-                DungeonKit::AddStacks(target, SPELL_STATIC, int32(Tune::kHoldAtStatic(_heroic)), me,
-                    StaticCap(_heroic));
+                // The hold count, not on top of what the player carries (R-1-B n1).
+                if (uint32 const add = StaticToHold(_heroic, DungeonKit::Stacks(target, SPELL_STATIC)))
+                    DungeonKit::AddStacks(target, SPELL_STATIC, int32(add), me, StaticCap(_heroic));
                 break;
             }
         }

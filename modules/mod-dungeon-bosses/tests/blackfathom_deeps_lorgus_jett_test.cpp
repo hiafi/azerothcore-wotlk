@@ -124,6 +124,14 @@ namespace
         CHECK(ChargesAfterDispel(false, 6) == 0 && ChargesAfterDispel(false, 1) == 0);
         CHECK(ChargesAfterDispel(true, 8) == 4 && ChargesAfterDispel(true, 9) == 5);
         CHECK(ChargesAfterDispel(true, 1) == 1 && ChargesAfterDispel(true, 0) == 0);
+        // Section 10, R-1 Q4 B: every heroic dispel halves what is left (24, 12, 6, 3, 2, 1, then 1 stays).
+        std::uint32_t const ladder[] = { 24, 12, 6, 3, 2, 1, 1 };
+        for (std::size_t i = 0; i + 1 < sizeof(ladder) / sizeof(ladder[0]); ++i)
+            CHECK(ChargesAfterDispel(true, ladder[i]) == ladder[i + 1]);
+        // R-1-B n1: the static test firing sets the hold count, never past it.
+        CHECK(StaticToHold(false, 0) == 2 && StaticToHold(false, 1) == 1 && StaticToHold(false, 2) == 0);
+        CHECK(StaticToHold(false, 3) == 0);
+        CHECK(StaticToHold(true, 0) == 6 && StaticToHold(true, 1) == 5 && StaticToHold(true, 7) == 0);
         CHECK(ChargesAfterRegen(3, 1, 6) == 4 && ChargesAfterRegen(5, 3, 6) == 6 && ChargesAfterRegen(6, 2, 6) == 6);
         CHECK(ChargesAfterRegen(0, 0, 6) == 0 && ChargesAfterRegen(9, 1, 6) == 9);
         CHECK(NextDue(4000, 4100, 4000) == 8000 && NextDue(4000, 20000, 4000) == 22000);
@@ -250,6 +258,23 @@ namespace
         // The old hold at 2 on the same 24: the DPS bots stop at 2, the tank spends 8 on his gap, 10 are thrown.
         ShieldRun const oldHold = RunShield(24, Rule20::kBotSpenders, true, Tune::kHoldAtStatic.normal);
         CHECK(oldHold.thrown == 10);
+        // Section 10, R-1 Q4 B (per dispel): purges only lower the charges, so every shield of the kill purged any
+        // number of times (each dispel halving what is left) still throws nothing and keeps every player under the
+        // row, for bots and for humans.
+        for (std::uint32_t cycle = 0; cycle < Rule20::kHeroicKillCycles; ++cycle)
+            for (std::uint32_t purges = 1; purges <= 5; ++purges)
+            {
+                std::uint32_t charges = ShieldCharges(true, cycle);
+                for (std::uint32_t p = 0; p < purges; ++p)
+                    charges = ChargesAfterDispel(true, charges);
+                ShieldRun const bots = RunShield(charges, Rule20::kBotSpenders, true);
+                ShieldRun const humans = RunShield(charges, Rule20::kGroupSize, false);
+                CHECK(bots.thrown == 0 && humans.thrown == 0);
+                for (std::uint32_t i = 0; i < Rule20::kBotSpenders; ++i)
+                    CHECK(bots.zaps[i] <= Rule20::kHeroicZapsUnderRow && bots.pct[i] < Rule20::kRowPct);
+                for (std::uint32_t i = 0; i < Rule20::kGroupSize; ++i)
+                    CHECK(humans.pct[i] < Rule20::kRowPct);
+            }
     }
 
     void TestSource()
@@ -290,6 +315,8 @@ namespace
         CHECK(totem != std::string::npos && boss != std::string::npos && totemAssist < boss);
         CHECK(text.find("type != DIRECT_DAMAGE && type != SPELL_DIRECT_DAMAGE") != std::string::npos);
         CHECK(text.find(".Weakened()") != std::string::npos);
+        // R-1-B n1: the static test firing tops the player up to the hold through StaticToHold.
+        CHECK(text.find("StaticToHold(_heroic, DungeonKit::Stacks(target, SPELL_STATIC))") != std::string::npos);
         // No per-boss latch copy (the kit_bar_latch rule).
         CHECK(text.find("struct BarState") == std::string::npos);
     }

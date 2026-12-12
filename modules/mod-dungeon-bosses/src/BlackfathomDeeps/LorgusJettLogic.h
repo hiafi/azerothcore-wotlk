@@ -258,10 +258,19 @@ namespace LorgusJett
         return !spentBefore || (nowMs >= lastSpendMs && nowMs - lastSpendMs >= Tune::kSpendGapMs);
     }
 
-    // A Magic dispel on him: normal strips every charge; heroic at most half (the floor of half).
+    // A Magic dispel on him: normal strips every charge; heroic half of the charges left (the floor of half), on every
+    // dispel (section 10, R-1 Q4 B: a second purge of the same shield halves it again; never below one).
     constexpr std::uint32_t ChargesAfterDispel(bool heroic, std::uint32_t charges)
     {
         return heroic ? charges - charges / 2 : 0;
+    }
+
+    // `.dbtest bfd lorgus static`: the stacks to add so a player carrying `have` Static reaches the hold (none when
+    // already at or past it; R-1-B n1: it sets the hold count, it never stacks on top of it).
+    constexpr std::uint32_t StaticToHold(bool heroic, std::uint32_t have)
+    {
+        std::uint32_t const hold = Tune::kHoldAtStatic(heroic);
+        return have < hold ? hold - have : 0;
     }
 
     // A recharge tick: each standing Stormcall Totem adds one, up to the shield's starting charges.
