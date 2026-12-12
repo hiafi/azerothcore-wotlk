@@ -275,8 +275,8 @@ class BlackfathomDeepsSkeletonTest(unittest.TestCase):
                 row = self.rows[entry]
                 self.assertEqual(row["name"], name)
                 self.assertEqual(int(row["KillCredit1"]), stock)
-                # difficulty_entry_1 is WP-H's heroic link (the predicted heroic id; lib/test_blackfathom_deeps_heroic.py
-                # pins the number): every other column is the stock row's
+                # difficulty_entry_1 is WP-H's heroic link (the predicted heroic id;
+                # lib/test_blackfathom_deeps_heroic.py pins the number): every other column is the stock row's
                 for column, value in {**WAVE_COMMON, **own}.items():
                     if column != "difficulty_entry_1":
                         self.assertEqual(row[column], value, column)

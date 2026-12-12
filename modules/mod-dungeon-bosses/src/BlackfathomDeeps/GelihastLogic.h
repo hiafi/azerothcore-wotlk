@@ -254,8 +254,8 @@ namespace Gelihast
         return CallPlan{ oracles, size - oracles - puffers, puffers };
     }
 
-    // The cavern's edges the tribe wades in from: 4 yd inside the free runs from the room's centre (-422.06, 23.73) on
-    // the bearings away from him (NAVMESH gelihast.out "free runs from the room centre"; 0 north, 90 west), each at
+    // The cavern's edges the tribe wades in from: 4 yd inside the free runs from the room's center (-422.06, 23.73) on
+    // the bearings away from him (NAVMESH gelihast.out "free runs from the room center"; 0 north, 90 west), each at
     // least 22 yd from his spot. Floor-validated at the summon (rule 82: PickFloorSpot, this point the fallback).
     inline constexpr std::array<Vec2, 8> kWaveEdges{ {
         { -398.1f, 23.7f },     // 0 N

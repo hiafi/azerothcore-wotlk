@@ -529,7 +529,7 @@ namespace DungeonKit::Fronts
 
     // F41: a wall's gaps after the first (WallGapSpec::count - 1 of them), each `minApartYd` of solid wall clear of
     // every gap already placed (`firstCentre`, then the earlier extras). In this order: off every pool (`u` picks
-    // uniformly over the free centres), else the lane with the least floor under pools keeping the spacing, else the
+    // uniformly over the free centers), else the lane with the least floor under pools keeping the spacing, else the
     // least floor merely not overlapping a gap (keptApart false); none left when the span has no room. `rolls` holds
     // one u in [0, 1) per extra gap (fewer: 0.5 for the rest).
     inline std::vector<GapPick> PlaceExtraWallGaps(WallFrame const& f, WallGapSpec const& g,
@@ -544,7 +544,7 @@ namespace DungeonKit::Fronts
         std::vector<std::pair<float, float>> poolBlocks;
         for (auto const& [lo, hi] : PoolBlocksAll(f, pools, g.poolMarginYd))
             poolBlocks.push_back({ lo - c, hi - c });
-        std::vector<float> placed{ firstCentre - c };      // shifted centres
+        std::vector<float> placed{ firstCentre - c };      // shifted centers
 
         auto taken = [&](float margin)
         {
@@ -581,7 +581,7 @@ namespace DungeonKit::Fronts
                     break;
                 std::vector<std::pair<float, float>> const blocked = taken(margin);
                 float constexpr kStep = 0.25f;
-                std::vector<std::pair<float, float>> scored;        // shifted centre, area
+                std::vector<std::pair<float, float>> scored;        // shifted center, area
                 for (float x = range->first; x <= range->second + 1e-4f; x += kStep)
                     if (GapClear(x, g.gapYd, blocked))
                         scored.push_back({ x, LanePoolArea(f, pools, g.poolMarginYd, x + c, g.gapYd) });
