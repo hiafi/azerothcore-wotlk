@@ -11,12 +11,13 @@ The lists and groups below are checked against the live tables (SELECT 2026-12-1
 - **Lists** (one item per kill, eight encounters, 46 items): Baron Aquanis 4, Ghamoo-ra 5, Lady Sarevess 6, Gelihast 6,
   Lorgus Jett 5, Twilight Lord Kelris 6, Old Serra'kis 6 and Aku'mai 8. Six bosses have their list in live **group 1**:
   the stock group 1 held only declared stock items (the 15 alters), so each list replaces it in place, nothing is cut
-  and no `replaces_items` is needed. **Lorgus Jett** has no stock item and his live groups are 0 (eight world rares)
-  and 5 (the generic reference 1000324 at chance 0), so his list takes the free group 1. **Baron Aquanis** has no stock
-  item either, but his live group 1 is three generic world references (24064, 24066 and 24068: chances 1, 0.5 and 1)
-  that keep rolling on top of the list ("Keep, on top"), so his list is **group 2** (Roogug's shape at Razorfen Kraul).
-  Every group 0 quest row (Sarevess's Corrupted Brain Stem 80%, Kelris's Head 100%), world rare and cloth row, and
-  Serra'kis's reference 24070, stays.
+  and no `replaces_items` is needed. **Lorgus Jett** has no stock item and his live groups are 0 (27 rows: the eight
+  world rares and 19 unnamed extras, see below) and 5 (the generic reference 1000324 at chance 0), so his list takes the
+  free group 1. **Baron Aquanis** has no stock item either, but his live group 1 is three generic world references
+  (24064, 24066 and 24068: chances 1, 0.5 and 1) that keep rolling on top of the list ("Keep, on top"), so his list is
+  **group 2** (Roogug's shape at Razorfen Kraul). Every group 0 quest row (Sarevess's Corrupted Brain Stem 80%,
+  Kelris's Head 100%), every world rare, the other bosses' cloth rows and Serra'kis's reference 24070 stay (Baron's and
+  Lorgus's unnamed extras go, below).
 - **Baron Aquanis's live extras** (HANDOFF 2.6, FS flag 11, section 7 of FACTS-STOCK): beside the globe, the six world
   rares and the three generic references the spec ("only world rares and generic green pools") never names, his live
   group 0 holds nine more rows: Bubbling Water 9451 (22.3%), Elemental Water 7070 (3.4%), Moss Agate 1206, Lesser
@@ -25,6 +26,12 @@ The lists and groups below are checked against the live tables (SELECT 2026-12-1
   one gear piece does not also hand out bubbling water, and the heroic copy of group 0 is made without them
   (lib/loot_tables.py derive_heroic_copies skips a removed row). The globe (16782, 100%) and the six world rares (1454,
   1481, 1491, 2271, 3414, 3416) stay.
+- **Lorgus Jett's live extras** (user ruling 2026-12-11, R-1-LOOT M2 option A: remove, as Baron's): beside the eight
+  world rares the spec names (1454, 1486, 2271, 3413 to 3417), his live group 0 holds 19 rows it never names: Silk
+  Cloth 4306 (24.1%), Wool Cloth 2592 (10.4%), Dwarven Mild 422, Melon Juice 1205, Linen Cloth 2589, six herbs (2449,
+  2450, 2452, 2453, 3355, 3356), four stones and gems (2835, 2836, 5498, 5500) and four foods (3770, 4538, 4542, 4606).
+  They go (`remove_loot_rows`), for the same reason as Baron's; the eight world rares stay and the heroic copy of group
+  0 is made without the removed rows. (The review and the ruling said 18; the live SELECT of 2026-12-11 has 19.)
 - **The globe** (Strange Water Globe 16782) stays on Baron's normal lootid, group 0, 100%, as the quest drop it is (rule
   54, HANDOFF 2.6): the heroic body copies it (derive_heroic_copies). Its Horde-only loot condition is Q's to remove
   (the dungeon quests WP); this file touches no condition. The other quest drops stay on the normal lootids as well:
@@ -37,7 +44,9 @@ The lists and groups below are checked against the live tables (SELECT 2026-12-1
   the same groups (lib/loot_tables.py derive_heroic_copies). The heroic lootids are PREDICTIONS until the write run
   (all eight are stock entries, so the stock half of the mint, which the replay recomputes: STAGE-H; lib/
   test_blackfathom_deeps_loot.py `test_the_heroic_lootids_are_the_dungeon_files_predicted_mint`). Every other heroic
-  copy (trash, the adds) reads its normal row's lootid and drops what that holds. Kit units carry no loot.
+  copy (trash, the adds) reads its normal row's lootid and drops what that holds. The kit helpers and adds carry no loot
+  (the two Fires wave copies 301920 and 301921 keep their stock lootids 4825 and 4823 by design: S0; no declaration
+  names them).
 - **Hard mode** (Aku'mai, The Void, heroic only; HANDOFF 3.7, rulings 50-57): group 2 of her heroic lootid (310823)
   holds the three hard mode items (Void-touched Fang, Cloak of Dark Protection, Vial of Clean Water) at the Heroic Hard
   Mode tier with `LootMode` 2 (`LOOT_MODE_HARD_MODE_1`), one of the three on top of her heroic list item. She is the
@@ -139,3 +148,16 @@ BARON_EXTRAS = (857, 1206, 1529, 1705, 4633, 5575, 7070, 9451, 11098)
 remove_loot_rows(BARON_ENTRY, BARON_EXTRAS, group=0,
                  why="the live extras (Bubbling Water, Elemental Water, gems, sacks, a lockbox, a formula) are not in "
                      "the designed loot: four list items, the globe, the world rares and the generic pools")
+
+# Lorgus Jett's 19 live extras (group 0) leave, user ruling 2026-12-11 (R-1-LOOT M2 option A): the module docstring. The
+# eight world rares (1454, 1486, 2271, 3413 to 3417) stay.
+LORGUS_ENTRY = 12902
+LORGUS_EXTRAS = (
+    4306, 2592, 422, 1205, 2589,                # Silk Cloth, Wool Cloth, Dwarven Mild, Melon Juice, Linen Cloth
+    2449, 2450, 2452, 2453, 3355, 3356,         # six herbs
+    2835, 2836, 5498, 5500,                     # stones and gems
+    3770, 4538, 4542, 4606,                     # food
+)
+remove_loot_rows(LORGUS_ENTRY, LORGUS_EXTRAS, group=0,
+                 why="the live extras (cloth, herbs, stones, gems, food) are not in the designed loot: five list "
+                     "items, the world rares and the generic pool")

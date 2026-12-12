@@ -64,11 +64,11 @@ SV_SPAT_SPLASH = 94112          # a copy of SV 8331 (Water Spout splash at the t
 SV_SPAT_BUBBLE = 94113          # a copy of SV 8754's State only: a water bubble on the chest (Waterlogged, heroic)
 SV_CALM_ROCK = 94114            # StateKit: waterbubble at 1.0 (3.9 yd sphere): the calm rock's garnish
 SV_PATCH_BUBBLE = 94115         # StateKit: waterbubble at 0.8 (3.1 yd sphere): Ghamoo-ra's 3 yd orb patch
-SV_SPOUT = 94116                # a copy of SV 8669 whose WaterLiquidBreath is scale 1.6 (about 35 yd of breath)
+SV_SPOUT = 94116                # a copy of SV 8669 (Cast and State kit) with the breath at scale 1.6 (about 35 yd)
 SV_GEYSER = 94117               # InstantAreaKit: the geyser impact at 0.7 (about 8 yd, a 4 yd radius)
 SV_SHELL = 94118                # StateKit: ShellShield_State_Base at 2.7 (Ghamoo-ra's shell, about 4.5x the WC turtle)
 SV_OVERLOAD = 94119             # a copy of SV 10650 whose Lightning Nova ring is scale 0.5 (about 8 yd)
-SV_MURK = 94120                 # StateKit: BlackRadiationFog at 3.0 (about 8 yd of ink-dark cloud)
+SV_MURK = 94120                 # StateKit: BlackRadiationFog at 3.0 (about 8 yd of ink-dark fog; The Void wears it too)
 MINTED_SPELL_VISUALS = (SV_SWELL_FLOOD, SV_SURGE, SV_SPAT_SPLASH, SV_SPAT_BUBBLE, SV_CALM_ROCK, SV_PATCH_BUBBLE,
                         SV_SPOUT, SV_GEYSER, SV_SHELL, SV_OVERLOAD, SV_MURK)
 MINTED_GAMEOBJECT_DISPLAYS = ()  # ruling #28 A: no new GODI (the Reliquary is the stock Twilight Tablet)
@@ -351,7 +351,8 @@ _OWNED = (
      "DISPLAY_POOL_DISC"),
     ("The Void", "DISPLAY_VOID_GLOBULE", "DISPLAY_VOID_GLOBULE_ALT", "DISPLAY_VOIDSPAWN", "SHIPPED_SHADOW_POOL",
      "SHIPPED_SHADOW_PUDDLE", "SHIPPED_VOID_DISC_DISPLAY", "SHIPPED_GHOST_RED", "SHIPPED_GHOST_PURPLE",
-     "SHIPPED_SHADOW_DOTS", "SHIPPED_GROUNDED", "DISPLAY_DARK_POOL_DISC"),
+     "SHIPPED_SHADOW_DOTS", "SHIPPED_GROUNDED", "DISPLAY_DARK_POOL_DISC",
+     "SV_MURK"),                                # Void Cloud 221487 and Reliquary's Rite 221495 wear Serra'kis's murk
     (QUEST_OWNER, "DISPLAY_SHAMAN", "DISPLAY_SHAMAN_ALT", "DISPLAY_SHAMAN_ALT_2", "DISPLAY_SHAMAN_ALT_3",
      "DISPLAY_MORRIDUNE"),
 )

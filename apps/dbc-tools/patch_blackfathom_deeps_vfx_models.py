@@ -30,6 +30,8 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
 - SV 94116 Spout: a copy of SV 8669 (Spout 37433) whose WaterLiquidBreath is scale 1.6 (the stock x3 draws 62 yd; the
   Breath attachment is the turtle's, about 10 yd out from its center, so about 45 yd from the island center). Ghamoo-ra
   has no cast pose (VR: no anim 124), so the kit has no anim.
+  The same kit is also the row's StateKit (R-1-LOOT M1, option a): Ghamoo-ra wears the look as a long DUMMY aura for
+  the 16 s jet and a CastKit alone plays the 2.3 s breath once, so the State draws it for as long as the aura lasts.
 - SV 94117 Geyser: an InstantAreaKit WorldEffect on the Ascension geyser impact at 0.7 (about 8 yd, a 4 yd radius).
 - SV 94118 Shell: a StateKit BaseEffect on `ShellShield_State_Base` at 2.7 (Wailing Caverns' 0.6 is sized for a 4.4 yd
   turtle; this one is about 4.5 times as big), sound 3660 as the WC row.
@@ -248,7 +250,7 @@ def build_spellvisual_rows() -> list[dict]:
         bubble,
         _state_visual(SV_CALM_ROCK, KIT_CALM_ROCK),
         _state_visual(SV_PATCH_BUBBLE, KIT_PATCH_BUBBLE),
-        _copy_visual(stock[STOCK_SV_SPOUT], SV_SPOUT, CastKit=KIT_SPOUT),
+        _copy_visual(stock[STOCK_SV_SPOUT], SV_SPOUT, CastKit=KIT_SPOUT, StateKit=KIT_SPOUT),
         geyser,
         _state_visual(SV_SHELL, KIT_SHELL),
         _copy_visual(stock[STOCK_SV_NOVA], SV_OVERLOAD, CastKit=KIT_OVERLOAD),

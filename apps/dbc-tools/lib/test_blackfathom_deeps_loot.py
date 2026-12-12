@@ -6,9 +6,9 @@ dungeon file's own-loot flag.
 The eight encounters (Baron Aquanis, Ghamoo-ra, Lady Sarevess, Gelihast, Lorgus Jett, Twilight Lord Kelris, Old
 Serra'kis, Aku'mai): each list at the Normal tier on the normal lootid and the Heroic tier on the heroic body's own
 lootid, the lists the gear stage assigned (46 items, nothing cut), Baron's list in a group of its own beside his
-generic references, his nine live extras off group 0, Aku'mai's hard mode list as a LootMode 2 group on her heroic
-lootid. The rows themselves (and their rules and rendering) are test_loot_tables.py's; the real plan (tiers, the live
-stock groups) is `generate.py --check`'s.
+generic references, his nine and Lorgus's 19 live extras off group 0, Aku'mai's hard mode list as a LootMode 2 group
+on her heroic lootid. The rows themselves (and their rules and rendering) are test_loot_tables.py's; the real plan
+(tiers, the live stock groups) is `generate.py --check`'s.
 
 `test_no_chest_lists_an_item_twice` is the BRD duplicate-item rule: a loot table keyed (Entry, Item) that reaches one
 item through two groups could hand it out twice, and a duplicate key fails db-import partway. Blackfathom Deeps has no
@@ -54,7 +54,7 @@ LORGUS, KELRIS, SERAKIS, AKUMAI = 12902, 4832, 4830, 4829
 # items the list replaces in place), the list's group).
 # Live creature_loot_template 2026-12-11: every group 1 holds only the boss's stock list items, except Baron's, which is
 # three generic world references (24064, 24066, 24068: chances 1, 0.5, 1) that keep rolling, and Lorgus Jett has no
-# group 1 (his groups are 0 and 5).
+# group 1 (his groups are 0, 27 rows: eight world rares and 19 unnamed extras, and 5).
 BOSSES = {
     BARON: (shallows.BARON, set(), 2),
     GHAMOORA: (shallows.GHAMOORA, {6907, 6908}, 1),
@@ -84,9 +84,15 @@ BARON_RARES = {1454, 1481, 1491, 2271, 3414, 3416}
 # an enchant formula).
 BARON_EXTRAS = {857, 1206, 1529, 1705, 4633, 5575, 7070, 9451, 11098}
 BARON_REFERENCES = {24064, 24066, 24068}
+# Lorgus Jett's live group 0 (27 rows, SELECT 2026-12-11): the eight world rares the spec names stay, the 19 unnamed
+# extras go (user ruling 2026-12-11, R-1-LOOT M2 option A): Silk, Wool, Dwarven Mild, Melon Juice, Linen, six herbs,
+# four stones and gems, four foods.
+LORGUS_RARES = {1454, 1486, 2271, 3413, 3414, 3415, 3416, 3417}
+LORGUS_EXTRAS = {4306, 2592, 422, 1205, 2589, 2449, 2450, 2452, 2453, 3355, 3356, 2835, 2836, 5498, 5500, 3770, 4538,
+                 4542, 4606}
 # Rows and references of the other bosses that must never be cut: Sarevess's Brain Stem (5952), Kelris's Head (5881),
 # Serra'kis's reference 24070, Lorgus's rares and his reference 1000324, the stock loot of everyone's group 0.
-KEPT_ROWS = {GLOBE, 5952, 5881, 5359, 5879, 16762} | BARON_RARES
+KEPT_ROWS = {GLOBE, 5952, 5881, 5359, 5879, 16762} | BARON_RARES | LORGUS_RARES
 KEPT_REFERENCES = BARON_REFERENCES | {24070, 1000324}
 
 LIST_GROUP = 1
@@ -96,7 +102,9 @@ HARD_MODE_KEYS = {"bfd_hm_void_touched_fang", "bfd_hm_cloak_of_dark_protection",
 STOCK_ENTRIES = {6907, 6908, 888, 3078, 11121, 6905, 6906, 1155, 6903, 6901, 6902, 6904, 6909, 6910, 6911}
 # The 46 list items the gear stage declared: shallows 21 + depths 25.
 GEAR_ITEMS = 46
-KIT_ENTRIES = set(range(301920, 301970))
+# The kit helpers and adds (301920 and 301921, the Fires wave copies, keep their stock lootids 4825 and 4823 by design,
+# so they are left out: nothing declares them either way).
+KIT_ENTRIES = set(range(301922, 301970))
 FIRST_HEROIC_ID = 310803  # the lock ended at 310802 (Razorfen Kraul's Clot) when this build started
 
 
@@ -218,20 +226,28 @@ class LootDeclarationTest(unittest.TestCase):
 
     # --- Baron's extras ---------------------------------------------------------------------------------------------
 
-    def test_barons_nine_live_extras_leave_group_zero_and_nothing_else_does(self):
-        self.assertEqual([(d.lootid, d.group, set(d.rows), d.ref_rows) for d in self.row_removals],
-                         [(BARON, 0, BARON_EXTRAS, ())])
-        self.assertEqual(len(self.row_removals[0].rows), 9)
+    def test_the_live_extras_of_baron_and_lorgus_leave_group_zero_and_nothing_else_does(self):
+        self.assertEqual(sorted((d.lootid, d.group, tuple(sorted(d.rows)), d.ref_rows) for d in self.row_removals),
+                         sorted([(BARON, 0, tuple(sorted(BARON_EXTRAS)), ()),
+                                 (LORGUS, 0, tuple(sorted(LORGUS_EXTRAS)), ())]))
+        by_lootid = {d.lootid: d for d in self.row_removals}
+        self.assertEqual(len(by_lootid[BARON].rows), 9)
+        self.assertEqual(len(by_lootid[LORGUS].rows), 19)
         # the globe, the six world rares and the three generic references stay
         self.assertFalse(BARON_EXTRAS & (KEPT_ROWS | BARON_RARES | {GLOBE}))
-        self.assertFalse(set(self.row_removals[0].ref_rows) & KEPT_REFERENCES)
-        # the heroic body's group 0 is derived from the normal one without the removed rows: nothing names it twice
-        self.assertEqual([d for d in self.row_removals if d.lootid == self.heroic_id[BARON]], [])
+        self.assertFalse(set(by_lootid[BARON].ref_rows) & KEPT_REFERENCES)
+        # Lorgus's eight world rares stay (the spec names them), and so does his generic reference 1000324
+        self.assertFalse(LORGUS_EXTRAS & (KEPT_ROWS | LORGUS_RARES))
+        self.assertEqual(len(LORGUS_RARES), 8)
+        self.assertFalse(set(by_lootid[LORGUS].ref_rows) & KEPT_REFERENCES)
+        # the heroic bodies' group 0 is derived from the normal one without the removed rows: nothing names it twice
+        for boss in (BARON, LORGUS):
+            self.assertEqual([d for d in self.row_removals if d.lootid == self.heroic_id[boss]], [])
 
     def test_no_declaration_cuts_a_quest_row_a_world_rare_or_a_world_reference(self):
         cut = {item for d in self.decls if d.row_removal for item in d.rows}
         cut |= {item for d in self.decls for item in d.replaces_items}
-        self.assertEqual(cut, BARON_EXTRAS)
+        self.assertEqual(cut, BARON_EXTRAS | LORGUS_EXTRAS)
         self.assertFalse(cut & KEPT_ROWS)
         self.assertFalse({d.reference for d in self.decls if d.reference} & KEPT_REFERENCES)
         self.assertFalse([d for d in self.decls if d.removal or d.pool_removal or d.pool_decl or d.copy_only])

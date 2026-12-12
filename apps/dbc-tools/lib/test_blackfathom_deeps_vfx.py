@@ -178,6 +178,9 @@ class RowTest(unittest.TestCase):
         stock = self.stock_sv[8669]
         row = self.sv[94116]
         self.assertEqual(row["CastKit"], 94116)
+        # R-1-LOOT M1: the 16 s jet is a long DUMMY aura, so the same kit is the State (a CastKit alone plays once)
+        self.assertEqual(row["StateKit"], 94116)
+        self.assertEqual(stock["StateKit"], 0)
         self.assertEqual(row["ImpactKit"], stock["ImpactKit"])
         self.assertEqual(self.kit[94116]["BreathEffect"], 94116)
         self.assertEqual(self.kit[94116]["SoundID"], self.stock_kit[7451]["SoundID"])
@@ -437,6 +440,10 @@ class ConstantsTest(unittest.TestCase):
         for value in (*v.MINTED_SPELL_VISUALS, *v.MINTED_CREATURE_DISPLAYS):
             with self.subTest(value=value):
                 self.assertIn(value, consumed)
+
+    def test_the_murk_is_worn_by_serrakis_and_the_void(self):
+        # R-1-LOOT N2: Void Cloud 221487 and Reliquary's Rite 221495 consume SV_MURK, so The Void owns it too
+        self.assertEqual(set(self.v.owners_of("SV_MURK")), {"Serra'kis", "The Void"})
 
     def test_every_owners_entry_names_a_real_constant(self):
         for name in self.v.OWNERS:
