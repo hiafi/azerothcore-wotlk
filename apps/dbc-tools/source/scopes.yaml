@@ -72,8 +72,8 @@ scopes:
     reservations: [razorfen_kraul_items, razorfen_kraul]
   blackfathom_deeps:  # gear stage (2026-12-11) + the Blackfathom Deeps build (WP-0 2026-12-11)
     reservations: [blackfathom_deeps_items, blackfathom_deeps]
-  razorfen_downs:  # gear stage (2026-12-12); the Razorfen Downs build's WP-0 adds `razorfen_downs`
-    reservations: [razorfen_downs_items]
+  razorfen_downs:  # gear stage (2026-12-12) + the Razorfen Downs build (WP-0 2026-12-12)
+    reservations: [razorfen_downs_items, razorfen_downs]
 
   # Dungeon sets and tools.
   haunted_set:
