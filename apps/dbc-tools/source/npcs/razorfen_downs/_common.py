@@ -135,9 +135,10 @@ SCRIPT_NAMES = {
     7354: 'boss_ragglesnout_rework',
 }
 
-# Belnistrasz 8516, the Idol's controller (s3.2 "Spawns", s7 #16 A): his script, SmartAI off, the gossip flag added to
-# his stock quest giver flag and the gossip menu 5300066 (Q writes the menu's text, D1 its "Begin the ritual" option;
-# Q turns the quest flag off, s4 Q: npcflag 1). The S0 rev moves his spawn to the channel point.
+# Belnistrasz 8516, the Idol's controller (s3.2 "Spawns", s7 #16 A): his script, SmartAI off, npcflag 1 (gossip only:
+# he gives no quest, s4 Q and ruling 35; Q turned his stock quest giver flag off) and the gossip menu 5300066 (Q writes
+# the menu's text, rev_dungeon_quests_razorfen_downs.sql; D1 its "Begin the ritual" option). The S0 rev moves his spawn
+# to the channel point.
 BELNISTRASZ = 8516
 BELNISTRASZ_SCRIPT = 'npc_belnistrasz_rework'
 BELNISTRASZ_GOSSIP_MENU = 5300066
@@ -193,12 +194,12 @@ def boss_binding(entry: int, **more) -> dict:
 
 
 def belnistrasz_binding(**more) -> dict:
-    """The controller's columns on Belnistrasz 8516: his script, SmartAI off, the gossip and quest giver flags and the
-    gossip menu. No boss columns: he is friendly (faction 35, stock) and never fights."""
+    """The controller's columns on Belnistrasz 8516: his script, SmartAI off, the gossip flag (no quest giver flag: he
+    gives no quest, s4 Q) and the gossip menu. No boss columns: he is friendly (faction 35, stock) and never fights."""
     columns = {
         'ScriptName': BELNISTRASZ_SCRIPT,
         'AIName': '',
-        'npcflag': NPCFLAG_GOSSIP | NPCFLAG_QUESTGIVER,
+        'npcflag': NPCFLAG_GOSSIP,
         'gossip_menu_id': BELNISTRASZ_GOSSIP_MENU,
     }
     columns.update(more)

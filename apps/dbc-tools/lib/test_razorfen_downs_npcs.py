@@ -9,7 +9,8 @@ Checks:
     with SmartAI off, immunity 1977, INSTANCE_BIND with both assist flags, detection range 12, the stock
     DamageModifier, faction, level and rank (not set) and the normal health of handoff s3.6 (the header's Health table,
     on the class base at level 37);
-  - Belnistrasz 8516 is bound to the controller's script with SmartAI off, npcflag 3 and the gossip menu 5300066;
+  - Belnistrasz 8516 is bound to the controller's script with SmartAI off, npcflag 1 (gossip only, Q: he gives no
+    quest) and the gossip menu 5300066;
   - a registered creature name is always bound, and a bound name is registered (R-1-FW m-4);
   - the S0 rev: the bosses' SmartAI out, the gong's one ring (its rows, conditions, counters and summon group),
     Belnistrasz and Malcin moved, Glutton's path out, the s7 #18 and #23 neighbors hidden by guid and id, the
@@ -221,7 +222,7 @@ class RazorfenDownsSkeletonTest(unittest.TestCase):
         row = self.edits.get(BELNISTRASZ)
         self.assertIsNotNone(row)
         self.assertEqual((row["ScriptName"], row["AIName"]), ("npc_belnistrasz_rework", ""))
-        self.assertEqual((int(row["npcflag"]), int(row["gossip_menu_id"])), (3, 5300066))
+        self.assertEqual((int(row["npcflag"]), int(row["gossip_menu_id"])), (1, 5300066))  # Q: no quest flag
         for column in ("faction", "HealthModifier", "flags_extra", "CreatureImmunitiesId"):
             self.assertNotIn(column, row)
         self.assertRegex(self.header, r'\{ NPC_BELNISTRASZ, "npc_belnistrasz_rework" \}')

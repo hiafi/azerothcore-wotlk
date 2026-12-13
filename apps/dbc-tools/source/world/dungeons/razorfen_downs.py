@@ -271,6 +271,11 @@ razorfen_downs = dungeon(
         # Ambassador Malcin: the S0 rev moves his spawn here (the extraction sees him once that rev is live: delete
         # this line then, or the dungeon is listed twice).
         creature(12865, "Ambassador Malcin", "npc", spawns=1),
+        # The entrance quest NPC (Q: source/npcs/razorfen_downs/dungeon_quests.py; hand spawn 3019960 in
+        # rev_dungeon_quests_razorfen_downs.sql, normal only through `normal_only_creatures`; as Malcin's line, delete
+        # it once the extraction lists the spawn). The end NPC 301997 is the instance's summon at Amnennar's death and
+        # has no spawn row.
+        creature(301996, "Rhenstrasz", "npc", spawns=1),
         # The Idol's wave units (D1; one AI by entry), all summoned by the Idol's mouth controller.
         creature(301970, "Death's Head Patron", "trash", summoned_by=("C++ boss_the_idol_rework (D1): the waves",)),
         creature(301971, "Death's Head Flamecaller", "trash", summoned_by=(

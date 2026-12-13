@@ -1010,8 +1010,8 @@
 #   keeps spell 1
 10820 15 2 20 24 27 8000 -  # Jackseed Belt -- Int / Mastery; green; ilvl 15->20
 10821 15 2 20 0 28 0 -  # Sower's Cloak -- - / Vers; green; ilvl 15->20; no primary (jewelry/cloak)
-10823 37 3 44 82 34 6000 -  # Vanquisher's Sword -- AP / Haste+Mastery; blue; ilvl 44 kept (target 42); round 7: Attack
-#   Power (Solo) (ruling 33) (was AP+Str / Haste+Mastery share 6000)
+10823 37 3 44 22 29 6000 -  # Vanquisher's Sword -- Str / Crit+Haste; blue; ilvl 44 kept (target 42); Razorfen Downs
+#   build Q (dungeon doc ruling 34: Strength, Crit, Haste; was round 7 AP / Haste+Mastery)
 10824 37 3 44 0 35 0 -  # Amberglow Talisman -- - / Haste+Vers; blue; ilvl 44 kept (target 42); no primary
 #   (jewelry/cloak)
 10826 48 2 53 71 27 8000 -  # Staff of Lore -- Spi / Mastery; green; ilvl 48->53
@@ -1407,9 +1407,9 @@
 17004 60 2 61 24 25 8000 -  # Sarah's Guide -- Int / Crit; green; ilvl 61 kept (target 55)
 17005 26 2 31 23 26 8000 -  # Boorguard Tunic -- Agi / Haste; green; ilvl 27->31
 17006 26 2 31 12 27 8000 -  # Cobalt Legguards -- Str+AP / Mastery; green; ilvl 27->31
-17039 36 2 41 24 73 8000 -  # Skullbreaker -- Int / Proc; green; ilvl 36->41
-17042 36 2 41 23 27 8000 -  # Nail Spitter -- Agi / Mastery; green; ilvl 36->41; FB no stock primary: type Agi (gun)
-17043 36 2 41 8 28 8000 -  # Zealot's Robe -- Int+Spi+SP / Vers; green; ilvl 36->41
+17039 36 2 41 24 25 8000 -  # Skullbreaker -- Int / Crit; green; ilvl 36->41; Razorfen Downs build Q (ruling 34)
+17042 36 2 41 23 26 8000 -  # Nail Spitter -- Agi / Haste; green; ilvl 36->41; Razorfen Downs build Q (ruling 34)
+17043 36 2 41 71 26 8000 -  # Zealot's Robe -- Spi / Haste; green; ilvl 36->41; Razorfen Downs build Q (ruling 34)
 17044 60 3 61 0 74 0 -  # Will of the Martyr -- - / CDH+Vers; blue; ilvl 61 kept (target 60); no primary (jewelry/cloak)
 17045 60 3 61 0 75 0 -  # Blood of the Martyr -- - / Mastery+Proc; blue; ilvl 61 kept (target 60); no primary
 #   (jewelry/cloak)

@@ -311,7 +311,13 @@ class DeclarationTest(unittest.TestCase):
         for stock in STOCK_ADDS:
             self.assertEqual(by_entry[stock]["role"], "trash", stock)
             self.assertTrue(by_entry[stock]["summoned_by"], stock)  # the gong's group
+        # the entrance quest NPC (Q's hand spawn 3019960): declared as an npc extra so the spawn scan knows it, normal
+        # only (NORMAL_ONLY), no heroic body
+        self.assertEqual((by_entry[301996]["source"], by_entry[301996]["role"], by_entry[301996]["spawns"]),
+                         ("extra", "npc", 1))
         for not_declared in NO_HEROIC:
+            if not_declared == 301996:
+                continue
             self.assertNotIn(not_declared, by_entry)  # run on their normal entry or have no body at all
 
     def test_the_boss_overrides_are_the_headers_heroic_health_and_decision_4b_melee(self):
