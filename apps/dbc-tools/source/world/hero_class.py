@@ -95,11 +95,38 @@ for _row in _PROFESSION_ROWS:
     override_skill_race_class_info(_row, add_class=HERO)
 
 # The weapon skills of the start outfits: Two-Handed Swords, Two-Handed Maces, Two-Handed Axes, Thrown. The
-# Hero's first-login script grants them (custom_hero.cpp) so the outfit weapon equips; the full armor and weapon
-# list is HC6 (6A). New rows, any race, Flags 128 like the stock weapon rows.
+# Hero's first-login script grants them (custom_hero.cpp) so the outfit weapon equips; the rest of the armor and
+# weapon list follows below. New rows, any race, Flags 128 like the stock weapon rows.
 _OUTFIT_WEAPON_SKILLS = (55, 160, 172, 176)
 for _offset, _skill in enumerate(_OUTFIT_WEAPON_SKILLS):
     skill_race_class_info(2000 + _offset, skill=_skill, class_mask=HERO_MASK, flags=128)
+
+# --- armor and weapon proficiencies (6A, pulled forward from HC6 by the HC3 playtest) --------------------------------
+# Every armor type, shields and every weapon skill from level 1. Custom_WeaponProficiency grants each weapon skill the
+# Hero has a row for (and its proficiency spell) on every login, so existing Heroes catch up; its armor list grants
+# Leather, Mail, Plate and Shield to class 10. No stock weapon or armor row has bit 512, so these are new rows, any
+# race, Flags 128 like the stock weapon and armor rows (Fist Weapons keeps its stock 130), MinLevel 0 (the stock
+# Polearms, Mail and Plate rows say 20 or 40; the core ignores MinLevel).
+_ALL_PROFICIENCY_SKILLS = (
+    (43, 128),   # Swords
+    (44, 128),   # Axes
+    (54, 128),   # Maces
+    (229, 128),  # Polearms
+    (136, 128),  # Staves
+    (173, 128),  # Daggers
+    (473, 130),  # Fist Weapons
+    (45, 128),   # Bows
+    (46, 128),   # Guns
+    (226, 128),  # Crossbows
+    (228, 128),  # Wands
+    (414, 128),  # Leather
+    (413, 128),  # Mail
+    (293, 128),  # Plate Mail
+    (433, 128),  # Shield
+    (118, 146),  # Dual Wield (28A; Flags 146 like the stock rows, MinLevel 0 where the Shaman row says 40)
+)
+for _offset, (_skill, _flags) in enumerate(_ALL_PROFICIENCY_SKILLS, start=len(_OUTFIT_WEAPON_SKILLS)):
+    skill_race_class_info(2000 + _offset, skill=_skill, class_mask=HERO_MASK, flags=_flags)
 
 # --- racials (5A) ----------------------------------------------------------------------------------------------------
 # A racial with class variants is learned only from the SkillLineAbility row whose ClassMask holds the class. The Hero
@@ -121,6 +148,29 @@ _HERO_SKILL_LINE_ABILITIES = {
     256: 39 | HERO_MASK,       # Two-Handed Swords 202
     3214: 1123 | HERO_MASK,    # Two-Handed Maces 199
     3213: 103 | HERO_MASK,     # Two-Handed Axes 197
+    # 6A: the proficiency spells of every other weapon and armor skill, learned with the skill (acquire method 2).
+    252: 431 | HERO_MASK,      # Swords 201
+    248: 111 | HERO_MASK,      # Axes 196
+    254: 1147 | HERO_MASK,     # Maces 198
+    2928: 1063 | HERO_MASK,    # Polearms 200
+    700: 1493 | HERO_MASK,     # Staves 227
+    1387: 1501 | HERO_MASK,    # Daggers 1180
+    8438: 1101 | HERO_MASK,    # Fist Weapons 15590
+    246: 13 | HERO_MASK,       # Bows 264
+    251: 13 | HERO_MASK,       # Guns 266
+    2929: 13 | HERO_MASK,      # Crossbows 5011
+    2927: 400 | HERO_MASK,     # Wands 5009
+    4998: 1135 | HERO_MASK,    # Leather 9077
+    4997: 103 | HERO_MASK,     # Mail 8737
+    4141: 35 | HERO_MASK,      # Plate Mail 750
+    5006: 67 | HERO_MASK,      # Shield 9116
+    610: 109 | HERO_MASK,      # Dual Wield 674 (28A)
+    # The ranged attacks those skills teach: Shoot (wand) 5019 with the Wands skill, and the Warrior's and Rogue's
+    # Shoot 3018 with Bows, Guns and Crossbows (learned on skill value). Throw 2764 has ClassMask 0 already.
+    2935: 400 | HERO_MASK,     # Shoot 5019 (Wands)
+    15696: 9 | HERO_MASK,      # Shoot 3018 (Bows)
+    15695: 9 | HERO_MASK,      # Shoot 3018 (Guns)
+    15697: 9 | HERO_MASK,      # Shoot 3018 (Crossbows)
 }
 for _sla, _mask in _HERO_SKILL_LINE_ABILITIES.items():
     override_skill_line_ability(_sla, class_mask=_mask)
