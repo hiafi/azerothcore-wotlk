@@ -145,6 +145,15 @@ namespace RazorfenKraulJargba
         return melee ? Kit::Fury : Kit::Aim;
     }
 
+    // The tank's body pickup (CLEAR1 2026-12-12, DIAG-JARGBA Q2): the tank takes a body only while it is not already
+    // on Jargba's victim. Once a body attacks the tank (every body is armed on his victim), the tank goes back to
+    // Jargba, so a held tank's spirit damages him and can break its hold, instead of hitting its own Might body for
+    // nothing (bodies take no break credit) until the hold runs out.
+    constexpr bool TankPicksUpBody(bool bodyOnTank)
+    {
+        return !bodyOnTank;
+    }
+
     constexpr char const* KitName(Kit kit)
     {
         switch (kit)

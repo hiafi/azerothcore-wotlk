@@ -639,7 +639,18 @@ private:
         // immune), while every other pass (targets, attackers, AoE counts, pet recall) keeps the ignore, so no swing,
         // pet or splash reaches the shared wounds; the 3.3.5 kicks deal no damage.
         d.ignores.push_back(IgnoreEntry(NPC_BODY).For(Who::Dps).KicksOk());
-        d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank);
+        // CLEAR1 (2026-12-12): only bodies not yet on his victim (TankPicksUpBody), so the tank's own Might body,
+        // armed on the tank, never pins it off Jargba. Guids only in the lambda (MechanicDescriptor.h, Custom).
+        ObjectGuid const jargbaGuid = me->GetGUID();
+        d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank,
+            BossMechanics::Condition::Custom([jargbaGuid](Unit const* body)
+            {
+                if (!body || !body->IsInWorld())
+                    return false;
+                Creature const* jargba = body->GetMap()->GetCreature(jargbaGuid);
+                Unit const* tank = jargba ? jargba->GetVictim() : nullptr;
+                return TankPicksUpBody(tank && body->GetVictim() == tank);
+            }));
         Mechanic::Describe(me, std::move(d));
     }
 

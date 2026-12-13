@@ -97,6 +97,8 @@ namespace
         CHECK(KitFor(false, true, true) == Kit::Mending);
         CHECK(KitFor(false, false, true) == Kit::Fury);
         CHECK(KitFor(false, false, false) == Kit::Aim);
+        CHECK(TankPicksUpBody(false));                         // a body on a DPS or healer: the tank takes it
+        CHECK(!TankPicksUpBody(true));                         // a body already on the tank: back to Jargba
         CHECK(std::string(KitName(Kit::Aim)) == "aim");
         // cadence: 3 s after the body steps out, every 6 s; Mending 6 s, heroic 10 s
         CHECK(Tune::kKitFirstMs == 3000);
@@ -269,7 +271,9 @@ namespace
         // R-1-A Q1 B: the shared wounds read the attacker's role; rule 88: MustMeet only when paid
         CHECK(text.find("if (!WoundsPass(") != std::string::npos);
         CHECK(text.find("if (Tune::kReclaimMustMeet)") != std::string::npos);
-        CHECK(text.find("d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank)") != std::string::npos);
+        CHECK(text.find("d.targets.emplace_back(NPC_BODY, int8(2), Who::Tank,") != std::string::npos);
+        // CLEAR1: the tank's pickup is gated on the body not already being on his victim
+        CHECK(text.find("return TankPicksUpBody(tank && body->GetVictim() == tank);") != std::string::npos);
         // every live tag is posted, the drill-only ones never
         for (char const* tag : { "Tag(TAG_MIGHT)", "Tag(TAG_FURY)", "Tag(TAG_AIM)", "Tag(TAG_RECLAIM)" })
             CHECK(text.find(tag) != std::string::npos);
