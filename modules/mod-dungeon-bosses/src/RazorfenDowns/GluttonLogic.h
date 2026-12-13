@@ -295,9 +295,11 @@ namespace Glutton
         inline constexpr float kMealReachYd = 3.f;
         inline constexpr std::uint32_t kMealApproachMs = 8000;  // then he is placed by the corpse and eats
         // The bots' park (P7, rule 117): from kParkLeadMs before the emote to the pick, a circle of kParkRadiusYd on
-        // the best corpse left. Rule 117 registers it at the emote (lead 0); designer question 2.
+        // the best corpse left. Rule 117 registers it at the emote (lead 0); designer question 2. The radius stays
+        // under half the closest gap between two cells that can hold different kinds (cell 4 to cell 5's twin, 5.7 yd),
+        // so every point of the circle is nearest its own corpse and the pick never feeds him a neighbor (R-1-B M2).
         inline constexpr std::uint32_t kParkLeadMs = 0;
-        inline constexpr float kParkRadiusYd = 4.f;
+        inline constexpr float kParkRadiusYd = 2.5f;
 
         // The bite (S: no corpse left; the nearest player at the emote; 40% / 80%, heals 5%; heroic Fattened +10% a
         // bite, no cap, ruling 20: the soft enrage). Bots pre-heal the marked player (P8).

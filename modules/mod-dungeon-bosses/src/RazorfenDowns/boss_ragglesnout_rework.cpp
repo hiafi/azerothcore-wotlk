@@ -33,7 +33,7 @@
  * spec's.
  *
  *   slot      none (a rare: no DungeonEncounter row, section 7 #10 A); his kill is the instance's rare flag
- *             (DATA_RAGGLESNOUT_KILLED, set by the instance's OnUnitDeath)
+ *             (DATA_RAGGLESNOUT_KILLED, set by his JustDied on a real kill)
  *   notes     the roll is the instance's (DATA_RAGGLESNOUT_ROLL, 30% present, rolled once and saved, section 7 #17 A):
  *             the instance despawns him at create when absent and its watch backs that up; his Reset holds it too.
  *             His pack (7 units) is hidden by the S0 rev (section 7 #23 A)
@@ -153,6 +153,9 @@ struct boss_ragglesnout_rework : public ScriptedAI
         Log("death", Acore::StringFormat("batches={} marks={} dispelled={} chained={} heals={} kicked={} bolts={} "
             "pains={} killer={}", _batches, _marks, _dispelled, _chained, _heals, _kicks, _bolts, _pains,
             killer ? killer->GetName() : "none"));
+        // The rare flag on a real kill only (R-1-FW M1: a forced despawn also reaches the instance's OnUnitDeath).
+        if (InstanceScript* instance = RfdInstance(me))
+            instance->SetData(DATA_RAGGLESNOUT_KILLED, 1);
         Cleanup();
         ScriptedAI::JustDied(killer);
     }

@@ -15,6 +15,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace Glutton;
@@ -367,7 +368,9 @@ namespace
         CHECK(Has(text, "SetStandState(UNIT_STAND_STATE_DEAD)"));
         CHECK(Has(text, "SetCorpseDelay(Tune::kCorpseKeepSec)") && Has(text, "KillSelf(false)"));
         CHECK(Has(text, "void JustSummoned(Creature* /*summon*/) override\n    {\n    }"));
-        CHECK(Has(text, "_leftovers.DespawnAll(me)") && Has(text, "_clean.Clear()"));
+        // Rule 116's one field is _leftovers plus _corpses, both emptied on reset; no unread cover field (R-1-B N2).
+        CHECK(Has(text, "_leftovers.DespawnAll(me)") && Has(text, "_corpses.clear()"));
+        CHECK(!Has(text, "CleanSpot") && !Has(text, "_clean."));
         // Feeding through S0's kit (P6, P7, P8).
         CHECK(Has(text, "RazorfenDownsKit::PickFood(views"));
         CHECK(Has(text, "_feast.Begin(me, food"));
@@ -388,6 +391,30 @@ namespace
         // A landing from an older pull is dropped.
         CHECK(Has(text, "ai->_generation == gen"));
     }
+    // R-1-B M2: the park circle on any cell (or heroic twin) lies nearer that cell than every other cell or twin that
+    // can hold a different kind (a cell and its own twin share the kind), so PickMeal (the nearest corpse) eats the
+    // corpse the bots parked on. Sampled on the circle's rim and center.
+    void TestParkCircles()
+    {
+        std::vector<std::pair<std::size_t, Point3>> spots;
+        for (std::size_t i = 0; i < R::kGluttonCorpses.size(); ++i)
+        {
+            spots.push_back({ i, R::kGluttonCorpses[i] });
+            spots.push_back({ i, TwinSpot(R::kGluttonCorpses[i]) });
+        }
+        for (auto const& [owner, at] : spots)
+            for (int step = 0; step <= 36; ++step)
+            {
+                float const a = float(step) * DungeonKit::kPi / 18.f;
+                float const r = step == 36 ? 0.f : Tune::kParkRadiusYd;
+                Vec2 const p{ at.x + r * std::cos(a), at.y + r * std::sin(a) };
+                float const own = DungeonKit::Distance(p, at.XY());
+                for (auto const& [other, there] : spots)
+                    if (other != owner)
+                        CHECK(own < DungeonKit::Distance(p, there.XY()));
+            }
+        CHECK(Tune::kParkRadiusYd >= 2.f && Tune::kParkRadiusYd <= 2.5f);
+    }
 }
 
 int main()
@@ -404,5 +431,6 @@ int main()
     TestCadence();
     TestTimeline();
     TestSource();
+    TestParkCircles();
     return Report("razorfen_downs_glutton_test");
 }

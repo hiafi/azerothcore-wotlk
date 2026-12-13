@@ -334,7 +334,7 @@ namespace RazorfenDownsRework
 
     // Ragglesnout (D5)
     Point3 constexpr kRagglesnoutSpawn{ 2364.75f, 904.52f, 28.77f, 0.f };          // guid 247108
-    Point3 constexpr kRagglesnoutLeash{ 2384.2f, 905.2f, 30.5f, 0.f };
+    Point3 constexpr kRagglesnoutLeash{ 2402.10f, 905.32f, 30.48f, 3.071f };       // the GM's .gps (2026-12-13)
 
     // Amnennar (D6, D6H)
     Point3 constexpr kAmnennarSpawn{ 2403.37f, 960.93f, 55.14f, 0.f };             // guid 87209
@@ -507,12 +507,13 @@ namespace RazorfenDownsRework
     inline Arena GluttonArena() { return Arena(Box(2423.2f, 2477.2f, 999.2f, 1052.2f, 22.f, 32.5f)); }
     // The room at t 8: x 2370.8..2422.2 by y 940.2..988.2, z 53.8..66.3 (1,717 sq yd; the raised part to the north)
     inline Arena AmnennarArena() { return Arena(Box(2369.8f, 2423.2f, 939.2f, 989.2f, 51.8f, 69.3f)); }
-    // The nook (t 3: x 2349.2..2367.2 by y 895.2..913.2, z 28.8..37.4) plus the cave out to the leash spot (t 8:
-    // x 2369.8..2394.2 by y 895.8..919.2, z 28.8..32.7), section 7 #23 A (LS B13).
+    // The nook (t 3: x 2349.2..2367.2 by y 895.2..913.2, z 28.8..37.4) plus the cave out past the GM's leash spot
+    // (2402.1, 905.3; t 8 to x 2394.2, the mesh floor at z 30.2..32.2 on to x 2408), section 7 #23 A (LS B13). The top
+    // 35.7 keeps the ramp above (Captain 87201, Summoner 87202, Centurions, the Freezing Spirit paths, z 41-44) out.
     inline Arena RagglesnoutArena()
     {
         return Arena(std::vector<ArenaRegion>{ Box(2348.2f, 2368.2f, 894.2f, 914.2f, 26.8f, 40.4f),
-            Box(2368.2f, 2395.2f, 894.8f, 920.2f, 26.8f, 35.7f) });
+            Box(2368.2f, 2405.2f, 894.8f, 920.2f, 26.8f, 35.7f) });
     }
 
     // The floor bounds the bots' shapes take (rule 14, RB-80): the rooms whose rims drop (the idol room's ledges, the

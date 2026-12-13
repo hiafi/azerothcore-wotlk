@@ -183,6 +183,8 @@ namespace
             "RazorfenDownsRework::kInstanceScriptName)"));
         CHECK(Has(text, "RazorfenDownsTest::RegisterBoss(kKey, TestCommands())"));
         CHECK(Has(text, "_arena(RagglesnoutArena(), LeashOptions(kKey))"));
+        // The rare flag is set by a real kill (JustDied), not only by a despawn (R-1-FW M1).
+        CHECK(Has(text, "instance->SetData(DATA_RAGGLESNOUT_KILLED, 1);"));
         CHECK(Has(text, "OnBossPull(me, kKey"));
         CHECK(Has(text, "void AddSC_boss_ragglesnout_rework()"));
         // The absent roll is held from his Reset too (the instance despawns him at create; its watch backs it up).
@@ -225,6 +227,36 @@ namespace
             "\"bolt\"" })
             CHECK(Has(text, std::string("{ ") + sub));
     }
+
+    // The arena reaches the GM's leash spot (HANDOFF section 10, 2026-12-13 (b); R-1-B M1): the leash is the ArenaGuard
+    // box, so a spot outside it would evade him 2 s after the pull. The ramp above (Captain 87201, Summoner 87202,
+    // Centurions 87203, 87204, 42723 and the Freezing Spirit paths 872050/872060, z 41-44) stays out, and so do the
+    // other rooms.
+    void TestArena()
+    {
+        R::Arena const arena = R::RagglesnoutArena();
+        auto in = [&arena](float x, float y, float z) { return arena.Contains(R::Vec2{ x, y }, z); };
+        CHECK(std::fabs(R::kRagglesnoutLeash.x - 2402.10f) < 0.01f);
+        CHECK(std::fabs(R::kRagglesnoutLeash.y - 905.32f) < 0.01f);
+        CHECK(std::fabs(R::kRagglesnoutLeash.z - 30.48f) < 0.01f);
+        CHECK(in(R::kRagglesnoutLeash.x, R::kRagglesnoutLeash.y, R::kRagglesnoutLeash.z));
+        CHECK(in(R::kRagglesnoutSpawn.x, R::kRagglesnoutSpawn.y, R::kRagglesnoutSpawn.z));
+        // His wander (5 yd around the spawn) and the old leash spot stay inside.
+        CHECK(in(R::kRagglesnoutSpawn.x + 5.f, R::kRagglesnoutSpawn.y, 29.f));
+        CHECK(in(2384.2f, 905.2f, 30.5f));
+        // The cave floor east of the leash spot (mesh z 30.2..32.2) is inside to x 2405.
+        CHECK(in(2404.5f, 905.f, 32.2f) && in(2404.5f, 896.f, 30.2f));
+        CHECK(!in(2406.f, 905.f, 32.2f));
+        // The ramp units and the spirit path points.
+        CHECK(!in(2389.48f, 929.097f, 41.48f) && !in(2395.8f, 928.736f, 41.83f));
+        CHECK(!in(2392.55f, 934.378f, 42.76f) && !in(2399.11f, 934.285f, 43.25f) && !in(2404.51f, 928.312f, 42.70f));
+        CHECK(!in(2388.47f, 929.135f, 41.48f) && !in(2384.96f, 930.691f, 41.44f));
+        // Ramp mesh straight above the box's north edge (z 42.4) and a 35.7 top.
+        CHECK(!in(2400.f, 919.f, 42.4f) && !in(2400.f, 910.f, 36.f));
+        // No other room's spot.
+        CHECK(!in(R::kGluttonSpawn.x, R::kGluttonSpawn.y, R::kGluttonSpawn.z));
+        CHECK(!in(R::kAmnennarSpawn.x, R::kAmnennarSpawn.y, R::kAmnennarSpawn.z));
+    }
 }
 
 int main()
@@ -238,5 +270,6 @@ int main()
     TestChain();
     TestRule20();
     TestSource();
+    TestArena();
     return Report("razorfen_downs_ragglesnout_test");
 }

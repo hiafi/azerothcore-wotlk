@@ -80,7 +80,6 @@ using BossMechanics::MechanicRef;
 namespace
 {
     uint32 constexpr kSlayCooldownMs = 5000;
-    uint32 constexpr kCleanTagFirst = 1;            // the CleanSpot tag of corpse i is kCleanTagFirst + i
 
     // `.dbtest rfd glutton corpselook stand|die`: the look of the next lay (s7 #32 A's fallback without a rebuild).
     bool sCorpsesDie = Tune::kCorpsesDieOnSpawn;
@@ -127,7 +126,7 @@ struct boss_glutton_rework : public BossAI
 {
     explicit boss_glutton_rework(Creature* creature)
         : BossAI(creature, SLOT_GLUTTON), _arena(ArenaFor(SLOT_GLUTTON), LeashOptions(kKey)), _bars(kLogDungeon, kKey),
-          _clean(SLOT_GLUTTON), _room(GluttonArena())
+          _room(GluttonArena())
     {
     }
 
@@ -342,7 +341,6 @@ private:
         CorpseKind kind = CorpseKind::Quilguard;
         Position at;
         bool twin = false;
-        uint32 cleanTag = 0;
     };
 
     struct PoolRec
@@ -462,8 +460,6 @@ private:
             rec.kind = cell.kind;
             rec.at = spot;
             rec.twin = cell.twin;
-            rec.cleanTag = kCleanTagFirst + uint32(i);
-            _clean.AddCircle(spot, Tune::kCorpseRadiusYd, rec.cleanTag);
             _corpses.push_back(rec);
             laid += Acore::StringFormat("{}{}{}", laid.empty() ? "" : ",", KindName(cell.kind), cell.twin ? "+" : "");
         }
@@ -496,7 +492,6 @@ private:
         });
         if (it == _corpses.end())
             return;
-        _clean.Remove(it->cleanTag);
         _corpses.erase(it);
     }
 
@@ -1197,7 +1192,6 @@ private:
         {
             _leftovers.DespawnAll(me);
             _corpses.clear();
-            _clean.Clear();
             _laid = false;
         }
         RazorfenDownsKit::ClearPreHeal(me, SPELL_ON_THE_MENU);
@@ -1246,7 +1240,6 @@ private:
     RazorfenDownsKit::Feast _feast;
     RazorfenDownsShared::SummonSet _leftovers;      // the corpses (rule 116: the one field, with _corpses)
     RazorfenDownsShared::SummonSet _helpers;        // the pool stalkers
-    RazorfenDownsShared::CleanSpot _clean;          // the corpses as cover circles, cleared on reset (rule 116)
     DungeonKit::Arena _room;                        // Gore's room clip
     Menu _menu;
     std::vector<CorpseRec> _corpses;
