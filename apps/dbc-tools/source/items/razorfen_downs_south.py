@@ -38,7 +38,7 @@ category; live item_template read 2026-12-12):
   - Plaguerot Sprig 10766 (Wand 40 / 35, InventoryType 26, delay 1600, 40.24-74.73 Nature, Stamina 7, **mage only**,
     AllowableClass 128): the stock spell power line (value 0) goes, now Spirit, Versatility; **`AllowableClass=-1`**
     (G7 A, the Dire Maul Pimgib's Collar precedent: a Spirit healer wand must reach priests and druids); the Nature
-    damage stays
+    damage stays; the Normal tier keeps the stock DPS 35.93 (LS-Q1, user 2026-12-12: `tier_extra_dps=`, Normal only)
   - Carapace of Tuten'kash 10775 (Plate chest 42 / 40, Strength 11, Agility 9, Stamina 13): the Agility line goes (a
     Plate Tank piece now), now Strength, Dodge, Mastery, Versatility (the new shape 111)
   - Silky Spider Cape 10776 (Cloak 42 / 35, Spirit 11, Stamina 7): no dead line, now Spirit, Haste, Cooldown Haste
@@ -61,7 +61,9 @@ target for Fire damage, G10 A). No stock slot in this arm: none of the eight alt
 
 **Weapon-tier role cells.** The Tenderizer (an Agility two-hand mace), the Sprig (a Spirit wand) and the Skull (an
 Intellect held-in-off-hand piece) keep the live role cells; the bucket-step check passed them (the lib test pins the
-declared multipliers and the built weapon DPS, and the report compares it with the stock Sprig's).
+declared multipliers and the built weapon DPS). One lift (LS-Q1, ruled by the user 2026-12-12): the Sprig's Normal
+tier takes the stock DPS 35.93 instead of the cell's 26.96 (`tier_extra_dps={"normal": SPRIG_NORMAL_DPS}`, paid from
+its stat budget); Heroic and the empowered tiers keep the wand cell (45.71 at Heroic).
 
 **Look donors** (`like=` copies the look columns: class, subclass, display, material, sheath, slot, delay; never a stat
 or a spell; each donor is free in every other declaration and in this gear's own lists, not a crafted-set look, not a
@@ -108,15 +110,21 @@ MORDRESH = 41   # Glowing Eye, Lifeless Skull and Deathmage Sash 41 / 36
 
 R = Socket.RED
 
+# Plaguerot Sprig's Normal DPS fraction (LS-Q1, ruled by the user 2026-12-12): the caster wand cell cuts the item level
+# 40 Rare baseline (33.70) by 20% to 26.96, a quarter under the stock 10766 (40.24-74.73 at 1.6 s = 35.93). +6.63% of
+# the baseline is the stock 35.93, on the Normal tier alone; the DPS is paid from the stat budget (extra_dps= rules).
+SPRIG_NORMAL_DPS = 0.0663
+
 # ---------------------------------------------------------------------------------------------------------------------
 # The Idol: Plaguemaw the Rotting (stock item level 40 / 35; four new items 40 / 35)
 
 # Leather hands, was Strength and Agility: the Strength line goes (a Leather Tank piece). Agility, Dodge, Versatility.
 item("rfd_swine_fists", base=10760, ladder=VANILLA_DUNGEON,
      primary="Agility (Solo)", secondary="Dodge/Versatility")
-# Wand (Nature), mage only today: AllowableClass -1 (G7 A). The spell power line (0) goes. Spirit, Versatility.
+# Wand (Nature), mage only today: AllowableClass -1 (G7 A). The spell power line (0) goes. Spirit, Versatility. Normal
+# lifted to the stock DPS (LS-Q1, user 2026-12-12); Heroic and up keep the wand cell.
 item("rfd_plaguerot_sprig", base=10766, AllowableClass=-1, ladder=VANILLA_DUNGEON,
-     primary="Spirit (Solo)", secondary="Versatility (Solo)")
+     primary="Spirit (Solo)", secondary="Versatility (Solo)", tier_extra_dps={"normal": SPRIG_NORMAL_DPS})
 # Two-hand mace, the wave's first Agility two-hander: Agility, Crit, Cooldown Haste. No socket (two-handers carry none).
 item("rfd_the_chefs_tenderizer", name="The Chef's Tenderizer", like=15260, ilvl=THE_IDOL, quality=RARE, bonding=BOP,
      ladder=VANILLA_DUNGEON, primary="Agility (Solo)", secondary="Crit/CDH")

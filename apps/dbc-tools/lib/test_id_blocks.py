@@ -2387,9 +2387,10 @@ class RazorfenDownsGearIdsTest(unittest.TestCase):
                 self.assertEqual(build[table]["start"], start, table)
 
     def test_build_spells_start_past_every_copy_pool(self):
+        # the start sits inside no copy pool; a later pool may lie past it (HANDOFF 5: the next widening is a `more:`
+        # range past the dungeon builds' blocks), so the last pool's end is not compared (RFDG-R n7)
         for low, high in [(r["start"], r["end"]) for r in BLOCKS["item_spell_copy"]["more"]]:
             self.assertFalse(low <= self.BUILD_STARTS["spell"] <= high, (low, high))
-        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], self.BUILD_STARTS["spell"])
 
     def test_build_displays_sit_in_a_free_hole(self):
         low, high = self.BUILD_DISPLAYS

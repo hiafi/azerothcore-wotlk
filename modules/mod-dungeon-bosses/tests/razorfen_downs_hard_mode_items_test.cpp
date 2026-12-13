@@ -208,16 +208,16 @@ namespace
 
         // the filters first: a refused crit never spends the cast's check, a later target of it that passes does
         CastStamp areaRolled;
-        CastStamp const blizzard = Stamp(1, 10, 1, 5000);
-        CHECK(!RimebladeSetsOff(areaRolled, blizzard, Own(), false, Enemy()));  // no crit on its first target
+        CastStamp const arcaneExplosion = Stamp(1, 1449, 1, 5000);
+        CHECK(!RimebladeSetsOff(areaRolled, arcaneExplosion, Own(), false, Enemy()));  // no crit on its first target
         PayoutTarget sheeped = Enemy();
         sheeped.breakableCrowdControl = true;
-        CHECK(!RimebladeSetsOff(areaRolled, blizzard, Own(), true, sheeped));  // a sheeped enemy
+        CHECK(!RimebladeSetsOff(areaRolled, arcaneExplosion, Own(), true, sheeped));  // a sheeped enemy
         PayoutTarget idle = Enemy();
         idle.inCombat = false;
-        CHECK(!RimebladeSetsOff(areaRolled, blizzard, Own(), true, idle));     // not in combat
-        CHECK(RimebladeSetsOff(areaRolled, blizzard, Own(), true, Enemy()));   // the first crit that passes
-        CHECK(!RimebladeSetsOff(areaRolled, blizzard, Own(), true, Enemy()));  // one nova per cast
+        CHECK(!RimebladeSetsOff(areaRolled, arcaneExplosion, Own(), true, idle));     // not in combat
+        CHECK(RimebladeSetsOff(areaRolled, arcaneExplosion, Own(), true, Enemy()));   // the first crit that passes
+        CHECK(!RimebladeSetsOff(areaRolled, arcaneExplosion, Own(), true, Enemy()));  // one nova per cast
 
         // the mutations
         CastStamp fresh;

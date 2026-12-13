@@ -31,10 +31,10 @@
  * in module.dungeonbosses.
  */
 
-#include "RazorfenDownsHardModeItemsLogic.h"
-#include "RazorfenDownsItemsEngine.h"
 #include "Log.h"
 #include "Player.h"
+#include "RazorfenDownsHardModeItemsLogic.h"
+#include "RazorfenDownsItemsEngine.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -57,57 +57,54 @@ static constexpr char const* kGreavesScript = "spell_rfd_item_longclimb_greaves"
 // =====================================================================================================================
 // Amnennar the Coldbringer, The Long Cold: Longclimb Greaves
 
-namespace
+// One cut slow effect: the aura's caster, spell and effect index find it again on the wearer.
+struct GreavesCutEntry
 {
-    // One cut slow effect: the aura's caster, spell and effect index find it again on the wearer.
-    struct GreavesCutEntry
-    {
-        ObjectGuid caster;
-        uint32 spellId = 0;
-        uint8 effIndex = 0;
-        SlowRecord record;
-    };
+    ObjectGuid caster;
+    uint32 spellId = 0;
+    uint8 effIndex = 0;
+    SlowRecord record;
+};
 
-    SlowEffect SlowOf(Unit const* wearer, AuraEffect const* effect)
+static SlowEffect SlowOf(Unit const* wearer, AuraEffect const* effect)
+{
+    Aura const* aura = effect->GetBase();
+    SlowEffect slow;
+    slow.decreaseSpeed = effect->GetAuraType() == SPELL_AURA_MOD_DECREASE_SPEED;
+    slow.amount = effect->GetAmount();
+    slow.unitAura = aura->GetType() == UNIT_AURA_TYPE;
+    slow.ownedByWearer = aura->GetOwner() == wearer;
+    slow.area = aura->IsArea();
+    return slow;
+}
+
+// The effect a record stands for, if the wearer still carries it.
+static AuraEffect* EffectOf(Unit* wearer, GreavesCutEntry const& entry)
+{
+    Aura* aura = wearer->GetAura(entry.spellId, entry.caster);
+    return aura ? aura->GetEffect(entry.effIndex) : nullptr;
+}
+
+// The Greaves restore (from the wearer's event queue, never inside the aura removal): each cut still in place goes
+// back to its uncut amount.
+static void RestoreCuts(Unit* wearer, std::vector<GreavesCutEntry> const& entries)
+{
+    for (GreavesCutEntry const& entry : entries)
     {
+        AuraEffect* effect = EffectOf(wearer, entry);
+        if (!effect)
+            continue;
+
         Aura const* aura = effect->GetBase();
-        SlowEffect slow;
-        slow.decreaseSpeed = effect->GetAuraType() == SPELL_AURA_MOD_DECREASE_SPEED;
-        slow.amount = effect->GetAmount();
-        slow.unitAura = aura->GetType() == UNIT_AURA_TYPE;
-        slow.ownedByWearer = aura->GetOwner() == wearer;
-        slow.area = aura->IsArea();
-        return slow;
-    }
+        SlowSeen const seen = ReadSlow(entry.record, effect->GetAmount(), aura->GetStackAmount(),
+            aura->GetCaster() != nullptr);
+        int32 const restored = RestoredAmount(entry.record, seen, effect->GetAmount(), aura->GetStackAmount());
+        if (restored == effect->GetAmount())
+            continue;
 
-    // The effect a record stands for, if the wearer still carries it.
-    AuraEffect* EffectOf(Unit* wearer, GreavesCutEntry const& entry)
-    {
-        Aura* aura = wearer->GetAura(entry.spellId, entry.caster);
-        return aura ? aura->GetEffect(entry.effIndex) : nullptr;
-    }
-
-    // The Greaves restore (from the wearer's event queue, never inside the aura removal): each cut still in place goes
-    // back to its uncut amount.
-    void RestoreCuts(Unit* wearer, std::vector<GreavesCutEntry> const& entries)
-    {
-        for (GreavesCutEntry const& entry : entries)
-        {
-            AuraEffect* effect = EffectOf(wearer, entry);
-            if (!effect)
-                continue;
-
-            Aura const* aura = effect->GetBase();
-            SlowSeen const seen = ReadSlow(entry.record, effect->GetAmount(), aura->GetStackAmount(),
-                aura->GetCaster() != nullptr);
-            int32 const restored = RestoredAmount(entry.record, seen, effect->GetAmount(), aura->GetStackAmount());
-            if (restored == effect->GetAmount())
-                continue;
-
-            effect->ChangeAmount(restored, false);
-            LOG_DEBUG(kLog, "rfd-hm-items longclimb greaves {} restored {} to {}", wearer->GetGUID().ToString(),
-                entry.spellId, restored);
-        }
+        effect->ChangeAmount(restored, false);
+        LOG_DEBUG(kLog, "rfd-hm-items longclimb greaves {} restored {} to {}", wearer->GetGUID().ToString(),
+            entry.spellId, restored);
     }
 }
 
@@ -190,6 +187,7 @@ private:
         entry->record = RecordCut(amount, cut, stacks);
         if (cut != amount)
             effect->ChangeAmount(cut, false);
+
         LOG_DEBUG(kLog, "rfd-hm-items longclimb greaves {} cut {} from {} to {}", wearer->GetGUID().ToString(),
             aura->GetId(), amount, cut);
     }

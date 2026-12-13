@@ -232,10 +232,12 @@ TIER_LEVELS = {"heroic": 66, "empowered_1": 76, "empowered_2": 86, "empowered_3"
 DEAD_STATS = {12, 31, 38, 43, 45}  # Defense, Hit, Attack Power, MP5, Spell Power (item_template stat types)
 RESISTANCES = ("holy_res", "fire_res", "nature_res", "frost_res", "shadow_res", "arcane_res")
 
-# Built Normal and Heroic DPS per weapon (the frozen role cells are the ruled system), against the stock DPS of the
-# Plaguerot Sprig (35.9). The new two-hand mace has no stock row. Measured 2026-12-12 with the cells lock as it stood.
+# Built Normal and Heroic DPS per weapon (the frozen role cells are the ruled system). The Plaguerot Sprig's Normal tier
+# is lifted to its stock DPS 35.93 (LS-Q1, user 2026-12-12; the cell alone gave 26.96); its Heroic keeps the wand cell.
+# A literal, never the live row: after the write run 10766 carries the lifted damage (RB-109). The new two-hand mace
+# has no stock row. Measured 2026-12-12 with the cells lock as it stood.
 BUILT_DPS: dict[str, tuple[float, float]] = {
-    "rfd_plaguerot_sprig": (26.96, 45.71),
+    "rfd_plaguerot_sprig": (35.93, 45.71),
     "rfd_the_chefs_tenderizer": (35.55, 61.11),
 }
 WEAPONS = set(BUILT_DPS)
@@ -746,11 +748,20 @@ class RazorfenDownsSouthItemsTest(unittest.TestCase):
         declared = {k: d.budget_mult for k, d in self.decls.items() if d.budget_mult is not None}
         self.assertEqual(declared, DECLARED_MULTS)
         self.assertEqual({k: d.extra_dps for k, d in self.decls.items() if d.extra_dps is not None}, {})
+        self.assertEqual({k: d.free_dps for k, d in self.decls.items() if d.free_dps}, {})
         # the bucket-step check accepted every weapon-tier slot of the arm (the wand, the two-hand mace and the held
         # off-hand piece) on its live role cell
         for key in ("rfd_plaguerot_sprig", "rfd_the_chefs_tenderizer", "rfd_mordreshs_lifeless_skull"):
             self.assertIsNone(self.decls[key].budget_mult, key)
             self.assertIsNone(self.decls[key].extra_dps, key)
+        # LS-Q1 (user 2026-12-12): the Sprig's Normal tier alone takes the stock DPS (+6.63% of the 33.70 baseline is
+        # 35.93); every other tier and item keeps its cell's DPS
+        tier_dps = {k: d.tier_extra_dps for k, d in self.decls.items() if d.tier_extra_dps}
+        self.assertEqual(tier_dps, {"rfd_plaguerot_sprig": (("normal", 0.0663),)})
+        normal = self.built["rfd_plaguerot_sprig"]["normal"]
+        self.assertAlmostEqual(float(normal.breakdown["baseline_dps"]) * 1.0663, 35.93, delta=0.01)
+        for tier in self.resolved["rfd_plaguerot_sprig"].tiers:
+            self.assertEqual("tier DPS" in tier.budget_source, tier.tier == "normal", tier.tier)
 
     def test_role_cells_are_frozen(self):
         """Every weapon-tier role cell this list reads is in the cells lock already (no new line for INT to append) and

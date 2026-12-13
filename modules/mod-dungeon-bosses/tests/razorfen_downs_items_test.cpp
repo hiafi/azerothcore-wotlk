@@ -282,10 +282,11 @@ namespace
 
     void TestHandCharges()
     {
-        // G11 A: a true HitProcRolls is a proc at 100%, so the engine spends one charge. Three charges: a Blizzard
-        // hitting four enemies spends one (its first that passes), a Multi-Shot whose first target is sheeped spends
-        // one on its second, and two single hits spend the last; a damaging spell from an item spends none.
-        int const blizzard = 0;
+        // G11 A: a true HitProcRolls is a proc at 100%, so the engine spends one charge. Three charges: an Arcane
+        // Explosion hitting four enemies spends one (its first that passes), a Multi-Shot whose first target is
+        // sheeped spends one on its second, and two single hits spend the last; a damaging spell from an item spends
+        // none. (Blizzard's ticks are triggered casts: they never reach the check.)
+        int const arcaneExplosion = 0;
         int const multiShot = 0;
         int const bolt = 0;
         int const grenade = 0;
@@ -299,7 +300,7 @@ namespace
         PayoutTarget sheep = Enemy();
         sheep.breakableCrowdControl = true;
         for (int target = 0; target < 4; ++target)
-            spend(Stamp(&blizzard, 10, 1, 1000), Own(), Enemy());
+            spend(Stamp(&arcaneExplosion, 1449, 1, 1000), Own(), Enemy());
         CHECK(charges == 2);
         spend(Stamp(&multiShot, 11, 1, 2000), Own(), sheep);
         CHECK(charges == 2);                                    // the sheep spends nothing

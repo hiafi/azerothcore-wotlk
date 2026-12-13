@@ -45,9 +45,9 @@ static constexpr char const* kLog = "module.dungeonbosses";
 
 // 218860 Cinder of the Quenched Idol, 218867 Glutton's Cleaver, 218869 Coldrage Dagger, 218865 Hand of the Coldbringer
 // (and their tier copies): the wearer's own landed hit may land the item's payout on the enemy hit. The payout rule
-// first, then one roll per cast (HitProcRolls: a cleave, a Multi-Shot or a Blizzard rolls for its first enemy that
-// passes). The data rolls the chance and the internal cooldown (the Hand: 100%, one charge a proc) and triggers the
-// tier's payout.
+// first, then one roll per cast (HitProcRolls: a cleave, a Multi-Shot or an Arcane Explosion rolls for its first enemy
+// that passes; Blizzard's ticks are triggered casts and never proc). The data rolls the chance and the internal
+// cooldown (the Hand: 100%, one charge a proc) and triggers the tier's payout.
 class spell_rfd_item_hit_proc : public AuraScript
 {
     PrepareAuraScript(spell_rfd_item_hit_proc);

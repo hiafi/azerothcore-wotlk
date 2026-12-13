@@ -56,9 +56,10 @@ namespace RazorfenDownsItems
     // Hand of the Coldbringer's buff ("your damaging spells or attacks"). The proc row already keeps landed hits that
     // deal damage (an auto attack has no spell, so it is never an item's; a damage over time's application with no
     // hit never reaches the check: U12 A). The rule: the wearer's own hit (never an item's spell), on an enemy a
-    // payout may reach; the filters first, then the cast's one roll (a cleave, a Multi-Shot or a Blizzard rolls for
-    // its first enemy that passes; each auto attack is its own attempt). For the Hand a true return is a proc at 100%,
-    // so the engine spends one charge: one charge per cast.
+    // payout may reach; the filters first, then the cast's one roll (a cleave, a Multi-Shot or an Arcane Explosion
+    // rolls for its first enemy that passes; each auto attack is its own attempt). For the Hand a true return is a
+    // proc at 100%, so the engine spends one charge: one charge per cast. A channeled area spell whose ticks are
+    // triggered casts (Blizzard's 42208) never reaches the check: triggered hits do not proc.
     constexpr bool HitCounts(ProcCast const& cast, PayoutTarget const& victim)
     {
         return WearersOwnCast(cast) && PayoutReaches(victim);

@@ -158,7 +158,7 @@ namespace RazorfenDownsHardModeItems
     // no periodic tick, no wand shot; its hit mask keeps crits only; then its 6 sec internal cooldown). The wearer's
     // own spell (never an item's) whose direct hit crit, on an enemy a payout may reach; the filters first, then the
     // cast's one check (RKG-R m2): an area spell that crits on several enemies sets off one nova, on its first enemy
-    // that passes.
+    // that passes. A channeled area spell whose ticks are triggered casts (Blizzard's 42208) sets off none.
     constexpr bool RimebladeSetsOff(CastStamp& rolled, CastStamp const& now, ProcCast const& cast, bool critical,
         PayoutTarget const& victim)
     {

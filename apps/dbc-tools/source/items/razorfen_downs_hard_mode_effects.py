@@ -221,9 +221,10 @@ frost_nova_218892 = spell(
           'other enemies within 8 yd of it (TARGET_DEST_TARGET_ENEMY / TARGET_UNIT_DEST_AREA_ENEMY, MaxTargets 5; '
           'sized for 3). spell_rfd_item_rimeblade_nova keeps enemies alive, attackable, in combat, not under a crowd '
           'control damage breaks, never player side, in sight of the struck enemy (IGNORE_LINE_OF_SIGHT: the sight '
-          'is checked from the struck enemy, not the wearer), never the struck enemy itself; the engine then keeps 5 '
-          'at random. No root (G12 A): the name and look only. The tier copies scale both potencies. DefenseType '
-          'MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS (a nova\'s crit never sets off another). A '
+          'is checked from the struck enemy, not the wearer), never the struck enemy itself, then keeps the nearest 5 '
+          '(HM-Q5: the engine\'s random cut has nothing left). No root (G12 A): the name and look only. The tier '
+          'copies scale both potencies. DefenseType MAGIC, ALWAYS_HIT, NO_REFLECTION, SUPPRESS_CASTER_PROCS (a '
+          'nova\'s crit never sets off another). A '
           'Frost-immune enemy takes nothing (the engine\'s immunity). The spectres\' Frost Nova (the build) is '
           'another spell: nothing shared. Look: stock Ice Nova 22519 (SV 6540, icon 193).',
     raw_overrides=_raw(f'Deals {{pot1}} Frost damage to the target and {{pot2}} Frost damage to up to '
@@ -246,9 +247,10 @@ rimeblade_of_the_coldbringer_218891 = _equip_aura(
     'auto attack), damage type, hit phase (U12 A), critical only, 100%, 6 s internal cooldown (the trigger rate '
     'grows with crit: Systems.md section 5; a nova every 13.5 s at 20% crit). spell_rfd_item_rimeblade_of_the_'
     'coldbringer: the wearer\'s own spell (not an item\'s), the struck enemy alive, attackable, in combat, not under '
-    'a crowd control damage breaks and never player side; one check per cast (an area spell that crits on several '
-    'enemies sets off one nova, on its first that passes). Item auras get no Proc Chance. scale="budget": each tier '
-    'above 71 carries its own Equip, proc row and nova.',
+    'a crowd control damage breaks and never player side; one check per cast (an area spell such as Arcane '
+    'Explosion that crits on several enemies sets off one nova, on its first that passes). Channeled area spells '
+    'whose ticks are triggered casts (Blizzard 42208) set off no nova: triggered hits do not proc. Item auras get '
+    'no Proc Chance. scale="budget": each tier above 71 carries its own Equip, proc row and nova.',
     proc_type_mask=_HARMFUL_SPELLS, proc_chance=100,
 )
 procs_on(rimeblade_of_the_coldbringer_218891, proc_flags=_HARMFUL_SPELLS, spell_type_mask=_PROC_SPELL_TYPE_DAMAGE,
@@ -272,7 +274,7 @@ rime_coat_218894 = spell(
           'Shield does. One per wearer and target: a new proc refreshes it at full (G13 A). A plain absorb: it '
           'stacks with other shields and soaks in the engine\'s absorb order. No dispel type (an enemy cannot purge '
           'it). Visible, not passive; "Rime Coat", not Amnennar\'s "Frozen" (a root). The tier copies scale it. '
-          'SUPPRESS_CASTER_PROCS. Look: stock Ice Barrier 11426 (SV 4302, icon 1694).',
+          'SUPPRESS_CASTER_PROCS. Look: stock Ice Barrier 11426 (SV 4302, icon 32).',
     raw_overrides=_raw('Absorbs {pot1} damage.', 'Coated in rime: absorbs damage.', spell_level=1,
                        SpellVisualID_1=_SV_ICE_BARRIER, AttributesEx3=_ATTR3_SUPPRESS_CASTER_PROCS),
 )

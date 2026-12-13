@@ -187,6 +187,38 @@ class FreeDpsTest(unittest.TestCase):
         self.assertTrue(any("outside (0, 2]" in e for e in over.errors), over.errors)
 
 
+class TierExtraDpsTest(unittest.TestCase):
+    """`tier_extra_dps=` (the Razorfen Downs Plaguerot Sprig, LS-Q1): the named tiers alone take the declared DPS
+    fraction, the stock first tier included; the other tiers keep the role cell's."""
+
+    def test_named_tier_only(self):
+        rows, tables = with_cell([9001, 9002, 9003], mult=0.8, dps_delta=-0.2)
+        cut = run([F.hammer()], rows=rows, tables=tables)
+        lifted = run([F.hammer(tier_extra_dps={"normal": 0.1})], rows=rows, tables=tables)
+        for exp in (cut, lifted):
+            self.assertEqual(exp.errors, [])
+        normal = tier(lifted, "dm_hammer", "normal")
+        self.assertAlmostEqual(normal.itemization["dps_delta"], round(0.1 * normal.baselines["dps"], 4))
+        self.assertGreater(normal.itemization["dps_delta"], tier(cut, "dm_hammer", "normal").itemization["dps_delta"])
+        self.assertIn("tier DPS 0.1", normal.budget_source)
+        for name in ("heroic", "empowered_1"):
+            self.assertEqual(tier(lifted, "dm_hammer", name).itemization, tier(cut, "dm_hammer", name).itemization)
+            self.assertNotIn("tier DPS", tier(lifted, "dm_hammer", name).budget_source)
+
+    def test_errors(self):
+        with self.assertRaisesRegex(D.ItemDeclarationError, "does not build"):
+            F.hammer(tier_extra_dps={"mythic": 0.1})
+        with self.assertRaisesRegex(D.ItemDeclarationError, r"\(-1, 2\]"):
+            F.hammer(tier_extra_dps={"normal": 3})
+        with self.assertRaisesRegex(D.ItemDeclarationError, "non-empty"):
+            F.hammer(tier_extra_dps={})
+        with self.assertRaisesRegex(D.ItemDeclarationError, "drop tier_extra_dps"):
+            D.item("dm_thief", base=5192, itemization="live", tier_extra_dps={"heroic": 0.1},
+                   ladder=F.ladder_dungeon())
+        armor = run([F.girdle(tier_extra_dps={"heroic": 0.1})])
+        self.assertTrue(any("tier_extra_dps= needs a weapon" in e for e in armor.errors), armor.errors)
+
+
 class FrozenCellTest(unittest.TestCase):
     """R-W1 S2: a cell's values are frozen the first time a declaration asks for it, so a later declaration that
     takes over another sample of the cell never retunes an earlier item."""

@@ -38,9 +38,9 @@ Ids: the `razorfen_downs_items` reservation (source/ids.yaml), list effect slice
   218865  Hand of the Coldbringer  Use (90 sec, off the GCD, G11 A): 20 sec on the wearer, a visible PROC_TRIGGER_SPELL
                                    buff with 3 charges -> 218866. Landed damaging spells (U12 A: a hit that deals
                                    damage) and melee and ranged swings and abilities, damage type, hit phase, 100%.
-                                   spell_rfd_item_hand_of_the_coldbringer: one charge per cast (an area spell spends
-                                   one, on its first enemy that passes the payout rule), the wearer's own, never an
-                                   item's.
+                                   spell_rfd_item_hand_of_the_coldbringer: one charge per cast (a direct-hit area
+                                   spell such as Arcane Explosion spends one, on its first enemy that passes the payout
+                                   rule; Blizzard's triggered ticks spend none), the wearer's own, never an item's.
   218866  Shatter                  Frost, base potency 245 only (rebase exempt, T 1.5 sec), on the enemy hit.
   218867  Glutton's Cleaver        Equip: PROC_TRIGGER_SPELL -> 218868 (G5 A). Landed melee swings and melee abilities,
                                    20%, 20 sec internal cooldown. spell_rfd_item_gluttons_cleaver.
@@ -53,10 +53,11 @@ Ids: the `razorfen_downs_items` reservation (source/ids.yaml), list effect slice
                                    5 sec (13439's: snare mechanic, dispel type Magic), a bolt (speed 28). Normal floor
                                    19.5 (G3 A).
 
-The three weapon-hit procs (the Cinder, the Cleaver, the Dagger) share one script class (spell_rfd_item_weapon_proc in
-the C++, registered under each item's name): one roll per cast, the wearer's own hit, the enemy hit by the payout
-rule. Melee only or melee and ranged is the proc row's flags (0x14 or 0x154); the data rolls the chance and the
-internal cooldown and triggers the tier's payout.
+The three weapon-hit procs (the Cinder, the Cleaver, the Dagger) and the Hand's buff share one script class
+(spell_rfd_item_hit_proc in the C++, registered four times, under each item's name): one roll per cast, the wearer's
+own hit, the enemy hit by the payout rule. What may proc is the proc row's flags (0x14 melee only, 0x154 melee and
+ranged, the Hand's 0x11154 spells too); the data rolls the chance and the internal cooldown and triggers the tier's
+payout.
 
 **Why flat chances, not procs per minute** (G5 A): docs/Systems.md section 5 makes every new proc a flat percent with
 an internal cooldown; the stock procs per minute (18075 PPM 1.7, 13439 PPM 3.3) go with their spells. The internal
@@ -364,8 +365,9 @@ hand_of_the_coldbringer_218865 = spell(
           'critical, 100%. spell_rfd_item_hand_of_the_coldbringer: the wearer\'s own spell or swing (never an '
           'item\'s), '
           'the enemy hit alive, attackable, in combat, not under a crowd control damage breaks, never player side; '
-          'then one charge per cast (CastStamp: a Blizzard, a Multi-Shot or a cleave spends one, on its first enemy '
-          'that passes). Triggered hits spend nothing (no TRIGGERED_CAN_PROC). The engine drops a charge on each '
+          'then one charge per cast (CastStamp: an Arcane Explosion, a Multi-Shot or a cleave spends one, on its '
+          'first enemy that passes). Triggered hits spend nothing (no TRIGGERED_CAN_PROC): channeled area spells '
+          'whose ticks are triggered casts (Blizzard 42208) spend no charge. The engine drops a charge on each '
           'proc and removes the buff at 0. A positive self aura with an APPLY_AURA effect (PROC_TRIGGER_SPELL on the '
           'caster reads positive in SpellInfo::_IsPositiveEffect): the bots\' "use trinket" presses it on boss and '
           'hard pulls, every role (it raises no damage taken). Item auras get no Proc Chance. scale="budget": each '
