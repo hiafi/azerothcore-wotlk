@@ -54,7 +54,6 @@ namespace Amnennar
     enum AmnennarCreatures : std::uint32_t
     {
         NPC_STORM           = RazorfenDownsRework::NPC_AMNENNAR_STORM,      // AM3 the Blizzard storm (a kit helper)
-        NPC_SHADOW_SPECTRE  = RazorfenDownsRework::NPC_SHADOW_SPECTRE,      // AM6 reserved (the turn is an aura)
         NPC_DECAY           = RazorfenDownsRework::NPC_DND_STALKER,         // AM4 the Death and Decay stalker
         NPC_SPECTRE         = RazorfenDownsRework::NPC_FROST_SPECTRE,       // AM1 the stock Frost Spectre 8585
     };

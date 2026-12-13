@@ -337,7 +337,7 @@ namespace
         }
         // Section 3.6: heroic over normal; the hard mode over heroic.
         CHECK(Health::kTutenkash.heroic > Health::kTutenkash.normal && Health::kAmnennar.heroic == 205000);
-        CHECK(Health::kLongCold == 560000);
+        CHECK(Health::kLongCold == 400000);
         CHECK(kReferenceHeroic.nonTank == 4120 && kReferenceHeroic.tank == 4110);
         CHECK(kBotDpsBasis == 600 && kBossLevel == 37 && kWarnFloorMs >= 1500);
     }
@@ -427,6 +427,14 @@ namespace
         CHECK(Count(text, "_longColdPull = LongColdPull(Heroic(), _longColdArmed);") == 1);
         CHECK(Count(text, "DungeonKit::SetHardModeLoot(") == 1);
         CHECK(Count(text, "JustDied(") == 0);
+        // R-1-FW M1: the killed flag comes only from D5's JustDied (SetData); a forced despawn runs OnUnitDeath too,
+        // so the instance has no OnUnitDeath setter. A GM respawn clears it (user #43 A), as GmReset does.
+        CHECK(Count(text, "OnUnitDeath(") == 0);
+        CHECK(Count(text, "_rareKilled = 1;") == 1);
+        CHECK(Count(text, "if (roll == DungeonKit::Roll::Present)\n                _rareKilled = 0;") == 1);
+        CHECK(Count(text, "_rareKilled = 0;") == 3);    // GmRare(Present), GmReset, the member
+        std::string const ragglesnout = ReadFile(SourceDir() / "boss_ragglesnout_rework.cpp");
+        CHECK(Count(ragglesnout, "SetData(DATA_RAGGLESNOUT_KILLED, 1)") == 1);
         CHECK(Count(text, "AddSC_instance_razorfen_downs()") == 0);    // the stock one is never registered here
         // The stock files stay as they are (section 7 #2): its name is the one this script takes over.
         std::filesystem::path const stock = SourceDir().parent_path().parent_path().parent_path().parent_path()

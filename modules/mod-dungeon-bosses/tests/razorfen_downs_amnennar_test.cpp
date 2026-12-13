@@ -101,7 +101,7 @@ namespace
         CHECK(TAG_NOVA == 1150 && TAG_NOVA_HEROIC == 1151 && TAG_BLIZZARD == 1152 && TAG_DECAY == 1153);
         CHECK(TAG_FROSTBOLT == 1154 && TAG_SHADOW_BOLT == 1155);
         CHECK(TAG_BLIZZARD_FLEE == 1159 && TAG_BLIZZARD_FLEE <= kTagBlock.last);
-        CHECK(NPC_STORM == 301989 && NPC_SHADOW_SPECTRE == 301990 && NPC_DECAY == 301991 && NPC_SPECTRE == 8585);
+        CHECK(NPC_STORM == 301989 && NPC_DECAY == 301991 && NPC_SPECTRE == 8585);
         CHECK(kDisplayFrostSpectre == 146 && kDisplayShadowSpectre == 10701);
         CHECK(kTextGroupHardModeFirst > YELL_FIRST_DECAY && kTextGroupHardModeLast == 19);
     }

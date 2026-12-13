@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace RazorfenDownsKit
@@ -27,6 +28,7 @@ namespace RazorfenDownsKit
         std::uint32_t stackEveryMs = 5000;  // ... then one every 5 s, no cap
         float reachYd = 15.f;               // the owner resumes when a living player is this close
         std::uint32_t maxMs = 0;            // a safety from the landing: the climb ends (0: none)
+        std::uint32_t airborneRetryMs = 1500;   // a player in the air at the cast-down waits at most this long
     };
 
     enum class ClimbPhase : std::uint8_t
@@ -53,6 +55,61 @@ namespace RazorfenDownsKit
         bool resumed = false;                   // the owner came back in reach now
         bool ended = false;                     // the climb ended now (every climber done, or the safety)
         bool timedOut = false;                  // ... by the safety
+    };
+
+    // The cast-down's mid-air guard (D6H request 2): a player who is falling or jumping at the cast-down is not
+    // teleported mid-air (the client keeps the fall). It waits, checked every tick, and goes once it is on the ground,
+    // or `retryMs` after the cast-down at the latest. The tracker lands every player at the cast-down, so the climb
+    // never ends early while someone waits; the engine counts a waiting climber as present and not arrived.
+    class CastDownQueue
+    {
+    public:
+        // Every player to cast down; nobody goes yet (call Due).
+        void Start(std::vector<std::uint64_t> const& guids, std::uint32_t retryMs)
+        {
+            _waiting = guids;
+            _leftMs = retryMs;
+        }
+
+        // The players to teleport now: every waiting one not in `airborne`, or every waiting one once the retry ran
+        // out. They leave the queue.
+        std::vector<std::uint64_t> Due(std::uint32_t diff, std::vector<std::uint64_t> const& airborne)
+        {
+            _leftMs = _leftMs > diff ? _leftMs - diff : 0;
+            std::vector<std::uint64_t> due;
+            std::vector<std::uint64_t> keep;
+            for (std::uint64_t g : _waiting)
+            {
+                bool const inAir = std::find(airborne.begin(), airborne.end(), g) != airborne.end();
+                (inAir && _leftMs ? keep : due).push_back(g);
+            }
+            _waiting = std::move(keep);
+            return due;
+        }
+
+        // A waiting player died or left: it never goes.
+        void Drop(std::uint64_t guid)
+        {
+            _waiting.erase(std::remove(_waiting.begin(), _waiting.end(), guid), _waiting.end());
+        }
+
+        void Clear()
+        {
+            _waiting.clear();
+            _leftMs = 0;
+        }
+
+        bool Waiting(std::uint64_t guid) const
+        {
+            return std::find(_waiting.begin(), _waiting.end(), guid) != _waiting.end();
+        }
+
+        bool Empty() const { return _waiting.empty(); }
+        std::vector<std::uint64_t> const& List() const { return _waiting; }
+
+    private:
+        std::vector<std::uint64_t> _waiting;
+        std::uint32_t _leftMs = 0;
     };
 
     class ClimbTracker

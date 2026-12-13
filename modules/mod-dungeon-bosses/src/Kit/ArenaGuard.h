@@ -195,6 +195,11 @@ namespace DungeonKit
         void Resume(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "resume");
         bool Paused() const { return _pause.Paused(); }
         uint32 PauseReasons() const { return _pause.Reasons(); }
+        // Razorfen Downs F-1a (user #56 C): hold only the nobody-inside evade for `reason` (a bit) while the guard
+        // runs; Release starts its grace over. Reset and Configure lift every hold.
+        void HoldNoTargetEvade(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "hold evade");
+        void ReleaseNoTargetEvade(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "release evade");
+        bool NoTargetEvadeHeld() const { return _pause.EvadeHeld(); }
 
         bool Contains(WorldObject const* o) const;
         bool BossInsideLeash(Creature const* boss) const;   // bossLeashArena when set, else the arena

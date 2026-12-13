@@ -17,8 +17,8 @@ offsets, pinned both sides by tests/razorfen_downs_amnennar_test.cpp and lib/tes
   npc_rfd_frost_spectre_rework. The stock look (CDI 146, the pale ghost) stays; the heroic shadow turn swaps CDI 10701.
 - 301989 Blizzard (AM3): the storm's stalker (a kit helper): the storm look rides it while it chases its mark.
 - 301991 Death and Decay (AM4): the runes' stalker (a kit helper), timed to the circle.
-- 301990 (Shadow Spectre) stays reserved, undeclared: the heroic shadow turn is an aura and a look swap on the same
-  spectre (designer question in the D6 report).
+- 301990 (once the Shadow Spectre) is free (user #47 B): the heroic shadow turn is an aura and a look swap on the same
+  spectre.
 
 Spells. Registry hits are resolve copies (the registry's script sets the damage per target; nothing here carries a
 number). The three bars have no effect of their own: landed, the script lands the hit through the registry (the G1

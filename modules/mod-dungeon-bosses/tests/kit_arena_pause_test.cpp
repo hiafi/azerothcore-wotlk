@@ -83,6 +83,28 @@ namespace
         CHECK(!p.Paused() && p.PausedMs() == 0);
     }
 
+    // Razorfen Downs F-1a (user #56 C): the nobody-inside evade's own hold, apart from the pause.
+    void TestEvadeHold()
+    {
+        GuardPause p;
+        CHECK(!p.EvadeHeld() && p.EvadeHolds() == 0);
+        CHECK(p.HoldEvade(2));
+        CHECK(p.EvadeHeld() && !p.Paused());        // the guard runs; only that evade waits
+        CHECK(!p.HoldEvade(1) && p.EvadeHolds() == 3);
+        CHECK(!p.ReleaseEvade(2) && p.EvadeHeld());
+        CHECK(p.ReleaseEvade(1) && !p.EvadeHeld());
+        CHECK(!p.ReleaseEvade(1));
+        // the pause's safety never lifts it (its owner does), and pausing does not touch it
+        p.HoldEvade(2);
+        p.Set(2);
+        CHECK(p.Update(5000, 1000) && !p.Paused() && p.EvadeHeld());
+        CHECK(p.Clear(2) == false && p.EvadeHeld());
+        // Reset lifts both
+        p.Set(1);
+        p.Reset();
+        CHECK(!p.Paused() && !p.EvadeHeld());
+    }
+
     void TestGuardSource()
     {
         std::string const cpp = ReadFile(KitDir() / "ArenaGuard.cpp");
@@ -128,6 +150,14 @@ namespace
         CHECK(h.find("bool pauseKeepsNoPlayers = true;") != std::string::npos);
         CHECK(h.find("uint32 pauseMaxMs = 0;") != std::string::npos);
         CHECK(h.find("uint32 constexpr kGuardPauseClimb = 1u << 1;") != std::string::npos);
+
+        // F-1a (user #56 C): the evade hold keeps the nobody-inside count at 0; its release starts the grace over
+        std::size_t const empty = update.find("_emptyMs = anyInside || heldByZone || _pause.EvadeHeld() ? 0");
+        CHECK(empty != std::string::npos && empty > update.find("if (_options.evadeNoTargetInsideMs)"));
+        std::string const release = Body(cpp, "void ArenaGuard::ReleaseNoTargetEvade(");
+        CHECK(release.find("_pause.ReleaseEvade(reason)") != std::string::npos
+            && release.find("_emptyMs = 0;") != std::string::npos);
+        CHECK(Body(cpp, "void ArenaGuard::HoldNoTargetEvade(").find("_pause.HoldEvade(reason)") != std::string::npos);
     }
 }
 
@@ -135,6 +165,7 @@ int main()
 {
     TestReasons();
     TestSafety();
+    TestEvadeHold();
     TestGuardSource();
     return Report("kit_arena_pause_test");
 }

@@ -195,13 +195,12 @@ namespace RazorfenDownsRework
         NPC_CORPSE_LAST             = 301986,
         NPC_BILE_STALKER            = 301987,
         NPC_BURST_STALKER           = 301988,   // D5
-        NPC_AMNENNAR_STORM          = 301989,   // D6
-        NPC_SHADOW_SPECTRE          = 301990,
+        NPC_AMNENNAR_STORM          = 301989,   // D6 (301990 is free: user #47 B, the shadow turn is an aura)
         NPC_DND_STALKER             = 301991,
         NPC_RAMP_STORM              = 301992,   // D6H
         NPC_RAMP_SPECTRE            = 301993,   // reserved, unused (the ramp spectres are 8585)
         NPC_LANDING_STALKER_1       = 301994,   // reserved, unused (the landings need no stalker)
-        NPC_LANDING_STALKER_2       = 301995,   // the armed Phylactery's glow (TheLongCold::NPC_PHYLACTERY_GLOW)
+        NPC_PHYLACTERY_GLOW_STALKER = 301995,   // the armed Phylactery's glow (TheLongCold::NPC_PHYLACTERY_GLOW)
         NPC_ENTRANCE_NPC            = 301996,   // Q (normal only, section 7 #41 A)
         NPC_END_NPC                 = 301997,   // Q; the instance summons it at slot 3 DONE (both difficulties)
     };
@@ -255,7 +254,7 @@ namespace RazorfenDownsRework
     IdSlice constexpr kCreaturesMordresh{ 301979, 301981 };     // D3: Faithful, Flaming, cluster stalker
     IdSlice constexpr kCreaturesGlutton{ 301982, 301987 };      // D4: the five corpses, Bile stalker
     IdSlice constexpr kCreaturesRagglesnout{ 301988, 301988 };  // D5: the burst stalker
-    IdSlice constexpr kCreaturesAmnennar{ 301989, 301991 };     // D6: storm, shadow spectre, Death and Decay stalker
+    IdSlice constexpr kCreaturesAmnennar{ 301989, 301991 };     // D6: storm, Death and Decay stalker (301990 free)
     IdSlice constexpr kCreaturesLongCold{ 301992, 301995 };     // D6H: ramp storm, Phylactery glow (301993-4 unused)
     IdSlice constexpr kCreaturesQuests{ 301996, 301997 };       // Q: the entrance and end NPCs
     IdSlice constexpr kCreaturesSpare{ 301998, 302019 };        // ask the orchestrator
@@ -591,7 +590,9 @@ namespace RazorfenDownsRework
         NH<std::uint32_t> constexpr kAmnennar{ 144000, 205000 };    // 131.748 on paladin 37
         NH<std::uint32_t> constexpr kPlaguemaw{ 80000, 100000 };    // 59.881 on warrior 37 (the Idol's last unit)
         NH<std::uint32_t> constexpr kRagglesnout{ 80000, 275000 };  // 82.475 on mage 37
-        std::uint32_t constexpr kLongCold = 560000;                 // the hard mode pull (D6H sets it; human only)
+        // The hard mode pull (human only; user ruling STAGE-D6H Q1 D: about 400,000). TheLongCold::Tune::kHealth
+        // owns the value; this mirrors it.
+        std::uint32_t constexpr kLongCold = 400000;
     }
 
     // The bosses' creature_template HealthModifier (the DT stubs; lib/test_razorfen_downs_npcs.py reads these lines).

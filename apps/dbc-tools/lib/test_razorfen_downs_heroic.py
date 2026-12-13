@@ -124,10 +124,10 @@ STOCK_ADDS = {
 }
 # units that never get a heroic body: the Idol's oven and mouth triggers, Tuten'kash's anchor and its two spare
 # stalkers, Mordresh's burst stalker, Glutton's corpses and Bile stalker, Ragglesnout's burst stalker, Amnennar's storm,
-# the unused shadow spectre and Death and Decay stalker, the hard mode's four units (D6H: heroic only, level 60), the
-# entrance and end NPCs (Q)
+# its Death and Decay stalker (301990 is free, user #47 B), the hard mode's four units (D6H: heroic only, level 60),
+# the entrance and end NPCs (Q)
 NO_HEROIC = (301974, 301975, 301976, 301977, 301978, 301981, 301982, 301983, 301984, 301985, 301986, 301987, 301988,
-             301989, 301990, 301991, 301992, 301993, 301994, 301995, 301996, 301997)
+             301989, 301991, 301992, 301993, 301994, 301995, 301996, 301997)
 NORMAL_ONLY = (301996, 12865)  # the entrance NPC (Q adds him) and Ambassador Malcin (his quest is normal only)
 SKIPPED = (2110, 4076, 8585, 8611, 8696, 8767, 12865, 14686)
 MALCIN, MALCIN_SPAWN_GUID = 12865, 13987

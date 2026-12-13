@@ -245,7 +245,8 @@ namespace DungeonKit
                     LOG_INFO(kLogCategory, "{} grip leash held zone={} ends inside={}", _options.logPrefix,
                         _options.noTargetInsideZoneName, anyInside ? 1 : 0);
             }
-            _emptyMs = anyInside || heldByZone ? 0 : _emptyMs + elapsed;
+            // F-1a (user #56 C): an evade hold (a climb after its first arrival) keeps the count at 0.
+            _emptyMs = anyInside || heldByZone || _pause.EvadeHeld() ? 0 : _emptyMs + elapsed;
             if (_emptyMs >= _options.evadeNoTargetInsideMs)
             {
                 LOG_INFO(kLogCategory, "{} grip leash nobody-inside ms={} zone={}", _options.logPrefix, _emptyMs,
@@ -352,6 +353,21 @@ namespace DungeonKit
         Restart();
         if (boss)
             LOG_INFO(kLogCategory, "{} grip {} reasons={}", _options.logPrefix, why, _pause.Reasons());
+    }
+
+    void ArenaGuard::HoldNoTargetEvade(Creature* boss, uint32 reason, char const* why)
+    {
+        if (_pause.HoldEvade(reason) && boss)
+            LOG_INFO(kLogCategory, "{} grip {} holds={}", _options.logPrefix, why, _pause.EvadeHolds());
+    }
+
+    void ArenaGuard::ReleaseNoTargetEvade(Creature* boss, uint32 reason, char const* why)
+    {
+        if (!_pause.ReleaseEvade(reason))
+            return;
+        _emptyMs = 0;
+        if (boss)
+            LOG_INFO(kLogCategory, "{} grip {} holds={}", _options.logPrefix, why, _pause.EvadeHolds());
     }
 
     void ArenaGuard::Restart()

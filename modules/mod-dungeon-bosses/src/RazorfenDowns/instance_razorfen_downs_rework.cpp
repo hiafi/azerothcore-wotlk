@@ -13,7 +13,8 @@
  *   slots          5 in DungeonEncounter bit order (the Idol 4, encounter 1179). DONE stays DONE (RB-63): only the
  *                  GM's `.dbtest rfd slot` reopens one. The spawned slot bosses stay down while their slot is DONE.
  *   the gong       one ring (section 7 #15 A): the S0 rev keeps the gong's ring row (its condition "phase == 0") and
- *                  its summon group now brings the web cavern's Fiends and Reavers and Tuten'kash to the fight spot.
+ *                  its summon group now brings the Fiends (D2: 1,500 normal, 3,000 heroic), the Reavers and
+ *                  Tuten'kash to his fight spot in the room west of the gong (user #14 A).
  *                  Tuten'kash's summon while the phase is 0 sets it to 1 (rung; the gong not selectable); slot 0 DONE
  *                  sets it to 3. A reload reads 0 unless DONE (the summons are gone, the gong rings again);
  *                  SetData(148917, 0) reopens it within a map's life (D2, after a despawn).
@@ -22,7 +23,8 @@
  *                  three fire objects deleted) and summons the brazier (quest 3525's ender) at the stock spot with no
  *                  despawn; the watch summons it again after a reload while the slot is DONE (section 7 #39).
  *   the rare       Ragglesnout rolls once at the first Update (30% present, section 7 #17 A), saved; absent: his spawn
- *                  despawns at create and the watch keeps him down. His death sets DATA_RAGGLESNOUT_KILLED (saved).
+ *                  despawns at create and the watch keeps him down. Only a real kill (D5's JustDied, never a
+ *                  despawn) sets DATA_RAGGLESNOUT_KILLED (saved); a GM respawn (GmRare present) and GmReset clear it.
  *   the end NPC    Q's 301997, summoned at slot 3 DONE and by the watch while it is DONE, both difficulties (ruling
  *                  33, section 7 #41 A), then told kActionEndNpcArrive. Guarded on its template until Q lands it.
  *   the hard mode  The Long Cold: the Coldbringer's Phylactery (D6H's GO script; human users only) sets
@@ -151,17 +153,6 @@ public:
             }
         }
 
-        void OnUnitDeath(Unit* unit) override
-        {
-            InstanceScript::OnUnitDeath(unit);
-            if (!unit || !unit->IsCreature() || unit->GetEntry() != NPC_RAGGLESNOUT || _rareKilled)
-                return;
-
-            _rareKilled = 1;
-            DungeonKit::LogMechanic(kLogDungeon, kRagglesnoutKey, "killed", "flag set");
-            SaveToDB();
-        }
-
         void OnGameObjectCreate(GameObject* go) override
         {
             InstanceScript::OnGameObjectCreate(go);
@@ -282,9 +273,12 @@ public:
                     }
                     return;
                 case DATA_RAGGLESNOUT_KILLED:
+                    // R-1-FW M1: only D5's JustDied (a real kill) sets it. No OnUnitDeath setter: a forced despawn
+                    // (the absent roll, the watch, his Reset, GmRare(Absent)) runs OnUnitDeath too.
                     if (data && !_rareKilled)
                     {
                         _rareKilled = 1;
+                        DungeonKit::LogMechanic(kLogDungeon, kRagglesnoutKey, "killed", "flag set");
                         SaveToDB();
                     }
                     return;
@@ -638,6 +632,10 @@ public:
                 return;
 
             _rareRoll = roll;
+            // R-1-FW M1 (user #43 A): a GM respawn is a living rare, so the killed flag clears with it (otherwise only
+            // GmReset clears it).
+            if (roll == DungeonKit::Roll::Present)
+                _rareKilled = 0;
             DungeonKit::LogMechanic(kLogDungeon, kRagglesnoutKey, "roll", Acore::StringFormat("{} (gm)",
                 roll == DungeonKit::Roll::Present ? "present" : "absent"));
             SaveToDB();

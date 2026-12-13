@@ -11,6 +11,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Unit.h"
+#include <algorithm>
 #include <utility>
 
 namespace RazorfenDownsKit
@@ -19,10 +20,23 @@ namespace RazorfenDownsKit
 
     namespace
     {
+        // Who the climb takes (the cast-down, the reach test): living players on the map in the fight (R-1-C m-2:
+        // on his threat list, so a bystander at the entrance is never cast down). A GM with .gm on counts only with
+        // includeGameMasters (the `.dbtest` cast-down), and then without the fight test.
         bool Counts(Player const* p, Creature const* owner, bool includeGameMasters)
         {
-            return p && p->IsInWorld() && p->IsAlive() && p->GetMap() == owner->GetMap()
-                && (includeGameMasters || !p->IsGameMaster());
+            if (!p || !p->IsInWorld() || !p->IsAlive() || p->GetMap() != owner->GetMap())
+                return false;
+            if (p->IsGameMaster())
+                return includeGameMasters;
+            return owner->IsEngagedBy(p);
+        }
+
+        // D6H request 2: falling or jumping (a client jump, a fall, a knockback, a server jump).
+        bool Airborne(Player const* p)
+        {
+            return p->HasUnitMovementFlag(MOVEMENTFLAG_FALLING | MOVEMENTFLAG_FALLING_FAR)
+                || p->HasUnitState(UNIT_STATE_JUMPING) || p->IsFalling();
         }
     }
 
@@ -43,38 +57,62 @@ namespace RazorfenDownsKit
 
     void Climb::CastDown(Creature* owner)
     {
+        // Every climber lands in the tracker now (its clock starts; the climb cannot end while one waits); a player
+        // in the air waits in the queue (D6H request 2) and is teleported by SendDue once it is down.
         std::vector<uint64> landed;
-        std::vector<ObjectGuid> players;
         for (auto const& ref : owner->GetMap()->GetPlayers())
         {
             Player* p = ref.GetSource();
-            if (!Counts(p, owner, _spec.includeGameMasters))
-                continue;
-            players.push_back(p->GetGUID());
-        }
-        for (ObjectGuid const& g : players)
-        {
-            Player* p = ObjectAccessor::GetPlayer(*owner, g);
-            if (!p)
-                continue;
-            if (_spec.castDownSpell)
-                owner->CastSpell(p, _spec.castDownSpell, true);
-            p->NearTeleportTo(_spec.landing.GetPositionX(), _spec.landing.GetPositionY(),
-                _spec.landing.GetPositionZ(), _spec.landing.GetOrientation());
-            landed.push_back(g.GetRawValue());
+            if (Counts(p, owner, _spec.includeGameMasters))
+                landed.push_back(p->GetGUID().GetRawValue());
         }
         _tracker.Land(landed);
+        _queue.Start(landed, _spec.tuning.airborneRetryMs);
         if (_spec.guard && !_paused)
         {
             _spec.guard->Pause(owner, _spec.guardPauseReason, "pause climb");
             _paused = true;
         }
         SetOut(owner, true);
-        LOG_INFO(kLogCategory, "{} cast-down players={}", _spec.logPrefix, landed.size());
-        for (ObjectGuid const& g : players)
-            if (Player* p = ObjectAccessor::GetPlayer(*owner, g))
-                if (_spec.onLand)
-                    _spec.onLand(owner, p);
+        uint32 const sent = SendDue(owner, 0);
+        LOG_INFO(kLogCategory, "{} cast-down players={} sent={} airborne={}", _spec.logPrefix, landed.size(), sent,
+            _queue.List().size());
+    }
+
+    uint32 Climb::SendDue(Creature* owner, uint32 diff)
+    {
+        if (_queue.Empty())
+            return 0;
+        std::vector<uint64> airborne;
+        std::vector<uint64> gone;
+        for (uint64 raw : _queue.List())
+        {
+            Player* p = ObjectAccessor::GetPlayer(*owner, ObjectGuid(raw));
+            if (!p || !p->IsInWorld() || !p->IsAlive() || p->GetMap() != owner->GetMap())
+                gone.push_back(raw);        // the tracker drops it (absent from the view)
+            else if (Airborne(p))
+                airborne.push_back(raw);
+        }
+        for (uint64 raw : gone)
+            _queue.Drop(raw);
+        uint32 sent = 0;
+        for (uint64 raw : _queue.Due(diff, airborne))
+        {
+            Player* p = ObjectAccessor::GetPlayer(*owner, ObjectGuid(raw));
+            if (!p)
+                continue;
+            if (_spec.castDownSpell)
+                owner->CastSpell(p, _spec.castDownSpell, true);
+            p->NearTeleportTo(_spec.landing.GetPositionX(), _spec.landing.GetPositionY(),
+                _spec.landing.GetPositionZ(), _spec.landing.GetOrientation());
+            ++sent;
+            if (diff)
+                LOG_INFO(kLogCategory, "{} cast-down late player={} airborne={}", _spec.logPrefix, p->GetName(),
+                    std::find(airborne.begin(), airborne.end(), raw) != airborne.end() ? 1 : 0);
+            if (_spec.onLand)
+                _spec.onLand(owner, p);
+        }
+        return sent;
     }
 
     void Climb::Update(Creature* owner, uint32 diff)
@@ -86,19 +124,22 @@ namespace RazorfenDownsKit
         bool anyoneInReach = false;
         if (_tracker.Phase() == ClimbPhase::Climbing)
         {
+            SendDue(owner, diff);       // D6H request 2: the cast-down of whoever was in the air
             for (uint64 raw : _tracker.Climbing())
             {
                 ClimberView v;
                 v.guid = raw;
                 Player* p = ObjectAccessor::GetPlayer(*owner, ObjectGuid(raw));
                 v.present = p && p->IsInWorld() && p->IsAlive() && p->GetMap() == owner->GetMap();
-                v.arrived = v.present && _spec.arrival.Contains(DungeonKit::PlaneOf(p), p->GetPositionZ());
+                // Still waiting to be cast down: it stands in the summit, but has not climbed it.
+                v.arrived = v.present && !_queue.Waiting(raw)
+                    && _spec.arrival.Contains(DungeonKit::PlaneOf(p), p->GetPositionZ());
                 view.push_back(v);
             }
             for (auto const& ref : owner->GetMap()->GetPlayers())
             {
                 Player* p = ref.GetSource();
-                if (Counts(p, owner, _spec.includeGameMasters) && owner->GetDistance(p) <= _spec.tuning.reachYd)
+                if (InReach(owner, p))
                 {
                     anyoneInReach = true;
                     break;
@@ -133,13 +174,23 @@ namespace RazorfenDownsKit
         }
         if (r.resumed)
         {
+            // User #56 C (rule 119; R-1-C m-1): the guard resumes at the first arrival, once, so the switch turns him
+            // to that player (the spec's "alone with whoever arrived"). Its nobody-inside evade stays held until the
+            // climb ends (Finish): a lone arrival's death while the rest still climb must not reset the fight.
+            if (_paused && _spec.guard)
+            {
+                _spec.guard->HoldNoTargetEvade(owner, _spec.guardPauseReason, "hold evade climb");
+                _evadeHeld = true;
+                _spec.guard->Resume(owner, _spec.guardPauseReason, "resume climb reach");
+                _paused = false;
+            }
             SetOut(owner, false);
             Player* first = nullptr;
             if (!r.timedOut || anyoneInReach)
                 for (auto const& ref : owner->GetMap()->GetPlayers())
                 {
                     Player* p = ref.GetSource();
-                    if (Counts(p, owner, _spec.includeGameMasters) && owner->GetDistance(p) <= _spec.tuning.reachYd)
+                    if (InReach(owner, p))
                     {
                         first = p;
                         break;
@@ -164,6 +215,13 @@ namespace RazorfenDownsKit
             if (_spec.onEnd)
                 _spec.onEnd(owner, landed, arrived, r.timedOut);
         }
+    }
+
+    bool Climb::InReach(Creature* owner, Player* p) const
+    {
+        // A player still waiting to be cast down (in the air at the summit) is not back in reach.
+        return Counts(p, owner, _spec.includeGameMasters) && !_queue.Waiting(p->GetGUID().GetRawValue())
+            && owner->GetDistance(p) <= _spec.tuning.reachYd;
     }
 
     void Climb::ClearStacks(Creature* owner, ObjectGuid player)
@@ -195,12 +253,16 @@ namespace RazorfenDownsKit
         if (_paused && _spec.guard)
             _spec.guard->Resume(owner, _spec.guardPauseReason, "resume climb");
         _paused = false;
+        if (_evadeHeld && _spec.guard)
+            _spec.guard->ReleaseNoTargetEvade(owner, _spec.guardPauseReason, "release evade climb");
+        _evadeHeld = false;
+        _queue.Clear();
         SetOut(owner, false);
     }
 
     void Climb::Stop(Creature* owner)
     {
-        bool const was = _tracker.Active() || _paused || _setUnselectable;
+        bool const was = _tracker.Active() || _paused || _evadeHeld || _setUnselectable;
         if (owner)
             for (uint64 raw : _tracker.Landed())
                 ClearStacks(owner, ObjectGuid(raw));

@@ -3,15 +3,19 @@
  * RazorfenDownsClimbLogic.h (RazorfenDownsKit::ClimbTracker). Part of RazorfenDownsKit (one user: the hard mode);
  * include this header (RazorfenDownsKit.h may re-export it).
  *
- *   Climb   Begin: onWarn (the yell); `warnMs` later every living player on the owner's map is cast down to the landing
- *           (NearTeleportTo, its orientation; castDownSpell cast on each, triggered, for the look) and the owner's
- *           ArenaGuard is paused (kGuardPauseClimb, F67: no grip back up, no leash, no evade while the group is off
- *           the arena). Each climber gains a `stackSpell` stack firstStackMs after landing, then every stackEveryMs,
- *           until it stands in the arrival region (its stacks removed: onArrive). The owner is out of reach until
- *           the first living player is within reachYd of him (onResume; with untargetableWhileOut he carries
- *           UNIT_FLAG_NOT_SELECTABLE until then, §7 #12). The guard resumes when the climb ends (every climber
- *           arrived, died or left, or tuning.maxMs). Stop (every exit) removes every stack, resumes the guard and
- *           clears the flag.
+ *   Climb   Begin: onWarn (the yell); `warnMs` later every living player on the owner's map in the fight (on his
+ *           threat list; R-1-C m-2) is cast down to the landing (NearTeleportTo, its orientation; castDownSpell cast
+ *           on each, triggered, for the look; onLand after each) and the owner's ArenaGuard is paused
+ *           (kGuardPauseClimb, F67: no grip back up, no leash, no evade while the group is off the arena). A player
+ *           in the air at that moment (falling or jumping) waits until it is down, at most tuning.airborneRetryMs
+ *           (D6H request 2; it already counts as a climber). Each climber gains a `stackSpell` stack firstStackMs
+ *           after landing, then every stackEveryMs, until it stands in the arrival region (its stacks removed:
+ *           onArrive). The owner is out of reach until the first living player is within reachYd of him (onResume;
+ *           with untargetableWhileOut he carries UNIT_FLAG_NOT_SELECTABLE until then, §7 #12). At that resume (once)
+ *           the guard resumes, so he turns to that player (user #56 C), but its nobody-inside evade stays held until
+ *           the climb ends (every climber arrived, died or left, or tuning.maxMs): then onEnd, exactly once, with
+ *           Active() true until that tick. Stop (every exit) removes every stack, resumes the guard, lifts the evade
+ *           hold and clears the flag, and never calls onEnd.
  *
  * Lambdas kept here capture guids only, never a Unit*.
  *
@@ -80,13 +84,19 @@ namespace RazorfenDownsKit
 
     private:
         void CastDown(Creature* owner);
+        // The queued cast-downs due now (D6H request 2); returns how many went.
+        uint32 SendDue(Creature* owner, uint32 diff);
+        // A climber (Counts) within reachYd of the owner and not waiting to be cast down.
+        bool InReach(Creature* owner, Player* p) const;
         void ClearStacks(Creature* owner, ObjectGuid player);
         void SetOut(Creature* owner, bool out);
         void Finish(Creature* owner);
 
         ClimbSpec _spec;
         ClimbTracker _tracker;
+        CastDownQueue _queue;
         bool _paused = false;
+        bool _evadeHeld = false;    // the guard's nobody-inside evade, held from the resume to the end
         bool _setUnselectable = false;
     };
 }

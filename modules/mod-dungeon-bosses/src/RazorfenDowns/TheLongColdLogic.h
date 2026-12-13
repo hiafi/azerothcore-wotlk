@@ -78,7 +78,7 @@ namespace TheLongCold
     enum TheLongColdCreatures : std::uint32_t
     {
         NPC_RAMP_STORM      = RazorfenDownsRework::NPC_RAMP_STORM,          // 301992 LC3 the storm's stalker
-        NPC_PHYLACTERY_GLOW = RazorfenDownsRework::NPC_LANDING_STALKER_2,   // 301995 the armed Phylactery's glow
+        NPC_PHYLACTERY_GLOW = RazorfenDownsRework::NPC_PHYLACTERY_GLOW_STALKER, // 301995 the armed Phylactery's glow
         NPC_RAMP_SPECTRE    = RazorfenDownsRework::NPC_FROST_SPECTRE,       // LC4: D6's Frost Spectre 8585
     };
     // 301993 (ramp spectre) and 301994 (landing stalker 1) stay reserved, undeclared: the ramp spectres are 8585.

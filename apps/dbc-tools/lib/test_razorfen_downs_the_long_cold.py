@@ -148,7 +148,7 @@ class RazorfenDownsTheLongColdTest(unittest.TestCase):
         self.assertIn("kSpellsUsed = 8;", LOGIC.read_text(encoding="utf-8"))
         rework = REWORK.read_text(encoding="utf-8")
         for name, entry, py in (("NPC_RAMP_STORM", 301992, "RAMP_STORM"),
-                                ("NPC_LANDING_STALKER_2", 301995, "PHYLACTERY_GLOW_STALKER")):
+                                ("NPC_PHYLACTERY_GLOW_STALKER", 301995, "PHYLACTERY_GLOW_STALKER")):
             self.assertRegex(rework, rf"{name}\s*= {entry},")
             self.assertRegex(self.text, rf"\n{py} = {entry}\n")
         self.assertEqual(set(self.creatures), {301992, 301995})     # 301993 and 301994 reserved, undeclared

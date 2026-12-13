@@ -76,6 +76,9 @@ UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7343 AND `guid` IN (42709, 42
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7348 AND `guid` IN (87227, 87196);
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7344 AND `guid` IN (87224, 87198, 87199);
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 4076 AND `guid` = 87200;
+-- HANDOFF s10 #38 B: the Warrior 87221, 2.8 yd from Glutton's corpse cell 2 (SELECT 2026-12-13: no addon path,
+-- formation, linked respawn, pool, game event, SAI or condition names it).
+UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7344 AND `guid` = 87221;
 
 -- The Coldbringer's Phylactery 301590 (s3.5 D6H, rule 120, s7 #36 A): the stock SC_BloodOrb look (GODI 8365), a
 -- goober (type 10: no lock, no spell, no despawn) whose use go_coldbringers_phylactery takes whole (it arms or undoes

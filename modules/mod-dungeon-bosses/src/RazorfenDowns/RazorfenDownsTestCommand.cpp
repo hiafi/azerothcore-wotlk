@@ -219,7 +219,7 @@ namespace
         if (name == "gong")
             return teleport(Point3{ kGong.x - 5.f, kGong.y, kGong.z, 0.f }, "the gong");
         if (name == "web")
-            return teleport(kWebFightSpot, "the web cavern (Tuten'kash's fight spot)");
+            return teleport(kWebFightSpot, "Tuten'kash's fight spot (the room west of the gong)");
         if (name == "brazier")
             return teleport(kBrazierSpot, "Belnistrasz's brazier (the idol room)");
         if (name == "malcin")

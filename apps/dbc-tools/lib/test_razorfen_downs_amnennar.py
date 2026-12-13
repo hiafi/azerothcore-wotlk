@@ -147,7 +147,7 @@ class RazorfenDownsAmnennarTest(unittest.TestCase):
                                 ("NPC_FROST_SPECTRE", 8585, "FROST_SPECTRE")):
             self.assertRegex(rework, rf"{name}\s*= {entry},")
             self.assertRegex(self.text, rf"\n{py} = {entry}\n")
-        self.assertNotIn(301990, self.creatures)                # reserved, undeclared (the turn is an aura)
+        self.assertNotIn(301990, self.creatures)                # free, undeclared (user #47 B; the turn is an aura)
 
     def test_numbers_match_the_header(self):
         pairs = {

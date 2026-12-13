@@ -7,7 +7,7 @@
  *             source/npcs/razorfen_downs/amnennar_the_coldbringer.py with npc_rfd_frost_spectre_rework on 8585)
  *   numbers   RazorfenDownsRework::Health::kAmnennar; every other number is AmnennarLogic.h Tune / NumbersFor
  *   spells    kSpellsAmnennar 221900-221926 used (AmnennarLogic.h AmnennarSpells); creatures 301989 (storm) and
- *             301991 (Death and Decay stalker); 301990 stays reserved (the shadow turn is an aura and a look swap)
+ *             301991 (Death and Decay stalker); 301990 is free (user #47 B: the shadow turn is an aura and a look swap)
  *   tags      1150-1159 (AmnennarLogic.h AmnennarTags; G1 gates 1150-1153, groups 1154-1155)
  *
  * Two clocks: `_fightMs` since the pull (always running: the heroic spectre trickle, Death and Decay lives, the

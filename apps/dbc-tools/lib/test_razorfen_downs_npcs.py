@@ -71,6 +71,7 @@ HIDDEN = {
     7334: (31980, 42787), 7328: (31979,), 7329: (31978,),
     7352: (42678, 87197), 7341: (42681, 87226), 7348: (87227, 87196), 7344: (87224, 87198, 87199), 4076: (87200,),
 }
+HIDDEN_38B = (7344, 87221)  # s10 #38 B: the Warrior 2.8 yd from Glutton's corpse cell 2
 MORDRESH_SKELETONS = tuple(g for g in range(87172, 87196) if g not in (87176, 87187))
 HIDDEN_7343 = (42709, 42710, 87207, 87208)
 
@@ -266,6 +267,8 @@ class RazorfenDownsSkeletonTest(unittest.TestCase):
         for entry, guids in HIDDEN.items():
             where = f"`guid` = {guids[0]}" if len(guids) == 1 else f"`guid` IN ({', '.join(map(str, guids))})"
             self.assertIn(f"UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = {entry} AND {where}", self.rev)
+        entry, guid = HIDDEN_38B
+        self.assertIn(f"UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = {entry} AND `guid` = {guid}", self.rev)
         for guids in (MORDRESH_SKELETONS, HIDDEN_7343):
             self.assertEqual(len(guids), len(set(guids)))
             self.assertIn(f"UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7343 AND `guid` IN "

@@ -1351,9 +1351,9 @@ reservations:
   # 222160-222199; 222200 on stays free. Creatures: Patron 301970, Flamecaller 301971, Captain 301972, The Chef 301973,
   # idol oven and mouth triggers 301974-301975; strand anchor and Tuten'kash's stalker 301976-301978; Faithful Skeleton
   # 301979, Flaming Skeleton 301980, cluster stalker 301981; the five corpses 301982-301986, Bile stalker 301987;
-  # Ragglesnout's burst stalker 301988; Amnennar's storm 301989, shadow spectre 301990, Death and Decay stalker 301991,
-  # ramp storm 301992, ramp spectre 301993, landing stalkers 301994-301995 (D6H: 301995 is the Phylactery's glow,
-  # 301993-301994 stay unused); entrance NPC 301996, end NPC 301997 (Q); spare 301998-302019.
+  # Ragglesnout's burst stalker 301988; Amnennar's storm 301989, Death and Decay stalker 301991 (301990, once the
+  # shadow spectre, is free: user #47 B), ramp storm 301992, ramp spectre 301993 and landing stalker 301994 (reserved,
+  # unused), the Phylactery's glow 301995 (D6H); entrance NPC 301996, end NPC 301997 (Q); spare 301998-302019.
   # Frost Spectre 8585 and Malcin 12865 keep their stock entries. GOs: the Coldbringer's Phylactery 301590 (D6H); the
   # rest spare (the brazier keeps stock 152097). SpellVisual, Kit and EffectName 94140-94169 (VR proposes 94140-94152).
   # Displays 90400-90419 (CDI and CMD; none needed by VR's picks, held for the end NPC or a corpse fallback; the gear
