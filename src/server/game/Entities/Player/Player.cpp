@@ -1900,8 +1900,6 @@ void Player::RegenerateAll()
                 // start grace counter, player must be in combat and rune has to go off cooldown
                 if (IsInCombat() && cd <= m_regenTimer)
                     SetGracePeriod(i, m_regenTimer - cd + 1); // added 1 because m_regenTimer-cd can be equal 0
-                if (cd <= m_regenTimer)
-                    Hero::OnRuneReady(this, i); // Custom: Classless Hero, tell the client the rune is ready
             }
             // xinef: if grace is started, increase it but no more than cap
             else if (uint32 grace = GetGracePeriod(i))
