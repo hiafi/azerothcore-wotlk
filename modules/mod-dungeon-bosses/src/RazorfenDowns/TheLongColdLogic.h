@@ -10,7 +10,8 @@
  *                        casts, melee or movement) and channels until the first player is back within 15 yd of him.
  *                        Section 7 #12 A: kLandingSeesAmnennar (the user's in-game sightline check, GM task (a)).
  *   LC2 Deepening Cold   on the climb, a stack 5 s after landing, then every 5 s, no cap (StackAmount 255): 1% of the
- *                        reference row a second and a 3% slow per stack; a climber's stacks clear at the summit.
+ *                        reference row a second and a 2% slow per stack (section 10 #58 B); a climber's stacks clear at
+ *                        the summit.
  *   LC3 ramp storms      7 (climb 1) and 10 (climb 2) storms 5 yd across (section 7 #25 A: radius 2.5), each drifting
  *                        wall to wall at one station of the ramp proper (re-spaced: every station keeps a 5.5 yd
  *                        lane; kClimb1Stations, kClimb2Stations), 12% a second and a 30% slow cast per player (gear
@@ -19,8 +20,10 @@
  *                        then novas: 10 yd, 50% (D6's SpectreNova: Frozen, or Shadow Nova and Grave Rot); no Ice
  *                        Lance on the ramp.
  *   LC5 the summit       D6's heroic runs on (the spectre trickle through both climbs, the storms drift); Death and
- *                        Decay never fades (ruling 27: Numbers().decayLifeMs = 0). Health 560,000. Every value at least
- *                        heroic (LongColdNumbers, NumbersAtLeast).
+ *                        Decay never fades (ruling 27: Numbers().decayLifeMs = 0), but at most 3 live and at most 4
+ *                        drifting storms (the oldest ends; user ruling STAGE-D6H Q1 D; heroic's storm cap is 4 too,
+ *                        section 10 #49 B). Health 400,000 (the same ruling). Every value at least heroic
+ *                        (LongColdNumbers, NumbersAtLeast, CapsAtLeastHeroic).
  *   Phylactery           heroic, before his pull, human users only (rule 34), a confirm; a second use undoes it;
  *                        refused while a hostile lives within 12 yd of either landing (section 7 #27 A).
  *
@@ -89,7 +92,7 @@ namespace TheLongCold
     enum TheLongColdSpells : std::uint32_t
     {
         SPELL_CAST_DOWN         = kSpellSlice.first + 0,    // LC1 the look on each player at the cast-down
-        SPELL_DEEPENING_COLD    = kSpellSlice.first + 1,    // LC2 the stack: a 3% slow each (StackAmount 255)
+        SPELL_DEEPENING_COLD    = kSpellSlice.first + 1,    // LC2 the stack: a 2% slow each (StackAmount 255)
         SPELL_COLD_HIT          = kSpellSlice.first + 2,    // LC2 its second's tick: resolve copy (Frost)
         SPELL_RAMP_STORM_LOOK   = kSpellSlice.first + 3,    // LC3 the storm on its stalker (look)
         SPELL_RAMP_STORM_HIT    = kSpellSlice.first + 4,    // LC3 the storm's tick: resolve copy (Frost)
@@ -131,7 +134,20 @@ namespace TheLongCold
     namespace Tune
     {
         inline constexpr std::uint32_t kWarnFloorMs = RazorfenDownsRework::kWarnFloorMs;    // rule 7
-        inline constexpr std::uint32_t kHealth = RazorfenDownsRework::Health::kLongCold;      // section 3.6
+        // User ruling STAGE-D6H Q1 D (HANDOFF section 10): 560,000 -> about 400,000. The value lives here (F-1e);
+        // RazorfenDownsRework::Health::kLongCold is the S0 header's copy (an F-1a request).
+        inline constexpr std::uint32_t kHealth = 400000;
+
+        // LC5 the summit's caps (the same ruling): the live Death and Decays at 3 and the drifting storms at 4, the
+        // oldest ending when a new one comes; a cap below the heroic's own peak at its kill is raised to that peak
+        // (the hard mode at least heroic on every value): Death and Decay heroic peak 1 (3 stands); drifting storms
+        // heroic peak 4 under heroic's own cap of 4 (section 10 #49 B; uncapped it would be 5), so 4 stands.
+        inline constexpr std::uint32_t kDecayCapRuled = 3;
+        inline constexpr std::uint32_t kStormCapRuled = 4;
+        inline constexpr std::uint32_t kMaxLiveDecays = kDecayCapRuled > Amnennar::HeroicPeakLiveDecays()
+            ? kDecayCapRuled : Amnennar::HeroicPeakLiveDecays();
+        inline constexpr std::uint32_t kMaxDriftingStorms = kStormCapRuled > Amnennar::HeroicPeakDriftingStorms()
+            ? kStormCapRuled : Amnennar::HeroicPeakDriftingStorms();
 
         // LC1 Cast Down (ruling 28: timers, not health marks; on the fight's clock, AmnennarFight::ClockMs)
         inline constexpr std::array<std::uint32_t, 2> kCastDownAtMs{ 40000, 115000 };
@@ -144,7 +160,7 @@ namespace TheLongCold
         inline constexpr std::uint32_t kColdFirstStackMs = 5000;
         inline constexpr std::uint32_t kColdStackEveryMs = 5000;
         inline constexpr float kColdPctPerStack = 1.f;              // a second, per stack
-        inline constexpr std::uint32_t kColdSlowPctPerStack = 3;
+        inline constexpr std::uint32_t kColdSlowPctPerStack = 2;    // section 10 #58 B (was 3)
         inline constexpr std::uint32_t kColdTickMs = 1000;
         inline constexpr std::uint32_t kColdStackAmount = 255;      // "no cap": the aura's ceiling (uint8)
         inline constexpr std::uint32_t kColdAuraMs = 30000;         // refreshed by every stack; the climb clears it
@@ -186,16 +202,21 @@ namespace TheLongCold
     // ----------------------------------------------------------------------------------------------------------------
     // LC5 every value at least heroic (section 3.7, memory rule)
     // ----------------------------------------------------------------------------------------------------------------
-    // The summit's numbers for a Long Cold pull: the heroic's, raised (Death and Decay never fades, ruling 27).
+    // The summit's numbers for a Long Cold pull: the heroic's, raised (Death and Decay never fades, ruling 27), with
+    // the ruled caps (never below the heroic's peaks).
     constexpr Amnennar::AmnennarNumbers LongColdNumbers(Amnennar::AmnennarNumbers base)
     {
         Amnennar::AmnennarNumbers const heroic = Amnennar::NumbersFor(true);
         Amnennar::AmnennarNumbers n = Amnennar::NumbersAtLeast(base, heroic) ? base : heroic;
         n.decayLifeMs = 0;
+        n.maxLiveDecays = Tune::kMaxLiveDecays;
+        n.maxDriftingStorms = Tune::kMaxDriftingStorms;
         return n;
     }
     static_assert(Amnennar::NumbersAtLeast(LongColdNumbers(Amnennar::NumbersFor(true)), Amnennar::NumbersFor(true)));
+    static_assert(Amnennar::CapsAtLeastHeroic(LongColdNumbers(Amnennar::NumbersFor(true))));
     static_assert(LongColdNumbers(Amnennar::NumbersFor(true)).decayLifeMs == 0);
+    static_assert(Tune::kMaxLiveDecays >= Tune::kDecayCapRuled && Tune::kMaxDriftingStorms >= Tune::kStormCapRuled);
     static_assert(Tune::kHealth >= RazorfenDownsRework::Health::kAmnennar.heroic);
     static_assert(Tune::kRampStormPct >= Amnennar::Tune::kStormPct.heroic);
     static_assert(Tune::kRampStormSlowPct >= Amnennar::Tune::kStormSlowPct);
@@ -301,6 +322,17 @@ namespace TheLongCold
     } };
 
     inline constexpr float kClimb1RampEndYd = 110.f;
+
+    // The climb's arrival region (R-1-C n-3): AmnennarArena()'s box with its south edge at y 988.0, not 989.2. At
+    // climb 1's s 88-104 the ramp's inner edge reaches y about 988.5 at z 52.0-53.2 (NAVMESH 5.8), inside the room's
+    // box; the room's own mesh ends at y 988.2 (NAVMESH 5.7), so a climber counts as arrived only inside the room.
+    inline constexpr float kArrivalYMax = 988.f;
+
+    inline RazorfenDownsRework::Arena ArrivalArena()
+    {
+        return RazorfenDownsRework::Arena(RazorfenDownsRework::Box(2369.8f, 2423.2f, 939.2f, kArrivalYMax, 51.8f,
+            69.3f));
+    }
     inline constexpr float kClimb2RampEndYd = 172.f;
 
     // The lane a station keeps while its storm hugs one wall (section 7 #25 A: W - 5).

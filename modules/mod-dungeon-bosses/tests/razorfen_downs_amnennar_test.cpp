@@ -179,6 +179,48 @@ namespace
         // Shadow Bolt: anyone alive in range, the tank included (rule 93).
         std::vector<std::size_t> const bolt = BoltCandidates(v, Tune::kCastRangeYd);
         CHECK(bolt.size() == 3 && bolt[0] == 0 && bolt[1] == 1 && bolt[2] == 2);
+        // R-1-C M-1: a player on The Long Cold's climb is never a storm's mark nor a bolt's or the Volley's target.
+        v[4].alive = true;
+        CHECK(StormCandidates(v, Tune::kCastRangeYd).size() == 1);
+        v[4].climbing = true;
+        CHECK(StormCandidates(v, Tune::kCastRangeYd).empty());
+        v[1].climbing = true;
+        std::vector<std::size_t> const summitOnly = BoltCandidates(v, Tune::kCastRangeYd);
+        CHECK(summitOnly.size() == 2 && summitOnly[0] == 0 && summitOnly[1] == 2);
+    }
+
+    // Rule 20 at the pinned basis (LS N8) and The Long Cold's caps (user ruling STAGE-D6H Q1 D).
+    void TestHeroicPeaksAndCaps()
+    {
+        CHECK(kHeroicEffectiveDps == 1776);
+        // Heroic 205,000: 70% at 34.6 s, the kill at 115.4 s (STAGE-D6 rule 20).
+        CHECK(HeroicMsAt(205000, 30.f) == 34628 && HeroicKillMs() == 115427);
+        CHECK(HeroicStormsAt(9999) == 0 && HeroicStormsAt(10000) == 1 && HeroicStormsAt(30000) == 2);
+        CHECK(HeroicDriftingStormsAt(23999) == 0 && HeroicDriftingStormsAt(24000) == 1);
+        // At the kill: 6 storms made (10 ... 110 s), 5 past their chase (the 110 s one still chases); heroic's cap of
+        // 4 drifting (section 10 #49 B) ends the oldest: 4 drifting, 5 live.
+        CHECK(HeroicDriftingStormsUncappedAt(HeroicKillMs()) == 5);
+        CHECK(HeroicPeakLiveStorms() == 5 && HeroicPeakDriftingStorms() == 4);
+        // Death and Decay: 37.6 s, then every 25 s, 22 s each (warning + life): never two at once.
+        CHECK(HeroicPeakLiveDecays() == 1);
+        CHECK(HeroicPeakLiveDecays(HeroicKillMs(), 0) == 4);           // never fading: one more every beat
+        CHECK(HeroicPeakLiveDecays(HeroicKillMs(), 30000) == 2);
+        // A cap of 0 is none; a cap holds at least the heroic's peak.
+        CHECK(CapAtLeast(0, 9) && CapAtLeast(5, 5) && !CapAtLeast(4, 5));
+        AmnennarNumbers h = NumbersFor(true);
+        CHECK(h.maxLiveDecays == 0 && h.maxDriftingStorms == 4 && CapsAtLeastHeroic(h));
+        CHECK(NumbersFor(false).maxDriftingStorms == 0);
+        h.maxDriftingStorms = 3;
+        CHECK(!CapsAtLeastHeroic(h));
+        h.maxDriftingStorms = 4;
+        h.maxLiveDecays = 1;
+        CHECK(CapsAtLeastHeroic(h));
+        // Section 10 #45 B: Frostbolt every 6 s (normal and heroic).
+        CHECK(Tune::kFrostboltEveryMs == 6000);
+        // The overflow a cap ends (the oldest first).
+        CHECK(CapOverflow(4, 3) == 1 && CapOverflow(3, 3) == 0 && CapOverflow(9, 0) == 0 && CapOverflow(7, 5) == 2);
+        // The summit's height band (F-1 QUEUE: about 2.5 yd; the ramp runs 2-6 yd below the summit).
+        CHECK(Tune::kSummitZToleranceYd == 2.5f);
     }
 
     void TestLance()
@@ -238,6 +280,26 @@ namespace
             CHECK(Has(body, what));
         // The package hook order: OnEnd before the hold is lifted (AmnennarFight.h).
         CHECK(body.find("_package->OnEnd") < body.find("_held = false;"));
+        // R-1-C M-1: his summit kit leaves The Long Cold's climbers alone (picks, the Volley, Frostbolt, Wrath, Death
+        // and Decay), and every summit shape keeps the summit's height band and excludes the climb's aura.
+        CHECK(Has(text, "v.climbing = OnClimb(p);"));
+        CHECK(Has(text, "for (std::size_t i : BoltCandidates(views, Tune::kCastRangeYd))"));
+        CHECK(!Has(text, "if (me->GetDistance(p) <= Tune::kCastRangeYd)"));
+        CHECK(Has(text, "if (!victim || OnClimb(victim))"));
+        CHECK(Has(text, "if (victim && _now >= _frostboltAt && OnClimb(victim))"));
+        CHECK(Has(text, "me->IsWithinDist(victim, kWrathReachYd) && !OnClimb(victim)"));
+        CHECK(Has(text, "ref.ZTolerance(Tune::kSummitZToleranceYd);"));
+        CHECK(Has(text, ".ZTolerance(Tune::kSummitZToleranceYd).Tag(tag);"));
+        CHECK(Has(text, "who.excludeAuras.push_back(aura);"));
+        std::size_t summitShapes = 0;
+        for (std::size_t at = text.find("SummitShape(ref);"); at != std::string::npos;
+             at = text.find("SummitShape(ref);", at + 1))
+            ++summitShapes;
+        CHECK(summitShapes == 2);       // the Blizzard storm and Death and Decay (the novas set theirs in SpectreNova)
+        // The Long Cold's caps: the oldest Death and Decay and the oldest drifting storm end.
+        CHECK(Has(text, "CapOverflow(_decays.size() + 1, _numbers.maxLiveDecays)"));
+        CHECK(Has(text, "CapOverflow(drifting.size(), _numbers.maxDriftingStorms)"));
+        CHECK(Has(text, "        CapDriftingStorms();\n    }"));
         // No stray stock AI: the boss never calls the stock spells.
         for (char const* stock : { "12642", "15530", "13009", "15531" })
             CHECK(!Has(text, stock));
@@ -254,6 +316,7 @@ int main()
     TestNumbers();
     TestStagesAndMarks();
     TestPicks();
+    TestHeroicPeaksAndCaps();
     TestLance();
     TestShadowTurnAndBeats();
     TestFightSource();

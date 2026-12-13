@@ -4,8 +4,9 @@
  * mode: The Long Cold"; the pure half and every number is TheLongColdLogic.h; the Phylactery that arms it is
  * go_coldbringers_phylactery.cpp.
  *
- *   OnEngage   his health 560,000 (the Dire Maul set; a wipe restores the old body), the summit's numbers raised
- *              (LongColdNumbers: Death and Decay never fades, every value at least heroic).
+ *   OnEngage   his health 400,000 (user ruling STAGE-D6H Q1 D; the Dire Maul set; a wipe restores the old body), the
+ *              summit's numbers raised (LongColdNumbers: Death and Decay never fades, at most 3 live and at most 4
+ *              drifting storms, every value and cap at least heroic).
  *   OnUpdate   LC1 the two Cast Downs on the fight's clock (40 s, 115 s) through KT-RFD's Climb: the yell, his hold and
  *              channel (D6's Hold), 2 s, every living player cast down to the landing (pets and guardians with them,
  *              rule 110), Deepening Cold stacks (LC2, the climb's stack clock; the package ticks 1% a stack a second),
@@ -14,6 +15,8 @@
  *              15 yd ends his hold; the climb ends when every climber arrived, died or left (or the 90 s safety), and
  *              its ramp units go with it. A second Cast Down due while the first climb still runs cuts it (logged).
  *              Section 7 #12 A: TheLongCold::kLandingSeesAmnennar picks whether he is untargetable while out of reach.
+ *   OnClimb    R-1-C M-1: a player still on the climb (landed, not arrived) is out of D6's summit kit; ClimbAura
+ *              (Deepening Cold) is excluded from D6's summit shapes.
  *   OnEnd      the climb stopped, the ramp's units, circles and auras gone, his body restored on a wipe.
  *
  * Every firing logs "razorfen-downs-build amnennar <mechanic> hp=<pct> t=<s> ..." through D6's Log.
@@ -203,9 +206,11 @@ public:
         }
         Amnennar::AmnennarNumbers const before = fight.Numbers();
         fight.Numbers() = LC::LongColdNumbers(before);
-        bool const atLeast = Amnennar::NumbersAtLeast(fight.Numbers(), Amnennar::NumbersFor(true));
-        fight.Log("longcold-engage", Acore::StringFormat("health={} base={} decay-life={} at-least-heroic={} "
-            "sees={} cast-downs={}s,{}s", boss ? boss->GetMaxHealth() : 0, _baseHealth, fight.Numbers().decayLifeMs,
+        bool const atLeast = Amnennar::NumbersAtLeast(fight.Numbers(), Amnennar::NumbersFor(true))
+            && Amnennar::CapsAtLeastHeroic(fight.Numbers());
+        fight.Log("longcold-engage", Acore::StringFormat("health={} base={} decay-life={} caps={}/{} "
+            "at-least-heroic={} sees={} cast-downs={}s,{}s", boss ? boss->GetMaxHealth() : 0, _baseHealth,
+            fight.Numbers().decayLifeMs, fight.Numbers().maxLiveDecays, fight.Numbers().maxDriftingStorms,
             atLeast ? 1 : 0, _landingSees ? 1 : 0, LC::Tune::kCastDownAtMs[0] / 1000,
             LC::Tune::kCastDownAtMs[1] / 1000));
         fight.RefreshDescriptors();
@@ -234,6 +239,18 @@ public:
         if (due < LC::kClimbs)
             BeginCastDown(fight, due, false);
     }
+
+    // R-1-C M-1: cast down and not back at the summit (the climb's own list: landed, not arrived, not gone).
+    bool OnClimb(Player const* player) const override
+    {
+        if (!player || !_climb.Climbing())
+            return false;
+        uint64 const raw = player->GetGUID().GetRawValue();
+        std::vector<uint64> const climbing = _climb.Tracker().Climbing();
+        return std::find(climbing.begin(), climbing.end(), raw) != climbing.end();
+    }
+
+    uint32 ClimbAura() const override { return LC::SPELL_DEEPENING_COLD; }
 
     void OnEnd(AmnennarFight& fight, bool won) override
     {
@@ -302,7 +319,7 @@ private:
         ObjectGuid const bossGuid = boss->GetGUID();
         RazorfenDownsKit::ClimbSpec spec;
         spec.landing = PositionOf(LC::LandingOf(climb));
-        spec.arrival = AmnennarArena();
+        spec.arrival = LC::ArrivalArena();     // R-1-C n-3: the room, not the ramp's inner edge under it
         spec.tuning = LC::ClimbTuningFor();
         spec.stackSpell = LC::SPELL_DEEPENING_COLD;
         spec.castDownSpell = LC::SPELL_CAST_DOWN;
@@ -355,13 +372,15 @@ private:
         return begun;
     }
 
-    // Rule 110: a climber's pet and guardians land with it (the climb moves players only).
+    // Rule 110: a climber's pet and guardians land with it (the climb moves players only). Totems stay where they
+    // were dropped and vehicles are not moved (R-1-C n-1).
     void BringCompanions(Player* p, std::size_t climb)
     {
         Position const at = PositionOf(LC::LandingOf(climb));
         std::vector<ObjectGuid> companions;
         for (Unit* unit : p->m_Controlled)
-            if (unit && unit->IsInWorld() && unit->IsAlive() && unit->GetMap() == p->GetMap())
+            if (unit && unit->IsInWorld() && unit->IsAlive() && unit->GetMap() == p->GetMap() && !unit->IsTotem()
+                && !unit->IsVehicle())
                 companions.push_back(unit->GetGUID());
         for (ObjectGuid const& g : companions)
             if (Unit* unit = ObjectAccessor::GetUnit(*p, g))
@@ -463,14 +482,23 @@ private:
             fight.Log("longcold-ramp-end", Acore::StringFormat("why={} storms={} spectres={}", why, storms, spectres));
     }
 
-    // LC2: each climber with stacks takes 1% of the reference row a stack (one registry hit per stack count).
+    // LC2: each climber with stacks takes 1% of the reference row a stack (one registry hit per stack count). Only
+    // the climb's own climbers (R-1-C m-2: landed, not arrived, not gone), never the map at large. The hits are
+    // one-shot: not tracked (R-1-C n-2).
     void ColdTick(AmnennarFight& fight)
     {
         Creature* boss = fight.Boss();
+        if (!boss)
+            return;
         std::map<uint32, GuidSet> byStacks;
-        for (Player* p : fight.FightPlayers())
+        for (uint64 raw : _climb.Tracker().Climbing())
+        {
+            Player* p = ObjectAccessor::GetPlayer(*boss, ObjectGuid(raw));
+            if (!p || !p->IsInWorld() || !p->IsAlive() || p->GetMap() != boss->GetMap())
+                continue;
             if (uint32 const stacks = DungeonKit::Stacks(p, LC::SPELL_DEEPENING_COLD))
                 byStacks[stacks].insert(p->GetGUID());
+        }
         for (auto const& [stacks, guids] : byStacks)
         {
             DungeonKit::RegistryHitSpec spec;
@@ -480,7 +508,7 @@ private:
             spec.spellId = LC::SPELL_COLD_HIT;
             spec.weakened = false;          // no dodge: the climb is the answer
             spec.tag = LC::TAG_DEEPENING_COLD;
-            fight.Track(DungeonKit::RegistryHit(boss, guids, spec));
+            DungeonKit::RegistryHit(boss, guids, spec);
         }
         if (!byStacks.empty())
             ++_coldTicks;

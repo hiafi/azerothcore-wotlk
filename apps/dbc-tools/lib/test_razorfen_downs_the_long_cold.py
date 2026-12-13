@@ -155,7 +155,7 @@ class RazorfenDownsTheLongColdTest(unittest.TestCase):
 
     def test_numbers_match_the_header(self):
         pairs = {
-            "kColdSlowPctPerStack": ("COLD_SLOW_PCT_PER_STACK", 3), "kColdStackAmount": ("COLD_STACK_AMOUNT", 255),
+            "kColdSlowPctPerStack": ("COLD_SLOW_PCT_PER_STACK", 2), "kColdStackAmount": ("COLD_STACK_AMOUNT", 255),
             "kColdAuraMs": ("COLD_AURA_MS", 30000), "kRampStormSlowPct": ("RAMP_STORM_SLOW_PCT", 30),
             "kRampStormSlowMs": ("RAMP_STORM_SLOW_MS", 1500),
         }
@@ -176,7 +176,7 @@ class RazorfenDownsTheLongColdTest(unittest.TestCase):
         effect = cold.effects[0]
         self.assertEqual(int(effect.type), _EFFECT_APPLY_AURA)
         self.assertEqual(int(effect.apply_aura), _AURA_MOD_DECREASE_SPEED)
-        self.assertEqual(effect.base_points + effect.die_sides, -3)    # -3% a stack
+        self.assertEqual(effect.base_points + effect.die_sides, -2)    # -2% a stack (section 10 #58 B)
         self.assertEqual((cold.dispel, cold.mechanic), (0, 0))
         self.assertTrue(cold.attributes & _ATTR0_AURA_IS_DEBUFF)
         self.assertEqual(int(cold.school), _SCHOOL_FROST)

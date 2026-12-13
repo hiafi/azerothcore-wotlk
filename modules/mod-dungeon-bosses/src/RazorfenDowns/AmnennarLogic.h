@@ -17,7 +17,8 @@
  *                        storm drifts like a spectre for the fight.
  *   AM4 Death and Decay  from 70%, every 25 s, under his target: 8 yd, live after 2 s, 20 s (heroic fades too, ruling
  *                        24; The Long Cold: never), 10% a second (heroic 15%), no Weakened.
- *   AM5 the casts        Frostbolt on his target (3 s, kickable, 10% and a 4 s slow, every 4 s); from 70% Shadow Bolt
+ *   AM5 the casts        Frostbolt on his target (3 s, kickable, 10% and a 4 s slow, every 6 s: HANDOFF section 10
+ *                        #45 B); from 70% Shadow Bolt
  *                        (2 s, kickable, 15% to a random player, every 8 s) or heroic Shadow Bolt Volley (2.5 s,
  *                        kickable, 30% to everyone, every 12 s); Amnennar's Wrath (a knockback on the tank, 10%, every
  *                        15 s); Frost Armor (a purgeable Magic buff recast every 30 s: melee attackers are slowed).
@@ -190,6 +191,9 @@ namespace Amnennar
         inline constexpr std::uint32_t kStormSlowPct = 30;
         inline constexpr std::uint32_t kStormSlowMs = 1500;     // the rider outlasts one tick
         inline constexpr NH<bool> kStormsLinger{ false, true }; // heroic: the storm drifts for the fight
+        // HANDOFF section 10 #49 B: heroic drifting storms capped at 4 live, the oldest ends (0: no cap; normal storms
+        // end with their chase).
+        inline constexpr NH<std::uint32_t> kMaxDriftingStorms{ 0, 4 };
         inline constexpr float kFleeNearYd = 14.f;              // the mark runs it in a band off the group
         inline constexpr float kFleeFarYd = 30.f;
         inline constexpr std::uint32_t kFightLongMs = 30u * 60u * 1000u;    // "for the fight"
@@ -206,7 +210,7 @@ namespace Amnennar
         // AM5 the casts
         inline constexpr std::uint32_t kFrostboltCastMs = 3000;
         inline constexpr std::uint32_t kFrostboltFirstMs = 2000;
-        inline constexpr std::uint32_t kFrostboltEveryMs = 4000;
+        inline constexpr std::uint32_t kFrostboltEveryMs = 6000;   // HANDOFF section 10 #45 B (was 4 s)
         inline constexpr float kFrostboltPct = 10.f;            // a starting guess (the spec), the tank row on the tank
         inline constexpr std::uint32_t kFrostboltSlowMs = 4000;
         inline constexpr std::uint32_t kShadowBoltCastMs = 2000;
@@ -223,6 +227,9 @@ namespace Amnennar
         inline constexpr std::uint32_t kFrostArmorChillMs = 5000;
         inline constexpr std::uint32_t kFrostArmorSlowPct = 30;
         inline constexpr float kCastRangeYd = 45.f;             // his picks: players within this (the room)
+        // The summit's shapes (storms, Death and Decay, the spectres' novas) keep to this height band: the spiral's
+        // upper stretch runs 2-6 yd below the summit under its north wall and east edge (F-1 QUEUE, D6H request 3).
+        inline constexpr float kSummitZToleranceYd = 2.5f;
 
         // AM6 heroic shadow spectres
         inline constexpr std::uint32_t kShadowTurnMs = 20000;
@@ -260,6 +267,12 @@ namespace Amnennar
         bool shadowSpectres = false;                // AM6
         float shadowNovaPct = 0.f;
         float graveRotPct = 0.f;
+        // The caps (0: no cap): the live Death and Decays (The Long Cold only, user ruling STAGE-D6H Q1 D) and the
+        // drifting storms (heroic 4, section 10 #49 B; The Long Cold the same); the oldest ends when a new one comes.
+        // NumbersAtLeast leaves them out: a cap is held against the heroic's own peak at its kill instead
+        // (CapsAtLeastHeroic).
+        std::uint32_t maxLiveDecays = 0;
+        std::uint32_t maxDriftingStorms = 0;
     };
 
     constexpr AmnennarNumbers NumbersFor(bool heroic)
@@ -282,6 +295,7 @@ namespace Amnennar
         n.shadowSpectres = heroic;
         n.shadowNovaPct = Tune::kShadowNovaPct;
         n.graveRotPct = Tune::kGraveRotPct;
+        n.maxDriftingStorms = Tune::kMaxDriftingStorms(heroic);
         return n;
     }
 
@@ -292,7 +306,8 @@ namespace Amnennar
     }
 
     // `a` stands or rises on every value against `b` (section 3.7, memory rule: the hard mode at least heroic; a
-    // trickle of 0 is none, so a faster trickle is a smaller non-zero period, as is a faster Volley).
+    // trickle of 0 is none, so a faster trickle is a smaller non-zero period, as is a faster Volley). The caps are
+    // not compared here (CapsAtLeastHeroic).
     constexpr bool NumbersAtLeast(AmnennarNumbers const& a, AmnennarNumbers const& b)
     {
         bool const trickle = b.trickleEveryMs == 0 || (a.trickleEveryMs != 0 && a.trickleEveryMs <= b.trickleEveryMs);
@@ -304,6 +319,100 @@ namespace Amnennar
             && a.shadowBoltPct >= b.shadowBoltPct && a.volleyPct >= b.volleyPct
             && (a.shadowSpectres || !b.shadowSpectres) && a.shadowNovaPct >= b.shadowNovaPct
             && a.graveRotPct >= b.graveRotPct;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Rule 20 (handoff section 3.6, LS N8): the heroic timeline at the pinned basis, about 1,776 effective a second
+    // (600 per DPS bot, 0.80 uptime). Heroic never holds, so his cast clock is the fight's. These model D6's own
+    // clocks: a storm is summoned on the Blizzard beat, chases from its warning's end for kBlizzardChaseMs, then
+    // drifts for the fight; a Death and Decay is in the fight from its beat to its warning plus its life.
+    // ----------------------------------------------------------------------------------------------------------------
+    inline constexpr std::uint32_t kHeroicEffectiveDps = 1776;
+
+    // The fight's clock when `pctDone` of `health` is gone at the basis.
+    constexpr std::uint64_t HeroicMsAt(std::uint32_t health, float pctDone)
+    {
+        return std::uint64_t(float(health) * pctDone / 100.f) * 1000u / kHeroicEffectiveDps;
+    }
+
+    constexpr std::uint64_t HeroicKillMs()
+    {
+        return HeroicMsAt(Tune::kHealth.heroic, 100.f);
+    }
+
+    // Storms summoned by `ms` (the Blizzard beats from kBlizzardFirstMs).
+    constexpr std::uint32_t HeroicStormsAt(std::uint64_t ms)
+    {
+        return ms < Tune::kBlizzardFirstMs ? 0u
+            : std::uint32_t((ms - Tune::kBlizzardFirstMs) / Tune::kBlizzardEveryMs + 1);
+    }
+
+    // Storms drifting at `ms` (past their warning and chase), before and after the heroic cap (section 10 #49 B).
+    constexpr std::uint32_t HeroicDriftingStormsUncappedAt(std::uint64_t ms)
+    {
+        std::uint64_t const lag = Tune::kBlizzardWarnMs + Tune::kBlizzardChaseMs;
+        return ms < lag ? 0u : HeroicStormsAt(ms - lag);
+    }
+
+    constexpr std::uint32_t HeroicDriftingStormsAt(std::uint64_t ms)
+    {
+        std::uint32_t const n = HeroicDriftingStormsUncappedAt(ms);
+        std::uint32_t const cap = Tune::kMaxDriftingStorms.heroic;
+        return cap && n > cap ? cap : n;
+    }
+
+    // The most Death and Decays in the fight at once before `killMs` (beats from 70% + kDecayAfterMarkMs, every
+    // kDecayEveryMs; each from its beat to its warning plus `lifeMs`, 0: the fight).
+    constexpr std::uint32_t HeroicPeakLiveDecays(std::uint64_t killMs, std::uint32_t lifeMs)
+    {
+        std::uint64_t const first = HeroicMsAt(Tune::kHealth.heroic, 100.f - Tune::kMarkShadowPct)
+            + Tune::kDecayAfterMarkMs;
+        std::uint32_t peak = 0;
+        for (std::uint64_t at = first; at <= killMs; at += Tune::kDecayEveryMs)
+        {
+            std::uint32_t live = 0;
+            for (std::uint64_t before = first; before <= at; before += Tune::kDecayEveryMs)
+                if (lifeMs == 0 || before + Tune::kDecayWarnMs + lifeMs > at)
+                    ++live;
+            peak = live > peak ? live : peak;
+        }
+        return peak;
+    }
+
+    // Heroic's peaks at its kill (both counts only grow with the clock for the storms; the decays fade).
+    constexpr std::uint32_t HeroicPeakDriftingStorms()
+    {
+        return HeroicDriftingStormsAt(HeroicKillMs());
+    }
+
+    // Live storms at the kill: the capped drifting ones plus those still in their warning or chase.
+    constexpr std::uint32_t HeroicPeakLiveStorms()
+    {
+        return HeroicDriftingStormsAt(HeroicKillMs()) + HeroicStormsAt(HeroicKillMs())
+            - HeroicDriftingStormsUncappedAt(HeroicKillMs());
+    }
+
+    constexpr std::uint32_t HeroicPeakLiveDecays()
+    {
+        return HeroicPeakLiveDecays(HeroicKillMs(), Tune::kDecayLifeMs);
+    }
+
+    // A cap holds at least what a heroic pull shows at its kill (0: no cap, always enough).
+    constexpr bool CapAtLeast(std::uint32_t cap, std::uint32_t heroicPeak)
+    {
+        return cap == 0 || cap >= heroicPeak;
+    }
+
+    constexpr bool CapsAtLeastHeroic(AmnennarNumbers const& n)
+    {
+        return CapAtLeast(n.maxLiveDecays, HeroicPeakLiveDecays())
+            && CapAtLeast(n.maxDriftingStorms, HeroicPeakDriftingStorms());
+    }
+
+    // How many of `count` live units a cap ends (the oldest first; 0 with no cap).
+    constexpr std::uint32_t CapOverflow(std::size_t count, std::uint32_t cap)
+    {
+        return cap != 0 && count > cap ? std::uint32_t(count - cap) : 0u;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -383,29 +492,32 @@ namespace Amnennar
         bool victim = false;        // his current target
         bool held = false;          // rooted (Frozen) or otherwise unable to move
         bool marked = false;        // already carries a storm
+        bool climbing = false;      // The Long Cold: cast down and not back at the summit (AmnennarHardMode::OnClimb)
         float distYd = 0.f;         // from him
     };
 
     // AM3: who may carry the next storm: alive, not his target (the spec), not held (LS B14: a pick never lands on a
-    // rooted player), not already marked, within range. Index order kept (the caller draws one at random).
+    // rooted player), not already marked, not on the climb (R-1-C M-1: he cannot see the ramp), within range. Index
+    // order kept (the caller draws one at random).
     inline std::vector<std::size_t> StormCandidates(std::vector<PlayerView> const& players, float rangeYd)
     {
         std::vector<std::size_t> out;
         for (std::size_t i = 0; i < players.size(); ++i)
         {
             PlayerView const& p = players[i];
-            if (p.alive && !p.victim && !p.held && !p.marked && p.distYd <= rangeYd)
+            if (p.alive && !p.victim && !p.held && !p.marked && !p.climbing && p.distYd <= rangeYd)
                 out.push_back(i);
         }
         return out;
     }
 
-    // AM5 Shadow Bolt: any living player in range, the tank included (section 7 #34 A).
+    // AM5 Shadow Bolt (and heroic the Volley's targets): any living player in range, the tank included (section 7 #34
+    // A), never one on the climb (M-1).
     inline std::vector<std::size_t> BoltCandidates(std::vector<PlayerView> const& players, float rangeYd)
     {
         std::vector<std::size_t> out;
         for (std::size_t i = 0; i < players.size(); ++i)
-            if (players[i].alive && players[i].distYd <= rangeYd)
+            if (players[i].alive && !players[i].climbing && players[i].distYd <= rangeYd)
                 out.push_back(i);
         return out;
     }

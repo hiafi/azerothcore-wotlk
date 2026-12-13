@@ -24,7 +24,7 @@ Creatures (kit helpers, level 37; the hard mode is heroic only):
 Spells. Registry hits are resolve copies (the registry's script sets the damage per target; nothing here carries a
 number). Texts carry no number (rule 99).
   221980  Cast Down        the look on each player at the cast-down (Blink's SV 263; the teleport is the script's)
-  221981  Deepening Cold   the climb's stack: movement -3% a stack, CumulativeAura 255 (the aura's ceiling: "no cap"),
+  221981  Deepening Cold   the climb's stack: movement -2% a stack, CumulativeAura 255 (the aura's ceiling: "no cap"),
                            30 s refreshed by every stack; the climb clears it at the summit. Dispel none, mechanic none.
                            A unit aura on the player, so the hard mode's Longclimb Greaves cut its slow (HM-Q1 A).
   221982  Deepening Cold   its second's tick: resolve copy (Frost; 1% of the reference row a stack, tag 1174)
@@ -82,7 +82,7 @@ PHYLACTERY_GLOW = 221987
 LONG_COLD_SPELLS = (221980, 222079)     # RazorfenDownsRework.h kSpellsLongCold
 
 # TheLongColdLogic.h Tune (lib/test_razorfen_downs_the_long_cold.py reads each back from the header).
-COLD_SLOW_PCT_PER_STACK = 3             # kColdSlowPctPerStack
+COLD_SLOW_PCT_PER_STACK = 2             # kColdSlowPctPerStack
 COLD_STACK_AMOUNT = 255                 # kColdStackAmount
 COLD_AURA_MS = 30000                    # kColdAuraMs
 RAMP_STORM_SLOW_PCT = 30                # kRampStormSlowPct
@@ -158,7 +158,7 @@ deepening_cold_221981 = spell(
     spell_icon_id=_ICON_FROST_ARMOR,
     notes=f'{_D6H}: LC2, the climb\'s stack (KT-RFD\'s Climb, DungeonKit::AddStacks with the boss as caster): one 5 s '
           'after a player lands, then one every 5 s until the player reaches the summit (the climb removes it there, '
-          'on death or on leaving). Movement -3% a stack (BasePoints -4 + DieSides 1), CumulativeAura 255 (the '
+          'on death or on leaving). Movement -2% a stack (BasePoints -3 + DieSides 1), CumulativeAura 255 (the '
           'ceiling of an aura\'s stack count: the spec\'s "no cap"), 30 s refreshed by every stack. Each second the '
           'package hits every stacked player for 1% of the reference row a stack (221982, tag 1174). Dispel none, '
           'mechanic none (a freedom effect does not clear the climb). A unit aura owned by the player: the hard '
@@ -181,7 +181,7 @@ cold_hit_221982 = resolve_copy(
 ramp_storm_look_221983 = _look(
     RAMP_STORM_LOOK, 'Blizzard', LC_STORM, 'A drifting storm.',
     f'{_D6H}: LC3, the ramp storm on its stalker (301992), cast by the stalker on itself at its summon. V LC_STORM '
-    '(SV 94147; section 7 #25 A wants it 5 yd across: the scale request is in the D6H report).',
+    '(SV 94147, scaled 0.235 by the patch script so it reads 5 yd across, section 7 #25 A).',
     icon=_ICON_BLIZZARD)
 
 ramp_storm_hit_221984 = resolve_copy(

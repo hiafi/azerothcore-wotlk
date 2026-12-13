@@ -268,7 +268,7 @@ creature_model(DECAY, display_id=DISPLAY_INVISIBLE_STALKER)
 
 frostbolt_221900 = _bar(
     FROSTBOLT, 'Frostbolt', School.FROST, FROSTBOLT_CAST_MS, 'Launches a bolt of frost at the enemy.',
-    f'{_D6}: a copy of 15530 (rule 84), his 3 s bar on his target, 2 s into the fight, then every 4 s (the shadow '
+    f'{_D6}: a copy of 15530 (rule 84), his 3 s bar on his target, 2 s into the fight, then every 6 s (the shadow '
     'cast goes first when both are due). Kickable (InterruptFlags 15, PreventionType 1; the descriptor\'s lowest '
     'kick, priority 1). Landed, the script hits his target through the registry: 10% of the reference row (the tank '
     'row on the tank; the spec\'s starting guess), no Weakened, the 4 s slow (221902); tag 1154 (G1\'s group). Stock '
@@ -285,7 +285,7 @@ frostbolt_slow_221902 = _aura(
     'Slowed by frost.', 'Movement speed reduced.',
     f'{_D6}: the landed Frostbolt\'s rider: movement -50% for 4 s (the stock 15530\'s slow). Magic (a dispel takes '
     'it), snare mechanic.',
-    icon=_ICON_FROSTBOLT, base_points=-FROSTBOLT_SLOW_PCT, dispel=_DISPEL_MAGIC, mechanic=_MECHANIC_SNARE)
+    icon=_ICON_FROSTBOLT, base_points=-(FROSTBOLT_SLOW_PCT + 1), dispel=_DISPEL_MAGIC, mechanic=_MECHANIC_SNARE)
 
 shadow_bolt_221903 = _bar(
     SHADOW_BOLT, 'Shadow Bolt', School.SHADOW, SHADOW_BOLT_CAST_MS, 'Sends a shadowy bolt at the enemy.',
@@ -345,7 +345,7 @@ frost_armor_chill_221910 = _aura(
     'Chilled by Frost Armor.', 'Movement speed reduced.',
     f'{_D6}: Frost Armor\'s chill on a melee attacker: movement -30% for 5 s, refreshed by every melee hit. Magic, '
     'snare mechanic. V AM_FROST_SLOW (SV 90856).',
-    icon=_ICON_FROST_ARMOR, visual=AM_FROST_SLOW, base_points=-FROST_ARMOR_SLOW_PCT, dispel=_DISPEL_MAGIC,
+    icon=_ICON_FROST_ARMOR, visual=AM_FROST_SLOW, base_points=-(FROST_ARMOR_SLOW_PCT + 1), dispel=_DISPEL_MAGIC,
     mechanic=_MECHANIC_SNARE)
 
 # --- AM1 the spectres, AM2 Shatter -----------------------------------------------------------------------------------

@@ -17,7 +17,7 @@
  * Arming (section 3.7, rule 120): the Coldbringer's Phylactery (go_coldbringers_phylactery.cpp, D6H; human users only)
  * sets DATA_LONG_COLD_ARMED; the instance decides at his pull that it is the hard mode (DATA_LONG_COLD_PULL, read by D6
  * in JustEngagedWith after BossAI's engage) and lights the loot bit. With the pull armed D6 asks the factory for one
- * object and calls OnEngage (D6H sets his health to RazorfenDownsRework::Health::kLongCold there); with none made the
+ * object and calls OnEngage (D6H sets his health to TheLongCold::Tune::kHealth there); with none made the
  * pull is his plain heroic (D6 logs `amnennar longcold no-package`; the loot bit stays the instance's).
  *
  * Units the package summons come from Summon (despawned by D6's cleanup, a DungeonKit::SummonSet: W15) and registry
@@ -29,7 +29,13 @@
  * The Long Cold through D6's calls (WP-D6, 2026-12-13):
  *   - OnEngage: Numbers() is this pull's AmnennarNumbers (NumbersFor(heroic)); raise any value there or later and D6
  *     reads it at every firing: `Numbers().decayLifeMs = 0` makes every later Death and Decay last the fight (ruling
- *     27); AmnennarLogic.h NumbersAtLeast(Numbers(), NumbersFor(true)) is the "at least heroic" check (section 3.7).
+ *     27); `Numbers().maxLiveDecays` and `maxDriftingStorms` cap them (the oldest ends as a new one comes);
+ *     AmnennarLogic.h NumbersAtLeast(Numbers(), NumbersFor(true)) and CapsAtLeastHeroic(Numbers()) are the "at least
+ *     heroic" checks (section 3.7).
+ *   - The climb (R-1-C M-1, the spec "he cannot see the ramp"): OnClimb(player) true keeps a player out of his summit
+ *     kit (Blizzard marks, Shadow Bolt and the Volley, Frostbolt, Wrath, Death and Decay under his target waits);
+ *     ClimbAura() is excluded from his summit shapes (storms, Death and Decay, the summit spectres' novas), which also
+ *     keep the summit's height band (Amnennar::Tune::kSummitZToleranceYd).
  *   - Cast Down: Hold(true, "cast-down") as the climb lands the group (his casts, his melee and his movement stop; his
  *     cast timers stand still; every storm still chasing a mark lets go of it and drifts in the room for the fight;
  *     queued Ice Lances drop), Hold(false, "...") at the climb's onResume (he picks his victim back up; the timers run
@@ -147,6 +153,11 @@ namespace AmnennarRework
         virtual void OnEngage(AmnennarFight& /*fight*/) { }
         // Every tick of the fight, held or not (after D6's own update).
         virtual void OnUpdate(AmnennarFight& /*fight*/, uint32 /*diff*/) { }
+        // R-1-C M-1: `player` was cast down and is not back at the summit; D6 never picks, places on or hits them with
+        // his summit kit.
+        virtual bool OnClimb(Player const* /*player*/) const { return false; }
+        // The aura every climber carries (0: none): D6's summit shapes exclude its bearers (Eligibility::excludeAuras).
+        virtual uint32 ClimbAura() const { return 0; }
         // The encounter ends: his death (won), a wipe or an evade. Undo everything here (D6 lifts the hold after).
         virtual void OnEnd(AmnennarFight& /*fight*/, bool /*won*/) { }
         // Extra entries for the bots' boss data (bots never fight the hard mode; kept for the GM's group checks).

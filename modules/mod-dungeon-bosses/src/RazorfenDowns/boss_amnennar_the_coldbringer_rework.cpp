@@ -15,6 +15,10 @@
  * Frost Armor, Blizzard, Death and Decay). Spectres glow and nova on the kit's Roamers (`_spectres`); storms chase
  * their mark on a second Roamers (`_storms`, no glow), then end (normal) or drift for the fight (heroic).
  * `.dbtest rfd amnennar info|state|spectre|storm|decay|shadow` fires one on demand.
+ * The Long Cold (R-1-C M-1, the spec "he cannot see the ramp"): a player the package has on the climb (OnClimb) is
+ * never his pick, his Volley's or Frostbolt's target or the spot of a Death and Decay (it waits), and every summit
+ * shape excludes the climb's aura and keeps the summit's height band (Tune::kSummitZToleranceYd). The package's caps
+ * (Numbers().maxLiveDecays, maxDriftingStorms) end the oldest Death and Decay or drifting storm.
  * Mirrored stock code (AGENTS.md credit rule): none (the stock spells are copied by id in dbc-tools, rule 84).
  */
 
@@ -64,6 +68,7 @@ namespace
     constexpr uint64 kNever = std::numeric_limits<uint64>::max();
     constexpr uint32 kShadowCheckMs = 500;          // a spectre inside a live Death and Decay: checked this often
     constexpr float kWrathReachYd = 10.f;           // Amnennar's Wrath 221907's range (the push)
+    constexpr uint32 kClimbRetryMs = 1000;          // his target on the climb (M-1): Frostbolt and Death and Decay wait
 
     Milliseconds Ms(uint64 ms)
     {
@@ -375,7 +380,9 @@ struct boss_amnennar_the_coldbringer_rework : public BossAI, public AmnennarRewo
         MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(static_cast<Unit const*>(spectre)), radiusYd,
             Ms(Tune::kNovaGlowMs));
         ref.Damage(pct).TankDamage(pct).Weakened().Spell(shadow ? SPELL_SHADOW_NOVA_HIT : SPELL_NOVA_HIT)
-            .Within(bounds ? *bounds : FloorBounds(SLOT_AMNENNAR)).Tag(tag);
+            .Within(bounds ? *bounds : FloorBounds(SLOT_AMNENNAR)).ZTolerance(Tune::kSummitZToleranceYd).Tag(tag);
+        if (!bounds)
+            ExcludeClimbers(ref);   // a summit spectre's nova (the ramp's are the climb's own)
         if (shadow)
             ref.OnHit([boss](Unit* hit)
             {
@@ -435,7 +442,7 @@ struct boss_amnennar_the_coldbringer_rework : public BossAI, public AmnennarRewo
                 break;
             case TestMechanic::Decay:
                 if (!StartDecay("test"))
-                    return "No Death and Decay: he has no target.";
+                    return "No Death and Decay: he has no target, or his target is on the climb.";
                 break;
             case TestMechanic::Shadow:
             {
@@ -479,6 +486,7 @@ private:
         uint64 chaseAt = kNever;        // _fightMs: the 2 s warning ends, the chase starts
         bool chasing = false;           // past its warning (chasing, drifting or ended)
         bool drifting = false;          // no mark any more: heroic after its chase, or released by a hold
+        uint32 seq = 0;                 // the order made (the oldest drifting storm ends first at a cap)
     };
 
     struct Decay
@@ -502,6 +510,32 @@ private:
             return nullptr;
         Creature* c = ObjectAccessor::GetCreature(*hit, boss);
         return c && c->IsAIEnabled ? dynamic_cast<boss_amnennar_the_coldbringer_rework*>(c->AI()) : nullptr;
+    }
+
+    // ---- The Long Cold's climb (R-1-C M-1) --------------------------------------------------------------------------
+
+    // A player the hard mode package has on the climb: never his summit kit's.
+    bool OnClimb(Unit const* unit) const
+    {
+        Player const* player = unit ? unit->ToPlayer() : nullptr;
+        return player && _package && _package->OnClimb(player);
+    }
+
+    // A summit shape: the summit's height band, and never a climber (the package's climb aura).
+    void SummitShape(MechanicRef& ref) const
+    {
+        ref.ZTolerance(Tune::kSummitZToleranceYd);
+        ExcludeClimbers(ref);
+    }
+
+    void ExcludeClimbers(MechanicRef& ref) const
+    {
+        uint32 const aura = _package ? _package->ClimbAura() : 0;
+        if (!aura)
+            return;
+        BossMechanics::Eligibility who;
+        who.excludeAuras.push_back(aura);
+        ref.Eligible(who);
     }
 
     // ---- AM1 the spectres -------------------------------------------------------------------------------------------
@@ -742,6 +776,7 @@ private:
             v.victim = p == victim;
             v.held = p->HasAura(SPELL_FROZEN) || p->HasUnitState(UNIT_STATE_ROOT);
             v.marked = p->HasAura(SPELL_BLIZZARD_MARK);
+            v.climbing = OnClimb(p);
             v.distYd = me->GetDistance(p);
             views.push_back(v);
         }
@@ -768,8 +803,10 @@ private:
             Tune::kStormRadiusYd, Ms(Tune::kBlizzardWarnMs));
         ref.Persistent(Ms(lastMs), Ms(Tune::kStormTickMs)).Damage(_numbers.stormPct).TankDamage(_numbers.stormPct)
             .Spell(SPELL_STORM_HIT).Rider(SPELL_STORM_CHILL).Within(FloorBounds(SLOT_AMNENNAR)).Tag(TAG_BLIZZARD);
+        SummitShape(ref);
         Storm s;
         s.mark = mark->GetGUID();
+        s.seq = ++_stormSeq;
         s.damage = ref.Handle();
         s.chaseAt = _fightMs + Tune::kBlizzardWarnMs;
         _stormInfo[storm->GetGUID()] = s;
@@ -830,6 +867,33 @@ private:
             else
                 ++it;
         }
+        CapDriftingStorms();
+    }
+
+    // The Long Cold's cap (Numbers().maxDriftingStorms; 0: none): past it the oldest drifting storms end. Checked every
+    // tick after the chases and releases (a storm starts drifting inside the Roamers' own update or a hold).
+    void CapDriftingStorms()
+    {
+        std::vector<std::pair<uint32, ObjectGuid>> drifting;
+        for (auto const& [guid, s] : _stormInfo)
+            if (s.drifting)
+                drifting.emplace_back(s.seq, guid);
+        uint32 const over = CapOverflow(drifting.size(), _numbers.maxDriftingStorms);
+        if (!over)
+            return;
+        std::sort(drifting.begin(), drifting.end());
+        for (uint32 i = 0; i < over; ++i)
+        {
+            ObjectGuid const guid = drifting[i].second;
+            auto it = _stormInfo.find(guid);
+            if (it == _stormInfo.end())
+                continue;
+            _storms.Remove(me, guid);
+            EndStorm(guid, it->second, me->GetMap()->GetCreature(guid), "cap");
+            _stormInfo.erase(it);
+        }
+        Log("storm-capped", Acore::StringFormat("ended={} cap={} drifting={}", over, _numbers.maxDriftingStorms,
+            drifting.size() - over));
     }
 
     // The mark's flee circle on its storm (BM-D2's flee: away from the storm, toward the healer and the ranged, in a
@@ -906,8 +970,19 @@ private:
     bool StartDecay(char const* why)
     {
         Unit* victim = me->GetVictim();
-        if (!victim)
-            return false;
+        if (!victim || OnClimb(victim))
+            return false;   // M-1: never placed on the ramp (the timer waits for his target to come back)
+        // The Long Cold's cap (Numbers().maxLiveDecays; 0: none): the oldest ends as this one comes.
+        for (uint32 over = CapOverflow(_decays.size() + 1, _numbers.maxLiveDecays); over && !_decays.empty(); --over)
+        {
+            Decay& old = _decays.front();
+            CancelHandle(old.circle);
+            if (Creature* stalker = me->GetMap()->GetCreature(old.stalker))
+                stalker->DespawnOrUnsummon();
+            Log("decay-capped", Acore::StringFormat("cap={} at={:.1f},{:.1f}", _numbers.maxLiveDecays, old.at.x,
+                old.at.y));
+            _decays.erase(_decays.begin());
+        }
         Position const at = victim->GetPosition();
         uint32 const life = _numbers.decayLifeMs;
         Creature* stalker = Summon(NPC_DECAY, at, DecayStalkerLifeMs(life), false);
@@ -917,6 +992,7 @@ private:
         ref.Persistent(Ms(life ? life : Tune::kFightLongMs), Ms(Tune::kDecayTickMs)).Damage(_numbers.decayPct)
             .TankDamage(_numbers.decayPct).Spell(SPELL_DECAY_HIT).Within(FloorBounds(SLOT_AMNENNAR)).Crossable()
             .Tag(TAG_DECAY);
+        SummitShape(ref);
         Decay d;
         d.stalker = stalker ? stalker->GetGUID() : ObjectGuid::Empty;
         d.at = DungeonKit::PlaneOf(victim);
@@ -957,24 +1033,38 @@ private:
             _blizzardAt = NextBeat(_blizzardAt, _now, Tune::kBlizzardEveryMs);
             StartBlizzard("timer");
         }
+        Unit* victim = me->GetVictim();
         if (_decayAt != kNever && _now >= _decayAt)
         {
-            _decayAt = NextBeat(_decayAt, _now, Tune::kDecayEveryMs);
-            StartDecay("timer");
+            if (victim && OnClimb(victim))
+            {
+                // M-1: his target is on the climb; the circle waits for one under a player at the summit.
+                if (!_decayWaits)
+                    Log("decay-waits", Acore::StringFormat("target={} on the climb", victim->GetName()));
+                _decayWaits = true;
+                _decayAt = _now + kClimbRetryMs;
+            }
+            else
+            {
+                _decayWaits = false;
+                _decayAt = NextBeat(_decayAt, _now, Tune::kDecayEveryMs);
+                StartDecay("timer");
+            }
         }
         if (_bars.Busy(me))
             return;
-        Unit* victim = me->GetVictim();
         if (_shadowAt != kNever && _now >= _shadowAt && StartShadowCast())
             return;
         if (victim && _now >= _wrathAt)
         {
             // The push needs him at his target (the spell's 10 yd); else a second later.
-            bool const near = me->IsWithinDist(victim, kWrathReachYd);
+            bool const near = me->IsWithinDist(victim, kWrathReachYd) && !OnClimb(victim);
             _wrathAt = _now + (near ? Tune::kWrathEveryMs : 1000);
             if (near)
                 Wrath(victim);
         }
+        if (victim && _now >= _frostboltAt && OnClimb(victim))
+            _frostboltAt = _now + kClimbRetryMs;   // M-1: never at a climber
         if (victim && _now >= _frostboltAt)
         {
             _frostboltAt = _now + Tune::kFrostboltEveryMs;
@@ -998,6 +1088,7 @@ private:
         for (Player* p : players)
         {
             PlayerView v;
+            v.climbing = OnClimb(p);
             v.distYd = me->GetDistance(p);
             views.push_back(v);
         }
@@ -1060,14 +1151,24 @@ private:
                     targets.insert(ObjectGuid(r.target));
                 break;
             case BAR_VOLLEY:
+            {
                 spec.pct = _numbers.volleyPct;
                 spec.school = SPELL_SCHOOL_SHADOW;
                 spec.spellId = SPELL_VOLLEY_HIT;
                 spec.tag = TAG_SHADOW_BOLT;
-                for (Player* p : FightPlayers())
-                    if (me->GetDistance(p) <= Tune::kCastRangeYd)
-                        targets.insert(p->GetGUID());
+                std::vector<Player*> const players = FightPlayers();
+                std::vector<PlayerView> views;
+                for (Player* p : players)
+                {
+                    PlayerView v;
+                    v.climbing = OnClimb(p);    // M-1: the Volley never reaches the climb
+                    v.distYd = me->GetDistance(p);
+                    views.push_back(v);
+                }
+                for (std::size_t i : BoltCandidates(views, Tune::kCastRangeYd))
+                    targets.insert(players[i]->GetGUID());
                 break;
+            }
             default:
                 return;
         }
@@ -1163,6 +1264,8 @@ private:
         _shadowAt = _decayAt = _trickleAt = kNever;
         _shadowCheckMs = 0;
         _spectresMade = _stormsMade = _decaysMade = _lancesLanded = _lancesSaved = 0;
+        _stormSeq = 0;
+        _decayWaits = false;
     }
 
     DungeonKit::ArenaGuard _arena;
@@ -1200,6 +1303,8 @@ private:
     uint32 _decaysMade = 0;
     uint32 _lancesLanded = 0;
     uint32 _lancesSaved = 0;
+    uint32 _stormSeq = 0;
+    bool _decayWaits = false;                   // M-1: his target was on the climb at the last beat
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

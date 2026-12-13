@@ -210,7 +210,9 @@ class RazorfenDownsAmnennarTest(unittest.TestCase):
         for spell_id, pct in ((221902, 50), (221910, 30)):
             s = self.spells[spell_id]
             self.assertEqual(int(s.effects[0].apply_aura), _AURA_MOD_DECREASE_SPEED, spell_id)
-            self.assertEqual(s.effects[0].base_points, -pct, spell_id)
+            # The effective amount is BasePoints + DieSides (the DSL's DieSides 1), as standing_in_it: exactly -pct.
+            self.assertEqual(s.effects[0].base_points + s.effects[0].die_sides, -pct, spell_id)
+            self.assertEqual(s.effects[0].die_sides, 1, spell_id)
         chill = self.spells[221920]
         self.assertEqual(int(chill.effects[0].apply_aura), _AURA_MOD_DECREASE_SPEED)
         self.assertEqual(chill.effects[0].base_points + chill.effects[0].die_sides, -30)

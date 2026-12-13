@@ -94,10 +94,24 @@ namespace
     void TestNumbers()
     {
         // The hard mode is at least heroic on every value (memory rule): his health first.
-        CHECK(Tune::kHealth == 560000 && Tune::kHealth >= R::Health::kAmnennar.heroic);
+        // User ruling STAGE-D6H Q1 D: 560,000 -> about 400,000.
+        CHECK(Tune::kHealth == 400000 && Tune::kHealth >= R::Health::kAmnennar.heroic);
         Amnennar::AmnennarNumbers const heroic = Amnennar::NumbersFor(true);
         Amnennar::AmnennarNumbers const lc = LongColdNumbers(heroic);
         CHECK(Amnennar::NumbersAtLeast(lc, heroic));
+        // The same ruling's caps (D&D 3, drifting storms 4), each raised to the heroic's own peak at its kill if
+        // higher (the pinned basis: kill 115 s, 1 Death and Decay live, 4 storms drifting under heroic's own cap of 4,
+        // section 10 #49 B): 3 and 4.
+        CHECK(Tune::kDecayCapRuled == 3 && Tune::kStormCapRuled == 4);
+        CHECK(Amnennar::HeroicPeakLiveDecays() == 1 && Amnennar::HeroicPeakDriftingStorms() == 4);
+        CHECK(Tune::kMaxLiveDecays == 3 && Tune::kMaxDriftingStorms == 4);
+        CHECK(lc.maxLiveDecays == 3 && lc.maxDriftingStorms == 4);
+        CHECK(heroic.maxLiveDecays == 0 && heroic.maxDriftingStorms == 4);     // heroic: storms 4, decays no cap
+        CHECK(Amnennar::CapsAtLeastHeroic(lc) && Amnennar::CapsAtLeastHeroic(heroic));
+        Amnennar::AmnennarNumbers below = lc;
+        below.maxDriftingStorms = 3;                                            // under the heroic's 4
+        CHECK(!Amnennar::CapsAtLeastHeroic(below));
+        CHECK(LongColdNumbers(Amnennar::NumbersFor(false)).maxDriftingStorms == 4);
         CHECK(lc.decayLifeMs == 0 && heroic.decayLifeMs != 0);      // ruling 27: never fades
         // A pull that somehow started below heroic is raised to heroic.
         CHECK(Amnennar::NumbersAtLeast(LongColdNumbers(Amnennar::NumbersFor(false)), heroic));
@@ -145,7 +159,7 @@ namespace
         CHECK(Near(ColdCostPct(28), 65.f));
         CHECK(Near(ColdCostPct(31), 81.f));
         CHECK(Near(ColdCostPct(40), 140.f));
-        CHECK(ColdSlowPct(1) == 3 && ColdSlowPct(10) == 30 && ColdSlowPct(34) >= 100);
+        CHECK(ColdSlowPct(1) == 2 && ColdSlowPct(10) == 20 && ColdSlowPct(50) >= 100);   // section 10 #58 B
     }
 
     template <std::size_t N>
@@ -233,11 +247,21 @@ namespace
         CHECK(kClimb2Spectres.size() == 5 && shadow2 == 2);      // spec: 5, 2 of them shadow
         // The spiral's lower level (z 26-39) is out of the bots' bounds.
         CHECK(!InRampBounds({ 2400.f, 960.f, 35.f }) && !InRampBounds({ 2300.f, 960.f, 45.f }));
-        // The summit is reached on the walks (AmnennarArena): the arrival region exists on both.
-        R::Arena const summit = R::AmnennarArena();
+        // The summit is reached on the walks (ArrivalArena): the arrival region exists on both.
+        R::Arena const summit = ArrivalArena();
         CHECK(summit.Contains(kClimb1Walk[14].at.XY(), kClimb1Walk[14].at.z));
         CHECK(summit.Contains(kClimb2Walk[22].at.XY(), kClimb2Walk[22].at.z));
         CHECK(!summit.Contains(kClimb1Walk[0].at.XY(), kClimb1Walk[0].at.z));
+        // R-1-C n-3: the ramp's inner edge under the room (climb 1 s 88-104, y about 988.5, z 52.0-53.2) is inside
+        // AmnennarArena()'s box but not the arrival; every ramp walk point before the room stays out of it.
+        CHECK(R::AmnennarArena().Contains(Vec2{ 2405.16f, 988.5f }, 52.5f));
+        CHECK(!summit.Contains(Vec2{ 2405.16f, 988.5f }, 52.5f));
+        for (WalkPoint const& w : kClimb1Walk)
+            if (w.s <= 104.f)
+                CHECK(!summit.Contains(w.at.XY(), w.at.z));
+        for (WalkPoint const& w : kClimb2Walk)
+            if (w.s <= 168.f)
+                CHECK(!summit.Contains(w.at.XY(), w.at.z));
     }
 
     void TestPhylactery()
@@ -285,6 +309,20 @@ namespace
         CHECK(Has(package, "spec.stackSpell = LC::SPELL_DEEPENING_COLD;"));
         // Bots never fight it: no package code reads a bot flag to change the fight.
         CHECK(!Has(package, "IsBotPlayer"));
+        // R-1-C M-1: the climbers are the climb's own list; the climb aura is the one D6's summit shapes exclude.
+        CHECK(Has(package, "bool OnClimb(Player const* player) const override"));
+        CHECK(Has(package, "_climb.Tracker().Climbing()"));
+        CHECK(Has(package, "uint32 ClimbAura() const override { return LC::SPELL_DEEPENING_COLD; }"));
+        // R-1-C n-3: the arrival is the room, not AmnennarArena()'s box.
+        CHECK(Has(package, "spec.arrival = LC::ArrivalArena();") && !Has(package, "spec.arrival = AmnennarArena()"));
+        // R-1-C m-2 and n-2: Deepening Cold ticks the climb's climbers only, and its one-shot hits are not tracked.
+        std::size_t const tick = package.find("void ColdTick(AmnennarFight& fight)");
+        CHECK(tick != std::string::npos);
+        std::string const tickBody = package.substr(tick, package.find("MechanicHandle OnRampGlow", tick) - tick);
+        CHECK(Has(tickBody, "_climb.Tracker().Climbing()") && !Has(tickBody, "FightPlayers()"));
+        CHECK(!Has(tickBody, "fight.Track("));
+        // R-1-C n-1: totems and vehicles are never moved with their owner.
+        CHECK(Has(package, "!unit->IsTotem()") && Has(package, "!unit->IsVehicle()"));
         std::string const go = ReadFile(SourceDir() / "go_coldbringers_phylactery.cpp");
         CHECK(!go.empty());
         // Rule 34: bots never use the Phylactery; the refusal runs at both the menu and the choice.
