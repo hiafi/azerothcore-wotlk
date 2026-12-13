@@ -31,7 +31,7 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
 - SV 94145 Pounce impact: a copy of SV 3942 without its cast kit (anim 170, absent on quilboars and the CryptFiend) and
   without the StunSwirl State (nothing stuns): the BloodyExplosion impact only.
 - SV 94146 / 94147 storm States: `Blizzard_Spawn` (+-10.7 yd at 1.0) as a BaseEffect State on a stalker at 0.55 (a 6
-  yd radius, ruling #26) and 0.47 (a 5 yd radius, ruling #25).
+  yd radius, ruling #26) and 0.235 (5 yd across, a 2.5 yd radius, ruling #25 A).
 - SV 94148 Death and Decay State: `DeathAndDecay_Area_Runes` (a 7.6 yd mesh) at 2.1 on a stalker (about a 8 yd radius).
 - SV 94149 spectre Frost Nova: a copy of SV 17 (Frost Nova) whose cast kit is a copy of kit 160 with `Frost_Nova_area`
   (+-13 yd) at 0.62 (an 8 yd radius); the large Frozen State is dropped.
@@ -115,7 +115,7 @@ BREATH_SCALE = 0.38                     # dragonflamebreath: 104 yd at 1.0 (VR),
 BELCH_BURST_SCALE = 0.5                 # Poison_Cloud_Grobbulus: bbox +-21 yd at 1.0, about 10 yd at 0.5
 BONE_BURST_SCALE = 0.45                 # FireNova_Area: +-11.5 yd at 1.0, about 5 yd at 0.45
 STORM_6_SCALE = 0.55                    # Blizzard_Spawn: +-10.7 yd at 1.0, about 6 yd at 0.55
-STORM_5_SCALE = 0.47                    # about 5 yd
+STORM_5_SCALE = 0.235                   # Blizzard_Spawn: about 2.5 yd radius (5 yd across, ruling #25 A)
 DECAY_SCALE = 2.1                       # DeathAndDecay_Area_Runes: a 7.6 yd mesh, so about 16 yd across at 2.1
 FROST_NOVA_8_SCALE = 0.62               # Frost_Nova_area: +-13 yd at 1.0, about 8 yd at 0.62
 SHADOW_BURST_SCALE = 0.65               # shadow_nova_area_noprojection: +-12 yd at 1.0, about 8 yd at 0.65
@@ -315,6 +315,21 @@ def check_no_collisions() -> None:
                 raise SystemExit(f"{filename}: foreign row {row['ID']} inside the razorfen_downs block")
 
 
+def _wrap_sql(sql: str, limit: int = 120) -> str:
+    """Wraps every line over `limit` columns at a ", " (continuation lines indented 4 spaces), so the rev meets the
+    repo's .editorconfig; whitespace between tokens does not change the statement."""
+    out = []
+    for line in sql.split("\n"):
+        while len(line) > limit:
+            cut = line.rfind(", ", 0, limit - 1)
+            if cut <= 4:
+                break
+            out.append(line[:cut + 1])
+            line = "    " + line[cut + 2:]
+        out.append(line)
+    return "\n".join(out)
+
+
 def build_pending_sql() -> str:
     """Server-side overlay: SpellVisual (the kit and effect tables are client-only) plus the Patron's
     creature_model_info row (RB skill rule 5: after any display rows, of which there are none). Range-deletes exactly
@@ -323,7 +338,7 @@ def build_pending_sql() -> str:
     built_ids = [r["ID"] for r in built]
     blocks = [_table_block(dbcfmt.SPELLVISUAL, {"start": min(built_ids), "end": max(built_ids)}, built, []),
               build_creature_model_info_sql()]
-    return "\n\n".join(blocks) + "\n"
+    return _wrap_sql("\n\n".join(blocks)) + "\n"
 
 
 def main() -> None:

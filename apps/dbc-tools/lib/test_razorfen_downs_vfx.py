@@ -190,13 +190,13 @@ class RowTest(unittest.TestCase):
         self.assertEqual(row["CastKit"], 0)                                        # anim 170 is absent on the models
 
     def test_the_storms_are_blizzard_spawn_states_of_the_ruled_sizes(self):
-        for sv, scale in ((94146, 0.55), (94147, 0.47)):
+        for sv, scale in ((94146, 0.55), (94147, 0.235)):
             with self.subTest(sv=sv):
                 self.assertEqual(self._slots(self.sv[sv]), {"StateKit": sv})
                 self.assertEqual(self.kit[sv]["BaseEffect"], sv)
                 self._scaled(sv, 5721, scale)
         self.assertAlmostEqual(10.7 * self.effect[94146]["Scale"], 6.0, delta=0.3)   # ruling #26: a 6 yd radius
-        self.assertAlmostEqual(10.7 * self.effect[94147]["Scale"], 5.0, delta=0.2)   # ruling #25: a 5 yd radius
+        self.assertAlmostEqual(10.7 * self.effect[94147]["Scale"], 2.5, delta=0.1)   # ruling #25 A: 5 yd across
 
     def test_death_and_decay_is_a_state_of_the_runes(self):
         self.assertEqual(self._slots(self.sv[94148]), {"StateKit": 94148})
@@ -263,6 +263,11 @@ class SqlTest(unittest.TestCase):
         sql = patch.build_pending_sql()
         self.assertNotIn("4294967295", sql)
         self.assertIn(", -1,", sql)
+
+    @NEEDS_DBC
+    def test_the_pending_sql_fits_120_columns(self):
+        """.editorconfig max_line_length: the generator wraps at ", " (F-1f)."""
+        self.assertEqual([n for n, line in enumerate(patch.build_pending_sql().split("\n"), 1) if len(line) > 120], [])
 
     @NEEDS_DBC
     def test_the_rev_on_disk_is_what_the_script_builds(self):

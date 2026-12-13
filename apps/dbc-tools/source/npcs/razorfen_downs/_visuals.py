@@ -61,7 +61,7 @@ SV_BONE_BURST = 94143           # Bone Burst: SV 963's fire nova ring at 0.45 (a
 SV_STRAND = 94144               # the strand: a ChannelKit copy of Web Beam SV 14782 (the white web cord, chain 970)
 SV_POUNCE = 94145               # Pounce impact: SV 3942 without its stun swirl and the missing cast anim
 SV_STORM_6 = 94146              # Blizzard storm State on a stalker at 0.55 (about a 6 yd radius, ruling #26)
-SV_STORM_5 = 94147              # ramp storm State on a stalker at 0.47 (about a 5 yd radius, ruling #25)
+SV_STORM_5 = 94147              # ramp storm State on a stalker at 0.235 (5 yd across, a 2.5 yd radius, ruling #25 A)
 SV_DECAY = 94148                # Death and Decay State on a stalker: the runes at 2.1 (about a 8 yd radius)
 SV_FROST_NOVA_8 = 94149         # the spectre's Frost Nova: SV 17 at 0.62 (about an 8 yd radius), no big State
 SV_SHADOW_BURST = 94150         # the shadow burst at 0.65 (about 8 yd): Ragglesnout's and the shadow spectre's nova
@@ -129,8 +129,8 @@ ID_BELCH = 7335                         # Noxious Breath 24818: the 12 yd acid s
 ID_BELCH_BURST = SV_BELCH_BURST         # the 10 yd cloud under it
 ID_BELCH_BURST_ALT = SV_BELCH_BURST_FALLBACK
 ID_BILE = 2619                          # Bile Vomit 27807: acidliquidbreath stream (RFD owns it as the donor)
-ID_BILE_POOL = SHIPPED_GOO_AREA         # the Bile pool: Deadmines goo 4 yd
-ID_BILE_POOL_STATE = SHIPPED_GOO_STATE
+ID_BILE_POOL = SHIPPED_GOO_AREA         # the Bile pool's area form (Deadmines goo 4 yd; the vfx test pins it)
+ID_BILE_POOL_STATE = SHIPPED_GOO_STATE  # the form Glutton wires
 ID_CAPTAIN_FLAG = 6823                  # ruling #37 A: the Horde CTF flag State on the Captain (Chest)
 ID_PATRON_GLOW = 6682                   # the hand-glow State on a Patron under the flag
 ID_BLOODLUST = 7870                     # Bloodlust 2825 (heroic): cast anim 55, head burst, hands State
@@ -151,8 +151,6 @@ TK_WEB_SPRAY_ALT = 7613                 # stock Naxx Web Spray 29484 (webspin St
 TK_SPIT = 809                           # Venom Spit 6917: GooBolt, green burst and tint
 TK_FRENZY = 870                         # Ravenous: red tint State plus head State (VR; SV 2657 is a one-shot)
 TK_THICK_HIDE = SHIPPED_GROUNDED
-TK_CLOUD = SHIPPED_DREAM_MIST_6         # Disease Cloud 12627
-TK_CLOUD_ALT = 1712
 TK_CURSE = SHIPPED_CURSE_HEAD           # Curse of Tuten'kash
 TK_CHARGE = 867                         # Gore: for a charge (SV 39 needs anim 57 the CryptFiend lacks)
 
@@ -190,8 +188,6 @@ GL_SPIT = 809
 GL_RAVENOUS = 870                       # Ravenous (the optional SV 94152 is not minted)
 GL_CLOUD = SHIPPED_DREAM_MIST_6
 GL_THICK_HIDE = SHIPPED_GROUNDED
-GL_BILE_POOL = SHIPPED_GOO_AREA
-GL_BELCH = 7335
 GL_GORE = TK_CHARGE                     # Gore: the run on him (SV 867; D4 wires it as TK_CHARGE)
 
 # ===== RG Ragglesnout (CDI 11382 QuillBoar Death's Head x2.0) =====
@@ -224,7 +220,7 @@ AM_FROST_SLOW = SHIPPED_FROST_SLOW      # Deepening Cold / Chilled
 
 # ===== LC The Long Cold (Amnennar's hard mode, heroic only) =====
 
-LC_STORM = SV_STORM_5                   # the ramp storms (5 yd radius)
+LC_STORM = SV_STORM_5                   # the ramp storms (5 yd across, a 2.5 yd radius)
 LC_DEEPENING_COLD = SHIPPED_FROST_SLOW
 LC_CAST_DOWN = 263                      # stock Blink (the "falls to the landing" read is the model's movement)
 LC_PHYLACTERY_GLOW = 2335               # icebarrier_state (tint 93B9FF) on the Phylactery (alternate: SV 90856)
