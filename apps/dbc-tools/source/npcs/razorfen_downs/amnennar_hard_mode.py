@@ -142,9 +142,10 @@ cast_down_221980 = spell(
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=_CAST_DOWN_RANGE_YD, duration_ms=0,
     effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=_ICON_WRATH,
-    notes=f'{_D6H}: LC1, at 40 s and 115 s of the fight: 2 s after his yell KT-RFD\'s Climb casts this (triggered) on '
-          'every living player, then teleports each to the landing (the script\'s NearTeleportTo; their pets and '
-          'guardians follow, rule 110). Look only: V LC_CAST_DOWN (stock Blink, SV 263).',
+    notes=f'{_D6H}: LC1, at 40 s of the fight, then 52 s after climb 1 ends (section 10 #55 B, never mid-climb): 2 s '
+          'after his yell KT-RFD\'s Climb casts this (triggered) on every living player, then teleports each to the '
+          'landing (the script\'s NearTeleportTo; their pets and guardians follow, rule 110). Look only: V '
+          'LC_CAST_DOWN (stock Blink, SV 263).',
     raw_overrides=kit_raw(instant=True, SpellVisualID_1=LC_CAST_DOWN, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )

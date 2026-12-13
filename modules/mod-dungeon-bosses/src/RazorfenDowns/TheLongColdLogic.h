@@ -4,8 +4,9 @@
  * spec docs/dungeons/razorfen-downs-rework.md "Hard mode: The Long Cold" (S:909-972, 1024-1027; rulings 25-28), handoff
  * section 3.5 D6H digest, 3.6, 3.7, 3.8, 3.9 row 8, 3.11 P9, section 7 #12 A, #25 A, #27 A and section 10.
  *
- *   LC1 Cast Down        at 40 s and 115 s of the fight (rulings 28): his yell, 2 s, every living player is cast down
- *                        the spiral to a landing (KT-RFD's Climb): 1 (2398.0, 930.1, 42.2, 139 yd of ramp), then 2
+ *   LC1 Cast Down        at 40 s of the fight, then 52 s after climb 1 ends (ruling 28; section 10 #55 B refined:
+ *                        never mid-climb): his yell, 2 s, every living player is cast down the spiral to a landing
+ *                        (KT-RFD's Climb): 1 (2398.0, 930.1, 42.2, 139 yd of ramp), then 2
  *                        (2349.2, 962.1, 42.3, 201 yd; the Phylactery's spot). He holds at the summit (D6's Hold: no
  *                        casts, melee or movement) and channels until the first player is back within 15 yd of him.
  *                        Section 7 #12 A: kLandingSeesAmnennar (the user's in-game sightline check, GM task (a)).
@@ -149,8 +150,12 @@ namespace TheLongCold
         inline constexpr std::uint32_t kMaxDriftingStorms = kStormCapRuled > Amnennar::HeroicPeakDriftingStorms()
             ? kStormCapRuled : Amnennar::HeroicPeakDriftingStorms();
 
-        // LC1 Cast Down (ruling 28: timers, not health marks; on the fight's clock, AmnennarFight::ClockMs)
-        inline constexpr std::array<std::uint32_t, 2> kCastDownAtMs{ 40000, 115000 };
+        // LC1 Cast Down (ruling 28: timers, not health marks; on the fight's clock, AmnennarFight::ClockMs). The first
+        // at 40 s. Section 10 #55 B, refined (user round 5): the second comes a fixed delay after climb 1 ends (every
+        // climber arrived, died or left, or the kClimbMaxMs safety), never while a climb runs. 52 s is the clean-climb
+        // gap: a clean climb 1 ends at 63 s (40 + 2 s warning + 21 s), and 63 + 52 = 115 s, the spec's old mark.
+        inline constexpr std::uint32_t kCastDown1AtMs = 40000;
+        inline constexpr std::uint32_t kCastDown2AfterClimb1Ms = 52000;
         inline constexpr std::uint32_t kCastDownWarnMs = 2000;      // the yell, then 2 s
         inline constexpr float kReachYd = 15.f;                     // he resumes on the first player this close
         inline constexpr std::uint32_t kClimbMaxMs = 90000;         // a safety (KT-RFD Q1): the climb ends
@@ -196,7 +201,7 @@ namespace TheLongCold
 
         static_assert(kCastDownWarnMs >= kWarnFloorMs && kRampGlowMs >= kWarnFloorMs);
         static_assert(kRampStormWarnMs >= kWarnFloorMs);
-        static_assert(kCastDownAtMs[0] < kCastDownAtMs[1]);
+        static_assert(kCastDown2AfterClimb1Ms >= kCastDownWarnMs);
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -235,10 +240,19 @@ namespace TheLongCold
     // ----------------------------------------------------------------------------------------------------------------
     inline constexpr std::size_t kClimbs = 2;
 
-    // Which Cast Down is due at `clockMs` (the fight's clock) when `done` have run: its index, or kClimbs for none.
-    constexpr std::size_t CastDownDue(std::uint64_t clockMs, std::size_t done)
+    // Climb 1 has not ended (CastDownDue's `climb1EndMs` until the climb's onEnd).
+    inline constexpr std::uint64_t kClimbNotEnded = ~std::uint64_t(0);
+
+    // Which Cast Down is due at `clockMs` (the fight's clock) when `done` have run and climb 1 ended at `climb1EndMs`
+    // (kClimbNotEnded: still running, or not begun): its index, or kClimbs for none. The caller never asks while a
+    // climb runs (section 10 #55 B: no cut).
+    constexpr std::size_t CastDownDue(std::uint64_t clockMs, std::size_t done, std::uint64_t climb1EndMs)
     {
-        return done < kClimbs && clockMs >= Tune::kCastDownAtMs[done] ? done : kClimbs;
+        if (done == 0)
+            return clockMs >= Tune::kCastDown1AtMs ? 0 : kClimbs;
+        if (done == 1 && climb1EndMs != kClimbNotEnded && clockMs >= climb1EndMs + Tune::kCastDown2AfterClimb1Ms)
+            return 1;
+        return kClimbs;
     }
 
     constexpr Point3 LandingOf(std::size_t climb)
@@ -282,11 +296,14 @@ namespace TheLongCold
 
     // ----------------------------------------------------------------------------------------------------------------
     // LC3 the storm stations (section 7 #25 A): along each climb's walk (s = yd from the landing), on the ramp proper
-    // (climb 1 to s 110, climb 2 to s 172: the summit room begins there), spaced 14-20 yd, never inside the narrow
-    // stretches (climb 1 s 33-45, climb 2 s 95-107 and the corner at s 70-72). Each storm drifts on the chord across
-    // the ramp at its station: `bearing` is the chord's direction from the walk point (radians), `leftYd` the mesh
-    // floor that way and `rightYd` the other way; `widthYd` the narrowest real width within +-3 yd (the lane math's
-    // W). The storms drift on these pinned chords; `.dbtest rfd longcold stations` compares each with a live wall ray.
+    // (climb 1 to s 110, climb 2 to s 172: the summit room begins there), spaced 14-20 yd (climb 2's first pair 12
+    // yd: its first station moved from s 10 to s 16, clear of landing 2, section 10 #61 B; that pair's chords stay
+    // 10.6 yd apart), never inside the narrow stretches (climb 1 s 33-45, climb 2 s 95-107 and the corner at s
+    // 70-72). Each storm drifts on the chord across the ramp at its station: `bearing` is the chord's direction from
+    // the walk point (radians), `leftYd` the mesh floor that way and `rightYd` the other way; `widthYd` the narrowest
+    // real width within +-3 yd (the lane math's W). The storms drift on these pinned chords; `.dbtest rfd longcold
+    // stations` compares each with a live wall ray. Climb 2's s 16 row comes from the NAVMESH scripts' own
+    // `spiral.stations` walk (2 yd rows; its bearing from the s 10 and s 22 rows), the method of every other row.
     // ----------------------------------------------------------------------------------------------------------------
     struct Station
     {
@@ -309,7 +326,7 @@ namespace TheLongCold
     } };
 
     inline constexpr std::array<Station, 10> kClimb2Stations{ {
-        {  10.f, { 2350.24f, 955.76f, 42.85f }, 0.745f, 11.0f,  9.0f, 22.0f },
+        {  16.f, { 2354.45f, 951.55f, 42.12f }, 0.830f,  6.5f,  9.5f, 15.0f },     // section 10 #61 B (was s 10)
         {  28.f, { 2364.34f, 945.08f, 41.94f }, 1.070f,  8.5f,  9.5f, 16.0f },
         {  46.f, { 2380.23f, 937.50f, 43.91f }, 1.408f,  1.0f, 13.5f, 14.5f },
         {  62.f, { 2396.17f, 937.47f, 44.04f }, 1.532f,  3.0f, 20.5f, 25.5f },

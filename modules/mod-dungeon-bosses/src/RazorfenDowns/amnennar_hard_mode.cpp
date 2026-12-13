@@ -7,13 +7,14 @@
  *   OnEngage   his health 400,000 (user ruling STAGE-D6H Q1 D; the Dire Maul set; a wipe restores the old body), the
  *              summit's numbers raised (LongColdNumbers: Death and Decay never fades, at most 3 live and at most 4
  *              drifting storms, every value and cap at least heroic).
- *   OnUpdate   LC1 the two Cast Downs on the fight's clock (40 s, 115 s) through KT-RFD's Climb: the yell, his hold and
+ *   OnUpdate   LC1 the two Cast Downs on the fight's clock (40 s, then 52 s after climb 1 ends: section 10 #55 B
+ *              refined, never mid-climb) through KT-RFD's Climb: the yell, his hold and
  *              channel (D6's Hold), 2 s, every living player cast down to the landing (pets and guardians with them,
  *              rule 110), Deepening Cold stacks (LC2, the climb's stack clock; the package ticks 1% a stack a second),
  *              the ramp's storms (LC3, one per station, wall to wall on the pinned chord, Roamers PingPong) and
  *              spectres (LC4, walking down the climb's walk, D6's SpectreNova at 10 yd); the first player back within
  *              15 yd ends his hold; the climb ends when every climber arrived, died or left (or the 90 s safety), and
- *              its ramp units go with it. A second Cast Down due while the first climb still runs cuts it (logged).
+ *              its ramp units go with it. No Cast Down starts while a climb runs (the old cut is gone).
  *              Section 7 #12 A: TheLongCold::kLandingSeesAmnennar picks whether he is untargetable while out of reach.
  *   OnClimb    R-1-C M-1: a player still on the climb (landed, not arrived) is out of D6's summit kit; ClimbAura
  *              (Deepening Cold) is excluded from D6's summit shapes.
@@ -209,10 +210,10 @@ public:
         bool const atLeast = Amnennar::NumbersAtLeast(fight.Numbers(), Amnennar::NumbersFor(true))
             && Amnennar::CapsAtLeastHeroic(fight.Numbers());
         fight.Log("longcold-engage", Acore::StringFormat("health={} base={} decay-life={} caps={}/{} "
-            "at-least-heroic={} sees={} cast-downs={}s,{}s", boss ? boss->GetMaxHealth() : 0, _baseHealth,
-            fight.Numbers().decayLifeMs, fight.Numbers().maxLiveDecays, fight.Numbers().maxDriftingStorms,
-            atLeast ? 1 : 0, _landingSees ? 1 : 0, LC::Tune::kCastDownAtMs[0] / 1000,
-            LC::Tune::kCastDownAtMs[1] / 1000));
+            "at-least-heroic={} sees={} cast-down1={}s cast-down2=climb1-end+{}s", boss ? boss->GetMaxHealth() : 0,
+            _baseHealth, fight.Numbers().decayLifeMs, fight.Numbers().maxLiveDecays,
+            fight.Numbers().maxDriftingStorms, atLeast ? 1 : 0, _landingSees ? 1 : 0, LC::Tune::kCastDown1AtMs / 1000,
+            LC::Tune::kCastDown2AfterClimb1Ms / 1000));
         fight.RefreshDescriptors();
     }
 
@@ -235,9 +236,13 @@ public:
         _storms.Update(boss, diff);
         _spectres.Update(boss, diff);
 
-        std::size_t const due = LC::CastDownDue(fight.ClockMs(), _castDowns);
-        if (due < LC::kClimbs)
-            BeginCastDown(fight, due, false);
+        // Section 10 #55 B: never while a climb runs; the second waits for climb 1's end plus the delay.
+        if (!_climb.Active())
+        {
+            std::size_t const due = LC::CastDownDue(fight.ClockMs(), _castDowns, _climb1EndMs);
+            if (due < LC::kClimbs)
+                BeginCastDown(fight, due, false);
+        }
     }
 
     // R-1-C M-1: cast down and not back at the summit (the climb's own list: landed, not arrived, not gone).
@@ -277,17 +282,21 @@ public:
     std::string Describe() const override
     {
         return Acore::StringFormat("longcold: cast-downs={} climb={} phase={} out={} storms={} spectres={} "
-            "cold-ticks={} landed={} arrived={} cut={} sees={}", _castDowns, _current < LC::kClimbs ? _current + 1 : 0,
+            "cold-ticks={} landed={} arrived={} climb1-end={} sees={}", _castDowns,
+            _current < LC::kClimbs ? _current + 1 : 0,
             _climb.Warning() ? "warning" : _climb.Climbing() ? "climbing" : "idle", _climb.OutOfReach() ? 1 : 0,
-            _storms.Size(), _spectres.Size(), _coldTicks, _landed, _arrived, _cuts, _landingSees ? 1 : 0);
+            _storms.Size(), _spectres.Size(), _coldTicks, _landed, _arrived,
+            _climb1EndMs == LC::kClimbNotEnded ? std::string("-") : Acore::StringFormat("{}s", _climb1EndMs / 1000),
+            _landingSees ? 1 : 0);
     }
 
     // ---- `.dbtest rfd longcold` -------------------------------------------------------------------------------------
 
-    // The next Cast Down now (a GM is cast down too); false when both have run.
+    // The next Cast Down now (a GM is cast down too); false when both have run or a climb still runs (section 10
+    // #55 B: never mid-climb, the GM included).
     bool ForceCastDown(AmnennarFight& fight)
     {
-        if (_castDowns >= LC::kClimbs)
+        if (_castDowns >= LC::kClimbs || _climb.Active())
             return false;
         return BeginCastDown(fight, _castDowns, true);
     }
@@ -302,14 +311,9 @@ private:
         Creature* boss = fight.Boss();
         if (!boss)
             return false;
+        // Section 10 #55 B: a climb is never cut. Both callers wait for its end; this refusal changes nothing.
         if (_climb.Active())
-        {
-            ++_cuts;
-            fight.Log("longcold-climb-cut", Acore::StringFormat("climb={} by={} landed={} arrived={}", _current + 1,
-                climb + 1, _landed, _arrived));
-            _climb.Stop(boss);
-            EndRamp(fight, "cut");
-        }
+            return false;
         _castDowns = climb + 1;
         _current = climb;
         _landed = 0;
@@ -352,6 +356,8 @@ private:
         };
         spec.onEnd = [this, bossGuid](Creature* owner, uint32 landed, uint32 arrived, bool timedOut)
         {
+            if (_current == 0)
+                _climb1EndMs = _fight->ClockMs();      // section 10 #55 B: Cast Down 2's delay counts from here
             if (_fight->Held())
             {
                 owner->RemoveAurasDueToSpell(LC::SPELL_COLD_CHANNEL);
@@ -362,10 +368,15 @@ private:
                 _current + 1, landed, arrived, timedOut ? 1 : 0, bossGuid.GetCounter()));
         };
         bool const begun = _climb.Begin(boss, std::move(spec));
-        if (!begun && fight.Held())     // a cut climb's hold with no climb to end it
+        if (!begun)
         {
-            boss->RemoveAurasDueToSpell(LC::SPELL_COLD_CHANNEL);
-            fight.Hold(false, "cast-down-refused");
+            if (climb == 0)
+                _climb1EndMs = fight.ClockMs();     // no climb 1 to wait for: the delay counts from now
+            if (fight.Held())                       // a hold with no climb to end it
+            {
+                boss->RemoveAurasDueToSpell(LC::SPELL_COLD_CHANNEL);
+                fight.Hold(false, "cast-down-refused");
+            }
         }
         fight.Log("longcold-cast-down", Acore::StringFormat("climb={} begun={} gm={} untargetable={} t={}s", climb + 1,
             begun ? 1 : 0, gm ? 1 : 0, LC::UntargetableWhileOut(_landingSees) ? 1 : 0, fight.ClockMs() / 1000));
@@ -462,7 +473,7 @@ private:
             std::max(LC::Tune::kRampNovaYd, fight.Numbers().novaYd)));
     }
 
-    // The climb's units go (its end, a cut, the encounter's end): circles canceled, storms and spectres despawned.
+    // The climb's units go (its end or the encounter's end): circles canceled, storms and spectres despawned.
     void EndRamp(AmnennarFight& fight, char const* why)
     {
         Creature* boss = fight.Boss();
@@ -548,7 +559,7 @@ private:
     uint32 _coldTicks = 0;
     uint32 _landed = 0;
     uint32 _arrived = 0;
-    uint32 _cuts = 0;
+    uint64 _climb1EndMs = LC::kClimbNotEnded;     // the fight clock at climb 1's end (section 10 #55 B)
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -605,7 +616,8 @@ namespace
         if (!package)
             return false;
         bool const ok = package->ForceCastDown(*fight);
-        handler->PSendSysMessage("The Long Cold: Cast Down {}.", ok ? "begun (2 s)" : "refused (both have run)");
+        handler->PSendSysMessage("The Long Cold: Cast Down {}.", ok ? "begun (2 s)"
+            : "refused (both have run, or a climb still runs)");
         return ok;
     }
 

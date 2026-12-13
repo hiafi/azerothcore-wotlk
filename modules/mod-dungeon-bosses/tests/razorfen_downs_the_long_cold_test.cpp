@@ -136,11 +136,20 @@ namespace
 
     void TestCastDown()
     {
-        CHECK(Tune::kCastDownAtMs[0] == 40000 && Tune::kCastDownAtMs[1] == 115000);
-        CHECK(CastDownDue(0, 0) == kClimbs && CastDownDue(39999, 0) == kClimbs);
-        CHECK(CastDownDue(40000, 0) == 0 && CastDownDue(200000, 0) == 0);
-        CHECK(CastDownDue(114999, 1) == kClimbs && CastDownDue(115000, 1) == 1);
-        CHECK(CastDownDue(999999, 2) == kClimbs);
+        // Section 10 #55 B, refined: the first at 40 s; the second 52 s after climb 1 ends, never mid-climb.
+        CHECK(Tune::kCastDown1AtMs == 40000 && Tune::kCastDown2AfterClimb1Ms == 52000);
+        CHECK(CastDownDue(0, 0, kClimbNotEnded) == kClimbs && CastDownDue(39999, 0, kClimbNotEnded) == kClimbs);
+        CHECK(CastDownDue(40000, 0, kClimbNotEnded) == 0 && CastDownDue(200000, 0, kClimbNotEnded) == 0);
+        // Climb 1 still running (or never ended): no second Cast Down at any clock (the old 115 s cut is gone).
+        CHECK(CastDownDue(115000, 1, kClimbNotEnded) == kClimbs && CastDownDue(999999, 1, kClimbNotEnded) == kClimbs);
+        // A clean climb 1 ends at 63 s (40 + 2 + 21): the second at 115 s, the spec's old mark.
+        CHECK(Tune::kCastDown1AtMs + Tune::kCastDownWarnMs + 21000 + Tune::kCastDown2AfterClimb1Ms == 115000);
+        CHECK(CastDownDue(114999, 1, 63000) == kClimbs && CastDownDue(115000, 1, 63000) == 1);
+        // A slow climb 1 (ends at 100 s): the second waits until 152 s.
+        CHECK(CastDownDue(151999, 1, 100000) == kClimbs && CastDownDue(152000, 1, 100000) == 1);
+        // The 90 s safety (ends at 132 s): 184 s.
+        CHECK(CastDownDue(183999, 1, 132000) == kClimbs && CastDownDue(184000, 1, 132000) == 1);
+        CHECK(CastDownDue(999999, 2, 63000) == kClimbs);
         RazorfenDownsKit::ClimbTuning const t = ClimbTuningFor();
         CHECK(t.warnMs == 2000 && t.firstStackMs == 5000 && t.stackEveryMs == 5000);
         CHECK(Near(t.reachYd, 15.f) && t.maxMs == Tune::kClimbMaxMs && t.maxMs > 0);
@@ -162,6 +171,9 @@ namespace
         CHECK(ColdSlowPct(1) == 2 && ColdSlowPct(10) == 20 && ColdSlowPct(50) >= 100);   // section 10 #58 B
     }
 
+    // The station spacing floor (D6H: 14 yd; section 10 #61 B's climb 2 first pair: 12 yd).
+    constexpr float kStationMinGapYd = 12.f;
+
     template <std::size_t N>
     void CheckStations(std::array<Station, N> const& stations, float rampEnd, float minPairYd, Point3 landing)
     {
@@ -172,8 +184,10 @@ namespace
             // Section 7 #25 A: the storm hugging one wall leaves at least 5.5 yd of lane.
             CHECK(LaneAtWallYd(st) >= Tune::kLaneMinYd);
             CHECK(st.s > lastS && st.s < rampEnd);
+            // 14-20 yd apart; climb 2's first pair 12 yd (section 10 #61 B moved its first station to s 16, clear of
+            // landing 2; the pair check below still holds the lane between them).
             if (i)
-                CHECK(st.s - lastS >= 14.f && st.s - lastS <= 20.f);
+                CHECK(st.s - lastS >= kStationMinGapYd && st.s - lastS <= 20.f);
             lastS = st.s;
             Chord const c = PinnedChord(st);
             float const len = Dist2(c.a, c.b);
@@ -181,10 +195,10 @@ namespace
             CHECK(len > 2.f * Tune::kRampStormRadiusYd);
             CHECK(InRampBounds(st.at));
             CHECK(InRampBounds({ c.a.x, c.a.y, st.at.z }) && InRampBounds({ c.b.x, c.b.y, st.at.z }));
-            // The drift stays clear of the climb's own landing spot (its edge 2.5 yd off at least: climb 2's first
-            // storm passes 5.4 yd from landing 2).
+            // The drift stays clear of the climb's own landing spot: its edge at least 5.5 yd off (a lane). Section
+            // 10 #61 B: climb 2's first storm, at s 16, passes 11.0 yd from landing 2 (at s 10 it was 5.4 yd).
             if (std::fabs(landing.z - st.at.z) <= 6.f)
-                CHECK(PointSegment(landing.XY(), c.a, c.b) >= Tune::kRampStormRadiusYd + 2.5f);
+                CHECK(PointSegment(landing.XY(), c.a, c.b) >= Tune::kRampStormRadiusYd + Tune::kLaneMinYd);
             // Two storms on the same level never pinch the lane between them below 5.5 yd.
             for (std::size_t j = i + 1; j < N; ++j)
                 if (std::fabs(stations[j].at.z - st.at.z) <= 6.f)
@@ -198,6 +212,16 @@ namespace
         float const pair = 2.f * Tune::kRampStormRadiusYd + Tune::kLaneMinYd;      // 10.5
         CheckStations(kClimb1Stations, kClimb1RampEndYd, pair, LandingOf(0));
         CheckStations(kClimb2Stations, kClimb2RampEndYd, pair, LandingOf(1));
+        // Section 10 #61 B: climb 2's first station at s 16 (the walk's s 16 point), the rest unchanged.
+        CHECK(Near(kClimb2Stations[0].s, 16.f) && Near(kClimb2Stations[1].s, 28.f));
+        CHECK(Near(kClimb2Stations[0].at.x, kClimb2Walk[2].at.x) && Near(kClimb2Stations[0].at.y, kClimb2Walk[2].at.y));
+        CHECK(PointSegment(LandingOf(1).XY(), PinnedChord(kClimb2Stations[0]).a, PinnedChord(kClimb2Stations[0]).b)
+            >= 10.5f);
+        // Every other pair is still 14 yd or more apart.
+        for (std::size_t i = 1; i < kClimb1Stations.size(); ++i)
+            CHECK(kClimb1Stations[i].s - kClimb1Stations[i - 1].s >= 14.f);
+        for (std::size_t i = 2; i < kClimb2Stations.size(); ++i)
+            CHECK(kClimb2Stations[i].s - kClimb2Stations[i - 1].s >= 14.f);
         CHECK(Near(Tune::kRampStormRadiusYd * 2.f, 5.f));
     }
 
@@ -321,6 +345,13 @@ namespace
         std::string const tickBody = package.substr(tick, package.find("MechanicHandle OnRampGlow", tick) - tick);
         CHECK(Has(tickBody, "_climb.Tracker().Climbing()") && !Has(tickBody, "FightPlayers()"));
         CHECK(!Has(tickBody, "fight.Track("));
+        // Section 10 #55 B: no cut. The Cast Down clock reads climb 1's end and waits while a climb runs; the old
+        // cut path is gone.
+        CHECK(!Has(package, "longcold-climb-cut") && !Has(package, "EndRamp(fight, \"cut\")"));
+        CHECK(Has(package, "LC::CastDownDue(fight.ClockMs(), _castDowns, _climb1EndMs)"));
+        CHECK(Has(package, "if (!_climb.Active())"));
+        CHECK(Has(package, "_climb1EndMs = _fight->ClockMs();"));
+        CHECK(Has(package, "if (_castDowns >= LC::kClimbs || _climb.Active())"));
         // R-1-C n-1: totems and vehicles are never moved with their owner.
         CHECK(Has(package, "!unit->IsTotem()") && Has(package, "!unit->IsVehicle()"));
         std::string const go = ReadFile(SourceDir() / "go_coldbringers_phylactery.cpp");
