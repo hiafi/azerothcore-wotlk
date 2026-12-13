@@ -726,7 +726,8 @@ class BarTableMatchesTheModule(unittest.TestCase):
                              ("dire-maul-north-shapes", "kDmnBarTags"),
                              ("wailing-caverns-shapes", "kWcBarTags"),
                              ("razorfen-kraul-shapes", "kRfkBarTags"),
-                             ("blackfathom-deeps-shapes", "kBfdBarTags")):
+                             ("blackfathom-deeps-shapes", "kBfdBarTags"),
+                             ("razorfen-downs-shapes", "kRfdBarTags")):
             self.assertEqual(set(ms.DRILL_BARS[drill]["gated"]), self.array(array), drill)
         self.assertEqual(set(ms.DRILL_BARS["blackrock-depths-shapes-2"]["group"]), self.array("kBrd2GroupTags"))
         self.assertEqual(set(ms.DRILL_BARS["scarlet-monastery-shapes"]["group"]), self.array("kSmGroupTags"))
@@ -766,9 +767,11 @@ class BarTableMatchesTheModule(unittest.TestCase):
         # Wailing Caverns WP G1-A: the phased bot's arrays (MechanicDrill.h kWc*) the same way.
         # Razorfen Kraul WP G1: the shapes drill's arrays (MechanicDrill.h kRfk*) the same way.
         # Blackfathom Deeps G1: the shapes drill's arrays (MechanicDrill.h kBfd*) the same way.
+        # Razorfen Downs G1: the shapes drill's arrays (MechanicDrill.h kRfd*) the same way.
         for drill, prefix in (("dire-maul-east-shapes", "kDme"), ("dire-maul-west-shapes", "kDmw"),
                               ("dire-maul-north-shapes", "kDmn"), ("wailing-caverns-shapes", "kWc"),
-                              ("razorfen-kraul-shapes", "kRfk"), ("blackfathom-deeps-shapes", "kBfd")):
+                              ("razorfen-kraul-shapes", "kRfk"), ("blackfathom-deeps-shapes", "kBfd"),
+                              ("razorfen-downs-shapes", "kRfd")):
             bars = ms.DRILL_BARS[drill]
             self.assertEqual(set(bars["references"]), self.array(prefix + "ReferenceTags"), drill)
             self.assertEqual(set(bars["group"]), self.array(prefix + "GroupTags"), drill)

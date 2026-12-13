@@ -702,6 +702,35 @@ DRILL_BARS: dict[str, dict] = {
                   1042: 1},
         "cycle_ms": 60000, "default_cycles": 10,
     },
+    "razorfen-downs-shapes": {
+        # Razorfen Downs G1 (HANDOFF §3.9 rows 1-8; tags in mod-boss-mechanics src/MechanicDrill.h kRfdTag*,
+        # 1050-1199): eight 60 s cycles (`--programs razorfen-downs-shapes:8 --duration 480`), one row a cycle, on flat
+        # ground (the sweep cannot stand on map 129: one instance a member). Cycle 0 the Idol's waves: 1060 Flame Spit,
+        # Zone/1061 the fat (ticks: 2), 1062 Flame Strike (Cast/1063 the Strike kick and the wave bodies 1064: group);
+        # cycle 1: 1065 the Breath, 1066 Meat Hook, 1068 Cleaver on the Chef, 1069 Putrid Belch (1067 a DPS on the
+        # Chef's body: reported); cycle 2 heroic: 1074 the spits, 1075 the Breath, Zone/1076 the fat (ticks: 2; the
+        # Patron crawls 1070, Cast/1071 Bloodlust, Cast/1072 Stoke and the Captain 1073: group); cycle 3 Tuten'kash:
+        # 1084 Pounce, 1085 Web Spray, 1090 the flood (Cast/1087 Spin and the bodies 1088: group); cycle 4 Mordresh:
+        # 1101 Fireball, 1102 Fire Nova, 1104 Bone Burst (the Flaming 1103 and Cast/1106: group); cycle 5 Glutton:
+        # 1122 Bile, Zone/1124 its pool (ticks: 2), 1125 Gore, 1126 Frost Breath, 1127 Venom Spit; cycle 6 Amnennar:
+        # 1150 and 1151 the novas, 1152 the storm's catch, Zone/1153 Death and Decay (ticks: 2; Cast/1154 Frostbolt
+        # and Cast/1155 Shadow Bolt: group); cycle 7 the Long Cold's ramp: Zone/1170 a storm (ticks: 2), 1171 and
+        # 1172 the novas. Reported: 1067, the strands 1080, 1081 and 1086 (a touch is a tug, pct=0), the bait 1082
+        # and its judge 1083, the meet 1089, the skeletons 1100, the park 1105, the corpses 1120, the park 1121, the
+        # Bile judge 1123 (a wall is allowed), the straggler leash 1173. Every tag is G1's proposal until the boss
+        # WPs register the same numbers (LESSONS rule 29). To be set on the first sweep.
+        "gated": {1060: 1, 1061: 2, 1062: 1, 1065: 1, 1066: 1, 1068: 1, 1069: 1, 1074: 1, 1075: 1, 1076: 2,
+                  1084: 1, 1085: 1, 1090: 1, 1101: 1, 1102: 1, 1104: 1, 1122: 1, 1124: 2, 1125: 1, 1126: 1, 1127: 1,
+                  1150: 1, 1151: 1, 1152: 1, 1153: 2, 1170: 2, 1171: 1, 1172: 1},
+        "reported": {1067, 1080, 1081, 1082, 1083, 1086, 1089, 1100, 1105, 1120, 1121, 1123, 1173},
+        "cross_specs": 3,
+        "references": {1060: 1, 1061: 2, 1062: 1, 1065: 1, 1066: 1, 1068: 1, 1069: 1, 1074: 1, 1075: 1, 1076: 2,
+                       1084: 1, 1085: 1, 1090: 1, 1101: 1, 1102: 1, 1104: 1, 1122: 1, 1124: 2, 1125: 1, 1126: 1,
+                       1127: 1, 1150: 1, 1151: 1, 1152: 1, 1153: 2, 1170: 2, 1171: 1, 1172: 1},
+        "group": {1063: 1, 1064: 1, 1070: 1, 1071: 1, 1072: 1, 1073: 1, 1087: 1, 1088: 1, 1103: 1, 1106: 1,
+                  1154: 1, 1155: 1},
+        "cycle_ms": 60000, "default_cycles": 8,
+    },
     "blackfathom-deeps-static": {
         # Blackfathom Deeps G1, §3.9 row 7 (Lorgus Jett's Static hold, BM-B1 F47): a descriptor program drill: one
         # aiming Drill Add (the totem) and `blackfathom-deeps-static-marks` (two DPS at 2 Marked, the tank and the
