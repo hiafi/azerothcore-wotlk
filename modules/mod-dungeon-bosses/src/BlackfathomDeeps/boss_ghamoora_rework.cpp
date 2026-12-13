@@ -452,7 +452,10 @@ private:
                 ai->_jetEnded = true;
         };
         // s7 #24 A: Lethal for the bots, inside the strict orbit band (F25); 920 the line, 921 its floor ahead.
-        spec.configureLight = [band](MechanicRef& ref) { ref.Lethal().Within(band).Tag(TAG_SPOUT); };
+        // BFD CLEAR2 (2026-12-13) bug 1: ExactFacing, the bots see the jet at its facing alone. The +-15 deg facing
+        // fan left a bot in the line no way out (every exit read deeper in a side pose); the jet turns at a fixed
+        // rate and its future is already the look-ahead below.
+        spec.configureLight = [band](MechanicRef& ref) { ref.Lethal().ExactFacing().Within(band).Tag(TAG_SPOUT); };
         spec.configureLookAhead = [band](MechanicRef& ref) { ref.Lethal().Within(band).Tag(TAG_SPOUT_FLOOR); };
         spec.dungeon = kLogDungeon;
         spec.boss = kKey;

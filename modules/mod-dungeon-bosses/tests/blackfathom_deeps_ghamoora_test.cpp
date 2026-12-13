@@ -287,7 +287,9 @@ namespace
         CHECK(Count(text, "me->SetControlled(true, UNIT_STATE_ROOT);") == 1);
         CHECK(Count(text, "me->SetControlled(false, UNIT_STATE_ROOT);") == 2);     // the jet's end and Cleanup
         // s7 #24 A and F25: the jet and its floor Lethal inside the strict band, each with its tag.
-        CHECK(Count(text, "ref.Lethal().Within(band).Tag(TAG_SPOUT); };") == 1);
+        // BFD CLEAR2 (2026-12-13) bug 1: the jet ExactFacing (no +-15 deg fan in the bot view).
+        CHECK(Count(text, "ref.Lethal().ExactFacing().Within(band).Tag(TAG_SPOUT); };") == 1);
+        CHECK(Count(text, "ExactFacing()") == 1);                   // the light only, not its look-ahead
         CHECK(Count(text, "ref.Lethal().Within(band).Tag(TAG_SPOUT_FLOOR); };") == 1);
         CHECK(Count(text, ".Strict();") == 1);
         CHECK(Count(text, "spec.latch = Ms(Tune::kJetMs);") == 1);
