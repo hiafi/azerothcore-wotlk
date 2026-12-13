@@ -25,8 +25,9 @@
  *       back to twelve, at most four; heroic the replacements plus two (no cap in the design; ceiling 30, logged).
  *   Bots: the registry's shapes; the interrupt list holds Fireball (normal 1, heroic 2); kill order the Flaming
  *       Skeletons (Who::Dps), then him; normal every unlit skeleton is ignored; heroic the ranged cull the cluster his
- *       next Nova picks (TargetEntry::ForUnit, Who::Ranged) and the rest of the unlit are ignored; heroic the tank
- *       parks every lit skeleton on the park spot farthest from the unlit (Park(lit), tanks only, tag 1105, F44).
+ *       next Nova picks (TargetEntry::ForUnit, Who::Ranged, below the Flaming) and the rest of the unlit are
+ *       ignored; heroic the tank parks every lit skeleton on the park spot farthest from the unlit (Park(lit), tanks
+ *       only, tag 1105, F44).
  *
  * He steps from his mound to the fight spot at the foot at the pull (kMordreshFoot). Every firing logs one INFO line
  * "razorfen-downs-build mordresh <mechanic> hp=<pct> t=<s> ..."; `.dbtest rfd mordresh info|state|fireball|nova|
@@ -749,7 +750,8 @@ struct boss_mordresh_fire_eye_rework : public BossAI
     }
 
     // The bots: Fireball is the kick (normal a reward, heroic expected); the Flaming Skeletons die first; normal the
-    // unlit are left alone; heroic the ranged cull the cluster his next Nova picks and leave the rest.
+    // unlit are left alone; heroic the ranged cull the cluster his next Nova picks (after the Flaming) and leave the
+    // rest.
     void Describe()
     {
         _descDirty = false;
@@ -768,7 +770,8 @@ struct boss_mordresh_fire_eye_rework : public BossAI
                 auto const it = _members.find(s->GetGUID());
                 bool const cull = next && it != _members.end() && it->second.cluster == int32(*next);
                 if (cull)
-                    d.targets.push_back(BossMechanics::TargetEntry::ForUnit(s->GetGUID().GetRawValue(), int8(4),
+                    // Priority 2, below the Flaming Skeletons' 3: they die first for everyone (user #29 B).
+                    d.targets.push_back(BossMechanics::TargetEntry::ForUnit(s->GetGUID().GetRawValue(), int8(2),
                         BossMechanics::Who::Ranged));
                 else
                     d.ignores.push_back(BossMechanics::IgnoreEntry::ForUnit(s->GetGUID().GetRawValue()));
