@@ -28,6 +28,13 @@
  *                        The WP puts the aura on the target at the emote and takes it off at the hit.
  *   P9  Climb            KT-RFD's (RazorfenDownsClimb.h): The Long Cold's Cast Down.
  *
+ * P1 wiring note (a cast bar with a kick; every boss but Glutton): no helper here. Hold one DungeonKit::BarLatch per
+ * caster (src/Kit/DungeonKitBarLatch.h, its header shows the four call sites: Check every tick before the gate, Busy
+ * before any other cast, OnSpellCast / OnSpellFailed from the AI hooks, Cancel on evade, Reset at death) and put
+ * one BossMechanics::InterruptEntry(casterEntry, spellId, priority) per kickable bar in the boss's descriptor
+ * (d.interrupts), so bots kick it. Only a cast worth stopping gets an entry (user rule); the RFK Halmgar and Charlga
+ * files are the precedent.
+ *
  * Lambdas kept by these helpers capture guids only, never a Unit*.
  */
 
