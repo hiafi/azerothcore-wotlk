@@ -1,9 +1,10 @@
 // Host tests for JargbaLogic.h (D2): the slice, the slot and the health (S0's stub checks); the spell ids and the drill
-// tags (G1's row 3 numbers); the kit a role gets; Break the Hold's ledger (F26: damage plus healing, heroic healing at
-// half, the s10 R1 900 / 21,500 thresholds and the bots' break times); the shared wounds, their per-hold cap and the
-// tank's exclusion (R-1-A Q1 B); Reclaim's rule 88 default (skip); the bodies a Dominate Mind takes; the normal hold's
-// end; the Mending cap; the kit cadence; the heroic fifth body; and the boss file's source pins (W15 SummonSet, rule 86
-// latch per tick on both AIs, NoAssist in the body AI, the heal hook, the descriptor with the Mending kick window).
+// tags (G1's row 3 numbers); the kit a role gets; Break the Hold's ledger (F26: damage plus healing, healing in
+// full since R2 A, the s10 R1 900 / 21,500 thresholds and the bots' break times); the shared wounds, their per-hold
+// cap, the tank's exclusion (R-1-A Q1 B) and no splash (R1 A); Reclaim's rule 88 default (skip); the bodies a
+// Dominate Mind takes; the normal hold's end; the Mending cap; the kit cadence; the heroic fifth body; and the boss
+// file's source pins (W15 SummonSet, rule 86 latch per tick on both AIs, NoAssist in the body AI, the heal hook,
+// the descriptor with the Mending kick window).
 #include "../src/RazorfenKraul/JargbaLogic.h"
 #include "check.h"
 #include <cmath>
@@ -140,15 +141,16 @@ namespace
         CHECK(l.Credit(false) == 899 && !l.Broken(false));
         l.AddHealing(1);
         CHECK(l.Broken(false));
-        // heroic: healing at half
+        // heroic: healing in full (R2 A, CLEAR1; was half)
+        CHECK(Tune::kHealWeightPct(false) == 100 && Tune::kHealWeightPct(true) == 100);
         HoldLedger h;
-        h.AddHealing(43000);
+        h.AddHealing(21500);
         CHECK(h.Credit(true) == 21500 && h.Broken(true));
         HoldLedger h2;
         h2.AddDamage(10000);
-        h2.AddHealing(22998);
+        h2.AddHealing(11499);
         CHECK(h2.Credit(true) == 21499 && !h2.Broken(true));
-        CHECK(h2.Credit(false) == 32998);
+        CHECK(h2.Credit(false) == 21499);
         // Rule 20 (s10 R1 A), the bots' speed doubled by Out of Body. Normal: a DPS spirit at 30-60 DPS (60-120
         // doubled, mid 90) breaks in about 10 s, inside the 15 s hold; the weakest (60 doubled) needs the whole 15 s.
         auto secondsToBreak = [](std::uint32_t perSecond, bool heroic)
@@ -172,12 +174,12 @@ namespace
         CHECK(secondsToBreak(1200, true) * 1000 <= Tune::kDominateEveryMs(true));
         CHECK(secondsToBreak(1400, true) == 16);
         CHECK(secondsToBreak(1000, true) == 22);
-        // a healer spirit (half credit): 2,400 effective healing a second doubled (1,200 credit) matches a DPS spirit
+        // a healer spirit (full credit since R2 A): 1,200 effective healing a second doubled matches a DPS spirit
         HoldLedger healer;
         std::uint32_t hs = 0;
         while (!healer.Broken(true) && hs < 1000)
         {
-            healer.AddHealing(2400);
+            healer.AddHealing(1200);
             ++hs;
         }
         CHECK(hs == 18);
@@ -199,9 +201,13 @@ namespace
         CHECK(Tune::kWoundCapPct(false) == 50 && Tune::kWoundCapPct(true) == 0);
         CHECK(Tune::kWoundSharePct(false) == 50 && Tune::kWoundSharePct(true) == 100);
         // s10 R-1-A Q1 B: the tank's damage to a body never passes; everyone else's does
-        CHECK(!WoundsPass(true));
-        CHECK(WoundsPass(false));
+        CHECK(!WoundsPass(true, true));
+        CHECK(WoundsPass(false, true));
         CHECK(!Tune::kTankWoundsPass);
+        // R1 A (CLEAR1): splash from an attacker that did not choose the body never passes
+        CHECK(!WoundsPass(false, false));
+        CHECK(!WoundsPass(true, false));
+        CHECK(!Tune::kSplashWoundsPass);
     }
 
     void TestBodiesAndHolds()

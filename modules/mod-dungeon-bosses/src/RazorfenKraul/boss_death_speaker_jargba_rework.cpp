@@ -20,7 +20,7 @@
  *   - Shared wounds: half of the body's damage taken goes to its owner, capped at 50% of the reference row a hold
  *     (heroic all of it, no cap); the tank's damage never passes (s10 R-1-A Q1 B).
  *   - Break the Hold (F26, the ledger is this file's): the spirit's damage to him plus its effective healing on
- *     players since the hold began (heroic healing at half; the heal side through the UnitScript below) reaches 900
+ *     players since the hold began (healing in full, R2 A; the heal side through the UnitScript below) reaches 900
  *     (heroic 21,500; s10 R1 A, RF-1 Q1 A): "No! Be still!", he reels (+25% damage taken, 5 s), the body collapses
  *     and lies 6 s for Reclaim (an owner-only Soak; the owner within reach takes Whole Again, 10 s). A normal hold
  *     not broken ends at 15 s with nothing; heroic holds never end.
@@ -396,7 +396,11 @@ struct boss_death_speaker_jargba_rework : public BossAI, public JargbaHost
         if (!h || h->state != HoldState::Active || !damage)
             return;
         Player* from = attacker ? attacker->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;
-        if (!WoundsPass(from && BossMechanics::GetRoleProvider().Get(me, from) == BossMechanics::Role::Tank))
+        // R1 A: a chosen hit only (the attacker's victim, or a player's selected target, is the body; a pet reads its
+        // own victim), never splash aimed at Jargba.
+        bool const chose = attacker && (attacker->GetVictim() == body ||
+            (attacker->IsPlayer() && attacker->ToPlayer()->GetTarget() == body->GetGUID()));
+        if (!WoundsPass(from && BossMechanics::GetRoleProvider().Get(me, from) == BossMechanics::Role::Tank, chose))
             return;
         uint32 const share = WoundShare(damage, _heroic, h->woundsPassed, h->woundCap);
         h->woundsPassed += share;
