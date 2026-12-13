@@ -170,6 +170,21 @@ namespace
         CHECK(Tune::kLookAheadMs >= 1500 && Tune::kLookAheadStepMs <= Tune::kLookAheadMs);     // rule 103
         CHECK(Tune::kWindupMs >= Tune::kWarnFloorMs);                                          // rule 7
         CHECK(Tune::kBandInnerYd == 5.f && Tune::kBandOuterYd == 17.8f);
+        // BFD CLEAR2 (2026-12-13) bug 2: normal's bots orbit within 11 yd; heroic keeps the full band (F28's drop).
+        CHECK(Tune::kOrbitOuterYd == 11.f);
+        CHECK(Tune::kBandInnerYd < Tune::kOrbitOuterYd && Tune::kOrbitOuterYd < Tune::kBandOuterYd);
+        CHECK(OrbitOuterYd(false) == Tune::kOrbitOuterYd && OrbitOuterYd(true) == Tune::kBandOuterYd);
+        {
+            // At the orbit's edge one 500 ms look-ahead step moves the end line less than the 2.75 yd a bot waits
+            // outside it (half width 2 + margin 0.75), and the jet's edge runs well under a bot's 7 yd/s.
+            float const radPerS = Tune::kJetDegPerSec * DungeonKit::kPi / 180.f;
+            float const stepYd = Tune::kOrbitOuterYd * radPerS * float(Tune::kLookAheadStepMs) / 1000.f;
+            CHECK(stepYd < Tune::kJetWidthYd * 0.5f + 0.75f);
+            CHECK(Tune::kOrbitOuterYd * radPerS <= 4.5f);
+            // The full band's edge fails both: why the bots no longer orbit there.
+            float const fullStepYd = Tune::kBandOuterYd * radPerS * float(Tune::kLookAheadStepMs) / 1000.f;
+            CHECK(fullStepYd > Tune::kJetWidthYd * 0.5f + 0.75f);
+        }
         CHECK(Tune::kShellRadiusYd <= Tune::kBandInnerYd);          // the shell never reaches into the band
         CHECK(Near(Tune::kShellPct(false), 10.f) && Near(Tune::kShellPct(true), 25.f));
         CHECK(Near(Tune::kSprayPct(false), 3.f) && Near(Tune::kSprayPct(true), 5.f));
@@ -287,9 +302,16 @@ namespace
         CHECK(Count(text, "me->SetControlled(true, UNIT_STATE_ROOT);") == 1);
         CHECK(Count(text, "me->SetControlled(false, UNIT_STATE_ROOT);") == 2);     // the jet's end and Cleanup
         // s7 #24 A and F25: the jet and its floor Lethal inside the strict band, each with its tag.
-        CHECK(Count(text, "ref.Lethal().Within(band).Tag(TAG_SPOUT); };") == 1);
+        // BFD CLEAR2 (2026-12-13) bug 1: the jet ExactFacing (no +-15 deg fan in the bot view).
+        CHECK(Count(text, "ref.Lethal().ExactFacing().Within(band).Tag(TAG_SPOUT); };") == 1);
+        CHECK(Count(text, "ExactFacing()") == 1);                   // the light only, not its look-ahead
         CHECK(Count(text, "ref.Lethal().Within(band).Tag(TAG_SPOUT_FLOOR); };") == 1);
-        CHECK(Count(text, ".Strict();") == 1);
+        // BFD CLEAR2 (2026-12-13) bug 2: the bots' band (normal 11 yd) and the heroic carrier's 17.8 yd drop band.
+        CHECK(Count(text, ".Strict();") == 2);
+        CHECK(Count(text, "OrbitOuterYd(heroic)") == 1);
+        CHECK(Count(text, "Band(_heroic)") == 3);                  // the Shell, the jet and its floor, the geysers
+        CHECK(Count(text, "Edge().Within(DropBand())") == 1);
+        CHECK(Count(text, "Band()") == Count(text, "DropBand()"));  // no orbit band left without its mode
         CHECK(Count(text, "spec.latch = Ms(Tune::kJetMs);") == 1);
         CHECK(Count(text, "spec.drawLookAhead = true;") == 1);
         // Rule 86: the bar through the latch, checked every tick.

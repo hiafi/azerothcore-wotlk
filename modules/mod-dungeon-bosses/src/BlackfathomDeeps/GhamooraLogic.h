@@ -176,6 +176,11 @@ namespace Ghamoora
         // The orbit band (NAVMESH 5.2): bots orbit 5-17.8 yd from the center while the jet turns (F25)
         inline constexpr float kBandInnerYd = 5.f;
         inline constexpr float kBandOuterYd = 17.8f;
+        // BFD CLEAR2 (2026-12-13) bug 2: where normal's bots are told to orbit (the strict band's outer edge for the
+        // Shell and the jet with its look-ahead). At 17.8 yd the jet's edge moves 7 yd/s, a bot's run, and each 500 ms
+        // look-ahead step jumps 3.5 yd, past the 2.75 yd a bot waits outside the end line, into a lethal pocket. At
+        // 11 yd: 4.3 yd/s and 2.2 yd. Bot spots only; the jet, its hits and heroic keep kBandOuterYd.
+        inline constexpr float kOrbitOuterYd = 11.f;
         inline constexpr float kIslandYd = 25.f;                   // the island's floor (100% floor within 30 yd)
         inline constexpr float kIslandZMin = -56.f;
         inline constexpr float kIslandZMax = -50.f;
@@ -262,6 +267,13 @@ namespace Ghamoora
     constexpr int SpoutDirection(std::uint32_t index)
     {
         return index % 2 == 0 ? 1 : -1;
+    }
+
+    // BFD CLEAR2 (2026-12-13) bug 2: the bots' strict orbit band's outer radius. Heroic keeps the full band: its jet
+    // carriers drop at the band's outer edge (F28), which a narrower band would forbid them.
+    constexpr float OrbitOuterYd(bool heroic)
+    {
+        return heroic ? Tune::kBandOuterYd : Tune::kOrbitOuterYd;
     }
 
     // The time from a Spout's start to its jet's end.

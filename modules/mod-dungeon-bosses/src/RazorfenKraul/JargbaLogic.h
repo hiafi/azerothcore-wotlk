@@ -3,7 +3,7 @@
  * headers). The spell ids of kSpellsJargba (220490-220549), the Stolen Body (301882), the registry tags (drill row 3,
  * block 770-779, HANDOFF s3.9; the numbers are G1's in BM MechanicDrill.h kRfkTagJb*), the bar ids, the texts, the
  * tuning (`namespace Tune`, rule 24) and the rules tests/razorfen_kraul_jargba_test.cpp pins: the kit a role gets, the
- * Break the Hold ledger (F26: the spirit's damage to him plus its healing, heroic healing at half), the shared wounds
+ * Break the Hold ledger (F26: the spirit's damage to him plus its healing, in full since R2 A), the shared wounds
  * and their per-hold cap, the bodies a Dominate Mind takes, the normal hold's end, the Mending cap, the kit cadence and
  * the heroic fifth body.
  *
@@ -145,6 +145,15 @@ namespace RazorfenKraulJargba
         return melee ? Kit::Fury : Kit::Aim;
     }
 
+    // The tank's body pickup (CLEAR1 2026-12-12, DIAG-JARGBA Q2): the tank takes a body only while it is not already
+    // on Jargba's victim. Once a body attacks the tank (every body is armed on his victim), the tank goes back to
+    // Jargba, so a held tank's spirit damages him and can break its hold, instead of hitting its own Might body for
+    // nothing (bodies take no break credit) until the hold runs out.
+    constexpr bool TankPicksUpBody(bool bodyOnTank)
+    {
+        return !bodyOnTank;
+    }
+
     constexpr char const* KitName(Kit kit)
     {
         switch (kit)
@@ -211,14 +220,21 @@ namespace RazorfenKraulJargba
         inline constexpr NH<std::uint32_t> kWoundSharePct{ 50, 100 };
         inline constexpr NH<std::uint32_t> kWoundCapPct{ 50, 0 };
         inline constexpr bool kTankWoundsPass = false;
+        // R1 A (user 2026-12-12, CLEAR1 DIAG-JARGBA Q1): only an attacker who chose the body (its victim or selected
+        // target) passes wounds. Splash aimed at Jargba (AoE, cleaves) does not: the bodies stand beside him and BM has
+        // no AoE hold near an ignored unit, so splash killed owners. Heroic stays 100%, uncapped, for chosen hits.
+        inline constexpr bool kSplashWoundsPass = false;
 
-        // Break the Hold: the spirit's damage to him plus its healing since the hold began (heroic healing at half).
+        // Break the Hold: the spirit's damage to him plus its healing since the hold began (R2 A: healing in full).
         // s10 R1 A (rule 20, the bots' speed): a bot spirit breaks in about 10 s on normal (doubled bot DPS 60-120,
         // mid 90: 900). Heroic, s10 RF-1 Q1 A (about 600 per DPS bot, 1,200 doubled): 21,500 (5% of the heroic 430,000,
         // s7 #4 A's number) breaks in about 18 s (17.9). Normal was 1,400 (s7 #4 A); heroic was 8,400 in F-1c.
         inline constexpr NH<std::uint32_t> kBreakAt{ 900, 21500 };
         static_assert(kBreakAt.heroic * 20 == RazorfenKraulRework::Health::kJargba.heroic, "heroic break: 5% of him");
-        inline constexpr NH<std::uint32_t> kHealWeightPct{ 100, 50 };
+        // R2 A (user 2026-12-12, CLEAR1 DIAG-JARGBA Q4): heroic healing counts in full, as on normal (was 50). The
+        // ledger reads effective healing only, capped by what the party is missing, so at half a held healer never
+        // reached 21,500 (34 s held in tr-20261212-223519-4).
+        inline constexpr NH<std::uint32_t> kHealWeightPct{ 100, 100 };
         inline constexpr std::uint32_t kReelPct = 25;
         inline constexpr std::uint32_t kReelMs = 5000;
 
@@ -298,7 +314,7 @@ namespace RazorfenKraulJargba
         constexpr void AddDamage(std::uint32_t amount) { damage += amount; }
         constexpr void AddHealing(std::uint32_t amount) { healing += amount; }
 
-        // Healing counts at kHealWeightPct (heroic half).
+        // Healing counts at kHealWeightPct (in full on both, R2 A).
         constexpr std::uint64_t Credit(bool heroic) const
         {
             return damage + healing * Tune::kHealWeightPct(heroic) / 100;
@@ -319,10 +335,11 @@ namespace RazorfenKraulJargba
         return std::uint32_t(std::min<std::uint64_t>(share, capAmount - passed));
     }
 
-    // Shared wounds from one hit on a body: none from the tank (s10 R-1-A Q1 B).
-    constexpr bool WoundsPass(bool attackerIsTank)
+    // Shared wounds from one hit on a body: none from the tank (s10 R-1-A Q1 B), none from splash by an attacker that
+    // did not choose the body (R1 A).
+    constexpr bool WoundsPass(bool attackerIsTank, bool attackerChoseBody)
     {
-        return !attackerIsTank || Tune::kTankWoundsPass;
+        return (!attackerIsTank || Tune::kTankWoundsPass) && (attackerChoseBody || Tune::kSplashWoundsPass);
     }
 
     // Rule 88: does the owner's bot walk into a Reclaim Soak that lies in a hazard? Clean floor: always; in a hazard:
