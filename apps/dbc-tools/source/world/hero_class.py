@@ -123,6 +123,7 @@ _ALL_PROFICIENCY_SKILLS = (
     (413, 128),  # Mail
     (293, 128),  # Plate Mail
     (433, 128),  # Shield
+    (118, 146),  # Dual Wield (28A; Flags 146 like the stock rows, MinLevel 0 where the Shaman row says 40)
 )
 for _offset, (_skill, _flags) in enumerate(_ALL_PROFICIENCY_SKILLS, start=len(_OUTFIT_WEAPON_SKILLS)):
     skill_race_class_info(2000 + _offset, skill=_skill, class_mask=HERO_MASK, flags=_flags)
@@ -163,6 +164,7 @@ _HERO_SKILL_LINE_ABILITIES = {
     4997: 103 | HERO_MASK,     # Mail 8737
     4141: 35 | HERO_MASK,      # Plate Mail 750
     5006: 67 | HERO_MASK,      # Shield 9116
+    610: 109 | HERO_MASK,      # Dual Wield 674 (28A)
     # The ranged attacks those skills teach: Shoot (wand) 5019 with the Wands skill, and the Warrior's and Rogue's
     # Shoot 3018 with Bows, Guns and Crossbows (learned on skill value). Throw 2764 has ClassMask 0 already.
     2935: 400 | HERO_MASK,     # Shoot 5019 (Wands)

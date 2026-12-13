@@ -23,8 +23,8 @@
 // The same script grants Plate (Warrior, Paladin) and Mail (Hunter, Shaman) from level 1 instead of level 40, from an
 // explicit list so no other armor skill is granted. The equip check is skill-only and ignores the
 // SkillRaceClassInfo MinLevel, and the level-40 trainer rows are removed in dbc-tools (dungeon-prereqs S1).
-// The Classless Hero (class 10, decision 6A) gets every armor type and shields from that list, and every weapon from
-// its SkillRaceClassInfo rows (apps/dbc-tools/source/world/hero_class.py).
+// The Classless Hero (class 10, decision 6A) gets every armor type, shields and Dual Wield (28A) from that list, and
+// every weapon from its SkillRaceClassInfo rows (apps/dbc-tools/source/world/hero_class.py).
 
 #include "DBCStores.h"
 #include "HeroMechanics.h"
@@ -41,6 +41,7 @@ namespace
         SPELL_MAIL_PROFICIENCY       = 8737,
         SPELL_LEATHER_PROFICIENCY    = 9077,
         SPELL_SHIELD_PROFICIENCY     = 9116,
+        SPELL_DUAL_WIELD             = 674,
     };
 
     struct ArmorGrant
@@ -60,6 +61,7 @@ namespace
         { Hero::CLASS_HERO, SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
         { Hero::CLASS_HERO, SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
         { Hero::CLASS_HERO, SKILL_SHIELD,     SPELL_SHIELD_PROFICIENCY     },
+        { Hero::CLASS_HERO, SKILL_DUAL_WIELD, SPELL_DUAL_WIELD             },
     };
 
     struct WeaponProficiency
