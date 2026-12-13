@@ -1,6 +1,6 @@
 /*
  * mod-dungeon-bosses, Razorfen Downs D4: Glutton (8567), slot SLOT_GLUTTON (2), the abomination in the lowest hall
- * (guid 87242). Normal at 37 (124,000), heroic (205,000, H's heroic copy). Build spec:
+ * (guid 87242). Normal at 37 (124,000), heroic (160,000, H's heroic copy). Build spec:
  * docs/dungeons/razorfen-downs-rework.md "Glutton" (S:602-745, Build spec 719-745), rulings 18-20; HANDOFF s3.5 D4,
  * rules 116 and 117, s3.6, s3.9 row 6, s7 #11 A, #18 A, #19 A, #24 B, #32 A, #34 A, s10. Bound by apps/dbc-tools
  * source/npcs/razorfen_downs/glutton.py (S0's binding, his spells, the five corpses 301982-301986 and the Bile stalker

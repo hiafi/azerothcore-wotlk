@@ -322,14 +322,16 @@ namespace
 
     void TestTimeline()
     {
-        // Rule 20 (HANDOFF s3.6): 600 a DPS bot, group 2,220, about 1,776 effective; heroic 205,000 and seven corpses.
+        // Rule 20 (HANDOFF s3.6): 600 a DPS bot, group 2,220, about 1,776 effective; heroic 160,000 (user 2026-12-13,
+        // was 205,000) and seven corpses.
         Timeline const h = Simulate(true, double(Tune::kHealth.heroic), 1776.0, 7);
         std::printf("razorfen_downs_glutton_test: heroic %u at 1776: kill %u ms, feeds %u, meals %u, bites %u, "
             "VERY hungry at %u ms\n", Tune::kHealth.heroic, h.killMs, h.feeds, h.meals, h.bites, h.veryHungryMs);
         CHECK(h.killMs > 0);
         CHECK(h.meals <= 7 && h.feeds == h.meals + h.bites);
-        // Pinned (designer question 1: the spec's "about 115 s" is not met at 205,000; the heal loop below 20%).
-        CHECK(h.killMs >= 180000 && h.killMs <= 190000 && h.meals == 7 && h.bites == 5);
+        // Pinned (designer question 1, ruled D by the user 2026-12-13: 160,000 kills in about 122 s, the seven meals
+        // heal 5% each and the group is done before any bite; at 205,000 it was 184.7 s and five bites).
+        CHECK(h.killMs >= 118000 && h.killMs <= 125000 && h.meals == 7 && h.bites == 0);
         Timeline const n = Simulate(false, double(Tune::kHealth.normal), 831.0, 5);
         std::printf("razorfen_downs_glutton_test: normal %u at 831: kill %u ms, feeds %u, meals %u, bites %u, "
             "VERY hungry at %u ms\n", Tune::kHealth.normal, n.killMs, n.feeds, n.meals, n.bites, n.veryHungryMs);

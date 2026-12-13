@@ -168,6 +168,9 @@ ZG_ENCOUNTERS = frozenset({788})
 # Blackfathom Deeps' two declared rows (source/world/dungeons/blackfathom_deeps.py: 1170 Baron Aquanis's new row, 224
 # Old Serra'kis's OrderIndex repoint; lib/test_blackfathom_deeps_heroic.py owns them)
 BFD_ENCOUNTERS = frozenset({224, 1170})
+# Razorfen Downs' declared row (source/world/dungeons/razorfen_downs.py: 1179 the Idol's new normal row; lib/
+# test_razorfen_downs_heroic.py owns it) and its five heroic copies 1180-1184 (Difficulty 1 rows, never counted here)
+RFD_ENCOUNTERS = frozenset({1179})
 ZF_CREDIT_SPELLS = frozenset({213840, 213841})
 
 
@@ -224,7 +227,7 @@ class DeclarationTest(unittest.TestCase):
         # the dungeons package also holds Zul'Farrak's repoints of its stock rows 593-600 (no map on a repoint)
         decls = {d["id"]: d for d in self.reg.encounter_declarations
                  if d["id"] not in ZF_STOCK_ENCOUNTERS | GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS
-                 | BFD_ENCOUNTERS}
+                 | BFD_ENCOUNTERS | RFD_ENCOUNTERS}
         self.assertEqual(sorted(decls), [449, *range(1074, 1081)])
         self.assertEqual({i: (decls[i]["order_index"], decls[i]["bit"], decls[i]["name"]) for i in range(1074, 1081)}, {
             1074: (250, 7, "Ironspine"), 1075: (500, 8, "Azshir the Sleepless and the Fallen Champion"),
@@ -531,10 +534,11 @@ class ExpansionTest(unittest.TestCase):
                     cls.dsl[key] = cls.dsl.get(key, []) + list(getattr(kit, key))
             # only Scarlet Monastery's heroic is expanded here (the other dungeons have their own tests)
             cls.dsl["dungeons"] = [e if e["map_id"] == 189 else dict(e, heroic=None) for e in cls.dsl["dungeons"]]
-            # Gnomeregan's, Uldaman's and Blackfathom Deeps' rows (credit creatures not loaded here) belong to their own
-            # heroic tests
+            # Gnomeregan's, Uldaman's, Blackfathom Deeps' and Razorfen Downs' rows (credit creatures not loaded here)
+            # belong to their own heroic tests
             cls.dsl["encounter_declarations"] = [d for d in cls.dsl["encounter_declarations"] if d["id"] not in
-                                                 GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS | BFD_ENCOUNTERS]
+                                                 GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS | BFD_ENCOUNTERS
+                                                 | RFD_ENCOUNTERS]
             cls.index = spell_tables.load_spell_table_index()
             cls.encounters = dungeon_encounters.expand(cls.dsl, lambda: dungeon_encounters.load_inputs(
                 cls.index, {*existing, *(int(r["entry"]) for r in cls.dsl.get("creature_templates", []))},

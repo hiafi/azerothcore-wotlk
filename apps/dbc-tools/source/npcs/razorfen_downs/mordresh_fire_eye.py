@@ -7,7 +7,8 @@ MordreshLogic.h names the same ids; the texts are the core SQL rev rev_mordresh_
 - 7357 Mordresh Fire Eye: WP-S0's binding below (boss_binding: the boss script, SmartAI off (the S0 rev drops the stock
   rows), the s3.6 normal HealthModifier, immunity 1977, INSTANCE_BIND with both assist flags, detection 12): mage 37
   base 970 x 90.722 = 88,001; the stock DamageModifier, level and faction 152 stay. One creature_template_columns call
-  per entry (never declare it twice). His heroic 220,000 is WP-H's override (source/world/dungeons/razorfen_downs.py).
+  per entry (never declare it twice). His heroic 150,000 (user 2026-12-13) is WP-H's override
+  (source/world/dungeons/razorfen_downs.py).
 - 301979 Faithful Skeleton: the flock's unlit skeleton. Stands still and never fights (its script); 1,000 health
   (warrior 37 base 1,336 x 0.749), level 37, undead, the Splinterbone look. KillCredit1 7343 (Den of Evil's
   Splinterbone Skeleton, s7 #40 A). No XP (a Rise every 30 s would otherwise be a farm).

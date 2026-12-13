@@ -144,8 +144,15 @@ BELNISTRASZ_GOSSIP_MENU = 5300066
 
 # The heroic entries the first write run mints for the build's units (WP-H's prediction:
 # source/world/dungeons/razorfen_downs.py, the kit part; predictions until the write run mints the lock lines;
-# never move one once shipped). Empty until H fills it.
-HEROIC_PREDICTED: dict[int, int] = {}
+# never move one once shipped). The same numbers as `_HEROIC_ID` there (lib/test_razorfen_downs_heroic.py pins them).
+HEROIC_PREDICTED: dict[int, int] = {
+    301970: 310871,
+    301971: 310872,
+    301972: 310873,
+    301973: 310874,
+    301979: 310875,
+    301980: 310876,
+}
 
 
 def heroic_entry(entry: int) -> int:

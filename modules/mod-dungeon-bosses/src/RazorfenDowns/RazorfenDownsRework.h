@@ -566,8 +566,8 @@ namespace RazorfenDownsRework
     namespace Health
     {
         NH<std::uint32_t> constexpr kTutenkash{ 100000, 180000 };   // 74.851 on warrior 37
-        NH<std::uint32_t> constexpr kMordresh{ 88000, 220000 };     // 90.722 on mage 37
-        NH<std::uint32_t> constexpr kGlutton{ 124000, 205000 };     // 92.815 on warrior 37
+        NH<std::uint32_t> constexpr kMordresh{ 88000, 150000 };     // 90.722 on mage 37 (user 2026-12-13: 150,000)
+        NH<std::uint32_t> constexpr kGlutton{ 124000, 160000 };     // 92.815 on warrior 37 (user 2026-12-13: 160,000)
         NH<std::uint32_t> constexpr kAmnennar{ 144000, 205000 };    // 131.748 on paladin 37
         NH<std::uint32_t> constexpr kPlaguemaw{ 80000, 100000 };    // 59.881 on warrior 37 (the Idol's last unit)
         NH<std::uint32_t> constexpr kRagglesnout{ 80000, 275000 };  // 82.475 on mage 37
