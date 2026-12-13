@@ -301,13 +301,14 @@ razorfen_downs = dungeon(
         normal_only_creatures=_NORMAL_ONLY_CREATURES,
         overrides={
             # Bosses: RazorfenDownsRework.h Health, the heroic column (the spec's, 3.6, cut by 7 #7 A and the user's
-            # 2026-12-13 rulings), the heroic melee of decision 4 B (411 a 2.0 s swing). The boss columns come from the
+            # 2026-12-13 rulings, then x1.5 by CLEAR1 R1 A),
+            # the heroic melee of decision 4 B (411 a 2.0 s swing). The boss columns come from the
             # normal rows (module docstring).
-            7356: _boss(7356, 100_000),  # Plaguemaw the Rotting (Health::kPlaguemaw; the Idol's last unit, an extra)
-            7355: _boss(7355, 180_000),  # Tuten'kash (Health::kTutenkash)
-            7357: _boss(7357, 150_000),  # Mordresh Fire Eye (Health::kMordresh; user 2026-12-13: about 150,000)
-            8567: _boss(8567, 160_000),  # Glutton (Health::kGlutton; user 2026-12-13: 160,000)
-            7358: _boss(7358, 205_000),  # Amnennar (Health::kAmnennar; the hard mode's 400,000 by script)
+            7356: _boss(7356, 150_000),  # Plaguemaw the Rotting (Health::kPlaguemaw; the Idol's last unit, an extra)
+            7355: _boss(7355, 270_000),  # Tuten'kash (Health::kTutenkash)
+            7357: _boss(7357, 225_000),  # Mordresh Fire Eye (Health::kMordresh)
+            8567: _boss(8567, 240_000),  # Glutton (Health::kGlutton)
+            7358: _boss(7358, 310_000),  # Amnennar (Health::kAmnennar; the hard mode's 400,000 by script)
             7354: _boss(7354, 275_000),  # Ragglesnout, the 30% rare (Health::kRagglesnout)
             # Stock adds D2's scripts size at summon: the template agrees with the script (kFiendHealth, kReaverHealth).
             7349: dict(health=3_000),    # Tomb Fiend (normal 1,500; the tier's normal melee; user 2026-12-13: 3,000)

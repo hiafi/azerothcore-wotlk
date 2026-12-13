@@ -594,13 +594,15 @@ namespace RazorfenDownsRework
     // The pinned heroic bot-DPS basis (section 7 #6, LS N8): 600 per DPS bot, 3 x 600 + 0.7 x 600 = 2,220 a group.
     std::uint32_t constexpr kBotDpsBasis = 600;
 
+    // Heroic column x1.5 by CLEAR1 R1 A (user 2026-12-13): bots at item level ~65 killed each heroic boss in 35-45 s.
+    // Was Tuten'kash 180,000, Mordresh 150,000, Glutton 160,000, Amnennar 205,000, Plaguemaw 100,000.
     namespace Health
     {
-        NH<std::uint32_t> constexpr kTutenkash{ 100000, 180000 };   // 74.851 on warrior 37
-        NH<std::uint32_t> constexpr kMordresh{ 88000, 150000 };     // 90.722 on mage 37 (user 2026-12-13: 150,000)
-        NH<std::uint32_t> constexpr kGlutton{ 124000, 160000 };     // 92.815 on warrior 37 (user 2026-12-13: 160,000)
-        NH<std::uint32_t> constexpr kAmnennar{ 144000, 205000 };    // 131.748 on paladin 37
-        NH<std::uint32_t> constexpr kPlaguemaw{ 80000, 100000 };    // 59.881 on warrior 37 (the Idol's last unit)
+        NH<std::uint32_t> constexpr kTutenkash{ 100000, 270000 };   // 74.851 on warrior 37
+        NH<std::uint32_t> constexpr kMordresh{ 88000, 225000 };     // 90.722 on mage 37
+        NH<std::uint32_t> constexpr kGlutton{ 124000, 240000 };     // 92.815 on warrior 37
+        NH<std::uint32_t> constexpr kAmnennar{ 144000, 310000 };    // 131.748 on paladin 37
+        NH<std::uint32_t> constexpr kPlaguemaw{ 80000, 150000 };    // 59.881 on warrior 37 (the Idol's last unit)
         NH<std::uint32_t> constexpr kRagglesnout{ 80000, 275000 };  // 82.475 on mage 37
         // The hard mode pull (human only; user ruling STAGE-D6H Q1 D: about 400,000). TheLongCold::Tune::kHealth
         // owns the value; this mirrors it.
