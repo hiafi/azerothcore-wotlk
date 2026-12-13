@@ -24,6 +24,7 @@
 #include "Common.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
+#include "HeroMechanics.h" // Custom: Classless Hero HC3 (pools kept across shifts)
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
@@ -2158,6 +2159,8 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
                         {
                             case FORM_CAT:
                                 {
+                                    if (Hero::KeepsPoolsOnShift(target)) // Custom: Classless Hero, energy kept (24B)
+                                        break;
                                     int32 basePoints = int32(std::min(oldPower, FurorChance));
                                     target->SetPower(POWER_ENERGY, 0);
                                     target->CastCustomSpell(target, 17099, &basePoints, nullptr, nullptr, true, nullptr, this);
@@ -2269,7 +2272,8 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
                                 Rage_val += target->CalculateSpellDamage(target, spellInfo, 0) * 10;
                         }
                     }
-                    if (target->GetPower(POWER_RAGE) > Rage_val)
+                    // Custom: Classless Hero ruling 24B, a Hero keeps all its rage leaving a stance
+                    if (target->GetPower(POWER_RAGE) > Rage_val && !Hero::KeepsPoolsOnShift(target))
                         target->SetPower(POWER_RAGE, Rage_val);
                     break;
                 }

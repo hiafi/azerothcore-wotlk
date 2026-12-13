@@ -73,7 +73,8 @@ namespace Warrior
     };
 
     // D13: one table keyed on level; the level-60 bracket applies at every level until 70/80 open. GS5 S6: keyed on
-    // class too - warriors RAGE_K_60 / RAGE_M_60, every other player rage user (bears) RAGE_K_60_OTHER / _OTHER.
+    // class too - warriors RAGE_K_60 / RAGE_M_60, every other player rage user (bears) RAGE_K_60_OTHER / _OTHER. A
+    // Classless Hero takes the warriors' pair outside Bear and Dire Bear (IsClass(CLASS_WARRIOR, ABILITY)).
     RageConstants GetRageConstants(Unit const* unit);
 
     // ---- W0b: Charge in combat (D4, user 2026-10-29) ----

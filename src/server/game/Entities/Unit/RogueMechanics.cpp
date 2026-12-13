@@ -1037,6 +1037,7 @@ namespace Rogue
             return false;
 
         // The one Classless change point (PLAN 1D.14): rogues and druids (Cat Form spends energy) regenerate faster.
+        // A Classless Hero answers both pairs from its kit: a rogue energy spell or a druid form (HeroMechanics.h).
         return player->IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) ||
             player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY);
     }

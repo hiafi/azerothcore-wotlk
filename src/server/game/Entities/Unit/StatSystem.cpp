@@ -18,6 +18,7 @@
 #include "Config.h"
 #include "Creature.h"
 #include "DruidMechanics.h" // Custom: weapon scaling (Moonkin form AP)
+#include "HeroMechanics.h" // Custom: Classless Hero HC3 (Mental Quickness sheet refresh)
 #include "Pet.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -536,6 +537,8 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
             UpdateDamagePhysical(OFF_ATTACK);
         if (IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS))                      // mental quickness
             UpdateSpellDamageAndHealingBonus();
+        else if (Hero::IsHero(this)) // Custom: Classless Hero, its Mental Quickness or Sheath of Light updates the sheet
+            UpdateSpellDamageAndHealingBonus();
     }
 }
 
@@ -985,7 +988,8 @@ void Player::UpdateEnergyRegen()
 
 void Player::UpdateRuneRegen(RuneType rune)
 {
-    if (rune >= NUM_RUNE_TYPES)
+    // Custom: Classless Hero HC3 - a rune regen aura on a player without runes (any class but a Death Knight or a Hero)
+    if (rune >= NUM_RUNE_TYPES || !m_runes)
         return;
 
     uint32 cooldown = 0;

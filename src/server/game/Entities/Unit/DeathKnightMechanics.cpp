@@ -1618,7 +1618,8 @@ namespace DeathKnight
 
     void ActivateRune(Player* dk, uint8 slot)
     {
-        // m_runes is null for anyone but a Death Knight (InitRunes), and the accessors dereference it unguarded.
+        // m_runes is null unless InitRunes ran under this pair (a Death Knight or a Classless Hero), and the accessors
+        // dereference it unguarded.
         if (!dk || slot >= MAX_RUNES || !dk->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY))
             return;
 

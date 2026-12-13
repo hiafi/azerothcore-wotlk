@@ -29,6 +29,7 @@
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "Group.h"
+#include "HeroMechanics.h" // Custom: Classless Hero HC3 - the rune list gate
 #include "InstanceScript.h"
 #include "LandingMechanics.h" // Custom: HEROIC-8 B - the "land in front" marker
 #include "Log.h"
@@ -5047,7 +5048,9 @@ void Spell::SendSpellGo()
         castFlags |= CAST_FLAG_RUNE_LIST;                    // rune cooldowns list
     }
 
-    if (m_spellInfo->HasEffect(SPELL_EFFECT_ACTIVATE_RUNE))
+    // Custom: Classless Hero HC3 - no rune list for a player without runes: a non-Death Knight casting Blood Tap or
+    // Empower Rune Weapon would read its null rune state below
+    if (m_spellInfo->HasEffect(SPELL_EFFECT_ACTIVATE_RUNE) && !Hero::IsRunelessPlayer(unitCaster))
         castFlags |= CAST_FLAG_RUNE_LIST;                    // rune cooldowns list
 
     if (m_targets.HasTraj())

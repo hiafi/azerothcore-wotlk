@@ -15,11 +15,14 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: Classless Hero HC2 - pins the character creation gate (decision 2A).
+// Custom: Classless Hero HC2 - pins the character creation gate (decision 2A). HC3 - the IsClass answer table
+// (decision 8A) against a fake Hero: a set of known kits and a shapeshift form.
 
 #include "HeroMechanics.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
+#include <set>
+#include <vector>
 
 namespace
 {
@@ -53,6 +56,254 @@ TEST(HeroMechanicsTest, ClasslessOnlyCreatesHeroes)
         for (uint8 classId : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_DEATH_KNIGHT, CLASS_MAGE, CLASS_DRUID })
             EXPECT_FALSE(Hero::MayCreateCharacter(classId, true, gameMaster)) << int(classId);
     }
+}
+
+// ---- HC3: the IsClass answer table ----
+
+struct FakeHero
+{
+    std::set<Hero::Kit> kits;
+    ShapeshiftForm form = FORM_NONE;
+
+    Optional<bool> Answer(Classes playerClass, ClassContext context) const
+    {
+        return Hero::AnswerIsClass(playerClass, context, form, [this](Hero::Kit kit) { return kits.count(kit) != 0; });
+    }
+
+    // What Player::IsClass returns: the answer, or the class compare (always false for a Hero).
+    bool IsClass(Classes playerClass, ClassContext context) const
+    {
+        return Answer(playerClass, context).value_or(false);
+    }
+};
+
+FakeHero HeroInForm(ShapeshiftForm form)
+{
+    FakeHero hero;
+    hero.form = form;
+    return hero;
+}
+
+constexpr Classes ALL_CLASSES[] = { CLASS_WARRIOR, CLASS_PALADIN, CLASS_HUNTER, CLASS_ROGUE, CLASS_PRIEST,
+    CLASS_DEATH_KNIGHT, CLASS_SHAMAN, CLASS_MAGE, CLASS_WARLOCK, CLASS_DRUID };
+
+TEST(HeroMechanicsTest, EveryHeroHasRunesInEveryForm)
+{
+    for (ShapeshiftForm form : { FORM_NONE, FORM_CAT, FORM_DIREBEAR, FORM_BATTLESTANCE, FORM_SHADOW })
+        EXPECT_TRUE(HeroInForm(form).IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY)) << int(form);
+}
+
+TEST(HeroMechanicsTest, AbilityFollowsTheKnownKit)
+{
+    struct Row { Classes playerClass; Hero::Kit kit; };
+    for (Row row : { Row{ CLASS_ROGUE, Hero::Kit::Rogue }, Row{ CLASS_DRUID, Hero::Kit::DruidForm },
+                     Row{ CLASS_PRIEST, Hero::Kit::Priest }, Row{ CLASS_PALADIN, Hero::Kit::Paladin },
+                     Row{ CLASS_SHAMAN, Hero::Kit::Shaman }, Row{ CLASS_HUNTER, Hero::Kit::Hunter } })
+    {
+        EXPECT_FALSE(FakeHero{}.IsClass(row.playerClass, CLASS_CONTEXT_ABILITY)) << int(row.playerClass);
+        EXPECT_TRUE(FakeHero{ { row.kit } }.IsClass(row.playerClass, CLASS_CONTEXT_ABILITY)) << int(row.playerClass);
+    }
+
+    // A kit answers only its own class.
+    FakeHero rogue{ { Hero::Kit::Rogue } };
+    EXPECT_FALSE(rogue.IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY));
+    EXPECT_FALSE(rogue.IsClass(CLASS_PRIEST, CLASS_CONTEXT_ABILITY));
+}
+
+TEST(HeroMechanicsTest, MageAndWarlockAbilityHaveNoAnswer)
+{
+    std::set<Hero::Kit> everything = { Hero::Kit::Rogue, Hero::Kit::DruidForm, Hero::Kit::Priest, Hero::Kit::Paladin,
+        Hero::Kit::Shaman, Hero::Kit::Hunter, Hero::Kit::Moonglade, Hero::Kit::Counterattack };
+    EXPECT_FALSE(FakeHero{ everything }.Answer(CLASS_MAGE, CLASS_CONTEXT_ABILITY).has_value());
+    EXPECT_FALSE(FakeHero{ everything }.Answer(CLASS_WARLOCK, CLASS_CONTEXT_ABILITY).has_value());
+}
+
+TEST(HeroMechanicsTest, WarriorRageConstantsOutsideBear)
+{
+    for (ShapeshiftForm form : { FORM_NONE, FORM_BATTLESTANCE, FORM_DEFENSIVESTANCE, FORM_BERSERKERSTANCE, FORM_CAT })
+        EXPECT_TRUE(HeroInForm(form).IsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY)) << int(form);
+
+    EXPECT_FALSE(HeroInForm(FORM_BEAR).IsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY));
+    EXPECT_FALSE(HeroInForm(FORM_DIREBEAR).IsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY));
+}
+
+TEST(HeroMechanicsTest, ReactiveStates)
+{
+    // No combo point on a dodge (warrior), Riposte lights on a dodge (rogue, as rogue_hooks.cpp answers).
+    FakeHero hero{ { Hero::Kit::Rogue, Hero::Kit::Hunter } };
+    EXPECT_EQ(hero.Answer(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY_REACTIVE), Optional<bool>(false));
+    EXPECT_EQ(hero.Answer(CLASS_ROGUE, CLASS_CONTEXT_ABILITY_REACTIVE), Optional<bool>(false));
+
+    // A parry lights the hunter parry state only for Counterattack.
+    EXPECT_FALSE(hero.IsClass(CLASS_HUNTER, CLASS_CONTEXT_ABILITY_REACTIVE));
+    EXPECT_TRUE(FakeHero{ { Hero::Kit::Counterattack } }.IsClass(CLASS_HUNTER, CLASS_CONTEXT_ABILITY_REACTIVE));
+}
+
+// The StatSystem.cpp attack power chains take the first true branch, in this order. These are copies of
+// Player::UpdateAttackPowerAndDamage (StatSystem.cpp:367-404 at HC3): a merge that touches those lines must update
+// them, or these tests keep passing against the old order.
+char const* MeleeApBranch(FakeHero const& hero)
+{
+    if (hero.IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || hero.IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) ||
+        hero.IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
+        return "warrior";
+
+    if (hero.IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || hero.IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) ||
+        hero.IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
+        return "hunter";
+
+    if (hero.IsClass(CLASS_DRUID, CLASS_CONTEXT_STATS))
+        return "druid";
+
+    return "none";
+}
+
+char const* RangedApBranch(FakeHero const& hero)
+{
+    if (hero.IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS))
+        return "hunter";
+
+    if (hero.IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS) || hero.IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
+        return "rogue";
+
+    if (hero.IsClass(CLASS_DRUID, CLASS_CONTEXT_STATS))
+        return "druid";
+
+    return "agility";
+}
+
+TEST(HeroMechanicsTest, AttackPowerChains)
+{
+    for (ShapeshiftForm form : { FORM_NONE, FORM_BATTLESTANCE, FORM_MOONKIN, FORM_GHOSTWOLF, FORM_SHADOW })
+    {
+        EXPECT_STREQ(MeleeApBranch(HeroInForm(form)), "warrior") << int(form);
+        EXPECT_STREQ(RangedApBranch(HeroInForm(form)), "hunter") << int(form);
+    }
+
+    for (ShapeshiftForm form : { FORM_CAT, FORM_BEAR, FORM_DIREBEAR })
+    {
+        EXPECT_STREQ(MeleeApBranch(HeroInForm(form)), "druid") << int(form);
+        EXPECT_STREQ(RangedApBranch(HeroInForm(form)), "druid") << int(form);
+    }
+}
+
+TEST(HeroMechanicsTest, DruidStatsHoldsInEveryForm)
+{
+    // Player::_ApplyItemBonuses adds and removes a weapon's feral attack power under this answer.
+    for (ShapeshiftForm form : { FORM_NONE, FORM_CAT, FORM_DIREBEAR, FORM_BATTLESTANCE })
+        EXPECT_TRUE(HeroInForm(form).IsClass(CLASS_DRUID, CLASS_CONTEXT_STATS)) << int(form);
+
+    // Mental Quickness (Shaman or Paladin) and the caster branch stay off.
+    for (Classes playerClass : { CLASS_SHAMAN, CLASS_PALADIN, CLASS_MAGE, CLASS_PRIEST, CLASS_WARLOCK, CLASS_ROGUE,
+                                 CLASS_DEATH_KNIGHT })
+        EXPECT_FALSE(FakeHero{}.IsClass(playerClass, CLASS_CONTEXT_STATS)) << int(playerClass);
+}
+
+TEST(HeroMechanicsTest, MoongladeNeedsTheTeleport)
+{
+    for (ClassContext context : { CLASS_CONTEXT_TAXI, CLASS_CONTEXT_QUEST })
+    {
+        EXPECT_FALSE(FakeHero{ { Hero::Kit::DruidForm } }.IsClass(CLASS_DRUID, context));
+        EXPECT_TRUE(FakeHero{ { Hero::Kit::Moonglade } }.IsClass(CLASS_DRUID, context));
+        EXPECT_FALSE(FakeHero{ { Hero::Kit::Moonglade } }.IsClass(CLASS_DEATH_KNIGHT, context));
+    }
+}
+
+TEST(HeroMechanicsTest, ClassOnlyContextsHaveNoAnswer)
+{
+    // Ebon Hold start, teleports, graveyards, talent points, pets, relics, shields, armor, weapon swap, trainers.
+    FakeHero hero{ { Hero::Kit::Rogue, Hero::Kit::DruidForm, Hero::Kit::Hunter, Hero::Kit::Moonglade } };
+    for (ClassContext context : { CLASS_CONTEXT_NONE, CLASS_CONTEXT_INIT, CLASS_CONTEXT_TELEPORT, CLASS_CONTEXT_SKILL,
+                                  CLASS_CONTEXT_TALENT_POINT_CALC, CLASS_CONTEXT_PET, CLASS_CONTEXT_PET_CHARM,
+                                  CLASS_CONTEXT_EQUIP_RELIC, CLASS_CONTEXT_EQUIP_SHIELDS,
+                                  CLASS_CONTEXT_EQUIP_ARMOR_CLASS, CLASS_CONTEXT_WEAPON_SWAP, CLASS_CONTEXT_GRAVEYARD,
+                                  CLASS_CONTEXT_CLASS_TRAINER })
+        for (Classes playerClass : ALL_CLASSES)
+            EXPECT_FALSE(hero.Answer(playerClass, context).has_value()) << int(context) << " " << int(playerClass);
+}
+
+TEST(HeroMechanicsTest, KnowsIsAskedOnlyWhenNeeded)
+{
+    int calls = 0;
+    auto counting = [&calls](Hero::Kit) { ++calls; return true; };
+    Hero::AnswerIsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY, FORM_NONE, counting);
+    Hero::AnswerIsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS, FORM_NONE, counting);
+    Hero::AnswerIsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY, FORM_NONE, counting);
+    EXPECT_EQ(calls, 0);
+}
+
+TEST(HeroMechanicsTest, FeralFormsAreCatAndBears)
+{
+    EXPECT_TRUE(Hero::IsDruidFeralForm(FORM_CAT));
+    EXPECT_TRUE(Hero::IsDruidFeralForm(FORM_BEAR));
+    EXPECT_TRUE(Hero::IsDruidFeralForm(FORM_DIREBEAR));
+    EXPECT_FALSE(Hero::IsDruidFeralForm(FORM_GHOSTWOLF));
+    EXPECT_FALSE(Hero::IsDruidFeralForm(FORM_MOONKIN));
+    EXPECT_FALSE(Hero::IsDruidFeralForm(FORM_NONE));
+}
+
+TEST(HeroMechanicsTest, ActivePowers)
+{
+    EXPECT_TRUE(Hero::HasActivePowerType(POWER_RAGE));
+    EXPECT_TRUE(Hero::HasActivePowerType(POWER_ENERGY));
+    EXPECT_TRUE(Hero::HasActivePowerType(POWER_RUNIC_POWER));
+    EXPECT_TRUE(Hero::HasActivePowerType(POWER_MANA));
+    EXPECT_FALSE(Hero::HasActivePowerType(POWER_FOCUS));
+    EXPECT_FALSE(Hero::HasActivePowerType(POWER_HAPPINESS));
+    EXPECT_FALSE(Hero::HasActivePowerType(POWER_RUNE));
+}
+
+TEST(HeroMechanicsTest, EveryKitHasKeySpells)
+{
+    std::set<uint32> seen;
+    for (Hero::Kit kit : { Hero::Kit::Rogue, Hero::Kit::DruidForm, Hero::Kit::Priest, Hero::Kit::Paladin,
+                           Hero::Kit::Shaman, Hero::Kit::Hunter, Hero::Kit::Moonglade, Hero::Kit::Counterattack })
+    {
+        EXPECT_FALSE(Hero::GetKitKeySpells(kit).empty()) << int(kit);
+        for (uint32 spellId : Hero::GetKitKeySpells(kit))
+            EXPECT_TRUE(seen.insert(spellId).second) << spellId;
+    }
+}
+
+// A fake rank chain 100 -> 101 -> 102 and 200 -> 201, for the rank walk KnowsKit runs on each key spell.
+uint32 NextRank(uint32 spellId)
+{
+    switch (spellId)
+    {
+        case 100: return 101;
+        case 101: return 102;
+        case 200: return 201;
+        default:  return 0;
+    }
+}
+
+bool KnowsAny(std::set<uint32> const& known, std::initializer_list<uint32> firstRanks)
+{
+    std::vector<uint32> const ranks(firstRanks);
+    return Hero::KnowsAnyRank(ranks, [&known](uint32 spellId) { return known.contains(spellId); }, NextRank);
+}
+
+TEST(HeroMechanicsTest, KnowsAnyRankWalksTheChain)
+{
+    // A higher rank learned alone (a GM .learn) still counts, and so does the first rank.
+    EXPECT_TRUE(KnowsAny({ 102 }, { 100 }));
+    EXPECT_TRUE(KnowsAny({ 101 }, { 100 }));
+    EXPECT_TRUE(KnowsAny({ 100 }, { 100 }));
+    // The second key spell's chain counts too.
+    EXPECT_TRUE(KnowsAny({ 201 }, { 100, 200 }));
+    // Nothing on any chain, or a spell off every chain.
+    EXPECT_FALSE(KnowsAny({}, { 100, 200 }));
+    EXPECT_FALSE(KnowsAny({ 300 }, { 100, 200 }));
+    EXPECT_FALSE(KnowsAny({ 201 }, { 100 }));
+    EXPECT_FALSE(KnowsAny({ 100 }, {}));
+}
+
+TEST(HeroMechanicsTest, KnowsAnyRankStopsAtTheFirstHit)
+{
+    int asked = 0;
+    std::vector<uint32> const ranks{ 100, 200 };
+    EXPECT_TRUE(Hero::KnowsAnyRank(ranks, [&asked](uint32 spellId) { ++asked; return spellId == 101; }, NextRank));
+    EXPECT_EQ(asked, 2);
 }
 
 }

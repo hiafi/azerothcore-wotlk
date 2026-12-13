@@ -596,8 +596,9 @@ namespace Warrior
     RageConstants GetRageConstants(Unit const* unit)
     {
         // D13: one table keyed on level; only the level-60 bracket is set, so it applies at every level until the
-        // 70/80 brackets open. GS5 S6: warriors have their own pair; bears keep the old one.
-        if (unit->IsClass(CLASS_WARRIOR))
+        // 70/80 brackets open. GS5 S6: warriors have their own pair; bears keep the old one. Classless Hero HC3: a
+        // Hero answers this pair true outside Bear and Dire Bear (HeroMechanics.h).
+        if (unit->IsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY))
             return { WarriorData::RAGE_K_60, WarriorData::RAGE_M_60 };
 
         return { WarriorData::RAGE_K_60_OTHER, WarriorData::RAGE_M_60_OTHER };

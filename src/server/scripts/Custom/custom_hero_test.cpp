@@ -21,10 +21,12 @@
 // the switch every rune and runic power path reads, so those paths can be tested on a non-DK before the Hero class
 // exists. Not persisted: logout clears it. Off keeps the allocated runes, frozen, with converted runes reverted: an
 // aura that converted a rune skips its own cleanup once the class check is false, and would leave a dangling pointer
-// behind. On always resets the runes (InitRunes), also when already on.
+// behind. On always resets the runes (InitRunes), also when already on. A Hero always has runes (custom_hero_class.cpp,
+// HC3), so the toggle refuses a Hero and never touches its runes.
 
 #include "Chat.h"
 #include "ChatCommand.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include <unordered_set>
@@ -84,6 +86,12 @@ public:
         Player* player = handler->GetPlayer();
         if (!player)
             return false;
+
+        if (Hero::IsHero(player))
+        {
+            handler->SendSysMessage("A Hero always has runes; the rune test is for the other classes.");
+            return true;
+        }
 
         ObjectGuid guid = player->GetGUID();
         bool on = enable ? *enable : !RuneTesters.count(guid);
