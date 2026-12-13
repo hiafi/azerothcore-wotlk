@@ -290,6 +290,14 @@ so db-import and the dbc-tools replay see one history.
 | `src/BlackfathomDeeps/AkumaiFight.h` | Aku'mai's hooks for The Void (D8 fills the fight half, D8H the package half); the registry lives in `boss_akumai_rework.cpp` |
 | `src/BlackfathomDeeps/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): Baron Aquanis (D1, `BaronAquanisLogic.h`), Ghamoo-ra (D2, `GhamooraLogic.h`), Lady Sarevess (D3, `LadySarevessLogic.h`), Gelihast (D4, `GelihastLogic.h`), Lorgus Jett (D5, `LorgusJettLogic.h`), Twilight Lord Kelris (D6, `KelrisLogic.h`), Old Serra'kis (D7, `OldSerrakisLogic.h`), Aku'mai (D8, `AkumaiLogic.h`) |
 | `src/BlackfathomDeeps/akumai_hard_mode.cpp`, `go_twilight_reliquary.cpp`, `TheVoidLogic.h` | The Void (D8H, heroic hard mode): S0 stubs (`.dbtest bfd void info` and `state`, `.dbtest bfd reliquary info`; the Reliquary refuses bots and writes the flag through the instance's rules); the package is D8H's |
+| `src/RazorfenDowns/RazorfenDownsRework.h` | Pure: entries, 5 slots in DungeonEncounter bit order (the Idol bit 4, encounter 1179; Ragglesnout has no slot), the stock data ids 148917 (the gong) and 152097 (the idol fires) kept and the build's from 100 (The Long Cold's flag, the rare roll and kill, the Phylactery), id slices and drill tag blocks per WP, the gong's one ring, the fires and brazier rule, the rare, the end NPC, the Phylactery / arm / pull / loot rules, DONE stays DONE, rooms, spots (the user's `.gps` landings and end NPC spot), health and `HealthModifier`, the "RFDR" save that also reads the stock "RFD" one, the completed-mask seed; host-tested by `tests/razorfen_downs_test.cpp` |
+| `src/RazorfenDowns/instance_razorfen_downs_rework.cpp` | Instance (stock name `instance_razorfen_downs`, replaced at load; the stock behavior carried by hand): the slots and respawn veto, the gong's phase (Tuten'kash's summon rings it, his DONE ends it), the fires deleted and the brazier summoned with no despawn at the Idol's DONE (again after a reload), the rare's saved roll and hold, the end NPC at Amnennar's DONE, the Phylactery's selectable flag, The Long Cold's flag, pull verdict and loot bit, the GM hooks |
+| `src/RazorfenDowns/RazorfenDownsShared.{h,cpp}` | Glue (F76): `RazorfenDownsRework::NoAssist`, leash options, `OnBossPull`, `LogFiring`, `BoundsOf` / `FloorBounds`, `RfdInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`; the kit's `CleanSpot` (with the slot's room), `SummonSet`, `Walker`, `LaneCharge` |
+| `src/RazorfenDowns/RazorfenDownsKit.{h,cpp}`, `RazorfenDownsKitLogic.h` | The shared patterns: P3 `CarriedDrop` (a carried circle with `DropSpotRule` presets: `AvoidUnits`, `AvoidPoints`, `PreferPoints`, `Edge`, `Away`), P6 `Feast` (the boss eats for stacks: `PickFood`, `FeastClock`, `FeastStacks`, `HealAmount`), P8 `PreHeal` / `ClearPreHeal` (a `HealUntilEntry` on an emote aura); re-exports KT-RFD's `Climb` (`RazorfenDownsClimb.h`); the pure half host-tested by `tests/razorfen_downs_shared_test.cpp` |
+| `src/RazorfenDowns/RazorfenDownsTestCommand.{h,cpp}` | The `.dbtest rfd` shell: `spawn ragglesnout`, `gong`, `fires`, `rare`, `hardmode`, `go`, `where`, `slot`, `reset`; each boss file registers its own key |
+| `src/RazorfenDowns/AmnennarFight.h` | Amnennar's hooks for The Long Cold (D6 fills the fight half, D6H the package half; `Guard()` hands the climb the arena guard); the registry lives in `boss_amnennar_the_coldbringer_rework.cpp` |
+| `src/RazorfenDowns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): The Idol (D1, `boss_the_idol_rework.cpp`: `npc_belnistrasz_rework`, the controller, and `boss_plaguemaw_rework`; `IdolLogic.h`), Tuten'kash (D2, `TutenkashLogic.h`), Mordresh Fire Eye (D3, `MordreshLogic.h`), Glutton (D4, `GluttonLogic.h`), Ragglesnout (D5, the rare, no slot; `RagglesnoutLogic.h`), Amnennar the Coldbringer (D6, `AmnennarLogic.h`) |
+| `src/RazorfenDowns/amnennar_hard_mode.cpp`, `go_coldbringers_phylactery.cpp`, `TheLongColdLogic.h` | The Long Cold (D6H, heroic hard mode): S0 stubs (`.dbtest rfd longcold info` and `state`, `.dbtest rfd phylactery info`; the Phylactery refuses bots and players in combat and writes the flag through the instance's rules); the package is D6H's |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -330,6 +338,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/blackfathom_deeps_items_test.cpp`, `tests/blackfathom_deeps_hard_mode_items_test.cpp` | The Blackfathom Deeps gear's pure logic: the list effects and the hard mode items |
 | `tests/razorfen_downs_items_test.cpp`, `tests/razorfen_downs_hard_mode_items_test.cpp` | The Razorfen Downs gear's pure logic: the list effects and the hard mode items (`run.sh razorfen_downs`) |
 | `tests/blackfathom_deeps_test.cpp`, `tests/blackfathom_deeps_shared_test.cpp`, `tests/blackfathom_deeps_<boss>_test.cpp`, `tests/blackfathom_deeps_the_void_test.cpp` | The Blackfathom Deeps skeleton (both saves, every slot x reload, the fires and the portal, the shrine, altar and The Void rules, rooms, health, the NoAssist and source pins), the shared patterns P2 and P5 and each boss (`run.sh blackfathom_deeps`) |
+| `tests/razorfen_downs_test.cpp`, `tests/razorfen_downs_shared_test.cpp`, `tests/razorfen_downs_<boss>_test.cpp`, `tests/razorfen_downs_the_long_cold_test.cpp` | The Razorfen Downs skeleton (both saves, every slot x reload, the gong, the fires and brazier, the rare, the end NPC and The Long Cold rules, rooms, health, the NoAssist and source pins), the shared pattern P6 and each boss (`run.sh razorfen_downs`, with KT-RFD's `kit_roamers_test`, `kit_arena_pause_test` and `razorfen_downs_climb_test`) |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -699,6 +708,23 @@ boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key>
 | `akumai` | (D8) `info` `state` `pools` `stack [n]` `blast` `spit` `cloud` `bite` |
 | `void` | (D8H, The Void, heroic) `info` `state` (package registered, fight live, hard mode pull) `shield` `seep [n]` `voidspawn` (kills the Voidspawn within 200 yd; a live hard mode pull only) `kit` |
 | `reliquary` | (D8H) `info` (open, flag, used) `wreath` `pour` |
+
+## Razorfen Downs `.dbtest rfd` subcommands
+
+`.dbtest rfd <key> <subcommand>` (GM, map 129). `RazorfenDownsTestCommand.cpp`'s header comment gives S0's arguments
+(`spawn ragglesnout`, `gong show|reset`, `fires show|done|clear`, `rare show|present|absent`, `hardmode show|arm|undo`,
+`go`, `where`, `slot <id> <state>`, `reset`); each boss file's test table its own.
+
+| Key | Subcommands |
+| --- | --- |
+| `idol` | (D1) `info` |
+| `tutenkash` | (D2) `info` |
+| `mordresh` | (D3) `info` |
+| `glutton` | (D4) `info` |
+| `ragglesnout` | (D5, the rare) `info` |
+| `amnennar` | (D6) `info` |
+| `longcold` | (D6H, The Long Cold, heroic) `info` `state` (package registered, fight live, hard mode pull) |
+| `phylactery` | (D6H) `info` (open, flag, used) |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

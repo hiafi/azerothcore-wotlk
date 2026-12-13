@@ -18,10 +18,13 @@
 # AgathelosLogic.h, BlindHunterLogic.h, CharlgaLogic.h, CharlgaHardModeLogic.h and TaintedBloodLogic.h,
 # BlackfathomDeepsRework.h, BlackfathomDeepsSharedLogic.h, the Blackfathom Deeps bosses' BaronAquanisLogic.h,
 # GhamooraLogic.h, LadySarevessLogic.h, GelihastLogic.h, LorgusJettLogic.h, KelrisLogic.h, OldSerrakisLogic.h,
-# AkumaiLogic.h and TheVoidLogic.h, the shared kit's pure
+# AkumaiLogic.h and TheVoidLogic.h, RazorfenDownsRework.h, RazorfenDownsKitLogic.h, RazorfenDownsClimbLogic.h, the
+# Razorfen Downs bosses' IdolLogic.h, TutenkashLogic.h, MordreshLogic.h, GluttonLogic.h, RagglesnoutLogic.h,
+# AmnennarLogic.h and TheLongColdLogic.h, the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic}.h and DungeonKitStatic.h, the
+# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic,RoamerLogic,WallRayLogic}.h and
+# DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
 #
@@ -65,7 +68,7 @@ declare -A aliases=(
   [stockade]='^stockade_|^kit_stockade_test$'
   [dire_maul]='^dire_maul_'
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
-  [razorfen_downs]='^razorfen_downs_'
+  [razorfen_downs]='^razorfen_downs_|^kit_(roamers|arena_pause|lanes)_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
   [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
@@ -389,6 +392,15 @@ tests=(
   kit_roamers_test
   kit_arena_pause_test
   razorfen_downs_climb_test
+  razorfen_downs_test
+  razorfen_downs_shared_test
+  razorfen_downs_the_idol_test
+  razorfen_downs_tutenkash_test
+  razorfen_downs_mordresh_fire_eye_test
+  razorfen_downs_glutton_test
+  razorfen_downs_ragglesnout_test
+  razorfen_downs_amnennar_test
+  razorfen_downs_the_long_cold_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----

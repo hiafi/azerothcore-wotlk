@@ -6,7 +6,7 @@ extraction cannot see, e.g. C++ summons), `roles=` (role corrections), `skip=` (
 template) and `heroic=heroic(...)` (none yet: normal only, so this file emits nothing).
 """
 
-from lib.dsl.dungeon import creature, dungeon
+from lib.dsl.dungeon import creature, credit_creature, dungeon, dungeon_encounter
 
 # BEGIN GENERATED CREATURES (extract_dungeon_creatures.py) - do not edit inside this block by hand
 CREATURES = (
@@ -55,4 +55,28 @@ CREATURES = (
 )
 # END GENERATED CREATURES
 
-razorfen_downs = dungeon(129, "Razorfen Downs", creatures=CREATURES)
+# Razorfen Downs build WP-S0 (.agents/plans/razorfen-downs-build/razorfen-downs-build.HANDOFF.md s7 #9 A): the Idol
+# has no stock DungeonEncounter row, so it is the new row 1179 (bit 4, its instance slot; OrderIndex -1000, first on
+# the route, before Tuten'kash's 0), credited by Plaguemaw the Rotting's kill (the event's last unit). The heroic copies
+# (1180-1184) are WP-H's `heroic(...)`.
+dungeon_encounter(
+    1179, map_id=129, order_index=-1000, bit=4, name="The Idol", credit=credit_creature(7356),
+)
+
+razorfen_downs = dungeon(
+    129, "Razorfen Downs",
+    creatures=CREATURES,
+    # Ragglesnout (the rare, no slot) is a boss body on heroic (WP-H's tier).
+    roles={7354: "boss"},
+    extra=(
+        # The Idol's last unit and its encounter credit (D1 summons him; stock 7356, never placed).
+        creature(7356, "Plaguemaw the Rotting", "boss", summoned_by=(
+            "C++ boss_the_idol_rework (D1): the Idol's last wave",
+        )),
+        # The stock idol event's spawner (npc_belnistrasz summoned it); the rework does not use it. WP-H decides
+        # whether it is skipped.
+        creature(8611, "Idol Room Spawner", "trigger", summoned_by=(
+            "stock npc_belnistrasz (unused by the rework)",
+        )),
+    ),
+)
