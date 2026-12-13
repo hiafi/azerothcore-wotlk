@@ -12,6 +12,8 @@
  *   LeashTimer         the boss's own leash: off the arena for a grace (not counted while he jumps or falls)
  *   FightUnit          who in combat with the boss keeps him fighting (KeepsFight, AnyKeepsFight), and
  *   EmptyFightTimer    how long nobody has (the no-target and no-players evades)
+ *   GuardPause         the guard's pause (Razorfen Downs F67: a climb), by reason bits, with a safety limit; and
+ *                      the nobody-inside evade's own hold (the guard runs, that one evade waits)
  *   LandingToward      where a gripped unit lands: `landYd` from the boss toward where it was, clamped into a box
  *   LandingOrBoss      a landing outside the arena falls back to the boss's own spot
  */
@@ -343,6 +345,81 @@ namespace DungeonKit
 
     private:
         std::uint32_t _emptyMs = 0;
+    };
+
+    // Razorfen Downs KT-RFD (F67): the guard's pause (a climb: the whole group cast down off the arena while the boss
+    // stays). Reasons are bits, so two scripts may pause one guard; the guard is paused while any bit is set. A
+    // `maxMs` safety (0: none) lifts every bit once the pause has run that long. Set and Clear return true when the
+    // paused state changed (the guard logs and, on the way out, starts every grace over).
+    //
+    // The evade hold (Razorfen Downs F-1a, user #56 C) is separate: the guard is not paused (grips, the switch and the
+    // leash run) but the nobody-inside evade waits while any hold bit is set (the climb after its first arrival: the
+    // boss fights that player, and a lone arrival's death while the rest still climb does not reset the fight). No
+    // safety: its owner releases it. HoldEvade and ReleaseEvade return true when the held state changed. Reset lifts
+    // both.
+    class GuardPause
+    {
+    public:
+        bool HoldEvade(std::uint32_t reason)
+        {
+            bool const was = EvadeHeld();
+            _evadeHolds |= reason ? reason : 1u;
+            return !was;
+        }
+
+        bool ReleaseEvade(std::uint32_t reason)
+        {
+            bool const was = EvadeHeld();
+            _evadeHolds &= ~(reason ? reason : 1u);
+            return was && !EvadeHeld();
+        }
+
+        bool EvadeHeld() const { return _evadeHolds != 0; }
+        std::uint32_t EvadeHolds() const { return _evadeHolds; }
+
+        bool Set(std::uint32_t reason)
+        {
+            bool const was = Paused();
+            _reasons |= reason ? reason : 1u;
+            if (!was)
+                _pausedMs = 0;
+            return !was;
+        }
+
+        bool Clear(std::uint32_t reason)
+        {
+            bool const was = Paused();
+            _reasons &= ~(reason ? reason : 1u);
+            return was && !Paused();
+        }
+
+        // True once, when the safety lifted the pause.
+        bool Update(std::uint32_t diff, std::uint32_t maxMs)
+        {
+            if (!Paused())
+                return false;
+            _pausedMs += diff;
+            if (!maxMs || _pausedMs < maxMs)
+                return false;
+            _reasons = 0;
+            return true;
+        }
+
+        void Reset()
+        {
+            _reasons = 0;
+            _pausedMs = 0;
+            _evadeHolds = 0;
+        }
+
+        bool Paused() const { return _reasons != 0; }
+        std::uint32_t Reasons() const { return _reasons; }
+        std::uint32_t PausedMs() const { return _pausedMs; }
+
+    private:
+        std::uint32_t _reasons = 0;
+        std::uint32_t _pausedMs = 0;
+        std::uint32_t _evadeHolds = 0;
     };
 
     // Where a gripped unit lands: `landYd` from the boss toward where it was (the boss itself when they stand on each

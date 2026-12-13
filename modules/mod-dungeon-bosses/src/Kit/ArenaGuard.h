@@ -42,6 +42,10 @@
  *   vehicles are never gripped, nor units the skipGrip option names (SkipEngagedWithOtherBoss: a unit in combat with
  *   another guarded boss). Units that left the map are forgotten at the next check.
  *
+ * The pause (Razorfen Downs KT-RFD, F67): Pause(boss, reason) suspends the grips, the switch, the boss leash and the
+ * nobody-inside evade (the hold and the no-players wipe check stay, by option) until Resume; The Long Cold's Cast Down
+ * puts the whole group 139-201 yd down the ramp while the boss stays at the summit.
+ *
  * Confinement, for cells and jails ("server-side movement ignores closed doors", SFK handoff kit #1b): ConfineIn
  * keeps a unit inside a cell (off it for the grace: put back), KeepOut keeps everyone else out of one (inside for the
  * grace: put out). Update sweeps the map's players and their pets; a fence forgets units it no longer sees.
@@ -113,6 +117,13 @@ namespace DungeonKit
         // Units this guard never grips (the pull, a grip back, Grip through Grippable); empty: none.
         // SkipEngagedWithOtherBoss builds the usual one.
         std::function<bool(Creature const* boss, Unit const* unit)> skipGrip;
+        // Razorfen Downs KT-RFD (F67), the pause (Pause / Resume): while paused there are no grips (pull or back), no
+        // switch, no boss leash and no nobody-inside evade; every grace starts over on Resume. pauseKeepsHold: the
+        // boss still never chases a victim off the arena (he stays at the summit). pauseKeepsNoPlayers: the
+        // evadeNoPlayersMs wipe check still runs. pauseMaxMs > 0: a safety that resumes the guard after that long.
+        bool pauseKeepsHold = true;
+        bool pauseKeepsNoPlayers = true;
+        uint32 pauseMaxMs = 0;
     };
 
     // A skipGrip for an instance whose guarded bosses can overlap (SFK R2 S-2: Odo and the Deathsworn Captain): a
@@ -151,6 +162,10 @@ namespace DungeonKit
     float constexpr kPlaytestPullMaxYd = 50.f;
     void ApplyPlaytestPullRule(ArenaGuardOptions& o);
 
+    // Pause reasons (ArenaGuard::Pause): bits; a script may use its own above these.
+    uint32 constexpr kGuardPauseScript = 1u << 0;       // the default
+    uint32 constexpr kGuardPauseClimb = 1u << 1;        // Razorfen Downs' Climb (The Long Cold's Cast Down)
+
     class ArenaGuard
     {
     public:
@@ -169,8 +184,22 @@ namespace DungeonKit
         // Grip `unit` onto the arena now (no grace; `why` goes in the log: "pull", "off-arena", "test").
         void Grip(Creature* boss, Unit* unit, char const* why);
 
-        // Forget every unit (Reset, JustDied, EnterEvadeMode).
+        // Forget every unit (Reset, JustDied, EnterEvadeMode). Also lifts every pause.
         void Reset();
+
+        // F67: pause the guard for `reason` (a bit; several scripts may pause one guard) and resume it. Pause clears
+        // the switch fixate the guard set; Resume starts every grace over (the grip tracker, the leash, the
+        // nobody-inside and no-players timers). `boss` may be nullptr (no log line, no fixate change). Pause while
+        // paused adds the bit only; the guard resumes when the last bit goes.
+        void Pause(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "pause");
+        void Resume(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "resume");
+        bool Paused() const { return _pause.Paused(); }
+        uint32 PauseReasons() const { return _pause.Reasons(); }
+        // Razorfen Downs F-1a (user #56 C): hold only the nobody-inside evade for `reason` (a bit) while the guard
+        // runs; Release starts its grace over. Reset and Configure lift every hold.
+        void HoldNoTargetEvade(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "hold evade");
+        void ReleaseNoTargetEvade(Creature* boss, uint32 reason = kGuardPauseScript, char const* why = "release evade");
+        bool NoTargetEvadeHeld() const { return _pause.EvadeHeld(); }
 
         bool Contains(WorldObject const* o) const;
         bool BossInsideLeash(Creature const* boss) const;   // bossLeashArena when set, else the arena
@@ -187,6 +216,12 @@ namespace DungeonKit
         void UpdateSwitch(Creature* boss);
         // The pull grip (Engage at once, or Update when pullGraceMs runs out).
         void PullGrip(Creature* boss);
+        // Every grace over (Resume).
+        void Restart();
+        // The paused tick: the hold and the no-players evade only (by the options). False: evading.
+        bool UpdatePaused(Creature* boss, uint32 elapsed);
+        // The victim-off hold (Update's tail).
+        void UpdateHold(Creature* boss);
 
         Arena _arena;
         ArenaGuardOptions _options;
@@ -195,6 +230,7 @@ namespace DungeonKit
         uint32 _checkMs = 0;
         uint32 _emptyMs = 0;
         EmptyFightTimer _noPlayers;                             // evadeNoPlayersMs
+        GuardPause _pause;                                      // F67
         uint32 _pullLeftMs = 0;                                 // pullGraceMs: the deferred pull grip's countdown
         bool _wideOnly = false;                                 // noTargetInsideArena: only the wider zone holds him
         bool _holding = false;

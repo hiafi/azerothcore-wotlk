@@ -146,3 +146,10 @@ lfg_heroic(335, normal=16, group=CLASSIC_HEROIC)  # Razorfen Kraul
 # heroic entry copies none either. It completes on the heroic copy of Aku'mai (1178, the stock final boss 226 of the
 # normal entry): one heroic bind for the eight encounter rows.
 lfg_heroic(336, normal=10, group=CLASSIC_HEROIC)  # Blackfathom Deeps
+
+# Razorfen Downs (map 129, the Razorfen Downs build, WP-H): one section, one 5-player heroic map. The stock normal row
+# 20 (levels 32 to 42) has no lfg_dungeon_template row (the Finder falls back to the areatrigger 442), so the heroic
+# entry copies none either. It completes on the heroic copy of Amnennar the Coldbringer (1184, the stock final boss 437
+# of the normal entry; the heroic Idol 1180 and the three before him end nothing): one heroic bind for the five
+# encounter rows.
+lfg_heroic(337, normal=20, group=CLASSIC_HEROIC)  # Razorfen Downs

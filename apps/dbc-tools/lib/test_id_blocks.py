@@ -2423,5 +2423,75 @@ class RazorfenDownsGearIdsTest(unittest.TestCase):
         self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"] - 220158, 100)
 
 
+class RazorfenDownsIdsTest(unittest.TestCase):
+    """Razorfen Downs build WP-0 (2026-12-12): the `razorfen_downs` reservation pinned exactly, stacked after the gear's
+    `razorfen_downs_items`, the `item_copies_2` pool and the Blackfathom Deeps build
+    (razorfen-downs-build.HANDOFF.md s3.3). Each block is pinned by its own range, never a global max (LS N17). Reads
+    ids.yaml and scopes.yaml only (no lock, no live row), so it passes before and after the write run (RB-109)."""
+
+    def test_razorfen_downs_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["razorfen_downs"].items()}
+        self.assertEqual(got, {
+            "spell": (221600, 222199),
+            "creature": (301970, 302019),
+            "gameobject": (301590, 301599),
+            "spellvisual": (94140, 94169),
+            "creaturedisplayinfo": (90400, 90419),
+            "creaturemodeldata": (90400, 90419),
+        })
+
+    def test_razorfen_downs_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["razorfen_downs"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_downs" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_razorfen_downs_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["razorfen_downs"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_spells_clear_every_copy_pool(self):
+        cfg = RESERVATIONS["razorfen_downs"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], cfg["start"])
+
+    def test_ladder_follows_the_gear_and_the_earlier_builds(self):
+        build = RESERVATIONS["razorfen_downs"]
+        for owner in ("razorfen_downs_items", "blackfathom_deeps", "blackfathom_deeps_items", "razorfen_kraul",
+                      "razorfen_kraul_items", "wailing_caverns", "dire_maul"):
+            other = RESERVATIONS[owner]
+            self.assertLess(other["spell"]["end"], build["spell"]["start"], owner)
+            self.assertLess(other["creature"]["end"], build["creature"]["start"], owner)
+        bfd = RESERVATIONS["blackfathom_deeps"]
+        for table in ("gameobject", "spellvisual"):
+            self.assertLess(bfd[table]["end"], build[table]["start"], table)
+
+    def test_slices_fit_the_blocks(self):
+        # HANDOFF s3.3: spells 221600-222199 in slices (The Idol 221600-221699, Tuten'kash 221700, Mordresh 221760,
+        # Glutton 221820, Ragglesnout 221880, Amnennar 221900, The Long Cold 221980-222079, shared 222080, instance
+        # and quests 222130, spare 222160-222199); the creature plan ends at 301997 with 301998-302019 spare
+        build = RESERVATIONS["razorfen_downs"]
+        self.assertEqual(build["spell"]["end"] - build["spell"]["start"] + 1, 600)
+        self.assertEqual(build["creature"]["end"] - build["creature"]["start"] + 1, 50)
+        self.assertEqual(build["gameobject"]["end"] - build["gameobject"]["start"] + 1, 10)
+        self.assertEqual(build["spellvisual"]["end"] - build["spellvisual"]["start"] + 1, 30)
+        self.assertEqual(build["creaturedisplayinfo"], build["creaturemodeldata"])
+        self.assertEqual(build["creaturedisplayinfo"]["end"] - build["creaturedisplayinfo"]["start"] + 1, 20)
+
+    def test_the_displays_stay_out_of_the_markers_old_slice(self):
+        build = RESERVATIONS["razorfen_downs"]["creaturedisplayinfo"]
+        self.assertFalse(_overlap(build, {"start": 90500, "end": 90699}))
+
+    def test_scope_pairs_the_gear_and_the_build(self):
+        scopes_yaml = (TOOL_ROOT / "source" / "scopes.yaml").read_text()
+        self.assertIn("reservations: [razorfen_downs_items, razorfen_downs]", scopes_yaml)
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertEqual(scopes.defs["razorfen_downs"].reservations, ("razorfen_downs_items", "razorfen_downs"))
+
+
 if __name__ == "__main__":
     unittest.main()

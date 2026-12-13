@@ -336,6 +336,19 @@ void AddSC_boss_akumai_rework();                    // D8: Aku'mai (AkumaiFight.
 void AddSC_akumai_hard_mode_rework();               // D8H: The Void (.dbtest bfd void)
 void AddSC_go_twilight_reliquary_rework();          // D8H: the Twilight Reliquary (.dbtest bfd reliquary)
 void AddSC_dungeon_bosses_bfd_commandscript();
+// Razorfen Downs (map 129): the Razorfen Downs skeleton (WP-S0): the instance (registered under the stock name
+// instance_razorfen_downs, replacing the stock one), the boss stubs every boss WP fills and the `.dbtest rfd` shell.
+// The boss WPs (D1 to D6, D6H) and Q add their lines here through the orchestrator.
+void AddSC_instance_razorfen_downs_rework();        // S0: the instance
+void AddSC_boss_the_idol_rework();                  // D1: The Idol, Plaguemaw (.dbtest rfd idol)
+void AddSC_boss_tutenkash_rework();                 // D2: Tuten'kash (.dbtest rfd tutenkash)
+void AddSC_boss_mordresh_fire_eye_rework();         // D3: Mordresh Fire Eye (.dbtest rfd mordresh)
+void AddSC_boss_glutton_rework();                   // D4: Glutton (.dbtest rfd glutton)
+void AddSC_boss_ragglesnout_rework();               // D5: Ragglesnout, the rare (.dbtest rfd ragglesnout)
+void AddSC_boss_amnennar_the_coldbringer_rework();  // D6: Amnennar the Coldbringer (AmnennarFight.h's hooks)
+void AddSC_amnennar_hard_mode_rework();             // D6H: The Long Cold (.dbtest rfd longcold)
+void AddSC_go_coldbringers_phylactery_rework();     // D6H: the Coldbringer's Phylactery (.dbtest rfd phylactery)
+void AddSC_dungeon_bosses_rfd_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -705,6 +718,15 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_akumai_rework();
     AddSC_akumai_hard_mode_rework();
     AddSC_go_twilight_reliquary_rework();
+    AddSC_instance_razorfen_downs_rework();
+    AddSC_boss_the_idol_rework();
+    AddSC_boss_tutenkash_rework();
+    AddSC_boss_mordresh_fire_eye_rework();
+    AddSC_boss_glutton_rework();
+    AddSC_boss_ragglesnout_rework();
+    AddSC_boss_amnennar_the_coldbringer_rework();
+    AddSC_amnennar_hard_mode_rework();
+    AddSC_go_coldbringers_phylactery_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -739,7 +761,7 @@ void Addmod_dungeon_bossesScripts()
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
     // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` /
-    // `.dbtest kraul` / `.dbtest bfd` tables from their AddSC_ functions
+    // `.dbtest kraul` / `.dbtest bfd` / `.dbtest rfd` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -757,4 +779,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_wailing_commandscript();
     AddSC_dungeon_bosses_kraul_commandscript();
     AddSC_dungeon_bosses_bfd_commandscript();
+    AddSC_dungeon_bosses_rfd_commandscript();
 }

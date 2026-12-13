@@ -1342,3 +1342,36 @@ reservations:
   razorfen_downs_items:
     spell: {start: 218860, end: 218939}
     creature: {start: 301375, end: 301379}
+  # Razorfen Downs build (WP-0, 2026-12-12; .agents/plans/razorfen-downs-build/razorfen-downs-build.HANDOFF.md s3.3),
+  # scope [razorfen_downs_items, razorfen_downs]. Past the Blackfathom Deeps build (221000-221599 / 301920-301969 /
+  # 301580-301589 / 94110-94139, merged #210, live) and the gear (#212). Spells in per-WP slices: The Idol (five units,
+  # waves, Oven Heat, Flame Spit, Breath, Devour, Belch) 221600-221699, Tuten'kash 221700-221759, Mordresh
+  # 221760-221819, Glutton 221820-221879, Ragglesnout 221880-221899 (light slot), Amnennar 221900-221979, The Long Cold
+  # 221980-222079, shared (S0 and KT helpers and copies) 222080-222129, instance and quests (Q) 222130-222159, spare
+  # 222160-222199; 222200 on stays free. Creatures: Patron 301970, Flamecaller 301971, Captain 301972, The Chef 301973,
+  # idol oven and mouth triggers 301974-301975; strand anchor and Tuten'kash's stalker 301976-301978; Faithful Skeleton
+  # 301979, Flaming Skeleton 301980, cluster stalker 301981; the five corpses 301982-301986, Bile stalker 301987;
+  # Ragglesnout's burst stalker 301988; Amnennar's storm 301989, Death and Decay stalker 301991 (301990, once the
+  # shadow spectre, is free: user #47 B), ramp storm 301992, ramp spectre 301993 and landing stalker 301994 (reserved,
+  # unused), the Phylactery's glow 301995 (D6H); entrance NPC 301996, end NPC 301997 (Q); spare 301998-302019.
+  # Frost Spectre 8585 and Malcin 12865 keep their stock entries. GOs: the Coldbringer's Phylactery 301590 (D6H); the
+  # rest spare (the brazier keeps stock 152097). SpellVisual, Kit and EffectName 94140-94169 (VR proposes 94140-94152).
+  # Displays 90400-90419 (CDI and CMD; none needed by VR's picks, held for the end NPC or a corpse fallback; the gear
+  # pin; 90500-90699 is the markers' old slice and stays out). No new GODI (s7 #36 A: a stock GODI; 90002-90004 only if
+  # both stock picks fail) and no new sounds (90191-90199 only if a sound is needed). Record-only picks (kinds
+  # ids.yaml has no table for): creature_immunities set 1977 (s7 #35 A: the generic stun-immune boss set, mask
+  # 1234599078 = 0x24CB3E53, live; 1979 is the free next row, only if a boss must keep a stock school immunity),
+  # MapDifficulty 1017, dungeon_access 139, DungeonEncounter 1179 (the Idol normal, bit 4, S0) and 1180-1184 (heroic
+  # copies of 0-4, H; s7 #10 ruled A, so no Ragglesnout credit slot), LFGDungeons 337 (H),
+  # quest 90124 Den of Evil (Q), gossip_menu 5300066+ and npc_text 900127+ (Q, D1; D6H's Phylactery pages take the
+  # build's high end, npc_text 900190-900191), `creature_heroic` locks from 310844
+  # (H predicts), drill tags 1050-1199 (shared 1050, Idol 1060, Tuten'kash 1080, Mordresh 1100, Glutton 1120,
+  # Ragglesnout 1140, Amnennar 1150, The Long Cold 1170, spare 1190; BFD's last tag is 1049). Checked free 2026-12-12,
+  # WP-0: see razorfen-downs-build.STAGE-WP0-REPORT.md.
+  razorfen_downs:
+    spell: {start: 221600, end: 222199}
+    creature: {start: 301970, end: 302019}
+    gameobject: {start: 301590, end: 301599}
+    spellvisual: {start: 94140, end: 94169}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90400, end: 90419}
+    creaturemodeldata: {start: 90400, end: 90419}
