@@ -15,7 +15,8 @@
  *   Instance helpers      RfdInstance (the instance or nullptr off map 129 or under another script), SlotState.
  *   RandomPlayer          the "random player" of the specs: the tank included unless the spec says otherwise (rule
  *                         93); RandomPlayerRule() for PickPlayers.
- *   IsBotPlayer           a playerbot (no live socket): bots never use the Phylactery, never start the Idol.
+ *   IsBotPlayer           a playerbot (no live socket): bots never use the Phylactery; they start the Idol only
+ *                         through DC's gossip event ("Begin the ritual", action 1001).
  *
  *   RazorfenDownsShared::CleanSpot   W23: the kit's cover filter (src/Kit/DungeonKitLanes.h) with a slot's room, or
  *                         any arena (Ragglesnout's: RagglesnoutArena()).

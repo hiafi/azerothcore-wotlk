@@ -192,6 +192,7 @@ GL_CLOUD = SHIPPED_DREAM_MIST_6
 GL_THICK_HIDE = SHIPPED_GROUNDED
 GL_BILE_POOL = SHIPPED_GOO_AREA
 GL_BELCH = 7335
+GL_GORE = TK_CHARGE                     # Gore: the run on him (SV 867; D4 wires it as TK_CHARGE)
 
 # ===== RG Ragglesnout (CDI 11382 QuillBoar Death's Head x2.0) =====
 
@@ -200,6 +201,9 @@ RG_SHADOW_BURST = SV_SHADOW_BURST       # the 8 yd shadow burst: EN 3112 (noproj
 RG_SHADOW_BURST_ALT = SV_SHADOW_BURST_FALLBACK
 RG_DOMINATE = 7645
 RG_GRAVE_ROT = SHIPPED_SHADOW_DOTS
+RG_SHADOW_BOLT = 64                     # Shadow Bolt 12471 (its stock SpellVisualID_1)
+RG_HEAL = 135                           # Heal 12039
+RG_PAIN = 71                            # Shadow Word: Pain 11639
 
 # ===== AM Amnennar the Coldbringer (CDI 7971 Lich x1.25) =====
 

@@ -1352,8 +1352,8 @@ reservations:
   # idol oven and mouth triggers 301974-301975; strand anchor and Tuten'kash's stalker 301976-301978; Faithful Skeleton
   # 301979, Flaming Skeleton 301980, cluster stalker 301981; the five corpses 301982-301986, Bile stalker 301987;
   # Ragglesnout's burst stalker 301988; Amnennar's storm 301989, shadow spectre 301990, Death and Decay stalker 301991,
-  # ramp storm 301992, ramp spectre 301993, landing stalkers 301994-301995; entrance NPC 301996, end NPC 301997 (Q);
-  # spare 301998-302019.
+  # ramp storm 301992, ramp spectre 301993, landing stalkers 301994-301995 (D6H: 301995 is the Phylactery's glow,
+  # 301993-301994 stay unused); entrance NPC 301996, end NPC 301997 (Q); spare 301998-302019.
   # Frost Spectre 8585 and Malcin 12865 keep their stock entries. GOs: the Coldbringer's Phylactery 301590 (D6H); the
   # rest spare (the brazier keeps stock 152097). SpellVisual, Kit and EffectName 94140-94169 (VR proposes 94140-94152).
   # Displays 90400-90419 (CDI and CMD; none needed by VR's picks, held for the end NPC or a corpse fallback; the gear
@@ -1363,7 +1363,8 @@ reservations:
   # 1234599078 = 0x24CB3E53, live; 1979 is the free next row, only if a boss must keep a stock school immunity),
   # MapDifficulty 1017, dungeon_access 139, DungeonEncounter 1179 (the Idol normal, bit 4, S0) and 1180-1184 (heroic
   # copies of 0-4, H; s7 #10 ruled A, so no Ragglesnout credit slot), LFGDungeons 337 (H),
-  # quest 90124 Den of Evil (Q), gossip_menu 5300066+ and npc_text 900127+ (Q, D1), `creature_heroic` locks from 310844
+  # quest 90124 Den of Evil (Q), gossip_menu 5300066+ and npc_text 900127+ (Q, D1; D6H's Phylactery pages take the
+  # build's high end, npc_text 900190-900191), `creature_heroic` locks from 310844
   # (H predicts), drill tags 1050-1199 (shared 1050, Idol 1060, Tuten'kash 1080, Mordresh 1100, Glutton 1120,
   # Ragglesnout 1140, Amnennar 1150, The Long Cold 1170, spare 1190; BFD's last tag is 1049). Checked free 2026-12-12,
   # WP-0: see razorfen-downs-build.STAGE-WP0-REPORT.md.

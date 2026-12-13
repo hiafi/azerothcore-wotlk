@@ -199,9 +199,9 @@ namespace RazorfenDownsRework
         NPC_SHADOW_SPECTRE          = 301990,
         NPC_DND_STALKER             = 301991,
         NPC_RAMP_STORM              = 301992,   // D6H
-        NPC_RAMP_SPECTRE            = 301993,
-        NPC_LANDING_STALKER_1       = 301994,
-        NPC_LANDING_STALKER_2       = 301995,
+        NPC_RAMP_SPECTRE            = 301993,   // reserved, unused (the ramp spectres are 8585)
+        NPC_LANDING_STALKER_1       = 301994,   // reserved, unused (the landings need no stalker)
+        NPC_LANDING_STALKER_2       = 301995,   // the armed Phylactery's glow (TheLongCold::NPC_PHYLACTERY_GLOW)
         NPC_ENTRANCE_NPC            = 301996,   // Q (normal only, section 7 #41 A)
         NPC_END_NPC                 = 301997,   // Q; the instance summons it at slot 3 DONE (both difficulties)
     };
@@ -256,7 +256,7 @@ namespace RazorfenDownsRework
     IdSlice constexpr kCreaturesGlutton{ 301982, 301987 };      // D4: the five corpses, Bile stalker
     IdSlice constexpr kCreaturesRagglesnout{ 301988, 301988 };  // D5: the burst stalker
     IdSlice constexpr kCreaturesAmnennar{ 301989, 301991 };     // D6: storm, shadow spectre, Death and Decay stalker
-    IdSlice constexpr kCreaturesLongCold{ 301992, 301995 };     // D6H: ramp storm, ramp spectre, landing stalkers
+    IdSlice constexpr kCreaturesLongCold{ 301992, 301995 };     // D6H: ramp storm, Phylactery glow (301993-4 unused)
     IdSlice constexpr kCreaturesQuests{ 301996, 301997 };       // Q: the entrance and end NPCs
     IdSlice constexpr kCreaturesSpare{ 301998, 302019 };        // ask the orchestrator
 
@@ -724,7 +724,7 @@ namespace RazorfenDownsRework
         std::uint32_t entry;
         char const* scriptName;
     };
-    inline std::array<ScriptBinding, 7> constexpr kScriptBindings{ {
+    inline std::array<ScriptBinding, 10> constexpr kScriptBindings{ {
         { NPC_TUTENKASH, "boss_tutenkash_rework" },
         { NPC_MORDRESH, "boss_mordresh_fire_eye_rework" },
         { NPC_GLUTTON, "boss_glutton_rework" },
@@ -732,6 +732,9 @@ namespace RazorfenDownsRework
         { NPC_PLAGUEMAW, "boss_plaguemaw_rework" },
         { NPC_RAGGLESNOUT, "boss_ragglesnout_rework" },
         { NPC_BELNISTRASZ, "npc_belnistrasz_rework" },
+        { NPC_TOMB_FIEND, "npc_tomb_fiend_rework" },                    // D2 (tutenkash.py)
+        { NPC_TOMB_REAVER, "npc_tomb_reaver_rework" },
+        { NPC_FROST_SPECTRE, "npc_rfd_frost_spectre_rework" },          // D6 (amnennar_the_coldbringer.py)
     } };
     char constexpr kPhylacteryScriptName[] = "go_coldbringers_phylactery";
 

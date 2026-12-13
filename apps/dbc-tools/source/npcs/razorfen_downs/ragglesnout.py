@@ -32,8 +32,7 @@ kick on his two bars ever stops them (rule 124). The two bars are real casts:
   221886  Dominate Mind    RG1 the burst's ring on the seized player (SV 94150, about 8 yd)
   221887-221899 spare.
 
-Visual ids are WP-V's (._visuals); V's constants for the stock Shadow Bolt, Heal and Pain looks do not exist yet, so the
-three stock ids are local below (a shared-file request in the D5 report asks V to move them).
+Visual ids are WP-V's (._visuals), the stock Shadow Bolt, Heal and Pain looks included (moved there at INT).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -59,7 +58,7 @@ from ._common import (
     kit_raw,
     resolve_copy,
 )
-from ._visuals import RG_DOMINATE, RG_SHADOW_BURST
+from ._visuals import RG_DOMINATE, RG_HEAL, RG_PAIN, RG_SHADOW_BOLT, RG_SHADOW_BURST
 
 RAGGLESNOUT = 7354
 
@@ -84,12 +83,6 @@ PAIN_PCT_HUNDREDTHS = 200           # kPainPct normal (2%)
 PAIN_PCT_HUNDREDTHS_HEROIC = 400    # kPainPct heroic (4%)
 MARK_MS = 3500                      # kMarkAuraMs: the ring warns 3 s (kMarkWarnMs); the aura outlasts it by 0.5 s
 SEIZE_MS = 2000                     # kSeizeMs
-
-# V's looks of the stock spells (Spell.dbc SpellVisualID_1 of the named spell; read from the stock DBC 2026-12-12):
-# local until V's file names them.
-RG_SHADOW_BOLT = 64                 # Shadow Bolt 12471
-RG_HEAL = 135                       # Heal 12039
-RG_PAIN = 71                        # Shadow Word: Pain 11639
 
 # Stock icons (Spell.dbc SpellIconID of the named spell; read from the stock DBC 2026-12-12).
 _ICON_SHADOW_BOLT = 213             # Shadow Bolt 12471

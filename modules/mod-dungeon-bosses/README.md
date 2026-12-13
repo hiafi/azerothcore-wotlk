@@ -105,7 +105,8 @@ so db-import and the dbc-tools replay see one history.
 | `src/Kit/DungeonKitBarLatch.{h,cpp}` | `BarLatch`: the one cast-bar latch (Start with the school-lockout wait, Check per tick, Busy on the live spell, OnSpellCast / OnSpellFailed results Landed, Kicked, Interrupted, Lost, Died, Cancel); pure half host-tested and the engine half pinned by `tests/kit_bar_latch_test.cpp` (Razorfen Kraul KT-RFK H6, rule 86) |
 | `src/Kit/DungeonKitLaneLogic.h`, `src/Kit/DungeonKitLanes.{h,cpp}` | `LaneCharge` (a lane at an aim: room clip, navmesh raycast, the floor at its end, the drawn z band; swim mode: the lane on the pool floor, F62), `Walker`, `CleanSpot`, `SummonSet`: promoted from Razorfen Kraul (RK S0, INT, F-1a) by Blackfathom Deeps KT-BFD (F80); not in `DungeonKit.h`; host-tested by `tests/kit_lanes_test.cpp` and RK's `razorfen_kraul_kit_test.cpp` |
 | `src/Kit/DungeonKitTouchLogic.h`, `src/Kit/DungeonKitTouch.{h,cpp}` | `MovingTouch` (touches on moving units, `DreamTouchSpec` for dreamers only), `WakeAsAdd` (a dream unit wakes as an add), `OccupancyTwin` (a dream twin lit while an awake spot is occupied): Blackfathom Deeps KT-BFD F52, F55; host-tested by `tests/kit_touch_test.cpp` |
-| `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement` |
+| `src/Kit/DungeonKitRoamerLogic.h`, `src/Kit/DungeonKitWallRayLogic.h`, `src/Kit/DungeonKitRoamers.{h,cpp}` | Roamers (roaming hazard units: random clean legs in a polygon arena, wall-to-wall legs, paths; a storm's chase then drift or end; a staggered glow clock whose glow registers each unit's circle), the two-way wall ray (`WallRay`, `WallRayAcross`: a chord through a point to the mesh edge both ways, a polygon clip): Razorfen Downs KT-RFD F29, F57, F69; not in `DungeonKit.h`; host-tested by `tests/kit_roamers_test.cpp` |
+| `src/Kit/ArenaGuard.{h,cpp}` | The arena guard (grips, hold, leash), `LeashPreset`, cell `Confinement`; the pause (`Pause` / `Resume` by reason bits; Razorfen Downs F67), host-tested by `tests/kit_arena_pause_test.cpp` |
 | `src/Kit/DungeonTestCommand.{h,cpp}` | The generic `.<x>test` GM command shell, one per dungeon |
 | `src/Deadmines/DeadminesRework.h` | Pure: entries, boss states, data ids, text groups, spell slices, measured frames |
 | `src/Deadmines/DeadminesKitMath.h` | Pure: `DeadminesKit` = the kit's names, plus Johnson's roll and the save string |
@@ -296,8 +297,9 @@ so db-import and the dbc-tools replay see one history.
 | `src/RazorfenDowns/RazorfenDownsKit.{h,cpp}`, `RazorfenDownsKitLogic.h` | The shared patterns: P3 `CarriedDrop` (a carried circle with `DropSpotRule` presets: `AvoidUnits`, `AvoidPoints`, `PreferPoints`, `Edge`, `Away`), P6 `Feast` (the boss eats for stacks: `PickFood`, `FeastClock`, `FeastStacks`, `HealAmount`), P8 `PreHeal` / `ClearPreHeal` (a `HealUntilEntry` on an emote aura); re-exports KT-RFD's `Climb` (`RazorfenDownsClimb.h`); the pure half host-tested by `tests/razorfen_downs_shared_test.cpp` |
 | `src/RazorfenDowns/RazorfenDownsTestCommand.{h,cpp}` | The `.dbtest rfd` shell: `spawn ragglesnout`, `gong`, `fires`, `rare`, `hardmode`, `go`, `where`, `slot`, `reset`; each boss file registers its own key |
 | `src/RazorfenDowns/AmnennarFight.h` | Amnennar's hooks for The Long Cold (D6 fills the fight half, D6H the package half; `Guard()` hands the climb the arena guard); the registry lives in `boss_amnennar_the_coldbringer_rework.cpp` |
-| `src/RazorfenDowns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): The Idol (D1, `boss_the_idol_rework.cpp`: `npc_belnistrasz_rework`, the controller, and `boss_plaguemaw_rework`; `IdolLogic.h`), Tuten'kash (D2, `TutenkashLogic.h`), Mordresh Fire Eye (D3, `MordreshLogic.h`), Glutton (D4, `GluttonLogic.h`), Ragglesnout (D5, the rare, no slot; `RagglesnoutLogic.h`), Amnennar the Coldbringer (D6, `AmnennarLogic.h`) |
-| `src/RazorfenDowns/amnennar_hard_mode.cpp`, `go_coldbringers_phylactery.cpp`, `TheLongColdLogic.h` | The Long Cold (D6H, heroic hard mode): S0 stubs (`.dbtest rfd longcold info` and `state`, `.dbtest rfd phylactery info`; the Phylactery refuses bots and players in combat and writes the flag through the instance's rules); the package is D6H's |
+| `src/RazorfenDowns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): The Idol (D1, `boss_the_idol_rework.cpp`: `npc_belnistrasz_rework`, the controller, and `boss_plaguemaw_rework`; `IdolLogic.h`), Tuten'kash (D2, `TutenkashLogic.h`), Mordresh Fire Eye (D3, `MordreshLogic.h`), Glutton (D4, `GluttonLogic.h`), Ragglesnout (D5, the rare, no slot; `RagglesnoutLogic.h`), Amnennar the Coldbringer (D6, `AmnennarLogic.h`); the adds' scripts beside their boss: `npc_rfd_idol_wave_rework` and `npc_rfd_idol_mouth_rework` (D1), `npc_tomb_fiend_rework` and `npc_tomb_reaver_rework` (D2), `npc_rfd_faithful_skeleton_rework` and `npc_rfd_flaming_skeleton_rework` (D3), `npc_rfd_frost_spectre_rework` (D6, the Frost Spectre 8585) |
+| `src/RazorfenDowns/amnennar_hard_mode.cpp`, `go_coldbringers_phylactery.cpp`, `TheLongColdLogic.h` | The Long Cold (D6H, heroic hard mode): the Coldbringer's Phylactery (refuses bots, the dead, players in combat and any hostile within 12 yd of a landing; writes the flag through the instance's rules; its glow stalker 301995), the package (two timed climbs on the kit `Climb`, the Cast Downs, Deepening Cold, the ramp storms and spectres) |
+| `src/RazorfenDowns/RazorfenDownsClimb{Logic.h,.h,.cpp}` | KT-RFD: the climb (`RazorfenDownsKit::Climb`: stations, the Cast Down, the arena guard paused while players climb), re-exported by `RazorfenDownsKit.h`; host-tested by `tests/razorfen_downs_climb_test.cpp` |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -717,14 +719,14 @@ boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key>
 
 | Key | Subcommands |
 | --- | --- |
-| `idol` | (D1) `info` |
-| `tutenkash` | (D2) `info` |
-| `mordresh` | (D3) `info` |
-| `glutton` | (D4) `info` |
-| `ragglesnout` | (D5, the rare) `info` |
-| `amnennar` | (D6) `info` |
-| `longcold` | (D6H, The Long Cold, heroic) `info` `state` (package registered, fight live, hard mode pull) |
-| `phylactery` | (D6H) `info` (open, flag, used) |
+| `idol` | (D1) `info` `state` `start` (skips the room-clear check) `wave` `spit` `breath` `plaguemaw` `reset`; the 3 s wipe end needs a living non-GM player in the room, or it fires |
+| `tutenkash` | (D2) `info` `state` `strand` `tug` `spray` `feed` `reavers` |
+| `mordresh` | (D3) `info` `state` `fireball` `nova` `rise` `light` `flock` |
+| `glutton` | (D4) `info` `state` `feed` `bile` `gore` `breath` `spit` `ability` `corpselook stand\|die` (the look of the next lay) |
+| `ragglesnout` | (D5, the rare) `info` `state` `dominate` `chain` `pain` `heal` `bolt` |
+| `amnennar` | (D6) `info` `state` `spectre` `storm` `decay` `shadow` (turns a frost spectre; `spectre` first) |
+| `longcold` | (D6H, The Long Cold, heroic) `info` `state` (package registered, fight live, hard mode pull, the sightline constant) `castdown` `stations` `sightline <0\|1>` (this pull only) |
+| `phylactery` | (D6H) `info` (open, flag, used) `landings` |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 

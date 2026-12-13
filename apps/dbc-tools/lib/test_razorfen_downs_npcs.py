@@ -252,8 +252,9 @@ class RazorfenDownsSkeletonTest(unittest.TestCase):
         self.assertIn(f"UPDATE `creature` SET `position_x` = {x:g}, `position_y` = {y:g}, `position_z` = {z:g}, "
                       f"`orientation` = {o:g} WHERE `id` = 8516 AND `guid` = "
                       f"{self._header_number('kBelnistraszSpawnGuid')}", self.rev)
+        # normal only (spawnMask 1: HANDOFF 7 #41 A, WP-H request 1)
         x, y, z, o = self._header_point("kMalcinSpot")
-        self.assertIn(f"UPDATE `creature` SET `map` = 129, `zoneId` = 0, `areaId` = 0, `spawnMask` = 3, "
+        self.assertIn(f"UPDATE `creature` SET `map` = 129, `zoneId` = 0, `areaId` = 0, `spawnMask` = 1, "
                       f"`position_x` = {x:g}, `position_y` = {y:g}, `position_z` = {z:g}, `orientation` = {o:g}, "
                       f"`spawntimesecs` = 86400 WHERE `id` = 12865 AND `guid` = "
                       f"{self._header_number('kMalcinSpawnGuid')}", self.rev)

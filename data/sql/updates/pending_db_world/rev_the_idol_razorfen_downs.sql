@@ -7,24 +7,37 @@
 -- gossip menu; Q writes the menu's text.
 
 DELETE FROM `creature_text` WHERE `CreatureID` = 8516 AND `GroupID` IN (10, 11, 12, 13, 14, 15, 16, 17);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(8516, 10, 0, 'Here they come! Keep them off me while I work the ritual!', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 11, 0, 'Flamecallers! Stop their spells before they burn us all!', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 12, 0, 'A captain leads this pack. Cut him down first!', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 13, 0, 'That brute is their butcher. Stay out of his reach!', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 14, 0, 'Something foul comes for the oven. Plaguemaw! Kill him and the idol falls silent!', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 15, 0, 'It is done! The idol''s fire is out.', 14, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 16, 0, 'The ritual has failed. Speak to me when you are ready to try again.', 12, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
-(8516, 17, 0, 'Clear this room first, $n. I cannot work the ritual with their kind still here.', 12, 0, 100, 0, 0, 0, 0, 0, 'Belnistrasz (Razorfen Downs build D1)');
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+(8516, 10, 0, 'Here they come! Keep them off me while I work the ritual!', 14, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 11, 0, 'Flamecallers! Stop their spells before they burn us all!', 14, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 12, 0, 'A captain leads this pack. Cut him down first!', 14, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 13, 0, 'That brute is their butcher. Stay out of his reach!', 14, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 14, 0, 'Something foul comes for the oven. Plaguemaw! Kill him and the idol falls silent!', 14, 0, 100, 0, 0, 0,
+    0, 0, 'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 15, 0, 'It is done! The idol''s fire is out.', 14, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 16, 0, 'The ritual has failed. Speak to me when you are ready to try again.', 12, 0, 100, 0, 0, 0, 0, 0,
+    'Belnistrasz (Razorfen Downs build D1)'),
+(8516, 17, 0, 'Clear this room first, $n. I cannot work the ritual with their kind still here.', 12, 0, 100, 0, 0, 0, 0,
+    0, 'Belnistrasz (Razorfen Downs build D1)');
 
 DELETE FROM `creature_text` WHERE `CreatureID` = 301975 AND `GroupID` = 0;
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (301975, 0, 0, '%s''s mouth turns toward $N!', 41, 0, 100, 0, 0, 0, 0, 0, 'The Idol (Razorfen Downs build D1)');
 
 DELETE FROM `creature_text` WHERE `CreatureID` = 7356 AND `GroupID` = 0;
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(7356, 0, 0, '%s smells the oven and comes to eat.', 41, 0, 100, 0, 0, 0, 0, 0, 'Plaguemaw the Rotting (Razorfen Downs build D1)');
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+(7356, 0, 0, '%s smells the oven and comes to eat.', 41, 0, 100, 0, 0, 0, 0, 0,
+    'Plaguemaw the Rotting (Razorfen Downs build D1)');
 
 DELETE FROM `creature_text` WHERE `CreatureID` = 301973 AND `GroupID` = 0;
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (301973, 0, 0, 'Into the pot with you!', 14, 0, 100, 0, 0, 0, 0, 0, 'The Chef (Razorfen Downs build D1)');
