@@ -2323,5 +2323,105 @@ class BlackfathomDeepsIdsTest(unittest.TestCase):
                          ("blackfathom_deeps_items", "blackfathom_deeps"))
 
 
+class RazorfenDownsGearIdsTest(unittest.TestCase):
+    """Razorfen Downs gear stage WP-0 (2026-12-12): the `razorfen_downs_items` reservation, pinned exactly
+    (razorfen-downs-gear.HANDOFF.md s5). The gear is its own PR, merged before the build branches; the build reserves
+    `razorfen_downs` after it, past the Blackfathom Deeps build's blocks (merged #210, pinned here as constants), and
+    pins it in its own class. Reads ids.yaml and scopes.yaml only (no lock, no live row), so it passes before and after
+    the write run (RB-109)."""
+
+    BFD_BUILD = {"spell": (221000, 221599), "creature": (301920, 301969), "gameobject": (301580, 301589),
+                 "spellvisual": (94110, 94139), "creaturedisplayinfo": (90730, 90739)}
+    BUILD_STARTS = {"spell": 221600, "creature": 301970, "gameobject": 301590, "spellvisual": 94140}
+    # the build's planned displays: the last clean hole below the boss mechanics block (90730-90739 went to the
+    # Blackfathom Deeps build); 90500-90699 is the markers' old slice no reservation may take
+    BUILD_DISPLAYS = (90400, 90419)
+    MARKERS_OLD_SLICE = (90500, 90699)
+
+    def test_razorfen_downs_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["razorfen_downs_items"].items()}
+        self.assertEqual(got, {"spell": (218860, 218939), "creature": (301375, 301379)})
+
+    def test_razorfen_downs_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["razorfen_downs_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_downs_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_razorfen_downs_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["razorfen_downs_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_spells_clear_every_copy_pool(self):
+        # the gear's hand-declared effect spells may never sit where the write run mints copies
+        cfg = RESERVATIONS["razorfen_downs_items"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_gear_block_sits_above_blackfathom_deeps_and_below_the_build(self):
+        # the id ladder: the Blackfathom Deeps gear (218760-218859, 301370-301374) comes first; this gear's spells sit
+        # in the pocket below the 219000 pool and leave 218940-218999 to the next gear stage, its creatures after
+        # the Blackfathom Deeps gear's
+        cfg = RESERVATIONS["razorfen_downs_items"]
+        gear = RESERVATIONS["blackfathom_deeps_items"]
+        self.assertLess(gear["spell"]["end"], cfg["spell"]["start"])
+        self.assertLess(gear["creature"]["end"], cfg["creature"]["start"])
+        self.assertLessEqual(cfg["spell"]["end"] + 60, BLOCKS["item_spell_copy"]["more"][0]["start"])
+        self.assertLess(cfg["spell"]["end"], self.BUILD_STARTS["spell"])
+        self.assertLess(cfg["creature"]["end"], self.BUILD_STARTS["creature"])
+
+    def test_build_starts_past_the_blackfathom_deeps_build(self):
+        # the build's planned starts (HANDOFF s5) clear the Blackfathom Deeps build and every other reservation
+        bfd = RESERVATIONS["blackfathom_deeps"]
+        for table, (low, high) in self.BFD_BUILD.items():
+            self.assertEqual((bfd[table]["start"], bfd[table]["end"]), (low, high), table)
+        for table, start in self.BUILD_STARTS.items():
+            self.assertGreater(start, self.BFD_BUILD[table][1], table)
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_downs" and table in tables:
+                    self.assertFalse(tables[table]["start"] <= start <= tables[table]["end"], (table, owner))
+        build = RESERVATIONS.get("razorfen_downs")
+        if build is not None:  # after the build's WP-0
+            for table, start in self.BUILD_STARTS.items():
+                self.assertEqual(build[table]["start"], start, table)
+
+    def test_build_spells_start_past_every_copy_pool(self):
+        # the start sits inside no copy pool; a later pool may lie past it (HANDOFF 5: the next widening is a `more:`
+        # range past the dungeon builds' blocks), so the last pool's end is not compared (RFDG-R n7)
+        for low, high in [(r["start"], r["end"]) for r in BLOCKS["item_spell_copy"]["more"]]:
+            self.assertFalse(low <= self.BUILD_STARTS["spell"] <= high, (low, high))
+
+    def test_build_displays_sit_in_a_free_hole(self):
+        low, high = self.BUILD_DISPLAYS
+        hole = {"start": low, "end": high}
+        for table in ("creaturedisplayinfo", "creaturemodeldata"):
+            self.assertTrue(BLOCKS[table]["start"] <= low and high <= BLOCKS[table]["end"], table)
+            self.assertFalse(_overlap(hole, {"start": self.MARKERS_OLD_SLICE[0], "end": self.MARKERS_OLD_SLICE[1]}))
+            for owner, tables in RESERVATIONS.items():
+                if owner != "razorfen_downs" and table in tables:
+                    self.assertFalse(_overlap(hole, tables[table]), (table, owner))
+        build = RESERVATIONS.get("razorfen_downs")
+        if build is not None and "creaturedisplayinfo" in build:  # after the build's WP-0
+            self.assertEqual(build["creaturedisplayinfo"]["start"], low)
+
+    def test_the_scope_owns_the_reservation(self):
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("razorfen_downs_items", scopes.defs["razorfen_downs"].reservations)
+        self.assertEqual(scopes.source_scope("items/razorfen_downs_effects.py"), "razorfen_downs")
+        self.assertEqual(scopes.source_scope("items/razorfen_downs_south.py"), "razorfen_downs")
+        self.assertEqual(scopes.source_scope("items/razorfen_kraul_trunk.py"), "razorfen_kraul")
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s5): 149 items, 8 limit categories, about 40-70 copies; checked against the blocks' ends
+        # and the lock tails at WP-0 (76844, 1210, 220158) as constants, never against a lock or a live row (both
+        # move with the write run, RB-109)
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 76844, 300)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1210, 20)
+        self.assertGreaterEqual(BLOCKS["item_spell_copy"]["more"][-1]["end"] - 220158, 100)
+
+
 if __name__ == "__main__":
     unittest.main()

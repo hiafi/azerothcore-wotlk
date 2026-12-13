@@ -65,7 +65,8 @@ lower cell, times 0.7 with an effect) to keep the ladder on the budget curve.
 **Free DPS** (quest reward ruling 40). `free_dps=True` keeps the role cell's stats while `extra_dps=` sets the DPS:
 the DPS over the cell's fraction costs `item_weapon_dps_cost` budget per point, so the tier's `budget_mult` is raised
 by exactly that (`_free_dps_mult`, the same arithmetic as ItemBudget.cpp). It needs a weapon with a role cell, and the
-raised multiplier must stay in the DSL's (0, 2].
+raised multiplier must stay in the DSL's (0, 2]. `tier_extra_dps=` sets the DPS fraction of named tiers only (over
+`extra_dps=` and the cell's), paid from the stat budget like `extra_dps=`.
 
 **Durability** (R1 S2). A minted tier's `MaxDurability` is the median of live items of the same class, subclass,
 InventoryType and Quality within 5 item levels (widened to 10, 20, then any level; at least
@@ -671,6 +672,8 @@ def _resolve_item(
         errors.append(f"{where}: extra_armor= needs a slot with an armor curve")
     if decl.extra_dps and item_class != ITEM_CLASS_WEAPON:
         errors.append(f"{where}: extra_dps= needs a weapon")
+    if decl.tier_extra_dps and item_class != ITEM_CLASS_WEAPON:
+        errors.append(f"{where}: tier_extra_dps= needs a weapon")
     if decl.free_dps and item_class != ITEM_CLASS_WEAPON:
         errors.append(f"{where}: free_dps=True needs a weapon")
     weapon_tier = inv_type in WEAPON_TIER_INV_TYPES
@@ -864,6 +867,8 @@ def _resolve_item(
                 dps_fraction = cell[1] if cell is not None and item_class == ITEM_CLASS_WEAPON else 0.0
             if (caster_rule or hunter_rule) and decl.extra_dps is None:
                 dps_fraction = 0.0
+            if (tier_dps := decl.tier_dps(spec.name)) is not None:
+                dps_fraction, source = tier_dps, f"{source}, tier DPS {tier_dps}"  # a declared tier fraction wins
             itemization = {
                 "budget_mult": tier_mult,
                 "stamina_delta": budget._round(_scaled(fractions["stamina"], base["stamina"])),

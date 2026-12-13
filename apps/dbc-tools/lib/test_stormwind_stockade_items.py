@@ -988,10 +988,15 @@ class StormwindStockadeItemsTest(unittest.TestCase):
         # owns keeps the look this list copies: the `base` of its three alters that share a look with a dungeon list
         # (Whisperwind Headdress 6688, Death Speaker Mantle 6685, Stygian Bone Amulet 6695) is not counted (RKG-INT,
         # 2026-12-10); any other `rfk_` alter's base still is (RKG-R nit 11).
+        # The Razorfen Downs gear does the same for Robes of the Lich 10762 and Bonefingers 10765 (the Stockade's
+        # Gravedust Vestments and Corpse-handler's Gloves wear their looks; G19 A, RFDG-INT, 2026-12-12); any other
+        # `rfd_` alter's base still counts.
         shared = {6688, 6685, 6695}
+        rfd_shared = {10762, 10765}
         taken = {d.like for d in self.others if d.like is not None}
         taken |= {d.base for d in self.others
-                  if d.base is not None and not (d.key.startswith("rfk_") and d.base in shared)}
+                  if d.base is not None and not (d.key.startswith("rfk_") and d.base in shared)
+                  and not (d.key.startswith("rfd_") and d.base in rfd_shared)}
         self.assertFalse(set(DONORS.values()) & taken, "a donor another declaration looks like or owns")
         self.assertFalse(set(DONORS.values()) & STOCK_ENTRIES)
         crafted = (TOOL_ROOT / "lib" / "crafting_sets_data.py").read_text(encoding="utf-8")

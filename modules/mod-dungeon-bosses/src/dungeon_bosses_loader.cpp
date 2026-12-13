@@ -430,6 +430,13 @@ void AddSC_blackfathom_deeps_items();  // Blackfathom Deeps gear: spell_bfd_item
 // Blackfathom Deeps hard mode items (blackfathom deeps gear): Aku'mai, The Void
 void AddSC_blackfathom_deeps_hard_mode_items();  // spell_bfd_item_* (Void-touched Fang, Cloak of Dark Protection, Vial)
 
+// Razorfen Downs list items (razorfen downs gear): the list effects (Cinder of the Quenched Idol, Second Helping,
+// Hand of the Coldbringer, Glutton's Cleaver, Coldrage Dagger)
+void AddSC_razorfen_downs_items();  // Razorfen Downs gear: spell_rfd_item_* (list effects)
+
+// Razorfen Downs hard mode items (razorfen downs gear): Amnennar the Coldbringer, The Long Cold
+void AddSC_razorfen_downs_hard_mode_items();  // spell_rfd_item_* (Longclimb Greaves, Rimeblade, Shroud)
+
 // Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
@@ -719,6 +726,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_razorfen_kraul_hard_mode_items();
     AddSC_blackfathom_deeps_items();
     AddSC_blackfathom_deeps_hard_mode_items();
+    AddSC_razorfen_downs_items();
+    AddSC_razorfen_downs_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_tank_trinkets();
     AddSC_dps_trinkets();

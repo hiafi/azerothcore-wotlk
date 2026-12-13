@@ -243,6 +243,8 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
   level, below 3 samples; else 1.0 and 0. Role from the shapes (Dodge/Parry/Block/Defense secondary = tank,
   Int/Spirit/SP lead = caster, else physical) or `weapon_role=`. Declared `budget_mult=` / `extra_dps=` win. The sample
   leaves out the custom item blocks and every entry an item owns, so the generator's own rows never feed back.
+  `tier_extra_dps={"<tier>": f}` sets the DPS fraction of the named tiers only (it may name the stock first tier),
+  paid from the stat budget like `extra_dps=` unless `free_dps=True` funds it (first use: Plaguerot Sprig's Normal).
   Each cell is frozen the first time a declaration asks for it: `source/items/item_role_cells.lock` (append-only,
   commit it with the SQL) records the cell's `budget_mult` and DPS fraction (or `none`, the plain default), and later
   runs read the line instead of the live median. So declaring a new `base=` weapon (which leaves the sample) never

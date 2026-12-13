@@ -773,8 +773,60 @@ namespace ItemSpellCopies
         { 220156, 218765, 220155 },  // bfd_puffer_bladder empowered_2
         { 220157, 218764, 220157 },  // bfd_puffer_bladder empowered_3
         { 220158, 218765, 220157 },  // bfd_puffer_bladder empowered_3
+        { 220159, 218891, 220159 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_1_hm
+        { 220160, 218892, 220159 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_1_hm
+        { 220161, 218891, 220161 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_2_hm
+        { 220162, 218892, 220161 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_2_hm
+        { 220163, 218891, 220163 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_3_hm
+        { 220164, 218892, 220163 },  // rfd_hm_rimeblade_of_the_coldbringer empowered_3_hm
+        { 220165, 218893, 220165 },  // rfd_hm_shroud_of_the_frost_spectre empowered_1_hm
+        { 220166, 218894, 220165 },  // rfd_hm_shroud_of_the_frost_spectre empowered_1_hm
+        { 220167, 218893, 220167 },  // rfd_hm_shroud_of_the_frost_spectre empowered_2_hm
+        { 220168, 218894, 220167 },  // rfd_hm_shroud_of_the_frost_spectre empowered_2_hm
+        { 220169, 218893, 220169 },  // rfd_hm_shroud_of_the_frost_spectre empowered_3_hm
+        { 220170, 218894, 220169 },  // rfd_hm_shroud_of_the_frost_spectre empowered_3_hm
+        { 220171, 218860, 220171 },  // rfd_cinder_of_the_quenched_idol normal
+        { 220172, 218861, 220171 },  // rfd_cinder_of_the_quenched_idol normal
+        { 220173, 218860, 220173 },  // rfd_cinder_of_the_quenched_idol empowered_1
+        { 220174, 218861, 220173 },  // rfd_cinder_of_the_quenched_idol empowered_1
+        { 220175, 218860, 220175 },  // rfd_cinder_of_the_quenched_idol empowered_2
+        { 220176, 218861, 220175 },  // rfd_cinder_of_the_quenched_idol empowered_2
+        { 220177, 218860, 220177 },  // rfd_cinder_of_the_quenched_idol empowered_3
+        { 220178, 218861, 220177 },  // rfd_cinder_of_the_quenched_idol empowered_3
+        { 220179, 218867, 220179 },  // rfd_gluttons_cleaver normal
+        { 220180, 218868, 220179 },  // rfd_gluttons_cleaver normal
+        { 220181, 218867, 220181 },  // rfd_gluttons_cleaver empowered_1
+        { 220182, 218868, 220181 },  // rfd_gluttons_cleaver empowered_1
+        { 220183, 218867, 220183 },  // rfd_gluttons_cleaver empowered_2
+        { 220184, 218868, 220183 },  // rfd_gluttons_cleaver empowered_2
+        { 220185, 218867, 220185 },  // rfd_gluttons_cleaver empowered_3
+        { 220186, 218868, 220185 },  // rfd_gluttons_cleaver empowered_3
+        { 220187, 218862, 220187 },  // rfd_second_helping normal
+        { 220188, 218863, 220187 },  // rfd_second_helping normal
+        { 220189, 218862, 220189 },  // rfd_second_helping empowered_1
+        { 220190, 218863, 220189 },  // rfd_second_helping empowered_1
+        { 220191, 218862, 220191 },  // rfd_second_helping empowered_2
+        { 220192, 218863, 220191 },  // rfd_second_helping empowered_2
+        { 220193, 218862, 220193 },  // rfd_second_helping empowered_3
+        { 220194, 218863, 220193 },  // rfd_second_helping empowered_3
+        { 220195, 218869, 220195 },  // rfd_coldrage_dagger normal
+        { 220196, 218870, 220195 },  // rfd_coldrage_dagger normal
+        { 220197, 218869, 220197 },  // rfd_coldrage_dagger empowered_1
+        { 220198, 218870, 220197 },  // rfd_coldrage_dagger empowered_1
+        { 220199, 218869, 220199 },  // rfd_coldrage_dagger empowered_2
+        { 220200, 218870, 220199 },  // rfd_coldrage_dagger empowered_2
+        { 220201, 218869, 220201 },  // rfd_coldrage_dagger empowered_3
+        { 220202, 218870, 220201 },  // rfd_coldrage_dagger empowered_3
+        { 220203, 218865, 220203 },  // rfd_hand_of_the_coldbringer normal
+        { 220204, 218866, 220203 },  // rfd_hand_of_the_coldbringer normal
+        { 220205, 218865, 220205 },  // rfd_hand_of_the_coldbringer empowered_1
+        { 220206, 218866, 220205 },  // rfd_hand_of_the_coldbringer empowered_1
+        { 220207, 218865, 220207 },  // rfd_hand_of_the_coldbringer empowered_2
+        { 220208, 218866, 220207 },  // rfd_hand_of_the_coldbringer empowered_2
+        { 220209, 218865, 220209 },  // rfd_hand_of_the_coldbringer empowered_3
+        { 220210, 218866, 220209 },  // rfd_hand_of_the_coldbringer empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 749;
+    inline constexpr std::size_t kCopyCount = 801;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

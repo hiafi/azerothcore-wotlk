@@ -408,6 +408,9 @@ class ItemDecl:
     # True: the DPS above the role cell's (extra_dps= minus the cell's fraction) is funded by raising budget_mult, so
     # the stats stay the role-cell version's (lib/item_variants.py `_free_dps_mult`).
     free_dps: bool = False
+    # (tier name, fraction) pairs: the named tiers take this DPS fraction instead of extra_dps= or the role cell's (the
+    # Razorfen Downs Plaguerot Sprig's Normal-only lift); the DPS is paid from the stat budget as extra_dps= is.
+    tier_extra_dps: tuple[tuple[str, float], ...] = ()
     weapon_role: str | None = None
     # Weapon scaling WS0b (lib/weapon_spell_power.py): the weapon's spell power multiplier m; None = the role default.
     weapon_spell_power_mult: float | None = None
@@ -427,6 +430,10 @@ class ItemDecl:
     def override_columns(self, tier_name: str) -> dict:
         return dict(dict(self.overrides).get(tier_name, ()))
 
+    def tier_dps(self, tier_name: str) -> float | None:
+        """The tier's `tier_extra_dps=` fraction, or None when the tier is not named."""
+        return dict(self.tier_extra_dps).get(tier_name)
+
 
 def item(
     key: str, *, ladder: Ladder, base: int | None = None, name: str | None = None, like: int | None = None,
@@ -434,7 +441,8 @@ def item(
     primary: str | int | None = None, secondary: str | int | None = None, primary_share: int | None = None,
     budget_mult: float | None = None, itemization: str | None = None,
     extra_stamina: float = 0.0, extra_armor: float = 0.0, extra_dps: float | None = None, extra_block: float = 0.0,
-    free_dps: bool = False, weapon_role: str | None = None, spells=None, keep_spells: bool = False, sockets=None,
+    free_dps: bool = False, tier_extra_dps: dict | None = None, weapon_role: str | None = None, spells=None,
+    keep_spells: bool = False, sockets=None,
     socket_bonus: int | None = None, overrides: dict | None = None, unique_equip: bool | None = None,
     suffix_pool: int | None = None, weapon_spell_power_mult: float | None = None, **columns,
 ) -> ItemDecl:
@@ -447,7 +455,10 @@ def item(
     or `weapon_role=` ("physical", "caster", "tank") overrides it. `free_dps=True` (needs `extra_dps=` and a role
     cell) funds the DPS difference between `extra_dps=` and the role cell's DPS fraction by raising `budget_mult`, so
     the item keeps the role-cell version's stats with the declared DPS (quest reward ruling 40: full-strength wands
-    at the caster cell's stats). `suffix_pool=<item_enchantment_template entry>` (crafting rework C7) makes the
+    at the caster cell's stats). `tier_extra_dps={"normal": 0.066}` sets the DPS fraction of the named tiers only
+    (the others keep `extra_dps=` or the role cell's), paid from the stat budget like `extra_dps=`; it may name the
+    stock first tier, which `overrides=` may not (the Razorfen Downs Plaguerot Sprig, lifted to its stock DPS on Normal
+    alone). `suffix_pool=<item_enchantment_template entry>` (crafting rework C7) makes the
     random suffix carry the secondaries: no secondary shape (`secondary_shape_id` 0, leave `secondary=` out),
     `RandomSuffix` = the pool on every tier, and the suffix is sized from the unspent secondary budget (C4 A1;
     `primary_share` defaults to 6000, or 0 without a primary). `weapon_spell_power_mult=` (weapon scaling WS0b, a
@@ -553,6 +564,27 @@ def item(
             raise ItemDeclarationError(
                 f"{where}: {keyword}={value!r} is a fraction of the tier's baseline (e.g. 0.25 for +25%), in (-1, 2]"
             )
+    tier_dps_tuple = ()
+    if tier_extra_dps is not None:
+        if itemization is not None:
+            raise ItemDeclarationError(f"{where}: itemization=\"live\" keeps the live row's DPS; drop tier_extra_dps=")
+        if not isinstance(tier_extra_dps, dict) or not tier_extra_dps:
+            raise ItemDeclarationError(f"{where}: tier_extra_dps= is a non-empty {{tier name: fraction}} dict")
+        pairs = []
+        for tier_name, value in tier_extra_dps.items():
+            spec = ladder.tier(tier_name)
+            if spec is None or spec.deferred:
+                raise ItemDeclarationError(
+                    f"{where}: tier_extra_dps names tier {tier_name!r}, which ladder {ladder.name!r} does not build "
+                    f"({', '.join(ladder.names)})"
+                )
+            if not _number(value) or not -1 < value <= 2:
+                raise ItemDeclarationError(
+                    f"{where}: tier_extra_dps[{tier_name!r}]={value!r} is a fraction of the tier's baseline DPS, in "
+                    f"(-1, 2]"
+                )
+            pairs.append((tier_name, float(value)))
+        tier_dps_tuple = tuple(sorted(pairs))
     spell_tuple = _check_spells(where, base, spells, keep_spells)
     socket_tuple = _check_sockets(where, sockets, socket_bonus)
     columns = _check_columns(where, columns)
@@ -585,7 +617,8 @@ def item(
         budget_mult=None if budget_mult is None else float(budget_mult), itemization=itemization,
         extra_stamina=float(extra_stamina), extra_armor=float(extra_armor),
         extra_dps=None if extra_dps is None else float(extra_dps), extra_block=float(extra_block),
-        free_dps=free_dps, weapon_role=weapon_role, spells=spell_tuple, keep_spells=keep_spells, sockets=socket_tuple,
+        free_dps=free_dps, tier_extra_dps=tier_dps_tuple, weapon_role=weapon_role, spells=spell_tuple,
+        keep_spells=keep_spells, sockets=socket_tuple,
         socket_bonus=socket_bonus, overrides=override_tuple, columns=tuple(sorted(columns.items())),
         unique_equip=unique_equip, suffix_pool=suffix_pool,
         weapon_spell_power_mult=None if weapon_spell_power_mult is None else float(weapon_spell_power_mult),
