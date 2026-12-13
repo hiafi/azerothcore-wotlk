@@ -252,6 +252,12 @@ namespace Hero
     // leaving a stance doesn't cap rage to the Stance Mastery amount (HandleAuraModShapeshift). Stock classes keep
     // the stock resets.
     bool KeepsPoolsOnShift(Unit const* unit);
+
+    // A Hero's rune finished recharging (Player::RegenerateAll). The 3.3.5 client keeps its own rune timers and, for a
+    // class other than the Death Knight, can leave a recharged rune marked not ready, so the spell button stays blue
+    // and the client refuses the cast ("Not enough runes") while the server holds the rune ready (HC3 playtest,
+    // 2026-12-13: Frost runes stuck). SMSG_ADD_RUNE_POWER tells the client the rune is ready. No-op for anyone else.
+    void OnRuneReady(Player* player, uint8 index);
 }
 
 #endif
