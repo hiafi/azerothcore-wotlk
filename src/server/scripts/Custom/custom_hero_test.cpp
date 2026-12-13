@@ -22,7 +22,7 @@
 // exists. Not persisted: logout clears it. Off keeps the allocated runes, frozen, with converted runes reverted: an
 // aura that converted a rune skips its own cleanup once the class check is false, and would leave a dangling pointer
 // behind. On always resets the runes (InitRunes), also when already on. A Hero always has runes (custom_hero_class.cpp,
-// HC3), so the toggle refuses a Hero and never touches its runes.
+// HC3), so the toggle refuses a Hero and never touches its runes; it prints the Hero's server-side rune state instead.
 
 #include "Chat.h"
 #include "ChatCommand.h"
@@ -89,7 +89,13 @@ public:
 
         if (Hero::IsHero(player))
         {
-            handler->SendSysMessage("A Hero always has runes; the rune test is for the other classes.");
+            // Read-only: the server's rune state, to tell a server refusal from a client one (HC3 playtest).
+            handler->SendSysMessage("A Hero always has runes; the rune test is for the other classes. Server runes:");
+            for (uint8 i = 0; i < MAX_RUNES; ++i)
+                handler->PSendSysMessage("  rune {}: type {} (base {}), cooldown {} ms, grace {} ms, {}", i,
+                    uint32(player->GetCurrentRune(i)), uint32(player->GetBaseRune(i)), player->GetRuneCooldown(i),
+                    player->GetGracePeriod(i), player->GetRuneCooldown(i) ? "recharging" : "ready");
+
             return true;
         }
 
