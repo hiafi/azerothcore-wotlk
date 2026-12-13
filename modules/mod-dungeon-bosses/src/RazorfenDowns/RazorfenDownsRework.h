@@ -504,7 +504,8 @@ namespace RazorfenDownsRework
     // The Idol's wipe check (rule 112) also counts a living player in the NW or SW doorway (the user: R-1-A Q2 yes):
     // the room plus each corridor's floor out past its exit point and the waves' 3 yd jitter (F-1c,
     // navmesh/scripts/idol_door.py; NW z 53..58 rising west, SW z 50..52 between the raised ledges). NE is inside the
-    // room box already. Only the wipe check reads it: the heat, the picks and the arena guard keep IdolArena.
+    // room box already. The wipe check and Plaguemaw's arena guard read it (RF-1 m1); the heat and the picks keep
+    // IdolArena.
     inline Arena IdolWipeArena()
     {
         return Arena(std::vector<ArenaRegion>{ Box(2553.8f, 2603.2f, 930.8f, 977.8f, 49.7f, 63.2f),
@@ -523,8 +524,11 @@ namespace RazorfenDownsRework
     inline Arena MordreshArena() { return Arena(Box(2441.8f, 2514.8f, 641.2f, 743.2f, 49.8f, 67.8f)); }
     // The hall at t 8: x 2424.2..2476.2 by y 1000.2..1051.2, z 24.0..29.5 (1,370 sq yd)
     inline Arena GluttonArena() { return Arena(Box(2423.2f, 2477.2f, 999.2f, 1052.2f, 22.f, 32.5f)); }
-    // The room at t 8: x 2370.8..2422.2 by y 940.2..988.2, z 53.8..66.3 (1,717 sq yd; the raised part to the north)
-    inline Arena AmnennarArena() { return Arena(Box(2369.8f, 2423.2f, 939.2f, 989.2f, 51.8f, 69.3f)); }
+    // The room at t 8: x 2370.8..2422.2 by y 940.2..988.2, z 53.8..66.3 (1,717 sq yd; the raised part to the north).
+    // The south edge stops at y 988.0, not the mesh's 988.2 plus 1 (RF-1 m2): climb 1's ramp runs under the room's
+    // edge at y about 988.5 (s 88-104, z 52.0-53.2, NAVMESH 5.8), and the guard runs mid-climb (#56 C), so a climber
+    // there must never count as inside. The same edge as The Long Cold's arrival (kArrivalYMax).
+    inline Arena AmnennarArena() { return Arena(Box(2369.8f, 2423.2f, 939.2f, 988.f, 51.8f, 69.3f)); }
     // The nook (t 3: x 2349.2..2367.2 by y 895.2..913.2, z 28.8..37.4) plus the cave out past the GM's leash spot
     // (2402.1, 905.3; t 8 to x 2394.2, the mesh floor at z 30.2..32.2 on to x 2408), section 7 #23 A (LS B13). The top
     // 35.7 keeps the ramp above (Captain 87201, Summoner 87202, Centurions, the Freezing Spirit paths, z 41-44) out.

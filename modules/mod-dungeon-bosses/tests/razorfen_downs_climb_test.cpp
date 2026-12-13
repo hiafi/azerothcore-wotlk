@@ -297,8 +297,15 @@ namespace
 
         // R-1-C m-2: only players in the fight (his threat list); a GM only by option, then without it
         std::size_t const counts = cpp.find("bool Counts(");
-        CHECK(counts != std::string::npos && cpp.find("owner->IsEngagedBy(p)", counts) != std::string::npos
+        CHECK(counts != std::string::npos
+            && cpp.find("owner->GetThreatMgr().IsThreatenedBy(p, includeOffline)", counts) != std::string::npos
             && cpp.find("return includeGameMasters;", counts) != std::string::npos);
+        CHECK(cpp.find("IsEngagedBy(") == std::string::npos);
+        // RF-1 M1: the cast-down takes offline references (Feign Death, Vanish on the yell), the reach test does not
+        CHECK(cpp.find("Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ true)", castDown)
+            != std::string::npos);
+        CHECK(cpp.find("Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ true)")
+            == cpp.find("Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ true)", castDown));
 
         // D6H request 2: the cast-down goes through the queue; a waiting climber never counts as arrived
         CHECK(cpp.find("_queue.Start(landed, _spec.tuning.airborneRetryMs);", castDown) != std::string::npos);
@@ -306,6 +313,8 @@ namespace
         CHECK(cpp.find("!_queue.Waiting(raw)") != std::string::npos);
         std::size_t const reach = cpp.find("bool Climb::InReach(");
         CHECK(reach != std::string::npos && cpp.find("!_queue.Waiting(p->GetGUID().GetRawValue())", reach)
+            != std::string::npos);
+        CHECK(cpp.find("Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ false)", reach)
             != std::string::npos);
         CHECK(cpp.find("Counts(p, owner, _spec.includeGameMasters) && owner->GetDistance(p)") == std::string::npos);
         CHECK(cpp.find("MOVEMENTFLAG_FALLING | MOVEMENTFLAG_FALLING_FAR") != std::string::npos);

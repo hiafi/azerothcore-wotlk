@@ -585,6 +585,7 @@ private:
         ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(Bounds()).Tag(TAG_PARK);
         _park = ref.Handle();
         _parkKind = c.kind;
+        _parkAt = Vec2{ c.at.GetPositionX(), c.at.GetPositionY() };
         return true;
     }
 
@@ -593,14 +594,21 @@ private:
         if (_park)
             Mechanic::Cancel(me, _park);
         _park = MechanicHandle();
+        _parkAt.reset();
     }
 
-    // Rule 117: the nearest corpse at the emote + 3 s (RazorfenDownsKit::PickFood; ties by the bots' rank).
+    // Rule 117: the nearest corpse at the emote + 3 s (RazorfenDownsKit::PickFood; ties by the bots' rank), measured
+    // from the parked tank when his victim stands in the park circle (RF-1 m3, MealPickFrom).
     void PickMeal()
     {
+        std::optional<Vec2> const park = _parkAt;
         CancelPark();
+        std::optional<Vec2> victim;
+        if (Unit* v = me->GetVictim())
+            victim = DungeonKit::PlaneOf(v);
+        Vec2 const from = MealPickFrom(DungeonKit::PlaneOf(me), park, victim);
         std::vector<RazorfenDownsKit::FoodView> const views = FoodViews();
-        std::optional<std::size_t> const pick = RazorfenDownsKit::PickFood(views, DungeonKit::PlaneOf(me));
+        std::optional<std::size_t> const pick = RazorfenDownsKit::PickFood(views, from);
         Creature* food = pick ? ObjectAccessor::GetCreature(*me, _corpses[*pick].guid) : nullptr;
         if (!food)
         {
@@ -619,9 +627,9 @@ private:
             return;
         }
         _feed = FeedState::Eating;
-        Log("meal-pick", Acore::StringFormat("kind={} twin={} yd={:.1f} at=({:.1f}, {:.1f}) left={}",
-            KindName(rec.kind), rec.twin ? 1 : 0, me->GetDistance2d(food), rec.at.GetPositionX(),
-            rec.at.GetPositionY(), _corpses.size()));
+        Log("meal-pick", Acore::StringFormat("kind={} twin={} yd={:.1f} at=({:.1f}, {:.1f}) left={} from=({:.1f}, "
+            "{:.1f})", KindName(rec.kind), rec.twin ? 1 : 0, me->GetDistance2d(food), rec.at.GetPositionX(),
+            rec.at.GetPositionY(), _corpses.size(), from.x, from.y));
     }
 
     RazorfenDownsKit::FeastSpec FeastSpec() const
@@ -1247,6 +1255,7 @@ private:
     std::vector<Tracked<MechanicHandle>> _live;     // the fight's registry handles, pruned at kTrackKeepMs
     MechanicHandle _park;
     CorpseKind _parkKind = CorpseKind::Quilguard;
+    std::optional<Vec2> _parkAt;            // the parked corpse while the park is live (RF-1 m3)
     FeedState _feed = FeedState::Idle;
     ObjectGuid _biteTarget;
     uint32 _now = 0;                        // ms since the pull: every timer of the fight

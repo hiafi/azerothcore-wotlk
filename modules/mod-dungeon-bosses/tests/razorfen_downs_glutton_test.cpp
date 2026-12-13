@@ -373,6 +373,9 @@ namespace
         CHECK(!Has(text, "CleanSpot") && !Has(text, "_clean."));
         // Feeding through S0's kit (P6, P7, P8).
         CHECK(Has(text, "RazorfenDownsKit::PickFood(views"));
+        CHECK(Has(text, "RazorfenDownsKit::PickFood(views, from)")
+            && Has(text, "Vec2 const from = MealPickFrom(DungeonKit::PlaneOf(me), park, victim);"));
+        CHECK(Has(text, "std::optional<Vec2> const park = _parkAt;\n        CancelPark();"));
         CHECK(Has(text, "_feast.Begin(me, food"));
         CHECK(Has(text, "ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(Bounds()).Tag(TAG_PARK)"));
         CHECK(Has(text, "RazorfenDownsKit::PreHeal(me, SPELL_ON_THE_MENU, Tune::kPreHealPct)"));
@@ -415,6 +418,52 @@ namespace
             }
         CHECK(Tune::kParkRadiusYd >= 2.f && Tune::kParkRadiusYd <= 2.5f);
     }
+
+    // RF-1 m3: the pick measures from the parked tank, not from him. Heroic layout (every cell and twin a food, each
+    // the park in turn), the tank anywhere in the circle, Glutton 3-5 yd off the tank in any direction: the pick is
+    // always the parked cell (or its same-kind twin). Measured from him it is not, for some offset (the bug).
+    void TestMealPickFromPark()
+    {
+        using RazorfenDownsKit::FoodView;
+        std::array<std::uint8_t, kKindCount> const order{ { 3, 0, 4, 1, 2 } };
+        std::array<std::uint8_t, 2> const repeats{ { 4, 2 } };
+        std::vector<CorpseCell> const cells = Layout(true, order, repeats);
+        std::vector<FoodView> foods;
+        for (std::size_t i = 0; i < cells.size(); ++i)
+            foods.push_back({ i + 1, cells[i].at.XY(), cells[i].at.z, BotRank(cells[i].kind), true });
+        bool bossPickWrong = false;
+        for (std::size_t parked = 0; parked < cells.size(); ++parked)
+        {
+            Vec2 const park = cells[parked].at.XY();
+            for (int ts = 0; ts <= 8; ++ts)
+            {
+                float const ta = float(ts) * DungeonKit::kPi / 4.f;
+                float const tr = ts == 8 ? 0.f : Tune::kParkRadiusYd - 0.01f;      // the rim, inside
+                Vec2 const tank{ park.x + tr * std::cos(ta), park.y + tr * std::sin(ta) };
+                for (float off : { 3.f, 4.f, 5.f })
+                    for (int bs = 0; bs < 16; ++bs)
+                    {
+                        float const ba = float(bs) * DungeonKit::kPi / 8.f;
+                        Vec2 const boss{ tank.x + off * std::cos(ba), tank.y + off * std::sin(ba) };
+                        std::optional<std::size_t> const pick =
+                            RazorfenDownsKit::PickFood(foods, MealPickFrom(boss, park, tank));
+                        CHECK(pick && cells[*pick].kind == cells[parked].kind);
+                        std::optional<std::size_t> const old = RazorfenDownsKit::PickFood(foods, boss);
+                        if (old && cells[*old].kind != cells[parked].kind)
+                            bossPickWrong = true;
+                    }
+            }
+        }
+        CHECK(bossPickWrong);
+        // No park, or his victim outside the circle: from him (rule 117).
+        Vec2 const boss{ 1.f, 2.f };
+        Vec2 const park = cells[0].at.XY();
+        Vec2 const off{ park.x + Tune::kParkRadiusYd + 0.2f, park.y };
+        CHECK(Near(MealPickFrom(boss, std::nullopt, park).x, boss.x));
+        CHECK(Near(MealPickFrom(boss, park, std::nullopt).y, boss.y));
+        CHECK(Near(MealPickFrom(boss, park, off).x, boss.x));
+        CHECK(Near(MealPickFrom(boss, park, park).x, park.x) && Near(MealPickFrom(boss, park, park).y, park.y));
+    }
 }
 
 int main()
@@ -432,5 +481,6 @@ int main()
     TestTimeline();
     TestSource();
     TestParkCircles();
+    TestMealPickFromPark();
     return Report("razorfen_downs_glutton_test");
 }

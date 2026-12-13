@@ -236,7 +236,9 @@ namespace
         CHECK(Has(text, "RegisterDungeonReworkCreatureAI(boss_plaguemaw_rework, "
             "RazorfenDownsRework::kInstanceScriptName)"));
         CHECK(Has(text, "RazorfenDownsTest::RegisterBoss(kKey, TestCommands())"));
-        CHECK(Has(text, "_arena(ArenaFor(SLOT_IDOL), LeashOptions(\"plaguemaw\"))"));
+        // RF-1 m1: Plaguemaw's guard is the wipe room (the doorways count for him as for the wipe), not IdolArena.
+        CHECK(Has(text, "_arena(IdolWipeArena(), LeashOptions(\"plaguemaw\"))"));
+        CHECK(!Has(text, "_arena(ArenaFor(SLOT_IDOL)"));
         CHECK(Has(text, "OnBossPull(me, kKey"));
         CHECK(Has(text, "void AddSC_boss_the_idol_rework()"));
         CHECK(Has(text, "RegisterDungeonReworkCreatureAI(npc_belnistrasz_rework, "

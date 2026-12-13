@@ -22,14 +22,18 @@ namespace RazorfenDownsKit
     {
         // Who the climb takes (the cast-down, the reach test): living players on the map in the fight (R-1-C m-2:
         // on his threat list, so a bystander at the entrance is never cast down). A GM with .gm on counts only with
-        // includeGameMasters (the `.dbtest` cast-down), and then without the fight test.
-        bool Counts(Player const* p, Creature const* owner, bool includeGameMasters)
+        // includeGameMasters (the `.dbtest` cast-down), and then without the fight test. `includeOffline` (RF-1 M1):
+        // the cast-down takes an offline reference too (Feign Death or Vanish on the 2 s yell keeps the reference at
+        // 0 threat, offline), so nobody skips the climb; the reach test takes only an online one.
+        bool Counts(Player const* p, Creature const* owner, bool includeGameMasters, bool includeOffline)
         {
             if (!p || !p->IsInWorld() || !p->IsAlive() || p->GetMap() != owner->GetMap())
                 return false;
             if (p->IsGameMaster())
                 return includeGameMasters;
-            return owner->IsEngagedBy(p);
+            if (!owner->CanHaveThreatList())
+                return owner->IsInCombatWith(p);
+            return owner->GetThreatMgr().IsThreatenedBy(p, includeOffline);
         }
 
         // D6H request 2: falling or jumping (a client jump, a fall, a knockback, a server jump).
@@ -63,7 +67,7 @@ namespace RazorfenDownsKit
         for (auto const& ref : owner->GetMap()->GetPlayers())
         {
             Player* p = ref.GetSource();
-            if (Counts(p, owner, _spec.includeGameMasters))
+            if (Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ true))
                 landed.push_back(p->GetGUID().GetRawValue());
         }
         _tracker.Land(landed);
@@ -220,7 +224,8 @@ namespace RazorfenDownsKit
     bool Climb::InReach(Creature* owner, Player* p) const
     {
         // A player still waiting to be cast down (in the air at the summit) is not back in reach.
-        return Counts(p, owner, _spec.includeGameMasters) && !_queue.Waiting(p->GetGUID().GetRawValue())
+        return Counts(p, owner, _spec.includeGameMasters, /*includeOffline*/ false)
+            && !_queue.Waiting(p->GetGUID().GetRawValue())
             && owner->GetDistance(p) <= _spec.tuning.reachYd;
     }
 

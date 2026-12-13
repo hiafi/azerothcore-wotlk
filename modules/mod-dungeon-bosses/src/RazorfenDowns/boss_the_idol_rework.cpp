@@ -1370,7 +1370,10 @@ private:
 struct boss_plaguemaw_rework : public ScriptedAI
 {
     explicit boss_plaguemaw_rework(Creature* creature)
-        : ScriptedAI(creature), _arena(ArenaFor(SLOT_IDOL), LeashOptions("plaguemaw")),
+        // RF-1 m1: his guard (the hold, the switch, his leash, the nobody-inside evade) is the wipe check's room,
+        // the doorways included, so a group that holds the NW or SW doorway is fought there, never stood off and
+        // evaded; the corridors past the doorways stay out.
+        : ScriptedAI(creature), _arena(IdolWipeArena(), LeashOptions("plaguemaw")),
           _bars(kLogDungeon, kPlaguemawLogKey)
     {
     }

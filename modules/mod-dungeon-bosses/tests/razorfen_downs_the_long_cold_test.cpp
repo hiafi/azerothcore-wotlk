@@ -276,10 +276,26 @@ namespace
         CHECK(summit.Contains(kClimb1Walk[14].at.XY(), kClimb1Walk[14].at.z));
         CHECK(summit.Contains(kClimb2Walk[22].at.XY(), kClimb2Walk[22].at.z));
         CHECK(!summit.Contains(kClimb1Walk[0].at.XY(), kClimb1Walk[0].at.z));
-        // R-1-C n-3: the ramp's inner edge under the room (climb 1 s 88-104, y about 988.5, z 52.0-53.2) is inside
-        // AmnennarArena()'s box but not the arrival; every ramp walk point before the room stays out of it.
-        CHECK(R::AmnennarArena().Contains(Vec2{ 2405.16f, 988.5f }, 52.5f));
+        // R-1-C n-3, RF-1 m2: the ramp's inner edge under the room (climb 1 s 88-104, y about 988.5, z 52.0-53.2) is
+        // inside neither the arrival nor AmnennarArena() (the guard runs mid-climb); every ramp walk point before the
+        // room stays out of both, and the two share the room's south edge.
+        CHECK(!R::AmnennarArena().Contains(Vec2{ 2405.16f, 988.5f }, 52.5f));
         CHECK(!summit.Contains(Vec2{ 2405.16f, 988.5f }, 52.5f));
+        for (float x = 2390.f; x <= 2420.f; x += 2.f)
+            for (float z = 52.f; z <= 53.21f; z += 0.4f)
+                CHECK(!R::AmnennarArena().Contains(Vec2{ x, 988.2f }, z));
+        CHECK(R::AmnennarArena().Contains(Vec2{ 2405.16f, 987.9f }, 54.f));
+        CHECK(summit.Contains(Vec2{ 2405.16f, 987.9f }, 54.f));
+        // His summit floor stays inside: his spawn, the exit, the end NPC and climb 1's walk from s 112 on.
+        CHECK(R::AmnennarArena().Contains(R::kAmnennarSpawn.XY(), R::kAmnennarSpawn.z));
+        CHECK(R::AmnennarArena().Contains(R::kAmnennarExit.XY(), R::kAmnennarExit.z));
+        CHECK(R::AmnennarArena().Contains(R::kEndNpcSpot.XY(), R::kEndNpcSpot.z));
+        for (WalkPoint const& w : kClimb1Walk)
+            if (w.s >= 112.f)
+                CHECK(R::AmnennarArena().Contains(w.at.XY(), w.at.z));
+        for (WalkPoint const& w : kClimb1Walk)
+            if (w.s <= 104.f)
+                CHECK(!R::AmnennarArena().Contains(w.at.XY(), w.at.z));
         for (WalkPoint const& w : kClimb1Walk)
             if (w.s <= 104.f)
                 CHECK(!summit.Contains(w.at.XY(), w.at.z));

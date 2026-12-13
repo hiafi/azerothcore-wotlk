@@ -584,6 +584,17 @@ namespace Glutton
         return best;
     }
 
+    // Where the meal pick measures from (rule 117's "nearest corpse"; RF-1 m3). With the bots' park live and his victim
+    // inside its circle, from the victim: he stands a chase distance (about 5-7 yd) off the parked tank, so measured
+    // from him the neighbor cell can be nearer than the parked corpse, while every point of the circle is nearest its
+    // own corpse (kParkRadiusYd). Otherwise, from him.
+    inline Vec2 MealPickFrom(Vec2 boss, std::optional<Vec2> park, std::optional<Vec2> victim)
+    {
+        if (park && victim && DungeonKit::Distance(*park, *victim) <= Tune::kParkRadiusYd)
+            return *victim;
+        return boss;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // Rule 20 (rule 111, HANDOFF s3.6): the kill on paper at a steady group damage. Every feed (a meal or a bite) heals
     // 5%; the first `eatable` feeds are meals, the rest bites; VERY hungry below 20% shortens the cadence (latched).
