@@ -44,9 +44,10 @@ UPDATE `creature` SET `position_x` = 2575.6, `position_y` = 950.1, `position_z` 
 
 -- Ambassador Malcin 12865 leaves the Barrens (map 1) for Mordresh's mound (s3.2 "Spawns", RazorfenDownsRework.h
 -- kMalcinSpot; Q owns his template's change to a level 37 elite). The same spawn row moves, so his addon row (bytes2
--- 1) follows; normal only (spawnMask 1; HANDOFF s7 #41 A, WP-H), respawn as the bosses (86400).
-UPDATE `creature` SET `map` = 129, `zoneId` = 0, `areaId` = 0, `spawnMask` = 1, `position_x` = 2451.8,
-    `position_y` = 700.2, `position_z` = 55.4, `orientation` = 5.71, `spawntimesecs` = 86400
+-- 1) follows; normal only (spawnMask 1; HANDOFF s7 #41 A, WP-H), respawn as the bosses (86400). F-Q (the user, R-Q
+-- m2): 35.5 yd from the mound's foot and 26.6 from the nearest flock cluster (D), on the B0 mesh, facing the foot.
+UPDATE `creature` SET `map` = 129, `zoneId` = 0, `areaId` = 0, `spawnMask` = 1, `position_x` = 2449.3,
+    `position_y` = 713.3, `position_z` = 55.9, `orientation` = 5.43, `spawntimesecs` = 86400
     WHERE `id` = 12865 AND `guid` = 13987;
 
 -- Glutton stands in his hall among the corpses (s7 #19 A): his 351 yd patrol (path 872420, 10 points) goes.

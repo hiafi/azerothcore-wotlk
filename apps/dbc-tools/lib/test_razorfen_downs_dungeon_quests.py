@@ -337,6 +337,8 @@ class TestNpcs(unittest.TestCase):
         self.assertEqual((int(row["minlevel"]), int(row["maxlevel"]), int(row["rank"])), (37, 37, 1))
         # two elite trash (about 3,750 each): paladin row level 37, basehp0 1,093
         self.assertAlmostEqual(1093 * float(row["HealthModifier"]), 7500, delta=400)
+        # the user (STAGE-Q Q10 B): the elite trash's damage, 1.7 (stock 1.0)
+        self.assertEqual(float(row["DamageModifier"]), 1.7)
         for column in ("faction", "lootid", "AIName", "ScriptName"):
             self.assertNotIn(column, row, "stock")
 

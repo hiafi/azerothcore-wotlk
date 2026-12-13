@@ -324,7 +324,10 @@ namespace RazorfenDownsRework
     // Mordresh (D3)
     Point3 constexpr kMordreshSpawn{ 2466.62f, 671.44f, 63.47f, 0.f };             // guid 87187 (on his mound)
     Point3 constexpr kMordreshFoot{ 2472.7f, 686.6f, 55.3f, 0.f };                 // the fight spot at the foot
-    Point3 constexpr kMalcinSpot{ 2451.8f, 700.2f, 55.4f, 5.71f };                 // S0 rev: guid 13987 moved in
+    // Malcin (S0 rev: guid 13987 moved in). F-Q, the user (R-Q m2): about 10 yd farther out than S0's (2451.8, 700.2),
+    // so a group that pulls Mordresh with him alive does not drag him in: 35.5 yd from the foot, 45.3 from Mordresh
+    // (2D), 26.6 from flock cluster D (the nearest), clearance 4.6 on the B0 mesh (floor z 55.91), facing the foot.
+    Point3 constexpr kMalcinSpot{ 2449.3f, 713.3f, 55.9f, 5.43f };
 
     // Glutton (D4): his spawn against the NE wall and the five normal corpse cells (section 7 #24 B: the heroic
     // repeats lie beside their twins, D4's).
@@ -504,13 +507,18 @@ namespace RazorfenDownsRework
     // The Idol's wipe check (rule 112) also counts a living player in the NW or SW doorway (the user: R-1-A Q2 yes):
     // the room plus each corridor's floor out past its exit point and the waves' 3 yd jitter (F-1c,
     // navmesh/scripts/idol_door.py; NW z 53..58 rising west, SW z 50..52 between the raised ledges). NE is inside the
-    // room box already. The wipe check and Plaguemaw's arena guard read it (RF-1 m1); the heat and the picks keep
-    // IdolArena.
+    // room box already. D1 reads it for every player (the wipe, Plaguemaw's arena guard, RF-1 m1, the heat, the picks
+    // and the wave targeting, RF-1 Q1 B); the start's hostile count keeps IdolHostileArena (below).
     inline Arena IdolWipeArena()
     {
         return Arena(std::vector<ArenaRegion>{ Box(2553.8f, 2603.2f, 930.8f, 977.8f, 49.7f, 63.2f),
             Box(2591.0f, 2603.5f, 977.8f, 987.5f, 49.7f, 60.f), Box(2544.5f, 2553.8f, 969.5f, 979.5f, 49.7f, 55.f) });
     }
+    // The Idol's start-time hostile count (section 7 #21 A): IdolArena's box with its z top cut to DC's Idol clear band
+    // (z 55.1 +- 5.5, so 49.6..60.6; the floor reads 50.0..60.3, the level above starts at 63.7). Never the doorways:
+    // the stock packs 12-17 yd past them stand outside DC's 40 yd clear, and a count that reached them would refuse
+    // every bot start (F-1b request 1). The box's far corner is 39.1 yd from the channel point.
+    inline Arena IdolHostileArena() { return Arena(Box(2553.8f, 2603.2f, 930.8f, 977.8f, 49.7f, 60.6f)); }
     // The room west of the gong (F-1c, navmesh/scripts/tuten_west.py: band z 44..50.5, t 4, capped 30 yd from the
     // spot, where its four exits leave): x 2489.2..2544.2 by y 834.8..886.2, z 46.1..52.3 (2,020 sq yd, 91% of its
     // hull), the hull out 1 yd. The gong platform (x 2544..2558) stays outside.

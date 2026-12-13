@@ -11,8 +11,9 @@ file table) and Ambassador Malcin's template (ruling 17: a level 37 elite inside
                                dies, on both difficulties (section 7 #41 A; instance_razorfen_downs_rework.cpp
                                RefreshEndNpc); ends the four dungeon quests; npcflag 2 (a quest ender only)
      12865  Ambassador Malcin  level 35 normal -> level 37 elite, with the health of two of the dungeon's elite trash
-                               (ruling 17); his stock SmartAI (Shadow Bolt, Curse of Blood), loot and faction stay; his
-                               spawn is the S0 rev's (moved in from the Barrens, spawnMask 1)
+                               (ruling 17) and their DamageModifier 1.7 (the user, F-Q); his stock SmartAI (Shadow
+                               Bolt, Curse of Blood), loot and faction stay; his spawn is the S0 rev's (moved in from
+                               the Barrens, spawnMask 1; F-Q moved it about 10 yd farther from the mound)
 
 The looks are WP V's (_visuals.py; user GM check 3a and 3b, HANDOFF section 10): the entrance NPC wears Kandrostrasz's
 mortal look (CDI 15481), the end NPC Krasus's (CDI 24976, whose CreatureModelScale 1.9 END_NPC_SCALE offsets to 1.0).
@@ -52,6 +53,9 @@ UNIT_CLASS_MAGE = 8
 MALCIN_LEVEL = 37
 MALCIN_RANK_ELITE = 1
 MALCIN_HEALTH_MODIFIER = 7.0
+# The user (STAGE-Q Q10 B, recorded in HANDOFF s10 as "Q9 B"): his damage as the dungeon's elite trash (Withered
+# Quilguard 7329 and Boneflayer Ghoul 7347 carry DamageModifier 1.7; live SELECT 2026-12-13); stock 1.0.
+MALCIN_DAMAGE_MODIFIER = 1.7
 
 
 def _quest_npc(entry: int, name: str, npcflag: int, gossip_menu_id: int):
@@ -80,5 +84,5 @@ creature_model(END_NPC, display_id=DISPLAY_END_NPC, scale=END_NPC_SCALE, idx=0)
 # Ambassador Malcin: inside now, a level 37 elite pulled on his own before Mordresh (ruling 17).
 malcin_12865 = creature_template_columns(
     MALCIN, minlevel=MALCIN_LEVEL, maxlevel=MALCIN_LEVEL, rank=MALCIN_RANK_ELITE,
-    HealthModifier=MALCIN_HEALTH_MODIFIER,
+    HealthModifier=MALCIN_HEALTH_MODIFIER, DamageModifier=MALCIN_DAMAGE_MODIFIER,
 )

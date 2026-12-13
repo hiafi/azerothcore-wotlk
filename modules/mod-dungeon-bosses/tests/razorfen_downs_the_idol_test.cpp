@@ -136,6 +136,48 @@ namespace
         CHECK(apex > 10.f && apex < 12.f);
     }
 
+    // RF-1 Q1 B: the players' room is the wipe room (the doorways count for the heat and every pick); the start's
+    // hostile count stays inside DC's Idol clear (mirrored from mod-dungeon-clear RazorfenDownsData.h: a 40 yd circle
+    // on the channel point's x, y, z 55.1 +- 5.5), so a hostile the start counts is one DC has killed (F-1b request 1).
+    void TestHostileRoomInsideDcClear()
+    {
+        constexpr float kDcClearRadius = 40.f;
+        constexpr float kDcClearZ = 55.1f;
+        constexpr float kDcClearZBand = 5.5f;
+        DungeonKit::Arena const hostile = R::IdolHostileArena();
+        DungeonKit::Arena const room = R::IdolArena();
+        DungeonKit::Arena const playerRoom = R::IdolWipeArena();
+        std::uint32_t inside = 0;
+        std::uint32_t pastClear = 0;
+        std::uint32_t pastBand = 0;
+        std::uint32_t outsideRooms = 0;
+        for (float x = 2540.f; x <= 2615.f; x += 1.f)
+            for (float y = 920.f; y <= 995.f; y += 1.f)
+                for (float z = 45.f; z <= 66.f; z += 0.5f)
+                {
+                    R::Vec2 const p{ x, y };
+                    if (!hostile.Contains(p, z))
+                        continue;
+                    ++inside;
+                    if (std::hypot(x - R::kChannelPoint.x, y - R::kChannelPoint.y) >= kDcClearRadius)
+                        ++pastClear;
+                    if (std::fabs(z - kDcClearZ) > kDcClearZBand + 0.01f)
+                        ++pastBand;
+                    if (!room.Contains(p, z) || !playerRoom.Contains(p, z))
+                        ++outsideRooms;
+                }
+        CHECK(inside > 0 && pastClear == 0 && pastBand == 0 && outsideRooms == 0);
+        // The doorways are the players' only: no wave exit and no jittered spawn counts as a hostile in the room.
+        for (std::uint32_t exit : { 0u, 1u })
+        {
+            R::Point3 const& p = R::kIdolExits[exit];
+            CHECK(!hostile.Contains(p.XY(), p.z) && playerRoom.Contains(p.XY(), p.z));
+        }
+        CHECK(hostile.Contains(R::kChannelPoint.XY(), R::kChannelPoint.z));
+        // The shelf's floor top (60.3) is in; the level above (63.7) is out.
+        CHECK(hostile.Contains(R::kChannelPoint.XY(), 60.3f) && !hostile.Contains(R::kChannelPoint.XY(), 63.7f));
+    }
+
     void TestClock()
     {
         // ID2: one stack at the start, one per 20 s, one per landed Stoke, at most 10 (the user's #8 B).
@@ -262,7 +304,22 @@ namespace
         CHECK(Has(text, "DungeonKit::BarLatch _bars;"));
         // R-1-A M2: the wipe counts the doorways (IdolWipeArena); M1: the heat is refreshed, so it lapses off the room.
         std::size_t const wipe = text.find("bool CheckWipe()");
-        CHECK(wipe != std::string::npos && text.find("InWipeRoom(player)", wipe) < text.find("void Wipe(", wipe));
+        CHECK(wipe != std::string::npos && text.find("InPlayerRoom(player)", wipe) < text.find("void Wipe(", wipe));
+        // RF-1 Q1 B: one players' room (IdolWipeArena) for the heat, every pick, the wave targeting and the starter;
+        // creatures (the start's hostile count, Bloodlust's pack) on IdolHostileArena; no helper reads IdolArena.
+        CHECK(Has(text, "static DungeonKit::Arena const playerRoom = IdolWipeArena();"));
+        CHECK(Has(text, "static DungeonKit::Arena const room = IdolHostileArena();"));
+        CHECK(!Has(text, "= IdolArena();") && !Has(text, "bool InRoom(") && !Has(text, "&& InRoom(")
+            && !Has(text, "InWipeRoom("));
+        std::size_t const roomPlayers = text.find("std::vector<Player*> RoomPlayers(");
+        CHECK(roomPlayers != std::string::npos
+            && text.find("InPlayerRoom(player)", roomPlayers) < text.find("PickRoomPlayers(", roomPlayers));
+        CHECK(Has(text, "StartCheck(Offered(), hostiles, player->IsAlive() && InPlayerRoom(player))"));
+        std::size_t const hostiles = text.find("uint32 HostilesInRoom(Player* player) const");
+        CHECK(hostiles != std::string::npos
+            && text.find("InHostileRoom(unit)", hostiles) < text.find("bool StartRitual(", hostiles));
+        std::size_t const heat = text.find("void SyncHeat()");
+        CHECK(heat != std::string::npos && text.find("RoomPlayers(me)", heat) < text.find("void FlameSpit(", heat));
         CHECK(Has(text, "heat->SetDuration(heat->GetMaxDuration());"));
         std::size_t const plaguemaw = text.find("struct boss_plaguemaw_rework : public");
         CHECK(text.find("BeginEncounter", plaguemaw) == std::string::npos);
@@ -282,6 +339,7 @@ int main()
     TestUnits();
     TestWaves();
     TestExits();
+    TestHostileRoomInsideDcClear();
     TestClock();
     TestStart();
     TestDevour();

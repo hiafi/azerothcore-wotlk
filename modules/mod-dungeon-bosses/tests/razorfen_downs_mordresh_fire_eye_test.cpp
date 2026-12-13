@@ -145,9 +145,10 @@ namespace
             Point3 const& center = kClusterCenters[c];
             CHECK(room.Contains(center.XY(), center.z));
             CHECK(center.z >= 53.f && center.z <= 57.5f);      // the cavern floor, off the mound (z 61.8 and up)
-            // 12 yd or more from the foot (the group's spot at the pull is not a cluster), clear of Malcin.
+            // 12 yd or more from the foot (the group's spot at the pull is not a cluster), clear of Malcin (F-Q, the
+            // user R-Q m2: more than 25 yd from every cluster).
             CHECK(Dist(center.XY(), R::kMordreshFoot.XY()) >= 12.f);
-            CHECK(Dist(center.XY(), R::kMalcinSpot.XY()) >= 18.f);
+            CHECK(Dist(center.XY(), R::kMalcinSpot.XY()) > 25.f);
             for (std::uint32_t s = 0; s < kSlotsPerCluster; ++s)
             {
                 Vec2 const p = SlotPoint(c, s);
@@ -171,6 +172,14 @@ namespace
             for (std::uint32_t s = 0; s < kInnerSlots; ++s)
                 CHECK(Dist(center.XY(), SlotPoint(c, s)) < Tune::kNovaRadiusYd);
         }
+        // Malcin (F-Q, the user R-Q m2): about 35 yd from the foot (S0's 24.9 plus about 10), farther from Mordresh
+        // on his mound than S0's 32.4, on the cavern floor inside his arena (normal only: the heroic park spots may
+        // lie near him).
+        CHECK(Dist(R::kMalcinSpot.XY(), R::kMordreshFoot.XY()) > 33.f);
+        CHECK(Dist(R::kMalcinSpot.XY(), R::kMordreshFoot.XY()) < 37.f);
+        CHECK(Dist(R::kMalcinSpot.XY(), R::kMordreshSpawn.XY()) > 40.f);
+        CHECK(room.Contains(R::kMalcinSpot.XY(), R::kMalcinSpot.z));
+        CHECK(R::kMalcinSpot.z >= 53.f && R::kMalcinSpot.z <= 58.f);
         // A lit skeleton held anywhere in a park circle bursts clear of every slot.
         for (Point3 const& park : kParkSpots)
         {

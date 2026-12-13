@@ -16,8 +16,8 @@
  *   ID1  the waves       four packs 20 s apart by the NW and SW exits (Wave, WaveExit), Plaguemaw at 80 s from the
  *                        north-east exit; heroic: three Patrons every 20 s after him that walk to him to be eaten
  *                        (WalkersDueMs)
- *   ID2  Oven Heat       everyone in the room: one stack at the start, one per 20 s, one per landed Stoke, at most 10
- *                        (HeatStacks)
+ *   ID2  Oven Heat       everyone in the room or a doorway: one stack at the start, one per 20 s, one per landed
+ *                        Stoke, at most 10 (HeatStacks)
  *   ID3  Flame Spit      2 (heroic 3) 5 yd circles at random players' feet, the fat after (8 s, 2% a second)
  *   ID4  Idol's Breath   a 30 degree, 40 yd cone from the mouth through a marked player, locked at the mark
  *   ID5  the adds        Flame Strike (kick), Battle Command, Meat Hook (first player in a 3 yd line, pulled),
@@ -27,7 +27,10 @@
  *   ID7  the wipe        no living player in the room or its NW / SW doorways for kWipeGraceMs (IdolWipeArena):
  *                        every unit goes, the slot is NOT_STARTED and the gossip is back (rule 112)
  *
- * Frame as RazorfenDownsRework.h: +x north, +y west; the room is IdolArena() (ArenaFor(kSlot)).
+ * Frame as RazorfenDownsRework.h: +x north, +y west; the room is IdolArena() (ArenaFor(kSlot)). For players "the
+ * room" is IdolWipeArena() (the room plus its NW and SW doorways) everywhere: the heat, every pick, the wave
+ * targeting, the starter and the wipe (R-1-A Q2, RF-1 Q1 B). Creatures (the start's hostile count, Bloodlust's pack)
+ * keep the unpadded IdolHostileArena() (IdolArena cut to DC's z band), inside DC's 40 yd clear.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_RAZORFEN_DOWNS_IDOL_LOGIC_H

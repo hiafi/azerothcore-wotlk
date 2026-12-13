@@ -109,7 +109,7 @@ namespace Mordresh
         { 2483.8f, 680.2f, 55.8f, 0.f },    // A: the stock pack's nearest spot, 12.7 yd from the foot
         { 2483.8f, 664.2f, 55.1f, 0.f },    // B: the stock pack's middle, 24.9 yd
         { 2487.8f, 695.8f, 54.4f, 0.f },    // C: the open floor north-west, 17.6 yd
-        { 2472.2f, 699.8f, 54.5f, 0.f },    // D: the open floor west, 13.2 yd (20.4 yd from Malcin's spot)
+        { 2472.2f, 699.8f, 54.5f, 0.f },    // D: the open floor west, 13.2 yd (26.6 yd from Malcin's spot)
     } };
 
     // A cluster's slots: 3 on an inner ring (the normal flock), then 6 on an outer ring and 6 on a third (heroic
@@ -145,7 +145,7 @@ namespace Mordresh
     // circle bursts (5 yd) clear of every slot (third ring 5.2 yd): 6 + 5 + 5.2 = 16.2 (D3 on the B0 mesh).
     inline constexpr std::array<Point3, 3> kParkSpots{ {
         { 2479.8f, 715.8f, 54.2f, 0.f },    // north-west of the foot, 30.0 yd; 17.6 yd from the nearest cluster (D)
-        { 2454.2f, 705.8f, 54.5f, 0.f },    // south-west by Malcin's spot (he is pulled first), 26.6 yd; 18.9 yd
+        { 2454.2f, 705.8f, 54.5f, 0.f },    // south-west, 9 yd from Malcin's spot (normal only), 26.6 yd; 18.9 yd
         { 2445.8f, 677.8f, 57.5f, 0.f },    // south-east past the mound, 28.4 yd; 34.4 yd
     } };
 

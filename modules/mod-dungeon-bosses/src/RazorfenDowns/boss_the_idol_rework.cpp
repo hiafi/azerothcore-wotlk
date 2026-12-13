@@ -11,7 +11,8 @@
  *   slot      SLOT_IDOL (4), the controller's: IN_PROGRESS at "Begin the ritual" (gossip menu 5300066, action 1001),
  *             DONE at Plaguemaw's death (the instance then puts the fires out and summons the brazier), NOT_STARTED
  *             by its own wipe end (rule 112: no living player in IdolArena or its NW / SW doorways for 3 s,
- *             IdolWipeArena)
+ *             IdolWipeArena; the same player room for the heat, every pick and the wave targeting, RF-1 Q1 B; the
+ *             start's hostile count keeps the unpadded IdolHostileArena)
  *   units     npc_belnistrasz_rework (the controller: gossip, the clock, the waves, the idol's attacks, the wipe, quest
  *             3525's credit for every player in the map holding it, rule 123); npc_rfd_idol_mouth_rework (301975, the
  *             idol's mouth: hostile, passive, unselectable, the registry owner and the only described encounter, the
@@ -116,23 +117,23 @@ namespace
         return Position(p.x, p.y, p.z, p.o);
     }
 
-    DungeonKit::Arena const& Room()
+    // A stock or wave creature in the room box (IdolHostileArena: IdolArena cut to DC's z band): the start's hostile
+    // count (section 7 #21 A) and Bloodlust's pack. Never the doorways: DC's 40 yd Idol clear (z 49.6-60.6) reaches
+    // every point of this box, while the stock packs 12-17 yd past the NW and SW doorways stay outside it (F-1b's
+    // request 1).
+    bool InHostileRoom(WorldObject const* o)
     {
-        static DungeonKit::Arena const room = IdolArena();
-        return room;
+        static DungeonKit::Arena const room = IdolHostileArena();
+        return o && o->IsInWorld() && room.Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
     }
 
-    // In the room polygon (rule 112's "room": IdolArena with its z band).
-    bool InRoom(WorldObject const* o)
+    // A player in the room for the whole event: IdolArena plus the NW and SW doorways (IdolWipeArena). The user: a
+    // doorway counts as inside (R-1-A Q2 for the wipe, RF-1 Q1 B for Oven Heat, Flame Spit, the Breath, Flame Strike,
+    // the Chef's picks, the wave targeting and the starter).
+    bool InPlayerRoom(WorldObject const* o)
     {
-        return o && o->IsInWorld() && Room().Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
-    }
-
-    // The wipe check's room: IdolArena plus the NW and SW doorways (R-1-A M2; the user: a doorway counts as inside).
-    bool InWipeRoom(WorldObject const* o)
-    {
-        static DungeonKit::Arena const wipeRoom = IdolWipeArena();
-        return o && o->IsInWorld() && wipeRoom.Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
+        static DungeonKit::Arena const playerRoom = IdolWipeArena();
+        return o && o->IsInWorld() && playerRoom.Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
     }
 
     bool Hittable(Player const* player, WorldObject const* ref)
@@ -141,14 +142,14 @@ namespace
             && player->GetMap() == ref->GetMap();
     }
 
-    // The living players (not game masters) in the room.
+    // The living players (not game masters) in the room or its NW / SW doorways (InPlayerRoom).
     std::vector<Player*> RoomPlayers(WorldObject const* ref)
     {
         std::vector<Player*> out;
         if (!ref || !ref->IsInWorld())
             return out;
         for (MapReference const& r : ref->GetMap()->GetPlayers())
-            if (Player* player = r.GetSource(); Hittable(player, ref) && InRoom(player))
+            if (Player* player = r.GetSource(); Hittable(player, ref) && InPlayerRoom(player))
                 out.push_back(player);
         return out;
     }
@@ -581,7 +582,7 @@ private:
             Tune::kLustRangeYd);
         uint32 n = 0;
         for (Creature* unit : pack)
-            if (unit->IsAlive() && unit->IsInWorld() && InRoom(unit))
+            if (unit->IsAlive() && unit->IsInWorld() && InHostileRoom(unit))
             {
                 me->CastSpell(unit, SPELL_BLOODLUST, true);
                 ++n;
@@ -794,7 +795,7 @@ struct npc_belnistrasz_rework : public ScriptedAI
         if (action != kGossipActionBegin)
             return;
         uint32 const hostiles = HostilesInRoom(player);
-        StartRefusal const why = StartCheck(Offered(), hostiles, player->IsAlive() && InRoom(player));
+        StartRefusal const why = StartCheck(Offered(), hostiles, player->IsAlive() && InPlayerRoom(player));
         if (why != StartRefusal::None)
         {
             if (why == StartRefusal::Hostiles)
@@ -948,7 +949,8 @@ private:
         DungeonKit::LogMechanic(kLogDungeon, kKey, what, Acore::StringFormat("t={}s {}", _now / 1000, detail));
     }
 
-    // Section 7 #21 A: a living hostile stock unit in the room polygon (the stock trash the group clears first).
+    // Section 7 #21 A: a living hostile stock unit in the room box (the stock trash the group clears first; the
+    // unpadded IdolHostileArena, inside DC's clear, InHostileRoom).
     uint32 HostilesInRoom(Player* player) const
     {
         std::list<Unit*> found;
@@ -957,7 +959,7 @@ private:
         Cell::VisitObjects(me, searcher, kHostileSearchYd);
         uint32 n = 0;
         for (Unit* unit : found)
-            if (unit->IsCreature() && unit->IsAlive() && !unit->IsControlledByPlayer() && InRoom(unit)
+            if (unit->IsCreature() && unit->IsAlive() && !unit->IsControlledByPlayer() && InHostileRoom(unit)
                 && unit->IsHostileTo(player) && unit->GetCreatureType() != CREATURE_TYPE_CRITTER
                 && player->IsValidAttackTarget(unit))
                 ++n;
@@ -1277,7 +1279,7 @@ private:
     {
         uint32 living = 0;
         for (MapReference const& ref : me->GetMap()->GetPlayers())
-            if (Player* player = ref.GetSource(); Hittable(player, me) && InWipeRoom(player))
+            if (Player* player = ref.GetSource(); Hittable(player, me) && InPlayerRoom(player))
                 ++living;
         _wipeMs = living ? 0 : _wipeMs + Tune::kTickMs;
         if (!WipeDue(living, _wipeMs))
