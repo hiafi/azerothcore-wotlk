@@ -13,17 +13,19 @@
  *   Creatures kCreaturesIdol 301970-301975 (Patron, Flamecaller, Captain, Chef, the oven and mouth triggers)
  *
  * The encounter (one slot, one clock from "Begin the ritual"):
- *   ID1  the waves       four packs 20 s apart (Wave, WaveExit), Plaguemaw at 80 s from the north-east exit; heroic:
- *                        three Patrons every 20 s after him that walk to him to be eaten (WalkersDueMs)
- *   ID2  Oven Heat       everyone in the room: one stack at the start, one per 20 s, one per landed Stoke (HeatStacks)
+ *   ID1  the waves       four packs 20 s apart by the NW and SW exits (Wave, WaveExit), Plaguemaw at 80 s from the
+ *                        north-east exit; heroic: three Patrons every 20 s after him that walk to him to be eaten
+ *                        (WalkersDueMs)
+ *   ID2  Oven Heat       everyone in the room: one stack at the start, one per 20 s, one per landed Stoke, at most 10
+ *                        (HeatStacks)
  *   ID3  Flame Spit      2 (heroic 3) 5 yd circles at random players' feet, the fat after (8 s, 2% a second)
  *   ID4  Idol's Breath   a 30 degree, 40 yd cone from the mouth through a marked player, locked at the mark
  *   ID5  the adds        Flame Strike (kick), Battle Command, Meat Hook (first player in a 3 yd line, pulled),
  *                        Cleaver (8 yd frontal); heroic Stoke the Oven and Bloodlust (kicks, purge)
- *   ID6  Plaguemaw       Devour (a wave add within 30 yd every 5 s: 5% heal, Glutted, cap 5 normal / none heroic, the
+ *   ID6  Plaguemaw       Devour (a wave add within 30 yd every 5 s: 2.5% heal, Glutted, cap 5 normal / none heroic, the
  *                        Chef on heroic only), Putrid Belch (10 yd on him, Putrid Stench a Disease)
- *   ID7  the wipe        no living player in the room for kWipeGraceMs: every unit goes, the slot is NOT_STARTED and
- *                        the gossip is back (rule 112)
+ *   ID7  the wipe        no living player in the room or its NW / SW doorways for kWipeGraceMs (IdolWipeArena):
+ *                        every unit goes, the slot is NOT_STARTED and the gossip is back (rule 112)
  *
  * Frame as RazorfenDownsRework.h: +x north, +y west; the room is IdolArena() (ArenaFor(kSlot)).
  */
@@ -233,10 +235,11 @@ namespace Idol
         }
     }
 
-    // The exit a wave enters by (kIdolExits index: 0 NW, 1 SW, 2 NE, 3 E): NW (the way in), NE, SW, E; Plaguemaw by
-    // the NE exit (the only exit inside IdolArena: his arena guard never sees him off it); heroic walkers rotate on
-    // from the NW.
-    inline constexpr std::array<std::uint32_t, 4> kWaveExitOrder{ { 0, 2, 1, 3 } };
+    // The exit a wave enters by (kIdolExits index: 0 NW, 1 SW, 2 NE): the waves alternate NW (the way in) and SW (the
+    // user's GM answer (d), HANDOFF section 10; the east exit is dropped, its spot under the ground); Plaguemaw by the
+    // NE exit only (the only exit inside IdolArena: his arena guard never sees him off it); heroic walkers alternate
+    // from the NW too.
+    inline constexpr std::array<std::uint32_t, 2> kWaveExitOrder{ { 0, 1 } };
     inline constexpr std::uint32_t kPlaguemawExit = 2;
 
     constexpr std::uint32_t WaveExit(std::uint32_t index)
@@ -310,6 +313,10 @@ namespace Idol
         inline constexpr std::uint32_t kHeatEveryMs = 20000;
         inline constexpr std::uint32_t kHeatTickMs = 2000;
         inline constexpr std::uint32_t kHeatHundredths = 50;        // 0.5% of the reference row a stack a tick
+        inline constexpr std::uint32_t kHeatCap = 10;               // the clock's stacks stop here (user #8 B)
+        // The aura's own duration (221600): the controller's 1 s tick keeps a room player's refreshed, so it lapses a
+        // few seconds after the ritual or the room is left (R-1-A M1; never saved on logout either).
+        inline constexpr std::uint32_t kHeatAuraMs = 6000;
 
         // ID3 Flame Spit and the fat
         inline constexpr std::uint32_t kSpitFirstMs = 5000;
@@ -376,7 +383,7 @@ namespace Idol
         // ID6 Plaguemaw
         inline constexpr std::uint32_t kDevourEveryMs = 5000;
         inline constexpr float kDevourRangeYd = 30.f;
-        inline constexpr float kDevourHealPct = 5.f;
+        inline constexpr float kDevourHealPct = 2.5f;               // user #8 C (was 5%)
         inline constexpr std::int32_t kGluttedPct = 10;
         inline constexpr RazorfenDownsRework::NH<std::uint32_t> kGluttedCap{ 5, 0 };   // 0: no cap
         inline constexpr std::uint32_t kChefMealStacks = 3;         // heroic: the Chef is a big meal (spec "3 stacks")
@@ -403,10 +410,11 @@ namespace Idol
         return index * Tune::kWaveEveryMs;
     }
 
-    // ID2: the stacks the clock asks for (one at the start, one per 20 s) plus the landed Stokes.
+    // ID2: the stacks the clock asks for (one at the start, one per 20 s) plus the landed Stokes, at most kHeatCap.
     constexpr std::uint32_t HeatStacks(std::uint64_t nowMs, std::uint32_t stokes)
     {
-        return 1u + std::uint32_t(nowMs / Tune::kHeatEveryMs) + stokes;
+        std::uint64_t const want = 1u + nowMs / Tune::kHeatEveryMs + stokes;
+        return want < Tune::kHeatCap ? std::uint32_t(want) : Tune::kHeatCap;
     }
 
     // ID1 heroic: the walkers' n-th call (0-based) is due at this time on the clock.

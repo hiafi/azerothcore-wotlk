@@ -79,6 +79,8 @@ REFFLAT = "spell_dungeon_refflat_periodic"
 FLAGS_EXTRA_NO_XP = 0x40
 FLAGS_EXTRA_ASSIST = 0x02000000 | 0x04000000
 UNIT_FLAGS_HELPER = 0x2 | 0x02000000
+ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000
+CU_AURA_CANNOT_BE_SAVED = 0x01000000   # SpellInfo.h SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED
 WRONG_SVS = (1483, 8989, 118)       # VR: Flame Breath unscaled, Flame Strike unscaled, Slime Pool
 DISPLAY_INVISIBLE_STALKER = 30844
 
@@ -186,6 +188,8 @@ class IdolDeclarationTest(unittest.TestCase):
             cls.edits.setdefault(int(e["entry"]), []).append(e)
         cls.creatures = {int(e["entry"]): e for e in reg.creature_templates}
         cls.models = {int(r["CreatureID"]): r for r in reg.creature_template_models}
+        cls.custom_attrs = {int(e["spell_id"]): int(e["attributes"]) for e in reg.custom_attrs
+                            if int(e["spell_id"]) in SLICE}
 
     def test_spells_sit_in_the_slice_and_match_the_header(self):
         mine = sorted(self.spells)
@@ -223,6 +227,9 @@ class IdolDeclarationTest(unittest.TestCase):
         for spell_id in must_land:
             self.assertEqual(_raw(self.spells[spell_id], "InterruptFlags"), 0, spell_id)
             self.assertEqual(_raw(self.spells[spell_id], "PreventionType"), 0, spell_id)
+        # Every bar leaves the caster's swing timer alone (R-1-A M3: the must-land bars too).
+        for spell_id in {**kickable, **must_land}:
+            self.assertTrue(_raw(self.spells[spell_id], "AttributesEx2") & ATTR2_DO_NOT_RESET_COMBAT_TIMERS, spell_id)
         # Every bar of the slice is one of the six.
         self.assertEqual(sorted(i for i, s in self.spells.items() if int(s.get("cast_time_ms") or 0)),
                          sorted({**kickable, **must_land}))
@@ -250,8 +257,12 @@ class IdolDeclarationTest(unittest.TestCase):
         # The stored value + 1 is the hundredths (base point 49, die 1: 50 = 0.5%).
         self.assertEqual(int(e["base_points"]) + int(e.get("die_sides") or 0), int(_header_number("kHeatHundredths")))
         self.assertEqual(int(e["amplitude"]), int(_header_number("kHeatTickMs")))
-        self.assertEqual(int(heat["duration_ms"]), -1)
-        self.assertEqual(_raw(heat, "CumulativeAura"), 255)
+        # R-1-A M1: a finite aura the controller refreshes, never saved; the user's #8 B: at most 10 stacks.
+        self.assertEqual(int(heat["duration_ms"]), int(_header_number("kHeatAuraMs")))
+        self.assertGreater(int(heat["duration_ms"]), int(_header_number("kTickMs")))
+        self.assertEqual(_raw(heat, "CumulativeAura"), int(_header_number("kHeatCap")))
+        self.assertEqual(_raw(heat, "CumulativeAura"), 10)
+        self.assertEqual(self.custom_attrs, {OVEN_HEAT: CU_AURA_CANNOT_BE_SAVED})
         self.assertEqual(_school(heat), SCHOOL_FIRE)
         self.assertEqual(int(heat.get("dispel") or 0), 0)
         self.assertIn((OVEN_HEAT, REFFLAT), self.scripts)
@@ -343,6 +354,9 @@ class IdolDeclarationTest(unittest.TestCase):
             self.assertEqual(int(self.models[entry]["CreatureDisplayID"]), DISPLAY_INVISIBLE_STALKER)
         self.assertEqual(self.creatures[MOUTH]["ScriptName"], MOUTH_SCRIPT)
         self.assertEqual(self.creatures[OVEN]["ScriptName"], "")
+        # Plaguemaw: V's display at x1.4 (R-1-LOOT Minor 1).
+        self.assertEqual(int(self.models[PLAGUEMAW]["CreatureDisplayID"]), _visual("DISPLAY_PLAGUEMAW"))
+        self.assertAlmostEqual(float(self.models[PLAGUEMAW]["DisplayScale"]), 1.4)
 
     def test_bindings(self):
         self.assertEqual(len(self.edits[PLAGUEMAW]), 1)

@@ -7,6 +7,7 @@
 #include "check.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -92,7 +93,7 @@ namespace
         CHECK(Tune::kReavers.normal == 2 && Tune::kReavers.heroic == 3 && Tune::kReaverHealthPct == 60.f);
         CHECK(Tune::kSpinEveryMs == 10000 && Tune::kSpinCastMs == 3000 && Tune::kSpinStaggerMs == 3000);
         CHECK(Tune::kPoisonChancePct == 15 && Tune::kPoisonHundredthsPerTick == 100 && Tune::kPoisonMs == 30000);
-        CHECK(Tune::kFiendHealth.normal == 1500 && Tune::kFiendHealth.heroic == 9000);
+        CHECK(Tune::kFiendHealth.normal == 1500 && Tune::kFiendHealth.heroic == 3000);    // HANDOFF 10: D2 Q3 B
         CHECK(Tune::kReaverHealth.normal == 4000 && Tune::kReaverHealth.heroic == 20000);
         CHECK(Tune::kBaitMinStrands.normal == 3 && Tune::kBaitMinStrands.heroic == 2);
         CHECK(Tune::kMeetReachYd == 5.f && Tune::kMeetClearYd == 10.f);
@@ -110,6 +111,18 @@ namespace
         CHECK(std::fabs(n.x - 7.f) < 0.01f && std::fabs(n.y) < 0.01f);
         Vec2 const end = NearestOn(s, Vec2{ -9.f, 2.f });
         CHECK(std::fabs(end.x) < 0.01f);
+        // R-1-A M4: where the sweep starts. A run and a charge sweep; no last spot (new, or dead at the last poll) or a
+        // teleport-long step is a point check, so a resurrection across a strand is no touch.
+        Vec2 const here{ 5.f, -5.f };
+        Vec2 const from = SweepFrom(Vec2{ 5.f, 5.f }, here);
+        CHECK(from.x == 5.f && from.y == 5.f && Touches(s, from, here, 1.f));
+        Vec2 const charged = SweepFrom(Vec2{ 5.f, 20.f }, here);              // 25 yd: a charge
+        CHECK(charged.y == 20.f);
+        Vec2 const fresh = SweepFrom(std::nullopt, here);
+        CHECK(fresh.y == -5.f && !Touches(s, fresh, here, 1.f));
+        Vec2 const ported = SweepFrom(Vec2{ 5.f, 40.f }, here);               // 45 yd: a teleport
+        CHECK(ported.y == -5.f && !Touches(s, ported, here, 1.f));
+        CHECK(Tune::kTouchMaxStepYd == 30.f);
     }
 
     void TestFrayAndChain()
@@ -133,8 +146,11 @@ namespace
         CHECK(FanBearings(0.f, 1, 48.f).size() == 1);
         CHECK(FiendsFor(0, false, 0) == 0);
         CHECK(FiendsFor(3, false, 0) == 2);                 // 1 per 2 rounded up
-        CHECK(FiendsFor(5, true, 0) == 5);                  // 1 per strand
-        CHECK(FiendsFor(30, true, 0) == Tune::kFiendsPerRoundMax);
+        CHECK(FiendsFor(2, true, 0) == 2);                  // 1 per strand
+        CHECK(FiendsFor(5, true, 0) == 3);                  // heroic: at most 3 a round (HANDOFF 10: D2 Q3 D)
+        CHECK(FiendsFor(30, true, 0) == 3 && Tune::kFiendsPerRoundMax.heroic == 3);
+        CHECK(FiendsFor(30, false, 0) == Tune::kFiendsPerRoundMax.normal);
+        CHECK(FiendsFor(5, false, 0) == 3);                 // normal: the cap of 5 strands gives at most 3
         CHECK(FiendsFor(5, true, 18) == 2);                 // the alive ceiling
         CHECK(FiendsFor(5, true, 25) == 0);
         CHECK(FirstSpinMs(0, false) == 10000 && FirstSpinMs(2, false) == 10000);
@@ -223,6 +239,40 @@ namespace
         CHECK(Has(text, "RazorfenDownsKit::CarriedDrop(me, tugger, spec)"));
         CHECK(Has(text, "_anchors.DespawnAll(me)"));
         CHECK(!Has(text, "3942"));                          // never the stock Pounce look (V)
+        // R-1-A N1: the Reaver reads its Spin bar every tick, before the UpdateVictim gate (rule 86).
+        std::size_t const reaver = text.find("void UpdateAI(", text.find("struct npc_tomb_reaver_rework : public"));
+        std::size_t const check = text.find("_bars.Check(me)", reaver);
+        CHECK(check != std::string::npos && check < text.find("UpdateVictim()", reaver));
+        // R-1-A M4: the swept touch starts at SweepFrom, and the last spots are only this poll's living players.
+        CHECK(Has(text, "SweepFrom(it != _lastPos.end()"));
+        CHECK(Has(text, "_lastPos = std::move(seen);"));
+    }
+
+    // HANDOFF section 10 #14 A: the fight in the room west of the gong; the 60% Reavers land beside his spot, in it.
+    void TestRoom()
+    {
+        namespace R = RazorfenDownsRework;
+        DungeonKit::Arena const room = R::TutenkashArena();
+        CHECK(room.Contains(R::kWebFightSpot.XY(), R::kWebFightSpot.z));
+        CHECK(std::fabs(R::kWebFightSpot.x - 2517.68f) < 0.01f && std::fabs(R::kWebFightSpot.y - 859.25f) < 0.01f);
+        CHECK(!room.Contains(R::kGong.XY(), R::kGong.z));
+        CHECK(!room.Contains(Vec2{ 2543.f, 909.f }, 46.3f));               // the web cavern spot is out of it
+        std::string const text = ReadFile(SourceDir() / "boss_tutenkash_rework.cpp");
+        std::size_t at = text.find("Position const kReaverSpots[] =");
+        std::size_t const end = text.find("};", at);
+        CHECK(at != std::string::npos && end != std::string::npos);
+        std::uint32_t spots = 0;
+        while ((at = text.find("{ ", at + 1)) != std::string::npos && at < end)
+        {
+            float x = 0.f;
+            float y = 0.f;
+            float z = 0.f;
+            CHECK(std::sscanf(text.c_str() + at, "{ %ff, %ff, %ff", &x, &y, &z) == 3);
+            CHECK(room.Contains(Vec2{ x, y }, z));
+            CHECK(std::hypot(x - R::kWebFightSpot.x, y - R::kWebFightSpot.y) <= 5.f);
+            ++spots;
+        }
+        CHECK(spots == 3);
     }
 }
 
@@ -239,5 +289,6 @@ int main()
     TestTugger();
     TestMeet();
     TestSource();
+    TestRoom();
     return Report("razorfen_downs_tutenkash_test");
 }

@@ -305,7 +305,7 @@ razorfen_downs = dungeon(
             7358: _boss(7358, 205_000),  # Amnennar (Health::kAmnennar; the hard mode's 560,000 by script)
             7354: _boss(7354, 275_000),  # Ragglesnout, the 30% rare (Health::kRagglesnout)
             # Stock adds D2's scripts size at summon: the template agrees with the script (kFiendHealth, kReaverHealth).
-            7349: dict(health=9_000),    # Tomb Fiend (normal 1,500; the tier's normal melee)
+            7349: dict(health=3_000),    # Tomb Fiend (normal 1,500; the tier's normal melee; user 2026-12-13: 3,000)
             7351: dict(health=20_000),   # Tomb Reaver (normal 4,000; the tier's elite melee)
             **{entry: values for entry, values in _KIT_ADD_HEROIC.items() if entry in _declared},
         },

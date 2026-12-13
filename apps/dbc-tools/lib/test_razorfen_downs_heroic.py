@@ -119,7 +119,7 @@ ADD_HEADERS = {
 }
 # the stock adds D2's scripts size at summon: entry -> (heroic health, the tier of the stock row), the tier's melee
 STOCK_ADDS = {
-    7349: (9_000, "normal", "kFiendHealth"),     # Tomb Fiend
+    7349: (3_000, "normal", "kFiendHealth"),     # Tomb Fiend
     7351: (20_000, "elite", "kReaverHealth"),    # Tomb Reaver
 }
 # units that never get a heroic body: the Idol's oven and mouth triggers, Tuten'kash's anchor and its two spare

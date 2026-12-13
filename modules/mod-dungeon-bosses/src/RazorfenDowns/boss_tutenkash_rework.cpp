@@ -8,12 +8,13 @@
  *   spells    kSpellsTutenkash 221700-221712; creature 301976 (the strand anchor)
  *   adds      npc_tomb_fiend_rework (7349) and npc_tomb_reaver_rework (7351), bound by tutenkash.py: the gong's
  *             summons and his own (the web feeding, the Reavers at 60%)
- *   notes     a summon: the gong's one ring (section 7 #15 A) brings him to kWebFightSpot with the web Fiends and
- *             Reavers; the instance tracks him by guid (kGuidTutenkash) and sets the gong phase 3 at his slot's DONE
+ *   notes     a summon: the gong's one ring (section 7 #15 A) brings him to kWebFightSpot (the room west of the gong,
+ *             HANDOFF section 10 #14 A) with 4 Fiends and 2 Reavers; the instance tracks him by guid (kGuidTutenkash)
+ *             and sets the gong phase 3 at his slot's DONE
  *
  * The fight (normal / heroic):
  *   Strand      every 20 / 12 s (first at 10 / 12 s) a 2 yd registry Line wall to wall through a random player's spot
- *               (the kit's WallRayAcross in the cavern), 2 s warning, then live until snapped; cap 5 (the oldest
+ *               (the kit's WallRayAcross in his room), 2 s warning, then live until snapped; cap 5 (the oldest
  *               frays) / none (ceiling 64, logged). The look: two anchors (301976) at the ends, A channeling the
  *               strand spell (SV 94144) at B. A live strand is touched when a player's move since the last 200 ms
  *               poll comes within 1 yd of it (Touches): the tug.
@@ -120,12 +121,13 @@ namespace
     // A Reaver's Spin (rule 86: the kit's latch; the interrupt is the reward).
     constexpr DungeonKit::BarSpec kSpinBar{ .spell = SPELL_SPIN, .tag = TAG_SPIN, .name = "spin", .kickable = true };
 
-    // The stock web points of the S0 summon group (the Reavers' floor spots at 60%).
+    // The Reavers' floor spots at 60%: the S0 summon group's two Reaver points and its first Fiend point, beside
+    // kWebFightSpot in the room west of the gong (z on the mesh floor, F-1c), facing as he does.
     Position const kReaverSpots[] =
     {
-        { 2542.82f, 904.936f, 46.8091f, 2.35f },
-        { 2543.29f, 911.245f, 46.3279f, 2.35f },
-        { 2541.25f, 907.094f, 46.642f, 2.35f },
+        { 2517.5f, 855.19f, 47.7f, 0.636f },
+        { 2517.97f, 861.5f, 47.7f, 0.636f },
+        { 2515.93f, 857.34f, 47.9f, 0.636f },
     };
 
     // Virulent Poison on 15% of a melee hit (the boss and the Fiends).
@@ -268,11 +270,11 @@ struct npc_tomb_reaver_rework : public ScriptedAI
     void UpdateAI(uint32 diff) override
     {
         RazorfenDownsRework::NoAssist(me);      // rule 29, LESSONS L1: every tick, before UpdateVictim
+        if (auto r = _bars.Check(me))           // rule 86: every tick, before any gate (R-1-A N1)
+            OnBarEnded(*r);
         if (!UpdateVictim())
             return;
         _clockMs += diff;
-        if (auto r = _bars.Check(me))
-            OnBarEnded(*r);
         if (_bars.Busy(me))
             return;
         if (_spinAt && _clockMs >= *_spinAt)
@@ -606,7 +608,7 @@ private:
         return out;
     }
 
-    // Wall to wall through `through`'s spot (the kit's WallRayAcross, clipped to the cavern).
+    // Wall to wall through `through`'s spot (the kit's WallRayAcross, clipped to his room).
     bool StringStrand(Player* through, char const* why)
     {
         DungeonKit::WallRaySpec spec;
@@ -685,18 +687,22 @@ private:
             Log("strand-gone", Acore::StringFormat("why={} n={} standing={}", why, s.serial, _strands.size()));
     }
 
-    // Every 200 ms: a player whose move since the last poll touched a live strand is tugged (one strand a poll).
+    // Every 200 ms: a player whose move since the last poll touched a live strand is tugged (one strand a poll). A
+    // player who was not a living fight player at the last poll (dead, released, out of the fight) starts over, and a
+    // step longer than a charge is a teleport or a resurrection: a point check only (R-1-A M4, SweepFrom).
     void PollTouches()
     {
         if (_fightMs < _pollAt)
             return;
         _pollAt = _fightMs + Tune::kTouchPollMs;
-        for (Player* p : FightPlayers())
+        std::vector<Player*> const players = FightPlayers();
+        std::map<ObjectGuid, Vec2> seen;
+        for (Player* p : players)
         {
             Vec2 const cur = DungeonKit::PlaneOf(p);
             auto const it = _lastPos.find(p->GetGUID());
-            Vec2 const prev = it != _lastPos.end() ? it->second : cur;
-            _lastPos[p->GetGUID()] = cur;
+            Vec2 const prev = SweepFrom(it != _lastPos.end() ? std::optional<Vec2>(it->second) : std::nullopt, cur);
+            seen[p->GetGUID()] = cur;
             if (p->HasAura(SPELL_TUGGED))
                 continue;
             for (Strand const& s : _strands)
@@ -712,6 +718,7 @@ private:
                 }
             }
         }
+        _lastPos = std::move(seen);
     }
 
     void Tug(Player* p, uint32 serial)
@@ -1043,7 +1050,7 @@ private:
     }
 
     DungeonKit::ArenaGuard _arena;
-    DungeonKit::Arena const _room;                  // the web cavern (the strands' clip)
+    DungeonKit::Arena const _room;                  // his room, west of the gong (the strands' clip)
     BossMechanics::SpotBounds const _bounds;        // FloorBounds(SLOT_TUTENKASH): every shape's bot bounds
     RazorfenDownsShared::SummonSet _anchors;        // W15
     RazorfenDownsShared::SummonSet _fiends;

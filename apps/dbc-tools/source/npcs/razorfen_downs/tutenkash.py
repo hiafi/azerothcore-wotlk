@@ -11,12 +11,12 @@ same ids at the same offsets (TutenkashLogic.h); lib/test_razorfen_downs_tutenka
 - 7349 Tomb Fiend and 7351 Tomb Reaver (stock, summons only: the gong's group and his own): bound to D2's add scripts
   (npc_tomb_fiend_rework, npc_tomb_reaver_rework), SmartAI off; s3.6 normal health 1,500 / 4,000 (warrior 35 base
   1,220 x 1.23 = 1,501; warrior 36 base 1,277 x 3.133 = 4,001). The scripts set both difficulties' health (heroic
-  9,000 / 20,000) through Flex::SetHealth.
+  3,000 / 20,000; the Fiend's 3,000 by the user 2026-12-13, at most 3 a round on heroic) through Flex::SetHealth.
 - 301976 Strand Anchor: a KIT_HELPER at each strand end (the invisible stalker); anchor A channels the strand look
   (221700) at anchor B. 301977 and 301978 (the stalkers) stay unused.
 
-He is a summon: the gong's one ring (the S0 rev's summon group 1 of GO 148917) brings him to the web cavern's fight spot
-with its Fiends and Reavers.
+He is a summon: the gong's one ring (the S0 rev's summon group 1 of GO 148917) brings him to his fight spot in the room
+west of the gong (HANDOFF section 10 #14 A) with its Fiends and Reavers.
 
 Spells (221700-221712):
   221700  Web Strand          the cord look: a channel (DUMMY aura on anchor B), SV 94144 (V SV_STRAND). The GM smoke

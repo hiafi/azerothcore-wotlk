@@ -90,8 +90,9 @@ namespace Tutenkash
     {
         inline constexpr std::uint32_t kWarnFloorMs = RazorfenDownsRework::kWarnFloorMs;    // rule 7
         inline constexpr RazorfenDownsRework::NH<std::uint32_t> kHealth = RazorfenDownsRework::Health::kTutenkash;
-        // The adds (handoff section 3.6: built = spec on every difficulty). Script-set (Flex::SetHealth).
-        inline constexpr NH<std::uint32_t> kFiendHealth{ 1500, 9000 };
+        // The adds (handoff section 3.6: built = spec on every difficulty). Script-set (Flex::SetHealth). Heroic Fiends
+        // 3,000 (HANDOFF section 10, STAGE-D2 Q3 B; the gong pack's Fiends share the script, so theirs too).
+        inline constexpr NH<std::uint32_t> kFiendHealth{ 1500, 3000 };
         inline constexpr NH<std::uint32_t> kReaverHealth{ 4000, 20000 };
 
         // Strand: wall to wall through a random player's spot, 2 yd, 2 s warning
@@ -101,7 +102,7 @@ namespace Tutenkash
         inline constexpr float kStrandWidthYd = 2.f;
         inline constexpr NH<std::uint32_t> kStrandCap{ 5, 0 };         // 0: no cap (heroic)
         inline constexpr std::uint32_t kStrandCeiling = 64;             // the technical ceiling (logged once)
-        inline constexpr float kStrandRayYd = 60.f;                     // each side's ray (the cavern's longest is 54)
+        inline constexpr float kStrandRayYd = 60.f;                     // each side's ray (the room's longest is 59.5)
         inline constexpr float kStrandMinYd = 8.f;
         inline constexpr float kStrandWantYd = 20.f;
         inline constexpr float kStrandZToleranceYd = 4.f;
@@ -109,6 +110,9 @@ namespace Tutenkash
 
         // The tug: a touch of a live strand
         inline constexpr std::uint32_t kTouchPollMs = 200;
+        // A step longer than this between two polls is a teleport or a resurrection, not a run: a point check only (a
+        // blink, 20 yd, and a charge, 25, still sweep: crossing a strand that way touches it).
+        inline constexpr float kTouchMaxStepYd = 30.f;
         inline constexpr std::uint32_t kTuggedMs = 3000;                // the lockout (header only: the DBC's 3 s)
         inline constexpr std::uint32_t kTugMs = 2000;                   // the slow (normal) or root (heroic)
         inline constexpr std::uint32_t kTugSlowPct = 30;
@@ -147,8 +151,10 @@ namespace Tutenkash
         // The web feeds: Fiends at strand ends, running along them at double speed
         inline constexpr std::uint32_t kFeedFirstMs = 20000;
         inline constexpr std::uint32_t kFeedEveryMs = 20000;
-        inline constexpr std::uint32_t kFiendsPerRoundMax = 10;         // the technical ceilings (logged once)
-        inline constexpr std::uint32_t kFiendsAliveMax = 20;
+        // A round's ceiling: normal the technical one (its cap of 5 strands gives at most 3); heroic 3 (HANDOFF section
+        // 10, STAGE-D2 Q3 D). Logged once when it bites.
+        inline constexpr NH<std::uint32_t> kFiendsPerRoundMax{ 10, 3 };
+        inline constexpr std::uint32_t kFiendsAliveMax = 20;            // the technical ceiling (logged once)
         inline constexpr float kFiendSpeedFactor = 2.f;
         inline constexpr float kFiendReachYd = 2.f;
 
@@ -192,6 +198,16 @@ namespace Tutenkash
     inline bool Touches(Segment const& strand, Vec2 prev, Vec2 cur, float halfWidth)
     {
         return DungeonKit::SegmentToSegment(strand.a, strand.b, prev, cur) <= halfWidth;
+    }
+
+    // Where a player's swept touch starts: its spot at the last poll, or `cur` itself (a point check) when there is
+    // none (new to the fight, or not a living fight player at the last poll: dead, released) or the step is longer than
+    // kTouchMaxStepYd (a teleport, a resurrection spot). R-1-A M4.
+    inline Vec2 SweepFrom(std::optional<Vec2> last, Vec2 cur, float maxStepYd = Tune::kTouchMaxStepYd)
+    {
+        if (!last || DungeonKit::Distance(*last, cur) > maxStepYd)
+            return cur;
+        return *last;
     }
 
     // The strand's height at the point of it nearest `p` (the ends' heights, interpolated).
@@ -249,11 +265,11 @@ namespace Tutenkash
     }
 
     // The Fiends of one feeding: 1 per 2 strands rounded up (normal), 1 per strand (heroic), within the round's
-    // ceiling and the room left under the alive ceiling.
+    // ceiling (heroic 3) and the room left under the alive ceiling.
     inline std::uint32_t FiendsFor(std::uint32_t strands, bool heroic, std::uint32_t alive)
     {
         std::uint32_t n = heroic ? strands : (strands + 1) / 2;
-        n = std::min(n, Tune::kFiendsPerRoundMax);
+        n = std::min(n, Tune::kFiendsPerRoundMax(heroic));
         std::uint32_t const room = alive >= Tune::kFiendsAliveMax ? 0 : Tune::kFiendsAliveMax - alive;
         return std::min(n, room);
     }

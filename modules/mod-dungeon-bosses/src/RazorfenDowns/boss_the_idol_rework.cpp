@@ -10,7 +10,8 @@
  *
  *   slot      SLOT_IDOL (4), the controller's: IN_PROGRESS at "Begin the ritual" (gossip menu 5300066, action 1001),
  *             DONE at Plaguemaw's death (the instance then puts the fires out and summons the brazier), NOT_STARTED
- *             by its own wipe end (rule 112: no living player in IdolArena for 3 s)
+ *             by its own wipe end (rule 112: no living player in IdolArena or its NW / SW doorways for 3 s,
+ *             IdolWipeArena)
  *   units     npc_belnistrasz_rework (the controller: gossip, the clock, the waves, the idol's attacks, the wipe, quest
  *             3525's credit for every player in the map holding it, rule 123); npc_rfd_idol_mouth_rework (301975, the
  *             idol's mouth: hostile, passive, unselectable, the registry owner and the only described encounter, the
@@ -63,6 +64,7 @@
 #include "RazorfenDownsTestCommand.h"
 #include "ScriptedCreature.h"
 #include "ScriptedGossip.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -124,6 +126,13 @@ namespace
     bool InRoom(WorldObject const* o)
     {
         return o && o->IsInWorld() && Room().Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
+    }
+
+    // The wipe check's room: IdolArena plus the NW and SW doorways (R-1-A M2; the user: a doorway counts as inside).
+    bool InWipeRoom(WorldObject const* o)
+    {
+        static DungeonKit::Arena const wipeRoom = IdolWipeArena();
+        return o && o->IsInWorld() && wipeRoom.Contains(DungeonKit::PlaneOf(o), o->GetPositionZ());
     }
 
     bool Hittable(Player const* player, WorldObject const* ref)
@@ -200,7 +209,7 @@ namespace
     }
 
     // A floor spot within `jitter` of an exit (rule 82: the exit itself is the fallback). The exits lie on the room's
-    // rim (three of four just outside IdolArena's box), so no arena filter.
+    // rim (NW and SW just outside IdolArena's box), so no arena filter.
     Position SpotNear(WorldObject const* ref, Point3 const& at, float jitter)
     {
         DungeonKit::FloorSpotRules rules;
@@ -1166,7 +1175,9 @@ private:
             float(_heat) * float(Tune::kHeatHundredths) / 100.f));
     }
 
-    // Every living player in the room carries the clock's stacks (a player back from the dead gets them again).
+    // Every living player in the room carries the clock's stacks (a player back from the dead gets them again). The
+    // aura has a finite duration (Tune::kHeatAuraMs) and is never saved: each tick refreshes it on the room's players,
+    // so it lapses off anyone who left the room, logged out or outlived the ritual (R-1-A M1).
     void SyncHeat()
     {
         Creature* mouth = Mouth();
@@ -1177,6 +1188,8 @@ private:
             uint32 const have = DungeonKit::Stacks(player, SPELL_OVEN_HEAT);
             if (have < _heat)
                 DungeonKit::AddStacks(player, SPELL_OVEN_HEAT, int32(_heat - have), mouth);
+            if (Aura* heat = player->GetAura(SPELL_OVEN_HEAT))
+                heat->SetDuration(heat->GetMaxDuration());
         }
     }
 
@@ -1262,7 +1275,10 @@ private:
     // ---- ID7 the wipe (rule 112) ----
     bool CheckWipe()
     {
-        uint32 const living = uint32(RoomPlayers(me).size());
+        uint32 living = 0;
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+            if (Player* player = ref.GetSource(); Hittable(player, me) && InWipeRoom(player))
+                ++living;
         _wipeMs = living ? 0 : _wipeMs + Tune::kTickMs;
         if (!WipeDue(living, _wipeMs))
             return false;

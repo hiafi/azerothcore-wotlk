@@ -84,6 +84,7 @@ from lib.dsl.registry import (
     creature_model,
     creature_template,
     creature_template_columns,
+    custom_attr,
     scripted_by,
     spell,
 )
@@ -109,7 +110,6 @@ from ._common import (
     belnistrasz_binding,
     boss_binding,
     boss_emote,
-    cast_bar,
     heroic_entry,
     kit_raw,
     resolve_copy,
@@ -125,6 +125,7 @@ from ._visuals import (
     DISPLAY_FLAMECALLER,
     DISPLAY_INVISIBLE_STALKER,
     DISPLAY_PATRON,
+    DISPLAY_PLAGUEMAW,
     ID_BELCH,
     ID_BELCH_BURST,
     ID_BLOODLUST,
@@ -135,11 +136,14 @@ from ._visuals import (
     ID_HOOK,
     ID_PATRON_GLOW,
     ID_STRIKE,
+    PLAGUEMAW_SCALE,
 )
 
 PLAGUEMAW = 7356
 
 plaguemaw_7356 = creature_template_columns(PLAGUEMAW, **boss_binding(PLAGUEMAW, subname='the Gourmand'))
+# V's look: the stock zombie display at x1.4 (HANDOFF section 3.10; R-1-LOOT Minor 1: the scale was never applied).
+creature_model(PLAGUEMAW, display_id=DISPLAY_PLAGUEMAW, scale=PLAGUEMAW_SCALE)
 belnistrasz_8516 = creature_template_columns(BELNISTRASZ, **belnistrasz_binding())
 
 _D1 = 'Razorfen Downs build WP-D1 (The Idol)'
@@ -190,6 +194,8 @@ MOUTH_SCRIPT = 'npc_rfd_idol_mouth_rework'
 
 HEAT_HUNDREDTHS = 50                # Tune::kHeatHundredths: 0.5% of the reference row a stack a tick
 HEAT_TICK_MS = 2000                 # Tune::kHeatTickMs
+HEAT_CAP = 10                       # Tune::kHeatCap: the clock stops at 10 stacks (the user's #8 B)
+HEAT_AURA_MS = 6000                 # Tune::kHeatAuraMs: refreshed every 1 s on the room's players (R-1-A M1)
 STRIKE_CAST_MS = 2000               # Tune::kStrikeCastMs
 HOOK_WIND_MS = 1500                 # Tune::kHookWindMs
 CLEAVER_WIND_MS = 1500              # Tune::kCleaverWindMs
@@ -204,7 +210,7 @@ STENCH_MS = 10000                   # Tune::kStenchMs
 STENCH_STAT_PCT = 10                # Tune::kStenchStatPct
 BREATH_MARK_MS = 2500               # outlasts the 2 s warning (Tune::kBreathWarnMs); the hit ends the threat
 BELCH_MARK_MS = 2500                # outlasts the 2 s cast (Tune::kBelchCastMs)
-STACK_LIMIT = 255                   # CumulativeAura: the client's counter (no design cap: Heat and heroic Glutted)
+STACK_LIMIT = 255                   # CumulativeAura: the client's counter (no design cap: heroic Glutted)
 SCHOOL_MASK_ALL = 127
 LEVEL_WAVE = 36
 LEVEL_CHEF = 37
@@ -213,6 +219,7 @@ _INTERRUPT_FLAGS_KICKABLE = 15      # movement, pushback, interrupt, auto attack
 _PREVENTION_SILENCE = 1
 _ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
+_CU_AURA_CANNOT_BE_SAVED = 0x01000000   # SpellInfo.h SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED
 _DISPEL_MAGIC = 1
 _DISPEL_DISEASE = 3
 _STAT_STRENGTH = 0
@@ -290,6 +297,23 @@ def _kick_bar(spell_id: int, name: str, school: School, cast_ms: int, desc: str,
                               PreventionType=_PREVENTION_SILENCE,
                               AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
                               AttributesEx2=_ATTR2_DO_NOT_RESET_COMBAT_TIMERS, AttributesEx4=ATTR4_NO_CAST_LOG),
+    )
+
+
+def _land_bar(spell_id: int, name: str, cast_ms: int, desc: str, notes: str, *, icon: int, visual: int = 0,
+              school: School = School.NORMAL):
+    """A must-land named cast: the kit's cast_bar (DUMMY on the caster, InterruptFlags 0, PreventionType 0) plus
+    ATTR2_DO_NOT_RESET_COMBAT_TIMERS, so the caster's swing timer runs on through the bar (R-1-A M3). Local: the
+    shared cast_bar stays byte-identical for the other dungeons."""
+    raw = kit_raw(desc, InterruptFlags=0, PreventionType=0, AttributesEx2=_ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
+                  AttributesEx4=ATTR4_NO_CAST_LOG)
+    if visual:
+        raw['SpellVisualID_1'] = visual
+    return spell(
+        id=spell_id, name=name, school=school, cast_time_ms=cast_ms, cooldown_ms=0, category_cooldown_ms=0,
+        mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=0,
+        effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)],
+        spell_icon_id=icon, notes=notes, raw_overrides=raw,
     )
 
 
@@ -386,24 +410,28 @@ creature_model(NPC_MOUTH, display_id=DISPLAY_INVISIBLE_STALKER)
 oven_heat_221600 = spell(
     id=SPELL_OVEN_HEAT, name='Oven Heat', school=School.FIRE, dispel=0, mechanic=0,
     attributes=ATTR0_AURA_IS_DEBUFF | ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
-    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=-1,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=HEAT_AURA_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DAMAGE,
                     base_points=HEAT_HUNDREDTHS - 1, die_sides=1, amplitude=HEAT_TICK_MS,
                     implicit_target_a=TARGET_UNIT_TARGET_ANY, potency_excluded=_REFFLAT_EXCLUDED)],
     spell_icon_id=_ICON_HEAT,
     notes=f'{_D1}: the fight\'s clock on everyone in the idol room: one stack at "Begin the ritual", one more every '
-          '20 s, heroic one more per landed Stoke the Oven, no cap (the enrage). Each stack 0.5% of the reference '
-          'row every 2 s (the tank row on the tank) through spell_dungeon_refflat_periodic (the engine multiplies '
+          '20 s, heroic one more per landed Stoke the Oven, at most 10 (the soft enrage; the user\'s #8 B). Each '
+          'stack 0.5% of the reference row every 2 s (the tank row on the tank) through '
+          'spell_dungeon_refflat_periodic (the engine multiplies '
           'by the stacks). The controller keeps every living room player at the clock\'s count (the mouth is the '
-          'caster) and takes it off at the win or the wipe end. Unavoidable: Dispel none, NO_IMMUNITIES.',
+          'caster) and takes it off at the win or the wipe end. 6 s long, refreshed by the controller\'s 1 s tick on '
+          'the room\'s players, and never saved (CU_AURA_CANNOT_BE_SAVED): it lapses off a player who left the room '
+          'or logged out (R-1-A M1). Unavoidable: Dispel none, NO_IMMUNITIES.',
     raw_overrides=kit_raw('The idol\'s heat.', aura_text('The idol\'s heat. Fire damage over time, more with each '
                                                          'stack.'),
-                          instant=True, CumulativeAura=STACK_LIMIT,
+                          instant=True, CumulativeAura=HEAT_CAP,
                           AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS,
                           AttributesEx4=ATTR4_NO_CAST_LOG, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )
 scripted_by(oven_heat_221600, _REFFLAT_PERIODIC)
+custom_attr(oven_heat_221600, _CU_AURA_CANNOT_BE_SAVED)
 
 oven_flare_221625 = self_visual(
     SPELL_OVEN_FLARE, 'Oven Flare', ID_FIREBALL,
@@ -501,7 +529,7 @@ commanded_221609 = spell(
 
 # --- ID5 Meat Hook and Cleaver (the Chef) -----------------------------------------------------------------------------
 
-meat_hook_bar_221610 = cast_bar(
+meat_hook_bar_221610 = _land_bar(
     SPELL_MEAT_HOOK_BAR, 'Meat Hook', HOOK_WIND_MS, 'Winds up a hook.',
     f'{_D1}: the Chef\'s 1.5 s wind-up every 12 s from 6 s, facing the room player farthest from him, while a 3 yd '
     'line is drawn from him through that player and 3 yd past (tag 1077, no damage of its own). Physical and must '
@@ -522,7 +550,7 @@ meat_hook_look_221612 = _aimed_look(
     'Beam_ChainIron; the quilboar has no anim 107, fine). Look only.', icon=_ICON_HOOK,
 )
 
-cleaver_bar_221613 = cast_bar(
+cleaver_bar_221613 = _land_bar(
     SPELL_CLEAVER_BAR, 'Cleaver', CLEAVER_WIND_MS, 'Raises the cleaver.',
     f'{_D1}: the Chef\'s 1.5 s wind-up every 8 s from 4 s while an 8 yd, 90 degree frontal is drawn in front of him '
     '(tag 1068, his target spared). Physical and must land. The registry frontal (221614) owns the hit.',
@@ -587,7 +615,8 @@ hungry_221624 = spell(
 devour_look_221615 = _aimed_look(
     SPELL_DEVOUR_LOOK, 'Devour', ID_DEVOUR,
     f'{_D1}: Plaguemaw at the wave add he pulls in (every 5 s from his arrival, one within 30 yd; the Chef on heroic '
-    'only). V ID_DEVOUR (SV 10890, Consume 49380). Look only: the Feast heals him 5% at the meal.',
+    'only). V ID_DEVOUR (SV 10890, Consume 49380). Look only: the Feast heals him 2.5% at the meal (the user\'s '
+    '#8 C).',
     icon=_ICON_DEVOUR, school=School.SHADOW,
 )
 
@@ -605,7 +634,7 @@ glutted_221616 = spell(
                           CumulativeAura=STACK_LIMIT, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
-belch_bar_221617 = cast_bar(
+belch_bar_221617 = _land_bar(
     SPELL_BELCH_BAR, 'Putrid Belch', BELCH_CAST_MS, 'Belches a putrid cloud.',
     f'{_D1}: Plaguemaw\'s 2 s cast every 15 s from 10 s after his arrival, while a 10 yd circle is drawn on him (tag '
     '1069; the tank steps out too). Nature and must land. The registry circle (221618) owns the hit. V ID_BELCH (SV '

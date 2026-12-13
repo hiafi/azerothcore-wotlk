@@ -303,21 +303,24 @@ namespace RazorfenDownsRework
     Point3 constexpr kChannelPoint{ 2575.6f, 950.1f, 52.8f, 5.39f };
     Point3 constexpr kIdolMouth{ 2582.49f, 941.55f, 64.26f, 0.f };                 // GO 151973's spot
     Point3 constexpr kIdolOven{ 2586.83f, 937.34f, 54.63f, 0.f };                  // GO 151951's spot
-    // The four walkable exits the waves enter by (section 7 #22 A) [navmesh estimate].
-    inline std::array<Point3, 4> constexpr kIdolExits{ {
+    // The walkable exits the idol room's units enter by (section 7 #22 A) [navmesh estimate]: the waves by NW and SW,
+    // Plaguemaw by NE (the user's GM answer (d), HANDOFF section 10). The east exit (2578.5, 927.5, 56.5) is dropped:
+    // its spot is under the ground.
+    inline std::array<Point3, 3> constexpr kIdolExits{ {
         { 2598.0f, 981.2f, 54.6f, 0.f },    // NW, 11 wide
         { 2549.8f, 975.4f, 51.1f, 0.f },    // SW, 9.8 wide
-        { 2597.7f, 945.7f, 54.2f, 0.f },    // NE, 4.5 wide
-        { 2578.5f, 927.5f, 56.5f, 0.f },    // E, 4.0 wide
+        { 2597.7f, 945.7f, 54.2f, 0.f },    // NE, 4.5 wide (Plaguemaw only)
     } };
     // The stock brazier summon point (npc_belnistrasz EVENT_COMPLETE) and its rotation.
     Point3 constexpr kBrazierSpot{ 2577.196f, 947.078f, 53.168f, 2.356f };
     std::array<float, 4> constexpr kBrazierRotation{ { 0.f, 0.f, 0.9238796f, 0.3826832f } };
     Point3 constexpr kBelnistraszHall{ 2610.66f, 730.583f, 54.652f, 0.f };         // his stock spot (vacated)
 
-    // Tuten'kash (D2): the gong and the web cavern fight spot (his summon group's new spot, the S0 rev).
+    // Tuten'kash (D2): the gong and his fight spot (his summon group's spot, the S0 rev). The user's GM spot in the
+    // room west of the gong (HANDOFF section 10, GM (b) and #14 A); the web cavern (2543.0, 909.0, 46.3) is unused.
+    // The name stays (DC, the tests and `.dbtest rfd go` read it).
     Point3 constexpr kGong{ 2552.44f, 856.98f, 51.49f, 2.69f };                    // guid 32045
-    Point3 constexpr kWebFightSpot{ 2543.0f, 909.0f, 46.3f, 2.35f };               // [navmesh estimate]
+    Point3 constexpr kWebFightSpot{ 2517.68f, 859.25f, 47.68f, 0.636f };           // [GPS] the user's .gps
 
     // Mordresh (D3)
     Point3 constexpr kMordreshSpawn{ 2466.62f, 671.44f, 63.47f, 0.f };             // guid 87187 (on his mound)
@@ -499,8 +502,24 @@ namespace RazorfenDownsRework
 
     // The idol room (t 5): x 2554.8..2602.2 by y 931.8..976.8, z 51.7..60.2 (1,220 sq yd)
     inline Arena IdolArena() { return Arena(Box(2553.8f, 2603.2f, 930.8f, 977.8f, 49.7f, 63.2f)); }
-    // The web cavern (t 3-5): x 2499.8..2552.2 by y 900.8..951.8, z 46.4..51.4 (53 by 42)
-    inline Arena TutenkashArena() { return Arena(Box(2498.8f, 2553.2f, 899.8f, 952.8f, 44.4f, 54.4f)); }
+    // The Idol's wipe check (rule 112) also counts a living player in the NW or SW doorway (the user: R-1-A Q2 yes):
+    // the room plus each corridor's floor out past its exit point and the waves' 3 yd jitter (F-1c,
+    // navmesh/scripts/idol_door.py; NW z 53..58 rising west, SW z 50..52 between the raised ledges). NE is inside the
+    // room box already. Only the wipe check reads it: the heat, the picks and the arena guard keep IdolArena.
+    inline Arena IdolWipeArena()
+    {
+        return Arena(std::vector<ArenaRegion>{ Box(2553.8f, 2603.2f, 930.8f, 977.8f, 49.7f, 63.2f),
+            Box(2591.0f, 2603.5f, 977.8f, 987.5f, 49.7f, 60.f), Box(2544.5f, 2553.8f, 969.5f, 979.5f, 49.7f, 55.f) });
+    }
+    // The room west of the gong (F-1c, navmesh/scripts/tuten_west.py: band z 44..50.5, t 4, capped 30 yd from the
+    // spot, where its four exits leave): x 2489.2..2544.2 by y 834.8..886.2, z 46.1..52.3 (2,020 sq yd, 91% of its
+    // hull), the hull out 1 yd. The gong platform (x 2544..2558) stays outside.
+    inline Arena TutenkashArena()
+    {
+        return Arena(ArenaRegion::Polygon({ { 2506.6f, 881.5f }, { 2490.2f, 863.6f }, { 2491.8f, 842.3f },
+            { 2500.3f, 833.7f }, { 2520.0f, 834.3f }, { 2540.4f, 842.4f }, { 2544.2f, 847.4f }, { 2545.3f, 873.1f },
+            { 2536.8f, 883.7f }, { 2516.6f, 887.3f } }, 44.1f, 54.3f));
+    }
     // The cavern at t 10: x 2442.8..2513.8 by y 642.2..742.2, z 51.8..62.0, the mound to 64.8 (3,976 sq yd)
     inline Arena MordreshArena() { return Arena(Box(2441.8f, 2514.8f, 641.2f, 743.2f, 49.8f, 67.8f)); }
     // The hall at t 8: x 2424.2..2476.2 by y 1000.2..1051.2, z 24.0..29.5 (1,370 sq yd)

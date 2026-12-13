@@ -100,18 +100,34 @@ namespace
 
     void TestExits()
     {
-        // Every exit enters once in the first four waves, NW first (the way in); Plaguemaw by NE, the only exit inside
-        // IdolArena (his arena guard evades him off it).
+        // The waves (and the heroic walkers) alternate NW (the way in) and SW only (the user's GM answer (d)); the east
+        // exit is gone; Plaguemaw by NE, the only exit inside IdolArena (his arena guard evades him off it), never a
+        // wave's.
         std::set<std::uint32_t> seen;
-        for (std::uint32_t i = 0; i < kWaveCount; ++i)
+        for (std::uint32_t i = 0; i < kWaveCount + 3; ++i)
         {
             CHECK(WaveExit(i) < R::kIdolExits.size());
+            CHECK(WaveExit(i) != kPlaguemawExit);
             seen.insert(WaveExit(i));
         }
-        CHECK(seen.size() == 4 && WaveExit(0) == 0 && WaveExit(4) == WaveExit(0));
+        CHECK((seen == std::set<std::uint32_t>{ 0, 1 }) && WaveExit(0) == 0 && WaveExit(1) == 1);
+        CHECK(WaveExit(4) == WaveExit(0) && R::kIdolExits.size() == 3);
         DungeonKit::Arena const room = R::IdolArena();
         R::Point3 const& ne = R::kIdolExits[kPlaguemawExit];
         CHECK(room.Contains(ne.XY(), ne.z));
+        // The wipe check's room (R-1-A M2, the user: a doorway counts as inside): the room, NE, and the NW and SW
+        // doorways out past their exit points and the 3 yd jitter; not the room west of the gong.
+        DungeonKit::Arena const wipeRoom = R::IdolWipeArena();
+        for (std::uint32_t exit : { 0u, 1u })
+        {
+            R::Point3 const& p = R::kIdolExits[exit];
+            CHECK(!room.Contains(p.XY(), p.z) && wipeRoom.Contains(p.XY(), p.z));
+            for (float dx : { -Tune::kExitJitterYd, Tune::kExitJitterYd })
+                for (float dy : { -Tune::kExitJitterYd, Tune::kExitJitterYd })
+                    CHECK(wipeRoom.Contains(R::Vec2{ p.x + dx * 0.7f, p.y + dy * 0.7f }, p.z));
+        }
+        CHECK(wipeRoom.Contains(ne.XY(), ne.z) && wipeRoom.Contains(R::kChannelPoint.XY(), R::kChannelPoint.z));
+        CHECK(!wipeRoom.Contains(R::kWebFightSpot.XY(), R::kWebFightSpot.z));
         CHECK(room.Contains(R::kChannelPoint.XY(), R::kChannelPoint.z));
         // The Breath's apex (the mouth's x, y at the channel point's z) is in the room, 11 yd from the channel point
         // (handoff D1).
@@ -122,9 +138,13 @@ namespace
 
     void TestClock()
     {
-        // ID2: one stack at the start, one per 20 s, one per landed Stoke.
+        // ID2: one stack at the start, one per 20 s, one per landed Stoke, at most 10 (the user's #8 B).
         CHECK(HeatStacks(0, 0) == 1 && HeatStacks(19999, 0) == 1 && HeatStacks(20000, 0) == 2);
         CHECK(HeatStacks(160000, 0) == 9 && HeatStacks(40000, 3) == 6);
+        CHECK(Tune::kHeatCap == 10 && HeatStacks(180000, 0) == 10 && HeatStacks(600000, 0) == 10);
+        CHECK(HeatStacks(160000, 4) == 10 && HeatStacks(100000, 3) == 9);
+        // R-1-A M1: the aura lapses (a few ticks) unless the controller's 1 s tick refreshes it.
+        CHECK(Tune::kHeatAuraMs > Tune::kTickMs && Tune::kHeatAuraMs >= 2 * Tune::kHeatTickMs);
         CHECK(Tune::kHeatTickMs == 2000 && Tune::kHeatHundredths == 50);
         // ID7 (rule 112): no living player in the room for 3 s.
         CHECK(!WipeDue(1, 60000) && !WipeDue(0, 2000) && WipeDue(0, 3000));
@@ -155,7 +175,7 @@ namespace
         CHECK(FoodRank(NPC_CAPTAIN) < FoodRank(NPC_CHEF));
         CHECK(Tune::kGluttedCap.normal == 5 && Tune::kGluttedCap.heroic == 0);
         CHECK(MealStacks(NPC_CHEF) == 3 && MealStacks(NPC_PATRON) == 1 && MealStacks(NPC_CAPTAIN) == 1);
-        CHECK(Tune::kDevourEveryMs == 5000 && Tune::kDevourRangeYd == 30.f && Tune::kDevourHealPct == 5.f);
+        CHECK(Tune::kDevourEveryMs == 5000 && Tune::kDevourRangeYd == 30.f && Tune::kDevourHealPct == 2.5f);
     }
 
     void TestTagsAndSpells()
@@ -238,6 +258,10 @@ namespace
         CHECK(wave != std::string::npos && waveNoAssist < waveVictim);
         // Rule 86: every bar through the kit's latch; Plaguemaw describes no encounter (the mouth's is the only one).
         CHECK(Has(text, "DungeonKit::BarLatch _bars;"));
+        // R-1-A M2: the wipe counts the doorways (IdolWipeArena); M1: the heat is refreshed, so it lapses off the room.
+        std::size_t const wipe = text.find("bool CheckWipe()");
+        CHECK(wipe != std::string::npos && text.find("InWipeRoom(player)", wipe) < text.find("void Wipe(", wipe));
+        CHECK(Has(text, "heat->SetDuration(heat->GetMaxDuration());"));
         std::size_t const plaguemaw = text.find("struct boss_plaguemaw_rework : public");
         CHECK(text.find("BeginEncounter", plaguemaw) == std::string::npos);
         CHECK(text.find("Mechanic::Describe(", plaguemaw) == std::string::npos);

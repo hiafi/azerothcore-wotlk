@@ -21,20 +21,20 @@ DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceEntry` 
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = 7349 AND `id` = 1;
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = 7351 AND `id` = 2;
 
--- The one ring's summon group: the stock web points' four Tomb Fiends (group 1) and two Tomb Reavers (group 2), and
--- Tuten'kash at the web cavern's fight spot (RazorfenDownsRework.h kWebFightSpot, [navmesh estimate]; his stock group
--- 3 put him on the shelf at (2487.94, 804.22)). The shelf's and the passage's Fiends and Reavers go. Manual despawn
--- (summonType 8), as stock (SELECT 2026-12-12).
+-- The one ring's summon group: four Tomb Fiends and two Tomb Reavers (the stock web points' layout, moved by the same
+-- offset) around Tuten'kash at his fight spot in the room west of the gong (RazorfenDownsRework.h kWebFightSpot, the
+-- user's GPS, HANDOFF s10 #14 A; z on the mesh floor; his stock group 3 put him on the shelf at (2487.94, 804.22)).
+-- The shelf's and the passage's Fiends and Reavers go. Manual despawn (summonType 8), as stock (SELECT 2026-12-12).
 DELETE FROM `creature_summon_groups` WHERE `summonerId` = 148917 AND `summonerType` = 1;
 INSERT INTO `creature_summon_groups` (`summonerId`, `summonerType`, `groupId`, `entry`, `position_x`, `position_y`,
     `position_z`, `orientation`, `summonType`, `summonTime`, `Comment`) VALUES
-(148917, 1, 1, 7349, 2541.25, 907.094, 46.642, 2.02458, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
-(148917, 1, 1, 7349, 2541.49, 911.176, 46.2649, 4.81711, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
-(148917, 1, 1, 7349, 2544.69, 912.889, 46.3991, 2.1293, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
-(148917, 1, 1, 7349, 2544.7, 907.633, 46.3801, 1.6057, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
-(148917, 1, 1, 7351, 2542.82, 904.936, 46.8091, 4.64258, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Reaver'),
-(148917, 1, 1, 7351, 2543.29, 911.245, 46.3279, 0.680678, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Reaver'),
-(148917, 1, 1, 7355, 2543, 909, 46.3, 2.35, 8, 0, 'Razorfen Downs S0: the gong, Tuten''kash at the web fight spot');
+(148917, 1, 1, 7349, 2515.93, 857.34, 47.9, 2.02458, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
+(148917, 1, 1, 7349, 2516.17, 861.43, 47.8, 4.81711, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
+(148917, 1, 1, 7349, 2519.37, 863.14, 47.8, 2.1293, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
+(148917, 1, 1, 7349, 2519.38, 857.88, 47.9, 1.6057, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Fiend'),
+(148917, 1, 1, 7351, 2517.5, 855.19, 47.7, 4.64258, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Reaver'),
+(148917, 1, 1, 7351, 2517.97, 861.5, 47.7, 0.680678, 8, 0, 'Razorfen Downs S0: the gong, a web Tomb Reaver'),
+(148917, 1, 1, 7355, 2517.68, 859.25, 47.68, 0.636, 8, 0, 'Razorfen Downs S0: the gong, Tuten''kash at his fight spot');
 
 -- Belnistrasz 8516 moves from his hall to the idol room's channel point (s7 #16 A, RazorfenDownsRework.h
 -- kChannelPoint), facing the idol's mouth; his controller (D1) starts the event from his gossip. His spawn stands
@@ -63,6 +63,11 @@ DELETE FROM `waypoint_data` WHERE `id` = 872420;
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7334 AND `guid` IN (31980, 42787);
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7328 AND `guid` = 31979;
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7329 AND `guid` = 31978;
+-- HANDOFF s10 #14 A: the live 5-pack within 16.5 yd of Tuten'kash's fight spot in the room west of the gong
+-- (SELECT 2026-12-13; no addon path, formation, pool or other rev names them; the Roach 42697 stays).
+UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7329 AND `guid` IN (42699, 42711, 42712);
+UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7337 AND `guid` = 42713;
+UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7328 AND `guid` = 42700;
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7343 AND `guid` IN (87172, 87173, 87174, 87175, 87177, 87178,
     87179, 87180, 87181, 87182, 87183, 87184, 87185, 87186, 87188, 87189, 87190, 87191, 87192, 87193, 87194, 87195);
 UPDATE `creature` SET `spawnMask` = 0 WHERE `id` = 7352 AND `guid` IN (42678, 87197);
