@@ -56,7 +56,8 @@ TOC = "Interface/FrameXML/FrameXML.toc"
 # Files the toc override must list when they exist: a Lua file the toc forgets never loads, silently.
 TOC_LISTED = ("ItemTierLabels.lua", "ItemTierLabel.lua", "ItemSetMembers.lua", "ItemSetTooltip.lua",
               "ProfessionsFrame.xml", "GatheringRanksFrame.xml", "CraftingCategories.lua", "TradeSkillCategories.lua",
-              "WardrobeFrame.xml", "ClassAdvancementData.lua", "ClassAdvancementFrame.xml", "FeralApTooltip.lua")
+              "WardrobeFrame.xml", "ClassAdvancementData.lua", "ClassAdvancementFrame.xml", "FeralApTooltip.lua",
+              "HeroUI.lua")
 # What a UI override can be (R1 N11): anything else under Interface/ (swap files, .orig, notes) is left out. .m2 and
 # .skin are the login scene models (Interface/Glues/Models/UI_MainMenu_*, picked by the GlueXML AccountLogin.lua).
 PACKED_SUFFIXES = (".lua", ".xml", ".toc", ".blp", ".tga", ".m2", ".skin")

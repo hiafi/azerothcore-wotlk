@@ -306,4 +306,24 @@ TEST(HeroMechanicsTest, KnowsAnyRankStopsAtTheFirstHit)
     EXPECT_EQ(asked, 2);
 }
 
+// Decision 33B: a Hero's off-bar energy goes out about five times a second, once per 200 ms step of the regen count.
+TEST(HeroMechanicsTest, EnergySendStepsEveryTwoHundredMilliseconds)
+{
+    static_assert(Hero::ENERGY_SEND_STEP_MS == 200);
+
+    EXPECT_FALSE(Hero::CrossesEnergySendStep(150, 50));   // 100 -> 150
+    EXPECT_TRUE(Hero::CrossesEnergySendStep(210, 20));    // 190 -> 210
+    EXPECT_TRUE(Hero::CrossesEnergySendStep(400, 10));    // 390 -> 400, the boundary itself
+    EXPECT_FALSE(Hero::CrossesEnergySendStep(399, 10));   // 389 -> 399
+    EXPECT_TRUE(Hero::CrossesEnergySendStep(250, 300));   // a long update from 0
+    EXPECT_FALSE(Hero::CrossesEnergySendStep(0, 0));
+
+    // A 10 ms update rate over one 2 s regen tick: ten sends, the last one the tick itself (which Regenerate sends
+    // anyway, so the Hero send never runs there).
+    int sends = 0;
+    for (uint32 count = 10; count <= 2000; count += 10)
+        sends += Hero::CrossesEnergySendStep(count, 10) ? 1 : 0;
+    EXPECT_EQ(sends, 10);
+}
+
 }

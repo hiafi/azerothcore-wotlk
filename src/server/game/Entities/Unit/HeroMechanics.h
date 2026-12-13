@@ -252,6 +252,25 @@ namespace Hero
     // leaving a stance doesn't cap rage to the Stance Mastery amount (HandleAuraModShapeshift). Stock classes keep
     // the stock resets.
     bool KeepsPoolsOnShift(Unit const* unit);
+
+    // Decision 33B: a Hero's energy reaches its own client about five times a second while energy is not its display
+    // power. The server regenerates energy every update but only sends it on the 2 s regen tick (Player::Regenerate);
+    // the client predicts the display power alone, so the Hero's thin energy bar (HeroUI.lua, ElvUI HeroPowers) stepped
+    // every 2 s. A stock rogue or druid has energy as its display power (or no energy), so nothing changes for it.
+    constexpr uint32 ENERGY_SEND_STEP_MS = 200;
+
+    // True when this regen update crosses a ENERGY_SEND_STEP_MS boundary of the regen timer count: `countAfter` is
+    // m_regenTimerCount after this update's time was added, `elapsed` that time.
+    constexpr bool CrossesEnergySendStep(uint32 countAfter, uint32 elapsed)
+    {
+        uint32 countBefore = countAfter > elapsed ? countAfter - elapsed : 0;
+        return countAfter / ENERGY_SEND_STEP_MS != countBefore / ENERGY_SEND_STEP_MS;
+    }
+
+    // Called from Player::Regenerate(POWER_ENERGY) on an update that changed energy without the 2 s send. Sends
+    // SMSG_POWER_UPDATE to the Hero's own client only (not the nearby players), and only when the player is a Hero
+    // with a client (bots have no socket), energy is not its display power, and the update crosses a send step.
+    void SendEnergyBetweenTicks(Player* player, uint32 energy, uint32 regenTimerCount, uint32 regenTimer);
 }
 
 #endif

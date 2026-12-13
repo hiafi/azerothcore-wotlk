@@ -22,6 +22,8 @@
 #include "Log.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "WorldPacket.h"
+#include "WorldSession.h"
 #include <vector>
 
 namespace Hero
@@ -103,5 +105,24 @@ namespace Hero
     bool GetsRangedWeaponAttackPower(Player const* player)
     {
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
+    }
+
+    void SendEnergyBetweenTicks(Player* player, uint32 energy, uint32 regenTimerCount, uint32 regenTimer)
+    {
+        if (!IsHero(player) || player->getPowerType() == POWER_ENERGY)
+            return;
+
+        if (!CrossesEnergySendStep(regenTimerCount, regenTimer))
+            return;
+
+        WorldSession* session = player->GetSession();
+        if (!session || session->IsSocketClosed())
+            return;
+
+        WorldPacket data(SMSG_POWER_UPDATE, 8 + 1 + 4);
+        data << player->GetPackGUID();
+        data << uint8(POWER_ENERGY);
+        data << uint32(energy);
+        session->SendPacket(&data);
     }
 }

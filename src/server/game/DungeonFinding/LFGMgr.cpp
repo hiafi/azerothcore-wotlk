@@ -26,6 +26,7 @@
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupMgr.h"
+#include "HeroMechanics.h" // Custom: Classless Hero HC4 (raid browser power)
 #include "InstanceSaveMgr.h"
 #include "LFGGroupData.h"
 #include "LFGPlayerData.h"
@@ -1088,7 +1089,8 @@ namespace lfg
         float rangedAP = player->GetTotalAttackPowerValue(RANGED_ATTACK);
 
         uint32 maxPower = 0;
-        if (player->IsClass(CLASS_DRUID))
+        // Custom: Classless Hero, like a druid it has every pool at once: the listing shows mana
+        if (player->IsClass(CLASS_DRUID) || Hero::IsHero(player))
             maxPower = player->GetMaxPower(POWER_MANA);
         else if (player->getPowerType() == POWER_RAGE || player->getPowerType() == POWER_RUNIC_POWER)
             maxPower = player->GetMaxPower(player->getPowerType()) / 10;
