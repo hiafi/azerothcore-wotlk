@@ -23,8 +23,11 @@
 // The same script grants Plate (Warrior, Paladin) and Mail (Hunter, Shaman) from level 1 instead of level 40, from an
 // explicit list so no other armor skill is granted. The equip check is skill-only and ignores the
 // SkillRaceClassInfo MinLevel, and the level-40 trainer rows are removed in dbc-tools (dungeon-prereqs S1).
+// The Classless Hero (class 10, decision 6A) gets every armor type and shields from that list, and every weapon from
+// its SkillRaceClassInfo rows (apps/dbc-tools/source/world/hero_class.py).
 
 #include "DBCStores.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "SpellInfo.h"
@@ -36,6 +39,8 @@ namespace
     {
         SPELL_PLATE_MAIL_PROFICIENCY = 750,
         SPELL_MAIL_PROFICIENCY       = 8737,
+        SPELL_LEATHER_PROFICIENCY    = 9077,
+        SPELL_SHIELD_PROFICIENCY     = 9116,
     };
 
     struct ArmorGrant
@@ -47,10 +52,14 @@ namespace
 
     ArmorGrant const ArmorGrants[] =
     {
-        { CLASS_WARRIOR, SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
-        { CLASS_PALADIN, SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
-        { CLASS_HUNTER,  SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
-        { CLASS_SHAMAN,  SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+        { CLASS_WARRIOR,    SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+        { CLASS_PALADIN,    SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+        { CLASS_HUNTER,     SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+        { CLASS_SHAMAN,     SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+        { Hero::CLASS_HERO, SKILL_LEATHER,    SPELL_LEATHER_PROFICIENCY    },
+        { Hero::CLASS_HERO, SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+        { Hero::CLASS_HERO, SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+        { Hero::CLASS_HERO, SKILL_SHIELD,     SPELL_SHIELD_PROFICIENCY     },
     };
 
     struct WeaponProficiency
