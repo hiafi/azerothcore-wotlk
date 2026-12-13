@@ -100,12 +100,6 @@ namespace Hero
         return IsHero(unit);
     }
 
-    void OnRuneReady(Player* player, uint8 index)
-    {
-        if (IsHero(player))
-            player->AddRunePower(index);
-    }
-
     bool GetsRangedWeaponAttackPower(Player const* player)
     {
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
