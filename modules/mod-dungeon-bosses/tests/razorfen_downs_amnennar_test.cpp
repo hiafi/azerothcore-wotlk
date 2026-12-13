@@ -1,15 +1,19 @@
 // Host tests for AmnennarLogic.h and boss_amnennar_the_coldbringer_rework.cpp (D6, Amnennar the Coldbringer; the stub
 // WP-S0 pre-wired, handoff section 3.2): the spell slice and the tag block, the entry and the key, the health against
-// the HealthModifier, and the stub's source rules (NoAssist before UpdateVictim, the arena guard, the registration). D6
-// extends it with its own rules.
+// the HealthModifier, and the stub's source rules (NoAssist before UpdateVictim, the arena guard, the registration);
+// D6's rules: the spell and tag tables, the numbers (normal, heroic, the hard mode's "at least heroic"), the stages and
+// the health marks, the storm and bolt picks, the lance's flight, the shadow turn, the beats, and the fight's source
+// rules (the bars on the kit's latch, the hold, the cleanup).
 #include "../src/RazorfenDowns/AmnennarLogic.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace Amnennar;
 namespace R = RazorfenDownsRework;
@@ -85,6 +89,159 @@ namespace
         CHECK(Has(text, "AmnennarFight* FindAmnennarFight(Map* map)"));
         CHECK(Has(text, "map->GetId() != kMapRazorfenDowns"));
     }
+
+    void TestSpellsAndTags()
+    {
+        // The table is contiguous from the slice's first id (dbc-tools declares the same ids, pinned by
+        // lib/test_razorfen_downs_amnennar.py).
+        CHECK(SPELL_FROSTBOLT == 221900 && SPELL_GRAVE_ROT == 221926);
+        CHECK(SPELL_FROZEN == 221914 && SPELL_ICE_LANCE_HIT == 221916 && SPELL_STORM_CHILL == 221920);
+        CHECK(kSpellsUsed == 27 && SPELL_GRAVE_ROT - SPELL_FROSTBOLT + 1 == kSpellsUsed);
+        // G1's numbers (STAGE-G1-REPORT, mechanics_sweep.py razorfen-downs-shapes cycle 6).
+        CHECK(TAG_NOVA == 1150 && TAG_NOVA_HEROIC == 1151 && TAG_BLIZZARD == 1152 && TAG_DECAY == 1153);
+        CHECK(TAG_FROSTBOLT == 1154 && TAG_SHADOW_BOLT == 1155);
+        CHECK(TAG_BLIZZARD_FLEE == 1159 && TAG_BLIZZARD_FLEE <= kTagBlock.last);
+        CHECK(NPC_STORM == 301989 && NPC_SHADOW_SPECTRE == 301990 && NPC_DECAY == 301991 && NPC_SPECTRE == 8585);
+        CHECK(kDisplayFrostSpectre == 146 && kDisplayShadowSpectre == 10701);
+        CHECK(kTextGroupHardModeFirst > YELL_FIRST_DECAY && kTextGroupHardModeLast == 19);
+    }
+
+    void TestNumbers()
+    {
+        AmnennarNumbers const n = NumbersFor(false);
+        AmnennarNumbers const h = NumbersFor(true);
+        CHECK(n.spectresAt55 == 2 && n.spectresAt30 == 2 && n.trickleEveryMs == 0);
+        CHECK(h.spectresAt55 == 3 && h.spectresAt30 == 3 && h.trickleEveryMs == 20000);
+        CHECK(n.novaYd == 8.f && h.novaYd == 10.f && n.novaPct == 30.f && h.novaPct == 50.f);
+        CHECK(n.lancePct == 30.f && h.lancePct == 50.f);
+        CHECK(n.stormPct == 8.f && h.stormPct == 12.f && !n.stormsLinger && h.stormsLinger);
+        CHECK(n.decayPct == 10.f && h.decayPct == 15.f);
+        CHECK(n.decayLifeMs == 20000 && h.decayLifeMs == 20000);       // ruling 24: heroic fades too
+        CHECK(!n.volley && h.volley && !n.shadowSpectres && h.shadowSpectres);
+        CHECK(Tune::kStormRadiusYd == 6.f);                             // section 7 #26 A
+        // Heroic carries everything at least as far as normal; the hard mode's check (section 3.7).
+        CHECK(NumbersAtLeast(h, n));
+        CHECK(NumbersAtLeast(h, h));
+        CHECK(!NumbersAtLeast(n, h));
+        AmnennarNumbers forever = h;
+        forever.decayLifeMs = 0;                                        // ruling 27: The Long Cold, never fades
+        CHECK(NumbersAtLeast(forever, h));
+        CHECK(!NumbersAtLeast(h, forever));
+        AmnennarNumbers slower = h;
+        slower.trickleEveryMs = 30000;
+        CHECK(!NumbersAtLeast(slower, h));
+        AmnennarNumbers weaker = h;
+        weaker.stormPct = 10.f;
+        CHECK(!NumbersAtLeast(weaker, h));
+        CHECK(LifeAtLeast(0, 20000) && LifeAtLeast(25000, 20000) && !LifeAtLeast(15000, 20000));
+        CHECK(!LifeAtLeast(20000, 0) && LifeAtLeast(0, 0));
+        // Rule 7: every warning at least the floor.
+        CHECK(Tune::kNovaGlowMs >= Tune::kWarnFloorMs && Tune::kBlizzardWarnMs >= Tune::kWarnFloorMs);
+        CHECK(Tune::kDecayWarnMs >= Tune::kWarnFloorMs && Tune::kShadowBoltCastMs >= Tune::kWarnFloorMs);
+        CHECK(Tune::kFrostboltCastMs >= Tune::kWarnFloorMs && Tune::kVolleyCastMs >= Tune::kWarnFloorMs);
+        // The storm walks at half a player's run; the spectres at a walk.
+        CHECK(Tune::kStormSpeed == 3.5f && Tune::kSpectreSpeed < Tune::kStormSpeed);
+    }
+
+    void TestStagesAndMarks()
+    {
+        CHECK(StageFor(100.f) == Stage::Frost && StageFor(70.1f) == Stage::Frost);
+        CHECK(StageFor(70.f) == Stage::FrostShadow && StageFor(55.1f) == Stage::FrostShadow);
+        CHECK(StageFor(55.f) == Stage::Spectres && StageFor(30.1f) == Stage::Spectres);
+        CHECK(StageFor(30.f) == Stage::MoreSpectres && StageFor(0.f) == Stage::MoreSpectres);
+        CHECK(std::string(StageName(Stage::MoreSpectres)) == "more-spectres");
+        CHECK(MarksDue(80.f, 0).empty());
+        std::vector<HealthMark> const all = MarksDue(20.f, 0);      // a burst past every mark: all three, in order
+        CHECK(all.size() == 3 && all[0] == MARK_70 && all[1] == MARK_55 && all[2] == MARK_30);
+        std::vector<HealthMark> const rest = MarksDue(50.f, MARK_70);
+        CHECK(rest.size() == 1 && rest[0] == MARK_55);
+        CHECK(MarksDue(10.f, MARK_70 | MARK_55 | MARK_30).empty());
+        AmnennarNumbers const h = NumbersFor(true);
+        CHECK(SpectresAt(MARK_55, h) == 3 && SpectresAt(MARK_30, h) == 3 && SpectresAt(MARK_70, h) == 0);
+    }
+
+    void TestPicks()
+    {
+        std::vector<PlayerView> v(5);
+        for (std::size_t i = 0; i < v.size(); ++i)
+        {
+            v[i].guid = i + 1;
+            v[i].distYd = 10.f;
+        }
+        v[0].victim = true;         // the tank: never the storm's mark
+        v[1].held = true;           // Frozen
+        v[2].marked = true;         // already carries a storm
+        v[3].distYd = 60.f;         // out of the room
+        std::vector<std::size_t> const storm = StormCandidates(v, Tune::kCastRangeYd);
+        CHECK(storm.size() == 1 && storm[0] == 4);
+        v[4].alive = false;
+        CHECK(StormCandidates(v, Tune::kCastRangeYd).empty());
+        // Shadow Bolt: anyone alive in range, the tank included (rule 93).
+        std::vector<std::size_t> const bolt = BoltCandidates(v, Tune::kCastRangeYd);
+        CHECK(bolt.size() == 3 && bolt[0] == 0 && bolt[1] == 1 && bolt[2] == 2);
+    }
+
+    void TestLance()
+    {
+        CHECK(LanceFlightMs(0.f) == 0);
+        CHECK(LanceFlightMs(19.f) == 500);
+        CHECK(LanceFlightMs(38.f) == 1000);
+        CHECK(LanceFlightMs(200.f) == Tune::kLanceLatestMs);
+        // Judged inside the 3 s root at the farthest throw (ruling 23).
+        CHECK(Tune::kLanceDelayMs + LanceFlightMs(500.f) < Tune::kFrozenMs);
+    }
+
+    void TestShadowTurnAndBeats()
+    {
+        std::vector<DecayView> d{ { Vec2{ 0.f, 0.f }, true }, { Vec2{ 30.f, 0.f }, false } };
+        CHECK(InsideLiveDecay(Vec2{ 5.f, 0.f }, d, Tune::kDecayRadiusYd));
+        CHECK(!InsideLiveDecay(Vec2{ 9.f, 0.f }, d, Tune::kDecayRadiusYd));
+        CHECK(!InsideLiveDecay(Vec2{ 30.f, 0.f }, d, Tune::kDecayRadiusYd));      // not live yet
+        CHECK(NextBeat(10000, 10000, 20000) == 30000);
+        CHECK(NextBeat(10000, 75000, 20000) == 90000);                  // a long stall skips the missed beats
+        CHECK(NextBeat(10000, 75000, 0) == 10000);
+        CHECK(DecayStalkerLifeMs(20000) == 22000 && DecayStalkerLifeMs(0) == 0);
+    }
+
+    void TestFightSource()
+    {
+        std::string const text = ReadFile(SourceDir() / "boss_amnennar_the_coldbringer_rework.cpp");
+        // Rule 86: every bar on the kit's latch, checked before the gate.
+        CHECK(Has(text, "DungeonKit::BarLatch _bars"));
+        CHECK(Has(text, "if (auto r = _bars.Check(me))"));
+        CHECK(Has(text, "_bars.OnSpellCast(me, spell)") && Has(text, "_bars.OnSpellFailed(me, spell)"));
+        for (char const* bar : { "victim, kFrostboltBar)", "target, kShadowBoltBar)", "nullptr, kVolleyBar)" })
+            CHECK(Has(text, std::string("_bars.Start(me, ") + bar));
+        // The spectres and storms ride the kit's Roamers; the spectre's own script is registered and passive.
+        CHECK(Has(text, "DungeonKit::Roamers _spectres;") && Has(text, "DungeonKit::Roamers _storms;"));
+        CHECK(Has(text, "RegisterDungeonReworkCreatureAI(npc_rfd_frost_spectre_rework, "
+            "RazorfenDownsRework::kInstanceScriptName)"));
+        CHECK(Has(text, "me->SetReactState(REACT_PASSIVE);"));
+        // Spectres and stalkers are never zoned into the fight (BossAI::JustSummoned would zone them).
+        CHECK(Has(text, "void JustSummoned(Creature* summon) override\n    {\n        summons.Summon(summon);\n    }"));
+        // Bot shapes stay on the summit's floor (rule 14).
+        CHECK(Has(text, ".Within(FloorBounds(SLOT_AMNENNAR))"));
+        // The hold freezes the cast clock, not the fight's.
+        std::size_t const update = text.find("void UpdateAI(",
+            text.find("struct boss_amnennar_the_coldbringer_rework"));
+        std::size_t const held = text.find("if (!_held)", update);
+        std::size_t const fight = text.find("_fightMs += diff;", update);
+        std::size_t const cast = text.find("_now += diff;", update);
+        CHECK(update != std::string::npos && fight < held && held < cast);
+        // Every exit lifts the hold, cancels the bars and the circles and despawns the roamers.
+        std::size_t const cleanup = text.find("void Cleanup(bool won = false)");
+        CHECK(cleanup != std::string::npos);
+        std::string const body = text.substr(cleanup, text.find("DungeonKit::ArenaGuard _arena;", cleanup) - cleanup);
+        for (char const* what : { "_package->OnEnd(*this, won);", "_held = false;", "_bars.Cancel(me);",
+                 "_spectres.DespawnAll(me);", "_storms.DespawnAll(me);", "_summons.DespawnAll(me);",
+                 "_arena.Reset();" })
+            CHECK(Has(body, what));
+        // The package hook order: OnEnd before the hold is lifted (AmnennarFight.h).
+        CHECK(body.find("_package->OnEnd") < body.find("_held = false;"));
+        // No stray stock AI: the boss never calls the stock spells.
+        for (char const* stock : { "12642", "15530", "13009", "15531" })
+            CHECK(!Has(text, stock));
+    }
 }
 
 int main()
@@ -93,5 +250,12 @@ int main()
     TestEntryAndKey();
     TestHealth();
     TestSource();
+    TestSpellsAndTags();
+    TestNumbers();
+    TestStagesAndMarks();
+    TestPicks();
+    TestLance();
+    TestShadowTurnAndBeats();
+    TestFightSource();
     return Report("razorfen_downs_amnennar_test");
 }

@@ -22,8 +22,27 @@
  *
  * Units the package summons come from Summon (despawned by D6's cleanup, a DungeonKit::SummonSet: W15) and registry
  * handles go to Track (canceled with the fight). Registry owner: D6 (the boss) or a stalker (rule 31). Bot shapes take
- * `.Within(RazorfenDownsRework::FloorBounds(SLOT_AMNENNAR))` (rule 14). The Cast Down climb pauses the arena guard
- * through Guard() (KT-RFD's ArenaGuard::Pause / Resume with kGuardPauseClimb; RazorfenDownsKit::Climb).
+ * `.Within(RazorfenDownsRework::FloorBounds(SLOT_AMNENNAR))` (rule 14) at the summit; a ramp shape takes the ramp's
+ * own bounds (D6H's). The Cast Down climb pauses the arena guard through Guard() (KT-RFD's ArenaGuard::Pause / Resume
+ * with kGuardPauseClimb; RazorfenDownsKit::Climb).
+ *
+ * The Long Cold through D6's calls (WP-D6, 2026-12-13):
+ *   - OnEngage: Numbers() is this pull's AmnennarNumbers (NumbersFor(heroic)); raise any value there or later and D6
+ *     reads it at every firing: `Numbers().decayLifeMs = 0` makes every later Death and Decay last the fight (ruling
+ *     27); AmnennarLogic.h NumbersAtLeast(Numbers(), NumbersFor(true)) is the "at least heroic" check (section 3.7).
+ *   - Cast Down: Hold(true, "cast-down") as the climb lands the group (his casts, his melee and his movement stop; his
+ *     cast timers stand still; every storm still chasing a mark lets go of it and drifts in the room for the fight;
+ *     queued Ice Lances drop), Hold(false, "...") at the climb's onResume (he picks his victim back up; the timers run
+ *     on from where they stood). The fight's own clock (ClockMs) and the heroic spectre trickle (one more every 20 s
+ *     after 30%) keep running while held: "the summit keeps filling" (spec, hard mode 4). Death and Decay, the
+ *     summit's storms and spectres stay. D6 lifts a hold at every exit (Reset, evade, death).
+ *   - The ramp spectres' novas: SpectreNova(spectre, kind, radius, pct, tag, false, &rampBounds) from the package's own
+ *     Roamers' onGlow returns the registered circle (the spectre's nova with D6's riders: Frozen, or Shadow Nova's
+ *     Grave Rot at Numbers().graveRotPct; no Ice Lance with `lance` false: "No Ice Lance on the ramp");
+ *     SpectreNovaLook(spectre, kind) from its onFire plays the burst; SpectreGlowSpell() is the glow look for its
+ *     RoamSpec::glowSpell.
+ *   - Say(group): his creature_text; D6H's Cast Down yells are groups Amnennar::kTextGroupHardModeFirst (10) to 19,
+ *     written by D6H's own rev.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_RAZORFEN_DOWNS_AMNENNAR_FIGHT_H
@@ -42,6 +61,9 @@
 class Creature;
 class InstanceScript;
 class Map;
+class Player;
+class Unit;
+class WorldObject;
 
 namespace DungeonKit
 {
@@ -64,7 +86,7 @@ namespace AmnennarRework
         virtual InstanceScript* Instance() = 0;
         virtual bool Heroic() const = 0;
         virtual bool HardMode() const = 0;              // the package was asked for at this pull
-        virtual uint64 ClockMs() const = 0;             // since his pull
+        virtual uint64 ClockMs() const = 0;             // since his pull (keeps running through a Hold)
         // His arena guard (the climb pauses it: ArenaGuard::Pause(kGuardPauseClimb) / Resume).
         virtual DungeonKit::ArenaGuard* Guard() = 0;
 
@@ -74,6 +96,43 @@ namespace AmnennarRework
         virtual void Track(BossMechanics::MechanicHandle handle) = 0;
         // "razorfen-downs-build amnennar <mechanic> hp=<pct> t=<s> <detail>"
         virtual void Log(char const* mechanic, std::string const& detail = {}) = 0;
+
+        // ---- D6 (WP-D6, AmnennarLogic.h): the players, the numbers, the hold, the spectres ------------------------
+
+        // The players of the fight: alive, not a GM, on his map (rule 93: the tank included).
+        virtual std::vector<Player*> FightPlayers() = 0;
+        // This pull's values (NumbersFor(heroic) at the pull). Raise any in OnEngage or later; D6 reads them each time.
+        virtual Amnennar::AmnennarNumbers& Numbers() = 0;
+        // The reference-row amount of `pct` on `target` (DungeonKit::RefFlatOn with him as owner; the tank row on the
+        // tank), for a package hit of its own.
+        virtual uint32 RefFlatOn(Unit const* target, float pct) = 0;
+        // His creature_text group `group` (Amnennar::AmnennarTexts; 10-19 are the package's).
+        virtual void Say(uint8 group, WorldObject const* target = nullptr) = 0;
+        // His stage by health (the summit's marks: 70, 55, 30).
+        virtual Amnennar::Stage CurrentStage() const = 0;
+
+        // The Cast Down hold: on, his casts, melee and movement stop (cast timers frozen; storms let go of their marks
+        // and drift; queued Ice Lances drop); off, he takes his victim back and the timers run on. Not nested: the
+        // last call wins. Logged `amnennar hold on|off why=<why>`.
+        virtual void Hold(bool on, char const* why) = 0;
+        virtual bool Held() const = 0;
+
+        // The summit's spectres now (alive, roaming: frost and shadow; the package's own are not counted).
+        virtual uint32 SpectreCount() const = 0;
+        // The nova circle of a spectre the package owns (its Roamers' onGlow; the glow is the warning): `radiusYd`,
+        // `pct` (non-tank and tank rows), Weakened, the kind's resolve copy and rider (Frost: Frozen 3 s; Shadow:
+        // Grave Rot at Numbers().graveRotPct), `tag`; `lance`: Shatter's Ice Lance on each Frozen player (the summit
+        // only). Bots: `.Within(*bounds)` when given (the ramp's), else the summit's FloorBounds. Returned for the
+        // Roamers to keep (they cancel it); not tracked by D6.
+        virtual BossMechanics::MechanicHandle SpectreNova(Creature* spectre, Amnennar::SpectreKind kind, float radiusYd,
+            float pct, uint32 tag, bool lance, BossMechanics::SpotBounds const* bounds = nullptr) = 0;
+        // The nova's burst look on the spectre (its Roamers' onFire).
+        virtual void SpectreNovaLook(Creature* spectre, Amnennar::SpectreKind kind) = 0;
+        // The 2 s glow look (RoamSpec::glowSpell).
+        virtual uint32 SpectreGlowSpell() const = 0;
+
+        // Rebuilds his boss data (Describe, then DescribeExtra) after a change the bots should see.
+        virtual void RefreshDescriptors() = 0;
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -84,10 +143,11 @@ namespace AmnennarRework
     public:
         virtual ~AmnennarHardMode() = default;
 
-        // After D6's engage: health, the package's own timers.
+        // After D6's engage: health, the package's own timers, Numbers().
         virtual void OnEngage(AmnennarFight& /*fight*/) { }
+        // Every tick of the fight, held or not (after D6's own update).
         virtual void OnUpdate(AmnennarFight& /*fight*/, uint32 /*diff*/) { }
-        // The encounter ends: his death (won), a wipe or an evade. Undo everything here.
+        // The encounter ends: his death (won), a wipe or an evade. Undo everything here (D6 lifts the hold after).
         virtual void OnEnd(AmnennarFight& /*fight*/, bool /*won*/) { }
         // Extra entries for the bots' boss data (bots never fight the hard mode; kept for the GM's group checks).
         virtual void DescribeExtra(AmnennarFight& /*fight*/, BossMechanics::Descriptor& /*d*/) { }
