@@ -386,6 +386,9 @@ tests=(
   blackfathom_deeps_old_serrakis_test
   blackfathom_deeps_akumai_test
   blackfathom_deeps_the_void_test
+  kit_roamers_test
+  kit_arena_pause_test
+  razorfen_downs_climb_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----

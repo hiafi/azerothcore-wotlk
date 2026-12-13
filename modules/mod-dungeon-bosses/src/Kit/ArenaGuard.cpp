@@ -110,6 +110,7 @@ namespace DungeonKit
         _wideOnly = false;
         _holding = false;
         _switchedTo.Clear();
+        _pause.Reset();
     }
 
     bool ArenaGuard::Contains(WorldObject const* o) const
@@ -152,6 +153,11 @@ namespace DungeonKit
     {
         if (!boss || !_options.gripOnPull || _arena.Empty())
             return;
+        if (_pause.Paused())
+        {
+            LOG_INFO(kLogCategory, "{} grip pull skipped paused reasons={}", _options.logPrefix, _pause.Reasons());
+            return;
+        }
         if (_options.pullGraceMs)
         {
             _pullLeftMs = _options.pullGraceMs;
@@ -187,6 +193,14 @@ namespace DungeonKit
             return true;
         uint32 const elapsed = _checkMs;
         _checkMs = 0;
+
+        if (_pause.Paused())
+        {
+            if (!_pause.Update(elapsed, _options.pauseMaxMs))
+                return UpdatePaused(boss, elapsed);
+            LOG_INFO(kLogCategory, "{} grip resume safety ms={}", _options.logPrefix, _options.pauseMaxMs);
+            Restart();
+        }
 
         if (_options.evadeWhenBossOff
             && _leash.Update(BossInsideLeash(boss), _options.leashSkipAirborne
@@ -268,8 +282,33 @@ namespace DungeonKit
         if (_options.switchWhenVictimOff)
             UpdateSwitch(boss);
 
+        UpdateHold(boss);
+        return true;
+    }
+
+    bool ArenaGuard::UpdatePaused(Creature* boss, uint32 elapsed)
+    {
+        // F67: a wipe still ends the fight (every climber dead), and the boss still never chases a victim down the
+        // ramp; nothing else runs.
+        if (_options.pauseKeepsNoPlayers && _options.evadeNoPlayersMs
+            && _noPlayers.Update(HasPlayerSideInCombat(boss), elapsed, _options.evadeNoPlayersMs))
+        {
+            LOG_INFO(kLogCategory, "{} grip leash no-players ms={} paused=1", _options.logPrefix,
+                _options.evadeNoPlayersMs);
+            if (boss->IsAIEnabled && boss->AI())
+                boss->AI()->EnterEvadeMode(CreatureAI::EVADE_REASON_NO_HOSTILES);
+            return false;
+        }
+        _grip.ForgetIf([boss](std::uint64_t raw) { return LeftMap(boss, raw); });
+        if (_options.pauseKeepsHold)
+            UpdateHold(boss);
+        return true;
+    }
+
+    void ArenaGuard::UpdateHold(Creature* boss)
+    {
         if (!_options.holdWhileVictimOff)
-            return true;
+            return;
         // Never dragged off: no chasing a victim who is off the arena (the grip brings it back).
         Unit* victim = boss->GetVictim();
         bool const victimOff = victim && !Contains(victim);
@@ -287,7 +326,41 @@ namespace DungeonKit
             if (victim)
                 boss->GetMotionMaster()->MoveChase(victim);
         }
-        return true;
+    }
+
+    void ArenaGuard::Pause(Creature* boss, uint32 reason, char const* why)
+    {
+        bool const changed = _pause.Set(reason);
+        if (!changed)
+            return;
+        if (boss && !_switchedTo.IsEmpty())
+        {
+            ThreatManager& threat = boss->GetThreatMgr();
+            Unit* const fixed = threat.GetFixateTarget();
+            if (fixed && fixed->GetGUID() == _switchedTo)
+                threat.ClearFixate();
+        }
+        _switchedTo.Clear();
+        if (boss)
+            LOG_INFO(kLogCategory, "{} grip {} reasons={}", _options.logPrefix, why, _pause.Reasons());
+    }
+
+    void ArenaGuard::Resume(Creature* boss, uint32 reason, char const* why)
+    {
+        if (!_pause.Clear(reason))
+            return;
+        Restart();
+        if (boss)
+            LOG_INFO(kLogCategory, "{} grip {} reasons={}", _options.logPrefix, why, _pause.Reasons());
+    }
+
+    void ArenaGuard::Restart()
+    {
+        _grip.Clear();
+        _leash.Reset();
+        _emptyMs = 0;
+        _noPlayers.Reset();
+        _wideOnly = false;
     }
 
     void ArenaGuard::UpdateSwitch(Creature* boss)
@@ -399,6 +472,7 @@ namespace DungeonKit
         _wideOnly = false;
         _holding = false;
         _switchedTo.Clear();
+        _pause.Reset();
     }
 
     // ----------------------------------------------------------------------------------------------------------------
