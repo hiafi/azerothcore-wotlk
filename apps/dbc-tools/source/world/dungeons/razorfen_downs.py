@@ -149,8 +149,8 @@ dungeon_encounter(
 # declares: the loot WP, L) for the bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing,
 # and generate.py --check stops on one, so the flag, the tuple and that file go together. L declares the groups and
 # lists the bosses (every other heroic copy reads its normal row's lootid).
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (7354, 7355, 7356, 7357, 7358, 8567)
 
 # normal entry -> the heroic id the first write run mints (lib/test_razorfen_downs_heroic.py recomputes the stock part
 # from the declaration and the live spawns and pins this table to it): the stock set in entry order from 310844 (the
