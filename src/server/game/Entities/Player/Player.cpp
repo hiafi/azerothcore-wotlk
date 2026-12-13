@@ -2099,7 +2099,12 @@ void Player::Regenerate(Powers power)
     if (m_regenTimerCount >= 2000 || curValue == 0 || curValue == maxValue)
         SetPower(power, curValue, true, true);
     else
+    {
         UpdateUInt32Value(UNIT_FIELD_POWER1 + AsUnderlyingType(power), curValue);
+
+        if (power == POWER_ENERGY)
+            Hero::SendEnergyBetweenTicks(this, curValue, m_regenTimerCount, m_regenTimer);
+    }
 }
 
 void Player::RegenerateHealth()
