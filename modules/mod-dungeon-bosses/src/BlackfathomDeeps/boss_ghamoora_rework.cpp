@@ -95,8 +95,18 @@ namespace
         return kGhamooraSpoutCenter.XY();
     }
 
-    // The strict orbit band (F25): the jet's, its floor's, the shell's and the geysers' bounds.
-    BossMechanics::SpotBounds Band()
+    // The strict orbit band (F25): the jet's, its floor's, the shell's and the geysers' bounds. BFD CLEAR2
+    // (2026-12-13) bug 2: normal's bots orbit within kOrbitOuterYd (OrbitOuterYd); bot spots only.
+    BossMechanics::SpotBounds Band(bool heroic)
+    {
+        BossMechanics::SpotBounds bounds;
+        bounds.Donut(CenterPos(), Tune::kBandInnerYd, OrbitOuterYd(heroic), Tune::kIslandZMin, Tune::kIslandZMax)
+            .Strict();
+        return bounds;
+    }
+
+    // The heroic jet carrier's drop bounds (F28): the full 5-17.8 yd band, whatever the bots' orbit band.
+    BossMechanics::SpotBounds DropBand()
     {
         BossMechanics::SpotBounds bounds;
         bounds.Donut(CenterPos(), Tune::kBandInnerYd, Tune::kBandOuterYd, Tune::kIslandZMin, Tune::kIslandZMax)
@@ -403,7 +413,7 @@ private:
         float const shell = Tune::kShellPct(_heroic);
         MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(me), Tune::kShellRadiusYd, Ms(Tune::kWindupMs));
         ref.Persistent(Ms(Tune::kJetMs), Ms(Tune::kShellTickMs)).Damage(shell).TankDamage(shell)
-            .School(SPELL_SCHOOL_NORMAL).Spell(SPELL_SHELL_SPIN_HIT).Within(Band()).Tag(TAG_SHELL);
+            .School(SPELL_SCHOOL_NORMAL).Spell(SPELL_SHELL_SPIN_HIT).Within(Band(_heroic)).Tag(TAG_SHELL);
         _shell = ref.Handle();
 
         if (!StartJet(bearing))
@@ -420,7 +430,7 @@ private:
 
     bool StartJet(float bearing)
     {
-        BossMechanics::SpotBounds const band = Band();
+        BossMechanics::SpotBounds const band = Band(_heroic);
         DungeonKit::TurningLightsSpec spec;
         spec.anchorUnit = me->GetGUID();
         spec.anchorPoint = CenterPos();
@@ -540,7 +550,7 @@ private:
         _geyserAt = NextDue(_geyserAt, Tune::kGeyserBatchMs, _now);
         uint32 const count = GeyserCount(_spoutIndex);
         Map* map = me->GetMap();
-        BossMechanics::SpotBounds const band = Band();
+        BossMechanics::SpotBounds const band = Band(_heroic);
         float const z = kGhamooraSpoutCenter.z;
         for (uint32 i = 0; i < count; ++i)
         {
@@ -608,7 +618,7 @@ private:
     {
         BossMechanics::DropSpotRule rule;
         if (jet)
-            rule.Room(CenterPos(), Tune::kBandOuterYd).Edge().Within(Band());       // F28: the band's outer edge
+            rule.Room(CenterPos(), Tune::kBandOuterYd).Edge().Within(DropBand());   // F28: the band's outer edge
         else
             rule.Room(CenterPos(), Tune::kOrbDropRoomYd).Edge().Within(Island());   // past 18 yd
         for (OrbRec const& o : _orbRecs)
