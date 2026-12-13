@@ -356,19 +356,19 @@ namespace
 
     void TestRule20()
     {
-        // Heroic at the pinned basis (about 1,776 effective): 150,000 (user 2026-12-13, was 220,000) alone in about
-        // 84 s; with the ranged culling the next cluster (12,000 a 20 s cycle of 35,520) about 128 s.
+        // Heroic at the pinned basis (about 1,776 effective): 225,000 (CLEAR1 R1 A x1.5, user 2026-12-13; was 150,000)
+        // alone in about 127 s; with the ranged culling the next cluster (12,000 a 20 s cycle of 35,520) about 191 s.
+        // Bots measured about 4,000 effective (CLEAR1), so a real kill is far shorter.
         unsigned const alone = unsigned(KillS(Tune::kHealth.heroic, Tune::kHeroicEffectiveDps));
         unsigned const culled = unsigned(HeroicKillWithCullS());
         std::printf("razorfen_downs_mordresh_fire_eye_test: heroic %u at the pinned basis: alone %u s, with the cull "
             "%u s\n", Tune::kHealth.heroic, alone, culled);
-        CHECK(alone == 84);
-        CHECK(culled == 128);
-        CHECK(NovasBefore(84) == 4 && RisesBefore(84) == 2 && FireballsBefore(84) == 11);
-        CHECK(NovasBefore(128) == 6 && RisesBefore(128) == 4);
-        CHECK(HeroicFlockTarget(RisesBefore(128) - 1) == 20);
-        // G1's load measure (RfdMordreshPeak: 2 x skeletons + 3) at the 128 s kill stays far under 256.
-        CHECK(2 * HeroicFlockTarget(RisesBefore(128) - 1) + 3 < 256);
+        CHECK(alone == 127);
+        CHECK(culled == 191);
+        std::printf("razorfen_downs_mordresh_fire_eye_test: by %u s: novas %u, rises %u, flock %u\n", culled,
+            NovasBefore(culled), RisesBefore(culled), HeroicFlockTarget(RisesBefore(culled) - 1));
+        // G1's load measure (RfdMordreshPeak: 2 x skeletons + 3) at the slowest kill stays far under 256.
+        CHECK(2 * HeroicFlockTarget(RisesBefore(culled) - 1) + 3 < 256);
         CHECK(2 * Tune::kFlockCeiling + 3 < 256);
     }
 

@@ -91,11 +91,11 @@ FINDER_NORMAL_ENTRIES = (20,)
 # Heroic boss health: RazorfenDownsRework.h `Health` (handoff 3.6 and the user's 2026-12-13 rulings; the single source
 # every boss WP reads). entry -> (the `kName{ normal, heroic }` constant, heroic health the template carries).
 BOSSES = {
-    7356: ("kPlaguemaw", 100_000),
-    7355: ("kTutenkash", 180_000),
-    7357: ("kMordresh", 150_000),   # user 2026-12-13: about 150,000 (was 220,000)
-    8567: ("kGlutton", 160_000),    # user 2026-12-13: 160,000 (was 205,000)
-    7358: ("kAmnennar", 205_000),
+    7356: ("kPlaguemaw", 150_000),
+    7355: ("kTutenkash", 270_000),
+    7357: ("kMordresh", 225_000),   # CLEAR1 R1 A x1.5 (was 150,000)
+    8567: ("kGlutton", 240_000),    # CLEAR1 R1 A x1.5 (was 160,000)
+    7358: ("kAmnennar", 310_000),
     7354: ("kRagglesnout", 275_000),
 }
 # the heroic bosses' melee: about 10% of the `129h:60` tank row (4,110) a 2.0 s swing (Uldaman decision 4 B)
@@ -338,9 +338,9 @@ class DeclarationTest(unittest.TestCase):
         """STAGE-D4 Q1 D (Glutton 205,000 -> 160,000) and STAGE-D3 Q1 B (Mordresh 220,000 -> about 150,000): the header
         the scripts read, the template and the host tests all carry the ruled number."""
         overrides = _overrides(self.heroic)
-        self.assertEqual(_header_numbers("kGlutton"), (124_000, 160_000))
-        self.assertEqual(_header_numbers("kMordresh"), (88_000, 150_000))
-        self.assertEqual((overrides[8567]["health"], overrides[7357]["health"]), (160_000, 150_000))
+        self.assertEqual(_header_numbers("kGlutton"), (124_000, 240_000))
+        self.assertEqual(_header_numbers("kMordresh"), (88_000, 225_000))
+        self.assertEqual((overrides[8567]["health"], overrides[7357]["health"]), (240_000, 225_000))
 
     def test_the_heroic_loot_scaffold_is_consistent(self):
         """Off until the loot WP (L) declares the groups: the flag, the tuple and the loot file go together."""

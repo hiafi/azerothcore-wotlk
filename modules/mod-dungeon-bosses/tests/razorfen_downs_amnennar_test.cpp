@@ -193,17 +193,19 @@ namespace
     void TestHeroicPeaksAndCaps()
     {
         CHECK(kHeroicEffectiveDps == 1776);
-        // Heroic 205,000: 70% at 34.6 s, the kill at 115.4 s (STAGE-D6 rule 20).
-        CHECK(HeroicMsAt(205000, 30.f) == 34628 && HeroicKillMs() == 115427);
+        // Heroic 310,000 (CLEAR1 R1 A x1.5; was 205,000: 70% at 34.6 s, the kill at 115.4 s): 70% at 52.4 s, the kill
+        // at 174.5 s at the basis. Bots measured about 4,000 effective (CLEAR1), so real kills are far shorter.
+        CHECK(HeroicMsAt(205000, 30.f) == 34628);
+        CHECK(HeroicMsAt(310000, 30.f) == 52364 && HeroicKillMs() == 174549);
         CHECK(HeroicStormsAt(9999) == 0 && HeroicStormsAt(10000) == 1 && HeroicStormsAt(30000) == 2);
         CHECK(HeroicDriftingStormsAt(23999) == 0 && HeroicDriftingStormsAt(24000) == 1);
-        // At the kill: 6 storms made (10 ... 110 s), 5 past their chase (the 110 s one still chases); heroic's cap of
-        // 4 drifting (section 10 #49 B) ends the oldest: 4 drifting, 5 live.
-        CHECK(HeroicDriftingStormsUncappedAt(HeroicKillMs()) == 5);
+        // At the kill: 9 storms made (10 ... 170 s), 8 past their chase; heroic's cap of 4 drifting (section 10
+        // #49 B) ends the oldest: 4 drifting, 5 live.
+        CHECK(HeroicDriftingStormsUncappedAt(HeroicKillMs()) == 8);
         CHECK(HeroicPeakLiveStorms() == 5 && HeroicPeakDriftingStorms() == 4);
         // Death and Decay: 37.6 s, then every 25 s, 22 s each (warning + life): never two at once.
         CHECK(HeroicPeakLiveDecays() == 1);
-        CHECK(HeroicPeakLiveDecays(HeroicKillMs(), 0) == 4);           // never fading: one more every beat
+        CHECK(HeroicPeakLiveDecays(HeroicKillMs(), 0) == 5);           // never fading: one more every beat
         CHECK(HeroicPeakLiveDecays(HeroicKillMs(), 30000) == 2);
         // A cap of 0 is none; a cap holds at least the heroic's peak.
         CHECK(CapAtLeast(0, 9) && CapAtLeast(5, 5) && !CapAtLeast(4, 5));

@@ -336,7 +336,7 @@ namespace
             CHECK(built >= double(r.target) && built <= double(r.target) + 5.0);
         }
         // Section 3.6: heroic over normal; the hard mode over heroic.
-        CHECK(Health::kTutenkash.heroic > Health::kTutenkash.normal && Health::kAmnennar.heroic == 205000);
+        CHECK(Health::kTutenkash.heroic > Health::kTutenkash.normal && Health::kAmnennar.heroic == 310000);
         CHECK(Health::kLongCold == 400000);
         CHECK(kReferenceHeroic.nonTank == 4120 && kReferenceHeroic.tank == 4110);
         CHECK(kBotDpsBasis == 600 && kBossLevel == 37 && kWarnFloorMs >= 1500);

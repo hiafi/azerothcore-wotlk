@@ -323,16 +323,21 @@ namespace
 
     void TestTimeline()
     {
-        // Rule 20 (HANDOFF s3.6): 600 a DPS bot, group 2,220, about 1,776 effective; heroic 160,000 (user 2026-12-13,
-        // was 205,000) and seven corpses.
+        // Rule 20 (HANDOFF s3.6): 600 a DPS bot, group 2,220, about 1,776 effective; heroic 240,000 (CLEAR1 R1 A x1.5,
+        // user 2026-12-13; was 160,000, before that 205,000) and seven corpses.
         Timeline const h = Simulate(true, double(Tune::kHealth.heroic), 1776.0, 7);
         std::printf("razorfen_downs_glutton_test: heroic %u at 1776: kill %u ms, feeds %u, meals %u, bites %u, "
             "VERY hungry at %u ms\n", Tune::kHealth.heroic, h.killMs, h.feeds, h.meals, h.bites, h.veryHungryMs);
         CHECK(h.killMs > 0);
         CHECK(h.meals <= 7 && h.feeds == h.meals + h.bites);
-        // Pinned (designer question 1, ruled D by the user 2026-12-13: 160,000 kills in about 122 s, the seven meals
-        // heal 5% each and the group is done before any bite; at 205,000 it was 184.7 s and five bites).
-        CHECK(h.killMs >= 118000 && h.killMs <= 125000 && h.meals == 7 && h.bites == 0);
+        // At the old basis 240,000 takes 250 s and ten bites (160,000 was 122 s, none). CLEAR1 R1 A raised it because
+        // bots measured about 4,000 effective (tr-20261213-202326-2: 160,000 in about 40 s), so the heroic is pinned
+        // at the measured throughput: done before any bite.
+        CHECK(h.killMs >= 245000 && h.killMs <= 255000 && h.meals == 7 && h.bites == 10);
+        Timeline const m = Simulate(true, double(Tune::kHealth.heroic), 4000.0, 7);
+        std::printf("razorfen_downs_glutton_test: heroic %u at 4000: kill %u ms, feeds %u, meals %u, bites %u\n",
+            Tune::kHealth.heroic, m.killMs, m.feeds, m.meals, m.bites);
+        CHECK(m.killMs > 0 && m.meals <= 7 && m.bites == 0);
         Timeline const n = Simulate(false, double(Tune::kHealth.normal), 831.0, 5);
         std::printf("razorfen_downs_glutton_test: normal %u at 831: kill %u ms, feeds %u, meals %u, bites %u, "
             "VERY hungry at %u ms\n", Tune::kHealth.normal, n.killMs, n.feeds, n.meals, n.bites, n.veryHungryMs);
