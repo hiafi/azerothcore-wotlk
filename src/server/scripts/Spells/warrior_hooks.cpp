@@ -121,7 +121,7 @@ public:
     WarriorPlayerScript() : PlayerScript("WarriorPlayerScript",
         { PLAYERHOOK_ON_SPELL_CAST, PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_AFTER_SET_VISIBLE_ITEM_SLOT,
           PLAYERHOOK_ON_PLAYER_LEARN_TALENTS, PLAYERHOOK_ON_TALENTS_RESET, PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED,
-          PLAYERHOOK_ON_LEARN_SPELL, PLAYERHOOK_ON_FORGOT_SPELL }) { }
+          PLAYERHOOK_ON_LEARN_SPELL, PLAYERHOOK_ON_FORGOT_SPELL, PLAYERHOOK_ON_PLAYER_IS_CLASS }) { }
 
     // S1: the one cast-start dispatcher (Warrior::OnSpellCast, before effects, resources not yet spent). Its branches:
     // Sword and Board's roll (any rage-cost cast), Improved Bloodrage (Bloodrage), the Revenge cast stamp for Incite
@@ -237,6 +237,22 @@ public:
     {
         if (player)
             ScheduleSpellStateUpdates(player, spellId);
+    }
+
+    // Classless Hero ruling 41B: no warrior gets the stock dodge combo point. Unit.cpp reads
+    // IsClass(CLASS_WARRIOR, CLASS_CONTEXT_ABILITY_REACTIVE) only there: a combo point on the target when it dodges
+    // (and the Overpower reactive timer) and the combo point clears when that timer lapses or the reactives reset.
+    // Overpower no longer uses combo points (its charge aura, warrior-rework W0b) and no warrior spell reads them, so
+    // the point was dead weight. A non-warrior already answers false, so no class test (the rogue_hooks.cpp Riposte
+    // pattern). Player::IsClass asks this for every class check on a player: compare the two enums and nothing else.
+    // ScriptMgr takes the first answer; the Hero's table (custom_hero_class.cpp) also answers this pair false, so the
+    // order the scripts register in doesn't matter.
+    Optional<bool> OnPlayerIsClass(Player const* /*player*/, Classes playerClass, ClassContext context) override
+    {
+        if (playerClass == CLASS_WARRIOR && context == CLASS_CONTEXT_ABILITY_REACTIVE)
+            return false;
+
+        return std::nullopt;
     }
 
 private:
