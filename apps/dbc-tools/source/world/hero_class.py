@@ -11,8 +11,9 @@ makes the worldserver exit. `playercreateinfo`, `playercreateinfo_action` and `p
 hand-written HC2 migration in `data/sql/updates/pending_db_world/`; ship it in the same import as this file's rows.
 """
 
+from lib import hero_abilities
 from lib.dsl.classes import (
-    char_base_info, char_start_outfit, gt_class_rows, new_chr_class, override_skill_race_class_info,
+    char_base_info, char_start_outfit, gt_class_rows, new_chr_class, override_skill_race_class_info, skill_line,
     skill_race_class_info,
 )
 from lib.dsl.registry import override_skill_line_ability
@@ -127,6 +128,30 @@ _ALL_PROFICIENCY_SKILLS = (
 )
 for _offset, (_skill, _flags) in enumerate(_ALL_PROFICIENCY_SKILLS, start=len(_OUTFIT_WEAPON_SKILLS)):
     skill_race_class_info(2000 + _offset, skill=_skill, class_mask=HERO_MASK, flags=_flags)
+
+# --- class skill lines (HC6, decision 12B) ---------------------------------------------------------------------------
+# One spellbook tab per class: ten Hero skill lines (category 7, named for the class) and the SkillRaceClassInfo row
+# each needs (Player::_LoadSkills deletes a skill without one). Flags 1040 like every stock spec line: the client
+# shows a category 7 line as a tab only with that flag (stock Lockpicking, Runeforging, Mounts and Companions carry
+# 128, 128, 2 and 0 and have no tab). The Hero's own SkillLineAbility rows (ClassMask 512, one per selectable ability)
+# are source/world/hero_abilities.py. A Hero holds none of the stock spec lines (Fire 8, Arms 26, ...): they have no
+# row for class 10, so a spell with both a spec row and a Hero row sorts onto the Hero tab.
+for _class_id, _name, _icon in hero_abilities.CLASS_LINES:
+    skill_line(hero_abilities.skill_line_id(_class_id), name=_name, icon=_icon)
+    skill_race_class_info(hero_abilities.SRCI_ID_BASE + _class_id, skill=hero_abilities.skill_line_id(_class_id),
+                          class_mask=HERO_MASK, race_mask=-1, flags=hero_abilities.SRCI_FLAGS)
+
+# Lockpicking (Pick Lock) and Runeforging: class skills that Player::_addSpell grants with the first spell of the line
+# (SKILL_LOCKPICKING and SKILL_RUNEFORGING, TrivialSkillLineRankHigh 0), so a Hero that learns Pick Lock or Runeforging
+# keeps the skill at relog. Flags 128 and no tab, as stock.
+for _row in (601, 936):
+    override_skill_race_class_info(_row, add_class=HERO)
+
+# Left out on purpose (HC6 handoff, "report which obsolete lines you left out"): Survival 865 (row 865, the retired
+# Survival skill of every class), the per-race riding lines of 2.x (Horse 87/441, Wolf 94/443, Tiger 92/481, Ram 89/442,
+# Raptor 445/446, Mechanostrider 461/501, Undead Horsemanship 463/464, Kodo 781: Riding 762 replaced them and already
+# lists class 10), Internal 769 (no spell uses it), the skill lines without a SkillLine row (old talent tab remnants),
+# and the pet lines (a pet's, not the player's). The stock spec lines stay off a Hero by design (above).
 
 # --- racials (5A) ----------------------------------------------------------------------------------------------------
 # A racial with class variants is learned only from the SkillLineAbility row whose ClassMask holds the class. The Hero

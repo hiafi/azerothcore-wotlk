@@ -6,11 +6,12 @@ overlays and the client files, and `lib/class_tables.py` checks them. This modul
 
     from lib.dsl.classes import (
         new_chr_class, char_base_info, skill_race_class_info, override_skill_race_class_info, char_start_outfit,
-        gt_class_rows,
+        gt_class_rows, skill_line,
     )
 
     new_chr_class(10, "Hero", "HERO", spell_class_set=16)              # mana, no class cinematic, any expansion
     char_base_info(range(1, 12), 10)                                   # every stock race offers class 10
+    skill_line(1001, name="Warrior", icon=561)                         # a new class skill line (a spellbook tab)
     skill_race_class_info(2000, skill=43, class_mask=1 << 9)           # swords for class 10, any race
     override_skill_race_class_info(57, add_class=10)                   # a stock row also allows class 10
     char_start_outfit(1000, race=1, class_id=10, sex=0, template=(1, 2, 0))   # Human Paladin male's outfit
@@ -229,6 +230,40 @@ def override_skill_race_class_info(row_id: int, *, add_class: int | None = None,
     row = _srci_row(caller, row_id, values)
     row["_override"] = True  # bookkeeping: a stock id, outside the block
     return _register("skill_race_class_infos", caller, row)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# SkillLine
+
+
+SKILL_CATEGORY_CLASS = 7  # SkillLine.CategoryID of the class lines (the spellbook tabs)
+SKILL_NAME_MASK = 16712190  # the stock rows' DisplayName_Lang_Mask: every locale but the first and last
+SKILL_DESCRIPTION_MASK = 16712188
+SKILL_VERB_MASK = 16712172
+
+
+def skill_line(row_id: int, *, name: str, icon: int, category: int = SKILL_CATEGORY_CLASS) -> dict:
+    """Declares a NEW `SkillLine.dbc` row (`row_id` from the `skillline` block): `name` is the enUS display name (the
+    spellbook tab's tooltip, the Skills pane row), `icon` a `SpellIcon.dbc` id (the spellbook tab's picture), `category`
+    the `SkillLine.CategoryID` (7 = a class line, which the client shows as a spellbook tab when the skill's
+    `SkillRaceClassInfo` row has `Flags` 1040 like the stock spec lines). Every other column is empty or 0, like a stock
+    class line. A class line the character does not hold has no tab; the skill is granted by a script (a
+    `SkillLineAbility` row with `AcquireMethod` 0 teaches nothing and grants nothing, `Player::_addSpell`).
+
+    Both halves go out like `override_skill_line()`: the server `skillline_dbc` overlay and the row merged over the
+    stock file into patch-Z. `Player::_LoadSkills` deletes a skill without a `SkillRaceClassInfo` row, so the line also
+    needs `skill_race_class_info()`. Returns the row."""
+    caller = f"skill_line({row_id!r})"
+    row_id = _check_block(caller, "skillline", row_id)
+    _check_text(f"{caller}: name", name)
+    row = _empty_row(dbcfmt.SKILLLINE, row_id)
+    row["CategoryID"] = _non_negative(caller, category, "category")
+    row["DisplayName_Lang_enUS"] = name
+    row["DisplayName_Lang_Mask"] = SKILL_NAME_MASK
+    row["Description_Lang_Mask"] = SKILL_DESCRIPTION_MASK
+    row["SpellIconID"] = _non_negative(caller, icon, "icon")
+    row["AlternateVerb_Lang_Mask"] = SKILL_VERB_MASK
+    return _register("skill_lines", caller, row)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

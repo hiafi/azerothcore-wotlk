@@ -42,7 +42,17 @@ abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. 
 The file is deterministic (LF, integers only): a rerun with unchanged data writes nothing.
 `lib/test_class_advancement.py` checks the table.
 
-    python3 write_class_advancement.py [--check] [--out PATH] [--report]
+Classless Hero HC6 (decision 50A): the same table also writes the Hero's ability list, with `lib/hero_abilities.py`:
+
+- `source/world/hero_abilities.json` (`--hero-json`), the rows `source/world/hero_abilities.py` declares as Hero-only
+  `SkillLineAbility` rows (generate.py then writes the overlay and patch-Z);
+- `data/sql/updates/pending_db_world/rev_classless_hero_abilities.sql` (`--hero-sql`), the world table `hero_ability`
+  the server validates a learn against. After that file has shipped, give the next change a new name with `--hero-sql`
+  (an applied update is never edited).
+
+Run order after a class, talent or trainer change: this script, then generate.py (the JSON feeds it).
+
+    python3 write_class_advancement.py [--check] [--out PATH] [--hero-json PATH] [--hero-sql PATH] [--report]
 
 It loads the whole DSL (about 30 to 80 s, the replays are cached under `var/dbc-tools-cache/`), so it needs the
 stock DBCs in `var/extractors/dbc` like `generate.py` does.
@@ -60,7 +70,7 @@ TOOL_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOL_ROOT))
 
 from bootstrap import load_spell_ranks_chains  # noqa: E402
-from lib import build, dbcfmt, source, spell_tables, sqlcorpus, state, superseded_ranks  # noqa: E402
+from lib import build, dbcfmt, hero_abilities, source, spell_tables, sqlcorpus, state, superseded_ranks  # noqa: E402
 from lib import trainer_pricing, trainer_state  # noqa: E402
 from lib.dsl import registry as dsl_registry  # noqa: E402
 from lib.lazy import Lazy  # noqa: E402
@@ -69,6 +79,9 @@ REPO_ROOT = TOOL_ROOT.parent.parent
 SOURCE_DIR = TOOL_ROOT / "source"
 CACHE_DIR = REPO_ROOT / "var" / "dbc-tools-cache"
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "ClassAdvancementData.lua"
+# Classless Hero HC6 (decision 50A): the same table, as the server's ability list and the Hero's spellbook rows.
+HERO_JSON_PATH = SOURCE_DIR / "world" / "hero_abilities.json"
+HERO_SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_hero_abilities.sql"
 
 RETIRED_TAB_ID = 60800
 
@@ -682,10 +695,29 @@ def compute(progress=lambda _label: None) -> tuple[Result, Inputs]:
         dsl_registry.stop_provenance()
 
 
+def _write(path: Path, text: str, check: bool) -> bool:
+    """True when `path` is stale. Writes it unless `check`."""
+    stale = not path.is_file() or path.read_bytes() != text.encode("utf-8")
+    if check:
+        if stale:
+            print(f"stale: {path}")
+    elif stale:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-8"))
+        print(f"wrote {path} ({len(text.encode('utf-8'))} bytes)")
+    else:
+        print(f"{path} is current")
+    return stale
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--check", action="store_true", help="exit 1 if the file is stale, write nothing")
+    parser.add_argument("--check", action="store_true", help="exit 1 if a file is stale, write nothing")
     parser.add_argument("--out", type=Path, default=OUT_PATH, help=f"output file (default: {OUT_PATH})")
+    parser.add_argument("--hero-json", type=Path, default=HERO_JSON_PATH,
+                        help=f"the Hero ability rows generate.py declares (default: {HERO_JSON_PATH})")
+    parser.add_argument("--hero-sql", type=Path, default=HERO_SQL_PATH,
+                        help=f"the hero_ability world table migration (default: {HERO_SQL_PATH})")
     parser.add_argument("--report", action="store_true", help="print per-class counts and every dropped candidate")
     args = parser.parse_args()
     start = time.monotonic()
@@ -696,19 +728,17 @@ def main() -> int:
         return 1
     if args.report:
         print("\n".join(report_lines(result)))
-    text = render_lua(result.table)
-    stale = not args.out.is_file() or args.out.read_bytes() != text.encode("utf-8")
-    if args.check:
-        if stale:
-            print(f"stale: {args.out}")
-        return 1 if stale else 0
-    if stale:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_bytes(text.encode("utf-8"))
-        print(f"wrote {args.out} ({len(text.encode('utf-8'))} bytes)")
-    else:
-        print(f"{args.out} is current")
-    return 0
+    rows = hero_abilities.ability_rows(result.table)
+    problems = hero_abilities.check_rows(rows)
+    if problems:
+        print("ERROR: the Hero ability list cannot ship:\n  " + "\n  ".join(problems))
+        return 1
+    stale = [
+        _write(args.out, render_lua(result.table), args.check),
+        _write(args.hero_json, hero_abilities.render_json(rows), args.check),
+        _write(args.hero_sql, hero_abilities.render_sql(rows), args.check),
+    ]
+    return 1 if args.check and any(stale) else 0
 
 
 if __name__ == "__main__":

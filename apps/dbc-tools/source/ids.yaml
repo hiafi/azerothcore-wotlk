@@ -92,12 +92,13 @@ spellradius:
 
 skilllineability:
   start: 30400
-  end: 32199  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
+  end: 32999  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
   # took 30456-30499, leaving nothing spare; the stock base file tops out at 21980 and no custom
   # SLA id existed above 30449 at the time, so 30500-30999 was free. Extended again to 31199 by
   # crafting rework C5 (89 gem cuts); checked free 2026-11-11: no skilllineability_dbc row above
   # 30908 live or in any SQL file. Extended again to 32199 by crafting rework C7 (714 set recipes,
-  # 31200-31913); checked free 2026-11-12: no skilllineability_dbc row above 31145 live.
+  # 31200-31913); checked free 2026-11-12: no skilllineability_dbc row above 31145 live. Extended to 32999 by the
+  # Classless Hero HC6 for the Hero ability rows 32200-32999 (reservations.hero_abilities).
 
 # item_dbc rows for custom item_template entries above 56806 (the last real
 # client item - see DBCStores.cpp's own assert). Unlike every block above,
@@ -557,6 +558,13 @@ skillraceclassinfo:
 charstartoutfit:
   start: 1000
   end: 1999
+# Classless Hero HC6 (source/world/hero_class.py, hero_abilities.py): one class SkillLine per stock class, id 1000 + the
+# class id (1001-1009 and 1011; 1010 is the Hero itself and stays empty). The stock file holds ids up to 788 and the
+# live skillline_dbc overlay 393 and two more. SkillLineAbility ids 32200-32999 are the Hero ability rows
+# (reservations.hero_abilities below): the live overlay tops out at 31985.
+skillline:
+  start: 1001
+  end: 1011
 
 # Per-class reservations (and non-class owners, see `healsim` below), one entry per table the owner draws ids from,
 # each inside the tool-wide block of the same name above (or the spell/talent/... blocks earlier in this file).
@@ -567,6 +575,12 @@ charstartoutfit:
 # block, overlap no other owner, and contain every id a class's source/classes/<class>/ declares.
 # Shaman: .agents/plans/shaman-rework/shaman-rework.PLAN.md s4 (TalentTab: none, the rework reuses 261/262/263).
 reservations:
+  # Classless Hero HC6: one SkillLineAbility row per (selectable ability, Hero class line), written from the
+  # write_class_advancement.py table into source/world/hero_abilities.json. 695 abilities today; checked free
+  # 2026-12-14: no live skilllineability_dbc row above 31985, no declaration above 32199.
+  hero_abilities:
+    skilllineability: {start: 32200, end: 32999}
+
   shaman:
     # Spell: shared 202200-202359, Enh 202360-202519, Ele 202520-202639, Resto 202640-202759, spare 202760-202799
     # (202760-202779 held the removed P0 spike: don't reuse, players' clients may have cached them).
