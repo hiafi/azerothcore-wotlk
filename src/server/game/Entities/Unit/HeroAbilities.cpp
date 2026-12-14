@@ -44,6 +44,11 @@ namespace Hero::Abilities
         context.raceMask = player->getRaceMask();
         context.inCombat = player->IsInCombat();
         context.known = player->HasSpell(spellId);
+        // The trainer's rule (Trainer::Spell): every spell in spell_required must be known.
+        for (auto const& [spell, required] : sSpellMgr->GetSpellsRequiredForSpellBounds(spellId))
+            if (!player->HasSpell(required))
+                context.requirementsMet = false;
+
         return context;
     }
 
@@ -151,17 +156,27 @@ namespace Hero::Abilities
         if (!Hero::IsHero(player))
             return 0;
 
+        // A spell that needs another one (Demoralizing Roar needs Bear Form) can come before it in the table, so go
+        // round until a pass learns nothing.
         uint32 learned = 0;
-        for (Ability const& ability : GetTable())
+        bool progress = true;
+        while (progress)
         {
-            Context context = MakeContext(player, ability.spell);
-            context.inCombat = false;   // a GM tool: combat does not stop it
-            if (ValidateLearn(ability.spell, &ability, context) != Result::Ok)
-                continue;
+            progress = false;
+            for (Ability const& ability : GetTable())
+            {
+                Context context = MakeContext(player, ability.spell);
+                context.inCombat = false;   // a GM tool: combat does not stop it
+                if (ValidateLearn(ability.spell, &ability, context) != Result::Ok)
+                    continue;
 
-            player->learnSpell(ability.spell);
-            if (player->HasSpell(ability.spell))
-                ++learned;
+                player->learnSpell(ability.spell);
+                if (player->HasSpell(ability.spell))
+                {
+                    ++learned;
+                    progress = true;
+                }
+            }
         }
 
         SyncLines(player);

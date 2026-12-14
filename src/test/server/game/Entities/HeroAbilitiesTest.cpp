@@ -192,6 +192,31 @@ TEST(HeroAbilitiesTest, LearnRefusesAKnownSpellAndUnlearnAnUnknownOne)
     EXPECT_EQ(ValidateUnlearn(HEROIC_STRIKE, &ability, context), Result::Ok);
 }
 
+TEST(HeroAbilitiesTest, AnAbilityNeedsTheSpellsItRequires)
+{
+    // Claw needs Cat Form: the trainer's rule, kept for the selector.
+    Ability const ability = MakeAbility(1082, CLASS_DRUID, 20);
+    Context context = HeroContext();
+    context.requirementsMet = false;
+    EXPECT_EQ(ValidateLearn(1082, &ability, context), Result::Requires);
+
+    // After the level (a Hero below it is told the level) and before combat and "already known".
+    context.level = 5;
+    EXPECT_EQ(ValidateLearn(1082, &ability, context), Result::Level);
+    context.level = 20;
+    context.inCombat = true;
+    EXPECT_EQ(ValidateLearn(1082, &ability, context), Result::Requires);
+
+    context.requirementsMet = true;
+    context.inCombat = false;
+    EXPECT_EQ(ValidateLearn(1082, &ability, context), Result::Ok);
+
+    // Unlearn does not look at it.
+    context.known = true;
+    context.requirementsMet = false;
+    EXPECT_EQ(ValidateUnlearn(1082, &ability, context), Result::Ok);
+}
+
 TEST(HeroAbilitiesTest, StartAbilitiesAreSelectableLikeTrainerOnes)
 {
     Ability const ability = MakeAbility(FIREBALL, CLASS_MAGE, 1, Kind::Start);
@@ -207,10 +232,10 @@ TEST(HeroAbilitiesTest, EveryResultHasADistinctToken)
     std::set<std::string> tokens;
     for (Result result : { Result::Ok, Result::NotHero, Result::Unknown, Result::TalentOnly, Result::Race,
                            Result::Level, Result::Combat, Result::AlreadyKnown, Result::NotKnown, Result::SystemSpell,
-                           Result::Refused })
+                           Result::Refused, Result::Requires })
         tokens.insert(ResultToken(result));
 
-    EXPECT_EQ(tokens.size(), 11u);
+    EXPECT_EQ(tokens.size(), 12u);
 }
 
 TEST(HeroAbilitiesTest, TheTableFindsAbilitiesBySpell)

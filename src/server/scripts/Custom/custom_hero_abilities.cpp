@@ -38,8 +38,9 @@
 //   S->C AR;<verb>;<code>;<spellId>        verb LEARN or UNLEARN
 //
 // AR codes: 0 ok, 1 not a Hero, 2 unknown ability, 3 talent ability (talents only), 4 other race's ability, 5 below
-// the ability's level, 6 in combat, 7 already known, 8 not known, 9 system spell, 10 refused by a script, 20 busy
-// (rate limited, 200 ms), 21 malformed. The codes 0-10 are Hero::Abilities::Result.
+// the ability's level, 6 in combat, 7 already known, 8 not known, 9 system spell, 10 refused by a script, 11 needs
+// another ability (Claw needs Cat Form), 20 busy (rate limited, 200 ms), 21 malformed. The codes 0-11 are
+// Hero::Abilities::Result.
 //
 // All of this runs on the world thread: CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE, and so are commands and logout.
 
@@ -228,6 +229,7 @@ namespace
             case Result::NotKnown:     return "the Hero does not know it";
             case Result::SystemSpell:  return "that is a Hero system spell, never learned or unlearned";
             case Result::Refused:      return "refused by a script or the spell system";
+            case Result::Requires:     return "it needs another ability first (spell_required)";
         }
 
         return "?";

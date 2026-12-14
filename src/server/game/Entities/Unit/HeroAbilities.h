@@ -95,6 +95,7 @@ namespace Hero::Abilities
         NotKnown,       // unlearn of a spell the Hero has not
         SystemSpell,    // 203052, 203053, 203055
         Refused,        // the learn went through the rules but a script or the spell system refused it
+        Requires,       // the spell needs another spell the Hero lacks (spell_required: Claw needs Cat Form)
     };
 
     // What the rules read about the player. `known` is whether the Hero has the spell.
@@ -105,6 +106,7 @@ namespace Hero::Abilities
         uint32 raceMask = 0;    // the player's own race bit
         bool inCombat = false;
         bool known = false;
+        bool requirementsMet = true;    // every spell the spell needs (spell_required) is known
     };
 
     // `ability` is the table row (nullptr when the spell is not in the table). The order of the checks is the order
@@ -129,6 +131,9 @@ namespace Hero::Abilities
         if (context.level < ability->level)
             return Result::Level;
 
+        if (!context.requirementsMet)
+            return Result::Requires;
+
         if (context.inCombat)
             return Result::Combat;
 
@@ -138,7 +143,8 @@ namespace Hero::Abilities
         return Result::Ok;
     }
 
-    // Unlearn needs no level or race check: a Hero that holds the spell may drop it. A talent ability and a system
+    // Unlearn needs no level or race check: a Hero that holds the spell may drop it (the abilities that need it go
+    // with it, UnlearnAbility). A talent ability and a system
     // spell are refused before anything else, so the answer does not depend on the Hero having the spell.
     constexpr Result ValidateUnlearn(uint32 spellId, Ability const* ability, Context const& context)
     {
@@ -179,6 +185,7 @@ namespace Hero::Abilities
             case Result::NotKnown:     return "notknown";
             case Result::SystemSpell:  return "system";
             case Result::Refused:      return "refused";
+            case Result::Requires:     return "requires";
         }
 
         return "unknown";
