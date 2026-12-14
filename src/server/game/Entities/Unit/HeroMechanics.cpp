@@ -122,6 +122,14 @@ namespace Hero
             hero->GetStat(STAT_INTELLECT));
     }
 
+    uint8 StandInClass(Unit const* unit)
+    {
+        if (!unit)
+            return 0;
+
+        return IsHero(unit) ? uint8(ArchetypeClass(unit->ToPlayer())) : unit->getClass();
+    }
+
     bool IsMeleeNow(Player const* hero)
     {
         return IsMeleeRole(IsTankNow(hero), hero->GetShapeshiftForm(), ArchetypeClass(hero));

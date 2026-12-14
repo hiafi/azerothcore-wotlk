@@ -292,6 +292,10 @@ namespace Hero
     Classes ArchetypeClass(Player const* hero);
     bool IsMeleeNow(Player const* hero);
 
+    // The class content keyed on a class should use: ArchetypeClass for a Hero player, else the unit's own class
+    // (0 for null). Stock classes and creatures are unchanged.
+    uint8 StandInClass(Unit const* unit);
+
     // Decision 33B: a Hero's energy reaches its own client about five times a second while energy is not its display
     // power. The server regenerates energy every update but only sends it on the 2 s regen tick (Player::Regenerate);
     // the client predicts the display power alone, so the Hero's thin energy bar (HeroUI.lua, ElvUI HeroPowers) stepped
