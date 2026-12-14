@@ -36,6 +36,7 @@ void AddSC_custom_weapon_scaling();
 void AddSC_custom_hero_test();
 void AddSC_custom_hero();
 void AddSC_custom_hero_class();
+void AddSC_custom_hero_abilities();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -60,4 +61,5 @@ void AddCustomScripts()
     AddSC_custom_hero_test();
     AddSC_custom_hero();
     AddSC_custom_hero_class();
+    AddSC_custom_hero_abilities();
 }
