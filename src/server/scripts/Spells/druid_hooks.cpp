@@ -32,6 +32,7 @@
  */
 
 #include "DruidMechanics.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
@@ -340,11 +341,11 @@ public:
             mult *= Druid::GetFeralDamageDoneMultiplier(player, target, nullptr, attacker->GetMeleeDamageSchoolMask());
 
         if (Player* player = GetDruidPlayer(attacker))
-            if (player->GetShapeshiftForm() == FORM_CAT)
+            if (player->GetShapeshiftForm() == FORM_CAT && !Hero::IsHero(player))
             {
                 // Cat Form white-hit damage, in percent: dbc-tools data in Cat Form (Passive) 3025 effect 3
                 // (EFFECT_2) (user ruling 2026-10-08, DPS balance pass). Unchanged if the spell is missing.
-                // A Hero in Cat Form gets the same rule (Classless Hero decision 40A).
+                // A Hero in Cat Form keeps full white hits (Classless Hero, user 2026-12-14, replaces 40A).
                 if (SpellInfo const* catPassive = sSpellMgr->GetSpellInfo(SPELL_DRUID_CAT_FORM_PASSIVE))
                     mult *= float(catPassive->Effects[EFFECT_2].CalcValue()) / 100.0f;
             }
