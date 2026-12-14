@@ -1000,7 +1000,7 @@ namespace Hunter
             Pet* pet = creature->ToPet();
             Player* owner = pet->GetOwner();
             // An enemy of the hunter: not a friendly NPC (a guard a duel partner killed, an escort).
-            if (!owner || owner->getClass() != CLASS_HUNTER || victim->IsFriendlyTo(owner))
+            if (!owner || !Hunter::IsHunterActor(owner) || victim->IsFriendlyTo(owner))
                 continue;
 
             // Refreshes the 10 s window when the buff is already up.
@@ -1016,7 +1016,7 @@ namespace Hunter
             return 1.0f;
 
         Player const* owner = GetOwningPlayer(attacker);
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return 1.0f;
 
         // The pet casts Gore (the command's TRIGGER_SPELL), so the debuff carries the pet's GUID: the hunter's current
@@ -1391,7 +1391,7 @@ namespace Hunter
         Player* owner = pet->GetOwner();
         CharmInfo* charmInfo = pet->GetCharmInfo();
         CreatureTemplate const* creatureTemplate = pet->GetCreatureTemplate();
-        if (!owner || owner->getClass() != CLASS_HUNTER || !charmInfo || !creatureTemplate)
+        if (!owner || !Hunter::IsHunterActor(owner) || !charmInfo || !creatureTemplate)
             return;
 
         PetKit const& kit = GetPetKit(creatureTemplate->family);
@@ -1790,7 +1790,7 @@ namespace Hunter
 
         // Pet::GetOwner reads the stored Player*.
         Player* owner = pet->GetOwner();
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return;
 
         // A UnitScript has no Validate(): the three spells are checked once, on the first hunter-pet death, before
