@@ -53,7 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
-#include "HeroItems.h" // Custom: Classless Hero HC8 (items)
+#include "HeroItems.h" // Custom: Classless Hero HC8 (items, quest reward spells)
 #include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
 #include "HeroPets.h" // Custom: Classless Hero HC7 (pets)
 #include "InstanceSaveMgr.h"
@@ -12194,6 +12194,10 @@ void Player::learnQuestRewardedSpells(Quest const* quest)
         return;
 
     if (!SatisfyQuestSkill(quest, false))
+        return;
+
+    // Custom: Classless Hero HC8 (ruling 60A) - a Hero relearns only what the ability selector doesn't list.
+    if (Hero::TeachQuestRewardSpell(this, spellId))
         return;
 
     CastSpell(this, spellId, true);

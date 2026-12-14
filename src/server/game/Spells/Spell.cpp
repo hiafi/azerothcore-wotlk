@@ -659,8 +659,8 @@ Spell::Spell(WorldObject* caster, SpellInfo const* info, TriggerCastFlags trigge
     if (Player const* playerCaster = m_caster->ToPlayer())
     {
         // wand case
+        // Custom: Classless Hero HC8: a Hero's wand shot deals the wand's school too (the inner class check)
         if (m_attackType == RANGED_ATTACK)
-            // Custom: Classless Hero HC8: a Hero's wand shot deals the wand's school too
             if ((playerCaster->getClassMask() & CLASSMASK_WAND_USERS) != 0 || Hero::ShootsWand(playerCaster))
                 if (Item* pItem = playerCaster->GetWeaponForAttack(RANGED_ATTACK))
                     m_spellSchoolMask = SpellSchoolMask(1 << pItem->GetTemplate()->Damage[0].DamageType);

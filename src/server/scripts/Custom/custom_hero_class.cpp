@@ -32,13 +32,11 @@
 // - OnPlayerBeforeGuardianInitStatsForLevel (HC7, ruling 13A): a Hero's pet keeps the pet type it was made with
 //   (a tamed or called hunter pet, a summoned demon, ghoul or elemental). Guardian::InitStatsForLevel otherwise picks
 //   it from the owner's class (IsClass(X, CLASS_CONTEXT_PET)), before the pet is the Hero's active pet.
-// - OnStartup: the rogue kit's energy spell list (Hero::LoadRogueEnergySpells), built once from the spell store, and
-//   (HC8) the class quests held from a Hero for decision 60 (Hero::LoadQuestHolds, HeroItems.h).
+// - OnStartup: the rogue kit's energy spell list (Hero::LoadRogueEnergySpells), built once from the spell store.
 // Every other class returns at the class compare (Hero::OnPlayerIsClass): Player::IsClass asks this for every class
 // check on every player.
 
 #include "DeathKnightMechanics.h"
-#include "HeroItems.h"
 #include "HeroMechanics.h"
 #include "Pet.h"
 #include "Player.h"
@@ -90,7 +88,6 @@ public:
     void OnStartup() override
     {
         Hero::LoadRogueEnergySpells();
-        Hero::LoadQuestHolds();
     }
 };
 

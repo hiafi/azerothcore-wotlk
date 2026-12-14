@@ -18,14 +18,12 @@
 // Custom: Classless Hero HC8 - fork file, not upstream.
 
 #include "HeroItems.h"
+#include "HeroAbilities.h"
 #include "Item.h"
-#include "Log.h"
-#include "ObjectMgr.h"
 #include "Player.h"
 #include "QuestDef.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
-#include <cstdlib>
 
 namespace Hero
 {
@@ -39,56 +37,38 @@ namespace Hero
         return QueryAllowableClass(allowableClass, IsHero(receiver));
     }
 
-    namespace
-    {
-        std::vector<uint32> ClassSpellQuests;
-
-        bool TeachesSpell(uint32 spellId)
-        {
-            SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
-            return spellInfo && spellInfo->HasEffect(SPELL_EFFECT_LEARN_SPELL);
-        }
-    }
-
-    void LoadQuestHolds()
-    {
-        std::vector<ClassQuestLink> links;
-        for (auto const& [questId, quest] : sObjectMgr->GetQuestTemplates())
-        {
-            if (!quest->GetRequiredClasses())
-                continue;
-
-            // Player::RewardQuest casts RewardSpell, or RewardDisplaySpell when there is none; the start spell is cast
-            // on accept (Teleport: Moonglade).
-            uint32 rewardSpell = quest->GetRewSpellCast() > 0 ? uint32(quest->GetRewSpellCast()) : quest->GetRewSpell();
-            links.push_back({ questId, quest->GetRequiredClasses(),
-                TeachesSpell(rewardSpell) || TeachesSpell(quest->GetSrcSpell()),
-                uint32(std::abs(quest->GetPrevQuestId())), quest->GetNextQuestId(), quest->GetNextQuestInChain() });
-        }
-
-        ClassSpellQuests = FindClassSpellChains(links);
-        LOG_INFO("server.loading", ">> Classless Hero: {} of {} class quests held for decision 60 (class spells)",
-            ClassSpellQuests.size(), links.size());
-    }
-
-    QuestHold GetQuestHold(Quest const* quest)
-    {
-        uint32 questId = quest->GetQuestId();
-        if (std::binary_search(ClassSpellQuests.begin(), ClassSpellQuests.end(), questId))
-            return QuestHold::ClassSpell;
-
-        if (IsTrainerLetterQuest(questId))
-            return QuestHold::TrainerLetter;
-
-        return QuestHold::None;
-    }
-
     uint32 QuestClassMask(Player const* player, Quest const* quest)
     {
         if (!IsHero(player))
             return player->getClassMask();
 
-        return HeroSatisfiesQuestClass(quest->GetRequiredClasses(), GetQuestHold(quest)) ? QUEST_CLASSMASK : 0;
+        return HeroSatisfiesQuestClass(quest->GetRequiredClasses(), quest->GetQuestId()) ? QUEST_CLASSMASK : 0;
+    }
+
+    bool TeachQuestRewardSpell(Player* player, uint32 rewardSpellId)
+    {
+        if (!IsHero(player))
+            return false;
+
+        SpellInfo const* spellInfo = rewardSpellId ? sSpellMgr->GetSpellInfo(rewardSpellId) : nullptr;
+        if (!spellInfo)
+            return false;
+
+        std::vector<uint32> taught;
+        for (SpellEffectInfo const& effect : spellInfo->GetEffects())
+            if (effect.IsEffect(SPELL_EFFECT_LEARN_SPELL) && effect.TriggerSpell)
+                taught.push_back(effect.TriggerSpell);
+
+        QuestRewardTeaching plan = PlanQuestRewardTeaching(taught,
+            [](uint32 spellId) { return Abilities::Find(spellId) != nullptr; });
+        if (plan.castWhole)
+            return false;
+
+        for (uint32 spellId : plan.learn)
+            if (!player->HasSpell(spellId))
+                player->learnSpell(spellId);
+
+        return true;
     }
 
     bool ShootsWand(Player const* player)

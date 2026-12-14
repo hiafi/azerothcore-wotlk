@@ -23,7 +23,7 @@
 #include "GitRevision.h"
 #include "GossipDef.h"
 #include "Group.h"
-#include "HeroItems.h" // Custom: Classless Hero HC8 (quests)
+#include "HeroItems.h" // Custom: Classless Hero HC8 (quests, quest reward spells)
 #include "MapMgr.h"
 #include "Player.h"
 #include "PoolMgr.h"
@@ -861,7 +861,8 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
             if (Creature* creature = GetMap()->GetCreature(questGiver->GetGUID()))
                 creature->CastSpell(this, quest->GetRewSpellCast(), true);
         }
-        else
+        // Custom: Classless Hero HC8 (ruling 60A): a Hero learns only what the ability selector doesn't list
+        else if (!Hero::TeachQuestRewardSpell(this, quest->GetRewSpellCast()))
             CastSpell(this, quest->GetRewSpellCast(), true);
     }
     else if (quest->GetRewSpell() > 0)
@@ -872,7 +873,8 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver, 
             if (Creature* creature = GetMap()->GetCreature(questGiver->GetGUID()))
                 creature->CastSpell(this, quest->GetRewSpell(), true);
         }
-        else
+        // Custom: Classless Hero HC8 (ruling 60A): a Hero learns only what the ability selector doesn't list
+        else if (!Hero::TeachQuestRewardSpell(this, quest->GetRewSpell()))
             CastSpell(this, quest->GetRewSpell(), true);
     }
 
@@ -1130,7 +1132,7 @@ bool Player::SatisfyQuestClass(Quest const* qInfo, bool msg) const
     if (reqClass == 0)
         return true;
 
-    // Custom: Classless Hero HC8: a Hero counts as every class but the Death Knight, minus the held quests
+    // Custom: Classless Hero HC8: a Hero counts as every class but the Death Knight, minus the trainer letters
     if ((reqClass & Hero::QuestClassMask(this, qInfo)) == 0)
     {
         if (msg)

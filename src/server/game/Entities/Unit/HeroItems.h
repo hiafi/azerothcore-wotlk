@@ -37,9 +37,9 @@ class Unit;
  * - Items: a Hero counts as every class (AllowableClass: equip, use, loot rolls, vendors, the auction filter,
  *   transmog). Its client gets each restricted item's AllowableClass with the Hero bit added, so the tooltip and the
  *   bag, vendor and loot icons don't show the item as unusable.
- * - Quests: a Hero counts as every class but the Death Knight, except for the quests held for decisions 60 and 61
- *   (class quest chains that teach a class spell, the level 1 class trainer letters). Held quests stay refused, the
- *   answer the Hero had before HC8.
+ * - Quests: a Hero counts as every class but the Death Knight (ruling 62A), except for the level 1 class trainer
+ *   letters (ruling 61A), which stay refused. Items count the Hero as a Death Knight, quests don't. A class quest's
+ *   reward spell teaches a Hero only what the ability selector doesn't list (ruling 60A).
  * - Relics and shields: answered by Hero::AnswerIsClass (HeroMechanics.h), not here.
  * - Wands: a Hero's wand shot deals the wand's school, as a priest's, mage's or warlock's does.
  *
@@ -54,10 +54,14 @@ namespace Hero
     // already hold it.
     constexpr uint32 ITEM_CLASSMASK = CLASSMASK_ALL_PLAYABLE | CLASSMASK_HERO;
 
-    // The class mask a class id checks items with: ITEM_CLASSMASK for the Hero, else the stock 1 << (class - 1).
+    // The class mask a class id checks items with: ITEM_CLASSMASK for the Hero, else the stock 1 << (class - 1), and 0
+    // for class id 0 (no class).
     // For callers that have only a class id (an offline character's cache entry).
     constexpr uint32 ItemClassMaskForClass(uint8 classId)
     {
+        if (!classId)
+            return 0;
+
         return IsHeroClass(classId) ? ITEM_CLASSMASK : uint32(1 << (classId - 1));
     }
 
@@ -75,34 +79,16 @@ namespace Hero
 
     // ---- quests ----
 
-    // Decision 62 (held): a Hero counts as every class but the Death Knight for quests. It never reaches the Ebon Hold
-    // start (the DK TELEPORT and QUEST contexts are false), and where a quest has a DK and a non-DK twin (the Argent
-    // Tournament, Once More Unto the Breach, Hellfire Fortifications) it takes the non-DK one.
+    // Ruling 62A: a Hero counts as every class but the Death Knight for quests (items include the Death Knight:
+    // ITEM_CLASSMASK). It never reaches the Ebon Hold start (the DK TELEPORT and QUEST contexts are false), and where a
+    // quest has a DK and a non-DK twin (the Argent Tournament, Once More Unto the Breach, Hellfire Fortifications) it
+    // takes the non-DK one.
     constexpr uint32 QUEST_CLASSMASK = CLASSMASK_ALL_PLAYABLE & ~uint32(1 << (CLASS_DEATH_KNIGHT - 1));
 
-    // Why a class quest is held from a Hero until the designer rules.
-    enum class QuestHold : uint8
-    {
-        None,
-        ClassSpell,     // decision 60: the quest teaches a class spell, or leads to one in a class quest chain
-        TrainerLetter,  // decision 61: a level 1 letter that sends a new character to its class trainer
-    };
-
-    // Whether a Hero may take a quest with this RequiredClasses (0 = any class) and hold.
-    constexpr bool HeroSatisfiesQuestClass(uint32 requiredClasses, QuestHold hold)
-    {
-        if (!requiredClasses)
-            return true;
-
-        if (hold != QuestHold::None)
-            return false;
-
-        return (requiredClasses & QUEST_CLASSMASK) != 0;
-    }
-
-    // Decision 61: the level 1 class letters and "<Class> Training" quests of the starting zones, whose ender is a
-    // class trainer (world DB census, 2026-12-14). Sorted for the binary search. The warlock's Beginnings, The Stolen
-    // Tome and Windows to the Source also teach Summon Imp, so they are decision 60 quests instead.
+    // Ruling 61A: the level 1 class letters and "<Class> Training" quests of the starting zones, whose ender is a class
+    // trainer (world DB census, 2026-12-14), stay hidden from a Hero: the trainer teaches it nothing. Sorted for the
+    // binary search. The warlock's Beginnings, The Stolen Tome and Windows to the Source also teach Summon Imp, so they
+    // are class spell quests (ruling 60A) instead.
     inline constexpr uint32 TRAINER_LETTER_QUESTS[] =
     {
         2383, 3065, 3082, 3083, 3084, 3085, 3086, 3087, 3088, 3089, 3090, 3091, 3092, 3093, 3094, 3095, 3096, 3097,
@@ -115,30 +101,55 @@ namespace Hero
         return std::binary_search(std::begin(TRAINER_LETTER_QUESTS), std::end(TRAINER_LETTER_QUESTS), questId);
     }
 
-    // A class quest chain link, for the decision 60 hold: the quest, its class mask and the quests it points at.
-    struct ClassQuestLink
+    // Whether a Hero may take a quest with this RequiredClasses (0 = any class).
+    constexpr bool HeroSatisfiesQuestClass(uint32 requiredClasses, uint32 questId)
     {
-        uint32 questId = 0;
-        uint32 requiredClasses = 0;
-        bool teachesSpell = false;  // its reward spell or start spell has SPELL_EFFECT_LEARN_SPELL
-        uint32 prevQuestId = 0;     // |PrevQuestID|
-        uint32 nextQuestId = 0;     // NextQuestID
-        uint32 nextInChain = 0;     // RewardNextQuest
-    };
+        if (!requiredClasses)
+            return true;
 
-    // The decision 60 quests among `links` (class-restricted quests only): every quest that teaches a class spell, then,
-    // until nothing changes, every class quest whose next quest (NextQuestID or RewardNextQuest) is held or that a held
-    // quest names as its PrevQuestID, when the two share a class. The result is sorted.
-    std::vector<uint32> FindClassSpellChains(std::span<ClassQuestLink const> links);
+        if (IsTrainerLetterQuest(questId))
+            return false;
 
-    // Builds the decision 60 list from the quest and spell stores (WorldScript OnStartup, custom_hero_class.cpp).
-    void LoadQuestHolds();
-
-    QuestHold GetQuestHold(Quest const* quest);
+        return (requiredClasses & QUEST_CLASSMASK) != 0;
+    }
 
     // The class mask SatisfyQuestClass checks RequiredClasses against: getClassMask() for anyone but a Hero; for a Hero
-    // QUEST_CLASSMASK, or 0 when the quest is held.
+    // QUEST_CLASSMASK, or 0 for a trainer letter.
     uint32 QuestClassMask(Player const* player, Quest const* quest);
+
+    // ---- quest reward spells (ruling 60A) ----
+
+    // What a Hero gets from a quest reward spell whose SPELL_EFFECT_LEARN_SPELL effects teach `taught`: when none of
+    // them is a selector ability (hero_ability), the spell is cast as for any class (`castWhole`: the class mounts and
+    // their riding skill step). Otherwise it is not cast; the Hero learns only the taught spells the selector doesn't
+    // list (`learn`), so the selector stays the one way to an ability. Each taught spell is judged alone: Path of
+    // Defense (8121) teaches Defensive Stance, Sunder Armor and Taunt, all listed, so it teaches a Hero nothing.
+    struct QuestRewardTeaching
+    {
+        bool castWhole = true;
+        std::vector<uint32> learn;
+    };
+
+    template <typename IsListed>
+    QuestRewardTeaching PlanQuestRewardTeaching(std::span<uint32 const> taught, IsListed&& isListed)
+    {
+        QuestRewardTeaching plan;
+        if (std::none_of(taught.begin(), taught.end(), isListed))
+            return plan;
+
+        plan.castWhole = false;
+        for (uint32 spellId : taught)
+            if (!isListed(spellId))
+                plan.learn.push_back(spellId);
+
+        return plan;
+    }
+
+    // Called where the core casts a quest's reward spell on the player (Player::RewardQuest, the login relearn
+    // Player::learnQuestRewardedSpells, which `.learn all my quest` also uses). False for anyone but a Hero, and for a
+    // reward that is cast whole; else it teaches the plan's unknown spells and returns true (the caller skips the
+    // cast).
+    bool TeachQuestRewardSpell(Player* player, uint32 rewardSpellId);
 
     // ---- wands ----
 

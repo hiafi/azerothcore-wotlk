@@ -15,8 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: Classless Hero HC8 - the item and quest class mask rules (ruling 15A), the trainer letter list and the
-// decision 60 class quest chain walk.
+// Custom: Classless Hero HC8 - the item and quest class mask rules (rulings 15A, 61A, 62A) and the quest reward spell
+// plan (ruling 60A).
 
 #include "HeroItems.h"
 #include "SharedDefines.h"
@@ -52,15 +52,14 @@ TEST(HeroItemsTest, AHeroUsesEveryClassItem)
     // Masks from the live item_template census: one class, a set of classes, -1 and an imported mask with bit 512.
     for (uint32 allowableClass : { 1u, 64u, 1024u, 400u, 1032u, 35u, 0xFFFFFFFFu, 31296u })
         EXPECT_NE(allowableClass & hero, 0u) << allowableClass;
-
-    // A mask that names no class stays unusable.
-    EXPECT_EQ(0u & hero, 0u);
 }
 
 TEST(HeroItemsTest, StockClassesKeepTheirOwnBit)
 {
     for (Classes playerClass : ALL_CLASSES)
         EXPECT_EQ(Hero::ItemClassMaskForClass(playerClass), Mask(playerClass)) << int(playerClass);
+
+    EXPECT_EQ(Hero::ItemClassMaskForClass(0), 0u);  // no class
 }
 
 TEST(HeroItemsTest, OnlyAHerosItemQueryGetsTheHeroBit)
@@ -83,28 +82,29 @@ TEST(HeroItemsTest, LoadersAcceptTheHeroBit)
 
 // ---- quests ----
 
+constexpr uint32 SOME_QUEST = 1598;    // The Stolen Tome (warlock): a class spell quest, not a trainer letter
+
 TEST(HeroItemsTest, AHeroTakesEveryClassQuestButTheDeathKnights)
 {
     for (Classes playerClass : ALL_CLASSES)
     {
         bool const expected = playerClass != CLASS_DEATH_KNIGHT;
-        EXPECT_EQ(Hero::HeroSatisfiesQuestClass(Mask(playerClass), Hero::QuestHold::None), expected)
-            << int(playerClass);
+        EXPECT_EQ(Hero::HeroSatisfiesQuestClass(Mask(playerClass), SOME_QUEST), expected) << int(playerClass);
     }
 
-    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(0, Hero::QuestHold::None));
-    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(1503, Hero::QuestHold::None));    // every class but the DK
-    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(35, Hero::QuestHold::None));      // Warrior, Paladin, DK
+    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(0, SOME_QUEST));
+    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(1503, SOME_QUEST));    // every class but the DK
+    EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(35, SOME_QUEST));      // Warrior, Paladin, DK
 }
 
-TEST(HeroItemsTest, HeldQuestsStayRefused)
+TEST(HeroItemsTest, TrainerLettersStayRefused)
 {
-    for (Hero::QuestHold hold : { Hero::QuestHold::ClassSpell, Hero::QuestHold::TrainerLetter })
+    for (uint32 questId : { 3100u, 9676u })
     {
-        EXPECT_FALSE(Hero::HeroSatisfiesQuestClass(Mask(CLASS_WARLOCK), hold));
-        EXPECT_FALSE(Hero::HeroSatisfiesQuestClass(1503, hold));
-        // A quest open to every class is never class-held.
-        EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(0, hold));
+        EXPECT_FALSE(Hero::HeroSatisfiesQuestClass(Mask(CLASS_WARRIOR), questId)) << questId;
+        EXPECT_FALSE(Hero::HeroSatisfiesQuestClass(1503, questId)) << questId;
+        // A quest open to every class is never refused.
+        EXPECT_TRUE(Hero::HeroSatisfiesQuestClass(0, questId)) << questId;
     }
 }
 
@@ -115,58 +115,71 @@ TEST(HeroItemsTest, TrainerLettersAreSortedAndKnown)
     for (uint32 questId : { 3100u, 3105u, 3120u, 8328u, 9289u, 9676u })    // Simple Letter ... Paladin Training
         EXPECT_TRUE(Hero::IsTrainerLetterQuest(questId)) << questId;
 
-    for (uint32 questId : { 1598u, 1599u, 8344u, 3111u, 783u })   // the imp quests (decision 60), unused, A Threat Within
+    // The imp quests (class spell quests, ruling 60A), an unused id, A Threat Within
+    for (uint32 questId : { 1598u, 1599u, 8344u, 3111u, 783u })
         EXPECT_FALSE(Hero::IsTrainerLetterQuest(questId)) << questId;
 }
 
-std::vector<uint32> Chains(std::vector<Hero::ClassQuestLink> const& links)
+// ---- quest reward spells (ruling 60A) ----
+
+// Selector abilities from the live hero_ability table, as the plan's lookup sees them.
+bool Listed(uint32 spellId)
 {
-    return Hero::FindClassSpellChains(links);
+    switch (spellId)
+    {
+        case 71:    // Defensive Stance
+        case 7386:  // Sunder Armor
+        case 355:   // Taunt
+        case 2458:  // Berserker Stance
+        case 688:   // Summon Imp
+            return true;
+        default:
+            return false;
+    }
 }
 
-TEST(HeroItemsTest, AClassSpellQuestHoldsItsChain)
+Hero::QuestRewardTeaching Plan(std::vector<uint32> const& taught)
 {
-    // The warlock Voidwalker chain (live data): 1685 Gakin's Summons -> 1688 Surena Caledon -> 1689 The Binding
-    // (teaches Summon Voidwalker), linked by RewardNextQuest, and 1689 names 1688 as its PrevQuestID.
-    std::vector<Hero::ClassQuestLink> links = {
-        { 1685, 256, false, 0, 0, 1688 },
-        { 1688, 256, false, 0, 0, 1689 },
-        { 1689, 256, true, 1688, 0, 0 },
-        { 9999, 256, false, 0, 0, 0 },  // an unrelated warlock quest
-    };
-    EXPECT_EQ(Chains(links), (std::vector<uint32>{ 1685, 1688, 1689 }));
+    return Hero::PlanQuestRewardTeaching(std::span<uint32 const>(taught), Listed);
 }
 
-TEST(HeroItemsTest, APrevQuestLinkHoldsTheQuestBefore)
+TEST(HeroItemsTest, ARewardOfListedAbilitiesTeachesNothing)
 {
-    // Only the later quest names the earlier one (PrevQuestID). Live data: 6001 Body and Heart (teaches Bear Form)
-    // names 5931 Back to Darnassus.
-    std::vector<Hero::ClassQuestLink> links = {
-        { 5931, 1024, false, 0, 0, 0 },
-        { 6001, 1024, true, 5931, 0, 0 },
-    };
-    EXPECT_EQ(Chains(links), (std::vector<uint32>{ 5931, 6001 }));
+    // 8121 Defensive Stance, Sunder Armor and Taunt (Veteran Uzzek, quest 1505 and its twins): all on the selector.
+    Hero::QuestRewardTeaching plan = Plan({ 71, 7386, 355 });
+    EXPECT_FALSE(plan.castWhole);
+    EXPECT_TRUE(plan.learn.empty());
+
+    // 7763 Summon Imp (The Stolen Tome).
+    plan = Plan({ 688 });
+    EXPECT_FALSE(plan.castWhole);
+    EXPECT_TRUE(plan.learn.empty());
 }
 
-TEST(HeroItemsTest, ChainsDontCrossClasses)
+TEST(HeroItemsTest, AMixedRewardTeachesTheUnlistedSpellAlone)
 {
-    // A quest of another class that leads into a held quest stays open.
-    std::vector<Hero::ClassQuestLink> links = {
-        { 100, 1, false, 0, 200, 0 },   // warrior quest pointing at a warlock quest
-        { 200, 256, true, 0, 0, 0 },
-        { 300, 257, false, 0, 200, 0 }, // warrior or warlock: shares the warlock bit
-    };
-    EXPECT_EQ(Chains(links), (std::vector<uint32>{ 200, 300 }));
+    // No live reward mixes the two (the server's 8616 Path of the Berserker teaches Berserker Stance alone; the stock
+    // one also taught Intercept 20252, which the selector doesn't list). The Hero learns only the unlisted spell.
+    Hero::QuestRewardTeaching plan = Plan({ 2458, 20252 });
+    EXPECT_FALSE(plan.castWhole);
+    EXPECT_EQ(plan.learn, (std::vector<uint32>{ 20252 }));
+
+    plan = Plan({ 2458 });  // 8616 as the server has it
+    EXPECT_FALSE(plan.castWhole);
+    EXPECT_TRUE(plan.learn.empty());
 }
 
-TEST(HeroItemsTest, NothingTeachesNothingHeld)
+TEST(HeroItemsTest, ARewardWithNoListedSpellIsCastWhole)
 {
-    std::vector<Hero::ClassQuestLink> links = {
-        { 1, 4, false, 0, 2, 0 },
-        { 2, 4, false, 1, 0, 0 },
-    };
-    EXPECT_TRUE(Chains(links).empty());
-    EXPECT_TRUE(Chains({}).empty());
+    // 13820 Summon Warhorse (the paladin mount quest): the mount 13819 and Apprentice Riding 33388, as for any class.
+    Hero::QuestRewardTeaching plan = Plan({ 13819, 33388 });
+    EXPECT_TRUE(plan.castWhole);
+    EXPECT_TRUE(plan.learn.empty());
+
+    // A reward spell that teaches nothing (a buff or an item) is cast whole too.
+    plan = Plan({});
+    EXPECT_TRUE(plan.castWhole);
+    EXPECT_TRUE(plan.learn.empty());
 }
 
 }
