@@ -18,8 +18,8 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
-#include "Player.h"
 #include "Log.h"
+#include "Player.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "WorldPacket.h"
@@ -113,7 +113,7 @@ namespace Hero
             if (hero->HasAura(spellId))
                 return true;
 
-        return hero->HasSpell(SPELL_LIVING_EARTH);
+        return false;
     }
 
     Classes ArchetypeClass(Player const* hero)
@@ -140,6 +140,30 @@ namespace Hero
                 return healerClass;
 
         return StandInClass(unit);
+    }
+
+    uint8 HealingTranceClass(Unit const* unit, SpellInfo const* procSpell)
+    {
+        if (!IsHero(unit))
+            return unit ? unit->getClass() : 0;
+
+        if (!procSpell)
+            return CLASS_NONE;
+
+        switch (procSpell->SpellFamilyName)
+        {
+            case SPELLFAMILY_DRUID:   return CLASS_DRUID;
+            case SPELLFAMILY_PALADIN: return CLASS_PALADIN;
+            case SPELLFAMILY_PRIEST:  return CLASS_PRIEST;
+            case SPELLFAMILY_SHAMAN:  return CLASS_SHAMAN;
+            default:                  return CLASS_NONE;
+        }
+    }
+
+    bool IsCalledAsClass(Unit const* unit, uint8 classId)
+    {
+        return IsHero(unit) && classId != CLASS_DEATH_KNIGHT && !IsHeroClass(classId) &&
+            unit->IsClass(Classes(classId), CLASS_CONTEXT_ABILITY);
     }
 
     bool IsMeleeNow(Player const* hero)

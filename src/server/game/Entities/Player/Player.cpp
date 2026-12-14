@@ -16483,7 +16483,7 @@ bool Player::HasMeleeSpec()
 {
     // Custom: Classless Hero (decision 34A)
     if (Hero::IsHero(this))
-        return Hero::IsMeleeNow(this);
+        return !Hero::IsTankNow(this) && Hero::IsMeleeNow(this);
 
     switch (GetSpec(GetActiveSpec()))
     {

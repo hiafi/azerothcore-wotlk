@@ -2343,7 +2343,7 @@ namespace Hunter
         // §10.4 / S2b B8, Rapid Killing's execute clause. Unit::CalculateSpellDamageTaken calls this for every direct
         // spell hit in the world, before armor and crit, so the cheapest checks come first and nothing allocates.
         // Shots only: a pet's hit has the pet as attacker (not a Player) and periodic ticks never reach the hook.
-        if (damage <= 0 || !target || !attacker || !attacker->IsPlayer() || !IsHunterActor(attacker))
+        if (damage <= 0 || !target || !attacker || !IsHunterActor(attacker))
             return;
 
         if (!spellInfo || !IsHunterShot(spellInfo))

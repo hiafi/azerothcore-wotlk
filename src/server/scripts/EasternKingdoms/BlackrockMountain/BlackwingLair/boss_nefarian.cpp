@@ -208,15 +208,6 @@ std::unordered_map<uint32, uint32> spawnerSpells =
     { NPC_RED_SPAWNER,    SPELL_SPAWN_RED_DRAKONID }
 };
 
-// Custom: a Classless Hero (HC5 decision 37B) is called as every class whose kit it knows (IsClass ABILITY): Warrior
-// outside Bear Form, never Mage or Warlock (no kit answer), never Death Knight (every Hero answers that pair: it is the
-// rune switch), and never its own class id.
-static bool IsHeroCalledAs(Unit const* unit, uint8 calledClass)
-{
-    return Hero::IsHero(unit) && calledClass != CLASS_DEATH_KNIGHT && !Hero::IsHeroClass(calledClass) &&
-        unit->IsClass(Classes(calledClass), CLASS_CONTEXT_ABILITY);
-}
-
 struct ClassCallSelector : public Acore::unary_function<Unit*, bool>
 {
     ClassCallSelector(Unit const* unit, uint8 targetClass) : _me(unit), _targetClass(targetClass) { }
@@ -226,7 +217,8 @@ struct ClassCallSelector : public Acore::unary_function<Unit*, bool>
         if (!_me || !target || !target->IsPlayer())
             return false;
 
-        if (target->getClass() != _targetClass && !IsHeroCalledAs(target, _targetClass)) // Custom: Classless Hero
+        // Custom: Classless Hero (decision 37B)
+        if (target->getClass() != _targetClass && !Hero::IsCalledAsClass(target, _targetClass))
             return false;
 
         return true;
@@ -652,15 +644,20 @@ struct boss_nefarian : public BossAI
                             if (Unit* victim = ref->GetVictim())
                             {
                                 // Custom: a Classless Hero joins the pool as every class it can be called as
-                                if (Hero::IsHero(victim))
-                                {
-                                    for (uint8 calledClass = CLASS_WARRIOR; calledClass < MAX_CLASSES; ++calledClass)
-                                        if (IsHeroCalledAs(victim, calledClass))
-                                            classesPresent.insert(calledClass);
-                                }
-                                else if (victim->IsPlayer())
+                                for (uint8 calledClass = CLASS_WARRIOR; calledClass < MAX_CLASSES; ++calledClass)
+                                    if (Hero::IsCalledAsClass(victim, calledClass))
+                                        classesPresent.insert(calledClass);
+
+                                if (victim->IsPlayer() && !Hero::IsHero(victim))
                                     classesPresent.insert(victim->getClass());
                             }
+
+                    // Custom: a pool with no callable class (only Heroes with no kit) has nothing to pick
+                    if (classesPresent.empty())
+                    {
+                        events.ScheduleEvent(EVENT_CLASSCALL, 30s, 35s);
+                        break;
+                    }
 
                     uint8 targetClass = Acore::Containers::SelectRandomContainerElement(classesPresent);
 
@@ -968,7 +965,7 @@ class spell_class_call_handler : public SpellScript
                 auto it = classCallSpells.find(spellInfo->Id);
                 if (it != classCallSpells.end()) // should never happen but only to be sure.
                     return target->ToPlayer()->getClass() != it->second &&
-                        !IsHeroCalledAs(player, it->second); // Custom: Classless Hero
+                        !Hero::IsCalledAsClass(player, it->second); // Custom: Classless Hero
 
                 return false;
             });

@@ -36,28 +36,6 @@
  * Scriptnames of files in this file should be prefixed with "spell_item_".
  */
 
-// Custom: the Classless Hero (class 10) has no row in the class-keyed item procs below (HC5 decisions 35A, 36A).
-// Stat tables use its stand-in class (Hero::StandInClass); healing trances follow the family of the heal that procced
-// them (a trance only discounts its own family's spells), and any other spell gets CLASS_NONE, no trance.
-static uint8 GetHealingTranceClass(Unit const* unit, ProcEventInfo const& eventInfo)
-{
-    if (!Hero::IsHero(unit))
-        return unit->getClass();
-
-    SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-    if (!spellInfo)
-        return CLASS_NONE;
-
-    switch (spellInfo->SpellFamilyName)
-    {
-        case SPELLFAMILY_DRUID:   return CLASS_DRUID;
-        case SPELLFAMILY_PALADIN: return CLASS_PALADIN;
-        case SPELLFAMILY_PRIEST:  return CLASS_PRIEST;
-        case SPELLFAMILY_SHAMAN:  return CLASS_SHAMAN;
-        default:                  return CLASS_NONE;
-    }
-}
-
 enum MassiveSeaforiumCharge
 {
     ITEM_MASSIVE_SEAFORIUM_CHARGE = 39213,
@@ -1476,7 +1454,7 @@ class spell_item_healing_trance : public AuraScript
 
             if (itemSpell == SPELL_HEALING_DISCOUNT)
             {
-                switch (GetHealingTranceClass(unitTarget, eventInfo)) // Custom: Classless Hero
+                switch (Hero::HealingTranceClass(unitTarget, eventInfo.GetSpellInfo())) // Custom: Classless Hero
                 {
                 case CLASS_DRUID:
                     spellId = SPELL_DRUID_EYE_OF_GRUUL_HEALING_TRANCE;
@@ -4732,7 +4710,7 @@ class spell_item_soul_preserver : public AuraScript
 
         Unit* caster = eventInfo.GetActor();
 
-        switch (GetHealingTranceClass(caster, eventInfo)) // Custom: Classless Hero
+        switch (Hero::HealingTranceClass(caster, eventInfo.GetSpellInfo())) // Custom: Classless Hero
         {
             case CLASS_DRUID:
                 caster->CastSpell(caster, SPELL_SOUL_PRESERVER_DRUID, true, nullptr, aurEff);

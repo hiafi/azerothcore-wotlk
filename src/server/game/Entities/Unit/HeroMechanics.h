@@ -25,6 +25,7 @@
 #include <span>
 
 class Player;
+class SpellInfo;
 class Unit;
 
 /*
@@ -255,20 +256,22 @@ namespace Hero
 
     // ---- HC5: the Hero's role and stand-in class (decisions 34A, 35A) ----
 
-    // Decision 34A: a Hero has no talent spec (GetSpec is 0 until H1), so its role is read from what it is doing now.
-    // It tanks while one of these is up (the auras the stock tank builds key on; humans already opt in to rogue
-    // tanking with Enforcer Stance), or when it knows Living Earth (the shaman tank build's marker). Bear Form is form
-    // 8 on this server; Bestial Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura.
+    // Decision 34A: a Hero has no talent spec (GetSpec is 0 until H1), so its role is read from what it is doing now:
+    // it tanks while one of this server's tank auras is up (docs/Systems.md section 2; the same list as Honor Among
+    // Thieves' tank skip in RogueMechanics.cpp, plus Enforcer Stance). Bear Form is form 8 on this server; Bestial
+    // Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura.
     enum HeroRoleSpells : uint32
     {
         SPELL_DEFENSIVE_STANCE      = 71,
         SPELL_BLOOD_PRESENCE        = 48266,
+        SPELL_DARK_APOTHEOSIS       = 200835,   // the warlock tank form
+        SPELL_ROCKBITER_TANK        = 202200,   // the tank child aura of the Rockbiter Weapon imbue
         SPELL_ENFORCER_STANCE       = 203720,
-        SPELL_LIVING_EARTH          = 202361,
     };
 
     inline constexpr uint32 TANK_AURAS[] = { SPELL_DEFENSIVE_STANCE, SPELL_BEAR_FORM, SPELL_DIRE_BEAR_FORM,
-        SPELL_RIGHTEOUS_FURY, SPELL_BLOOD_PRESENCE, SPELL_ENFORCER_STANCE };
+        SPELL_RIGHTEOUS_FURY, SPELL_BLOOD_PRESENCE, SPELL_DARK_APOTHEOSIS, SPELL_ROCKBITER_TANK,
+        SPELL_ENFORCER_STANCE };
 
     // Decision 35A: the stock class a Hero stands in for where content keys on a class (stat flasks and trinkets,
     // boss copies of a player's kit). Its highest total primary stat: Strength = Warrior, Agility = Rogue,
@@ -281,7 +284,8 @@ namespace Hero
         return agility >= intellect ? CLASS_ROGUE : CLASS_MAGE;
     }
 
-    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one.
+    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one. The damage-dealer
+    // reads (Player::HasMeleeSpec, HasCasterSpec) leave a tanking Hero out, as they do a stock tank.
     constexpr bool IsMeleeRole(bool tank, ShapeshiftForm form, Classes archetype)
     {
         return tank || IsDruidFeralForm(form) || archetype == CLASS_WARRIOR || archetype == CLASS_ROGUE;
@@ -300,6 +304,16 @@ namespace Hero
     // 6-piece; decision 36A): for a Hero, the first healer kit it knows (Druid, Paladin, Priest, Shaman), else its
     // StandInClass; for anyone else its own class.
     uint8 HealerProcClass(Unit const* unit);
+
+    // The healing trance class of the Eye of Gruul and Soul Preserver procs (decision 36A): for a Hero, the class of
+    // the procced heal's spell family (a trance only discounts its own family's spells), else CLASS_NONE; for anyone
+    // else its own class.
+    uint8 HealingTranceClass(Unit const* unit, SpellInfo const* procSpell);
+
+    // Nefarian's class calls (decision 37B): a Hero is called as each class whose kit it knows (the ABILITY answer),
+    // never as a Death Knight (every Hero answers that pair: it is the rune switch), Mage or Warlock (no kit answer),
+    // or its own class id. False for anyone but a Hero.
+    bool IsCalledAsClass(Unit const* unit, uint8 classId);
 
     // Decision 33B: a Hero's energy reaches its own client about five times a second while energy is not its display
     // power. The server regenerates energy every update but only sends it on the 2 s regen tick (Player::Regenerate);
