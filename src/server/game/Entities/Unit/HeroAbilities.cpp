@@ -17,6 +17,7 @@
 
 #include "HeroAbilities.h"
 #include "Chat.h"
+#include "DBCStores.h"
 #include "DeathKnightMechanics.h"
 #include "HeroMechanics.h"
 #include "HunterMechanics.h"
@@ -49,6 +50,12 @@ namespace Hero::Abilities
             if (!player->HasSpell(required))
                 context.requirementsMet = false;
 
+        // And the trainer's ReqAbility, which spell_required does not hold (Greater Blessing of Might needs Blessing
+        // of Might), folded into hero_ability by write_class_advancement.py.
+        Ability const* ability = Find(spellId);
+        if (ability && ability->reqSpell && !player->HasSpell(ability->reqSpell))
+            context.requirementsMet = false;
+
         return context;
     }
 
@@ -66,23 +73,44 @@ namespace Hero::Abilities
         if (!Hero::IsHero(player))
             return;
 
-        // The class lines the Hero holds an ability of. A talent ability counts: it sorts onto the same tab.
-        bool holds[12] = {};
-        for (Ability const& ability : GetTable())
-            if (ability.classId < 12 && !holds[ability.classId] && player->HasSpell(ability.spell))
-                holds[ability.classId] = true;
+        // No table (the startup load found no rows): do nothing. An empty table must never read as "the Hero knows
+        // nothing", which would drop every line and, with it, every class spell.
+        bool const tableLoaded = !GetTable().empty();
+        if (!tableLoaded)
+            return;
 
         for (uint8 classId = 1; classId <= 11; ++classId)
         {
             if (!HasLine(classId))
                 continue;
 
+            // "Holds" is decided from the line's own SkillLineAbility rows against the spell map in every spec: that
+            // is exactly what dropping the skill removes spells from (Player::SetSkill), so a drop loses nothing, and
+            // it does not depend on the hero_ability table agreeing with the rows.
             uint32 const line = SkillLineForClass(classId);
-            bool const has = player->HasSkill(line);
-            if (holds[classId] && !has)
-                player->LearnDefaultSkill(line, 0);
-            else if (!holds[classId] && has)
-                player->SetSkill(line, 0, 0, 0);   // also forgets any spell left on the line (none is known)
+            bool holdsSpell = false;
+            for (SkillLineAbilityEntry const* pAbility : GetSkillLineAbilitiesBySkillLine(line))
+            {
+                auto itr = player->GetSpellMap().find(pAbility->Spell);
+                if (itr != player->GetSpellMap().end() &&
+                    IsKnownInAnySpec(itr->second->State == PLAYERSPELL_REMOVED, itr->second->specMask))
+                {
+                    holdsSpell = true;
+                    break;
+                }
+            }
+
+            switch (DecideLineAction(tableLoaded, player->HasSkill(line), holdsSpell))
+            {
+                case LineAction::Grant:
+                    player->LearnDefaultSkill(line, 0);
+                    break;
+                case LineAction::Drop:
+                    player->SetSkill(line, 0, 0, 0);
+                    break;
+                case LineAction::Keep:
+                    break;
+            }
         }
 
         RefreshMechanics(player);
@@ -128,20 +156,29 @@ namespace Hero::Abilities
         if (result != Result::Ok)
             return result;
 
-        // removeSpell only takes a talent's dependents along, so the abilities that require this one (spell_required)
-        // go with it: a spell that needs a spell the Hero no longer has would be dead in the book.
-        std::vector<uint32> remove = { spellId };
-        for (std::size_t i = 0; i < remove.size(); ++i)
+        // removeSpell only takes a talent's dependents along, so the abilities that need this one (spell_required, or
+        // the trainer's ReqAbility in hero_ability) go with it: a spell that needs a spell the Hero no longer has
+        // would be dead in the book.
+        std::vector<uint32> remove = UnlearnClosure(spellId, [player](uint32 spell)
         {
-            auto [begin, end] = sSpellMgr->GetSpellsRequiringSpellBounds(remove[i]);
-            for (auto itr = begin; itr != end; ++itr)
+            std::vector<uint32> dependents;
+            auto addIfKnownAbility = [&](uint32 id)
             {
-                Ability const* dependent = Find(itr->second);
-                if (dependent && dependent->kind != Kind::Talent && player->HasSpell(dependent->spell) &&
-                    std::find(remove.begin(), remove.end(), dependent->spell) == remove.end())
-                    remove.push_back(dependent->spell);
-            }
-        }
+                Ability const* dependent = Find(id);
+                if (dependent && dependent->kind != Kind::Talent && player->HasSpell(id))
+                    dependents.push_back(id);
+            };
+
+            auto [begin, end] = sSpellMgr->GetSpellsRequiringSpellBounds(spell);
+            for (auto itr = begin; itr != end; ++itr)
+                addIfKnownAbility(itr->second);
+
+            for (Ability const& other : GetTable())
+                if (other.reqSpell == spell)
+                    addIfKnownAbility(other.spell);
+
+            return dependents;
+        });
 
         for (uint32 id : remove)
             player->removeSpell(id, SPEC_MASK_ALL, false);

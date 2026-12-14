@@ -19,9 +19,10 @@
 #define __HEROABILITIES_H
 
 #include "Define.h"
+#include <algorithm>
 #include <cstddef>
 #include <span>
-#include <unordered_map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -62,6 +63,7 @@ namespace Hero::Abilities
         Kind kind = Kind::Trainer;
         uint32 raceMask = 0;    // races that may learn it, 0 = any
         uint32 skillLine = 0;   // the Hero skill line the spell sorts onto
+        uint32 reqSpell = 0;    // the ability a Hero must know first (the trainer's ReqAbility), 0 = none
     };
 
     // The Hero skill line of a stock class (SkillLine.dbc rows 1001-1011, skipping 1010).
@@ -97,6 +99,13 @@ namespace Hero::Abilities
         Refused,        // the learn went through the rules but a script or the spell system refused it
         Requires,       // the spell needs another spell the Hero lacks (spell_required: Claw needs Cat Form)
     };
+
+    // The CABL AR codes are these values (custom_hero_abilities.cpp, the future ability window): never renumber.
+    static_assert(uint8(Result::Ok) == 0 && uint8(Result::NotHero) == 1 && uint8(Result::Unknown) == 2 &&
+                  uint8(Result::TalentOnly) == 3 && uint8(Result::Race) == 4 && uint8(Result::Level) == 5 &&
+                  uint8(Result::Combat) == 6 && uint8(Result::AlreadyKnown) == 7 && uint8(Result::NotKnown) == 8 &&
+                  uint8(Result::SystemSpell) == 9 && uint8(Result::Refused) == 10 && uint8(Result::Requires) == 11,
+                  "the CABL AR codes are the Result values");
 
     // What the rules read about the player. `known` is whether the Hero has the spell.
     struct Context
@@ -191,47 +200,89 @@ namespace Hero::Abilities
         return "unknown";
     }
 
+    // ---- the class line rules (SyncLines) ----
+
+    // Whether a spell-map entry counts as known for the line rules: not removed, in any spec. `Player::SetSkill`
+    // removing a skill removes the spells on the line from EVERY spec, so "does the Hero hold a spell on this line" must
+    // read every spec too (a talent spell known only in the second spec still keeps the line).
+    constexpr bool IsKnownInAnySpec(bool removed, uint8 specMask)
+    {
+        return !removed && specMask != 0;
+    }
+
+    enum class LineAction : uint8 { Keep, Grant, Drop };
+
+    // What SyncLines does with one Hero line. An empty table (the startup load found no rows) keeps every line: it must
+    // never read as "the Hero knows nothing" and drop them all. `holdsSpell` is from the line's own SkillLineAbility
+    // rows against the spell map, the same data a drop removes spells from.
+    constexpr LineAction DecideLineAction(bool tableLoaded, bool hasLine, bool holdsSpell)
+    {
+        if (!tableLoaded)
+            return LineAction::Keep;
+
+        if (holdsSpell && !hasLine)
+            return LineAction::Grant;
+
+        if (!holdsSpell && hasLine)
+            return LineAction::Drop;
+
+        return LineAction::Keep;
+    }
+
+    // ---- unlearn closure ----
+
+    // `root` and everything that needs it, transitively, once each, root first. `dependents(spell)` returns the table
+    // abilities to take along with `spell` that the Hero knows (a vector of spell ids).
+    template <typename DependentsOf>
+    std::vector<uint32> UnlearnClosure(uint32 root, DependentsOf&& dependents)
+    {
+        std::vector<uint32> closure = { root };
+        for (std::size_t i = 0; i < closure.size(); ++i)
+            for (uint32 dependent : dependents(closure[i]))
+                if (std::find(closure.begin(), closure.end(), dependent) == closure.end())
+                    closure.push_back(dependent);
+
+        return closure;
+    }
+
+    // ---- CABL KN chunks ----
+
+    // The known-spell list as comma lists, each short enough for one KN message body ("KN;99/99;" is 9 bytes, so a chunk
+    // is at most maxBody - 9 bytes). Always at least one chunk (an empty one for an empty list).
+    inline std::vector<std::string> SplitKnown(std::span<uint32 const> spells, std::size_t maxBody)
+    {
+        std::size_t constexpr header = 9;
+        std::vector<std::string> chunks;
+        std::string current;
+        for (uint32 spell : spells)
+        {
+            std::string entry = std::to_string(spell);
+            if (!current.empty() && current.size() + 1 + entry.size() + header > maxBody)
+            {
+                chunks.push_back(std::move(current));
+                current.clear();
+            }
+
+            if (!current.empty())
+                current += ',';
+
+            current += entry;
+        }
+
+        chunks.push_back(std::move(current));
+        return chunks;
+    }
+
     // ---- the table (hero_ability, loaded at startup by custom_hero_abilities.cpp) ----
 
-    namespace Detail
-    {
-        struct TableStorage
-        {
-            std::vector<Ability> abilities;
-            std::unordered_map<uint32, std::size_t> bySpell;
-        };
-
-        inline TableStorage& Storage()
-        {
-            static TableStorage storage;
-            return storage;
-        }
-    }
-
     // Replaces the table. Rows are kept in the order given (the loader sorts them by class, then level, then id). A
-    // spell listed twice keeps its first row.
-    inline void SetTable(std::vector<Ability> abilities)
-    {
-        Detail::TableStorage& storage = Detail::Storage();
-        storage.abilities = std::move(abilities);
-        storage.bySpell.clear();
-        storage.bySpell.reserve(storage.abilities.size());
-        for (std::size_t i = 0; i < storage.abilities.size(); ++i)
-            storage.bySpell.emplace(storage.abilities[i].spell, i);
-    }
+    // spell listed twice keeps its first row. Defined in HeroAbilityTable.cpp (one copy, whatever the script linkage).
+    void SetTable(std::vector<Ability> abilities);
 
-    inline std::span<Ability const> GetTable()
-    {
-        return Detail::Storage().abilities;
-    }
+    std::span<Ability const> GetTable();
 
     // nullptr when the spell is not an ability.
-    inline Ability const* Find(uint32 spellId)
-    {
-        Detail::TableStorage const& storage = Detail::Storage();
-        auto itr = storage.bySpell.find(spellId);
-        return itr != storage.bySpell.end() ? &storage.abilities[itr->second] : nullptr;
-    }
+    Ability const* Find(uint32 spellId);
 
     // ---- the Player side (the callers have not checked IsHero; every function does) ----
 

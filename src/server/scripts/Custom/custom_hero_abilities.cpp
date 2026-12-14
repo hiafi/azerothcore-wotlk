@@ -102,31 +102,13 @@ namespace
     // the client can tell an empty book from a missing answer.
     void SendKnown(Player* player)
     {
-        std::vector<std::string> parts;
-        std::string current;
+        std::vector<uint32> known;
         if (Hero::IsHero(player))
-        {
             for (Ability const& ability : GetTable())
-            {
-                if (!player->HasSpell(ability.spell))
-                    continue;
+                if (player->HasSpell(ability.spell))
+                    known.push_back(ability.spell);
 
-                std::string entry = std::to_string(ability.spell);
-                // "KN;99/99;" is 9 bytes.
-                if (!current.empty() && current.size() + 1 + entry.size() + 9 > MaxBodySize)
-                {
-                    parts.push_back(std::move(current));
-                    current.clear();
-                }
-
-                if (!current.empty())
-                    current += ',';
-
-                current += entry;
-            }
-        }
-
-        parts.push_back(std::move(current));
+        std::vector<std::string> parts = SplitKnown(known, MaxBodySize);
         for (std::size_t i = 0; i < parts.size(); ++i)
             SendAbilityMessage(player, Acore::StringFormat("KN;{}/{};{}", i + 1, parts.size(), parts[i]));
     }
@@ -243,7 +225,7 @@ public:
 
     void OnStartup() override
     {
-        QueryResult result = WorldDatabase.Query("SELECT `spell`, `class`, `level`, `kind`, `race_mask`, `skill_line` "
+        QueryResult result = WorldDatabase.Query("SELECT `spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, `skill_line` "
             "FROM `hero_ability` ORDER BY `class`, `level`, `spell`");
         std::vector<Ability> abilities;
         if (result)
@@ -257,7 +239,8 @@ public:
                 ability.level = fields[2].Get<uint8>();
                 uint8 const kind = fields[3].Get<uint8>();
                 ability.raceMask = fields[4].Get<uint32>();
-                ability.skillLine = fields[5].Get<uint32>();
+                ability.reqSpell = fields[5].Get<uint32>();
+                ability.skillLine = fields[6].Get<uint16>();
 
                 if (!sSpellMgr->GetSpellInfo(ability.spell))
                 {
@@ -278,6 +261,10 @@ public:
                 abilities.push_back(ability);
             } while (result->NextRow());
         }
+
+        if (abilities.empty())
+            LOG_ERROR("sql.sql", "hero_ability is empty: the Hero ability selector and the Hero class line sync are off "
+                "(a Hero's lines are left as they are)");
 
         LOG_INFO("server.loading", ">> Loaded {} Hero abilities", abilities.size());
         SetTable(std::move(abilities));
@@ -406,6 +393,14 @@ public:
             handler->PSendSysMessage("{} is not a Hero.", target->GetName());
             return true;
         }
+
+        // `.hero ability list 8` is the known abilities of class 8: a lone number is the class.
+        if (mode && !classId)
+            if (Optional<uint32> number = Acore::StringTo<uint32>(*mode))
+            {
+                classId = number;
+                mode = std::nullopt;
+            }
 
         std::string_view const which = mode ? *mode : "known";
         if (which != "known" && which != "available" && which != "all")

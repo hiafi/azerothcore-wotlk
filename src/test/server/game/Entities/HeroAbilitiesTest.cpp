@@ -238,6 +238,106 @@ TEST(HeroAbilitiesTest, EveryResultHasADistinctToken)
     EXPECT_EQ(tokens.size(), 12u);
 }
 
+TEST(HeroAbilitiesTest, ASpellKnownInAnySpecKeepsItsLine)
+{
+    // Dual spec: a talent spell known only in spec 2 (specMask 2) must keep the class line, or dropping the skill
+    // (Player::SetSkill removes the line's spells from every spec) would delete it.
+    EXPECT_TRUE(IsKnownInAnySpec(false, 1));
+    EXPECT_TRUE(IsKnownInAnySpec(false, 2));
+    EXPECT_TRUE(IsKnownInAnySpec(false, 3));
+    EXPECT_FALSE(IsKnownInAnySpec(false, 0));
+    EXPECT_FALSE(IsKnownInAnySpec(true, 3));
+}
+
+TEST(HeroAbilitiesTest, TheLineFollowsTheSpellsOnIt)
+{
+    EXPECT_EQ(DecideLineAction(true, false, true), LineAction::Grant);
+    EXPECT_EQ(DecideLineAction(true, true, true), LineAction::Keep);
+    EXPECT_EQ(DecideLineAction(true, true, false), LineAction::Drop);
+    EXPECT_EQ(DecideLineAction(true, false, false), LineAction::Keep);
+}
+
+TEST(HeroAbilitiesTest, AnEmptyTableNeverDropsALine)
+{
+    // The startup load found no rows: every Hero would read as knowing nothing.
+    EXPECT_EQ(DecideLineAction(false, true, false), LineAction::Keep);
+    EXPECT_EQ(DecideLineAction(false, false, true), LineAction::Keep);
+    EXPECT_EQ(DecideLineAction(false, true, true), LineAction::Keep);
+}
+
+TEST(HeroAbilitiesTest, UnlearnTakesTheDependentsAlongOnce)
+{
+    // Cat Form 768 <- Rip 1079, Rake 1822; Rake <- Rip (a dependent of a dependent, reached twice).
+    auto dependents = [](uint32 spell) -> std::vector<uint32>
+    {
+        switch (spell)
+        {
+            case 768:  return { 1079, 1822 };
+            case 1822: return { 1079 };
+            default:   return {};
+        }
+    };
+
+    EXPECT_EQ(UnlearnClosure(768, dependents), (std::vector<uint32>{ 768, 1079, 1822 }));
+    EXPECT_EQ(UnlearnClosure(1822, dependents), (std::vector<uint32>{ 1822, 1079 }));
+    EXPECT_EQ(UnlearnClosure(1079, dependents), (std::vector<uint32>{ 1079 }));
+}
+
+TEST(HeroAbilitiesTest, UnlearnClosureSurvivesACycle)
+{
+    auto dependents = [](uint32 spell) -> std::vector<uint32> { return { spell == 1 ? 2u : 1u }; };
+    EXPECT_EQ(UnlearnClosure(1, dependents), (std::vector<uint32>{ 1, 2 }));
+}
+
+TEST(HeroAbilitiesTest, TheKnownListSplitsIntoShortMessages)
+{
+    std::vector<uint32> spells;
+    for (uint32 i = 0; i < 300; ++i)
+        spells.push_back(100000 + i);   // 6 digits each
+
+    std::size_t constexpr maxBody = 240;
+    std::vector<std::string> chunks = SplitKnown(spells, maxBody);
+    ASSERT_GT(chunks.size(), 1u);
+    std::string joined;
+    for (std::string const& chunk : chunks)
+    {
+        EXPECT_FALSE(chunk.empty());
+        EXPECT_LE(chunk.size() + 9, maxBody);   // "KN;nn/nn;" in front
+        joined += (joined.empty() ? "" : ",") + chunk;
+    }
+
+    // Nothing lost, nothing doubled, order kept.
+    std::string expected;
+    for (uint32 spell : spells)
+        expected += (expected.empty() ? "" : ",") + std::to_string(spell);
+
+    EXPECT_EQ(joined, expected);
+}
+
+TEST(HeroAbilitiesTest, AnEmptyKnownListIsOneEmptyChunk)
+{
+    std::vector<std::string> chunks = SplitKnown({}, 240);
+    ASSERT_EQ(chunks.size(), 1u);
+    EXPECT_TRUE(chunks[0].empty());
+}
+
+TEST(HeroAbilitiesTest, TheProtocolCodesAreThePinnedResultNumbers)
+{
+    // The CABL AR codes (custom_hero_abilities.cpp) are these numbers; the future window reads them.
+    EXPECT_EQ(int(Result::Ok), 0);
+    EXPECT_EQ(int(Result::NotHero), 1);
+    EXPECT_EQ(int(Result::Unknown), 2);
+    EXPECT_EQ(int(Result::TalentOnly), 3);
+    EXPECT_EQ(int(Result::Race), 4);
+    EXPECT_EQ(int(Result::Level), 5);
+    EXPECT_EQ(int(Result::Combat), 6);
+    EXPECT_EQ(int(Result::AlreadyKnown), 7);
+    EXPECT_EQ(int(Result::NotKnown), 8);
+    EXPECT_EQ(int(Result::SystemSpell), 9);
+    EXPECT_EQ(int(Result::Refused), 10);
+    EXPECT_EQ(int(Result::Requires), 11);
+}
+
 TEST(HeroAbilitiesTest, TheTableFindsAbilitiesBySpell)
 {
     SetTable({ MakeAbility(FIREBALL, CLASS_MAGE, 1, Kind::Start),

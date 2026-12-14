@@ -27,7 +27,7 @@ abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. 
   SpellIcon texture path, `TAB_ICON_PATHS`), talents sorted by row, then
   column, `{ id, row, col, ranks, req?, reqRank? }`. `skillLine` is the spec's SkillLine (no DBC field links the two,
   so `SPEC_SKILL_LINES` below is the hand table; each id is checked against SkillLine.dbc).
-- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, passive? }`. `how` is
+- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, requires?, passive? }`. `how` is
   "trainer" (lowest ReqLevel on an in-use class trainer), "start" (a class skill line row learned on its own,
   `AcquireMethod` 1 or 2; `level` = ceil(MinSkillLineRank / 5) for method 1, class skills being 5 per level, and 1 for
   method 2) or "talent" (an active spell a talent rank teaches or is; `talent` = the Talent id, no level). `section`
@@ -37,7 +37,9 @@ abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. 
   Proficiencies, languages, professions, mounts, pet abilities, hidden helpers and passive talent targets are left
   out (`ability_exclusion`); `--report` prints every spell a rule dropped, and the per-class counts. `races` (only
   when set) is the OR of the SkillLineAbility RaceMask of a spell that not every playable race of the class can learn
-  (the faction spells); a client hides the entry when `bit.band(races, 2^(raceId - 1)) == 0`.
+  (the faction spells); a client hides the entry when `bit.band(races, 2^(raceId - 1)) == 0`. `requires` (only when
+  set) is the ability of the class the trainer wants known first (Greater Blessing of Kings needs Blessing of Kings);
+  the Hero's selector enforces it.
 
 The file is deterministic (LF, integers only): a rerun with unchanged data writes nothing.
 `lib/test_class_advancement.py` checks the table.
@@ -542,8 +544,25 @@ def class_abilities(inp: Inputs, class_id: int, tabs: list[dict], chains: _Chain
         top = chains.top_of(spell)
         accept(spell, "trainer", section=section_of(top), level=by_top[top])
 
+    # The trainer's ReqAbility (a spell the trainer wants known first) that is another ability of the class, as
+    # the ability in the table that stands for the required chain: Greater Blessing of Might needs Blessing of Might.
+    requires: dict[int, int] = {}
+    for (trainer_id, spell), row in sorted(inp.trainer_rows.items(), key=lambda item: item[0][1]):
+        if trainer_id not in trainers:
+            continue
+        top = chains.top_of(spell)
+        for column in ("ReqAbility1", "ReqAbility2", "ReqAbility3"):
+            required = int(row.get(column, 0))
+            # a ruled-out rank chain leaves a single-rank survivor that is not always the chain's top, so look at
+            # every member
+            for member in chains.family(required) if required else ():
+                if top in found and member in found and member != top and chains.top_of(member) != top:
+                    requires.setdefault(top, member)
+
     entries = []
     for top, entry in found.items():
+        if top in requires:
+            entry["requires"] = requires[top]
         if entry["section"] == 0 and (token, top) in SECTION_OVERRIDES:
             entry["section"] = line_section[SECTION_OVERRIDES[(token, top)]]
         if entry["how"] == "start" and start_superseded.get(top) in found:
@@ -628,6 +647,8 @@ def _ability_line(ability: dict) -> str:
         parts.append(f"talent = {ability['talent']}")
     if "races" in ability:
         parts.append(f"races = {ability['races']}")
+    if "requires" in ability:
+        parts.append(f"requires = {ability['requires']}")
     if "passive" in ability:
         parts.append("passive = 1")
     return "{ " + ", ".join(parts) + " }"
@@ -730,6 +751,10 @@ def main() -> int:
         print("\n".join(report_lines(result)))
     rows = hero_abilities.ability_rows(result.table)
     problems = hero_abilities.check_rows(rows)
+    stock_spells = {
+        int(sla["Spell"]) for sla in _inputs.slas.values() if not int(sla["ClassMask"]) & hero_abilities.HERO_CLASS_MASK
+    }
+    problems += hero_abilities.check_stock_rows(rows, stock_spells)
     if problems:
         print("ERROR: the Hero ability list cannot ship:\n  " + "\n  ".join(problems))
         return 1
