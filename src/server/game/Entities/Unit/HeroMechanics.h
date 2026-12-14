@@ -73,7 +73,28 @@ namespace Hero
         Hunter,         // Multi-Shot or Aimed Shot: the Refocus item reset
         Moonglade,      // Teleport: Moonglade: the Moonglade flight master and its quests
         Counterattack,  // Counterattack: a parry lights the hunter parry state instead of Revenge's
+        // HC8 (ruling 15A): the relic kits. A Hero knows one while it knows any ability of the class, which is while it
+        // holds the class's Hero skill line (HeroAbilities.h, SkillLineForClass). No key spells.
+        PaladinLine,    // librams
+        DruidLine,      // idols
+        ShamanLine,     // totems
+        WarlockLine,    // the warlock relic subclass (only deprecated stones use it)
+        DeathKnightLine, // sigils
     };
+
+    // The class of a relic kit, CLASS_NONE for a key-spell kit.
+    constexpr uint8 KitLineClass(Kit kit)
+    {
+        switch (kit)
+        {
+            case Kit::PaladinLine:     return CLASS_PALADIN;
+            case Kit::DruidLine:       return CLASS_DRUID;
+            case Kit::ShamanLine:      return CLASS_SHAMAN;
+            case Kit::WarlockLine:     return CLASS_WARLOCK;
+            case Kit::DeathKnightLine: return CLASS_DEATH_KNIGHT;
+            default:                   return CLASS_NONE;
+        }
+    }
 
     // Cat, Bear and Dire Bear: the forms the Druid attack power formula covers. Not Ghost Wolf, which the stock
     // IsInFeralForm counts.
@@ -103,6 +124,8 @@ namespace Hero
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
      *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp).
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
+     * - EQUIP_RELIC (HC8, ruling 15A): the relic type of each class whose abilities the Hero knows (its relic kit).
+     * - EQUIP_SHIELDS (HC8): true for the shield classes; every Hero has the Shield skill from login (ruling 6A).
      * - PET: answered by the Player overload below from the pet the Hero has out (HC7, HeroPets.h), not here.
      * - Every other pair: no answer.
      */
@@ -146,6 +169,24 @@ namespace Hero
                     return knows(Kit::Moonglade);
 
                 return std::nullopt;
+            case CLASS_CONTEXT_EQUIP_RELIC:
+                switch (playerClass)
+                {
+                    case CLASS_PALADIN:      return knows(Kit::PaladinLine);
+                    case CLASS_DRUID:        return knows(Kit::DruidLine);
+                    case CLASS_SHAMAN:       return knows(Kit::ShamanLine);
+                    case CLASS_WARLOCK:      return knows(Kit::WarlockLine);
+                    case CLASS_DEATH_KNIGHT: return knows(Kit::DeathKnightLine);
+                    default:                 return std::nullopt;
+                }
+            case CLASS_CONTEXT_EQUIP_SHIELDS:
+                switch (playerClass)
+                {
+                    case CLASS_WARRIOR:
+                    case CLASS_PALADIN:
+                    case CLASS_SHAMAN:  return true;
+                    default:            return std::nullopt;
+                }
             default:
                 return std::nullopt;
         }
@@ -200,6 +241,12 @@ namespace Hero
             case Kit::Hunter:        return HUNTER_KIT;
             case Kit::Moonglade:     return MOONGLADE_KIT;
             case Kit::Counterattack: return COUNTERATTACK_KIT;
+            case Kit::PaladinLine:
+            case Kit::DruidLine:
+            case Kit::ShamanLine:
+            case Kit::WarlockLine:
+            case Kit::DeathKnightLine:
+                return {};
         }
 
         return {};

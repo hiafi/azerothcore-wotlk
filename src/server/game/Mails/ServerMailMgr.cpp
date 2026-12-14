@@ -20,6 +20,7 @@
 #include "AchievementMgr.h"
 #include "Common.h"
 #include "DatabaseEnv.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (mail class mask)
 #include "Item.h"
 #include "Log.h"
 #include "ObjectMgr.h"
@@ -262,7 +263,8 @@ void ServerMailMgr::LoadMailServerTemplatesConditions()
             }
             break;
         case ServerMailConditionType::Class:
-            if (conditionValue & ~CLASSMASK_ALL_PLAYABLE)
+            // Custom: Classless Hero HC8: the Hero bit is a valid class (HC5 ruling 42A gave the CE voucher mails 2015)
+            if (conditionValue & ~Hero::LOADER_CLASSMASK)
             {
                 LOG_ERROR("sql.sql", "Table `mail_server_template_conditions` has conditionType 'Class' with invalid conditionValue ({}) for templateID {}, skipped.", conditionValue, templateID);
                 continue;

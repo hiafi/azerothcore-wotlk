@@ -16,6 +16,7 @@
  */
 
 #include "Common.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (items)
 #include "Item.h"
 #include "ItemRecovery.h"
 #include "Log.h"
@@ -427,7 +428,8 @@ void WorldSession::HandleItemQuerySingleOpcode(WorldPacket& recvData)
         queryData << pProto->BuyPrice;
         queryData << pProto->SellPrice;
         queryData << pProto->InventoryType;
-        queryData << pProto->AllowableClass;
+        // Custom: Classless Hero HC8: a Hero's client gets the Hero bit, so it doesn't show the item as unusable
+        queryData << Hero::QueryAllowableClass(pProto->AllowableClass, GetPlayer());
         queryData << pProto->AllowableRace;
         queryData << pProto->ItemLevel;
         queryData << pProto->RequiredLevel;
@@ -915,7 +917,8 @@ void WorldSession::SendListInventory(ObjectGuid vendorGuid, uint32 vendorEntry)
         {
             if (ItemTemplate const* itemTemplate = sObjectMgr->GetItemTemplate(item->item))
             {
-                if (!(itemTemplate->AllowableClass & _player->getClassMask()) && itemTemplate->Bonding == BIND_WHEN_PICKED_UP && !_player->IsGameMaster())
+                // Custom: Classless Hero HC8: a Hero counts as every class for items (ruling 15A)
+                if (!(itemTemplate->AllowableClass & Hero::ItemClassMask(_player)) && itemTemplate->Bonding == BIND_WHEN_PICKED_UP && !_player->IsGameMaster())
                 {
                     continue;
                 }

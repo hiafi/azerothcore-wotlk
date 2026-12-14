@@ -23,6 +23,7 @@
 #include "GitRevision.h"
 #include "GossipDef.h"
 #include "Group.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (quests)
 #include "MapMgr.h"
 #include "Player.h"
 #include "PoolMgr.h"
@@ -1129,7 +1130,8 @@ bool Player::SatisfyQuestClass(Quest const* qInfo, bool msg) const
     if (reqClass == 0)
         return true;
 
-    if ((reqClass & getClassMask()) == 0)
+    // Custom: Classless Hero HC8: a Hero counts as every class but the Death Knight, minus the held quests
+    if ((reqClass & Hero::QuestClassMask(this, qInfo)) == 0)
     {
         if (msg)
             SendCanTakeQuestResponse(INVALIDREASON_DONT_HAVE_REQ);

@@ -35,6 +35,7 @@
 #include "Group.h"
 #include "GroupMgr.h"
 #include "Guild.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (items)
 #include "InstanceSaveMgr.h"
 #include "LFGMgr.h"
 #include "Language.h"
@@ -2370,7 +2371,8 @@ InventoryResult Player::CanUseItem(ItemTemplate const* proto) const
         return EQUIP_ERR_YOU_CAN_NEVER_USE_THAT_ITEM;
     }
 
-    if ((proto->AllowableClass & getClassMask()) == 0 || (proto->AllowableRace & getRaceMask()) == 0)
+    // Custom: Classless Hero HC8: a Hero counts as every class for items (ruling 15A)
+    if ((proto->AllowableClass & Hero::ItemClassMask(this)) == 0 || (proto->AllowableRace & getRaceMask()) == 0)
     {
         return EQUIP_ERR_YOU_CAN_NEVER_USE_THAT_ITEM;
     }
@@ -2469,7 +2471,8 @@ InventoryResult Player::CanRollForItemInLFG(ItemTemplate const* proto, WorldObje
     if (proto->HasFlag2(ITEM_FLAG2_EVERYONE_CAN_ROLL_NEED))
         return EQUIP_ERR_OK;
 
-    if ((proto->AllowableClass & getClassMask()) == 0 || (proto->AllowableRace & getRaceMask()) == 0)
+    // Custom: Classless Hero HC8: a Hero counts as every class for items (ruling 15A)
+    if ((proto->AllowableClass & Hero::ItemClassMask(this)) == 0 || (proto->AllowableRace & getRaceMask()) == 0)
         return EQUIP_ERR_YOU_CAN_NEVER_USE_THAT_ITEM;
 
     if (proto->RequiredSpell != 0 && !HasSpell(proto->RequiredSpell))
@@ -2522,8 +2525,9 @@ InventoryResult Player::CanRollForItemInLFG(ItemTemplate const* proto, WorldObje
         }
     }
 
+    // Custom: Classless Hero HC8: a Hero wears every armor type, so it may need on any of them
     if (proto->Class == ITEM_CLASS_ARMOR && proto->SubClass > ITEM_SUBCLASS_ARMOR_MISC && proto->SubClass < ITEM_SUBCLASS_ARMOR_BUCKLER &&
-        proto->InventoryType != INVTYPE_CLOAK)
+        proto->InventoryType != INVTYPE_CLOAK && !Hero::IsHero(this))
     {
         uint32 subclassToCompare = ITEM_SUBCLASS_ARMOR_CLOTH;
         if (IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_EQUIP_ARMOR_CLASS) || IsClass(CLASS_PALADIN, CLASS_CONTEXT_EQUIP_ARMOR_CLASS))

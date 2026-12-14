@@ -18,6 +18,7 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
+#include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
 #include "Player.h"
@@ -64,6 +65,9 @@ namespace Hero
 
     bool KnowsKit(Player const* player, Kit kit)
     {
+        if (uint8 lineClass = KitLineClass(kit))
+            return player->HasSkill(Abilities::SkillLineForClass(lineClass));
+
         auto hasSpell = [player](uint32 spellId) { return player->HasSpell(spellId); };
         if (KnowsAnyRank(GetKitKeySpells(kit), hasSpell,
             [](uint32 spellId) { return sSpellMgr->GetNextSpellInChain(spellId); }))
