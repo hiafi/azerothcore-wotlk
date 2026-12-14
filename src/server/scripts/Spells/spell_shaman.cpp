@@ -16,6 +16,7 @@
  */
 
 #include "GridNotifiers.h"
+#include "HeroMechanics.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
@@ -1984,7 +1985,7 @@ class spell_sha_t3_6p_bonus : public AuraScript
         Unit* caster = eventInfo.GetActor();
         Unit* target = eventInfo.GetActionTarget();
 
-        switch (target->getClass())
+        switch (Hero::HealerProcClass(target)) // Custom: Classless Hero
         {
             case CLASS_PALADIN:
             case CLASS_PRIEST:

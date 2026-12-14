@@ -70,7 +70,7 @@ public:
                 AddGossipItemFor(player, 4042, 2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
             }
 
-            if (player->IsClass(CLASS_DRUID))
+            if (player->IsClass(CLASS_DRUID, CLASS_CONTEXT_TAXI)) // Custom: a Classless Hero with Teleport: Moonglade
             {
                 SendGossipMenuFor(player, 4917, creature->GetGUID());
             }
@@ -91,7 +91,7 @@ public:
                 AddGossipItemFor(player, 4042, 1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
             }
 
-            if (player->IsClass(CLASS_DRUID))
+            if (player->IsClass(CLASS_DRUID, CLASS_CONTEXT_TAXI)) // Custom: a Classless Hero with Teleport: Moonglade
             {
                 SendGossipMenuFor(player, 4918, creature->GetGUID());
             }
@@ -141,7 +141,7 @@ public:
             {
                 AddGossipItemFor(player, 4041, 2, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 2);
             }
-            if (player->IsClass(CLASS_DRUID))
+            if (player->IsClass(CLASS_DRUID, CLASS_CONTEXT_TAXI)) // Custom: a Classless Hero with Teleport: Moonglade
             {
                 SendGossipMenuFor(player, 4915, creature->GetGUID());
             }
@@ -162,7 +162,7 @@ public:
                 AddGossipItemFor(player, 4041, 1, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 3);
             }
 
-            if (player->IsClass(CLASS_DRUID))
+            if (player->IsClass(CLASS_DRUID, CLASS_CONTEXT_TAXI)) // Custom: a Classless Hero with Teleport: Moonglade
             {
                 SendGossipMenuFor(player, 4914, creature->GetGUID());
             }

@@ -296,6 +296,11 @@ namespace Hero
     // (0 for null). Stock classes and creatures are unchanged.
     uint8 StandInClass(Unit const* unit);
 
+    // The class healer item procs keyed on the target's class use (Lower City Prayerbook, the paladin and shaman T3
+    // 6-piece; decision 36A): for a Hero, the first healer kit it knows (Druid, Paladin, Priest, Shaman), else its
+    // StandInClass; for anyone else its own class.
+    uint8 HealerProcClass(Unit const* unit);
+
     // Decision 33B: a Hero's energy reaches its own client about five times a second while energy is not its display
     // power. The server regenerates energy every update but only sends it on the 2 s regen tick (Player::Regenerate);
     // the client predicts the display power alone, so the Hero's thin energy bar (HeroUI.lua, ElvUI HeroPowers) stepped

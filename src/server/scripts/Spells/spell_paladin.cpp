@@ -17,6 +17,7 @@
 
 #include "GameTime.h"
 #include "Group.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "PriestMechanics.h"
 #include "SpellAuraEffects.h"
@@ -569,7 +570,7 @@ class spell_pal_blessing_of_faith : public SpellScript
         if (Unit* unitTarget = GetHitUnit())
         {
             uint32 spell_id = 0;
-            switch (unitTarget->getClass())
+            switch (Hero::HealerProcClass(unitTarget)) // Custom: Classless Hero
             {
                 case CLASS_DRUID:
                     spell_id = SPELL_PALADIN_BLESSING_OF_LOWER_CITY_DRUID;
@@ -1690,7 +1691,7 @@ class spell_pal_t3_6p_bonus : public AuraScript
         if (!target)
             return;
 
-        switch (target->getClass())
+        switch (Hero::HealerProcClass(target)) // Custom: Classless Hero
         {
             case CLASS_PALADIN:
             case CLASS_PRIEST:

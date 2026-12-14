@@ -16,10 +16,11 @@
  */
 
 #include "CreatureScript.h"
+#include "HeroMechanics.h"
+#include "Player.h"
 #include "ScriptedCreature.h"
 #include "SpellAuraEffects.h"
 #include "SpellScript.h"
-#include "Player.h"
 #include "SpellScriptLoader.h"
 #include "zulaman.h"
 
@@ -301,8 +302,10 @@ struct boss_hexlord_malacrass : public BossAI
                         siphonTrigger->SetUnitFlag(UNIT_FLAG_NOT_SELECTABLE);
                         siphonTrigger->AI()->DoCast(target, SPELL_SIPHON_SOUL, true);
                         siphonTrigger->GetMotionMaster()->MoveFollow(me, 0.0f, 0.0f);
+                        // Custom: a Classless Hero is siphoned as its stand-in class
                         if (Player* player = target->ToPlayer())
-                            _currentClass = player->HasAura(AURA_SHADOW_FORM) ? uint8(ADDITIONAL_CLASS_SPRIEST) : player->getClass();
+                            _currentClass = player->HasAura(AURA_SHADOW_FORM) ? uint8(ADDITIONAL_CLASS_SPRIEST) :
+                                Hero::StandInClass(player);
 
                         ScheduleClassAbility();
                     }

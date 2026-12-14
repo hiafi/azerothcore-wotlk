@@ -17,6 +17,7 @@
 
 #include "CreatureScript.h"
 #include "GridNotifiers.h"
+#include "HeroMechanics.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
 #include "SpellAuraEffects.h"
@@ -323,7 +324,8 @@ struct boss_archimonde : public BossAI
         {
             if (Player* player = ObjectAccessor::GetPlayer(*me, guid))
             {
-                switch (player->getClass())
+                // Custom: a Classless Hero charges by its stand-in class (Intellect red, Strength or Agility yellow)
+                switch (Hero::StandInClass(player))
                 {
                     case CLASS_MAGE:
                     case CLASS_PRIEST:

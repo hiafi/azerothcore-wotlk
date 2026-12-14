@@ -17,6 +17,7 @@
 
 #include "CreatureScript.h"
 #include "CreatureTextMgr.h"
+#include "HeroMechanics.h"
 #include "MoveSplineInit.h"
 #include "PassiveAI.h"
 #include "ScriptedCreature.h"
@@ -1030,7 +1031,8 @@ class spell_kiljaeden_sinister_reflection_clone : public SpellScript
         targets.clear();
         if (target && target->IsCreature())
         {
-            target->ToCreature()->AI()->SetData(1, GetCaster()->getClass());
+            // Custom: a Classless Hero's reflection copies its stand-in class
+            target->ToCreature()->AI()->SetData(1, Hero::StandInClass(GetCaster()));
             targets.push_back(target);
         }
     }

@@ -130,6 +130,18 @@ namespace Hero
         return IsHero(unit) ? uint8(ArchetypeClass(unit->ToPlayer())) : unit->getClass();
     }
 
+    uint8 HealerProcClass(Unit const* unit)
+    {
+        if (!IsHero(unit))
+            return unit ? unit->getClass() : 0;
+
+        for (Classes healerClass : { CLASS_DRUID, CLASS_PALADIN, CLASS_PRIEST, CLASS_SHAMAN })
+            if (unit->IsClass(healerClass, CLASS_CONTEXT_ABILITY))
+                return healerClass;
+
+        return StandInClass(unit);
+    }
+
     bool IsMeleeNow(Player const* hero)
     {
         return IsMeleeRole(IsTankNow(hero), hero->GetShapeshiftForm(), ArchetypeClass(hero));

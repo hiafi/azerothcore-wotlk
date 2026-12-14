@@ -26,6 +26,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
+#include "HeroMechanics.h"
 #include "ObjectMgr.h"
 #include "PassiveAI.h"
 #include "ScriptedCreature.h"
@@ -3521,7 +3522,8 @@ public:
 
                             target->CastSpell(c, 60352, true); // Mirror Image, clone visual appearance
                         }
-                    c->AI()->DoAction(target->getClass());
+                    // Custom: a Classless Hero's essence uses its stand-in class's kit
+                    c->AI()->DoAction(Hero::StandInClass(target));
                 }
             }
         }

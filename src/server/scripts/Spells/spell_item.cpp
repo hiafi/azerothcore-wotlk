@@ -18,6 +18,7 @@
 #include "AreaDefines.h"
 #include "Battleground.h"
 #include "DBCStores.h"
+#include "HeroMechanics.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
 #include "Player.h"
@@ -34,6 +35,28 @@
  * Ordered alphabetically using scriptname.
  * Scriptnames of files in this file should be prefixed with "spell_item_".
  */
+
+// Custom: the Classless Hero (class 10) has no row in the class-keyed item procs below (HC5 decisions 35A, 36A).
+// Stat tables use its stand-in class (Hero::StandInClass); healing trances follow the family of the heal that procced
+// them (a trance only discounts its own family's spells), and any other spell gets CLASS_NONE, no trance.
+static uint8 GetHealingTranceClass(Unit const* unit, ProcEventInfo const& eventInfo)
+{
+    if (!Hero::IsHero(unit))
+        return unit->getClass();
+
+    SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+    if (!spellInfo)
+        return CLASS_NONE;
+
+    switch (spellInfo->SpellFamilyName)
+    {
+        case SPELLFAMILY_DRUID:   return CLASS_DRUID;
+        case SPELLFAMILY_PALADIN: return CLASS_PALADIN;
+        case SPELLFAMILY_PRIEST:  return CLASS_PRIEST;
+        case SPELLFAMILY_SHAMAN:  return CLASS_SHAMAN;
+        default:                  return CLASS_NONE;
+    }
+}
 
 enum MassiveSeaforiumCharge
 {
@@ -1443,7 +1466,7 @@ class spell_item_healing_trance : public AuraScript
             });
     }
 
-    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
     {
         PreventDefaultAction();
         if (Unit* unitTarget = GetTarget())
@@ -1453,7 +1476,7 @@ class spell_item_healing_trance : public AuraScript
 
             if (itemSpell == SPELL_HEALING_DISCOUNT)
             {
-                switch (unitTarget->getClass())
+                switch (GetHealingTranceClass(unitTarget, eventInfo)) // Custom: Classless Hero
                 {
                 case CLASS_DRUID:
                     spellId = SPELL_DRUID_EYE_OF_GRUUL_HEALING_TRANCE;
@@ -1972,7 +1995,7 @@ class spell_item_flask_of_the_north : public SpellScript
     {
         Unit* caster = GetCaster();
         std::vector<uint32> possibleSpells;
-        switch (caster->getClass())
+        switch (Hero::StandInClass(caster)) // Custom: Classless Hero
         {
             case CLASS_WARLOCK:
             case CLASS_MAGE:
@@ -1998,7 +2021,7 @@ class spell_item_flask_of_the_north : public SpellScript
                 break;
         }
 
-        // Custom: a class with no entry (the Classless Hero) leaves the list empty, and irand(0, -1) asserts
+        // Custom: a class with no entry leaves the list empty, and irand(0, -1) asserts
         if (possibleSpells.empty())
             return;
 
@@ -4709,7 +4732,7 @@ class spell_item_soul_preserver : public AuraScript
 
         Unit* caster = eventInfo.GetActor();
 
-        switch (caster->getClass())
+        switch (GetHealingTranceClass(caster, eventInfo)) // Custom: Classless Hero
         {
             case CLASS_DRUID:
                 caster->CastSpell(caster, SPELL_SOUL_PRESERVER_DRUID, true, nullptr, aurEff);
@@ -5229,7 +5252,9 @@ class spell_item_aura_of_madness : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        // Custom: a Classless Hero uses the Druid row, every madness buff
+        uint8 const tableClass = Hero::IsHero(caster) ? uint8(CLASS_DRUID) : caster->getClass();
+        std::vector<uint32> const& randomSpells = triggeredSpells[tableClass];
         if (randomSpells.empty())
             return;
 
@@ -5341,7 +5366,7 @@ class spell_item_deathbringers_will_normal : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        std::vector<uint32> const& randomSpells = triggeredSpells[Hero::StandInClass(caster)]; // Custom: Classless Hero
         if (randomSpells.empty())
             return;
 
@@ -5388,7 +5413,7 @@ class spell_item_deathbringers_will_heroic : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        std::vector<uint32> const& randomSpells = triggeredSpells[Hero::StandInClass(caster)]; // Custom: Classless Hero
         if (randomSpells.empty())
             return;
 
