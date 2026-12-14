@@ -497,6 +497,25 @@ namespace DeathKnight
         }
     }
 
+    void EnsureHeroObliterateGuard(Player* player, uint32 learnedSpellId)
+    {
+        if (!player || !Hero::IsHero(player) || player->HasSpell(DeathKnightData::SPELL_OBLITERATE_DISEASE_GUARD))
+            return;
+
+        // learnedSpellId 0 (login): does the Hero know any Obliterate rank? Otherwise: is the new spell one?
+        bool knowsObliterate = false;
+        if (learnedSpellId)
+            knowsObliterate = sSpellMgr->GetFirstSpellInChain(learnedSpellId) == DeathKnightData::SPELL_OBLITERATE;
+        else
+            for (uint32 rank = DeathKnightData::SPELL_OBLITERATE; rank && !knowsObliterate;
+                 rank = sSpellMgr->GetNextSpellInChain(rank))
+                knowsObliterate = player->HasSpell(rank);
+
+        // A hidden passive like Rune Haste (EnsureHeroRuneHaste): addSpell applies the aura without a spellbook entry.
+        if (knowsObliterate)
+            player->addSpell(DeathKnightData::SPELL_OBLITERATE_DISEASE_GUARD, SPEC_MASK_ALL, true);
+    }
+
     void SyncRuneHaste(Player* player, Aura* runeHaste)
     {
         if (!player || !runeHaste)

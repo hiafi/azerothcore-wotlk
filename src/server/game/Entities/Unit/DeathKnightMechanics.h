@@ -92,6 +92,11 @@ namespace DeathKnight
     // way. Does nothing for any other class. Called at login (custom_hero_class.cpp).
     void EnsureHeroRuneHaste(Player* player);
 
+    // Ruling 45A: a Death Knight gets the Obliterate disease guard 203055 through Runic Focus 61455. A Hero gets it
+    // when it learns any Obliterate rank (learnedSpellId), or at login (0) if it already knows one. A Hero that
+    // unlearns Obliterate keeps the guard: it only touches Obliterate. Does nothing for any other class.
+    void EnsureHeroObliterateGuard(Player* player, uint32 learnedSpellId);
+
     // Minions: live stat mirror + no-proc rule. DRW 27893 is None (core-live).
     enum class MinionKind : uint8 { None, Ghoul, ArmyGhoul, Gargoyle, Bloodworm, LesserGhoul, Abomination };
     MinionKind GetMinionKind(Unit const* unit);

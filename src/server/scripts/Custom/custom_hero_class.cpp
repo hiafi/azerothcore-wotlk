@@ -27,6 +27,8 @@
 //   23A).
 // - OnPlayerLogin: Rune Haste and its sync for a Hero (DeathKnight::EnsureHeroRuneHaste, HC5 ruling 39A); a Death
 //   Knight gets them from Runic Focus. Login covers a new Hero too (its first login).
+// - OnPlayerLearnSpell and OnPlayerLogin: the Obliterate disease guard when a Hero learns Obliterate
+//   (DeathKnight::EnsureHeroObliterateGuard, ruling 45A); login covers a Hero that learned it before this hook.
 // - OnStartup: the rogue kit's energy spell list (Hero::LoadRogueEnergySpells), built once from the spell store.
 // Every other class returns at the class compare (Hero::OnPlayerIsClass): Player::IsClass asks this for every class
 // check on every player.
@@ -40,7 +42,8 @@ class Custom_HeroClass : public PlayerScript
 {
 public:
     Custom_HeroClass() : PlayerScript("Custom_HeroClass",
-        { PLAYERHOOK_ON_PLAYER_IS_CLASS, PLAYERHOOK_ON_PLAYER_HAS_ACTIVE_POWER_TYPE, PLAYERHOOK_ON_LOGIN }) { }
+        { PLAYERHOOK_ON_PLAYER_IS_CLASS, PLAYERHOOK_ON_PLAYER_HAS_ACTIVE_POWER_TYPE, PLAYERHOOK_ON_LOGIN,
+          PLAYERHOOK_ON_LEARN_SPELL }) { }
 
     Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context) override
     {
@@ -55,6 +58,12 @@ public:
     void OnPlayerLogin(Player* player) override
     {
         DeathKnight::EnsureHeroRuneHaste(player);
+        DeathKnight::EnsureHeroObliterateGuard(player, 0);
+    }
+
+    void OnPlayerLearnSpell(Player* player, uint32 spellId) override
+    {
+        DeathKnight::EnsureHeroObliterateGuard(player, spellId);
     }
 };
 
