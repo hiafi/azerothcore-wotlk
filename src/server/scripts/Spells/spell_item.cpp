@@ -1998,6 +1998,10 @@ class spell_item_flask_of_the_north : public SpellScript
                 break;
         }
 
+        // Custom: a class with no entry (the Classless Hero) leaves the list empty, and irand(0, -1) asserts
+        if (possibleSpells.empty())
+            return;
+
         caster->CastSpell(caster, possibleSpells[irand(0, (possibleSpells.size() - 1))], true, nullptr);
     }
 

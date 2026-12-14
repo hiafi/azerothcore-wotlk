@@ -53,7 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
-#include "HeroMechanics.h" // Custom: Classless Hero HC3 - the ranged weapon attack power gate
+#include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
@@ -16459,6 +16459,10 @@ uint32 Player::GetSpec(int8 spec)
 
 bool Player::HasTankSpec()
 {
+    // Custom: Classless Hero (decision 34A): no talent spec until H1, so the role comes from its stance, form or aura
+    if (Hero::IsHero(this))
+        return Hero::IsTankNow(this);
+
     switch (GetSpec())
     {
         case TALENT_TREE_WARRIOR_PROTECTION:
@@ -16477,6 +16481,10 @@ bool Player::HasTankSpec()
 
 bool Player::HasMeleeSpec()
 {
+    // Custom: Classless Hero (decision 34A)
+    if (Hero::IsHero(this))
+        return Hero::IsMeleeNow(this);
+
     switch (GetSpec(GetActiveSpec()))
     {
         case TALENT_TREE_WARRIOR_ARMS:
@@ -16500,6 +16508,10 @@ bool Player::HasMeleeSpec()
 
 bool Player::HasCasterSpec()
 {
+    // Custom: Classless Hero (decision 34A)
+    if (Hero::IsHero(this))
+        return !Hero::IsMeleeNow(this);
+
     switch (GetSpec(GetActiveSpec()))
     {
         case TALENT_TREE_PRIEST_SHADOW:

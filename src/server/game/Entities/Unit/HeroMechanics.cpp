@@ -107,6 +107,26 @@ namespace Hero
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 
+    bool IsTankNow(Player const* hero)
+    {
+        for (uint32 spellId : TANK_AURAS)
+            if (hero->HasAura(spellId))
+                return true;
+
+        return hero->HasSpell(SPELL_LIVING_EARTH);
+    }
+
+    Classes ArchetypeClass(Player const* hero)
+    {
+        return ArchetypeFromStats(hero->GetStat(STAT_STRENGTH), hero->GetStat(STAT_AGILITY),
+            hero->GetStat(STAT_INTELLECT));
+    }
+
+    bool IsMeleeNow(Player const* hero)
+    {
+        return IsMeleeRole(IsTankNow(hero), hero->GetShapeshiftForm(), ArchetypeClass(hero));
+    }
+
     void SendEnergyBetweenTicks(Player* player, uint32 energy, uint32 regenTimerCount, uint32 regenTimer)
     {
         if (!IsHero(player) || player->getPowerType() == POWER_ENERGY)

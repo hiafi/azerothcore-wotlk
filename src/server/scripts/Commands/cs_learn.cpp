@@ -16,6 +16,7 @@
  */
 
 #include "CommandScript.h"
+#include "HeroMechanics.h" // Custom: Classless Hero
 #include "Language.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
@@ -122,6 +123,10 @@ public:
     static bool HandleLearnAllMyTrainerSpellsCommand(ChatHandler* handler)
     {
         if (!sChrClassesStore.LookupEntry(handler->GetSession()->GetPlayer()->getClass()))
+            return true;
+
+        // Custom: Classless Hero: no class trainer (decision 5), and GetClassTrainers(10) throws on the missing class
+        if (Hero::IsHero(handler->GetPlayer()))
             return true;
 
         Player* player = handler->GetPlayer();
