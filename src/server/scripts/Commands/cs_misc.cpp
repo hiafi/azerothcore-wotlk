@@ -31,6 +31,7 @@
 #include "GridTerrainLoader.h"
 #include "Group.h"
 #include "GuildMgr.h"
+#include "HeroMechanics.h" // Custom: Classless Hero
 #include "IPLocation.h"
 #include "InstanceSaveMgr.h"
 #include "LFG.h"
@@ -2312,6 +2313,9 @@ public:
                 break;
             case CLASS_DEATH_KNIGHT:
                 classStr = "Death Knight";
+                break;
+            case Hero::CLASS_HERO: // Custom: Classless Hero
+                classStr = "Hero";
                 break;
             case CLASS_SHAMAN:
                 classStr = "Shaman";

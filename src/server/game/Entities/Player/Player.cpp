@@ -16729,6 +16729,7 @@ std::string Player::GetPlayerName()
         case CLASS_SHAMAN:       color = "|cff0070DE"; break;
         case CLASS_WARLOCK:      color = "|cff9482C9"; break;
         case CLASS_WARRIOR:      color = "|cffC79C6E"; break;
+        case Hero::CLASS_HERO:   color = "|cffFFBF33"; break; // Custom: Classless Hero gold (ruling 30A)
     }
 
     return "|Hplayer:" + name + "|h" + color + name + "|h|r";
