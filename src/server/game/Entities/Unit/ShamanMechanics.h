@@ -38,6 +38,10 @@ class Unit;
  */
 namespace Shaman
 {
+    // A shaman or a Classless Hero (Classless Hero HC5): the class gate of shaman_hooks.cpp's per-player hooks. Each
+    // gated body still tests the spell, aura or state it serves.
+    bool IsShamanOrHero(Player const* player);
+
     // ---- SH0a ----
     // The player that owns `unit`: itself, or the owner/charmer of a pet, guardian or totem. nullptr otherwise.
     Player* GetOwningPlayer(Unit* unit);

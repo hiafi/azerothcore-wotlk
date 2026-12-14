@@ -18,6 +18,7 @@
 #include "AreaDefines.h"
 #include "Battleground.h"
 #include "DBCStores.h"
+#include "HeroMechanics.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
 #include "Player.h"
@@ -1443,7 +1444,7 @@ class spell_item_healing_trance : public AuraScript
             });
     }
 
-    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& /*eventInfo*/)
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
     {
         PreventDefaultAction();
         if (Unit* unitTarget = GetTarget())
@@ -1453,7 +1454,7 @@ class spell_item_healing_trance : public AuraScript
 
             if (itemSpell == SPELL_HEALING_DISCOUNT)
             {
-                switch (unitTarget->getClass())
+                switch (Hero::HealingTranceClass(unitTarget, eventInfo.GetSpellInfo())) // Custom: Classless Hero
                 {
                 case CLASS_DRUID:
                     spellId = SPELL_DRUID_EYE_OF_GRUUL_HEALING_TRANCE;
@@ -1972,7 +1973,7 @@ class spell_item_flask_of_the_north : public SpellScript
     {
         Unit* caster = GetCaster();
         std::vector<uint32> possibleSpells;
-        switch (caster->getClass())
+        switch (Hero::StandInClass(caster)) // Custom: Classless Hero
         {
             case CLASS_WARLOCK:
             case CLASS_MAGE:
@@ -1997,6 +1998,10 @@ class spell_item_flask_of_the_north : public SpellScript
                 possibleSpells.push_back(SPELL_FLASK_OF_THE_NORTH_AP);
                 break;
         }
+
+        // Custom: a class with no entry leaves the list empty, and irand(0, -1) asserts
+        if (possibleSpells.empty())
+            return;
 
         caster->CastSpell(caster, possibleSpells[irand(0, (possibleSpells.size() - 1))], true, nullptr);
     }
@@ -4705,7 +4710,7 @@ class spell_item_soul_preserver : public AuraScript
 
         Unit* caster = eventInfo.GetActor();
 
-        switch (caster->getClass())
+        switch (Hero::HealingTranceClass(caster, eventInfo.GetSpellInfo())) // Custom: Classless Hero
         {
             case CLASS_DRUID:
                 caster->CastSpell(caster, SPELL_SOUL_PRESERVER_DRUID, true, nullptr, aurEff);
@@ -5225,7 +5230,9 @@ class spell_item_aura_of_madness : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        // Custom: a Classless Hero uses the Druid row, every madness buff
+        uint8 const tableClass = Hero::IsHero(caster) ? uint8(CLASS_DRUID) : caster->getClass();
+        std::vector<uint32> const& randomSpells = triggeredSpells[tableClass];
         if (randomSpells.empty())
             return;
 
@@ -5337,7 +5344,7 @@ class spell_item_deathbringers_will_normal : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        std::vector<uint32> const& randomSpells = triggeredSpells[Hero::StandInClass(caster)]; // Custom: Classless Hero
         if (randomSpells.empty())
             return;
 
@@ -5384,7 +5391,7 @@ class spell_item_deathbringers_will_heroic : public AuraScript
 
         PreventDefaultAction();
         Unit* caster = eventInfo.GetActor();
-        std::vector<uint32> const& randomSpells = triggeredSpells[caster->getClass()];
+        std::vector<uint32> const& randomSpells = triggeredSpells[Hero::StandInClass(caster)]; // Custom: Classless Hero
         if (randomSpells.empty())
             return;
 

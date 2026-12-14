@@ -44,6 +44,10 @@ class Unit;
  */
 namespace Mage
 {
+    // A mage player or a Classless Hero (Classless Hero HC5): the class gate of the mage hooks. Each gated body still
+    // tests the talent or aura it serves. False for a creature (a creature can have the mage unit class).
+    bool IsMageOrHero(Unit const* unit);
+
     // docs/frost-mage-redesign.md sec 4: "The following count as frozen for Shatter, Frostbite's
     // Mastery, Ice Lance's bonus damage, and Deep Freeze's usability requirement: a real freeze
     // effect, Fingers of Frost, and Shattering Cold." `caster` may be null (only the real-freeze

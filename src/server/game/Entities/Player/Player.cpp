@@ -53,7 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
-#include "HeroMechanics.h" // Custom: Classless Hero HC3 - the ranged weapon attack power gate
+#include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
@@ -16459,6 +16459,10 @@ uint32 Player::GetSpec(int8 spec)
 
 bool Player::HasTankSpec()
 {
+    // Custom: Classless Hero (decision 34A): no talent spec until H1, so the role comes from its stance, form or aura
+    if (Hero::IsHero(this))
+        return Hero::IsTankNow(this);
+
     switch (GetSpec())
     {
         case TALENT_TREE_WARRIOR_PROTECTION:
@@ -16477,6 +16481,10 @@ bool Player::HasTankSpec()
 
 bool Player::HasMeleeSpec()
 {
+    // Custom: Classless Hero (decision 34A)
+    if (Hero::IsHero(this))
+        return !Hero::IsTankNow(this) && Hero::IsMeleeNow(this);
+
     switch (GetSpec(GetActiveSpec()))
     {
         case TALENT_TREE_WARRIOR_ARMS:
@@ -16500,6 +16508,10 @@ bool Player::HasMeleeSpec()
 
 bool Player::HasCasterSpec()
 {
+    // Custom: Classless Hero (decision 34A)
+    if (Hero::IsHero(this))
+        return !Hero::IsMeleeNow(this);
+
     switch (GetSpec(GetActiveSpec()))
     {
         case TALENT_TREE_PRIEST_SHADOW:
@@ -16717,6 +16729,7 @@ std::string Player::GetPlayerName()
         case CLASS_SHAMAN:       color = "|cff0070DE"; break;
         case CLASS_WARLOCK:      color = "|cff9482C9"; break;
         case CLASS_WARRIOR:      color = "|cffC79C6E"; break;
+        case Hero::CLASS_HERO:   color = "|cffFFBF33"; break; // Custom: Classless Hero gold (ruling 30A)
     }
 
     return "|Hplayer:" + name + "|h" + color + name + "|h|r";

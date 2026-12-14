@@ -68,6 +68,10 @@ namespace Hunter
     // Q32: worldserver.conf `Custom.Realm.Classless` (default 0), read once (function-local static).
     bool  IsClasslessRealm();
 
+    // A player who runs hunter scripts: a Hunter, or a Hero (HC5; the gated bodies still key on the talent, spell or
+    // aura they serve). False for a non-player and for every other class, Classless-realm non-hunters included.
+    bool  IsHunterActor(Unit const* unit);
+
     // Grants 46699 silently (addSpell on an unknown spell, CastSpell when known but the aura is gone).
     void  EnsureNoAmmoAura(Player* player);
 

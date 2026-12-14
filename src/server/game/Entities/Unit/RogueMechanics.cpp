@@ -469,7 +469,10 @@ namespace
             if (!IsHonorAmongThievesAllyInReach(rogue, member) || IsLikelyTank(member) || IsLikelyHealer(member))
                 continue;
 
-            uint8 const tier = member->getClass() == CLASS_ROGUE ? 1 : member->getClass() == CLASS_HUNTER ? 2 : 3;
+            // The ability context lets a Classless Hero rank by the rogue or hunter kit it knows (HeroMechanics.h);
+            // nothing else answers these pairs, so a stock class ranks by its class.
+            uint8 const tier = member->IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) ? 1
+                : member->IsClass(CLASS_HUNTER, CLASS_CONTEXT_ABILITY) ? 2 : 3;
             float const dist = rogue->GetExactDist(member);
             if (!best || tier < bestTier || (tier == bestTier && dist < bestDist))
             {

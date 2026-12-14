@@ -78,7 +78,7 @@ public:
         // Every druid/heal event server-wide reaches this hook (CORE-AUDIT's own warning,
         // PLAN §11 "Risks") - gate on a druid player in Moonkin Form before doing anything else.
         Player* player = caster->ToPlayer();
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !Druid::IsDruidOrHero(player))
             return;
 
         if (player->GetShapeshiftForm() != FORM_MOONKIN)
@@ -127,7 +127,7 @@ public:
             return;
 
         Player const* player = attacker->ToPlayer();
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !Druid::IsDruidOrHero(player))
             return;
 
         Druid::ApplyPeriodicHealTickMods(attacker, target, spellInfo, damage);
@@ -149,7 +149,7 @@ public:
         if (spellInfo->HasAura(SPELL_AURA_MOD_SHAPESHIFT))
         {
             if (Player* player = unit->ToPlayer())
-                if (player->getClass() == CLASS_DRUID)
+                if (Druid::IsDruidOrHero(player))
                     Druid::ApplyShapeshiftFormBonuses(player, player->GetShapeshiftForm());
         }
 
@@ -180,7 +180,7 @@ public:
             return;
 
         Player* player = unit->ToPlayer();
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !Druid::IsDruidOrHero(player))
             return;
 
         Druid::ApplyShapeshiftFormBonuses(player, player->GetShapeshiftForm());
@@ -203,7 +203,7 @@ public:
 
         Unit* casterUnit = spell->GetCaster() ? spell->GetCaster()->ToUnit() : nullptr;
         Player* player = casterUnit ? casterUnit->ToPlayer() : nullptr;
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !Druid::IsDruidOrHero(player))
             return true;
 
         // Code-review fix: the `targets` parameter is the raw pre-correction pointer
@@ -250,7 +250,7 @@ namespace
     Player* GetDruidPlayer(Unit* unit)
     {
         Player* player = unit ? unit->ToPlayer() : nullptr;
-        return player && player->getClass() == CLASS_DRUID ? player : nullptr;
+        return player && Druid::IsDruidOrHero(player) ? player : nullptr;
     }
 
     // CORE-AUDIT row 22's gate: a weapon-damage ability with no SCHOOL_DAMAGE effect. A spell with a
@@ -344,6 +344,7 @@ public:
             {
                 // Cat Form white-hit damage, in percent: dbc-tools data in Cat Form (Passive) 3025 effect 3
                 // (EFFECT_2) (user ruling 2026-10-08, DPS balance pass). Unchanged if the spell is missing.
+                // A Hero in Cat Form gets the same rule (Classless Hero decision 40A).
                 if (SpellInfo const* catPassive = sSpellMgr->GetSpellInfo(SPELL_DRUID_CAT_FORM_PASSIVE))
                     mult *= float(catPassive->Effects[EFFECT_2].CalcValue()) / 100.0f;
             }
@@ -426,7 +427,7 @@ public:
             return false;
 
         Player const* player = target->ToPlayer();
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !Druid::IsDruidOrHero(player))
             return false;
 
         // "Cast on you by another player" (FERAL §0.16): a pet or guardian counts as its owner;
@@ -458,7 +459,7 @@ public:
 
     void OnPlayerAfterUpdateMaxHealth(Player* player, float& value) override
     {
-        if (!player || player->getClass() != CLASS_DRUID || !Druid::IsInBearForm(player))
+        if (!player || !Druid::IsDruidOrHero(player) || !Druid::IsInBearForm(player))
             return;
 
         if (float const pct = Druid::GetHeartOfTheWildMasteryPct(player))

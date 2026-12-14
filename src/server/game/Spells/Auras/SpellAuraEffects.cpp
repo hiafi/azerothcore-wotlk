@@ -30,6 +30,7 @@
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "OutdoorPvPMgr.h"
+#include "PaladinMechanics.h" // Custom: heal threat (decision 38A)
 #include "Pet.h"
 #include "Player.h"
 #include "PriestMechanics.h"
@@ -6624,7 +6625,7 @@ void AuraEffect::HandlePeriodicHealthLeechAuraTick(Unit* target, Unit* caster) c
 
     HealInfo healInfo(caster, caster, heal, GetSpellInfo(), GetSpellInfo()->GetSchoolMask());
     float threat = float(caster->HealBySpell(healInfo)) * 0.5f;
-    if (caster->IsClass(CLASS_PALADIN))
+    if (Paladin::HalvesHealThreat(caster)) // Custom: decision 38A, full heal threat for paladins
         threat *= 0.5f;
     caster->GetThreatMgr().ForwardThreatForAssistingMe(caster, threat, GetSpellInfo());
 }
@@ -6783,7 +6784,7 @@ void AuraEffect::HandlePeriodicHealAurasTick(Unit* target, Unit* caster) const
     if (caster)
     {
         float threat = float(gain) * 0.5f;
-        if (caster->IsClass(CLASS_PALADIN))
+        if (Paladin::HalvesHealThreat(caster)) // Custom: decision 38A, full heal threat for paladins
             threat *= 0.5f;
         target->GetThreatMgr().ForwardThreatForAssistingMe(caster, threat, GetSpellInfo());
     }

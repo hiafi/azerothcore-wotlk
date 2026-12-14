@@ -326,4 +326,32 @@ TEST(HeroMechanicsTest, EnergySendStepsEveryTwoHundredMilliseconds)
     EXPECT_EQ(sends, 10);
 }
 
+TEST(HeroMechanicsTest, ArchetypeFollowsTheHighestPrimaryStat)
+{
+    EXPECT_EQ(Hero::ArchetypeFromStats(300.0f, 100.0f, 100.0f), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 300.0f, 100.0f), CLASS_ROGUE);
+    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 100.0f, 300.0f), CLASS_MAGE);
+
+    // Ties go to the earlier stat: Strength, then Agility, then Intellect
+    EXPECT_EQ(Hero::ArchetypeFromStats(200.0f, 200.0f, 200.0f), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 200.0f, 200.0f), CLASS_ROGUE);
+}
+
+TEST(HeroMechanicsTest, MeleeRoleFromTankFormOrArchetype)
+{
+    EXPECT_TRUE(Hero::IsMeleeRole(true, FORM_NONE, CLASS_MAGE));          // a tank is melee whatever its stats
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_CAT, CLASS_MAGE));
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_DIREBEAR, CLASS_MAGE));
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_WARRIOR));
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_ROGUE));
+    EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_MAGE));
+    EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_MOONKIN, CLASS_MAGE));
+}
+
+TEST(HeroMechanicsTest, TankAurasLeaveOutBestialFury)
+{
+    for (uint32 spellId : Hero::TANK_AURAS)
+        EXPECT_NE(spellId, uint32(Hero::SPELL_BESTIAL_FURY));
+}
+
 }

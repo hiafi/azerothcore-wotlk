@@ -16,6 +16,7 @@
  */
 
 #include "CreatureScript.h"
+#include "HeroMechanics.h"
 #include "ScriptedCreature.h"
 #include "auchenai_crypts.h"
 
@@ -108,7 +109,8 @@ struct boss_exarch_maladaar : public BossAI
                     summon->CastSpell(summon, SPELL_STOLEN_SOUL_VISUAL, false);
                     summon->SetDisplayId(target->GetDisplayId());
                     summon->AI()->SetGUID(target->GetGUID());
-                    summon->AI()->DoAction(target->getClass());
+                    // Custom: a Classless Hero's soul uses its stand-in class's kit
+                    summon->AI()->DoAction(Hero::StandInClass(target));
                     summon->AI()->AttackStart(target);
                 }
             }

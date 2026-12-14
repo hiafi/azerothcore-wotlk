@@ -18,6 +18,7 @@
 #include "AreaDefines.h"
 #include "CreatureScript.h"
 #include "GameObject.h"
+#include "HeroMechanics.h"
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "MotionMaster.h"
@@ -216,7 +217,8 @@ struct ClassCallSelector : public Acore::unary_function<Unit*, bool>
         if (!_me || !target || !target->IsPlayer())
             return false;
 
-        if (target->getClass() != _targetClass)
+        // Custom: Classless Hero (decision 37B)
+        if (target->getClass() != _targetClass && !Hero::IsCalledAsClass(target, _targetClass))
             return false;
 
         return true;
@@ -640,8 +642,22 @@ struct boss_nefarian : public BossAI
                     if (classesPresent.empty())
                         for (ThreatReference const* ref : me->GetThreatMgr().GetUnsortedThreatList())
                             if (Unit* victim = ref->GetVictim())
-                                if (victim->IsPlayer())
+                            {
+                                // Custom: a Classless Hero joins the pool as every class it can be called as
+                                for (uint8 calledClass = CLASS_WARRIOR; calledClass < MAX_CLASSES; ++calledClass)
+                                    if (Hero::IsCalledAsClass(victim, calledClass))
+                                        classesPresent.insert(calledClass);
+
+                                if (victim->IsPlayer() && !Hero::IsHero(victim))
                                     classesPresent.insert(victim->getClass());
+                            }
+
+                    // Custom: a pool with no callable class (only Heroes with no kit) has nothing to pick
+                    if (classesPresent.empty())
+                    {
+                        events.ScheduleEvent(EVENT_CLASSCALL, 30s, 35s);
+                        break;
+                    }
 
                     uint8 targetClass = Acore::Containers::SelectRandomContainerElement(classesPresent);
 
@@ -649,7 +665,8 @@ struct boss_nefarian : public BossAI
 
                     if (Unit* target = SelectTarget(SelectTargetMethod::Random, 0, ClassCallSelector(me, targetClass)))
                     {
-                        switch (target->getClass())
+                        // Custom: the called class, as a Classless Hero target has its own class id
+                        switch (targetClass)
                         {
                             case CLASS_MAGE:
                                 Talk(SAY_MAGE);
@@ -947,7 +964,8 @@ class spell_class_call_handler : public SpellScript
 
                 auto it = classCallSpells.find(spellInfo->Id);
                 if (it != classCallSpells.end()) // should never happen but only to be sure.
-                    return target->ToPlayer()->getClass() != it->second;
+                    return target->ToPlayer()->getClass() != it->second &&
+                        !Hero::IsCalledAsClass(player, it->second); // Custom: Classless Hero
 
                 return false;
             });

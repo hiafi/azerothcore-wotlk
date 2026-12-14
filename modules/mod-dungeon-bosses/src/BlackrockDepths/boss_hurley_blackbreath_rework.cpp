@@ -45,6 +45,7 @@
 #include "Creature.h"
 #include "DungeonKit.h"
 #include "GameObject.h"
+#include "HeroMechanics.h"
 #include "HurleyLogic.h"
 #include "InstanceScript.h"
 #include "Map.h"
@@ -112,7 +113,8 @@ namespace
     }
 
     // The player he (or a Crony) attacks on arrival (user ruling 2026-11-19): the nearest tank within 40 yd, else the
-    // nearest feral druid out of cat form, else the nearest player (PickArrivalTarget). nullptr when nobody is there.
+    // nearest feral druid out of cat form (or a Classless Hero in Bear or Dire Bear Form: it has no talent spec), else
+    // the nearest player (PickArrivalTarget). nullptr when nobody is there.
     Player* ArrivalTarget(Creature* me)
     {
         std::vector<Player*> players;
@@ -126,8 +128,10 @@ namespace
             ArrivalCandidate c;
             c.distance = me->GetDistance(p);
             c.tank = BossMechanics::GetRoleProvider().Get(me, p) == BossMechanics::Role::Tank;
-            c.bear = !c.tank && p->getClass() == CLASS_DRUID && p->GetShapeshiftForm() != FORM_CAT
+            bool const feralDruid = p->getClass() == CLASS_DRUID && p->GetShapeshiftForm() != FORM_CAT
                 && p->GetSpec() == TALENT_TREE_DRUID_FERAL_COMBAT;
+            bool const bearHero = Hero::IsHero(p) && Hero::IsBearForm(p->GetShapeshiftForm());
+            c.bear = !c.tank && (feralDruid || bearHero);
             players.push_back(p);
             candidates.push_back(c);
         }

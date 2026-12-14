@@ -50,6 +50,18 @@ class Unit;
  */
 namespace Paladin
 {
+    // Decision 38A (Classless Hero HC5, user 2026-12-13): a paladin's heals make the same threat as anyone's; stock
+    // halves them. The three core heal-threat sites (Spell.cpp direct heals, SpellAuraEffects.cpp leech and periodic
+    // heals) ask this instead of IsClass(CLASS_PALADIN), so a Hero's paladin heals and a paladin's agree.
+    constexpr bool HalvesHealThreat(Unit const* /*healer*/)
+    {
+        return false;
+    }
+
+    // A paladin or a Classless Hero (Classless Hero HC5): the class gate of paladin_hooks.cpp. Each gated body still
+    // tests the state or talent it serves (ClearState erases only existing entries).
+    bool IsPaladinOrHero(Player const* player);
+
     // ------------------------------------------------------------------
     // SHARED Part A4: seal ids and state
     // ------------------------------------------------------------------

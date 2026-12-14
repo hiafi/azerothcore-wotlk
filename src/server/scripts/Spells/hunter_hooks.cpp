@@ -39,7 +39,9 @@ public:
 
     void OnPlayerLogout(Player* player) override
     {
-        if (player && player->getClass() == CLASS_HUNTER)
+        // Every player: the removals are find-only erases, so a non-hunter (Hero, or a Classless-realm hunter-spell
+        // holder that rolled Lock and Load) costs four failed lookups and leaks nothing.
+        if (player)
             Hunter::ClearState(player);
     }
 
@@ -47,7 +49,7 @@ public:
     // (Player::LearnTalent adds the talent first); the pet may not exist, every step null-checks it.
     void OnPlayerLearnTalents(Player* player, uint32 /*talentId*/, uint32 /*talentRank*/, uint32 /*spellid*/) override
     {
-        if (player && player->getClass() == CLASS_HUNTER)
+        if (Hunter::IsHunterActor(player))
             Hunter::OnBeastMasteryTalentsChanged(player);
     }
 
@@ -55,14 +57,14 @@ public:
     // the GUID is captured and the player is re-resolved (it may have logged out).
     void OnPlayerTalentsReset(Player* player, bool /*noCost*/) override
     {
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!Hunter::IsHunterActor(player))
             return;
 
         ObjectGuid const guid = player->GetGUID();
         player->m_Events.AddEventAtOffset([guid]()
         {
             Player* hunter = ObjectAccessor::FindPlayer(guid);
-            if (hunter && hunter->getClass() == CLASS_HUNTER)
+            if (Hunter::IsHunterActor(hunter))
                 Hunter::OnBeastMasteryTalentsChanged(hunter);
         }, Milliseconds(0));
     }
@@ -70,7 +72,7 @@ public:
     // Fires after the spec's auras were swapped.
     void OnPlayerAfterSpecSlotChanged(Player* player, uint8 /*newSlot*/) override
     {
-        if (player && player->getClass() == CLASS_HUNTER)
+        if (Hunter::IsHunterActor(player))
             Hunter::OnBeastMasteryTalentsChanged(player);
     }
 
@@ -86,7 +88,7 @@ public:
     // after setDeathState(Alive), so AddAura accepts the player.
     void OnPlayerResurrect(Player* player, float /*restore_percent*/, bool& /*applySickness*/) override
     {
-        if (player && player->getClass() == CLASS_HUNTER)
+        if (Hunter::IsHunterActor(player))
             Hunter::RefreshFalconHaste(player);
     }
 };

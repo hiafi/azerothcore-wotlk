@@ -18,7 +18,7 @@
 /*
  * Shaman rework - ScriptMgr handlers (shaman-rework SH0a; docs/reworks/shaman-shared-rework.md). One class per hook
  * kind: later shaman stages extend ShamanPlayerScript and ShamanUnitScript. Every per-player hook returns early
- * unless the player is a shaman; the bodies live in ShamanMechanics.
+ * unless the player is a shaman or a Classless Hero; the bodies live in ShamanMechanics.
  */
 
 #include "AllCreatureScript.h"
@@ -41,9 +41,10 @@ static_assert(ShamanData::SPELL_STONESKIN_202206 == 202206,
 
 namespace
 {
+    // A shaman or a Classless Hero (Shaman::IsShamanOrHero), null-safe.
     bool IsShaman(Player const* player)
     {
-        return player && player->getClass() == CLASS_SHAMAN;
+        return player && Shaman::IsShamanOrHero(player);
     }
 
     // Aura-based gates (SH0a review L2/m4): a hook acts on what the player owns, not on the class.

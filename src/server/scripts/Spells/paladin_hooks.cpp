@@ -18,7 +18,7 @@
 /*
  * Paladin rework - ScriptMgr handlers (paladin-rework.SHARED.md A4 / B6 item 4): logout cleanup
  * of the per-player seal/Ret/Holy state. Holy adds the Illuminated Steel refresh (S2). Every handler checks
- * for a paladin first (these run for every class).
+ * for a paladin or a Classless Hero first (these run for every class).
  */
 
 #include "PaladinMechanics.h"
@@ -33,7 +33,7 @@ public:
 
     void OnPlayerLogout(Player* player) override
     {
-        if (player && player->getClass() == CLASS_PALADIN)
+        if (player && Paladin::IsPaladinOrHero(player))
             Paladin::ClearState(player);
     }
 
@@ -41,7 +41,7 @@ public:
     // SetStat, so the new Intellect is readable. `value` is left untouched.
     void OnPlayerAfterUpdateMaxPower(Player* player, Powers& power, float& /*value*/) override
     {
-        if (player && player->getClass() == CLASS_PALADIN && power == POWER_MANA)
+        if (player && Paladin::IsPaladinOrHero(player) && power == POWER_MANA)
             Paladin::RefreshIlluminatedSteel(player);
     }
 };

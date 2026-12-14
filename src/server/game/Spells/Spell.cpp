@@ -38,6 +38,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
+#include "PaladinMechanics.h" // Custom: heal threat (decision 38A)
 #include "Pet.h"
 #include "Player.h"
 #include "PriestMechanics.h"
@@ -2900,7 +2901,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
 
             int32 gain = caster->HealBySpell(healInfo, crit);
             float threat = float(gain) * 0.5f;
-            if (caster->IsClass(CLASS_PALADIN))
+            if (Paladin::HalvesHealThreat(caster)) // Custom: decision 38A, full heal threat for paladins
                 threat *= 0.5f;
             unitTarget->GetThreatMgr().ForwardThreatForAssistingMe(caster, threat, m_spellInfo);
             m_healing = gain;
