@@ -133,9 +133,9 @@ class spell_hun_command : public SpellScript
         if (!player || !Hunter::IsHunterActor(player))
             return SPELL_CAST_OK;
 
-        // B16: GetCommandSpell must never see a null pet
+        // B16: GetCommandSpell must never see a null pet; a Hero's demon or ghoul has no commands (Classless Hero HC7)
         Pet* pet = player->GetPet();
-        if (!pet)
+        if (!pet || pet->getPetType() != HUNTER_PET)
             return SPELL_FAILED_NO_PET;
 
         uint32 const cmd = Hunter::GetCommandSpell(pet, GetSlot());
@@ -158,7 +158,7 @@ class spell_hun_command : public SpellScript
 
         Pet* pet = player->GetPet();
         Unit* target = GetHitUnit();
-        if (!pet || !target || !pet->IsAlive() || !target->IsAlive())
+        if (!pet || !target || !pet->IsAlive() || !target->IsAlive() || pet->getPetType() != HUNTER_PET)
             return;
 
         uint32 const cmd = Hunter::GetCommandSpell(pet, GetSlot());
@@ -1118,8 +1118,9 @@ class spell_hun_stampede : public SpellScript
         if (!player || !Hunter::IsHunterActor(player))
             return SPELL_CAST_OK;
 
+        // a Hero's demon, ghoul or elemental calls no beasts (Classless Hero HC7)
         Pet* pet = player->GetPet();
-        if (!pet || !pet->IsAlive())
+        if (!pet || !pet->IsAlive() || pet->getPetType() != HUNTER_PET)
             return SPELL_FAILED_NO_PET;
 
         Unit* target = GetExplTargetUnit();
@@ -1152,7 +1153,7 @@ class spell_hun_stampede : public SpellScript
 
         Pet* pet = player->GetPet();
         WorldLocation const* dest = GetHitDest();
-        if (!pet || !dest || !pet->GetCreatureTemplate())
+        if (!pet || !dest || !pet->GetCreatureTemplate() || pet->getPetType() != HUNTER_PET)
             return;
 
         SpellInfo const* spellInfo = GetSpellInfo();

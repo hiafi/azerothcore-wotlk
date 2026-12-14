@@ -241,21 +241,7 @@ public:
 
     [[nodiscard]] PetInfo const* GetUnslottedHunterPet() const
     {
-        // Custom: the one unslotted hunter pet, however many other summons sit beside it (Classless Hero HC7: a Hero's
-        // demons share the list). A stock list holds one kind, so the answer is the stock one.
-        PetInfo const* hunterPet = nullptr;
-        for (PetInfo const& pet : UnslottedPets)
-        {
-            if (pet.Type != HUNTER_PET)
-                continue;
-
-            if (hunterPet)
-                return nullptr;
-
-            hunterPet = &pet;
-        }
-
-        return hunterPet;
+        return UnslottedPets.size() == 1 && UnslottedPets[0].Type == HUNTER_PET ? &UnslottedPets[0] : nullptr;
     }
 };
 

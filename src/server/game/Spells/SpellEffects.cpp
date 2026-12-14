@@ -3423,7 +3423,11 @@ void Spell::EffectTameCreature(SpellEffIndex /*effIndex*/)
     if (effectHandleMode != SPELL_EFFECT_HANDLE_HIT_TARGET)
         return;
 
-    if (unitCaster->GetPetGUID())
+    // Custom: a Hero's demon makes way for the tamed beast, a guardian stays beside it (Classless Hero HC7)
+    if (Player* hero = unitCaster->ToPlayer())
+        Hero::FreePetSlot(hero);
+
+    if (Hero::PetSlotTaken(unitCaster))
         return;
 
     if (!unitTarget)

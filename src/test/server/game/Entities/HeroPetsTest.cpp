@@ -21,6 +21,7 @@
 #include "HeroPets.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
+#include <vector>
 
 namespace
 {
@@ -73,23 +74,39 @@ TEST(HeroPetsTest, PermanentPetsFollowTheStockOwnerRule)
     EXPECT_FALSE(Hero::IsPermanentSummonPetOf(CLASS_NONE, CREATURE_TYPE_DEMON, 416));
 }
 
-TEST(HeroPetsTest, AStockStableKeepsItsUnslottedHunterPetAnswer)
+// A stable with one kind of pet (any stock hunter or warlock) gets the stock answers from every Hero pick.
+TEST(HeroPetsTest, AOneKindStableGetsTheStockAnswers)
 {
     PetStable hunter;
-    EXPECT_EQ(hunter.GetUnslottedHunterPet(), nullptr);
-
     hunter.UnslottedPets.push_back(MakePet(1, HUNTER_PET));
-    ASSERT_NE(hunter.GetUnslottedHunterPet(), nullptr);
-    EXPECT_EQ(hunter.GetUnslottedHunterPet()->PetNumber, 1u);
+    EXPECT_EQ(Hero::FindUnslottedHunterPet(hunter), hunter.GetUnslottedHunterPet());
+    EXPECT_EQ(Hero::UnslottedHunterPetFor(true, hunter), Hero::UnslottedHunterPetFor(false, hunter));
 
     hunter.UnslottedPets.push_back(MakePet(2, HUNTER_PET));
+    EXPECT_EQ(Hero::FindUnslottedHunterPet(hunter), nullptr);
     EXPECT_EQ(hunter.GetUnslottedHunterPet(), nullptr);
 
     PetStable warlock;
     warlock.UnslottedPets.push_back(MakePet(3, SUMMON_PET));
+    EXPECT_EQ(Hero::FindUnslottedHunterPet(warlock), nullptr);
     EXPECT_EQ(warlock.GetUnslottedHunterPet(), nullptr);
-    EXPECT_FALSE(Hero::HoldsSummonedPets(hunter));
-    EXPECT_TRUE(Hero::HoldsSummonedPets(warlock));
+
+    PetStable current;
+    current.CurrentPet = MakePet(4, HUNTER_PET);
+    EXPECT_TRUE(Hero::BlocksHunterPetSlotFor(true, current));
+    EXPECT_TRUE(Hero::BlocksHunterPetSlotFor(false, current));
+}
+
+TEST(HeroPetsTest, AStockOwnerKeepsTheStockPicksOnAMixedStable)
+{
+    PetStable mixed;
+    mixed.CurrentPet = MakePet(5, SUMMON_PET);
+    mixed.UnslottedPets.push_back(MakePet(6, HUNTER_PET));
+    mixed.UnslottedPets.push_back(MakePet(7, SUMMON_PET));
+
+    EXPECT_TRUE(Hero::BlocksHunterPetSlotFor(false, mixed));
+    EXPECT_EQ(Hero::UnslottedHunterPetFor(false, mixed), mixed.GetUnslottedHunterPet());
+    EXPECT_EQ(Hero::UnslottedHunterPetFor(false, mixed), nullptr);
 }
 
 TEST(HeroPetsTest, AHerosHunterPetIsFoundBesideItsDemons)
@@ -99,22 +116,27 @@ TEST(HeroPetsTest, AHerosHunterPetIsFoundBesideItsDemons)
     hero.UnslottedPets.push_back(MakePet(11, HUNTER_PET));
     hero.UnslottedPets.push_back(MakePet(12, SUMMON_PET));
 
-    ASSERT_NE(hero.GetUnslottedHunterPet(), nullptr);
-    EXPECT_EQ(hero.GetUnslottedHunterPet()->PetNumber, 11u);
-    EXPECT_TRUE(Hero::HoldsSummonedPets(hero));
+    ASSERT_NE(Hero::UnslottedHunterPetFor(true, hero), nullptr);
+    EXPECT_EQ(Hero::UnslottedHunterPetFor(true, hero)->PetNumber, 11u);
 
     // Call Pet and Revive Pet: never the first unslotted demon.
     auto [info, slot] = Hero::FindCallPetInfo(hero);
     ASSERT_NE(info, nullptr);
     EXPECT_EQ(info->PetNumber, 11u);
     EXPECT_EQ(slot, PET_SAVE_NOT_IN_SLOT);
+}
 
-    PetStable::PetInfo taken = Hero::TakeUnslottedHunterPet(hero);
-    EXPECT_EQ(taken.PetNumber, 11u);
-    ASSERT_EQ(hero.UnslottedPets.size(), 2u);
-    EXPECT_EQ(hero.UnslottedPets[0].PetNumber, 10u);
-    EXPECT_EQ(hero.UnslottedPets[1].PetNumber, 12u);
-    EXPECT_EQ(hero.GetUnslottedHunterPet(), nullptr);
+// Ruling 13A: a demon in a Hero's current slot doesn't block a tame, a hunter pet does.
+TEST(HeroPetsTest, OnlyAHunterPetBlocksAHerosTame)
+{
+    PetStable hero;
+    EXPECT_FALSE(Hero::BlocksHunterPetSlotFor(true, hero));
+
+    hero.CurrentPet = MakePet(13, SUMMON_PET);
+    EXPECT_FALSE(Hero::BlocksHunterPetSlotFor(true, hero));
+
+    hero.CurrentPet = MakePet(14, HUNTER_PET);
+    EXPECT_TRUE(Hero::BlocksHunterPetSlotFor(true, hero));
 }
 
 TEST(HeroPetsTest, CallPetPrefersTheCurrentHunterPet)
@@ -140,14 +162,91 @@ TEST(HeroPetsTest, CallPetFindsNothingWithOnlyDemons)
     EXPECT_EQ(slot, PET_SAVE_AS_DELETED);
 }
 
-TEST(HeroPetsTest, TakingTheOnlyUnslottedPetMatchesTheStockMove)
+// The stable handlers' view: the stock code sees a hunter's stable, and everything comes back afterwards.
+TEST(HeroPetsTest, TheStableViewHidesAndRestoresTheDemons)
 {
-    PetStable hunter;
-    hunter.UnslottedPets.push_back(MakePet(40, HUNTER_PET));
+    PetStable hero;
+    hero.CurrentPet = MakePet(40, SUMMON_PET);
+    hero.UnslottedPets.push_back(MakePet(41, SUMMON_PET));
+    hero.UnslottedPets.push_back(MakePet(42, HUNTER_PET));
+    hero.UnslottedPets.push_back(MakePet(43, SUMMON_PET));
 
-    PetStable::PetInfo taken = Hero::TakeUnslottedHunterPet(hunter);
-    EXPECT_EQ(taken.PetNumber, 40u);
-    EXPECT_TRUE(hunter.UnslottedPets.empty());
+    Hero::HiddenPets hidden;
+    Hero::HideSummonedPets(hero, hidden);
+    EXPECT_FALSE(hero.CurrentPet);
+    ASSERT_EQ(hero.UnslottedPets.size(), 1u);
+    ASSERT_NE(hero.GetUnslottedHunterPet(), nullptr);
+    EXPECT_EQ(hero.GetUnslottedHunterPet()->PetNumber, 42u);
+
+    // the stock unstable moves the unslotted hunter pet to the current slot, then into a stable slot
+    hero.CurrentPet = std::move(hero.UnslottedPets.back());
+    hero.UnslottedPets.pop_back();
+    hero.StabledPets[0] = std::move(hero.CurrentPet);
+    hero.CurrentPet.reset();
+
+    Hero::RestoreSummonedPets(hero, hidden);
+    ASSERT_TRUE(hero.CurrentPet);
+    EXPECT_EQ(hero.CurrentPet->PetNumber, 40u);
+    ASSERT_EQ(hero.UnslottedPets.size(), 2u);
+    EXPECT_EQ(hero.UnslottedPets[0].PetNumber, 41u);
+    EXPECT_EQ(hero.UnslottedPets[1].PetNumber, 43u);
+    ASSERT_TRUE(hero.StabledPets[0]);
+    EXPECT_EQ(hero.StabledPets[0]->PetNumber, 42u);
+}
+
+TEST(HeroPetsTest, AHiddenCurrentPetNeverOverwritesANewOne)
+{
+    PetStable hero;
+    hero.CurrentPet = MakePet(50, SUMMON_PET);
+
+    Hero::HiddenPets hidden;
+    Hero::HideSummonedPets(hero, hidden);
+    hero.CurrentPet = MakePet(51, HUNTER_PET);
+    Hero::RestoreSummonedPets(hero, hidden);
+
+    ASSERT_TRUE(hero.CurrentPet);
+    EXPECT_EQ(hero.CurrentPet->PetNumber, 51u);
+    ASSERT_EQ(hero.UnslottedPets.size(), 1u);
+    EXPECT_EQ(hero.UnslottedPets[0].PetNumber, 50u);
+}
+
+// The SavePetToDB data-loss fix: a Hero's demons are never in the delete list.
+TEST(HeroPetsTest, SavingAHunterPetNeverDeletesTheDemons)
+{
+    PetStable hero;
+    hero.CurrentPet = MakePet(60, HUNTER_PET);
+    hero.UnslottedPets.push_back(MakePet(61, SUMMON_PET));
+    hero.UnslottedPets.push_back(MakePet(62, HUNTER_PET));
+    hero.UnslottedPets.push_back(MakePet(63, SUMMON_PET));
+
+    EXPECT_EQ(Hero::HunterPetRowsToDelete(hero, 60), std::vector<uint32>({ 62 }));
+    EXPECT_EQ(Hero::HunterPetRowsToDelete(hero, 62), std::vector<uint32>({ 60 }));
+
+    PetStable demonsOnly;
+    demonsOnly.CurrentPet = MakePet(64, SUMMON_PET);
+    demonsOnly.UnslottedPets.push_back(MakePet(65, SUMMON_PET));
+    EXPECT_TRUE(Hero::HunterPetRowsToDelete(demonsOnly, 66).empty());
+}
+
+// Call Pet replaces anything but a hunter pet in a Hero's slot; a stock owner keeps the stock check.
+TEST(HeroPetsTest, CallPetReplacesAnythingButAHunterPet)
+{
+    EXPECT_TRUE(Hero::CallPetReplacesPetFor(true, 0, true, false));   // a demon or a guardian in the slot
+    EXPECT_FALSE(Hero::CallPetReplacesPetFor(true, 0, true, true));   // the hunter pet is out
+    EXPECT_FALSE(Hero::CallPetReplacesPetFor(true, 0, false, false)); // nothing out: the stock check passes anyway
+    EXPECT_FALSE(Hero::CallPetReplacesPetFor(true, 416, true, false)); // a summon with an entry: stock rules
+    EXPECT_FALSE(Hero::CallPetReplacesPetFor(false, 0, true, false));
+}
+
+// Ruling 58B: a Hero's guardians and its pet stay out together; only a pet replaces a pet.
+TEST(HeroPetsTest, GuardiansFightBesideAHerosPet)
+{
+    EXPECT_TRUE(Hero::KeepsGuardianBesidePetFor(true, false, true, false));  // Feral Spirit beside the pet
+    EXPECT_TRUE(Hero::KeepsGuardianBesidePetFor(true, false, false, true));  // Call Pet beside the treants
+    EXPECT_TRUE(Hero::KeepsGuardianBesidePetFor(true, false, false, false)); // two guardians
+    EXPECT_FALSE(Hero::KeepsGuardianBesidePetFor(true, false, true, true));  // a pet replaces a pet
+    EXPECT_FALSE(Hero::KeepsGuardianBesidePetFor(true, true, false, false)); // the same minion
+    EXPECT_FALSE(Hero::KeepsGuardianBesidePetFor(false, false, true, false));
 }
 
 }

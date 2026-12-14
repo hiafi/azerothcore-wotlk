@@ -372,11 +372,13 @@ void WorldSession::SendStablePet(ObjectGuid guid)
 
     data << uint8(petStable->MaxStabledPets);
 
+    // Custom: a Hero's stable lists only its hunter pets (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(GetPlayer(), *petStable);
+
     uint8 num = 0;                                          // counter for place holder
 
     // not let move dead pet in slot
-    // Custom: a Hero's demon in the slot isn't listed; its unslotted hunter pet is (Classless Hero HC7)
-    if (Hero::ListsCurrentPetAtStable(GetPlayer(), *petStable))
+    if (petStable->CurrentPet)
     {
         PetStable::PetInfo const& pet = *petStable->CurrentPet;
         data << uint32(pet.PetNumber);
@@ -451,13 +453,13 @@ void WorldSession::HandleStablePet(WorldPacket& recvData)
     if (!petStable)
         return;
 
-    // Custom: a Hero stables its hunter pet with a demon out or beside its unslotted demons (Classless Hero HC7)
+    // Custom: a Hero stables its hunter pet beside its demons, with a demon out too (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable);
     Pet* pet = Hero::StableActivePet(_player);
-    PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet();
 
     // can't place in stable dead pet
     if ((pet && (!pet->IsAlive() || pet->getPetType() != HUNTER_PET))
-        || (!pet && (!unslottedHunterPet || !unslottedHunterPet->Health)))
+        || (!pet && (petStable->UnslottedPets.size() != 1 || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)))
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
@@ -479,11 +481,12 @@ void WorldSession::HandleStablePet(WorldPacket& recvData)
             CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
             stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + freeSlot));
             stmt->SetData(1, _player->GetGUID().GetCounter());
-            stmt->SetData(2, unslottedHunterPet->PetNumber);
+            stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
             CharacterDatabase.Execute(stmt);
 
             // stable unsummoned pet
-            petStable->StabledPets[freeSlot] = Hero::TakeUnslottedHunterPet(*petStable);
+            petStable->StabledPets[freeSlot] = std::move(petStable->UnslottedPets.back());
+            petStable->UnslottedPets.pop_back();
             SendStableResult(STABLE_SUCCESS_STABLE);
             return;
         }
@@ -541,6 +544,9 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
         return;
     }
 
+    // Custom: the hunter pet coming out replaces a Hero's demon, which then stays out of view (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable, true);
+
     Pet* oldPet = _player->GetPet();
     if (oldPet)
     {
@@ -553,10 +559,9 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
 
         _player->RemovePet(oldPet, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
     }
-    // Custom: the one unslotted hunter pet, beside a Hero's unslotted demons (Classless Hero HC7)
-    else if (PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet())
+    else if (petStable->UnslottedPets.size() == 1)
     {
-        if (petStable->CurrentPet || !unslottedHunterPet->Health)
+        if (petStable->CurrentPet || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)
         {
             SendStableResult(STABLE_ERR_STABLE);
             return;
@@ -565,13 +570,14 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
         stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
         stmt->SetData(1, _player->GetGUID().GetCounter());
-        stmt->SetData(2, unslottedHunterPet->PetNumber);
+        stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
         CharacterDatabase.Execute(stmt);
 
         // move unsummoned pet into CurrentPet slot so that it gets moved into stable slot later
-        petStable->CurrentPet = Hero::TakeUnslottedHunterPet(*petStable);
+        petStable->CurrentPet = std::move(petStable->UnslottedPets.back());
+        petStable->UnslottedPets.pop_back();
     }
-    else if (petStable->CurrentPet || Hero::BlocksUnstable(_player, *petStable))
+    else if (petStable->CurrentPet || !petStable->UnslottedPets.empty())
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
@@ -582,8 +588,12 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
     {
         delete newPet;
 
-        petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
-        petStable->CurrentPet.reset();
+        // Custom: nothing was in the current slot when no pet was outside the stable (Classless Hero HC7 review L6)
+        if (petStable->CurrentPet)
+        {
+            petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
+            petStable->CurrentPet.reset();
+        }
 
         // update current pet slot in db immediately to maintain slot consistency, dismissed pet was already saved
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
@@ -694,6 +704,9 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         return;
     }
 
+    // Custom: the hunter pet coming out replaces a Hero's demon, which then stays out of view (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable, true);
+
     Pet* oldPet = _player->GetPet();
     if (oldPet)
     {
@@ -705,10 +718,9 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
 
         _player->RemovePet(oldPet, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
     }
-    // Custom: the one unslotted hunter pet, beside a Hero's unslotted demons (Classless Hero HC7)
-    else if (PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet())
+    else if (petStable->UnslottedPets.size() == 1)
     {
-        if (petStable->CurrentPet || !unslottedHunterPet->Health)
+        if (petStable->CurrentPet || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)
         {
             SendStableResult(STABLE_ERR_STABLE);
             return;
@@ -717,13 +729,14 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
         stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
         stmt->SetData(1, _player->GetGUID().GetCounter());
-        stmt->SetData(2, unslottedHunterPet->PetNumber);
+        stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
         CharacterDatabase.Execute(stmt);
 
         // move unsummoned pet into CurrentPet slot so that it gets moved into stable slot later
-        petStable->CurrentPet = Hero::TakeUnslottedHunterPet(*petStable);
+        petStable->CurrentPet = std::move(petStable->UnslottedPets.back());
+        petStable->UnslottedPets.pop_back();
     }
-    else if (petStable->CurrentPet || Hero::BlocksUnstable(_player, *petStable))
+    else if (petStable->CurrentPet || !petStable->UnslottedPets.empty())
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
@@ -736,8 +749,12 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         delete newPet;
         SendStableResult(STABLE_ERR_STABLE);
 
-        petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
-        petStable->CurrentPet.reset();
+        // Custom: nothing was in the current slot when no pet was outside the stable (Classless Hero HC7 review L6)
+        if (petStable->CurrentPet)
+        {
+            petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
+            petStable->CurrentPet.reset();
+        }
 
         // update current pet slot in db immediately to maintain slot consistency, dismissed pet was already saved
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);

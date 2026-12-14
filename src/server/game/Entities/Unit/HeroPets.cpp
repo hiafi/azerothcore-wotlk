@@ -36,11 +36,6 @@ namespace Hero
             SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
             return spellInfo ? spellInfo->SpellFamilyName : uint32(SPELLFAMILY_GENERIC);
         }
-
-        bool IsUnslottedHunterPet(PetStable::PetInfo const& info)
-        {
-            return info.Type == HUNTER_PET;
-        }
     }
 
     uint8 PetClassOf(Unit const* pet)
@@ -128,19 +123,111 @@ namespace Hero
 
     bool CallPetReplacesPet(Unit const* caster, int32 petEntry)
     {
-        if (petEntry || !IsHero(caster))
+        if (!IsHero(caster))
             return false;
 
         Pet const* pet = caster->ToPlayer()->GetPet();
-        return pet && pet->getPetType() != HUNTER_PET;
+        return CallPetReplacesPetFor(true, petEntry, !caster->GetPetGUID().IsEmpty(),
+            pet && pet->getPetType() == HUNTER_PET);
     }
 
-    bool BlocksUnstable(Player const* owner, PetStable const& stable)
+    bool KeepsGuardianBesidePet(Unit const* owner, Unit const* oldPet, Unit const* minion)
+    {
+        return KeepsGuardianBesidePetFor(IsHero(owner), oldPet == minion, oldPet->IsPet(), minion->IsPet());
+    }
+
+    bool KeepsPetOnCast(Unit const* caster, SpellInfo const* spellInfo)
+    {
+        return IsHero(caster) && !spellInfo->HasAura(SPELL_AURA_MOD_CHARM) &&
+            !spellInfo->HasAura(SPELL_AURA_MOD_POSSESS) && !spellInfo->HasAura(SPELL_AURA_AOE_CHARM);
+    }
+
+    bool PetSlotTaken(Unit const* owner)
     {
         if (!IsHero(owner))
-            return !stable.UnslottedPets.empty();
+            return !owner->GetPetGUID().IsEmpty();
 
-        return std::any_of(stable.UnslottedPets.begin(), stable.UnslottedPets.end(), IsUnslottedHunterPet);
+        return owner->ToPlayer()->GetPet() != nullptr;
+    }
+
+    void FreePetSlot(Player* owner)
+    {
+        if (!IsHero(owner))
+            return;
+
+        PetStable* stable = owner->GetPetStable();
+        if (!stable || !stable->CurrentPet || stable->CurrentPet->Type == HUNTER_PET)
+            return;
+
+        // The pet out is that summon, or nothing (put away by a mount): RemovePet moves the current slot to the
+        // unslotted pets either way, in memory and in the DB.
+        Pet* pet = owner->GetPet();
+        if (pet && pet->getPetType() == HUNTER_PET)
+            return;
+
+        uint32 const petNumber = stable->CurrentPet->PetNumber;
+        owner->RemovePet(pet, PET_SAVE_NOT_IN_SLOT);
+
+        // a mount's resummon must not bring it back
+        if (owner->GetTemporaryUnsummonedPetNumber() == petNumber)
+            owner->SetTemporaryUnsummonedPetNumber(0);
+    }
+
+    Creature* RevivePetCandidate(Unit const* caster)
+    {
+        if (!IsHero(caster))
+            return caster->GetGuardianPet();
+
+        return caster->ToPlayer()->GetPet();
+    }
+
+    bool CanRevivePet(Unit const* caster, Unit const* petOut)
+    {
+        if (!IsHero(caster))
+            return true;
+
+        if (petOut)
+            return petOut->IsPet() && static_cast<Pet const*>(petOut)->getPetType() == HUNTER_PET;
+
+        PetStable const* stable = caster->ToPlayer()->GetPetStable();
+        return stable && FindCallPetInfo(*stable).first;
+    }
+
+    PetStable::PetInfo const* UnslottedHunterPet(Player const* owner, PetStable const& stable)
+    {
+        return UnslottedHunterPetFor(IsHero(owner), stable);
+    }
+
+    bool BlocksHunterPetSlot(Player const* owner, PetStable const& stable)
+    {
+        return BlocksHunterPetSlotFor(IsHero(owner), stable);
+    }
+
+    std::pair<PetStable::PetInfo const*, PetSaveMode> GetLoadPetInfo(Player const* owner, PetStable const& stable,
+        uint32 petEntry, uint32 petNumber, bool current)
+    {
+        if (!petEntry && !petNumber && !current && IsHero(owner))
+            return FindCallPetInfo(stable);
+
+        return Pet::GetLoadPetInfo(stable, petEntry, petNumber, current);
+    }
+
+    HunterStableView::HunterStableView(Player* owner, PetStable& stable, bool freePetSlot)
+    {
+        if (!IsHero(owner))
+            return;
+
+        if (freePetSlot)
+            FreePetSlot(owner);
+
+        _stable = &stable;
+        HideSummonedPets(stable, _hidden);
+    }
+
+    HunterStableView::~HunterStableView()
+    {
+        if (_stable)
+            RestoreSummonedPets(*_stable, _hidden);
     }
 
     Pet* StableActivePet(Player* owner)
@@ -152,31 +239,14 @@ namespace Hero
         return pet;
     }
 
-    bool ListsCurrentPetAtStable(Player const* owner, PetStable const& stable)
-    {
-        if (!stable.CurrentPet)
-            return false;
-
-        return !IsHero(owner) || stable.CurrentPet->Type == HUNTER_PET;
-    }
-
     void DeleteOtherHunterPetRows(CharacterDatabaseTransaction trans, PetStable const& stable, uint32 keptPetNumber)
     {
-        auto deleteRow = [&](PetStable::PetInfo const& info)
+        for (uint32 petNumber : HunterPetRowsToDelete(stable, keptPetNumber))
         {
-            if (info.Type != HUNTER_PET || info.PetNumber == keptPetNumber)
-                return;
-
             CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_BY_ID);
-            stmt->SetData(0, info.PetNumber);
+            stmt->SetData(0, petNumber);
             trans->Append(stmt);
-        };
-
-        if (stable.CurrentPet)
-            deleteRow(*stable.CurrentPet);
-
-        for (PetStable::PetInfo const& info : stable.UnslottedPets)
-            deleteRow(info);
+        }
     }
 
     bool PetHitFromRanged(Player const* owner, Unit const* pet)

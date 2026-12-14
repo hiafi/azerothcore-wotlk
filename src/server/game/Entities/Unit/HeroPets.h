@@ -19,17 +19,20 @@
 #define __HEROPETS_H
 
 #include "DatabaseEnvFwd.h"
-#include "HeroMechanics.h"
 #include "Define.h"
+#include "HeroMechanics.h"
 #include "Optional.h"
 #include "PetDefines.h"
-#include "Errors.h"
 #include "SharedDefines.h"
 #include <algorithm>
+#include <iterator>
 #include <utility>
+#include <vector>
 
+class Creature;
 class Pet;
 class Player;
+class SpellInfo;
 class Unit;
 
 /*
@@ -131,65 +134,188 @@ namespace Hero
     // else the pet's summon spell must be known).
     bool CanResummonPet(Player const* hero, uint32 lastPetSpell);
 
-    // Call Pet (a SUMMON_PET effect with no entry) cast by a Hero with a pet that is not a hunter pet out: the call
-    // replaces that pet, as a warlock summon replaces a demon (SPELL_ATTR1_DISMISS_PET_FIRST). False for anyone else.
+    // ---- the one pet slot ----
+
+    // Call Pet (a SUMMON_PET effect with no entry) cast by a Hero whose pet slot holds anything but a hunter pet (a
+    // demon, a ghoul, an elemental, or a guardian that took the slot with no pet out): the call replaces it, as a
+    // warlock summon replaces a demon (SPELL_ATTR1_DISMISS_PET_FIRST). Only the pet check is skipped; a charm still
+    // blocks. False for anyone else.
+    constexpr bool CallPetReplacesPetFor(bool isHero, int32 petEntry, bool petSlotTaken, bool hunterPetOut)
+    {
+        return isHero && !petEntry && petSlotTaken && !hunterPetOut;
+    }
     bool CallPetReplacesPet(Unit const* caster, int32 petEntry);
+
+    // Ruling 58B: a Hero's temporary guardians (Feral Spirit, Force of Nature, the water elemental without the glyph)
+    // fight beside the pet. In Unit::SetMinion a guardian never dismisses the Hero's pet or another guardian, and a
+    // pet that arrives while a guardian holds the slot takes the slot without dismissing it. Only a pet replacing a
+    // pet goes the stock way. False for anyone else.
+    constexpr bool KeepsGuardianBesidePetFor(bool isHero, bool sameMinion, bool oldIsPet, bool newIsPet)
+    {
+        return isHero && !sameMinion && !(oldIsPet && newIsPet);
+    }
+    bool KeepsGuardianBesidePet(Unit const* owner, Unit const* oldPet, Unit const* minion);
+
+    // Ruling 58B: SPELL_ATTR1_DISMISS_PET_FIRST on a spell with no SUMMON_PET effect (Raise Dead's guardian ghoul,
+    // Feral Spirit, Summon Water Elemental, Inferno, Shadowfiend) dismisses the pet at cast for a stock owner. A Hero
+    // keeps it, except for a charm or possess (Mind Control), which still takes the pet bar's place.
+    bool KeepsPetOnCast(Unit const* caster, SpellInfo const* spellInfo);
+
+    // Tame Beast's "a pet is out" test (Spell::EffectTameCreature): the pet GUID for a stock owner; for a Hero only a
+    // Pet (a guardian in the slot gives way, ruling 58B). Called after FreePetSlot, so the Pet is a hunter pet.
+    bool PetSlotTaken(Unit const* owner);
+
+    // Ruling 13A: before a Hero tames, unstables or swaps a hunter pet in, a demon, ghoul or elemental in the current
+    // slot (out, or put away by a mount) moves out of it, saved unslotted. No-op for anyone else.
+    void FreePetSlot(Player* owner);
+
+    // Revive Pet's cast check. The pet it looks at: the guardian pet (any guardian in the pet slot) for a stock owner;
+    // for a Hero only a Pet, so a guardian beside no pet doesn't block the revive (ruling 58B).
+    Creature* RevivePetCandidate(Unit const* caster);
+    // A Hero needs a hunter pet to revive, out (dead) or stored. True for anyone else.
+    bool CanRevivePet(Unit const* caster, Unit const* petOut);
 
     // ---- the pet stable ----
     // A Hero's current and unslotted pets mix hunter pets and other summons. The stock stable code assumes one kind
     // (a hunter's one unslotted hunter pet, or a warlock's demons), so these give the hunter-only view. A stable with
     // only hunter pets (any hunter) gets the stock answers.
 
-    // True when a pet that isn't a hunter pet sits in the current slot or among the unslotted pets.
-    inline bool HoldsSummonedPets(PetStable const& stable)
+    // The one unslotted hunter pet, however many other summons sit beside it (null with none or with two).
+    inline PetStable::PetInfo const* FindUnslottedHunterPet(PetStable const& stable)
     {
-        if (stable.CurrentPet && stable.CurrentPet->Type != HUNTER_PET)
-            return true;
+        PetStable::PetInfo const* hunterPet = nullptr;
+        for (PetStable::PetInfo const& info : stable.UnslottedPets)
+        {
+            if (info.Type != HUNTER_PET)
+                continue;
 
-        return std::any_of(stable.UnslottedPets.begin(), stable.UnslottedPets.end(),
-            [](PetStable::PetInfo const& info) { return info.Type != HUNTER_PET; });
+            if (hunterPet)
+                return nullptr;
+
+            hunterPet = &info;
+        }
+
+        return hunterPet;
     }
 
-    // Pet::GetLoadPetInfo for a hunter's Call Pet and Revive Pet (no entry, no number): the current pet if it is a
-    // hunter pet, else the one unslotted hunter pet. Used only when HoldsSummonedPets; the stock pick is the current
-    // pet, then the first unslotted one, which for a Hero may be a demon.
+    // PetStable::GetUnslottedHunterPet for the tame checks: the stock answer for a stock owner, FindUnslottedHunterPet
+    // for a Hero (the stock one is null beside a demon, which would let a second hunter pet be tamed).
+    inline PetStable::PetInfo const* UnslottedHunterPetFor(bool isHero, PetStable const& stable)
+    {
+        return isHero ? FindUnslottedHunterPet(stable) : stable.GetUnslottedHunterPet();
+    }
+    PetStable::PetInfo const* UnslottedHunterPet(Player const* owner, PetStable const& stable);
+
+    // Tame Beast's "the current slot is taken" test: any current pet for a stock owner; for a Hero only a hunter pet
+    // (FreePetSlot moves the rest out when the tame lands).
+    inline bool BlocksHunterPetSlotFor(bool isHero, PetStable const& stable)
+    {
+        return stable.CurrentPet && (!isHero || stable.CurrentPet->Type == HUNTER_PET);
+    }
+    bool BlocksHunterPetSlot(Player const* owner, PetStable const& stable);
+
+    // Pet::GetLoadPetInfo for a Hero's Call Pet and Revive Pet (no entry, no number, not current): the current pet if
+    // it is a hunter pet, else the one unslotted hunter pet. The stock pick is the current pet, then the first
+    // unslotted one, which for a Hero may be a demon.
     inline std::pair<PetStable::PetInfo const*, PetSaveMode> FindCallPetInfo(PetStable const& stable)
     {
         if (stable.CurrentPet && stable.CurrentPet->Type == HUNTER_PET)
             return { &stable.CurrentPet.value(), PET_SAVE_AS_CURRENT };
 
-        if (PetStable::PetInfo const* unslotted = stable.GetUnslottedHunterPet())
+        if (PetStable::PetInfo const* unslotted = FindUnslottedHunterPet(stable))
             return { unslotted, PET_SAVE_NOT_IN_SLOT };
 
         return { nullptr, PET_SAVE_AS_DELETED };
     }
 
-    // Moves the one unslotted hunter pet (PetStable::GetUnslottedHunterPet, which must exist) out of the unslotted
-    // list. With a single unslotted pet this is the stock `std::move(UnslottedPets.back()); pop_back();`.
-    inline PetStable::PetInfo TakeUnslottedHunterPet(PetStable& stable)
+    // Pet::GetLoadPetInfo with the Hero's Call Pet pick (FindCallPetInfo); the stock answer for anyone else.
+    std::pair<PetStable::PetInfo const*, PetSaveMode> GetLoadPetInfo(Player const* owner, PetStable const& stable,
+        uint32 petEntry, uint32 petNumber, bool current);
+
+    // The pets a Hero's stable handlers don't see: a summon in the current slot and the unslotted summons.
+    struct HiddenPets
     {
-        auto itr = std::find_if(stable.UnslottedPets.begin(), stable.UnslottedPets.end(),
+        Optional<PetStable::PetInfo> Current;
+        std::vector<PetStable::PetInfo> Unslotted;
+    };
+
+    // Moves every pet that isn't a hunter pet out of the current slot and the unslotted list into `hidden`.
+    inline void HideSummonedPets(PetStable& stable, HiddenPets& hidden)
+    {
+        if (stable.CurrentPet && stable.CurrentPet->Type != HUNTER_PET)
+        {
+            hidden.Current = std::move(stable.CurrentPet);
+            stable.CurrentPet.reset();
+        }
+
+        auto hunterEnd = std::stable_partition(stable.UnslottedPets.begin(), stable.UnslottedPets.end(),
             [](PetStable::PetInfo const& info) { return info.Type == HUNTER_PET; });
-        ASSERT(itr != stable.UnslottedPets.end());
-        PetStable::PetInfo info = std::move(*itr);
-        stable.UnslottedPets.erase(itr);
-        return info;
+        std::move(hunterEnd, stable.UnslottedPets.end(), std::back_inserter(hidden.Unslotted));
+        stable.UnslottedPets.erase(hunterEnd, stable.UnslottedPets.end());
     }
 
-    // The stable handlers' "another unslotted pet is in the way" test: any unslotted pet for a stock owner; for a Hero
-    // only unslotted hunter pets count (its demons stay where they are).
-    bool BlocksUnstable(Player const* owner, PetStable const& stable);
+    // Puts the hidden pets back. A hidden current pet goes back to the current slot if it is still free, else among
+    // the unslotted pets (the handlers never fill it while one is hidden: a hidden current pet means no hunter pet
+    // is out).
+    inline void RestoreSummonedPets(PetStable& stable, HiddenPets& hidden)
+    {
+        if (hidden.Current)
+        {
+            if (!stable.CurrentPet)
+                stable.CurrentPet = std::move(hidden.Current);
+            else
+                stable.UnslottedPets.push_back(std::move(*hidden.Current));
+
+            hidden.Current.reset();
+        }
+
+        std::move(hidden.Unslotted.begin(), hidden.Unslotted.end(), std::back_inserter(stable.UnslottedPets));
+        hidden.Unslotted.clear();
+    }
+
+    // For the scope of a stable handler (WorldSession::SendStablePet, HandleStablePet, HandleUnstablePet,
+    // HandleStableSwapPet) a Hero's stable shows only its hunter pets, so the stock code sees a hunter's stable and
+    // keeps memory and DB in step. With `freePetSlot` the Hero's demon in the current slot moves out first
+    // (FreePetSlot, ruling 13A: the hunter pet coming out replaces it). Does nothing for anyone else.
+    class HunterStableView
+    {
+    public:
+        HunterStableView(Player* owner, PetStable& stable, bool freePetSlot = false);
+        ~HunterStableView();
+
+        HunterStableView(HunterStableView const&) = delete;
+        HunterStableView& operator=(HunterStableView const&) = delete;
+
+    private:
+        PetStable* _stable = nullptr;
+        HiddenPets _hidden;
+    };
 
     // The pet the stable takes when the player stables "the active pet": the pet out for a stock owner; for a Hero the
     // pet out only when it is a hunter pet (else the unslotted hunter pet, the stock !pet branch).
     Pet* StableActivePet(Player* owner);
 
-    // The stable list's active row shows the current pet: for a Hero only when it is a hunter pet.
-    bool ListsCurrentPetAtStable(Player const* owner, PetStable const& stable);
-
     // Pet::SavePetToDB of a hunter pet as current or unslotted deletes every other current and unslotted row (one
     // hunter pet outside the stable). For a Hero that would delete its demons, ghoul and elemental: only the other
-    // hunter pets' rows are deleted. The caller checked IsHero.
+    // hunter pets' rows are deleted. HunterPetRowsToDelete is the pick; DeleteOtherHunterPetRows (the caller checked
+    // IsHero) appends the deletes.
+    inline std::vector<uint32> HunterPetRowsToDelete(PetStable const& stable, uint32 keptPetNumber)
+    {
+        std::vector<uint32> petNumbers;
+        auto pick = [&](PetStable::PetInfo const& info)
+        {
+            if (info.Type == HUNTER_PET && info.PetNumber != keptPetNumber)
+                petNumbers.push_back(info.PetNumber);
+        };
+
+        if (stable.CurrentPet)
+            pick(*stable.CurrentPet);
+
+        for (PetStable::PetInfo const& info : stable.UnslottedPets)
+            pick(info);
+
+        return petNumbers;
+    }
     void DeleteOtherHunterPetRows(CharacterDatabaseTransaction trans, PetStable const& stable, uint32 keptPetNumber);
 
     // ---- pet hit scaling (spell_pet_hit_expertise_scalling, 61013 / 61017) ----

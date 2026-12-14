@@ -4005,7 +4005,9 @@ void Spell::_cast(bool skipCheck)
     // Xinef: implement attribute SPELL_ATTR1_DISMISS_PET_FIRST, on spell cast current pet is dismissed and charms are removed
     if (unitCaster && m_spellInfo->HasAttribute(SPELL_ATTR1_DISMISS_PET_FIRST))
     {
-        if (unitCaster->IsPlayer() && !m_spellInfo->HasEffect(SPELL_EFFECT_SUMMON_PET))
+        // Custom: a Hero's guardians fight beside its pet (Classless Hero HC7, ruling 58B)
+        if (unitCaster->IsPlayer() && !m_spellInfo->HasEffect(SPELL_EFFECT_SUMMON_PET) &&
+            !Hero::KeepsPetOnCast(unitCaster, m_spellInfo))
             if (Pet* pet = unitCaster->ToPlayer()->GetPet())
                 unitCaster->ToPlayer()->RemovePet(pet, PET_SAVE_AS_CURRENT);
 
@@ -6447,6 +6449,10 @@ SpellCastResult Spell::CheckCast(bool strict, uint32* /*param1*/, uint32* /*para
                     if (!pet)
                         return SPELL_FAILED_NO_PET;
 
+                    // Custom: a Hero feeds only a hunter pet (Classless Hero HC7, ruling 59A)
+                    if (Hero::IsHero(unitCaster) && pet->getPetType() != HUNTER_PET)
+                        return SPELL_FAILED_NO_PET;
+
                     if (!pet->HaveInDiet(foodItem->GetTemplate()))
                         return SPELL_FAILED_WRONG_PET_FOOD;
 
@@ -6689,7 +6695,8 @@ SpellCastResult Spell::CheckCast(bool strict, uint32* /*param1*/, uint32* /*para
                         return SPELL_FAILED_BAD_TARGETS;
                     }
 
-                    Creature* pet = unitCaster->GetGuardianPet();
+                    // Custom: a Hero's guardian in the pet slot doesn't count (Classless Hero HC7, ruling 58B)
+                    Creature* pet = Hero::RevivePetCandidate(unitCaster);
                     if (pet)
                     {
                         if (pet->IsAlive())
@@ -6705,6 +6712,10 @@ SpellCastResult Spell::CheckCast(bool strict, uint32* /*param1*/, uint32* /*para
                             return SPELL_FAILED_NO_PET;
                         }
                     }
+
+                    // Custom: a Hero revives only a hunter pet (Classless Hero HC7)
+                    if (!Hero::CanRevivePet(unitCaster, pet))
+                        return SPELL_FAILED_NO_PET;
 
                     break;
                 }
@@ -6744,11 +6755,11 @@ SpellCastResult Spell::CheckCast(bool strict, uint32* /*param1*/, uint32* /*para
                     if (!unitCaster)
                         return SPELL_FAILED_BAD_TARGETS;
 
-                    // Custom: a Hero's Call Pet dismisses a pet of another type first (Classless Hero HC7)
-                    if (!m_spellInfo->HasAttribute(SPELL_ATTR1_DISMISS_PET_FIRST) &&
-                        !Hero::CallPetReplacesPet(unitCaster, m_spellInfo->Effects[i].MiscValue))
+                    if (!m_spellInfo->HasAttribute(SPELL_ATTR1_DISMISS_PET_FIRST))
                     {
-                        if (unitCaster && unitCaster->GetPetGUID())
+                        // Custom: a Hero's Call Pet replaces a pet of another type or a guardian (Classless Hero HC7)
+                        if (unitCaster && unitCaster->GetPetGUID() &&
+                            !Hero::CallPetReplacesPet(unitCaster, m_spellInfo->Effects[i].MiscValue))
                             return SPELL_FAILED_ALREADY_HAVE_SUMMON;
                         if (unitCaster && unitCaster->GetCharmGUID())
                             return SPELL_FAILED_ALREADY_HAVE_CHARM;

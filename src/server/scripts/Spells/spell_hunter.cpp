@@ -18,6 +18,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "GridNotifiers.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (a Hero tames beside its demons)
 #include "Pet.h"
 #include "SpellAuraEffects.h"
 #include "SpellAuras.h"
@@ -1026,10 +1027,11 @@ class spell_hun_tame_beast : public SpellScript
             PetStable const* petStable = player->GetPetStable();
             if (petStable)
             {
-                if (petStable->CurrentPet)
+                // Custom: a Hero's demon in the slot makes way, its unslotted hunter pet counts (Classless Hero HC7)
+                if (Hero::BlocksHunterPetSlot(player, *petStable))
                     return SPELL_FAILED_ALREADY_HAVE_SUMMON;
 
-                if (petStable->GetUnslottedHunterPet())
+                if (Hero::UnslottedHunterPet(player, *petStable))
                 {
                     caster->SendTameFailure(PET_TAME_TOO_MANY);
                     return SPELL_FAILED_DONT_REPORT;

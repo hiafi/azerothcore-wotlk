@@ -43,6 +43,7 @@
 #include "GridNotifiersImpl.h"
 #include "Group.h"
 #include "HeroMechanics.h" // Custom: Classless Hero HC3 (rage kept across shifts)
+#include "HeroPets.h" // Custom: Classless Hero HC7 (guardians beside the pet)
 #include "KillCredit.h" // Custom: kill credit window (warrior-rework KC)
 #include "Log.h"
 #include "MageMechanics.h"
@@ -7814,7 +7815,18 @@ void Unit::SetMinion(Minion* minion, bool apply)
         {
             if (Guardian* oldPet = GetGuardianPet())
             {
-                if (oldPet != minion && (oldPet->IsPet() || minion->IsPet() || oldPet->GetEntry() != minion->GetEntry()))
+                // Custom: a Hero's guardians and its pet stay out together; a pet takes the slot (Classless Hero HC7,
+                // ruling 58B)
+                if (Hero::KeepsGuardianBesidePet(this, oldPet, minion))
+                {
+                    if (minion->IsPet())
+                    {
+                        SetPetGUID(minion->GetGUID());
+                        SetMinionGUID(ObjectGuid::Empty);
+                    }
+                }
+                else if (oldPet != minion &&
+                    (oldPet->IsPet() || minion->IsPet() || oldPet->GetEntry() != minion->GetEntry()))
                 {
                     // remove existing minion pet
                     if (Pet* oldPetAsPet = oldPet->ToPet())
@@ -13681,7 +13693,8 @@ bool Unit::InitTamedPet(Pet* pet, uint8 level, uint32 spell_id)
 {
     Player* player = ToPlayer();
     PetStable& petStable = player->GetOrInitPetStable();
-    if (petStable.CurrentPet || petStable.GetUnslottedHunterPet())
+    // Custom: a Hero's unslotted hunter pet counts beside its demons (Classless Hero HC7)
+    if (petStable.CurrentPet || Hero::UnslottedHunterPet(player, petStable))
         return false;
 
     pet->SetCreatorGUID(GetGUID());

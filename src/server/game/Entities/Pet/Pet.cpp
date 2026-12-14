@@ -22,8 +22,8 @@
 #include "Common.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
-#include "HeroPets.h"
 #include "Group.h"
+#include "HeroPets.h"
 #include "InstanceScript.h"
 #include "Log.h"
 #include "ObjectMgr.h"
@@ -205,11 +205,6 @@ std::pair<PetStable::PetInfo const*, PetSaveMode> Pet::GetLoadPetInfo(PetStable 
     }
     else
     {
-        // Custom: Call Pet and Revive Pet pick only a hunter pet when a Hero's demons share the slots (Classless
-        // Hero HC7)
-        if (Hero::HoldsSummonedPets(stable))
-            return Hero::FindCallPetInfo(stable);
-
         // Any current or other non-stabled pet (for hunter "call pet")
         if (stable.CurrentPet)
             return { &stable.CurrentPet.value(), PET_SAVE_AS_CURRENT };
@@ -228,7 +223,9 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petnumber, bool c
     PetStable* petStable = ASSERT_NOTNULL(owner->GetPetStable());
 
     ObjectGuid::LowType ownerid = owner->GetGUID().GetCounter();
-    std::pair<PetStable::PetInfo const*, PetSaveMode> info = GetLoadPetInfo(*petStable, petEntry, petnumber, current);
+    // Custom: a Hero's Call Pet and Revive Pet pick only a hunter pet (Classless Hero HC7)
+    std::pair<PetStable::PetInfo const*, PetSaveMode> info =
+        Hero::GetLoadPetInfo(owner, *petStable, petEntry, petnumber, current);
     PetStable::PetInfo const* petInfo = info.first;
     PetSaveMode slot = info.second;
     if (!petInfo)
@@ -577,18 +574,20 @@ void Pet::SavePetToDB(PetSaveMode mode)
         trans->Append(stmt);
 
         // prevent existence another hunter pet in PET_SAVE_AS_CURRENT and PET_SAVE_NOT_IN_SLOT
-        // Custom: a Hero's demons, ghoul and elemental keep their rows, only its other hunter pets go (Classless Hero
-        // HC7)
-        if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT) &&
-            Hero::IsHero(owner))
-            Hero::DeleteOtherHunterPetRows(trans, *owner->GetPetStable(), m_charmInfo->GetPetNumber());
-        else if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT))
+        if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT))
         {
-            stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_BY_SLOT);
-            stmt->SetData(0, ownerLowGUID);
-            stmt->SetData(1, uint8(PET_SAVE_AS_CURRENT));
-            stmt->SetData(2, uint8(PET_SAVE_LAST_STABLE_SLOT));
-            trans->Append(stmt);
+            // Custom: a Hero's demons, ghoul and elemental keep their rows, only its other hunter pets go (Classless
+            // Hero HC7)
+            if (Hero::IsHero(owner))
+                Hero::DeleteOtherHunterPetRows(trans, *owner->GetPetStable(), m_charmInfo->GetPetNumber());
+            else
+            {
+                stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_BY_SLOT);
+                stmt->SetData(0, ownerLowGUID);
+                stmt->SetData(1, uint8(PET_SAVE_AS_CURRENT));
+                stmt->SetData(2, uint8(PET_SAVE_LAST_STABLE_SLOT));
+                trans->Append(stmt);
+            }
         }
         // other pets keep their rows when unsummoned, so only move them out of the current slot
         else if (mode == PET_SAVE_AS_CURRENT)
