@@ -16,6 +16,7 @@
  */
 
 #include "CommandScript.h"
+#include "HeroAbilities.h" // Custom: Classless Hero
 #include "HeroMechanics.h" // Custom: Classless Hero
 #include "Language.h"
 #include "ObjectMgr.h"
@@ -101,6 +102,10 @@ public:
 
     static bool HandleLearnAllMyClassCommand(ChatHandler* handler)
     {
+        // Custom: Classless Hero: its abilities come from the selector table, not a trainer or a talent tree (HC6)
+        if (Hero::IsHero(handler->GetPlayer()))
+            return Hero::Abilities::LearnAllMyClassCommand(handler);
+
         HandleLearnAllMyTrainerSpellsCommand(handler);
         HandleLearnAllMyTalentsCommand(handler);
         HandleLearnAllMyQuestSpells(handler);
