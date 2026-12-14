@@ -211,15 +211,58 @@ TEST(HeroMechanicsTest, MoongladeNeedsTheTeleport)
 
 TEST(HeroMechanicsTest, ClassOnlyContextsHaveNoAnswer)
 {
-    // Ebon Hold start, teleports, graveyards, talent points, pets, relics, shields, armor, weapon swap, trainers.
+    // Ebon Hold start, teleports, graveyards, talent points, pets, armor, weapon swap, trainers. (Relics and shields
+    // answer since HC8, below.)
     FakeHero hero{ { Hero::Kit::Rogue, Hero::Kit::DruidForm, Hero::Kit::Hunter, Hero::Kit::Moonglade } };
     for (ClassContext context : { CLASS_CONTEXT_NONE, CLASS_CONTEXT_INIT, CLASS_CONTEXT_TELEPORT, CLASS_CONTEXT_SKILL,
                                   CLASS_CONTEXT_TALENT_POINT_CALC, CLASS_CONTEXT_PET, CLASS_CONTEXT_PET_CHARM,
-                                  CLASS_CONTEXT_EQUIP_RELIC, CLASS_CONTEXT_EQUIP_SHIELDS,
                                   CLASS_CONTEXT_EQUIP_ARMOR_CLASS, CLASS_CONTEXT_WEAPON_SWAP, CLASS_CONTEXT_GRAVEYARD,
                                   CLASS_CONTEXT_CLASS_TRAINER })
         for (Classes playerClass : ALL_CLASSES)
             EXPECT_FALSE(hero.Answer(playerClass, context).has_value()) << int(context) << " " << int(playerClass);
+}
+
+// ---- HC8: relics and shields (ruling 15A) ----
+
+TEST(HeroMechanicsTest, RelicsFollowTheClassAbilitiesTheHeroKnows)
+{
+    struct Row { Classes playerClass; Hero::Kit kit; };
+    Row const rows[] = { { CLASS_PALADIN, Hero::Kit::PaladinLine }, { CLASS_DRUID, Hero::Kit::DruidLine },
+                         { CLASS_SHAMAN, Hero::Kit::ShamanLine }, { CLASS_WARLOCK, Hero::Kit::WarlockLine },
+                         { CLASS_DEATH_KNIGHT, Hero::Kit::DeathKnightLine } };
+    for (Row row : rows)
+    {
+        EXPECT_FALSE(FakeHero{}.IsClass(row.playerClass, CLASS_CONTEXT_EQUIP_RELIC)) << int(row.playerClass);
+        EXPECT_TRUE(FakeHero{ { row.kit } }.IsClass(row.playerClass, CLASS_CONTEXT_EQUIP_RELIC))
+            << int(row.playerClass);
+        EXPECT_EQ(Hero::KitLineClass(row.kit), row.playerClass);
+        EXPECT_TRUE(Hero::GetKitKeySpells(row.kit).empty());
+    }
+
+    // A relic kit answers only its own relic type, and the ability kits (Righteous Fury, a druid form) are not relic
+    // kits: in game the Hero holds the class line whenever it knows such a spell, so both kits come together there.
+    FakeHero paladin{ { Hero::Kit::PaladinLine, Hero::Kit::Paladin, Hero::Kit::DruidForm } };
+    EXPECT_TRUE(paladin.IsClass(CLASS_PALADIN, CLASS_CONTEXT_EQUIP_RELIC));
+    for (Classes other : { CLASS_DRUID, CLASS_SHAMAN, CLASS_WARLOCK, CLASS_DEATH_KNIGHT })
+        EXPECT_FALSE(paladin.IsClass(other, CLASS_CONTEXT_EQUIP_RELIC)) << int(other);
+
+    // Classes without a relic type: no answer.
+    for (Classes other : { CLASS_WARRIOR, CLASS_HUNTER, CLASS_ROGUE, CLASS_PRIEST, CLASS_MAGE })
+        EXPECT_FALSE(paladin.Answer(other, CLASS_CONTEXT_EQUIP_RELIC).has_value()) << int(other);
+
+    // The key-spell kits have no line class.
+    for (Hero::Kit kit : { Hero::Kit::Rogue, Hero::Kit::DruidForm, Hero::Kit::Paladin, Hero::Kit::Moonglade })
+        EXPECT_EQ(Hero::KitLineClass(kit), CLASS_NONE);
+}
+
+TEST(HeroMechanicsTest, EveryHeroCarriesAShield)
+{
+    for (Classes shieldClass : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_SHAMAN })
+        EXPECT_TRUE(FakeHero{}.IsClass(shieldClass, CLASS_CONTEXT_EQUIP_SHIELDS)) << int(shieldClass);
+
+    for (Classes other : { CLASS_HUNTER, CLASS_ROGUE, CLASS_PRIEST, CLASS_DEATH_KNIGHT, CLASS_MAGE, CLASS_WARLOCK,
+                           CLASS_DRUID })
+        EXPECT_FALSE(FakeHero{}.Answer(other, CLASS_CONTEXT_EQUIP_SHIELDS).has_value()) << int(other);
 }
 
 TEST(HeroMechanicsTest, KnowsIsAskedOnlyWhenNeeded)

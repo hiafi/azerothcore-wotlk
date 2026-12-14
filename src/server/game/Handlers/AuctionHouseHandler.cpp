@@ -19,6 +19,7 @@
 #include "AuctionHouseSearcher.h"
 #include "Chat.h"
 #include "GameTime.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (items)
 #include "Language.h"
 #include "Log.h"
 #include "ObjectMgr.h"
@@ -826,7 +827,8 @@ void WorldSession::HandleAuctionListItems(WorldPacket& recvData)
     if (usable)
     {
         AuctionHouseUsablePlayerInfo usablePlayerInfo;
-        usablePlayerInfo.classMask = GetPlayer()->getClassMask();
+        // Custom: Classless Hero HC8: a Hero counts as every class for items (ruling 15A)
+        usablePlayerInfo.classMask = Hero::ItemClassMask(GetPlayer());
         usablePlayerInfo.raceMask = GetPlayer()->getRaceMask();
         usablePlayerInfo.level = GetPlayer()->GetLevel();
 

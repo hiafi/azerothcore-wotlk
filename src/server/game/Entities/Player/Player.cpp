@@ -53,6 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 (items, quest reward spells)
 #include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
 #include "HeroPets.h" // Custom: Classless Hero HC7 (pets)
 #include "InstanceSaveMgr.h"
@@ -10893,7 +10894,8 @@ bool Player::BuyItemFromVendorSlot(ObjectGuid vendorguid, uint32 vendorslot, uin
         return false;
     }
 
-    if (!(pProto->AllowableClass & getClassMask()) && pProto->Bonding == BIND_WHEN_PICKED_UP && !IsGameMaster())
+    // Custom: Classless Hero HC8: a Hero counts as every class for items (ruling 15A)
+    if (!(pProto->AllowableClass & Hero::ItemClassMask(this)) && pProto->Bonding == BIND_WHEN_PICKED_UP && !IsGameMaster())
     {
         SendBuyError(BUY_ERR_CANT_FIND_ITEM, nullptr, item, 0);
         return false;
@@ -12192,6 +12194,10 @@ void Player::learnQuestRewardedSpells(Quest const* quest)
         return;
 
     if (!SatisfyQuestSkill(quest, false))
+        return;
+
+    // Custom: Classless Hero HC8 (ruling 60A) - a Hero relearns only what the ability selector doesn't list.
+    if (Hero::TeachQuestRewardSpell(this, spellId))
         return;
 
     CastSpell(this, spellId, true);

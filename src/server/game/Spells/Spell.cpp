@@ -29,6 +29,7 @@
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "Group.h"
+#include "HeroItems.h" // Custom: Classless Hero HC8 - a Hero's wand school
 #include "HeroMechanics.h" // Custom: Classless Hero HC3 - the rune list gate
 #include "HeroPets.h" // Custom: Classless Hero HC7 - Call Pet replaces another pet type
 #include "InstanceScript.h"
@@ -658,8 +659,9 @@ Spell::Spell(WorldObject* caster, SpellInfo const* info, TriggerCastFlags trigge
     if (Player const* playerCaster = m_caster->ToPlayer())
     {
         // wand case
+        // Custom: Classless Hero HC8: a Hero's wand shot deals the wand's school too (the inner class check)
         if (m_attackType == RANGED_ATTACK)
-            if ((playerCaster->getClassMask() & CLASSMASK_WAND_USERS) != 0)
+            if ((playerCaster->getClassMask() & CLASSMASK_WAND_USERS) != 0 || Hero::ShootsWand(playerCaster))
                 if (Item* pItem = playerCaster->GetWeaponForAttack(RANGED_ATTACK))
                     m_spellSchoolMask = SpellSchoolMask(1 << pItem->GetTemplate()->Damage[0].DamageType);
     }
