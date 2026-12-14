@@ -34,6 +34,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Group.h"
+#include "HeroMechanics.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Random.h"
@@ -57,6 +58,11 @@
 
 namespace Druid
 {
+    bool IsDruidOrHero(Player const* player)
+    {
+        return player->getClass() == CLASS_DRUID || Hero::IsHero(player);
+    }
+
     namespace
     {
         // Improved Insect Swarm's icon (talent table 4,2: "Icon -> 1790, so it no longer
@@ -138,7 +144,7 @@ namespace Druid
         // Defense and Primal Gore's Mastery for spells with a SCHOOL_DAMAGE effect and every DoT
         // snapshot (A4) - weapon-damage abilities and autoattacks get the same multiplier from
         // druid_hooks.cpp. Before the nature/arcane early-out: the clauses are physical/any school.
-        if (player->getClass() == CLASS_DRUID)
+        if (IsDruidOrHero(player))
             doneTotalMod *= GetFeralDamageDoneMultiplier(player, victim, spellProto, spellProto->GetSchoolMask());
 
         // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse".
@@ -502,7 +508,7 @@ namespace Druid
     void ApplyShapeshiftFormBonuses(Unit* target, ShapeshiftForm form)
     {
         Player* player = target ? target->ToPlayer() : nullptr;
-        if (!player || player->getClass() != CLASS_DRUID)
+        if (!player || !IsDruidOrHero(player))
             return;
 
         // Only one form context is ever active at a time - clear every hidden bonus first. This is
@@ -799,7 +805,7 @@ namespace Druid
 
         Unit* caster = aura->GetCaster();
         Player* casterPlayer = caster ? caster->ToPlayer() : nullptr;
-        if (!casterPlayer || casterPlayer->getClass() != CLASS_DRUID)
+        if (!casterPlayer || !IsDruidOrHero(casterPlayer))
             return;
 
         if (Aura const* flourish = casterPlayer->GetAura(SPELL_FLOURISH_BUFF))

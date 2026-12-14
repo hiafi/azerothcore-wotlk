@@ -20,6 +20,7 @@
 #include "DataMap.h"
 #include "GameTime.h"
 #include "HealMechanics.h"
+#include "HeroMechanics.h"
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
@@ -231,6 +232,11 @@ namespace
 
 namespace Shaman
 {
+    bool IsShamanOrHero(Player const* player)
+    {
+        return player->getClass() == CLASS_SHAMAN || Hero::IsHero(player);
+    }
+
     Player* GetOwningPlayer(Unit* unit)
     {
         return unit ? unit->GetCharmerOrOwnerPlayerOrPlayerItself() : nullptr;

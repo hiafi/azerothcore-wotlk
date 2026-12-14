@@ -58,6 +58,10 @@ namespace Paladin
         return false;
     }
 
+    // A paladin or a Classless Hero (Classless Hero HC5): the class gate of paladin_hooks.cpp. Each gated body still
+    // tests the state or talent it serves (ClearState erases only existing entries).
+    bool IsPaladinOrHero(Player const* player);
+
     // ------------------------------------------------------------------
     // SHARED Part A4: seal ids and state
     // ------------------------------------------------------------------

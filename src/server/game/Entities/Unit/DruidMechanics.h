@@ -48,6 +48,10 @@ enum DamageEffectType : uint8;
  */
 namespace Druid
 {
+    // The druid gate of every druid hook: a druid, or a Classless Hero (Classless Hero HC5). Each gated body still
+    // tests the talent, aura or form it serves, so a Hero only gets what it has learned. Stock classes: getClass().
+    bool IsDruidOrHero(Player const* player);
+
     // Spell ids shared across translation units (Balance pass) - defined once here so
     // spell_druid_balance.cpp, druid_hooks.cpp and this file's own .cpp can't drift from each
     // other. BALANCE.md §2's full ID map (spell block 200320-200419); repurposed talent ids and

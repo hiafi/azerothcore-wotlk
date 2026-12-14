@@ -81,6 +81,17 @@ namespace DeathKnight
     int32 GetRuneHastePct(Player const* player);
     void SyncRuneHaste(Player* player, Aura* runeHaste);
 
+    // ---- Classless Hero HC5 ----
+    // The rune gate of the DK rune scripts: a Death Knight or a Classless Hero, the two that have runes. Not
+    // IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_ABILITY): the GM rune test (custom_hero_test.cpp) answers that for
+    // stock classes too.
+    bool IsDeathKnightOrHero(Player const* player);
+
+    // Ruling 39A: a Death Knight gets Rune Haste 203052 and Rune Haste Sync 203053 through Runic Focus 61455
+    // (spell_linked_spell), which a Hero never learns. Gives a Hero both, so spell haste drives its rune regen the same
+    // way. Does nothing for any other class. Called at login (custom_hero_class.cpp).
+    void EnsureHeroRuneHaste(Player* player);
+
     // Minions: live stat mirror + no-proc rule. DRW 27893 is None (core-live).
     enum class MinionKind : uint8 { None, Ghoul, ArmyGhoul, Gargoyle, Bloodworm, LesserGhoul, Abomination };
     MinionKind GetMinionKind(Unit const* unit);

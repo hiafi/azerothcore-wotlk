@@ -16,6 +16,7 @@
  */
 
 #include "AreaDefines.h"
+#include "DeathKnightMechanics.h" // Custom: Classless Hero HC5 - the DK-or-Hero rune gate
 #include "PetDefines.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
@@ -1024,7 +1025,8 @@ class spell_dk_advantage_t10_4p : public AuraScript
         if (Unit* caster = eventInfo.GetActor())
         {
             Player* player = caster->ToPlayer();
-            if (!player || player->getClass() != CLASS_DEATH_KNIGHT)
+            // Custom: Classless Hero HC5 - a Hero has runes too
+            if (!player || !DeathKnight::IsDeathKnightOrHero(player))
                 return false;
 
             for (uint8 i = 0; i < MAX_RUNES; ++i)
@@ -2688,7 +2690,8 @@ class spell_dk_blade_barrier : public AuraScript
     {
         if (eventInfo.GetSpellInfo())
             if (Player* player = eventInfo.GetActor()->ToPlayer())
-                if (player->getClass() == CLASS_DEATH_KNIGHT && player->IsBaseRuneSlotsOnCooldown(RUNE_BLOOD))
+                // Custom: Classless Hero HC5 - a Hero has runes too
+                if (DeathKnight::IsDeathKnightOrHero(player) && player->IsBaseRuneSlotsOnCooldown(RUNE_BLOOD))
                     return true;
 
         return false;
@@ -2707,7 +2710,8 @@ class spell_dk_death_rune : public AuraScript
 
     bool Load() override
     {
-        return GetUnitOwner()->IsPlayer() && GetUnitOwner()->ToPlayer()->getClass() == CLASS_DEATH_KNIGHT;
+        // Custom: Classless Hero HC5 - a Hero has runes too
+        return GetUnitOwner()->IsPlayer() && DeathKnight::IsDeathKnightOrHero(GetUnitOwner()->ToPlayer());
     }
 
     bool CheckProc(ProcEventInfo& eventInfo)
@@ -2717,7 +2721,8 @@ class spell_dk_death_rune : public AuraScript
             return false;
 
         Player* player = caster->ToPlayer();
-        if (player->getClass() != CLASS_DEATH_KNIGHT)
+        // Custom: Classless Hero HC5 - a Hero has runes too
+        if (!DeathKnight::IsDeathKnightOrHero(player))
             return false;
 
         return true;

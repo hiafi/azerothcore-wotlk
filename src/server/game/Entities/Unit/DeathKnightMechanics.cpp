@@ -21,6 +21,7 @@
 #include "CritOverflow.h"
 #include "DataMap.h"
 #include "GameTime.h"
+#include "HeroMechanics.h"
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "ObjectAccessor.h"
@@ -470,6 +471,30 @@ namespace DeathKnight
 
         int32 const maxPct = std::clamp<int32>(DeathKnightData::RUNE_HASTE_MAX_PCT, 0, 99);
         return std::clamp<int32>(int32(std::lround(100.0f - 100.0f * castSpeed)), 0, maxPct);
+    }
+
+    bool IsDeathKnightOrHero(Player const* player)
+    {
+        return player->getClass() == CLASS_DEATH_KNIGHT || Hero::IsHero(player);
+    }
+
+    void EnsureHeroRuneHaste(Player* player)
+    {
+        if (!player || !Hero::IsHero(player))
+            return;
+
+        // Both are hidden passives (Attributes 0xC0), so addSpell applies the aura and nothing shows in the spellbook
+        // (Shaman::EnsureReincarnationAura shape). Rune Haste first: the sync's periodic reads it.
+        for (uint32 const spellId : { DeathKnightData::SPELL_RUNE_HASTE, DeathKnightData::SPELL_RUNE_HASTE_SYNC })
+        {
+            if (player->HasAura(spellId))
+                continue;
+
+            if (!player->HasSpell(spellId))
+                player->addSpell(spellId, SPEC_MASK_ALL, true);
+            else
+                player->CastSpell(player, spellId, true);
+        }
     }
 
     void SyncRuneHaste(Player* player, Aura* runeHaste)

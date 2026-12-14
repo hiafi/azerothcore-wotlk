@@ -16,6 +16,7 @@
  */
 
 #include "MageMechanics.h"
+#include "HeroMechanics.h"
 #include "ObjectGuid.h"
 #include "Player.h"
 #include "Spell.h"
@@ -313,6 +314,11 @@ namespace Mage
                 AddPct(doneTotalMod, player->GetMasteryPercentage() * ARCANE_MASTERY_FACTOR);
     }
 
+    bool IsMageOrHero(Unit const* unit)
+    {
+        return unit->IsPlayer() && (unit->getClass() == CLASS_MAGE || Hero::IsHero(unit));
+    }
+
     void ApplyMeleeDamageTakenPctMods(Unit* defender, Unit* /*attacker*/, SpellSchoolMask damageSchoolMask, float& takenTotalMod)
     {
         // Frost Warding capstone (Frost Mage rework, docs/frost-mage-redesign.md sec 4 Row 2) -
@@ -320,7 +326,7 @@ namespace Mage
         // rank-2-only SPELL_AURA_DUMMY (EFFECT_2, SpellIconID 501) rather than a plain
         // SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, so it's checked live here instead of going stale
         // between armor swaps.
-        if (defender->IsPlayer() && defender->getClass() == CLASS_MAGE && (damageSchoolMask & SPELL_SCHOOL_MASK_NORMAL))
+        if (IsMageOrHero(defender) && (damageSchoolMask & SPELL_SCHOOL_MASK_NORMAL))
             if (defender->HasAura(168) || defender->HasAura(7302))
                 if (AuraEffect* aurEff = defender->GetAuraEffect(SPELL_AURA_DUMMY, SPELLFAMILY_MAGE, 501, EFFECT_2))
                     AddPct(takenTotalMod, aurEff->GetAmount());

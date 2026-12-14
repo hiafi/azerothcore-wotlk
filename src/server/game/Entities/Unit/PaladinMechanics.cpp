@@ -21,6 +21,7 @@
 #include "DynamicObject.h"
 #include "GameTime.h"
 #include "HealMechanics.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -58,6 +59,11 @@
 
 namespace Paladin
 {
+    bool IsPaladinOrHero(Player const* player)
+    {
+        return player->getClass() == CLASS_PALADIN || Hero::IsHero(player);
+    }
+
     namespace
     {
         constexpr uint8 MAX_SEAL_STACKS = 10;
