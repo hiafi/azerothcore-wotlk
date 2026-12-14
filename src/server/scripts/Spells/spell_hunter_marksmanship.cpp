@@ -68,7 +68,7 @@ namespace
     Player* GetHunterPlayer(Unit* unit)
     {
         Player* player = unit ? unit->ToPlayer() : nullptr;
-        return player && player->getClass() == CLASS_HUNTER ? player : nullptr;
+        return Hunter::IsHunterActor(player) ? player : nullptr;
     }
 
     // The rank of `ranks` (listed highest first) that `player` knows, else 0. Every MM rank is a passive with aura

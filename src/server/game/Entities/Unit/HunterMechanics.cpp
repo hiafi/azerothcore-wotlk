@@ -26,6 +26,7 @@
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
 #include "Pet.h"
@@ -106,6 +107,11 @@ namespace Hunter
             player->addSpell(SPELL_REQUIRES_NO_AMMO, SPEC_MASK_ALL, true);
         else
             player->CastSpell(player, SPELL_REQUIRES_NO_AMMO, true);
+    }
+
+    bool IsHunterActor(Unit const* unit)
+    {
+        return unit && unit->IsPlayer() && (unit->getClass() == CLASS_HUNTER || Hero::IsHero(unit));
     }
 
     void ClearState(Player* player)
@@ -2158,9 +2164,9 @@ namespace Hunter
 
     void OnHunterSpellCast(Player* player, Spell* spell)
     {
-        // §4.3 / S2a A3, in this order: class, not triggered, not auto-repeat, hunter family, not a mark press (C9),
-        // not Aimed Shot (Q18), then the primary unit target only.
-        if (!player || !spell || player->getClass() != CLASS_HUNTER)
+        // §4.3 / S2a A3, in this order: hunter or Hero, not triggered, not auto-repeat, hunter family, not a mark press
+        // (C9), not Aimed Shot (Q18), then the primary unit target only.
+        if (!player || !spell || !IsHunterActor(player))
             return;
 
         if (spell->IsTriggered())
@@ -2337,7 +2343,7 @@ namespace Hunter
         // §10.4 / S2b B8, Rapid Killing's execute clause. Unit::CalculateSpellDamageTaken calls this for every direct
         // spell hit in the world, before armor and crit, so the cheapest checks come first and nothing allocates.
         // Shots only: a pet's hit has the pet as attacker (not a Player) and periodic ticks never reach the hook.
-        if (damage <= 0 || !target || !attacker || !attacker->IsPlayer() || attacker->getClass() != CLASS_HUNTER)
+        if (damage <= 0 || !target || !attacker || !attacker->IsPlayer() || !IsHunterActor(attacker))
             return;
 
         if (!spellInfo || !IsHunterShot(spellInfo))

@@ -56,7 +56,7 @@ namespace
     Player* GetHunterPlayer(Unit* unit)
     {
         Player* player = unit ? unit->ToPlayer() : nullptr;
-        return player && player->getClass() == CLASS_HUNTER ? player : nullptr;
+        return Hunter::IsHunterActor(player) ? player : nullptr;
     }
 
     // The Player behind a caster, hunter or not (R-cpp C-1): for paths that keep no per-hunter state, so a Classless /
@@ -313,8 +313,8 @@ private:
 // (HandlePeriodicDummyAuraTick: CastCustomSpell(53352, BP0 = m_amount)) and 53352 is cast with NO bp: its own
 // CalcValue and potency run exactly once. aurEff is the triggering aura, as in the hardcode (a failed blast ends the
 // charge: stock, accepted, brief resolution 8). The blast is cast for ANY Player caster (a non-hunter on the
-// Classless / Freepick realm holds 53301 too, R-cpp M-1); only the carry is hunter-only, because
-// Hunter::ClearState runs for hunters only.
+// Classless / Freepick realm holds 53301 too, R-cpp M-1); only the carry is hunter-or-Hero only (the carry is
+// hunter state, and a Freepick non-hunter keeps none), though Hunter::ClearState now runs for every player at logout.
 class spell_hun_explosive_shot_rework_aura : public AuraScript
 {
     PrepareAuraScript(spell_hun_explosive_shot_rework_aura);

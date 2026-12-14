@@ -520,7 +520,7 @@ class spell_hun_kill_command_bm : public SpellScript
     void HandleAfterCast()
     {
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!Hunter::IsHunterActor(player))
             return;
 
         Hunter::ReduceSpellCooldown(player, Hunter::SPELL_BESTIAL_WRATH, HunterData::KILL_COMMAND_BW_REDUCTION_MS);
@@ -540,7 +540,7 @@ class spell_hun_kill_command_bm : public SpellScript
     void HandleAfterHit()
     {
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!Hunter::IsHunterActor(player))
             return;
 
         // the final amount (BM §0 contradiction 2)
@@ -817,7 +817,7 @@ class spell_hun_steady_shot_nature : public AuraScript
     {
         Unit* owner = GetUnitOwner();
         Player* player = owner ? owner->ToPlayer() : nullptr;
-        return player && player->getClass() == CLASS_HUNTER ? player : nullptr;
+        return Hunter::IsHunterActor(player) ? player : nullptr;
     }
 
     bool CheckProc(ProcEventInfo& eventInfo)
@@ -930,7 +930,7 @@ class spell_hun_cobra_strikes_bm : public AuraScript
 
         Unit* owner = GetUnitOwner();
         Player* player = owner ? owner->ToPlayer() : nullptr;
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!Hunter::IsHunterActor(player))
             return;
 
         CooldownMechanics::ResetSpellCooldown(player, HunterData::SPELL_ARCANE_SHOT);
