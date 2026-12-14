@@ -31,6 +31,7 @@
 #include "GossipDef.h"
 #include "GridNotifiers.h"
 #include "Group.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (pets)
 #include "InstanceScript.h"
 #include "Language.h"
 #include "Log.h"
@@ -3422,7 +3423,11 @@ void Spell::EffectTameCreature(SpellEffIndex /*effIndex*/)
     if (effectHandleMode != SPELL_EFFECT_HANDLE_HIT_TARGET)
         return;
 
-    if (unitCaster->GetPetGUID())
+    // Custom: a Hero's demon makes way for the tamed beast, a guardian stays beside it (Classless Hero HC7)
+    if (Player* hero = unitCaster->ToPlayer())
+        Hero::FreePetSlot(hero);
+
+    if (Hero::PetSlotTaken(unitCaster))
         return;
 
     if (!unitTarget)
@@ -3436,7 +3441,8 @@ void Spell::EffectTameCreature(SpellEffIndex /*effIndex*/)
     if (creatureTarget->IsPet())
         return;
 
-    if (!unitCaster->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET))
+    // Custom: a Hero tames too (Classless Hero HC7)
+    if (!unitCaster->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET) && !Hero::IsHero(unitCaster))
         return;
 
     // cast finish successfully
@@ -3510,7 +3516,8 @@ void Spell::EffectSummonPet(SpellEffIndex effIndex)
     // if pet requested type already exist
     if (OldSummon)
     {
-        if (petentry == 0 || OldSummon->GetEntry() == petentry)
+        // Custom: a Hero's Call Pet replaces a pet of another type (Classless Hero HC7)
+        if ((petentry == 0 && !Hero::CallPetReplacesPet(owner, petentry)) || OldSummon->GetEntry() == petentry)
         {
             // pet in corpse state can't be summoned
             if (OldSummon->isDead())
@@ -3564,7 +3571,8 @@ void Spell::EffectSummonPet(SpellEffIndex effIndex)
     pet->SetUInt32Value(UNIT_CREATED_BY_SPELL, m_spellInfo->Id);
 
     // Reset cooldowns
-    if (!owner->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET))
+    // Custom: a Hero's answer follows the pet (Classless Hero HC7)
+    if (!Hero::IsPetOfClass(owner, pet, CLASS_HUNTER))
     {
         pet->GetSpellHistory()->ResetAllCooldowns();
         owner->PetSpellInitialize();
@@ -6286,7 +6294,9 @@ void Spell::EffectCreateTamedPet(SpellEffIndex effIndex)
     if (effectHandleMode != SPELL_EFFECT_HANDLE_HIT_TARGET)
         return;
 
-    if (!unitTarget || !unitTarget->IsPlayer() || unitTarget->GetPetGUID() || !unitTarget->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET))
+    // Custom: a Hero tames too (Classless Hero HC7)
+    if (!unitTarget || !unitTarget->IsPlayer() || unitTarget->GetPetGUID() ||
+        (!unitTarget->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET) && !Hero::IsHero(unitTarget)))
         return;
 
     uint32 creatureEntry = m_spellInfo->Effects[effIndex].MiscValue;

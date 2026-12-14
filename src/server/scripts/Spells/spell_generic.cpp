@@ -26,6 +26,7 @@
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "Group.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (pet hit scaling)
 #include "Pet.h"
 #include "ReputationMgr.h"
 #include "SkillDiscovery.h"
@@ -534,9 +535,10 @@ class spell_pet_hit_expertise_scalling : public AuraScript
     {
         if (Player* modOwner = GetUnitOwner()->GetSpellModOwner())
         {
-            if (modOwner->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS))
+            // Custom: a Hero's pet decides which hit chance it follows (Classless Hero HC7)
+            if (Hero::PetHitFromRanged(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modRangedHitChance, 8.0f, 8.0f);
-            else if (modOwner->getPowerType() == POWER_MANA)
+            else if (Hero::PetHitFromSpell(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modSpellHitChance, 17.0f, 8.0f);
             else
                 amount = CalculatePercent(modOwner->m_modMeleeHitChance, 8.0f, 8.0f);
@@ -547,9 +549,10 @@ class spell_pet_hit_expertise_scalling : public AuraScript
     {
         if (Player* modOwner = GetUnitOwner()->GetSpellModOwner())
         {
-            if (modOwner->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS))
+            // Custom: a Hero's pet decides which hit chance it follows (Classless Hero HC7)
+            if (Hero::PetHitFromRanged(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modRangedHitChance, 8.0f, 17.0f);
-            else if (modOwner->getPowerType() == POWER_MANA)
+            else if (Hero::PetHitFromSpell(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modSpellHitChance, 17.0f, 17.0f);
             else
                 amount = CalculatePercent(modOwner->m_modMeleeHitChance, 8.0f, 17.0f);
@@ -560,9 +563,10 @@ class spell_pet_hit_expertise_scalling : public AuraScript
     {
         if (Player* modOwner = GetUnitOwner()->GetSpellModOwner())
         {
-            if (modOwner->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS))
+            // Custom: a Hero's pet decides which hit chance it follows (Classless Hero HC7)
+            if (Hero::PetHitFromRanged(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modRangedHitChance, 8.0f, 26.0f);
-            else if (modOwner->getPowerType() == POWER_MANA)
+            else if (Hero::PetHitFromSpell(modOwner, GetUnitOwner()))
                 amount = CalculatePercent(modOwner->m_modSpellHitChance, 17.0f, 26.0f);
             else
                 amount = CalculatePercent(modOwner->m_modMeleeHitChance, 8.0f, 26.0f);

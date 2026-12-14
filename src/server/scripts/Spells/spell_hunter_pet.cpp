@@ -67,7 +67,7 @@ class spell_hun_pet_bloodthirsty : public AuraScript
 
         // CR3: only a hunter's pet acts
         Player* owner = Hunter::GetOwningPlayer(pet);
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return false;
 
         // Effect 1 is a plain DUMMY (not an aura effect), so the aura has no AuraEffect for it: read the spell's value.
@@ -95,7 +95,7 @@ class spell_hun_pet_web_pull : public SpellScript
     {
         // CR3 / L6: gate here so a non-hunter pet pays no cooldown for a no-op
         Player* owner = Hunter::GetOwningPlayer(GetCaster());
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return SPELL_FAILED_DONT_REPORT;
 
         Unit* target = GetExplTargetUnit();
@@ -273,7 +273,7 @@ class spell_hun_pet_eternal_guardian : public SpellScript
     Player* GetHunter()
     {
         Player* owner = Hunter::GetOwningPlayer(GetCaster());
-        return owner && owner->getClass() == CLASS_HUNTER && owner != GetCaster() ? owner : nullptr;
+        return owner && Hunter::IsHunterActor(owner) && owner != GetCaster() ? owner : nullptr;
     }
 
     // The hunter's selection when it is a valid target, else nullptr and `result` says why.
@@ -381,7 +381,7 @@ class spell_hun_pet_scaling_rework : public AuraScript
             return nullptr;
 
         Player* player = owner->ToPlayer();
-        return player && player->getClass() == CLASS_HUNTER ? player : nullptr;
+        return player && Hunter::IsHunterActor(player) ? player : nullptr;
     }
 
     void CalculateStatAmount(AuraEffect const* aurEff, int32& amount, bool& canBeRecalculated)
@@ -505,7 +505,7 @@ class spell_hun_pet_passthrough : public AuraScript
 
         Unit* caster = GetCaster();
         Player* owner = caster ? caster->ToPlayer() : nullptr;
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return;
 
         amount = Hunter::ComputePetPassthroughAmount(owner, GetUnitOwner(), GetId(), aurEff->GetEffIndex());
@@ -543,7 +543,7 @@ class spell_hun_kill_command_rework : public SpellScript
     void HandleDummy(SpellEffIndex /*effIndex*/)
     {
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!player || !Hunter::IsHunterActor(player))
             return;
 
         Unit* target = GetHitUnit();

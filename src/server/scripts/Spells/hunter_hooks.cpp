@@ -107,7 +107,7 @@ public:
         // Pet::GetOwner reads the stored owner: the charmer/owner GUID is empty until SetMinion, which runs after
         // AddToMap on the taming paths.
         Player* owner = pet->GetOwner();
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return;
 
         // Filled in order: H0-P (passthrough, kit, pin) -> H0 (Monkey re-apply) -> S2 (Lone Survivor).
@@ -141,7 +141,7 @@ public:
         // SetMinion, and this hook runs before it (Pet::LoadPetFromDB, InitTamedPet).
         Unit* ownerUnit = guardian->GetOwner();
         Player* owner = ownerUnit ? ownerUnit->ToPlayer() : nullptr;
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return;
 
         // H0-P: the hunter pet and Stampede beasts only (snakes, charmed beasts and other pets stay out). The hook
@@ -182,7 +182,7 @@ public:
         {
             Pet* pet = unit->ToPet();
             Player* owner = pet->getPetType() == HUNTER_PET ? pet->GetOwner() : nullptr;
-            if (owner && owner->getClass() == CLASS_HUNTER)
+            if (owner && Hunter::IsHunterActor(owner))
                 Hunter::RefreshLoneSurvivor(owner);
         }
     }

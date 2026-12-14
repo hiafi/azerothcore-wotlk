@@ -21,6 +21,7 @@
 #include "Creature.h"
 #include "DatabaseEnv.h"
 #include "GameGraveyard.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (the stable beside a Hero's other pets)
 #include "NPCPackets.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -371,6 +372,9 @@ void WorldSession::SendStablePet(ObjectGuid guid)
 
     data << uint8(petStable->MaxStabledPets);
 
+    // Custom: a Hero's stable lists only its hunter pets (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(GetPlayer(), *petStable);
+
     uint8 num = 0;                                          // counter for place holder
 
     // not let move dead pet in slot
@@ -449,7 +453,9 @@ void WorldSession::HandleStablePet(WorldPacket& recvData)
     if (!petStable)
         return;
 
-    Pet* pet = _player->GetPet();
+    // Custom: a Hero stables its hunter pet beside its demons, with a demon out too (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable);
+    Pet* pet = Hero::StableActivePet(_player);
 
     // can't place in stable dead pet
     if ((pet && (!pet->IsAlive() || pet->getPetType() != HUNTER_PET))
@@ -538,6 +544,9 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
         return;
     }
 
+    // Custom: the hunter pet coming out replaces a Hero's demon, which then stays out of view (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable, true);
+
     Pet* oldPet = _player->GetPet();
     if (oldPet)
     {
@@ -579,8 +588,12 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
     {
         delete newPet;
 
-        petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
-        petStable->CurrentPet.reset();
+        // Custom: nothing was in the current slot when no pet was outside the stable (Classless Hero HC7 review L6)
+        if (petStable->CurrentPet)
+        {
+            petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
+            petStable->CurrentPet.reset();
+        }
 
         // update current pet slot in db immediately to maintain slot consistency, dismissed pet was already saved
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
@@ -691,6 +704,9 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         return;
     }
 
+    // Custom: the hunter pet coming out replaces a Hero's demon, which then stays out of view (Classless Hero HC7)
+    Hero::HunterStableView const heroStableView(_player, *petStable, true);
+
     Pet* oldPet = _player->GetPet();
     if (oldPet)
     {
@@ -733,8 +749,12 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         delete newPet;
         SendStableResult(STABLE_ERR_STABLE);
 
-        petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
-        petStable->CurrentPet.reset();
+        // Custom: nothing was in the current slot when no pet was outside the stable (Classless Hero HC7 review L6)
+        if (petStable->CurrentPet)
+        {
+            petStable->UnslottedPets.push_back(std::move(*petStable->CurrentPet));
+            petStable->CurrentPet.reset();
+        }
 
         // update current pet slot in db immediately to maintain slot consistency, dismissed pet was already saved
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);

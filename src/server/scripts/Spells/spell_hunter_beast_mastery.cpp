@@ -87,7 +87,7 @@ namespace
     Player* GetOwningHunter(Unit* unit)
     {
         Player* player = Hunter::GetOwningPlayer(unit);
-        return player && player->getClass() == CLASS_HUNTER ? player : nullptr;
+        return player && Hunter::IsHunterActor(player) ? player : nullptr;
     }
 
     // Gives every live Stampede beast the owner controls `spellId` with the given remaining duration. Walks a copy
@@ -130,12 +130,12 @@ class spell_hun_command : public SpellScript
     {
         // CR3: only a hunter Player acts
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!player || !Hunter::IsHunterActor(player))
             return SPELL_CAST_OK;
 
-        // B16: GetCommandSpell must never see a null pet
+        // B16: GetCommandSpell must never see a null pet; a Hero's demon or ghoul has no commands (Classless Hero HC7)
         Pet* pet = player->GetPet();
-        if (!pet)
+        if (!pet || pet->getPetType() != HUNTER_PET)
             return SPELL_FAILED_NO_PET;
 
         uint32 const cmd = Hunter::GetCommandSpell(pet, GetSlot());
@@ -153,12 +153,12 @@ class spell_hun_command : public SpellScript
     void HandleDummy(SpellEffIndex /*effIndex*/)
     {
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!player || !Hunter::IsHunterActor(player))
             return;
 
         Pet* pet = player->GetPet();
         Unit* target = GetHitUnit();
-        if (!pet || !target || !pet->IsAlive() || !target->IsAlive())
+        if (!pet || !target || !pet->IsAlive() || !target->IsAlive() || pet->getPetType() != HUNTER_PET)
             return;
 
         uint32 const cmd = Hunter::GetCommandSpell(pet, GetSlot());
@@ -660,7 +660,7 @@ class spell_hun_beast_cleave : public AuraScript
             return;
 
         Player* player = owner->ToPlayer();
-        if (player->getClass() != CLASS_HUNTER)
+        if (!Hunter::IsHunterActor(player))
             return;
 
         ApplyToStampedeBeasts(player, HunterData::SPELL_BEAST_CLEAVE_BUFF, GetAura()->GetDuration());
@@ -692,7 +692,7 @@ class spell_hun_bestial_wrath_bm : public AuraScript
     {
         Unit* caster = GetCaster();
         Player* owner = caster ? caster->ToPlayer() : nullptr;
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return nullptr;
 
         Unit* target = GetUnitOwner();
@@ -956,7 +956,7 @@ class spell_hun_arcane_shot_bm : public SpellScript
     void HandleAfterCast()
     {
         Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
-        if (!player || player->getClass() != CLASS_HUNTER || !player->HasAura(HunterData::SPELL_STOMP_TALENT))
+        if (!player || !Hunter::IsHunterActor(player) || !player->HasAura(HunterData::SPELL_STOMP_TALENT))
             return;
 
         Pet* pet = player->GetPet();
@@ -1011,7 +1011,7 @@ class spell_hun_bm_pet_procs : public AuraScript
     {
         Unit* caster = GetCaster();
         Player* owner = caster ? caster->ToPlayer() : nullptr;
-        if (!owner || owner->getClass() != CLASS_HUNTER)
+        if (!owner || !Hunter::IsHunterActor(owner))
             return nullptr;
 
         Unit* unit = GetUnitOwner();
@@ -1115,11 +1115,12 @@ class spell_hun_stampede : public SpellScript
     {
         // CR3: only a hunter Player acts
         Player* player = GetCaster()->ToPlayer();
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!player || !Hunter::IsHunterActor(player))
             return SPELL_CAST_OK;
 
+        // a Hero's demon, ghoul or elemental calls no beasts (Classless Hero HC7)
         Pet* pet = player->GetPet();
-        if (!pet || !pet->IsAlive())
+        if (!pet || !pet->IsAlive() || pet->getPetType() != HUNTER_PET)
             return SPELL_FAILED_NO_PET;
 
         Unit* target = GetExplTargetUnit();
@@ -1147,12 +1148,12 @@ class spell_hun_stampede : public SpellScript
         PreventHitDefaultEffect(effIndex);
 
         Player* player = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
-        if (!player || player->getClass() != CLASS_HUNTER)
+        if (!player || !Hunter::IsHunterActor(player))
             return;
 
         Pet* pet = player->GetPet();
         WorldLocation const* dest = GetHitDest();
-        if (!pet || !dest || !pet->GetCreatureTemplate())
+        if (!pet || !dest || !pet->GetCreatureTemplate() || pet->getPetType() != HUNTER_PET)
             return;
 
         SpellInfo const* spellInfo = GetSpellInfo();

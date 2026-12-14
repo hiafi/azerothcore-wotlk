@@ -18,6 +18,7 @@
 #include "BattlegroundMgr.h"
 #include "Chat.h"
 #include "GossipDef.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (stable)
 #include "Language.h"
 #include "ObjectMgr.h"
 #include "OutdoorPvPMgr.h"
@@ -110,7 +111,8 @@ void Player::PrepareGossipMenu(WorldObject* source, uint32 menuId /*= 0*/, bool 
                         canTalk = false;
                     break;
                 case GOSSIP_OPTION_STABLEPET:
-                    if (!IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET))
+                    // Custom: a Hero that tames uses the stable (Classless Hero HC7)
+                    if (!IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET) && !Hero::IsTamer(this))
                         canTalk = false;
                     break;
                 case GOSSIP_OPTION_QUESTGIVER:
