@@ -29,12 +29,16 @@
 //   Knight gets them from Runic Focus. Login covers a new Hero too (its first login).
 // - OnPlayerLearnSpell and OnPlayerLogin: the Obliterate disease guard when a Hero learns Obliterate
 //   (DeathKnight::EnsureHeroObliterateGuard, ruling 45A); login covers a Hero that learned it before this hook.
+// - OnPlayerBeforeGuardianInitStatsForLevel (HC7, ruling 13A): a Hero's pet keeps the pet type it was made with
+//   (a tamed or called hunter pet, a summoned demon, ghoul or elemental). Guardian::InitStatsForLevel otherwise picks
+//   it from the owner's class (IsClass(X, CLASS_CONTEXT_PET)), before the pet is the Hero's active pet.
 // - OnStartup: the rogue kit's energy spell list (Hero::LoadRogueEnergySpells), built once from the spell store.
 // Every other class returns at the class compare (Hero::OnPlayerIsClass): Player::IsClass asks this for every class
 // check on every player.
 
 #include "DeathKnightMechanics.h"
 #include "HeroMechanics.h"
+#include "Pet.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 
@@ -43,7 +47,7 @@ class Custom_HeroClass : public PlayerScript
 public:
     Custom_HeroClass() : PlayerScript("Custom_HeroClass",
         { PLAYERHOOK_ON_PLAYER_IS_CLASS, PLAYERHOOK_ON_PLAYER_HAS_ACTIVE_POWER_TYPE, PLAYERHOOK_ON_LOGIN,
-          PLAYERHOOK_ON_LEARN_SPELL }) { }
+          PLAYERHOOK_ON_LEARN_SPELL, PLAYERHOOK_ON_BEFORE_GUARDIAN_INIT_STATS_FOR_LEVEL }) { }
 
     Optional<bool> OnPlayerIsClass(Player const* player, Classes playerClass, ClassContext context) override
     {
@@ -64,6 +68,15 @@ public:
     void OnPlayerLearnSpell(Player* player, uint32 spellId) override
     {
         DeathKnight::EnsureHeroObliterateGuard(player, spellId);
+    }
+
+    void OnPlayerBeforeGuardianInitStatsForLevel(Player* player, Guardian* guardian, CreatureTemplate const* /*cinfo*/,
+        PetType& petType) override
+    {
+        if (petType != MAX_PET_TYPE || !Hero::IsHero(player) || !guardian->IsPet())
+            return;
+
+        petType = guardian->ToPet()->getPetType();
     }
 };
 

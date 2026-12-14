@@ -18,6 +18,7 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
+#include "HeroPets.h"
 #include "Log.h"
 #include "Player.h"
 #include "SpellInfo.h"
@@ -80,6 +81,10 @@ namespace Hero
 
     Optional<bool> AnswerIsClass(Player const* hero, Classes playerClass, ClassContext context)
     {
+        // HC7 (ruling 13A): the PET answer follows the pet the Hero has out (HeroPets.h).
+        if (context == CLASS_CONTEXT_PET)
+            return AnswerPetContext(hero, playerClass);
+
         return AnswerIsClass(playerClass, context, hero->GetShapeshiftForm(),
             [hero](Kit kit) { return KnowsKit(hero, kit); });
     }

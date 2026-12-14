@@ -54,6 +54,7 @@
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
+#include "HeroPets.h" // Custom: Classless Hero HC7 (pets)
 #include "InstanceSaveMgr.h"
 #include "InstanceScript.h"
 #include "ItemBudget.h" // Custom: gear-scaling GS5 S9 - ItemBudget::IsWeaponSpellPowerLine
@@ -1334,7 +1335,10 @@ bool Player::BuildEnumData(PreparedQueryResult result, WorldPacket* data)
     uint32 petFamily = 0;
 
     // show pet at selection character in character list only for non-ghost character
-    if (result && !(playerFlags & PLAYER_FLAGS_GHOST) && (plrClass == CLASS_WARLOCK || plrClass == CLASS_HUNTER || (plrClass == CLASS_DEATH_KNIGHT && (fields[21].Get<uint32>()&PLAYER_EXTRA_SHOW_DK_PET))))
+    // Custom: a Hero shows the pet in its slot too (Classless Hero HC7)
+    if (result && !(playerFlags & PLAYER_FLAGS_GHOST) && (plrClass == CLASS_WARLOCK || plrClass == CLASS_HUNTER ||
+        Hero::IsHeroClass(plrClass) ||
+        (plrClass == CLASS_DEATH_KNIGHT && (fields[21].Get<uint32>()&PLAYER_EXTRA_SHOW_DK_PET))))
     {
         uint32 entry = fields[19].Get<uint32>();
         CreatureTemplate const* creatureInfo = sObjectMgr->GetCreatureTemplate(entry);
@@ -14613,6 +14617,10 @@ void Player::ResummonPetTemporaryUnSummonedIfAny()
 
 bool Player::CanResummonPet(uint32 spellid)
 {
+    // Custom: a Hero follows the rule of the class whose pet is in its slot (Classless Hero HC7)
+    if (Hero::IsHero(this))
+        return Hero::CanResummonPet(this, spellid);
+
     if (IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_PET))
     {
         if (CanSeeDKPet())

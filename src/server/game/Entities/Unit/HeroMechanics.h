@@ -103,6 +103,7 @@ namespace Hero
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
      *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp).
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
+     * - PET: answered by the Player overload below from the pet the Hero has out (HC7, HeroPets.h), not here.
      * - Every other pair: no answer.
      */
     template <typename KnowsKit>
@@ -225,7 +226,8 @@ namespace Hero
 
     bool KnowsKit(Player const* player, Kit kit);
 
-    // AnswerIsClass for a Hero player (the caller has checked IsHero).
+    // AnswerIsClass for a Hero player (the caller has checked IsHero). The PET context answers from the pet it has out
+    // (Hero::AnswerPetContext, HC7).
     Optional<bool> AnswerIsClass(Player const* hero, Classes playerClass, ClassContext context);
 
     // The OnPlayerIsClass answer: no answer for any class but the Hero (the Classic guarantee), else AnswerIsClass.

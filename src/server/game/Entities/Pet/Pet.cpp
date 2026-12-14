@@ -22,6 +22,7 @@
 #include "Common.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
+#include "HeroPets.h"
 #include "Group.h"
 #include "InstanceScript.h"
 #include "Log.h"
@@ -110,7 +111,8 @@ void Pet::AddToWorld()
     {
         if (Player* owner = GetOwner())
         {
-            if (getPetType() == SUMMON_PET && owner->IsClass(CLASS_WARLOCK, CLASS_CONTEXT_PET))
+            // Custom: a Hero's answer follows the pet (Classless Hero HC7)
+            if (getPetType() == SUMMON_PET && Hero::IsPetOfClass(owner, this, CLASS_WARLOCK))
             {
                 owner->SetLastPetSpell(GetUInt32Value(UNIT_CREATED_BY_SPELL));
             }
@@ -203,6 +205,11 @@ std::pair<PetStable::PetInfo const*, PetSaveMode> Pet::GetLoadPetInfo(PetStable 
     }
     else
     {
+        // Custom: Call Pet and Revive Pet pick only a hunter pet when a Hero's demons share the slots (Classless
+        // Hero HC7)
+        if (Hero::HoldsSummonedPets(stable))
+            return Hero::FindCallPetInfo(stable);
+
         // Any current or other non-stabled pet (for hunter "call pet")
         if (stable.CurrentPet)
             return { &stable.CurrentPet.value(), PET_SAVE_AS_CURRENT };
@@ -241,7 +248,9 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petnumber, bool c
     bool forceLoadFromDB = false;
     sScriptMgr->OnPlayerBeforeLoadPetFromDB(owner, petEntry, petnumber, current, forceLoadFromDB);
 
-    if (!forceLoadFromDB && (owner->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_PET) && !owner->CanSeeDKPet())) // DK Pet exception
+    // Custom: a Hero's answer follows the stored pet (Classless Hero HC7)
+    if (!forceLoadFromDB && (Hero::IsStoredPetOfClass(owner, *petInfo, CLASS_DEATH_KNIGHT) &&
+        !owner->CanSeeDKPet())) // DK Pet exception
         return false;
 
     SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(petInfo->CreatedBySpellId);
@@ -568,7 +577,12 @@ void Pet::SavePetToDB(PetSaveMode mode)
         trans->Append(stmt);
 
         // prevent existence another hunter pet in PET_SAVE_AS_CURRENT and PET_SAVE_NOT_IN_SLOT
-        if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT))
+        // Custom: a Hero's demons, ghoul and elemental keep their rows, only its other hunter pets go (Classless Hero
+        // HC7)
+        if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT) &&
+            Hero::IsHero(owner))
+            Hero::DeleteOtherHunterPetRows(trans, *owner->GetPetStable(), m_charmInfo->GetPetNumber());
+        else if (getPetType() == HUNTER_PET && (mode == PET_SAVE_AS_CURRENT || mode > PET_SAVE_LAST_STABLE_SLOT))
         {
             stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_PET_BY_SLOT);
             stmt->SetData(0, ownerLowGUID);
@@ -1128,7 +1142,8 @@ bool Guardian::InitStatsForLevel(uint8 petlevel)
     SetStatFlatModifier(UNIT_MOD_ARMOR, BASE_VALUE, float(petlevel * 50));
 
     uint32 attackTime = BASE_ATTACK_TIME;
-    if (!owner->IsClass(CLASS_HUNTER, CLASS_CONTEXT_PET) && cinfo->BaseAttackTime >= 1000)
+    // Custom: a Hero's answer follows the pet (Classless Hero HC7)
+    if (!Hero::IsPetOfClass(owner, this, CLASS_HUNTER) && cinfo->BaseAttackTime >= 1000)
         attackTime = cinfo->BaseAttackTime;
 
     SetAttackTime(BASE_ATTACK, attackTime);
@@ -2240,6 +2255,10 @@ bool Pet::IsPermanentPetFor(Player* owner) const
     switch (getPetType())
     {
         case SUMMON_PET:
+            // Custom: a Hero keeps any pet the stock owner class would keep (Classless Hero HC7)
+            if (Hero::IsHero(owner))
+                return Hero::IsPermanentSummonPet(this);
+
             if (owner->IsClass(CLASS_WARLOCK, CLASS_CONTEXT_PET))
                 return GetCreatureTemplate()->type == CREATURE_TYPE_DEMON;
             else if (owner->IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_PET))

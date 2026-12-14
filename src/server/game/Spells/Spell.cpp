@@ -30,6 +30,7 @@
 #include "GridNotifiers.h"
 #include "Group.h"
 #include "HeroMechanics.h" // Custom: Classless Hero HC3 - the rune list gate
+#include "HeroPets.h" // Custom: Classless Hero HC7 - Call Pet replaces another pet type
 #include "InstanceScript.h"
 #include "LandingMechanics.h" // Custom: HEROIC-8 B - the "land in front" marker
 #include "Log.h"
@@ -6743,7 +6744,9 @@ SpellCastResult Spell::CheckCast(bool strict, uint32* /*param1*/, uint32* /*para
                     if (!unitCaster)
                         return SPELL_FAILED_BAD_TARGETS;
 
-                    if (!m_spellInfo->HasAttribute(SPELL_ATTR1_DISMISS_PET_FIRST))
+                    // Custom: a Hero's Call Pet dismisses a pet of another type first (Classless Hero HC7)
+                    if (!m_spellInfo->HasAttribute(SPELL_ATTR1_DISMISS_PET_FIRST) &&
+                        !Hero::CallPetReplacesPet(unitCaster, m_spellInfo->Effects[i].MiscValue))
                     {
                         if (unitCaster && unitCaster->GetPetGUID())
                             return SPELL_FAILED_ALREADY_HAVE_SUMMON;

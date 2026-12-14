@@ -21,6 +21,7 @@
 #include "Creature.h"
 #include "DatabaseEnv.h"
 #include "GameGraveyard.h"
+#include "HeroPets.h" // Custom: Classless Hero HC7 (the stable beside a Hero's other pets)
 #include "NPCPackets.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -374,7 +375,8 @@ void WorldSession::SendStablePet(ObjectGuid guid)
     uint8 num = 0;                                          // counter for place holder
 
     // not let move dead pet in slot
-    if (petStable->CurrentPet)
+    // Custom: a Hero's demon in the slot isn't listed; its unslotted hunter pet is (Classless Hero HC7)
+    if (Hero::ListsCurrentPetAtStable(GetPlayer(), *petStable))
     {
         PetStable::PetInfo const& pet = *petStable->CurrentPet;
         data << uint32(pet.PetNumber);
@@ -449,11 +451,13 @@ void WorldSession::HandleStablePet(WorldPacket& recvData)
     if (!petStable)
         return;
 
-    Pet* pet = _player->GetPet();
+    // Custom: a Hero stables its hunter pet with a demon out or beside its unslotted demons (Classless Hero HC7)
+    Pet* pet = Hero::StableActivePet(_player);
+    PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet();
 
     // can't place in stable dead pet
     if ((pet && (!pet->IsAlive() || pet->getPetType() != HUNTER_PET))
-        || (!pet && (petStable->UnslottedPets.size() != 1 || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)))
+        || (!pet && (!unslottedHunterPet || !unslottedHunterPet->Health)))
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
@@ -475,12 +479,11 @@ void WorldSession::HandleStablePet(WorldPacket& recvData)
             CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
             stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + freeSlot));
             stmt->SetData(1, _player->GetGUID().GetCounter());
-            stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
+            stmt->SetData(2, unslottedHunterPet->PetNumber);
             CharacterDatabase.Execute(stmt);
 
             // stable unsummoned pet
-            petStable->StabledPets[freeSlot] = std::move(petStable->UnslottedPets.back());
-            petStable->UnslottedPets.pop_back();
+            petStable->StabledPets[freeSlot] = Hero::TakeUnslottedHunterPet(*petStable);
             SendStableResult(STABLE_SUCCESS_STABLE);
             return;
         }
@@ -550,9 +553,10 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
 
         _player->RemovePet(oldPet, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
     }
-    else if (petStable->UnslottedPets.size() == 1)
+    // Custom: the one unslotted hunter pet, beside a Hero's unslotted demons (Classless Hero HC7)
+    else if (PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet())
     {
-        if (petStable->CurrentPet || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)
+        if (petStable->CurrentPet || !unslottedHunterPet->Health)
         {
             SendStableResult(STABLE_ERR_STABLE);
             return;
@@ -561,14 +565,13 @@ void WorldSession::HandleUnstablePet(WorldPacket& recvData)
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
         stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
         stmt->SetData(1, _player->GetGUID().GetCounter());
-        stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
+        stmt->SetData(2, unslottedHunterPet->PetNumber);
         CharacterDatabase.Execute(stmt);
 
         // move unsummoned pet into CurrentPet slot so that it gets moved into stable slot later
-        petStable->CurrentPet = std::move(petStable->UnslottedPets.back());
-        petStable->UnslottedPets.pop_back();
+        petStable->CurrentPet = Hero::TakeUnslottedHunterPet(*petStable);
     }
-    else if (petStable->CurrentPet || !petStable->UnslottedPets.empty())
+    else if (petStable->CurrentPet || Hero::BlocksUnstable(_player, *petStable))
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
@@ -702,9 +705,10 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
 
         _player->RemovePet(oldPet, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
     }
-    else if (petStable->UnslottedPets.size() == 1)
+    // Custom: the one unslotted hunter pet, beside a Hero's unslotted demons (Classless Hero HC7)
+    else if (PetStable::PetInfo const* unslottedHunterPet = petStable->GetUnslottedHunterPet())
     {
-        if (petStable->CurrentPet || !petStable->UnslottedPets[0].Health || petStable->UnslottedPets[0].Type != HUNTER_PET)
+        if (petStable->CurrentPet || !unslottedHunterPet->Health)
         {
             SendStableResult(STABLE_ERR_STABLE);
             return;
@@ -713,14 +717,13 @@ void WorldSession::HandleStableSwapPet(WorldPacket& recvData)
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_PET_SLOT_BY_ID);
         stmt->SetData(0, PetSaveMode(PET_SAVE_FIRST_STABLE_SLOT + std::distance(petStable->StabledPets.begin(), stabledPet)));
         stmt->SetData(1, _player->GetGUID().GetCounter());
-        stmt->SetData(2, petStable->UnslottedPets[0].PetNumber);
+        stmt->SetData(2, unslottedHunterPet->PetNumber);
         CharacterDatabase.Execute(stmt);
 
         // move unsummoned pet into CurrentPet slot so that it gets moved into stable slot later
-        petStable->CurrentPet = std::move(petStable->UnslottedPets.back());
-        petStable->UnslottedPets.pop_back();
+        petStable->CurrentPet = Hero::TakeUnslottedHunterPet(*petStable);
     }
-    else if (petStable->CurrentPet || !petStable->UnslottedPets.empty())
+    else if (petStable->CurrentPet || Hero::BlocksUnstable(_player, *petStable))
     {
         SendStableResult(STABLE_ERR_STABLE);
         return;
