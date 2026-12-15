@@ -1,6 +1,6 @@
 ---
 name: rebuild-worldserver
-description: Rebuild the ac-worldserver (or ac-authserver) docker image from current source, stop the running container first, bring it back up, and monitor the boot for readiness/errors. Use when the user asks to rebuild the server, restart worldserver with new code, redeploy a C++ change, or says "rebuild and test"/"rebuild and monitor".
+description: Rebuild the ac-worldserver (or ac-authserver) docker image from current source, stop the running containers first (both realms' worldservers share the image), bring them back up, and monitor the boot for readiness/errors. Use when the user asks to rebuild the server, restart worldserver with new code, redeploy a C++ change, or says "rebuild and test"/"rebuild and monitor".
 metadata:
   version: "1.0"
 ---
@@ -11,6 +11,23 @@ Rebuilds the `ac-worldserver` docker image from the current working tree (C++ ch
 only after this — `AGENTS.md`: don't run this unless the user asked, but once asked, follow this
 skill rather than ad hoc commands). `args`: `authserver` to target `ac-authserver` instead; default
 is `ac-worldserver`. Everywhere below, substitute the chosen service/container name.
+
+**Two realms, one image.** Classic (realm 1) runs in `ac-worldserver`; Classless (realm 2, Classless Hero HC9) runs
+in `ac-worldserver-classless` from the **same image**. Classless mounts the same `env/dist/etc` as Classic; its
+differences are `AC_*` environment overrides in `docker-compose.override.yml` (`AC_REALM_ID=2`,
+`AC_CUSTOM_REALM_CLASSLESS=1`, `AC_PLAYERBOTS_RANDOM_BOT_ACCOUNT_PREFIX=rndcl`, its characters and playerbots
+databases), and its logs go to `env/classless/logs`. So an `env/dist/etc` edit changes both realms. Building
+`ac-worldserver` replaces the image under both, so both containers stop before the build and both start after it.
+
+Realm 2's services sit in the compose profile `classless`, so every compose command that names them carries
+`--profile classless`. The Bash tool starts a fresh shell for every call, so each block below is self-contained:
+it spells out both container names and sets no variable a later block needs.
+
+With `args` = `authserver`: one authserver serves both realms. Step 2 is then
+`docker compose stop ac-authserver && docker compose build ac-authserver`, Step 4 is
+`docker compose up -d ac-authserver`, and Steps 4-5 check `ac-authserver` only.
+
+DPS sims and bot dungeon clears run against Classic only.
 
 If this rebuild is part of a content pipeline (dbc-tools `generate.py` output, a new/edited
 `pending_db_world` migration), use the `dbc-deploy` skill instead — it wraps this skill with the
@@ -32,17 +49,16 @@ seconds up front to avoid burning that on something broken or pointless:
   — it compiles fine as a name lookup failure (`fatal error: use of undeclared identifier`), so
   nothing catches it before the build does.
 
-## Step 1 — Stop the running container first, inside the lock
+## Step 1 — Stop the running containers first, inside the lock
 
-Always stop the target container before starting the build, even though the build itself doesn't
-strictly require it — a stale running server is easy to mistake for the new one once the build
-finishes, and this project's convention (confirmed by the user) is to stop it explicitly. On this
-host the stop runs inside the shared host lock, right before the build (Step 2), so a refused build
-never leaves the server down. Check first:
+Always stop both worldservers (`ac-worldserver`, `ac-worldserver-classless`) before starting the build, even though
+the build itself doesn't strictly require it — a stale running server is easy to mistake for the new one once the
+build finishes, and this project's convention (confirmed by the user) is to stop it explicitly. On this host the stop
+runs inside the shared host lock, right before the build (Step 2), so a refused build never leaves the server down.
+Check first:
 
 ```bash
-LOCK=/home/plex/wow_server/azerothcore-wotlk/.agents/skills-private/dungeon-build/scripts/lock.sh
-"$LOCK" status
+/home/plex/wow_server/azerothcore-wotlk/.agents/skills-private/dungeon-build/scripts/lock.sh status
 ```
 
 If it shows `hold: ON` or `image build: running`, wait and check again before going on.
@@ -50,17 +66,21 @@ If it shows `hold: ON` or `image build: running`, wait and check again before go
 ## Step 2 — Stop and build, with output you can actually read
 
 ```bash
-"$LOCK" heavy sh -c 'docker compose stop ac-worldserver && docker compose build ac-worldserver' \
+/home/plex/wow_server/azerothcore-wotlk/.agents/skills-private/dungeon-build/scripts/lock.sh heavy sh -c \
+    'docker compose --profile classless stop ac-worldserver ac-worldserver-classless &&
+     docker compose --profile classless build ac-worldserver' \
     > /tmp/<scratch>/build.log 2>&1
 ```
+
+Only `ac-worldserver` is built: the Classless service has no build of its own and runs the image this tags.
 
 The command goes through the shared host lock's heavy level (`lock.sh`, a private skill script): it waits for any
 other heavy job (compiles, full test suites, another image build), lets running light jobs finish and holds new ones
 off until the build ends, and only then stops the server and builds. It refuses with exit 75 (`REFUSED: ...` in the
 log) on an orchestrator hold, another image build or low memory, before anything was stopped. On 75 the old container
-is still running: leave it up (if it is down for another reason, `docker compose up -d ac-worldserver`), wait and
+is still running: leave it up (if one is down for another reason, Step 4's `up -d`), wait and
 retry Step 2. Two parallel compiles exhausted the host's RAM and hung it twice on 2026-12-02. On a host without
-`lock.sh`, run `docker compose stop ac-worldserver` and then the bare `docker compose build ac-worldserver`.
+`lock.sh`, run the same `stop` and then the bare `build` without the lock.
 
 Run this **in the background** (`run_in_background: true` on the Bash tool, or equivalent) — it's
 long. **Redirect straight to a file with `>`, never pipe through `| tail -N`.** `tail` buffers its
@@ -99,16 +119,36 @@ nothing changed" confusion.
 If it succeeded, the log ends with `<service> Built` (or `naming to ... done` from a plain
 `docker build`).
 
-## Step 4 — Bring it back up and confirm it's actually ready
+## Step 4 — Bring them back up and confirm each is actually ready
 
 ```bash
-docker compose up -d ac-worldserver
+docker compose --profile classless up -d ac-worldserver ac-worldserver-classless; echo rc=$?
+docker inspect -f '{{.Name}} exit={{.State.ExitCode}}' ac-db-import ac-db-import-classless
 ```
 
-Then wait for boot completion with a bounded loop, not a guess-and-check sleep:
+Both worldservers `depends_on` both imports (`service_completed_successfully`), so this first re-runs `ac-db-import`
+(auth, world, Classic characters) and `ac-db-import-classless` (Classless characters only), then starts both. Every
+pending SQL file on disk applies (memory: db-import applies uncommitted SQL). Both imports must show `exit=0`; a failed
+import keeps its worldserver from starting, and `rc` alone is not proof (a one-shot's failure can still leave
+`docker compose up` at 0).
+
+Then wait for boot completion of each with a bounded loop, reading only the log of the current start (`docker logs`
+keeps every earlier run of the container, and a stop + start without a recreate keeps the old `ready...` line):
 
 ```bash
-timeout 120 bash -c 'until docker logs ac-worldserver 2>&1 | grep -q "ready\.\.\."; do sleep 2; done'
+for c in ac-worldserver ac-worldserver-classless; do
+    since=$(docker inspect -f '{{.State.StartedAt}}' $c)
+    timeout 300 bash -c "until docker logs --since '$since' $c 2>&1 | grep -q 'ready\.\.\.'; do sleep 2; done" \
+        && echo "$c ready" || echo "$c NOT ready"
+done
+```
+
+Then confirm each **stays** up: note the RestartCount of each, and check again 1-2 minutes later that both are still
+running with the same count (a crash loop can print "ready..." first):
+
+```bash
+docker inspect -f '{{.Name}} {{.State.Status}} restarts={{.RestartCount}} started={{.State.StartedAt}}' \
+    ac-worldserver ac-worldserver-classless
 ```
 
 ## Step 5 — Look past "ready" for silent problems
@@ -118,8 +158,15 @@ validation errors that print but don't stop the boot — these mean a script you
 elsewhere it collided with) silently isn't running in-game:
 
 ```bash
-docker logs ac-worldserver --since 5m 2>&1 | grep -iE "did not match dbc effect data|error|warn" 
+for c in ac-worldserver ac-worldserver-classless; do
+    echo "== $c"
+    docker logs --since "$(docker inspect -f '{{.State.StartedAt}}' $c)" $c 2>&1 \
+        | grep -iE "did not match dbc effect data|error|warn"
+done
 ```
+
+Both realms read the same world DB and DBCs, so a validation error shows in both logs; one that shows in only one
+points at that realm's environment overrides or characters DB.
 
 The most common one: `Spell <id> Effect Index: EFFECT_n ... of script <name> did not match dbc
 effect data - handler bound to hook <hook> of SpellScript won't be executed` — the script's C++
@@ -129,6 +176,6 @@ ignoring it.
 
 ## Step 6 — Report
 
-State plainly: build duration, pass/fail, the container's current status, and whether the boot log
-was clean or had validation errors (quote them). If the user is about to retest something in-game,
-remind them the server just restarted — any character that was online is now logged out.
+State plainly: build duration, pass/fail, each container's current status and RestartCount, and whether each boot
+log was clean or had validation errors (quote them). If the user is about to retest something in-game,
+remind them the servers just restarted — any character that was online on either realm is now logged out.

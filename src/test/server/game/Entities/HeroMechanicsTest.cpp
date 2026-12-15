@@ -58,6 +58,22 @@ TEST(HeroMechanicsTest, ClasslessOnlyCreatesHeroes)
     }
 }
 
+// ---- HC9 (ruling 19A): the missing client DLL warning ----
+
+TEST(HeroMechanicsTest, HeroWithoutHelloIsWarned)
+{
+    EXPECT_TRUE(Hero::ShouldWarnMissingClientDll(true, true, true, false));
+    EXPECT_FALSE(Hero::ShouldWarnMissingClientDll(true, true, true, true));
+}
+
+TEST(HeroMechanicsTest, NoWarningOutsideAHeroWithAClient)
+{
+    // A stock class, a headless session, or a server that never offers the extension (no client can say hello).
+    EXPECT_FALSE(Hero::ShouldWarnMissingClientDll(false, true, true, false));
+    EXPECT_FALSE(Hero::ShouldWarnMissingClientDll(true, false, true, false));
+    EXPECT_FALSE(Hero::ShouldWarnMissingClientDll(true, true, false, false));
+}
+
 // ---- HC3: the IsClass answer table ----
 
 struct FakeHero

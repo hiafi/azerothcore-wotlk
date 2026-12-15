@@ -19,13 +19,17 @@
 //
 // - The creation gate (decision 2A, plan section 3.3): a Classic realm refuses a Hero to every account but a GM's;
 //   a Classless realm (Custom.Realm.Classless) refuses every other class. The server half of the realm split: the
-//   create screen shows the Hero button on every realm.
+//   create screen (client UI, GlueXML CharacterCreate) shows only the Hero on the realm named "Classless" and every
+//   class elsewhere, so this gate is the backup there and the only lock on Classic.
 // - First login: the start outfit (the Warrior's, ruling 5A) is stored at creation, before the Hero knows any weapon
 //   skill, so its weapon lands in the backpack. Custom_WeaponProficiency grants the weapon skills on login (the
 //   Hero's SkillRaceClassInfo rows, apps/dbc-tools/source/world/hero_class.py), and this equips the weapon once.
+// - Login (HC9, ruling 19A): a Hero whose client has not said CMSG_EXT_HELLO within Hero::CLIENT_DLL_GRACE gets one
+//   system message that the client DLL is missing or out of date (ClientExtensions.cpp has the handshake).
 // The creation data (stats, start position, action bar, skills, racials) is world-DB and dbc-tools data, not code.
 
 #include "AccountMgr.h"
+#include "Chat.h"
 #include "HeroMechanics.h"
 #include "HunterMechanics.h"
 #include "Item.h"
@@ -33,6 +37,7 @@
 #include "Realm.h"
 #include "ScriptMgr.h"
 #include "World.h"
+#include "WorldConfig.h"
 #include "WorldSession.h"
 #include "WorldSessionMgr.h"
 
@@ -80,8 +85,38 @@ public:
     }
 };
 
+class Custom_HeroClientDllCheck : public PlayerScript
+{
+public:
+    Custom_HeroClientDllCheck() : PlayerScript("Custom_HeroClientDllCheck", { PLAYERHOOK_ON_LOGIN }) { }
+
+    void OnPlayerLogin(Player* player) override
+    {
+        // Only a Hero with a client is ever warned: nothing is scheduled for anyone else (headless sessions included).
+        if (!Hero::IsHero(player) || player->GetSession()->IsSocketClosed())
+            return;
+
+        // The player's own event clock: it runs only while the player is in the world (not during a far teleport),
+        // and the event dies with the player at logout.
+        player->m_Events.AddEventAtOffset([player]
+        {
+            WorldSession* session = player->GetSession();
+            if (!Hero::ShouldWarnMissingClientDll(Hero::IsHero(player), !session->IsSocketClosed(),
+                                                  sWorld->getBoolConfig(CONFIG_CLIENT_EXT_FAMILY_SPELLMODS),
+                                                  session->HasFamilySpellModsClient()))
+                return;
+
+            ChatHandler(session).SendSysMessage("|cffff2020The server's client extension (DLL) is missing or out of "
+                "date.|r Some Hero features will not work right: rune recharge, combo points, Dungeon Finder roles, "
+                "and the costs, cast times and cooldowns your client shows for other classes' abilities. Update the "
+                "game with the server's launcher to fix it.");
+        }, Hero::CLIENT_DLL_GRACE);
+    }
+};
+
 void AddSC_custom_hero()
 {
     new Custom_HeroCreationGate();
     new Custom_HeroFirstLogin();
+    new Custom_HeroClientDllCheck();
 }
