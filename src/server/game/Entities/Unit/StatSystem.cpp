@@ -174,6 +174,8 @@ void Player::ApplySpellPowerBonus(int32 amount, bool apply)
     ApplyModUInt32Value(PLAYER_FIELD_MOD_HEALING_DONE_POS, amount, apply);
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, amount, apply);
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 void Player::ApplySpellDamageBonus(int32 amount, bool apply)
@@ -183,6 +185,8 @@ void Player::ApplySpellDamageBonus(int32 amount, bool apply)
     // For speed just update for client
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, amount, apply);
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 void Player::ApplySpellHealingBonus(int32 amount, bool apply)
@@ -202,6 +206,8 @@ void Player::UpdateSpellDamageAndHealingBonus()
     // Get damage bonus for all schools
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         SetStatInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, SpellBaseDamageBonusDone(SpellSchoolMask(1 << i)));
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 bool Player::UpdateAllStats()
@@ -522,6 +528,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
     float attPowerMultiplier = GetPctModifierValue(unitMod, TOTAL_PCT) - 1.0f;
 
     sScriptMgr->OnPlayerAfterUpdateAttackPowerAndDamage(this, level, base_attPower, attPowerMod, attPowerMultiplier, ranged);
+    Hero::ApplyHybridAttackPower(this, base_attPower, attPowerMod, attPowerMultiplier, ranged); // Custom: HC12 Hybrid
     SetInt32Value(index, (uint32)base_attPower);            //UNIT_FIELD_(RANGED)_ATTACK_POWER field
     SetInt32Value(index_mod, (uint32)attPowerMod);          //UNIT_FIELD_(RANGED)_ATTACK_POWER_MODS field
     SetFloatValue(index_mult, attPowerMultiplier);          //UNIT_FIELD_(RANGED)_ATTACK_POWER_MULTIPLIER field

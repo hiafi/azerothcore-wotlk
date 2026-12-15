@@ -571,6 +571,11 @@ enum CharacterDatabaseStatements : uint32
     CHAR_DEL_GATHERING_RANK,
     CHAR_DEL_GATHERING_RANKS,
 
+    // Custom: Classless Hero stat focus (Entities/Unit/HeroMechanics.cpp)
+    CHAR_SEL_HERO_FOCUS,
+    CHAR_REP_HERO_FOCUS,
+    CHAR_DEL_HERO_FOCUS,
+
     MAX_CHARACTERDATABASE_STATEMENTS
 };
 

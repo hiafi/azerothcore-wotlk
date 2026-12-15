@@ -18,6 +18,7 @@
 #ifndef __HEROMECHANICS_H
 #define __HEROMECHANICS_H
 
+#include "DatabaseEnvFwd.h"
 #include "Define.h"
 #include "Duration.h"
 #include "Optional.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <map>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -391,6 +393,125 @@ namespace Hero
     void RefreshFocusStats(Player* player);
     // A shapeshift moves a Hero in or out of the Druid rows (106A): its crit and dodge are recomputed.
     void RefreshFormRows(Unit* unit);
+
+    // ---- the stored focus (HC12 rulings 96B, 97A, 98, 99C) ----
+
+    // Focus ids on the wire (the CABL "FOCUS" message) and in characters.character_hero_focus.focus are the enum
+    // values: 1 Strength, 2 Agility, 3 Intellect, 4 Spirit, 5 Hybrid. Anything else is not a focus.
+    constexpr Optional<StatFocus> FocusFromId(uint32 id)
+    {
+        if (id < uint32(StatFocus::Strength) || id > uint32(StatFocus::Hybrid))
+            return std::nullopt;
+
+        return StatFocus(id);
+    }
+
+    constexpr uint8 FocusId(StatFocus focus) { return uint8(focus); }
+
+    // The visible aura of each focus (apps/dbc-tools/source/world/hero_focus.py): applied by the server from the
+    // stored focus at login, on a spec swap and on a change, never learned or cast by the player; one at a time, not
+    // cancelable, kept through death, never saved (SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED). Its tooltip states the rules.
+    // Intellect and Spirit carry their mana and spell power effects; Hybrid's two DUMMY amounts are the conversion
+    // percents the server reads (HybridSpellPowerFromAttackPower, ApplyHybridAttackPower); the rest is text.
+    enum HeroFocusSpells : uint32
+    {
+        SPELL_FOCUS_STRENGTH        = 222200,
+        SPELL_FOCUS_AGILITY         = 222201,
+        SPELL_FOCUS_INTELLECT       = 222202,
+        SPELL_FOCUS_SPIRIT          = 222203,
+        SPELL_FOCUS_HYBRID          = 222204,
+    };
+
+    inline constexpr uint32 FOCUS_AURAS[] = { SPELL_FOCUS_STRENGTH, SPELL_FOCUS_AGILITY, SPELL_FOCUS_INTELLECT,
+        SPELL_FOCUS_SPIRIT, SPELL_FOCUS_HYBRID };
+
+    constexpr uint32 FocusAuraSpell(StatFocus focus)
+    {
+        switch (focus)
+        {
+            case StatFocus::Strength:  return SPELL_FOCUS_STRENGTH;
+            case StatFocus::Agility:   return SPELL_FOCUS_AGILITY;
+            case StatFocus::Intellect: return SPELL_FOCUS_INTELLECT;
+            case StatFocus::Spirit:    return SPELL_FOCUS_SPIRIT;
+            case StatFocus::Hybrid:    return SPELL_FOCUS_HYBRID;
+            default:                   return 0;
+        }
+    }
+
+    // A CABL request body (fields split on ';' like the other CABL commands): "FOCUS;<id>". isFocus tells a focus
+    // request from any other command; focus is empty for a missing, malformed or out-of-range id.
+    struct FocusRequest
+    {
+        bool isFocus = false;
+        Optional<StatFocus> focus;
+    };
+
+    constexpr FocusRequest ParseFocusRequest(std::string_view body)
+    {
+        constexpr std::string_view verb = "FOCUS";
+        if (body.substr(0, verb.size()) != verb || (body.size() > verb.size() && body[verb.size()] != ';'))
+            return {};
+
+        if (body.size() <= verb.size() + 1 || body.size() > verb.size() + 4)
+            return { true, std::nullopt };
+
+        uint32 id = 0;
+        for (char c : body.substr(verb.size() + 1))
+        {
+            if (c < '0' || c > '9')
+                return { true, std::nullopt };
+
+            id = id * 10 + uint32(c - '0');
+        }
+
+        return { true, FocusFromId(id) };
+    }
+
+    // The active talent group's stored focus, else DEFAULT_STAT_FOCUS (99C); StatFocus::None for a stock class.
+    StatFocus Focus(Player const* player);
+    // Whether the active talent group has a stored (or, for a dpssim actor, a memory-only) focus.
+    bool HasChosenFocus(Player const* player);
+    // Stores `focus` for the active talent group (each group keeps its own, ruling 98), swaps the focus aura,
+    // recomputes the stats and tells the client. persist = false keeps it in memory only (dpssim actors, which must
+    // never write the characters DB). Heroes only; a stock class or StatFocus::None is ignored. The caller checks
+    // combat (97A: out of combat, instant, free).
+    void SetFocus(Player* player, StatFocus focus, bool persist = true);
+    // Reads the character's stored foci (OnPlayerLoadFromDB, before the stats are first read in the world).
+    void LoadFocus(Player* player);
+    // The active group's focus aura, stats and the client message (login, spec swap, SetFocus).
+    void ApplyFocus(Player* player);
+    // The characters DB rows of a deleted character.
+    void DeleteFocus(CharacterDatabaseTransaction trans, uint32 guidLow);
+    // Server -> client "CABL\tFOCUS;<id>" (a LANG_ADDON whisper to self, as custom_hero_abilities.cpp sends). Heroes
+    // with a client only.
+    void SendFocus(Player* player);
+
+    // ---- the Hybrid focus conversions (105B, clarification 2 = A) ----
+
+    // `pct` percent of the other pool, read BEFORE that pool's own conversion is added, so neither conversion feeds
+    // the other (no loop, no double count). 0 for an empty pool.
+    constexpr int32 HybridConversion(float otherPoolBeforeConversion, int32 pct)
+    {
+        if (otherPoolBeforeConversion <= 0.0f || pct <= 0)
+            return 0;
+
+        return int32(otherPoolBeforeConversion * float(pct) / 100.0f);
+    }
+
+    // Spell power (damage and healing, every school) from attack power: the Hybrid aura's effect 0 percent (50) of
+    // the melee attack power total, level part included, before ApplyHybridAttackPower's part (cached at the last
+    // melee attack power update). 0 for anyone else. Unit::SpellBaseDamageBonusDone / SpellBaseHealingBonusDone.
+    int32 HybridSpellPowerFromAttackPower(Unit const* unit);
+    // Attack power from spell power: the Hybrid aura's effect 1 percent (50) of the character sheet's spell damage
+    // (the lowest of the six magic schools, gear, Intellect, Spirit and auras) before HybridSpellPowerFromAttackPower's
+    // part, added to the melee attack power mods (so attack power percent auras scale it like gear attack power).
+    // Player::UpdateAttackPowerAndDamage, after the script hook, melee only.
+    void ApplyHybridAttackPower(Player* player, float baseAttackPower, float& attackPowerMod,
+        float attackPowerMultiplier, bool ranged);
+    // Spell power changed (stats, gear, auras): a Hybrid's melee attack power is updated when its spell power part
+    // moved. The attack power update refreshes the spell power fields in turn (the Hero branch of
+    // UpdateAttackPowerAndDamage); a guard stops that refresh from coming back here.
+    void RefreshHybridAttackPower(Unit* unit);
 
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and

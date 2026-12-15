@@ -629,4 +629,87 @@ TEST(HeroMechanicsTest, StatFocusPicksTheGtRowClass)
     EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::None, FORM_NONE), Hero::CLASS_HERO);
 }
 
+TEST(HeroMechanicsTest, FocusIdsRoundTripOnTheWire)
+{
+    using Hero::StatFocus;
+    // 1 Strength, 2 Agility, 3 Intellect, 4 Spirit, 5 Hybrid: the CABL ids and the character_hero_focus values
+    for (StatFocus focus : { StatFocus::Strength, StatFocus::Agility, StatFocus::Intellect, StatFocus::Spirit,
+                             StatFocus::Hybrid })
+    {
+        Optional<StatFocus> const back = Hero::FocusFromId(Hero::FocusId(focus));
+        ASSERT_TRUE(back.has_value()) << int(focus);
+        EXPECT_EQ(*back, focus);
+        EXPECT_NE(Hero::FocusAuraSpell(focus), 0u);
+    }
+
+    EXPECT_EQ(Hero::FocusId(StatFocus::Strength), 1);
+    EXPECT_EQ(Hero::FocusId(StatFocus::Hybrid), 5);
+    EXPECT_FALSE(Hero::FocusFromId(0).has_value());
+    EXPECT_FALSE(Hero::FocusFromId(6).has_value());
+    EXPECT_FALSE(Hero::FocusFromId(255).has_value());
+    EXPECT_EQ(Hero::FocusAuraSpell(StatFocus::None), 0u);
+
+    // One aura per focus, all different (a swap removes every other one)
+    std::set<uint32> const auras(std::begin(Hero::FOCUS_AURAS), std::end(Hero::FOCUS_AURAS));
+    EXPECT_EQ(auras.size(), 5u);
+    EXPECT_EQ(Hero::FocusAuraSpell(StatFocus::Hybrid), uint32(Hero::SPELL_FOCUS_HYBRID));
+}
+
+TEST(HeroMechanicsTest, FocusRequestParse)
+{
+    using Hero::StatFocus;
+    Hero::FocusRequest request = Hero::ParseFocusRequest("FOCUS;3");
+    EXPECT_TRUE(request.isFocus);
+    ASSERT_TRUE(request.focus.has_value());
+    EXPECT_EQ(*request.focus, StatFocus::Intellect);
+
+    request = Hero::ParseFocusRequest("FOCUS;5");
+    ASSERT_TRUE(request.focus.has_value());
+    EXPECT_EQ(*request.focus, StatFocus::Hybrid);
+
+    // A focus request with a bad id: INVALID
+    for (char const* body : { "FOCUS", "FOCUS;", "FOCUS;0", "FOCUS;6", "FOCUS;x", "FOCUS;1;2", "FOCUS;-1",
+                              "FOCUS;00001", "FOCUS;1 " })
+    {
+        request = Hero::ParseFocusRequest(body);
+        EXPECT_TRUE(request.isFocus) << body;
+        EXPECT_FALSE(request.focus.has_value()) << body;
+    }
+
+    // Any other command is not a focus request
+    for (char const* body : { "HELLO", "GET", "LEARN;100", "FOCUSX;1", "FOCUS\t1", "focus;1", "" })
+        EXPECT_FALSE(Hero::ParseFocusRequest(body).isFocus) << body;
+}
+
+TEST(HeroMechanicsTest, HybridConversionReadsTheOtherPoolBeforeItsOwn)
+{
+    // 105B, clarification 2 = A: 1,000 attack power and 400 spell power before the conversions give 500 spell power
+    // and 200 attack power. Neither reads the other's converted total, so the result is final (no loop).
+    float const attackPower = 1000.0f;
+    float const spellPower = 400.0f;
+    int32 const spellPowerFromAttackPower = Hero::HybridConversion(attackPower, 50);
+    int32 const attackPowerFromSpellPower = Hero::HybridConversion(spellPower, 50);
+    EXPECT_EQ(spellPowerFromAttackPower, 500);
+    EXPECT_EQ(attackPowerFromSpellPower, 200);
+
+    // Recomputing from the totals minus each own part gives the same parts again (a fixed point after one step).
+    float const attackPowerTotal = attackPower + attackPowerFromSpellPower;
+    float const spellPowerTotal = spellPower + spellPowerFromAttackPower;
+    EXPECT_EQ(Hero::HybridConversion(attackPowerTotal - attackPowerFromSpellPower, 50), spellPowerFromAttackPower);
+    EXPECT_EQ(Hero::HybridConversion(spellPowerTotal - spellPowerFromAttackPower, 50), attackPowerFromSpellPower);
+
+    // Rounds down; an empty or negative pool and a zero percent (no Hybrid aura) give nothing.
+    EXPECT_EQ(Hero::HybridConversion(101.0f, 50), 50);
+    EXPECT_EQ(Hero::HybridConversion(0.0f, 50), 0);
+    EXPECT_EQ(Hero::HybridConversion(-40.0f, 50), 0);
+    EXPECT_EQ(Hero::HybridConversion(1000.0f, 0), 0);
+}
+
+TEST(HeroMechanicsTest, TheDefaultFocusIsStrength)
+{
+    // 99C: a Hero that never picked reads Strength (the Warrior chain and rows)
+    EXPECT_EQ(Hero::DEFAULT_STAT_FOCUS, Hero::StatFocus::Strength);
+    EXPECT_EQ(Hero::FocusAuraSpell(Hero::DEFAULT_STAT_FOCUS), uint32(Hero::SPELL_FOCUS_STRENGTH));
+}
+
 }

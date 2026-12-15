@@ -29,18 +29,27 @@
 //   (custom_talent_ui.cpp): SendAddonMessage("CABL", body, "WHISPER", UnitName("player")) is swallowed in
 //   OnPlayerCanUseChat; the replies are a LANG_ADDON whisper from the player to the player, "CABL\t<body>".
 //
-//   C->S HELLO                  -> CFG, then KN
-//   C->S GET                    -> KN
+//   C->S HELLO                  -> CFG, then KN (and FOCUS for a Hero)
+//   C->S GET                    -> KN (and FOCUS for a Hero)
 //   C->S LEARN;<spellId>        -> AR (and KN after an OK)
 //   C->S UNLEARN;<spellId>      -> AR (and KN after an OK)
+//   C->S FOCUS;<id>             -> FOCUS after a change, FOCUSERR when refused (HC12 stat focus)
 //   S->C CFG;<isHero>;<lineBase>   isHero 1/0; the Hero skill line of class c is lineBase + c
 //   S->C KN;<part>/<parts>;<spellId>,...   every table ability (talent abilities too) the Hero knows
 //   S->C AR;<verb>;<code>;<spellId>        verb LEARN or UNLEARN
+//   S->C FOCUS;<id>             the active talent group's stat focus (1 Strength, 2 Agility, 3 Intellect, 4 Spirit,
+//                               5 Hybrid; Hero::StatFocus). Also sent unasked at login, on a spec swap and after any
+//                               change (Hero::SendFocus).
+//   S->C FOCUSERR;<reason>      COMBAT (in combat), INVALID (not a Hero, or a bad id), BUSY (rate limited, 200 ms)
 //
 // AR codes: 0 ok, 1 not a Hero, 2 unknown ability, 3 talent ability (talents only), 4 other race's ability, 5 below
 // the ability's level, 6 in combat, 7 already known, 8 not known, 9 system spell, 10 refused by a script, 11 needs
 // another ability (Claw needs Cat Form), 20 busy (rate limited, 200 ms), 21 malformed. The codes 0-11 are
 // Hero::Abilities::Result.
+//
+// The stat focus (HC12) is stored per talent group in characters.character_hero_focus: OnPlayerLoadFromDB reads it,
+// OnPlayerLogin and OnPlayerAfterSpecSlotChanged apply the active group's focus aura and stats (Hero::ApplyFocus),
+// OnPlayerDeleteFromDB deletes it.
 //
 // All of this runs on the world thread: CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE, and so are commands and logout.
 
@@ -157,8 +166,43 @@ namespace
             SendKnown(player);
     }
 
+    void SendFocusError(Player* player, std::string_view reason)
+    {
+        SendAbilityMessage(player, Acore::StringFormat("FOCUSERR;{}", reason));
+    }
+
+    // FOCUS;<id>: out of combat, instant and free (97A); a repeat of the current focus still stores it as chosen
+    void HandleFocus(Player* player, Optional<Hero::StatFocus> focus)
+    {
+        if (!Hero::IsHero(player) || !focus)
+        {
+            SendFocusError(player, "INVALID");
+            return;
+        }
+
+        if (player->IsInCombat())
+        {
+            SendFocusError(player, "COMBAT");
+            return;
+        }
+
+        if (!AcceptRequest(player))
+        {
+            SendFocusError(player, "BUSY");
+            return;
+        }
+
+        Hero::SetFocus(player, *focus);
+    }
+
     void HandleAbilityMessage(Player* player, std::string_view body)
     {
+        if (Hero::FocusRequest const request = Hero::ParseFocusRequest(body); request.isFocus)
+        {
+            HandleFocus(player, request.focus);
+            return;
+        }
+
         std::vector<std::string_view> fields = Acore::Tokenize(body, ';', true);
         if (fields.empty())
             return;
@@ -169,9 +213,13 @@ namespace
         {
             SendConfig(player);
             SendKnown(player);
+            Hero::SendFocus(player);
         }
         else if (command == "GET")
+        {
             SendKnown(player);
+            Hero::SendFocus(player);
+        }
         else if (command == "LEARN" || command == "UNLEARN")
             HandleChange(player, command, fields);
         else
@@ -276,13 +324,32 @@ class Custom_HeroAbilities : public PlayerScript
 public:
     Custom_HeroAbilities() : PlayerScript("Custom_HeroAbilities",
         { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEARN_SPELL, PLAYERHOOK_ON_FORGOT_SPELL,
-          PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOGOUT }) { }
+          PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_LOAD_FROM_DB,
+          PLAYERHOOK_ON_DELETE_FROM_DB, PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED }) { }
 
     using PlayerScript::OnPlayerCanUseChat;
 
     void OnPlayerLogin(Player* player) override
     {
         SyncLines(player);
+        Hero::ApplyFocus(player);
+    }
+
+    // Synchronous, as the shapeshift appearance is: the focus must be known before the Hero's stats are first sent
+    void OnPlayerLoadFromDB(Player* player) override
+    {
+        Hero::LoadFocus(player);
+    }
+
+    void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
+    {
+        Hero::DeleteFocus(trans, guid);
+    }
+
+    // Each talent group keeps its own focus (98): the new group's focus, aura and stats
+    void OnPlayerAfterSpecSlotChanged(Player* player, uint8 /*newSlot*/) override
+    {
+        Hero::ApplyFocus(player);
     }
 
     void OnPlayerLearnSpell(Player* player, uint32 spellId) override

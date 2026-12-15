@@ -5075,6 +5075,8 @@ void AuraEffect::HandleModDamageDone(AuraApplication const* aurApp, uint8 mode, 
 
         if (Guardian* pet = target->ToPlayer()->GetGuardianPet())
             pet->UpdateAttackPowerAndDamage();
+
+        Hero::RefreshHybridAttackPower(target); // Custom: Classless Hero HC12, a Hybrid's AP follows spell power
     }
 }
 
