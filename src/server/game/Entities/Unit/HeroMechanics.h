@@ -325,6 +325,39 @@ namespace Hero
 
     float MeleeAttackPowerAgilityChainBonus(Player const* player);
 
+    // ---- stat focus (HC12, rulings 93A and 95) ----
+
+    // The stat focus a Hero picks: its choice, not its talent tree, sets the rules below. None until it picks one.
+    enum class StatFocus : uint8
+    {
+        None,
+        Strength,
+        Agility,
+        Intellect,
+        Spirit,
+    };
+
+    // The class whose gt rows (melee crit per Agility and its base, the dodge ratio that follows it) a Hero reads.
+    // Ruling 95: a Strength focus reads the Warrior rows, an Agility focus the Rogue rows. Every other focus, and no
+    // focus, keeps the Hero's own class 10 rows (89C: the Rogue melee rows).
+    constexpr uint8 GtRowClassForFocus(StatFocus focus)
+    {
+        switch (focus)
+        {
+            case StatFocus::Strength: return CLASS_WARRIOR;
+            case StatFocus::Agility:  return CLASS_ROGUE;
+            default:                  return CLASS_HERO;
+        }
+    }
+
+    // The Hero's current focus; StatFocus::None for a stock class.
+    StatFocus Focus(Player const* player);
+    // The class a player's melee crit and dodge ratio lookups index the gt stores by: its own class, or for a Hero the
+    // focus's row class.
+    uint8 GtRowClass(Player const* player);
+    // A focus change moves AP, crit, dodge, mana and regen at once: every cached stat is recomputed.
+    void RefreshFocusStats(Player* player);
+
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and
     // decays out of combat; energize effects reach energy and runic power outside Cat Form and without a rune spend,

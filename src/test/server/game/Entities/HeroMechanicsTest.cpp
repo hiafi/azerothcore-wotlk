@@ -604,4 +604,14 @@ TEST(HeroMechanicsTest, AuraRoleOnlyWithNoSpecAndFeralTanksByAura)
     EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::PALADIN_HOLY));
 }
 
+TEST(HeroMechanicsTest, StatFocusPicksTheGtRowClass)
+{
+    // Ruling 95: Strength reads the Warrior melee crit rows, Agility the Rogue rows.
+    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::Strength), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::Agility), CLASS_ROGUE);
+
+    // No focus keeps the Hero's own class 10 rows (89C).
+    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::None), Hero::CLASS_HERO);
+}
+
 }

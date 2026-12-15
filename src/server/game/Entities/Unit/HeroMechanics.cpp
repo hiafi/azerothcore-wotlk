@@ -126,6 +126,25 @@ namespace Hero
             player->GetStat(STAT_STRENGTH), player->GetStat(STAT_AGILITY));
     }
 
+    StatFocus Focus(Player const* player)
+    {
+        if (!IsHero(player))
+            return StatFocus::None;
+
+        return StatFocus::None; // HC12: the storage follows the ruling on how a Hero picks its focus
+    }
+
+    uint8 GtRowClass(Player const* player)
+    {
+        return IsHero(player) ? GtRowClassForFocus(Focus(player)) : player->getClass();
+    }
+
+    void RefreshFocusStats(Player* player)
+    {
+        if (IsHero(player))
+            player->UpdateAllStats();
+    }
+
     bool IsTankNow(Player const* hero)
     {
         for (uint32 spellId : TANK_AURAS)
