@@ -16430,6 +16430,7 @@ uint32 Player::GetSpec(int8 spec)
         // Custom: Classless Hero HC10 (ruling 78A): a Hero's spec is its most-points tab across every class's trees
         if (Hero::IsHero(this))
             return Hero::SpecTab(this, specIdx);
+
         // find class talent tabs (all players have 3 talent tabs)
         uint32 const* talentTabIds = GetTalentTabPages(getClass());
 
@@ -16477,8 +16478,8 @@ uint32 Player::GetSpec(int8 spec)
 
 bool Player::HasTankSpec()
 {
-    // Custom: Classless Hero (34A, ruling 78A): with no talent spec, the role comes from its stance, form or aura
-    if (Hero::IsHero(this) && !GetSpec())
+    // Custom: Classless Hero (34A, ruling 78A): no talent spec, or Feral, reads the stance, form or aura
+    if (Hero::IsHero(this) && Hero::UsesAuraTankRole(GetSpec()))
         return Hero::IsTankNow(this);
 
     switch (GetSpec())
@@ -16500,7 +16501,7 @@ bool Player::HasTankSpec()
 bool Player::HasMeleeSpec()
 {
     // Custom: Classless Hero (decision 34A, ruling 78A: only with no talent spec)
-    if (Hero::IsHero(this) && !GetSpec())
+    if (Hero::IsHero(this) && Hero::UsesAuraRole(GetSpec()))
         return !Hero::IsTankNow(this) && Hero::IsMeleeNow(this);
 
     switch (GetSpec(GetActiveSpec()))
@@ -16527,7 +16528,7 @@ bool Player::HasMeleeSpec()
 bool Player::HasCasterSpec()
 {
     // Custom: Classless Hero (decision 34A, ruling 78A: only with no talent spec)
-    if (Hero::IsHero(this) && !GetSpec())
+    if (Hero::IsHero(this) && Hero::UsesAuraRole(GetSpec()))
         return !Hero::IsMeleeNow(this);
 
     switch (GetSpec(GetActiveSpec()))

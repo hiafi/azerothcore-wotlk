@@ -423,12 +423,12 @@ namespace
 
     // U48: a healer by its most-points tree (tab pages: priest 0 Discipline / 1 Holy, paladin 0 Holy, druid and shaman
     // 2 Restoration). GetMostPointsTalentTree returns 0 for an untalented player, so only a player with points counts.
-    bool IsLikelyHealer(Player const* player)
+    bool IsLikelyHealer(Player* player)
     {
-        // Classless Hero HC10 (ruling 78A): a Hero's trees can be any class's, so its spec tab answers. GetSpec and
-        // HasHealSpec only read the talent map; they are just not const upstream.
+        // Classless Hero HC10 (ruling 78A): a Hero's trees can be any class's, so its spec tab answers. Not const:
+        // HasHealSpec is not const upstream.
         if (Hero::IsHero(player))
-            return const_cast<Player*>(player)->HasHealSpec();
+            return player->HasHealSpec();
 
         uint8 points[3] = { 0, 0, 0 };
         player->GetTalentTreePoints(points);

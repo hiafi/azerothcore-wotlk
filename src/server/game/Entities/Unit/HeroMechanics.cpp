@@ -29,6 +29,9 @@
 #include "WorldSession.h"
 #include <vector>
 
+static_assert(Hero::TALENT_STATE_REMOVED == PLAYERSPELL_REMOVED);
+static_assert(Hero::TALENT_TAB_DRUID_FERAL == TALENT_TREE_DRUID_FERAL_COMBAT);
+
 namespace Hero
 {
     bool IsHero(Unit const* unit)
@@ -188,22 +191,19 @@ namespace Hero
 
     uint32 SpecTab(Player const* hero, uint8 specIdx)
     {
-        std::vector<LearnedTalent> learned;
-        for (auto const& [spellId, talent] : hero->GetTalentMap())
-        {
-            if (!talent || talent->State == PLAYERSPELL_REMOVED || !talent->IsInSpec(specIdx))
-                continue;
+        std::vector<LearnedTalent> const learned = TalentsInSpec(hero->GetTalentMap(), specIdx,
+            [](uint32 spellId) -> Optional<LearnedTalent>
+            {
+                TalentSpellPos const* talentPos = GetTalentSpellPos(spellId);
+                if (!talentPos)
+                    return std::nullopt;
 
-            TalentSpellPos const* talentPos = GetTalentSpellPos(spellId);
-            if (!talentPos)
-                continue;
+                TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentPos->talent_id);
+                if (!talentInfo)
+                    return std::nullopt;
 
-            TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentPos->talent_id);
-            if (!talentInfo)
-                continue;
-
-            learned.push_back({ talentPos->talent_id, talentInfo->TalentTab, uint8(talentPos->rank + 1) });
-        }
+                return LearnedTalent{ talentPos->talent_id, talentInfo->TalentTab, uint8(talentPos->rank + 1) };
+            });
 
         if (learned.empty())
             return 0;

@@ -27,6 +27,7 @@
 #include <map>
 #include <span>
 #include <utility>
+#include <vector>
 
 class Player;
 class SpellInfo;
@@ -330,7 +331,9 @@ namespace Hero
     // Decision 34A: a Hero with no talent spec (GetSpec 0: no points spent, ruling 78A) has its role read from what it
     // is doing now: it tanks while one of this server's tank auras is up (docs/Systems.md section 2; the same list as
     // Honor Among Thieves' tank skip in RogueMechanics.cpp, plus Enforcer Stance). Bear Form is form 8 on this server;
-    // Bestial Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura.
+    // Bestial Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura. A talented Hero follows the stock
+    // TALENT_TREE_* switches, except that a Feral Hero's tank answer stays this read (UsesAuraTankRole), so its
+    // Bestial Fury never tanks; a stock Feral druid's switch still counts FORM_BEAR.
     enum HeroRoleSpells : uint32
     {
         SPELL_DEFENSIVE_STANCE      = 71,
@@ -381,14 +384,38 @@ namespace Hero
     bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab);
 
     // Ruling 78A (decision 16A): a Hero's spec is the talent tab it has spent the most points in, across all 30 stock
-    // tabs (three per class). Tab ids are unique per class, so every TALENT_TREE_* switch downstream (HasTankSpec and
-    // its siblings, Vezax, Hurley) works without a class read. 0 while the Hero has no points.
+    // tabs (three per class). Tab ids are unique per class, so a TALENT_TREE_* switch downstream (HasTankSpec and its
+    // siblings, Vezax) works without a class read. Hurley's Feral term is druid-gated (getClass() == CLASS_DRUID), so
+    // it never matches a Hero; its separate bearHero term covers one. 0 while the Hero has no points.
     struct LearnedTalent
     {
         uint32 talentId = 0;
         uint32 tabId = 0;
         uint8 rank = 0;     // 1-based: the points the talent holds
     };
+
+    // PLAYERSPELL_REMOVED and TALENT_TREE_DRUID_FERAL_COMBAT (Player.h, static_assert in HeroMechanics.cpp).
+    inline constexpr uint8 TALENT_STATE_REMOVED = 3;
+    inline constexpr uint32 TALENT_TAB_DRUID_FERAL = 281;
+
+    // The talents of group `specIdx` that count toward a spec, from Player::GetTalentMap() (spell id -> PlayerTalent*):
+    // a null entry, a removed one (PLAYERSPELL_REMOVED, kept until the next save) and one outside the group are
+    // skipped, and so is a spell `learnedOf(spellId)` does not resolve (std::nullopt).
+    template <typename TalentMap, typename LearnedOf>
+    std::vector<LearnedTalent> TalentsInSpec(TalentMap const& talents, uint8 specIdx, LearnedOf&& learnedOf)
+    {
+        std::vector<LearnedTalent> learned;
+        for (auto const& [spellId, talent] : talents)
+        {
+            if (!talent || uint8(talent->State) == TALENT_STATE_REMOVED || !talent->IsInSpec(specIdx))
+                continue;
+
+            if (Optional<LearnedTalent> const entry = learnedOf(spellId))
+                learned.push_back(*entry);
+        }
+
+        return learned;
+    }
 
     // Points per tab id. A talent listed more than once counts once, at its highest rank (Player::GetSpec's rule).
     inline std::map<uint32, uint32> PointsPerTab(std::span<LearnedTalent const> talents)
@@ -442,6 +469,18 @@ namespace Hero
     // Player::GetSpec for a Hero: the PickSpecTab answer for the talents of talent group `specIdx`. The caller has
     // checked IsHero.
     uint32 SpecTab(Player const* hero, uint8 specIdx);
+
+    // Ruling 78A: Player::HasMeleeSpec and HasCasterSpec use the 34A read only while the Hero has no spec (tab 0);
+    // HasTankSpec also for a Feral spec (decision 34A above). The callers have checked IsHero.
+    constexpr bool UsesAuraRole(uint32 specTab)
+    {
+        return specTab == 0;
+    }
+
+    constexpr bool UsesAuraTankRole(uint32 specTab)
+    {
+        return UsesAuraRole(specTab) || specTab == TALENT_TAB_DRUID_FERAL;
+    }
 
     // The class content keyed on a class should use: ArchetypeClass for a Hero player, else the unit's own class
     // (0 for null). Stock classes and creatures are unchanged.

@@ -519,4 +519,69 @@ TEST(HeroMechanicsTest, PointsPerTabCountsATalentOnceAtItsHighestRank)
     EXPECT_EQ(SpecTabs::PickFrom(talents), SpecTabs::ARMS);
 }
 
+namespace SpecFilter
+{
+    // Stands in for PlayerTalent: State is a PlayerSpellState value, specMask one bit per talent group.
+    struct FakeTalent
+    {
+        uint8 State = 0;
+        uint8 specMask = 0;
+        bool IsInSpec(uint8 spec) { return specMask & (1 << spec); }
+    };
+
+    constexpr uint8 STATE_UNCHANGED = 0;
+    constexpr uint8 STATE_NEW = 2;
+}
+
+TEST(HeroMechanicsTest, TalentsInSpecSkipsRemovedOtherGroupAndUnknownTalents)
+{
+    using SpecFilter::FakeTalent;
+    FakeTalent unchanged{ SpecFilter::STATE_UNCHANGED, 0b01 };
+    FakeTalent fresh{ SpecFilter::STATE_NEW, 0b11 };
+    FakeTalent removed{ Hero::TALENT_STATE_REMOVED, 0b01 };
+    FakeTalent otherGroup{ SpecFilter::STATE_UNCHANGED, 0b10 };
+    FakeTalent unknown{ SpecFilter::STATE_UNCHANGED, 0b01 };
+    std::map<uint32, FakeTalent*> const talentMap = {
+        { 100, &unchanged }, { 200, &fresh }, { 300, &removed }, { 400, &otherGroup }, { 500, &unknown },
+        { 600, nullptr },
+    };
+
+    // Spell id s is talent s / 100 in the Arms tab at rank 1; spell 500 is not a talent rank spell.
+    auto learnedOf = [](uint32 spellId) -> Optional<Hero::LearnedTalent>
+    {
+        if (spellId == 500)
+            return std::nullopt;
+
+        return Hero::LearnedTalent{ spellId / 100, SpecTabs::ARMS, 1 };
+    };
+
+    std::set<uint32> ids;
+    for (Hero::LearnedTalent const& talent : Hero::TalentsInSpec(talentMap, 0, learnedOf))
+        ids.insert(talent.talentId);
+
+    EXPECT_EQ(ids, (std::set<uint32>{ 1, 2 }));
+
+    ids.clear();
+    for (Hero::LearnedTalent const& talent : Hero::TalentsInSpec(talentMap, 1, learnedOf))
+        ids.insert(talent.talentId);
+
+    EXPECT_EQ(ids, (std::set<uint32>{ 2, 4 }));
+}
+
+TEST(HeroMechanicsTest, AuraRoleOnlyWithNoSpecAndFeralTanksByAura)
+{
+    // Ruling 78A: the 34A read answers melee and caster only while the Hero has no spec.
+    EXPECT_TRUE(Hero::UsesAuraRole(0));
+    EXPECT_FALSE(Hero::UsesAuraRole(SpecTabs::ARMS));
+    EXPECT_FALSE(Hero::UsesAuraRole(SpecTabs::DRUID_FERAL));
+
+    // The tank read also keeps a Feral Hero, so its Bestial Fury (FORM_BEAR, not a tank aura) never tanks.
+    EXPECT_TRUE(Hero::UsesAuraTankRole(0));
+    EXPECT_TRUE(Hero::UsesAuraTankRole(SpecTabs::DRUID_FERAL));
+    EXPECT_EQ(Hero::TALENT_TAB_DRUID_FERAL, SpecTabs::DRUID_FERAL);
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::ARMS));
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::DRUID_RESTORATION));
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::PALADIN_HOLY));
+}
+
 }
