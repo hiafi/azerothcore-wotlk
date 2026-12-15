@@ -25,7 +25,7 @@
 //   skill, so its weapon lands in the backpack. Custom_WeaponProficiency grants the weapon skills on login (the
 //   Hero's SkillRaceClassInfo rows, apps/dbc-tools/source/world/hero_class.py), and this equips the weapon once.
 // - Login (HC9, ruling 19A): a Hero whose client has not said CMSG_EXT_HELLO within Hero::CLIENT_DLL_GRACE gets one
-//   system message that the client DLL is missing (ClientExtensions.cpp has the handshake).
+//   system message that the client DLL is missing or out of date (ClientExtensions.cpp has the handshake).
 // The creation data (stats, start position, action bar, skills, racials) is world-DB and dbc-tools data, not code.
 
 #include "AccountMgr.h"
@@ -106,10 +106,10 @@ public:
                                                   session->HasFamilySpellModsClient()))
                 return;
 
-            ChatHandler(session).SendSysMessage("|cffff2020Your game is running without the server's client DLL.|r "
-                "Some Hero features will not work right: rune recharge, combo points, Dungeon Finder roles, "
+            ChatHandler(session).SendSysMessage("|cffff2020The server's client extension (DLL) is missing or out of "
+                "date.|r Some Hero features will not work right: rune recharge, combo points, Dungeon Finder roles, "
                 "and the costs, cast times and cooldowns your client shows for other classes' abilities. Update the "
-                "game with the server's launcher to get it.");
+                "game with the server's launcher to fix it.");
         }, Hero::CLIENT_DLL_GRACE);
     }
 };

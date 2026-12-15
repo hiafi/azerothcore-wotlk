@@ -64,7 +64,9 @@ namespace Hero
 
     // How long after a Hero's login the server waits for CMSG_EXT_HELLO before it warns. The server offers the
     // extension when the player enters the world, and a DLL client answers once it has processed that offer, right
-    // after its loading screen. The wait counts only while the player is in the world (the player's event clock).
+    // after its loading screen. The wait runs on the player's event clock, which counts only while the player is in
+    // the world: the login loading screen counts (the player is added to the map before the client loads), far teleport
+    // loading screens do not.
     constexpr Milliseconds CLIENT_DLL_GRACE = 30s;
 
     // Whether a Hero's login ends the grace without a DLL: a player with a client (not a headless session) on a server
