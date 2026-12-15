@@ -29,7 +29,6 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
-#include "ScriptMgr.h"
 #include "World.h"
 #include "WorldSession.h"
 #include <atomic>
@@ -64,31 +63,6 @@ namespace
             return true;
 
         return result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON;
-    }
-
-    // Classless Hero HC10 WP-D: a sim actor never logs in, so the login grants a Hero gets from core scripts are run
-    // here by hand. The weapon and armor proficiencies (every weapon its SkillRaceClassInfo rows allow, Leather, Mail,
-    // Plate, Shield and Dual Wield, decisions 6A and 28A) live only in Custom_WeaponProficiency's OnPlayerLogin
-    // (custom_weapon_proficiency.cpp), which exposes no function, so that one hook is called through the PlayerScript
-    // registry by its script name: the exact code a login runs, and only that script (OnPlayerLogin of every script
-    // would also run the other modules' login work). A missing script fails the actor rather than siming a Hero
-    // without its proficiencies.
-    constexpr char const* HERO_PROFICIENCY_LOGIN_SCRIPT = "Custom_WeaponProficiency";
-
-    bool RunPlayerLoginScript(Player* player, std::string const& scriptName)
-    {
-        for (auto const& [scriptId, script] : ScriptRegistry<PlayerScript>::ScriptPointerList)
-        {
-            if (script->GetName() != scriptName)
-                continue;
-
-            script->OnPlayerLogin(player);
-            return true;
-        }
-
-        LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - no PlayerScript named '{}' is registered, so a "
-            "Hero actor cannot get its login grants.", scriptName);
-        return false;
     }
 }
 
@@ -257,11 +231,12 @@ bool SimActor::Create(Config const& config)
     _player->GiveLevel(config.Level);
     _player->InitTalentForLevel();
 
-    // A Hero's weapon and armor proficiencies, which a Hero gets at login (see RunPlayerLoginScript()): after the level
-    // (a weapon skill's maximum follows it) and before the gear, so plate, a shield and an off-hand weapon (Dual Wield,
-    // 28A) equip on the first pass. A stock actor gets its skills from creation and the gear loop below, as before.
-    if (hero && !RunPlayerLoginScript(_player, HERO_PROFICIENCY_LOGIN_SCRIPT))
-        return false;
+    // A Hero's weapon and armor proficiencies, which a Hero gets at login (Custom_WeaponProficiency calls the same
+    // Hero::GrantLoginProficiencies; a sim actor never logs in): after the level (a weapon skill's maximum follows it)
+    // and before the gear, so plate, a shield and an off-hand weapon (Dual Wield, 28A) equip on the first pass. A stock
+    // actor gets its skills from creation and the gear loop below, as before.
+    if (hero)
+        Hero::GrantLoginProficiencies(_player);
 
     // Gear first, then synthetic stat top-ups, then bake everything in with one final
     // UpdateAllStats() - see SimProfile.h's Profile::GearItemIds/SpellPower/CombatRatings for why

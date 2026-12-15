@@ -615,9 +615,9 @@ What a Hero actor gets (`SimActor::Create()` with `Config::HeroProfileClass`):
   (`InitAvailableSpells`, the Hero kit through `Hero::Abilities::LearnAllAvailable(bot, profileClass)`), the talent
   string (parsed for the profile class; a Hero may learn any class's tabs), the hunter ammo and pet checks and the
   strategies all take the profile class, exactly as for a live Hero bot.
-- The login grants a Hero gets, since a sim actor never logs in: the weapon and armor proficiencies of
-  `Custom_WeaponProficiency`'s login hook (called through the PlayerScript registry by name, before the gear, so plate,
-  a shield and an off-hand weapon equip on the first pass), then in the world `Hero::Abilities::SyncLines` and
+- The login grants a Hero gets, since a sim actor never logs in: the weapon and armor proficiencies
+  (`Hero::GrantLoginProficiencies`, the function `Custom_WeaponProficiency`'s login hook calls; before the gear, so
+  plate, a shield and an off-hand weapon equip on the first pass), then in the world `Hero::Abilities::SyncLines` and
   `DeathKnight::EnsureHeroRuneHaste` / `EnsureHeroObliterateGuard` (the `Custom_HeroAbilities` and `Custom_HeroClass`
   login hooks).
 - Runes: every Hero has them, so the iteration reset and the power samples treat runes by capability

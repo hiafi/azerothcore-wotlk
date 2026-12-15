@@ -236,4 +236,107 @@ namespace Hero
         data << uint32(energy);
         session->SendPacket(&data);
     }
+
+    namespace
+    {
+        enum ArmorProficiency : uint32
+        {
+            SPELL_PLATE_MAIL_PROFICIENCY = 750,
+            SPELL_MAIL_PROFICIENCY       = 8737,
+            SPELL_LEATHER_PROFICIENCY    = 9077,
+            SPELL_SHIELD_PROFICIENCY     = 9116,
+            SPELL_DUAL_WIELD             = 674,
+        };
+
+        struct ArmorGrant
+        {
+            uint32 classId;
+            uint32 skillId;
+            uint32 spellId;
+        };
+
+        ArmorGrant const ArmorGrants[] =
+        {
+            { CLASS_WARRIOR,    SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+            { CLASS_PALADIN,    SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+            { CLASS_HUNTER,     SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+            { CLASS_SHAMAN,     SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+            { CLASS_HERO,       SKILL_LEATHER,    SPELL_LEATHER_PROFICIENCY    },
+            { CLASS_HERO,       SKILL_MAIL,       SPELL_MAIL_PROFICIENCY       },
+            { CLASS_HERO,       SKILL_PLATE_MAIL, SPELL_PLATE_MAIL_PROFICIENCY },
+            { CLASS_HERO,       SKILL_SHIELD,     SPELL_SHIELD_PROFICIENCY     },
+            { CLASS_HERO,       SKILL_DUAL_WIELD, SPELL_DUAL_WIELD             },
+        };
+
+        struct WeaponProficiency
+        {
+            uint32 skillId;
+            uint32 spellId;
+        };
+
+        // Weapon-skill proficiency spells (SPELL_EFFECT_PROFICIENCY on ITEM_CLASS_WEAPON), built once.
+        std::vector<WeaponProficiency> const& GetWeaponProficiencies()
+        {
+            static std::vector<WeaponProficiency> const proficiencies = []
+            {
+                std::vector<WeaponProficiency> result;
+                for (SkillLineAbilityEntry const* ability : sSkillLineAbilityStore)
+                {
+                    if (!ability)
+                        continue;
+
+                    SkillLineEntry const* skill = sSkillLineStore.LookupEntry(ability->SkillLine);
+                    if (!skill || skill->categoryId != SKILL_CATEGORY_WEAPON)
+                        continue;
+
+                    SpellInfo const* spell = sSpellMgr->GetSpellInfo(ability->Spell);
+                    if (!spell || spell->EquippedItemClass != ITEM_CLASS_WEAPON)
+                        continue;
+
+                    // The proficiency effect is not always first: e.g. 2H Axes is WEAPON, then PROFICIENCY.
+                    bool hasProficiency = false;
+                    for (SpellEffectInfo const& effect : spell->GetEffects())
+                        hasProficiency |= effect.IsEffect(SPELL_EFFECT_PROFICIENCY);
+
+                    if (!hasProficiency)
+                        continue;
+
+                    result.push_back({ ability->SkillLine, ability->Spell });
+                }
+                return result;
+            }();
+            return proficiencies;
+        }
+    }
+
+    void GrantLoginProficiencies(Player* player)
+    {
+        for (WeaponProficiency const& proficiency : GetWeaponProficiencies())
+        {
+            if (player->HasSpell(proficiency.spellId))
+                continue;
+
+            if (!GetSkillRaceClassInfo(proficiency.skillId, player->getRace(), player->getClass()))
+                continue;
+
+            if (!player->HasSkill(proficiency.skillId))
+                player->LearnDefaultSkill(proficiency.skillId, 0);
+
+            player->learnSpell(proficiency.spellId);
+        }
+
+        for (ArmorGrant const& grant : ArmorGrants)
+        {
+            if (grant.classId != player->getClass() || player->HasSpell(grant.spellId))
+                continue;
+
+            if (!GetSkillRaceClassInfo(grant.skillId, player->getRace(), player->getClass()))
+                continue;
+
+            if (!player->HasSkill(grant.skillId))
+                player->LearnDefaultSkill(grant.skillId, 0);
+
+            player->learnSpell(grant.spellId);
+        }
+    }
 }
