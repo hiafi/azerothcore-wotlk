@@ -397,7 +397,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
         if (IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
         {
             val2 = level * 3.0f + GetStat(STAT_STRENGTH) * 2.0f - 20.0f;
-            val2 += Hero::MeleeAttackPowerFromAgility(this); // Custom: Classless Hero HC11 (79A/90C), plus Agility
+            val2 += Hero::MeleeAttackPowerAgilityChainBonus(this); // Custom: Classless Hero 79A/94A
         }
         else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
         {

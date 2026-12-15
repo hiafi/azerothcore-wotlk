@@ -120,9 +120,10 @@ namespace Hero
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 
-    float MeleeAttackPowerFromAgility(Player const* player)
+    float MeleeAttackPowerAgilityChainBonus(Player const* player)
     {
-        return MeleeAttackPowerFromAgility(IsHero(player), player->GetStat(STAT_AGILITY));
+        return MeleeAttackPowerAgilityChainBonus(IsHero(player), float(player->GetLevel()),
+            player->GetStat(STAT_STRENGTH), player->GetStat(STAT_AGILITY));
     }
 
     bool IsTankNow(Player const* hero)

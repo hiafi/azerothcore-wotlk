@@ -146,8 +146,8 @@ namespace Hero
      *   Cat, Bear and Dire Bear, so melee attack power uses the Warrior formula and ranged the Hunter's; in those
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
      *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). Rulings
-     *   79A and 90C (HC11) add the Hero's Agility to that Warrior melee formula (MeleeAttackPowerFromAgility, below)
-     *   instead of changing these answers.
+     *   79A and 94A (HC11) lift a Hero's Warrior melee formula to the Rogue one when that is higher
+     *   (MeleeAttackPowerAgilityChainBonus, below) instead of changing these answers.
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
      * - EQUIP_RELIC (HC8, ruling 15A): the relic type of each class whose abilities the Hero knows (its relic kit).
      * - EQUIP_SHIELDS (HC8): true for the shield classes; every Hero has the Shield skill from login (ruling 6A).
@@ -310,16 +310,20 @@ namespace Hero
     // Hero's STATS answer changes with its form.
     bool GetsRangedWeaponAttackPower(Player const* player);
 
-    // Rulings 79A and 90C (HC11): a Hero's melee attack power outside Cat, Bear and Dire Bear is the Warrior chain plus
-    // its Agility, level * 3 + Str * 2 + Agi - 20. Player::UpdateAttackPowerAndDamage adds this to the Warrior branch,
-    // the one a Hero takes there (STATS above); stock Warriors, Paladins and Death Knights add 0. The same for every
-    // Hero: no talent tree or spec tab.
-    constexpr float MeleeAttackPowerFromAgility(bool hero, float agility)
+    // Rulings 79A and 94A (HC11, replaces 90C): a Hero's melee attack power outside Cat, Bear and Dire Bear is the
+    // higher of the Warrior chain (level * 3 + Str * 2 - 20, 2 AP per Strength) and the Rogue chain
+    // (level * 2 + Str + Agi - 20, 1 AP per Agility and Strength), picked from its current stats.
+    // Player::UpdateAttackPowerAndDamage adds this to the Warrior branch, the one a Hero takes there (STATS above):
+    // the Rogue chain minus the Warrior chain, Agi - Str - level, when positive; stock Warriors, Paladins and Death
+    // Knights add 0. The same for every Hero: no talent tree or spec tab (the stat focus stage, 93A, turns the pick
+    // into a choice).
+    constexpr float MeleeAttackPowerAgilityChainBonus(bool hero, float level, float strength, float agility)
     {
-        return hero ? agility : 0.0f;
+        float const bonus = agility - strength - level;
+        return hero && bonus > 0.0f ? bonus : 0.0f;
     }
 
-    float MeleeAttackPowerFromAgility(Player const* player);
+    float MeleeAttackPowerAgilityChainBonus(Player const* player);
 
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and
