@@ -397,7 +397,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
         if (IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
         {
             val2 = level * 3.0f + GetStat(STAT_STRENGTH) * 2.0f - 20.0f;
-            val2 += Hero::MeleeAttackPowerAgilityChainBonus(this); // Custom: Classless Hero 79A/94A
+            val2 += Hero::MeleeAttackPowerFocusChainBonus(this); // Custom: Classless Hero stat focus (HC12 100A)
         }
         else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
         {
@@ -831,6 +831,7 @@ void Player::UpdateDodgePercentage()
     diminishing += GetRatingBonusValue(CR_DODGE);
     // apply diminishing formula to diminishing dodge chance
     uint32 pclass = getClass() - 1;
+    pclass = Hero::GtRowClass(this) - 1; // Custom: Classless Hero HC12, the focus's dodge cap and k (102A)
     m_realDodge = nondiminishing + (diminishing * dodge_cap[pclass] / (diminishing + dodge_cap[pclass] * m_diminishing_k[pclass]));
 
     m_realDodge = m_realDodge < 0.0f ? 0.0f : m_realDodge;

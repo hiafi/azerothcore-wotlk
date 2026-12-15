@@ -5317,14 +5317,13 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
 
     uint8 level = GetLevel();
     uint32 pclass = getClass();
+    pclass = Hero::GtRowClass(this); // Custom: Classless Hero HC12, the focus's crit row and dodge values (95, 102A)
 
     if (level > GT_MAX_LEVEL)
         level = GT_MAX_LEVEL;
 
     // Dodge per agility is proportional to crit per agility, which is available from DBC files
     GtChanceToMeleeCritEntry  const* dodgeRatio = sGtChanceToMeleeCritStore.LookupEntry((pclass - 1) * GT_MAX_LEVEL + level - 1);
-    // Custom: Classless Hero HC12 - a Hero's dodge ratio follows its focus's melee crit row (95)
-    dodgeRatio = sGtChanceToMeleeCritStore.LookupEntry((Hero::GtRowClass(this) - 1) * GT_MAX_LEVEL + level - 1);
     if (!dodgeRatio || pclass > MAX_CLASSES)
         return;
 

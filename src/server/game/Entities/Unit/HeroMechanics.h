@@ -145,9 +145,9 @@ namespace Hero
      * - STATS: the attack power chains (StatSystem.cpp) take the first true branch. Warrior and Hunter answer outside
      *   Cat, Bear and Dire Bear, so melee attack power uses the Warrior formula and ranged the Hunter's; in those
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
-     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). Rulings
-     *   79A and 94A (HC11) lift a Hero's Warrior melee formula to the Rogue one when that is higher
-     *   (MeleeAttackPowerAgilityChainBonus, below) instead of changing these answers.
+     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). The stat
+     *   focus (HC12, 100A) moves a Hero's Warrior melee formula to its focus's chain
+     *   (MeleeAttackPowerFocusChainBonus, below) instead of changing these answers.
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
      * - EQUIP_RELIC (HC8, ruling 15A): the relic type of each class whose abilities the Hero knows (its relic kit).
      * - EQUIP_SHIELDS (HC8): true for the shield classes; every Hero has the Shield skill from login (ruling 6A).
@@ -310,24 +310,11 @@ namespace Hero
     // Hero's STATS answer changes with its form.
     bool GetsRangedWeaponAttackPower(Player const* player);
 
-    // Rulings 79A and 94A (HC11, replaces 90C): a Hero's melee attack power outside Cat, Bear and Dire Bear is the
-    // higher of the Warrior chain (level * 3 + Str * 2 - 20, 2 AP per Strength) and the Rogue chain
-    // (level * 2 + Str + Agi - 20, 1 AP per Agility and Strength), picked from its current stats.
-    // Player::UpdateAttackPowerAndDamage adds this to the Warrior branch, the one a Hero takes there (STATS above):
-    // the Rogue chain minus the Warrior chain, Agi - Str - level, when positive; stock Warriors, Paladins and Death
-    // Knights add 0. The same for every Hero: no talent tree or spec tab (the stat focus stage, 93A, turns the pick
-    // into a choice).
-    constexpr float MeleeAttackPowerAgilityChainBonus(bool hero, float level, float strength, float agility)
-    {
-        float const bonus = agility - strength - level;
-        return hero && bonus > 0.0f ? bonus : 0.0f;
-    }
+    // ---- stat focus (HC12, rulings 93A, 95, 99C-107A) ----
 
-    float MeleeAttackPowerAgilityChainBonus(Player const* player);
-
-    // ---- stat focus (HC12, rulings 93A and 95) ----
-
-    // The stat focus a Hero picks: its choice, not its talent tree, sets the rules below. None until it picks one.
+    // The stat focus a Hero picks: its choice, not its talent tree, sets its melee attack power chain, its gt rows,
+    // its dodge values and its stand-in class. None only for a stock class: a Hero that never picked has Strength
+    // (99C).
     enum class StatFocus : uint8
     {
         None,
@@ -335,28 +322,75 @@ namespace Hero
         Agility,
         Intellect,
         Spirit,
+        Hybrid,
     };
 
-    // The class whose gt rows (melee crit per Agility and its base, the dodge ratio that follows it) a Hero reads.
-    // Ruling 95: a Strength focus reads the Warrior rows, an Agility focus the Rogue rows. Every other focus, and no
-    // focus, keeps the Hero's own class 10 rows (89C: the Rogue melee rows).
-    constexpr uint8 GtRowClassForFocus(StatFocus focus)
+    inline constexpr StatFocus DEFAULT_STAT_FOCUS = StatFocus::Strength; // 99C
+
+    // A Hero's melee attack power outside Cat, Bear and Dire Bear is its focus's stock chain (100A, 105B):
+    // Strength the Warrior chain (level * 3 + Str * 2 - 20), Agility and Hybrid the Rogue chain
+    // (level * 2 + Str + Agi - 20), Intellect and Spirit the caster chain (Str - 10).
+    // Player::UpdateAttackPowerAndDamage adds this to the Warrior branch, the one a Hero takes there (STATS above): the
+    // focus's chain minus the Warrior chain. Stock Warriors, Paladins and Death Knights (StatFocus::None) add 0.
+    constexpr float MeleeAttackPowerFocusChainBonus(StatFocus focus, float level, float strength, float agility)
     {
         switch (focus)
         {
-            case StatFocus::Strength: return CLASS_WARRIOR;
-            case StatFocus::Agility:  return CLASS_ROGUE;
-            default:                  return CLASS_HERO;
+            case StatFocus::Agility:
+            case StatFocus::Hybrid:
+                return agility - strength - level;
+            case StatFocus::Intellect:
+            case StatFocus::Spirit:
+                return 10.0f - strength - level * 3.0f;
+            default:
+                return 0.0f;
         }
     }
 
-    // The Hero's current focus; StatFocus::None for a stock class.
+    float MeleeAttackPowerFocusChainBonus(Player const* player);
+
+    // The class whose melee crit row (per Agility and its base), dodge ratio and dodge values (base dodge,
+    // crit-to-dodge, dodge cap, diminishing k) a Hero reads: Strength = Warrior, Agility = Rogue (95), Intellect = Mage,
+    // Spirit = Priest (101A, 102A), Hybrid = Shaman (105B). In Cat, Bear and Dire Bear the Druid's, whatever the focus,
+    // as the attack power takes the Druid branch there (106A). Spell crit, parry and miss keep the class 10 rows.
+    constexpr uint8 GtRowClassForFocus(StatFocus focus, ShapeshiftForm form)
+    {
+        if (IsDruidFeralForm(form))
+            return CLASS_DRUID;
+
+        switch (focus)
+        {
+            case StatFocus::Strength:  return CLASS_WARRIOR;
+            case StatFocus::Agility:   return CLASS_ROGUE;
+            case StatFocus::Intellect: return CLASS_MAGE;
+            case StatFocus::Spirit:    return CLASS_PRIEST;
+            case StatFocus::Hybrid:    return CLASS_SHAMAN;
+            default:                   return CLASS_HERO;
+        }
+    }
+
+    // Decision 35A, ruled 107A: the stock class a Hero stands in for where content keys on a class (stat flasks and
+    // trinkets, boss copies of a player's kit) is its focus's class. Temporary: the bosses that use it get redesigned.
+    constexpr Classes ArchetypeForFocus(StatFocus focus)
+    {
+        switch (focus)
+        {
+            case StatFocus::Agility:   return CLASS_ROGUE;
+            case StatFocus::Intellect: return CLASS_MAGE;
+            case StatFocus::Spirit:    return CLASS_PRIEST;
+            case StatFocus::Hybrid:    return CLASS_SHAMAN;
+            default:                   return CLASS_WARRIOR;
+        }
+    }
+
+    // The Hero's current focus (DEFAULT_STAT_FOCUS until it picks one); StatFocus::None for a stock class.
     StatFocus Focus(Player const* player);
-    // The class a player's melee crit and dodge ratio lookups index the gt stores by: its own class, or for a Hero the
-    // focus's row class.
+    // The class a player's melee crit and dodge lookups index by: its own class, or for a Hero GtRowClassForFocus.
     uint8 GtRowClass(Player const* player);
     // A focus change moves AP, crit, dodge, mana and regen at once: every cached stat is recomputed.
     void RefreshFocusStats(Player* player);
+    // A shapeshift moves a Hero in or out of the Druid rows (106A): its crit and dodge are recomputed.
+    void RefreshFormRows(Unit* unit);
 
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and
@@ -397,22 +431,13 @@ namespace Hero
         SPELL_RIGHTEOUS_FURY, SPELL_BLOOD_PRESENCE, SPELL_DARK_APOTHEOSIS, SPELL_ROCKBITER_TANK,
         SPELL_ENFORCER_STANCE };
 
-    // Decision 35A: the stock class a Hero stands in for where content keys on a class (stat flasks and trinkets,
-    // boss copies of a player's kit). Its highest total primary stat: Strength = Warrior, Agility = Rogue,
-    // Intellect = Mage; a tie goes to the earlier one in that order. Temporary: the bosses that use it get redesigned.
-    constexpr Classes ArchetypeFromStats(float strength, float agility, float intellect)
-    {
-        if (strength >= agility && strength >= intellect)
-            return CLASS_WARRIOR;
-
-        return agility >= intellect ? CLASS_ROGUE : CLASS_MAGE;
-    }
-
-    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one. The damage-dealer
+    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one (the Hybrid focus's
+    // Shaman included). The damage-dealer
     // reads (Player::HasMeleeSpec, HasCasterSpec) leave a tanking Hero out, as they do a stock tank.
     constexpr bool IsMeleeRole(bool tank, ShapeshiftForm form, Classes archetype)
     {
-        return tank || IsDruidFeralForm(form) || archetype == CLASS_WARRIOR || archetype == CLASS_ROGUE;
+        return tank || IsDruidFeralForm(form) || archetype == CLASS_WARRIOR || archetype == CLASS_ROGUE ||
+            archetype == CLASS_SHAMAN;
     }
 
     // The callers have checked IsHero.

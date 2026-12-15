@@ -120,9 +120,9 @@ namespace Hero
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 
-    float MeleeAttackPowerAgilityChainBonus(Player const* player)
+    float MeleeAttackPowerFocusChainBonus(Player const* player)
     {
-        return MeleeAttackPowerAgilityChainBonus(IsHero(player), float(player->GetLevel()),
+        return MeleeAttackPowerFocusChainBonus(Focus(player), float(player->GetLevel()),
             player->GetStat(STAT_STRENGTH), player->GetStat(STAT_AGILITY));
     }
 
@@ -131,18 +131,28 @@ namespace Hero
         if (!IsHero(player))
             return StatFocus::None;
 
-        return StatFocus::None; // HC12: the storage follows the ruling on how a Hero picks its focus
+        return DEFAULT_STAT_FOCUS; // HC12: the stored focus follows (decision 98)
     }
 
     uint8 GtRowClass(Player const* player)
     {
-        return IsHero(player) ? GtRowClassForFocus(Focus(player)) : player->getClass();
+        return IsHero(player) ? GtRowClassForFocus(Focus(player), player->GetShapeshiftForm()) : player->getClass();
     }
 
     void RefreshFocusStats(Player* player)
     {
         if (IsHero(player))
             player->UpdateAllStats();
+    }
+
+    void RefreshFormRows(Unit* unit)
+    {
+        if (!IsHero(unit))
+            return;
+
+        Player* player = unit->ToPlayer();
+        player->UpdateAllCritPercentages();
+        player->UpdateDodgePercentage();
     }
 
     bool IsTankNow(Player const* hero)
@@ -156,8 +166,7 @@ namespace Hero
 
     Classes ArchetypeClass(Player const* hero)
     {
-        return ArchetypeFromStats(hero->GetStat(STAT_STRENGTH), hero->GetStat(STAT_AGILITY),
-            hero->GetStat(STAT_INTELLECT));
+        return ArchetypeForFocus(Focus(hero));
     }
 
     uint8 StandInClass(Unit const* unit)

@@ -204,24 +204,28 @@ TEST(HeroMechanicsTest, AttackPowerChains)
     }
 }
 
-TEST(HeroMechanicsTest, MeleeAttackPowerTakesTheHigherChainForAHeroOnly)
+TEST(HeroMechanicsTest, MeleeAttackPowerFollowsTheFocusChain)
 {
-    // Rulings 79A and 94A: the higher of the Warrior and Rogue chains for a Hero, the stock chain (+0) for every other
-    // class.
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(false, 60.0f, 123.0f, 369.0f) == 0.0f);
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f) == 0.0f);
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 100.0f, 160.0f) == 0.0f); // the crossover
+    using Hero::StatFocus;
+    // Stock classes (no focus) keep their own chain: +0 on the Warrior branch.
+    static_assert(Hero::MeleeAttackPowerFocusChainBonus(StatFocus::None, 60.0f, 123.0f, 369.0f) == 0.0f);
 
     auto const warriorChain = [](float level, float str) { return level * 3.0f + str * 2.0f - 20.0f; };
     auto const rogueChain = [](float level, float str, float agi) { return level * 2.0f + str + agi - 20.0f; };
+    auto const heroAp = [&](StatFocus focus, float level, float str, float agi)
+    {
+        return warriorChain(level, str) + Hero::MeleeAttackPowerFocusChainBonus(focus, level, str, agi);
+    };
 
-    // Level 60, the HC11 census twins. Prot Hero (Str 377, Agi 127): the Warrior chain, 914, as a stock warrior.
-    EXPECT_FLOAT_EQ(warriorChain(60.0f, 377.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f),
-        914.0f);
-    // Rogue Hero (Str 123, Agi 369): the Rogue chain, 592 (stock rogue 552 with Str 83).
-    EXPECT_FLOAT_EQ(warriorChain(60.0f, 123.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 123.0f, 369.0f),
-        rogueChain(60.0f, 123.0f, 369.0f));
-    EXPECT_FLOAT_EQ(rogueChain(60.0f, 123.0f, 369.0f), 592.0f);
+    // 100A, level 60, the HC11 census twins. Strength: the Warrior chain (Prot 914, as a stock warrior).
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Strength, 60.0f, 377.0f, 127.0f), 914.0f);
+    // Agility and Hybrid (105B): the Rogue chain, also where it is lower than the Warrior chain.
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Agility, 60.0f, 123.0f, 369.0f), 592.0f);
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Hybrid, 60.0f, 123.0f, 369.0f), rogueChain(60.0f, 123.0f, 369.0f));
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Agility, 60.0f, 377.0f, 127.0f), rogueChain(60.0f, 377.0f, 127.0f));
+    // Intellect and Spirit: the caster chain, Str - 10.
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Intellect, 60.0f, 120.0f, 130.0f), 110.0f);
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Spirit, 80.0f, 174.0f, 189.0f), 164.0f);
 }
 
 TEST(HeroMechanicsTest, DruidStatsHoldsInEveryForm)
@@ -406,15 +410,15 @@ TEST(HeroMechanicsTest, EnergySendStepsEveryTwoHundredMilliseconds)
     EXPECT_EQ(sends, 10);
 }
 
-TEST(HeroMechanicsTest, ArchetypeFollowsTheHighestPrimaryStat)
+TEST(HeroMechanicsTest, ArchetypeFollowsTheFocus)
 {
-    EXPECT_EQ(Hero::ArchetypeFromStats(300.0f, 100.0f, 100.0f), CLASS_WARRIOR);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 300.0f, 100.0f), CLASS_ROGUE);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 100.0f, 300.0f), CLASS_MAGE);
-
-    // Ties go to the earlier stat: Strength, then Agility, then Intellect
-    EXPECT_EQ(Hero::ArchetypeFromStats(200.0f, 200.0f, 200.0f), CLASS_WARRIOR);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 200.0f, 200.0f), CLASS_ROGUE);
+    // 107A, with the 99C default (Strength).
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::DEFAULT_STAT_FOCUS), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Strength), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Agility), CLASS_ROGUE);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Intellect), CLASS_MAGE);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Spirit), CLASS_PRIEST);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Hybrid), CLASS_SHAMAN);
 }
 
 TEST(HeroMechanicsTest, MeleeRoleFromTankFormOrArchetype)
@@ -424,7 +428,9 @@ TEST(HeroMechanicsTest, MeleeRoleFromTankFormOrArchetype)
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_DIREBEAR, CLASS_MAGE));
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_WARRIOR));
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_ROGUE));
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_SHAMAN));     // the Hybrid focus
     EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_MAGE));
+    EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_PRIEST));
     EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_MOONKIN, CLASS_MAGE));
 }
 
@@ -606,12 +612,21 @@ TEST(HeroMechanicsTest, AuraRoleOnlyWithNoSpecAndFeralTanksByAura)
 
 TEST(HeroMechanicsTest, StatFocusPicksTheGtRowClass)
 {
-    // Ruling 95: Strength reads the Warrior melee crit rows, Agility the Rogue rows.
-    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::Strength), CLASS_WARRIOR);
-    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::Agility), CLASS_ROGUE);
+    using Hero::StatFocus;
+    // 95: Strength reads the Warrior rows, Agility the Rogue rows; 101A Mage and Priest; 105B Shaman.
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Strength, FORM_NONE), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Agility, FORM_NONE), CLASS_ROGUE);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Intellect, FORM_NONE), CLASS_MAGE);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Spirit, FORM_MOONKIN), CLASS_PRIEST);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Hybrid, FORM_GHOSTWOLF), CLASS_SHAMAN);
 
-    // No focus keeps the Hero's own class 10 rows (89C).
-    EXPECT_EQ(Hero::GtRowClassForFocus(Hero::StatFocus::None), Hero::CLASS_HERO);
+    // 106A: Cat, Bear and Dire Bear read the Druid rows whatever the focus.
+    for (ShapeshiftForm form : { FORM_CAT, FORM_BEAR, FORM_DIREBEAR })
+        for (StatFocus focus : { StatFocus::Strength, StatFocus::Agility, StatFocus::Intellect, StatFocus::Hybrid })
+            EXPECT_EQ(Hero::GtRowClassForFocus(focus, form), CLASS_DRUID) << int(form) << ' ' << int(focus);
+
+    // Never reached for a Hero (Focus answers the 99C default); a safe answer all the same.
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::None, FORM_NONE), Hero::CLASS_HERO);
 }
 
 }

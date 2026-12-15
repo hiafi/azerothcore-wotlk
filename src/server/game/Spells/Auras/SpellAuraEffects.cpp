@@ -2290,6 +2290,8 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
     if (target->IsPlayer())
         target->ToPlayer()->InitDataForForm();
 
+    Hero::RefreshFormRows(target); // Custom: Classless Hero HC12, Cat and Bear read the Druid rows (106A)
+
     if (target->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY))
     {
         // Dash
