@@ -188,7 +188,7 @@ namespace Hero::Abilities
         return Result::Ok;
     }
 
-    uint32 LearnAllAvailable(Player* player)
+    uint32 LearnAllAvailable(Player* player, uint8 onlyClass)
     {
         if (!Hero::IsHero(player))
             return 0;
@@ -202,6 +202,9 @@ namespace Hero::Abilities
             progress = false;
             for (Ability const& ability : GetTable())
             {
+                if (!PassesClassFilter(ability, onlyClass))
+                    continue;
+
                 Context context = MakeContext(player, ability.spell);
                 context.inCombat = false;   // a GM tool: combat does not stop it
                 if (ValidateLearn(ability.spell, &ability, context) != Result::Ok)

@@ -18,6 +18,7 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
+#include "DBCStores.h"
 #include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
@@ -178,6 +179,43 @@ namespace Hero
     bool IsMeleeNow(Player const* hero)
     {
         return IsMeleeRole(IsTankNow(hero), hero->GetShapeshiftForm(), ArchetypeClass(hero));
+    }
+
+    bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab)
+    {
+        return player && tab && MayLearnTalentTabMask(player->getClass(), tab->ClassMask);
+    }
+
+    uint32 SpecTab(Player const* hero, uint8 specIdx)
+    {
+        std::vector<LearnedTalent> learned;
+        for (auto const& [spellId, talent] : hero->GetTalentMap())
+        {
+            if (!talent || talent->State == PLAYERSPELL_REMOVED || !talent->IsInSpec(specIdx))
+                continue;
+
+            TalentSpellPos const* talentPos = GetTalentSpellPos(spellId);
+            if (!talentPos)
+                continue;
+
+            TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentPos->talent_id);
+            if (!talentInfo)
+                continue;
+
+            learned.push_back({ talentPos->talent_id, talentInfo->TalentTab, uint8(talentPos->rank + 1) });
+        }
+
+        if (learned.empty())
+            return 0;
+
+        std::map<uint32, uint32> const points = PointsPerTab(learned);
+        return PickSpecTab(
+            [](uint8 classId, uint8 page) { return GetTalentTabPages(classId)[page]; },
+            [&points](uint32 tab)
+            {
+                auto itr = points.find(tab);
+                return itr != points.end() ? itr->second : 0u;
+            });
     }
 
     void SendEnergyBetweenTicks(Player* player, uint32 energy, uint32 regenTimerCount, uint32 regenTimer)

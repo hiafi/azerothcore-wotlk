@@ -46,6 +46,7 @@
 #include "ChatCommand.h"
 #include "Config.h"
 #include "DBCStores.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -275,7 +276,8 @@ namespace
         if (!talentTabInfo)
             return LEARN_RESULT_UNKNOWN;
 
-        if ((player->getClassMask() & talentTabInfo->ClassMask) == 0)
+        // Classless Hero HC10 (ruling 77B): a Hero may learn talents in any stock class's trees, as LearnTalent does.
+        if ((player->getClassMask() & talentTabInfo->ClassMask) == 0 && !Hero::MayLearnTalentTab(player, talentTabInfo))
             return LEARN_RESULT_OTHER_CLASS;
 
         if (player->GetFreeTalentPoints() < rank - currentRank)

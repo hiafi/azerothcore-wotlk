@@ -229,6 +229,15 @@ namespace Hero::Abilities
         return LineAction::Keep;
     }
 
+    // ---- the class filter (HC10) ----
+
+    // Whether LearnAllAvailable's class filter takes a row: every class for 0 (CLASS_NONE), else that class's rows
+    // only (a Hero bot learns its profile class's kit).
+    constexpr bool PassesClassFilter(Ability const& ability, uint8 onlyClass)
+    {
+        return onlyClass == 0 || ability.classId == onlyClass;
+    }
+
     // ---- unlearn closure ----
 
     // `root` and everything that needs it, transitively, once each, root first. `dependents(spell)` returns the table
@@ -293,9 +302,11 @@ namespace Hero::Abilities
     Result LearnAbility(Player* player, uint32 spellId);
     Result UnlearnAbility(Player* player, uint32 spellId);
 
-    // `.learn all my class` for a Hero: every selectable ability it can learn now (level, race), out of combat or not
-    // (a GM tool). Returns how many were learned.
-    uint32 LearnAllAvailable(Player* player);
+    // `.learn all my class` for a Hero: every selectable ability it can learn now (level, race, required spells), out
+    // of combat or not (a GM tool); a talent ability never (its talent teaches it). `onlyClass` (HC10) keeps the rows
+    // of one stock class: a Hero bot's factory learns its profile class's kit up to its level in one call; 0 is every
+    // class. Ends with SyncLines (the class lines, then RefreshMechanics). Returns how many were learned.
+    uint32 LearnAllAvailable(Player* player, uint8 onlyClass = 0);
 
     // The `.learn all my class` answer for a Hero: LearnAllAvailable on the command's player, then a chat line.
     bool LearnAllMyClassCommand(ChatHandler* handler);

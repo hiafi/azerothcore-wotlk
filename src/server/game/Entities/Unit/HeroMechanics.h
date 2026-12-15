@@ -23,11 +23,15 @@
 #include "Optional.h"
 #include "SharedDefines.h"
 #include "UnitDefines.h"
+#include <algorithm>
+#include <map>
 #include <span>
+#include <utility>
 
 class Player;
 class SpellInfo;
 class Unit;
+struct TalentTabEntry;
 
 /*
  * The Classless Hero, player class 10 (Classless Hero plan, .agents/plans/classless-hero/, section 3.1). The id is the
@@ -323,10 +327,10 @@ namespace Hero
 
     // ---- HC5: the Hero's role and stand-in class (decisions 34A, 35A) ----
 
-    // Decision 34A: a Hero has no talent spec (GetSpec is 0 until H1), so its role is read from what it is doing now:
-    // it tanks while one of this server's tank auras is up (docs/Systems.md section 2; the same list as Honor Among
-    // Thieves' tank skip in RogueMechanics.cpp, plus Enforcer Stance). Bear Form is form 8 on this server; Bestial
-    // Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura.
+    // Decision 34A: a Hero with no talent spec (GetSpec 0: no points spent, ruling 78A) has its role read from what it
+    // is doing now: it tanks while one of this server's tank auras is up (docs/Systems.md section 2; the same list as
+    // Honor Among Thieves' tank skip in RogueMechanics.cpp, plus Enforcer Stance). Bear Form is form 8 on this server;
+    // Bestial Fury (FORM_BEAR, a DPS form) is deliberately not a tank aura.
     enum HeroRoleSpells : uint32
     {
         SPELL_DEFENSIVE_STANCE      = 71,
@@ -362,6 +366,82 @@ namespace Hero
     bool IsTankNow(Player const* hero);
     Classes ArchetypeClass(Player const* hero);
     bool IsMeleeNow(Player const* hero);
+
+    // ---- talents (HC10) ----
+
+    // Ruling 77B: a Hero may learn talents in any stock class's trees (the class-mask half of classless-ui H1; the row
+    // gate and the point checks stay stock). A tab no stock class owns (the pet talent tabs, ClassMask 0) stays
+    // refused. Player::LearnTalent asks this only after its own class-mask check failed, so a stock class never gets
+    // here with a true answer.
+    constexpr bool MayLearnTalentTabMask(uint8 classId, uint32 tabClassMask)
+    {
+        return IsHeroClass(classId) && (tabClassMask & CLASSMASK_ALL_PLAYABLE) != 0;
+    }
+
+    bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab);
+
+    // Ruling 78A (decision 16A): a Hero's spec is the talent tab it has spent the most points in, across all 30 stock
+    // tabs (three per class). Tab ids are unique per class, so every TALENT_TREE_* switch downstream (HasTankSpec and
+    // its siblings, Vezax, Hurley) works without a class read. 0 while the Hero has no points.
+    struct LearnedTalent
+    {
+        uint32 talentId = 0;
+        uint32 tabId = 0;
+        uint8 rank = 0;     // 1-based: the points the talent holds
+    };
+
+    // Points per tab id. A talent listed more than once counts once, at its highest rank (Player::GetSpec's rule).
+    inline std::map<uint32, uint32> PointsPerTab(std::span<LearnedTalent const> talents)
+    {
+        std::map<uint32, std::pair<uint32, uint8>> byTalent;    // talent id -> (tab id, highest rank)
+        for (LearnedTalent const& talent : talents)
+        {
+            auto [itr, inserted] = byTalent.try_emplace(talent.talentId, talent.tabId, talent.rank);
+            if (!inserted)
+                itr->second.second = std::max(itr->second.second, talent.rank);
+        }
+
+        std::map<uint32, uint32> points;
+        for (auto const& [talentId, tabAndRank] : byTalent)
+            points[tabAndRank.first] += tabAndRank.second;
+
+        return points;
+    }
+
+    // The tab with the most points. The walk order is class id 1-11 (the Hero's own 10 skipped), then tab page 0-2;
+    // a tie keeps the earlier tab in that order (a Warrior tab before a Paladin one, Arms before Fury). `tabOf(class,
+    // page)` is the tab id of that page (0 for none, GetTalentTabPages), `pointsOf(tab)` its points.
+    template <typename TabOf, typename PointsOf>
+    uint32 PickSpecTab(TabOf&& tabOf, PointsOf&& pointsOf)
+    {
+        uint32 bestTab = 0;
+        uint32 bestPoints = 0;
+        for (uint8 classId = CLASS_WARRIOR; classId <= CLASS_DRUID; ++classId)
+        {
+            if (IsHeroClass(classId))
+                continue;
+
+            for (uint8 page = 0; page < 3; ++page)
+            {
+                uint32 const tab = tabOf(classId, page);
+                if (!tab)
+                    continue;
+
+                uint32 const points = pointsOf(tab);
+                if (points > bestPoints)
+                {
+                    bestTab = tab;
+                    bestPoints = points;
+                }
+            }
+        }
+
+        return bestTab;
+    }
+
+    // Player::GetSpec for a Hero: the PickSpecTab answer for the talents of talent group `specIdx`. The caller has
+    // checked IsHero.
+    uint32 SpecTab(Player const* hero, uint8 specIdx);
 
     // The class content keyed on a class should use: ArchetypeClass for a Hero player, else the unit's own class
     // (0 for null). Stock classes and creatures are unchanged.
