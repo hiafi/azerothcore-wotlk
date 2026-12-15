@@ -16,18 +16,12 @@ this skill is the deploy mechanics, not the data-authoring rules (classmask scop
 Per `AGENTS.md`, only run this when explicitly asked.
 
 **Two realms.** Classic (realm 1, `ac-worldserver`) and Classless (realm 2, `ac-worldserver-classless`, Classless
-Hero HC9) share `acore_auth`, `acore_world` and the worldserver image; each has its own characters and playerbots
-databases. So one generate, one world import, then the Classless characters import, and both worldservers restart.
-Realm 2's services sit in the compose profile `classless`, so the compose commands below go through `$DC`. Set the
-lists once per run; they pick up the second realm only while its services exist:
-
-```bash
-DC="docker compose --profile classless"
-WORLDS="ac-worldserver"; IMPORTS="ac-db-import"
-if $DC config --services | grep -qx ac-worldserver-classless; then
-    WORLDS="$WORLDS ac-worldserver-classless"; IMPORTS="$IMPORTS ac-db-import-classless"
-fi
-```
+Hero HC9) share `acore_auth`, `acore_world`, `env/dist/etc` and the worldserver image; each has its own characters and
+playerbots databases (Classless: `acore_characters_classless`, `acore_playerbots_classless`, set as `AC_*`
+environment overrides in `docker-compose.override.yml`). So one generate, one world import, then the Classless
+characters import, and both worldservers restart. Realm 2's services sit in the compose profile `classless`, so every
+compose command that names them carries `--profile classless`. The Bash tool starts a fresh shell for every call, so
+each block below is self-contained: it spells out the service names and sets no variable a later block needs.
 
 ## Step 1 — Generate
 
@@ -97,23 +91,39 @@ Exit 2 means the DB command failed; fix that first. Pass `--allow-drop` only whe
 `ac-db-import`'s image bind-mounts the host `./data` directory (see
 `docker-compose.override.yml`'s comment on this), so a new `pending_db_world/*.sql` file takes
 effect on a plain run — **no image rebuild needed for this step even when Step 2 also rebuilt
-worldserver for unrelated C++ changes**:
+worldserver for unrelated C++ changes**.
+
+Characters SQL must land with the worldservers stopped: a running server saves its in-memory state back over the
+rows (memory: db-import applies uncommitted SQL). So if this lists any file, stop both worldservers first:
 
 ```bash
-for i in $IMPORTS; do $DC up --no-deps $i || break; done
+ls data/sql/updates/pending_db_characters/*.sql 2>/dev/null \
+    && docker compose --profile classless stop ac-worldserver ac-worldserver-classless
 ```
 
-Each is a one-shot container that exits when done; they run one after the other, in that order:
+Then the two imports, one after the other, each a one-shot container that exits when done:
+
+```bash
+docker compose --profile classless up --no-deps ac-db-import
+test "$(docker inspect -f '{{.State.ExitCode}}' ac-db-import)" = 0 \
+    && docker compose --profile classless up --no-deps ac-db-import-classless
+docker inspect -f '{{.Name}} exit={{.State.ExitCode}} finished={{.State.FinishedAt}}' \
+    ac-db-import ac-db-import-classless
+```
 
 - `ac-db-import` applies auth, world and the Classic characters DB.
 - `ac-db-import-classless` applies only `pending_db_characters` / `updates/db_characters` to
   `acore_characters_classless` (`AC_UPDATES_ENABLE_DATABASES` is characters only), so world and auth are never imported
   twice. A deploy with no characters SQL still runs it; it then reports nothing to apply.
+- Judge success by the `exit=` values (both 0, both `finished` just now), not by `docker compose up`'s own exit code:
+  a failed one-shot can still leave that at 0. A failed `ac-db-import` skips the Classless import.
 
-Confirm each actually applied its files (not just that the container exited 0):
+Confirm each actually applied its files:
 
 ```bash
-for i in $IMPORTS; do echo "== $i"; $DC logs $i --since 5m | grep -iE "rev_|error|fail"; done
+for i in ac-db-import ac-db-import-classless; do
+    echo "== $i"; docker compose --profile classless logs $i --since 10m | grep -iE "rev_|error|fail"
+done
 ```
 
 If it fails with something like `Duplicate column`/`Table already exists` on a file that should be
@@ -127,20 +137,35 @@ If Step 2 found C++ changes and you already ran the `rebuild-worldserver` skill'
 image is already built — just do that skill's Steps 4-6 now (start, wait for `ready...`, check for
 DBC/script validation errors in the boot log).
 
-If Step 2 was data-only (no rebuild), the existing image is fine — just restart the container so it
-re-reads the DB overlay it loads at boot:
+If Step 2 was data-only (no rebuild), the existing image is fine — just restart both worldservers so they
+re-read the DB overlay they load at boot. Both realms load the world DB, so both restart even for a world-only
+change. `up -d` re-runs both imports first (both worldservers `depends_on` them); after Step 3 they find nothing left
+to apply.
 
 ```bash
-$DC stop $WORLDS
-$DC up -d $WORLDS
-for c in $WORLDS; do
-    timeout 180 bash -c "until docker logs $c 2>&1 | grep -q 'ready\.\.\.'; do sleep 2; done" && echo "$c ready"
-    docker logs $c --since 5m 2>&1 | grep -iE "did not match dbc effect data|error|warn"
+docker compose --profile classless stop ac-worldserver ac-worldserver-classless
+docker compose --profile classless up -d ac-worldserver ac-worldserver-classless; echo rc=$?
+docker inspect -f '{{.Name}} exit={{.State.ExitCode}}' ac-db-import ac-db-import-classless
+```
+
+Wait for each boot, reading only the log of the current start (`docker logs` keeps every earlier run, and a stop +
+start keeps the old `ready...` line), then grep that boot for validation errors:
+
+```bash
+for c in ac-worldserver ac-worldserver-classless; do
+    since=$(docker inspect -f '{{.State.StartedAt}}' $c)
+    timeout 300 bash -c "until docker logs --since '$since' $c 2>&1 | grep -q 'ready\.\.\.'; do sleep 2; done" \
+        && echo "$c ready" || echo "$c NOT ready"
+    docker logs --since "$since" $c 2>&1 | grep -iE "did not match dbc effect data|error|warn"
 done
 ```
 
-Both realms load the world DB overlay at boot, so both restart even for a world-only change. Then check that each
-stays up: RestartCount unchanged 1-2 minutes later (`docker inspect -f '{{.RestartCount}}' <container>`).
+Then check that each stays up: the same RestartCount and status 1-2 minutes later.
+
+```bash
+docker inspect -f '{{.Name}} {{.State.Status}} restarts={{.RestartCount}} started={{.State.StartedAt}}' \
+    ac-worldserver ac-worldserver-classless
+```
 
 ## Step 5 — Client patch (only if this changed something the client renders)
 
