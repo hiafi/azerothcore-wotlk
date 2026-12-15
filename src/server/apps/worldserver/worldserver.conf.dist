@@ -4949,8 +4949,11 @@ Custom.Gathering.RareReferenceThreshold = 25
 
 #
 #    Custom.Realm.Classless
-#        Description: 1 on the Classless realm. Read once at first use by class scripts that have
-#                     Classless values (hunter Lone Survivor 1/2%, HunterMechanics.cpp).
+#        Description: 1 on the Classless realm. Read once at first use (restart to change it) by the
+#                     character creation gate (custom_hero.cpp: on 1 only the Hero may be created, on 0
+#                     the Hero only by a GM account) and by class scripts that have Classless values
+#                     (hunter Lone Survivor 1/2%, HunterMechanics.cpp). The client's create screen
+#                     keys on the realm name instead ("Classless" shows only the Hero).
 #        Default:     0
 
 Custom.Realm.Classless = 0
@@ -5026,6 +5029,9 @@ WeaponScaling.ApPotencyReferenceItemLevel = 66
 #                     already completed one keeps receiving the packets until the player logs out, so
 #                     restart the server to stop them for players already logged in. Switching it on
 #                     with .reload config reaches logged-in players at their next loading screen.
+#                     It also arms the Hero's missing DLL warning (custom_hero.cpp): a Hero whose
+#                     client has not answered within 30 seconds of login gets one system message.
+#                     At 0 no client can answer, so no Hero is warned.
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
 

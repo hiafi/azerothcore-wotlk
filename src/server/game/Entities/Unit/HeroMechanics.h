@@ -19,6 +19,7 @@
 #define __HEROMECHANICS_H
 
 #include "Define.h"
+#include "Duration.h"
 #include "Optional.h"
 #include "SharedDefines.h"
 #include "UnitDefines.h"
@@ -57,6 +58,21 @@ namespace Hero
             return IsHeroClass(classId);
 
         return !IsHeroClass(classId) || gameMaster;
+    }
+
+    // ---- HC9 (ruling 19A): the missing client DLL warning ----
+
+    // How long after a Hero's login the server waits for CMSG_EXT_HELLO before it warns. The server offers the
+    // extension when the player enters the world, and a DLL client answers once it has processed that offer, right
+    // after its loading screen. The wait counts only while the player is in the world (the player's event clock).
+    constexpr Milliseconds CLIENT_DLL_GRACE = 30s;
+
+    // Whether a Hero's login ends the grace without a DLL: a player with a client (not a headless session) on a server
+    // that offers the extension (ClientExtensions.FamilySpellMods.Enable), whose client has not said hello. With the
+    // offer off no client can say hello, so nobody is warned. Stock classes are never warned.
+    constexpr bool ShouldWarnMissingClientDll(bool hero, bool hasClient, bool extensionOffered, bool saidHello)
+    {
+        return hero && hasClient && extensionOffered && !saidHello;
     }
 
     // ---- HC3: how class checks answer for a Hero (plan section 3.5, decision 8A) ----
