@@ -204,6 +204,26 @@ TEST(HeroMechanicsTest, AttackPowerChains)
     }
 }
 
+TEST(HeroMechanicsTest, MeleeAttackPowerTakesTheHigherChainForAHeroOnly)
+{
+    // Rulings 79A and 94A: the higher of the Warrior and Rogue chains for a Hero, the stock chain (+0) for every other
+    // class.
+    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(false, 60.0f, 123.0f, 369.0f) == 0.0f);
+    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f) == 0.0f);
+    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 100.0f, 160.0f) == 0.0f); // the crossover
+
+    auto const warriorChain = [](float level, float str) { return level * 3.0f + str * 2.0f - 20.0f; };
+    auto const rogueChain = [](float level, float str, float agi) { return level * 2.0f + str + agi - 20.0f; };
+
+    // Level 60, the HC11 census twins. Prot Hero (Str 377, Agi 127): the Warrior chain, 914, as a stock warrior.
+    EXPECT_FLOAT_EQ(warriorChain(60.0f, 377.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f),
+        914.0f);
+    // Rogue Hero (Str 123, Agi 369): the Rogue chain, 592 (stock rogue 552 with Str 83).
+    EXPECT_FLOAT_EQ(warriorChain(60.0f, 123.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 123.0f, 369.0f),
+        rogueChain(60.0f, 123.0f, 369.0f));
+    EXPECT_FLOAT_EQ(rogueChain(60.0f, 123.0f, 369.0f), 592.0f);
+}
+
 TEST(HeroMechanicsTest, DruidStatsHoldsInEveryForm)
 {
     // Player::_ApplyItemBonuses adds and removes a weapon's feral attack power under this answer.
