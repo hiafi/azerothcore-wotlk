@@ -22,6 +22,7 @@
 #include "DamageTakenRecorder.h"
 #include "EventRecorder.h"
 #include "HealRecorder.h"
+#include "HeroMechanics.h"
 #include "Group.h"
 #include "GroupMgr.h"
 #include "Log.h"
@@ -515,10 +516,12 @@ void SimMechanicsScenario::LogRoles() const
     for (size_t i = 0; i < _members.size(); ++i)
     {
         Player* member = _members[i]->GetPlayer();
-        LOG_INFO("server.dpssim", "mod-dpssim: mechanics member {} - {} {} (race {}, class {}), spec tab {}, "
+        // The profile class for a Hero (as the report prints it), marked "Hero"; the same bytes for a stock member
+        LOG_INFO("server.dpssim", "mod-dpssim: mechanics member {} - {} {} (race {}, class {}{}), spec tab {}, "
             "IsTank(bySpec) {}, IsHeal(bySpec) {}, IsDps(bySpec) {}, {:.1f} yd from the boss.", i,
             SimMechanics::RoleName(_specs[i].MemberRole), _specs[i].Profile, uint32(member->getRace()),
-            uint32(member->getClass()), uint32(AiFactory::GetPlayerSpecTab(member)),
+            uint32(PlayerbotAI::BotClass(member)), Hero::IsHero(member) ? ", Hero" : "",
+            uint32(AiFactory::GetPlayerSpecTab(member)),
             PlayerbotAI::IsTank(member, true) ? "true" : "false", PlayerbotAI::IsHeal(member, true) ? "true" : "false",
             PlayerbotAI::IsDps(member, true) ? "true" : "false", GetBoss() ? member->GetExactDist(GetBoss()) : -1.0f);
     }

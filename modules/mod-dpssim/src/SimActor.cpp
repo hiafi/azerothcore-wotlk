@@ -382,7 +382,9 @@ bool SimActor::Create(Config const& config)
     // The rest of a Hero's login, in the world as at a real login: Custom_HeroAbilities syncs the class lines
     // (Hero::Abilities::SyncLines, which also re-grants the system spells) and Custom_HeroClass grants Rune Haste and
     // the Obliterate disease guard (custom_hero_class.cpp). The same calls those hooks make. The profile class's kit
-    // comes later, from the factory in SimBot::Create() (Hero::Abilities::LearnAllAvailable, which syncs again).
+    // comes later: SimBot::Create() calls PlayerbotFactory::InitClassSpells() for a Hero (before the talents and after
+    // the second spell pass, as Randomize() does), which runs Hero::Abilities::LearnAllAvailable(bot, profile class)
+    // and syncs again. InitAvailableSpells() alone teaches a Hero no kit (class 10 has no class trainer).
     if (hero)
     {
         Hero::Abilities::SyncLines(_player);

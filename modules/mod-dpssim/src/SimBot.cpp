@@ -17,6 +17,8 @@
 
 #include "SimBot.h"
 #include "Creature.h"
+#include "HeroAbilities.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
@@ -90,6 +92,32 @@ namespace
     }
 }
 
+namespace
+{
+    // Whether a Hero actor learned any kit spell of its profile class (a hero_ability row of that class it knows). With
+    // none, the bot would idle or white-swing and the run would still write a normal-looking report.
+    bool HasHeroKit(Player* bot)
+    {
+        uint8 const profileClass = PlayerbotAI::BotClass(bot);
+        uint32 known = 0;
+        for (Hero::Abilities::Ability const& ability : Hero::Abilities::GetTable())
+            if (ability.classId == profileClass && bot->HasSpell(ability.spell))
+                ++known;
+
+        if (known != 0)
+        {
+            LOG_INFO("server.dpssim", "mod-dpssim: SimBot::Create() - Hero kit: {} spells of profile class {}.",
+                known, profileClass);
+            return true;
+        }
+
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimBot::Create() - the Hero actor knows no kit spell of its profile "
+            "class {} (hero_ability rows: {}); aborting instead of simming a bot with no abilities.", profileClass,
+            Hero::Abilities::GetTable().size());
+        return false;
+    }
+}
+
 SimBot::~SimBot()
 {
     delete _ai;
@@ -113,6 +141,14 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // instead of one hardcoded id, since FrostMageStrategy's actions reference several spells
     // (Frostbolt, Ice Lance, Fire Blast, Frost Nova, ...).
     PlayerbotFactory factory(bot, bot->GetLevel());
+    // A Hero (Classless Hero HC10) has no class trainer: its kit is its profile class's hero_ability rows, which the
+    // factory teaches in InitClassSpells() (Hero::Abilities::LearnAllAvailable). Called where Randomize() calls it,
+    // before the talents and again after the second pass (ranks that need a talent spell). A stock actor keeps the
+    // trainer path only, as before.
+    bool const hero = Hero::IsHero(bot);
+    if (hero)
+        factory.InitClassSpells();
+
     factory.InitAvailableSpells();
 
     // Spends the talent build passed in as `playerbotTalents` - either DpsSim.PlayerbotTalents
@@ -164,6 +200,12 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // bot (InitAvailableSpells() -> InitTalentsTree() -> InitAvailableSpells() again) - some
     // talent-unlocked spells only show up as "available" on this second pass.
     factory.InitAvailableSpells();
+    if (hero)
+    {
+        factory.InitClassSpells();
+        if (!HasHeroKit(bot))
+            return false;
+    }
 
     // Gear the actor could not wear before its spells were taught (an off-hand weapon needs Dual Wield, which a
     // shaman, hunter or warrior learns from the trainer): equip it now

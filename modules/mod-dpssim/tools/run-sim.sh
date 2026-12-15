@@ -66,6 +66,8 @@
 #                       not been recreated for).
 #   DPSSIM_EXTRA_CONF   Extra lines appended to the generated dpssim.conf (printf %b, so "\n" separates lines).
 #   DPSSIM_WORLD_EXTRA_CONF  Extra lines appended to the run's worldserver.conf (printf %b), for core keys under test.
+#                       Never Custom.Realm.Classless (refused: Classless bot creation would write the shared
+#                       playerbots DB).
 #   DPSSIM_PET_FAMILY   Hunter profiles: the pet family to sim instead of the profile's pet, by key, name or number
 #                       from modules/mod-dpssim/tools/pet_families.tsv (one creature per family), e.g. "cat",
 #                       "bird-of-prey", "Bird of Prey" or 26 (DpsSim.PetCreatureEntry). Adds ".pet-<key>" to the names.
@@ -97,7 +99,7 @@
 #   DPSSIM_HERO=1       Run the profile as its Classless Hero twin (DpsSim.HeroProfile, Classless Hero HC10): a Hero
 #                       (class 10) bot whose profile class is the profile's Class, same talents, gear and race, through
 #                       the Hero paths. Adds ".hero" to the names. DPSSIM_HERO=0 forces the stock actor for a profile
-#                       with "HeroProfile = true" (adds nothing). Any mode; in a mechanics run, the member under test.
+#                       with "HeroProfile = true" (adds ".stock"). Any mode; in a mechanics run, the member under test.
 #                       These keys may not be set through DPSSIM_EXTRA_CONF (the names could not show them).
 #
 # Healing runs: a profile with "Mode = Heal" (see SimProfile.h) runs the healing sim. Everything above applies, with
@@ -723,7 +725,8 @@ if [[ -n "${DPSSIM_DUMMY_IMMUNE_AURAS:-}" ]]; then
 fi
 
 # Classless Hero twin (HC10 WP-D): DPSSIM_HERO=1 runs the profile as a Hero with the profile's class as its profile
-# class; 0 forces the stock actor. The profile's own "HeroProfile = true" is a twin file (its name already differs).
+# class; 0 forces the stock actor, and on a twin profile ("HeroProfile = true", whose name says Hero) adds ".stock" so
+# the reports do not pass for Hero runs.
 case "${DPSSIM_HERO:-}" in
     "") ;;
     1)
@@ -734,9 +737,22 @@ case "${DPSSIM_HERO:-}" in
         EXTRA_DPS_CONF+="DpsSim.HeroProfile = 1"$'\n'
         EXTRA_NAME+=".hero"
         ;;
-    0) EXTRA_DPS_CONF+="DpsSim.HeroProfile = 0"$'\n' ;;
+    0)
+        EXTRA_DPS_CONF+="DpsSim.HeroProfile = 0"$'\n'
+        if [[ "$(profile_key HeroProfile | tr 'A-Z' 'a-z')" =~ ^(1|true)$ ]]; then EXTRA_NAME+=".stock"; fi
+        ;;
     *) die "DPSSIM_HERO must be 0 or 1, got '$DPSSIM_HERO'" ;;
 esac
+
+# Every sim runs with the Classic settings. With Custom.Realm.Classless on, the random-bot creation at boot makes
+# Classless Heroes and writes their profiles to the playerbots DB, which the sim shares with the live Classic realm
+# (keyed by the scratch guids, which are live Classic characters' guids).
+if [[ -n "${DPSSIM_WORLD_EXTRA_CONF:-}" ]] \
+    && printf '%b\n' "$DPSSIM_WORLD_EXTRA_CONF" | grep -qiE '^[[:space:]]*Custom\.Realm\.Classless[[:space:]]*='; then
+    die "DPSSIM_WORLD_EXTRA_CONF may not set Custom.Realm.Classless: the sim shares Classic's playerbots DB, and" \
+        "Classless random-bot creation would write Hero profiles (playerbots_hero_profile) there. Hero twins run" \
+        "with the Classic settings (DPSSIM_HERO=1)."
+fi
 
 # --- discover the live stack's real network / image / volume / DB creds ------------------
 if ! docker inspect ac-worldserver >/dev/null 2>&1; then
