@@ -49,6 +49,14 @@ namespace SimProfile
         // spell (the old hardcoded Frostbolt pull was replaced 2026-10-05 for RetPaladinSim).
         uint8 Class = 0;
 
+        // `HeroProfile = true` (Classless Hero HC10 WP-D): run this profile as a Classless Hero (class 10) bot whose
+        // profile class is `Class` - the twin of the stock bot of that class. `Class` keeps meaning the stock class
+        // everywhere a profile is read (hunter pet, buff lists, mechanics race), and SimActor creates the actor as a
+        // Hero instead (SimActor::Config::HeroProfileClass). DpsSim.HeroProfile in the conf overrides it, so any stock
+        // profile runs as a Hero without a twin file (run-sim.sh: DPSSIM_HERO=1). Default false: every existing
+        // profile is unchanged. `Class` must then be a stock playable class (1-9 or 11).
+        bool HeroProfile = false;
+
         // Same "<arcane>-<fire>-<frost>"-style positional talent string DpsSim.PlayerbotTalents
         // takes directly (see that key's own conf doc comment for the format and how to get a
         // string that's actually correct for this deployment's talent trees via the in-game

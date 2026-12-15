@@ -94,6 +94,10 @@
 #                       aura still lands, the aura does not. For an aura whose spell is not in a spellbook, e.g. a
 #                       family's owner-only debuff such as Boar's Gore debuff 201665 (DisableSpells would take the
 #                       whole ability out). Adds ".imm<ids>" to the names.
+#   DPSSIM_HERO=1       Run the profile as its Classless Hero twin (DpsSim.HeroProfile, Classless Hero HC10): a Hero
+#                       (class 10) bot whose profile class is the profile's Class, same talents, gear and race, through
+#                       the Hero paths. Adds ".hero" to the names. DPSSIM_HERO=0 forces the stock actor for a profile
+#                       with "HeroProfile = true" (adds nothing). Any mode; in a mechanics run, the member under test.
 #                       These keys may not be set through DPSSIM_EXTRA_CONF (the names could not show them).
 #
 # Healing runs: a profile with "Mode = Heal" (see SimProfile.h) runs the healing sim. Everything above applies, with
@@ -593,13 +597,13 @@ fi
 
 # --- hunter pet family, buff set, disabled spells (the names carry them, so never via DPSSIM_EXTRA_CONF) -------------
 EXTRA_KEYS_RE='^[[:space:]]*DpsSim\.(PetCreatureEntry|BuffSet|RaidBuffs|RaidDebuffs|RaidPullBuffs|RaidFlasks|'
-EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras)\b'
+EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras|HeroProfile)\b'
 if printf '%b' "${DPSSIM_EXTRA_CONF:-}" | grep -qiE "$EXTRA_KEYS_RE"; then
     die "DPSSIM_EXTRA_CONF sets DpsSim.PetCreatureEntry / BuffSet / Raid*Buffs / RaidFlasks / Standard*Buffs /" \
-        "DisableSpells / DummyImmuneAuras: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
+        "DisableSpells / DummyImmuneAuras / HeroProfile: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
         "DPSSIM_RAID_BUFFS / DPSSIM_RAID_DEBUFFS / DPSSIM_RAID_PULL_BUFFS / DPSSIM_RAID_FLASKS," \
         "DPSSIM_STANDARD_BUFFS / DPSSIM_STANDARD_DEBUFFS / DPSSIM_STANDARD_PULL_BUFFS, DPSSIM_DISABLE_SPELLS or" \
-        "DPSSIM_DUMMY_IMMUNE_AURAS" \
+        "DPSSIM_DUMMY_IMMUNE_AURAS / DPSSIM_HERO" \
         "instead, so the report file names carry the setting"
 fi
 PET_FAMILIES_TSV="$REPO_ROOT/modules/mod-dpssim/tools/pet_families.tsv"
@@ -717,6 +721,22 @@ if [[ -n "${DPSSIM_DUMMY_IMMUNE_AURAS:-}" ]]; then
     # ".imm201665"
     EXTRA_NAME+=".imm$(printf '%s' "$DPSSIM_DUMMY_IMMUNE_AURAS" | tr -s ', ' '-' | sed -E 's/^-+|-+$//g')"
 fi
+
+# Classless Hero twin (HC10 WP-D): DPSSIM_HERO=1 runs the profile as a Hero with the profile's class as its profile
+# class; 0 forces the stock actor. The profile's own "HeroProfile = true" is a twin file (its name already differs).
+case "${DPSSIM_HERO:-}" in
+    "") ;;
+    1)
+        HERO_CLASS="$(profile_key Class)"
+        if ! [[ "$HERO_CLASS" =~ ^([1-9]|11)$ ]]; then
+            die "DPSSIM_HERO=1 needs a profile whose Class is a stock playable class (1-9 or 11), got '$HERO_CLASS'"
+        fi
+        EXTRA_DPS_CONF+="DpsSim.HeroProfile = 1"$'\n'
+        EXTRA_NAME+=".hero"
+        ;;
+    0) EXTRA_DPS_CONF+="DpsSim.HeroProfile = 0"$'\n' ;;
+    *) die "DPSSIM_HERO must be 0 or 1, got '$DPSSIM_HERO'" ;;
+esac
 
 # --- discover the live stack's real network / image / volume / DB creds ------------------
 if ! docker inspect ac-worldserver >/dev/null 2>&1; then

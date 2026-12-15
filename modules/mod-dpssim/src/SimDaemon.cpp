@@ -27,6 +27,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "HealRecorder.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "Map.h"
 #include "Pet.h"
@@ -108,11 +109,13 @@ namespace
 
         SimDaemon::RunResult::PowerSample sample;
         sample.TimestampMs = nowMs;
-        Powers const type = actor->getPowerType();
+        // The profile class's main power for a Hero bot (its own is always mana); getPowerType() for everyone else
+        Powers const type = PlayerbotAI::BotPowerType(actor);
         sample.PowerType = uint8(type);
         sample.Power = actor->GetPower(type);
         sample.MaxPower = actor->GetMaxPower(type);
-        if (actor->getClass() == CLASS_DEATH_KNIGHT)
+        // Anyone with runes: a Death Knight or a Hero (every Hero has runes, whatever its profile class)
+        if (!Hero::IsRunelessPlayer(actor))
         {
             sample.HasRunes = true;
             for (uint8 slot = 0; slot < MAX_RUNES; ++slot)
@@ -695,7 +698,8 @@ namespace
         player->SetPower(POWER_FOCUS, player->GetMaxPower(POWER_FOCUS));
         player->SetPower(POWER_RAGE, 0);
         player->SetPower(POWER_RUNIC_POWER, 0);
-        if (player->getClass() == CLASS_DEATH_KNIGHT)
+        // A Hero has runes too (any profile class): without this its runes stay spent across iterations
+        if (!Hero::IsRunelessPlayer(player))
             for (uint8 rune = 0; rune < MAX_RUNES; ++rune)
             {
                 player->SetRuneCooldown(rune, 0);
@@ -1426,6 +1430,7 @@ namespace
         actorConfig.Name = "SimBot";
         actorConfig.Race = config.ActorRace;
         actorConfig.Class = config.ActorClass;
+        actorConfig.HeroProfileClass = config.HeroProfile ? config.ActorClass : 0;
         actorConfig.Gender = GENDER_MALE;
         actorConfig.Level = uint8(config.ActorLevel);
         actorConfig.SpellPower = config.SpellPower;
@@ -1524,7 +1529,8 @@ namespace
         sample.TimestampMs = nowMs;
         sample.Health = actor->GetHealth();
         sample.MaxHealth = actor->GetMaxHealth();
-        Powers const type = actor->getPowerType();
+        // A Hero tank samples its profile class's power (rage for a warrior profile), as MaybeSamplePower() does
+        Powers const type = PlayerbotAI::BotPowerType(actor);
         sample.PowerType = uint8(type);
         sample.Power = actor->GetPower(type);
         sample.MaxPower = actor->GetMaxPower(type);
@@ -2196,6 +2202,7 @@ namespace
         actorConfig.Name = "SimBot";
         actorConfig.Race = config.ActorRace;
         actorConfig.Class = config.ActorClass;
+        actorConfig.HeroProfileClass = config.HeroProfile ? config.ActorClass : 0;
         actorConfig.Gender = GENDER_MALE;
         actorConfig.Level = uint8(config.ActorLevel);
         actorConfig.SpellPower = config.SpellPower;
@@ -2503,7 +2510,7 @@ namespace
             member.MemberRole = spec.MemberRole;
             member.UnderTest = spec.UnderTest;
             member.Race = player->getRace();
-            member.Class = player->getClass();
+            member.Class = PlayerbotAI::BotClass(player); // a Hero member reports its profile class
             member.SpecTab = AiFactory::GetPlayerSpecTab(player);
             member.StrategyInstalled = installed[i];
             member.Strategies = scenario.GetBot(i).DescribeStrategies();
@@ -3095,7 +3102,7 @@ namespace
             member.MemberRole = spec.MemberRole;
             member.UnderTest = spec.UnderTest;
             member.Race = player->getRace();
-            member.Class = player->getClass();
+            member.Class = PlayerbotAI::BotClass(player); // a Hero member reports its profile class
             member.SpecTab = AiFactory::GetPlayerSpecTab(player);
             member.StrategyInstalled = installed[i];
             member.Strategies = scenario.GetBot(i).DescribeStrategies();
@@ -3373,6 +3380,7 @@ bool SimDaemon::RunPlayerbotOnce(RunConfig const& config, RunResult& result)
     actorConfig.Name = "SimBot";
     actorConfig.Race = config.ActorRace;
     actorConfig.Class = config.ActorClass;
+    actorConfig.HeroProfileClass = config.HeroProfile ? config.ActorClass : 0;
     actorConfig.Gender = GENDER_MALE;
     actorConfig.Level = uint8(config.ActorLevel);
     actorConfig.SpellPower = config.SpellPower;
@@ -3447,6 +3455,7 @@ bool SimDaemon::RunPlayerbotBatch(RunConfig const& config, uint32 iterations, st
     actorConfig.Name = "SimBot";
     actorConfig.Race = config.ActorRace;
     actorConfig.Class = config.ActorClass;
+    actorConfig.HeroProfileClass = config.HeroProfile ? config.ActorClass : 0;
     actorConfig.Gender = GENDER_MALE;
     actorConfig.Level = uint8(config.ActorLevel);
     actorConfig.SpellPower = config.SpellPower;

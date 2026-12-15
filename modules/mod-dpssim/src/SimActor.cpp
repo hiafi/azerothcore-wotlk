@@ -17,6 +17,11 @@
 
 #include "SimActor.h"
 #include "DatabaseEnv.h"
+#include "DeathKnightMechanics.h"
+#include "HeroAbilities.h"
+#include "HeroMechanics.h"
+#include "HeroProfileRules.h"
+#include "HeroProfileStore.h"
 #include "Log.h"
 #include "Map.h"
 #include "MapMgr.h"
@@ -24,6 +29,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "ScriptMgr.h"
 #include "World.h"
 #include "WorldSession.h"
 #include <atomic>
@@ -58,6 +64,31 @@ namespace
             return true;
 
         return result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON;
+    }
+
+    // Classless Hero HC10 WP-D: a sim actor never logs in, so the login grants a Hero gets from core scripts are run
+    // here by hand. The weapon and armor proficiencies (every weapon its SkillRaceClassInfo rows allow, Leather, Mail,
+    // Plate, Shield and Dual Wield, decisions 6A and 28A) live only in Custom_WeaponProficiency's OnPlayerLogin
+    // (custom_weapon_proficiency.cpp), which exposes no function, so that one hook is called through the PlayerScript
+    // registry by its script name: the exact code a login runs, and only that script (OnPlayerLogin of every script
+    // would also run the other modules' login work). A missing script fails the actor rather than siming a Hero
+    // without its proficiencies.
+    constexpr char const* HERO_PROFICIENCY_LOGIN_SCRIPT = "Custom_WeaponProficiency";
+
+    bool RunPlayerLoginScript(Player* player, std::string const& scriptName)
+    {
+        for (auto const& [scriptId, script] : ScriptRegistry<PlayerScript>::ScriptPointerList)
+        {
+            if (script->GetName() != scriptName)
+                continue;
+
+            script->OnPlayerLogin(player);
+            return true;
+        }
+
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - no PlayerScript named '{}' is registered, so a "
+            "Hero actor cannot get its login grants.", scriptName);
+        return false;
     }
 }
 
@@ -175,7 +206,18 @@ bool SimActor::Create(Config const& config)
     _session = new WorldSession(0, "", 0x0, nullptr, SEC_PLAYER, EXPANSION_WRATH_OF_THE_LICH_KING,
         time_t(0), LOCALE_enUS, 0, false, false, 0);
 
-    CharacterCreateInfo createInfo(config.Name, config.Race, config.Class, config.Gender,
+    // A Hero twin (HeroProfileClass) is created as class 10; a Hero can be any of the ten races, so the profile's race
+    // is valid. Player::Create() has no creation gate (Hero::MayCreateCharacter runs only from the create packet).
+    bool const hero = config.HeroProfileClass != 0;
+    if (hero && !ai::hero_profile::IsValidProfileClass(config.HeroProfileClass))
+    {
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - Hero profile class {} is not a stock playable "
+            "class.", config.HeroProfileClass);
+        return false;
+    }
+
+    uint8 const createClass = hero ? Hero::CLASS_HERO : config.Class;
+    CharacterCreateInfo createInfo(config.Name, config.Race, createClass, config.Gender,
         /*skin*/0, /*face*/0, /*hairStyle*/0, /*hairColor*/0, /*facialHair*/0);
 
     _player = new Player(_session);
@@ -183,7 +225,7 @@ bool SimActor::Create(Config const& config)
     if (!_player->Create(_guidLow, &createInfo))
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - Player::Create() failed (race {}, class {}) - check the race/class combo is valid.",
-            config.Race, config.Class);
+            config.Race, createClass);
         delete _player;
         _player = nullptr;
         delete _session;
@@ -195,11 +237,31 @@ bool SimActor::Create(Config const& config)
     _player->setCinematic(2);
     _player->SetAtLoginFlag(AT_LOGIN_NONE);
 
+    // The Hero's profile class, before anything reads PlayerbotAI::BotClass() (the factory and the AI, from
+    // SimBot::Create()). Memory only: the sim shares the live Classic playerbots DB and must never write it. The guid
+    // is the sim's own reserved one, never a real character's, and is never reused within the process.
+    if (hero)
+    {
+        HeroProfileStore::Instance().SetMemoryOnly(_guidLow, config.HeroProfileClass);
+        if (HeroProfileStore::Instance().Get(_guidLow) != config.HeroProfileClass)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - the Hero profile class {} was not stored.",
+                config.HeroProfileClass);
+            return false;
+        }
+    }
+
     // GiveLevel() takes the character from its level-1 creation baseline to Config.Level using
     // the same PlayerLevelInfo/PlayerClassLevelInfo tables a real level-up uses, ending with a
     // full UpdateAllStats()/SetFullHealth()/full-mana call already built in.
     _player->GiveLevel(config.Level);
     _player->InitTalentForLevel();
+
+    // A Hero's weapon and armor proficiencies, which a Hero gets at login (see RunPlayerLoginScript()): after the level
+    // (a weapon skill's maximum follows it) and before the gear, so plate, a shield and an off-hand weapon (Dual Wield,
+    // 28A) equip on the first pass. A stock actor gets its skills from creation and the gear loop below, as before.
+    if (hero && !RunPlayerLoginScript(_player, HERO_PROFICIENCY_LOGIN_SCRIPT))
+        return false;
 
     // Gear first, then synthetic stat top-ups, then bake everything in with one final
     // UpdateAllStats() - see SimProfile.h's Profile::GearItemIds/SpellPower/CombatRatings for why
@@ -342,14 +404,25 @@ bool SimActor::Create(Config const& config)
         return false;
     }
 
+    // The rest of a Hero's login, in the world as at a real login: Custom_HeroAbilities syncs the class lines
+    // (Hero::Abilities::SyncLines, which also re-grants the system spells) and Custom_HeroClass grants Rune Haste and
+    // the Obliterate disease guard (custom_hero_class.cpp). The same calls those hooks make. The profile class's kit
+    // comes later, from the factory in SimBot::Create() (Hero::Abilities::LearnAllAvailable, which syncs again).
+    if (hero)
+    {
+        Hero::Abilities::SyncLines(_player);
+        DeathKnight::EnsureHeroRuneHaste(_player);
+        DeathKnight::EnsureHeroObliterateGuard(_player, 0);
+    }
+
     // The resulting melee attack power and main-hand item, so a profile's AttackPower top-up can be
     // calibrated against an in-game character sheet. Logged before SimBot::Create() spends talents, so a
     // talent that raises Strength or attack power isn't in this figure yet.
     Item const* mainHand = _player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     LOG_INFO("server.dpssim",
-        "mod-dpssim: SimActor created - '{}' (race {}, class {}, level {}), map {}, spellPower {}, attackPower {}, "
+        "mod-dpssim: SimActor created - '{}' (race {}, class {}{}, level {}), map {}, spellPower {}, attackPower {}, "
         "{} gear item(s), {} synthetic rating(s), {} synthetic stat(s); total melee attack power {}, main hand {}.",
-        config.Name, config.Race, config.Class, config.Level, _player->GetMapId(),
+        config.Name, config.Race, config.Class, hero ? " as a Hero" : "", config.Level, _player->GetMapId(),
         config.SpellPower, config.AttackPower, config.GearItemIds.size(),
         config.CombatRatings.size(), config.Stats.size(),
         _player->GetTotalAttackPowerValue(BASE_ATTACK), mainHand ? mainHand->GetEntry() : 0);

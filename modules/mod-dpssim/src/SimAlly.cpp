@@ -94,7 +94,7 @@ bool SimAlly::Create(Config const& config)
     if (!config.Talents.empty())
     {
         std::vector<std::vector<uint32>> const parsed =
-            PlayerbotAIConfig::ParseTempTalentsOrder(player->getClass(), config.Talents);
+            PlayerbotAIConfig::ParseTempTalentsOrder(PlayerbotAI::BotClass(player), config.Talents);
         PlayerbotFactory::InitTalentsByParsedSpecLink(player, parsed, false);
         player->UpdateAllStats();
     }

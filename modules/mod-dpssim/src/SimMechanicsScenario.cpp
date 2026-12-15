@@ -323,6 +323,7 @@ bool SimMechanicsScenario::CreateMembers(Setup const& setup)
         config.Name = Acore::StringFormat("SimMech{}", i);
         config.Race = spec.Race;
         config.Class = spec.Class;
+        config.HeroProfileClass = spec.Hero ? spec.Class : 0;
         config.Gender = GENDER_MALE;
         config.Level = setup.Level;
         config.SpellPower = spec.SpellPower;

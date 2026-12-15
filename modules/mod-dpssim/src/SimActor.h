@@ -44,6 +44,11 @@ public:
         std::string Name = "SimActor";
         uint8 Race = 0;   // set by DpsSim.cpp/SimDaemon to a valid race/class combo (RACE_TROLL)
         uint8 Class = 0;  // (CLASS_MAGE) - kept unset here so a caller can't forget to pick one
+        // Classless Hero HC10 WP-D: nonzero = create the actor as a Hero (class 10) bot with this profile class (a
+        // stock playable class, normally Class). Create() stores the profile in mod-playerbots' HeroProfileStore in
+        // memory only (never the shared playerbots DB), so PlayerbotAI::BotClass() and the factory take the Hero path
+        // from SimBot::Create() on, and runs the login grants a Hero gets (see Create()). 0: a stock actor of Class.
+        uint8 HeroProfileClass = 0;
         uint8 Gender = 0; // GENDER_MALE
         uint8 Level = 80;
         // Flat spell power added on top of the level/race baseline (Intellect/Spirit already

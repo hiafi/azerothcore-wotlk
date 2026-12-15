@@ -143,6 +143,9 @@ static bool WriteDpsReport(std::string const& path, SimDaemon::RunConfig const& 
     file << "    \"targetCount\": " << config.TargetCount << ",\n";
     file << "    \"targetSpreadYards\": " << config.TargetSpreadYards << ",\n";
     file << "    \"targetRank\": \"" << SimTarget::RankName(config.TargetRank) << "\",\n";
+    // A Hero twin (Classless Hero HC10): only written when on, so a stock report is unchanged
+    if (config.HeroProfile)
+        file << "    \"heroProfile\": true,\n";
     // The hunter pet (0 = none; DpsSim.PetCreatureEntry or the profile's), the named buff set (SimBuffSet.h) and the
     // spells DpsSim.DisableSpells took out of the spellbooks, so a sweep can tell its reports apart
     file << "    \"petCreatureEntry\": " << config.PetCreatureEntry << ",\n";
@@ -565,6 +568,8 @@ bool SimReport::WriteHealJson(std::string const& path, SimDaemon::RunConfig cons
     file << "    \"actorLevel\": " << config.ActorLevel << ",\n";
     file << "    \"actorRace\": " << uint32(config.ActorRace) << ",\n";
     file << "    \"actorClass\": " << uint32(config.ActorClass) << ",\n";
+    if (config.HeroProfile)
+        file << "    \"heroProfile\": true,\n";
     file << "    \"durationMs\": " << config.DurationMs << ",\n";
     file << "    \"stepMs\": " << config.StepMs << ",\n";
     file << "    \"group\": \"" << SimHeal::GroupName(config.HealGroupSize) << "\",\n";
@@ -1498,7 +1503,8 @@ bool SimReport::WriteMechanicsJson(std::string const& path, SimDaemon::RunConfig
         SimMechanics::MemberSpec const& m = config.MechMembers[i];
         file << "      {\"index\": " << i << ", \"profile\": " << JsonString(m.Profile) << ", \"role\": \""
              << SimMechanics::RoleName(m.MemberRole) << "\", \"underTest\": " << (m.UnderTest ? "true" : "false")
-             << ", \"race\": " << uint32(m.Race) << ", \"class\": " << uint32(m.Class) << "}"
+             << ", \"race\": " << uint32(m.Race) << ", \"class\": " << uint32(m.Class)
+             << (m.Hero ? ", \"hero\": true" : "") << "}"
              << (i + 1 < config.MechMembers.size() ? ",\n" : "\n");
     }
     file << "    ]\n";

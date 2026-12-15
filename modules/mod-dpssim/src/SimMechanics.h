@@ -76,6 +76,8 @@ namespace SimMechanics
         bool UnderTest = false;
         uint8 Race = 0;
         uint8 Class = 0;
+        // Classless Hero HC10: a Hero bot with Class as its profile class (SimActor::Config::HeroProfileClass)
+        bool Hero = false;
         std::string Talents;
         bool Glyphs = true;
         std::vector<uint32> GearItemIds;

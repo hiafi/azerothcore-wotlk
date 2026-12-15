@@ -153,7 +153,10 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // which is exactly and only what a zero-talent bot showed in earlier testing.
     if (!playerbotTalents.empty())
     {
-        std::vector<std::vector<uint32>> const parsed = PlayerbotAIConfig::ParseTempTalentsOrder(bot->getClass(), playerbotTalents);
+        // The profile class for a Hero actor (SimActor::Config::HeroProfileClass): the talent string is that class's
+        // trees, which a Hero may learn (core Hero::MayLearnTalentTab, HC10 77B). getClass() for a stock actor.
+        std::vector<std::vector<uint32>> const parsed =
+            PlayerbotAIConfig::ParseTempTalentsOrder(PlayerbotAI::BotClass(bot), playerbotTalents);
         PlayerbotFactory::InitTalentsByParsedSpecLink(bot, parsed, false);
     }
 
@@ -181,14 +184,14 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     // level change and after a real cast, none of which has necessarily happened for this actor yet (GiveLevel() ran
     // before the actor was in the world), so ask the factory, as it does for a live bot. The spells and talents above
     // come first, as for a live bot.
-    if (bot->getClass() == CLASS_HUNTER)
+    if (PlayerbotAI::BotClass(bot) == CLASS_HUNTER)
         factory.InitAmmo();
 
     // The hunter pet, after the talents (some raise the pet's stats or its talent points) and before the AI exists,
     // as in PlayerbotFactory::Randomize() (InitPet() then InitPetTalents() with no PlayerbotAI yet)
     if (_petCreatureEntry != 0)
     {
-        if (bot->getClass() != CLASS_HUNTER)
+        if (PlayerbotAI::BotClass(bot) != CLASS_HUNTER)
         {
             LOG_ERROR("server.dpssim", "mod-dpssim: SimBot::Create() - a pet creature ({}) was given to a class that "
                 "has no hunter pet.", _petCreatureEntry);
