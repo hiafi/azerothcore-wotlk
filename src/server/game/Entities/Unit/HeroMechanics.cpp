@@ -246,6 +246,7 @@ namespace Hero
             SPELL_LEATHER_PROFICIENCY    = 9077,
             SPELL_SHIELD_PROFICIENCY     = 9116,
             SPELL_DUAL_WIELD             = 674,
+            SPELL_PARRY                  = 3127,   // Defense line 95, whose SkillRaceClassInfo row has the Hero bit
         };
 
         struct ArmorGrant
@@ -338,5 +339,10 @@ namespace Hero
 
             player->learnSpell(grant.spellId);
         }
+
+        // Every Hero can parry (ruling 84B): Parry is a warrior, paladin, hunter, rogue and DK trainer spell that is
+        // not a selectable ability
+        if (IsHero(player) && !player->HasSpell(SPELL_PARRY))
+            player->learnSpell(SPELL_PARRY);
     }
 }

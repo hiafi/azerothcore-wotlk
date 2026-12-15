@@ -523,7 +523,8 @@ namespace Hero
     // The login proficiency grants for every class (Custom_WeaponProficiency's OnPlayerLogin calls this; a sim actor
     // or bot that never logs in can call it too). Every weapon skill the player's SkillRaceClassInfo rows allow, Plate
     // for Warrior and Paladin and Mail for Hunter and Shaman from level 1, and for a Hero (decision 6A) Leather, Mail,
-    // Plate, Shield and Dual Wield (28A). Known spells are skipped, so it is safe to call again (after a ClearSpells).
+    // Plate, Shield, Dual Wield (28A) and Parry (84B). Known spells are skipped, so it is safe to call again (after a
+    // ClearSpells).
     void GrantLoginProficiencies(Player* player);
 }
 
