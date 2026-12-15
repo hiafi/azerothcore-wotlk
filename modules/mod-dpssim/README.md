@@ -589,6 +589,59 @@ The sweep index puts the counters under each member line's `descriptor` and the 
 brackets) when the sweep ran the slice or any run has a descriptor counter. Lower-priority target **time** stands in
 for damage on lower targets: the sim records damage on the boss only.
 
+## Hero twin sims (Classless Hero HC10)
+
+Any profile can run as its **Hero twin**: a Classless Hero (class 10) bot whose profile class is the profile's `Class`,
+with the same talents, gear, race and buff set, so its numbers sit next to the stock bot of that class. The switch is
+`DpsSim.HeroProfile` (run-sim.sh: `DPSSIM_HERO=1`, which adds `.hero` to the report names), or `HeroProfile = true` in a
+profile file. It works in every mode (DPS, multi-target, tank, heal; in a mechanics or kill run it applies to the
+member under test only).
+
+```bash
+# the stock bot and its Hero twin, 120 s x 10 (one balance pair; at most 6 sims at once on the host)
+modules/mod-dpssim/tools/run-sim.sh ArcaneMageSim 120 60 1 10
+DPSSIM_HERO=1 modules/mod-dpssim/tools/run-sim.sh ArcaneMageSim 120 60 1 10
+# the same with the standard buff set, a tank and a healer twin
+DPSSIM_HERO=1 DPSSIM_BUFF_SET=standard modules/mod-dpssim/tools/run-sim.sh FuryWarriorSim 120 60 1 10
+DPSSIM_HERO=1 TANKSIM_SCENARIO=survive modules/mod-dpssim/tools/run-sim.sh ProtWarriorTankSim 120 60 1 10
+DPSSIM_HERO=1 HEALSIM_TARGETS=pin50 modules/mod-dpssim/tools/run-sim.sh HolyPriestHealSim 120 60 1 10
+```
+
+What a Hero actor gets (`SimActor::Create()` with `Config::HeroProfileClass`):
+
+- `Player::Create()` with class 10 and the profile's race (a Hero takes every race).
+- The profile class in mod-playerbots' `HeroProfileStore` **in memory only** (`SetMemoryOnly`, never a write: the sim
+  shares the live Classic playerbots DB), before anything reads `PlayerbotAI::BotClass()`. From there the factory,
+  the talent string (parsed for the profile class; a Hero may learn any class's tabs), the hunter ammo and pet checks
+  and the strategies all take the profile class, exactly as for a live Hero bot.
+- The kit: `InitAvailableSpells()` walks the class trainers, and class 10 has none, so for a Hero `SimBot::Create()`
+  also calls `PlayerbotFactory::InitClassSpells()` (which runs `Hero::Abilities::LearnAllAvailable(bot, profileClass)`)
+  before the talents and again after the second spell pass, the order `PlayerbotFactory::Randomize()` uses. A Hero that
+  ends with no `hero_ability` spell of its profile class fails the actor (logged, no report), so a missing kit can never
+  pass for a Hero bot gap.
+- The login grants a Hero gets, since a sim actor never logs in: the weapon and armor proficiencies
+  (`Hero::GrantLoginProficiencies`, the function `Custom_WeaponProficiency`'s login hook calls; before the gear, so
+  plate, a shield and an off-hand weapon equip on the first pass), then in the world `Hero::Abilities::SyncLines` and
+  `DeathKnight::EnsureHeroRuneHaste` / `EnsureHeroObliterateGuard` (the `Custom_HeroAbilities` and `Custom_HeroClass`
+  login hooks).
+- Runes: every Hero has them, so the iteration reset and the power samples treat runes by capability
+  (`!Hero::IsRunelessPlayer`), not by the Death Knight class. Power samples read the profile class's main power
+  (`PlayerbotAI::BotPowerType`: rage for a warrior profile, not the Hero's mana).
+- Reports: `"heroProfile": true` in the config (written only for a twin, so stock reports are unchanged); a mechanics
+  report's member list marks the member `"hero": true` and reports its profile class.
+
+Hero twins run with the Classic settings (`Custom.Realm.Classless = 0`), like every sim. The one value that differs on
+the Classless realm is Lone Survivor for hunters (`Hunter::IsClasslessRealm()`), so a hunter twin does not match a live
+Classless Hero hunter there. `run-sim.sh` refuses a `DPSSIM_WORLD_EXTRA_CONF` that sets `Custom.Realm.Classless`: the
+sim shares Classic's playerbots DB, and the random-bot creation at boot would make Classless Heroes and write their
+profiles (`playerbots_hero_profile`) into it, keyed by guids of live Classic characters.
+
+Expect gaps the bot code did not cause, from the Hero class template (HC10 ruling 79A): melee attack power uses the
+Warrior formula (Strength x2, no Agility) outside feral forms, so Agility melee profiles (rogue, enhancement shaman,
+melee hunter) lose their Agility AP; Warrior base health, Mage base mana, the 1.3 melee haste scalar. Casters, healers
+and plate tanks should match the stock bot within noise (a 10-iteration pair moves by tens of DPS run to run: pool runs
+before calling a gap).
+
 ## The sim never touches the live characters DB
 
 The sim actor is a real `Player` with no `characters` row, and it creates pets, level-up mail and items whose ids come

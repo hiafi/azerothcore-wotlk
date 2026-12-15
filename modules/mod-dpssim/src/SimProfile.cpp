@@ -16,6 +16,7 @@
  */
 
 #include "SimProfile.h"
+#include "HeroProfileRules.h"
 #include "Log.h"
 #include "SimBuffSet.h"
 #include "SimMechanics.h"
@@ -352,6 +353,18 @@ bool SimProfile::Load(std::string const& path, Profile& out)
                 return false;
             }
         }
+        else if (key == "HeroProfile")
+        {
+            bool ok = false;
+            parsed.HeroProfile = ParseBool(value, ok);
+            if (!ok)
+            {
+                LOG_ERROR("server.dpssim",
+                    "mod-dpssim: SimProfile::Load() - '{}' line {}: 'HeroProfile' value '{}' is not true/false.",
+                    path, lineNo, value);
+                return false;
+            }
+        }
         else if (key == "StatWeightsEnabled")
         {
             bool ok = false;
@@ -581,6 +594,13 @@ bool SimProfile::Load(std::string const& path, Profile& out)
     if (!haveClass)
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimProfile::Load() - '{}': missing required 'Class' key.", path);
+        return false;
+    }
+
+    if (parsed.HeroProfile && !ai::hero_profile::IsValidProfileClass(parsed.Class))
+    {
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimProfile::Load() - '{}': 'HeroProfile' needs a stock playable "
+            "'Class' (1-9 or 11) as the Hero's profile class, this one is class {}.", path, parsed.Class);
         return false;
     }
 

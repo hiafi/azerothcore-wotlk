@@ -44,6 +44,11 @@ public:
         std::string Name = "SimActor";
         uint8 Race = 0;   // set by DpsSim.cpp/SimDaemon to a valid race/class combo (RACE_TROLL)
         uint8 Class = 0;  // (CLASS_MAGE) - kept unset here so a caller can't forget to pick one
+        // Classless Hero HC10 WP-D: nonzero = create the actor as a Hero (class 10) bot with this profile class (a
+        // stock playable class, normally Class). Create() stores the profile in mod-playerbots' HeroProfileStore in
+        // memory only (never the shared playerbots DB), so PlayerbotAI::BotClass() and the factory take the Hero path
+        // from SimBot::Create() on, and runs the login grants a Hero gets (see Create()). 0: a stock actor of Class.
+        uint8 HeroProfileClass = 0;
         uint8 Gender = 0; // GENDER_MALE
         uint8 Level = 80;
         // Flat spell power added on top of the level/race baseline (Intellect/Spirit already
@@ -116,10 +121,11 @@ public:
 
     // Equips the gear Create() could not: Dual Wield is learned later, by SimBot::Create(), so a second one-hand
     // weapon is refused at first (EQUIP_ERR_ITEM_CANT_BE_EQUIPPED, or EQUIP_ERR_CANT_DUAL_WIELD for an off-hand-only
-    // weapon) for a class that learns the skill from a trainer (shaman, hunter, warrior); those are the only refusals
-    // deferred. SimBot::Create() calls this once its spells are taught, with the same Player. The items go in the order
-    // the profile listed them; one refused again is logged as an error, as on the first pass. Nothing deferred (every
-    // class whose gear fits at creation): a no-op.
+    // weapon) for a class that learns the skill from a trainer (shaman, hunter, warrior). A Hero also defers a second
+    // two-hander refused for a missing Titan's Grip and a relic refused until the kit teaches its class line; those
+    // are the only refusals deferred. SimBot::Create() calls this once its spells, kit and talents are taught, with
+    // the same Player. The items go in the order the profile listed them; one refused again is logged as an error, as
+    // on the first pass. Nothing deferred (every class whose gear fits at creation): a no-op.
     static void EquipDeferredGear(Player* player);
 
     // The actor's power stats as the fight sees them: Create()'s "SimActor sheet" line is taken before talents, forms,

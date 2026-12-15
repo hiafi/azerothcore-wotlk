@@ -124,6 +124,10 @@ namespace SimDaemon
         // CLASS_MAGE either way, but a genuinely different class needs this. SimBot's pull is
         // class-agnostic (Unit::EngageWithTarget(), no spell - see SimBot::Create()).
         uint8 ActorClass = 8 /* CLASS_MAGE */;
+        // Classless Hero HC10 WP-D: create the actor as a Hero (class 10) bot whose profile class is ActorClass, the
+        // twin of the stock bot of that class (SimActor::Config::HeroProfileClass). From the profile's HeroProfile key
+        // or DpsSim.HeroProfile. False: the stock actor, unchanged.
+        bool HeroProfile = false;
         // Positional talent string SimBot::Create() spends on the actor - see
         // DpsSim.PlayerbotTalents' own conf doc comment for the format. Comes from DpsSim.Profile
         // when set, otherwise straight from that flat conf key (DpsSim.cpp reads whichever applies

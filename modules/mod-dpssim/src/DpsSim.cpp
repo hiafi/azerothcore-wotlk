@@ -18,6 +18,8 @@
 #include "Config.h"
 #include "DpsSim.h"
 #include "GameTime.h"
+#include "HeroMechanics.h"
+#include "HeroProfileRules.h"
 #include "Log.h"
 #include "Player.h"
 #include "SimActor.h"
@@ -239,6 +241,32 @@ void DpsSimWorldScript::OnDpsSimRun()
             else
             {
                 config.ActorClass = profile.Class;
+                // Classless Hero HC10 WP-D: the profile's HeroProfile key, overridden by DpsSim.HeroProfile when that
+                // is set (run-sim.sh DPSSIM_HERO=1), so any stock profile runs as its Hero twin
+                config.HeroProfile = profile.HeroProfile;
+                std::string const heroText = sConfigMgr->GetOption<std::string>("DpsSim.HeroProfile", "");
+                if (StringEqualI(heroText, "1") || StringEqualI(heroText, "true"))
+                    config.HeroProfile = true;
+                else if (StringEqualI(heroText, "0") || StringEqualI(heroText, "false"))
+                    config.HeroProfile = false;
+                else if (!heroText.empty())
+                {
+                    LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.HeroProfile '{}' is not true or false - aborting "
+                        "DpsSim.RunPlayerbot job.", heroText);
+                    ready = false;
+                }
+
+                if (config.HeroProfile && !ai::hero_profile::IsValidProfileClass(config.ActorClass))
+                {
+                    LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.HeroProfile is on but profile '{}' is class {}, "
+                        "not a stock playable class a Hero can take as its profile - aborting DpsSim.RunPlayerbot "
+                        "job.", profilePath, uint32(config.ActorClass));
+                    ready = false;
+                }
+                else if (config.HeroProfile)
+                    LOG_INFO("server.dpssim", "mod-dpssim: Hero twin - the actor is a Classless Hero (class {}) bot "
+                        "with profile class {}.", uint32(Hero::CLASS_HERO), uint32(config.ActorClass));
+
                 config.PlayerbotTalents = profile.PlayerbotTalents;
                 config.GearItemIds = profile.GearItemIds;
                 config.SpellPower = profile.SpellPower;
@@ -488,7 +516,16 @@ void DpsSimWorldScript::OnDpsSimRun()
             }
         }
         else
+        {
             config.PlayerbotTalents = sConfigMgr->GetOption<std::string>("DpsSim.PlayerbotTalents", "");
+            // A Hero twin is a profile's twin: without a profile there is no profile class to give it
+            if (!sConfigMgr->GetOption<std::string>("DpsSim.HeroProfile", "").empty())
+            {
+                LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.HeroProfile is set without a DpsSim.Profile - aborting "
+                    "DpsSim.RunPlayerbot job.");
+                ready = false;
+            }
+        }
 
         // DpsSim.PetCreatureEntry: the hunter's pet for this run, over the profile's PetCreatureEntry (run-sim.sh sets
         // it from DPSSIM_PET_ENTRY / DPSSIM_PET_FAMILY, so one profile sims every family). 0 = the profile's.

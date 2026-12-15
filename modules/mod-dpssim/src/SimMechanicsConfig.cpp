@@ -78,6 +78,7 @@ namespace
         spec.MemberRole = role;
         spec.UnderTest = underTest;
         spec.Class = profile.Class;
+        spec.Hero = profile.HeroProfile;
         spec.Race = SimMechanicsConfig::HordeRaceFor(profile.Class);
         spec.Talents = profile.PlayerbotTalents;
         spec.Glyphs = profile.PlayerbotGlyphs;
@@ -367,6 +368,8 @@ bool SimMechanicsConfig::Build(std::string const& profilePath, SimProfile::Profi
         if (role == actorRole)
         {
             members.push_back(SpecOf(actorName, actor, actorRole, true));
+            // The member under test follows the run's Hero switch (the profile's key or DpsSim.HeroProfile)
+            members.back().Hero = config.HeroProfile;
             --needed;
         }
 

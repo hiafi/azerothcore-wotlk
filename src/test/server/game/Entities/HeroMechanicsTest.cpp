@@ -21,6 +21,7 @@
 #include "HeroMechanics.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
+#include <map>
 #include <set>
 #include <vector>
 
@@ -411,6 +412,176 @@ TEST(HeroMechanicsTest, TankAurasLeaveOutBestialFury)
 {
     for (uint32 spellId : Hero::TANK_AURAS)
         EXPECT_NE(spellId, uint32(Hero::SPELL_BESTIAL_FURY));
+}
+
+// HC10, ruling 77B: a Hero may learn in any stock class's tab; no one else gets past the stock class-mask check here.
+TEST(HeroMechanicsTest, AHeroMayLearnEveryStockClassTab)
+{
+    for (uint8 classId = CLASS_WARRIOR; classId <= CLASS_DRUID; ++classId)
+    {
+        if (Hero::IsHeroClass(classId))
+            continue;
+
+        uint32 const tabMask = 1u << (classId - 1);
+        EXPECT_TRUE(Hero::MayLearnTalentTabMask(Hero::CLASS_HERO, tabMask)) << int(classId);
+        // A stock class asked about another class's tab: still refused (LearnTalent only asks after its own check).
+        uint8 const other = classId == CLASS_WARRIOR ? CLASS_MAGE : CLASS_WARRIOR;
+        EXPECT_FALSE(Hero::MayLearnTalentTabMask(other, tabMask)) << int(classId);
+    }
+}
+
+TEST(HeroMechanicsTest, AHeroMayNotLearnATabNoStockClassOwns)
+{
+    EXPECT_FALSE(Hero::MayLearnTalentTabMask(Hero::CLASS_HERO, 0));            // the pet talent tabs
+    EXPECT_FALSE(Hero::MayLearnTalentTabMask(Hero::CLASS_HERO, 1u << 9));      // a class 10 tab (there is none)
+}
+
+namespace SpecTabs
+{
+    // The 30 stock tabs: class c, page p is tab 1000 + c * 10 + p, except the real TalentTab ids named below.
+    constexpr uint32 ARMS = 161;
+    constexpr uint32 FURY = 164;
+    constexpr uint32 PALADIN_HOLY = 382;
+    constexpr uint32 DRUID_FERAL = 281;
+    constexpr uint32 DRUID_RESTORATION = 282;
+
+    uint32 TabOf(uint8 classId, uint8 page)
+    {
+        if (classId == CLASS_WARRIOR && page == 0)
+            return ARMS;
+        if (classId == CLASS_WARRIOR && page == 1)
+            return FURY;
+        if (classId == CLASS_PALADIN && page == 0)
+            return PALADIN_HOLY;
+        if (classId == CLASS_DRUID && page == 1)
+            return DRUID_FERAL;
+        if (classId == CLASS_DRUID && page == 2)
+            return DRUID_RESTORATION;
+        return 1000 + classId * 10 + page;
+    }
+
+    uint32 PickFrom(std::vector<Hero::LearnedTalent> const& talents, std::set<uint32>* asked = nullptr)
+    {
+        std::map<uint32, uint32> const points = Hero::PointsPerTab(talents);
+        return Hero::PickSpecTab(TabOf, [&](uint32 tab)
+        {
+            if (asked)
+                asked->insert(tab);
+            auto itr = points.find(tab);
+            return itr != points.end() ? itr->second : 0u;
+        });
+    }
+}
+
+TEST(HeroMechanicsTest, SpecTabWalksAllThirtyStockTabs)
+{
+    std::set<uint32> asked;
+    EXPECT_EQ(SpecTabs::PickFrom({}, &asked), 0u);     // no points: no spec
+    EXPECT_EQ(asked.size(), 30u);                       // ten classes, three pages, the Hero's own slot skipped
+    EXPECT_EQ(asked.count(1000 + Hero::CLASS_HERO * 10), 0u);
+}
+
+TEST(HeroMechanicsTest, SpecTabIsTheTabWithTheMostPoints)
+{
+    // A healer-profile Hero: Restoration 13, Feral 5, Arms 7 (another class's tree).
+    std::vector<Hero::LearnedTalent> talents = {
+        { 1, SpecTabs::DRUID_RESTORATION, 5 }, { 2, SpecTabs::DRUID_RESTORATION, 5 },
+        { 3, SpecTabs::DRUID_RESTORATION, 3 }, { 4, SpecTabs::DRUID_FERAL, 5 },
+        { 5, SpecTabs::ARMS, 5 }, { 6, SpecTabs::ARMS, 2 },
+    };
+    EXPECT_EQ(SpecTabs::PickFrom(talents), SpecTabs::DRUID_RESTORATION);
+
+    // More points in another class's tree move the spec there: Arms 14, Restoration 13.
+    talents.push_back({ 7, SpecTabs::ARMS, 5 });
+    talents.push_back({ 8, SpecTabs::ARMS, 2 });
+    EXPECT_EQ(SpecTabs::PickFrom(talents), SpecTabs::ARMS);
+}
+
+TEST(HeroMechanicsTest, SpecTabTieKeepsTheEarlierClassThenPage)
+{
+    // Equal points: the lower class id wins (Warrior before Paladin), then the lower page (Arms before Fury).
+    EXPECT_EQ(SpecTabs::PickFrom({ { 1, SpecTabs::PALADIN_HOLY, 5 }, { 2, SpecTabs::FURY, 5 } }), SpecTabs::FURY);
+    EXPECT_EQ(SpecTabs::PickFrom({ { 1, SpecTabs::FURY, 5 }, { 2, SpecTabs::ARMS, 5 } }), SpecTabs::ARMS);
+    EXPECT_EQ(SpecTabs::PickFrom({ { 1, SpecTabs::DRUID_RESTORATION, 3 }, { 2, SpecTabs::PALADIN_HOLY, 3 } }),
+        SpecTabs::PALADIN_HOLY);
+}
+
+TEST(HeroMechanicsTest, PointsPerTabCountsATalentOnceAtItsHighestRank)
+{
+    std::vector<Hero::LearnedTalent> const talents = {
+        { 1, SpecTabs::ARMS, 1 }, { 1, SpecTabs::ARMS, 3 }, { 1, SpecTabs::ARMS, 2 },   // one talent, three rows
+        { 2, SpecTabs::ARMS, 2 }, { 3, SpecTabs::FURY, 4 },
+    };
+    std::map<uint32, uint32> const points = Hero::PointsPerTab(talents);
+    EXPECT_EQ(points.at(SpecTabs::ARMS), 5u);
+    EXPECT_EQ(points.at(SpecTabs::FURY), 4u);
+    EXPECT_EQ(points.size(), 2u);
+    EXPECT_EQ(SpecTabs::PickFrom(talents), SpecTabs::ARMS);
+}
+
+namespace SpecFilter
+{
+    // Stands in for PlayerTalent: State is a PlayerSpellState value, specMask one bit per talent group.
+    struct FakeTalent
+    {
+        uint8 State = 0;
+        uint8 specMask = 0;
+        bool IsInSpec(uint8 spec) { return specMask & (1 << spec); }
+    };
+
+    constexpr uint8 STATE_UNCHANGED = 0;
+    constexpr uint8 STATE_NEW = 2;
+}
+
+TEST(HeroMechanicsTest, TalentsInSpecSkipsRemovedOtherGroupAndUnknownTalents)
+{
+    using SpecFilter::FakeTalent;
+    FakeTalent unchanged{ SpecFilter::STATE_UNCHANGED, 0b01 };
+    FakeTalent fresh{ SpecFilter::STATE_NEW, 0b11 };
+    FakeTalent removed{ Hero::TALENT_STATE_REMOVED, 0b01 };
+    FakeTalent otherGroup{ SpecFilter::STATE_UNCHANGED, 0b10 };
+    FakeTalent unknown{ SpecFilter::STATE_UNCHANGED, 0b01 };
+    std::map<uint32, FakeTalent*> const talentMap = {
+        { 100, &unchanged }, { 200, &fresh }, { 300, &removed }, { 400, &otherGroup }, { 500, &unknown },
+        { 600, nullptr },
+    };
+
+    // Spell id s is talent s / 100 in the Arms tab at rank 1; spell 500 is not a talent rank spell.
+    auto learnedOf = [](uint32 spellId) -> Optional<Hero::LearnedTalent>
+    {
+        if (spellId == 500)
+            return std::nullopt;
+
+        return Hero::LearnedTalent{ spellId / 100, SpecTabs::ARMS, 1 };
+    };
+
+    std::set<uint32> ids;
+    for (Hero::LearnedTalent const& talent : Hero::TalentsInSpec(talentMap, 0, learnedOf))
+        ids.insert(talent.talentId);
+
+    EXPECT_EQ(ids, (std::set<uint32>{ 1, 2 }));
+
+    ids.clear();
+    for (Hero::LearnedTalent const& talent : Hero::TalentsInSpec(talentMap, 1, learnedOf))
+        ids.insert(talent.talentId);
+
+    EXPECT_EQ(ids, (std::set<uint32>{ 2, 4 }));
+}
+
+TEST(HeroMechanicsTest, AuraRoleOnlyWithNoSpecAndFeralTanksByAura)
+{
+    // Ruling 78A: the 34A read answers melee and caster only while the Hero has no spec.
+    EXPECT_TRUE(Hero::UsesAuraRole(0));
+    EXPECT_FALSE(Hero::UsesAuraRole(SpecTabs::ARMS));
+    EXPECT_FALSE(Hero::UsesAuraRole(SpecTabs::DRUID_FERAL));
+
+    // The tank read also keeps a Feral Hero, so its Bestial Fury (FORM_BEAR, not a tank aura) never tanks.
+    EXPECT_TRUE(Hero::UsesAuraTankRole(0));
+    EXPECT_TRUE(Hero::UsesAuraTankRole(SpecTabs::DRUID_FERAL));
+    EXPECT_EQ(Hero::TALENT_TAB_DRUID_FERAL, SpecTabs::DRUID_FERAL);
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::ARMS));
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::DRUID_RESTORATION));
+    EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::PALADIN_HOLY));
 }
 
 }

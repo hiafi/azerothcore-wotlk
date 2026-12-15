@@ -21,6 +21,7 @@
 #include "Group.h"
 #include "GroupMgr.h"
 #include "HealRecorder.h"
+#include "HeroMechanics.h"
 #include "Log.h"
 #include "Map.h"
 #include "ObjectAccessor.h"
@@ -329,10 +330,12 @@ void SimHealScenario::LogRoles() const
     for (size_t i = 0; i < _members.size(); ++i)
     {
         Player* member = _members[i];
-        LOG_INFO("server.dpssim", "mod-dpssim: group member {} - {} {} (class {}), subgroup {}, spec tab {}, "
+        // The profile class for a Hero, marked "Hero"; the same bytes for a stock member
+        LOG_INFO("server.dpssim", "mod-dpssim: group member {} - {} {} (class {}{}), subgroup {}, spec tab {}, "
             "IsTank(bySpec) {}, IsTank {}, IsHeal(bySpec) {}, IsDps(bySpec) {}.", i,
             SimHeal::RoleName(_specs[i].TargetRole),
-            SimHeal::ModeText(_specs[i]), uint32(member->getClass()), uint32(_targetInfo[i].Subgroup),
+            SimHeal::ModeText(_specs[i]), uint32(PlayerbotAI::BotClass(member)), Hero::IsHero(member) ? ", Hero" : "",
+            uint32(_targetInfo[i].Subgroup),
             uint32(AiFactory::GetPlayerSpecTab(member)), PlayerbotAI::IsTank(member, true) ? "true" : "false",
             PlayerbotAI::IsTank(member, false) ? "true" : "false", PlayerbotAI::IsHeal(member, true) ? "true" : "false",
             PlayerbotAI::IsDps(member, true) ? "true" : "false");

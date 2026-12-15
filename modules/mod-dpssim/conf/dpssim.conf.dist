@@ -431,6 +431,20 @@ DpsSim.TankPullAuras =
 DpsSim.PetCreatureEntry = 0
 
 #
+#    DpsSim.HeroProfile
+#        Description: Classless Hero twin (HC10): true runs DpsSim.Profile as a Classless Hero (class 10) bot whose
+#                      profile class is the profile's Class, the twin of that class's stock bot: same talents, gear,
+#                      race and rotation, through the Hero paths (the factory's Hero kit, Hero login proficiencies,
+#                      runes). Overrides the profile's HeroProfile key; false forces a stock actor. In a mechanics run
+#                      it applies to the member under test only. The profile class is held in memory only, never
+#                      written to the playerbots DB. run-sim.sh sets it for DPSSIM_HERO=1 and adds ".hero" to the
+#                      names. Needs a DpsSim.Profile.
+#        Default:     "" - (Use the profile's own value, false when it has none)
+#
+
+DpsSim.HeroProfile =
+
+#
 #    DpsSim.BuffSet
 #        Description: The named buff set (docs/dps-sim-module.md 5.2, ruling 12; SimBuffSet.h). DPS runs only.
 #                      self_only - (alias self) the actor's own buffs and nothing else.

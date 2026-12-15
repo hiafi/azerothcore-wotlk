@@ -17,6 +17,11 @@
 
 #include "SimActor.h"
 #include "DatabaseEnv.h"
+#include "DeathKnightMechanics.h"
+#include "HeroAbilities.h"
+#include "HeroMechanics.h"
+#include "HeroProfileRules.h"
+#include "HeroProfileStore.h"
 #include "Log.h"
 #include "Map.h"
 #include "MapMgr.h"
@@ -35,29 +40,46 @@ namespace
     std::atomic<uint32> s_nextSimGuidOffset{0};
     std::atomic<uint32> s_saveAttempts{0};
 
-    // Gear refused for lack of Dual Wield at Create() time, per actor (low guid), in the order the profile listed it.
-    // SimBot::Create() hands it back through SimActor::EquipDeferredGear() once the class spells are taught. A run
-    // builds one actor at a time on the map thread; the entry is erased when it is retried (or with the actor).
+    // Gear refused at Create() time that may fit once SimBot::Create() has taught the spells, kit and talents, per
+    // actor (low guid), in the order the profile listed it. SimBot::Create() hands it back through
+    // SimActor::EquipDeferredGear(). A run builds one actor at a time on the map thread; the entry is erased when it
+    // is retried (or with the actor).
     std::map<ObjectGuid::LowType, std::vector<uint32>> s_deferredGear;
 
     // Dual Wield (spell 674, learned from the trainer by a shaman, hunter or warrior) is the spell whose passive effect
     // sets Unit::CanDualWield()
     constexpr uint32 SPELL_DUAL_WIELD = 674;
 
-    // True for the refusal a missing Dual Wield produces, which Create() defers instead of reporting. Player::
-    // CanEquipItem() has two forms of it: an off-hand-only weapon (INVTYPE_WEAPONOFFHAND) is refused with
-    // EQUIP_ERR_CANT_DUAL_WIELD, but a one-hand weapon (INVTYPE_WEAPON) gets no off-hand slot offered at all while
-    // !CanDualWield() (Player::FindEquipSlot()), so with the main hand filled there is no slot and the refusal is
-    // EQUIP_ERR_ITEM_CANT_BE_EQUIPPED. Any other refusal (wrong class, level, a slot taken) stays an error.
-    bool IsMissingDualWield(Player const* player, ItemTemplate const* proto, InventoryResult result)
+    // True for a refusal that may clear after the spells, kit and talents, which Create() defers instead of
+    // reporting:
+    // - A missing Dual Wield (any actor). Player::CanEquipItem() has two forms of it: an off-hand-only weapon
+    //   (INVTYPE_WEAPONOFFHAND) is refused with EQUIP_ERR_CANT_DUAL_WIELD, but a one-hand weapon (INVTYPE_WEAPON) gets
+    //   no off-hand slot offered at all while !CanDualWield() (Player::FindEquipSlot()), so with the main hand filled
+    //   there is no slot and the refusal is EQUIP_ERR_ITEM_CANT_BE_EQUIPPED.
+    // - A Hero only (HC10 A1): a Hero has Dual Wield before the gear (28A), so a second two-hander refused for a
+    //   missing Titan's Grip (a talent, taught later) is not caught above; and a class relic is refused until the
+    //   Hero holds that class's Hero skill line (CLASS_CONTEXT_EQUIP_RELIC, HC8), which comes with the kit. Both are
+    //   Hero-gated so a stock actor's first pass is unchanged.
+    // Any other refusal (wrong class, level, a slot taken) stays an error.
+    bool MayFitAfterSpells(Player const* player, ItemTemplate const* proto, InventoryResult result)
     {
-        if (player->CanDualWield())
+        if (!player->CanDualWield())
+        {
+            if (result == EQUIP_ERR_CANT_DUAL_WIELD)
+                return true;
+
+            if (result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON)
+                return true;
+        }
+
+        if (result == EQUIP_ERR_OK || !Hero::IsHero(player))
             return false;
 
-        if (result == EQUIP_ERR_CANT_DUAL_WIELD)
+        if (result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->InventoryType == INVTYPE_2HWEAPON
+            && !player->CanTitanGrip())
             return true;
 
-        return result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON;
+        return proto->InventoryType == INVTYPE_RELIC;
     }
 }
 
@@ -98,8 +120,9 @@ void SimActor::EquipDeferredGear(Player* player)
         if (result != EQUIP_ERR_OK)
         {
             LOG_ERROR("server.dpssim",
-                "mod-dpssim: SimActor::EquipDeferredGear() - could not equip item {} even after the class spells were "
-                "taught (InventoryResult {}; or its slot is already filled by an earlier item in GearItemIds).",
+                "mod-dpssim: SimActor::EquipDeferredGear() - could not equip item {} even after the class spells, kit "
+                "and talents were taught (InventoryResult {}; or its slot is already filled by an earlier item in "
+                "GearItemIds). The actor runs without it.",
                 itemId, uint32(result));
             continue;
         }
@@ -123,8 +146,8 @@ SimActor::~SimActor()
     {
         for (uint32 const itemId : leftover->second)
             LOG_ERROR("server.dpssim",
-                "mod-dpssim: SimActor - could not equip item {}: Dual Wield is not learned and SimBot::Create() did "
-                "not run to teach it.", itemId);
+                "mod-dpssim: SimActor - could not equip item {}: it needs a spell, kit or talent (Dual Wield, "
+                "Titan's Grip, a Hero class line) and SimBot::Create() did not run to teach it.", itemId);
 
         s_deferredGear.erase(leftover);
     }
@@ -175,7 +198,18 @@ bool SimActor::Create(Config const& config)
     _session = new WorldSession(0, "", 0x0, nullptr, SEC_PLAYER, EXPANSION_WRATH_OF_THE_LICH_KING,
         time_t(0), LOCALE_enUS, 0, false, false, 0);
 
-    CharacterCreateInfo createInfo(config.Name, config.Race, config.Class, config.Gender,
+    // A Hero twin (HeroProfileClass) is created as class 10; a Hero can be any of the ten races, so the profile's race
+    // is valid. Player::Create() has no creation gate (Hero::MayCreateCharacter runs only from the create packet).
+    bool const hero = config.HeroProfileClass != 0;
+    if (hero && !ai::hero_profile::IsValidProfileClass(config.HeroProfileClass))
+    {
+        LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - Hero profile class {} is not a stock playable "
+            "class.", config.HeroProfileClass);
+        return false;
+    }
+
+    uint8 const createClass = hero ? Hero::CLASS_HERO : config.Class;
+    CharacterCreateInfo createInfo(config.Name, config.Race, createClass, config.Gender,
         /*skin*/0, /*face*/0, /*hairStyle*/0, /*hairColor*/0, /*facialHair*/0);
 
     _player = new Player(_session);
@@ -183,7 +217,7 @@ bool SimActor::Create(Config const& config)
     if (!_player->Create(_guidLow, &createInfo))
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - Player::Create() failed (race {}, class {}) - check the race/class combo is valid.",
-            config.Race, config.Class);
+            config.Race, createClass);
         delete _player;
         _player = nullptr;
         delete _session;
@@ -195,11 +229,32 @@ bool SimActor::Create(Config const& config)
     _player->setCinematic(2);
     _player->SetAtLoginFlag(AT_LOGIN_NONE);
 
+    // The Hero's profile class, before anything reads PlayerbotAI::BotClass() (the factory and the AI, from
+    // SimBot::Create()). Memory only: the sim shares the live Classic playerbots DB and must never write it. The guid
+    // is the sim's own reserved one, never a real character's, and is never reused within the process.
+    if (hero)
+    {
+        HeroProfileStore::Instance().SetMemoryOnly(_guidLow, config.HeroProfileClass);
+        if (HeroProfileStore::Instance().Get(_guidLow) != config.HeroProfileClass)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimActor::Create() - the Hero profile class {} was not stored.",
+                config.HeroProfileClass);
+            return false;
+        }
+    }
+
     // GiveLevel() takes the character from its level-1 creation baseline to Config.Level using
     // the same PlayerLevelInfo/PlayerClassLevelInfo tables a real level-up uses, ending with a
     // full UpdateAllStats()/SetFullHealth()/full-mana call already built in.
     _player->GiveLevel(config.Level);
     _player->InitTalentForLevel();
+
+    // A Hero's weapon and armor proficiencies, which a Hero gets at login (Custom_WeaponProficiency calls the same
+    // Hero::GrantLoginProficiencies; a sim actor never logs in): after the level (a weapon skill's maximum follows it)
+    // and before the gear, so plate, a shield and an off-hand weapon (Dual Wield, 28A) equip on the first pass. A stock
+    // actor gets its skills from creation and the gear loop below, as before.
+    if (hero)
+        Hero::GrantLoginProficiencies(_player);
 
     // Gear first, then synthetic stat top-ups, then bake everything in with one final
     // UpdateAllStats() - see SimProfile.h's Profile::GearItemIds/SpellPower/CombatRatings for why
@@ -243,11 +298,12 @@ bool SimActor::Create(Config const& config)
         // Equip explicitly rather than StoreNewItemInBestSlots(): that call drops an unequippable item into
         // the bags and still returns true, which once left a Ret profile swinging unarmed with no error.
         // Dual Wield and Titan's Grip are learned later (SimBot::Create()), so a second weapon only fits
-        // here for a class that starts with Dual Wield (rogue, death knight); for the others it is deferred
+        // here for a class that starts with Dual Wield (rogue, death knight, a Hero); for the others it is deferred
         // (EquipDeferredGear() tries it again after the spells are taught) and only a second refusal is logged.
+        // A Hero also defers a second two-hander (Titan's Grip) and a relic (its class line comes with the kit).
         uint16 dest = 0;
         InventoryResult const result = _player->CanEquipNewItem(NULL_SLOT, dest, itemId, false);
-        if (IsMissingDualWield(_player, proto, result))
+        if (MayFitAfterSpells(_player, proto, result))
         {
             s_deferredGear[_guidLow].push_back(itemId);
             continue;
@@ -342,14 +398,27 @@ bool SimActor::Create(Config const& config)
         return false;
     }
 
+    // The rest of a Hero's login, in the world as at a real login: Custom_HeroAbilities syncs the class lines
+    // (Hero::Abilities::SyncLines, which also re-grants the system spells) and Custom_HeroClass grants Rune Haste and
+    // the Obliterate disease guard (custom_hero_class.cpp). The same calls those hooks make. The profile class's kit
+    // comes later: SimBot::Create() calls PlayerbotFactory::InitClassSpells() for a Hero (before the talents and after
+    // the second spell pass, as Randomize() does), which runs Hero::Abilities::LearnAllAvailable(bot, profile class)
+    // and syncs again. InitAvailableSpells() alone teaches a Hero no kit (class 10 has no class trainer).
+    if (hero)
+    {
+        Hero::Abilities::SyncLines(_player);
+        DeathKnight::EnsureHeroRuneHaste(_player);
+        DeathKnight::EnsureHeroObliterateGuard(_player, 0);
+    }
+
     // The resulting melee attack power and main-hand item, so a profile's AttackPower top-up can be
     // calibrated against an in-game character sheet. Logged before SimBot::Create() spends talents, so a
     // talent that raises Strength or attack power isn't in this figure yet.
     Item const* mainHand = _player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND);
     LOG_INFO("server.dpssim",
-        "mod-dpssim: SimActor created - '{}' (race {}, class {}, level {}), map {}, spellPower {}, attackPower {}, "
+        "mod-dpssim: SimActor created - '{}' (race {}, class {}{}, level {}), map {}, spellPower {}, attackPower {}, "
         "{} gear item(s), {} synthetic rating(s), {} synthetic stat(s); total melee attack power {}, main hand {}.",
-        config.Name, config.Race, config.Class, config.Level, _player->GetMapId(),
+        config.Name, config.Race, config.Class, hero ? " as a Hero" : "", config.Level, _player->GetMapId(),
         config.SpellPower, config.AttackPower, config.GearItemIds.size(),
         config.CombatRatings.size(), config.Stats.size(),
         _player->GetTotalAttackPowerValue(BASE_ATTACK), mainHand ? mainHand->GetEntry() : 0);

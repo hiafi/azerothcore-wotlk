@@ -358,4 +358,26 @@ TEST(HeroAbilitiesTest, TheTableFindsAbilitiesBySpell)
     EXPECT_TRUE(GetTable().empty());
 }
 
+// HC10: LearnAllAvailable's class filter. 0 takes every row (`.learn all my class`); a class id only that class's rows
+// (a Hero bot's profile kit). The level, race and talent rules still come after it (ValidateLearn).
+TEST(HeroAbilitiesTest, TheClassFilterKeepsOneClassOrAll)
+{
+    Ability const fireball = MakeAbility(FIREBALL, CLASS_MAGE, 1);
+    Ability const heroicStrike = MakeAbility(HEROIC_STRIKE, CLASS_WARRIOR, 1);
+
+    EXPECT_TRUE(PassesClassFilter(fireball, 0));
+    EXPECT_TRUE(PassesClassFilter(heroicStrike, 0));
+    EXPECT_TRUE(PassesClassFilter(fireball, CLASS_MAGE));
+    EXPECT_FALSE(PassesClassFilter(heroicStrike, CLASS_MAGE));
+    EXPECT_FALSE(PassesClassFilter(fireball, CLASS_WARRIOR));
+
+    // A talent row of the filtered class passes the filter but is still never learnable here.
+    Ability const talent = MakeAbility(FROSTBOLT, CLASS_MAGE, 0, Kind::Talent);
+    EXPECT_TRUE(PassesClassFilter(talent, CLASS_MAGE));
+    Context context;
+    context.isHero = true;
+    context.level = 80;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &talent, context), Result::TalentOnly);
+}
+
 } // namespace

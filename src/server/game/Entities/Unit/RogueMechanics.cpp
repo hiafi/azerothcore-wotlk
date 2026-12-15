@@ -20,6 +20,7 @@
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupReference.h"
+#include "HeroMechanics.h"
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "LandingMechanics.h"
@@ -422,8 +423,13 @@ namespace
 
     // U48: a healer by its most-points tree (tab pages: priest 0 Discipline / 1 Holy, paladin 0 Holy, druid and shaman
     // 2 Restoration). GetMostPointsTalentTree returns 0 for an untalented player, so only a player with points counts.
-    bool IsLikelyHealer(Player const* player)
+    bool IsLikelyHealer(Player* player)
     {
+        // Classless Hero HC10 (ruling 78A): a Hero's trees can be any class's, so its spec tab answers. Not const:
+        // HasHealSpec is not const upstream.
+        if (Hero::IsHero(player))
+            return player->HasHealSpec();
+
         uint8 points[3] = { 0, 0, 0 };
         player->GetTalentTreePoints(points);
         if (!points[0] && !points[1] && !points[2])

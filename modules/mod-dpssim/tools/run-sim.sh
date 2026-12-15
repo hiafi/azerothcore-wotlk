@@ -66,6 +66,8 @@
 #                       not been recreated for).
 #   DPSSIM_EXTRA_CONF   Extra lines appended to the generated dpssim.conf (printf %b, so "\n" separates lines).
 #   DPSSIM_WORLD_EXTRA_CONF  Extra lines appended to the run's worldserver.conf (printf %b), for core keys under test.
+#                       Never Custom.Realm.Classless (refused: Classless bot creation would write the shared
+#                       playerbots DB).
 #   DPSSIM_PET_FAMILY   Hunter profiles: the pet family to sim instead of the profile's pet, by key, name or number
 #                       from modules/mod-dpssim/tools/pet_families.tsv (one creature per family), e.g. "cat",
 #                       "bird-of-prey", "Bird of Prey" or 26 (DpsSim.PetCreatureEntry). Adds ".pet-<key>" to the names.
@@ -94,6 +96,10 @@
 #                       aura still lands, the aura does not. For an aura whose spell is not in a spellbook, e.g. a
 #                       family's owner-only debuff such as Boar's Gore debuff 201665 (DisableSpells would take the
 #                       whole ability out). Adds ".imm<ids>" to the names.
+#   DPSSIM_HERO=1       Run the profile as its Classless Hero twin (DpsSim.HeroProfile, Classless Hero HC10): a Hero
+#                       (class 10) bot whose profile class is the profile's Class, same talents, gear and race, through
+#                       the Hero paths. Adds ".hero" to the names. DPSSIM_HERO=0 forces the stock actor for a profile
+#                       with "HeroProfile = true" (adds ".stock"). Any mode; in a mechanics run, the member under test.
 #                       These keys may not be set through DPSSIM_EXTRA_CONF (the names could not show them).
 #
 # Healing runs: a profile with "Mode = Heal" (see SimProfile.h) runs the healing sim. Everything above applies, with
@@ -593,13 +599,13 @@ fi
 
 # --- hunter pet family, buff set, disabled spells (the names carry them, so never via DPSSIM_EXTRA_CONF) -------------
 EXTRA_KEYS_RE='^[[:space:]]*DpsSim\.(PetCreatureEntry|BuffSet|RaidBuffs|RaidDebuffs|RaidPullBuffs|RaidFlasks|'
-EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras)\b'
+EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras|HeroProfile)\b'
 if printf '%b' "${DPSSIM_EXTRA_CONF:-}" | grep -qiE "$EXTRA_KEYS_RE"; then
     die "DPSSIM_EXTRA_CONF sets DpsSim.PetCreatureEntry / BuffSet / Raid*Buffs / RaidFlasks / Standard*Buffs /" \
-        "DisableSpells / DummyImmuneAuras: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
+        "DisableSpells / DummyImmuneAuras / HeroProfile: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
         "DPSSIM_RAID_BUFFS / DPSSIM_RAID_DEBUFFS / DPSSIM_RAID_PULL_BUFFS / DPSSIM_RAID_FLASKS," \
         "DPSSIM_STANDARD_BUFFS / DPSSIM_STANDARD_DEBUFFS / DPSSIM_STANDARD_PULL_BUFFS, DPSSIM_DISABLE_SPELLS or" \
-        "DPSSIM_DUMMY_IMMUNE_AURAS" \
+        "DPSSIM_DUMMY_IMMUNE_AURAS / DPSSIM_HERO" \
         "instead, so the report file names carry the setting"
 fi
 PET_FAMILIES_TSV="$REPO_ROOT/modules/mod-dpssim/tools/pet_families.tsv"
@@ -716,6 +722,36 @@ if [[ -n "${DPSSIM_DUMMY_IMMUNE_AURAS:-}" ]]; then
     EXTRA_DPS_CONF+="DpsSim.DummyImmuneAuras = \"${DPSSIM_DUMMY_IMMUNE_AURAS}\""$'\n'
     # ".imm201665"
     EXTRA_NAME+=".imm$(printf '%s' "$DPSSIM_DUMMY_IMMUNE_AURAS" | tr -s ', ' '-' | sed -E 's/^-+|-+$//g')"
+fi
+
+# Classless Hero twin (HC10 WP-D): DPSSIM_HERO=1 runs the profile as a Hero with the profile's class as its profile
+# class; 0 forces the stock actor, and on a twin profile ("HeroProfile = true", whose name says Hero) adds ".stock" so
+# the reports do not pass for Hero runs.
+case "${DPSSIM_HERO:-}" in
+    "") ;;
+    1)
+        HERO_CLASS="$(profile_key Class)"
+        if ! [[ "$HERO_CLASS" =~ ^([1-9]|11)$ ]]; then
+            die "DPSSIM_HERO=1 needs a profile whose Class is a stock playable class (1-9 or 11), got '$HERO_CLASS'"
+        fi
+        EXTRA_DPS_CONF+="DpsSim.HeroProfile = 1"$'\n'
+        EXTRA_NAME+=".hero"
+        ;;
+    0)
+        EXTRA_DPS_CONF+="DpsSim.HeroProfile = 0"$'\n'
+        if [[ "$(profile_key HeroProfile | tr 'A-Z' 'a-z')" =~ ^(1|true)$ ]]; then EXTRA_NAME+=".stock"; fi
+        ;;
+    *) die "DPSSIM_HERO must be 0 or 1, got '$DPSSIM_HERO'" ;;
+esac
+
+# Every sim runs with the Classic settings. With Custom.Realm.Classless on, the random-bot creation at boot makes
+# Classless Heroes and writes their profiles to the playerbots DB, which the sim shares with the live Classic realm
+# (keyed by the scratch guids, which are live Classic characters' guids).
+if [[ -n "${DPSSIM_WORLD_EXTRA_CONF:-}" ]] \
+    && printf '%b\n' "$DPSSIM_WORLD_EXTRA_CONF" | grep -qiE '^[[:space:]]*Custom\.Realm\.Classless[[:space:]]*='; then
+    die "DPSSIM_WORLD_EXTRA_CONF may not set Custom.Realm.Classless: the sim shares Classic's playerbots DB, and" \
+        "Classless random-bot creation would write Hero profiles (playerbots_hero_profile) there. Hero twins run" \
+        "with the Classic settings (DPSSIM_HERO=1)."
 fi
 
 # --- discover the live stack's real network / image / volume / DB creds ------------------
