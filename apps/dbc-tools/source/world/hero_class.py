@@ -20,7 +20,7 @@ from lib.dsl.registry import override_skill_line_ability
 
 HERO = 10
 HERO_MASK = 1 << (HERO - 1)
-WARRIOR, PALADIN, MAGE = 1, 2, 8
+WARRIOR, PALADIN, ROGUE, MAGE = 1, 2, 4, 8
 # Ascension's Hero row has Flags 2 and Field01 0, the helper's defaults (and the Mage's, Priest's and Rogue's).
 new_chr_class(HERO, "Hero", "HERO", power_type=0, spell_class_set=16, pet_name_token="PET")
 
@@ -201,16 +201,18 @@ for _sla, _mask in _HERO_SKILL_LINE_ABILITIES.items():
     override_skill_line_ability(_sla, class_mask=_mask)
 
 # --- game tables (4B) ------------------------------------------------------------------------------------------------
-# Melee crit per Agility (dodge follows it) and base melee crit: the Warrior's. Spell crit per Intellect, base spell
-# crit, Spirit health regen and the out-of-combat health regen: the mean of the mana classes per level. Spirit mana
-# regen: the Mage's (every mana class has the same row). Combat rating scalar (21A): 1.0, melee haste 1.3 (the hybrid
-# value), armor penetration 1.1 (as for every class).
+# Melee crit per Agility (dodge follows it) and base melee crit: the Rogue's, for every Hero (HC11 ruling 89C; HC2 had
+# the Warrior's, which put Agility Heroes far above their stock class). Spell crit per Intellect, base spell crit,
+# Spirit health regen and the out-of-combat health regen: the mean of the mana classes per level. Spirit mana regen:
+# the Mage's (every mana class has the same row). Combat rating scalar (21A, kept by 91A): 1.0, melee haste 1.3 (the
+# hybrid value), armor penetration 1.1 (as for every class); the lambda sets every rating, so its "default" template
+# row is never read.
 MANA_CLASSES = (2, 3, 5, 7, 8, 9, 11)
 CR_HASTE_MELEE, CR_ARMOR_PENETRATION = 17, 24
 gt_class_rows(
     HERO,
-    template={"default": WARRIOR, "spell_crit": MANA_CLASSES, "spell_crit_base": MANA_CLASSES,
-              "regen_hp_per_spt": MANA_CLASSES, "oct_regen_hp": MANA_CLASSES, "regen_mp_per_spt": MAGE,
-              "oct_regen_mp": MAGE},
+    template={"default": WARRIOR, "melee_crit": ROGUE, "melee_crit_base": ROGUE, "spell_crit": MANA_CLASSES,
+              "spell_crit_base": MANA_CLASSES, "regen_hp_per_spt": MANA_CLASSES, "oct_regen_hp": MANA_CLASSES,
+              "regen_mp_per_spt": MAGE, "oct_regen_mp": MAGE},
     class_rating_scalar=lambda rating, _template: {CR_HASTE_MELEE: 1.3, CR_ARMOR_PENETRATION: 1.1}.get(rating, 1.0),
 )

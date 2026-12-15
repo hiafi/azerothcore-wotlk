@@ -145,7 +145,9 @@ namespace Hero
      * - STATS: the attack power chains (StatSystem.cpp) take the first true branch. Warrior and Hunter answer outside
      *   Cat, Bear and Dire Bear, so melee attack power uses the Warrior formula and ranged the Hunter's; in those
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
-     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp).
+     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). Rulings
+     *   79A and 90C (HC11) add the Hero's Agility to that Warrior melee formula (MeleeAttackPowerFromAgility, below)
+     *   instead of changing these answers.
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
      * - EQUIP_RELIC (HC8, ruling 15A): the relic type of each class whose abilities the Hero knows (its relic kit).
      * - EQUIP_SHIELDS (HC8): true for the shield classes; every Hero has the Shield skill from login (ruling 6A).
@@ -307,6 +309,17 @@ namespace Hero
     // (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS)) and every Hero's. Equip and unequip must get the same answer, and a
     // Hero's STATS answer changes with its form.
     bool GetsRangedWeaponAttackPower(Player const* player);
+
+    // Rulings 79A and 90C (HC11): a Hero's melee attack power outside Cat, Bear and Dire Bear is the Warrior chain plus
+    // its Agility, level * 3 + Str * 2 + Agi - 20. Player::UpdateAttackPowerAndDamage adds this to the Warrior branch,
+    // the one a Hero takes there (STATS above); stock Warriors, Paladins and Death Knights add 0. The same for every
+    // Hero: no talent tree or spec tab.
+    constexpr float MeleeAttackPowerFromAgility(bool hero, float agility)
+    {
+        return hero ? agility : 0.0f;
+    }
+
+    float MeleeAttackPowerFromAgility(Player const* player);
 
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and

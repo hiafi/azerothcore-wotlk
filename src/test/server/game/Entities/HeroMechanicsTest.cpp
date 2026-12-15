@@ -204,6 +204,18 @@ TEST(HeroMechanicsTest, AttackPowerChains)
     }
 }
 
+TEST(HeroMechanicsTest, MeleeAttackPowerAddsAgilityForAHeroOnly)
+{
+    // Rulings 79A and 90C: the Warrior chain plus Agility for a Hero, the stock chain (+0) for every other class.
+    static_assert(Hero::MeleeAttackPowerFromAgility(true, 130.0f) == 130.0f);
+    static_assert(Hero::MeleeAttackPowerFromAgility(false, 130.0f) == 0.0f);
+
+    // Level 60, Str 377, Agi 127 (the HC11 census Prot twin): 914 stock Warrior chain, 1,041 for a Hero.
+    float const warriorChain = 60 * 3.0f + 377 * 2.0f - 20.0f;
+    EXPECT_FLOAT_EQ(warriorChain + Hero::MeleeAttackPowerFromAgility(false, 127.0f), 914.0f);
+    EXPECT_FLOAT_EQ(warriorChain + Hero::MeleeAttackPowerFromAgility(true, 127.0f), 1041.0f);
+}
+
 TEST(HeroMechanicsTest, DruidStatsHoldsInEveryForm)
 {
     // Player::_ApplyItemBonuses adds and removes a weapon's feral attack power under this answer.

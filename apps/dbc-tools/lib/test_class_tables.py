@@ -15,6 +15,7 @@ Run directly:
 
 from __future__ import annotations
 
+import ast
 import re
 import struct
 import sys
@@ -545,6 +546,55 @@ class GtClassRowsTest(unittest.TestCase):
 LIVE_SLOT_10 = {store.short: [
     {"ID": gt_class_rows.row_id(store, 10, p), "Data": 0.5} for p in gt_class_rows.positions(store)
 ] for store in gt_class_rows.SERVER_STORES}
+
+
+def _hero_gt_declaration() -> str:
+    """The real `gt_class_rows(...)` call of source/world/hero_class.py, with the top-level assignments of the names
+    it uses, as a fixture source (the rest of the file needs the stock DBCs)."""
+    tree = ast.parse((TOOL_ROOT / "source" / "world" / "hero_class.py").read_text())
+    calls = [node for node in tree.body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+             and getattr(node.value.func, "id", None) == "gt_class_rows"]
+    assert len(calls) == 1, "hero_class.py must declare gt_class_rows once"
+    used = {n.id for n in ast.walk(calls[0]) if isinstance(n, ast.Name)}
+    assigns = [node for node in tree.body if isinstance(node, ast.Assign)
+               and {n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)} & used]
+    return "\n".join(ast.unparse(node) for node in assigns + calls) + "\n"
+
+
+class HeroGtTemplateTest(unittest.TestCase):
+    """The Hero's gt template (source/world/hero_class.py) over the fixture rows: HC11 ruling 89C puts the Rogue's
+    melee crit rows in class 10's slot; spell crit, regen and the rating scalar stay as HC2 built them."""
+
+    MANA_CLASSES = (2, 3, 5, 7, 8, 9, 11)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dsl = _load(_hero_gt_declaration())
+        cls.mana_mean = _load(f"gt_class_rows(10, template={cls.MANA_CLASSES})\n")
+
+    def _rows(self, dsl: dict, short: str) -> dict[int, float]:
+        return {r["ID"]: r["Data"] for r in dsl[gt_class_rows.STORES_BY_SHORT[short].registry_key]}
+
+    def _class_rows(self, short: str, class_id: int) -> dict[int, float]:
+        store = gt_class_rows.STORES_BY_SHORT[short]
+        return {gt_class_rows.row_id(store, 10, p): GT[short][gt_class_rows.row_id(store, class_id, p)]
+                for p in gt_class_rows.positions(store)}
+
+    def test_melee_crit_and_its_base_are_the_rogues(self):
+        self.assertEqual(self._rows(self.dsl, "melee_crit"), self._class_rows("melee_crit", 4))
+        self.assertEqual(self._rows(self.dsl, "melee_crit_base"), self._class_rows("melee_crit_base", 4))
+
+    def test_spell_crit_and_regen_stay_the_mana_class_mean_and_the_mages(self):
+        for short in ("spell_crit", "spell_crit_base", "regen_hp_per_spt", "oct_regen_hp"):
+            self.assertEqual(self._rows(self.dsl, short), self._rows(self.mana_mean, short), short)
+        for short in ("regen_mp_per_spt", "oct_regen_mp"):
+            self.assertEqual(self._rows(self.dsl, short), self._class_rows(short, 8), short)
+
+    def test_the_rating_scalar_is_one_with_melee_haste_1_3_and_armor_penetration_1_1(self):
+        store = gt_class_rows.STORES_BY_SHORT["class_rating_scalar"]
+        expected = {gt_class_rows.row_id(store, 10, rating): {17: 1.3, 24: 1.1}.get(rating, 1.0)
+                    for rating in gt_class_rows.positions(store)}
+        self.assertEqual(self._rows(self.dsl, "class_rating_scalar"), expected)
 
 
 class DryRunTest(unittest.TestCase):

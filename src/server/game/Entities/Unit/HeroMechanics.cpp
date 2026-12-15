@@ -120,6 +120,11 @@ namespace Hero
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 
+    float MeleeAttackPowerFromAgility(Player const* player)
+    {
+        return MeleeAttackPowerFromAgility(IsHero(player), player->GetStat(STAT_AGILITY));
+    }
+
     bool IsTankNow(Player const* hero)
     {
         for (uint32 spellId : TANK_AURAS)
