@@ -1,10 +1,11 @@
-"""Tests for lib/hero_class_stats.py (Classless Hero HC2: class 10 creation rows)."""
+"""Tests for lib/hero_class_stats.py (Classless Hero HC2 creation rows, HC11 rulings 86B and 88A)."""
 
 import unittest
 
 from lib import hero_class_stats as hcs
 
-# The live level 60 and 80 rows of the nine averaged classes (player_class_stats, 2026-12-11).
+# The live level 60 and 80 rows of the nine averaged classes (player_class_stats, 2026-12-11): BaseHP, BaseMana,
+# Str, Agi, Sta, Int, Spi.
 LIVE = {
     60: {1: (1689, 0, 120, 80, 110, 30, 45), 2: (1381, 1512, 105, 65, 100, 70, 75),
          3: (1467, 1720, 55, 125, 90, 65, 70),
@@ -38,28 +39,56 @@ class StatRowsTest(unittest.TestCase):
         self.assertEqual(hcs.mana_from_intellect(12), 12)
         self.assertEqual(hcs.mana_from_intellect(125), 20 + 105 * 15)
 
-    def test_level_60_is_the_ruled_blend(self):
+    def test_level_60_is_the_ruled_template(self):
+        # 86B: best-of Str/Agi/Int/Spi (Warrior, Rogue, Mage, Priest), averaged Stamina; 20A: a Warrior's naked HP;
+        # 88A: the five-caster mean of BaseMana ((1213 + 1373 + 1376 + 1244 + 1520) / 5 = 1345.2).
         row = hcs.hero_rows(_rows(LIVE))[59]
         self.assertEqual(row["Level"], 60)
-        self.assertEqual([row[s] for s in hcs.STATS], [69, 71, 78, 83, 90])
-        self.assertEqual((row["BaseHP"], row["BaseMana"]), (2009, 1843))
+        self.assertEqual([row[s] for s in hcs.STATS], [120, 130, 78, 125, 125])
+        self.assertEqual((row["BaseHP"], row["BaseMana"]), (2009, 1345))
 
-    def test_level_80_follows_the_formula(self):
-        # The handoff's example said BaseMana 3,928 at 80; the ruled formula gives 4,228 (Mage 3,268 + 2,435 for
-        # 181 Intellect - 1,475 for the Hero's 117).
+    def test_level_80_is_the_ruled_template(self):
+        # BaseMana (3268 + 3856 + 3863 + 3496 + 4396) / 5 = 3775.8.
         row = hcs.hero_rows(_rows(LIVE))[79]
-        self.assertEqual([row[s] for s in hcs.STATS], [95, 99, 109, 117, 128])
-        self.assertEqual((row["BaseHP"], row["BaseMana"]), (8621, 4228))
+        self.assertEqual([row[s] for s in hcs.STATS], [174, 189, 109, 181, 181])
+        self.assertEqual((row["BaseHP"], row["BaseMana"]), (8621, 3776))
 
-    def test_totals_equal_a_warrior_and_a_mage(self):
+    def test_naked_health_equals_a_warrior(self):
         rows = _rows(LIVE)
         for row in hcs.hero_rows(rows):
-            level = row["Level"]
-            warrior, mage = rows[(1, level)], rows[(8, level)]
+            warrior = rows[(1, row["Level"])]
             self.assertEqual(row["BaseHP"] + hcs.health_from_stamina(row["Stamina"]),
                              warrior["BaseHP"] + hcs.health_from_stamina(warrior["Stamina"]))
-            self.assertEqual(row["BaseMana"] + hcs.mana_from_intellect(row["Intellect"]),
-                             mage["BaseMana"] + hcs.mana_from_intellect(mage["Intellect"]))
+
+    def test_base_mana_is_the_five_caster_mean(self):
+        rows = _rows(LIVE)
+        for row in hcs.hero_rows(rows):
+            mana = [rows[(c, row["Level"])]["BaseMana"] for c in (8, 9, 5, 11, 7)]
+            self.assertEqual(row["BaseMana"], hcs.round_half_up(sum(mana) / 5))
+        # Rounded to the nearest (a fifth never lands on a half); the non-casters, the Death Knight and the Hero's own
+        # rows do not count.
+        rows = _rows(LIVE)
+        for level in range(1, hcs.MAX_LEVEL + 1):
+            for class_id in (1, 2, 3, 4, 6, 10):
+                rows[(class_id, level)] = {**rows.get((class_id, level), rows[(1, level)]), "BaseMana": 9999}
+            for class_id, mana in zip((8, 9, 5, 11, 7), (100, 100, 100, 100, 102 + level % 2)):
+                rows[(class_id, level)]["BaseMana"] = mana
+        out = hcs.hero_rows(rows)
+        self.assertEqual(out[0]["BaseMana"], 101)  # level 1: 503 / 5 = 100.6
+        self.assertEqual(out[1]["BaseMana"], 100)  # level 2: 502 / 5 = 100.4
+
+    def test_best_of_takes_each_stat_max_and_ignores_the_death_knight_and_the_hero(self):
+        rows = _rows(LIVE)
+        best = {"Strength": (3, 201), "Agility": (9, 202), "Intellect": (2, 203), "Spirit": (11, 204)}
+        for level in range(1, hcs.MAX_LEVEL + 1):
+            for stat, (class_id, value) in best.items():
+                rows[(class_id, level)][stat] = value
+            for class_id in (6, 10):  # higher than anything, but not a source class
+                rows[(class_id, level)] = dict.fromkeys(("BaseHP", "BaseMana", *hcs.STATS), 9999)
+        stamina = [row["Stamina"] for row in hcs.hero_rows(_rows(LIVE))]
+        for row in hcs.hero_rows(rows):
+            self.assertEqual([row[s] for s in hcs.BEST_OF_STATS], [201, 202, 203, 204])
+            self.assertEqual(row["Stamina"], stamina[row["Level"] - 1])  # still the nine-class mean
 
     def test_every_level_once_and_the_death_knight_ignored(self):
         rows = _rows(LIVE)
@@ -67,7 +96,7 @@ class StatRowsTest(unittest.TestCase):
         out = hcs.hero_rows(rows)
         self.assertEqual([r["Level"] for r in out], list(range(1, 81)))
         self.assertEqual({r["Class"] for r in out}, {10})
-        self.assertEqual(out[59]["Strength"], 69)
+        self.assertEqual(out[59]["Strength"], 120)
 
     def test_a_missing_source_row_names_it(self):
         rows = _rows(LIVE)
@@ -118,8 +147,18 @@ class CreationRowsTest(unittest.TestCase):
                                    [{"race": 1, "class": 10, "button": 0, "action": 6603, "type": 0}])
         for table in ("playercreateinfo", "playercreateinfo_action", "player_class_stats"):
             self.assertLess(sql.index(f"DELETE FROM `{table}`"), sql.index(f"INSERT INTO `{table}`"))
-        self.assertIn("(10, 60, 2009, 1843, 69, 71, 78, 83, 90)", sql)
+        self.assertIn("(10, 60, 2009, 1345, 120, 130, 78, 125, 125)", sql)
         self.assertNotIn(";;", sql)
+
+    def test_the_stats_migration_has_only_the_stats_rows(self):
+        sql = hcs.render_stats_migration(hcs.hero_rows(_rows(LIVE)))
+        self.assertLess(sql.index("DELETE FROM `player_class_stats` WHERE `Class` = 10;"),
+                        sql.index("INSERT INTO `player_class_stats`"))
+        self.assertNotIn("`playercreateinfo", sql)
+        self.assertIn("86B", sql)
+        self.assertIn("88A", sql)
+        self.assertIn("(10, 80, 8621, 3776, 174, 189, 109, 181, 181)", sql)
+        self.assertTrue(sql.endswith(");\n"))
 
 
 if __name__ == "__main__":
