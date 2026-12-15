@@ -827,6 +827,12 @@ reservations:
     # 202900 Sim Damage Pulse, 202901 Sim Pin Hit, 202902-202909 spare.
     spell: {start: 202900, end: 202909}
 
+  # Classless Hero HC12 stat focus auras (source/world/hero_focus.py; HeroMechanics.h HeroFocusSpells): 222200 Strength,
+  # 222201 Agility, 222202 Intellect, 222203 Spirit, 222204 Hybrid, 222205-222209 spare. Checked free 2026-12-15: live
+  # spell_dbc tops out at 221987, no declaration or reservation at or above 222200.
+  hero_focus:
+    spell: {start: 222200, end: 222209}
+
   # mod-boss-mechanics (source/npcs/boss_mechanics.py, stage M1): Weakened 205000, resolve spells 205001-205007 (one per
   # school), the drills' Baited and Marked stand-ins 205008 and 205009 (stage M4), the M5 descriptor stand-ins
   # 205010-205023 (casts, dispellable debuffs, deadline pair, buffs, Aiming), Taunt Swap (drill) 205024 (Blackrock
@@ -1362,7 +1368,8 @@ reservations:
   # waves, Oven Heat, Flame Spit, Breath, Devour, Belch) 221600-221699, Tuten'kash 221700-221759, Mordresh
   # 221760-221819, Glutton 221820-221879, Ragglesnout 221880-221899 (light slot), Amnennar 221900-221979, The Long Cold
   # 221980-222079, shared (S0 and KT helpers and copies) 222080-222129, instance and quests (Q) 222130-222159, spare
-  # 222160-222199; 222200 on stays free. Creatures: Patron 301970, Flamecaller 301971, Captain 301972, The Chef 301973,
+  # 222160-222199; 222200-222209 are the Hero focus auras (hero_focus), 222210 on stays free.
+  # Creatures: Patron 301970, Flamecaller 301971, Captain 301972, The Chef 301973,
   # idol oven and mouth triggers 301974-301975; strand anchor and Tuten'kash's stalker 301976-301978; Faithful Skeleton
   # 301979, Flaming Skeleton 301980, cluster stalker 301981; the five corpses 301982-301986, Bile stalker 301987;
   # Ragglesnout's burst stalker 301988; Amnennar's storm 301989, Death and Decay stalker 301991 (301990, once the
