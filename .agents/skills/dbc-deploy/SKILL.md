@@ -15,6 +15,20 @@ this skill is the deploy mechanics, not the data-authoring rules (classmask scop
 
 Per `AGENTS.md`, only run this when explicitly asked.
 
+**Two realms.** Classic (realm 1, `ac-worldserver`) and Classless (realm 2, `ac-worldserver-classless`, Classless
+Hero HC9) share `acore_auth`, `acore_world` and the worldserver image; each has its own characters and playerbots
+databases. So one generate, one world import, then the Classless characters import, and both worldservers restart.
+Realm 2's services sit in the compose profile `classless`, so the compose commands below go through `$DC`. Set the
+lists once per run; they pick up the second realm only while its services exist:
+
+```bash
+DC="docker compose --profile classless"
+WORLDS="ac-worldserver"; IMPORTS="ac-db-import"
+if $DC config --services | grep -qx ac-worldserver-classless; then
+    WORLDS="$WORLDS ac-worldserver-classless"; IMPORTS="$IMPORTS ac-db-import-classless"
+fi
+```
+
 ## Step 1 — Generate
 
 ```bash
@@ -86,14 +100,20 @@ effect on a plain run — **no image rebuild needed for this step even when Step
 worldserver for unrelated C++ changes**:
 
 ```bash
-docker compose up ac-db-import
+for i in $IMPORTS; do $DC up --no-deps $i || break; done
 ```
 
-This is a one-shot container — it exits when done. Confirm it actually applied the file (not just
-that the container exited 0):
+Each is a one-shot container that exits when done; they run one after the other, in that order:
+
+- `ac-db-import` applies auth, world and the Classic characters DB.
+- `ac-db-import-classless` applies only `pending_db_characters` / `updates/db_characters` to
+  `acore_characters_classless` (`AC_UPDATES_ENABLE_DATABASES` is characters only), so world and auth are never imported
+  twice. A deploy with no characters SQL still runs it; it then reports nothing to apply.
+
+Confirm each actually applied its files (not just that the container exited 0):
 
 ```bash
-docker compose logs ac-db-import --since 5m | grep -iE "rev_|error|fail"
+for i in $IMPORTS; do echo "== $i"; $DC logs $i --since 5m | grep -iE "rev_|error|fail"; done
 ```
 
 If it fails with something like `Duplicate column`/`Table already exists` on a file that should be
@@ -111,11 +131,16 @@ If Step 2 was data-only (no rebuild), the existing image is fine — just restar
 re-reads the DB overlay it loads at boot:
 
 ```bash
-docker compose stop ac-worldserver
-docker compose up -d ac-worldserver
-timeout 120 bash -c 'until docker logs ac-worldserver 2>&1 | grep -q "ready\.\.\."; do sleep 2; done'
-docker logs ac-worldserver --since 5m 2>&1 | grep -iE "did not match dbc effect data|error|warn"
+$DC stop $WORLDS
+$DC up -d $WORLDS
+for c in $WORLDS; do
+    timeout 180 bash -c "until docker logs $c 2>&1 | grep -q 'ready\.\.\.'; do sleep 2; done" && echo "$c ready"
+    docker logs $c --since 5m 2>&1 | grep -iE "did not match dbc effect data|error|warn"
+done
 ```
+
+Both realms load the world DB overlay at boot, so both restart even for a world-only change. Then check that each
+stays up: RestartCount unchanged 1-2 minutes later (`docker inspect -f '{{.RestartCount}}' <container>`).
 
 ## Step 5 — Client patch (only if this changed something the client renders)
 
@@ -165,6 +190,6 @@ back to stock too. Then refresh the manifest as in Step 5. Skip when no `gt_clas
 
 State plainly, in order: what `generate.py` produced (or "nothing changed"), whether the Class Advancement
 data is current (Step 1b), whether a rebuild ran
-and its result, whether the migration applied cleanly, the restart/boot result, and whether the
+and its result, whether each import applied cleanly, each realm's restart/boot result, and whether the
 client patch step ran (and patch-Y, Step 5b, when `class-rows.tsv` exists). If any step was skipped, say which and
 why (e.g. "no rebuild — this was data-only").

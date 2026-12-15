@@ -226,8 +226,9 @@ define (stock entries included), and when an entry names a spell that doesn't ex
 
 ## Deploying a change
 
-Pure data (no C++): `generate.py` → `docker compose up ac-db-import` → restart `ac-worldserver`
-(no image rebuild) → see `docs/bugs-and-fixes.md`'s `manifest_gen.py` entry and the `dbc-deploy`
+Pure data (no C++): `generate.py` → `ac-db-import`, then `ac-db-import-classless` once realm 2 exists → restart
+both worldservers, `ac-worldserver` and `ac-worldserver-classless` (no image rebuild; the `dbc-deploy` skill has the
+commands) → see `docs/bugs-and-fixes.md`'s `manifest_gen.py` entry and the `dbc-deploy`
 skill's Step 5 before trying to force an immediate client-patch refresh by hand — the obvious
 `python3 apps/patch-service/manifest_gen.py` invocation silently operates on the wrong directory and
 writes nothing useful; it has to run inside the `patch-manifest-gen` container.
