@@ -16,9 +16,11 @@
  */
 
 #include "SimBot.h"
+#include "AiFactory.h"
 #include "Creature.h"
 #include "HeroAbilities.h"
 #include "HeroMechanics.h"
+#include "HeroProfileRules.h"
 #include "Log.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
@@ -194,6 +196,14 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
         std::vector<std::vector<uint32>> const parsed =
             PlayerbotAIConfig::ParseTempTalentsOrder(PlayerbotAI::BotClass(bot), playerbotTalents);
         PlayerbotFactory::InitTalentsByParsedSpecLink(bot, parsed, false);
+    }
+
+    // A Hero twin's stat focus (Classless Hero HC12): the one a Hero bot of its profile class and spec picks (ruling
+    // 109A), after the talents set the spec tab. Memory only: the sim must never write the characters DB.
+    if (hero)
+    {
+        uint8 const specTab = AiFactory::GetPlayerSpecTab(bot);
+        Hero::SetFocus(bot, ai::hero_profile::ProfileFocus(PlayerbotAI::BotClass(bot), specTab), false);
     }
 
     // Re-teach after spending talents, same order PlayerbotFactory::Randomize() uses for a real
