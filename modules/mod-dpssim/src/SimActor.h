@@ -121,10 +121,11 @@ public:
 
     // Equips the gear Create() could not: Dual Wield is learned later, by SimBot::Create(), so a second one-hand
     // weapon is refused at first (EQUIP_ERR_ITEM_CANT_BE_EQUIPPED, or EQUIP_ERR_CANT_DUAL_WIELD for an off-hand-only
-    // weapon) for a class that learns the skill from a trainer (shaman, hunter, warrior); those are the only refusals
-    // deferred. SimBot::Create() calls this once its spells are taught, with the same Player. The items go in the order
-    // the profile listed them; one refused again is logged as an error, as on the first pass. Nothing deferred (every
-    // class whose gear fits at creation): a no-op.
+    // weapon) for a class that learns the skill from a trainer (shaman, hunter, warrior). A Hero also defers a second
+    // two-hander refused for a missing Titan's Grip and a relic refused until the kit teaches its class line; those
+    // are the only refusals deferred. SimBot::Create() calls this once its spells, kit and talents are taught, with
+    // the same Player. The items go in the order the profile listed them; one refused again is logged as an error, as
+    // on the first pass. Nothing deferred (every class whose gear fits at creation): a no-op.
     static void EquipDeferredGear(Player* player);
 
     // The actor's power stats as the fight sees them: Create()'s "SimActor sheet" line is taken before talents, forms,

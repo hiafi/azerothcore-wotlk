@@ -40,29 +40,46 @@ namespace
     std::atomic<uint32> s_nextSimGuidOffset{0};
     std::atomic<uint32> s_saveAttempts{0};
 
-    // Gear refused for lack of Dual Wield at Create() time, per actor (low guid), in the order the profile listed it.
-    // SimBot::Create() hands it back through SimActor::EquipDeferredGear() once the class spells are taught. A run
-    // builds one actor at a time on the map thread; the entry is erased when it is retried (or with the actor).
+    // Gear refused at Create() time that may fit once SimBot::Create() has taught the spells, kit and talents, per
+    // actor (low guid), in the order the profile listed it. SimBot::Create() hands it back through
+    // SimActor::EquipDeferredGear(). A run builds one actor at a time on the map thread; the entry is erased when it
+    // is retried (or with the actor).
     std::map<ObjectGuid::LowType, std::vector<uint32>> s_deferredGear;
 
     // Dual Wield (spell 674, learned from the trainer by a shaman, hunter or warrior) is the spell whose passive effect
     // sets Unit::CanDualWield()
     constexpr uint32 SPELL_DUAL_WIELD = 674;
 
-    // True for the refusal a missing Dual Wield produces, which Create() defers instead of reporting. Player::
-    // CanEquipItem() has two forms of it: an off-hand-only weapon (INVTYPE_WEAPONOFFHAND) is refused with
-    // EQUIP_ERR_CANT_DUAL_WIELD, but a one-hand weapon (INVTYPE_WEAPON) gets no off-hand slot offered at all while
-    // !CanDualWield() (Player::FindEquipSlot()), so with the main hand filled there is no slot and the refusal is
-    // EQUIP_ERR_ITEM_CANT_BE_EQUIPPED. Any other refusal (wrong class, level, a slot taken) stays an error.
-    bool IsMissingDualWield(Player const* player, ItemTemplate const* proto, InventoryResult result)
+    // True for a refusal that may clear after the spells, kit and talents, which Create() defers instead of
+    // reporting:
+    // - A missing Dual Wield (any actor). Player::CanEquipItem() has two forms of it: an off-hand-only weapon
+    //   (INVTYPE_WEAPONOFFHAND) is refused with EQUIP_ERR_CANT_DUAL_WIELD, but a one-hand weapon (INVTYPE_WEAPON) gets
+    //   no off-hand slot offered at all while !CanDualWield() (Player::FindEquipSlot()), so with the main hand filled
+    //   there is no slot and the refusal is EQUIP_ERR_ITEM_CANT_BE_EQUIPPED.
+    // - A Hero only (HC10 A1): a Hero has Dual Wield before the gear (28A), so a second two-hander refused for a
+    //   missing Titan's Grip (a talent, taught later) is not caught above; and a class relic is refused until the
+    //   Hero holds that class's Hero skill line (CLASS_CONTEXT_EQUIP_RELIC, HC8), which comes with the kit. Both are
+    //   Hero-gated so a stock actor's first pass is unchanged.
+    // Any other refusal (wrong class, level, a slot taken) stays an error.
+    bool MayFitAfterSpells(Player const* player, ItemTemplate const* proto, InventoryResult result)
     {
-        if (player->CanDualWield())
+        if (!player->CanDualWield())
+        {
+            if (result == EQUIP_ERR_CANT_DUAL_WIELD)
+                return true;
+
+            if (result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON)
+                return true;
+        }
+
+        if (result == EQUIP_ERR_OK || !Hero::IsHero(player))
             return false;
 
-        if (result == EQUIP_ERR_CANT_DUAL_WIELD)
+        if (result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->InventoryType == INVTYPE_2HWEAPON
+            && !player->CanTitanGrip())
             return true;
 
-        return result == EQUIP_ERR_ITEM_CANT_BE_EQUIPPED && proto->Class == ITEM_CLASS_WEAPON;
+        return proto->InventoryType == INVTYPE_RELIC;
     }
 }
 
@@ -103,8 +120,9 @@ void SimActor::EquipDeferredGear(Player* player)
         if (result != EQUIP_ERR_OK)
         {
             LOG_ERROR("server.dpssim",
-                "mod-dpssim: SimActor::EquipDeferredGear() - could not equip item {} even after the class spells were "
-                "taught (InventoryResult {}; or its slot is already filled by an earlier item in GearItemIds).",
+                "mod-dpssim: SimActor::EquipDeferredGear() - could not equip item {} even after the class spells, kit "
+                "and talents were taught (InventoryResult {}; or its slot is already filled by an earlier item in "
+                "GearItemIds). The actor runs without it.",
                 itemId, uint32(result));
             continue;
         }
@@ -128,8 +146,8 @@ SimActor::~SimActor()
     {
         for (uint32 const itemId : leftover->second)
             LOG_ERROR("server.dpssim",
-                "mod-dpssim: SimActor - could not equip item {}: Dual Wield is not learned and SimBot::Create() did "
-                "not run to teach it.", itemId);
+                "mod-dpssim: SimActor - could not equip item {}: it needs a spell, kit or talent (Dual Wield, "
+                "Titan's Grip, a Hero class line) and SimBot::Create() did not run to teach it.", itemId);
 
         s_deferredGear.erase(leftover);
     }
@@ -280,11 +298,12 @@ bool SimActor::Create(Config const& config)
         // Equip explicitly rather than StoreNewItemInBestSlots(): that call drops an unequippable item into
         // the bags and still returns true, which once left a Ret profile swinging unarmed with no error.
         // Dual Wield and Titan's Grip are learned later (SimBot::Create()), so a second weapon only fits
-        // here for a class that starts with Dual Wield (rogue, death knight); for the others it is deferred
+        // here for a class that starts with Dual Wield (rogue, death knight, a Hero); for the others it is deferred
         // (EquipDeferredGear() tries it again after the spells are taught) and only a second refusal is logged.
+        // A Hero also defers a second two-hander (Titan's Grip) and a relic (its class line comes with the kit).
         uint16 dest = 0;
         InventoryResult const result = _player->CanEquipNewItem(NULL_SLOT, dest, itemId, false);
-        if (IsMissingDualWield(_player, proto, result))
+        if (MayFitAfterSpells(_player, proto, result))
         {
             s_deferredGear[_guidLow].push_back(itemId);
             continue;

@@ -208,7 +208,8 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
     }
 
     // Gear the actor could not wear before its spells were taught (an off-hand weapon needs Dual Wield, which a
-    // shaman, hunter or warrior learns from the trainer): equip it now
+    // shaman, hunter or warrior learns from the trainer; a Hero's second two-hander needs Titan's Grip and its relic
+    // the kit's class line): equip it now
     SimActor::EquipDeferredGear(bot);
 
     // The premade glyphs a live random bot gets (PlayerbotFactory::InitGlyphs(), after its talents, since the set is
