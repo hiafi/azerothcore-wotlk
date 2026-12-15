@@ -4,9 +4,10 @@ skill_race_class_info, override_skill_race_class_info, char_start_outfit, gt_cla
 rows and the stock-file checks), lib/gt_class_rows.py (the game table class slots and the patch-Y half) and the dbcfmt
 layouts.
 
-Everything declares a FIXTURE class 10 in test source only; the real data/DSL declares none (`test_the_real_source_
-declares_no_class`), so a real generate run changes nothing. The tests that need the stock files (var/extractors/dbc/,
-copied from the worldserver's DBC directory) are skipped when they are missing; the rest run on fixture rows.
+Most tests declare a FIXTURE class 10 in test source only. `HeroGtTemplateTest` loads the real Hero declaration
+(`source/world/hero_class.py`, Classless Hero HC11 ruling 89C) and checks its game table rows. The tests that need
+the stock files (var/extractors/dbc/, copied from the worldserver's DBC directory) are skipped when they are
+missing; the rest run on fixture rows.
 
 Run directly:
 
