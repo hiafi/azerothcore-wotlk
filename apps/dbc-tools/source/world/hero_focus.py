@@ -119,8 +119,8 @@ _focus(
     222204, 'Hybrid Focus', _ICON_HYBRID,
     [_aura(AuraType.DUMMY, HYBRID_AP_TO_SP_PCT), _aura(AuraType.DUMMY, HYBRID_SP_TO_AP_PCT)],
     'Melee attack power: 2 per level, plus 1 per Strength and 1 per Agility, minus 20. $s1% of your attack power '
-    'becomes spell power for damage and healing, and $s2% of your spell power becomes attack power; each counts the '
-    'other before its own conversion. Melee critical strike and dodge from Agility follow the Shaman\'s rates.'
+    'becomes spell power for damage and healing, and $s2% of your spell power becomes melee attack power; each counts '
+    'the other before its own conversion. Melee critical strike and dodge from Agility follow the Shaman\'s rates.'
     + _FORMS,
     'ruling 105B and clarification 2 = A. Effect 1 (50) is the attack power to spell power percent, effect 2 (50) the '
     'spell power to attack power percent; the server reads both amounts from the aura.',
