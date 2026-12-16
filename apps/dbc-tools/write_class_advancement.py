@@ -20,14 +20,16 @@ Inputs, all read-only and the same view `generate.py` builds (the source tree wi
 - `spell_ranks` (replayed, minus `unrank_spells()`): a chain's highest rank is the one listed, and a stock rank that a
   single-rank survivor replaced (`lib/superseded_ranks.py`) is dropped.
 
-Output: `CLASS_ADVANCEMENT_ORDER` (the ten class file tokens) and `CLASS_ADVANCEMENT[token]` = `{ classId, tabs,
-abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. Per class:
+Output: `CLASS_ADVANCEMENT_ORDER` (the ten class file tokens), `CLASS_ADVANCEMENT_CATEGORIES` and
+`CLASS_ADVANCEMENT_PACKAGES` (H3, below) and `CLASS_ADVANCEMENT[token]` = `{ classId, tabs, abilities }`; the field
+contract is in the PLAN (section 4) and the U1 handoff. Per class:
 
 - `tabs`: three, in TalentTab `OrderIndex` order: `{ id, name, art, skillLine, icon, talents }` (`icon` = the tab's
   SpellIcon texture path, `TAB_ICON_PATHS`), talents sorted by row, then
   column, `{ id, row, col, ranks, req?, reqRank? }`. `skillLine` is the spec's SkillLine (no DBC field links the two,
   so `SPEC_SKILL_LINES` below is the hand table; each id is checked against SkillLine.dbc).
-- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, requires?, passive? }`. `how` is
+- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, requires?,
+  passive?, category, cost, package?, replacedBy? }`. `how` is
   "trainer" (lowest ReqLevel on an in-use class trainer), "start" (a class skill line row learned on its own,
   `AcquireMethod` 1 or 2; `level` = ceil(MinSkillLineRank / 5) for method 1, class skills being 5 per level, and 1 for
   method 2) or "talent" (an active spell a talent rank teaches or is; `talent` = the Talent id, no level). `section`
@@ -40,6 +42,15 @@ abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. 
   (the faction spells); a client hides the entry when `bit.band(races, 2^(raceId - 1)) == 0`. `requires` (only when
   set) is the ability of the class the trainer wants known first (Greater Blessing of Kings needs Blessing of Kings);
   the Hero's selector enforces it.
+- Class Advancement UI H3 (ability points, `.agents/plans/classless-ui/classless-ui.H3-DESIGN.md`): `category` (0 Core,
+  1 Buff, 2 Utility, 3 Cooldown, 4 Defensive, 5 Mobility, 6 Flavor, 7 Free), `cost` (points of the purchase: ability
+  points, flavor points for Flavor, 0 for Free) and `package` (only when set) come from the hand-maintained
+  `lib/hero_ability_points_data.py` through `lib/hero_abilities.Economy`. `CLASS_ADVANCEMENT_CATEGORIES[n]` is the
+  category name, `CLASS_ADVANCEMENT_PACKAGES[id]` = `{ name, category, cost, class, members }` (class = file token;
+  `members` = the spell ids of the package's `hero_ability` rows, by level, talents last, then id: `package_members`,
+  so Runeforging 53428, which has no ability line, is listed). `replacedBy` (only when set, 147A) is the talent of the
+  talent ability that takes the ability away (Legion's Call: Inferno, Ritual of Doom). Caps and the point formula are
+  server values sent over the protocol, not data.
 
 The file is deterministic (LF, integers only): a rerun with unchanged data writes nothing.
 `lib/test_class_advancement.py` checks the table.
@@ -47,10 +58,13 @@ The file is deterministic (LF, integers only): a rerun with unchanged data write
 Classless Hero HC6 (decision 50A): the same table also writes the Hero's ability list, with `lib/hero_abilities.py`:
 
 - `source/world/hero_abilities.json` (`--hero-json`), the rows `source/world/hero_abilities.py` declares as Hero-only
-  `SkillLineAbility` rows (generate.py then writes the overlay and patch-Z);
-- `data/sql/updates/pending_db_world/rev_classless_hero_abilities.sql` (`--hero-sql`), the world table `hero_ability`
-  the server validates a learn against. After that file has shipped, give the next change a new name with `--hero-sql`
-  (an applied update is never edited).
+  `SkillLineAbility` rows (generate.py then writes the overlay and patch-Z), plus a line row for each hidden spell two
+  talent abilities share (150A, `hero_abilities.line_rows`);
+- `data/sql/updates/pending_db_world/rev_classless_hero_ability_points.sql` (`--hero-sql`), the world table
+  `hero_ability` the server validates a learn against, with the H3 economy columns (category, cost, package, talent).
+  It drops and recreates the table, so it supersedes the applied HC6 file `rev_classless_hero_abilities.sql` (left
+  as it shipped). After this file has shipped, give the next change a new name and make it the `HERO_SQL_PATH`
+  default (an applied update is never edited).
 
 Run order after a class, talent or trainer change: this script, then generate.py (the JSON feeds it).
 
@@ -65,6 +79,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -83,7 +98,8 @@ CACHE_DIR = REPO_ROOT / "var" / "dbc-tools-cache"
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "ClassAdvancementData.lua"
 # Classless Hero HC6 (decision 50A): the same table, as the server's ability list and the Hero's spellbook rows.
 HERO_JSON_PATH = SOURCE_DIR / "world" / "hero_abilities.json"
-HERO_SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_hero_abilities.sql"
+# H3: a new file (the HC6 rev_classless_hero_abilities.sql has shipped); it drops and recreates the table.
+HERO_SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_hero_ability_points.sql"
 
 RETIRED_TAB_ID = 60800
 
@@ -328,6 +344,41 @@ def _effects(row: dict) -> list[tuple[int, int, int]]:
     ]
 
 
+MAX_LEARN_DEPTH = 4  # HeroAbilities.cpp MAX_LEARN_DEPTH: Metamorphosis 59672 -> 59673 -> Immolation Aura 50589
+
+
+def learned_leaves(spells: Mapping[int, dict], spell: int, depth: int = 0) -> list[int]:
+    """What the LEARN_SPELL effects of `spell` teach, as `HeroAbilities.cpp` `CollectTaught` reads them: a taught spell
+    that teaches nothing itself, through nested learn spells at most MAX_LEARN_DEPTH deep, once each in order. A spell
+    missing from `spells` is skipped."""
+    leaves: list[int] = []
+    row = spells.get(spell)
+    for kind, _aura, trigger in _effects(row) if row else ():
+        taught = spells.get(trigger)
+        if kind != SPELL_EFFECT_LEARN_SPELL or taught is None:
+            continue
+        if any(k == SPELL_EFFECT_LEARN_SPELL for k, _a, _t in _effects(taught)):
+            nested = learned_leaves(spells, trigger, depth + 1) if depth < MAX_LEARN_DEPTH else []
+            leaves += [leaf for leaf in nested if leaf not in leaves]
+        elif trigger not in leaves:
+            leaves.append(trigger)
+    return leaves
+
+
+def talent_teaches(spells: Mapping[int, dict], rank_spell: int) -> list[int]:
+    """What buying a talent ability whose first rank is `rank_spell` teaches (`HeroAbilities.cpp` `TalentSpells`, its
+    row aside): the leaves of a LEARN_SPELL rank (hidden siblings included), else the rank spell itself."""
+    return learned_leaves(spells, rank_spell) or ([rank_spell] if rank_spell in spells else [])
+
+
+def talent_spells(inp: Inputs, talent_ids: Iterable[int]) -> dict[int, list[int]]:
+    """`talent_teaches` of each talent's first rank (the server reads `RankID[0]`), by talent id."""
+    return {
+        talent_id: talent_teaches(inp.spells, int(inp.talents[talent_id].get("SpellRank_1", 0)))
+        for talent_id in talent_ids if talent_id in inp.talents
+    }
+
+
 def is_passive(row: dict) -> bool:
     return bool(int(row["Attributes"]) & SPELL_ATTR0_PASSIVE)
 
@@ -501,6 +552,11 @@ def class_abilities(inp: Inputs, class_id: int, tabs: list[dict], chains: _Chain
             return
         found[top] = {"spell": top, "how": how, **fields}
 
+    # What each talent of the class teaches when bought (H3). A spell two talents teach (Immolation Aura 50589:
+    # Dark Apotheosis teaches it, Metamorphosis through 59673) belongs to neither purchase: it gets no row, so knowing
+    # it never reads as owning the other talent's purchase, and the server keeps it while either is owned.
+    teaches = talent_spells(inp, [talent["id"] for tab in tabs for talent in tab["talents"]])
+
     # talents first: they win over a trainer or start row of the same spell
     for tab in tabs:
         section = line_section[tab["skillLine"]]
@@ -512,6 +568,11 @@ def class_abilities(inp: Inputs, class_id: int, tabs: list[dict], chains: _Chain
                 taught = [trigger for kind, _aura, trigger in _effects(row) if kind == SPELL_EFFECT_LEARN_SPELL]
                 if taught:
                     for spell in taught:
+                        others = [t for t, spells in teaches.items() if t != talent["id"] and spell in spells]
+                        if others:
+                            drop(spell, "talent", f"also taught by talent {others[0]}: a hidden spell of both "
+                                                  f"purchases, not a row")
+                            continue
                         accept(spell, "talent", section=section, talent=talent["id"])
                 elif int(inp.talents[talent["id"]]["Flags"]) and not is_passive(row):
                     accept(rank_spell, "talent", section=section, talent=talent["id"])
@@ -586,6 +647,22 @@ def sort_key(inp: Inputs, entry: dict) -> tuple:
             entry["spell"])
 
 
+def add_points(abilities: list[dict], economy: hero_abilities.Economy | None = None) -> None:
+    """Adds the H3 economy (`category`, `cost`, `package` when set) to each ability `economy` classifies (default
+    `hero_abilities.ECONOMY`); an unclassified one is left without them (`check_points` refuses the write)."""
+    economy = economy or hero_abilities.ECONOMY
+    for ability in abilities:
+        points = economy.points_of(ability["spell"])
+        if points["category"] is None:
+            continue
+        ability["category"] = points["category"]
+        ability["cost"] = points["cost"]
+        if points["package"]:
+            ability["package"] = points["package"]
+        if economy.replaced_by.get(ability["spell"]):
+            ability["replacedBy"] = economy.replaced_by[ability["spell"]]
+
+
 def build_table(inp: Inputs) -> Result:
     """The whole table from `inp` (pure: no file or SQL access)."""
     for class_id, token in CLASS_BY_ID.items():
@@ -600,6 +677,7 @@ def build_table(inp: Inputs) -> Result:
         tabs = [tab_entry(inp, row) for row in tab_rows]
         abilities = class_abilities(inp, class_id, tabs, chains, result)
         abilities.sort(key=lambda entry: sort_key(inp, entry))
+        add_points(abilities)
         result.table[token] = {"classId": class_id, "tabs": tabs, "abilities": abilities}
     return result
 
@@ -610,8 +688,16 @@ HEADER = (
     "-- Generated by apps/dbc-tools/write_class_advancement.py from the talent and spell declarations in\n"
     "-- apps/dbc-tools/source/classes over the stock DBCs, and the class trainers' trainer_spell rows. Do not edit.\n"
     "-- CLASS_ADVANCEMENT[class file token] = { classId, tabs = { { id, name, art, skillLine, icon, talents } x 3 },\n"
-    "-- abilities = { { spell, section, level, how, talent, races, passive } } } for the class advancement window\n"
-    "-- (.agents/plans/classless-ui/classless-ui.PLAN.md, section 4).\n"
+    "-- abilities = { { spell, section, level, how, talent, races, requires, passive, category, cost, package,\n"
+    "-- replacedBy } } }\n"
+    "-- for the class advancement window (.agents/plans/classless-ui/classless-ui.PLAN.md, section 4).\n"
+    "-- H3 ability points (classless-ui.H3-DESIGN.md), from apps/dbc-tools/lib/hero_ability_points_data.py:\n"
+    "-- category indexes CLASS_ADVANCEMENT_CATEGORIES; cost is the points of the purchase (ability points, flavor\n"
+    "-- points for Flavor, 0 for Free), the same on every package member; package indexes\n"
+    "-- CLASS_ADVANCEMENT_PACKAGES[id] = { name, category, cost, class (file token), members } (members: the spell\n"
+    "-- ids of the package's hero_ability rows by level, talents last, then id; a member may have no ability line).\n"
+    "-- replacedBy: the talent of the talent ability that takes the ability away while it is held (147A).\n"
+    "-- Caps and the point formula come from the server.\n"
 )
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
@@ -638,7 +724,7 @@ def _talent_line(talent: dict) -> str:
     return "{ " + ", ".join(parts) + " }"
 
 
-def _ability_line(ability: dict) -> str:
+def _ability_parts(ability: dict) -> list[str]:
     parts = [f"spell = {ability['spell']}", f"section = {ability['section']}"]
     if "level" in ability:
         parts.append(f"level = {ability['level']}")
@@ -651,14 +737,72 @@ def _ability_line(ability: dict) -> str:
         parts.append(f"requires = {ability['requires']}")
     if "passive" in ability:
         parts.append("passive = 1")
-    return "{ " + ", ".join(parts) + " }"
+    if "category" in ability:
+        parts += [f"category = {ability['category']}", f"cost = {ability['cost']}"]
+    if "package" in ability:
+        parts.append(f"package = {ability['package']}")
+    if "replacedBy" in ability:
+        parts.append(f"replacedBy = {ability['replacedBy']}")
+    return parts
 
 
-def render_lua(table: dict[str, dict]) -> str:
+LINE_LIMIT = 120
+
+
+def _ability_lines(ability: dict, indent: str = "      ") -> list[str]:
+    """`{ ... },` on one line, or wrapped at a field boundary (continuation indented two more) past LINE_LIMIT."""
+    parts = _ability_parts(ability)
+    lines = [indent + "{ " + parts[0]]
+    for part in parts[1:]:
+        if len(lines[-1]) + len(", " + part) + len(" },") > LINE_LIMIT:
+            lines[-1] += ","
+            lines.append(indent + "  " + part)
+        else:
+            lines[-1] += ", " + part
+    lines[-1] += " },"
+    return lines
+
+
+def package_members(rows: list[dict], package_id: int) -> list[int]:
+    """The spells of the `hero_ability` rows in package `package_id` (WP2b): trainer and start rows by level, then
+    talent rows (level 0), each by spell id. Rows only, so a member with no ability line (Runeforging 53428) is in."""
+    members = [row for row in rows if row.get("package") == package_id]
+    members.sort(key=lambda row: (row["kind"] == hero_abilities.KIND_CODES["talent"], row["level"], row["spell"]))
+    return [row["spell"] for row in members]
+
+
+def _members_lines(members: list[int], indent: str = "    ") -> list[str]:
+    """`members = { ... } },` wrapped at an id boundary past LINE_LIMIT (continuation indented two more)."""
+    lines = [indent + "members = {"]
+    for spell in members:
+        part = f" {spell},"
+        if len(lines[-1]) + len(part) + len(" } },") > LINE_LIMIT:
+            lines.append(indent + " ")
+        lines[-1] += part
+    lines[-1] = lines[-1].rstrip(",") + " } },"
+    return lines
+
+
+def _economy_lines(economy: hero_abilities.Economy, rows: list[dict]) -> list[str]:
+    lines = ["CLASS_ADVANCEMENT_CATEGORIES = {"]
+    lines += [f"  [{index}] = {lua_string(name)}," for index, name in enumerate(hero_abilities.CATEGORY_NAMES)]
+    lines += ["}", "CLASS_ADVANCEMENT_PACKAGES = {"]
+    for p in economy.packages:
+        lines.append(
+            f"  [{p.id}] = {{ name = {lua_string(p.name)}, category = {p.category}, cost = {p.cost}, "
+            f"class = {lua_string(CLASS_BY_ID[p.class_id])},"
+        )
+        lines += _members_lines(package_members(rows, p.id))
+    lines.append("}")
+    return lines
+
+
+def render_lua(table: dict[str, dict], economy: hero_abilities.Economy | None = None) -> str:
+    economy = economy or hero_abilities.ECONOMY
     tokens = [lua_string(token) for token, _ in CLASSES]
     lines = [
         HEADER + "CLASS_ADVANCEMENT_ORDER = {", "  " + ", ".join(tokens[:5]) + ",", "  " + ", ".join(tokens[5:]) + ",",
-        "}", "CLASS_ADVANCEMENT = {",
+        "}", *_economy_lines(economy, hero_abilities.ability_rows(table, economy)), "CLASS_ADVANCEMENT = {",
     ]
     for token, _class_id in CLASSES:
         entry = table[token]
@@ -673,7 +817,8 @@ def render_lua(table: dict[str, dict]) -> str:
             lines += [f"          {_talent_line(t)}," for t in tab["talents"]]
             lines.append("        } },")
         lines += ["    },", "    abilities = {"]
-        lines += [f"      {_ability_line(a)}," for a in entry["abilities"]]
+        for ability in entry["abilities"]:
+            lines += _ability_lines(ability)
         lines += ["    },", "  },"]
     lines.append("}")
     return "\n".join(lines) + "\n"
@@ -754,13 +899,22 @@ def main() -> int:
     stock_spells = {
         int(sla["Spell"]) for sla in _inputs.slas.values() if not int(sla["ClassMask"]) & hero_abilities.HERO_CLASS_MASK
     }
-    problems += hero_abilities.check_stock_rows(rows, stock_spells)
+    teaches = talent_spells(_inputs, {row["talent"] for row in rows})
+    line_rows = hero_abilities.line_rows(rows, teaches)
+    book_rows = hero_abilities.spellbook_rows(rows, line_rows)
+    problems += hero_abilities.check_stock_rows(book_rows, stock_spells)
+    problems += hero_abilities.check_points(rows)
+    problems += hero_abilities.check_purchases(rows, teaches)
+    problems += hero_abilities.check_line_rows(rows, teaches)
+    if len(book_rows) > hero_abilities.SLA_ID_END - hero_abilities.SLA_ID_START + 1:
+        problems.append(f"{len(book_rows)} spellbook rows do not fit the SkillLineAbility ids "
+                        f"{hero_abilities.SLA_ID_START}-{hero_abilities.SLA_ID_END}")
     if problems:
         print("ERROR: the Hero ability list cannot ship:\n  " + "\n  ".join(problems))
         return 1
     stale = [
         _write(args.out, render_lua(result.table), args.check),
-        _write(args.hero_json, hero_abilities.render_json(rows), args.check),
+        _write(args.hero_json, hero_abilities.render_json(book_rows), args.check),
         _write(args.hero_sql, hero_abilities.render_sql(rows), args.check),
     ]
     return 1 if args.check and any(stale) else 0

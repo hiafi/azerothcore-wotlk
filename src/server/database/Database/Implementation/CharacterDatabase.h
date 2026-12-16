@@ -576,6 +576,11 @@ enum CharacterDatabaseStatements : uint32
     CHAR_REP_HERO_FOCUS,
     CHAR_DEL_HERO_FOCUS,
 
+    // Custom: classless-ui H3, the Hero ability reset marker (scripts/Custom/custom_hero_abilities.cpp)
+    CHAR_SEL_HERO_ABILITY_RESET,
+    CHAR_REP_HERO_ABILITY_RESET,
+    CHAR_DEL_HERO_ABILITY_RESET,
+
     MAX_CHARACTERDATABASE_STATEMENTS
 };
 

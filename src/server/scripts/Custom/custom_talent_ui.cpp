@@ -36,7 +36,12 @@
 //
 // LR codes: 0 OK, 1 not enough points, 2 other class's tree, 3 row gate, 4 DependsOn not met, 5 unknown talent or
 // rank (also a refusal LearnTalent made that the checks here did not predict, e.g. a script veto), 6 busy or rate
-// limited, 7 malformed, 8 every entry was already at or above its rank (nothing to do).
+// limited, 7 malformed, 8 every entry was already at or above its rank (nothing to do), 9 a talent ability: a human
+// Hero buys it with ability points over CABL, never with a talent point (classless-ui H3, ruling 120).
+//
+// classless-ui H3: OnPlayerCanLearnTalent refuses that talent point on every path (CTAL, the stock CMSG_LEARN_TALENT
+// and preview talents); bots (headless sessions) are exempt (125A). A DependsOn on a talent ability is met when the
+// Hero knows the bought ability (Hero::Abilities::KnowsTalentAbility, here and in Player::LearnTalent).
 //
 // LEARN entries run in the order sent and stop at the first failure; Player::LearnTalent stays the authority, the
 // checks before it only pick the error code. The first part of a LEARN is rate limited (200 ms per player); the later
@@ -48,6 +53,7 @@
 #include "ChatCommand.h"
 #include "Config.h"
 #include "DBCStores.h"
+#include "HeroAbilities.h"
 #include "HeroMechanics.h"
 #include "Log.h"
 #include "Player.h"
@@ -93,7 +99,8 @@ namespace
         LEARN_RESULT_UNKNOWN         = 5,
         LEARN_RESULT_BUSY            = 6,
         LEARN_RESULT_MALFORMED       = 7,
-        LEARN_RESULT_ALREADY_KNOWN   = 8
+        LEARN_RESULT_ALREADY_KNOWN   = 8,
+        LEARN_RESULT_ABILITY_TALENT  = 9
     };
 
     // Client class tokens in the order CFG lists them for a Hero or with the GM toggle on.
@@ -282,6 +289,10 @@ namespace
         if ((player->getClassMask() & talentTabInfo->ClassMask) == 0 && !Hero::MayLearnTalentTab(player, talentTabInfo))
             return LEARN_RESULT_OTHER_CLASS;
 
+        // classless-ui H3 (120): a human Hero buys a talent ability with ability points
+        if (Hero::Abilities::RefusesTalentPoint(player, talentInfo->TalentID))
+            return LEARN_RESULT_ABILITY_TALENT;
+
         if (player->GetFreeTalentPoints() < rank - currentRank)
             return LEARN_RESULT_NO_POINTS;
 
@@ -300,6 +311,8 @@ namespace
                     }
                 }
 
+                // classless-ui H3: a talent ability bought with ability points meets it (as in Player::LearnTalent)
+                hasEnoughRank = hasEnoughRank || Hero::Abilities::KnowsTalentAbility(player, talentInfo->DependsOn);
                 if (!hasEnoughRank)
                     return LEARN_RESULT_DEPENDS_ON;
             }
@@ -522,9 +535,16 @@ class Custom_TalentUI : public PlayerScript
 {
 public:
     Custom_TalentUI() : PlayerScript("Custom_TalentUI",
-        { PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOGOUT }) { }
+        { PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_CAN_LEARN_TALENT }) { }
 
     using PlayerScript::OnPlayerCanUseChat;
+
+    // classless-ui H3 (120): never a talent point on a talent ability for a human Hero, whatever path asks (the
+    // window on or off); bots keep buying them with talent points (125A).
+    bool OnPlayerCanLearnTalent(Player* player, TalentEntry const* talent, uint32 /*rank*/) override
+    {
+        return !Hero::Abilities::RefusesTalentPoint(player, talent->TalentID);
+    }
 
     // Every whisper to self under the prefix is swallowed, whether the window is enabled or not.
     bool OnPlayerCanUseChat(Player* player, uint32 type, uint32 language, std::string& msg, Player* receiver) override

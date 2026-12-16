@@ -23,7 +23,7 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
 import write_class_advancement as W  # noqa: E402
-from lib import state  # noqa: E402
+from lib import hero_abilities, hero_ability_points_data as P, state  # noqa: E402
 
 try:
     from lupa import lua51 as _lua51  # noqa: E402
@@ -126,10 +126,13 @@ class RulesTest(unittest.TestCase):
                     {"id": 75, "row": 2, "col": 0, "ranks": [11213], "req": 74, "reqRank": 1},
                 ]},
             ], "abilities": [
-                {"spell": 133, "section": 2, "level": 1, "how": "start"},
+                {"spell": 133, "section": 2, "level": 1, "how": "start", "category": 0, "cost": 2},
                 {"spell": 11366, "section": 2, "how": "talent", "talent": 36},
-                {"spell": 2825, "section": 1, "level": 60, "how": "trainer", "races": 178},
-                {"spell": 3127, "section": 3, "level": 6, "how": "trainer", "passive": 1},
+                {"spell": 2825, "section": 1, "level": 60, "how": "trainer", "races": 178, "category": 1, "cost": 2,
+                 "package": 22},
+                {"spell": 3127, "section": 3, "level": 6, "how": "trainer", "passive": 1, "category": 7, "cost": 0},
+                {"spell": 99999, "section": 1, "level": 80, "how": "trainer", "races": 1101, "requires": 199999,
+                 "passive": 1, "category": 6, "cost": 3, "package": 42},
             ]}
         text = W.render_lua(table)
         self.assertNotIn("\r", text)
@@ -145,8 +148,52 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(mage["abilities"][1], {"spell": 11366, "section": 2, "how": "talent", "talent": 36})
         self.assertEqual(mage["abilities"][2]["races"], 178)
         self.assertEqual(mage["abilities"][3]["passive"], 1)
+        self.assertEqual(mage["abilities"][0], {"spell": 133, "section": 2, "level": 1, "how": "start", "category": 0,
+                                                "cost": 2})
+        self.assertEqual(mage["abilities"][2]["package"], 22)
+        self.assertEqual(mage["abilities"][4]["package"], 42)  # the longest line still fits
+        self.assertEqual(parsed["CLASS_ADVANCEMENT_CATEGORIES"],
+                         {0: "Core", 1: "Buff", 2: "Utility", 3: "Cooldown", 4: "Defensive", 5: "Mobility",
+                          6: "Flavor", 7: "Free"})
+        packages = parsed["CLASS_ADVANCEMENT_PACKAGES"]
+        self.assertEqual(list(packages), list(range(1, len(P.PACKAGES) + 1)))
+        self.assertEqual(packages[1], {"name": "Warrior Stances", "category": 0, "cost": 3, "class": "WARRIOR",
+                                       "members": {}})  # an empty Lua table reads back as {}
+        self.assertEqual(packages[18]["members"], [53428])  # an EXTRA_ABILITIES row, no ability line
+        self.assertEqual(packages[27]["name"], "Portal Mastery")
+        self.assertEqual(packages[27]["class"], "MAGE")
         self.assertEqual(mage["tabs"][0]["icon"], "Interface\\Icons\\Spell_Holy_MagicalSentry")
         self.assertIn('icon = "Interface\\\\Icons\\\\Spell_Holy_MagicalSentry"', text)
+
+    def test_package_members_from_rows(self):
+        rows = [{"spell": 9, "level": 0, "kind": 2, "package": 1}, {"spell": 8, "level": 20, "kind": 0, "package": 1},
+                {"spell": 7, "level": 20, "kind": 0, "package": 1}, {"spell": 30, "level": 4, "kind": 1, "package": 1},
+                {"spell": 5, "level": 1, "kind": 0, "package": 2}, {"spell": 6, "level": 1, "kind": 0, "package": 0}]
+        self.assertEqual(W.package_members(rows, 1), [30, 7, 8, 9])  # by level, talents last, then id
+        self.assertEqual(W.package_members(rows, 3), [])
+
+    def test_members_wrap_at_the_line_limit(self):
+        members = list(range(100000, 100040))
+        lines = W._members_lines(members)
+        self.assertGreater(len(lines), 1)
+        self.assertTrue(all(len(line) <= 120 for line in lines))
+        self.assertTrue(lines[-1].endswith(" } },"))
+        text = "X = {\n  [1] = { name = \"P\",\n" + "\n".join(lines) + "\n}\n"
+        self.assertEqual(parse_lua(text)["X"][1]["members"], members)
+        self.assertEqual(W._members_lines([]), ["    members = { } },"])
+
+    def test_add_points_marks_classified_abilities(self):
+        economy = hero_abilities.Economy({8: {116: P.CORE, 120: P.CORE, 130: P.FLAVOR}},
+                                         (P.Package(1, 8, "Kit", P.CORE, 3, (116, 120)),), {130: 1})
+        abilities = [{"spell": 116}, {"spell": 130}, {"spell": 999}]
+        W.add_points(abilities, economy)
+        self.assertEqual(abilities, [{"spell": 116, "category": 0, "cost": 3, "package": 1},
+                                     {"spell": 130, "category": 6, "cost": 1}, {"spell": 999}])
+        economy = hero_abilities.Economy({8: {130: P.CORE}}, (), {}, {130: 36})  # 147A
+        abilities = [{"spell": 130}]
+        W.add_points(abilities, economy)
+        self.assertEqual(abilities, [{"spell": 130, "category": 0, "cost": 2, "replacedBy": 36}])
+        self.assertIn("replacedBy = 36", ", ".join(W._ability_parts(dict(abilities[0], section=1, how="trainer"))))
 
     def test_parse_rejects_what_the_generator_must_not_write(self):
         with self.assertRaises(ValueError):
@@ -183,6 +230,26 @@ class RulesTest(unittest.TestCase):
         ]
         entries.sort(key=lambda entry: W.sort_key(inp, entry))
         self.assertEqual([e["spell"] for e in entries], [3, 2, 1, 4])
+
+    def test_learned_leaves_follow_nested_learn_spells(self):
+        learn = W.SPELL_EFFECT_LEARN_SPELL
+        spells = {
+            59672: self._spell(effects=((learn, 0, 47241), (learn, 0, 59673))),
+            59673: self._spell(effects=((learn, 0, 59671), (learn, 0, 54785), (learn, 0, 50589))),
+            47241: self._spell(), 59671: self._spell(), 54785: self._spell(), 50589: self._spell(),
+            12294: self._spell(),
+        }
+        self.assertEqual(W.learned_leaves(spells, 59672), [47241, 59671, 54785, 50589])
+        self.assertEqual(W.talent_teaches(spells, 59672), [47241, 59671, 54785, 50589])
+        self.assertEqual(W.talent_teaches(spells, 12294), [12294])  # not a learn spell: the rank itself
+        self.assertEqual(W.talent_teaches(spells, 7), [])
+
+    def test_learned_leaves_stop_at_the_depth_limit(self):
+        learn = W.SPELL_EFFECT_LEARN_SPELL
+        spells = {n: self._spell(effects=((learn, 0, n + 1),)) for n in range(1, W.MAX_LEARN_DEPTH + 3)}
+        spells[W.MAX_LEARN_DEPTH + 3] = self._spell()
+        self.assertEqual(W.learned_leaves(spells, 1), [])
+        self.assertEqual(W.learned_leaves(spells, 3), [W.MAX_LEARN_DEPTH + 3])
 
     def test_chains_name_the_highest_rank_that_exists(self):
         chains = W._Chains({100: [(100, 1), (101, 2), (102, 3)]}, {100: {}, 101: {}})
@@ -271,6 +338,36 @@ class TableTest(unittest.TestCase):
             keys = [W.sort_key(self.inp, a) for a in entry["abilities"]]
             self.assertEqual(keys, sorted(keys), f"{token}: abilities not sorted")
 
+    def test_every_ability_has_its_economy(self):
+        rows = hero_abilities.ability_rows(self.table)
+        self.assertEqual(len(rows), 695)
+        self.assertEqual(hero_abilities.check_points(rows), [])
+        self.assertEqual(len({r["package"] for r in rows if r["package"]}), 45)
+        packages = self.parsed["CLASS_ADVANCEMENT_PACKAGES"]
+        self.assertEqual(len(packages), 45)
+        for package in P.PACKAGES:  # members: every package row, in package_members order (WP2b)
+            self.assertEqual(packages[package.id]["members"], W.package_members(rows, package.id), package.name)
+            self.assertEqual(sorted(packages[package.id]["members"]), sorted(package.members), package.name)
+        self.assertIn(53428, packages[18]["members"])  # Runeforging, no ability line
+        for entry in self.table.values():
+            for a in entry["abilities"]:
+                self.assertIn("category", a)
+                self.assertIn("cost", a)
+
+    def test_no_spell_belongs_to_two_purchases(self):
+        rows = hero_abilities.ability_rows(self.table)
+        teaches = W.talent_spells(self.inp, {r["talent"] for r in rows})
+        self.assertEqual(hero_abilities.check_purchases(rows, teaches), [])
+        self.assertEqual(teaches[1886], [47241, 59671, 54785, 50589])  # Metamorphosis, through 59673
+        warlock = {a["spell"]: a for a in self.table["WARLOCK"]["abilities"]}
+        self.assertNotIn(50589, warlock)  # Immolation Aura: taught by Metamorphosis and Dark Apotheosis, no row
+        self.assertEqual([s for s, a in warlock.items() if a.get("talent") == 1282], [200835])
+        self.assertTrue(any(d.spell == 50589 and "talent" in d.reason for d in self.result.dropped))
+        # 150A: the three shared hidden spells get a Warlock line row and no hero_ability row
+        self.assertEqual(hero_abilities.check_line_rows(rows, teaches), [])
+        self.assertEqual([(r["class"], r["spell"]) for r in hero_abilities.line_rows(rows, teaches)],
+                         [(9, 50589), (9, 54785), (9, 59671)])
+
     def test_nothing_excluded_got_in(self):
         for token, entry in self.table.items():
             for a in entry["abilities"]:
@@ -282,12 +379,25 @@ class TableTest(unittest.TestCase):
         def ability(token: str, spell: int) -> dict:
             return next(a for a in self.table[token]["abilities"] if a["spell"] == spell)
 
-        self.assertEqual(ability("DRUID", 200333), {"spell": 200333, "section": 1, "level": 22, "how": "trainer"})
-        self.assertEqual(ability("DEATHKNIGHT", 203001), {"spell": 203001, "section": 3, "level": 12, "how": "trainer"})
-        self.assertEqual(ability("MAGE", 133), {"spell": 133, "section": 2, "level": 1, "how": "start"})
-        self.assertEqual(ability("MAGE", 11366), {"spell": 11366, "section": 2, "how": "talent", "talent": 29})
+        core = {"category": 0, "cost": 2}
+        self.assertEqual(ability("DRUID", 200333), {"spell": 200333, "section": 1, "level": 22, "how": "trainer",
+                                                    **core})
+        self.assertEqual(ability("DEATHKNIGHT", 203001), {"spell": 203001, "section": 3, "level": 12, "how": "trainer",
+                                                          **core})
+        self.assertEqual(ability("MAGE", 133), {"spell": 133, "section": 2, "level": 1, "how": "start", **core})
+        self.assertEqual(ability("MAGE", 11366), {"spell": 11366, "section": 2, "how": "talent", "talent": 29, **core})
         # a retired stock talent's spell that became baseline stays (SkillLineAbility 19182, AcquireMethod 2)
-        self.assertEqual(ability("DEATHKNIGHT", 55050), {"spell": 55050, "section": 1, "level": 1, "how": "start"})
+        self.assertEqual(ability("DEATHKNIGHT", 55050), {"spell": 55050, "section": 1, "level": 1, "how": "start",
+                                                         **core})
+        self.assertEqual((ability("MAGE", 3561)["category"], ability("MAGE", 3561)["package"]), (6, 27))  # 2F
+        self.assertEqual(ability("WARLOCK", 5500)["cost"], 1)  # Sense Demons, 138
+        # 147A: Legion's Call (talent 60092) takes Inferno and Ritual of Doom away; nothing else is replaced
+        self.assertEqual(ability("WARLOCK", 1122)["replacedBy"], 60092)
+        self.assertEqual(ability("WARLOCK", 18540)["replacedBy"], 60092)
+        replaced = [a["spell"] for e in self.table.values() for a in e["abilities"] if "replacedBy" in a]
+        self.assertEqual(sorted(replaced), [1122, 18540])
+        self.assertIn("{ spell = 1122, section = 2, level = 50, how = \"trainer\", category = 3, cost = 2, "
+                      "replacedBy = 60092 },", self.text)
         rogue_tabs = [tab["skillLine"] for tab in self.table["ROGUE"]["tabs"]]
         self.assertEqual(ability("ROGUE", 1804)["section"], rogue_tabs.index(39) + 1)  # Pick Lock -> Subtlety
         self.assertFalse(any(a["spell"] in (674, 3127) for e in self.table.values() for a in e["abilities"]))
