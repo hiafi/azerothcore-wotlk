@@ -352,9 +352,10 @@ namespace Hero
     float MeleeAttackPowerFocusChainBonus(Player const* player);
 
     // The class whose melee crit row (per Agility and its base), dodge ratio and dodge values (base dodge,
-    // crit-to-dodge, dodge cap, diminishing k) a Hero reads: Strength = Warrior, Agility = Rogue (95), Intellect = Mage,
-    // Spirit = Priest (101A, 102A), Hybrid = Shaman (105B). In Cat, Bear and Dire Bear the Druid's, whatever the focus,
-    // as the attack power takes the Druid branch there (106A). Spell crit, parry and miss keep the class 10 rows.
+    // crit-to-dodge, dodge cap, diminishing k) a Hero reads: Strength = Warrior, Agility = Rogue (95),
+    // Intellect = Mage, Spirit = Priest (101A, 102A), Hybrid = Shaman (105B). In Cat, Bear and Dire Bear the Druid's,
+    // whatever the focus, as the attack power takes the Druid branch there (106A). Spell crit, parry and miss keep
+    // the class 10 rows.
     constexpr uint8 GtRowClassForFocus(StatFocus focus, ShapeshiftForm form)
     {
         if (IsDruidFeralForm(form))
@@ -385,8 +386,6 @@ namespace Hero
         }
     }
 
-    // The Hero's current focus (DEFAULT_STAT_FOCUS until it picks one); StatFocus::None for a stock class.
-    StatFocus Focus(Player const* player);
     // The class a player's melee crit and dodge lookups index by: its own class, or for a Hero GtRowClassForFocus.
     uint8 GtRowClass(Player const* player);
     // A focus change moves AP, crit, dodge, mana and regen at once: every cached stat is recomputed.
@@ -438,12 +437,14 @@ namespace Hero
         }
     }
 
-    // A CABL request body (fields split on ';' like the other CABL commands): "FOCUS;<id>". isFocus tells a focus
-    // request from any other command; focus is empty for a missing, malformed or out-of-range id.
+    // A CABL request body (fields split on ';' like the other CABL commands): "FOCUS;<id>" sets the focus, a bare
+    // "FOCUS" asks for it (answered with FOCUS;<id> only). IsFocus tells a focus request from any other command;
+    // IsQuery marks the bare "FOCUS"; Focus is empty for a query and for a missing, malformed or out-of-range id.
     struct FocusRequest
     {
-        bool isFocus = false;
-        Optional<StatFocus> focus;
+        bool IsFocus = false;
+        bool IsQuery = false;
+        Optional<StatFocus> Focus;
     };
 
     constexpr FocusRequest ParseFocusRequest(std::string_view body)
@@ -452,19 +453,22 @@ namespace Hero
         if (body.substr(0, verb.size()) != verb || (body.size() > verb.size() && body[verb.size()] != ';'))
             return {};
 
-        if (body.size() <= verb.size() + 1 || body.size() > verb.size() + 4)
-            return { true, std::nullopt };
+        if (body.size() == verb.size())
+            return { true, true, std::nullopt };
+
+        if (body.size() == verb.size() + 1 || body.size() > verb.size() + 4)
+            return { true, false, std::nullopt };
 
         uint32 id = 0;
         for (char c : body.substr(verb.size() + 1))
         {
             if (c < '0' || c > '9')
-                return { true, std::nullopt };
+                return { true, false, std::nullopt };
 
             id = id * 10 + uint32(c - '0');
         }
 
-        return { true, FocusFromId(id) };
+        return { true, false, FocusFromId(id) };
     }
 
     // The active talent group's stored focus, else DEFAULT_STAT_FOCUS (99C); StatFocus::None for a stock class.
@@ -476,9 +480,11 @@ namespace Hero
     // never write the characters DB). Heroes only; a stock class or StatFocus::None is ignored. The caller checks
     // combat (97A: out of combat, instant, free).
     void SetFocus(Player* player, StatFocus focus, bool persist = true);
-    // Reads the character's stored foci (OnPlayerLoadFromDB, before the stats are first read in the world).
+    // Reads the character's stored foci and saved mana (OnPlayerLoadFromDB, before the stats are first read in the
+    // world).
     void LoadFocus(Player* player);
-    // The active group's focus aura, stats and the client message (login, spec swap, SetFocus).
+    // The active group's focus aura, stats and the client message (login, spec swap, SetFocus). The first call after
+    // LoadFocus also restores the saved mana the load clamped to the maximum before the focus aura raised it.
     void ApplyFocus(Player* player);
     // The characters DB rows of a deleted character.
     void DeleteFocus(CharacterDatabaseTransaction trans, uint32 guidLow);
@@ -498,13 +504,35 @@ namespace Hero
         return int32(otherPoolBeforeConversion * float(pct) / 100.0f);
     }
 
+    // The spell power a stock attack-power-to-spell-power aura (SPELL_AURA_MOD_SPELL_DAMAGE_OF_ATTACK_POWER, Mental
+    // Quickness) derives from the Hybrid's spell power part of the melee attack power: what that aura's `pct` gives
+    // from the attack power fields (`attackPower` = base + mods, Unit::GetTotalAttackPowerValue) minus what it would
+    // give without the part. Same arithmetic as Unit::SpellBaseDamageBonusDone, so subtracting it from the sheet spell
+    // damage leaves exactly the spell power before the Hybrid's attack power part: the conversion cannot feed itself.
+    constexpr int32 SpellPowerFromHybridAttackPowerPart(int32 attackPower, int32 attackPowerFromSpellPower,
+        float attackPowerMultiplier, int32 pct)
+    {
+        if (pct == 0 || attackPowerFromSpellPower == 0)
+            return 0;
+
+        auto const fromAura = [attackPowerMultiplier, pct](int32 ap)
+        {
+            float const total = ap < 0 ? 0.0f : ap * (1.0f + attackPowerMultiplier);
+            return int32(total * float(pct) / 100.0f);
+        };
+
+        return fromAura(attackPower) - fromAura(attackPower - attackPowerFromSpellPower);
+    }
+
     // Spell power (damage and healing, every school) from attack power: the Hybrid aura's effect 0 percent (50) of
     // the melee attack power total, level part included, before ApplyHybridAttackPower's part (cached at the last
     // melee attack power update). 0 for anyone else. Unit::SpellBaseDamageBonusDone / SpellBaseHealingBonusDone.
     int32 HybridSpellPowerFromAttackPower(Unit const* unit);
     // Attack power from spell power: the Hybrid aura's effect 1 percent (50) of the character sheet's spell damage
     // (the lowest of the six magic schools, gear, Intellect, Spirit and auras) before HybridSpellPowerFromAttackPower's
-    // part, added to the melee attack power mods (so attack power percent auras scale it like gear attack power).
+    // part and before what a stock attack power to spell power aura reads from this part
+    // (SpellPowerFromHybridAttackPowerPart), added to the melee attack power mods (so attack power percent auras
+    // scale it like gear attack power).
     // Player::UpdateAttackPowerAndDamage, after the script hook, melee only.
     void ApplyHybridAttackPower(Player* player, float baseAttackPower, float& attackPowerMod,
         float attackPowerMultiplier, bool ranged);

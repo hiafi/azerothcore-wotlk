@@ -33,6 +33,7 @@
 //   C->S GET                    -> KN (and FOCUS for a Hero)
 //   C->S LEARN;<spellId>        -> AR (and KN after an OK)
 //   C->S UNLEARN;<spellId>      -> AR (and KN after an OK)
+//   C->S FOCUS                  -> FOCUS only (HC12 stat focus: the focus window and tooltips ask with this)
 //   C->S FOCUS;<id>             -> FOCUS after a change, FOCUSERR when refused (HC12 stat focus)
 //   S->C CFG;<isHero>;<lineBase>   isHero 1/0; the Hero skill line of class c is lineBase + c
 //   S->C KN;<part>/<parts>;<spellId>,...   every table ability (talent abilities too) the Hero knows
@@ -197,9 +198,17 @@ namespace
 
     void HandleAbilityMessage(Player* player, std::string_view body)
     {
-        if (Hero::FocusRequest const request = Hero::ParseFocusRequest(body); request.isFocus)
+        if (Hero::FocusRequest const request = Hero::ParseFocusRequest(body); request.IsFocus)
         {
-            HandleFocus(player, request.focus);
+            // A bare FOCUS asks for the focus only (the window and the stat tooltips need nothing else): a cheap read,
+            // always answered, like GET
+            if (!request.IsQuery)
+                HandleFocus(player, request.Focus);
+            else if (Hero::IsHero(player))
+                Hero::SendFocus(player);
+            else
+                SendFocusError(player, "INVALID");
+
             return;
         }
 

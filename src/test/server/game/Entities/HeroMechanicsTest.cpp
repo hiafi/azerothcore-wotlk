@@ -659,26 +659,34 @@ TEST(HeroMechanicsTest, FocusRequestParse)
 {
     using Hero::StatFocus;
     Hero::FocusRequest request = Hero::ParseFocusRequest("FOCUS;3");
-    EXPECT_TRUE(request.isFocus);
-    ASSERT_TRUE(request.focus.has_value());
-    EXPECT_EQ(*request.focus, StatFocus::Intellect);
+    EXPECT_TRUE(request.IsFocus);
+    EXPECT_FALSE(request.IsQuery);
+    ASSERT_TRUE(request.Focus.has_value());
+    EXPECT_EQ(*request.Focus, StatFocus::Intellect);
 
     request = Hero::ParseFocusRequest("FOCUS;5");
-    ASSERT_TRUE(request.focus.has_value());
-    EXPECT_EQ(*request.focus, StatFocus::Hybrid);
+    ASSERT_TRUE(request.Focus.has_value());
+    EXPECT_EQ(*request.Focus, StatFocus::Hybrid);
+
+    // A bare FOCUS asks for the current focus (L4): a query, no id
+    request = Hero::ParseFocusRequest("FOCUS");
+    EXPECT_TRUE(request.IsFocus);
+    EXPECT_TRUE(request.IsQuery);
+    EXPECT_FALSE(request.Focus.has_value());
 
     // A focus request with a bad id: INVALID
-    for (char const* body : { "FOCUS", "FOCUS;", "FOCUS;0", "FOCUS;6", "FOCUS;x", "FOCUS;1;2", "FOCUS;-1",
-                              "FOCUS;00001", "FOCUS;1 " })
+    for (char const* body : { "FOCUS;", "FOCUS;0", "FOCUS;6", "FOCUS;x", "FOCUS;1;2", "FOCUS;-1", "FOCUS;00001",
+                              "FOCUS;1 " })
     {
         request = Hero::ParseFocusRequest(body);
-        EXPECT_TRUE(request.isFocus) << body;
-        EXPECT_FALSE(request.focus.has_value()) << body;
+        EXPECT_TRUE(request.IsFocus) << body;
+        EXPECT_FALSE(request.IsQuery) << body;
+        EXPECT_FALSE(request.Focus.has_value()) << body;
     }
 
     // Any other command is not a focus request
-    for (char const* body : { "HELLO", "GET", "LEARN;100", "FOCUSX;1", "FOCUS\t1", "focus;1", "" })
-        EXPECT_FALSE(Hero::ParseFocusRequest(body).isFocus) << body;
+    for (char const* body : { "HELLO", "GET", "LEARN;100", "FOCUSX;1", "FOCUS\t1", "FOCUS?", "focus;1", "" })
+        EXPECT_FALSE(Hero::ParseFocusRequest(body).IsFocus) << body;
 }
 
 TEST(HeroMechanicsTest, HybridConversionReadsTheOtherPoolBeforeItsOwn)
@@ -703,6 +711,43 @@ TEST(HeroMechanicsTest, HybridConversionReadsTheOtherPoolBeforeItsOwn)
     EXPECT_EQ(Hero::HybridConversion(0.0f, 50), 0);
     EXPECT_EQ(Hero::HybridConversion(-40.0f, 50), 0);
     EXPECT_EQ(Hero::HybridConversion(1000.0f, 0), 0);
+}
+
+TEST(HeroMechanicsTest, HybridWithMentalQuicknessHoldsOneFixedPoint)
+{
+    // Review M1: 1,000 melee attack power before the Hybrid's part, 400 gear spell power, Mental Quickness rank 3
+    // (25% of attack power as spell power, aura 237) and the Hybrid's 50/50. Each pass mirrors one attack power
+    // update: Unit::SpellBaseDamageBonusDone reads the attack power fields (the Hybrid's part included), and the
+    // spell-power-to-attack-power conversion subtracts the Hybrid's own spell power part and what Mental Quickness
+    // took from the attack power part. The part stays 50% x (400 + 25% x 1,000) = 325 on every pass.
+    int32 const attackPowerBefore = 1000;
+    int32 const gearSpellPower = 400;
+    int32 const mentalQuickness = 25;
+    for (float multiplier : { 0.0f, 0.1f })
+    {
+        int32 fromSpellPower = 0;
+        float const totalBefore = attackPowerBefore * (1.0f + multiplier);
+        int32 const spellPowerFromAttackPower = Hero::HybridConversion(totalBefore, 50);
+        int32 const expected = Hero::HybridConversion(gearSpellPower + int32(totalBefore * 25.0f / 100.0f), 50);
+        for (int pass = 0; pass < 6; ++pass)
+        {
+            int32 const attackPowerFields = attackPowerBefore + fromSpellPower;
+            int32 const sheetSpellPower = gearSpellPower +
+                int32(attackPowerFields * (1.0f + multiplier) * float(mentalQuickness) / 100.0f) +
+                spellPowerFromAttackPower;
+            int32 const spellPowerBefore = sheetSpellPower - spellPowerFromAttackPower -
+                Hero::SpellPowerFromHybridAttackPowerPart(attackPowerFields, fromSpellPower, multiplier,
+                    mentalQuickness);
+            fromSpellPower = Hero::HybridConversion(float(spellPowerBefore), 50);
+            EXPECT_EQ(fromSpellPower, expected) << "multiplier " << multiplier << " pass " << pass;
+        }
+    }
+
+    // No aura, no part, or a negative attack power: nothing to take back.
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1325, 325, 0.0f, 0), 0);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1000, 0, 0.0f, 25), 0);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1325, 325, 0.0f, 25), 81);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(-50, 325, 0.0f, 25), 0);
 }
 
 TEST(HeroMechanicsTest, TheDefaultFocusIsStrength)

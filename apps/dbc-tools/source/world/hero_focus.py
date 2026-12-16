@@ -1,6 +1,7 @@
 """
-The Classless Hero's stat focus auras (Classless Hero HC12, `.agents/plans/classless-hero/classless-hero.STAGE-HC12-REPORT.md`
-section 3; rulings 95, 96B, 98, 99C, 100A, 101A, 102A, 103A, 104A, 105B, 106A).
+The Classless Hero's stat focus auras (Classless Hero HC12,
+`.agents/plans/classless-hero/classless-hero.STAGE-HC12-REPORT.md` section 3; rulings 95, 96B, 98, 99C, 100A, 101A,
+102A, 103A, 104A, 105B, 106A).
 
 A Hero picks one of five foci in the Class Advancement window (the CABL "FOCUS;<id>" message); each talent group keeps
 its own, and a group with no pick has Strength. The server applies the focus's aura from the stored choice at login, on
