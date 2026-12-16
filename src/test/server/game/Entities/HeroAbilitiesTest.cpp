@@ -1011,6 +1011,77 @@ TEST(HeroAbilitiesTest, AReplacedAbilityCannotBeBought)
     EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Ok);
 }
 
+// Ruling 147A (review 2 L1): Legion's Call is checked after the refund of Inferno and Ritual of Doom, so a Hero at the
+// Cooldown cap or out of points because of them can still buy it.
+TEST(HeroAbilitiesTest, ABuyIsCheckedAfterTheRefundOfWhatItReplaces)
+{
+    Ability inferno = MakeEconomy(1122, Category::Cooldown, 2, 0, 50);
+    inferno.replacedBy = 60092;
+    Ability ritual = MakeEconomy(18540, Category::Flavor, 2, 0, 60);
+    ritual.replacedBy = 60092;
+    Ability const cooldowns = MakeEconomy(1, Category::Cooldown, 3, 31);    // a 3-point Cooldown package
+    Ability const moreCooldowns = MakeEconomy(2, Category::Cooldown, 3, 32);
+    Ability const legionsCall = MakeTalentAbility(200831, 60092, Category::Cooldown, 2);
+
+    // Cooldown at 8 of 8, Inferno among it: the cap refuses before the refund and not after it.
+    std::vector<Ability const*> const owned = { &inferno, &ritual, &cooldowns, &moreCooldowns };
+    Context context = EconomyContext(60, owned);
+    EXPECT_EQ(ValidateLearn(200831, &legionsCall, context), Result::CategoryCap);
+    context.points = AfterRefund(context.points, std::vector<Ability const*>{ &inferno, &ritual });
+    EXPECT_EQ(context.points.byCategory[uint8(Category::Cooldown)], 6u);
+    EXPECT_EQ(context.points.spent, 6u);
+    EXPECT_EQ(context.points.flavorSpent, 0u);
+    EXPECT_EQ(context.points.byCategory[uint8(Category::Flavor)], 0u);
+    EXPECT_EQ(context.points.total, 70u);   // the totals stay
+    EXPECT_EQ(ValidateLearn(200831, &legionsCall, context), Result::Ok);
+
+    // Out of points with Inferno: the refund pays for the buy.
+    std::vector<Ability> cores;
+    for (uint32 spell = 10; spell < 19; ++spell)
+        cores.push_back(MakeEconomy(spell, Category::Core, 2));
+
+    std::vector<Ability const*> pointers = { &inferno };
+    for (Ability const& ability : cores)
+        pointers.push_back(&ability);
+
+    context = EconomyContext(10, pointers);     // 20 points, 20 spent
+    EXPECT_EQ(ValidateLearn(200831, &legionsCall, context), Result::Points);
+    context.points = AfterRefund(context.points, std::vector<Ability const*>{ &inferno });
+    EXPECT_EQ(ValidateLearn(200831, &legionsCall, context), Result::Ok);
+
+    // A purchase counted twice (two rows) refunds once, and nothing goes below zero.
+    Points const none = AfterRefund(CountPoints(10, {}), std::vector<Ability const*>{ &inferno, &inferno });
+    EXPECT_EQ(none.spent, 0u);
+    EXPECT_EQ(none.byCategory[uint8(Category::Cooldown)], 0u);
+    Points const once = AfterRefund(CountPoints(10, std::vector<Ability const*>{ &inferno, &cooldowns }),
+                                    std::vector<Ability const*>{ &inferno, &inferno });
+    EXPECT_EQ(once.spent, 3u);
+    EXPECT_EQ(once.byCategory[uint8(Category::Cooldown)], 3u);
+}
+
+// Rulings 141A and 146A (review 2 L3): the deploy reset resets the talents when a talent ability is held as a talent,
+// or when a held talent depends on a talent ability the reset unlearns (Mage 1843 on Arcane Power, talent 87).
+TEST(HeroAbilitiesTest, TheDeployResetKeepsNoTalentWithoutItsAbility)
+{
+    std::set<uint32> const talentAbilities = { 87, 1735 };
+    auto isTalentAbility = [&](uint32 talent) { return talentAbilities.count(talent) != 0; };
+
+    std::vector<HeldTalent> const plain = { { 1844, 0 }, { 36, 0 } };
+    EXPECT_EQ(DeployTalentReset(plain, std::vector<uint32>{ 87 }, isTalentAbility), TalentReset::None);
+    EXPECT_EQ(DeployTalentReset({}, std::vector<uint32>{ 87 }, isTalentAbility), TalentReset::None);
+
+    // 141A: Arcane Power held as a talent.
+    std::vector<HeldTalent> const asTalent = { { 1844, 0 }, { 87, 0 }, { 1843, 87 } };
+    EXPECT_EQ(DeployTalentReset(asTalent, std::vector<uint32>{}, isTalentAbility), TalentReset::TalentAbility);
+
+    // 146A: 1843 held, Arcane Power bought with points and unlearned by the reset.
+    std::vector<HeldTalent> const dependent = { { 1844, 0 }, { 1843, 87 } };
+    EXPECT_EQ(DeployTalentReset(dependent, std::vector<uint32>{ 1735, 87 }, isTalentAbility),
+              TalentReset::Dependent);
+    // Arcane Power not unlearned (not known, or kept as an inactive group's talent): the talents stay.
+    EXPECT_EQ(DeployTalentReset(dependent, std::vector<uint32>{ 1735 }, isTalentAbility), TalentReset::None);
+}
+
 // Ruling 149A: a Free row (Runic Focus) only while the Hero knows a bought ability of its class.
 TEST(HeroAbilitiesTest, AFreeRowNeedsAnAbilityOfItsClass)
 {

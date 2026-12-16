@@ -89,6 +89,7 @@
 #include "Tokenize.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include <atomic>
 #include <chrono>
 #include <string>
 #include <string_view>
@@ -117,6 +118,9 @@ namespace
 
     // The marker read at load, for the login that follows (human Heroes only; erased at login or logout).
     std::unordered_map<ObjectGuid, uint8> ResetMarkers;
+
+    // Whether a login has logged that the deploy reset waits for the hero_ability table (logged once per boot).
+    std::atomic<bool> ResetWaitLogged{ false };
 
     void SendAbilityMessage(Player* player, std::string const& body)
     {
@@ -465,6 +469,8 @@ public:
         ScheduleThresholdCheck(player, &SendState);
     }
 
+    // 149A: a learn or removal outside the economy paths (GM .learn, .unlearn, .reset spells) re-syncs the Free rows
+    // too. A Free row's own grant or removal (SyncFree's) queues only the line sync, so SyncFree never queues itself.
     void OnPlayerLearnSpell(Player* player, uint32 spellId) override
     {
         Ability const* ability = Hero::IsHero(player) ? Find(spellId) : nullptr;
@@ -475,13 +481,17 @@ public:
         if (!player->HasSkill(line))
             player->LearnDefaultSkill(line, 0);
 
-        ScheduleSync(player);
+        ScheduleSync(player, ability->category != Category::Free);
     }
 
     void OnPlayerForgotSpell(Player* player, uint32 spellId) override
     {
-        if (Hero::IsHero(player) && (IsSystemSpell(spellId) || Find(spellId)))
-            ScheduleSync(player);
+        if (!Hero::IsHero(player))
+            return;
+
+        Ability const* ability = Find(spellId);
+        if (ability || IsSystemSpell(spellId))
+            ScheduleSync(player, ability && ability->category != Category::Free);
     }
 
     // Every whisper to self under the prefix is swallowed.
@@ -535,6 +545,17 @@ private:
         if (version >= AbilityResetVersion || !Hero::IsHero(player) || SkipsEconomy(player))
             return;
 
+        // No table (the load failed or found no rows, e.g. the worldserver booted before the db-import added a
+        // column): the pass would reset nothing. Leave the Hero unmarked, so a login with the table runs it.
+        if (GetTable().empty())
+        {
+            if (!ResetWaitLogged.exchange(true))
+                LOG_ERROR("entities.player", "Hero ability reset: hero_ability is empty, so the deploy reset is "
+                    "skipped and left for a later login (logged once)");
+
+            return;
+        }
+
         if (player->HasAtLoginFlag(AT_LOGIN_FIRST))
         {
             CharacterDatabase.Execute(ResetMarkerStatement(player));
@@ -553,14 +574,30 @@ private:
         trans->Append(ResetMarkerStatement(player));
         CharacterDatabase.CommitTransaction(trans);
         LOG_INFO("entities.player", "Hero ability reset: {} unlearned {} abilities{}", player->GetGUID().ToString(),
-            outcome.unlearned, outcome.talentsReset ? ", talents reset (141A)" : "");
+            outcome.unlearned, outcome.talentReset == TalentReset::TalentAbility ? ", talents reset (141A)" :
+            outcome.talentReset == TalentReset::Dependent ? ", talents reset (146A)" : "");
 
-        ChatHandler(player->GetSession()).SendSysMessage(outcome.talentsReset ?
-            "Hero abilities now cost ability points: your abilities were unlearned and every point refunded. Your "
-            "talents were reset and refunded too, since a talent ability had been bought with a talent point. Pick "
-            "your abilities again in the Class Advancement window." :
-            "Hero abilities now cost ability points: your abilities were unlearned and every point refunded. Your "
-            "talents were kept. Pick your abilities again in the Class Advancement window.");
+        ChatHandler(player->GetSession()).SendSysMessage(ResetMessage(outcome.talentReset));
+    }
+
+    static char const* ResetMessage(TalentReset talentReset)
+    {
+        switch (talentReset)
+        {
+            case TalentReset::TalentAbility:
+                return "Hero abilities now cost ability points: your abilities were unlearned and every point "
+                    "refunded. Your talents were reset and refunded too, since a talent ability had been bought with "
+                    "a talent point. Pick your abilities again in the Class Advancement window.";
+            case TalentReset::Dependent:
+                return "Hero abilities now cost ability points: your abilities were unlearned and every point "
+                    "refunded. Your talents were reset and refunded too, since a talent you held needed one of those "
+                    "abilities. Pick your abilities again in the Class Advancement window.";
+            case TalentReset::None:
+                break;
+        }
+
+        return "Hero abilities now cost ability points: your abilities were unlearned and every point refunded. Your "
+            "talents were kept. Pick your abilities again in the Class Advancement window.";
     }
 };
 

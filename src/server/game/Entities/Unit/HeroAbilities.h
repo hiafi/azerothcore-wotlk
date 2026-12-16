@@ -195,6 +195,20 @@ namespace Hero::Abilities
         return points;
     }
 
+    // 147A: the pools once the purchases a purchase takes away are refunded. `dropped` holds a row of each purchase
+    // the buy drops (Legion's Call: Inferno and Ritual of Doom, and their 52A closure); the buy is checked against what
+    // is left after them, so a Hero at the Cooldown cap with Inferno can still buy Legion's Call.
+    inline Points AfterRefund(Points points, std::span<Ability const* const> dropped)
+    {
+        Points const refund = CountPoints(0, dropped);
+        points.spent -= std::min(points.spent, refund.spent);
+        points.flavorSpent -= std::min(points.flavorSpent, refund.flavorSpent);
+        for (uint8 category = 0; category < CATEGORY_COUNT; ++category)
+            points.byCategory[category] -= std::min(points.byCategory[category], refund.byCategory[category]);
+
+        return points;
+    }
+
     // A talent ability's threshold: its row times the points per row (a Hero's 2N, HERO_TALENT_ROW_GATE).
     constexpr uint32 TalentThreshold(uint32 row, uint32 rowGate)
     {
@@ -266,7 +280,7 @@ namespace Hero::Abilities
         // H3. A bot (headless session), a dpssim actor or a GM bulk learn: no economy, and a talent ability only
         // through its talent (125A).
         bool isBot = false;
-        Points points;          // the active group's pools (human Heroes)
+        Points points;          // the active group's pools (human Heroes), after the 147A refund (AfterRefund)
         uint32 treePoints = 0;  // a talent ability: the talent points in its tree, active group
         uint32 threshold = 0;   // a talent ability: the points its row needs
         bool replaced = false;  // learn: a talent ability the group owns takes this purchase away (147A)
@@ -587,6 +601,27 @@ namespace Hero::Abilities
         return 0;
     }
 
+    // Why the deploy reset (124A) resets the active group's talents too.
+    enum class TalentReset : uint8
+    {
+        None,
+        TalentAbility,  // 141A: a talent ability sits among the held talents (bought with a talent point)
+        Dependent,      // 146A: a held talent depends on a talent ability the reset unlearns
+    };
+
+    // `held`: the active group's talents; `unlearned`: the talents of the talent abilities the reset takes away;
+    // `isTalentAbility(talent)`: whether a talent is a talent ability.
+    template <typename IsTalentAbility>
+    TalentReset DeployTalentReset(std::span<HeldTalent const> held, std::span<uint32 const> unlearned,
+                                  IsTalentAbility&& isTalentAbility)
+    {
+        for (HeldTalent const& talent : held)
+            if (isTalentAbility(talent.talent))
+                return TalentReset::TalentAbility;
+
+        return HeldDependent(held, unlearned) ? TalentReset::Dependent : TalentReset::None;
+    }
+
     // 149A: a Free row is held only while the Hero knows (`knows(spell)`) a row of the same class that is not Free:
     // Runic Focus only while the Hero knows a Death Knight ability.
     template <typename Knows>
@@ -698,7 +733,8 @@ namespace Hero::Abilities
     bool SkipsEconomy(Player const* player);
 
     // `economy` false builds a bot context whatever the player is (LearnAllAvailable). For a human Hero the context
-    // carries the active group's points, `known` is "the purchase is owned" and a talent ability's tree points.
+    // carries the active group's points (for a purchase not owned, after the refund of what it replaces, 147A),
+    // `known` is "the purchase is owned" and a talent ability's tree points.
     Context MakeContext(Player const* player, uint32 spellId, bool economy = true);
 
     // The active group's pools (human Heroes; a bot gets a count of what it knows).
@@ -735,21 +771,23 @@ namespace Hero::Abilities
 
     // 149A, human Heroes: grants every Free row at its level, for the Hero's races, in every group while the Hero knows
     // a bought ability of the row's class (FreeRowWanted), and removes it from every group when it knows none.
-    // SyncPurchases, a learn, an unlearn and a 140A drop run it. Returns the spells granted or removed.
+    // SyncPurchases, a learn, an unlearn, a 140A drop and ScheduleSync(syncFree) run it. Returns the spells granted or
+    // removed.
     uint32 SyncFree(Player* player);
 
     // A human Hero may not spend a talent point on a talent ability (it is bought with ability points); bots may.
     bool RefusesTalentPoint(Player const* player, uint32 talentId);
 
-    // The H3 deploy pass (124A, 141A) for a human Hero: the active group's talents are reset when a talent ability
-    // sits in its m_talents, every table ability is unlearned in every group (system spells and Free rows kept), the
-    // Free rows follow SyncFree (149A), the lines follow. resetTalents reaches the active group only: a talent ability
-    // held as a talent in an inactive group keeps its talent and its spells (logged; no live Hero has a second group).
-    // The caller saves, marks it done and tells the Hero (143A).
+    // The H3 deploy pass (124A, 141A, 146A) for a human Hero: the active group's talents are reset when a talent
+    // ability sits in its m_talents or a held talent depends on a talent ability the pass unlearns (DeployTalentReset),
+    // every table ability is unlearned in every group (system spells and Free rows kept), the Free rows follow
+    // SyncFree (149A), the lines follow. resetTalents reaches the active group only: a talent ability held as a talent
+    // in an inactive group keeps its talent and its spells (logged; no live Hero has a second group). Does nothing
+    // with an empty table. The caller saves, marks it done and tells the Hero (143A).
     struct ResetOutcome
     {
         uint32 unlearned = 0;
-        bool talentsReset = false;
+        TalentReset talentReset = TalentReset::None;
     };
 
     ResetOutcome DeployReset(Player* player);
@@ -774,8 +812,10 @@ namespace Hero::Abilities
     void RefreshMechanics(Player* player);
 
     // Queues one SyncLines for the player on the next world update (coalesced: a reset that forgets fifty spells
-    // queues one). Called when a spell the Hero must keep or a table spell was forgotten.
-    void ScheduleSync(Player* player);
+    // queues one). Called when a spell the Hero must keep or a table spell was learned or forgotten. `syncFree` runs
+    // SyncFree first (149A: a GM .learn, .unlearn or .reset spells of a bought ability's spell); the hooks pass false
+    // for a Free row, so SyncFree's own grant or removal queues no second SyncFree.
+    void ScheduleSync(Player* player, bool syncFree = false);
 }
 
 #endif

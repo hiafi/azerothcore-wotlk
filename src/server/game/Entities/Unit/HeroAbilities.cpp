@@ -37,6 +37,10 @@ namespace Hero::Abilities
         // The event group of the queued SyncLines (one per player, coalesced).
         constexpr uint8 SYNC_EVENT_GROUP = 0xB6;
 
+        // The event group of the queued SyncFree + SyncLines (149A; its own group, so a later line-only request does
+        // not cancel it).
+        constexpr uint8 FREE_SYNC_EVENT_GROUP = 0xB8;
+
         // The stock class ids that have a Hero line: 1-9 and 11 (the Hero itself, 10, has none).
         constexpr bool HasLine(uint8 classId) { return classId >= 1 && classId <= 11 && classId != Hero::CLASS_HERO; }
 
@@ -556,6 +560,16 @@ namespace Hero::Abilities
         context.known = OwnsPurchase(player, key);
         context.points = GetPoints(player);
         context.replaced = IsReplaced(player, key);
+        // 147A: a buy is checked after the refund of what it takes away (LearnAbility drops it once granted).
+        if (!context.known)
+        {
+            std::vector<Ability const*> dropped;
+            for (uint32 droppedKey : PurchaseClosure(player, ReplacedBy(player, key)))
+                if (!PurchaseMembers(droppedKey).empty())
+                    dropped.push_back(PurchaseMembers(droppedKey).front());
+
+            context.points = AfterRefund(context.points, dropped);
+        }
         if (ability->kind == Kind::Talent)
         {
             TalentHolding const holding = Holding(player, key, ability->talent);
@@ -623,17 +637,24 @@ namespace Hero::Abilities
         RefreshMechanics(player);
     }
 
-    void ScheduleSync(Player* player)
+    void ScheduleSync(Player* player, bool syncFree)
     {
         if (!Hero::IsHero(player))
             return;
 
-        player->m_Events.CancelEventGroup(SYNC_EVENT_GROUP);
-        player->m_Events.AddEventAtOffset([player]()
+        uint8 const group = syncFree ? FREE_SYNC_EVENT_GROUP : SYNC_EVENT_GROUP;
+        player->m_Events.CancelEventGroup(group);
+        player->m_Events.AddEventAtOffset([player, syncFree]()
         {
-            if (player->IsInWorld())
-                SyncLines(player);
-        }, 1ms, SYNC_EVENT_GROUP);
+            if (!player->IsInWorld())
+                return;
+
+            // SyncFree returns at once for bots and Classic (InEconomy).
+            if (syncFree)
+                SyncFree(player);
+
+            SyncLines(player);
+        }, 1ms, group);
     }
 
     Result LearnAbility(Player* player, uint32 spellId)
@@ -835,15 +856,29 @@ namespace Hero::Abilities
         if (!InEconomy(player) || GetTable().empty())
             return outcome;
 
-        // 141A: a talent ability bought with a talent point is refunded with the talents. resetTalents resets the
-        // active group only; no live Hero has a second group, so a talent ability held in an inactive group is left
-        // as it is, with its spells (below), and logged.
+        // The talent abilities this pass unlearns: every one the Hero knows in any group that no group holds as a
+        // talent (those keep their spells, below).
+        std::vector<uint32> asTalents;
         for (auto const& [spellId, talent] : player->GetTalentMap())
-            if (talent && talent->State != PLAYERSPELL_REMOVED && talent->IsInSpec(player->GetActiveSpec()) &&
+            if (talent && talent->State != PLAYERSPELL_REMOVED && talent->specMask &&
                 !TalentRows(talent->talentID).empty())
-                outcome.talentsReset = true;
+                asTalents.push_back(talent->talentID);
 
-        if (outcome.talentsReset)
+        std::vector<uint32> unlearnedTalents;
+        for (Ability const& ability : GetTable())
+            if (ability.kind == Kind::Talent && KnownInAnyGroup(player, ability.spell) &&
+                std::find(asTalents.begin(), asTalents.end(), ability.talent) == asTalents.end() &&
+                std::find(unlearnedTalents.begin(), unlearnedTalents.end(), ability.talent) == unlearnedTalents.end())
+                unlearnedTalents.push_back(ability.talent);
+
+        // 141A: a talent ability bought with a talent point is refunded with the talents. 146A: a held talent that
+        // depends on a talent ability this pass unlearns goes with the talents too, as no unlearn may leave it dead.
+        // resetTalents resets the active group only; no live Hero has a second group, so a talent ability held in an
+        // inactive group is left as it is, with its spells (below), and logged.
+        std::vector<HeldTalent> const held = HeldTalents(player);
+        outcome.talentReset = DeployTalentReset(held, unlearnedTalents,
+            [](uint32 talent) { return !TalentRows(talent).empty(); });
+        if (outcome.talentReset != TalentReset::None)
         {
             player->resetTalents(true);
             player->SendTalentsInfoData(false);
