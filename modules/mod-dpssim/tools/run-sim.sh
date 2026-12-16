@@ -85,6 +85,8 @@
 #   DPSSIM_STANDARD_BUFFS / DPSSIM_STANDARD_DEBUFFS / DPSSIM_STANDARD_PULL_BUFFS
 #                       standard only: the same for DpsSim.StandardBuffs / StandardDebuffs / StandardPullBuffs; the
 #                       names then read ".standard-x<hash>".
+#   DPSSIM_CHARS_EXTRA_SQL  Space-separated SQL files applied to the throwaway characters DB after the clone, e.g. a
+#                       branch's new pending_db_characters table the live schema does not have yet.
 #   DPSSIM_WORLD_DB     A world schema to read instead of the live one, e.g. acore_world_sim_rbs: a copy of acore_world
 #                       made beforehand (mysqldump | mysql inside the database container) with a change under test
 #                       applied, so a sim can read data the live server does not have yet. Must be named
@@ -1067,6 +1069,13 @@ SIM_DB_SCRIPT="$SCRATCH/create-sim-db.sql"
     done
 } > "$SIM_DB_SCRIPT"
 db_sql < "$SIM_DB_SCRIPT"
+# DPSSIM_CHARS_EXTRA_SQL: space-separated SQL files (e.g. a branch's new pending_db_characters tables, which the live
+# schema the clone copies does not have yet) applied to the throwaway characters DB only, after the clone.
+for extra in ${DPSSIM_CHARS_EXTRA_SQL:-}; do
+    [[ -f "$extra" ]] || die "DPSSIM_CHARS_EXTRA_SQL: no such file: $extra"
+    echo "Applying ${extra} to ${SIM_CHARS_DB}..." >&2
+    { echo "USE \`${SIM_CHARS_DB}\`;"; cat "$extra"; } | db_sql
+done
 
 RUN_LOG="$SCRATCH/run.log"
 set +e
