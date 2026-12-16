@@ -6,11 +6,13 @@ The Classless Hero's stat focus auras (Classless Hero HC12,
 A Hero picks one of five foci in the Class Advancement window (the CABL "FOCUS;<id>" message); each talent group keeps
 its own, and a group with no pick has Strength. The server applies the focus's aura from the stored choice at login, on
 a spec swap and on a change (`Hero::ApplyFocus`, `src/server/game/Entities/Unit/HeroMechanics.cpp`): the player never
-learns or casts these. One at a time, visible on the buff bar (not passive), not cancelable (NO_AURA_CANCEL), kept
+learns or casts these. One at a time, hidden from the buff bar (PASSIVE: the server never sends a passive aura to the
+client, `Aura::CanBeSentToClient`; user, H1 playtest 2026-12-16), not cancelable (NO_AURA_CANCEL), kept
 through death (ALLOW_AURA_WHILE_DEAD, and ALLOW_DEAD_TARGET so a ghost logging in gets it), kept entering an arena,
 never saved to character_aura (spell_custom_attr SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED: the stored focus re-applies it).
 
-The tooltip states each focus's rules with round numbers (no hidden tuning passives). What the aura itself does:
+The tooltip states each focus's rules with round numbers (no hidden tuning passives): the Stat Focus window's cards
+show the same text, so hiding the aura hides no number. What the aura itself does:
 - Strength, Agility: text only (DUMMY). The server reads the stored focus for the attack power chain and the crit and
   dodge rows (`Hero::MeleeAttackPowerFocusChainBonus`, `Hero::GtRowClassForFocus`).
 - Intellect: +10% maximum mana (MOD_INCREASE_ENERGY_PERCENT on mana), and +50% of Intellect as spell DAMAGE power
@@ -36,6 +38,7 @@ _STAT_INTELLECT = 3
 _STAT_SPIRIT = 4
 _DURATION_INFINITE = 21
 
+_ATTR0_PASSIVE = 0x00000040
 _ATTR0_NO_AURA_CANCEL = 0x80000000
 _ATTR1_NO_THREAT = 0x400
 _ATTR2_ALLOW_DEAD_TARGET = 0x1
@@ -68,7 +71,7 @@ def _aura(aura: int, amount: int, misc: int = 0) -> Effect:
 
 def _focus(spell_id: int, name: str, icon: int, effects, text: str, note: str, raw=None) -> None:
     spell(
-        id=spell_id, name=name, school=School.NORMAL, attributes=_ATTR0_NO_AURA_CANCEL, cast_time_ms=0,
+        id=spell_id, name=name, school=School.NORMAL, attributes=_ATTR0_PASSIVE | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0,
         cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=-1,
         effects=effects, spell_icon_id=icon, notes=f'Classless Hero HC12 stat focus: {note}',
         raw_overrides=kit_raw(text, text, instant=True, DurationIndex=_DURATION_INFINITE, AttributesEx=_ATTR1_NO_THREAT,
