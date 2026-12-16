@@ -464,9 +464,9 @@ TEST(HeroMechanicsTest, AHeroMayNotLearnATabNoStockClassOwns)
 
 TEST(HeroMechanicsTest, AHeroNeedsTwoPointsPerTalentRow)
 {
-    // Systems.md section 11 (classless-ui H1, ruling 111A): row 10 opens at 20 points for a Hero.
+    // Systems.md section 11 (ruled 2026-10-27, built in classless-ui H1): row 10 opens at 20 points for a Hero.
     EXPECT_EQ(Hero::TalentRowGateForClass(Hero::CLASS_HERO), 2u);
-    EXPECT_EQ(Hero::TalentRowGateForClass(Hero::CLASS_HERO) * 10, 20u);
+    EXPECT_EQ(Hero::TalentRowGateForClass(CLASS_NONE), 5u); // TalentRowGate's answer for no player
 }
 
 TEST(HeroMechanicsTest, EveryStockClassKeepsTheStockTalentRowGate)

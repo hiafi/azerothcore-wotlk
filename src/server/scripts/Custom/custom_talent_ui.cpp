@@ -96,7 +96,7 @@ namespace
         LEARN_RESULT_ALREADY_KNOWN   = 8
     };
 
-    // Client class tokens in the order CFG lists them with the GM toggle on.
+    // Client class tokens in the order CFG lists them for a Hero or with the GM toggle on.
     std::array<std::pair<uint8, char const*>, 10> constexpr ClassTokens =
     { {
         { CLASS_WARRIOR,      "WARRIOR"     },
@@ -564,8 +564,8 @@ public:
         return commandTable;
     }
 
-    // Toggles (or sets) whether CFG lists all ten classes for the GM's own session. Not persisted; learning another
-    // class's talents still fails with code 2.
+    // Toggles (or sets) whether CFG lists all ten classes for the GM's own session. Not persisted; a stock class
+    // learning another class's talents still fails with code 2. A Hero always sees all ten (classless-ui H1).
     static bool HandleAllClassesCommand(ChatHandler* handler, Optional<bool> enable)
     {
         Player* player = handler->GetPlayer();
@@ -574,8 +574,8 @@ public:
 
         TalentUIState& state = States[player->GetGUID()];
         state.allClasses = enable ? *enable : !state.allClasses;
-        handler->PSendSysMessage("Talent window all classes: {}. Reopen the window to see the change.",
-            state.allClasses ? "on" : "off");
+        handler->PSendSysMessage("Talent window all classes: {}. Reopen the window to see the change.{}",
+            state.allClasses ? "on" : "off", Hero::IsHero(player) ? " A Hero always sees all ten classes." : "");
         return true;
     }
 };

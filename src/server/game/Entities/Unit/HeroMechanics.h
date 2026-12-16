@@ -607,7 +607,7 @@ namespace Hero
 
     bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab);
 
-    // Systems.md section 11 (ruled 2026-10-27; classless-ui H1, ruling 111A): a Hero's talent row N needs 2N points
+    // Systems.md section 11 (ruled 2026-10-27; built in classless-ui H1): a Hero's talent row N needs 2N points
     // spent in that tree, so a row 10 capstone opens at 20 points. Every stock class keeps the stock 5N
     // (MAX_TALENT_RANK points per row; HeroMechanics.cpp checks the two agree). No cap on how many classes' trees a
     // Hero uses (ruling 112A): the gate and the point total are the limit.
