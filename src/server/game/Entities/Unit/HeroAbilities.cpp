@@ -191,6 +191,72 @@ namespace Hero::Abilities
             return keys;
         }
 
+        // Whether the spell is known in any talent group (the line rules' and the Free rows' view, 149A).
+        bool KnownInAnyGroup(Player const* player, uint32 spellId)
+        {
+            auto itr = player->GetSpellMap().find(spellId);
+            return itr != player->GetSpellMap().end() &&
+                IsKnownInAnySpec(itr->second->State == PLAYERSPELL_REMOVED, itr->second->specMask);
+        }
+
+        // The talents of a purchase's talent ability members.
+        std::vector<uint32> PurchaseTalents(uint32 key)
+        {
+            std::vector<uint32> talents;
+            for (Ability const* member : PurchaseMembers(key))
+                if (member->kind == Kind::Talent && member->talent &&
+                    std::find(talents.begin(), talents.end(), member->talent) == talents.end())
+                    talents.push_back(member->talent);
+
+            return talents;
+        }
+
+        // 147A: a talent ability the active group owns takes this purchase away (Legion's Call: Inferno).
+        bool IsReplaced(Player const* player, uint32 key)
+        {
+            for (Ability const* member : PurchaseMembers(key))
+                if (member->replacedBy && KnowsTalentAbility(player, member->replacedBy))
+                    return true;
+
+            return false;
+        }
+
+        // 147A: the owned purchases buying `key` takes away (rows naming one of its talents in replacedBy).
+        std::vector<uint32> ReplacedBy(Player const* player, uint32 key)
+        {
+            std::vector<uint32> const talents = PurchaseTalents(key);
+            std::vector<uint32> replaced;
+            for (Ability const& row : GetTable())
+            {
+                if (!row.replacedBy || std::find(talents.begin(), talents.end(), row.replacedBy) == talents.end() ||
+                    !OwnsRow(player, row))
+                    continue;
+
+                uint32 const replacedKey = PurchaseKey(row);
+                if (std::find(replaced.begin(), replaced.end(), replacedKey) == replaced.end())
+                    replaced.push_back(replacedKey);
+            }
+
+            return replaced;
+        }
+
+        // 146A: the talents the active group holds, with what each depends on.
+        std::vector<HeldTalent> HeldTalents(Player const* player)
+        {
+            std::vector<HeldTalent> held;
+            uint8 const spec = player->GetActiveSpec();
+            for (auto const& [spellId, talent] : player->GetTalentMap())
+            {
+                if (!talent || talent->State == PLAYERSPELL_REMOVED || !talent->IsInSpec(spec))
+                    continue;
+
+                if (TalentEntry const* talentInfo = sTalentStore.LookupEntry(talent->talentID))
+                    held.push_back({ talent->talentID, talentInfo->DependsOn });
+            }
+
+            return held;
+        }
+
         // The members of a purchase the Hero may be granted now in the active group (unknown, eligible, their
         // requirements known or granted with them).
         std::vector<uint32> Grantable(Player const* player, uint32 key)
@@ -250,9 +316,9 @@ namespace Hero::Abilities
             return granted;
         }
 
-        // Drops whole purchases from the active group, with every purchase that needs one of their spells (52A, by
-        // purchase). Free purchases never go.
-        void DropPurchases(Player* player, std::vector<uint32> const& roots)
+        // The purchases dropping `roots` takes from the active group: the roots and every owned purchase that needs
+        // one of their spells (52A, by purchase), once each. Free purchases never go.
+        std::vector<uint32> PurchaseClosure(Player const* player, std::vector<uint32> const& roots)
         {
             std::vector<uint32> drop;
             for (uint32 root : roots)
@@ -290,6 +356,12 @@ namespace Hero::Abilities
                         drop.push_back(key);
             }
 
+            return drop;
+        }
+
+        // Removes these purchases (a PurchaseClosure) from the active group.
+        void RemovePurchases(Player* player, std::vector<uint32> const& drop)
+        {
             // A spell a purchase still owned also teaches stays (a hidden spell of two talent abilities).
             std::vector<uint32> dropped;
             std::vector<uint32> kept;
@@ -303,6 +375,49 @@ namespace Hero::Abilities
             uint8 const activeMask = player->GetActiveSpecMask();
             for (uint32 id : SpellsToRemove(dropped, kept))
                 player->removeSpell(id, activeMask, false);
+        }
+
+        // Drops whole purchases from the active group with their 52A closure.
+        void DropPurchases(Player* player, std::vector<uint32> const& roots)
+        {
+            RemovePurchases(player, PurchaseClosure(player, roots));
+        }
+
+        // 146A: a talent the active group holds that depends on a talent ability among `drop`, 0 when none does.
+        uint32 BlockingTalent(Player const* player, std::vector<uint32> const& drop)
+        {
+            std::vector<uint32> talents;
+            for (uint32 key : drop)
+                for (uint32 talent : PurchaseTalents(key))
+                    talents.push_back(talent);
+
+            if (talents.empty())
+                return 0;
+
+            std::vector<HeldTalent> const held = HeldTalents(player);
+            return HeldDependent(held, talents);
+        }
+
+        char const* NameOf(Player const* player, uint32 spellId)
+        {
+            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+            return spellInfo ? spellInfo->SpellName[player->GetSession()->GetSessionDbcLocale()] : "?";
+        }
+
+        // 147A: tells the Hero what buying `key` took away (a system message; the client redraws from KN and PTS).
+        void TellReplaced(Player* player, uint32 key, std::vector<uint32> const& replaced)
+        {
+            std::vector<uint32> const talents = PurchaseTalents(key);
+            TalentEntry const* talentInfo = talents.empty() ? nullptr : sTalentStore.LookupEntry(talents.front());
+            char const* talentName = talentInfo ? NameOf(player, talentInfo->RankID[0]) : "?";
+            ChatHandler handler(player->GetSession());
+            for (uint32 replacedKey : replaced)
+            {
+                std::span<Ability const* const> members = PurchaseMembers(replacedKey);
+                if (!members.empty())
+                    handler.PSendSysMessage("{} replaces {}: it was unlearned and its points refunded.", talentName,
+                        NameOf(player, members.front()->spell));
+            }
         }
 
         // The reason a purchase with no member to grant is refused: the asked member's own reason, or, when only a
@@ -440,6 +555,7 @@ namespace Hero::Abilities
         uint32 const key = PurchaseKey(*ability);
         context.known = OwnsPurchase(player, key);
         context.points = GetPoints(player);
+        context.replaced = IsReplaced(player, key);
         if (ability->kind == Kind::Talent)
         {
             TalentHolding const holding = Holding(player, key, ability->talent);
@@ -559,7 +675,18 @@ namespace Hero::Abilities
         if (!player->HasSkill(line))
             player->LearnDefaultSkill(line, 0);
 
-        RefreshMechanics(player);
+        // 147A: a talent ability takes away what it replaces (Legion's Call: Inferno and Ritual of Doom), refunded.
+        std::vector<uint32> const replaced = ReplacedBy(player, key);
+        if (!replaced.empty())
+        {
+            DropPurchases(player, replaced);
+            TellReplaced(player, key, replaced);
+        }
+
+        // 149A: the first ability of a class brings its Free rows (Runic Focus). SyncLines also refreshes the
+        // class mechanics.
+        SyncFree(player);
+        SyncLines(player);
         return Result::Ok;
     }
 
@@ -569,13 +696,19 @@ namespace Hero::Abilities
         if (!ability || !InEconomy(player))
             return UnlearnOneSpell(player, spellId, ability);
 
-        Result result = ValidateUnlearn(spellId, ability, MakeContext(player, spellId));
+        // 146A: a talent the group holds keeps the talent abilities it depends on (the whole closure is checked).
+        std::vector<uint32> const drop = PurchaseClosure(player, { PurchaseKey(*ability) });
+        Context context = MakeContext(player, spellId);
+        context.talentDepends = BlockingTalent(player, drop) != 0;
+        Result result = ValidateUnlearn(spellId, ability, context);
         if (result != Result::Ok)
             return result;
 
-        DropPurchases(player, { PurchaseKey(*ability) });
+        RemovePurchases(player, drop);
 
-        // Drops the class line if that was its last spell, and refreshes the class mechanics.
+        // 149A: the last ability of a class takes its Free rows along. SyncLines drops the class line if that was its
+        // last spell, and refreshes the class mechanics.
+        SyncFree(player);
         SyncLines(player);
         return Result::Ok;
     }
@@ -590,15 +723,42 @@ namespace Hero::Abilities
             if (PurchaseMembers(key).size() > 1)
                 granted += GrantMembers(player, Grantable(player, key));
 
-        // Free (121A, 145A): every group, at its level, for the Hero's races; kept by the reset.
+        return granted + SyncFree(player);
+    }
+
+    uint32 SyncFree(Player* player)
+    {
+        if (!InEconomy(player) || GetTable().empty())
+            return 0;
+
+        // Free (121A, 145A): every group, at its level, for the Hero's races; kept by the reset. 149A: only while the
+        // Hero knows, in any group, a bought ability of the row's class.
+        uint32 changed = 0;
         uint8 const level = player->GetLevel();
         uint32 const raceMask = player->getRaceMask();
+        auto const knows = [player](uint32 spell) { return KnownInAnyGroup(player, spell); };
         for (Ability const& ability : GetTable())
-            if (ability.category == Category::Free && MemberEligible(ability, level, raceMask, 0, 0) &&
-                MissingRequirements(player, ability.spell).empty() && GrantSpell(player, ability.spell, SPEC_MASK_ALL))
-                ++granted;
+        {
+            if (ability.category != Category::Free)
+                continue;
 
-        return granted;
+            if (!FreeRowWanted(ability, GetTable(), knows))
+            {
+                if (KnownInAnyGroup(player, ability.spell))
+                {
+                    player->removeSpell(ability.spell, SPEC_MASK_ALL, false);
+                    ++changed;
+                }
+
+                continue;
+            }
+
+            if (MemberEligible(ability, level, raceMask, 0, 0) && MissingRequirements(player, ability.spell).empty() &&
+                GrantSpell(player, ability.spell, SPEC_MASK_ALL))
+                ++changed;
+        }
+
+        return changed;
     }
 
     uint32 DropLostThresholds(Player* player)
@@ -617,6 +777,7 @@ namespace Hero::Abilities
             return 0;
 
         DropPurchases(player, drop);
+        SyncFree(player);
         SyncLines(player);
         return uint32(drop.size());
     }

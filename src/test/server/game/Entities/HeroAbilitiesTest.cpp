@@ -17,7 +17,8 @@
 
 // Custom: Classless Hero HC6 - pins the ability selector's rules (decisions 46-50): who may learn and unlearn which
 // spell, when. The rules take plain values, so no Player is needed. Class Advancement UI H3 adds the ability point
-// economy (rulings 120-145): pools, caps, flavor, packages, talent thresholds, Automatic, bots skipping it.
+// economy (rulings 120-145): pools, caps, flavor, packages, talent thresholds, Automatic, bots skipping it; rulings
+// 146-149A: a held talent keeps its prerequisite ability, Legion's Call replaces, level 10, Free by class.
 
 #include "HeroAbilities.h"
 #include "SharedDefines.h"
@@ -237,10 +238,13 @@ TEST(HeroAbilitiesTest, EveryResultHasADistinctToken)
     for (Result result : { Result::Ok, Result::NotHero, Result::Unknown, Result::TalentOnly, Result::Race,
                            Result::Level, Result::Combat, Result::AlreadyKnown, Result::NotKnown, Result::SystemSpell,
                            Result::Refused, Result::Requires, Result::Points, Result::CategoryCap,
-                           Result::FlavorPoints, Result::Threshold, Result::Automatic })
+                           Result::FlavorPoints, Result::Threshold, Result::Automatic, Result::Prerequisite,
+                           Result::Replaced })
         tokens.insert(ResultToken(result));
 
-    EXPECT_EQ(tokens.size(), 17u);
+    EXPECT_EQ(tokens.size(), 19u);
+    EXPECT_STREQ(ResultToken(Result::Prerequisite), "prerequisite");
+    EXPECT_STREQ(ResultToken(Result::Replaced), "replaced");
     EXPECT_STREQ(ResultToken(Result::Points), "points");
     EXPECT_STREQ(ResultToken(Result::CategoryCap), "cap");
     EXPECT_STREQ(ResultToken(Result::FlavorPoints), "flavor");
@@ -351,6 +355,8 @@ TEST(HeroAbilitiesTest, TheProtocolCodesAreThePinnedResultNumbers)
     EXPECT_EQ(int(Result::FlavorPoints), 14);
     EXPECT_EQ(int(Result::Threshold), 15);
     EXPECT_EQ(int(Result::Automatic), 16);
+    EXPECT_EQ(int(Result::Prerequisite), 17);
+    EXPECT_EQ(int(Result::Replaced), 18);
 }
 
 TEST(HeroAbilitiesTest, TheTableFindsAbilitiesBySpell)
@@ -793,7 +799,7 @@ TEST(HeroAbilitiesTest, TheDropClosureWorksOnPurchases)
 
 TEST(HeroAbilitiesTest, TheProtocolCarriesTheEconomy)
 {
-    EXPECT_EQ(EconomyConfigBody(), "10;1;6;8,10,8,8,6");
+    EXPECT_EQ(EconomyConfigBody(), "10;1;6;8,10,8,8,6;10");     // the last field: the talent ability level (148A)
 
     Ability const core = MakeEconomy(1, Category::Core, 2);
     Ability const utility = MakeEconomy(2, Category::Utility, 2);
@@ -927,6 +933,103 @@ TEST(HeroAbilitiesTest, APurchaseIsGrantedAllOrNone)
     EXPECT_FALSE(GrantAllOrNone(spells, isKnown, grant, revoke));
     EXPECT_TRUE(revoked.empty());
     EXPECT_TRUE(GrantAllOrNone({}, isKnown, grant, revoke));
+}
+
+// Ruling 148A: a talent ability needs level 10 (talent points start there) besides its tree threshold.
+TEST(HeroAbilitiesTest, ATalentAbilityNeedsLevelTen)
+{
+    Ability const devastate = MakeTalentAbility(20243, 1666);
+    EXPECT_EQ(RequiredLevel(devastate), TALENT_ABILITY_LEVEL);
+    EXPECT_EQ(TALENT_ABILITY_LEVEL, 10);
+
+    Context context = EconomyContext(9, {});
+    context.threshold = TalentThreshold(0, 2);
+    EXPECT_EQ(ValidateLearn(20243, &devastate, context), Result::Level);
+    context.level = 10;
+    EXPECT_EQ(ValidateLearn(20243, &devastate, context), Result::Ok);
+    EXPECT_FALSE(MemberEligible(devastate, 9, HUMAN_BIT, 0, 0));
+    EXPECT_TRUE(MemberEligible(devastate, 10, HUMAN_BIT, 0, 0));
+
+    // Other rows keep their own level, low ones included.
+    Ability const fireball = MakeEconomy(FIREBALL, Category::Core, 2);
+    EXPECT_EQ(RequiredLevel(fireball), 1);
+    context.level = 1;
+    EXPECT_EQ(ValidateLearn(FIREBALL, &fireball, context), Result::Ok);
+
+    // A bot still answers TalentOnly first.
+    context.isBot = true;
+    EXPECT_EQ(ValidateLearn(20243, &devastate, context), Result::TalentOnly);
+}
+
+// Ruling 146A: a held talent whose DependsOn is a bought talent ability keeps that ability (Mage 1843 on Arcane Power).
+TEST(HeroAbilitiesTest, AHeldTalentKeepsTheAbilityItDependsOn)
+{
+    std::vector<HeldTalent> const held = { { 1844, 0 }, { 1843, 87 }, { 1849, 1735 } };
+    EXPECT_EQ(HeldDependent(held, std::vector<uint32>{ 87 }), 1843u);
+    EXPECT_EQ(HeldDependent(held, std::vector<uint32>{ 36, 1735 }), 1849u);
+    EXPECT_EQ(HeldDependent(held, std::vector<uint32>{ 36 }), 0u);
+    EXPECT_EQ(HeldDependent(held, std::vector<uint32>{}), 0u);
+    EXPECT_EQ(HeldDependent({}, std::vector<uint32>{ 87 }), 0u);
+    // A talent with no DependsOn never blocks (DependsOn 0 is no talent).
+    EXPECT_EQ(HeldDependent(held, std::vector<uint32>{ 0 }), 0u);
+
+    Ability const arcanePower = MakeTalentAbility(12042, 87);
+    Context context = HeroContext();
+    context.known = true;
+    context.talentDepends = true;
+    EXPECT_EQ(ValidateUnlearn(12042, &arcanePower, context), Result::Prerequisite);
+    // Combat and an unknown spell answer first.
+    context.inCombat = true;
+    EXPECT_EQ(ValidateUnlearn(12042, &arcanePower, context), Result::Combat);
+    context.inCombat = false;
+    context.known = false;
+    EXPECT_EQ(ValidateUnlearn(12042, &arcanePower, context), Result::NotKnown);
+    context.known = true;
+    context.talentDepends = false;
+    EXPECT_EQ(ValidateUnlearn(12042, &arcanePower, context), Result::Ok);
+}
+
+// Ruling 147A: Legion's Call takes Inferno and Ritual of Doom away; they cannot be bought while it is held.
+TEST(HeroAbilitiesTest, AReplacedAbilityCannotBeBought)
+{
+    Ability inferno = MakeEconomy(1122, Category::Cooldown, 2, 0, 50);
+    inferno.replacedBy = 60092;
+    Context context = EconomyContext(60, {});
+    EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Ok);
+    context.replaced = true;
+    EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Replaced);
+
+    // The HC6 checks answer first; the points come after.
+    context.level = 49;
+    EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Level);
+    context.level = 60;
+    context.points.spent = context.points.total;
+    EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Replaced);
+
+    // Bots keep the stock rule (the talent script removes the spells), not this one.
+    context.isBot = true;
+    EXPECT_EQ(ValidateLearn(1122, &inferno, context), Result::Ok);
+}
+
+// Ruling 149A: a Free row (Runic Focus) only while the Hero knows a bought ability of its class.
+TEST(HeroAbilitiesTest, AFreeRowNeedsAnAbilityOfItsClass)
+{
+    Ability runicFocus = MakeEconomy(61455, Category::Free, 0);
+    runicFocus.classId = CLASS_DEATH_KNIGHT;
+    Ability icyTouch = MakeEconomy(45477, Category::Core, 2);
+    icyTouch.classId = CLASS_DEATH_KNIGHT;
+    Ability const fireball = MakeEconomy(FIREBALL, Category::Core, 2);
+    std::vector<Ability> const table = { runicFocus, icyTouch, fireball };
+
+    std::set<uint32> known;
+    auto knows = [&](uint32 spell) { return known.count(spell) != 0; };
+    EXPECT_FALSE(FreeRowWanted(runicFocus, table, knows));
+    known = { FIREBALL };
+    EXPECT_FALSE(FreeRowWanted(runicFocus, table, knows));
+    known = { 61455 };     // the Free row itself does not keep itself
+    EXPECT_FALSE(FreeRowWanted(runicFocus, table, knows));
+    known = { 45477 };
+    EXPECT_TRUE(FreeRowWanted(runicFocus, table, knows));
 }
 
 } // namespace

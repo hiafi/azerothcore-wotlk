@@ -41,9 +41,10 @@
 //   C->S FOCUS                  -> FOCUS only (HC12 stat focus: the focus window and tooltips ask with this)
 //   C->S FOCUS;<id>             -> FOCUS after a change, FOCUSERR when refused (HC12 stat focus)
 //   S->C CFG;<isHero>;<lineBase>;<pointsBase>;<pointsPerLevel>;<flavorPool>;<capBuff>,<capUtility>,<capCooldown>,
-//            <capDefensive>,<capMobility>
+//            <capDefensive>,<capMobility>;<talentAbilityLevel>
 //                               isHero 1/0; the Hero skill line of class c is lineBase + c; ability points are
-//                               pointsBase + pointsPerLevel * level; the caps are points spent per category (H3)
+//                               pointsBase + pointsPerLevel * level; the caps are points spent per category (H3); a
+//                               talent ability needs talentAbilityLevel (148A)
 //   S->C KN;<part>/<parts>;<spellId>,...   every table ability (talent abilities too) the Hero knows in the active
 //                               talent group
 //   S->C PTS;<total>;<spent>;<flavorTotal>;<flavorSpent>;<core>,<buff>,<utility>,<cooldown>,<defensive>,<mobility>
@@ -63,8 +64,9 @@
 // below the ability's level, 6 in combat, 7 already known (the purchase is owned), 8 not known, 9 system spell, 10
 // refused by a script, 11 needs another ability (Claw needs Cat Form), 12 not enough ability points, 13 the category's
 // cap, 14 not enough flavor points, 15 the talent tree has fewer than 2N points, 16 a Free ability (automatic, never
-// learned or unlearned by hand), 20 busy (rate limited, 200 ms), 21 malformed. The codes 0-16 are
-// Hero::Abilities::Result.
+// learned or unlearned by hand), 17 a held talent depends on the talent ability (reset the talents first, 146A), 18 a
+// held talent ability replaces it (147A: Legion's Call, Inferno), 20 busy (rate limited, 200 ms), 21 malformed. The
+// codes 0-18 are Hero::Abilities::Result.
 //
 // The stat focus (HC12) is stored per talent group in characters.character_hero_focus: OnPlayerLoadFromDB reads it,
 // OnPlayerLogin and OnPlayerAfterSpecSlotChanged apply the active group's focus aura and stats (Hero::ApplyFocus),
@@ -310,6 +312,8 @@ namespace
             case Result::FlavorPoints: return "not enough flavor points left";
             case Result::Threshold:    return "the talent's tree has fewer talent points than its row needs (2N)";
             case Result::Automatic:    return "a Free ability: granted automatically, never by hand";
+            case Result::Prerequisite: return "a talent the Hero holds depends on it: reset the talents first";
+            case Result::Replaced:     return "a talent ability the Hero holds replaces it";
         }
 
         return "?";
@@ -324,7 +328,7 @@ public:
     void OnStartup() override
     {
         QueryResult result = WorldDatabase.Query("SELECT `spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, "
-            "`skill_line`, `category`, `cost`, `package`, `talent` FROM `hero_ability` "
+            "`skill_line`, `category`, `cost`, `package`, `talent`, `replaced_by` FROM `hero_ability` "
             "ORDER BY `class`, `level`, `spell`");
         std::vector<Ability> abilities;
         if (result)
@@ -344,6 +348,7 @@ public:
                 ability.cost = fields[8].Get<uint8>();
                 ability.package = fields[9].Get<uint16>();
                 ability.talent = fields[10].Get<uint32>();
+                ability.replacedBy = fields[11].Get<uint32>();
 
                 if (!sSpellMgr->GetSpellInfo(ability.spell))
                 {
@@ -360,12 +365,15 @@ public:
                     continue;
                 }
 
-                // H3: a talent ability names its talent and nothing else does; a Free row costs nothing.
+                // H3: a talent ability names its talent and nothing else does; a Free row costs nothing; only a row
+                // bought on its own can be replaced (147A).
                 if (category >= CATEGORY_COUNT || (kind == uint8(Kind::Talent)) != (ability.talent != 0) ||
-                    (category == uint8(Category::Free) && ability.cost))
+                    (category == uint8(Category::Free) && ability.cost) ||
+                    (ability.replacedBy && (kind == uint8(Kind::Talent) || category == uint8(Category::Free))))
                 {
                     LOG_ERROR("sql.sql", "hero_ability: spell {} has an invalid economy (category {}, cost {}, "
-                        "talent {}), skipped", ability.spell, category, ability.cost, ability.talent);
+                        "talent {}, replaced by {}), skipped", ability.spell, category, ability.cost, ability.talent,
+                        ability.replacedBy);
                     continue;
                 }
 
@@ -440,7 +448,7 @@ public:
         SendState(player);
     }
 
-    // H3: package members that reached their level (126A), Free at its level (145A), and the new point total
+    // H3: package members that reached their level (126A), Free at its level (145A, 149A), and the new point total
     void OnPlayerLevelChanged(Player* player, uint8 /*oldLevel*/) override
     {
         if (!Hero::IsHero(player))

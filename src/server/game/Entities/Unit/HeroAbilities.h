@@ -54,6 +54,10 @@ class Player;
  * - One pool per talent group (139A): learn and unlearn touch the active group; spent points are derived from what
  *   the active group knows, so nothing about the pool is stored.
  * - Bots (headless sessions), dpssim actors and the GM `.learn all my class` skip the economy (125A, `isBot`).
+ * - Rulings 146-150A: a bought talent ability a held talent depends on cannot be unlearned (146A); a talent ability
+ *   takes away the rows that name it in `replacedBy` (147A, Legion's Call: Inferno, Ritual of Doom); a talent
+ *   ability needs level 10 (148A); a Free row is held only while the Hero knows a bought ability of its class (149A,
+ *   Runic Focus).
  */
 namespace Hero::Abilities
 {
@@ -93,6 +97,7 @@ namespace Hero::Abilities
         uint8 cost = 0;         // of the whole purchase: ability points, flavor points for Flavor, 0 for Free
         uint16 package = 0;     // the package the row is a member of, 0 = none
         uint32 talent = 0;      // Talent.dbc id of a kind 2 row, 0 otherwise
+        uint32 replacedBy = 0;  // the talent of a talent ability that takes this row away while held (147A), 0 = none
     };
 
     // ---- the ability point economy (H3 numbers; the client gets them in CFG) ----
@@ -104,6 +109,16 @@ namespace Hero::Abilities
     constexpr uint32 AbilityPointsForLevel(uint8 level)
     {
         return ABILITY_POINTS_BASE + ABILITY_POINTS_PER_LEVEL * level;
+    }
+
+    // A talent ability (kind 2) needs this level besides its tree threshold (148A): talent points start at 10
+    // (Player::CalculateTalentsPoints gives none below it).
+    constexpr uint8 TALENT_ABILITY_LEVEL = 10;
+
+    // The level a Hero needs for a row: its learn level, and at least TALENT_ABILITY_LEVEL for a talent ability.
+    constexpr uint8 RequiredLevel(Ability const& ability)
+    {
+        return ability.kind == Kind::Talent ? std::max(ability.level, TALENT_ABILITY_LEVEL) : ability.level;
     }
 
     // Points spent a category may hold; 0 = no cap (Core; Flavor and Free are outside the ability point pool).
@@ -223,6 +238,8 @@ namespace Hero::Abilities
         FlavorPoints,   // not enough flavor points left (H3)
         Threshold,      // a talent ability whose tree has fewer than 2N talent points (H3, 120)
         Automatic,      // a Free ability: granted automatically, never learned or unlearned by hand (H3, 121A)
+        Prerequisite,   // unlearn of a talent ability a held talent depends on: reset the talents first (146A)
+        Replaced,       // a held talent ability takes this ability away (147A: Legion's Call, Inferno)
     };
 
     // The CABL AR codes are these values (custom_hero_abilities.cpp, the future ability window): never renumber.
@@ -232,7 +249,8 @@ namespace Hero::Abilities
                   uint8(Result::SystemSpell) == 9 && uint8(Result::Refused) == 10 && uint8(Result::Requires) == 11 &&
                   uint8(Result::Points) == 12 && uint8(Result::CategoryCap) == 13 &&
                   uint8(Result::FlavorPoints) == 14 && uint8(Result::Threshold) == 15 &&
-                  uint8(Result::Automatic) == 16,
+                  uint8(Result::Automatic) == 16 && uint8(Result::Prerequisite) == 17 &&
+                  uint8(Result::Replaced) == 18,
                   "the CABL AR codes are the Result values");
 
     // What the rules read about the player. `known` is whether the Hero has the spell; for a human Hero, whether the
@@ -251,6 +269,8 @@ namespace Hero::Abilities
         Points points;          // the active group's pools (human Heroes)
         uint32 treePoints = 0;  // a talent ability: the talent points in its tree, active group
         uint32 threshold = 0;   // a talent ability: the points its row needs
+        bool replaced = false;  // learn: a talent ability the group owns takes this purchase away (147A)
+        bool talentDepends = false; // unlearn: a talent the group holds depends on the purchase or its closure (146A)
     };
 
     // `ability` is the table row (nullptr when the spell is not in the table). The order of the checks is the order
@@ -272,7 +292,7 @@ namespace Hero::Abilities
         if (ability->raceMask && !(ability->raceMask & context.raceMask))
             return Result::Race;
 
-        if (context.level < ability->level)
+        if (context.level < RequiredLevel(*ability))
             return Result::Level;
 
         if (!context.requirementsMet)
@@ -290,6 +310,9 @@ namespace Hero::Abilities
         // H3: the purchase's economy (its rows share category and cost).
         if (ability->category == Category::Free)
             return Result::Automatic;
+
+        if (context.replaced)
+            return Result::Replaced;
 
         if (ability->kind == Kind::Talent && context.treePoints < context.threshold)
             return Result::Threshold;
@@ -334,6 +357,9 @@ namespace Hero::Abilities
         if (!context.known)
             return Result::NotKnown;
 
+        if (context.talentDepends)
+            return Result::Prerequisite;
+
         return Result::Ok;
     }
 
@@ -359,6 +385,8 @@ namespace Hero::Abilities
             case Result::FlavorPoints: return "flavor";
             case Result::Threshold:    return "threshold";
             case Result::Automatic:    return "automatic";
+            case Result::Prerequisite: return "prerequisite";
+            case Result::Replaced:     return "replaced";
         }
 
         return "unknown";
@@ -420,15 +448,16 @@ namespace Hero::Abilities
 
     // ---- purchases (H3) ----
 
-    // Whether a member may be granted now on its own: race, level and, for a talent ability, the tree threshold
-    // (`treePoints` / `threshold` of that member's talent). Spell requirements are GrantableMembers' job.
+    // Whether a member may be granted now on its own: race, level (148A: 10 for a talent ability) and, for a talent
+    // ability, the tree threshold (`treePoints` / `threshold` of that member's talent). Spell requirements are
+    // GrantableMembers' job.
     constexpr bool MemberEligible(Ability const& member, uint8 level, uint32 raceMask, uint32 treePoints,
                                   uint32 threshold)
     {
         if (member.raceMask && !(member.raceMask & raceMask))
             return false;
 
-        if (level < member.level)
+        if (level < RequiredLevel(member))
             return false;
 
         return member.kind != Kind::Talent || treePoints >= threshold;
@@ -538,10 +567,41 @@ namespace Hero::Abilities
         return drop;
     }
 
+    // ---- rulings 146A and 149A ----
+
+    // A talent the active group holds, and the talent it depends on (Talent.dbc DependsOn, 0 = none).
+    struct HeldTalent
+    {
+        uint32 talent = 0;
+        uint32 dependsOn = 0;
+    };
+
+    // 146A: the first held talent that depends on one of `talents` (the talent abilities an unlearn would drop), 0 when
+    // none does. Like the stock rule that a talent's prerequisite stays while the talent is held.
+    inline uint32 HeldDependent(std::span<HeldTalent const> held, std::span<uint32 const> talents)
+    {
+        for (HeldTalent const& talent : held)
+            if (talent.dependsOn && std::find(talents.begin(), talents.end(), talent.dependsOn) != talents.end())
+                return talent.talent;
+
+        return 0;
+    }
+
+    // 149A: a Free row is held only while the Hero knows (`knows(spell)`) a row of the same class that is not Free:
+    // Runic Focus only while the Hero knows a Death Knight ability.
+    template <typename Knows>
+    bool FreeRowWanted(Ability const& freeRow, std::span<Ability const> table, Knows&& knows)
+    {
+        return std::any_of(table.begin(), table.end(), [&](Ability const& row)
+        {
+            return row.classId == freeRow.classId && row.category != Category::Free && knows(row.spell);
+        });
+    }
+
     // ---- CABL CFG / PTS bodies (H3) ----
 
-    // "<pointsBase>;<pointsPerLevel>;<flavorPool>;<capBuff>,<capUtility>,<capCooldown>,<capDefensive>,<capMobility>",
-    // the economy fields CFG appends after its HC6 fields.
+    // "<pointsBase>;<pointsPerLevel>;<flavorPool>;<capBuff>,<capUtility>,<capCooldown>,<capDefensive>,<capMobility>;
+    // <talentAbilityLevel>", the economy fields CFG appends after its HC6 fields (the last one since 148A).
     inline std::string EconomyConfigBody()
     {
         std::string caps;
@@ -554,7 +614,7 @@ namespace Hero::Abilities
         }
 
         return std::to_string(ABILITY_POINTS_BASE) + ';' + std::to_string(ABILITY_POINTS_PER_LEVEL) + ';' +
-            std::to_string(FLAVOR_POINTS) + ';' + caps;
+            std::to_string(FLAVOR_POINTS) + ';' + caps + ';' + std::to_string(TALENT_ABILITY_LEVEL);
     }
 
     // "PTS;<total>;<spent>;<flavorTotal>;<flavorSpent>;<core>,<buff>,<utility>,<cooldown>,<defensive>,<mobility>"
@@ -647,12 +707,14 @@ namespace Hero::Abilities
     // Learns / unlearns through the rules above and the hooks. Ok means the Hero now has / no longer has the spell
     // (and, on an unlearn, none of the abilities that required it). For a human Hero a member spell buys or drops its
     // whole purchase, in the active talent group only (139A); a bot learns or unlearns the one spell in every group.
+    // A human Hero's talent ability purchase drops the purchases it replaces (147A); an unlearn is refused while a held
+    // talent depends on a talent ability it would drop (146A).
     Result LearnAbility(Player* player, uint32 spellId);
     Result UnlearnAbility(Player* player, uint32 spellId);
 
     // Human Heroes (the rest return 0): grants the members of the active group's packages that reached their level
-    // (126A) and every Free ability at its level in every group (145A). Login, level change, spec swap. Returns the
-    // spells granted.
+    // (126A) and syncs the Free rows (145A, 149A: SyncFree). Login, level change, spec swap. Returns the spells
+    // granted or removed.
     uint32 SyncPurchases(Player* player);
 
     // Ruling 140A, human Heroes: drops (52A closure included) every purchase of the active group whose talent
@@ -671,14 +733,19 @@ namespace Hero::Abilities
     // talent (Player::LearnTalent, the talent window's check). False for a talent that is no talent ability.
     bool KnowsTalentAbility(Player const* player, uint32 talentId);
 
+    // 149A, human Heroes: grants every Free row at its level, for the Hero's races, in every group while the Hero knows
+    // a bought ability of the row's class (FreeRowWanted), and removes it from every group when it knows none.
+    // SyncPurchases, a learn, an unlearn and a 140A drop run it. Returns the spells granted or removed.
+    uint32 SyncFree(Player* player);
+
     // A human Hero may not spend a talent point on a talent ability (it is bought with ability points); bots may.
     bool RefusesTalentPoint(Player const* player, uint32 talentId);
 
     // The H3 deploy pass (124A, 141A) for a human Hero: the active group's talents are reset when a talent ability
-    // sits in its m_talents, every table ability is unlearned in every group (system spells and Free rows kept), Free
-    // is granted, the lines follow. resetTalents reaches the active group only: a talent ability held as a talent in
-    // an inactive group keeps its talent and its spells (logged; no live Hero has a second group). The caller saves,
-    // marks it done and tells the Hero (143A).
+    // sits in its m_talents, every table ability is unlearned in every group (system spells and Free rows kept), the
+    // Free rows follow SyncFree (149A), the lines follow. resetTalents reaches the active group only: a talent ability
+    // held as a talent in an inactive group keeps its talent and its spells (logged; no live Hero has a second group).
+    // The caller saves, marks it done and tells the Hero (143A).
     struct ResetOutcome
     {
         uint32 unlearned = 0;
