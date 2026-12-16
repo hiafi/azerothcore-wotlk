@@ -29,6 +29,8 @@
 //   C->S LEARN;<part>/<parts>;<talentId>:<rank>,...
 //                                                -> (after the last part) LR, then SMSG_TALENTS_INFO, then ST
 //   S->C CFG;<classes>;<rowGate>;<group>/<groups>
+//                                                classes: the class token, all ten for a Hero or with the GM
+//                                                toggle; rowGate: points per row, 5 (a Hero: 2)
 //   S->C ST;<part>/<parts>;<talentId>:<rank>,...  learned talents of the active group, rank 1-based
 //   S->C LR;<code>;<talentId>;<learnedCount>
 //
@@ -178,7 +180,7 @@ namespace
     std::string BuildCfgBody(Player* player, bool allClasses)
     {
         std::string classes;
-        if (allClasses)
+        if (allClasses || Hero::IsHero(player)) // classless-ui H1: a Hero sees every class's trees
         {
             for (auto const& [id, token] : ClassTokens)
             {
@@ -190,8 +192,8 @@ namespace
         else if (char const* token = ClassToken(player->getClass()))
             classes = token;
 
-        return Acore::StringFormat("CFG;{};{};{}/{}", classes, MAX_TALENT_RANK, uint32(player->GetActiveSpec()) + 1,
-            uint32(player->GetSpecsCount()));
+        return Acore::StringFormat("CFG;{};{};{}/{}", classes, Hero::TalentRowGate(player),
+            uint32(player->GetActiveSpec()) + 1, uint32(player->GetSpecsCount()));
     }
 
     // Learned talents of the active group, the way Player::BuildPlayerTalentsInfoData walks the talent map. Keyed by
@@ -318,7 +320,7 @@ namespace
                             spentPoints += talentPos->rank + 1;
             }
 
-            if (spentPoints < talentInfo->Row * MAX_TALENT_RANK)
+            if (spentPoints < talentInfo->Row * Hero::TalentRowGate(player)) // the Hero's 2N gate (classless-ui H1)
                 return LEARN_RESULT_ROW_GATE;
         }
 

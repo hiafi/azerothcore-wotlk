@@ -470,6 +470,13 @@ namespace Hero
         return player && tab && MayLearnTalentTabMask(player->getClass(), tab->ClassMask);
     }
 
+    static_assert(STOCK_TALENT_ROW_GATE == MAX_TALENT_RANK, "a stock class keeps the stock row gate");
+
+    uint32 TalentRowGate(Player const* player)
+    {
+        return TalentRowGateForClass(player ? player->getClass() : uint8(CLASS_NONE));
+    }
+
     uint32 SpecTab(Player const* hero, uint8 specIdx)
     {
         std::vector<LearnedTalent> const learned = TalentsInSpec(hero->GetTalentMap(), specIdx,

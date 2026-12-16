@@ -462,6 +462,20 @@ TEST(HeroMechanicsTest, AHeroMayNotLearnATabNoStockClassOwns)
     EXPECT_FALSE(Hero::MayLearnTalentTabMask(Hero::CLASS_HERO, 1u << 9));      // a class 10 tab (there is none)
 }
 
+TEST(HeroMechanicsTest, AHeroNeedsTwoPointsPerTalentRow)
+{
+    // Systems.md section 11 (classless-ui H1, ruling 111A): row 10 opens at 20 points for a Hero.
+    EXPECT_EQ(Hero::TalentRowGateForClass(Hero::CLASS_HERO), 2u);
+    EXPECT_EQ(Hero::TalentRowGateForClass(Hero::CLASS_HERO) * 10, 20u);
+}
+
+TEST(HeroMechanicsTest, EveryStockClassKeepsTheStockTalentRowGate)
+{
+    for (uint8 classId : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_HUNTER, CLASS_ROGUE, CLASS_PRIEST, CLASS_DEATH_KNIGHT,
+        CLASS_SHAMAN, CLASS_MAGE, CLASS_WARLOCK, CLASS_DRUID })
+        EXPECT_EQ(Hero::TalentRowGateForClass(classId), 5u) << int(classId); // MAX_TALENT_RANK
+}
+
 namespace SpecTabs
 {
     // The 30 stock tabs: class c, page p is tab 1000 + c * 10 + p, except the real TalentTab ids named below.
