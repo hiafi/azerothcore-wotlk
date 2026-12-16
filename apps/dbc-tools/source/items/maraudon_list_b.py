@@ -73,13 +73,13 @@ stock twin 17733).
 **Weapon-tier role cells.** Fist of Stone (an Intellect caster one-hander, level 53) declares the 60-100 physical cell
 (0.445) times the 0.7 effect discount, 0.3115, on every tier (a declared `budget_mult=` replaces the discount: the
 Razorfen Kraul HM_CASTER_TWO_HAND_MULT way) like the earlier caster one-handers below 60 (razorfen_downs_west.py
-Coldbringer's Scepter, blackfathom_deeps_depths.py Jett's Overloaded Mace): a level below 60 would otherwise read the 1-59 cell on the Normal
-tier and the 60-100 one from Heroic up, a step the ladder check refuses over 1.5x. Claw of Celebras (an Agility fist
-weapon) and Gatorbite Axe (a Strength two-hand axe) keep the live role cells unless the bucket-step check demanded a
-declared multiplier (the lib test pins the declared multipliers and the built weapon DPS, and the report compares them
-with the stock rows). The Claw's Normal tier reads a role cell no lock line holds yet (off-hand fist 22, Rare, 1-59,
-0.547): the write run freezes it, and the lib test adds that line itself before the run so its numbers are the same in
-both write states.
+Coldbringer's Scepter, blackfathom_deeps_depths.py Jett's Overloaded Mace): a level below 60 would otherwise read
+the 1-59 cell on the Normal tier and the 60-100 one from Heroic up, a step the ladder check refuses over 1.5x. Claw of
+Celebras (an Agility fist weapon) and Gatorbite Axe (a Strength two-hand axe) keep the live role cells unless the
+bucket-step check demanded a declared multiplier (the lib test pins the declared multipliers and the built weapon DPS,
+and the report compares them with the stock rows). The Claw's Normal tier reads a role cell no lock line holds yet
+(off-hand fist 22, Rare, 1-59, 0.547): the write run freezes it, and the lib test adds that line itself before the run
+so its numbers are the same in both write states.
 
 **Normal weapon DPS floor (G4 A, user 2026-12-16).** A Normal weapon tier more than 10% under its stock DPS is lifted to
 stock with `tier_extra_dps={"normal": f}`, paid from the stat budget, never above the item's own Heroic tier. See the

@@ -802,17 +802,20 @@ class RealSourceTest(unittest.TestCase):
         self.assertIn(f"${keg_tier.remap[205402]}a1", text)
 
     def test_copy_floor_is_the_gear_stages_normal_payouts_only(self):
-        """Blackfathom Deeps gear M2 B and Razorfen Downs gear G3 A: only the four Blackfathom Deeps and the two
-        Razorfen Downs (Rend, Frostbolt) Normal payouts declare a floor, and every other item's copies
-        are byte-identical whether or not the copy builder is given the tier names that select floors (the path
-        every item took before copy_floor existed is tier=None)."""
+        """Blackfathom Deeps gear M2 B, Razorfen Downs gear G3 A and Maraudon gear G3 A: only the four Blackfathom
+        Deeps, the two Razorfen Downs (Rend, Frostbolt) and the four Maraudon (Shadow Bolt, Poison, Rend, Wound)
+        Normal payouts declare a floor, and every other item's copies are byte-identical whether or not the copy
+        builder is given the tier names that select floors (the path every item took before copy_floor existed is
+        tier=None)."""
         floors = {int(e["id"]): [x.copy_floor for x in e["_spell"].effects if x is not None and x.copy_floor]
                   for e in self.dsl["spells"] if e.get("_spell") is not None}
         self.assertEqual({k: v for k, v in floors.items() if v}, {
             218761: [{"normal": 6.0}], 218763: [{"normal": 50.0}], 218768: [{"normal": 7.0}],
-            218770: [{"normal": 5.0}], 218868: [{"normal": 3.0}], 218870: [{"normal": 19.5}]})
+            218770: [{"normal": 5.0}], 218868: [{"normal": 3.0}], 218870: [{"normal": 19.5}],
+            218948: [{"normal": 41.25}], 218950: [{"normal": 3.6}], 218952: [{"normal": 5.75}],
+            218956: [{"normal": 82.0}]})
         index = C.SpellIndex.build(self.dsl)
-        floored = {218761, 218763, 218768, 218770, 218868, 218870}
+        floored = {218761, 218763, 218768, 218770, 218868, 218870, 218948, 218950, 218952, 218956}
         checked = 0
         for entry in self.reg.item_declarations:
             decl = entry["_decl"]
@@ -830,7 +833,7 @@ class RealSourceTest(unittest.TestCase):
                         named = C.build_copies(index, family, remap, ratio, "t", None, tier.name)
                         if floored & set(family) and tier.name == "normal" and ratio < 1:
                             continue  # the floored families (test_blackfathom_deeps_effects and
-                                      # test_razorfen_downs_effects pin them)
+                                      # test_razorfen_downs_effects and test_maraudon_effects pin them)
                         for base in family:
                             self.assertEqual(named[base].to_entry(), plain[base].to_entry(),
                                              (decl.key, tier.name, base))
