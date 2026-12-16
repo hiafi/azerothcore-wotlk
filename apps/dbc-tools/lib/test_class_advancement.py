@@ -157,11 +157,30 @@ class RulesTest(unittest.TestCase):
                           6: "Flavor", 7: "Free"})
         packages = parsed["CLASS_ADVANCEMENT_PACKAGES"]
         self.assertEqual(list(packages), list(range(1, len(P.PACKAGES) + 1)))
-        self.assertEqual(packages[1], {"name": "Warrior Stances", "category": 0, "cost": 3, "class": "WARRIOR"})
+        self.assertEqual(packages[1], {"name": "Warrior Stances", "category": 0, "cost": 3, "class": "WARRIOR",
+                                       "members": {}})  # an empty Lua table reads back as {}
+        self.assertEqual(packages[18]["members"], [53428])  # an EXTRA_ABILITIES row, no ability line
         self.assertEqual(packages[27]["name"], "Portal Mastery")
         self.assertEqual(packages[27]["class"], "MAGE")
         self.assertEqual(mage["tabs"][0]["icon"], "Interface\\Icons\\Spell_Holy_MagicalSentry")
         self.assertIn('icon = "Interface\\\\Icons\\\\Spell_Holy_MagicalSentry"', text)
+
+    def test_package_members_from_rows(self):
+        rows = [{"spell": 9, "level": 0, "kind": 2, "package": 1}, {"spell": 8, "level": 20, "kind": 0, "package": 1},
+                {"spell": 7, "level": 20, "kind": 0, "package": 1}, {"spell": 30, "level": 4, "kind": 1, "package": 1},
+                {"spell": 5, "level": 1, "kind": 0, "package": 2}, {"spell": 6, "level": 1, "kind": 0, "package": 0}]
+        self.assertEqual(W.package_members(rows, 1), [30, 7, 8, 9])  # by level, talents last, then id
+        self.assertEqual(W.package_members(rows, 3), [])
+
+    def test_members_wrap_at_the_line_limit(self):
+        members = list(range(100000, 100040))
+        lines = W._members_lines(members)
+        self.assertGreater(len(lines), 1)
+        self.assertTrue(all(len(line) <= 120 for line in lines))
+        self.assertTrue(lines[-1].endswith(" } },"))
+        text = "X = {\n  [1] = { name = \"P\",\n" + "\n".join(lines) + "\n}\n"
+        self.assertEqual(parse_lua(text)["X"][1]["members"], members)
+        self.assertEqual(W._members_lines([]), ["    members = { } },"])
 
     def test_add_points_marks_classified_abilities(self):
         economy = hero_abilities.Economy({8: {116: P.CORE, 120: P.CORE, 130: P.FLAVOR}},
@@ -298,7 +317,13 @@ class TableTest(unittest.TestCase):
         rows = hero_abilities.ability_rows(self.table)
         self.assertEqual(len(rows), 696)
         self.assertEqual(hero_abilities.check_points(rows), [])
-        self.assertEqual(len({r["package"] for r in rows if r["package"]}), 42)
+        self.assertEqual(len({r["package"] for r in rows if r["package"]}), 45)
+        packages = self.parsed["CLASS_ADVANCEMENT_PACKAGES"]
+        self.assertEqual(len(packages), 45)
+        for package in P.PACKAGES:  # members: every package row, in package_members order (WP2b)
+            self.assertEqual(packages[package.id]["members"], W.package_members(rows, package.id), package.name)
+            self.assertEqual(sorted(packages[package.id]["members"]), sorted(package.members), package.name)
+        self.assertIn(53428, packages[18]["members"])  # Runeforging, no ability line
         for entry in self.table.values():
             for a in entry["abilities"]:
                 self.assertIn("category", a)

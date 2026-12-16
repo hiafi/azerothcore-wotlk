@@ -10,7 +10,8 @@ rulings 120-138; the classification is `classless-ui.H3-CLASSIFICATION.md`, revi
   `hero_ability.package` value and the client's `CLASS_ADVANCEMENT_PACKAGES` key: never renumber, append new ones.
   Every member is also listed in its class's `CATEGORIES` with the package's category.
 - Cost: points of one purchase. 2 by default (ability points; flavor points for Flavor, 122B), the package's cost for
-  a member, `COST_EXCEPTIONS` for a single ability, 0 for Free (121A: passives and trackers, outside the economy).
+  a member, `COST_EXCEPTIONS` for a single ability, 0 for Free (121A: outside the economy; after 145A only Runic Focus,
+  granted automatically).
 
 Comments name the spell and, where a ruling placed it, the ruling number. Caps and the point formula (10 + level, 128)
 are server values, not data.
@@ -49,6 +50,11 @@ class Package(NamedTuple):
 # Single abilities that do not cost DEFAULT_COST (Free abilities cost 0 without a listing here).
 COST_EXCEPTIONS = {
     5500: 1,  # Sense Demons: Flavor at 1 flavor point (138)
+    5502: 1,  # Sense Undead (145A)
+    2836: 1,  # Detect Traps (145A)
+    1860: 1,  # Safe Fall (145A)
+    20719: 1,  # Feline Grace (145A)
+    5225: 1,  # Track Humanoids (145A)
 }
 
 CATEGORIES: dict[int, dict[int, int]] = {
@@ -73,6 +79,7 @@ CATEGORIES: dict[int, dict[int, int]] = {
         23922: CORE,            # Shield Slam
         46968: CORE,            # Shockwave
         1464: CORE,             # Slam
+        12678: CORE,            # Stance Mastery (145A, Warrior Stances)
         7386: CORE,             # Sunder Armor
         204493: CORE,           # Sweeping Strikes
         355: CORE,              # Taunt (129)
@@ -105,7 +112,6 @@ CATEGORIES: dict[int, dict[int, int]] = {
         100: MOBILITY,          # Charge
         204400: MOBILITY,       # Heroic Leap
         3411: MOBILITY,         # Intervene
-        12678: FREE,            # Stance Mastery
     },
     PALADIN: {
         31935: CORE,            # Avenger's Shield
@@ -172,7 +178,7 @@ CATEGORIES: dict[int, dict[int, int]] = {
         498: DEFENSIVE,         # Divine Protection
         642: DEFENSIVE,         # Divine Shield
         201356: DEFENSIVE,      # Guardian of Ancient Kings
-        5502: FREE,             # Sense Undead (121A)
+        5502: FLAVOR,           # Sense Undead (145A)
     },
     HUNTER: {
         19434: CORE,            # Aimed Shot
@@ -245,14 +251,14 @@ CATEGORIES: dict[int, dict[int, int]] = {
         1462: FLAVOR,           # Beast Lore
         6197: FLAVOR,           # Eagle Eye
         1002: FLAVOR,           # Eyes of the Beast
-        1494: FREE,             # Track Beasts (121A)
-        19878: FREE,            # Track Demons (121A)
-        19879: FREE,            # Track Dragonkin (121A)
-        19880: FREE,            # Track Elementals (121A)
-        19882: FREE,            # Track Giants (121A)
-        19885: FREE,            # Track Hidden (121A)
-        19883: FREE,            # Track Humanoids (121A)
-        19884: FREE,            # Track Undead (121A)
+        1494: FLAVOR,           # Track Beasts (145A, Hunter Tracking)
+        19878: FLAVOR,          # Track Demons (145A, Hunter Tracking)
+        19879: FLAVOR,          # Track Dragonkin (145A, Hunter Tracking)
+        19880: FLAVOR,          # Track Elementals (145A, Hunter Tracking)
+        19882: FLAVOR,          # Track Giants (145A, Hunter Tracking)
+        19885: FLAVOR,          # Track Hidden (145A, Hunter Tracking)
+        19883: FLAVOR,          # Track Humanoids (145A, Hunter Tracking)
+        19884: FLAVOR,          # Track Undead (145A, Hunter Tracking)
     },
     ROGUE: {
         8676: CORE,             # Ambush
@@ -310,11 +316,11 @@ CATEGORIES: dict[int, dict[int, int]] = {
         203963: MOBILITY,       # Grappling Hook
         36554: MOBILITY,        # Shadowstep
         2983: MOBILITY,         # Sprint
+        2836: FLAVOR,           # Detect Traps (145A)
         1842: FLAVOR,           # Disarm Trap
         1804: FLAVOR,           # Pick Lock
         921: FLAVOR,            # Pick Pocket
-        2836: FREE,             # Detect Traps
-        1860: FREE,             # Safe Fall
+        1860: FLAVOR,           # Safe Fall (145A)
     },
     PRIEST: {
         32546: CORE,            # Binding Heal
@@ -385,6 +391,7 @@ CATEGORIES: dict[int, dict[int, int]] = {
     DEATH_KNIGHT: {
         48721: CORE,            # Blood Boil
         203143: CORE,           # Blood Nova
+        59879: CORE,            # Blood Plague (145A, Plague Strike)
         48266: CORE,            # Blood Presence (129)
         45529: CORE,            # Blood Tap
         203148: CORE,           # Bonestorm
@@ -395,6 +402,8 @@ CATEGORIES: dict[int, dict[int, int]] = {
         47541: CORE,            # Death Coil
         49998: CORE,            # Death Strike
         203001: CORE,           # Death's Caress
+        49410: CORE,            # Forceful Deflection (145A, Blood Presence)
+        59921: CORE,            # Frost Fever (145A, Icy Touch)
         49143: CORE,            # Frost Strike
         203273: CORE,           # Glacial Advance
         55050: CORE,            # Heart Strike
@@ -439,9 +448,6 @@ CATEGORIES: dict[int, dict[int, int]] = {
         55233: DEFENSIVE,       # Vampiric Blood
         50977: FLAVOR,          # Death Gate
         3714: FLAVOR,           # Path of Frost
-        59879: FREE,            # Blood Plague
-        49410: FREE,            # Forceful Deflection
-        59921: FREE,            # Frost Fever
         61455: FREE,            # Runic Focus
     },
     SHAMAN: {
@@ -763,18 +769,19 @@ CATEGORIES: dict[int, dict[int, int]] = {
         16979: MOBILITY,        # Feral Charge - Bear
         49376: MOBILITY,        # Feral Charge - Cat
         1066: FLAVOR,           # Aquatic Form
+        20719: FLAVOR,          # Feline Grace (145A)
         40120: FLAVOR,          # Swift Flight Form
+        5225: FLAVOR,           # Track Humanoids (145A)
         783: FLAVOR,            # Travel Form
-        20719: FREE,            # Feline Grace
-        5225: FREE,             # Track Humanoids (121A)
     },
 }
 
 # Fixed ids, in class order; append only.
 PACKAGES: tuple[Package, ...] = (
-    Package(1, WARRIOR, "Warrior Stances", CORE, 3, (  # 131B
+    Package(1, WARRIOR, "Warrior Stances", CORE, 3, (  # 131B, 145A
         2458,           # Berserker Stance
         2457,           # Battle Stance
+        12678,          # Stance Mastery (145A)
     )),
     Package(2, WARRIOR, "Defensive Stance", CORE, 2, (  # 129
         71,             # Defensive Stance
@@ -861,9 +868,10 @@ PACKAGES: tuple[Package, ...] = (
         203049,         # Rune of Unending Thirst
         53428,          # Runeforging
     )),
-    Package(19, DEATH_KNIGHT, "Blood Presence", CORE, 2, (  # 129
+    Package(19, DEATH_KNIGHT, "Blood Presence", CORE, 2, (  # 129, 145A
         48266,          # Blood Presence
         56222,          # Dark Command
+        49410,          # Forceful Deflection (145A)
     )),
     Package(20, SHAMAN, "Shaman Shields", CORE, 2, (  # 137A
         324,            # Lightning Shield
@@ -988,5 +996,23 @@ PACKAGES: tuple[Package, ...] = (
     Package(42, DRUID, "Thrash", CORE, 2, (  # 134B
         200423,         # Thrash
         200474,         # Thrash (Cat)
+    )),
+    Package(43, HUNTER, "Hunter Tracking", FLAVOR, 2, (  # 145A
+        1494,           # Track Beasts
+        19878,          # Track Demons
+        19879,          # Track Dragonkin
+        19880,          # Track Elementals
+        19882,          # Track Giants
+        19883,          # Track Humanoids
+        19884,          # Track Undead
+        19885,          # Track Hidden
+    )),
+    Package(44, DEATH_KNIGHT, "Plague Strike", CORE, 2, (  # 145A
+        45462,          # Plague Strike
+        59879,          # Blood Plague
+    )),
+    Package(45, DEATH_KNIGHT, "Icy Touch", CORE, 2, (  # 145A
+        45477,          # Icy Touch
+        59921,          # Frost Fever
     )),
 )

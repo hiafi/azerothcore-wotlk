@@ -338,13 +338,13 @@ class EconomyTest(unittest.TestCase):
                 self.assertError(_economy(**overrides).check_data(), text)
 
 
-# Abilities per category and class (classless-ui.H3-CLASSIFICATION.md, Summary): Core, Buff, Utility, Cooldown,
-# Defensive, Mobility, Flavor, Free.
+# Abilities per category and class (classless-ui.H3-CLASSIFICATION.md, Summary, then the 145A Free pass): Core, Buff,
+# Utility, Cooldown, Defensive, Mobility, Flavor, Free.
 CLASSIFICATION_COUNTS = {
-    1: (26, 4, 10, 4, 5, 3, 0, 1), 2: (30, 13, 12, 6, 3, 0, 0, 1), 3: (38, 3, 17, 4, 2, 1, 5, 8),
-    4: (32, 1, 10, 4, 5, 3, 3, 2), 5: (29, 6, 11, 12, 3, 1, 2, 0), 6: (32, 1, 6, 10, 5, 0, 2, 4),
+    1: (27, 4, 10, 4, 5, 3, 0, 0), 2: (30, 13, 12, 6, 3, 0, 1, 0), 3: (38, 3, 17, 4, 2, 1, 13, 0),
+    4: (32, 1, 10, 4, 5, 3, 5, 0), 5: (29, 6, 11, 12, 3, 1, 2, 0), 6: (35, 1, 6, 10, 5, 0, 2, 1),
     7: (35, 6, 11, 7, 1, 1, 6, 0), 8: (27, 6, 10, 6, 8, 1, 29, 0), 9: (43, 3, 11, 7, 4, 3, 6, 0),
-    11: (41, 6, 19, 7, 4, 3, 3, 2),
+    11: (41, 6, 19, 7, 4, 3, 5, 0),
 }
 
 
@@ -362,10 +362,10 @@ class EconomyDataTest(unittest.TestCase):
         self.assertEqual(sum(len(spells) for spells in P.CATEGORIES.values()), 696)
 
     def test_packages(self):
-        self.assertEqual(len(P.PACKAGES), 42)
-        self.assertEqual([p.id for p in P.PACKAGES], list(range(1, 43)))
+        self.assertEqual(len(P.PACKAGES), 45)
+        self.assertEqual([p.id for p in P.PACKAGES], list(range(1, 46)))
         by_name = {p.name: p for p in P.PACKAGES}
-        self.assertEqual(len(by_name), 42)
+        self.assertEqual(len(by_name), 45)
         at_3 = {p.name for p in P.PACKAGES if p.cost == 3}
         self.assertEqual(at_3, {"Warrior Stances", "Paladin Auras", "Rogue Poisons", "Runeforging",
                                 "Shaman Attunements"})  # 131B, 137A
@@ -374,6 +374,18 @@ class EconomyDataTest(unittest.TestCase):
         self.assertEqual(by_name["Portal Mastery"].category, P.FLAVOR)
         self.assertEqual(set(by_name["Defensive Stance"].members), {71, 355})  # 129
         self.assertIn(53428, by_name["Runeforging"].members)
+        # 145A
+        self.assertEqual(set(by_name["Warrior Stances"].members), {2457, 2458, 12678})
+        self.assertEqual(set(by_name["Blood Presence"].members), {48266, 56222, 49410})
+        tracking = by_name["Hunter Tracking"]
+        self.assertEqual((tracking.id, tracking.class_id, tracking.category, tracking.cost),
+                         (43, P.HUNTER, P.FLAVOR, 2))
+        self.assertEqual(set(tracking.members), {1494, 19878, 19879, 19880, 19882, 19883, 19884, 19885})
+        plague, icy = by_name["Plague Strike"], by_name["Icy Touch"]
+        self.assertEqual((plague.id, plague.class_id, plague.category, plague.cost), (44, P.DEATH_KNIGHT, P.CORE, 2))
+        self.assertEqual(set(plague.members), {45462, 59879})
+        self.assertEqual((icy.id, icy.class_id, icy.category, icy.cost), (45, P.DEATH_KNIGHT, P.CORE, 2))
+        self.assertEqual(set(icy.members), {45477, 59921})
 
     def test_rulings(self):
         points = H.ECONOMY.points_of
@@ -381,8 +393,14 @@ class EconomyDataTest(unittest.TestCase):
         self.assertEqual(points(20608), {"category": P.UTILITY, "cost": 2, "package": 0})  # Reincarnation, 138
         self.assertEqual(points(75)["category"], P.CORE)                                  # Auto Shot, 130B
         self.assertEqual(points(1161)["package"], 0)                                      # Challenging Shout, 136A
-        self.assertEqual(points(1494), {"category": P.FREE, "cost": 0, "package": 0})     # a tracker, 121A
-        self.assertEqual(P.COST_EXCEPTIONS, {5500: 1})
+        self.assertEqual(points(1494), {"category": P.FLAVOR, "cost": 2, "package": 43})  # a tracker, 145A
+        self.assertEqual(points(12678), {"category": P.CORE, "cost": 3, "package": 1})    # Stance Mastery, 145A
+        self.assertEqual(P.COST_EXCEPTIONS, {5500: 1, 5502: 1, 5225: 1, 1860: 1, 20719: 1, 2836: 1})  # 138, 145A
+        for spell in (5502, 5225, 1860, 20719, 2836):
+            self.assertEqual(points(spell), {"category": P.FLAVOR, "cost": 1, "package": 0}, spell)
+        free = [spell for spells in P.CATEGORIES.values() for spell, c in spells.items() if c == P.FREE]
+        self.assertEqual(free, [61455])                                                   # Runic Focus, 145A
+        self.assertEqual(points(61455), {"category": P.FREE, "cost": 0, "package": 0})
 
 
 class SkillLineTest(unittest.TestCase):

@@ -46,8 +46,10 @@ contract is in the PLAN (section 4) and the U1 handoff. Per class:
   1 Buff, 2 Utility, 3 Cooldown, 4 Defensive, 5 Mobility, 6 Flavor, 7 Free), `cost` (points of the purchase: ability
   points, flavor points for Flavor, 0 for Free) and `package` (only when set) come from the hand-maintained
   `lib/hero_ability_points_data.py` through `lib/hero_abilities.Economy`. `CLASS_ADVANCEMENT_CATEGORIES[n]` is the
-  category name, `CLASS_ADVANCEMENT_PACKAGES[id]` = `{ name, category, cost, class }` (class = file token). Caps and
-  the point formula are server values sent over the protocol, not data.
+  category name, `CLASS_ADVANCEMENT_PACKAGES[id]` = `{ name, category, cost, class, members }` (class = file token;
+  `members` = the spell ids of the package's `hero_ability` rows, by level, talents last, then id: `package_members`,
+  so Runeforging 53428, which has no ability line, is listed). Caps and the point formula are server values sent over
+  the protocol, not data.
 
 The file is deterministic (LF, integers only): a rerun with unchanged data writes nothing.
 `lib/test_class_advancement.py` checks the table.
@@ -641,8 +643,9 @@ HEADER = (
     "-- H3 ability points (classless-ui.H3-DESIGN.md), from apps/dbc-tools/lib/hero_ability_points_data.py:\n"
     "-- category indexes CLASS_ADVANCEMENT_CATEGORIES; cost is the points of the purchase (ability points, flavor\n"
     "-- points for Flavor, 0 for Free), the same on every package member; package indexes\n"
-    "-- CLASS_ADVANCEMENT_PACKAGES[id] = { name, category, cost, class (file token) }. Caps and the point formula\n"
-    "-- come from the server.\n"
+    "-- CLASS_ADVANCEMENT_PACKAGES[id] = { name, category, cost, class (file token), members } (members: the spell\n"
+    "-- ids of the package's hero_ability rows by level, talents last, then id; a member may have no ability line).\n"
+    "-- Caps and the point formula come from the server.\n"
 )
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
@@ -706,24 +709,46 @@ def _ability_lines(ability: dict, indent: str = "      ") -> list[str]:
     return lines
 
 
-def _economy_lines(economy: hero_abilities.Economy) -> list[str]:
+def package_members(rows: list[dict], package_id: int) -> list[int]:
+    """The spells of the `hero_ability` rows in package `package_id` (WP2b): trainer and start rows by level, then
+    talent rows (level 0), each by spell id. Rows only, so a member with no ability line (Runeforging 53428) is in."""
+    members = [row for row in rows if row.get("package") == package_id]
+    members.sort(key=lambda row: (row["kind"] == hero_abilities.KIND_CODES["talent"], row["level"], row["spell"]))
+    return [row["spell"] for row in members]
+
+
+def _members_lines(members: list[int], indent: str = "    ") -> list[str]:
+    """`members = { ... } },` wrapped at an id boundary past LINE_LIMIT (continuation indented two more)."""
+    lines = [indent + "members = {"]
+    for spell in members:
+        part = f" {spell},"
+        if len(lines[-1]) + len(part) + len(" } },") > LINE_LIMIT:
+            lines.append(indent + " ")
+        lines[-1] += part
+    lines[-1] = lines[-1].rstrip(",") + " } },"
+    return lines
+
+
+def _economy_lines(economy: hero_abilities.Economy, rows: list[dict]) -> list[str]:
     lines = ["CLASS_ADVANCEMENT_CATEGORIES = {"]
     lines += [f"  [{index}] = {lua_string(name)}," for index, name in enumerate(hero_abilities.CATEGORY_NAMES)]
     lines += ["}", "CLASS_ADVANCEMENT_PACKAGES = {"]
-    lines += [
-        f"  [{p.id}] = {{ name = {lua_string(p.name)}, category = {p.category}, cost = {p.cost}, "
-        f"class = {lua_string(CLASS_BY_ID[p.class_id])} }},"
-        for p in economy.packages
-    ]
+    for p in economy.packages:
+        lines.append(
+            f"  [{p.id}] = {{ name = {lua_string(p.name)}, category = {p.category}, cost = {p.cost}, "
+            f"class = {lua_string(CLASS_BY_ID[p.class_id])},"
+        )
+        lines += _members_lines(package_members(rows, p.id))
     lines.append("}")
     return lines
 
 
 def render_lua(table: dict[str, dict], economy: hero_abilities.Economy | None = None) -> str:
+    economy = economy or hero_abilities.ECONOMY
     tokens = [lua_string(token) for token, _ in CLASSES]
     lines = [
         HEADER + "CLASS_ADVANCEMENT_ORDER = {", "  " + ", ".join(tokens[:5]) + ",", "  " + ", ".join(tokens[5:]) + ",",
-        "}", *_economy_lines(economy or hero_abilities.ECONOMY), "CLASS_ADVANCEMENT = {",
+        "}", *_economy_lines(economy, hero_abilities.ability_rows(table, economy)), "CLASS_ADVANCEMENT = {",
     ]
     for token, _class_id in CLASSES:
         entry = table[token]
