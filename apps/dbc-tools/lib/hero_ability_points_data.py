@@ -630,7 +630,6 @@ CATEGORIES: dict[int, dict[int, int]] = {
         755: CORE,              # Health Funnel
         1949: CORE,             # Hellfire
         348: CORE,              # Immolate
-        50589: CORE,            # Immolation Aura
         200827: CORE,           # Implosion
         29722: CORE,            # Incinerate
         1454: CORE,             # Life Tap

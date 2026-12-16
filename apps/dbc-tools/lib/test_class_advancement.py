@@ -226,6 +226,26 @@ class RulesTest(unittest.TestCase):
         entries.sort(key=lambda entry: W.sort_key(inp, entry))
         self.assertEqual([e["spell"] for e in entries], [3, 2, 1, 4])
 
+    def test_learned_leaves_follow_nested_learn_spells(self):
+        learn = W.SPELL_EFFECT_LEARN_SPELL
+        spells = {
+            59672: self._spell(effects=((learn, 0, 47241), (learn, 0, 59673))),
+            59673: self._spell(effects=((learn, 0, 59671), (learn, 0, 54785), (learn, 0, 50589))),
+            47241: self._spell(), 59671: self._spell(), 54785: self._spell(), 50589: self._spell(),
+            12294: self._spell(),
+        }
+        self.assertEqual(W.learned_leaves(spells, 59672), [47241, 59671, 54785, 50589])
+        self.assertEqual(W.talent_teaches(spells, 59672), [47241, 59671, 54785, 50589])
+        self.assertEqual(W.talent_teaches(spells, 12294), [12294])  # not a learn spell: the rank itself
+        self.assertEqual(W.talent_teaches(spells, 7), [])
+
+    def test_learned_leaves_stop_at_the_depth_limit(self):
+        learn = W.SPELL_EFFECT_LEARN_SPELL
+        spells = {n: self._spell(effects=((learn, 0, n + 1),)) for n in range(1, W.MAX_LEARN_DEPTH + 3)}
+        spells[W.MAX_LEARN_DEPTH + 3] = self._spell()
+        self.assertEqual(W.learned_leaves(spells, 1), [])
+        self.assertEqual(W.learned_leaves(spells, 3), [W.MAX_LEARN_DEPTH + 3])
+
     def test_chains_name_the_highest_rank_that_exists(self):
         chains = W._Chains({100: [(100, 1), (101, 2), (102, 3)]}, {100: {}, 101: {}})
         self.assertEqual((chains.top_of(100), chains.top_of(101), chains.top_of(7)), (101, 101, 7))
@@ -315,7 +335,7 @@ class TableTest(unittest.TestCase):
 
     def test_every_ability_has_its_economy(self):
         rows = hero_abilities.ability_rows(self.table)
-        self.assertEqual(len(rows), 696)
+        self.assertEqual(len(rows), 695)
         self.assertEqual(hero_abilities.check_points(rows), [])
         self.assertEqual(len({r["package"] for r in rows if r["package"]}), 45)
         packages = self.parsed["CLASS_ADVANCEMENT_PACKAGES"]
@@ -328,6 +348,16 @@ class TableTest(unittest.TestCase):
             for a in entry["abilities"]:
                 self.assertIn("category", a)
                 self.assertIn("cost", a)
+
+    def test_no_spell_belongs_to_two_purchases(self):
+        rows = hero_abilities.ability_rows(self.table)
+        teaches = W.talent_spells(self.inp, {r["talent"] for r in rows})
+        self.assertEqual(hero_abilities.check_purchases(rows, teaches), [])
+        self.assertEqual(teaches[1886], [47241, 59671, 54785, 50589])  # Metamorphosis, through 59673
+        warlock = {a["spell"]: a for a in self.table["WARLOCK"]["abilities"]}
+        self.assertNotIn(50589, warlock)  # Immolation Aura: taught by Metamorphosis and Dark Apotheosis, no row
+        self.assertEqual([s for s, a in warlock.items() if a.get("talent") == 1282], [200835])
+        self.assertTrue(any(d.spell == 50589 and "talent" in d.reason for d in self.result.dropped))
 
     def test_nothing_excluded_got_in(self):
         for token, entry in self.table.items():

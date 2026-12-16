@@ -77,6 +77,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -341,6 +342,41 @@ def _effects(row: dict) -> list[tuple[int, int, int]]:
     ]
 
 
+MAX_LEARN_DEPTH = 4  # HeroAbilities.cpp MAX_LEARN_DEPTH: Metamorphosis 59672 -> 59673 -> Immolation Aura 50589
+
+
+def learned_leaves(spells: Mapping[int, dict], spell: int, depth: int = 0) -> list[int]:
+    """What the LEARN_SPELL effects of `spell` teach, as `HeroAbilities.cpp` `CollectTaught` reads them: a taught spell
+    that teaches nothing itself, through nested learn spells at most MAX_LEARN_DEPTH deep, once each in order. A spell
+    missing from `spells` is skipped."""
+    leaves: list[int] = []
+    row = spells.get(spell)
+    for kind, _aura, trigger in _effects(row) if row else ():
+        taught = spells.get(trigger)
+        if kind != SPELL_EFFECT_LEARN_SPELL or taught is None:
+            continue
+        if any(k == SPELL_EFFECT_LEARN_SPELL for k, _a, _t in _effects(taught)):
+            nested = learned_leaves(spells, trigger, depth + 1) if depth < MAX_LEARN_DEPTH else []
+            leaves += [leaf for leaf in nested if leaf not in leaves]
+        elif trigger not in leaves:
+            leaves.append(trigger)
+    return leaves
+
+
+def talent_teaches(spells: Mapping[int, dict], rank_spell: int) -> list[int]:
+    """What buying a talent ability whose first rank is `rank_spell` teaches (`HeroAbilities.cpp` `TalentSpells`, its
+    row aside): the leaves of a LEARN_SPELL rank (hidden siblings included), else the rank spell itself."""
+    return learned_leaves(spells, rank_spell) or ([rank_spell] if rank_spell in spells else [])
+
+
+def talent_spells(inp: Inputs, talent_ids: Iterable[int]) -> dict[int, list[int]]:
+    """`talent_teaches` of each talent's first rank (the server reads `RankID[0]`), by talent id."""
+    return {
+        talent_id: talent_teaches(inp.spells, int(inp.talents[talent_id].get("SpellRank_1", 0)))
+        for talent_id in talent_ids if talent_id in inp.talents
+    }
+
+
 def is_passive(row: dict) -> bool:
     return bool(int(row["Attributes"]) & SPELL_ATTR0_PASSIVE)
 
@@ -514,6 +550,11 @@ def class_abilities(inp: Inputs, class_id: int, tabs: list[dict], chains: _Chain
             return
         found[top] = {"spell": top, "how": how, **fields}
 
+    # What each talent of the class teaches when bought (H3). A spell two talents teach (Immolation Aura 50589:
+    # Dark Apotheosis teaches it, Metamorphosis through 59673) belongs to neither purchase: it gets no row, so knowing
+    # it never reads as owning the other talent's purchase, and the server keeps it while either is owned.
+    teaches = talent_spells(inp, [talent["id"] for tab in tabs for talent in tab["talents"]])
+
     # talents first: they win over a trainer or start row of the same spell
     for tab in tabs:
         section = line_section[tab["skillLine"]]
@@ -525,6 +566,11 @@ def class_abilities(inp: Inputs, class_id: int, tabs: list[dict], chains: _Chain
                 taught = [trigger for kind, _aura, trigger in _effects(row) if kind == SPELL_EFFECT_LEARN_SPELL]
                 if taught:
                     for spell in taught:
+                        others = [t for t, spells in teaches.items() if t != talent["id"] and spell in spells]
+                        if others:
+                            drop(spell, "talent", f"also taught by talent {others[0]}: a hidden spell of both "
+                                                  f"purchases, not a row")
+                            continue
                         accept(spell, "talent", section=section, talent=talent["id"])
                 elif int(inp.talents[talent["id"]]["Flags"]) and not is_passive(row):
                     accept(rank_spell, "talent", section=section, talent=talent["id"])
@@ -847,6 +893,7 @@ def main() -> int:
     }
     problems += hero_abilities.check_stock_rows(rows, stock_spells)
     problems += hero_abilities.check_points(rows)
+    problems += hero_abilities.check_purchases(rows, talent_spells(_inputs, {row["talent"] for row in rows}))
     if problems:
         print("ERROR: the Hero ability list cannot ship:\n  " + "\n  ".join(problems))
         return 1

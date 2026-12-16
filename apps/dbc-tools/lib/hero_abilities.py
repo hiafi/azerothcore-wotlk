@@ -285,6 +285,58 @@ def check_points(rows: Iterable[dict], economy: Economy | None = None) -> list[s
     return (economy or ECONOMY).check_points(rows)
 
 
+# Hidden spells (no hero_ability row) that two talent abilities both teach, which the server handles: it keeps such a
+# spell while another owned purchase still teaches it, and never reads ownership from it (HeroAbilities.cpp). Spell ->
+# why. `check_purchases` refuses any other spell two purchases share, and an entry here that is no longer shared.
+SHARED_HIDDEN_SPELLS = {
+    50589: "Immolation Aura: Metamorphosis (talent 1886, through 59673) and Dark Apotheosis (talent 1282)",
+    54785: "Demon Charge: Metamorphosis (through 59673) and Dark Apotheosis (through 200864)",
+    59671: "Challenging Howl: Metamorphosis (through 59673) and Dark Apotheosis (through 200864)",
+}
+
+
+def purchase_of(row: dict) -> str:
+    """The purchase a row belongs to, as the server keys it (`HeroAbilities.h` `PurchaseKey`): its package, else its
+    talent for a talent ability, else the spell itself."""
+    if row.get("package"):
+        return f"package {row['package']}"
+    if row["kind"] == KIND_CODES["talent"] and row.get("talent"):
+        return f"talent {row['talent']}"
+    return f"spell {row['spell']}"
+
+
+def check_purchases(rows: Iterable[dict], talent_spells: Mapping[int, Iterable[int]],
+                    shared_hidden: Mapping[int, str] | None = None) -> list[str]:
+    """No spell may belong to two purchases. A purchase holds its rows' spells and, for a talent ability, what its
+    talent teaches (`talent_spells`, talent id -> spells: the rank spell, or the leaves of a LEARN_SPELL rank with
+    their hidden siblings, `write_class_advancement.talent_teaches`). A row spell another purchase also holds would
+    read as owning both; a hidden spell (no row) two purchases hold is allowed only when `shared_hidden` (default
+    SHARED_HIDDEN_SPELLS) declares it, and a declared one must still be shared."""
+    shared_hidden = SHARED_HIDDEN_SPELLS if shared_hidden is None else shared_hidden
+    rows = list(rows)
+    row_spells = {row["spell"] for row in rows}
+    owners: dict[int, set[str]] = {}
+    for row in rows:
+        spells = {row["spell"]}
+        if row["kind"] == KIND_CODES["talent"]:
+            spells |= set(talent_spells.get(row.get("talent", 0), ()))
+        for spell in spells:
+            owners.setdefault(spell, set()).add(purchase_of(row))
+    errors = []
+    shared = {spell for spell, purchases in owners.items() if len(purchases) > 1}
+    for spell in sorted(shared):
+        purchases = ", ".join(sorted(owners[spell]))
+        if spell in row_spells:
+            errors.append(f"spell {spell} is a row and belongs to two purchases ({purchases}): owning one would read "
+                          f"as owning the other; drop the row (write_class_advancement.py) or split the spells")
+        elif spell not in shared_hidden:
+            errors.append(f"hidden spell {spell} is taught by two purchases ({purchases}): declare it in "
+                          f"lib/hero_abilities.py SHARED_HIDDEN_SPELLS once the server is known to keep it")
+    for spell in sorted(set(shared_hidden) - shared):
+        errors.append(f"SHARED_HIDDEN_SPELLS lists {spell}, which no two purchases share any more: remove it")
+    return errors
+
+
 def check_stock_rows(rows: Iterable[dict], spells_with_other_rows: Iterable[int]) -> list[str]:
     """A Hero SkillLineAbility row (ClassMask 512) must not be a spell's only row: `Player::IsSpellFitByClassAndRace`
     answers true for a spell with no SkillLineAbility row and false for a spell whose rows all fit other classes, so a

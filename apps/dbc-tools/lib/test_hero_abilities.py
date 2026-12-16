@@ -179,6 +179,60 @@ class StockRowTest(unittest.TestCase):
         self.assertEqual(H.check_stock_rows(rows, {r["spell"] for r in rows}), [])
 
 
+def _row(spell: int, kind: int = 0, talent: int = 0, package: int = 0) -> dict:
+    return {"class": 9, "spell": spell, "level": 0 if kind == 2 else 1, "kind": kind, "talent": talent,
+            "package": package}
+
+
+class PurchaseOverlapTest(unittest.TestCase):
+    """Review H3 H1: no spell may belong to two purchases (Immolation Aura was a row of Dark Apotheosis and a hidden
+    spell of Metamorphosis)."""
+
+    # Metamorphosis (talent 1886) teaches 47241 and, through 59673, 59671, 54785 and 50589; Dark Apotheosis (1282)
+    # teaches 200835, 50589 and, through 200864, 54785, 200839 and 59671.
+    TEACHES = {1886: [47241, 59671, 54785, 50589], 1282: [200835, 50589, 54785, 200839, 59671]}
+
+    def test_a_row_another_purchase_teaches_is_refused(self):
+        rows = [_row(47241, 2, 1886), _row(200835, 2, 1282), _row(50589, 2, 1282)]
+        errors = H.check_purchases(rows, self.TEACHES)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("spell 50589 is a row", errors[0])
+        self.assertIn("talent 1282", errors[0])
+        self.assertIn("talent 1886", errors[0])
+
+    def test_declared_hidden_spells_may_be_shared(self):
+        rows = [_row(47241, 2, 1886), _row(200835, 2, 1282)]
+        self.assertEqual(H.check_purchases(rows, self.TEACHES), [])
+
+    def test_an_undeclared_shared_hidden_spell_is_refused(self):
+        rows = [_row(47241, 2, 1886), _row(200835, 2, 1282)]
+        errors = H.check_purchases(rows, self.TEACHES, {50589: "", 54785: ""})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("hidden spell 59671", errors[0])
+
+    def test_a_stale_declaration_is_refused(self):
+        rows = [_row(47241, 2, 1886)]
+        errors = H.check_purchases(rows, self.TEACHES)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertTrue(all("no two purchases share" in error for error in errors), errors)
+
+    def test_a_package_row_that_is_also_a_talent_spell_is_refused(self):
+        rows = [_row(100, package=3), _row(101, package=3), _row(200, 2, 7)]
+        errors = H.check_purchases(rows, {7: [200, 101]}, {})
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("package 3", errors[0])
+        self.assertIn("talent 7", errors[0])
+
+    def test_rows_of_one_purchase_may_share(self):
+        rows = [_row(200835, 2, 1282), _row(200836, 2, 1282)]  # one purchase, two rows
+        self.assertEqual(H.check_purchases(rows, {1282: [200835, 200836]}, {}), [])
+
+    def test_the_committed_table_has_no_overlap_row(self):
+        rows = _sql_rows(W.HERO_SQL_PATH.read_text())
+        self.assertNotIn(50589, {r["spell"] for r in rows})
+        self.assertEqual([r["spell"] for r in rows if r["talent"] == 1282], [200835])
+
+
 class OutputsTest(unittest.TestCase):
     def test_json_round_trips(self):
         rows = H.ability_rows(_table())
@@ -343,7 +397,7 @@ class EconomyTest(unittest.TestCase):
 CLASSIFICATION_COUNTS = {
     1: (27, 4, 10, 4, 5, 3, 0, 0), 2: (30, 13, 12, 6, 3, 0, 1, 0), 3: (38, 3, 17, 4, 2, 1, 13, 0),
     4: (32, 1, 10, 4, 5, 3, 5, 0), 5: (29, 6, 11, 12, 3, 1, 2, 0), 6: (35, 1, 6, 10, 5, 0, 2, 1),
-    7: (35, 6, 11, 7, 1, 1, 6, 0), 8: (27, 6, 10, 6, 8, 1, 29, 0), 9: (43, 3, 11, 7, 4, 3, 6, 0),
+    7: (35, 6, 11, 7, 1, 1, 6, 0), 8: (27, 6, 10, 6, 8, 1, 29, 0), 9: (42, 3, 11, 7, 4, 3, 6, 0),
     11: (41, 6, 19, 7, 4, 3, 5, 0),
 }
 
@@ -359,7 +413,7 @@ class EconomyDataTest(unittest.TestCase):
         for class_id, counts in CLASSIFICATION_COUNTS.items():
             got = tuple(sum(1 for c in P.CATEGORIES[class_id].values() if c == n) for n in range(8))
             self.assertEqual(got, counts, class_id)
-        self.assertEqual(sum(len(spells) for spells in P.CATEGORIES.values()), 696)
+        self.assertEqual(sum(len(spells) for spells in P.CATEGORIES.values()), 695)
 
     def test_packages(self):
         self.assertEqual(len(P.PACKAGES), 45)
