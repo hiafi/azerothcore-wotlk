@@ -88,6 +88,9 @@ scopes:
   crafting:  # world/crafting.py (C2 skill lines), the C4 suffixes, pools, Missives and recipes, the C5 gems
     sources: [world/crafting_suffixes.py, world/crafting_gems.py, world/crafting_sets.py,
               world/crafting_utility_enchants.py]
+  hero:  # Classless Hero (HC6 ability rows, HC12 stat focus auras; the classless-ui stages build on them)
+    reservations: [hero_abilities, hero_focus]
+    sources: [world/hero_class.py, world/hero_abilities.py, world/hero_focus.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies` and `item_copies_2`, each owned by the dungeon whose item
