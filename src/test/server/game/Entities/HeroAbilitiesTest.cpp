@@ -16,11 +16,13 @@
  */
 
 // Custom: Classless Hero HC6 - pins the ability selector's rules (decisions 46-50): who may learn and unlearn which
-// spell, when. The rules take plain values, so no Player is needed.
+// spell, when. The rules take plain values, so no Player is needed. Class Advancement UI H3 adds the ability point
+// economy (rulings 120-145): pools, caps, flavor, packages, talent thresholds, Automatic, bots skipping it.
 
 #include "HeroAbilities.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -131,10 +133,12 @@ TEST(HeroAbilitiesTest, TheSystemSpellsAreNeverLearnedOrUnlearned)
     EXPECT_FALSE(IsSystemSpell(203054));    // the gap between the sync and the guard is not a system spell
 }
 
-TEST(HeroAbilitiesTest, ATalentAbilityIsRefusedBothWays)
+// H3: only a bot (and the GM bulk learn) still gets a talent ability through its talent only.
+TEST(HeroAbilitiesTest, ATalentAbilityIsRefusedBothWaysForABot)
 {
     Ability const ability = MakeAbility(TALENT_SPELL, CLASS_MAGE, 0, Kind::Talent);
     Context context = HeroContext();
+    context.isBot = true;
     EXPECT_EQ(ValidateLearn(TALENT_SPELL, &ability, context), Result::TalentOnly);
     context.known = true;
     EXPECT_EQ(ValidateUnlearn(TALENT_SPELL, &ability, context), Result::TalentOnly);
@@ -232,10 +236,16 @@ TEST(HeroAbilitiesTest, EveryResultHasADistinctToken)
     std::set<std::string> tokens;
     for (Result result : { Result::Ok, Result::NotHero, Result::Unknown, Result::TalentOnly, Result::Race,
                            Result::Level, Result::Combat, Result::AlreadyKnown, Result::NotKnown, Result::SystemSpell,
-                           Result::Refused, Result::Requires })
+                           Result::Refused, Result::Requires, Result::Points, Result::CategoryCap,
+                           Result::FlavorPoints, Result::Threshold, Result::Automatic })
         tokens.insert(ResultToken(result));
 
-    EXPECT_EQ(tokens.size(), 12u);
+    EXPECT_EQ(tokens.size(), 17u);
+    EXPECT_STREQ(ResultToken(Result::Points), "points");
+    EXPECT_STREQ(ResultToken(Result::CategoryCap), "cap");
+    EXPECT_STREQ(ResultToken(Result::FlavorPoints), "flavor");
+    EXPECT_STREQ(ResultToken(Result::Threshold), "threshold");
+    EXPECT_STREQ(ResultToken(Result::Automatic), "automatic");
 }
 
 TEST(HeroAbilitiesTest, ASpellKnownInAnySpecKeepsItsLine)
@@ -336,6 +346,11 @@ TEST(HeroAbilitiesTest, TheProtocolCodesAreThePinnedResultNumbers)
     EXPECT_EQ(int(Result::SystemSpell), 9);
     EXPECT_EQ(int(Result::Refused), 10);
     EXPECT_EQ(int(Result::Requires), 11);
+    EXPECT_EQ(int(Result::Points), 12);
+    EXPECT_EQ(int(Result::CategoryCap), 13);
+    EXPECT_EQ(int(Result::FlavorPoints), 14);
+    EXPECT_EQ(int(Result::Threshold), 15);
+    EXPECT_EQ(int(Result::Automatic), 16);
 }
 
 TEST(HeroAbilitiesTest, TheTableFindsAbilitiesBySpell)
@@ -371,13 +386,456 @@ TEST(HeroAbilitiesTest, TheClassFilterKeepsOneClassOrAll)
     EXPECT_FALSE(PassesClassFilter(heroicStrike, CLASS_MAGE));
     EXPECT_FALSE(PassesClassFilter(fireball, CLASS_WARRIOR));
 
-    // A talent row of the filtered class passes the filter but is still never learnable here.
+    // A talent row of the filtered class passes the filter but is still never learnable for a bot (the factory's
+    // LearnAllAvailable builds a bot context).
     Ability const talent = MakeAbility(FROSTBOLT, CLASS_MAGE, 0, Kind::Talent);
     EXPECT_TRUE(PassesClassFilter(talent, CLASS_MAGE));
     Context context;
     context.isHero = true;
     context.level = 80;
+    context.isBot = true;
     EXPECT_EQ(ValidateLearn(FROSTBOLT, &talent, context), Result::TalentOnly);
+}
+
+// ---- H3: the ability point economy ----
+
+Ability MakeEconomy(uint32 spell, Category category, uint8 cost, uint16 package = 0, uint8 level = 1)
+{
+    Ability ability = MakeAbility(spell, CLASS_MAGE, level);
+    ability.category = category;
+    ability.cost = cost;
+    ability.package = package;
+    return ability;
+}
+
+Ability MakeTalentAbility(uint32 spell, uint32 talent, Category category = Category::Core, uint8 cost = 2)
+{
+    Ability ability = MakeAbility(spell, CLASS_MAGE, 0, Kind::Talent);
+    ability.talent = talent;
+    ability.category = category;
+    ability.cost = cost;
+    return ability;
+}
+
+// A human Hero context with the pools of `owned`.
+Context EconomyContext(uint8 level, std::vector<Ability const*> const& owned)
+{
+    Context context = HeroContext();
+    context.level = level;
+    context.points = CountPoints(level, owned);
+    return context;
+}
+
+TEST(HeroAbilitiesTest, AbilityPointsAreTenPlusOnePerLevel)
+{
+    // Ruling 128: 70 at 60, 90 at 80.
+    EXPECT_EQ(AbilityPointsForLevel(1), 11u);
+    EXPECT_EQ(AbilityPointsForLevel(60), 70u);
+    EXPECT_EQ(AbilityPointsForLevel(80), 90u);
+    EXPECT_EQ(FLAVOR_POINTS, 6u);
+}
+
+TEST(HeroAbilitiesTest, OnlyFiveCategoriesHaveACap)
+{
+    EXPECT_EQ(CategoryCapOf(Category::Core), 0u);
+    EXPECT_EQ(CategoryCapOf(Category::Buff), 8u);
+    EXPECT_EQ(CategoryCapOf(Category::Utility), 10u);
+    EXPECT_EQ(CategoryCapOf(Category::Cooldown), 8u);
+    EXPECT_EQ(CategoryCapOf(Category::Defensive), 8u);
+    EXPECT_EQ(CategoryCapOf(Category::Mobility), 6u);
+    EXPECT_EQ(CategoryCapOf(Category::Flavor), 0u);
+    EXPECT_EQ(CategoryCapOf(Category::Free), 0u);
+}
+
+TEST(HeroAbilitiesTest, APurchaseIsAPackageATalentOrOneRow)
+{
+    Ability const single = MakeEconomy(FROSTBOLT, Category::Core, 2);
+    Ability const member = MakeEconomy(FIREBALL, Category::Core, 3, 27);
+    Ability const talentRowA = MakeTalentAbility(200835, 1282);
+    Ability const talentRowB = MakeTalentAbility(50589, 1282);
+    Ability packagedTalent = MakeTalentAbility(20911, 1431, Category::Buff);
+    packagedTalent.package = 9;
+
+    EXPECT_EQ(PurchaseKey(single), FROSTBOLT);
+    EXPECT_EQ(PurchaseKey(member), PURCHASE_PACKAGE | 27u);
+    // The two rows of talent 1282 are one purchase.
+    EXPECT_EQ(PurchaseKey(talentRowA), PurchaseKey(talentRowB));
+    EXPECT_EQ(PurchaseKey(talentRowA), PURCHASE_TALENT | 1282u);
+    // The package wins over the talent (Blessing of Sanctuary, package 9).
+    EXPECT_EQ(PurchaseKey(packagedTalent), PURCHASE_PACKAGE | 9u);
+    // The kinds never collide.
+    EXPECT_NE(PURCHASE_PACKAGE | 1u, PURCHASE_TALENT | 1u);
+    EXPECT_NE(PurchaseKey(single), PURCHASE_TALENT | FROSTBOLT);
+}
+
+TEST(HeroAbilitiesTest, SpentPointsCountEveryOwnedPurchaseOnce)
+{
+    Ability const core = MakeEconomy(1, Category::Core, 2);
+    Ability const buff = MakeEconomy(2, Category::Buff, 2);
+    Ability const memberA = MakeEconomy(3, Category::Buff, 3, 3);   // Paladin Auras: two members known, cost once
+    Ability const memberB = MakeEconomy(4, Category::Buff, 3, 3);
+    Ability const flavor = MakeEconomy(5, Category::Flavor, 2);
+    Ability const sense = MakeEconomy(6, Category::Flavor, 1);
+    Ability const free = MakeEconomy(7, Category::Free, 0);
+    Ability const talentA = MakeTalentAbility(8, 1282, Category::Cooldown);
+    Ability const talentB = MakeTalentAbility(9, 1282, Category::Cooldown);
+
+    std::vector<Ability const*> const owned = { &core, &buff, &memberA, &memberB, &flavor, &sense, &free, &talentA,
+                                                &talentB };
+    Points const points = CountPoints(20, owned);
+    EXPECT_EQ(points.total, 30u);
+    EXPECT_EQ(points.spent, 2u + 2u + 3u + 2u);
+    EXPECT_EQ(points.flavorTotal, 6u);
+    EXPECT_EQ(points.flavorSpent, 3u);
+    EXPECT_EQ(points.byCategory[uint8(Category::Core)], 2u);
+    EXPECT_EQ(points.byCategory[uint8(Category::Buff)], 5u);
+    EXPECT_EQ(points.byCategory[uint8(Category::Cooldown)], 2u);
+    EXPECT_EQ(points.byCategory[uint8(Category::Flavor)], 3u);
+    EXPECT_EQ(points.byCategory[uint8(Category::Free)], 0u);
+
+    // Nothing owned: the whole pool is left (an unlearn refunds by deriving spent from what is known).
+    Points const empty = CountPoints(20, {});
+    EXPECT_EQ(empty.spent, 0u);
+    EXPECT_EQ(empty.total, 30u);
+}
+
+TEST(HeroAbilitiesTest, ALearnNeedsTheAbilityPointsLeft)
+{
+    // Level 1: 11 points. Five Core purchases at 2 spend 10; a sixth would need 12.
+    std::vector<Ability> owned;
+    for (uint32 spell = 1; spell <= 5; ++spell)
+        owned.push_back(MakeEconomy(spell, Category::Core, 2));
+
+    std::vector<Ability const*> pointers;
+    for (Ability const& ability : owned)
+        pointers.push_back(&ability);
+
+    Context context = EconomyContext(1, pointers);
+    Ability const twoPoints = MakeEconomy(FROSTBOLT, Category::Core, 2);
+    Ability const onePoint = MakeEconomy(FIREBALL, Category::Core, 1);
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &twoPoints, context), Result::Points);
+    EXPECT_EQ(ValidateLearn(FIREBALL, &onePoint, context), Result::Ok);    // exactly the last point
+
+    // A level later the 12th point is there.
+    context = EconomyContext(2, pointers);
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &twoPoints, context), Result::Ok);
+}
+
+TEST(HeroAbilitiesTest, ACategoryCapCountsPointsNotAbilities)
+{
+    // Mobility caps at 6: three 2-point purchases fill it, even with points left.
+    Ability const a = MakeEconomy(1, Category::Mobility, 2);
+    Ability const b = MakeEconomy(2, Category::Mobility, 2);
+    Ability const blink = MakeEconomy(FROSTBOLT, Category::Mobility, 2);
+    Context context = EconomyContext(80, { &a, &b });
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &blink, context), Result::Ok);       // 4 + 2 = 6, at the cap
+
+    Ability const c = MakeEconomy(3, Category::Mobility, 2);
+    context = EconomyContext(80, { &a, &b, &c });
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &blink, context), Result::CategoryCap);
+
+    // A 3-point Buff package with 6 Buff spent would pass 8.
+    Ability const buffA = MakeEconomy(4, Category::Buff, 2);
+    Ability const buffB = MakeEconomy(5, Category::Buff, 2);
+    Ability const buffC = MakeEconomy(6, Category::Buff, 2);
+    Ability const auras = MakeEconomy(FIREBALL, Category::Buff, 3, 3);
+    context = EconomyContext(80, { &buffA, &buffB, &buffC });
+    EXPECT_EQ(ValidateLearn(FIREBALL, &auras, context), Result::CategoryCap);
+
+    // Core has no cap.
+    std::vector<Ability> cores;
+    for (uint32 spell = 10; spell < 40; ++spell)
+        cores.push_back(MakeEconomy(spell, Category::Core, 2));
+
+    std::vector<Ability const*> pointers;
+    for (Ability const& ability : cores)
+        pointers.push_back(&ability);
+
+    Ability const fireBlast = MakeEconomy(HEROIC_STRIKE, Category::Core, 2);
+    EXPECT_EQ(ValidateLearn(HEROIC_STRIKE, &fireBlast, EconomyContext(80, pointers)), Result::Ok);
+}
+
+TEST(HeroAbilitiesTest, TheMissingPointsComeBeforeTheCap)
+{
+    // Out of points and at the cap: Points (the order the client reports).
+    Ability const a = MakeEconomy(1, Category::Mobility, 6);
+    Ability const b = MakeEconomy(2, Category::Core, 5);
+    Ability const blink = MakeEconomy(FROSTBOLT, Category::Mobility, 2);
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &blink, EconomyContext(1, { &a, &b })), Result::Points);
+}
+
+TEST(HeroAbilitiesTest, FlavorHasItsOwnPool)
+{
+    Ability const portals = MakeEconomy(1, Category::Flavor, 2, 27);
+    Ability const refreshment = MakeEconomy(2, Category::Flavor, 2, 25);
+    Ability const slowFall = MakeEconomy(FROSTBOLT, Category::Flavor, 2);
+    Ability const senseDemons = MakeEconomy(FIREBALL, Category::Flavor, 1);
+
+    // Flavor spends no ability points: a Hero with no ability points left still buys flavor.
+    std::vector<Ability> cores;
+    for (uint32 spell = 10; spell < 15; ++spell)
+        cores.push_back(MakeEconomy(spell, Category::Core, 2));
+
+    std::vector<Ability const*> pointers = { &portals, &refreshment };
+    for (Ability const& ability : cores)
+        pointers.push_back(&ability);
+
+    Context context = EconomyContext(1, pointers);
+    EXPECT_EQ(context.points.spent, 10u);
+    EXPECT_EQ(context.points.flavorSpent, 4u);
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &slowFall, context), Result::Ok);    // 4 + 2 = 6
+
+    Ability const third = MakeEconomy(3, Category::Flavor, 1);
+    pointers.push_back(&third);
+    context = EconomyContext(1, pointers);
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &slowFall, context), Result::FlavorPoints);
+    EXPECT_EQ(ValidateLearn(FIREBALL, &senseDemons, context), Result::Ok);  // the last flavor point
+}
+
+TEST(HeroAbilitiesTest, AFreeAbilityIsAutomaticBothWays)
+{
+    Ability const runicFocus = MakeEconomy(61455, Category::Free, 0);
+    Context context = HeroContext();
+    EXPECT_EQ(ValidateLearn(61455, &runicFocus, context), Result::Automatic);
+    context.known = true;
+    EXPECT_EQ(ValidateUnlearn(61455, &runicFocus, context), Result::Automatic);
+    // Refused before combat, so the answer does not depend on the Hero's state.
+    context.inCombat = true;
+    EXPECT_EQ(ValidateUnlearn(61455, &runicFocus, context), Result::Automatic);
+
+    // Below its level it is not due yet; once known it is known.
+    Ability const leveled = MakeEconomy(61455, Category::Free, 0, 0, 55);
+    context = HeroContext();
+    EXPECT_EQ(ValidateLearn(61455, &leveled, context), Result::Level);
+    context.level = 60;
+    context.known = true;
+    EXPECT_EQ(ValidateLearn(61455, &leveled, context), Result::AlreadyKnown);
+}
+
+TEST(HeroAbilitiesTest, ATalentAbilityNeedsItsTreeThreshold)
+{
+    // Ruling 120: a Hero buys Mortal Strike with ability points once its tree has 2N talent points.
+    Ability const mortalStrike = MakeTalentAbility(12294, 135);
+    Context context = HeroContext();
+    context.points = CountPoints(20, {});
+    context.threshold = TalentThreshold(6, 2);
+    EXPECT_EQ(context.threshold, 12u);
+
+    context.treePoints = 11;
+    EXPECT_EQ(ValidateLearn(12294, &mortalStrike, context), Result::Threshold);
+    context.treePoints = 12;
+    EXPECT_EQ(ValidateLearn(12294, &mortalStrike, context), Result::Ok);
+
+    // A row 0 talent ability has no threshold.
+    context.treePoints = 0;
+    context.threshold = TalentThreshold(0, 2);
+    EXPECT_EQ(ValidateLearn(12294, &mortalStrike, context), Result::Ok);
+
+    // It costs ability points like any purchase.
+    context.points = CountPoints(0, {});
+    context.points.spent = 9;
+    EXPECT_EQ(ValidateLearn(12294, &mortalStrike, context), Result::Points);
+
+    // A human Hero unlearns it (the refund is derived).
+    context = HeroContext();
+    context.known = true;
+    EXPECT_EQ(ValidateUnlearn(12294, &mortalStrike, context), Result::Ok);
+}
+
+TEST(HeroAbilitiesTest, TheEconomyChecksComeAfterTheHC6Ones)
+{
+    // Level, requirements, combat and an owned purchase answer before the points do.
+    Ability const ability = MakeEconomy(FROSTBOLT, Category::Core, 2, 0, 30);
+    Context context = HeroContext();
+    context.points = CountPoints(1, {});
+    context.points.spent = context.points.total;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &ability, context), Result::Level);
+    context.level = 30;
+    context.requirementsMet = false;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &ability, context), Result::Requires);
+    context.requirementsMet = true;
+    context.inCombat = true;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &ability, context), Result::Combat);
+    context.inCombat = false;
+    context.known = true;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &ability, context), Result::AlreadyKnown);
+    context.known = false;
+    EXPECT_EQ(ValidateLearn(FROSTBOLT, &ability, context), Result::Points);
+}
+
+TEST(HeroAbilitiesTest, BotsSkipTheEconomy)
+{
+    // 125A: no points, no caps, no flavor pool, no threshold, Free learnable; a talent ability only by talent.
+    Context context = HeroContext();
+    context.isBot = true;
+    context.points = CountPoints(1, {});
+    context.points.spent = 500;
+    context.points.flavorSpent = 500;
+    context.points.byCategory[uint8(Category::Mobility)] = 500;
+    context.treePoints = 0;
+    context.threshold = 20;
+
+    Ability const core = MakeEconomy(1, Category::Core, 2);
+    Ability const mobility = MakeEconomy(2, Category::Mobility, 2);
+    Ability const flavor = MakeEconomy(3, Category::Flavor, 2);
+    Ability const free = MakeEconomy(4, Category::Free, 0);
+    Ability const talent = MakeTalentAbility(5, 135);
+    EXPECT_EQ(ValidateLearn(1, &core, context), Result::Ok);
+    EXPECT_EQ(ValidateLearn(2, &mobility, context), Result::Ok);
+    EXPECT_EQ(ValidateLearn(3, &flavor, context), Result::Ok);
+    EXPECT_EQ(ValidateLearn(4, &free, context), Result::Ok);
+    EXPECT_EQ(ValidateLearn(5, &talent, context), Result::TalentOnly);
+
+    context.known = true;
+    EXPECT_EQ(ValidateUnlearn(4, &free, context), Result::Ok);
+    EXPECT_EQ(ValidateUnlearn(5, &talent, context), Result::TalentOnly);
+}
+
+TEST(HeroAbilitiesTest, AMemberIsEligibleByRaceLevelAndThreshold)
+{
+    Ability const leveled = MakeEconomy(1, Category::Core, 2, 18, 40);
+    EXPECT_FALSE(MemberEligible(leveled, 39, HUMAN_BIT, 0, 0));
+    EXPECT_TRUE(MemberEligible(leveled, 40, HUMAN_BIT, 0, 0));
+
+    Ability faction = MakeEconomy(2, Category::Core, 2, 18, 1);
+    faction.raceMask = NIGHTELF_BIT;
+    EXPECT_FALSE(MemberEligible(faction, 80, HUMAN_BIT, 0, 0));
+    EXPECT_TRUE(MemberEligible(faction, 80, NIGHTELF_BIT, 0, 0));
+
+    Ability const talent = MakeTalentAbility(3, 1431);
+    EXPECT_FALSE(MemberEligible(talent, 80, HUMAN_BIT, 9, 10));
+    EXPECT_TRUE(MemberEligible(talent, 80, HUMAN_BIT, 10, 10));
+}
+
+TEST(HeroAbilitiesTest, APackageGrantsEveryMemberDueNowRequirementsFirst)
+{
+    // Package: Blessing of Might (level 4), Greater Blessing of Might (level 52, needs Blessing of Might), and a
+    // member the Hero already knows.
+    Ability const might = MakeEconomy(19740, Category::Buff, 2, 4, 4);
+    Ability const greater = MakeEconomy(25782, Category::Buff, 2, 4, 52);
+    Ability const known = MakeEconomy(99, Category::Buff, 2, 4, 1);
+    std::vector<Ability const*> const members = { &greater, &might, &known };
+    std::map<uint32, std::vector<uint32>> missing = { { 25782, { 19740 } } };
+    auto missingOf = [&](uint32 spell) { return missing.count(spell) ? missing[spell] : std::vector<uint32>{}; };
+
+    auto at = [&](uint8 level)
+    {
+        return GrantableMembers(members, [level](Ability const& member)
+        {
+            return member.spell != 99 && MemberEligible(member, level, HUMAN_BIT, 0, 0);
+        }, missingOf);
+    };
+
+    EXPECT_TRUE(at(1).empty());                                         // no member due: the learn is refused
+    EXPECT_EQ(at(20), std::vector<uint32>({ 19740 }));                  // the rest comes at its level (sync)
+    EXPECT_EQ(at(60), std::vector<uint32>({ 19740, 25782 }));           // the requirement comes first
+
+    // A requirement outside the package the Hero lacks keeps the member back.
+    missing[25782] = { 777 };
+    EXPECT_EQ(at(60), std::vector<uint32>({ 19740 }));
+}
+
+TEST(HeroAbilitiesTest, APackagedTalentAbilityHoldsItsPackageBack)
+{
+    // Package 9: Blessing of Sanctuary (talent ability) and Greater Blessing of Sanctuary (needs it).
+    Ability sanctuary = MakeTalentAbility(20911, 1431, Category::Buff);
+    sanctuary.package = 9;
+    Ability const greater = MakeEconomy(25899, Category::Buff, 2, 9, 60);
+    std::vector<Ability const*> const members = { &sanctuary, &greater };
+    auto missingOf = [](uint32 spell) { return spell == 25899 ? std::vector<uint32>{ 20911 } : std::vector<uint32>{}; };
+
+    auto with = [&](uint32 treePoints)
+    {
+        return GrantableMembers(members, [treePoints](Ability const& member)
+        {
+            return MemberEligible(member, 60, HUMAN_BIT, treePoints, 10);
+        }, missingOf);
+    };
+
+    EXPECT_TRUE(with(9).empty());
+    EXPECT_EQ(with(10), std::vector<uint32>({ 20911, 25899 }));
+}
+
+TEST(HeroAbilitiesTest, AResetDropsOnlyThePurchasesBelowTheirThreshold)
+{
+    // 140A: after a reset the tree points shrink; every purchase that lost its threshold goes, once.
+    std::vector<TalentHolding> const holdings =
+    {
+        { PURCHASE_TALENT | 135u, 4, 12 },      // dropped
+        { PURCHASE_TALENT | 1282u, 20, 20 },    // kept, exactly at its threshold
+        { PURCHASE_TALENT | 1282u, 20, 20 },    // the second row of the same talent
+        { PURCHASE_PACKAGE | 9u, 0, 10 },       // a package with a talent ability member
+        { PURCHASE_PACKAGE | 9u, 0, 10 },
+        { PURCHASE_TALENT | 77u, 0, 0 },        // row 0 never drops
+    };
+
+    EXPECT_EQ(PurchasesBelowThreshold(holdings),
+              std::vector<uint32>({ PURCHASE_TALENT | 135u, PURCHASE_PACKAGE | 9u }));
+    EXPECT_TRUE(PurchasesBelowThreshold({}).empty());
+}
+
+TEST(HeroAbilitiesTest, TheDropClosureWorksOnPurchases)
+{
+    // 52A by purchase: dropping Bear Form's package takes the package that needs one of its spells, once each.
+    std::map<uint32, std::vector<uint32>> const dependents =
+    {
+        { PURCHASE_PACKAGE | 35u, { PURCHASE_PACKAGE | 36u, 5229 } },   // Bear Form -> Mangle, Enrage
+        { PURCHASE_PACKAGE | 36u, { PURCHASE_PACKAGE | 35u } },         // a cycle is harmless
+    };
+
+    std::vector<uint32> const closure = UnlearnClosure(PURCHASE_PACKAGE | 35u, [&](uint32 key)
+    {
+        auto itr = dependents.find(key);
+        return itr != dependents.end() ? itr->second : std::vector<uint32>{};
+    });
+    EXPECT_EQ(closure, std::vector<uint32>({ PURCHASE_PACKAGE | 35u, PURCHASE_PACKAGE | 36u, 5229 }));
+}
+
+TEST(HeroAbilitiesTest, TheProtocolCarriesTheEconomy)
+{
+    EXPECT_EQ(EconomyConfigBody(), "10;1;6;8,10,8,8,6");
+
+    Ability const core = MakeEconomy(1, Category::Core, 2);
+    Ability const utility = MakeEconomy(2, Category::Utility, 2);
+    Ability const mobility = MakeEconomy(3, Category::Mobility, 2);
+    Ability const flavor = MakeEconomy(4, Category::Flavor, 2);
+    Ability const free = MakeEconomy(5, Category::Free, 0);
+    std::vector<Ability const*> const owned = { &core, &utility, &mobility, &flavor, &free };
+    EXPECT_EQ(PointsBody(CountPoints(60, owned)), "PTS;70;6;6;2;2,0,2,0,0,2");
+    EXPECT_EQ(PointsBody(CountPoints(1, {})), "PTS;11;0;6;0;0,0,0,0,0,0");
+}
+
+TEST(HeroAbilitiesTest, TheTableIndexesPurchasesAndTalents)
+{
+    Ability might = MakeEconomy(19740, Category::Buff, 2, 4, 4);
+    Ability greater = MakeEconomy(25782, Category::Buff, 2, 4, 52);
+    Ability const single = MakeEconomy(FROSTBOLT, Category::Core, 2);
+    Ability const rowA = MakeTalentAbility(200835, 1282);
+    Ability const rowB = MakeTalentAbility(50589, 1282);
+    Ability packaged = MakeTalentAbility(20911, 1431, Category::Buff);
+    packaged.package = 9;
+    SetTable({ might, greater, single, rowA, rowB, packaged, MakeEconomy(FROSTBOLT, Category::Buff, 9) });
+
+    ASSERT_EQ(PurchaseMembers(PURCHASE_PACKAGE | 4u).size(), 2u);
+    EXPECT_EQ(PurchaseMembers(PURCHASE_PACKAGE | 4u)[0]->spell, 19740u);
+    EXPECT_EQ(PurchaseMembers(PURCHASE_PACKAGE | 4u)[1]->spell, 25782u);
+    // A spell listed twice keeps its first row (Core, not the duplicate's Buff).
+    ASSERT_EQ(PurchaseMembers(FROSTBOLT).size(), 1u);
+    EXPECT_EQ(PurchaseMembers(FROSTBOLT)[0]->category, Category::Core);
+    EXPECT_EQ(PurchaseMembers(PURCHASE_TALENT | 1282u).size(), 2u);
+    EXPECT_TRUE(PurchaseMembers(PURCHASE_TALENT | 1431u).empty());      // its package holds it
+    EXPECT_EQ(PurchaseMembers(PURCHASE_PACKAGE | 9u).size(), 1u);
+    EXPECT_TRUE(PurchaseMembers(12345).empty());
+
+    // TalentRows: the DependsOn fallback and the talent point veto read it, whatever the purchase.
+    EXPECT_EQ(TalentRows(1282).size(), 2u);
+    ASSERT_EQ(TalentRows(1431).size(), 1u);
+    EXPECT_EQ(TalentRows(1431)[0]->spell, 20911u);
+    EXPECT_TRUE(TalentRows(87).empty());
+
+    SetTable({});
+    EXPECT_TRUE(PurchaseMembers(PURCHASE_PACKAGE | 4u).empty());
+    EXPECT_TRUE(TalentRows(1282).empty());
 }
 
 } // namespace

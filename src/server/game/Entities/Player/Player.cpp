@@ -53,6 +53,7 @@
 #include "GroupMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "HeroAbilities.h" // Custom: classless-ui H3 (a talent ability bought with ability points meets a DependsOn)
 #include "HeroItems.h" // Custom: Classless Hero HC8 (items, quest reward spells)
 #include "HeroMechanics.h" // Custom: Classless Hero (HC3 ranged weapon attack power, HC5 role)
 #include "HeroPets.h" // Custom: Classless Hero HC7 (pets)
@@ -14382,6 +14383,9 @@ void Player::LearnTalent(uint32 talentId, uint32 talentRank, bool command /*= fa
                         break;
                     }
             }
+
+            // Custom: classless-ui H3, a Hero's DependsOn talent bought as an ability (never a talent) counts as held
+            hasEnoughRank = hasEnoughRank || Hero::Abilities::KnowsTalentAbility(this, talentInfo->DependsOn);
 
             // xinef: does not have enough talent points spend in required talent
             if (!hasEnoughRank)

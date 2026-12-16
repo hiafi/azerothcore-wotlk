@@ -21,8 +21,12 @@
 #include "DeathKnightMechanics.h"
 #include "HeroMechanics.h"
 #include "HunterMechanics.h"
+#include "Log.h"
 #include "Player.h"
+#include "ScriptMgr.h"
+#include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "WorldSession.h"
 #include <algorithm>
 #include <utility>
 
@@ -35,9 +39,343 @@ namespace Hero::Abilities
 
         // The stock class ids that have a Hero line: 1-9 and 11 (the Hero itself, 10, has none).
         constexpr bool HasLine(uint8 classId) { return classId >= 1 && classId <= 11 && classId != Hero::CLASS_HERO; }
+
+        // The event group of the queued 140A threshold check (one per player, coalesced).
+        constexpr uint8 THRESHOLD_EVENT_GROUP = 0xB7;
+
+        // A learn spell teaches a learn spell at most this deep (Metamorphosis: 59672 -> 59673 -> 50589).
+        constexpr uint8 MAX_LEARN_DEPTH = 4;
+
+        // The human Heroes the economy applies to.
+        bool InEconomy(Player const* player)
+        {
+            return Hero::IsHero(player) && !SkipsEconomy(player);
+        }
+
+        // The spells the Hero needs before `spellId` and does not know (active group): spell_required, and the
+        // trainer's ReqAbility that spell_required does not hold (Greater Blessing of Might needs Blessing of Might),
+        // folded into hero_ability by write_class_advancement.py.
+        std::vector<uint32> MissingRequirements(Player const* player, uint32 spellId)
+        {
+            std::vector<uint32> missing;
+            for (auto const& [spell, required] : sSpellMgr->GetSpellsRequiredForSpellBounds(spellId))
+                if (!player->HasSpell(required))
+                    missing.push_back(required);
+
+            Ability const* ability = Find(spellId);
+            if (ability && ability->reqSpell && !player->HasSpell(ability->reqSpell))
+                missing.push_back(ability->reqSpell);
+
+            return missing;
+        }
+
+        // Talent points the active group has in a talent tab (the row gate's count; a bought talent ability is no
+        // talent, so it never counts, 127A).
+        uint32 TreePoints(Player const* player, uint32 talentTab)
+        {
+            uint32 points = 0;
+            uint8 const spec = player->GetActiveSpec();
+            for (auto const& [spellId, talent] : player->GetTalentMap())
+            {
+                if (!talent || talent->State == PLAYERSPELL_REMOVED || !talent->IsInSpec(spec))
+                    continue;
+
+                if (TalentSpellPos const* talentPos = GetTalentSpellPos(spellId))
+                    if (TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentPos->talent_id))
+                        if (talentInfo->TalentTab == talentTab)
+                            points += talentPos->rank + 1;
+            }
+
+            return points;
+        }
+
+        // A talent ability's tree points and threshold (the active group). A missing talent reads as unreachable.
+        TalentHolding Holding(Player const* player, uint32 key, uint32 talentId)
+        {
+            TalentHolding holding;
+            holding.key = key;
+            TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentId);
+            if (!talentInfo)
+            {
+                holding.threshold = UINT32_MAX;
+                return holding;
+            }
+
+            holding.treePoints = TreePoints(player, talentInfo->TalentTab);
+            holding.threshold = TalentThreshold(talentInfo->Row, Hero::TalentRowGate(player));
+            return holding;
+        }
+
+        void CollectTaught(SpellInfo const* spellInfo, uint8 depth, std::vector<uint32>& spells)
+        {
+            for (uint8 i = 0; i < MAX_SPELL_EFFECTS; ++i)
+            {
+                if (spellInfo->Effects[i].Effect != SPELL_EFFECT_LEARN_SPELL)
+                    continue;
+
+                SpellInfo const* taught = sSpellMgr->GetSpellInfo(spellInfo->Effects[i].TriggerSpell);
+                if (!taught)
+                    continue;
+
+                if (taught->HasEffect(SPELL_EFFECT_LEARN_SPELL))
+                {
+                    if (depth < MAX_LEARN_DEPTH)
+                        CollectTaught(taught, depth + 1, spells);
+                }
+                else if (std::find(spells.begin(), spells.end(), taught->Id) == spells.end())
+                    spells.push_back(taught->Id);
+            }
+        }
+
+        // What buying a talent ability teaches: the talent's rank spell, or for a LEARN_SPELL talent (Metamorphosis,
+        // Tree of Life, Dark Apotheosis, Legion's Call, Between the Eyes) every spell it teaches, hidden siblings
+        // with no hero_ability row (59673's spells, 200864, 203957) included, as Player::_addTalentAurasAndSpells
+        // teaches them.
+        std::vector<uint32> TalentSpells(Ability const& row)
+        {
+            std::vector<uint32> spells;
+            TalentEntry const* talentInfo = sTalentStore.LookupEntry(row.talent);
+            SpellInfo const* rank = talentInfo ? sSpellMgr->GetSpellInfo(talentInfo->RankID[0]) : nullptr;
+            if (rank && rank->HasEffect(SPELL_EFFECT_LEARN_SPELL))
+                CollectTaught(rank, 0, spells);
+            else if (rank)
+                spells.push_back(rank->Id);
+
+            if (std::find(spells.begin(), spells.end(), row.spell) == spells.end())
+                spells.push_back(row.spell);
+
+            return spells;
+        }
+
+        // The spells a member of a purchase stands for.
+        std::vector<uint32> MemberSpells(Ability const& member)
+        {
+            if (member.kind == Kind::Talent && member.talent)
+                return TalentSpells(member);
+
+            return { member.spell };
+        }
+
+        bool OwnsPurchase(Player const* player, uint32 key)
+        {
+            for (Ability const* member : PurchaseMembers(key))
+                if (player->HasSpell(member->spell))
+                    return true;
+
+            return false;
+        }
+
+        // The keys of every purchase the active group owns, in table order.
+        std::vector<uint32> OwnedPurchases(Player const* player)
+        {
+            std::vector<uint32> keys;
+            for (Ability const& ability : GetTable())
+            {
+                if (!player->HasSpell(ability.spell))
+                    continue;
+
+                uint32 const key = PurchaseKey(ability);
+                if (std::find(keys.begin(), keys.end(), key) == keys.end())
+                    keys.push_back(key);
+            }
+
+            return keys;
+        }
+
+        // The members of a purchase the Hero may be granted now in the active group (unknown, eligible, their
+        // requirements known or granted with them).
+        std::vector<uint32> Grantable(Player const* player, uint32 key)
+        {
+            uint8 const level = player->GetLevel();
+            uint32 const raceMask = player->getRaceMask();
+            return GrantableMembers(PurchaseMembers(key), [&](Ability const& member)
+            {
+                if (player->HasSpell(member.spell))
+                    return false;
+
+                TalentHolding const holding = member.kind == Kind::Talent ? Holding(player, key, member.talent) :
+                    TalentHolding();
+                return MemberEligible(member, level, raceMask, holding.treePoints, holding.threshold);
+            }, [player](uint32 spell) { return MissingRequirements(player, spell); });
+        }
+
+        // learnSpell for one talent group mask: the same hooks and packet, but no GetLearnSpellSpecMask (a Hero's
+        // purchase belongs to the active group, 139A) and no learning of requiring spells into the group.
+        bool GrantSpell(Player* player, uint32 spellId, uint8 specMask)
+        {
+            if (!sScriptMgr->OnPlayerCanLearnSpell(player, spellId))
+                return false;
+
+            if (!player->addSpell(spellId, specMask, true))
+                return false;
+
+            sScriptMgr->OnPlayerLearnSpell(player, spellId);
+            if (player->IsInWorld())
+                player->SendLearnPacket(spellId, true);
+
+            return true;
+        }
+
+        // Grants the spells of these members in the active group. Returns how many spells were added.
+        uint32 GrantMembers(Player* player, std::span<uint32 const> members)
+        {
+            uint32 granted = 0;
+            for (uint32 spell : members)
+                if (Ability const* member = Find(spell))
+                    for (uint32 id : MemberSpells(*member))
+                        if (GrantSpell(player, id, player->GetActiveSpecMask()))
+                            ++granted;
+
+            return granted;
+        }
+
+        // Drops whole purchases from the active group, with every purchase that needs one of their spells (52A, by
+        // purchase). Free purchases never go.
+        void DropPurchases(Player* player, std::vector<uint32> const& roots)
+        {
+            std::vector<uint32> drop;
+            for (uint32 root : roots)
+            {
+                std::vector<uint32> closure = UnlearnClosure(root, [player](uint32 key)
+                {
+                    std::vector<uint32> dependents;
+                    auto addIfOwned = [&](uint32 id)
+                    {
+                        Ability const* dependent = Find(id);
+                        if (!dependent || dependent->category == Category::Free || !player->HasSpell(id))
+                            return;
+
+                        uint32 const dependentKey = PurchaseKey(*dependent);
+                        if (dependentKey != key)
+                            dependents.push_back(dependentKey);
+                    };
+
+                    for (Ability const* member : PurchaseMembers(key))
+                    {
+                        auto [begin, end] = sSpellMgr->GetSpellsRequiringSpellBounds(member->spell);
+                        for (auto itr = begin; itr != end; ++itr)
+                            addIfOwned(itr->second);
+
+                        for (Ability const& other : GetTable())
+                            if (other.reqSpell == member->spell)
+                                addIfOwned(other.spell);
+                    }
+
+                    return dependents;
+                });
+
+                for (uint32 key : closure)
+                    if (std::find(drop.begin(), drop.end(), key) == drop.end())
+                        drop.push_back(key);
+            }
+
+            uint8 const activeMask = player->GetActiveSpecMask();
+            for (uint32 key : drop)
+                for (Ability const* member : PurchaseMembers(key))
+                    for (uint32 id : MemberSpells(*member))
+                        player->removeSpell(id, activeMask, false);
+        }
+
+        // The reason a purchase with no member to grant is refused: the asked member's own reason, or, when only a
+        // fellow member stands in the way (Greater Blessing of Sanctuary needs Blessing of Sanctuary), a talent
+        // threshold the purchase misses.
+        Result RefusalReason(Player const* player, uint32 spellId, Ability const* ability)
+        {
+            Result result = ValidateLearn(spellId, ability, MakeContext(player, spellId));
+            if (result != Result::Requires && result != Result::Ok)
+                return result;
+
+            uint32 const key = PurchaseKey(*ability);
+            for (Ability const* member : PurchaseMembers(key))
+            {
+                if (member->kind != Kind::Talent)
+                    continue;
+
+                TalentHolding const holding = Holding(player, key, member->talent);
+                if (holding.treePoints < holding.threshold)
+                    return Result::Threshold;
+            }
+
+            return result == Result::Ok ? Result::Refused : result;
+        }
+
+        // The bot / GM path: the HC6 rules, one spell, every group.
+        Result LearnOneSpell(Player* player, uint32 spellId, Ability const* ability)
+        {
+            Result result = ValidateLearn(spellId, ability, MakeContext(player, spellId, false));
+            if (result != Result::Ok)
+                return result;
+
+            player->learnSpell(spellId);
+            if (!player->HasSpell(spellId))
+                return Result::Refused;
+
+            // The line first, so the client has the tab when the spellbook rebuilds.
+            uint32 const line = SkillLineForClass(ability->classId);
+            if (!player->HasSkill(line))
+                player->LearnDefaultSkill(line, 0);
+
+            RefreshMechanics(player);
+            return Result::Ok;
+        }
+
+        Result UnlearnOneSpell(Player* player, uint32 spellId, Ability const* ability)
+        {
+            Result result = ValidateUnlearn(spellId, ability, MakeContext(player, spellId, false));
+            if (result != Result::Ok)
+                return result;
+
+            // removeSpell only takes a talent's dependents along, so the abilities that need this one (spell_required,
+            // or the trainer's ReqAbility in hero_ability) go with it: a spell that needs a spell the Hero no longer
+            // has would be dead in the book.
+            std::vector<uint32> remove = UnlearnClosure(spellId, [player](uint32 spell)
+            {
+                std::vector<uint32> dependents;
+                auto addIfKnownAbility = [&](uint32 id)
+                {
+                    Ability const* dependent = Find(id);
+                    if (dependent && dependent->kind != Kind::Talent && player->HasSpell(id))
+                        dependents.push_back(id);
+                };
+
+                auto [begin, end] = sSpellMgr->GetSpellsRequiringSpellBounds(spell);
+                for (auto itr = begin; itr != end; ++itr)
+                    addIfKnownAbility(itr->second);
+
+                for (Ability const& other : GetTable())
+                    if (other.reqSpell == spell)
+                        addIfKnownAbility(other.spell);
+
+                return dependents;
+            });
+
+            for (uint32 id : remove)
+                player->removeSpell(id, SPEC_MASK_ALL, false);
+
+            // Drops the class line if that was its last spell, and refreshes the class mechanics.
+            SyncLines(player);
+            return Result::Ok;
+        }
     }
 
-    Context MakeContext(Player const* player, uint32 spellId)
+    bool SkipsEconomy(Player const* player)
+    {
+        WorldSession const* session = player->GetSession();
+        return !session || session->IsSocketClosed();
+    }
+
+    Points GetPoints(Player const* player)
+    {
+        std::vector<Ability const*> owned;
+        if (Hero::IsHero(player))
+            for (Ability const& ability : GetTable())
+                if (player->HasSpell(ability.spell))
+                    owned.push_back(&ability);
+
+        return CountPoints(player->GetLevel(), owned);
+    }
+
+    Context MakeContext(Player const* player, uint32 spellId, bool economy)
     {
         Context context;
         context.isHero = Hero::IsHero(player);
@@ -45,16 +383,23 @@ namespace Hero::Abilities
         context.raceMask = player->getRaceMask();
         context.inCombat = player->IsInCombat();
         context.known = player->HasSpell(spellId);
-        // The trainer's rule (Trainer::Spell): every spell in spell_required must be known.
-        for (auto const& [spell, required] : sSpellMgr->GetSpellsRequiredForSpellBounds(spellId))
-            if (!player->HasSpell(required))
-                context.requirementsMet = false;
+        // The trainer's rule (Trainer::Spell): every spell in spell_required (and the ReqAbility) must be known.
+        context.requirementsMet = MissingRequirements(player, spellId).empty();
+        context.isBot = !economy || SkipsEconomy(player);
 
-        // And the trainer's ReqAbility, which spell_required does not hold (Greater Blessing of Might needs Blessing
-        // of Might), folded into hero_ability by write_class_advancement.py.
         Ability const* ability = Find(spellId);
-        if (ability && ability->reqSpell && !player->HasSpell(ability->reqSpell))
-            context.requirementsMet = false;
+        if (context.isBot || !context.isHero || !ability)
+            return context;
+
+        uint32 const key = PurchaseKey(*ability);
+        context.known = context.known || OwnsPurchase(player, key);
+        context.points = GetPoints(player);
+        if (ability->kind == Kind::Talent)
+        {
+            TalentHolding const holding = Holding(player, key, ability->talent);
+            context.treePoints = holding.treePoints;
+            context.threshold = holding.threshold;
+        }
 
         return context;
     }
@@ -132,15 +477,29 @@ namespace Hero::Abilities
     Result LearnAbility(Player* player, uint32 spellId)
     {
         Ability const* ability = Find(spellId);
-        Result result = ValidateLearn(spellId, ability, MakeContext(player, spellId));
+        if (!ability || !InEconomy(player))
+            return LearnOneSpell(player, spellId, ability);
+
+        // A human Hero buys the purchase: every member it may have now, in the active group (139A); the rest come as
+        // they reach their level (SyncPurchases).
+        uint32 const key = PurchaseKey(*ability);
+        std::vector<uint32> const grant = Grantable(player, key);
+        if (grant.empty())
+            return RefusalReason(player, spellId, ability);
+
+        // The rules read the asked member when it is granted now, else the first member granted (same category and
+        // cost); its requirements come with the purchase.
+        uint32 const checked = std::find(grant.begin(), grant.end(), spellId) != grant.end() ? spellId : grant.front();
+        Context context = MakeContext(player, checked);
+        context.requirementsMet = true;
+        Result result = ValidateLearn(checked, Find(checked), context);
         if (result != Result::Ok)
             return result;
 
-        player->learnSpell(spellId);
-        if (!player->HasSpell(spellId))
+        GrantMembers(player, grant);
+        if (!player->HasSpell(checked))
             return Result::Refused;
 
-        // The line first, so the client has the tab when the spellbook rebuilds.
         uint32 const line = SkillLineForClass(ability->classId);
         if (!player->HasSkill(line))
             player->LearnDefaultSkill(line, 0);
@@ -152,40 +511,159 @@ namespace Hero::Abilities
     Result UnlearnAbility(Player* player, uint32 spellId)
     {
         Ability const* ability = Find(spellId);
+        if (!ability || !InEconomy(player))
+            return UnlearnOneSpell(player, spellId, ability);
+
         Result result = ValidateUnlearn(spellId, ability, MakeContext(player, spellId));
         if (result != Result::Ok)
             return result;
 
-        // removeSpell only takes a talent's dependents along, so the abilities that need this one (spell_required, or
-        // the trainer's ReqAbility in hero_ability) go with it: a spell that needs a spell the Hero no longer has
-        // would be dead in the book.
-        std::vector<uint32> remove = UnlearnClosure(spellId, [player](uint32 spell)
-        {
-            std::vector<uint32> dependents;
-            auto addIfKnownAbility = [&](uint32 id)
-            {
-                Ability const* dependent = Find(id);
-                if (dependent && dependent->kind != Kind::Talent && player->HasSpell(id))
-                    dependents.push_back(id);
-            };
-
-            auto [begin, end] = sSpellMgr->GetSpellsRequiringSpellBounds(spell);
-            for (auto itr = begin; itr != end; ++itr)
-                addIfKnownAbility(itr->second);
-
-            for (Ability const& other : GetTable())
-                if (other.reqSpell == spell)
-                    addIfKnownAbility(other.spell);
-
-            return dependents;
-        });
-
-        for (uint32 id : remove)
-            player->removeSpell(id, SPEC_MASK_ALL, false);
+        DropPurchases(player, { PurchaseKey(*ability) });
 
         // Drops the class line if that was its last spell, and refreshes the class mechanics.
         SyncLines(player);
         return Result::Ok;
+    }
+
+    uint32 SyncPurchases(Player* player)
+    {
+        if (!InEconomy(player) || GetTable().empty())
+            return 0;
+
+        uint32 granted = 0;
+        for (uint32 key : OwnedPurchases(player))
+            if (PurchaseMembers(key).size() > 1)
+                granted += GrantMembers(player, Grantable(player, key));
+
+        // Free (121A, 145A): every group, at its level, for the Hero's races; kept by the reset.
+        uint8 const level = player->GetLevel();
+        uint32 const raceMask = player->getRaceMask();
+        for (Ability const& ability : GetTable())
+            if (ability.category == Category::Free && MemberEligible(ability, level, raceMask, 0, 0) &&
+                MissingRequirements(player, ability.spell).empty() && GrantSpell(player, ability.spell, SPEC_MASK_ALL))
+                ++granted;
+
+        return granted;
+    }
+
+    uint32 DropLostThresholds(Player* player)
+    {
+        if (!InEconomy(player))
+            return 0;
+
+        std::vector<TalentHolding> holdings;
+        for (uint32 key : OwnedPurchases(player))
+            for (Ability const* member : PurchaseMembers(key))
+                if (member->kind == Kind::Talent && member->talent)
+                    holdings.push_back(Holding(player, key, member->talent));
+
+        std::vector<uint32> const drop = PurchasesBelowThreshold(holdings);
+        if (drop.empty())
+            return 0;
+
+        DropPurchases(player, drop);
+        SyncLines(player);
+        return uint32(drop.size());
+    }
+
+    void ScheduleThresholdCheck(Player* player, void (*onDropped)(Player*))
+    {
+        if (!InEconomy(player))
+            return;
+
+        player->m_Events.CancelEventGroup(THRESHOLD_EVENT_GROUP);
+        player->m_Events.AddEventAtOffset([player, onDropped]()
+        {
+            if (player->IsInWorld() && DropLostThresholds(player) && onDropped)
+                onDropped(player);
+        }, 1ms, THRESHOLD_EVENT_GROUP);
+    }
+
+    void ReapplyPassives(Player* player)
+    {
+        // Only a human Hero holds per-group abilities; a bot's are in every group.
+        if (!InEconomy(player))
+            return;
+
+        for (Ability const& ability : GetTable())
+        {
+            if (!player->HasSpell(ability.spell) || player->HasAura(ability.spell))
+                continue;
+
+            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(ability.spell);
+            if (spellInfo && spellInfo->IsPassive() && player->IsNeedCastPassiveSpellAtLearn(spellInfo))
+                player->CastSpell(player, ability.spell, true);
+        }
+    }
+
+    bool KnowsTalentAbility(Player const* player, uint32 talentId)
+    {
+        if (!Hero::IsHero(player))
+            return false;
+
+        for (Ability const* row : TalentRows(talentId))
+            if (player->HasSpell(row->spell))
+                return true;
+
+        return false;
+    }
+
+    bool RefusesTalentPoint(Player const* player, uint32 talentId)
+    {
+        return InEconomy(player) && !TalentRows(talentId).empty();
+    }
+
+    ResetOutcome DeployReset(Player* player)
+    {
+        ResetOutcome outcome;
+        if (!InEconomy(player) || GetTable().empty())
+            return outcome;
+
+        // 141A: a talent ability bought with a talent point is refunded with the talents (only the active group can
+        // be reset; no live Hero has a second group).
+        for (auto const& [spellId, talent] : player->GetTalentMap())
+        {
+            if (!talent || talent->State == PLAYERSPELL_REMOVED || TalentRows(talent->talentID).empty())
+                continue;
+
+            if (talent->IsInSpec(player->GetActiveSpec()))
+                outcome.talentsReset = true;
+            else
+                LOG_WARN("entities.player", "Hero ability reset: {} holds talent ability {} in an inactive talent "
+                    "group, left as it is", player->GetGUID().ToString(), talent->talentID);
+        }
+
+        if (outcome.talentsReset)
+        {
+            player->resetTalents(true);
+            player->SendTalentsInfoData(false);
+        }
+
+        // 124A: every ability in every group, system spells (never table rows) and Free rows kept.
+        for (Ability const& ability : GetTable())
+        {
+            if (ability.category == Category::Free)
+                continue;
+
+            bool removed = false;
+            for (uint32 id : MemberSpells(ability))
+            {
+                auto itr = player->GetSpellMap().find(id);
+                if (itr == player->GetSpellMap().end() ||
+                    !IsKnownInAnySpec(itr->second->State == PLAYERSPELL_REMOVED, itr->second->specMask))
+                    continue;
+
+                player->removeSpell(id, SPEC_MASK_ALL, false);
+                removed = true;
+            }
+
+            if (removed)
+                ++outcome.unlearned;
+        }
+
+        SyncPurchases(player);
+        SyncLines(player);
+        return outcome;
     }
 
     uint32 LearnAllAvailable(Player* player, uint8 onlyClass)
@@ -205,7 +683,7 @@ namespace Hero::Abilities
                 if (!PassesClassFilter(ability, onlyClass))
                     continue;
 
-                Context context = MakeContext(player, ability.spell);
+                Context context = MakeContext(player, ability.spell, false);
                 context.inCombat = false;   // a GM tool: combat does not stop it
                 if (ValidateLearn(ability.spell, &ability, context) != Result::Ok)
                     continue;

@@ -24,28 +24,46 @@
 //   the class's spellbook tab). OnPlayerLearnSpell grants the line at once for any table spell (a GM .learn, a quest
 //   reward) and queues a coalesced sync; OnPlayerForgotSpell queues one when a table spell or a Hero system spell is
 //   forgotten (`.reset spells` forgets them all), which also re-grants Rune Haste and the Obliterate guard.
+// - Class Advancement UI H3 (ability points, .agents/plans/classless-ui/h3-census/H3-BUILD-SPEC.md): OnPlayerLogin
+//   runs the deploy reset once per human Hero (124A, 141A, 143A; marker table character_hero_ability_reset, read in
+//   OnPlayerLoadFromDB, deleted in OnPlayerDeleteFromDB), then the package and Free sync and the 140A threshold check;
+//   level changes and spec swaps sync too; OnPlayerTalentsReset queues the 140A check (the hook fires before the
+//   reset removes anything). Every one of them ends with KN and PTS to the client.
 // - The GM command `.hero ability learn|unlearn|list`.
 // - The "CABL" addon protocol the H3 ability window will speak. Same transport as the talent window's "CTAL"
 //   (custom_talent_ui.cpp): SendAddonMessage("CABL", body, "WHISPER", UnitName("player")) is swallowed in
 //   OnPlayerCanUseChat; the replies are a LANG_ADDON whisper from the player to the player, "CABL\t<body>".
 //
-//   C->S HELLO                  -> CFG, then KN (and FOCUS for a Hero)
-//   C->S GET                    -> KN (and FOCUS for a Hero)
-//   C->S LEARN;<spellId>        -> AR (and KN after an OK)
-//   C->S UNLEARN;<spellId>      -> AR (and KN after an OK)
+//   C->S HELLO                  -> CFG, then KN, PTS (and FOCUS for a Hero)
+//   C->S GET                    -> KN, PTS (and FOCUS for a Hero)
+//   C->S LEARN;<spellId>        -> AR (and KN, PTS after an OK)
+//   C->S UNLEARN;<spellId>      -> AR (and KN, PTS after an OK)
 //   C->S FOCUS                  -> FOCUS only (HC12 stat focus: the focus window and tooltips ask with this)
 //   C->S FOCUS;<id>             -> FOCUS after a change, FOCUSERR when refused (HC12 stat focus)
-//   S->C CFG;<isHero>;<lineBase>   isHero 1/0; the Hero skill line of class c is lineBase + c
-//   S->C KN;<part>/<parts>;<spellId>,...   every table ability (talent abilities too) the Hero knows
-//   S->C AR;<verb>;<code>;<spellId>        verb LEARN or UNLEARN
+//   S->C CFG;<isHero>;<lineBase>;<pointsBase>;<pointsPerLevel>;<flavorPool>;<capBuff>,<capUtility>,<capCooldown>,
+//            <capDefensive>,<capMobility>
+//                               isHero 1/0; the Hero skill line of class c is lineBase + c; ability points are
+//                               pointsBase + pointsPerLevel * level; the caps are points spent per category (H3)
+//   S->C KN;<part>/<parts>;<spellId>,...   every table ability (talent abilities too) the Hero knows in the active
+//                               talent group
+//   S->C PTS;<total>;<spent>;<flavorTotal>;<flavorSpent>;<core>,<buff>,<utility>,<cooldown>,<defensive>,<mobility>
+//                               the active group's ability points, flavor points and ability points spent per
+//                               category (H3). Sent after every KN: HELLO, GET, a learn or unlearn, level change, spec
+//                               swap, login, a 140A drop, the deploy reset
+//   S->C AR;<verb>;<code>;<spellId>        verb LEARN or UNLEARN; the spell asked (a member stands for its purchase)
+//
+// H3: for a human Hero LEARN / UNLEARN of any member spell buys or drops the whole purchase (a package, a talent
+// ability, or the one row) in the active talent group; a talent ability is bought here, never with a talent point.
 //   S->C FOCUS;<id>             the active talent group's stat focus (1 Strength, 2 Agility, 3 Intellect, 4 Spirit,
 //                               5 Hybrid; Hero::StatFocus). Also sent unasked at login, on a spec swap and after any
 //                               change (Hero::SendFocus).
 //   S->C FOCUSERR;<reason>      COMBAT (in combat), INVALID (not a Hero, or a bad id), BUSY (rate limited, 200 ms)
 //
-// AR codes: 0 ok, 1 not a Hero, 2 unknown ability, 3 talent ability (talents only), 4 other race's ability, 5 below
-// the ability's level, 6 in combat, 7 already known, 8 not known, 9 system spell, 10 refused by a script, 11 needs
-// another ability (Claw needs Cat Form), 20 busy (rate limited, 200 ms), 21 malformed. The codes 0-11 are
+// AR codes: 0 ok, 1 not a Hero, 2 unknown ability, 3 talent ability (talents only: bots), 4 other race's ability, 5
+// below the ability's level, 6 in combat, 7 already known (the purchase is owned), 8 not known, 9 system spell, 10
+// refused by a script, 11 needs another ability (Claw needs Cat Form), 12 not enough ability points, 13 the category's
+// cap, 14 not enough flavor points, 15 the talent tree has fewer than 2N points, 16 a Free ability (automatic, never
+// learned or unlearned by hand), 20 busy (rate limited, 200 ms), 21 malformed. The codes 0-16 are
 // Hero::Abilities::Result.
 //
 // The stat focus (HC12) is stored per talent group in characters.character_hero_focus: OnPlayerLoadFromDB reads it,
@@ -92,6 +110,12 @@ namespace
 
     std::unordered_map<ObjectGuid, std::chrono::steady_clock::time_point> LastRequest;
 
+    // The H3 deploy reset (124A) this server runs; a human Hero whose marker is lower gets it at login.
+    uint8 constexpr AbilityResetVersion = 1;
+
+    // The marker read at load, for the login that follows (human Heroes only; erased at login or logout).
+    std::unordered_map<ObjectGuid, uint8> ResetMarkers;
+
     void SendAbilityMessage(Player* player, std::string const& body)
     {
         WorldSession* session = player->GetSession();
@@ -105,11 +129,12 @@ namespace
 
     void SendConfig(Player* player)
     {
-        SendAbilityMessage(player, Acore::StringFormat("CFG;{};{}", Hero::IsHero(player) ? 1 : 0, SKILL_LINE_BASE));
+        SendAbilityMessage(player, Acore::StringFormat("CFG;{};{};{}", Hero::IsHero(player) ? 1 : 0, SKILL_LINE_BASE,
+            EconomyConfigBody()));
     }
 
-    // Every table ability the Hero knows, in as many parts as the message size needs. At least one part is sent, so
-    // the client can tell an empty book from a missing answer.
+    // Every table ability the Hero knows in the active talent group, in as many parts as the message size needs. At
+    // least one part is sent, so the client can tell an empty book from a missing answer.
     void SendKnown(Player* player)
     {
         std::vector<uint32> known;
@@ -121,6 +146,16 @@ namespace
         std::vector<std::string> parts = SplitKnown(known, MaxBodySize);
         for (std::size_t i = 0; i < parts.size(); ++i)
             SendAbilityMessage(player, Acore::StringFormat("KN;{}/{};{}", i + 1, parts.size(), parts[i]));
+    }
+
+    // KN, then PTS (H3: the pools follow every KN). A headless session has no client to tell.
+    void SendState(Player* player)
+    {
+        if (SkipsEconomy(player))
+            return;
+
+        SendKnown(player);
+        SendAbilityMessage(player, PointsBody(GetPoints(player)));
     }
 
     void SendResult(Player* player, std::string_view verb, uint32 code, uint32 spellId)
@@ -164,7 +199,7 @@ namespace
         Result result = verb == "LEARN" ? LearnAbility(player, *spellId) : UnlearnAbility(player, *spellId);
         SendResult(player, verb, uint32(result), *spellId);
         if (result == Result::Ok)
-            SendKnown(player);
+            SendState(player);
     }
 
     void SendFocusError(Player* player, std::string_view reason)
@@ -221,12 +256,12 @@ namespace
         if (command == "HELLO")
         {
             SendConfig(player);
-            SendKnown(player);
+            SendState(player);
             Hero::SendFocus(player);
         }
         else if (command == "GET")
         {
-            SendKnown(player);
+            SendState(player);
             Hero::SendFocus(player);
         }
         else if (command == "LEARN" || command == "UNLEARN")
@@ -260,7 +295,7 @@ namespace
             case Result::Ok:           return "done";
             case Result::NotHero:      return "the target is not a Hero";
             case Result::Unknown:      return "that spell is not a selectable ability";
-            case Result::TalentOnly:   return "that ability comes through a talent only";
+            case Result::TalentOnly:   return "that ability comes through a talent only (bots)";
             case Result::Race:         return "that ability is for other races";
             case Result::Level:        return "the Hero is below the ability's level";
             case Result::Combat:       return "the Hero is in combat";
@@ -269,6 +304,11 @@ namespace
             case Result::SystemSpell:  return "that is a Hero system spell, never learned or unlearned";
             case Result::Refused:      return "refused by a script or the spell system";
             case Result::Requires:     return "it needs another ability first (spell_required)";
+            case Result::Points:       return "not enough ability points left";
+            case Result::CategoryCap:  return "the ability's category is at its cap";
+            case Result::FlavorPoints: return "not enough flavor points left";
+            case Result::Threshold:    return "the talent's tree has fewer talent points than its row needs (2N)";
+            case Result::Automatic:    return "a Free ability: granted automatically, never by hand";
         }
 
         return "?";
@@ -282,8 +322,9 @@ public:
 
     void OnStartup() override
     {
-        QueryResult result = WorldDatabase.Query("SELECT `spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, `skill_line` "
-            "FROM `hero_ability` ORDER BY `class`, `level`, `spell`");
+        QueryResult result = WorldDatabase.Query("SELECT `spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, "
+            "`skill_line`, `category`, `cost`, `package`, `talent` FROM `hero_ability` "
+            "ORDER BY `class`, `level`, `spell`");
         std::vector<Ability> abilities;
         if (result)
         {
@@ -298,6 +339,10 @@ public:
                 ability.raceMask = fields[4].Get<uint32>();
                 ability.reqSpell = fields[5].Get<uint32>();
                 ability.skillLine = fields[6].Get<uint16>();
+                uint8 const category = fields[7].Get<uint8>();
+                ability.cost = fields[8].Get<uint8>();
+                ability.package = fields[9].Get<uint16>();
+                ability.talent = fields[10].Get<uint32>();
 
                 if (!sSpellMgr->GetSpellInfo(ability.spell))
                 {
@@ -314,7 +359,17 @@ public:
                     continue;
                 }
 
+                // H3: a talent ability names its talent and nothing else does; a Free row costs nothing.
+                if (category >= CATEGORY_COUNT || (kind == uint8(Kind::Talent)) != (ability.talent != 0) ||
+                    (category == uint8(Category::Free) && ability.cost))
+                {
+                    LOG_ERROR("sql.sql", "hero_ability: spell {} has an invalid economy (category {}, cost {}, "
+                        "talent {}), skipped", ability.spell, category, ability.cost, ability.talent);
+                    continue;
+                }
+
                 ability.kind = Kind(kind);
+                ability.category = Category(category);
                 abilities.push_back(ability);
             } while (result->NextRow());
         }
@@ -334,31 +389,70 @@ public:
     Custom_HeroAbilities() : PlayerScript("Custom_HeroAbilities",
         { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEARN_SPELL, PLAYERHOOK_ON_FORGOT_SPELL,
           PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_LOAD_FROM_DB,
-          PLAYERHOOK_ON_DELETE_FROM_DB, PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED }) { }
+          PLAYERHOOK_ON_DELETE_FROM_DB, PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED, PLAYERHOOK_ON_LEVEL_CHANGED,
+          PLAYERHOOK_ON_TALENTS_RESET }) { }
 
     using PlayerScript::OnPlayerCanUseChat;
 
     void OnPlayerLogin(Player* player) override
     {
+        RunDeployReset(player);
         SyncLines(player);
         Hero::ApplyFocus(player);
+
+        if (!Hero::IsHero(player))
+            return;
+
+        SyncPurchases(player);
+        DropLostThresholds(player);
+        SendState(player);
     }
 
     // Synchronous, as the shapeshift appearance is: the focus must be known before the Hero's stats are first sent
     void OnPlayerLoadFromDB(Player* player) override
     {
         Hero::LoadFocus(player);
+        LoadResetMarker(player);
     }
 
     void OnPlayerDeleteFromDB(CharacterDatabaseTransaction trans, uint32 guid) override
     {
         Hero::DeleteFocus(trans, guid);
+
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_HERO_ABILITY_RESET);
+        stmt->SetData(0, guid);
+        trans->Append(stmt);
     }
 
-    // Each talent group keeps its own focus (98): the new group's focus, aura and stats
+    // Each talent group keeps its own focus (98): the new group's focus, aura and stats. H3 (139A): each group keeps
+    // its own abilities too; ActivateSpec swapped the spells, the new group's packages, passives and thresholds follow
     void OnPlayerAfterSpecSlotChanged(Player* player, uint8 /*newSlot*/) override
     {
         Hero::ApplyFocus(player);
+        if (!Hero::IsHero(player))
+            return;
+
+        SyncPurchases(player);
+        DropLostThresholds(player);
+        ReapplyPassives(player);
+        SendState(player);
+    }
+
+    // H3: package members that reached their level (126A), Free at its level (145A), and the new point total
+    void OnPlayerLevelChanged(Player* player, uint8 /*oldLevel*/) override
+    {
+        if (!Hero::IsHero(player))
+            return;
+
+        SyncPurchases(player);
+        SendState(player);
+    }
+
+    // H3 (140A): a reset can drop a tree below a bought talent ability's threshold. The hook fires before the reset
+    // removes the talents, so the check runs on the next world update.
+    void OnPlayerTalentsReset(Player* player, bool /*noCost*/) override
+    {
+        ScheduleThresholdCheck(player, &SendState);
     }
 
     void OnPlayerLearnSpell(Player* player, uint32 spellId) override
@@ -394,6 +488,60 @@ public:
     void OnPlayerLogout(Player* player) override
     {
         LastRequest.erase(player->GetGUID());
+        ResetMarkers.erase(player->GetGUID());
+    }
+
+private:
+    // The H3 deploy reset marker of a human Hero (a headless session is never reset nor marked). No row reads 0.
+    static void LoadResetMarker(Player* player)
+    {
+        if (!Hero::IsHero(player) || SkipsEconomy(player))
+            return;
+
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_HERO_ABILITY_RESET);
+        stmt->SetData(0, player->GetGUID().GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(stmt);
+        ResetMarkers[player->GetGUID()] = result ? result->Fetch()[0].Get<uint8>() : 0;
+    }
+
+    static void MarkResetDone(Player* player)
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_HERO_ABILITY_RESET);
+        stmt->SetData(0, player->GetGUID().GetCounter());
+        stmt->SetData(1, AbilityResetVersion);
+        CharacterDatabase.Execute(stmt);
+    }
+
+    // 124A, 141A, 143A: once per human Hero, before the lines sync. A brand-new Hero has nothing to reset: it is
+    // marked without the pass and the message.
+    static void RunDeployReset(Player* player)
+    {
+        auto itr = ResetMarkers.find(player->GetGUID());
+        if (itr == ResetMarkers.end())
+            return;
+
+        uint8 const version = itr->second;
+        ResetMarkers.erase(itr);
+        if (version >= AbilityResetVersion || !Hero::IsHero(player) || SkipsEconomy(player))
+            return;
+
+        if (player->HasAtLoginFlag(AT_LOGIN_FIRST))
+        {
+            MarkResetDone(player);
+            return;
+        }
+
+        ResetOutcome const outcome = DeployReset(player);
+        MarkResetDone(player);
+        LOG_INFO("entities.player", "Hero ability reset: {} unlearned {} abilities{}", player->GetGUID().ToString(),
+            outcome.unlearned, outcome.talentsReset ? ", talents reset (141A)" : "");
+
+        ChatHandler(player->GetSession()).SendSysMessage(outcome.talentsReset ?
+            "Hero abilities now cost ability points: your abilities were unlearned and every point refunded. Your "
+            "talents were reset and refunded too, since a talent ability had been bought with a talent point. Pick "
+            "your abilities again in the Class Advancement window." :
+            "Hero abilities now cost ability points: your abilities were unlearned and every point refunded. Your "
+            "talents were kept. Pick your abilities again in the Class Advancement window.");
     }
 };
 
