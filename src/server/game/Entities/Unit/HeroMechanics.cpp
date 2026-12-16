@@ -38,6 +38,7 @@
 
 static_assert(Hero::TALENT_STATE_REMOVED == PLAYERSPELL_REMOVED);
 static_assert(Hero::TALENT_TAB_DRUID_FERAL == TALENT_TREE_DRUID_FERAL_COMBAT);
+static_assert(Hero::STOCK_TALENT_ROW_GATE == MAX_TALENT_RANK, "a stock class keeps the stock row gate");
 
 namespace Hero
 {
@@ -468,6 +469,11 @@ namespace Hero
     bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab)
     {
         return player && tab && MayLearnTalentTabMask(player->getClass(), tab->ClassMask);
+    }
+
+    uint32 TalentRowGate(Player const* player)
+    {
+        return TalentRowGateForClass(player ? player->getClass() : uint8(CLASS_NONE));
     }
 
     uint32 SpecTab(Player const* hero, uint8 specIdx)

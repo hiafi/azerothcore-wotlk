@@ -29,6 +29,8 @@
 //   C->S LEARN;<part>/<parts>;<talentId>:<rank>,...
 //                                                -> (after the last part) LR, then SMSG_TALENTS_INFO, then ST
 //   S->C CFG;<classes>;<rowGate>;<group>/<groups>
+//                                                classes: the class token, all ten for a Hero or with the GM
+//                                                toggle; rowGate: points per row, 5 (a Hero: 2)
 //   S->C ST;<part>/<parts>;<talentId>:<rank>,...  learned talents of the active group, rank 1-based
 //   S->C LR;<code>;<talentId>;<learnedCount>
 //
@@ -94,7 +96,7 @@ namespace
         LEARN_RESULT_ALREADY_KNOWN   = 8
     };
 
-    // Client class tokens in the order CFG lists them with the GM toggle on.
+    // Client class tokens in the order CFG lists them for a Hero or with the GM toggle on.
     std::array<std::pair<uint8, char const*>, 10> constexpr ClassTokens =
     { {
         { CLASS_WARRIOR,      "WARRIOR"     },
@@ -178,7 +180,7 @@ namespace
     std::string BuildCfgBody(Player* player, bool allClasses)
     {
         std::string classes;
-        if (allClasses)
+        if (allClasses || Hero::IsHero(player)) // classless-ui H1: a Hero sees every class's trees
         {
             for (auto const& [id, token] : ClassTokens)
             {
@@ -190,8 +192,8 @@ namespace
         else if (char const* token = ClassToken(player->getClass()))
             classes = token;
 
-        return Acore::StringFormat("CFG;{};{};{}/{}", classes, MAX_TALENT_RANK, uint32(player->GetActiveSpec()) + 1,
-            uint32(player->GetSpecsCount()));
+        return Acore::StringFormat("CFG;{};{};{}/{}", classes, Hero::TalentRowGate(player),
+            uint32(player->GetActiveSpec()) + 1, uint32(player->GetSpecsCount()));
     }
 
     // Learned talents of the active group, the way Player::BuildPlayerTalentsInfoData walks the talent map. Keyed by
@@ -318,7 +320,7 @@ namespace
                             spentPoints += talentPos->rank + 1;
             }
 
-            if (spentPoints < talentInfo->Row * MAX_TALENT_RANK)
+            if (spentPoints < talentInfo->Row * Hero::TalentRowGate(player)) // the Hero's 2N gate (classless-ui H1)
                 return LEARN_RESULT_ROW_GATE;
         }
 
@@ -562,8 +564,8 @@ public:
         return commandTable;
     }
 
-    // Toggles (or sets) whether CFG lists all ten classes for the GM's own session. Not persisted; learning another
-    // class's talents still fails with code 2.
+    // Toggles (or sets) whether CFG lists all ten classes for the GM's own session. Not persisted; a stock class
+    // learning another class's talents still fails with code 2. A Hero always sees all ten (classless-ui H1).
     static bool HandleAllClassesCommand(ChatHandler* handler, Optional<bool> enable)
     {
         Player* player = handler->GetPlayer();
@@ -572,8 +574,8 @@ public:
 
         TalentUIState& state = States[player->GetGUID()];
         state.allClasses = enable ? *enable : !state.allClasses;
-        handler->PSendSysMessage("Talent window all classes: {}. Reopen the window to see the change.",
-            state.allClasses ? "on" : "off");
+        handler->PSendSysMessage("Talent window all classes: {}. Reopen the window to see the change.{}",
+            state.allClasses ? "on" : "off", Hero::IsHero(player) ? " A Hero always sees all ten classes." : "");
         return true;
     }
 };

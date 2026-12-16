@@ -607,6 +607,21 @@ namespace Hero
 
     bool MayLearnTalentTab(Player const* player, TalentTabEntry const* tab);
 
+    // Systems.md section 11 (ruled 2026-10-27; built in classless-ui H1): a Hero's talent row N needs 2N points
+    // spent in that tree, so a row 10 capstone opens at 20 points. Every stock class keeps the stock 5N
+    // (MAX_TALENT_RANK points per row; HeroMechanics.cpp checks the two agree). No cap on how many classes' trees a
+    // Hero uses (ruling 112A): the gate and the point total are the limit.
+    inline constexpr uint32 HERO_TALENT_ROW_GATE = 2;
+    inline constexpr uint32 STOCK_TALENT_ROW_GATE = 5;
+
+    constexpr uint32 TalentRowGateForClass(uint8 classId)
+    {
+        return IsHeroClass(classId) ? HERO_TALENT_ROW_GATE : STOCK_TALENT_ROW_GATE;
+    }
+
+    // The points per row for this player: Player::LearnTalent, the talent window's plan check and its CFG reply.
+    uint32 TalentRowGate(Player const* player);
+
     // Ruling 78A (decision 16A): a Hero's spec is the talent tab it has spent the most points in, across all 30 stock
     // tabs (three per class). Tab ids are unique per class, so a TALENT_TREE_* switch downstream (HasTankSpec and its
     // siblings, Vezax) works without a class read. Hurley's Feral term is druid-gated (getClass() == CLASS_DRUID), so
