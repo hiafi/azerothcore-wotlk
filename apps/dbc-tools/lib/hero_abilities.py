@@ -8,16 +8,22 @@ client) and calls this module for the two server outputs written from it:
 - `source/world/hero_abilities.json`, the input of `source/world/hero_abilities.py`: one `SkillLineAbility` row per
   ability (`ClassMask` 512, `SkillLine` = the class's Hero line) so a Hero's spells sort onto one spellbook tab per
   class (decision 12B). generate.py writes them as the `skilllineability_dbc` overlay and into patch-Z.
-- `rev_classless_hero_abilities.sql`, the world table `hero_ability` the server validates a learn against
-  (`src/server/game/Entities/Unit/HeroAbilities.h`): spell, class, learn level, kind and race mask.
+- `rev_classless_hero_ability_points.sql` (H3; `rev_classless_hero_abilities.sql` was the HC6 one), the world table
+  `hero_ability` the server validates a learn against (`src/server/game/Entities/Unit/HeroAbilities.h`): spell, class,
+  learn level, kind, race mask, required ability, and the H3 ability economy: category, cost, package and the talent
+  of a talent ability.
 
-Pure functions over the table dict, so the tests need no DBCs.
+The economy (Class Advancement UI H3, `.agents/plans/classless-ui/classless-ui.H3-DESIGN.md`, rulings 120-138) is the
+hand-maintained `lib/hero_ability_points_data.py`; `Economy` reads it and `check_points` refuses a table it does not
+cover. Pure functions over the table dict, so the tests need no DBCs.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+
+from lib import hero_ability_points_data as points_data
 
 HERO_CLASS = 10
 HERO_CLASS_MASK = 1 << (HERO_CLASS - 1)
@@ -79,10 +85,13 @@ def widen_races(races: int) -> int:
     return races
 
 
-def ability_rows(table: dict[str, dict]) -> list[dict]:
+def ability_rows(table: dict[str, dict], economy: Economy | None = None) -> list[dict]:
     """The Hero ability rows of a `write_class_advancement` table, sorted by (class id, spell). `level` is 0 for a
     talent ability (no learn level), `races` 0 for an ability every race of the class may learn, `requires` the
-    ability a Hero must know first (the trainer's ReqAbility; 0 = none)."""
+    ability a Hero must know first (the trainer's ReqAbility; 0 = none), `talent` the Talent.dbc id of a talent
+    ability (0 otherwise). `category`, `cost` and `package` come from `economy` (default `ECONOMY`); `category` and
+    `cost` are None for a spell it does not classify, which `check_points` refuses."""
+    economy = economy or ECONOMY
     rows = []
     for token, entry in table.items():
         class_id = int(entry["classId"])
@@ -90,7 +99,7 @@ def ability_rows(table: dict[str, dict]) -> list[dict]:
             rows.append({
                 "class": class_id, "spell": int(ability["spell"]), "level": int(ability.get("level", 0)),
                 "kind": KIND_CODES[ability["how"]], "races": widen_races(int(ability.get("races", 0))),
-                "requires": int(ability.get("requires", 0)),
+                "requires": int(ability.get("requires", 0)), "talent": int(ability.get("talent", 0)),
             })
     known = {row["spell"] for row in rows}
     for row in rows:
@@ -98,7 +107,10 @@ def ability_rows(table: dict[str, dict]) -> list[dict]:
             row["requires"] = REQUIRES_OVERRIDES[row["spell"]]
     for class_id, spell, level, kind in EXTRA_ABILITIES:
         if spell not in known:
-            rows.append({"class": class_id, "spell": spell, "level": level, "kind": kind, "races": 0, "requires": 0})
+            rows.append({"class": class_id, "spell": spell, "level": level, "kind": kind, "races": 0, "requires": 0,
+                         "talent": 0})
+    for row in rows:
+        row.update(economy.points_of(row["spell"]))
     rows.sort(key=lambda row: (row["class"], row["spell"]))
     return rows
 
@@ -131,9 +143,146 @@ def check_rows(rows: Iterable[dict]) -> list[str]:
             errors.append(f"spell {spell}: requires {row['requires']}, which is not a Hero ability")
         if row["requires"] == spell:
             errors.append(f"spell {spell} requires itself")
+        if (row["kind"] == KIND_CODES["talent"]) != bool(row.get("talent", 0)):
+            errors.append(f"spell {spell}: kind {row['kind']} with talent {row.get('talent', 0)} (a talent ability "
+                          f"names its talent and no other kind does)")
     if len(rows) > SLA_ID_END - SLA_ID_START + 1:
         errors.append(f"{len(rows)} abilities do not fit the SkillLineAbility ids {SLA_ID_START}-{SLA_ID_END}")
     return errors
+
+
+# --- the ability economy (H3) ------------------------------------------------------------------------------------
+
+CATEGORY_NAMES = points_data.CATEGORY_NAMES
+CATEGORY_FREE = points_data.FREE
+MAX_COST = 3  # the costliest purchase the design names (packages at 3, 131B and 137A)
+
+
+class Economy:
+    """The category, cost and package of each Hero ability, from `CATEGORIES` (class id -> {spell: category}),
+    `PACKAGES` (`hero_ability_points_data.Package`) and `COST_EXCEPTIONS` (spell -> cost). The module data by default
+    (`ECONOMY`); tests pass fixtures."""
+
+    def __init__(self, categories: Mapping[int, Mapping[int, int]], packages: Iterable[points_data.Package],
+                 cost_exceptions: Mapping[int, int]):
+        self.categories = {class_id: dict(spells) for class_id, spells in categories.items()}
+        self.packages = tuple(packages)
+        self.cost_exceptions = dict(cost_exceptions)
+        self.class_of: dict[int, int] = {}
+        self.category_of: dict[int, int] = {}
+        self.package_of: dict[int, points_data.Package] = {}
+        self.package_by_id = {package.id: package for package in self.packages}
+        for class_id, spells in sorted(self.categories.items()):
+            for spell, category in spells.items():
+                self.class_of.setdefault(spell, class_id)
+                self.category_of.setdefault(spell, category)
+        for package in self.packages:
+            for spell in package.members:
+                self.package_of.setdefault(spell, package)
+
+    def points_of(self, spell: int) -> dict:
+        """`{category, cost, package}` of `spell`: the package's cost for a member, 0 for Free, else the listed
+        exception or the default. Category and cost are None when the spell is not classified; package 0 = none."""
+        category = self.category_of.get(spell)
+        package = self.package_of.get(spell)
+        if category is None:
+            cost = None
+        elif package is not None:
+            cost = package.cost
+        elif category == CATEGORY_FREE:
+            cost = 0
+        else:
+            cost = self.cost_exceptions.get(spell, points_data.DEFAULT_COST)
+        return {"category": category, "cost": cost, "package": package.id if package else 0}
+
+    def check_data(self) -> list[str]:
+        """Contradictions inside the data: a spell under two classes or in two packages, an unknown category, package
+        ids not 1..N in order, an empty package, a member its class does not list or lists under another category,
+        a cost exception for a package member or a Free ability."""
+        errors = []
+        seen: dict[int, int] = {}
+        for class_id, spells in sorted(self.categories.items()):
+            for spell, category in spells.items():
+                if spell in seen:
+                    errors.append(f"spell {spell} is classified under class {seen[spell]} and class {class_id}")
+                seen.setdefault(spell, class_id)
+                if category not in range(len(CATEGORY_NAMES)):
+                    errors.append(f"spell {spell}: unknown category {category}")
+        member_of: dict[int, int] = {}
+        for index, package in enumerate(self.packages, start=1):
+            if package.id != index:
+                errors.append(f"package {package.name!r} has id {package.id}, expected {index} (ids are 1..N in order)")
+            if not package.members:
+                errors.append(f"package {package.id} {package.name!r} has no members")
+            if package.category not in range(len(CATEGORY_NAMES)):
+                errors.append(f"package {package.id} {package.name!r}: unknown category {package.category}")
+            for spell in package.members:
+                if spell in member_of:
+                    errors.append(f"spell {spell} is in package {member_of[spell]} and package {package.id}")
+                member_of.setdefault(spell, package.id)
+                listed = self.categories.get(package.class_id, {}).get(spell)
+                if listed is None:
+                    errors.append(f"package {package.id} {package.name!r}: member {spell} is not in class "
+                                  f"{package.class_id}'s CATEGORIES")
+                elif listed != package.category:
+                    errors.append(f"package {package.id} {package.name!r}: member {spell} is "
+                                  f"{CATEGORY_NAMES[listed]}, the package {CATEGORY_NAMES[package.category]}")
+        for spell in self.cost_exceptions:
+            if spell in member_of:
+                errors.append(f"spell {spell}: a cost exception for a package member (the package sets the cost)")
+            if self.category_of.get(spell) == CATEGORY_FREE:
+                errors.append(f"spell {spell}: a cost exception for a Free ability (Free costs 0)")
+        return errors
+
+    def check_points(self, rows: Iterable[dict]) -> list[str]:
+        """Why the economy cannot ship with these rows: `check_data`, a row without a category, a classified spell
+        that is no Hero ability (renamed or removed), a spell classified under another class, a package whose rows
+        differ in category or cost or span classes, a Free row with a cost, a cost outside 1-MAX_COST."""
+        errors = self.check_data()
+        rows = list(rows)
+        spells = {row["spell"] for row in rows}
+        by_package: dict[int, list[dict]] = {}
+        for row in rows:
+            spell, category, cost = row["spell"], row.get("category"), row.get("cost")
+            if category is None:
+                errors.append(f"spell {spell} (class {row['class']}) has no category: add it to "
+                              f"lib/hero_ability_points_data.py CATEGORIES")
+                continue
+            if category not in range(len(CATEGORY_NAMES)):
+                errors.append(f"spell {spell}: unknown category {category}")
+            if spell in self.class_of and self.class_of[spell] != row["class"]:
+                errors.append(f"spell {spell} is classified under class {self.class_of[spell]}, its row is class "
+                              f"{row['class']}")
+            if category == CATEGORY_FREE:
+                if cost != 0:
+                    errors.append(f"spell {spell}: a Free ability costs {cost}, not 0")
+            elif cost is None or not 1 <= cost <= MAX_COST:
+                errors.append(f"spell {spell}: cost {cost} is outside 1-{MAX_COST}")
+            if row.get("package"):
+                by_package.setdefault(row["package"], []).append(row)
+        for spell in sorted(set(self.category_of) - spells):
+            errors.append(f"spell {spell} (class {self.class_of[spell]}) is classified but is no Hero ability: renamed "
+                          f"or removed? Update lib/hero_ability_points_data.py")
+        for package_id, members in sorted(by_package.items()):
+            package = self.package_by_id.get(package_id)
+            if package is None:
+                errors.append(f"spells {[r['spell'] for r in members]}: unknown package {package_id}")
+                continue
+            if len({(r["category"], r["cost"]) for r in members}) > 1:
+                errors.append(f"package {package_id} {package.name!r}: members differ in category or cost "
+                              f"{sorted({(r['category'], r['cost']) for r in members})}")
+            for row in members:
+                if row["class"] != package.class_id:
+                    errors.append(f"package {package_id} {package.name!r}: member {row['spell']} is class "
+                                  f"{row['class']}, the package class {package.class_id}")
+        return errors
+
+
+ECONOMY = Economy(points_data.CATEGORIES, points_data.PACKAGES, points_data.COST_EXCEPTIONS)
+
+
+def check_points(rows: Iterable[dict], economy: Economy | None = None) -> list[str]:
+    return (economy or ECONOMY).check_points(rows)
 
 
 def check_stock_rows(rows: Iterable[dict], spells_with_other_rows: Iterable[int]) -> list[str]:
@@ -173,15 +322,22 @@ def parse_json(text: str) -> list[dict]:
 # --- the world table ---------------------------------------------------------------------------------------------
 
 SQL_HEADER = (
-    "-- Classless Hero HC6: the abilities a Hero may learn from the ability selector (decision 50A).\n"
-    "-- Generated by apps/dbc-tools/write_class_advancement.py from the class trainers' trainer_spell rows, the class\n"
-    "-- skill lines and the talent declarations (the table ClassAdvancementData.lua shows the client). Do not edit.\n"
-    "-- kind 0 = a class trainer teaches it, 1 = the class starts with it, 2 = a talent grants it (not selectable).\n"
+    "-- Classless Hero: the abilities a Hero may learn (HC6 decision 50A) and their ability point economy (Class\n"
+    "-- Advancement UI H3, rulings 120-138). Generated by apps/dbc-tools/write_class_advancement.py from the class\n"
+    "-- trainers' trainer_spell rows, the class skill lines, the talent declarations (the table\n"
+    "-- ClassAdvancementData.lua shows the client) and lib/hero_ability_points_data.py. Do not edit.\n"
+    "-- Replaces rev_classless_hero_abilities.sql's table (new columns).\n"
+    "-- kind 0 = a class trainer teaches it, 1 = the class starts with it, 2 = a talent grants it.\n"
     "-- level is the level a Hero needs (0 for kind 2), race_mask the races that may learn a faction spell (0 = any),\n"
     "-- req_spell the ability a Hero must know first (the trainer's ReqAbility; 0 = none).\n"
+    "-- category: 0 Core, 1 Buff, 2 Utility, 3 Cooldown, 4 Defensive, 5 Mobility, 6 Flavor, 7 Free.\n"
+    "-- cost: points of the purchase (ability points; flavor points for Flavor; 0 for Free), the same on every\n"
+    "-- member of a package. package: the purchase that grants the row with its group (0 = none).\n"
+    "-- talent: the Talent.dbc id of a kind 2 ability (0 otherwise).\n"
 )
 SQL_CREATE = (
-    "CREATE TABLE IF NOT EXISTS `hero_ability` (\n"
+    "DROP TABLE IF EXISTS `hero_ability`;\n"
+    "CREATE TABLE `hero_ability` (\n"
     "  `spell` int unsigned NOT NULL,\n"
     "  `class` tinyint unsigned NOT NULL,\n"
     "  `level` tinyint unsigned NOT NULL DEFAULT 0,\n"
@@ -189,19 +345,23 @@ SQL_CREATE = (
     "  `race_mask` int unsigned NOT NULL DEFAULT 0,\n"
     "  `req_spell` int unsigned NOT NULL DEFAULT 0,\n"
     "  `skill_line` smallint unsigned NOT NULL,\n"
+    "  `category` tinyint unsigned NOT NULL DEFAULT 0,\n"
+    "  `cost` tinyint unsigned NOT NULL DEFAULT 0,\n"
+    "  `package` smallint unsigned NOT NULL DEFAULT 0,\n"
+    "  `talent` int unsigned NOT NULL DEFAULT 0,\n"
     "  PRIMARY KEY (`spell`)\n"
     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci\n"
-    "  COMMENT='Classless Hero selectable abilities';\n"
+    "  COMMENT='Classless Hero selectable abilities and their ability point economy';\n"
 )
 
 
 def render_sql(rows: list[dict]) -> str:
     out = [SQL_HEADER, SQL_CREATE, "DELETE FROM `hero_ability`;\n",
-           "INSERT INTO `hero_ability` (`spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, "
-           "`skill_line`) VALUES\n"]
+           "INSERT INTO `hero_ability` (`spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, `skill_line`,\n"
+           "  `category`, `cost`, `package`, `talent`) VALUES\n"]
     values = [
         f"({row['spell']}, {row['class']}, {row['level']}, {row['kind']}, {row['races']}, {row['requires']}, "
-        f"{skill_line_id(row['class'])})"
+        f"{skill_line_id(row['class'])}, {row['category']}, {row['cost']}, {row['package']}, {row['talent']})"
         for row in rows
     ]
     out.append(",\n".join(values) + ";\n")

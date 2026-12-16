@@ -20,14 +20,16 @@ Inputs, all read-only and the same view `generate.py` builds (the source tree wi
 - `spell_ranks` (replayed, minus `unrank_spells()`): a chain's highest rank is the one listed, and a stock rank that a
   single-rank survivor replaced (`lib/superseded_ranks.py`) is dropped.
 
-Output: `CLASS_ADVANCEMENT_ORDER` (the ten class file tokens) and `CLASS_ADVANCEMENT[token]` = `{ classId, tabs,
-abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. Per class:
+Output: `CLASS_ADVANCEMENT_ORDER` (the ten class file tokens), `CLASS_ADVANCEMENT_CATEGORIES` and
+`CLASS_ADVANCEMENT_PACKAGES` (H3, below) and `CLASS_ADVANCEMENT[token]` = `{ classId, tabs, abilities }`; the field
+contract is in the PLAN (section 4) and the U1 handoff. Per class:
 
 - `tabs`: three, in TalentTab `OrderIndex` order: `{ id, name, art, skillLine, icon, talents }` (`icon` = the tab's
   SpellIcon texture path, `TAB_ICON_PATHS`), talents sorted by row, then
   column, `{ id, row, col, ranks, req?, reqRank? }`. `skillLine` is the spec's SkillLine (no DBC field links the two,
   so `SPEC_SKILL_LINES` below is the hand table; each id is checked against SkillLine.dbc).
-- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, requires?, passive? }`. `how` is
+- `abilities`: one entry per ability (highest rank id), `{ spell, section, level?, how, talent?, races?, requires?,
+  passive?, category, cost, package? }`. `how` is
   "trainer" (lowest ReqLevel on an in-use class trainer), "start" (a class skill line row learned on its own,
   `AcquireMethod` 1 or 2; `level` = ceil(MinSkillLineRank / 5) for method 1, class skills being 5 per level, and 1 for
   method 2) or "talent" (an active spell a talent rank teaches or is; `talent` = the Talent id, no level). `section`
@@ -40,6 +42,12 @@ abilities }`; the field contract is in the PLAN (section 4) and the U1 handoff. 
   (the faction spells); a client hides the entry when `bit.band(races, 2^(raceId - 1)) == 0`. `requires` (only when
   set) is the ability of the class the trainer wants known first (Greater Blessing of Kings needs Blessing of Kings);
   the Hero's selector enforces it.
+- Class Advancement UI H3 (ability points, `.agents/plans/classless-ui/classless-ui.H3-DESIGN.md`): `category` (0 Core,
+  1 Buff, 2 Utility, 3 Cooldown, 4 Defensive, 5 Mobility, 6 Flavor, 7 Free), `cost` (points of the purchase: ability
+  points, flavor points for Flavor, 0 for Free) and `package` (only when set) come from the hand-maintained
+  `lib/hero_ability_points_data.py` through `lib/hero_abilities.Economy`. `CLASS_ADVANCEMENT_CATEGORIES[n]` is the
+  category name, `CLASS_ADVANCEMENT_PACKAGES[id]` = `{ name, category, cost, class }` (class = file token). Caps and
+  the point formula are server values sent over the protocol, not data.
 
 The file is deterministic (LF, integers only): a rerun with unchanged data writes nothing.
 `lib/test_class_advancement.py` checks the table.
@@ -48,9 +56,11 @@ Classless Hero HC6 (decision 50A): the same table also writes the Hero's ability
 
 - `source/world/hero_abilities.json` (`--hero-json`), the rows `source/world/hero_abilities.py` declares as Hero-only
   `SkillLineAbility` rows (generate.py then writes the overlay and patch-Z);
-- `data/sql/updates/pending_db_world/rev_classless_hero_abilities.sql` (`--hero-sql`), the world table `hero_ability`
-  the server validates a learn against. After that file has shipped, give the next change a new name with `--hero-sql`
-  (an applied update is never edited).
+- `data/sql/updates/pending_db_world/rev_classless_hero_ability_points.sql` (`--hero-sql`), the world table
+  `hero_ability` the server validates a learn against, with the H3 economy columns (category, cost, package, talent).
+  It drops and recreates the table, so it supersedes the applied HC6 file `rev_classless_hero_abilities.sql` (left
+  as it shipped). After this file has shipped, give the next change a new name and make it the `HERO_SQL_PATH`
+  default (an applied update is never edited).
 
 Run order after a class, talent or trainer change: this script, then generate.py (the JSON feeds it).
 
@@ -83,7 +93,8 @@ CACHE_DIR = REPO_ROOT / "var" / "dbc-tools-cache"
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "ClassAdvancementData.lua"
 # Classless Hero HC6 (decision 50A): the same table, as the server's ability list and the Hero's spellbook rows.
 HERO_JSON_PATH = SOURCE_DIR / "world" / "hero_abilities.json"
-HERO_SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_hero_abilities.sql"
+# H3: a new file (the HC6 rev_classless_hero_abilities.sql has shipped); it drops and recreates the table.
+HERO_SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_hero_ability_points.sql"
 
 RETIRED_TAB_ID = 60800
 
@@ -586,6 +597,20 @@ def sort_key(inp: Inputs, entry: dict) -> tuple:
             entry["spell"])
 
 
+def add_points(abilities: list[dict], economy: hero_abilities.Economy | None = None) -> None:
+    """Adds the H3 economy (`category`, `cost`, `package` when set) to each ability `economy` classifies (default
+    `hero_abilities.ECONOMY`); an unclassified one is left without them (`check_points` refuses the write)."""
+    economy = economy or hero_abilities.ECONOMY
+    for ability in abilities:
+        points = economy.points_of(ability["spell"])
+        if points["category"] is None:
+            continue
+        ability["category"] = points["category"]
+        ability["cost"] = points["cost"]
+        if points["package"]:
+            ability["package"] = points["package"]
+
+
 def build_table(inp: Inputs) -> Result:
     """The whole table from `inp` (pure: no file or SQL access)."""
     for class_id, token in CLASS_BY_ID.items():
@@ -600,6 +625,7 @@ def build_table(inp: Inputs) -> Result:
         tabs = [tab_entry(inp, row) for row in tab_rows]
         abilities = class_abilities(inp, class_id, tabs, chains, result)
         abilities.sort(key=lambda entry: sort_key(inp, entry))
+        add_points(abilities)
         result.table[token] = {"classId": class_id, "tabs": tabs, "abilities": abilities}
     return result
 
@@ -610,8 +636,13 @@ HEADER = (
     "-- Generated by apps/dbc-tools/write_class_advancement.py from the talent and spell declarations in\n"
     "-- apps/dbc-tools/source/classes over the stock DBCs, and the class trainers' trainer_spell rows. Do not edit.\n"
     "-- CLASS_ADVANCEMENT[class file token] = { classId, tabs = { { id, name, art, skillLine, icon, talents } x 3 },\n"
-    "-- abilities = { { spell, section, level, how, talent, races, passive } } } for the class advancement window\n"
-    "-- (.agents/plans/classless-ui/classless-ui.PLAN.md, section 4).\n"
+    "-- abilities = { { spell, section, level, how, talent, races, requires, passive, category, cost, package } } }\n"
+    "-- for the class advancement window (.agents/plans/classless-ui/classless-ui.PLAN.md, section 4).\n"
+    "-- H3 ability points (classless-ui.H3-DESIGN.md), from apps/dbc-tools/lib/hero_ability_points_data.py:\n"
+    "-- category indexes CLASS_ADVANCEMENT_CATEGORIES; cost is the points of the purchase (ability points, flavor\n"
+    "-- points for Flavor, 0 for Free), the same on every package member; package indexes\n"
+    "-- CLASS_ADVANCEMENT_PACKAGES[id] = { name, category, cost, class (file token) }. Caps and the point formula\n"
+    "-- come from the server.\n"
 )
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
@@ -638,7 +669,7 @@ def _talent_line(talent: dict) -> str:
     return "{ " + ", ".join(parts) + " }"
 
 
-def _ability_line(ability: dict) -> str:
+def _ability_parts(ability: dict) -> list[str]:
     parts = [f"spell = {ability['spell']}", f"section = {ability['section']}"]
     if "level" in ability:
         parts.append(f"level = {ability['level']}")
@@ -651,14 +682,48 @@ def _ability_line(ability: dict) -> str:
         parts.append(f"requires = {ability['requires']}")
     if "passive" in ability:
         parts.append("passive = 1")
-    return "{ " + ", ".join(parts) + " }"
+    if "category" in ability:
+        parts += [f"category = {ability['category']}", f"cost = {ability['cost']}"]
+    if "package" in ability:
+        parts.append(f"package = {ability['package']}")
+    return parts
 
 
-def render_lua(table: dict[str, dict]) -> str:
+LINE_LIMIT = 120
+
+
+def _ability_lines(ability: dict, indent: str = "      ") -> list[str]:
+    """`{ ... },` on one line, or wrapped at a field boundary (continuation indented two more) past LINE_LIMIT."""
+    parts = _ability_parts(ability)
+    lines = [indent + "{ " + parts[0]]
+    for part in parts[1:]:
+        if len(lines[-1]) + len(", " + part) + len(" },") > LINE_LIMIT:
+            lines[-1] += ","
+            lines.append(indent + "  " + part)
+        else:
+            lines[-1] += ", " + part
+    lines[-1] += " },"
+    return lines
+
+
+def _economy_lines(economy: hero_abilities.Economy) -> list[str]:
+    lines = ["CLASS_ADVANCEMENT_CATEGORIES = {"]
+    lines += [f"  [{index}] = {lua_string(name)}," for index, name in enumerate(hero_abilities.CATEGORY_NAMES)]
+    lines += ["}", "CLASS_ADVANCEMENT_PACKAGES = {"]
+    lines += [
+        f"  [{p.id}] = {{ name = {lua_string(p.name)}, category = {p.category}, cost = {p.cost}, "
+        f"class = {lua_string(CLASS_BY_ID[p.class_id])} }},"
+        for p in economy.packages
+    ]
+    lines.append("}")
+    return lines
+
+
+def render_lua(table: dict[str, dict], economy: hero_abilities.Economy | None = None) -> str:
     tokens = [lua_string(token) for token, _ in CLASSES]
     lines = [
         HEADER + "CLASS_ADVANCEMENT_ORDER = {", "  " + ", ".join(tokens[:5]) + ",", "  " + ", ".join(tokens[5:]) + ",",
-        "}", "CLASS_ADVANCEMENT = {",
+        "}", *_economy_lines(economy or hero_abilities.ECONOMY), "CLASS_ADVANCEMENT = {",
     ]
     for token, _class_id in CLASSES:
         entry = table[token]
@@ -673,7 +738,8 @@ def render_lua(table: dict[str, dict]) -> str:
             lines += [f"          {_talent_line(t)}," for t in tab["talents"]]
             lines.append("        } },")
         lines += ["    },", "    abilities = {"]
-        lines += [f"      {_ability_line(a)}," for a in entry["abilities"]]
+        for ability in entry["abilities"]:
+            lines += _ability_lines(ability)
         lines += ["    },", "  },"]
     lines.append("}")
     return "\n".join(lines) + "\n"
@@ -755,6 +821,7 @@ def main() -> int:
         int(sla["Spell"]) for sla in _inputs.slas.values() if not int(sla["ClassMask"]) & hero_abilities.HERO_CLASS_MASK
     }
     problems += hero_abilities.check_stock_rows(rows, stock_spells)
+    problems += hero_abilities.check_points(rows)
     if problems:
         print("ERROR: the Hero ability list cannot ship:\n  " + "\n  ".join(problems))
         return 1
