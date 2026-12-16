@@ -8,10 +8,12 @@ client) and calls this module for the two server outputs written from it:
 - `source/world/hero_abilities.json`, the input of `source/world/hero_abilities.py`: one `SkillLineAbility` row per
   ability (`ClassMask` 512, `SkillLine` = the class's Hero line) so a Hero's spells sort onto one spellbook tab per
   class (decision 12B). generate.py writes them as the `skilllineability_dbc` overlay and into patch-Z.
+  Ruling 150A adds a row for each hidden spell two talent abilities share (`SHARED_HIDDEN_SPELLS`, `line_rows`), so
+  Immolation Aura, Demon Charge and Challenging Howl sort onto the Warlock tab; they get no `hero_ability` row.
 - `rev_classless_hero_ability_points.sql` (H3; `rev_classless_hero_abilities.sql` was the HC6 one), the world table
   `hero_ability` the server validates a learn against (`src/server/game/Entities/Unit/HeroAbilities.h`): spell, class,
-  learn level, kind, race mask, required ability, and the H3 ability economy: category, cost, package and the talent
-  of a talent ability.
+  learn level, kind, race mask, required ability, and the H3 ability economy: category, cost, package, the talent
+  of a talent ability and the talent ability that takes the row away (147A, `replaced_by`).
 
 The economy (Class Advancement UI H3, `.agents/plans/classless-ui/classless-ui.H3-DESIGN.md`, rulings 120-138) is the
 hand-maintained `lib/hero_ability_points_data.py`; `Economy` reads it and `check_points` refuses a table it does not
@@ -90,7 +92,8 @@ def ability_rows(table: dict[str, dict], economy: Economy | None = None) -> list
     talent ability (no learn level), `races` 0 for an ability every race of the class may learn, `requires` the
     ability a Hero must know first (the trainer's ReqAbility; 0 = none), `talent` the Talent.dbc id of a talent
     ability (0 otherwise). `category`, `cost` and `package` come from `economy` (default `ECONOMY`); `category` and
-    `cost` are None for a spell it does not classify, which `check_points` refuses."""
+    `cost` are None for a spell it does not classify, which `check_points` refuses. `replaced_by` is the talent of the
+    talent ability that takes the row away (147A; 0 = none)."""
     economy = economy or ECONOMY
     rows = []
     for token, entry in table.items():
@@ -111,6 +114,7 @@ def ability_rows(table: dict[str, dict], economy: Economy | None = None) -> list
                          "talent": 0})
     for row in rows:
         row.update(economy.points_of(row["spell"]))
+        row["replaced_by"] = economy.replaced_by.get(row["spell"], 0)
     rows.sort(key=lambda row: (row["class"], row["spell"]))
     return rows
 
@@ -160,14 +164,16 @@ MAX_COST = 3  # the costliest purchase the design names (packages at 3, 131B and
 
 class Economy:
     """The category, cost and package of each Hero ability, from `CATEGORIES` (class id -> {spell: category}),
-    `PACKAGES` (`hero_ability_points_data.Package`) and `COST_EXCEPTIONS` (spell -> cost). The module data by default
-    (`ECONOMY`); tests pass fixtures."""
+    `PACKAGES` (`hero_ability_points_data.Package`) and `COST_EXCEPTIONS` (spell -> cost), and the talent ability that
+    takes an ability away (`REPLACED_BY`, spell -> talent id, 147A). The module data by default (`ECONOMY`); tests
+    pass fixtures."""
 
     def __init__(self, categories: Mapping[int, Mapping[int, int]], packages: Iterable[points_data.Package],
-                 cost_exceptions: Mapping[int, int]):
+                 cost_exceptions: Mapping[int, int], replaced_by: Mapping[int, int] | None = None):
         self.categories = {class_id: dict(spells) for class_id, spells in categories.items()}
         self.packages = tuple(packages)
         self.cost_exceptions = dict(cost_exceptions)
+        self.replaced_by = dict(replaced_by or {})
         self.class_of: dict[int, int] = {}
         self.category_of: dict[int, int] = {}
         self.package_of: dict[int, points_data.Package] = {}
@@ -232,15 +238,32 @@ class Economy:
                 errors.append(f"spell {spell}: a cost exception for a package member (the package sets the cost)")
             if self.category_of.get(spell) == CATEGORY_FREE:
                 errors.append(f"spell {spell}: a cost exception for a Free ability (Free costs 0)")
+        for spell in self.replaced_by:
+            if spell not in self.category_of:
+                errors.append(f"spell {spell}: REPLACED_BY lists a spell CATEGORIES does not classify")
+            elif self.category_of[spell] == CATEGORY_FREE:
+                errors.append(f"spell {spell}: a Free ability cannot be replaced (it is never bought or dropped)")
         return errors
 
     def check_points(self, rows: Iterable[dict]) -> list[str]:
         """Why the economy cannot ship with these rows: `check_data`, a row without a category, a classified spell
         that is no Hero ability (renamed or removed), a spell classified under another class, a package whose rows
-        differ in category or cost or span classes, a Free row with a cost, a cost outside 1-MAX_COST."""
+        differ in category or cost or span classes, a Free row with a cost, a cost outside 1-MAX_COST, a replaced
+        ability (147A) that is a talent ability or whose talent is no talent ability of its class."""
         errors = self.check_data()
         rows = list(rows)
         spells = {row["spell"] for row in rows}
+        talent_classes = {row["talent"]: row["class"] for row in rows
+                          if row["kind"] == KIND_CODES["talent"] and row.get("talent")}
+        for row in rows:
+            talent = self.replaced_by.get(row["spell"])
+            if not talent:
+                continue
+            if row["kind"] == KIND_CODES["talent"]:
+                errors.append(f"spell {row['spell']}: a talent ability cannot be replaced (REPLACED_BY)")
+            if talent_classes.get(talent) != row["class"]:
+                errors.append(f"spell {row['spell']}: REPLACED_BY names talent {talent}, which is no talent ability "
+                              f"of class {row['class']}")
         by_package: dict[int, list[dict]] = {}
         for row in rows:
             spell, category, cost = row["spell"], row.get("category"), row.get("cost")
@@ -278,7 +301,7 @@ class Economy:
         return errors
 
 
-ECONOMY = Economy(points_data.CATEGORIES, points_data.PACKAGES, points_data.COST_EXCEPTIONS)
+ECONOMY = Economy(points_data.CATEGORIES, points_data.PACKAGES, points_data.COST_EXCEPTIONS, points_data.REPLACED_BY)
 
 
 def check_points(rows: Iterable[dict], economy: Economy | None = None) -> list[str]:
@@ -293,6 +316,50 @@ SHARED_HIDDEN_SPELLS = {
     54785: "Demon Charge: Metamorphosis (through 59673) and Dark Apotheosis (through 200864)",
     59671: "Challenging Howl: Metamorphosis (through 59673) and Dark Apotheosis (through 200864)",
 }
+
+
+def line_rows(rows: Iterable[dict], talent_spells: Mapping[int, Iterable[int]],
+              shared_hidden: Mapping[int, str] | None = None) -> list[dict]:
+    """Ruling 150A: a spellbook row (`hero_abilities.json` only, no `hero_ability` row) for each hidden spell two talent
+    abilities share (`shared_hidden`, default SHARED_HIDDEN_SPELLS), on the Hero line of the class whose talent
+    abilities teach it, so it sorts onto that class's tab. Keyed like `ability_rows` (kind 2, talent 0: no purchase
+    of its own); a spell taught by talent abilities of two classes, or by none, is left out (`check_line_rows`)."""
+    shared_hidden = SHARED_HIDDEN_SPELLS if shared_hidden is None else shared_hidden
+    out = []
+    for spell in sorted(shared_hidden):
+        classes = _teaching_classes(rows, talent_spells, spell)
+        if len(classes) == 1:
+            out.append({"class": classes.pop(), "spell": spell, "level": 0, "kind": KIND_CODES["talent"], "races": 0,
+                        "requires": 0, "talent": 0})
+    return out
+
+
+def _teaching_classes(rows: Iterable[dict], talent_spells: Mapping[int, Iterable[int]], spell: int) -> set[int]:
+    return {row["class"] for row in rows
+            if row["kind"] == KIND_CODES["talent"] and spell in set(talent_spells.get(row.get("talent", 0), ()))}
+
+
+def check_line_rows(rows: Iterable[dict], talent_spells: Mapping[int, Iterable[int]],
+                    shared_hidden: Mapping[int, str] | None = None) -> list[str]:
+    """Why a shared hidden spell cannot get its spellbook row (150A): no talent ability teaches it, or talent
+    abilities of two classes do (it would need two tabs), or it is a `hero_ability` row already."""
+    shared_hidden = SHARED_HIDDEN_SPELLS if shared_hidden is None else shared_hidden
+    rows = list(rows)
+    row_spells = {row["spell"] for row in rows}
+    errors = []
+    for spell in sorted(shared_hidden):
+        classes = _teaching_classes(rows, talent_spells, spell)
+        if spell in row_spells:
+            errors.append(f"shared hidden spell {spell} is a hero_ability row: it needs no line row")
+        elif len(classes) != 1:
+            errors.append(f"shared hidden spell {spell} is taught by talent abilities of classes {sorted(classes)}: "
+                          f"it needs exactly one Hero line")
+    return errors
+
+
+def spellbook_rows(rows: Iterable[dict], extra: Iterable[dict]) -> list[dict]:
+    """The `hero_abilities.json` rows: the ability rows and the 150A line rows, sorted by (class, spell)."""
+    return sorted([*rows, *extra], key=lambda row: (row["class"], row["spell"]))
 
 
 def purchase_of(row: dict) -> str:
@@ -385,7 +452,8 @@ SQL_HEADER = (
     "-- category: 0 Core, 1 Buff, 2 Utility, 3 Cooldown, 4 Defensive, 5 Mobility, 6 Flavor, 7 Free.\n"
     "-- cost: points of the purchase (ability points; flavor points for Flavor; 0 for Free), the same on every\n"
     "-- member of a package. package: the purchase that grants the row with its group (0 = none).\n"
-    "-- talent: the Talent.dbc id of a kind 2 ability (0 otherwise).\n"
+    "-- talent: the Talent.dbc id of a kind 2 ability (0 otherwise). replaced_by: the talent of the talent ability\n"
+    "-- that takes the row away while it is held (147A: Legion's Call takes Inferno and Ritual of Doom; 0 = none).\n"
 )
 SQL_CREATE = (
     "DROP TABLE IF EXISTS `hero_ability`;\n"
@@ -401,6 +469,7 @@ SQL_CREATE = (
     "  `cost` tinyint unsigned NOT NULL DEFAULT 0,\n"
     "  `package` smallint unsigned NOT NULL DEFAULT 0,\n"
     "  `talent` int unsigned NOT NULL DEFAULT 0,\n"
+    "  `replaced_by` int unsigned NOT NULL DEFAULT 0,\n"
     "  PRIMARY KEY (`spell`)\n"
     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci\n"
     "  COMMENT='Classless Hero selectable abilities and their ability point economy';\n"
@@ -410,10 +479,11 @@ SQL_CREATE = (
 def render_sql(rows: list[dict]) -> str:
     out = [SQL_HEADER, SQL_CREATE, "DELETE FROM `hero_ability`;\n",
            "INSERT INTO `hero_ability` (`spell`, `class`, `level`, `kind`, `race_mask`, `req_spell`, `skill_line`,\n"
-           "  `category`, `cost`, `package`, `talent`) VALUES\n"]
+           "  `category`, `cost`, `package`, `talent`, `replaced_by`) VALUES\n"]
     values = [
         f"({row['spell']}, {row['class']}, {row['level']}, {row['kind']}, {row['races']}, {row['requires']}, "
-        f"{skill_line_id(row['class'])}, {row['category']}, {row['cost']}, {row['package']}, {row['talent']})"
+        f"{skill_line_id(row['class'])}, {row['category']}, {row['cost']}, {row['package']}, {row['talent']}, "
+        f"{row.get('replaced_by', 0)})"
         for row in rows
     ]
     out.append(",\n".join(values) + ";\n")

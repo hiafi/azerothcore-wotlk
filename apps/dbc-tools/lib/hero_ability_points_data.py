@@ -11,7 +11,8 @@ rulings 120-138; the classification is `classless-ui.H3-CLASSIFICATION.md`, revi
   Every member is also listed in its class's `CATEGORIES` with the package's category.
 - Cost: points of one purchase. 2 by default (ability points; flavor points for Flavor, 122B), the package's cost for
   a member, `COST_EXCEPTIONS` for a single ability, 0 for Free (121A: outside the economy; after 145A only Runic Focus,
-  granted automatically).
+  granted automatically while the Hero knows a Death Knight ability, 149A).
+- `REPLACED_BY`: abilities a talent ability takes away while it is held (147A, Legion's Call).
 
 Comments name the spell and, where a ruling placed it, the ruling number. Caps and the point formula (10 + level, 128)
 are server values, not data.
@@ -1015,3 +1016,12 @@ PACKAGES: tuple[Package, ...] = (
         59921,          # Frost Fever
     )),
 )
+
+# Ruling 147A: abilities a talent ability takes away (spell -> Talent.dbc id of the talent ability). A Classic Warlock
+# who takes Legion's Call loses Inferno and Ritual of Doom (`Warlock::SyncLegionsCall`); a Hero who buys Legion's Call
+# with ability points has them unlearned (their points refunded) and cannot buy them while it holds Legion's Call.
+# Unlearning Legion's Call makes them buyable again; nothing is restored by itself. `hero_ability.replaced_by`.
+REPLACED_BY = {
+    1122: 60092,    # Inferno: Legion's Call
+    18540: 60092,   # Ritual of Doom: Legion's Call
+}

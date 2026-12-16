@@ -152,7 +152,7 @@ class RequiresTest(unittest.TestCase):
         points = {"category": 1, "cost": 2, "package": 4, "talent": 0}
         sql = H.render_sql([dict(self.ROW, **points), {"class": 2, "spell": 19740, "level": 4, "kind": 0, "races": 0,
                                                        "requires": 0, **points}])
-        self.assertIn("(25782, 2, 52, 0, 0, 19740, 1002, 1, 2, 4, 0)", sql)
+        self.assertIn("(25782, 2, 52, 0, 0, 19740, 1002, 1, 2, 4, 0, 0)", sql)
         self.assertIn("`req_spell` int unsigned", sql)
 
 
@@ -227,6 +227,27 @@ class PurchaseOverlapTest(unittest.TestCase):
         rows = [_row(200835, 2, 1282), _row(200836, 2, 1282)]  # one purchase, two rows
         self.assertEqual(H.check_purchases(rows, {1282: [200835, 200836]}, {}), [])
 
+    def test_shared_hidden_spells_get_a_line_row_of_their_class(self):  # 150A
+        rows = [_row(47241, 2, 1886), _row(200835, 2, 1282)]
+        line = H.line_rows(rows, self.TEACHES)
+        self.assertEqual([(r["class"], r["spell"], r["talent"]) for r in line], [(9, 50589, 0), (9, 54785, 0),
+                                                                                (9, 59671, 0)])
+        self.assertEqual(H.check_line_rows(rows, self.TEACHES), [])
+        book = H.spellbook_rows(rows, line)
+        self.assertEqual([r["spell"] for r in book], [47241, 50589, 54785, 59671, 200835])
+        self.assertEqual(H.parse_json(H.render_json(line)), [{k: r[k] for k in H.JSON_HEADER_KEYS} for r in line])
+
+    def test_a_shared_hidden_spell_of_two_classes_or_none_gets_no_line_row(self):
+        rows = [_row(47241, 2, 1886), dict(_row(200835, 2, 1282), **{"class": 8})]
+        self.assertEqual(H.line_rows(rows, self.TEACHES), [])
+        errors = H.check_line_rows(rows, self.TEACHES)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertIn("classes [8, 9]", errors[0])
+        errors = H.check_line_rows([_row(47241, 2, 1886)], {1886: [47241]}, {50589: ""})
+        self.assertIn("classes []", errors[0])
+        errors = H.check_line_rows([_row(50589, 2, 1886)], self.TEACHES, {50589: ""})
+        self.assertIn("is a hero_ability row", errors[0])
+
     def test_the_committed_table_has_no_overlap_row(self):
         rows = _sql_rows(W.HERO_SQL_PATH.read_text())
         self.assertNotIn(50589, {r["spell"] for r in rows})
@@ -250,9 +271,10 @@ class OutputsTest(unittest.TestCase):
                        "`talent` int unsigned"):
             self.assertIn(column, sql)
         self.assertIn("DELETE FROM `hero_ability`;", sql)
-        self.assertIn("(20580, 11, 1, 1, 1101, 0, 1011, 7, 0, 0, 0);", sql)
-        self.assertIn("(12472, 8, 0, 2, 0, 0, 1008, 3, 2, 0, 36),", sql)
-        self.assertIn("(116, 8, 4, 0, 0, 0, 1008, 0, 3, 1, 0),", sql)
+        self.assertIn("`replaced_by` int unsigned", sql)
+        self.assertIn("(20580, 11, 1, 1, 1101, 0, 1011, 7, 0, 0, 0, 0);", sql)
+        self.assertIn("(12472, 8, 0, 2, 0, 0, 1008, 3, 2, 0, 36, 0),", sql)
+        self.assertIn("(116, 8, 4, 0, 0, 0, 1008, 0, 3, 1, 0, 0),", sql)
         self.assertEqual(sql.count("\n("), len(rows))
         self.assertTrue(all(len(line) <= 120 for line in sql.splitlines()))
 
@@ -268,6 +290,10 @@ class OutputsTest(unittest.TestCase):
     def test_the_committed_files_agree_with_each_other(self):
         rows = H.parse_json(W.HERO_JSON_PATH.read_text())
         self.assertEqual(rows, sorted(rows, key=lambda r: (r["class"], r["spell"])))
+        # 150A: the shared hidden spells have a Warlock line row and no hero_ability row.
+        line = [r for r in rows if r["spell"] in H.SHARED_HIDDEN_SPELLS]
+        self.assertEqual([(r["class"], r["spell"]) for r in line], [(9, 50589), (9, 54785), (9, 59671)])
+        rows = [r for r in rows if r["spell"] not in H.SHARED_HIDDEN_SPELLS]
         sql_rows = _sql_rows(W.HERO_SQL_PATH.read_text())
         self.assertEqual([{k: r[k] for k in H.JSON_HEADER_KEYS} for r in sql_rows], rows)
         self.assertEqual(H.check_rows(sql_rows), [])
@@ -275,6 +301,7 @@ class OutputsTest(unittest.TestCase):
         self.assertEqual(W.HERO_SQL_PATH.read_text(), H.render_sql(sql_rows))
         for row in sql_rows:
             self.assertEqual({k: row[k] for k in ("category", "cost", "package")}, H.ECONOMY.points_of(row["spell"]))
+            self.assertEqual(row["replaced_by"], P.REPLACED_BY.get(row["spell"], 0))
 
     def test_the_hc6_file_is_not_the_target_and_sorts_first(self):
         hc6 = W.HERO_SQL_PATH.with_name("rev_classless_hero_abilities.sql")
@@ -282,9 +309,9 @@ class OutputsTest(unittest.TestCase):
         self.assertLess(hc6.name, W.HERO_SQL_PATH.name)  # applied before the H3 file that replaces its table
 
 
-_SQL_ROW = re.compile(r"^\((\d+(?:, \d+){10})\)[,;]$", re.M)
+_SQL_ROW = re.compile(r"^\((\d+(?:, \d+){11})\)[,;]$", re.M)
 _SQL_COLUMNS = ("spell", "class", "level", "kind", "races", "requires", "skill_line", "category", "cost", "package",
-                "talent")
+                "talent", "replaced_by")
 
 
 def _sql_rows(sql: str) -> list[dict]:
@@ -304,9 +331,10 @@ def _economy(**overrides) -> H.Economy:
                                                                   12472: P.COOLDOWN}, 11: {20580: P.FREE}},
         "packages": (P.Package(1, 8, "Frost Kit", P.CORE, 3, (116, 120)),),
         "cost_exceptions": {},
+        "replaced_by": {},
     }
     data.update(overrides)
-    return H.Economy(data["categories"], data["packages"], data["cost_exceptions"])
+    return H.Economy(data["categories"], data["packages"], data["cost_exceptions"], data["replaced_by"])
 
 
 def _econ_table() -> dict[str, dict]:
@@ -391,6 +419,18 @@ class EconomyTest(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertError(_economy(**overrides).check_data(), text)
 
+    def test_a_replaced_ability_names_a_talent_ability_of_its_class(self):  # 147A
+        economy = _economy(replaced_by={133: 36})
+        rows = {r["spell"]: r for r in H.ability_rows(_econ_table(), economy)}
+        self.assertEqual(rows[133]["replaced_by"], 36)
+        self.assertEqual(rows[116]["replaced_by"], 0)
+        self.assertEqual(H.check_points(rows.values(), economy), [])
+        self.assertError(self._errors(replaced_by={78: 36}), "names talent 36, which is no talent ability of class 1")
+        self.assertError(self._errors(replaced_by={133: 99}), "names talent 99")
+        self.assertError(self._errors(replaced_by={12472: 36}), "a talent ability cannot be replaced")
+        self.assertError(self._errors(replaced_by={20580: 36}), "a Free ability cannot be replaced")
+        self.assertError(self._errors(replaced_by={4242: 36}), "REPLACED_BY lists a spell CATEGORIES does not classify")
+
 
 # Abilities per category and class (classless-ui.H3-CLASSIFICATION.md, Summary, then the 145A Free pass): Core, Buff,
 # Utility, Cooldown, Defensive, Mobility, Flavor, Free.
@@ -455,6 +495,7 @@ class EconomyDataTest(unittest.TestCase):
         free = [spell for spells in P.CATEGORIES.values() for spell, c in spells.items() if c == P.FREE]
         self.assertEqual(free, [61455])                                                   # Runic Focus, 145A
         self.assertEqual(points(61455), {"category": P.FREE, "cost": 0, "package": 0})
+        self.assertEqual(P.REPLACED_BY, {1122: 60092, 18540: 60092})  # Legion's Call: Inferno, Ritual of Doom (147A)
 
 
 class SkillLineTest(unittest.TestCase):

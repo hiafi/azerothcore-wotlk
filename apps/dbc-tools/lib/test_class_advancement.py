@@ -189,6 +189,11 @@ class RulesTest(unittest.TestCase):
         W.add_points(abilities, economy)
         self.assertEqual(abilities, [{"spell": 116, "category": 0, "cost": 3, "package": 1},
                                      {"spell": 130, "category": 6, "cost": 1}, {"spell": 999}])
+        economy = hero_abilities.Economy({8: {130: P.CORE}}, (), {}, {130: 36})  # 147A
+        abilities = [{"spell": 130}]
+        W.add_points(abilities, economy)
+        self.assertEqual(abilities, [{"spell": 130, "category": 0, "cost": 2, "replacedBy": 36}])
+        self.assertIn("replacedBy = 36", ", ".join(W._ability_parts(dict(abilities[0], section=1, how="trainer"))))
 
     def test_parse_rejects_what_the_generator_must_not_write(self):
         with self.assertRaises(ValueError):
@@ -358,6 +363,10 @@ class TableTest(unittest.TestCase):
         self.assertNotIn(50589, warlock)  # Immolation Aura: taught by Metamorphosis and Dark Apotheosis, no row
         self.assertEqual([s for s, a in warlock.items() if a.get("talent") == 1282], [200835])
         self.assertTrue(any(d.spell == 50589 and "talent" in d.reason for d in self.result.dropped))
+        # 150A: the three shared hidden spells get a Warlock line row and no hero_ability row
+        self.assertEqual(hero_abilities.check_line_rows(rows, teaches), [])
+        self.assertEqual([(r["class"], r["spell"]) for r in hero_abilities.line_rows(rows, teaches)],
+                         [(9, 50589), (9, 54785), (9, 59671)])
 
     def test_nothing_excluded_got_in(self):
         for token, entry in self.table.items():
@@ -382,6 +391,13 @@ class TableTest(unittest.TestCase):
                                                          **core})
         self.assertEqual((ability("MAGE", 3561)["category"], ability("MAGE", 3561)["package"]), (6, 27))  # 2F
         self.assertEqual(ability("WARLOCK", 5500)["cost"], 1)  # Sense Demons, 138
+        # 147A: Legion's Call (talent 60092) takes Inferno and Ritual of Doom away; nothing else is replaced
+        self.assertEqual(ability("WARLOCK", 1122)["replacedBy"], 60092)
+        self.assertEqual(ability("WARLOCK", 18540)["replacedBy"], 60092)
+        replaced = [a["spell"] for e in self.table.values() for a in e["abilities"] if "replacedBy" in a]
+        self.assertEqual(sorted(replaced), [1122, 18540])
+        self.assertIn("{ spell = 1122, section = 2, level = 50, how = \"trainer\", category = 3, cost = 2, "
+                      "replacedBy = 60092 },", self.text)
         rogue_tabs = [tab["skillLine"] for tab in self.table["ROGUE"]["tabs"]]
         self.assertEqual(ability("ROGUE", 1804)["section"], rogue_tabs.index(39) + 1)  # Pick Lock -> Subtlety
         self.assertFalse(any(a["spell"] in (674, 3127) for e in self.table.values() for a in e["abilities"]))
