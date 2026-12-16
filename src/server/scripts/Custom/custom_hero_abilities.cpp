@@ -133,14 +133,15 @@ namespace
             EconomyConfigBody()));
     }
 
-    // Every table ability the Hero knows in the active talent group, in as many parts as the message size needs. At
-    // least one part is sent, so the client can tell an empty book from a missing answer.
+    // Every table ability the Hero owns in the active talent group (OwnsRow: known, and taught by no other purchase),
+    // in as many parts as the message size needs. At least one part is sent, so the client can tell an empty book from
+    // a missing answer.
     void SendKnown(Player* player)
     {
         std::vector<uint32> known;
         if (Hero::IsHero(player))
             for (Ability const& ability : GetTable())
-                if (player->HasSpell(ability.spell))
+                if (OwnsRow(player, ability))
                     known.push_back(ability.spell);
 
         std::vector<std::string> parts = SplitKnown(known, MaxBodySize);
@@ -380,6 +381,7 @@ public:
 
         LOG_INFO("server.loading", ">> Loaded {} Hero abilities", abilities.size());
         SetTable(std::move(abilities));
+        IndexTaughtSpells();
     }
 };
 
@@ -504,12 +506,12 @@ private:
         ResetMarkers[player->GetGUID()] = result ? result->Fetch()[0].Get<uint8>() : 0;
     }
 
-    static void MarkResetDone(Player* player)
+    static CharacterDatabasePreparedStatement* ResetMarkerStatement(Player* player)
     {
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_HERO_ABILITY_RESET);
         stmt->SetData(0, player->GetGUID().GetCounter());
         stmt->SetData(1, AbilityResetVersion);
-        CharacterDatabase.Execute(stmt);
+        return stmt;
     }
 
     // 124A, 141A, 143A: once per human Hero, before the lines sync. A brand-new Hero has nothing to reset: it is
@@ -527,12 +529,21 @@ private:
 
         if (player->HasAtLoginFlag(AT_LOGIN_FIRST))
         {
-            MarkResetDone(player);
+            CharacterDatabase.Execute(ResetMarkerStatement(player));
             return;
         }
 
+        // SaveToDB would only queue a save for later: leave the reset to the next login.
+        if (player->IsBeingTeleportedFar())
+            return;
+
+        // The reset state (spells, talents) and the marker are saved in one transaction: a crash loses both, and the
+        // reset runs again at the next login, never the marker alone.
         ResetOutcome const outcome = DeployReset(player);
-        MarkResetDone(player);
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        player->SaveToDB(trans, false, false);
+        trans->Append(ResetMarkerStatement(player));
+        CharacterDatabase.CommitTransaction(trans);
         LOG_INFO("entities.player", "Hero ability reset: {} unlearned {} abilities{}", player->GetGUID().ToString(),
             outcome.unlearned, outcome.talentsReset ? ", talents reset (141A)" : "");
 

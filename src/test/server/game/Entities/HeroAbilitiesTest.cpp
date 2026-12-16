@@ -811,7 +811,7 @@ TEST(HeroAbilitiesTest, TheTableIndexesPurchasesAndTalents)
     Ability greater = MakeEconomy(25782, Category::Buff, 2, 4, 52);
     Ability const single = MakeEconomy(FROSTBOLT, Category::Core, 2);
     Ability const rowA = MakeTalentAbility(200835, 1282);
-    Ability const rowB = MakeTalentAbility(50589, 1282);
+    Ability const rowB = MakeTalentAbility(200836, 1282);
     Ability packaged = MakeTalentAbility(20911, 1431, Category::Buff);
     packaged.package = 9;
     SetTable({ might, greater, single, rowA, rowB, packaged, MakeEconomy(FROSTBOLT, Category::Buff, 9) });
@@ -836,6 +836,97 @@ TEST(HeroAbilitiesTest, TheTableIndexesPurchasesAndTalents)
     SetTable({});
     EXPECT_TRUE(PurchaseMembers(PURCHASE_PACKAGE | 4u).empty());
     EXPECT_TRUE(TalentRows(1282).empty());
+}
+
+// Review H3 H1: Metamorphosis (talent 1886) and Dark Apotheosis (talent 1282) both teach Immolation Aura 50589 and
+// two hidden spells. Knowing a spell another purchase teaches is no proof of ownership.
+TEST(HeroAbilitiesTest, ASpellTwoPurchasesTeachShowsNoOwnership)
+{
+    Ability const metamorphosis = MakeTalentAbility(47241, 1886);
+    Ability const apotheosis = MakeTalentAbility(200835, 1282);
+    Ability const immolation = MakeTalentAbility(50589, 1282);  // the reviewed data: a row of 1282 too
+    uint32 const meta = PurchaseKey(metamorphosis);
+    uint32 const apo = PurchaseKey(apotheosis);
+    std::vector<uint32> const onlyApo = { apo };
+    std::vector<uint32> const both = { meta, apo };
+
+    EXPECT_TRUE(ShowsOwnership(apotheosis, onlyApo));
+    EXPECT_TRUE(ShowsOwnership(immolation, onlyApo));
+    EXPECT_FALSE(ShowsOwnership(immolation, both));
+    EXPECT_FALSE(ShowsOwnership(metamorphosis, onlyApo));
+    EXPECT_TRUE(ShowsOwnership(apotheosis, {}));    // no index yet: as before
+}
+
+TEST(HeroAbilitiesTest, TheTableIndexesWhichPurchasesTeachASpell)
+{
+    SetTable({ MakeTalentAbility(47241, 1886), MakeTalentAbility(200835, 1282) });
+    uint32 const meta = PURCHASE_TALENT | 1886u;
+    uint32 const apo = PURCHASE_TALENT | 1282u;
+    std::vector<std::pair<uint32, uint32>> const taught = {
+        { 47241, meta }, { 59671, meta }, { 54785, meta }, { 50589, meta },
+        { 200835, apo }, { 50589, apo }, { 54785, apo }, { 200839, apo }, { 59671, apo }, { 200835, apo } };
+    SetTaughtSpells(taught);
+
+    ASSERT_EQ(PurchasesTeaching(50589).size(), 2u);
+    EXPECT_EQ(PurchasesTeaching(50589)[0], meta);
+    EXPECT_EQ(PurchasesTeaching(50589)[1], apo);
+    ASSERT_EQ(PurchasesTeaching(200835).size(), 1u);    // listed twice, kept once
+    EXPECT_TRUE(ShowsOwnership(*Find(200835), PurchasesTeaching(200835)));
+    EXPECT_TRUE(ShowsOwnership(*Find(47241), PurchasesTeaching(47241)));
+    EXPECT_TRUE(PurchasesTeaching(FROSTBOLT).empty());
+
+    SetTable({});
+    EXPECT_TRUE(PurchasesTeaching(50589).empty());      // SetTable clears the index
+}
+
+TEST(HeroAbilitiesTest, ADroppedPurchaseKeepsTheSpellsAnOwnedOneTeaches)
+{
+    // Dropping Dark Apotheosis while Metamorphosis is owned.
+    std::vector<uint32> const dropped = { 200835, 50589, 54785, 200839, 59671 };
+    std::vector<uint32> const kept = { 47241, 59671, 54785, 50589 };
+    EXPECT_EQ(SpellsToRemove(dropped, kept), (std::vector<uint32>{ 200835, 200839 }));
+    // Nothing else owned: every spell goes, once each.
+    std::vector<uint32> const twice = { 200835, 50589, 50589 };
+    EXPECT_EQ(SpellsToRemove(twice, {}), (std::vector<uint32>{ 200835, 50589 }));
+    EXPECT_TRUE(SpellsToRemove({}, kept).empty());
+}
+
+// Review H3 L8: a member a script refuses takes back what the purchase granted in that call.
+TEST(HeroAbilitiesTest, APurchaseIsGrantedAllOrNone)
+{
+    std::set<uint32> known = { 50589 };     // a hidden spell another purchase taught
+    std::set<uint32> refused;
+    std::vector<uint32> calls;
+    std::vector<uint32> revoked;
+    auto isKnown = [&](uint32 spell) { return known.count(spell) != 0; };
+    auto grant = [&](uint32 spell)
+    {
+        calls.push_back(spell);
+        if (!refused.count(spell))
+            known.insert(spell);
+    };
+    auto revoke = [&](uint32 spell)
+    {
+        revoked.push_back(spell);
+        known.erase(spell);
+    };
+
+    std::vector<uint32> const spells = { 200835, 50589, 54785, 200839 };
+    EXPECT_TRUE(GrantAllOrNone(spells, isKnown, grant, revoke));
+    EXPECT_EQ(calls, (std::vector<uint32>{ 200835, 54785, 200839 }));  // the known one is skipped
+    EXPECT_TRUE(revoked.empty());
+
+    known = { 50589 };
+    refused = { 200839 };
+    EXPECT_FALSE(GrantAllOrNone(spells, isKnown, grant, revoke));
+    EXPECT_EQ(revoked, (std::vector<uint32>{ 54785, 200835 }));        // newest first, never the known one
+    EXPECT_EQ(known, (std::set<uint32>{ 50589 }));
+
+    revoked.clear();
+    refused = { 200835 };
+    EXPECT_FALSE(GrantAllOrNone(spells, isKnown, grant, revoke));
+    EXPECT_TRUE(revoked.empty());
+    EXPECT_TRUE(GrantAllOrNone({}, isKnown, grant, revoke));
 }
 
 } // namespace

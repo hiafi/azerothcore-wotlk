@@ -156,10 +156,19 @@ namespace Hero::Abilities
             return { member.spell };
         }
 
+        // Every spell a purchase teaches, once each, appended to `spells`.
+        void AppendPurchaseSpells(uint32 key, std::vector<uint32>& spells)
+        {
+            for (Ability const* member : PurchaseMembers(key))
+                for (uint32 id : MemberSpells(*member))
+                    if (std::find(spells.begin(), spells.end(), id) == spells.end())
+                        spells.push_back(id);
+        }
+
         bool OwnsPurchase(Player const* player, uint32 key)
         {
             for (Ability const* member : PurchaseMembers(key))
-                if (player->HasSpell(member->spell))
+                if (OwnsRow(player, *member))
                     return true;
 
             return false;
@@ -171,7 +180,7 @@ namespace Hero::Abilities
             std::vector<uint32> keys;
             for (Ability const& ability : GetTable())
             {
-                if (!player->HasSpell(ability.spell))
+                if (!OwnsRow(player, ability))
                     continue;
 
                 uint32 const key = PurchaseKey(ability);
@@ -216,15 +225,27 @@ namespace Hero::Abilities
             return true;
         }
 
-        // Grants the spells of these members in the active group. Returns how many spells were added.
-        uint32 GrantMembers(Player* player, std::span<uint32 const> members)
+        // The spells these members (row spells) stand for, once each.
+        std::vector<uint32> SpellsOfMembers(std::span<uint32 const> members)
         {
-            uint32 granted = 0;
+            std::vector<uint32> spells;
             for (uint32 spell : members)
                 if (Ability const* member = Find(spell))
                     for (uint32 id : MemberSpells(*member))
-                        if (GrantSpell(player, id, player->GetActiveSpecMask()))
-                            ++granted;
+                        if (std::find(spells.begin(), spells.end(), id) == spells.end())
+                            spells.push_back(id);
+
+            return spells;
+        }
+
+        // Grants the spells of these members in the active group, each on its own (package sync: a member a script
+        // refuses stays out, the rest come). Returns how many spells were added.
+        uint32 GrantMembers(Player* player, std::span<uint32 const> members)
+        {
+            uint32 granted = 0;
+            for (uint32 id : SpellsOfMembers(members))
+                if (GrantSpell(player, id, player->GetActiveSpecMask()))
+                    ++granted;
 
             return granted;
         }
@@ -242,7 +263,7 @@ namespace Hero::Abilities
                     auto addIfOwned = [&](uint32 id)
                     {
                         Ability const* dependent = Find(id);
-                        if (!dependent || dependent->category == Category::Free || !player->HasSpell(id))
+                        if (!dependent || dependent->category == Category::Free || !OwnsRow(player, *dependent))
                             return;
 
                         uint32 const dependentKey = PurchaseKey(*dependent);
@@ -269,11 +290,19 @@ namespace Hero::Abilities
                         drop.push_back(key);
             }
 
-            uint8 const activeMask = player->GetActiveSpecMask();
+            // A spell a purchase still owned also teaches stays (a hidden spell of two talent abilities).
+            std::vector<uint32> dropped;
+            std::vector<uint32> kept;
             for (uint32 key : drop)
-                for (Ability const* member : PurchaseMembers(key))
-                    for (uint32 id : MemberSpells(*member))
-                        player->removeSpell(id, activeMask, false);
+                AppendPurchaseSpells(key, dropped);
+
+            for (uint32 key : OwnedPurchases(player))
+                if (std::find(drop.begin(), drop.end(), key) == drop.end())
+                    AppendPurchaseSpells(key, kept);
+
+            uint8 const activeMask = player->GetActiveSpecMask();
+            for (uint32 id : SpellsToRemove(dropped, kept))
+                player->removeSpell(id, activeMask, false);
         }
 
         // The reason a purchase with no member to grant is refused: the asked member's own reason, or, when only a
@@ -364,12 +393,28 @@ namespace Hero::Abilities
         return !session || session->IsSocketClosed();
     }
 
+    void IndexTaughtSpells()
+    {
+        std::vector<std::pair<uint32, uint32>> spellKeys;
+        for (Ability const& ability : GetTable())
+            if (Find(ability.spell) == &ability)    // a spell listed twice keeps its first row
+                for (uint32 id : MemberSpells(ability))
+                    spellKeys.emplace_back(id, PurchaseKey(ability));
+
+        SetTaughtSpells(spellKeys);
+    }
+
+    bool OwnsRow(Player const* player, Ability const& row)
+    {
+        return player->HasSpell(row.spell) && ShowsOwnership(row, PurchasesTeaching(row.spell));
+    }
+
     Points GetPoints(Player const* player)
     {
         std::vector<Ability const*> owned;
         if (Hero::IsHero(player))
             for (Ability const& ability : GetTable())
-                if (player->HasSpell(ability.spell))
+                if (OwnsRow(player, ability))
                     owned.push_back(&ability);
 
         return CountPoints(player->GetLevel(), owned);
@@ -391,8 +436,9 @@ namespace Hero::Abilities
         if (context.isBot || !context.isHero || !ability)
             return context;
 
+        // Owned through a row no other purchase teaches: a spell another purchase taught is no proof (review H3 H1).
         uint32 const key = PurchaseKey(*ability);
-        context.known = context.known || OwnsPurchase(player, key);
+        context.known = OwnsPurchase(player, key);
         context.points = GetPoints(player);
         if (ability->kind == Kind::Talent)
         {
@@ -496,9 +542,18 @@ namespace Hero::Abilities
         if (result != Result::Ok)
             return result;
 
-        GrantMembers(player, grant);
-        if (!player->HasSpell(checked))
+        // All or none: a member a script or the spell system refuses takes back what this purchase granted, so no
+        // half purchase stays charged.
+        uint8 const activeMask = player->GetActiveSpecMask();
+        std::vector<uint32> const spells = SpellsOfMembers(grant);
+        bool const granted = GrantAllOrNone(spells, [player](uint32 id) { return player->HasSpell(id); },
+            [player, activeMask](uint32 id) { GrantSpell(player, id, activeMask); },
+            [player, activeMask](uint32 id) { player->removeSpell(id, activeMask, false); });
+        if (!granted || !player->HasSpell(checked))
+        {
+            SyncLines(player);
             return Result::Refused;
+        }
 
         uint32 const line = SkillLineForClass(ability->classId);
         if (!player->HasSkill(line))
@@ -602,7 +657,7 @@ namespace Hero::Abilities
             return false;
 
         for (Ability const* row : TalentRows(talentId))
-            if (player->HasSpell(row->spell))
+            if (OwnsRow(player, *row))
                 return true;
 
         return false;
@@ -619,19 +674,13 @@ namespace Hero::Abilities
         if (!InEconomy(player) || GetTable().empty())
             return outcome;
 
-        // 141A: a talent ability bought with a talent point is refunded with the talents (only the active group can
-        // be reset; no live Hero has a second group).
+        // 141A: a talent ability bought with a talent point is refunded with the talents. resetTalents resets the
+        // active group only; no live Hero has a second group, so a talent ability held in an inactive group is left
+        // as it is, with its spells (below), and logged.
         for (auto const& [spellId, talent] : player->GetTalentMap())
-        {
-            if (!talent || talent->State == PLAYERSPELL_REMOVED || TalentRows(talent->talentID).empty())
-                continue;
-
-            if (talent->IsInSpec(player->GetActiveSpec()))
+            if (talent && talent->State != PLAYERSPELL_REMOVED && talent->IsInSpec(player->GetActiveSpec()) &&
+                !TalentRows(talent->talentID).empty())
                 outcome.talentsReset = true;
-            else
-                LOG_WARN("entities.player", "Hero ability reset: {} holds talent ability {} in an inactive talent "
-                    "group, left as it is", player->GetGUID().ToString(), talent->talentID);
-        }
 
         if (outcome.talentsReset)
         {
@@ -639,10 +688,27 @@ namespace Hero::Abilities
             player->SendTalentsInfoData(false);
         }
 
+        // The talent abilities still held as talents (an inactive group): their spells belong to the talent.
+        std::vector<uint32> heldTalents;
+        for (auto const& [spellId, talent] : player->GetTalentMap())
+        {
+            if (!talent || talent->State == PLAYERSPELL_REMOVED || !talent->specMask ||
+                TalentRows(talent->talentID).empty())
+                continue;
+
+            heldTalents.push_back(talent->talentID);
+            LOG_WARN("entities.player", "Hero ability reset: {} holds talent ability {} as a talent in an inactive "
+                "talent group; the talent and its spells are kept", player->GetGUID().ToString(), talent->talentID);
+        }
+
         // 124A: every ability in every group, system spells (never table rows) and Free rows kept.
         for (Ability const& ability : GetTable())
         {
             if (ability.category == Category::Free)
+                continue;
+
+            if (ability.kind == Kind::Talent &&
+                std::find(heldTalents.begin(), heldTalents.end(), ability.talent) != heldTalents.end())
                 continue;
 
             bool removed = false;

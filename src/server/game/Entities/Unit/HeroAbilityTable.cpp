@@ -28,6 +28,7 @@ namespace Hero::Abilities
             std::unordered_map<uint32, std::size_t> bySpell;
             std::unordered_map<uint32, std::vector<Ability const*>> byPurchase;    // PurchaseKey -> rows (H3)
             std::unordered_map<uint32, std::vector<Ability const*>> byTalent;      // talent id -> kind 2 rows (H3)
+            std::unordered_map<uint32, std::vector<uint32>> teachers;              // spell -> purchase keys
         };
 
         TableStorage& Storage()
@@ -44,6 +45,7 @@ namespace Hero::Abilities
         storage.bySpell.clear();
         storage.byPurchase.clear();
         storage.byTalent.clear();
+        storage.teachers.clear();
         storage.bySpell.reserve(storage.abilities.size());
         for (std::size_t i = 0; i < storage.abilities.size(); ++i)
         {
@@ -84,5 +86,24 @@ namespace Hero::Abilities
         auto itr = storage.byTalent.find(talentId);
         return itr != storage.byTalent.end() ? std::span<Ability const* const>(itr->second) :
             std::span<Ability const* const>();
+    }
+
+    void SetTaughtSpells(std::span<std::pair<uint32, uint32> const> spellKeys)
+    {
+        TableStorage& storage = Storage();
+        storage.teachers.clear();
+        for (auto const& [spell, key] : spellKeys)
+        {
+            std::vector<uint32>& keys = storage.teachers[spell];
+            if (std::find(keys.begin(), keys.end(), key) == keys.end())
+                keys.push_back(key);
+        }
+    }
+
+    std::span<uint32 const> PurchasesTeaching(uint32 spell)
+    {
+        TableStorage const& storage = Storage();
+        auto itr = storage.teachers.find(spell);
+        return itr != storage.teachers.end() ? std::span<uint32 const>(itr->second) : std::span<uint32 const>();
     }
 }

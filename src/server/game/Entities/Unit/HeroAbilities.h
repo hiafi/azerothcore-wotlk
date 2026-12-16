@@ -468,6 +468,56 @@ namespace Hero::Abilities
         return grant;
     }
 
+    // Whether a known row shows that its purchase is owned: only when no other purchase teaches its spell. `teachers`
+    // is PurchasesTeaching(row.spell). A spell two purchases teach (a hidden spell of two talent abilities) says
+    // nothing about which one the Hero bought.
+    inline bool ShowsOwnership(Ability const& row, std::span<uint32 const> teachers)
+    {
+        uint32 const key = PurchaseKey(row);
+        return std::all_of(teachers.begin(), teachers.end(), [key](uint32 teacher) { return teacher == key; });
+    }
+
+    // The spells dropping purchases takes away: each of `dropped` (the dropped purchases' spells) that no purchase
+    // still owned teaches (`kept`), once each, in order. Immolation Aura stays with Metamorphosis when Dark Apotheosis
+    // goes.
+    inline std::vector<uint32> SpellsToRemove(std::span<uint32 const> dropped, std::span<uint32 const> kept)
+    {
+        std::vector<uint32> remove;
+        for (uint32 spell : dropped)
+            if (std::find(kept.begin(), kept.end(), spell) == kept.end() &&
+                std::find(remove.begin(), remove.end(), spell) == remove.end())
+                remove.push_back(spell);
+
+        return remove;
+    }
+
+    // Grants `spells` in order, all or none: a spell already known (`known(spell)`) is skipped; `grant(spell)` teaches
+    // one. When a spell is still unknown after its grant (a script or the spell system refused it), every spell this
+    // call granted is taken back through `revoke`, newest first, and the answer is false.
+    template <typename Known, typename Grant, typename Revoke>
+    bool GrantAllOrNone(std::span<uint32 const> spells, Known&& known, Grant&& grant, Revoke&& revoke)
+    {
+        std::vector<uint32> granted;
+        for (uint32 spell : spells)
+        {
+            if (known(spell))
+                continue;
+
+            grant(spell);
+            if (!known(spell))
+            {
+                for (auto itr = granted.rbegin(); itr != granted.rend(); ++itr)
+                    revoke(*itr);
+
+                return false;
+            }
+
+            granted.push_back(spell);
+        }
+
+        return true;
+    }
+
     // Ruling 140A: an owned purchase with a talent ability whose tree no longer has the talent's threshold.
     struct TalentHolding
     {
@@ -568,7 +618,21 @@ namespace Hero::Abilities
     // The kind 2 rows of a talent (Talent.dbc id); empty when the talent is no talent ability.
     std::span<Ability const* const> TalentRows(uint32 talentId);
 
+    // Which purchases teach each spell: a row's spell, and a talent ability's rank spell or the spells its LEARN_SPELL
+    // rank teaches. Set from (spell, purchase key) pairs by IndexTaughtSpells after SetTable, which clears it.
+    void SetTaughtSpells(std::span<std::pair<uint32, uint32> const> spellKeys);
+
+    // The purchase keys that teach a spell, once each; empty for a spell no purchase teaches.
+    std::span<uint32 const> PurchasesTeaching(uint32 spell);
+
     // ---- the Player side (the callers have not checked IsHero; every function does) ----
+
+    // Builds the PurchasesTeaching index from the table and the spell data. The loader calls it after SetTable.
+    void IndexTaughtSpells();
+
+    // Whether the active group owns a row's purchase through that row: the row's spell is known and no other purchase
+    // teaches it (ShowsOwnership).
+    bool OwnsRow(Player const* player, Ability const& row);
 
     // A headless session (a bot, a dpssim actor, a headless driver): outside the economy (125A).
     bool SkipsEconomy(Player const* player);
@@ -610,9 +674,11 @@ namespace Hero::Abilities
     // A human Hero may not spend a talent point on a talent ability (it is bought with ability points); bots may.
     bool RefusesTalentPoint(Player const* player, uint32 talentId);
 
-    // The H3 deploy pass (124A, 141A) for a human Hero: the talents are reset when a talent ability sits in m_talents,
-    // every table ability is unlearned in every group (system spells and Free rows kept), Free is granted, the lines
-    // follow. The caller marks it done and tells the Hero (143A).
+    // The H3 deploy pass (124A, 141A) for a human Hero: the active group's talents are reset when a talent ability
+    // sits in its m_talents, every table ability is unlearned in every group (system spells and Free rows kept), Free
+    // is granted, the lines follow. resetTalents reaches the active group only: a talent ability held as a talent in
+    // an inactive group keeps its talent and its spells (logged; no live Hero has a second group). The caller saves,
+    // marks it done and tells the Hero (143A).
     struct ResetOutcome
     {
         uint32 unlearned = 0;
