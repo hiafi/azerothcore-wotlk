@@ -176,6 +176,7 @@ class AuraType(IntEnum):
     ADD_TARGET_TRIGGER = 109  # druid-rework PLAN §6.4
     MOD_POWER_REGEN_PERCENT = 110  # druid-rework PLAN §6.4
     OVERRIDE_CLASS_SCRIPTS = 112  # druid-rework RESTO code-review fix: Revitalize's stock marker slot
+    MOD_INCREASE_ENERGY_PERCENT = 132  # Classless Hero HC12: the Intellect focus's +10% maximum mana
     MOD_MANA_REGEN_INTERRUPT = 134
     MOD_HEALING_DONE = 135  # druid-rework BALANCE.md CORE-AUDIT row 6 - flat healing-done bonus (not a percent), consumed by spell_dru_astral_surge_sp's DoEffectCalcAmount
     MOD_HEALING_DONE_PERCENT = 136

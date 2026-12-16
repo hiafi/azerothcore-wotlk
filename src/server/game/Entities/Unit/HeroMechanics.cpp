@@ -18,15 +18,22 @@
 // Custom: Classless Hero HC2 - fork file, not upstream.
 
 #include "HeroMechanics.h"
+#include "Chat.h"
+#include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
 #include "Player.h"
+#include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
+#include "StringFormat.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include <array>
+#include <limits>
+#include <string>
 #include <vector>
 
 static_assert(Hero::TALENT_STATE_REMOVED == PLAYERSPELL_REMOVED);
@@ -120,10 +127,279 @@ namespace Hero
         return IsHero(player) || player->IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS);
     }
 
-    float MeleeAttackPowerAgilityChainBonus(Player const* player)
+    float MeleeAttackPowerFocusChainBonus(Player const* player)
     {
-        return MeleeAttackPowerAgilityChainBonus(IsHero(player), float(player->GetLevel()),
+        return MeleeAttackPowerFocusChainBonus(Focus(player), float(player->GetLevel()),
             player->GetStat(STAT_STRENGTH), player->GetStat(STAT_AGILITY));
+    }
+
+    namespace
+    {
+        std::string const FocusStateKey = "Hero.StatFocus";
+
+        // A Hero's foci per talent group (StatFocus::None = not chosen) and the Hybrid cache, on the Player itself
+        // (Object::CustomData), so it lives and dies with the object: nothing to clean up at logout.
+        struct FocusState : DataMap::Base
+        {
+            std::array<StatFocus, MAX_TALENT_SPECS> Chosen{};
+            float AttackPowerBeforeSpellPower = 0.0f;   // melee attack power before the Hybrid's spell power part
+            int32 AttackPowerFromSpellPower = 0;        // the Hybrid's spell power part of melee attack power
+            bool RefreshingHybrid = false;
+            // The mana saved at logout, read at load: Player::LoadFromDB clamps it to the maximum before the focus
+            // aura (Intellect: +10% maximum mana) is applied at login, and ApplyFocus gives the rest back.
+            Optional<uint32> SavedMana;
+        };
+
+        FocusState const* FindFocusState(Player const* player)
+        {
+            return player->CustomData.Get<FocusState>(FocusStateKey);
+        }
+
+        FocusState& GetFocusState(Player* player)
+        {
+            return *player->CustomData.GetDefault<FocusState>(FocusStateKey);
+        }
+
+        StatFocus ChosenFocus(Player const* player)
+        {
+            FocusState const* state = FindFocusState(player);
+            uint8 const group = player->GetActiveSpec();
+            return state && group < MAX_TALENT_SPECS ? state->Chosen[group] : StatFocus::None;
+        }
+
+        int32 HybridPct(Player const* player, SpellEffIndex effIndex)
+        {
+            AuraEffect const* effect = player->GetAuraEffect(SPELL_FOCUS_HYBRID, effIndex);
+            return effect ? effect->GetAmount() : 0;
+        }
+
+        // The character sheet's spell damage (the lowest magic school) before both Hybrid conversions: without the
+        // Hybrid's attack power part (both terms read the same cached attack power, so it cancels exactly) and without
+        // what a stock attack power to spell power aura (Mental Quickness) reads from the Hybrid's spell power part of
+        // the attack power fields, so that part never feeds itself (M1).
+        int32 SpellPowerBeforeHybrid(Player* player)
+        {
+            FocusState const* state = FindFocusState(player);
+            int32 const fromSpellPower = state ? state->AttackPowerFromSpellPower : 0;
+            int32 const attackPower = player->GetInt32Value(UNIT_FIELD_ATTACK_POWER) +
+                player->GetInt32Value(UNIT_FIELD_ATTACK_POWER_MODS);
+            float const multiplier = player->GetFloatValue(UNIT_FIELD_ATTACK_POWER_MULTIPLIER);
+
+            int32 lowest = std::numeric_limits<int32>::max();
+            for (uint8 school = SPELL_SCHOOL_HOLY; school < MAX_SPELL_SCHOOL; ++school)
+            {
+                SpellSchoolMask const mask = SpellSchoolMask(1 << school);
+                int32 const fromAura = SpellPowerFromHybridAttackPowerPart(attackPower, fromSpellPower, multiplier,
+                    player->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_SPELL_DAMAGE_OF_ATTACK_POWER, mask));
+                lowest = std::min(lowest, player->SpellBaseDamageBonusDone(mask) - fromAura);
+            }
+
+            return lowest - HybridSpellPowerFromAttackPower(player);
+        }
+    }
+
+    StatFocus Focus(Player const* player)
+    {
+        if (!IsHero(player))
+            return StatFocus::None;
+
+        StatFocus const chosen = ChosenFocus(player);
+        return chosen != StatFocus::None ? chosen : DEFAULT_STAT_FOCUS;
+    }
+
+    bool HasChosenFocus(Player const* player)
+    {
+        return IsHero(player) && ChosenFocus(player) != StatFocus::None;
+    }
+
+    void SetFocus(Player* player, StatFocus focus, bool persist)
+    {
+        uint8 const group = player ? player->GetActiveSpec() : 0;
+        if (!IsHero(player) || !FocusFromId(FocusId(focus)) || group >= MAX_TALENT_SPECS)
+            return;
+
+        GetFocusState(player).Chosen[group] = focus;
+        if (persist)
+        {
+            CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_HERO_FOCUS);
+            stmt->SetData(0, player->GetGUID().GetCounter());
+            stmt->SetData(1, group);
+            stmt->SetData(2, FocusId(focus));
+            CharacterDatabase.Execute(stmt);
+        }
+
+        ApplyFocus(player);
+    }
+
+    void LoadFocus(Player* player)
+    {
+        if (!IsHero(player))
+            return;
+
+        FocusState& state = GetFocusState(player);
+        state.Chosen.fill(StatFocus::None);
+        state.SavedMana.reset();
+
+        // One row per stored talent group, or one row with a NULL group when none is stored; every row carries the
+        // character's saved mana.
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_HERO_FOCUS);
+        stmt->SetData(0, player->GetGUID().GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(stmt);
+        if (!result)
+            return;
+
+        state.SavedMana = result->Fetch()[0].Get<uint32>();
+        do
+        {
+            Field* fields = result->Fetch();
+            if (fields[1].IsNull())
+                continue;
+
+            uint8 const group = fields[1].Get<uint8>();
+            Optional<StatFocus> const focus = FocusFromId(fields[2].Get<uint8>());
+            if (group >= MAX_TALENT_SPECS || !focus)
+            {
+                LOG_WARN("entities.player", "character_hero_focus: {} has talent group {} focus {}, ignored",
+                    player->GetGUID().ToString(), group, fields[2].Get<uint8>());
+                continue;
+            }
+
+            state.Chosen[group] = *focus;
+        } while (result->NextRow());
+    }
+
+    void ApplyFocus(Player* player)
+    {
+        if (!IsHero(player))
+            return;
+
+        uint32 const keep = FocusAuraSpell(Focus(player));
+        for (uint32 spellId : FOCUS_AURAS)
+            if (spellId != keep)
+                player->RemoveAurasDueToSpell(spellId);
+
+        if (keep && !player->HasAura(keep))
+            player->AddAura(keep, player);
+
+        RefreshFocusStats(player);
+
+        // The first apply after the load (login): the mana the load clamped to the maximum without the focus aura
+        if (FocusState const* state = FindFocusState(player); state && state->SavedMana)
+        {
+            uint32 const saved = std::min(*state->SavedMana, player->GetMaxPower(POWER_MANA));
+            if (saved > player->GetPower(POWER_MANA))
+                player->SetPower(POWER_MANA, saved);
+
+            GetFocusState(player).SavedMana.reset();
+        }
+
+        SendFocus(player);
+    }
+
+    void DeleteFocus(CharacterDatabaseTransaction trans, uint32 guidLow)
+    {
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_HERO_FOCUS);
+        stmt->SetData(0, guidLow);
+        trans->Append(stmt);
+    }
+
+    void SendFocus(Player* player)
+    {
+        if (!IsHero(player))
+            return;
+
+        WorldSession* session = player->GetSession();
+        if (!session || session->IsSocketClosed())
+            return;
+
+        WorldPacket data;
+        ChatHandler::BuildChatPacket(data, CHAT_MSG_WHISPER, LANG_ADDON, player, player,
+            Acore::StringFormat("CABL\tFOCUS;{}", FocusId(Focus(player))));
+        player->SendDirectMessage(&data);
+    }
+
+    int32 HybridSpellPowerFromAttackPower(Unit const* unit)
+    {
+        if (!IsHero(unit))
+            return 0;
+
+        Player const* player = unit->ToPlayer();
+        if (Focus(player) != StatFocus::Hybrid)
+            return 0;
+
+        FocusState const* state = FindFocusState(player);
+        return state ? HybridConversion(state->AttackPowerBeforeSpellPower, HybridPct(player, EFFECT_0)) : 0;
+    }
+
+    void ApplyHybridAttackPower(Player* player, float baseAttackPower, float& attackPowerMod,
+        float attackPowerMultiplier, bool ranged)
+    {
+        if (ranged || !IsHero(player))
+            return;
+
+        if (Focus(player) != StatFocus::Hybrid)
+        {
+            if (FindFocusState(player))
+            {
+                FocusState& state = GetFocusState(player);
+                state.AttackPowerBeforeSpellPower = 0.0f;
+                state.AttackPowerFromSpellPower = 0;
+            }
+
+            return;
+        }
+
+        // Before the cache moves: SpellPowerBeforeHybrid subtracts the part it reads from the old cache
+        int32 const spellPower = SpellPowerBeforeHybrid(player);
+        FocusState& state = GetFocusState(player);
+        state.AttackPowerBeforeSpellPower = std::max(0.0f, (baseAttackPower + attackPowerMod) *
+            (1.0f + attackPowerMultiplier));
+        state.AttackPowerFromSpellPower = HybridConversion(float(spellPower), HybridPct(player, EFFECT_1));
+        attackPowerMod += float(state.AttackPowerFromSpellPower);
+    }
+
+    void RefreshHybridAttackPower(Unit* unit)
+    {
+        if (!IsHero(unit))
+            return;
+
+        Player* player = unit->ToPlayer();
+        if (Focus(player) != StatFocus::Hybrid)
+            return;
+
+        FocusState& state = GetFocusState(player);
+        if (state.RefreshingHybrid)
+            return;
+
+        int32 const fromSpellPower = HybridConversion(float(SpellPowerBeforeHybrid(player)),
+            HybridPct(player, EFFECT_1));
+        if (fromSpellPower == state.AttackPowerFromSpellPower)
+            return;
+
+        state.RefreshingHybrid = true;
+        player->UpdateAttackPowerAndDamage(false);
+        state.RefreshingHybrid = false;
+    }
+
+    uint8 GtRowClass(Player const* player)
+    {
+        return IsHero(player) ? GtRowClassForFocus(Focus(player), player->GetShapeshiftForm()) : player->getClass();
+    }
+
+    void RefreshFocusStats(Player* player)
+    {
+        if (IsHero(player))
+            player->UpdateAllStats();
+    }
+
+    void RefreshFormRows(Unit* unit)
+    {
+        if (!IsHero(unit))
+            return;
+
+        Player* player = unit->ToPlayer();
+        player->UpdateAllCritPercentages();
+        player->UpdateDodgePercentage();
     }
 
     bool IsTankNow(Player const* hero)
@@ -137,8 +413,7 @@ namespace Hero
 
     Classes ArchetypeClass(Player const* hero)
     {
-        return ArchetypeFromStats(hero->GetStat(STAT_STRENGTH), hero->GetStat(STAT_AGILITY),
-            hero->GetStat(STAT_INTELLECT));
+        return ArchetypeForFocus(Focus(hero));
     }
 
     uint8 StandInClass(Unit const* unit)

@@ -18,6 +18,7 @@
 #ifndef __HEROMECHANICS_H
 #define __HEROMECHANICS_H
 
+#include "DatabaseEnvFwd.h"
 #include "Define.h"
 #include "Duration.h"
 #include "Optional.h"
@@ -26,6 +27,7 @@
 #include <algorithm>
 #include <map>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -145,9 +147,9 @@ namespace Hero
      * - STATS: the attack power chains (StatSystem.cpp) take the first true branch. Warrior and Hunter answer outside
      *   Cat, Bear and Dire Bear, so melee attack power uses the Warrior formula and ranged the Hunter's; in those
      *   forms both are false and the Druid branch (always true) takes over. Druid has to stay true in every form:
-     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). Rulings
-     *   79A and 94A (HC11) lift a Hero's Warrior melee formula to the Rogue one when that is higher
-     *   (MeleeAttackPowerAgilityChainBonus, below) instead of changing these answers.
+     *   the feral attack power of an equipped weapon is added and removed by the same answer (Player.cpp). The stat
+     *   focus (HC12, 100A) moves a Hero's Warrior melee formula to its focus's chain
+     *   (MeleeAttackPowerFocusChainBonus, below) instead of changing these answers.
      * - (Druid, TAXI / QUEST): knows Teleport: Moonglade.
      * - EQUIP_RELIC (HC8, ruling 15A): the relic type of each class whose abilities the Hero knows (its relic kit).
      * - EQUIP_SHIELDS (HC8): true for the shield classes; every Hero has the Shield skill from login (ruling 6A).
@@ -310,20 +312,234 @@ namespace Hero
     // Hero's STATS answer changes with its form.
     bool GetsRangedWeaponAttackPower(Player const* player);
 
-    // Rulings 79A and 94A (HC11, replaces 90C): a Hero's melee attack power outside Cat, Bear and Dire Bear is the
-    // higher of the Warrior chain (level * 3 + Str * 2 - 20, 2 AP per Strength) and the Rogue chain
-    // (level * 2 + Str + Agi - 20, 1 AP per Agility and Strength), picked from its current stats.
-    // Player::UpdateAttackPowerAndDamage adds this to the Warrior branch, the one a Hero takes there (STATS above):
-    // the Rogue chain minus the Warrior chain, Agi - Str - level, when positive; stock Warriors, Paladins and Death
-    // Knights add 0. The same for every Hero: no talent tree or spec tab (the stat focus stage, 93A, turns the pick
-    // into a choice).
-    constexpr float MeleeAttackPowerAgilityChainBonus(bool hero, float level, float strength, float agility)
+    // ---- stat focus (HC12, rulings 93A, 95, 99C-107A) ----
+
+    // The stat focus a Hero picks: its choice, not its talent tree, sets its melee attack power chain, its gt rows,
+    // its dodge values and its stand-in class. None only for a stock class: a Hero that never picked has Strength
+    // (99C).
+    enum class StatFocus : uint8
     {
-        float const bonus = agility - strength - level;
-        return hero && bonus > 0.0f ? bonus : 0.0f;
+        None,
+        Strength,
+        Agility,
+        Intellect,
+        Spirit,
+        Hybrid,
+    };
+
+    inline constexpr StatFocus DEFAULT_STAT_FOCUS = StatFocus::Strength; // 99C
+
+    // A Hero's melee attack power outside Cat, Bear and Dire Bear is its focus's stock chain (100A, 105B):
+    // Strength the Warrior chain (level * 3 + Str * 2 - 20), Agility and Hybrid the Rogue chain
+    // (level * 2 + Str + Agi - 20), Intellect and Spirit the caster chain (Str - 10).
+    // Player::UpdateAttackPowerAndDamage adds this to the Warrior branch, the one a Hero takes there (STATS above): the
+    // focus's chain minus the Warrior chain. Stock Warriors, Paladins and Death Knights (StatFocus::None) add 0.
+    constexpr float MeleeAttackPowerFocusChainBonus(StatFocus focus, float level, float strength, float agility)
+    {
+        switch (focus)
+        {
+            case StatFocus::Agility:
+            case StatFocus::Hybrid:
+                return agility - strength - level;
+            case StatFocus::Intellect:
+            case StatFocus::Spirit:
+                return 10.0f - strength - level * 3.0f;
+            default:
+                return 0.0f;
+        }
     }
 
-    float MeleeAttackPowerAgilityChainBonus(Player const* player);
+    float MeleeAttackPowerFocusChainBonus(Player const* player);
+
+    // The class whose melee crit row (per Agility and its base), dodge ratio and dodge values (base dodge,
+    // crit-to-dodge, dodge cap, diminishing k) a Hero reads: Strength = Warrior, Agility = Rogue (95),
+    // Intellect = Mage, Spirit = Priest (101A, 102A), Hybrid = Shaman (105B). In Cat, Bear and Dire Bear the Druid's,
+    // whatever the focus, as the attack power takes the Druid branch there (106A). Spell crit, parry and miss keep
+    // the class 10 rows.
+    constexpr uint8 GtRowClassForFocus(StatFocus focus, ShapeshiftForm form)
+    {
+        if (IsDruidFeralForm(form))
+            return CLASS_DRUID;
+
+        switch (focus)
+        {
+            case StatFocus::Strength:  return CLASS_WARRIOR;
+            case StatFocus::Agility:   return CLASS_ROGUE;
+            case StatFocus::Intellect: return CLASS_MAGE;
+            case StatFocus::Spirit:    return CLASS_PRIEST;
+            case StatFocus::Hybrid:    return CLASS_SHAMAN;
+            default:                   return CLASS_HERO;
+        }
+    }
+
+    // Decision 35A, ruled 107A: the stock class a Hero stands in for where content keys on a class (stat flasks and
+    // trinkets, boss copies of a player's kit) is its focus's class. Temporary: the bosses that use it get redesigned.
+    constexpr Classes ArchetypeForFocus(StatFocus focus)
+    {
+        switch (focus)
+        {
+            case StatFocus::Agility:   return CLASS_ROGUE;
+            case StatFocus::Intellect: return CLASS_MAGE;
+            case StatFocus::Spirit:    return CLASS_PRIEST;
+            case StatFocus::Hybrid:    return CLASS_SHAMAN;
+            default:                   return CLASS_WARRIOR;
+        }
+    }
+
+    // The class a player's melee crit and dodge lookups index by: its own class, or for a Hero GtRowClassForFocus.
+    uint8 GtRowClass(Player const* player);
+    // A focus change moves AP, crit, dodge, mana and regen at once: every cached stat is recomputed.
+    void RefreshFocusStats(Player* player);
+    // A shapeshift moves a Hero in or out of the Druid rows (106A): its crit and dodge are recomputed.
+    void RefreshFormRows(Unit* unit);
+
+    // ---- the stored focus (HC12 rulings 96B, 97A, 98, 99C) ----
+
+    // Focus ids on the wire (the CABL "FOCUS" message) and in characters.character_hero_focus.focus are the enum
+    // values: 1 Strength, 2 Agility, 3 Intellect, 4 Spirit, 5 Hybrid. Anything else is not a focus.
+    constexpr Optional<StatFocus> FocusFromId(uint32 id)
+    {
+        if (id < uint32(StatFocus::Strength) || id > uint32(StatFocus::Hybrid))
+            return std::nullopt;
+
+        return StatFocus(id);
+    }
+
+    constexpr uint8 FocusId(StatFocus focus) { return uint8(focus); }
+
+    // The visible aura of each focus (apps/dbc-tools/source/world/hero_focus.py): applied by the server from the
+    // stored focus at login, on a spec swap and on a change, never learned or cast by the player; one at a time, not
+    // cancelable, kept through death, never saved (SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED). Its tooltip states the rules.
+    // Intellect and Spirit carry their mana and spell power effects; Hybrid's two DUMMY amounts are the conversion
+    // percents the server reads (HybridSpellPowerFromAttackPower, ApplyHybridAttackPower); the rest is text.
+    enum HeroFocusSpells : uint32
+    {
+        SPELL_FOCUS_STRENGTH        = 222200,
+        SPELL_FOCUS_AGILITY         = 222201,
+        SPELL_FOCUS_INTELLECT       = 222202,
+        SPELL_FOCUS_SPIRIT          = 222203,
+        SPELL_FOCUS_HYBRID          = 222204,
+    };
+
+    inline constexpr uint32 FOCUS_AURAS[] = { SPELL_FOCUS_STRENGTH, SPELL_FOCUS_AGILITY, SPELL_FOCUS_INTELLECT,
+        SPELL_FOCUS_SPIRIT, SPELL_FOCUS_HYBRID };
+
+    constexpr uint32 FocusAuraSpell(StatFocus focus)
+    {
+        switch (focus)
+        {
+            case StatFocus::Strength:  return SPELL_FOCUS_STRENGTH;
+            case StatFocus::Agility:   return SPELL_FOCUS_AGILITY;
+            case StatFocus::Intellect: return SPELL_FOCUS_INTELLECT;
+            case StatFocus::Spirit:    return SPELL_FOCUS_SPIRIT;
+            case StatFocus::Hybrid:    return SPELL_FOCUS_HYBRID;
+            default:                   return 0;
+        }
+    }
+
+    // A CABL request body (fields split on ';' like the other CABL commands): "FOCUS;<id>" sets the focus, a bare
+    // "FOCUS" asks for it (answered with FOCUS;<id> only). IsFocus tells a focus request from any other command;
+    // IsQuery marks the bare "FOCUS"; Focus is empty for a query and for a missing, malformed or out-of-range id.
+    struct FocusRequest
+    {
+        bool IsFocus = false;
+        bool IsQuery = false;
+        Optional<StatFocus> Focus;
+    };
+
+    constexpr FocusRequest ParseFocusRequest(std::string_view body)
+    {
+        constexpr std::string_view verb = "FOCUS";
+        if (body.substr(0, verb.size()) != verb || (body.size() > verb.size() && body[verb.size()] != ';'))
+            return {};
+
+        if (body.size() == verb.size())
+            return { true, true, std::nullopt };
+
+        if (body.size() == verb.size() + 1 || body.size() > verb.size() + 4)
+            return { true, false, std::nullopt };
+
+        uint32 id = 0;
+        for (char c : body.substr(verb.size() + 1))
+        {
+            if (c < '0' || c > '9')
+                return { true, false, std::nullopt };
+
+            id = id * 10 + uint32(c - '0');
+        }
+
+        return { true, false, FocusFromId(id) };
+    }
+
+    // The active talent group's stored focus, else DEFAULT_STAT_FOCUS (99C); StatFocus::None for a stock class.
+    StatFocus Focus(Player const* player);
+    // Whether the active talent group has a stored (or, for a dpssim actor, a memory-only) focus.
+    bool HasChosenFocus(Player const* player);
+    // Stores `focus` for the active talent group (each group keeps its own, ruling 98), swaps the focus aura,
+    // recomputes the stats and tells the client. persist = false keeps it in memory only (dpssim actors, which must
+    // never write the characters DB). Heroes only; a stock class or StatFocus::None is ignored. The caller checks
+    // combat (97A: out of combat, instant, free).
+    void SetFocus(Player* player, StatFocus focus, bool persist = true);
+    // Reads the character's stored foci and saved mana (OnPlayerLoadFromDB, before the stats are first read in the
+    // world).
+    void LoadFocus(Player* player);
+    // The active group's focus aura, stats and the client message (login, spec swap, SetFocus). The first call after
+    // LoadFocus also restores the saved mana the load clamped to the maximum before the focus aura raised it.
+    void ApplyFocus(Player* player);
+    // The characters DB rows of a deleted character.
+    void DeleteFocus(CharacterDatabaseTransaction trans, uint32 guidLow);
+    // Server -> client "CABL\tFOCUS;<id>" (a LANG_ADDON whisper to self, as custom_hero_abilities.cpp sends). Heroes
+    // with a client only.
+    void SendFocus(Player* player);
+
+    // ---- the Hybrid focus conversions (105B, clarification 2 = A) ----
+
+    // `pct` percent of the other pool, read BEFORE that pool's own conversion is added, so neither conversion feeds
+    // the other (no loop, no double count). 0 for an empty pool.
+    constexpr int32 HybridConversion(float otherPoolBeforeConversion, int32 pct)
+    {
+        if (otherPoolBeforeConversion <= 0.0f || pct <= 0)
+            return 0;
+
+        return int32(otherPoolBeforeConversion * float(pct) / 100.0f);
+    }
+
+    // The spell power a stock attack-power-to-spell-power aura (SPELL_AURA_MOD_SPELL_DAMAGE_OF_ATTACK_POWER, Mental
+    // Quickness) derives from the Hybrid's spell power part of the melee attack power: what that aura's `pct` gives
+    // from the attack power fields (`attackPower` = base + mods, Unit::GetTotalAttackPowerValue) minus what it would
+    // give without the part. Same arithmetic as Unit::SpellBaseDamageBonusDone, so subtracting it from the sheet spell
+    // damage leaves exactly the spell power before the Hybrid's attack power part: the conversion cannot feed itself.
+    constexpr int32 SpellPowerFromHybridAttackPowerPart(int32 attackPower, int32 attackPowerFromSpellPower,
+        float attackPowerMultiplier, int32 pct)
+    {
+        if (pct == 0 || attackPowerFromSpellPower == 0)
+            return 0;
+
+        auto const fromAura = [attackPowerMultiplier, pct](int32 ap)
+        {
+            float const total = ap < 0 ? 0.0f : ap * (1.0f + attackPowerMultiplier);
+            return int32(total * float(pct) / 100.0f);
+        };
+
+        return fromAura(attackPower) - fromAura(attackPower - attackPowerFromSpellPower);
+    }
+
+    // Spell power (damage and healing, every school) from attack power: the Hybrid aura's effect 0 percent (50) of
+    // the melee attack power total, level part included, before ApplyHybridAttackPower's part (cached at the last
+    // melee attack power update). 0 for anyone else. Unit::SpellBaseDamageBonusDone / SpellBaseHealingBonusDone.
+    int32 HybridSpellPowerFromAttackPower(Unit const* unit);
+    // Attack power from spell power: the Hybrid aura's effect 1 percent (50) of the character sheet's spell damage
+    // (the lowest of the six magic schools, gear, Intellect, Spirit and auras) before HybridSpellPowerFromAttackPower's
+    // part and before what a stock attack power to spell power aura reads from this part
+    // (SpellPowerFromHybridAttackPowerPart), added to the melee attack power mods (so attack power percent auras
+    // scale it like gear attack power).
+    // Player::UpdateAttackPowerAndDamage, after the script hook, melee only.
+    void ApplyHybridAttackPower(Player* player, float baseAttackPower, float& attackPowerMod,
+        float attackPowerMultiplier, bool ranged);
+    // Spell power changed (stats, gear, auras): a Hybrid's melee attack power is updated when its spell power part
+    // moved. The attack power update refreshes the spell power fields in turn (the Hero branch of
+    // UpdateAttackPowerAndDamage); a guard stops that refresh from coming back here.
+    void RefreshHybridAttackPower(Unit* unit);
 
     // Ruling 11aB, decision 11 (every pool at once) and ruling 23A: mana, rage, energy and runic power are all
     // active for a Hero in any form, besides the form's own power. Rage comes from melee dealt and damage taken and
@@ -364,22 +580,13 @@ namespace Hero
         SPELL_RIGHTEOUS_FURY, SPELL_BLOOD_PRESENCE, SPELL_DARK_APOTHEOSIS, SPELL_ROCKBITER_TANK,
         SPELL_ENFORCER_STANCE };
 
-    // Decision 35A: the stock class a Hero stands in for where content keys on a class (stat flasks and trinkets,
-    // boss copies of a player's kit). Its highest total primary stat: Strength = Warrior, Agility = Rogue,
-    // Intellect = Mage; a tie goes to the earlier one in that order. Temporary: the bosses that use it get redesigned.
-    constexpr Classes ArchetypeFromStats(float strength, float agility, float intellect)
-    {
-        if (strength >= agility && strength >= intellect)
-            return CLASS_WARRIOR;
-
-        return agility >= intellect ? CLASS_ROGUE : CLASS_MAGE;
-    }
-
-    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one. The damage-dealer
+    // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one (the Hybrid focus's
+    // Shaman included). The damage-dealer
     // reads (Player::HasMeleeSpec, HasCasterSpec) leave a tanking Hero out, as they do a stock tank.
     constexpr bool IsMeleeRole(bool tank, ShapeshiftForm form, Classes archetype)
     {
-        return tank || IsDruidFeralForm(form) || archetype == CLASS_WARRIOR || archetype == CLASS_ROGUE;
+        return tank || IsDruidFeralForm(form) || archetype == CLASS_WARRIOR || archetype == CLASS_ROGUE ||
+            archetype == CLASS_SHAMAN;
     }
 
     // The callers have checked IsHero.

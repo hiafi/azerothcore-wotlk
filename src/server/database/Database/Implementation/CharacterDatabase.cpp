@@ -673,6 +673,11 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_REP_GATHERING_RANK, "REPLACE INTO character_gathering_rank (guid, item_entry, skill, `rank`) VALUES (?, ?, ?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_GATHERING_RANK, "DELETE FROM character_gathering_rank WHERE guid = ? AND item_entry = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_GATHERING_RANKS, "DELETE FROM character_gathering_rank WHERE guid = ?", CONNECTION_ASYNC);
+
+    // Custom: Classless Hero stat focus
+    PrepareStatement(CHAR_SEL_HERO_FOCUS, "SELECT c.power1, f.talentGroup, f.focus FROM characters c LEFT JOIN character_hero_focus f ON f.guid = c.guid WHERE c.guid = ?", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_REP_HERO_FOCUS, "REPLACE INTO character_hero_focus (guid, talentGroup, focus) VALUES (?, ?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_HERO_FOCUS, "DELETE FROM character_hero_focus WHERE guid = ?", CONNECTION_ASYNC);
 }
 
 CharacterDatabaseConnection::CharacterDatabaseConnection(MySQLConnectionInfo& connInfo) : MySQLConnection(connInfo)

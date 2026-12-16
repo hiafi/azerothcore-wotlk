@@ -174,6 +174,8 @@ void Player::ApplySpellPowerBonus(int32 amount, bool apply)
     ApplyModUInt32Value(PLAYER_FIELD_MOD_HEALING_DONE_POS, amount, apply);
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, amount, apply);
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 void Player::ApplySpellDamageBonus(int32 amount, bool apply)
@@ -183,6 +185,8 @@ void Player::ApplySpellDamageBonus(int32 amount, bool apply)
     // For speed just update for client
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, amount, apply);
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 void Player::ApplySpellHealingBonus(int32 amount, bool apply)
@@ -202,6 +206,8 @@ void Player::UpdateSpellDamageAndHealingBonus()
     // Get damage bonus for all schools
     for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
         SetStatInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS + i, SpellBaseDamageBonusDone(SpellSchoolMask(1 << i)));
+
+    Hero::RefreshHybridAttackPower(this); // Custom: Classless Hero HC12, a Hybrid's attack power follows spell power
 }
 
 bool Player::UpdateAllStats()
@@ -397,7 +403,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
         if (IsClass(CLASS_PALADIN, CLASS_CONTEXT_STATS) || IsClass(CLASS_DEATH_KNIGHT, CLASS_CONTEXT_STATS) || IsClass(CLASS_WARRIOR, CLASS_CONTEXT_STATS))
         {
             val2 = level * 3.0f + GetStat(STAT_STRENGTH) * 2.0f - 20.0f;
-            val2 += Hero::MeleeAttackPowerAgilityChainBonus(this); // Custom: Classless Hero 79A/94A
+            val2 += Hero::MeleeAttackPowerFocusChainBonus(this); // Custom: Classless Hero stat focus (HC12 100A)
         }
         else if (IsClass(CLASS_HUNTER, CLASS_CONTEXT_STATS) || IsClass(CLASS_SHAMAN, CLASS_CONTEXT_STATS) || IsClass(CLASS_ROGUE, CLASS_CONTEXT_STATS))
         {
@@ -522,6 +528,7 @@ void Player::UpdateAttackPowerAndDamage(bool ranged)
     float attPowerMultiplier = GetPctModifierValue(unitMod, TOTAL_PCT) - 1.0f;
 
     sScriptMgr->OnPlayerAfterUpdateAttackPowerAndDamage(this, level, base_attPower, attPowerMod, attPowerMultiplier, ranged);
+    Hero::ApplyHybridAttackPower(this, base_attPower, attPowerMod, attPowerMultiplier, ranged); // Custom: HC12 Hybrid
     SetInt32Value(index, (uint32)base_attPower);            //UNIT_FIELD_(RANGED)_ATTACK_POWER field
     SetInt32Value(index_mod, (uint32)attPowerMod);          //UNIT_FIELD_(RANGED)_ATTACK_POWER_MODS field
     SetFloatValue(index_mult, attPowerMultiplier);          //UNIT_FIELD_(RANGED)_ATTACK_POWER_MULTIPLIER field
@@ -831,6 +838,7 @@ void Player::UpdateDodgePercentage()
     diminishing += GetRatingBonusValue(CR_DODGE);
     // apply diminishing formula to diminishing dodge chance
     uint32 pclass = getClass() - 1;
+    pclass = Hero::GtRowClass(this) - 1; // Custom: Classless Hero HC12, the focus's dodge cap and k (102A)
     m_realDodge = nondiminishing + (diminishing * dodge_cap[pclass] / (diminishing + dodge_cap[pclass] * m_diminishing_k[pclass]));
 
     m_realDodge = m_realDodge < 0.0f ? 0.0f : m_realDodge;

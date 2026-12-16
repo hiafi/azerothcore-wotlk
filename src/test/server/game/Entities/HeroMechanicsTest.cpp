@@ -204,24 +204,28 @@ TEST(HeroMechanicsTest, AttackPowerChains)
     }
 }
 
-TEST(HeroMechanicsTest, MeleeAttackPowerTakesTheHigherChainForAHeroOnly)
+TEST(HeroMechanicsTest, MeleeAttackPowerFollowsTheFocusChain)
 {
-    // Rulings 79A and 94A: the higher of the Warrior and Rogue chains for a Hero, the stock chain (+0) for every other
-    // class.
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(false, 60.0f, 123.0f, 369.0f) == 0.0f);
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f) == 0.0f);
-    static_assert(Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 100.0f, 160.0f) == 0.0f); // the crossover
+    using Hero::StatFocus;
+    // Stock classes (no focus) keep their own chain: +0 on the Warrior branch.
+    static_assert(Hero::MeleeAttackPowerFocusChainBonus(StatFocus::None, 60.0f, 123.0f, 369.0f) == 0.0f);
 
     auto const warriorChain = [](float level, float str) { return level * 3.0f + str * 2.0f - 20.0f; };
     auto const rogueChain = [](float level, float str, float agi) { return level * 2.0f + str + agi - 20.0f; };
+    auto const heroAp = [&](StatFocus focus, float level, float str, float agi)
+    {
+        return warriorChain(level, str) + Hero::MeleeAttackPowerFocusChainBonus(focus, level, str, agi);
+    };
 
-    // Level 60, the HC11 census twins. Prot Hero (Str 377, Agi 127): the Warrior chain, 914, as a stock warrior.
-    EXPECT_FLOAT_EQ(warriorChain(60.0f, 377.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 377.0f, 127.0f),
-        914.0f);
-    // Rogue Hero (Str 123, Agi 369): the Rogue chain, 592 (stock rogue 552 with Str 83).
-    EXPECT_FLOAT_EQ(warriorChain(60.0f, 123.0f) + Hero::MeleeAttackPowerAgilityChainBonus(true, 60.0f, 123.0f, 369.0f),
-        rogueChain(60.0f, 123.0f, 369.0f));
-    EXPECT_FLOAT_EQ(rogueChain(60.0f, 123.0f, 369.0f), 592.0f);
+    // 100A, level 60, the HC11 census twins. Strength: the Warrior chain (Prot 914, as a stock warrior).
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Strength, 60.0f, 377.0f, 127.0f), 914.0f);
+    // Agility and Hybrid (105B): the Rogue chain, also where it is lower than the Warrior chain.
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Agility, 60.0f, 123.0f, 369.0f), 592.0f);
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Hybrid, 60.0f, 123.0f, 369.0f), rogueChain(60.0f, 123.0f, 369.0f));
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Agility, 60.0f, 377.0f, 127.0f), rogueChain(60.0f, 377.0f, 127.0f));
+    // Intellect and Spirit: the caster chain, Str - 10.
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Intellect, 60.0f, 120.0f, 130.0f), 110.0f);
+    EXPECT_FLOAT_EQ(heroAp(StatFocus::Spirit, 80.0f, 174.0f, 189.0f), 164.0f);
 }
 
 TEST(HeroMechanicsTest, DruidStatsHoldsInEveryForm)
@@ -406,15 +410,15 @@ TEST(HeroMechanicsTest, EnergySendStepsEveryTwoHundredMilliseconds)
     EXPECT_EQ(sends, 10);
 }
 
-TEST(HeroMechanicsTest, ArchetypeFollowsTheHighestPrimaryStat)
+TEST(HeroMechanicsTest, ArchetypeFollowsTheFocus)
 {
-    EXPECT_EQ(Hero::ArchetypeFromStats(300.0f, 100.0f, 100.0f), CLASS_WARRIOR);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 300.0f, 100.0f), CLASS_ROGUE);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 100.0f, 300.0f), CLASS_MAGE);
-
-    // Ties go to the earlier stat: Strength, then Agility, then Intellect
-    EXPECT_EQ(Hero::ArchetypeFromStats(200.0f, 200.0f, 200.0f), CLASS_WARRIOR);
-    EXPECT_EQ(Hero::ArchetypeFromStats(100.0f, 200.0f, 200.0f), CLASS_ROGUE);
+    // 107A, with the 99C default (Strength).
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::DEFAULT_STAT_FOCUS), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Strength), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Agility), CLASS_ROGUE);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Intellect), CLASS_MAGE);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Spirit), CLASS_PRIEST);
+    EXPECT_EQ(Hero::ArchetypeForFocus(Hero::StatFocus::Hybrid), CLASS_SHAMAN);
 }
 
 TEST(HeroMechanicsTest, MeleeRoleFromTankFormOrArchetype)
@@ -424,7 +428,9 @@ TEST(HeroMechanicsTest, MeleeRoleFromTankFormOrArchetype)
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_DIREBEAR, CLASS_MAGE));
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_WARRIOR));
     EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_ROGUE));
+    EXPECT_TRUE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_SHAMAN));     // the Hybrid focus
     EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_MAGE));
+    EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_NONE, CLASS_PRIEST));
     EXPECT_FALSE(Hero::IsMeleeRole(false, FORM_MOONKIN, CLASS_MAGE));
 }
 
@@ -602,6 +608,153 @@ TEST(HeroMechanicsTest, AuraRoleOnlyWithNoSpecAndFeralTanksByAura)
     EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::ARMS));
     EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::DRUID_RESTORATION));
     EXPECT_FALSE(Hero::UsesAuraTankRole(SpecTabs::PALADIN_HOLY));
+}
+
+TEST(HeroMechanicsTest, StatFocusPicksTheGtRowClass)
+{
+    using Hero::StatFocus;
+    // 95: Strength reads the Warrior rows, Agility the Rogue rows; 101A Mage and Priest; 105B Shaman.
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Strength, FORM_NONE), CLASS_WARRIOR);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Agility, FORM_NONE), CLASS_ROGUE);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Intellect, FORM_NONE), CLASS_MAGE);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Spirit, FORM_MOONKIN), CLASS_PRIEST);
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::Hybrid, FORM_GHOSTWOLF), CLASS_SHAMAN);
+
+    // 106A: Cat, Bear and Dire Bear read the Druid rows whatever the focus.
+    for (ShapeshiftForm form : { FORM_CAT, FORM_BEAR, FORM_DIREBEAR })
+        for (StatFocus focus : { StatFocus::Strength, StatFocus::Agility, StatFocus::Intellect, StatFocus::Hybrid })
+            EXPECT_EQ(Hero::GtRowClassForFocus(focus, form), CLASS_DRUID) << int(form) << ' ' << int(focus);
+
+    // Never reached for a Hero (Focus answers the 99C default); a safe answer all the same.
+    EXPECT_EQ(Hero::GtRowClassForFocus(StatFocus::None, FORM_NONE), Hero::CLASS_HERO);
+}
+
+TEST(HeroMechanicsTest, FocusIdsRoundTripOnTheWire)
+{
+    using Hero::StatFocus;
+    // 1 Strength, 2 Agility, 3 Intellect, 4 Spirit, 5 Hybrid: the CABL ids and the character_hero_focus values
+    for (StatFocus focus : { StatFocus::Strength, StatFocus::Agility, StatFocus::Intellect, StatFocus::Spirit,
+                             StatFocus::Hybrid })
+    {
+        Optional<StatFocus> const back = Hero::FocusFromId(Hero::FocusId(focus));
+        ASSERT_TRUE(back.has_value()) << int(focus);
+        EXPECT_EQ(*back, focus);
+        EXPECT_NE(Hero::FocusAuraSpell(focus), 0u);
+    }
+
+    EXPECT_EQ(Hero::FocusId(StatFocus::Strength), 1);
+    EXPECT_EQ(Hero::FocusId(StatFocus::Hybrid), 5);
+    EXPECT_FALSE(Hero::FocusFromId(0).has_value());
+    EXPECT_FALSE(Hero::FocusFromId(6).has_value());
+    EXPECT_FALSE(Hero::FocusFromId(255).has_value());
+    EXPECT_EQ(Hero::FocusAuraSpell(StatFocus::None), 0u);
+
+    // One aura per focus, all different (a swap removes every other one)
+    std::set<uint32> const auras(std::begin(Hero::FOCUS_AURAS), std::end(Hero::FOCUS_AURAS));
+    EXPECT_EQ(auras.size(), 5u);
+    EXPECT_EQ(Hero::FocusAuraSpell(StatFocus::Hybrid), uint32(Hero::SPELL_FOCUS_HYBRID));
+}
+
+TEST(HeroMechanicsTest, FocusRequestParse)
+{
+    using Hero::StatFocus;
+    Hero::FocusRequest request = Hero::ParseFocusRequest("FOCUS;3");
+    EXPECT_TRUE(request.IsFocus);
+    EXPECT_FALSE(request.IsQuery);
+    ASSERT_TRUE(request.Focus.has_value());
+    EXPECT_EQ(*request.Focus, StatFocus::Intellect);
+
+    request = Hero::ParseFocusRequest("FOCUS;5");
+    ASSERT_TRUE(request.Focus.has_value());
+    EXPECT_EQ(*request.Focus, StatFocus::Hybrid);
+
+    // A bare FOCUS asks for the current focus (L4): a query, no id
+    request = Hero::ParseFocusRequest("FOCUS");
+    EXPECT_TRUE(request.IsFocus);
+    EXPECT_TRUE(request.IsQuery);
+    EXPECT_FALSE(request.Focus.has_value());
+
+    // A focus request with a bad id: INVALID
+    for (char const* body : { "FOCUS;", "FOCUS;0", "FOCUS;6", "FOCUS;x", "FOCUS;1;2", "FOCUS;-1", "FOCUS;00001",
+                              "FOCUS;1 " })
+    {
+        request = Hero::ParseFocusRequest(body);
+        EXPECT_TRUE(request.IsFocus) << body;
+        EXPECT_FALSE(request.IsQuery) << body;
+        EXPECT_FALSE(request.Focus.has_value()) << body;
+    }
+
+    // Any other command is not a focus request
+    for (char const* body : { "HELLO", "GET", "LEARN;100", "FOCUSX;1", "FOCUS\t1", "FOCUS?", "focus;1", "" })
+        EXPECT_FALSE(Hero::ParseFocusRequest(body).IsFocus) << body;
+}
+
+TEST(HeroMechanicsTest, HybridConversionReadsTheOtherPoolBeforeItsOwn)
+{
+    // 105B, clarification 2 = A: 1,000 attack power and 400 spell power before the conversions give 500 spell power
+    // and 200 attack power. Neither reads the other's converted total, so the result is final (no loop).
+    float const attackPower = 1000.0f;
+    float const spellPower = 400.0f;
+    int32 const spellPowerFromAttackPower = Hero::HybridConversion(attackPower, 50);
+    int32 const attackPowerFromSpellPower = Hero::HybridConversion(spellPower, 50);
+    EXPECT_EQ(spellPowerFromAttackPower, 500);
+    EXPECT_EQ(attackPowerFromSpellPower, 200);
+
+    // Recomputing from the totals minus each own part gives the same parts again (a fixed point after one step).
+    float const attackPowerTotal = attackPower + attackPowerFromSpellPower;
+    float const spellPowerTotal = spellPower + spellPowerFromAttackPower;
+    EXPECT_EQ(Hero::HybridConversion(attackPowerTotal - attackPowerFromSpellPower, 50), spellPowerFromAttackPower);
+    EXPECT_EQ(Hero::HybridConversion(spellPowerTotal - spellPowerFromAttackPower, 50), attackPowerFromSpellPower);
+
+    // Rounds down; an empty or negative pool and a zero percent (no Hybrid aura) give nothing.
+    EXPECT_EQ(Hero::HybridConversion(101.0f, 50), 50);
+    EXPECT_EQ(Hero::HybridConversion(0.0f, 50), 0);
+    EXPECT_EQ(Hero::HybridConversion(-40.0f, 50), 0);
+    EXPECT_EQ(Hero::HybridConversion(1000.0f, 0), 0);
+}
+
+TEST(HeroMechanicsTest, HybridWithMentalQuicknessHoldsOneFixedPoint)
+{
+    // Review M1: 1,000 melee attack power before the Hybrid's part, 400 gear spell power, Mental Quickness rank 3
+    // (25% of attack power as spell power, aura 237) and the Hybrid's 50/50. Each pass mirrors one attack power
+    // update: Unit::SpellBaseDamageBonusDone reads the attack power fields (the Hybrid's part included), and the
+    // spell-power-to-attack-power conversion subtracts the Hybrid's own spell power part and what Mental Quickness
+    // took from the attack power part. The part stays 50% x (400 + 25% x 1,000) = 325 on every pass.
+    int32 const attackPowerBefore = 1000;
+    int32 const gearSpellPower = 400;
+    int32 const mentalQuickness = 25;
+    for (float multiplier : { 0.0f, 0.1f })
+    {
+        int32 fromSpellPower = 0;
+        float const totalBefore = attackPowerBefore * (1.0f + multiplier);
+        int32 const spellPowerFromAttackPower = Hero::HybridConversion(totalBefore, 50);
+        int32 const expected = Hero::HybridConversion(gearSpellPower + int32(totalBefore * 25.0f / 100.0f), 50);
+        for (int pass = 0; pass < 6; ++pass)
+        {
+            int32 const attackPowerFields = attackPowerBefore + fromSpellPower;
+            int32 const sheetSpellPower = gearSpellPower +
+                int32(attackPowerFields * (1.0f + multiplier) * float(mentalQuickness) / 100.0f) +
+                spellPowerFromAttackPower;
+            int32 const spellPowerBefore = sheetSpellPower - spellPowerFromAttackPower -
+                Hero::SpellPowerFromHybridAttackPowerPart(attackPowerFields, fromSpellPower, multiplier,
+                    mentalQuickness);
+            fromSpellPower = Hero::HybridConversion(float(spellPowerBefore), 50);
+            EXPECT_EQ(fromSpellPower, expected) << "multiplier " << multiplier << " pass " << pass;
+        }
+    }
+
+    // No aura, no part, or a negative attack power: nothing to take back.
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1325, 325, 0.0f, 0), 0);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1000, 0, 0.0f, 25), 0);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(1325, 325, 0.0f, 25), 81);
+    EXPECT_EQ(Hero::SpellPowerFromHybridAttackPowerPart(-50, 325, 0.0f, 25), 0);
+}
+
+TEST(HeroMechanicsTest, TheDefaultFocusIsStrength)
+{
+    // 99C: a Hero that never picked reads Strength (the Warrior chain and rows)
+    EXPECT_EQ(Hero::DEFAULT_STAT_FOCUS, Hero::StatFocus::Strength);
+    EXPECT_EQ(Hero::FocusAuraSpell(Hero::DEFAULT_STAT_FOCUS), uint32(Hero::SPELL_FOCUS_STRENGTH));
 }
 
 }

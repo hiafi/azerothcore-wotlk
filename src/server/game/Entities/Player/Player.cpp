@@ -5268,6 +5268,7 @@ float Player::GetMeleeCritFromAgility()
 {
     uint8 level = GetLevel();
     uint32 pclass = getClass();
+    pclass = Hero::GtRowClass(this); // Custom: Classless Hero HC12, a Hero reads its stat focus's rows (95)
 
     if (level > GT_MAX_LEVEL)
         level = GT_MAX_LEVEL;
@@ -5316,6 +5317,7 @@ void Player::GetDodgeFromAgility(float& diminishing, float& nondiminishing)
 
     uint8 level = GetLevel();
     uint32 pclass = getClass();
+    pclass = Hero::GtRowClass(this); // Custom: Classless Hero HC12, the focus's crit row and dodge values (95, 102A)
 
     if (level > GT_MAX_LEVEL)
         level = GT_MAX_LEVEL;
