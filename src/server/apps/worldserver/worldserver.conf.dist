@@ -4952,9 +4952,9 @@ Custom.Gathering.RareReferenceThreshold = 25
 #        Description: 1 on the Classless realm. Read once at first use (restart to change it) by the
 #                     character creation gate (custom_hero.cpp: on 1 only the Hero may be created, on 0
 #                     the Hero only by a GM account) and by class scripts that have Classless values
-#                     (hunter Lone Survivor 1/2%, HunterMechanics.cpp), and by the enchants of the
-#                     Mystic tab (Custom.MysticEnchants.Enable: Classless only). The client's create
-#                     screen keys on the realm name instead ("Classless" shows only the Hero).
+#                     (hunter Lone Survivor 1/2%, HunterMechanics.cpp). The client's create screen
+#                     keys on the realm name instead ("Classless" shows only the Hero).
+#                     The Mystic tab enchants (Custom.MysticEnchants.Enable) work only on 1.
 #        Default:     0
 
 Custom.Realm.Classless = 0
