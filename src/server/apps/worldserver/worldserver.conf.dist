@@ -4971,6 +4971,23 @@ Custom.Realm.Classless = 0
 Custom.TalentUI.Enable = 1
 
 #
+#    Custom.SavedBuilds.Enable
+#        Description: Saved builds in the Class Advancement window (classless-ui H5): up to 5 named
+#                     builds per player character, swapped with a 5 second "Change Build" cast. When 1
+#                     the client's "CBLD" addon messages are answered, every player character gets a
+#                     "Build 1" at login, and a character that still has a second talent group gets it
+#                     converted into a saved build at login. When 0 the messages get no answer (a
+#                     change is refused with code 14), nothing is read or written and no conversion
+#                     runs. Either way stock dual spec stays retired for players (the dual spec spells
+#                     are refused to a player, the trainer options are hidden by world data); bots and
+#                     other headless sessions keep dual spec and never get builds. Implemented by
+#                     src/server/scripts/Custom/custom_saved_builds.cpp.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Custom.SavedBuilds.Enable = 1
+
+#
 #    WeaponScaling.FeralApPerDps
 #        Description: Weapon scaling (plan weapon-scaling, WS0a). Attack power a druid gets in Cat, Bear
 #                     and Dire Bear forms from the equipped main-hand (or two-hand) weapon, per point of
