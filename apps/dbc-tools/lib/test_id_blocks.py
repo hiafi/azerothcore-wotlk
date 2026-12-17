@@ -2493,5 +2493,115 @@ class RazorfenDownsIdsTest(unittest.TestCase):
         self.assertEqual(scopes.defs["razorfen_downs"].reservations, ("razorfen_downs_items", "razorfen_downs"))
 
 
+class MaraudonGearIdsTest(unittest.TestCase):
+    """Maraudon gear stage WP-0 (2026-12-16): the `maraudon_items` reservation, pinned exactly (maraudon-gear.HANDOFF.md
+    s5). The gear is its own PR, merged before the build branches; the build reserves `maraudon` after it, past the
+    Razorfen Downs build and the Hero focus auras (pinned here as constants), and pins it in its own class. Reads
+    ids.yaml and scopes.yaml only (no lock, no live row), so it passes before and after the write run (RB-109)."""
+
+    RFD_GEAR = {"spell": (218860, 218939), "creature": (301375, 301379)}
+    RFD_BUILD = {"spell": (221600, 222199), "creature": (301970, 302019), "gameobject": (301590, 301599),
+                 "spellvisual": (94140, 94169)}
+    HERO_FOCUS = (222200, 222209)
+    # the build's planned blocks (HANDOFF s5, not reserved here): spells past the Hero focus auras, the rest after the
+    # Razorfen Downs build
+    BUILD_PLAN = {"spell": (222300, 223099), "creature": (302020, 302119), "gameobject": (301600, 301619),
+                  "spellvisual": (94170, 94209)}
+    # the last clean display hole below the boss mechanics block (QUESTIONS G22 option A); 90500-90699 is the markers'
+    # old slice no reservation may take
+    DISPLAY_CANDIDATE = (90420, 90439)
+    MARKERS_OLD_SLICE = (90500, 90699)
+
+    def test_maraudon_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["maraudon_items"].items()}
+        self.assertEqual(got, {"spell": (218940, 218999), "creature": (301380, 301384)})
+
+    def test_maraudon_items_overlaps_no_other_reservation(self):
+        for table, cfg in RESERVATIONS["maraudon_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "maraudon_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+
+    def test_maraudon_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["maraudon_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_spells_clear_every_copy_pool(self):
+        # the gear's hand-declared effect spells may never sit where the write run mints copies
+        cfg = RESERVATIONS["maraudon_items"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_gear_block_follows_razorfen_downs_and_fills_the_pocket(self):
+        # the id ladder: the Razorfen Downs gear comes first (pinned); this gear's spells take the rest of the pocket
+        # below the 219000 pool (the 60 ids the Razorfen Downs gear left), its creatures the next five
+        cfg = RESERVATIONS["maraudon_items"]
+        rfd = RESERVATIONS["razorfen_downs_items"]
+        for table, (low, high) in self.RFD_GEAR.items():
+            self.assertEqual((rfd[table]["start"], rfd[table]["end"]), (low, high), table)
+            self.assertEqual(cfg[table]["start"], high + 1, table)
+        self.assertEqual(cfg["spell"]["end"] + 1, BLOCKS["item_spell_copy"]["more"][0]["start"])
+        self.assertLess(cfg["creature"]["end"], RESERVATIONS["zul_gurub"]["creature"]["start"])
+        self.assertLess(cfg["spell"]["end"], self.BUILD_PLAN["spell"][0])
+        self.assertLess(cfg["creature"]["end"], self.BUILD_PLAN["creature"][0])
+
+    def test_build_plan_clears_every_reservation(self):
+        # the build's planned blocks (HANDOFF s5) sit past the Razorfen Downs build and the Hero focus auras, inside
+        # their blocks, and overlap no reservation; after the build's WP-0 they equal `maraudon`'s
+        rfd = RESERVATIONS["razorfen_downs"]
+        for table, (low, high) in self.RFD_BUILD.items():
+            self.assertEqual((rfd[table]["start"], rfd[table]["end"]), (low, high), table)
+        hero = RESERVATIONS["hero_focus"]["spell"]
+        self.assertEqual((hero["start"], hero["end"]), self.HERO_FOCUS)
+        self.assertGreater(self.BUILD_PLAN["spell"][0], self.HERO_FOCUS[1])
+        for table, (low, high) in self.BUILD_PLAN.items():
+            self.assertGreater(low, self.RFD_BUILD[table][1], table)
+            self.assertTrue(BLOCKS[table]["start"] <= low and high <= BLOCKS[table]["end"], table)
+            for owner, tables in RESERVATIONS.items():
+                if owner != "maraudon" and table in tables:
+                    self.assertFalse(_overlap({"start": low, "end": high}, tables[table]), (table, owner))
+        build = RESERVATIONS.get("maraudon")
+        if build is not None:  # after the build's WP-0
+            for table, (low, _high) in self.BUILD_PLAN.items():
+                self.assertEqual(build[table]["start"], low, table)
+
+    def test_build_spells_start_past_every_copy_pool(self):
+        # the planned start sits inside no copy pool (a later pool may lie past it: RFDG-R n7)
+        start = self.BUILD_PLAN["spell"][0]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(low <= start <= high, (low, high))
+
+    def test_display_candidate_hole_is_free(self):
+        # QUESTIONS G22 A: the last 20 clean creature display ids; no other owner may take them meanwhile
+        hole = {"start": self.DISPLAY_CANDIDATE[0], "end": self.DISPLAY_CANDIDATE[1]}
+        for table in ("creaturedisplayinfo", "creaturemodeldata"):
+            self.assertTrue(BLOCKS[table]["start"] <= hole["start"] and hole["end"] <= BLOCKS[table]["end"], table)
+            self.assertFalse(_overlap(hole, {"start": self.MARKERS_OLD_SLICE[0], "end": self.MARKERS_OLD_SLICE[1]}))
+            for owner, tables in RESERVATIONS.items():
+                if owner != "maraudon" and table in tables:
+                    self.assertFalse(_overlap(hole, tables[table]), (table, owner))
+
+    def test_the_scope_owns_the_reservation(self):
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("maraudon_items", scopes.defs["maraudon"].reservations)
+        for rel in ("items/maraudon_effects.py", "items/maraudon_hard_mode.py", "items/maraudon_list_a.py",
+                    "npcs/maraudon/items.py", "world/dungeons/maraudon.py"):
+            self.assertEqual(scopes.source_scope(rel), "maraudon", rel)
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s5): 207 items, 14 limit categories, about 70-120 copies; checked against the blocks'
+        # ends and the lock tails at WP-0 (77000, 1218, 220210) as constants, never against a lock or a live row (both
+        # move with the write run, RB-109); the copies against the pool that holds the WP-0 tail
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 77000, 400)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1218, 50)
+        pool = [r for r in BLOCKS["item_spell_copy"]["more"] if r["start"] <= 220210 <= r["end"]]
+        self.assertEqual(len(pool), 1)
+        self.assertGreaterEqual(pool[0]["end"] - 220210, 150)
+
+
 if __name__ == "__main__":
     unittest.main()

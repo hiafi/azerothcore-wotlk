@@ -1396,3 +1396,26 @@ reservations:
     spellvisual: {start: 94140, end: 94169}  # SpellVisual, Kit and EffectName
     creaturedisplayinfo: {start: 90400, end: 90419}
     creaturemodeldata: {start: 90400, end: 90419}
+  # Maraudon gear stage (WP-0, 2026-12-16; .agents/plans/maraudon-gear/ HANDOFF s5): its own core PR off
+  # origin/Playerbot, merged before the dungeon build branches (the Razorfen Downs way). The list effects
+  # (source/items/maraudon_effects.py: Dud Detonator, Keeper's Lucid Charm, Shardling Core and the five stock weapon
+  # procs rebuilt on potency: Satyr's Lash, Claw of Celebras, Gatorbite Axe, Fist of Stone, Princess Theradras'
+  # Scepter; Heart of Noxxion keeps its stock Use) and Princess Theradras's five hard mode item effects
+  # (source/items/maraudon_hard_mode_effects.py: Chain of the First Khans, Bond of Stone, Zaetar's Last Breath,
+  # Mother's Grief, Blade of Eternal Darkness); no set. Their per-tier copies mint from the `item_spell_copy` pools
+  # (`item_copies_2`: item_spell_ids.lock ends at 220210, 189 ids left; this gear needs about 70-120). Creatures:
+  # optional look-only helpers (source/npcs/maraudon/items.py, hard_mode_items.py), after the Razorfen Downs gear's
+  # 301375-301379. Checked free 2026-12-16: no live spell_dbc, spell_proc, spell_script_names, spell_group or
+  # spell_linked_spell row in 218940-218999 (live below 219000 ends at 218894, the Razorfen Downs gear), no live
+  # creature_template row in 301380-301399, no `spell_mara_*` or `npc_mara_*` script name, and no source, module, lock
+  # or pending SQL file in the shared checkout or any worktree names them as spells or creatures (301380-301382 are
+  # Gnomeregan gameobjects, another table). Slices: spells 218940-218969 list effects (MARG-FX), 218970-218989 hard
+  # mode (MARG-HM), 218990-218999 spare; creatures 301380 (FX: the Dud Detonator's mine), 301381 (HM: the spectral
+  # Khan) and 301382 (HM: Zaetar's bloom), each only if no missile or ground visual fits, 301383-301384 spare. This
+  # closes the pocket below the 219000 pool: the next gear stage's spells need a new pocket. Items are minted by the
+  # item pipeline (from 77001, limit categories from 1219), not reserved here. The dungeon build reserves `maraudon`
+  # after it (planned, HANDOFF s5): spells from 222300 (past `hero_focus` 222200-222209), creatures from 302020,
+  # gameobjects from 301600, SpellVisual from 94170; its creature displays wait on a ruling (QUESTIONS G22).
+  maraudon_items:
+    spell: {start: 218940, end: 218999}
+    creature: {start: 301380, end: 301384}

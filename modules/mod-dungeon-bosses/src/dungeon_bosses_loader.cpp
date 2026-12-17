@@ -450,6 +450,14 @@ void AddSC_razorfen_downs_items();  // Razorfen Downs gear: spell_rfd_item_* (li
 // Razorfen Downs hard mode items (razorfen downs gear): Amnennar the Coldbringer, The Long Cold
 void AddSC_razorfen_downs_hard_mode_items();  // spell_rfd_item_* (Longclimb Greaves, Rimeblade, Shroud)
 
+// Maraudon list items (maraudon gear): the list effects (Dud Detonator, Keeper's Lucid Charm, Shardling Core, Satyr's
+// Lash, Claw of Celebras, Gatorbite Axe, Fist of Stone, Princess Theradras' Scepter)
+void AddSC_maraudon_items();  // Maraudon gear: spell_mara_item_* (list effects)
+
+// Maraudon hard mode items (maraudon gear): Princess Theradras, Mother of the Centaur
+void AddSC_maraudon_hard_mode_items();  // spell_mara_item_* (Maraudon hard mode: Blade, Chain, Bond of Stone,
+                                        // Zaetar's Last Breath, Mother's Grief)
+
 // Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
@@ -750,6 +758,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_blackfathom_deeps_hard_mode_items();
     AddSC_razorfen_downs_items();
     AddSC_razorfen_downs_hard_mode_items();
+    AddSC_maraudon_items();
+    AddSC_maraudon_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_tank_trinkets();
     AddSC_dps_trinkets();
