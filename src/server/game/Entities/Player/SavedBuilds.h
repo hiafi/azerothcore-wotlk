@@ -78,6 +78,7 @@ namespace SavedBuilds
         DeleteLast      = 15,   // H5 ruling 165A: the last build cannot be deleted
         Mounted         = 16,   // on a flight path or flying (stock Activate Spec fails; a ground mount dismounts)
         Damaged         = 17,   // the build's row has a column that does not parse (kept as read for a GM to repair)
+        NotActive       = 18,   // Class Advancement UI H6 (208A): only the build on can be reset
         Busy            = 20,
         Malformed       = 21,
         // Classless UI H4, the CMYS enchant slots (MysticEnchants.h); 1-4, 16, 20 and 21 above mean the same there.
