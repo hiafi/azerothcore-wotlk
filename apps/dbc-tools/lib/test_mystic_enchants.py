@@ -99,7 +99,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertEqual((evoker.id, evoker.name, evoker.item, evoker.aura), (1, "Evoker", 70930, 222220))
         self.assertEqual([c.requires for c in evoker.clauses],
                          [(M.MISSILE_BARRAGE, M.BRAIN_FREEZE), (M.BRAIN_FREEZE,), (M.MISSILE_BARRAGE,)])
-        self.assertIn("by 25%", evoker.clauses[0].text)
+        self.assertIn("by 15%", evoker.clauses[0].text)
 
     def test_the_core_names_the_same_ids(self):
         header = HEADER.read_text()

@@ -65,7 +65,7 @@ namespace MysticEnchants
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
     enum EvokerClause : uint8
     {
-        EVOKER_CLAUSE_PROC_CHANCE = 1,  // +25% chance to trigger Missile Barrage and Brain Freeze (186A)
+        EVOKER_CLAUSE_PROC_CHANCE = 1,  // +15% chance to trigger Missile Barrage and Brain Freeze (198B)
         EVOKER_CLAUSE_CRIT        = 2,  // Fireball cast with Brain Freeze: a crit stack (H4 ruling 199A, 200A)
         EVOKER_CLAUSE_HASTE       = 3,  // Arcane Missiles cast with Missile Barrage: a haste stack (188A)
     };
@@ -225,7 +225,7 @@ namespace MysticEnchants
         return clause >= 1 && clause <= MAX_CLAUSES && (mask & (1u << (clause - 1)));
     }
 
-    // ---- the proc chance bonus (186A at 25%, H4 ruling 198A) ----
+    // ---- the proc chance bonus (186A; H4 ruling 198B ruled 15%) ----
 
     // An enchant's "+N% chance to trigger" multiplies the chance like Proc Chance does: listed x (1 + Proc Chance) x
     // (1 + N/100). A negative N counts as 0.

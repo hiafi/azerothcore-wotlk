@@ -17,7 +17,7 @@
 
 // Custom: Class Advancement UI H4, enchants - pins the pure rules (MysticEnchants.h, SavedBuilds.h CheckEdit): the
 // slot count by level (181), the slots text, the slot rules with the duplicate rule (197A, H4 ruling 207A), the clause
-// gating mask (190A), the proc chance multiplier (186A at 25%) and the LIB message. No Player or world is needed.
+// gating mask (190A), the proc chance multiplier (198B: 15%) and the LIB message. No Player or world is needed.
 
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
@@ -191,12 +191,13 @@ TEST(MysticEnchantsTest, ClauseWithoutRequirementIsAlwaysUsable)
 
 TEST(MysticEnchantsTest, ProcChanceMultipliesLikeProcChance)
 {
-    // 186A at 25% (H4 ruling 198A): listed x (1 + Proc Chance) x 1.25.
-    EXPECT_FLOAT_EQ(ProcChanceMultiplier(25), 1.25f);
-    EXPECT_FLOAT_EQ(35.0f * ProcChanceMultiplier(25), 43.75f);          // Missile Barrage on Arcane Blast
-    EXPECT_FLOAT_EQ(35.0f * ProcChanceMultiplier(25) * 0.5f, 21.875f);  // its half roll (Frostbolt, Fireball, Barrage)
-    EXPECT_FLOAT_EQ(30.0f * ProcChanceMultiplier(25), 37.5f);           // Brain Freeze rank 3 (GS5 P2)
-    EXPECT_FLOAT_EQ(35.0f * (1.0f + 20.0f / 100.0f) * ProcChanceMultiplier(25), 52.5f);  // with 20% Proc Chance
+    // H4 ruling 198B ruled 15%: listed x (1 + Proc Chance) x 1.15.
+    EXPECT_FLOAT_EQ(ProcChanceMultiplier(15), 1.15f);
+    EXPECT_NEAR(35.0f * ProcChanceMultiplier(15), 40.25f, 1e-4);            // Missile Barrage on Arcane Blast
+    // its half roll (Frostbolt, Fireball, Barrage)
+    EXPECT_NEAR(35.0f * ProcChanceMultiplier(15) * 0.5f, 20.125f, 1e-4);
+    EXPECT_NEAR(30.0f * ProcChanceMultiplier(15), 34.5f, 1e-4);             // Brain Freeze rank 3 (GS5 P2)
+    EXPECT_NEAR(35.0f * (1.0f + 20.0f / 100.0f) * ProcChanceMultiplier(15), 48.3f, 1e-4);  // with 20% Proc Chance
     EXPECT_FLOAT_EQ(ProcChanceMultiplier(0), 1.0f);
     EXPECT_FLOAT_EQ(ProcChanceMultiplier(-10), 1.0f);
 }

@@ -10,8 +10,8 @@ The table of enchants (`ENCHANTS`, re-exported here) and the scrolls are `lib/my
   (`custom_mystic_enchants.cpp` AddAura's it at login, after a build load, at a level up and at a slot change). Hidden
   like the HC12 stat focus auras (PASSIVE: never sent to the client), not cancelable, kept through death and entering
   an arena, never saved (spell_custom_attr AURA_CANNOT_BE_SAVED: the slots re-apply it). Its EFFECT_0 DUMMY amount
-  (25) is the first clause's proc chance bonus percent, read by `MysticEnchants::ProcChanceBonusMultiplier` in
-  `Aura::CalcProcChance` (it multiplies like Proc Chance: 186A at 25%, H4 ruling 198A). Its tooltip is the enchant's
+  (15) is the first clause's proc chance bonus percent, read by `MysticEnchants::ProcChanceBonusMultiplier` in
+  `Aura::CalcProcChance` (it multiplies like Proc Chance: 186A, H4 ruling 198B ruled 15%). Its tooltip is the enchant's
   text, read by the Mystic tab through Spell.dbc.
 - 222221 Evoker's Precision: +2% critical strike chance (aura 290, melee, ranged and spell: H4 ruling 200A) for 15 sec,
   5 stacks; a Fireball that spent Brain Freeze (Fireball! 57761) adds a stack and refreshes it (clause 2, H4 ruling
@@ -67,7 +67,7 @@ evoker_222220 = spell(
     id=M.SPELL_EVOKER_AURA, name='Evoker', school=School.ARCANE, attributes=_ATTR0_PASSIVE | _ATTR0_NO_AURA_CANCEL,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
     duration_ms=-1, effects=[_aura(AuraType.DUMMY, M.EVOKER_PROC_BONUS_PCT)], spell_icon_id=M.ICON_MISSILE_BARRAGE,
-    notes='Classless UI H4 enchant Evoker: the slotted enchant aura (hidden, never saved). EFFECT_0 DUMMY 25 = the '
+    notes='Classless UI H4 enchant Evoker: the slotted enchant aura (hidden, never saved). EFFECT_0 DUMMY 15 = the '
           'first clause\'s proc chance bonus, read by MysticEnchants::ProcChanceBonusMultiplier; clauses 2 and 3 check '
           'this aura in spell_mage.cpp.',
     raw_overrides=kit_raw(_EVOKER_TEXT, _EVOKER_TEXT, instant=True, DurationIndex=_DURATION_INFINITE,

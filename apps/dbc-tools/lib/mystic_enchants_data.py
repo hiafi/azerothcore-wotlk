@@ -36,8 +36,8 @@ ENCHANT_EVOKER = 1
 MISSILE_BARRAGE = 44404
 BRAIN_FREEZE = 44546
 
-# Evoker's numbers (186A at 25%, 185B, 187A; 191: first pass, tuned later in sims). Round visible numbers.
-EVOKER_PROC_BONUS_PCT = 25
+# Evoker's numbers (186A, H4 ruling 198B ruled 15%; 185B, 187A; 191: first pass, tuned later in sims). Round visible numbers.
+EVOKER_PROC_BONUS_PCT = 15
 EVOKER_STACK_PCT = 2
 EVOKER_STACK_DURATION_S = 15
 EVOKER_MAX_STACKS = 5
@@ -68,7 +68,7 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_EVOKER, name='Evoker', item=ITEM_SCROLL_EVOKER, aura=SPELL_EVOKER_AURA,
         icon=TEXTURE_MISSILE_BARRAGE,
         clauses=(
-            # 184B, 186A at 25% (H4 ruling 198A): multiplies like Proc Chance; each half works for the talent owned.
+            # 184B, 186A (H4 ruling 198B ruled 15%): multiplies like Proc Chance; each half works for the talent owned.
             Clause(f'Increases the chance to trigger Missile Barrage and Brain Freeze by {EVOKER_PROC_BONUS_PCT}%.',
                    (MISSILE_BARRAGE, BRAIN_FREEZE)),
             # H4 ruling 199A (Fireball only), 200A (all crit).
