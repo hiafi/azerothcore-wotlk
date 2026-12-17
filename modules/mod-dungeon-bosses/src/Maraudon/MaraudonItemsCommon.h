@@ -77,7 +77,7 @@ namespace MaraudonItemsCommon
     // The cast's one roll: true the first time a cast reaches it (the stamp is recorded), false for the cast's later
     // targets. Called last in DoCheckProc, after every filter (RKG-R m2: filters first, then the roll), so a target the
     // filters refuse never spends the cast's roll and a later target of the same cast that passes still rolls. The
-    // engine's chance roll, internal cooldown and charge come after DoCheckProc.
+    // engine checks the internal cooldown and charges before DoCheckProc and rolls its chance after it.
     constexpr bool TakeRoll(CastStamp& rolled, CastStamp const& now)
     {
         if (SameCast(rolled, now))

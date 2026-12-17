@@ -32,8 +32,8 @@
  *
  * Nothing is cast inside an aura removal: the burst and the Khan's hit wait on the wearer's event queue, which rechecks
  * the map and instance and finds the units again by guid (build LESSONS K1). A replaced flower fades through
- * DespawnOrUnsummon (deferred to the map's next update); the Khan and the flower are timed summons. Every action logs
- * one DEBUG line, "mara-hm-items <effect> ...", in module.dungeonbosses.
+ * DespawnOrUnsummon (deferred to the map's next update); the Khan and the flower are timed summons. Every action but
+ * the procs logs DEBUG lines, "mara-hm-items <effect> ...", in module.dungeonbosses.
  */
 
 #include "Creature.h"
@@ -43,7 +43,6 @@
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "PathGenerator.h"
-#include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -323,6 +322,7 @@ public:
 
         if (Creature* old = ObjectAccessor::GetCreature(*wearer, _flower))
             old->DespawnOrUnsummon();   // deferred: the engine removes it on its next update
+
         _flower.Clear();
 
         _spot.Relocate(ally->GetPositionX(), ally->GetPositionY(), ally->GetPositionZ(), ally->GetOrientation());

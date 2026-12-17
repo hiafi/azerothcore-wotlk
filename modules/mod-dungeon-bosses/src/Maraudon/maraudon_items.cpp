@@ -32,7 +32,7 @@
  * Nothing is cast inside an aura removal or a damage calculation: the hit procs, the shard and the mana cast through
  * their proc data; the mine is set from the drop's own effect handler (the Blackguard's Signet shape) and the blast
  * waits for the wearer's event queue (build LESSONS K1: the mine's guid stored and found again, the map and instance
- * checked). Every mine logs one DEBUG line, "mara-items dud detonator ...", in module.dungeonbosses.
+ * checked). Each mine and its blast log DEBUG lines, "mara-items dud detonator ...", in module.dungeonbosses.
  */
 
 #include "Creature.h"
@@ -41,7 +41,6 @@
 #include "MaraudonItemsLogic.h"
 #include "ObjectAccessor.h"
 #include "ScriptMgr.h"
-#include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -127,6 +126,7 @@ class spell_mara_item_dud_detonator_drop : public SpellScript
 
             if (Creature* mine = ObjectAccessor::GetCreature(*wearer, mineGuid))
                 mine->CastSpell(mine, SPELL_DUD_BLAST_LOOK, true);
+
             wearer->CastSpell(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), blastId, true);
         }, Milliseconds(fuseMs));
     }

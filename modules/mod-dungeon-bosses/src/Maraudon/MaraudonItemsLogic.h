@@ -81,9 +81,11 @@ namespace MaraudonItems
     {
         if (kSpellsListDeclared.Contains(spellId))
             return spellId;
+
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)
             if (copy.copy == spellId)
                 return kSpellsListDeclared.Contains(copy.base) ? copy.base : 0;
+
         return 0;
     }
 

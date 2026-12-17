@@ -42,7 +42,7 @@ namespace
         }
         CHECK(expected == 218983u);
         CHECK(!kSpellsHardModeDeclared.Contains(218969u));  // FX's last list id
-        CHECK(!kSpellsHardModeDeclared.Contains(218983u));  // the first spare
+        CHECK(!kSpellsHardModeDeclared.Contains(218939u));  // the Razorfen Downs gear's last id
 
         for (std::uint32_t npc : { NPC_SPECTRAL_KHAN, NPC_ZAETARS_BLOOM })
         {
@@ -57,7 +57,7 @@ namespace
         // not ours: a stock spell (845 Cleave, 42842 Frostbolt) and FX's list effects
         CHECK(!IsItemSpell(845u) && !IsItemSpell(42842u));
         CHECK(!IsItemSpell(218956u));                       // FX's Wound (MaraudonItems::IsItemSpell's)
-        CHECK(!IsItemSpell(218983u));                       // a spare id
+        CHECK(!IsItemSpell(218939u));                       // the Razorfen Downs gear's last id
         // every copy the generated table holds of a declared spell (none before the write run, the tier copies
         // after it) is ours; a copy of another stage's spell is not
         for (ItemSpellCopies::Copy const& copy : ItemSpellCopies::kCopies)

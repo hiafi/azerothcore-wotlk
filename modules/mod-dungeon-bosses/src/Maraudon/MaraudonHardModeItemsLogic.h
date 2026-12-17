@@ -85,9 +85,10 @@ namespace MaraudonHardModeItems
 
     // ----------------------------------------------------------------------------------------------------------------
     // Blade of Eternal Darkness and Chain of the First Khans: the proc check (DoCheckProc; the data's flags keep landed
-    // damaging spells, and for the Chain landed swings and abilities too, damage type, then its chance and internal
-    // cooldown). The wearer's own cast (never an item's), on an enemy a payout may reach; the filters first, then the
-    // cast's one roll (RKG-R m2): an area spell or a cleave rolls for its first enemy that passes.
+    // damaging spells, and for the Chain landed swings and abilities too; the engine checks the internal cooldown
+    // before it and rolls the chance after it). The wearer's own cast (never an item's), on an enemy a payout may
+    // reach; the filters first, then the cast's one roll (RKG-R m2): an area spell or a cleave rolls for its first
+    // enemy that passes.
     constexpr bool EnemyHitRolls(CastStamp& rolled, CastStamp const& now, ProcCast const& cast,
         PayoutTarget const& victim)
     {
@@ -158,10 +159,10 @@ namespace MaraudonHardModeItems
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // Zaetar's Last Breath (G5 A): the proc check (DoCheckProc, before the data's chance and internal cooldown). A
-    // helpful spell of the wearer's own (never an item's, never a self-only spell) on a living friendly unit, and that
-    // unit an ally the bloom may reach; the filters first, then the cast's one roll (a Chain Heal rolls for its first
-    // such ally).
+    // Zaetar's Last Breath (G5 A): the proc check (DoCheckProc, after the data's internal cooldown, before its
+    // chance). A helpful spell of the wearer's own (never an item's, never a self-only spell) on a living friendly
+    // unit, and that unit an ally the bloom may reach; the filters first, then the cast's one roll (a Chain Heal rolls
+    // for its first such ally).
     constexpr bool BloomRolls(CastStamp& rolled, CastStamp const& now, HelpfulCast const& helpful,
         AllyTarget const& ally)
     {
