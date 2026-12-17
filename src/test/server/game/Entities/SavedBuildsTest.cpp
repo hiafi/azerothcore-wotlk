@@ -200,6 +200,28 @@ TEST(SavedBuildsTest, SwapRefusalsEachHaveTheirCode)
     EXPECT_EQ(with([](SwapState& s) { s.inCombat = true; }), Code::InCombat);
     EXPECT_EQ(with([](SwapState& s) { s.battlegroundRunning = true; }), Code::Battleground);   // H5 ruling 167A
     EXPECT_EQ(with([](SwapState& s) { s.bossDead = true; }), Code::BossDead);
+    EXPECT_EQ(with([](SwapState& s) { s.targetDamaged = true; }), Code::Damaged);
+    EXPECT_EQ(with([](SwapState& s) { s.flying = true; }), Code::Mounted);
+}
+
+TEST(SavedBuildsTest, ADamagedTargetIsRefusedBeforeTheCharacterChecks)
+{
+    SwapState state = GoodSwap();
+    state.targetDamaged = true;
+    state.inCombat = true;
+    EXPECT_EQ(CheckSwap(state), Code::Damaged);
+    state.targetActive = true;
+    EXPECT_EQ(CheckSwap(state), Code::AlreadyOn);
+}
+
+TEST(SavedBuildsTest, FlyingIsCheckedAfterCombatAndBeforeTheInstance)
+{
+    SwapState state = GoodSwap();
+    state.flying = true;
+    state.bossDead = true;
+    EXPECT_EQ(CheckSwap(state), Code::Mounted);
+    state.inCombat = true;
+    EXPECT_EQ(CheckSwap(state), Code::InCombat);
 }
 
 TEST(SavedBuildsTest, SwapChecksRunInOrder)
@@ -235,6 +257,8 @@ TEST(SavedBuildsTest, CodesArePinned)
     EXPECT_EQ(uint32(Code::Interrupted), 13u);
     EXPECT_EQ(uint32(Code::Disabled), 14u);
     EXPECT_EQ(uint32(Code::DeleteLast), 15u);
+    EXPECT_EQ(uint32(Code::Mounted), 16u);
+    EXPECT_EQ(uint32(Code::Damaged), 17u);
     EXPECT_EQ(uint32(Code::Busy), 20u);
     EXPECT_EQ(uint32(Code::Malformed), 21u);
     EXPECT_EQ(uint32(ResetReason::TalentChanged), 1u);
@@ -298,6 +322,39 @@ TEST(SavedBuildsTest, GlyphsAreAlwaysSix)
 }
 
 // ---- the BL message ----
+
+TEST(SavedBuildsTest, ColumnsParseWholeOrNotAtAll)
+{
+    BuildData data;
+    ASSERT_TRUE(ParseColumns({ "23:5,74:3", "100,200", "0:133:0,5:6603:0", "1,0,0,0,0,0" }, data));
+    EXPECT_EQ(data.talents, (std::vector<TalentRank>{ { 23, 5 }, { 74, 3 } }));
+    EXPECT_EQ(data.purchases, (std::vector<uint32>{ 100, 200 }));
+    EXPECT_EQ(data.actions.size(), 2u);
+    EXPECT_EQ(data.glyphs[0], 1u);
+
+    BuildData empty;
+    EXPECT_TRUE(ParseColumns({}, empty));
+    EXPECT_TRUE(empty.talents.empty());
+
+    // One bad column (a truncated talent entry, a glyph list of five) refuses the row and leaves `data` as it was.
+    BuildData kept = data;
+    EXPECT_FALSE(ParseColumns({ "23:", "100", "", "" }, kept));
+    EXPECT_FALSE(ParseColumns({ "23:5", "100", "", "1,0,0,0,0" }, kept));
+    EXPECT_EQ(kept.talents, data.talents);
+    EXPECT_EQ(kept.purchases, data.purchases);
+}
+
+TEST(SavedBuildsTest, SkippedButtonsGoBackOnlyOnEmptySlots)
+{
+    std::vector<ActionEntry> live = { { 0, 133, 0 }, { 7, 6603, 0 } };
+    std::vector<ActionEntry> const skipped = { { 3, 12294, 0 }, { 7, 12294, 0 } };
+    MergeSkippedActions(live, skipped);
+    EXPECT_EQ(live, (std::vector<ActionEntry>{ { 0, 133, 0 }, { 3, 12294, 0 }, { 7, 6603, 0 } }));
+
+    std::vector<ActionEntry> none = live;
+    MergeSkippedActions(none, {});
+    EXPECT_EQ(none, live);
+}
 
 TEST(SavedBuildsTest, BuildListIsOnePartInSavedOrder)
 {

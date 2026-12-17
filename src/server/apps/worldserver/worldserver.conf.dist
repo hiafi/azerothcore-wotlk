@@ -4977,9 +4977,11 @@ Custom.TalentUI.Enable = 1
 #                     the client's "CBLD" addon messages are answered, every player character gets a
 #                     "Build 1" at login, and a character that still has a second talent group gets it
 #                     converted into a saved build at login. When 0 the messages get no answer (a
-#                     change is refused with code 14), nothing is read or written and no conversion
-#                     runs. Either way stock dual spec stays retired for players (the dual spec spells
-#                     are refused to a player, the trainer options are hidden by world data); bots and
+#                     change is refused with code 14) and builds are only written for a character
+#                     that still has a second talent group: it is converted at login all the same, so
+#                     it is never stranded behind the refused dual spec spells. Either way stock dual
+#                     spec stays retired for players (the dual spec spells are refused to a player,
+#                     the trainer options are hidden by world data); bots and
 #                     other headless sessions keep dual spec and never get builds. Implemented by
 #                     src/server/scripts/Custom/custom_saved_builds.cpp.
 #        Default:     1 - (Enabled)

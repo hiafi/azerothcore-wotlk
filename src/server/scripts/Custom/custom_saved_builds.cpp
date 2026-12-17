@@ -54,7 +54,8 @@
 // BR codes (SavedBuilds::Code): 0 ok, 1 in combat, 2 a boss of this instance is dead, 3 battleground or arena in
 // progress, 4 dead, 5 build limit, 6 unknown build, 7 bad name, 8 duplicate name, 9 already the build on, 10 cannot
 // delete the build on, 11 the cast could not start, 12 no such equipment set, 13 load interrupted, 14 disabled by
-// config, 15 cannot delete the last build, 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
+// config, 15 cannot delete the last build, 16 on a flight path or flying (a ground mount is dismounted), 17 the build's
+// saved row is damaged, 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
 //
 // All of this runs on the world thread: CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE, spell effects and logout too.
 
@@ -123,6 +124,9 @@ struct PlayerBuilds
     std::vector<Build> builds;
     std::chrono::steady_clock::time_point lastWrite{};
     uint8 pending = 0;  // the build the running "Change Build" cast loads, 0 = none
+    // Per build on: the buttons its load could not place; merged back into its row when it is swapped out (in memory
+    // only, so a logout forgets them).
+    std::unordered_map<uint8, std::vector<ActionEntry>> skippedActions;
 };
 
 static bool SavedBuildsEnabled = true;
@@ -188,26 +192,15 @@ static CharacterDatabasePreparedStatement* RowStatement(Player const* player, Bu
     stmt->SetData(2, build.sortOrder);
     stmt->SetData(3, build.name);
     stmt->SetData(4, uint8(build.active ? 1 : 0));
-    stmt->SetData(5, SerializeTalents(build.data.talents));
-    stmt->SetData(6, SerializePurchases(build.data.purchases));
-    stmt->SetData(7, SerializeActions(build.data.actions));
+    // A damaged row is written back as read (only its name, order, active flag and gear link can change).
+    stmt->SetData(5, build.damaged ? build.damaged->talents : SerializeTalents(build.data.talents));
+    stmt->SetData(6, build.damaged ? build.damaged->purchases : SerializePurchases(build.data.purchases));
+    stmt->SetData(7, build.damaged ? build.damaged->actions : SerializeActions(build.data.actions));
     stmt->SetData(8, build.data.focus);
-    stmt->SetData(9, SerializeGlyphs(build.data.glyphs));
+    stmt->SetData(9, build.damaged ? build.damaged->glyphs : SerializeGlyphs(build.data.glyphs));
     stmt->SetData(10, build.equipmentSet);
     stmt->SetData(11, build.data.enchants);
     return stmt;
-}
-
-// A column that does not parse loads as empty (logged): the build then loads without that part.
-template <typename T>
-static T ParsedOrEmpty(std::optional<T> parsed, Player const* player, uint32 id, char const* column)
-{
-    if (parsed)
-        return std::move(*parsed);
-
-    LOG_ERROR("entities.player", "character_saved_build: {} build {} has a malformed {} column, read as empty",
-        player->GetGUID().ToString(), id, column);
-    return T{};
 }
 
 // ---- snapshots of a talent group ----
@@ -278,12 +271,17 @@ static PlayerBuilds& EnsureBuilds(Player* player)
             build.sortOrder = fields[1].Get<uint8>();
             build.name = fields[2].Get<std::string>();
             build.active = fields[3].Get<uint8>() != 0;
-            build.data.talents = ParsedOrEmpty(ParseTalents(fields[4].Get<std::string>()), player, build.id, "talents");
-            build.data.purchases = ParsedOrEmpty(ParsePurchases(fields[5].Get<std::string>()), player, build.id,
-                "purchases");
-            build.data.actions = ParsedOrEmpty(ParseActions(fields[6].Get<std::string>()), player, build.id, "actions");
+            RawColumns raw{ fields[4].Get<std::string>(), fields[5].Get<std::string>(), fields[6].Get<std::string>(),
+                fields[8].Get<std::string>() };
+            if (!ParseColumns(raw, build.data))
+            {
+                // Never loaded as empty: a later swap-out would write the empty build over the text a GM can repair.
+                LOG_ERROR("entities.player", "character_saved_build: {} build {} has a malformed column; the build is "
+                    "refused until the row is repaired", player->GetGUID().ToString(), build.id);
+                build.damaged = std::move(raw);
+            }
+
             build.data.focus = fields[7].Get<uint8>();
-            build.data.glyphs = ParsedOrEmpty(ParseGlyphs(fields[8].Get<std::string>()), player, build.id, "glyphs");
             build.equipmentSet = fields[9].Get<std::string>();
             build.data.enchants = fields[10].Get<std::string>();
             if (build.id)
@@ -350,6 +348,10 @@ static SwapState MakeSwapState(Player const* player, PlayerBuilds const& state, 
     swap.inCombat = player->IsInCombat();
     swap.battlegroundRunning = BattlegroundRunning(player);  // H5 ruling 167A
     swap.bossDead = InstanceBossDead(player);
+    swap.targetDamaged = target && target->damaged;
+    // Stock Activate Spec (63644) has no SPELL_ATTR0_ALLOW_WHILE_MOUNTED: the client dismounts on the ground first and
+    // fails on a flight path or in the air. LOAD dismounts a ground mount itself (HandleLoad).
+    swap.flying = player->IsInFlight() || (player->IsMounted() && player->IsFlying());
     return swap;
 }
 
@@ -367,6 +369,8 @@ static SpellCastResult CastResultOf(Code code)
             return SPELL_FAILED_NOT_IN_BATTLEGROUND;
         case Code::BossDead:
             return SPELL_FAILED_NOT_HERE;
+        case Code::Mounted:
+            return SPELL_FAILED_NOT_MOUNTED;
         default:
             return SPELL_FAILED_DONT_REPORT;
     }
@@ -441,17 +445,20 @@ static std::vector<uint32> ApplyGlyphs(Player* player, Glyphs const& glyphs)
 }
 
 // Every button of the live group replaced by the build's; a button the player cannot use (a spell it does not know,
-// an item that no longer exists) is skipped by addActionButton.
-static void ApplyActions(Player* player, std::vector<ActionEntry> const& actions)
+// an item that no longer exists) is skipped by addActionButton and returned.
+static std::vector<ActionEntry> ApplyActions(Player* player, std::vector<ActionEntry> const& actions)
 {
     for (uint8 button = 0; button < MAX_BUTTONS; ++button)
         if (player->GetActionButton(button))
             player->removeActionButton(button);
 
+    std::vector<ActionEntry> skipped;
     for (ActionEntry const& action : actions)
-        player->addActionButton(uint8(action.button), action.action, uint8(action.type));
+        if (!player->addActionButton(uint8(action.button), action.action, uint8(action.type)))
+            skipped.push_back(action);
 
     player->SendActionButtons(1);
+    return skipped;
 }
 
 // Talents by (tab, row, column) so the row gate and stock DependsOn are met in one pass; an unknown talent goes last.
@@ -552,11 +559,18 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
 {
     Build* outgoing = ActiveMutable(state);
     Build* target = FindMutable(state, targetId);
-    if (!outgoing || !target || target->active)
+    if (!outgoing || !target || target->active || target->damaged)
         return;
 
-    // 2. The build on keeps every change (155A): its snapshot goes to its row.
+    // 2. The build on keeps every change (155A): its snapshot goes to its row, with the buttons its own load could not
+    // place back on the slots still empty (a talent button after a 156 reset survives until the talent is relearned).
     outgoing->data = CaptureLive(player);
+    outgoing->damaged.reset();
+    if (auto skipped = state.skippedActions.find(outgoing->id); skipped != state.skippedActions.end())
+    {
+        MergeSkippedActions(outgoing->data.actions, skipped->second);
+        state.skippedActions.erase(skipped);
+    }
 
     // Like ActivateSpec: the pet and other summons go (resummoned by hand), the client clears its bars first.
     if (Pet* pet = player->GetPet())
@@ -579,7 +593,10 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
         if (uint32 const spellId = GlyphSpell(glyph))
             removedAuras.insert(spellId);
 
-    // 4-6. Clear the live group: glyphs, talents (refunded), Hero purchases (refunded).
+    // 4-6. Clear the live group: glyphs, talents (refunded), Hero purchases (refunded). resetTalents drops Titan's
+    // Grip; the off-hand check waits until the target's talents are learned, as in ActivateSpec, so a two-hander stays
+    // in the off-hand between two Titan's Grip builds.
+    player->SetDeferOffhandCheck(true);
     RemoveLiveGlyphs(player);
     player->resetTalents(true);
     Hero::Abilities::ClearActiveGroup(player);
@@ -622,10 +639,12 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
     }
 
     std::vector<uint32> const droppedGlyphs = ApplyGlyphs(player, data.glyphs);
-    ApplyActions(player, data.actions);
+    if (std::vector<ActionEntry> skipped = ApplyActions(player, data.actions); !skipped.empty())
+        state.skippedActions[target->id] = std::move(skipped);
 
     // The ActivateSpec sweeps resetTalents lacks: auras the old talents and glyphs triggered, single-target auras of
-    // spells no longer held, shapeshift boosts; then power, Titan's Grip, dual wield and the off-hand like a spec swap.
+    // spells no longer held, shapeshift boosts; then power, Titan's Grip, dual wield, the off-hand and Righteous Fury
+    // like a spec swap (Player::ActivateSpec).
     for (TalentRank const& talent : target->data.talents)
         if (TalentEntry const* info = sTalentStore.LookupEntry(talent.talent))
             for (uint32 rankSpell : info->RankID)
@@ -666,10 +685,18 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
         player->SetPower(POWER_MANA, 0);
 
     player->SetPower(power, 0);
+    if (!player->HasTalent(46917, player->GetActiveSpec()) && player->CanTitanGrip())
+        player->SetCanTitanGrip(false);
+
     if (!player->HasSpell(674) && player->CanDualWield())
         player->SetCanDualWield(false);
 
+    player->SetDeferOffhandCheck(false);
     player->AutoUnequipOffhandIfNeed();
+
+    // Patch 3.2.0: switching spec removes Righteous Fury (stock ActivateSpec).
+    if (player->IsClass(CLASS_PALADIN, CLASS_CONTEXT_ABILITY))
+        player->RemoveAurasDueToSpell(25780);
 
     // 9. Free talent points and the talent packet, then every class and Hero post-swap refresh (the CABL state too).
     player->InitTalentForLevel();
@@ -902,7 +929,10 @@ static void HandleNew(Player* player, PlayerBuilds& state, std::string_view name
     build.name = std::move(checked);
     build.data = CaptureLive(player);
     if (Build const* active = ActiveBuild(state.builds))
+    {
         build.data.enchants = active->data.enchants;    // H4 (183A): opaque until H4, copied with the build on
+        build.equipmentSet = active->equipmentSet;      // the gear link is part of the copy
+    }
 
     CharacterDatabase.Execute(RowStatement(player, build));
     state.builds.push_back(std::move(build));
@@ -945,6 +975,7 @@ static void HandleDelete(Player* player, PlayerBuilds& state, uint32 id)
         stmt->SetData(1, uint8(id));
         CharacterDatabase.Execute(stmt);
         std::erase_if(state.builds, [id](Build const& build) { return build.id == id; });
+        state.skippedActions.erase(uint8(id));
     }
 
     SendResult(player, "DELETE", code, id);
@@ -956,6 +987,10 @@ static void HandleLoad(Player* player, PlayerBuilds& state, uint32 id)
     Code code = CheckSwap(MakeSwapState(player, state, id, false));
     if (code == Code::Ok)
     {
+        // Like the stock client before Activate Spec: a ground mount is dismounted (flying was refused above).
+        if (player->IsMounted())
+            player->RemoveAurasByType(SPELL_AURA_MOUNTED);
+
         // H5 ruling 164A: the 5 s "Change Build" cast; its SpellScript runs the load.
         state.pending = uint8(id);
         if (player->CastSpell(player, SPELL_CHANGE_BUILD, false) != SPELL_CAST_OK)
@@ -1096,9 +1131,11 @@ public:
     using PlayerScript::OnPlayerCanUseChat;
 
     // H5 ruling 162A: the builds are read (and "Build 1" created) at login; a second talent group is converted (160B).
+    // The conversion runs with the switch off too: the dual spec spells are refused either way, so a second group would
+    // otherwise be stranded behind them.
     void OnPlayerLogin(Player* player) override
     {
-        if (!SavedBuildsEnabled || !IsPlayerWithClient(player))
+        if (!IsPlayerWithClient(player) || (!SavedBuildsEnabled && player->GetSpecsCount() <= 1))
             return;
 
         PlayerBuilds& state = EnsureBuilds(player);

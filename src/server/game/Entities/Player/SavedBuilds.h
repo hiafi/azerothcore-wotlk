@@ -34,6 +34,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace SavedBuilds
@@ -75,6 +76,8 @@ namespace SavedBuilds
         Interrupted     = 13,
         Disabled        = 14,
         DeleteLast      = 15,   // H5 ruling 165A: the last build cannot be deleted
+        Mounted         = 16,   // on a flight path or flying (stock Activate Spec fails; a ground mount dismounts)
+        Damaged         = 17,   // the build's row has a column that does not parse (kept as read for a GM to repair)
         Busy            = 20,
         Malformed       = 21,
     };
@@ -118,6 +121,15 @@ namespace SavedBuilds
         std::string enchants;           // H4 (183A): the build's enchant slots, opaque and unused until H4 builds them
     };
 
+    // The four text columns of a character_saved_build row, as stored.
+    struct RawColumns
+    {
+        std::string talents;
+        std::string purchases;
+        std::string actions;
+        std::string glyphs;
+    };
+
     // One character_saved_build row. The active row's data is not authoritative: the build on is the live talent group,
     // and its row is written only when it is swapped out.
     struct Build
@@ -128,6 +140,9 @@ namespace SavedBuilds
         bool active = false;
         BuildData data;
         std::string equipmentSet;       // an Equipment Manager set name, empty = none (157A)
+        // A row with a text column that did not parse: its four text columns as read. The build is refused (Damaged)
+        // and its row is written back with these texts, never with an empty build, until a GM repairs it.
+        std::optional<RawColumns> damaged;
     };
 
     // ---- lookups ----
@@ -311,6 +326,8 @@ namespace SavedBuilds
         bool inCombat = false;
         bool battlegroundRunning = false;
         bool bossDead = false;          // a dungeon or raid with a completed encounter
+        bool targetDamaged = false;     // the target row did not parse
+        bool flying = false;            // on a flight path, or in the air (a ground mount is dismounted instead)
     };
 
     // H5 ruling 167A: a running battleground or arena match refuses; the waiting room does not (stock dual spec rule).
@@ -325,6 +342,9 @@ namespace SavedBuilds
         if (state.targetActive)
             return Code::AlreadyOn;
 
+        if (state.targetDamaged)
+            return Code::Damaged;
+
         if (state.loadPending || state.teleportingFar)
             return Code::Busy;
 
@@ -333,6 +353,9 @@ namespace SavedBuilds
 
         if (state.inCombat)
             return Code::InCombat;
+
+        if (state.flying)
+            return Code::Mounted;
 
         if (state.battlegroundRunning)
             return Code::Battleground;
@@ -634,6 +657,39 @@ namespace SavedBuilds
         }
 
         return glyphs;
+    }
+
+    // The text columns into `data`: false (and `data` unchanged) when any column does not parse.
+    inline bool ParseColumns(RawColumns const& raw, BuildData& data)
+    {
+        std::optional<std::vector<TalentRank>> talents = ParseTalents(raw.talents);
+        std::optional<std::vector<uint32>> purchases = ParsePurchases(raw.purchases);
+        std::optional<std::vector<ActionEntry>> actions = ParseActions(raw.actions);
+        std::optional<Glyphs> const glyphs = ParseGlyphs(raw.glyphs);
+        if (!talents || !purchases || !actions || !glyphs)
+            return false;
+
+        data.talents = std::move(*talents);
+        data.purchases = std::move(*purchases);
+        data.actions = std::move(*actions);
+        data.glyphs = *glyphs;
+        return true;
+    }
+
+    // ---- action bars ----
+
+    // The buttons a load could not place (a spell unknown at that moment, e.g. a talent ability after a 156 reset) go
+    // back into the build's stored bars when it is swapped out, on every slot the player left empty, so the layout is
+    // not lost (sorted by button).
+    inline void MergeSkippedActions(std::vector<ActionEntry>& actions, std::span<ActionEntry const> skipped)
+    {
+        for (ActionEntry const& entry : skipped)
+            if (std::none_of(actions.begin(), actions.end(),
+                [&](ActionEntry const& held) { return held.button == entry.button; }))
+                actions.push_back(entry);
+
+        std::sort(actions.begin(), actions.end(),
+            [](ActionEntry const& a, ActionEntry const& b) { return a.button < b.button; });
     }
 
     // ---- CBLD bodies ----
