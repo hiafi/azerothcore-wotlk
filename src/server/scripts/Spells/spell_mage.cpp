@@ -25,6 +25,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MageMechanics.h"
+#include "MysticEnchants.h" // Custom: classless-ui H4, the Evoker enchant
 #include "Pet.h"
 #include "Player.h"
 #include "PlayerScript.h"
@@ -2397,6 +2398,7 @@ class spell_mage_fireball : public SpellScript
         if (!proc || !GetSpell()->m_appliedMods.count(proc))
             return;
 
+        MysticEnchants::OnBrainFreezeFireball(caster); // Custom: classless-ui H4 Evoker clause 2 (H4 ruling 199A)
         for (uint32 rank : { SPELL_MAGE_BRAIN_FREEZE_R3, SPELL_MAGE_BRAIN_FREEZE_R2, SPELL_MAGE_BRAIN_FREEZE_R1 })
         {
             if (AuraEffect const* bonus = caster->GetAuraEffect(rank, EFFECT_1))
@@ -4009,6 +4011,7 @@ class spell_mage_missile_barrage_proc : public AuraScript
         // whether the T8 4P roll below preserves the charge - that roll only decides whether the
         // buff is *consumed*, not whether this cast is empowered.
         GrantArcaneMasteryMarker(caster, SPELL_MAGE_MISSILE_BARRAGE_R3);
+        MysticEnchants::OnMissileBarrageMissiles(caster); // Custom: classless-ui H4 Evoker clause 3
 
         // T8 4P bonus: chance to not consume the proc
         if (AuraEffect const* aurEff = caster->GetAuraEffect(SPELL_MAGE_T8_4P_BONUS, EFFECT_0))

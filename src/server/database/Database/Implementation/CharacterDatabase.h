@@ -588,6 +588,12 @@ enum CharacterDatabaseStatements : uint32
     CHAR_DEL_SAVED_BUILD,
     CHAR_DEL_SAVED_BUILDS,
     CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC,
+    CHAR_UPD_SAVED_BUILD_ENCHANTS, // Custom: classless-ui H4, the build on's enchant slots
+
+    // Custom: classless-ui H4, the account's enchant library (scripts/Custom/custom_mystic_enchants.cpp)
+    CHAR_SEL_ACCOUNT_MYSTIC_ENCHANTS,
+    CHAR_INS_ACCOUNT_MYSTIC_ENCHANT,
+    CHAR_DEL_ACCOUNT_MYSTIC_ENCHANT,
 
     MAX_CHARACTERDATABASE_STATEMENTS
 };
