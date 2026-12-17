@@ -45,6 +45,7 @@
 //   C->S DELETE;<id>                -> BR;DELETE;<code>;<id>, BL
 //   C->S LOAD;<id>                  -> BR;LOAD;<code>;<id>           0 = the cast started; then LOADED, or BR;LOAD;13
 //   C->S GEAR;<id>;<setName>        -> BR;GEAR;<code>;<id>, BL, GS*   an empty setName clears the link
+//   C->S RESET;<id>                 -> BR;RESET;<code>;<id>, BL, GS*   H6 (208A): the build on back to zero, at once
 //   S->C CFG;<maxBuilds>;<maxNameBytes>;<castMs>
 //   S->C BL;<part>/<parts>;<activeId>;<id>:<hasGear>:<name>,...      in saved order
 //   S->C GS;<id>;<setName>          one per build with a gear link, the name last
@@ -57,10 +58,18 @@
 // progress, 4 dead, 5 build limit, 6 unknown build, 7 bad name, 8 duplicate name, 9 already the build on, 10 cannot
 // delete the build on, 11 the cast could not start, 12 no such equipment set, 13 load interrupted, 14 disabled by
 // config, 15 cannot delete the last build, 16 on a flight path or flying (a ground mount is dismounted), 17 the build's
-// saved row is damaged, 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
+// saved row is damaged, 18 only the build on can be reset (H6), 19 a reset or a talent removal while casting (H6),
+// 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
+//
+// Class Advancement UI H6 (.agents/plans/classless-ui/classless-ui.H6-POLISH.md): RESET (208A) clears what a load
+// clears (talents and Hero purchases, every point refunded, the enchant slots, the glyphs) and keeps the stat focus,
+// the action bars and the gear link; the edit rules of an enchant slot apply (CheckEdit). The talent window's plan
+// (custom_talent_ui.cpp: talent abilities in the plan 209A, single-rank removals 210B-212A) applies through
+// CustomSavedBuilds::ApplyTalentChange, the load's own talent steps (custom_saved_builds.h).
 //
 // All of this runs on the world thread: CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE, spell effects and logout too.
 
+#include "custom_saved_builds.h"
 #include "Battleground.h"
 #include "Chat.h"
 #include "Config.h"
@@ -107,6 +116,9 @@ enum SavedBuildSpells : uint32
     SPELL_ACTIVATE_PRIMARY_SPEC         = 63645,
     SPELL_LEARN_ACTIVATE_PRIMARY_SPEC   = 63706,
     SPELL_LEARN_ACTIVATE_SECONDARY_SPEC = 63707,
+    // The ActivateSpec sweeps
+    SPELL_TITANS_GRIP                   = 46917,
+    SPELL_DUAL_WIELD                    = 674,
 };
 
 static std::string const BuildPrefix = "CBLD";
@@ -478,6 +490,58 @@ static void SortForLearning(std::vector<TalentRank>& talents)
         [&](TalentRank const& a, TalentRank const& b) { return key(a) < key(b); });
 }
 
+// Every rank spell of `talents` (the auras a talent change may leave behind are keyed by them).
+static void InsertRankSpells(std::unordered_set<uint32>& spells, std::vector<TalentRank> const& talents)
+{
+    for (TalentRank const& talent : talents)
+        if (TalentEntry const* info = sTalentStore.LookupEntry(talent.talent))
+            for (uint32 rankSpell : info->RankID)
+                if (rankSpell)
+                    spells.insert(rankSpell);
+}
+
+// The ActivateSpec sweeps resetTalents lacks: auras the old talents and glyphs triggered (`removedAuras`: their
+// spells), single-target auras of spells no longer held, shapeshift boosts; then Titan's Grip, dual wield and the
+// off-hand check the caller deferred (SetDeferOffhandCheck(true)) before resetTalents.
+static void SweepAfterTalentChange(Player* player, std::unordered_set<uint32> const& removedAuras)
+{
+    if (!removedAuras.empty())
+        player->RemoveOwnedAuras([&removedAuras](Aura const* aura)
+        {
+            SpellInfo const* triggeredBy = aura->GetTriggeredByAuraSpellInfo();
+            return triggeredBy && removedAuras.contains(triggeredBy->Id);
+        });
+
+    Unit::AuraList& singleTarget = player->GetSingleCastAuras();
+    for (auto itr = singleTarget.begin(); itr != singleTarget.end();)
+    {
+        Aura* aura = *itr;
+        if (!player->HasActiveSpell(aura->GetId()) && !player->HasTalent(aura->GetId(), player->GetActiveSpec()) &&
+            !aura->GetCastItemGUID())
+        {
+            aura->Remove();
+            itr = singleTarget.begin();
+        }
+        else
+            ++itr;
+    }
+
+    for (AuraEffect* effect : player->GetAuraEffectsByType(SPELL_AURA_MOD_SHAPESHIFT))
+    {
+        effect->HandleShapeshiftBoosts(player, false);
+        effect->HandleShapeshiftBoosts(player, true);
+    }
+
+    if (!player->HasTalent(SPELL_TITANS_GRIP, player->GetActiveSpec()) && player->CanTitanGrip())
+        player->SetCanTitanGrip(false);
+
+    if (!player->HasSpell(SPELL_DUAL_WIELD) && player->CanDualWield())
+        player->SetCanDualWield(false);
+
+    player->SetDeferOffhandCheck(false);
+    player->AutoUnequipOffhandIfNeed();
+}
+
 static bool LearnTalentRank(Player* player, TalentRank const& talent)
 {
     TalentEntry const* info = sTalentStore.LookupEntry(talent.talent);
@@ -587,12 +651,7 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
 
     // The talent and glyph spells the build on had: auras they triggered go at the end unless the target has them too.
     std::unordered_set<uint32> removedAuras;
-    for (TalentRank const& talent : outgoing->data.talents)
-        if (TalentEntry const* info = sTalentStore.LookupEntry(talent.talent))
-            for (uint32 rankSpell : info->RankID)
-                if (rankSpell)
-                    removedAuras.insert(rankSpell);
-
+    InsertRankSpells(removedAuras, outgoing->data.talents);
     for (uint32 glyph : outgoing->data.glyphs)
         if (uint32 const spellId = GlyphSpell(glyph))
             removedAuras.insert(spellId);
@@ -646,9 +705,8 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
     if (std::vector<ActionEntry> skipped = ApplyActions(player, data.actions); !skipped.empty())
         state.skippedActions[target->id] = std::move(skipped);
 
-    // The ActivateSpec sweeps resetTalents lacks: auras the old talents and glyphs triggered, single-target auras of
-    // spells no longer held, shapeshift boosts; then power, Titan's Grip, dual wield, the off-hand and Righteous Fury
-    // like a spec swap (Player::ActivateSpec).
+    // The ActivateSpec sweeps resetTalents lacks (SweepAfterTalentChange), then power and Righteous Fury like a spec
+    // swap (Player::ActivateSpec).
     for (TalentRank const& talent : target->data.talents)
         if (TalentEntry const* info = sTalentStore.LookupEntry(talent.talent))
             for (uint32 rankSpell : info->RankID)
@@ -657,46 +715,13 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
     for (uint32 glyph : data.glyphs)
         removedAuras.erase(GlyphSpell(glyph));
 
-    if (!removedAuras.empty())
-        player->RemoveOwnedAuras([&removedAuras](Aura const* aura)
-        {
-            SpellInfo const* triggeredBy = aura->GetTriggeredByAuraSpellInfo();
-            return triggeredBy && removedAuras.contains(triggeredBy->Id);
-        });
-
-    Unit::AuraList& singleTarget = player->GetSingleCastAuras();
-    for (auto itr = singleTarget.begin(); itr != singleTarget.end();)
-    {
-        Aura* aura = *itr;
-        if (!player->HasActiveSpell(aura->GetId()) && !player->HasTalent(aura->GetId(), player->GetActiveSpec()) &&
-            !aura->GetCastItemGUID())
-        {
-            aura->Remove();
-            itr = singleTarget.begin();
-        }
-        else
-            ++itr;
-    }
-
-    for (AuraEffect* effect : player->GetAuraEffectsByType(SPELL_AURA_MOD_SHAPESHIFT))
-    {
-        effect->HandleShapeshiftBoosts(player, false);
-        effect->HandleShapeshiftBoosts(player, true);
-    }
+    SweepAfterTalentChange(player, removedAuras);
 
     Powers const power = player->getPowerType();
     if (power != POWER_MANA)
         player->SetPower(POWER_MANA, 0);
 
     player->SetPower(power, 0);
-    if (!player->HasTalent(46917, player->GetActiveSpec()) && player->CanTitanGrip())
-        player->SetCanTitanGrip(false);
-
-    if (!player->HasSpell(674) && player->CanDualWield())
-        player->SetCanDualWield(false);
-
-    player->SetDeferOffhandCheck(false);
-    player->AutoUnequipOffhandIfNeed();
 
     // Patch 3.2.0: switching spec removes Righteous Fury (stock ActivateSpec).
     if (player->IsClass(CLASS_PALADIN, CLASS_CONTEXT_ABILITY))
@@ -1041,10 +1066,59 @@ static void HandleGear(Player* player, PlayerBuilds& state, std::string_view res
     SendList(player, state);
 }
 
+// H6 ruling 208A: the build on back to zero, the clears a load makes (LoadBuild 4-6): glyphs, talents and Hero
+// purchases (every point refunded), the enchant slots. The stat focus, the action bars (a button of a spell no longer
+// known stays, as after a 156 reset) and the gear link stay. Saved at once, so a relog finds the build empty.
+static void ResetLive(Player* player, Build& active)
+{
+    std::unordered_set<uint32> removedAuras;
+    InsertRankSpells(removedAuras, CaptureTalents(player, player->GetActiveSpec()));
+    for (uint8 slot = 0; slot < GLYPH_SLOTS; ++slot)
+        if (uint32 const spellId = GlyphSpell(player->GetGlyph(slot)))
+            removedAuras.insert(spellId);
+
+    // As a load: summons a talent spell made (totems, controlled guardians) go; resetTalents dismisses the pet.
+    player->UnsummonAllTotems();
+    player->RemoveAllControlled();
+
+    player->SetDeferOffhandCheck(true);
+    RemoveLiveGlyphs(player);
+    player->resetTalents(true);
+    Hero::Abilities::ClearActiveGroup(player);
+    CustomMysticEnchants::ApplyLoadedBuild(player, "");
+    SweepAfterTalentChange(player, removedAuras);
+
+    // Free talent points and the talent packet, then the class and Hero refreshes a swap runs (the CABL state too).
+    player->InitTalentForLevel();
+    sScriptMgr->OnPlayerAfterSpecSlotChanged(player, player->GetActiveSpec());
+
+    active.data = CaptureLive(player, "");
+    active.damaged.reset();
+    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+    player->SaveToDB(trans, false, false);
+    trans->Append(RowStatement(player, active));
+    CharacterDatabase.CommitTransaction(trans);
+
+    LOG_INFO("entities.player", "Saved builds: {} reset build {} ({})", player->GetGUID().ToString(), active.id,
+        active.name);
+}
+
+static void HandleReset(Player* player, PlayerBuilds& state, uint32 id)
+{
+    Build* active = ActiveMutable(state);
+    Code const code = active && active->id == id ? CustomSavedBuilds::CheckRespec(player) : Code::NotActive;
+    if (code == Code::Ok)
+        ResetLive(player, *active);
+
+    SendResult(player, "RESET", code, id);
+    SendList(player, state);
+}
+
 static void HandleBuildMessage(Player* player, std::string_view body)
 {
     auto const [verb, rest] = SplitFirst(body);
-    bool const isWrite = verb == "NEW" || verb == "RENAME" || verb == "DELETE" || verb == "LOAD" || verb == "GEAR";
+    bool const isWrite = verb == "NEW" || verb == "RENAME" || verb == "DELETE" || verb == "LOAD" || verb == "GEAR" ||
+        verb == "RESET";
     if (!SavedBuildsEnabled)
     {
         if (isWrite)
@@ -1106,6 +1180,8 @@ static void HandleBuildMessage(Player* player, std::string_view body)
 
     if (verb == "DELETE")
         HandleDelete(player, state, *id);
+    else if (verb == "RESET")
+        HandleReset(player, state, *id);
     else
         HandleLoad(player, state, *id);
 }
@@ -1154,6 +1230,49 @@ namespace CustomSavedBuilds
         edit.battlegroundRunning = BattlegroundRunning(player);
         edit.bossDead = InstanceBossDead(player);
         return SavedBuilds::CheckEdit(edit);
+    }
+
+    Code CheckRespec(Player const* player)
+    {
+        Code const code = CheckEdit(player);
+        if (code != Code::Ok)
+            return code;
+
+        return player->IsNonMeleeSpellCast(false, false, true) ? Code::Casting : Code::Ok;
+    }
+
+    Leftovers ApplyTalentChange(Player* player, std::vector<TalentRank> talents, std::vector<uint32> const& purchases,
+                                bool reset)
+    {
+        uint8 const group = player->GetActiveSpec();
+        std::unordered_set<uint32> removedAuras;
+        if (reset)
+        {
+            InsertRankSpells(removedAuras, CaptureTalents(player, group));
+            player->SetDeferOffhandCheck(true);
+            player->resetTalents(true);
+        }
+
+        SortForLearning(talents);
+        Leftovers leftovers = LoadFixpoint(std::move(talents), purchases,
+            [player](TalentRank const& talent) { return LearnTalentRank(player, talent); },
+            [player](uint32 spell) { return BuyPurchase(player, spell); });
+
+        if (reset)
+        {
+            // The ranks held again keep what they trigger; a rank stepped down from does not.
+            for (TalentRank const& talent : CaptureTalents(player, group))
+                if (TalentEntry const* info = sTalentStore.LookupEntry(talent.talent))
+                    removedAuras.erase(info->RankID[talent.rank - 1]);
+
+            SweepAfterTalentChange(player, removedAuras);
+        }
+
+        player->InitTalentForLevel();
+        if (reset || !purchases.empty())
+            sScriptMgr->OnPlayerAfterSpecSlotChanged(player, group);
+
+        return leftovers;
     }
 }
 
