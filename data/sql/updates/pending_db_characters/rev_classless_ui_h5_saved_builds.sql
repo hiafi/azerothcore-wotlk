@@ -1,9 +1,10 @@
--- Custom: Class Advancement UI H5, saved builds (rulings 151A-161A; .agents/plans/classless-ui/h5-census/H5-BUILD-SPEC.md).
--- One row per saved build, at most 5 per character (153A), every player character (159B); bots never get rows. Exactly
--- one row per character is active: the build on, which is the live talent group (character_talent, character_spell,
--- character_action, character_glyphs, character_hero_focus), so its data columns are a stale copy written only when it
--- is swapped out. The other rows hold their build whole. Written by the CBLD protocol and the swap, deleted with the
--- character (src/server/scripts/Custom/custom_saved_builds.cpp).
+-- Custom: Class Advancement UI H5, saved builds (rulings 151A-161A;
+-- .agents/plans/classless-ui/h5-census/H5-BUILD-SPEC.md). One row per saved build, at most 5 per character (153A),
+-- every player character (159B); bots never get rows. Exactly one row per character is active: the build on, which is
+-- the live talent group (character_talent, character_spell, character_action, character_glyphs, character_hero_focus),
+-- so its data columns are a stale copy written only when it is swapped out. The other rows hold their build whole.
+-- Written by the CBLD protocol and the swap, deleted with the character
+-- (src/server/scripts/Custom/custom_saved_builds.cpp).
 CREATE TABLE IF NOT EXISTS `character_saved_build` (
   `guid` int unsigned NOT NULL COMMENT 'characters.guid',
   `build` tinyint unsigned NOT NULL COMMENT 'build id 1-255, never reused while the row lives',

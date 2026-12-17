@@ -19,7 +19,7 @@
 #define AZEROTHCORE_SAVED_BUILDS_H
 
 // Custom: Class Advancement UI H5, saved builds (.agents/plans/classless-ui/h5-census/H5-BUILD-SPEC.md, rulings
-// 151-161, open decisions 162-168 built as recommended behind `H5 ruling 16x` markers). The pure rules: names, the
+// 151-161, decisions 162A-168A, marked `H5 ruling 16xA`). The pure rules: names, the
 // count, the swap / delete checks, the blob formats of the character_saved_build row, the BL message, the glyph fit and
 // the load's fixpoint loop. They take plain values, so they are unit tested without a Player
 // (src/test/server/game/Entities/SavedBuildsTest.cpp). The Player side is src/server/scripts/Custom/
@@ -46,14 +46,14 @@ namespace SavedBuilds
     constexpr uint32 MAX_BUTTON_ACTION = 0x00FFFFFF; // ACTION_BUTTON_ACTION's 24 bits
     constexpr uint32 MAX_TALENT_RANKS = 5;           // MAX_TALENT_RANK
 
-    // H5 ruling 164: the "Change Build" cast (the spell's CastingTimeIndex 6, as stock Activate Spec), told to the client
-    // in CFG. The cast time itself is the spell's (apps/dbc-tools/source/world/saved_builds.py).
+    // H5 ruling 164A: the "Change Build" cast (the spell's CastingTimeIndex 6, as stock Activate Spec), told to the
+    // client in CFG. The cast time itself is the spell's (apps/dbc-tools/source/world/saved_builds.py).
     constexpr uint32 CAST_MS = 5000;
 
-    // H5 ruling 162: every player character starts with one build of this name, holding whatever the live group holds.
+    // H5 ruling 162A: every player character starts with one build of this name, holding whatever the live group holds.
     constexpr std::string_view FIRST_BUILD_NAME = "Build 1";
 
-    // H5 ruling 168: the name a converted second talent group is saved under (made unique with " 2", " 3", ...).
+    // H5 ruling 168A: the name a converted second talent group is saved under (made unique with " 2", " 3", ...).
     constexpr std::string_view CONVERTED_BUILD_NAME = "Second Spec";
 
     // BR codes (the CBLD protocol, custom_saved_builds.cpp).
@@ -62,19 +62,19 @@ namespace SavedBuilds
         Ok              = 0,
         InCombat        = 1,
         BossDead        = 2,    // inside a dungeon or raid whose first boss died (154A)
-        Battleground    = 3,    // H5 ruling 167: a battleground or arena match in progress
+        Battleground    = 3,    // H5 ruling 167A: a battleground or arena match in progress
         Dead            = 4,
         Limit           = 5,    // 153A
         Unknown         = 6,
         BadName         = 7,
         DuplicateName   = 8,
         AlreadyOn       = 9,
-        DeleteActive    = 10,   // H5 ruling 165: the build on cannot be deleted (swap first)
+        DeleteActive    = 10,   // H5 ruling 165A: the build on cannot be deleted (swap first)
         CastFailed      = 11,
         NoGearSet       = 12,
         Interrupted     = 13,
         Disabled        = 14,
-        DeleteLast      = 15,   // H5 ruling 165: the last build cannot be deleted
+        DeleteLast      = 15,   // H5 ruling 165A: the last build cannot be deleted
         Busy            = 20,
         Malformed       = 21,
     };
@@ -272,15 +272,15 @@ namespace SavedBuilds
         return count >= MAX_BUILDS ? Code::Limit : Code::Ok;
     }
 
-    // H5 ruling 168: a converted second talent group is kept as a build only while a slot is free; otherwise it is
+    // H5 ruling 168A: a converted second talent group is kept as a build only while a slot is free; otherwise it is
     // dropped and the player told which talents were lost.
     constexpr bool KeepsConvertedGroup(std::size_t count)
     {
         return CheckNew(count) == Code::Ok;
     }
 
-    // DELETE (H5 ruling 165: anywhere, in combat too; never the build on, never the last build). A delete waits while a
-    // load is pending (the cast's target must stay).
+    // DELETE (H5 ruling 165A: anywhere, in combat too; never the build on, never the last build). A delete waits while
+    // a load is pending (the cast's target must stay).
     inline Code CheckDelete(std::span<Build const> builds, uint32 id, bool loadPending)
     {
         Build const* build = FindBuild(builds, id);
@@ -313,7 +313,7 @@ namespace SavedBuilds
         bool bossDead = false;          // a dungeon or raid with a completed encounter
     };
 
-    // H5 ruling 167: a running battleground or arena match refuses; the waiting room does not (the stock dual spec rule).
+    // H5 ruling 167A: a running battleground or arena match refuses; the waiting room does not (stock dual spec rule).
     constexpr Code CheckSwap(SwapState const& state)
     {
         if (!state.enabled)
@@ -411,7 +411,7 @@ namespace SavedBuilds
         return { std::move(talents), std::move(purchases) };
     }
 
-    // ---- glyphs (161A, H5 ruling 166) ----
+    // ---- glyphs (161A, H5 ruling 166A) ----
 
     // The level a glyph socket opens at (Spell::EffectApplyGlyph): 0 and 1 at 15, 3 at 30, 2 at 50, 4 at 70, 5 at 80.
     constexpr uint8 GlyphSocketLevel(std::size_t slot)
@@ -435,7 +435,7 @@ namespace SavedBuilds
     }
 
     // Which of a build's glyphs load: the socket is open at `level`, `fits(slot, glyph)` (the glyph exists and its type
-    // matches the slot's) and no earlier slot holds the same glyph (SPELL_FAILED_UNIQUE_GLYPH). H5 ruling 166: a glyph
+    // matches the slot's) and no earlier slot holds the same glyph (SPELL_FAILED_UNIQUE_GLYPH). H5 ruling 166A: a glyph
     // that does not fit is left out (reported), the rest load; it never resets the build.
     struct GlyphFit
     {
@@ -638,8 +638,8 @@ namespace SavedBuilds
 
     // ---- CBLD bodies ----
 
-    // "BL;<part>/<parts>;<activeId>;<id>:<hasGear>:<name>,..." in saved order, as many parts as `maxBody` needs; at least
-    // one (an empty list still names the parts).
+    // "BL;<part>/<parts>;<activeId>;<id>:<hasGear>:<name>,..." in saved order, as many parts as `maxBody` needs; at
+    // least one (an empty list still names the parts).
     inline std::vector<std::string> BuildListBodies(std::span<Build const> builds, std::size_t maxBody)
     {
         Build const* active = ActiveBuild(builds);

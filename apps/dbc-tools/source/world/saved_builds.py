@@ -9,11 +9,11 @@ build to load lives in memory on the server, so a cast without one does nothing.
 
 A copy of stock Activate Secondary Spec 63644 for its look and rules, through this pipeline so the client's Spell.dbc
 knows it and the stock cast bar shows (a server-only spell_dbc row gets no bar): SpellVisual 12369, icon 2970, a 5 s
-cast (CastingTimeIndex 6; H5 ruling 164), InterruptFlags 0xF (moving cancels, damage pushes back), not in combat
+cast (CastingTimeIndex 6; H5 ruling 164A), InterruptFlags 0xF (moving cancels, damage pushes back), not in combat
 (SPELL_ATTR0_NOT_IN_COMBAT_ONLY_PEACEFUL: entering combat fails it at the end), hidden from the spellbook and aura bar
-(DO_NOT_DISPLAY), on self. Its effect is SCRIPT_EFFECT, never 162 (TALENT_SPEC_SELECT), so Player::ActivateSpec can never
-run from it. Left out of the copy: 63644's IS_CHANNELED bit (a plain cast) and NOT_IN_ARENA_OR_RATED_BATTLEGROUND (H5
-ruling 167: the arena waiting room allows a swap, a running match refuses it in the script).
+(DO_NOT_DISPLAY), on self. Its effect is SCRIPT_EFFECT, never 162 (TALENT_SPEC_SELECT), so Player::ActivateSpec can
+never run from it. Left out of the copy: 63644's IS_CHANNELED bit (a plain cast) and NOT_IN_ARENA_OR_RATED_BATTLEGROUND
+(H5 ruling 167A: the arena waiting room allows a swap, a running match refuses it in the script).
 
 Id: `reservations.saved_builds` in ids.yaml, 222210 (222211-222219 spare); the core names it in custom_saved_builds.cpp
 (SPELL_CHANGE_BUILD).

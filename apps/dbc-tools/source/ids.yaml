@@ -833,9 +833,9 @@ reservations:
   hero_focus:
     spell: {start: 222200, end: 222209}
 
-  # Classless UI H5 saved builds (source/world/saved_builds.py; custom_saved_builds.cpp SPELL_CHANGE_BUILD): 222210 Change
-  # Build, the swap cast every class uses (not the Hero-only `hero` scope); 222211-222219 spare. Checked free 2026-12-16:
-  # live spell_dbc tops out at 222204, no declaration or reservation at 222210-222219 (Maraudon plans from 222300).
+  # Classless UI H5 saved builds (source/world/saved_builds.py; custom_saved_builds.cpp SPELL_CHANGE_BUILD): 222210
+  # Change Build, the swap cast every class uses (not the Hero-only `hero` scope); 222211-222219 spare. Checked free
+  # 2026-12-16: live spell_dbc tops out at 222204, nothing declared or reserved at 222210-222219 (Maraudon: 222300+).
   saved_builds:
     spell: {start: 222210, end: 222219}
 

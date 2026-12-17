@@ -16,7 +16,7 @@
  */
 
 // Custom: Class Advancement UI H5, saved builds (.agents/plans/classless-ui/h5-census/H5-BUILD-SPEC.md; rulings
-// 151A-161A, open decisions 162-168 built as recommended behind `H5 ruling 16x` markers). The pure rules are
+// 151A-161A, decisions 162A-168A, marked `H5 ruling 16xA`). The pure rules are
 // SavedBuilds.h; this file is the Player side.
 //
 // - A player character (never a headless session: bots, sims and drivers keep stock dual spec) has up to 5 named builds
@@ -26,8 +26,8 @@
 //   group, 155A).
 // - Swapping: LOAD starts the "Change Build" cast (222210, apps/dbc-tools/source/world/saved_builds.py); the build to
 //   load waits in memory. The cast's SpellScript checks again and runs the load: snapshot the build on into its row,
-//   clear the live group (bars, glyphs, talents, Hero purchases), learn the target's talents and purchases in a fixpoint
-//   loop, then its focus, glyphs (161A, no item used) and bars, then the stock post-swap pass
+//   clear the live group (bars, glyphs, talents, Hero purchases), learn the target's talents and purchases in a
+//   fixpoint loop, then its focus, glyphs (161A, no item used) and bars, then the stock post-swap pass
 //   (OnPlayerAfterSpecSlotChanged) and one transaction. A build that cannot load whole is reset (156).
 // - Dual spec is retired for players (160B): the trainer options are hidden by conditions (pending world SQL), the dual
 //   spec spells are refused to a player caster (CanPrepare), and a character that still has two talent groups (an alt
@@ -47,14 +47,14 @@
 //   S->C BL;<part>/<parts>;<activeId>;<id>:<hasGear>:<name>,...      in saved order
 //   S->C GS;<id>;<setName>          one per build with a gear link, the name last
 //   S->C LOADED;<id>;<setName>      the load is done: the client equips setName (if any) and refreshes every view
-//   S->C RST;<id>;<reason>          156 reset: 1 talent gone or changed, 2 ability gone, 3 cost or cap over budget, 4 level
-//                                   too low (a system chat line too)
-//   S->C GLY;<id>;<glyphId>,...     H5 ruling 166: the glyphs left out of the load (a chat line too)
+//   S->C RST;<id>;<reason>          156 reset: 1 talent gone or changed, 2 ability gone, 3 cost or cap over budget,
+//                                   4 level too low (a system chat line too)
+//   S->C GLY;<id>;<glyphId>,...     H5 ruling 166A: the glyphs left out of the load (a chat line too)
 //
-// BR codes (SavedBuilds::Code): 0 ok, 1 in combat, 2 a boss of this instance is dead, 3 battleground or arena in progress,
-// 4 dead, 5 build limit, 6 unknown build, 7 bad name, 8 duplicate name, 9 already the build on, 10 cannot delete the build
-// on, 11 the cast could not start, 12 no such equipment set, 13 load interrupted, 14 disabled by config, 15 cannot delete
-// the last build, 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
+// BR codes (SavedBuilds::Code): 0 ok, 1 in combat, 2 a boss of this instance is dead, 3 battleground or arena in
+// progress, 4 dead, 5 build limit, 6 unknown build, 7 bad name, 8 duplicate name, 9 already the build on, 10 cannot
+// delete the build on, 11 the cast could not start, 12 no such equipment set, 13 load interrupted, 14 disabled by
+// config, 15 cannot delete the last build, 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
 //
 // All of this runs on the world thread: CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE, spell effects and logout too.
 
@@ -233,7 +233,8 @@ static std::vector<TalentRank> CaptureTalents(Player const* player, uint8 group)
             itr->rank = std::max(itr->rank, rank);
     }
 
-    std::sort(talents.begin(), talents.end(), [](TalentRank const& a, TalentRank const& b) { return a.talent < b.talent; });
+    std::sort(talents.begin(), talents.end(),
+        [](TalentRank const& a, TalentRank const& b) { return a.talent < b.talent; });
     return talents;
 }
 
@@ -290,7 +291,7 @@ static PlayerBuilds& EnsureBuilds(Player* player)
         } while (result->NextRow());
     }
 
-    // H5 ruling 162: a character with no build gets "Build 1", holding whatever the live group holds.
+    // H5 ruling 162A: a character with no build gets "Build 1", holding whatever the live group holds.
     if (state.builds.empty())
     {
         Build first;
@@ -347,7 +348,7 @@ static SwapState MakeSwapState(Player const* player, PlayerBuilds const& state, 
     swap.teleportingFar = player->IsBeingTeleportedFar();
     swap.alive = player->IsAlive();
     swap.inCombat = player->IsInCombat();
-    swap.battlegroundRunning = BattlegroundRunning(player);  // H5 ruling 167
+    swap.battlegroundRunning = BattlegroundRunning(player);  // H5 ruling 167A
     swap.bossDead = InstanceBossDead(player);
     return swap;
 }
@@ -409,7 +410,7 @@ static void RemoveLiveGlyphs(Player* player)
     }
 }
 
-// 161A, H5 ruling 166: the build's glyphs without the items, after the socket level, slot type and unique checks; the
+// 161A, H5 ruling 166A: the build's glyphs without the items, after the socket level, slot type and unique checks; the
 // ones that do not fit are returned (left out, never a reset).
 static std::vector<uint32> ApplyGlyphs(Player* player, Glyphs const& glyphs)
 {
@@ -594,7 +595,7 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
         [player](TalentRank const& talent) { return LearnTalentRank(player, talent); },
         [player](uint32 spell) { return BuyPurchase(player, spell); });
 
-    // 156 (H5 ruling 163): a build that cannot load whole loses its talents and purchases, every point refunded; its
+    // 156 (H5 ruling 163A): a build that cannot load whole loses its talents and purchases, every point refunded; its
     // focus, bars, glyphs and gear link stay.
     bool const reset = !leftovers.empty();
     ResetReason reason = ResetReason::OverBudget;
@@ -748,12 +749,13 @@ static void WatchCast(Player* player)
     }, 250ms, WATCH_EVENT_GROUP);
 }
 
-// ---- 160B: a second talent group at login (H5 ruling 168) ----
+// ---- 160B: a second talent group at login (H5 ruling 168A) ----
 
 static std::vector<ActionEntry> StoredActionsOfGroup(Player const* player, uint8 group)
 {
     std::vector<ActionEntry> actions;
-    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC);
+    CharacterDatabasePreparedStatement* stmt =
+        CharacterDatabase.GetPreparedStatement(CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC);
     stmt->SetData(0, player->GetGUID().GetCounter());
     stmt->SetData(1, group);
     if (PreparedQueryResult result = CharacterDatabase.Query(stmt))
@@ -768,8 +770,8 @@ static std::vector<ActionEntry> StoredActionsOfGroup(Player const* player, uint8
     return actions;
 }
 
-// Group 1's talents, its group-only spells (Hero purchases, spells its talents taught) and its focus row, so a later bot
-// dual spec starts clean; its glyph row goes with the next glyph save (a group count of 1 writes group 0 only).
+// Group 1's talents, its group-only spells (Hero purchases, spells its talents taught) and its focus row, so a later
+// bot dual spec starts clean; its glyph row goes with the next glyph save (a group count of 1 writes group 0 only).
 static void ClearSecondGroupLeftovers(Player* player, CharacterDatabaseTransaction trans)
 {
     uint8 const mask = 1 << SECOND_GROUP;
@@ -793,8 +795,8 @@ static void ClearSecondGroupLeftovers(Player* player, CharacterDatabaseTransacti
     player->SetNeedToSaveGlyphs(true);
 }
 
-// Group 0 stays the build on (a bot's "switch 2" left the player's own build there); group 1 becomes a saved build when a
-// slot is free (H5 ruling 168), else it is dropped and the player told which talents were lost.
+// Group 0 stays the build on (a bot's "switch 2" left the player's own build there); group 1 becomes a saved build when
+// a slot is free (H5 ruling 168A), else it is dropped and the player told which talents were lost.
 static void ConvertSecondGroup(Player* player, PlayerBuilds& state)
 {
     BuildData data;
@@ -837,7 +839,7 @@ static void ConvertSecondGroup(Player* player, PlayerBuilds& state)
         return;
     }
 
-    LOG_INFO("entities.player", "Saved builds: {} second talent group dropped (5 builds saved, H5 ruling 168)",
+    LOG_INFO("entities.player", "Saved builds: {} second talent group dropped (5 builds saved, H5 ruling 168A)",
         player->GetGUID().ToString());
     SendSystemLine(player, Acore::StringFormat("Dual specialization is retired, and your second talent specialization "
         "could not be saved: you already have {} builds. Talents lost: {}.", MAX_BUILDS,
@@ -908,7 +910,7 @@ static void HandleNew(Player* player, PlayerBuilds& state, std::string_view name
     SendList(player, state);
 }
 
-// H5 ruling 165: rename anywhere, in combat too.
+// H5 ruling 165A: rename anywhere, in combat too.
 static void HandleRename(Player* player, PlayerBuilds& state, std::string_view rest)
 {
     auto const [idText, name] = SplitFirst(rest);
@@ -932,7 +934,7 @@ static void HandleRename(Player* player, PlayerBuilds& state, std::string_view r
     SendList(player, state);
 }
 
-// H5 ruling 165: delete anywhere, never the build on, never the last build.
+// H5 ruling 165A: delete anywhere, never the build on, never the last build.
 static void HandleDelete(Player* player, PlayerBuilds& state, uint32 id)
 {
     Code const code = CheckDelete(state.builds, id, state.pending != 0);
@@ -954,7 +956,7 @@ static void HandleLoad(Player* player, PlayerBuilds& state, uint32 id)
     Code code = CheckSwap(MakeSwapState(player, state, id, false));
     if (code == Code::Ok)
     {
-        // H5 ruling 164: the 5 s "Change Build" cast; its SpellScript runs the load.
+        // H5 ruling 164A: the 5 s "Change Build" cast; its SpellScript runs the load.
         state.pending = uint8(id);
         if (player->CastSpell(player, SPELL_CHANGE_BUILD, false) != SPELL_CAST_OK)
         {
@@ -1093,7 +1095,7 @@ public:
 
     using PlayerScript::OnPlayerCanUseChat;
 
-    // H5 ruling 162: the builds are read (and "Build 1" created) at login; a second talent group is converted (160B).
+    // H5 ruling 162A: the builds are read (and "Build 1" created) at login; a second talent group is converted (160B).
     void OnPlayerLogin(Player* player) override
     {
         if (!SavedBuildsEnabled || !IsPlayerWithClient(player))
@@ -1188,7 +1190,8 @@ class spell_custom_change_build : public SpellScript
     void Register() override
     {
         OnCheckCast += SpellCheckCastFn(spell_custom_change_build::CheckCast);
-        OnEffectHitTarget += SpellEffectFn(spell_custom_change_build::HandleScript, EFFECT_0, SPELL_EFFECT_SCRIPT_EFFECT);
+        OnEffectHitTarget += SpellEffectFn(spell_custom_change_build::HandleScript, EFFECT_0,
+            SPELL_EFFECT_SCRIPT_EFFECT);
     }
 };
 

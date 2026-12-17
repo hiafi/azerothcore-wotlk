@@ -16,8 +16,8 @@
  */
 
 // Custom: Class Advancement UI H5, saved builds - pins the pure rules (SavedBuilds.h): names, the count, the swap and
-// delete checks, the row blob formats, the BL message, the glyph fit (161A, H5 ruling 166) and the load's fixpoint loop
-// with its 156 leftovers. The rules take plain values, so no Player is needed.
+// delete checks, the row blob formats, the BL message, the glyph fit (161A, H5 ruling 166A) and the load's fixpoint
+// loop with its 156 leftovers. The rules take plain values, so no Player is needed.
 
 #include "SavedBuilds.h"
 #include "gtest/gtest.h"
@@ -101,8 +101,8 @@ TEST(SavedBuildsTest, UniqueNameAddsANumberWithinTheByteCap)
 
 TEST(SavedBuildsTest, FirstBuildAndCastConstants)
 {
-    EXPECT_EQ(FIRST_BUILD_NAME, "Build 1");      // H5 ruling 162
-    EXPECT_EQ(CAST_MS, 5000u);                   // H5 ruling 164
+    EXPECT_EQ(FIRST_BUILD_NAME, "Build 1");      // H5 ruling 162A
+    EXPECT_EQ(CAST_MS, 5000u);                   // H5 ruling 164A
     EXPECT_EQ(MAX_BUILDS, 5u);                   // 153A
     EXPECT_EQ(MAX_NAME_BYTES, 24u);
     std::string out;
@@ -119,7 +119,7 @@ TEST(SavedBuildsTest, FiveBuildsAtMost)
     EXPECT_EQ(CheckNew(5), Code::Limit);
     EXPECT_EQ(CheckNew(6), Code::Limit);
 
-    // H5 ruling 168: a converted second group needs a free slot
+    // H5 ruling 168A: a converted second group needs a free slot
     EXPECT_TRUE(KeepsConvertedGroup(4));
     EXPECT_FALSE(KeepsConvertedGroup(5));
 }
@@ -160,7 +160,7 @@ TEST(SavedBuildsTest, NormalizeKeepsExactlyOneActiveInSavedOrder)
     EXPECT_EQ(FindBuild(none, 9), nullptr);
 }
 
-// ---- delete (H5 ruling 165) ----
+// ---- delete (H5 ruling 165A) ----
 
 TEST(SavedBuildsTest, DeleteNeverTheBuildOnNorTheLast)
 {
@@ -198,7 +198,7 @@ TEST(SavedBuildsTest, SwapRefusalsEachHaveTheirCode)
     EXPECT_EQ(with([](SwapState& s) { s.teleportingFar = true; }), Code::Busy);
     EXPECT_EQ(with([](SwapState& s) { s.alive = false; }), Code::Dead);
     EXPECT_EQ(with([](SwapState& s) { s.inCombat = true; }), Code::InCombat);
-    EXPECT_EQ(with([](SwapState& s) { s.battlegroundRunning = true; }), Code::Battleground);   // H5 ruling 167
+    EXPECT_EQ(with([](SwapState& s) { s.battlegroundRunning = true; }), Code::Battleground);   // H5 ruling 167A
     EXPECT_EQ(with([](SwapState& s) { s.bossDead = true; }), Code::BossDead);
 }
 
@@ -340,7 +340,7 @@ TEST(SavedBuildsTest, BuildListSplitsIntoPartsUnderTheCap)
     EXPECT_EQ(std::count(joined.begin(), joined.end(), ','), 4);
 }
 
-// ---- glyphs (161A, H5 ruling 166) ----
+// ---- glyphs (161A, H5 ruling 166A) ----
 
 TEST(SavedBuildsTest, GlyphSocketsOpenByLevel)
 {

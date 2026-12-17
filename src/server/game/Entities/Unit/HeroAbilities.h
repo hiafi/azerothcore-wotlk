@@ -792,9 +792,9 @@ namespace Hero::Abilities
 
     ResetOutcome DeployReset(Player* player);
 
-    // Classless UI H5 (saved builds): one member spell (the purchase's first row the group owns) of every purchase talent
-    // group `group` owns, in table order; LearnAbility of that spell buys the whole purchase back. Free rows are never a
-    // purchase. Empty for a non-Hero. `group` need not be the active one (a second group converted at login).
+    // Classless UI H5 (saved builds): one member spell (the purchase's first row the group owns) of every purchase
+    // talent group `group` owns, in table order; LearnAbility of that spell buys the whole purchase back. Free rows are
+    // never a purchase. Empty for a non-Hero. `group` need not be the active one (a second group converted at login).
     std::vector<uint32> PurchaseSpells(Player const* player, uint8 group);
 
     // H5, human Heroes (the rest return 0): drops every purchase the active group owns (its points come back: the pools

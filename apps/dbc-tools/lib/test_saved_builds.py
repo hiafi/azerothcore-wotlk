@@ -51,7 +51,7 @@ class ChangeBuildSpellTest(unittest.TestCase):
 
     def test_it_keeps_63644s_cast_look_and_rules(self):
         raw = self.spell["raw_overrides"]
-        self.assertEqual(raw["CastingTimeIndex"], 6)  # 5 s, H5 ruling 164
+        self.assertEqual(raw["CastingTimeIndex"], 6)  # 5 s, H5 ruling 164A
         self.assertEqual(self.spell["cast_time_ms"], 5000)
         self.assertEqual(raw["InterruptFlags"], 0xF)
         self.assertEqual(raw["SpellVisualID_1"], 12369)
@@ -62,7 +62,7 @@ class ChangeBuildSpellTest(unittest.TestCase):
     def test_it_is_a_plain_cast_allowed_in_the_arena_waiting_room(self):
         raw = self.spell["raw_overrides"]
         self.assertFalse(raw.get("AttributesEx", 0) & ATTR1_IS_CHANNELED)
-        self.assertFalse(raw.get("AttributesEx4", 0) & ATTR4_NOT_IN_ARENA)  # H5 ruling 167, checked by the script
+        self.assertFalse(raw.get("AttributesEx4", 0) & ATTR4_NOT_IN_ARENA)  # H5 ruling 167A, checked by the script
 
     def test_the_spell_script_is_bound(self):
         self.assertEqual([(row["spell_id"], row["ScriptName"]) for row in self.scripts],

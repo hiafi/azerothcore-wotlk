@@ -1785,7 +1785,7 @@ public:
             SetNeedToSaveGlyphs(true);
     }
     [[nodiscard]] uint32 GetGlyph(uint8 slot) const { return m_Glyphs[m_activeSpec][slot]; }
-    // Custom: classless-ui H5, a second talent group's glyphs (its conversion into a saved build); spec < MAX_TALENT_SPECS
+    // Custom: classless-ui H5, a second talent group's glyphs (converted into a saved build); spec < MAX_TALENT_SPECS
     [[nodiscard]] uint32 GetGlyphOfSpec(uint8 spec, uint8 slot) const { return m_Glyphs[spec][slot]; }
 
     [[nodiscard]] uint32 GetFreePrimaryProfessionPoints() const { return GetUInt32Value(PLAYER_CHARACTER_POINTS2); }
