@@ -4954,6 +4954,7 @@ Custom.Gathering.RareReferenceThreshold = 25
 #                     the Hero only by a GM account) and by class scripts that have Classless values
 #                     (hunter Lone Survivor 1/2%, HunterMechanics.cpp). The client's create screen
 #                     keys on the realm name instead ("Classless" shows only the Hero).
+#                     The Mystic tab enchants (Custom.MysticEnchants.Enable) work only on 1.
 #        Default:     0
 
 Custom.Realm.Classless = 0
@@ -4988,6 +4989,30 @@ Custom.TalentUI.Enable = 1
 #                     0 - (Disabled)
 
 Custom.SavedBuilds.Enable = 1
+
+#
+#    Custom.MysticEnchants.Enable
+#        Description: Enchants in the Class Advancement window's Mystic tab (classless-ui H4). Works
+#                     only with Custom.Realm.Classless = 1; on any other realm this switch changes
+#                     nothing. When 1 there: a Mystic Scroll teaches its enchant to the account's
+#                     library on this realm, the client's "CMYS" addon messages are answered, every
+#                     player character slots library enchants into the build it has on (one slot per
+#                     10 levels from level 30, at most 6), and the aura of each enchant in an open slot
+#                     is on the character (at login, after a build load, at a level up and at every
+#                     slot change). Slot changes follow the saved build swap rules (not in combat,
+#                     dead, flying, a running battleground or arena, or a dungeon whose first boss is
+#                     dead). The slots are kept in the saved builds table, so this also reads and writes
+#                     builds when Custom.SavedBuilds.Enable is 0. When 0 (or not on the Classless
+#                     realm) the messages get no answer (still swallowed, never shown in chat), the
+#                     scroll cannot be used, no enchant aura is applied and the GM commands (.mystic)
+#                     refuse. Bots and other headless sessions never get enchants (a GM's .mystic force
+#                     is the test path). Read at startup and .reload config; turning it to 0 with
+#                     .reload config takes the auras off characters at their next login. Implemented by
+#                     src/server/scripts/Custom/custom_mystic_enchants.cpp.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Custom.MysticEnchants.Enable = 1
 
 #
 #    WeaponScaling.FeralApPerDps

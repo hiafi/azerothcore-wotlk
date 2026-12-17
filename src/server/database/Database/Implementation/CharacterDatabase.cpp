@@ -691,6 +691,12 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_DEL_SAVED_BUILD, "DELETE FROM character_saved_build WHERE guid = ? AND build = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_SAVED_BUILDS, "DELETE FROM character_saved_build WHERE guid = ?", CONNECTION_ASYNC);
     PrepareStatement(CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC, "SELECT button, action, type FROM character_action WHERE guid = ? AND spec = ? ORDER BY button", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_UPD_SAVED_BUILD_ENCHANTS, "UPDATE character_saved_build SET enchants = ? WHERE guid = ? AND build = ?", CONNECTION_ASYNC); // Custom: classless-ui H4
+
+    // Custom: classless-ui H4, the account's enchant library
+    PrepareStatement(CHAR_SEL_ACCOUNT_MYSTIC_ENCHANTS, "SELECT enchant FROM account_mystic_enchant WHERE account = ?", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_INS_ACCOUNT_MYSTIC_ENCHANT, "INSERT IGNORE INTO account_mystic_enchant (account, enchant, learned_at) VALUES (?, ?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_ACCOUNT_MYSTIC_ENCHANT, "DELETE FROM account_mystic_enchant WHERE account = ? AND enchant = ?", CONNECTION_ASYNC);
 }
 
 CharacterDatabaseConnection::CharacterDatabaseConnection(MySQLConnectionInfo& connInfo) : MySQLConnection(connInfo)

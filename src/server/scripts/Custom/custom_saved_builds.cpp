@@ -24,6 +24,8 @@
 //   talents, spells, bars, glyphs and focus stay in the stock tables and are kept by the stock saves (155A). The other
 //   rows hold their build whole; a row is written when its build is swapped out or created (New = a copy of the live
 //   group, 155A).
+// - H4 (183A): a build's enchant slots are its row's enchants column. They have no stock table, so the build on's row
+//   is their only copy: custom_mystic_enchants.cpp writes it at every slot change (custom_mystic_enchants.h).
 // - Swapping: LOAD starts the "Change Build" cast (222210, apps/dbc-tools/source/world/saved_builds.py); the build to
 //   load waits in memory. The cast's SpellScript checks again and runs the load: snapshot the build on into its row,
 //   clear the live group (bars, glyphs, talents, Hero purchases), learn the target's talents and purchases in a
@@ -82,6 +84,7 @@
 #include "StringFormat.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include "custom_mystic_enchants.h"
 #include <algorithm>
 #include <chrono>
 #include <optional>
@@ -231,8 +234,9 @@ static std::vector<TalentRank> CaptureTalents(Player const* player, uint8 group)
     return talents;
 }
 
-// The build on: the live talent group as it stands.
-static BuildData CaptureLive(Player* player)
+// The build on: the live talent group as it stands, with `enchants`, its enchant slots (H4, 183A: they have no stock
+// table, so the build on's row holds their only copy and the caller passes them through).
+static BuildData CaptureLive(Player* player, std::string enchants)
 {
     BuildData data;
     uint8 const group = player->GetActiveSpec();
@@ -246,7 +250,7 @@ static BuildData CaptureLive(Player* player)
         if (ActionButton const* action = player->GetActionButton(button))
             data.actions.push_back({ button, action->GetAction(), uint32(action->GetType()) });
 
-    // H4 (183A): the build's enchant slots are captured here once H4 builds them; until then the string stays empty.
+    data.enchants = std::move(enchants);
     return data;
 }
 
@@ -297,7 +301,7 @@ static PlayerBuilds& EnsureBuilds(Player* player)
         first.sortOrder = 1;
         first.name = std::string(FIRST_BUILD_NAME);
         first.active = true;
-        first.data = CaptureLive(player);
+        first.data = CaptureLive(player, "");
         CharacterDatabase.Execute(RowStatement(player, first));
         state.builds.push_back(std::move(first));
         return state;
@@ -564,7 +568,7 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
 
     // 2. The build on keeps every change (155A): its snapshot goes to its row, with the buttons its own load could not
     // place back on the slots still empty (a talent button after a 156 reset survives until the talent is relearned).
-    outgoing->data = CaptureLive(player);
+    outgoing->data = CaptureLive(player, outgoing->data.enchants);
     outgoing->damaged.reset();
     if (auto skipped = state.skippedActions.find(outgoing->id); skipped != state.skippedActions.end())
     {
@@ -627,8 +631,8 @@ static void LoadBuild(Player* player, PlayerBuilds& state, uint32 targetId)
             player->GetGUID().ToString(), target->id, uint32(reason));
     }
 
-    // H4 (183A): apply the build's enchants here (target->data.enchants), after the purchases and before focus and
-    // glyphs. Nothing to apply until H4 builds them.
+    // H4 (183A): the build's enchants, after the purchases and before focus and glyphs (kept through a 156 reset).
+    CustomMysticEnchants::ApplyLoadedBuild(player, target->data.enchants);
 
     // 8. Focus (its row change rides the swap's transaction), glyphs, bars.
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
@@ -927,12 +931,10 @@ static void HandleNew(Player* player, PlayerBuilds& state, std::string_view name
     build.id = id;
     build.sortOrder = NextSortOrder(state.builds);
     build.name = std::move(checked);
-    build.data = CaptureLive(player);
-    if (Build const* active = ActiveBuild(state.builds))
-    {
-        build.data.enchants = active->data.enchants;    // H4 (183A): opaque until H4, copied with the build on
+    Build const* active = ActiveBuild(state.builds);
+    build.data = CaptureLive(player, active ? active->data.enchants : "");     // H4 (183A): the enchants are copied too
+    if (active)
         build.equipmentSet = active->equipmentSet;      // the gear link is part of the copy
-    }
 
     CharacterDatabase.Execute(RowStatement(player, build));
     state.builds.push_back(std::move(build));
@@ -1106,6 +1108,53 @@ static void HandleBuildMessage(Player* player, std::string_view body)
         HandleDelete(player, state, *id);
     else
         HandleLoad(player, state, *id);
+}
+
+// ---- H4: the enchant slots of the build on (custom_mystic_enchants.h) ----
+
+namespace CustomSavedBuilds
+{
+    std::string const* ActiveEnchants(Player* player)
+    {
+        if (!IsPlayerWithClient(player))
+            return nullptr;
+
+        Build const* active = ActiveBuild(EnsureBuilds(player).builds);
+        return active ? &active->data.enchants : nullptr;
+    }
+
+    bool SetActiveEnchants(Player* player, std::string const& enchants)
+    {
+        if (!IsPlayerWithClient(player))
+            return false;
+
+        Build* active = ActiveMutable(EnsureBuilds(player));
+        if (!active)
+            return false;
+
+        active->data.enchants = enchants;
+        CharacterDatabasePreparedStatement* stmt =
+            CharacterDatabase.GetPreparedStatement(CHAR_UPD_SAVED_BUILD_ENCHANTS);
+        stmt->SetData(0, enchants);
+        stmt->SetData(1, player->GetGUID().GetCounter());
+        stmt->SetData(2, active->id);
+        CharacterDatabase.Execute(stmt);
+        return true;
+    }
+
+    Code CheckEdit(Player const* player)
+    {
+        auto itr = States.find(player->GetGUID());
+        EditState edit;
+        edit.loadPending = itr != States.end() && itr->second.pending != 0;
+        edit.teleportingFar = player->IsBeingTeleportedFar();
+        edit.alive = player->IsAlive();
+        edit.inCombat = player->IsInCombat();
+        edit.flying = player->IsInFlight() || (player->IsMounted() && player->IsFlying());
+        edit.battlegroundRunning = BattlegroundRunning(player);
+        edit.bossDead = InstanceBossDead(player);
+        return SavedBuilds::CheckEdit(edit);
+    }
 }
 
 // ---- scripts ----

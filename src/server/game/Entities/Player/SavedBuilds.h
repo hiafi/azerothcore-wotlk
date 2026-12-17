@@ -80,6 +80,12 @@ namespace SavedBuilds
         Damaged         = 17,   // the build's row has a column that does not parse (kept as read for a GM to repair)
         Busy            = 20,
         Malformed       = 21,
+        // Classless UI H4, the CMYS enchant slots (MysticEnchants.h); 1-4, 16, 20 and 21 above mean the same there.
+        NotInLibrary    = 30,   // the account has not learned the enchant on this realm
+        SlotLocked      = 31,   // 181: the slot opens at a higher level
+        BadSlot         = 32,   // not a slot number (1-6)
+        AlreadySlotted  = 33,   // H4 ruling 207A: the same enchant in another slot of the build
+        EnchantsOff     = 34,   // Custom.MysticEnchants.Enable is 0, or not the Classless realm
     };
 
     // RST reasons (156): why a saved build could not load whole and was reset.
@@ -118,7 +124,7 @@ namespace SavedBuilds
         std::vector<ActionEntry> actions;
         uint8 focus = 0;                // Hero::StatFocus id, 0 = never picked (reads Strength, 99C)
         Glyphs glyphs{};
-        std::string enchants;           // H4 (183A): the build's enchant slots, opaque and unused until H4 builds them
+        std::string enchants;           // H4 (183A): the build's enchant slots, "<id>,..." (MysticEnchants.h)
     };
 
     // The four text columns of a character_saved_build row, as stored.
@@ -131,7 +137,8 @@ namespace SavedBuilds
     };
 
     // One character_saved_build row. The active row's data is not authoritative: the build on is the live talent group,
-    // and its row is written only when it is swapped out.
+    // and its row is written only when it is swapped out. Its enchants are the exception: they have no stock table, so
+    // the active row's column is their only copy, written at every slot change (H4).
     struct Build
     {
         uint8 id = 0;
@@ -345,6 +352,43 @@ namespace SavedBuilds
         if (state.targetDamaged)
             return Code::Damaged;
 
+        if (state.loadPending || state.teleportingFar)
+            return Code::Busy;
+
+        if (!state.alive)
+            return Code::Dead;
+
+        if (state.inCombat)
+            return Code::InCombat;
+
+        if (state.flying)
+            return Code::Mounted;
+
+        if (state.battlegroundRunning)
+            return Code::Battleground;
+
+        if (state.bossDead)
+            return Code::BossDead;
+
+        return Code::Ok;
+    }
+
+    // What an edit of the build on looks at (H4, 183A: the enchant slots): the swap rules of 154A without a target or a
+    // cast. Free, so nothing is spent; a load in progress or a far teleport is busy.
+    struct EditState
+    {
+        bool loadPending = false;
+        bool teleportingFar = false;
+        bool alive = true;
+        bool inCombat = false;
+        bool flying = false;
+        bool battlegroundRunning = false;
+        bool bossDead = false;
+    };
+
+    // The sibling of CheckSwap, in the same order.
+    constexpr Code CheckEdit(EditState const& state)
+    {
         if (state.loadPending || state.teleportingFar)
             return Code::Busy;
 

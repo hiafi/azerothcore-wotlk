@@ -21,6 +21,7 @@
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "Log.h"
+#include "MysticEnchants.h" // Custom: classless-ui H4
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
@@ -2339,6 +2340,7 @@ float Aura::CalcProcChance(SpellProcEntry const& procEntry, ProcEventInfo& event
     // no CastItemGUID and still scale.
     // Custom: gear-scaling GS2 - the gate lives in GetAuraProcChanceStatPct, shared with the internal cooldown.
     chance *= 1.0f + GetAuraProcChanceStatPct(this) / 100.0f;
+    chance *= MysticEnchants::ProcChanceBonusMultiplier(GetCaster(), GetSpellInfo()); // Custom: classless-ui H4 198B
 
     return chance;
 }
