@@ -15546,6 +15546,10 @@ void Player::ActivateSpec(uint8 spec)
     if (spec > GetSpecsCount())
         return;
 
+    // Custom: classless-ui H5 (160B), the stock check above is off by one: group `spec` exists only below the count
+    if (spec >= GetSpecsCount())
+        return;
+
     // xinef: interrupt currently casted spell just in case
     if (IsNonMeleeSpellCast(false))
         InterruptNonMeleeSpells(false);

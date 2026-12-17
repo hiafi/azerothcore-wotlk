@@ -575,11 +575,19 @@ enum CharacterDatabaseStatements : uint32
     CHAR_SEL_HERO_FOCUS,
     CHAR_REP_HERO_FOCUS,
     CHAR_DEL_HERO_FOCUS,
+    CHAR_DEL_HERO_FOCUS_GROUP, // Custom: classless-ui H5, a saved build without a focus pick
 
     // Custom: classless-ui H3, the Hero ability reset marker (scripts/Custom/custom_hero_abilities.cpp)
     CHAR_SEL_HERO_ABILITY_RESET,
     CHAR_REP_HERO_ABILITY_RESET,
     CHAR_DEL_HERO_ABILITY_RESET,
+
+    // Custom: classless-ui H5, saved builds (scripts/Custom/custom_saved_builds.cpp)
+    CHAR_SEL_SAVED_BUILDS,
+    CHAR_REP_SAVED_BUILD,
+    CHAR_DEL_SAVED_BUILD,
+    CHAR_DEL_SAVED_BUILDS,
+    CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC,
 
     MAX_CHARACTERDATABASE_STATEMENTS
 };

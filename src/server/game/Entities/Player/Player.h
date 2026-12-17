@@ -1785,6 +1785,8 @@ public:
             SetNeedToSaveGlyphs(true);
     }
     [[nodiscard]] uint32 GetGlyph(uint8 slot) const { return m_Glyphs[m_activeSpec][slot]; }
+    // Custom: classless-ui H5, a second talent group's glyphs (its conversion into a saved build); spec < MAX_TALENT_SPECS
+    [[nodiscard]] uint32 GetGlyphOfSpec(uint8 spec, uint8 slot) const { return m_Glyphs[spec][slot]; }
 
     [[nodiscard]] uint32 GetFreePrimaryProfessionPoints() const { return GetUInt32Value(PLAYER_CHARACTER_POINTS2); }
     void SetFreePrimaryProfessions(uint16 profs) { SetUInt32Value(PLAYER_CHARACTER_POINTS2, profs); }
@@ -2271,6 +2273,8 @@ public:
     void SendEquipmentSetList();
     void SetEquipmentSet(uint32 index, EquipmentSet eqset);
     void DeleteEquipmentSet(uint64 setGuid);
+    // Custom: classless-ui H5, a saved build names an Equipment Manager set (custom_saved_builds.cpp checks it exists)
+    [[nodiscard]] EquipmentSets const& GetEquipmentSets() const { return m_EquipmentSets; }
 
     void SendInitWorldStates(uint32 zoneId, uint32 areaId);
     void SendUpdateWorldState(uint32 variable, uint32 value) const;
