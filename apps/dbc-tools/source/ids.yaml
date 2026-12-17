@@ -839,6 +839,16 @@ reservations:
   saved_builds:
     spell: {start: 222210, end: 222219}
 
+  # Classless UI H4 enchants, the Evoker pilot (source/world/mystic_enchants.py, lib/mystic_enchants_data.py;
+  # MysticEnchants.h MysticEnchantSpells): 222220 Evoker (the enchant aura), 222221 Evoker's Precision, 222222 Evoker's
+  # Celerity, 222223 the scrolls' use spell, 222224-222239 spare for later enchants; item 70930 Mystic Scroll: Evoker
+  # (an items.csv row, item_template in the writer's pending world SQL), 70931-70939 spare. Checked free 2026-12-16:
+  # live spell_dbc has only 222200-222204 and 222210 at 222200-222399, nothing declared or reserved at 222220-222239
+  # (Maraudon: 222300+); no item_template, item_dbc, items.csv row, source, SQL or C++ at 70930-70939.
+  mystic_enchants:
+    spell: {start: 222220, end: 222239}
+    item: {start: 70930, end: 70939}
+
   # mod-boss-mechanics (source/npcs/boss_mechanics.py, stage M1): Weakened 205000, resolve spells 205001-205007 (one per
   # school), the drills' Baited and Marked stand-ins 205008 and 205009 (stage M4), the M5 descriptor stand-ins
   # 205010-205023 (casts, dispellable debuffs, deadline pair, buffs, Aiming), Taunt Swap (drill) 205024 (Blackrock

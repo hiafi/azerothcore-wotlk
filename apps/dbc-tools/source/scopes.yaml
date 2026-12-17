@@ -94,6 +94,7 @@ scopes:
     reservations: [hero_abilities, hero_focus]
     sources: [world/hero_class.py, world/hero_abilities.py, world/hero_focus.py]
   saved_builds:  # Classless UI H5: the Change Build swap cast (world/saved_builds.py and the same-name reservation)
+  mystic_enchants:  # Classless UI H4: the enchant spells and scroll (world/mystic_enchants.py, same-name reservation)
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies` and `item_copies_2`, each owned by the dungeon whose item
