@@ -833,6 +833,12 @@ reservations:
   hero_focus:
     spell: {start: 222200, end: 222209}
 
+  # Classless UI H5 saved builds (source/world/saved_builds.py; custom_saved_builds.cpp SPELL_CHANGE_BUILD): 222210
+  # Change Build, the swap cast every class uses (not the Hero-only `hero` scope); 222211-222219 spare. Checked free
+  # 2026-12-16: live spell_dbc tops out at 222204, nothing declared or reserved at 222210-222219 (Maraudon: 222300+).
+  saved_builds:
+    spell: {start: 222210, end: 222219}
+
   # mod-boss-mechanics (source/npcs/boss_mechanics.py, stage M1): Weakened 205000, resolve spells 205001-205007 (one per
   # school), the drills' Baited and Marked stand-ins 205008 and 205009 (stage M4), the M5 descriptor stand-ins
   # 205010-205023 (casts, dispellable debuffs, deadline pair, buffs, Aiming), Taunt Swap (drill) 205024 (Blackrock

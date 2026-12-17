@@ -928,6 +928,47 @@ namespace Hero::Abilities
         return outcome;
     }
 
+    std::vector<uint32> PurchaseSpells(Player const* player, uint8 group)
+    {
+        std::vector<uint32> spells;
+        if (!Hero::IsHero(player))
+            return spells;
+
+        std::vector<uint32> keys;
+        for (Ability const& ability : GetTable())
+        {
+            if (ability.category == Category::Free)
+                continue;
+
+            // OwnsRow for any group: known there, and taught by no other purchase
+            auto itr = player->GetSpellMap().find(ability.spell);
+            if (itr == player->GetSpellMap().end() || itr->second->State == PLAYERSPELL_REMOVED ||
+                !itr->second->IsInSpec(group) || !ShowsOwnership(ability, PurchasesTeaching(ability.spell)))
+                continue;
+
+            uint32 const key = PurchaseKey(ability);
+            if (std::find(keys.begin(), keys.end(), key) != keys.end())
+                continue;
+
+            keys.push_back(key);
+            spells.push_back(ability.spell);
+        }
+
+        return spells;
+    }
+
+    uint32 ClearActiveGroup(Player* player)
+    {
+        if (!InEconomy(player) || GetTable().empty())
+            return 0;
+
+        std::vector<uint32> const owned = OwnedPurchases(player);
+        RemovePurchases(player, owned);
+        SyncFree(player);
+        SyncLines(player);
+        return uint32(owned.size());
+    }
+
     uint32 LearnAllAvailable(Player* player, uint8 onlyClass)
     {
         if (!Hero::IsHero(player))

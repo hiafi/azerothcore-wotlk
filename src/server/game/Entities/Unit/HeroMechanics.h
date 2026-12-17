@@ -488,6 +488,13 @@ namespace Hero
     void ApplyFocus(Player* player);
     // The characters DB rows of a deleted character.
     void DeleteFocus(CharacterDatabaseTransaction trans, uint32 guidLow);
+    // Classless UI H5 (saved builds): the focus a talent group has stored, StatFocus::None when it never picked one (or
+    // for a stock class, or a group out of range).
+    StatFocus StoredFocus(Player const* player, uint8 group);
+    // H5: stores a talent group's focus as a saved build had it, StatFocus::None included (no pick: reads Strength),
+    // the row change appended to `trans` (the build swap's transaction). The active group's aura and stats follow at
+    // once. Heroes only; a group out of range is ignored.
+    void RestoreFocus(Player* player, uint8 group, StatFocus focus, CharacterDatabaseTransaction trans);
     // Server -> client "CABL\tFOCUS;<id>" (a LANG_ADDON whisper to self, as custom_hero_abilities.cpp sends). Heroes
     // with a client only.
     void SendFocus(Player* player);

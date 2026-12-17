@@ -678,11 +678,19 @@ void CharacterDatabaseConnection::DoPrepareStatements()
     PrepareStatement(CHAR_SEL_HERO_FOCUS, "SELECT c.power1, f.talentGroup, f.focus FROM characters c LEFT JOIN character_hero_focus f ON f.guid = c.guid WHERE c.guid = ?", CONNECTION_SYNCH);
     PrepareStatement(CHAR_REP_HERO_FOCUS, "REPLACE INTO character_hero_focus (guid, talentGroup, focus) VALUES (?, ?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_HERO_FOCUS, "DELETE FROM character_hero_focus WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_HERO_FOCUS_GROUP, "DELETE FROM character_hero_focus WHERE guid = ? AND talentGroup = ?", CONNECTION_ASYNC); // Custom: classless-ui H5
 
     // Custom: classless-ui H3, the Hero ability reset marker
     PrepareStatement(CHAR_SEL_HERO_ABILITY_RESET, "SELECT version FROM character_hero_ability_reset WHERE guid = ?", CONNECTION_SYNCH);
     PrepareStatement(CHAR_REP_HERO_ABILITY_RESET, "REPLACE INTO character_hero_ability_reset (guid, version) VALUES (?, ?)", CONNECTION_ASYNC);
     PrepareStatement(CHAR_DEL_HERO_ABILITY_RESET, "DELETE FROM character_hero_ability_reset WHERE guid = ?", CONNECTION_ASYNC);
+
+    // Custom: classless-ui H5, saved builds
+    PrepareStatement(CHAR_SEL_SAVED_BUILDS, "SELECT build, sortOrder, name, active, talents, purchases, actions, focus, glyphs, equipmentSet, enchants FROM character_saved_build WHERE guid = ?", CONNECTION_SYNCH);
+    PrepareStatement(CHAR_REP_SAVED_BUILD, "REPLACE INTO character_saved_build (guid, build, sortOrder, name, active, talents, purchases, actions, focus, glyphs, equipmentSet, enchants) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_SAVED_BUILD, "DELETE FROM character_saved_build WHERE guid = ? AND build = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_DEL_SAVED_BUILDS, "DELETE FROM character_saved_build WHERE guid = ?", CONNECTION_ASYNC);
+    PrepareStatement(CHAR_SEL_SAVED_BUILD_ACTIONS_SPEC, "SELECT button, action, type FROM character_action WHERE guid = ? AND spec = ? ORDER BY button", CONNECTION_SYNCH);
 }
 
 CharacterDatabaseConnection::CharacterDatabaseConnection(MySQLConnectionInfo& connInfo) : MySQLConnection(connInfo)

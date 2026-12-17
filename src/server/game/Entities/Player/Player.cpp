@@ -12710,6 +12710,10 @@ void Player::AddItemDurations(Item* item)
 
 void Player::AutoUnequipOffhandIfNeed(bool force /*= false*/)
 {
+    // Custom: classless-ui H5, skipped while a saved-build load relearns talents (Titan's Grip); it runs once after
+    if (m_deferOffhandCheck)
+        return;
+
     Item* offItem = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
     if (!offItem)
     {
@@ -15544,6 +15548,10 @@ void Player::ActivateSpec(uint8 spec)
         return;
 
     if (spec > GetSpecsCount())
+        return;
+
+    // Custom: classless-ui H5 (160B), the stock check above is off by one: group `spec` exists only below the count
+    if (spec >= GetSpecsCount())
         return;
 
     // xinef: interrupt currently casted spell just in case

@@ -304,6 +304,39 @@ namespace Hero
         trans->Append(stmt);
     }
 
+    StatFocus StoredFocus(Player const* player, uint8 group)
+    {
+        FocusState const* state = IsHero(player) ? FindFocusState(player) : nullptr;
+        return state && group < MAX_TALENT_SPECS ? state->Chosen[group] : StatFocus::None;
+    }
+
+    void RestoreFocus(Player* player, uint8 group, StatFocus focus, CharacterDatabaseTransaction trans)
+    {
+        if (!IsHero(player) || group >= MAX_TALENT_SPECS)
+            return;
+
+        GetFocusState(player).Chosen[group] = focus;
+
+        CharacterDatabasePreparedStatement* stmt = nullptr;
+        if (focus == StatFocus::None)
+        {
+            stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_HERO_FOCUS_GROUP);
+            stmt->SetData(0, player->GetGUID().GetCounter());
+            stmt->SetData(1, group);
+        }
+        else
+        {
+            stmt = CharacterDatabase.GetPreparedStatement(CHAR_REP_HERO_FOCUS);
+            stmt->SetData(0, player->GetGUID().GetCounter());
+            stmt->SetData(1, group);
+            stmt->SetData(2, FocusId(focus));
+        }
+
+        trans->Append(stmt);
+        if (group == player->GetActiveSpec())
+            ApplyFocus(player);
+    }
+
     void SendFocus(Player* player)
     {
         if (!IsHero(player))
