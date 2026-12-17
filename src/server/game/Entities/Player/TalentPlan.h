@@ -52,6 +52,8 @@ namespace TalentPlan
         UnlearnDepends      = 12,   // 211A: another held talent depends on it
         UnlearnThreshold    = 13,   // 211A: a bought talent ability would lose its tree threshold
         AbilityThreshold    = 14,   // 209A: a staged talent ability whose tree, plan included, is below its threshold
+        Stale               = 17,   // a plan with a removal relearns every kept talent; this one no longer fits today's
+                                    // data (row, prerequisite, rank, now a talent ability): reset the build instead
     };
 
     struct Talent
@@ -239,13 +241,20 @@ namespace TalentPlan
                     outcome.stagedAbilities.end());
         };
 
+        // A removal is applied as a reset and a relearn of every kept talent (custom_talent_ui.cpp), so then every
+        // kept talent must pass today's rules, not only the raised ones: a talent a data change broke would be lost.
+        bool const relearn = !outcome.removed.empty();
+
         // Each held talent keeps its row gate and its prerequisite. A rule the state already broke (a data change)
-        // refuses only a talent the plan raises, never a removal elsewhere.
+        // refuses only a talent the plan raises, or (with a removal) the whole plan as Stale.
         for (auto const& [id, rank] : outcome.ranks)
         {
             Talent const* talent = info(id);
             if (!talent)
-                return refuse(Code::Unknown, id);
+                return refuse(relearn ? Code::Stale : Code::Unknown, id);
+
+            if (relearn && (talent->ability || rank > talent->maxRank))
+                return refuse(Code::Stale, id);
 
             uint32 const gate = talent->row * state.rowGate;
             if (pointsAbove(outcome.ranks, talent->tab, talent->row) < gate)
@@ -255,6 +264,9 @@ namespace TalentPlan
 
                 if (pointsAbove(state.ranks, talent->tab, talent->row) >= gate)
                     return refuse(Code::UnlearnRowGate, removedIn(talent->tab, talent->row), id);
+
+                if (relearn)
+                    return refuse(Code::Stale, id);
             }
 
             if (!talent->dependsOn)
@@ -273,6 +285,9 @@ namespace TalentPlan
 
                 if (met(state.ranks, false))
                     return refuse(Code::UnlearnDepends, talent->dependsOn, id);
+
+                if (relearn)
+                    return refuse(Code::Stale, id);
             }
         }
 

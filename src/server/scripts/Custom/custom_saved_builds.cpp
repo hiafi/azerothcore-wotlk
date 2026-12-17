@@ -58,8 +58,8 @@
 // progress, 4 dead, 5 build limit, 6 unknown build, 7 bad name, 8 duplicate name, 9 already the build on, 10 cannot
 // delete the build on, 11 the cast could not start, 12 no such equipment set, 13 load interrupted, 14 disabled by
 // config, 15 cannot delete the last build, 16 on a flight path or flying (a ground mount is dismounted), 17 the build's
-// saved row is damaged, 18 only the build on can be reset (H6), 20 busy (writes 200 ms apart, one load at a time), 21
-// malformed.
+// saved row is damaged, 18 only the build on can be reset (H6), 19 a reset or a talent removal while casting (H6),
+// 20 busy (writes 200 ms apart, one load at a time), 21 malformed.
 //
 // Class Advancement UI H6 (.agents/plans/classless-ui/classless-ui.H6-POLISH.md): RESET (208A) clears what a load
 // clears (talents and Hero purchases, every point refunded, the enchant slots, the glyphs) and keeps the stat focus,
@@ -1077,6 +1077,10 @@ static void ResetLive(Player* player, Build& active)
         if (uint32 const spellId = GlyphSpell(player->GetGlyph(slot)))
             removedAuras.insert(spellId);
 
+    // As a load: summons a talent spell made (totems, controlled guardians) go; resetTalents dismisses the pet.
+    player->UnsummonAllTotems();
+    player->RemoveAllControlled();
+
     player->SetDeferOffhandCheck(true);
     RemoveLiveGlyphs(player);
     player->resetTalents(true);
@@ -1102,7 +1106,7 @@ static void ResetLive(Player* player, Build& active)
 static void HandleReset(Player* player, PlayerBuilds& state, uint32 id)
 {
     Build* active = ActiveMutable(state);
-    Code const code = active && active->id == id ? CustomSavedBuilds::CheckEdit(player) : Code::NotActive;
+    Code const code = active && active->id == id ? CustomSavedBuilds::CheckRespec(player) : Code::NotActive;
     if (code == Code::Ok)
         ResetLive(player, *active);
 
@@ -1226,6 +1230,15 @@ namespace CustomSavedBuilds
         edit.battlegroundRunning = BattlegroundRunning(player);
         edit.bossDead = InstanceBossDead(player);
         return SavedBuilds::CheckEdit(edit);
+    }
+
+    Code CheckRespec(Player const* player)
+    {
+        Code const code = CheckEdit(player);
+        if (code != Code::Ok)
+            return code;
+
+        return player->IsNonMeleeSpellCast(false, false, true) ? Code::Casting : Code::Ok;
     }
 
     Leftovers ApplyTalentChange(Player* player, std::vector<TalentRank> talents, std::vector<uint32> const& purchases,

@@ -46,8 +46,11 @@
 // talent), 12 another held talent depends on it (detail: that talent), 13 a bought talent ability would lose its tree
 // threshold (detail: the ability's talent), 14 a staged talent ability refused (detail: the CABL AR code, 15 = its
 // tree is short of the threshold even with the plan), 15 the removal cannot run now (detail: the CBLD code of an edit,
-// SavedBuilds::CheckEdit: combat, dead, a boss down, ...), 16 something refused while the plan ran and every change it
-// made was taken back (detail 0).
+// CustomSavedBuilds::CheckRespec: combat, dead, a boss down, casting, ...), 16 something refused while the plan ran
+// and every change it made was taken back (detail 0), 17 a plan with a removal where a kept talent no longer fits
+// today's data (row, prerequisite, rank, class tree, now a talent ability; the talent named): it would be lost in the
+// relearn, so the player resets the build instead, 18 the plan failed and the rollback could not restore everything
+// (detail: the talent points and purchases lost, logged as an error).
 //
 // Classless UI H6 (.agents/plans/classless-ui/classless-ui.H6-POLISH.md). On the Classless realm and for every Hero a
 // plan is judged whole before anything is applied (TalentPlan.h): talent abilities in the plan (209A: staged points
@@ -56,7 +59,8 @@
 // talent steps of a saved build load: with a removal, resetTalents and the plan's ranks learned back (stock removal
 // for every talent spell, multi-rank talents end one rank lower); then the staged abilities are bought. All or
 // nothing: anything refused on the way (a script veto the checks did not predict) restores the talents held before
-// and takes back the abilities this plan bought. Elsewhere (Classic stock classes) LEARN runs as before.
+// (only when they changed), takes back the abilities this plan bought and buys back what they replaced (147A).
+// Elsewhere (Classic stock classes) LEARN runs as before.
 //
 // classless-ui H3: OnPlayerCanLearnTalent refuses that talent point on every path (CTAL, the stock CMSG_LEARN_TALENT
 // and preview talents); bots (headless sessions) are exempt (125A). A DependsOn on a talent ability is met when the
@@ -132,8 +136,22 @@ namespace
         LEARN_RESULT_UNLEARN_OFF     = 10,
         LEARN_RESULT_ABILITY_REFUSED = 14,
         LEARN_RESULT_UNLEARN_STATE   = 15,
-        LEARN_RESULT_ROLLED_BACK     = 16
+        LEARN_RESULT_ROLLED_BACK     = 16,
+        LEARN_RESULT_STALE           = 17,  // a kept talent no longer fits today's data: reset the build instead
+        LEARN_RESULT_ROLLBACK_FAILED = 18   // detail: talent points and purchases that could not be restored
     };
+
+    // TalentPlan::Code values are sent as LR codes as they are.
+    static_assert(uint32(TalentPlan::Code::NoPoints) == LEARN_RESULT_NO_POINTS);
+    static_assert(uint32(TalentPlan::Code::RowGate) == LEARN_RESULT_ROW_GATE);
+    static_assert(uint32(TalentPlan::Code::DependsOn) == LEARN_RESULT_DEPENDS_ON);
+    static_assert(uint32(TalentPlan::Code::Unknown) == LEARN_RESULT_UNKNOWN);
+    static_assert(uint32(TalentPlan::Code::AlreadyKnown) == LEARN_RESULT_ALREADY_KNOWN);
+    static_assert(uint32(TalentPlan::Code::UnlearnRealm) == LEARN_RESULT_UNLEARN_OFF);
+    static_assert(uint32(TalentPlan::Code::UnlearnRowGate) == 11 && uint32(TalentPlan::Code::UnlearnDepends) == 12 &&
+        uint32(TalentPlan::Code::UnlearnThreshold) == 13);
+    static_assert(uint32(TalentPlan::Code::AbilityThreshold) == LEARN_RESULT_ABILITY_REFUSED);
+    static_assert(uint32(TalentPlan::Code::Stale) == LEARN_RESULT_STALE);
 
     // Client class tokens in the order CFG lists them for a Hero or with the GM toggle on.
     std::array<std::pair<uint8, char const*>, 10> constexpr ClassTokens =
@@ -560,6 +578,106 @@ namespace
         return { LEARN_RESULT_OK, 0 };
     }
 
+    // M1 (H6 review): a removal relearns every kept talent through LearnTalent. The checks TalentPlan cannot make on
+    // each of them: its class tree and its rank spell. The first talent that would not come back, else 0.
+    uint32 StaleTalent(Player* player, std::map<uint32, uint32> const& ranks)
+    {
+        for (auto const& [talentId, rank] : ranks)
+        {
+            TalentEntry const* talentInfo = sTalentStore.LookupEntry(talentId);
+            TalentTabEntry const* talentTabInfo = talentInfo ? sTalentTabStore.LookupEntry(talentInfo->TalentTab) :
+                nullptr;
+            if (!talentTabInfo || rank < 1 || rank > MAX_TALENT_RANK)
+                return talentId;
+
+            if ((player->getClassMask() & talentTabInfo->ClassMask) == 0 &&
+                !Hero::MayLearnTalentTab(player, talentTabInfo))
+                return talentId;
+
+            uint32 const spellId = talentInfo->RankID[rank - 1];
+            SpellInfo const* spellInfo = spellId ? sSpellMgr->GetSpellInfo(spellId) : nullptr;
+            if (!spellInfo || !SpellMgr::IsSpellValid(spellInfo))
+                return talentId;
+        }
+
+        return 0;
+    }
+
+    // All or nothing (209A) after an apply left something out, which validation should have ruled out: the talents
+    // held before come back (only when they changed), then the abilities this plan bought go (after the talents, so
+    // no held talent depends on them any more, 146A), then the purchases they replaced (147A) are bought back. If
+    // the talents cannot all come back, the more complete of the two talent states stays, it is logged as an error
+    // and the client is told what was lost (LR 18).
+    void RollBack(Player* player, TalentPlan::State const& state, TalentPlan::Outcome const& outcome,
+                  std::vector<uint32> const& purchasesBefore, SavedBuilds::Leftovers const& leftovers)
+    {
+        LOG_WARN("scripts.custom", "CTAL: {} plan refused while applying ({} talents, {} abilities left), rolling "
+            "back", player->GetGUID().ToString(), leftovers.talents.size(), leftovers.purchases.size());
+
+        bool keptPlan = false;
+        std::map<uint32, uint32> const applied = CollectActiveTalents(player);
+        if (applied != state.ranks)
+        {
+            SavedBuilds::Leftovers const lost = CustomSavedBuilds::ApplyTalentChange(player,
+                ToTalentRanks(state.ranks), {}, true);
+            if (!lost.talents.empty() &&
+                TalentPlan::Detail::Total(CollectActiveTalents(player)) < TalentPlan::Detail::Total(applied))
+            {
+                // The old state lost more than the failed plan: the plan's state, as applied, is the more complete.
+                CustomSavedBuilds::ApplyTalentChange(player, ToTalentRanks(applied), {}, true);
+                keptPlan = true;
+            }
+        }
+
+        bool abilitiesChanged = false;
+        if (!keptPlan)
+        {
+            for (uint32 talentId : outcome.stagedAbilities)
+                if (Hero::Abilities::KnowsTalentAbility(player, talentId))
+                {
+                    Hero::Abilities::UnlearnAbility(player, AbilitySpellOf(player, talentId));
+                    abilitiesChanged = true;
+                }
+        }
+
+        std::vector<uint32> const owned = Hero::Abilities::PurchaseSpells(player, player->GetActiveSpec());
+        uint32 lostPurchases = 0;
+        for (uint32 spell : purchasesBefore)
+        {
+            if (std::find(owned.begin(), owned.end(), spell) != owned.end())
+                continue;
+
+            if (Hero::Abilities::LearnAbility(player, spell) == Hero::Abilities::Result::Ok)
+                abilitiesChanged = true;
+            else
+                ++lostPurchases;
+        }
+
+        if (abilitiesChanged)
+            sScriptMgr->OnPlayerAfterSpecSlotChanged(player, player->GetActiveSpec());
+
+        uint32 const pointsBefore = TalentPlan::Detail::Total(state.ranks);
+        uint32 const pointsNow = TalentPlan::Detail::Total(CollectActiveTalents(player));
+        uint32 const lostPoints = keptPlan || pointsNow >= pointsBefore ? 0 : pointsBefore - pointsNow;
+
+        uint32 failed = leftovers.talents.empty() ? 0 : leftovers.talents.front().talent;
+        if (!failed && !leftovers.purchases.empty())
+            if (Hero::Abilities::Ability const* ability = Hero::Abilities::Find(leftovers.purchases.front()))
+                failed = ability->talent;
+
+        if (keptPlan || lostPoints || lostPurchases)
+        {
+            LOG_ERROR("scripts.custom", "CTAL: {} plan rollback incomplete: {} ({} talent points, {} purchases not "
+                "restored)", player->GetGUID().ToString(), keptPlan ? "the applied plan kept" : "the old state kept",
+                lostPoints, lostPurchases);
+            SendLearnResult(player, LEARN_RESULT_ROLLBACK_FAILED, failed, 0, lostPoints + lostPurchases);
+        }
+        else
+            SendLearnResult(player, LEARN_RESULT_ROLLED_BACK, failed, 0, 0);
+
+        FinishPlan(player);
+    }
+
     void ExecuteWholePlan(Player* player, std::vector<PlanEntry> const& plan)
     {
         if (auto const [code, talentId] = CheckEntries(player, plan); code != LEARN_RESULT_OK)
@@ -608,12 +726,20 @@ namespace
                 return;
         }
 
-        // A removal is a respec of the build on: the edit rules of a saved build (combat, dead, a boss down, ...).
+        // A removal is a respec of the build on: the edit rules of a saved build (combat, dead, a boss down, casting,
+        // ...), and every kept talent must come back through LearnTalent (M1).
         if (!outcome.removed.empty())
         {
-            if (SavedBuilds::Code const edit = CustomSavedBuilds::CheckEdit(player); edit != SavedBuilds::Code::Ok)
+            if (SavedBuilds::Code const edit = CustomSavedBuilds::CheckRespec(player); edit != SavedBuilds::Code::Ok)
             {
                 SendLearnResult(player, LEARN_RESULT_UNLEARN_STATE, outcome.removed.front(), 0, uint32(edit));
+                FinishPlan(player);
+                return;
+            }
+
+            if (uint32 const stale = StaleTalent(player, outcome.ranks))
+            {
+                SendLearnResult(player, LEARN_RESULT_STALE, stale, 0);
                 FinishPlan(player);
                 return;
             }
@@ -665,30 +791,13 @@ namespace
 
         // Apply: with a removal the talents are reset and learned back at the plan's ranks; then the abilities.
         bool const reset = !outcome.removed.empty();
+        std::vector<uint32> const purchasesBefore = Hero::Abilities::PurchaseSpells(player, player->GetActiveSpec());
         SavedBuilds::Leftovers const leftovers = CustomSavedBuilds::ApplyTalentChange(player,
             ToTalentRanks(outcome.ranks), purchases, reset);
 
         if (!leftovers.empty())
         {
-            // All or nothing: the talents held before come back (reset and learned back), then the abilities this
-            // plan bought go (after the talents, so no held talent depends on them any more, 146A), refunded.
-            LOG_WARN("scripts.custom", "CTAL: {} plan refused while applying ({} talents, {} abilities left), rolled "
-                "back", player->GetGUID().ToString(), leftovers.talents.size(), leftovers.purchases.size());
-            CustomSavedBuilds::ApplyTalentChange(player, ToTalentRanks(state.ranks), {}, true);
-            for (uint32 talentId : outcome.stagedAbilities)
-                if (Hero::Abilities::KnowsTalentAbility(player, talentId))
-                    Hero::Abilities::UnlearnAbility(player, AbilitySpellOf(player, talentId));
-
-            if (!outcome.stagedAbilities.empty())
-                sScriptMgr->OnPlayerAfterSpecSlotChanged(player, player->GetActiveSpec());
-
-            uint32 failed = leftovers.talents.empty() ? 0 : leftovers.talents.front().talent;
-            if (!failed && !leftovers.purchases.empty())
-                if (Hero::Abilities::Ability const* ability = Hero::Abilities::Find(leftovers.purchases.front()))
-                    failed = ability->talent;
-
-            SendLearnResult(player, LEARN_RESULT_ROLLED_BACK, failed, 0, 0);
-            FinishPlan(player);
+            RollBack(player, state, outcome, purchasesBefore, leftovers);
             return;
         }
 

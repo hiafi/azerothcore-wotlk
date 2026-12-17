@@ -148,7 +148,7 @@ TEST(TalentPlanTest, RemovalWithAnAdditionInTheSameRowsAllowed)
 
 TEST(TalentPlanTest, RemovalOfAPrerequisiteRefused)
 {
-    Outcome const outcome = Judge(MakeState({ { A, 2 }, { D, 1 }, { E, 1 } }, 0), { Remove(D, 0) });
+    Outcome const outcome = Judge(MakeState({ { A, 4 }, { D, 1 }, { E, 1 } }, 0), { Remove(D, 0) });
     EXPECT_EQ(outcome.code, Code::UnlearnDepends);
     EXPECT_EQ(outcome.talent, uint32(D));
     EXPECT_EQ(outcome.blocker, uint32(E));
@@ -232,13 +232,34 @@ TEST(TalentPlanTest, DependsOnABoughtOrStagedAbility)
     EXPECT_EQ(Evaluate(state, plan, lookup).code, Code::Ok);
 }
 
-TEST(TalentPlanTest, BrokenStateDoesNotBlockAnUnrelatedRemoval)
+TEST(TalentPlanTest, BrokenStateBlocksOnlyARemoval)
 {
-    // D sits in row 1 with nothing above it (a data change): removing G in another tree still works, raising D does
-    // not.
+    // D sits in row 1 with nothing above it (a data change). A plan with only additions elsewhere leaves D alone; a
+    // removal anywhere relearns every kept talent, D would be lost, so the plan is refused as Stale naming D.
     State state = MakeState({ { D, 1 }, { G, 2 } }, 3);
-    EXPECT_EQ(Judge(state, { Remove(G, 1) }).code, Code::Ok);
     EXPECT_EQ(Judge(state, { Add(A, 1) }).code, Code::Ok);
+    EXPECT_EQ(Judge(state, { Add(D, 1), Add(G, 3) }).code, Code::Ok);
+    Outcome const outcome = Judge(state, { Remove(G, 1) });
+    EXPECT_EQ(outcome.code, Code::Stale);
+    EXPECT_EQ(outcome.talent, uint32(D));
+}
+
+TEST(TalentPlanTest, StaleDependsOnBlocksARemoval)
+{
+    // E needs D, which is gone (a data change): only a removal elsewhere refuses.
+    State state = MakeState({ { A, 2 }, { E, 1 }, { G, 2 } }, 3);
+    EXPECT_EQ(Judge(state, { Add(G, 3) }).code, Code::Ok);
+    EXPECT_EQ(Judge(state, { Remove(G, 1) }).code, Code::Stale);
+}
+
+TEST(TalentPlanTest, StaleRankOrAbilityBlocksARemoval)
+{
+    // A rank above today's count, or a held rank on a talent that became a talent ability.
+    EXPECT_EQ(Judge(MakeState({ { B, 4 }, { G, 2 } }, 3), { Remove(G, 1) }).code, Code::Stale);
+    EXPECT_EQ(Judge(MakeState({ { A, 5 }, { D, 1 }, { F, 1 }, { G, 2 } }, 3), { Remove(G, 1) }).code, Code::Stale);
+    EXPECT_EQ(Judge(MakeState({ { B, 4 }, { G, 2 } }, 3), { Add(G, 3) }).code, Code::Ok);
+    // An unknown held talent (removed from the data) refuses a removal too.
+    EXPECT_EQ(Judge(MakeState({ { 99, 1 }, { G, 2 } }, 3), { Remove(G, 1) }).code, Code::Stale);
 }
 
 TEST(TalentPlanTest, NetPointsOfAddAndRemove)

@@ -35,6 +35,10 @@ namespace CustomSavedBuilds
     // sweeps of a load (with `reset`), the free talent points and, after a reset or a purchase, the post-swap refreshes
     // (OnPlayerAfterSpecSlotChanged, the CABL state too). Returns what could not be learned or bought; nothing is
     // undone here.
+    // A respec of the build on (a Reset, a talent removal): the edit rules (CheckEdit, custom_mystic_enchants.h), and
+    // not while a spell is being cast (the cast would finish with a spell the respec took away).
+    SavedBuilds::Code CheckRespec(Player const* player);
+
     SavedBuilds::Leftovers ApplyTalentChange(Player* player, std::vector<SavedBuilds::TalentRank> talents,
                                              std::vector<uint32> const& purchases, bool reset);
 }
