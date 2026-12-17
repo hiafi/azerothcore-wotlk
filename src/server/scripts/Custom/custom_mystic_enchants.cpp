@@ -405,7 +405,9 @@ public:
 
     void OnPlayerLogout(Player* player) override
     {
-        Libraries.erase(player->GetSession()->GetAccountId());
+        // A headless alt on the same account (a bot) leaving keeps the player's cache (H4 review LOW-3).
+        if (IsPlayerWithClient(player))
+            Libraries.erase(player->GetSession()->GetAccountId());
         LastWrite.erase(player->GetGUID());
     }
 

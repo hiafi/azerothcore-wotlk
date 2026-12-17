@@ -5006,7 +5006,8 @@ Custom.SavedBuilds.Enable = 1
 #                     realm) the messages get no answer (still swallowed, never shown in chat), the
 #                     scroll cannot be used, no enchant aura is applied and the GM commands (.mystic)
 #                     refuse. Bots and other headless sessions never get enchants (a GM's .mystic force
-#                     is the test path). Read at startup and .reload config. Implemented by
+#                     is the test path). Read at startup and .reload config; turning it to 0 with
+#                     .reload config takes the auras off characters at their next login. Implemented by
 #                     src/server/scripts/Custom/custom_mystic_enchants.cpp.
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
