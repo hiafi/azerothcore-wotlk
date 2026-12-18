@@ -18,4 +18,4 @@ INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Lan
 (13596, 0, 0, '%s tastes the water and turns toward you.', 41, 0, 100, 0, 0, 0, 0, 0, 'Rotgrip (Maraudon build D6)'),
 (13596, 1, 0, '%s turns on the bloodiest.', 41, 0, 100, 0, 0, 0, 0, 0, 'Rotgrip (Maraudon build D6)'),
 (13596, 2, 0, '%s smells the dying. Heal them!', 41, 0, 100, 0, 0, 0, 0, 0, 'Rotgrip (Maraudon build D6)'),
-(13596, 3, 0, '%s''s blood is calling more of them.', 41, 0, 100, 0, 0, 0, 0, 0, 'Rotgrip (Maraudon build D6)');
+(13596, 3, 0, '%s calls more of them to the blood.', 41, 0, 100, 0, 0, 0, 0, 0, 'Rotgrip (Maraudon build D6)');

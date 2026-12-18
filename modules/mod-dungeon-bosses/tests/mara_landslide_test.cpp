@@ -282,6 +282,14 @@ namespace
         CHECK(Has(text, "MaraudonTest::RegisterBoss(kKey, TestCommands())"));
         CHECK(Has(text, "BossAI(creature, SLOT_LANDSLIDE), _arena(ArenaFor(SLOT_LANDSLIDE), LeashOptions(kKey))"));
         CHECK(Has(text, "options.bossStateId = SLOT_LANDSLIDE;"));
+        // R-1-B n2: Knock Away only once the Avalanche bar started (a refused bar knocks nobody).
+        {
+            std::size_t const start = text.find("bool StartAvalanche(char const* why)");
+            std::size_t const bar = text.find("_bars.Start(me, me, kAvalancheBar)", start);
+            std::size_t const knock = text.find("KnockAway(\"slide\");", start);
+            CHECK(start != std::string::npos && bar != std::string::npos && knock != std::string::npos);
+            CHECK(bar < knock);
+        }
         CHECK(Has(text, "OnBossPull(me, kKey"));
         CHECK(Has(text, "void AddSC_boss_landslide_rework()"));
 

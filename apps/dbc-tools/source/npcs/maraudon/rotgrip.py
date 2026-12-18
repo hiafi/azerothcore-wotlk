@@ -8,7 +8,7 @@ RotgripLogic.h names the same ids at the same offsets (lib/test_mara_rotgrip.py 
   immunity 1972, INSTANCE_BIND with both assist flags, detection 12): warrior 48 base 2,062 x 121.242 = 250,001; the
   stock DamageModifier, level, rank and faction stay. One creature_template_columns call per entry (never declare it
   twice): D6 adds nothing to the row. D6's rev drops his two stock SmartAI rows (rule 135).
-- 302070 Blood Slick: a slick's look (KIT_HELPER, flat: the Dire Maul blood pool CDI 90980, scale = radius / 3.3 set by
+- 302070 Blood Slick: a slick's look (KIT_HELPER, flat: the Dire Maul blood pool CDI 90980, scale = radius / 4.5 set by
   the script). No heroic template (scenery nobody targets).
 - 302071 Young Rotjaw: heroic only (summoned only on heroic: no difficulty entry), level 60, 5,000 health (warrior 60
   base 3,052 x 1.6383; the script sets it too), the stock crocolisk look CDI 2996, npc_young_rotjaw (it hunts by blood
@@ -133,7 +133,7 @@ TEXTS = [
     boss_emote(0, '%s tastes the water and turns toward you.'),
     boss_emote(1, '%s turns on the bloodiest.'),
     boss_emote(2, '%s smells the dying. Heal them!'),
-    boss_emote(3, "%s's blood is calling more of them."),
+    boss_emote(3, '%s calls more of them to the blood.'),
 ]
 
 

@@ -153,7 +153,7 @@ namespace
         CHECK(!TouchesSlick(10.f, 0.f, 4.167f, slicks));
         CHECK(TouchesSlick(17.f, 0.f, 0.f, slicks) && !TouchesSlick(10.f, 10.f, 1.f, {}));
         CHECK(NextBloodFrenzy(0) == 1 && NextBloodFrenzy(254) == 255 && NextBloodFrenzy(255) == 255);
-        CHECK(Near(PoolScale(3.3f), 1.0) && Near(PoolScale(4.f), 4.0 / 3.3));
+        CHECK(Near(PoolScale(4.5f), 1.0) && Near(PoolScale(4.f), 4.0 / 4.5));
     }
 
     void TestFatalBite()

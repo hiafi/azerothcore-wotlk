@@ -1311,31 +1311,62 @@ private:
                 Tune::kCrustSplashYd, Ms(Tune::kCrustBurstWarnMs));
             if (ref.IsValid())
             {
+                // The crust stays on through the splash's resolve (its NotCrusted filter reads the aura then), and the
+                // self hit and the aura removal run from its OnResolve, after the splash's filter (R-1-B M1).
+                ObjectGuid const who = _crusted;
                 ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_NORMAL).Spell(SPELL_CRUST_HIT).Weakened()
                     .Eligible(NotCrusted()).Within(Bounds()).Tag(TAG_CRUST_BURST);
+                ref.OnResolve(OnTheradras([who](boss_princess_theradras_rework& ai,
+                    BossMechanics::ResolveResult const& /*result*/)
+                {
+                    if (ai._crusted == who)
+                    {
+                        ai._crustBurst = {};    // resolving now: nothing to cancel
+                        ai.CrustBurst("splash");
+                    }
+                }));
                 _crustBurst = ref.Handle();
                 Track(_crustBurst, Tune::kCrustBurstWarnMs);
             }
+            else
+                Note("crust-splash-refused", "the registry refused the splash (the boss clock bursts alone)");
         }
-        if (_fightMs >= _crustBurstAt)
+        if (CrustBurstsOnClock(bool(_crustBurst), _fightMs, _crustBurstAt))
         {
-            DungeonKit::RegistryHitSpec spec;
-            spec.pct = _numbers.crustSelfPct;
-            spec.tankPct = _numbers.crustSelfPct;
-            spec.school = SPELL_SCHOOL_NORMAL;
-            spec.spellId = SPELL_CRUST_HIT;
-            spec.weakened = false;      // Weakened is the splash's (S:1709)
-            spec.tag = TAG_CRUST_BURST;
-            GuidSet targets;
-            targets.insert(_crusted);
-            DungeonKit::RegistryHit(me, targets, spec);
-            ++_crustsBurst;
-            Note("crust-burst", Acore::StringFormat("who={} self={:.0f}% splash={:.0f}%", target->GetName(),
-                _numbers.crustSelfPct, _numbers.crustSplashPct));
-            _crustBurst = {};       // the splash resolves on its own clock now
-            target->RemoveAurasDueToSpell(SPELL_STONE_CRUST);
-            ClearCrust();
+            if (_crustBurst)
+            {
+                Mechanic::Cancel(me, _crustBurst);  // never resolve it after the aura is gone
+                _crustBurst = {};
+                Note("crust-splash-late", "the splash did not resolve in time (canceled)");
+            }
+            CrustBurst("clock");
         }
+    }
+
+    // The self hit: 80% to the crusted player, no Weakened (the splash's, S:1709); then the crust comes off.
+    void CrustBurst(char const* why)
+    {
+        Player* target = ObjectAccessor::GetPlayer(*me, _crusted);
+        if (!CountsAsPlayer(target))
+        {
+            ClearCrust();
+            return;
+        }
+        DungeonKit::RegistryHitSpec spec;
+        spec.pct = _numbers.crustSelfPct;
+        spec.tankPct = _numbers.crustSelfPct;
+        spec.school = SPELL_SCHOOL_NORMAL;
+        spec.spellId = SPELL_CRUST_HIT;
+        spec.weakened = false;      // Weakened is the splash's (S:1709)
+        spec.tag = TAG_CRUST_BURST;
+        GuidSet targets;
+        targets.insert(_crusted);
+        DungeonKit::RegistryHit(me, targets, spec);
+        ++_crustsBurst;
+        Note("crust-burst", Acore::StringFormat("why={} who={} self={:.0f}% splash={:.0f}%", why, target->GetName(),
+            _numbers.crustSelfPct, _numbers.crustSplashPct));
+        target->RemoveAurasDueToSpell(SPELL_STONE_CRUST);
+        ClearCrust();
     }
 
     void FreeCrust(char const* why)

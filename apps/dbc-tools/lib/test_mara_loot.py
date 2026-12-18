@@ -94,6 +94,15 @@ STOCK_ELSEWHERE: dict[tuple[int, int], int] = {}
 QUEST_DROPS = {17684, 17702, 17703}
 KEPT_REFERENCES = {1000246}
 
+# The five Khans' live group 1 (SELECT 2026-12-17): reference rows into upstream Outland pools only, cut by F-1d.
+KHAN_TBC_REFERENCES = {
+    13738: (24025, 24036, 24043, 24044, 24045),
+    13739: (24036, 24041, 24042, 24043, 24044, 24045, 24082),
+    13740: (24036, 24037, 24039, 24040, 24041, 24043),
+    13741: (24036, 24037, 24039, 24041),
+    13742: (24036, 24037, 24038, 24039, 24040, 24041, 24042, 24043),
+}
+
 LIST_GROUP = 1
 HARD_MODE_GROUP = 2
 PICKS = 2
@@ -216,7 +225,10 @@ class LootDeclarationTest(unittest.TestCase):
         for decl in self.decls:
             if not decl.pool_removal:  # the pool removal has no group (0): it deletes a reference Entry
                 self.assertNotIn(decl.group, (0, 5), decl.where)
-        self.assertEqual([d for d in self.decls if d.removal or d.row_removal], [])
+        self.assertEqual([d for d in self.decls if d.row_removal], [])
+        # The only group removals are the five Khans' group 1 (their upstream Outland pools, R-1-LOOT M1).
+        self.assertEqual(sorted((d.lootid, d.group) for d in self.decls if d.removal),
+                         [(khan, LIST_GROUP) for khan in sorted(KHAN_TBC_REFERENCES)])
         self.assertFalse(KEPT_REFERENCES & {d.reference for d in self.decls if d.reference})
         self.assertFalse(KEPT_REFERENCES & {r for d in self.decls for r in d.replaces_references})
 
@@ -238,7 +250,7 @@ class LootDeclarationTest(unittest.TestCase):
             for key in decl.items:
                 self.assertTrue(key.startswith("mara_"), key)
         tiers = ("normal", "heroic", "heroic_hm")
-        self.assertFalse([d for d in self.decls if not d.pool_removal and d.tier not in tiers])
+        self.assertFalse([d for d in self.decls if not (d.pool_removal or d.removal) and d.tier not in tiers])
         # tokens ride heroic lootids only: Maraudon has no set, so there is none anywhere
         self.assertEqual([k for d in self.decls for k in d.items if "token" in k], [])
 
@@ -313,24 +325,36 @@ class LootDeclarationTest(unittest.TestCase):
     # --- the only lootids that are declared -------------------------------------------------------------------------
 
     def test_only_the_nine_bodies_and_their_heroic_lootids_are_named(self):
-        named = {d.lootid for d in self.decls if d.lootid}
+        named = {d.lootid for d in self.decls if d.lootid and not d.removal}
         want = set(BOSSES) | {self.heroic_id[b] for b in BOSSES}
         self.assertEqual(named, want)
 
-    def test_the_quest_drops_and_the_khans_are_not_declared(self):
+    def test_the_quest_drops_and_the_khans_gems_are_not_declared(self):
         """The Theradric Crystal Carving (every boss, 80% quest required), the Celebrian Rod (Noxxion) and Diamond
         (Vyletongue) stay as they are on their normal lootids (HANDOFF 2.6): no declaration lists, adds or cuts one
-        (the heroic copy derives them). The five Khans (13738-13742) and the spirits (12239-12243) carry the hard mode
-        trigger's gems and are never touched."""
+        (the heroic copy derives them). The five Khans (13738-13742) carry the hard mode trigger's gems in group 0:
+        only their group 1 (the upstream Outland pools, R-1-LOOT M1) is cut, by a removal that lists nothing, and
+        the spirits (12239-12243) are never touched."""
         for decl in self.decls:
             self.assertFalse(set(decl.rows) & QUEST_DROPS, decl.where)
             self.assertFalse(set(decl.replaces_items) & QUEST_DROPS, decl.where)
             if decl.chance is not None:
                 self.assertNotIn(decl.item_entry, QUEST_DROPS)
-        khans = {13738, 13739, 13740, 13741, 13742, 12239, 12240, 12241, 12242, 12243}
-        self.assertFalse(khans & {d.lootid for d in self.decls})
-        for entry in khans & set(self.heroic_id):
+        khans = {13738, 13739, 13740, 13741, 13742}
+        spirits = {12239, 12240, 12241, 12242, 12243}
+        self.assertFalse(spirits & {d.lootid for d in self.decls})
+        for decl in self.decls:
+            if decl.lootid in khans:
+                self.assertTrue(decl.removal, decl.where)
+                self.assertEqual(decl.group, LIST_GROUP, decl.where)    # never group 0 (the gem, the Carving)
+                self.assertEqual(decl.replaces_items, (), decl.where)
+                self.assertEqual(set(decl.replaces_references), set(KHAN_TBC_REFERENCES[decl.lootid]), decl.where)
+                self.assertFalse(KEPT_REFERENCES & set(decl.replaces_references))
+        self.assertEqual({d.lootid for d in self.decls if d.lootid in khans}, khans)
+        for entry in (khans | spirits) & set(self.heroic_id):
             self.assertNotIn(self.heroic_id[entry], {d.lootid for d in self.decls})
+        # Every cut pool is an upstream Outland one (24000-24100), never a Maraudon item or pool.
+        self.assertTrue(all(24000 <= r <= 24100 for refs in KHAN_TBC_REFERENCES.values() for r in refs))
 
     def test_no_loot_chance_row_and_no_kit_unit_carries_loot(self):
         self.assertEqual(self.chance_rows, [])

@@ -100,7 +100,7 @@ namespace Theradras
     inline constexpr std::uint32_t kVisualField = 94187;        // SV, the SandVortex State on her (never 6259)
     inline constexpr std::uint32_t kVisualGaze = 94190;         // SV, the gaze ring (never SV 247: Sunken Temple's)
     inline constexpr std::uint32_t kVisualDevil = 94188;        // SV, CycloneEarth State on the devil
-    inline constexpr std::uint32_t kVisualCrust = 94189;        // SV, EN 4118 on the crusted player
+    inline constexpr std::uint32_t kVisualCrust = 94189;        // SV, GrizzlyHills_Boulder01 State at 0.8 (crusted)
     inline constexpr std::uint32_t kVisualStoneskin = 90956;    // SV, the shipped gray tint (never 366)
     inline constexpr std::uint32_t kVisualChains = 90704;       // SV, the shipped white beam (never 11917)
     inline constexpr std::uint32_t kVisualGrief = 90554;        // SV, the shipped red State (never 11142)
@@ -235,6 +235,7 @@ namespace Theradras
         inline constexpr std::uint32_t kCrustEveryMs = 20000;
         inline constexpr std::uint32_t kCrustMs = 15000;
         inline constexpr std::uint32_t kCrustBurstWarnMs = 2000;    // the burst circle shows 2 s before (rule 7)
+        inline constexpr std::uint32_t kCrustBurstGraceMs = 1000;   // the boss clock's fallback (CrustBurstsOnClock)
         inline constexpr float kCrustMarkYd = 3.f;
         inline constexpr float kCrustSplashYd = 10.f;
         inline constexpr float kDevilYd = 5.f;
@@ -490,6 +491,19 @@ namespace Theradras
                 break;
         }
         return std::uint32_t(std::min<std::uint64_t>(end - gazeEndMs, maxDelayMs));
+    }
+
+    // Stone Crust's burst order (R-1-B M1). Engine order: Map::Update runs the creature AI (UpdateNonPlayerObjects)
+    // before sScriptMgr->OnMapUpdate, which runs BM's Registry::Tick, and the splash reads its eligibility (the crust
+    // aura excluded) at resolve time. So the crust stays on until the splash resolves: the splash's OnResolve does the
+    // self hit and takes the aura off. The boss clock bursts only as a fallback: no splash pending (refused or
+    // dropped) once burstAt is reached, or one still pending kCrustBurstGraceMs past it (then it is canceled first).
+    constexpr bool CrustBurstsOnClock(bool splashPending, std::uint64_t nowMs, std::uint64_t burstAtMs,
+        std::uint32_t graceMs = Tune::kCrustBurstGraceMs)
+    {
+        if (!burstAtMs || nowMs < burstAtMs)
+            return false;
+        return !splashPending || nowMs >= burstAtMs + graceMs;
     }
 
     // The next beat: the old due plus the period, never sooner than half a period from now.

@@ -614,15 +614,16 @@ private:
     {
         uint32 const slide = _slide + 1;
         SlideAxes const axes = AxesOf(slide, _heroic);
-        bool const knock = KnockThisSlide(slide, _heroic);
-        if (knock)
-            KnockAway("slide");
         if (_bars.Start(me, me, kAvalancheBar) != DungeonKit::BarStart::Started)
         {
             Log("avalanche-refused", Acore::StringFormat("why={} slide={}", why, slide));
             return false;
         }
         _slide = slide;
+        // Knock Away once the bar is up (a refused bar knocks nobody, R-1-B n2); triggered, so the bar stays.
+        bool const knock = KnockThisSlide(slide, _heroic);
+        if (knock)
+            KnockAway("slide");
         me->SetFacingTo(0.f);       // the north wall
         Talk(EMOTE_AVALANCHE);
 

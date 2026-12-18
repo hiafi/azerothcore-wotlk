@@ -363,6 +363,108 @@ namespace
         CHECK(heroic.size() == 3 && heroic[2] <= 75000);
     }
 
+    // Stone Crust's burst order (R-1-B M1): one map tick runs the boss AI, then BM's Registry::Tick (Map::Update:
+    // UpdateNonPlayerObjects before OnMapUpdate). The splash registers at the warn time (resolveAt = that GameTime +
+    // 2 s) and reads the crust aura at its resolve. Model both rules over many tick lengths and phases: the old one
+    // (the boss clock bursts and removes the aura at burstAt) lets the crusted player into the splash; the new one
+    // (the self hit and removal in the splash's OnResolve, the clock only a fallback) never does, and bursts once.
+    struct CrustRun
+    {
+        bool crustedInSplash = false;
+        std::uint32_t selfHits = 0;
+        bool splashResolved = false;
+    };
+
+    CrustRun SimulateCrust(bool newRule, std::uint64_t diff, std::uint64_t phase, bool splashRefused = false)
+    {
+        CrustRun run;
+        std::uint64_t const start = 1000 + phase;   // the crust lands on this boss clock reading
+        std::uint64_t const warnAt = start + Tune::kCrustMs - Tune::kCrustBurstWarnMs;
+        std::uint64_t const burstAt = start + Tune::kCrustMs;
+        bool aura = true, crust = true, splashPending = false;
+        std::uint64_t resolveAt = 0, warn = warnAt;
+        for (std::uint64_t now = start; now <= burstAt + 5000 && crust; now += diff)
+        {
+            // AI first.
+            if (warn && now >= warn)
+            {
+                warn = 0;
+                if (!splashRefused)
+                {
+                    splashPending = true;
+                    resolveAt = now + Tune::kCrustBurstWarnMs;
+                }
+            }
+            bool const clock = newRule ? CrustBurstsOnClock(splashPending, now, burstAt) : now >= burstAt;
+            if (clock)
+            {
+                if (newRule)
+                    splashPending = false;  // canceled before the self hit
+                ++run.selfHits;
+                aura = false;
+                crust = false;
+            }
+            // Then the registry (a splash left pending under the old rule still resolves on its own clock).
+            if (splashPending && now >= resolveAt)
+            {
+                splashPending = false;
+                run.splashResolved = true;
+                run.crustedInSplash = !aura;
+                if (newRule && crust)
+                {
+                    ++run.selfHits;     // OnResolve, after the filter
+                    aura = false;
+                    crust = false;
+                }
+            }
+        }
+        // The old rule leaves the splash pending past the loop's end when the crust ended first.
+        if (!newRule && splashPending)
+        {
+            run.splashResolved = true;
+            run.crustedInSplash = !aura;
+        }
+        return run;
+    }
+
+    void TestCrustOrder()
+    {
+        CHECK(!CrustBurstsOnClock(false, 100, 0));
+        CHECK(!CrustBurstsOnClock(false, 99, 100) && CrustBurstsOnClock(false, 100, 100));
+        CHECK(!CrustBurstsOnClock(true, 100, 100));
+        CHECK(!CrustBurstsOnClock(true, 100 + Tune::kCrustBurstGraceMs - 1, 100));
+        CHECK(CrustBurstsOnClock(true, 100 + Tune::kCrustBurstGraceMs, 100));
+        CHECK(Tune::kCrustBurstGraceMs > 0 && Tune::kCrustBurstGraceMs < Tune::kCrustBurstWarnMs);
+
+        bool oldLeaks = false;
+        for (std::uint64_t diff : { 1u, 17u, 33u, 50u, 100u, 150u, 200u, 333u, 400u })
+            for (std::uint64_t phase = 0; phase < diff; phase += std::max<std::uint64_t>(1, diff / 7))
+            {
+                CrustRun const fixed = SimulateCrust(true, diff, phase);
+                CHECK(fixed.splashResolved);
+                CHECK(!fixed.crustedInSplash);
+                CHECK(fixed.selfHits == 1);
+                CrustRun const old = SimulateCrust(false, diff, phase);
+                if (old.crustedInSplash)
+                    oldLeaks = true;
+                CrustRun const refused = SimulateCrust(true, diff, phase, true);
+                CHECK(!refused.splashResolved && refused.selfHits == 1);
+            }
+        CHECK(oldLeaks);    // the model reproduces the bug under the old rule
+
+        // The source: the splash's OnResolve bursts; the clock bursts only through CrustBurstsOnClock and cancels a
+        // pending splash first; the self hit removes the aura after the hit.
+        std::string const text = ReadFile(SourceDir() / "boss_princess_theradras_rework.cpp");
+        std::string const update = Body(text, "    void UpdateCrust()");
+        CHECK(Has(update, "ai.CrustBurst(\"splash\");"));
+        CHECK(Has(update, "if (CrustBurstsOnClock(bool(_crustBurst), _fightMs, _crustBurstAt))"));
+        CHECK(update.find("Mechanic::Cancel(me, _crustBurst);") < update.find("CrustBurst(\"clock\");"));
+        CHECK(!Has(update, "RemoveAurasDueToSpell(SPELL_STONE_CRUST)"));
+        std::string const burst = Body(text, "    void CrustBurst(char const* why)");
+        CHECK(burst.find("DungeonKit::RegistryHit(me, targets, spec);") <
+            burst.find("target->RemoveAurasDueToSpell(SPELL_STONE_CRUST);"));
+    }
+
     void TestSource()
     {
         std::string const text = ReadFile(SourceDir() / "boss_princess_theradras_rework.cpp");
@@ -467,6 +569,7 @@ int main()
     TestGazeHold();
     TestThrow();
     TestTimelines();
+    TestCrustOrder();
     TestSource();
     return Report("mara_theradras_test");
 }

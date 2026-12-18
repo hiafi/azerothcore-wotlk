@@ -931,8 +931,13 @@ struct npc_mara_khan_ghost_rework : public ScriptedAI
     explicit npc_mara_khan_ghost_rework(Creature* creature) : ScriptedAI(creature),
         _ghostEntry(creature->GetEntry()) { }
 
+    // Also the respawn's (CreatureAI::JustRespawned calls Reset): Creature::Respawn puts the ghost entry back
+    // (UpdateEntry(m_originalEntry)) but keeps this AI object, so a Khan killed earlier comes back a ghost again
+    // (R-1-B m1). An evading Khan keeps its Khan entry and stays manifested.
     void Reset() override
     {
+        if (me->GetEntry() == _ghostEntry)
+            _manifested = false;
         if (!_manifested)
             me->SetReactState(REACT_PASSIVE);
     }

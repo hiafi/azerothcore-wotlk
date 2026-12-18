@@ -255,6 +255,17 @@ namespace
         // Rule 138: the ghosts refuse bots (the amulet and the manifest).
         CHECK(Has(hard, "IsBotPlayer(player)"));
         CHECK(Has(hard, "GhostKhanEntry(_ghostEntry)"));
+        // R-1-B m1: a respawned ghost (JustRespawned calls Reset; Respawn keeps the AI) is a ghost again.
+        {
+            std::size_t const ghost = hard.find("struct npc_mara_khan_ghost_rework");
+            std::size_t const reset = hard.find("void Reset() override", ghost);
+            std::size_t const clear = hard.find("if (me->GetEntry() == _ghostEntry)\n            _manifested = false;",
+                reset);
+            std::size_t const passive = hard.find("me->SetReactState(REACT_PASSIVE);", reset);
+            CHECK(ghost != std::string::npos && reset != std::string::npos);
+            CHECK(clear != std::string::npos && passive != std::string::npos && clear < passive);
+            CHECK(clear < hard.find("void sGossipHello", reset));
+        }
         // The instance owns the flag, the loot bit and the amulet (rules 98, 127; section 7 #15 A).
         CHECK(!Has(hard, "SetData(DATA_HARD_MODE") && !Has(hard, "SetGuidData(DATA_HARD_MODE"));
         CHECK(!Has(hard, "DestroyItemCount(") && !Has(hard, "SetHardModeLoot"));
