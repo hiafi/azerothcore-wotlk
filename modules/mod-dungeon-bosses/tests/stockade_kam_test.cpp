@@ -3,13 +3,14 @@
 // Singed schedule, the keg blast and burning floor sets, the bomb count, the shield's front half, the beat clocks, the
 // park, the spell slice, the Slam against the bombs (R-1-B M-1, m-1, m-2: the rules, the two cadences, and the
 // boss file's pins), the burning trail's strip against the stamp claim (CLEAR1 DIAG Q4), and the stamp's grace against
-// a bomb relight (RF-CF m-5). Handoff section 5 `stockade_kam_test`.
+// a bomb relight (RF-CF m-5), and the fuse rope (PT1). Handoff section 5 `stockade_kam_test`.
 #include "../src/Stockade/KamLogic.h"
 #include "check.h"
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <span>
 #include <sstream>
 #include <string>
 
@@ -43,7 +44,7 @@ namespace
     {
         CHECK(kSpellSlice.first == 216750 && kSpellSlice.last == 216809);
         CHECK(SPELL_LIGHT_THE_TRAIL == 216750);
-        CHECK(SPELL_SHIELD_SLAM_STUN == 216750 + kSpellCount - 1);
+        CHECK(SPELL_FUSE_ROPE == 216769 && SPELL_FUSE_ROPE == 216750 + kSpellCount - 1);     // PT1
         CHECK(kSpellSlice.Contains(SPELL_LIGHT_THE_TRAIL + kSpellCount - 1));
         CHECK(!kSpellSlice.Contains(SPELL_DEFENSIVE_STANCE_STOCK));
         // The tags: the drill's four, Kam's own nine, all distinct.
@@ -395,6 +396,67 @@ namespace
         CHECK(lines == 1);
     }
 
+    // PT1 (user 2026-12-18): the fuse is a rope (a Chain Anchor at every trail point holding the State chain from the
+    // one before it), burned segment by segment behind the spark and back on a stamp; the strip stays the bots' shape
+    // but no longer draws.
+    void TestRope()
+    {
+        CHECK(RopeSegmentsMask(0) == 0 && RopeSegmentsMask(1) == 0);
+        CHECK(RopeSegmentsMask(2) == 0x1 && RopeSegmentsMask(3) == 0x3);
+        for (std::size_t i = 0; i < kKegCount; ++i)
+            CHECK(RopeSegmentsMask(kTrails[i].Points().size()) == (i == 1 ? 0x3 : 0x1));
+
+        // Trail 2 (two segments: 14.04 + 8.77 yd) lit at its start in 8 s: the first segment burns as the spark passes
+        // the bend (about 4.92 s), the second as it reaches the keg.
+        std::span<Vec2 const> const two = kTrails[1].Points();
+        float const whole = DungeonKit::TrailLength(two);
+        float const first = Distance(two[0], two[1]);
+        std::uint32_t const bendMs = std::uint32_t(first / whole * float(Tune::kSparkMs));
+        CHECK(BurnedSegments(two, 0.f, Tune::kSparkMs, 0) == 0);
+        CHECK(BurnedSegments(two, 0.f, Tune::kSparkMs, bendMs - 100) == 0);
+        CHECK(BurnedSegments(two, 0.f, Tune::kSparkMs, bendMs + 100) == 0x1);
+        CHECK(BurnedSegments(two, 0.f, Tune::kSparkMs, Tune::kSparkMs - 100) == 0x1);
+        CHECK(BurnedSegments(two, 0.f, Tune::kSparkMs, Tune::kSparkMs) == 0x3);
+        // A heroic round's faster spark burns sooner.
+        CHECK(BurnedSegments(two, 0.f, SparkMs(true, 2), SparkMs(true, 2)) == 0x3);
+        // A bomb lit past the bend: the first segment never burns.
+        float const past = first + 2.f;
+        CHECK(BurnedSegments(two, past, Tune::kSparkMs, 60000) == 0x2);
+        // A bomb next to the keg: the spark lies still (rule 24) before it runs, so nothing burns at once.
+        float const nearKeg = whole - 0.5f;
+        std::uint32_t const run = SparkRunMs(whole, 0.5f, Tune::kSparkMs);
+        CHECK(SparkWaitMs(run) > 0);
+        CHECK(BurnedSegments(two, nearKeg, Tune::kSparkMs, SparkWaitMs(run) / 2) == 0);
+        CHECK(BurnedSegments(two, nearKeg, Tune::kSparkMs, SparkWaitMs(run) + run) == 0x2);
+        // A one-segment trail.
+        std::span<Vec2 const> const one = kTrails[0].Points();
+        CHECK(BurnedSegments(one, 0.f, Tune::kSparkMs, Tune::kSparkMs / 2) == 0);
+        CHECK(BurnedSegments(one, 0.f, Tune::kSparkMs, Tune::kSparkMs) == 0x1);
+
+        std::string const text = ReadBossFile();
+        // The strip: still registered for the bots, never drawn.
+        CHECK(text.find(".NoTelegraph().Within(_bounds).Tag(TAG_TRAIL);") != std::string::npos);
+        CHECK(text.find("Color(BossMechanics::Color::White)") == std::string::npos);
+        // The rope: made at the pull, burned each tick, back on a stamp, gone at a blow, anchors his summons.
+        std::size_t const drawn = text.find("        DrawTrails();\n        MakeRopes();");
+        CHECK(drawn != std::string::npos);
+        CHECK(text.find("me->SummonCreature(NPC_CHAIN_ANCHOR, OnFloor(p), TEMPSUMMON_MANUAL_DESPAWN)")
+            != std::string::npos);
+        CHECK(text.find("from->AddAura(SPELL_FUSE_ROPE, to);") != std::string::npos);
+        CHECK(text.find("to->RemoveAurasDueToSpell(SPELL_FUSE_ROPE, from->GetGUID());") != std::string::npos);
+        CHECK(text.find("DropIdleTricks();\n        BurnRopes();") != std::string::npos);
+        CHECK(text.find("BurnedSegments(kTrails[i].Points(), k.litAlong, k.litSparkMs, _now - k.litAt)")
+            != std::string::npos);
+        std::size_t const redraw = text.find("DrawStrip(i);   // lightable again");
+        std::size_t const back = text.find("SetRope(i, RopeSegmentsMask(_kegs[i].rope.size()));");
+        CHECK(redraw != std::string::npos && back != std::string::npos && redraw < back);
+        std::size_t const blown = text.find("k.blown = true;");
+        std::size_t const gone = text.find("SetRope(i, 0);");
+        CHECK(blown != std::string::npos && gone != std::string::npos && blown < gone);
+        CHECK(text.find("_kegs[i].litAlong = DungeonKit::NearestOnTrail(kTrails[i].Points(), from).along;")
+            != std::string::npos);
+    }
+
     // RF-CF m-5, Designer question 1 (option b): a trail just saved by a stamp is safe from a bomb relight for the
     // bomb's flight plus a second, for everyone. A bomb on the trail's middle in the grace lights nothing; after it,
     // the trail lights again. The boss file stamps the time at Saved, masks the landing check, and logs the refusal.
@@ -448,5 +510,6 @@ int main()
     TestBossFilePins();
     TestStripsAndStamp();
     TestStampGrace();
+    TestRope();
     return Report("stockade_kam_test");
 }

@@ -11,6 +11,7 @@ Checks:
   - the rev's texts: Kam's groups 0-4 are the header's KamTexts (emotes type 41), the guards' lines sit in Kam's band
     30-39 of 301520 and the rev touches no other group of 301520;
   - the Python constants match the header's Tune numbers;
+  - the fuse rope (PT1) wears the minted rope State SV 90958;
   - with BM_SRC set, the drilled tags equal BM MechanicDrill.h's kStkTag* numbers.
 
 Run directly:
@@ -127,6 +128,18 @@ class KamDataTest(unittest.TestCase):
         bar = self.spells[h["SPELL_LIGHT_THE_TRAIL"]]
         self.assertEqual(int(bar["cast_time_ms"]), 1500)
         self.assertEqual(int(self._raw(h["SPELL_LIGHT_THE_TRAIL"]).get("InterruptFlags", -1)), 0)
+
+    def test_fuse_rope(self):
+        # PT1 (user 2026-12-18): the rope segment is a lasting DUMMY aura on a Chain Anchor whose State is the minted
+        # rope chain (SV 90958), laid out as the shared Chained 216543.
+        spell_id = self.header_spells["SPELL_FUSE_ROPE"]
+        self.assertEqual(spell_id, 216769)
+        rope = self.spells[spell_id]
+        raw = self._raw(spell_id)
+        self.assertEqual(int(raw["SpellVisualID_1"]), 90958)
+        self.assertEqual(int(rope["duration_ms"]), -1)
+        self.assertEqual(int(raw["AuraInterruptFlags"]), 0x00080000)
+        self.assertIn("NPC_CHAIN_ANCHOR            = 301536", (MODULE_DIR / "StockadeRework.h").read_text())
 
     def test_helpers(self):
         for entry, name in ((301523, "Powder Spark"), (301524, "Powder Keg")):

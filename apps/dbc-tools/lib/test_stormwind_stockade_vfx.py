@@ -4,12 +4,12 @@ source/npcs/stormwind_stockade/_visuals.py.
 
 Covered: every minted id sits inside the `stormwind_stockade` reservation (SpellVisual / Kit / EffectName 90950-90999,
 the last free block of 90001-90999), the row builders (the two smokes, the two lanterns, the chains, the Flurry blades,
-the Shrouded tint and the powder spark), the constants module agreeing with the patch script, none of the WRONG looks
-(handoff s3.10 "never wired") wired except where its one right use is named, every int constant being in a category
-tuple of its table, the color rules (BM black never, trail white, catches yellow, bodies red), the stock ids existing
-in the working-copy DBCs (when this checkout has one), the asset list (every file named exists in the Ascension backup
-where it is readable, every texture a model names is shipped, kept or stock), and the SQL overlay (SpellVisual only,
-no creature display so no model info).
+the Shrouded tint, the powder spark and Kam's fuse rope), the constants module agreeing with the patch script, none of
+the WRONG looks (handoff s3.10 "never wired") wired except where its one right use is named, every int constant being in
+a category tuple of its table, the color rules (BM black never, trail white, catches yellow, bodies red), the stock ids
+existing in the working-copy DBCs (when this checkout has one), the asset list (every file named exists in the Ascension
+backup where it is readable, every texture a model names is shipped, kept or stock), and the SQL overlay (SpellVisual
+only, no creature display so no model info).
 
 Run directly:
 
@@ -61,7 +61,7 @@ WRONG_SPELL_VISUALS = {
 BM_COLORS = ("red", "yellow", "blue", "purple", "orange", "green", "teal", "white", "black")
 MINTED_NAMES = (
     "SV_SMOKE_CLOUD", "SV_ROOM_SMOKE", "SV_LANTERN_5", "SV_LANTERN_8", "SV_CHAINS_CHEST", "SV_BLADE_FLURRY",
-    "SV_SHROUDED", "SV_POWDER_SPARK",
+    "SV_SHROUDED", "SV_POWDER_SPARK", "SV_FUSE_ROPE",
 )
 TABLE_PREFIXES = (("DISPLAY_", "creature"), ("GODI_", "gameobject"), ("SV_", "spellvisual"),
                   ("SHIPPED_", "spellvisual"), ("HS_", "spellvisual"), ("TG_", "spellvisual"),
@@ -151,10 +151,10 @@ class IdBlockTest(unittest.TestCase):
                                 (builder.__name__, row["ID"]))
 
     @NEEDS_DBC
-    def test_the_row_ids_are_the_eight_rows_of_vr_part_2(self):
-        self.assertEqual(sorted(r["ID"] for r in patch.build_spellvisual_rows()), list(range(90950, 90958)))
-        self.assertEqual(sorted(r["ID"] for r in patch.build_kit_rows()), list(range(90950, 90958)))
-        # 90956 (Shrouded) is a tint kit with no effect row
+    def test_the_row_ids_are_the_eight_rows_of_vr_part_2_and_the_fuse_rope(self):
+        self.assertEqual(sorted(r["ID"] for r in patch.build_spellvisual_rows()), list(range(90950, 90959)))
+        self.assertEqual(sorted(r["ID"] for r in patch.build_kit_rows()), list(range(90950, 90959)))
+        # 90956 (Shrouded) is a tint kit and 90958 (the fuse rope, PT1) a chain kit: no effect row
         self.assertEqual(sorted(r["ID"] for r in patch.build_effect_name_rows()),
                          [90950, 90951, 90952, 90953, 90954, 90955, 90957])
 
@@ -241,6 +241,29 @@ class RowTest(unittest.TestCase):
             self.assertEqual(kit[field], 0, field)
         self.assertNotIn(90956, self.effects)
 
+    def test_the_fuse_rope_is_a_state_chain_drawing_the_rope_beam_chain(self):
+        # PT1 (user 2026-12-18): stock Rope Beam's rope (SV 9759 draws chain 267 from its ChannelKit 8284) as a State,
+        # laid out like the stock iron chain State kit 11232 (SV 12156): char proc 0, the chain in param zero.
+        kit = self.kits[90958]
+        self.assertEqual((kit["CharProc_1"], kit["CharParamZero_1"], kit["CharParamTwo_1"]), (0, 267.0, 1.0))
+        self.assertEqual((kit["BaseEffect"], kit["ChestEffect"], kit["SpecialEffect_1"]), (0, 0, 0))
+        self.assertNotIn(90958, self.effects)
+        row = self.visuals[90958]
+        self.assertEqual((row["StateKit"], row["ChannelKit"]), (90958, 0))
+        self.assertEqual(row["MissileDestinationAttachment"], 1)
+        stock_kits = {r["ID"]: r for r in patch.dbcfile.read_dbc(patch.DBC_DIR / "SpellVisualKit.dbc",
+                                                                  patch.dbcfmt.SPELLVISUALKIT)}
+        stock_visuals = {r["ID"]: r for r in patch.dbcfile.read_dbc(patch.DBC_DIR / "SpellVisual.dbc",
+                                                                     patch.dbcfmt.SPELLVISUAL)}
+        self.assertEqual(stock_visuals[9759]["ChannelKit"], 8284)
+        self.assertEqual((stock_kits[8284]["CharProc_1"], stock_kits[8284]["CharParamZero_1"]), (0, 267.0))
+        self.assertEqual(stock_visuals[12156]["StateKit"], 11232)
+        self.assertEqual(stock_visuals[12156]["MissileDestinationAttachment"], row["MissileDestinationAttachment"])
+        chain = stock_kits[11232]
+        self.assertEqual((chain["CharProc_1"], chain["CharParamTwo_1"]), (0, 1.0))
+        for field in ("CharProc_2", "CharProc_3", "CharProc_4"):
+            self.assertEqual(kit[field], chain[field], field)
+
     def test_the_powder_spark_is_the_stock_embers_plus_the_stock_spark_trail(self):
         kit = self.kits[90957]
         self.assertEqual(kit["BaseEffect"], 3899)           # stock SVEN 3899: stratholmefiresmokeembers x0.35
@@ -326,11 +349,11 @@ class SqlTest(unittest.TestCase):
     @NEEDS_DBC
     def test_the_pending_sql_covers_the_span_of_the_one_server_table(self):
         sql = patch.build_pending_sql()
-        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 90950 AND 90957;", sql)
+        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 90950 AND 90958;", sql)
         for table in ("spellvisualkit", "spellvisualeffectname", "gameobjectdisplayinfo", "soundentries",
                       "creaturedisplayinfo", "creaturemodeldata", "creature_model_info"):
             self.assertNotIn(table, sql)
-        self.assertEqual(sql.count("\n(9095"), 8)
+        self.assertEqual(sql.count("\n(9095"), 9)
         self.assertNotIn("UPDATE", sql)
 
     @NEEDS_DBC
@@ -369,7 +392,7 @@ class ConstantsTest(unittest.TestCase):
         for name in MINTED_NAMES:
             with self.subTest(name=name):
                 self.assertEqual(getattr(self.v, name), getattr(patch, name))
-        self.assertEqual(set(self.v.MINTED_SPELL_VISUALS), set(range(90950, 90958)))
+        self.assertEqual(set(self.v.MINTED_SPELL_VISUALS), set(range(90950, 90959)))
         self.assertEqual(self.v.SHROUDED_TINT, patch.SHROUDED_TINT)
 
     @NEEDS_DBC
@@ -392,6 +415,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual((v.HM_LANTERN_5, v.HM_LANTERN_8), (90952, 90953))
         self.assertEqual((v.HS_CHAIN_CHEST, v.TG_CHAIN_ALT, v.BR_CUFFS), (90954, 90954, 90954))
         self.assertEqual((v.BT_FLURRY, v.BT_SHROUDED, v.KD_SPARK_ALT), (90955, 90956, 90957))
+        self.assertEqual((v.KD_ROPE, v.KD_ROPE_FALLBACK), (90958, 12156))
         stock_or_shipped = set(v.STOCK_SPELL_VISUALS) | set(v.SHIPPED_SPELL_VISUALS)
         # the fallbacks (VR "Part 2" column "Required")
         self.assertEqual((v.BT_CLOUD_FALLBACK, v.HM_ROOM_SMOKE_FALLBACK), (14902, 14902))
