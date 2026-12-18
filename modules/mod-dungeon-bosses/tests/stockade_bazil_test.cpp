@@ -1,11 +1,16 @@
 // Host tests for BazilLogic.h (Stormwind Stockade D6, Bazil Thredd (1716)): wave sizes by the rescued count, Riled's
 // cap, the marks' growth and split, the strike's "behind" spot on the hall's floor, the cloud set (nearest cloud, the
 // Flurry's cone touching clouds, the ceiling), the dash slots between bombs, the health thresholds, the beat clock and
-// the area leash in Hamhock's hall (s10 #20). The hall numbers are D6's re-measure on the B0 mesh (BazilLogic.h).
+// the area leash in Hamhock's hall (s10 #20) and the door duel (PT1 ruling A). The hall numbers are D6's re-measure on
+// the B0 mesh (BazilLogic.h).
 #include "../src/Stockade/BazilLogic.h"
 #include "check.h"
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <set>
+#include <sstream>
+#include <string>
 #include <vector>
 
 using namespace StockadeBazil;
@@ -16,6 +21,19 @@ namespace
     bool Near(float a, float b, float eps = 0.01f)
     {
         return std::fabs(a - b) <= eps;
+    }
+
+    std::string ReadSource(char const* file)
+    {
+        std::ifstream in(std::filesystem::path(__FILE__).parent_path().parent_path() / "src" / "Stockade" / file);
+        std::stringstream text;
+        text << in.rdbuf();
+        return text.str();
+    }
+
+    bool Contains(std::string const& text, char const* what)
+    {
+        return text.find(what) != std::string::npos;
     }
 
     void TestSpellsAndTexts()
@@ -32,6 +50,8 @@ namespace
         CHECK(YELL_RALLY == 9 && EMOTE_SMOKE_BOMB == 10 && EMOTE_MARK == 11 && EMOTE_FLURRY == 12);
         CHECK(YELL_LAST_RALLY == 13);
         CHECK(kFirstHardModeText == 14);
+        // The guard's band on the shared 301527: D6's 50-59 (D6H's 60-69).
+        CHECK(GUARD_YELL_HOLD_DOOR >= 50 && GUARD_YELL_HOLD_DOOR <= 59);
         // G1's tags (src/MechanicDrill.h kStkTag*, owner G1): 470 smoke, 472 mark, 473 Flurry.
         CHECK(kTagSmoke == 470 && kTagShrouded == 471 && kTagMark == 472 && kTagFlurry == 473);
         CHECK(kTagAmbush >= 450 && kTagAmbush <= 479 && kTagGuardMark >= 450 && kTagGuardMark <= 479);
@@ -335,6 +355,47 @@ namespace
     }
 }
 
+namespace
+{
+    // PT1 (user 2026-12-18, ruling A): the stopped rioter duels his guard at the door, then falls.
+    void TestDoorDuel()
+    {
+        // The run: over when he arrived, or at the run's limit wherever he is.
+        CHECK(!StopRunOver(false, 0) && !StopRunOver(false, Tune::kStopRunMaxMs - 1));
+        CHECK(StopRunOver(true, 0) && StopRunOver(false, Tune::kStopRunMaxMs));
+        // The duel: a few seconds (4 s to start), each side swinging every ~1.2 s, the guard half a swing after.
+        CHECK(Tune::kStopDuelMs == 4000 && Tune::kStopSwingMs == 1200);
+        CHECK(DuelBeatsDue(0) == 1 && !DuelBeatIsGuard(0));                 // the rioter swings first
+        CHECK(DuelBeatsDue(Tune::kStopSwingMs / 2) == 2 && DuelBeatIsGuard(1));
+        CHECK(DuelBeatsDue(Tune::kStopSwingMs) == 3 && !DuelBeatIsGuard(2));
+        std::uint32_t rioter = 0;
+        std::uint32_t guard = 0;
+        for (std::uint32_t beat = 0; beat < DuelBeatsDue(Tune::kStopDuelMs * 3); ++beat)
+            ++(DuelBeatIsGuard(beat) ? guard : rioter);
+        CHECK(rioter == 4 && guard == 3);       // 0, 1.2, 2.4, 3.6 s and 0.6, 1.8, 3.0 s
+        CHECK(DuelBeatsDue(Tune::kStopDuelMs - 1) == DuelBeatsDue(Tune::kStopDuelMs));     // no swing at the fall
+        CHECK(!DuelOver(Tune::kStopDuelMs - 1) && DuelOver(Tune::kStopDuelMs));
+        // The summon outlives the longest run and the duel.
+        CHECK(StoppedDespawnMs() > Tune::kStopRunMaxMs + Tune::kStopDuelMs);
+        // "Hold the door!" once per Rally.
+        CHECK(HoldDoorYellDue(1, 0) && !HoldDoorYellDue(1, 1) && HoldDoorYellDue(2, 1) && !HoldDoorYellDue(0, 0));
+
+        std::string const boss = ReadSource("boss_bazil_thredd_rework.cpp");
+        CHECK(!boss.empty());
+        CHECK(Contains(boss, "swinger->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);"));
+        CHECK(Contains(boss, "sCreatureTextMgr->SendChat(guard, GUARD_YELL_HOLD_DOOR);"));
+        CHECK(Contains(boss, "_holdDoorYelledRally = stop.rally;"));
+        CHECK(Contains(boss, "TEMPSUMMON_TIMED_DESPAWN,\n                StoppedDespawnMs());"));
+        CHECK(Contains(boss, "rioter->SetReactState(REACT_PASSIVE);"));
+        CHECK(Contains(boss, "UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC | UNIT_FLAG_IMMUNE_TO_NPC"));
+        CHECK(Contains(boss, "rioter->KillSelf(false);"));
+        CHECK(Contains(boss, "Log(\"door-duel\"") && Contains(boss, "Log(\"door-duel-fall\""));
+        // The hard mode replaces the Rally: no stop, no duel (its guards unchanged).
+        CHECK(Contains(boss, "if (!replaced)\n        {\n            wave = WaveFor("));
+        CHECK(!Contains(boss, "kStopFallMs"));
+    }
+}
+
 int main()
 {
     TestSpellsAndTexts();
@@ -349,5 +410,6 @@ int main()
     TestBeats();
     TestThresholds();
     TestLeashAndHall();
+    TestDoorDuel();
     return Report("stockade_bazil_test");
 }
