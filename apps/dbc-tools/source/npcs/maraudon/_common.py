@@ -157,8 +157,18 @@ ZAETAR_BOUND_SPIRIT_SCRIPT = 'npc_zaetar_bound_spirit'
 
 # The heroic entries the first write run mints for the build's units (WP-H's prediction:
 # source/world/dungeons/maraudon.py, the kit part; predictions until the write run mints the lock lines; never move
-# one once shipped). Empty until H fills it.
-HEROIC_PREDICTED: dict[int, int] = {}
+# one once shipped). The same numbers as `_HEROIC_ID` there (lib/test_mara_heroic.py pins them): the four combat adds
+# that landed (D2, D3, D4, D7) and D9H's three inside ghosts 302108-302110 (their heroic body applies once D9H's
+# creature_template() rows exist; each row names its id through heroic_entry()).
+HEROIC_PREDICTED: dict[int, int] = {
+    302038: 310920,
+    302046: 310921,
+    302054: 310922,
+    302076: 310923,
+    302108: 310924,
+    302109: 310925,
+    302110: 310926,
+}
 
 
 def heroic_entry(entry: int) -> int:
