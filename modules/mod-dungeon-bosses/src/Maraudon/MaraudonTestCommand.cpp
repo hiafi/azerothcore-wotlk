@@ -92,7 +92,17 @@ namespace MaraudonTest
             return nullptr;
         InstanceScript* instance = handler->GetPlayer()->GetInstanceScript();
         if (!instance)
+        {
             handler->SendErrorMessage("No instance script on this map.");
+            return nullptr;
+        }
+        // R-1-FW n1: the build's data ids (100+) mean nothing to another script that took the map over.
+        InstanceMap const* map = instance->instance->ToInstanceMap();
+        if (!map || map->GetScriptName() != kInstanceScriptName)
+        {
+            handler->SendErrorMessage("This map does not run {}.", kInstanceScriptName);
+            return nullptr;
+        }
         return instance;
     }
 

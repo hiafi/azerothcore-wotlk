@@ -243,6 +243,18 @@ namespace
         CHECK(Has(text, "MaraudonTest::RegisterBoss(kKey, TestCommands())"));
         CHECK(Has(text, "ScriptedAI(creature), _arena(MeshlokArena(), LeashOptions(kKey))"));
         CHECK(Has(text, "MeshlokDespawnNow(instance->GetData(DATA_MESHLOK_ROLL)"));
+        // R-1-FW M1: a real kill sets the rare's flag here, in JustDied (a despawn never does)
+        {
+            std::size_t const died = text.find("void JustDied(Unit* killer) override",
+                text.find("struct boss_meshlok_rework : public"));
+            std::size_t const diedEnd = text.find("void OnSpellCast(", died);
+            CHECK(died != std::string::npos && diedEnd != std::string::npos);
+            CHECK(text.substr(died, diedEnd - died).find("instance->SetData(DATA_MESHLOK_KILLED, 1);")
+                != std::string::npos);
+        }
+        // R-1-A m2: a Sow during a meal (StandStill clears his target) still finds the tank on the threat list
+        CHECK(Has(text, "Unit const* tank = FightTank();") && !Has(text, "Unit const* tank = me->GetVictim();"));
+        CHECK(Has(text, "return me->GetThreatMgr().GetCurrentVictim();"));
         CHECK(!Has(text, "BossAI("));
         CHECK(Has(text, "OnBossPull(me, kKey"));
         CHECK(Has(text, "void AddSC_boss_meshlok_rework()"));

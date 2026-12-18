@@ -18,7 +18,8 @@
  *                  125).
  *   the Spewer     opened at Noxxion's DONE (a live kill; the stock rule only ran on create) and on create while DONE.
  *   the rare       Meshlok rolls once at the first Update (15% present, rule 128), saved; absent: his spawn despawns
- *                  at create and the watch keeps him down. His death sets DATA_MESHLOK_KILLED (saved).
+ *                  at create and the watch keeps him down. Only a real kill (D4's JustDied, never a despawn) sets
+ *                  DATA_MESHLOK_KILLED (saved); a GM respawn (GmRare present) and GmReset clear it.
  *   end summons    Celebras the Redeemed at Celebras's DONE, Zaetar's Spirit at Theradras's DONE, both difficulties;
  *                  Q's Orange end dryad 302112 at Razorlash's DONE on normal only (rule 142), at his death point (after
  *                  a reload: the floor of his spawn), then told kActionEndNpcArrive; guarded on its template until Q
@@ -166,16 +167,10 @@ public:
             if (!unit || !unit->IsCreature())
                 return;
 
+            // R-1-FW M1: no Meshlok case. A forced despawn of a living unit (the absent roll, the watch, his Reset,
+            // GmRare(Absent)) runs OnUnitDeath too, so his killed flag comes only from D4's JustDied (SetData).
             switch (unit->GetEntry())
             {
-                case NPC_MESHLOK:
-                    if (!_meshlokKilled)
-                    {
-                        _meshlokKilled = 1;
-                        DungeonKit::LogMechanic(kLogDungeon, kMeshlokKey, "killed", "flag set");
-                        SaveToDB();
-                    }
-                    break;
                 case NPC_RAZORLASH:
                     // The Orange end dryad stands where he fell (rule 142); the slot's DONE follows this call.
                     _razorlashFell = Position(unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ(),
@@ -261,9 +256,11 @@ public:
                     }
                     return;
                 case DATA_MESHLOK_KILLED:
+                    // R-1-FW M1: only D4's JustDied (a real kill) sets it.
                     if (data && !_meshlokKilled)
                     {
                         _meshlokKilled = 1;
+                        DungeonKit::LogMechanic(kLogDungeon, kMeshlokKey, "killed", "flag set");
                         SaveToDB();
                     }
                     return;
@@ -551,6 +548,10 @@ public:
                 return;
 
             _meshlokRoll = roll;
+            // R-1-FW M1 (RFD user #43 A): a GM respawn is a living rare, so the killed flag clears with it (otherwise
+            // only GmReset clears it).
+            if (roll == DungeonKit::Roll::Present)
+                _meshlokKilled = 0;
             DungeonKit::LogMechanic(kLogDungeon, kMeshlokKey, "roll", Acore::StringFormat("{} (gm)",
                 roll == DungeonKit::Roll::Present ? "present" : "absent"));
             SaveToDB();

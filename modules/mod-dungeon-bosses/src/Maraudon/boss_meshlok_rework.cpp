@@ -38,8 +38,8 @@
  * (Nyeriah) <47818697+Nyeriah@users.noreply.github.com> and Dan (elthehablo). The stock SmartAI's Strike (13446) and
  * cadence are kept as data; nothing else is mirrored.
  *
- *   slot      none (a rare: no DungeonEncounter row, section 7 #13 A); his kill is the instance's (DATA_MESHLOK_KILLED,
- *             set by its OnUnitDeath)
+ *   slot      none (a rare: no DungeonEncounter row, section 7 #13 A); his kill is the instance's DATA_MESHLOK_KILLED,
+ *             set here in JustDied (a real kill; a despawn never sets it, R-1-FW M1)
  *   notes     the roll is the instance's (DATA_MESHLOK_ROLL, 15% present, rolled once and saved): the instance
  *             despawns him at create when absent and its watch backs that up; his Reset holds it too. The room is
  *             MeshlokArena() (capped 50 yd)
@@ -173,6 +173,10 @@ struct boss_meshlok_rework : public ScriptedAI
             "stomps={} killer={}", _sows, _seeds, _sprouted, _short, _podsKilled, _meals, _feast.Stacks(), _stomps,
             killer ? killer->GetName() : "none"));
         Cleanup();
+        // R-1-FW M1: only a real kill sets the flag. A forced despawn (the absent roll, the watch, Reset) runs the
+        // instance's OnUnitDeath too, so the instance has no setter there.
+        if (InstanceScript* instance = MaraInstance(me))
+            instance->SetData(DATA_MESHLOK_KILLED, 1);
         ScriptedAI::JustDied(killer);
     }
 
@@ -456,7 +460,7 @@ private:
         if (!pile)
             _pileAt.reset();
 
-        Unit const* tank = me->GetVictim();
+        Unit const* tank = FightTank();
         std::string names;
         for (Player* p : carriers)
         {
@@ -468,6 +472,15 @@ private:
         Log("sow", Acore::StringFormat("why={} seeds={} spores={:.0f}% hit={} pile={} carriers:{}", why,
             carriers.size(), sporePct, hit, pile ? Acore::StringFormat("({:.1f}, {:.1f})", pile->GetPositionX(),
             pile->GetPositionY()) : std::string("-"), names));
+    }
+
+    // The tank: his victim, or during a meal (StandStill clears his target, so GetVictim() is null for the whole walk
+    // and meal) the threat list's current victim (R-1-A m2: a Sow then still gives the tank the tank seed).
+    Unit* FightTank()
+    {
+        if (Unit* victim = me->GetVictim())
+            return victim;
+        return me->GetThreatMgr().GetCurrentVictim();
     }
 
     // Heroic: a floor spot 16 yd from him (rule 133; reachable), at least 12 yd out, on a random first bearing.

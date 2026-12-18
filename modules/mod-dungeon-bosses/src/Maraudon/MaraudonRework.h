@@ -154,8 +154,8 @@ namespace MaraudonRework
     enum MaraudonData : std::uint32_t
     {
         DATA_MESHLOK_ROLL       = 100,  // Get: DungeonKit::Roll (0 unrolled, 1 present, 2 absent), saved; Set once
-        DATA_MESHLOK_KILLED     = 101,  // Get: 1 once Meshlok died this lockout (saved); the instance's OnUnitDeath
-                                        // sets it (SetData(101, 1) is accepted too)
+        DATA_MESHLOK_KILLED     = 101,  // Get: 1 once Meshlok was killed this lockout (saved); set only by D4's
+                                        // JustDied (SetData(101, 1)), never by a despawn; GmRare(present) clears it
         // The hard mode Mother of the Centaur (section 3.7, rule 127). Get: the armed flag (saved; holds through wipes
         // and reloads until Theradras is DONE or the GM resets). Armed by the Bound Spirit's SetGuidData below or the
         // GM; never on normal.

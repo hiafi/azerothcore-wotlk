@@ -461,6 +461,20 @@ namespace
         CHECK(Count(text, "if (!SpewerOpen(Slot(SLOT_NOXXION)))") == 1);
         CHECK(Count(text, "RefreshSpewer(nullptr, \"kill\");") == 1);
         CHECK(Count(text, "DungeonKit::RollOnce(this, DATA_MESHLOK_ROLL, kMeshlokPresentPct)") == 1);
+        // R-1-FW M1: the killed flag comes only from D4's JustDied (SetData); a forced despawn runs OnUnitDeath too,
+        // so the instance's OnUnitDeath has no Meshlok case. A GM respawn clears it (RFD user #43 A), as GmReset does.
+        {
+            std::size_t const death = text.find("void OnUnitDeath(");
+            std::size_t const deathEnd = text.find("void OnGameObjectCreate(", death);
+            CHECK(death != std::string::npos && deathEnd != std::string::npos);
+            std::string const body = text.substr(death, deathEnd - death);
+            CHECK(Count(body, "case NPC_MESHLOK:") == 0 && Count(body, "_meshlokKilled") == 0);
+            CHECK(Count(body, "case NPC_RAZORLASH:") == 1);
+        }
+        CHECK(Count(text, "_meshlokKilled = 1;") == 1);
+        CHECK(Count(text, "if (roll == DungeonKit::Roll::Present)\n                _meshlokKilled = 0;") == 1);
+        CHECK(Count(text, "_meshlokKilled = 0;") == 3);     // GmRare(Present), GmReset, the member
+        CHECK(Count(ReadFile(SourceDir() / "boss_meshlok_rework.cpp"), "SetData(DATA_MESHLOK_KILLED, 1)") == 1);
         CHECK(Count(text, "SummonUnit(NPC_CELEBRAS_REDEEMED,") == 1);
         CHECK(Count(text, "SummonUnit(NPC_ZAETARS_SPIRIT,") == 1);
         CHECK(Count(text, "OrangeEndDryadDue(Slot(SLOT_RAZORLASH), Heroic(),") == 1);
