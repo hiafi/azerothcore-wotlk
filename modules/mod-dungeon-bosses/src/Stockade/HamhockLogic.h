@@ -66,10 +66,11 @@ namespace StockadeHamhock
         SPELL_CRUSH_BAR             = kSpellSlice.first + 14,   // HH4 the 2 s bar (Physical, InterruptFlags 0)
         SPELL_CRUSH_HIT             = kSpellSlice.first + 15,   // HH4 the 5 yd circle: resolve copy (Physical)
         SPELL_BLOODLUST             = kSpellSlice.first + 16,   // HH5 his own copy: +30% attack speed, 20 s, Magic
-        // kSpellSlice.first + 17 .. kSpellSlice.last (216827-216869): spare
+        SPELL_CHARGE_LOOK           = kSpellSlice.first + 17,   // PT1 his charge to a guard (Charge 100's SV 867)
+        // kSpellSlice.first + 18 .. kSpellSlice.last (216828-216869): spare
     };
-    std::uint32_t constexpr kSpellCount = 17;
-    static_assert(kSpellSlice.Contains(SPELL_TOSS_SCOOP) && kSpellSlice.Contains(SPELL_BLOODLUST),
+    std::uint32_t constexpr kSpellCount = 18;
+    static_assert(kSpellSlice.Contains(SPELL_TOSS_SCOOP) && kSpellSlice.Contains(SPELL_CHARGE_LOOK),
         "Hamhock's spells sit in the slice");
 
     // Registry tags: the stockade-shapes drill's Hamhock block (BM MechanicDrill.h kStkTag 466-469, WP-G1; change both
@@ -145,6 +146,8 @@ namespace StockadeHamhock
 
     // MovePoint id of a caught guard's walk back to the pile (the toss trick).
     std::uint32_t constexpr kPointWalkBack = 0x48480001;
+    // MoveCharge id of his charge to a guard (PT1).
+    std::uint32_t constexpr kPointChargeGuard = 0x48480002;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tuning (SP Build spec 1325-1388, "Tuning starting points"; rulings 26-28; s7 #19 A, #22 A, #28 A; rule 24)
@@ -189,6 +192,17 @@ namespace StockadeHamhock
         // The registry's Soak resolves at the flight's end; with no resolve this long after it, the toss judges the
         // circle by distance itself (a refused registration).
         std::uint32_t constexpr kResolveGraceMs = 750;
+        // PT1 (user 2026-12-18): a volley's guards are handled one after another. He charges to the guard (Charge
+        // 100's look), stops kChargeStandOffYd short of him, casts the scoop bar there and throws, then the next guard
+        // (heroic two), then he goes back to his victim (threat and victim unchanged). A charge that has not arrived
+        // by its travel time plus kChargeGraceMs throws from where he stands (logged). A scoop that never reports its
+        // flight is let go after kScoopWaitMs. Chain Lightning and the Crush wait from the first charge until the last
+        // guard of the volley is thrown, then may fire at once (he need not be back on the tank).
+        float constexpr kChargeSpeedYd = 24.f;      // yd/s: across the 33 yd hall in under 1.5 s (Bruegal's lunge: 30)
+        float constexpr kChargeStandOffYd = 2.f;
+        float constexpr kChargeArriveYd = 1.5f;
+        std::uint32_t constexpr kChargeGraceMs = 1000;
+        std::uint32_t constexpr kScoopWaitMs = kScoopMs + 1000;
 
         // HH2 bodies. Normal: once no live guard is on the pile and one is dead, a dead guard is thrown in place of a
         // live one: an 8 yd red circle at a random player's spot, 40% and Weakened. Heroic: dead inmates with every
@@ -323,6 +337,23 @@ namespace StockadeHamhock
         if (free > 0)
             return NormalVolley::Guard;
         return dead > 0 ? NormalVolley::Body : NormalVolley::None;
+    }
+
+    // PT1: where his charge to a guard stops: `standOffYd` short of the guard on the line from where he stands (where
+    // he stands when he is that close already).
+    inline Vec2 ChargeStop(Vec2 from, Vec2 guard, float standOffYd)
+    {
+        float const d = DungeonKit::Distance(from, guard);
+        if (d <= standOffYd)
+            return from;
+        float const k = (d - standOffYd) / d;
+        return { from.x + (guard.x - from.x) * k, from.y + (guard.y - from.y) * k };
+    }
+
+    // PT1: a charge of `yd` that has not arrived after this long throws from where he stands.
+    constexpr std::uint32_t ChargeTimeoutMs(float yd)
+    {
+        return static_cast<std::uint32_t>(std::max(0.f, yd) / Tune::kChargeSpeedYd * 1000.f) + Tune::kChargeGraceMs;
     }
 
     // Blood on the Stone: one stack per dropped guard, capped by the three guards.

@@ -1,6 +1,6 @@
 """
 Stormwind Stockade build WP-D5, Hamhock: source/npcs/stormwind_stockade/hamhock.py (his binding, the Dead Inmate prop
-301525 and the spells 216810-216826), data/sql/updates/pending_db_world/rev_hamhock_stormwind_stockade.sql (his texts
+301525 and the spells 216810-216827), data/sql/updates/pending_db_world/rev_hamhock_stormwind_stockade.sql (his texts
 and the guard's band 40-49 on 301520), and the C++ they must agree with (modules/mod-dungeon-bosses src/Stockade/
 HamhockLogic.h, HostageTrickToss.cpp and boss_hamhock_rework.cpp).
 
@@ -59,9 +59,10 @@ SLICE = range(216810, 216870)
 NAMES = ("SPELL_TOSS_SCOOP", "SPELL_TOSS_CATCH_HIT", "SPELL_TOSS_DROP_HIT", "SPELL_TOSS_CATCH_LOOK",
          "SPELL_STONE_SLAM_LOOK", "SPELL_TOSS_BLOOD_LOOK", "SPELL_WINDED", "SPELL_BODY_HIT",
          "SPELL_BLOOD_ON_THE_STONE", "SPELL_CHAIN_LIGHTNING", "SPELL_CHAIN_TARGET_HIT", "SPELL_CHAIN_JUMP_HIT",
-         "SPELL_CHAIN_JUMP_LOOK", "SPELL_STATIC", "SPELL_CRUSH_BAR", "SPELL_CRUSH_HIT", "SPELL_BLOODLUST")
+         "SPELL_CHAIN_JUMP_LOOK", "SPELL_STATIC", "SPELL_CRUSH_BAR", "SPELL_CRUSH_HIT", "SPELL_BLOODLUST",
+         "SPELL_CHARGE_LOOK")
 (SCOOP, CATCH_HIT, DROP_HIT, CATCH_LOOK, SLAM_LOOK, BLOOD_LOOK, WINDED, BODY_HIT, BLOOD_STONE, CHAIN,
- CHAIN_TARGET_HIT, CHAIN_JUMP_HIT, CHAIN_JUMP_LOOK, STATIC, CRUSH_BAR, CRUSH_HIT, BLOODLUST) = range(
+ CHAIN_TARGET_HIT, CHAIN_JUMP_HIT, CHAIN_JUMP_LOOK, STATIC, CRUSH_BAR, CRUSH_HIT, BLOODLUST, CHARGE_LOOK) = range(
     FIRST, FIRST + len(NAMES))
 PHYSICAL_HITS = (CATCH_HIT, DROP_HIT, BODY_HIT, CRUSH_HIT)
 NATURE_HITS = (CHAIN_TARGET_HIT, CHAIN_JUMP_HIT)
@@ -187,7 +188,7 @@ class HamhockTest(unittest.TestCase):
                     BLOOD_LOOK: visuals.HH_LAND_HARD_BLOOD, WINDED: visuals.HH_WINDED,
                     BLOOD_STONE: visuals.HH_BLOOD_STONE, CHAIN: visuals.HH_LIGHTNING,
                     CHAIN_JUMP_LOOK: visuals.HH_LIGHTNING, STATIC: visuals.HH_STATIC, CRUSH_BAR: visuals.HH_CRUSH,
-                    BLOODLUST: visuals.HH_BLOODLUST}
+                    BLOODLUST: visuals.HH_BLOODLUST, CHARGE_LOOK: visuals.HH_CHARGE}
         for spell_id, visual in expected.items():
             self.assertEqual(int(self.spells[spell_id]["raw_overrides"]["SpellVisualID_1"]), visual, spell_id)
         self.assertIn("Color::Yellow", self.toss)

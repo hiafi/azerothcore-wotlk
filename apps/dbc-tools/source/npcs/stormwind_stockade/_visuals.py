@@ -234,6 +234,7 @@ HH_BLOOD_STONE = SHIPPED_RED_AURA       # Blood on the Stone stacks
 HH_WINDED = 84                          # Dazed: stars (a tooltip alone is acceptable)
 HH_FEIGN_DEATH = HS_FEIGN_DEATH         # the heroic Dead Inmate props (CDI 2144 to 2148)
 HH_CHAIN = HS_CHAIN                     # chains on the pile from a stalker
+HH_CHARGE = 867                         # PT1: his charge to a guard (Charge 100: trail and landing dust)
 
 # ===== Bazil Thredd (normal and heroic; he fights in Hamhock's hall from the pull: these sit on the hall floor) ====
 
