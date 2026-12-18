@@ -69,4 +69,9 @@ CREATURES = (
 )
 # END GENERATED CREATURES
 
-maraudon = dungeon(349, "Maraudon", creatures=CREATURES)
+maraudon = dungeon(
+    349, "Maraudon", creatures=CREATURES,
+    # Meshlok the Harvester (the 15% rare, no slot, section 7 #13 A; the extraction tags him trash) is a boss body
+    # (Maraudon build S0).
+    roles={12237: "boss"},
+)

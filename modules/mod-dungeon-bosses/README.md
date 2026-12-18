@@ -304,6 +304,13 @@ so db-import and the dbc-tools replay see one history.
 | `src/RazorfenDowns/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): The Idol (D1, `boss_the_idol_rework.cpp`: `npc_belnistrasz_rework`, the controller, and `boss_plaguemaw_rework`; `IdolLogic.h`), Tuten'kash (D2, `TutenkashLogic.h`), Mordresh Fire Eye (D3, `MordreshLogic.h`), Glutton (D4, `GluttonLogic.h`), Ragglesnout (D5, the rare, no slot; `RagglesnoutLogic.h`), Amnennar the Coldbringer (D6, `AmnennarLogic.h`); the adds' scripts beside their boss: `npc_rfd_idol_wave_rework` and `npc_rfd_idol_mouth_rework` (D1), `npc_tomb_fiend_rework` and `npc_tomb_reaver_rework` (D2), `npc_rfd_faithful_skeleton_rework` and `npc_rfd_flaming_skeleton_rework` (D3), `npc_rfd_frost_spectre_rework` (D6, the Frost Spectre 8585) |
 | `src/RazorfenDowns/amnennar_hard_mode.cpp`, `go_coldbringers_phylactery.cpp`, `TheLongColdLogic.h` | The Long Cold (D6H, heroic hard mode): the Coldbringer's Phylactery (refuses bots, the dead, players in combat and any hostile within 12 yd of a landing; writes the flag through the instance's rules; its glow stalker 301995), the package (two timed climbs on the kit `Climb`, the Cast Downs, Deepening Cold, the ramp storms and spectres) |
 | `src/RazorfenDowns/RazorfenDownsClimb{Logic.h,.h,.cpp}` | KT-RFD: the climb (`RazorfenDownsKit::Climb`: stations, the Cast Down, the arena guard paused while players climb), re-exported by `RazorfenDownsKit.h`; host-tested by `tests/razorfen_downs_climb_test.cpp` |
+| `src/Maraudon/MaraudonRework.h` | Pure: entries, 8 slots in DungeonEncounter bit order (encounters 422-429; Meshlok has no slot), the three Finder sections (Orange 26, Purple 272, Pristine 273; each reads only its own slots), the build's data ids from 100 (the rare roll and kill, the hard mode flag, pull and open, the Spewer) and the Bound Spirit's `SetGuidData(110)`, id slices and drill tag blocks per WP, the Spewer, rare, end summon and hard mode rules (`HardModeArmCheck`, `PickAmuletHolder`), DONE stays DONE, rooms (capped boxes), spots (the user's `.gps` points), `SectionOf`, the floor filter's pure `SlideInward`, health and `HealthModifier`, the "MAR" save that also reads the stock "MA <n>" one, the completed-mask seed; host-tested by `tests/mara_test.cpp` |
+| `src/Maraudon/instance_maraudon_rework.cpp` | Instance (stock name `instance_maraudon`, replaced at load; the stock behavior carried by hand): the slots and respawn veto, the Corruption Spewer opened at Noxxion's DONE, the rare's saved roll and hold, Celebras the Redeemed and Zaetar's Spirit at their bosses' DONE (the stock SmartAI's points, again after a reload), Q's Orange end dryad where Razorlash fell (normal only), Mother of the Centaur's flag, pull verdict, loot bit and the Amulet of Union taken at the kill, the GM hooks |
+| `src/Maraudon/MaraudonShared.{h,cpp}` | Glue (P2, P10, P11): `MaraudonRework::NoAssist`, leash options, `OnBossPull`, `LogFiring`, `BoundsOf` / `FloorBounds`, `MaraInstance`, `SlotState`, `RandomPlayer`, `IsBotPlayer`, the floor filter (`FloorFilter`, `FloorFilterFor`, `FloorAt`, `SlideToFloor`, `FloorAtBearing`, `WadeDepth`: rule 133's room, z band, 1.5 yd wade and inward slide); the kit's `CleanSpot` (with the slot's room), `SummonSet`, `Walker`, `LaneCharge`; host-tested by `tests/mara_shared_test.cpp` |
+| `src/Maraudon/MaraudonTestCommand.{h,cpp}` | The `.dbtest mara` shell: `status`, `rare`, `hardmode`, `boss`, `go`, `where`, `slot`, `spewer`, `reset`; each boss file registers its own key |
+| `src/Maraudon/TheradrasFight.h` | Princess Theradras's hooks for Mother of the Centaur (D9 fills the fight half, D9H the package half); the registry lives in `boss_princess_theradras_rework.cpp` |
+| `src/Maraudon/boss_<name>_rework.cpp`, `<Boss>Logic.h` | One set per boss WP (S0 stubs: a melee boss with the slot, the leash, the pull and death lines and `info`): Noxxion (D1, `NoxxionLogic.h`), Razorlash (D2, `RazorlashLogic.h`), Lord Vyletongue (D3, `boss_lord_vyletongue_rework.cpp`, `VyletongueLogic.h`), Meshlok the Harvester (D4, the rare, no slot; `MeshlokLogic.h`), Celebras the Cursed (D5, `boss_celebras_the_cursed_rework.cpp`, `CelebrasLogic.h`), Rotgrip (D6, `RotgripLogic.h`), Landslide (D7, `LandslideLogic.h`), Tinkerer Gizlock (D8, `boss_tinkerer_gizlock_rework.cpp`, `GizlockLogic.h`), Princess Theradras (D9, `boss_princess_theradras_rework.cpp`, `TheradrasLogic.h`) |
+| `src/Maraudon/theradras_hard_mode.cpp`, `npc_zaetar_bound_spirit.cpp`, `MotherOfTheCentaurLogic.h` | Mother of the Centaur (D9H, heroic hard mode): Zaetar's Bound Spirit (refuses bots; shows its line while the hard mode is open and the player carries an Amulet of Union; arms through the instance's rules), the package (S0 stub: registers no factory yet) |
 | `src/WorldBosses/WorldBossesRework.h` | Pure: the T1 world bosses' contract: entries, maps, ScriptNames, spawn rows and paths, test spots A2 / K2, health per player, respawn 3 days, leash and lockout radii, `ACTION_PULL`, id slices, suggested lockout spells |
 | `src/WorldBosses/WorldBossKitLogic.h` | Pure: `LockoutBook` (marked on release, a battle res escapes), `FightTable` (the live-fight registry), `FightEnd` and the evade reasons, `TestKnobs`, `PullLatch`, the ground rule (`PickRingSpot`, `PickAnnulusSpot`) |
 | `src/WorldBosses/WorldBossKit.{h,cpp}` | Engine: `WorldBossKit::OpenWorldBossAI` (the open-world frame both bosses derive from: raid count, leash at the pull point, scope feed, lockout scan, loot, respawn, log lines), the lockout `PlayerScript`, `SummonBoss` (`.wbtest` and SIM-K), ground helpers, `InFight`, `AddSC_world_bosses_rework` (the one loader line) |
@@ -346,6 +353,7 @@ so db-import and the dbc-tools replay see one history.
 | `tests/maraudon_items_test.cpp`, `tests/maraudon_hard_mode_items_test.cpp` | The Maraudon gear's pure logic: the list effects and the hard mode items (`run.sh maraudon`) |
 | `tests/blackfathom_deeps_test.cpp`, `tests/blackfathom_deeps_shared_test.cpp`, `tests/blackfathom_deeps_<boss>_test.cpp`, `tests/blackfathom_deeps_the_void_test.cpp` | The Blackfathom Deeps skeleton (both saves, every slot x reload, the fires and the portal, the shrine, altar and The Void rules, rooms, health, the NoAssist and source pins), the shared patterns P2 and P5 and each boss (`run.sh blackfathom_deeps`) |
 | `tests/razorfen_downs_test.cpp`, `tests/razorfen_downs_shared_test.cpp`, `tests/razorfen_downs_<boss>_test.cpp`, `tests/razorfen_downs_the_long_cold_test.cpp` | The Razorfen Downs skeleton (both saves, every slot x reload, the gong, the fires and brazier, the rare, the end NPC and The Long Cold rules, rooms, health, the NoAssist and source pins), the shared pattern P6 and each boss (`run.sh razorfen_downs`, with KT-RFD's `kit_roamers_test`, `kit_arena_pause_test` and `razorfen_downs_climb_test`) |
+| `tests/mara_test.cpp`, `tests/mara_shared_test.cpp`, `tests/mara_<boss>_test.cpp`, `tests/mara_mother_of_the_centaur_test.cpp` | The Maraudon skeleton (both saves, every slot x reload, the sections, the Spewer, the rare, the end summons and the Mother of the Centaur rules, rooms, health, the NoAssist and source pins), the floor filter (P2) and each boss (`run.sh mara`, with KT-MAR's `kit_feast_test`, `kit_kill_order_test` and `kit_chase_ramp_test`) |
 | `tests/world_bosses_test.cpp`, `tests/world_bosses_<boss>_test.cpp` | The world bosses' frame and each boss |
 
 ## Adding a dungeon
@@ -732,6 +740,26 @@ boss file's test table its own. The handoff's `<boss> <mechanic>` is `<boss key>
 | `amnennar` | (D6) `info` `state` `spectre` `storm` `decay` `shadow` (turns a frost spectre; `spectre` first) |
 | `longcold` | (D6H, The Long Cold, heroic) `info` `state` (package registered, fight live, hard mode pull, the sightline constant) `castdown` `stations` `sightline <0\|1>` (this pull only) |
 | `phylactery` | (D6H) `info` (open, flag, used) `landings` |
+
+## Maraudon `.dbtest mara` subcommands
+
+`.dbtest mara <key> <subcommand>` (GM, map 349). `MaraudonTestCommand.cpp`'s header comment gives S0's arguments
+(`status`, `rare show|present|absent`, `hardmode show|on|off`, `boss <slot|key>`, `go <place>`, `where`,
+`slot <id> <state>`, `spewer`, `reset`); each boss file's test table its own.
+
+| Key | Subcommands |
+| --- | --- |
+| `noxxion` | (D1) `info` |
+| `razorlash` | (D2) `info` |
+| `vyletongue` | (D3) `info` |
+| `meshlok` | (D4, the rare) `info` |
+| `celebras` | (D5) `info` |
+| `rotgrip` | (D6) `info` |
+| `landslide` | (D7) `info` |
+| `gizlock` | (D8) `info` |
+| `theradras` | (D9) `info` |
+| `mother` | (D9H, Mother of the Centaur, heroic) `info` `state` (package registered, fight live, hard mode pull) |
+| `bound` | (D9H, Zaetar's Bound Spirit) `info` (open, flag) |
 
 ## Zul'Gurub `.dbtest zg` subcommands
 
