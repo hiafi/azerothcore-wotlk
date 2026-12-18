@@ -4,6 +4,10 @@
  * pull. D9H owns this file (its texts, the npc_text rows, the confirm) and the creature template (its DT file
  * theradras_hard_mode.py).
  *
+ * D9H: the spirit stands with the shipped calm State (SV 94012, section 7 #25 A: the model cannot kneel), its greeting
+ * is npc_text 900192 (gossip_menu 5300068, rev_theradras_hard_mode_maraudon.sql), the arm line shows on that text, and
+ * an arming the instance accepts sends its whisper to every player in the instance ("No. Do not wake them.", S:1879).
+ *
  * The rules are the instance's (MaraudonRework.h HardModeOpen, HardModeArmCheck): the instance refuses an arming it
  * does not allow and records the shower. This script refuses bots (rule 34: bots never arm the hard mode), shows the
  * arm line only while the hard mode is open and the player carries an Amulet of Union, then sends the player to the
@@ -18,6 +22,7 @@
 #include "MaraudonRework.h"
 #include "MaraudonShared.h"
 #include "MaraudonTestCommand.h"
+#include "Map.h"
 #include "MotherOfTheCentaurLogic.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
@@ -30,13 +35,19 @@ using namespace MaraudonRework;
 namespace
 {
     uint32 constexpr kActionArm = 1;
-    // D9H's text replaces the stub's line (and its npc_text row the default message).
     char constexpr kArmLine[] = "Show Zaetar's spirit the Amulet of Union.";
 }
 
 struct npc_zaetar_bound_spirit : public ScriptedAI
 {
     explicit npc_zaetar_bound_spirit(Creature* creature) : ScriptedAI(creature) { }
+
+    void Reset() override
+    {
+        me->SetReactState(REACT_PASSIVE);
+        if (!me->HasAura(MotherOfTheCentaur::SPELL_BOUND_CALM))
+            me->CastSpell(me, MotherOfTheCentaur::SPELL_BOUND_CALM, true);
+    }
 
     void UpdateAI(uint32 /*diff*/) override { }     // never fights
 
@@ -49,7 +60,7 @@ struct npc_zaetar_bound_spirit : public ScriptedAI
             return;
         player->PlayerTalkClass->ClearMenus();
         AddGossipItemFor(player, GOSSIP_ICON_CHAT, kArmLine, GOSSIP_SENDER_MAIN, kActionArm);
-        SendGossipMenuFor(player, DEFAULT_GOSSIP_MESSAGE, me->GetGUID());
+        SendGossipMenuFor(player, MotherOfTheCentaur::kBoundSpiritText, me->GetGUID());
     }
 
     void sGossipSelect(Player* player, uint32 /*menuId*/, uint32 gossipListId) override
@@ -66,9 +77,26 @@ struct npc_zaetar_bound_spirit : public ScriptedAI
                 "{} bot=1", player->GetName()));
             return;
         }
+        bool const wasArmed = instance->GetData(DATA_HARD_MODE_ARMED) != 0;
         instance->SetGuidData(DATA_HARD_MODE_ARM, player->GetGUID());
+        bool const armed = instance->GetData(DATA_HARD_MODE_ARMED) != 0;
+        uint32 const told = armed && !wasArmed ? WhisperAll() : 0;
         DungeonKit::LogMechanic(kLogDungeon, MotherOfTheCentaur::kBoundSpiritKey, "talk", Acore::StringFormat(
-            "{} flag={}", player->GetName(), instance->GetData(DATA_HARD_MODE_ARMED)));
+            "{} flag={} was={} whispered={}", player->GetName(), armed ? 1 : 0, wasArmed ? 1 : 0, told));
+    }
+
+private:
+    // The trigger line (S:1879, "Zaetar, whisper to all"): a whisper to every player in the instance.
+    uint32 WhisperAll()
+    {
+        uint32 told = 0;
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+            if (Player* p = ref.GetSource())
+            {
+                Talk(MotherOfTheCentaur::kWhisperBoundArmed, p);
+                ++told;
+            }
+        return told;
     }
 };
 

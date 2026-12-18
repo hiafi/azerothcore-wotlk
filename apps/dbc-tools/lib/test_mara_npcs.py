@@ -163,8 +163,8 @@ class MaraudonSkeletonTest(unittest.TestCase):
 
     def test_registered_names_are_bound(self):
         bound = {r.get("ScriptName") for r in (*self.edits.values(), *self.rows.values())} - {None, ""}
-        self.assertEqual(self.creature_scripts - bound, {BOUND_SPIRIT_SCRIPT},
-                         "a registered name nothing binds (R-1-FW m-4); the Bound Spirit's template is D9H's")
+        self.assertEqual(self.creature_scripts - bound, set(),
+                         "a registered name nothing binds (R-1-FW m-4)")
         self.assertEqual(bound - self.creature_scripts, set(), "a bound name nothing registers")
         self.assertEqual(self.go_scripts, set())
         self.assertIn(f'kBoundSpiritScriptName[] = "{BOUND_SPIRIT_SCRIPT}"', self.header)

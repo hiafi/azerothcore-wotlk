@@ -43,6 +43,9 @@
 class Creature;
 class InstanceScript;
 class Map;
+class Player;
+class Unit;
+class WorldObject;
 
 namespace DungeonKit
 {
@@ -75,6 +78,34 @@ namespace TheradrasRework
         virtual void Track(BossMechanics::MechanicHandle handle) = 0;
         // "maraudon-build theradras <mechanic> hp=<pct> t=<s> <detail>"
         virtual void Log(char const* mechanic, std::string const& detail = {}) = 0;
+
+        // D9 (2026-12-17): the fight calls the package uses.
+        // The players the fight acts on: on her threat list, alive, in the world, not a game master, the tank too.
+        virtual std::vector<Player*> FightPlayers() = 0;
+        // This pull's numbers (TheradrasLogic.h Numbers; NumbersFor(heroic) at her engage, before OnEngage). Raise
+        // them in OnEngage (pinColumn, cracking, griefClockMs ...); D9 reads them at every beat, so a later change
+        // counts from the next beat. Keep NumbersAtLeast(Numbers(), NumbersFor(true)) (rule 136).
+        virtual Theradras::Numbers& Numbers() = 0;
+        // DungeonKit::RefFlatOn with her as the owner: `pct` % of the reference row of `target`'s role.
+        virtual uint32 RefFlatOn(Unit const* target, float pct) = 0;
+        // creature_text 12201 `group` (D9H's own lines are groups 10-19); `target` for a $n line.
+        virtual void Say(uint8 group, WorldObject const* target = nullptr) = 0;
+        // The bonds: cracks, broken, when (ClockMs at the break).
+        virtual Theradras::Bonds const& BondStates() const = 0;
+        virtual uint32 BrokenCount() const = 0;
+        // Her Grief stacks now (the aura's count).
+        virtual uint32 GriefStacks() const = 0;
+        // The bond's pillar unit (302092-302094; a stump once broken), nullptr while it is not spawned.
+        virtual Creature* BondUnit(Theradras::Bond bond) = 0;
+        // Every standing bond breaks at once (D9H's Free): each one's power ends, Unbound starts (heroic), a Grief
+        // stack each and the heroic clock (Numbers().griefClockMs > 0) starts. `why` goes to the log. No yell (the
+        // package says its own line).
+        virtual void ShatterAll(char const* why) = 0;
+        // Describe (her Descriptor) again, with the package's DescribeExtra.
+        virtual void RefreshDescriptors() = 0;
+        // The platform's bot bounds (the dry floor round the Remains; TheradrasLogic.h PlatformPolygon): for every
+        // bot shape the package registers (rule 14).
+        virtual BossMechanics::SpotBounds Bounds() const = 0;
     };
 
     // ----------------------------------------------------------------------------------------------------------------
