@@ -339,6 +339,12 @@ maraudon = dungeon(
         # D9H's hard mode trigger NPC (hand spawn 3021070, spawnMask 3 in its own SQL): a friendly gossip unit, no
         # heroic template (one row serves both difficulties).
         creature(302107, "Zaetar's Bound Spirit", "npc", summoned_by=("D9H hand spawn 3021070 (spawnMask 3)",)),
+        # WP Q's dryads (normal only through `normal_only_creatures`): the three entrance quest givers (hand
+        # spawns 3021130/3021140/3021150, spawnMask 1) and the Orange end copy the instance summons.
+        creature(302112, "Aurindra", "npc", summoned_by=("C++ instance_maraudon_rework (S0): at Razorlash's corpse",)),
+        creature(302113, "Aurindra", "npc", spawns=1),
+        creature(302114, "Lavendra", "npc", spawns=1),
+        creature(302115, "Merindra", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1018, access_id=140, min_level=60, max_players=5,

@@ -29,7 +29,7 @@ src/Maraudon/MaraudonRework.h; ids.yaml reservation `maraudon`: spells 222300-22
   theradras_hard_mode.py         D9H  spells 222910-223009, creatures 302100-302111 (Mother of the Centaur: the
                                       fight Khans, the War Standard, Zaetar Freed, Zaetar's Bound Spirit 302107 with
                                       ScriptName npc_zaetar_bound_spirit, the ghosts of Gelk, Kolk and Magra)
-  Q's file                       Q    the dryads 302112-302115 (302112: the Orange end dryad the instance summons)
+  dungeon_quests.py              Q    the dryads 302112-302115 (302112: the Orange end dryad the instance summons)
   The shared slice 223010-223049 (S0 and KT), the quests' 223050-223079, the spare 223080-223099 and creatures
   302020-302029 and 302118-302119: ask the orchestrator. KT-MAR's kit files are lib/dsl and MDB src/Kit (never this
   package). The gear's `maraudon_items` reservation (218940-218999, 301380-301384) is source/items/maraudon*.py and

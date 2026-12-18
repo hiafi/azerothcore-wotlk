@@ -141,10 +141,10 @@ GHOSTS = (302108, 302109, 302110)  # D9H's inside ghosts of Gelk, Kolk and Magra
 # units that never get a heroic body: Noxxion's puddle, Razorlash's hedge and lash stalkers, Vyletongue's smoke
 # carriers, Meshlok's nothing more, Celebras's spirit and heroic-only Shade, Rotgrip's slick and heroic-only Young
 # Rotjaw, Landslide's boulder and dust, Gizlock's mine and blast, Theradras's bonds and Dust Devil, the hard mode's
-# seven units (D9H: 302100-302106, heroic only), the quest NPCs (302112-302117); D9H's Bound Spirit 302107 is a
-# declared friendly npc (no body)
+# seven units (D9H: 302100-302106, heroic only), the spare quest ids 302116-302117 (Q declares the dryads
+# 302112-302115 as normal only npcs); D9H's Bound Spirit 302107 is a declared friendly npc (no body)
 NO_HEROIC = (302030, 302039, 302040, 302047, 302048, 302060, 302061, 302070, 302071, 302077, 302078, 302084, 302085,
-             302092, 302093, 302094, 302095, *range(302100, 302107), *range(302112, 302118))
+             302092, 302093, 302094, 302095, *range(302100, 302107), 302116, 302117)
 NORMAL_ONLY = (302112, 302113, 302114, 302115)  # the section dryads and the Orange end dryad (Q adds them)
 SKIPPED = (2914, 4076, 6145, 12238, 13321, 13716)
 BOSS_SPAWN_GUIDS = {  # entry -> spawn guid: every one is spawnMask 1 live and must carry the heroic bit
@@ -353,6 +353,8 @@ class DeclarationTest(unittest.TestCase):
         for not_declared in NO_HEROIC:
             self.assertNotIn(not_declared, by_entry)  # run on their normal entry or have no body at all
         self.assertEqual((by_entry[302107]["role"], by_entry[302107]["source"]), ("npc", "extra"))
+        for dryad in NORMAL_ONLY:  # Q's dryads: npc extras, normal only through `normal_only_creatures`
+            self.assertEqual((by_entry[dryad]["role"], by_entry[dryad]["source"]), ("npc", "extra"), dryad)
 
     def test_the_boss_overrides_are_the_headers_heroic_health_and_decision_4b_melee(self):
         overrides = _overrides(self.heroic)
