@@ -79,6 +79,14 @@ namespace Vyletongue
     };
     static_assert(NPC_VY_STALKER <= kCreatureSlice.last, "the creatures stay inside the slice");
 
+    // R-1-A M1: only the images join his fight (BossAI::JustSummoned zones every summon in while he is engaged). The
+    // cloud's look carrier 302047 is a scriptless kit helper (AggressorAI): zoned in, it took threat and walked after a
+    // player, the visible cloud leaving its zone behind. The Smoke Stalker 302048 is never fought.
+    constexpr bool JoinsHisFight(std::uint32_t entry)
+    {
+        return entry == NPC_VY_IMAGE;
+    }
+
     // The looks (VISUALS-REPORT picks, handoff D3 digest), named as V's _visuals.py will name them; the DT file wears
     // them (lib/test_mara_lord_vyletongue.py pins the two lists equal). The engine half casts the spells, never these.
     namespace Visuals

@@ -155,6 +155,13 @@ struct boss_lord_vyletongue_rework : public BossAI
         BossAI::JustDied(killer);
     }
 
+    // R-1-A M1: the cloud looks and the Smoke Stalkers live in _helpers only (Cleanup despawns them), never zoned.
+    void JustSummoned(Creature* summon) override
+    {
+        if (summon && JoinsHisFight(summon->GetEntry()))
+            BossAI::JustSummoned(summon);
+    }
+
     void SummonedCreatureDies(Creature* summon, Unit* killer) override
     {
         if (summon && summon->GetEntry() == NPC_VY_IMAGE)
@@ -450,6 +457,9 @@ private:
         cloud.nextBackstabMs = _fightMs + Tune::kBackstabEveryMs;
         if (TempSummon* look = me->SummonCreature(NPC_VY_CLOUD, at, TEMPSUMMON_TIMED_DESPAWN, life))
         {
+            // The look stays on its zone: never zoned in (JustSummoned), passive and rooted besides (R-1-A M1).
+            look->SetReactState(REACT_PASSIVE);
+            look->SetControlled(true, UNIT_STATE_ROOT);
             look->CastSpell(look, SPELL_VY_SMOKE_BURST, true);
             look->CastSpell(look, SPELL_VY_SMOKE_CLOUD, true);
             _helpers.Add(look);

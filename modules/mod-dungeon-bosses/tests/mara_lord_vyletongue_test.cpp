@@ -324,6 +324,13 @@ namespace
         CHECK(Has(text, "ValidTriples(plane, Tune::kSpotApartYd)"));
         // RB-121: the heroic ceiling logged.
         CHECK(Has(text, "Log(\"image-ceiling\""));
+        // R-1-A M1: only the images are zoned in; the cloud's look stays passive and rooted on its zone.
+        CHECK(JoinsHisFight(NPC_VY_IMAGE) && !JoinsHisFight(NPC_VY_CLOUD) && !JoinsHisFight(NPC_VY_STALKER));
+        CHECK(Has(text, "void JustSummoned(Creature* summon) override"));
+        CHECK(Has(text, "if (summon && JoinsHisFight(summon->GetEntry()))\n            BossAI::JustSummoned(summon);"));
+        CHECK(Count(text, "BossAI::JustSummoned(") == 1);
+        CHECK(Has(text, "look->SetReactState(REACT_PASSIVE);"));
+        CHECK(Has(text, "look->SetControlled(true, UNIT_STATE_ROOT);"));
         // The texts.
         for (char const* talk : { "Talk(YELL_VY_AGGRO);", "Talk(EMOTE_VY_BARRAGE);", "Talk(EMOTE_VY_VANISH);",
             "Talk(EMOTE_VY_AMBUSH);" })

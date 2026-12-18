@@ -288,6 +288,13 @@ struct boss_noxxion_rework : public BossAI
         ObjectGuid const guid = spawn->GetGUID();
         bool const reformed = IsReformed(guid);
         ForgetSpawn(guid);
+        // Killed while it is the meal: the meal ends now. Its corpse stays kSpawnCorpseMs (3 s), longer than the
+        // 500 ms meal, so the Feast would still heal him and stack Engorged on it.
+        if (_feast.Active() && _feast.Food() == guid)
+        {
+            _feast.Stop();
+            Log("reabsorb-missed", Acore::StringFormat("food={} (killed in the meal)", guid.GetCounter()));
+        }
         if (!_engaged || !me->IsAlive())
             return;
         ++_killed;
@@ -588,10 +595,33 @@ private:
         spec.onFail = [](Creature* boss, ObjectGuid food)
         {
             if (boss_noxxion_rework* ai = AIOf(boss))
-                ai->Log("reabsorb-missed", Acore::StringFormat("food={} (killed in the meal, or pulled too long)",
+            {
+                ai->Log("reabsorb-missed", Acore::StringFormat("food={} (gone, or pulled too long)",
                     food.GetCounter()));
+                ai->Recrawl(food, "missed");
+            }
         };
         return spec;
+    }
+
+    // R-1-A m1: a Spawn whose meal failed (or never began) crawls at him again and re-queues on arrival; its crawl
+    // ended on the first arrival, so without this it stood where it was for the rest of the fight. The ramp starts
+    // over from the base crawl speed.
+    void Recrawl(ObjectGuid guid, char const* why)
+    {
+        Creature* spawn = ObjectAccessor::GetCreature(*me, guid);
+        bool const alive = spawn && spawn->IsInWorld() && spawn->IsAlive();
+        bool const tracked = std::find(_spawnGuids.begin(), _spawnGuids.end(), guid) != _spawnGuids.end();
+        if (AfterMissedMeal(_engaged && me->IsAlive(), alive, tracked) != MissedMeal::Recrawl)
+            return;
+        spawn->StopMoving();
+        if (!StartSpawnCrawl(spawn, me, IsReformed(guid)))
+        {
+            Log("spawn-unscripted", "13456 does not run npc_noxxion_spawn: it stands (noxxion.py binds the script)");
+            return;
+        }
+        Log("recrawl", Acore::StringFormat("why={} spawn={} dist={:.1f}", why, guid.GetCounter(),
+            me->GetDistance2d(spawn)));
     }
 
     // Engine order (M16): Feast::Update first (a meal ends this tick), then the next Spawn in the queue begins.
@@ -607,6 +637,7 @@ private:
                 continue;
             if (_feast.Begin(me, food, FeastSpecFor()))
                 break;
+            Recrawl(guid, "not-begun");
         }
     }
 

@@ -359,6 +359,21 @@ namespace Noxxion
         return heroic ? PuddleEnd::Reforms : PuddleEnd::Dries;
     }
 
+    // A meal that ended without eating (Feast onFail: pulled past kReabsorbApproachMs after a drag, or the food never
+    // began): a living Spawn the fight still tracks crawls at him again and re-queues on arrival (R-1-A m1: the crawl
+    // ended on its first arrival, so it stood where it was for the rest of the fight). A dead Spawn already left its
+    // puddle; a forgotten one is gone.
+    enum class MissedMeal : std::uint8_t
+    {
+        Recrawl,
+        Drop,
+    };
+
+    constexpr MissedMeal AfterMissedMeal(bool engaged, bool spawnAlive, bool tracked)
+    {
+        return engaged && spawnAlive && tracked ? MissedMeal::Recrawl : MissedMeal::Drop;
+    }
+
     // Past the ceiling the oldest puddle ends early (heroic: it re-forms), so slime is never destroyed.
     constexpr bool PuddleOverCeiling(std::uint32_t live)
     {

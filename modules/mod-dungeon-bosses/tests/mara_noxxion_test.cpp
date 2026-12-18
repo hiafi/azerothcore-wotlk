@@ -185,6 +185,11 @@ namespace
         CHECK(PuddleStep(20000, false) == PuddleEnd::Dries);
         CHECK(PuddleStep(20000, true) == PuddleEnd::Stays && PuddleStep(30000, true) == PuddleEnd::Reforms);
         CHECK(!PuddleOverCeiling(59) && PuddleOverCeiling(60));
+        // R-1-A m1: a missed meal sends a living, tracked Spawn crawling again; anything else is dropped.
+        CHECK(AfterMissedMeal(true, true, true) == MissedMeal::Recrawl);
+        CHECK(AfterMissedMeal(false, true, true) == MissedMeal::Drop);
+        CHECK(AfterMissedMeal(true, false, true) == MissedMeal::Drop);
+        CHECK(AfterMissedMeal(true, true, false) == MissedMeal::Drop);
         CHECK(Tune::kPuddleRadiusYd == 4.f);
     }
 
@@ -229,6 +234,12 @@ namespace
         CHECK(Has(text, "SlideToFloor(me, filter, center, wanted)"));
         CHECK(Has(text, "FloorAtBearing(me, filter, center, bearing, Tune::kRuptureYd)"));
         CHECK(Has(text, "d.dispels.emplace_back(uint32(SPELL_TOXIC_VOLLEY)"));
+        // R-1-A m1: the missed meal and the never-begun one re-crawl; a Spawn killed as the meal ends the meal.
+        CHECK(Has(text, "ai->Recrawl(food, \"missed\");") && Has(text, "Recrawl(guid, \"not-begun\");"));
+        CHECK(Has(text, "AfterMissedMeal(_engaged && me->IsAlive(), alive, tracked)"));
+        std::size_t const died = text.find("void OnSpawnDied(Creature* spawn)");
+        CHECK(died != std::string::npos);
+        CHECK(text.find("if (_feast.Active() && _feast.Food() == guid)", died) < text.find("++_killed;", died));
         CHECK(!Has(text, "\t"));
     }
 }
