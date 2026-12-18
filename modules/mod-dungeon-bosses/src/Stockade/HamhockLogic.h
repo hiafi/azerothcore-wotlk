@@ -181,8 +181,9 @@ namespace StockadeHamhock
         // The arc of the throw (the flight's time is kFlightMs whatever its height): about 6 yd high. The kit's JumpTo
         // would lift a 3.5 s arc about 30 yd into the hall's roof, so the toss calls MoveJump with this height.
         float constexpr kTossArcHeightYd = 6.f;
-        // A caught guard walks back to the pile; arrived within 1 yd (then bound again); a walk that does not end in
-        // 15 s is finished by a teleport.
+        // The toss trick's walk back (GuardTossSpec::walkBackToPile): arrived within 1 yd (then bound again); a walk
+        // that does not end in 15 s is finished by a teleport. Hamhock no longer sets it (PT1: a caught guard stays
+        // where he was caught).
         float constexpr kWalkBackArriveYd = 1.f;
         std::uint32_t constexpr kWalkBackTimeoutMs = 15000;
         // The registry's Soak resolves at the flight's end; with no resolve this long after it, the toss judges the
@@ -279,10 +280,12 @@ namespace StockadeHamhock
     // Volleys
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The live guards one volley throws: those bound on the pile, at most one (normal) or two (heroic).
-    constexpr std::uint32_t GuardsThisVolley(bool heroic, std::uint32_t onPile)
+    // The live guards one volley throws: at most one (normal) or two (heroic) of the free ones. PT1 (user 2026-12-18):
+    // a caught guard stays where he was caught, so a free guard is any living one not scooped or in the air, on the
+    // pile or wherever he landed.
+    constexpr std::uint32_t GuardsThisVolley(bool heroic, std::uint32_t free)
     {
-        return std::min(onPile, Tune::kGuardsPerVolley(heroic));
+        return std::min(free, Tune::kGuardsPerVolley(heroic));
     }
 
     // Heroic: the dead inmates of volley `volley` (0-based): none in the first, then one more each, up to the
@@ -305,20 +308,21 @@ namespace StockadeHamhock
         return std::uint32_t(wanted);
     }
 
-    // Normal: a live guard from the pile when one is there; else a dead guard's body when one is dead (HH2); else
-    // nothing yet (every live guard is walking back: the volley waits a second).
+    // Normal: a free live guard when one is there (GuardsThisVolley); else a dead guard's body when one is dead (HH2).
+    // PT1: no guard walks back any more, so nothing waits on a walk; None is only the technical case of every living
+    // guard still in the air with none dead (the volley is retried in a second).
     enum class NormalVolley : std::uint8_t
     {
         Guard,
         Body,
-        Wait,
+        None,
     };
 
-    constexpr NormalVolley NormalVolleyKind(std::uint32_t onPile, std::uint32_t dead)
+    constexpr NormalVolley NormalVolleyKind(std::uint32_t free, std::uint32_t dead)
     {
-        if (onPile > 0)
+        if (free > 0)
             return NormalVolley::Guard;
-        return dead > 0 ? NormalVolley::Body : NormalVolley::Wait;
+        return dead > 0 ? NormalVolley::Body : NormalVolley::None;
     }
 
     // Blood on the Stone: one stack per dropped guard, capped by the three guards.

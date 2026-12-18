@@ -129,7 +129,10 @@ namespace
         CHECK(NormalVolleyKind(2, 1) == NormalVolley::Guard);
         CHECK(NormalVolleyKind(0, 1) == NormalVolley::Body);
         CHECK(NormalVolleyKind(0, 3) == NormalVolley::Body);
-        CHECK(NormalVolleyKind(0, 0) == NormalVolley::Wait);
+        // PT1 (user 2026-12-18): nothing walks back, so a free guard is thrown wherever he stands; None is only every
+        // living guard in the air with none dead.
+        CHECK(NormalVolleyKind(1, 0) == NormalVolley::Guard && NormalVolleyKind(3, 0) == NormalVolley::Guard);
+        CHECK(NormalVolleyKind(0, 0) == NormalVolley::None);
         CHECK(BloodStoneStacks(0) == 0 && BloodStoneStacks(2) == 2 && BloodStoneStacks(3) == 3);
         CHECK(BloodStoneStacks(9) == 3);
     }
@@ -314,7 +317,15 @@ namespace
         CHECK(Contains(boss, "_hall.Contains(DungeonKit::PlaneOf(player), player->GetPositionZ())"));
         CHECK(Contains(boss, "SnapToCandidates(DungeonKit::PlaneOf(player), _bodyCandidates)"));
         CHECK(Contains(boss, "HostageTricks::LiveTossLandings(me)"));
-        CHECK(Contains(boss, "spec.runBackToPile = _heroic;"));
+        // PT1 (user 2026-12-18): a caught guard stays where he was caught (kneeling); the volley picks free guards.
+        CHECK(Contains(boss, "spec.walkBackToPile = false;"));
+        CHECK(!Contains(boss, "spec.walkBackToPile = true;") && !Contains(boss, "runBackToPile"));
+        CHECK(!Contains(boss, "GuardsOnPile") && !Contains(boss, "HasAura(SPELL_SHACKLED)"));
+        CHECK(Contains(boss, "std::vector<Creature*> pool = FreeGuards();"));
+        CHECK(Contains(boss, "if (guard && !_inToss.count(guard->GetGUID()))"));
+        CHECK(Contains(boss, "_inToss.erase(victim);\n        if (!_engaged)"));
+        CHECK(Contains(boss, "StayWhereCaught(victim);"));
+        CHECK(Contains(boss, "guard->SetStandState(UNIT_STAND_STATE_KNEEL);"));
         CHECK(!Contains(boss, "if (i == 0)\n                spec.scoopText"));
         CHECK(Contains(tricks, "LiveTossLandings(Creature const* owner)"));
         CHECK(Contains(tricks, "bool runBackToPile = false;"));
