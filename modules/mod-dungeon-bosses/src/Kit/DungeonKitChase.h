@@ -4,7 +4,8 @@
  * DungeonKitChaseLogic.h. Include this header (it includes DungeonKit.h).
  *
  *   Chaser        a unit that runs at one target at a set speed: taunt immune, stopped 1 s by a toss or a stun,
- *                 a new target when its target dies (or every N s: no-threat mode), an arrival callback (#3)
+ *                 a new target when its target dies (or every N s: no-threat mode), an arrival callback (#3); a speed
+ *                 ramp by time alive (ChaserSpec::ramp) and a speed setter (SetSpeed) (Maraudon KT-MAR, F21)
  *   CrawlPickups  walk-over pickups on a unit of their own (a shard): a telegraph-only Soak anchored on it for the
  *                 bots (MissedSoak Never), taken on touch, crawling to a goal unit or point after a wait (#4); or
  *                 along a fixed straight trail, leg by leg (Stormwind Stockade KT-S, F21: Kam's sparks)
@@ -69,6 +70,9 @@ namespace DungeonKit
         std::function<void(Creature* chaser, Unit* target)> onArrive;
         std::function<void(Creature* chaser, Unit* target)> onTarget;   // a new target (not the first: Start's)
         std::function<void(Creature* chaser, ChaseEnd why)> onEnd;      // Expired, NoTarget (not Arrived, Stopped)
+        // Maraudon KT-MAR (F21): the speed by time alive (SpeedRamp, DungeonKitChaseLogic.h), from `speed` at Start,
+        // re-set every ramp.stepMs (holds included: the time alive counts). Needs speed > 0; off by default.
+        SpeedRamp ramp;
     };
 
     // Owned by the chaser's AI (or by a boss that drives an add: pass the add every call). Start turns combat movement
@@ -88,9 +92,15 @@ namespace DungeonKit
         void Update(Creature* chaser, uint32 diff);
         void Stop(Creature* chaser);
 
+        // Maraudon KT-MAR (F21), the setter: the speed from now (yd/s; 0: the chaser's own run speed again). A running
+        // ramp goes on from it (its base becomes `speed`, its clock starts over). No effect while not chasing.
+        void SetSpeed(Creature* chaser, float speed);
+
         bool Active() const { return _active; }
         bool Holding() const { return _active && _clock.Holding(); }
         ObjectGuid Target() const { return _target; }
+        float Speed() const { return _spec.speed; }     // the speed set now (yd/s; 0: its own run speed)
+        uint32 AliveMs() const { return _aliveMs; }     // since Start (the ramp's clock)
 
     private:
         void Aim(Creature* chaser, Unit* target);
@@ -107,6 +117,9 @@ namespace DungeonKit
         bool _prevCombatMovement = true;
         bool _setTauntImmune = false;       // this chase added the spell-0 taunt immunity (and removes it)
         bool _setAttackMeImmune = false;    // ... and the spell-0 Attack Me immunity
+        float _rampBase = 0.f;              // KT-MAR: the ramp's base speed
+        uint32 _aliveMs = 0;                // ... its clock (since Start or SetSpeed)
+        uint32 _rampStepMs = 0;             // ... since the last step
     };
 
     // ----------------------------------------------------------------------------------------------------------------

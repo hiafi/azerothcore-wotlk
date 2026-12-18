@@ -1,8 +1,9 @@
 /*
  * mod-dungeon-bosses, Razorfen Downs: the dungeon's own kit (handoff section 3.1, section 3.11): the shared patterns
- * not promoted to src/Kit. WP-S0 owns P3, P6 and P8 here; KT-RFD owns the climb (P9, RazorfenDownsClimb.h, re-exported
- * below). The pure halves are RazorfenDownsKitLogic.h and RazorfenDownsClimbLogic.h. Owned by S0 and KT-RFD until they
- * report, then by the orchestrator (a WP asks for a change in its report). Never write a local copy of these.
+ * not promoted to src/Kit. WP-S0 owns P3 and P8 here (P6 is the kit's since Maraudon KT-MAR, re-exported); KT-RFD
+ * owns the climb (P9, RazorfenDownsClimb.h, re-exported below). The pure halves are RazorfenDownsKitLogic.h and
+ * RazorfenDownsClimbLogic.h. Owned by S0 and KT-RFD until they report, then by the orchestrator (a WP asks for a
+ * change in its report). Never write a local copy of these.
  *
  *   P3  CarriedDrop      a carried circle with a drop rule (Mordresh's Fireball, Glutton's Bile, Tuten'kash's tug bait,
  *                        Ragglesnout's mark): a Zone circle anchored on the carrier for `carryMs` with a DropSpotRule
@@ -17,7 +18,8 @@
  *                            Track(ref.Handle());
  *                        Presets: Avoid(units) AvoidUnits / Avoid(points) AvoidPoints, Prefer(points) PreferPoints
  *                        (an enterable spot names its Zone's mechanic id), Edge (spec.edge), Away (spec.away).
- *   P6  Feast            the boss eats for stacks (the Idol's Devour, Glutton's Feeding): PickFood (pure) picks the
+ *   P6  Feast            the boss eats for stacks (the Idol's Devour, Glutton's Feeding); the shared kit's since
+ *                        Maraudon KT-MAR (src/Kit/DungeonKitFeast.h, re-exported below): PickFood (pure) picks the
  *                        meal; Feast::Begin walks the boss to it (FeastHow::BossWalks) or pulls the food in
  *                        (FeastHow::FoodPulled, MovePoint on the food); within reachYd it eats for mealMs; then the
  *                        meal: `healPct` of his maximum health, one `stackSpell` cast on himself (triggered) below the
@@ -43,6 +45,7 @@
 
 #include "BossMechanics.h"
 #include "Define.h"
+#include "DungeonKitFeast.h"
 #include "MechanicRegistry.h"
 #include "ObjectGuid.h"
 #include "Position.h"
@@ -92,52 +95,20 @@ namespace RazorfenDownsKit
     BossMechanics::MechanicRef CarriedDrop(Unit* owner, Unit* carrier, CarriedDropSpec const& spec);
 
     // ----------------------------------------------------------------------------------------------------------------
-    // P6: the feast
+    // P6: the feast (the shared kit's, DungeonKitFeast.h; Maraudon KT-MAR, HANDOFF section 7 #9 A)
     // ----------------------------------------------------------------------------------------------------------------
-    uint32 constexpr kFeastPointId = 47201;     // the MovePoint id of a feast's walk (MovementInform)
+    using DungeonKit::Feast;
+    using DungeonKit::FeastHow;
+    using DungeonKit::kFeastPointId;
 
-    enum class FeastHow : uint8
+    // The kit's spec with this dungeon's log line ("razorfen-downs-build <logPrefix> feast-...", as before).
+    struct FeastSpec : DungeonKit::FeastSpec
     {
-        BossWalks,      // the boss walks to the food (MovePoint)
-        FoodPulled,     // the food is moved to the boss (MovePoint on the food creature)
-    };
-
-    struct FeastSpec
-    {
-        FeastTuning tuning;
-        FeastHow how = FeastHow::BossWalks;
-        uint32 stackSpell = 0;              // cast on the boss (triggered) at each meal below the cap; 0: none
-        std::string logPrefix = "rfd feast";
-        // Capture guids only.
-        std::function<void(Creature* boss, Creature* food)> onStart;    // Begin
-        std::function<void(Creature* boss, Creature* food)> onArrive;   // the eating starts
-        std::function<void(Creature* boss, Creature* food)> onMeal;     // after the heal and the stack
-        std::function<void(Creature* boss, ObjectGuid food)> onFail;    // the food vanished or the walk timed out
-    };
-
-    class Feast
-    {
-    public:
-        // Starts a meal on `food` (false: no boss or food, or a meal already running). The stacks carry over meals
-        // until ResetStacks (the WP's reset).
-        bool Begin(Creature* boss, Creature* food, FeastSpec const& spec);
-        void Update(Creature* boss, uint32 diff);
-        // Ends the meal now (no heal, no stack). The boss's movement is the WP's.
-        void Stop();
-
-        bool Active() const { return _clock.Active(); }
-        bool Eating() const { return _clock.Phase() == FeastPhase::Eating; }
-        ObjectGuid Food() const { return _food; }
-        uint32 Stacks() const { return _stacks.Stacks(); }
-        void ResetStacks() { _stacks.Reset(); }
-
-    private:
-        void Fail(Creature* boss, char const* why);
-
-        FeastSpec _spec;
-        FeastClock _clock;
-        FeastStacks _stacks;
-        ObjectGuid _food;
+        FeastSpec()
+        {
+            logDungeon = RazorfenDownsRework::kLogDungeon;
+            logPrefix = "rfd feast";
+        }
     };
 
     // ----------------------------------------------------------------------------------------------------------------

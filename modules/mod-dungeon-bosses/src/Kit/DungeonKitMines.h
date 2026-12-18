@@ -16,6 +16,9 @@
  *                 open (a detonator's bar), on the mines that bar sets off: it resolves at the land and stays hot
  *                 two hotSlacks after it; CoolBlastRings (a kick) or the land drops it.
  *                 Only the trigger ring keeps the bots out the rest of the time (a trip blows on the next tick).
+ *                 Maraudon KT-MAR (F80): Move (a mine to a new spot, its arming time kept) and Dig (Mine, Not Yours:
+ *                 the mines near a goal unit walk at it for a while, re-registered every MineDigSpec::step). The
+ *                 heroic field with no cap is MineField (DungeonKitMineField.h, one ZoneSet, section 7 #8 A).
  *
  * Owned by one AI: Configure at the pull, Update from UpdateAI, Clear from Reset, JustDied and EnterEvadeMode. Never
  * call Add, Detonate or DetonateAll from a registry callback (OnResolve, OnHit): queue it. Lambdas capture guids only.
@@ -86,6 +89,27 @@ namespace DungeonKit
         char const* name = "mine";
     };
 
+    // Maraudon KT-MAR (F80, Gizlock heroic's Mine, Not Yours): a dig. The mines within `withinYd` of the goal unit at
+    // the start (armed ones only with armedOnly) walk toward it at `speed` until `duration` ends, the goal leaves the
+    // map or dies, StopDig, or they are `stopYd` from it. TwoRingMines::Dig and MineField::Dig take it.
+    struct MineDigSpec
+    {
+        float withinYd = 20.f;
+        float zBand = 6.f;                      // the pick's height band round the goal
+        float speed = 3.5f;                     // yd/s
+        Milliseconds duration{ 8000 };          // 0: until StopDig
+        bool armedOnly = true;
+        float stopYd = 0.f;                     // never nearer the goal than this (0: onto it; its trigger trips)
+        // How often a digging mine moves its registry shape (TwoRingMines: the mine itself steps this often, its
+        // trigger mine and blast ring registered again at the new spot; MineField: its position moves every Update
+        // and the bots' circle follows this often).
+        Milliseconds step{ 500 };
+        // After each registry step, per mine (a look: the furrow, a creature's MovePoint). Capture guids only.
+        std::function<void(Creature* owner, uint32 id, Position const& to)> onMove;
+        // When the dig ends (the duration, the goal gone, StopDig, Clear). Capture guids only.
+        std::function<void(Creature* owner)> onEnd;
+    };
+
     class TwoRingMines
     {
     public:
@@ -120,6 +144,18 @@ namespace DungeonKit
         bool Armed(uint32 id) const { return _book.Armed(id, _nowMs); }
         std::vector<uint32> Ids() const { return _book.Ids(); }
         std::optional<Position> PositionOf(uint32 id) const;
+
+        // Maraudon KT-MAR (F80): moves mine `id` to `to` now (its z is the floor): the trigger mine and the blast ring
+        // are registered again there, keeping the arming time it has left (an armed mine stays armed, so a player
+        // under its new trigger ring sets it off). A hot ring goes (the next bar heats it again). False: no such mine.
+        bool Move(Creature* owner, uint32 id, Position const& to);
+        // A dig toward `goal` (MineDigSpec). Returns how many mines dig (0: none in reach, or no goal). A running dig
+        // is replaced.
+        uint32 Dig(Creature* owner, Unit* goal, MineDigSpec spec);
+        void StopDig(Creature* owner);
+        bool Digging(uint32 id) const { return _dig.Digging(id); }
+        bool DigActive() const;
+
         BossMechanics::MechanicHandle TriggerOf(uint32 id) const;
         BossMechanics::MechanicHandle BlastRingOf(uint32 id) const;
         BossMechanics::MechanicHandle HotRingOf(uint32 id) const;
@@ -139,6 +175,10 @@ namespace DungeonKit
         void Drop(Creature* owner, uint32 id);
         void Heat(Creature* owner, Entry& e);
         void CoolAll(Creature* owner);
+        // KT-MAR: the registry shapes of `e` at e.at (the arming time left `armLeftMs`).
+        bool RegisterShapes(Creature* owner, Entry& e, uint32 armLeftMs);
+        void StepDig(Creature* owner, uint32 diff);
+        void EndDig(Creature* owner, char const* why);
 
         TwoRingMineSpec _spec;
         MineBook _book;
@@ -148,6 +188,11 @@ namespace DungeonKit
         std::shared_ptr<std::vector<uint32>> _tripped = std::make_shared<std::vector<uint32>>();
         uint32 _nextId = 1;
         uint32 _nowMs = 0;
+        // KT-MAR (F80): the dig.
+        MineDig _dig;
+        MineDigSpec _digSpec;
+        ObjectGuid _digGoal;
+        uint32 _digStepMs = 0;
     };
 }
 

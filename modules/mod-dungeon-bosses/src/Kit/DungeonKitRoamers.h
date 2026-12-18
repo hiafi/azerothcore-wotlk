@@ -12,6 +12,9 @@
  *   WallRay   a chord through a point, both ways to the mesh edge (two detour raycasts from the point, the
  *             LaneCharge W24 cut), clipped to a polygon room; WallRayAcross tries several bearings from a random
  *             start and keeps the first long enough (else the longest).
+ *   WallSegmentFrom  a stretch of the wall ray's line from a point (Maraudon KT-MAR, F28: Razorlash's hedge, 6 yd out
+ *             to the first wall, at most 39 yd), cut at the walls and optionally at other segments; GrowSegment (pure,
+ *             DungeonKitWallSegmentLogic.h) lengthens both ends to a wall or another segment (heroic growth).
  *
  * Lambdas kept by these helpers capture guids only, never a Unit*.
  *
@@ -39,6 +42,7 @@
 #include "DungeonKitLanes.h"
 #include "DungeonKitRoamerLogic.h"
 #include "DungeonKitWallRayLogic.h"
+#include "DungeonKitWallSegmentLogic.h"
 #include "ObjectGuid.h"
 #include "Position.h"
 #include <functional>
@@ -77,6 +81,32 @@ namespace DungeonKit
     // The chord's ends as engine positions (orientation: along the chord, a -> b).
     Position ChordA(WallChord const& c);
     Position ChordB(WallChord const& c);
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The wall-clipped segment (Maraudon KT-MAR, F28: Razorlash's Razor Hedge; pure DungeonKitWallSegmentLogic.h)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct WallSegmentSpec
+    {
+        WallRaySpec ray;                    // the walls: maxYd each way (>= startYd + lengthYd), inset, the room clip
+        float startYd = 6.f;                // the near end from the origin (Razorlash: 6 yd out)
+        float lengthYd = 39.f;              // at most (cut at the front wall)
+        float minLengthYd = 0.f;            // a shorter segment is not valid
+        float gapYd = 0.f;                  // with `others`: the far end stops this short of the first crossing
+    };
+
+    // The segment from `origin` along `bearing`: WallRay(ref, origin, bearing, spec.ray) for the walls both ways (the
+    // back wall bounds the near end's heroic growth), then SegmentOnChord. `others` (optional): the hedges already
+    // standing that cut the far end (the spec's normal hedges do not; heroic growth does, GrowSegment).
+    WallSegment WallSegmentFrom(WorldObject const* ref, Position const& origin, float bearing,
+        WallSegmentSpec const& spec, std::vector<WallSegment> const& others = {});
+
+    // A point of the segment as an engine position: t yd along it, z the floor within 6 yd of the segment's z (else
+    // its z); orientation along the segment. SegmentNear / SegmentFar / SegmentMid: its near end, far end, middle.
+    Position SegmentPoint(WorldObject const* ref, WallSegment const& seg, float t);
+    Position SegmentNear(WorldObject const* ref, WallSegment const& seg);
+    Position SegmentFar(WorldObject const* ref, WallSegment const& seg);
+    Position SegmentMid(WorldObject const* ref, WallSegment const& seg);
 
     // ----------------------------------------------------------------------------------------------------------------
     // Roamers (F57, F69)

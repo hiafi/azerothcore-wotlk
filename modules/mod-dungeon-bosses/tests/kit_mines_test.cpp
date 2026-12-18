@@ -1,9 +1,17 @@
 // Host tests for the shared dungeon kit's two-ring mines (Gnomeregan WP-KT-G, F42; SP MT5, MT14):
-// DungeonKitMineLogic.h (MineRings, InBlast, MineBook, BlastHeat).
+// DungeonKitMineLogic.h (MineRings, InBlast, MineBook, BlastHeat); Maraudon KT-MAR (F80, section 7 #8 A): the moving
+// mines and the field's rules (DigStep, DiggersWithin, ChainTargets, MineDwell, MineDig), a heroic sequence over N
+// cycles (B12: Bombs lay, a dig gathers, a chain clears), and pins on TwoRingMines::Dig and MineField.
 #include "DungeonKitMineLogic.h"
 #include "check.h"
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <optional>
+#include <sstream>
+#include <string>
 #include <vector>
 
 using namespace DungeonKit;
@@ -91,6 +99,183 @@ namespace
         h.Arm(60000, 3000, 1000, true);                                 // a new bar replaces the window
         CHECK(h.Live(63500) && !h.Covers(63500, 61000));
     }
+
+    // ---- Maraudon KT-MAR (F80) ----
+
+    bool NearV(Vec2 a, Vec2 b, float eps = 0.01f)
+    {
+        return std::fabs(a.x - b.x) <= eps && std::fabs(a.y - b.y) <= eps;
+    }
+
+    void TestDigStep()
+    {
+        Vec2 const goal{ 10.f, 0.f };
+        CHECK(NearV(DigStep({ 0.f, 0.f }, goal, 3.5f, 1000), { 3.5f, 0.f }));     // 3.5 yd/s
+        CHECK(NearV(DigStep({ 0.f, 0.f }, goal, 3.5f, 250), { 0.875f, 0.f }));
+        CHECK(NearV(DigStep({ 9.f, 0.f }, goal, 3.5f, 1000), goal));             // never past the goal
+        CHECK(NearV(DigStep({ 0.f, 0.f }, goal, 3.5f, 10000, 2.f), { 8.f, 0.f })); // stopYd
+        CHECK(NearV(DigStep({ 9.f, 0.f }, goal, 3.5f, 1000, 2.f), { 9.f, 0.f }));  // already inside stopYd: stays
+        CHECK(NearV(DigStep({ 0.f, 0.f }, goal, 0.f, 1000), { 0.f, 0.f }));
+        CHECK(NearV(DigStep(goal, goal, 3.5f, 1000), goal));
+        // diagonal: the step is along the line
+        Vec2 const d = DigStep({ 0.f, 0.f }, { 3.f, 4.f }, 2.5f, 1000);
+        CHECK(NearV(d, { 1.5f, 2.f }));
+    }
+
+    void TestDiggersAndChain()
+    {
+        std::vector<MineSpot> mines{
+            { 1, { 0.f, 0.f }, 0.f, true },
+            { 2, { 15.f, 0.f }, 0.f, true },
+            { 3, { 20.f, 0.f }, 0.f, true },        // the edge counts
+            { 4, { 21.f, 0.f }, 0.f, true },
+            { 5, { 5.f, 0.f }, 0.f, false },        // arming
+            { 6, { 3.f, 0.f }, 10.f, true },        // another floor
+        };
+        std::vector<std::uint32_t> d = DiggersWithin(mines, { 0.f, 0.f }, 0.f, 20.f, 6.f, true);
+        CHECK((d == std::vector<std::uint32_t>{ 1, 2, 3 }));
+        d = DiggersWithin(mines, { 0.f, 0.f }, 0.f, 20.f, 6.f, false);
+        CHECK((d == std::vector<std::uint32_t>{ 1, 2, 3, 5 }));
+        // Chain Reaction within 8 yd: nearest first, never the mine that blew, arming ones too unless armedOnly
+        std::vector<std::uint32_t> c = ChainTargets(mines, { 0.f, 0.f }, 0.f, 8.f, 6.f, false, 1);
+        CHECK((c == std::vector<std::uint32_t>{ 5 }));
+        c = ChainTargets(mines, { 14.f, 0.f }, 0.f, 8.f, 6.f, false, 0);
+        CHECK((c == std::vector<std::uint32_t>{ 2, 3, 4 }));
+        c = ChainTargets(mines, { 0.f, 0.f }, 0.f, 8.f, 6.f, true, 1);
+        CHECK(c.empty());
+        CHECK(ChainTargets(mines, { 0.f, 0.f }, 0.f, 0.f, 6.f, false, 0).empty());   // normal: no chains
+    }
+
+    void TestDwellAndDig()
+    {
+        MineDwell w;
+        CHECK(w.Step(1, true, 250, 0));             // grace 0: at once
+        CHECK(!w.Step(2, true, 250, 500));          // first poll inside: 0 ms
+        CHECK(!w.Step(2, true, 250, 500));          // 250
+        CHECK(w.Step(2, true, 250, 500));           // 500: off
+        CHECK(!w.Step(3, true, 250, 500));
+        CHECK(!w.Step(3, false, 250, 500));         // stepped out: reset
+        CHECK(!w.Step(3, true, 250, 500) && !w.Step(3, true, 250, 500));
+        w.Forget(3);
+        CHECK(w.Count() == 2);
+        w.Clear();
+        CHECK(w.Count() == 0);
+
+        MineDig dig;
+        CHECK(!dig.Live(0) && !dig.Digging(1));
+        dig.Begin({ 1, 2, 3 }, 10000, 8000, 3.5f);
+        CHECK(dig.Live(10000) && dig.Digging(2) && !dig.Digging(4) && dig.Speed() == 3.5f);
+        dig.Drop(2);                                // blew up on the way
+        CHECK(!dig.Digging(2) && dig.Ids().size() == 2);
+        CHECK(dig.Live(17999) && !dig.Live(18000) && !dig.Digging(1));   // the beacon's 8 s
+        dig.Begin({ 7 }, 0, 0, 3.5f, 1.f);          // 0: until Stop
+        CHECK(dig.Live(600000) && dig.StopYd() == 1.f);
+        dig.Stop();
+        CHECK(!dig.Live(600000));
+    }
+
+    // B12 over N cycles: heroic Gizlock (rulings 8, section 7 #8 A). Every 12 s a Bomb lays 3 mines 6-8 yd round a
+    // player; every 25 s a dig pulls the armed mines within 20 yd at 3.5 yd/s for 8 s onto the marked player, where a
+    // mine within 3 yd goes off and chains within 8 yd. The field never counts against a cap; the chain clears clumps.
+    void TestHeroicSequence()
+    {
+        MineBook book;
+        std::vector<MineSpot> field;
+        MineDig dig;
+        std::uint32_t nextId = 1;
+        std::uint32_t blown = 0;
+        std::uint32_t peak = 0;
+        Vec2 const marked{ 0.f, 0.f };
+        std::uint32_t const step = 250;
+        for (std::uint32_t now = 0; now <= 120000; now += step)
+        {
+            if (now % 12000 == 0 && now)
+                for (int k = 0; k < 3; ++k)
+                {
+                    float const a = float(nextId) * 2.1f;
+                    MineSpot m{ nextId, { 12.f + 7.f * std::cos(a), 7.f * std::sin(a) }, 0.f, false };
+                    book.Add(nextId, now, 3000, 0);
+                    field.push_back(m);
+                    ++nextId;
+                }
+            for (MineSpot& m : field)
+                m.armed = book.Armed(m.id, now);
+            if (now % 25000 == 0 && now)
+                dig.Begin(DiggersWithin(field, marked, 0.f, 20.f, 6.f, true), now, 8000, 3.5f);
+            if (dig.Live(now))
+                for (MineSpot& m : field)
+                    if (dig.Digging(m.id))
+                        m.at = DigStep(m.at, marked, dig.Speed(), step);
+            // the marked player trips a mine within 3 yd; it chains within 8 yd (one ring per tick)
+            std::vector<std::uint32_t> wave;
+            for (MineSpot const& m : field)
+                if (m.armed && InBlast(m.at, 0.f, marked, 0.f, 3.f, 6.f))
+                {
+                    wave.push_back(m.id);
+                    break;
+                }
+            while (!wave.empty())
+            {
+                std::vector<std::uint32_t> next;
+                for (std::uint32_t id : wave)
+                {
+                    auto it = std::find_if(field.begin(), field.end(), [id](MineSpot const& m) { return m.id == id; });
+                    if (it == field.end())
+                        continue;
+                    MineSpot const gone = *it;
+                    field.erase(it);
+                    book.Remove(id);
+                    dig.Drop(id);
+                    ++blown;
+                    for (std::uint32_t o : ChainTargets(field, gone.at, 0.f, 8.f, 6.f, false, id))
+                        if (std::find(next.begin(), next.end(), o) == next.end())
+                            next.push_back(o);
+                }
+                wave = next;
+            }
+            peak = std::max<std::uint32_t>(peak, std::uint32_t(field.size()));
+            CHECK(book.Count() == field.size());
+        }
+        CHECK(nextId - 1 == 30);                    // 10 Bombs x 3 by 2 min
+        CHECK(blown > 0);                           // the digs gathered mines onto the mark and they chained
+        CHECK(peak <= 30);
+    }
+
+    void TestEngineSources()
+    {
+        std::filesystem::path const kit = std::filesystem::path(__FILE__).parent_path().parent_path() / "src" / "Kit";
+        auto read = [](std::filesystem::path const& p)
+        {
+            std::ifstream in(p);
+            std::stringstream t;
+            t << in.rdbuf();
+            return t.str();
+        };
+        std::string const mines = read(kit / "DungeonKitMines.cpp");
+        std::string const field = read(kit / "DungeonKitMineField.cpp");
+        std::string const fieldH = read(kit / "DungeonKitMineField.h");
+        CHECK(!mines.empty() && !field.empty() && !fieldH.empty());
+        // Move keeps the arming time it has left; the dig steps after the blasts
+        CHECK(mines.find("uint32 const armLeft = armAt && *armAt > _nowMs ? *armAt - _nowMs : 0;")
+            != std::string::npos);
+        CHECK(mines.find("StepDig(owner, diff);") > mines.find("for (uint32 const id : _book.Expired(_nowMs))"));
+        // a mine that blew leaves the dig
+        CHECK(mines.find("_dig.Drop(id);") != std::string::npos && field.find("_dig.Drop(id);") != std::string::npos);
+        // the field is ONE ZoneSet; circles move by remove + add; nothing shows by default
+        CHECK(field.find("Mechanic::ZoneSet(owner, setSpec)") != std::string::npos);
+        CHECK(field.find("Mechanic::ZoneSetRemove(owner, _set, e.circle);") != std::string::npos);
+        CHECK(fieldH.find("bool rings = false;") != std::string::npos);
+        // the chain waits for the next Update (never inside a callback, one ring per update)
+        std::size_t const update = field.find("void MineField::Update");
+        CHECK(update != std::string::npos && field.find("chain.swap(_chain);", update) != std::string::npos);
+        CHECK(field.find("_chain.push_back(other);") != std::string::npos);
+        // engine order (M16): chain, lives, poll, dig
+        std::size_t const chain = field.find("chain.swap(_chain);", update);
+        std::size_t const lives = field.find("_book.Expired(_nowMs)", update);
+        std::size_t const poll = field.find("Poll(owner);", update);
+        std::size_t const digStep = field.find("StepDig(owner, diff);", update);
+        CHECK(chain < lives && lives < poll && poll < digStep);
+    }
 }
 
 int main()
@@ -99,5 +284,10 @@ int main()
     TestBlast();
     TestBook();
     TestHeat();
+    TestDigStep();
+    TestDiggersAndChain();
+    TestDwellAndDig();
+    TestHeroicSequence();
+    TestEngineSources();
     return Report("kit_mines_test");
 }

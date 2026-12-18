@@ -114,6 +114,9 @@ namespace DungeonKit
         }
         chaser->SetWalk(false);
         _active = true;
+        _rampBase = _spec.speed;
+        _aliveMs = 0;
+        _rampStepMs = 0;
         ApplySpeed(chaser);
         Aim(chaser, target);
         return true;
@@ -178,6 +181,19 @@ namespace DungeonKit
             return;
         }
 
+        // KT-MAR (F21): the ramp steps on time alive, whatever the clock says (a held chaser still speeds up).
+        _aliveMs += diff;
+        if (_spec.ramp.Active() && _rampBase > 0.f)
+        {
+            _rampStepMs += diff;
+            if (_rampStepMs >= _spec.ramp.StepMs())
+            {
+                _rampStepMs = 0;
+                _spec.speed = _spec.ramp.SpeedAt(_rampBase, _aliveMs);
+                ApplySpeed(chaser);
+            }
+        }
+
         Unit* target = ObjectAccessor::GetUnit(*chaser, _target);
         bool const valid = ChaseTargetValid(chaser, target);
         bool const controlled = ChaserControlled(chaser);
@@ -232,6 +248,21 @@ namespace DungeonKit
             ApplySpeed(chaser);
             Aim(chaser, target);
         }
+    }
+
+    void Chaser::SetSpeed(Creature* chaser, float speed)
+    {
+        if (!_active || !chaser || !chaser->IsInWorld())
+            return;
+        bool const hadOwn = _spec.speed > 0.f;
+        _spec.speed = std::max(0.f, speed);
+        _rampBase = _spec.speed;
+        _aliveMs = 0;
+        _rampStepMs = 0;
+        if (_spec.speed > 0.f)
+            ApplySpeed(chaser);
+        else if (hadOwn)
+            chaser->UpdateSpeed(MOVE_RUN, false);   // the template's run speed and its auras again
     }
 
     void Chaser::Stop(Creature* chaser)

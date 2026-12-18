@@ -9,6 +9,9 @@
  *                detonator sets off (armed only, or every one)
  *   BlastHeat    the window in which the bots' blast rings are hot (a detonator's bar), for fields whose blast ring
  *                keeps the bots out only while it can go off (TwoRingMineSpec::blastHotOnDetonate)
+ *   Maraudon KT-MAR (F80, section 7 #8 A): MineSpot, DigStep (one step toward a goal), DiggersWithin (who digs),
+ *                ChainTargets (who a blast sets off), MineDwell (a trigger's grace per mine), MineDig (one dig's
+ *                mines and clock), for TwoRingMines::Dig and MineField (DungeonKitMineField.h)
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_MINE_LOGIC_H
@@ -19,7 +22,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace DungeonKit
@@ -181,6 +186,155 @@ namespace DungeonKit
         std::uint32_t _landMs = 0;
         std::uint32_t _untilMs = 0;
         bool _armedOnly = true;
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Moving mines and the mine field's rules (Maraudon KT-MAR, F80: Gizlock heroic's Mine, Not Yours; HANDOFF section
+    // 7 #8 A: the heroic field is one ZoneSet whose triggers the script polls, DungeonKitMineField.h)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // One mine as the field rules see it.
+    struct MineSpot
+    {
+        std::uint32_t id = 0;
+        Vec2 at;
+        float z = 0.f;
+        bool armed = false;
+    };
+
+    // One step of a digging mine toward `goal` at `speedYdPerSec` over `diffMs`, never closer than `stopYd` (it stops
+    // there; already closer: it stays).
+    inline Vec2 DigStep(Vec2 from, Vec2 goal, float speedYdPerSec, std::uint32_t diffMs, float stopYd = 0.f)
+    {
+        float const d = Distance(from, goal);
+        float const room = d - std::max(0.f, stopYd);
+        if (room <= 0.f || speedYdPerSec <= 0.f)
+            return from;
+        float const step = std::min(room, speedYdPerSec * float(diffMs) / 1000.f);
+        return { from.x + (goal.x - from.x) / d * step, from.y + (goal.y - from.y) / d * step };
+    }
+
+    // The mines that start digging: within `withinYd` of `center` (2D; edges count) and `zBand` of its height, armed
+    // ones only with `armedOnly`. In the spots' order.
+    inline std::vector<std::uint32_t> DiggersWithin(std::vector<MineSpot> const& mines, Vec2 center, float centerZ,
+        float withinYd, float zBand, bool armedOnly)
+    {
+        std::vector<std::uint32_t> out;
+        for (MineSpot const& m : mines)
+            if ((!armedOnly || m.armed) && Distance(m.at, center) <= withinYd + 1e-3f
+                && std::fabs(m.z - centerZ) <= zBand)
+                out.push_back(m.id);
+        return out;
+    }
+
+    // Chain Reaction: the mines a blast at `center` sets off, within `chainYd` (2D; edges count) and `zBand`, armed
+    // ones only with `armedOnly`; never `except` (the mine that blew). Nearest first, ties by the lower id.
+    inline std::vector<std::uint32_t> ChainTargets(std::vector<MineSpot> const& mines, Vec2 center, float centerZ,
+        float chainYd, float zBand, bool armedOnly, std::uint32_t except)
+    {
+        std::vector<std::pair<float, std::uint32_t>> hits;
+        if (chainYd <= 0.f)
+            return {};
+        for (MineSpot const& m : mines)
+        {
+            if (m.id == except || (armedOnly && !m.armed) || std::fabs(m.z - centerZ) > zBand)
+                continue;
+            float const d = Distance(m.at, center);
+            if (d <= chainYd + 1e-3f)
+                hits.emplace_back(d, m.id);
+        }
+        std::sort(hits.begin(), hits.end());
+        std::vector<std::uint32_t> out;
+        out.reserve(hits.size());
+        for (auto const& h : hits)
+            out.push_back(h.second);
+        return out;
+    }
+
+    // A trigger's grace per mine: someone inside the trigger ring for `graceMs` straight sets it off (grace 0: at
+    // once). Leaving resets that mine's time.
+    class MineDwell
+    {
+    public:
+        // `inside`: a player is inside mine `id`'s trigger ring now. True: it goes off now.
+        bool Step(std::uint32_t id, bool inside, std::uint32_t diffMs, std::uint32_t graceMs)
+        {
+            auto it = std::find_if(_in.begin(), _in.end(), [id](Entry const& e) { return e.id == id; });
+            if (!inside)
+            {
+                if (it != _in.end())
+                    _in.erase(it);
+                return false;
+            }
+            if (it == _in.end())
+            {
+                _in.push_back({ id, 0 });
+                it = std::prev(_in.end());
+            }
+            else
+                it->ms += diffMs;
+            return it->ms >= graceMs;
+        }
+
+        void Forget(std::uint32_t id)
+        {
+            _in.erase(std::remove_if(_in.begin(), _in.end(), [id](Entry const& e) { return e.id == id; }), _in.end());
+        }
+
+        void Clear() { _in.clear(); }
+        std::size_t Count() const { return _in.size(); }
+
+    private:
+        struct Entry
+        {
+            std::uint32_t id = 0;
+            std::uint32_t ms = 0;
+        };
+
+        std::vector<Entry> _in;
+    };
+
+    // One dig (Mine, Not Yours): the mines picked at its start walk toward the goal at `speed` for `durationMs` (0:
+    // until Stop). Mines laid after the start never join it. Times are the field's own clock.
+    class MineDig
+    {
+    public:
+        void Begin(std::vector<std::uint32_t> ids, std::uint32_t nowMs, std::uint32_t durationMs, float speed,
+            float stopYd = 0.f)
+        {
+            _ids = std::move(ids);
+            _endMs = durationMs ? nowMs + durationMs : 0;
+            _speed = speed;
+            _stopYd = stopYd;
+            _live = true;
+        }
+
+        // False once it ran out (it stops itself).
+        bool Live(std::uint32_t nowMs)
+        {
+            if (_live && _endMs && nowMs >= _endMs)
+                Stop();
+            return _live;
+        }
+
+        bool Digging(std::uint32_t id) const
+        {
+            return _live && std::find(_ids.begin(), _ids.end(), id) != _ids.end();
+        }
+
+        void Drop(std::uint32_t id) { _ids.erase(std::remove(_ids.begin(), _ids.end(), id), _ids.end()); }
+        void Stop() { _live = false; _ids.clear(); }
+
+        std::vector<std::uint32_t> const& Ids() const { return _ids; }
+        float Speed() const { return _speed; }
+        float StopYd() const { return _stopYd; }
+
+    private:
+        std::vector<std::uint32_t> _ids;
+        std::uint32_t _endMs = 0;
+        float _speed = 0.f;
+        float _stopYd = 0.f;
+        bool _live = false;
     };
 }
 
