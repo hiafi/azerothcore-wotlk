@@ -60,7 +60,7 @@ BOSSES = {
     13282: ("boss_noxxion_rework", "kNoxxion", (1, 46), -66),
     12258: ("boss_razorlash_rework", "kRazorlash", (1, 46), IMMUNITY_MARA_BOSS),
     12236: ("boss_lord_vyletongue_rework", "kVyletongue", (1, 44), IMMUNITY_MARA_BOSS),
-    12237: ("boss_meshlok_rework", "kMeshlok", (1, 46), -231),
+    12237: ("boss_meshlok_rework", "kMeshlok", (1, 46), 1979),
     12225: ("boss_celebras_the_cursed_rework", "kCelebras", (2, 46), IMMUNITY_MARA_BOSS),
     13596: ("boss_rotgrip_rework", "kRotgrip", (1, 48), IMMUNITY_MARA_BOSS),
     12203: ("boss_landslide_rework", "kLandslide", (1, 48), IMMUNITY_MARA_BOSS),

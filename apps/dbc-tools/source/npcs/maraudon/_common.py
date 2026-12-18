@@ -80,7 +80,7 @@ IMMUNITY = {
     13282: -66,                  # Noxxion (stock, kept)
     12258: IMMUNITY_MARA_BOSS,   # Razorlash
     12236: IMMUNITY_MARA_BOSS,   # Lord Vyletongue
-    12237: -231,                 # Meshlok the Harvester (stock until D4's 1979)
+    12237: 1979,                 # Meshlok the Harvester (D4: -231 + STUN)
     12225: IMMUNITY_MARA_BOSS,   # Celebras the Cursed
     13596: IMMUNITY_MARA_BOSS,   # Rotgrip
     12203: IMMUNITY_MARA_BOSS,   # Landslide
