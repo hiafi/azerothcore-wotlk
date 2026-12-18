@@ -12,7 +12,7 @@ the guards' spawn rows and the stock SmartAI rows are the core SQL rev rev_celeb
   from the lake). npc_corrupt_force_rework, SmartAI off (it had none), level 46 (stock 42-46), HealthModifier 1.2507
   (warrior 46 base 1,919: 2,401; the script sets 2,400 exactly, heroic 7,000 until WP-H's heroic template carries it).
 - 302060 Spirit of Celebras: friendly (faction 35), healable, never attacks or is attacked by the group
-  (npc_spirit_of_celebras_rework); the script sets its health (6,000 a channel; heroic one 40,000 pool). Celebras the
+  (npc_spirit_of_celebras_rework); the script sets its health (6,000 a channel; heroic one 46,000 pool). Celebras the
   Redeemed's model (CDI 13715, already translucent), no regen, no XP. No heroic template.
 - 302061 Shade of the Curse: heroic only, level 60, 9,000 (the script sets it), no melee
   (npc_shade_of_the_curse_rework); Celebras's own model at 0.8 with Shadowform's tint. Stun, silence and kick land

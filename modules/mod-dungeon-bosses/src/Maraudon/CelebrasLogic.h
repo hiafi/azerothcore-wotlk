@@ -10,7 +10,7 @@
  *             gives (BM MechanicDrill.h kMaraTagCe*), the same number for the same mechanic
  *   Tune      every percent and cadence (rule 24)
  *   Rules     the cycle clock, the treant rise (bearings, count, cap), the spirit's arithmetic (normal: a fresh 6,000
- *             each time; heroic: one 40,000 pool), the burn, Cursed Vigor, the channel pulses, the Shade's bearing
+ *             each time; heroic: one 46,000 pool, user ruling D5 Q7 B), the burn, Cursed Vigor, the channel pulses, the Shade's bearing
  *
  *   Creatures kCreaturesCelebras 302060-302069: the Spirit of Celebras 302060 (friendly, faction 35), the Shade of the
  *             Curse 302061 (heroic only, level 60). The treants are the stock Corrupt Force of Nature 13743 (the
@@ -122,7 +122,7 @@ namespace Celebras
         // The units (section 3.6: built = spec). Script-set (Flex::SetHealth) on both difficulties.
         inline constexpr NH<std::uint32_t> kTreantHealth{ 2400, 7000 };
         inline constexpr std::uint32_t kShadeHealth = 9000;                 // heroic only
-        inline constexpr NH<std::uint32_t> kSpiritHealth{ 6000, 40000 };    // normal per channel; heroic one pool
+        inline constexpr NH<std::uint32_t> kSpiritHealth{ 6000, 46000 };    // normal per channel; heroic one pool
 
         // The Keeper Within: every 20 s (first at 10 s) the spirit steps out 15 yd from him for a 10 s channel
         inline constexpr std::uint32_t kSpiritFirstMs = 10000;

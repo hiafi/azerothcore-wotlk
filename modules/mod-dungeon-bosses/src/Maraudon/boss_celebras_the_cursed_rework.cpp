@@ -21,7 +21,7 @@
  *     the spirit. A kick ends it.
  *   Entangling Roots (a 1.5 s bar as the treants rise; 6 s, Magic), Curse of Theradras (4% every 5 s), Wrath (a 2 s
  *     kickable bar on the tank every 3 s, 10%).
- *   Heroic: one 40,000 spirit pool for the fight (+6,000 a finished channel); the pool at 0 is the keeper lost (40% to
+ *   Heroic: one 46,000 spirit pool for the fight (+6,000 a finished channel); the pool at 0 is the keeper lost (40% to
  *     everyone, Vigor every 10 s with no design cap, no more spirits). The Shade of the Curse (302061, 9,000) appears
  *     30 yd out on the far side as he starts Twisted Tranquility and channels a second one; stun, silence or kick it.
  *

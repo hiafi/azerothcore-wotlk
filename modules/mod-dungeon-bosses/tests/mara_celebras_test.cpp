@@ -107,7 +107,7 @@ namespace
         CHECK(Tune::kHealth.normal == 250000 && Tune::kHealth.heroic == 630000);
         // The units (section 3.6 = the spec, S:1018-1022, S:990-992).
         CHECK(Tune::kTreantHealth.normal == 2400 && Tune::kTreantHealth.heroic == 7000);
-        CHECK(Tune::kSpiritHealth.normal == 6000 && Tune::kSpiritHealth.heroic == 40000);
+        CHECK(Tune::kSpiritHealth.normal == 6000 && Tune::kSpiritHealth.heroic == 46000);
         CHECK(Tune::kShadeHealth == 9000);
     }
 
@@ -245,17 +245,17 @@ namespace
         CHECK(!k.lost && k.StepOutHealth() == 6000);        // a torn spirit returns at full next cycle
     }
 
-    // Heroic: one 40,000 pool (S:977-994).
+    // Heroic: one 46,000 pool (S:977-994; 40,000 in the spec, raised by user ruling D5 Q7 B so the spec's cycle
+    // counts hold with the in-cycle order: damage lands before the +6,000 return).
     void TestHeroicPool()
     {
         Keeper k = Keeper::For(true);
-        CHECK(k.pool == 40000 && k.StepOutHealth() == 40000 && !k.lost);
+        CHECK(k.pool == 46000 && k.StepOutHealth() == 46000 && !k.lost);
         // A clean cycle (both kicked before a pulse, no treant): +6,000 to the cap.
         k.Finished(SpiritAfter(k.StepOutHealth(), true, 0, 0, 0));
-        CHECK(k.pool == 40000);
-        // A full Shade channel every cycle: 12,000 lost, 6,000 back. The spec's net -6,000 says it lasts the fight
-        // (six cycles); within a cycle the 12,000 lands before the return, so it finishes five and dies in the sixth
-        // (the last spirit of a 2 min kill; designer question 7 in the D5 report).
+        CHECK(k.pool == 46000);
+        // A full Shade channel every cycle: 12,000 lost, 6,000 back: it finishes six cycles and dies in the seventh,
+        // so it lasts a 2 min fight (six cycles), the spec's "lasts the fight".
         k = Keeper::For(true);
         std::uint32_t cycles = 0;
         for (; cycles < 12; ++cycles)
@@ -265,21 +265,23 @@ namespace
                 break;
             k.Finished(left);
         }
-        CHECK(cycles == 5);
-        // Both channels missed every cycle (24,000 a cycle): the spec's net -18,000 says dead in the third cycle;
-        // within a cycle the 24,000 lands before the return, so the spirit is dead in the second (designer
-        // question 7 in the D5 report).
+        CHECK(cycles == 6);
+        // Both channels missed every cycle (24,000 a cycle): dead in the third cycle, as the spec says.
         k = Keeper::For(true);
         std::uint32_t left = SpiritAfter(k.StepOutHealth(), true, 3, 3, 0);
-        CHECK(left == 16000);
+        CHECK(left == 22000);
         k.Finished(left);
-        CHECK(k.pool == 22000);
+        CHECK(k.pool == 28000);
+        left = SpiritAfter(k.StepOutHealth(), true, 3, 3, 0);
+        CHECK(left == 4000);
+        k.Finished(left);
+        CHECK(k.pool == 10000);
         left = SpiritAfter(k.StepOutHealth(), true, 3, 3, 0);
         CHECK(left == 0);
         k.Died();
         CHECK(k.lost && k.pool == 0);
         // Treants on the heroic spirit: three for 4 s is 18,000.
-        CHECK(SpiritAfter(40000, true, 0, 0, 12) == 22000);
+        CHECK(SpiritAfter(46000, true, 0, 0, 12) == 28000);
     }
 
     void TestSource()
