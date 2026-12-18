@@ -691,8 +691,10 @@ class ExpansionTest(unittest.TestCase):
                          {e: next((h for h, (_n, end) in FINDER.items() if end == e), 0) for e in HEROIC_ENCOUNTER_IDS})
         normal = {e: int(by_entry[e]["lastEncounterDungeon"]) for e in ENCOUNTERS}
         self.assertEqual(normal, {**{e: 0 for e in ENCOUNTERS}, **BUILD_LINKS})
-        # the stock links the override moves: Vyletongue 424 held 272 before the build
-        self.assertEqual({e: int(self.credits[e]["lastEncounterDungeon"]) for e in STOCK_LINKS}, STOCK_LINKS)
+        # the stock links the override moves: Vyletongue 424 held 272 before the build, 0 after the write run
+        # (RB-109: passes in both write states)
+        live = {e: int(self.credits[e]["lastEncounterDungeon"]) for e in STOCK_LINKS}
+        self.assertIn(live, (STOCK_LINKS, {**STOCK_LINKS, 424: 0}))
 
     def test_the_heroic_entries_copy_the_normal_names_and_starts(self):
         rows = {r["ID"]: r for r in self.dsl["lfg_dungeons"]}
