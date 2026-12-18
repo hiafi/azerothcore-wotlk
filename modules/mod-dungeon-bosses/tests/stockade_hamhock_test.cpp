@@ -46,7 +46,8 @@ namespace
         CHECK(kSpellSlice.first == 216810 && kSpellSlice.last == 216869);
         CHECK(SPELL_TOSS_SCOOP == 216810);
         CHECK(SPELL_BLOODLUST == 216826);
-        CHECK(SPELL_BLOODLUST - SPELL_TOSS_SCOOP + 1 == kSpellCount);
+        CHECK(SPELL_CHARGE_LOOK == 216827);     // PT1 (user 2026-12-18): the look of his charge to a guard
+        CHECK(SPELL_CHARGE_LOOK - SPELL_TOSS_SCOOP + 1 == kSpellCount);
         CHECK(kSpellSlice.Contains(SPELL_STATIC) && kSpellSlice.Contains(SPELL_WINDED));
         // The drill's Hamhock block (BM MechanicDrill.h kStkTagCatch .. kStkTagStaticStacks, WP-G1).
         CHECK(TAG_CATCH == 466 && TAG_BODY == 467 && TAG_SPREAD == 468 && TAG_SPREAD_STATIC == 469);
@@ -129,7 +130,10 @@ namespace
         CHECK(NormalVolleyKind(2, 1) == NormalVolley::Guard);
         CHECK(NormalVolleyKind(0, 1) == NormalVolley::Body);
         CHECK(NormalVolleyKind(0, 3) == NormalVolley::Body);
-        CHECK(NormalVolleyKind(0, 0) == NormalVolley::Wait);
+        // PT1 (user 2026-12-18): nothing walks back, so a free guard is thrown wherever he stands; None is only every
+        // living guard in the air with none dead.
+        CHECK(NormalVolleyKind(1, 0) == NormalVolley::Guard && NormalVolleyKind(3, 0) == NormalVolley::Guard);
+        CHECK(NormalVolleyKind(0, 0) == NormalVolley::None);
         CHECK(BloodStoneStacks(0) == 0 && BloodStoneStacks(2) == 2 && BloodStoneStacks(3) == 3);
         CHECK(BloodStoneStacks(9) == 3);
     }
@@ -304,6 +308,29 @@ namespace
         CHECK(Near(bare.x, door.x) && Near(bare.y, door.y));
     }
 
+    // PT1 (user 2026-12-18): he charges to each guard of a volley in turn, stopping short of him.
+    void TestCharge()
+    {
+        Vec2 const from{ 0.f, 0.f };
+        Vec2 const stop = ChargeStop(from, { 10.f, 0.f }, Tune::kChargeStandOffYd);
+        CHECK(Near(stop.x, 8.f) && Near(stop.y, 0.f));
+        Vec2 const diag = ChargeStop({ 1.f, 1.f }, { 4.f, 5.f }, 2.f);     // 5 yd away: 3 yd along the line
+        CHECK(Near(diag.x, 2.8f) && Near(diag.y, 3.4f));
+        CHECK(Near(DungeonKit::Distance(diag, { 4.f, 5.f }), 2.f));
+        // Already beside him: he stays where he stands.
+        Vec2 const close = ChargeStop(from, { 1.5f, 0.f }, Tune::kChargeStandOffYd);
+        CHECK(Near(close.x, 0.f) && Near(close.y, 0.f));
+        // The timeout: travel time at the charge speed plus the grace; never below the grace.
+        CHECK(ChargeTimeoutMs(24.f) == 1000 + Tune::kChargeGraceMs);
+        CHECK(ChargeTimeoutMs(0.f) == Tune::kChargeGraceMs);
+        CHECK(ChargeTimeoutMs(-3.f) == Tune::kChargeGraceMs);
+        CHECK(ChargeTimeoutMs(33.f) > ChargeTimeoutMs(10.f));
+        // Across the whole hall (two radii) the charge lands well inside a volley interval.
+        CHECK(ChargeTimeoutMs(2.f * StockadeRework::kHamhockHallRadius) < Tune::kTossEveryMs(true));
+        CHECK(Tune::kScoopWaitMs > Tune::kScoopMs);
+        CHECK(Tune::kChargeArriveYd < Tune::kChargeStandOffYd);
+    }
+
     // R-1-B m-3, m-4, n-1, Q1 B: wired in the boss file and the toss trick (engine code: pinned by text).
     void TestFilePins()
     {
@@ -314,8 +341,30 @@ namespace
         CHECK(Contains(boss, "_hall.Contains(DungeonKit::PlaneOf(player), player->GetPositionZ())"));
         CHECK(Contains(boss, "SnapToCandidates(DungeonKit::PlaneOf(player), _bodyCandidates)"));
         CHECK(Contains(boss, "HostageTricks::LiveTossLandings(me)"));
-        CHECK(Contains(boss, "spec.runBackToPile = _heroic;"));
+        // PT1 (user 2026-12-18): a caught guard stays where he was caught (kneeling); the volley picks free guards.
+        CHECK(Contains(boss, "spec.walkBackToPile = false;"));
+        CHECK(!Contains(boss, "spec.walkBackToPile = true;") && !Contains(boss, "runBackToPile"));
+        CHECK(!Contains(boss, "GuardsOnPile") && !Contains(boss, "HasAura(SPELL_SHACKLED)"));
+        CHECK(Contains(boss, "std::vector<Creature*> pool = FreeGuards();"));
+        CHECK(Contains(boss, "if (guard && !_inToss.count(guard->GetGUID()))"));
+        CHECK(Contains(boss, "_inToss.erase(victim);\n        if (!_engaged)"));
+        CHECK(Contains(boss, "StayWhereCaught(victim);"));
+        CHECK(Contains(boss, "guard->SetStandState(UNIT_STAND_STATE_KNEEL);"));
         CHECK(!Contains(boss, "if (i == 0)\n                spec.scoopText"));
+        // PT1 (user 2026-12-18): the charges. The run updates every tick before the bar check; while it runs the
+        // Crush, the lightning, the next volley and his melee wait; each step is logged.
+        CHECK(Contains(boss, "UpdateRun();"));
+        CHECK(Contains(boss, "if (me->HasUnitState(UNIT_STATE_CASTING))\n            return;\n        if (_run.step != "
+            "RunStep::Idle)\n            return;"));
+        CHECK(Contains(boss, "MoveCharge(stop.x, stop.y, guard->GetPositionZ(), Tune::kChargeSpeedYd,\n"
+            "                    kPointChargeGuard, nullptr, true);"));
+        CHECK(Contains(boss, "id == kPointChargeGuard && _run.step == RunStep::Charging"));
+        CHECK(Contains(boss, "me->CastSpell(me, SPELL_CHARGE_LOOK, true);"));
+        CHECK(Contains(boss, "StartRun(std::move(picks), bodies, bodyDisplay);"));
+        for (char const* key : { "LogHh(\"charge\"", "LogHh(\"charge-timeout\"", "LogHh(\"charge-scoop\"",
+                 "LogHh(\"charge-thrown\"", "LogHh(\"charge-skip\"", "LogHh(\"return\"" })
+            CHECK(Contains(boss, key));
+        CHECK(!Contains(boss, "SetInCombatWithZone") && !Contains(boss, "EnterEvadeMode()"));
         CHECK(Contains(tricks, "LiveTossLandings(Creature const* owner)"));
         CHECK(Contains(tricks, "bool runBackToPile = false;"));
         CHECK(Contains(toss, "map ? map->GetInstanceId() : 0u"));
@@ -336,6 +385,7 @@ int main()
     TestLandings();
     TestBodies();
     TestHallSnap();
+    TestCharge();
     TestFilePins();
     return Report("stockade_hamhock_test");
 }

@@ -9,8 +9,12 @@
  *
  *   The room   three Powder Kegs (301524, s7 #27 A) stand at kKamKegs from his spawn on (room dressing, re-made at his
  *              reset), each casting the chain (StockadeRework::SPELL_CHAINED) on its Captured Stockade Guard (trio 2,
- *              summoned bound by the instance; no anchor of the instance's). Three powder trails, one per keg, drawn
- *              in the fight as persistent white 2 yd lines (no damage; F22: the bots keep off them).
+ *              summoned bound by the instance; no anchor of the instance's). Three powder trails, one per keg. PT1
+ *              (user 2026-12-18): each trail is a rope in the fight, a Chain Anchor (301536) at every trail point
+ *              holding the rope's State chain (SPELL_FUSE_ROPE, SV 90958) from the one before it; a segment's rope
+ *              goes as the spark burns past it and comes back on a stamp; all of it goes when the keg blows. Under it
+ *              each trail is still a persistent 2 yd registry line, no longer drawn (NoTelegraph): no damage, F22: the
+ *              bots keep off it.
  *   KD1        Light the Trail: from 12 s, every 25 s (heroic 20 s): the yell and a 1.5 s cast (InterruptFlags 0), then
  *              the match lands on a trail's start and a spark runs it to its keg in 8 s (heroic every lightable trail
  *              at once, 1 s faster each round, 15% to everyone per match). The KegSpark trick
@@ -167,6 +171,7 @@ struct boss_kam_deepfury_rework : public BossAI
         Describe();
         WatchKegs();
         DrawTrails();
+        MakeRopes();
         Park();
         _arena.Engage(me);
         LogKd("engage", Acore::StringFormat("heroic={} who={} kegs={} guards={}", _heroic ? 1 : 0,
@@ -288,8 +293,8 @@ struct boss_kam_deepfury_rework : public BossAI
     {
         std::string kegs;
         for (std::size_t i = 0; i < kKegCount; ++i)
-            kegs += Acore::StringFormat(" {}:{}", i, _kegs[i].blown ? "blown" : (_kegs[i].lit ? "lit"
-                : (_kegs[i].guid ? "live" : "-")));
+            kegs += Acore::StringFormat(" {}:{}/rope{}", i, _kegs[i].blown ? "blown" : (_kegs[i].lit ? "lit"
+                : (_kegs[i].guid ? "live" : "-")), uint32(_kegs[i].ropeShown));
         std::string tricks;
         for (Generation const& g : _tricks)
             tricks += " [" + g.trick->Describe() + "]";
@@ -317,6 +322,7 @@ struct boss_kam_deepfury_rework : public BossAI
         for (Generation& g : _tricks)
             g.trick->Update(diff);
         DropIdleTricks();
+        BurnRopes();
         UpdateThrows();
         UpdateLandings();
         UpdateShield();
@@ -356,7 +362,10 @@ struct boss_kam_deepfury_rework : public BossAI
             ++_stamped;
             _kegs[i].savedAt = _now;    // m-5: safe from a bomb relight for Tune::kStampGraceMs
             if (_engaged)
+            {
                 DrawStrip(i);   // lightable again: the strip binds again
+                SetRope(i, RopeSegmentsMask(_kegs[i].rope.size()));     // PT1: the rope comes back on a stamp
+            }
             return;
         }
         KegBlown(i);
@@ -371,7 +380,12 @@ private:
         bool lit = false;       // a spark runs to it
         bool warned = false;    // the guard's "The fuse!" said this pull
         uint32 savedAt = 0;     // the fight clock at its last stamp (m-5's grace; 0: none this pull)
-        std::vector<MechanicHandle> strip;  // its trail's white lines (the fight)
+        std::vector<MechanicHandle> strip;  // its trail's registry lines (the fight; not drawn since PT1)
+        std::vector<ObjectGuid> rope;       // PT1: the Chain Anchors at its trail's points (the fight)
+        uint8 ropeShown = 0;                // PT1: the rope segments drawn now (bit s: point s to s + 1)
+        uint32 litAt = 0;                   // PT1: its spark's lighting (the fight clock), for the burn
+        float litAlong = 0.f;               // ... the lighting spot, yd along the trail
+        uint32 litSparkMs = 0;              // ... and that spark's whole-trail time
     };
 
     struct Generation
@@ -595,9 +609,10 @@ private:
             DrawStrip(i);
     }
 
-    // Trail i's white strip, drawn again whenever its spark starts or is stamped. While a spark runs on it the strip
+    // Trail i's strip, registered again whenever its spark starts or is stamped. While a spark runs on it the strip
     // binds nobody (StripBinds, CLEAR1 DIAG Q4): a burning trail cannot be lit again, and the stamper's claim lies
-    // wholly on the strip (ClaimClearsStrip), so a binding strip left every claim "not-reached". It still draws.
+    // wholly on the strip (ClaimClearsStrip), so a binding strip left every claim "not-reached". PT1 (user
+    // 2026-12-18): it is not drawn (NoTelegraph; the rope is the trail's look), the bots read it all the same.
     void DrawStrip(std::size_t i)
     {
         ClearStrip(i);
@@ -610,7 +625,7 @@ private:
             MechanicRef ref = Mechanic::Line(me, BossMechanics::Anchor(OnFloor(pts[s])),
                 BossMechanics::Anchor(OnFloor(pts[s + 1])), Tune::kTrailWidthYd, Ms(Tune::kTrailTickMs));
             ref.Persistent(Ms(Tune::kTrailLifeMs), Ms(Tune::kTrailTickMs)).Damage(0.f).NoFillTimer().Crossable()
-                .Color(BossMechanics::Color::White).Within(_bounds).Tag(TAG_TRAIL);
+                .NoTelegraph().Within(_bounds).Tag(TAG_TRAIL);
             if (!binds)
             {
                 BossMechanics::Eligibility nobody;
@@ -627,6 +642,76 @@ private:
         for (MechanicHandle const& h : _kegs[i].strip)
             Mechanic::Cancel(me, h);
         _kegs[i].strip.clear();
+    }
+
+    // ---- PT1 the fuse rope (user 2026-12-18) ------------------------------------------------------------------------
+
+    // A Chain Anchor at every point of every standing trail (his summons: gone with the fight), the whole rope shown.
+    void MakeRopes()
+    {
+        uint32 anchors = 0;
+        for (std::size_t i = 0; i < kKegCount; ++i)
+        {
+            Keg& k = _kegs[i];
+            k.rope.clear();
+            k.ropeShown = 0;
+            if (k.blown)
+                continue;
+
+            for (Vec2 const& p : kTrails[i].Points())
+            {
+                TempSummon* anchor = me->SummonCreature(NPC_CHAIN_ANCHOR, OnFloor(p), TEMPSUMMON_MANUAL_DESPAWN);
+                k.rope.push_back(anchor ? anchor->GetGUID() : ObjectGuid::Empty);
+                anchors += anchor ? 1 : 0;
+            }
+            SetRope(i, RopeSegmentsMask(k.rope.size()));
+        }
+        LogKd("rope", Acore::StringFormat("anchors={} shown:{} {} {}", anchors, uint32(_kegs[0].ropeShown),
+            uint32(_kegs[1].ropeShown), uint32(_kegs[2].ropeShown)));
+    }
+
+    // Trail i's rope segments to `want`: segment s is the anchor at point s + 1 holding the rope from the one at s.
+    void SetRope(std::size_t i, uint8 want)
+    {
+        Keg& k = _kegs[i];
+        for (std::size_t s = 0; s + 1 < k.rope.size(); ++s)
+        {
+            uint8 const bit = uint8(1u << s);
+            if (bool(want & bit) == bool(k.ropeShown & bit))
+                continue;
+
+            Creature* from = me->GetMap()->GetCreature(k.rope[s]);
+            Creature* to = me->GetMap()->GetCreature(k.rope[s + 1]);
+            if (!from || !to)
+                continue;
+
+            if (want & bit)
+                from->AddAura(SPELL_FUSE_ROPE, to);
+            else
+                to->RemoveAurasDueToSpell(SPELL_FUSE_ROPE, from->GetGUID());
+            k.ropeShown = uint8(k.ropeShown ^ bit);
+        }
+    }
+
+    // A burning trail's rope goes segment by segment behind its spark (BurnedSegments: the spark's own clock).
+    void BurnRopes()
+    {
+        for (std::size_t i = 0; i < kKegCount; ++i)
+        {
+            Keg const& k = _kegs[i];
+            if (!k.lit || k.blown || k.rope.empty())
+                continue;
+
+            uint8 const all = RopeSegmentsMask(k.rope.size());
+            uint8 const burned = BurnedSegments(kTrails[i].Points(), k.litAlong, k.litSparkMs, _now - k.litAt);
+            uint8 const want = uint8(all & ~burned);
+            if (want != k.ropeShown)
+            {
+                SetRope(i, want);
+                LogKd("rope-burn", Acore::StringFormat("trail={} shown={} burned={}", i, uint32(_kegs[i].ropeShown),
+                    uint32(burned)));
+            }
+        }
     }
 
     // ---- KD1 Light the Trail ---------------------------------------------------------------------------------------
@@ -745,6 +830,9 @@ private:
             return false;
         _kegs[i].lit = true;
         DrawStrip(i);       // burning: the strip binds nobody while the spark runs (StripBinds)
+        _kegs[i].litAt = _now;      // PT1: the rope burns behind the spark from here
+        _kegs[i].litAlong = DungeonKit::NearestOnTrail(kTrails[i].Points(), from).along;
+        _kegs[i].litSparkMs = _sparkMs;
         if (throwMatch)
             if (TempSummon* stalker = me->SummonCreature(NPC_FIRE_STALKER, OnFloor(from), TEMPSUMMON_TIMED_DESPAWN,
                 Tune::kBombStalkerMs))
@@ -768,6 +856,7 @@ private:
             return;
         k.blown = true;
         ClearStrip(i);      // a dead trail cannot be lit again: standing on it is safe
+        SetRope(i, 0);      // PT1: its rope is gone (burned to the keg)
         if (InstanceScript* instance = StockadeInstance(me))
             ReportHostageLost(instance, HostageBit(kKamTrio, uint32(i)));   // rule 39 (its death counts too)
         if (Creature* keg = k.guid ? me->GetMap()->GetCreature(k.guid) : nullptr)
@@ -1028,9 +1117,9 @@ private:
     }
 
     // RB-1: everything of the pull in one place: the tricks (sparks, blasts), the registry handles (bombs, fires, the
-    // burning floors, the strips, the shield's front, the park), the look stalkers (his summons), the pending lobs and
-    // landings, the shield aura, every player's Singed, the clocks and counters, the leash. The kegs are room dressing
-    // (Reset re-makes them; a pull keeps them).
+    // burning floors, the strips, the shield's front, the park), the look stalkers and the rope anchors (his summons),
+    // the pending lobs and landings, the shield aura, every player's Singed, the clocks and counters, the leash. The
+    // kegs are room dressing (Reset re-makes them; a pull keeps them).
     void Cleanup(char const* why)
     {
         _cleaning = true;
@@ -1049,6 +1138,8 @@ private:
             ClearStrip(i);
             _kegs[i].lit = false;
             _kegs[i].warned = false;
+            _kegs[i].rope.clear();      // the anchors are his summons (DespawnAll below)
+            _kegs[i].ropeShown = 0;
         }
         if (_park)
             Mechanic::Cancel(me, _park);

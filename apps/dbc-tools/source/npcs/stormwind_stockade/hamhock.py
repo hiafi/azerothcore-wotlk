@@ -34,7 +34,8 @@ does nothing). Static, Winded and Blood on the Stone cannot be dispelled (rule 2
   216824  Crush                 HH4 the 2 s bar (Physical, InterruptFlags 0, SV 11023)
   216825  Crush                 HH4 the 5 yd circle: resolve copy, Physical
   216826  Bloodlust             HH5 his own copy: +30% attack speed, 20 s, Magic (SV 6682)
-  216827-216869 spare.
+  216827  Guard Toss            PT1 (user 2026-12-18): his charge to a guard before the scoop (Charge 100's SV 867)
+  216828-216869 spare.
 
 Looks (V, s3.10): SV 1506 (Boulder) is never wired; the landing is SV 8083 (+ SV 121 on a dropped guard only).
 """
@@ -72,6 +73,7 @@ from ._visuals import (
     DISPLAY_INMATES,
     HH_BLOOD_STONE,
     HH_BLOODLUST,
+    HH_CHARGE,
     HH_CRUSH,
     HH_LAND_HARD,
     HH_LAND_HARD_BLOOD,
@@ -110,6 +112,7 @@ _ICON_BOULDER = 2305                # Boulder 9483
 _ICON_DAZED = 15                    # Dazed 1604
 _ICON_LIGHTNING_SHIELD = 19         # Lightning Shield 324
 _ICON_FRENZY = 95                   # Frenzy 8269
+_ICON_CHARGE = 457                  # Charge 100
 
 _RAW_HIT_ATTRS = dict(
     AttributesEx=ATTR1_NO_THREAT | ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
@@ -171,7 +174,7 @@ def _held(*, spell_id: int, name: str, visual: int, icon: int, target: int, debu
 
 scoop_216810 = _bar(
     spell_id=216810, name='Guard Toss', cast_ms=SCOOP_MS, visual=0, icon=_ICON_BOULDER,
-    desc='Hamhock grabs a guard off the pile.',
+    desc='Hamhock grabs a guard and hurls him.',
     notes=f'{_D5}, HH1: the 1.5 s scoop (the emote, line 1) before a guard flies 3.5 s to a 3 yd gold circle 8 to 18 '
           'yd from the nearest player (s7 #19 A). Normal one guard every 15 s from 10 s; heroic two every 12 s from '
           '10 s (two GuardToss helpers share this one bar). Also the bar of a bodies-only volley. Physical, not '
@@ -329,4 +332,14 @@ bloodlust_216826 = spell(
           'descriptor\'s purge, a reward). Bloodlust 6742\'s SV 6682; 6742 itself is never edited (rule 16).',
     raw_overrides=kit_raw('Attack speed increased by 30%.', 'Attack speed increased by 30%.', instant=True,
                           SpellVisualID_1=HH_BLOODLUST, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
+)
+
+# --- PT1 the charge to a guard ---------------------------------------------------------------------------------------
+
+charge_look_216827 = self_visual(
+    216827, 'Guard Toss', HH_CHARGE,
+    f'Stockade playtest PT1 (user 2026-12-18), {_D5}, HH1: the look of his charge to each guard of a volley in turn '
+    '(the move is the script\'s MoveCharge; he scoops and throws there, then the next guard, then back to his victim, '
+    'threat unchanged). Charge 100\'s trail and landing dust (V HH_CHARGE, SV 867, as Bruegal\'s lunge). Look only.',
+    icon=_ICON_CHARGE,
 )

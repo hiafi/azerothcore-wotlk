@@ -116,6 +116,9 @@ namespace StockadeBazil
     };
     std::uint8_t constexpr kFirstHardModeText = 14;     // 14-17: D6H's (BazilFight::Say)
 
+    // The Rescued Stockade Guard 301527 (a shared entry): D6's band is 50-59 (D6H's 60-69).
+    std::uint8_t constexpr GUARD_YELL_HOLD_DOOR = 50;   // "Hold the door!" (PT1: the door duel, once per Rally)
+
     // The drill tags of G1's `stockade-shapes` row 7 (mod-boss-mechanics src/MechanicDrill.h kStkTag*, G1's numbers):
     // the registry shapes carry them so a sweep reads the boss's shapes as the drill's. 476 and 477 are D6's own tags
     // inside the Stockade block (450-479), with no drill row (no bar).
@@ -154,10 +157,17 @@ namespace StockadeBazil
         std::uint32_t constexpr kWaveCeiling = 30;          // rioters a single wave can bring
         std::uint32_t constexpr kLiveRioterCeiling = 60;    // rioters alive at once
         std::uint32_t constexpr kReassertMs = 1000;         // rule 25: Riled's stacks every second
-        // The door roster's cosmetic stop (SP BT1: one rioter per three guards is stopped at the door): the stopped
-        // rioter runs to his guard and falls this long after it came through the door.
-        std::uint32_t constexpr kStopFallMs = 2500;
+        // The door roster's cosmetic stop (SP BT1: one rioter per three guards is stopped at the door). PT1 (user
+        // 2026-12-18, ruling A): the stopped rioter runs to his guard (at most kStopRunMaxMs, then the duel starts
+        // where he is, logged), they duel kStopDuelMs, trading swings (each side one EMOTE_ONESHOT_ATTACK1H every
+        // kStopSwingMs, the guard half a swing after the rioter; nobody takes damage, nothing enters combat), then he
+        // falls. The guard's "Hold the door!" once per Rally at the first duel.
+        std::uint32_t constexpr kStopRunMaxMs = 4000;
+        std::uint32_t constexpr kStopDuelMs = 4000;
+        std::uint32_t constexpr kStopSwingMs = 1200;
         float constexpr kStopReachYd = 1.2f;
+        float constexpr kStopArriveSlackYd = 0.8f;          // arrived within kStopReachYd + this of his guard
+        std::uint32_t constexpr kStopDespawnGraceMs = 6000; // the corpse lies this long after the latest fall
         float constexpr kEntryRingInnerYd = 1.f;            // the entry's clearance is 2.0 yd (re-measured)
         float constexpr kEntryRingOuterYd = 1.5f;
         // A wave rioter's health (HANDOFF s10, STAGE-D6 rioter waves A, user 2026-12-06): heroic is about halved for
@@ -313,6 +323,43 @@ namespace StockadeBazil
         if (current + 1 > Tune::kRiledCeiling)
             return { Tune::kRiledCeiling, true };
         return { current + 1, false };
+    }
+
+    // PT1 door duel (ruling A): the run is over when he reached his guard or ran out of time.
+    constexpr bool StopRunOver(bool arrived, std::uint32_t runMs)
+    {
+        return arrived || runMs >= Tune::kStopRunMaxMs;
+    }
+
+    // The swings started by `duelMs` into the duel: beats every half swing, the rioter on even beats (0, 1.2 s, ...),
+    // the guard on odd ones (0.6 s, 1.8 s, ...); none at or past the duel's end (he falls then).
+    constexpr std::uint32_t DuelBeatsDue(std::uint32_t duelMs)
+    {
+        std::uint32_t const half = Tune::kStopSwingMs / 2;
+        std::uint32_t const last = (Tune::kStopDuelMs - 1) / half + 1;
+        return std::min(duelMs / half + 1, last);
+    }
+
+    constexpr bool DuelBeatIsGuard(std::uint32_t beat)
+    {
+        return beat % 2 == 1;
+    }
+
+    constexpr bool DuelOver(std::uint32_t duelMs)
+    {
+        return duelMs >= Tune::kStopDuelMs;
+    }
+
+    // The summon lives through the longest run, the duel and the corpse's grace.
+    constexpr std::uint32_t StoppedDespawnMs()
+    {
+        return Tune::kStopRunMaxMs + Tune::kStopDuelMs + Tune::kStopDespawnGraceMs;
+    }
+
+    // "Hold the door!" once per Rally: rallies count from 1, 0 is "none yet".
+    constexpr bool HoldDoorYellDue(std::uint32_t rally, std::uint32_t lastYelledRally)
+    {
+        return rally != 0 && rally != lastYelledRally;
     }
 
     // The spawn point of the i-th rioter of a wave: around the entry on the hall side of his door (8 on a 1 yd ring,

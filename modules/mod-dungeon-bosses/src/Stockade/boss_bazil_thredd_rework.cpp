@@ -16,8 +16,9 @@
  *   BT1 Rally    10 s, then every 25 s, and once at 50% (the Last Rally): a 1.5 s shout (yell line 9 / 13), every
  *                living rioter gains Riled (+25% damage done, cap 3 / no cap), then a wave through his door (normal 6,
  *                heroic 6 + 1 per earlier Rally) less one per three rescued guards: those are stopped at the door by
- *                the roster (each runs to a rescued guard and falls; never in the fight); ordinary threat, the tank
- *                first (rule 19); kill order above him
+ *                the roster (each runs to a rescued guard, duels him 4 s, swings only, and falls; never in the fight;
+ *                PT1 ruling A, the guard yells "Hold the door!" once per Rally); ordinary threat, the tank first
+ *                (rule 19); kill order above him
  *   BT2 Smoke    8 s, then every 15 s: a 1.5 s palm (emote 10), then a 5 yd cloud at his feet (a persistent registry
  *                zone on a cloud stalker, 25 s / until a Flurry clears it), a burst to everyone (8% / 15% Nature), a
  *                choke tick inside (10% / 20% every 2 s), players inside miss half (Choking), he takes 75% less inside
@@ -47,6 +48,7 @@
 #include "BossMechanics.h"
 #include "Chat.h"
 #include "Creature.h"
+#include "CreatureTextMgr.h"
 #include "DungeonKit.h"
 #include "DungeonKitFields.h"
 #include "DungeonKitFlow.h"
@@ -749,7 +751,8 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
     }
 
     // SP BT1: one rioter per three guards is stopped at the door. Shown (never fought): each comes through the door,
-    // runs to a rescued guard of the roster and falls. No roster guard in the world: none shown (logged).
+    // runs to a rescued guard of the roster, duels him (UpdateStopped) and falls. No roster guard in the world: none
+    // shown (logged).
     uint32 SummonStopped(uint32 after, uint32 count)
     {
         uint32 shown = 0;
@@ -767,7 +770,7 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
             Position at = FloorAt(RioterSpot(after + i), kRioterEntry.z);
             _quietSummon = true;
             TempSummon* rioter = me->SummonCreature(NPC_STOCKADE_RIOTER, at, TEMPSUMMON_TIMED_DESPAWN,
-                Tune::kStopFallMs + 6000);
+                StoppedDespawnMs());
             _quietSummon = false;
             if (!rioter)
                 continue;
@@ -776,7 +779,12 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
             Vec2 const to = DungeonKit::Advance(XY(guard), DungeonKit::BearingTo(XY(guard), XY(at)),
                 Tune::kStopReachYd);
             rioter->GetMotionMaster()->MovePoint(0, to.x, to.y, guard->GetPositionZ(), FORCED_MOVEMENT_RUN);
-            _stopped.push_back({ rioter->GetGUID(), guard->GetGUID(), _clockMs + Tune::kStopFallMs });
+            StoppedRioter stop;
+            stop.guid = rioter->GetGUID();
+            stop.guard = guard->GetGUID();
+            stop.rally = _rallies;
+            stop.runFrom = _clockMs;
+            _stopped.push_back(stop);
             ++shown;
         }
         return shown;
@@ -1192,11 +1200,15 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
         ObjectGuid marked;
     };
 
+    // A rioter stopped at the door (PT1 ruling A: the run, then the duel with his guard, then the fall).
     struct StoppedRioter
     {
         ObjectGuid guid;
         ObjectGuid guard;
-        uint64 fallAt = 0;
+        uint32 rally = 0;           // the Rally that brought him (_rallies after it, from 1)
+        uint64 runFrom = 0;
+        uint64 duelFrom = 0;        // 0: still running
+        uint32 beats = 0;           // swings played so far
     };
 
     void UpdateRioters(uint32 diff)
@@ -1245,28 +1257,76 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
         }
     }
 
+    // PT1 (user 2026-12-18, ruling A): the door duel. He runs to his guard, they trade swings (emotes only: both are
+    // out of every fight, nobody takes damage, nothing enters combat, rule 30), the guard yells once per Rally, then
+    // the rioter falls.
     void UpdateStopped()
     {
         for (auto it = _stopped.begin(); it != _stopped.end();)
         {
-            if (_clockMs < it->fallAt)
+            Creature* rioter = me->GetMap()->GetCreature(it->guid);
+            Creature* guard = me->GetMap()->GetCreature(it->guard);
+            if (!rioter || !rioter->IsAlive())
+            {
+                it = _stopped.erase(it);
+                continue;
+            }
+            bool const guardUp = guard && guard->IsAlive();
+            if (!it->duelFrom)
+            {
+                uint32 const runMs = uint32(_clockMs - it->runFrom);
+                bool const arrived = guardUp && rioter->GetExactDist2d(guard) <= Tune::kStopReachYd +
+                    Tune::kStopArriveSlackYd;
+                if (!StopRunOver(arrived, runMs))
+                {
+                    ++it;
+                    continue;
+                }
+                StartDuel(*it, rioter, guard, arrived, runMs);
+            }
+            uint32 const duelMs = uint32(_clockMs - it->duelFrom);
+            for (uint32 const due = DuelBeatsDue(duelMs); it->beats < due; ++it->beats)
+            {
+                Creature* swinger = DuelBeatIsGuard(it->beats) ? guard : rioter;
+                Creature* other = swinger == guard ? rioter : guard;
+                if (!swinger || !swinger->IsAlive())
+                    continue;
+                if (other && other->IsAlive())
+                    swinger->SetFacingToObject(other);
+                swinger->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
+            }
+            if (!DuelOver(duelMs))
             {
                 ++it;
                 continue;
             }
-            Creature* rioter = me->GetMap()->GetCreature(it->guid);
-            Creature* guard = me->GetMap()->GetCreature(it->guard);
-            if (rioter && rioter->IsAlive())
-            {
-                if (guard && guard->IsAlive())
-                {
-                    guard->SetFacingToObject(rioter);
-                    guard->HandleEmoteCommand(EMOTE_ONESHOT_ATTACK1H);
-                }
-                rioter->KillSelf(false);    // no player and no boss: nothing enters combat (rule 30)
-            }
+            Log("door-duel-fall", Acore::StringFormat("rioter={} guard={} rally={} swings={}", it->guid.GetCounter(),
+                it->guard.GetCounter(), it->rally, it->beats));
+            rioter->KillSelf(false);    // no player and no boss: nothing enters combat (rule 30)
             it = _stopped.erase(it);
         }
+    }
+
+    void StartDuel(StoppedRioter& stop, Creature* rioter, Creature* guard, bool arrived, uint32 runMs)
+    {
+        stop.duelFrom = _clockMs;
+        stop.beats = 0;
+        rioter->StopMoving();
+        bool const guardUp = guard && guard->IsAlive();
+        if (guardUp)
+        {
+            rioter->SetFacingToObject(guard);
+            guard->SetFacingToObject(rioter);
+        }
+        bool const yell = guardUp && HoldDoorYellDue(stop.rally, _holdDoorYelledRally) &&
+            sCreatureTextMgr->TextExist(guard->GetEntry(), GUARD_YELL_HOLD_DOOR);
+        if (yell)
+        {
+            _holdDoorYelledRally = stop.rally;
+            sCreatureTextMgr->SendChat(guard, GUARD_YELL_HOLD_DOOR);
+        }
+        Log("door-duel", Acore::StringFormat("rioter={} guard={} rally={} arrived={} run_ms={} yell={}",
+            stop.guid.GetCounter(), stop.guard.GetCounter(), stop.rally, arrived ? 1 : 0, runMs, yell ? 1 : 0));
     }
 
     // BT5: the rioter vanishes and marks a player (unmarked first); one standing in smoke is struck at once.
@@ -1574,6 +1634,7 @@ private:
         _guardStrikes.clear();
         _rioters.clear();
         _stopped.clear();
+        _holdDoorYelledRally = 0;
         _dash.reset();
         summons.DespawnAll();   // rioters, the stopped ones, cloud stalkers, the package's units
         if (instance)
@@ -1623,6 +1684,7 @@ private:
     std::vector<StrikeLive> _strikes;
     std::vector<RioterLive> _rioters;
     std::vector<StoppedRioter> _stopped;
+    uint32 _holdDoorYelledRally = 0;    // PT1: the Rally whose door duel the guard already yelled for
     std::vector<GuardStrike> _guardStrikes;
     std::vector<MechanicHandle> _tracked;
     std::optional<FlurryLive> _flurry;

@@ -12,7 +12,7 @@ sit on the hall floor, not in his chamber).
 
 Five kinds of constant:
 
-- MINTED (client patch-M, by apps/dbc-tools/patch_stormwind_stockade_vfx_models.py): `SV_*` (90950-90957). They must
+- MINTED (client patch-M, by apps/dbc-tools/patch_stormwind_stockade_vfx_models.py): `SV_*` (90950-90958). They must
   equal the patch script's constants (lib/test_stormwind_stockade_vfx.py pins it), all inside the reserved block of
   ids.yaml `stormwind_stockade`. No creature display, GO display or sound is minted.
 - SHIPPED (already in patch-M or the working copy: Deadmines / Blackrock / Scarlet Monastery / Zul'Gurub /
@@ -46,7 +46,7 @@ black does not read on them). Powder trails are white, catches yellow, bodies re
 
 # --- Colors (marker words of mod-boss-mechanics README "Colors") ---------------------------------------------------
 
-TRAIL_MARKER_COLOR = "white"            # Kam's powder trails (VR 11: a picked decoration, not a registry rule)
+TRAIL_MARKER_COLOR = "white"            # Kam's powder trails (VR 11; PT1: the strips no longer draw, the rope does)
 CATCH_MARKER_COLOR = "yellow"           # Hamhock's catch circle (3 yd)
 BODY_MARKER_COLOR = "red"               # Hamhock's body circle (8 yd, heroic 6 yd)
 BAZIL_CIRCLE_COLOR = "red"              # Out of the Smoke 4 yd, the Stalk circles
@@ -64,11 +64,12 @@ SV_CHAINS_CHEST = 90954         # State on the chest: Ascension Custom_Chains_Ch
 SV_BLADE_FLURRY = 90955         # State on the Base: Ascension rogue_bladeflurry at 1.5 (optional; fallback SV 90376)
 SV_SHROUDED = 90956             # State: a gray body tint 0x7E7E7E, no particles (fallback SV 1845)
 SV_POWDER_SPARK = 90957         # State: stratholmefiresmokeembers x0.35 plus the stock sparktrail (fallback SV 10141)
+SV_FUSE_ROPE = 90958            # State chain: SV 9759's rope (chain effect 267), caster to holder (fallback SV 12156)
 MINTED_SPELL_VISUALS = (
     SV_SMOKE_CLOUD, SV_ROOM_SMOKE, SV_LANTERN_5, SV_LANTERN_8, SV_CHAINS_CHEST, SV_BLADE_FLURRY, SV_SHROUDED,
-    SV_POWDER_SPARK,
+    SV_POWDER_SPARK, SV_FUSE_ROPE,
 )
-SV_OPTIONAL = (SV_CHAINS_CHEST, SV_BLADE_FLURRY, SV_SHROUDED, SV_POWDER_SPARK)   # each has a stock or shipped fallback
+SV_OPTIONAL = (SV_CHAINS_CHEST, SV_BLADE_FLURRY, SV_SHROUDED, SV_POWDER_SPARK, SV_FUSE_ROPE)    # each has a fallback
 
 SHROUDED_TINT = 0x7E7E7E        # CharProc 1 body tint of SV 90956 (information; the patch script mints it)
 
@@ -210,7 +211,11 @@ KD_SLAM = 1103                          # Shield Slam
 KD_SINGED = SHIPPED_SINGED
 KD_MATCH_FLASH = 2519                   # the heroic 15 percent flash on each player (a hit; never the keg blast)
 KD_STAMP_FLASH = 2519                   # a spark stamped out
-KD_TRAIL_WIDTH = 2.0                    # yards: the white BM `Line` per trail (no stock decal exists)
+KD_TRAIL_WIDTH = 2.0                    # yards: the BM `Line` per trail (the bots' keep-off; PT1: no longer drawn)
+# PT1 (user 2026-12-18): the fuse is a rope, not a drawn line: a Chain Anchor 301536 at every trail vertex holds the
+# State chain from the one before it (Kam's spell 216769), so a trail of n points is n - 1 rope segments.
+KD_ROPE = SV_FUSE_ROPE                  # Rope Beam 43368's rope (SV 9759's chain effect 267) as a State: no channel
+KD_ROPE_FALLBACK = HS_CHAIN             # the iron chain State (SV 12156), one constant away
 
 # ===== Hamhock =====
 
@@ -234,6 +239,7 @@ HH_BLOOD_STONE = SHIPPED_RED_AURA       # Blood on the Stone stacks
 HH_WINDED = 84                          # Dazed: stars (a tooltip alone is acceptable)
 HH_FEIGN_DEATH = HS_FEIGN_DEATH         # the heroic Dead Inmate props (CDI 2144 to 2148)
 HH_CHAIN = HS_CHAIN                     # chains on the pile from a stalker
+HH_CHARGE = 867                         # PT1: his charge to a guard (Charge 100: trail and landing dust)
 
 # ===== Bazil Thredd (normal and heroic; he fights in Hamhock's hall from the pull: these sit on the hall floor) ====
 

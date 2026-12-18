@@ -69,10 +69,11 @@ namespace StockadeKam
         SPELL_SHIELD_UP_FLASH       = kSpellSlice.first + 16,   // KD4: the raise (SV 3442)
         SPELL_SHIELD_SLAM           = kSpellSlice.first + 17,   // KD5: the tank's hit, resolve copy (Physical)
         SPELL_SHIELD_SLAM_STUN      = kSpellSlice.first + 18,   // KD5: the 2 s stun rider (SV 1103)
-        // kSpellSlice.first + 19 .. kSpellSlice.last (216769-216809): spare
+        SPELL_FUSE_ROPE             = kSpellSlice.first + 19,   // PT1: a rope segment, a State chain (SV 90958)
+        // kSpellSlice.first + 20 .. kSpellSlice.last (216770-216809): spare
     };
-    std::uint32_t constexpr kSpellCount = 19;
-    static_assert(kSpellSlice.Contains(SPELL_LIGHT_THE_TRAIL) && kSpellSlice.Contains(SPELL_SHIELD_SLAM_STUN),
+    std::uint32_t constexpr kSpellCount = 20;
+    static_assert(kSpellSlice.Contains(SPELL_LIGHT_THE_TRAIL) && kSpellSlice.Contains(SPELL_FUSE_ROPE),
         "Kam's spells sit in the slice");
 
     // Stock, cast as is (cosmetic, SP stock kit "Keep").
@@ -338,6 +339,9 @@ namespace StockadeKam
         std::uint32_t constexpr kParkMs = 120000;
         std::uint32_t constexpr kParkRenewMs = 110000;
         std::uint32_t constexpr kKegWatchMs = 2000;
+
+        // PT1 the fuse rope: a segment end within this of the spark counts as reached (float noise on a vertex).
+        float constexpr kRopeEpsYd = 0.05f;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -420,10 +424,41 @@ namespace StockadeKam
     }
 
     // A trail's strip keeps the players off it (binds) only while a bomb could light it: not while its own spark runs
-    // (a burning trail is not lightable), so the stamper may stand on it. The strip still draws.
+    // (a burning trail is not lightable), so the stamper may stand on it. PT1: the strip no longer draws (the rope is
+    // the trail's look); it is the bots' shape only.
     constexpr bool StripBinds(bool lit)
     {
         return !lit;
+    }
+
+    // PT1 (user 2026-12-18): the fuse rope. A Chain Anchor stands at every trail point and holds the rope from the one
+    // before it, so a trail of n points is n - 1 segments (bit s: points s to s + 1).
+    constexpr std::uint8_t RopeSegmentsMask(std::size_t points)
+    {
+        return points > 1 && points <= 8 ? std::uint8_t((1u << (points - 1)) - 1u) : std::uint8_t(0);
+    }
+
+    // PT1: the segments a spark lit `fromAlong` yd along `pts` has burned `elapsedMs` after its lighting, from the
+    // spark's own clock (it lies still SparkWaitMs, then runs at the speed that walks the whole trail in `sparkMs`). A
+    // segment burns once the spark passes its far end; one wholly behind the lighting spot never burns (a bomb lit
+    // mid-trail leaves the start's rope). Look only: the trick's spark is the rule.
+    inline std::uint8_t BurnedSegments(std::span<Vec2 const> pts, float fromAlong, std::uint32_t sparkMs,
+        std::uint32_t elapsedMs)
+    {
+        float const whole = DungeonKit::TrailLength(pts);
+        float const remaining = std::max(0.f, whole - fromAlong);
+        std::uint32_t const waitMs = SparkWaitMs(SparkRunMs(whole, remaining, sparkMs));
+        float const speed = DungeonKit::TrailSpeedFor(whole, sparkMs);
+        float const at = fromAlong + (elapsedMs > waitMs ? speed * float(elapsedMs - waitMs) / 1000.f : 0.f);
+        std::uint8_t mask = 0;
+        float end = 0.f;
+        for (std::size_t s = 0; s + 1 < pts.size() && s < 8; ++s)
+        {
+            end += DungeonKit::Distance(pts[s], pts[s + 1]);
+            if (end > fromAlong + Tune::kRopeEpsYd && at + Tune::kRopeEpsYd >= end)
+                mask = std::uint8_t(mask | (1u << s));
+        }
+        return mask;
     }
 
     // RF-CF m-5 (option b): is a trail stamped at `savedAt` (the fight clock; 0: not stamped this pull, the first

@@ -66,10 +66,11 @@ namespace StockadeHamhock
         SPELL_CRUSH_BAR             = kSpellSlice.first + 14,   // HH4 the 2 s bar (Physical, InterruptFlags 0)
         SPELL_CRUSH_HIT             = kSpellSlice.first + 15,   // HH4 the 5 yd circle: resolve copy (Physical)
         SPELL_BLOODLUST             = kSpellSlice.first + 16,   // HH5 his own copy: +30% attack speed, 20 s, Magic
-        // kSpellSlice.first + 17 .. kSpellSlice.last (216827-216869): spare
+        SPELL_CHARGE_LOOK           = kSpellSlice.first + 17,   // PT1 his charge to a guard (Charge 100's SV 867)
+        // kSpellSlice.first + 18 .. kSpellSlice.last (216828-216869): spare
     };
-    std::uint32_t constexpr kSpellCount = 17;
-    static_assert(kSpellSlice.Contains(SPELL_TOSS_SCOOP) && kSpellSlice.Contains(SPELL_BLOODLUST),
+    std::uint32_t constexpr kSpellCount = 18;
+    static_assert(kSpellSlice.Contains(SPELL_TOSS_SCOOP) && kSpellSlice.Contains(SPELL_CHARGE_LOOK),
         "Hamhock's spells sit in the slice");
 
     // Registry tags: the stockade-shapes drill's Hamhock block (BM MechanicDrill.h kStkTag 466-469, WP-G1; change both
@@ -105,7 +106,7 @@ namespace StockadeHamhock
     enum HamhockTexts : std::uint8_t
     {
         SAY_CRUSH           = 0,    // stock yell: the aggro and HH4
-        EMOTE_TOSS          = 1,    // "%s grabs a guard off the pile and throws him!" (41)
+        EMOTE_TOSS          = 1,    // "%s charges a guard and hurls him!" (41, PT1: user 2026-12-18)
         EMOTE_CHAIN         = 2,    // "%s calls lightning down on $n!" (41)
         EMOTE_BLOODLUST     = 3,    // "%s roars with bloodlust!" (41)
         SAY_SPLAT           = 4,    // "Hah! Little man go splat!" (yell): a dropped guard
@@ -145,6 +146,8 @@ namespace StockadeHamhock
 
     // MovePoint id of a caught guard's walk back to the pile (the toss trick).
     std::uint32_t constexpr kPointWalkBack = 0x48480001;
+    // MoveCharge id of his charge to a guard (PT1).
+    std::uint32_t constexpr kPointChargeGuard = 0x48480002;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tuning (SP Build spec 1325-1388, "Tuning starting points"; rulings 26-28; s7 #19 A, #22 A, #28 A; rule 24)
@@ -181,13 +184,25 @@ namespace StockadeHamhock
         // The arc of the throw (the flight's time is kFlightMs whatever its height): about 6 yd high. The kit's JumpTo
         // would lift a 3.5 s arc about 30 yd into the hall's roof, so the toss calls MoveJump with this height.
         float constexpr kTossArcHeightYd = 6.f;
-        // A caught guard walks back to the pile; arrived within 1 yd (then bound again); a walk that does not end in
-        // 15 s is finished by a teleport.
+        // The toss trick's walk back (GuardTossSpec::walkBackToPile): arrived within 1 yd (then bound again); a walk
+        // that does not end in 15 s is finished by a teleport. Hamhock no longer sets it (PT1: a caught guard stays
+        // where he was caught).
         float constexpr kWalkBackArriveYd = 1.f;
         std::uint32_t constexpr kWalkBackTimeoutMs = 15000;
         // The registry's Soak resolves at the flight's end; with no resolve this long after it, the toss judges the
         // circle by distance itself (a refused registration).
         std::uint32_t constexpr kResolveGraceMs = 750;
+        // PT1 (user 2026-12-18): a volley's guards are handled one after another. He charges to the guard (Charge
+        // 100's look), stops kChargeStandOffYd short of him, casts the scoop bar there and throws, then the next guard
+        // (heroic two), then he goes back to his victim (threat and victim unchanged). A charge that has not arrived
+        // by its travel time plus kChargeGraceMs throws from where he stands (logged). A scoop that never reports its
+        // flight is let go after kScoopWaitMs. Chain Lightning and the Crush wait from the first charge until the last
+        // guard of the volley is thrown, then may fire at once (he need not be back on the tank).
+        float constexpr kChargeSpeedYd = 24.f;      // yd/s: across the 33 yd hall in under 1.5 s (Bruegal's lunge: 30)
+        float constexpr kChargeStandOffYd = 2.f;
+        float constexpr kChargeArriveYd = 1.5f;
+        std::uint32_t constexpr kChargeGraceMs = 1000;
+        std::uint32_t constexpr kScoopWaitMs = kScoopMs + 1000;
 
         // HH2 bodies. Normal: once no live guard is on the pile and one is dead, a dead guard is thrown in place of a
         // live one: an 8 yd red circle at a random player's spot, 40% and Weakened. Heroic: dead inmates with every
@@ -279,10 +294,12 @@ namespace StockadeHamhock
     // Volleys
     // ----------------------------------------------------------------------------------------------------------------
 
-    // The live guards one volley throws: those bound on the pile, at most one (normal) or two (heroic).
-    constexpr std::uint32_t GuardsThisVolley(bool heroic, std::uint32_t onPile)
+    // The live guards one volley throws: at most one (normal) or two (heroic) of the free ones. PT1 (user 2026-12-18):
+    // a caught guard stays where he was caught, so a free guard is any living one not scooped or in the air, on the
+    // pile or wherever he landed.
+    constexpr std::uint32_t GuardsThisVolley(bool heroic, std::uint32_t free)
     {
-        return std::min(onPile, Tune::kGuardsPerVolley(heroic));
+        return std::min(free, Tune::kGuardsPerVolley(heroic));
     }
 
     // Heroic: the dead inmates of volley `volley` (0-based): none in the first, then one more each, up to the
@@ -305,20 +322,38 @@ namespace StockadeHamhock
         return std::uint32_t(wanted);
     }
 
-    // Normal: a live guard from the pile when one is there; else a dead guard's body when one is dead (HH2); else
-    // nothing yet (every live guard is walking back: the volley waits a second).
+    // Normal: a free live guard when one is there (GuardsThisVolley); else a dead guard's body when one is dead (HH2).
+    // PT1: no guard walks back any more, so nothing waits on a walk; None is only the technical case of every living
+    // guard still in the air with none dead (the volley is retried in a second).
     enum class NormalVolley : std::uint8_t
     {
         Guard,
         Body,
-        Wait,
+        None,
     };
 
-    constexpr NormalVolley NormalVolleyKind(std::uint32_t onPile, std::uint32_t dead)
+    constexpr NormalVolley NormalVolleyKind(std::uint32_t free, std::uint32_t dead)
     {
-        if (onPile > 0)
+        if (free > 0)
             return NormalVolley::Guard;
-        return dead > 0 ? NormalVolley::Body : NormalVolley::Wait;
+        return dead > 0 ? NormalVolley::Body : NormalVolley::None;
+    }
+
+    // PT1: where his charge to a guard stops: `standOffYd` short of the guard on the line from where he stands (where
+    // he stands when he is that close already).
+    inline Vec2 ChargeStop(Vec2 from, Vec2 guard, float standOffYd)
+    {
+        float const d = DungeonKit::Distance(from, guard);
+        if (d <= standOffYd)
+            return from;
+        float const k = (d - standOffYd) / d;
+        return { from.x + (guard.x - from.x) * k, from.y + (guard.y - from.y) * k };
+    }
+
+    // PT1: a charge of `yd` that has not arrived after this long throws from where he stands.
+    constexpr std::uint32_t ChargeTimeoutMs(float yd)
+    {
+        return static_cast<std::uint32_t>(std::max(0.f, yd) / Tune::kChargeSpeedYd * 1000.f) + Tune::kChargeGraceMs;
     }
 
     // Blood on the Stone: one stack per dropped guard, capped by the three guards.

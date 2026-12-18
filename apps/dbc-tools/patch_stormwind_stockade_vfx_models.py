@@ -6,9 +6,10 @@ stormwind-stockade-build.VISUALS-REPORT.md "Part 2: new rows"). Same shape as pa
 helpers and asset extraction it shares).
 
 ID blocks (ids.yaml reservation `stormwind_stockade`):
-- SpellVisual / SpellVisualKit / SpellVisualEffectName: 90950-90999. Used: SpellVisual 90950-90957; Kit 90950-90957;
-  EffectName 90950-90955 and 90957 (90956 is a tint kit with no effect). This is the LAST free block of ids.yaml's
-  90001-90999 SpellVisual range: the next build widens the range before it reserves a slice.
+- SpellVisual / SpellVisualKit / SpellVisualEffectName: 90950-90999. Used: SpellVisual 90950-90958; Kit 90950-90958;
+  EffectName 90950-90955 and 90957 (90956 is a tint kit and 90958 a chain kit, neither with an effect). This is the
+  LAST free block of ids.yaml's 90001-90999 SpellVisual range: the next build widens the range before it reserves a
+  slice.
 - CreatureModelData / CreatureDisplayInfo (90950-90979), GameObjectDisplayInfo (90095-90099) and SoundEntries
   (90181-90185): none minted (every creature, object and sound look is a stock or shipped row).
 
@@ -26,6 +27,10 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
   SV 90812), no particles. Fallback SV 1845 (the stock Stoned tint).
 - SV 90957 the powder spark (optional): a StateKit, BaseEffect = the stock stratholmefiresmokeembers x0.35 (stock SVEN
   3899, Kam's SV 10141 look) and SpecialEffect 1 = the stock sparktrail at 0.5 (EffectName 90957). Fallback SV 10141.
+- SV 90958 Kam's fuse rope (Stockade playtest PT1, user 2026-12-18): a StateKit whose char proc 0 draws the stock
+  SpellChainEffects 267, the rope of Rope Beam 43368 (SV 9759 draws it from its ChannelKit 8284, so it needs a
+  channel); laid out like the stock iron chain StateKit 11232 of SV 12156 (chain 621), which the Stockade's chains
+  already draw from a stalker to its holder. No channel to keep up. Fallback SV 12156.
 
 SpellVisual is server-loaded, so `--sql-out PATH` emits its overlay (SpellVisualKit and SpellVisualEffectName are
 client-only). No creature display is minted, so no creature_model_info row is needed.
@@ -69,6 +74,7 @@ SV_CHAINS_CHEST = 90954
 SV_BLADE_FLURRY = 90955
 SV_SHROUDED = 90956
 SV_POWDER_SPARK = 90957
+SV_FUSE_ROPE = 90958
 
 # --- SpellVisualKit ids ---
 KIT_SMOKE_CLOUD = 90950
@@ -79,6 +85,7 @@ KIT_CHAINS_CHEST = 90954
 KIT_BLADE_FLURRY = 90955
 KIT_SHROUDED = 90956
 KIT_POWDER_SPARK = 90957
+KIT_FUSE_ROPE = 90958
 
 # --- SpellVisualEffectName ids (90956 is a tint-only kit: no effect row) ---
 EFFECT_SMOKE_CLOUD = 90950
@@ -106,6 +113,12 @@ STOCK_EFFECTS = {                      # SVEN id -> lowercase FileName
     5106: "spells\\sparktrail.mdx",                                                              # x0.5 spark trail
 }
 EMBERS_EFFECT = 3899                   # Base of the powder spark (the same effect Kam's SV 10141 uses)
+# The fuse rope's chain: a State kit's char proc 0 draws the SpellChainEffects row in its first param (stock kit 11232:
+# proc 0, param 621, the iron chain, and param two 1). 267 is the rope stock kit 8284 (SV 9759's channel) draws.
+ROPE_CHAIN_EFFECT = 267
+STOCK_ROPE_KIT = 8284                  # Rope Beam 43368's ChannelKit (SV 9759): char proc 0, param 267
+STOCK_CHAIN_STATE_KIT = 11232          # Obedience Chains' StateKit (SV 12156): the State chain layout this kit copies
+ROPE_DESTINATION_ATTACHMENT = 1        # SV 12156's MissileDestinationAttachment (its MissileAttachment is none)
 FLARE_MODEL = "spells\\flare_state_base.mdx"      # stock: lowercase like the stock rows
 SPARKTRAIL_MODEL = "spells\\sparktrail.mdx"
 
@@ -179,8 +192,8 @@ def _tint_kit(id_: int, color: int, **effects) -> dict:
 
 
 def build_kit_rows() -> list[dict]:
-    """The two smokes, the two lanterns, the chains (chest), the Flurry blades, the Shrouded tint and the powder
-    spark (embers on the Base plus the spark trail as Special effect 1). Sorted by id."""
+    """The two smokes, the two lanterns, the chains (chest), the Flurry blades, the Shrouded tint, the powder spark
+    (embers on the Base plus the spark trail as Special effect 1) and the fuse rope (the rope chain). Sorted by id."""
     rows = [
         _kit_row(KIT_SMOKE_CLOUD, BaseEffect=EFFECT_SMOKE_CLOUD),
         _kit_row(KIT_ROOM_SMOKE, BaseEffect=EFFECT_ROOM_SMOKE),
@@ -190,12 +203,13 @@ def build_kit_rows() -> list[dict]:
         _kit_row(KIT_BLADE_FLURRY, BaseEffect=EFFECT_BLADE_FLURRY),
         _tint_kit(KIT_SHROUDED, SHROUDED_TINT),
         _kit_row(KIT_POWDER_SPARK, BaseEffect=EMBERS_EFFECT, SpecialEffect_1=EFFECT_SPARKTRAIL),
+        _kit_row(KIT_FUSE_ROPE, CharProc_1=0, CharParamZero_1=float(ROPE_CHAIN_EFFECT), CharParamTwo_1=1.0),
     ]
     return sorted(rows, key=lambda r: r["ID"])
 
 
-def _state_visual(id_: int, kit: int) -> dict:
-    row = _row(dbcfmt.SPELLVISUAL, id_, MissileAttachment=NO_ATTACHMENT)
+def _state_visual(id_: int, kit: int, *, destination: int = 0) -> dict:
+    row = _row(dbcfmt.SPELLVISUAL, id_, MissileAttachment=NO_ATTACHMENT, MissileDestinationAttachment=destination)
     row["StateKit"] = kit
     return row
 
@@ -210,6 +224,7 @@ def build_spellvisual_rows() -> list[dict]:
         _state_visual(SV_BLADE_FLURRY, KIT_BLADE_FLURRY),
         _state_visual(SV_SHROUDED, KIT_SHROUDED),
         _state_visual(SV_POWDER_SPARK, KIT_POWDER_SPARK),
+        _state_visual(SV_FUSE_ROPE, KIT_FUSE_ROPE, destination=ROPE_DESTINATION_ATTACHMENT),
     ]
     return sorted(rows, key=lambda r: r["ID"])
 
@@ -235,6 +250,12 @@ def check_stock_ids() -> list[str]:
     for effect, wanted in STOCK_EFFECTS.items():
         if effects[effect]["FileName"].lower() != wanted:
             raise SystemExit(f"stock SVEN {effect} is not {wanted}")
+    kits = _stock("SpellVisualKit.dbc", dbcfmt.SPELLVISUALKIT, {STOCK_ROPE_KIT, STOCK_CHAIN_STATE_KIT})
+    rope = kits[STOCK_ROPE_KIT]
+    if (rope["CharProc_1"], rope["CharParamZero_1"]) != (0, float(ROPE_CHAIN_EFFECT)):
+        raise SystemExit(f"stock kit {STOCK_ROPE_KIT} no longer draws chain {ROPE_CHAIN_EFFECT}")
+    if kits[STOCK_CHAIN_STATE_KIT]["CharProc_1"] != 0:
+        raise SystemExit(f"stock kit {STOCK_CHAIN_STATE_KIT} is not a char proc 0 chain")
     _stock("CreatureDisplayInfo.dbc", dbcfmt.CREATUREDISPLAYINFO,
            set(visuals.STOCK_CREATURE_DISPLAYS) | set(visuals.SHIPPED_CREATURE_DISPLAYS))
     _stock("GameObjectDisplayInfo.dbc", dbcfmt.GAMEOBJECTDISPLAYINFO, set(visuals.STOCK_GAMEOBJECT_DISPLAYS))

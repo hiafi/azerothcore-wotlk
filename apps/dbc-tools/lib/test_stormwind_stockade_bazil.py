@@ -36,6 +36,7 @@ MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "Stockade"
 HEADER = MODULE_DIR / "BazilLogic.h"
 SCRIPT = MODULE_DIR / "boss_bazil_thredd_rework.cpp"
 SQL_REV = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_bazil_thredd_stormwind_stockade.sql"
+DUEL_SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_bazil_door_duel_stormwind_stockade.sql"
 PACKAGE = TOOL_ROOT / "source" / "npcs" / "stormwind_stockade"
 VISUALS = PACKAGE / "_visuals.py"
 
@@ -226,6 +227,17 @@ class BazilDeclarationTest(unittest.TestCase):
             self.assertEqual(int(match.group(1)), group)
         for guard in (301520, 301527, 301528):
             self.assertNotIn(f"({guard},", sql)
+
+    def test_the_door_duel_yell(self):
+        """PT1 (user 2026-12-18, ruling A): the guard's "Hold the door!", D6's band 50-59 on the shared 301527."""
+        sql = DUEL_SQL.read_text(encoding="utf-8")
+        self.assertIn("DELETE FROM `creature_text` WHERE `CreatureID` = 301527 AND `GroupID` BETWEEN 50 AND 59;", sql)
+        lines = re.findall(r"\((\d+), (\d+), 0, '((?:[^']|'')*)', (\d+),", sql)
+        self.assertEqual(lines, [("301527", "50", "Hold the door!", "14")])
+        match = re.search(r"\bGUARD_YELL_HOLD_DOOR\s*=\s*(\d+);", _header())
+        self.assertTrue(match)
+        self.assertEqual(int(match.group(1)), 50)
+        self.assertIn("sCreatureTextMgr->SendChat(guard, GUARD_YELL_HOLD_DOOR);", SCRIPT.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

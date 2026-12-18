@@ -8,7 +8,7 @@
 DELETE FROM `creature_text` WHERE `CreatureID` = 1717 AND `GroupID` BETWEEN 1 AND 5;
 INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
     `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(1717, 1, 0, '%s grabs a guard off the pile and throws him!', 41, 0, 100, 0, 0, 0, 0, 0,
+(1717, 1, 0, '%s charges a guard and hurls him!', 41, 0, 100, 0, 0, 0, 0, 0,
     'Hamhock - HH1 Guard Toss (the scoop)'),
 (1717, 2, 0, '%s calls lightning down on $n!', 41, 0, 100, 0, 0, 0, 0, 0, 'Hamhock - HH3 Chain Lightning'),
 (1717, 3, 0, '%s roars with bloodlust!', 41, 0, 100, 0, 0, 0, 0, 0, 'Hamhock - HH5 Bloodlust'),

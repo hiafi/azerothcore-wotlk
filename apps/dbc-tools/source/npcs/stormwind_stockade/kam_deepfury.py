@@ -42,7 +42,10 @@ table: Kam has no kickable cast (Light the Trail's bar is InterruptFlags 0; ever
   216766  Shield Up            KD4 the raise (SV 3442)
   216767  Shield Slam          KD5 the tank's hit: resolve copy, Physical
   216768  Shield Slam          KD5 the 2 s stun rider (SV 1103)
-  216769-216809 spare.
+  216769  Powder Fuse          PT1 (user 2026-12-18): the rope along a trail, a DUMMY aura whose State (the minted SV
+                               90958: Rope Beam 9759's rope as a State) draws from its caster to its holder: the Chain
+                               Anchor 301536 at a trail vertex on the anchor at the next one; one per rope segment
+  216770-216809 spare.
 
 Looks (V, s3.10): Shredder Sparks' SV 6944 (the blue orb) is never wired on Kam; Explosion 12158's SV 2519 is the
 stamp and match flash, never the keg blast (SV 1463); Burning Pitch's SV 14828 gave way to SV 90651 and SV 90508.
@@ -82,6 +85,7 @@ from ._visuals import (
     KD_FLOOR,
     KD_MATCH_FLASH,
     KD_MATCH_THROW,
+    KD_ROPE,
     KD_SHIELD,
     KD_SHIELD_START,
     KD_SINGED,
@@ -106,6 +110,8 @@ MATCH_MISSILE_SPEED = 15.0          # Tune::kBombMissileSpeed (the match and the
 
 _MECHANIC_STUN = 12
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000         # SpellDefines.h AURA_INTERRUPT_FLAG_CHANGE_MAP
+_ATTR0_NO_AURA_CANCEL = 0x80000000              # the shared Chained 216543's attributes (instance.py)
+_ATTR5_DO_NOT_DISPLAY_DURATION = 0x00000400
 
 # Stock icons (Spell.dbc SpellIconID of the named spell)
 _ICON_FIRE = 33                     # Fire Nova 11969
@@ -325,4 +331,25 @@ shield_slam_stun_216768 = spell(
     raw_overrides=kit_raw('Stuns the target for $d.', 'Stunned.', instant=True, SpellVisualID_1=KD_SLAM,
                           AttributesEx=ATTR1_NO_REDIRECTION | ATTR1_NO_REFLECTION,
                           AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
+)
+
+# --- PT1 the fuse rope -----------------------------------------------------------------------------------------------
+
+fuse_rope_216769 = spell(
+    id=216769, name='Powder Fuse', school=School.NORMAL, dispel=0, mechanic=0,
+    attributes=ATTR0_NO_IMMUNITIES | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=-1,
+    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0,
+                    implicit_target_a=TARGET_UNIT_TARGET_ANY)],
+    spell_icon_id=_ICON_SPARKS,
+    notes=f'Stockade playtest PT1 (user 2026-12-18), {_D4}, KD1: the fuse is a rope, not a drawn line. In the fight a '
+          'Chain Anchor 301536 (the plain stalker the chains use, visible to the client, display 11686) stands at '
+          'every trail vertex and AddAuras this on the anchor at the next vertex: its State (V KD_ROPE, the minted SV '
+          '90958: Rope Beam 43368\'s rope, chain effect 267, as a State kit) draws the rope from the caster to the '
+          'holder with no channel to keep up. A segment\'s aura goes as the spark burns past it and comes back on a '
+          'stamp; all go when the keg blows. Laid out as the shared Chained 216543 (the stock iron chain State that '
+          'already draws from a stalker to its holder). Fallback KD_ROPE_FALLBACK (SV 12156). No handler.',
+    raw_overrides=kit_raw('', 'A powder fuse.', instant=True, SpellVisualID_1=KD_ROPE, AttributesEx=ATTR1_NO_THREAT,
+                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG,
+                          AttributesEx5=_ATTR5_DO_NOT_DISPLAY_DURATION, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )

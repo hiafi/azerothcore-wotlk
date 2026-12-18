@@ -12,12 +12,16 @@
  *              8 yd + 1.2 yd a Static stack through BM-S's RadiusPerStack, s7 #19 A, the larger radius of a pair,
  *              #22 A). The Spread deals nothing (ORCH-NOTES F-1 [BM-S -> D5]): Chain Lightning hits through
  *              SpreadReaches, so nobody is hit twice.
- *   HH1        Guard Toss: the GuardToss trick (HostageTrickToss.cpp) on the pile's bound guards (trio 3, by instance
- *              data, never by distance: RB-3): normal one guard every 15 s from 10 s, heroic two every 12 s from 10 s
- *              (two helpers sharing one scoop bar). A caught guard walks back to the pile (heroic: runs, R-1-B Q1 B,
- *              so two live guards fly every volley). A dropped guard: Blood on the Stone (one stack per dead guard, cap
- *              3), the yell, the lost report (rule 39).
- *   HH2        Bodies. Normal: with no live guard on the pile and one dead, a dead guard's body (8 yd red circle, 40%,
+ *   HH1        Guard Toss: the GuardToss trick (HostageTrickToss.cpp) on his trio's living guards (trio 3, by
+ *              instance data, never by distance: RB-3): normal one guard every 15 s from 10 s, heroic two every 12 s
+ *              from 10 s. PT1 (user 2026-12-18): a caught guard stays where he was caught, kneeling (no walk back, no
+ *              pile chain), and a volley picks from the living guards not scooped or in the air, wherever they are;
+ *              the instance still rebuilds the pile at a wipe. PT1: the volley's guards one after another: he charges
+ *              to the guard (Charge 100's look), scoops (the bar) and throws there, then the next (heroic two), then
+ *              goes back to his victim; Chain Lightning and the Crush wait from the first charge to the last throw. A
+ *              charge that does not arrive in time throws from where he stands. A dropped guard: Blood on the Stone
+ *              (one stack per dead guard, cap 3), the yell, the lost report (rule 39).
+ *   HH2        Bodies. Normal: with no free live guard and one dead, a dead guard's body (8 yd red circle, 40%,
  *              Weakened) at a random player's spot in place of the guard. Heroic: dead inmates (Dead Inmate 301525)
  *              with every volley, 0 then one more each, technical ceiling 12 (rule 48, logged), 6 yd red circles clear
  *              of the gold ones, 60%, no Weakened (s7 #28 A).
@@ -161,6 +165,13 @@ struct boss_hamhock_rework : public BossAI
         Cleanup("death");
     }
 
+    // PT1: his charge to a guard arrived (MoveCharge's point).
+    void MovementInform(uint32 type, uint32 id) override
+    {
+        if (type == POINT_MOTION_TYPE && id == kPointChargeGuard && _run.step == RunStep::Charging)
+            _run.arrived = true;
+    }
+
     // HH3: the bar finished, the bolt lands and jumps.
     void OnSpellCast(SpellInfo const* spell) override
     {
@@ -264,6 +275,7 @@ struct boss_hamhock_rework : public BossAI
         UpdateBodies();
         UpdateCrush();
         CheckChainBar();
+        UpdateRun();        // PT1: the volley's charges and scoops (a scoop is a bar: before the bar check)
         _reassertMs += diff;
         if (_reassertMs >= Tune::kReassertMs)
         {
@@ -274,6 +286,8 @@ struct boss_hamhock_rework : public BossAI
             CastBloodlust();     // instant and triggered: it never waits on a bar
         if (me->HasUnitState(UNIT_STATE_CASTING))
             return;
+        if (_run.step != RunStep::Idle)
+            return;     // PT1 (user 2026-12-18): the Crush and the lightning wait until the volley's last throw
 
         if (_now >= _crushAt && StartCrush())
             return;
@@ -320,10 +334,8 @@ private:
             spec.landMinFromPlayersYd = Tune::kLandMinYd;
             spec.landMaxFromPlayersYd = Tune::kLandMaxYd;
             spec.landFallbackMinYd = Tune::kLandFallbackMinYd;
-            spec.walkBackToPile = true;
-            spec.runBackToPile = _heroic;   // R-1-B Q1 B: back on the pile for the next 12 s volley
-            // Both carry the emote: a helper that shares a sibling's bar says nothing (the trick's shared check), so a
-            // volley whose first throw was refused still has it (R-1-B n-1).
+            spec.walkBackToPile = false;    // PT1 (user 2026-12-18): a caught guard stays where he was caught
+            // Both carry the emote: each throw has its own bar (PT1: one guard after another).
             spec.scoopText = EMOTE_TOSS;
             spec.onEnd = [this](ObjectGuid victim, HostageTricks::Outcome outcome) { OnTossEnd(victim, outcome); };
             _tosses[i] = HostageTricks::MakeGuardToss(me, spec);
@@ -336,12 +348,13 @@ private:
         return instance ? LivingTrioGuards(instance, TRIO_HAMHOCK) : std::vector<Creature*>{};
     }
 
-    // The guards bound on the pile now (a caught one walking back is not, until he kneels again).
-    std::vector<Creature*> GuardsOnPile() const
+    // PT1 (user 2026-12-18): the guards a volley may throw: living, on the pile or where they were caught, not
+    // scooped or in the air (_inToss).
+    std::vector<Creature*> FreeGuards() const
     {
         std::vector<Creature*> out;
         for (Creature* guard : LivingGuards())
-            if (guard && guard->HasAura(SPELL_SHACKLED))
+            if (guard && !_inToss.count(guard->GetGUID()))
                 out.push_back(guard);
         return out;
     }
@@ -353,15 +366,15 @@ private:
 
     bool StartVolley()
     {
-        std::vector<Creature*> pile = GuardsOnPile();
-        std::size_t const onPile = pile.size();
+        std::vector<Creature*> pool = FreeGuards();
+        std::size_t const freeCount = pool.size();
         uint32 const dead = DeadGuards();
         uint32 throwGuards = 0;
         uint32 bodies = 0;
         uint32 bodyDisplay = 0;
         if (_heroic)
         {
-            throwGuards = GuardsThisVolley(true, uint32(onPile));
+            throwGuards = GuardsThisVolley(true, uint32(freeCount));
             bool ceiling = false;
             bodies = BodiesThisVolley(true, _volleys, &ceiling);
             if (ceiling && !_bodyCeilingLogged)
@@ -373,7 +386,7 @@ private:
         }
         else
         {
-            switch (NormalVolleyKind(uint32(onPile), dead))
+            switch (NormalVolleyKind(uint32(freeCount), dead))
             {
                 case NormalVolley::Guard:
                     throwGuards = 1;
@@ -382,60 +395,219 @@ private:
                     bodies = 1;
                     bodyDisplay = DeadGuardDisplay();
                     break;
-                case NormalVolley::Wait:
-                    _tossAt = _now + Tune::kBarRetryMs;     // every live guard is walking back
+                case NormalVolley::None:
+                    _tossAt = _now + Tune::kBarRetryMs;     // every living guard is in the air (technical)
                     return false;
             }
         }
 
-        // The guards: distinct random ones off the pile, each by its own helper (the first casts the bar).
-        uint32 thrown = 0;
-        for (uint32 i = 0; i < throwGuards && !pile.empty() && i < _tosses.size(); ++i)
+        // The guards: distinct random free ones, one after another (PT1: StartRun charges to each in turn).
+        std::vector<ObjectGuid> picks;
+        for (uint32 i = 0; i < throwGuards && !pool.empty(); ++i)
         {
-            std::size_t const pick = RandomIndex(pile.size());
-            Creature* guard = pile[pick];
-            pile.erase(pile.begin() + pick);
-            if (_tosses[i] && _tosses[i]->Throw(guard))
-                ++thrown;
+            std::size_t const pick = RandomIndex(pool.size());
+            picks.push_back(pool[pick]->GetGUID());
+            pool.erase(pool.begin() + pick);
         }
-        if (throwGuards > 0 && thrown == 0 && bodies == 0)
+        if (!picks.empty())
         {
-            _tossAt = _now + Tune::kBarRetryMs;     // rule 15: refused (a bar, no landing): again in a second
-            LogHh("toss-refused", Acore::StringFormat("volley={} pile={}", _volleys, onPile));
+            _tossAt = NextDue(_tossAt, Tune::kTossEveryMs(_heroic), _now);
+            LogHh("volley", Acore::StringFormat("count={} guards={} bodies={} free={} dead={} next_in={}",
+                _volleys + 1, picks.size(), bodies, freeCount, dead, _tossAt - _now));
+            StartRun(std::move(picks), bodies, bodyDisplay);
+            return true;
+        }
+        if (bodies == 0)
+        {
+            _tossAt = _now + Tune::kBarRetryMs;     // rule 15: nothing to throw: again in a second
+            LogHh("toss-refused", Acore::StringFormat("volley={} free={}", _volleys, freeCount));
             return false;
         }
-        if (thrown == 0 && bodies > 0)
+
+        // Bodies only: his own bar and emote, where he stands.
+        SpellCastResult const result = me->CastSpell(me, SPELL_TOSS_SCOOP, false);
+        if (result != SPELL_CAST_OK)
         {
-            // Bodies only: his own bar and emote.
-            SpellCastResult const result = me->CastSpell(me, SPELL_TOSS_SCOOP, false);
-            if (result != SPELL_CAST_OK)
-            {
-                _tossAt = _now + Tune::kBarRetryMs;
-                LogHh("toss-refused", Acore::StringFormat("volley={} bodies-only result={}", _volleys,
-                    uint32(result)));
-                return false;
-            }
-            Talk(EMOTE_TOSS);
+            _tossAt = _now + Tune::kBarRetryMs;
+            LogHh("toss-refused", Acore::StringFormat("volley={} bodies-only result={}", _volleys, uint32(result)));
+            return false;
         }
-        if (bodies > 0)
-            QueueBodies(bodies, bodyDisplay);
+        Talk(EMOTE_TOSS);
+        QueueBodies(bodies, bodyDisplay);
+        _tossAt = NextDue(_tossAt, Tune::kTossEveryMs(_heroic), _now);
+        LogHh("volley", Acore::StringFormat("count={} guards=0 bodies={} free={} dead={} next_in={}", _volleys + 1,
+            bodies, freeCount, dead, _tossAt - _now));
+        CountVolley();
+        return true;
+    }
+
+    // A volley is counted at its first throw (a volley whose every guard was refused is retried, as before PT1).
+    void CountVolley()
+    {
         if (_heroic && _volleys == Tune::kHeroicShoutVolley)
             Talk(SAY_THROW_ALL);
-        _tossAt = NextDue(_tossAt, Tune::kTossEveryMs(_heroic), _now);
-        LogHh("volley", Acore::StringFormat("count={} guards={} bodies={} pile={} dead={} next_in={}", _volleys + 1,
-            thrown, bodies, onPile, dead, _tossAt - _now));
         ++_volleys;
-        return thrown > 0 || bodies > 0;
+    }
+
+    // ---- PT1 (user 2026-12-18): the charges, one guard after another ---------------------------------------------
+
+    void StartRun(std::vector<ObjectGuid> guards, uint32 bodies, uint32 bodyDisplay)
+    {
+        _run = ChargeRun{};
+        _run.guards = std::move(guards);
+        _run.bodies = bodies;
+        _run.bodyDisplay = bodyDisplay;
+        ChargeNext();
+    }
+
+    // The next guard of the volley still free: charge to him (or scoop at once when already beside him). None left:
+    // the volley is done.
+    void ChargeNext()
+    {
+        while (_run.next < _run.guards.size())
+        {
+            ObjectGuid const guid = _run.guards[_run.next];
+            Creature* guard = me->GetMap()->GetCreature(guid);
+            if (!guard || !guard->IsAlive() || _inToss.count(guid))
+            {
+                LogHh("charge-skip", Acore::StringFormat("guard={} n={}/{} why={}", guid.GetCounter(), _run.next + 1,
+                    _run.guards.size(), !guard ? "gone" : (!guard->IsAlive() ? "dead" : "in-toss")));
+                ++_run.next;
+                continue;
+            }
+
+            Vec2 const from = DungeonKit::PlaneOf(me);
+            Vec2 const stop = ChargeStop(from, DungeonKit::PlaneOf(guard), Tune::kChargeStandOffYd);
+            float const yd = DungeonKit::Distance(from, stop);
+            _run.step = RunStep::Charging;
+            _run.stepAt = _now;
+            _run.timeoutAt = _now + ChargeTimeoutMs(yd);
+            _run.stop = Position(stop.x, stop.y, guard->GetPositionZ(), 0.f);
+            _run.arrived = yd <= Tune::kChargeArriveYd;     // already beside him: the scoop at once
+            if (!_run.arrived)
+            {
+                me->CastSpell(me, SPELL_CHARGE_LOOK, true);
+                me->GetMotionMaster()->MoveCharge(stop.x, stop.y, guard->GetPositionZ(), Tune::kChargeSpeedYd,
+                    kPointChargeGuard, nullptr, true);
+            }
+            LogHh("charge", Acore::StringFormat("guard={} n={}/{} dist={:.1f} timeout_ms={}", guid.GetCounter(),
+                _run.next + 1, _run.guards.size(), yd, _run.timeoutAt - _now));
+            return;
+        }
+        EndRun("done");
+    }
+
+    void UpdateRun()
+    {
+        switch (_run.step)
+        {
+            case RunStep::Idle:
+                return;
+            case RunStep::Charging:
+            {
+                float const left = me->GetExactDist2d(_run.stop.GetPositionX(), _run.stop.GetPositionY());
+                if (_run.arrived || left <= Tune::kChargeArriveYd)
+                {
+                    Scoop("arrived");
+                    return;
+                }
+                if (_now < _run.timeoutAt)
+                    return;
+
+                // The path failed or he was held: off the charge, the scoop from where he stands.
+                LogHh("charge-timeout", Acore::StringFormat("guard={} left={:.1f} after_ms={}",
+                    _run.guards[_run.next].GetCounter(), left, _now - _run.stepAt));
+                me->GetMotionMaster()->Clear();
+                if (Unit* victim = me->GetVictim())
+                    me->GetMotionMaster()->MoveChase(victim);
+                Scoop("timeout");
+                return;
+            }
+            case RunStep::Scooping:
+            {
+                ObjectGuid const guid = _run.guards[_run.next];
+                bool const flying = _tosses[_run.helper] && _tosses[_run.helper]->InFlight();
+                if (!flying && _inToss.count(guid) && _now < _run.stepAt + Tune::kScoopWaitMs)
+                    return;
+
+                LogHh("charge-thrown", Acore::StringFormat("guard={} n={}/{} how={}", guid.GetCounter(),
+                    _run.next + 1, _run.guards.size(), flying ? "flight" : (_inToss.count(guid) ? "wait" : "ended")));
+                ++_run.next;
+                ChargeNext();
+                return;
+            }
+        }
+    }
+
+    // At the guard (or where the charge stopped): the scoop bar and the throw by an idle helper.
+    void Scoop(char const* how)
+    {
+        ObjectGuid const guid = _run.guards[_run.next];
+        Creature* guard = me->GetMap()->GetCreature(guid);
+        if (guard && guard->IsAlive() && !_inToss.count(guid))
+        {
+            me->SetFacingToObject(guard);
+            for (std::size_t h = 0; h < _tosses.size(); ++h)
+            {
+                if (!_tosses[h] || !_tosses[h]->Throw(guard))
+                    continue;
+
+                _inToss.insert(guid);
+                _run.step = RunStep::Scooping;
+                _run.stepAt = _now;
+                _run.helper = h;
+                if (_run.thrown++ == 0)
+                {
+                    CountVolley();
+                    if (_run.bodies > 0)
+                        QueueBodies(_run.bodies, _run.bodyDisplay);     // they leave his hands with the first guard
+                }
+                LogHh("charge-scoop", Acore::StringFormat("guard={} n={}/{} how={} dist={:.1f}", guid.GetCounter(),
+                    _run.next + 1, _run.guards.size(), how, me->GetExactDist2d(guard)));
+                return;
+            }
+        }
+        LogHh("charge-skip", Acore::StringFormat("guard={} n={}/{} why={}", guid.GetCounter(), _run.next + 1,
+            _run.guards.size(), !guard || !guard->IsAlive() ? "gone" : "refused"));
+        ++_run.next;
+        ChargeNext();
+    }
+
+    // The volley's last guard is thrown (or skipped): the beats may fire again, he goes back to his victim.
+    void EndRun(char const* why)
+    {
+        uint32 const thrown = _run.thrown;
+        uint32 const bodies = _run.bodies;
+        uint32 const bodyDisplay = _run.bodyDisplay;
+        std::size_t const picked = _run.guards.size();
+        _run = ChargeRun{};
+        if (thrown == 0)
+        {
+            if (bodies > 0)
+            {
+                QueueBodies(bodies, bodyDisplay);   // no guard left his hands: the bodies still fly
+                CountVolley();
+            }
+            else
+                _tossAt = _now + Tune::kBarRetryMs;     // rule 15: every guard refused: again in a second
+        }
+        Unit* victim = me->GetVictim();
+        if (victim && me->GetMotionMaster()->GetCurrentMovementGeneratorType() != CHASE_MOTION_TYPE)
+            me->GetMotionMaster()->MoveChase(victim);
+        LogHh("return", Acore::StringFormat("why={} thrown={}/{} bodies={} victim={}", why, thrown, picked, bodies,
+            victim ? victim->GetName() : "-"));
     }
 
     // A dropped guard (VictimDied), a catch (Saved). Called from a helper's Update, Stop or Clear on this AI's tick.
     void OnTossEnd(ObjectGuid victim, HostageTricks::Outcome outcome)
     {
+        _inToss.erase(victim);
         if (!_engaged)
             return;     // Cleanup's own Clear
         if (outcome == HostageTricks::Outcome::Saved)
         {
             ++_caught;
+            StayWhereCaught(victim);
             return;
         }
         if (outcome != HostageTricks::Outcome::VictimDied)
@@ -450,6 +622,20 @@ private:
         SetBloodStone(stacks);
         LogHh("blood-on-the-stone", Acore::StringFormat("stacks={} dead={} haste={}%", stacks, DeadGuards(),
             stacks * Tune::kBloodStonePctPerStack));
+    }
+
+    // PT1 (user 2026-12-18): the caught guard kneels at the landing (no walk back, no pile chain) until the next
+    // volley picks him or the instance rebuilds the pile at a wipe.
+    void StayWhereCaught(ObjectGuid victim)
+    {
+        Creature* guard = me->GetMap()->GetCreature(victim);
+        if (!guard || !guard->IsAlive())
+            return;
+
+        guard->StopMoving();
+        guard->SetStandState(UNIT_STAND_STATE_KNEEL);
+        LogHh("toss-stays", Acore::StringFormat("victim={} at=({:.1f}, {:.1f})", victim.GetCounter(),
+            guard->GetPositionX(), guard->GetPositionY()));
     }
 
     void SetBloodStone(uint32 stacks)
@@ -921,6 +1107,8 @@ private:
         _flying.clear();
         _queued.clear();
         _lastBodyAims.clear();
+        _inToss.clear();
+        _run = ChargeRun{};
         me->RemoveAurasDueToSpell(SPELL_BLOOD_ON_THE_STONE);
         me->RemoveAurasDueToSpell(SPELL_BLOODLUST);
         uint32 cleared = 0;
@@ -970,6 +1158,29 @@ private:
     std::vector<FlyingBody> _flying;
     std::vector<QueuedBodies> _queued;
     GuidSet _lastBodyAims;
+    GuidSet _inToss;            // the guards scooped or in the air (from the throw to the trick's end)
+    // PT1: a volley's charges, one guard after another (Idle: no volley running; the beats are free).
+    enum class RunStep : uint8
+    {
+        Idle,
+        Charging,
+        Scooping,
+    };
+    struct ChargeRun
+    {
+        RunStep step = RunStep::Idle;
+        std::vector<ObjectGuid> guards;     // the volley's guards, in turn
+        std::size_t next = 0;               // the guard he is on
+        uint32 stepAt = 0;                  // the step's start (the fight clock)
+        uint32 timeoutAt = 0;               // a charge not arrived by then throws from where he stands
+        Position stop;
+        bool arrived = false;               // MovementInform, or close enough
+        std::size_t helper = 0;             // the toss helper of the guard being scooped
+        uint32 thrown = 0;
+        uint32 bodies = 0;                  // heroic: they leave his hands with the first guard's scoop
+        uint32 bodyDisplay = 0;
+    };
+    ChargeRun _run;
     std::vector<Vec2> _bodyCandidates;
     bool _bodyCandidatesBuilt = false;
     ObjectGuid _chainTarget;
