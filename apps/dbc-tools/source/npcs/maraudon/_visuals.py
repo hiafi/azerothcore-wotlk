@@ -203,6 +203,8 @@ LS_LANE = SV_LANE_DUST                  # Cave In's lane (alternate 12200)
 LS_BREAK = 12200                        # DustCloud x2: the boulder breaking
 LS_TRAMPLE = 867                        # ChargeTrail (SV 672 is only a shout ring)
 LS_KNOCK = 2069                         # Knock Away
+LS_ROLL_BACK = 12187                    # Cosmetic - Boulder State 55766 (the Shardling's ride; D7)
+LS_STRIKE = 39                          # Strike 13584 (D7)
 
 # ===== GZ Tinkerer Gizlock (CDI 7125 GoblinMale) =====
 
@@ -216,6 +218,7 @@ GZ_FURROW = SV_MINE_FURROW
 GZ_MOUND_CDI = CDI_MINE_MOUND           # the buried mound
 GZ_BEACONS = SHIPPED_BEACONS            # Dire Maul Raid_UI_FX columns
 GZ_SHOT = 567                           # the images' Shoot (SV 16100 is empty)
+GZ_MINE_BLAST = 889                     # a mine going off (stock; VR: 10865 RISKY, 10873 WRONG; D8)
 
 # ===== TH Princess Theradras (CDI 12292 Tharazun x2: anims 32/16/17 only, so every cast copy uses 32) =====
 

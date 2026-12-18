@@ -35,7 +35,8 @@ INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Lan
 -- shared Q and D9H block (menus 5300068 on, texts 900192 on): free on the live DB (gossip_menu ends 5300067, npc_text
 -- 900192-900200 empty, SELECT 2026-12-17) and in no pending file. The text is theradras_hard_mode.NPC_TEXTS.
 DELETE FROM `npc_text` WHERE `ID` IN (900192, 900193);
-INSERT INTO `npc_text` (`ID`, `text0_0`, `text0_1`, `BroadcastTextID0`, `lang0`, `Probability0`) VALUES
+INSERT INTO `npc_text` (`ID`, `text0_0`, `text0_1`,
+    `BroadcastTextID0`, `lang0`, `Probability0`) VALUES
 (900192, 'Zaetar''s spirit stands bound at the edge of the platform, where Theradras keeps his grave. The spirits of '
     'their sons sleep in the stone below.', 'Zaetar''s spirit stands bound at the edge of the platform, where '
     'Theradras keeps his grave. The spirits of their sons sleep in the stone below.', 0, 0, 1),

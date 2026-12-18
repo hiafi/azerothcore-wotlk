@@ -29,8 +29,8 @@ Spells. Everything but the two bars is cast triggered by the script (instant, no
   222520  War Stomp        the stomp on him as it lands, SV 90752
   222521-222549 spare.
 
-Visual ids are the VISUALS-REPORT picks (VR "Per-boss id constants" MESHLOK; MeshlokLogic.h kVisual*): WP-V moves them
-into ._visuals at INT (a Shared-file request in D4's report).
+Visual ids are the VISUALS-REPORT picks (VR "Per-boss id constants" MESHLOK; MeshlokLogic.h kVisual*), imported from
+._visuals (ME_*).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -58,6 +58,7 @@ from ._common import (
     resolve_copy,
     self_visual,
 )
+from ._visuals import ME_POD_CDI, ME_RIPE, ME_SEEDS, ME_SPORE, ME_STOMP
 
 MESHLOK = 12237
 BOG_POD = 302054
@@ -95,13 +96,6 @@ SCHOOL_MASK_ALL = 127
 POD_LEVEL = 46
 POD_HEALTH_MODIFIER = 1.3028        # warrior 46 base 1,919 x 1.3028 = 2,501 (the script sets 2,500 exactly)
 FACTION_MESHLOK = 834               # his stock faction (SELECT 2026-12-17)
-
-# The VISUALS-REPORT picks (MeshlokLogic.h kVisual*).
-SV_SEEDS = 180                      # Plant Seeds 5206 (anim only; VR RISKY: the pod appearing is the rest)
-CDI_POD = 19292                     # Green Seedling, LasherOrchid x0.4 (creature_model_info 0.14 / 0.4)
-SV_RIPE = 90812                     # Uldaman Jade Spines' green tint (with the growth)
-SV_SPORE = 6099                     # Spore Cloud 21547
-SV_STOMP = 90752                    # the shipped ThunderClap (VR: 2355 is WRONG, a StunSwirl State)
 
 # Stock icons (Spell.dbc SpellIconID of the named spell; read from the stock DBC 2026-12-17).
 _ICON_SEED = 1634                   # Seed Pod 48082
@@ -175,7 +169,7 @@ bog_pod_302054 = creature_template(
                    detection_range=0.0, lootid=0, pickpocketloot=0, skinloot=0, mingold=0, maxgold=0,
                    flags_extra=_POD_FLAGS_EXTRA, ScriptName=POD_SCRIPT, **_heroic_column(BOG_POD)),
 )
-creature_model(BOG_POD, display_id=CDI_POD)
+creature_model(BOG_POD, display_id=ME_POD_CDI)
 
 # --- Sow --------------------------------------------------------------------------------------------------------------
 
@@ -192,7 +186,7 @@ seed_222510 = spell(
           'bot keeps a 15 yd RunOut from him (tag 1260); heroic carriers stack on one spot (tag 1262). The aura '
           'outlasts the carry by 0.5 s; the landing takes it off. Not dispellable. SV 180 (Plant Seeds).',
     raw_overrides=kit_raw('A seed is taking root.', aura_text('A seed is taking root. It will sprout where you stand.'),
-                          CastingTimeIndex=1, SpellVisualID_1=SV_SEEDS, AttributesEx=ATTR1_NO_THREAT,
+                          CastingTimeIndex=1, SpellVisualID_1=ME_SEEDS, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
@@ -200,11 +194,11 @@ spores_222511 = _script_hit(
     SPELL_SPORES, 'Spores', 'A burst of spores.',
     f'{_D4}, Sow: with every Sow, 8% (heroic 15%) of the reference row on every fight player (his threat list), the '
     'tank row on the tank. Unavoidable (the healer\'s check). Exact amount from the script. Spore Cloud 21547\'s SV '
-    '6099.', visual=SV_SPORE, icon=_ICON_SPORE,
+    '6099.', visual=ME_SPORE, icon=_ICON_SPORE,
 )
 
 sow_look_222512 = self_visual(
-    SPELL_SOW_LOOK, 'Sow', SV_SEEDS,
+    SPELL_SOW_LOOK, 'Sow', ME_SEEDS,
     f'{_D4}, Sow: his scatter as he sows (the emote "%s scatters seed. Carry it away from him!"). Plant Seeds 5206\'s '
     'SV 180 (VR RISKY: an anim only; the seed\'s circle and the pod are the rest). Look only.',
     icon=_ICON_SEED, school=School.NATURE,
@@ -216,7 +210,7 @@ pod_pulse_222513 = _script_hit(
     SPELL_POD_PULSE, 'Spore Pulse', 'The pod puffs spores.',
     f'{_D4}, Pod pulse: each live Bog Pod, from its sprout, every 3 s: 3% (heroic 4%: five live pods are 20% a pulse) '
     'of the reference row on every fight player, the tank row on the tank. Cast by the pod (Meshlok as the original '
-    'caster). Exact amount from the script. SV 6099.', visual=SV_SPORE, icon=_ICON_SPORE,
+    'caster). Exact amount from the script. SV 6099.', visual=ME_SPORE, icon=_ICON_SPORE,
 )
 
 ripe_222514 = spell(
@@ -230,7 +224,7 @@ ripe_222514 = spell(
           'green tint, SV 90812; VR: no stock "ripe" state, so growth and a tint). Meshlok walks to the nearest ripe '
           'pod and eats it. For the pod\'s life.',
     raw_overrides=kit_raw('Ripe for the harvest.', aura_text('Ripe for the harvest.'), instant=True,
-                          SpellVisualID_1=SV_RIPE, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
+                          SpellVisualID_1=ME_RIPE, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 # --- Harvest, Fattened ------------------------------------------------------------------------------------------------
@@ -274,7 +268,7 @@ war_stomp_hit_222519 = resolve_copy(
 )
 
 war_stomp_look_222520 = self_visual(
-    SPELL_WAR_STOMP_LOOK, 'War Stomp', SV_STOMP,
+    SPELL_WAR_STOMP_LOOK, 'War Stomp', ME_STOMP,
     f'{_D4}, War Stomp: the stomp on him as it lands. SV 90752 (the shipped ThunderClap; VR: the stock SV 2355 is '
     'WRONG, a stun swirl State). Look only.', icon=_ICON_STOMP,
 )

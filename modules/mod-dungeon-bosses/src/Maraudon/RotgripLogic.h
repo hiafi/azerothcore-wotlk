@@ -135,7 +135,9 @@ namespace Rotgrip
         inline constexpr std::uint32_t kThrash = 1508;          // THRASH, Sprint_Cast_Base (about a 7 yd ring)
         inline constexpr std::uint32_t kFrenzy = 870;           // FRENZY, the red tint State
         inline constexpr std::uint32_t kPoolDisplay = 90980;    // POOL_CDI, the Dire Maul blood pool (minted)
-        inline constexpr float kPoolQuadRadius = 6.5f;          // Dire Maul's _visuals.py BLOOD_POOL_QUAD_RADIUS
+        // The pool's blood fills about radius 3.3 at scale 1 (INT: the m2's quad is 10.08 x 9.94 yd, the decal about
+        // 60% of it, VISUALS-REPORT; Dire Maul's 6.5 read the 14.3 yd rotation bounding box). Live-only check.
+        inline constexpr float kPoolQuadRadius = 3.3f;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

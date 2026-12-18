@@ -146,6 +146,14 @@ def _header_pair(name: str) -> tuple[float, float]:
     return float(match.group(1)), float(match.group(2))
 
 
+def _visual(name: str) -> int:
+    """A constant of the package's _visuals.py (no relative imports), the names this boss file imports."""
+    spec = importlib.util.spec_from_file_location("mara_visuals_for_d3", PACKAGE / "_visuals.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, name)
+
+
 def _dt_number(name: str) -> float:
     match = re.search(rf"^{name} = (-?[\d.]+)", FILE.read_text(encoding="utf-8"), flags=re.M)
     assert match, name
@@ -274,8 +282,11 @@ class VyletongueDeclarationTest(unittest.TestCase):
     def test_the_looks_are_the_report_picks(self):
         picks = {"VY_BOMB": 804, "VY_CLOUD": 94170, "VY_GLINT": 90854, "VY_VANISH": 255, "VY_VOLLEY": 10384,
                  "VY_SHOT": 567, "DISPLAY_VYLETONGUE": 12334, "DISPLAY_SMOKE_STALKER": 2021}
+        # The DT file imports V's names (the header keeps its own: DISPLAY_* are V's VY_BODY_CDI and VY_STALKER_CDI).
+        v_names = {"DISPLAY_VYLETONGUE": "VY_BODY_CDI", "DISPLAY_SMOKE_STALKER": "VY_STALKER_CDI"}
         for name, value in picks.items():
-            self.assertEqual(int(_dt_number(name)), value, name)
+            self.assertEqual(int(_visual(v_names.get(name, name))), value, name)
+            self.assertRegex(FILE.read_text(encoding="utf-8"), rf"\b{v_names.get(name, name)}\b", name)
             self.assertEqual(int(_header_number(name)), value, name)
         worn = {int(_raw(s, "SpellVisualID_1")) for s in self.spells.values()}
         self.assertNotIn(1164, worn)                                    # the one-shot cloud (VISUALS-REPORT: WRONG)

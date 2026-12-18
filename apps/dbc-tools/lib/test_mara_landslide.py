@@ -58,8 +58,6 @@ HELPER_FLAGS = 0x2 | 0x02000000                         # UNIT_FLAG_NON_ATTACKAB
 G1_TAGS = {"TAG_LANE": "kMaraTagLsLane", "TAG_CROSS": "kMaraTagLsCross", "TAG_SHARD": "kMaraTagLsShard",
            "TAG_TRAMPLE": "kMaraTagLsTrample", "TAG_TRAMPLE_IN": "kMaraTagLsTrampleIn",
            "TAG_TREMOR": "kMaraTagLsTremor"}
-LS_NAMES = ("LS_SHARD_CDI", "LS_STALKER_CDI", "LS_BOULDER", "LS_ROCK", "LS_AVALANCHE", "LS_LANE", "LS_BREAK",
-            "LS_TRAMPLE", "LS_KNOCK")
 
 
 def _load():
@@ -279,7 +277,10 @@ class MaraLandslideDeclarationTest(unittest.TestCase):
     def test_visuals_match_v(self):
         if not VISUALS.exists() or "LS_SHARD_CDI" not in VISUALS.read_text(encoding="utf-8"):
             self.skipTest("V's _visuals.py LS block is not on disk")
-        ours = _constants()
+        # The VISUALS-REPORT picks this file was built on (it now imports them from ._visuals).
+        ours = {"LS_SHARD_CDI": 12310, "LS_STALKER_CDI": 11686, "LS_BOULDER": 94179, "LS_ROCK": 10475,
+                "LS_AVALANCHE": 94177, "LS_LANE": 94178, "LS_BREAK": 12200, "LS_TRAMPLE": 867, "LS_KNOCK": 2069,
+                "LS_ROLL_BACK": 12187, "LS_STRIKE": 39}
         text = VISUALS.read_text(encoding="utf-8")
         theirs = {"SV_AVALANCHE": 94177, "SV_LANE_DUST": 94178, "SV_BOULDER_BODY": 94179,
                   "DISPLAY_INVISIBLE_STALKER": 11686}
@@ -287,9 +288,12 @@ class MaraLandslideDeclarationTest(unittest.TestCase):
             theirs[name] = int(value)
         for name, value in re.findall(r"^(LS_\w+) = (\w+)", text, re.M):
             theirs[name] = int(value) if value.isdigit() else theirs.get(value)
-        for name in LS_NAMES:
+        imported = re.search(r"^from \._visuals import \(([^)]*)\)", FILE.read_text(encoding="utf-8"), re.M)
+        self.assertIsNotNone(imported)
+        for name in ours:
             with self.subTest(name=name):
                 self.assertEqual(ours[name], theirs[name])
+                self.assertIn(name, imported.group(1).replace(",", " ").split())
 
     def test_tags_match_g1(self):
         drill = next((p for p in DRILLS if p.exists() and "kMaraTagLsLane" in p.read_text(encoding="utf-8")), None)

@@ -16,6 +16,7 @@ Run directly:
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import re
 import sys
@@ -64,23 +65,27 @@ MINTED_CDI_NAMES = ("CDI_PILLAR", "CDI_STUMP", "CDI_MINE_MOUND", "CDI_WAR_STANDA
 TABLE_PREFIXES = (("DISPLAY_", "creature"), ("CDI_", "creature"), ("SV_", "spellvisual"), ("SHIPPED_", "spellvisual"))
 
 # Local names the built boss files carry today -> the name in _visuals.py (a swap to an import is one line each).
-LOCAL_TO_VISUALS = {
-    "noxxion.py": {"NX_SHED": "NX_SHED", "NX_SHED_LAND": "NX_SHED_LAND", "NX_PUDDLE_STATE": "NX_PUDDLE_STATE",
-                   "NX_VOLLEY": "NX_VOLLEY", "DISPLAY_INVISIBLE_STALKER": "DISPLAY_INVISIBLE_STALKER"},
-    "razorlash.py": {"RL_LASH": "RL_LASH", "RL_HEDGE_CDI": "RL_HEDGE_CDI", "RL_HEDGEROOT_CDI": "RL_HEDGEROOT_CDI",
-                     "RL_ROOTS": "RL_ROOTS", "RL_VOLLEY": "RL_VOLLEY", "RL_REAP": "RL_REAP",
-                     "RL_BODY_CDI": "RL_BODY_CDI", "DISPLAY_INVISIBLE_STALKER": "DISPLAY_INVISIBLE_STALKER"},
-    "lord_vyletongue.py": {"VY_BOMB": "VY_BOMB", "VY_CLOUD": "VY_CLOUD", "VY_GLINT": "VY_GLINT",
-                           "VY_VANISH": "VY_VANISH", "VY_VOLLEY": "VY_VOLLEY", "VY_SHOT": "VY_SHOT",
-                           "DISPLAY_VYLETONGUE": "VY_BODY_CDI", "DISPLAY_SMOKE_STALKER": "VY_STALKER_CDI",
-                           "DISPLAY_INVISIBLE_STALKER": "DISPLAY_INVISIBLE_STALKER"},
-    "meshlok.py": {"SV_SEEDS": "ME_SEEDS", "CDI_POD": "ME_POD_CDI", "SV_RIPE": "ME_RIPE", "SV_SPORE": "ME_SPORE",
-                   "SV_STOMP": "ME_STOMP"},
-    "celebras_the_cursed.py": {"SV_BEAM": "CE_BEAM", "SV_WRATH": "CE_WRATH", "SV_ROOTS": "CE_ROOTS",
-                               "SV_CALM": "CE_CALM", "SV_SPIRIT": "CE_SPIRIT", "SV_SHADOW": "CE_SHADOW",
-                               "SV_RISE": "CE_RISE", "SV_TRANQUILITY": "CE_TRANQUILITY",
-                               "CDI_SPIRIT": "CE_SPIRIT_CDI", "CDI_CELEBRAS": "CE_BODY_CDI"},
+# The names each built boss file imports from _visuals (INT switched them from local copies; V's rename map: Meshlok and
+# Celebras SV_* / CDI_* to ME_* / CE_*, Vyletongue DISPLAY_* to VY_*_CDI). The old local names never come back.
+BOSS_FILE_IMPORTS = {
+    "noxxion.py": ("NX_SHED", "NX_SHED_LAND", "NX_PUDDLE_STATE", "NX_VOLLEY", "DISPLAY_INVISIBLE_STALKER"),
+    "razorlash.py": ("RL_LASH", "RL_HEDGE_CDI", "RL_HEDGEROOT_CDI", "RL_ROOTS", "RL_VOLLEY", "RL_REAP",
+                     "DISPLAY_INVISIBLE_STALKER"),
+    "lord_vyletongue.py": ("VY_BOMB", "VY_CLOUD", "VY_GLINT", "VY_VANISH", "VY_VOLLEY", "VY_SHOT", "VY_BODY_CDI",
+                           "VY_STALKER_CDI", "DISPLAY_INVISIBLE_STALKER"),
+    "meshlok.py": ("ME_SEEDS", "ME_POD_CDI", "ME_RIPE", "ME_SPORE", "ME_STOMP"),
+    "celebras_the_cursed.py": ("CE_BEAM", "CE_WRATH", "CE_ROOTS", "CE_CALM", "CE_SPIRIT", "CE_SHADOW", "CE_RISE",
+                               "CE_TRANQUILITY", "CE_SPIRIT_CDI", "CE_BODY_CDI"),
+    "rotgrip.py": ("RG_BODY_CDI", "RG_WHELP_CDI", "RG_BLEED", "RG_PUNCTURE", "RG_FATAL_BITE", "RG_THRASH", "RG_FRENZY",
+                   "RG_POOL_CDI"),
+    "landslide.py": ("LS_SHARD_CDI", "LS_STALKER_CDI", "LS_BOULDER", "LS_ROCK", "LS_AVALANCHE", "LS_LANE", "LS_BREAK",
+                     "LS_TRAMPLE", "LS_KNOCK", "LS_ROLL_BACK", "LS_STRIKE"),
+    "tinkerer_gizlock.py": ("GZ_BOMB", "GZ_FLASH", "GZ_GUN", "GZ_GLOW", "GZ_FURROW", "GZ_MINE_CDI", "GZ_BEACONS",
+                            "GZ_SHOT", "GZ_MINE_BLAST", "DISPLAY_INVISIBLE_STALKER"),
 }
+OLD_LOCAL_NAMES = ("SV_SEEDS", "CDI_POD", "SV_RIPE", "SV_SPORE", "SV_STOMP", "SV_BEAM", "SV_WRATH", "SV_ROOTS",
+                   "SV_CALM", "SV_SPIRIT", "SV_SHADOW", "SV_RISE", "SV_TRANQUILITY", "CDI_SPIRIT", "CDI_CELEBRAS",
+                   "DISPLAY_VYLETONGUE", "DISPLAY_SMOKE_STALKER", "SV_MINE_BLAST")
 
 
 def _visuals():
@@ -446,16 +451,21 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.HM_GHOST_CDI, (12372, 12371, 12374))
         self.assertEqual((v.HM_SPIRIT_CDI, v.QU_DRYAD_CDI), (12369, 14425))
 
-    def test_the_boss_files_local_constants_agree(self):
-        """The built boss files carry local copies of the picks until they import these: the values must match."""
-        for filename, names in LOCAL_TO_VISUALS.items():
+    def test_the_boss_files_import_the_picks(self):
+        """The built boss files import these names (no local copy of a pick, no old local name left)."""
+        for filename, names in BOSS_FILE_IMPORTS.items():
             text = (NPC_DIR / filename).read_text(encoding="utf-8")
-            for local, wanted in names.items():
-                found = re.search(rf"^{local} *= *(\d+)\b", text, re.MULTILINE)
-                with self.subTest(file=filename, name=local):
-                    if not found:
-                        self.skipTest(f"{filename} has no local {local}")
-                    self.assertEqual(int(found.group(1)), getattr(self.v, wanted))
+            imported = {alias.name for node in ast.parse(text).body
+                        if isinstance(node, ast.ImportFrom) and node.module == "_visuals" and node.level == 1
+                        for alias in node.names}
+            for name in names:
+                with self.subTest(file=filename, name=name):
+                    self.assertIn(name, imported)
+                    self.assertTrue(hasattr(self.v, name))
+                    self.assertIsNone(re.search(rf"^{name} *=", text, re.MULTILINE))
+            for name in OLD_LOCAL_NAMES:
+                with self.subTest(file=filename, old=name):
+                    self.assertIsNone(re.search(rf"^{name} *= *\d", text, re.MULTILINE))
 
     def test_the_fallbacks_are_stock_or_shipped(self):
         v = self.v

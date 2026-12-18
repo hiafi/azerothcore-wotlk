@@ -46,8 +46,8 @@ are the kit's generic percent spell (spell_dungeon_refflat_periodic: hundredths,
   222569  Rise                  a treant rising from the lake (V RISE 94117)
   222570-222619 spare.
 
-Visual ids are the VISUALS-REPORT picks (VR "Per-boss id constants" CELEBRAS; CelebrasLogic.h Look): WP-V moves them
-into ._visuals at INT (a Shared-file request in D5's report).
+Visual ids are the VISUALS-REPORT picks (VR "Per-boss id constants" CELEBRAS; CelebrasLogic.h Look), imported from
+._visuals (CE_*).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -76,6 +76,9 @@ from ._common import (
     say,
     self_visual,
     yell,
+)
+from ._visuals import (
+    CE_BEAM, CE_BODY_CDI, CE_CALM, CE_RISE, CE_ROOTS, CE_SHADOW, CE_SPIRIT, CE_SPIRIT_CDI, CE_TRANQUILITY, CE_WRATH,
 )
 
 CELEBRAS = 12225
@@ -142,18 +145,6 @@ SHADE_SCALE = 0.8
 FACTION_FRIENDLY = 35
 FACTION_CELEBRAS = 90               # his stock faction (SELECT 2026-12-17)
 
-# The VISUALS-REPORT picks (CelebrasLogic.h Look).
-SV_BEAM = 94173                     # V: the twisted beam (ChannelKit, CHAIN 173)
-SV_WRATH = 94174                    # V: SV 3860 copy, anim 32
-SV_ROOTS = 94175                    # V: SV 38 copy, anim 32
-SV_CALM = 94012                     # shipped State ~6 yd (no kneel: s10 #25 A; 68442 is wrong for this model)
-SV_SPIRIT = 5101                    # GreenGhost_state
-SV_SHADOW = 3619                    # Shadowform
-SV_RISE = 94117                     # shipped geyser
-SV_TRANQUILITY = 11144              # Tranquility Visual (~9 yd; VR: never SV 1283, the stock 30 yd storm)
-CDI_SPIRIT = 13715                  # Celebras the Redeemed (already alpha 128)
-CDI_CELEBRAS = 12350                # his own model (the Shade, smaller)
-
 # Stock icons (Spell.dbc SpellIconID of the named spell; read from the stock DBC 2026-12-17).
 _ICON_WRATH = 263                   # Wrath 5176 / 21807
 _ICON_TRANQUILITY = 100             # Tranquility 740, Twisted Tranquility 21793
@@ -209,7 +200,7 @@ spirit_302060 = creature_template(
                    detection_range=0.0, lootid=0, pickpocketloot=0, skinloot=0, mingold=0, maxgold=0,
                    flags_extra=FLAGS_EXTRA_NO_XP, ScriptName=SPIRIT_SCRIPT),
 )
-creature_model(SPIRIT, display_id=CDI_SPIRIT)
+creature_model(SPIRIT, display_id=CE_SPIRIT_CDI)
 
 # --- the Shade of the Curse (302061, heroic) --------------------------------------------------------------------------
 
@@ -222,7 +213,7 @@ shade_302061 = creature_template(
                    detection_range=0.0, lootid=0, pickpocketloot=0, skinloot=0, mingold=0, maxgold=0,
                    CreatureImmunitiesId=0, flags_extra=_SHADE_FLAGS_EXTRA, ScriptName=SHADE_SCRIPT),
 )
-creature_model(SHADE, display_id=CDI_CELEBRAS, scale=SHADE_SCALE)
+creature_model(SHADE, display_id=CE_BODY_CDI, scale=SHADE_SCALE)
 
 
 # --- helpers ----------------------------------------------------------------------------------------------------------
@@ -240,7 +231,7 @@ def _channel(spell_id: int, desc: str, aura_desc: str, notes: str):
         spell_icon_id=_ICON_TRANQUILITY, notes=notes,
         raw_overrides=kit_raw(desc, aura_desc, CastingTimeIndex=1, InterruptFlags=0,
                               ChannelInterruptFlags=_CHANNEL_INTERRUPT_KICK, PreventionType=_PREVENTION_SILENCE,
-                              SpellVisualID_1=SV_BEAM, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
+                              SpellVisualID_1=CE_BEAM, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
                               AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT),
     )
 
@@ -287,7 +278,7 @@ wrath_bar_222550 = spell(
           'bar is the registry hit 222551. Kickable (InterruptFlags standard, PreventionType silence): the spare '
           'interrupt (kick order 1, below both Twisted Tranquility channels). V WRATH 94174 (SV 3860 copy).',
     raw_overrides=kit_raw('Hurls a bolt of nature at an enemy.', InterruptFlags=_INTERRUPT_FLAGS_STANDARD,
-                          PreventionType=_PREVENTION_SILENCE, SpellVisualID_1=SV_WRATH, AttributesEx=ATTR1_NO_THREAT),
+                          PreventionType=_PREVENTION_SILENCE, SpellVisualID_1=CE_WRATH, AttributesEx=ATTR1_NO_THREAT),
 )
 
 wrath_hit_222551 = resolve_copy(
@@ -339,7 +330,7 @@ roots_bar_222556 = cast_bar(
     f'{_D5}: as each wave of treants rises, a 1.5 s bar at a random player (the tank included), never one already '
     'rooted; its landing roots them (222557). Not interruptible; Physical so a Wrath kick\'s Nature lockout never '
     'holds it. V ROOTS 94175 (SV 38 copy).',
-    icon=_ICON_ROOTS, visual=SV_ROOTS,
+    icon=_ICON_ROOTS, visual=CE_ROOTS,
 )
 
 roots_222557 = spell(
@@ -358,7 +349,7 @@ roots_222557 = spell(
           'drops it.',
     raw_overrides=kit_raw('Roots from the lake bed hold the target in place.',
                           aura_text('Rooted in place and taking Nature damage.'), CastingTimeIndex=1,
-                          DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=SV_ROOTS, AttributesEx=ATTR1_NO_THREAT,
+                          DefenseType=_DEFENSE_MAGIC, SpellVisualID_1=CE_ROOTS, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP, EffectMiscValueB_1=ROOTS_HUNDREDTHS_HEROIC),
 )
@@ -395,12 +386,12 @@ lucid_222560 = spell(
           'casts nothing and holds his melee meanwhile. Stands with V CALM 94012 (s10 #25 A: no kneel; 68442 has no '
           'anim on his model).',
     raw_overrides=kit_raw('Lucid for a moment. Takes more damage.', aura_text('Lucid. Taking more damage.'),
-                          instant=True, SpellVisualID_1=SV_CALM, AttributesEx=ATTR1_NO_THREAT,
+                          instant=True, SpellVisualID_1=CE_CALM, AttributesEx=ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 burn_222561 = self_visual(
-    SPELL_BURN, 'Burn the Curse', SV_SPIRIT,
+    SPELL_BURN, 'Burn the Curse', CE_SPIRIT,
     f'{_D5}: the look as a finished channel burns 8% of his max health off him (the script, never the killing blow). '
     'SV 5101. Look only.',
     icon=_ICON_BURN, school=School.NATURE,
@@ -434,7 +425,7 @@ tranquility_222564 = spell(
           'yd storm).',
     raw_overrides=kit_raw('Channels Tranquility.', 'Channeling Tranquility.', CastingTimeIndex=1, InterruptFlags=0,
                           AuraInterruptFlags=0, ChannelInterruptFlags=0, PreventionType=0,
-                          SpellVisualID_1=SV_TRANQUILITY, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
+                          SpellVisualID_1=CE_TRANQUILITY, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
                           AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
@@ -451,23 +442,23 @@ tranquility_heal_222565 = spell(
 )
 
 spirit_look_222566 = _look(
-    SPELL_SPIRIT_LOOK, 'Spirit of Celebras', SV_SPIRIT, _ICON_SPIRIT,
+    SPELL_SPIRIT_LOOK, 'Spirit of Celebras', CE_SPIRIT, _ICON_SPIRIT,
     f'{_D5}: the spirit\'s green glow for its life (SV 5101 GreenGhost_state, on the Redeemed\'s translucent model).',
 )
 
 shade_look_222567 = _look(
-    SPELL_SHADE_LOOK, 'Shade of the Curse', SV_SHADOW, _ICON_SHADOW,
+    SPELL_SHADE_LOOK, 'Shade of the Curse', CE_SHADOW, _ICON_SHADOW,
     f'{_D5}: heroic. The Shade\'s Shadowform tint for its life (SV 3619 on his own model at 0.8).',
 )
 
 step_out_222568 = self_visual(
-    SPELL_STEP_OUT, 'Step Out', SV_SHADOW,
+    SPELL_STEP_OUT, 'Step Out', CE_SHADOW,
     f'{_D5}: on him as the spirit steps out of him (SV 3619). Look only.',
     icon=_ICON_SHADOW, school=School.SHADOW,
 )
 
 rise_222569 = self_visual(
-    SPELL_RISE, 'Rise', SV_RISE,
+    SPELL_RISE, 'Rise', CE_RISE,
     f'{_D5}: on a treant as it rises from the lake 18 yd beyond the spirit (V RISE 94117, the shipped geyser). Look '
     'only.',
     icon=_ICON_TREANT, school=School.NATURE,

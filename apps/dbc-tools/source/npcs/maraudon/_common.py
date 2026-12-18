@@ -14,14 +14,16 @@ Files and owners (one per WP; spell slices and creature ids in modules/mod-dunge
 src/Maraudon/MaraudonRework.h; ids.yaml reservation `maraudon`: spells 222300-223099, creatures 302020-302119, GOs
 301600-301619):
 
-  noxxion.py                     D1   spells 222300-222369, creatures 302030-302037; S0 bound 13282
+  noxxion.py                     D1   spells 222300-222369, creatures 302030-302037 (302030 the Slime Puddle's
+                                      stalker); S0 bound 13282; D1 binds the stock 13456 Noxxion's Spawn
   razorlash.py                   D2   spells 222370-222439, creatures 302038-302045; S0 bound 12258
   lord_vyletongue.py             D3   spells 222440-222509, creatures 302046-302053; S0 bound 12236
   meshlok.py                     D4   spells 222510-222549, creatures 302054-302059; S0 bound 12237 (the rare)
   celebras_the_cursed.py         D5   spells 222550-222619, creatures 302060-302069; S0 bound 12225
   rotgrip.py                     D6   spells 222620-222689, creatures 302070-302075; S0 bound 13596
   landslide.py                   D7   spells 222690-222759, creatures 302076-302083; S0 bound 12203
-  tinkerer_gizlock.py            D8   spells 222760-222829, creatures 302084-302091; S0 bound 13601
+  tinkerer_gizlock.py            D8   spells 222760-222829, creatures 302084-302091 (302084 Hypertech Mine, 302085
+                                      Bomb Blast); S0 bound 13601
   princess_theradras.py          D9   spells 222830-222909, creatures 302092-302099; S0 bound 12201; Zaetar's Remains
                                       GO 301600 is D9's
   theradras_hard_mode.py         D9H  spells 222910-223009, creatures 302100-302111 (Mother of the Centaur: the

@@ -36,8 +36,8 @@ Spells (222690-222704):
   222703  Avalanche          the rock he tears loose, a missile to each lane's head (SV 10475)
   222704  Avalanche          a boulder breaking (SV 12200)
 
-Visual ids are VISUALS-REPORT's picks: local constants here under the names V's _visuals.py LS block carries (the D7
-report's shared-file request: import them from there once V's file lands).
+Visual ids are VISUALS-REPORT's picks, imported from ._visuals's LS block (LS_BODY_CDI 12293 is his own display,
+untouched here).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -74,6 +74,10 @@ from ._common import (
     resolve_copy,
     self_visual,
 )
+from ._visuals import (
+    LS_AVALANCHE, LS_BOULDER, LS_BREAK, LS_KNOCK, LS_LANE, LS_ROCK, LS_ROLL_BACK, LS_SHARD_CDI, LS_STALKER_CDI,
+    LS_STRIKE, LS_TRAMPLE,
+)
 
 _D7 = 'Maraudon build WP-D7 (Landslide)'
 
@@ -98,19 +102,6 @@ SPELL_LANE_DUST = 222702
 SPELL_ROCK_THROW = 222703
 SPELL_BREAK = 222704
 SPELLS_USED = 15
-
-# VISUALS-REPORT picks (the names of V's _visuals.py LS block: LS_BODY_CDI 12293 is his own display, untouched here).
-LS_SHARD_CDI = 12310                # ElementalEarth x0.5, the look of Theradrim Shardling 11783
-LS_STALKER_CDI = 11686              # the invisible stalker
-LS_BOULDER = 94179                  # new: Boulder_Missile at 8.0 as a State on a stalker (about 4.2 yd; V mints it)
-LS_ROCK = 10475                     # the thrown boulder (x2.25 missile on an arc)
-LS_AVALANCHE = 94177                # new: Landslide 21808's SV 6199 without its StunSwirl, shake kept (V mints it)
-LS_LANE = 94178                     # new: grounddust at 1.5 as a State (not Cave In's SV 8455; V mints it)
-LS_BREAK = 12200                    # DustCloud x2
-LS_TRAMPLE = 867                    # ChargeTrail (Trample 5568's SV 672 is only a shout ring)
-LS_KNOCK = 2069                     # Knock Away 10101
-LS_ROLL_BACK = 12187                # Cosmetic - Boulder State 55766
-LS_STRIKE = 39                      # Strike 13584
 
 # The C++ Tune (LandslideLogic.h); the DT test reads both.
 AVALANCHE_CAST_MS = 3000            # Tune::kAvalancheCastMs

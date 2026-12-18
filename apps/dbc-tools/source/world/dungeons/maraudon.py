@@ -47,9 +47,10 @@ units 302100-302107 (D9H: heroic only), the quest NPCs 302112-302117 (normal onl
 every other helper nobody targets.
 
 **The five manifested Khans** (handoff 7 #28 A, FF flag 18). Veng, Maraudos, Magra, Gelk and Kolk are the forms the
-five ghosts take (SmartAI `update_template` on the Manifest Spirit spellhit; the three inside ghosts are D9H's
-302108-302110). On heroic each needs a level 60 elite body of 25,000 health (the group kills one in about 6 s):
-the five stock rows get a heroic template here and the engine picks it by itself. `Creature::UpdateEntry` goes through
+five ghosts take (the stock spirits' SmartAI `update_template` on the Manifest Spirit spellhit; the three inside
+ghosts are D9H's 302108-302110, whose C++ npc_mara_khan_ghost_rework calls `UpdateEntry` itself). On heroic each
+needs a level 60 elite body of 25,000 health (the group kills one in about 6 s): the five stock rows get a heroic
+template here and the engine picks it by itself. `Creature::UpdateEntry` goes through
 `Creature::InitEntry`, which reads the normal entry's `DifficultyEntry[<map's spawn mode> - 1]` (Creature.cpp 492-510;
 SMART_ACTION_UPDATE_TEMPLATE calls UpdateEntry, SmartScript.cpp 1295-1300), so the manifested unit takes the heroic
 body and, with the SmartAI's update-level flag set (live `action_param2` 1 on all five rows), level 60 [read from the
@@ -263,10 +264,10 @@ _KHAN_MELEE = {
     13739: 1_019,   # Maraudos
     13738: 1_015,   # Veng
 }
-# D9H's three inside ghosts (302108 Gelk, 302109 Kolk, 302110 Magra: copies of the stock spirits 12239-12241 whose
-# SmartAI update_template turns them into the Khan above): they take the Khan's 25,000 health too, because
-# `Creature::UpdateEntry` keeps the unit's current health (clamped to the new maximum). Applied once D9H's file
-# declares them (`_declared_kit_entries`); the stock spirits 12242 and 12243 (Maraudos and Veng) are below.
+# D9H's three inside ghosts (302108 Gelk, 302109 Kolk, 302110 Magra: copies of the stock spirits 12239-12241; the
+# C++ npc_mara_khan_ghost_rework's UpdateEntry turns them into the Khan above): they take the Khan's 25,000 health
+# too, because `Creature::UpdateEntry` keeps the unit's current health (clamped to the new maximum). Applied once D9H's
+# file declares them (`_declared_kit_entries`); the stock spirits 12242 and 12243 (Maraudos and Veng) are below.
 _KHAN_GHOSTS = (302108, 302109, 302110)
 
 # Entries that stay normal-only: the section dryads and the Orange end dryad the Quest WP adds (handoff 4.Q and rule
@@ -314,13 +315,13 @@ maraudon = dungeon(
         # The Khans the Manifest Spirit makes (Veng 13738 and Maraudos 13739 are in the extraction): only the Mother
         # of the Centaur's inside ghosts (D9H) summon these three, and the stock spirits 12239-12241 stand on map 1.
         creature(13740, "Magra", "trash", summoned_by=(
-            "creature 302110 smart update_template (D9H: the ghost of Magra; stock spirit 12241)",
+            "creature 302110 C++ npc_mara_khan_ghost_rework UpdateEntry (D9H: the ghost of Magra; stock spirit 12241)",
         )),
         creature(13741, "Gelk", "trash", summoned_by=(
-            "creature 302108 smart update_template (D9H: the ghost of Gelk; stock spirit 12239)",
+            "creature 302108 C++ npc_mara_khan_ghost_rework UpdateEntry (D9H: the ghost of Gelk; stock spirit 12239)",
         )),
         creature(13742, "Kolk", "trash", summoned_by=(
-            "creature 302109 smart update_template (D9H: the ghost of Kolk; stock spirit 12240)",
+            "creature 302109 C++ npc_mara_khan_ghost_rework UpdateEntry (D9H: the ghost of Kolk; stock spirit 12240)",
         )),
         # Razorlash's Hedgeroot (D2): a hedge root the heroic cut order walks on.
         creature(302038, "Hedgeroot", "trash", summoned_by=("C++ boss_razorlash_rework (D2): the hedges",)),

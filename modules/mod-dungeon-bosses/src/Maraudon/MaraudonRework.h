@@ -967,14 +967,15 @@ namespace MaraudonRework
         "boss_landslide_rework.cpp", "boss_tinkerer_gizlock_rework.cpp", "boss_princess_theradras_rework.cpp",
     } };
 
-    // The ScriptNames the DT stubs bind (lib/test_mara_npcs.py pins them against _common.py). A boss WP adds its add
-    // bindings in its report (the registered and bound sets stay equal).
+    // The ScriptNames the DT stubs bind (lib/test_mara_npcs.py pins them against _common.py): the nine bosses, then
+    // every add one boss file or theradras_hard_mode.cpp registers (one row per entry; the add entries are the boss
+    // headers' slice constants, written as literals here so this header includes none of them).
     struct ScriptBinding
     {
         std::uint32_t entry;
         char const* scriptName;
     };
-    inline std::array<ScriptBinding, 9> constexpr kScriptBindings{ {
+    inline std::array<ScriptBinding, 34> constexpr kScriptBindings{ {
         { NPC_NOXXION, "boss_noxxion_rework" },
         { NPC_RAZORLASH, "boss_razorlash_rework" },
         { NPC_VYLETONGUE, "boss_lord_vyletongue_rework" },
@@ -984,7 +985,34 @@ namespace MaraudonRework
         { NPC_LANDSLIDE, "boss_landslide_rework" },
         { NPC_GIZLOCK, "boss_tinkerer_gizlock_rework" },
         { NPC_THERADRAS, "boss_princess_theradras_rework" },
+        { NPC_NOXXIONS_SPAWN, "npc_noxxion_spawn" },                    // D1 (noxxion.py)
+        { 302038, "npc_razorlash_hedgeroot" },                          // D2 (razorlash.py)
+        { 302046, "npc_vyle_image_rework" },                            // D3 (lord_vyletongue.py)
+        { 302048, "npc_smoke_stalker_rework" },
+        { 302054, "npc_mara_bog_pod_rework" },                          // D4 (meshlok.py)
+        { NPC_CORRUPT_FORCE, "npc_corrupt_force_rework" },              // D5 (celebras_the_cursed.py)
+        { 302060, "npc_spirit_of_celebras_rework" },
+        { 302061, "npc_shade_of_the_curse_rework" },
+        { 302071, "npc_young_rotjaw" },                                 // D6 (rotgrip.py)
+        { 302076, "npc_theradrim_shardling" },                          // D7 (landslide.py)
+        { 302077, "npc_avalanche_boulder" },
+        { 302092, "npc_mara_theradras_bond_rework" },                   // D9 (princess_theradras.py)
+        { 302093, "npc_mara_theradras_bond_rework" },
+        { 302094, "npc_mara_theradras_bond_rework" },
+        { 302095, "npc_mara_theradras_dust_devil_rework" },
+        { 302100, "npc_mara_mother_khan_rework" },                      // D9H (theradras_hard_mode.py)
+        { 302101, "npc_mara_mother_khan_rework" },
+        { 302102, "npc_mara_mother_khan_rework" },
+        { 302103, "npc_mara_mother_khan_rework" },
+        { 302104, "npc_mara_mother_khan_rework" },
+        { NPC_WAR_STANDARD, "npc_mara_war_standard_rework" },
+        { NPC_ZAETAR_FREED, "npc_mara_zaetar_freed_rework" },
+        { NPC_SPIRIT_OF_GELK, "npc_mara_khan_ghost_rework" },
+        { NPC_SPIRIT_OF_KOLK, "npc_mara_khan_ghost_rework" },
+        { NPC_SPIRIT_OF_MAGRA, "npc_mara_khan_ghost_rework" },
     } };
+    // The file that registers D9H's adds (it has no `struct boss_`, so it is not in kBossFiles).
+    char constexpr kHardModeFile[] = "theradras_hard_mode.cpp";
     // D9H's trigger NPC (its template is D9H's; the script is registered from S0's stub).
     char constexpr kBoundSpiritScriptName[] = "npc_zaetar_bound_spirit";
 

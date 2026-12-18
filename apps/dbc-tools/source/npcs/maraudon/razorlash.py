@@ -30,8 +30,7 @@ Spells (222370-222379):
   222378  Iron Roots         a Hedgeroot's lasting roots (SV 13603)
   222379  Cleave             a copy of Cleave 40504 (rule 84): 110% weapon damage, up to 3 targets
 
-Visual ids are VISUALS-REPORT's picks (V has not run): local constants here, the same names V's _visuals.py RAZORLASH
-block will carry (the D2 report's shared-file request).
+Visual ids are VISUALS-REPORT's picks, imported from ._visuals (RL_*; the stalker is the shared invisible stalker).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -70,6 +69,7 @@ from ._common import (
     resolve_copy,
     self_visual,
 )
+from ._visuals import DISPLAY_INVISIBLE_STALKER, RL_HEDGEROOT_CDI, RL_HEDGE_CDI, RL_LASH, RL_REAP, RL_ROOTS, RL_VOLLEY
 
 _D2 = 'Maraudon build WP-D2 (Razorlash)'
 
@@ -89,16 +89,6 @@ SPELL_REAP_LOOK = 222377
 SPELL_ROOT_LOOK = 222378
 SPELL_CLEAVE = 222379
 SPELLS_USED = 10
-
-# VISUALS-REPORT picks (V's _visuals.py RAZORLASH block when V runs: LASH, HEDGE_CDI, HEDGEROOT_CDI, ROOTS, VOLLEY,
-# REAP, BODY_CDI; the stalker is the shared invisible stalker).
-RL_LASH = 94006                     # the Dire Maul vine channel (CHAIN 818 Beam_VineGreen), shipped
-RL_HEDGE_CDI = 28634                # Roots_Brown, the Dire Maul Thorn Bindings wall (0.47 x 6.03 x 5.17 yd)
-RL_HEDGEROOT_CDI = 12348            # Constrictor Vine
-RL_ROOTS = 13603                    # Iron Roots
-RL_VOLLEY = 6159                    # Thorn Volley 21748
-RL_REAP = 94172                     # new: Cleave_Cast_Base at about x4 (V mints it)
-DISPLAY_INVISIBLE_STALKER = 11686
 
 # The C++ Tune (RazorlashLogic.h); the DT test reads both.
 LASH_WARN_MS = 2000                 # Tune::kLashWarnMs

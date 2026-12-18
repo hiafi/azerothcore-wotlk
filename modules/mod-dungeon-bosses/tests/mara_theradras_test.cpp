@@ -90,7 +90,6 @@ namespace
         CHECK(Tune::kHealth.heroic > Tune::kHealth.normal);
     }
 
-
     void TestIds()
     {
         CHECK(SPELL_BOULDER_MARK == 222830);

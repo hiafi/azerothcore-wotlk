@@ -1450,11 +1450,14 @@ reservations:
   # Standard 90423; 90424-90429 spare; 90430-90439 stay free for Sunken Temple; 90500-90699 is the markers' old slice
   # and stays out). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1979 (Meshlok, -231 +
   # STUN) and 1980 (Theradras, -326 minus ROOT), MapDifficulty 1018, dungeon_access 140, DungeonEncounter 1185-1192
-  # (heroic copies: Noxxion 1185, Razorlash 1186, Vyletongue 1187, Celebras 1188, Landslide 1189, Gizlock 1190,
-  # Rotgrip 1191, Theradras 1192; 1193-1199 stay free for Sunken Temple), LFGDungeons 338-340 (heroic Orange, Purple,
-  # Pristine), quest 90125+ (Q), gossip_menu 5300068+ and npc_text 900192+ (Q, D9H; RFD holds 900190-900191),
-  # `creature_heroic` locks from 310877 (H predicts), drill tags 1200-1399 (20 per boss in HANDOFF s3.9 order; RFD's
-  # last tag block ends at 1199). Checked free 2026-12-17, WP-0: see maraudon-build.STAGE-WP0-REPORT.md.
+  # (heroic copies: Noxxion 1185, Razorlash 1186, Vyletongue 1187, Celebras 1188, Rotgrip 1189, Landslide 1190,
+  # Gizlock 1191, Theradras 1192 (WP-H); 1193-1199 stay free for Sunken Temple), LFGDungeons 338-340 (heroic Orange,
+  # Purple, Pristine), quest 90125+ (Q), gossip_menu 5300068+ and npc_text 900192+ (D9H holds 5300068-5300069 and
+  # 900192-900193, Q starts at 5300070 / 900194; RFD holds 900190-900191), `creature_heroic` locks from 310877 (H
+  # predicts), drill tags 1200-1399 (20 per boss in HANDOFF s3.9 order; RFD's last tag block ends at 1199), the
+  # reference_loot_template pools 1702000 (Theradras normal) and 1702001 (heroic) (L, from the loot_reference `more:`
+  # range; checked free). ModelAttach rows 94182 and 94185 share the 94170-94209 block (a separate table, no clash).
+  # Checked free 2026-12-17, WP-0: see maraudon-build.STAGE-WP0-REPORT.md.
   maraudon:
     spell: {start: 222300, end: 223099}
     creature: {start: 302020, end: 302119}

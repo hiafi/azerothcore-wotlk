@@ -108,6 +108,14 @@ def _header() -> str:
     return HEADER.read_text(encoding="utf-8")
 
 
+def _visual(name: str) -> int:
+    """A constant of the package's _visuals.py (no relative imports), the names this boss file imports."""
+    spec = importlib.util.spec_from_file_location("mara_visuals_for_d5", PACKAGE / "_visuals.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, name)
+
+
 def _file_number(name: str) -> float:
     """A module-level `NAME = <number>` of celebras_the_cursed.py."""
     match = re.search(rf"^{name}\s*=\s*(-?[\d.]+)", _text(), flags=re.M)
@@ -215,11 +223,11 @@ class MaraCelebrasTextTest(unittest.TestCase):
         self.assertEqual(_file_number("ROOTS_HUNDREDTHS"), normal)
         self.assertEqual(_file_number("ROOTS_HUNDREDTHS_HEROIC"), heroic)
         # The visuals of the header's Look namespace.
-        for file_name, header_name in (("SV_BEAM", "kBeam"), ("SV_WRATH", "kWrath"), ("SV_ROOTS", "kRoots"),
-                                       ("SV_CALM", "kCalm"), ("SV_SPIRIT", "kSpirit"), ("SV_SHADOW", "kShadow"),
-                                       ("SV_RISE", "kRise"), ("SV_TRANQUILITY", "kTranquility"),
-                                       ("CDI_SPIRIT", "kSpiritDisplay"), ("CDI_CELEBRAS", "kShadeDisplay")):
-            self.assertEqual(_file_number(file_name), _header_number(header_name), file_name)
+        for v_name, header_name in (("CE_BEAM", "kBeam"), ("CE_WRATH", "kWrath"), ("CE_ROOTS", "kRoots"),
+                                    ("CE_CALM", "kCalm"), ("CE_SPIRIT", "kSpirit"), ("CE_SHADOW", "kShadow"),
+                                    ("CE_RISE", "kRise"), ("CE_TRANQUILITY", "kTranquility"),
+                                    ("CE_SPIRIT_CDI", "kSpiritDisplay"), ("CE_BODY_CDI", "kShadeDisplay")):
+            self.assertEqual(_visual(v_name), _header_number(header_name), v_name)
 
     def test_no_kneel_and_no_redeemed_summon(self):
         for path in (FILE, HEADER, CPP, SQL_REV):

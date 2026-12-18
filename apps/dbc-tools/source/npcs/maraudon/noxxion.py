@@ -31,8 +31,7 @@ priority 1, a reward).
   222307  Toxic Volley       the hit and the 10 s Poison on each player within 45 yd (SV 4202; tag 1205)
   222308-222369 spare.
 
-Visual ids are WP-V's once _visuals.py exists (a Shared-file request in D1's report); until then the constants below
-are local and carry V's research ids. Every look is unconfirmed until seen in game.
+Visual ids are WP-V's, imported from ._visuals (NX_*). Every look is unconfirmed until seen in game.
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -70,6 +69,7 @@ from ._common import (
     resolve_copy,
     self_visual,
 )
+from ._visuals import DISPLAY_INVISIBLE_STALKER, NX_PUDDLE_STATE, NX_SHED, NX_SHED_LAND, NX_VOLLEY
 
 NOXXION = 13282
 NOXXIONS_SPAWN = 13456
@@ -112,14 +112,6 @@ _FIXED_PCT = f'{_D1}: a flat percent of a stat, not a damage or heal value'
 
 _TARGET_DEST_DEST = 87
 _TARGET_FLAG_DEST_LOCATION = 0x40
-
-# --- looks (V's research ids; WP-V's _visuals.py names them once it exists) ------------------------------------------
-
-NX_SHED = 14765                     # SlimeLesserExplode's lob (69832's SV)
-NX_SHED_LAND = 94171                # V's new row: BloodyExplosionGreen x2
-NX_PUDDLE_STATE = 90343             # the shipped Deadmines goo, State (on the stalker); never SV 14860 (47.8 yd)
-NX_VOLLEY = 4202                    # Toxic Volley 21687's own
-DISPLAY_INVISIBLE_STALKER = 11686
 
 # Icons of the stock spells each one stands in for (stock Spell.dbc SpellIconID, read 2026-12-17).
 _ICON_VOLLEY = 68                   # Toxic Volley 21687

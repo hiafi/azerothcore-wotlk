@@ -430,6 +430,7 @@ namespace
         std::string all;
         for (char const* file : kBossFiles)
             all += ReadFile(dir / file);
+        all += ReadFile(dir / kHardModeFile);
         for (ScriptBinding const& b : kScriptBindings)
         {
             CHECK(Count(all, std::string("\nstruct ") + b.scriptName + " : public ") == 1);

@@ -38,8 +38,8 @@ interrupts, no dispels: spec Boss data).
   222453  Celebrian Glint   VY2 the tell on the real one (SV 90854)
   222454-222509 spare.
 
-Visuals: WP V has not run (no _visuals.py in this package yet); the picks below are VISUALS-REPORT's (handoff D3
-digest), named as V will name them, and the report asks V to add them to _visuals.py (then this file imports them).
+Visuals: VISUALS-REPORT's picks (handoff D3 digest), imported from ._visuals (VY_*; the header's DISPLAY_VYLETONGUE
+and DISPLAY_SMOKE_STALKER are V's VY_BODY_CDI and VY_STALKER_CDI).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -75,6 +75,9 @@ from ._common import (
     self_visual,
     yell,
 )
+from ._visuals import (
+    DISPLAY_INVISIBLE_STALKER, VY_BODY_CDI, VY_BOMB, VY_CLOUD, VY_GLINT, VY_SHOT, VY_STALKER_CDI, VY_VANISH, VY_VOLLEY,
+)
 
 VYLETONGUE = 12236
 VYLE_IMAGE = 302046
@@ -86,18 +89,6 @@ lord_vyletongue_12236 = creature_template_columns(VYLETONGUE, **boss_binding(VYL
 _D3 = 'Maraudon build WP-D3 (Lord Vyletongue)'
 _SCRIPT_BP = ('Maraudon Vyletongue: a percent of reference health the script sets as the base point '
               '(DungeonKit::RefFlatOn, the tank row on the tank)')
-
-# --- visuals (VISUALS-REPORT, Vyletongue; V's names, to move into _visuals.py) ---------------------------------------
-
-VY_BOMB = 804                       # Smoke Bomb 7964's one-shot poof
-VY_CLOUD = 94170                    # V's new State: BlackRadiationFog at ~x4.5 (SV 1164 is one-shot: WRONG)
-VY_GLINT = 90854                    # the shipped purple chest glint (Kazzak's Siphoned Soul state)
-VY_VANISH = 255                     # Vanish 1856
-VY_VOLLEY = 10384                   # Volley 1510
-VY_SHOT = 567                       # Multi-Shot 21390's missile (Shoot 16100 has no visual: WRONG)
-DISPLAY_VYLETONGUE = 12334          # his own CDI (Satyr x2)
-DISPLAY_SMOKE_STALKER = 2021        # Putridus Shadowstalker 11792's CDI
-DISPLAY_INVISIBLE_STALKER = 11686   # the kit helper skin every other dungeon's _visuals.py names
 
 # --- constants (VyletongueLogic.h Tune; lib/test_mara_lord_vyletongue.py pins each against the header) -------------
 
@@ -182,7 +173,7 @@ vyle_image_302046 = creature_template(
        'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'flags_extra': _ADD_FLAGS_EXTRA,
        'ScriptName': 'npc_vyle_image_rework', **_heroic_column(VYLE_IMAGE)},
 )
-creature_model(VYLE_IMAGE, display_id=DISPLAY_VYLETONGUE)
+creature_model(VYLE_IMAGE, display_id=VY_BODY_CDI)
 
 smoke_cloud_302047 = creature_template(
     SMOKE_CLOUD, 'Smoke Cloud',
@@ -195,7 +186,7 @@ smoke_stalker_302048 = creature_template(
     **{**kit_helper(_KIT), 'minlevel': LEVEL, 'maxlevel': LEVEL, 'rank': 0, 'unit_class': 1,
        'ScriptName': 'npc_smoke_stalker_rework'},
 )
-creature_model(SMOKE_STALKER, display_id=DISPLAY_SMOKE_STALKER)
+creature_model(SMOKE_STALKER, display_id=VY_STALKER_CDI)
 
 # --- VY3 Barrage -----------------------------------------------------------------------------------------------------
 

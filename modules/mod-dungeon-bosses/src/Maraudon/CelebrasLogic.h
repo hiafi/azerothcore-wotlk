@@ -10,7 +10,8 @@
  *             gives (BM MechanicDrill.h kMaraTagCe*), the same number for the same mechanic
  *   Tune      every percent and cadence (rule 24)
  *   Rules     the cycle clock, the treant rise (bearings, count, cap), the spirit's arithmetic (normal: a fresh 6,000
- *             each time; heroic: one 46,000 pool, user ruling D5 Q7 B), the burn, Cursed Vigor, the channel pulses, the Shade's bearing
+ *             each time; heroic: one 46,000 pool, user ruling D5 Q7 B), the burn, Cursed Vigor, the channel pulses,
+ *             the Shade's bearing
  *
  *   Creatures kCreaturesCelebras 302060-302069: the Spirit of Celebras 302060 (friendly, faction 35), the Shade of the
  *             Curse 302061 (heroic only, level 60). The treants are the stock Corrupt Force of Nature 13743 (the

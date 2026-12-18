@@ -102,6 +102,14 @@ def _common():
     return module
 
 
+def _visual(name: str) -> int:
+    """A constant of the package's _visuals.py (no relative imports), the names this boss file imports."""
+    spec = importlib.util.spec_from_file_location("mara_visuals_for_d4", PACKAGE / "_visuals.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, name)
+
+
 def _texts():
     """meshlok.py's TEXTS and TEXT_COMMENT, read from its source (the file needs the registry to import)."""
     common = _common()
@@ -270,8 +278,8 @@ class MeshlokDeclarationTest(unittest.TestCase):
         flags = int(pod["flags_extra"])
         self.assertFalse(flags & FLAGS_EXTRA_INSTANCE_BIND)
         self.assertTrue(flags & FLAGS_EXTRA_NO_XP)
-        self.assertIn("creature_model(BOG_POD, display_id=CDI_POD)", self.text)
-        self.assertEqual(int(_file_number("CDI_POD")), 19292)
+        self.assertIn("creature_model(BOG_POD, display_id=ME_POD_CDI)", self.text)
+        self.assertEqual(_visual("ME_POD_CDI"), 19292)
 
     def test_the_sql_rev(self):
         common, texts, comment = _texts()

@@ -78,6 +78,7 @@ from ._visuals import (
     GZ_FURROW,
     GZ_GLOW,
     GZ_GUN,
+    GZ_MINE_BLAST,
     GZ_MINE_CDI,
     GZ_SHOT,
 )
@@ -124,7 +125,6 @@ SHOT_SPEED = 40.0                   # the stock Shoot 16100's missile speed
 HELPER_LEVEL = 48
 
 # Stock and minted looks (VISUALS-REPORT GIZLOCK, ._visuals GZ_*).
-SV_MINE_BLAST = 889                 # stock (VR: 10865 RISKY, 10873 WRONG); ._visuals has no GZ_ name for it yet
 SV_BEACON = GZ_BEACONS[0]           # 94014, the first Dire Maul Raid_UI_FX column
 
 # Icons of the stock spells each one stands in for (stock Spell.dbc SpellIconID, read 2026-12-17).
@@ -233,7 +233,7 @@ mine_hit_222763 = resolve_copy(
 )
 
 mine_blast_look_222764 = self_visual(
-    SPELL_MINE_BLAST_LOOK, 'Hypertech Mine', SV_MINE_BLAST,
+    SPELL_MINE_BLAST_LOOK, 'Hypertech Mine', GZ_MINE_BLAST,
     f'{_D8}, Hypertech Mine: the blast on the mine\'s look (302084) as it goes, which then despawns. The stock SV 889 '
     '(VR: 10865 RISKY, 10873 WRONG). Look only.', icon=_ICON_MINE, school=School.FIRE,
 )

@@ -8,7 +8,7 @@ RotgripLogic.h names the same ids at the same offsets (lib/test_mara_rotgrip.py 
   immunity 1972, INSTANCE_BIND with both assist flags, detection 12): warrior 48 base 2,062 x 121.242 = 250,001; the
   stock DamageModifier, level, rank and faction stay. One creature_template_columns call per entry (never declare it
   twice): D6 adds nothing to the row. D6's rev drops his two stock SmartAI rows (rule 135).
-- 302070 Blood Slick: a slick's look (KIT_HELPER, flat: the Dire Maul blood pool CDI 90980, scale = radius / 6.5 set by
+- 302070 Blood Slick: a slick's look (KIT_HELPER, flat: the Dire Maul blood pool CDI 90980, scale = radius / 3.3 set by
   the script). No heroic template (scenery nobody targets).
 - 302071 Young Rotjaw: heroic only (summoned only on heroic: no difficulty entry), level 60, 5,000 health (warrior 60
   base 3,052 x 1.6383; the script sets it too), the stock crocolisk look CDI 2996, npc_young_rotjaw (it hunts by blood
@@ -34,8 +34,8 @@ kickable); no dispel (Bleeding and the mark are undispellable and NO_IMMUNITIES)
   222632  Young Rotjaw         a Rotjaw's bite look (SV 372)
   222633-222689 spare.
 
-Visual ids are WP-V's once _visuals.py exists (a Shared-file request in D6's report); until then the constants below
-are local and carry VISUALS-REPORT's ROTGRIP picks. Every look is unconfirmed until seen in game.
+Visual ids are VISUALS-REPORT's ROTGRIP picks, imported from ._visuals (RG_*). Every look is unconfirmed until seen in
+game.
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -70,6 +70,7 @@ from ._common import (
     self_visual,
     timer_aura,
 )
+from ._visuals import RG_BLEED, RG_BODY_CDI, RG_FATAL_BITE, RG_FRENZY, RG_POOL_CDI, RG_PUNCTURE, RG_THRASH, RG_WHELP_CDI
 
 ROTGRIP = 13596
 
@@ -116,17 +117,6 @@ FACTION_MONSTER = 14                # Rotgrip's own faction
 _SCRIPT_EXACT = f'{_D6}: an exact amount from the script (CastCustomSpell base point 0, RefFlatOn)'
 _FIXED_PCT = f'{_D6}: a flat percent of a stat, not a damage or heal value'
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
-
-# --- looks (VISUALS-REPORT ROTGRIP picks; WP-V's _visuals.py names them once it exists) -------------------------------
-
-RG_BODY_CDI = 13589                 # stock (albino crocodile)
-RG_WHELP_CDI = 2996                 # the Young Rotjaw (stock crocolisk)
-RG_BLEED = 12808                    # Jaws of Death's chest State
-RG_PUNCTURE = 372                       # Puncture 15976's flash
-RG_FATAL_BITE = 250                 # Fatal Bite 16495's
-RG_THRASH = 1508                    # Sprint_Cast_Base, about a 7 yd ring
-RG_FRENZY = 870                     # the red tint State
-RG_POOL_CDI = 90980                 # the Dire Maul blood pool (minted in Dire Maul's patch-M), flat
 
 # Icons of the stock spells each one stands in for (stock Spell.dbc SpellIconID, read 2026-12-17).
 _ICON_PUNCTURE = 243                # Puncture 15976 (and Fatal Bite 16495 share it)
