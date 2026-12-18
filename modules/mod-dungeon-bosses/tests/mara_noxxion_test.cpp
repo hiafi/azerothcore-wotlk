@@ -234,7 +234,8 @@ namespace
         CHECK(Has(text, "SlideToFloor(me, filter, center, wanted)"));
         CHECK(Has(text, "FloorAtBearing(me, filter, center, bearing, Tune::kRuptureYd)"));
         CHECK(Has(text, "d.dispels.emplace_back(uint32(SPELL_TOXIC_VOLLEY)"));
-        // R-1-A m1: the missed meal and the never-begun one re-crawl; a Spawn killed as the meal ends the meal.
+        // R-1-A m1: the missed meal re-crawls (the never-begun one too, a guard Begin cannot reach today, RF-1 n2); a
+        // Spawn killed as the meal ends the meal.
         CHECK(Has(text, "ai->Recrawl(food, \"missed\");") && Has(text, "Recrawl(guid, \"not-begun\");"));
         CHECK(Has(text, "AfterMissedMeal(_engaged && me->IsAlive(), alive, tracked)"));
         std::size_t const died = text.find("void OnSpawnDied(Creature* spawn)");

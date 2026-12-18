@@ -36,13 +36,11 @@ against the live tables (SELECT 2026-12-17).
   rides a heroic lootid.
 - **Quest drops stay** on the normal lootids and are never declared here (HANDOFF 2.6): the Theradric Crystal Carving
   (Twisted Evils) on every boss, the Rod and the Diamond (Legends of Maraudon), and the five Khans' gems and the
-  Amulet of Spirits (the hard mode trigger's items: the Khans' group 0 stays). Quest reward items (`maraq_`) are Q's.
-- **The five Khans** (13738-13742; F-1d, R-1-LOOT M1, provisional designer default A): each one's stock group 1 is
-  cut (`remove_loot_group`). It held only reference rows into upstream Outland pools (Hellreaver 24044, Band of
-  Renewal 24045, Khorium Inferno Band 24082, Flashing Living Ruby 24036, the Stars of Elune, Outland herbs), which the
-  hard mode's ghosts now make farmable inside Maraudon on both difficulties (their heroic copies keep the normal
-  lootid). The pools stay (Outland mobs roll them). Group 0 (the Khan's gem, the Carving, cloth, food) and the gold
-  stay: the gems are the Amulet of Union's, the hard mode trigger. Blackrock Depths cut the same pools.
+  Amulet of Spirits (the hard mode trigger's items, the Khans 13738-13742 and their stock loot, untouched). Quest
+  reward items (`maraq_`) are Q's.
+- **The five Khans keep all their stock loot** (F-2, RF-1 mi1, provisional designer default B): group 0 (the gem, the
+  Carving, cloth, food), the gold, and group 1, whose rows are references (Item = Reference) into vanilla world-drop
+  pools 24025-24082 (ilvl 35-55 greens and a few world blues), not Outland items. F-1d's group 1 cut is undone.
 - **Hard mode** (Princess Theradras, Mother of the Centaur, heroic only; HANDOFF 3.7, rulings 9 and 23): group 2 of her
   heroic lootid holds the five hard mode items (Chain of the First Khans, Bond of Stone, Zaetar's Last Breath,
   Mother's Grief, the new Blade of Eternal Darkness) at the Heroic Hard Mode tier with `LootMode` 2
@@ -60,7 +58,7 @@ import ast
 import re
 from pathlib import Path
 
-from lib.dsl.loot import LOOT_MODE_HARD_MODE_1, boss_loot, remove_loot_group, remove_reference_pool
+from lib.dsl.loot import LOOT_MODE_HARD_MODE_1, boss_loot, remove_reference_pool
 
 _DUNGEON_FILE = Path(__file__).resolve().parents[1] / "world" / "dungeons" / "maraudon.py"
 
@@ -153,17 +151,3 @@ remove_reference_pool(THERADRAS_STOCK_POOL, why="Theradras's nine-item pool repl
 # Her hard mode list (heroic only): one of the five on a lit kill, on top of her heroic pair of list items.
 boss_loot(HEROIC_ID[THERADRAS_ENTRY], THERADRAS_HARD_MODE, tier="heroic_hm", group=HARD_MODE_GROUP,
           loot_mode=LOOT_MODE_HARD_MODE_1)
-
-# The five Khans' stock group 1 (SELECT 2026-12-17): reference rows only (Item = Reference), every one an upstream
-# Outland pool. Cut on the normal lootid, which their heroic copies share; group 0 and the gold stay.
-KHAN_TBC_REFERENCES = {
-    13738: (24025, 24036, 24043, 24044, 24045),                         # Veng
-    13739: (24036, 24041, 24042, 24043, 24044, 24045, 24082),           # Maraudos
-    13740: (24036, 24037, 24039, 24040, 24041, 24043),                  # Magra
-    13741: (24036, 24037, 24039, 24041),                                # Gelk
-    13742: (24036, 24037, 24038, 24039, 24040, 24041, 24042, 24043),    # Kolk
-}
-for _khan, _refs in KHAN_TBC_REFERENCES.items():
-    remove_loot_group(_khan, group=LIST_GROUP, replaces_references=_refs,
-                      why="the Khan's upstream Outland pools (TBC blues, gems and herbs) leave a level 45 dungeon; "
-                          "group 0 (his gem, the Carving) and the gold stay")

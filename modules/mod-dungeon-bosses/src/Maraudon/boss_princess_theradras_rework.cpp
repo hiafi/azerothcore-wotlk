@@ -1297,6 +1297,8 @@ private:
         if (_crusted.IsEmpty())
             return;
         Player* target = ObjectAccessor::GetPlayer(*me, _crusted);
+        // The aura (Tune::kCrustAuraMs) outlasts the burst clock and its grace, so it runs out here only if the burst
+        // never came (RF-1 MA1); a kCrustMs aura would expire in the player update first and land nothing.
         if (!CountsAsPlayer(target) || !target->HasAura(SPELL_STONE_CRUST))
         {
             ClearCrust();

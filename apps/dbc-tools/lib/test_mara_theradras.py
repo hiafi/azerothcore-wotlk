@@ -223,6 +223,7 @@ class TheradrasDeclarationTest(unittest.TestCase):
         for header, local in (("kBoulderMarkAuraMs", "BOULDER_MARK_AURA_MS"), ("kBoulderStunMs", "BOULDER_STUN_MS"),
                               ("kDustCastMs", "DUST_CAST_MS"), ("kDustStormMs", "DUST_STORM_MS"),
                               ("kGazeFearMs", "GAZE_FEAR_MS"), ("kCrustMs", "CRUST_MS"),
+                              ("kCrustAuraMs", "CRUST_AURA_MS"),
                               ("kStumpGlowMs", "STUMP_GLOW_MS")):
             self.assertEqual(_header_number(header), _file_number(local), header)
         self.assertIn("float griefPct = 20.f;", _header())
@@ -232,8 +233,12 @@ class TheradrasDeclarationTest(unittest.TestCase):
         self.assertEqual(_file_number("GRIEF_PCT_HEROIC"), 25)
         self.assertEqual(_file_number("STONESKIN_PCT"), 30)
         for name, ms in (("BOULDER_MARK", 5500), ("BOULDER_STUN", 2000), ("DUST_ROOT", 8000), ("GAZE_FEAR", 2000),
-                         ("STONE_CRUST", 15000), ("STUMP_GLOW", 2000)):
+                         ("STONE_CRUST", 17000), ("STUMP_GLOW", 2000)):
             self.assertEqual(int(self.spells[IDS[name]]["duration_ms"]), ms, name)
+        # RF-1 MA1 (RB-42): the crust aura outlasts the burst clock and its grace, or the player update expires it
+        # before the boss AI and the registry run, and the burst never lands.
+        self.assertGreater(int(self.spells[IDS["STONE_CRUST"]]["duration_ms"]),
+                           _header_number("kCrustMs") + _header_number("kCrustBurstGraceMs"))
 
     def test_the_hits(self):
         for name, school in (("BOULDER_HIT", SCHOOL_NORMAL), ("DUST_STORM_HIT", SCHOOL_NATURE),

@@ -41,7 +41,7 @@ Spells. Everything but the four bars is cast triggered by the script (instant, n
   222847  Grief              +25% a stack (heroic)
   222848  Bond               a bond's chain to her (a channel, SV TH_CHAINS)
   222849  Bond Breaks        a crack's flash and the break (SV TH_BREAK_BONDS)
-  222850  Stone Crust        heroic Stone unbound: half speed and haste, 15 s, SV TH_CRUST
+  222850  Stone Crust        heroic Stone unbound: half speed and haste, bursts at 15 s (17 s aura), SV TH_CRUST
   222851  Stone Crust        the burst: resolve copy (Physical), 80% on them, 30% and Weakened within 10 yd
   222852  Dust Devil         a devil's touch: resolve copy (Nature), 20%, Weakened
   222853  Dust Devil         the cyclone on the devil, SV TH_DEVIL
@@ -152,7 +152,8 @@ BOULDER_STUN_MS = 2000              # Tune::kBoulderStunMs
 DUST_CAST_MS = 2000                 # Tune::kDustCastMs
 DUST_STORM_MS = 8000                # Tune::kDustStormMs
 GAZE_FEAR_MS = 2000                 # Tune::kGazeFearMs
-CRUST_MS = 15000                    # Tune::kCrustMs
+CRUST_MS = 15000                    # Tune::kCrustMs (the burst's clock)
+CRUST_AURA_MS = 17000               # Tune::kCrustAuraMs: outlasts the burst and its 1 s grace (RF-1 MA1, RB-42)
 STUMP_GLOW_MS = 2000                # Tune::kStumpGlowMs
 STONESKIN_PCT = 30                  # Numbers::stoneskinPct normal (the script's base point 0 sets the column's)
 GRIEF_PCT = 20                      # Numbers::griefPct normal
@@ -473,7 +474,7 @@ bond_break_222849 = self_visual(
 stone_crust_222850 = spell(
     id=SPELL_STONE_CRUST, name='Stone Crust', school=School.NATURE, dispel=0, mechanic=0,
     attributes=ATTR0_AURA_IS_DEBUFF | ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
-    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=CRUST_MS,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=CRUST_AURA_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.MOD_DECREASE_SPEED, base_points=-CRUST_SLOW_PCT,
                     die_sides=0, implicit_target_a=TARGET_UNIT_TARGET_ANY),
              Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.HASTE_ALL, base_points=-CRUST_SLOW_PCT,
@@ -482,7 +483,9 @@ stone_crust_222850 = spell(
     notes=f'{_D9}, heroic Stone unbound: from 10 s after Stone breaks, every 20 s, a random player (the tank included) '
           'is cased for 15 s: half speed, half haste (melee, ranged and casting). A Boulder landing on them breaks it '
           'and does them no harm (the bots drop their Boulder on them: PreferUnit). Left 15 s it bursts (222851). '
-          'Lands through immunities, not dispellable. SV TH_CRUST.',
+          'Lands through immunities, not dispellable. The aura lasts 17 s so it is still up when the burst resolves '
+          '(the player update would expire a 15 s aura before the boss clock and the registry, RF-1 MA1); the burst '
+          'or a Boulder takes it off. SV TH_CRUST.',
     raw_overrides=kit_raw('Cased in stone.', aura_text('Cased in stone. A falling boulder would break it.'),
                           CastingTimeIndex=1, SpellVisualID_1=TH_CRUST, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),

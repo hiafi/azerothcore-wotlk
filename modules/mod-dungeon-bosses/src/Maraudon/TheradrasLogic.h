@@ -135,7 +135,7 @@ namespace Theradras
         SPELL_GRIEF_HEROIC      = kSpellSlice.first + 17,   // 222847 Grief: +25% a stack (heroic, hard mode)
         SPELL_BOND_CHAIN        = kSpellSlice.first + 18,   // 222848 a bond's chain to her (channel, SV 90704)
         SPELL_BOND_BREAK        = kSpellSlice.first + 19,   // 222849 a bond breaking (SV 9731)
-        SPELL_STONE_CRUST       = kSpellSlice.first + 20,   // 222850 heroic Stone Crust: half speed and haste, 15 s
+        SPELL_STONE_CRUST       = kSpellSlice.first + 20,   // 222850 heroic Stone Crust: half speed and haste, 17 s
         SPELL_CRUST_HIT         = kSpellSlice.first + 21,   // 222851 the crust's burst: resolve copy, Physical
         SPELL_DEVIL_HIT         = kSpellSlice.first + 22,   // 222852 a dust devil's touch: resolve copy, Nature
         SPELL_DEVIL_LOOK        = kSpellSlice.first + 23,   // 222853 the devil's cyclone (SV 94188)
@@ -233,9 +233,13 @@ namespace Theradras
         // Heroic Unbound (S:1716-1726).
         inline constexpr std::uint32_t kCrustFirstMs = 10000;       // after Stone breaks (designer question 5)
         inline constexpr std::uint32_t kCrustEveryMs = 20000;
-        inline constexpr std::uint32_t kCrustMs = 15000;
+        inline constexpr std::uint32_t kCrustMs = 15000;            // the burst's clock
+        inline constexpr std::uint32_t kCrustAuraMs = 17000;        // 222850's duration (RF-1 MA1, RB-42)
         inline constexpr std::uint32_t kCrustBurstWarnMs = 2000;    // the burst circle shows 2 s before (rule 7)
         inline constexpr std::uint32_t kCrustBurstGraceMs = 1000;   // the boss clock's fallback (CrustBurstsOnClock)
+        // The aura outlasts the burst and its grace: the player update (Map::Update step 1) would expire a
+        // kCrustMs aura before the boss AI and the registry run, and UpdateCrust's crust-gone path would cancel it.
+        static_assert(kCrustAuraMs > kCrustMs + kCrustBurstGraceMs, "the crust aura outlasts the burst");
         inline constexpr float kCrustMarkYd = 3.f;
         inline constexpr float kCrustSplashYd = 10.f;
         inline constexpr float kDevilYd = 5.f;

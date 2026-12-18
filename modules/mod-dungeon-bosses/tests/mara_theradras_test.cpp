@@ -363,29 +363,49 @@ namespace
         CHECK(heroic.size() == 3 && heroic[2] <= 75000);
     }
 
-    // Stone Crust's burst order (R-1-B M1): one map tick runs the boss AI, then BM's Registry::Tick (Map::Update:
-    // UpdateNonPlayerObjects before OnMapUpdate). The splash registers at the warn time (resolveAt = that GameTime +
-    // 2 s) and reads the crust aura at its resolve. Model both rules over many tick lengths and phases: the old one
-    // (the boss clock bursts and removes the aura at burstAt) lets the crusted player into the splash; the new one
-    // (the self hit and removal in the splash's OnResolve, the clock only a fallback) never does, and bursts once.
+    // Stone Crust's burst order (R-1-B M1, RF-1 MA1). One map tick (Map::Update) runs the players first
+    // (Unit::_UpdateSpells: an aura whose duration reaches 0 is removed), then the boss AI (UpdateNonPlayerObjects),
+    // then BM's Registry::Tick (OnMapUpdate). The aura lands in the AI step of the crust's tick and is first
+    // decremented on the next tick. The splash registers at the warn time (resolveAt = that GameTime + 2 s) and reads
+    // the crust aura at its resolve. UpdateCrust treats a crust aura gone before the burst as "crust-gone" and cancels
+    // the splash. Model both burst rules over many tick lengths and phases, with the aura's natural expiry: the old
+    // rule (the boss clock bursts and removes the aura at burstAt) lets the crusted player into the splash; the new one
+    // (the self hit and removal in the splash's OnResolve, the clock only a fallback) never does and bursts once, but
+    // only while the aura outlasts the burst (a kCrustMs aura expires first and nothing lands).
     struct CrustRun
     {
         bool crustedInSplash = false;
         std::uint32_t selfHits = 0;
         bool splashResolved = false;
+        bool expired = false;       // the crust-gone path ran (the aura ran out first)
     };
 
-    CrustRun SimulateCrust(bool newRule, std::uint64_t diff, std::uint64_t phase, bool splashRefused = false)
+    CrustRun SimulateCrust(bool newRule, std::uint64_t diff, std::uint64_t phase, bool splashRefused = false,
+        std::uint64_t auraMs = Tune::kCrustAuraMs)
     {
         CrustRun run;
         std::uint64_t const start = 1000 + phase;   // the crust lands on this boss clock reading
         std::uint64_t const warnAt = start + Tune::kCrustMs - Tune::kCrustBurstWarnMs;
         std::uint64_t const burstAt = start + Tune::kCrustMs;
         bool aura = true, crust = true, splashPending = false;
-        std::uint64_t resolveAt = 0, warn = warnAt;
+        std::uint64_t resolveAt = 0, warn = warnAt, auraElapsed = 0;
         for (std::uint64_t now = start; now <= burstAt + 5000 && crust; now += diff)
         {
-            // AI first.
+            // The players first: the aura ticks down from the tick after the cast and is removed at 0.
+            if (now > start && aura)
+            {
+                auraElapsed += diff;
+                if (auraElapsed >= auraMs)
+                    aura = false;
+            }
+            // Then the AI: the crust-gone path (ClearCrust cancels the splash).
+            if (!aura)
+            {
+                run.expired = true;
+                splashPending = false;
+                crust = false;
+                break;
+            }
             if (warn && now >= warn)
             {
                 warn = 0;
@@ -447,10 +467,16 @@ namespace
                 CrustRun const old = SimulateCrust(false, diff, phase);
                 if (old.crustedInSplash)
                     oldLeaks = true;
+                CHECK(!fixed.expired);
                 CrustRun const refused = SimulateCrust(true, diff, phase, true);
-                CHECK(!refused.splashResolved && refused.selfHits == 1);
+                CHECK(!refused.splashResolved && refused.selfHits == 1 && !refused.expired);
+                // RF-1 MA1: a crust aura as long as the burst clock runs out in the player update first; the
+                // crust-gone path cancels the splash and nothing lands (the bug the 17 s aura fixes).
+                CrustRun const shortAura = SimulateCrust(true, diff, phase, false, Tune::kCrustMs);
+                CHECK(shortAura.expired && shortAura.selfHits == 0 && !shortAura.splashResolved);
             }
         CHECK(oldLeaks);    // the model reproduces the bug under the old rule
+        CHECK(Tune::kCrustAuraMs > Tune::kCrustMs + Tune::kCrustBurstGraceMs);
 
         // The source: the splash's OnResolve bursts; the clock bursts only through CrustBurstsOnClock and cancels a
         // pending splash first; the self hit removes the aura after the hit.

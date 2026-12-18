@@ -637,6 +637,8 @@ private:
                 continue;
             if (_feast.Begin(me, food, FeastSpecFor()))
                 break;
+            // A guard only (RF-1 n2): Begin refuses a food out of world or a second meal, and this loop already skips
+            // both, so today this never runs; a future Begin refusal still sends the Spawn crawling again.
             Recrawl(guid, "not-begun");
         }
     }

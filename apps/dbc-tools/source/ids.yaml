@@ -1445,7 +1445,8 @@ reservations:
   # 302046-302053, Meshlok 302054-302059, Celebras 302060-302069, Rotgrip 302070-302075, Landslide 302076-302083,
   # Gizlock 302084-302091, Theradras 302092-302099, D9H 302100-302111 (five fight Khans, the Standard, Zaetar freed,
   # the Bound Spirit, three ghosts), Q 302112-302117, spare 302118-302119. GOs: the Remains 301600 (stock GODI 3171),
-  # the rest spare. SpellVisual, Kit and EffectName 94170-94209 (VR's 21 rows 94170-94190, the three cast kits 94191-94193, spare 94194-94209).
+  # the rest spare. SpellVisual, Kit and EffectName 94170-94209 (VR's 21 rows 94170-94190, the three cast kits
+  # 94191-94193, spare 94194-94209).
   # Displays 90420-90423 (CDI and CMD with `creature_model_info`: pillar 90420, stump 90421, mine mound 90422, War
   # Standard 90423; 90424-90429 spare; 90430-90439 stay free for Sunken Temple; 90500-90699 is the markers' old slice
   # and stays out). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1979 (Meshlok, -231 +
