@@ -474,6 +474,14 @@ void AddSC_maraudon_items();  // Maraudon gear: spell_mara_item_* (list effects)
 void AddSC_maraudon_hard_mode_items();  // spell_mara_item_* (Maraudon hard mode: Blade, Chain, Bond of Stone,
                                         // Zaetar's Last Breath, Mother's Grief)
 
+// Sunken Temple list items (sunken temple gear): the list effects (the six rebuilt weapon procs, Vial of Corrupted
+// Blood, Shed Scale of the Dreamer)
+void AddSC_sunken_temple_items();  // Sunken Temple gear: spell_sunk_item_* (list effects)
+
+// Sunken Temple hard mode items (sunken temple gear): the Shade of Eranikus, Atal'alarion
+void AddSC_sunken_temple_hard_mode_items();  // spell_sunk_item_* (Sunken Temple hard mode: the Lid, Waking
+                                             // Nightmare, the Shroud, the Seal, the Band, the Torc, the Fetish)
+
 // Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
@@ -788,6 +796,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_razorfen_downs_hard_mode_items();
     AddSC_maraudon_items();
     AddSC_maraudon_hard_mode_items();
+    AddSC_sunken_temple_items();
+    AddSC_sunken_temple_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_tank_trinkets();
     AddSC_dps_trinkets();

@@ -19,8 +19,8 @@ Checks:
     item level - 5 (the Shade 56 / 51, G30 A; the Defenders 52 / 47); a stock item keeps its stock level and required
     level (pinned from a live read, 2026-12-18, before the write run); Normal is Rare (Dragon's Call, a stock Epic, is
     lowered to Rare, G7 A), Heroic 66 Epic up (66 / 76 / 86 / 96), Bind on Pickup on every tier;
-  - every shape the list names exists, except the one INT adds (shape 113 Haste/Versatility/Proc, G29 A: Dragon's
-    Call), which is built with a stand-in shape until then;
+  - every shape the list names exists (shape 113 Haste/Versatility/Proc, Dragon's Call, G29 A, is the
+    rev_sunken_temple_gear_shapes.sql row, replayed into the catalog the generator reads);
   - jewelry and the generic trinket carry secondaries only, the socket pick, new items Bind on Pickup with a look, the
     alter columns (B28: FlagsExtra 0, AllowableRace -1 and AllowableClass -1 on every tier; RandomProperty 0 on every
     tier of the seven rows that carry one; the stock Flags kept, G26 A), the weapons' speed and DPS against stock (the
@@ -47,7 +47,6 @@ Run directly:
 
 from __future__ import annotations
 
-import dataclasses
 import os
 import re
 import sys
@@ -168,14 +167,11 @@ PRIMARIES = {"Strength", "Agility", "Intellect", "Spirit"}
 STAT_TYPES = {3: "Agi", 4: "Str", 5: "Int", 6: "Spi", 7: "Sta", 13: "Dodge", 14: "Parry", 15: "Block", 22: "Mastery",
               23: "Vers", 24: "CDH", 32: "Crit", 33: "Proc", 36: "Haste", 45: "SP"}
 
-# The one declaration whose shape does not exist yet (G29 A): INT adds shape 113 (Haste/Versatility/Proc, kind 1, Even,
-# stats Haste 36, Versatility 23, Proc 33, no rule) in rev_sunken_temple_gear_shapes.sql. Until then Dragon's Call is
-# built with the stand-in shape Haste/Versatility (the same stats minus Proc Chance): weapon DPS, levels, columns, the
-# effect and the limit category are all checked, the Proc Chance line is expected only once the real shape exists.
-PENDING_SHAPES = {"sunk_dragons_call": "Haste/Versatility/Proc"}
-PENDING_STAND_IN = {"sunk_dragons_call": "Haste/Versatility"}
-PENDING_SHAPE_ID = 113
-PENDING_SHAPE_STATS = [36, 23, 33]
+# The gear's one new shape on this list (G29 A): rev_sunken_temple_gear_shapes.sql adds shape 113 (Haste/Versatility/
+# Proc, kind 1, Even, stats Haste 36, Versatility 23, Proc 33, no rule) for Dragon's Call.
+GEAR_SHAPE_NAME = "Haste/Versatility/Proc"
+GEAR_SHAPE_ID = 113
+GEAR_SHAPE_STATS = [36, 23, 33]
 
 # The 15 stock entries keep their stock row as the Normal tier.
 STOCK_ENTRIES = {stock for _, stock, _ in LIST.values() if stock is not None}
@@ -435,28 +431,15 @@ class SunkenTempleListCItemsTest(unittest.TestCase):
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"] in LIST}
         cls.rows = id_blocks.spell_tables.load_live_item_template_rows()
         cls.shapes = _shape_catalog()
-        # The declaration whose shape does not exist yet is built with its stand-in shape (see PENDING_SHAPES).
-        cls.resolvable = {}
-        for key, decl in cls.decls.items():
-            if key in PENDING_SHAPES and PENDING_SHAPES[key] not in cls.shapes:
-                decl = dataclasses.replace(decl, secondary=PENDING_STAND_IN[key])
-            cls.resolvable[key] = decl
-        cls.built, cls.cells, cls.emission, cls.resolved = materialize(cls.resolvable)
+        cls.built, cls.cells, cls.emission, cls.resolved = materialize(cls.decls)
         # every other declaration of source/items (all files), for the one-owner and donor checks (a variable `like=`
         # or `base=` would slip past a grep of the source text): lists A and B and the hard mode list included
         cls.others = [e["_decl"] for e in cls.reg.item_declarations if e["id"] not in cls.decls]
         cls.written = bool(_lock_entries())  # after the write run the live rows already carry this list's edits
 
-    def _stand_in(self, key: str) -> bool:
-        """True when `key` is built with a stand-in shape (its real shape is not in the catalog yet)."""
-        return key in PENDING_SHAPES and PENDING_SHAPES[key] not in self.shapes
-
     def _wanted_stats(self, key: str) -> set[str]:
-        """The short stat names the built rows of `key` carry (a stand-in shape lacks Proc Chance)."""
-        wanted = set(LIST[key][2].split())
-        if self._stand_in(key):
-            wanted.discard("Proc")
-        return wanted
+        """The short stat names the built rows of `key` carry."""
+        return set(LIST[key][2].split())
 
     # --- the list -------------------------------------------------------------------------------------------------
 
@@ -668,24 +651,15 @@ class SunkenTempleListCItemsTest(unittest.TestCase):
     # --- shapes, jewelry ------------------------------------------------------------------------------------------
 
     def test_shapes_exist(self):
-        """Every shape the list names exists in the catalog, except Haste/Versatility/Proc (shape 113, Dragon's Call),
-        which INT adds in rev_sunken_temple_gear_shapes.sql (G29 A): until it lands only that declaration is
-        unresolvable (built with its stand-in here), and once it is there it is shape 113 with stats Haste,
-        Versatility, Proc."""
-        missing = {}
+        """Every shape the list names exists in the catalog; Haste/Versatility/Proc is shape 113 with stats Haste,
+        Versatility, Proc (G29 A, the gear shape rev)."""
         for key, decl in self.decls.items():
             for name in (decl.primary, decl.secondary):
-                if name is not None and name not in self.shapes:
-                    missing[key] = name
-        self.assertTrue(set(missing) <= set(PENDING_SHAPES), missing)
-        self.assertTrue(all(PENDING_SHAPES[k] == name for k, name in missing.items()), missing)
-        for key, name in PENDING_SHAPES.items():
-            self.assertEqual(self.decls[key].secondary, name)
-            if name in self.shapes:
-                self.assertEqual(self.shapes[name]["shape_id"], PENDING_SHAPE_ID)
-                self.assertEqual(list(self.shapes[name]["stats"]), PENDING_SHAPE_STATS)
-            else:
-                self.assertIn(PENDING_STAND_IN[key], self.shapes)  # the stand-in is a live shape
+                if name is not None:
+                    self.assertIn(name, self.shapes, f"{key}: {name}")
+        self.assertEqual(self.decls["sunk_dragons_call"].secondary, GEAR_SHAPE_NAME)
+        self.assertEqual(self.shapes[GEAR_SHAPE_NAME]["shape_id"], GEAR_SHAPE_ID)
+        self.assertEqual(list(self.shapes[GEAR_SHAPE_NAME]["stats"]), GEAR_SHAPE_STATS)
         # the shapes the list names that must stay exactly as they are
         want = {"Haste/Proc": 40, "Haste/Versatility": 35, "Crit/CDH": 37, "Mastery/Versatility": 36,
                 "Haste (Solo)": 26, "Crit/Haste": 29, "Crit/Versatility": 32, "Haste/Mastery": 33,
@@ -1064,9 +1038,9 @@ class SunkenTempleListCItemsTest(unittest.TestCase):
     def test_every_shape_stat_is_on_every_tier(self):
         """The materialized rows, not the declaration: every stat of the item's shapes has at least one point on every
         tier (Blackrock gear review S3: the declaration named the stat, the thin budget dropped it); every item carries
-        Stamina. Dragon's Call is checked with its stand-in shape until shape 113 exists."""
-        assert_shape_stats_on_every_tier(self, self.resolvable)
-        for key, decl in self.resolvable.items():
+        Stamina."""
+        assert_shape_stats_on_every_tier(self, self.decls)
+        for key, decl in self.decls.items():
             wanted = set()
             for name in (decl.primary, decl.secondary):
                 if name is not None:

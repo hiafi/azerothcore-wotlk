@@ -18,8 +18,8 @@ Checks:
     A) and the required level the item level - 5; a stock item keeps its stock level and required level (pinned from a
     live read, 2026-12-18, before the write run); Normal is Rare (the stock epic 12462 included, G7 A), Heroic 66 Epic
     up (66 / 76 / 86 / 96), Bind on Pickup on every tier;
-  - every shape the list names exists (shape 112, Dodge/Parry/Versatility, is INT's rev: until it lands this test
-    injects the same row into the catalog it reads, so it passes before and after the rev);
+  - every shape the list names exists (shape 112, Dodge/Parry/Versatility, is the rev_sunken_temple_gear_shapes.sql
+    row, replayed into the catalog the generator reads);
   - the primary-less trinket, no socket anywhere (G24 A), new items Bind on Pickup with a look, the weapons' speed, the
     declared multiplier, the G5 Normal DPS floor;
   - the alter columns on every tier: no random property, no resistance, AllowableClass -1, FlagsExtra 0 and
@@ -281,9 +281,6 @@ EFFECT_WEAPON_MULTS: dict[str, dict[str, float]] = {
                                 "empowered_3": 0.3115},
 }
 
-# Shape 112 (G29 A): INT's rev adds it; until then this test injects the same row into the catalog it reads.
-GEAR_SHAPES = {112: ("Dodge/Parry/Versatility", (13, 14, 23))}
-
 
 def _boss_levels(boss: str) -> tuple[int, int]:
     """(item level, required level) of a new item on `boss`."""
@@ -321,27 +318,6 @@ def _table(path: Path, start_re: str, stop_re: str, width: int) -> list[list[str
             continue
         rows.append(cells)
     return rows
-
-
-def _with_gear_shapes():
-    """Wraps `item_variants.load_itemization_tables` so the catalog it returns holds the shapes of GEAR_SHAPES (a copy
-    of the three-stat "Even" shape 111's row, dist 4, no rule) when INT's rev is not in the tree yet; returns the
-    original to restore. With the rev in the tree the wrapper changes nothing."""
-    from lib import item_variants  # noqa: PLC0415
-
-    original = item_variants.load_itemization_tables
-
-    def patched():
-        tables, catalog = original()
-        for shape_id, (name, stats) in GEAR_SHAPES.items():
-            if shape_id not in catalog:
-                row = dict(catalog[111])
-                row.update(shape_id=shape_id, name=name, stats=list(stats))
-                catalog[shape_id] = row
-        return tables, catalog
-
-    item_variants.load_itemization_tables = patched
-    return original
 
 
 @dataclass
@@ -428,10 +404,6 @@ def _lock_entries() -> set[int]:
 class SunkenTempleListBItemsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from lib import item_variants  # noqa: PLC0415
-
-        cls._original_tables = _with_gear_shapes()
-        cls.addClassCleanup(setattr, item_variants, "load_itemization_tables", cls._original_tables)
         cls.reg = _load_items_registry()
         cls.decls = {e["id"]: e["_decl"] for e in cls.reg.item_declarations if e["id"] in LIST}
         cls.rows = id_blocks.spell_tables.load_live_item_template_rows()
@@ -639,7 +611,7 @@ class SunkenTempleListBItemsTest(unittest.TestCase):
     # --- shapes ---------------------------------------------------------------------------------------------------
 
     def test_shapes_exist(self):
-        """Every shape the list names exists in the catalog (shape 112 through INT's rev or this test's injection),
+        """Every shape the list names exists in the catalog (shape 112 through the gear shape rev),
         with the id the HANDOFF names."""
         from lib import item_variants  # noqa: PLC0415
 
