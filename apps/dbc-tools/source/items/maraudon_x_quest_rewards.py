@@ -10,8 +10,8 @@ item stat system and rules as the stock quest rewards of quest_rewards.py and th
   and Seed (7064, quest level 51) and Seed of Life (7066, quest level 51: the stock blues' 56, which the epics keep);
 - no required level (ruling 10: the quest already gates by level), Bind on Pickup;
 - a green carries one secondary and an 80% primary share, a blue or an epic two secondaries and a 60% share (ruling
-  19), a ring has no primary (ruling 18), and the tank cloaks have none either (the walkthrough: Dodge, extra
-  Stamina; Dodge, Parry);
+  19), a ring has no primary (ruling 18), and neither has the green tank cloak (the walkthrough: Dodge, extra
+  Stamina); the blue tank cloak takes Strength (designer ruling 5 B, 2026-12-18: the stock Dodge/Parry shape 62);
 - ruling 24: no tank stat on a ring or an Intellect or Spirit piece; the tank pieces are the two cloaks, the plate
   wrists and waist and the epic shield;
 - every healer piece is cloth (Spirit): the slippers and the wraps.
@@ -31,14 +31,14 @@ Agility, Haste / Versatility), **Redeemer's Silk Wraps** (cloth hands, Spirit, H
 
 **7064 Corruption of Earth and Seed (blue, 56)**: four cloaks (decision 50): **Earthwarden's Drape** (Agility, Crit /
 Mastery), **Seedkeeper's Shawl** (Intellect, Haste / Cooldown Haste; healer and caster), **Shroud of Riven Stone**
-(Dodge / Parry, no primary: the new rule-free shape "Dodge/Parry (Any)", itemization_templates_v2/
-rev_maraudon_quest_shapes.sql; tank) and **Cape of the Cleansed Earth** (Strength, Crit / Haste).
+(Strength, Dodge / Parry: the stock shape 62, designer ruling 5 B; tank) and **Cape of the Cleansed Earth** (Strength,
+Crit / Haste).
 
 **7066 Seed of Life (epic, 56; the open-world capstone)**: the three stock rares move here and turn epic (lines of
-quest_rewards.lock: Thrash Blade, Verdant Keeper's Aim, Resurgence Rod), beside **Moonglade Claymore** (two-handed
-sword, Strength, Crit / Mastery) and **Bulwark of the Sleeping Seed** (shield, Strength, Parry / Block; tank). Item
-level 56 sits above the flat part of the epic weapon curve (below 50), so the epic weapons take the curve's own DPS (no
-`extra_dps` cap; the stage report compares each with its blue).
+quest_rewards.lock: Thrash Blade at 56; Verdant Keeper's Aim and Resurgence Rod at 59, designer ruling 4 B), beside
+**Moonglade Claymore** (two-handed sword, Strength, Crit / Mastery) and **Bulwark of the Sleeping Seed** (shield,
+Strength, Parry / Block; tank). Item level 56 sits above the flat part of the epic weapon curve (below 50), so the
+epic weapons take the curve's own DPS (no `extra_dps` cap; the stage report compares each with its blue).
 
 The sixteen take the next sixteen ids of item_ids.lock's `item_minted` block in declaration order. The files of
 source/items load in alphabetical order, so this one is named `maraudon_x_quest_rewards.py` to sort after the gear's
@@ -132,8 +132,9 @@ _no_primary("maraq_keepers_insight_band", "Keeper's Insight Band", 13283, ILEVEL
 _pair("maraq_earthwardens_drape", "Earthwarden's Drape", 15652, ILEVEL_EARTH, BLUE, "Agility (Solo)", "Crit/Mastery")
 # The healer's and caster's cloak (the look is Mystical Cape). Intellect, Haste / Cooldown Haste (no tank stat).
 _pair("maraq_seedkeepers_shawl", "Seedkeeper's Shawl", 10174, ILEVEL_EARTH, BLUE, "Intellect (Solo)", "Haste/CDH")
-# The tank's cloak (the look is Ebonhold Cloak). Dodge / Parry, no primary: the rule-free shape 112.
-_no_primary("maraq_shroud_of_riven_stone", "Shroud of Riven Stone", 8266, ILEVEL_EARTH, BLUE, "Dodge/Parry (Any)")
+# The tank's cloak (the look is Ebonhold Cloak). Strength, Dodge / Parry (the stock shape 62; designer ruling 5 B).
+_pair("maraq_shroud_of_riven_stone", "Shroud of Riven Stone", 8266, ILEVEL_EARTH, BLUE, "Strength (Solo)",
+      "Dodge/Parry")
 # The Strength cloak (the look is Crusader's Cloak). Strength, Crit / Haste.
 _pair("maraq_cape_of_the_cleansed_earth", "Cape of the Cleansed Earth", 10194, ILEVEL_EARTH, BLUE, "Strength (Solo)",
       "Crit/Haste")

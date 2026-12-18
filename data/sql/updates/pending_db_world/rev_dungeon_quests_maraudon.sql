@@ -2,13 +2,13 @@
 -- #29 A; spec: the Dungeon quests walkthrough of docs/dungeons/maraudon-rework.md, decisions 44 to 50, its Designer's
 -- points and checks 1 to 10, and docs/dungeons/boss-rework-systems.md section 14). The four dryads (302112 the Orange
 -- end dryad, 302113-302115 the section dryads) are apps/dbc-tools source/npcs/maraudon/dungeon_quests.py; the sixteen
--- new reward items are source/items/maraudon_x_quest_rewards.py (their one new shape, 112 "Dodge/Parry (Any)", is
--- itemization_templates_v2/rev_maraudon_quest_shapes.sql); the new shapes and qualities of the stock rewards (17705,
--- 17743, 17753, 17774, 17775, 17777) are lines of source/items/quest_rewards.lock (the item_template, item_dbc and
--- Item.dbc rows, the creature_template rows and the item ids are the deploy's write run; this file is named so it
--- sorts after every `rev_<digits>.sql`). Everything below is hand-written: the quests' changes, the new quest 90125,
--- the text, the Shadowshard Fragment drops on Purple's satyrs, the Vylestem Vine's faction, the three section dryads'
--- spawns and the starter and ender rows.
+-- new reward items are source/items/maraudon_x_quest_rewards.py (stock shapes only, no new shape); the new shapes,
+-- item levels and qualities of the stock rewards (17705, 17743, 17753, 17774, 17775, 17777) are lines of
+-- source/items/quest_rewards.lock (the item_template, item_dbc and Item.dbc rows, the creature_template rows and the
+-- item ids are the deploy's write run; this file is named so it sorts after every `rev_<digits>.sql`). Everything
+-- below is hand-written: the quests' changes, the new quest 90125, the text, the Shadowshard Fragment drops on
+-- Purple's satyrs, the Vylestem Vine's faction, the three section dryads' spawns, the starter and ender rows and the
+-- dryads' replacement Amulet of Spirits gossip.
 -- The reward items are set by id, never looked up by name (Ragefire Chasm R-Q-m1): the ids are the ones the write run
 -- mints for the `maraq_*` keys of apps/dbc-tools/source/items/item_ids.lock (77208-77223 at the time of writing: the
 -- next sixteen after the Maraudon gear's last, 77207), and apps/dbc-tools/lib/test_mara_dungeon_quests.py pins them
@@ -62,7 +62,9 @@ UPDATE `quest_template` SET `RewardChoiceItemID5` = 77208, `RewardChoiceItemQuan
 -- Neutral (AllowableRaces 690, the Horde races, -> 0; no reputation reward). It starts with the Filled Cerulean Vial
 -- (17696) in place of the Coated one (17693): the orange crystal pool is outside the portal (check 3). Its objective
 -- stays (8 Noxxious Scions 13696, the Filled Vial in the bags at turn-in); the vial's Heal Vylestem Vine (21885) makes
--- three Scions on each of Orange's 11 vines, and Scion kills credit the group. Minimum level 41 stays (Orange's floor).
+-- two Scions at the vine on each of Orange's 11 vines (the vine's stock SmartAI row 0 summons a third at the map's
+-- origin, 0 0 0, kept stock by designer ruling 14 A), and Scion kills credit the group: 8 kills need 4 of the 11 vines.
+-- Minimum level 41 stays (Orange's floor).
 -- Vark Battlescar 11823 stays its Shadowprey giver and ender. Its stock choice of three greens stays.
 UPDATE `quest_template` SET `AllowableRaces` = 0, `StartItem` = 17696
     WHERE `ID` = 7029 AND `AllowableRaces` = 690 AND `StartItem` = 17693 AND `RequiredItemId2` = 17696
@@ -176,9 +178,12 @@ UPDATE `quest_template` SET
 -- It starts with the Amulet of Spirits (17757, in place of the letter 17781: no trip to the Nameless Prophet;
 -- ProvidedItemCount stays 1). The gems still combine into the Amulet of Union (17758), which the quest still asks for.
 -- The five spirits are inside: Veng (stock 12243) and Gelk (D9H 302108) in Orange, Maraudos (stock 12242) and Kolk
--- (D9H 302109) in Purple, Magra (D9H 302110) in Pristine; D9H's three ghosts also hand an Amulet of Spirits by gossip
--- to a player who has none. Already neutral, no reputation, minimum 39. The Centaur Pariah 13717 stays its Desolace
--- giver and ender. Its reward, Mark of the Chosen (17774), turns blue (quest_rewards.lock).
+-- (D9H 302109) in Purple, Magra (D9H 302110) in Pristine; D9H's three ghosts and the four dryads (the gossip at the
+-- end of this file, designer ruling 12 A) hand an Amulet of Spirits to a player who has none. A player who already
+-- holds one accepts as usual and keeps the one (Player::CanAddQuest takes EQUIP_ERR_CANT_CARRY_MORE_OF_THIS for a
+-- source item as a success); abandoning the quest destroys it (TakeQuestSourceItem), and a dryad or ghost gives
+-- another. Already neutral, no reputation, minimum 39. The Centaur Pariah 13717 stays its Desolace giver and ender.
+-- Its reward, Mark of the Chosen (17774), turns blue (quest_rewards.lock).
 UPDATE `quest_template` SET `StartItem` = 17757
     WHERE `ID` = 7067 AND `StartItem` = 17781 AND `RequiredItemId1` = 17758 AND `AllowableRaces` = 0;
 
@@ -231,7 +236,7 @@ INSERT INTO `quest_template` (`ID`, `QuestType`, `QuestLevel`, `MinLevel`, `Ques
 (90125, 2, 50, 43, 2100, 81, 6, 0, 8, 77209, 1, 77210, 1, 77211, 1, 77212, 1, 0,
     'The Princess''s Court',
     'Kill Rotgrip, Landslide and Tinkerer Gizlock in the Pristine Waters of Maraudon, then return to Merindra at the entrance of the Pristine Waters or to Zaetar''s Spirit.',
-    'Princess Theradras does not hold these waters alone. Rotgrip, a great crocolisk grown fat in the shallows, guards the way in. Landslide, a giant of living stone, guards the cavern beyond. And a goblin named Tinkerer Gizlock has dug his way in to steal her crystals, and mined the ground to keep everyone else out.$B$BThe princess draws strength from all of them. Bring down her court, $N, and she will stand alone.',
+    'Princess Theradras does not hold these waters alone. Rotgrip, a great crocolisk grown fat in the shallows, guards the way in. Landslide, a giant of living stone, guards the cavern beyond. And a goblin named Tinkerer Gizlock has dug in and claimed her crystals for himself, and mined the ground to keep everyone else out.$B$BThe princess draws strength from all of them. Bring down her court, $N, and she will stand alone.',
     '',
     'Return to Merindra at the entrance of the Pristine Waters, or to Zaetar''s Spirit once Princess Theradras has fallen.',
     13596, 12203, 13601, 1, 1, 1, '', '', '', '', 0)
@@ -287,9 +292,9 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 -- ---------------------------------------------------------------------------------------------------------------------
 
 -- 7028 Twisted Evils
-UPDATE `quest_template` SET `LogDescription` = 'Collect 10 Theradric Crystal Carvings in Maraudon and bring them to Cavindra''s kin at an entrance of Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.',
-    `QuestDescription` = 'The crystal caverns of Terramok lie deep within Maraudon. It is an ancient place with much history, and relics of the old gods lie hidden behind its giant doors.$B$BIf you are willing to brave the twisted evils found in Maraudon, I can make it worth your time, $c. Collect the theradric crystal carvings you find and bring them to me.$B$BThese powers have been too long at rest...',
-    `QuestCompletionLog` = 'Return to Cavindra''s kin at an entrance of Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.'
+UPDATE `quest_template` SET `LogDescription` = 'Collect 10 Theradric Crystal Carvings in Maraudon and bring them to Cavindra''s kin in Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.',
+    `QuestDescription` = 'The crystal caverns of Terramok lie deep within Maraudon. It is an ancient place with much history, and relics of the old gods lie hidden behind its giant doors.$B$BIf you are willing to brave the twisted evils found in Maraudon, I can make it worth your time, $c. Collect the theradric crystal carvings you find and bring them to me. They are safer out of Maraudon than in it.',
+    `QuestCompletionLog` = 'Return to Cavindra''s kin in Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.'
     WHERE `ID` = 7028 AND `LogDescription` = 'Collect 15 Theradric Crystal Carvings for Willow in Desolace.' AND `QuestDescription` LIKE 'The crystal caverns of Terramok lie to the west, deep within Maraudon...%' AND `QuestCompletionLog` = 'Return to Willow in Desolace.';
 UPDATE `quest_request_items` SET `CompletionText` = 'Have you gathered the carvings, $N?'
     WHERE `ID` = 7028 AND `CompletionText` = 'Don''t ask questions!$B$BYou have my request.';
@@ -318,9 +323,9 @@ UPDATE `quest_offer_reward` SET `RewardText` = 'This is most wonderful news, $N!
     WHERE `ID` = 7064 AND `RewardText` LIKE 'This is most wonderful news, $N! Thank you!%I will speak with Marandis%';
 
 -- 7067 The Pariah's Instructions (a new objective text, the walkthrough's check 10)
-UPDATE `quest_template` SET `LogDescription` = 'Use the Amulet of Spirits on the spirits of the five Khans in Maraudon and take a gem from each Khan. Join the gems with the amulet to make the Amulet of Union, then bring it to Cavindra''s kin at an entrance of Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.',
-    `QuestDescription` = 'Though exiled as a heretic, my beliefs still ring true--that alone drives me onward. But for my destiny to be complete, I need the aid of an outsider... one not of any centaur tribe.$B$BThe task requires someone to enter the holy halls of Maraudon--a tomb my people protect, and only the most devout are ever allowed to enter.$B$BIf you agree to aid me, then you need only nod. Take this amulet: the spirits of the five Khans walk Maraudon, Veng and Gelk in the orange caverns, Maraudos and Kolk in the purple, and Magra on the road to the Pristine Waters. Show it to each spirit, and its Khan will answer.',
-    `QuestCompletionLog` = 'Return to Cavindra''s kin at an entrance of Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.'
+UPDATE `quest_template` SET `LogDescription` = 'Use the Amulet of Spirits on the spirits of the five Khans in Maraudon and take a gem from each Khan. Join the gems with the amulet to make the Amulet of Union, then bring it to Cavindra''s kin in Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.',
+    `QuestDescription` = 'Though exiled as a heretic, my beliefs still ring true--that alone drives me onward. But for my destiny to be complete, I need the aid of an outsider... one not of any centaur tribe.$B$BThe task requires someone to enter the holy halls of Maraudon--a tomb my people protect, and only the most devout are ever allowed to enter.$B$BIf you agree to aid me, then you need only nod. Take this amulet: the spirits of the five Khans walk Maraudon, Veng and Gelk in the orange caverns, Maraudos and Kolk in the purple, and Magra in the Pristine Waters. Show it to each spirit, and its Khan will answer.',
+    `QuestCompletionLog` = 'Return to Cavindra''s kin in Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit.'
     WHERE `ID` = 7067 AND `LogDescription` LIKE 'Read the Pariah''s Instructions.%' AND `QuestDescription` LIKE 'Though exiled as a heretic%I will pass you a parchment with my instructions on it.%' AND `QuestCompletionLog` = 'Return to Centaur Pariah at The Twin Colossals in Feralas.';
 UPDATE `quest_request_items` SET `CompletionText` = 'Have you joined the gems of the five Khans, $N?'
     WHERE `ID` = 7067 AND `CompletionText` LIKE 'What did you decide, $N? Can you help me?%';
@@ -343,13 +348,13 @@ UPDATE `quest_offer_reward` SET `RewardText` = 'Ah, these will do nicely. Here, 
 
 -- Normal difficulty only (spawnMask 1: heroic is level 60 and has no dungeon quests, rule 142; the heroic call lists
 -- 302112-302115 in `normal_only_creatures`, so the generated spawnMask UPDATE leaves them), guid = 10 x entry like the
--- other dungeon builds' hand spawns. Map 349, phase 1, standing still, 300 s respawn. The designer's points (2026-12-13,
--- MaraudonRework.h kDryadOrange, kDryadPurple, kDryadPristine), as given, z the floor. Measured for the record (3D,
--- SELECT 2026-12-17): Orange 15.5 yd from the Finder arrival (lfg_dungeon_template 26), no hostile within 40 yd (the
--- Spirit of Veng 36.4 yd, a Barbed Lasher 41.9 yd), the nearest patrol path 539700 (Veng's) at 35.5 yd; Purple 22.9 yd
--- from its arrival (272), a Poison Sprite 36.0 yd, the nearest path 550870 (a Corruptor) at 33.1 yd; Pristine 9.7 yd
--- from its arrival (273), a wandering Stolid Snapjaw (faction 7, not aggressive) 15.3 yd, the nearest path 551180 at
--- 82.3 yd. The Orange end dryad has no spawn (the instance's summon).
+-- other dungeon builds' hand spawns. Map 349, phase 1, standing still, 300 s respawn. The designer's points
+-- (2026-12-13, MaraudonRework.h kDryadOrange, kDryadPurple, kDryadPristine), as given, z the floor. Measured for the
+-- record (3D, SELECT 2026-12-17): Orange 15.5 yd from the Finder arrival (lfg_dungeon_template 26), no hostile within
+-- 40 yd (the Spirit of Veng 36.4 yd, a Barbed Lasher 41.9 yd), the nearest patrol path 539700 (Veng's) at 35.5 yd;
+-- Purple 22.9 yd from its arrival (272), a Poison Sprite 36.0 yd, the nearest path 550870 (a Corruptor) at 33.1 yd;
+-- Pristine 9.7 yd from its arrival (273), a wandering Stolid Snapjaw (faction 7, not aggressive) 15.3 yd, the nearest
+-- path 551180 at 82.3 yd. The Orange end dryad has no spawn (the instance's summon).
 DELETE FROM `creature` WHERE `guid` IN (3021130, 3021140, 3021150) AND `id` IN (302113, 302114, 302115);
 INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
@@ -411,3 +416,69 @@ INSERT INTO `creature_questender` (`id`, `quest`) VALUES
 (12238, 7064),
 (12238, 7067),
 (12238, 90125);
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- The dryads' replacement Amulet of Spirits (designer ruling 12 A, 2026-12-18)
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- 7067 still starts with the Amulet of Spirits (17757). A player who lost it (destroyed it, or abandoned the quest,
+-- which takes the source item) asks any of the four dryads for another: their shared menu 5300070 (greeting 900194, Q's
+-- first ids after D9H's 5300068-5300069 and 900192-900193; free live and in every worktree's pending SQL, SELECT
+-- 2026-12-18) has one option. The amulet feeds the hard mode trigger, the same item D9H's ghosts 302108-302110 hand out
+-- (theradras_hard_mode.cpp npc_mara_khan_ghost_rework, a code option). Data only here: the dryads are SmartAI (AIName
+-- and npcflag gossip + quest giver are dungeon_quests.py's), so the quest lists still show under the greeting.
+-- The option shows only to a player holding no Amulet of Spirits, bags or bank (condition 2 negated, bank 1: the
+-- ghosts' HasItemCount(17757, 1, true)); the add itself is guarded the same way (a double click lands there), and the
+-- menu closes either way. Bots: the engine has no bot condition; playerbots select a gossip option only on a master's
+-- explicit `gossip hello <n>` whisper (GossipHelloAction) or in ICC's Gunship script, never on their own, and
+-- mod-dungeon-clear selects none here, so no bot takes an amulet unless its human tells it to.
+DELETE FROM `npc_text` WHERE `ID` = 900194;
+INSERT INTO `npc_text` (`ID`, `text0_0`, `text0_1`, `BroadcastTextID0`, `lang0`, `Probability0`) VALUES (900194,
+    'The dryad watches the caverns with quiet eyes. The spirits of the Khans still walk Maraudon, and they '
+    'answer only to the Amulet of Spirits.',
+    'The dryad watches the caverns with quiet eyes. The spirits of the Khans still walk Maraudon, and they '
+    'answer only to the Amulet of Spirits.', 0, 0, 1);
+
+DELETE FROM `gossip_menu` WHERE `MenuID` = 5300070;
+INSERT INTO `gossip_menu` (`MenuID`, `TextID`) VALUES
+(5300070, 900194);
+
+DELETE FROM `gossip_menu_option` WHERE `MenuID` = 5300070;
+INSERT INTO `gossip_menu_option` (`MenuID`, `OptionID`, `OptionIcon`, `OptionText`, `OptionBroadcastTextID`,
+    `OptionType`, `OptionNpcFlag`, `ActionMenuID`, `ActionPoiID`, `BoxCoded`, `BoxMoney`, `BoxText`,
+    `BoxBroadcastTextID`, `VerifiedBuild`) VALUES
+(5300070, 0, 0, 'I have lost my Amulet of Spirits.', 0, 1, 1, 0, 0, 0, 0, '', 0, 0);
+
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 15 AND `SourceGroup` = 5300070;
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceEntry` IN (302112, 302113, 302114, 302115);
+INSERT INTO `conditions` (`SourceTypeOrReferenceId`, `SourceGroup`, `SourceEntry`, `SourceId`, `ElseGroup`,
+    `ConditionTypeOrReference`, `ConditionTarget`, `ConditionValue1`, `ConditionValue2`, `ConditionValue3`,
+    `NegativeCondition`, `ErrorType`, `ErrorTextId`, `ScriptName`, `Comment`) VALUES
+(15, 5300070, 0, 0, 0, 2, 0, 17757, 1, 1, 1, 0, 0, '', 'Maraudon dryads - amulet option: no Amulet of Spirits held'),
+(22, 1, 302112, 0, 0, 2, 0, 17757, 1, 1, 1, 0, 0, '', 'Aurindra (Orange end) - add amulet: none held'),
+(22, 1, 302113, 0, 0, 2, 0, 17757, 1, 1, 1, 0, 0, '', 'Aurindra - add amulet: none held'),
+(22, 1, 302114, 0, 0, 2, 0, 17757, 1, 1, 1, 0, 0, '', 'Lavendra - add amulet: none held'),
+(22, 1, 302115, 0, 0, 2, 0, 17757, 1, 1, 1, 0, 0, '', 'Merindra - add amulet: none held');
+
+DELETE FROM `smart_scripts` WHERE `entryorguid` IN (302112, 302113, 302114, 302115) AND `source_type` = 0;
+INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `event_type`, `event_phase_mask`,
+    `event_chance`, `event_flags`, `event_param1`, `event_param2`, `event_param3`, `event_param4`, `event_param5`,
+    `event_param6`, `action_type`, `action_param1`, `action_param2`, `action_param3`, `action_param4`,
+    `action_param5`, `action_param6`, `target_type`, `target_param1`, `target_param2`, `target_param3`,
+    `target_param4`, `target_x`, `target_y`, `target_z`, `target_o`, `comment`) VALUES
+(302112, 0, 0, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 56, 17757, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Aurindra (Orange end) - On Gossip Option 0 Selected - Add Item Amulet of Spirits'),
+(302112, 0, 1, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Aurindra (Orange end) - On Gossip Option 0 Selected - Close Gossip'),
+(302113, 0, 0, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 56, 17757, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Aurindra - On Gossip Option 0 Selected - Add Item Amulet of Spirits'),
+(302113, 0, 1, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Aurindra - On Gossip Option 0 Selected - Close Gossip'),
+(302114, 0, 0, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 56, 17757, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Lavendra - On Gossip Option 0 Selected - Add Item Amulet of Spirits'),
+(302114, 0, 1, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Lavendra - On Gossip Option 0 Selected - Close Gossip'),
+(302115, 0, 0, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 56, 17757, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Merindra - On Gossip Option 0 Selected - Add Item Amulet of Spirits'),
+(302115, 0, 1, 0, 62, 0, 100, 0, 5300070, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0,
+    'Merindra - On Gossip Option 0 Selected - Close Gossip');

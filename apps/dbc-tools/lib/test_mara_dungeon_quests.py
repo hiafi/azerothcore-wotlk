@@ -1,24 +1,28 @@
 """
 Maraudon build, the dungeon quests WP (Q; HANDOFF 4.Q and section 7 #29 A; the dungeon doc's Dungeon quests
-walkthrough, decisions 44 to 50 and checks 1 to 10): the four dryads, the sixteen reward items, the six stock reward
-lock lines, the new shape 112 and the hand SQL rev_dungeon_quests_maraudon.sql.
+walkthrough, decisions 44 to 50 and checks 1 to 10; the STAGE-Q and R-Q designer rulings of HANDOFF section 10): the
+four dryads, the sixteen reward items, the six stock reward lock lines and the hand SQL rev_dungeon_quests_maraudon.sql
+(no new item shape: ruling 5 B put the Shroud of Riven Stone on the stock shape 62).
 
 Checks:
   - the SQL: 7028 at count 10 and minimum 39 with the tank cloak in slot 5; 7029 neutral, starting with the Filled
     Cerulean Vial, in an exclusive group with 7041; the Vylestem Vine at faction 0; 7044 and 7046 at minimum 39, 7046's
     blue choice of five beside the Scepter; 7064 neutral at 43 without reputation and its rares, the four cloaks on
     7064 and 7065, the pair in one exclusive group; 7066 at XP difficulty 9 with the rares in slots 1-3 and the two new
-    epics in 4-5; 7067 starting with the Amulet of Spirits; 7068 neutral without reputation, its pair grouped, the
+    epics in 4-5; 7067 starting with the Amulet of Spirits (ruling 12 A); 7068 neutral without reputation, its pair
+    grouped, the
     fragments on Purple's three satyrs at 50% quest only; 90125 by upsert with its fail-closed clear; the text UPDATEs
     guarded on the stock text and free of faction cities; the starters and enders per the walkthrough; the three dryad
     spawns at the designer's points (MaraudonRework.h) with spawnMask 1; split guards (a stock half never waits on a
-    new item); no reward looked up by name;
+    new item); no reward looked up by name; the ruled text (ruling 15 A) and the vine's real Scion count (ruling 14 A);
+    the dryads' replacement Amulet of Spirits gossip (ruling 12 A: menu, condition, SmartAI rows);
   - kill credit: 90125's three objectives and 7064's are normal boss entries with heroic bodies (never skipped), and
     the satyrs' heroic bodies read the normal lootid;
-  - the NPCs: four faction 35 civilians at level 45 with npcflag 2, Cavindra's look and no AI, script, gossip or loot,
-    in Q's slice under the header's names; all four normal only;
+  - the NPCs: four faction 35 civilians at level 45 with npcflag 3 (gossip + quest giver), the amulet menu 5300070,
+    SmartAI, Cavindra's look and no script or loot, in Q's slice under the header's names; all four normal only;
   - the items: `maraq_` declarations in mint order with the walkthrough's names, slots, roles and shapes; ruling 24 and
-    cloth healers; every stat at least 1; the stock lock lines; the shape SQL; the sixteen ids are the next mint ids
+    cloth healers; every stat at least 1; the stock lock lines (the Rod and the Aim at 59, ruling 4 B); no shape SQL;
+    the sixteen ids are the next mint ids
     after the gear's, and once the write run has minted them the SQL's literals are exactly the lock's;
   - live (read only, skipped without a DB client): the quest items and rewards carry no faction flag and no race mask
     (LS B28), the stock enders kept are faction 35, no `conditions` row gates a quest drop.
@@ -52,7 +56,7 @@ from lib.test_hard_mode_item_effects import _load_items_registry, materialized_t
 
 PENDING = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
 SQL = PENDING / "rev_dungeon_quests_maraudon.sql"
-SHAPE_SQL = PENDING / "itemization_templates_v2" / "rev_maraudon_quest_shapes.sql"
+SHAPE_DIR = PENDING / "itemization_templates_v2"
 LOCK = TOOL_ROOT / "source" / "items" / "quest_rewards.lock"
 ID_LOCK = TOOL_ROOT / "source" / "items" / "item_ids.lock"
 ITEMS_DIR = TOOL_ROOT / "source" / "items"
@@ -66,6 +70,9 @@ CELEBRAS_REDEEMED, ZAETARS_SPIRIT = 13716, 12238
 TWISTED, VYLE, VYLE_A, LEGENDS, SCEPTER = 7028, 7029, 7041, 7044, 7046
 EARTH, EARTH_A, SEED, PARIAH, SHARD, SHARD_A = 7064, 7065, 7066, 7067, 7068, 7070
 COURT = 90125
+AMULET_OF_SPIRITS = 17757
+AMULET_MENU, AMULET_TEXT = 5300070, 900194   # Q's first gossip and npc_text ids (D9H holds 5300068-9, 900192-3)
+AMULET_LINE = "I have lost my Amulet of Spirits."
 ROTGRIP, LANDSLIDE, GIZLOCK, THERADRAS = 13596, 12203, 13601, 12201
 SATYRS = (11790, 11791, 11792)
 FRAGMENT = 17756
@@ -104,7 +111,7 @@ NEW_ITEMS = {
     "maraq_keepers_insight_band": ("Keeper's Insight Band", 13283, 3, 54, None, "Crit/Haste"),
     "maraq_earthwardens_drape": ("Earthwarden's Drape", 15652, 3, 56, "Agility (Solo)", "Crit/Mastery"),
     "maraq_seedkeepers_shawl": ("Seedkeeper's Shawl", 10174, 3, 56, "Intellect (Solo)", "Haste/CDH"),
-    "maraq_shroud_of_riven_stone": ("Shroud of Riven Stone", 8266, 3, 56, None, "Dodge/Parry (Any)"),
+    "maraq_shroud_of_riven_stone": ("Shroud of Riven Stone", 8266, 3, 56, "Strength (Solo)", "Dodge/Parry"),
     "maraq_cape_of_the_cleansed_earth": ("Cape of the Cleansed Earth", 10194, 3, 56, "Strength (Solo)", "Crit/Haste"),
     "maraq_moonglade_claymore": ("Moonglade Claymore", 16039, 4, 56, "Strength (Solo)", "Crit/Mastery"),
     "maraq_bulwark_of_the_sleeping_seed": ("Bulwark of the Sleeping Seed", 20502, 4, 56, "Strength (Solo)",
@@ -363,12 +370,56 @@ class TestSql(unittest.TestCase):
             if line.startswith("INSERT INTO") and not line.startswith("INSERT INTO `quest_template` "):
                 self.assertTrue(any(lines[k].startswith("DELETE FROM") for k in range(max(0, n - 3), n)), line)
 
-    def test_the_shape_sql(self):
-        text = SHAPE_SQL.read_text(encoding="utf-8")
-        self.assertIn("(112, 'Dodge/Parry (Any)', 1, 2);", text)
-        self.assertIn("(112, 1, 13),", text)
-        self.assertIn("(112, 2, 14);", text)
-        self.assertNotIn("item_shape_rule", _code(text), "rule-free: it takes the Null primary")
+    def test_no_new_shape(self):
+        """Ruling 5 B: the Shroud of Riven Stone takes the stock Dodge/Parry shape 62 with Strength; the rule-free
+        shape 112 and its SQL file are gone (R-Q m1 closed)."""
+        self.assertFalse((SHAPE_DIR / "rev_maraudon_quest_shapes.sql").exists())
+        self.assertNotRegex(self.code, r"item_shape")
+
+    def test_the_vine_text_counts_two_scions(self):
+        """Ruling 14 A: the vine's stock row 0 summons its third Scion at the map origin, so a heal brings two to the
+        vine; no comment claims three."""
+        self.assertNotRegex(self.text, r"(?i)three Scions")
+        self.assertIn("two Scions at the vine", " ".join(line.lstrip("- ") for line in self.text.splitlines()))
+
+    def test_the_ruled_text(self):
+        """Ruling 15 A (R-Q text notes 1, 2, 3 and 6)."""
+        flat = " ".join(self.stmts)
+        self.assertNotIn("at an entrance of Maraudon", flat)
+        self.assertEqual(flat.count("Cavindra''s kin in Maraudon, to Celebras the Redeemed or to Zaetar''s Spirit"),
+                         4, "7028 and 7067, log and completion")
+        self.assertIn("and Magra in the Pristine Waters.", flat)
+        self.assertNotIn("on the road to the Pristine Waters", flat)
+        twisted = self._one("UPDATE `quest_template` SET `LogDescription`", f"WHERE `ID` = {TWISTED} AND")
+        head = twisted[:_where_at(twisted)]
+        self.assertIn("bring them to me. They are safer out of Maraudon than in it.',", head)
+        self.assertNotIn("too long at rest", head)
+        self.assertIn("has dug in and claimed her crystals for himself", self._one("INSERT INTO `quest_template`",
+                                                                                   f"({COURT}, "))
+
+    def test_the_dryads_replacement_amulet(self):
+        """Ruling 12 A: one shared menu on the four dryads; its option shows to a player holding no Amulet of Spirits
+        (bags or bank), adds one under the same guard and closes the menu."""
+        self.assertIn(f"DELETE FROM `npc_text` WHERE `ID` = {AMULET_TEXT}", self.stmts)
+        self.assertRegex(self._one("INSERT INTO `npc_text`", "VALUES"), rf"VALUES \({AMULET_TEXT},\s+'The dryad")
+        self.assertIn(f"INSERT INTO `gossip_menu` (`MenuID`, `TextID`) VALUES\n({AMULET_MENU}, {AMULET_TEXT})",
+                      self.stmts)
+        option = self._one("INSERT INTO `gossip_menu_option`", "VALUES")
+        self.assertIn(f"({AMULET_MENU}, 0, 0, '{AMULET_LINE}', 0, 1, 1, 0, 0, 0, 0, '', 0, 0)", option)
+        conditions = self._one("INSERT INTO `conditions`", "VALUES")
+        self.assertIn(f"(15, {AMULET_MENU}, 0, 0, 0, 2, 0, {AMULET_OF_SPIRITS}, 1, 1, 1, 0, 0, ''", conditions)
+        for entry in DRYADS:
+            self.assertIn(f"(22, 1, {entry}, 0, 0, 2, 0, {AMULET_OF_SPIRITS}, 1, 1, 1, 0, 0, ''", conditions)
+        smart = self._one("INSERT INTO `smart_scripts`", "VALUES")
+        rows = re.findall(r"\((\d+), 0, (\d), 0, 62, 0, 100, 0, (\d+), 0, 0, 0, 0, 0, (\d+), (\d+), (\d), 0, 0, 0, "
+                          r"0, 7, 0, 0, 0, 0, 0, 0, 0, 0,", smart)
+        self.assertEqual(sorted(rows), sorted(
+            [(str(e), "0", str(AMULET_MENU), "56", str(AMULET_OF_SPIRITS), "1") for e in DRYADS]
+            + [(str(e), "1", str(AMULET_MENU), "72", "0", "0") for e in DRYADS]))
+        ids = ", ".join(map(str, DRYADS))
+        self.assertIn(f"DELETE FROM `smart_scripts` WHERE `entryorguid` IN ({ids}) AND `source_type` = 0", self.stmts)
+        self.assertIn(f"DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceEntry` IN ({ids})",
+                      self.stmts)
 
 
 class TestKillCredit(unittest.TestCase):
@@ -408,11 +459,11 @@ class TestNpcs(unittest.TestCase):
                 self.assertEqual(row["name"], names[entry])
                 self.assertEqual(row["subname"], "Kin of Cavindra")
                 self.assertEqual(int(row["faction"]), 35)
-                self.assertEqual(int(row["npcflag"]), 2)
-                self.assertEqual(int(row["gossip_menu_id"]), 0)
+                self.assertEqual(int(row["npcflag"]), 3, "gossip + quest giver (ruling 12 A)")
+                self.assertEqual(int(row["gossip_menu_id"]), AMULET_MENU)
                 self.assertEqual((int(row["minlevel"]), int(row["maxlevel"])), (45, 45))
                 self.assertEqual(int(row["flags_extra"]), 2)
-                self.assertEqual((row["ScriptName"], row["AIName"]), ("", ""))
+                self.assertEqual((row["ScriptName"], row["AIName"]), ("", "SmartAI"))
                 self.assertEqual(int(row["lootid"]), 0)
                 self.assertEqual(int(row.get("difficulty_entry_1") or 0), 0)
                 self.assertEqual(int(self.models[entry]["CreatureDisplayID"]), 14425)
@@ -550,8 +601,8 @@ class TestLocks(unittest.TestCase):
             17774: "17774 48 3 53 0 36 0 all",      # Mark of the Chosen: green -> blue, Mastery / Versatility, its proc
             17191: "17191 49 3 54 7 30 6000 -",     # Scepter of Celebras (kept)
             17705: "17705 51 4 56 23 40 6000 all",  # Thrash Blade: epic, Agility / Haste+Proc, its extra attack
-            17743: "17743 51 4 56 24 38 6000 -",    # Resurgence Rod: epic, Intellect / Haste+CDH (MP5, SP dropped)
-            17753: "17753 51 4 56 23 34 6000 all",  # Verdant Keeper's Aim: epic, Agility / Haste+Mastery, its Equip
+            17743: "17743 51 4 59 24 38 6000 -",    # Resurgence Rod: epic 59 (ruling 4 B), Int / Haste+CDH
+            17753: "17753 51 4 59 23 34 6000 all",  # Verdant Keeper's Aim: epic 59 (ruling 4 B), Agi / Haste+Mastery
         }
         for entry, line in want.items():
             self.assertEqual(" ".join(self.lines[entry]), line, entry)

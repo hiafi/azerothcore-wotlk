@@ -1427,10 +1427,11 @@
 17695 26 2 31 24 26 8000 -  # Chestnut Mantle -- Int / Haste; green; ilvl 26->31
 17705 51 4 56 23 40 6000 all  # Thrash Blade -- Agi / Haste+Proc; blue->epic (Maraudon dungeon quests Q: moved to
 #   quest 7066, the open-world capstone); ilvl 56 kept; keeps spell 1 (the extra attack); type Agi (one-handed sword)
-17743 51 4 56 24 38 6000 -  # Resurgence Rod -- Int / Haste+CDH; blue->epic (Maraudon dungeon quests Q: moved to
-#   quest 7066); ilvl 56 kept; MP5 and Spell Power dropped (the walkthrough); type Int (staff)
-17753 51 4 56 23 34 6000 all  # Verdant Keeper's Aim -- Agi / Haste+Mastery; blue->epic (Maraudon dungeon quests Q:
-#   moved to quest 7066); ilvl 56 kept; keeps spell 1 (its Equip); type Agi (bow)
+17743 51 4 59 24 38 6000 -  # Resurgence Rod -- Int / Haste+CDH; blue->epic (Maraudon dungeon quests Q: moved to
+#   quest 7066); ilvl 56->59 (designer ruling 4 B, 2026-12-18); MP5 and Spell Power dropped (the walkthrough); type Int
+#   (staff)
+17753 51 4 59 23 34 6000 all  # Verdant Keeper's Aim -- Agi / Haste+Mastery; blue->epic (Maraudon dungeon quests Q:
+#   moved to quest 7066); ilvl 56->59 (designer ruling 4 B, 2026-12-18); keeps spell 1 (its Equip); type Agi (bow)
 17759 60 3 60 0 40 0 all  # Mark of Resolution -- - / Haste+Proc; blue; ilvl 60 kept (target 60); no primary (trinket,
 #   ruling 22); keeps spell 1,2
 17768 47 2 52 0 27 0 -  # Woodseed Hoop -- - / Mastery; green; ilvl 47->52; no primary (jewelry/cloak)

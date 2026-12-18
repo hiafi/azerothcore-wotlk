@@ -12,16 +12,20 @@ MaraudonRework.h NPC_ORANGE_END_DRYAD and NPC_DRYAD_*).
                                  ends 7028, 7064, 7067 and 90125
     302112  the Orange end dryad a copy of the Orange dryad (same name and look) that the instance summons where
                                  Razorlash falls, normal only (instance_maraudon_rework.cpp RefreshOrangeEndDryad; its
-                                 kActionEndNpcArrive reaches no AI: the template has no script): ends 7028, 7029 and
-                                 7067, gives nothing
+                                 kActionEndNpcArrive reaches SmartAI's DoAction, which no row handles): ends
+                                 7028, 7029 and 7067, gives nothing
 
 The section's other end NPCs are stock summons the instance makes on both difficulties: Celebras the Redeemed 13716
 (Purple) and Zaetar's Spirit 12238 (Pristine); their quest rows are the SQL rev's.
 
 Dryads, kin of Cavindra (decision 47 A): Cavindra's look (WP V's QU_DRYAD_CDI 14425), her level 45 and class row
-(paladin), friendly to both factions (faction 35), quest givers only (npcflag 2: no gossip), civilian (flags_extra 2),
-standing still, with no AI, script or loot (shared doc section 14, Quest NPCs). The names are placeholders until the
-designer names them.
+(paladin), friendly to both factions (faction 35), civilian (flags_extra 2), standing still, with no script or loot
+(shared doc section 14, Quest NPCs). The names are placeholders (designer ruling 1 A keeps them).
+
+Quest givers with one gossip line (designer ruling 12 A, 2026-12-18): npcflag 3 (gossip + quest giver), the shared menu
+5300070 (greeting 900194) and SmartAI. The menu's one option, "I have lost my Amulet of Spirits.", shows only to a
+player who holds no Amulet of Spirits 17757 and gives one (D9H's ghosts do the same in C++); the menu, its condition
+and the SmartAI rows are the SQL rev below, data only. The quest lists show under the greeting as before.
 
 Heroic: all four are normal only (`_NORMAL_ONLY_CREATURES` in source/world/dungeons/maraudon.py, WP-H; rule 142). The
 spawns of the three section dryads, the starters and enders and the quests are the hand-written
@@ -30,7 +34,7 @@ data/sql/updates/pending_db_world/rev_dungeon_quests_maraudon.sql.
 
 from lib.dsl.registry import creature_model, creature_template
 
-from ._common import FLAGS_EXTRA_CIVILIAN, NPCFLAG_QUESTGIVER, TYPE_HUMANOID
+from ._common import FLAGS_EXTRA_CIVILIAN, NPCFLAG_GOSSIP, NPCFLAG_QUESTGIVER, TYPE_HUMANOID
 from ._visuals import QU_DRYAD_CDI
 
 ORANGE_END_DRYAD = 302112
@@ -47,16 +51,20 @@ NAME_ORANGE = 'Aurindra'            # placeholder names (designer question 1)
 NAME_PURPLE = 'Lavendra'
 NAME_PRISTINE = 'Merindra'
 
+AMULET_MENU = 5300070               # the replacement Amulet of Spirits menu (Q's first gossip id; text 900194)
+
 
 def _dryad(entry: int, name: str):
     return creature_template(
         entry, name, subname=SUBNAME,
-        IconName='', exp=0, faction=FACTION_FRIENDLY, npcflag=NPCFLAG_QUESTGIVER, gossip_menu_id=0,
+        IconName='', exp=0, faction=FACTION_FRIENDLY, npcflag=NPCFLAG_GOSSIP | NPCFLAG_QUESTGIVER,
+        gossip_menu_id=AMULET_MENU,
         minlevel=QUEST_NPC_LEVEL, maxlevel=QUEST_NPC_LEVEL, rank=0, unit_class=UNIT_CLASS_PALADIN, speed_walk=1.0,
         speed_run=1.14286, speed_swim=1.0, speed_flight=1.0, detection_range=18.0, dmgschool=0, DamageModifier=1.0,
         BaseAttackTime=2000, RangeAttackTime=2000, BaseVariance=1.0, RangeVariance=1.0, unit_flags=0,
         unit_flags2=2048, dynamicflags=0, family=0, type=TYPE_HUMANOID, type_flags=0, lootid=0, pickpocketloot=0,
-        skinloot=0, PetSpellDataId=0, VehicleId=0, mingold=0, maxgold=0, AIName='', MovementType=0, HoverHeight=1.0,
+        skinloot=0, PetSpellDataId=0, VehicleId=0, mingold=0, maxgold=0, AIName='SmartAI', MovementType=0,
+        HoverHeight=1.0,
         HealthModifier=1.0, ManaModifier=1.0, ArmorModifier=1.0, ExperienceModifier=1.0, RacialLeader=0, movementId=0,
         RegenHealth=1, CreatureImmunitiesId=0, flags_extra=FLAGS_EXTRA_CIVILIAN, ScriptName='', VerifiedBuild=0,
     )
