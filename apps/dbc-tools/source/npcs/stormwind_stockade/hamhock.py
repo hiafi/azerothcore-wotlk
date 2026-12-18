@@ -174,7 +174,7 @@ def _held(*, spell_id: int, name: str, visual: int, icon: int, target: int, debu
 
 scoop_216810 = _bar(
     spell_id=216810, name='Guard Toss', cast_ms=SCOOP_MS, visual=0, icon=_ICON_BOULDER,
-    desc='Hamhock grabs a guard off the pile.',
+    desc='Hamhock grabs a guard and hurls him.',
     notes=f'{_D5}, HH1: the 1.5 s scoop (the emote, line 1) before a guard flies 3.5 s to a 3 yd gold circle 8 to 18 '
           'yd from the nearest player (s7 #19 A). Normal one guard every 15 s from 10 s; heroic two every 12 s from '
           '10 s (two GuardToss helpers share this one bar). Also the bar of a bodies-only volley. Physical, not '

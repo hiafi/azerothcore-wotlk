@@ -106,7 +106,7 @@ namespace StockadeHamhock
     enum HamhockTexts : std::uint8_t
     {
         SAY_CRUSH           = 0,    // stock yell: the aggro and HH4
-        EMOTE_TOSS          = 1,    // "%s grabs a guard off the pile and throws him!" (41)
+        EMOTE_TOSS          = 1,    // "%s charges a guard and hurls him!" (41, PT1: user 2026-12-18)
         EMOTE_CHAIN         = 2,    // "%s calls lightning down on $n!" (41)
         EMOTE_BLOODLUST     = 3,    // "%s roars with bloodlust!" (41)
         SAY_SPLAT           = 4,    // "Hah! Little man go splat!" (yell): a dropped guard
