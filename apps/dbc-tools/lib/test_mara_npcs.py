@@ -65,7 +65,7 @@ BOSSES = {
     13596: ("boss_rotgrip_rework", "kRotgrip", (1, 48), IMMUNITY_MARA_BOSS),
     12203: ("boss_landslide_rework", "kLandslide", (1, 48), IMMUNITY_MARA_BOSS),
     13601: ("boss_tinkerer_gizlock_rework", "kGizlock", (1, 48), -65),
-    12201: ("boss_princess_theradras_rework", "kTheradras", (1, 48), -326),
+    12201: ("boss_princess_theradras_rework", "kTheradras", (1, 48), 1980),
 }
 BOUND_SPIRIT_SCRIPT = "npc_zaetar_bound_spirit"     # D9H's template (302107), registered by S0's stub
 

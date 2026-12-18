@@ -85,7 +85,7 @@ IMMUNITY = {
     13596: IMMUNITY_MARA_BOSS,   # Rotgrip
     12203: IMMUNITY_MARA_BOSS,   # Landslide
     13601: -65,                  # Tinkerer Gizlock (stock, kept)
-    12201: -326,                 # Princess Theradras (stock until D9's 1980)
+    12201: 1980,                 # Princess Theradras (D9: -326 minus ROOT)
 }
 
 TYPE_BEAST = 1
