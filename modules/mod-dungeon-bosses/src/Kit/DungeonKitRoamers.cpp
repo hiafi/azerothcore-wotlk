@@ -1,6 +1,7 @@
 /*
  * mod-dungeon-bosses, the shared dungeon kit: DungeonKitRoamers.h's engine half (Roamers, WallRay; Razorfen Downs
- * KT-RFD, F29, F57, F69). Mirrored stock code (AGENTS.md credit rule): none.
+ * KT-RFD, F29, F57, F69; the wall-clipped segment, Maraudon KT-MAR, F28). Mirrored stock code (AGENTS.md credit
+ * rule): none.
  */
 
 #include "DungeonKitRoamers.h"
@@ -107,6 +108,45 @@ namespace DungeonKit
     Position ChordB(WallChord const& c)
     {
         return Position(c.b.x, c.b.y, c.bZ, c.bearing);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The wall-clipped segment (Maraudon KT-MAR, F28)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    WallSegment WallSegmentFrom(WorldObject const* ref, Position const& origin, float bearing,
+        WallSegmentSpec const& spec, std::vector<WallSegment> const& others)
+    {
+        WallRaySpec ray = spec.ray;
+        ray.maxYd = std::max(ray.maxYd, spec.startYd + spec.lengthYd);
+        WallChord const chord = WallRay(ref, origin, bearing, ray);
+        WallSegment seg = SegmentOnChord(chord, spec.startYd, spec.lengthYd, spec.minLengthYd, others, spec.gapYd);
+        seg.z = origin.GetPositionZ();
+        return seg;
+    }
+
+    Position SegmentPoint(WorldObject const* ref, WallSegment const& seg, float t)
+    {
+        Vec2 const p = seg.At(t);
+        float z = seg.z;
+        if (ref && ref->IsInWorld())
+            z = FloorNear(ref, p.x, p.y, seg.z, 6.f).value_or(seg.z);
+        return Position(p.x, p.y, z, seg.bearing);
+    }
+
+    Position SegmentNear(WorldObject const* ref, WallSegment const& seg)
+    {
+        return SegmentPoint(ref, seg, seg.lo);
+    }
+
+    Position SegmentFar(WorldObject const* ref, WallSegment const& seg)
+    {
+        return SegmentPoint(ref, seg, seg.hi);
+    }
+
+    Position SegmentMid(WorldObject const* ref, WallSegment const& seg)
+    {
+        return SegmentPoint(ref, seg, (seg.lo + seg.hi) * 0.5f);
     }
 
     // ----------------------------------------------------------------------------------------------------------------

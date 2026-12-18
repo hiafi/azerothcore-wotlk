@@ -153,3 +153,18 @@ lfg_heroic(336, normal=10, group=CLASSIC_HEROIC)  # Blackfathom Deeps
 # of the normal entry; the heroic Idol 1180 and the three before him end nothing): one heroic bind for the five
 # encounter rows.
 lfg_heroic(337, normal=20, group=CLASSIC_HEROIC)  # Razorfen Downs
+
+# Maraudon (map 349, the Maraudon build, WP-H): three sections of one 5-player heroic map, each a heroic entry of its
+# stock normal row (26, 272 and 273: levels 41-51, 39-49 and 43-53, both factions, each with an lfg_dungeon_template
+# start) that copies the normal row's start and completes on the heroic copy of the section's last boss: 1186 Razorlash
+# (the Orange Crystals end, the stock 423 of entry 26), 1188 Celebras the Cursed (the Purple Crystals end) and 1192
+# Princess Theradras (the Pristine Waters end, the stock 429 of entry 273). The stock Purple end is Lord Vyletongue
+# (424); the Maraudon build moves it to Celebras the Cursed (handoff 7 #11 A, ruling 1: Celebras ends the section, so a
+# group that stops after Vyletongue gets no Finder reward), so `lfg_override(272, last_encounter=425)` takes the link
+# off 424 and puts it on 425, and the heroic copy 1188 inherits it. One map, one instance, one heroic lock for all
+# three (a player who ran Orange heroic today is bound to the same instance for Purple and Pristine; the Amulet of
+# Union carries between the Finder instances, which are separate saves on normal and heroic alike).
+lfg_override(272, last_encounter=425)
+lfg_heroic(338, normal=26, group=CLASSIC_HEROIC)  # Maraudon - Orange Crystals
+lfg_heroic(339, normal=272, group=CLASSIC_HEROIC)  # Maraudon - Purple Crystals
+lfg_heroic(340, normal=273, group=CLASSIC_HEROIC)  # Maraudon - Pristine Waters

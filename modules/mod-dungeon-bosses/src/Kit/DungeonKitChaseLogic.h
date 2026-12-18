@@ -4,6 +4,7 @@
  * DungeonKitChase.h.
  *
  *   ChaseClock     a chaser's step each update: move, hold after a toss or a stun, retarget, arrive, expire (#3)
+ *   SpeedRamp      a chaser's speed by its time alive (Maraudon KT-MAR, F21; tests/kit_chase_ramp_test.cpp)
  *   CrawlClock     a pickup's wait, then its crawl to a goal, and its arrival (#4)
  *   FallCatchBook  who is below the deck now and may be caught (with a grace after each catch) (#5)
  */
@@ -12,8 +13,10 @@
 #define MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_CHASE_LOGIC_H
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 
 namespace DungeonKit
@@ -147,6 +150,79 @@ namespace DungeonKit
         bool _wasControlled = false;
         bool _inContact = false;
         bool _done = false;
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // SpeedRamp (Maraudon KT-MAR, F21: Noxxion's Spawns, 2.5 yd/s and 15% faster per second alive, no cap)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // A chaser's speed by its time alive. compound: base x (1 + pct / 100) ^ seconds (continuous); linear: base x (1 +
+    // pct / 100 x seconds). The engine (ChaserSpec::ramp) sets SpeedAt every stepMs, so the distance it covers is
+    // SteppedDistance (each step at the speed of its start). Above kRampSpeedCeiling never: a server safety bound, not
+    // a design cap (Noxxion's Spawn reaches it after about 21 s; it arrives from 20 yd in about 5.5 s).
+    struct SpeedRamp
+    {
+        static constexpr float kRampSpeedCeiling = 50.f;   // yd/s
+
+        float pctPerSec = 0.f;          // 0: no ramp
+        bool compound = true;
+        float maxSpeed = 0.f;           // yd/s; 0: no design cap
+        std::uint32_t stepMs = 250;     // the engine re-applies the speed this often (at least 50)
+
+        bool Active() const { return pctPerSec > 0.f; }
+
+        float SpeedAt(float base, std::uint32_t ms) const
+        {
+            if (base <= 0.f)
+                return base;
+            float speed = base;
+            if (Active())
+            {
+                double const sec = double(ms) / 1000.0;
+                double const rate = double(pctPerSec) / 100.0;
+                double const v = compound ? double(base) * std::pow(1.0 + rate, sec)
+                    : double(base) * (1.0 + rate * sec);
+                speed = float(std::min(v, double(kRampSpeedCeiling)));
+            }
+            if (maxSpeed > 0.f)
+                speed = std::min(speed, maxSpeed);
+            return std::min(speed, kRampSpeedCeiling);
+        }
+
+        std::uint32_t StepMs() const { return std::max<std::uint32_t>(stepMs, 50); }
+
+        // Yards covered from the start to `ms` when the speed is set to SpeedAt(step start) at every step.
+        float SteppedDistance(float base, std::uint32_t ms) const
+        {
+            std::uint32_t const step = StepMs();
+            double yd = 0.0;
+            for (std::uint32_t t = 0; t < ms; t += step)
+            {
+                std::uint32_t const len = std::min(step, ms - t);
+                yd += double(SpeedAt(base, t)) * double(len) / 1000.0;
+            }
+            return float(yd);
+        }
+
+        // The time to cover `yd` (SteppedDistance), nullopt when not within `limitMs`.
+        std::optional<std::uint32_t> MsToCover(float base, float yd, std::uint32_t limitMs = 600000) const
+        {
+            if (yd <= 0.f)
+                return 0u;
+            std::uint32_t const step = StepMs();
+            double done = 0.0;
+            for (std::uint32_t t = 0; t < limitMs; t += step)
+            {
+                double const v = double(SpeedAt(base, t));
+                if (v <= 0.0)
+                    return std::nullopt;
+                double const stepYd = v * double(step) / 1000.0;
+                if (done + stepYd >= double(yd))
+                    return t + std::uint32_t(std::ceil((double(yd) - done) / v * 1000.0));
+                done += stepYd;
+            }
+            return std::nullopt;
+        }
     };
 
     // ----------------------------------------------------------------------------------------------------------------

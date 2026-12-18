@@ -768,9 +768,9 @@ class DeadminesTest(unittest.TestCase):
         self.assertEqual(set(dungeon_extract.EXTRACTABLE_MAPS) - set(dungeon_extract.VANILLA_DUNGEONS), {309})
         # Shadowfang Keep, Deadmines (E1), Scarlet Monastery, Blackrock Spire, Blackrock Depths, Scholomance,
         # Stratholme, Ragefire Chasm, Zul'Farrak, Gnomeregan, Uldaman, the Stormwind Stockade, Dire Maul, Wailing
-        # Caverns, Razorfen Kraul, Blackfathom Deeps and Razorfen Downs (their WP-H), Zul'Gurub's raid heroic
+        # Caverns, Razorfen Kraul, Blackfathom Deeps, Razorfen Downs and Maraudon (their WP-H), Zul'Gurub's raid heroic
         self.assertEqual(sorted(m for m, e in maps.items() if e["heroic"]),
-                         [33, 34, 36, 43, 47, 48, 70, 90, 129, 189, 209, 229, 230, 289, 309, 329, 389, 429])
+                         [33, 34, 36, 43, 47, 48, 70, 90, 129, 189, 209, 229, 230, 289, 309, 329, 349, 389, 429])
         self.assertEqual(maps[309]["heroic"]["difficulty"], 2)
         self.assertTrue(all(e["creatures"] for e in maps.values()))
 

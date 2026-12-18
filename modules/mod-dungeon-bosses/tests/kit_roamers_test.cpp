@@ -1,9 +1,12 @@
 // Host tests for the shared kit's roamers and the two-way wall ray (Razorfen Downs KT-RFD, F29, F57, F69):
 // DungeonKitRoamerLogic.h (the staggered glow, the random legs, the chase-then-roam clock) and
 // DungeonKitWallRayLogic.h (the chord through a point, its polygon clip, the bearing pick, where chords meet), plus
-// pins on the engine file (the circle canceled on every way out, the callbacks after the sweep, W15).
+// pins on the engine file (the circle canceled on every way out, the callbacks after the sweep, W15). Maraudon KT-MAR
+// (F28): the wall-clipped segment (DungeonKitWallSegmentLogic.h: Razorlash's hedge from 6 yd to the first wall, at
+// most 39 yd; heroic growth 5 yd per end per 10 s to a wall or another hedge, a sequence over N cycles, B12).
 #include "DungeonKitRoamerLogic.h"
 #include "DungeonKitWallRayLogic.h"
+#include "DungeonKitWallSegmentLogic.h"
 #include "check.h"
 #include <cmath>
 #include <filesystem>
@@ -295,6 +298,86 @@ namespace
         CHECK(!ChordsMeet(ew, invalid));
     }
 
+    // ---- Maraudon KT-MAR (F28) ----
+
+    // The hedge: the chord through the boss along the Lash's bearing gives both walls; the hedge is 6 yd out to the
+    // front wall, at most 39 yd.
+    void TestWallSegment()
+    {
+        // A long hall x 0..100, y 0..20: the boss at (20, 10) lashing east: front wall 80 yd, back wall 20 yd.
+        Arena const hall(ArenaRegion::Polygon({ { 0.f, 0.f }, { 100.f, 0.f }, { 100.f, 20.f }, { 0.f, 20.f } }, -5.f,
+            5.f));
+        WallChord const east = WallChordFrom({ 20.f, 10.f }, 0.f, 0.f, std::nullopt, std::nullopt, &hall, 120.f);
+        WallSegment full = SegmentOnChord(east, 6.f, 39.f);
+        CHECK(full.valid && Near(full.lo, 6.f) && Near(full.hi, 45.f) && Near(full.Length(), 39.f));
+        CHECK(Near(full.A().x, 26.f) && Near(full.B().x, 65.f) && Near(full.Mid().x, 45.5f));
+        CHECK(Near(full.minT, -20.f) && Near(full.maxT, 80.f) && !full.LoAtWall() && !full.HiAtWall());
+        // toward the near wall (north, 10 yd): 6 yd to 10 yd, 4 yd long
+        WallChord const north = WallChordFrom({ 20.f, 10.f }, 0.f, kPi / 2.f, std::nullopt, std::nullopt, &hall, 120.f);
+        WallSegment shortOne = SegmentOnChord(north, 6.f, 39.f);
+        CHECK(shortOne.valid && Near(shortOne.Length(), 4.f) && shortOne.HiAtWall());
+        CHECK(!SegmentOnChord(north, 6.f, 39.f, 10.f).valid);       // minLengthYd 10: refused
+        // a mesh hit at 5 yd (nearer than the 6 yd start): no hedge
+        WallChord const blocked = WallChordFrom({ 20.f, 10.f }, 0.f, 0.f, 5.f, std::nullopt, &hall, 120.f);
+        CHECK(!SegmentOnChord(blocked, 6.f, 39.f).valid);
+        // cut at another hedge (others), less the gap
+        WallChord const across = WallChordFrom({ 40.f, 2.f }, 0.f, kPi / 2.f, std::nullopt, std::nullopt, &hall,
+            120.f);
+        WallSegment const crossing = SegmentOnChord(across, 0.f, 39.f);   // x = 40, y 2..20
+        WallSegment cut = SegmentOnChord(east, 6.f, 39.f, 0.f, { crossing }, 1.f);
+        CHECK(cut.valid && Near(cut.hi, 19.f));                          // the crossing at t 20, less 1 yd
+        CHECK(Near(FirstCrossingAlong(full, full.lo, full.hi, { crossing }).value_or(-1.f), 20.f));
+        CHECK(Near(FirstCrossingAlong(full, full.hi, full.lo, { crossing }).value_or(-1.f), 20.f));
+        CHECK(!FirstCrossingAlong(full, 25.f, 45.f, { crossing }));
+    }
+
+    void TestSegmentGrowth()
+    {
+        Arena const hall(ArenaRegion::Polygon({ { 0.f, 0.f }, { 100.f, 0.f }, { 100.f, 20.f }, { 0.f, 20.f } }, -5.f,
+            5.f));
+        WallChord const east = WallChordFrom({ 20.f, 10.f }, 0.f, 0.f, std::nullopt, std::nullopt, &hall, 120.f);
+        WallSegment hedge = SegmentOnChord(east, 6.f, 39.f);
+        // 5 yd per end per step
+        SegmentGrowth g = GrowSegment(hedge, 5.f, {});
+        CHECK(Near(g.loGrewYd, 5.f) && Near(g.hiGrewYd, 5.f) && Near(hedge.lo, 1.f) && Near(hedge.hi, 50.f));
+        CHECK(!g.loBlocked && !g.hiBlocked);
+        // the near end passes the boss's spot (it is a line through him) and stops at the back wall
+        for (int i = 0; i < 10; ++i)
+            g = GrowSegment(hedge, 5.f, {});
+        CHECK(Near(hedge.lo, -20.f) && Near(hedge.hi, 80.f) && g.Stopped() && hedge.LoAtWall() && hedge.HiAtWall());
+        g = GrowSegment(hedge, 5.f, {});
+        CHECK(Near(g.Grew(), 0.f) && g.Stopped());
+
+        // B12, a heroic garden over N cycles: a cross hedge at x 60 stops the east end; cutting it lets it grow on.
+        WallSegment lashA = SegmentOnChord(east, 6.f, 39.f);              // x 26..65
+        WallChord const across = WallChordFrom({ 70.f, 2.f }, 0.f, kPi / 2.f, std::nullopt, std::nullopt, &hall,
+            120.f);
+        WallSegment lashB = SegmentOnChord(across, 0.f, 39.f);            // x = 70, y 2..20
+        std::vector<WallSegment> garden{ lashB };
+        for (int cycle = 0; cycle < 6; ++cycle)
+        {
+            GrowSegment(lashA, 5.f, garden);
+            CHECK(lashA.hi <= 50.f + 0.01f);                             // never past the cross hedge at t 50
+        }
+        CHECK(Near(lashA.hi, 50.f) && Near(lashA.lo, -20.f));
+        g = GrowSegment(lashA, 5.f, garden);
+        CHECK(g.hiBlocked && g.loBlocked && Near(g.Grew(), 0.f));
+        // with a gap the end holds 1 yd short, and stays there
+        WallSegment gapped = SegmentOnChord(east, 6.f, 39.f);
+        for (int cycle = 0; cycle < 4; ++cycle)
+            GrowSegment(gapped, 5.f, garden, 1.f);
+        CHECK(Near(gapped.hi, 49.f));
+        // the cross hedge is cut (its root died): the end grows again, to the wall
+        garden.clear();
+        for (int cycle = 0; cycle < 8; ++cycle)
+            GrowSegment(lashA, 5.f, garden);
+        CHECK(Near(lashA.hi, 80.f) && lashA.HiAtWall());
+        // an invalid segment never grows
+        WallSegment none;
+        g = GrowSegment(none, 5.f, {});
+        CHECK(g.Stopped() && Near(g.Grew(), 0.f));
+    }
+
     void TestEngineSource()
     {
         std::string const cpp = ReadFile(KitDir() / "DungeonKitRoamers.cpp");
@@ -315,6 +398,9 @@ namespace
         CHECK(h.find("Lambdas kept by these helpers capture guids only") != std::string::npos);
         // not included by DungeonKit.h (opt-in for old users)
         CHECK(ReadFile(KitDir() / "DungeonKit.h").find("DungeonKitRoamers.h") == std::string::npos);
+        // KT-MAR (F28): the segment's walls are the wall ray's, long enough for the whole hedge
+        CHECK(cpp.find("ray.maxYd = std::max(ray.maxYd, spec.startYd + spec.lengthYd);") != std::string::npos);
+        CHECK(cpp.find("WallChord const chord = WallRay(ref, origin, bearing, ray);") != std::string::npos);
     }
 }
 
@@ -330,6 +416,8 @@ int main()
     TestWallChord();
     TestBearingsAndPick();
     TestChordsMeet();
+    TestWallSegment();
+    TestSegmentGrowth();
     TestEngineSource();
     return Report("kit_roamers_test");
 }

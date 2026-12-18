@@ -21,10 +21,13 @@
 # GhamooraLogic.h, LadySarevessLogic.h, GelihastLogic.h, LorgusJettLogic.h, KelrisLogic.h, OldSerrakisLogic.h,
 # AkumaiLogic.h and TheVoidLogic.h, RazorfenDownsRework.h, RazorfenDownsKitLogic.h, RazorfenDownsClimbLogic.h, the
 # Razorfen Downs bosses' IdolLogic.h, TutenkashLogic.h, MordreshLogic.h, GluttonLogic.h, RagglesnoutLogic.h,
-# AmnennarLogic.h and TheLongColdLogic.h, the shared kit's pure
+# AmnennarLogic.h and TheLongColdLogic.h, MaraudonRework.h, the Maraudon bosses' NoxxionLogic.h, RazorlashLogic.h,
+# VyletongueLogic.h, MeshlokLogic.h, CelebrasLogic.h, RotgripLogic.h, LandslideLogic.h, GizlockLogic.h,
+# TheradrasLogic.h and MotherOfTheCentaurLogic.h, the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
-# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic,RoamerLogic,WallRayLogic}.h and
+# GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic,RoamerLogic,WallRayLogic,FeastLogic,
+# KillOrderLogic,ChaseLogic}.h and
 # DungeonKitStatic.h, the
 # generated src/Generated/ItemSpellCopies.h): no server build needed.
 # A boss WP adds nothing here: every tests/<boss>_test.cpp is listed below already (one per boss file).
@@ -71,6 +74,7 @@ declare -A aliases=(
   [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
   [razorfen_downs]='^razorfen_downs_|^kit_(roamers|arena_pause|lanes)_test$'
   [maraudon]='^maraudon_'
+  [mara]='^mara_|^kit_(feast|kill_order|chase_ramp)_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
   [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
@@ -405,6 +409,21 @@ tests=(
   razorfen_downs_ragglesnout_test
   razorfen_downs_amnennar_test
   razorfen_downs_the_long_cold_test
+  kit_feast_test
+  kit_kill_order_test
+  kit_chase_ramp_test
+  mara_test
+  mara_shared_test
+  mara_noxxion_test
+  mara_razorlash_test
+  mara_lord_vyletongue_test
+  mara_meshlok_test
+  mara_celebras_test
+  mara_rotgrip_test
+  mara_landslide_test
+  mara_gizlock_test
+  mara_theradras_test
+  mara_mother_of_the_centaur_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----

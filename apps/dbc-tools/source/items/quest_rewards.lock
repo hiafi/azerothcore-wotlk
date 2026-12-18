@@ -1425,23 +1425,26 @@
 17692 23 2 28 0 72 0 -  # Horn Ring -- - / CDH; green; ilvl 23->28; no primary (jewelry/cloak)
 17694 26 2 31 0 25 0 -  # Band of the Fist -- - / Crit; green; ilvl 25->31; no primary (jewelry/cloak)
 17695 26 2 31 24 26 8000 -  # Chestnut Mantle -- Int / Haste; green; ilvl 26->31
-17705 51 3 56 23 40 6000 all  # Thrash Blade -- Agi / Haste+Proc; blue; ilvl 53->56; keeps spell 1; FB no stock primary:
-#   type Agi (one-handed sword, odd entry)
-17743 51 3 56 24 49 6000 2  # Resurgence Rod -- Int / MP5+Haste; blue; ilvl 53->56; MP5 kept; keeps spell 2; FB no stock
-#   primary: type Int (staff)
-17753 51 3 56 23 34 6000 all  # Verdant Keeper's Aim -- Agi / Haste+Mastery; blue; ilvl 53->56; keeps spell 1; FB no
-#   stock primary: type Agi (bow)
+17705 51 4 56 23 40 6000 all  # Thrash Blade -- Agi / Haste+Proc; blue->epic (Maraudon dungeon quests Q: moved to
+#   quest 7066, the open-world capstone); ilvl 56 kept; keeps spell 1 (the extra attack); type Agi (one-handed sword)
+17743 51 4 59 24 38 6000 -  # Resurgence Rod -- Int / Haste+CDH; blue->epic (Maraudon dungeon quests Q: moved to
+#   quest 7066); ilvl 56->59 (designer ruling 4 B, 2026-12-18); MP5 and Spell Power dropped (the walkthrough); type Int
+#   (staff)
+17753 51 4 59 23 34 6000 all  # Verdant Keeper's Aim -- Agi / Haste+Mastery; blue->epic (Maraudon dungeon quests Q:
+#   moved to quest 7066); ilvl 56->59 (designer ruling 4 B, 2026-12-18); keeps spell 1 (its Equip); type Agi (bow)
 17759 60 3 60 0 40 0 all  # Mark of Resolution -- - / Haste+Proc; blue; ilvl 60 kept (target 60); no primary (trinket,
 #   ruling 22); keeps spell 1,2
 17768 47 2 52 0 27 0 -  # Woodseed Hoop -- - / Mastery; green; ilvl 47->52; no primary (jewelry/cloak)
 17770 47 2 52 22 72 8000 all  # Branchclaw Gauntlets -- Str / CDH; green; ilvl 47->52; keeps spell 1
 17772 42 2 47 0 25 0 -  # Zealous Shadowshard Pendant -- - / Crit; green; ilvl 42->47; no primary (jewelry/cloak)
 17773 42 2 47 0 26 0 -  # Prodigious Shadowshard Pendant -- - / Haste; green; ilvl 42->47; no primary (jewelry/cloak)
-17774 48 2 53 0 27 0 all  # Mark of the Chosen -- - / Mastery; green; ilvl 48->53; no primary (trinket, ruling 22);
-#   keeps spell 1
-17775 47 2 52 24 28 8000 -  # Acumen Robes -- Int / Vers; green; ilvl 47->52
+17774 48 3 53 0 36 0 all  # Mark of the Chosen -- - / Mastery+Vers; green->blue (Maraudon dungeon quests Q: its
+#   quest takes all three sections); ilvl 53; no primary (trinket, ruling 22; ruling 24: no tank stat); keeps spell 1
+17775 47 2 52 71 28 8000 -  # Acumen Robes -- Spi / Vers; green; ilvl 47->52; Int -> Spi (Maraudon dungeon quests
+#   Q: the healer's cloth chest)
 17776 47 2 52 23 72 8000 -  # Sprightring Helm -- Agi / CDH; green; ilvl 47->52
-17777 47 2 52 3 73 8000 -  # Relentless Chain -- Int+SP / Proc; green; ilvl 47->52
+17777 47 2 52 24 73 8000 -  # Relentless Chain -- Int / Proc; green; ilvl 47->52; Spell Power dropped (Maraudon
+#   dungeon quests Q)
 17778 47 2 52 23 25 8000 -  # Sagebrush Girdle -- Agi / Crit; green; ilvl 47->52
 17779 47 2 52 22 26 8000 -  # Hulkstone Pauldrons -- Str / Haste; green; ilvl 47->52
 18022 60 3 62 0 33 0 -  # Royal Seal of Alexis -- - / Haste+Mastery; blue; ilvl 62 kept (target 60); no primary

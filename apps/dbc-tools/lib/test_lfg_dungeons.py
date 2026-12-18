@@ -807,6 +807,52 @@ def _rfd_heroic_credits() -> list[dict]:
     return rows
 
 
+# Maraudon (map 349, the Maraudon build WP-H): three stock entries, 26 Orange Crystals (ended by Razorlash, 423), 272
+# Purple Crystals (stock end Lord Vyletongue 424, moved to Celebras the Cursed 425 by `lfg_override(272,
+# last_encounter=425)`) and 273 Pristine Waters (Theradras, 429), each with a stock start row. The heroic entries 338,
+# 339 and 340 complete on the heroic Razorlash (1186), Celebras (1188) and Theradras (1192). The eight heroic copies
+# 1185-1192 are in (OrderIndex, Bit, ID) order after the Rotgrip re-point (`repoint_encounter(428, order_index=3500)`:
+# Noxxion 0, Razorlash 1000, Vyletongue 2000, Celebras 3000, Rotgrip 3500, Landslide 4000, Gizlock 5000, Theradras
+# 7000).
+MARA_ENCOUNTERS = {
+    422: "Noxxion", 423: "Razorlash", 424: "Lord Vyletongue", 425: "Celebras the Cursed", 426: "Landslide",
+    427: "Tinkerer Gizlock", 428: "Rotgrip", 429: "Princess Theradras",
+}
+MARA_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
+    422: (13282, 0), 423: (12258, 26), 424: (12236, 272), 425: (12225, 0), 426: (12203, 0), 427: (13601, 0),
+    428: (13596, 0), 429: (12201, 273),
+}
+MARA_HEROIC = {1185: (422, 0), 1186: (423, 26), 1187: (424, 272), 1188: (425, 0), 1189: (428, 0), 1190: (426, 0),
+               1191: (427, 0), 1192: (429, 273)}
+MARA_HEROIC_ENDS = {1186: 338, 1188: 339, 1192: 340}
+MARA_STARTS = {26: (1019.69, -458.31, -43.43, 0.31), 272: (752.91, -616.53, -33.11, 1.37),
+               273: (495.702, 17.3372, -96.3128, 3.11854)}
+
+
+def _mara_positions() -> dict:
+    names = {26: "Orange Crystals", 272: "Purple Crystals", 273: "Pristine Waters"}
+    return {i: {"dungeonId": i, "name": f"Maraudon - {names[i]}", "position_x": x, "position_y": y,
+                "position_z": z, "orientation": o, "VerifiedBuild": 0} for i, (x, y, z, o) in MARA_STARTS.items()}
+
+
+def _mara_encounters() -> dict:
+    return {e: {"ID": e, "MapID": 349, "Difficulty": 0, "Name_Lang_enUS": n} for e, n in MARA_ENCOUNTERS.items()}
+
+
+def _mara_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": MARA_ENCOUNTERS[e]} for e, (c, lfg) in MARA_CREDITS.items()}
+
+
+def _mara_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in MARA_HEROIC.items():
+        row = _credit(heroic_id, lfg, MARA_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1477,6 +1523,9 @@ class RealSourceTest(unittest.TestCase):
             (336, "heroic", 10),
             # Razorfen Downs: the one heroic entry (337) of its stock entry 20
             (337, "heroic", 20),
+            # Maraudon: entry 272 now ends at Celebras the Cursed, then the three heroic entries (338-340) of the stock
+            # entries 26, 272 and 273
+            (272, "override", None), (338, "heroic", 26), (339, "heroic", 272), (340, "heroic", 273),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1510,18 +1559,20 @@ class RealSourceTest(unittest.TestCase):
                                                                (43, "Wailing Caverns"),
                                                                (47, "Razorfen Kraul"),
                                                                (48, "Blackfathom Deeps"),
-                                                               (129, "Razorfen Downs"))]
+                                                               (129, "Razorfen Downs"),
+                                                               (349, "Maraudon"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
                                       *_ss_heroic_credits(), *_dm_heroic_credits(),
                                       *_wc_heroic_credits(), *_rk_heroic_credits(),
-                                      *_bfd_heroic_credits(), *_rfd_heroic_credits()]
+                                      *_bfd_heroic_credits(), *_rfd_heroic_credits(), *_mara_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
-            positions={**POSITIONS, **_sm_positions(), **_dm_positions(), 14: GN_START_14, 22: UL_START_22,
+            positions={**POSITIONS, **_sm_positions(), **_dm_positions(), **_mara_positions(), 14: GN_START_14,
+                       22: UL_START_22,
                        32: {"dungeonId": 32, "name": "Lower Blackrock Spire", "position_x": 78.5083,
                                          "position_y": -225.044, "position_z": 49.839, "orientation": 5.1,
                                          "VerifiedBuild": 0},
@@ -1542,15 +1593,16 @@ class RealSourceTest(unittest.TestCase):
                         **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in SS_ENCOUNTERS.items()},
                         **_dm_encounters(), **_wc_encounters(), **_rk_encounters(),
-                        **_bfd_encounters(), **_rfd_encounters()},
+                        **_bfd_encounters(), **_rfd_encounters(), **_mara_encounters()},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
                      **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits(),
                      **_dm_normal_credits(), **_wc_normal_credits(), **_rk_normal_credits(),
-                     **_bfd_normal_credits(), **_rfd_normal_credits()},
+                     **_bfd_normal_credits(), **_rfd_normal_credits(), **_mara_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
                           **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
                           **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits(),
-                          **_rk_normal_credits(), **_bfd_normal_credits(), **_rfd_normal_credits()},
+                          **_rk_normal_credits(), **_bfd_normal_credits(), **_rfd_normal_credits(),
+                          **_mara_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1607,6 +1659,10 @@ class RealSourceTest(unittest.TestCase):
             336: ("Blackfathom Deeps", 48, 5, 1, 12),
             # Razorfen Downs: the one heroic entry of the stock entry 20 (the Razorfen Downs build)
             337: ("Razorfen Downs", 129, 5, 1, 12),
+            # Maraudon: the three heroic entries of the stock entries 26, 272 and 273 (the Maraudon build)
+            338: ("Maraudon - Orange Crystals", 349, 5, 1, 12),
+            339: ("Maraudon - Purple Crystals", 349, 5, 1, 12),
+            340: ("Maraudon - Pristine Waters", 349, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1618,8 +1674,9 @@ class RealSourceTest(unittest.TestCase):
         # Uldaman: entry 22 now ends at Ironaya (549), the new 323 at Grimlok (553), the new 324 at Archaedas (554)
         # Dire Maul: entry 36 now ends at Immol'thar (349), the Prince (361) gives the link up
         # Wailing Caverns: entry 1 now ends at Cobrahn (586), the new 332 at Verdan (591), Mutanus (592) gives 1 up
+        # Maraudon: entry 272 now ends at Celebras the Cursed (425), Lord Vyletongue (424) gives the link up
         self.assertEqual(_links(dsl), {227: 0, 230: 30, 235: 308, 237: 309, 349: 36, 361: 0, 380: 14, 382: 320,
-                                       549: 22, 553: 323, 554: 324, 586: 1, 591: 332, 592: 0})
+                                       424: 0, 425: 272, 549: 22, 553: 323, 554: 324, 586: 1, 591: 332, 592: 0})
         # Scarlet Monastery: each heroic section completes on the heroic copy of its stock last boss (Thalnos 1084 ends
         # 314, Doan 1088 ends 315, Herod 1091 ends 316, Whitemane 1094 ends 317); the four normal rows are untouched
         self.assertEqual(_sm_heroic_links(dsl), {1084: 314, 1088: 315, 1091: 316, 1094: 317})
@@ -1671,6 +1728,18 @@ class RealSourceTest(unittest.TestCase):
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in RFD_HEROIC},
                          {h: RFD_HEROIC_ENDS.get(h, 0) for h in RFD_HEROIC})
         self.assertNotIn(337, {t["dungeonId"] for t in dsl["lfg_dungeon_templates"]})  # entry 20 has no start row
+        # Maraudon: the heroic Razorlash (1186) completes 338, the heroic Celebras (1188) 339 (the Purple end moved from
+        # Lord Vyletongue; his heroic copy 1187 ends nothing) and the heroic Theradras (1192) 340; the other five end
+        # nothing. The three heroic entries copy the three stock starts, and only those (26, 272 and 273 stay as they
+        # are).
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in MARA_HEROIC},
+                         {h: MARA_HEROIC_ENDS.get(h, 0) for h in MARA_HEROIC})
+        mara_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
+                       for t in dsl["lfg_dungeon_templates"]}
+        for heroic_id, normal_id in ((338, 26), (339, 272), (340, 273)):
+            self.assertEqual(mara_starts[heroic_id], MARA_STARTS[normal_id], heroic_id)
+        self.assertTrue({26, 272, 273}.isdisjoint(mara_starts))
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
@@ -1745,8 +1814,9 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # thirty-eight new ids (300-337); the edited stock rows 44 and 12 replace theirs
-        self.assertEqual(len(back), len(base) + 38)
+        # forty-one new ids (300-340); the edited stock rows 44 and 12 replace theirs (272's
+        # `last_encounter` edit writes no LFGDungeons row)
+        self.assertEqual(len(back), len(base) + 41)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 

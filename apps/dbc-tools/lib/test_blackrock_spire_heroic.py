@@ -297,7 +297,8 @@ class ExpansionTest(unittest.TestCase):
             cls.dsl["lfg_group_declarations"] = list(lfg.lfg_group_declarations)
             cls.dsl["lfg_dungeon_declarations"] = [
                 d for d in lfg.lfg_dungeon_declarations
-                if d["kind"] in ("random", "override") or d["normal"] in (32, 44)
+                if (d["kind"] in ("random", "override") or d["normal"] in (32, 44))
+                and not (d["kind"] == "override" and d.get("id") == 272)  # Maraudon's Purple end (WP-H)
             ]
             cls.lfg_out = lfg_dungeons.expand(cls.dsl, lambda: lfg_dungeons.load_inputs(cls.index))
         finally:

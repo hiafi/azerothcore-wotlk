@@ -349,6 +349,22 @@ void AddSC_boss_amnennar_the_coldbringer_rework();  // D6: Amnennar the Coldbrin
 void AddSC_amnennar_hard_mode_rework();             // D6H: The Long Cold (.dbtest rfd longcold)
 void AddSC_go_coldbringers_phylactery_rework();     // D6H: the Coldbringer's Phylactery (.dbtest rfd phylactery)
 void AddSC_dungeon_bosses_rfd_commandscript();
+// Maraudon (map 349): the Maraudon skeleton (WP-S0): the instance (registered under the stock name instance_maraudon,
+// replacing the stock one), the boss stubs every boss WP fills and the `.dbtest mara` shell. The boss WPs (D1 to D9,
+// D9H) and Q add their lines here through the orchestrator.
+void AddSC_instance_maraudon_rework();              // S0: the instance
+void AddSC_boss_noxxion_rework();                   // D1: Noxxion (.dbtest mara noxxion)
+void AddSC_boss_razorlash_rework();                 // D2: Razorlash (.dbtest mara razorlash)
+void AddSC_boss_lord_vyletongue_rework();           // D3: Lord Vyletongue (.dbtest mara vyletongue)
+void AddSC_boss_meshlok_rework();                   // D4: Meshlok the Harvester, the rare (.dbtest mara meshlok)
+void AddSC_boss_celebras_the_cursed_rework();       // D5: Celebras the Cursed (.dbtest mara celebras)
+void AddSC_boss_rotgrip_rework();                   // D6: Rotgrip (.dbtest mara rotgrip)
+void AddSC_boss_landslide_rework();                 // D7: Landslide (.dbtest mara landslide)
+void AddSC_boss_tinkerer_gizlock_rework();          // D8: Tinkerer Gizlock (.dbtest mara gizlock)
+void AddSC_boss_princess_theradras_rework();        // D9: Princess Theradras (TheradrasFight.h's hooks)
+void AddSC_theradras_hard_mode_rework();            // D9H: Mother of the Centaur (.dbtest mara mother)
+void AddSC_npc_zaetar_bound_spirit_rework();        // D9H: Zaetar's Bound Spirit (.dbtest mara bound)
+void AddSC_dungeon_bosses_mara_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -735,6 +751,18 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_amnennar_the_coldbringer_rework();
     AddSC_amnennar_hard_mode_rework();
     AddSC_go_coldbringers_phylactery_rework();
+    AddSC_instance_maraudon_rework();
+    AddSC_boss_noxxion_rework();
+    AddSC_boss_razorlash_rework();
+    AddSC_boss_lord_vyletongue_rework();
+    AddSC_boss_meshlok_rework();
+    AddSC_boss_celebras_the_cursed_rework();
+    AddSC_boss_rotgrip_rework();
+    AddSC_boss_landslide_rework();
+    AddSC_boss_tinkerer_gizlock_rework();
+    AddSC_boss_princess_theradras_rework();
+    AddSC_theradras_hard_mode_rework();
+    AddSC_npc_zaetar_bound_spirit_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -771,7 +799,7 @@ void Addmod_dungeon_bossesScripts()
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
     // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` /
-    // `.dbtest kraul` / `.dbtest bfd` / `.dbtest rfd` tables from their AddSC_ functions
+    // `.dbtest kraul` / `.dbtest bfd` / `.dbtest rfd` / `.dbtest mara` tables from their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -790,4 +818,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_kraul_commandscript();
     AddSC_dungeon_bosses_bfd_commandscript();
     AddSC_dungeon_bosses_rfd_commandscript();
+    AddSC_dungeon_bosses_mara_commandscript();
 }

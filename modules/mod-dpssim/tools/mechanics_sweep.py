@@ -731,6 +731,38 @@ DRILL_BARS: dict[str, dict] = {
                   1154: 1, 1155: 1},
         "cycle_ms": 60000, "default_cycles": 8,
     },
+    "maraudon-shapes": {
+        # Maraudon G1 (HANDOFF §3.9 rows 1-9; tags in mod-boss-mechanics src/MechanicDrill.h kMaraTag*, 1200-1399, 20
+        # a boss; row 10, Mother of the Centaur 1380-1399, is the GM drill `maraudon-mother`: no bar, bots never fight
+        # the hard mode): nine 60 s cycles (`--programs maraudon-shapes:9 --duration 540`), one row a cycle, on flat
+        # ground (the sweep cannot stand on map 349: one instance a member), normal shapes first and the heroic ones
+        # from 30 s at the heroic numbers (sign-off at 60). One tag per mechanic on both difficulties. Cycle 0
+        # Noxxion: 1200 Shed, 1201 Rupture, Zone/1202 a puddle (ticks: 2; the Spawn crawls 1203 and the re-formed
+        # 1204: group); cycle 1 Razorlash: 1220 Lash, Zone/1221 a hedge (ticks: 2), 1222 Reap (the Hedgeroot 1223:
+        # group); cycle 2 Vyletongue: Zone/1240 a cloud (ticks: 2), 1242 an image's pop, 1243 Ambush, Zone/1244 the
+        # Backstab ring (ticks: 2; Soak/1241 a Barrage shelter short of its fill and the images 1245: group); cycle 3
+        # Meshlok: 1260 Sow, Stack/1262 Bumper Crop, 1264 War Stomp (the pods 1263: group); cycle 4 Celebras
+        # (Cast/1281 Twisted Tranquility, Cast/1282 the heroic pair and the treants 1283: group); cycle 5 Rotgrip:
+        # Zone/1300 a slick (ticks: 2), 1301 Snap (the Rotjaws 1302: group); cycle 6 Landslide: 1320 the lanes, 1321
+        # the heroic second axis and cells, 1323 Trample, 1324 in place (the Shardlings 1322: group); cycle 7
+        # Gizlock: 1340 Bomb, 1341 a mine, 1342 the heroic field (one ZoneSet), 1343 the Dragon Gun (Spotted), 1345 a
+        # digging mine; cycle 8 Theradras: 1360 Boulder, Zone/1363 Dust Field (ticks: 2), 1364 Gaze, 1365 a Dust
+        # Devil, 1367 the crust's burst. Reported: 1261 the tank's seed, 1280 the Keeper's circle, 1344 the Gun's
+        # floor, 1361 the Boulder's judge, 1362 the bond feet, 1366 the crusted ally (all pct=0 or judges). Every tag
+        # is G1's proposal until the boss WPs register the same numbers (LESSONS rule 29). To be set on the first
+        # sweep.
+        "gated": {1200: 1, 1201: 1, 1202: 2, 1220: 1, 1221: 2, 1222: 1, 1240: 2, 1242: 1, 1243: 1, 1244: 2,
+                  1260: 1, 1262: 1, 1264: 1, 1300: 2, 1301: 1, 1320: 1, 1321: 1, 1323: 1, 1324: 1, 1340: 1, 1341: 1,
+                  1342: 1, 1343: 1, 1345: 1, 1360: 1, 1363: 2, 1364: 1, 1365: 1, 1367: 1},
+        "reported": {1261, 1280, 1344, 1361, 1362, 1366},
+        "cross_specs": 3,
+        "references": {1200: 1, 1201: 1, 1202: 2, 1220: 1, 1221: 2, 1222: 1, 1240: 2, 1242: 1, 1243: 1, 1244: 2,
+                       1260: 1, 1262: 1, 1264: 1, 1300: 2, 1301: 1, 1320: 1, 1321: 1, 1323: 1, 1324: 1, 1340: 1,
+                       1341: 1, 1342: 1, 1343: 1, 1345: 1, 1360: 1, 1363: 2, 1364: 1, 1365: 1, 1367: 1},
+        "group": {1203: 1, 1204: 1, 1223: 1, 1241: 1, 1245: 1, 1263: 1, 1281: 1, 1282: 1, 1283: 1, 1302: 1,
+                  1322: 1},
+        "cycle_ms": 60000, "default_cycles": 9,
+    },
     "blackfathom-deeps-static": {
         # Blackfathom Deeps G1, §3.9 row 7 (Lorgus Jett's Static hold, BM-B1 F47): a descriptor program drill: one
         # aiming Drill Add (the totem) and `blackfathom-deeps-static-marks` (two DPS at 2 Marked, the tank and the

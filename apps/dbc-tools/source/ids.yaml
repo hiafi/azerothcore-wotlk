@@ -1435,3 +1435,34 @@ reservations:
   maraudon_items:
     spell: {start: 218940, end: 218999}
     creature: {start: 301380, end: 301384}
+  # Maraudon build (WP-0, 2026-12-17; .agents/plans/maraudon-build/maraudon-build.HANDOFF.md s3.3), scope
+  # [maraudon_items, maraudon]. Past the Razorfen Downs build (221600-222199 / 301970-302019 / 301590-301599 /
+  # 94140-94169) and the Hero focus auras (222200-222209). Spells in per-WP slices: Noxxion 222300-222369, Razorlash
+  # 222370-222439, Vyletongue 222440-222509, Meshlok 222510-222549, Celebras 222550-222619, Rotgrip 222620-222689,
+  # Landslide 222690-222759, Gizlock 222760-222829, Theradras 222830-222909, the hard mode (D9H) 222910-223009, shared
+  # (S0, KT) 223010-223049, instance and quests (Q, the ghosts, the Amulet of Spirits) 223050-223079, spare
+  # 223080-223099. Creatures: S0 302020-302029, Noxxion 302030-302037, Razorlash 302038-302045, Vyletongue
+  # 302046-302053, Meshlok 302054-302059, Celebras 302060-302069, Rotgrip 302070-302075, Landslide 302076-302083,
+  # Gizlock 302084-302091, Theradras 302092-302099, D9H 302100-302111 (five fight Khans, the Standard, Zaetar freed,
+  # the Bound Spirit, three ghosts), Q 302112-302117, spare 302118-302119. GOs: the Remains 301600 (stock GODI 3171),
+  # the rest spare. SpellVisual, Kit and EffectName 94170-94209 (VR's 21 rows 94170-94190, the three cast kits
+  # 94191-94193, spare 94194-94209).
+  # Displays 90420-90423 (CDI and CMD with `creature_model_info`: pillar 90420, stump 90421, mine mound 90422, War
+  # Standard 90423; 90424-90429 spare; 90430-90439 stay free for Sunken Temple; 90500-90699 is the markers' old slice
+  # and stays out). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1979 (Meshlok, -231 +
+  # STUN) and 1980 (Theradras, -326 minus ROOT), MapDifficulty 1018, dungeon_access 140, DungeonEncounter 1185-1192
+  # (heroic copies: Noxxion 1185, Razorlash 1186, Vyletongue 1187, Celebras 1188, Rotgrip 1189, Landslide 1190,
+  # Gizlock 1191, Theradras 1192 (WP-H); 1193-1199 stay free for Sunken Temple), LFGDungeons 338-340 (heroic Orange,
+  # Purple, Pristine), quest 90125+ (Q), gossip_menu 5300068+ and npc_text 900192+ (D9H holds 5300068-5300069 and
+  # 900192-900193, Q starts at 5300070 / 900194; RFD holds 900190-900191), `creature_heroic` locks from 310877 (H
+  # predicts), drill tags 1200-1399 (20 per boss in HANDOFF s3.9 order; RFD's last tag block ends at 1199), the
+  # reference_loot_template pools 1702000 (Theradras normal) and 1702001 (heroic) (L, from the loot_reference `more:`
+  # range; checked free). ModelAttach rows 94182 and 94185 share the 94170-94209 block (a separate table, no clash).
+  # Checked free 2026-12-17, WP-0: see maraudon-build.STAGE-WP0-REPORT.md.
+  maraudon:
+    spell: {start: 222300, end: 223099}
+    creature: {start: 302020, end: 302119}
+    gameobject: {start: 301600, end: 301619}
+    spellvisual: {start: 94170, end: 94209}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90420, end: 90423}
+    creaturemodeldata: {start: 90420, end: 90423}

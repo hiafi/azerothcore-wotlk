@@ -12,6 +12,7 @@
 #include "StringFormat.h"
 #include "Unit.h"
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <utility>
 
@@ -182,6 +183,8 @@ namespace DungeonKit
         // The bar's window ran out without a land or a kick reported: the hot rings go.
         if (!_heat.Live(_nowMs) && HotCount() > 0)
             CoolBlastRings(owner);
+        // KT-MAR (F80): the dig steps after the blasts (a mine that blew this tick never moves).
+        StepDig(owner, diff);
     }
 
     void TwoRingMines::Blast(Creature* owner, uint32 id, bool tripped)
@@ -234,6 +237,7 @@ namespace DungeonKit
     void TwoRingMines::Drop(Creature* owner, uint32 id)
     {
         _book.Remove(id);
+        _dig.Drop(id);
         auto it = std::find_if(_mines.begin(), _mines.end(), [id](Entry const& e) { return e.id == id; });
         if (it == _mines.end())
             return;
@@ -278,6 +282,7 @@ namespace DungeonKit
 
     void TwoRingMines::Clear(Creature* owner)
     {
+        EndDig(owner, "clear");
         for (uint32 const id : _book.Ids())
             Drop(owner, id);
         _book.Clear();
@@ -317,5 +322,179 @@ namespace DungeonKit
             if (e.id == id)
                 return e.hot;
         return {};
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Maraudon KT-MAR (F80): moving mines
+    // ----------------------------------------------------------------------------------------------------------------
+
+    bool TwoRingMines::RegisterShapes(Creature* owner, Entry& e, uint32 armLeftMs)
+    {
+        Milliseconds const arm(std::max<uint32>(armLeftMs, 1));
+        uint32 const id = e.id;
+        BossMechanics::MechanicRef trigger = Mechanic::Mine(owner, e.at, e.spec.triggerYd, arm, e.spec.grace);
+        if (!trigger.IsValid())
+            return false;
+        std::weak_ptr<std::vector<uint32>> queue = _tripped;
+        trigger.ZTolerance(e.spec.zBand).OnResolve([queue, id](BossMechanics::ResolveResult const& r)
+        {
+            if (r.fizzled)
+                return;
+            if (std::shared_ptr<std::vector<uint32>> q = queue.lock())
+                q->push_back(id);
+        });
+        if (e.spec.triggerColor)
+            trigger.Color(*e.spec.triggerColor);
+        if (e.spec.tag)
+            trigger.Tag(e.spec.tag);
+        if (e.spec.configureTrigger)
+            e.spec.configureTrigger(trigger);
+        e.trigger = trigger.Handle();
+
+        bool const decoy = e.spec.blastHotOnDetonate;
+        if (!decoy || e.spec.drawBlast)
+        {
+            BossMechanics::MechanicRef ring = Mechanic::Circle(owner, e.at, e.spec.blastYd, arm);
+            if (ring.IsValid())
+            {
+                if (decoy)
+                    ring.Decoy();
+                ring.Persistent(Milliseconds(kForeverMs), Milliseconds(0)).NoFillTimer().ZTolerance(e.spec.zBand);
+                if (!e.spec.drawBlast)
+                    ring.NoTelegraph();
+                if (e.spec.blastColor)
+                    ring.Color(*e.spec.blastColor);
+                if (uint32 const tag = e.spec.blastTag ? e.spec.blastTag : e.spec.tag)
+                    ring.Tag(tag);
+                if (e.spec.configureBlast && !decoy)
+                    e.spec.configureBlast(ring);
+                e.ring = ring.Handle();
+            }
+        }
+        return true;
+    }
+
+    bool TwoRingMines::Move(Creature* owner, uint32 id, Position const& to)
+    {
+        if (!owner || !owner->IsInWorld() || !_book.Has(id))
+            return false;
+        auto it = std::find_if(_mines.begin(), _mines.end(), [id](Entry const& e) { return e.id == id; });
+        if (it == _mines.end())
+            return false;
+        Entry& e = *it;
+        if (e.trigger)
+            Mechanic::Cancel(owner, e.trigger);
+        if (e.ring)
+            Mechanic::Cancel(owner, e.ring);
+        if (e.hot)
+            Mechanic::Cancel(owner, e.hot);
+        e.trigger = {};
+        e.ring = {};
+        e.hot = {};
+        e.at = to;
+        std::optional<uint32> const armAt = _book.ArmAt(id);
+        uint32 const armLeft = armAt && *armAt > _nowMs ? *armAt - _nowMs : 0;
+        if (!RegisterShapes(owner, e, armLeft))
+        {
+            Say(_spec, "fizzle", Acore::StringFormat("id={} move refused at=({:.1f}, {:.1f})", id,
+                to.GetPositionX(), to.GetPositionY()));
+            Drop(owner, id);
+            return false;
+        }
+        return true;
+    }
+
+    bool TwoRingMines::DigActive() const
+    {
+        return static_cast<bool>(_digGoal);
+    }
+
+    uint32 TwoRingMines::Dig(Creature* owner, Unit* goal, MineDigSpec spec)
+    {
+        if (!owner || !owner->IsInWorld() || !goal || !goal->IsInWorld() || !goal->IsAlive()
+            || goal->GetMap() != owner->GetMap())
+            return 0;
+        if (DigActive())
+            EndDig(owner, "replaced");
+
+        std::vector<MineSpot> spots;
+        spots.reserve(_mines.size());
+        for (Entry const& e : _mines)
+            spots.push_back({ e.id, { e.at.GetPositionX(), e.at.GetPositionY() }, e.at.GetPositionZ(),
+                _book.Armed(e.id, _nowMs) });
+        std::vector<uint32> ids = DiggersWithin(spots, { goal->GetPositionX(), goal->GetPositionY() },
+            goal->GetPositionZ(), spec.withinYd, spec.zBand, spec.armedOnly);
+        uint32 const n = uint32(ids.size());
+        Say(_spec, "dig", Acore::StringFormat("goal={} diggers={} live={} within={:.1f}yd speed={:.1f}",
+            goal->GetName(), n, _mines.size(), spec.withinYd, spec.speed));
+        if (!n)
+            return 0;
+        _digSpec = std::move(spec);
+        _digGoal = goal->GetGUID();
+        _digStepMs = 0;
+        _dig.Begin(std::move(ids), _nowMs, MsOf(_digSpec.duration), _digSpec.speed, _digSpec.stopYd);
+        return n;
+    }
+
+    void TwoRingMines::StopDig(Creature* owner)
+    {
+        EndDig(owner, "stop");
+    }
+
+    void TwoRingMines::EndDig(Creature* owner, char const* why)
+    {
+        if (!DigActive())
+            return;
+        _dig.Stop();
+        _digGoal.Clear();
+        _digStepMs = 0;
+        Say(_spec, "dig-end", why);
+        auto const onEnd = _digSpec.onEnd;     // a copy: the callback may start a new dig
+        if (onEnd && owner)
+            onEnd(owner);
+    }
+
+    void TwoRingMines::StepDig(Creature* owner, uint32 diff)
+    {
+        if (!DigActive())
+            return;
+        if (!_dig.Live(_nowMs))
+        {
+            EndDig(owner, "time");
+            return;
+        }
+        Unit* goal = ObjectAccessor::GetUnit(*owner, _digGoal);
+        if (!goal || !goal->IsInWorld() || !goal->IsAlive() || goal->GetMap() != owner->GetMap())
+        {
+            EndDig(owner, "goal-gone");
+            return;
+        }
+        _digStepMs += diff;
+        if (_digStepMs < MsOf(_digSpec.step))
+            return;
+        uint32 const dt = _digStepMs;
+        _digStepMs = 0;
+        Vec2 const target{ goal->GetPositionX(), goal->GetPositionY() };
+        std::vector<uint32> const ids = _dig.Ids();
+        for (uint32 const id : ids)
+        {
+            std::optional<Position> const at = PositionOf(id);
+            if (!at)
+            {
+                _dig.Drop(id);
+                continue;
+            }
+            Vec2 const from{ at->GetPositionX(), at->GetPositionY() };
+            Vec2 const next = DigStep(from, target, _dig.Speed(), dt, _dig.StopYd());
+            if (Distance(from, next) < 0.05f)
+                continue;
+            float z = at->GetPositionZ();
+            float const h = owner->GetMapHeight(next.x, next.y, z + 3.f);
+            if (h > INVALID_HEIGHT && std::fabs(h - z) <= _spec.zBand)
+                z = h;
+            Position const to(next.x, next.y, z, at->GetOrientation());
+            if (Move(owner, id, to) && _digSpec.onMove)
+                _digSpec.onMove(owner, id, to);
+        }
     }
 }
