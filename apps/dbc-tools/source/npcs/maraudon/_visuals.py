@@ -189,7 +189,7 @@ RG_PUNCTURE = 372                       # a flash
 RG_FATAL_BITE = 250
 RG_THRASH = 1508                        # Sprint_Cast_Base (about a 7 yd ring)
 RG_FRENZY = 870                         # red tint State plus a head glow
-RG_POOL_CDI = 90980                     # Blood Slick (Dire Maul's blood pool; 10 yd quad, scale about radius / 3.3)
+RG_POOL_CDI = 90980                     # Blood Slick (DM pool; 10 yd quad, scale about radius / 4.5)
 
 # ===== LS Landslide (CDI 12293 MountainGiant x1.6: anims 107/108/16, no 32 or 51-54) =====
 

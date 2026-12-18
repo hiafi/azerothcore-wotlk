@@ -140,15 +140,15 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], [90420, 90421, 90422, 90423])
 
     @NEEDS_DBC
-    def test_the_spare_ids_stay_free_and_sunken_temples_block_is_untouched(self):
+    def test_the_spare_ids_stay_free(self):
         minted = {r["ID"] for _f, _t, builder, block in patch._BUILDERS if block is patch.VISUAL_BLOCK
                   for r in builder()}
         self.assertFalse({i for i in minted if i >= 94194})
         for filename, table in (("CreatureModelData.dbc", patch.dbcfmt.CREATUREMODELDATA),
                                 ("CreatureDisplayInfo.dbc", patch.dbcfmt.CREATUREDISPLAYINFO)):
             rows = [r["ID"] for r in patch.dbcfile.read_dbc(patch.DBC_DIR / filename, table)
-                    if 90424 <= r["ID"] <= 90439]
-            self.assertEqual(rows, [], filename)       # 90424-90429 spare, 90430-90439 are Sunken Temple's
+                    if 90424 <= r["ID"] <= 90429]
+            self.assertEqual(rows, [], filename)  # 90424-90429 spare; Sunken Temple's 90430-90439 not pinned
 
     def test_no_game_object_display_or_sound_row_is_minted(self):
         names = {b[0] for b in patch._BUILDERS}

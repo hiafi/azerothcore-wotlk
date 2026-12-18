@@ -96,9 +96,9 @@ class MaraudonIdsTest(unittest.TestCase):
         self.assertFalse(_overlap(build, {"start": 90500, "end": 90699}))
 
     def test_the_gear_hole_test_still_names_the_build(self):
-        # the gear's DISPLAY_CANDIDATE hole (90420-90439) now holds the build's four displays and stays unclaimed by
-        # any other reservation
-        hole = {"start": 90420, "end": 90439}
+        # the gear's DISPLAY_CANDIDATE hole: 90420-90423 are the build's four displays, 90424-90429 its spare; no
+        # other reservation may overlap those (90430-90439 belong to Sunken Temple, which reserves them itself)
+        hole = {"start": 90420, "end": 90429}
         for owner, tables in RESERVATIONS.items():
             for table in ("creaturedisplayinfo", "creaturemodeldata"):
                 if owner != "maraudon" and table in tables:
