@@ -76,6 +76,8 @@ scopes:
     reservations: [razorfen_downs_items, razorfen_downs]
   maraudon:  # gear stage (2026-12-16) + the Maraudon build (WP-0 2026-12-17)
     reservations: [maraudon_items, maraudon]
+  sunken_temple:  # gear stage (2026-12-18); the Sunken Temple build's WP-0 adds its `sunken_temple` reservation
+    reservations: [sunken_temple_items]
 
   # Dungeon sets and tools.
   haunted_set:
@@ -97,6 +99,6 @@ scopes:
   mystic_enchants:  # Classless UI H4: the enchant spells and scroll (world/mystic_enchants.py, same-name reservation)
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
-# copies of `item_spell_copy` sit in `items`, `item_copies` and `item_copies_2`, each owned by the dungeon whose item
-# declared it).
-pools: [items, item_copies, item_copies_2]
+# copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the
+# dungeon whose item declared it).
+pools: [items, item_copies, item_copies_2, item_copies_3]

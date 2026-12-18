@@ -1156,12 +1156,15 @@ class ItemVariantsIdsTest(unittest.TestCase):
 
     def test_item_spell_copy_more_ranges_are_the_item_copies_pools(self):
         # scarlet gear stage: the first range was full, `more:` continues in the `item_copies` pool reservation;
-        # Razorfen Kraul gear stage (2026-12-09): the second was nearly full, a third range is the `item_copies_2` pool
+        # Razorfen Kraul gear stage (2026-12-09): the second was nearly full, a third range is the `item_copies_2` pool;
+        # Sunken Temple gear stage (2026-12-18): the third had 86 ids left, a fourth range is the `item_copies_3` pool
         block = BLOCKS["item_spell_copy"]
-        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}, {"start": 220000, "end": 220399}])
+        self.assertEqual(block["more"], [{"start": 219000, "end": 219399}, {"start": 220000, "end": 220399},
+                                         {"start": 223200, "end": 223599}])
         declared = declared_ids(TOOL_ROOT / "source" / "items").get("spell", [])
         for name, want in (("item_copies", {"start": 219000, "end": 219399}),
-                           ("item_copies_2", {"start": 220000, "end": 220399})):
+                           ("item_copies_2", {"start": 220000, "end": 220399}),
+                           ("item_copies_3", {"start": 223200, "end": 223599})):
             pool = RESERVATIONS[name]["spell"]
             self.assertEqual(pool, want)
             self.assertTrue(BLOCKS["spell"]["start"] <= pool["start"] and pool["end"] <= BLOCKS["spell"]["end"])
@@ -2111,14 +2114,16 @@ class RazorfenKraulGearIdsTest(unittest.TestCase):
             self.assertEqual(build["creature"]["start"], self.BUILD_CREATURE_START)
 
     def test_build_spells_start_past_every_copy_pool(self):
+        # the start sits inside no copy pool, and the gear's new pool `item_copies_2` ends before it (a later pool may
+        # lie past it: the Sunken Temple gear's `item_copies_3`, RFDG-R n7)
         for pool in BLOCKS["item_spell_copy"]["more"]:
             self.assertFalse(pool["start"] <= self.BUILD_SPELL_START <= pool["end"], pool)
-        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], self.BUILD_SPELL_START)
+        self.assertLess(RESERVATIONS["item_copies_2"]["spell"]["end"], self.BUILD_SPELL_START)
 
     def test_the_new_pool_is_a_scope_pool(self):
         # a pool nobody owns: each copy belongs to the dungeon whose item declared it (lib/scope.py `pools`)
         scopes_yaml = (TOOL_ROOT / "source" / "scopes.yaml").read_text()
-        self.assertIn("pools: [items, item_copies, item_copies_2]", scopes_yaml)
+        self.assertRegex(scopes_yaml, r"pools: \[items, item_copies, item_copies_2(, item_copies_\d+)*\]")
 
     def test_minted_blocks_have_room(self):
         # predicted (HANDOFF s5): 216 items, about 6 limit categories, about 25-45 copies; checked against the blocks'
@@ -2239,7 +2244,8 @@ class BlackfathomDeepsGearIdsTest(unittest.TestCase):
     def test_build_spells_start_past_every_copy_pool(self):
         for low, high in [(r["start"], r["end"]) for r in BLOCKS["item_spell_copy"]["more"]]:
             self.assertFalse(low <= self.BUILD_STARTS["spell"] <= high, (low, high))
-        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], self.BUILD_STARTS["spell"])
+        # `item_copies_2` ends before the build (a later pool may lie past it: `item_copies_3`, RFDG-R n7)
+        self.assertLess(RESERVATIONS["item_copies_2"]["spell"]["end"], self.BUILD_STARTS["spell"])
 
     def test_the_scope_owns_the_reservation(self):
         from lib import scope
@@ -2290,7 +2296,8 @@ class BlackfathomDeepsIdsTest(unittest.TestCase):
         block = BLOCKS["item_spell_copy"]
         for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
             self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
-        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], cfg["start"])
+        # `item_copies_2` ends before the build (a later pool may lie past it: `item_copies_3`, RFDG-R n7)
+        self.assertLess(RESERVATIONS["item_copies_2"]["spell"]["end"], cfg["start"])
 
     def test_ladder_follows_the_gear_and_the_earlier_builds(self):
         build = RESERVATIONS["blackfathom_deeps"]
@@ -2455,7 +2462,8 @@ class RazorfenDownsIdsTest(unittest.TestCase):
         block = BLOCKS["item_spell_copy"]
         for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
             self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
-        self.assertLess(BLOCKS["item_spell_copy"]["more"][-1]["end"], cfg["start"])
+        # `item_copies_2` ends before the build (a later pool may lie past it: `item_copies_3`, RFDG-R n7)
+        self.assertLess(RESERVATIONS["item_copies_2"]["spell"]["end"], cfg["start"])
 
     def test_ladder_follows_the_gear_and_the_earlier_builds(self):
         build = RESERVATIONS["razorfen_downs"]
@@ -2601,6 +2609,135 @@ class MaraudonGearIdsTest(unittest.TestCase):
         pool = [r for r in BLOCKS["item_spell_copy"]["more"] if r["start"] <= 220210 <= r["end"]]
         self.assertEqual(len(pool), 1)
         self.assertGreaterEqual(pool[0]["end"] - 220210, 150)
+
+
+class SunkenTempleGearIdsTest(unittest.TestCase):
+    """Sunken Temple gear stage WP-0 (2026-12-18): the `sunken_temple_items` reservation and the `item_copies_3` pool,
+    pinned exactly (sunken-temple-gear.HANDOFF.md s5). The pocket below the 219000 pool is full (the Maraudon gear), so
+    the effects take a new pocket past the Maraudon build and the copies a fourth `item_spell_copy` range right after
+    it. The gear is its own PR, merged before the build branches; the build reserves `sunken_temple` after it, past the
+    new pool (planned here as constants), and pins it in its own class. Reads ids.yaml and scopes.yaml only (no lock, no
+    live row), so it passes before and after the write run (RB-109)."""
+
+    MARA_GEAR = {"spell": (218940, 218999), "creature": (301380, 301384)}
+    MARA_BUILD = {"spell": (222300, 223099), "creature": (302020, 302119), "gameobject": (301600, 301619),
+                  "spellvisual": (94170, 94209)}
+    POOL = (223200, 223599)
+    # the build's planned blocks (HANDOFF s5, not reserved here): spells past the new pool, the rest after the Maraudon
+    # build
+    BUILD_PLAN = {"spell": (223600, 224599), "creature": (302120, 302239), "gameobject": (301620, 301649),
+                  "spellvisual": (94210, 94259)}
+    # the creature displays the Maraudon build left for Sunken Temple (QUESTIONS G6 option A); 90420-90429 stay the
+    # Maraudon build's (four used, six spare) and 90500-90699 is the markers' old slice no reservation may take
+    DISPLAY_CANDIDATE = (90430, 90439)
+    MARA_DISPLAY_HOLE = (90420, 90429)
+    MARKERS_OLD_SLICE = (90500, 90699)
+
+    def test_sunken_temple_items_reservation(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["sunken_temple_items"].items()}
+        self.assertEqual(got, {"spell": (223100, 223199), "creature": (301385, 301389)})
+
+    def test_sunken_temple_items_overlaps_no_other_reservation(self):
+        for name in ("sunken_temple_items", "item_copies_3"):
+            for table, cfg in RESERVATIONS[name].items():
+                for owner, tables in RESERVATIONS.items():
+                    if owner != name and table in tables:
+                        self.assertFalse(_overlap(cfg, tables[table]), f"{name} {table} vs {owner}")
+
+    def test_sunken_temple_items_sit_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["sunken_temple_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_gear_spells_clear_every_copy_pool(self):
+        # the gear's hand-declared effect spells may never sit where the write run mints copies
+        cfg = RESERVATIONS["sunken_temple_items"]["spell"]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(cfg, {"start": low, "end": high}), (low, high))
+
+    def test_the_fourth_pool(self):
+        # `item_copies_3` is the last `more:` range, a pool reservation of the same range (a scope pool, owned by no
+        # scope), inside the spell block, right after the gear's effects
+        pool = RESERVATIONS["item_copies_3"]["spell"]
+        self.assertEqual((pool["start"], pool["end"]), self.POOL)
+        self.assertEqual(BLOCKS["item_spell_copy"]["more"][-1], {"start": self.POOL[0], "end": self.POOL[1]})
+        self.assertTrue(BLOCKS["spell"]["start"] <= pool["start"] and pool["end"] <= BLOCKS["spell"]["end"])
+        self.assertEqual(pool["start"], RESERVATIONS["sunken_temple_items"]["spell"]["end"] + 1)
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("item_copies_3", scopes.pools)
+
+    def test_gear_block_follows_maraudon(self):
+        # the id ladder: the Maraudon build's spells (pinned) end where this gear's start; its creatures follow the
+        # Maraudon gear's five and stay below Zul'Gurub's block
+        cfg = RESERVATIONS["sunken_temple_items"]
+        gear = RESERVATIONS["maraudon_items"]
+        for table, (low, high) in self.MARA_GEAR.items():
+            self.assertEqual((gear[table]["start"], gear[table]["end"]), (low, high), table)
+        build = RESERVATIONS["maraudon"]
+        for table, (low, high) in self.MARA_BUILD.items():
+            self.assertEqual((build[table]["start"], build[table]["end"]), (low, high), table)
+        self.assertEqual(cfg["spell"]["start"], self.MARA_BUILD["spell"][1] + 1)
+        self.assertEqual(cfg["creature"]["start"], self.MARA_GEAR["creature"][1] + 1)
+        self.assertLess(cfg["creature"]["end"], RESERVATIONS["zul_gurub"]["creature"]["start"])
+        self.assertLess(cfg["spell"]["end"], self.BUILD_PLAN["spell"][0])
+        self.assertLess(cfg["creature"]["end"], self.BUILD_PLAN["creature"][0])
+
+    def test_build_plan_clears_every_reservation(self):
+        # the build's planned blocks (HANDOFF s5) sit past the Maraudon build and the new pool, inside their blocks, and
+        # overlap no reservation; after the build's WP-0 they equal `sunken_temple`'s starts
+        self.assertGreater(self.BUILD_PLAN["spell"][0], self.POOL[1])
+        for table, (low, high) in self.BUILD_PLAN.items():
+            self.assertGreater(low, self.MARA_BUILD[table][1], table)
+            self.assertTrue(BLOCKS[table]["start"] <= low and high <= BLOCKS[table]["end"], table)
+            for owner, tables in RESERVATIONS.items():
+                if owner != "sunken_temple" and table in tables:
+                    self.assertFalse(_overlap({"start": low, "end": high}, tables[table]), (table, owner))
+        build = RESERVATIONS.get("sunken_temple")
+        if build is not None:  # after the build's WP-0
+            for table, (low, _high) in self.BUILD_PLAN.items():
+                self.assertEqual(build[table]["start"], low, table)
+
+    def test_build_spells_start_past_every_copy_pool(self):
+        # the planned start sits inside no copy pool (a later pool may lie past it: RFDG-R n7)
+        start = self.BUILD_PLAN["spell"][0]
+        block = BLOCKS["item_spell_copy"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(low <= start <= high, (low, high))
+
+    def test_display_candidate_hole_is_free(self):
+        # QUESTIONS G6 A: the ten creature display ids the Maraudon build left; no other owner may take them meanwhile
+        hole = {"start": self.DISPLAY_CANDIDATE[0], "end": self.DISPLAY_CANDIDATE[1]}
+        for table in ("creaturedisplayinfo", "creaturemodeldata"):
+            self.assertTrue(BLOCKS[table]["start"] <= hole["start"] and hole["end"] <= BLOCKS[table]["end"], table)
+            self.assertFalse(_overlap(hole, {"start": self.MARKERS_OLD_SLICE[0], "end": self.MARKERS_OLD_SLICE[1]}))
+            self.assertFalse(_overlap(hole, {"start": self.MARA_DISPLAY_HOLE[0], "end": self.MARA_DISPLAY_HOLE[1]}))
+            for owner, tables in RESERVATIONS.items():
+                if owner != "sunken_temple" and table in tables:
+                    self.assertFalse(_overlap(hole, tables[table]), (table, owner))
+
+    def test_the_scope_owns_the_reservation(self):
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("sunken_temple_items", scopes.defs["sunken_temple"].reservations)
+        for rel in ("items/sunken_temple_effects.py", "items/sunken_temple_hard_mode.py",
+                    "items/sunken_temple_list_a.py", "npcs/sunken_temple/items.py", "world/dungeons/sunken_temple.py"):
+            self.assertEqual(scopes.source_scope(rel), "sunken_temple", rel)
+        # the Stratholme and Stockade prefixes stay their own
+        self.assertEqual(scopes.source_scope("items/stratholme_effects.py"), "stratholme")
+        self.assertEqual(scopes.source_scope("items/stormwind_stockade_effects.py"), "stormwind_stockade")
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s5): 244 items, 15 limit categories, about 80-120 copies; checked against the blocks' ends
+        # and the lock tails at WP-0 (77223, 1232, 220313) as constants, never against a lock or a live row (both move
+        # with the write run, RB-109); the copies against what is left of `item_copies_2` plus the new pool
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 77223, 500)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1232, 50)
+        pools = [r for r in BLOCKS["item_spell_copy"]["more"] if r["end"] > 220313]
+        room = sum(r["end"] - max(r["start"], 220314) + 1 for r in pools)
+        self.assertGreaterEqual(room, 400)
 
 
 if __name__ == "__main__":

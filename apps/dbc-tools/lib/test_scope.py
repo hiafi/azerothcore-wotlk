@@ -82,7 +82,12 @@ class ScopeFileTest(unittest.TestCase):
             "items/maraudon_hard_mode_effects.py": "maraudon",
             "items/maraudon_list_c.py": "maraudon",
             "npcs/maraudon/hard_mode_items.py": "maraudon",
-            "world/dungeons/sunken_temple.py": None,
+            "world/dungeons/sunken_temple.py": "sunken_temple",  # gear stage WP-0, 2026-12-18
+            "items/sunken_temple_hard_mode_effects.py": "sunken_temple",
+            "items/sunken_temple_list_c.py": "sunken_temple",
+            "npcs/sunken_temple/hard_mode_items.py": "sunken_temple",
+            "items/stormwind_stockade_effects.py": "stormwind_stockade",  # the "st" prefixes stay apart
+            "items/stratholme_effects.py": "stratholme",
         }
         for rel, want in cases.items():
             with self.subTest(path=rel):
