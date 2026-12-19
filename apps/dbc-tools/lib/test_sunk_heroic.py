@@ -486,7 +486,7 @@ class DeclarationTest(unittest.TestCase):
         side = (sql_dir / "rev_heroic_clones_sunken_temple.sql").read_text(encoding="utf-8")
         for needle in ("(302225, 3, 30, 0)", "(302225, 6, 70, 0)", "(302226, 3, 30, 0)", "(302226, 6, 70, 0)",
                        "(302225, 0, 0, 0, 1, 0, 0, '')", "(302226, 1, 3361, 0, 0, 0)",
-                       "11, 16186,", "11, 11642,", "11, 9613,"):
+                       "11, 16186,", "11, 11642,", "11, 9613,", "(302225, 0, 6181, 0)", "(302226, 0, 6181, 0)"):
             self.assertIn(needle, side, needle)
         self.assertNotIn("5263", side.split("\nDELETE", 1)[1])  # nothing of the stock rows changes
         self.assertNotIn("5269", side.split("\nDELETE", 1)[1])

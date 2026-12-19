@@ -161,8 +161,8 @@ namespace AtalalarionRework
         virtual void OnSpellFailed(AtalalarionFight& /*fight*/, SpellInfo const* /*spell*/) { }
         virtual void OnDamageTaken(AtalalarionFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/) { }
         // One landed melee swing of his on `victim` (DamageDealt with DIRECT_DAMAGE: a hit, crit, glance or crush,
-        // absorbed or not; a miss, dodge or parry never comes here). The taken Rending stacks its bleed per swing
-        // (R-1 GC M1, ruling #6 A).
+        // absorbed or not; a miss, dodge or parry never comes here; his victim only, never a split aura's share,
+        // RF-1A MN-1). The taken Rending stacks its bleed per swing (R-1 GC M1, ruling #6 A).
         virtual void OnMeleeHit(AtalalarionFight& /*fight*/, Unit* /*victim*/) { }
         // A unit summoned through Summon died (a pit Defender, a ward).
         virtual void OnSummonDied(AtalalarionFight& /*fight*/, Creature* /*summon*/, Unit* /*killer*/) { }

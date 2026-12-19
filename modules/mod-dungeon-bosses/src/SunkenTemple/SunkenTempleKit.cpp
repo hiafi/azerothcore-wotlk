@@ -375,8 +375,13 @@ namespace SunkenTempleKit
                 DescribePower(d, power, kit, entry);
             };
             Mechanic::EditDescriptor(owner, describe);
-            if (Creature* mirror = _mirror ? ObjectAccessor::GetCreature(*owner, _mirror) : nullptr)
-                Mechanic::EditDescriptor(mirror, describe);     // the descriptor owner the bots read there
+            // The descriptor owner the bots read there, alive only (RF-1A MJ-1): a dead mirror's encounter is ended,
+            // and an edit would make a new one on the corpse.
+            Creature* mirror = _mirror ? ObjectAccessor::GetCreature(*owner, _mirror) : nullptr;
+            if (mirror && mirror->IsAlive())
+                Mechanic::EditDescriptor(mirror, describe);
+            else
+                _mirror.Clear();
         }
         Log("power-taken", Acore::StringFormat("power={} first={}ms every={}ms held={}", PowerName(power), c.firstMs,
             c.everyMs, uint32(_held)));
@@ -550,7 +555,7 @@ namespace SunkenTempleKit
     void DefenderPowers::MirrorDescriptorTo(Creature* owner, Creature* mirror)
     {
         _mirror.Clear();
-        if (!_armed || !owner || !mirror || mirror == owner)
+        if (!_armed || !owner || !mirror || mirror == owner || !mirror->IsAlive())
             return;
         _mirror = mirror->GetGUID();
         uint32 const entry = owner->GetEntry();

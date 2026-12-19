@@ -3,9 +3,10 @@
 -- dbc-tools does not declare. The templates, models and creature spells are dbc-tools rows
 -- (source/npcs/sunken_temple/heroic_clones.py); rev_skeleton_sunken_temple.sql points the four kept lair spawns at
 -- them. Each row copies the stock one (SELECT 2026-12-19): the resistances (nature 30, shadow 70), the Mummified's
--- template addon (bytes2 1), the Priest's equipment 1 (item 3361) and both entry SmartAI scripts (the Mummified's
--- Fevered Plague; the Priest's heal and Shadow Bolt, which his spawn 39745's own guid rows 0 and 1 override). Nothing
--- of 5263 or 5269 changes (map 0 keeps them). 302225-302226 are free (no live row, no other file names them).
+-- template addon (bytes2 1), the Priest's equipment 1 (item 3361), both entry SmartAI scripts (the Mummified's
+-- Fevered Plague; the Priest's heal and Shadow Bolt, which his spawn 39745's own guid rows 0 and 1 override) and both
+-- creature_questitem rows (item 6181, the client's quest-item loot hint; RF-1A NT-2). Nothing of 5263 or 5269 changes
+-- (map 0 keeps them). 302225-302226 are free (no live row, no other file names them).
 DELETE FROM `creature_template_resistance` WHERE `CreatureID` IN (302225, 302226);
 INSERT INTO `creature_template_resistance` (`CreatureID`, `School`, `Resistance`, `VerifiedBuild`) VALUES
 (302225, 3, 30, 0),
@@ -34,3 +35,8 @@ INSERT INTO `smart_scripts` (`entryorguid`, `source_type`, `id`, `link`, `event_
     'Atal\'ai Priest - Friendly Missing Health - Cast Heal'),
 (302226, 0, 1, 0, 0, 0, 100, 0, 0, 3000, 3000, 5000, 0, 0, 11, 9613, 64, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
     'Atal\'ai Priest - In Combat - Cast Shadow Bolt');
+
+DELETE FROM `creature_questitem` WHERE `CreatureEntry` IN (302225, 302226);
+INSERT INTO `creature_questitem` (`CreatureEntry`, `Idx`, `ItemId`, `VerifiedBuild`) VALUES
+(302225, 0, 6181, 0),
+(302226, 0, 6181, 0);

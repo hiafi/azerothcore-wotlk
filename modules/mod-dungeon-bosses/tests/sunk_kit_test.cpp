@@ -218,6 +218,16 @@ namespace
         CHECK(cpp.find("_bounds", arm) > take);
         CHECK(cpp.find("_mirror.Clear();", arm) < take);
         CHECK(cpp.find("Mechanic::EditDescriptor(mirror, describe);", take) != std::string::npos);
+        // RF-1A MJ-1: Take edits a live mirror only and forgets a dead one (never a new encounter on a corpse);
+        // MirrorDescriptorTo never takes a dead unit.
+        {
+            std::size_t const live = cpp.find("if (mirror && mirror->IsAlive())", take);
+            std::size_t const edit = cpp.find("Mechanic::EditDescriptor(mirror, describe);", take);
+            CHECK(live != std::string::npos && live < edit);
+            CHECK(cpp.find("_mirror.Clear();", edit) < cpp.find("Log(\"power-taken\"", take));
+            std::size_t const to = cpp.find("void DefenderPowers::MirrorDescriptorTo(");
+            CHECK(cpp.find("mirror == owner || !mirror->IsAlive())", to) != std::string::npos);
+        }
         CHECK(Count(h, "void MirrorDescriptorTo(Creature* owner, Creature* mirror);") == 1);
         std::size_t const stop = cpp.find("void DefenderPowers::Stop(Creature* owner, char const* why)");
         CHECK(cpp.find("_mirror.Clear();", stop) != std::string::npos);

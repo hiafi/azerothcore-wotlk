@@ -394,10 +394,12 @@ namespace Weaver
         return best;
     }
 
-    // The center line's point at arc length `arc` (clamped to its ends).
+    // The center line's point at arc length `arc`; past either end it runs on along the end segment (RF-1A NT-3: the
+    // Weaver's circle reaches past the line's east end, and a clamp there aimed a throw "away" back toward her). The
+    // throw's own collision check and ThrowFrom's floor keep the landing on the floor.
     inline Vec2 HallPointAt(float arc)
     {
-        float left = std::max(arc, 0.f);
+        float left = arc;
         for (std::size_t i = 0; i + 1 < kHallCenter.size(); ++i)
         {
             Vec2 const a = kHallCenter[i];
@@ -405,7 +407,7 @@ namespace Weaver
             float const len = DungeonKit::Distance(a, b);
             if (left <= len || i + 2 == kHallCenter.size())
             {
-                float const t = len > 0.f ? std::min(left / len, 1.f) : 0.f;
+                float const t = len > 0.f ? left / len : 0.f;
                 return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t };
             }
             left -= len;

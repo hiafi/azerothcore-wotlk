@@ -236,12 +236,15 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
 
     // Rule 148 on his melee: normal Unbound, heroic Fury and Unbound (the registry's and the script's hits take the
     // same factor at their own registration; IGNORE_CASTER_MODIFIERS keeps them out of here).
-    // A landed swing also goes to the package first (the taken Rending's bleed per swing, R-1 GC M1).
+    // A landed swing also goes to the package first (the taken Rending's bleed per swing, R-1 GC M1): his own swing
+    // on his victim only (RF-1A MN-1). A split aura (Hand of Sacrifice, Divine Sacrifice) deals its share of any hit,
+    // spells and bleed ticks too, as DIRECT_DAMAGE to its caster, so the latch (set around DoMeleeAttackIfReady) and
+    // the victim check keep those out.
     void DamageDealt(Unit* victim, uint32& damage, DamageEffectType type, SpellSchoolMask /*mask*/) override
     {
         if (!_fighting || type != DIRECT_DAMAGE)
             return;
-        if (_package && victim)
+        if (_package && victim && _swinging && victim == me->GetVictim())
             _package->OnMeleeHit(*this, victim);
         if (!damage)
             return;
@@ -278,7 +281,9 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
 
         if (_bars.Busy(me) || Stunned() || PackageBusy())
             return;     // a bar, the bind's stun, or the package's bar: no melee
+        _swinging = true;   // DamageDealt: this swing's own hit (RF-1A MN-1)
         DoMeleeAttackIfReady();
+        _swinging = false;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -1100,6 +1105,7 @@ private:
     bool _heroic = false;
     bool _hardMode = false;
     bool _fighting = false;
+    bool _swinging = false;                         // inside DoMeleeAttackIfReady (his own swing, RF-1A MN-1)
     bool _summonZone = true;                        // Summon's zoneInCombat while SummonCreature runs
     std::optional<bool> _armedSeen;                 // DATA_ATAL_HM_ARMED at the last look (empty: not looked yet)
 };

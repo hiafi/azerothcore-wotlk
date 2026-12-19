@@ -536,7 +536,10 @@ public:
         _c.maxLivedS = std::max(_c.maxLivedS, uint32(lived / 1000));
 
         // He takes the power at its place in his 20 s cycle (Shield Wall and the Rending have no clock), and its
-        // feather.
+        // feather. The dead pit Defender stops being the descriptor mirror first (RF-1A MJ-1: his JustDied ended his
+        // encounter; an edit now would make a new one on the corpse).
+        if (boss && _taken.Mirror() == summon->GetGUID())
+            _taken.MirrorDescriptorTo(boss, nullptr);
         std::optional<uint32> const first = TakenFirstMs(*power, fight.CycleMs());
         bool const took = boss && _taken.Take(boss, *power, first);
         if (took)
@@ -580,7 +583,8 @@ public:
 
     // The taken Rending (S:1677, R-1 GC M1, ruling #6 A): every landed swing of his stacks the bleed on its victim
     // (the kit's RendingStrike with no Strike spell; uncapped on heroic, the aura's 255 at most); a bind clears it
-    // (OnChain). A log line at the first stack and every fifth (RB-121).
+    // (OnChain). A log line at the first stack and every fifth, at the cap once (RB-121, RF-1A NT-1). D7 calls it
+    // for his own swing on his victim only (RF-1A MN-1: never a split share of it).
     void OnMeleeHit(AtalalarionFight& fight, Unit* victim) override
     {
         if (_inert || !victim || !_taken.Holds(DefenderPower::RendingStrikes))
@@ -590,9 +594,12 @@ public:
             return;
         ++_c.rendSwings;
         _c.rendMax = std::max(_c.rendMax, stacks);
-        if (RendLogged(stacks))
-            fight.Log("hm-rend", Acore::StringFormat("victim={} stacks={} swings={} max={} tag={}", victim->GetName(),
-                stacks, _c.rendSwings, _c.rendMax, uint32(Defenders::TAG_REND)));
+        uint32 const cap = SunkenTempleKit::RendingStacksAfter(255u, _taken.Kit().rending.maxStacks);
+        if (!RendLogged(stacks, _c.rendLogged, cap))
+            return;
+        _c.rendLogged = stacks;
+        fight.Log("hm-rend", Acore::StringFormat("victim={} stacks={} swings={} max={} tag={}", victim->GetName(),
+            stacks, _c.rendSwings, _c.rendMax, uint32(Defenders::TAG_REND)));
     }
 
     // ---- `.dbtest sunk atalhm` -------------------------------------------------------------------------------------

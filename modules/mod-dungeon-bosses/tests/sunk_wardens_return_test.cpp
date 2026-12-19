@@ -98,6 +98,18 @@ namespace
             CHECK(Has(text, "_extras.Stop(me);") && Has(text, "_extras.OnAddDied(summon);"));
             CHECK(Has(text, "SunkenTempleKit::DefenderExtras::Describe(d, entry,"));
             CHECK(Has(text, "_taken.MirrorDescriptorTo(fight.Boss(), pit);"));
+            // RF-1A MJ-1: the dead pit Defender stops being the mirror before the boss takes his power.
+            {
+                std::size_t const died = text.find("void OnSummonDied(AtalalarionFight& fight, Creature* summon");
+                CHECK(died != std::string::npos);
+                std::size_t const clear = text.find("_taken.MirrorDescriptorTo(boss, nullptr);", died);
+                std::size_t const take = text.find("_taken.Take(boss, *power, first)", died);
+                CHECK(clear != std::string::npos && take != std::string::npos && clear < take);
+                CHECK(text.find("if (boss && _taken.Mirror() == summon->GetGUID())", died) < clear);
+            }
+            // RF-1A NT-1: the hm-rend line keys on the last logged count (once at the cap).
+            CHECK(Has(text, "if (!RendLogged(stacks, _c.rendLogged, cap))"));
+            CHECK(Has(text, "_c.rendLogged = stacks;"));
             CHECK(Has(text, "_powers.SetBounds(_bounds);") && Has(text, "_taken.SetBounds(FloorBounds(kSlot));"));
             for (char const* gone : { "void Cleave(", "void Totem(", "void UpdateTotems(", "bool ShieldSlam(",
                      "void SummonGuardians(", "void StartBolt(", "void StartWave(", "void Renew(", "kBoltBar",
@@ -156,6 +168,18 @@ namespace
             std::size_t const hook = text.find("_package->OnMeleeHit(*this, victim);", dealt);
             std::size_t const zero = text.find("if (!damage)", dealt);
             CHECK(hook != std::string::npos && zero != std::string::npos && hook < zero);
+            // RF-1A MN-1: only his own swing on his victim stacks the Rending (a split aura's DIRECT_DAMAGE share to
+            // its caster, from a swing, a spell or a bleed tick, never does): the latch around DoMeleeAttackIfReady.
+            CHECK(Has(text, "if (_package && victim && _swinging && victim == me->GetVictim())"));
+            {
+                std::size_t const update = text.find("    void UpdateAI(uint32 diff) override");
+                CHECK(update != std::string::npos);
+                std::size_t const on = text.find("_swinging = true;", update);
+                std::size_t const swing = text.find("DoMeleeAttackIfReady();", update);
+                std::size_t const off = text.find("_swinging = false;", update);
+                CHECK(on != std::string::npos && swing != std::string::npos && off != std::string::npos);
+                CHECK(on < swing && swing < off);
+            }
         }
     }
 
@@ -334,7 +358,27 @@ namespace
         for (std::uint32_t i = 0; i < 300; ++i)
             stacks = SunkenTempleKit::RendingStacksAfter(stacks, taken.rending.maxStacks);
         CHECK(stacks == 255);                                               // the aura's byte: the only ceiling
-        CHECK(RendLogged(1) && RendLogged(5) && RendLogged(10) && !RendLogged(2) && !RendLogged(11) && !RendLogged(0));
+        std::uint32_t const cap = SunkenTempleKit::RendingStacksAfter(255u, taken.rending.maxStacks);
+        CHECK(cap == 255);
+        CHECK(RendLogged(1, 0, cap) && RendLogged(5, 1, cap) && RendLogged(10, 5, cap) && !RendLogged(2, 1, cap)
+            && !RendLogged(11, 10, cap) && !RendLogged(0, 0, cap));
+        // RF-1A NT-1: a bleed pinned at the cap logs once, not on every swing (255 % 5 == 0).
+        CHECK(RendLogged(255, 250, cap) && !RendLogged(255, 255, cap));
+        {
+            std::uint32_t lines = 0;
+            std::uint32_t last = 0;
+            std::uint32_t at = 0;
+            for (std::uint32_t i = 0; i < 400; ++i)
+            {
+                at = SunkenTempleKit::RendingStacksAfter(at, taken.rending.maxStacks);
+                if (RendLogged(at, last, cap))
+                {
+                    ++lines;
+                    last = at;
+                }
+            }
+            CHECK(at == 255 && lines == 1 + 51);                            // 1, 5, 10 .. 255: the cap once
+        }
     }
 
     // Every value at least heroic (S:1694): the boss above heroic, a pit Defender is 40,000; the HealthModifier the

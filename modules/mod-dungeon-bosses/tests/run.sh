@@ -532,6 +532,17 @@ if [[ -f "$bm_src/MechanicDrill.h" ]]; then
 else
   add_skip kit_dream_test "skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
 fi
+# Sunken Temple RF-1B n1: the drill's claim windows and Gale timing (BM MechanicDrill.h, read as text) against the
+# bosses' constants.
+if [[ -f "$bm_src/MechanicDrill.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    add_job sunk_drill_parity_test "$cxx" "$cxx sunk_drill_parity_test" "sunk_drill_parity_test-$cxx" \
+      "${base_flags[@]}" "-DSUNK_BM_DRILL_H=\"$bm_src/MechanicDrill.h\"" -I "$root/src/Kit" \
+      -I "$root/src/SunkenTemple" -I "$here" "$here/sunk_drill_parity_test.cpp"
+  done
+else
+  add_skip sunk_drill_parity_test "skip sunk_drill_parity_test (no mod-boss-mechanics source: set BM_SRC)"
+fi
 # Razorfen Kraul KT-RFK H1: the kit's patch network against BM's MechanicGeometry.h, when BM's source is on hand.
 if [[ -f "$bm_src/MechanicGeometry.h" ]]; then
   for cxx in "${compilers[@]}"; do

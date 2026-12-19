@@ -289,10 +289,16 @@ namespace WardensReturn
             SunkenTempleKit::kTakenCycleOffsetMs[SunkenTempleKit::PowerIndex(p)], SunkenTempleKit::kTakenCycleMs);
     }
 
-    // The swing's stack count that earns a log line: the first and every kRendLogEvery-th.
-    constexpr bool RendLogged(std::uint32_t stacks)
+    // The swing's stack count that earns a log line: the first and every kRendLogEvery-th below `cap` (the bleed's
+    // ceiling, RendingStacksAfter's); at the cap only when the last logged count was not the cap already, so a pinned
+    // bleed logs once and not every swing (RF-1A NT-1). `lastLogged`: the stack count of the fight's last hm-rend line.
+    constexpr bool RendLogged(std::uint32_t stacks, std::uint32_t lastLogged, std::uint32_t cap)
     {
-        return stacks == 1 || (stacks && stacks % Tune::kRendLogEvery == 0);
+        if (!stacks)
+            return false;
+        if (cap && stacks >= cap)
+            return lastLogged != stacks;
+        return stacks == 1 || stacks % Tune::kRendLogEvery == 0;
     }
 
     // The base (5-player) health he had before the hard mode raised it: max health over the held count's ladder (put
@@ -321,6 +327,7 @@ namespace WardensReturn
         std::uint32_t maxLivedS = 0;        // the longest a pit Defender stood
         std::uint32_t rendSwings = 0;       // the taken Rending: swings that stacked the bleed
         std::uint32_t rendMax = 0;          // the most bleed stacks on one victim
+        std::uint32_t rendLogged = 0;       // the stack count of the last hm-rend line (RendLogged)
     };
 
     inline std::string SummaryLine(Counters const& c)

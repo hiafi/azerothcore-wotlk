@@ -183,7 +183,8 @@ namespace SunkenTempleKit
 
         // The descriptor-owner option (R-1, D7H request): `mirror`'s descriptor (a unit the bots read as its own
         // encounter: a pit Defender) gets every held power's entries now, and each later Take's too (cast entry the
-        // owner's). One mirror at a time (a new call replaces it, its old entries stay); Arm and Stop forget it.
+        // owner's). One mirror at a time (a new call replaces it, its old entries stay); Arm and Stop forget it, and
+        // so does a Take that finds it dead (never an edit on a corpse, RF-1A MJ-1). A null mirror forgets it now.
         // Call after Arm.
         void MirrorDescriptorTo(Creature* owner, Creature* mirror);
         ObjectGuid Mirror() const { return _mirror; }

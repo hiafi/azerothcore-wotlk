@@ -203,6 +203,20 @@ namespace
         Vec2 const southOfHer{ -480.f, 189.5f };
         float const acrossS = PlaceOnHall(southOfHer).bearing - DungeonKit::kPi / 2.f;
         CHECK(std::cos(BuffetThrowBearing(southOfHer, acrossS, 15.f, boss)) < -0.8f);
+        // RF-1A NT-3: past either end of the center line (her circle reaches past the east end) a throw away runs on
+        // along the end segment, never back toward the end point (and her).
+        {
+            std::size_t const n = kHallCenter.size();
+            float const east = DungeonKit::BearingTo(kHallCenter[n - 2], kHallCenter[n - 1]);
+            Vec2 const pastEast = DungeonKit::Advance(kHallCenter[n - 1], east, 4.f);
+            CHECK(std::cos(BuffetThrowBearing(pastEast, east, Tune::kBuffetThrowYd, boss) - east) > 0.9f);
+            float const west = DungeonKit::BearingTo(kHallCenter[1], kHallCenter[0]);
+            Vec2 const pastWest = DungeonKit::Advance(kHallCenter[0], west, 4.f);
+            CHECK(std::cos(BuffetThrowBearing(pastWest, west, Tune::kBuffetThrowYd, boss) - west) > 0.9f);
+            // inside the line the point is unchanged; past an end it extends the end segment
+            CHECK(dist(HallPointAt(0.f), kHallCenter[0]) < 0.01f);
+            CHECK(dist(HallPointAt(-5.f), DungeonKit::Advance(kHallCenter[0], west, 5.f)) < 0.01f);
+        }
     }
 
     // Rule 153: heroic at least normal on every value; the pools' heroic life is the fight, with a ceiling.
