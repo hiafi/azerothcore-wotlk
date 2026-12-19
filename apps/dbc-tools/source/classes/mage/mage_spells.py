@@ -1191,9 +1191,10 @@ trained_by(arcane_brilliance_23028, trainer_id=212, req_level=56, money_cost=380
 # school mask 126 + aura 135 mask 127, BP 29, 2.82 per level, BaseLevel 28, SpellLevel 26, MaxLevel 60): 30 at 26, 63
 # at 40, 92 at 50, 120 at 60 (stock Totem of Wrath's level 60 value). One spell carries both effects, so the rule 4
 # (highest wins) group 1048 holds it whole, the way it holds Arcane Resonance 201779. Icon 2215 (Spell_Arcane_
-# FocusedPower; Arcane Intellect is 125, Arcane Brilliance 1694), cast visual 4370 (Arcane Power's glow; Intellect is
-# 158). Id 205102 from the mage slice (ids.yaml `mage`), SkillLineAbility 30428 (Arcane, 237) so a Classless pick
-# learns it, trainer 212 (priced by the learn-level curve) at level 26.
+# FocusedPower; Arcane Intellect is 125, Arcane Brilliance 1694), cast visual 12071 (Arcane Power's precast/cast kits
+# 223/224 with no StateKit; 4370 carried state kit 3769, a glow left on every buffed player for the whole hour, user
+# 2026-12-18; Intellect is 158). Id 205102 from the mage slice (ids.yaml `mage`), SkillLineAbility 30428 (Arcane, 237)
+# so a Classless pick learns it, trainer 212 (priced by the learn-level curve) at level 26.
 arcane_infusion_205102 = spell(
     id=205102,
     name='Arcane Infusion',
@@ -1231,7 +1232,7 @@ arcane_infusion_205102 = spell(
         'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,
         'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 60, 'NameSubtext_Lang_Mask': 16712190,
         'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101,
-        'SpellClassSet': 3, 'SpellLevel': 26, 'SpellVisualID_1': 4370, 'StartRecoveryCategory': 133,
+        'SpellClassSet': 3, 'SpellLevel': 26, 'SpellVisualID_1': 12071, 'StartRecoveryCategory': 133,
         'StartRecoveryTime': 1500,
     },
 )
