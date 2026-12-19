@@ -442,7 +442,7 @@ namespace
             std::weak_ptr<std::vector<ObjectGuid>> const queue = _cheats;
             ref.Persistent(Ms(Tune::kFightLongMs), Ms(Tune::kOutOfBoundsTickMs)).Damage(Tune::kOutOfBoundsPct)
                 .TankDamage(Tune::kOutOfBoundsPct).Spell(SPELL_OUT_OF_BOUNDS).ZTolerance(Tune::kOutOfBoundsZToleranceYd)
-                .Within(DireMaulGordok::GordokCircleBounds()).Tag(kTagOutOfBounds)
+                .Within(DireMaulGordok::GordokCircleBounds()).Tag(kTagOutOfBounds).NoCross()
                 .OnHit([queue](Unit* hit)
                 {
                     if (!hit || !hit->IsPlayer())

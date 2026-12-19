@@ -363,7 +363,7 @@ private:
         MechanicRef ref = Mechanic::Circle(owner, BossMechanics::Anchor(spot), kVenomSpitRadius, Ms(kVenomSpitWarnMs));
         ref.Persistent(Ms(kVenomSpitLifeMs), Ms(kVenomSpitTickMs)).Damage(kVenomSpitPct(_heroic))
             .TankDamage(kVenomSpitPct(_heroic))
-            .Spell(SPELL_RW_VENOM_SPIT).Tag(TAG_RW_VENOM_SPIT);
+            .Spell(SPELL_RW_VENOM_SPIT).Tag(TAG_RW_VENOM_SPIT).NoCross();
         JudgedPersistent(ref, me, "venom-spit");
         if (ref.IsValid())
             if (Creature* pool = owner->SummonCreature(NPC_BRD_STALKER, spot, TEMPSUMMON_TIMED_DESPAWN,

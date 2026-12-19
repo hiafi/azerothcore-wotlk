@@ -119,6 +119,9 @@ namespace DungeonKit
         std::optional<BossMechanics::Color> color;              // default: the encounter's get-out color
         uint32 tag = 0;
         uint32 slowSpell = SPELL_KIT_STANDING_IN_IT;            // the rider when `slow`
+        // MechanicRef::NoCross: bots never cross the pool, even when it is damage only (no `slow`: then the default
+        // lets a boxed-in bot cross it at a cost; with `slow`, the rider already keeps them out).
+        bool noCross = false;
     };
 
     // The impact half.

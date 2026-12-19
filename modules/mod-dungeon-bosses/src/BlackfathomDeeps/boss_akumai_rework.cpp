@@ -747,7 +747,7 @@ private:
             Hurts(ref, pass, _kit.school, _kit.blastHit);
             if (_numbers.blastWeakened)
                 ref.WeakenedOncePerPlayer();
-            ref.OnHit(StackOnHit(_kit.stack)).Within(_bounds).Tag(TAG_BLAST);
+            ref.OnHit(StackOnHit(_kit.stack)).Within(_bounds).Tag(TAG_BLAST).NoCross();
             FloorMarker(ref, BossMechanics::Color::Red);
             Track(ref.Handle());
             names += Acore::StringFormat("{}{}{}", names.empty() ? "" : ",", target->GetName(),

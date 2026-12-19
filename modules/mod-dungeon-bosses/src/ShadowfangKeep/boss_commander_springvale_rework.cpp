@@ -260,6 +260,7 @@ struct boss_commander_springvale_rework : public BossAI
         linger.spellId = SPELL_SV_CONSECRATION;
         linger.slow = false;
         linger.tag = TAG_CONSECRATION;
+        linger.noCross = true;
         BossMechanics::MechanicHandle const pool = DungeonKit::Linger(me,
             BossMechanics::Shapes::Circle(at, kConsecrationYd), linger);
         _pools.Add(pool.id, NowMs() + linger.duration.count());

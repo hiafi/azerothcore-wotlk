@@ -861,7 +861,7 @@ struct boss_bazil_thredd_rework : public BossAI, public BazilFight
         MechanicRef ref = Mechanic::Zone(me, BossMechanics::Shapes::Circle(c.at, c.radius), Ms(Tune::kChokeTickMs));
         ref.Persistent(Ms(life ? life : Tune::kCloudForeverMs), Ms(Tune::kChokeTickMs)).Damage(pct).TankDamage(pct)
             .School(SPELL_SCHOOL_NATURE).Spell(SPELL_CHOKING_TICK).NoFillTimer().Within(BazilFloorBounds())
-            .Tag(kTagSmoke);
+            .Tag(kTagSmoke).NoCross();
         c.zone = ref.Handle();
         if (TempSummon* stalker = me->SummonCreature(NPC_CLOUD_STALKER, c.at, TEMPSUMMON_MANUAL_DESPAWN))
         {

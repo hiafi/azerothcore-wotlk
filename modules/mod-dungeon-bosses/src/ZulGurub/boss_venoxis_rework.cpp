@@ -667,7 +667,7 @@ protected:
         {
             MechanicRef ref = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kCloudTickMs)));
             ref.Damage(Tune::kCloudPct).TankDamage(Tune::kCloudPct).School(kSchoolNature)
-                .Spell(SPELL_POISON_CLOUD_TICK).Color(BossMechanics::Color::Purple).Tag(TAG_POISON_CLOUD)
+                .Spell(SPELL_POISON_CLOUD_TICK).Color(BossMechanics::Color::Purple).Tag(TAG_POISON_CLOUD).NoCross()
                 .OnResolve([queue, serial](BossMechanics::ResolveResult const& r)
                 {
                     if (std::shared_ptr<HitQueue> q = queue.lock())

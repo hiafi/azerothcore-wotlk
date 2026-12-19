@@ -213,7 +213,7 @@ namespace
             _seepSet = Mechanic::ZoneSet(boss, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kSeepTickMs)))
                 .Damage(Tune::kSeepPct).TankDamage(Tune::kSeepPct).School(kSchoolFire).Spell(SPELL_FEL_SEEP)
                 .Eligible(NotTurned()).Color(BossMechanics::Color::Green).Tag(TAG_FEL_SEEP)
-                .OnHit(QueueOnHit(Tune::kStandPerSec, "seep")).Handle();
+                .OnHit(QueueOnHit(Tune::kStandPerSec, "seep")).NoCross().Handle();
             fight.Track(_seepSet);
 
             uint64 const now = fight.ClockMs();
