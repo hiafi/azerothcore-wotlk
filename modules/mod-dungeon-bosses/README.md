@@ -796,7 +796,7 @@ boss file's test table its own.
 | `jammalan` | (D4, Jammal'an and Ogom) `info` |
 | `avatar` | (D5) `info` `state` `corrupt` `nova` `drain` `keeper` `feed` `pool` `reset` |
 | `shade` | (D6) `info` `hardmode [show\|arm\|clear]` `state` `cloud` `sleep` `nightmare` `roar` `breath` `sweep` `poison` `dreamer` `whelps` |
-| `shadehm` | (D6H, Wake the Dreamer, heroic) `info` `state` |
+| `shadehm` | (D6H, Wake the Dreamer, heroic) `info` `state` `wave` `stage2` `bed` `font` |
 | `atal` | (D7) `info` `hardmode [show\|arm\|clear]` `state` `chain` `seal` `tremor` `slam` `bleed` |
 | `atalhm` | (D7H, The Wardens Return, heroic) `info` `state` |
 | `defenders` | (D8) `info [1-6]` `state [1-6]` `guards [1-6]` |
