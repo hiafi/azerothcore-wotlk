@@ -178,7 +178,10 @@ namespace Noxxion
         inline constexpr std::uint32_t kCrawlControlMs = 1000;      // a stun or a knockback holds it this long
 
         // Reabsorb (the kit's Feast, FoodPulled) and Engorged.
-        inline constexpr NH<float> kReabsorbHealPct{ 4.f, 5.f };
+        // R-C6 A (user 2026-12-19, CLEAR4): heroic 5% -> 2.5%, under normal's 4% on purpose: heroic re-forms its
+        // puddles into Spawns and has no Engorged cap, so it reabsorbs far more (CLEAR4: 33, 9 in 10 s took him
+        // 50% -> 87%). Heroic still heals more in total.
+        inline constexpr NH<float> kReabsorbHealPct{ 4.f, 2.5f };
         inline constexpr std::uint32_t kReabsorbMs = 500;           // the Spawn sinks in (still killable)
         inline constexpr std::uint32_t kReabsorbApproachMs = 4000;  // pulled in after a drag: past this, it fails
         inline constexpr NH<std::uint32_t> kEngorgedCap{ 5, 0 };    // 0: none (heroic)

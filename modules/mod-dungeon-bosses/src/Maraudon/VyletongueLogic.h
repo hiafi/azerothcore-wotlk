@@ -191,7 +191,9 @@ namespace Vyletongue
         inline constexpr std::uint32_t kBarrageFirstMs = 20000;
         inline constexpr std::uint32_t kBarrageEveryMs = 30000;
         inline constexpr std::uint32_t kBarrageCastMs = 4000;
-        inline constexpr NH<float> kBarragePct{ 75.f, 150.f };
+        // R-C5 A (user 2026-12-19, CLEAR4): heroic 150% -> 90%. The retry chose the near cloud and still lost a bot
+        // to every Barrage (a late walk or a stalled claimer): 90% leaves the full-health ones standing.
+        inline constexpr NH<float> kBarragePct{ 75.f, 90.f };
         inline constexpr float kBarrageSoakRadiusYd = 5.f;      // inside the 6 yd cloud by a yard
         // BM-MA1's claim window (lead, stay). Heroic lead 1200: in at about resolve - 1.4 s, out at about + 0.25 s,
         // 1.65 s inside plus the 250 ms poll's credit: under Ambush's "more than 2 s" (BM-MA1 report Q1).

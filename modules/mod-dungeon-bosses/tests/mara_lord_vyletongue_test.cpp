@@ -121,7 +121,7 @@ namespace
         CHECK(Tune::kMultiShotEveryMs == 8000);
         CHECK(Near(Tune::kMultiShotPct.normal, 8.f) && Near(Tune::kMultiShotPct.heroic, 15.f));
         CHECK(Tune::kBarrageFirstMs == 20000 && Tune::kBarrageEveryMs == 30000 && Tune::kBarrageCastMs == 4000);
-        CHECK(Near(Tune::kBarragePct.normal, 75.f) && Near(Tune::kBarragePct.heroic, 150.f));
+        CHECK(Near(Tune::kBarragePct.normal, 75.f) && Near(Tune::kBarragePct.heroic, 90.f));
         CHECK(Tune::kShootEveryMs == 2000);
         CHECK(Tune::kAmbushAfterMs == 2000 && Near(Tune::kAmbushPct, 80.f) && Near(Tune::kAmbushThrowYd, 10.f));
         CHECK(Tune::kBackstabEveryMs == 6000 && Near(Tune::kBackstabPct, 10.f) && Near(Tune::kBackstabRangeYd, 15.f));

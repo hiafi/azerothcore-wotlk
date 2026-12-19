@@ -23,7 +23,7 @@ Spells. Every hit is cast triggered by the script, or is the registry's resolve 
 interrupts, no dispels: spec Boss data).
 
   222440  Barrage           VY3 the 4 s bar (not kickable: InterruptFlags 0; rule 86)
-  222441  Barrage           VY3 75% (heroic 150%) on every visible player (resolve copy, Arcane, SV 10384)
+  222441  Barrage           VY3 75% (heroic 90%) on every visible player (resolve copy, Arcane, SV 10384)
   222442  Multi-Shot        VY5 8% (heroic 15%) on every visible player (script amount, Arcane, SV 567)
   222443  Shoot             VY4 an image's Shoot, 2% (heroic 4%) (script amount, Arcane, SV 567)
   222444  Choking           VY1 the stacking debuff (5 s, refreshed each second inside)
@@ -201,7 +201,7 @@ barrage_bar_222440 = cast_bar(
 
 barrage_222441 = resolve_copy(
     222441, 'Barrage', School.ARCANE, 'A hail of arrows.',
-    f'{_D3}, VY3: as the bar lands, 75% (heroic 150%) of the reference row (the tank row on the tank) on every player '
+    f'{_D3}, VY3: as the bar lands, 75% (heroic 90%) of the reference row (the tank row on the tank) on every player '
     'he can see: alive, not inside a smoke cloud, in his line of sight (RegistryHit, tag 1250). No Weakened (a large '
     'hit, spec). Copy of the resolve spell 205001 (Arcane). Volley 1510\'s SV 10384 (V VY_VOLLEY).',
     icon=_ICON_VOLLEY, visual=VY_VOLLEY,

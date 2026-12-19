@@ -17,7 +17,7 @@
  *   Crawl       a Spawn runs at him at 2.5 yd/s, 15% faster a second alive (KT-MAR's Chaser ramp, compound, no
  *               design cap); slows, roots, stuns and knockbacks work on it (no immunity).
  *   Reabsorb    a Spawn within 3 yd is pulled in (the kit's Feast, FoodPulled, 0.5 s, still killable): he heals 4%
- *               (heroic 5%) and gains Engorged (+10% damage dealt a stack, larger; cap 5, heroic none: the spell's
+ *               (heroic 2.5%) and gains Engorged (+10% damage dealt a stack, larger; cap 5, heroic none: the spell's
  *               255 is the ceiling, logged; the size caps at x1.25). The first one's emote is line 1. One Spawn at a
  *               time: the others wait beside him (killable).
  *   Puddle      a Spawn that dies leaves a 4 yd Slime Puddle for 20 s (the PuddleField; 5% a second, heroic 20%, no

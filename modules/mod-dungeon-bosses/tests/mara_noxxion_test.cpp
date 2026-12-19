@@ -165,7 +165,8 @@ namespace
         CHECK(Near(EngorgedScale(0), 1.0) && Near(EngorgedScale(5), 1.25) && Near(EngorgedScale(40), 1.25));
         CHECK(Tune::kEngorgedCap.normal == 5 && Tune::kEngorgedCap.heroic == 0);
         CHECK(Tune::kEngorgedCeiling == 255);
-        CHECK(Tune::kReabsorbHealPct.heroic >= Tune::kReabsorbHealPct.normal);
+        // R-C6 A: heroic heals less a Reabsorb than normal (it reabsorbs far more: re-formed Spawns, no cap).
+        CHECK(Near(Tune::kReabsorbHealPct.normal, 4.f) && Near(Tune::kReabsorbHealPct.heroic, 2.5f));
     }
 
     void TestVolley()
