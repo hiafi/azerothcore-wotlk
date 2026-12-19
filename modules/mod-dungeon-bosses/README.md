@@ -794,7 +794,7 @@ boss file's test table its own.
 | `weaver` | (D2) `info` `state` `bind` `spit` `lance` `buffet` |
 | `pair` | (D3, Morphaz and Hazzas) `info` |
 | `jammalan` | (D4, Jammal'an and Ogom) `info` |
-| `avatar` | (D5) `info` |
+| `avatar` | (D5) `info` `state` `corrupt` `nova` `drain` `keeper` `feed` `pool` `reset` |
 | `shade` | (D6) `info` `hardmode [show\|arm\|clear]` |
 | `shadehm` | (D6H, Wake the Dreamer, heroic) `info` `state` |
 | `atal` | (D7) `info` `hardmode [show\|arm\|clear]` |

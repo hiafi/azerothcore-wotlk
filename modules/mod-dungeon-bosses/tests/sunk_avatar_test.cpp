@@ -4,11 +4,14 @@
 // with its own rules.
 #include "../src/SunkenTemple/AvatarOfHakkarLogic.h"
 #include "check.h"
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace AvatarOfHakkar;
 namespace R = SunkenTempleRework;
@@ -79,6 +82,171 @@ namespace
         CHECK(Has(text, "OnBossPull(me, kKey"));
         CHECK(Has(text, "void AddSC_boss_avatar_of_hakkar_rework()"));
     }
+    bool Near(float a, float b, float eps = 0.01f)
+    {
+        return std::fabs(a - b) <= eps;
+    }
+
+    bool HasBeat(std::vector<Beat> const& beats, Beat beat)
+    {
+        for (Beat b : beats)
+            if (b == beat)
+                return true;
+        return false;
+    }
+
+    // G1-TAGS-READY D5 block: the numbers the drills and DC read.
+    void TestTagNumbers()
+    {
+        CHECK(TAG_AV_PLAGUE == 1490);
+        CHECK(TAG_AV_DRAIN == 1491);
+        CHECK(TAG_AV_DRAIN_SOAK == 1492);
+        CHECK(TAG_AV_KEEPER_FED == 1493);
+        CHECK(TAG_AV_POOL == 1494);
+        CHECK(TAG_AV_AIM == 1495);
+        CHECK(TAG_AV_NOVA == 1496);
+        CHECK(TAG_AV_DRINK == 1497);
+        CHECK(TAG_AV_DRAIN_BAR == 1498);
+        CHECK(TAG_AV_PLAGUE_TICK == 1499);
+        CHECK(kTagBlock.Contains(TAG_AV_PLAGUE) && kTagBlock.Contains(TAG_AV_PLAGUE_TICK));
+    }
+
+    void TestIds()
+    {
+        CHECK(SPELL_AV_DRAIN_BAR == kSpellSlice.first);
+        CHECK(SPELL_AV_FEED_LOOK == kSpellSlice.first + kSpellsUsed - 1);
+        CHECK(kCreatureSlice.Contains(NPC_AV_BLOODKEEPER) && kCreatureSlice.Contains(NPC_AV_POOL));
+        CHECK(kGameObjectSlice.Contains(GO_AV_FOCUS));
+        CHECK(GO_DOOR_SOUTH == 149432 && GO_DOOR_NORTH == 149433);
+        CHECK(JoinsHisFight(NPC_AV_BLOODKEEPER) && !JoinsHisFight(NPC_AV_POOL));
+    }
+
+    void TestBeats()
+    {
+        // One cycle from the pull: every beat once, Nova twice.
+        std::vector<Beat> const first = BeatsDue(0, Tune::kCycleMs);
+        CHECK(first.size() == kBeats.size());
+        CHECK(HasBeat(first, Beat::Corrupt) && HasBeat(first, Beat::Drain) && HasBeat(first, Beat::Tongues));
+        // A tick straddling 3 s fires Corrupt only; the cycle repeats every 20 s.
+        std::vector<Beat> const corrupt = BeatsDue(2950, 3000);
+        CHECK(corrupt.size() == 1 && corrupt[0] == Beat::Corrupt);
+        std::vector<Beat> const later = BeatsDue(Tune::kCycleMs + 16900, Tune::kCycleMs + 17000);
+        CHECK(later.size() == 1 && later[0] == Beat::Drain);
+        CHECK(BeatsDue(3000, 3000).empty());
+        // A long tick (a lag spike) fires both Novas.
+        std::uint32_t novas = 0;
+        for (Beat b : BeatsDue(7000, 17000))
+            novas += b == Beat::Nova ? 1 : 0;
+        CHECK(novas == 2);
+        // The heroic flames' spells: one per feeding, heroic only.
+        CHECK(BeatUnlocked(Beat::Corrupt, 0, false) && BeatUnlocked(Beat::Drain, 0, true));
+        CHECK(!BeatUnlocked(Beat::Tongues, 4, false));
+        CHECK(!BeatUnlocked(Beat::Tongues, 0, true) && BeatUnlocked(Beat::Tongues, 1, true));
+        CHECK(!BeatUnlocked(Beat::Lash, 1, true) && BeatUnlocked(Beat::Lash, 2, true));
+        CHECK(!BeatUnlocked(Beat::Insanity, 2, true) && BeatUnlocked(Beat::Insanity, 3, true));
+    }
+
+    void TestDrink()
+    {
+        // The fourth heroic feeding: Drain Blood cures nobody.
+        CHECK(DrinkCures(3, true) && !DrinkCures(4, true) && DrinkCures(20, false));
+        Drink const carrier = DrinkFor(false, true, 0, false);
+        CHECK(Near(carrier.pct, 20.f) && carrier.cures && Near(carrier.hurtsHimPct, 1.f) && carrier.healsHimPct == 0.f);
+        Drink const cleanTank = DrinkFor(true, false, 0, true);
+        CHECK(Near(cleanTank.pct, 30.f) && !cleanTank.weakened && Near(cleanTank.healsHimPct, 3.f));
+        Drink const cleanOther = DrinkFor(false, false, 0, false);
+        CHECK(Near(cleanOther.pct, 40.f) && cleanOther.weakened && Near(cleanOther.healsHimPct, 1.f));
+        CHECK(!DrinkFor(false, true, 4, true).cures);
+    }
+
+    void TestFedBonus()
+    {
+        CHECK(Near(FedBonusPct(0, false), 0.f) && Near(FedBonusPct(4, false), 40.f));
+        CHECK(CountedFeeds(9, false) == Tune::kFeedCapNormal);
+        CHECK(CountedFeeds(25, true) == Tune::kFeedCeilingHeroic && Near(FedBonusPct(25, true), 200.f));
+        CHECK(!CeilingBinds(20, true) && CeilingBinds(21, true) && !CeilingBinds(30, false));
+        // Decision 59: normal grows the plague and Blood Nova only; heroic grows every avoidable hit.
+        CHECK(Near(HitPct(Hit::Plague, 2, false), 4.f * 1.2f) && Near(HitPct(Hit::Nova, 2, false), 15.f * 1.2f));
+        CHECK(Near(HitPct(Hit::Drink, 2, false), 20.f) && Near(HitPct(Hit::CleanDrink, 2, false), 40.f));
+        CHECK(Near(HitPct(Hit::Drink, 2, true), 30.f * 1.2f) && Near(HitPct(Hit::Pool, 2, true), 20.f * 1.2f));
+        CHECK(Near(HitPct(Hit::CleanDrink, 1, true), 50.f * 1.1f));
+        // A hard mode never drops below heroic: every heroic base at least the normal one.
+        for (Hit h : { Hit::Plague, Hit::Nova, Hit::Drink, Hit::CleanDrink })
+            CHECK(BasePct(h, true) >= BasePct(h, false));
+    }
+
+    void TestCarriersAndJumps()
+    {
+        CHECK(CarriersToPick(5, false) == 2 && CarriersToPick(5, true) == 3);
+        CHECK(CarriersToPick(1, true) == 1 && CarriersToPick(0, false) == 0);
+        CHECK(JumpReaches(5.f, 0.f, false) && !JumpReaches(5.1f, 0.f, false));
+        CHECK(JumpReaches(8.f, 0.f, true) && !JumpReaches(8.1f, 0.f, true));
+        CHECK(!JumpReaches(1.f, Tune::kJumpZYd + 1.f, true) && JumpReaches(1.f, -Tune::kJumpZYd, true));
+        CHECK(CarrierEmote({ "Ann" }) == "Ann carries Corrupted Blood. Keep away from them!");
+        CHECK(CarrierEmote({ "Ann", "Bob" }) == "Ann and Bob carry Corrupted Blood. Keep away from them!");
+        CHECK(CarrierEmote({ "Ann", "Bob", "Cy" }) == "Ann, Bob and Cy carry Corrupted Blood. Keep away from them!");
+    }
+
+    void TestKeepersAndFlames()
+    {
+        std::vector<Door> const w0 = WaveDoors(0, false);
+        std::vector<Door> const w1 = WaveDoors(1, false);
+        CHECK(w0.size() == 1 && w1.size() == 1 && w0[0] == Door::North && w1[0] == Door::South);
+        CHECK(WaveDoors(0, true).size() == 2);
+        CHECK(Near(DoorPoint(Door::North).x, R::kAvatarDoorNorth.x) && Near(DoorPoint(Door::South).x,
+            R::kAvatarDoorSouth.x));
+
+        std::array<FlameState, Tune::kFlames> flames{};
+        // From the north door (east, x -416) the nearest flames are 0 and 3 (x -435).
+        std::optional<std::uint32_t> const first = PickFlame(R::kAvatarDoorNorth.XY(), flames, false);
+        CHECK(first && (*first == 0 || *first == 3));
+        flames[0].feeds = 1;
+        flames[3].reserved = true;
+        std::optional<std::uint32_t> const next = PickFlame(R::kAvatarDoorNorth.XY(), flames, false);
+        CHECK(next && (*next == 1 || *next == 2));
+        for (FlameState& f : flames)
+        {
+            f.feeds = 1;
+            f.reserved = false;
+        }
+        CHECK(!PickFlame(R::kAvatarDoorNorth.XY(), flames, false));      // normal: four at most
+        flames[2].feeds = 2;
+        flames[1].feeds = 3;
+        std::optional<std::uint32_t> const heroic = PickFlame(R::kAvatarDoorNorth.XY(), flames, true);
+        CHECK(heroic && (*heroic == 0 || *heroic == 3));            // the least-fed, nearest among equals
+        flames[0].reserved = true;
+        flames[3].reserved = true;
+        std::optional<std::uint32_t> const rest = PickFlame(R::kAvatarDoorNorth.XY(), flames, true);
+        CHECK(rest && *rest == 2);
+    }
+
+    void TestPoolsAndRule20()
+    {
+        CHECK(Near(PoolScale(Tune::kPoolQuadHalfYd), 1.f));
+        CHECK(Near(PoolScale(4.f), 4.f / 5.04f) && Near(PoolScale(5.f), 5.f / 5.04f));
+        // Rule 20: a wave's health over its 15 s walk, against the group's DPS (3 DPS players).
+        CHECK(Near(KeeperWaveDps(false), 800.f, 1.f) && Near(KeeperWaveDps(true), 2666.7f, 1.f));
+        CHECK(Near(KeeperWaveShare(false), 0.444f) && Near(KeeperWaveShare(true), 0.711f));
+    }
+
+    // Section 7 #1 A: Cause Insanity is never a bot dispel nor a hostile player aura; the three scripts register.
+    void TestSourceRules()
+    {
+        std::string const text = ReadFile(SourceDir() / "boss_avatar_of_hakkar_rework.cpp");
+        CHECK(!Has(text, "dispels.emplace_back(SPELL_AV_CAUSE_INSANITY"));
+        CHECK(!Has(text, "hostilePlayerAuras"));
+        CHECK(Has(text, "d.dispels.emplace_back(SPELL_AV_TONGUES"));
+        CHECK(Has(text, "RegisterDungeonReworkCreatureAI(npc_hakkari_bloodkeeper_rework, "
+            "SunkenTempleRework::kInstanceScriptName)"));
+        CHECK(Has(text, "RegisterDungeonReworkGameObjectAI(go_sunk_avatar_focus, "
+            "SunkenTempleRework::kInstanceScriptName)"));
+        CHECK(Has(text, "void Cleanup()"));
+        CHECK(Has(text, "LogSummary(me, kKey"));
+        for (char const* tag : { "TAG_AV_PLAGUE)", "TAG_AV_DRAIN)", "TAG_AV_DRAIN_SOAK)", "TAG_AV_KEEPER_FED)",
+            "TAG_AV_POOL)", "TAG_AV_AIM)", "TAG_AV_NOVA)", "TAG_AV_DRINK)", "TAG_AV_PLAGUE_TICK)" })
+            CHECK(Has(text, tag));
+        CHECK(Has(text, ".tag = TAG_AV_DRAIN_BAR"));
+    }
 }
 
 int main()
@@ -87,5 +255,14 @@ int main()
     TestEntryAndKey();
     TestHealth();
     TestSource();
+    TestTagNumbers();
+    TestIds();
+    TestBeats();
+    TestDrink();
+    TestFedBonus();
+    TestCarriersAndJumps();
+    TestKeepersAndFlames();
+    TestPoolsAndRule20();
+    TestSourceRules();
     return Report("sunk_avatar_test");
 }

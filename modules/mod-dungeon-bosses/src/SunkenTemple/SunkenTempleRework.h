@@ -415,7 +415,7 @@ namespace SunkenTempleRework
     Point3 constexpr kJammalanSpawn{ -425.894f, -86.0747f, -88.224f, 3.11157f };     // guid 39737
     Point3 constexpr kOgomSpawn{ -425.694f, -93.5241f, -88.224f, 2.51817f };         // guid 39827
 
-    // The Avatar's chamber (doors: north 149432, south 149433)
+    // The Avatar's chamber (doors: south 149432 at x -518.23, north 149433 at x -416.01)
     Point3 constexpr kAvatarFocus{ -467.09f, 276.58f, -90.47f, 0.f };                // the focus (GO 148422 spawn)
     inline std::array<Point3, 4> constexpr kAvatarFlames{ {
         { -435.4f, 248.9f, -90.47f, 0.f }, { -499.1f, 248.6f, -90.47f, 0.f }, { -499.1f, 303.5f, -90.47f, 0.f },

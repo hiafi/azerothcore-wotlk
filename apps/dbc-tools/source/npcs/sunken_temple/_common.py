@@ -169,7 +169,8 @@ SCRIPT_NAMES = {
 }
 
 # The GameObject ScriptNames the S0 rev binds (gameobject_template; dbc-tools has no GO template edit): the six
-# Atal'ai statues and the Essence Font (D6H's trigger).
+# Atal'ai statues and the Essence Font (D6H's trigger); the Avatar's start object 301620 is D5's own
+# gameobject_template INSERT (rev_avatar_of_hakkar_sunken_temple.sql).
 GO_SCRIPT_NAMES = {
     148830: 'go_sunk_atalai_statue',
     148831: 'go_sunk_atalai_statue',
@@ -178,6 +179,7 @@ GO_SCRIPT_NAMES = {
     148834: 'go_sunk_atalai_statue',
     148835: 'go_sunk_atalai_statue',
     148512: 'go_essence_font_wake',
+    301620: 'go_sunk_avatar_focus',
 }
 
 # The instance's units (instance.py): encounter 488's credit spell and KT-ST's dreamer stand-in (D3 passes it as

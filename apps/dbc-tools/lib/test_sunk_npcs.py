@@ -49,6 +49,7 @@ WORLD_FILE = TOOL_ROOT / "source" / "world" / "dungeons" / "sunken_temple.py"
 LFG_FILE = TOOL_ROOT / "source" / "world" / "lfg_classic_sections.py"
 PENDING = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
 S0_REV = PENDING / "rev_skeleton_sunken_temple.sql"
+AVATAR_REV = PENDING / "rev_avatar_of_hakkar_sunken_temple.sql"  # D5 inserts its own start object 301620
 TRASH_REV = PENDING / "rev_trash_sunken_temple.sql"
 
 IMMUNITY_STOCK_BOSS = -325
@@ -83,7 +84,7 @@ BOSSES = {
 }
 GO_SCRIPTS = {148830: "go_sunk_atalai_statue", 148831: "go_sunk_atalai_statue", 148832: "go_sunk_atalai_statue",
               148833: "go_sunk_atalai_statue", 148834: "go_sunk_atalai_statue", 148835: "go_sunk_atalai_statue",
-              148512: "go_essence_font_wake"}
+              148512: "go_essence_font_wake", 301620: "go_sunk_avatar_focus"}
 STATUES = (148830, 148831, 148832, 148833, 148834, 148835)
 
 # The gear's declaration files in the same package (never checked or edited here) and its script prefix.
@@ -254,7 +255,12 @@ class SunkenTempleSkeletonTest(unittest.TestCase):
         self.assertEqual(bound - registered, set(), "a bound name nothing registers")
         # the GameObject scripts are the S0 rev's gameobject_template rows (dbc-tools has no GO template edit)
         self.assertEqual(self.go_scripts, set(GO_SCRIPTS.values()))
+        avatar = AVATAR_REV.read_text()
+        self.assertIn("go_sunk_avatar_focus", avatar)
+        self.assertIn("INSERT INTO `gameobject_template`", avatar)
         for entry, script in GO_SCRIPTS.items():
+            if entry == 301620:
+                continue
             self.assertTrue([s for s in self.rev if s.startswith("UPDATE `gameobject_template`")
                              and f"`ScriptName` = '{script}'" in s and str(entry) in s], entry)
 
