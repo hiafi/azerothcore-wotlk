@@ -204,9 +204,7 @@ TANK_BUDGET = 14.0
 SIZING_TOLERANCE = 0.15
 MELEE_ATTEMPTS = 1.3                # landed melee hits (or attacks and damaging spells) a second
 
-# The lint gap FX reports to INT (shared-file request): check_percent_field_potency does not list HEALTH_LEECH (9) as
-# a damage shaped effect yet; once INT adds it the message is gone and the filter below finds nothing to drop.
-LEECH_LINT_GAP = "spell 223109 (Drain Life) effect 0: potency on effect type 9 aura 0"
+# check_percent_field_potency lists HEALTH_LEECH (9) as a damage shaped effect (INT); the lint test pins it there.
 
 
 def _load(path: Path):
@@ -424,9 +422,8 @@ class SunkenTempleListEffectsTest(unittest.TestCase):
         self.assertEqual(lint.check_custom_equipped_item_class(entries), [])
         self.assertEqual(lint.check_potency_defense_type(entries, set()), [])
         errors = lint.check_percent_field_potency(entries)
-        self.assertEqual([e for e in errors if not e.startswith(LEECH_LINT_GAP)], [])
-        if HEALTH_LEECH in getattr(lint, "_POTENCY_EFFECT_TYPES", frozenset()):
-            self.assertEqual(errors, [])
+        self.assertIn(HEALTH_LEECH, lint._POTENCY_EFFECT_TYPES)
+        self.assertEqual(errors, [])
 
     def test_payouts_never_proc(self):
         for spell_id in DAMAGE_PAYOUTS + (LOOK, CLOCK, SCALE):

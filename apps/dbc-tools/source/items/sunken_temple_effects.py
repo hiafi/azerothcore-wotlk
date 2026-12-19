@@ -431,10 +431,12 @@ corrupted_blood_223111 = spell(
           'application nor a tick rolls the Vial again (its ticks are periodic, outside the Vial\'s flags anyway); the '
           'jump is the Equip\'s script, once per infection. No dispel type (the doc\'s plague is the Avatar\'s; an '
           'item DoT that a mob cannot purge). DefenseType MAGIC, ALWAYS_HIT, NO_REFLECTION. Look: stock Corrupted '
-          'Blood 24328 (SV 7273, icon 160; the Avatar\'s look twin, accepted: HANDOFF 4.1). The Avatar\'s own '
-          'Corrupted Blood is the build\'s spell; nothing shared.',
+          'Blood 24328 (SV 7273, icon 160; the Avatar\'s look twin, accepted: HANDOFF 4.1). IGNORE_LINE_OF_SIGHT: the '
+          'engine\'s check from the wearer is skipped; the jump\'s sight is checked from the enemy hit (STG-R n5). '
+          'The Avatar\'s own Corrupted Blood is the build\'s spell; nothing shared.',
     raw_overrides=kit.payout_raw('Infects the enemy for {pot1} Nature damage every $t1 sec for $d.',
                                  'Corrupted Blood: {pot1} Nature damage every $t1 sec.',
+                                 attributes_ex2=kit.ATTR2_IGNORE_LINE_OF_SIGHT,
                                  SpellVisualID_1=_SV_CORRUPTED_BLOOD),
 )
 
@@ -522,9 +524,10 @@ dragons_call_whelp_223113 = spell(
           'combat, no breakable crowd control, never player side) and the whelp can see it, the whelp spits its look '
           '(223115) and the wearer casts the tier\'s 223114 at it; else the tick breathes nothing. One whelp per '
           'wearer: a new call refreshes this aura and the old whelp fades (every whelp the wearer summoned is '
-          'dismissed first). A visible buff (positive, no dispel type) that shows the whelp\'s time. The aura goes at '
-          'the wearer\'s death or a teleport; the whelp then fades on its own timer. The tier copies run the same '
-          'script (TierSpell gives the copy\'s breath). SUPPRESS_CASTER_PROCS.',
+          'dismissed first). A visible buff (positive, no dispel type) that shows the whelp\'s time. The aura ends at '
+          'the wearer\'s death or on its own; after a teleport the tick finds the whelp gone (map and instance '
+          'check) and strikes nothing; the whelp fades on its own timer. The tier copies run the same script '
+          '(TierSpell gives the copy\'s breath). SUPPRESS_CASTER_PROCS.',
     raw_overrides=kit.raw('An Emerald Dragon Whelp breathes on your target.',
                           'An Emerald Dragon Whelp breathes on your target every $t1 sec.', spell_level=1,
                           AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS),

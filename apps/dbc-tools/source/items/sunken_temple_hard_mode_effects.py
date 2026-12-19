@@ -370,8 +370,9 @@ waking_nightmare_whelp_223143 = spell(
           'see it, the whelp shows its bolt (223145) and the wearer casts the tier\'s 223144 at it; else the tick '
           'strikes nothing. One whelp per wearer: a new call refreshes this aura and the old whelp fades (every '
           'Nightmare Whelp the wearer summoned is dismissed first). A visible buff (positive, no dispel type) that '
-          'shows the whelp\'s time. The aura goes at the wearer\'s death or a teleport; the whelp then fades on its '
-          'own timer. The tier copies run the same script (TierSpell gives the copy\'s bolt). SUPPRESS_CASTER_PROCS.',
+          'shows the whelp\'s time. The aura ends at the wearer\'s death or on its own; after a teleport '
+          'the tick finds the whelp gone (map and instance check) and strikes nothing; the whelp fades on its own '
+          'timer. The tier copies run the same script (TierSpell gives the copy\'s bolt). SUPPRESS_CASTER_PROCS.',
     raw_overrides=kit.raw('A Nightmare Whelp attacks your target.',
                           'A Nightmare Whelp attacks your target every $t1 sec.', spell_level=1,
                           AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS),

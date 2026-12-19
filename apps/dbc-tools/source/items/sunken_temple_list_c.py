@@ -28,11 +28,10 @@ six stock rows are 52 / 47: no question).
 
 Shapes are `item_shape.name` strings; every item also gets the budget's baseline Stamina, so only the primary and the
 secondaries are listed. The neck and the Shed Scale of the Dreamer carry secondaries only (`primary=None`, share 0; the
-doc's Dragon's Eye keeps no Spirit, a neck takes secondaries only). **One shape is missing today (G29 A)**: Dragon's
-Call is Strength with Haste, Versatility and Proc Chance, and no live shape holds that trio; the integration work
-package adds it as shape 113 (`Haste/Versatility/Proc`, kind 1, Even, stats Haste 36, Versatility 23, Proc 33, no rule)
-in rev_sunken_temple_gear_shapes.sql; until then that one declaration is unresolvable and `generate.py --check --only
-items` names it (the Razorfen Downs shape 111 precedent). Every other combination of the table is live (Haste/Proc 40,
+doc's Dragon's Eye keeps no Spirit, a neck takes secondaries only). Dragon's Call's trio (Haste, Versatility,
+Proc Chance) is shape 113 (`Haste/Versatility/Proc`, kind 1, Even, stats Haste 36, Versatility 23, Proc 33, no
+rule), added by the integration package in rev_sunken_temple_gear_shapes.sql (G29 A; the Razorfen Downs shape 111
+precedent). Every other combination of the table is live (Haste/Proc 40,
 Versatility (Solo) 28, Haste/Versatility 35, Crit/CDH 37, Mastery/Versatility 36, Haste (Solo) 26, Crit/Haste 29,
 Crit/Versatility 32, Haste/Mastery 33, Mastery (Solo) 27, Crit/CDH 37, Haste/CDH 38, Dodge/Mastery/Versatility 111,
 Dodge/Parry/Mastery 100, Dodge/Versatility (Any) 98 and the Solo primaries).

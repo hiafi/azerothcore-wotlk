@@ -561,7 +561,9 @@ class SunkenTempleHardModeItemsTest(unittest.TestCase):
     def test_the_dreamers_lid_is_positive_and_bots_press_it(self):
         """G21 A: a self Use, off the GCD, 2 min, positive with an APPLY_AURA effect (SpellInfo::_IsPositiveEffect: no
         AURA_IS_DEBUFF; MOD_DAMAGE_PERCENT_TAKEN with a negative amount reads positive; a MOD_STUN reads negative only
-        as a lone effect 1, and here it is effect 2), so UseTrinketAction presses it. The sleep: no mechanic (no
+        as a lone effect 1, and here it is effect 2), so UseTrinketAction considers it; the damage-taken cut makes
+        IsDefensiveTankEffect class it defensive, so a bot presses it at or below LowHealth only (HM-Q1 A, user
+        2026-12-18). The sleep: no mechanic (no
         diminishing return, no immunity), NO_AURA_CANCEL; one spell for every tier (G23). The raise on waking from the
         event queue, after an expiry only."""
         lid = self.spells[LID]

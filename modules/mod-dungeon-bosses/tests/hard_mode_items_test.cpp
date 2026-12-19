@@ -29,6 +29,9 @@ namespace
         CHECK(kSpellsItemCopyPool2.first == 220000u);
         CHECK(kSpellsItemCopyPool2.last == 220399u);
         CHECK(kSpellsItemCopyPool2.first > kSpellsItemCopyPool.last);
+        CHECK(kSpellsItemCopyPool3.first == 223200u);
+        CHECK(kSpellsItemCopyPool3.last == 223599u);
+        CHECK(kSpellsItemCopyPool3.first > kSpellsItemCopyPool2.last);
         using namespace DeadminesRework;
         for (std::uint32_t id : { SPELL_POWDER_KEG_FUSE, SPELL_POWDER_KEG_FUSE_LOOK, SPELL_POWDER_KEG_BLAST,
                  SPELL_BLACKGUARDS_SIGNET, SPELL_BLACKGUARD_STRIKE, SPELL_BLACKGUARD_AMBUSH_LOOK,
@@ -112,7 +115,7 @@ namespace
             ItemSpellCopies::Copy const& c = ItemSpellCopies::kCopies[i];
             CHECK(c.copy > kSpellsDeadminesHardModeItems.last);         // a copy never takes a declared id
             CHECK(kSpellsItems.Contains(c.copy) || kSpellsItemCopyPool.Contains(c.copy)
-                || kSpellsItemCopyPool2.Contains(c.copy));
+                || kSpellsItemCopyPool2.Contains(c.copy) || kSpellsItemCopyPool3.Contains(c.copy));
             if (!kSpellsDeadminesHardModeItems.Contains(c.base))
                 continue;                                               // another dungeon's copy
             CHECK(c.base != SPELL_BLACKGUARD_AMBUSH_LOOK);               // the Blackguard's own look is not copied

@@ -29,6 +29,8 @@ namespace HardModeItems
     IdSlice constexpr kSpellsItemCopyPool{ 219000, 219399 };
     // ids.yaml reservation `item_copies_2`: the block's third range (Razorfen Kraul gear stage), once 219399 is full.
     IdSlice constexpr kSpellsItemCopyPool2{ 220000, 220399 };
+    // ids.yaml reservation `item_copies_3`: the block's fourth range (Sunken Temple gear stage), once 220399 is full.
+    IdSlice constexpr kSpellsItemCopyPool3{ 223200, 223599 };
 
     enum HardModeItemSpells : std::uint32_t
     {

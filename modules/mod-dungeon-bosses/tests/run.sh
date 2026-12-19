@@ -10,8 +10,7 @@
 # BlackfathomDeepsItemsLogic.h and BlackfathomDeepsHardModeItemsLogic.h, the Razorfen Downs gear's
 # RazorfenDownsItemsCommon.h, RazorfenDownsItemsLogic.h and RazorfenDownsHardModeItemsLogic.h, the Maraudon gear's
 # MaraudonItemsCommon.h, MaraudonItemsLogic.h and MaraudonHardModeItemsLogic.h, the Sunken Temple gear's
-# SunkenTempleItemsCommon.h, SunkenTempleItemsLogic.h, SunkenTempleItemsEngine.h and
-# SunkenTempleHardModeItemsLogic.h, the healer trinkets'
+# SunkenTempleItemsCommon.h, SunkenTempleItemsLogic.h and SunkenTempleHardModeItemsLogic.h, the healer trinkets'
 # HealerTrinketsLogic.h,
 # the tank trinkets' TankTrinketsLogic.h, the dps trinkets' DpsTrinketsLogic.h, WailingCavernsRework.h, the
 # Wailing Caverns bosses' AnacondraLogic.h,
