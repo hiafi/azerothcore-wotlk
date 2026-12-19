@@ -209,11 +209,35 @@ namespace
     {
         CHECK(TAG_SHED == 1200 && TAG_RUPTURE == 1201 && TAG_PUDDLE == 1202);
         CHECK(TAG_REABSORB == 1203 && TAG_REFORM_REABSORB == 1204 && TAG_VOLLEY == 1205);
+        CHECK(TAG_TANK_PARK == 1206 && kTagBlock.Contains(TAG_TANK_PARK));
         CHECK(kTagBlock.Contains(TAG_SHED) && kTagBlock.Contains(TAG_VOLLEY));
         CHECK(kCreatureSlice.Contains(NPC_SLIME_PUDDLE));
         CHECK(kSpellSlice.Contains(SPELL_SHED_LOB) && kSpellSlice.Contains(SPELL_TOXIC_VOLLEY));
         CHECK(SPELL_TOXIC_VOLLEY == kSpellSlice.first + kSpellsUsed - 1);
         CHECK(kSpawnEntry == 13456);
+    }
+
+    // CLEAR2 fix 4: the bot tank's Park circle is wholly outside the Corruption Spewer's box (the hollow shell that hid
+    // him from the healer and ranged), inside his arena's 50 yd cap, and the spots the tank stood in during the CLEAR2
+    // run read as inside the box.
+    void TestTankPark()
+    {
+        CHECK(TankParkClearOfSpewer());
+        CHECK(SpewerBoxDistance(Tune::kTankPark) >= Tune::kTankParkRadiusYd + Tune::kTankParkSpewerClearYd);
+        CHECK(Tune::kTankParkRadiusYd >= 5.f && Tune::kTankParkRadiusYd <= 6.f);
+        CHECK(DungeonKit::Distance(Tune::kTankPark, R::kNoxxionSpawn.XY()) + Tune::kTankParkRadiusYd
+            < R::kNoxxionCapYd);
+        CHECK(Tune::kTankParkRenewMs < Tune::kTankParkMs);
+        using DungeonKit::Vec2;
+        for (Vec2 const inside : { Vec2{ 1144.0f, -190.1f }, Vec2{ 1142.3f, -189.8f }, Vec2{ 1139.3f, -181.6f },
+            Vec2{ 1152.4f, -184.0f } })
+        {
+            CHECK(SpewerBoxDistance(inside) == 0.f);
+            CHECK(!TankParkClearOfSpewer(inside));
+        }
+        // Near the DIAG's suggestion (1122, -207), off its water poly and farther from the shell.
+        CHECK(SpewerBoxDistance(Tune::kTankPark) > SpewerBoxDistance({ 1122.f, -207.f }));
+        CHECK(DungeonKit::Distance(Tune::kTankPark, { 1122.f, -207.f }) < 8.f);
     }
 
     void TestEngineSource()
@@ -241,6 +265,15 @@ namespace
         std::size_t const died = text.find("void OnSpawnDied(Creature* spawn)");
         CHECK(died != std::string::npos);
         CHECK(text.find("if (_feast.Active() && _feast.Food() == guid)", died) < text.find("++_killed;", died));
+        // CLEAR2 fix 4: the tank Park is posted at the pull, renewed on its timer, tank-only and cancelled in Cleanup.
+        CHECK(Has(text, "ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_TANK_PARK);"));
+        CHECK(Has(text, "FloorAt(me, Filter(), Tune::kTankPark)"));
+        std::size_t const engage = text.find("void JustEngagedWith(Unit* who) override");
+        CHECK(engage != std::string::npos && text.find("ParkTank();", engage) < text.find("OnBossPull(me, kKey);",
+            engage));
+        CHECK(Has(text, "if (_now >= _parkRenewAt)"));
+        std::size_t const cleanup = text.find("void Cleanup(char const* why)");
+        CHECK(cleanup != std::string::npos && text.find("Mechanic::Cancel(me, _park);", cleanup) != std::string::npos);
         CHECK(!Has(text, "\t"));
     }
 }
@@ -261,6 +294,7 @@ int main()
     TestPuddle();
     TestHeroicFloor();
     TestTags();
+    TestTankPark();
     TestEngineSource();
     return Report("mara_noxxion_test");
 }

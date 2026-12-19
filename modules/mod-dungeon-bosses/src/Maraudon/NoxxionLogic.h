@@ -6,7 +6,8 @@
  *
  *   Spells    the WP's ids, inside kSpellsNoxxion (222300-222369), declared in apps/dbc-tools
  *             source/npcs/maraudon/noxxion.py at the same offsets (lib/test_mara_noxxion.py pins both sides)
- *   Tags      G1-TAGS-READY.txt's numbers for the same mechanics (1200-1205); 1206-1219 free
+ *   Tags      G1-TAGS-READY.txt's numbers for the same mechanics (1200-1205); 1206 the tank park (CLEAR2);
+ *             1207-1219 free
  *   Tune      every percent and cadence (rule 24)
  *
  *   Creatures kCreaturesNoxxion 302030-302037: 302030 the Slime Puddle's stalker; Noxxion's Spawn is the stock 13456
@@ -26,6 +27,7 @@
  *   Engorged         +10% damage dealt a stack (the aura for his melee and Uppercut, the script for the Volley); cap 5
  *                    on normal, none on heroic (the spell's 255 is the ceiling, logged); the size grows 5% a stack to a
  *                    visual cap of x1.25 (RB-121)
+ *   Tank park        CLEAR2: the bot tank's Park circle (Tune::kTankPark), clear of the Corruption Spewer's box
  *   Puddles          4 yd where a Spawn dies, 20 s (heroic 30 s, then it re-forms into a Spawn at full health where it
  *                    lay); a ceiling of kPuddleCeiling live puddles: the oldest one ends early (heroic: re-forms) and
  *                    a log line says so (RB-121)
@@ -87,8 +89,9 @@ namespace Noxxion
         TAG_REABSORB            = kTagBlock.first + 3,  // 1203 a Spawn reaching him (group; drill only, live logs)
         TAG_REFORM_REABSORB     = kTagBlock.first + 4,  // 1204 H a re-formed Spawn reaching him (group; drill only)
         TAG_VOLLEY              = kTagBlock.first + 5,  // 1205 Toxic Volley (live-only: logs; a script hit)
+        TAG_TANK_PARK           = kTagBlock.first + 6,  // 1206 the bot tank's Park circle off the Spewer (CLEAR2)
     };
-    static_assert(TAG_VOLLEY <= kTagBlock.last, "Noxxion's tags leave his block");
+    static_assert(TAG_TANK_PARK <= kTagBlock.last, "Noxxion's tags leave his block");
 
     // creature_text groups (noxxion.py TEXTS; the rev renders them). Boss emotes (type 41).
     enum NoxxionTexts : std::uint8_t
@@ -216,6 +219,39 @@ namespace Noxxion
 
         // Rule 108's switch: draw the floor circles (section 7 #32 A, the GM water check). Off: telegraph-only.
         inline constexpr bool kDrawFloorMarkers = true;
+
+        // Maraudon CLEAR2 (fix 4, user 2026-12-19): the bot tank's spot. With none, BM escapes walked the tank, and
+        // the boss with him, into the hollow Corruption Spewer, and the healer and ranged lost sight of both for most
+        // of the fight. The DIAG's (1122, -207) is on the pond's edge (a water poly, half its 5 yd circle in the
+        // pond); this is the nearest point 7.6 yd south-east whose whole 5 yd circle is dry navmesh floor, 17 yd off
+        // the shell, 25 yd from his spawn. Of the floor 10-30 yd round it, 2% is out of sight (room and Spewer; the
+        // DIAG's point 9%, the tank inside the shell 94%). Bots only (tank eligible), no telegraph.
+        inline constexpr DungeonKit::Vec2 kTankPark{ 1119.f, -214.f };
+        inline constexpr float kTankParkRadiusYd = 5.f;
+        inline constexpr std::uint32_t kTankParkMs = 120000;
+        inline constexpr std::uint32_t kTankParkRenewMs = 60000;
+        inline constexpr float kTankParkSpewerClearYd = 6.f;        // the circle's edge at least this far off the shell
+    }
+
+    // The Corruption Spewer's eye-height box (GO 178570, guid 32906; its .vmo placed as GameObjectModel does, CLEAR2
+    // DIAG): +x north, +y west. Spell line of sight counts the shell; the navmesh does not.
+    inline constexpr float kSpewerMinX = 1129.4f;
+    inline constexpr float kSpewerMaxX = 1152.6f;
+    inline constexpr float kSpewerMinY = -200.6f;
+    inline constexpr float kSpewerMaxY = -179.3f;
+
+    // The 2D distance from `p` to the Spewer's box (0 inside it).
+    inline float SpewerBoxDistance(DungeonKit::Vec2 p)
+    {
+        float const dx = std::max({ kSpewerMinX - p.x, 0.f, p.x - kSpewerMaxX });
+        float const dy = std::max({ kSpewerMinY - p.y, 0.f, p.y - kSpewerMaxY });
+        return std::hypot(dx, dy);
+    }
+
+    // The tank Park circle keeps the boss's whole circle clear of the shell by kTankParkSpewerClearYd.
+    inline bool TankParkClearOfSpewer(DungeonKit::Vec2 center = Tune::kTankPark, float radius = Tune::kTankParkRadiusYd)
+    {
+        return SpewerBoxDistance(center) - radius >= Tune::kTankParkSpewerClearYd;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

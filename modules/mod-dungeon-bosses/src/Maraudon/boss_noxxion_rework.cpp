@@ -132,6 +132,7 @@ struct boss_noxxion_rework : public BossAI
         Mechanic::BeginEncounter(me, options);
         Describe();
         ConfigureOrder();
+        ParkTank();
         _arena.Engage(me);
         OnBossPull(me, kKey);
         Log("engage", Acore::StringFormat("heroic={} shed_step={} who={}", _heroic ? 1 : 0,
@@ -258,6 +259,8 @@ struct boss_noxxion_rework : public BossAI
         UpdateAbsorb(diff);
         UpdatePuddles(diff);
         _order.Update(me, diff);
+        if (_now >= _parkRenewAt)
+            ParkTank();
         if (_now >= _volleyAt)
             Volley(false);
         if (_now >= _uppercutAt)
@@ -381,6 +384,30 @@ private:
         BossMechanics::Descriptor d;
         d.dispels.emplace_back(uint32(SPELL_TOXIC_VOLLEY), Tune::kVolleyDispelPriority);
         Mechanic::Describe(me, d);
+    }
+
+    // Maraudon CLEAR2 (fix 4): the bot tank holds him in a circle off the Corruption Spewer (Tune::kTankPark), so
+    // BM's escapes and fallbacks no longer leave him inside the hollow shell, out of the healer's and ranged's sight.
+    // Renewed on a timer like Lethtendris's; a spot that fails the floor filter posts nothing (logged).
+    void ParkTank()
+    {
+        if (_park)
+            Mechanic::Cancel(me, _park);
+        _park = MechanicHandle();
+        _parkRenewAt = _now + Tune::kTankParkRenewMs;
+        std::optional<Position> const at = FloorAt(me, Filter(), Tune::kTankPark);
+        if (!at)
+        {
+            Log("tank-park-off-floor", Acore::StringFormat("at=({:.1f}, {:.1f})", Tune::kTankPark.x,
+                Tune::kTankPark.y));
+            return;
+        }
+        BossMechanics::Eligibility tankOnly;
+        tankOnly.roles = BossMechanics::Role::Tank;
+        MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(*at), Tune::kTankParkRadiusYd,
+            Ms(Tune::kTankParkMs));
+        ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_TANK_PARK);
+        _park = ref.Handle();
     }
 
     void ConfigureOrder()
@@ -820,6 +847,10 @@ private:
             if (l.handle)
                 Mechanic::Cancel(me, l.handle);
         _landings.clear();
+        if (_park)
+            Mechanic::Cancel(me, _park);
+        _park = MechanicHandle();
+        _parkRenewAt = 0;
         _stalkers.DespawnAll(me);
         _puddleRecs.clear();
         _absorbQueue.clear();
@@ -862,7 +893,9 @@ private:
     std::deque<ObjectGuid> _absorbQueue;        // Spawns beside him, waiting for the meal
     std::vector<ObjectGuid> _spawnGuids;        // the living Spawns
     std::vector<ObjectGuid> _reformedGuids;     // ... those re-formed from a puddle (heroic; tag 1204)
+    MechanicHandle _park;                       // the bot tank's Park circle (CLEAR2, tag 1206)
     uint32 _now = 0;                            // ms since the pull: every timer of the fight
+    uint32 _parkRenewAt = 0;
     uint32 _nextShedAt = 0;
     uint32 _volleyAt = 0;
     uint32 _uppercutAt = 0;
