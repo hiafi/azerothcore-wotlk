@@ -333,7 +333,8 @@ class DeclarationTest(unittest.TestCase):
                 self.assertEqual(overrides[entry]["health"], health)
                 self.assertEqual(overrides[entry]["melee"], melee)
                 self.assertNotIn("tier", overrides[entry])
-                self.assertNotIn("columns", overrides[entry])  # no own loot yet (L): the normal lootid comes across
+                # WP L: the body's own heroic lootid (its loot list at the Heroic tier) is the only column override
+                self.assertEqual(overrides[entry].get("columns"), {"lootid": _source_table("_HEROIC_ID")[entry]})
 
     def test_the_boss_melee_is_decision_4b_or_the_normal_share(self):
         """411 (10% of the `109h:60` tank row 4,110) on every boss body; the two whose stock swing is higher keep the
@@ -705,7 +706,7 @@ class ExpansionTest(unittest.TestCase):
                 self.assertEqual(int(row["flags_extra"]) & 1, 1)  # INSTANCE_BIND
                 self.assertEqual(float(row["detection_range"]), float(normal["detection_range"]))
                 self.assertEqual((row["AIName"], row["ScriptName"]), ("", ""))  # the normal entry's script runs
-                self.assertEqual(int(row["lootid"]), int(normal["lootid"]))  # own heroic loot is L's
+                self.assertEqual(int(row["lootid"]), heroic_entry[boss])  # WP L: the heroic body's own loot
                 self.assertEqual(int(row["KillCredit1"]), 0)
                 self.assertEqual(int(row["rank"]), int(normal["rank"]))
                 self.assertNotIn(boss, normal_rows)  # a stock row: edited by creature_template_columns() only

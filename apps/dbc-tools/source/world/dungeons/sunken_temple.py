@@ -153,13 +153,15 @@ repoint_encounter(491, order_index=1500)  # Hazzas (bit 6; stock 6000)
 repoint_encounter(488, order_index=3000, credit=credit_spell(224500))  # Jammal'an and Ogom (bit 3): the second death
 repoint_encounter(485, order_index=9000)  # Atal'alarion (bit 0; stock 0): the optional wing
 
-# A heroic boss drops its own loot (`lootid` = its own heroic entry, whose groups the loot WP, L, declares) for the
-# bosses named in `_HEROIC_LOOTID`. A lootid with no loot_template rows drops nothing, and generate.py --check stops on
-# one, so the flag, the tuple and L's loot file go together. L flips the flag and lists the bosses (every other heroic
-# copy reads its normal row's lootid). The 15 boss bodies are 5709, 5710, 5711, 5712-5717, 5719, 5720, 5721, 5722, 8443
-# and 8580.
-_HEROIC_BOSS_OWN_LOOT = False
-_HEROIC_LOOTID: tuple[int, ...] = ()
+# A heroic boss drops its own loot (`lootid` = its own heroic entry, whose groups the loot WP, L, declares in
+# source/items/sunken_temple_loot.py) for the bodies named in `_HEROIC_LOOTID`: the 15 boss bodies (5709, 5710, 5711,
+# 5712-5717, 5719, 5720, 5721, 5722, 8443 and 8580) and the Spawn of Hakkar (5708, the rare patrol with two list items).
+# A lootid with no loot_template rows drops nothing, and generate.py --check stops on one, so the flag, the tuple and
+# L's loot file go together (every other heroic copy reads its normal row's lootid).
+_HEROIC_BOSS_OWN_LOOT = True
+_HEROIC_LOOTID: tuple[int, ...] = (
+    5708, 5709, 5710, 5711, 5712, 5713, 5714, 5715, 5716, 5717, 5719, 5720, 5721, 5722, 8443, 8580,
+)
 
 # normal entry -> the heroic id the first write run mints (lib/test_sunk_heroic.py recomputes the stock part from the
 # declaration and the live spawns and pins this table to it): the stock set in entry order from 310927 (the lock ends
@@ -329,6 +331,9 @@ sunken_temple = dungeon(
             8580: _boss(8580, 550_000),             # Atal'alarion (kAtalalarion)
             # The six statue Defenders (kStatueDefender 79,000): boss bodies, a 20 s pull each.
             **{entry: _boss(entry, 79_000) for entry in (5712, 5713, 5714, 5715, 5716, 5717)},
+            # The Spawn of Hakkar (the stock rare patrol, a trash body on the rare tier): only its own heroic lootid, so the
+            # Heroic tier of its two list items drops (WP L; source/items/sunken_temple_loot.py).
+            5708: dict(columns=_own_loot(5708)),
             **{entry: values for entry, values in _KIT_HEROIC.items() if entry in _declared},
         },
     ),

@@ -1521,8 +1521,8 @@ reservations:
   # widened to 1299 for them, HANDOFF s7 #4 A), LFGDungeons 341 (ring normal), 342 (main heroic), 343 (ring heroic),
   # quest 90126+ (Q), gossip_menu above 5300070 and npc_text above 900194 (D6H, Q), `creature_heroic` locks from
   # 310927 (H predicts), drill tags 1400-1599 (HANDOFF s3.9; Maraudon's end at 1399), reference_loot_template from
-  # 1702002 and items from 77468 (L, Q; 78000+ is taken). Checked free 2026-12-19, WP-0: live SELECTs, every
-  # worktree's ids.yaml and source/, pending SQL (see sunken-temple-build.ORCH-NOTES.md).
+  # 1702002 (L uses 1702002-1702009) and items from 77468 (L, Q; 78000+ is taken). Checked free 2026-12-19, WP-0:
+  # live SELECTs, every worktree's ids.yaml and source/, pending SQL (see sunken-temple-build.ORCH-NOTES.md).
   sunken_temple:
     spell: {start: 223600, end: 224599}
     creature: {start: 302120, end: 302239}
