@@ -790,7 +790,7 @@ boss file's test table its own.
 
 | Key | Subcommands |
 | --- | --- |
-| `dreamscythe` | (D1) `info` |
+| `dreamscythe` | (D1) `info` `state` `breath` `turnback` `gale` `advance [yd]` `castout` |
 | `weaver` | (D2) `info` `state` `bind` `spit` `lance` `buffet` |
 | `pair` | (D3, Morphaz and Hazzas) `info` |
 | `jammalan` | (D4, Jammal'an and Ogom) `info` |
