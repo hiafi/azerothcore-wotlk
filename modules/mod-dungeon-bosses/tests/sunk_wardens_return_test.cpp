@@ -1,9 +1,11 @@
 // Host tests for WardensReturnLogic.h and atalalarion_hard_mode.cpp (D7H, The Wardens Return; the stub WP-S0 pre-wired,
 // handoff section 3.2): the spell slice, the tag block and the creature slice, the entry and the key, the health, and
-// the stub's source rules (the package registration, the fight hooks, the boss's hard mode pull). D7H extends it with
-// its own rules.
+// the stub's source rules (the package registration, the fight hooks, the boss's hard mode pull), and D7H's own: the
+// ids, tags and lines, the landing order, the hold, the kits, the taken cycle, the numbers and the source rules.
 #include "../src/SunkenTemple/WardensReturnLogic.h"
 #include "check.h"
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -68,6 +70,47 @@ namespace
             CHECK(Has(text, "void AddSC_atalalarion_hard_mode_rework()"));
             CHECK(Has(text, "SunkenTempleTest::RegisterBoss(WardensReturn::kKey, TestCommands())"));
             CHECK(Has(text, "AtalalarionRework::WardensReturnRegistered()"));
+            // D7H: the factory, the pit Defenders' AI under its bound name, the `.dbtest` land row.
+            CHECK(Has(text, "AtalalarionRework::RegisterWardensReturn("));
+            CHECK(Has(text, "std::make_unique<WardensReturnPackageImpl>(fight)"));
+            CHECK(Has(text, std::string("RegisterDungeonReworkCreatureAI(") + kPitScriptName + ","));
+            CHECK(Has(text, std::string("struct ") + kPitScriptName + " : public ScriptedAI"));
+            CHECK(Has(text, "{ \"land\",  HandleLand,  SEC_GAMEMASTER, Console::No }"));
+            // No chain by itself; the death is the chain; heroic only; the health and its wipe path.
+            CHECK(Has(text, "fight.SetAutoChains(false);"));
+            CHECK(!Has(text, "SetAutoChains(true)"));
+            CHECK(Has(text, "fight.DropChain(statue, \"defender\")"));
+            CHECK(Has(text, "if (!boss || !fight.Heroic())"));
+            CHECK(Has(text, "DungeonKit::Flex::SetHealth(boss, Tune::kHealth, true);"));
+            CHECK(Has(text, "DungeonKit::Flex::SetHealth(boss, _baseHealth, true);"));
+            CHECK(Has(text, "DungeonKit::Flex::SetHealth(me, Tune::kPitDefenderHealth, true);"));
+            // KT-ST's driver, never forked: the pit's kit is PitKit (KitFor(true)), the boss's TakenKit.
+            CHECK(Has(text, "_powers.Arm(me, PitKit(), SunkenTempleKit::PowerBit(_power)"));
+            CHECK(Has(text, "_taken.Arm(boss, TakenKit(), 0, \"atalalarion\");"));
+            CHECK(Has(text, "_taken.SetPctScale("));
+            CHECK(Has(text, "_taken.Take(boss, *power, first)"));
+            CHECK(Has(text, "_taken.ClearBleed(fight.Boss())"));
+            CHECK(Has(text, "_taken.Stop(boss, why);"));
+            // Rule 6 on the pit Defender: one Shutdown on death, evade, orphan and the fight's end.
+            CHECK(Has(text, "ai->Shutdown(why);"));
+            CHECK(Has(text, "Shutdown(\"death\");"));
+            CHECK(Has(text, "Shutdown(\"orphan\");"));
+            CHECK(Has(text, "Mechanic::EndEncounter(me);"));
+            // Rule 29 (LESSONS L1): NoAssist before UpdateVictim in the pit Defender's UpdateAI.
+            {
+                std::size_t const update = text.find("    void UpdateAI(uint32 diff) override");
+                CHECK(update != std::string::npos);
+                std::size_t const noAssist = text.find("SunkenTempleRework::NoAssist(me);", update);
+                std::size_t const victim = text.find("UpdateVictim()", update);
+                CHECK(noAssist != std::string::npos && victim != std::string::npos && noAssist < victim);
+            }
+            // Bots never arm (the statue AI refuses them): the package never arms or reads a bot itself.
+            CHECK(!Has(text, "IsBotPlayer"));
+            // The lines (rule 99): every group the package speaks is its own (10 and up).
+            CHECK(Has(text, "fight.Say(YELL_HM_LANDS, pit);"));
+            CHECK(Has(text, "fight.Say(EMOTE_HM_TAKES, summon);"));
+            CHECK(Has(text, "fight.Say(YELL_HM_FAST);"));
+            CHECK(Has(text, "fight.Say(YELL_HM_LAST);"));
         }
         {
             std::string const text = ReadFile(SourceDir() / "AtalalarionFight.h");
@@ -85,6 +128,184 @@ namespace
             CHECK(Has(text, "SunkenTempleTest::HandleAtalHardMode"));
         }
     }
+
+    // ---- D7H -------------------------------------------------------------------------------------------------------
+
+    void TestIds()
+    {
+        CHECK(SPELL_FEATHER_GASHER == 224370 && SPELL_FEATHER_MIJAN == 224375);
+        CHECK(kSpellsUsed == 6);
+        for (std::size_t i = 0; i < kFeatherSpells.size(); ++i)
+        {
+            CHECK(kFeatherSpells[i] == kSpellSlice.first + i);
+            CHECK(kSpellSlice.Contains(kFeatherSpells[i]));
+            CHECK(kFeatherVisuals[i] == 94218 + i);     // _visuals.py SV_MARKERS, one feather a power
+        }
+        CHECK(NPC_PIT_GASHER == 302195 && NPC_PIT_MIJAN == 302200);
+        CHECK(kCreaturesUsed == 6);
+        for (std::size_t i = 0; i < kPitEntries.size(); ++i)
+        {
+            CHECK(kPitEntries[i] == kCreatureSlice.first + i);
+            CHECK(kCreatureSlice.Contains(kPitEntries[i]));
+        }
+        CHECK(std::string(kPitScriptName) == "npc_sunk_pit_defender_rework");
+    }
+
+    // G1-TAGS-READY (FINAL): 1560 seal, 1561 held, 1562 clip, 1563 feathers; 1564 this WP's live-only landing.
+    void TestTags()
+    {
+        CHECK(TAG_SEAL == 1560 && TAG_HELD == 1561 && TAG_CLIP == 1562 && TAG_FEATHERS == 1563);
+        CHECK(TAG_LANDING == 1564);
+        CHECK(kTagBlock.Contains(TAG_LANDING));
+        // The pit Defenders and the taken powers carry D8's numbers (one tag a power everywhere).
+        SunkenTempleKit::DefenderKit const taken = TakenKit();
+        CHECK(taken.fork.tag == 1573 && taken.wall.tag == 1575 && taken.volley.tag == 1576);
+        SunkenTempleKit::DefenderKit const pit = PitKit();
+        CHECK(pit.fork.tag == 1573 && pit.wall.tag == 1575 && pit.volley.tag == 1576);
+    }
+
+    void TestTexts()
+    {
+        CHECK(YELL_HM_LANDS == 10 && EMOTE_HM_TAKES == 11 && YELL_HM_FAST == 12 && YELL_HM_LAST == 13);
+    }
+
+    // The Altar's order: Gasher, Zul'Lor, Zolo, Loro, Hukku, Mijan on statues 1 to 6.
+    void TestOrder()
+    {
+        for (std::size_t i = 0; i < kDefenderPowerCount; ++i)
+        {
+            DefenderPower const p = static_cast<DefenderPower>(i);
+            CHECK(PitEntry(p) == kPitEntries[i]);
+            CHECK(PowerOfPit(kPitEntries[i]) == p);
+            CHECK(IsPitDefender(kPitEntries[i]));
+            CHECK(StatueAt(i) == i + 1);
+            CHECK(StatueOfPit(kPitEntries[i]) == i + 1);
+            CHECK(StatueEntryOfPit(kPitEntries[i]) == R::kDefenderEntries[i]);
+            CHECK(FeatherOf(p) == kFeatherSpells[i]);
+        }
+        CHECK(StatueEntryOfPit(NPC_PIT_GASHER) == 5713 && StatueEntryOfPit(NPC_PIT_MIJAN) == 5717);
+        CHECK(StatueAt(6) == 0);
+        CHECK(!IsPitDefender(5713) && !IsPitDefender(kEntry) && StatueOfPit(5713) == 0);
+        CHECK(PitEntry(static_cast<DefenderPower>(6)) == 0);
+        // The kept stock kit is D8's by the statue entry: Gasher none, everyone else his.
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_GASHER)) == Defenders::EXTRA_NONE);
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_ZULLOR)) == Defenders::EXTRA_CLEAVE);
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_ZOLO)) == Defenders::EXTRA_TOTEM);
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_LORO)) == Defenders::EXTRA_SLAM);
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_HUKKU))
+            == (Defenders::EXTRA_GUARDIANS | Defenders::EXTRA_BOLT));
+        CHECK(Defenders::ExtrasOf(StatueEntryOfPit(NPC_PIT_MIJAN)) == (Defenders::EXTRA_WAVE | Defenders::EXTRA_RENEW));
+    }
+
+    // S:1663: 5 s into the fight, 8 s after each chain; the jump ends on the landing.
+    void TestLandings()
+    {
+        CHECK(Tune::kFirstLandMs == 5000 && Tune::kNextLandMs == 8000);
+        CHECK(JumpStartAt(Tune::kFirstLandMs) + Tune::kJumpMs == Tune::kFirstLandMs);
+        CHECK(JumpStartAt(1000) == 0);
+        CHECK(std::fabs(JumpSpeedXY(30.f) - 20.f) < 1e-3f);
+        CHECK(JumpSpeedXY(0.f) == 1.f);
+        // Every ledge-to-seal jump is 25 to 40 yd (the speed stays a jump, not a teleport).
+        for (std::size_t i = 0; i < R::kStatueCount; ++i)
+        {
+            float const dx = R::kDefenderSpots[i].x - R::kSeals[i].x;
+            float const dy = R::kDefenderSpots[i].y - R::kSeals[i].y;
+            float const d = std::sqrt(dx * dx + dy * dy);
+            CHECK(d > 20.f && d < 40.f);
+            CHECK(JumpSpeedXY(d) > 10.f && JumpSpeedXY(d) < 30.f);
+        }
+        CHECK(Tune::kJumpMs + Tune::kLandGraceMs < Tune::kNextLandMs);
+    }
+
+    // P4: held at 20% until he stands in the seal and 26 s have passed since the last bind.
+    void TestHold()
+    {
+        CHECK(Tune::kHoldPct == 20.f && Tune::kHoldReleaseSinceBindMs == 26000);
+        CHECK(!HoldReleased(false, 0));
+        CHECK(!HoldReleased(false, 60000));
+        CHECK(!HoldReleased(true, 25999));
+        CHECK(HoldReleased(true, 26000));
+        CHECK(HoldBeatInMs(0) == 26000);
+        CHECK(HoldBeatInMs(20000) == 6000);
+        CHECK(HoldBeatInMs(26000) == 0 && HoldBeatInMs(90000) == 0);
+        CHECK(Tune::kTargetPitDefender > Defenders::Tune::kTargetTotem);
+        CHECK(Tune::kTargetPitDefender > PitKit().ward.targetPriority);
+        CHECK(FastKill(14999) && !FastKill(15000));
+    }
+
+    // The pit Defender is D8's at the heroic column; the boss takes KT-ST's preset with D8's ids.
+    void TestKits()
+    {
+        SunkenTempleKit::DefenderKit const pit = PitKit();
+        SunkenTempleKit::DefenderKit const d8 = Defenders::KitFor(true);
+        CHECK(pit.fork.pct == d8.fork.pct && pit.volley.pct == d8.volley.pct);
+        CHECK(pit.fork.pct == 30.f && pit.volley.pct == 40.f && pit.frailty.damageTakenPct == 25.f);
+        CHECK(pit.rending.maxStacks == 0 && pit.ward.lifeMs == 0 && pit.ward.wardHealth == 5000);
+        CHECK(pit.frailty.debuffSpell == Defenders::SPELL_FRAILTY_H);
+
+        SunkenTempleKit::DefenderKit const taken = TakenKit();
+        SunkenTempleKit::DefenderKit const preset = SunkenTempleKit::TakenDefenderKit();
+        CHECK(taken.rending.strikeSpell == 0);
+        CHECK(taken.rending.bleedSpell == Defenders::SPELL_REND);
+        CHECK(taken.frailty.castSpell == Defenders::SPELL_FRAILTY_BAR);
+        CHECK(taken.frailty.debuffSpell == Defenders::SPELL_FRAILTY_H);
+        CHECK(taken.fork.spell == Defenders::SPELL_FORK_LOOK && taken.fork.resolveSpell == Defenders::SPELL_FORK);
+        CHECK(taken.wall.lookAura == Defenders::SPELL_SHIELD_WALL);
+        CHECK(taken.volley.castSpell == Defenders::SPELL_VOLLEY_BAR);
+        CHECK(taken.volley.resolveSpell == Defenders::SPELL_VOLLEY);
+        CHECK(taken.ward.wardEntry == Defenders::NPC_HEALING_WARD);
+        CHECK(taken.ward.healSpell == Defenders::SPELL_WARD_HEAL);
+        // The preset's cadences and values stay (the spec's cycle: Frailty and the Volley every 20 s, Lightning every
+        // 10 s, the ward every 20 s at 1%).
+        CHECK(taken.frailty.cadence.everyMs == preset.frailty.cadence.everyMs);
+        CHECK(taken.frailty.cadence.everyMs == 20000);
+        CHECK(taken.volley.cadence.everyMs == 20000 && taken.fork.cadence.everyMs == 10000);
+        CHECK(taken.ward.cadence.everyMs == 20000 && taken.ward.healPct == 1.f);
+        CHECK(taken.frailty.castMs == 2000 && taken.volley.castMs == 3000);
+        CHECK(taken.fork.pct == preset.fork.pct && taken.volley.pct == preset.volley.pct);
+    }
+
+    // His 20 s cycle with everything taken (S:1683): Frailty at 0, Lightning at 4 and 14, the ward at 10, the bleed at
+    // 16, the Volley at 17.
+    void TestTakenCycle()
+    {
+        CHECK(TakenFirstMs(DefenderPower::Frailty, 0) == 0);
+        CHECK(TakenFirstMs(DefenderPower::ForkedLightning, 0) == 4000);
+        CHECK(TakenFirstMs(DefenderPower::HealingWard, 0) == 10000);
+        CHECK(TakenFirstMs(DefenderPower::RendingStrikes, 0) == 16000);
+        CHECK(TakenFirstMs(DefenderPower::Volley, 0) == 17000);
+        CHECK(TakenFirstMs(DefenderPower::Volley, 18000) == 19000);
+        CHECK(TakenFirstMs(DefenderPower::RendingStrikes, 5000) == 11000);
+        CHECK(TakenFirstMs(DefenderPower::Frailty, 25000) == 15000);
+        CHECK(TakenFirstMs(static_cast<DefenderPower>(6), 0) == 0);
+    }
+
+    // Every value at least heroic (S:1694): the boss above heroic, a pit Defender is 40,000; the HealthModifier the
+    // DT file binds lands on 40,000 at level 49.
+    void TestNumbers()
+    {
+        CHECK(Tune::kHealth == 610000 && Tune::kPitDefenderHealth == 40000);
+        CHECK(std::fabs(Tune::kPitModifierWarrior * float(R::kBaseHealthWarrior49) - 40000.f) < 5.f);
+        CHECK(std::fabs(Tune::kPitModifierPaladin * float(R::kBaseHealthPaladin49) - 40000.f) < 5.f);
+        CHECK(std::fabs(Tune::kPitModifierMage * float(R::kBaseHealthMage49) - 40000.f) < 5.f);
+        CHECK(BaseBeforeHardMode(550000, 5) == 550000);
+        CHECK(BaseBeforeHardMode(0, 5) == 0);
+        // The budget (S:1690): 4,720 a second for 182 s plus the binds' 31,000 covers him, the six pit Defenders and
+        // their adds (Guardians 15,000; totems, skeletons and wards about 25,000) within 1%.
+        double const budget = 4720.0 * 182.0 + 31000.0;
+        double const health = double(Tune::kHealth) + 6.0 * double(Tune::kPitDefenderHealth) + 15000.0 + 25000.0;
+        CHECK(std::fabs(health - budget) / budget < 0.01);
+    }
+
+    void TestSummary()
+    {
+        Counters c;
+        c.landed = 6;
+        c.bound = 5;
+        c.missed = 1;
+        std::string const line = SummaryLine(c);
+        CHECK(Has(line, "landed=6") && Has(line, "bound=5") && Has(line, "missed=1") && Has(line, "taken=0"));
+    }
 }
 
 int main()
@@ -93,5 +314,15 @@ int main()
     TestEntryAndKey();
     TestHealth();
     TestSource();
+    TestIds();
+    TestTags();
+    TestTexts();
+    TestOrder();
+    TestLandings();
+    TestHold();
+    TestKits();
+    TestTakenCycle();
+    TestNumbers();
+    TestSummary();
     return Report("sunk_wardens_return_test");
 }
