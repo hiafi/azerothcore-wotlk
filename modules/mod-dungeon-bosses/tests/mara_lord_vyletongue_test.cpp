@@ -224,8 +224,9 @@ namespace
 
     void TestBarrageShelters()
     {
-        CHECK(BarrageSoakCount(5, 1) == 5 && BarrageSoakCount(5, 2) == 3 && BarrageSoakCount(5, 3) == 2);
-        CHECK(BarrageSoakCount(5, 6) == 1 && BarrageSoakCount(0, 2) == 1);
+        // Every cloud has room for the whole party, so each bot takes its nearest (CLEAR2: never one cloud a bot).
+        CHECK(BarrageSoakCount(5, 1) == 5 && BarrageSoakCount(5, 2) == 5 && BarrageSoakCount(5, 3) == 5);
+        CHECK(BarrageSoakCount(5, 6) == 5 && BarrageSoakCount(0, 2) == 1);
         CHECK(BarrageSoakCount(5, 0) == 0);
         for (std::uint32_t players = 1; players <= 10; ++players)
             for (std::uint32_t clouds = 1; clouds <= 8; ++clouds)

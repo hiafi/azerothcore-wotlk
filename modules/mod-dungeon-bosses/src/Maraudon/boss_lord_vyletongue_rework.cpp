@@ -723,7 +723,7 @@ private:
         RegisterShelters();
     }
 
-    // One get-in Soak per cloud alive past the resolve, ceil(players / clouds) claimers each, one claim a bot. Bots
+    // One get-in Soak per cloud alive past the resolve, room for every player in each, one claim a bot. Bots
     // step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
     // rings round it are lifted for the claimer (rule 88: the shelter is a hazard by design, paid by the lift).
     void RegisterShelters()

@@ -261,13 +261,14 @@ namespace Vyletongue
         return heroic && ImagesToAdd(true, standing) < Tune::kImagesPerVanish;
     }
 
-    // Barrage's get-in: one Soak per cloud, ceil(players / clouds) claimers each (at least 1, at most 255).
+    // Barrage's get-in: one Soak per cloud, each with room for the whole party (at least 1, at most 255), so every
+    // bot claims its NEAREST cloud (spec: "a get-in Zone on the nearest cloud"). ceil(players / clouds) gave each bot
+    // its own cloud when clouds >= players and sent some 30-84 yd during a 4 s cast (Maraudon CLEAR2 Purple wipe).
     constexpr std::uint32_t BarrageSoakCount(std::uint32_t players, std::uint32_t clouds)
     {
         if (clouds == 0)
             return 0;
-        std::uint32_t const n = (players + clouds - 1) / clouds;
-        return std::clamp<std::uint32_t>(n, 1, 255);
+        return std::clamp<std::uint32_t>(players, 1, 255);
     }
 
     // One player's stay inside the smoke union (the PuddleField's msInside: the time inside without a break).
