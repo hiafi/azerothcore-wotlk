@@ -93,7 +93,7 @@ namespace
 
     void TestShedMeter()
     {
-        uint32_t const maxHealth = Tune::kHealth.normal;        // 176,000: a Shed per 8,800 taken
+        uint32_t const maxHealth = 176000;                      // a fixed health: a Shed per 8,800 taken
         CHECK(ShedMeter::Step(maxHealth) == 8800);
         ShedMeter m;
         CHECK(m.Add(8799, maxHealth) == 0);

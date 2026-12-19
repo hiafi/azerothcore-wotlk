@@ -5,9 +5,9 @@ spells sit in 222300-222369, its creatures in 302030-302037 (modules/mod-dungeon
 NoxxionLogic.h names the same ids at the same offsets (lib/test_mara_noxxion.py pins both sides).
 
 - 13282 Noxxion: WP-S0's binding below (boss_binding: the boss script, SmartAI off, the s3.6 normal HealthModifier,
-  immunity -66 (stock, kept), INSTANCE_BIND with both assist flags, detection 12): warrior 46 base 1,919 x 91.715 =
-  176,002; the stock DamageModifier, level, rank and faction stay. One creature_template_columns call per entry (never
-  declare it twice): D1 adds nothing to the row.
+  immunity -66 (stock, kept), INSTANCE_BIND with both assist flags, detection 12): warrior 46 base 1,919 x 68.786 =
+  132,001 (R-C3 B, CLEAR3; was 91.715 = 176,002); the stock DamageModifier, level, rank and faction stay. One
+  creature_template_columns call per entry (never declare it twice): D1 adds nothing to the row.
 - 13456 Noxxion's Spawn (stock, summon only, no spawns): the script npc_noxxion_spawn (it never attacks; it crawls at
   him on the Chaser ramp), SmartAI off (D1's rev drops its stock death-counter row), HealthModifier 0.974 (s3.6's
   1,800: warrior 45 base 1,848 x 0.974 = 1,800; the stock levels 44-46 give 1,736-1,869), immunity 0 (the stock -6,

@@ -1,6 +1,6 @@
 /*
  * mod-dungeon-bosses, Maraudon D1: Noxxion (13282), slot SLOT_NOXXION (0), the slime in Foulspore Cavern's pond
- * (guid 54445, kNoxxionSpawn; a 0.6 yd wade). Normal at 46 (176,000), heroic (225,000, H's heroic copy). Build spec
+ * (guid 54445, kNoxxionSpawn; a 0.6 yd wade). Normal at 46 (132,000), heroic (225,000, H's heroic copy). Build spec
  * docs/dungeons/maraudon-rework.md "Noxxion" (S:232-404, Build spec 368-403); handoff section 3.5 D1 digest, 3.6, 3.8,
  * 3.11 (P2 floor filter, P3 KillOrderBook, P4 Feast, P5 PuddleField, P7 Chaser ramp), section 10 (#20 A). Bound by
  * apps/dbc-tools source/npcs/maraudon/noxxion.py (S0's binding, his spells 222300-222307, the Slime Puddle stalker

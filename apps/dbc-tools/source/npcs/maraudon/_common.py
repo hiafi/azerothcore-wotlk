@@ -128,7 +128,7 @@ BOSS_DETECTION_RANGE = 12.0
 # 1,535, warrior 48 2,062). The heroic and hard mode numbers are WP-H's and D9H's (MaraudonRework.h `Health`).
 # lib/test_mara_npcs.py pins the two files together.
 HEALTH_MODIFIER = {
-    13282: 91.715,   # Noxxion (warrior 46): 176,002
+    13282: 68.786,   # Noxxion (warrior 46): 132,001 (R-C3 B, user 2026-12-19, CLEAR3; was 91.715 = 176,002)
     12258: 104.221,  # Razorlash (warrior 46): 200,001
     12236: 87.543,   # Lord Vyletongue (warrior 44): 156,002
     12237: 67.744,   # Meshlok the Harvester (warrior 46; the rare): 130,001
