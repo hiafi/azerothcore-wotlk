@@ -261,14 +261,35 @@ namespace Vyletongue
         return heroic && ImagesToAdd(true, standing) < Tune::kImagesPerVanish;
     }
 
-    // Barrage's get-in: one Soak per cloud, each with room for the whole party (at least 1, at most 255), so every
-    // bot claims its NEAREST cloud (spec: "a get-in Zone on the nearest cloud"). ceil(players / clouds) gave each bot
-    // its own cloud when clouds >= players and sent some 30-84 yd during a 4 s cast (Maraudon CLEAR2 Purple wipe).
+    // Barrage's get-in: one Soak per cloud, each with room for the whole party (at least 1, at most 255).
+    // ceil(players / clouds) gave each bot its own cloud when clouds >= players and sent some 30-84 yd during a 4 s
+    // cast (Maraudon CLEAR2 Purple wipe). Which cloud the party takes is ShelterClaimRanks' (BM claims an exclusive
+    // group's Soaks best rank first, and the first one with room for everyone takes the whole party).
     constexpr std::uint32_t BarrageSoakCount(std::uint32_t players, std::uint32_t clouds)
     {
         if (clouds == 0)
             return 0;
         return std::clamp<std::uint32_t>(players, 1, 255);
+    }
+
+    // The claim rank of each Barrage cloud (BM ClaimRank: higher is claimed first, <= 0 closes): the cloud nearest the
+    // party's center ranks highest, so the whole party shelters in the nearest one (spec: "a get-in Zone on the
+    // nearest cloud"). Ranks run size..1 (never 0: no cloud is closed); ties keep the given order. CLEAR3: with equal
+    // ranks BM fell back to the lowest id and sent the party to a cloud 24-46 yd away while one sat 13 yd off.
+    inline std::vector<std::int32_t> ShelterClaimRanks(std::vector<MaraudonRework::Vec2> const& clouds,
+        MaraudonRework::Vec2 partyCenter)
+    {
+        std::vector<std::size_t> order(clouds.size());
+        for (std::size_t i = 0; i < order.size(); ++i)
+            order[i] = i;
+        std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
+        {
+            return DungeonKit::Distance(clouds[a], partyCenter) < DungeonKit::Distance(clouds[b], partyCenter);
+        });
+        std::vector<std::int32_t> rank(clouds.size(), 1);
+        for (std::size_t i = 0; i < order.size(); ++i)
+            rank[order[i]] = std::int32_t(order.size() - i);
+        return rank;
     }
 
     // One player's stay inside the smoke union (the PuddleField's msInside: the time inside without a break).

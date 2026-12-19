@@ -723,7 +723,8 @@ private:
         RegisterShelters();
     }
 
-    // One get-in Soak per cloud alive past the resolve, room for every player in each, one claim a bot. Bots
+    // One get-in Soak per cloud alive past the resolve, room for every player in each, one claim a bot, the cloud
+    // nearest the party's center ranked first (ShelterClaimRanks; CLEAR3: the party took the lowest id). Bots
     // step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
     // rings round it are lifted for the claimer (rule 88: the shelter is a hazard by design, paid by the lift).
     void RegisterShelters()
@@ -734,16 +735,34 @@ private:
         for (DungeonKit::Puddle const& p : _clouds.All())
             if (p.Armed(now) && !p.Expired(resolve))
                 alive.push_back(p);
-        uint32 const players = uint32(FightPlayers().size());
+        std::vector<Player*> const fighters = FightPlayers();
+        uint32 const players = uint32(fighters.size());
         uint32 const count = BarrageSoakCount(players, uint32(alive.size()));
         uint32 const lead = Tune::kBarrageLeadMs(_heroic);
-        for (DungeonKit::Puddle const& c : alive)
+        Vec2 center{ me->GetPositionX(), me->GetPositionY() };
+        if (!fighters.empty())
         {
+            center = Vec2{};
+            for (Player* p : fighters)
+            {
+                center.x += p->GetPositionX();
+                center.y += p->GetPositionY();
+            }
+            center.x /= float(fighters.size());
+            center.y /= float(fighters.size());
+        }
+        std::vector<Vec2> centers;
+        for (DungeonKit::Puddle const& c : alive)
+            centers.push_back(c.center);
+        std::vector<int32> const ranks = ShelterClaimRanks(centers, center);
+        for (std::size_t i = 0; i < alive.size(); ++i)
+        {
+            DungeonKit::Puddle const& c = alive[i];
             MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z),
                 Tune::kBarrageSoakRadiusYd, uint8(count), Ms(Tune::kBarrageCastMs));
             if (!soak.IsValid())
                 continue;
-            soak.OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs))
+            soak.ClaimRank(ranks[i]).OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs))
                 .MissedSoak(BossMechanics::MissedSoakMode::Never).Color(BossMechanics::Color::Green)
                 .Within(FloorBounds(SLOT_VYLETONGUE)).Tag(TAG_VY_BARRAGE_SOAK);
             for (DungeonKit::Puddle const& d : alive)

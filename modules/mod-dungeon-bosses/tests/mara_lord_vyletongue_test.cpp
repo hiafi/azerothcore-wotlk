@@ -231,6 +231,15 @@ namespace
         for (std::uint32_t players = 1; players <= 10; ++players)
             for (std::uint32_t clouds = 1; clouds <= 8; ++clouds)
                 CHECK(BarrageSoakCount(players, clouds) * clouds >= players);    // room for everyone
+
+        // The nearest cloud to the party ranks first (CLEAR3: the lowest id took everyone, 24-46 yd off).
+        std::vector<R::Vec2> const clouds{ { 733.f, -224.f }, { 714.f, -200.f }, { 700.f, -182.f } };
+        std::vector<std::int32_t> const ranks = ShelterClaimRanks(clouds, R::Vec2{ 700.f, -195.f });
+        CHECK(ranks.size() == 3 && ranks[2] == 3 && ranks[1] == 2 && ranks[0] == 1);
+        for (std::int32_t r : ranks)
+            CHECK(r >= 1);                                                       // never closes a cloud
+        CHECK(ShelterClaimRanks({}, R::Vec2{}).empty());
+        CHECK(ShelterClaimRanks({ { 1.f, 1.f } }, R::Vec2{}) == std::vector<std::int32_t>{ 1 });
     }
 
     // The Vanish triple: every valid triple keeps 20 yd pairwise; the pick is among them all (uniform); none valid:
