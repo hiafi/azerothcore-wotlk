@@ -286,6 +286,10 @@ struct boss_noxxion_rework : public BossAI
         if (!spawn)
             return;
         ObjectGuid const guid = spawn->GetGUID();
+        // Absorbed already (ForgetSpawn ran) but still attackable for its 200 ms despawn: no kill, no puddle under him
+        // (Maraudon CLEAR1 DIAG, twice in one run).
+        if (std::find(_spawnGuids.begin(), _spawnGuids.end(), guid) == _spawnGuids.end())
+            return;
         bool const reformed = IsReformed(guid);
         ForgetSpawn(guid);
         // Killed while it is the meal: the meal ends now. Its corpse stays kSpawnCorpseMs (3 s), longer than the
@@ -911,7 +915,7 @@ struct npc_noxxion_spawn : public ScriptedAI
             if (boss_noxxion_rework* ai = boss_noxxion_rework::AIOf(target ? target->ToCreature() : nullptr))
                 ai->OnSpawnArrive(chaser);
         };
-        spec.ramp.pctPerSec = Tune::kCrawlRampPct;
+        spec.ramp.pctPerSec = Tune::kCrawlRampPct(DungeonKit::IsHeroicMap(me));
         spec.ramp.compound = true;
         spec.ramp.stepMs = Tune::kCrawlRampStepMs;
         _chase.Start(me, boss, spec);

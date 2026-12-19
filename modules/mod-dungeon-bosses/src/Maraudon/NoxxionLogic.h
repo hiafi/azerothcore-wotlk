@@ -164,8 +164,10 @@ namespace Noxxion
         inline constexpr float kLobSpeed = 10.f;                    // yd/s (noxxion.py Speed)
 
         // The crawl (KT-MAR's Chaser ramp): 2.5 yd/s, 15% faster a second alive, compound, no design cap.
+        // R-C1 A (user 2026-12-19, CLEAR1): no ramp on normal (a flat 2.5 yd/s); heroic keeps the 15% ramp. Bots took
+        // 862 s on normal with ~43% of Spawns absorbed against early crawls of 2.3-4.3 s.
         inline constexpr float kCrawlSpeed = 2.5f;
-        inline constexpr float kCrawlRampPct = 15.f;
+        inline constexpr NH<float> kCrawlRampPct{ 0.f, 15.f };
         inline constexpr std::uint32_t kCrawlRampStepMs = 250;
         inline constexpr float kReachYd = 3.f;                      // Reabsorb within 3 yd
         inline constexpr std::uint32_t kCrawlControlMs = 1000;      // a stun or a knockback holds it this long
