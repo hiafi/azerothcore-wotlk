@@ -331,7 +331,8 @@ namespace
         // rule 78: every lane by its world; the Shudder in both
         CHECK(Has(text, "DungeonKit::DreamSide::Dream, _heroic);"));
         CHECK(Has(text, "DungeonKit::DreamSide::Awake, _heroic);"));
-        CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);"));
+        // KT-ST F49: the both-world hit is the kit's, through the re-export (kit_dream_worlds_test pins its shape)
+        CHECK(Has(text, "return WailingCavernsRework::HitBothWorlds(me, targets, pct, spellId, school, tag);"));
         CHECK(Has(text, "ApplyDreamSide(ref, side);"));
         // the bodies: the pool on normal, the held bodies and the kill-together pair on heroic
         CHECK(Has(text, "_pool.Engage(me);") && Has(text, "_pool.DamageTaken(serpent, attacker, damage, type);"));

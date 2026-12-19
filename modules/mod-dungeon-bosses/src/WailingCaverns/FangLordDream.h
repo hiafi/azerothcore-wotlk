@@ -254,6 +254,14 @@ namespace WailingCavernsRework
     {
         DungeonKit::ApplySide(ref, side, SPELL_DREAMING, kPhaseDream, std::move(base));
     }
+
+    // Sunken Temple KT-ST F49: the both-world hit moved to the kit (DungeonKit::HitBothWorlds, DungeonKitDream.h);
+    // re-exported here with this dungeon's Dreaming aura and phase for Cobrahn's Shudder and Anacondra's Volley.
+    inline BossMechanics::MechanicHandle HitBothWorlds(Unit* owner, GuidSet const& targets, float pct, uint32 spellId,
+        uint8 school, uint32 tag)
+    {
+        return DungeonKit::HitBothWorlds(owner, targets, pct, spellId, school, tag, SPELL_DREAMING, kPhaseDream);
+    }
 }
 
 #endif

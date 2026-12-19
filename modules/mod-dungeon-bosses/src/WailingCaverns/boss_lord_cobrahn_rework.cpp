@@ -1048,32 +1048,12 @@ private:
             _shudders));
     }
 
-    // The kit's RegistryHit (DungeonKitFields.h) in both worlds: a RunOut measured from him on exactly these players,
-    // NoTelegraph, warn 0, with the both-world phase mask so its hidden resolve caster sees the dreamers too.
+    // A hit in both worlds: the kit's DungeonKit::HitBothWorlds since Sunken Temple KT-ST (F49; moved from here, same
+    // shape: a RunOut measured from him on exactly these players, NoTelegraph, warn 0, the both-world phase mask so
+    // its hidden resolve caster sees the dreamers too), through this dungeon's re-export (FangLordDream.h).
     MechanicHandle HitBothWorlds(GuidSet const& targets, float pct, uint32 spellId, uint8 school, uint32 tag)
     {
-        GuidSet found;
-        float reach = 0.f;
-        float dz = 0.f;
-        for (ObjectGuid const& guid : targets)
-        {
-            Player* player = ObjectAccessor::GetPlayer(*me, guid);
-            if (!Counts(player))
-                continue;
-            found.insert(guid);
-            reach = std::max(reach, me->GetExactDist2d(player));
-            dz = std::max(dz, std::fabs(player->GetPositionZ() - me->GetPositionZ()));
-        }
-        if (found.empty())
-            return {};
-        float constexpr kMarginYd = 10.f;
-        BossMechanics::Eligibility who;
-        who.carriers = found;
-        MechanicRef ref = Mechanic::RunOut(me, nullptr, reach + kMarginYd, Ms(0));
-        ref.Targets(found).From(BossMechanics::MeasuredFrom::Owner).NoTelegraph().ZTolerance(dz + kMarginYd)
-            .Damage(pct).TankDamage(pct).School(school).Spell(spellId).Tag(tag);
-        ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);
-        return ref.Handle();
+        return WailingCavernsRework::HitBothWorlds(me, targets, pct, spellId, school, tag);
     }
 
     void UpdateHeroicClocks(uint32 diff)

@@ -263,6 +263,85 @@ namespace DungeonKit
     }
 
     // ----------------------------------------------------------------------------------------------------------------
+    // "Side" and "present" (Sunken Temple KT-ST, rule 146)
+    // ----------------------------------------------------------------------------------------------------------------
+    DreamSide SideOf(Unit const* unit)
+    {
+        return SideOf(IsDreaming(unit));
+    }
+
+    bool IsPresent(Creature const* owner, Player const* player)
+    {
+        if (!owner || !player)
+            return false;
+        PresenceSeen seen;
+        seen.sameMap = player->IsInWorld() && owner->IsInWorld() && player->GetMap() == owner->GetMap();
+        seen.alive = player->IsAlive();
+        seen.gameMaster = player->IsGameMaster();
+        return Present(seen);
+    }
+
+    SideCount CountSides(Creature const* owner, float withinYd)
+    {
+        SideCount count;
+        if (!owner || !owner->IsInWorld())
+            return count;
+        for (auto const& ref : owner->GetMap()->GetPlayers())
+        {
+            Player* player = ref.GetSource();
+            if (!IsPresent(owner, player) || (withinYd > 0.f && owner->GetExactDist2d(player) > withinYd))
+                continue;
+            count.Add(SideOf(player));
+        }
+        return count;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // F49: a hit in both worlds (moved from Wailing Caverns Cobrahn's and Anacondra's HitBothWorlds, same shape)
+    // ----------------------------------------------------------------------------------------------------------------
+    BossMechanics::MechanicHandle HitBothWorlds(Unit* owner, GuidSet const& targets, BothWorldsHitSpec const& spec)
+    {
+        Creature* me = owner ? owner->ToCreature() : nullptr;
+        if (!me || !me->IsInWorld())
+            return {};
+        GuidSet found;
+        BothWorldsReach reach;
+        for (ObjectGuid const& guid : targets)
+        {
+            Player* player = ObjectAccessor::GetPlayer(*me, guid);
+            if (!IsPresent(me, player))
+                continue;
+            found.insert(guid);
+            reach.Add(me->GetExactDist2d(player), player->GetPositionZ() - me->GetPositionZ());
+        }
+        if (found.empty())
+            return {};
+        BossMechanics::Eligibility who;
+        who.carriers = found;
+        BossMechanics::MechanicRef ref = Mechanic::RunOut(me, nullptr, reach.radiusYd, Milliseconds(0));
+        ref.Targets(found).From(BossMechanics::MeasuredFrom::Owner).NoTelegraph().ZTolerance(reach.zToleranceYd)
+            .Damage(spec.pct).TankDamage(spec.tankPct >= 0.f ? spec.tankPct : spec.pct).School(spec.school)
+            .Spell(spec.spellId).Tag(spec.tag);
+        if (spec.weakened)
+            ref.Weakened();
+        ApplySide(ref, DreamSide::Both, spec.dreamingAura, spec.dreamPhase, std::move(who));
+        return ref.Handle();
+    }
+
+    BossMechanics::MechanicHandle HitBothWorlds(Unit* owner, GuidSet const& targets, float pct, uint32 spellId,
+        uint8 school, uint32 tag, uint32 dreamingAura, uint32 dreamPhase)
+    {
+        BothWorldsHitSpec spec;
+        spec.pct = pct;
+        spec.school = school;
+        spec.spellId = spellId;
+        spec.tag = tag;
+        spec.dreamingAura = dreamingAura;
+        spec.dreamPhase = dreamPhase;
+        return HitBothWorlds(owner, targets, spec);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
     // DreamWorld
     // ----------------------------------------------------------------------------------------------------------------
     void DreamWorld::Arm(Creature* owner, DreamSpec spec)

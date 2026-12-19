@@ -16,6 +16,17 @@
  *   PlanCrossings             F35 (Cobrahn heroic): which bots cross through the doors now (two DPS dream, a bot
  *                             crosses at 4 stacks, the healer alternates every 15 s, the tank comes back at once)
  *   Carried*                  F21, rule 79 (the Fragment): a unit whose health carries from one dream to the next
+ *
+ * Sunken Temple KT-ST (handoff section 3.11 P13, rule 146; F49, F50; WC LESSONS 7.1):
+ *   SideOf, Present, ...      "side" and "present", defined once: a player's world (awake or dream) and whether the
+ *                             fight counts them on either side (alive, in the world on the owner's map, no GM);
+ *                             SideTakes (a shape of a world hits a side), HealCrosses (heals and sight never cross
+ *                             worlds: the heal and LOS phase rule), SideCount / NobodyAwake (every present player
+ *                             dreams: Morphaz's "nobody awake" and Hazzas's hold)
+ *   BothWorldsReach           F49: the reach of a both-world hit measured from its owner (Cobrahn's Shudder,
+ *                             Anacondra's Volley, Hazzas's breath on the sleepers, the heroic Slumber burst)
+ *   StandIn*                  F50: a dreamer's phase-1 stand-in (the sleeping body an awake player touches to wake
+ *                             them): who may touch it, and when it snaps back to its dreamer
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_DREAM_LOGIC_H
@@ -416,6 +427,126 @@ namespace DungeonKit
     constexpr std::uint32_t CarriedClamp(std::uint32_t current, std::uint32_t carried)
     {
         return std::min(current, carried);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // "Side" and "present", defined once (Sunken Temple KT-ST, rule 146; WC LESSONS 7.1)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // A player's side: the dream when they carry a registered Dreaming aura (any dream: DungeonKit::IsDreaming), else
+    // awake. A pet or guardian takes its owner's. Never Both (only a shape is in both worlds).
+    constexpr DreamSide SideOf(bool dreaming)
+    {
+        return dreaming ? DreamSide::Dream : DreamSide::Awake;
+    }
+
+    // What the engine saw of one player for "present".
+    struct PresenceSeen
+    {
+        bool found = true;          // the player object exists
+        bool sameMap = true;        // in the world, on the owner's map
+        bool alive = true;
+        bool gameMaster = false;
+    };
+
+    // Present: the fight counts the player on either side (a dreamer is present; the dead, the gone and GMs are not).
+    // Every "nobody inside", "everyone", leash and hold count of a two-world fight reads this, never the phase.
+    constexpr bool Present(PresenceSeen const& s)
+    {
+        return s.found && s.sameMap && s.alive && !s.gameMaster;
+    }
+
+    // A shape of world `shape` takes a player on `player`'s side (Both takes either).
+    constexpr bool SideTakes(DreamSide shape, DreamSide player)
+    {
+        return shape == DreamSide::Both || player == DreamSide::Both || shape == player;
+    }
+
+    // The heal and sight phase rule (MC1, RB-154): a heal, a dispel or a line of sight from `from` reaches `to` only
+    // on the same side. A healer in the other world has no sight of the tank by construction: a heal spot or a
+    // sight solve picks among same-side targets only.
+    constexpr bool HealCrosses(DreamSide from, DreamSide to)
+    {
+        return SideTakes(from, to);
+    }
+
+    // The present players of a fight by side.
+    struct SideCount
+    {
+        std::uint32_t awake = 0;
+        std::uint32_t dream = 0;
+
+        constexpr std::uint32_t Present() const { return awake + dream; }
+        constexpr void Add(DreamSide side)
+        {
+            if (side == DreamSide::Dream)
+                ++dream;
+            else
+                ++awake;
+        }
+    };
+
+    // Every present player dreams (at least one present): the fight's "nobody awake" (Morphaz's 10% a 2 s to each
+    // dreamer, Hazzas's hold). Nobody present is not "nobody awake" (a wipe is a wipe).
+    constexpr bool NobodyAwake(SideCount const& c)
+    {
+        return c.dream > 0 && c.awake == 0;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // F49: a both-world hit's reach (a RunOut measured from the owner on exact players, both phases)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    inline constexpr float kBothWorldsMarginYd = 10.f;      // added to the farthest target, 2D and in height
+
+    struct BothWorldsReach
+    {
+        float radiusYd = 0.f;       // the RunOut's radius: the farthest target's 2D distance plus the margin
+        float zToleranceYd = 0.f;   // the farthest target's |dz| plus the margin
+        std::uint32_t targets = 0;  // targets counted (0: no hit)
+
+        // One target at `dist2d` from the owner and `dz` above or below.
+        constexpr void Add(float dist2d, float dz)
+        {
+            float const adz = dz < 0.f ? -dz : dz;
+            float const r = dist2d + kBothWorldsMarginYd;
+            float const z = adz + kBothWorldsMarginYd;
+            radiusYd = targets == 0 || r > radiusYd ? r : radiusYd;
+            zToleranceYd = targets == 0 || z > zToleranceYd ? z : zToleranceYd;
+            ++targets;
+        }
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // F50: a dreamer's phase-1 stand-in (waking by touch)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // Who may touch a stand-in: a present awake player, never the dreamer themself, and with humansOnly never a bot
+    // (the spec's rule, S:919: bots never wake a dreamer).
+    struct StandInToucher
+    {
+        bool present = true;
+        bool dreaming = false;
+        bool bot = false;
+        bool isTheDreamer = false;
+    };
+
+    constexpr bool StandInMayTouch(StandInToucher const& t, bool humansOnly)
+    {
+        return t.present && !t.dreaming && !t.isTheDreamer && !(humansOnly && t.bot);
+    }
+
+    // The stand-in follows its dreamer: it snaps to them once they are more than `snapYd` away (2D or in height).
+    constexpr bool StandInShouldSnap(float dist2d, float dz, float snapYd)
+    {
+        float const adz = dz < 0.f ? -dz : dz;
+        return dist2d > snapYd || adz > snapYd;
+    }
+
+    // A stand-in stays while its dreamer still dreams in this world and is present; otherwise it goes (despawned).
+    constexpr bool StandInKeeps(bool dreamerPresent, bool dreamerDreaming)
+    {
+        return dreamerPresent && dreamerDreaming;
     }
 }
 
