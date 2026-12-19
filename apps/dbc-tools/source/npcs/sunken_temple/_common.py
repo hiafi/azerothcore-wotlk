@@ -189,8 +189,29 @@ NPC_SLEEPING_DREAMER = 302124
 
 # The heroic entries the first write run mints for the build's units (WP-H's prediction:
 # source/world/dungeons/sunken_temple.py, the kit part; predictions until the write run mints the lock lines; never move
-# one once shipped). Empty until H fills it.
-HEROIC_PREDICTED: dict[int, int] = {}
+# one once shipped). The same numbers as `_HEROIC_ID` there (lib/test_sunk_heroic.py pins them): the build units that
+# fight on heroic with a body of their own.
+HEROIC_PREDICTED: dict[int, int] = {
+    302150: 310962,
+    302160: 310963,
+    302161: 310964,
+    302162: 310965,
+    302175: 310966,
+    302176: 310967,
+    302177: 310968,
+    302195: 310969,
+    302196: 310970,
+    302197: 310971,
+    302198: 310972,
+    302199: 310973,
+    302200: 310974,
+    302210: 310975,
+    302211: 310976,
+    302212: 310977,
+    302213: 310978,
+    302214: 310979,
+    302215: 310980,
+}
 
 
 def heroic_entry(entry: int) -> int:

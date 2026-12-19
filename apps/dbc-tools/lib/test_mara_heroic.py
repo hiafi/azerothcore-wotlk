@@ -548,7 +548,7 @@ class DeclarationTest(unittest.TestCase):
         # both modules' text and the shipped value agree on the string that grew
         bm_text = BM_CONF_DIST.read_text(encoding="utf-8")
         self.assertEqual(bm_text.count("129h:60 349h:60"), 1)  # the value; the text wraps the same pin
-        self.assertIn('349h:60":', bm_text)
+        self.assertRegex(bm_text, r'349h:60( \d+h:60)*":')  # the last pin of the text (Sunken Temple's follows)
         dd_text = DD_CONF_DIST.read_text(encoding="utf-8")
         # the example, the shipped list in the text and the value
         self.assertEqual(dd_text.count("43 47 48 129 349"), 3)
