@@ -928,8 +928,102 @@ namespace ItemSpellCopies
         { 220311, 218956, 220310 },  // mara_princess_theradras_scepter empowered_2
         { 220312, 218955, 220312 },  // mara_princess_theradras_scepter empowered_3
         { 220313, 218956, 220312 },  // mara_princess_theradras_scepter empowered_3
+        { 220314, 223142, 220314 },  // sunk_hm_waking_nightmare empowered_1_hm
+        { 220315, 223143, 220314 },  // sunk_hm_waking_nightmare empowered_1_hm
+        { 220316, 223144, 220314 },  // sunk_hm_waking_nightmare empowered_1_hm
+        { 220317, 223142, 220317 },  // sunk_hm_waking_nightmare empowered_2_hm
+        { 220318, 223143, 220317 },  // sunk_hm_waking_nightmare empowered_2_hm
+        { 220319, 223144, 220317 },  // sunk_hm_waking_nightmare empowered_2_hm
+        { 220320, 223142, 220320 },  // sunk_hm_waking_nightmare empowered_3_hm
+        { 220321, 223143, 220320 },  // sunk_hm_waking_nightmare empowered_3_hm
+        { 220322, 223144, 220320 },  // sunk_hm_waking_nightmare empowered_3_hm
+        { 220323, 223149, 220323 },  // sunk_hm_seal_of_the_first_chain empowered_1_hm
+        { 220324, 223150, 220323 },  // sunk_hm_seal_of_the_first_chain empowered_1_hm
+        { 220325, 223151, 220323 },  // sunk_hm_seal_of_the_first_chain empowered_1_hm
+        { 220326, 223149, 220326 },  // sunk_hm_seal_of_the_first_chain empowered_2_hm
+        { 220327, 223150, 220326 },  // sunk_hm_seal_of_the_first_chain empowered_2_hm
+        { 220328, 223151, 220326 },  // sunk_hm_seal_of_the_first_chain empowered_2_hm
+        { 220329, 223149, 220329 },  // sunk_hm_seal_of_the_first_chain empowered_3_hm
+        { 220330, 223150, 220329 },  // sunk_hm_seal_of_the_first_chain empowered_3_hm
+        { 220331, 223151, 220329 },  // sunk_hm_seal_of_the_first_chain empowered_3_hm
+        { 220332, 223155, 220332 },  // sunk_hm_jailers_torc empowered_1_hm
+        { 220333, 223156, 220332 },  // sunk_hm_jailers_torc empowered_1_hm
+        { 220334, 223155, 220334 },  // sunk_hm_jailers_torc empowered_2_hm
+        { 220335, 223156, 220334 },  // sunk_hm_jailers_torc empowered_2_hm
+        { 220336, 223155, 220336 },  // sunk_hm_jailers_torc empowered_3_hm
+        { 220337, 223156, 220336 },  // sunk_hm_jailers_torc empowered_3_hm
+        { 220338, 223157, 220338 },  // sunk_hm_bloodletters_fetish empowered_1_hm
+        { 220339, 223158, 220338 },  // sunk_hm_bloodletters_fetish empowered_1_hm
+        { 220340, 223157, 220340 },  // sunk_hm_bloodletters_fetish empowered_2_hm
+        { 220341, 223158, 220340 },  // sunk_hm_bloodletters_fetish empowered_2_hm
+        { 220342, 223157, 220342 },  // sunk_hm_bloodletters_fetish empowered_3_hm
+        { 220343, 223158, 220342 },  // sunk_hm_bloodletters_fetish empowered_3_hm
+        { 220344, 223100, 220344 },  // sunk_smoldering_claw normal
+        { 220345, 223101, 220344 },  // sunk_smoldering_claw normal
+        { 220346, 223100, 220346 },  // sunk_smoldering_claw empowered_1
+        { 220347, 223101, 220346 },  // sunk_smoldering_claw empowered_1
+        { 220348, 223100, 220348 },  // sunk_smoldering_claw empowered_2
+        { 220349, 223101, 220348 },  // sunk_smoldering_claw empowered_2
+        { 220350, 223100, 220350 },  // sunk_smoldering_claw empowered_3
+        { 220351, 223101, 220350 },  // sunk_smoldering_claw empowered_3
+        { 220352, 223102, 220352 },  // sunk_firebreather normal
+        { 220353, 223103, 220352 },  // sunk_firebreather normal
+        { 220354, 223102, 220354 },  // sunk_firebreather empowered_1
+        { 220355, 223103, 220354 },  // sunk_firebreather empowered_1
+        { 220356, 223102, 220356 },  // sunk_firebreather empowered_2
+        { 220357, 223103, 220356 },  // sunk_firebreather empowered_2
+        { 220358, 223102, 220358 },  // sunk_firebreather empowered_3
+        { 220359, 223103, 220358 },  // sunk_firebreather empowered_3
+        { 220360, 223104, 220360 },  // sunk_drakefang_butcher normal
+        { 220361, 223105, 220360 },  // sunk_drakefang_butcher normal
+        { 220362, 223104, 220362 },  // sunk_drakefang_butcher empowered_1
+        { 220363, 223105, 220362 },  // sunk_drakefang_butcher empowered_1
+        { 220364, 223104, 220364 },  // sunk_drakefang_butcher empowered_2
+        { 220365, 223105, 220364 },  // sunk_drakefang_butcher empowered_2
+        { 220366, 223104, 220366 },  // sunk_drakefang_butcher empowered_3
+        { 220367, 223105, 220366 },  // sunk_drakefang_butcher empowered_3
+        { 220368, 223106, 220368 },  // sunk_blade_of_the_wretched normal
+        { 220369, 223107, 220368 },  // sunk_blade_of_the_wretched normal
+        { 220370, 223106, 220370 },  // sunk_blade_of_the_wretched empowered_1
+        { 220371, 223107, 220370 },  // sunk_blade_of_the_wretched empowered_1
+        { 220372, 223106, 220372 },  // sunk_blade_of_the_wretched empowered_2
+        { 220373, 223107, 220372 },  // sunk_blade_of_the_wretched empowered_2
+        { 220374, 223106, 220374 },  // sunk_blade_of_the_wretched empowered_3
+        { 220375, 223107, 220374 },  // sunk_blade_of_the_wretched empowered_3
+        { 220376, 223108, 220376 },  // sunk_fist_of_the_damned normal
+        { 220377, 223109, 220376 },  // sunk_fist_of_the_damned normal
+        { 220378, 223108, 220378 },  // sunk_fist_of_the_damned empowered_1
+        { 220379, 223109, 220378 },  // sunk_fist_of_the_damned empowered_1
+        { 220380, 223108, 220380 },  // sunk_fist_of_the_damned empowered_2
+        { 220381, 223109, 220380 },  // sunk_fist_of_the_damned empowered_2
+        { 220382, 223108, 220382 },  // sunk_fist_of_the_damned empowered_3
+        { 220383, 223109, 220382 },  // sunk_fist_of_the_damned empowered_3
+        { 220384, 223110, 220384 },  // sunk_vial_of_corrupted_blood normal
+        { 220385, 223111, 220384 },  // sunk_vial_of_corrupted_blood normal
+        { 220386, 223110, 220386 },  // sunk_vial_of_corrupted_blood empowered_1
+        { 220387, 223111, 220386 },  // sunk_vial_of_corrupted_blood empowered_1
+        { 220388, 223110, 220388 },  // sunk_vial_of_corrupted_blood empowered_2
+        { 220389, 223111, 220388 },  // sunk_vial_of_corrupted_blood empowered_2
+        { 220390, 223110, 220390 },  // sunk_vial_of_corrupted_blood empowered_3
+        { 220391, 223111, 220390 },  // sunk_vial_of_corrupted_blood empowered_3
+        { 220392, 223112, 220392 },  // sunk_dragons_call normal
+        { 220393, 223113, 220392 },  // sunk_dragons_call normal
+        { 220394, 223114, 220392 },  // sunk_dragons_call normal
+        { 220395, 223112, 220395 },  // sunk_dragons_call empowered_1
+        { 220396, 223113, 220395 },  // sunk_dragons_call empowered_1
+        { 220397, 223114, 220395 },  // sunk_dragons_call empowered_1
+        { 220398, 223112, 220398 },  // sunk_dragons_call empowered_2
+        { 220399, 223113, 220398 },  // sunk_dragons_call empowered_2
+        { 223200, 223114, 220398 },  // sunk_dragons_call empowered_2
+        { 223201, 223112, 223201 },  // sunk_dragons_call empowered_3
+        { 223202, 223113, 223201 },  // sunk_dragons_call empowered_3
+        { 223203, 223114, 223201 },  // sunk_dragons_call empowered_3
+        { 223204, 223116, 223204 },  // sunk_shed_scale_of_the_dreamer normal
+        { 223205, 223116, 223205 },  // sunk_shed_scale_of_the_dreamer empowered_1
+        { 223206, 223116, 223206 },  // sunk_shed_scale_of_the_dreamer empowered_2
+        { 223207, 223116, 223207 },  // sunk_shed_scale_of_the_dreamer empowered_3
     };
-    inline constexpr std::size_t kCopyCount = 904;
+    inline constexpr std::size_t kCopyCount = 998;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

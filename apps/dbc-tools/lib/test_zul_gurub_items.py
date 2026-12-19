@@ -1103,7 +1103,12 @@ class ZulGurubItemsTest(unittest.TestCase):
                 self.assertEqual(int(built[column]), int(row[column]), f"{key} {column}")
             self.assertEqual(int(built["bonding"]), 1, key)  # a Bind on Equip donor still binds on pickup
         self.assertEqual(len(set(DONORS.values())), 21)
-        taken = {entry for d in self.others for entry in (d.like, d.base) if entry is not None}
+        # Sunken Temple gear G27 A: the Vestments of the Atal'ai Prophet (10806) keep their stock look as an alter
+        # (`sunk_vestments_of_the_atalai_prophet`, base=10806) while Hazza'rah's Dreamweave Shroud wears it too: the one
+        # look twin, exempted by key and entry so any other owner of the donor still fails
+        twins = {("sunk_vestments_of_the_atalai_prophet", 10806)}
+        taken = {entry for d in self.others for entry in (d.like, d.base)
+                 if entry is not None and (d.key, entry) not in twins}
         self.assertFalse(set(DONORS.values()) & taken, "a donor another declaration looks like or owns")
         self.assertFalse(set(DONORS.values()) & set(STOCK))
         crafted = (TOOL_ROOT / "lib" / "crafting_sets_data.py").read_text(encoding="utf-8")

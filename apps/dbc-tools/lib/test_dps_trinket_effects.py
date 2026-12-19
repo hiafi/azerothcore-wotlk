@@ -246,12 +246,13 @@ class DpsTrinketEffectsTest(unittest.TestCase):
         self.assertIn("    AddSC_dps_trinkets();", loader)
 
     def test_the_copy_pool(self):
-        # no third range: the Razorfen Kraul build takes spells from 220400, right after `item_copies_2`; the 112
-        # trinket copies fit what is left of `item_copies` and `item_copies_2`
+        # the trinkets added no range: the Razorfen Kraul build takes spells from 220400, right after `item_copies_2`;
+        # the 112 trinket copies fit what was left of `item_copies` and `item_copies_2`. `item_copies_3` (223200-223599)
+        # is the Sunken Temple gear stage's, past the Maraudon build
         ids = yaml.safe_load((TOOL_ROOT / "source" / "ids.yaml").read_text())
         more = [(r["start"], r["end"]) for r in ids["item_spell_copy"]["more"]]
-        self.assertEqual(more, [(219000, 219399), (220000, 220399)])
-        self.assertNotIn("item_copies_3", ids["reservations"])
+        self.assertEqual(more[:2], [(219000, 219399), (220000, 220399)])
+        self.assertTrue(all(low > 220999 for low, _high in more[2:]), more)
 
     def test_the_cannon_look(self):
         reg = _load(NPC_FILE)

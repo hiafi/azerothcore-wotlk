@@ -1009,10 +1009,11 @@ PERCENT_FIELD_EFFECTS: dict[tuple[int, int], str] = {
     (8017, 0): "spell_sha_rockbiter_damage (spell_shaman_shared.cpp): Rockbiter's damage dealt percent with Spirit Guard "
                "(ROCKBITER_SPIRIT_GUARD_DAMAGE_PCT), aura 79",
 }
-# The (effect type, aura type) shapes a potency effect may sit on: direct damage/heal/weapon strikes, the periodic
-# damage/heal/leech/absorb auras, and the dummy/script carriers a helper reads its snapshot from. Anything else
-# (a MOD_* aura, an energize, a stat) is a percent or a count that must not scale with level.
-_POTENCY_EFFECT_TYPES = frozenset({2, 3, 10, 17, 31, 58, 77, 121})
+# The (effect type, aura type) shapes a potency effect may sit on: direct damage/heal/leech/weapon strikes (9 is the
+# direct health leech, Drain Life), the periodic damage/heal/leech/absorb auras, and the dummy/script carriers a
+# helper reads its snapshot from. Anything else (a MOD_* aura, an energize, a stat) is a percent or a count that must
+# not scale with level.
+_POTENCY_EFFECT_TYPES = frozenset({2, 3, 9, 10, 17, 31, 58, 77, 121})
 _POTENCY_CARRIER_EFFECT_TYPES = frozenset({6, 27, 35})
 # 226 = PERIODIC_DUMMY: Death and Decay's 43265 carrier, whose script passes the amount into the 52212 tick (F9).
 _POTENCY_AURAS = frozenset({0, 3, 4, 8, 43, 53, 69, 226, 227})

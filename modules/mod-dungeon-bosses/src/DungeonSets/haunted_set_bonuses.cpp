@@ -64,6 +64,7 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include "StockadeItemsLogic.h"
+#include "SunkenTempleHardModeItemsLogic.h"
 #include "UldamanHardModeItemsLogic.h"
 #include "Unit.h"
 #include "WailingCavernsItemsLogic.h"
@@ -826,7 +827,7 @@ public:
         // items' (the Blade's strike, the Whistle guards' Riot Strike) and the Dire Maul ones' (the Counterattack
         // Lodestone's strike, Chain of Da Court's lash, Vigor of the Ogre King's strike) and the Wailing Caverns
         // ones' (Ripclaw's Pounce, Venom Shot) and the Maraudon ones' (the Scepter's Wound, the Chain's Khan charge)
-        // are melee or ranged class
+        // and the Sunken Temple hard mode ones' (the Seal's lash) are melee or ranged class
         // too: they never consume it
         // (the class test comes first: each IsItemSpell scans the copy table)
         if (damage <= 0 || !target || !attacker || !spellInfo || !attacker->IsPlayer())
@@ -844,7 +845,8 @@ public:
             DireMaulHardModeItems::IsItemSpell(spellInfo->Id) ||
             WailingCavernsItems::IsItemSpell(spellInfo->Id) ||
             MaraudonItems::IsItemSpell(spellInfo->Id) ||
-            MaraudonHardModeItems::IsItemSpell(spellInfo->Id))
+            MaraudonHardModeItems::IsItemSpell(spellInfo->Id) ||
+            SunkenTempleHardModeItems::IsItemSpell(spellInfo->Id))
             return;
         Aura* mark = target->GetAura(SPELL_HAUNTING_MARK_DEBUFF, attacker->GetGUID());
         if (!mark)
