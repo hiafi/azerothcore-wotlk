@@ -3,7 +3,9 @@ Sunken Temple build D8, the six statue Defenders: the S0 stub of source/npcs/sun
 pre-wired; its WP extends it with its own spells, creatures and texts). Text checks only (fast; lib/test_sunk_npcs.py
 loads the package and checks the rows): the file binds 5713, 5716, 5712, 5714, 5715, 5717 once each through
 boss_binding, every id it names in the reservation's spell, creature or GameObject range sits in its slice (spells
-224310-224369, creatures 302210-302219, GOs none), and _common.py names every entry it binds.
+224310-224369, creatures 302210-302219, GOs none), and _common.py names every entry it binds. D8's own checks: the
+file's ids and Tune numbers equal DefendersLogic.h's, the add script is bound on the four combat adds and registered by
+the C++, and the D8 rev drops exactly the Defenders' stock SmartAI rows.
 
 Run directly:
 
@@ -23,6 +25,12 @@ sys.path.insert(0, str(TOOL_ROOT))
 from lib.test_sunk_npcs import PACKAGE, load_common  # noqa: E402
 
 FILE = PACKAGE / "defenders.py"
+REPO = TOOL_ROOT.parents[1]
+HEADER = REPO / "modules" / "mod-dungeon-bosses" / "src" / "SunkenTemple" / "DefendersLogic.h"
+ENGINE = REPO / "modules" / "mod-dungeon-bosses" / "src" / "SunkenTemple" / "defenders_sunken_temple.cpp"
+REV = REPO / "data" / "sql" / "updates" / "pending_db_world" / "rev_defenders_sunken_temple.sql"
+# The stock SmartAI rows of each Defender (SELECT 2026-12-19): entry -> the last row id.
+STOCK_SAI_LAST = {5712: 2, 5713: 1, 5714: 2, 5715: 7, 5716: 2, 5717: 4}
 ENTRIES = {"GASHER": 5713, "ZULLOR": 5716, "ZOLO": 5712, "LORO": 5714, "HUKKU": 5715, "MIJAN": 5717}
 SPELLS = (224310, 224369)
 CREATURES = (302210, 302219)
@@ -62,6 +70,87 @@ class SunkDefendersStubTest(unittest.TestCase):
             if RESERVATION_GAMEOBJECTS[0] <= value <= RESERVATION_GAMEOBJECTS[1]:
                 self.assertIsNotNone(GAMEOBJECTS, value)
                 self.assertTrue(GAMEOBJECTS[0] <= value <= GAMEOBJECTS[1], value)
+
+
+def _module_constants(text: str, prefix: str) -> dict[str, int]:
+    return {m.group(1): int(m.group(2)) for m in re.finditer(rf"^({prefix}\w+) = (\d+)", text, re.M)}
+
+
+def _header_offsets(header: str, prefix: str, base: str) -> dict[str, int]:
+    return {m.group(1): int(m.group(2))
+            for m in re.finditer(rf"\b({prefix}\w+)\s+= {base} \+ (\d+)", header)}
+
+
+class SunkDefendersTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = FILE.read_text(encoding="utf-8")
+        cls.header = HEADER.read_text(encoding="utf-8")
+        cls.engine = ENGINE.read_text(encoding="utf-8")
+        cls.rev = REV.read_text(encoding="utf-8")
+
+    def test_spell_ids_match_the_header(self):
+        mine = _module_constants(self.text, "SPELL_")
+        theirs = {k: SPELLS[0] + v for k, v in _header_offsets(self.header, "SPELL_", r"kSpellSlice\.first").items()}
+        self.assertEqual(mine, theirs)
+        self.assertEqual(len(mine), int(re.search(r"^SPELLS_USED = (\d+)", self.text, re.M).group(1)))
+        self.assertIn(f"kSpellsUsed = {len(mine)};", self.header)
+        for name, value in mine.items():
+            with self.subTest(spell=name):
+                self.assertRegex(self.text, rf"_{value} = ", "every id is declared")
+
+    def test_creature_ids_match_the_header(self):
+        mine = _module_constants(self.text, "NPC_")
+        theirs = {k: CREATURES[0] + v
+                  for k, v in _header_offsets(self.header, "NPC_", r"kCreatureSlice\.first").items()}
+        self.assertEqual(mine, theirs)
+        self.assertIn(f"kCreaturesUsed = {len(mine)};", self.header)
+        for name, value in mine.items():
+            with self.subTest(creature=name):
+                self.assertRegex(self.text, rf"creature_template\({name}, ")
+                self.assertRegex(self.text, rf"creature_model\({name}, display_id=")
+
+    def test_the_add_script(self):
+        script = re.search(r'kAddScriptName\[\] = "(\w+)"', self.header).group(1)
+        self.assertIn(f"ADD_SCRIPT = '{script}'", self.text)
+        self.assertIn(f"RegisterDungeonReworkCreatureAI({script}, SunkenTempleRework::kInstanceScriptName)",
+                      self.engine)
+        for name in ("NPC_VOIDWALKER", "NPC_SUCCUBUS", "NPC_IMP", "NPC_SKELETON"):
+            with self.subTest(add=name):
+                self.assertRegex(self.text, rf"creature_template\({name}, [^\n]*_add\({name}, ")
+        for name in ("NPC_HEALING_WARD", "NPC_SKELETON_TOTEM"):
+            with self.subTest(kill_target=name):
+                self.assertRegex(self.text, rf"_object\({name}\)")
+
+    def test_tune_matches_the_header(self):
+        pairs = {
+            "BOLT_CAST_MS": "kBoltCastMs", "WAVE_CAST_MS": "kWaveCastMs", "RENEW_TICK_MS": "kRenewTickMs",
+            "RENEW_MS": "kRenewMs", "SEDUCTION_CAST_MS": "kSeductionCastMs", "SEDUCTION_MS": "kSeductionMs",
+            "FIREBOLT_CAST_MS": "kFireboltCastMs", "SLAM_STUN_MS": "kSlamStunMs",
+        }
+        for mine, theirs in pairs.items():
+            with self.subTest(constant=mine):
+                value = int(re.search(rf"^{mine} = (\d+)", self.text, re.M).group(1))
+                self.assertIn(f"{theirs} = {value};", self.header)
+        hundredths = {
+            "STRIKE_HUNDREDTHS": "kStrikePct", "SLAM_HUNDREDTHS": "kSlamPct", "BOLT_HUNDREDTHS": "kBoltPct",
+            "LASH_HUNDREDTHS": "kLashPct", "FIREBOLT_HUNDREDTHS": "kFireboltPct",
+        }
+        for mine, theirs in hundredths.items():
+            with self.subTest(constant=mine):
+                n, h = (int(v) for v in re.search(rf"^{mine} = \((\d+), (\d+)\)", self.text, re.M).groups())
+                self.assertIn(f"{theirs}{{ {n // 100}.f, {h // 100}.f }}", self.header)
+                self.assertGreaterEqual(h, n)
+
+    def test_the_rev_drops_the_stock_rows(self):
+        statements = [s.strip() for s in re.sub(r"--[^\n]*", "", self.rev).split(";") if s.strip()]
+        self.assertEqual(len(statements), len(STOCK_SAI_LAST))
+        for entry, last in STOCK_SAI_LAST.items():
+            with self.subTest(entry=entry):
+                self.assertIn(f"DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = {entry} AND "
+                              f"`id` BETWEEN 0 AND {last}", statements)
+        self.assertNotIn("creature_template`", self.rev, "the bindings are dbc-tools rows")
+        self.assertNotRegex(self.rev, r"(INSERT INTO|DELETE FROM) `creature` ", "rule 95: no spawn rows here")
 
 
 if __name__ == "__main__":
