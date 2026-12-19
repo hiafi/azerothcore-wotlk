@@ -10,12 +10,13 @@
  *             (BM MechanicDrill.h kSunkTag*), the same number for the same mechanic
  *   Tune      every percent and cadence (rule 24)
  *   Rules     the kits by boss, stage and difficulty; the encounter's lead; the kill pick (Ogom first unless the
- *             humans pick Jammal'an); Devoured's arithmetic; the lair arena cut round the kept packs
+ *             humans pick Jammal'an); Devoured's arithmetic; Divine Storm's landings in the lair
  *
  *   Creatures kCreaturesJammalan 302145-302149: none used (both bosses are stock entries; every look is a spell).
  *
  * Frame as SunkenTempleRework.h: +x north, +y west. The lair is the octagon x -519..-418, y -127..-44 (NM 5.5); his
- * arena is LairArenaCut() below, not S0's LairArena box (the kept packs P030, P032 and P038 stand inside the box).
+ * arena is S0's LairArena() (ArenaFor(SLOT_JAMMALAN)): three boxes round the pocket of the kept packs P030, P032 and
+ * P038 (R-1 GA-m11, moved there from this header by F-1a).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_SUNKEN_TEMPLE_JAMMALAN_OGOM_LOGIC_H
@@ -23,7 +24,9 @@
 
 #include "SunkenTempleRework.h"
 #include <array>
+#include <cmath>
 #include <cstdint>
+#include <utility>
 
 namespace JammalanOgom
 {
@@ -194,7 +197,8 @@ namespace JammalanOgom
         inline constexpr std::uint32_t kHolyStrikeAtMs = 2000;
         inline constexpr std::uint32_t kConsecrationAtMs = 5000;
         inline constexpr std::uint32_t kStormAtMs = 12000;
-        inline constexpr std::uint32_t kHammersAtMs = 13000;
+        // Hammers of Justice fire with the Storm's hit, once everyone has landed (ruling #11 A, R-1 GA-m9): the two
+        // stunned players are stunned where the Storm dropped them. No clock of their own.
 
         inline constexpr std::uint32_t kHolyStrikeMs = 30000;       // the tank's debuff
         inline constexpr std::int32_t kHolyStrikeTakenPct = 50;     // more Holy damage taken
@@ -251,7 +255,7 @@ namespace JammalanOgom
             kSermonMs.normal % kSermonTickMs == 0 && kSermonMs.heroic % kSermonTickMs == 0, "whole DoT ticks");
         static_assert(kJamNovaAtMs[1] < kJamCycleMs && kPenanceAtMs + kPenanceMs <= kJamCycleMs,
             "Jammal'an's cycle holds its casts");
-        static_assert(kHammersAtMs < kOgomCycleMs, "Ogom's cycle holds its casts");
+        static_assert(kStormAtMs + kStormCastMs + kStormHitDelayMs < kOgomCycleMs, "Ogom's cycle holds its casts");
         static_assert(kSurvivorHealth.normal > kEachHealth.normal && kSurvivorHealth.heroic > kEachHealth.heroic,
             "the survivor grows");
     }
@@ -364,26 +368,14 @@ namespace JammalanOgom
         return n ? float(i) * DungeonKit::kTwoPi / float(n) : 0.f;
     }
 
-    // ----------------------------------------------------------------------------------------------------------------
-    // The lair arena (NM 5.5; digest "the arena polygon excludes them"): the octagon's box less a pocket round the
-    // three kept packs (P030 x -457..-448 y -98..-90, P032 x -450 y -80..-74, P038 x -450..-443 y -56..-52; z -90.8),
-    // about 3 yd clear of the nearest. Three boxes: the north strip with both bosses (x -440..-417), the east corridor
-    // past the pocket (y -128..-102) and the south part (x -520..-462). The leash (S0's LeashOptions, no grips) holds
-    // him at its edge, so the tank cannot drag him into a pack.
-    // ----------------------------------------------------------------------------------------------------------------
-    inline constexpr float kPocketX0 = -462.f;
-    inline constexpr float kPocketX1 = -440.f;
-    inline constexpr float kPocketY0 = -102.f;      // the pocket runs from here to the lair's west edge (y -43)
-    inline constexpr float kArenaZMin = -94.f;
-    inline constexpr float kArenaZMax = -83.f;
-
-    inline SunkenTempleRework::Arena LairArenaCut()
+    // Divine Storm's landing (R-1 GA-m8, the spec's LandingOrBoss): kStormRingYd from Ogom on `bearing` when the lair
+    // arena holds it, else Ogom's own spot (Ogom at a wall or the pocket's edge never throws a player off the floor).
+    inline std::pair<SunkenTempleRework::Vec2, float> StormLanding(SunkenTempleRework::Arena const& arena,
+        SunkenTempleRework::Vec2 ogom, float ogomZ, float bearing)
     {
-        using SunkenTempleRework::Box;
-        SunkenTempleRework::Arena arena(Box(kPocketX1, -417.f, -128.f, -43.f, kArenaZMin, kArenaZMax));    // north
-        arena.Add(Box(kPocketX0, kPocketX1, -128.f, kPocketY0, kArenaZMin, kArenaZMax));                   // east
-        arena.Add(Box(-520.f, kPocketX0, -128.f, -43.f, kArenaZMin, kArenaZMax));                          // south
-        return arena;
+        SunkenTempleRework::Vec2 const ring{ ogom.x + Tune::kStormRingYd * std::cos(bearing),
+            ogom.y + Tune::kStormRingYd * std::sin(bearing) };
+        return DungeonKit::LandingOrBoss(arena, ring, ogomZ, ogom, ogomZ);
     }
 
     // The kept packs' spawns (navmesh creatures.tsv; the test checks none is in the arena).

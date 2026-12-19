@@ -57,6 +57,25 @@ DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` 
 DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` = 6 AND `SourceEntry` = 5273
     AND `SourceId` = 0;
 
+-- The Atal'ai Priest spawn 39745 (5269, kept pack P030 in Jammal'an's lair) carries IMMUNE_TO_PC (256) on its spawn
+-- row, released only by its guid SmartAI row 2 (out of combat: remove unit flags 256) gated on the stock instance data
+-- 11 = 6 (all six Defenders dead): a main-level pack would stay unattackable until the optional wing is done (R-1 FW
+-- Major 1, rule 143). The flag goes from the spawn row, the row and its condition go (SELECT 2026-12-19: the only
+-- map-109 spawn with the bit; rows 0 and 1, the heal and the Shadow Bolt, stay); the instance clears the flag at create
+-- too. The live row's unit_flags is 256 alone, so it is set to 0 (a literal the dbc-tools replay models).
+UPDATE `creature` SET `unit_flags` = 0 WHERE `id` = 5269 AND `guid` = 39745;
+DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = -39745 AND `id` = 2;
+DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` = 3 AND `SourceEntry` = -39745
+    AND `SourceId` = 0;
+
+-- R-1 ruling 3 C: the four kept lair spawns of the two entries map 0 shares (Mummified Atal'ai 5263: 39828, 39833,
+-- 39840; Atal'ai Priest 5269: 39745) name the map-109 copies 302225 and 302226 (dbc-tools
+-- source/npcs/sunken_temple/heroic_clones.py: the stock rows plus a heroic body; their side rows are
+-- rev_heroic_clones_sunken_temple.sql), so heroic gets a level 60 body and normal the stock unit. The Priest's guid
+-- SmartAI rows 0 and 1 follow the spawn. After the flag fix above (it names 5269).
+UPDATE `creature` SET `id` = 302225 WHERE `id` = 5263 AND `guid` IN (39828, 39833, 39840);
+UPDATE `creature` SET `id` = 302226 WHERE `id` = 5269 AND `guid` = 39745;
+
 -- The forcefield 149431 (guid 268932) is hidden (spawnMask 0, never deleted; s3.2: the forcefield goes). No SmartAI
 -- row or condition names it (SELECT 2026-12-19).
 UPDATE `gameobject` SET `spawnMask` = 0 WHERE `id` = 149431 AND `guid` = 268932;

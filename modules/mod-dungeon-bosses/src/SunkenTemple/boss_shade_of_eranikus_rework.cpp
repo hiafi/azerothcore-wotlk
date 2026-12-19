@@ -291,9 +291,9 @@ struct boss_shade_of_eranikus_rework : public BossAI, public ShadeRework::ShadeF
         return players;
     }
 
-    uint32 AddCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why) override
+    uint32 AddCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why, uint32 soakTag) override
     {
-        return RaiseCloud(at, lifeMs, armMs, why);
+        return RaiseCloud(at, lifeMs, armMs, why, soakTag);
     }
 
     void RemoveCloud(uint32 id, char const* why) override
@@ -479,6 +479,7 @@ private:
         ObjectGuid look;                // 302163: the cloud's lasting look
         ObjectGuid sleeper;             // heroic: the one sleeper it takes
         MechanicHandle soak;            // the coming Nightmare's Soak on it
+        uint32 soakTag = 0;             // its Soak's tag (0: TAG_SH_NIGHTMARE_SOAK; D6H's beds 1530)
     };
 
     struct SleepInfo
@@ -698,7 +699,7 @@ private:
     // ----------------------------------------------------------------------------------------------------------------
     // SH1 the clouds and the sleep
     // ----------------------------------------------------------------------------------------------------------------
-    uint32 RaiseCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why)
+    uint32 RaiseCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why, uint32 soakTag = 0)
     {
         DungeonKit::PuddleSpec spec;
         spec.radius = Tune::kCloudRadiusYd;
@@ -724,10 +725,14 @@ private:
             _helpers.Add(look);
             info.look = look->GetGUID();
         }
+        info.soakTag = soakTag;
         _cloudInfo[added.id] = info;
         ++_c.clouds;
-        Log("cloud", Acore::StringFormat("why={} id={} at={:.1f},{:.1f} arm={}ms life={}ms clouds={} tag={}", why,
-            added.id, at.GetPositionX(), at.GetPositionY(), armMs, lifeMs, _cloudInfo.size(), uint32(TAG_SH_CLOUD)));
+        Log("cloud", Acore::StringFormat("why={} id={} at={:.1f},{:.1f} arm={}ms life={}ms clouds={} tag={} "
+            "soak-tag={}", why, added.id, at.GetPositionX(), at.GetPositionY(), armMs, lifeMs, _cloudInfo.size(),
+            uint32(TAG_SH_CLOUD), ShelterTag(info)));
+        if (_nightmareCastK > _nightmareLandK)
+            LateShelter(added.id);  // raised during the Nightmare's bar (a D6H bed): the bots are told too
         return added.id;
     }
 
@@ -905,39 +910,81 @@ private:
                 ++eligible;
         std::vector<uint32> const counts = _heroic ? std::vector<uint32>(alive.size(), 1)
             : SoakCounts(eligible, uint32(alive.size()));
-        BossMechanics::Eligibility notRestless;
-        notRestless.excludeAuras = { SPELL_SH_RESTLESS };
         uint32 registered = 0;
         for (std::size_t i = 0; i < alive.size(); ++i)
-        {
-            if (!counts[i])
-                continue;
-            DungeonKit::Puddle const& c = alive[i];
-            MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z), Tune::kNightmareSoakRadiusYd,
-                uint8(counts[i]), Ms(toLand));
-            if (!soak.IsValid())
-                continue;
-            soak.ClaimWindow(Ms(Tune::kNightmareLeadMs), Ms(Tune::kNightmareStayMs)).Eligible(notRestless)
-                .Within(FloorBounds(SLOT_SHADE)).Tag(TAG_SH_NIGHTMARE_SOAK);
-            if (_heroic)
-            {
-                BossMechanics::Ordering order;
-                order.auraSpell = SPELL_SH_SLEPT;
-                order.ascending = true;
-                soak.Order(order);
-            }
-            else
-                soak.OneClaimPerBot();
-            for (DungeonKit::Puddle const& d : alive)
-                if (DungeonKit::Distance(c.center, d.center) < c.radius + d.radius)
-                    if (MechanicHandle zone = _clouds.ZoneOf(d.id))
-                        soak.LiftForClaimer(zone);
-            _cloudInfo[c.id].soak = soak.Handle();
-            ++registered;
-        }
+            if (counts[i] && RegisterShelter(alive[i], counts[i], toLand, alive))
+                ++registered;
         Log("nightmare-shelters", Acore::StringFormat("clouds={} eligible={} soaks={} lead={}ms tag={}", alive.size(),
             eligible, registered, Tune::kNightmareLeadMs, uint32(TAG_SH_NIGHTMARE_SOAK)));
         return registered;
+    }
+
+    // The Soak tag a cloud posts (D6H -> D6: a stage 2 bed posts G1's 1530, every other cloud 1511).
+    static uint32 ShelterTag(CloudInfo const& info)
+    {
+        return info.soakTag ? info.soakTag : uint32(TAG_SH_NIGHTMARE_SOAK);
+    }
+
+    // One cloud's Soak for the coming Nightmare (`toLand` ms away): `count` claims, Restless barred, the least slept
+    // first on heroic (one claim a bot on normal); the cloud and every cloud of `around` it overlaps lifted for the
+    // claimer (BM-MA1). False: refused.
+    bool RegisterShelter(DungeonKit::Puddle const& c, uint32 count, uint64 toLand,
+        std::vector<DungeonKit::Puddle> const& around)
+    {
+        auto info = _cloudInfo.find(c.id);
+        if (info == _cloudInfo.end() || !count)
+            return false;
+        BossMechanics::Eligibility notRestless;
+        notRestless.excludeAuras = { SPELL_SH_RESTLESS };
+        MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z), Tune::kNightmareSoakRadiusYd,
+            uint8(std::min<uint32>(count, 255)), Ms(toLand));
+        if (!soak.IsValid())
+            return false;
+        soak.ClaimWindow(Ms(Tune::kNightmareLeadMs), Ms(Tune::kNightmareStayMs)).Eligible(notRestless)
+            .Within(FloorBounds(SLOT_SHADE)).Tag(ShelterTag(info->second));
+        if (_heroic)
+        {
+            BossMechanics::Ordering order;
+            order.auraSpell = SPELL_SH_SLEPT;
+            order.ascending = true;
+            soak.Order(order);
+        }
+        else
+            soak.OneClaimPerBot();
+        for (DungeonKit::Puddle const& d : around)
+            if (DungeonKit::Distance(c.center, d.center) < c.radius + d.radius)
+                if (MechanicHandle zone = _clouds.ZoneOf(d.id))
+                    soak.LiftForClaimer(zone);
+        info->second.soak = soak.Handle();
+        return true;
+    }
+
+    // A cloud raised while the Nightmare's bar runs (RegisterShelters ran at the cast start): its own count-1 Soak if
+    // it arms before the claim window opens and lives past the landing, the same rule as the cast start's clouds.
+    void LateShelter(uint32 id)
+    {
+        uint64 const landsAt = NightmareLandAt(_nightmareLandK);
+        if (landsAt <= _fightMs)
+            return;
+        uint64 const clock = _clouds.ClockMs();
+        uint64 const toLand = landsAt - _fightMs;
+        uint64 const land = clock + toLand;
+        uint64 const open = land > Tune::kNightmareLeadMs ? land - Tune::kNightmareLeadMs : 0;
+        std::vector<DungeonKit::Puddle> const all = _clouds.All();     // a copy: RegisterShelter reads _clouds
+        for (DungeonKit::Puddle const& p : all)
+        {
+            if (p.id != id)
+                continue;
+            if (!p.Armed(open) || p.Expired(land + Tune::kCloudAliveMarginMs))
+            {
+                Log("late-shelter-skip", Acore::StringFormat("id={} (arms after the claim window or ends first)", id));
+                return;
+            }
+            bool const ok = RegisterShelter(p, 1, toLand, all);
+            Log("late-shelter", Acore::StringFormat("id={} lands={}s soak={} tag={}", id, landsAt / 1000, ok ? 1 : 0,
+                ShelterTag(_cloudInfo[id])));
+            return;
+        }
     }
 
     // The landing: 75% (heroic 120%) on everyone awake, 7% on a sleeper (the registry's 70% through the sleep's 90%

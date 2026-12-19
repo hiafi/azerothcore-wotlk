@@ -118,6 +118,7 @@ ATTR0_AURA_IS_DEBUFF = 0x04000000
 ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
 TARGET_UNIT_CASTER = 1
 TARGET_UNIT_TARGET_ENEMY = 6
+TARGET_UNIT_TARGET_ANY = 25
 DISPEL_MAGIC = 1
 DISPEL_CURSE = 2
 FLAGS_EXTRA_NO_XP = 0x40
@@ -266,7 +267,9 @@ class AvatarDeclarationTest(unittest.TestCase):
                 self.assertEqual(int(hit["school"]), SCHOOL_SHADOW)
                 self.assertEqual(int(_effect(hit)["type"]), EFFECT_SCHOOL_DAMAGE)
                 self.assertEqual(int(_effect(hit)["base_points"]), 0)
-                self.assertEqual(int(_effect(hit)["implicit_target_a"]), TARGET_UNIT_TARGET_ENEMY)
+                # R-1 #9 B: an insane carrier (faction 16, his own) still takes the plague and still hurts him when
+                # drunk; an ENEMY target would fail the explicit target check. Damage-only stays negative.
+                self.assertEqual(int(_effect(hit)["implicit_target_a"]), TARGET_UNIT_TARGET_ANY)
                 self.assertTrue(_raw(hit, "AttributesEx3") & ATTR3_IGNORE_CASTER_MODIFIERS)
                 self.assertNotIn((spell_id, RESOLVE_SCRIPT), self.scripts)
         for spell_id in (CLEAN_BLOOD, FEED_HEAL):
@@ -310,6 +313,9 @@ class AvatarDeclarationTest(unittest.TestCase):
         self.assertEqual(int(_effect(tongues)["apply_aura"]), AURA_MOD_CASTING_SPEED_NOT_STACK)
         self.assertLess(int(_effect(tongues)["base_points"]), 0)
         self.assertEqual(_raw(tongues, "SpellVisualID_1"), _visual("AV_CURSE_OF_TONGUES"))
+        # R-1 #9 B: an insane player within 20 yd is still cursed (ANY target; the debuff attribute keeps it negative).
+        self.assertEqual(int(_effect(tongues)["implicit_target_a"]), TARGET_UNIT_TARGET_ANY)
+        self.assertTrue(int(tongues["attributes"]) & ATTR0_AURA_IS_DEBUFF)
         stun = self.spells[LASH_STUN]
         self.assertEqual(int(stun["duration_ms"]), int(_header_number("kLashStunMs")))
         self.assertEqual(int(_effect(stun)["apply_aura"]), AURA_MOD_STUN)

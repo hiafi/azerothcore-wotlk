@@ -122,7 +122,7 @@ namespace
             kSpellsAtalHardMode, kSpellsShared, kSpellsInstance, kSpellsSpare };
         std::vector<IdSlice> const creatures{ kCreaturesS0, kCreaturesDreamscythe, kCreaturesWeaver, kCreaturesPair,
             kCreaturesJammalan, kCreaturesAvatar, kCreaturesShade, kCreaturesShadeHardMode, kCreaturesAtalalarion,
-            kCreaturesAtalHardMode, kCreaturesDefenders, kCreaturesQuests, kCreaturesSpare };
+            kCreaturesAtalHardMode, kCreaturesDefenders, kCreaturesQuests, kCreaturesHeroicClones, kCreaturesSpare };
         std::vector<IdSlice> const tags{ kDrillTagsShared, kDrillTagsDreamscythe, kDrillTagsWeaver, kDrillTagsPair,
             kDrillTagsJammalan, kDrillTagsAvatar, kDrillTagsShade, kDrillTagsShadeHardMode, kDrillTagsAtalalarion,
             kDrillTagsAtalHardMode, kDrillTagsDefenders, kDrillTagsSpare };
@@ -145,6 +145,10 @@ namespace
             && kGameObjectsAtalalarion.last == GO_SEAL_LIGHT_LAST);
         CHECK(kGameObjectsShadeHardMode.Contains(GO_FONT_TWIN));
         CHECK(kGameObjectsReservation.first == 301620 && kGameObjectsReservation.last == 301649);
+        // R-1 ruling 3 C: the lair's map-109 copies of the entries shared with map 0
+        CHECK(kCreaturesHeroicClones.Contains(NPC_MUMMIFIED_ATALAI_CLONE)
+            && kCreaturesHeroicClones.Contains(NPC_ATALAI_PRIEST_CLONE));
+        CHECK(NPC_MUMMIFIED_ATALAI_CLONE == 302225 && NPC_ATALAI_PRIEST_CLONE == 302226);
     }
 
     void TestPuzzle()
@@ -343,6 +347,51 @@ namespace
         CHECK(!WeaverArena().Contains(kAvatarFocus.XY(), kAvatarFocus.z));
     }
 
+    // R-1 GA-m11: ArenaFor(SLOT_JAMMALAN) is the lair less the kept packs' pocket (three boxes), and FloorPolygon reads
+    // nothing from a room of several parts.
+    void TestLairArena()
+    {
+        Arena const lair = ArenaFor(SLOT_JAMMALAN);
+        CHECK(lair.regions.size() == 3);
+        CHECK(SoleFloorPolygon(lair).empty());
+        CHECK(SoleFloorPolygon(ShadeArena()).size() == 4);
+        CHECK(SoleFloorPolygon(Arena()).empty());
+        CHECK(lair.Contains(kJammalanSpawn.XY(), kJammalanSpawn.z) && lair.Contains(kOgomSpawn.XY(), kOgomSpawn.z));
+        // The kept packs P030, P032 and P038 (navmesh creatures.tsv, z -90.83) and 2 yd round each stay out.
+        std::array<Vec2, 9> const packs{ {
+            { -448.423f, -91.5326f }, { -448.944f, -93.9112f }, { -457.172f, -90.0466f }, { -457.244f, -97.7436f },
+            { -450.099f, -74.562f }, { -449.994f, -79.4681f },
+            { -442.985f, -53.7109f }, { -449.691f, -55.0559f }, { -447.073f, -52.2468f },
+        } };
+        for (Vec2 const& p : packs)
+        {
+            CHECK(!lair.Contains(p, -90.83f));
+            CHECK(p.x < kLairPocketX1 - 2.f && p.x > kLairPocketX0 + 2.f && p.y > kLairPocketY0 + 2.f);
+        }
+        // The east corridor and the south part are floor; the cut is inside the old box (rule 147 holds).
+        CHECK(lair.Contains({ -480.f, -110.f }, -90.83f) && lair.Contains({ -490.f, -60.f }, -90.83f));
+        CHECK(lair.Contains({ -450.f, -115.f }, -90.83f));
+        Arena const box(Box(-520.f, -417.f, -128.f, -43.f, kLairZMin, kLairZMax));
+        for (float x = -519.5f; x < -417.f; x += 1.5f)
+            for (float y = -127.5f; y < -43.f; y += 1.5f)
+                if (lair.Contains({ x, y }, -90.83f))
+                    CHECK(box.Contains({ x, y }, -90.83f));
+    }
+
+    // GM-1 (HANDOFF section 10): the font is clickable on heroic exactly while the hard mode can be armed.
+    void TestFontInteract()
+    {
+        CHECK(FontInteractOpen(true, kNotStarted));
+        CHECK(!FontInteractOpen(true, kInProgress));        // closed during his fight (DATA_SHADE_HM_OPEN's rule)
+        CHECK(FontInteractOpen(true, DungeonKit::State::ToBeDecided));
+        CHECK(!FontInteractOpen(true, kDone));
+        CHECK(!FontInteractOpen(false, kNotStarted) && !FontInteractOpen(false, kDone));
+        // the font is clickable exactly when the option can show (F-1d's gossip reads DATA_SHADE_HM_OPEN)
+        for (std::uint32_t s : { kNotStarted, kInProgress, kDone, std::uint32_t(DungeonKit::State::ToBeDecided) })
+            for (bool heroic : { false, true })
+                CHECK(FontInteractOpen(heroic, s) == ShadeHardModeOpen(heroic, s));
+    }
+
     void TestHealth()
     {
         auto const built = [](std::uint32_t base, float mod)
@@ -471,6 +520,23 @@ namespace
         CHECK(Count(text, "SummonGameObject(GO_IDOL_OF_HAKKAR,") == 1);
         // The flags the stock gate set (FS flag 11).
         CHECK(Count(text, "case NPC_ATALAI_DEATHWALKER:") == 1 && Count(text, "case NPC_ATALAI_HIGH_PRIEST:") == 1);
+        // R-1 FW M1: the lair's Atal'ai Priest (stock entry and its map-109 copy) is cleared too, in the same case
+        {
+            std::size_t const c = text.find("case NPC_ATALAI_DEATHWALKER:");
+            std::size_t const clear = text.find("ClearImmuneToPc(creature);", c);
+            CHECK(text.find("case NPC_ATALAI_PRIEST:", c) < clear);
+            CHECK(text.find("case NPC_ATALAI_PRIEST_CLONE:", c) < clear);
+        }
+        // GM-1: the font's click on heroic while the Shade is not DONE, at every rebuild point
+        for (char const* call : { "RefreshFont(go, \"create\");", "RefreshFont(nullptr, \"settle\");",
+            "RefreshFont(nullptr, \"watch\");", "RefreshFont(nullptr, \"shade-state\");",
+            "RefreshFont(nullptr, \"gm-reset\");" })
+            CHECK(Count(text, call) == 1);
+        CHECK(Count(text, "bool const open = FontInteractOpen(Heroic(), Slot(SLOT_SHADE));") == 1);
+        CHECK(Count(text, "font->RemoveGameObjectFlag(GO_FLAG_INTERACT_COND);") == 1);
+        CHECK(Count(text, "font->SetGameObjectFlag(GO_FLAG_INTERACT_COND);") == 1);
+        // R-1 FW nit 2: one log line for the arming statue use
+        CHECK(Count(text, "if (use != StatueUse::RightArms)") == 1);
         // The inert stock spell scripts, under their stock names, with internal linkage.
         CHECK(Count(text, "RegisterSpellScript(spell_temple_of_atal_hakkar_hex_of_jammal_an_aura);") == 1);
         CHECK(Count(text, "RegisterSpellScript(spell_temple_of_atal_hakkar_awaken_the_soulflayer);") == 1);
@@ -518,6 +584,8 @@ int main()
     TestStockSave();
     TestSeedAndDoneStaysDone();
     TestRooms();
+    TestLairArena();
+    TestFontInteract();
     TestHealth();
     TestNoAssistInEveryBossFile();
     TestInstanceSource();

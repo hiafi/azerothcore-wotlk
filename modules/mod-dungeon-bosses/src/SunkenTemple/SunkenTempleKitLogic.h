@@ -209,7 +209,9 @@ namespace SunkenTempleKit
     // ----------------------------------------------------------------------------------------------------------------
 
     // Atal'alarion's 20 s cycle with everything taken (spec): Frailty cast at 0, Lightning at 4 and 14, the ward at 10,
-    // the bleed at 16, the Volley cast at 17 (his own Tremor at 6 and Slam at 12 are D7's).
+    // the Volley cast at 17 (his own Tremor at 6, Slam at 12 and Let the Blood Flow at 16 are D7's). Index 0 (16 s) is
+    // only a placeholder clock for Rending: the taken bleed stacks on each of his landed swings (R-1 ruling 6 A; D7H
+    // drives it, not this offset).
     inline constexpr std::uint32_t kTakenCycleMs = 20000;
     inline constexpr std::array<std::uint32_t, kDefenderPowerCount> kTakenCycleOffsetMs{ { 16000, 0, 4000, 0, 17000,
         10000 } };
@@ -229,7 +231,8 @@ namespace SunkenTempleKit
     }
 
     // Atal'alarion's taken powers (hard mode, heroic values): Frailty and the Volley every 20 s, Lightning every 10 s,
-    // a ward every 20 s healing 1% a 2 s, the bleed on his own strikes (every 20 s in the cycle, a bind clears it).
+    // a ward every 20 s healing 1% a 2 s, the bleed on his own landed strikes (D7H's swing hook, ruling 6 A; the 20 s
+    // Rending clock here is a placeholder the hard mode overrides; a bind clears the bleed).
     constexpr DefenderKit TakenDefenderKit()
     {
         DefenderKit k = StatueDefenderKit(true);

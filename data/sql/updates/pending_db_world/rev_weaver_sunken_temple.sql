@@ -6,7 +6,8 @@
 
 -- Her stock SmartAI rows 0 to 3 (in combat Wing Flap 12882 and Acid Breath 12884; the phase flip on instance data;
 -- the call for help on aggro) go (rule 151): the rework script carries the fight. The phase flip's one condition
--- (type 22, row 3 of 5720: GetData(1) == DONE) goes with it. No guid row, no action list (SELECT 2026-12-19).
+-- (type 22, SourceGroup 3 = SAI row 2 of 5720, the id plus one: GetData(1) == DONE) goes with it. No guid row, no
+-- action list (SELECT 2026-12-19).
 DELETE FROM `smart_scripts` WHERE `source_type` = 0 AND `entryorguid` = 5720 AND `id` BETWEEN 0 AND 3;
 DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` = 3 AND `SourceEntry` = 5720 AND
     `SourceId` = 0;

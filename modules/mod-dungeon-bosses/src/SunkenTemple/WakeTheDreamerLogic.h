@@ -40,8 +40,8 @@ namespace WakeTheDreamer
     // SPELL_<NAME> = kSpellSlice.first + n (shade_hard_mode.py declares the same ids).
     enum WakeTheDreamerSpells : std::uint32_t
     {
-        SPELL_HM_LULL_BAR       = kSpellSlice.first + 0,    // Wyrmkin: Lull, the 2.5 s kickable bar (SV 87, Sleep)
-        SPELL_HM_DRINK_LOOK     = kSpellSlice.first + 1,    // Wanderer: the drink's look as a cloud goes (SV 101)
+        SPELL_HM_LULL_BAR       = kSpellSlice.first + 0,    // Wyrmkin: Lull, the 2.5 s kickable bar (SV 7982)
+        SPELL_HM_DRINK_LOOK     = kSpellSlice.first + 1,    // Wanderer: the drink's look as a cloud goes (SV 830)
         SPELL_HM_CLEAVE         = kSpellSlice.first + 2,    // Scalebane: Cleave's hit (resolve copy, Physical)
         SPELL_HM_CLEAVE_LOOK    = kSpellSlice.first + 3,    // Scalebane: Cleave's swing at the resolve (SV 219)
         SPELL_HM_SUNDER         = kSpellSlice.first + 4,    // Scalebane: its tank's armor cut (stacks)
@@ -76,7 +76,7 @@ namespace WakeTheDreamer
     // G1-TAGS-READY.txt (FINAL): the same numbers for the same mechanics.
     enum WakeTheDreamerTags : std::uint32_t
     {
-        TAG_HM_BED          = kTagBlock.first + 0,  // 1530 stage 2 bed: a count-1 Soak where an add died, group (log)
+        TAG_HM_BED          = kTagBlock.first + 0,  // 1530 stage 2 bed: a count-1 Soak where an add died, group
         TAG_HM_LULL         = kTagBlock.first + 1,  // 1531 a Wyrmkin's Lull not kicked, group
         TAG_HM_CLEAVE       = kTagBlock.first + 2,  // 1532 a Scalebane's Cleave (Frontal on its tank), gated
         TAG_HM_WANDERER     = kTagBlock.first + 3,  // 1533 a Wanderer reaching a cloud, group

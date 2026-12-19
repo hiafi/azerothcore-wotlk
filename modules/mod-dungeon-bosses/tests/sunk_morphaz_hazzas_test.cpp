@@ -326,6 +326,18 @@ namespace
         std::size_t const add = land.find("_standIns.Add(me, p);");
         CHECK(enter != std::string::npos && add != std::string::npos && enter < add);
         CHECK(Has(land, "InAnyFire(p)") && Has(land, "StartSlumber();"));
+        // GA-M3: each dreamer engages Morphaz after entering (a bot's attackers then hold him).
+        std::size_t const engageDream = land.find("morphaz->EngageWithTarget(p);");
+        CHECK(engageDream != std::string::npos && enter < engageDream);
+        // GA-m5: Morphaz takes Hazzas's loot recipient before any pool tick (his own and Hazzas's).
+        CHECK(Has(Body(text, "void ShareLootRecipient()"), "morphaz->SetLootRecipient(recipient)"));
+        std::string const morphazUpdate = Body(text, "void MorphazUpdate(");
+        CHECK(morphazUpdate.find("ShareLootRecipient();") < morphazUpdate.find("_pool.Update(morphaz);"));
+        std::string const hazzasUpdate = Body(text, "void UpdateAI(", hazzasAt);
+        CHECK(hazzasUpdate.find("ShareLootRecipient();") < hazzasUpdate.find("_pool.Update(me);"));
+        // GA-n5: On Fire!! leaves with the pull; GA-m6 / ruling #4 A: the fires stay NoCross, with the reason.
+        CHECK(Has(cleanup, "RemoveAurasDueToSpell(SPELL_ON_FIRE, me->GetGUID())"));
+        CHECK(Has(text, ".Tag(TAG_ANIMATE_FLAME).NoCross();") && Has(text, "ruling #4 A"));
 
         // Rule 148: every drake hit through FuryPct (Grown), the fires excepted (designer question 2).
         CHECK(Has(Body(text, "void StartBreath()"), "Grown(Tune::kBreathPct(_heroic))"));

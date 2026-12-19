@@ -38,6 +38,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace Atalalarion
@@ -372,6 +373,20 @@ namespace Atalalarion
     inline constexpr std::uint32_t ShownStacks(std::uint32_t n)
     {
         return n > Tune::kAuraStackCap ? Tune::kAuraStackCap : n;
+    }
+
+    // D7H's arming yell (group 0, "My banishment is ended!"): once, when the saved flag turns on while he waits out of
+    // combat. `wasArmed` empty: the first look (his spawn or a reload), which only learns the flag and never yells.
+    inline constexpr bool BanishmentYellDue(std::optional<bool> wasArmed, bool armed, bool waiting)
+    {
+        return wasArmed.has_value() && !*wasArmed && armed && waiting;
+    }
+
+    // BossAI::JustSummoned zones every summon into the fight; a package unit summoned with `zoneInCombat` false keeps
+    // out (R-1 GC n1). The Chain Stalkers never come here (their own set).
+    inline constexpr bool ZoneOnSummon(bool engaged, bool zoneInCombat)
+    {
+        return engaged && zoneInCombat;
     }
 
     // Rule 156: the fight's mechanic counters, one line at its end.

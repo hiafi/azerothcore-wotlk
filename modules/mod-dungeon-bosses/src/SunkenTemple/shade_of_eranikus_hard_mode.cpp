@@ -11,7 +11,8 @@
  *              solid body (CDI 2717 at 0.8), his yell, and the holds (P4): the bed givers held at 20% until 14 s
  *              before the next Nightmare (HoldEntry::Attacks on a BeatClock fed from NextNightmareAtMs).
  *   OnAddDied  stage 2: every dead whelp, personal Nightmare or brood add in the room leaves a one-sleeper bed for 15 s
- *              (AddCloud; the next Waking Nightmare's Soak covers it like any cloud).
+ *              (AddCloud with TAG_HM_BED: the next Waking Nightmare's Soak covers it like any cloud and posts 1530; a
+ *              bed raised during the Nightmare's bar gets its own Soak when it arms in time).
  *   OnEnd      the body and look back, his health on a wipe, the armor cut off the players, the summary (rule 156).
  *
  * The brood (302175-302177) runs its own AI; every shape is the boss's (the registry owner) and tracked by D6:
@@ -256,7 +257,7 @@ public:
         uint64 const now = fight.ClockMs();
         uint64 const next = fight.NextNightmareAtMs();
         Position const at(add->GetPositionX(), add->GetPositionY(), add->GetPositionZ(), 0.f);
-        uint32 const id = fight.AddCloud(at, Tune::kBedLifeMs, Tune::kBedArmMs, "bed");
+        uint32 const id = fight.AddCloud(at, Tune::kBedLifeMs, Tune::kBedArmMs, "bed", TAG_HM_BED);
         if (!id)
         {
             fight.Log("hm-bed-refused", Acore::StringFormat("add={}", BroodName(entry)));
@@ -920,7 +921,8 @@ namespace
         if (!LivePackage(handler, fight, package))
             return false;
         Player* gm = handler->GetPlayer();
-        uint32 const id = fight->AddCloud(gm->GetPosition(), Tune::kBedLifeMs, Tune::kBedArmMs, "gm-bed");
+        uint32 const id = fight->AddCloud(gm->GetPosition(), Tune::kBedLifeMs, Tune::kBedArmMs, "gm-bed",
+            TAG_HM_BED);
         if (!id)
         {
             handler->SendErrorMessage("{}", "The bed was refused.");

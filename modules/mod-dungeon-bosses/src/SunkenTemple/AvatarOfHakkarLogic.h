@@ -10,7 +10,8 @@
  *             registers for the same mechanics (G1-TAGS-READY, D5 block), 1497-1499 this WP's own live-only tags
  *   Tune      every percent and cadence (rule 24)
  *   Rules     the pure rules the host test pins: the 20 s cycle's beats, the heroic unlocks, the drink, the fed bonus
- *             and its ceiling, the Bloodkeepers' doors and flames, the pool look's scale, the rule 20 budget
+ *             and its ceiling, the plague's jumps, the Bloodkeepers' doors, spawns and flames, the pool look's scale,
+ *             the rule 20 budget
  *
  *   Creatures kCreaturesAvatar 302150-302159: 302150 Hakkari Bloodkeeper, 302151 the spat pool's look carrier;
  *             302152-302159 spare
@@ -205,7 +206,12 @@ namespace AvatarOfHakkar
         inline constexpr std::uint32_t kKeeperEveryMs = 30000;
         inline constexpr NH<std::uint32_t> kKeepersPerWave{ 1, 2 };
         inline constexpr NH<std::uint32_t> kKeeperHealth = SunkenTempleRework::Health::kBloodkeeper;
-        inline constexpr float kKeeperSpeed = 2.2f;             // yd/s: a door to the nearest flame (33 yd) in 15 s
+        // R-1 #7 A (HANDOFF section 10): a Bloodkeeper enters at the mouth of its door's alcove, 40 yd from the focus
+        // on the door axis (the flames' outer ring, about 42 yd; inside AvatarArena, whose box ends at 41), not at the
+        // door (51 yd): its walk to the nearest flame (28.4 to 28.9 yd) stays 38 to 42.5 yd from the middle, and the
+        // heroic pair enters 80 yd apart, not 102. The speed keeps the spec's 15 s walk (KeeperWalkMs pins it).
+        inline constexpr float kKeeperSpawnYd = 40.f;
+        inline constexpr float kKeeperSpeed = 1.9f;             // yd/s: the spawn to the nearest flame in about 15 s
         inline constexpr float kKeeperReachYd = 2.f;
         inline constexpr std::uint32_t kKeeperWindowMs = 15000;
         inline constexpr std::uint32_t kKeeperCorpseMs = 1500;
@@ -407,6 +413,36 @@ namespace AvatarOfHakkar
         return dist2d <= Tune::kJumpYd(heroic) && (dz < 0.f ? -dz : dz) <= Tune::kJumpZYd;
     }
 
+    // One player at a plague tick: where, and whether a carrier the drink already took (R-1 GB m1: a drunk carrier
+    // waits 1 s for its cure and must not pass the plague on meanwhile; "it lasts until he drinks it").
+    struct PlagueBody
+    {
+        SunkenTempleRework::Vec2 at;
+        float z = 0.f;
+        bool carrier = false;
+        bool drunk = false;     // in the cure list (_toCure): no longer a jump source
+    };
+
+    // The indices of the clean players a plague tick infects: every clean body within the jump of a carrier that is
+    // not waiting for its cure.
+    inline std::vector<std::size_t> PlagueJumps(std::vector<PlagueBody> const& bodies, bool heroic)
+    {
+        std::vector<std::size_t> caught;
+        for (std::size_t q = 0; q < bodies.size(); ++q)
+        {
+            if (bodies[q].carrier)
+                continue;
+            for (PlagueBody const& c : bodies)
+                if (c.carrier && !c.drunk && JumpReaches(DungeonKit::Distance(c.at, bodies[q].at), c.z - bodies[q].z,
+                    heroic))
+                {
+                    caught.push_back(q);
+                    break;
+                }
+        }
+        return caught;
+    }
+
     // ---- The Bloodkeepers ----
     enum class Door : std::uint8_t
     {
@@ -417,6 +453,25 @@ namespace AvatarOfHakkar
     inline SunkenTempleRework::Point3 DoorPoint(Door door)
     {
         return door == Door::North ? SunkenTempleRework::kAvatarDoorNorth : SunkenTempleRework::kAvatarDoorSouth;
+    }
+
+    // Where a Bloodkeeper from `door` enters (R-1 #7 A): kKeeperSpawnYd from the focus toward that door.
+    inline SunkenTempleRework::Point3 KeeperSpawn(Door door)
+    {
+        SunkenTempleRework::Point3 const& focus = SunkenTempleRework::kAvatarFocus;
+        SunkenTempleRework::Point3 const to = DoorPoint(door);
+        float const d = DungeonKit::Distance(focus.XY(), to.XY());
+        float const f = d > 0.f ? Tune::kKeeperSpawnYd / d : 0.f;
+        return { focus.x + (to.x - focus.x) * f, focus.y + (to.y - focus.y) * f, focus.z, 0.f };
+    }
+
+    // The walk's length in ms at the Bloodkeeper's speed (rule 20's 15 s window from the spawn to a flame).
+    inline std::uint32_t KeeperWalkMs(SunkenTempleRework::Vec2 from, std::uint32_t flame)
+    {
+        if (flame >= Tune::kFlames)
+            return 0;
+        float const yd = DungeonKit::Distance(from, SunkenTempleRework::kAvatarFlames[flame].XY());
+        return std::uint32_t(yd / Tune::kKeeperSpeed * 1000.f);
     }
 
     // A wave's doors: normal one, alternating north then south from the first wave; heroic one from each door.

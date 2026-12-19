@@ -1513,7 +1513,8 @@ reservations:
   # Atal'alarion hard mode (D7H) 224370-224449, shared (S0, KT) 224450-224499, instance and quests 224500-224559,
   # spare 224560-224599. Creatures: S0 / KT stand-ins 302120-302124, D1 302125-302129, D2 302130-302134, D3
   # 302135-302144, D4 302145-302149, D5 302150-302159, D6 302160-302174, D6H 302175-302189, D7 302190-302194, D7H
-  # 302195-302209, D8 302210-302219, Q 302220-302224, spare 302225-302239. GOs: D5 301620-301622, D7 301623-301628
+  # 302195-302209, D8 302210-302219, Q 302220-302224, F-1a 302225-302229 (the lair's map-109 copies of 5263
+  # and 5269: 302225 and 302226, R-1 ruling 3 C), spare 302230-302239. GOs: D5 301620-301622, D7 301623-301628
   # (seal lights), D6H 301629 (the Essence Font's fallback twin), Q 301630-301639 (tablets), spare 301640-301649.
   # SpellVisual, Kit and EffectName 94210-94259 (VR part 2 94210-94226). Displays 90430-90439 (CDI and CMD; none
   # planned, VR 1: spare). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1981-1982,

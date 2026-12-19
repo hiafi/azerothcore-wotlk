@@ -201,7 +201,8 @@ namespace
     void TestWiring()
     {
         std::string const text = ReadFile(SourceDir() / "boss_atalalarion_rework.cpp");
-        for (char const* group : { "YELL_AT_AGGRO", "EMOTE_AT_SEAL", "YELL_AT_BOUND", "YELL_AT_MISSED",
+        for (char const* group : { "YELL_AT_BANISHMENT", "YELL_AT_AGGRO", "EMOTE_AT_SEAL", "YELL_AT_BOUND",
+                 "YELL_AT_MISSED",
                  "EMOTE_AT_TREMOR", "YELL_AT_BLOOD", "YELL_AT_LAST_CHAIN", "SAY_AT_DEATH" })
             CHECK(Has(text, std::string("Talk(") + group));
         // The death path: BossAI::JustDied writes the slot DONE (the instance summons the Idol where he fell).
@@ -221,6 +222,36 @@ namespace
             CHECK(Has(fight, call));
         std::string const instance = ReadFile(SourceDir() / "instance_sunken_temple_rework.cpp");
         CHECK(Has(instance, "RefreshIdol(\"kill\")"));
+        // The banishment yell (F-1 QUEUE D7H): watched before UpdateVictim, so it fires out of combat.
+        {
+            std::size_t const update = text.find("void UpdateAI(",
+                text.find("struct boss_atalalarion_rework : public"));
+            std::size_t const watch = text.find("WatchArming();", update);
+            std::size_t const victim = text.find("UpdateVictim()", update);
+            CHECK(watch != std::string::npos && victim != std::string::npos && watch < victim);
+            CHECK(Has(text, "instance->GetData(DATA_ATAL_HM_ARMED) != 0"));
+        }
+        // R-1 GC n1: JustSummoned never hands a package unit to BossAI's zone call.
+        {
+            std::size_t const js = text.find("void JustSummoned(Creature* summon) override");
+            std::size_t const end = text.find("void SummonedCreatureDespawn(", js);
+            CHECK(js != std::string::npos && end != std::string::npos);
+            std::string const body = text.substr(js, end - js);
+            CHECK(!Has(body, "BossAI::JustSummoned"));
+            CHECK(Has(body, "ZoneOnSummon(me->IsEngaged(), _summonZone)"));
+        }
+    }
+
+    // The arming yell fires once, on the flag's rise while he waits; the first look and a fight never speak it.
+    // R-1 GC n1: a package summon asked to stay out of combat stays out.
+    void TestArmingAndSummons()
+    {
+        CHECK(!BanishmentYellDue(std::nullopt, true, true));       // spawn or reload with the flag set: quiet
+        CHECK(BanishmentYellDue(false, true, true));
+        CHECK(!BanishmentYellDue(true, true, true));                // already armed
+        CHECK(!BanishmentYellDue(false, true, false));              // in combat (the arming refuses that anyway)
+        CHECK(!BanishmentYellDue(false, false, true));
+        CHECK(ZoneOnSummon(true, true) && !ZoneOnSummon(true, false) && !ZoneOnSummon(false, true));
     }
 
     void TestSource()
@@ -259,5 +290,6 @@ int main()
     TestThrowAndSpot();
     TestSummary();
     TestWiring();
+    TestArmingAndSummons();
     return Report("sunk_atalalarion_test");
 }

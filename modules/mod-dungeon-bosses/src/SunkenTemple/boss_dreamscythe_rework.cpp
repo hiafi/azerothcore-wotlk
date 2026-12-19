@@ -14,7 +14,8 @@
  *   Acid Bath       on the pull he turns and breathes down the hall behind him: a persistent Line Zone 30 yd deep,
  *                   full width, 25% a second (heroic 50%) for the fight (tag 1410); each advance re-registers the
  *                   lost floor (his spawn to 2 yd behind him) as a second strip, the old one lifted as the new one's
- *                   1.5 s warning ends. Goo stalkers every 10 yd.
+ *                   1.5 s warning ends. Goo stalkers every 10 yd. A north pull also covers the west alcove behind
+ *                   him (GA-m2: no unthrown safe spot).
  *   Acid Breath     at 3 and 10 s of each 30 s cycle: a 2 s bar and a 7 x 15 yd Line from him down the runway's half
  *                   the tank stands in (tag 1411): 40% (heroic 50%), Weakened, each player hit thrown 8 yd toward the
  *                   door, he advances 3 yd a player hit; the lane then lingers 6 s at 5% a second (heroic 25%; 1412).
@@ -26,9 +27,12 @@
  *   Gale            at 23 s: an emote (3), a 6 s channel and a 10 yd Stack on him (1415); four gusts 1.5 s apart
  *                   each throw every player 5 yd toward the door for 3%; at the end he advances 2 yd for each
  *                   player more than 10 yd from him, 10 at most (1416 is the drill's judge; here a logged count).
- *   Driven Out      a player one of his throws lands past the line is cast out (1418): the look, a teleport to the
- *                   side the group pulled from (stair B's top, or the pair's spot) and a yell (4); he heals 3%, 5 at
- *                   most a fight (heroic no cap: a logged technical ceiling of 30). Walking past it costs nothing.
+ *   Driven Out      a player one of his throws carries from the runway past the line is cast out (1418): the look,
+ *                   a teleport to the side the group pulled from (stair B's top; on a south pull R2's spot between
+ *                   him and the pair, the pair's own spot once both are dead) and a yell (4); he heals 3%, 5 at most
+ *                   a fight (heroic no cap: a logged technical ceiling of 30). Walking past it costs nothing.
+ *   The runway      his reach ends at the line (GA-M1): a player past it takes no Turn Back or gust, is never thrown
+ *                   or cast out again, and counts in no cluster, no far count and no pool pick.
  *   No Way Back     heroic: every throw x1.5 a cycle (GrowthFactor, rule 148), a stack of SPELL_NO_WAY_BACK a cycle
  *                   (its visual cap; the ceiling, eight cycles, is logged; RB-121); 1419 with the advances.
  *   Acid Pool       heroic: with each breath a 3 yd Circle 10 yd behind the player farthest from him (along the
@@ -146,7 +150,7 @@ struct boss_dreamscythe_rework : public BossAI
         Cleanup("pull");      // a `.dbtest` firing out of combat may have left something behind
         _heroic = DungeonKit::IsHeroicMap(me);
         _engaged = true;
-        _frame = FrameForPull(who ? DungeonKit::PlaneOf(who) : PointAt(NorthFrame(), 1.f));
+        _frame = FrameForPull(who ? DungeonKit::PlaneOf(who) : PointAt(NorthFrame(), 1.f), PairDone());
         _bounds = MakeBounds(_frame);
         BossMechanics::EncounterOptions options;
         options.bossStateId = SLOT_DREAMSCYTHE;
@@ -202,14 +206,24 @@ struct boss_dreamscythe_rework : public BossAI
         _stalkers.Remove(summon->GetGUID());
     }
 
+    // GA-m1: a cast that starts during a walk stops it short (the point generator ends with the cast); the walk is
+    // sent again until he reaches the committed point (a few times at most), so the lost floor never lies ahead.
     void MovementInform(uint32 type, uint32 id) override
     {
-        if (type == POINT_MOTION_TYPE && id == kAdvancePointId)
+        if (type != POINT_MOTION_TYPE || id != kAdvancePointId)
+            return;
+        Vec2 const target = PointAt(_frame, _s);
+        if (_engaged && StoppedShort(DungeonKit::PlaneOf(me), target) && _walkRelaunches < Tune::kWalkRelaunches)
         {
-            _walking = false;
-            if (Unit* victim = me->GetVictim())
-                me->SetFacingToObject(victim);
+            ++_walkRelaunches;
+            Log("advance-resume", Acore::StringFormat("s={:.1f} left={:.1f} n={}", _s,
+                DungeonKit::Distance(DungeonKit::PlaneOf(me), target), _walkRelaunches));
+            me->GetMotionMaster()->MovePoint(kAdvancePointId, target.x, target.y, kDreamscytheSpot.z);
+            return;
         }
+        _walking = false;
+        if (Unit* victim = me->GetVictim())
+            me->SetFacingToObject(victim);
     }
 
     void OnSpellCast(SpellInfo const* spell) override
@@ -343,6 +357,22 @@ private:
         return out;
     }
 
+    // GA-M1: the fight's players on the runway (his side of the line); a player past it is out of his reach.
+    std::vector<Player*> RunwayPlayers() const
+    {
+        std::vector<Player*> out;
+        for (Player* player : FightPlayers())
+            if (OnRunway(_frame, DungeonKit::PlaneOf(player)))
+                out.push_back(player);
+        return out;
+    }
+
+    // GA-m3: Morphaz and Hazzas both dead (a south pull's cast-out may land at their spot).
+    bool PairDone() const
+    {
+        return instance && instance->GetBossState(SLOT_MORPHAZ) == DONE && instance->GetBossState(SLOT_HAZZAS) == DONE;
+    }
+
     void SpawnLook(Vec2 at, uint32 look)
     {
         if (TempSummon* stalker = me->SummonCreature(NPC_DREAM_STALKER, OnFloor(at), TEMPSUMMON_MANUAL_DESPAWN))
@@ -378,8 +408,26 @@ private:
             Log("bath-refused", "the registry refused the bath");
         for (float d = Tune::kLookSpacingYd / 2.f; d < Tune::kBathDepthYd; d += Tune::kLookSpacingYd)
             SpawnLook(DungeonKit::Advance(start, _frame.deepBearing, d), SPELL_ACID_BATH_LOOK);
-        Log("acid-bath", Acore::StringFormat("tag={} depth={:.0f} width={:.0f} pct={:.0f}", uint32(TAG_ACID_BATH),
-            Tune::kBathDepthYd, _frame.deepWidth, Tune::kBathPct(_heroic)));
+        if (_frame.north)
+            CoverAlcove();
+        Log("acid-bath", Acore::StringFormat("tag={} depth={:.0f} width={:.0f} pct={:.0f} alcove={}",
+            uint32(TAG_ACID_BATH), Tune::kBathDepthYd, _frame.deepWidth, Tune::kBathPct(_heroic), _alcove ? 1 : 0));
+    }
+
+    // GA-m2: on a north pull the west alcove behind him is bath too (its mouth lies past the fixed bath's side).
+    void CoverAlcove()
+    {
+        MechanicRef ref = Mechanic::Line(me, OnFloor(kAlcoveStripStart, kAlcoveStripBearing), kAlcoveStripBearing,
+            kAlcoveStripLengthYd, kAlcoveStripWidthYd, Ms(Tune::kWarnFloorMs));
+        if (!ref.IsValid())
+        {
+            Log("alcove-refused", "the registry refused the alcove strip");
+            return;
+        }
+        Bath(ref);
+        _alcove = ref.Handle();
+        for (float d = Tune::kLookSpacingYd / 2.f; d < kAlcoveStripLengthYd; d += Tune::kLookSpacingYd)
+            SpawnLook(DungeonKit::Advance(kAlcoveStripStart, kAlcoveStripBearing, d), SPELL_ACID_BATH_LOOK);
     }
 
     // The mist line across the hall (look only: crossing it on foot costs nothing).
@@ -537,7 +585,7 @@ private:
             return;
         Player* farthest = nullptr;
         float best = -1.f;
-        for (Player* player : FightPlayers())
+        for (Player* player : RunwayPlayers())
         {
             float const d = me->GetExactDist2d(player);
             if (d > best)
@@ -589,7 +637,7 @@ private:
     void TurnBackLands()
     {
         ++_turnBacks;
-        std::vector<Player*> const players = FightPlayers();
+        std::vector<Player*> const players = RunwayPlayers();
         std::vector<Vec2> at;
         for (Player* player : players)
             at.push_back(DungeonKit::PlaneOf(player));
@@ -694,7 +742,7 @@ private:
         _galeActive = false;
         _galeStack = MechanicHandle{};
         uint32 far = 0;
-        for (Player* player : FightPlayers())
+        for (Player* player : RunwayPlayers())
             if (me->GetExactDist2d(player) > Tune::kGaleFarYd)
                 ++far;
         _galeFar += far;
@@ -709,7 +757,7 @@ private:
         ++_gustsTotal;
         float const yd = Tune::kGustYd * ThrowFactor(_galeCycle, _heroic);
         uint32 hit = 0;
-        for (Player* player : FightPlayers())
+        for (Player* player : RunwayPlayers())
         {
             int32 const amount = int32(DungeonKit::RefFlatOn(me, player, Tune::kGustPct));
             me->CastCustomSpell(player, SPELL_GALE_GUST_HIT, &amount, nullptr, nullptr, true);
@@ -721,11 +769,13 @@ private:
 
     // ---- throws, the advance and Driven Out ------------------------------------------------------------------------
 
-    // `yd` toward the door on the hall's floor, stopped short of a wall; a landing past the line is cast out. The
-    // distance thrown (0: none).
+    // `yd` toward the door on the hall's floor, stopped short of a wall; a throw from the runway that lands past the
+    // line is cast out (one from past it never is: GA-M1). The distance landed (0: none; GA-n1).
     float Throw(Player* player, float yd, char const* why)
     {
         Vec2 const at = DungeonKit::PlaneOf(player);
+        if (!OnRunway(_frame, at))
+            return 0.f;
         float const d = ClampThrow(Hall(), at, _frame.bearing, yd);
         if (d < Tune::kMinThrowYd)
         {
@@ -738,7 +788,7 @@ private:
             return 0.f;
         ++_throws;
         Vec2 const landing{ r.landing.GetPositionX(), r.landing.GetPositionY() };
-        if (PastLine(_frame, landing))
+        if (CastOutDue(_frame, at, landing))
         {
             PendingCastOut c;
             c.player = player->GetGUID();
@@ -746,7 +796,7 @@ private:
             c.why = why;
             _castOutQueue.push_back(c);
         }
-        return d;
+        return r.distance;
     }
 
     void UpdateCastOuts()
@@ -791,7 +841,8 @@ private:
             Talk(TEXT_DRIVEN_OUT, player);
         }
         Log("driven-out", Acore::StringFormat("tag={} player={} by={} to={} heal={} cast_outs={} heals={}",
-            uint32(TAG_DRIVEN_OUT), player->GetName(), why, _frame.north ? "stair-b" : "pair", heal ? 1 : 0,
+            uint32(TAG_DRIVEN_OUT), player->GetName(), why, _frame.north ? "stair-b" : (PairDone() ? "pair" : "r2"),
+            heal ? 1 : 0,
             _castOuts, _heals));
     }
 
@@ -811,6 +862,7 @@ private:
         _advancedYd += to - from;
         Vec2 const p = PointAt(_frame, _s);
         _walking = true;
+        _walkRelaunches = 0;
         me->GetMotionMaster()->MovePoint(kAdvancePointId, p.x, p.y, kDreamscytheSpot.z);
         LoseFloor();
         Log("advance", Acore::StringFormat("tag={} why={} yd={:.1f} s={:.1f} left={:.1f}", uint32(TAG_ADVANCE), why,
@@ -908,12 +960,12 @@ private:
         if (me->IsAlive())
             _bars.Cancel(me);
         _bars.Reset();
-        for (MechanicHandle const h : { _bath, _lostFloor, _breathLine, _turnBackStack, _galeStack, _pools })
+        for (MechanicHandle const h : { _bath, _alcove, _lostFloor, _breathLine, _turnBackStack, _galeStack, _pools })
             if (h)
                 Mechanic::Cancel(me, h);
         for (Retired const& r : _retired)
             Mechanic::Cancel(me, r.handle);
-        _bath = _lostFloor = _breathLine = _turnBackStack = _galeStack = _pools = MechanicHandle{};
+        _bath = _alcove = _lostFloor = _breathLine = _turnBackStack = _galeStack = _pools = MechanicHandle{};
         _retired.clear();
         _stalkers.DespawnAll(me);
         me->RemoveAurasDueToSpell(SPELL_NO_WAY_BACK);
@@ -940,6 +992,7 @@ private:
         _gustsDone = 0;
         _yellAt = 0;
         _outOfReachMs = 0;
+        _walkRelaunches = 0;
         _lostLooks = 0;
         _breaths = 0;
         _breathHits = 0;
@@ -968,6 +1021,7 @@ private:
     Frame _frame;
     BossMechanics::SpotBounds _bounds;
     MechanicHandle _bath;
+    MechanicHandle _alcove;                     // GA-m2: the west alcove's strip (north pulls)
     MechanicHandle _lostFloor;
     MechanicHandle _breathLine;
     MechanicHandle _turnBackStack;
@@ -991,6 +1045,7 @@ private:
     uint32 _gustsDone = 0;
     uint32 _yellAt = 0;
     uint32 _outOfReachMs = 0;
+    uint32 _walkRelaunches = 0;                 // GA-m1: the current walk sent again after a cast stopped it
     uint32 _lostLooks = 0;
     uint32 _breaths = 0;
     uint32 _breathHits = 0;

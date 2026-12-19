@@ -163,7 +163,10 @@ namespace Dreamscythe
         inline constexpr float kMinThrowYd = 0.5f;
         inline constexpr float kThrowBehindYd = 1.f;          // the throw's point: this far on the player's deep side
 
-        // His advance (rooted, script MovePoint, never back) and the reach rule (F27: the tank in reach).
+        // His advance (rooted, script MovePoint, never back) and the reach rule (F27: the tank in reach). A cast that
+        // stops the walk ends it short; the walk is sent again (GA-m1), at most this often an advance.
+        inline constexpr float kArriveYd = 0.75f;
+        inline constexpr std::uint32_t kWalkRelaunches = 4;
         inline constexpr std::uint32_t kReachGraceMs = 4000;  // his victim out of melee this long: he steps up
         inline constexpr float kReachStandoffYd = 3.f;        // ... to this far short of the victim (along the runway)
 
@@ -232,6 +235,24 @@ namespace Dreamscythe
 
     // The south door's line: 41 yd from his spawn down the bend toward the pair (the north line is kMistLine, NM 5.1).
     inline constexpr SunkenTempleRework::Point3 kSouthLine{ -538.7f, 30.0f, -53.95f, 0.f };
+    // A south pull's cast-out (GA-m3): the pair's spot only once both are dead (slots 5 and 6 DONE); while they live
+    // it is R2's re-home spot, the hall between him and the pair (its pack fell on the way round), 67 yd from him.
+    inline constexpr SunkenTempleRework::Point3 kSouthCastOutShort = SunkenTempleRework::kRingRehomes[1];
+
+    // The west alcove (x -514..-494, y 19.5..31.5) opens on the hall's bend 13.5 yd behind him on a north pull, past
+    // the fixed bath's side (GA-m2): a third bath strip covers it and its mouth on that frame, so no group stands
+    // there unthrown. A Line from the bend north (+x) to the alcove's end wall.
+    inline constexpr Vec2 kAlcoveStripStart{ -517.f, 25.5f };
+    inline constexpr float kAlcoveStripBearing = 0.f;
+    inline constexpr float kAlcoveStripLengthYd = 23.f;   // to x -494
+    inline constexpr float kAlcoveStripWidthYd = 14.f;    // y 18.5..32.5
+
+    inline constexpr bool InAlcoveStrip(Vec2 p)
+    {
+        return p.x >= kAlcoveStripStart.x && p.x <= kAlcoveStripStart.x + kAlcoveStripLengthYd
+            && p.y >= kAlcoveStripStart.y - kAlcoveStripWidthYd / 2.f
+            && p.y <= kAlcoveStripStart.y + kAlcoveStripWidthYd / 2.f;
+    }
     // The fixed bath behind him on a north pull runs down the hall's bend (toward x -530, y 16), not straight back.
     inline constexpr Vec2 kNorthDeepToward{ -530.f, 16.f };
     inline constexpr float kNorthDeepWidthYd = 24.f;      // the bend is 24 yd across at x -530
@@ -268,7 +289,8 @@ namespace Dreamscythe
         return f;
     }
 
-    inline Frame SouthFrame()
+    // `pairDone`: Morphaz and Hazzas are both dead (slots 5 and 6 DONE): the cast-out goes to their spot.
+    inline Frame SouthFrame(bool pairDone = false)
     {
         Vec2 const spot = SunkenTempleRework::kDreamscytheSpot.XY();
         Frame f;
@@ -279,7 +301,7 @@ namespace Dreamscythe
         f.deepBearing = NorthFrame().bearing;
         f.deepWidth = kSouthDeepWidthYd;
         f.lostWidth = kSouthLostWidthYd;
-        f.castOut = SunkenTempleRework::kPairSpot;
+        f.castOut = pairDone ? SunkenTempleRework::kPairSpot : kSouthCastOutShort;
         return f;
     }
 
@@ -301,14 +323,34 @@ namespace Dreamscythe
 
     // The deep side, read once at the pull from the first attacker (spec "Implementation"): on the north frame's door
     // side (s >= 0) the group came up stair B; behind him it came round from the pair.
-    inline Frame FrameForPull(Vec2 firstAttacker)
+    inline Frame FrameForPull(Vec2 firstAttacker, bool pairDone = false)
     {
-        return AlongS(NorthFrame(), firstAttacker) >= 0.f ? NorthFrame() : SouthFrame();
+        return AlongS(NorthFrame(), firstAttacker) >= 0.f ? NorthFrame() : SouthFrame(pairDone);
     }
 
     inline bool PastLine(Frame const& f, Vec2 p)
     {
         return AlongS(f, p) > f.lineS;
+    }
+
+    // GA-M1: the fight reaches only the runway (his side of the line). A player past it (cast out, or walked out)
+    // takes no Turn Back or gust, is never thrown or cast out again, counts in no cluster and no far count, and is
+    // never the heroic pool's farthest player.
+    inline bool OnRunway(Frame const& f, Vec2 p)
+    {
+        return !PastLine(f, p);
+    }
+
+    // A throw casts out only when it starts on the runway and lands past the line.
+    inline bool CastOutDue(Frame const& f, Vec2 from, Vec2 landing)
+    {
+        return OnRunway(f, from) && PastLine(f, landing);
+    }
+
+    // GA-m1: his walk ended this far from its point: stopped short (a cast), so it is sent again.
+    inline bool StoppedShort(Vec2 at, Vec2 target)
+    {
+        return DungeonKit::Distance(at, target) > Tune::kArriveYd;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

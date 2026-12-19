@@ -103,7 +103,8 @@ public:
     void OnInstanceReset(uint32 instanceId);
 
     // Returns where a player who died at `deathPos` in `map` should respawn: the spot of the
-    // instance's active checkpoint nearest to `deathPos`, or nullptr if no checkpoint is set.
+    // instance's active checkpoint nearest to `deathPos` (on a SameFloorMaps map, nearest among the spots
+    // within SameFloorHeight of its height first), or nullptr if no checkpoint is set.
     [[nodiscard]] WorldLocation const* GetRespawnLocation(Map const* map, Position const& deathPos) const;
 
 private:
@@ -124,6 +125,9 @@ private:
 
     bool _enabled = true;
     uint32 _pruneTimer = 0;
+    // DungeonCheckpoint.SameFloorMaps / SameFloorHeight: maps whose respawn pick prefers the death's own floor.
+    std::unordered_set<uint32 /*mapId*/> _sameFloorMaps;
+    float _sameFloorHeight = 18.0f;
 
     std::unordered_map<uint32 /*mapId*/, std::vector<DungeonCheckpointLocation>> _locationsByMap;
     std::unordered_map<uint32 /*instanceId*/, DungeonCheckpointState> _stateByInstance;

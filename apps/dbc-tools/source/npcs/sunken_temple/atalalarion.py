@@ -39,6 +39,7 @@ from lib.dsl.dungeon_kit import (
     ATTR0_DO_NOT_DISPLAY,
     ATTR1_NO_THREAT,
     ATTR2_IGNORE_LINE_OF_SIGHT,
+    ATTR3_ALWAYS_HIT,
     RESOLVE_RAW,
     TARGET_UNIT_TARGET_ENEMY,
 )
@@ -319,10 +320,12 @@ bleed_224252 = spell(
           'included (rule 16; live tag 1545): 5% (heroic 6%) of the reference row every 2 s for 12 s, the tank row '
           'on the tank, set per target by the script as it lands (CastCustomSpell base point 0: RefFlatOn, grown by '
           'Unbound on normal and by Fury and Unbound on heroic). A bleed (mechanic 15: armor does not reduce it), '
-          'not dispellable: the healer\'s job. V AT_REND_MARK = the shipped red State 90554 (Rend Flesh 3147\'s anim '
-          '176 is absent on TrollDire; the lasting red marker is the read).',
+          'not dispellable: the healer\'s job; always hits (R-1 GC m1: never dodged, parried or missed). '
+          'V AT_REND_MARK = the shipped red State 90554 (Rend Flesh 3147\'s anim 176 is absent on TrollDire; the '
+          'lasting red marker is the read).',
     raw_overrides=kit_raw('The blood flows.', aura_text('Bleeding.'), instant=True, DefenseType=_DEFENSE_MELEE,
                           SpellVisualID_1=AT_REND_MARK, AttributesEx=ATTR1_NO_THREAT,
-                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS,
+                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT,
+                          AttributesEx3=ATTR3_ALWAYS_HIT | ATTR3_IGNORE_CASTER_MODIFIERS,
                           AttributesEx4=ATTR4_NO_CAST_LOG, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )

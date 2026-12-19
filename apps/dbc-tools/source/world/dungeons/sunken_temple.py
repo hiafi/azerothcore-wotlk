@@ -37,7 +37,9 @@ whose encounter is also declared with `repoint_encounter()` (two writers of one 
 walking order needs no other number, so the steps are uneven (1000, 1250, 1500, 2000 | 3000, 7000, 8000, 9000).
 
 **Creature set.** The extraction set plus the roles and extras below, less the `skip=` entries (the comment at the
-call): the two entries shared with map 0 (Mummified Atal'ai 5263, Atal'ai Priest 5269: STAGE-WP0-SUMMON-SCAN), the
+call): the two entries shared with map 0 (Mummified Atal'ai 5263, Atal'ai Priest 5269: STAGE-WP0-SUMMON-SCAN; their four
+kept lair spawns name the map-109 copies 302225 and 302226 instead, which are in `extra=` and get a heroic body, R-1
+ruling 3 C, source/npcs/sunken_temple/heroic_clones.py), the
 friendly quest NPC Elder Starsong 15593 (an event spawn) and Malfurion 15362 (a C++ summon), and the six stale stock
 summons the rework no longer calls. Ogom and the six Defenders are boss bodies (`roles=`). The kit units that fight on
 heroic with a body of their own are in `extra=`: Hakkari Bloodkeeper 302150 (D5), Lumbering Dreamwalker, Nightmare
@@ -182,6 +184,7 @@ _HEROIC_ID: dict[int, int] = {
     302150: 310962, 302160: 310963, 302161: 310964, 302162: 310965, 302175: 310966, 302176: 310967, 302177: 310968,
     302195: 310969, 302196: 310970, 302197: 310971, 302198: 310972, 302199: 310973, 302200: 310974, 302210: 310975,
     302211: 310976, 302212: 310977, 302213: 310978, 302214: 310979, 302215: 310980,
+    302225: 310981, 302226: 310982,
 }
 
 
@@ -305,6 +308,10 @@ sunken_temple = dungeon(
         creature(302213, "Healing Ward", "trash", summoned_by=("C++ defenders_sunken_temple (D8): Mijan",)),
         creature(302214, "Atal'ai Skeleton Totem", "trash", summoned_by=("C++ defenders_sunken_temple (D8): Zolo",)),
         creature(302215, "Atal'ai Skeleton", "trash", summoned_by=("C++ defenders_sunken_temple (D8): Zolo's totem",)),
+        # F-1a (R-1 ruling 3 C): the map-109 copies of the two entries shared with map 0, named by the four kept lair
+        # spawns (source/npcs/sunken_temple/heroic_clones.py; the S0 rev repoints 39828, 39833, 39840 and 39745).
+        creature(302225, "Mummified Atal'ai", "trash", spawns=3),
+        creature(302226, "Atal'ai Priest", "trash", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1019, access_id=141, min_level=60, max_players=5,

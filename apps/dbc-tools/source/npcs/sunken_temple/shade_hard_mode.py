@@ -26,8 +26,8 @@ times the same. No heroic template until WP-H lists them in `extra=` (they come 
 Spells. The Cleave's hit is the registry's resolve copy; Lull lands through D6's PutToSleep (D6's Deep Slumber and
 Restless); the armor cut is the Scalebane's AddStacks.
 
-  224160  Lull               the Wyrmkin's 2.5 s kickable bar (InterruptFlags 0x08, PreventionType 1; Sleep SV 87)
-  224161  Drink the Dream    the Wanderer's look as it drinks a cloud (Drink SV 101)
+  224160  Lull               the Wyrmkin's 2.5 s kickable bar (InterruptFlags 0x08, PreventionType 1; SV 7982)
+  224161  Drink the Dream    the Wanderer's look as it drinks a cloud (SV 830)
   224162  Cleave             50% in the Scalebane's 90 degree 8 yd Frontal, Weakened (resolve copy, Physical)
   224163  Cleave             the Scalebane's swing at the resolve (Cleave SV 219)
   224164  Sundered           its tank's armor -8% a stack, 5 stacks at most, 15 s
@@ -56,6 +56,14 @@ from ._common import (
     self_visual,
     yell,
 )
+from ._visuals import (
+    SH_HM_CLEAVE,
+    SH_HM_DRINK,
+    SH_HM_LULL,
+    SH_HM_SCALEBANE_CDI,
+    SH_HM_WANDERER_CDI,
+    SH_HM_WYRMKIN_CDI,
+)
 
 NIGHTMARE_WYRMKIN = 302175
 NIGHTMARE_WANDERER = 302176
@@ -81,14 +89,8 @@ WYRMKIN_DAMAGE_MODIFIER = 3.25      # Nightmare Wyrmkin 5280's stock DamageModif
 WANDERER_DAMAGE_MODIFIER = 3.0      # Nightmare Wanderer 5283's
 SCALEBANE_DAMAGE_MODIFIER = 3.0     # Nightmare Scalebane 5277's
 
-# The stock looks (sunken-temple-build.VISUALS-REPORT.md: "Wyrmkin 7863, Wanderer 181, Scalebane 7903: stock, reuse";
-# not yet in _visuals.py: the report's shared-file request to V).
-WYRMKIN_CDI = 7863
-WANDERER_CDI = 181
-SCALEBANE_CDI = 7903
-SV_LULL = 87                        # Sleep 700's SpellVisual
-SV_DRINK = 101                      # Drink 430's
-SV_CLEAVE = 219                     # Cleave 15284's
+# The looks are V's (_visuals.py SH_HM_*, F-1e): the stock displays 7863 / 181 / 7903, the Lull bar 7982 (magic hands
+# only; Sleep's SV 87 is a banned stun-pose State), the drink 830 (no tankard prop), the Cleave 219.
 
 # Stock icons (Spell.dbc SpellIconID of the named spell).
 _ICON_SLEEP = 44                    # Sleep 700
@@ -129,20 +131,20 @@ nightmare_wyrmkin_302175 = creature_template(
     **_brood(NIGHTMARE_WYRMKIN, 'npc_shade_hm_wyrmkin_rework', WYRMKIN_HEALTH_MODIFIER, WYRMKIN_DAMAGE_MODIFIER,
              immunity=IMMUNITY_KICKABLE),
 )
-creature_model(NIGHTMARE_WYRMKIN, display_id=WYRMKIN_CDI)
+creature_model(NIGHTMARE_WYRMKIN, display_id=SH_HM_WYRMKIN_CDI)
 
 nightmare_wanderer_302176 = creature_template(
     NIGHTMARE_WANDERER, 'Nightmare Wanderer',
     **_brood(NIGHTMARE_WANDERER, 'npc_shade_hm_wanderer_rework', WANDERER_HEALTH_MODIFIER, WANDERER_DAMAGE_MODIFIER),
 )
-creature_model(NIGHTMARE_WANDERER, display_id=WANDERER_CDI)
+creature_model(NIGHTMARE_WANDERER, display_id=SH_HM_WANDERER_CDI)
 
 nightmare_scalebane_302177 = creature_template(
     NIGHTMARE_SCALEBANE, 'Nightmare Scalebane',
     **_brood(NIGHTMARE_SCALEBANE, 'npc_shade_hm_scalebane_rework', SCALEBANE_HEALTH_MODIFIER,
              SCALEBANE_DAMAGE_MODIFIER),
 )
-creature_model(NIGHTMARE_SCALEBANE, display_id=SCALEBANE_CDI)
+creature_model(NIGHTMARE_SCALEBANE, display_id=SH_HM_SCALEBANE_CDI)
 
 # --- the Wyrmkin: Lull -----------------------------------------------------------------------------------------------
 
@@ -157,19 +159,20 @@ lull_224160 = spell(
           '(the tank included) not asleep and not Restless sleeps 2 s as in a cloud (D6\'s Deep Slumber through '
           'ShadeFight PutToSleep), so they are Restless at the next Waking Nightmare. A Lull that would land in the '
           '2 s before a Nightmare (a shelter, not a cost) waits until a tick after it. The bots\' boss data: interrupt '
-          'priority 3, every 12 s. Sleep 700\'s look (SV 87).',
+          'priority 3, every 12 s. V SH_HM_LULL = 7982, the Polymorph Cast Visual: magic hands only (F-1e).',
     raw_overrides=kit_raw('Lulls a player into a dream.', InterruptFlags=_INTERRUPT_KICK,
                           PreventionType=_PREVENTION_SILENCE, AttributesEx=ATTR1_NO_THREAT,
-                          AttributesEx4=ATTR4_NO_CAST_LOG, SpellVisualID_1=SV_LULL),
+                          AttributesEx4=ATTR4_NO_CAST_LOG, SpellVisualID_1=SH_HM_LULL),
 )
 
 # --- the Wanderer: the drink -----------------------------------------------------------------------------------------
 
 drink_the_dream_224161 = self_visual(
-    224161, 'Drink the Dream', SV_DRINK,
+    224161, 'Drink the Dream', SH_HM_DRINK,
     f'{_D6H}: the Nightmare Wanderer (302176) walks (5 yd/s) to the nearest Deep Slumber cloud and drinks it: the '
     'cloud goes (D6\'s RemoveCloud; its sleeper sleeps on to the end of the 2 s) and the Wanderer casts this on '
-    'itself (triggered). Drink 430\'s look (SV 101) [unverified on the dragonspawn model]. Look only.',
+    'itself (triggered). V SH_HM_DRINK = 830: anim 61 and Food_HealEffect_Base, no tankard (F-1e) [unverified on '
+    'the dragonspawn model]. Look only.',
     icon=_ICON_DRINK,
 )
 
@@ -184,9 +187,9 @@ cleave_224162 = resolve_copy(
 )
 
 cleave_look_224163 = self_visual(
-    224163, 'Cleave', SV_CLEAVE,
-    f'{_D6H}: the Scalebane\'s swing as its Cleave resolves, cast on itself (triggered). Cleave 15284\'s look '
-    '(SV 219); 15284 itself is never cast. Look only.',
+    224163, 'Cleave', SH_HM_CLEAVE,
+    f'{_D6H}: the Scalebane\'s swing as its Cleave resolves, cast on itself (triggered). V SH_HM_CLEAVE = Cleave '
+    '15284\'s look (SV 219); 15284 itself is never cast. Look only.',
     icon=_ICON_CLEAVE,
 )
 

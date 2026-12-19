@@ -11,7 +11,9 @@
  *   numbers   SunkenTempleRework::Health::kJammalanOgomEach / kJammalanOgomSurvivor (section 3.6); every other number
  *             is JammalanOgomLogic.h Tune
  *   spells    kSpellsJammalan 223860-223887 (of 223860-223959); no creatures (302145-302149 unused)
- *   arena     JammalanOgom::LairArenaCut(): the lair less a pocket round the kept packs P030, P032, P038 (NM 5.5)
+ *   arena     ArenaFor(SLOT_JAMMALAN) (S0's LairArena): the lair less a pocket round the kept packs P030, P032, P038
+ *             (NM 5.5, R-1 GA-m11); every registry shape stays inside FloorBounds(SLOT_JAMMALAN), the same three boxes
+ *             (rule 12, GA-M4)
  *
  * The fight. Both stay in the lair and are pulled together (either pulls the other; either's evade evades both, and
  * a wipe brings a dead one back). Stage 1, each on his own health:
@@ -26,8 +28,9 @@
  *     Scream at 12 (a 2.5 s bar; everyone but the tank still within 15 yd is feared 2 s), Mass Penance at 20 (a 3 s
  *     channel, 10% / 15% to everyone a second).
  *   Ogom (20 s): Holy Strike at 2 (the tank: weapon damage as Holy and 50% more Holy taken for 30 s), Consecration at
- *     5 (10 yd under him for 60 s: the drag-out), Divine Storm at 12 (a 2 s bar, everyone pulled onto him, then 30% /
- *     40%), Hammers of Justice at 13 (two players, the tank included, stunned 2 s, Magic).
+ *     5 (10 yd under him for 60 s: the drag-out), Divine Storm at 12 (a 2 s bar, everyone pulled onto a ring round
+ *     him inside the lair, then 30% / 40%), and with the Storm's hit Hammers of Justice (two players, the tank
+ *     included, stunned 2 s where the Storm dropped them, Magic; ruling #11 A).
  *   Heroic: the survivor also keeps both stage 1 lists (Smite stays Jammal'an's; Ogom gains the 12 s Holy Nova), and
  *     Devoured: each player death heals him 10% and adds 20% damage, no design cap (rule 148).
  *
@@ -148,7 +151,8 @@ enum class JoCast : uint8
 struct JammalanOgomAI : public BossAI
 {
     JammalanOgomAI(Creature* creature, bool jammalan)
-        : BossAI(creature, SLOT_JAMMALAN), _jammalan(jammalan), _arena(LairArenaCut(), LeashOptions(kKey))
+        : BossAI(creature, SLOT_JAMMALAN), _jammalan(jammalan), _arena(ArenaFor(SLOT_JAMMALAN), LeashOptions(kKey)),
+          _room(ArenaFor(SLOT_JAMMALAN)), _bounds(FloorBounds(SLOT_JAMMALAN))
     {
     }
 
@@ -159,9 +163,14 @@ struct JammalanOgomAI : public BossAI
     {
         _Reset();
         Cleanup();
+        ClearPlayerAuras();
         RestoreHealth();
         if (me->IsAlive())
             me->SetFullHealth();    // rule 47 (RB-71)
+        // GA-m10 (RB-2, rule 7): a server restart after the first death leaves the partner's corpse gone (86400 s
+        // respawn); a living boss out of combat brings it back unless the pair is DONE.
+        if (me->IsAlive() && !me->IsEngaged())
+            RespawnPartnerIfDead();
     }
 
     void JustEngagedWith(Unit* who) override
@@ -197,6 +206,7 @@ struct JammalanOgomAI : public BossAI
     {
         LogSummaryOnce("evade");
         Cleanup();
+        ClearPlayerAuras();
         BossAI::EnterEvadeMode(why);
         RestoreHealth();
         if (me->IsAlive())
@@ -318,6 +328,7 @@ struct JammalanOgomAI : public BossAI
     // ----------------------------------------------------------------------------------------------------------------
     void OnPartnerDied(Creature* corpse)
     {
+        me->ResetLootMode();    // GA-n6: the survivor carries the loot (a lethal-looking hit that did not kill)
         if (!me->IsAlive() || !me->IsEngaged() || _stage2 || _devouring)
             return;
 
@@ -559,7 +570,7 @@ private:
             _cycle.push_back({ JoCast::Consecration, { true, _fightMs + Tune::kConsecrationAtMs,
                 Tune::kOgomCycleMs } });
             _cycle.push_back({ JoCast::Storm, { true, _fightMs + Tune::kStormAtMs, Tune::kOgomCycleMs } });
-            _cycle.push_back({ JoCast::Hammers, { true, _fightMs + Tune::kHammersAtMs, Tune::kOgomCycleMs } });
+            // Hammers ride the Storm's hit (UpdateStorm), no clock of their own (ruling #11 A).
         }
     }
 
@@ -770,7 +781,10 @@ private:
         linger.spellId = SPELL_NOVA_BURST;
         linger.slow = true;
         linger.tag = TAG_HOLY_NOVA;
+        linger.bounds = _bounds;
         BossMechanics::MechanicRef ref = DungeonKit::ImpactThenLinger(Owner(), impact, linger);
+        if (ref.IsValid())
+            ref.Within(_bounds);
         Track(ref.Handle());
         me->CastSpell(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), SPELL_NOVA_ZONE, true);
         ++_novas;
@@ -839,7 +853,8 @@ private:
         {
             BossMechanics::MechanicRef ref = Mechanic::RunOut(Owner(), nullptr, Tune::kScreamRadiusYd,
                 Ms(Tune::kScreamCastMs));
-            ref.Targets(out).From(BossMechanics::MeasuredFrom::Owner).Rider(SPELL_SCREAM_FEAR).Tag(TAG_SCREAM);
+            ref.Targets(out).From(BossMechanics::MeasuredFrom::Owner).Rider(SPELL_SCREAM_FEAR).Within(_bounds)
+                .Tag(TAG_SCREAM);
             _screamRun = { Owner()->GetGUID(), ref.Handle() };
             Track(ref.Handle());
         }
@@ -917,7 +932,7 @@ private:
             .TankDamage(DevouredPct(Tune::kConsecrationTankPct(_heroic), _devoured))
             .School(SPELL_SCHOOL_HOLY).Spell(SPELL_CONSECRATION_HIT)
             .Persistent(Ms(Tune::kConsecrationMs), Ms(Tune::kConsecrationTickMs))
-            .Rider(DungeonKit::SPELL_KIT_STANDING_IN_IT).Crossable().Tag(TAG_CONSECRATION);
+            .Rider(DungeonKit::SPELL_KIT_STANDING_IN_IT).Crossable().Within(_bounds).Tag(TAG_CONSECRATION);
         Track(ref.Handle());
         me->CastSpell(spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), SPELL_CONSECRATION_ZONE, true);
         ++_consecrations;
@@ -938,16 +953,18 @@ private:
     {
         std::vector<Player*> const players = FightPlayers();
         uint32 const n = uint32(players.size());
+        uint32 onBoss = 0;
         for (uint32 i = 0; i < n; ++i)
         {
-            float const bearing = StormBearing(i, n);
-            Position const dest(me->GetPositionX() + Tune::kStormRingYd * std::cos(bearing),
-                me->GetPositionY() + Tune::kStormRingYd * std::sin(bearing), me->GetPositionZ());
-            GripTo(players[i], dest, Tune::kStormFlightMs);
+            // GA-m8: the ring point when the lair holds it, else his own spot (never off the floor or into a wall).
+            auto const [at, z] = StormLanding(_room, DungeonKit::PlaneOf(me), me->GetPositionZ(), StormBearing(i, n));
+            if (at.x == me->GetPositionX() && at.y == me->GetPositionY())
+                ++onBoss;
+            GripTo(players[i], Position(at.x, at.y, z), Tune::kStormFlightMs);
         }
         me->CastSpell(me, SPELL_STORM_LOOK, true);
         _stormHitAt = _fightMs + Tune::kStormHitDelayMs;
-        Log("divine-storm", Acore::StringFormat("pulled={} tag={}", n, uint32(TAG_STORM)));
+        Log("divine-storm", Acore::StringFormat("pulled={} on-boss={} tag={}", n, onBoss, uint32(TAG_STORM)));
     }
 
     void UpdateStorm()
@@ -956,6 +973,7 @@ private:
             return;
         _stormHitAt.reset();
         HitEveryone(Tune::kStormPct(_heroic), SPELL_SCHOOL_HOLY, SPELL_STORM_HIT, TAG_STORM);
+        Hammers("storm");       // ruling #11 A: where the Storm dropped them
     }
 
     // Hammers of Justice: two random players, the tank included, stunned 2 s (Magic).
@@ -1052,6 +1070,21 @@ private:
         t = {};
     }
 
+    // GA-m7 (RB-1, rule 6): an evade or a reset takes his auras off the players (by his guid) and his ground looks
+    // (the Consecrations and the Nova's, dynamic objects a caster keeps until death).
+    void ClearPlayerAuras()
+    {
+        if (!me->IsInWorld())
+            return;
+        static constexpr uint32 kPlayerAuras[] = { SPELL_HOLY_FIRE, SPELL_SERMON, SPELL_SERMON_H, SPELL_WEAKNESS,
+            SPELL_HOLY_STRIKE, SPELL_HAMMER, SPELL_SCREAM_FEAR };
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+            if (Player* p = ref.GetSource())
+                for (uint32 spell : kPlayerAuras)
+                    p->RemoveAurasDueToSpell(spell, me->GetGUID());
+        me->RemoveAllDynObjects();
+    }
+
     // A wipe brings a dead partner back (its corpse respawns; one already removed is forced). Never after DONE.
     void RespawnPartnerIfDead()
     {
@@ -1138,6 +1171,8 @@ private:
 
     bool const _jammalan;
     DungeonKit::ArenaGuard _arena;
+    Arena const _room;                                  // the lair (S0's LairArena): the Storm's landings
+    BossMechanics::SpotBounds const _bounds;            // the bots' hard bounds, the same boxes (rule 12)
     DungeonKit::BarLatch _bars{ kLogDungeon, kKey };
     DungeonKit::DamageLedger _humanHits{ Milliseconds(Tune::kPickWindowMs) };
     std::vector<Tracked> _live;

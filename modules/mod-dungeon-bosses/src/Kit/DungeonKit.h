@@ -122,6 +122,9 @@ namespace DungeonKit
         // MechanicRef::NoCross: bots never cross the pool, even when it is damage only (no `slow`: then the default
         // lets a boxed-in bot cross it at a cost; with `slow`, the rider already keeps them out).
         bool noCross = false;
+        // MechanicRef::Within (rule 12): the room the bots' spots keep while the pool is up (Sunken Temple R-1 GA-M4:
+        // Jammal'an's Holy Nova pool). Unset: none, as before.
+        std::optional<BossMechanics::SpotBounds> bounds;
     };
 
     // The impact half.

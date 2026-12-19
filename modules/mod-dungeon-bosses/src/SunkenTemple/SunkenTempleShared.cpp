@@ -135,11 +135,7 @@ namespace SunkenTempleRework
     // ----------------------------------------------------------------------------------------------------------------
     std::vector<Vec2> FloorPolygon(uint32 slot)
     {
-        Arena const arena = ArenaFor(slot);
-        for (ArenaRegion const& region : arena.regions)
-            if (region.kind == ArenaRegion::Kind::Polygon)
-                return region.polygon;
-        return {};
+        return SoleFloorPolygon(ArenaFor(slot));
     }
 
     DungeonKit::EdgePushResult ThrowFrom(Unit* unit, Vec2 from, float yd, std::span<Vec2 const> floor,

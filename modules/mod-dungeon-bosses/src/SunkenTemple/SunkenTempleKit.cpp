@@ -174,12 +174,14 @@ namespace SunkenTempleKit
         return hit;
     }
 
-    MechanicHandle RaiseForkSpread(Creature* owner, ForkValues const& values)
+    MechanicHandle RaiseForkSpread(Creature* owner, ForkValues const& values, BossMechanics::SpotBounds const* bounds)
     {
         if (!owner || !owner->IsInWorld())
             return {};
         MechanicRef ref = Mechanic::Spread(owner, values.forkYd, Milliseconds(0));
         ref.Persistent(Milliseconds(kFightLongMs), Milliseconds(1000)).NoTelegraph().Tag(values.tag);
+        if (bounds)
+            ref.Within(*bounds);        // rule 12: the bots' spread spots stay on the floor
         return ref.Handle();
     }
 
@@ -194,7 +196,8 @@ namespace SunkenTempleKit
         damage = ShieldWallScaled(damage, owner->isInFront(attacker, arc), values.reducePct);
     }
 
-    MechanicHandle RaiseShieldWall(Creature* owner, ShieldWallValues const& values)
+    MechanicHandle RaiseShieldWall(Creature* owner, ShieldWallValues const& values,
+        BossMechanics::SpotBounds const* bounds)
     {
         if (!owner || !owner->IsInWorld())
             return {};
@@ -205,6 +208,8 @@ namespace SunkenTempleKit
             BossMechanics::TankExempt::Yes);
         ref.FollowFacing().Persistent(Milliseconds(kFightLongMs), Milliseconds(values.judgeTickMs)).NoTelegraph()
             .Tag(values.tag);
+        if (bounds)
+            ref.Within(*bounds);        // rule 12: the step out of his front stays on the floor
         return ref.Handle();
     }
 
@@ -332,6 +337,7 @@ namespace SunkenTempleKit
         _wards.clear();
         _counters = {};
         _scale = nullptr;
+        _mirror.Clear();
         _judge = {};
         _spread = {};
         _nowMs = 0;
@@ -355,18 +361,22 @@ namespace SunkenTempleKit
             c.firstMs = *firstMs;
         if (power != DefenderPower::ShieldWall)
             _clocks[PowerIndex(power)].Arm(_nowMs, c);
+        BossMechanics::SpotBounds const* bounds = _bounds ? &*_bounds : nullptr;
         if (power == DefenderPower::ShieldWall)
-            _judge = RaiseShieldWall(owner, _kit.wall);
+            _judge = RaiseShieldWall(owner, _kit.wall, bounds);
         if (power == DefenderPower::ForkedLightning && _kit.fork.botSpread)
-            _spread = RaiseForkSpread(owner, _kit.fork);
+            _spread = RaiseForkSpread(owner, _kit.fork, bounds);
         if (owner)
         {
             uint32 const entry = owner->GetEntry();
             DefenderKit const& kit = _kit;
-            Mechanic::EditDescriptor(owner, [&kit, power, entry](BossMechanics::Descriptor& d)
+            auto const describe = [&kit, power, entry](BossMechanics::Descriptor& d)
             {
                 DescribePower(d, power, kit, entry);
-            });
+            };
+            Mechanic::EditDescriptor(owner, describe);
+            if (Creature* mirror = _mirror ? ObjectAccessor::GetCreature(*owner, _mirror) : nullptr)
+                Mechanic::EditDescriptor(mirror, describe);     // the descriptor owner the bots read there
         }
         Log("power-taken", Acore::StringFormat("power={} first={}ms every={}ms held={}", PowerName(power), c.firstMs,
             c.everyMs, uint32(_held)));
@@ -537,6 +547,24 @@ namespace SunkenTempleKit
         return n;
     }
 
+    void DefenderPowers::MirrorDescriptorTo(Creature* owner, Creature* mirror)
+    {
+        _mirror.Clear();
+        if (!_armed || !owner || !mirror || mirror == owner)
+            return;
+        _mirror = mirror->GetGUID();
+        uint32 const entry = owner->GetEntry();
+        DefenderKit const& kit = _kit;
+        uint8 const held = _held;
+        Mechanic::EditDescriptor(mirror, [&kit, held, entry](BossMechanics::Descriptor& d)
+        {
+            for (std::size_t i = 0; i < kDefenderPowerCount; ++i)
+                if (held & (1u << i))
+                    DescribePower(d, static_cast<DefenderPower>(i), kit, entry);
+        });
+        Log("powers-mirror", Acore::StringFormat("mirror={} held={}", mirror->GetEntry(), uint32(held)));
+    }
+
     void DefenderPowers::DescribePowers(BossMechanics::Descriptor& d, uint32 casterEntry) const
     {
         for (std::size_t i = 0; i < kDefenderPowerCount; ++i)
@@ -579,6 +607,7 @@ namespace SunkenTempleKit
         _spread = {};
         _judge = {};
         _scale = nullptr;
+        _mirror.Clear();
         _held = 0;
         _armed = false;
     }

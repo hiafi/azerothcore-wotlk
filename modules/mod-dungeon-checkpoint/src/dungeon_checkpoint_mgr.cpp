@@ -1,4 +1,5 @@
 #include "dungeon_checkpoint_mgr.h"
+#include "dungeon_checkpoint_pick.h"
 #include "Config.h"
 #include "Creature.h"
 #include "DatabaseEnv.h"
@@ -6,6 +7,8 @@
 #include "Map.h"
 #include "Player.h"
 #include "QueryResult.h"
+#include "StringConvert.h"
+#include "Tokenize.h"
 #include "Timer.h"
 #include <algorithm>
 
@@ -18,6 +21,32 @@ DungeonCheckpointMgr* DungeonCheckpointMgr::instance()
 void DungeonCheckpointMgr::ProcessConfig(bool /*reload*/)
 {
     _enabled = sConfigMgr->GetOption<bool>("DungeonCheckpoint.Enable", true);
+
+    _sameFloorMaps.clear();
+    std::string const maps = sConfigMgr->GetOption<std::string>("DungeonCheckpoint.SameFloorMaps", "109");
+    for (std::string_view token : Acore::Tokenize(maps, ',', false))
+    {
+        while (!token.empty() && token.front() == ' ')
+            token.remove_prefix(1);
+        while (!token.empty() && token.back() == ' ')
+            token.remove_suffix(1);
+        if (token.empty())
+            continue;
+        Optional<uint32> mapId = Acore::StringTo<uint32>(token);
+        if (mapId)
+            _sameFloorMaps.insert(*mapId);
+        else
+            LOG_ERROR("server.loading", "DungeonCheckpoint.SameFloorMaps: '{}' is not a map id, skipped", token);
+    }
+
+    float const height = sConfigMgr->GetOption<float>("DungeonCheckpoint.SameFloorHeight", 18.0f);
+    if (height >= 1.0f && height <= 100.0f)
+        _sameFloorHeight = height;
+    else
+    {
+        LOG_ERROR("server.loading", "DungeonCheckpoint.SameFloorHeight {} is outside 1-100, using 18", height);
+        _sameFloorHeight = 18.0f;
+    }
 }
 
 void DungeonCheckpointMgr::LoadLocationsFromDB()
@@ -324,8 +353,10 @@ WorldLocation const* DungeonCheckpointMgr::GetRespawnLocation(Map const* map, Po
 
     // Several spots can share one checkpoint (e.g. Scarlet Monastery's four wing entrances, all
     // on one map) - pick the one nearest where the player died, so they stay in their own wing.
-    WorldLocation const* nearest = nullptr;
-    float nearestDistSq = 0.0f;
+    // On a DungeonCheckpoint.SameFloorMaps map, a spot within SameFloorHeight of the death's height wins
+    // over a nearer one on another floor (plain nearest when no spot is on the death's floor).
+    std::vector<WorldLocation const*> spots;
+    std::vector<DungeonCheckpointPick::Spot> candidates;
     for (DungeonCheckpointLocation const& location : mapItr->second)
     {
         if (location.checkpointOrder != state.checkpointOrder)
@@ -335,13 +366,13 @@ WorldLocation const* DungeonCheckpointMgr::GetRespawnLocation(Map const* map, Po
         if (location.reachRadius > 0.0f && !state.reached.count(location.ReachKey()))
             continue;
 
-        float distSq = location.loc.GetExactDistSq(deathPos);
-        if (!nearest || distSq < nearestDistSq)
-        {
-            nearest = &location.loc;
-            nearestDistSq = distSq;
-        }
+        spots.push_back(&location.loc);
+        candidates.push_back({ location.loc.GetPositionX(), location.loc.GetPositionY(),
+            location.loc.GetPositionZ() });
     }
 
-    return nearest ? nearest : &state.loc;
+    float const band = _sameFloorMaps.count(map->GetId()) ? _sameFloorHeight : 0.0f;
+    int const pick = DungeonCheckpointPick::Nearest(candidates,
+        { deathPos.GetPositionX(), deathPos.GetPositionY(), deathPos.GetPositionZ() }, band);
+    return pick >= 0 ? spots[pick] : &state.loc;
 }

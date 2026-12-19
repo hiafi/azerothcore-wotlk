@@ -99,7 +99,15 @@ namespace
         CHECK(n.north && !s.north);
         CHECK(Near(n.lineS, 41.07f, 0.1f) && Near(s.lineS, 41.0f, 0.1f));
         CHECK(Near(n.bearing, DungeonKit::kTwoPi - 0.233f, 0.01f) && Near(s.bearing, 2.516f, 0.01f));  // [0, 2pi)
-        CHECK(Near(n.castOut.x, R::kStairBTop.x) && Near(s.castOut.x, R::kPairSpot.x));
+        CHECK(Near(n.castOut.x, R::kStairBTop.x));
+        // GA-m3: a south pull's cast-out lands at R2's spot while the pair lives, at their spot once both are dead.
+        CHECK(Near(s.castOut.x, R::kRingRehomes[1].x) && Near(s.castOut.y, R::kRingRehomes[1].y));
+        CHECK(Near(SouthFrame(true).castOut.x, R::kPairSpot.x) && Near(SouthFrame(true).castOut.y, R::kPairSpot.y));
+        CHECK(Near(FrameForPull(PointAt(n, -20.f), true).castOut.x, R::kPairSpot.x));
+        CHECK(Near(FrameForPull(PointAt(n, -20.f), false).castOut.x, R::kRingRehomes[1].x));
+        // Both cast-out spots lie past their line and on the hall (a cast-out player is off the runway).
+        CHECK(PastLine(n, n.castOut.XY()) && PastLine(s, s.castOut.XY()) && PastLine(s, R::kPairSpot.XY()));
+        CHECK(DungeonKit::Distance(s.castOut.XY(), R::kPairSpot.XY()) > 50.f);
         CHECK(Near(AlongS(n, R::kMistLine.XY()), n.lineS) && Near(Lateral(n, R::kMistLine.XY()), 0.f));
         Vec2 const p = PointAt(n, 10.f, 3.f);
         CHECK(Near(AlongS(n, p), 10.f) && Near(Lateral(n, p), 3.f));
@@ -151,6 +159,61 @@ namespace
         Vec2 const landed = R::ThrowLanding(DungeonKit::Advance(mid, n.bearing + DungeonKit::kPi, 1.f), mid, 8.f,
             n.bearing);
         CHECK(Near(AlongS(n, landed), 18.f));
+    }
+
+    // GA-M1: past the line is out of his reach: no hit, no throw, no cast-out again; a throw from the runway that
+    // lands past the line casts out. Stair B's top (a cast-out's landing, still inside the hall) is off the runway.
+    void TestRunway()
+    {
+        Frame const n = NorthFrame();
+        Frame const s = SouthFrame();
+        CHECK(OnRunway(n, PointAt(n, 0.f)) && OnRunway(n, PointAt(n, n.lineS - 0.1f)));
+        CHECK(OnRunway(n, PointAt(n, -20.f)));
+        CHECK(!OnRunway(n, R::kStairBTop.XY()) && DungeonKit::PointInPolygon(Hall(), R::kStairBTop.XY()));
+        CHECK(!OnRunway(s, s.castOut.XY()));
+        CHECK(CastOutDue(n, PointAt(n, 38.f), PointAt(n, 43.f)));
+        CHECK(!CastOutDue(n, PointAt(n, 30.f), PointAt(n, 38.f)));
+        // The old loop: thrown again from stair B's top (1.5 yd to the wall) is never a second cast-out.
+        Vec2 const top = R::kStairBTop.XY();
+        CHECK(!CastOutDue(n, top, DungeonKit::Advance(top, n.bearing, 1.5f)));
+        // A group of four on the runway and one at stair B: the cluster counts read the runway only.
+        std::vector<Vec2> const all{ PointAt(n, 5.f), PointAt(n, 5.f, 1.f), PointAt(n, 6.f), PointAt(n, 6.f, -1.f),
+            top };
+        std::vector<Vec2> runway;
+        for (Vec2 const& p : all)
+            if (OnRunway(n, p))
+                runway.push_back(p);
+        CHECK(runway.size() == 4);
+        for (std::uint32_t c : ClusterCounts(runway))
+            CHECK(c == 4);
+    }
+
+    // GA-m1: a walk that ended short of its point is sent again; one that arrived is done.
+    void TestWalk()
+    {
+        Frame const n = NorthFrame();
+        CHECK(StoppedShort(PointAt(n, 3.f), PointAt(n, 6.f)));
+        CHECK(!StoppedShort(PointAt(n, 5.5f), PointAt(n, 6.f)));
+        CHECK(Tune::kArriveYd < Tune::kBreathAdvanceYd && Tune::kWalkRelaunches >= 1);
+    }
+
+    // GA-m2: the west alcove behind him is bath on a north pull; the strip never reaches his spot or the runway.
+    void TestAlcove()
+    {
+        Frame const n = NorthFrame();
+        for (Vec2 const p : { Vec2{ -513.5f, 20.f }, Vec2{ -513.5f, 31.f }, Vec2{ -494.5f, 20.f },
+            Vec2{ -494.5f, 31.f }, Vec2{ -504.f, 25.5f }, Vec2{ -517.f, 26.f } })
+            CHECK(InAlcoveStrip(p));
+        // Every hall vertex of the alcove and its mouth (x >= -518, y >= 19.5, behind him) is covered.
+        for (Vec2 const& v : Hall())
+            if (v.x >= -514.f && v.x <= -494.f && v.y >= 19.5f)
+                CHECK(InAlcoveStrip(v));
+        CHECK(!InAlcoveStrip(R::kDreamscytheSpot.XY()));
+        for (float s = 0.f; s <= n.lineS; s += 2.f)
+            for (float lat : { -7.f, 0.f, 7.f })
+                CHECK(!InAlcoveStrip(PointAt(n, s, lat)));
+        // The strip starts behind him on the north frame (the alcove is not on the runway's floor ahead).
+        CHECK(AlongS(n, kAlcoveStripStart) < 0.f);
     }
 
     // Turn Back's shared table (spec): 5+ 15% / 2 yd, 4 20% / 4, 3 25% / 7, 2 35% / 11, alone 50% (heroic 75%) / 15.
@@ -281,6 +344,12 @@ namespace
         CHECK(Has(text, "LogSummary(me, kKey, Acore::StringFormat(\"end=evade"));
         CHECK(Has(text, "Mechanic::Describe(me,"));
         CHECK(Has(text, "ThrowFrom(player, from, d, Hall(), _frame.bearing)"));
+        // GA-M1: the hits, throws, counts and the pool read the runway; GA-n1: a throw returns what landed.
+        CHECK(Has(text, "std::vector<Player*> const players = RunwayPlayers();"));
+        CHECK(Has(text, "for (Player* player : RunwayPlayers())"));
+        CHECK(Has(text, "CastOutDue(_frame, at, landing)") && Has(text, "return r.distance;"));
+        CHECK(Has(text, "FrameForPull(") && Has(text, "PairDone()"));
+        CHECK(Has(text, "CoverAlcove();") && Has(text, "StoppedShort(DungeonKit::PlaneOf(me), target)"));
         CHECK(Has(text, ".Within(_bounds)"));
         CHECK(Has(text, "Mechanic::ZoneSet(me,"));
         CHECK(Has(text, ".Weakened()"));
@@ -297,6 +366,9 @@ int main()
     TestHealth();
     TestCycle();
     TestFrames();
+    TestRunway();
+    TestWalk();
+    TestAlcove();
     TestHall();
     TestThrows();
     TestTurnBack();

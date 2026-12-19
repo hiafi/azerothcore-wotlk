@@ -98,7 +98,7 @@ namespace
         CHECK(Tune::kPenanceMs == 3000 && Tune::kPenancePulses == 3);
         CHECK(Near(Tune::kPenancePct(false), 10.f) && Near(Tune::kPenancePct(true), 15.f));
         CHECK(Tune::kOgomCycleMs == 20000 && Tune::kHolyStrikeAtMs == 2000 && Tune::kConsecrationAtMs == 5000);
-        CHECK(Tune::kStormAtMs == 12000 && Tune::kHammersAtMs == 13000);
+        CHECK(Tune::kStormAtMs == 12000);
         CHECK(Tune::kHolyStrikeMs == 30000 && Tune::kHolyStrikeTakenPct == 50);
         CHECK(Near(Tune::kConsecrationRadiusYd, 10.f) && Tune::kConsecrationMs == 60000);
         CHECK(Near(Tune::kConsecrationPct(false), 10.f) && Near(Tune::kConsecrationPct(true), 20.f));
@@ -171,9 +171,29 @@ namespace
         CHECK(Near(StormBearing(0, 0), 0.f));
     }
 
+    // GA-m8: the Storm lands on the ring inside the lair, else on Ogom's spot (never off the floor).
+    void TestStormLanding()
+    {
+        R::Arena const arena = R::ArenaFor(R::SLOT_JAMMALAN);
+        R::Vec2 const ogom{ R::kOgomSpawn.x, R::kOgomSpawn.y };
+        for (std::uint32_t i = 0; i < 5; ++i)
+        {
+            auto const [at, z] = StormLanding(arena, ogom, R::kOgomSpawn.z, StormBearing(i, 5));
+            CHECK(arena.Contains(at, z) && Near(z, R::kOgomSpawn.z));
+            CHECK(DungeonKit::Distance(at, ogom) <= Tune::kStormRingYd + 0.01f);
+        }
+        // Ogom against the pocket's edge (1 yd north of it): the ring point inside the pocket falls back to him.
+        R::Vec2 const edge{ R::kLairPocketX1 + 1.f, -80.f };
+        auto const [into, zInto] = StormLanding(arena, edge, -88.2f, DungeonKit::kPi);
+        CHECK(Near(into.x, edge.x) && Near(into.y, edge.y) && Near(zInto, -88.2f));
+        auto const [away, zAway] = StormLanding(arena, edge, -88.2f, 0.f);
+        CHECK(Near(away.x, edge.x + Tune::kStormRingYd) && arena.Contains(away, zAway));
+    }
+
     void TestArena()
     {
-        R::Arena const arena = LairArenaCut();
+        R::Arena const arena = R::ArenaFor(R::SLOT_JAMMALAN);
+        CHECK(arena.regions.size() == 3);
         // Both bosses stand in it.
         CHECK(arena.Contains({ R::kJammalanSpawn.x, R::kJammalanSpawn.y }, R::kJammalanSpawn.z));
         CHECK(arena.Contains({ R::kOgomSpawn.x, R::kOgomSpawn.y }, R::kOgomSpawn.z));
@@ -181,7 +201,7 @@ namespace
         for (R::Vec2 const& p : kKeptPacks)
         {
             CHECK(!arena.Contains(p, kPackZ));
-            CHECK(p.x < kPocketX1 - 2.f && p.x > kPocketX0 + 2.f && p.y > kPocketY0 + 2.f);
+            CHECK(p.x < R::kLairPocketX1 - 2.f && p.x > R::kLairPocketX0 + 2.f && p.y > R::kLairPocketY0 + 2.f);
         }
         // The Scream's 15 yd run along the strip and the Consecration drag stay on it.
         CHECK(arena.Contains({ R::kJammalanSpawn.x, R::kJammalanSpawn.y - 20.f }, R::kJammalanSpawn.z));
@@ -239,7 +259,27 @@ namespace
         CHECK(Has(text, "DevouredPct(") && Has(text, "effect->ChangeAmount(DevouredAmount("));
         // Rule 156: one summary line at the fight's end; the arena is the cut lair.
         CHECK(Has(text, "LogSummary(me, kKey,"));
-        CHECK(Has(text, "_arena(LairArenaCut(), LeashOptions(kKey))"));
+        CHECK(Has(text, "_arena(ArenaFor(SLOT_JAMMALAN), LeashOptions(kKey))"));
+        // GA-M4 (rule 12): every registry shape inside the lair's bounds (the Nova's impact and linger, the Scream's
+        // RunOut, the Consecration).
+        CHECK(Has(text, "_bounds(FloorBounds(SLOT_JAMMALAN))") && Has(text, "linger.bounds = _bounds;"));
+        CHECK(Has(text, "ref.Within(_bounds);") && Has(text, "Rider(SPELL_SCREAM_FEAR).Within(_bounds)"));
+        CHECK(Has(text, "Crossable().Within(_bounds)"));
+        // GA-m8: the Storm's landing through StormLanding; ruling #11 A: Hammers with the Storm's hit, no clock.
+        CHECK(Has(text, "StormLanding(_room, DungeonKit::PlaneOf(me), me->GetPositionZ(), StormBearing(i, n))"));
+        std::size_t const stormHit = text.find("HitEveryone(Tune::kStormPct(_heroic)");
+        CHECK(stormHit != std::string::npos && text.find("Hammers(\"storm\");", stormHit) != std::string::npos);
+        CHECK(!Has(text, "JoCast::Hammers, { true"));
+        // GA-m7: an evade and a reset take his auras off the players and his ground looks; GA-m10: a reset out of
+        // combat brings a dead partner back; GA-n6: the survivor's loot mode restored at the partner's death.
+        CHECK(Has(text, "p->RemoveAurasDueToSpell(spell, me->GetGUID());") && Has(text, "me->RemoveAllDynObjects();"));
+        std::size_t const reset = text.find("void Reset() override");
+        std::size_t const resetEnd = text.find("void JustEngagedWith(", reset);
+        std::string const resetBody = text.substr(reset, resetEnd - reset);
+        CHECK(Has(resetBody, "ClearPlayerAuras();") && Has(resetBody, "RespawnPartnerIfDead();"));
+        std::size_t const evade = text.find("void EnterEvadeMode(");
+        CHECK(text.find("ClearPlayerAuras();", evade) < text.find("BossAI::EnterEvadeMode(why);", evade));
+        CHECK(Has(text, "me->ResetLootMode();"));
     }
 }
 
@@ -254,6 +294,7 @@ int main()
     TestPick();
     TestDevoured();
     TestStormBearings();
+    TestStormLanding();
     TestArena();
     TestSource();
     return Report("sunk_jammalan_ogom_test");

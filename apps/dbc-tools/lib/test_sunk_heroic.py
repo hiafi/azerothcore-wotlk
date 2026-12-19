@@ -161,6 +161,11 @@ STOCK_SET = (5226, 5228, 5256, 5259, 5267, 5270, 5271, 5273, 5277, 5280, 5283, 5
              5713, 5714, 5715, 5716, 5717, 5719, 5720, 5721, 5722, 8257, 8311, 8317, 8318, 8319, 8324, 8384, 8443,
              8580)
 KIT_RANGE = range(302120, 302240)
+# F-1a (R-1 ruling 3 C): the map-109 copies of 5263 and 5269 the four kept lair spawns name (the skeleton rev repoints
+# them): `extra=` with their spawn counts, no summoner, the tier's elite body on heroic (no override)
+CLONES = {302225: 3, 302226: 1}
+CLONE_GUIDS = {302225: (39828, 39833, 39840), 302226: (39745,)}
+CLONE_STOCK = {302225: 5263, 302226: 5269}
 # the proc and kick flags the boss kit binds (source/npcs/sunken_temple/_common.py boss_columns)
 BOSS_FLAGS_EXTRA = 0x00000001 | 0x02000000 | 0x04000000
 
@@ -314,7 +319,12 @@ class DeclarationTest(unittest.TestCase):
             self.assertEqual(by_entry[unit]["source"], "extra", unit)
             self.assertEqual((by_entry[unit]["role"], by_entry[unit]["spawns"]), ("trash", 0), unit)
             self.assertTrue(by_entry[unit]["summoned_by"], unit)
-        self.assertEqual({c["entry"] for c in self.entry["creatures"] if c["source"] == "extra"}, set(KIT_UNITS))
+        for clone, spawns in CLONES.items():
+            self.assertEqual((by_entry[clone]["source"], by_entry[clone]["role"]), ("extra", "trash"), clone)
+            self.assertEqual(by_entry[clone]["spawns"], spawns, clone)
+            self.assertFalse(by_entry[clone]["summoned_by"], clone)
+        self.assertEqual({c["entry"] for c in self.entry["creatures"] if c["source"] == "extra"},
+                         {*KIT_UNITS, *CLONES})
         for never in NO_HEROIC:
             self.assertNotIn(never, by_entry)  # run on their normal entry, friendly, or a helper nobody targets
         # the Avatar event's stock units are not summoned any more (D5 dropped their SmartAI): none is declared extra
@@ -379,13 +389,13 @@ class DeclarationTest(unittest.TestCase):
         values = sorted(ids.values())
         self.assertEqual(values, list(range(values[0], values[0] + len(ids))))
         self.assertEqual(sorted(e for e in ids if e < 300000), list(STOCK_SET))
-        self.assertEqual(sorted(e for e in ids if e >= 300000), sorted(KIT_UNITS))
+        self.assertEqual(sorted(e for e in ids if e >= 300000), sorted({*KIT_UNITS, *CLONES}))
         self.assertTrue(set(BOSSES) <= set(ids))
         self.assertFalse(set(ids) & set(NO_HEROIC))
         self.assertFalse(set(ids) & set(SKIPPED))
         self.assertFalse(set(ids) & set(STALE))
         self.assertEqual(len([e for e in ids if e < 300000]), 35)
-        self.assertEqual(len(ids), 54)
+        self.assertEqual(len(ids), 56)
 
     def test_the_npc_package_predictions_are_the_same_numbers(self):
         """HEROIC_PREDICTED of source/npcs/sunken_temple/_common.py is the kit part of `_HEROIC_ID`."""
@@ -447,6 +457,39 @@ class DeclarationTest(unittest.TestCase):
         common = _load_common()
         for entry in KIT_UNITS:
             self.assertEqual(common.heroic_entry(entry), _source_table("_HEROIC_ID")[entry], entry)
+
+    def test_the_heroic_clones_are_the_stock_rows_and_the_revs_repoint_the_lair_spawns(self):
+        """R-1 ruling 3 C: heroic_clones.py declares 302225 and 302226 with the stock columns of 5263 and 5269 plus
+        `difficulty_entry_1`; the skeleton rev repoints the four kept lair spawns (after clearing 39745's flag) and
+        rev_heroic_clones_sunken_temple.sql carries the side rows dbc-tools does not declare."""
+        text = (KIT_DIR / "heroic_clones.py").read_text(encoding="utf-8")
+        common = _load_common()
+        for clone in CLONES:
+            self.assertEqual(common.heroic_entry(clone), _source_table("_HEROIC_ID")[clone], clone)
+            self.assertNotIn(CLONE_STOCK[clone], _source_table("_HEROIC_ID"))  # map 0's entries stay skipped
+            self.assertIn(CLONE_STOCK[clone], SKIPPED)
+        self.assertEqual(text.count("difficulty_entry_1=heroic_entry("), 2)
+        self.assertTrue({*CLONES} <= self.declared)
+        sql_dir = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
+        skeleton = (sql_dir / "rev_skeleton_sunken_temple.sql").read_text(encoding="utf-8")
+        repoints = []
+        for clone, guids in CLONE_GUIDS.items():
+            listed = guids[0] if len(guids) == 1 else f"IN ({', '.join(map(str, guids))})"
+            where = f"= {listed}" if len(guids) == 1 else listed
+            line = f"UPDATE `creature` SET `id` = {clone} WHERE `id` = {CLONE_STOCK[clone]} AND `guid` {where};"
+            self.assertIn(line, skeleton, clone)
+            repoints.append(skeleton.index(line))
+        # 39745's IMMUNE_TO_PC clear, its SmartAI row 2 and condition go first (they name the stock entry 5269)
+        unflag = skeleton.index("UPDATE `creature` SET `unit_flags` = 0 WHERE `id` = 5269 AND `guid` = 39745;")
+        self.assertLess(unflag, min(repoints))
+        self.assertIn("`entryorguid` = -39745 AND `id` = 2;", skeleton)
+        side = (sql_dir / "rev_heroic_clones_sunken_temple.sql").read_text(encoding="utf-8")
+        for needle in ("(302225, 3, 30, 0)", "(302225, 6, 70, 0)", "(302226, 3, 30, 0)", "(302226, 6, 70, 0)",
+                       "(302225, 0, 0, 0, 1, 0, 0, '')", "(302226, 1, 3361, 0, 0, 0)",
+                       "11, 16186,", "11, 11642,", "11, 9613,"):
+            self.assertIn(needle, side, needle)
+        self.assertNotIn("5263", side.split("\nDELETE", 1)[1])  # nothing of the stock rows changes
+        self.assertNotIn("5269", side.split("\nDELETE", 1)[1])
 
     def test_the_boss_columns_are_the_normal_rows_the_kits_build_on(self):
         """The heroic copy reads the normal row after the run's creature_template_columns() edits: the immunity set,
@@ -730,7 +773,7 @@ class ExpansionTest(unittest.TestCase):
         a script name on the heroic row would make it drop the difficulty link: `refusal_errors`)."""
         rows, _normal = self._rows()
         heroic_entry = self.entry["heroic_entries"]
-        for entry in (*BOSSES, *(e for e in KIT_UNITS if e in heroic_entry)):
+        for entry in (*BOSSES, *CLONES, *(e for e in KIT_UNITS if e in heroic_entry)):
             self.assertEqual((rows[heroic_entry[entry]]["AIName"], rows[heroic_entry[entry]]["ScriptName"]), ("", ""),
                              entry)
 
@@ -753,6 +796,18 @@ class ExpansionTest(unittest.TestCase):
                 else:
                     self.assertAlmostEqual(swing, melee, delta=max(2, melee * 0.01))
                 self.assertEqual(heroic_entry[entry], _source_table("_HEROIC_ID")[entry])
+
+    def test_the_clones_take_the_elite_tier(self):
+        rows, _normal = self._rows()
+        heroic_entry = self.entry["heroic_entries"]
+        for clone in CLONES:
+            with self.subTest(clone=clone):
+                report = self.reports[clone]
+                self.assertEqual((report.role, report.solved.tier_row, report.solved.health),
+                                 ("trash", "elite", 46_250))
+                self.assertEqual(heroic_entry[clone], _source_table("_HEROIC_ID")[clone])
+                self.assertEqual((rows[heroic_entry[clone]]["minlevel"], rows[heroic_entry[clone]]["maxlevel"]),
+                                 (60, 60))
 
     def test_the_trash_takes_the_tier_as_it_is(self):
         rows, _normal = self._rows()

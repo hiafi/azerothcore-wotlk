@@ -27,6 +27,8 @@ INSERT INTO `spellvisual_dbc` (`ID`, `PrecastKit`, `CastKit`, `ImpactKit`, `Stat
 (94226, 0, 94226, 805, 784, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0,
     0.0);
 
+-- Display 12820 is also stock creature 12898 Phantim Illusion's, which has no spawn on any map, so the new
+-- radius and reach (Morphaz's dream body must be hittable, RB-10) are inert for it.
 DELETE FROM `creature_model_info` WHERE `DisplayID` IN (12820);
 INSERT INTO `creature_model_info` (`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`,
     `DisplayID_Other_Gender`) VALUES

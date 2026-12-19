@@ -217,6 +217,25 @@ namespace
         CHECK(Has(text, "Summary(\"evade\");") && Has(text, "Summary(\"death\");"));
         CHECK(Has(text, "LogSummary(me, kKey,"));
         CHECK(Has(text, "summons.DespawnAll();"));
+        // F-1: the kept stock kits run on the kit's shared DefenderExtras driver (no local copy left), and the held
+        // shapes keep his ledge (rule 12: SetBounds before Arm).
+        CHECK(Has(text, "SunkenTempleKit::DefenderExtras _extras;"));
+        CHECK(Has(text, "_extras.Arm(me, _extraBits, _heroic, _bounds, std::move(hooks));"));
+        CHECK(Has(text, "hooks.renewAllies = [this]() { return Guards(); };"));
+        CHECK(Has(text, "_extras.Update(me, diff);") && Has(text, "_extras.Act(me);"));
+        CHECK(Has(text, "_extras.OnSpellCast(me, spell);") && Has(text, "_extras.OnSpellFailed(me, spell);"));
+        CHECK(Has(text, "_extras.OnAddDied(summon);") && Has(text, "_extras.Stop(me);"));
+        CHECK(Has(text, "SummaryLine(_extras.Counters())"));
+        for (char const* gone : { "void Cleave(", "void Totem(", "void UpdateTotems(", "void RaiseSkeleton(",
+                 "bool ShieldSlam(", "void SummonGuardians(", "void StartBolt(", "void StartWave(", "void Renew(",
+                 "void OnBarEnded(DungeonKit::BarResult const& r)\n    {\n        switch (r.tag)\n        {\n"
+                 "            case TAG_BAR_BOLT", "kBoltBar", "kWaveBar", "_ceilingLogged" })
+            CHECK(!Has(text, gone));
+        {
+            std::size_t const set = text.find("_powers.SetBounds(_bounds);");
+            std::size_t const arm = text.find("_powers.Arm(me, KitFor(_heroic)");
+            CHECK(set != std::string::npos && arm != std::string::npos && set < arm);
+        }
         // The guard link both ways, by spawn id.
         CHECK(Has(text, "GetCreatureBySpawnIdStore().equal_range(spawnId)"));
         CHECK(Has(text, "PullGuards(who);") && Has(text, "PollGuards(diff);"));

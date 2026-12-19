@@ -23,7 +23,8 @@
  *                 among everyone within 5 yd; alone 50% / 75%; everyone hit is Lanced 5 s, and a Lanced player takes
  *                 500% more (x6) from the next Lance.
  *   Wing Buffet   a 2 s cast: an 8 yd Spread on the target, then on the partner. The carrier takes 15%, is not thrown;
- *                 anyone else inside 40% / 50%, Weakened, and thrown 15 yd straight away from the carrier.
+ *                 anyone else inside 40% / 50%, Weakened, and thrown 15 yd away from the carrier along the hall (ruling
+ *                 #5 A: toward the hall's center line, never across it toward the ring's edge).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_SUNKEN_TEMPLE_WEAVER_LOGIC_H
@@ -31,6 +32,8 @@
 
 #include "SunkenTempleRework.h"
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -147,7 +150,7 @@ namespace Weaver
         inline constexpr NH<float> kLanceAlonePct{ 50.f, 75.f };
         inline constexpr float kLancedMultiplier = 6.f;                     // "500% more from the next Lance"
         inline constexpr std::uint32_t kLancedMs = 5000;
-        inline constexpr std::uint32_t kCrossedLeadMs = 1500;               // heroic echo: the claimer's get-in
+        inline constexpr std::uint32_t kCrossedLeadMs = 1500;               // heroic: the claimer's get-in, at most
         inline constexpr std::uint32_t kCrossedStayMs = 250;
 
         // Wing Buffet.
@@ -248,20 +251,51 @@ namespace Weaver
         return lanced ? base * Tune::kLancedMultiplier : base;
     }
 
-    // The Lance's helpers (raw guids): normal everyone fighting but the bound pair; heroic the first Lance goes to
-    // the free player (the other pair when nobody is free), the echo to the other pair (after their own spell).
+    // GA-M2 (ruling #10 A): a Lance goes on the pair member not Lanced at its landing (so the helper of the last echo
+    // carries this one's echo after its Lanced ends); both or neither Lanced: `randomFirst` picks. True: the first.
+    inline bool LanceOnFirst(bool firstLanced, bool secondLanced, bool randomFirst)
+    {
+        if (firstLanced != secondLanced)
+            return !firstLanced;
+        return randomFirst;
+    }
+
+    // A crossed helper's get-in lead: the claim opens once its own spell has landed on it (`freeAtMs`, from the cast
+    // start), at most kCrossedLeadMs before the Lance lands (`landsAtMs`); one still busy at the landing keeps the
+    // full lead (its own circle lands where it stands, the unavoidable case).
+    inline std::uint32_t CrossedLeadMs(std::uint32_t landsAtMs, std::uint32_t freeAtMs)
+    {
+        if (landsAtMs <= freeAtMs)
+            return Tune::kCrossedLeadMs;
+        return std::min(Tune::kCrossedLeadMs, landsAtMs - freeAtMs);
+    }
+
+    // The Lance's helpers (raw guids): normal everyone fighting but the bound pair. Heroic with the other pair
+    // fighting (crossed, the spec's "the other pair's first target", GA-m4): `otherTarget` and `otherPartner` are the
+    // other pair's picks this cast (0: none or gone), `otherKind` its spell. With a free player the first Lance is
+    // his (no window) and the echo the other pair's target's; with nobody free the first is the other pair's target
+    // and the echo its partner's (the target helped the first, so it is Lanced). Each crossed helper gets a
+    // ClaimWindow lead (`firstLeadMs`, `echoLeadMs`; 0: a plain Soak) that opens after its own spell landed, so it
+    // never carries its own circle into the Lance. A helper gone: the other one of the pair.
     struct LanceCarriers
     {
         std::vector<std::uint64_t> first;
         std::vector<std::uint64_t> echo;
+        std::uint32_t firstLeadMs = 0;
+        std::uint32_t echoLeadMs = 0;
     };
 
     inline LanceCarriers LanceCarriersFor(std::vector<std::uint64_t> const& fight, std::uint64_t a, std::uint64_t b,
-        std::vector<std::uint64_t> const& otherPair, std::uint64_t freePlayer, bool heroic)
+        std::uint64_t otherTarget, std::uint64_t otherPartner, Cast otherKind, std::uint64_t freePlayer, bool heroic)
     {
         LanceCarriers out;
-        auto fights = [&fight](std::uint64_t g) { return std::find(fight.begin(), fight.end(), g) != fight.end(); };
-        if (!heroic || otherPair.empty())
+        auto fights = [&fight](std::uint64_t g)
+        {
+            return g != 0 && std::find(fight.begin(), fight.end(), g) != fight.end();
+        };
+        bool const targetIn = fights(otherTarget);
+        bool const partnerIn = fights(otherPartner);
+        if (!heroic || (!targetIn && !partnerIn))
         {
             for (std::uint64_t g : fight)
                 if (g != a && g != b)
@@ -269,13 +303,21 @@ namespace Weaver
             out.echo = out.first;
             return out;
         }
-        for (std::uint64_t g : otherPair)
-            if (fights(g))
-                out.echo.push_back(g);
-        if (freePlayer != 0 && fights(freePlayer))
+        std::uint32_t const firstLands = CastMs(Cast::Lance);
+        std::uint32_t const echoLands = EchoWarnMs(Cast::Lance);
+        std::uint32_t const targetFree = CastMs(otherKind);
+        std::uint32_t const partnerFree = EchoWarnMs(otherKind);
+        if (fights(freePlayer))
+        {
             out.first.push_back(freePlayer);
-        else
-            out.first = out.echo;
+            out.echo.push_back(targetIn ? otherTarget : otherPartner);
+            out.echoLeadMs = CrossedLeadMs(echoLands, targetIn ? targetFree : partnerFree);
+            return out;
+        }
+        out.first.push_back(targetIn ? otherTarget : otherPartner);
+        out.firstLeadMs = CrossedLeadMs(firstLands, targetIn ? targetFree : partnerFree);
+        out.echo.push_back(partnerIn ? otherPartner : otherTarget);
+        out.echoLeadMs = CrossedLeadMs(echoLands, partnerIn ? partnerFree : targetFree);
         return out;
     }
 
@@ -300,6 +342,90 @@ namespace Weaver
             return Tune::kBuffetThrowYd;
         float const yd = std::min(Tune::kBuffetThrowYd, clearYd - Tune::kThrowWallMarginYd);
         return yd < Tune::kThrowMinYd ? 0.f : yd;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Wing Buffet's throw along the hall (ruling #5 A, BOT Q2): the hall's center line round her spot (NAVMESH probe
+    // 2026-12-19, b_ring.out "west straight" every 10 yd from x -530 to -410, and the pair's spot at its south end),
+    // from the pair's side to stair A's. A thrown player flies toward the center line `yd` further along the hall,
+    // on the side the away-from-the-carrier bearing leans (straight across: away from her along the hall), so a
+    // throw never runs across the hall toward the ring's edge and the shelves below it.
+    // ----------------------------------------------------------------------------------------------------------------
+    using SunkenTempleRework::Vec2;
+
+    inline constexpr std::array<Vec2, 14> kHallCenter{ {
+        { -559.37f, 119.4f }, { -530.f, 168.0f }, { -520.f, 174.8f }, { -510.f, 182.2f }, { -500.f, 184.5f },
+        { -490.f, 187.8f }, { -480.f, 189.5f }, { -470.f, 192.5f }, { -460.f, 191.5f }, { -450.f, 189.0f },
+        { -440.f, 185.5f }, { -430.f, 183.5f }, { -420.f, 181.2f }, { -410.f, 172.0f },
+    } };
+    inline constexpr float kAcrossDot = 0.2f;   // |cos| between the away bearing and the hall below this: across
+
+    // Where `p` sits along the center line (its arc length to the nearest point) and the hall's bearing there.
+    struct HallPlace
+    {
+        float arc = 0.f;
+        float bearing = 0.f;
+    };
+
+    inline HallPlace PlaceOnHall(Vec2 p)
+    {
+        HallPlace best;
+        float bestD = -1.f;
+        float arc = 0.f;
+        for (std::size_t i = 0; i + 1 < kHallCenter.size(); ++i)
+        {
+            Vec2 const a = kHallCenter[i];
+            Vec2 const b = kHallCenter[i + 1];
+            float const len = DungeonKit::Distance(a, b);
+            float const dx = b.x - a.x;
+            float const dy = b.y - a.y;
+            float t = len > 0.f ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / (len * len) : 0.f;
+            t = std::clamp(t, 0.f, 1.f);
+            Vec2 const on{ a.x + dx * t, a.y + dy * t };
+            float const d = DungeonKit::Distance(p, on);
+            if (bestD < 0.f || d < bestD)
+            {
+                bestD = d;
+                best.arc = arc + len * t;
+                best.bearing = DungeonKit::BearingTo(a, b);
+            }
+            arc += len;
+        }
+        return best;
+    }
+
+    // The center line's point at arc length `arc` (clamped to its ends).
+    inline Vec2 HallPointAt(float arc)
+    {
+        float left = std::max(arc, 0.f);
+        for (std::size_t i = 0; i + 1 < kHallCenter.size(); ++i)
+        {
+            Vec2 const a = kHallCenter[i];
+            Vec2 const b = kHallCenter[i + 1];
+            float const len = DungeonKit::Distance(a, b);
+            if (left <= len || i + 2 == kHallCenter.size())
+            {
+                float const t = len > 0.f ? std::min(left / len, 1.f) : 0.f;
+                return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t };
+            }
+            left -= len;
+        }
+        return kHallCenter.back();
+    }
+
+    // The throw's bearing from `at`: `awayBearing` (straight away from the carrier) bent onto the hall; `boss` breaks
+    // a throw straight across (away from her along the hall).
+    inline float BuffetThrowBearing(Vec2 at, float awayBearing, float yd, Vec2 boss)
+    {
+        HallPlace const here = PlaceOnHall(at);
+        float const lean = std::cos(awayBearing - here.bearing);
+        float dir = lean >= 0.f ? 1.f : -1.f;
+        if (std::fabs(lean) < kAcrossDot)
+            dir = here.arc >= PlaceOnHall(boss).arc ? 1.f : -1.f;
+        Vec2 const to = HallPointAt(here.arc + dir * yd);
+        if (DungeonKit::Distance(at, to) < 0.5f)
+            return dir > 0.f ? here.bearing : here.bearing + DungeonKit::kPi;
+        return DungeonKit::BearingTo(at, to);
     }
 
     // Bound Fates' boss emote (sent as CHAT_MSG_RAID_BOSS_EMOTE: "%s" is the speaker's name). One line per thread;

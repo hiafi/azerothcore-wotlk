@@ -19,7 +19,8 @@
  * The fight (the boss's clock _fightMs; a 20 s cycle from the pull):
  *   3 s       Corrupted Blood on 2 (heroic 3) random players, the tank included, an emote naming them: 4% (heroic 5%)
  *             every 2 s; at each tick it jumps to every clean player within 5 (heroic 8) yd of a carrier (the first
- *             carrier keeps it); it lasts until he drinks it. Bots: a Spread on the carriers (tag 1490).
+ *             carrier keeps it; a carrier already drunk, waiting 1 s for its cure, passes nothing on: R-1 GB m1); it
+ *             lasts until he drinks it. Bots: a Spread on the carriers (tag 1490).
  *   8, 16 s   Blood Nova: 15% (heroic 20%) to everyone (tag 1496).
  *   17 s      Drain Blood: a 3 s bar (not kickable) and the emote; a 90 degree 20 yd cone on his facing (the tank). The
  *             Frontal (tag 1491, carriers excluded, the tank exempt) hits a clean player who is not the tank for 40%
@@ -27,10 +28,12 @@
  *             cone are drunk (tag 1497): 20% (heroic 30%); a clean tank heals him 1% (3%), a carrier hurts him 1% and
  *             is cured 1 s later (after the Frontal's resolve). Everyone drunk cannot be healed for 5 s. The carriers'
  *             cone Soak (tag 1492, eligibility the carriers, ClaimWindow) sends the bots in.
- *   10 s, +30 Hakkari Bloodkeepers (302150, 12,000 / 20,000): one from a door (alternating north then south) on
- *             normal, one from each door on heroic; each walks at 2.2 yd/s to the nearest unfed flame (heroic: no cap,
- *             the least-fed) and feeds it: he heals 5% and deals 10% more for the fight (a visible stack). Normal four
- *             at most. Ranged kill them first (target priority). Tag 1493 (a log line live).
+ *   10 s, +30 Hakkari Bloodkeepers (302150, 12,000 / 20,000): one by a door (alternating north then south) on
+ *             normal, one by each door on heroic, entering at the alcove's mouth 40 yd from the focus (R-1 #7 A: the
+ *             flames' outer ring, not the door at 51 yd); each walks at 1.9 yd/s (about 15 s) to the nearest unfed
+ *             flame (heroic: no cap, the least-fed) and feeds it: he heals 5% and deals 10% more for the fight (a
+ *             visible stack). Normal four at most. Ranged kill them first (target priority). Tag 1493 (a log line
+ *             live).
  *   Fed bonus decision 59: normal grows his melee, the plague and Blood Nova; heroic grows every avoidable hit
  *             (BuffedPct, rule 148; ceiling 20 feedings, logged, RB-121).
  *   Heroic    the first feeding returns Curse of Tongues (1 s of each cycle, every player within 20 yd, casting 50%
@@ -314,6 +317,12 @@ struct boss_avatar_of_hakkar_rework : public BossAI
             OnBarEnded(*r);
         if (_cureAt && _fightMs >= _cureAt)
             Cure();
+        if (_carriersChanged)
+        {
+            _carriersChanged = false;   // a spat pool infected someone (OnPoolHit): the bots see the new carrier now
+            RefreshSpread();
+            Describe();
+        }
         if (_fightMs >= _plagueDue)
         {
             _plagueDue += Tune::kPlagueEveryMs;
@@ -413,13 +422,18 @@ struct boss_avatar_of_hakkar_rework : public BossAI
             ai->CleanDrunk(p);
     }
 
-    // The pools' onHit: whoever touches one carries Corrupted Blood.
+    // The pools' onHit: whoever touches one carries Corrupted Blood. The bots' Spread and frontalAims catch up on his
+    // next tick (R-1 GB N-1; never re-registered inside the resolve that runs this callback).
     static void OnPoolHit(ObjectGuid owner, Unit* hit)
     {
         Player* p = hit ? hit->ToPlayer() : nullptr;
         Creature* boss = p ? ObjectAccessor::GetCreature(*p, owner) : nullptr;
-        if (boss && boss->IsAlive() && p->IsAlive() && !IsCarrier(p))
-            boss->AddAura(SPELL_AV_CORRUPTED_BLOOD, p);
+        if (!boss || !boss->IsAlive() || !p->IsAlive() || IsCarrier(p))
+            return;
+        boss->AddAura(SPELL_AV_CORRUPTED_BLOOD, p);
+        auto* ai = boss->IsAIEnabled ? dynamic_cast<boss_avatar_of_hakkar_rework*>(boss->AI()) : nullptr;
+        if (ai)
+            ai->_carriersChanged = true;
     }
 
 private:
@@ -489,31 +503,32 @@ private:
     }
 
     // Every 2 s: the plague jumps from each carrier to every clean player in reach (the newly caught tick from the next
-    // beat), then hits every carrier.
+    // beat), then hits every carrier. A carrier the drink took (in _toCure, cured 1 s after the bar) still takes its
+    // tick but passes nothing on (R-1 GB m1, PlagueJumps).
     void PlagueTick()
     {
         std::vector<Player*> const players = RoomPlayers(me);
         std::vector<Player*> carriers;
+        std::vector<PlagueBody> bodies;
+        bodies.reserve(players.size());
         for (Player* p : players)
-            if (IsCarrier(p))
+        {
+            bool const carrier = IsCarrier(p);
+            if (carrier)
                 carriers.push_back(p);
+            bodies.push_back({ DungeonKit::PlaneOf(p), p->GetPositionZ(), carrier, _toCure.count(p->GetGUID()) > 0 });
+        }
         if (carriers.empty())
         {
             RefreshSpread();
             return;
         }
         uint32 caught = 0;
-        for (Player* c : carriers)
-            for (Player* q : players)
-            {
-                if (q == c || IsCarrier(q))
-                    continue;
-                if (JumpReaches(c->GetExactDist2d(q), c->GetPositionZ() - q->GetPositionZ(), _heroic))
-                {
-                    me->AddAura(SPELL_AV_CORRUPTED_BLOOD, q);
-                    ++caught;
-                }
-            }
+        for (std::size_t q : PlagueJumps(bodies, _heroic))
+        {
+            me->AddAura(SPELL_AV_CORRUPTED_BLOOD, players[q]);
+            ++caught;
+        }
         float const pct = HitPct(Hit::Plague, _feeds, _heroic);
         for (Player* c : carriers)
         {
@@ -780,7 +795,7 @@ private:
         std::array<FlameState, Tune::kFlames> flames = FlameStates();
         for (Door door : WaveDoors(wave, _heroic))
         {
-            Point3 const from = DoorPoint(door);
+            Point3 const from = KeeperSpawn(door);     // R-1 #7 A: the alcove's mouth, 40 yd from the focus
             std::optional<uint32> const flame = PickFlame(from.XY(), flames, _heroic);
             if (!flame)
             {
@@ -1076,6 +1091,7 @@ private:
         _lashes = 0;
         _insanities = 0;
         _ceilingLogged = false;
+        _carriersChanged = false;
         _arena.Reset();
     }
 
@@ -1115,6 +1131,7 @@ private:
     bool _heroic = false;
     bool _engaged = false;
     bool _ceilingLogged = false;
+    bool _carriersChanged = false;          // OnPoolHit made a carrier: RefreshSpread and Describe next tick
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

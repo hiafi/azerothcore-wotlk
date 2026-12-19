@@ -19,7 +19,11 @@
  *                  DONE (RB-63): only `.dbtest sunk slot` reopens one. The DB bosses stay down while DONE.
  *   encounter 488  credited by spell 224500 at slot 3 DONE (D4 writes it at the second death, rule 149, section 7 #5).
  *   the Shade      unselectable until slot 3 is DONE (at create and at the DONE).
- *   flags          IMMUNE_TO_PC cleared on 5271, 5273, 5710, 5711 at create and by the watch (FS flag 11).
+ *   flags          IMMUNE_TO_PC cleared on 5271, 5273, 5710, 5711 and the lair's Atal'ai Priest (5269 and its map-109
+ *                  copy 302226, spawn 39745: R-1 FW M1) at create and by the watch (FS flag 11).
+ *   the font       GM-1: the Essence Font's GO_FLAG_INTERACT_COND is off on heroic while DATA_SHADE_HM_OPEN holds (the
+ *                  hard mode's gossip is reachable), on otherwise (stock): RefreshFont at create, Settle, the watch,
+ *                  every Shade state change and the GM reset.
  *   statues        go_sunk_atalai_statue sends SetGuidData(120 + statue, player); UseStatue decides (usable once its
  *                  Defender is DONE, the ring-once order 2, 5, 3, 1, 4, 6, bots refused); a right statue lights and
  *                  saves the step; the sixth right one on heroic arms The Wardens Return; a wrong one casts its stock
@@ -154,6 +158,8 @@ public:
                     break;
                 case NPC_ATALAI_DEATHWALKER:
                 case NPC_ATALAI_HIGH_PRIEST:
+                case NPC_ATALAI_PRIEST:
+                case NPC_ATALAI_PRIEST_CLONE:
                     _clearedTrash.insert(creature->GetGUID());
                     ClearImmuneToPc(creature);
                     break;
@@ -192,6 +198,9 @@ public:
                 case GO_FORCEFIELD:
                     // Hidden by the S0 rev (spawnMask 0); a stray spawn stands open (FF F2).
                     go->SetGoState(GO_STATE_ACTIVE);
+                    break;
+                case GO_ESSENCE_FONT:
+                    RefreshFont(go, "create");
                     break;
                 default:
                     if (uint32 const statue = StatueOfEntry(go->GetEntry()))
@@ -450,6 +459,27 @@ public:
             return mask;
         }
 
+        // GM-1: the font's click on heroic while the hard mode can be armed (FontInteractOpen), stock otherwise. Logs a
+        // change only (the watch calls it every 2 s).
+        void RefreshFont(GameObject* font, char const* why)
+        {
+            if (!font)
+                font = GetGameObject(kGuidEssenceFont);
+            if (!font)
+                return;
+            bool const open = FontInteractOpen(Heroic(), Slot(SLOT_SHADE));
+            bool const flagged = font->HasGameObjectFlag(GO_FLAG_INTERACT_COND);
+            if (open == !flagged)
+                return;
+            if (open)
+                font->RemoveGameObjectFlag(GO_FLAG_INTERACT_COND);
+            else
+                font->SetGameObjectFlag(GO_FLAG_INTERACT_COND);
+            DungeonKit::LogMechanic(kLogDungeon, kKeyShadeHardMode, "font", Acore::StringFormat(
+                "interact={} why={} heroic={} shade={}", open ? "open" : "quest-only", why, Heroic() ? 1 : 0,
+                Slot(SLOT_SHADE)));
+        }
+
         static void ClearImmuneToPc(Creature* creature)
         {
             if (creature && creature->HasUnitFlag(UNIT_FLAG_IMMUNE_TO_PC))
@@ -486,6 +516,7 @@ public:
             _statueStep = step;
             RefreshShadeGate(nullptr);
             RefreshStatues();
+            RefreshFont(nullptr, "settle");
             events.ScheduleEvent(EVENT_WATCH, Milliseconds(kWatchMs));
             DungeonKit::LogMechanic(kLogDungeon, kKeyInstance, "settle", Acore::StringFormat(
                 "fresh={} legacy={} ignored-save='{}' seeded=0x{:03X} step={} defenders=0x{:02X} shadehm={} atalhm={} "
@@ -500,6 +531,7 @@ public:
             RefreshIdol("watch");
             RefreshShadeGate(nullptr);
             RefreshStatues();
+            RefreshFont(nullptr, "watch");
             // FS flag 11: the stock gate kept these IMMUNE_TO_PC until the Defenders died; a reset body gets the
             // template's flags back.
             for (ObjectGuid const& guid : _clearedTrash)
@@ -590,9 +622,11 @@ public:
             ArmCheck const arm = AtalHardModeArmCheck(Heroic(), Slot(SLOT_ATALALARION), _atalHmArmed != 0, bot,
                 player->IsInCombat());
             StatueUse const use = UseStatue(statue, DefendersMask(), _statueStep, bot, Heroic(), arm);
-            DungeonKit::LogMechanic(kLogDungeon, kKeyInstance, "statue", Acore::StringFormat(
-                "{} by {} -> {} (step {}, wanted {}, arm {})", statue, player->GetName(), StatueUseName(use),
-                _statueStep, NextStatue(_statueStep), ArmCheckName(arm)));
+            std::string const line = Acore::StringFormat("{} by {} -> {} (step {}, wanted {}, arm {})", statue,
+                player->GetName(), StatueUseName(use), _statueStep, NextStatue(_statueStep), ArmCheckName(arm));
+            // One line a use (R-1 FW nit 2): the arming use logs under the hard mode's key only.
+            if (use != StatueUse::RightArms)
+                DungeonKit::LogMechanic(kLogDungeon, kKeyInstance, "statue", line);
 
             switch (use)
             {
@@ -603,8 +637,8 @@ public:
                     {
                         _atalHmArmed = 1;
                         _atalHmArmer = playerGuid;
-                        DungeonKit::LogMechanic(kLogDungeon, kKeyAtalHardMode, "armed", Acore::StringFormat("by {}",
-                            player->GetName()));
+                        DungeonKit::LogMechanic(kLogDungeon, kKeyAtalHardMode, "armed", Acore::StringFormat(
+                            "statue {}", line));
                     }
                     RefreshStatue(statue, nullptr);
                     SaveToDB();
@@ -684,6 +718,7 @@ public:
 
         void OnShadeState(uint32 before, uint32 state)
         {
+            RefreshFont(nullptr, "shade-state");
             switch (state)
             {
                 case IN_PROGRESS:
@@ -767,6 +802,7 @@ public:
                     InstanceScript::SetBossState(id, NOT_STARTED);
             RefreshStatues();
             RefreshShadeGate(nullptr);
+            RefreshFont(nullptr, "gm-reset");
             for (BossSpawn const& spawn : kBossSpawns)
                 instance->ForceCreatureRespawn(spawn.guid);     // RB-20: a dead stock boss comes back
             DungeonKit::LogMechanic(kLogDungeon, kKeyInstance, "reset", "gm");

@@ -85,7 +85,9 @@ namespace SunkenTempleRework
     // ----------------------------------------------------------------------------------------------------------------
     // P3: throws and grips
     // ----------------------------------------------------------------------------------------------------------------
-    // The outline of a slot's room (the first polygon of ArenaFor(slot); empty for a slot with none).
+    // The outline of a slot's room (the polygon of ArenaFor(slot)). Empty for a slot with none and for a room of more
+    // than one region (the lair's three boxes): a throw or a grip never runs on one part alone; use FloorBounds or
+    // ArenaFor(slot).Contains there.
     std::vector<Vec2> FloorPolygon(uint32 slot);
 
     // Throws `unit` `yd` straight away from `from` (ThrowBearing: a unit on the point flies along `onPointBearing`),

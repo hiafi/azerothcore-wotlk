@@ -20,13 +20,17 @@
  *   Acid Spit     two 5 yd Spreads (tag 1430), 40% / 50% + Weakened to the others inside; the carrier 15%; a 4 yd pool
  *                 where each carrier stood, in one ZoneSet (tag 1431, 5% a second, 45 s / the fight, heroic ceiling
  *                 40).
- *   Dream Lance   the emote; two count-1 helper Soaks (tag 1432; heroic echo tag 1434 with a ClaimWindow) on the
- *                 target and then the partner, helpers = everyone but the pair (heroic: the free player first, the
- *                 other pair for the echo), Lanced barred, one claim a bot. The landing splits 50% among everyone
- *                 within 5 yd (alone 50% / 75%), x6 on a Lanced player, then Lanced (5 s) on everyone hit.
- *   Wing Buffet   two 8 yd Spreads (tag 1433), 40% / 50% + Weakened; everyone hit is thrown 15 yd straight away from
- *                 that circle's carrier (S0's ThrowFrom, cut short of a wall), in the next UpdateAI (RB-64); the
- *                 carrier takes 15% and stays.
+ *   Dream Lance   the emote; two count-1 helper Soaks (tag 1432; a heroic crossed helper's tag 1434 with a
+ *                 ClaimWindow) on the target and then the partner, helpers = everyone but the pair (heroic: the free
+ *                 player first and the other pair's target for the echo; with nobody free the other pair's target
+ *                 first and its partner for the echo), Lanced barred, one claim a bot. The target is the pair member
+ *                 not Lanced at the landing (ruling #10 A). The landing splits 50% among everyone within 5 yd (alone
+ *                 50% / 75%), x6 on a Lanced player, then Lanced (5 s) on everyone hit.
+ *   Wing Buffet   two 8 yd Spreads (tag 1433), 40% / 50% + Weakened; everyone hit is thrown 15 yd away from that
+ *                 circle's carrier along the hall (ruling #5 A: BuffetThrowBearing, toward the center line; S0's
+ *                 ThrowFrom, cut short of a wall), in the next UpdateAI (RB-64); the carrier takes 15% and stays.
+ *                 Each echo's circle (Spit, Buffet) is registered with the first, so it shows from the cast's start
+ *                 (more warning than the spec's "fills over the next 2 sec", GA-n4: kept on purpose).
  *   Lines         the aggro yell, the Lance emote, "One thread, pulled twice." when a player dies Lanced, the death
  *                 yell (creature_text 5720, the D2 rev); the Bound Fates emote is built here (two names).
  *
@@ -306,6 +310,14 @@ private:
         std::vector<MechanicHandle> handles;
     };
 
+    struct Picked
+    {
+        Pair const* pair = nullptr;
+        Cast kind = Cast::Spit;
+        Player* target = nullptr;
+        Player* partner = nullptr;
+    };
+
     struct Pool
     {
         uint32 circle = 0;
@@ -341,8 +353,14 @@ private:
 
     bool IsLanced(ObjectGuid guid) const
     {
+        return IsLanced(guid, _fightMs);
+    }
+
+    // Lanced at fight time `atMs` (the script's clock; ruling #10 A reads it at a Lance's landing).
+    bool IsLanced(ObjectGuid guid, uint64 atMs) const
+    {
         auto it = _lancedUntil.find(guid);
-        return it != _lancedUntil.end() && it->second > _fightMs;
+        return it != _lancedUntil.end() && it->second > atMs;
     }
 
     // ---- Bound Fates -----------------------------------------------------------------------------------------------
@@ -459,13 +477,13 @@ private:
     // Lance's when one is a Lance. Busy or locked: try again next tick (nothing advances).
     bool StartCast(std::optional<Cast> forced, char const* why)
     {
-        std::vector<std::pair<Pair const*, Cast>> plan;
+        std::vector<Picked> plan;
         for (uint32 i = 0; i < _pairs.size(); ++i)
         {
             Pair const& p = _pairs[i];
             if (!FightPlayer(p.a) && !FightPlayer(p.b))
                 continue;
-            plan.emplace_back(&p, forced ? *forced : CastFor(_castIndex, i));
+            plan.push_back(PickFor(p, forced ? *forced : CastFor(_castIndex, i)));
         }
         if (plan.empty())
         {
@@ -474,7 +492,7 @@ private:
             Log("cast-none", Acore::StringFormat("why={} the bound players are gone", why));
             return false;
         }
-        Cast const bar = BarFor(plan[0].second, plan.size() > 1 ? plan[1].second : plan[0].second, plan.size() > 1);
+        Cast const bar = BarFor(plan[0].kind, plan.size() > 1 ? plan[1].kind : plan[0].kind, plan.size() > 1);
         DungeonKit::BarStart const started = _bars.Start(me, nullptr, BarSpecFor(bar));
         if (started == DungeonKit::BarStart::Busy || started == DungeonKit::BarStart::Locked)
             return false;
@@ -484,18 +502,18 @@ private:
         CastRecord rec;
         rec.id = ++_castSerial;
         std::string detail;
-        for (auto const& [pair, kind] : plan)
+        for (Picked const& pick : plan)
         {
-            std::optional<Pair> other;
-            for (Pair const& q : _pairs)
-                if (&q != pair)
-                    other = q;
-            detail += Acore::StringFormat("{}{}", detail.empty() ? "" : " ", RegisterCast(rec, *pair, kind, other));
+            Picked const* other = nullptr;
+            for (Picked const& q : plan)
+                if (&q != &pick)
+                    other = &q;
+            detail += Acore::StringFormat("{}{}", detail.empty() ? "" : " ", RegisterCast(rec, pick, other));
         }
         if (started == DungeonKit::BarStart::Started)
             _barCast = rec.id;
-        if (bar == Cast::Lance || std::any_of(plan.begin(), plan.end(), [](auto const& e)
-            { return e.second == Cast::Lance; }))
+        if (bar == Cast::Lance || std::any_of(plan.begin(), plan.end(), [](Picked const& e)
+            { return e.kind == Cast::Lance; }))
             Talk(EMOTE_WV_LANCE);
         _records.push_back(std::move(rec));
         ++_castsDone;
@@ -504,17 +522,36 @@ private:
         return true;
     }
 
-    // One pair's spell: the target (one of the pair at random; the living one when the other is gone), the echo on
-    // the partner. The circles are registered now (the target's at the bar's end, the echo 2 s later); the script's
-    // landings are queued on the fight clock.
-    std::string RegisterCast(CastRecord& rec, Pair const& pair, Cast kind, std::optional<Pair> const& other)
+    // One pair's target (one of the pair at random; the living one when the other is gone; a Lance's the member not
+    // Lanced at its landing, ruling #10 A) and the partner for the echo. Every pair is picked before any registers,
+    // so a crossed Lance knows the other pair's target (GA-m4).
+    Picked PickFor(Pair const& pair, Cast kind)
     {
+        Picked out;
+        out.pair = &pair;
+        out.kind = kind;
         Player* a = FightPlayer(pair.a);
         Player* b = FightPlayer(pair.b);
-        Player* target = a;
-        Player* partner = b;
-        if (!a || (b && urand(0, 1)))
-            std::swap(target, partner);
+        bool onA = a && !b;
+        if (a && b)
+        {
+            bool const random = urand(0, 1) == 0;
+            uint64 const lands = _fightMs + CastMs(kind);
+            onA = kind == Cast::Lance ? LanceOnFirst(IsLanced(pair.a, lands), IsLanced(pair.b, lands), random) : random;
+        }
+        out.target = onA ? a : b;
+        out.partner = onA ? b : a;
+        return out;
+    }
+
+    // One pair's spell: on the picked target, the echo on the partner. The circles are registered now (the target's
+    // at the bar's end, the echo 2 s later); the script's landings are queued on the fight clock.
+    std::string RegisterCast(CastRecord& rec, Picked const& pick, Picked const* other)
+    {
+        Pair const& pair = *pick.pair;
+        Cast const kind = pick.kind;
+        Player* target = pick.target;
+        Player* partner = pick.partner;
         uint32 const warn = CastMs(kind);
         uint32 const echoWarn = EchoWarnMs(kind);
 
@@ -538,15 +575,13 @@ private:
                 std::vector<uint64> fight;
                 for (Player* p : FightPlayers())
                     fight.push_back(p->GetGUID().GetRawValue());
-                std::vector<uint64> otherPair;
-                if (other)
-                    otherPair = { other->a.GetRawValue(), other->b.GetRawValue() };
+                uint64 const otherTarget = other && other->target ? other->target->GetGUID().GetRawValue() : 0;
+                uint64 const otherPartner = other && other->partner ? other->partner->GetGUID().GetRawValue() : 0;
                 LanceCarriers const helpers = LanceCarriersFor(fight, pair.a.GetRawValue(), pair.b.GetRawValue(),
-                    otherPair, _free.GetRawValue(), _heroic);
-                bool const crossed = _heroic && other.has_value();
-                Track(rec, LanceSoak(target, helpers.first, warn, false));
+                    otherTarget, otherPartner, other ? other->kind : Cast::Spit, _free.GetRawValue(), _heroic);
+                Track(rec, LanceSoak(target, helpers.first, warn, helpers.firstLeadMs));
                 if (partner)
-                    Track(rec, LanceSoak(partner, helpers.echo, echoWarn, crossed));
+                    Track(rec, LanceSoak(partner, helpers.echo, echoWarn, helpers.echoLeadMs));
                 Beam(me->GetPosition(), target, warn);
                 break;
             }
@@ -612,9 +647,10 @@ private:
     }
 
     // A count-1 helper Soak on a bound player (the anchor is never eligible: it carries the circle). Helpers are the
-    // given players, never a Lanced one (excluded and kept out), one claim a bot; the heroic echo is a timed get-in
-    // (the other pair arrives after its own spell). No helpers left: no Soak (an empty carrier list means everyone).
-    MechanicHandle LanceSoak(Player* anchor, std::vector<uint64> const& helpers, uint32 warnMs, bool crossed)
+    // given players, never a Lanced one (excluded and kept out), one claim a bot; a heroic crossed helper's is a timed
+    // get-in, `leadMs` before the landing (it arrives after its own spell landed; 0: a plain Soak). No helpers left:
+    // no Soak (an empty carrier list means everyone).
+    MechanicHandle LanceSoak(Player* anchor, std::vector<uint64> const& helpers, uint32 warnMs, uint32 leadMs)
     {
         if (helpers.empty())
             return {};
@@ -627,8 +663,8 @@ private:
         if (!ref.IsValid())
             return {};
         ref.Eligible(who).KeepOutIneligible().OneClaimPerBot().Color(BossMechanics::Color::Green).Within(_bounds);
-        if (crossed)
-            ref.ClaimWindow(Ms(Tune::kCrossedLeadMs), Ms(Tune::kCrossedStayMs)).Tag(TAG_LANCE_CROSSED);
+        if (leadMs)
+            ref.ClaimWindow(Ms(leadMs), Ms(Tune::kCrossedStayMs)).Tag(TAG_LANCE_CROSSED);
         else
             ref.Tag(TAG_LANCE);
         return ref.Handle();
@@ -768,7 +804,8 @@ private:
 
     // ---- Wing Buffet's throw ---------------------------------------------------------------------------------------
 
-    // Each player the Buffet hit flies 15 yd straight away from that circle's carrier (S0's ThrowFrom over the
+    // Each player the Buffet hit flies 15 yd away from that circle's carrier along the hall (ruling #5 A:
+    // BuffetThrowBearing, toward the center line, never across toward the ring's edge; S0's ThrowFrom over the
     // room's floor), cut short of a wall; one on the carrier's spot flies away from her.
     void HandleThrows()
     {
@@ -785,7 +822,8 @@ private:
             Vec2 const origin = DungeonKit::PlaneOf(from);
             Vec2 const at = DungeonKit::PlaneOf(hit);
             float const onPoint = DungeonKit::BearingTo(DungeonKit::PlaneOf(me), origin);
-            float const bearing = ThrowBearing(origin, at, onPoint);
+            float const bearing = BuffetThrowBearing(at, ThrowBearing(origin, at, onPoint), Tune::kBuffetThrowYd,
+                DungeonKit::PlaneOf(me));
             float x = hit->GetPositionX() + Tune::kBuffetThrowYd * std::cos(bearing);
             float y = hit->GetPositionY() + Tune::kBuffetThrowYd * std::sin(bearing);
             float z = hit->GetPositionZ();
@@ -798,7 +836,9 @@ private:
                 Log("buffet-throw-blocked", Acore::StringFormat("player={} from={}", hit->GetName(), from->GetName()));
                 continue;
             }
-            DungeonKit::EdgePushResult const r = ThrowFrom(hit, origin, yd, _floor, onPoint);
+            // ThrowFrom throws straight away from its point: a point 1 yd behind the player on the hall's bearing.
+            Vec2 const behind = DungeonKit::Advance(at, bearing + DungeonKit::kPi, 1.f);
+            DungeonKit::EdgePushResult const r = ThrowFrom(hit, behind, yd, _floor, bearing);
             if (r.pushed)
                 ++_c.thrown;
             Log("buffet-throw", Acore::StringFormat("player={} from={} yd={:.1f} pushed={} over={}", hit->GetName(),

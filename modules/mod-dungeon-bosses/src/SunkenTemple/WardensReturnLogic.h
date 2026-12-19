@@ -99,7 +99,8 @@ namespace WardensReturn
     static_assert(TAG_LANDING <= kTagBlock.last);
 
     // creature_text 8580 (D7's groups 0-9; the package's from 10; the rev rev_atalalarion_hard_mode_sunken_temple.sql).
-    // Group 0 (stock "My banishment is ended! Let the blood flow!") is the arming's yell (the instance's).
+    // Group 0 (stock "My banishment is ended! Let the blood flow!") is the arming's yell: D7's WatchArming speaks it as
+    // the instance's saved flag turns on (Atalalarion::BanishmentYellDue).
     enum WardensReturnTexts : std::uint8_t
     {
         YELL_HM_LANDS           = 10,   // "My jailers. Come down and die with them."
@@ -145,6 +146,14 @@ namespace WardensReturn
         inline constexpr float kPitModifierWarrior = 18.710f;       // x 2,138 = 40,002
         inline constexpr float kPitModifierPaladin = 23.392f;       // x 1,710 = 40,000
         inline constexpr float kPitModifierMage = 26.721f;          // x 1,497 = 40,001
+
+        // The taken Rending (S:1677, R-1 ruling #6 A): one bleed stack per landed swing of his (D7's OnMeleeHit), no
+        // clock; uncapped on heroic (the aura's byte, 255, is the only ceiling); a bind clears it. At his 3.0 s swing a
+        // 35 s gap between binds is about 11 stacks (S:1691). kNoClockMs keeps the driver's own clock for it from
+        // ever coming due (Take with no first: the kit's cadence, never; fired once at most, after 49 days).
+        inline constexpr std::uint32_t kNoClockMs = 0xFFFFFFFFu;
+        inline constexpr std::uint32_t kSwingMs = 3000;             // creature_template 8580 BaseAttackTime
+        inline constexpr std::uint32_t kRendLogEvery = 5;           // a log line at the first stack and every 5th
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -239,13 +248,15 @@ namespace WardensReturn
 
     // Atal'alarion's taken powers: KT-ST's TakenDefenderKit (his 20 s cycle, heroic values, the ward's 1%) with D8's
     // ids (the same spells the pit Defenders cast; refflat values read their heroic column on the heroic map). His
-    // own melee is the Strike: the taken Rending is the bleed alone.
+    // own melee is the Strike: the taken Rending is the bleed alone, a stack per landed swing (OnMeleeHit), never on
+    // the clock (R-1 GC M1).
     inline SunkenTempleKit::DefenderKit TakenKit()
     {
         SunkenTempleKit::DefenderKit const pit = PitKit();
         SunkenTempleKit::DefenderKit k = SunkenTempleKit::TakenDefenderKit();
         k.rending.strikeSpell = 0;
         k.rending.bleedSpell = pit.rending.bleedSpell;
+        k.rending.cadence = { Tune::kNoClockMs, 0 };
         k.frailty.castSpell = pit.frailty.castSpell;
         k.frailty.debuffSpell = pit.frailty.debuffSpell;
         k.fork.spell = pit.fork.spell;
@@ -261,15 +272,27 @@ namespace WardensReturn
         return k;
     }
 
-    // The first firing of a power he takes now: its place in his 20 s cycle (kTakenCycleOffsetMs) from `cycleNowMs`
-    // (D7's CycleMs). Shield Wall has no clock.
-    constexpr std::uint32_t TakenFirstMs(DefenderPower p, std::uint32_t cycleNowMs)
+    // A taken power that runs on his 20 s cycle. Shield Wall is passive; the Rending comes with his swings.
+    constexpr bool TakenOnClock(DefenderPower p)
     {
-        std::size_t const i = SunkenTempleKit::PowerIndex(p);
-        if (i >= kDefenderPowerCount)
-            return 0;
-        return SunkenTempleKit::MsToCycleOffset(cycleNowMs, SunkenTempleKit::kTakenCycleOffsetMs[i],
-            SunkenTempleKit::kTakenCycleMs);
+        return SunkenTempleKit::PowerIndex(p) < kDefenderPowerCount && p != DefenderPower::ShieldWall
+            && p != DefenderPower::RendingStrikes;
+    }
+
+    // The first firing of a power he takes now: its place in his 20 s cycle (kTakenCycleOffsetMs) from `cycleNowMs`
+    // (D7's CycleMs). Nullopt off the clock (TakenOnClock): Take then keeps TakenKit's cadence.
+    constexpr std::optional<std::uint32_t> TakenFirstMs(DefenderPower p, std::uint32_t cycleNowMs)
+    {
+        if (!TakenOnClock(p))
+            return std::nullopt;
+        return SunkenTempleKit::MsToCycleOffset(cycleNowMs,
+            SunkenTempleKit::kTakenCycleOffsetMs[SunkenTempleKit::PowerIndex(p)], SunkenTempleKit::kTakenCycleMs);
+    }
+
+    // The swing's stack count that earns a log line: the first and every kRendLogEvery-th.
+    constexpr bool RendLogged(std::uint32_t stacks)
+    {
+        return stacks == 1 || (stacks && stacks % Tune::kRendLogEvery == 0);
     }
 
     // The base (5-player) health he had before the hard mode raised it: max health over the held count's ladder (put
@@ -296,6 +319,8 @@ namespace WardensReturn
         std::uint32_t holdsReleased = 0;    // the bots' hold came off
         std::uint32_t clipMax = 0;          // the most members within 8 yd at a pit Defender's death
         std::uint32_t maxLivedS = 0;        // the longest a pit Defender stood
+        std::uint32_t rendSwings = 0;       // the taken Rending: swings that stacked the bleed
+        std::uint32_t rendMax = 0;          // the most bleed stacks on one victim
     };
 
     inline std::string SummaryLine(Counters const& c)
@@ -305,7 +330,8 @@ namespace WardensReturn
             + " bound=" + std::to_string(c.bound) + " missed=" + std::to_string(c.missed)
             + " fast=" + std::to_string(c.fast) + " taken=" + std::to_string(c.taken)
             + " holds_released=" + std::to_string(c.holdsReleased) + " clip_max=" + std::to_string(c.clipMax)
-            + " max_lived=" + std::to_string(c.maxLivedS) + "s";
+            + " max_lived=" + std::to_string(c.maxLivedS) + "s rend_swings=" + std::to_string(c.rendSwings)
+            + " rend_max=" + std::to_string(c.rendMax);
     }
 }
 

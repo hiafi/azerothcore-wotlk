@@ -197,6 +197,61 @@ namespace
             "Creature* HealingWard(Creature* owner, WardValues const& values);" })
             CHECK(Count(h, sig) == 1);
     }
+
+    // F-1a (R-1 queue for D7H and D8): rule 12 bounds on the held shapes, the descriptor-owner option, and D8's kept
+    // stock kits as one shared driver.
+    void TestF1aKitItems()
+    {
+        std::filesystem::path const dir = std::filesystem::path(__FILE__).parent_path().parent_path() / "src"
+            / "SunkenTemple";
+        std::string const cpp = ReadFile(dir / "SunkenTempleKit.cpp");
+        std::string const h = ReadFile(dir / "SunkenTempleKit.h");
+        // rule 12: the fork Spread and the Shield Wall judge keep the caller's floor (DefenderPowers::SetBounds)
+        CHECK(Count(cpp, "ref.Within(*bounds);") == 2);
+        CHECK(Count(cpp, "_judge = RaiseShieldWall(owner, _kit.wall, bounds);") == 1);
+        CHECK(Count(cpp, "_spread = RaiseForkSpread(owner, _kit.fork, bounds);") == 1);
+        CHECK(Count(h, "void SetBounds(BossMechanics::SpotBounds bounds)") == 1);
+        // Arm keeps the bounds (set before Arm), forgets the mirror; Take edits the mirror's descriptor too
+        std::size_t const arm = cpp.find("void DefenderPowers::Arm(");
+        std::size_t const take = cpp.find("bool DefenderPowers::Take(");
+        CHECK(arm != std::string::npos && take != std::string::npos);
+        CHECK(cpp.find("_bounds", arm) > take);
+        CHECK(cpp.find("_mirror.Clear();", arm) < take);
+        CHECK(cpp.find("Mechanic::EditDescriptor(mirror, describe);", take) != std::string::npos);
+        CHECK(Count(h, "void MirrorDescriptorTo(Creature* owner, Creature* mirror);") == 1);
+        std::size_t const stop = cpp.find("void DefenderPowers::Stop(Creature* owner, char const* why)");
+        CHECK(cpp.find("_mirror.Clear();", stop) != std::string::npos);
+
+        // the hoisted kits: every kit of D8 and the end path
+        std::string const ecpp = ReadFile(dir / "SunkenTempleKitDefenderExtras.cpp");
+        std::string const eh = ReadFile(dir / "SunkenTempleKitDefenderExtras.h");
+        CHECK(!ecpp.empty() && !eh.empty());
+        for (char const* kit : { "void DefenderExtras::Cleave(", "void DefenderExtras::Totem(",
+            "void DefenderExtras::RaiseSkeleton(", "bool DefenderExtras::ShieldSlam(",
+            "void DefenderExtras::SummonGuardians(", "void DefenderExtras::StartBolt(",
+            "void DefenderExtras::StartWave(",
+            "void DefenderExtras::Renew(", "void DefenderExtras::OnBarEnded(" })
+            CHECK(Count(ecpp, kit) == 1);
+        CHECK(Count(ecpp, ".Within(_bounds).Tag(D::TAG_CLEAVE);") == 1);      // rule 12 on the Cleave
+        CHECK(Count(ecpp, "SendAtTank(owner, ") == 2);                        // rule 19: skeletons and Guardians
+        CHECK(Count(ecpp, "D::MayRaise(it->second, alive)") == 1);            // the skeleton ceiling
+        CHECK(Count(ecpp, ".name = \"shadow-bolt\", .kickable = true") == 1);
+        CHECK(Count(ecpp, ".name = \"healing-wave\", .kickable = true") == 1);
+        std::size_t const estop = ecpp.find("void DefenderExtras::Stop(Creature* owner)");
+        CHECK(estop != std::string::npos);
+        for (char const* step : { "Mechanic::Cancel(owner, h);", "_bars.Cancel(owner);", "_bars.Reset();",
+            "_totems.clear();", "_skeletons.clear();" })
+            CHECK(ecpp.find(step, estop) != std::string::npos);
+        // the Arm order: the hooks (the latch's key lives there) before the latch is re-made
+        std::size_t const earm = ecpp.find("void DefenderExtras::Arm(");
+        CHECK(ecpp.find("_hooks = std::move(hooks);", earm) < ecpp.find("_bars = DungeonKit::BarLatch(", earm));
+
+        // R-1 GA-M4: the shared kit's LingerSpec carries optional bounds (unset: no change for other dungeons)
+        std::string const kitH = ReadFile(dir.parent_path() / "Kit" / "DungeonKit.h");
+        std::string const kitCpp = ReadFile(dir.parent_path() / "Kit" / "DungeonKit.cpp");
+        CHECK(Count(kitH, "std::optional<BossMechanics::SpotBounds> bounds;") == 1);
+        CHECK(Count(kitCpp, "if (linger.bounds)\n            ref.Within(*linger.bounds);") == 1);
+    }
 }
 
 int main()
@@ -206,5 +261,6 @@ int main()
     TestRules();
     TestClock();
     TestEngineSource();
+    TestF1aKitItems();
     return Report("sunk_kit_test");
 }

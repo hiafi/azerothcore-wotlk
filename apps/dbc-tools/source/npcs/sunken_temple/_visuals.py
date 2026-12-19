@@ -34,8 +34,14 @@ SV 7273, Waking Nightmare SV 336 and Sleep SV 87 as the stock rows, the stock Ps
 stock Cave In SV 8455, Eranikus the Chained CDI 7804 (a Rabbit x0.01) and the Dreamwalker donor Wanderer CDI 181.
 
 CHECKED AND LEFT OUT: the Eternal Slumber shell borrows BFD's 94118; Holy Strike and Devoured have no source (a buff
-icon); Restless is a buff icon only; Shield Wall is a BM cone marker on his front half; the Morphaz dream aura 219440 is
-a spell, never copied (it carries FLY).
+icon); Restless is a buff icon only; the Morphaz dream aura 219440 is a spell, never copied (it carries FLY). The Shield
+Wall's front half is a BM cone marker (the kit's); AT_SHIELD_WALL is only its raising flash.
+
+F-1e additions (stock rows only, no new SpellVisual minted): the eight Defender spells that had no look (AT_FRAILTY_BAR
+to AT_FIREBOLT) and D6H's brood constants (SH_HM_*). Each pick is a stock row read from the working-copy SpellVisual and
+SpellVisualKit tables, named for the stock spell that uses it. Bar looks are hands-only rows (no missile, no impact), so
+a kickable bar shows the caster's hands and the landed spell carries the missile or the impact. Stock missile rows
+(SV 64, 67) fly only when the spell has a Speed: see F1E-VISUALS-READY.
 
 SCALES (read before wiring a display): `Unit::SetDisplayId(id, scale)` sets the OBJECT scale and the client multiplies
 it by the display row's own CreatureModelScale. `creature_model_info` radius and reach are the values AT OBJECT SCALE 1
@@ -104,12 +110,13 @@ SHIPPED_GREEN_TINT = 90812              # Jade green tint
 SHIPPED_GRAY_TINT = 90956               # gray tint State
 SHIPPED_RED_TINT = 94140                # red tint
 SHIPPED_CHAINS = 90954                  # Stockade chains (the Bound alternate)
+SHIPPED_SHELL_SMALL = 94050             # Wailing Caverns ShellShield_State_Base x0.6 (sized for a 4.4 yd turtle)
 SHIPPED_SPELL_VISUALS = (
     SHIPPED_GOO_12_AREA, SHIPPED_GOO_12_STATE, SHIPPED_GOO_8_AREA, SHIPPED_GOO_8_STATE, *SHIPPED_MIST,
     SHIPPED_FLAME_STATE, SHIPPED_FLAME_STATE_ALT, SHIPPED_FIRE_NOVA_RING, SHIPPED_BOULDER, SHIPPED_BOULDER_ALT,
     SHIPPED_CAVE_IN, SHIPPED_BREATH_ALT, SHIPPED_SHELL, SHIPPED_RED_STATE, SHIPPED_HOLY_ZONE, *SHIPPED_HOLY_ZONE_ALT,
     SHIPPED_GOLD_TINT, SHIPPED_PURPLE_TINT, SHIPPED_MAGENTA_TINT, SHIPPED_GREEN_TINT, SHIPPED_GRAY_TINT,
-    SHIPPED_RED_TINT, SHIPPED_CHAINS,
+    SHIPPED_RED_TINT, SHIPPED_CHAINS, SHIPPED_SHELL_SMALL,
 )
 SHIPPED_CREATURE_DISPLAYS = (90980,)    # Dire Maul's blood pool (10.08 x 9.94 yd flat)
 SHIPPED_GAMEOBJECT_DISPLAYS = ()
@@ -226,6 +233,14 @@ SH_HM_BODY_CDI = 2717                       # DragonSkin1Green alpha 255, the ha
 SH_HM_BODY_SCALE = 0.8                      # a float, not an id
 SH_FONT_GODI = 524                          # the Essence Font
 SH_ALTAR_GODI = 2615                        # the Altar
+# D6H Wake the Dreamer (shade_hard_mode.py): the brood's three stock displays and its three spell looks.
+SH_HM_WYRMKIN_CDI = 7863                    # Nightmare Wyrmkin 5280's display (model info 1.5 / 1.5)
+SH_HM_WANDERER_CDI = 181                    # Nightmare Wanderer 5283's display (not for the Dreamwalker)
+SH_HM_SCALEBANE_CDI = 7903                  # Nightmare Scalebane 5277's display (model info 2.25 / 2.625)
+SH_HM_LULL = 7982                           # the Lull bar: magic hands only (Polymorph Cast Visual); never SV 87
+SH_HM_DRINK = 830                           # Drink the Dream: anim 61 and Food_HealEffect_Base, no prop (Deviate Fish)
+SH_HM_DRINK_ALT = 101                       # Drink 430's own row: a tankard in the hand (a dragonspawn may show none)
+SH_HM_CLEAVE = 219                          # Cleave's swing (Cleave_Cast_Base on anim 57) and chest impact
 
 # ===== AT Atal'alarion (CDI 7873 TrollDire x2: anims 0, 1, 4, 5, 9, 10, 16 only) and the six Defenders =====
 
@@ -247,6 +262,18 @@ AT_WARD_CDI = 2030                          # the Greater Healing Ward's creatur
 AT_SKELETON_TOTEM_CDI = 2420                # Atal'ai Totem 8510
 AT_SKELETON_CDI = 7555                      # Atal'ai Skeleton 8324 (model info 1 / 1.5)
 AT_GUARDIAN_CDI = (1132, 4162, 4449)        # Hukku's Guardians and the stock kits
+# The eight Defender spells that had no look (D8 224312, 224318, 224322-224326, 224328-224330). Stock rows only.
+AT_FRAILTY_BAR = 4082                       # Zul'Lor's Frailty bar: shadow hands only (Crypt Scarabs' row; no impact)
+AT_SHIELD_WALL = 345                        # Loro's Shield Wall: Shield Wall 871's flash, once at the pull
+AT_SHIELD_WALL_ALT = SHIPPED_SHELL_SMALL    # a whole-body dome (not front only): an alt if the flash reads too little
+AT_SHADOW_BOLT_BAR = 4082                   # Hukku's Shadow Bolt bar: the same shadow hands
+AT_SHADOW_BOLT = 64                         # the landed bolt: Shadow Bolt 686's hands, missile and chest impact
+AT_HEALING_WAVE_BAR = 5781                  # Mijan's Healing Wave bar: nature hands only (Summon Treant Allies' row)
+AT_HEALING_WAVE = 2499                      # the landed heal: Restoration_Impact_Base only (Unsurpassed Vigor's row)
+AT_RENEW = 280                              # Mijan's Renew: Renew 139's hands, chest burst and the Renew_Base State
+AT_LASH = 792                               # the Succubus's Lash of Pain 7814: lash cast base, demon chest impact
+AT_SEDUCTION = 2576                         # Seduction 6358: shadow hands, the State_Head hearts on the target
+AT_FIREBOLT = 67                            # the Imp's Firebolt 3110: fire hands, missile, Molten Blast chest impact
 AT_MARKERS = SV_MARKERS                     # six power markers (feathers; the weakest look, the playtest judges)
 AT_STATUE_GLOW_GO = (148937, 148883)        # stock Atal'ai Light BIG / SMALL (GO entries)
 AT_STATUE_GODI = 212                        # SerpentStatue02 (anim 0 only, no lit state)

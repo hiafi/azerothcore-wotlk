@@ -15,21 +15,22 @@
  *   OnSummonDied  a pit Defender's death is the chain: DropChain into his seal (Bound in it, missed outside, the
  *               statue spent), then the boss takes his power (Take at its place in D7's 20 s cycle) and its feather,
  *               the emote, "Break them faster!" inside 15 s or "Six jailers, six chains, all spent." at the sixth.
+ *   OnMeleeHit  once Gasher's power is taken, each landed swing of his stacks the bleed on its victim (R-1 GC M1).
  *   OnChain     a bind clears the taken bleed (ClearBleed).
  *   OnEnd       the pit Defender stopped, the taken powers stopped (rule 6), the feathers off, his health back on a
  *               wipe, the summary (rule 156).
  *
  * The pit Defender (npc_sunk_pit_defender_rework): D8's statue Defender at his heroic values in the pit, rooted on his
  * seal (the group brings the boss to him): KT-ST's signature through Defenders::KitFor(true) (DefenderPowers, never
- * forked) and his kept stock kit on D8's spells, adds (D8's add AI) and Tune at the heroic column. 40,000 health (flex
- * scaled). His end paths stop everything he started; an evade while the fight lives puts him back in combat.
+ * forked) and his kept stock kit (the kit's DefenderExtras) on D8's spells, adds (D8's add AI) and Tune at the
+ * heroic column. 40,000 health (flex scaled). His end paths stop everything he started; an evade while the fight
+ * lives puts him back in combat.
  *
  * Every firing logs "sunken-temple-build atal <mechanic> ..." through D7's Log (mechanics "hm-...") or
  * "sunken-temple-build atalhm <mechanic> ..." from the pit Defender. `.dbtest sunk atalhm info|state|land`.
  *
- * Mirrored stock code (AGENTS.md credit rule): none. The pit Defenders' kept kits are D8's
- * (defenders_sunken_temple.cpp) re-expressed on a rooted pit body; the hoist into one shared driver is a request in
- * the D7H report.
+ * Mirrored stock code (AGENTS.md credit rule): none. The pit Defenders' kept kits are D8's, run by the kit's shared
+ * DefenderExtras driver (SunkenTempleKitDefenderExtras.h, F-1a's hoist) at the heroic column.
  */
 
 #include "AtalalarionFight.h"
@@ -46,11 +47,11 @@
 #include "MotionMaster.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
-#include "Random.h"
 #include "ScriptedCreature.h"
 #include "SpellInfo.h"
 #include "StringFormat.h"
 #include "SunkenTempleKit.h"
+#include "SunkenTempleKitDefenderExtras.h"
 #include "SunkenTempleRework.h"
 #include "SunkenTempleShared.h"
 #include "SunkenTempleTestCommand.h"
@@ -59,9 +60,9 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -71,25 +72,12 @@ using namespace SunkenTempleRework;
 using namespace WardensReturn;
 using AtalalarionRework::AtalalarionFight;
 using AtalalarionRework::ChainResult;
-using BossMechanics::MechanicHandle;
-using BossMechanics::MechanicRef;
 using SunkenTempleKit::DefenderPower;
 
 class WardensReturnPackageImpl;
 
 namespace
 {
-    Milliseconds Ms(uint64 ms)
-    {
-        return Milliseconds(ms);
-    }
-
-    // D8's bars on the pit Defender (the driver owns Frailty's and the Volley's). Kickable: the kick is the reward.
-    constexpr DungeonKit::BarSpec kBoltBar{ .spell = Defenders::SPELL_BOLT_BAR, .tag = Defenders::TAG_BAR_BOLT,
-        .name = "shadow-bolt", .kickable = true };
-    constexpr DungeonKit::BarSpec kWaveBar{ .spell = Defenders::SPELL_WAVE_BAR, .tag = Defenders::TAG_BAR_WAVE,
-        .name = "healing-wave", .kickable = true };
-
     char const* PitName(uint32 entry)
     {
         std::optional<DefenderPower> const p = PowerOfPit(entry);
@@ -101,30 +89,6 @@ namespace
     {
         AtalalarionFight* fight = map ? AtalalarionRework::FindAtalalarionFight(map) : nullptr;
         return fight && fight->HardMode() && fight->Heroic() && fight->Boss() ? fight : nullptr;
-    }
-
-    // D8's kept stock kit's bot entries (Shadow Bolt and Healing Wave kicks, the totem, skeletons and Guardians to
-    // kill), for `casterEntry` (the pit Defender's entry). The kit's own entries are DescribePower's.
-    void DescribePitExtras(BossMechanics::Descriptor& d, uint32 casterEntry, uint8 extras)
-    {
-        namespace D = Defenders;
-        if (extras & D::EXTRA_BOLT)
-            d.interrupts.push_back(BossMechanics::InterruptEntry(casterEntry, D::SPELL_BOLT_BAR, D::Tune::kKickBolt,
-                Ms(D::Tune::kBoltEveryMs)));
-        if (extras & D::EXTRA_WAVE)
-            d.interrupts.push_back(BossMechanics::InterruptEntry(casterEntry, D::SPELL_WAVE_BAR, D::Tune::kKickWave,
-                Ms(D::Tune::kWaveEveryMs)));
-        if (extras & D::EXTRA_TOTEM)
-        {
-            d.targets.push_back(BossMechanics::TargetEntry(D::NPC_SKELETON_TOTEM, D::Tune::kTargetTotem,
-                BossMechanics::Who::Dps));
-            d.targets.push_back(BossMechanics::TargetEntry(D::NPC_SKELETON, D::Tune::kTargetSkeleton,
-                BossMechanics::Who::Dps));
-        }
-        if (extras & D::EXTRA_GUARDIANS)
-            for (uint32 guardian : D::kGuardianEntries)
-                d.targets.push_back(BossMechanics::TargetEntry(guardian, D::Tune::kTargetGuardian,
-                    BossMechanics::Who::Dps));
     }
 
     std::mutex& PackagesLock()
@@ -194,14 +158,8 @@ struct npc_sunk_pit_defender_rework : public ScriptedAI
         Summary(why);
         _phase = Phase::Done;
         _powers.Stop(me, why);
-        for (MechanicHandle const& h : _handles)
-            Mechanic::Cancel(me, h);
-        _handles.clear();
-        if (me->IsAlive())
-            _bars.Cancel(me);
-        _bars.Reset();
+        _extras.Stop(me);                   // the Cleave cones, the kept bars, the totems (the adds go next)
         _adds.DespawnAll();
-        _totems.clear();
         Mechanic::EndEncounter(me);
         if (me->IsAlive())
         {
@@ -213,8 +171,8 @@ struct npc_sunk_pit_defender_rework : public ScriptedAI
     std::string TestState() const
     {
         return Acore::StringFormat("{} statue={} phase={} t={}s hp={:.0f}% totems={} | {} | {}",
-            PitName(me->GetEntry()), _statue, uint32(_phase), _fightMs / 1000, me->GetHealthPct(), _totems.size(),
-            _powers.Summary(), Defenders::SummaryLine(_c));
+            PitName(me->GetEntry()), _statue, uint32(_phase), _fightMs / 1000, me->GetHealthPct(),
+            _extras.Totems(), _powers.Summary(), Defenders::SummaryLine(_extras.Counters()));
     }
 
     // ---- engine hooks -----------------------------------------------------------------------------------------------
@@ -272,11 +230,7 @@ struct npc_sunk_pit_defender_rework : public ScriptedAI
 
     void SummonedCreatureDies(Creature* summon, Unit* /*killer*/) override
     {
-        if (!summon)
-            return;
-        ++_c.addsKilled;
-        _totems.erase(summon->GetGUID());
-        Log("hm-add-died", Acore::StringFormat("entry={} killed={}", summon->GetEntry(), _c.addsKilled));
+        _extras.OnAddDied(summon);      // counted, a totem or skeleton forgotten, "hm-add-died" logged
     }
 
     void DamageTaken(Unit* attacker, uint32& damage, DamageEffectType /*type*/, SpellSchoolMask /*school*/) override
@@ -289,16 +243,14 @@ struct npc_sunk_pit_defender_rework : public ScriptedAI
     {
         ScriptedAI::OnSpellCast(spell);
         _powers.OnSpellCast(me, spell);
-        if (auto r = _bars.OnSpellCast(me, spell))
-            OnBarEnded(*r);
+        _extras.OnSpellCast(me, spell);
     }
 
     void OnSpellFailed(SpellInfo const* spell) override
     {
         ScriptedAI::OnSpellFailed(spell);
         _powers.OnSpellFailed(me, spell);
-        if (auto r = _bars.OnSpellFailed(me, spell))
-            OnBarEnded(*r);
+        _extras.OnSpellFailed(me, spell);
     }
 
     void UpdateAI(uint32 diff) override
@@ -319,17 +271,16 @@ struct npc_sunk_pit_defender_rework : public ScriptedAI
             me->DespawnOrUnsummon();
             return;
         }
-        if (auto r = _bars.Check(me))       // rule 86: every tick, before any gate
-            OnBarEnded(*r);
+        _extras.CheckBars(me);              // rule 86: every tick, before any gate
         if (!UpdateVictim())
             return;
         _fightMs += diff;
         _powers.Update(me, diff);           // the driver's bar check, wards and clocks
-        UpdateTotems(diff);
-        if (_powers.Busy(me) || _bars.Busy(me))
+        _extras.Update(me, diff);           // the kept kit's clock, bar check and totems
+        if (_powers.Busy(me) || _extras.Busy(me))
             return;
-        UpdateExtras();
-        if (!_powers.Busy(me) && !_bars.Busy(me))
+        _extras.Act(me);
+        if (!_powers.Busy(me) && !_extras.Busy(me))
             DoMeleeAttackIfReady();
     }
 
@@ -356,25 +307,18 @@ private:
         DungeonKit::Flex::SetHealth(me, Tune::kPitDefenderHealth, true);
         _phase = Phase::Fighting;
         _fightMs = 0;
-        _c = {};
         _fighting = true;
 
-        // The signature (KT-ST's driver at D8's heroic values; it appends its own bot entries), then the kept kit.
+        // The signature (KT-ST's driver at D8's heroic values, its shapes inside the pit: rule 12; it appends its own
+        // bot entries), then the kept kit (the kit's shared DefenderExtras at the heroic column; Renew on himself only:
+        // in the pit his only ally is the boss, who is never renewed) and its entries.
+        _powers.SetBounds(_bounds);
         _powers.Arm(me, PitKit(), SunkenTempleKit::PowerBit(_power), PitName(me->GetEntry()));
-        uint32 const entry = me->GetEntry();
-        uint8 const extras = _extras;
-        if (extras)
-            Mechanic::EditDescriptor(me, [entry, extras](BossMechanics::Descriptor& d)
-            {
-                DescribePitExtras(d, entry, extras);
-            });
-        _cleaveAt = Defenders::Tune::kCleaveFirstMs;
-        _totemAt = Defenders::Tune::kTotemFirstMs;
-        _slamAt = Defenders::Tune::kSlamEveryMs;
-        _guardiansAt = Defenders::Tune::kGuardiansAtMs;
-        _boltAt = Defenders::Tune::kBoltFirstMs;
-        _waveAt = 0;
-        _renewAt = Defenders::Tune::kRenewFirstMs;
+        SunkenTempleKit::DefenderExtrasHooks hooks;
+        hooks.log = [this](std::string const& what, std::string const& detail) { Log(("hm-" + what).c_str(), detail); };
+        hooks.barKey = kKey;
+        _extras.Arm(me, _extraBits, true, _bounds, std::move(hooks));
+        _extras.Describe(me);
 
         me->SetInCombatWithZone();
         if (AtalalarionFight* fight = LiveHardMode(me->GetMap()))
@@ -385,261 +329,7 @@ private:
             }
         Log("hm-defender-landed", Acore::StringFormat("statue={} forced={} off={:.1f} health={} powers={} extras={} "
             "tag={}", _statue, forced ? 1 : 0, off, me->GetMaxHealth(), uint32(SunkenTempleKit::PowerBit(_power)),
-            uint32(_extras), uint32(TAG_LANDING)));
-    }
-
-    // ---- the kept stock kit (D8's, at the heroic column) ------------------------------------------------------------
-
-    void UpdateExtras()
-    {
-        namespace D = Defenders;
-        if ((_extras & D::EXTRA_GUARDIANS) && _guardiansAt && _fightMs >= _guardiansAt)
-        {
-            _guardiansAt = 0;       // once
-            SummonGuardians();
-            return;
-        }
-        if ((_extras & D::EXTRA_CLEAVE) && _fightMs >= _cleaveAt)
-        {
-            Cleave();
-            return;
-        }
-        if ((_extras & D::EXTRA_TOTEM) && _fightMs >= _totemAt)
-        {
-            Totem();
-            return;
-        }
-        if ((_extras & D::EXTRA_SLAM) && _fightMs >= _slamAt && ShieldSlam())
-            return;
-        if ((_extras & D::EXTRA_WAVE) && D::WaveDue(me->GetHealthPct(), _fightMs, _waveAt))
-        {
-            StartWave();
-            return;
-        }
-        if ((_extras & D::EXTRA_RENEW) && _fightMs >= _renewAt)
-        {
-            Renew();
-            return;
-        }
-        if ((_extras & D::EXTRA_BOLT) && _fightMs >= _boltAt)
-            StartBolt();
-    }
-
-    // Zul'Lor: a cone on his tank (the tank row on the tank; a non-tank in front takes the Weakened hit).
-    void Cleave()
-    {
-        namespace D = Defenders;
-        _cleaveAt = _fightMs + D::Tune::kCleaveEveryMs;
-        float const pct = D::Tune::kCleavePct(true);
-        float const tankPct = D::Tune::kCleaveTankPct(true);
-        MechanicRef cone = Mechanic::Cone(me, me, D::Tune::kCleaveArcDeg, D::Tune::kCleaveLengthYd,
-            Ms(D::Tune::kCleaveWarnMs), BossMechanics::TankExempt::Yes);
-        if (!cone.IsValid())
-        {
-            _cleaveAt = _fightMs + D::Tune::kRetryMs;
-            return;
-        }
-        cone.Damage(pct).TankDamage(tankPct).School(SPELL_SCHOOL_NORMAL).Spell(D::SPELL_CLEAVE).Weakened()
-            .Within(_bounds).Tag(D::TAG_CLEAVE);
-        _handles.push_back(cone.Handle());
-        ++_c.cleaves;
-        Log("hm-cleave", Acore::StringFormat("n={} pct={:.0f} tank={:.0f} tag={}", _c.cleaves, pct, tankPct,
-            uint32(D::TAG_CLEAVE)));
-    }
-
-    // Zolo: a totem beside him (passive, rooted) that raises a skeleton every 5 s for 60 s.
-    void Totem()
-    {
-        namespace D = Defenders;
-        _totemAt = _fightMs + D::Tune::kTotemEveryMs;
-        Position const at = me->GetNearPosition(D::Tune::kTotemSpawnYd, float(rand_norm()) * DungeonKit::kTwoPi);
-        Creature* totem = SummonAdd(D::NPC_SKELETON_TOTEM, at, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, D::Tune::kTotemLifeMs,
-            D::Tune::kTotemHealth(true));
-        if (!totem)
-        {
-            _totemAt = _fightMs + D::Tune::kRetryMs;
-            return;
-        }
-        totem->SetReactState(REACT_PASSIVE);
-        totem->SetControlled(true, UNIT_STATE_ROOT);
-        _totems[totem->GetGUID()] = 0;
-        ++_c.totems;
-        Log("hm-skeleton-totem", Acore::StringFormat("n={} tag={}", _c.totems, uint32(D::TAG_TOTEM)));
-    }
-
-    void UpdateTotems(uint32 diff)
-    {
-        for (auto it = _totems.begin(); it != _totems.end();)
-        {
-            Creature* totem = ObjectAccessor::GetCreature(*me, it->first);
-            if (!totem || !totem->IsAlive())
-            {
-                it = _totems.erase(it);
-                continue;
-            }
-            it->second += diff;
-            if (it->second >= Defenders::Tune::kRaiseEveryMs)
-            {
-                if (Defenders::MayRaise(it->second, CountAlive(Defenders::NPC_SKELETON)))
-                    RaiseSkeleton(totem);
-                else
-                    ++_c.skeletonCeiling;
-                it->second = 0;
-            }
-            ++it;
-        }
-    }
-
-    void RaiseSkeleton(Creature* totem)
-    {
-        Position const at = totem->GetNearPosition(2.f, float(rand_norm()) * DungeonKit::kTwoPi);
-        Creature* skeleton = SummonAdd(Defenders::NPC_SKELETON, at, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN,
-            Defenders::Tune::kSkeletonLifeMs, Defenders::Tune::kSkeletonHealth(true));
-        if (!skeleton)
-            return;
-        SendAtTank(skeleton);
-        ++_c.skeletons;
-    }
-
-    // Loro: Shield Slam on his tank while the tank casts, at most every 8 s.
-    bool ShieldSlam()
-    {
-        Unit* victim = me->GetVictim();
-        if (!victim || !victim->IsNonMeleeSpellCast(false))
-            return false;
-        _slamAt = _fightMs + Defenders::Tune::kSlamEveryMs;
-        me->CastSpell(victim, Defenders::SPELL_SHIELD_SLAM, true);
-        ++_c.slams;
-        Log("hm-shield-slam", Acore::StringFormat("n={} target={} tag={}", _c.slams, victim->GetName(),
-            uint32(Defenders::TAG_LIVE)));
-        return true;
-    }
-
-    // Hukku: the three Guardians 3 s after he lands, once, sent at his tank (rule 19).
-    void SummonGuardians()
-    {
-        uint32 n = 0;
-        for (std::size_t i = 0; i < Defenders::kGuardianEntries.size(); ++i)
-        {
-            float const angle = DungeonKit::kTwoPi * float(i) / float(Defenders::kGuardianEntries.size());
-            Position const at = me->GetNearPosition(Defenders::Tune::kGuardianSpawnYd, angle);
-            Creature* guardian = SummonAdd(Defenders::kGuardianEntries[i], at, TEMPSUMMON_CORPSE_TIMED_DESPAWN, 5000,
-                Defenders::Tune::kGuardianHealth(true));
-            if (!guardian)
-                continue;
-            SendAtTank(guardian);
-            ++n;
-        }
-        _c.guardians += n;
-        Log("hm-guardians", Acore::StringFormat("n={} tag={}", n, uint32(Defenders::TAG_GUARDIANS)));
-    }
-
-    // Hukku: Shadow Bolt at his tank, a kickable 3 s bar.
-    void StartBolt()
-    {
-        Unit* victim = me->GetVictim();
-        if (!victim)
-        {
-            _boltAt = _fightMs + Defenders::Tune::kRetryMs;
-            return;
-        }
-        if (_bars.Start(me, victim, kBoltBar) == DungeonKit::BarStart::Started)
-            _boltAt = _fightMs + Defenders::Tune::kBoltEveryMs;
-        else
-            _boltAt = _fightMs + DungeonKit::BarLatch::RetryMs(kBoltBar);
-    }
-
-    // Mijan: Healing Wave below half health, a kickable 3 s bar on himself.
-    void StartWave()
-    {
-        if (_bars.Start(me, nullptr, kWaveBar) == DungeonKit::BarStart::Started)
-            _waveAt = _fightMs + Defenders::Tune::kWaveEveryMs;
-        else
-            _waveAt = _fightMs + DungeonKit::BarLatch::RetryMs(kWaveBar);
-    }
-
-    // Mijan: Renew on himself below 90% (in the pit his only ally is the boss, who is never renewed).
-    void Renew()
-    {
-        _renewAt = _fightMs + Defenders::Tune::kRenewEveryMs;
-        if (me->GetHealthPct() >= Defenders::Tune::kRenewBelowPct)
-        {
-            _renewAt = _fightMs + Defenders::Tune::kRetryMs * 4;   // not hurt yet: look again in 2 s
-            return;
-        }
-        int32 const tick = int32(Defenders::PctOf(me->GetMaxHealth(), Defenders::Tune::kRenewTickPct(true)));
-        me->CastCustomSpell(Defenders::SPELL_RENEW, SPELLVALUE_BASE_POINT0, tick, me, TRIGGERED_FULL_MASK);
-        ++_c.renews;
-        Log("hm-renew", Acore::StringFormat("n={} tick={} tag={}", _c.renews, tick, uint32(Defenders::TAG_LIVE)));
-    }
-
-    void OnBarEnded(DungeonKit::BarResult const& r)
-    {
-        switch (r.tag)
-        {
-            case Defenders::TAG_BAR_BOLT:
-                if (r.Landed())
-                {
-                    Unit* target = ObjectAccessor::GetUnit(*me, ObjectGuid(r.target));
-                    if (target && target->IsAlive())
-                    {
-                        me->CastSpell(target, Defenders::SPELL_BOLT, true);
-                        ++_c.bolts;
-                    }
-                }
-                else if (r.CountsAsKick())
-                    ++_c.boltKicks;
-                else if (r.retryMs)
-                    _boltAt = _fightMs + r.retryMs;
-                break;
-            case Defenders::TAG_BAR_WAVE:
-                if (r.Landed())
-                {
-                    int32 const heal = int32(Defenders::PctOf(me->GetMaxHealth(),
-                        Defenders::Tune::kWaveHealPct(true)));
-                    me->CastCustomSpell(Defenders::SPELL_WAVE, SPELLVALUE_BASE_POINT0, heal, me, TRIGGERED_FULL_MASK);
-                    ++_c.waves;
-                    Log("hm-healing-wave", Acore::StringFormat("n={} heal={} tag={}", _c.waves, heal,
-                        uint32(Defenders::TAG_LIVE)));
-                }
-                else if (r.CountsAsKick())
-                    ++_c.waveKicks;
-                else if (r.retryMs)
-                    _waveAt = _fightMs + r.retryMs;
-                break;
-            default:
-                break;
-        }
-    }
-
-    Creature* SummonAdd(uint32 entry, Position const& at, TempSummonType type, uint32 lifeMs, uint32 health)
-    {
-        Creature* add = me->SummonCreature(entry, at, type, lifeMs);
-        if (!add)
-            return nullptr;
-        if (health)
-        {
-            add->SetMaxHealth(health);
-            add->SetHealth(health);
-        }
-        return add;
-    }
-
-    // Rule 19: an add picks the tank first.
-    void SendAtTank(Creature* add)
-    {
-        Unit* tank = me->GetVictim();
-        if (add && tank && add->IsAIEnabled)
-            add->AI()->AttackStart(tank);
-    }
-
-    uint32 CountAlive(uint32 entry) const
-    {
-        uint32 n = 0;
-        for (ObjectGuid const& guid : _adds)
-            if (Creature* c = ObjectAccessor::GetCreature(*me, guid); c && c->IsAlive() && c->GetEntry() == entry)
-                ++n;
-        return n;
+            uint32(_extraBits), uint32(TAG_LANDING)));
     }
 
     // Rule 156: one line a pit Defender (death or the fight's end), beside the driver's powers-summary.
@@ -650,30 +340,20 @@ private:
         _fighting = false;
         LogSummary(me, kKey, Acore::StringFormat("who={} statue={} end={} t={}s forced={} {} {}",
             PitName(me->GetEntry()), _statue, why, _fightMs / 1000, _landForced ? 1 : 0, _powers.Summary(),
-            Defenders::SummaryLine(_c)));
+            Defenders::SummaryLine(_extras.Counters())));
     }
 
     DefenderPower const _power = PowerOfPit(me->GetEntry()).value_or(DefenderPower::RendingStrikes);
     uint32 const _statue = StatueOfPit(me->GetEntry());
-    uint8 const _extras = Defenders::ExtrasOf(StatueEntryOfPit(me->GetEntry()));
+    uint8 const _extraBits = Defenders::ExtrasOf(StatueEntryOfPit(me->GetEntry()));
     SummonList _adds;
     BossMechanics::SpotBounds const _bounds;                // FloorBounds(kSlot): the pit (rule 12)
-    SunkenTempleKit::DefenderPowers _powers;                // KT-ST's driver
-    DungeonKit::BarLatch _bars{ kLogDungeon, kKey };        // Shadow Bolt and Healing Wave
-    std::map<ObjectGuid, uint32> _totems;                   // totem -> ms since its last raise
-    std::vector<MechanicHandle> _handles;                   // the Cleave cones
-    Defenders::Counters _c;
+    SunkenTempleKit::DefenderPowers _powers;                // KT-ST's driver: the signature
+    SunkenTempleKit::DefenderExtras _extras;                // the kit's driver: D8's kept stock kit and the counters
     Position _seal;
     Phase _phase = Phase::Waiting;
     uint32 _jumpMs = 0;
-    uint64 _fightMs = 0;                    // ms since he landed: every timer of his kit
-    uint64 _cleaveAt = 0;
-    uint64 _totemAt = 0;
-    uint64 _slamAt = 0;
-    uint64 _guardiansAt = 0;
-    uint64 _boltAt = 0;
-    uint64 _waveAt = 0;
-    uint64 _renewAt = 0;
+    uint64 _fightMs = 0;                    // ms since he landed
     bool _landForced = false;
     bool _fighting = false;
 };
@@ -733,6 +413,7 @@ public:
         _players = DungeonKit::Flex::Count(boss);
         _baseHealth = BaseBeforeHardMode(boss->GetMaxHealth(), _players);
         DungeonKit::Flex::SetHealth(boss, Tune::kHealth, true);
+        _taken.SetBounds(FloorBounds(kSlot));      // rule 12: the taken Spread and front judge stay in the pit
         _taken.Arm(boss, TakenKit(), 0, "atalalarion");
         AtalalarionFight* f = &fight;       // the boss's AI: valid until OnEnd, where the driver stops
         _taken.SetPctScale([f](float pct) { return f->ScaleHit(pct); });
@@ -787,7 +468,7 @@ public:
             uint32 const entry = PitEntry(power);
             DescribePit(d, entry, StatueAt(i));
             SunkenTempleKit::DescribePower(d, power, kit, entry);
-            DescribePitExtras(d, entry, Defenders::ExtrasOf(StatueEntryOfPit(entry)));
+            SunkenTempleKit::DefenderExtras::Describe(d, entry, Defenders::ExtrasOf(StatueEntryOfPit(entry)));
         }
     }
 
@@ -854,10 +535,9 @@ public:
         _c.clipMax = std::max(_c.clipMax, clip);
         _c.maxLivedS = std::max(_c.maxLivedS, uint32(lived / 1000));
 
-        // He takes the power at its place in his 20 s cycle (Shield Wall has no clock), and its feather.
-        std::optional<uint32> first;
-        if (*power != DefenderPower::ShieldWall)
-            first = TakenFirstMs(*power, fight.CycleMs());
+        // He takes the power at its place in his 20 s cycle (Shield Wall and the Rending have no clock), and its
+        // feather.
+        std::optional<uint32> const first = TakenFirstMs(*power, fight.CycleMs());
         bool const took = boss && _taken.Take(boss, *power, first);
         if (took)
         {
@@ -896,6 +576,23 @@ public:
     bool Busy(AtalalarionFight& fight) override
     {
         return !_inert && _taken.Busy(fight.Boss());
+    }
+
+    // The taken Rending (S:1677, R-1 GC M1, ruling #6 A): every landed swing of his stacks the bleed on its victim
+    // (the kit's RendingStrike with no Strike spell; uncapped on heroic, the aura's 255 at most); a bind clears it
+    // (OnChain). A log line at the first stack and every fifth (RB-121).
+    void OnMeleeHit(AtalalarionFight& fight, Unit* victim) override
+    {
+        if (_inert || !victim || !_taken.Holds(DefenderPower::RendingStrikes))
+            return;
+        uint32 const stacks = SunkenTempleKit::RendingStrike(fight.Boss(), _taken.Kit().rending, victim);
+        if (!stacks)
+            return;
+        ++_c.rendSwings;
+        _c.rendMax = std::max(_c.rendMax, stacks);
+        if (RendLogged(stacks))
+            fight.Log("hm-rend", Acore::StringFormat("victim={} stacks={} swings={} max={} tag={}", victim->GetName(),
+                stacks, _c.rendSwings, _c.rendMax, uint32(Defenders::TAG_REND)));
     }
 
     // ---- `.dbtest sunk atalhm` -------------------------------------------------------------------------------------
@@ -1018,17 +715,14 @@ private:
         fight.Say(YELL_HM_LANDS, pit);
 
         // His own encounter (the driver's and the Cleave's shapes make one; the bots read the nearest): it says what
-        // the boss's data says of him, and the powers the boss has taken so far (KT-ST request: one descriptor owner).
+        // the boss's data says of him (his target and hold entries, this package's), and the powers the boss has taken
+        // so far and takes while he stands (the kit's descriptor mirror, F-1a: one descriptor owner).
         uint32 const entry = pit->GetEntry();
-        SunkenTempleKit::DefenderKit const taken = _taken.Kit();
-        uint8 const held = _taken.Held();
-        Mechanic::EditDescriptor(pit, [this, entry, statue, taken, held](BossMechanics::Descriptor& d)
+        Mechanic::EditDescriptor(pit, [this, entry, statue](BossMechanics::Descriptor& d)
         {
             DescribePit(d, entry, statue);
-            for (std::size_t i = 0; i < kDefenderPowerCount; ++i)
-                if (held & (1u << i))
-                    SunkenTempleKit::DescribePower(d, static_cast<DefenderPower>(i), taken, kEntry);
         });
+        _taken.MirrorDescriptorTo(fight.Boss(), pit);
         fight.Log("hm-landed", Acore::StringFormat("who={} statue={} seal-lit={} since-bind={}s fury={:.0f}% "
             "health={} seal-tag={} tag={}", PitName(entry), statue, lit ? 1 : 0, fight.MsSinceBind() / 1000,
             fight.FuryPct(), pit->GetMaxHealth(), uint32(TAG_SEAL), uint32(TAG_LANDING)));

@@ -241,6 +241,12 @@ namespace SunkenTempleRework
         // Stock units the skeleton touches
         NPC_ATALAI_DEATHWALKER      = 5271,     // IMMUNE_TO_PC cleared at create (FS flag 11)
         NPC_ATALAI_HIGH_PRIEST      = 5273,     // IMMUNE_TO_PC cleared at create (FS flag 11)
+        NPC_ATALAI_PRIEST           = 5269,     // spawn 39745 (P030): IMMUNE_TO_PC cleared at create (R-1 FW M1)
+        NPC_MUMMIFIED_ATALAI        = 5263,
+        // Map-109 copies of the two entries shared with map 0 (R-1 ruling 3 C; kCreaturesHeroicClones): the four kept
+        // lair spawns name them, so their heroic bodies are level 60; on normal they are the stock units.
+        NPC_MUMMIFIED_ATALAI_CLONE  = 302225,   // spawns 39828, 39833, 39840
+        NPC_ATALAI_PRIEST_CLONE     = 302226,   // spawn 39745
         NPC_SHADE_OF_HAKKAR         = 8440,     // the stock event's caster (D5's)
         NPC_MALFURION_STORMRAGE     = 15362,    // at_malfurion_stormrage (stock, kept: trigger 4016)
 
@@ -322,12 +328,13 @@ namespace SunkenTempleRework
     IdSlice constexpr kCreaturesAtalHardMode{ 302195, 302209 }; // D7H: six pit Defenders and their adds
     IdSlice constexpr kCreaturesDefenders{ 302210, 302219 };    // D8: Guardians, ward, totem, skeleton
     IdSlice constexpr kCreaturesQuests{ 302220, 302224 };       // Q
-    IdSlice constexpr kCreaturesSpare{ 302225, 302239 };        // ask the orchestrator
+    IdSlice constexpr kCreaturesHeroicClones{ 302225, 302229 }; // F-1a: the lair's map-109 copies (ruling 3 C)
+    IdSlice constexpr kCreaturesSpare{ 302230, 302239 };        // ask the orchestrator
 
     inline std::array<IdSlice, 14> constexpr kCreatureSlices{ {
         kCreaturesS0, kCreaturesDreamscythe, kCreaturesWeaver, kCreaturesPair, kCreaturesJammalan, kCreaturesAvatar,
         kCreaturesShade, kCreaturesShadeHardMode, kCreaturesAtalalarion, kCreaturesAtalHardMode, kCreaturesDefenders,
-        kCreaturesQuests, kCreaturesSpare,
+        kCreaturesQuests, kCreaturesHeroicClones, kCreaturesSpare,
     } };
 
     IdSlice constexpr kGameObjectsReservation{ 301620, 301649 };
@@ -736,6 +743,14 @@ namespace SunkenTempleRework
         return heroic && shadeSlot != DungeonKit::State::InProgress && shadeSlot != DungeonKit::State::Done;
     }
 
+    // GM-1 (HANDOFF section 10, ruled A): the Essence Font 148512 is a quest ender (3373) with GO_FLAG_INTERACT_COND,
+    // so the client offers no click without the quest. On heroic the instance clears that flag exactly while the hard
+    // mode can be armed (DATA_SHADE_HM_OPEN's rule: the Shade neither fighting nor DONE); normal stays stock.
+    constexpr bool FontInteractOpen(bool heroic, std::uint32_t shadeSlot)
+    {
+        return ShadeHardModeOpen(heroic, shadeSlot);
+    }
+
     constexpr bool GmShadeHardModeAllowed(bool heroic, std::uint32_t shadeSlot, std::uint32_t value)
     {
         return (value == 0 || heroic) && shadeSlot != DungeonKit::State::InProgress
@@ -932,9 +947,24 @@ namespace SunkenTempleRework
     {
         return Arena(CappedBox(kPairSpot.XY(), kRingCapYd, -610.f, -515.f, 40.f, 200.f, kRingZMin, kRingZMax));
     }
-    // Jammal'an's lair (NM 5.5): the octagon x -519..-418 by y -127..-44, z -88.2 (the lair floor); kept packs P030,
-    // P032, P038 stand inside: D4 cuts its own polygon.
-    inline Arena LairArena() { return Arena(Box(-520.f, -417.f, -128.f, -43.f, -94.f, -83.f)); }
+    // Jammal'an's lair (NM 5.5): the octagon x -519..-418 by y -127..-44, z -88.2 (the lair floor), less a pocket
+    // round the three kept packs (P030 x -457..-448 y -98..-90, P032 x -450 y -80..-74, P038 x -450..-443 y -56..-52;
+    // z -90.8), at least 2.99 yd clear of every pack spawn (P038's x -442.985 against the north box's -440; D4's cut,
+    // R-1 GA-m11, GA-n7). Three boxes: the north strip with both bosses (x -440..-417), the east corridor past the
+    // pocket (y -128..-102) and the south part (x -520..-462). More than one region, so FloorPolygon(SLOT_JAMMALAN) is
+    // empty (a throw never runs on one strip alone); FloorBounds is the union.
+    float constexpr kLairPocketX0 = -462.f;
+    float constexpr kLairPocketX1 = -440.f;
+    float constexpr kLairPocketY0 = -102.f;     // the pocket runs from here to the lair's west edge (y -43)
+    float constexpr kLairZMin = -94.f;
+    float constexpr kLairZMax = -83.f;
+    inline Arena LairArena()
+    {
+        Arena arena(Box(kLairPocketX1, -417.f, -128.f, -43.f, kLairZMin, kLairZMax));          // north
+        arena.Add(Box(kLairPocketX0, kLairPocketX1, -128.f, kLairPocketY0, kLairZMin, kLairZMax));    // east
+        arena.Add(Box(-520.f, kLairPocketX0, -128.f, -43.f, kLairZMin, kLairZMax));             // south
+        return arena;
+    }
     // The Avatar's chamber [derived] (NM 5.6: an octagon 78 x 82 round the focus; the door alcoves outside).
     inline Arena AvatarArena() { return Arena(Box(-508.f, -426.f, 237.5f, 315.5f, -95.f, -85.f)); }
     // The Shade's chamber [derived] (NM 5.7: 82 x 82; he stands 26 yd from the east wall, 55 west, 37 north, 44
@@ -960,6 +990,15 @@ namespace SunkenTempleRework
         float const out = DungeonKit::BearingTo(kPitCenter.XY(), s.XY());
         Vec2 const nearMid = DungeonKit::Advance(s.XY(), out, -kLedgeStatueInsetYd);
         return Arena(RotatedRect(nearMid, out, kLedgeDepthYd, kLedgeWidthYd, -153.f, -144.f));
+    }
+
+    // The outline of a room of one polygon; empty for none and for a room of several regions (the lair), so a throw or
+    // a grip never runs on one part alone (SunkenTempleShared FloorPolygon; R-1 GA-m11).
+    inline std::vector<Vec2> SoleFloorPolygon(Arena const& arena)
+    {
+        if (arena.regions.size() != 1 || arena.regions.front().kind != ArenaRegion::Kind::Polygon)
+            return {};
+        return arena.regions.front().polygon;
     }
 
     inline Arena ArenaFor(std::uint32_t slot)

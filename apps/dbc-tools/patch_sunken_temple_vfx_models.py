@@ -281,6 +281,8 @@ def build_creature_model_info_sql() -> str:
                         for d, radius, reach, gender, other in sorted(NEW_MODEL_INFO))
     columns = "(`DisplayID`, `BoundingRadius`, `CombatReach`, `Gender`, `DisplayID_Other_Gender`)"
     return "\n".join([
+        "-- Display 12820 is also stock creature 12898 Phantim Illusion's, which has no spawn on any map, so the new",
+        "-- radius and reach (Morphaz's dream body must be hittable, RB-10) are inert for it.",
         f"DELETE FROM `creature_model_info` WHERE `DisplayID` IN ({ids});",
         f"INSERT INTO `creature_model_info` {columns} VALUES\n{values};",
     ])

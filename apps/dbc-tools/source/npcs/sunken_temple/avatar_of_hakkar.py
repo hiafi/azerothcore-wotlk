@@ -15,8 +15,9 @@ lib/test_sunk_avatar_of_hakkar.py checks both.
   at the focus for the 5 s before him, a look only.
 - 8437 Hakkari Minion, 8438 Hakkari Bloodkeeper, 8497 Nightmare Suppressor: SmartAI off (the D5 rev drops their stock
   rows; none is spawned, only the old event summoned them).
-- 302150 Hakkari Bloodkeeper: the rework's Bloodkeeper (npc_hakkari_bloodkeeper_rework): walks from a door to a flame
-  and feeds it; never attacks. The script sets its health (12,000, heroic 20,000).
+- 302150 Hakkari Bloodkeeper: the rework's Bloodkeeper (npc_hakkari_bloodkeeper_rework): enters at a door alcove's
+  mouth 40 yd from the focus (R-1 #7 A), walks about 15 s to a flame and feeds it; never attacks. The script sets
+  its health (12,000, heroic 20,000).
 - 302151 Spat Blood: a heroic spat pool's look (kit helper wearing the blood quad, scaled to the pool's radius).
 
 Spells (223960-223976):
@@ -182,12 +183,13 @@ def _heroic_column(entry: int) -> dict:
 
 def _script_hit(spell_id: int, name: str, desc: str, notes: str, *, icon: int):
     """A Shadow hit the script casts triggered with its own amount (CastCustomSpell bp0): an exact number, no crit,
-    always hits, ignores caster modifiers and line of sight, no threat."""
+    always hits, ignores caster modifiers and line of sight, no threat. Any target (R-1 #9 B): an insane carrier wears
+    his faction for 8 s and an enemy-only target would refuse it; a damage-only spell is negative either way."""
     return spell(
         id=spell_id, name=name, school=School.SHADOW, dispel=0, mechanic=0, cast_time_ms=0, cooldown_ms=0,
         category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=0,
         effects=[Effect(type=EffectType.SCHOOL_DAMAGE, base_points=0, die_sides=0,
-                        implicit_target_a=TARGET_UNIT_TARGET_ENEMY, potency_excluded=_SCRIPT_BP)],
+                        implicit_target_a=TARGET_UNIT_TARGET_ANY, potency_excluded=_SCRIPT_BP)],
         spell_icon_id=icon, notes=notes,
         raw_overrides=kit_raw(desc, instant=True, InterruptFlags=0, PreventionType=0, DefenseType=_DEFENSE_MAGIC,
                               AttributesEx=ATTR1_NO_THREAT, AttributesEx2=ATTR2_CANT_CRIT | ATTR2_IGNORE_LINE_OF_SIGHT,
@@ -212,9 +214,11 @@ def _self_heal(spell_id: int, name: str, desc: str, notes: str, *, icon: int):
 
 
 def _debuff(spell_id: int, name: str, duration_ms: int, aura: int, base_points: int, desc: str, aura_desc: str,
-            icon: int, notes: str, *, dispel: int = 0, mechanic: int = 0, misc_value: int = 0, visual: int = 0):
+            icon: int, notes: str, *, dispel: int = 0, mechanic: int = 0, misc_value: int = 0, visual: int = 0,
+            target: int = TARGET_UNIT_TARGET_ENEMY):
     """A debuff the boss puts on a player (triggered): it lands (always hits, through immunities), gone on a map
-    change; `dispel` 0 is not dispellable."""
+    change; `dispel` 0 is not dispellable. `target` TARGET_UNIT_TARGET_ANY reaches an insane player too (R-1 #9 B; the
+    debuff attribute keeps it negative)."""
     raw = kit_raw(desc, aura_text(aura_desc), instant=True, DefenseType=_DEFENSE_MAGIC, AttributesEx=ATTR1_NO_THREAT,
                   AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=ATTR3_ALWAYS_HIT,
                   AttributesEx4=ATTR4_NO_CAST_LOG, AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP)
@@ -225,7 +229,7 @@ def _debuff(spell_id: int, name: str, duration_ms: int, aura: int, base_points: 
         attributes=ATTR0_AURA_IS_DEBUFF | ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
         mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=duration_ms,
         effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=aura, base_points=base_points, die_sides=0,
-                        misc_value=misc_value, implicit_target_a=TARGET_UNIT_TARGET_ENEMY,
+                        misc_value=misc_value, implicit_target_a=target,
                         potency_excluded=f'{name}: a fixed effect, not a damage or heal value')],
         spell_icon_id=icon, notes=notes, raw_overrides=raw,
     )
@@ -383,7 +387,7 @@ tongues_223971 = _debuff(
     f'{_D5}, heroic, after the first feeding: at 1 s of each cycle on every player within 20 yd of him: casting 50% '
     'slower for 15 s. A Curse: the bots dispel it (Descriptor dispels, priority 1). V AV_CURSE_OF_TONGUES = Curse of '
     'Tongues 12889\'s SV 339.',
-    dispel=_DISPEL_CURSE, visual=AV_CURSE_OF_TONGUES,
+    dispel=_DISPEL_CURSE, visual=AV_CURSE_OF_TONGUES, target=TARGET_UNIT_TARGET_ANY,
 )
 
 lash_stun_223972 = _debuff(

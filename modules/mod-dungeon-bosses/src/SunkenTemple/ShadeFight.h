@@ -95,9 +95,11 @@ namespace ShadeRework
 
         // A Deep Slumber cloud (5 yd) at `at`, armed after `armMs` (the marker shows at once), for `lifeMs`. On heroic
         // (the hard mode is heroic) one sleeper a cloud: it goes when its sleeper wakes. The next Waking Nightmare's
-        // Soak covers it like any cloud alive past the landing (a stage 2 bed: AddCloud(pos, 15000, 0, "bed")).
-        // Returns its id (0: refused).
-        virtual uint32 AddCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why) = 0;
+        // Soak covers it like any cloud alive past the landing (a stage 2 bed: AddCloud(pos, 15000, 0, "bed",
+        // TAG_HM_BED)); a cloud raised during the Nightmare's bar gets its own count-1 Soak when it arms in time.
+        // `soakTag` is the tag its Soak posts (0: D6's TAG_SH_NIGHTMARE_SOAK 1511). Returns its id (0: refused).
+        virtual uint32 AddCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why, uint32 soakTag = 0)
+            = 0;
         // The cloud goes now (the Wanderer drinks it). Its sleeper, if any, sleeps on to the end of the 2 s.
         virtual void RemoveCloud(uint32 id, char const* why) = 0;
         struct CloudView

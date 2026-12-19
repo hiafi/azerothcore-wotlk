@@ -209,7 +209,8 @@ namespace
             CHECK(Has(text, "SetBodyHealth(boss, Tune::kHealth);"));
             CHECK(Has(text, "fight.SetCloudLifeMs(Tune::kCloudLifeMs);"));
             CHECK(Has(text, "fight.SetCloudRise(false);") && Has(text, "fight.SetDreamerSleeps(false);"));
-            CHECK(Has(text, "fight.AddCloud(at, Tune::kBedLifeMs, Tune::kBedArmMs, \"bed\")"));
+            // D6H -> D6 (F-1 QUEUE): a bed's Soak posts G1's 1530, not D6's 1511.
+            CHECK(Has(text, "fight.AddCloud(at, Tune::kBedLifeMs, Tune::kBedArmMs, \"bed\", TAG_HM_BED)"));
             CHECK(Has(text, "HoldEntry::Attacks(entry, 0,"));
             CHECK(Has(text, "clock.HeldUntilWithin(Tune::kHoldReleaseMs)"));
             CHECK(Has(text, "fight->PutToSleep(target, \"lull\")"));

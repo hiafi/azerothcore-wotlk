@@ -62,6 +62,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -182,7 +183,9 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
         BossAI::JustDied(killer);   // the slot DONE: the instance's Idol (rule 161) and the hard mode kill slot
     }
 
-    // The chain's ends live in their own set (Cleanup despawns them); never zoned into combat.
+    // The chain's ends live in their own set (Cleanup despawns them); never zoned into combat. A package unit made
+    // with Summon(..., zoneInCombat=false) (a pit Defender in his jump) stays out too (R-1 GC n1): BossAI's own
+    // JustSummoned would zone it.
     void JustSummoned(Creature* summon) override
     {
         if (summon->GetEntry() == NPC_CHAIN_STALKER)
@@ -191,7 +194,9 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
             _looks.Add(summon);
             return;
         }
-        BossAI::JustSummoned(summon);
+        summons.Summon(summon);
+        if (ZoneOnSummon(me->IsEngaged(), _summonZone))
+            DoZoneInCombat(summon);
     }
 
     void SummonedCreatureDespawn(Creature* summon) override
@@ -231,9 +236,14 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
 
     // Rule 148 on his melee: normal Unbound, heroic Fury and Unbound (the registry's and the script's hits take the
     // same factor at their own registration; IGNORE_CASTER_MODIFIERS keeps them out of here).
-    void DamageDealt(Unit* /*victim*/, uint32& damage, DamageEffectType type, SpellSchoolMask /*mask*/) override
+    // A landed swing also goes to the package first (the taken Rending's bleed per swing, R-1 GC M1).
+    void DamageDealt(Unit* victim, uint32& damage, DamageEffectType type, SpellSchoolMask /*mask*/) override
     {
-        if (!_fighting || type != DIRECT_DAMAGE || !damage)
+        if (!_fighting || type != DIRECT_DAMAGE)
+            return;
+        if (_package && victim)
+            _package->OnMeleeHit(*this, victim);
+        if (!damage)
             return;
         float const factor = MeleeFactor(_heroic, FuryPct(), _unbound);
         if (factor > 1.f)
@@ -251,6 +261,7 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
         SunkenTempleRework::NoAssist(me);   // rule 29, LESSONS L1: every tick, before UpdateVictim
         if (auto r = _bars.Check(me))       // rule 86: every tick, before any gate
             OnBarEnded(*r);
+        WatchArming();
         if (!UpdateVictim())
             return;
         _fightMs += diff;
@@ -283,8 +294,10 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
 
     Creature* Summon(uint32 entry, Position const& at, uint32 despawnMs, bool zoneInCombat) override
     {
+        _summonZone = zoneInCombat;         // read by JustSummoned, which runs inside SummonCreature
         Creature* summon = me->SummonCreature(entry, at, despawnMs ? TEMPSUMMON_TIMED_DESPAWN
             : TEMPSUMMON_MANUAL_DESPAWN, despawnMs);
+        _summonZone = true;
         if (!summon)
             return nullptr;
         _summons.Add(summon);
@@ -492,6 +505,21 @@ private:
     bool PackageBusy()
     {
         return _package && _package->Busy(*this);
+    }
+
+    // D7H's arming (the sixth statue lit in order on heroic, or the GM's `.dbtest sunk atal hardmode`) ends his
+    // banishment: the stock group 0 yell once as the instance's saved flag turns on while he waits (F-1 QUEUE
+    // [D7H -> S0/orch]). A flag already set when he spawns or reloads stays quiet.
+    void WatchArming()
+    {
+        bool const armed = instance && instance->GetData(DATA_ATAL_HM_ARMED) != 0;
+        bool const waiting = me->IsAlive() && !me->IsInCombat();
+        if (BanishmentYellDue(_armedSeen, armed, waiting))
+        {
+            Talk(YELL_AT_BANISHMENT);
+            DungeonKit::LogMechanic(kLogDungeon, kKey, "banishment-yell", "the hard mode armed (group 0)");
+        }
+        _armedSeen = armed;
     }
 
     // The statue of the next automatic chain (0: none left, heroic past the sixth, or auto chains off).
@@ -1072,6 +1100,8 @@ private:
     bool _heroic = false;
     bool _hardMode = false;
     bool _fighting = false;
+    bool _summonZone = true;                        // Summon's zoneInCombat while SummonCreature runs
+    std::optional<bool> _armedSeen;                 // DATA_ATAL_HM_ARMED at the last look (empty: not looked yet)
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

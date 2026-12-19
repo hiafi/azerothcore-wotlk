@@ -254,6 +254,12 @@ namespace
             "virtual uint32 NightmaresLanded() const", "virtual void OnDreamerSleeps(",
             "virtual void OnNightmareCast(", "virtual void OnNightmareLanded(", "virtual void OnAddDied(" })
             CHECK(Has(hooks, call));
+        // D6H -> D6 (F-1 QUEUE): a soak tag per cloud, and a cloud raised during the Nightmare's bar gets its Soak.
+        CHECK(Has(hooks, "char const* why, uint32 soakTag = 0)"));
+        CHECK(Has(text, "info.soakTag = soakTag;") && Has(text, ".Tag(ShelterTag(info->second))"));
+        CHECK(Has(text, "return info.soakTag ? info.soakTag : uint32(TAG_SH_NIGHTMARE_SOAK);"));
+        CHECK(Has(text, "if (_nightmareCastK > _nightmareLandK)") && Has(text, "LateShelter(added.id);"));
+        CHECK(!Has(text, ".Tag(TAG_SH_NIGHTMARE_SOAK)"));
     }
 
     void TestSource()

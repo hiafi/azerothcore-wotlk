@@ -3,6 +3,7 @@
 // (NoAssist before UpdateVictim, the arena guard, the registration); D2's pure rules and the engine's wiring.
 #include "../src/SunkenTemple/WeaverLogic.h"
 #include "check.h"
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -119,17 +120,89 @@ namespace
         CHECK(near(LanceSharePct(1, false, false), 50.f) && near(LanceSharePct(1, true, false), 75.f));
         CHECK(near(LanceSharePct(0, false, false), 50.f));
 
-        std::vector<std::uint64_t> const fight{ 1, 2, 3, 4, 5 };
-        LanceCarriers const n = LanceCarriersFor(fight, 1, 2, {}, 0, false);
-        CHECK((n.first == std::vector<std::uint64_t>{ 3, 4, 5 }) && n.echo == n.first);
-        LanceCarriers const h = LanceCarriersFor(fight, 1, 2, { 3, 4 }, 5, true);
-        CHECK((h.first == std::vector<std::uint64_t>{ 5 }) && (h.echo == std::vector<std::uint64_t>{ 3, 4 }));
-        LanceCarriers const noFree = LanceCarriersFor({ 1, 2, 3, 4 }, 1, 2, { 3, 4 }, 0, true);
-        CHECK(noFree.first == noFree.echo && noFree.echo.size() == 2);
-        LanceCarriers const gone = LanceCarriersFor({ 1, 2, 3 }, 1, 2, { 3, 4 }, 5, true);
-        CHECK((gone.first == std::vector<std::uint64_t>{ 3 }) && (gone.echo == std::vector<std::uint64_t>{ 3 }));
-        LanceCarriers const heroicOnePair = LanceCarriersFor({ 1, 2, 3 }, 1, 2, {}, 0, true);
-        CHECK((heroicOnePair.first == std::vector<std::uint64_t>{ 3 }));
+        using V = std::vector<std::uint64_t>;
+        V const fight{ 1, 2, 3, 4, 5 };
+        LanceCarriers const n = LanceCarriersFor(fight, 1, 2, 0, 0, Cast::Spit, 0, false);
+        CHECK((n.first == V{ 3, 4, 5 }) && n.echo == n.first && n.firstLeadMs == 0 && n.echoLeadMs == 0);
+        // Normal ignores the other pair's picks (one pair only).
+        CHECK((LanceCarriersFor(fight, 1, 2, 3, 4, Cast::Spit, 5, false).first == V{ 3, 4, 5 }));
+        // GA-m4: heroic with a free player: the first is his (no window), the echo only the other pair's target,
+        // its window opening after its own Spit landed (2 s; the echo lands at 5 s: the full 1.5 s lead).
+        LanceCarriers const h = LanceCarriersFor(fight, 1, 2, 4, 3, Cast::Spit, 5, true);
+        CHECK((h.first == V{ 5 }) && (h.echo == V{ 4 }) && h.firstLeadMs == 0 && h.echoLeadMs == 1500);
+        // Nobody free: the other pair's target helps the first (its Spit landed at 2 s, the Lance lands at 3 s: a
+        // 1 s window) and its partner the echo (its echo landed at 4 s, the Lance's echo at 5 s: 1 s).
+        LanceCarriers const noFree = LanceCarriersFor({ 1, 2, 3, 4 }, 1, 2, 4, 3, Cast::Buffet, 0, true);
+        CHECK((noFree.first == V{ 4 }) && (noFree.echo == V{ 3 }));
+        CHECK(noFree.firstLeadMs == 1000 && noFree.echoLeadMs == 1000);
+        // A helper gone: the other one of its pair.
+        LanceCarriers const gone = LanceCarriersFor({ 1, 2, 3 }, 1, 2, 4, 3, Cast::Spit, 5, true);
+        CHECK((gone.first == V{ 3 }) && (gone.echo == V{ 3 }));
+        LanceCarriers const targetGone = LanceCarriersFor({ 1, 2, 3, 5 }, 1, 2, 4, 3, Cast::Spit, 5, true);
+        CHECK((targetGone.echo == V{ 3 }) && targetGone.echoLeadMs == 1000);
+        // The other pair gone entirely: as normal (everyone but the pair).
+        LanceCarriers const heroicOnePair = LanceCarriersFor({ 1, 2, 3 }, 1, 2, 0, 0, Cast::Spit, 0, true);
+        CHECK((heroicOnePair.first == V{ 3 }) && heroicOnePair.firstLeadMs == 0);
+        CHECK(CrossedLeadMs(5000, 2000) == 1500 && CrossedLeadMs(3000, 2000) == 1000 && CrossedLeadMs(3000, 4000)
+            == 1500);
+    }
+
+    // GA-M2 (ruling #10 A): the Lance goes on the member not Lanced at its landing; the thread 1 heroic sequence.
+    void TestLanceTarget()
+    {
+        CHECK(LanceOnFirst(false, true, false) && !LanceOnFirst(true, false, true));
+        CHECK(LanceOnFirst(false, false, true) && !LanceOnFirst(false, false, false));
+        CHECK(LanceOnFirst(true, true, true) && !LanceOnFirst(true, true, false));
+        // Thread 1 heroic: pair 1's Lance lands at 6 s and echoes at 8 s; its echo helper comes from pair 0 and is
+        // Lanced 8-13 s. Pair 0's Lance (cast 1 at 9 s) lands at 12 s: it goes on the other member of pair 0.
+        std::uint32_t const echoAt = 3000 + EchoWarnMs(Cast::Lance);
+        std::uint32_t const lancedUntil = echoAt + Tune::kLancedMs;
+        std::uint32_t const nextLands = 9000 + CastMs(Cast::Lance);
+        CHECK(CastFor(0, 1) == Cast::Lance && CastFor(1, 0) == Cast::Lance);
+        CHECK(echoAt == 8000 && lancedUntil == 13000 && nextLands == 12000 && nextLands < lancedUntil);
+        bool const helperLanced = lancedUntil > nextLands;
+        for (bool random : { true, false })
+        {
+            CHECK(!LanceOnFirst(helperLanced, false, random));     // the helper is first: the Lance goes second
+            CHECK(LanceOnFirst(false, helperLanced, random));
+        }
+        // The helper then carries the echo at 14 s, after its Lanced ended.
+        CHECK(nextLands + Tune::kEchoDelayMs >= lancedUntil);
+    }
+
+    // Ruling #5 A: a Buffet throw runs along the hall toward its center line, never across toward the ring's edge.
+    void TestHallThrow()
+    {
+        auto dist = [](Vec2 a, Vec2 b) { return DungeonKit::Distance(a, b); };
+        Vec2 const boss = R::kWeaverSpot.XY();
+        // Her spot is on the center line's hall (within half the 15.5 yd width).
+        CHECK(dist(boss, HallPointAt(PlaceOnHall(boss).arc)) < 7.75f);
+        for (float x = -520.f; x <= -420.f; x += 10.f)
+        {
+            Vec2 const c = HallPointAt(PlaceOnHall({ x, 185.f }).arc);
+            for (float lat : { -6.f, 0.f, 6.f })
+            {
+                Vec2 const at{ c.x, c.y + lat };
+                // Straight across either way (+y and -y), and along it: the landing stays within the hall's half.
+                for (float away : { DungeonKit::kPi / 2.f, -DungeonKit::kPi / 2.f, 0.f, DungeonKit::kPi, 0.6f })
+                {
+                    float const b = BuffetThrowBearing(at, away, Tune::kBuffetThrowYd, boss);
+                    Vec2 const land = DungeonKit::Advance(at, b, Tune::kBuffetThrowYd);
+                    CHECK(dist(land, HallPointAt(PlaceOnHall(land).arc)) <= 7.f);
+                }
+            }
+        }
+        // Along the hall the throw keeps its side: away north (+x) flies north, south flies south.
+        Vec2 const mid{ -470.f, 192.5f };
+        CHECK(std::cos(BuffetThrowBearing(mid, 0.f, 15.f, boss)) > 0.8f);
+        CHECK(std::cos(BuffetThrowBearing(mid, DungeonKit::kPi, 15.f, boss)) < -0.8f);
+        // Straight across the hall's local bearing: away from her along the hall.
+        Vec2 const northOfHer{ -455.f, 190.f };
+        float const acrossN = PlaceOnHall(northOfHer).bearing + DungeonKit::kPi / 2.f;
+        CHECK(std::cos(BuffetThrowBearing(northOfHer, acrossN, 15.f, boss)) > 0.8f);
+        Vec2 const southOfHer{ -480.f, 189.5f };
+        float const acrossS = PlaceOnHall(southOfHer).bearing - DungeonKit::kPi / 2.f;
+        CHECK(std::cos(BuffetThrowBearing(southOfHer, acrossS, 15.f, boss)) < -0.8f);
     }
 
     // Rule 153: heroic at least normal on every value; the pools' heroic life is the fight, with a ceiling.
@@ -180,7 +253,9 @@ namespace
         for (char const* pin : { "LogSummary(me, kKey", "DungeonKit::BarLatch _bars", "Mechanic::ZoneSet(me",
             "Mechanic::ZoneSetAdd(", "Mechanic::ZoneSetRemove(", ".OneClaimPerBot()", ".KeepOutIneligible()",
             ".ClaimWindow(", "ThrowFrom(hit", ".Weakened()", ".Within(_bounds)", "excludeAuras = { SPELL_LANCED }",
-            "_bars.Check(me)", "Talk(EMOTE_WV_LANCE)", "Mechanic::Cancel(me, h)" })
+            "_bars.Check(me)", "Talk(EMOTE_WV_LANCE)", "Mechanic::Cancel(me, h)", "BuffetThrowBearing(at,",
+            "LanceOnFirst(IsLanced(pair.a, lands), IsLanced(pair.b, lands), random)", "helpers.echoLeadMs",
+            "ref.ClaimWindow(Ms(leadMs)" })
             CHECK(Has(text, pin));
         // RB-64: the throw runs from UpdateAI, never inside OnHit.
         std::size_t const onHit = text.find(".OnHit(");
@@ -202,6 +277,8 @@ int main()
     TestRotation();
     TestThread();
     TestLance();
+    TestLanceTarget();
+    TestHallThrow();
     TestHeroicFloors();
     TestThrow();
     TestTexts();

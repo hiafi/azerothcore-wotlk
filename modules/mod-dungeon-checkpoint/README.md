@@ -28,6 +28,10 @@ Rows that share a `map_id` + `checkpoint_order` are alternative spots for one ch
 (distinguished by `location_index`); a player respawns at the one nearest where they died.
 That is how split dungeons work: Scarlet Monastery has one entrance row per wing, so a death
 in the Cathedral respawns you at the Cathedral entrance, not the Graveyard's.
+On a map listed in `DungeonCheckpoint.SameFloorMaps` (default `109`, Sunken Temple, whose ring, main level and
+statue level stack above each other) the spots within `DungeonCheckpoint.SameFloorHeight` (18 yd) of the death
+point's height win first, so a death never respawns on another floor while a reached spot on its own floor exists;
+with none on that floor the plain nearest spot is used. The pick is `src/dungeon_checkpoint_pick.h`.
 
 `data/sql/db-world/u_dungeon_checkpoint_2026_10_11_01.sql` gives every other dungeon and raid
 an entrance checkpoint at its `areatrigger_teleport` target (one per wing entrance for Scarlet

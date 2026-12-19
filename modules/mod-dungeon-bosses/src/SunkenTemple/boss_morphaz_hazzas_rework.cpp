@@ -330,7 +330,9 @@ struct boss_hazzas_rework : public BossAI
             instance->SetBossState(SLOT_MORPHAZ, IN_PROGRESS);
 
         // The fires: one ZoneSet for the fight (rule 154), awake side only, 5% a second (never grown: designer
-        // question 2).
+        // question 2). NoCross stays (ruling #4 A, R-1 GA-m6 and BOT Q1): a bot that walks through a fire before the
+        // Lucid landing would stand in it and stay awake, so bots wait a fire out rather than route through it; the
+        // claimer still gets in (LiftForClaimer).
         MechanicRef fires = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kFireTickMs)));
         fires.Damage(Tune::kFirePct).TankDamage(Tune::kFirePct).School(SPELL_SCHOOL_FIRE)
             .Spell(SPELL_ANIMATE_FLAME_FIRE).Within(_bounds).Tag(TAG_ANIMATE_FLAME).NoCross();
@@ -406,6 +408,7 @@ struct boss_hazzas_rework : public BossAI
         if (auto r = _bars.Check(me))       // every tick, before any gate (rule 86)
             OnBarEnded(*r);
         bool const fighting = UpdateVictim();
+        ShareLootRecipient();
         _pool.Update(me);                   // the mirror, and the death tick once the pool is empty
         if (!me->IsAlive())
             return;
@@ -474,7 +477,22 @@ struct boss_hazzas_rework : public BossAI
 
     void MorphazUpdate(Creature* morphaz)
     {
+        ShareLootRecipient();
         _pool.Update(morphaz);
+    }
+
+    // GA-m5: the pool kills Morphaz through Unit::Kill, and only player damage on him sets his loot recipient; one
+    // nobody hit (all bots, solo) would lie unlootable with the class quest items. Before any pool tick he takes
+    // Hazzas's recipient when he has none.
+    void ShareLootRecipient()
+    {
+        if (!_live)
+            return;
+        Creature* morphaz = Morphaz();
+        if (!morphaz || !morphaz->IsAlive() || morphaz->hasLootRecipient())
+            return;
+        if (Player* recipient = me->GetLootRecipient())
+            morphaz->SetLootRecipient(recipient);
     }
 
     void MorphazBar(DungeonKit::BarResult const& r)
@@ -834,6 +852,7 @@ private:
     void LandLucid()
     {
         CancelSoak();
+        Creature* morphaz = Morphaz();
         uint32 awake = 0;
         uint32 entered = 0;
         std::string sleepers;
@@ -855,6 +874,10 @@ private:
                 continue;
             }
             _standIns.Add(me, p);
+            // GA-M3: the dreamer engages the dream body, so a bot's attackers hold Morphaz (he is passive and enters
+            // combat only when hit; the WC Cobrahn precedent). A waking bot drops him again (the phase filter).
+            if (morphaz && morphaz->IsAlive())
+                morphaz->EngageWithTarget(p);
             ++entered;
             sleepers += Acore::StringFormat("{}{}", sleepers.empty() ? "" : ",", p->GetName());
         }
@@ -1140,6 +1163,10 @@ private:
         _fires.clear();
         _wakes.clear();
         me->RemoveAurasDueToSpell(SPELL_NIGHTMARES_FURY);
+        if (me->IsInWorld())        // GA-n5: On Fire!!, the awake marker (inert, but it is the pull's)
+            for (MapReference const& ref : me->GetMap()->GetPlayers())
+                if (Player* p = ref.GetSource())
+                    p->RemoveAurasDueToSpell(SPELL_ON_FIRE, me->GetGUID());
         if (me->IsInWorld())
             if (boss_morphaz_rework* ai = MorphazAI(Morphaz()))
                 ai->EndPair();

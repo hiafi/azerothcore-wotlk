@@ -686,14 +686,15 @@ DRILL_BARS: dict[str, dict] = {
         # 981 and the casts 982, 983: group); cycle 6 Kelris: 1000 the Dream (its light), 1003 the Waking Nightmare
         # (Cast/1004 Mind Blast and Soak/1005 the awake seat: group); cycle 7 Serra'kis on flat ground: 1010 the
         # rush, 1011 Thrash (ticks: 2); cycle 8 Aku'mai: 1030 the Blast cone, 1032 Spit (Soak/1031 the pools: group);
-        # cycle 9 The Void: Zone/1043 Void Spit (ticks: 2; the Voidspawn 1041 and Cast/1042: group). Reported: 921 and
+        # cycle 9 The Void: Zone/1043 Void Spit (ticks: 2; the Voidspawn 1041 and Cast/1042: group). Reported: Zone/645
+        # and Zone/648, the dream step's fixed judges Kelris's rows post on open ground (as WC's row 1), 921 and
         # 928 the Spouts' floors, 924 and 929 the orb carriers (pct=0), 941 the rods (pct=0), 963 the net (a root),
         # 965 the Muckdwellers, 1001 the dream job, 1002 the nightmares (a touch), 1033 the park, 1034 the dark pool,
         # 1040 the Voidspawn's walk. Every tag is G1's proposal until the boss WPs register the same numbers (LESSONS
         # rule 29). To be set on the first sweep.
         "gated": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2, 960: 1,
                   961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1, 1043: 2},
-        "reported": {921, 924, 928, 929, 941, 963, 965, 1001, 1002, 1033, 1034, 1040},
+        "reported": {645, 648, 921, 924, 928, 929, 941, 963, 965, 1001, 1002, 1033, 1034, 1040},
         "cross_specs": 3,
         "references": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2,
                        960: 1, 961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1,
@@ -781,15 +782,20 @@ DRILL_BARS: dict[str, dict] = {
         # Breath, 1514 Tail Sweep, 1517 a personal Nightmare, the hard mode's 1532 Cleave (Waking Nightmare 1511, Roar
         # 1512, the Dreamwalker 1515, a whelp 1516 and the hard mode's 1530 bed, 1531 Lull, 1533 Wanderer and 1534 brood
         # add: group); cycle 6 Atal'alarion: 1542 Ground Tremor, 1543 Sweeping Slam, 1575 the heroic Shield Wall front
-        # judge. Reported: 1400 and 1401 the wrong-side checks (should hit nobody), 1475 the kill order, 1540 the seals'
-        # Park circles, 1544 the tank's Spot. Every tag is G1's proposal until the boss WPs register the same numbers
-        # (LESSONS rule 29). To be set on the first sweep.
-        "gated": {1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1, 1431: 2,
+        # judge. Gated at 0: 1400 and 1401 the wrong-side checks (a hit is the rule 146 leak) and the dream step's fixed
+        # judges Zone/646 (a helpful cast check across the worlds), 647 (combat lost on a dungeon map) and 649 (a wrong
+        # taker). Reported: Zone/645 (a harmful cast check at a unit in another phase) and Zone/648 (the combat lost on
+        # an open-world map), which the dream step posts on open ground every run (as WC's row 1), 1475 the kill order,
+        # 1540 the seals' Park circles, 1544 the tank's Spot. Every tag is G1's proposal until the boss WPs register the
+        # same numbers (LESSONS rule 29). To be set on the first sweep.
+        "gated": {646: 0, 647: 0, 649: 0, 1400: 0, 1401: 0,
+                  1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1, 1431: 2,
                   1433: 1, 1450: 1, 1451: 2, 1453: 1, 1470: 2, 1472: 1, 1473: 2, 1490: 2, 1491: 1, 1494: 2, 1510: 2,
                   1513: 1, 1514: 1, 1517: 1, 1532: 1, 1542: 1, 1543: 1, 1575: 1},
-        "reported": {1400, 1401, 1475, 1540, 1544},
+        "reported": {645, 648, 1475, 1540, 1544},
         "cross_specs": 3,
-        "references": {1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1,
+        "references": {646: 0, 647: 0, 649: 0, 1400: 0, 1401: 0,
+                       1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1,
                        1431: 2, 1433: 1, 1450: 1, 1451: 2, 1453: 1, 1470: 2, 1472: 1, 1473: 2, 1490: 2, 1491: 1,
                        1494: 2, 1510: 2, 1513: 1, 1514: 1, 1517: 1, 1532: 1, 1542: 1, 1543: 1, 1575: 1},
         "group": {1432: 1, 1434: 1, 1452: 1, 1458: 1, 1471: 1, 1492: 1, 1493: 1, 1511: 1, 1512: 1, 1515: 1, 1516: 1,

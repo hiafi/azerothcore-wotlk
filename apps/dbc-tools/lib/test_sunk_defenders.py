@@ -14,14 +14,19 @@ Run directly:
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
+from lib import test_id_blocks as id_blocks  # noqa: E402
+from lib.dsl import registry  # noqa: E402
 from lib.test_sunk_npcs import PACKAGE, load_common  # noqa: E402
 
 FILE = PACKAGE / "defenders.py"
@@ -151,6 +156,71 @@ class SunkDefendersTest(unittest.TestCase):
                               f"`id` BETWEEN 0 AND {last}", statements)
         self.assertNotIn("creature_template`", self.rev, "the bindings are dbc-tools rows")
         self.assertNotRegex(self.rev, r"(INSERT INTO|DELETE FROM) `creature` ", "rule 95: no spawn rows here")
+
+
+
+# F-1e's looks for the eight spells that had none (F1E-VISUALS-READY), and the missiles' flight speed (stock Shadow
+# Bolt 686 is 20, Firebolt 3110 is 16).
+LOOKS = {
+    224312: "AT_FRAILTY_BAR", 224318: "AT_SHIELD_WALL", 224322: "AT_SHADOW_BOLT_BAR", 224323: "AT_SHADOW_BOLT",
+    224324: "AT_HEALING_WAVE_BAR", 224325: "AT_HEALING_WAVE", 224326: "AT_RENEW", 224328: "AT_LASH",
+    224329: "AT_SEDUCTION", 224330: "AT_FIREBOLT",
+}
+SPEEDS = {224323: 20.0, 224330: 16.0}
+
+
+def _visual(name: str) -> int:
+    spec = importlib.util.spec_from_file_location("sunk_visuals_for_d8", PACKAGE / "_visuals.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, name)
+
+
+def _load_spells() -> dict:
+    """The package with only this WP's file beside the shared modules."""
+    with tempfile.TemporaryDirectory() as tmp:
+        package = Path(tmp) / "sunken_temple"
+        package.mkdir()
+        for name in ("__init__.py", "_common.py", "_visuals.py", "defenders.py"):
+            if (PACKAGE / name).exists():
+                shutil.copy(PACKAGE / name, package / name)
+        t = id_blocks
+        reg = registry.load_class_package(
+            package, ids_cfg=t.IDS, trainer_index=t._AnyTrainer(), existing_group_ids=t._AnySet(),
+            shapeshift_index={}, existing_creature_rows=t._AnyRows(),
+            creature_columns=t.spell_tables.CREATURE_TEMPLATE_COLUMNS,
+            creature_defaults=t.spell_tables.CREATURE_TEMPLATE_DEFAULTS,
+            live_data=t.spell_tables.dsl_live_data(
+                {}, t.spell_tables.load_live_item_template_rows,
+                lambda: t.state.load_existing_rows(t.dbcfmt.SKILLLINEABILITY),
+                lambda: t.state.load_stock_rows(t.dbcfmt.CHRCLASSES),
+                lambda: t.state.load_stock_rows(t.dbcfmt.SKILLLINEABILITY),
+            ),
+        )
+    return {int(e["id"]): e for e in reg.spells if SPELLS[0] <= int(e["id"]) <= SPELLS[1]}
+
+
+class SunkDefendersLooksTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spells = _load_spells()
+
+    def test_every_spell_has_its_look(self):
+        for spell_id, name in LOOKS.items():
+            with self.subTest(spell=spell_id, look=name):
+                raw = self.spells[spell_id].get("raw_overrides") or {}
+                self.assertEqual(int(raw.get("SpellVisualID_1", 0) or 0), _visual(name))
+
+    def test_missiles_fly(self):
+        for spell_id, speed in SPEEDS.items():
+            with self.subTest(spell=spell_id):
+                raw = self.spells[spell_id].get("raw_overrides") or {}
+                self.assertEqual(float(raw.get("Speed", 0) or 0), speed)
+
+    def test_no_stale_no_look_notes(self):
+        text = FILE.read_text(encoding="utf-8")
+        self.assertNotIn("No look (no V pick)", text)
+        self.assertNotIn("No cast look (no V pick)", text)
 
 
 if __name__ == "__main__":

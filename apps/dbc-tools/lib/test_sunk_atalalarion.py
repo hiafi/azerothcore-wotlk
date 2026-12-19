@@ -77,6 +77,7 @@ ATTR0_AURA_IS_DEBUFF = 0x04000000
 ATTR0_NO_IMMUNITIES = 0x20000000
 ATTR1_IS_CHANNELED = 0x00000004
 ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
+ATTR3_ALWAYS_HIT = 0x00040000
 TARGET_UNIT_CASTER = 1
 TARGET_UNIT_TARGET_ENEMY = 6
 TARGET_UNIT_TARGET_ANY = 25
@@ -308,6 +309,8 @@ class AtalalarionDeclarationTest(unittest.TestCase):
         self.assertEqual(int(_effect(bleed)["base_points"]), 0)          # the script's amount
         self.assertEqual(int(bleed["mechanic"]), MECHANIC_BLEED)
         self.assertTrue(_raw(bleed, "AttributesEx3") & ATTR3_IGNORE_CASTER_MODIFIERS)
+        # R-1 GC m1: the bleed is a healing check that lands; a dodge, parry or miss never eats it.
+        self.assertTrue(_raw(bleed, "AttributesEx3") & ATTR3_ALWAYS_HIT)
         self.assertEqual(_raw(bleed, "SpellVisualID_1"), _visual("AT_REND_MARK"))
         for debuff in (stun, bleed):
             self.assertTrue(int(debuff["attributes"]) & ATTR0_AURA_IS_DEBUFF)

@@ -27,7 +27,8 @@ src/SunkenTemple/SunkenTempleRework.h; ids.yaml reservation `sunken_temple`: spe
   atalalarion_hard_mode.py       D7H  spells 224370-224449, creatures 302195-302209 (The Wardens Return)
   defenders.py                   D8   spells 224310-224369, creatures 302210-302219; S0 bound 5712-5717
   Q's file                       Q    creatures 302220-302224, GOs 301630-301639, spells inside 224510-224559
-  The shared slice 224450-224499 (S0 and KT), the spare 224560-224599, creatures 302120-302123 and 302225-302239 and
+  heroic_clones.py               F-1a creatures 302225-302229 (the lair's map-109 copies of 5263 and 5269, ruling 3 C)
+  The shared slice 224450-224499 (S0 and KT), the spare 224560-224599, creatures 302120-302123 and 302230-302239 and
   GOs 301640-301649: ask the orchestrator. KT-ST's kit files are lib/dsl and MDB src/Kit (never this package). The
   gear's reservation is source/items/sunken_temple*.py and this package's items.py / hard_mode_items.py (never edited
   by the build).
@@ -211,6 +212,8 @@ HEROIC_PREDICTED: dict[int, int] = {
     302213: 310978,
     302214: 310979,
     302215: 310980,
+    302225: 310981,     # F-1a: the lair's map-109 copies (heroic_clones.py, R-1 ruling 3 C)
+    302226: 310982,
 }
 
 

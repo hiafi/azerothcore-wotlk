@@ -90,6 +90,29 @@ namespace
             CHECK(Has(text, "_taken.SetPctScale("));
             CHECK(Has(text, "_taken.Take(boss, *power, first)"));
             CHECK(Has(text, "_taken.ClearBleed(fight.Boss())"));
+            // F-1: the pit's kept kit on the kit's shared DefenderExtras (no local copy), the shapes bounded (rule 12),
+            // the taken powers mirrored into the landed pit Defender's descriptor (one owner).
+            CHECK(Has(text, "SunkenTempleKit::DefenderExtras _extras;"));
+            CHECK(Has(text, "_extras.Arm(me, _extraBits, true, _bounds, std::move(hooks));"));
+            CHECK(Has(text, "_extras.CheckBars(me);") && Has(text, "_extras.Act(me);"));
+            CHECK(Has(text, "_extras.Stop(me);") && Has(text, "_extras.OnAddDied(summon);"));
+            CHECK(Has(text, "SunkenTempleKit::DefenderExtras::Describe(d, entry,"));
+            CHECK(Has(text, "_taken.MirrorDescriptorTo(fight.Boss(), pit);"));
+            CHECK(Has(text, "_powers.SetBounds(_bounds);") && Has(text, "_taken.SetBounds(FloorBounds(kSlot));"));
+            for (char const* gone : { "void Cleave(", "void Totem(", "void UpdateTotems(", "bool ShieldSlam(",
+                     "void SummonGuardians(", "void StartBolt(", "void StartWave(", "void Renew(", "kBoltBar",
+                     "kWaveBar", "DescribePitExtras(" })
+                CHECK(!Has(text, gone));
+            {
+                std::size_t const set = text.find("_powers.SetBounds(_bounds);");
+                std::size_t const arm = text.find("_powers.Arm(me, PitKit()");
+                CHECK(set != std::string::npos && arm != std::string::npos && set < arm);
+            }
+            // R-1 GC M1: the taken Rending stacks per landed swing (OnMeleeHit), only once Gasher's power is held.
+            CHECK(Has(text, "void OnMeleeHit(AtalalarionFight& fight, Unit* victim) override"));
+            CHECK(Has(text, "!_taken.Holds(DefenderPower::RendingStrikes)"));
+            CHECK(Has(text, "SunkenTempleKit::RendingStrike(fight.Boss(), _taken.Kit().rending, victim)"));
+            CHECK(Has(text, "std::optional<uint32> const first = TakenFirstMs(*power, fight.CycleMs());"));
             CHECK(Has(text, "_taken.Stop(boss, why);"));
             // Rule 6 on the pit Defender: one Shutdown on death, evade, orphan and the fight's end.
             CHECK(Has(text, "ai->Shutdown(why);"));
@@ -119,6 +142,7 @@ namespace
             CHECK(Has(text, "class WardensReturnPackage"));
             CHECK(Has(text, "void RegisterWardensReturn(WardensReturnFactory factory);"));
             CHECK(Has(text, "AtalalarionFight* FindAtalalarionFight(Map* map);"));
+            CHECK(Has(text, "virtual void OnMeleeHit(AtalalarionFight& /*fight*/, Unit* /*victim*/) { }"));
         }
         {
             std::string const text = ReadFile(SourceDir() / "boss_atalalarion_rework.cpp");
@@ -126,6 +150,12 @@ namespace
             CHECK(Has(text, "_package = AtalalarionRework::CreateWardensReturn(*this);"));
             CHECK(Has(text, "instance->GetData(DATA_ATAL_HM_PULL) != 0"));
             CHECK(Has(text, "SunkenTempleTest::HandleAtalHardMode"));
+            // R-1 GC M1: every landed swing (DIRECT_DAMAGE, absorbed too) goes to the package before the zero check.
+            std::size_t const dealt = text.find("void DamageDealt(Unit* victim, uint32& damage, DamageEffectType type");
+            CHECK(dealt != std::string::npos);
+            std::size_t const hook = text.find("_package->OnMeleeHit(*this, victim);", dealt);
+            std::size_t const zero = text.find("if (!damage)", dealt);
+            CHECK(hook != std::string::npos && zero != std::string::npos && hook < zero);
         }
     }
 
@@ -269,15 +299,42 @@ namespace
     // 16, the Volley at 17.
     void TestTakenCycle()
     {
-        CHECK(TakenFirstMs(DefenderPower::Frailty, 0) == 0);
-        CHECK(TakenFirstMs(DefenderPower::ForkedLightning, 0) == 4000);
-        CHECK(TakenFirstMs(DefenderPower::HealingWard, 0) == 10000);
-        CHECK(TakenFirstMs(DefenderPower::RendingStrikes, 0) == 16000);
-        CHECK(TakenFirstMs(DefenderPower::Volley, 0) == 17000);
-        CHECK(TakenFirstMs(DefenderPower::Volley, 18000) == 19000);
-        CHECK(TakenFirstMs(DefenderPower::RendingStrikes, 5000) == 11000);
-        CHECK(TakenFirstMs(DefenderPower::Frailty, 25000) == 15000);
-        CHECK(TakenFirstMs(static_cast<DefenderPower>(6), 0) == 0);
+        CHECK(TakenFirstMs(DefenderPower::Frailty, 0) == 0u);
+        CHECK(TakenFirstMs(DefenderPower::ForkedLightning, 0) == 4000u);
+        CHECK(TakenFirstMs(DefenderPower::HealingWard, 0) == 10000u);
+        CHECK(TakenFirstMs(DefenderPower::Volley, 0) == 17000u);
+        CHECK(TakenFirstMs(DefenderPower::Volley, 18000) == 19000u);
+        CHECK(TakenFirstMs(DefenderPower::Frailty, 25000) == 15000u);
+        CHECK(!TakenFirstMs(static_cast<DefenderPower>(6), 0));
+        // Off the clock: Shield Wall (passive) and the Rending (per landed swing, R-1 GC M1).
+        CHECK(!TakenOnClock(DefenderPower::ShieldWall) && !TakenOnClock(DefenderPower::RendingStrikes));
+        CHECK(TakenOnClock(DefenderPower::Frailty) && TakenOnClock(DefenderPower::Volley));
+        CHECK(!TakenFirstMs(DefenderPower::RendingStrikes, 0) && !TakenFirstMs(DefenderPower::RendingStrikes, 5000));
+        CHECK(!TakenFirstMs(DefenderPower::ShieldWall, 0));
+    }
+
+    // The taken Rending (S:1677, S:1691; ruling #6 A): a stack per landed swing, never by the clock, uncapped on heroic
+    // (the aura byte's 255 at most), cleared by a bind; at his 3.0 s swing a 35 s gap reaches the spec's 11 stacks.
+    void TestTakenRending()
+    {
+        SunkenTempleKit::DefenderKit const taken = TakenKit();
+        CHECK(taken.rending.strikeSpell == 0);                              // his own melee is the Strike
+        CHECK(taken.rending.cadence.firstMs == Tune::kNoClockMs && taken.rending.cadence.everyMs == 0);
+        CHECK(taken.rending.maxStacks == 0);                                // uncapped (heroic)
+        // The driver's clock with that cadence never comes due inside any fight (a day later: still not).
+        SunkenTempleKit::PowerClock clock;
+        clock.Arm(1000, taken.rending.cadence);
+        CHECK(!clock.Due(1000 + 24ull * 3600ull * 1000ull));
+        // Swings in a 35 s gap between binds, then the bind clears.
+        std::uint32_t stacks = 0;
+        std::uint32_t const swings = 35000 / Tune::kSwingMs;
+        for (std::uint32_t i = 0; i < swings; ++i)
+            stacks = SunkenTempleKit::RendingStacksAfter(stacks, taken.rending.maxStacks);
+        CHECK(stacks == 11);
+        for (std::uint32_t i = 0; i < 300; ++i)
+            stacks = SunkenTempleKit::RendingStacksAfter(stacks, taken.rending.maxStacks);
+        CHECK(stacks == 255);                                               // the aura's byte: the only ceiling
+        CHECK(RendLogged(1) && RendLogged(5) && RendLogged(10) && !RendLogged(2) && !RendLogged(11) && !RendLogged(0));
     }
 
     // Every value at least heroic (S:1694): the boss above heroic, a pit Defender is 40,000; the HealthModifier the
@@ -305,6 +362,9 @@ namespace
         c.missed = 1;
         std::string const line = SummaryLine(c);
         CHECK(Has(line, "landed=6") && Has(line, "bound=5") && Has(line, "missed=1") && Has(line, "taken=0"));
+        c.rendSwings = 14;
+        c.rendMax = 11;
+        CHECK(Has(SummaryLine(c), "rend_swings=14") && Has(SummaryLine(c), "rend_max=11"));
     }
 }
 
@@ -322,6 +382,7 @@ int main()
     TestHold();
     TestKits();
     TestTakenCycle();
+    TestTakenRending();
     TestNumbers();
     TestSummary();
     return Report("sunk_wardens_return_test");

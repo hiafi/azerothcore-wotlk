@@ -87,7 +87,8 @@ namespace AtalalarionRework
         // The arena guard (a package step that moves the group pauses it: ArenaGuard::Pause / Resume).
         virtual DungeonKit::ArenaGuard* Guard() = 0;
 
-        // A unit for the package: despawned with D7's cleanup (MANUAL_DESPAWN unless `despawnMs`).
+        // A unit for the package: despawned with D7's cleanup (MANUAL_DESPAWN unless `despawnMs`). `zoneInCombat`
+        // false: the summon stays out of combat (BossAI::JustSummoned's zone call is skipped for it too; R-1 GC n1).
         virtual Creature* Summon(uint32 entry, Position const& at, uint32 despawnMs = 0, bool zoneInCombat = true) = 0;
         // A registry handle ended with the fight.
         virtual void Track(BossMechanics::MechanicHandle handle) = 0;
@@ -159,6 +160,10 @@ namespace AtalalarionRework
         virtual void OnSpellCast(AtalalarionFight& /*fight*/, SpellInfo const* /*spell*/) { }
         virtual void OnSpellFailed(AtalalarionFight& /*fight*/, SpellInfo const* /*spell*/) { }
         virtual void OnDamageTaken(AtalalarionFight& /*fight*/, Unit* /*attacker*/, uint32& /*damage*/) { }
+        // One landed melee swing of his on `victim` (DamageDealt with DIRECT_DAMAGE: a hit, crit, glance or crush,
+        // absorbed or not; a miss, dodge or parry never comes here). The taken Rending stacks its bleed per swing
+        // (R-1 GC M1, ruling #6 A).
+        virtual void OnMeleeHit(AtalalarionFight& /*fight*/, Unit* /*victim*/) { }
         // A unit summoned through Summon died (a pit Defender, a ward).
         virtual void OnSummonDied(AtalalarionFight& /*fight*/, Creature* /*summon*/, Unit* /*killer*/) { }
         // While true D7 starts no bar and holds his melee (the package's own bar on him: DefenderPowers::Busy).

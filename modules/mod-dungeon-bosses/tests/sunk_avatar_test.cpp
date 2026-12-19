@@ -187,6 +187,34 @@ namespace
         CHECK(CarrierEmote({ "Ann", "Bob", "Cy" }) == "Ann, Bob and Cy carry Corrupted Blood. Keep away from them!");
     }
 
+    // R-1 GB m1: the drink lands at 20 s, the plague ticks at the same _fightMs before the 1 s cure: a drunk carrier
+    // (in _toCure) passes nothing on; a carrier not yet drunk still does.
+    void TestPlagueSkipsDrunkCarriers()
+    {
+        for (bool heroic : { false, true })
+        {
+            std::vector<PlagueBody> bodies{
+                { { 0.f, 0.f }, 0.f, true, true },      // drunk carrier, cure pending
+                { { 3.f, 0.f }, 0.f, false, false },    // the just-drunk tank 3 yd away: stays clean
+            };
+            CHECK(PlagueJumps(bodies, heroic).empty());
+            bodies[0].drunk = false;                    // the same carrier, not drunk: it jumps
+            std::vector<std::size_t> const caught = PlagueJumps(bodies, heroic);
+            CHECK(caught.size() == 1 && caught[0] == 1);
+        }
+        // Two carriers, one drunk: only the other one's neighbors catch it, each once.
+        std::vector<PlagueBody> const mix{
+            { { 0.f, 0.f }, 0.f, true, true },
+            { { 20.f, 0.f }, 0.f, true, false },
+            { { 2.f, 0.f }, 0.f, false, false },        // next to the drunk one: clean
+            { { 22.f, 0.f }, 0.f, false, false },       // next to the live one: caught
+            { { 21.f, 1.f }, 0.f, false, false },       // caught
+            { { 21.f, 0.f }, 10.f, false, false },      // out of the z band: clean
+        };
+        std::vector<std::size_t> const caught = PlagueJumps(mix, false);
+        CHECK(caught.size() == 2 && caught[0] == 3 && caught[1] == 4);
+    }
+
     void TestKeepersAndFlames()
     {
         std::vector<Door> const w0 = WaveDoors(0, false);
@@ -195,6 +223,35 @@ namespace
         CHECK(WaveDoors(0, true).size() == 2);
         CHECK(Near(DoorPoint(Door::North).x, R::kAvatarDoorNorth.x) && Near(DoorPoint(Door::South).x,
             R::kAvatarDoorSouth.x));
+
+        // R-1 #7 A: the Bloodkeepers enter at the alcove's mouth, about 42 yd out (the flames' ring), inside the arena;
+        // the walk to the door's nearest flame stays near 15 s (the rule 20 window) and 38 to 42.5 yd from the middle.
+        auto const arena = R::AvatarArena();
+        for (Door door : { Door::North, Door::South })
+        {
+            R::Point3 const at = KeeperSpawn(door);
+            float const out = DungeonKit::Distance(at.XY(), R::kAvatarFocus.XY());
+            CHECK(Near(out, Tune::kKeeperSpawnYd, 0.05f) && out <= 42.5f);
+            CHECK(arena.Contains(at.XY(), at.z));
+            CHECK(DungeonKit::Distance(at.XY(), DoorPoint(door).XY()) > 10.f);     // not at the door any more
+            std::array<FlameState, Tune::kFlames> const none{};
+            std::optional<std::uint32_t> const flame = PickFlame(at.XY(), none, false);
+            CHECK(flame.has_value());
+            if (!flame)
+                continue;
+            std::uint32_t const ms = KeeperWalkMs(at.XY(), *flame);
+            CHECK(ms >= 14500 && ms <= 15500);
+            R::Vec2 const f = R::kAvatarFlames[*flame].XY();
+            for (int i = 0; i <= 20; ++i)
+            {
+                float const t = float(i) / 20.f;
+                R::Vec2 const p{ at.x + (f.x - at.x) * t, at.y + (f.y - at.y) * t };
+                float const r = DungeonKit::Distance(p, R::kAvatarFocus.XY());
+                CHECK(r >= 38.f && r <= 42.6f);
+            }
+        }
+        // The heroic pair (one by each door) enters 80 yd apart, not the doors' 102.
+        CHECK(Near(DungeonKit::Distance(KeeperSpawn(Door::North).XY(), KeeperSpawn(Door::South).XY()), 80.f, 0.1f));
 
         std::array<FlameState, Tune::kFlames> flames{};
         // From the north door (east, x -416) the nearest flames are 0 and 3 (x -435).
@@ -246,6 +303,11 @@ namespace
             "TAG_AV_POOL)", "TAG_AV_AIM)", "TAG_AV_NOVA)", "TAG_AV_DRINK)", "TAG_AV_PLAGUE_TICK)" })
             CHECK(Has(text, tag));
         CHECK(Has(text, ".tag = TAG_AV_DRAIN_BAR"));
+        // R-1 GB m1 / N-1 / #7 A: the tick reads the cure list, a pool's new carrier refreshes the bots' view, and the
+        // Bloodkeepers enter at KeeperSpawn (never at the door point).
+        CHECK(Has(text, "_toCure.count(p->GetGUID())") && Has(text, "PlagueJumps(bodies, _heroic)"));
+        CHECK(Has(text, "ai->_carriersChanged = true") && Has(text, "if (_carriersChanged)"));
+        CHECK(Has(text, "Point3 const from = KeeperSpawn(door)") && !Has(text, "Point3 const from = DoorPoint(door)"));
     }
 }
 
@@ -261,6 +323,7 @@ int main()
     TestDrink();
     TestFedBonus();
     TestCarriersAndJumps();
+    TestPlagueSkipsDrunkCarriers();
     TestKeepersAndFlames();
     TestPoolsAndRule20();
     TestSourceRules();

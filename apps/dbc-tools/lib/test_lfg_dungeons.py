@@ -871,7 +871,7 @@ ST_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
 ST_HEROIC = {1193: (486, 0), 1194: (490, 0), 1195: (491, 0), 1196: (487, 0), 1197: (488, 0), 1198: (492, 0),
              1199: (493, 28), 1200: (485, 0)}
 ST_HEROIC_ENDS = {1196: 343, 1199: 342}
-ST_START = (-319.24, 99.9, -131.85, 3.19)
+SUNK_START = (-319.24, 99.9, -131.85, 3.19)
 
 
 def _st_encounters() -> dict:
@@ -1800,10 +1800,10 @@ class RealSourceTest(unittest.TestCase):
         self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
                           if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in ST_HEROIC},
                          {h: ST_HEROIC_ENDS.get(h, 0) for h in ST_HEROIC})
-        st_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
+        sunk_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for dungeon_id in (28, 341, 342, 343):
-            self.assertEqual(st_starts[dungeon_id], ST_START, dungeon_id)
+            self.assertEqual(sunk_starts[dungeon_id], SUNK_START, dungeon_id)
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):

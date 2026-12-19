@@ -285,7 +285,9 @@ class SunkShadeHardModeDeclarationTest(unittest.TestCase):
         self.assertEqual(int(_raw(lull, "PreventionType")), 1)
         self.assertEqual(int(lull["school"]), SCHOOL_NATURE)
         self.assertEqual(int(_effect(lull)["type"]), EFFECT_DUMMY)
-        self.assertEqual(_raw(lull, "SpellVisualID_1"), int(_file_number("SV_LULL")))
+        # F-1e: V's SH_HM_LULL (7982, hands only); never Sleep's stun-pose SV 87 (banned).
+        self.assertEqual(_raw(lull, "SpellVisualID_1"), int(_visual("SH_HM_LULL")))
+        self.assertNotEqual(_raw(lull, "SpellVisualID_1"), 87)
 
     def test_the_cleave(self):
         cleave = self.spells[CLEAVE]
@@ -305,9 +307,9 @@ class SunkShadeHardModeDeclarationTest(unittest.TestCase):
             self.assertIsNone(re.search(r"[0-9$]", str(aura_text)), spell["id"])
 
     def test_the_looks(self):
-        for spell_id, name in ((DRINK_LOOK, "SV_DRINK"), (CLEAVE_LOOK, "SV_CLEAVE")):
+        for spell_id, name in ((DRINK_LOOK, "SH_HM_DRINK"), (CLEAVE_LOOK, "SH_HM_CLEAVE")):
             look = self.spells[spell_id]
-            self.assertEqual(_raw(look, "SpellVisualID_1"), int(_file_number(name)), spell_id)
+            self.assertEqual(_raw(look, "SpellVisualID_1"), int(_visual(name)), spell_id)
             self.assertNotIn(int(_effect(look)["type"]), (EFFECT_SCHOOL_DAMAGE, EFFECT_HEAL), spell_id)
         for spell in self.spells.values():
             for column in ("SpellVisualID_1", "SpellVisualID_2"):
@@ -334,7 +336,11 @@ class SunkShadeHardModeDeclarationTest(unittest.TestCase):
         self.assertEqual(int(self.creatures[WANDERER]["CreatureImmunitiesId"]), 0)
         self.assertEqual(int(self.creatures[SCALEBANE]["CreatureImmunitiesId"]), 0)
         looks = {entry: [int(m["CreatureDisplayID"]) for m in self.models.get(entry, [])] for entry in scripts}
-        self.assertEqual(looks, {WYRMKIN: [7863], WANDERER: [181], SCALEBANE: [7903]})
+        self.assertEqual(looks, {WYRMKIN: [int(_visual("SH_HM_WYRMKIN_CDI"))],
+                                 WANDERER: [int(_visual("SH_HM_WANDERER_CDI"))],
+                                 SCALEBANE: [int(_visual("SH_HM_SCALEBANE_CDI"))]})
+        for local in ("WYRMKIN_CDI =", "WANDERER_CDI =", "SCALEBANE_CDI =", "SV_LULL =", "SV_DRINK =", "SV_CLEAVE ="):
+            self.assertNotIn("\n" + local, _text(), local)          # F-1e: V's names, no local copies
 
 
 class SunkShadeHardModeRevTest(unittest.TestCase):

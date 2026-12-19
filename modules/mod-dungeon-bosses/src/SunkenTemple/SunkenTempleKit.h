@@ -95,14 +95,18 @@ namespace SunkenTempleKit
     // The bolt's look (spell) is cast at the first, triggered. Returns the players hit (empty: nobody).
     GuidSet ForkedLightning(Creature* owner, ForkValues const& values, Player* first = nullptr);
     // The bots' persistent no-damage Spread of forkYd on every present player (the fight long; Cancel it at the end).
-    BossMechanics::MechanicHandle RaiseForkSpread(Creature* owner, ForkValues const& values);
+    // `bounds` (rule 12; the caller's FloorBounds): the bots' spread spots stay inside it. Null: none.
+    BossMechanics::MechanicHandle RaiseForkSpread(Creature* owner, ForkValues const& values,
+        BossMechanics::SpotBounds const* bounds = nullptr);
 
     // Loro. From the owner's DamageTaken: a hit whose attacker stands in the owner's front arc (isInFront, arcDeg)
     // deals reducePct less. A hit with no attacker, or by the owner itself, is unchanged.
     void ShieldWallDamage(Creature* owner, Unit* attacker, uint32& damage, ShieldWallValues const& values);
     // The look aura on the owner and the bots' judge: a persistent Cone of arcDeg and judgeRadiusYd on the owner's
-    // front, TankExempt, FollowFacing, NoTelegraph, no damage (Mol'dar's Door shape). Returns the judge.
-    BossMechanics::MechanicHandle RaiseShieldWall(Creature* owner, ShieldWallValues const& values);
+    // front, TankExempt, FollowFacing, NoTelegraph, no damage (Mol'dar's Door shape), kept inside `bounds` (rule 12;
+    // null: none). Returns the judge.
+    BossMechanics::MechanicHandle RaiseShieldWall(Creature* owner, ShieldWallValues const& values,
+        BossMechanics::SpotBounds const* bounds = nullptr);
     // The judge cancelled (the handle reset) and the look aura removed.
     void LowerShieldWall(Creature* owner, BossMechanics::MechanicHandle& judge, ShieldWallValues const& values);
 
@@ -171,6 +175,19 @@ namespace SunkenTempleKit
         // values' pct. Set after Arm (Arm clears it).
         void SetPctScale(std::function<float(float pct)> scale) { _scale = std::move(scale); }
 
+        // Rule 12 (R-1, D8 request): the floor the held powers' bot shapes keep (Forked Lightning's Spread, Shield
+        // Wall's front judge), the caller's FloorBounds(slot). Set BEFORE Arm (Arm raises the held shapes); kept
+        // across Arm and Stop. Unset: no bounds.
+        void SetBounds(BossMechanics::SpotBounds bounds) { _bounds = std::move(bounds); }
+        void ClearBounds() { _bounds.reset(); }
+
+        // The descriptor-owner option (R-1, D7H request): `mirror`'s descriptor (a unit the bots read as its own
+        // encounter: a pit Defender) gets every held power's entries now, and each later Take's too (cast entry the
+        // owner's). One mirror at a time (a new call replaces it, its old entries stay); Arm and Stop forget it.
+        // Call after Arm.
+        void MirrorDescriptorTo(Creature* owner, Creature* mirror);
+        ObjectGuid Mirror() const { return _mirror; }
+
         // The held powers' bot entries into `d` (a boss that calls Mechanic::Describe after Arm or Take).
         void DescribePowers(BossMechanics::Descriptor& d, uint32 casterEntry) const;
 
@@ -199,6 +216,8 @@ namespace SunkenTempleKit
         std::map<ObjectGuid, uint32> _wards;                // ward -> ms since its last tick
         DefenderCounters _counters;
         std::function<float(float)> _scale;
+        std::optional<BossMechanics::SpotBounds> _bounds;
+        ObjectGuid _mirror;
         std::string _who = "defender";
         std::string _dungeon = SunkenTempleRework::kLogDungeon;
         uint64 _nowMs = 0;

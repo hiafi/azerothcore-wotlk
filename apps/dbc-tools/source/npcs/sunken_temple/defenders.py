@@ -44,7 +44,8 @@ Spells (224310-224330):
   224329  Seduction          the Succubus's 1.5 s cast (kickable): 8 s, breaks on damage (Magic)
   224330  Firebolt           the Imp's 2 s cast (kickable; refflat, Fire): 4% / 6%
 
-Visual ids are VISUALS-REPORT's picks, imported from ._visuals (AT_*). Icons are stock SpellIcon.dbc rows by name
+Visual ids are VISUALS-REPORT's picks and F-1e's (F1E-VISUALS-READY: the bars, Shield Wall, Hukku's and Mijan's kept
+kit, the Guardians), imported from ._visuals (AT_*); every spell has a look. Icons are stock SpellIcon.dbc rows by name
 (DBFilesClient/SpellIcon.dbc) or the stock spell's own icon (source/spells/npc.csv).
 """
 
@@ -79,16 +80,31 @@ from ._common import (
 )
 from ._visuals import (
     AT_CHAIN_LIGHTNING,
+    AT_FIREBOLT,
     AT_FRAILTY,
+    AT_FRAILTY_BAR,
     AT_GUARDIAN_CDI,
     AT_HEALING_WARD,
+    AT_HEALING_WAVE,
+    AT_HEALING_WAVE_BAR,
+    AT_LASH,
     AT_REND_FLESH,
     AT_REND_MARK,
+    AT_RENEW,
+    AT_SEDUCTION,
+    AT_SHADOW_BOLT,
+    AT_SHADOW_BOLT_BAR,
     AT_SHADOW_BOLT_VOLLEY,
+    AT_SHIELD_WALL,
     AT_SKELETON_CDI,
     AT_SKELETON_TOTEM_CDI,
     AT_WARD_CDI,
 )
+
+# The missiles' flight (yd/s): SV 64 and SV 67 fly their missile only with a Speed (stock Shadow Bolt 686 and Firebolt
+# 3110). The hit lands on arrival (a few tenths of a second at 40 yd).
+BOLT_SPEED = 20.0
+FIREBOLT_SPEED = 16.0
 
 _D8 = 'Sunken Temple build WP-D8 (the statue Defenders)'
 
@@ -253,7 +269,7 @@ creature_model(NPC_SKELETON, display_id=AT_SKELETON_CDI)
 
 def _refflat_hit(spell_id: int, name: str, school: School, hundredths: tuple[int, int], icon: int, desc: str,
                  notes: str, *, visual: int = 0, cast_ms: int = 0, kickable: bool = False, extra: tuple = (),
-                 duration_ms: int = 0):
+                 duration_ms: int = 0, speed: float = 0.0):
     """A hit at a percent of the reference row (the kit's spell_dungeon_refflat_damage; the tank row on a tank):
     always hits, cannot crit, ignores the caster's modifiers. `cast_ms` with `kickable` makes it a kickable cast (the
     Imp's Firebolt); `extra` effects ride along (Shield Slam's stun)."""
@@ -265,6 +281,8 @@ def _refflat_hit(spell_id: int, name: str, school: School, hundredths: tuple[int
                    DefenseType=_DEFENSE_MAGIC)
     if visual:
         raw['SpellVisualID_1'] = visual
+    if speed:
+        raw['Speed'] = speed
     s = spell(
         id=spell_id, name=name, school=school, dispel=0, mechanic=0, cast_time_ms=cast_ms, cooldown_ms=0,
         category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=40.0, duration_ms=duration_ms,
@@ -277,18 +295,21 @@ def _refflat_hit(spell_id: int, name: str, school: School, hundredths: tuple[int
 
 
 def _kick_bar(spell_id: int, name: str, school: School, cast_ms: int, icon: int, desc: str, notes: str, *,
-              at_enemy: bool):
+              at_enemy: bool, visual: int = 0):
     """A kickable no-effect bar (InterruptFlags standard, PreventionType silence): on the caster, or at an enemy
-    (`at_enemy`). The kit BarLatch casts it; the landed bar is the script's effect."""
+    (`at_enemy`). The kit BarLatch casts it; the landed bar is the script's effect. `visual` (a SpellVisual id) is set
+    only when non-zero."""
+    raw = kit_raw(desc, InterruptFlags=_INTERRUPT_FLAGS_STANDARD, PreventionType=_PREVENTION_SILENCE,
+                  AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG)
+    if visual:
+        raw['SpellVisualID_1'] = visual
     return spell(
         id=spell_id, name=name, school=school, dispel=0, mechanic=0, cast_time_ms=cast_ms, cooldown_ms=0,
         category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=40.0 if at_enemy else RANGE_SELF,
         duration_ms=0,
         effects=[Effect(type=EffectType.DUMMY,
                         implicit_target_a=TARGET_UNIT_TARGET_ENEMY if at_enemy else TARGET_UNIT_CASTER)],
-        spell_icon_id=icon, notes=notes,
-        raw_overrides=kit_raw(desc, InterruptFlags=_INTERRUPT_FLAGS_STANDARD, PreventionType=_PREVENTION_SILENCE,
-                              AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
+        spell_icon_id=icon, notes=notes, raw_overrides=raw,
     )
 
 
@@ -366,8 +387,8 @@ scripted_by(rend_224311, 'spell_dungeon_refflat_periodic')
 frailty_bar_224312 = cast_bar(
     SPELL_FRAILTY_BAR, 'Frailty', FRAILTY_CAST_MS, 'Weakens everyone near the caster.',
     f'{_D8}: Zul\'Lor\'s 2 s Frailty bar every 12 s (KT-ST\'s FrailtyBar through the kit BarLatch). Not kickable '
-    '(InterruptFlags 0): the dispel is the answer. No cast look (no V pick).',
-    icon=_ICON_FRAILTY, school=School.SHADOW,
+    '(InterruptFlags 0): the dispel is the answer. V AT_FRAILTY_BAR = SV 4082, shadow hands only (F-1e).',
+    icon=_ICON_FRAILTY, school=School.SHADOW, visual=AT_FRAILTY_BAR,
 )
 
 frailty_224313 = _frailty(SPELL_FRAILTY, FRAILTY_PCT[0], 'normal')
@@ -412,9 +433,11 @@ shield_wall_224318 = spell(
     spell_icon_id=_ICON_SHIELD_WALL,
     notes=f'{_D8}: Loro\'s Shield Wall, the label: the kit casts it on him at the pull and the C++ takes 75% off every '
           'hit from his front half (KT-ST ShieldWallDamage; the bots\' front judge, tag 1575). Removed at his death, '
-          'wipe or evade. No look (no V pick).',
+          'wipe or evade. V AT_SHIELD_WALL = Shield Wall 871\'s SV 345, the flash once at the pull (F-1e; the front '
+          'half stays the BM cone marker).',
     raw_overrides=kit_raw('Raises a shield wall.', aura_text('Hits from the front are mostly blocked.'),
-                          instant=True, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG),
+                          instant=True, SpellVisualID_1=AT_SHIELD_WALL, AttributesEx=ATTR1_NO_THREAT,
+                          AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 shield_slam_224319 = _refflat_hit(
@@ -448,14 +471,16 @@ volley_224321 = resolve_copy(
 bolt_bar_224322 = _kick_bar(
     SPELL_BOLT_BAR, 'Shadow Bolt', School.SHADOW, BOLT_CAST_MS, _ICON_SHADOW_BOLT, 'Prepares a shadow bolt.',
     f'{_D8}: Hukku\'s 3 s Shadow Bolt bar at his tank every 6 s (first at 2 s). Kickable: the kick is the reward '
-    '(the bots\' InterruptEntry, priority 1, below the Volley).',
-    at_enemy=True,
+    '(the bots\' InterruptEntry, priority 1, below the Volley). V AT_SHADOW_BOLT_BAR = SV 4082, shadow hands.',
+    at_enemy=True, visual=AT_SHADOW_BOLT_BAR,
 )
 
 bolt_224323 = _refflat_hit(
     SPELL_BOLT, 'Shadow Bolt', School.SHADOW, BOLT_HUNDREDTHS, _ICON_SHADOW_BOLT, 'A bolt of shadow.',
     f'{_D8}: the landed Shadow Bolt, cast (triggered) by Hukku at the bar\'s target: 8% (heroic 12%) of the tank row '
-    'on the tank (tag 1579, live-only). Shadow.',
+    'on the tank (tag 1579, live-only). Shadow. V AT_SHADOW_BOLT = Shadow Bolt 686\'s SV 64 (its missile at Speed '
+    '20).',
+    visual=AT_SHADOW_BOLT, speed=BOLT_SPEED,
 )
 
 # --- Mijan: Healing Wave, Renew and the ward's heal -------------------------------------------------------------------
@@ -463,14 +488,15 @@ bolt_224323 = _refflat_hit(
 wave_bar_224324 = _kick_bar(
     SPELL_WAVE_BAR, 'Healing Wave', School.NATURE, WAVE_CAST_MS, _ICON_HEALING_WAVE, 'Prepares a healing wave.',
     f'{_D8}: Mijan\'s 3 s Healing Wave bar on himself below half health, every 10 s. Kickable: the kick is the reward '
-    '(the bots\' InterruptEntry, priority 2).',
-    at_enemy=False,
+    '(the bots\' InterruptEntry, priority 2). V AT_HEALING_WAVE_BAR = SV 5781, nature hands.',
+    at_enemy=False, visual=AT_HEALING_WAVE_BAR,
 )
 
 wave_224325 = _script_heal(
     SPELL_WAVE, 'Healing Wave', School.NATURE, _ICON_HEALING_WAVE, 'Heals the caster.',
     f'{_D8}: the landed Healing Wave: 5% of Mijan\'s maximum health (both difficulties), the base point the script '
-    'computes (tag 1579, live-only).',
+    'computes (tag 1579, live-only). V AT_HEALING_WAVE = SV 2499, the restoration impact on Mijan.',
+    visual=AT_HEALING_WAVE,
 )
 
 renew_224326 = spell(
@@ -482,9 +508,9 @@ renew_224326 = spell(
     spell_icon_id=_ICON_RENEW,
     notes=f'{_D8}: Mijan\'s Renew, his kept stock kit: every 20 s (first at 5 s) on the most hurt of himself and his '
           'guards below 90%: 1% of the target\'s maximum health every 3 s for 15 s, the base point the script '
-          'computes (tag 1579, live-only). Magic (a purge takes it).',
+          'computes (tag 1579, live-only). Magic (a purge takes it). V AT_RENEW = Renew 139\'s SV 280.',
     raw_overrides=kit_raw('Heals the target over time.', aura_text('Healing over time.'), instant=True,
-                          AttributesEx=ATTR1_NO_THREAT, AttributesEx2=ATTR2_CANT_CRIT,
+                          SpellVisualID_1=AT_RENEW, AttributesEx=ATTR1_NO_THREAT, AttributesEx2=ATTR2_CANT_CRIT,
                           AttributesEx3=ATTR3_IGNORE_CASTER_MODIFIERS, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
@@ -501,7 +527,8 @@ ward_heal_224327 = _script_heal(
 lash_224328 = _refflat_hit(
     SPELL_LASH, 'Lash of Pain', School.SHADOW, LASH_HUNDREDTHS, _ICON_LASH, 'Lashes the target.',
     f'{_D8}: the Succubus\'s Lash of Pain on her target every 10 s (first at 4 s): 5% (heroic 8%) of the reference '
-    'row, the tank row on the tank. Shadow.',
+    'row, the tank row on the tank. Shadow. V AT_LASH = Lash of Pain 7814\'s SV 792.',
+    visual=AT_LASH,
 )
 
 seduction_224329 = spell(
@@ -513,9 +540,10 @@ seduction_224329 = spell(
     spell_icon_id=_ICON_SEDUCTION,
     notes=f'{_D8}: the Succubus\'s Seduction every 25 s (first at 8 s) on a player who is not the tank (a lone tank '
           'may be picked): a 1.5 s cast (kickable), then 8 s stunned; any damage breaks it. Magic (a dispel takes '
-          'it).',
+          'it). V AT_SEDUCTION = Seduction 6358\'s SV 2576.',
     raw_overrides=kit_raw('Seduces the target.', aura_text('Seduced. Any damage breaks it.'),
-                          InterruptFlags=_INTERRUPT_FLAGS_STANDARD, PreventionType=_PREVENTION_SILENCE,
+                          SpellVisualID_1=AT_SEDUCTION, InterruptFlags=_INTERRUPT_FLAGS_STANDARD,
+                          PreventionType=_PREVENTION_SILENCE,
                           DefenseType=_DEFENSE_MAGIC, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_TAKE_DAMAGE | _AURA_INTERRUPT_CHANGE_MAP),
 )
@@ -523,6 +551,6 @@ seduction_224329 = spell(
 firebolt_224330 = _refflat_hit(
     SPELL_FIREBOLT, 'Firebolt', School.FIRE, FIREBOLT_HUNDREDTHS, _ICON_FIREBOLT, 'Hurls a bolt of fire.',
     f'{_D8}: the Imp\'s Firebolt at its target every 3 s: a 2 s cast (kickable), 4% (heroic 6%) of the reference '
-    'row, the tank row on the tank. Fire.',
-    cast_ms=FIREBOLT_CAST_MS, kickable=True,
+    'row, the tank row on the tank. Fire. V AT_FIREBOLT = Firebolt 3110\'s SV 67 (its missile at Speed 16).',
+    cast_ms=FIREBOLT_CAST_MS, kickable=True, visual=AT_FIREBOLT, speed=FIREBOLT_SPEED,
 )

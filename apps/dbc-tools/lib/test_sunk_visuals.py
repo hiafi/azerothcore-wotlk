@@ -56,6 +56,8 @@ WRONG_SPELL_VISUALS = {
     13206: "Nature's Fury's SV: a missile",
 }
 WRONG_DISPLAYS = {7804: "Eranikus the Chained: a Rabbit x0.01", 181: "Wanderer: reads as trash"}
+# The Wanderer's display is wrong only as the Dreamwalker's body; D6H's brood Wanderer wears it (SH_HM_WANDERER_CDI).
+WRONG_DISPLAY_EXCEPTIONS = {181: "SH_HM_WANDERER_CDI"}
 MINTED_SV_NAMES = ("SV_WING_BUFFET", "SV_DREAM_LANCE", "SV_DREAM_CLOUD", "SV_PSYCHIC_SCREAM", "SV_WAKING_NIGHTMARE",
                    "SV_TAIL_SWEEP", "SV_SLEEP", "SV_GROUND_TREMOR", "SV_MARKERS", "SV_ACID_GOO_4", "SV_ACID_GOO_3",
                    "SV_ACID_BREATH")
@@ -275,6 +277,12 @@ class ModelInfoTest(unittest.TestCase):
         self.assertEqual(cdi[12820]["ModelID"], cdi[7553]["ModelID"])
         self.assertEqual(cdi[12820]["CreatureModelAlpha"], 128)
 
+    def test_the_sql_names_the_shared_stock_creature(self):
+        # R-1 LOOT N-1: display 12820 is stock creature 12898 Phantim Illusion's too (no spawn on any map)
+        sql = patch.build_pending_sql()
+        self.assertIn("12898", sql)
+        self.assertLess(sql.index("12898"), sql.index("DELETE FROM `creature_model_info`"))
+
     def test_the_sql_has_the_row_after_the_spellvisual_block(self):
         sql = patch.build_pending_sql()
         self.assertIn("DELETE FROM `creature_model_info` WHERE `DisplayID` IN (12820);", sql)
@@ -339,7 +347,11 @@ class ConstantsTest(unittest.TestCase):
                 continue                                                              # checked by the copies below
             self.assertNotIn(sv, wired, f"{sv}: {why}")
         for cdi, why in WRONG_DISPLAYS.items():
-            self.assertNotIn(cdi, v.STOCK_CREATURE_DISPLAYS, f"{cdi}: {why}")
+            owners = {name for name, value in v._boss_ints().items() if value == cdi and name.endswith("_CDI")}
+            owners |= {name for name in ("SH_DREAMWALKER_CDI",) if getattr(v, name) == cdi}
+            owners -= {WRONG_DISPLAY_EXCEPTIONS.get(cdi)}
+            self.assertFalse(owners, f"{cdi}: {why}")
+            self.assertNotIn(cdi, v.SH_DREAMWALKER_ALT_CDI)
         # the four stock rows with a copy: only the copies are wired
         for sv in (4961, 336, 87, 247):
             self.assertNotIn(sv, v._spell_visuals() - set(v.MINTED_SPELL_VISUALS), sv)
@@ -369,6 +381,46 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.AT_BOUND, 1507)
         self.assertEqual(v.AT_GROUND_TREMOR, 94217)
         self.assertEqual(v.AT_MARKERS, tuple(range(94218, 94224)))
+
+    def test_the_f1e_defender_looks_are_stock_hands_only_bars_and_landed_looks(self):
+        v = self.v
+        # one stock row per spell, never a minted or WRONG id; the bars are the hands-only rows, the landed spells carry
+        # the missile or the impact
+        self.assertEqual((v.AT_FRAILTY_BAR, v.AT_SHADOW_BOLT_BAR), (4082, 4082))
+        self.assertEqual((v.AT_HEALING_WAVE_BAR, v.AT_HEALING_WAVE), (5781, 2499))
+        self.assertEqual((v.AT_SHADOW_BOLT, v.AT_RENEW, v.AT_LASH, v.AT_SEDUCTION, v.AT_FIREBOLT),
+                         (64, 280, 792, 2576, 67))
+        self.assertEqual((v.AT_SHIELD_WALL, v.AT_SHIELD_WALL_ALT), (345, 94050))
+        for name in ("AT_FRAILTY_BAR", "AT_SHIELD_WALL", "AT_SHADOW_BOLT_BAR", "AT_SHADOW_BOLT", "AT_HEALING_WAVE_BAR",
+                     "AT_HEALING_WAVE", "AT_RENEW", "AT_LASH", "AT_SEDUCTION", "AT_FIREBOLT"):
+            value = getattr(v, name)
+            self.assertIn(value, v.STOCK_SPELL_VISUALS, name)
+            self.assertNotIn(value, v.MINTED_SPELL_VISUALS, name)
+            self.assertNotIn(value, WRONG_SPELL_VISUALS, name)
+        self.assertIn(v.AT_SHIELD_WALL_ALT, v.SHIPPED_SPELL_VISUALS)
+
+    def test_the_f1e_d6h_brood_constants(self):
+        v = self.v
+        self.assertEqual((v.SH_HM_WYRMKIN_CDI, v.SH_HM_WANDERER_CDI, v.SH_HM_SCALEBANE_CDI), (7863, 181, 7903))
+        for cdi in (7863, 181, 7903):
+            self.assertIn(cdi, v.STOCK_CREATURE_DISPLAYS)
+        # the Lull is a hands-only bar (SV 87's State is the stun pose and is banned); the Drink has no tankard prop
+        self.assertEqual((v.SH_HM_LULL, v.SH_HM_DRINK, v.SH_HM_DRINK_ALT, v.SH_HM_CLEAVE), (7982, 830, 101, 219))
+        self.assertNotIn(87, {v.SH_HM_LULL, v.SH_HM_DRINK, v.SH_HM_DRINK_ALT, v.SH_HM_CLEAVE})
+        self.assertNotEqual(v.SH_HM_WANDERER_CDI, v.SH_DREAMWALKER_CDI)
+
+    @NEEDS_DBC
+    def test_the_f1e_stock_rows_are_what_the_comments_say(self):
+        sv = _dbc("SpellVisual.dbc", patch.dbcfmt.SPELLVISUAL)
+        kits = lambda i: {k: v for k, v in sv[i].items() if k.endswith("Kit") and v}   # noqa: E731
+        self.assertEqual(kits(4082), {"PrecastKit": 217, "CastKit": 118})              # shadow hands, nothing else
+        self.assertEqual(kits(5781), {"PrecastKit": 100, "CastKit": 183})              # nature hands, nothing else
+        self.assertEqual(kits(2499), {"ImpactKit": 101})                               # Restoration_Impact_Base only
+        self.assertEqual(kits(7982), {"PrecastKit": 266, "CastKit": 730})              # magic hands, no State
+        self.assertEqual(kits(830), {"CastKit": 406})                                  # anim 61 + food effect
+        for i in (4082, 5781, 7982):
+            self.assertFalse(sv[i]["HasMissile"] or sv[i]["MissileModel"], i)
+            self.assertFalse(sv[i]["StateKit"], i)
 
     def test_scale_floats_are_not_ids(self):
         v = self.v
