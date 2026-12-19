@@ -170,7 +170,9 @@ namespace Noxxion
         // R-C1 A (user 2026-12-19, CLEAR1): no ramp on normal (a flat 2.5 yd/s); heroic keeps the 15% ramp. Bots took
         // 862 s on normal with ~43% of Spawns absorbed against early crawls of 2.3-4.3 s.
         inline constexpr float kCrawlSpeed = 2.5f;
-        inline constexpr NH<float> kCrawlRampPct{ 0.f, 15.f };
+        // R-C4 B (user 2026-12-19, CLEAR3): heroic ramp 15% -> 2% (a 20 yd crawl ~3.1 s -> ~6.2 s). CLEAR3 heroic had
+        // him at 48% at 75 s, then 39 reabsorbs healed him to full and 39 Engorged stacks one-shot the party.
+        inline constexpr NH<float> kCrawlRampPct{ 0.f, 2.f };
         inline constexpr std::uint32_t kCrawlRampStepMs = 250;
         inline constexpr float kReachYd = 3.f;                      // Reabsorb within 3 yd
         inline constexpr std::uint32_t kCrawlControlMs = 1000;      // a stun or a knockback holds it this long
