@@ -213,7 +213,7 @@ class BlockShapeTest(unittest.TestCase):
     def test_dungeon_difficulty_e2_encounter_block(self):
         # DungeonEncounter.dbc has 612 rows with a maximum id of 894 and the live overlay is empty (handoff s3.8); the
         # 19 vanilla dungeon maps hold 167 normal encounters
-        self.assertEqual(BLOCKS["dungeonencounter"], {"start": 1000, "end": 1199})
+        self.assertEqual(BLOCKS["dungeonencounter"], {"start": 1000, "end": 1299})  # Sunken Temple WP-0 widened it
         path = state.BASE_DBC_DIR / dbcfmt.DUNGEONENCOUNTER.dbc_filename
         if path.is_file():
             self.assertLess(max(state.load_stock_rows(dbcfmt.DUNGEONENCOUNTER)), BLOCKS["dungeonencounter"]["start"])
@@ -2583,12 +2583,13 @@ class MaraudonGearIdsTest(unittest.TestCase):
 
     def test_display_candidate_hole_is_free(self):
         # QUESTIONS G22 A: the last 20 clean creature display ids; no other owner may take them meanwhile
+        # (90430-90439 went to the Sunken Temple build, sunken-temple-gear QUESTIONS G6 A)
         hole = {"start": self.DISPLAY_CANDIDATE[0], "end": self.DISPLAY_CANDIDATE[1]}
         for table in ("creaturedisplayinfo", "creaturemodeldata"):
             self.assertTrue(BLOCKS[table]["start"] <= hole["start"] and hole["end"] <= BLOCKS[table]["end"], table)
             self.assertFalse(_overlap(hole, {"start": self.MARKERS_OLD_SLICE[0], "end": self.MARKERS_OLD_SLICE[1]}))
             for owner, tables in RESERVATIONS.items():
-                if owner != "maraudon" and table in tables:
+                if owner not in ("maraudon", "sunken_temple") and table in tables:
                     self.assertFalse(_overlap(hole, tables[table]), (table, owner))
 
     def test_the_scope_owns_the_reservation(self):
